@@ -1,0 +1,238 @@
+{
+  "format": 1,
+  "source_directory": "/workspace/vibereal-cloud-check-20261202",
+  "scope": "Original Cloud check logs, commands, reports, input hashes and runner scripts. Rebuildable executable binaries excluded; their hashes remain in report.json.",
+  "archive_sha256": "73581d89d634f27eed155a17f7a3a9622c625cb47c28177aa129ae7909b6f0f3",
+  "files": [
+    {
+      "path": "env.sh",
+      "size": 131,
+      "sha256": "03a1e3e7e0dad89174c35b4f0ae3a983492099b1337d5695b95dad72a71c66d5"
+    },
+    {
+      "path": "go-build-gameplayer.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "go-build.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "go-environment.log",
+      "size": 358,
+      "sha256": "d0b16f75dd9e44fc576efea78a67bc8f75b5c5818fa53b35618e4d9ff35e3fdd"
+    },
+    {
+      "path": "go-gameplayer.log",
+      "size": 1949041,
+      "sha256": "8f2f0997e8ea9b903abee63b9d9aff6b4858b3294148f3686aaac6cb9bdd351f"
+    },
+    {
+      "path": "go-mod-download.log",
+      "size": 2970,
+      "sha256": "820a356184d28dd2ad208ee2887e9412627b5b511234d25a49e94dfb97ee2a96"
+    },
+    {
+      "path": "go-mod-list.log",
+      "size": 630,
+      "sha256": "5582b67e508a209de7cbb0ed5a2d0a45f03f20ce7b6f41de9d5e3b31906fd85d"
+    },
+    {
+      "path": "go-mod-verify.log",
+      "size": 21,
+      "sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+    },
+    {
+      "path": "go-race-contact-recheck.log",
+      "size": 1740,
+      "sha256": "94f0ea87bbac12789595c4c8655fa6b9e3899a9c32763a7f666713e9f3e51638"
+    },
+    {
+      "path": "go-race-preview-recheck.log",
+      "size": 1656,
+      "sha256": "50828d76cdf1f7ac11c547f25dab8deba36c9c84adb7b5d2e44084b7c80e630e"
+    },
+    {
+      "path": "go-race-studio-remaining-01.log",
+      "size": 198054,
+      "sha256": "80c35e14f2ce77cb1422122c2480045b4cb8b0b659b9754179b17a21eccf34ef"
+    },
+    {
+      "path": "go-race-studio-remaining-02.log",
+      "size": 207380,
+      "sha256": "6613bec687f7df38bc028794b34f6ed7614a4f9b38e316f7151aa6c554749348"
+    },
+    {
+      "path": "go-race-studio-remaining-03.log",
+      "size": 186442,
+      "sha256": "afea8ba363147ad8b4e63f72fd6d886b26bbfbf571db19d145142a0a29d806ee"
+    },
+    {
+      "path": "go-race-studio-remaining-04.log",
+      "size": 158093,
+      "sha256": "71f386c2b29062944b56d26a5b2d3b750c6ab573875976079442b025e16d8e81"
+    },
+    {
+      "path": "go-race.log",
+      "size": 1224617,
+      "sha256": "e277213b009a8ad126907d2b5eda23986da6db318ab0cf06427b6d00dc8d66b0"
+    },
+    {
+      "path": "go-results.json",
+      "size": 24166,
+      "sha256": "4b6a027e4682366f0e1e64b5bf90b2cb5e209d931bc3104aa729337427d2ce93"
+    },
+    {
+      "path": "go-test.log",
+      "size": 1953780,
+      "sha256": "e5f7df865e0040d7114b4e57786bc33a592d33dfdd4877f63687f411b30562d4"
+    },
+    {
+      "path": "go-toolchain.json",
+      "size": 232,
+      "sha256": "56fd22145bd21cf5d54e13ee8230107e1dfc1de3a18206c9c349ff6372533324"
+    },
+    {
+      "path": "go-vet.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "host-desktop-transport.log",
+      "size": 684,
+      "sha256": "de5f4450a772302b1ce1108e22f64e2d72da04d6bdf8a111deb77e640a1950bf"
+    },
+    {
+      "path": "host-levels-pipe.log",
+      "size": 141,
+      "sha256": "110467026aa1440e310309ba70da38ec75c801a62633c48f7ce58d15fcb163d1"
+    },
+    {
+      "path": "host-native-pipe.log",
+      "size": 100,
+      "sha256": "4af4159f5b1c79059df5a03498009b157af03c3d8b64fdee9131933489377127"
+    },
+    {
+      "path": "host-results.json",
+      "size": 3729,
+      "sha256": "056746df39ce997a9f19adde3fc6922a91c30166294596e5fadf64de94bd7d3f"
+    },
+    {
+      "path": "js-python/game_ui_package_fixture.log",
+      "size": 100,
+      "sha256": "b70aaee4b98aed3c929b11d2edf077f243b297ed21e6fabbffb70bd38d82b0f9"
+    },
+    {
+      "path": "js-python/native_export_cli_fixture.log",
+      "size": 105,
+      "sha256": "c6a2ab0390d670babdd6a68b373e01149704c25246292c46ca045763125d66a6"
+    },
+    {
+      "path": "js-python/native_pipe_fixture.log",
+      "size": 102,
+      "sha256": "bcbcb1a8ef7c5ddc80a42f99eda1d5afc6600885288a91566fe3684930c5358e"
+    },
+    {
+      "path": "js-python/native_pipe_runtime_fixture.log",
+      "size": 102,
+      "sha256": "624fb476841db06ebb24d314081144dede3d98273cfe3c90aee01d77b1d5a02b"
+    },
+    {
+      "path": "js-python/native_release_export_fixture.log",
+      "size": 109,
+      "sha256": "b3700b91e192929d15bf5093c79f1f1b277a7d5c9c79abb59d47598aabcc1df1"
+    },
+    {
+      "path": "js-python/node.log",
+      "size": 42750,
+      "sha256": "415416d4f6895b1062d7ebfea1651b3e936caff45c3888acd0d97669e360dbbc"
+    },
+    {
+      "path": "js-python/packaging_workflow.log",
+      "size": 2271,
+      "sha256": "4bce9b40bdf271f46cbd2237933ec95c805ca31d954d0539e6d27e56bd635060"
+    },
+    {
+      "path": "js-python/results.json",
+      "size": 6026,
+      "sha256": "34620ca870fc6601ef40ec9942159d1a18422155d9194e7054c55fd2b6b5d00c"
+    },
+    {
+      "path": "js-python/summary.json",
+      "size": 6752,
+      "sha256": "579cb9f8d0f0a53db6b444ad7a1d9eb4de59cda887db5861eb3850ebec8b14d2"
+    },
+    {
+      "path": "js-python/windows_version_resources.log",
+      "size": 1391,
+      "sha256": "d3e41ed415a7fa125f1176ad9e77e3709d780e5fca52ee6df2bdf7465b50f12c"
+    },
+    {
+      "path": "portability-audit.json",
+      "size": 4716,
+      "sha256": "1ca7164652d27aa72a096c1fd315afc76438591f6bd7ef655fe831a10bd6cd4a"
+    },
+    {
+      "path": "python-release-capabilities.log",
+      "size": 1161,
+      "sha256": "386a34c1207bb764540689f07055ca3c479e21e49f21380f3085b2d9f9186de9"
+    },
+    {
+      "path": "race-continuation-results.json",
+      "size": 16115,
+      "sha256": "730809df2d80424c8788a20841e39333310d6d66d03eafe3296f7068454ce976"
+    },
+    {
+      "path": "remaining-race-plan.json",
+      "size": 71146,
+      "sha256": "349bbc9721216cbc27e26ff073158fb4056cfe13622f0f291954190c9a02897d"
+    },
+    {
+      "path": "report.json",
+      "size": 63126,
+      "sha256": "c0c0d090c4796675290d70cee73689e8c40aa8bfab51dce72e772debf5e1690e"
+    },
+    {
+      "path": "run-go-checks.py",
+      "size": 2727,
+      "sha256": "f3978c5302c9cda49ae93210288a8a124be1311565808c379fbfac9585b4d286"
+    },
+    {
+      "path": "run-host-checks.py",
+      "size": 1491,
+      "sha256": "f4ce37e837b498b8bf49feef04a423e96af2c1cb33978521fdcbfc5c0d877877"
+    },
+    {
+      "path": "run-race-continuation.py",
+      "size": 2003,
+      "sha256": "f7ac2e281d3048392533f104d64e849a879ca340f564fcc748827bffb4c8b45d"
+    },
+    {
+      "path": "savegame-windows-amd64.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "savegame-windows-arm64.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "source-inputs.json",
+      "size": 145544,
+      "sha256": "740cca4caf52fdccddb8b14d4f728cd816e98b98a255e9192b70a1d2e36d28a5"
+    },
+    {
+      "path": "summarize.py",
+      "size": 5301,
+      "sha256": "8c553f107c5a9ed411ec1fda46f424408030c5497e072594b7e71a38f9ee6254"
+    },
+    {
+      "path": "windows-cross-compile-results.json",
+      "size": 1079,
+      "sha256": "ec41cad0d5bbe4215ffa9b14bacb430a4a0a966f71fdaa0a7f0915eccc9ad728"
+    }
+  ]
+}

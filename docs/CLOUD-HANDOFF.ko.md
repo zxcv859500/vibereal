@@ -1,6 +1,18 @@
 # Cloud 개발 재개 확인 및 남은 실패
 
-2026-12-02. 사용자가 이 대화에 전달한 Cloud 작업 결과를 기록한다. 아래 검사는 Cloud 작업의 보고이며, 로컬 정리 담당자가 재실행하거나 원로그를 직접 검토한 결과가 아니다.
+2026-12-02. 초기 인계 보고와 이후 Cloud 작업의 직접 검증을 구분한다. 「사용자가 전달한 결과」는 로컬 정리 담당자가 재실행하거나 원로그를 직접 검토한 결과가 아니다.
+
+## Cloud 원로그 직접 확인 및 보존 · 2026-12-02
+
+Cloud 작업에서 원로그·실행 명령·입력 SHA-256을 직접 대조했다. [검증 요약](verification/cloud-baseline-20261202/summary.json), [원로그 보관본](verification/cloud-baseline-20261202/evidence.tar.gz), [파일별 해시](verification/cloud-baseline-20261202/manifest.json), [보관본 SHA-256](verification/cloud-baseline-20261202/SHA256SUMS.txt)을 저장소에 보존한다. 보관본의 46개 파일을 다시 읽어 모든 내용 해시를 확인했다. 재생성 가능한 실행 파일은 제외했으며 그 해시는 원래 보고서에 남아 있다.
+
+제품 검사 입력은 `a93b5e4`이며 `e68d8e8`과 `3ed447d`는 문서·인계 변경뿐이다. 최신 제품 코드·테스트·포함 리소스는 동일하다. 일반 검사는 통과 2,054·실패 23·건너뜀 10, gameplayer는 2,049·23·10이다. 최초 race의 편집기 패키지는 기본 10분 제한으로 중단되어 원로그를 보존하고 미완료 최상위 검사 202개를 네 묶음으로 이어 실행했다. `(패키지, 검사 이름)`으로 중복을 제거한 race 결과는 2,052·25·10이며 일반 검사 대비 누락·추가 검사는 없다. 수치는 부모·하위 검사를 포함한다. 데이터 경쟁 경고는 없지만 race 전체 통과가 아니다.
+
+일반 검사 실패 23개는 최신 QA fixture 없이 구형 포함 템플릿을 읽은 세 검사군이다. macOS의 `engine.json` 및 Windows VERSIONINFO가 없고, 해당 바이너리 해시는 보관된 manifest와 일치한다. race의 두 추가 실패는 `TestAuthoringRuntimeContactOtherDropAndTaskCleanup`의 40초 제한과 `TestGameUIPreviewRealDesktopPipeOpenCommitUndo`의 초기 mesh 응답 15초 대기이며 둘 다 원래 조건의 단독 실행에서도 재현했다. 구체적인 이름·명령·진단은 위 보관본에 있으며 최초 실패를 후속 결과로 덮어쓰지 않는다.
+
+Node 376개·Python 68개, 실제 Linux 호스트 파이프 3개 검사군, 세이브게임 일반/race/gameplayer 각각 175개, vet·Linux 빌드 및 세이브게임 Windows x64/ARM64 교차 컴파일은 통과했다. Windows 실제 실행이나 native GUI/GPU 성공으로 확대하지 않는다. 독립 검토자가 집계·누락 여부·실행 파일 해시·원로그 연결·OS 범위를 재확인했다.
+
+현재 후속 작업은 같은 소스를 원격 macOS에서 빌드할 QA 경로와 두 race 대기의 원인 수정이다. 기존 포함 파일·공식 배포물과 기대값을 임의로 바꾸지 않는다. 제품 개발은 이 Cloud 작업에서만 진행하며 로컬 Mac 사본을 다시 만들지 않는다.
 
 ## 사용자가 전달한 결과
 
