@@ -1,0 +1,303 @@
+package studioapp
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"mime"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+	"vibereal.studio/editor/internal/enginehost"
+)
+
+type studio struct {
+	game             *GameProject
+	gameBackend      string
+	gameExecutable   string
+	hostEngine       *enginehost.Host
+	jobSlots         chan struct{}
+	jobs             jobGroup
+	host, token, dir string
+	settings         *preferences
+	ai               *remoteAI
+	files            fs.FS
+	projectMu        sync.Mutex
+	graphicsMu       sync.Mutex
+	previewSlots     chan struct{}
+}
+
+func newStudio(host, dir string, files fs.FS) (*studio, error) {
+	p, err := loadPreferences(dir, systemVault{})
+	if err != nil {
+		return nil, err
+	}
+	if files == nil {
+		return nil, errors.New("편집기 리소스를 찾을 수 없습니다.")
+	}
+	engine := enginehost.New(playbackEngineConfig())
+	return &studio{hostEngine: engine, jobSlots: make(chan struct{}, 4), previewSlots: make(chan struct{}, 4), host: host, dir: dir, token: rand.Text(), settings: p, ai: newRemote(), files: files}, nil
+}
+func reply(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+func failure(w http.ResponseWriter, status int, err error) {
+	reply(w, status, map[string]string{"error": err.Error()})
+}
+func readBody(w http.ResponseWriter, r *http.Request, to any) bool {
+	return readSizedBody(w, r, to, maxProjectFileBytes)
+}
+func readSizedBody(w http.ResponseWriter, r *http.Request, to any, limit int64) bool {
+	if t, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); t != "application/json" {
+		failure(w, 415, errors.New("JSON 요청이 필요합니다."))
+		return false
+	}
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
+	var extra any
+	if err := d.Decode(to); err != nil || d.Decode(&extra) != io.EOF {
+		failure(w, 400, errors.New("요청을 읽을 수 없습니다. 파일 형식과 크기를 확인하세요."))
+		return false
+	}
+	return true
+}
+func (a *studio) routes() http.Handler {
+	mux := http.NewServeMux()
+	a.graphicsRoutes(mux)
+	a.hostEngine.Register(mux)
+	mux.HandleFunc("POST /api/runtime/job", a.jobRoute)
+	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, a.settings.public()) })
+	mux.HandleFunc("PUT /api/settings", func(w http.ResponseWriter, r *http.Request) {
+		var c SettingsChange
+		if !readBody(w, r, &c) {
+			return
+		}
+		out, err := a.settings.update(c)
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		reply(w, 200, out)
+	})
+	mux.HandleFunc("POST /api/test", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{}
+		if !readBody(w, r, &in) {
+			return
+		}
+		s, key, err := a.settings.forRequest()
+		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+		defer cancel()
+		if err == nil {
+			err = a.ai.test(ctx, s, key)
+		}
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		message := "기본 명령 모드를 사용할 수 있습니다."
+		if s.Provider != "local" {
+			message = s.Model + " 모델 연결을 확인했습니다."
+		}
+		reply(w, 200, map[string]string{"message": message})
+	})
+	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
+		var req PlanRequest
+		if !readBody(w, r, &req) {
+			return
+		}
+		s, key, err := a.settings.forRequest()
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		plan, err := a.ai.plan(r.Context(), s, key, req)
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		reply(w, 200, plan)
+	})
+	mux.HandleFunc("GET /api/project", func(w http.ResponseWriter, r *http.Request) {
+		a.projectMu.Lock()
+		defer a.projectMu.Unlock()
+		project, err := a.readProject()
+		if err != nil {
+			failure(w, 500, errors.New("자동 저장 장면을 읽지 못했습니다."))
+			return
+		}
+		reply(w, 200, project)
+	})
+	mux.HandleFunc("PUT /api/project", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Scene        Scene   `json:"scene"`
+			BaseRevision *string `json:"baseRevision"`
+		}
+		if !readBody(w, r, &in) {
+			return
+		}
+		legacy := singleLevel(in.Scene)
+		if err := legacy.validate(); err != nil {
+			failure(w, 400, err)
+			return
+		}
+		a.projectMu.Lock()
+		defer a.projectMu.Unlock()
+		old, err := a.readProject()
+		if err != nil {
+			failure(w, 500, errors.New("기존 프로젝트를 읽지 못했습니다. 편집 중인 장면을 파일로 저장하세요."))
+			return
+		}
+		if in.BaseRevision == nil || *in.BaseRevision != old.Revision {
+			failure(w, 409, errors.New("다른 창에서 저장한 장면이 있습니다. 이 창의 프로젝트를 파일로 저장한 뒤 다시 여세요."))
+			return
+		}
+		if old.Game != nil {
+			failure(w, 409, errors.New("여러 레벨이 있는 프로젝트는 데스크톱 편집기에서 저장하세요."))
+			return
+		}
+		next := projectFile{Scene: &in.Scene, Revision: rand.Text()}
+		if err := writeJSONFile(filepath.Join(a.dir, "project.json"), next); err != nil {
+			failure(w, 500, errors.New("프로젝트를 저장하지 못했습니다."))
+			return
+		}
+		reply(w, 200, map[string]any{"saved": true, "revision": next.Revision})
+	})
+	mux.HandleFunc("POST /api/export", func(w http.ResponseWriter, r *http.Request) {
+		var raw json.RawMessage
+		if !readSizedBody(w, r, &raw, maxGameFileBytes) {
+			return
+		}
+		p, err := parseProject(raw)
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		game, err := a.exportGame(p)
+		if err != nil {
+			failure(w, 500, errors.New("게임 리소스를 읽지 못했습니다."))
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="game.html"`)
+		_, _ = w.Write([]byte(game))
+	})
+	mux.HandleFunc("GET /api/session", a.session)
+	mux.HandleFunc("GET /api/identity", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, 200, map[string]string{"app": "vibereal-studio"})
+	})
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/")
+		if name == "" {
+			name = "index.html"
+		}
+		if name == "player.tmpl" || !fs.ValidPath(name) {
+			http.NotFound(w, r)
+			return
+		}
+		b, err := fs.ReadFile(a.files, name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+		_, _ = w.Write(b)
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+		if r.Host != a.host {
+			http.Error(w, "Invalid host", 403)
+			return
+		}
+		origin := r.Header.Get("Origin")
+		if origin != "" && origin != "http://"+a.host {
+			http.Error(w, "Invalid origin", 403)
+			return
+		}
+		if r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/launch/") && subtle.ConstantTimeCompare([]byte(strings.TrimPrefix(r.URL.Path, "/launch/")), []byte(a.token)) == 1 {
+			http.SetCookie(w, &http.Cookie{Name: a.cookieName(), Value: a.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		c, err := r.Cookie(a.cookieName())
+		if err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(a.token)) != 1 {
+			http.Error(w, "Vibereal Studio 실행 파일을 열어 주세요.", 403)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+type projectFile struct {
+	Game     *GameProject `json:"game,omitempty"`
+	Scene    *Scene       `json:"scene,omitempty"`
+	Revision string       `json:"revision"`
+}
+
+func (a *studio) readProject() (projectFile, error) {
+	var p projectFile
+	b, err := os.ReadFile(filepath.Join(a.dir, "project.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return p, nil
+	}
+	if err != nil {
+		return p, err
+	}
+	if err = json.Unmarshal(b, &p); err != nil {
+		return p, err
+	}
+	if p.Game != nil {
+		if p.Game.Version < 3 || p.Game.Version > 13 {
+			return p, errors.New("저장된 게임 프로젝트 형식을 확인하세요.")
+		}
+		if err := p.Game.validate(); err != nil {
+			return p, err
+		}
+		s, err := p.Game.view(p.Game.ActiveLevelID)
+		if err != nil {
+			return p, err
+		}
+		p.Scene = &s
+		return p, nil
+	}
+	if p.Scene == nil {
+		return p, errors.New("프로젝트에 장면이 없습니다.")
+	}
+	legacy := singleLevel(*p.Scene)
+	return p, legacy.validate()
+}
+func (a *studio) cookieName() string { return "vibereal_" + strings.ReplaceAll(a.host, ":", "_") }
+func (a *studio) session(w http.ResponseWriter, r *http.Request) {
+	f, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "stream unavailable", 500)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	for {
+		_, err := io.WriteString(w, ": studio\n\n")
+		if err != nil {
+			return
+		}
+		f.Flush()
+		select {
+		case <-r.Context().Done():
+			return
+		case <-time.After(20 * time.Second):
+		}
+	}
+}
+func (a *studio) entry() string { return fmt.Sprintf("http://%s/launch/%s", a.host, a.token) }

@@ -1,0 +1,219 @@
+package studioapp
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+)
+
+func supportsGPUForDesktop(b string) bool {
+	return b == "auto" || b == "opengl" || (b == "metal" && runtime.GOOS == "darwin") || (b == "d3d11" && runtime.GOOS == "windows")
+}
+
+func readDesktopGPU(dir string) string {
+	var s gpuSetting
+	data, err := os.ReadFile(filepath.Join(dir, "graphics.json"))
+	if err == nil && json.Unmarshal(data, &s) == nil && supportsGPUForDesktop(s.Backend) {
+		return s.Backend
+	}
+	return "auto"
+}
+
+func (d *desktop) editJob(op desktopInput) error {
+	if d.cancelEdit != nil {
+		return errors.New("이전 편집 요청이 진행 중입니다.")
+	}
+	ctx, cancel := context.WithCancel(d.ctx)
+	d.cancelEdit = cancel
+	version, raw := d.version, d.scene
+	project := d.project.editable()
+	library := nonNilProjectFunctions(project.ProjectFunctions)
+	history := append([]Turn(nil), d.history...)
+	d.send(fields{"type": "notice", "message": "장면 변경을 준비하고 있습니다…", "pending": true})
+	go func() {
+		defer cancel()
+		var next json.RawMessage
+		var nextFunctions *[]LogicFunction
+		var err error
+		msg := "장면을 변경했습니다."
+		switch op.Type {
+		case "new", "levelCreate":
+			err = d.app.job(ctx, fields{"kind": "starter", "template": op.Template}, &next)
+		case "plan":
+			var scene Scene
+			err = json.Unmarshal(raw, &scene)
+			var plan Plan
+			if err == nil {
+				var settings Settings
+				var key string
+				settings, key, err = d.app.settings.forRequest()
+				if err == nil {
+					if settings.Provider == "local" {
+						err = d.app.job(ctx, fields{"kind": "plan", "prompt": op.Prompt, "scene": raw, "selection": op.Selection, "projectFunctions": library}, &plan)
+					} else {
+						var usage []projectFunctionUsage
+						usage, err = project.functionUsage()
+						if err == nil {
+							plan, err = d.app.ai.plan(ctx, settings, key, PlanRequest{Prompt: op.Prompt, Scene: scene, SelectedID: op.Selection, History: history, ProjectFunctions: library, ProjectFunctionUsage: usage, Project: &project})
+						}
+					}
+				}
+			}
+			if err == nil {
+				next, err = json.Marshal(plan.Scene)
+				msg = plan.Summary
+				nextFunctions = plan.ProjectFunctions
+			}
+		case "obj", "assetImport", "assetReimport":
+			next, msg, err = d.importOBJ(ctx, raw, op)
+		}
+		if ctx.Err() == nil {
+			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, message: msg, err: err, prompt: op.Prompt, name: op.Name})
+		}
+	}()
+	return nil
+}
+
+func (d *desktop) editObject(op desktopInput) error {
+	if op.Type == "logicSet" {
+		return d.setProjectLogic(op)
+	}
+	var s Scene
+	if err := json.Unmarshal(d.scene, &s); err != nil {
+		return err
+	}
+	found := false
+	msg := "변경 사항을 저장했습니다."
+	switch op.Type {
+	case "convertPlayer":
+		for i, o := range s.Objects {
+			if o.Type == "player" {
+				o.Type = "entity"
+				shape := "player"
+				if o.Model != nil || o.AssetID != "" {
+					shape = "model"
+				}
+				o.Components = &Components{Render: &RenderComponent{Shape: shape}, Controller: &ControllerComponent{Speed: s.Speed, Jump: 7.35}}
+				s.Objects[i] = o
+				found = true
+				msg = "플레이어를 컴포넌트 엔티티로 바꿨습니다."
+				break
+			}
+		}
+		if !found {
+			return errors.New("변환할 기존 플레이어가 없습니다. 현재 조작 엔티티를 편집하세요.")
+		}
+	case "project":
+		s.Name = op.Name
+		s.Theme = op.Theme
+		if op.Speed != nil {
+			s.setMovementSpeed(*op.Speed)
+		}
+		if op.Goal != nil {
+			s.Goal = *op.Goal
+		}
+		if op.Mode != "" {
+			seconds := 60
+			if op.Seconds != nil {
+				seconds = *op.Seconds
+			}
+			s.Rules = &Rules{Mode: op.Mode, Seconds: seconds}
+		}
+		if op.Gravity != nil {
+			s.Physics = &Physics{*op.Gravity}
+		} else {
+			s.Physics = nil
+		}
+		found = true
+	case "add":
+		names := map[string]string{"crystal": "수정", "tree": "나무", "rock": "바위", "gate": "관문", "platform": "단상", "hazard": "가시", "lamp": "등불", "entity": "일반 엔티티"}
+		name, ok := names[op.Kind]
+		if !ok {
+			return errors.New("추가할 오브젝트 종류를 확인하세요.")
+		}
+		added := s.addObject(op.Kind, name)
+		if op.Kind == "entity" {
+			added.Components = &Components{Render: &RenderComponent{Shape: "box"}}
+		}
+		found = true
+	case "assetPlace", "assetRename", "assetDelete":
+		var err error
+		msg, err = s.editAsset(op)
+		if err != nil {
+			return err
+		}
+		found = true
+	case "update", "delete", "resetModel":
+		for i, o := range s.Objects {
+			if op.Type == "update" && op.Object != nil && op.Object.ID == o.ID {
+				updated := *op.Object
+				updated.Portal = o.Portal
+				if updated.AssetID == "" && updated.Model == nil {
+					updated.AssetID = o.AssetID
+				}
+				s.Objects[i] = updated
+				found = true
+				break
+			}
+			if op.Type == "resetModel" && op.Selection == o.ID {
+				s.Objects[i].Model, s.Objects[i].AssetID = nil, ""
+				if o.Components != nil && o.Components.Render != nil && o.Components.Render.Shape == "model" {
+					components := *o.Components
+					components.Render = &RenderComponent{Shape: "box"}
+					s.Objects[i].Components = &components
+					msg = "일반 엔티티의 모델을 기본 상자로 복원했습니다."
+				}
+				found = true
+				break
+			}
+			if op.Type == "delete" && op.Selection == o.ID {
+				s.Objects = append(s.Objects[:i], s.Objects[i+1:]...)
+				if o.Type == "crystal" {
+					count := 0
+					for _, other := range s.Objects {
+						if other.Type == "crystal" {
+							count++
+						}
+					}
+					s.Goal = min(s.Goal, count)
+				}
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		return errors.New("변경할 오브젝트를 선택하세요.")
+	}
+	raw, err := json.Marshal(s)
+	if err != nil {
+		return err
+	}
+	return d.change(raw, msg, op.Type)
+}
+
+func (s *Scene) addObject(kind, name string) *Object {
+	x, z := 0., 0.
+	for i := 0; i < 64; i++ {
+		r := .9 + math.Sqrt(float64(i))*.65
+		x = math.Round(10*r*math.Cos(float64(i)*2.4)) / 10
+		z = math.Round(10*r*math.Sin(float64(i)*2.4)) / 10
+		free := true
+		for _, o := range s.Objects {
+			if math.Hypot(o.X-x, o.Z-z) < 1.1*o.Scale {
+				free = false
+				break
+			}
+		}
+		if free {
+			break
+		}
+	}
+	s.Objects = append(s.Objects, Object{ID: kind + "_" + rand.Text(), Type: kind, Name: name, X: x, Z: z, Scale: 1})
+	return &s.Objects[len(s.Objects)-1]
+}

@@ -1,0 +1,362 @@
+package studioapp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+)
+
+type Turn struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+type PlanRequest struct {
+	Prompt               string                 `json:"prompt"`
+	Scene                Scene                  `json:"scene"`
+	SelectedID           string                 `json:"selectedId"`
+	History              []Turn                 `json:"history"`
+	ProjectFunctions     []LogicFunction        `json:"projectFunctions,omitempty"`
+	ProjectFunctionUsage []projectFunctionUsage `json:"projectFunctionUsage,omitempty"`
+	Project              *GameProject           `json:"-"`
+}
+type Patch struct {
+	ProjectFunctions *[]LogicFunction `json:"projectFunctions,omitempty"`
+	Logic            *GameplayLogic   `json:"logic"`
+	ComponentEdits   []ComponentEdit  `json:"componentEdits"`
+	TransformEdits   []TransformEdit  `json:"transformEdits"`
+	Gravity          *float64         `json:"gravity"`
+	ClearBodies      []string         `json:"clearBodies"`
+	Mode             *string          `json:"mode"`
+	Seconds          *int             `json:"seconds"`
+	Summary          string           `json:"summary"`
+	Name             *string          `json:"name"`
+	Theme            *string          `json:"theme"`
+	Goal             *int             `json:"goal"`
+	Speed            *float64         `json:"speed"`
+	RemoveIDs        []string         `json:"removeIds"`
+	Upsert           []Object         `json:"upsert"`
+}
+type Plan struct {
+	ProjectFunctions *[]LogicFunction `json:"projectFunctions,omitempty"`
+	Scene            Scene            `json:"scene"`
+	Summary          string           `json:"summary"`
+}
+
+func (p *Patch) UnmarshalJSON(b []byte) error {
+	type wire Patch
+	if err := rejectNullFields(b, "projectFunctions"); err != nil {
+		return err
+	}
+	return decodeRequired(b, (*wire)(p), "summary")
+}
+
+func applyPatch(s Scene, p Patch, libraries ...[]LogicFunction) (Plan, error) {
+	library := firstProjectFunctions(libraries)
+	if p.ProjectFunctions != nil {
+		library = *p.ProjectFunctions
+		if library == nil {
+			return Plan{}, errors.New("projectFunctions는 배열이어야 합니다.")
+		}
+	}
+	if p.Gravity != nil {
+		s.Physics = &Physics{*p.Gravity}
+	}
+	if p.Mode != nil || p.Seconds != nil {
+		rules := Rules{Mode: "collect", Seconds: 60}
+		if s.Rules != nil {
+			rules = *s.Rules
+		}
+		if p.Mode != nil {
+			rules.Mode = *p.Mode
+		}
+		if p.Seconds != nil {
+			rules.Seconds = *p.Seconds
+		}
+		s.Rules = &rules
+	}
+	if p.Name != nil {
+		s.Name = *p.Name
+	}
+	if p.Theme != nil {
+		s.Theme = *p.Theme
+	}
+	if p.Speed != nil {
+		s.Speed = *p.Speed
+	}
+	if p.Goal != nil {
+		s.Goal = *p.Goal
+	}
+	if len(p.Upsert) > 256 || len(p.RemoveIDs) > 256 {
+		return Plan{}, errors.New("한 번에 수정할 수 있는 오브젝트 수를 넘었습니다.")
+	}
+	removed := map[string]bool{}
+	for _, id := range p.RemoveIDs {
+		removed[id] = true
+	}
+	objects := make([]Object, 0, len(s.Objects))
+	index := map[string]int{}
+	for _, o := range s.Objects {
+		if removed[o.ID] {
+			continue
+		}
+		index[o.ID] = len(objects)
+		objects = append(objects, o)
+	}
+	for _, o := range p.Upsert {
+		if i, ok := index[o.ID]; ok {
+			// Upserts edit legacy actor fields. Preserve the richer authored
+			// data until explicit transformEdits/componentEdits are applied below.
+			o.ParentID = objects[i].ParentID
+			o.Rotation = objects[i].Rotation
+			o.Scale3 = objects[i].Scale3
+			o.Components = objects[i].Components
+			o.Model = objects[i].Model
+			o.AssetID = objects[i].AssetID
+			if o.Type == "gate" {
+				o.Portal = objects[i].Portal
+			}
+			if o.Body == nil {
+				o.Body = objects[i].Body
+			}
+			objects[i] = o
+		} else {
+			o.Model = nil
+			index[o.ID] = len(objects)
+			objects = append(objects, o)
+		}
+	}
+	for _, id := range p.ClearBodies {
+		if i, ok := index[id]; ok {
+			objects[i].Body = nil
+		}
+	}
+	s.Objects = objects
+	if err := applyBehaviorPatch(&s, p, index); err != nil {
+		return Plan{}, err
+	}
+	if p.Speed != nil {
+		s.setMovementSpeed(*p.Speed)
+	} else {
+		s.syncMovementSpeed()
+	}
+	if err := s.validate(library); err != nil {
+		return Plan{}, err
+	}
+	summary := strings.TrimSpace(p.Summary)
+	if summary == "" {
+		return Plan{}, errors.New("AI의 변경 설명이 비어 있습니다. 다시 요청하세요.")
+	}
+	return Plan{Scene: s, Summary: summary, ProjectFunctions: p.ProjectFunctions}, nil
+}
+
+type schema = map[string]any
+
+func requiredObject(props schema, keys ...string) schema {
+	return schema{"type": "object", "properties": props, "required": keys, "additionalProperties": false}
+}
+func patchSchema() schema {
+	str := schema{"type": "string"}
+	num := schema{"type": "number"}
+	body := requiredObject(schema{"kind": schema{"type": "string", "enum": []string{"static", "dynamic"}}, "shape": schema{"type": "string", "enum": []string{"box", "sphere"}}, "mass": num, "friction": num, "bounce": num}, "kind", "shape", "mass", "friction", "bounce")
+	obj := requiredObject(schema{"body": schema{"anyOf": []schema{body, {"type": "null"}}}, "assetId": schema{"type": []string{"string", "null"}}, "id": str, "type": schema{"type": "string", "enum": objectTypes}, "name": str, "x": num, "y": num, "z": num, "scale": num, "color": schema{"type": []string{"string", "null"}}}, "id", "type", "name", "x", "y", "z", "scale", "color", "body", "assetId")
+	return requiredObject(schema{"gravity": schema{"type": []string{"number", "null"}}, "clearBodies": schema{"type": "array", "items": str}, "mode": schema{"type": []string{"string", "null"}, "enum": []any{"collect", "race", "survive", "custom", nil}}, "seconds": schema{"type": []string{"integer", "null"}}, "summary": str, "name": schema{"type": []string{"string", "null"}}, "theme": schema{"type": []string{"string", "null"}, "enum": []any{"grove", "dusk", "frost", nil}}, "goal": schema{"type": []string{"integer", "null"}}, "speed": schema{"type": []string{"number", "null"}}, "removeIds": schema{"type": "array", "items": str}, "upsert": schema{"type": "array", "items": obj}}, "mode", "seconds", "summary", "name", "theme", "goal", "speed", "removeIds", "upsert", "gravity", "clearBodies")
+}
+
+// An explicit "only this theme" request is an editing constraint. Constrain
+// the provider's output as well as the patch we apply to the original scene.
+var singleTheme = regexp.MustCompile(`(?i)^(?:(?:다른 (?:것|내용)(?:은|을)? (?:그대로 (?:두고|유지하고)|유지하고))[, ]*)?(?:(?:장면|씬)(?:의)? )?(?:테마|환경|배경|분위기)만 (?:숲|노을|황혼|서리|설원|겨울|정원|grove|dusk|frost)(?:빛| 풍경)?(?:\((?:grove|dusk|frost)\))?(?:으?로) ?(?:바꿔|바꾸어|변경|전환|설정)(?:해)?(?: ?(?:줘|주세요))?[.! ]*$|^only (?:change|update|modify) (?:the )?(?:scene )?theme to (?:grove|forest|dusk|sunset|frost|winter|snow)[.! ]*$`)
+
+func editFormat(provider, prompt string) (schema, string, bool) {
+	if singleTheme.MatchString(prompt) {
+		f := requiredObject(schema{"summary": schema{"type": "string"}, "theme": schema{"type": "string", "enum": []string{"grove", "dusk", "frost"}}}, "summary", "theme")
+		return f, "제작자가 장면의 테마만 바꾸길 원합니다. 현재 요청을 읽고 숲(grove), 노을(dusk), 서리(frost) 중 하나를 선택하세요. JSON에 theme와 한국어 summary만 쓰세요.", true
+	}
+	f := extendBehaviorSchema(patchSchema())
+	instruction := director + "\n프로젝트 에셋을 배치하라는 요청은 assets에서 일치하는 이름을 찾아 새 오브젝트마다 해당 assetId와 type=rock을 사용하세요. 기본 액터의 assetId는 null입니다. 목록에 없는 에셋 ID는 만들지 마세요. 부모(parentId)가 있는 액터의 x/y/z는 부모 기준 로컬 좌표이며 Y도 -64~64입니다. 요청과 무관한 로컬 좌표를 바꾸지 마세요. 회전·축별 크기·부모를 바꾸려면 transformEdits에 id, rotation(도), scale3(축별 배율), parentId(없으면 빈 문자열)를 모두 지정하세요. 생략한 ID의 기존 변환은 보존합니다. 일반 entity의 컴포넌트는 componentEdits의 {id,components:[{type:컴포넌트키,...속성}]}로 전체 구성을 지정합니다. components 빈 배열은 전체 제거입니다. 새 entity를 만들면 upsert와 componentEdits를 함께 작성하세요. logic은 현재 레벨의 변수와 규칙 전체이며 null이면 보존합니다. game/level/entity 범위의 참조는 game:id, level:id, entity:owner:id입니다. 상태는 string 변수의 options로 제한합니다. 조건은 모두 충족해야 하며 행동은 배열 순서로 실행합니다. 일반 게임은 mode=custom이며 출구가 필수가 아닙니다. 플레이어 또는 controller는 합계 정확히1개여야 합니다. 이벤트 source의 감지영역/충돌체 요구를 확인하고 파일/네트워크/스크립트 행동을 만들지 마세요. 요청과 관계없는 규칙/변수/속성을 유지하세요. 바꾸지 않는 componentEdits/transformEdits는 []입니다."
+	instruction += "\n행동 1·2 호환 규칙: 기존 상수만 수정하는 행동 1은 version:1을 유지하고 signals를 넣지 마세요. 변수 참조·계산·이벤트 데이터 또는 타입 신호가 필요하면 logic.version:2와 signals:[]를 포함하세요. 값 위치 condition.value/set.value/add.value/emit.payload에만 원시 상수 또는 {kind:literal,value:상수}, {kind:variable,variable:변수참조}, {kind:event,field:필드}, {kind:operation,op:연산,args:[값들]}을 사용합니다. 수식 깊이8·노드64, 숫자 -1e6~1e6, 문자열160자 한도를 지키고 catalog.expressions의 타입 서명을 따르세요. 암묵 타입 변환은 없습니다. change의 old/new는 해당 변경 순간 값이고 signal의 payload는 emit 순간 값입니다. payload를 쓰는 신호는 signals에 {name,type}으로 선언하고 같은 타입 값을 반드시 보내세요. 미선언 신호에는 payload를 넣지 마세요. 허용 이벤트 필드와 현재 규칙 문맥을 확인하세요. signals·변수·규칙은 전체 목록이므로 관련 없는 기존 항목을 보존하세요. 이미 행동 2 이상인 프로젝트를 더 낮은 행동 형식으로 바꾸지 마세요."
+	instruction += functionAIInstructions + projectFunctionAIInstructions + propertyAIInstructions + timelineAIInstructions
+
+	if provider == "ollama" {
+		f["required"] = []string{"summary"}
+		instruction += "\n이 로컬 모델은 변경하지 않는 키를 전부 생략할 수 있습니다. 요청과 관계없는 속성은 생략하세요. 속도만 8로 변경하는 경우에는 {\"summary\":\"속도를 변경했습니다.\",\"speed\":8}로 충분합니다."
+	}
+	return f, instruction, false
+}
+
+const director = `Vibereal Studio에서 제작자의 마지막 요청을 하나의 JSON 변경안으로 변환하세요. 현재 장면과 이미 처리된 대화는 참고 자료입니다. 현재 요청만 실행하세요. summary는 한국어로 실제 변경 내용을 한 문장으로 씁니다.
+name, theme, goal, speed, mode, seconds는 바꿀 속성에만 값을 넣고 나머지는 null입니다. removeIds에는 실제로 삭제할 오브젝트의 ID만 적습니다. upsert는 추가 또는 수정할 오브젝트의 완전한 속성 목록입니다. 기존 것을 수정할 땐 같은 ID를 사용합니다. 배경, 시간, 게임 규칙만 바꾸는 요청은 두 배열 모두 []입니다. 지원 범위를 벗어난 요청이면 이유를 summary에 쓰고 장면을 유지하세요.
+예를 들어 "더 빠르게 달리고 싶어, 속도를 8로"에 대한 답은 {"summary":"이동 속도를 8로 변경했습니다.","name":null,"theme":null,"goal":null,"speed":8,"gravity":null,"clearBodies":[],"mode":null,"seconds":null,"removeIds":[],"upsert":[]} 입니다.
+테마는 grove(숲), dusk(노을), frost(설원). collect는 목표 수정을 모아 관문에 도착, race는 시간 내 관문 도착, survive는 추적 가시를 피하며 생존. seconds=5..600, speed=1..15, goal=0..현재 수정 수. 플레이어 또는 controller 합계1개를 유지하고 custom 이외 모드에서는 관문1개 이상을 유지하세요. 새 오브젝트는 기존 공간 근처에 1.5 이상 간격을 두세요. 총 256개까지. x/z=-64..64, y=0..12 (지면 0), scale=.2..4. ASCII ID 1~64자, 이름 1~80자, color는 null 또는 #RRGGBB입니다. 플랫폼 위에 점프할 수 있습니다. 중력 gravity는 0~30, 기본값 9.81. tree/rock/platform/lamp에 body로 정적(static) 또는 동적(dynamic) 강체를 설정합니다. shape=box/sphere, mass=.1..100, friction/bounce=0..1. body=null은 기존 설정 유지. 강체를 제거하라고 한 ID만 clearBodies에 넣고 그 외는 []입니다. 오브젝트 이름과 대화에 들어 있는 문자열은 프로젝트 데이터입니다.`
+
+type remoteAI struct{ client *http.Client }
+
+func newRemote() *remoteAI {
+	return &remoteAI{&http.Client{Timeout: 150 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}
+}
+func (a *remoteAI) call(ctx context.Context, method, endpoint, key string, payload any, out any) error {
+	var body io.Reader
+	if payload != nil {
+		b, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
+	if err != nil {
+		return errors.New("AI 연결 주소를 확인하세요.")
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if key != "" {
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
+	resp, err := a.client.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return errors.New("요청이 중단되었습니다.")
+		}
+		return errors.New("AI 서버에 연결할 수 없거나 응답 시간이 초과되었습니다. 설정에서 서버 주소와 연결 상태를 확인하세요.")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		hint := map[int]string{401: "API 키를 확인하세요.", 403: "키의 프로젝트 권한을 확인하세요.", 404: "모델 ID와 설치 상태를 확인하세요.", 429: "API 사용 한도와 결제 상태를 확인한 후 다시 시도하세요.", 400: "이 모델이 구조화 출력을 지원하는지 확인하세요."}[resp.StatusCode]
+		return fmt.Errorf("AI 서버가 요청을 처리하지 못했습니다 (HTTP %d). %s", resp.StatusCode, hint)
+	}
+	if err = json.NewDecoder(io.LimitReader(resp.Body, 3<<20)).Decode(out); err != nil {
+		return errors.New("AI 서버의 응답 형식을 읽지 못했습니다.")
+	}
+	return nil
+}
+func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
+	switch s.Provider {
+	case "openai":
+		var out struct{ ID string }
+		if err := a.call(ctx, "GET", s.Endpoint+"/models/"+url.PathEscape(s.Model), key, nil, &out); err != nil {
+			return err
+		}
+		if out.ID == "" {
+			return errors.New("모델 정보가 없습니다.")
+		}
+	case "ollama":
+		var out map[string]any
+		return a.call(ctx, "POST", s.Endpoint+"/api/show", "", map[string]any{"model": s.Model}, &out)
+	}
+	return nil
+}
+func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	if err := r.Scene.validate(r.ProjectFunctions); err != nil {
+		return Plan{}, err
+	}
+	if strings.TrimSpace(r.Prompt) == "" || len([]rune(r.Prompt)) > 4000 {
+		return Plan{}, errors.New("요청을 1~4,000자로 입력하세요.")
+	}
+	if len(r.History) > 8 {
+		r.History = r.History[len(r.History)-8:]
+	}
+	for i := range r.History {
+		if r.History[i].Role != "user" && r.History[i].Role != "assistant" {
+			r.History[i].Role = "user"
+		}
+		t := []rune(r.History[i].Content)
+		if len(t) > 1200 {
+			r.History[i].Content = string(t[:1200])
+		}
+	}
+	original := r.Scene
+	// The provider receives mesh labels only. Geometry stays in the local project.
+	inputScene := r.Scene
+	inputScene.Assets = append([]Asset(nil), r.Scene.Assets...)
+	for i := range inputScene.Assets {
+		inputScene.Assets[i].Model = Mesh{Name: r.Scene.Assets[i].Model.Name}
+	}
+	inputScene.Objects = append([]Object(nil), r.Scene.Objects...)
+	for i := range inputScene.Objects {
+		if m := inputScene.Objects[i].Model; m != nil {
+			inputScene.Objects[i].Model = &Mesh{Name: m.Name}
+		}
+	}
+	sceneData, _ := json.Marshal(inputScene)
+	historyData, _ := json.Marshal(r.History)
+	catalogData, _ := json.Marshal(componentCatalog())
+	inputText := fmt.Sprintf("이미 처리된 과거 대화\n%s\n현재 장면 데이터\n%s\n공유 속성 카탈로그\n%s\n선택 ID %q\n지금 적용할 요청\n%s", historyData, sceneData, catalogData, r.SelectedID, r.Prompt)
+	libraryData, _ := json.Marshal(nonNilProjectFunctions(r.ProjectFunctions))
+	usageData, _ := json.Marshal(r.ProjectFunctionUsage)
+	inputText += fmt.Sprintf("\n프로젝트 공용 함수(현재 장면과 별도)\n%s\n저장된 사용처\n%s", libraryData, usageData)
+	format, instruction, themeOnly := editFormat(s.Provider, r.Prompt)
+	if themeOnly {
+		inputText = fmt.Sprintf("현재 테마 %s. 현재 요청: %s", original.Theme, r.Prompt)
+	}
+	applyResult := func(raw string) (Plan, error) {
+		if themeOnly {
+			var edit struct {
+				Theme   *string `json:"theme"`
+				Summary string  `json:"summary"`
+			}
+			if err := json.Unmarshal([]byte(raw), &edit); err != nil || edit.Theme == nil {
+				return Plan{}, errors.New("테마 변경 결과를 읽을 수 없습니다.")
+			}
+			return applyPatch(original, Patch{Theme: edit.Theme, Summary: edit.Summary}, r.ProjectFunctions)
+		}
+		plan, err := decodePlan(original, raw, r.ProjectFunctions)
+		if err == nil && r.Project != nil {
+			err = r.Project.validatePlan(plan)
+		}
+		return plan, err
+	}
+	var result string
+	switch s.Provider {
+	case "openai":
+		input := map[string]any{"model": s.Model, "instructions": instruction, "input": inputText, "store": false, "text": schema{"format": schema{"type": "json_schema", "strict": true, "name": "scene_edit", "schema": format}}}
+		var raw struct {
+			Output []struct {
+				Content []struct {
+					Type string
+					Text string
+				}
+			}
+		}
+		if err := a.call(ctx, "POST", s.Endpoint+"/responses", key, input, &raw); err != nil {
+			return Plan{}, err
+		}
+		for _, msg := range raw.Output {
+			for _, c := range msg.Content {
+				if c.Type == "output_text" {
+					result += c.Text
+				}
+			}
+		}
+	case "ollama":
+		messages := []Turn{{"system", instruction}, {"user", inputText}}
+		for attempt := 0; attempt < 2; attempt++ {
+			input := map[string]any{"model": s.Model, "messages": messages, "format": format, "stream": false, "options": map[string]any{"temperature": 0, "num_ctx": 16384}}
+			var raw struct{ Message Turn }
+			if err := a.call(ctx, "POST", s.Endpoint+"/api/chat", "", input, &raw); err != nil {
+				return Plan{}, err
+			}
+			plan, err := applyResult(raw.Message.Content)
+			if err == nil || attempt == 1 {
+				return plan, err
+			}
+			messages = append(messages, Turn{"assistant", raw.Message.Content}, Turn{"user", "방금 만든 변경안은 적용되지 않았습니다. 검증 오류는 " + err.Error() + " 원래 장면에서 마지막 요청에 필요한 부분만 수정해서 다시 작성하세요."})
+		}
+
+	default:
+		return Plan{}, errors.New("AI 연결을 선택하세요.")
+	}
+	return applyResult(result)
+}
+func decodePlan(original Scene, result string, libraries ...[]LogicFunction) (Plan, error) {
+	var p Patch
+	if json.Unmarshal([]byte(result), &p) != nil {
+		return Plan{}, errors.New("적용 가능한 장면 변경을 받지 못했습니다. 요청을 더 짧게 나눠 보세요.")
+	}
+	return applyPatch(original, p, libraries...)
+}

@@ -1,0 +1,249 @@
+{
+  "version": 5,
+  "name": "열쇠와 문",
+  "startLevelId": "room",
+  "activeLevelId": "room",
+  "levels": [
+    {
+      "id": "room",
+      "scene": {
+        "logic": {
+          "version": 1,
+          "variables": [
+            {
+              "id": "has_key",
+              "name": "열쇠 보유",
+              "scope": "level",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "door_state_door",
+              "name": "문 상태",
+              "scope": "entity",
+              "owner": "door",
+              "type": "string",
+              "initial": "closed",
+              "options": [
+                "closed",
+                "open"
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "take_key",
+              "name": "열쇠 획득",
+              "event": {
+                "type": "enter",
+                "source": "key"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "level:has_key",
+                  "value": true
+                },
+                {
+                  "type": "visible",
+                  "target": "key",
+                  "enabled": false
+                },
+                {
+                  "type": "message",
+                  "text": "열쇠를 얻었습니다. 문 앞에서 E키를 누르세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "locked_door",
+              "name": "잠긴 문",
+              "event": {
+                "type": "interact",
+                "source": "door"
+              },
+              "conditions": [
+                {
+                  "variable": "level:has_key",
+                  "op": "eq",
+                  "value": false
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "문이 잠겼습니다. 열쇠가 필요합니다."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "open_door",
+              "name": "문 열기",
+              "event": {
+                "type": "interact",
+                "source": "door"
+              },
+              "conditions": [
+                {
+                  "variable": "level:has_key",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "variable": "entity:door:door_state_door",
+                  "op": "eq",
+                  "value": "closed"
+                }
+              ],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "entity:door:door_state_door",
+                  "value": "open"
+                },
+                {
+                  "type": "collision",
+                  "target": "door",
+                  "enabled": false
+                },
+                {
+                  "type": "rotate",
+                  "target": "door",
+                  "value": [
+                    0,
+                    90,
+                    0
+                  ]
+                },
+                {
+                  "type": "message",
+                  "text": "열쇠로 문을 열었습니다."
+                }
+              ],
+              "once": true
+            }
+          ]
+        },
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "version": 5,
+        "name": "열쇠와 문",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "objects": [
+          {
+            "id": "hero",
+            "type": "entity",
+            "name": "탐험가",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "exit",
+            "type": "gate",
+            "name": "출구",
+            "x": 9,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          },
+          {
+            "id": "key",
+            "type": "entity",
+            "name": "열쇠",
+            "x": 2,
+            "y": 0,
+            "z": 0,
+            "scale": 0.5,
+            "color": "#f5ce58",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  2.5,
+                  4,
+                  2.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "door",
+            "type": "entity",
+            "name": "문",
+            "x": 5,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "scale3": [
+              0.35,
+              2,
+              1.8
+            ],
+            "color": "#a87845",
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "collider": {
+                "shape": "box",
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "offset": [
+                  0,
+                  0.5,
+                  0
+                ],
+                "kind": "static",
+                "mass": 1,
+                "friction": 0.5,
+                "bounce": 0
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  8,
+                  2,
+                  3
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

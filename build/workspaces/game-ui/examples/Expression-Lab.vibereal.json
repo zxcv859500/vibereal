@@ -1,0 +1,655 @@
+{
+  "version": 6,
+  "name": "변수와 신호 실험실",
+  "startLevelId": "lab",
+  "activeLevelId": "lab",
+  "levels": [
+    {
+      "id": "lab",
+      "scene": {
+        "version": 6,
+        "name": "연산 실험실",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "objects": [
+          {
+            "id": "hero",
+            "name": "탐험가",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "console",
+            "name": "E 상호작용 단말",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": -1,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "crystal"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  5,
+                  4,
+                  5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "door",
+            "name": "변수 비교로 열리는 문",
+            "type": "entity",
+            "x": 3,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "collider": {
+                "kind": "static",
+                "shape": "box",
+                "mass": 1,
+                "friction": 0.5,
+                "bounce": 0,
+                "size": [
+                  1,
+                  1,
+                  1
+                ],
+                "offset": [
+                  0,
+                  0.5,
+                  0
+                ]
+              }
+            },
+            "scale3": [
+              0.3,
+              2,
+              1.5
+            ],
+            "color": "#bc854d"
+          }
+        ],
+        "logic": {
+          "version": 2,
+          "variables": [
+            {
+              "id": "trips",
+              "name": "trips",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "lastDamage",
+              "name": "lastDamage",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "visits",
+              "name": "visits",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "health",
+              "name": "health",
+              "scope": "level",
+              "type": "number",
+              "initial": 10
+            },
+            {
+              "id": "limit",
+              "name": "limit",
+              "scope": "level",
+              "type": "number",
+              "initial": 8
+            },
+            {
+              "id": "damage",
+              "name": "damage",
+              "scope": "level",
+              "type": "number",
+              "initial": 2
+            },
+            {
+              "id": "healthCopy",
+              "name": "healthCopy",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "lastOld",
+              "name": "lastOld",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "lastNew",
+              "name": "lastNew",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "sample",
+              "name": "sample",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "sourceAfterEmit",
+              "name": "sourceAfterEmit",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "signalCount",
+              "name": "signalCount",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "eventName",
+              "name": "eventName",
+              "scope": "level",
+              "type": "string",
+              "initial": ""
+            },
+            {
+              "id": "phase",
+              "name": "phase",
+              "scope": "entity",
+              "type": "string",
+              "initial": "closed",
+              "owner": "console",
+              "options": [
+                "closed",
+                "open"
+              ]
+            }
+          ],
+          "signals": [
+            {
+              "name": "sample",
+              "type": "number"
+            },
+            {
+              "name": "damage",
+              "type": "number"
+            }
+          ],
+          "rules": [
+            {
+              "id": "visit",
+              "name": "visit",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "level:visits",
+                  "value": 1
+                },
+                {
+                  "type": "message",
+                  "text": "단말 근처에서 E: 체력을 계산합니다. 다시 E: 결과실로 이동합니다."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "travel",
+              "name": "travel",
+              "event": {
+                "type": "interact",
+                "source": "console"
+              },
+              "conditions": [
+                {
+                  "variable": "level:health",
+                  "op": "lte",
+                  "value": {
+                    "kind": "variable",
+                    "variable": "level:limit"
+                  }
+                }
+              ],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:trips",
+                  "value": 1
+                },
+                {
+                  "type": "portal",
+                  "levelId": "report"
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "calculate",
+              "name": "calculate",
+              "event": {
+                "type": "interact",
+                "source": "console"
+              },
+              "conditions": [
+                {
+                  "variable": "level:health",
+                  "op": "gt",
+                  "value": {
+                    "kind": "variable",
+                    "variable": "level:limit"
+                  }
+                }
+              ],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "level:health",
+                  "value": {
+                    "kind": "operation",
+                    "op": "subtract",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "level:health"
+                      },
+                      {
+                        "kind": "variable",
+                        "variable": "level:damage"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:healthCopy",
+                  "value": {
+                    "kind": "variable",
+                    "variable": "level:health"
+                  }
+                },
+                {
+                  "type": "emit",
+                  "name": "sample",
+                  "payload": {
+                    "kind": "variable",
+                    "variable": "level:damage"
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:damage",
+                  "value": 99
+                },
+                {
+                  "type": "message",
+                  "text": "체력 10→8, 신호에는 변경 전 피해 2가 남았습니다. 문이 열렸습니다. 다시 E를 누르세요."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "capture",
+              "name": "capture",
+              "event": {
+                "type": "change",
+                "variable": "level:health"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "level:lastOld",
+                  "value": {
+                    "kind": "event",
+                    "field": "old"
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:lastNew",
+                  "value": {
+                    "kind": "event",
+                    "field": "new"
+                  }
+                },
+                {
+                  "type": "emit",
+                  "name": "damage",
+                  "payload": {
+                    "kind": "operation",
+                    "op": "subtract",
+                    "args": [
+                      {
+                        "kind": "event",
+                        "field": "old"
+                      },
+                      {
+                        "kind": "event",
+                        "field": "new"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "open",
+              "name": "open",
+              "event": {
+                "type": "change",
+                "variable": "level:health"
+              },
+              "conditions": [
+                {
+                  "variable": "level:health",
+                  "op": "lte",
+                  "value": {
+                    "kind": "variable",
+                    "variable": "level:limit"
+                  }
+                }
+              ],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "entity:console:phase",
+                  "value": "open"
+                },
+                {
+                  "type": "collision",
+                  "target": "door",
+                  "enabled": false
+                },
+                {
+                  "type": "rotate",
+                  "target": "door",
+                  "value": [
+                    0,
+                    90,
+                    0
+                  ]
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "sample",
+              "name": "sample",
+              "event": {
+                "type": "signal",
+                "name": "sample"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "level:sample",
+                  "value": {
+                    "kind": "event",
+                    "field": "payload"
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:sourceAfterEmit",
+                  "value": {
+                    "kind": "variable",
+                    "variable": "level:damage"
+                  }
+                },
+                {
+                  "type": "add",
+                  "variable": "level:signalCount",
+                  "value": 1
+                },
+                {
+                  "type": "set",
+                  "variable": "level:eventName",
+                  "value": {
+                    "kind": "operation",
+                    "op": "concat",
+                    "args": [
+                      {
+                        "kind": "event",
+                        "field": "type"
+                      },
+                      {
+                        "kind": "operation",
+                        "op": "concat",
+                        "args": [
+                          ":",
+                          {
+                            "kind": "event",
+                            "field": "name"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "damage",
+              "name": "damage",
+              "event": {
+                "type": "signal",
+                "name": "damage"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:lastDamage",
+                  "value": {
+                    "kind": "event",
+                    "field": "payload"
+                  }
+                },
+                {
+                  "type": "add",
+                  "variable": "level:signalCount",
+                  "value": 1
+                }
+              ],
+              "once": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "report",
+      "scene": {
+        "version": 6,
+        "name": "결과실",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "objects": [
+          {
+            "id": "hero",
+            "name": "탐험가",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "console",
+            "name": "E 상호작용 단말",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": -1,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "crystal"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  5,
+                  4,
+                  5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 2,
+          "variables": [
+            {
+              "id": "trips",
+              "name": "trips",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "lastDamage",
+              "name": "lastDamage",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "visits",
+              "name": "visits",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "received",
+              "name": "received",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            }
+          ],
+          "signals": [],
+          "rules": [
+            {
+              "id": "visit",
+              "name": "visit",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "level:visits",
+                  "value": 1
+                },
+                {
+                  "type": "set",
+                  "variable": "level:received",
+                  "value": {
+                    "kind": "variable",
+                    "variable": "game:lastDamage"
+                  }
+                },
+                {
+                  "type": "message",
+                  "text": "결과실: 피해 2가 게임 변수로 전달되었습니다. E로 돌아가면 실험실 상태가 유지됩니다."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "return",
+              "name": "return",
+              "event": {
+                "type": "interact",
+                "source": "console"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:trips",
+                  "value": 1
+                },
+                {
+                  "type": "portal",
+                  "levelId": "lab"
+                }
+              ],
+              "once": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

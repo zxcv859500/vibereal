@@ -1,0 +1,74 @@
+#import "ProjectReleaseEditor.h"
+#import "ProjectReleaseDraft.h"
+
+@implementation VRProjectReleaseEditor {
+    VRProjectReleaseDraft *_draft;
+    NSTextField *_titleField,*_versionField,*_buildField,*_iconLabel,*_feedback;
+    NSButton *_save,*_reload;
+    NSMutableArray<NSControl *> *_editControls;
+    BOOL _finished,_touched;
+}
+- (instancetype)initWithState:(NSDictionary *)state {
+    NSWindow *window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,550,410) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
+    if((self=[super initWithWindow:window])){
+        _draft=[[VRProjectReleaseDraft alloc] initWithState:state];_editControls=[NSMutableArray array];window.title=@"게임 배포 설정";window.delegate=self;window.releasedWhenClosed=NO;
+        NSView *content=window.contentView;
+        NSTextField *note=[NSTextField wrappingLabelWithString:@"이름: 80자, 앞뒤 공백·줄바꿈 금지. 비우면 프로젝트 이름(같은 규칙). 기존 이름이 맞지 않으면 새 이름을 입력하세요. 버전: 숫자 세 개(각 0~65535), 빌드: 1~9999. 저장 후 내보내기에 반영됩니다."];
+        note.frame=NSMakeRect(20,337,510,55);[content addSubview:note];
+        NSArray *names=@[@"출시 이름",@"버전",@"빌드 번호"];
+        NSMutableArray *fields=[NSMutableArray array];
+        for(NSUInteger i=0;i<3;i++){
+            NSTextField *label=[NSTextField labelWithString:names[i]];label.frame=NSMakeRect(20,301-i*38,95,24);[content addSubview:label];
+            NSTextField *field=[NSTextField textFieldWithString:@""];field.frame=NSMakeRect(120,300-i*38,410,26);field.delegate=self;[field setAccessibilityLabel:names[i]];[content addSubview:field];[fields addObject:field];[_editControls addObject:field];
+        }
+        _titleField=fields[0];_versionField=fields[1];_buildField=fields[2];_titleField.placeholderString=@"프로젝트 이름 사용";
+        _iconLabel=[NSTextField wrappingLabelWithString:@""];_iconLabel.frame=NSMakeRect(20,169,510,43);[content addSubview:_iconLabel];
+        [self button:@"PNG 선택…" action:@selector(chooseIcon:) frame:NSMakeRect(20,132,130,30) editable:YES];
+        [self button:@"기본 아이콘" action:@selector(removeIcon:) frame:NSMakeRect(155,132,130,30) editable:YES];
+        NSTextField *limits=[NSTextField wrappingLabelWithString:@"아이콘: 256~1024px 정사각 PNG, 최대 4 MiB. 애니메이션 PNG는 지원하지 않습니다. 선택한 파일은 저장할 때 검사·복사하며 원본은 바꾸지 않습니다."];
+        limits.frame=NSMakeRect(20,80,510,47);[content addSubview:limits];
+        _feedback=[NSTextField wrappingLabelWithString:@""];_feedback.frame=NSMakeRect(20,44,510,34);_feedback.font=[NSFont systemFontOfSize:11];[content addSubview:_feedback];
+        [self button:@"기본값 복원" action:@selector(defaults:) frame:NSMakeRect(15,8,110,30) editable:YES];
+        _reload=[self button:@"저장본 다시 읽기" action:@selector(reload:) frame:NSMakeRect(130,8,145,30) editable:NO];
+        NSButton *cancel=[self button:@"취소" action:@selector(cancel:) frame:NSMakeRect(335,8,90,30) editable:NO];cancel.keyEquivalent=@"\e";
+        _save=[self button:@"저장" action:@selector(save:) frame:NSMakeRect(435,8,95,30) editable:NO];_save.keyEquivalent=@"\r";
+        [self refreshFields];
+    }
+    return self;
+}
+- (NSButton *)button:(NSString *)name action:(SEL)action frame:(NSRect)frame editable:(BOOL)editable {
+    NSButton *b=[NSButton buttonWithTitle:name target:self action:action];b.frame=frame;[self.window.contentView addSubview:b];if(editable)[_editControls addObject:b];return b;
+}
+- (BOOL)readFields{return [_draft updateTitle:_titleField.stringValue version:_versionField.stringValue build:_buildField.stringValue];}
+- (void)refreshFields{_titleField.stringValue=_draft.title;_versionField.stringValue=_draft.versionString;_buildField.stringValue=_draft.buildText;_touched=NO;[self updateControls];}
+- (void)updateControls{
+    for(NSControl *c in _editControls)c.enabled=!_draft.pending;
+    _save.enabled=_draft.canSave;_reload.enabled=!_draft.pending&&!_draft.disconnected&&_draft.supported;
+    if([_draft.iconAction isEqual:@"import"])_iconLabel.stringValue=[NSString stringWithFormat:@"새 아이콘: %@ · 저장할 때 검사합니다.",_draft.iconPath.lastPathComponent];
+    else if([_draft.iconAction isEqual:@"remove"]||![_draft.saved[@"icon"][@"present"] boolValue])_iconLabel.stringValue=@"기본 아이콘 사용";
+    else _iconLabel.stringValue=[NSString stringWithFormat:@"저장된 아이콘 · %@ × %@px · %@바이트",_draft.saved[@"icon"][@"width"],_draft.saved[@"icon"][@"height"],_draft.saved[@"icon"][@"bytes"]];
+    _feedback.stringValue=_draft.message ?: @"";
+}
+- (void)controlTextDidChange:(NSNotification *)note{_touched=YES;[self readFields];[self updateControls];}
+- (void)chooseIcon:(id)sender{
+    if(_draft.pending||self.window.attachedSheet)return;[self readFields];NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedFileTypes=@[@"png"];panel.allowsMultipleSelection=NO;panel.canChooseDirectories=NO;
+    panel.message=@"256~1024px 정사각 PNG, 최대 4 MiB. 선택만으로 프로젝트에 저장되지 않습니다.";
+    [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse response){if(response!=NSModalResponseOK||self->_finished||self->_draft.pending)return;NSString *error=nil;if(![self->_draft chooseIcon:panel.URL.path error:&error]){[self->_draft fail:error];}[self updateControls];}];
+}
+- (void)removeIcon:(id)sender{[self readFields];[_draft removeIcon];[self updateControls];}
+- (void)defaults:(id)sender{[self readFields];[_draft restoreDefaults];[self refreshFields];}
+- (BOOL)discardAllowed{
+    if(_draft.pending){_feedback.stringValue=@"저장 결과를 확인하는 동안에는 닫을 수 없습니다.";return NO;}[self readFields];
+    if(self.window.attachedSheet)return NO;if(!_touched&&!_draft.dirty)return YES;
+    NSAlert *alert=[NSAlert new];alert.messageText=@"저장하지 않은 배포 설정을 버릴까요?";[alert addButtonWithTitle:@"계속 편집"];[alert addButtonWithTitle:@"버리기"];return [alert runModal]==NSAlertSecondButtonReturn;
+}
+- (void)reload:(id)sender{if([self discardAllowed]){[_draft reloadSaved];[self refreshFields];}}
+- (void)save:(id)sender{
+    if(![self readFields]){[self updateControls];return;}NSString *error=nil;NSDictionary *request=[_draft begin:&error];if(request){error=self.sendCommand?self.sendCommand(request):@"호스트 연결이 없습니다.";if(error)[_draft fail:error];}else if(error)[_draft fail:error];[self updateControls];
+}
+- (void)finishClose{if(_finished)return;_finished=YES;if(self.window.sheetParent)[self.window.sheetParent endSheet:self.window];[self.window orderOut:nil];[super close];if(self.closed)self.closed();}
+- (void)cancel:(id)sender{[self closeIfPermitted];}
+- (BOOL)closeIfPermitted{if(![self discardAllowed])return NO;[self finishClose];return YES;}
+- (BOOL)windowShouldClose:(NSWindow *)sender{[self closeIfPermitted];return NO;}
+- (void)receive:(NSDictionary *)packet{if(_finished)return;BOOL saved=[_draft receive:packet];if(saved){[self finishClose];return;}[self updateControls];}
+@end

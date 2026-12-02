@@ -1,0 +1,120 @@
+package studioapp
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"html"
+	"os"
+	"strings"
+	"testing"
+
+	"vibereal.studio/editor/internal/gamerelease"
+)
+
+func htmlReleasePayload(t *testing.T, page string) []byte {
+	t.Helper()
+	_, data, found := strings.Cut(page, "\nconst scene=")
+	if !found {
+		t.Fatal("missing runtime payload")
+	}
+	var payload json.RawMessage
+	if err := json.NewDecoder(strings.NewReader(data)).Decode(&payload); err != nil {
+		t.Fatal(err)
+	}
+	return payload
+}
+
+func TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding(t *testing.T) {
+	a := &studio{files: os.DirFS("../../web")}
+	for _, version := range []int{1, 2, 3, 8, 10, 11} {
+		t.Run(fmt.Sprint(version), func(t *testing.T) {
+			p := releaseProjectFixture(t, version)
+			p.Release = releaseSettingsFixture()
+			p.Release.Title = `출시 <& "게임"> </script>`
+			p.Release.Icon = &gamerelease.Icon{PNG: base64.StdEncoding.EncodeToString(gameUITestPNG(t, 256, 256))}
+			before, err := p.portable()
+			if err != nil {
+				t.Fatal(err)
+			}
+			page, err := a.exportGame(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw := htmlReleasePayload(t, page)
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &fields); err != nil {
+				t.Fatal(err)
+			}
+			if fields["release"] != nil || fields["project"] != nil || fields["levels"] == nil {
+				t.Fatal("saved-file wrapper leaked into HTML runtime")
+			}
+			core, err := parseProject(raw)
+			wantVersion := max(version, 3)
+			if wantVersion == 11 {
+				wantVersion = 10 // Prefab authoring is compiled for the HTML runtime.
+			}
+			if err != nil || core.Release != nil || core.Version != wantVersion || core.Name != p.Release.Title {
+				t.Fatal("HTML core identity/version changed", core.Version, core.Name, err)
+			}
+			if core.StartLevelID != p.StartLevelID || len(core.Levels) != len(p.Levels) || core.Levels[0].Scene.Name != p.Levels[0].Scene.Name {
+				t.Fatal("branding changed level identity")
+			}
+			if !strings.Contains(page, "<title>"+html.EscapeString(p.Release.Title)+" · VIBEREAL</title>") || strings.Contains(string(raw), "</script>") {
+				t.Fatal("release title was missing or not escaped")
+			}
+			icon := `<link rel="icon" type="image/png" href="data:image/png;base64,` + p.Release.Icon.PNG + `">`
+			if strings.Count(page, icon) != 1 || strings.Contains(string(raw), p.Release.Icon.PNG) || strings.Contains(page, "@@GAME_ICON@@") {
+				t.Fatal("favicon missing or bundled into runtime data")
+			}
+			after, _ := p.portable()
+			if !bytes.Equal(before, after) || p.Version != version {
+				t.Fatal("export changed authoring source")
+			}
+		})
+	}
+}
+
+func TestGameReleaseHTMLDefaultsAndInheritedTitle(t *testing.T) {
+	a := &studio{files: os.DirFS("../../web")}
+	p := releaseProjectFixture(t, 3)
+	for _, release := range []*gamerelease.Settings{nil, {Version: 1, VersionString: "1.0.0", Build: 1}, {Version: 1, VersionString: "3.2.1", Build: 4}} {
+		p.Release = release
+		page, err := a.exportGame(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		core, err := parseProject(htmlReleasePayload(t, page))
+		if err != nil || core.Name != p.Name || core.Version != 3 || core.Release != nil || strings.Contains(page, `rel="icon"`) || strings.Contains(page, "@@GAME_ICON@@") {
+			t.Fatal("default/inherited HTML identity", err)
+		}
+	}
+	p.Name = " old project "
+	p.Release = releaseSettingsFixture()
+	p.Release.Title = ""
+	if _, err := a.exportGame(p); err == nil {
+		t.Fatal("invalid inherited release title accepted")
+	}
+	p.Release.Title = "Valid release"
+	if _, err := a.exportGame(p); err != nil || p.Name != " old project " {
+		t.Fatal("explicit title cannot fix inherited name without changing source", err)
+	}
+}
+
+func TestGameReleaseHTMLRetainsUnsupportedGameGuards(t *testing.T) {
+	a := &studio{files: os.DirFS("../../web")}
+	for _, version := range []int{12, 13} {
+		for _, custom := range []bool{false, true} {
+			p := releaseProjectFixture(t, version)
+			if custom {
+				p.Release = releaseSettingsFixture()
+			}
+			for _, export := range []func(GameProject) (string, error){a.exportGame, a.gameProjectHTML} {
+				if result, err := export(p); err == nil || result != "" {
+					t.Fatal("release metadata bypassed HTML support guard", version, custom)
+				}
+			}
+		}
+	}
+}

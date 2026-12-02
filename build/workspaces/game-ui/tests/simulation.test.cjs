@@ -1,0 +1,168 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+global.window = globalThis;
+global.CANNON = require('../web/vendor/cannon.min.js');
+require('../web/scene/transforms.js');
+require('../web/scene/components.js');
+require('../web/runtime/behavior.js');
+require('../web/physics.js');
+require('../web/scene/format.js');
+require('../web/runtime/simulation.js');
+
+function item(type, x, y, z, extra = {}) {
+  return {id:type, type, x, y, z, scale:1, ...extra};
+}
+
+function scene(extra = {}) {
+  return {objects:[item('player',0,0,0), item('gate',5,0,0)], speed:4.2, goal:0, ...extra};
+}
+
+function pose(sim, id = 'player') {
+  return sim.snapshot().poses.find(o => o.id === id);
+}
+
+function frames(sim, count) {
+  for (let i = 0; i < count; i++) sim.advance(1 / 60);
+}
+
+function walk(sim, x, z) {
+  for (let i = 0; i < 300; i++) {
+    const [px, , pz] = pose(sim).p;
+    if (Math.hypot(x - px, z - pz) < 0.15 || sim.snapshot().status.mode !== 'play' || sim.snapshot().portal) return;
+    const dx = x - px, dz = z - pz;
+    const right = dx * Math.cos(0.34) - dz * Math.sin(0.34);
+    const forward = -dx * Math.sin(0.34) - dz * Math.cos(0.34);
+    const keys = [right > 0.07 && 'KeyD', right < -0.07 && 'KeyA', forward > 0.07 && 'KeyW', forward < -0.07 && 'KeyS'].filter(Boolean);
+    sim.input({keys, jump:0, paused:false});
+    sim.advance(1 / 60);
+  }
+  assert.fail('unreachable waypoint ' + [x,z]);
+}
+
+test('headless collect snapshots contain complete state and leave the editable scene intact', () => {
+  const level = scene({goal:1});
+  level.objects.push(item('crystal',-2,0,0));
+  const original = structuredClone(level);
+  const sim = VibeSimulation.create(level);
+  assert.deepEqual(pose(sim).q, [0, Math.sin(0.65/2), 0, Math.cos(0.65/2)]);
+  walk(sim, 5, 0);
+  assert.match(sim.snapshot().status.message, /1개를 더/);
+  walk(sim, -2, 0);
+  const collected = sim.snapshot();
+  assert.equal(collected.status.collected, 1);
+  assert.deepEqual(collected.hidden, ['crystal']);
+  walk(sim, 5, 0);
+  const won = sim.snapshot();
+  assert.deepEqual(won.status, {mode:'won',collected:1,goal:1,remaining:null,message:'관문에 도착했습니다!'});
+  assert.deepEqual(won.hidden, ['crystal']);
+  assert.notDeepEqual(collected.poses, won.poses);
+  frames(sim, 120);
+  assert.deepEqual(sim.snapshot(), won);
+  assert.deepEqual(level, original);
+  assert.deepEqual(VibeSimulation.create(level).snapshot().hidden, []);
+});
+
+test('race clock consumes elapsed time, ignores paused time and survives resend of jump count', () => {
+  const sim = VibeSimulation.create(scene({rules:{mode:'race',seconds:7}}));
+  sim.input({keys:['KeyD'],jump:1,paused:false});
+  frames(sim, 3);
+  const first = sim.snapshot();
+  assert.ok(first.poses[0].p[1] > 0.3);
+  sim.input({keys:['KeyD'],jump:1,paused:true});
+  sim.advance(20);
+  assert.deepEqual(sim.snapshot(), first);
+  sim.input({keys:[],jump:1,paused:false});
+  frames(sim, 75);
+  assert.equal(pose(sim).p[1], 0);
+  sim.input({keys:[],jump:1,paused:false});
+  sim.advance(1/60);
+  assert.equal(pose(sim).p[1], 0);
+  sim.advance(6);
+  assert.equal(sim.snapshot().status.mode, 'lost');
+  assert.equal(sim.snapshot().status.remaining, 0);
+});
+
+test('survival sends the chasing hazard pose and terminates on contact or timeout', () => {
+  const level = scene({rules:{mode:'survive', seconds:5}});
+  level.objects.push(item('hazard',2,0,0));
+  const sim = VibeSimulation.create(level);
+  frames(sim, 10);
+  const thorn = pose(sim,'hazard');
+  assert.ok(thorn.p[0] < 2 && thorn.q[1] > 0);
+  frames(sim, 90);
+  assert.equal(sim.snapshot().status.mode, 'lost');
+  assert.ok(sim.snapshot().status.remaining > 0);
+  const safe = VibeSimulation.create(level);
+  safe.advance(5);
+  assert.equal(safe.snapshot().status.mode, 'won');
+});
+
+for (const physics of [false, true]) {
+  test('portal arrival blocks overlapping gates until exit and resumes the visit, physics=' + physics, () => {
+    const destination = {levelId:'cave', actorId:'door'};
+    const level = scene({
+      arrivalGateId:'gate',
+      visit:{hidden:['first','unrelated'], remaining:7.8},
+      rules:{mode:'race',seconds:30},
+      ...(physics ? {physics:{gravity:9.81}} : {})
+    });
+    level.objects.push(item('gate',5,0,0,{id:'finish'}), item('crystal',-2,0,2,{id:'first'}));
+    level.objects[1].portal = destination;
+    const original = structuredClone(level);
+    const sim = VibeSimulation.create(level);
+    assert.deepEqual(pose(sim).p,[5,0,0]);
+    frames(sim,6);
+    assert.equal(sim.snapshot().portal,undefined);
+    assert.equal(sim.snapshot().status.mode,'play');
+    assert.deepEqual(sim.snapshot().hidden,['first']);
+    walk(sim,2.5,0);
+    walk(sim,5,0);
+    const departure = sim.snapshot();
+    assert.deepEqual(departure.portal,destination);
+    assert.deepEqual(departure.visit.hidden,['first']);
+    assert.ok(departure.visit.remaining < 7.8 && departure.visit.remaining > 0);
+    frames(sim,100);
+    assert.deepEqual(sim.snapshot(),departure);
+    assert.deepEqual(level,original);
+  });
+}
+
+test('a linked gate travels before reaching the collection goal and can use the destination player start', () => {
+  const level = scene({goal:1});
+  level.objects.push(item('crystal',-3,0,0));
+  level.objects[1].portal = {levelId:'village'};
+  const sim = VibeSimulation.create(level);
+  walk(sim,5,0);
+  assert.deepEqual(sim.snapshot().portal,{levelId:'village'});
+  assert.deepEqual(sim.snapshot().visit,{hidden:[],remaining:null});
+  level.objects[0].x = 5;
+  const revisit = VibeSimulation.create({...level,arrivalGateId:''});
+  frames(revisit,3);
+  assert.equal(revisit.snapshot().portal,undefined);
+});
+
+test('Cannon snapshots use imported scaled collider bounds and recover the original mesh origin', () => {
+  const level = scene({physics:{gravity:9.81}});
+  const body = {kind:'dynamic',shape:'box',mass:2,friction:0.5,bounce:0};
+  const object = item('rock', 2, 3, 1, {body,model:{name:'offset model'}});
+  level.objects.push(object);
+  const collider = {id:object.id, half:[0.5,0.4,0.3], offset:[0.18,0.8,-0.2]};
+  assert.throws(() => VibeSimulation.create(level, []), /충돌 형상/);
+  const sim = VibeSimulation.create(level, [collider]);
+  assert.deepEqual(pose(sim,'rock').p, [2,3,1]);
+  frames(sim, 180);
+  const box = pose(sim,'rock');
+  assert.ok(Math.abs(box.p[1] + 0.4) < 0.02, String(box.p));
+  assert.ok(box.q.every(Number.isFinite));
+  sim.input({keys:[],jump:1,paused:false});
+  frames(sim, 8);
+  assert.ok(pose(sim).p[1] > 0.45);
+  // The child can omit model triangles after the editor supplies its measured collider.
+  delete object.model;
+  const replay = VibeSimulation.create(level,[collider]);
+  frames(replay,180);
+  replay.input({keys:[],jump:1,paused:false});
+  frames(replay,8);
+  assert.deepEqual(replay.snapshot(), sim.snapshot());
+});

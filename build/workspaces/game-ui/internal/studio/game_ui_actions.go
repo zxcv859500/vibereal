@@ -1,0 +1,134 @@
+package studioapp
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+)
+
+func validateGameUIOnClickShape(click GameUIOnClick) error {
+	// Check present-but-empty union members before omitempty could hide them.
+	if click.Kind == "intent" && click.Actions != nil || click.Kind == "actions" && click.Intent != "" {
+		return errors.New("버튼 연결은 전용 동작과 행동 목록을 함께 지정할 수 없습니다.")
+	}
+	raw, err := json.Marshal(click)
+	if err != nil {
+		return err
+	}
+	var checked GameUIOnClick
+	return json.Unmarshal(raw, &checked)
+}
+
+// Actions run in each applicable level's real interpreter. Unlike display
+// bindings (which may use a fallback), a catalog-only game variable is not a
+// runtime slot. Every applicable level must actually declare it. Public authored
+// maps deliberately exclude flattened prefab-private objects and symbols.
+func validateGameUIOnClicks(project GameProject, screen GameUIScreen) error {
+	shared := map[string]LogicFunction{}
+	for _, function := range project.ProjectFunctions {
+		shared[function.ID] = function
+	}
+	for _, node := range screen.Nodes {
+		click := node.OnClick
+		if click == nil {
+			continue
+		}
+		if project.UI.Version != gameUIActionsVersion {
+			return errors.New("버튼 연결에는 명시적인 UI 형식 2가 필요합니다.")
+		}
+		if click.Kind != "actions" {
+			continue
+		}
+		for _, level := range project.Levels {
+			if len(screen.Levels) != 0 && !slices.Contains(screen.Levels, level.ID) {
+				continue
+			}
+			values := expressionContext{Version: 7, Variables: map[string]LogicVariable{}, Signals: map[string]string{}, Objects: map[string]Object{}, Authoring: project.authoringContext()}
+			functions := map[string]LogicFunction{}
+			if level.Scene.Logic != nil {
+				for _, variable := range level.Scene.Logic.Variables {
+					if variable.Scope == "game" || len(screen.Levels) != 0 {
+						values.Variables[variable.key()] = variable
+					}
+				}
+				if len(screen.Levels) != 0 {
+					for _, signal := range level.Scene.Logic.Signals {
+						values.Signals[signal.Name] = signal.Type
+					}
+					for _, function := range level.Scene.Logic.Functions {
+						functions[function.ID] = function
+					}
+				}
+			}
+			if len(screen.Levels) != 0 {
+				for _, object := range level.Scene.Objects {
+					values.Objects[object.ID] = object
+				}
+			}
+			context := behaviorValidationContext{Values: values, Functions: functions, ProjectFunctions: shared}
+			if _, err := validateBehaviorActions(click.Actions, context, false); err != nil {
+				return fmt.Errorf("버튼 %s, 레벨 %s: %w (레벨 참조에는 명시적 levels, game 변수에는 적용 레벨마다 선언이 필요합니다.)", node.ID, level.ID, err)
+			}
+			// Reuse the existing recursive action visitor after its depth/node
+			// budget has been validated. UI has no implicit event or local scope.
+			logic := &GameplayLogic{Rules: []LogicRule{{Actions: click.Actions}}}
+			if err := walkLogicActions(logic, func(action LogicAction) error {
+				checkSignal := func(name string) error {
+					if len(screen.Levels) == 0 || values.Signals[name] == "" {
+						return fmt.Errorf("UI 신호 %q에는 명시적 levels와 각 레벨의 공개 신호 선언이 필요합니다. 기존 행동의 미선언 신호는 UI 연결에서 지원하지 않습니다.", name)
+					}
+					return nil
+				}
+				checkPortal := func(destinationID, actorID string) error {
+					if len(screen.Levels) == 0 {
+						return errors.New("UI 레벨 이동에는 명시적 levels가 필요합니다.")
+					}
+					destination := project.level(destinationID)
+					if destination == nil || destination.ID == level.ID {
+						return errors.New("UI 이동 대상은 다른 실제 레벨이어야 합니다.")
+					}
+					if actorID != "" && !slices.ContainsFunc(destination.Scene.Objects, func(object Object) bool { return object.ID == actorID && object.Type == "gate" }) {
+						return errors.New("UI 이동의 공개 도착 관문을 찾을 수 없습니다.")
+					}
+					return nil
+				}
+				if action.Type == "emit" {
+					return checkSignal(action.Name)
+				}
+				if action.Type == "portal" {
+					return checkPortal(action.LevelID, action.ActorID)
+				}
+				if action.Type == "spawn" && action.Bindings != nil {
+					for _, signal := range action.Bindings.Signals {
+						if err := checkSignal(signal); err != nil {
+							return err
+						}
+					}
+					for _, portal := range action.Bindings.Portals {
+						if err := checkPortal(portal.LevelID, portal.ActorID); err != nil {
+							return err
+						}
+					}
+				}
+				return nil
+			}); err != nil {
+				return fmt.Errorf("버튼 %s, 레벨 %s: %w", node.ID, level.ID, err)
+			}
+		}
+	}
+	return nil
+}
+
+// uiVersion is an explicit authoring choice, never an importer repair. Existing
+// UI2 screens keep their version when older clients submit a normal edit.
+func applyGameUIAuthoringVersion(ui *GameUI, version *int) error {
+	if version == nil {
+		return nil
+	}
+	if *version != gameUIActionsVersion {
+		return errors.New("화면 작성의 uiVersion에는 명시적인 2만 지정할 수 있습니다. 기존 형식을 낮추지 않습니다.")
+	}
+	ui.Version = gameUIActionsVersion
+	return nil
+}

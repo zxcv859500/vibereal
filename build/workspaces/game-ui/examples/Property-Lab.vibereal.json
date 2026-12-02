@@ -1,0 +1,662 @@
+{
+  "version": 9,
+  "name": "현재 상태 실험실",
+  "startLevelId": "lab",
+  "activeLevelId": "lab",
+  "assets": [],
+  "projectFunctions": [
+    {
+      "id": "worldX",
+      "name": "현재 월드 X",
+      "parameters": [
+        {
+          "id": "who",
+          "name": "대상",
+          "type": "actor"
+        }
+      ],
+      "locals": [],
+      "returnType": "number",
+      "actions": [
+        {
+          "type": "return",
+          "value": {
+            "kind": "property",
+            "property": "transform.world.position.x",
+            "target": {
+              "kind": "parameter",
+              "parameter": "who"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bodySpeed",
+      "name": "현재 본체 속력",
+      "parameters": [
+        {
+          "id": "who",
+          "name": "대상",
+          "type": "actor",
+          "requires": [
+            "body"
+          ]
+        }
+      ],
+      "locals": [],
+      "returnType": "number",
+      "actions": [
+        {
+          "type": "return",
+          "value": {
+            "kind": "property",
+            "property": "physics.speed",
+            "target": {
+              "kind": "parameter",
+              "parameter": "who"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "levels": [
+    {
+      "id": "lab",
+      "scene": {
+        "version": 9,
+        "name": "속성 실험실",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "objects": [
+          {
+            "id": "hero",
+            "name": "탐험가",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "door",
+            "name": "조회할 문",
+            "type": "entity",
+            "x": 5,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "collider": {
+                "kind": "static",
+                "shape": "box",
+                "mass": 2,
+                "friction": 0.4,
+                "bounce": 0.15,
+                "size": [
+                  1,
+                  2,
+                  1
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "console",
+            "name": "E 상호작용 영역",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  4,
+                  4,
+                  4
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "crate",
+            "name": "떨어지는 상자",
+            "type": "entity",
+            "x": -5,
+            "y": 6,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "collider": {
+                "kind": "dynamic",
+                "shape": "box",
+                "mass": 2,
+                "friction": 0.4,
+                "bounce": 0.15,
+                "size": [
+                  1,
+                  2,
+                  1
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "logic": {
+          "version": 5,
+          "variables": [
+            {
+              "id": "stage",
+              "name": "실험 단계",
+              "type": "string",
+              "initial": "ready",
+              "scope": "level"
+            },
+            {
+              "id": "beforeX",
+              "name": "이동 전 X",
+              "type": "number",
+              "initial": 0,
+              "scope": "level"
+            },
+            {
+              "id": "afterX",
+              "name": "이동 후 X",
+              "type": "number",
+              "initial": 0,
+              "scope": "level"
+            },
+            {
+              "id": "yaw",
+              "name": "현재 월드 회전 Y",
+              "type": "number",
+              "initial": 0,
+              "scope": "level"
+            },
+            {
+              "id": "fallSpeed",
+              "name": "낙하 본체 속력",
+              "type": "number",
+              "initial": 0,
+              "scope": "level"
+            },
+            {
+              "id": "collision",
+              "name": "현재 충돌 켜짐",
+              "type": "boolean",
+              "initial": true,
+              "scope": "level"
+            },
+            {
+              "id": "trips",
+              "name": "레벨 이동 횟수",
+              "type": "number",
+              "initial": 0,
+              "scope": "game"
+            }
+          ],
+          "signals": [],
+          "functions": [
+            {
+              "id": "stepDoor",
+              "name": "현재 위치에서 오른쪽으로",
+              "parameters": [
+                {
+                  "id": "who",
+                  "name": "대상",
+                  "type": "actor",
+                  "requires": [
+                    "collider"
+                  ]
+                }
+              ],
+              "locals": [],
+              "returnType": "number",
+              "actions": [
+                {
+                  "type": "move",
+                  "target": {
+                    "kind": "parameter",
+                    "parameter": "who"
+                  },
+                  "value": [
+                    {
+                      "kind": "operation",
+                      "op": "add",
+                      "args": [
+                        {
+                          "kind": "property",
+                          "property": "transform.local.position.x",
+                          "target": {
+                            "kind": "parameter",
+                            "parameter": "who"
+                          }
+                        },
+                        1
+                      ]
+                    },
+                    {
+                      "kind": "property",
+                      "property": "transform.local.position.y",
+                      "target": {
+                        "kind": "parameter",
+                        "parameter": "who"
+                      }
+                    },
+                    {
+                      "kind": "property",
+                      "property": "transform.local.position.z",
+                      "target": {
+                        "kind": "parameter",
+                        "parameter": "who"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "rotate",
+                  "target": {
+                    "kind": "parameter",
+                    "parameter": "who"
+                  },
+                  "value": [
+                    0,
+                    30,
+                    0
+                  ]
+                },
+                {
+                  "type": "collision",
+                  "target": {
+                    "kind": "parameter",
+                    "parameter": "who"
+                  },
+                  "enabled": false
+                },
+                {
+                  "type": "return",
+                  "value": {
+                    "kind": "property",
+                    "property": "transform.world.position.x",
+                    "target": {
+                      "kind": "parameter",
+                      "parameter": "who"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "start",
+              "name": "현재 상태 읽기",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "call",
+                  "function": "worldX",
+                  "arguments": [
+                    {
+                      "parameter": "who",
+                      "value": {
+                        "kind": "actor",
+                        "actor": "door"
+                      }
+                    }
+                  ],
+                  "result": "level:beforeX",
+                  "scope": "project"
+                },
+                {
+                  "type": "message",
+                  "text": "E: 현재 위치에서 문을 1m 이동하고 회전·충돌을 읽습니다. 다시 E: 보고실로 이동합니다."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "speed",
+              "name": "실제 낙하 속력",
+              "event": {
+                "type": "timer",
+                "seconds": 0.05
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "call",
+                  "function": "bodySpeed",
+                  "arguments": [
+                    {
+                      "parameter": "who",
+                      "value": {
+                        "kind": "actor",
+                        "actor": "crate"
+                      }
+                    }
+                  ],
+                  "result": "level:fallSpeed",
+                  "scope": "project"
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "interact",
+              "name": "문 실험과 레벨 이동",
+              "event": {
+                "type": "interact",
+                "source": "console"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "if",
+                  "condition": {
+                    "kind": "operation",
+                    "op": "eq",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "level:stage"
+                      },
+                      "ready"
+                    ]
+                  },
+                  "then": [
+                    {
+                      "type": "call",
+                      "function": "stepDoor",
+                      "arguments": [
+                        {
+                          "parameter": "who",
+                          "value": {
+                            "kind": "actor",
+                            "actor": "door"
+                          }
+                        }
+                      ],
+                      "result": "level:afterX"
+                    },
+                    {
+                      "type": "set",
+                      "variable": "level:yaw",
+                      "value": {
+                        "kind": "property",
+                        "property": "transform.world.rotation.y",
+                        "target": {
+                          "kind": "actor",
+                          "actor": "door"
+                        }
+                      }
+                    },
+                    {
+                      "type": "set",
+                      "variable": "level:collision",
+                      "value": {
+                        "kind": "property",
+                        "property": "collision.enabled",
+                        "target": {
+                          "kind": "actor",
+                          "actor": "door"
+                        }
+                      }
+                    },
+                    {
+                      "type": "set",
+                      "variable": "level:stage",
+                      "value": "opened"
+                    },
+                    {
+                      "type": "message",
+                      "text": "문 X가 5→6, 회전 Y가 30도, 충돌이 꺼졌습니다. E를 떼었다 누르면 보고실로 갑니다."
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "add",
+                      "variable": "game:trips",
+                      "value": 1
+                    },
+                    {
+                      "type": "portal",
+                      "levelId": "report"
+                    }
+                  ]
+                }
+              ],
+              "once": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "report",
+      "scene": {
+        "version": 8,
+        "name": "속성 보고실",
+        "theme": "frost",
+        "goal": 0,
+        "speed": 4,
+        "objects": [
+          {
+            "id": "hero",
+            "name": "탐험가",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "door",
+            "name": "조회할 문",
+            "type": "entity",
+            "x": 9,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "collider": {
+                "kind": "static",
+                "shape": "box",
+                "mass": 2,
+                "friction": 0.4,
+                "bounce": 0.15,
+                "size": [
+                  1,
+                  2,
+                  1
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "console",
+            "name": "E 상호작용 영역",
+            "type": "entity",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  4,
+                  4,
+                  4
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "logic": {
+          "version": 4,
+          "variables": [
+            {
+              "id": "doorX",
+              "name": "이 레벨의 문 X",
+              "type": "number",
+              "initial": 0,
+              "scope": "level"
+            },
+            {
+              "id": "doorSpeed",
+              "name": "정적 본체 속력",
+              "type": "number",
+              "initial": 0,
+              "scope": "level"
+            },
+            {
+              "id": "trips",
+              "name": "레벨 이동 횟수",
+              "type": "number",
+              "initial": 0,
+              "scope": "game"
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": [
+            {
+              "id": "start",
+              "name": "공용 함수로 현재 레벨 조회",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "call",
+                  "function": "worldX",
+                  "arguments": [
+                    {
+                      "parameter": "who",
+                      "value": {
+                        "kind": "actor",
+                        "actor": "door"
+                      }
+                    }
+                  ],
+                  "result": "level:doorX",
+                  "scope": "project"
+                },
+                {
+                  "type": "call",
+                  "function": "bodySpeed",
+                  "arguments": [
+                    {
+                      "parameter": "who",
+                      "value": {
+                        "kind": "actor",
+                        "actor": "door"
+                      }
+                    }
+                  ],
+                  "result": "level:doorSpeed",
+                  "scope": "project"
+                },
+                {
+                  "type": "message",
+                  "text": "같은 door ID지만 이 레벨의 X는 9, 정적 속력은 0입니다. E를 떼었다 누르면 실험실로 돌아갑니다."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "return",
+              "name": "실험실로 돌아가기",
+              "event": {
+                "type": "interact",
+                "source": "console"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:trips",
+                  "value": 1
+                },
+                {
+                  "type": "portal",
+                  "levelId": "lab"
+                }
+              ],
+              "once": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

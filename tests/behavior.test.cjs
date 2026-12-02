@@ -1,0 +1,161 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+global.window=globalThis;
+global.THREE=require('../web/vendor/three.min.js');
+global.CANNON=require('../web/vendor/cannon.min.js');
+for(const name of ['scene/transforms','scene/components','scene/format','render/art','physics','runtime/mesh','runtime/behavior','runtime/simulation','commands'])require('../web/'+name+'.js');
+global.encodeVertices=values=>Array.from(values);
+const entity=(id,components={},extra={})=>({id,type:'entity',name:id,x:0,y:0,z:0,scale:1,components,...extra});
+const controller=()=>entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}});
+const variable=(id,type='number',initial=0,scope='level',extra={})=>({id,name:id,scope,type,initial,...extra});
+const rule=(id,event,actions,extra={})=>({id,name:id,event,conditions:[],actions,once:false,...extra});
+const scene=(objects=[controller()],variables=[],rules=[])=>({version:5,name:'행동 실험',theme:'grove',goal:0,speed:4,objects,rules:{mode:'custom',seconds:60},logic:{version:1,variables,rules}});
+const valid=s=>VibeEngine.validate(s);
+const sim=s=>VibeSimulation.create(valid(s));
+const step=(runtime,seconds)=>{for(let t=0;t<seconds-1e-9;t+=1/60)runtime.advance(1/60);};
+const trigger={shape:'box',size:[2,2,2],offset:[0,1,0]};
+const collider={kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,.5,0]};
+
+test('v5 components and typed logic round-trip without a compulsory gate',()=>{
+  const s=scene([controller(),entity('sensor',{trigger})],[variable('state','string','closed','entity',{owner:'sensor',options:['closed','open']})],
+    [rule('open',{type:'interact',source:'sensor'},[{type:'set',variable:'entity:sensor:state',value:'open'}])]);
+  assert.deepEqual(valid(JSON.parse(JSON.stringify(valid(s)))),s);
+  assert.equal(valid({...s,version:1}).version,5);
+  for(const mutate of [s=>s.objects[1].components.future={},s=>s.objects[1].components.trigger.extra=1,s=>s.objects[1].components=null,
+    s=>s.objects[1].components.trigger.size=[1,null,1],s=>s.objects[1].body=collider,
+    s=>s.logic.variables[0].owner='missing',s=>s.logic.variables[0].options=['closed','closed'],
+    s=>s.logic.rules[0].actions[0].value='unknown',s=>s.logic.rules[0].actions[0].future=1,
+    s=>s.logic.rules[0].event.source='missing',s=>s.logic.rules[0].conditions=[{variable:'entity:sensor:state',op:'lt',value:'open'}],
+    s=>s.objects.push(controller()),s=>s.objects[0].components.collider=collider]){
+    const bad=structuredClone(s);mutate(bad);assert.throws(()=>valid(bad));
+  }
+});
+
+test('FIFO events and rule order are deterministic and once is consumed before recursive emit',()=>{
+  const s=scene([controller()],[variable('count')],[
+    rule('first',{type:'start'},[{type:'set',variable:'level:count',value:1},{type:'emit',name:'go'},{type:'message',text:'first'}]),
+    rule('second',{type:'start'},[{type:'message',text:'second'}]),
+    rule('changed',{type:'change',variable:'level:count'},[{type:'message',text:'changed'}]),
+    rule('signal',{type:'signal',name:'go'},[{type:'message',text:'signal'},{type:'emit',name:'go'}],{once:true})]);
+  const trace=[],runtime=VibeBehavior.create(valid(s),a=>trace.push(a.text));runtime.tick(0);
+  assert.deepEqual(trace,['first','second','changed','signal']);assert.deepEqual(runtime.snapshot().once,['signal']);
+});
+
+test('behavior budgets terminate signal cycles and numeric overflow with an actionable error',()=>{
+  let s=scene([controller()],[],[rule('begin',{type:'start'},[{type:'emit',name:'again'}]),rule('loop',{type:'signal',name:'again'},[{type:'emit',name:'again'}])]);
+  const original=JSON.stringify(s);assert.throws(()=>sim(s),/2,048.*loop/);assert.equal(JSON.stringify(s),original);
+  s=scene([controller()],[variable('max','number',1e6)],[rule('overflow',{type:'start'},[{type:'add',variable:'level:max',value:1}])]);
+  assert.throws(()=>sim(s),/범위/);
+  const empty=sim(scene());empty.input({keys:[],jump:0,interact:Number.MAX_SAFE_INTEGER});assert.throws(()=>empty.advance(.02),/2,048/);
+});
+
+test('timer, enter, exit and cumulative interact inputs execute once per actual edge',()=>{
+  const s=scene([controller(),entity('zone',{trigger})],[variable('enter'),variable('exit'),variable('press'),variable('timer')],[
+    ...['enter','exit','interact'].map(type=>rule(type,{type,source:'zone'},[{type:'add',variable:'level:'+(type==='interact'?'press':type),value:1}])),
+    rule('timer',{type:'timer',seconds:.1},[{type:'add',variable:'level:timer',value:1}]),
+    rule('move',{type:'timer',seconds:.3},[{type:'move',target:'hero',value:[5,0,0]}],{once:true})]);
+  const runtime=sim(s);runtime.input({keys:['KeyE'],jump:0,interact:2});step(runtime,.2);
+  runtime.input({keys:[],jump:0,interact:2});step(runtime,.2);
+  const v=runtime.snapshot().logic.variables;assert.equal(v['level:enter'],1);assert.equal(v['level:exit'],1);assert.equal(v['level:press'],2);assert.equal(v['level:timer'],4);
+});
+
+test('once, level/entity variables and visual/collision transforms restore while game scope uses incoming state',()=>{
+  const s=scene([controller(),entity('door',{render:{shape:'box'},collider,trigger},{x:4})],
+    [variable('shared','number',0,'game'),variable('visits'),variable('state','string','closed','entity',{owner:'door',options:['closed','open']})],[
+      rule('visit',{type:'start'},[{type:'add',variable:'level:visits',value:1}]),
+      rule('once',{type:'start'},[{type:'set',variable:'entity:door:state',value:'open'},{type:'set',variable:'game:shared',value:3},{type:'visible',target:'door',enabled:false},{type:'collision',target:'door',enabled:false},{type:'move',target:'door',value:[6,0,1]},{type:'rotate',target:'door',value:[0,90,0]}],{once:true})]);
+  const first=sim(s).snapshot();assert.ok(first.hidden.includes('door'));
+  const next=VibeSimulation.create({...valid(s),visit:{logic:first.logic},gameState:{'game:shared':7}}).snapshot();
+  assert.equal(next.logic.variables['level:visits'],2);assert.equal(next.logic.variables['game:shared'],7);assert.equal(next.logic.variables['entity:door:state'],'open');
+  assert.deepEqual(next.poses.find(p=>p.id==='door').p,[6,0,1]);assert.equal(next.logic.collision.door,false);
+  assert.equal(sim(s).snapshot().logic.variables['level:visits'],1);
+});
+
+test('component render meshes are unit-local and logical entities emit no native geometry',()=>{
+  const s=valid(scene([controller(),entity('sphere',{render:{shape:'sphere'}},{scale:2}),entity('logic',{trigger})]));
+  const mesh=VibeMesh.bake(s);assert.ok(mesh.parts.find(p=>p.id==='hero'));assert.ok(!mesh.parts.some(p=>p.id==='logic'));
+  const values=mesh.parts.find(p=>p.id==='sphere').vertices;let high=-Infinity;for(let i=1;i<values.length;i+=6)high=Math.max(high,values[i]);assert.ok(Math.abs(high-1)<1e-7);
+});
+
+test('component collider contact events follow the real physics contacts',()=>{
+  const s=scene([controller(),entity('floor',{collider:{...collider,size:[4,.2,4],offset:[0,.1,0]}})],
+    [variable('begin'),variable('end')],[rule('begin',{type:'contactBegin',source:'floor'},[{type:'add',variable:'level:begin',value:1}]),
+      rule('end',{type:'contactEnd',source:'floor'},[{type:'add',variable:'level:end',value:1}]),rule('move',{type:'timer',seconds:.5},[{type:'move',target:'hero',value:[8,0,0]}],{once:true})]);
+  s.objects[0].y=.25;const runtime=sim(s);step(runtime,.8);const vars=runtime.snapshot().logic.variables;
+  assert.ok(vars['level:begin']>=1);assert.ok(vars['level:end']>=1);
+});
+
+test('controller contact source includes ground and emits end when jumping away',()=>{
+  const s=scene([controller()],[variable('begin'),variable('end')],[
+    rule('begin',{type:'contactBegin',source:'hero'},[{type:'add',variable:'level:begin',value:1}]),
+    rule('end',{type:'contactEnd',source:'hero'},[{type:'add',variable:'level:end',value:1}])]);
+  const runtime=sim(s);step(runtime,.15);runtime.input({keys:[],jump:1});step(runtime,.2);
+  assert.ok(runtime.snapshot().logic.variables['level:begin']>=1);assert.ok(runtime.snapshot().logic.variables['level:end']>=1);
+});
+
+test('natural-language key and door recipe is playable with movement and E and leaves authored data unchanged',()=>{
+  const initial={version:1,name:'기본',theme:'grove',goal:0,speed:4,objects:[{id:'hero',type:'player',name:'주인공',x:0,y:0,z:0,scale:1},{id:'exit',type:'gate',name:'출구',x:10,y:0,z:5,scale:1}]};
+  const s=VibeCommands.plan('열쇠와 문을 만들어 줘',initial).scene,before=JSON.stringify(s);
+  const locked=structuredClone(s);locked.objects[0].x=4;const r0=sim(locked);r0.input({keys:['KeyE'],jump:0});step(r0,.05);assert.match(r0.snapshot().status.message,/잠겼/);
+  const runtime=sim(s);runtime.input({keys:['KeyD'],jump:0});step(runtime,1.08);runtime.input({keys:['KeyE'],jump:0});step(runtime,.05);
+  const frame=runtime.snapshot();assert.equal(frame.logic.variables['level:has_key'],true);assert.equal(frame.logic.variables['entity:door:door_state_door'],'open');assert.equal(frame.logic.collision.door,false);assert.match(frame.status.message,/열었습니다/);
+  assert.equal(JSON.stringify(s),before);assert.equal(initial.objects.length,2);
+});
+
+test('natural-language variables, rules and component edits validate atomically',()=>{
+  let s=scene();s=VibeCommands.plan('숫자 변수 score를 0으로 추가해 줘',s).scene;
+  s=VibeCommands.plan('시작하면 변수 score를 1 증가시켜 줘',s).scene;assert.equal(sim(s).snapshot().logic.variables['level:score'],1);
+  const before=JSON.stringify(s);assert.throws(()=>VibeCommands.plan('변수 score를 삭제해 줘',s));assert.equal(JSON.stringify(s),before);
+  s=VibeCommands.plan('엔티티를 추가해 줘',s).scene;s=VibeCommands.plan('선택한 엔티티에 감지 컴포넌트를 추가해 줘',s,'entity').scene;assert.deepEqual(s.objects.at(-1).components.trigger,trigger);
+  s=VibeCommands.plan('규칙 rule를 삭제해 줘',s).scene;s=VibeCommands.plan('변수 score의 초기값을 10으로 설정해 줘',s).scene;assert.equal(s.logic.variables[0].initial,10);
+  s=VibeCommands.plan('이동 속도를 8로 설정해 줘',s).scene;assert.equal(s.speed,8);assert.equal(s.objects[0].components.controller.speed,8);
+  s=VibeCommands.plan('선택한 엔티티의 컨트롤러 컴포넌트 속도를 3으로 설정해 줘',s,'hero').scene;assert.equal(s.speed,3);assert.equal(s.objects[0].components.controller.speed,3);
+});
+
+test('portal actions capture typed state and win/lose actions terminate custom gameplay',()=>{
+  const s=scene([controller()],[variable('key','boolean',false,'game')],[rule('travel',{type:'start'},[
+    {type:'toggle',variable:'game:key'},{type:'portal',levelId:'next',actorId:'gate'}],{once:true})]);
+  const runtime=sim(s),frame=runtime.snapshot();assert.deepEqual(frame.portal,{levelId:'next',actorId:'gate'});assert.equal(frame.visit.logic.variables['game:key'],true);assert.deepEqual(frame.visit.logic.once,['travel']);
+  for(const [type,mode] of [['win','won'],['lose','lost']]){
+    const r=sim(scene([controller()],[],[rule(type,{type:'start'},[{type,text:'결과'}])]));r.advance(1);assert.equal(r.snapshot().status.mode,mode);assert.equal(r.snapshot().status.message,'결과');
+  }
+});
+
+test('explicit small component boxes keep their requested physical size',()=>{
+  const world=new VibePhysics.World({gravity:0}),spec={...collider,size:[.05,.06,.07]};
+  const body=world.addAffine(spec,{x:0,y:0,z:0},{x:.025,y:.03,z:.035},VibeTransforms.identity());
+  const values=body.shapes[0].vertices;assert.equal(Math.max(...values.map(v=>v.x)),.025);assert.equal(Math.max(...values.map(v=>v.y)),.03);world.dispose();
+});
+
+test('rotating a falling dynamic component preserves its current position and velocity',()=>{
+  const s=scene([controller(),entity('falling',{render:{shape:'box'},collider:{...collider,kind:'dynamic'}},{x:4,y:5})],[],[
+    rule('turn',{type:'timer',seconds:.25},[{type:'rotate',target:'falling',value:[0,90,0]}],{once:true})]);
+  const control=structuredClone(s);control.logic.rules=[];
+  const expected=sim(control),actual=sim(s);step(expected,.4);step(actual,.4);
+  const a=actual.snapshot().poses.find(p=>p.id==='falling'),b=expected.snapshot().poses.find(p=>p.id==='falling');
+  assert.ok(Math.abs(a.p[1]-b.p[1])<1e-6,`${a.p[1]} != ${b.p[1]}`);assert.ok(a.p[1]<4.5);
+});
+
+test('portal arrival seeds occupied triggers until exit and re-entry while explicit E still works',()=>{
+  const s=valid(scene([controller(),entity('arrival',{trigger})],[variable('press')],[
+    rule('back',{type:'enter',source:'arrival'},[{type:'portal',levelId:'previous'}]),
+    rule('press',{type:'interact',source:'arrival'},[{type:'add',variable:'level:press',value:1}])]));
+  const runtime=VibeSimulation.create({...s,arrivalGateId:''});step(runtime,.1);assert.equal(runtime.snapshot().portal,undefined);
+  runtime.input({keys:['KeyE'],jump:0,interact:1});step(runtime,.05);assert.equal(runtime.snapshot().logic.variables['level:press'],1);
+  runtime.input({keys:['KeyD'],jump:0,interact:1});step(runtime,.5);assert.equal(runtime.snapshot().portal,undefined);
+  runtime.input({keys:['KeyA'],jump:0,interact:1});step(runtime,.5);assert.deepEqual(runtime.snapshot().portal,{levelId:'previous'});
+});
+
+test('playTime counts simulation in this visit and excludes loading, paused time and restored state',()=>{
+  const s=valid(scene()),runtime=VibeSimulation.create(s);
+  assert.equal(runtime.snapshot().playTime,0);
+  runtime.input({keys:[],jump:0,paused:true});runtime.advance(120);
+  assert.equal(runtime.snapshot().playTime,0);
+  runtime.input({keys:[],jump:0,paused:false});runtime.advance(120);
+  assert.equal(runtime.snapshot().playTime,.1,'large elapsed gaps only advance the bounded simulation step');
+  runtime.advance(.1);runtime.advance(.05);assert.equal(runtime.snapshot().playTime,.25);
+  const next=VibeSimulation.create({...s,arrivalGateId:'',visit:runtime.snapshot().visit});
+  assert.equal(next.snapshot().playTime,0);
+  const start=sim(scene([controller()],[],[rule('travel',{type:'start'},[{type:'portal',levelId:'next'}])]));
+  assert.equal(start.snapshot().playTime,0);start.advance(120);assert.equal(start.snapshot().playTime,0);
+});

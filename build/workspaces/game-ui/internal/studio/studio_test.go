@@ -1,0 +1,292 @@
+package studioapp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+type memoryVault map[string]string
+
+func (v memoryVault) save(key string) (string, error) {
+	ref := "ref" + key[len(key)-1:]
+	v[ref] = key
+	return ref, nil
+}
+func (v memoryVault) read(ref string) (string, error) {
+	value, ok := v[ref]
+	if !ok {
+		return "", errors.New("missing")
+	}
+	return value, nil
+}
+func (v memoryVault) remove(ref string) error { delete(v, ref); return nil }
+func sample() Scene {
+	return Scene{Version: 1, Name: "테스트 섬", Theme: "grove", Goal: 0, Speed: 4, Objects: []Object{{ID: "player", Type: "player", Name: "탐험가", Scale: 1}, {ID: "exit", Type: "gate", Name: "출구", Z: -3, Scale: 1}}}
+}
+func TestSettingsLifecycle(t *testing.T) {
+	dir := t.TempDir()
+	v := memoryVault{}
+	p, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	change := SettingsChange{Settings: Settings{Provider: "openai"}, APIKey: "fixture-A"}
+	state, err := p.update(change)
+	if err != nil || !state.HasKey {
+		t.Fatal("initial save", err)
+	}
+	raw, _ := os.ReadFile(p.file)
+	pub, _ := json.Marshal(state)
+	if bytes.Contains(raw, []byte(change.APIKey)) || bytes.Contains(pub, []byte("secretRef")) {
+		t.Fatal("credential was exposed")
+	}
+	q, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	change.APIKey = ""
+	change.Model = "changed"
+	if _, err = q.update(change); err != nil {
+		t.Fatal(err)
+	}
+	_, value, err := q.forRequest()
+	if err != nil || value != "fixture-A" {
+		t.Fatal("key was lost", err)
+	}
+	change.APIKey = "fixture-B"
+	if _, err = q.update(change); err != nil || len(v) != 1 {
+		t.Fatal("old credential retained", err)
+	}
+	change.APIKey = ""
+	change.ClearKey = true
+	if s, err := q.update(change); err != nil || s.HasKey || len(v) != 0 {
+		t.Fatal("key removal failed", err)
+	}
+	if _, _, err = q.forRequest(); err == nil {
+		t.Fatal("missing credential accepted")
+	}
+}
+func TestCredentialWriteRollback(t *testing.T) {
+	p, err := loadPreferences(t.TempDir(), memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.file = filepath.Join(p.file, "missing")
+	if _, err = p.update(SettingsChange{Settings: Settings{Provider: "openai"}, APIKey: "fixture-C"}); err == nil {
+		t.Fatal("expected disk error")
+	}
+	if len(p.vault.(memoryVault)) != 0 || p.public().HasKey {
+		t.Fatal("partial settings update")
+	}
+}
+func TestOllamaRestrictedEndpoint(t *testing.T) {
+	for _, bad := range []string{"http://example.com", "file:///tmp/model", "http://user@localhost", "http://127.0.0.1/api"} {
+		if _, err := normalizeSettings(Settings{Provider: "ollama", Endpoint: bad}); err == nil {
+			t.Fatal(bad)
+		}
+	}
+}
+func TestSessionAndProject(t *testing.T) {
+	a, err := newStudio("127.0.0.1:8123", t.TempDir(), os.DirFS("../../web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := a.routes()
+	exchange := func(method, path string, body any, auth bool, origin string) *httptest.ResponseRecorder {
+		b, _ := json.Marshal(body)
+		req := httptest.NewRequest(method, "http://"+a.host+path, bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", origin)
+		if auth {
+			req.AddCookie(&http.Cookie{Name: a.cookieName(), Value: a.token})
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		return w
+	}
+	if exchange("GET", "/api/settings", nil, false, "").Code != 403 {
+		t.Fatal("missing session accepted")
+	}
+	if exchange("GET", "/launch/"+a.token, nil, false, "").Code != 303 {
+		t.Fatal("launch failed")
+	}
+	if exchange("GET", "/api/settings", nil, true, "https://external.example").Code != 403 {
+		t.Fatal("foreign origin accepted")
+	}
+	s := sample()
+	s.Rules = &Rules{"race", 25}
+	if w := exchange("PUT", "/api/project", map[string]any{"scene": s, "baseRevision": ""}, true, ""); w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+	if stale := exchange("PUT", "/api/project", map[string]any{"scene": s, "baseRevision": ""}, true, ""); stale.Code != 409 {
+		t.Fatal("stale window overwrote scene")
+	}
+	bad := s
+	bad.Goal = 32
+	if exchange("PUT", "/api/project", map[string]any{"scene": bad}, true, "").Code != 400 {
+		t.Fatal("invalid scene saved")
+	}
+	w := exchange("GET", "/api/project", nil, true, "")
+	if !strings.Contains(w.Body.String(), `"mode":"race"`) {
+		t.Fatal("saved rules lost")
+	}
+	s.Name = "</script><mock>"
+	w = exchange("POST", "/api/export", s, true, "")
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), s.Name) || !strings.Contains(w.Body.String(), `\u003c/script\u003e`) {
+		t.Fatal("unescaped export")
+	}
+	if strings.Contains(w.Body.String(), a.token) || strings.Contains(w.Body.String(), "@@ENGINE@@") {
+		t.Fatal("export composition failed")
+	}
+	game := singleLevel(sample())
+	if err := game.create(sample(), "Moon Gate"); err != nil {
+		t.Fatal(err)
+	}
+	game.Levels[0].Scene.Objects[1].Portal = &Portal{LevelID: game.ActiveLevelID, ActorID: "exit"}
+	w = exchange("POST", "/api/export", game, true, "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"startLevelId":"level-1"`) || !strings.Contains(w.Body.String(), `"name":"Moon Gate"`) || !strings.Contains(w.Body.String(), `"actorId":"exit"`) {
+		t.Fatal("multi-level export lost game configuration or portal")
+	}
+	file := projectFile{Game: &game, Revision: "project-fixture"}
+	if err := writeJSONFile(filepath.Join(a.dir, "project.json"), file); err != nil {
+		t.Fatal(err)
+	}
+	var read projectFile
+	w = exchange("GET", "/api/project", nil, true, "")
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &read) != nil || read.Game == nil || read.Scene == nil || read.Scene.Name != "Moon Gate" {
+		t.Fatal("diagnostic reader lost game or active level")
+	}
+	w = exchange("PUT", "/api/project", map[string]any{"scene": s, "baseRevision": file.Revision}, true, "")
+	if w.Code != 409 {
+		t.Fatal("single-level writer replaced multi-level game")
+	}
+	saved, err := a.readProject()
+	if err != nil || saved.Game == nil || saved.Revision != file.Revision {
+		t.Fatal("conflicting write changed the stored document", err)
+	}
+	game.Levels[0].Scene.Objects[1].Portal.ActorID = "absent"
+	if exchange("POST", "/api/export", game, true, "").Code != 400 {
+		t.Fatal("export accepted broken gate destination")
+	}
+}
+func TestResponsesTransport(t *testing.T) {
+	a := newRemote()
+	fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/responses" || r.Header.Get("Authorization") != "Bearer fixture" {
+			t.Error("incorrect upstream request")
+		}
+		var req map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatal(err)
+		}
+		if req["store"] != false || req["model"] != "test-model" || req["text"] == nil {
+			t.Error("response options incorrect")
+		}
+		if strings.Contains(req["input"].(string), "vertices") || strings.Contains(req["input"].(string), "indices") {
+			t.Error("mesh geometry sent to provider")
+		}
+		if !strings.Contains(req["input"].(string), "정원 의자") {
+			t.Error("asset label missing from provider context")
+		}
+		reply(w, 200, map[string]any{"output": []any{map[string]any{"content": []any{map[string]any{"type": "output_text", "text": `{"summary":"노을로 바꾸고 의자를 배치했습니다.","theme":"dusk","mode":"race","seconds":30,"upsert":[{"id":"chair","type":"rock","name":"의자","x":0,"y":0,"z":1,"scale":1,"assetId":"bench"}],"removeIds":[]}`}}}}})
+	}))
+	defer fixture.Close()
+	s := sample()
+	s.Objects[0].Model = &Mesh{Name: "별", Vertices: []float64{0, 0, 0, 0, 1, 0, 1, 0, 0}, Indices: []int{0, 1, 2}}
+	s.Assets = []Asset{{ID: "bench", Name: "정원 의자", Model: *s.Objects[0].Model}}
+	p, err := a.plan(context.Background(), Settings{"openai", "test-model", fixture.URL}, "fixture", PlanRequest{Prompt: "노을 레이스로 바꿔 줘", Scene: s})
+	if err != nil || p.Scene.Theme != "dusk" || p.Scene.Rules.Mode != "race" {
+		t.Fatal("upstream patch failed", err)
+	}
+	chair := p.Scene.Objects[len(p.Scene.Objects)-1]
+	if chair.AssetID != "bench" || len(s.Assets[0].Model.Indices) != 3 {
+		t.Fatal("library mesh or reference was lost")
+	}
+	chair.AssetID = ""
+	updated, err := applyPatch(p.Scene, Patch{Summary: "의자 편집", Upsert: []Object{chair}})
+	if err != nil || updated.Scene.Objects[len(updated.Scene.Objects)-1].AssetID != "bench" {
+		t.Fatal("editing a placed asset lost its link", err)
+	}
+}
+func TestProviderErrorsHideBody(t *testing.T) {
+	fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(401)
+		_, _ = io.WriteString(w, "private upstream error")
+	}))
+	defer fixture.Close()
+	err := newRemote().test(context.Background(), Settings{"openai", "a", fixture.URL}, "fixture")
+	if err == nil || !strings.Contains(err.Error(), "401") || strings.Contains(err.Error(), "private") {
+		t.Fatal(err)
+	}
+}
+func TestRulePatchDoesNotMutateInput(t *testing.T) {
+	s := sample()
+	s.Rules = &Rules{"race", 23}
+	sec := 77
+	p, err := applyPatch(s, Patch{Summary: "시간 변경", Seconds: &sec})
+	if err != nil || s.Rules.Seconds != 23 || p.Scene.Rules.Seconds != 77 {
+		t.Fatal("rule mutation", err)
+	}
+	bad := 4
+	if _, err = applyPatch(s, Patch{Summary: "오류", Goal: &bad}); err == nil {
+		t.Fatal("impossible goal accepted")
+	}
+}
+func TestNativeCredentialStore(t *testing.T) {
+	if os.Getenv("VIBEREAL_VAULT_CHECK") == "" {
+		t.Skip("enable to exercise the current OS credential store")
+	}
+	v := systemVault{}
+	ref, err := v.save("vibereal-qa-disposable-fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.remove(ref)
+	if value, err := v.read(ref); err != nil || value != "vibereal-qa-disposable-fixture" {
+		t.Fatal("native credential round trip failed", err)
+	}
+}
+func TestInstalledOllama(t *testing.T) {
+	endpoint := os.Getenv("VIBEREAL_TEST_OLLAMA")
+	if endpoint == "" {
+		t.Skip("requires local model")
+	}
+	model := os.Getenv("VIBEREAL_TEST_MODEL")
+	s := Settings{"ollama", model, endpoint}
+	a := newRemote()
+	if err := a.test(context.Background(), s, ""); err != nil {
+		t.Fatal(err)
+	}
+	p, err := a.plan(context.Background(), s, "", PlanRequest{Prompt: "다른 것은 그대로 두고 장면의 테마만 노을(dusk)로 바꿔 줘.", Scene: sample()})
+	if err != nil || p.Scene.Theme != "dusk" || len(p.Scene.Objects) != 2 {
+		t.Fatal("local model edit failed", err, p.Scene.Theme)
+	}
+}
+
+func TestThemeOnlyLimitsModelAuthority(t *testing.T) {
+	f, _, ok := editFormat("ollama", "다른 내용은 유지하고 장면 테마만 서리(frost)로 바꿔 줘.")
+	if !ok || len(f["properties"].(schema)) != 2 {
+		t.Fatal("explicitly narrow request should have a narrow output schema")
+	}
+	_, _, ok = editFormat("ollama", "나무를 추가하고 장면 테마만 노을로 바꿔 줘")
+	if ok {
+		t.Fatal("compound request lost its other edits")
+	}
+	for _, text := range []string{"테마만 바꾸지 말고 속도도 바꿔 줘", "테마만 노을로 바꾼 뒤 속도도 변경해 줘", "only change the theme to dusk and add a tree"} {
+		if _, _, limited := editFormat("ollama", text); limited {
+			t.Fatal("incorrectly restricted prompt", text)
+		}
+	}
+}

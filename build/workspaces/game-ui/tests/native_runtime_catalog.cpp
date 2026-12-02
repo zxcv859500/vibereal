@@ -1,0 +1,47 @@
+#include "../native/desktop/shared/runtime_catalog.hpp"
+#include <fstream>
+#include <iostream>
+#include <cstring>
+using namespace runtimecatalog;
+static size_t checks=0;
+static void check(bool ok,const char* name){++checks;if(!ok)throw std::runtime_error(name);}
+template<class F>static void rejects(F f,const char*name){bool failed=false;try{f();}catch(const std::exception&){failed=true;}check(failed,name);}
+static Json config(){return {{"session","run"},{"levelId","room"},{"catalog",Json::array({{{"id","box"},{"controller",false}},{{"id","hero"},{"controller",true}},{{"id","empty"},{"controller",false}}})},{"actors",Json::array({{{"id","a"},{"prototypeId","box"},{"active",true}},{{"id","h"},{"prototypeId","hero"},{"active",true}}})}};}
+static Json prepare(std::string epoch="visit1",uint64_t revision=1){return {{"type","runtimePrepare"},{"visitEpoch",epoch},{"resourceRevision",revision},{"theme","grove"},{"registryConfig",config()},{"environmentMeshKey","env"},{"prototypeMeshes",Json::array({{{"prototypeId","box"},{"meshKey","mesh"}},{{"prototypeId","hero"},{"meshKey","mesh"}},{{"prototypeId","empty"},{"meshKey",nullptr}}})}};}
+static Json initial(){auto c=config();Json actors=c["actors"];for(auto&a:actors)a["generation"]=0;return {{"session","run"},{"levelId","room"},{"revision",0},{"nextGeneration",1},{"actors",actors}};}
+static Json makeFrame(Json r=initial(),std::string epoch="visit1",uint64_t revision=1){
+    Json f={{"visitEpoch",epoch},{"resourceRevision",revision},{"registry",r},{"playTime",0},{"status",{{"mode","play"},{"collected",0},{"goal",0},{"remaining",nullptr},{"message",""}}},{"hidden",Json::array()},{"poses",Json::array()},{"camera",{{"controller",nullptr},{"focus",Json::array({0,0,0})}}}};
+    auto c=context(config());auto reg=registry(r,c);
+    for(const auto&a:r["actors"]){std::string key=a["id"];f["poses"].push_back({{"id",key},{"p",{0,0,0}},{"q",{0,0,0,1}},{"matrix",{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}}});if(!reg.effective[key])f["hidden"].push_back(key);if(reg.effective[key]&&c.prototypes.at(a["prototypeId"]))f["camera"]["controller"]={{"session","run"},{"levelId","room"},{"actorId",key},{"generation",a["generation"]}};}
+    return f;
+}
+int main(int argc,char**argv){try{
+    if(argc!=2)throw std::runtime_error("fixture path required");std::ifstream stream(argv[1]);Json fixture;stream>>fixture;
+    size_t snapshots=0,coalesced=0;
+    for(const auto&example:fixture.at("cases")){
+        const auto c=context(example.at("config"));std::vector<Registry> history;
+        for(const auto&step:example.at("steps")){auto r=registry(step.at("snapshot"),c);if(!history.empty())transition(history.back(),r);history.push_back(r);++snapshots;}
+        for(const auto&gap:example.at("coalescedTransitions")){auto run=[&]{transition(history.at(gap.at("from").get<size_t>()),history.at(gap.at("to").get<size_t>()));};if(gap.at("valid").get<bool>()){run();++checks;}else rejects(run,"fixture invalid transition");++coalesced;}
+    }
+    std::vector<float> triangle(18,0);std::vector<ResourceView> resources{{"env",triangle.data(),3},{"mesh",triangle.data(),3}};
+    State state;auto p=state.planPrepare(prepare(),resources);check(p->residentVertices==6,"unique resident resources");check(state.beginPrepare(p),"begin first");auto preparingDuplicate=state.planPrepare(prepare(),resources,[](const Catalog&){return true;});check(preparingDuplicate==p&&!state.beginPrepare(preparingDuplicate)&&state.preparing()==p,"async preparation duplicate keeps first upload");check(!state.planFrame(makeFrame()),"not ready before GPU stage");state.acceptPrepared(p);
+    auto f=state.planFrame(makeFrame());check(f&&f->draws.size()==3&&f->drawVertices==9,"shared resource instanced draw");check(!state.published(),"plan does not publish");state.commitFrame(f);check(state.published()==p&&!state.pending(),"first atomic publish");rejects([&]{state.commitFrame(f);},"plan replay");
+    auto same=makeFrame();std::reverse(same["registry"]["actors"].begin(),same["registry"]["actors"].end());std::reverse(same["poses"].begin(),same["poses"].end());state.commitFrame(state.planFrame(same));++checks;
+    auto duplicate=state.planPrepare(prepare(),resources,[](const Catalog&){return true;});check(duplicate==p&&!state.beginPrepare(duplicate),"exact duplicate idempotent");
+    auto bad=makeFrame();bad["registry"]["actors"][0]["active"]=false;bad["hidden"].push_back("a");rejects([&]{state.planFrame(bad);},"same revision semantic change");check(state.frame()->registry.revision==0,"failed frame unchanged");
+    bad=makeFrame();bad["poses"][0]["matrix"][0]=0;rejects([&]{state.planFrame(bad);},"singular matrix");bad=makeFrame();bad["camera"]["focus"][0]=1;rejects([&]{state.planFrame(bad);},"camera mismatch");bad=makeFrame();bad["poses"].erase(0);rejects([&]{state.planFrame(bad);},"missing pose");
+    auto next=initial();next["revision"]=3;next["nextGeneration"]=4;next["actors"].push_back({{"id","rt_3_0"},{"generation",3},{"prototypeId","empty"},{"active",true}});auto spawned=makeFrame(next);auto sf=state.planFrame(spawned);check(sf->registry.actors.size()==3&&sf->draws.size()==3,"renderless dynamic pose");state.commitFrame(sf);
+    auto deleted=next;deleted["revision"]=5;deleted["actors"]=Json::array();state.commitFrame(state.planFrame(makeFrame(deleted)));check(state.frame()->draws.size()==1&&state.frame()->registry.actors.empty(),"zero actors environment/camera");
+    rejects([&]{state.planFrame(makeFrame(next));},"registry regression");auto resurrection=next;resurrection["revision"]=6;rejects([&]{state.planFrame(makeFrame(resurrection));},"seed resurrection");
+    auto p2=state.planPrepare(prepare("visit2",2),resources);check(state.beginPrepare(p2),"new visit stage");check(state.published()==p&&!state.planFrame(makeFrame()),"published remains while new stage");state.acceptPrepared(p2);auto stale=makeFrame();stale["registry"]=nullptr;check(!state.planFrame(stale),"stale epoch precedes registry validation");state.commitFrame(state.planFrame(makeFrame(initial(),"visit2",2)));check(state.published()==p2,"restart same scene fresh registry");
+    check(!state.cancel("visit1",1)&&state.receiving(),"stale cancel ignored");check(state.cancel("visit2",2)&&!state.receiving()&&state.published()==p2,"cancel retains published");rejects([&]{state.planPrepare(prepare("visit2",2),resources,[](const Catalog&){return true;});},"cancelled epoch cannot return");
+    auto malformed=prepare("visit3",3);malformed["prototypeMeshes"][0]["meshKey"]="unknown";rejects([&]{state.planPrepare(malformed,resources);},"unknown mesh reject");rejects([&]{state.planPrepare(prepare("visit3",3),resources);},"failed preparation consumes token");
+    state.clear();rejects([&]{state.planPrepare(prepare("visit1",1),resources);},"legacy reset retains revision frontier");auto p4=state.planPrepare(prepare("visit4",4),resources);state.beginPrepare(p4);state.acceptPrepared(p4);auto queued=state.planFrame(makeFrame(initial(),"visit4",4));state.cancel("visit4",4);rejects([&]{state.commitFrame(queued);},"cancel invalidates frame plan");
+    State budget;std::vector<float> large(300000*6,0);std::vector<ResourceView> many{{"env",triangle.data(),3},{"mesh",large.data(),300000}};auto bp=budget.planPrepare(prepare(),many);budget.beginPrepare(bp);budget.acceptPrepared(bp);rejects([&]{budget.planFrame(makeFrame());},"resident below limit but shared draws over limit");auto hidden=makeFrame();hidden["hidden"].push_back("a");check(budget.planFrame(hidden)->drawVertices==300003,"hidden draw not charged");
+    State badResources;many[1].vertexCount=600000;rejects([&]{badResources.planPrepare(prepare(),many);},"resident budget before reads");
+    State strict;auto nullConfig=prepare();nullConfig["registryConfig"]["actors"]=nullptr;rejects([&]{strict.planPrepare(nullConfig,resources);},"null config actors");State finite;triangle[0]=std::numeric_limits<float>::infinity();rejects([&]{finite.planPrepare(prepare(),resources);},"nonfinite geometry");triangle[0]=0;
+    State color;triangle[3]=1.01f;rejects([&]{color.planPrepare(prepare(),resources);},"RGB outside linear range");triangle[3]=0;
+    State coordinate;triangle[0]=1e6f+1;rejects([&]{coordinate.planPrepare(prepare(),resources);},"position outside catalog range");triangle[0]=0;
+    State emptyResource;resources[0].vertexCount=0;rejects([&]{emptyResource.planPrepare(prepare(),resources);},"empty environment resource");resources[0].vertexCount=3;
+    std::cout<<Json({{"result","PASS"},{"checks",checks},{"registrySnapshots",snapshots},{"coalescedTransitions",coalesced},{"scope","shared CPU validation and transactional plans; no GPU/Windows execution"}}).dump()<<"\n";return 0;
+}catch(const std::exception&e){std::cerr<<e.what()<<"\n";return 1;}}

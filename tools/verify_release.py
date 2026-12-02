@@ -1,0 +1,252 @@
+"""Verify a completed release against the current native binaries and templates.
+
+Run on macOS after tools/release.py:
+  python3 tools/verify_release.py
+
+Expected versions default to release 1.14.0/build 15, template contract 2,
+project 11/mesh 2 and desktop 1/engine 3. This
+checks artifact consistency and local signatures, not source reproducibility,
+notarization, publisher identity, GUI behavior or execution on other hardware.
+--root permits verification of an isolated copy with the same directory layout.
+"""
+
+import argparse
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import plistlib
+import re
+import struct
+import subprocess
+import sys
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PRODUCTS = {'Vibereal-Studio-macOS-Universal.zip', 'Vibereal-Studio-Windows-x64.exe',
+            'Vibereal-Studio-Windows-ARM64.exe'}
+TEMPLATES = {'macos-universal': 'macos-universal.zip', 'windows-amd64': 'windows-amd64.exe.gz',
+             'windows-arm64': 'windows-arm64.exe.gz'}
+CPUS = {0x01000007: 'x86_64', 0x0100000c: 'arm64'}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f'capabilities.json: duplicate key {key}')
+        result[key] = value
+    return result
+
+
+def validate_capabilities(raw, hashes, project_version=11, mesh_version=2, desktop_version=1, engine_version=3):
+    require(len(raw) <= 4096, 'capabilities.json: contract exceeds 4096 bytes')
+    contract = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_keys)
+    expected = {'version': 2, 'projectVersion': project_version, 'meshVersion': mesh_version,
+                'desktopVersion': desktop_version, 'engineVersion': engine_version,
+                'hashes': {target: hashes[name] for target, name in TEMPLATES.items()}}
+    require(contract == expected and all(type(contract.get(k)) is int for k in expected if k != 'hashes'),
+            f'capabilities.json: expected version=2/project={project_version}/mesh={mesh_version}/desktop={desktop_version}/engine={engine_version} and exact template hashes')
+
+
+def checksums(directory, expected):
+    entries = {}
+    for line in (directory / 'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines():
+        match = re.fullmatch(r'([0-9a-f]{64})  (.+)', line)
+        require(match is not None, f'{directory}: malformed checksum line')
+        value, name = match.groups()
+        require(name not in entries, f'{directory}: duplicate checksum for {name}')
+        entries[name] = value
+    require(set(entries) == set(expected), f'{directory}: checksum file list does not match expected artifacts')
+    for name, value in entries.items():
+        require(digest((directory / name).read_bytes()) == value, f'{directory / name}: SHA-256 mismatch')
+    print(f'PASS {directory.name}/SHA256SUMS.txt ({len(entries)} files)', flush=True)
+    return entries
+
+
+def macho_slices(data, label):
+    """Return the two 64-bit Mach-O slices from the current Universal format."""
+    require(len(data) >= 8, f'{label}: truncated Mach-O')
+    formats = {b'\xca\xfe\xba\xbe': ('>', False), b'\xbe\xba\xfe\xca': ('<', False),
+               b'\xca\xfe\xba\xbf': ('>', True), b'\xbf\xba\xfe\xca': ('<', True)}
+    require(data[:4] in formats, f'{label}: expected a Universal Mach-O')
+    endian, wide = formats[data[:4]]
+    count = struct.unpack_from(endian + 'I', data, 4)[0]
+    require(count == 2, f'{label}: expected exactly arm64 and x86_64 slices')
+    stride = 32 if wide else 20
+    result = {}
+    ranges = []
+    for index in range(count):
+        entry = 8 + index * stride
+        require(entry + stride <= len(data), f'{label}: truncated architecture table')
+        cpu, _subtype, offset, size = struct.unpack_from(endian + ('IIQQ' if wide else 'IIII'), data, entry)
+        require(cpu in CPUS and cpu not in result, f'{label}: unexpected/duplicate CPU {cpu:#x}')
+        require(offset >= 8 + count * stride and size >= 32 and offset + size <= len(data), f'{label}: invalid slice range')
+        require(all(offset + size <= start or offset >= end for start, end in ranges), f'{label}: overlapping slices')
+        part = data[offset:offset + size]
+        require(part[:4] == b'\xcf\xfa\xed\xfe' and struct.unpack_from('<I', part, 4)[0] == cpu,
+                f'{label}: slice is not the declared little-endian 64-bit Mach-O')
+        result[cpu] = part
+        ranges.append((offset, offset + size))
+    require(set(result) == set(CPUS), f'{label}: missing Universal architecture')
+    return result
+
+
+def macho_sections(data, label):
+    """Hash file-backed sections; signatures and LINKEDIT layout may change."""
+    result = {}
+    for cpu, part in macho_slices(data, label).items():
+        commands, command_bytes = struct.unpack_from('<II', part, 16)
+        position, end = 32, 32 + command_bytes
+        require(end <= len(part), f'{label}: load commands exceed slice')
+        for _ in range(commands):
+            require(position + 8 <= end, f'{label}: truncated load command')
+            command, size = struct.unpack_from('<II', part, position)
+            require(size >= 8 and position + size <= end, f'{label}: invalid load command size')
+            if command == 0x19:  # LC_SEGMENT_64
+                require(size >= 72, f'{label}: truncated segment')
+                segment = part[position + 8:position + 24].split(b'\0', 1)[0]
+                sections = struct.unpack_from('<I', part, position + 64)[0]
+                require(72 + sections * 80 <= size, f'{label}: truncated section table')
+                if segment != b'__LINKEDIT':
+                    for index in range(sections):
+                        section = position + 72 + index * 80
+                        name = part[section:section + 16].split(b'\0', 1)[0]
+                        owner = part[section + 16:section + 32].split(b'\0', 1)[0]
+                        length, offset = struct.unpack_from('<QI', part, section + 40)
+                        flags = struct.unpack_from('<I', part, section + 64)[0]
+                        if flags & 0xff in (0x1, 0xc, 0x12):  # zerofill, GB zerofill, thread-local zerofill
+                            continue
+                        require(owner == segment and offset + length <= len(part), f'{label}: invalid section range')
+                        key = (CPUS[cpu], segment.decode('ascii'), name.decode('ascii'))
+                        require(key not in result, f'{label}: duplicate section {key}')
+                        result[key] = (length, digest(part[offset:offset + length]))
+            position += size
+        require(position == end, f'{label}: load command length mismatch')
+    require(result, f'{label}: no file-backed sections')
+    return result
+
+
+def pe_machine(data, machine, label):
+    require(len(data) >= 64 and data[:2] == b'MZ', f'{label}: missing DOS header')
+    offset = struct.unpack_from('<I', data, 60)[0]
+    require(offset + 6 <= len(data) and data[offset:offset + 4] == b'PE\0\0', f'{label}: invalid PE header')
+    require(struct.unpack_from('<H', data, offset + 4)[0] == machine, f'{label}: wrong PE architecture')
+
+
+def verify_app_zip(archive_path, app):
+    files = {app.name + '/' + str(path.relative_to(app)): path for path in app.rglob('*') if path.is_file()}
+    with zipfile.ZipFile(archive_path) as archive:
+        entries, seen, metadata = {}, set(), 0
+        for entry in archive.infolist():
+            if entry.is_dir():
+                continue
+            require(entry.filename not in seen, f'{archive_path.name}: duplicate file {entry.filename}')
+            seen.add(entry.filename)
+            # ditto may store AppleDouble beside each file or under __MACOSX.
+            # Ignore only a real AppleDouble header with an existing app target.
+            parts = Path(entry.filename).parts
+            if parts and parts[0] == '__MACOSX':
+                parts = parts[1:]
+            if parts and parts[-1].startswith('._'):
+                original = app.parent.joinpath(*parts[:-1], parts[-1][2:])
+                if original.resolve().is_relative_to(app.resolve()) and original.exists():
+                    with archive.open(entry) as source:
+                        apple_double = source.read(4) == b'\x00\x05\x16\x07'
+                    if apple_double:
+                        metadata += 1
+                        continue
+            entries[entry.filename] = entry
+        require(set(entries) == set(files), f'{archive_path.name}: ZIP/app file lists differ '
+                f'(missing={sorted(set(files)-set(entries))}, extra={sorted(set(entries)-set(files))})')
+        for name, path in files.items():
+            require(not path.is_symlink(), f'{path}: unexpected symlink')
+            require(digest(archive.read(name)) == digest(path.read_bytes()), f'{name}: ZIP/app bytes differ')
+            require((entries[name].external_attr >> 16) & 0o777 == path.stat().st_mode & 0o777,
+                    f'{name}: ZIP/app permissions differ')
+    print(f'PASS macOS ZIP matches all {len(files)} app files and permissions ({metadata} verified AppleDouble entries)', flush=True)
+
+
+def verify(root, version, build, project_version, mesh_version, desktop_version=1, engine_version=3):
+    release, assets = root / 'release', root / 'internal/gamebundle/assets'
+    checksums(release, PRODUCTS)
+    hashes = checksums(assets, {*TEMPLATES.values(), 'capabilities.json'})
+    contract_bytes = (assets / 'capabilities.json').read_bytes()
+    validate_capabilities(contract_bytes, hashes, project_version, mesh_version, desktop_version, engine_version)
+    print(f'PASS template contract v2/project {project_version}/mesh {mesh_version}/desktop {desktop_version}/engine {engine_version}', flush=True)
+    template_bytes = {name: (assets / name).read_bytes() for name in TEMPLATES.values()}
+    template_bytes['capabilities.json'] = contract_bytes
+    app = release / 'Vibereal Studio.app'
+    helper = app / 'Contents/Helpers/Vibereal Studio.app'
+    for bundle in (app, helper):
+        info = plistlib.loads((bundle / 'Contents/Info.plist').read_bytes())
+        require(info.get('CFBundleShortVersionString') == version and info.get('CFBundleVersion') == build,
+                f'{bundle}: expected {version} build {build}')
+    verify_app_zip(release / 'Vibereal-Studio-macOS-Universal.zip', app)
+    subprocess.run(['codesign', '--verify', '--deep', '--strict', '--verbose=2', str(app)],
+                   check=True, capture_output=True, text=True)
+    print(f'PASS macOS app/helper version {version} build {build} and strict deep local signature', flush=True)
+    hosts = {f'macOS {CPUS[cpu]}': part for cpu, part in
+             macho_slices((app / 'Contents/MacOS/Vibereal').read_bytes(), 'macOS host').items()}
+    native_ui = (root / 'native/bin/macos/studio').read_bytes()
+    expected_sections = macho_sections(native_ui, 'current macOS UI')
+    helper_sections = macho_sections((helper / 'Contents/MacOS/StudioUI').read_bytes(), 'released macOS UI')
+    require(helper_sections == expected_sections, 'released macOS UI: code/data sections differ from native/bin/macos/studio')
+    with zipfile.ZipFile(io.BytesIO(template_bytes['macos-universal.zip'])) as archive:
+        game_ui = archive.read('Contents/MacOS/GameUI')
+        game = archive.read('Contents/MacOS/Game')
+    require(macho_sections(game_ui, 'template GameUI') == expected_sections,
+            'template GameUI: code/data sections differ from native/bin/macos/studio')
+    for label, part in {**hosts, **{f'player {CPUS[cpu]}': part for cpu, part in macho_slices(game, 'macOS player').items()}}.items():
+        require(native_ui in part, f'{label}: current embedded macOS native UI is missing')
+    print('PASS Universal host/UI/player and macOS UI code/constants/data match across signing variants', flush=True)
+    for arch, label, machine in [('amd64', 'x64', 0x8664), ('arm64', 'ARM64', 0xaa64)]:
+        host = (release / f'Vibereal-Studio-Windows-{label}.exe').read_bytes()
+        ui = (root / f'native/bin/windows-{arch}/studio.exe').read_bytes()
+        player = gzip.decompress(template_bytes[f'windows-{arch}.exe.gz'])
+        for name, data in [('host', host), ('native UI', ui), ('player', player)]:
+            pe_machine(data, machine, f'Windows {label} {name}')
+        require(ui in host and ui in player, f'Windows {label}: current native UI bytes missing from host/player')
+        hosts[f'Windows {label}'] = host
+        print(f'PASS Windows {label} PE architecture and current embedded native UI', flush=True)
+    for label, host in hosts.items():
+        for name, data in template_bytes.items():
+            require(data in host, f'{label}: embedded {name} differs from current template asset')
+        print(f'PASS {label} embeds all three current player templates and their contract', flush=True)
+    print('PASS release consistency. Hardware/GPU execution, publisher signing and notarization are separate checks.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--root', type=Path, default=ROOT)
+    parser.add_argument('--version', default='1.14.0')
+    parser.add_argument('--build', default='15')
+    parser.add_argument('--project-version', type=int, default=11)
+    parser.add_argument('--mesh-version', type=int, default=2)
+    parser.add_argument('--desktop-version', type=int, default=1)
+    parser.add_argument('--engine-version', type=int, default=3)
+    args = parser.parse_args()
+    if sys.platform != 'darwin':
+        parser.error('Run on macOS so strict codesign verification is available.')
+    try:
+        verify(args.root.resolve(strict=True), args.version, args.build, args.project_version, args.mesh_version,
+               args.desktop_version, args.engine_version)
+    except (ValueError, OSError, KeyError, EOFError, struct.error, plistlib.InvalidFileException,
+            zipfile.BadZipFile, subprocess.CalledProcessError) as error:
+        detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
+        print('FAIL ' + detail, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

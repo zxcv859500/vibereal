@@ -1,0 +1,590 @@
+{
+  "version": 6,
+  "type": "start",
+  "scene": {
+    "version": 10,
+    "name": "Private program closure pipe",
+    "theme": "grove",
+    "goal": 0,
+    "speed": 4,
+    "rules": {
+      "mode": "custom",
+      "seconds": 60
+    },
+    "objects": [
+      {
+        "id": "hero",
+        "name": "Hero",
+        "type": "entity",
+        "x": -4,
+        "y": 0,
+        "z": 0,
+        "scale": 1,
+        "components": {
+          "controller": {
+            "speed": 4,
+            "jump": 7
+          }
+        }
+      },
+      {
+        "id": "bullet",
+        "name": "bullet",
+        "type": "entity",
+        "x": 3,
+        "y": 0,
+        "z": 0,
+        "scale": 1,
+        "components": {
+          "collider": {
+            "kind": "dynamic",
+            "shape": "box",
+            "mass": 1,
+            "friction": 0.4,
+            "bounce": 0,
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0.5,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "id": "enemy",
+        "name": "enemy",
+        "type": "entity",
+        "x": 3.4,
+        "y": 0,
+        "z": 0,
+        "scale": 1,
+        "components": {
+          "collider": {
+            "kind": "dynamic",
+            "shape": "box",
+            "mass": 1,
+            "friction": 0.4,
+            "bounce": 0,
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "offset": [
+              0,
+              0.5,
+              0
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "colliders": [],
+  "projectFunctions": [],
+  "visitEpoch": "visit_first",
+  "resourceRevision": 1,
+  "lifecycle": {
+    "config": {
+      "session": "logical_game",
+      "levelId": "arena",
+      "catalog": [
+        {
+          "id": "p_hero",
+          "controller": true
+        },
+        {
+          "id": "p_bullet",
+          "controller": false
+        },
+        {
+          "id": "p_enemy",
+          "controller": false
+        },
+        {
+          "id": "p_item",
+          "controller": false
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "prototypeId": "p_hero",
+          "active": true
+        },
+        {
+          "id": "bullet",
+          "prototypeId": "p_bullet",
+          "active": true
+        },
+        {
+          "id": "enemy",
+          "prototypeId": "p_enemy",
+          "active": true
+        }
+      ]
+    },
+    "prototypes": [
+      {
+        "id": "p_hero",
+        "object": {
+          "id": "hero",
+          "name": "Hero",
+          "type": "entity",
+          "x": -4,
+          "y": 0,
+          "z": 0,
+          "scale": 1,
+          "components": {
+            "controller": {
+              "speed": 4,
+              "jump": 7
+            }
+          }
+        }
+      },
+      {
+        "id": "p_bullet",
+        "object": {
+          "id": "bullet",
+          "name": "bullet",
+          "type": "entity",
+          "x": 3,
+          "y": 0,
+          "z": 0,
+          "scale": 1,
+          "components": {
+            "collider": {
+              "kind": "dynamic",
+              "shape": "box",
+              "mass": 1,
+              "friction": 0.4,
+              "bounce": 0,
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "offset": [
+                0,
+                0.5,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "p_enemy",
+        "object": {
+          "id": "enemy",
+          "name": "enemy",
+          "type": "entity",
+          "x": 3.4,
+          "y": 0,
+          "z": 0,
+          "scale": 1,
+          "components": {
+            "collider": {
+              "kind": "dynamic",
+              "shape": "box",
+              "mass": 1,
+              "friction": 0.4,
+              "bounce": 0,
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "offset": [
+                0,
+                0.5,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "p_item",
+        "object": {
+          "id": "item",
+          "name": "Item",
+          "type": "entity",
+          "x": 8,
+          "y": 0,
+          "z": 0,
+          "scale": 1,
+          "components": {
+            "render": {
+              "shape": "box"
+            }
+          }
+        }
+      }
+    ],
+    "behavior": {
+      "version": 2,
+      "logic": {
+        "version": 7,
+        "variables": [
+          {
+            "id": "score",
+            "name": "score",
+            "scope": "level",
+            "type": "number",
+            "initial": 0
+          },
+          {
+            "id": "received",
+            "name": "received",
+            "scope": "level",
+            "type": "number",
+            "initial": 0
+          },
+          {
+            "id": "first",
+            "name": "first",
+            "scope": "level",
+            "type": "actor",
+            "initial": null
+          },
+          {
+            "id": "second",
+            "name": "second",
+            "scope": "level",
+            "type": "actor",
+            "initial": null
+          },
+          {
+            "id": "complete",
+            "name": "complete",
+            "scope": "level",
+            "type": "boolean",
+            "initial": false
+          }
+        ],
+        "signals": [
+          {
+            "name": "total",
+            "type": "number"
+          }
+        ],
+        "functions": [],
+        "rules": [
+          {
+            "id": "start",
+            "name": "start",
+            "event": {
+              "type": "start"
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "spawnProgram",
+                "programId": "enemy",
+                "bindings": {
+                  "actors": {
+                    "target": {
+                      "kind": "actor",
+                      "actor": "hero"
+                    }
+                  },
+                  "variables": {
+                    "score": "level:score"
+                  },
+                  "signals": {
+                    "alert": "total"
+                  },
+                  "portals": {
+                    "exit": {
+                      "levelId": "next"
+                    }
+                  }
+                },
+                "transform": {
+                  "position": [
+                    -2,
+                    0,
+                    0
+                  ]
+                },
+                "result": "level:first"
+              },
+              {
+                "type": "spawnProgram",
+                "programId": "enemy",
+                "bindings": {
+                  "actors": {
+                    "target": {
+                      "kind": "actor",
+                      "actor": "hero"
+                    }
+                  },
+                  "variables": {
+                    "score": "level:score"
+                  },
+                  "signals": {
+                    "alert": "total"
+                  },
+                  "portals": {
+                    "exit": {
+                      "levelId": "next"
+                    }
+                  }
+                },
+                "transform": {
+                  "position": [
+                    2,
+                    0,
+                    0
+                  ]
+                },
+                "result": "level:second"
+              },
+              {
+                "type": "wait",
+                "seconds": 0.1
+              },
+              {
+                "type": "destroy",
+                "target": {
+                  "kind": "variable",
+                  "variable": "level:first"
+                }
+              },
+              {
+                "type": "set",
+                "variable": "level:complete",
+                "value": true
+              },
+              {
+                "type": "portal",
+                "levelId": "next"
+              }
+            ],
+            "once": true
+          },
+          {
+            "id": "receive",
+            "name": "receive",
+            "event": {
+              "type": "signal",
+              "name": "total"
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "add",
+                "variable": "level:received",
+                "value": 1
+              }
+            ],
+            "once": false
+          }
+        ]
+      },
+      "projectFunctions": [
+        {
+          "id": "identity",
+          "name": "Identity",
+          "parameters": [
+            {
+              "id": "value",
+              "name": "value",
+              "type": "actor"
+            }
+          ],
+          "locals": [],
+          "returnType": "actor",
+          "actions": [
+            {
+              "type": "return",
+              "value": {
+                "kind": "parameter",
+                "parameter": "value"
+              }
+            }
+          ]
+        }
+      ],
+      "programs": [
+        {
+          "id": "enemy",
+          "nodes": [
+            {
+              "id": "root",
+              "prototypeId": "p_item"
+            },
+            {
+              "id": "child",
+              "prototypeId": "p_item",
+              "parentIndex": 0
+            }
+          ],
+          "inputs": {
+            "actors": [
+              {
+                "id": "target",
+                "name": "Target",
+                "requires": [
+                  "controller"
+                ]
+              }
+            ],
+            "variables": [
+              {
+                "id": "score",
+                "name": "Score",
+                "type": "number"
+              }
+            ],
+            "signals": [
+              {
+                "id": "alert",
+                "name": "Alert",
+                "type": "number"
+              }
+            ],
+            "portals": [
+              {
+                "id": "exit",
+                "name": "Exit"
+              }
+            ]
+          },
+          "logic": {
+            "version": 7,
+            "variables": [
+              {
+                "id": "count",
+                "name": "count",
+                "scope": "level",
+                "type": "number",
+                "initial": 0
+              },
+              {
+                "id": "chosen",
+                "name": "chosen",
+                "scope": "level",
+                "type": "actor",
+                "initial": null
+              },
+              {
+                "id": "alive",
+                "name": "alive",
+                "scope": "entity",
+                "type": "boolean",
+                "initial": true,
+                "owner": "child"
+              }
+            ],
+            "signals": [
+              {
+                "name": "pulse",
+                "type": "number"
+              }
+            ],
+            "functions": [
+              {
+                "id": "pick",
+                "name": "pick",
+                "parameters": [],
+                "locals": [],
+                "returnType": "actor",
+                "actions": [
+                  {
+                    "type": "return",
+                    "value": {
+                      "kind": "actor",
+                      "actor": "child"
+                    }
+                  }
+                ]
+              }
+            ],
+            "rules": [
+              {
+                "id": "start",
+                "name": "start",
+                "event": {
+                  "type": "start"
+                },
+                "conditions": [],
+                "actions": [
+                  {
+                    "type": "call",
+                    "function": "pick",
+                    "arguments": [],
+                    "result": "level:chosen"
+                  },
+                  {
+                    "type": "call",
+                    "scope": "project",
+                    "function": "identity",
+                    "arguments": [
+                      {
+                        "parameter": "value",
+                        "value": {
+                          "kind": "variable",
+                          "variable": "level:chosen"
+                        }
+                      }
+                    ],
+                    "result": "level:chosen"
+                  },
+                  {
+                    "type": "add",
+                    "variable": "level:count",
+                    "value": 1
+                  },
+                  {
+                    "type": "add",
+                    "variable": "binding:score",
+                    "value": 1
+                  },
+                  {
+                    "type": "emit",
+                    "name": "binding:alert",
+                    "payload": {
+                      "kind": "variable",
+                      "variable": "level:count"
+                    }
+                  },
+                  {
+                    "type": "emit",
+                    "name": "pulse",
+                    "payload": 1
+                  }
+                ],
+                "once": true
+              },
+              {
+                "id": "pulse",
+                "name": "pulse",
+                "event": {
+                  "type": "signal",
+                  "name": "pulse"
+                },
+                "conditions": [],
+                "actions": [
+                  {
+                    "type": "add",
+                    "variable": "level:count",
+                    "value": 1
+                  }
+                ],
+                "once": false
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

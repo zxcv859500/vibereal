@@ -1,0 +1,110 @@
+#import "Studio.h"
+#import "Viewport.h"
+#import "HostBridge.h"
+#import "WorkspaceChrome.h"
+#import "ProjectAssets.h"
+#import "ProjectLevels.h"
+#import "BehaviorForms.h"
+#import "ProjectPrefabs.h"
+#import "PrefabEditor.h"
+
+@interface Studio () {
+    NSWindow *_window, *_documentWindow;
+    NSTextField *_prefStatus;
+    NSDictionary *_prefControls;
+    HostBridge *_host;
+    VRViewport *_viewport;
+    NSTableView *_tree;
+    NSSearchField *_filter;
+    NSArray *_visibleObjects;
+    NSTextField *_count, *_emptyFilter, *_providerLabel;
+    NSView *_drawer, *_console;
+    NSLayoutConstraint *_dockHeight, *_drawerHeight;
+    NSSegmentedControl *_assetSource;
+    VRProjectAssets *_projectAssets;
+    VRProjectLevels *_levelList;
+    VRProjectPrefabs *_prefabList;
+    NSArray *_prefabs,*_prefabInstances,*_prefabUsage;NSDictionary *_prefabOwners,*_prefabBindingOptions;
+    VRBehaviorWindow *_prefabEditor;
+    NSString *_prefabRevision,*_prefabLevel;NSDictionary *_prefabRequest,*_prefabSnapshot;
+    NSPopUpButton *_levelSwitch;
+    NSButton *_newLevel, *_playGame;
+    NSArray *_levels;
+    NSDictionary *_assetUsage;
+    NSString *_activeLevel, *_editLevel, *_startLevel, *_projectName, *_savedEditingLevel, *_savedSelection;
+    BOOL _selectAddedGate;
+    NSView *_builtinAssets;
+    NSButton *_importAsset;
+    NSString *_placingAssetID;
+    BOOL _importingAsset;
+    VRActionButton *_drawerTab, *_consoleTab, *_place;
+    NSMutableArray *_assetTiles, *_suggestions;
+    NSPopUpButton *_projection, *_shading;
+    NSString *_chosenKind;
+    NSInteger _dock;
+    NSTextField *_prompt, *_status, *_sceneTitle, *_score, *_engineLabel;
+    NSButton *_play, *_submit, *_undo, *_redo, *_add, *_applyDetails;
+    NSStackView *_inspector;
+    NSDictionary *_scene, *_settings, *_current;
+    NSMutableDictionary *_fields;
+    NSString *_selection, *_backend, *_desiredBackend, *_gpuError;
+    BOOL _smoke, _playing, _reloading, _connectionFailed, _terminating;
+    NSInteger _qa, _beforeCount;
+    NSString *_qaAssetPath;
+    NSDictionary *_componentCatalog, *_behaviorSource, *_runtimeLogic;
+    VRBehaviorWindow *_behaviorEditor;
+    NSString *_behaviorMode, *_behaviorTarget, *_behaviorLevel,*_projectRevision,*_behaviorRevision;
+    NSArray *_projectFunctions,*_projectFunctionUsage,*_behaviorSubmittedFunctions;
+    NSWindow *_runtimeLogicWindow;
+    NSTextView *_runtimeLogicText;
+}
+- (void)showDock:(NSInteger)mode;
+- (void)status:(NSString *)text;
+- (void)select:(NSString *)key;
+- (void)changeAssetSource:(id)sender;
+- (void)sendAssetCommand:(NSDictionary *)command;
+- (NSPopUpButton *)popup:(NSArray *)labels keys:(NSArray *)keys value:(NSString *)value;
+@end
+
+@interface Studio (BehaviorEditing)
+- (void)editComponents:(id)sender;
+- (void)editLogic:(id)sender;
+- (void)addEntity:(id)sender;
+- (void)convertPlayer:(id)sender;
+- (void)showRuntimeVariables:(id)sender;
+- (void)receiveBehaviorPacket:(NSDictionary *)packet;
+@end
+
+@interface Studio (LevelWorkspace)
+- (void)installWorkspace;
+- (VRActionButton *)action:(NSString *)title symbol:(NSString *)symbol style:(VRButtonStyle)style
+                     target:(SEL)action hint:(NSString *)hint;
+@end
+
+@interface Studio (LevelEditing)
+- (void)refreshLevelSwitch;
+- (void)chooseLevel:(NSPopUpButton *)sender;
+- (void)showLevels:(id)sender;
+- (void)newLevel:(id)sender;
+- (void)renameProject:(id)sender;
+- (void)playGame:(id)sender;
+- (void)manageLevel:(NSString *)command levelID:(NSString *)levelID;
+- (void)addPortalControlsForGate:(NSDictionary *)gate;
+@end
+
+@interface Studio (NativeExport)
+- (void)exportNative:(id)sender;
+@end
+
+@interface Studio (PrefabEditing)
+- (void)showPrefabs:(id)sender;
+- (void)capturePrefab:(id)sender;
+- (void)managePrefab:(NSString *)command prefabID:(NSString *)prefabID;
+- (void)editSelectedPrefab:(id)sender;
+- (void)bindSelectedPrefab:(id)sender;
+- (void)revertSelectedPrefab:(id)sender;
+- (void)applySelectedPrefab:(id)sender;
+- (void)unpackSelectedPrefab:(id)sender;
+- (void)addPrefabInspector;
+- (void)receivePrefabPacket:(NSDictionary *)packet;
+@end

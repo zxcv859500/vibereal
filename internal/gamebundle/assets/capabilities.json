@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "projectVersion": 10,
+  "meshVersion": 2,
+  "desktopVersion": 1,
+  "engineVersion": 3,
+  "hashes": {
+    "macos-universal": "c07c878eb6efb217075a1064ca7e94aecfda4a35bb46c3102b0e885f202fd90d",
+    "windows-amd64": "7aacbe21d5c72f7b98282fa716218f61d4eb9ebd9c25cbad0c79715828a5c8ec",
+    "windows-arm64": "1b1adb34967f4a168b1c40e104377ec6a826dc7bdfd3b1c9b5acbc72256f215b"
+  }
+}

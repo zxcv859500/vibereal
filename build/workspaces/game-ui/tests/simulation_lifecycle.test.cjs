@@ -1,0 +1,226 @@
+'use strict';
+// Internal compiled-context integration, not authoring-schema or native GPU tests.
+const test=require('node:test'),assert=require('node:assert/strict');
+global.window=global;global.CANNON=require('../web/vendor/cannon.min.js');
+for(const name of ['scene/transforms','scene/components','scene/format','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+const clone=structuredClone,H=VibeTransforms;
+const collider=(kind='static',size=[1,1,1])=>({kind,shape:'box',mass:1,friction:.5,bounce:0,size,offset:[0,size[1]/2,0]});
+const entity=(id,components={},x=0,y=0,z=0)=>({id,name:id,type:'entity',x,y,z,scale:1,components});
+const hero=()=>entity('hero',{controller:{speed:4,jump:6}},-5,0,0);
+const def=(id,type='number',initial=0)=>({id,name:id,type,initial,scope:'level'});
+const variable=variable=>({kind:'variable',variable}),event=field=>({kind:'event',field});
+const actor=actor=>({kind:'actor',actor});
+const rule=(id,actions,event={type:'start'})=>({id,name:id,event,conditions:[],actions,once:false});
+const logic=(variables=[],rules=[],functions=[])=>({version:6,variables,rules,functions,signals:[]});
+const scene=(objects=[],behavior)=>({version:10,name:'실행 수명 검사',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects,...(behavior?{logic:behavior}:{})});
+function context(source,extras=[]){
+  const prototypes=[...source.objects.map(o=>({id:o.id,object:clone(o)})),...extras.map(o=>({id:o.id,object:clone(o)}))];
+  return {config:{session:'run',levelId:'room',catalog:prototypes.map(p=>({id:p.id,controller:p.object.type==='player'||!!p.object.components?.controller})),actors:source.objects.map(o=>({id:o.id,prototypeId:o.id,active:true,...(o.parentId?{parentId:o.parentId}:{})}))},prototypes};
+}
+function start(source,ctx=context(source)){
+  const Original=VibePhysics.World;let world;
+  VibePhysics.World=class extends Original{constructor(...args){super(...args);world=this;}};
+  try{return {runtime:VibeSimulation.create(source,[],[],ctx),world,source,context:ctx};}
+  finally{VibePhysics.World=Original;}
+}
+const spawn=(r,id,position=[0,0,0],extra={})=>r.spawn({nodes:[{prototypeId:id,transform:{position},...extra}],parent:null});
+function advance(r,seconds){for(let remaining=seconds;remaining>1e-10;remaining-=1/60)r.advance(Math.min(remaining,1/60));}
+const pose=(r,id)=>r.snapshot().poses.find(p=>p.id===id);
+const near=(a,b,epsilon=1e-7)=>assert.ok(Math.abs(a-b)<=epsilon,`${a} != ${b}`);
+
+test('spawn changes real physics membership, pause by activation preserves velocity, destruction removes body and pose',()=>{
+  const s=scene([hero()]),box=entity('box',{collider:collider('dynamic')});const {runtime:r,world}=start(s,context(s,[box]));
+  const original=clone(s),a=spawn(r,'box',[2,5,0]);assert.equal(world.raw.bodies.length,3);
+  advance(r,.1);assert.ok(pose(r,a.rootRef.actorId).p[1]<5);assert.ok(r.readProperty('physics.velocity.y',a.rootRef)<0);
+  const before=clone(pose(r,a.rootRef.actorId)),velocity=r.readProperty('physics.velocity.y',a.rootRef);
+  r.setActive(a.rootRef,false);assert.equal(world.raw.bodies.length,2);assert.equal(r.exists(a.rootRef),true);assert.equal(r.isActive(a.rootRef),false);
+  advance(r,.2);assert.deepEqual(pose(r,a.rootRef.actorId),before);near(r.readProperty('physics.velocity.y',a.rootRef),velocity);
+  assert.equal(r.readProperty('collision.enabled',a.rootRef),false);assert.ok(r.snapshot().hidden.includes(a.rootRef.actorId));
+  r.setActive(a.rootRef,true);assert.equal(world.raw.bodies.length,3);advance(r,.1);assert.ok(pose(r,a.rootRef.actorId).p[1]<before.p[1]);
+  r.destroy(a.rootRef);assert.equal(r.exists(a.rootRef),false);assert.equal(pose(r,a.rootRef.actorId),undefined);assert.equal(world.raw.bodies.length,2);
+  assert.throws(()=>r.readProperty('physics.velocity.y',a.rootRef));assert.deepEqual(s,original);world.dispose();
+});
+
+test('controller none keeps last camera after skipped frames, neutralizes old E/jump, then hands off to a new controller',()=>{
+  const sensor=entity('sensor',{trigger:{shape:'box',size:[20,5,20],offset:[0,1,0]}});
+  const s=scene([hero(),sensor],logic([def('uses')],[rule('use',[{type:'add',variable:'level:uses',value:1}],{type:'interact',source:'sensor'})]));
+  const replacement=entity('replacement',{controller:{speed:4,jump:6}},3,0,0),{runtime:r,world}=start(s,context(s,[replacement]));
+  r.input({keys:['KeyW','KeyE'],jump:1,interact:1,paused:false});advance(r,.05);
+  const current=pose(r,'hero').p.slice();r.destroy(r.reference('hero'));
+  r.input({keys:['KeyE'],jump:10,interact:10,paused:false});advance(r,.1);
+  let frame=r.snapshot();assert.equal(frame.camera.controller,null);frame.camera.focus.forEach((v,i)=>near(v,current[i]));
+  const count=frame.logic.variables['level:uses'];assert.equal(count,1);
+  const next=spawn(r,'replacement',[3,0,0]);r.input({keys:['KeyE'],jump:10,interact:10,paused:false});advance(r,.05);
+  frame=r.snapshot();assert.deepEqual(frame.camera.controller,next.rootRef);assert.equal(frame.logic.variables['level:uses'],count);
+  assert.ok(pose(r,next.rootRef.actorId).p[1]<.05);
+  r.input({keys:[],jump:10,interact:10,paused:false});advance(r,.02);
+  r.input({keys:['KeyE'],jump:11,interact:11,paused:false});advance(r,.03);
+  assert.equal(r.snapshot().logic.variables['level:uses'],count+1);assert.ok(pose(r,next.rootRef.actorId).p[1]>.05);
+  world.dispose();
+});
+
+test('empty world and renderless actors have valid membership, no controller and default camera',()=>{
+  const s=scene(),ghost=entity('ghost'),{runtime:r,world}=start(s,context(s,[ghost]));
+  assert.deepEqual(r.snapshot().camera,{controller:null,focus:[0,0,0]});assert.equal(world.raw.bodies.length,1);
+  const added=spawn(r,'ghost',[2,0,3]);advance(r,.1);
+  assert.equal(r.exists(added.rootRef),true);assert.equal(r.readProperty('has.body',added.rootRef),false);
+  assert.deepEqual(pose(r,added.rootRef.actorId).p,[2,0,3]);assert.equal(r.readProperty('visible',added.rootRef),false);
+  r.destroy(added.rootRef);advance(r,.1);assert.deepEqual(r.snapshot().poses,[]);world.dispose();
+});
+
+test('compiled spawn result, non-player real contact pair and event.other remove projectile/enemy and drop an item',()=>{
+  const projectile=entity('projectile',{collider:{...collider('dynamic',[.4,.4,.4]),shape:'sphere'}}),enemy=entity('enemy',{collider:collider('static',[2,1,2])}),item=entity('item',{trigger:{shape:'box',size:[1,1,1],offset:[0,.5,0]}});
+  const behavior=logic([def('projectile','actor',null),def('enemy','actor',null),def('item','actor',null),def('hits')],[
+    rule('setup',[
+      {type:'spawn',nodes:[{prototypeId:'projectile',transform:{position:[0,3,0]}}],parent:null,result:'level:projectile'},
+      {type:'spawn',nodes:[{prototypeId:'enemy'}],parent:null,result:'level:enemy'}
+    ]),
+    rule('hit',[
+      {type:'add',variable:'level:hits',value:1},
+      {type:'spawn',nodes:[{prototypeId:'item',transform:{position:[3,0,0]}}],parent:null,result:'level:item'},
+      {type:'destroy',target:event('other')},{type:'destroy',target:event('actor')},
+      {type:'add',variable:'level:hits',value:100}
+    ],{type:'contactBegin',source:'rt_1_0'})
+  ]);
+  const s=scene([],behavior),{runtime:r,world}=start(s,context(s,[projectile,enemy,item]));
+  assert.equal(world.raw.bodies.length,3);advance(r,1);
+  const values=r.snapshot().logic.variables;
+  assert.equal(values['level:hits'],1);assert.equal(r.exists(values['level:projectile']),false);assert.equal(r.exists(values['level:enemy']),false);
+  assert.equal(r.exists(values['level:item']),true);assert.equal(world.raw.bodies.length,1);
+  for(const contact of world.raw.contacts)assert.ok(contact.bi.world===world.raw&&contact.bj.world===world.raw);
+  advance(r,.2);assert.equal(r.snapshot().logic.variables['level:hits'],1);world.dispose();
+});
+
+test('renderless point-in-trigger pairs work without a player and preserve event.other identity',()=>{
+  const sensor=entity('sensor',{trigger:{shape:'box',size:[2,2,2],offset:[0,1,0]}}),marker=entity('marker');
+  const behavior=logic([def('enters'),def('other','actor',null)],[rule('enter',[{type:'add',variable:'level:enters',value:1},{type:'set',variable:'level:other',value:event('other')}],{type:'enter',source:'rt_1_0'})]);
+  const s=scene([],behavior),{runtime:r,world}=start(s,context(s,[sensor,marker]));spawn(r,'sensor');const m=spawn(r,'marker',[.3,0,0]);advance(r,.02);
+  assert.equal(r.snapshot().logic.variables['level:enters'],1);assert.deepEqual(r.snapshot().logic.variables['level:other'],m.rootRef);
+  r.setActive(m.rootRef,false);advance(r,.02);r.setActive(m.rootRef,true);advance(r,.02);
+  assert.equal(r.snapshot().logic.variables['level:enters'],2);world.dispose();
+});
+
+test('affine parent activation replaces static collider safely after movement while inactive',()=>{
+  const parent=entity('parent'),child=entity('child',{collider:collider()});
+  const behavior=logic([def('root','actor',null)],[rule('build',[
+    {type:'spawn',nodes:[{prototypeId:'parent',transform:{rotation:[0,35,0],scale3:[2,1,.5]}},{prototypeId:'child',parentIndex:0,transform:{position:[1,0,0]}}],parent:null,result:'level:root'},
+    {type:'active',target:variable('level:root'),enabled:false},
+    {type:'move',target:variable('level:root'),value:[4,0,0]},
+    {type:'active',target:variable('level:root'),enabled:true}
+  ])]);
+  const s=scene([],behavior),{runtime:r,world}=start(s,context(s,[parent,child]));
+  assert.equal(world.raw.bodies.length,2);const childPose=pose(r,'rt_1_1'),body=world.raw.bodies.find(b=>b.mass===0&&b!==world.raw.bodies[0]);
+  const center=H.point(childPose.matrix,[0,.5,0]);body.position.toArray().forEach((value,i)=>near(value,center[i]));
+  assert.equal(r.isActive(r.reference('rt_1_1')),true);assert.equal(r.snapshot().logic.variables['level:root'].actorId,'rt_1_0');
+  r.destroy(r.reference('rt_1_0'));assert.equal(world.raw.bodies.length,1);assert.deepEqual(r.snapshot().poses,[]);world.dispose();
+});
+
+test('destroy/disable cancels actual retained tasks and tweens, deleted weak variables remain values',()=>{
+  const door=entity('door',{collider:collider()}),behavior=logic([def('held','actor',null),def('finished')],[rule('setup',[
+    {type:'spawn',nodes:[{prototypeId:'door'}],parent:null,result:'level:held'},
+    {type:'startTask',target:variable('level:held'),name:'later',function:'later',arguments:[{parameter:'who',value:variable('level:held')}]},
+    {type:'wait',seconds:.02},{type:'active',target:variable('level:held'),enabled:false},
+    {type:'active',target:variable('level:held'),enabled:true},{type:'destroy',target:variable('level:held')}
+  ])],[{id:'later',name:'later',parameters:[{id:'who',name:'who',type:'actor',requires:['tween']}],locals:[],returnType:'void',actions:[
+    {type:'tweenMove',target:{kind:'parameter',parameter:'who'},value:[3,0,0],seconds:.1,easing:'linear'},
+    {type:'wait',seconds:.1},{type:'add',variable:'level:finished',value:1}
+  ]}]);
+  const s=scene([],behavior),{runtime:r,world}=start(s,context(s,[door]));advance(r,.3);
+  const values=r.snapshot().logic.variables;assert.equal(values['level:finished'],0);assert.equal(values['level:held'].actorId,'rt_1_0');assert.equal(r.exists(values['level:held']),false);assert.equal(world.raw.bodies.length,1);assert.deepEqual(r.snapshot().logic.transforms,{});world.dispose();
+});
+
+test('visit restores dynamic membership/placements/activity and references while physics motion resets',()=>{
+  const s=scene([hero()]),box=entity('box',{collider:collider('dynamic')}),ctx=context(s,[box]),first=start(s,ctx),r=first.runtime;
+  const a=spawn(r,'box',[2,5,0]),b=spawn(r,'box',[4,6,0]);advance(r,.1);r.setActive(a.rootRef,false);r.destroy(r.reference('hero'));r.destroy(b.rootRef);
+  const saved=r.visitSnapshot(),before=clone(saved),restored=start({...s,visit:saved},{...ctx,visit:saved.lifecycle});
+  assert.equal(restored.runtime.exists(a.rootRef),true);assert.equal(restored.runtime.isActive(a.rootRef),false);assert.equal(restored.runtime.exists(b.rootRef),false);
+  assert.equal(restored.runtime.reference('hero'),null);assert.deepEqual(pose(restored.runtime,a.rootRef.actorId).p,[2,5,0]);
+  near(restored.runtime.readProperty('physics.velocity.y',a.rootRef),0);assert.deepEqual(restored.runtime.snapshot().camera,r.snapshot().camera);
+  assert.equal(spawn(restored.runtime,'box',[6,2,0]).rootRef.generation,3);assert.deepEqual(saved,before);
+  first.world.dispose();restored.world.dispose();
+});
+
+test('collect progress survives deletion and revisit without increasing authored goal, capped at256',()=>{
+  const player={id:'hero',name:'hero',type:'player',x:0,y:0,z:0,scale:1},gate={id:'gate',name:'gate',type:'gate',x:9,y:0,z:0,scale:1},crystal={id:'crystal',name:'crystal',type:'crystal',x:0,y:0,z:0,scale:1};
+  const s=scene([player,gate]);s.rules.mode='collect';s.goal=1;
+  const ctx=context(s,[crystal]),first=start(s,ctx),r=first.runtime;
+  const collected=spawn(r,'crystal');advance(r,.03);assert.equal(r.snapshot().status.collected,1);r.destroy(collected.rootRef);
+  assert.equal(r.snapshot().status.collected,1);assert.deepEqual(r.snapshot().hidden,[]);assert.equal(r.snapshot().status.goal,1);
+  const saved=r.visitSnapshot();saved.lifecycle.collected=256;
+  const again=start({...s,visit:saved},{...ctx,visit:saved.lifecycle});const extra=spawn(again.runtime,'crystal');advance(again.runtime,.03);
+  assert.equal(again.runtime.snapshot().status.collected,256);assert.ok(again.runtime.snapshot().hidden.includes(extra.rootRef.actorId));assert.equal(again.runtime.snapshot().status.goal,1);
+  first.world.dispose();again.world.dispose();
+});
+
+test('invalid graph, transform, parent/controller and restored placements reject before changing real world',()=>{
+  const s=scene([hero()]),box=entity('box',{collider:collider()}),ctx=context(s,[box]),{runtime:r,world}=start(s,ctx);
+  for(const request of [
+    {nodes:[{prototypeId:'box',transform:{position:[0,-1,0]}}],parent:null},
+    {nodes:[{prototypeId:'box',transform:{scale3:[0,1,1]}}],parent:null},
+    {nodes:[{prototypeId:'box',transform:{parentId:'hero'}}],parent:null},
+    {nodes:[{prototypeId:'box'},{prototypeId:'box',parentIndex:1}],parent:null},
+    {nodes:[{prototypeId:'hero'}],parent:null},
+    {nodes:[{prototypeId:'missing'}],parent:null}
+  ]){const before=r.snapshot(),bodies=world.raw.bodies.slice();assert.throws(()=>r.spawn(request));assert.deepEqual(r.snapshot(),before);assert.deepEqual(world.raw.bodies,bodies);}
+  const saved=r.visitSnapshot();
+  for(const mutate of [v=>v.placements[0].scale=0,v=>v.placements[0].id='wrong',v=>v.placements[0].parentId='wrong',v=>v.placements.push(clone(v.placements[0])),v=>v.placements[0].rotation=Array(3),v=>v.camera.focus[0]=Infinity,v=>v.camera.focus=Array(3),v=>v.camera.controller=null,v=>v.collected=-1]){
+    const visit=clone(saved.lifecycle);mutate(visit);assert.throws(()=>start({...s,visit:saved},{...ctx,visit}));
+  }
+  world.dispose();
+});
+
+test('sparse camera focus is rejected even with an empty world and no transform traversal',()=>{
+  const s=scene(),ctx=context(s),first=start(s,ctx),saved=first.runtime.visitSnapshot();
+  const bad=clone(saved.lifecycle);bad.camera.focus=Array(3);
+  assert.throws(()=>start({...s,visit:saved},{...ctx,visit:bad}),/벡터/);
+  const again=start({...s,visit:saved},{...ctx,visit:saved.lifecycle});assert.deepEqual(again.runtime.snapshot().camera,{controller:null,focus:[0,0,0]});again.runtime.dispose();
+  first.runtime.dispose();
+});
+
+test('physics prepare and commit exceptions preserve registry/poses/real bodies and reclaim prepared resources',()=>{
+  const s=scene(),box=entity('box',{collider:collider('dynamic')}),{runtime:r,world}=start(s,context(s,[box]));
+  const before=r.snapshot(),originalPrepare=world.prepareAffine;
+  for(let repeat=0;repeat<20;repeat++){
+    let calls=0;world.prepareAffine=function(...args){if(++calls===2)throw new Error('injected second shape');return originalPrepare.apply(this,args);};
+    assert.throws(()=>r.spawn({nodes:[{prototypeId:'box'},{prototypeId:'box',parentIndex:0}],parent:null}),/second shape/);
+    assert.deepEqual(r.snapshot(),before);assert.equal(world.raw.bodies.length,1);
+  }
+  world.prepareAffine=originalPrepare;
+  const oldAdd=world.raw.addBody;world.raw.addBody=function(body){oldAdd.call(this,body);throw new Error('injected add');};
+  assert.throws(()=>spawn(r,'box'),/injected add/);assert.deepEqual(r.snapshot(),before);assert.equal(world.raw.bodies.length,1);world.raw.addBody=oldAdd;
+  const prepared=[];for(let i=0;i<512;i++)prepared.push(world.prepare(collider('dynamic'),{x:0,y:1,z:0},{x:.5,y:.5,z:.5}));
+  assert.throws(()=>world.prepare(collider('dynamic'),{x:0,y:1,z:0},{x:.5,y:.5,z:.5}),/512/);
+  for(const body of prepared)world.discard(body);
+  assert.equal(spawn(r,'box',[1,3,0]).rootRef.generation,1);world.dispose();
+});
+
+test('repeated collision-body spawn/remove and controller removal leave no ghost body or stale frame membership',()=>{
+  const s=scene([hero()]),box=entity('box',{collider:collider('dynamic')}),{runtime:r,world}=start(s,context(s,[box]));
+  for(let i=0;i<100;i++){
+    const next=spawn(r,'box',[0,.2,0]);advance(r,.025);const body=world.raw.bodies.find(b=>b!==world.raw.bodies[0]&&b.mass===1);
+    r.destroy(next.rootRef);assert.equal(world.raw.bodies.length,2);assert.equal(world.raw.broadphase.axisList.includes(body),false);
+    assert.equal(world.raw.contacts.some(c=>c.bi===body||c.bj===body),false);assert.equal(r.snapshot().poses.some(p=>p.id===next.rootRef.actorId),false);
+  }
+  r.destroy(r.reference('hero'));advance(r,.2);assert.equal(world.raw.bodies.length,1);assert.deepEqual(r.snapshot().registry.actors,[]);assert.equal(r.snapshot().camera.controller,null);world.dispose();
+});
+
+test('aggregate imported-model budget rejects a whole spawn graph before bodies or IDs are allocated',()=>{
+  const object=entity('model',{render:{shape:'box'},collider:collider()});
+  object.model={name:'large',vertices:Array.from({length:4096*3},(_,i)=>i%3===0?1:0),indices:[0,1,2]};
+  const s=scene(),{runtime:r,world}=start(s,context(s,[object])),before=r.snapshot();
+  assert.throws(()=>r.spawn({nodes:Array.from({length:5},(_,i)=>({prototypeId:'model',...(i?{parentIndex:0}:{})})),parent:null}),/20,000/);
+  assert.deepEqual(r.snapshot(),before);assert.equal(world.raw.bodies.length,1);
+  assert.equal(spawn(r,'model').rootRef.generation,1);r.dispose();
+});
+
+test('initial behavior failures and explicit disposal release the whole physical world',()=>{
+  const s=scene([hero()],logic([], [rule('bad',[{type:'spawn',nodes:[{prototypeId:'missing'}],parent:null}])])),ctx=context(s);
+  const Original=VibePhysics.World;let failedWorld;
+  VibePhysics.World=class extends Original{constructor(...args){super(...args);failedWorld=this;}};
+  try{assert.throws(()=>VibeSimulation.create(s,[],[],ctx),/prototype/);}finally{VibePhysics.World=Original;}
+  assert.equal(failedWorld.raw.bodies.length,0);
+  const clean=scene([hero()]),{runtime:r,world}=start(clean),old=r.reference('hero');
+  r.dispose();r.dispose();assert.equal(world.raw.bodies.length,0);assert.equal(r.exists(old),false);assert.equal(r.reference('hero'),null);
+  r.advance(.1);r.input({keys:[],jump:1,interact:1,paused:false});
+  assert.throws(()=>r.snapshot(),/종료/);assert.throws(()=>r.spawn({nodes:[],parent:null}),/아직/);assert.throws(()=>r.readProperty('actor.name',old),/대상/);
+});

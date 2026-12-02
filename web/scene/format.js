@@ -1,0 +1,327 @@
+/* Versioned scene format, starter projects and OBJ import. */
+(() => {
+  'use strict';
+
+  const types = ['player', 'crystal', 'tree', 'rock', 'gate', 'platform', 'hazard', 'lamp','entity'];
+  const typeNames = {
+    player: '탐험가', crystal: '수정', tree: '가문비나무', rock: '이끼 바위',
+    gate: '별빛 관문', platform: '돌 단상', hazard: '가시 덤불', lamp: '등불',entity:'엔티티'
+  };
+  const themes = ['grove', 'dusk', 'frost'];
+
+  function checkedKeys(value,keys,label) {
+    if(!value || typeof value!=='object' || Array.isArray(value)) throw new Error(label+' 형식을 확인하세요.');
+    const allowed=new Set(keys.split(' '));
+    const unknown=Object.keys(value).find(key=>!allowed.has(key));
+    if(unknown) throw new Error(label+'에 지원하지 않는 속성이 있습니다: '+unknown);
+  }
+
+  function checkedNumber(value, min, max, field) {
+    if (!Number.isFinite(value) || value < min || value > max) {
+      throw new Error(field + ' 값은 ' + min + '~' + max + ' 사이여야 합니다.');
+    }
+    return value;
+  }
+
+  function checkedName(value, field) {
+    if (typeof value !== 'string' || !value.trim() || [...value.trim()].length > 80) {
+      throw new Error(field + '은 1~80자로 입력하세요.');
+    }
+    return value.trim();
+  }
+
+  function checkedModel(model) {
+    checkedKeys(model,'name vertices indices','모델');
+    if (!model || !Array.isArray(model.vertices) || !Array.isArray(model.indices)) {
+      throw new Error('모델에는 정점과 면 배열이 필요합니다.');
+    }
+    const {vertices,indices}=model;
+    if (vertices.length<9 || vertices.length>4096*3 || vertices.length%3) {
+      throw new Error('모델은 XYZ 좌표를 가진 정점 3~4,096개까지 지원합니다.');
+    }
+    if (indices.length<3 || indices.length>8192*3 || indices.length%3) {
+      throw new Error('모델은 삼각형 1~8,192개까지 지원합니다.');
+    }
+    if (vertices.some(n=>!Number.isFinite(n) || n < -4 || n > 4)) {
+      throw new Error('모델 정점 좌표는 -4~4 사이여야 합니다.');
+    }
+    if (indices.some(i=>!Number.isInteger(i) || i<0 || i>=vertices.length/3)) {
+      throw new Error('모델의 면이 존재하지 않는 정점을 참조합니다.');
+    }
+    return {name:checkedName(model.name,'모델 이름'),vertices:[...vertices],indices:[...indices]};
+  }
+
+  function importOBJ(text,name) {
+    if (typeof text!=='string' || !text.trim()) throw new Error('OBJ 파일이 비어 있습니다.');
+    if (text.length>2*1024*1024 || new TextEncoder().encode(text).length>2*1024*1024) {
+      throw new Error('OBJ 파일은 2 MiB 이하로 선택하세요.');
+    }
+    const positions=[], polygons=[];
+    let triangleCount=0, peak=0;
+    const ignored=new Set(['vn','vt','vp','g','o','s','usemtl','mtllib']);
+    const lines=text.replace(/^\uFEFF/,'').replace(/\\[ \t]*\r?\n/g,' ').split(/\r\n|\n|\r/);
+    for(const [index,line] of lines.entries()){
+      const tokens=line.split('#',1)[0].trim().split(/\s+/);
+      const tag=tokens.shift();
+      if(!tag || ignored.has(tag)) continue;
+      const fail=msg=>{throw new Error('OBJ '+(index+1)+'행 · '+msg);};
+      if(tag==='v'){
+        if(positions.length>=4096) fail('정점은 최대 4,096개입니다.');
+        const xyz=tokens.slice(0,3).map(Number);
+        if(xyz.length!==3 || !xyz.every(Number.isFinite)) fail('v에는 숫자 좌표 세 개가 필요합니다.');
+        if(tokens.length===4) {
+          const w=Number(tokens[3]);
+          if(!Number.isFinite(w) || w===0) fail('동차 좌표 w가 올바르지 않습니다.');
+          for(let k=0;k<3;k++) xyz[k]/=w;
+          if(!xyz.every(Number.isFinite)) fail('정점 좌표를 해석할 수 없습니다.');
+        }
+        peak=Math.max(peak,...xyz.map(Math.abs));
+        positions.push(xyz);
+      } else if(tag==='f'){
+        const face=[];
+        for(const token of tokens){
+          if(!/^[+-]?\d+(?:\/(?:[+-]?\d+)?(?:\/[+-]?\d+)?)?$/.test(token)) fail('지원하지 않는 면 인덱스입니다.');
+          const value=Number(token.split('/')[0]);
+          if(!Number.isSafeInteger(value) || value===0) fail('OBJ 면 인덱스는 1부터 시작하며 음수도 사용할 수 있습니다.');
+          const i=value>0 ? value-1 : positions.length+value;
+          if(i<0) fail('정점 인덱스가 범위를 벗어났습니다.');
+          if(face.at(-1)!==i) face.push(i);
+        }
+        if(face.length>1 && face.at(-1)===face[0]) face.pop();
+        if(face.length<3 || new Set(face).size!==face.length) fail('면에는 중복 없는 정점 세 개 이상이 필요합니다.');
+        triangleCount+=face.length-2;
+        if(triangleCount>8192) fail('삼각형으로 나눈 결과가 8,192개를 초과합니다.');
+        polygons.push({face,line:index+1});
+      } else fail(tag+' 요소는 지원하지 않습니다. 다각형 메쉬로 내보내세요.');
+    }
+    if(!polygons.length || positions.length<3) throw new Error('OBJ에서 정점(v)과 표면(f)을 찾을 수 없습니다.');
+    // Pre-scale very large/small input coordinates before calculating extents.
+    const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity];
+    for(const xyz of positions) for(let k=0;k<3;k++){
+      xyz[k]/=peak || 1;
+      min[k]=Math.min(min[k],xyz[k]);max[k]=Math.max(max[k],xyz[k]);
+    }
+    const span=Math.max(...max.map((n,k)=>n-min[k]));
+    if(!span) throw new Error('모든 정점이 같은 위치에 있습니다.');
+    const origin=[(max[0]+min[0])/2,min[1],(max[2]+min[2])/2];
+    const vertices=positions.flatMap(xyz=>xyz.map((n,k)=>Math.round((n-origin[k])/span*2e6)/1e6 || 0));
+    const indices=[];
+    function addTriangle(a,b,c){
+      const dx=vertices[b*3]-vertices[a*3],dy=vertices[b*3+1]-vertices[a*3+1],dz=vertices[b*3+2]-vertices[a*3+2];
+      const ex=vertices[c*3]-vertices[a*3],ey=vertices[c*3+1]-vertices[a*3+1],ez=vertices[c*3+2]-vertices[a*3+2];
+      if(Math.hypot(dy*ez-dz*ey,dz*ex-dx*ez,dx*ey-dy*ex)>1e-14) indices.push(a,b,c);
+    }
+    for(const {face,line} of polygons){
+      if(face.some(i=>i>=positions.length)) throw new Error('OBJ '+line+'행 · 존재하지 않는 정점 인덱스입니다.');
+      if(face.length===3){addTriangle(...face);continue;}
+      // Project onto the dominant plane to tessellate convex and concave faces.
+      const normal=[0,0,0];
+      face.forEach((index,j)=>{
+        const a=positions[index],b=positions[face[(j+1)%face.length]];
+        normal[0]+=(a[1]-b[1])*(a[2]+b[2]);
+        normal[1]+=(a[2]-b[2])*(a[0]+b[0]);
+        normal[2]+=(a[0]-b[0])*(a[1]+b[1]);
+      });
+      const abs=normal.map(Math.abs), axis=abs.indexOf(Math.max(...abs));
+      const u=(axis+1)%3,v=(axis+2)%3;
+      const outline=face.map(i=>new window.THREE.Vector2(positions[i][u],positions[i][v]));
+      for(const [a,b,c] of window.THREE.ShapeUtils.triangulateShape(outline,[])){
+        const orientation=(outline[b].x-outline[a].x)*(outline[c].y-outline[a].y)-(outline[b].y-outline[a].y)*(outline[c].x-outline[a].x);
+        if(orientation*normal[axis]>=0) addTriangle(face[a],face[b],face[c]);
+        else addTriangle(face[a],face[c],face[b]);
+      }
+    }
+    if(!indices.length) throw new Error('면적이 있는 삼각형을 찾을 수 없습니다.');
+    return checkedModel({name,vertices,indices});
+  }
+
+  function validate(value,projectFunctions=[]) {
+    checkedKeys(value,'version name theme goal speed objects assets physics rules logic','장면');
+    if (!value || ![1,2,4,5,6,7,8,9,10].includes(value.version)) throw new Error('지원하는 장면 파일 버전은 1, 2, 4, 5, 6, 7, 8, 9, 10입니다.');
+    if(globalThis.VibeComponents.jsonBytes(value)+globalThis.VibeComponents.jsonBytes(projectFunctions)>3*1024*1024)throw new Error('장면과 프로젝트 공용 함수는 JSON UTF-8 합계 3 MiB까지입니다.');
+    if(value.logic===undefined)globalThis.VibeComponents.projectFunctions(projectFunctions);
+    if (!themes.includes(value.theme)) throw new Error('지원하지 않는 장면 테마입니다.');
+    if (!Array.isArray(value.objects) || value.objects.length < (value.rules?.mode==='custom'?1:2) || value.objects.length > 256) {
+      throw new Error('장면에는 기본 모드 2~256개, 사용자 정의 모드 1~256개 오브젝트가 필요합니다.');
+    }
+    const ids = new Set();
+    const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
+    const library = new Map();
+    if (value.assets !== undefined && !Array.isArray(value.assets)) throw new Error('프로젝트 에셋 목록을 확인하세요.');
+    const assets = (value.assets || []).map(item => {
+      checkedKeys(item,'id name model','에셋');
+      if (!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
+      const asset = {id:item.id, name:checkedName(item.name,'에셋 이름'), model:checkedModel(item.model)};
+      library.set(item.id, {model:asset.model, uses:0});
+      return asset;
+    });
+    let totalVertices=0,totalIndices=0;
+    const objects = value.objects.map(item => {
+      checkedKeys(item,'id type name x y z scale color model assetId body portal rotation scale3 parentId components','오브젝트');
+      if (!item || !validId(item.id) || ids.has(item.id)) {
+        throw new Error('오브젝트 ID가 중복되었거나 올바르지 않습니다.');
+      }
+      ids.add(item.id);
+      if (!types.includes(item.type)) throw new Error('지원하지 않는 오브젝트 유형입니다.');
+      const obj = {
+        id: item.id, type: item.type, name: checkedName(item.name, '오브젝트 이름'),
+        x: checkedNumber(item.x, -64, 64, 'X'), y: checkedNumber(item.y, item.parentId ? -64 : 0, item.parentId ? 64 : 12, 'Y'),
+        z: checkedNumber(item.z, -64, 64, 'Z'), scale: checkedNumber(item.scale, 0.2, 4, '크기')
+      };
+      for(const [field,min,max] of [['rotation',-360,360],['scale3',0.05,20]]) {
+        if(item[field]!==undefined) {
+          if(!Array.isArray(item[field]) || item[field].length!==3) throw new Error(field+'에는 숫자 세 개가 필요합니다.');
+          obj[field]=item[field].map(v=>checkedNumber(v,min,max,field));
+        }
+      }
+      if(item.parentId!==undefined) {
+        if(typeof item.parentId!=='string' || (item.parentId && (!validId(item.parentId) || item.parentId===item.id)))
+          throw new Error('부모 오브젝트를 확인하세요.');
+        if(item.parentId) obj.parentId=item.parentId;
+      }
+      if(item.body!==undefined){
+        const b=item.body;
+        checkedKeys(b,'kind shape mass friction bounce','강체');
+        if(!['tree','rock','platform','lamp'].includes(item.type) || !b ||
+            !['static','dynamic'].includes(b.kind) || !['box','sphere'].includes(b.shape)) {
+          throw new Error('나무, 바위, 단상, 등불에는 상자 또는 구 강체를 설정할 수 있습니다.');
+        }
+        obj.body={kind:b.kind,shape:b.shape,mass:checkedNumber(b.mass,0.1,100,'질량'),
+          friction:checkedNumber(b.friction,0,1,'마찰'),bounce:checkedNumber(b.bounce,0,1,'반발력')};
+      }
+      if (item.portal !== undefined) {
+        const target = item.portal;
+        checkedKeys(target,'levelId actorId','포탈');
+        if (item.type !== 'gate' || !target || !validId(target.levelId) ||
+            (target.actorId !== undefined && !validId(target.actorId))) throw new Error('관문의 목적지를 확인하세요.');
+        obj.portal = {levelId:target.levelId, ...(target.actorId ? {actorId:target.actorId} : {})};
+      }
+      if (item.assetId !== undefined) {
+        const entry = library.get(item.assetId);
+        if (!entry || item.model !== undefined) throw new Error('액터가 참조하는 프로젝트 에셋을 확인하세요.');
+        obj.assetId = item.assetId;
+        entry.uses++;
+      } else if(item.model!==undefined){
+        obj.model=checkedModel(item.model);
+        totalVertices+=obj.model.vertices.length;
+        totalIndices+=obj.model.indices.length;
+      }
+      if (item.color !== undefined) {
+        if (typeof item.color !== 'string' || !/^#[a-fA-F0-9]{6}$/.test(item.color)) throw new Error('색상은 #RRGGBB 형식이어야 합니다.');
+        obj.color = item.color.toLowerCase();
+      }
+      if(item.type==='entity'&&(item.body!==undefined||item.portal!==undefined))throw new Error('일반 엔티티에는 body·portal을 혼용할 수 없습니다.');
+      if(item.type==='entity'&&item.components===undefined)throw new Error('일반 엔티티에는 components 객체가 필요합니다.');
+      if(item.components!==undefined)obj.components=globalThis.VibeComponents.components(item.components,item);
+      return obj;
+    });
+    globalThis.VibeTransforms.world(objects);
+    for (const {model, uses} of library.values()) {
+      totalVertices += model.vertices.length * Math.max(1, uses);
+      totalIndices += model.indices.length * Math.max(1, uses);
+    }
+    if(totalVertices>60000 || totalIndices>60000) throw new Error('장면 전체의 가져온 모델은 정점 20,000개와 삼각형 20,000개까지 지원합니다.');
+    const custom=value.rules?.mode==='custom';
+    if (objects.filter(o => o.type === 'player'||o.components?.controller).length !== 1 || (!custom&&!objects.some(o => o.type === 'gate'))) {
+      throw new Error('장면에는 컨트롤러 또는 플레이어 한 명과, 기본 모드에서 관문이 필요합니다.');
+    }
+    if (!Number.isInteger(value.goal)) throw new Error('수집 목표는 정수여야 합니다.');
+    let physics;
+    if(value.physics!==undefined) {checkedKeys(value.physics,'gravity','물리');physics={gravity:checkedNumber(value.physics?.gravity,0,30,'중력')};}
+    let rules;
+    if (value.rules !== undefined) {
+      const r=value.rules;
+      checkedKeys(r,'mode seconds','게임 규칙');
+      if (!r || !['collect','race','survive','custom'].includes(r.mode) || !Number.isInteger(r.seconds)) {
+        throw new Error('게임 규칙과 정수 제한 시간을 확인하세요.');
+      }
+      rules={mode:r.mode,seconds:checkedNumber(r.seconds,5,600,'제한 시간')};
+    }
+    const logic=value.logic!==undefined?globalThis.VibeComponents.logic(value.logic,objects,projectFunctions):undefined;
+    return {
+      ...(logic?{logic}:{}),
+      ...(rules ? {rules} : {}), ...(physics ? {physics} : {}), ...(assets.length ? {assets} : {}),
+      version: logic?.version===6 || value.version===10 ? 10 : logic?.version===5 || value.version===9 ? 9 : logic?.version===4 || value.version===8 ? 8 : logic?.version===3 || value.version===7 ? 7 : logic?.version===2 || value.version===6 ? 6 : logic || custom || value.version===5 || objects.some(o=>o.type==='entity'||o.components) ? 5 : objects.some(o=>o.rotation || o.scale3 || o.parentId) || value.version===4 ? 4 : assets.length ? 2 : value.version, name: checkedName(value.name, '장면 이름'), theme: value.theme,
+      goal: checkedNumber(value.goal, 0, custom?256:objects.filter(o => o.type === 'crystal').length, '수집 목표'),
+      speed: checkedNumber(value.speed, 1, 15, '이동 속도'), objects
+    };
+  }
+
+  function starter(kind = 'grove') {
+    const theme = themes.includes(kind) ? kind : 'grove';
+    const objects = [];
+    const counters = {};
+    function add(type, x, z, scale = 1, y = 0) {
+      const n = (counters[type] || 0) + 1;
+      counters[type] = n;
+      objects.push({id: type + '-' + n, type, name: typeNames[type] + (n > 1 ? ' ' + n : ''), x, y, z, scale});
+    }
+    const layouts = {
+      grove: {
+        name: '솔바람 섬', player: [-4.8, 2.5], gate: [3.8, -2.5],
+        crystal: [[-2.7, 2.0], [0.0, 0.65], [2.65, -0.7]],
+        tree: [[-7.5,-1,1.35],[-6.4,-3,1.75],[-3.6,-4.9,1.18],[-1.6,-5.6,1.58],[0.5,-6.4,0.85],[6.5,-3.35,1.24],[7.6,-1.15,1.0],[6.8,2.6,0.78],[-7.7,2.6,0.78],[-4.1,5.5,0.65]],
+        rock: [[-6.2,0.2,1.15],[-2.2,-3.3,0.75],[5.2,-1.6,0.55],[5.4,3.6,1.4],[3.9,4.4,0.7],[-2.8,5,0.6],[-0.8,-5,1.1]],
+        lamp: [[2.35,-2.6,0.9]], hazard: [], platform: []
+      },
+      dusk: {
+        name: '노을 고개', player: [-5.6,-1.8], gate: [5.1,1.6],
+        crystal: [[-3.1,-1.25],[-0.6,1.5],[2.3,2.1],[4.1,0.6]],
+        tree: [[-7.3,1.7,1.28],[-6.2,3.8,1.65],[-3.9,4.9,1.15],[1.2,-5.1,1.45],[3.6,-4.6,1.7],[5.6,-3.8,1.12],[7.5,-2.2,0.85],[7,2.9,1.2]],
+        rock: [[-5.9,-3.55,1.1],[-4.2,-4,0.8],[1.5,-3,1.22],[6.65,0.4,0.65],[1.1,5.3,1.4]],
+        lamp: [[-3,0.65],[5.1,3.05]], hazard: [[0.3,-0.1,0.8],[3.3,3.35,0.65]], platform: [[-1.55,-3,0.85]]
+      },
+      frost: {
+        name: '서리 등대', player: [4.9,3.55], gate: [-4.45,-1.55],
+        crystal: [[3.1,2.55],[1.55,1.55],[-0.65,-0.35],[-2.8,-0.85]],
+        tree: [[-7,-2.5,1.15],[-6.15,-4.0,1.58],[-3.5,-5.25,1.4],[-1.1,-5.75,1.05],[5.7,-3.35,1.45],[7.2,-1.7,1.1],[-5.5,3.6,0.96],[-6.8,1.5,1.2]],
+        rock: [[2.55,-3.45,1.25],[4.2,-3.05,0.8],[6.8,1.25,1.15],[-1.35,4.65,0.7],[-2.7,4.05,1.25]],
+        lamp: [[-3.2,-2.4,1.12],[5.7,2.75,0.82]], hazard: [[0.55,-2,0.75]], platform: [[0.5,3.8,0.95],[1.9,4.15,0.65]]
+      }
+    };
+    const layout = layouts[theme];
+    add('player', ...layout.player);
+    add('gate', ...layout.gate);
+    for (const type of ['crystal','tree','rock','lamp','hazard','platform']) {
+      for (const row of layout[type]) add(type, ...row);
+    }
+    const scene={version:1,name:layout.name,theme,goal:layout.crystal.length,speed:4.2,objects};
+    if(kind==='physics'){
+      scene.name='물리 놀이터';
+      scene.physics={gravity:9.81};
+      const crate={name:'실험 상자',vertices:[-.5,0,-.5,.5,0,-.5,.5,1,-.5,-.5,1,-.5,-.5,0,.5,.5,0,.5,.5,1,.5,-.5,1,.5],
+        indices:[0,2,1,0,3,2,4,5,6,4,6,7,3,7,6,3,6,2,0,1,5,0,5,4,0,4,7,0,7,3,1,2,6,1,6,5]};
+      for(const [name,x,y,z,color] of [
+        ['바닥 상자',-3,0,3.5,'#b77f52'],['낙하 상자',-2.92,3.65,3.47,'#ddaa62'],
+        ['밀어보는 상자',-3.6,0,1.8,'#a66348']]){
+        add('platform',x,z,1,y);
+        Object.assign(objects.at(-1),{name,color,model:structuredClone(crate),
+          body:{kind:'dynamic',shape:'box',mass:1,friction:0.5,bounce:0.2}});
+      }
+      add('rock',-1.1,3.45,0.77,3.3);
+      Object.assign(objects.at(-1),{name:'튀어 오르는 바위',color:'#668f98',
+        body:{kind:'dynamic',shape:'sphere',mass:1.7,friction:0.46,bounce:0.8}});
+      add('platform',-1.1,3.45,0.75);
+      Object.assign(objects.at(-1),{name:'고정 받침대',body:{kind:'static',shape:'box',mass:1,friction:0.5,bounce:0.85}});
+    }
+    return scene;
+  }
+
+  function bounds(scene) {
+    const transforms=globalThis.VibeTransforms.world(scene.objects);
+    const objects=scene.objects.map(o=>{
+      const m=transforms.get(o.id), p=globalThis.VibeTransforms.position(m);
+      return {x:p[0],z:p[2],scale:Math.max(...globalThis.VibeTransforms.lengths(m))};
+    });
+    let rx=11, rz=8.5;
+    for (const o of objects) {
+      rx=Math.max(rx,Math.abs(o.x)+o.scale*1.2+1.6);
+      rz=Math.max(rz,Math.abs(o.z)+o.scale*1.2+1.4);
+    }
+    let factor=1;
+    for(const o of objects) factor=Math.max(factor,Math.hypot((Math.abs(o.x)+o.scale*0.45)/rx,(Math.abs(o.z)+o.scale*0.45)/rz)/0.88);
+    return {rx:rx*factor,rz:rz*factor};
+  }
+
+  window.VibeEngine = {starter, validate, importOBJ, bounds};
+})();

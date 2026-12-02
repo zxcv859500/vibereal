@@ -1,0 +1,4 @@
+1 ICON "../../../packaging/icon.ico"
+1 24 "studio.manifest"
+11 RCDATA "vendor/nanumgothic/NanumGothic-Regular.ttf"
+10 BITMAP "../assets/actor-previews.bmp"

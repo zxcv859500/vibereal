@@ -1,0 +1,305 @@
+package studioapp
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"unicode/utf8"
+)
+
+const expressionMaxDepth = 8
+const expressionMaxNodes = 64
+
+type expressionOperator struct {
+	ID, Label string
+	Inputs    []string
+	Result    string
+}
+
+// The same signatures drive validation, both native editors and AI schemas.
+var expressionOperators = []expressionOperator{
+	{"add", "더하기", []string{"number", "number"}, "number"},
+	{"subtract", "빼기", []string{"number", "number"}, "number"},
+	{"multiply", "곱하기", []string{"number", "number"}, "number"},
+	{"divide", "나누기", []string{"number", "number"}, "number"},
+	{"modulo", "나머지", []string{"number", "number"}, "number"},
+	{"min", "작은 값", []string{"number", "number"}, "number"},
+	{"max", "큰 값", []string{"number", "number"}, "number"},
+	{"negate", "부호 반전", []string{"number"}, "number"},
+	{"abs", "절댓값", []string{"number"}, "number"},
+	{"clamp", "범위 안으로 제한", []string{"number", "number", "number"}, "number"},
+	{"not", "참/거짓 반전", []string{"boolean"}, "boolean"},
+	{"and", "둘 다 참", []string{"boolean", "boolean"}, "boolean"},
+	{"or", "하나 이상 참", []string{"boolean", "boolean"}, "boolean"},
+	{"eq", "같음", []string{"scalar", "same"}, "boolean"},
+	{"ne", "다름", []string{"scalar", "same"}, "boolean"},
+	{"lt", "미만", []string{"number", "number"}, "boolean"},
+	{"lte", "이하", []string{"number", "number"}, "boolean"},
+	{"gt", "초과", []string{"number", "number"}, "boolean"},
+	{"gte", "이상", []string{"number", "number"}, "boolean"},
+	{"concat", "문자열 연결", []string{"string", "string"}, "string"},
+}
+
+type expressionContext struct {
+	Version    int
+	Variables  map[string]LogicVariable
+	Signals    map[string]string
+	Event      LogicEvent
+	Objects    map[string]Object
+	Parameters map[string]LogicParameter
+	FunctionID string
+	Project    bool
+}
+
+// A non-nil literal is a direct constant, including an explicit literal node.
+// Dynamic strings are type-checked here and checked against state options when
+// assigned at runtime, rather than pretending their future values are known.
+type expressionType struct {
+	Kind         string
+	Literal      json.RawMessage
+	ActorID      string
+	Collision    bool
+	Capabilities map[string]bool
+}
+
+func scalarExpressionType(raw json.RawMessage) (expressionType, error) {
+	var v any
+	if !utf8.Valid(raw) || json.Unmarshal(raw, &v) != nil {
+		return expressionType{}, errors.New("수식의 상수 형식을 확인하세요.")
+	}
+	kind := ""
+	switch v.(type) {
+	case bool:
+		kind = "boolean"
+	case float64:
+		kind = "number"
+	case string:
+		kind = "string"
+	default:
+		return expressionType{}, errors.New("수식 상수에는 참/거짓·숫자·문자열만 사용합니다.")
+	}
+	if err := (LogicVariable{Name: "수식 상수", Type: kind}).checkValue(raw, false); err != nil {
+		return expressionType{}, err
+	}
+	return expressionType{Kind: kind, Literal: raw}, nil
+}
+
+func (c expressionContext) eventType(field string) (string, error) {
+	if c.FunctionID != "" {
+		return "", errors.New("함수에서는 이벤트를 직접 읽지 않습니다. 호출 인자로 전달하세요.")
+	}
+	e := c.Event
+	switch field {
+	case "type":
+		return "string", nil
+	case "source":
+		if slices.Contains([]string{"enter", "exit", "interact", "contactBegin", "contactEnd"}, e.Type) {
+			return "string", nil
+		}
+	case "actor":
+		if c.Version >= 3 && slices.Contains([]string{"enter", "exit", "interact", "contactBegin", "contactEnd"}, e.Type) {
+			return "actor", nil
+		}
+	case "variable":
+		if e.Type == "change" {
+			return "string", nil
+		}
+	case "old", "new":
+		if v, ok := c.Variables[e.Variable]; e.Type == "change" && ok {
+			return v.Type, nil
+		}
+	case "name":
+		if e.Type == "signal" {
+			return "string", nil
+		}
+	case "payload":
+		if typ, ok := c.Signals[e.Name]; e.Type == "signal" && ok {
+			return typ, nil
+		}
+	}
+	return "", fmt.Errorf("%s 이벤트에서 %q 값을 사용할 수 없습니다.", e.Type, field)
+}
+
+func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
+	nodes := 0
+	var walk func(json.RawMessage, int) (expressionType, error)
+	walk = func(raw json.RawMessage, depth int) (expressionType, error) {
+		nodes++
+		if nodes > expressionMaxNodes || depth > expressionMaxDepth {
+			return expressionType{}, errors.New("수식은 깊이 8단계·노드 64개까지입니다.")
+		}
+		raw = bytes.TrimSpace(raw)
+		if len(raw) == 0 || !utf8.Valid(raw) {
+			return expressionType{}, errors.New("수식 값이 없거나 UTF-8 형식이 아닙니다.")
+		}
+		if raw[0] != '{' {
+			return scalarExpressionType(raw)
+		}
+		if c.Version < 2 || c.Version > 6 {
+			return expressionType{}, errors.New("변수·이벤트 값과 계산식에는 행동 형식 2가 필요합니다.")
+		}
+		props, err := objectFields(raw)
+		if err != nil {
+			return expressionType{}, err
+		}
+		var kind string
+		if json.Unmarshal(props["kind"], &kind) != nil {
+			return expressionType{}, errors.New("수식 노드 종류가 필요합니다.")
+		}
+		keys := map[string][]string{
+			"literal": {"kind", "value"}, "variable": {"kind", "variable"},
+			"event": {"kind", "field"}, "operation": {"kind", "op", "args"},
+			"parameter": {"kind", "parameter"}, "actor": {"kind", "actor"},
+			"property": {"kind", "property", "target"},
+		}[kind]
+		if kind == "property" && c.Version < 5 {
+			return expressionType{}, errors.New("액터 속성 조회에는 행동 형식 5가 필요합니다.")
+		}
+		if c.Project && (kind == "actor" || kind == "event") {
+			return expressionType{}, errors.New("프로젝트 공용 함수에는 액터·이벤트 값을 인자로 전달하세요.")
+		}
+		if (kind == "parameter" || kind == "actor") && c.Version < 3 {
+			return expressionType{}, errors.New("함수 인자·액터 참조에는 행동 형식 3이 필요합니다.")
+		}
+		if keys == nil || len(props) != len(keys) {
+			return expressionType{}, errors.New("수식 노드 종류와 필수 속성을 확인하세요.")
+		}
+		for key, value := range props {
+			if !slices.Contains(keys, key) || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+				return expressionType{}, fmt.Errorf("수식의 잘못된 속성 %q입니다.", key)
+			}
+		}
+		var node struct {
+			Kind      string            `json:"kind"`
+			Variable  string            `json:"variable"`
+			Field     string            `json:"field"`
+			Op        string            `json:"op"`
+			Value     json.RawMessage   `json:"value"`
+			Args      []json.RawMessage `json:"args"`
+			Parameter string            `json:"parameter"`
+			Actor     string            `json:"actor"`
+			Property  string            `json:"property"`
+			Target    json.RawMessage   `json:"target"`
+		}
+		if err := decodeRequired(raw, &node, keys...); err != nil {
+			return expressionType{}, err
+		}
+		switch kind {
+		case "literal":
+			return scalarExpressionType(node.Value)
+		case "variable":
+			v, ok := c.Variables[node.Variable]
+			if !ok {
+				return expressionType{}, fmt.Errorf("수식 변수 %q를 찾을 수 없습니다.", node.Variable)
+			}
+			return expressionType{Kind: v.Type}, nil
+		case "event":
+			typ, err := c.eventType(node.Field)
+			if typ == "actor" && err == nil {
+				o, ok := c.Objects[c.Event.Source]
+				if !ok {
+					return expressionType{}, errors.New("이벤트 액터를 찾을 수 없습니다.")
+				}
+				return objectActorType(o), nil
+			}
+			return expressionType{Kind: typ}, err
+		case "parameter":
+			p, ok := c.Parameters[node.Parameter]
+			if !ok || c.FunctionID == "" {
+				return expressionType{}, fmt.Errorf("함수 인자 %q를 찾을 수 없습니다.", node.Parameter)
+			}
+			return parameterActorType(p), nil
+		case "actor":
+			o, ok := c.Objects[node.Actor]
+			if !ok {
+				return expressionType{}, fmt.Errorf("액터 참조 %q를 찾을 수 없습니다.", node.Actor)
+			}
+			return objectActorType(o), nil
+		case "property":
+			index := slices.IndexFunc(actorProperties, func(p actorProperty) bool { return p.ID == node.Property })
+			if index < 0 {
+				return expressionType{}, fmt.Errorf("지원하지 않는 액터 속성 %q입니다.", node.Property)
+			}
+			target, err := walk(node.Target, depth+1)
+			if err != nil {
+				return expressionType{}, fmt.Errorf("속성 %s의 대상: %w", node.Property, err)
+			}
+			if target.Kind != "actor" {
+				return expressionType{}, fmt.Errorf("속성 %s에는 액터 참조 대상이 필요합니다.", node.Property)
+			}
+			property := actorProperties[index]
+			if property.Requires != "" && !target.Capabilities[property.Requires] {
+				return expressionType{}, fmt.Errorf("속성 %s의 대상에는 %s 기능 또는 해당 인자 조건이 필요합니다.", node.Property, property.Requires)
+			}
+			return expressionType{Kind: property.Type}, nil
+		case "operation":
+			index := slices.IndexFunc(expressionOperators, func(op expressionOperator) bool { return op.ID == node.Op })
+			if index < 0 {
+				return expressionType{}, fmt.Errorf("지원하지 않는 수식 연산 %q입니다.", node.Op)
+			}
+			op := expressionOperators[index]
+			if len(node.Args) != len(op.Inputs) {
+				return expressionType{}, fmt.Errorf("%s에는 값 %d개가 필요합니다.", op.Label, len(op.Inputs))
+			}
+			firstType := ""
+			for i, argument := range node.Args {
+				typ, err := walk(argument, depth+1)
+				if err != nil {
+					return expressionType{}, err
+				}
+				expected := op.Inputs[i]
+				if expected == "same" {
+					expected = firstType
+				}
+				if expected == "scalar" && !scalarLogicType(typ.Kind) || expected != "scalar" && typ.Kind != expected {
+					return expressionType{}, fmt.Errorf("%s의 %d번째 값은 %s 타입이어야 합니다.", op.Label, i+1, expected)
+				}
+				if i == 0 {
+					firstType = typ.Kind
+				}
+			}
+			return expressionType{Kind: op.Result}, nil
+		}
+		panic("validated expression kind")
+	}
+	return walk(raw, 1)
+}
+
+func (c expressionContext) check(raw json.RawMessage, destination LogicVariable, options bool) error {
+	result, err := c.infer(raw)
+	if err != nil {
+		return err
+	}
+	if result.Kind != destination.Type {
+		return fmt.Errorf("%s 변수에는 %s 값이 필요합니다 (수식 결과: %s).", destination.Name, destination.Type, result.Kind)
+	}
+	if result.Literal != nil {
+		return destination.checkValue(result.Literal, options)
+	}
+	return nil
+}
+
+func expressionCatalog() fields {
+	ops := make([]fields, 0, len(expressionOperators))
+	for _, op := range expressionOperators {
+		ops = append(ops, fields{"id": op.ID, "label": op.Label, "inputs": op.Inputs, "result": op.Result})
+	}
+	event := func(id, label, typ string, events ...string) fields {
+		return fields{"id": id, "label": label, "type": typ, "events": events}
+	}
+	return fields{"version": 4, "maxDepth": expressionMaxDepth, "maxNodes": expressionMaxNodes, "operators": ops,
+		"nodes":      []string{"literal", "variable", "event", "operation", "parameter", "actor", "property"},
+		"properties": propertyCatalog(), "actorRequirements": actorRequirementsCatalog(),
+		"eventFields": []fields{
+			event("type", "이벤트 종류", "string", "start", "enter", "exit", "interact", "contactBegin", "contactEnd", "timer", "change", "signal"),
+			event("source", "이벤트 액터", "string", "enter", "exit", "interact", "contactBegin", "contactEnd"),
+			event("actor", "현재 이벤트 액터 참조", "actor", "enter", "exit", "interact", "contactBegin", "contactEnd"),
+			event("variable", "변경된 변수 참조", "string", "change"),
+			event("old", "변경 전 값", "changedVariable", "change"),
+			event("new", "변경 후 값", "changedVariable", "change"),
+			event("name", "신호 이름", "string", "signal"),
+			event("payload", "신호로 받은 값", "signalPayload", "signal"),
+		}}
+}

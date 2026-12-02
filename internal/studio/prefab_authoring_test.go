@@ -1,0 +1,433 @@
+package studioapp
+
+import (
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func prefabAuthorCommand(t *testing.T, p GameProject, req PrefabCommand) (GameProject, string) {
+	t.Helper()
+	if req.LevelID == "" {
+		req.LevelID = "a"
+	}
+	next, selection, err := p.editPrefab(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return next, selection
+}
+func prefabAuthorReject(t *testing.T, p GameProject, req PrefabCommand) {
+	t.Helper()
+	if req.LevelID == "" {
+		req.LevelID = "a"
+	}
+	before, _ := json.Marshal(p)
+	if _, _, err := p.editPrefab(req); err == nil {
+		t.Fatalf("invalid command accepted: %+v", req)
+	}
+	after, _ := json.Marshal(p)
+	if string(before) != string(after) {
+		t.Fatal("rejected command mutated its source")
+	}
+}
+func prefabAuthorEffective(t *testing.T, p GameProject) GameProject {
+	t.Helper()
+	next, _, err := p.resolvePrefabProject()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range next.Levels {
+		s := &next.Levels[i].Scene
+		slices.SortFunc(s.Objects, func(a, b Object) int { return strings.Compare(a.ID, b.ID) })
+		if s.Logic != nil {
+			slices.SortFunc(s.Logic.Variables, func(a, b LogicVariable) int { return strings.Compare(a.key(), b.key()) })
+			slices.SortFunc(s.Logic.Signals, func(a, b LogicSignal) int { return strings.Compare(a.Name, b.Name) })
+			slices.SortFunc(s.Logic.Functions, func(a, b LogicFunction) int { return strings.Compare(a.ID, b.ID) })
+		}
+	}
+	return next
+}
+func TestPrefabAuthorPlaceUpdateBindAndStableIDs(t *testing.T) {
+	p := prefabCoreProject(t)
+	before, _ := json.Marshal(p)
+	bindings := clonePrefabInstances(p.PrefabInstances[:1])[0].Bindings
+	next, selection := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabPlace", PrefabID: "door-kit", Placement: &PrefabPlacement{X: 7, Z: 2, Scale: 1}, Bindings: &bindings})
+	if len(next.PrefabInstances) != 5 || selection == "" || next.PrefabInstances[4].IDs.Objects["door"] != selection {
+		t.Fatal("placement or selection missing")
+	}
+	after, _ := json.Marshal(p)
+	if string(before) != string(after) {
+		t.Fatal("place mutated source")
+	}
+	in := next.PrefabInstances[4]
+	if in.IDs.Objects["door"] == "a0_door" || len(in.ID) > 64 || len(selection) > 64 {
+		t.Fatal("identities collide or exceed grammar")
+	}
+	view, err := next.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prefabCoreObject(t, view.Scene, selection).X != 7 {
+		t.Fatal("placement ignored")
+	}
+	d := clonePrefabs(next.Prefabs)[0]
+	d.Objects[0].Color = "#0000ff"
+	d.Objects = append(d.Objects, Object{ID: "ornament", Name: "새 표시", Type: "lamp", ParentID: "door", Scale: 1, Y: 2})
+	next2, _ := prefabAuthorCommand(t, next, PrefabCommand{Type: "prefabUpdate", Definition: &d})
+	for i, old := range next.PrefabInstances {
+		current := next2.PrefabInstances[i]
+		if current.IDs.Objects["door"] != old.IDs.Objects["door"] || current.IDs.Objects["ornament"] == "" || current.Placement != old.Placement {
+			t.Fatal("source update changed stable placement/IDs")
+		}
+	}
+	oldID := next2.PrefabInstances[4].IDs.Objects["ornament"]
+	d = clonePrefabs(next2.Prefabs)[0]
+	slices.Reverse(d.Objects)
+	next3, _ := prefabAuthorCommand(t, next2, PrefabCommand{Type: "prefabUpdate", Definition: &d})
+	if next3.PrefabInstances[4].IDs.Objects["ornament"] != oldID {
+		t.Fatal("source array reorder allocated new identities")
+	}
+	bindings.Portals["exit"] = Portal{LevelID: "b", ActorID: "b0_door"}
+	bound, _ := prefabAuthorCommand(t, next3, PrefabCommand{Type: "prefabBind", InstanceID: in.ID, Bindings: &bindings})
+	view, err = bound.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prefabCoreObject(t, view.Scene, selection).Portal.ActorID != "b0_door" {
+		t.Fatal("binding did not target resolved prefab gate")
+	}
+	bindings.Actors["hero"] = "arrival"
+	prefabAuthorReject(t, bound, PrefabCommand{Type: "prefabBind", InstanceID: in.ID, Bindings: &bindings})
+}
+func TestPrefabAuthorUpdateInputsIsAtomicAcrossAllInstances(t *testing.T) {
+	p := prefabCoreProject(t)
+	d := clonePrefabs(p.Prefabs)[0]
+	d.Inputs.Actors = append(d.Inputs.Actors, PrefabActorInput{ID: "extra", Name: "추가 연결"})
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabUpdate", Definition: &d})
+	updates := []PrefabInstanceBindings{}
+	for _, in := range p.PrefabInstances {
+		b := clonePrefabInstances([]PrefabInstance{in})[0].Bindings
+		b.Actors["extra"] = "arrival"
+		updates = append(updates, PrefabInstanceBindings{InstanceID: in.ID, Bindings: b})
+	}
+	next, _ := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabUpdate", Definition: &d, InstanceBindings: updates})
+	for _, in := range next.PrefabInstances {
+		if in.Bindings.Actors["extra"] != "arrival" {
+			t.Fatal("binding update incomplete")
+		}
+	}
+	duplicate := append(append([]PrefabInstanceBindings{}, updates...), updates[0])
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabUpdate", Definition: &d, InstanceBindings: duplicate})
+	updates[0].Bindings.Actors["extra"] = "missing"
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabUpdate", Definition: &d, InstanceBindings: updates})
+}
+func TestPrefabAuthorRevertApplyAndExactUnpack(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.PrefabInstances[0].Placement.X = 5
+	p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "object", SourceID: "door", Path: []string{"color"}, Value: json.RawMessage(`"#00ff00"`)}, {Kind: "variable", SourceID: "level:count", Path: []string{"initial"}, Value: json.RawMessage(`7`)}, {Kind: "rule", SourceID: "pulse", Path: []string{"actions"}, Value: json.RawMessage(`[{"type":"visible","target":"a0_sensor","enabled":false}]`)}}
+	p.PrefabInstances[0].RuleOrder = []string{"pulse", "enter"}
+	reverted, _ := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabRevert", InstanceID: "a0", OverrideIndices: []int{0, 3}})
+	if len(reverted.PrefabInstances[0].Overrides) != 2 || reverted.PrefabInstances[0].RuleOrder != nil || reverted.PrefabInstances[0].Placement.X != 5 {
+		t.Fatal("selective revert changed unrelated overrides/placement")
+	}
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabRevert", InstanceID: "a0", OverrideIndices: []int{0, 0}})
+	applied, _ := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+	if len(applied.PrefabInstances[0].Overrides) != 0 || applied.PrefabInstances[0].RuleOrder != nil || applied.Prefabs[0].Objects[0].Color != "#00ff00" || applied.Prefabs[0].Logic.Rules[0].ID != "pulse" {
+		t.Fatal("source promotion incomplete")
+	}
+	views, err := applied.resolvePrefabLevel("b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := prefabCoreRule(t, views.Scene, "b0_pulse")
+	if string(r.Actions[0].Target) != `"b0_sensor"` {
+		t.Fatal("promoted actor reference tied other instances to selected instance")
+	}
+	before := prefabAuthorEffective(t, applied)
+	unpacked, selection := prefabAuthorCommand(t, applied, PrefabCommand{Type: "prefabUnpack", InstanceID: "a1"})
+	if selection != "a1_door" || unpacked.prefabInstance("a1") != nil {
+		t.Fatal("unpack selection/metadata wrong")
+	}
+	after := prefabAuthorEffective(t, unpacked)
+	a, _ := json.Marshal(before)
+	b, _ := json.Marshal(after)
+	if string(a) != string(b) {
+		t.Fatal("unpack changed effective values, identities or execution order")
+	}
+	d := clonePrefabs(unpacked.Prefabs)[0]
+	d.Objects[0].Color = "#0000ff"
+	changed, _ := prefabAuthorCommand(t, unpacked, PrefabCommand{Type: "prefabUpdate", Definition: &d})
+	view, err := changed.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prefabCoreObject(t, view.Scene, "a1_door").Color != "#00ff00" || prefabCoreObject(t, view.Scene, "a0_door").Color != "#0000ff" {
+		t.Fatal("unpacked instance still inherits source")
+	}
+}
+func TestPrefabAuthorApplyExternalReferencesRequiresDeclaredUnambiguousInput(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: "pulse", Path: []string{"actions"}, Value: json.RawMessage(`[{"type":"visible","target":"player","enabled":true},{"type":"portal","levelId":"b","actorId":"arrival"}]`)}}
+	next, _ := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+	actions := next.Prefabs[0].Logic.Rules[1].Actions
+	if string(actions[0].Target) != `"binding:hero"` || actions[1].LevelID != "binding:exit" || actions[1].ActorID != "" {
+		t.Fatal("external refs were not promoted through typed inputs")
+	}
+	p.PrefabInstances[0].Overrides[0].Value = json.RawMessage(`[{"type":"visible","target":"arrival","enabled":true}]`)
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+	p = prefabCoreProject(t)
+	p.Prefabs[0].Inputs.Actors = append(p.Prefabs[0].Inputs.Actors, PrefabActorInput{ID: "heroAlias", Name: "같은 대상"})
+	for i := range p.PrefabInstances {
+		p.PrefabInstances[i].Bindings.Actors["heroAlias"] = "player"
+	}
+	p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "object", SourceID: "door", Path: []string{"color"}, Value: json.RawMessage(`"#00ff00"`)}}
+	next, _ = prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+	if string(next.Prefabs[0].Logic.Rules[0].Actions[2].Target) != `{"kind":"actor","actor":"binding:hero"}` {
+		t.Fatal("unrelated source binding was reconstructed ambiguously")
+	}
+	p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: "pulse", Path: []string{"actions"}, Value: json.RawMessage(`[{"type":"visible","target":"player","enabled":false}]`)}}
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+}
+func TestPrefabAuthorDeletionRejectsDanglingReferencesAndCanUnpackAll(t *testing.T) {
+	p := prefabCoreProject(t)
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabDelete", PrefabID: "door-kit"})
+	before := prefabAuthorEffective(t, p)
+	deleted, _ := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabDelete", PrefabID: "door-kit", UnpackInstances: true})
+	if deleted.Version != 11 || len(deleted.Prefabs) != 0 || len(deleted.PrefabInstances) != 0 {
+		t.Fatal("delete did not unpack or downgraded source")
+	}
+	after := prefabAuthorEffective(t, deleted)
+	a, _ := json.Marshal(before)
+	b, _ := json.Marshal(after)
+	if string(a) != string(b) {
+		t.Fatal("unpack-all deletion changed effective gameplay")
+	}
+	d := clonePrefabs(p.Prefabs)[0]
+	d.Logic.Rules = slices.DeleteFunc(d.Logic.Rules, func(r LogicRule) bool { return r.ID == "pulse" })
+	p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: "pulse", Path: []string{"name"}, Value: json.RawMessage(`"local"`)}}
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabUpdate", Definition: &d})
+	p = prefabCoreProject(t)
+	d = clonePrefabs(p.Prefabs)[0]
+	d.Objects = append(d.Objects, Object{ID: "extra", Name: "장식", Type: "gate", ParentID: "door", Scale: 1})
+	p, _ = prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabUpdate", Definition: &d})
+	id := p.PrefabInstances[0].IDs.Objects["extra"]
+	p.Levels[0].Scene.Logic.Rules = append(p.Levels[0].Scene.Logic.Rules, LogicRule{ID: "external", Name: "외부", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "visible", Target: json.RawMessage(fmt.Sprintf("%q", id)), Enabled: json.RawMessage(`true`)}}})
+	d = clonePrefabs(p.Prefabs)[0]
+	d.Objects = d.Objects[:len(d.Objects)-1]
+	prefabAuthorReject(t, p, PrefabCommand{Type: "prefabUpdate", Definition: &d})
+}
+func TestPrefabAuthorLegacyUpgradeIsExplicitAndPreservesValues(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.PrefabInstances = []PrefabInstance{}
+	p.Levels[0].Scene.Logic.Version = 1
+	p.Levels[0].Scene.Logic.Signals = nil
+	p.Levels[0].Scene.Logic.Functions = nil
+	p.Levels[0].Scene.Logic.Rules = []LogicRule{{ID: "old", Name: "old", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "emit", Name: "old-untyped"}, {Type: "message", Text: json.RawMessage(`"after"`)}}}}
+	// Use a definition with no external typed-signal requirement in this old level.
+	p.Prefabs[0].Inputs.Signals = []PrefabSignalInput{}
+	p.Prefabs[0].Logic.Rules[0].Actions = slices.DeleteFunc(p.Prefabs[0].Logic.Rules[0].Actions, func(a LogicAction) bool { return a.Type == "emit" })
+	bindings := prefabEmptyBindings()
+	bindings.Actors["hero"] = "player"
+	bindings.Variables["score"] = "game:score"
+	bindings.Portals["exit"] = Portal{LevelID: "b", ActorID: "arrival"}
+	req := PrefabCommand{Type: "prefabPlace", PrefabID: "door-kit", Placement: &PrefabPlacement{Scale: 1}, Bindings: &bindings}
+	prefabAuthorReject(t, p, req)
+	req.UpgradeLegacyLevels = []string{"a"}
+	next, _ := prefabAuthorCommand(t, p, req)
+	l := next.Levels[0].Scene.Logic
+	if l.Version != 6 || len(l.Signals) != 0 || len(l.Functions) != 0 || !reflect.DeepEqual(l.Rules, p.Levels[0].Scene.Logic.Rules) || string(l.Variables[0].Initial) != `0` {
+		t.Fatal("legacy upgrade changed values/order or invented typed signals")
+	}
+	req.UpgradeLegacyLevels = []string{"a", "b"}
+	prefabAuthorReject(t, p, req)
+}
+func TestPrefabAuthorWitnessContextDoesNotConsumeLevelLimits(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.PrefabInstances = p.PrefabInstances[:1]
+	d := &p.Prefabs[0]
+	d.Logic = &GameplayLogic{Version: 6, Variables: []LogicVariable{}, Signals: []LogicSignal{}, Rules: []LogicRule{}, Functions: []LogicFunction{}}
+	for i := range 127 {
+		d.Logic.Variables = append(d.Logic.Variables, LogicVariable{ID: fmt.Sprintf("v%d", i), Name: "개별", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)})
+	}
+	for i := range 31 {
+		d.Logic.Signals = append(d.Logic.Signals, LogicSignal{Name: fmt.Sprintf("signal%d", i), Type: "number"})
+	}
+	d.Inputs.Variables = append(d.Inputs.Variables, PrefabVariableInput{ID: "alias", Name: "같은 점수", Type: "number"})
+	d.Inputs.Signals = append(d.Inputs.Signals, PrefabSignalInput{ID: "notifyAlias", Name: "같은 신호", Type: "number"})
+	in := &p.PrefabInstances[0]
+	in.Bindings.Variables["alias"] = "game:score"
+	in.Bindings.Signals["notifyAlias"] = "external"
+	ids, err := p.allocatePrefabIDs(*d, "a", prefabEmptyIDs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.IDs = ids
+	if err := p.validate(); err != nil {
+		t.Fatalf("127 owned + one aliased game variable /31 private + one aliased signal should fit: %v", err)
+	}
+	tooMany := clonePrefabProject(p)
+	tooMany.Levels[0].Scene.Logic.Variables = append(tooMany.Levels[0].Scene.Logic.Variables, LogicVariable{ID: "other", Name: "other", Scope: "game", Type: "number", Initial: json.RawMessage(`0`)})
+	tooMany.PrefabInstances[0].Bindings.Variables["alias"] = "game:other"
+	if tooMany.validate() == nil {
+		t.Fatal("actual 129 variables accepted")
+	}
+	tooMany = clonePrefabProject(p)
+	tooMany.Levels[0].Scene.Logic.Signals = append(tooMany.Levels[0].Scene.Logic.Signals, LogicSignal{Name: "other", Type: "number"})
+	tooMany.PrefabInstances[0].Bindings.Signals["notifyAlias"] = "other"
+	if tooMany.validate() == nil {
+		t.Fatal("actual 33 typed signals accepted")
+	}
+	tooMany = clonePrefabProject(p)
+	tooMany.Prefabs[0].Logic.Variables = append(tooMany.Prefabs[0].Logic.Variables, LogicVariable{ID: "v127", Name: "last", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)})
+	tooMany.Prefabs[0].Logic.Variables = append(tooMany.Prefabs[0].Logic.Variables, LogicVariable{ID: "v128", Name: "excess", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)})
+	if tooMany.validatePrefabDefinitions() == nil {
+		t.Fatal("definition-owned variable limit bypassed")
+	}
+}
+
+func TestPrefabAuthorRemovalSlotsRevertApplyAndUnpack(t *testing.T) {
+	p := prefabCoreProject(t)
+	message := func(id string) LogicRule {
+		return LogicRule{ID: id, Name: id, Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "message", Text: json.RawMessage(`"ok"`)}}}
+	}
+	p.Prefabs[0].Logic.Rules = append(p.Prefabs[0].Logic.Rules, message("third"))
+	for i := range p.PrefabInstances {
+		in := &p.PrefabInstances[i]
+		ids, err := p.allocatePrefabIDs(p.Prefabs[0], in.LevelID, in.IDs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in.IDs = ids
+	}
+	p.Levels[0].Scene.Logic.Rules = []LogicRule{message("x"), message("y")}
+	p.PrefabRuleOrders["a"] = []PrefabRuleSlot{{InstanceID: "a0"}, {RuleID: "x"}, {InstanceID: "a0"}, {RuleID: "y"}, {InstanceID: "a0"}, {InstanceID: "a1"}}
+	ids := func(p GameProject) []string {
+		view, err := p.resolvePrefabLevel("a")
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := []string{}
+		for _, r := range view.Scene.Logic.Rules {
+			result = append(result, r.ID)
+		}
+		return result
+	}
+	original := ids(p)
+	for _, source := range []string{"enter", "pulse", "third"} {
+		t.Run(source, func(t *testing.T) {
+			removed := clonePrefabProject(p)
+			removed.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: source, Path: []string{}, Remove: true}}
+			wanted := slices.DeleteFunc(slices.Clone(original), func(id string) bool { return id == removed.PrefabInstances[0].IDs.Rules[source] })
+			if !reflect.DeepEqual(ids(removed), wanted) {
+				t.Fatal("removal shifted later rules across ordinary anchors", ids(removed), wanted)
+			}
+			reverted, _ := prefabAuthorCommand(t, removed, PrefabCommand{Type: "prefabRevert", InstanceID: "a0", OverrideIndices: []int{0}})
+			if !reflect.DeepEqual(ids(reverted), original) {
+				t.Fatal("revert lost original rule position")
+			}
+			unpacked, _ := prefabAuthorCommand(t, removed, PrefabCommand{Type: "prefabUnpack", InstanceID: "a0"})
+			if !reflect.DeepEqual(ids(unpacked), wanted) {
+				t.Fatal("unpack shifted removal holes")
+			}
+			applied, _ := prefabAuthorCommand(t, removed, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+			wantApply := slices.DeleteFunc(slices.Clone(wanted), func(id string) bool { return id == p.PrefabInstances[1].IDs.Rules[source] })
+			if !reflect.DeepEqual(ids(applied), wantApply) {
+				t.Fatal("apply changed selected instance interleaving", ids(applied), wantApply)
+			}
+		})
+	}
+}
+func TestPrefabAuthorBehaviorTargetParentIsCheckedAfterBinding(t *testing.T) {
+	for _, target := range []string{"binding:hero", "door"} {
+		t.Run(target, func(t *testing.T) {
+			p := prefabCoreProject(t)
+			d := &p.Prefabs[0]
+			d.Logic.Rules[1].Actions = []LogicAction{{Type: "move", Target: json.RawMessage(fmt.Sprintf("%q", target)), Value: json.RawMessage(`[0,-1,0]`)}}
+			if target == "binding:hero" {
+				d.Inputs.Actors[0].Requires = nil
+				for i := range p.Levels {
+					p.Levels[i].Scene.Objects = append(p.Levels[i].Scene.Objects, Object{ID: "external-child", Name: "외부 자식", Type: "gate", ParentID: "arrival", Scale: 1})
+				}
+				for i := range p.PrefabInstances {
+					p.PrefabInstances[i].Bindings.Actors["hero"] = "external-child"
+				}
+			} else {
+				for i := range p.PrefabInstances {
+					p.PrefabInstances[i].Placement.ParentID = "arrival"
+				}
+			}
+			if err := p.validate(); err != nil {
+				t.Fatalf("valid child-local behavior rejected by unplaced witness: %v", err)
+			}
+			if target == "binding:hero" {
+				p.PrefabInstances[0].Bindings.Actors["hero"] = "arrival"
+			} else {
+				p.PrefabInstances[0].Placement.ParentID = ""
+			}
+			if p.validate() == nil {
+				t.Fatal("parentless root accepted child-only negative Y move")
+			}
+		})
+	}
+}
+func TestPrefabAuthorActionKindReplacementDoesNotRetainUnionFields(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: "pulse", Path: []string{"actions"}, Value: json.RawMessage(`[{"type":"visible","target":"a0_sensor","enabled":false}]`)}}
+	compiled, _, err := p.resolvePrefabProject()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := compiled.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseProject(raw); err != nil {
+		t.Fatalf("resolved set→visible retained stale action fields: %v", err)
+	}
+	view, err := p.resolvePrefabLevel("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	action := prefabCoreRule(t, view.Scene, "a0_pulse").Actions[0]
+	if action.Variable != "" || action.Value != nil {
+		t.Fatal("tagged union retained old fields")
+	}
+}
+
+func TestPrefabAuthorNoOpApplyKeepsAuthoredBytes(t *testing.T) {
+	p := prefabCoreProject(t)
+	before, _ := p.portable()
+	next, selection := prefabAuthorCommand(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+	after, _ := next.portable()
+	if selection != "a0_door" || string(before) != string(after) {
+		t.Fatal("no-op apply rewrote source order or identities")
+	}
+}
+
+func TestPrefabAuthorApplyCannotInventPrivateSignalsFromInvalidExternalReferences(t *testing.T) {
+	t.Run("unbound external untyped signal", func(t *testing.T) {
+		p := prefabCoreProject(t)
+		p.Levels[0].Scene.Logic.Rules = []LogicRule{{ID: "outside", Name: "외부 채널", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "emit", Name: "outside-channel"}}}}
+		p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: "pulse", Path: []string{"actions"}, Value: json.RawMessage(`[{"type":"emit","name":"outside-channel"}]`)}}
+		if err := p.validate(); err != nil {
+			t.Fatalf("effective external signal edit should be valid: %v", err)
+		}
+		prefabAuthorReject(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+	})
+	t.Run("ambiguous declared signal binding", func(t *testing.T) {
+		p := prefabCoreProject(t)
+		p.Prefabs[0].Inputs.Signals = append(p.Prefabs[0].Inputs.Signals, PrefabSignalInput{ID: "alias", Name: "중복 외부 채널", Type: "number"})
+		for i := range p.PrefabInstances {
+			p.PrefabInstances[i].Bindings.Signals["alias"] = "external"
+		}
+		p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "rule", SourceID: "pulse", Path: []string{"actions"}, Value: json.RawMessage(`[{"type":"emit","name":"external","payload":1}]`)}}
+		if err := p.validate(); err != nil {
+			t.Fatalf("effective aliased signal edit should be valid: %v", err)
+		}
+		prefabAuthorReject(t, p, PrefabCommand{Type: "prefabApply", InstanceID: "a0"})
+	})
+}

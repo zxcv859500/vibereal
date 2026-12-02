@@ -1,0 +1,117 @@
+package enginewire
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"io"
+	"strings"
+	"testing"
+)
+
+func TestStrictEnvelopesAndBoundaries(t *testing.T) {
+	for _, raw := range []string{`{"version":2,"version":2}`, `{"version":2} {}`, `{"Version":2}`, `{"version":null}`, `{"version":2,"version type":1}`, `{"version":2,"nested":{"a":1,"a":2}}`} {
+		if _, err := Object([]byte(raw), "version type nested", "version"); err == nil {
+			t.Fatalf("accepted %s", raw)
+		}
+	}
+	for _, test := range []struct {
+		raw   string
+		limit int
+		ok    bool
+	}{{"123\n", 4, true}, {"1234\n", 4, false}, {"123", 4, false}} {
+		_, err := ReadLine(bufio.NewReaderSize(strings.NewReader(test.raw), 16), test.limit)
+		if (err == nil) != test.ok {
+			t.Fatalf("line %q: %v", test.raw, err)
+		}
+	}
+	if _, err := ReadDocument(strings.NewReader("12345"), 4); err == nil {
+		t.Fatal("oversize document")
+	}
+	var out bytes.Buffer
+	if err := Write(&out, map[string]int{"a": 1}, 8); err != nil || out.String() != "{\"a\":1}\n" {
+		t.Fatal(out.String(), err)
+	}
+	if err := Write(io.Discard, map[string]int{"a": 1}, 7); err == nil {
+		t.Fatal("LF not counted")
+	}
+}
+
+func TestHandshakeInputAndJobContracts(t *testing.T) {
+	raw, _ := json.Marshal(ReadyMessage())
+	if err := ValidateReady(raw); err != nil {
+		t.Fatal(err)
+	}
+	old := ReadyMessage()
+	old.ProjectVersion--
+	bad, _ := json.Marshal(old)
+	if ValidateReady(bad) == nil {
+		t.Fatal("old project capability")
+	}
+	in := Input{Version: Version, Type: "input", InputState: InputState{Seq: 1, Keys: []string{"KeyE"}, Interact: 1}}
+	raw, _ = json.Marshal(in)
+	if _, err := ParseInput(raw, InputState{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, keys := range [][]string{{"KeyE", "KeyE"}, {"KeyW KeyA"}, {"unsupported"}} {
+		v := in
+		v.Keys = keys
+		if ValidateInput(v.InputState, InputState{}) == nil {
+			t.Fatal(keys)
+		}
+	}
+	if ValidateInput(InputState{Seq: 2, Jump: 0}, InputState{Seq: 1, Jump: 1}) == nil {
+		t.Fatal("counter reversal")
+	}
+	if ValidateInput(InputState{Seq: MaxSequence + 1}, InputState{}) == nil {
+		t.Fatal("unsafe sequence")
+	}
+	request := JobRequest{Version: Version, Type: "job", ID: "one", Request: json.RawMessage(`{"kind":"starter"}`)}
+	raw, _ = json.Marshal(request)
+	if _, err := ParseJob(raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseJob(append(raw, []byte(`{}`)...)); err == nil {
+		t.Fatal("trailing job")
+	}
+	response, _ := json.Marshal(JobResult{Version: Version, Type: "jobResult", ID: "one", Result: json.RawMessage(`{"ok":true}`)})
+	if _, err := ParseJobResult(response, "one"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseJobResult(response, "two"); err == nil {
+		t.Fatal("wrong request ID")
+	}
+	if _, err := ParseJobResult([]byte(`{"version":2,"type":"jobResult","id":"one","result":{},"error":"bad"}`), "one"); err == nil {
+		t.Fatal("result and error")
+	}
+}
+
+func TestStartAndFrameValidation(t *testing.T) {
+	start := Start{Version: Version, Type: "start", Scene: json.RawMessage(`{"objects":[{"id":"hero","body":{}}]}`), Colliders: []Collider{{ID: "hero", Half: []float64{1, 1, 1}, Offset: []float64{0, 0, 0}}}}
+	raw, _ := json.Marshal(start)
+	if _, err := ValidateStart(raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ValidateStart(bytes.Replace(raw, []byte(`"half":[1,1,1]`), []byte(`"half":[null,1,1]`), 1)); err == nil {
+		t.Fatal("null collider coordinate")
+	}
+	frame := `{"status":{"mode":"play","collected":0,"goal":0,"remaining":null,"message":""},"playTime":0,"poses":[{"id":"hero","p":[0,0,0],"q":[0,0,0,1],"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}],"hidden":[]}`
+	ids := map[string]bool{"hero": true}
+	if err := ValidateFrame([]byte(frame), ids); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{strings.Replace(frame, `"hero"`, `"unknown"`, 1), strings.Replace(frame, `[0,0,0]`, `[0,null,0]`, 1), strings.Replace(frame, `"play"`, `"play won"`, 1), strings.Replace(frame, `"playTime":0`, `"playTime":-1`, 1), strings.Replace(frame, `"hidden":[]`, `"hidden":["missing"]`, 1)} {
+		if ValidateFrame([]byte(bad), ids) == nil {
+			t.Fatal("invalid frame accepted", bad)
+		}
+	}
+}
+
+func TestBoundedBufferCancelsWithoutKeepingOverflow(t *testing.T) {
+	cancelled := false
+	b := &Buffer{Limit: 4, Cancel: func() { cancelled = true }}
+	_, _ = b.Write([]byte("1234"))
+	if _, err := b.Write([]byte("5")); err == nil || !cancelled || !b.Overflow || b.Len() != 4 {
+		t.Fatal("overflow retained or producer alive")
+	}
+}

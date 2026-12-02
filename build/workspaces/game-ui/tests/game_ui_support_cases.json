@@ -1,0 +1,508 @@
+[
+  {
+    "name": "legacy missing fields play",
+    "state": {},
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "supported despite explanatory message play",
+    "state": {
+      "playSupported": true,
+      "nativeExportSupported": true,
+      "htmlExportSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "project13 blocked play",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "legacy missing fields playGame",
+    "state": {},
+    "action": "playGame",
+    "expected": null
+  },
+  {
+    "name": "supported despite explanatory message playGame",
+    "state": {
+      "playSupported": true,
+      "nativeExportSupported": true,
+      "htmlExportSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "playGame",
+    "expected": null
+  },
+  {
+    "name": "project13 blocked playGame",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "playGame",
+    "expected": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "legacy missing fields exportNative",
+    "state": {},
+    "action": "exportNative",
+    "expected": null
+  },
+  {
+    "name": "supported despite explanatory message exportNative",
+    "state": {
+      "playSupported": true,
+      "nativeExportSupported": true,
+      "htmlExportSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "exportNative",
+    "expected": null
+  },
+  {
+    "name": "project13 blocked exportNative",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "exportNative",
+    "expected": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "legacy missing fields export",
+    "state": {},
+    "action": "export",
+    "expected": null
+  },
+  {
+    "name": "supported despite explanatory message export",
+    "state": {
+      "playSupported": true,
+      "nativeExportSupported": true,
+      "htmlExportSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "export",
+    "expected": null
+  },
+  {
+    "name": "project13 blocked export",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "export",
+    "expected": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "unrelated action still available stop",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "stop",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available ready",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "ready",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available save",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "save",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available open",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "open",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available undo",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "undo",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available redo",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "redo",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available help",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "help",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available licenses",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "licenses",
+    "expected": null
+  },
+  {
+    "name": "unrelated action still available quit",
+    "state": {
+      "playSupported": false,
+      "nativeExportSupported": false,
+      "htmlExportSupported": false,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "quit",
+    "expected": null
+  },
+  {
+    "name": "project12 HTML recommends working native path",
+    "state": {
+      "htmlExportSupported": false,
+      "nativeExportSupported": true,
+      "playSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "export",
+    "expected": "현재 프로젝트의 HTML 내보내기는 지원하지 않습니다. 프로젝트 메뉴의 네이티브 게임 내보내기를 사용하세요."
+  },
+  {
+    "name": "project12 allowed play",
+    "state": {
+      "htmlExportSupported": false,
+      "nativeExportSupported": true,
+      "playSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "project12 allowed playGame",
+    "state": {
+      "htmlExportSupported": false,
+      "nativeExportSupported": true,
+      "playSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "playGame",
+    "expected": null
+  },
+  {
+    "name": "project12 allowed exportNative",
+    "state": {
+      "htmlExportSupported": false,
+      "nativeExportSupported": true,
+      "playSupported": true,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "exportNative",
+    "expected": null
+  },
+  {
+    "name": "old host HTML false recommends native",
+    "state": {
+      "htmlExportSupported": false
+    },
+    "action": "export",
+    "expected": "현재 프로젝트의 HTML 내보내기는 지원하지 않습니다. 프로젝트 메뉴의 네이티브 게임 내보내기를 사용하세요."
+  },
+  {
+    "name": "only explicit JSON false blocks null",
+    "state": {
+      "playSupported": null,
+      "nativeExportSupported": null,
+      "htmlExportSupported": null,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "only explicit JSON false blocks 0",
+    "state": {
+      "playSupported": 0,
+      "nativeExportSupported": 0,
+      "htmlExportSupported": 0,
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "only explicit JSON false blocks \"false\"",
+    "state": {
+      "playSupported": "false",
+      "nativeExportSupported": "false",
+      "htmlExportSupported": "false",
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "only explicit JSON false blocks []",
+    "state": {
+      "playSupported": [],
+      "nativeExportSupported": [],
+      "htmlExportSupported": [],
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "only explicit JSON false blocks {}",
+    "state": {
+      "playSupported": {},
+      "nativeExportSupported": {},
+      "htmlExportSupported": {},
+      "gameUISupport": {
+        "message": "게임 UI 형식 13은 저장·편집 기반 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+      }
+    },
+    "action": "play",
+    "expected": null
+  },
+  {
+    "name": "blocked fallback play null",
+    "state": {
+      "playSupported": false,
+      "gameUISupport": {
+        "message": null
+      }
+    },
+    "action": "play",
+    "expected": "현재 프로젝트는 플레이를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback play \"\"",
+    "state": {
+      "playSupported": false,
+      "gameUISupport": {
+        "message": ""
+      }
+    },
+    "action": "play",
+    "expected": "현재 프로젝트는 플레이를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback play 19",
+    "state": {
+      "playSupported": false,
+      "gameUISupport": {
+        "message": 19
+      }
+    },
+    "action": "play",
+    "expected": "현재 프로젝트는 플레이를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback play {}",
+    "state": {
+      "playSupported": false,
+      "gameUISupport": {
+        "message": {}
+      }
+    },
+    "action": "play",
+    "expected": "현재 프로젝트는 플레이를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback play []",
+    "state": {
+      "playSupported": false,
+      "gameUISupport": {
+        "message": []
+      }
+    },
+    "action": "play",
+    "expected": "현재 프로젝트는 플레이를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback exportNative null",
+    "state": {
+      "nativeExportSupported": false,
+      "gameUISupport": {
+        "message": null
+      }
+    },
+    "action": "exportNative",
+    "expected": "현재 프로젝트는 네이티브 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback exportNative \"\"",
+    "state": {
+      "nativeExportSupported": false,
+      "gameUISupport": {
+        "message": ""
+      }
+    },
+    "action": "exportNative",
+    "expected": "현재 프로젝트는 네이티브 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback exportNative 19",
+    "state": {
+      "nativeExportSupported": false,
+      "gameUISupport": {
+        "message": 19
+      }
+    },
+    "action": "exportNative",
+    "expected": "현재 프로젝트는 네이티브 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback exportNative {}",
+    "state": {
+      "nativeExportSupported": false,
+      "gameUISupport": {
+        "message": {}
+      }
+    },
+    "action": "exportNative",
+    "expected": "현재 프로젝트는 네이티브 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "blocked fallback exportNative []",
+    "state": {
+      "nativeExportSupported": false,
+      "gameUISupport": {
+        "message": []
+      }
+    },
+    "action": "exportNative",
+    "expected": "현재 프로젝트는 네이티브 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "HTML both unsupported no reason",
+    "state": {
+      "htmlExportSupported": false,
+      "nativeExportSupported": false
+    },
+    "action": "export",
+    "expected": "현재 프로젝트는 HTML 및 네이티브 게임 내보내기를 지원하지 않습니다."
+  },
+  {
+    "name": "native unavailable does not prohibit supported HTML",
+    "state": {
+      "nativeExportSupported": false,
+      "htmlExportSupported": true
+    },
+    "action": "export",
+    "expected": null
+  },
+  {
+    "name": "play unavailable does not prohibit export",
+    "state": {
+      "playSupported": false
+    },
+    "action": "exportNative",
+    "expected": null
+  }
+]

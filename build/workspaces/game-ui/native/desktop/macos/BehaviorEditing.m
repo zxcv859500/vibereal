@@ -1,0 +1,113 @@
+#import "StudioInternal.h"
+#import "ComponentEditor.h"
+#import "LogicEditor.h"
+
+@implementation Studio (BehaviorEditing)
+- (void)beginBehaviorEditor:(VRBehaviorWindow *)editor mode:(NSString *)mode target:(NSString *)target {
+    _behaviorEditor=editor;_behaviorMode=mode;_behaviorTarget=target;
+    _behaviorLevel=[(_editLevel ?: _activeLevel) copy];_behaviorSource=_scene;_behaviorRevision=[_projectRevision copy];
+    __weak Studio *weak=self;
+    editor.submit=^NSString *(NSDictionary *value) {
+        Studio *self=weak;
+        if(!self || self->_playing || ![(self->_editLevel ?: self->_activeLevel) isEqual:self->_behaviorLevel])
+            return @"편집할 레벨이 바뀌었습니다. 초안을 닫고 레벨을 다시 확인하세요.";
+        if(self->_behaviorRevision && ![self->_projectRevision isEqual:self->_behaviorRevision])
+            return @"프로젝트 또는 다른 레벨이 변경되었습니다. 초안은 보존했습니다. 최신 프로젝트에서 다시 열어 주세요.";
+        if(![self->_scene isEqual:self->_behaviorSource])
+            return @"다른 작업이 장면을 변경했습니다. 기존 결과를 보존하기 위해 적용하지 않았습니다. 최신 장면에서 다시 열어 주세요.";
+        if([mode isEqual:@"logic"]) {
+            if(!self->_behaviorRevision.length)return @"프로젝트 수정 번호를 받지 못했습니다. 같은 버전의 앱을 다시 실행하세요.";
+            NSArray *functions=[(VRLogicEditor *)self->_behaviorEditor projectFunctions];
+            NSDictionary *request=@{@"type":@"logicSet",@"logic":value,@"projectFunctions":functions,@"baseProjectRevision":self->_behaviorRevision,@"levelId":self->_behaviorLevel};
+            NSMutableDictionary *wire=[request mutableCopy];wire[@"ipc"]=@{@"session":@"SSSSSSSSSSSSSSSSSSSSSSSSSS",@"seq":@9007199254740991ULL};
+            NSData *bytes=[NSJSONSerialization dataWithJSONObject:wire options:NSJSONWritingWithoutEscapingSlashes error:nil];
+            if(!bytes || bytes.length>3*1024*1024)return @"적용할 행동과 공용 함수가 3 MiB 전송 한도를 넘습니다. 변경 범위를 줄여 주세요. 초안은 보존했습니다.";
+            self->_behaviorSubmittedFunctions=functions;[self->_host send:request];
+        }
+        else [self->_host send:@{@"type":@"update",@"object":value}];
+        return nil;
+    };
+    [_window beginSheet:editor.window completionHandler:^(NSModalResponse response){
+        Studio *self=weak;if(!self)return;
+        self->_behaviorEditor=nil;self->_behaviorSource=nil;
+        self->_behaviorMode=self->_behaviorTarget=self->_behaviorLevel=self->_behaviorRevision=nil;self->_behaviorSubmittedFunctions=nil;
+    }];
+}
+- (void)editComponents:(id)sender {
+    if(_playing || _window.attachedSheet)return;
+    if(![_current[@"type"] isEqual:@"entity"])return;
+    VRComponentEditor *editor=[[VRComponentEditor alloc] initWithObject:_current scene:_scene catalog:_componentCatalog];
+    [self beginBehaviorEditor:editor mode:@"components" target:_current[@"id"]];
+}
+- (void)editLogic:(id)sender {
+    if(_playing || _window.attachedSheet)return;
+    NSMutableDictionary *catalog=[_componentCatalog mutableCopy];
+    catalog[@"authoringPrefabs"]=_prefabs ?: @[];catalog[@"authoringLevels"]=_levels ?: @[];catalog[@"authoringLevelId"]=_editLevel ?: _activeLevel ?: @"";
+    VRLogicEditor *editor=[[VRLogicEditor alloc] initWithScene:_scene levels:_levels catalog:catalog projectFunctions:_projectFunctions usage:_projectFunctionUsage];
+    [editor setPrefabOwnership:_prefabOwners];
+    [self beginBehaviorEditor:editor mode:@"logic" target:nil];
+}
+- (void)addEntity:(id)sender {
+    if(!_playing && !_window.attachedSheet)[_host send:@{@"type":@"add",@"kind":@"entity"}];
+}
+- (void)convertPlayer:(id)sender {
+    if(!_playing && !_window.attachedSheet)[_host send:@{@"type":@"convertPlayer"}];
+}
+- (void)showRuntimeVariables:(id)sender {
+    if(!_runtimeLogicWindow) {
+        _runtimeLogicWindow=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,600,400)
+            styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable
+            backing:NSBackingStoreBuffered defer:NO];
+        _runtimeLogicWindow.title=@"실행 변수 · 읽기 전용";_runtimeLogicWindow.releasedWhenClosed=NO;
+        _runtimeLogicText=[[NSTextView alloc] initWithFrame:NSMakeRect(0,0,580,380)];
+        _runtimeLogicText.editable=NO;_runtimeLogicText.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
+        NSScrollView *scroll=[NSScrollView new];scroll.hasVerticalScroller=YES;scroll.documentView=_runtimeLogicText;
+        _runtimeLogicText.autoresizingMask=NSViewWidthSizable;
+        VRFill(scroll,_runtimeLogicWindow.contentView,NSEdgeInsetsMake(10,10,10,10));
+        [_runtimeLogicWindow center];
+    }
+    [self refreshRuntimeVariables];
+    [_runtimeLogicWindow makeKeyAndOrderFront:nil];
+}
+- (void)refreshRuntimeVariables {
+    if(!_runtimeLogicText)return;
+    NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 값입니다. 제작 초기값과 분리되어 있습니다.\n\n":@"플레이를 시작하면 실행 중 변수를 표시합니다.\n\n"];
+    NSDictionary *values=_runtimeLogic[@"variables"];
+    for(NSString *key in [[values allKeys] sortedArrayUsingSelector:@selector(compare:)])
+        [text appendFormat:@"%@  =  %@\n",key,values[key]];
+    _runtimeLogicText.string=text;
+}
+- (void)receiveBehaviorPacket:(NSDictionary *)packet {
+    NSString *type=packet[@"type"];
+    if([type isEqual:@"state"]) {
+        _editLevel=[packet[@"editLevelId"] isKindOfClass:NSString.class]?packet[@"editLevelId"]:packet[@"activeLevelId"];
+        _projectFunctions=[packet[@"projectFunctions"] isKindOfClass:NSArray.class]?packet[@"projectFunctions"]:@[];
+        _projectFunctionUsage=[packet[@"projectFunctionUsage"] isKindOfClass:NSArray.class]?packet[@"projectFunctionUsage"]:@[];
+        _projectRevision=[packet[@"projectRevision"] isKindOfClass:NSString.class]?packet[@"projectRevision"]:nil;
+        if([packet[@"componentCatalog"] isKindOfClass:NSDictionary.class])_componentCatalog=packet[@"componentCatalog"];
+        if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;[self refreshRuntimeVariables];}
+    } else if([type isEqual:@"frame"]) {
+        _runtimeLogic=packet[@"frame"][@"logic"];
+        if(_runtimeLogicWindow.visible)[self refreshRuntimeVariables];
+    }
+    if(!_behaviorEditor.pending)return;
+    if([type isEqual:@"notice"] && ![packet[@"pending"] boolValue]) {
+        [_behaviorEditor showError:packet[@"message"] ?: @"변경을 적용하지 못했습니다."];
+    } else if([type isEqual:@"state"] && [_editLevel isEqual:_behaviorLevel]) {
+        id actual=packet[@"scene"][@"logic"];
+        if([_behaviorMode isEqual:@"components"]) {
+            actual=nil;
+            for(NSDictionary *object in packet[@"scene"][@"objects"])
+                if([object[@"id"] isEqual:_behaviorTarget])actual=object;
+        }
+        BOOL contentMatches=[actual isEqual:_behaviorEditor.submittedValue];
+        // The untouched form represents absent authoring logic as empty logic1.
+        // A shared-only/no-op save preserves that absence and the old scene format.
+        if([_behaviorMode isEqual:@"logic"] && !actual && !_behaviorSource[@"logic"] &&
+           [_behaviorEditor.submittedValue isEqual:@{@"version":@1,@"variables":@[],@"rules":@[]}])contentMatches=YES;
+        BOOL libraryMatches=![_behaviorMode isEqual:@"logic"] || [_projectFunctions isEqual:_behaviorSubmittedFunctions];
+        BOOL committed=![_behaviorMode isEqual:@"logic"] || (_projectRevision.length && ![_projectRevision isEqual:_behaviorRevision]);
+        if(contentMatches && libraryMatches && committed)[_behaviorEditor finish];
+    }
+}
+@end

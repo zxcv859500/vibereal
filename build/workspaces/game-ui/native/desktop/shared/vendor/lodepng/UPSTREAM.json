@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/lvandeve/lodepng",
+  "commit": "7b2893e35891c0c85bee5595caafaf3c2044b409",
+  "license": "zlib; original notices retained at top of lodepng.h/lodepng.cpp",
+  "files": {
+    "lodepng.cpp": {
+      "url": "https://raw.githubusercontent.com/lvandeve/lodepng/7b2893e35891c0c85bee5595caafaf3c2044b409/lodepng.cpp",
+      "sha256": "32cdd7a395b5476a3fe4615305a99066dc4d37aaea6988643cca8b4eccc352cc",
+      "bytes": 313457
+    },
+    "lodepng.h": {
+      "url": "https://raw.githubusercontent.com/lvandeve/lodepng/7b2893e35891c0c85bee5595caafaf3c2044b409/lodepng.h",
+      "sha256": "a49b98b45ea603a05e2a77bd6b0320e7535a9c6e18aef8ce904692a3e02b87ab",
+      "bytes": 108843
+    },
+    "README.md": {
+      "url": "https://raw.githubusercontent.com/lvandeve/lodepng/7b2893e35891c0c85bee5595caafaf3c2044b409/README.md",
+      "sha256": "6d6def2448127b8401dd8b0033d5512c4ce1f6cde1d31db64a9b1cf95e3236a8",
+      "bytes": 2238
+    }
+  }
+}

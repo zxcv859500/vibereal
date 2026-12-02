@@ -1,0 +1,1438 @@
+#import "StudioInternal.h"
+#import "ConnectionFailure.h"
+
+static NSArray *choices(NSString *key) {
+    return @{
+        @"theme" : @[ @"grove", @"dusk", @"frost" ],
+        @"mode" : @[ @"collect", @"race", @"survive", @"custom" ],
+        @"kind" : @[ @"none", @"static", @"dynamic" ],
+        @"shape" : @[ @"box", @"sphere" ]
+    }[key];
+}
+static NSString *choiceTitle(NSString *key) {
+    return @{
+        @"grove" : @"솔바람 숲",
+        @"dusk" : @"노을 고개",
+        @"frost" : @"서리 등대",
+        @"collect" : @"수집",
+        @"race" : @"레이스",
+        @"survive" : @"생존",
+        @"custom" : @"사용자 행동",
+        @"none" : @"끔",
+        @"dynamic" : @"동적",
+        @"static" : @"고정",
+        @"box" : @"상자",
+        @"sphere" : @"구"
+    }[key]
+               ?: key;
+}
+@implementation Studio
+- (instancetype)initWithBackend:(NSString *)backend smoke:(BOOL)smoke {
+    if ((self = [super init])) {
+        _backend = backend;
+        _desiredBackend = backend;
+        _smoke = smoke;
+        _host = [HostBridge new];
+        _selection = @"";
+    }
+    return self;
+}
+- (NSButton *)button:(NSString *)title action:(SEL)action {
+    NSButton *button = [NSButton buttonWithTitle:title target:self action:action];
+    button.bezelStyle = NSBezelStyleRounded;
+    return button;
+}
+- (void)send:(NSString *)type {
+    if (![self allowGameAction:type]) return;
+    if (([type isEqual:@"play"] || [type isEqual:@"playGame"]) && _viewport.needsBackendRecovery) {
+        [self status:@"그래픽 장치를 복구하고 있습니다. 복구 후 플레이하세요."]; return;
+    }
+    [_host send:@{@"type" : type}];
+}
+- (BOOL)allowGameAction:(NSString *)type {
+    NSString *issue = VRGameUIActionIssue(_gameUIAvailability, type);
+    if (!issue) return YES;
+    [self status:issue];
+    return NO;
+}
+- (void)status:(NSString *)text {
+    _status.stringValue = text ?: @"";
+    _status.toolTip = text;
+    _prefStatus.stringValue = text ?: @"";
+    [_status setAccessibilityLabel:text];
+}
+- (void)applicationDidFinishLaunching:(NSNotification *)note {
+    [self menus];
+    [self installWorkspace];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(fieldEditingBegan:)
+                                                 name:NSControlTextDidBeginEditingNotification
+                                               object:nil];
+    __weak Studio *weak = self;
+    HostBridge *host = _host;
+    _viewport.inputChanged = ^(NSArray *keys, NSInteger jumps, BOOL paused) {
+      [host send:@{@"type" : @"input", @"keys" : keys, @"jump" : @(jumps), @"paused" : @(paused)}];
+    };
+    _viewport.runtimeUISend=^(NSDictionary *packet){Studio *studio=weak;if(studio&&!studio->_connectionFailed&&!studio->_terminating)[host send:packet];};
+    _viewport.runtimeUIPresented=^(NSDictionary *frame){Studio *studio=weak;if(!studio||!studio->_playing)return;
+        studio->_score.hidden=YES;[studio status:[frame[@"ui"][@"failure"] isKindOfClass:NSString.class]?frame[@"ui"][@"failure"]:@""];
+    };
+    _viewport.pick = ^(NSString *key) {
+      [weak pickActor:key];
+    };
+    _viewport.replay = ^{
+      [weak send:@"play"];
+    };
+    _viewport.stop = ^{
+      [weak send:@"stop"];
+    };
+    _viewport.runtimeFailed = ^(NSDictionary *token, NSString *message) {
+        Studio *studio = weak;
+        if (!studio || studio->_connectionFailed || studio->_terminating) return;
+        [studio->_host runtimePreparedFor:token ok:NO message:message];
+        if (studio->_recoveryHostReady) [studio->_graphicsRecovery didFail:message];
+    };
+    _graphicsRecovery = [[VRGraphicsRecovery alloc] initAutomatic:YES
+        recover:^BOOL(NSString **error) {
+            Studio *studio = weak;
+            return studio && [studio->_viewport recoverBackend:error];
+        }
+        ready:^{
+            Studio *studio = weak;
+            if (!studio) return;
+            studio->_gpuError = nil;
+            studio->_engineLabel.stringValue = studio->_viewport.backend.uppercaseString;
+            [studio->_gameUIDesigner setBackend:studio->_viewport.backend];
+            [studio status:@"그래픽 장치를 복구했습니다. 편집 장면을 불러옵니다."];
+            [studio send:@"ready"];
+        }
+        restart:nil
+        stop:^{
+            Studio *studio = weak;
+            if (studio && studio->_recoveryHostReady) [studio send:@"stop"];
+        }
+        status:^(NSString *message) {
+            Studio *studio = weak;
+            if (studio) {
+                studio->_gpuError = [message stringByAppendingString:@" 복구를 다시 시도합니다. 계속 실패하면 앱을 다시 실행하세요."];
+                [studio status:studio->_gpuError];
+            }
+        }
+        schedule:nil];
+    _viewport.graphicsFailed = ^(NSString *message) {
+        Studio *studio = weak;
+        if (studio && studio->_recoveryHostReady && !studio->_connectionFailed && !studio->_terminating)
+            [studio->_graphicsRecovery didFail:message];
+    };
+    [_window makeKeyAndOrderFront:nil];
+    [_window makeFirstResponder:_viewport];
+    [NSApp activateIgnoringOtherApps:YES];
+    NSString *error = nil;
+    if (![_viewport useBackend:_backend error:&error]) {
+        _gpuError = error;
+        [_viewport useBackend:@"auto" error:nil];
+        [self status:error];
+    }
+    _engineLabel.stringValue = _viewport.backend.uppercaseString ?: @"GPU 연결 실패";
+    if (_smoke) {
+        [self smoke];
+        return;
+    }
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"--smoke-session"]) {
+        _qa = 1;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 37 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+          if (self->_qaAssetPath)
+              [NSFileManager.defaultManager removeItemAtPath:self->_qaAssetPath error:nil];
+          fprintf(stderr, "native-session timed out at stage %ld\n", (long)self->_qa);
+          exit(2);
+        });
+    }
+    [self renderInspector];
+    [_host
+        start:^(NSDictionary *packet) {
+          [weak receive:packet];
+        }
+        closed:^{
+          Studio *studio=weak;
+          if (studio) { [studio->_graphicsRecovery close]; [studio->_viewport closeRuntime]; }
+          if(studio && !studio->_connectionFailed && !studio->_terminating)[NSApp terminate:nil];
+        }];
+    [self send:@"ready"];
+    _recoveryHostReady = YES;
+    if (!_viewport.backend) [_viewport recordBackendFailure:_gpuError requestedBackend:_backend];
+    if (_viewport.needsBackendRecovery) [_graphicsRecovery didFail:_gpuError ?: @"그래픽 장치를 시작하지 못했습니다."];
+}
+- (void)menus {
+    NSMenu *main = [NSMenu new];
+    NSApp.mainMenu = main;
+    NSArray *defs = @[
+        @[
+            @"Vibereal Studio", @[ @"설정…", @"preferences:", @"," ],
+            @[ @"Vibereal Studio 종료", @"terminate:", @"q" ]
+        ],
+        @[
+            @"프로젝트", @[ @"새 프로젝트…", @"newProject:", @"n" ],
+            @[ @"프로젝트 이름 변경…", @"renameProject:", @"" ], @[ @"프로젝트 열기…", @"openProject:", @"o" ], @[ @"프로젝트 파일 저장…", @"saveProject:", @"s" ],
+            @[ @"게임 배포 설정…", @"showReleaseSettings:", @"" ],
+            @[ @"네이티브 게임 내보내기…", @"exportNative:", @"e" ],
+            @[ @"웹 게임 HTML 내보내기…", @"exportGame:", @"" ],
+            @[ @"프로젝트 에셋 가져오기…", @"importAsset:", @"" ], @[ @"게임 UI…", @"showGameUI:", @"" ]
+        ],
+        @[
+            @"편집", @[ @"되돌리기", @"menuUndo:", @"z" ], @[ @"다시 실행", @"menuRedo:", @"Z" ],
+            @[ @"잘라내기", @"cut:", @"x" ], @[ @"복사", @"copy:", @"c" ], @[ @"붙여넣기", @"paste:", @"v" ],
+            @[ @"전체 선택", @"selectAll:", @"a" ]
+        ],
+        @[
+            @"레벨", @[ @"프리팹 라이브러리…", @"showPrefabs:", @"" ], @[ @"선택 계층을 프리팹으로 저장…", @"capturePrefab:", @"" ], @[ @"레벨 관리…", @"showLevels:", @"" ], @[ @"새 레벨…", @"newLevel:", @"" ],
+            @[ @"레벨 행동·변수…", @"editLogic:", @"" ], @[ @"실행 변수 보기…", @"showRuntimeVariables:", @"" ],
+            @[ @"일반 엔티티 추가", @"addEntity:", @"" ], @[ @"탐험가를 일반 엔티티로 전환", @"convertPlayer:", @"" ],
+            @[ @"선택 엔티티의 컴포넌트…", @"editComponents:", @"" ],
+            @[ @"플레이 / 종료", @"play:", @"p" ], @[ @"시작 레벨에서 플레이", @"playGame:", @"" ], @[ @"카메라 초기화", @"resetCamera:", @"" ],
+            @[ @"선택 액터의 OBJ 교체…", @"importModel:", @"" ]
+        ],
+        @[
+            @"창", @[ @"콘텐츠 드로어", @"toggleDrawer:", @" " ], @[ @"바이브 콘솔", @"toggleConsole:", @"" ]
+        ],
+        @[ @"도움말", @[ @"사용 설명서", @"help:", @"" ], @[ @"오픈소스 라이선스", @"licenses:", @"" ] ]
+    ];
+    for (NSArray *section in defs) {
+        NSMenuItem *top = [main addItemWithTitle:section[0] action:nil keyEquivalent:@""];
+        NSMenu *menu = [[NSMenu alloc] initWithTitle:section[0]];
+        top.submenu = menu;
+        for (NSUInteger i = 1; i < section.count; i++) {
+            NSArray *entry = section[i];
+            SEL action = NSSelectorFromString(entry[1]);
+            NSMenuItem *item = [menu addItemWithTitle:entry[0] action:action keyEquivalent:entry[2]];
+            if (action == @selector(toggleDrawer:))
+                item.keyEquivalentModifierMask = NSEventModifierFlagControl;
+            if ([self respondsToSelector:action])
+                item.target = self;
+        }
+    }
+}
+- (NSTextView *)activeTextEditor {
+    NSResponder *responder = NSApp.keyWindow.firstResponder;
+    return [responder isKindOfClass:NSTextView.class] ? (NSTextView *)responder : nil;
+}
+- (void)fieldEditingBegan:(NSNotification *)note {
+    NSControl *field = note.object;
+    if ([field.window isEqual:_window] && ![field isKindOfClass:NSSecureTextField.class]) {
+        NSTextView *editor = (NSTextView *)field.currentEditor;
+        if ([editor isKindOfClass:NSTextView.class])
+            editor.allowsUndo = YES;
+    }
+}
+- (void)menuUndo:(id)sender {
+    if(_releaseEditor && ![self activeTextEditor])return;
+    if([_gameUIDesigner handleCanvasUndo:NO])return;
+    NSTextView *editor = [self activeTextEditor];
+    if (editor) {
+        if (editor.undoManager.canUndo)
+            [editor.undoManager undo];
+    } else
+        [self undo:sender];
+}
+- (void)menuRedo:(id)sender {
+    if(_releaseEditor && ![self activeTextEditor])return;
+    if([_gameUIDesigner handleCanvasUndo:YES])return;
+    NSTextView *editor = [self activeTextEditor];
+    if (editor) {
+        if (editor.undoManager.canRedo)
+            [editor.undoManager redo];
+    } else
+        [self redo:sender];
+}
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+    if(_releaseEditor && (item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && ![self activeTextEditor])return NO;
+    if((item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && [_gameUIDesigner hasCanvasFocus])return YES;
+    if(_connectionFailed || _terminating)return NO;
+    if(item.action==@selector(showReleaseSettings:))return !_playing && (_releaseEditor || !_window.attachedSheet) && _releaseState[@"projectRevision"]!=nil;
+    if(item.action==@selector(showGameUI:))return !_playing && !_window.attachedSheet && _gameUIState[@"projectRevision"]!=nil;
+    if (item.action == @selector(toggleDrawer:) &&
+        [_window.firstResponder conformsToProtocol:@protocol(NSTextInputClient)]) {
+        return ![(id<NSTextInputClient>)_window.firstResponder hasMarkedText];
+    }
+    if (item.action == @selector(menuUndo:)) {
+        NSTextView *editor = [self activeTextEditor];
+        return editor ? editor.undoManager.canUndo : _undo.enabled;
+    }
+    if (item.action == @selector(menuRedo:)) {
+        NSTextView *editor = [self activeTextEditor];
+        return editor ? editor.undoManager.canRedo : _redo.enabled;
+    }
+    if(item.action==@selector(capturePrefab:))return !_playing && !_window.attachedSheet && _current && _projectRevision.length;
+    if(item.action==@selector(showPrefabs:))return !_window.attachedSheet;
+    if (item.action == @selector(importModel:))
+        return !_playing && _selection.length > 0;
+    if (item.action == @selector(editComponents:)) return !_playing && [_current[@"type"] isEqual:@"entity"];
+    if (item.action == @selector(editLogic:) || item.action == @selector(addEntity:) || item.action == @selector(convertPlayer:))
+        return !_playing && !_window.attachedSheet && _componentCatalog != nil;
+    if (item.action == @selector(newProject:) || item.action == @selector(openProject:) || item.action == @selector(importAsset:) ||
+        item.action == @selector(renameProject:) || item.action == @selector(newLevel:) || item.action == @selector(playGame:))
+        return !_playing;
+    return YES;
+}
+- (void)showDock:(NSInteger)mode {
+    _dock = mode;
+    _console.hidden = mode != 1;
+    _drawer.hidden = mode != 2;
+    _consoleTab.selected = mode == 1;
+    _drawerTab.selected = mode == 2;
+    _drawerHeight.constant = _assetSource.selectedSegment != 0 ? 184 : 136;
+    _dockHeight.constant = mode == 2 ? _drawerHeight.constant : mode == 1 ? 110 : 0;
+    [self refreshAssetDrawer];
+}
+- (void)toggleDrawer:(id)sender {
+    [self showDock:_dock == 2 ? 0 : 2];
+}
+- (void)toggleConsole:(id)sender {
+    [self showDock:_dock == 1 ? 0 : 1];
+    if (_dock == 1 && !_playing)
+        [_window makeFirstResponder:_prompt];
+}
+- (void)chooseAsset:(VRActionButton *)sender {
+    _chosenKind = [sender.identifier substringFromIndex:@"asset-".length];
+    for (VRActionButton *tile in _assetTiles)
+        tile.selected = tile == sender;
+}
+- (void)refreshAssetDrawer {
+    BOOL project = _assetSource.selectedSegment == 1;
+    _projectAssets.hidden = !project;
+    BOOL levels = _assetSource.selectedSegment == 2;
+    BOOL prefabs = _assetSource.selectedSegment == 3;
+    _prefabList.hidden=!prefabs;
+    _builtinAssets.hidden = project || levels || prefabs;
+    _levelList.hidden = !levels;
+    _newLevel.hidden = _playGame.hidden = !levels;
+    _newLevel.enabled = _playGame.enabled = !_playing && _levels.count > 0;
+    _importAsset.hidden = levels || prefabs;_place.hidden = levels;
+    if (levels && _dock == 2)
+        [_levelList display:_levels active:_activeLevel start:_startLevel editing:!_playing];
+    _importAsset.enabled = _scene && !_playing;
+    _place.title = (project || prefabs) ? @"레벨에 배치" : @"액터 추가";
+    [_place setAccessibilityLabel:_place.title];
+    _place.toolTip = prefabs ? @"선택한 프리팹을 입력에 연결해 배치" : project ? @"선택한 에셋을 레벨에 배치" : @"선택한 기본 액터를 레벨에 추가";
+    if(prefabs && _dock==2)[_prefabList displayPrefabs:_prefabs usage:_prefabUsage spawnUsage:_prefabSpawnUsage editing:!_playing];
+    else if (project && _dock == 2)
+        [_projectAssets displayAssets:_scene[@"assets"] usage:_assetUsage editing:!_playing];
+    else
+        _place.enabled = _scene && !_playing;
+}
+- (void)changeAssetSource:(id)sender {
+    [self showDock:2];
+}
+- (void)sendAssetCommand:(NSDictionary *)command {
+    if (_playing || !_scene) return;
+    if ([command[@"type"] isEqual:@"assetPlace"]) _placingAssetID = command[@"assetId"];
+    [_host send:command];
+}
+- (void)placeAsset:(id)sender {
+    if(_assetSource.selectedSegment==3){[_prefabList placeSelected:sender];return;}
+    if (_assetSource.selectedSegment == 1) {
+        [_projectAssets placeSelected:sender];
+        return;
+    }
+    if (!_playing && _chosenKind) {
+        _selectAddedGate = [_chosenKind isEqual:@"gate"];
+        [_host send:@{@"type" : @"add", @"kind" : _chosenKind}];
+    }
+}
+- (void)suggest:(NSButton *)sender {
+    if (!_playing) {
+        NSString *example = sender.toolTip ?: @"";
+        [_window makeFirstResponder:_prompt];
+        _prompt.stringValue = example;
+        NSText *editor = _prompt.currentEditor;
+        if (editor) {
+            editor.string = example;
+            editor.selectedRange = NSMakeRange(example.length, 0);
+        }
+    }
+}
+- (void)changeView:(NSPopUpButton *)sender {
+    if (_playing)
+        return;
+    if (sender == _projection)
+        [_viewport setProjectionMode:sender.selectedItem.representedObject];
+    if (sender == _shading)
+        [_viewport setWireframeEnabled:[sender.selectedItem.representedObject isEqual:@"wire"]];
+}
+- (void)focusActor:(id)sender {
+    if (!_playing)
+        [_viewport focusSelection];
+    [_window makeFirstResponder:_viewport];
+}
+- (void)controlTextDidChange:(NSNotification *)notification {
+    if (notification.object == _filter)
+        [self refreshOutliner];
+}
+- (void)refreshOutliner {
+    NSString *query =
+        [_filter.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSMutableArray *matches = [NSMutableArray array];
+    for (NSDictionary *object in _scene[@"objects"]) {
+        if (!query.length || [VRString(object[@"name"]) localizedCaseInsensitiveContainsString:query] ||
+            [VRKindTitle(VRDisplayKind(object)) localizedCaseInsensitiveContainsString:query] ||
+            [VRString(object[@"type"]) localizedCaseInsensitiveContainsString:query])
+            [matches addObject:object];
+    }
+    _visibleObjects = matches;
+    NSUInteger count = [_scene[@"objects"] count];
+    _count.stringValue = query.length ? [NSString stringWithFormat:@"%lu / %lu", (unsigned long)matches.count,
+                                                                   (unsigned long)count]
+                                      : [NSString stringWithFormat:@"액터 %lu", (unsigned long)count];
+    _emptyFilter.hidden = !query.length || matches.count > 0;
+    _reloading = YES;
+    [_tree reloadData];
+    [self updateRowSelection];
+    _reloading = NO;
+}
+- (BOOL)hasWorldRow {
+    return _scene && ![_filter.stringValue
+                          stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
+                          .length;
+}
+- (void)updateRowSelection {
+    NSInteger index = NSNotFound;
+    if (!_selection.length && [self hasWorldRow])
+        index = 0;
+    else if (_selection.length) {
+        NSUInteger position =
+            [_visibleObjects indexOfObjectPassingTest:^BOOL(NSDictionary *obj, NSUInteger idx, BOOL *stop) {
+              return [obj[@"id"] isEqual:self->_selection];
+            }];
+        if (position != NSNotFound)
+            index = (NSInteger)position + [self hasWorldRow];
+    }
+    if (index == NSNotFound)
+        [_tree deselectAll:nil];
+    else
+        [_tree selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+}
+- (void)select:(NSString *)key {
+    _selection = key ?: @"";
+    if (_selection.length && ![[_scene[@"objects"] valueForKey:@"id"] containsObject:_selection])
+        _selection = @"";
+    _reloading = YES;
+    [self updateRowSelection];
+    _reloading = NO;
+    [_viewport selectObject:_selection];
+    [self renderInspector];
+}
+- (void)pickActor:(NSString *)key {
+    if (key.length && ![[_visibleObjects valueForKey:@"id"] containsObject:key]) {
+        _filter.stringValue = @"";
+        [self refreshOutliner];
+    }
+    [self select:key];
+    if (_tree.selectedRow >= 0)
+        [_tree scrollRowToVisible:_tree.selectedRow];
+}
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
+    return _visibleObjects.count + [self hasWorldRow];
+}
+- (NSView *)tableView:(NSTableView *)tableView
+    viewForTableColumn:(NSTableColumn *)tableColumn
+                   row:(NSInteger)row {
+    BOOL world = [self hasWorldRow] && row == 0;
+    NSDictionary *obj = world ? nil : _visibleObjects[row - [self hasWorldRow]];
+    NSString *type = VRDisplayKind(obj);
+    NSTableCellView *cell = [NSTableCellView new];
+    NSStackView *line = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 7);
+    VRFill(line, cell, NSEdgeInsetsMake(0, world ? 9 : 21, 0, 9));
+    [line addArrangedSubview:VRIconView(world ? @"globe" : VRActorSymbol(type), 12,
+                                        world ? VRBlue() : VRActorColor(type), 16)];
+    NSTextField *name = VRLabel(world ? VRString(_scene[@"name"]) : VRString(obj[@"name"]), 12,
+                              world ? NSFontWeightSemibold : NSFontWeightRegular);
+    cell.textField = name;
+    [line addArrangedSubview:name];
+    [line addArrangedSubview:VRSpacer()];
+    NSTextField *kind = VRLabel(world ? @"월드" : VRKindTitle(type), 10, NSFontWeightRegular);
+    kind.textColor = VRMuted();
+    [line addArrangedSubview:kind];
+    [cell setAccessibilityLabel:name.stringValue];
+    return cell;
+}
+- (void)tableViewSelectionDidChange:(NSNotification *)note {
+    NSInteger row = _tree.selectedRow;
+    if (!_reloading && row >= 0)
+        [self select:[self hasWorldRow] && row == 0 ? @"" : _visibleObjects[row - [self hasWorldRow]][@"id"]];
+}
+- (void)receive:(NSDictionary *)packet {
+    if(_connectionFailed || _terminating)return;
+    if([packet[@"type"] isEqual:@"connectionError"]) {
+        _connectionFailed=YES;_playing=NO;
+        [_graphicsRecovery close];
+        [_viewport closeRuntime];
+        _viewport.inputChanged=nil;_viewport.pick=nil;_viewport.replay=nil;_viewport.stop=nil;_viewport.runtimeUISend=nil;_viewport.runtimeUIPresented=nil;
+        [_viewport clearKeys:YES];
+        NSString *message=VRString(packet[@"message"]);
+        [self status:message];
+        fprintf(stderr,"native connection failed: %s\n",message.UTF8String);
+        if(_qa)exit(2);
+        [self receiveGameUIPacket:packet];
+        [self receiveReleasePacket:packet];
+        if(_prefabEditor)[self receivePrefabPacket:packet];
+        if(_gameUIDesigner || _prefabEditor || _releaseEditor)return;
+        VRShowConnectionFailure(_window,message);
+        return;
+    }
+    [self receiveBehaviorPacket:packet];
+    [self receivePrefabPacket:packet];
+    [self receiveGameUIPacket:packet];
+    [self receiveReleasePacket:packet];
+    NSString *type = packet[@"type"];
+    if ([type isEqual:@"runtimePrepare"]) {
+        __weak Studio *weak = self;
+        [_viewport prepareRuntime:packet completion:^(BOOL ok, NSString *message) {
+            Studio *studio = weak;
+            if (!studio || studio->_connectionFailed || studio->_terminating) return;
+            [studio->_host runtimePreparedFor:packet ok:ok message:message uiViewport:ok?studio->_viewport.runtimeUIViewport:nil];
+            if(ok&&studio->_viewport.hasRuntimeUI){studio->_score.hidden=YES;[studio status:@""];}
+            if (!ok) {
+                if (studio->_viewport.needsBackendRecovery) [studio->_graphicsRecovery didFail:message];
+                else [studio status:message];
+            }
+        }];
+        return;
+    }
+    if([type isEqual:@"runtimeUIAck"]){NSString *error=nil;if(![_viewport runtimeUIAck:packet error:&error])[_host rejectMessage:error];return;}
+    if ([type isEqual:@"runtimeCancel"]) {
+        NSString *error = nil;
+        if (![_viewport cancelRuntime:packet error:&error]) [_host rejectMessage:error];
+        return;
+    }
+    if ([type isEqual:@"frame"]) {
+        if (!_playing)
+            return;
+        NSDictionary *frame = packet[@"frame"], *s = frame[@"status"];
+        if (_viewport.hasRuntimeCatalog || frame[@"visitEpoch"] || frame[@"registry"]) {
+            NSString *error = nil;
+            NSInteger applied = [_viewport applyRuntimeFrame:frame error:&error];
+            if (applied < 0) {
+                NSDictionary *token = _viewport.runtimeToken;
+                [_viewport invalidateRuntime];
+                [_host runtimePreparedFor:token ok:NO message:error];
+            }
+            if (applied <= 0) return;
+        } else [_viewport applyFrame:frame];
+        _score.hidden=NO;
+        _score.stringValue = [_scene[@"rules"][@"mode"] isEqual:@"custom"] ? @"사용자 행동" : [s[@"remaining"] isKindOfClass:NSNumber.class]
+                                 ? [NSString stringWithFormat:@"%@초", s[@"remaining"]]
+                                 : [NSString stringWithFormat:@"수정 %@ / %@", s[@"collected"], s[@"goal"]];
+        [self status:VRString(s[@"message"])];
+        if (_qa == 4 && ([frame[@"poses"] count] || frame[@"registry"])) {
+            _qa = 5;
+            [_play performClick:nil];
+        }
+        return;
+    }
+    if ([type isEqual:@"mesh"]) {
+        if (_qa == 3 && [packet[@"parts"] count] > 1) {
+            _viewport.probeScene = YES;
+            __weak Studio *weak = self;
+            _viewport.probe = ^(BOOL drawn) {
+              [weak testedScene:drawn];
+            };
+        }
+        __weak Studio *weak = self;
+        [_viewport installLegacyParts:packet[@"parts"] completion:^(BOOL ok, NSString *message) {
+            Studio *studio = weak;
+            if (studio && !ok) {
+                if (studio->_viewport.needsBackendRecovery) [studio->_graphicsRecovery didFail:message];
+                else [studio->_host rejectMessage:message];
+            }
+        }];
+        return;
+    }
+    if ([type isEqual:@"document"]) {
+        [self document:VRString(packet[@"title"]) text:VRString(packet[@"text"])];
+        return;
+    }
+    if ([type isEqual:@"notice"]) {
+        if (![packet[@"pending"] boolValue]) {
+            _importingAsset = NO;
+            _placingAssetID = nil;
+            _selectAddedGate = NO;
+        }
+        [self status:VRString(packet[@"message"])];
+        return;
+    }
+    if (![type isEqual:@"state"])
+        return;
+    NSDictionary *previousScene = _scene;
+    _settings = packet[@"settings"] ?: @{};
+    _scene = packet[@"scene"];
+    BOOL wasPlaying = _playing;
+    _playing = [packet[@"playing"] boolValue];
+    if (!_playing) [_viewport invalidateRuntime];
+    _graphicsRecovery.playing = _playing;
+    NSString *level = VRString(packet[@"activeLevelId"]);
+    BOOL switched = _activeLevel.length && ![_activeLevel isEqual:level];
+    if (_playing && !wasPlaying) {
+        _savedEditingLevel = _activeLevel;
+        _savedSelection = _selection;
+    }
+    if (switched) {
+        _selection = @"";
+        _filter.stringValue = @"";
+        _selectAddedGate = NO;
+        _placingAssetID = nil;
+        if (!_viewport.hasRuntimeCatalog) {
+            [_viewport applyFrame:@{}];
+            [_viewport setParts:@[]];
+        }
+    }
+    if (wasPlaying && !_playing) {
+        if ([level isEqual:_savedEditingLevel]) _selection = _savedSelection ?: @"";
+        _savedEditingLevel = _savedSelection = nil;
+    }
+    _activeLevel = level;
+    _levels = packet[@"levels"] ?: @[];
+    _assetUsage = packet[@"assetUsage"] ?: @{};
+    _startLevel = VRString(packet[@"startLevelId"]);
+    _projectName = VRString(packet[@"projectName"]);
+    _gameUIAvailability = VRGameUISupportSnapshot(packet);
+    [self refreshLevelSwitch];
+    NSString *requested = VRString(packet[@"backend"]);
+    if (requested.length && ![requested isEqual:_desiredBackend]) {
+        NSString *err = nil;
+        if ([_viewport useBackend:requested error:&err]) { _desiredBackend = requested; _gpuError = nil; }
+        else _gpuError = err;
+    }
+    [_gameUIDesigner setBackend:_viewport.backend];
+    // Derived matrices belong to the renderer, never to the editable document.
+    NSDictionary *viewportScene = _scene;
+    if ([packet[@"transforms"] isKindOfClass:NSArray.class]) {
+        NSMutableDictionary *display = [_scene mutableCopy];
+        display[@"transforms"] = packet[@"transforms"];
+        viewportScene = display;
+    }
+    [_viewport setScene:viewportScene playing:_playing];
+    [_prefControls[@"gpu"] setEnabled:!_playing && !_viewport.hasRuntimeCatalog];
+    _sceneTitle.stringValue = _projectName.length ? _projectName : VRString(_scene[@"name"]);
+    _window.title = [NSString stringWithFormat:@"%@ — Vibereal Studio", _sceneTitle.stringValue];
+    _engineLabel.stringValue = _viewport.backend.uppercaseString ?: @"GPU 연결 실패";
+    VRActionButton *play = (VRActionButton *)_play;
+    play.title = _playing ? @"중지" : @"플레이";
+    play.symbol = _playing ? @"stop.fill" : @"play.fill";
+    play.style = _playing ? VRStopButton : VRPlayButton;
+    [play setAccessibilityLabel:_playing ? @"플레이 중지" : @"플레이"];
+    if (!_playing)
+        _score.stringValue = @"";
+    _undo.enabled = !_playing && [packet[@"canUndo"] boolValue];
+    _redo.enabled = !_playing && [packet[@"canRedo"] boolValue];
+    if (_playing) {
+        if (![_projection itemWithTitle:@"게임 카메라"])
+            [_projection addItemWithTitle:@"게임 카메라"];
+        [_projection selectItemWithTitle:@"게임 카메라"];
+        [_shading selectItemAtIndex:0];
+    } else {
+        if ([_projection itemWithTitle:@"게임 카메라"])
+            [_projection removeItemWithTitle:@"게임 카메라"];
+        [_projection
+            selectItemAtIndex:[_projection indexOfItemWithRepresentedObject:_viewport.projectionMode]];
+        [_shading selectItemAtIndex:_viewport.wireframeEnabled ? 1 : 0];
+    }
+    _applyDetails.enabled = _prompt.enabled = _submit.enabled = _add.enabled = _place.enabled =
+        _projection.enabled = _shading.enabled = !_playing;
+    for (NSButton *button in _suggestions)
+        button.enabled = !_playing;
+    _providerLabel.stringValue = (@{@"local" : @"로컬 명령",
+                                    @"openai" : @"OpenAI",
+                                    @"ollama" : @"Ollama"})[VRString(_settings[@"provider"])]
+                                     ?: @"";
+    [self refreshAssetDrawer];
+    if (_importingAsset) {
+        NSSet *existing = [NSSet setWithArray:[previousScene[@"assets"] valueForKey:@"id"] ?: @[]];
+        for (NSDictionary *asset in _scene[@"assets"]) {
+            if ([existing containsObject:asset[@"id"]]) continue;
+            [_projectAssets revealAsset:asset[@"id"]];
+            _importingAsset = NO;
+            break;
+        }
+    }
+    [self refreshOutliner];
+    NSString *placedID = nil;
+    if (_placingAssetID) {
+        NSSet *existing = [NSSet setWithArray:[previousScene[@"objects"] valueForKey:@"id"] ?: @[]];
+        for (NSDictionary *object in _scene[@"objects"]) {
+            if ([object[@"assetId"] isEqual:_placingAssetID] && ![existing containsObject:object[@"id"]]) {
+                placedID = object[@"id"];
+                _placingAssetID = nil;
+                break;
+            }
+        }
+    }
+    if (_selectAddedGate) {
+        NSSet *known = [NSSet setWithArray:[previousScene[@"objects"] valueForKey:@"id"] ?: @[]];
+        for (NSDictionary *object in _scene[@"objects"]) {
+            if ([object[@"type"] isEqual:@"gate"] && ![known containsObject:object[@"id"]]) {
+                placedID = object[@"id"];
+                _selectAddedGate = NO;
+                break;
+            }
+        }
+    }
+    if([packet[@"selection"] isKindOfClass:NSString.class] && VRBehaviorDescriptor(_scene[@"objects"],packet[@"selection"]))placedID=packet[@"selection"];
+    if (placedID) [self pickActor:placedID];
+    else [self select:_selection];
+    if (_gpuError.length)
+        [self status:_gpuError];
+    else if (VRString(packet[@"message"]).length)
+        [self status:packet[@"message"]];
+    else if (_playing)
+        [self status:@"방향키 또는 WASD 이동 · Space 점프 · E 상호작용 · R 재시작 · Esc 종료"];
+    else
+        [self status:@"드래그 회전 · 스크롤 확대 · 클릭 선택"];
+    if (_qa == 1 && _scene) {
+        if (![_settings[@"provider"] isEqual:@"local"]) {
+            fprintf(stderr, "native-session requires an isolated local-provider project.\n");
+            exit(2);
+        }
+        NSString *goal = [_fields[@"goal"] stringValue];
+        [_fields[@"goal"] setStringValue:@"1.5"];
+        [self apply:nil];
+        if (![_status.stringValue containsString:@"정수"]) {
+            fprintf(stderr, "Missing integer validation.\n");
+            exit(2);
+        }
+        [_fields[@"goal"] setStringValue:goal];
+        [self preferences:nil];
+        NSWindow *sheet = _window.attachedSheet;
+        if (!sheet) {
+            fprintf(stderr, "Settings sheet did not open.\n");
+            exit(2);
+        }
+        [_window endSheet:sheet returnCode:NSAlertSecondButtonReturn];
+        NSString *actor = _scene[@"objects"][0][@"id"];
+        [self select:actor];
+        _filter.stringValue = @"__no_matching_actor__";
+        [self refreshOutliner];
+        if (_tree.numberOfRows != 0 || _tree.selectedRow >= 0 || ![_current[@"id"] isEqual:actor]) {
+            fprintf(stderr, "Filtering changed the inspected actor.\n");
+            exit(2);
+        }
+        _filter.stringValue = @"";
+        [self refreshOutliner];
+        [_projection selectItemAtIndex:1];
+        [self changeView:_projection];
+        [_shading selectItemAtIndex:1];
+        [self changeView:_shading];
+        if (![_viewport.projectionMode isEqual:@"top"] || !_viewport.wireframeEnabled) {
+            fprintf(stderr, "Viewport modes did not change.\n");
+            exit(2);
+        }
+        [_projection selectItemAtIndex:0];
+        [self changeView:_projection];
+        [_shading selectItemAtIndex:0];
+        [self changeView:_shading];
+        [_drawerTab performClick:nil];
+        VRActionButton *tile = _assetTiles[1];
+        [tile performClick:nil];
+        if (_drawer.hidden || !tile.selected || ![_chosenKind isEqual:@"rock"]) {
+            fprintf(stderr, "Content selection did not open.\n");
+            exit(2);
+        }
+        _beforeCount = [_scene[@"objects"] count];
+        _qa = 7;
+        [_place performClick:nil];
+    } else if (_qa == 7 && [_scene[@"objects"] count] == _beforeCount + 1) {
+        if (![[_scene[@"objects"] lastObject][@"type"] isEqual:@"rock"]) {
+            fprintf(stderr, "Wrong placed actor.\n");
+            exit(2);
+        }
+        NSString *filename = [NSString stringWithFormat:@"asset-%@.obj", NSUUID.UUID.UUIDString];
+        _qaAssetPath = [NSTemporaryDirectory() stringByAppendingPathComponent:filename];
+        NSString *obj = @"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+        if (![obj writeToFile:_qaAssetPath atomically:YES encoding:NSUTF8StringEncoding error:nil])
+            exit(2);
+        _qa = 8;
+        [self acceptImportPath:_qaAssetPath];
+    } else if (_qa == 8 && _projectAssets.selectedAsset) {
+        [NSFileManager.defaultManager removeItemAtPath:_qaAssetPath error:nil];
+        _qaAssetPath = nil;
+        if (_assetSource.selectedSegment != 1 || _projectAssets.hidden || !_place.enabled)
+            exit(2);
+        _beforeCount = [_scene[@"objects"] count];
+        _qa = 9;
+        [_place performClick:nil];
+    } else if (_qa == 9 && [_scene[@"objects"] count] == _beforeCount + 1) {
+        if (![_current[@"assetId"] isEqual:_projectAssets.selectedAsset[@"id"]]) {
+            fprintf(stderr, "Project asset placement did not select its linked actor.\n");
+            exit(2);
+        }
+        [_consoleTab performClick:nil];
+        [_suggestions.firstObject performClick:nil];
+        if (_console.hidden || !_prompt.stringValue.length) {
+            fprintf(stderr,
+                    "Console state after switching (hidden=%d, dock=%ld, input length=%lu, suggestion "
+                    "enabled=%d).\n",
+                    _console.hidden, (long)_dock, (unsigned long)_prompt.stringValue.length,
+                    [_suggestions.firstObject isEnabled]);
+            exit(2);
+        }
+        _beforeCount = [_scene[@"objects"] count];
+        _qa = 2;
+        dispatch_async(dispatch_get_main_queue(), ^{
+          self->_prompt.stringValue = @"등불 1개를 추가해 줘";
+          [self->_submit performClick:nil];
+        });
+    } else if (_qa == 2 && [_scene[@"objects"] count] == _beforeCount + 1)
+        _qa = 3;
+    else if (_qa == 5 && !_playing) {
+        _qa = 6;
+        fprintf(stderr,
+                "native-session ok: AppKit settings, filtered outliner and details, camera/shading, content "
+                "drawer placement, project OBJ import and linked actor placement, local prompt, GPU scene %s, live physics frame, stop.\n",
+                _viewport.backend.UTF8String);
+        [self send:@"quit"];
+    }
+}
+- (void)testedScene:(BOOL)drawn {
+    if (!drawn) {
+        fprintf(stderr, "No scene pixels in GPU framebuffer.\n");
+        exit(2);
+    }
+    if (_qa == 3) {
+        _qa = 4;
+        [_play performClick:nil];
+    }
+}
+- (void)play:(id)sender {
+    [self send:_playing ? @"stop" : @"play"];
+}
+- (void)undo:(id)sender {
+    if (_undo.enabled)
+        [self send:@"undo"];
+}
+- (void)redo:(id)sender {
+    if (_redo.enabled)
+        [self send:@"redo"];
+}
+- (void)resetCamera:(id)sender {
+    [_viewport resetCamera];
+}
+- (void)plan:(id)sender {
+    NSString *text =
+        [_prompt.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (!text.length || _playing)
+        return;
+    [_host send:@{@"type" : @"plan", @"prompt" : text, @"selection" : _selection}];
+    [self status:@"장면 명령을 처리하고 있습니다."];
+    _prompt.stringValue = @"";
+}
+- (void)add:(id)sender {
+    if (_playing)
+        return;
+    NSMenu *menu = [NSMenu new];
+    for (NSString *k in VRKinds()) {
+        NSMenuItem *item = [menu addItemWithTitle:VRKindTitle(k) action:@selector(addKind:) keyEquivalent:@""];
+        item.target = self;
+        item.representedObject = k;
+    }
+    NSMenuItem *entity=[menu addItemWithTitle:@"일반 엔티티" action:@selector(addEntity:) keyEquivalent:@""];
+    entity.target=self;
+    [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, 0) inView:_add];
+}
+- (void)addKind:(NSMenuItem *)item {
+    _selectAddedGate = [item.representedObject isEqual:@"gate"];
+    [_host send:@{@"type" : @"add", @"kind" : item.representedObject}];
+}
+- (void)removeObject:(id)sender {
+    if (!_playing && _selection.length)
+        [_host send:@{@"type" : @"delete", @"selection" : _selection}];
+}
+- (void)picker:(NSString *)type save:(BOOL)save {
+    if (![self allowGameAction:type]) return;
+    if (([type isEqual:@"obj"] || [type isEqual:@"open"] || [type isEqual:@"assetImport"]) && _playing)
+        return;
+    if ([type isEqual:@"obj"] && !_selection.length) {
+        [self status:@"모델을 교체할 오브젝트를 선택하세요."];
+        return;
+    }
+    NSString *target = [_selection copy];
+    NSSavePanel *panel = save ? [NSSavePanel savePanel] : [NSOpenPanel openPanel];
+    panel.allowedFileTypes = @[ ([type isEqual:@"obj"] || [type isEqual:@"assetImport"]) ? @"obj"
+                                : [type isEqual:@"export"] ? @"html"
+                                                           : @"json" ];
+    if (save)
+        panel.nameFieldStringValue =
+            [NSString stringWithFormat:@"%@.%@", _projectName.length ? _projectName : @"Vibereal",
+                                       [type isEqual:@"export"] ? @"html" : @"vibereal.json"];
+    [panel beginSheetModalForWindow:_window
+                  completionHandler:^(NSModalResponse result) {
+                    if (result != NSModalResponseOK || !panel.URL || ![self allowGameAction:type]) return;
+                    if ([type isEqual:@"assetImport"]) {
+                        [self acceptImportPath:panel.URL.path];
+                    } else {
+                        [self->_host send:@{@"type" : type, @"path" : panel.URL.path, @"selection" : target}];
+                    }
+                  }];
+}
+- (void)openProject:(id)sender {
+    [self picker:@"open" save:NO];
+}
+- (void)saveProject:(id)sender {
+    [self picker:@"save" save:YES];
+}
+- (void)exportGame:(id)sender {
+    [self picker:@"export" save:YES];
+}
+- (void)acceptImportPath:(NSString *)path {
+    _assetSource.selectedSegment = 1;
+    [self showDock:2];
+    _importingAsset = YES;
+    [_host send:@{@"type":@"assetImport", @"path":path}];
+    [self status:@"모델을 가져오는 중입니다."];
+}
+- (void)importAsset:(id)sender {
+    [self picker:@"assetImport" save:NO];
+}
+- (void)importModel:(id)sender {
+    [self picker:@"obj" save:NO];
+}
+- (void)newProject:(id)sender {
+    if (_playing)
+        return;
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = @"새 프로젝트";
+    alert.informativeText = @"현재 프로젝트의 레벨과 공용 에셋을 보관하려면 먼저 프로젝트 파일로 저장하세요.";
+    NSPopUpButton *templates = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 0, 230, 27) pullsDown:NO];
+    [templates addItemsWithTitles:@[ @"솔바람 섬", @"노을 고개", @"서리 등대", @"물리 놀이터" ]];
+    alert.accessoryView = templates;
+    [alert addButtonWithTitle:@"만들기"];
+    [alert addButtonWithTitle:@"취소"];
+    [alert beginSheetModalForWindow:_window
+                  completionHandler:^(NSModalResponse r) {
+                    if (r == NSAlertFirstButtonReturn)
+                        [self->_host send:@{
+                            @"type" : @"new",
+                            @"template" :
+                                @[ @"grove", @"dusk", @"frost", @"physics" ][templates.indexOfSelectedItem]
+                        }];
+                  }];
+}
+- (void)field:(NSString *)key title:(NSString *)title value:(id)value inGrid:(NSMutableArray *)rows {
+    NSArray *options = choices(key);
+    NSControl *control;
+    if ([key isEqual:@"parentId"]) {
+        NSPopUpButton *pop = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+        NSMutableDictionary *objects = [NSMutableDictionary dictionary];
+        for (NSDictionary *object in _scene[@"objects"]) objects[object[@"id"]] = object;
+        NSMutableArray *parents = [NSMutableArray arrayWithObject:@{@"id":@"", @"name":@"없음 · 월드 기준"}];
+        for (NSDictionary *object in _scene[@"objects"]) {
+            NSString *identifier = object[@"id"];
+            NSMutableSet *visited = [NSMutableSet set];
+            BOOL allowed = YES;
+            while (identifier.length) {
+                if ([identifier isEqual:_current[@"id"]] || [visited containsObject:identifier]) {
+                    allowed = NO;
+                    break;
+                }
+                [visited addObject:identifier];
+                identifier = objects[identifier][@"parentId"];
+            }
+            if (allowed) [parents addObject:object];
+        }
+        for (NSDictionary *object in parents) {
+            NSString *title = [object[@"id"] length] ?
+                [NSString stringWithFormat:@"%@ · %@", object[@"name"], object[@"id"]] : object[@"name"];
+            NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:nil keyEquivalent:@""];
+            item.representedObject = object[@"id"];
+            [pop.menu addItem:item];
+            if ([item.representedObject isEqual:value ?: @""]) [pop selectItem:item];
+        }
+        pop.controlSize = NSControlSizeSmall;
+        pop.font = [NSFont systemFontOfSize:12];
+        pop.bezelStyle = NSBezelStyleTexturedRounded;
+        pop.cell.lineBreakMode = NSLineBreakByTruncatingTail;
+        [pop setContentCompressionResistancePriority:250 forOrientation:NSLayoutConstraintOrientationHorizontal];
+        pop.toolTip = @"부모가 있으면 위치·회전·크기는 부모 기준입니다. 부모를 바꿀 때 현재 로컬 값을 유지합니다.";
+        control = pop;
+    } else if (options) {
+        NSPopUpButton *pop = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+        for (NSString *option in options) {
+            [pop addItemWithTitle:choiceTitle(option)];
+            pop.lastItem.representedObject = option;
+        }
+        NSInteger idx = [options indexOfObject:value];
+        if (idx != NSNotFound)
+            [pop selectItemAtIndex:idx];
+        pop.controlSize = NSControlSizeSmall;
+        pop.font = [NSFont systemFontOfSize:12];
+        pop.bezelStyle = NSBezelStyleTexturedRounded;
+        control = pop;
+    } else {
+        NSTextField *field = [NSTextField textFieldWithString:value ? [value description] : @""];
+        field.controlSize = NSControlSizeSmall;
+        field.font = [NSFont systemFontOfSize:12];
+        field.bezelStyle = NSTextFieldRoundedBezel;
+        field.textColor = VRText();
+        control = field;
+    }
+    control.identifier = key;
+    if ([@[@"rx", @"ry", @"rz"] containsObject:key])
+        control.toolTip = @"로컬 XYZ 오일러 회전각(도), −360~360. 적용 버튼으로 저장합니다.";
+    if ([@[@"sx", @"sy", @"sz"] containsObject:key])
+        control.toolTip = @"균일 크기에 곱하는 축별 배율, 0.05~20. 기본값은 1입니다.";
+    [control setAccessibilityLabel:title];
+    control.enabled = !_playing;
+    _fields[key] = control;
+    NSTextField *caption = VRLabel(title, 12, NSFontWeightRegular);
+    caption.textColor = VRMuted();
+    [rows addObject:@[ caption, control ]];
+}
+- (void)section:(NSString *)title fields:(NSArray *)pairs values:(NSDictionary *)values {
+    NSStackView *section = VRStack(NSUserInterfaceLayoutOrientationVertical, 6);
+    [_inspector addArrangedSubview:section];
+    [section.widthAnchor constraintEqualToAnchor:_inspector.widthAnchor constant:-24].active = YES;
+    NSStackView *header = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
+    [section addArrangedSubview:header];
+    VRFullWidth(header, section);
+    NSTextField *heading = VRLabel(title, 11, NSFontWeightSemibold);
+    heading.textColor = VRMuted();
+    [header addArrangedSubview:heading];
+    NSView *rule = VRDivider(NO);
+    [header addArrangedSubview:rule];
+    [rule setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSMutableArray *rows = [NSMutableArray array];
+    for (NSArray *pair in pairs)
+        [self field:pair[0] title:pair[1] value:values[pair[0]] inGrid:rows];
+    NSGridView *grid = [NSGridView gridViewWithViews:rows];
+    grid.rowSpacing = 4;
+    grid.columnSpacing = 8;
+    [grid columnAtIndex:0].width = 63;
+    [grid columnAtIndex:0].xPlacement = NSGridCellPlacementLeading;
+    [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
+    [section addArrangedSubview:grid];
+    VRFullWidth(grid, section);
+}
+- (void)renderInspector {
+    for (NSView *v in [_inspector.arrangedSubviews copy]) {
+        [_inspector removeArrangedSubview:v];
+        [v removeFromSuperview];
+    }
+    _fields = [NSMutableDictionary dictionary];
+    _current = nil;
+    for (NSDictionary *obj in _scene[@"objects"]) {
+        if ([obj[@"id"] isEqual:_selection]) {
+            _current = obj;
+            break;
+        }
+    }
+    if (!_scene)
+        return;
+    NSString *type = VRString(_current[@"type"]);
+    NSString *displayKind = VRDisplayKind(_current);
+    NSStackView *identity = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 9);
+    unsigned color = _current ? 0x303a43 : 0x293a4c;
+    NSView *badge = VRPanel(color);
+    badge.layer.cornerRadius = 4;
+    [badge.widthAnchor constraintEqualToConstant:30].active = YES;
+    [badge.heightAnchor constraintEqualToConstant:30].active = YES;
+    VRFill(VRIconView(_current ? VRActorSymbol(displayKind) : @"globe", 15, _current ? VRActorColor(displayKind) : VRBlue(),
+                    20),
+         badge, NSEdgeInsetsMake(5, 5, 5, 5));
+    [identity addArrangedSubview:badge];
+    NSStackView *captions = VRStack(NSUserInterfaceLayoutOrientationVertical, 1);
+    [captions addArrangedSubview:VRLabel(_current ? VRString(_current[@"name"]) : VRString(_scene[@"name"]), 14,
+                                       NSFontWeightSemibold)];
+    NSTextField *subtitle = VRLabel(_current ? VRKindTitle(displayKind) : @"월드 설정", 10, NSFontWeightRegular);
+    subtitle.textColor = VRMuted();
+    [captions addArrangedSubview:subtitle];
+    [identity addArrangedSubview:captions];
+    [_inspector addArrangedSubview:identity];
+    [self addPrefabInspector];
+    if (_current) {
+        if ([type isEqual:@"entity"]) {
+            NSButton *components=[self action:@"컴포넌트 편집…" symbol:@"square.stack.3d.up" style:VRSubtleButton
+                target:@selector(editComponents:) hint:@"표시·충돌·감지 영역·플레이어 조작 구성"];
+            components.identifier=@"edit-components";components.enabled=!_playing && _componentCatalog!=nil;
+            [_inspector addArrangedSubview:components];
+        }
+        if ([type isEqual:@"gate"]) [self addPortalControlsForGate:_current];
+        [self section:@"액터" fields:@[ @[ @"name", @"이름" ], @[ @"color", @"색상" ] ] values:_current];
+        NSMutableDictionary *transform = [_current mutableCopy];
+        NSArray *rotation = [_current[@"rotation"] count] == 3 ? _current[@"rotation"] : @[@0,@0,@0];
+        NSArray *scale3 = [_current[@"scale3"] count] == 3 ? _current[@"scale3"] : @[@1,@1,@1];
+        for (NSUInteger i = 0; i < 3; ++i) {
+            transform[@[@"rx",@"ry",@"rz"][i]] = rotation[i];
+            transform[@[@"sx",@"sy",@"sz"][i]] = scale3[i];
+        }
+        [self section:@"트랜스폼 · 부모 기준"
+               fields:@[
+                   @[ @"parentId", @"부모" ], @[ @"x", @"위치 X" ], @[ @"y", @"위치 Y" ],
+                   @[ @"z", @"위치 Z" ], @[ @"scale", @"균일 크기" ]
+               ]
+               values:transform];
+        [self section:@"회전 · 도"
+               fields:@[@[@"rx",@"회전 X"],@[@"ry",@"회전 Y"],@[@"rz",@"회전 Z"]]
+               values:transform];
+        [self section:@"축별 크기 · 배율"
+               fields:@[@[@"sx",@"크기 X"],@[@"sy",@"크기 Y"],@[@"sz",@"크기 Z"]]
+               values:transform];
+        NSTextField *transformHelp = [NSTextField wrappingLabelWithString:
+            @"회전·축별 크기·부모가 있는 장면은 강체 물리로 실행합니다. 설정한 중력이 없으면 9.81을 사용합니다."];
+        transformHelp.font = [NSFont systemFontOfSize:10];
+        transformHelp.textColor = VRMuted();
+        [_inspector addArrangedSubview:transformHelp];
+        [transformHelp.widthAnchor constraintEqualToAnchor:_inspector.widthAnchor constant:-24].active = YES;
+        if ([@[ @"tree", @"rock", @"platform", @"lamp" ] containsObject:type]) {
+            NSDictionary *body = _current[@"body"] ?: @{
+                @"kind" : @"none",
+                @"shape" : @"box",
+                @"mass" : @1,
+                @"friction" : @.5,
+                @"bounce" : @.2
+            };
+            [self section:@"물리"
+                   fields:@[
+                       @[ @"kind", @"강체" ], @[ @"shape", @"충돌 모양" ], @[ @"mass", @"질량" ],
+                       @[ @"friction", @"마찰" ], @[ @"bounce", @"반발력" ]
+                   ]
+                   values:body];
+        }
+        NSString *modelName = VRString(_current[@"model"][@"name"]);
+        if (_current[@"assetId"]) {
+            for (NSDictionary *asset in _scene[@"assets"]) {
+                if ([asset[@"id"] isEqual:_current[@"assetId"]]) {
+                    modelName = [NSString stringWithFormat:@"프로젝트 에셋 · %@", VRString(asset[@"name"])];
+                    break;
+                }
+            }
+        }
+        if (modelName.length)
+            [_inspector addArrangedSubview:VRLabel(modelName, 11, NSFontWeightRegular)];
+        VRActionButton *import = [self action:@"OBJ 모델 가져오기…"
+                                       symbol:@"square.and.arrow.down"
+                                        style:VRSubtleButton
+                                       target:@selector(importModel:)
+                                         hint:@"선택한 액터의 외형 교체"];
+        import.enabled = !_playing;
+        [_inspector addArrangedSubview:import];
+        if (_current[@"model"] || _current[@"assetId"]) {
+            NSButton *reset = [self action:@"기본 모델 복원"
+                                    symbol:@"arrow.uturn.backward"
+                                     style:VRSubtleButton
+                                    target:@selector(resetModel:)
+                                      hint:@"기본 모델 복원"];
+            reset.enabled = !_playing;
+            [_inspector addArrangedSubview:reset];
+        }
+        NSButton *remove = [self action:@"액터 삭제"
+                                 symbol:@"trash"
+                                  style:VRSubtleButton
+                                 target:@selector(removeObject:)
+                                   hint:@"선택한 액터 삭제"];
+        remove.enabled = !_playing && ![type isEqual:@"player"];
+        [_inspector addArrangedSubview:remove];
+    } else {
+        NSButton *behavior=[self action:@"레벨 행동·변수…" symbol:@"arrow.triangle.branch" style:VRSubtleButton
+            target:@selector(editLogic:) hint:@"이벤트·조건·행동과 게임·레벨·엔티티 변수 편집"];
+        behavior.identifier=@"edit-logic";behavior.enabled=!_playing && _componentCatalog!=nil;
+        [_inspector addArrangedSubview:behavior];
+        NSNumber *speed=_scene[@"speed"] ?: @4;
+        for(NSDictionary *actor in _scene[@"objects"])
+            if(actor[@"components"][@"controller"]) speed=actor[@"components"][@"controller"][@"speed"] ?: speed;
+        NSDictionary *data = @{
+            @"name" : _scene[@"name"] ?: @"",
+            @"theme" : _scene[@"theme"] ?: @"grove",
+            @"mode" : _scene[@"rules"][@"mode"] ?: @"collect",
+            @"seconds" : _scene[@"rules"][@"seconds"] ?: @60,
+            @"goal" : _scene[@"goal"] ?: @0,
+            @"speed" : speed,
+            @"gravity" : _scene[@"physics"][@"gravity"] ?: @""
+        };
+        [self section:@"레벨" fields:@[ @[ @"name", @"이름" ], @[ @"theme", @"테마" ] ] values:data];
+        [self section:@"게임 규칙"
+               fields:@[
+                   @[ @"mode", @"모드" ], @[ @"seconds", @"제한 시간" ], @[ @"goal", @"수집 목표" ],
+                   @[ @"speed", @"이동 속도" ]
+               ]
+               values:data];
+        [self section:@"물리" fields:@[ @[ @"gravity", @"중력" ] ] values:data];
+    }
+}
+- (void)resetModel:(id)sender {
+    if (_playing || !_current)
+        return;
+    [_host send:@{@"type" : @"resetModel", @"selection" : _current[@"id"]}];
+}
+- (void)apply:(id)sender {
+    if (_playing)
+        return;
+    NSMutableDictionary *values = [NSMutableDictionary dictionary];
+    for (NSString *key in _fields) {
+        NSControl *field = _fields[key];
+        if ([field isKindOfClass:NSPopUpButton.class]) {
+            values[key] = [(NSPopUpButton *)field selectedItem].representedObject;
+            continue;
+        }
+        NSString *v = [field.stringValue
+            stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if ([key isEqual:@"name"] || [key isEqual:@"color"]) {
+            values[key] = v;
+            continue;
+        }
+        if (!v.length && [key isEqual:@"gravity"])
+            continue;
+        NSScanner *scan = [NSScanner scannerWithString:v];
+        double n;
+        if (![scan scanDouble:&n] || !scan.isAtEnd || !isfinite(n)) {
+            [self status:[NSString stringWithFormat:@"%@ 값을 숫자로 입력하세요.", field.accessibilityLabel]];
+            return;
+        }
+        if ([key isEqual:@"seconds"] || [key isEqual:@"goal"]) {
+            NSInteger min = [key isEqual:@"seconds"] ? 5 : 0;
+            NSInteger max = [key isEqual:@"seconds"] ? 600 : 0;
+            if ([key isEqual:@"goal"])
+                for (NSDictionary *o in _scene[@"objects"])
+                    if ([o[@"type"] isEqual:@"crystal"])
+                        max++;
+            if (n != trunc(n) || n < min || n > max) {
+                [self status:[NSString stringWithFormat:@"%@ 값을 %ld~%ld 사이 정수로 입력하세요.",
+                                                        field.accessibilityLabel, (long)min, (long)max]];
+                return;
+            }
+        }
+        values[key] = @(n);
+    }
+    if (!_current) {
+        values[@"type"] = @"project";
+        [_host send:values];
+        return;
+    }
+    NSMutableDictionary *obj = [_current mutableCopy];
+    for (NSString *key in @[ @"name", @"x", @"y", @"z", @"scale" ])
+        obj[key] = values[key];
+    NSArray *rotation = @[values[@"rx"],values[@"ry"],values[@"rz"]];
+    NSArray *scale3 = @[values[@"sx"],values[@"sy"],values[@"sz"]];
+    if ([rotation[0] doubleValue] || [rotation[1] doubleValue] || [rotation[2] doubleValue])
+        obj[@"rotation"] = rotation;
+    else
+        [obj removeObjectForKey:@"rotation"];
+    if ([scale3[0] doubleValue] != 1 || [scale3[1] doubleValue] != 1 || [scale3[2] doubleValue] != 1)
+        obj[@"scale3"] = scale3;
+    else
+        [obj removeObjectForKey:@"scale3"];
+    if ([values[@"parentId"] length])
+        obj[@"parentId"] = values[@"parentId"];
+    else
+        [obj removeObjectForKey:@"parentId"];
+    if ([values[@"color"] length])
+        obj[@"color"] = values[@"color"];
+    else
+        [obj removeObjectForKey:@"color"];
+    if (!values[@"kind"] || [values[@"kind"] isEqual:@"none"])
+        [obj removeObjectForKey:@"body"];
+    else
+        obj[@"body"] = @{
+            @"kind" : values[@"kind"],
+            @"shape" : values[@"shape"],
+            @"mass" : values[@"mass"],
+            @"friction" : values[@"friction"],
+            @"bounce" : values[@"bounce"]
+        };
+    [_host send:@{@"type" : @"update", @"object" : obj}];
+}
+- (NSPopUpButton *)popup:(NSArray *)labels keys:(NSArray *)keys value:(NSString *)value {
+    NSPopUpButton *p = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+    for (NSUInteger i = 0; i < keys.count; i++) {
+        [p addItemWithTitle:labels[i]];
+        p.lastItem.representedObject = keys[i];
+        if ([keys[i] isEqual:value])
+            [p selectItem:p.lastItem];
+    }
+    return p;
+}
+- (void)preferences:(id)sender {
+    if (_window.attachedSheet)
+        return;
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = @"스튜디오 설정";
+    alert.informativeText =
+        @"OpenAI 키는 macOS 키체인에 저장됩니다. 키 입력란을 비워 두면 저장된 키를 사용합니다.";
+    NSPopUpButton *provider = [self popup:@[ @"로컬 명령", @"OpenAI", @"Ollama" ]
+                                     keys:@[ @"local", @"openai", @"ollama" ]
+                                    value:VRString(_settings[@"provider"])];
+    NSTextField *model = [NSTextField textFieldWithString:VRString(_settings[@"model"])];
+    model.placeholderString = @"예: gpt-4.1-mini 또는 llama3.2";
+    NSTextField *endpoint = [NSTextField textFieldWithString:VRString(_settings[@"endpoint"])];
+    endpoint.placeholderString = @"http://localhost:11434";
+    NSSecureTextField *secret = [NSSecureTextField new];
+    secret.placeholderString = [_settings[@"hasKey"] boolValue] ? @"저장된 키 있음" : @"새 OpenAI API 키";
+    NSButton *clear = [NSButton checkboxWithTitle:@"저장된 키 삭제" target:nil action:nil];
+    NSPopUpButton *gpu = [self popup:@[ @"자동", @"Metal", @"OpenGL" ]
+                                keys:@[ @"auto", @"metal", @"opengl" ]
+                               value:_desiredBackend.lowercaseString];
+    gpu.enabled = !_playing && !_viewport.hasRuntimeCatalog;
+    gpu.toolTip = @"플레이와 메시 준비를 마친 뒤 그래픽 API를 바꿀 수 있습니다.";
+    if (!gpu.enabled) alert.informativeText = [alert.informativeText stringByAppendingString:
+        @"\n그래픽 API는 플레이와 메시 준비를 마친 뒤 바꿀 수 있습니다."];
+    NSButton *test = [self button:@"저장된 연결 확인" action:@selector(testSettings:)];
+    _prefStatus = VRLabel(@"", 11, NSFontWeightRegular);
+    _prefStatus.maximumNumberOfLines = 2;
+    _prefStatus.lineBreakMode = NSLineBreakByWordWrapping;
+    _prefControls = @{
+        @"provider" : provider,
+        @"model" : model,
+        @"endpoint" : endpoint,
+        @"secret" : secret,
+        @"clear" : clear,
+        @"gpu" : gpu
+    };
+    provider.target = self;
+    provider.action = @selector(providerChanged:);
+    [self providerChanged:nil];
+    NSGridView *grid = [NSGridView gridViewWithViews:@[
+        @[ VRLabel(@"AI 제공자", 12, NSFontWeightMedium), provider ],
+        @[ VRLabel(@"모델", 12, NSFontWeightMedium), model ],
+        @[ VRLabel(@"Ollama 주소", 12, NSFontWeightMedium), endpoint ],
+        @[ VRLabel(@"API 키", 12, NSFontWeightMedium), secret ], @[ [NSGridCell emptyContentView], clear ],
+        @[ VRLabel(@"그래픽 API", 12, NSFontWeightMedium), gpu ], @[ [NSGridCell emptyContentView], test ],
+        @[ [NSGridCell emptyContentView], _prefStatus ]
+    ]];
+    grid.rowSpacing = 8;
+    grid.columnSpacing = 12;
+    grid.frame = NSMakeRect(0, 0, 415, 242);
+    [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
+    alert.accessoryView = grid;
+    [alert addButtonWithTitle:@"저장"];
+    [alert addButtonWithTitle:@"취소"];
+    [alert beginSheetModalForWindow:_window
+                  completionHandler:^(NSModalResponse r) {
+                    if (r == NSAlertFirstButtonReturn)
+                        [self->_host send:@{
+                            @"type" : @"settings",
+                            @"provider" : provider.selectedItem.representedObject,
+                            @"model" : model.stringValue,
+                            @"endpoint" : endpoint.stringValue,
+                            @"apiKey" : secret.stringValue,
+                            @"clearKey" : @(clear.state == NSControlStateValueOn),
+                            @"backend" : gpu.selectedItem.representedObject
+                        }];
+                    secret.stringValue = @"";
+                    self->_prefControls = nil;
+                    self->_prefStatus = nil;
+                  }];
+}
+- (void)providerChanged:(id)sender {
+    NSString *provider = [(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject;
+    BOOL cloud = [provider isEqual:@"openai"], local = [provider isEqual:@"local"];
+    NSTextField *model = _prefControls[@"model"], *endpoint = _prefControls[@"endpoint"],
+                *secret = _prefControls[@"secret"];
+    NSButton *clear = _prefControls[@"clear"];
+    model.enabled = !local;
+    endpoint.enabled = [provider isEqual:@"ollama"];
+    secret.enabled = clear.enabled = cloud;
+    if (sender) {
+        BOOL same = [provider isEqual:_settings[@"provider"]];
+        model.stringValue = same    ? VRString(_settings[@"model"])
+                            : cloud ? @"gpt-4o-mini"
+                            : local ? @""
+                                    : @"qwen2.5:7b";
+        endpoint.stringValue = same    ? VRString(_settings[@"endpoint"])
+                               : cloud ? @"https://api.openai.com/v1"
+                               : local ? @""
+                                       : @"http://127.0.0.1:11434";
+    }
+    if (!cloud) {
+        secret.stringValue = @"";
+        clear.state = NSControlStateValueOff;
+    }
+}
+- (void)help:(id)sender {
+    [self send:@"help"];
+}
+- (void)licenses:(id)sender {
+    [self send:@"licenses"];
+}
+- (void)document:(NSString *)title text:(NSString *)content {
+    if (!_documentWindow) {
+        _documentWindow =
+            [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 670, 590)
+                                        styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                                                  NSWindowStyleMaskResizable
+                                          backing:NSBackingStoreBuffered
+                                            defer:NO];
+        _documentWindow.releasedWhenClosed = NO;
+        [_documentWindow center];
+        NSScrollView *sc = [NSScrollView new];
+        sc.hasVerticalScroller = YES;
+        VRFill(sc, _documentWindow.contentView, NSEdgeInsetsZero);
+        NSTextView *text = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 650, 550)];
+        text.editable = NO;
+        text.selectable = YES;
+        text.richText = NO;
+        text.font = [NSFont systemFontOfSize:14];
+        text.textContainerInset = NSMakeSize(18, 18);
+        text.autoresizingMask = NSViewWidthSizable;
+        text.verticallyResizable = YES;
+        text.horizontallyResizable = NO;
+        text.textContainer.widthTracksTextView = YES;
+        sc.documentView = text;
+    }
+    NSScrollView *sc = _documentWindow.contentView.subviews.firstObject;
+    NSTextView *text = (NSTextView *)sc.documentView;
+    text.string = content;
+    [text scrollRangeToVisible:NSMakeRange(0, 0)];
+    _documentWindow.title = title;
+    [_documentWindow makeKeyAndOrderFront:nil];
+}
+- (void)testSettings:(id)sender {
+    [self send:@"testSettings"];
+    [self status:@"저장된 연결을 확인하고 있습니다."];
+}
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
+    return YES;
+}
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
+    if(_releaseEditor && ![_releaseEditor closeIfPermitted])return NSTerminateCancel;
+    if(_gameUIDesigner && ![_gameUIDesigner closeIfPermitted])return NSTerminateCancel;
+    if(_connectionFailed || _smoke)return NSTerminateNow;
+    if(!_terminating) {
+        _terminating=YES;
+        [_graphicsRecovery close];
+        [_viewport closeRuntime];
+        _viewport.inputChanged=nil;[_viewport clearKeys:YES];
+        [_host finish:^{[NSApp replyToApplicationShouldTerminate:YES];}];
+    }
+    return NSTerminateLater;
+}
+- (void)windowWillClose:(NSNotification *)n {
+    if(n.object==_window)[NSApp terminate:nil];
+}
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+    if(sender==_window && _releaseEditor && ![_releaseEditor closeIfPermitted])return NO;
+    return sender!=_window || !_gameUIDesigner || [_gameUIDesigner closeIfPermitted];
+}
+- (void)windowDidResignKey:(NSNotification *)n {
+    [_viewport clearKeys:YES];
+}
+- (void)windowDidBecomeKey:(NSNotification *)n {
+    [_viewport clearKeys:NO];
+}
+- (void)smoke {
+    if (!_viewport.backend) {
+        fprintf(stdout, "{\"type\":\"smoke\",\"window\":true,\"drawn\":false}\n");
+        fflush(stdout);
+        exit(1);
+    }
+    NSString *backend = _viewport.backend;
+    _viewport.probe = ^(BOOL passed) {
+      printf("{\"type\":\"smoke\",\"backend\":\"%s\",\"window\":true,\"drawn\":%s}\n", backend.UTF8String,
+             passed ? "true" : "false");
+      fflush(stdout);
+      exit(passed ? 0 : 1);
+    };
+    const float vertices[] = {-20, 0, -15, 1, 0, 0, 20, 0, -15, 1, 0, 0, 0, 0, 25, 1, 0, 0};
+    NSData *tri = [NSData dataWithBytes:vertices length:sizeof(vertices)];
+    [_viewport setParts:@[ @{@"id" : @"", @"bytes" : tri} ]];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+      fprintf(stderr, "Native viewport readback timed out.\n");
+      exit(2);
+    });
+}
+@end

@@ -1,0 +1,5727 @@
+{
+  "format": 1,
+  "scope": "Canonical JSON fixtures for the internal lifecycle registry only; no physics/behavior/render integration claim.",
+  "cases": [
+    {
+      "name": "hierarchy-controller-lifetime-and-weak-references",
+      "config": {
+        "session": "fixture_run",
+        "levelId": "room_a",
+        "catalog": [
+          {
+            "id": "plain",
+            "controller": false
+          },
+          {
+            "id": "controller",
+            "controller": true
+          }
+        ],
+        "actors": [
+          {
+            "id": "anchor",
+            "prototypeId": "plain",
+            "active": true
+          },
+          {
+            "id": "hero",
+            "prototypeId": "controller",
+            "active": true
+          },
+          {
+            "id": "off",
+            "prototypeId": "plain",
+            "active": false
+          },
+          {
+            "id": "reserve",
+            "prototypeId": "controller",
+            "active": true,
+            "parentId": "off"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "operation": {
+            "type": "initial"
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 0,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "hero",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "spawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              },
+              {
+                "prototypeId": "plain",
+                "parentIndex": 2
+              },
+              {
+                "prototypeId": "plain",
+                "parentIndex": 0
+              }
+            ],
+            "parent": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "anchor",
+              "generation": 0
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 1
+            },
+            "added": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              }
+            ],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 1,
+              "nextGeneration": 2,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "hero",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "rt_1_0",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "anchor"
+                },
+                {
+                  "id": "rt_1_1",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_2"
+                },
+                {
+                  "id": "rt_1_2",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 1,
+            "nextGeneration": 2,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "hero",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_1",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "active",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 1
+            },
+            "value": false
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [],
+            "activated": [],
+            "deactivated": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              }
+            ],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 2,
+              "nextGeneration": 2,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "hero",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "rt_1_0",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": false,
+                  "parentId": "anchor"
+                },
+                {
+                  "id": "rt_1_1",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_2"
+                },
+                {
+                  "id": "rt_1_2",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 2,
+            "nextGeneration": 2,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "hero",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": false,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_1",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "spawn",
+            "nodes": [
+              {
+                "prototypeId": "controller"
+              }
+            ],
+            "parent": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 1
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_2_0",
+              "generation": 2
+            },
+            "added": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              }
+            ],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 3,
+              "nextGeneration": 3,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "hero",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "rt_1_0",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": false,
+                  "parentId": "anchor"
+                },
+                {
+                  "id": "rt_1_1",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_2"
+                },
+                {
+                  "id": "rt_1_2",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                },
+                {
+                  "id": "rt_2_0",
+                  "generation": 2,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 3,
+            "nextGeneration": 3,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "hero",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": false,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_1",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_2_0",
+                "generation": 2,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "rt_1_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": true,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "rejectActive",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 1
+            },
+            "value": true
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 3,
+            "nextGeneration": 3,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "hero",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": false,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_1",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_2_0",
+                "generation": 2,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "rt_1_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": true,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "hero",
+              "generation": 0
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 4,
+              "nextGeneration": 3,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "rt_1_0",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": false,
+                  "parentId": "anchor"
+                },
+                {
+                  "id": "rt_1_1",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_2"
+                },
+                {
+                  "id": "rt_1_2",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                },
+                {
+                  "id": "rt_2_0",
+                  "generation": 2,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 4,
+            "nextGeneration": 3,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": false,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_1",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_2_0",
+                "generation": 2,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "rt_1_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": true,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "active",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 1
+            },
+            "value": true
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [],
+            "activated": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              }
+            ],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 5,
+              "nextGeneration": 3,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "rt_1_0",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "anchor"
+                },
+                {
+                  "id": "rt_1_1",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_2"
+                },
+                {
+                  "id": "rt_1_2",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                },
+                {
+                  "id": "rt_2_0",
+                  "generation": 2,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 5,
+            "nextGeneration": 3,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_1",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_2_0",
+                "generation": 2,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "rt_1_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_1",
+              "generation": 1
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 6,
+              "nextGeneration": 3,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "rt_1_0",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "anchor"
+                },
+                {
+                  "id": "rt_1_2",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                },
+                {
+                  "id": "rt_2_0",
+                  "generation": 2,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 6,
+            "nextGeneration": 3,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_2_0",
+                "generation": 2,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "rt_1_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "spawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              }
+            ],
+            "parent": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_2",
+              "generation": 1
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_3_0",
+              "generation": 3
+            },
+            "added": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              }
+            ],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 7,
+              "nextGeneration": 4,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "rt_1_0",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "anchor"
+                },
+                {
+                  "id": "rt_1_2",
+                  "generation": 1,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                },
+                {
+                  "id": "rt_2_0",
+                  "generation": 2,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "rt_1_0"
+                },
+                {
+                  "id": "rt_3_0",
+                  "generation": 3,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_1_2"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 7,
+            "nextGeneration": 4,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "anchor"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_2_0",
+                "generation": 2,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_3_0",
+                "generation": 3,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "restoreReordered"
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 7,
+            "nextGeneration": 4,
+            "actors": [
+              {
+                "id": "rt_3_0",
+                "generation": 3,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_2"
+              },
+              {
+                "id": "rt_2_0",
+                "generation": 2,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_1_2",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_1_0"
+              },
+              {
+                "id": "rt_1_0",
+                "generation": 1,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "anchor"
+              },
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 1
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 8,
+              "nextGeneration": 4,
+              "actors": [
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 8,
+            "nextGeneration": 4,
+            "actors": [
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 1
+            }
+          },
+          "result": {
+            "changed": false,
+            "rootRef": null,
+            "added": [],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 8,
+              "nextGeneration": 4,
+              "actors": [
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 8,
+            "nextGeneration": 4,
+            "actors": [
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "spawn",
+            "nodes": [
+              {
+                "prototypeId": "controller"
+              }
+            ],
+            "parent": null
+          },
+          "result": {
+            "changed": true,
+            "rootRef": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_4_0",
+              "generation": 4
+            },
+            "added": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              }
+            ],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 9,
+              "nextGeneration": 5,
+              "actors": [
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "rt_4_0",
+                  "generation": 4,
+                  "prototypeId": "controller",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 9,
+            "nextGeneration": 5,
+            "actors": [
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "rt_4_0",
+                "generation": 4,
+                "prototypeId": "controller",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "rejectActive",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "off",
+              "generation": 0
+            },
+            "value": true
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 9,
+            "nextGeneration": 5,
+            "actors": [
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "rt_4_0",
+                "generation": 4,
+                "prototypeId": "controller",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_4_0",
+              "generation": 4
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 10,
+              "nextGeneration": 5,
+              "actors": [
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": false
+                },
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 10,
+            "nextGeneration": 5,
+            "actors": [
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": false
+              },
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "active",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "off",
+              "generation": 0
+            },
+            "value": true
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [],
+            "activated": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              }
+            ],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 11,
+              "nextGeneration": 5,
+              "actors": [
+                {
+                  "id": "reserve",
+                  "generation": 0,
+                  "prototypeId": "controller",
+                  "active": true,
+                  "parentId": "off"
+                },
+                {
+                  "id": "off",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 11,
+            "nextGeneration": 5,
+            "actors": [
+              {
+                "id": "reserve",
+                "generation": 0,
+                "prototypeId": "controller",
+                "active": true,
+                "parentId": "off"
+              },
+              {
+                "id": "off",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "hero",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "off",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "reserve",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_1",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_2",
+                "generation": 1
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_0",
+                "generation": 2
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        }
+      ],
+      "coalescedTransitions": [
+        {
+          "from": 0,
+          "to": 15,
+          "valid": true
+        },
+        {
+          "from": 1,
+          "to": 9,
+          "valid": true
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "valid": true
+        },
+        {
+          "from": 5,
+          "to": 1,
+          "valid": false
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "valid": true
+        }
+      ]
+    },
+    {
+      "name": "authored-rt-id-collision-even-after-deletion",
+      "config": {
+        "session": "fixture_run",
+        "levelId": "room_a",
+        "catalog": [
+          {
+            "id": "plain",
+            "controller": false
+          },
+          {
+            "id": "controller",
+            "controller": true
+          }
+        ],
+        "actors": [
+          {
+            "id": "rt_1_0",
+            "prototypeId": "plain",
+            "active": true
+          },
+          {
+            "id": "rt_2_1",
+            "prototypeId": "plain",
+            "active": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "operation": {
+            "type": "initial"
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 0,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "rt_1_0",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "rt_2_1",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_1",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_1_0",
+              "generation": 0
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 0
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 1,
+              "nextGeneration": 1,
+              "actors": [
+                {
+                  "id": "rt_2_1",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 1,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "rt_2_1",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_1",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_2_1",
+              "generation": 0
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_1",
+                "generation": 0
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 2,
+              "nextGeneration": 1,
+              "actors": []
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 2,
+            "nextGeneration": 1,
+            "actors": []
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_1",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "spawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              },
+              {
+                "prototypeId": "plain",
+                "parentIndex": 0
+              }
+            ],
+            "parent": null
+          },
+          "result": {
+            "changed": true,
+            "rootRef": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_3_0",
+              "generation": 3
+            },
+            "added": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_1",
+                "generation": 3
+              }
+            ],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 3,
+              "nextGeneration": 4,
+              "actors": [
+                {
+                  "id": "rt_3_0",
+                  "generation": 3,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "rt_3_1",
+                  "generation": 3,
+                  "prototypeId": "plain",
+                  "active": true,
+                  "parentId": "rt_3_0"
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 3,
+            "nextGeneration": 4,
+            "actors": [
+              {
+                "id": "rt_3_0",
+                "generation": 3,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "rt_3_1",
+                "generation": 3,
+                "prototypeId": "plain",
+                "active": true,
+                "parentId": "rt_3_0"
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_1",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_1",
+                "generation": 3
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_3_0",
+              "generation": 3
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_1",
+                "generation": 3
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 4,
+              "nextGeneration": 4,
+              "actors": []
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 4,
+            "nextGeneration": 4,
+            "actors": []
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_1",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_1",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "spawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              }
+            ],
+            "parent": null
+          },
+          "result": {
+            "changed": true,
+            "rootRef": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_4_0",
+              "generation": 4
+            },
+            "added": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              }
+            ],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 5,
+              "nextGeneration": 5,
+              "actors": [
+                {
+                  "id": "rt_4_0",
+                  "generation": 4,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 5,
+            "nextGeneration": 5,
+            "actors": [
+              {
+                "id": "rt_4_0",
+                "generation": 4,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_1_0",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2_1",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_0",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_3_1",
+                "generation": 3
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_4_0",
+                "generation": 4
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        }
+      ],
+      "coalescedTransitions": [
+        {
+          "from": 0,
+          "to": 5,
+          "valid": true
+        }
+      ]
+    },
+    {
+      "name": "generation-exhaustion-weak-ref-max-safe",
+      "config": {
+        "session": "fixture_run",
+        "levelId": "room_a",
+        "catalog": [
+          {
+            "id": "plain",
+            "controller": false
+          },
+          {
+            "id": "controller",
+            "controller": true
+          }
+        ],
+        "actors": [
+          {
+            "id": "anchor",
+            "prototypeId": "plain",
+            "active": true
+          }
+        ]
+      },
+      "initialSnapshot": {
+        "session": "fixture_run",
+        "levelId": "room_a",
+        "revision": 0,
+        "nextGeneration": 9007199254740990,
+        "actors": [
+          {
+            "id": "anchor",
+            "generation": 0,
+            "prototypeId": "plain",
+            "active": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "operation": {
+            "type": "initial"
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 0,
+            "nextGeneration": 9007199254740990,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "spawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              }
+            ],
+            "parent": null
+          },
+          "result": {
+            "changed": true,
+            "rootRef": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_2gosa7pa2gu_0",
+              "generation": 9007199254740990
+            },
+            "added": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990
+              }
+            ],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 1,
+              "nextGeneration": 9007199254740991,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                },
+                {
+                  "id": "rt_2gosa7pa2gu_0",
+                  "generation": 9007199254740990,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 1,
+            "nextGeneration": 9007199254740991,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "rejectSpawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              }
+            ],
+            "parent": null
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 1,
+            "nextGeneration": 9007199254740991,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              },
+              {
+                "id": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "rt_2gosa7pa2gu_0",
+              "generation": 9007199254740990
+            }
+          },
+          "result": {
+            "changed": true,
+            "rootRef": null,
+            "added": [],
+            "removed": [
+              {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990
+              }
+            ],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 2,
+              "nextGeneration": 9007199254740991,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 2,
+            "nextGeneration": 9007199254740991,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "rejectSpawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              }
+            ],
+            "parent": null
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 2,
+            "nextGeneration": 9007199254740991,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "rt_2gosa7pa2gu_0",
+                "generation": 9007199254740990
+              },
+              "exists": false,
+              "active": false
+            }
+          ]
+        }
+      ],
+      "coalescedTransitions": [
+        {
+          "from": 0,
+          "to": 4,
+          "valid": true
+        }
+      ]
+    },
+    {
+      "name": "revision-exhaustion-allows-only-noop",
+      "config": {
+        "session": "fixture_run",
+        "levelId": "room_a",
+        "catalog": [
+          {
+            "id": "plain",
+            "controller": false
+          },
+          {
+            "id": "controller",
+            "controller": true
+          }
+        ],
+        "actors": [
+          {
+            "id": "anchor",
+            "prototypeId": "plain",
+            "active": true
+          }
+        ]
+      },
+      "initialSnapshot": {
+        "session": "fixture_run",
+        "levelId": "room_a",
+        "revision": 9007199254740991,
+        "nextGeneration": 1,
+        "actors": [
+          {
+            "id": "anchor",
+            "generation": 0,
+            "prototypeId": "plain",
+            "active": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "operation": {
+            "type": "initial"
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 9007199254740991,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "active",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "anchor",
+              "generation": 0
+            },
+            "value": true
+          },
+          "result": {
+            "changed": false,
+            "rootRef": null,
+            "added": [],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 9007199254740991,
+              "nextGeneration": 1,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 9007199254740991,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "destroy",
+            "target": null
+          },
+          "result": {
+            "changed": false,
+            "rootRef": null,
+            "added": [],
+            "removed": [],
+            "activated": [],
+            "deactivated": [],
+            "snapshot": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "revision": 9007199254740991,
+              "nextGeneration": 1,
+              "actors": [
+                {
+                  "id": "anchor",
+                  "generation": 0,
+                  "prototypeId": "plain",
+                  "active": true
+                }
+              ]
+            }
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 9007199254740991,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "rejectActive",
+            "target": {
+              "session": "fixture_run",
+              "levelId": "room_a",
+              "actorId": "anchor",
+              "generation": 0
+            },
+            "value": false
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 9007199254740991,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        },
+        {
+          "operation": {
+            "type": "rejectSpawn",
+            "nodes": [
+              {
+                "prototypeId": "plain"
+              }
+            ],
+            "parent": null
+          },
+          "snapshot": {
+            "session": "fixture_run",
+            "levelId": "room_a",
+            "revision": 9007199254740991,
+            "nextGeneration": 1,
+            "actors": [
+              {
+                "id": "anchor",
+                "generation": 0,
+                "prototypeId": "plain",
+                "active": true
+              }
+            ]
+          },
+          "references": [
+            {
+              "ref": null,
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "missing",
+                "generation": 9007199254740991
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "old_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_b",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": false,
+              "active": false
+            },
+            {
+              "ref": {
+                "session": "fixture_run",
+                "levelId": "room_a",
+                "actorId": "anchor",
+                "generation": 0
+              },
+              "exists": true,
+              "active": true
+            }
+          ]
+        }
+      ],
+      "coalescedTransitions": [
+        {
+          "from": 0,
+          "to": 4,
+          "valid": true
+        }
+      ]
+    }
+  ]
+}

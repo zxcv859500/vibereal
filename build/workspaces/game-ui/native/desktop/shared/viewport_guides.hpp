@@ -1,0 +1,95 @@
+#pragma once
+#include "viewport_camera.hpp"
+#include <vector>
+
+namespace editorview {
+struct Vertex {
+    Vec p, color;
+};
+static_assert(sizeof(Vertex) == 6 * sizeof(float), "Native vertex layout must match mesh buffers");
+using Vertices = std::vector<Vertex>;
+
+inline Vec horizonColor(std::string_view theme) {
+    if (theme == "dusk")
+        return {.81f, .67f, .64f};
+    if (theme == "frost")
+        return {.80f, .86f, .90f};
+    return {.72f, .81f, .80f};
+}
+inline Vertices sky(std::string_view theme) {
+    const Vec middle = horizonColor(theme);
+    const Vec top = theme == "dusk"    ? Vec{.40f, .39f, .55f}
+                    : theme == "frost" ? Vec{.49f, .66f, .76f}
+                                       : Vec{.44f, .62f, .68f};
+    const Vec bottom = theme == "dusk"    ? Vec{.55f, .49f, .57f}
+                       : theme == "frost" ? Vec{.57f, .69f, .75f}
+                                          : Vec{.53f, .68f, .69f};
+    Vertices result;
+    for (int i = 0; i < 2; i++) {
+        const float y = float(i) - 1;
+        const Vec a = i == 0 ? bottom : middle, b = i == 0 ? middle : top;
+        const Vertex tl{{-1, y + 1, 1}, b}, tr{{1, y + 1, 1}, b}, bl{{-1, y, 1}, a}, br{{1, y, 1}, a};
+        result.insert(result.end(), {bl, br, tr, bl, tr, tl});
+    }
+    return result;
+}
+inline Vertices selectionCorners(const Bounds &b) {
+    Vertices lines;
+    if (!b.valid)
+        return lines;
+    const Vec color{1.f, .70f, .20f};
+    for (int i = 0; i < 8; i++) {
+        Vec p{};
+        for (int k = 0; k < 3; k++)
+            p[k] = (i & (1 << k)) ? b.hi[k] + .045f : b.lo[k] - .045f;
+        for (int k = 0; k < 3; k++) {
+            Vec q = p;
+            const float segment = std::clamp((b.hi[k] - b.lo[k]) * .23f, .06f, .6f);
+            q[k] += (i & (1 << k)) ? -segment : segment;
+            lines.push_back({p, color});
+            lines.push_back({q, color});
+        }
+    }
+    return lines;
+}
+// Axis letters and ticks are screen-space native GPU lines. They remain readable
+// in orthographic views, independent of the active scene's units and zoom.
+inline Vertices axesGuide(const Camera &cam, float width, float height) {
+    Vertices lines;
+    if (width < 140 || height < 100)
+        return lines;
+    const Axes a = cam.axes();
+    const Vec colors[] = {{1, .46f, .43f}, {.52f, .89f, .46f}, {.43f, .70f, 1}};
+    auto line = [&](float x, float y, float x2, float y2, Vec col) {
+        lines.push_back({{2 * x / width - 1, 2 * y / height - 1, -.99f}, col});
+        lines.push_back({{2 * x2 / width - 1, 2 * y2 / height - 1, -.99f}, col});
+    };
+    // Paint the farthest axis first when two projected directions coincide.
+    int order[] = {0, 1, 2};
+    std::sort(order, order + 3, [&](int lhs, int rhs) { return a.back[lhs] < a.back[rhs]; });
+    for (int k : order) {
+        float dx = a.right[k], dy = a.up[k];
+        if (dx * dx + dy * dy < .02f)
+            continue;
+        float x = 38 + dx * 24, y = 37 + dy * 24;
+        line(38, 37, x, y, colors[k]);
+        x += dx * 6;
+        y += dy * 6;
+        if (k == 0) {
+            line(x - 2, y - 3, x + 2, y + 3, colors[k]);
+            line(x + 2, y - 3, x - 2, y + 3, colors[k]);
+        }
+        if (k == 1) {
+            line(x - 2, y + 3, x, y, colors[k]);
+            line(x + 2, y + 3, x, y, colors[k]);
+            line(x, y, x, y - 3, colors[k]);
+        }
+        if (k == 2) {
+            line(x - 2, y + 3, x + 2, y + 3, colors[k]);
+            line(x + 2, y + 3, x - 2, y - 3, colors[k]);
+            line(x - 2, y - 3, x + 2, y - 3, colors[k]);
+        }
+    }
+    return lines;
+}
+} // namespace editorview

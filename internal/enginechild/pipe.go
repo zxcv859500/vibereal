@@ -1,0 +1,223 @@
+package enginechild
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
+	"sync"
+	"time"
+
+	"github.com/dop251/goja"
+	"vibereal.studio/editor/internal/enginewire"
+)
+
+const Version = enginewire.Version
+const MaxJobBytes = enginewire.MaxJobRequestBytes
+
+func Job(files fs.FS, in io.Reader, out io.Writer) error {
+	data, err := enginewire.ReadDocument(in, MaxJobBytes)
+	var request enginewire.JobRequest
+	if err == nil {
+		request, err = enginewire.ParseJob(data)
+	}
+	response := enginewire.JobResult{Version: Version, Type: "jobResult", ID: request.ID}
+	if err == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+		defer cancel()
+		var job struct{ Kind string }
+		_ = json.Unmarshal(request.Request, &job)
+		response.Result, err = runJob(ctx, files, request.Request, job.Kind)
+	}
+	if err != nil {
+		response.Error = enginewire.Message(errors.New(message(err)))
+		response.Result = nil
+	}
+	if _, err := enginewire.Marshal(response, enginewire.MaxJobResponseBytes-1); err != nil {
+		response.Result = nil
+		response.Error = enginewire.Message(err)
+	}
+	return enginewire.Write(out, response, enginewire.MaxJobResponseBytes)
+}
+
+// A single writer serializes ready/frames/errors. Invalid input cannot race a
+// frame's encoder; cancellation interrupts script loading and simulation.
+type output struct {
+	mu       sync.Mutex
+	writer   io.Writer
+	seq      int64
+	terminal bool
+}
+
+func (o *output) ready() error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.terminal {
+		return context.Canceled
+	}
+	return enginewire.Write(o.writer, enginewire.ReadyMessage(), enginewire.MaxFrameBytes)
+}
+func (o *output) frame(frame json.RawMessage) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.terminal {
+		return context.Canceled
+	}
+	if o.seq >= enginewire.MaxSequence {
+		return errors.New("엔진 프레임 순서 한도를 초과했습니다.")
+	}
+	o.seq++
+	return enginewire.Write(o.writer, enginewire.Packet{Version: Version, Type: "frame", Seq: o.seq, Frame: frame}, enginewire.MaxFrameBytes)
+}
+func (o *output) fail(err error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.terminal {
+		return
+	}
+	o.terminal = true
+	o.seq++
+	_ = enginewire.Write(o.writer, enginewire.Packet{Version: Version, Type: "error", Seq: o.seq, Message: enginewire.Message(errors.New(message(err)))}, enginewire.MaxFrameBytes)
+}
+
+// EOF cancels the VM even during script loading or initial scene construction.
+// The process owner closes the OS pipes when Run returns. A blocked output does
+// not prevent the reader from noticing that the host has gone away.
+func Run(files fs.FS, in io.Reader, out io.Writer) error {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if closer, ok := in.(io.Closer); ok {
+		defer closer.Close()
+	}
+	reader := bufio.NewReaderSize(in, 8192)
+	wire := &output{writer: out}
+	first, err := enginewire.ReadLine(reader, enginewire.MaxStartBytes)
+	if err != nil {
+		if !errors.Is(err, io.EOF) {
+			wire.fail(err)
+		}
+		return err
+	}
+	start, err := enginewire.ValidateStart(first)
+	if err != nil {
+		wire.fail(err)
+		return err
+	}
+	input := make(chan []byte, 1)
+	end := make(chan error, 1)
+	go func() {
+		var last enginewire.InputState
+		for {
+			raw, err := enginewire.ReadLine(reader, enginewire.MaxInputBytes)
+			if err != nil {
+				end <- err
+				return
+			}
+			value, err := enginewire.ParseInput(raw, last)
+			if err != nil {
+				end <- err
+				return
+			}
+			if value.Seq <= last.Seq {
+				continue
+			}
+			last = value.InputState
+			select {
+			case <-input:
+			default:
+			}
+			select {
+			case input <- raw:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	result := make(chan error, 1)
+	go func() { result <- simulate(ctx, files, start, input, wire) }()
+	select {
+	case err := <-result:
+		cancel()
+		if err != nil && !errors.Is(err, context.Canceled) {
+			wire.fail(err)
+		}
+		return err
+	case err := <-end:
+		cancel()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		wire.fail(err)
+		return err
+	}
+}
+
+func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-chan []byte, out *output) error {
+	vm, err := newVM(ctx, files, "scene/transforms.js", "scene/components.js", "scene/format.js", "vendor/cannon.min.js", "physics.js", "runtime/behavior.js", "runtime/simulation.js")
+	if err != nil {
+		return err
+	}
+	init, err := function(vm, `s=>{const r=JSON.parse(s),{arrivalGateId,visit,gameState,...authored}=r.scene;
+		const scene=VibeEngine.validate(authored,r.projectFunctions);
+		if(Object.hasOwn(r.scene,'arrivalGateId'))scene.arrivalGateId=arrivalGateId;
+		if(Object.hasOwn(r.scene,'visit'))scene.visit=visit;
+		if(Object.hasOwn(r.scene,'gameState'))scene.gameState=gameState;
+		return VibeSimulation.create(scene,r.colliders,r.projectFunctions)}`)
+	if err != nil {
+		return err
+	}
+	raw, _ := json.Marshal(start)
+	sim, err := init(goja.Undefined(), vm.ToValue(string(raw)))
+	if err != nil {
+		return err
+	}
+	vm.Set("simulation", sim)
+	setInput, err := function(vm, `s=>simulation.input(JSON.parse(s))`)
+	if err != nil {
+		return err
+	}
+	tick, err := function(vm, `dt=>{simulation.advance(dt);return JSON.stringify(simulation.snapshot())}`)
+	if err != nil {
+		return err
+	}
+	ids, _ := enginewire.SceneIDs(start.Scene)
+	if err = out.ready(); err != nil {
+		return err
+	}
+	clock := time.NewTicker(time.Second / 30)
+	defer clock.Stop()
+	last := time.Now()
+	for {
+		now := time.Now()
+		snap, err := tick(goja.Undefined(), vm.ToValue(now.Sub(last).Seconds()))
+		last = now
+		if err != nil {
+			return err
+		}
+		frame := json.RawMessage(snap.String())
+		if len(frame) > enginewire.MaxFrameBytes {
+			return errors.New("엔진 프레임 크기 한도를 초과했습니다.")
+		}
+		if err = enginewire.ValidateFrame(frame, ids); err != nil {
+			return err
+		}
+		if err = out.frame(frame); err != nil {
+			return err
+		}
+	wait:
+		for {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case raw := <-input:
+				if _, err = setInput(goja.Undefined(), vm.ToValue(string(raw))); err != nil {
+					return err
+				}
+			case <-clock.C:
+				break wait
+			}
+		}
+	}
+}

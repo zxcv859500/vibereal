@@ -1,0 +1,227 @@
+#include "behavior_values.hpp"
+#include <algorithm>
+#include <cmath>
+#include <set>
+#include <stdexcept>
+
+namespace behaviorui::values {
+namespace {
+const Json *lookup(const Json &items,const std::string &id,const char *key="id") {for(const auto &item:items)if(item.value(key,"")==id)return &item;return nullptr;}
+std::string ref(const Json &v){auto scope=v.value("scope","level");return scope+":"+(scope=="entity"?v.value("owner","")+":":"")+v.at("id").get<std::string>();}
+const Json *variable(const Context &c,const std::string &id){for(const auto &v:c.variables)if(ref(v)==id)return &v;return nullptr;}
+const Json *literal(const Json &v){return v.is_primitive()?&v:v.is_object()&&v.value("kind","")=="literal"?&v.at("value"):nullptr;}
+size_t length(const std::string &s){return std::count_if(s.begin(),s.end(),[](unsigned char ch){return (ch&0xc0)!=0x80;});}
+bool nonblank(const std::string &s) {
+    // Match Unicode White_Space (Go strings.TrimSpace), without normalizing
+    // the task name that is used as the exact runtime identity.
+    for(size_t i=0;i<s.size();) {
+        unsigned char first=s[i++];unsigned cp=first;
+        unsigned continuation=first<0x80?0:(first&0xe0)==0xc0?1:(first&0xf0)==0xe0?2:3;
+        if(continuation)cp=first&((1u<<(6-continuation))-1);
+        while(continuation--&&i<s.size())cp=(cp<<6)|(static_cast<unsigned char>(s[i++])&0x3f);
+        const bool space=(cp>=9&&cp<=13)||cp==0x20||cp==0x85||cp==0xa0||cp==0x1680||
+            (cp>=0x2000&&cp<=0x200a)||cp==0x2028||cp==0x2029||cp==0x202f||cp==0x205f||cp==0x3000;
+        if(!space)return true;
+    }
+    return false;
+}
+bool collision(const Json &o){if(o.value("_prefabInput",false)){auto r=o.value("requires",Json::array());return std::find(r.begin(),r.end(),"collider")!=r.end()||std::find(r.begin(),r.end(),"controller")!=r.end();}auto c=o.value("components",Json::object());return c.contains("collider")||c.contains("controller")||o.contains("body")||o.value("type","")=="player";}
+void check(bool ok,const std::string &message){if(!ok)throw std::runtime_error(message);}
+const std::set<std::string> Requirements={"body","render","collider","trigger","controller","tween"};
+bool tweenable(const Json &o) {
+    const auto type=o.value("type","");
+    if(type!="tree"&&type!="rock"&&type!="lamp"&&type!="platform"&&type!="gate"&&type!="entity")return false;
+    const auto c=o.value("components",Json::object());
+    return !c.contains("controller")&&(!o.contains("body")||o.at("body").value("kind","")=="static")&&
+        (!c.contains("collider")||c.at("collider").value("kind","")=="static");
+}
+std::set<std::string> requirements(const Json &p) {
+    std::set<std::string> out;
+    if(p.contains("requires")) {
+        const auto &list=p.at("requires");
+        check(p.at("type")=="actor"&&list.is_array()&&!list.empty()&&list.size()<=6,"필요한 기능은 액터 인자의 중복 없는 1~6개 목록입니다. 요구 없음은 목록을 생략하세요.");
+        for(const auto &item:list){check(item.is_string(),"필요한 기능 이름을 확인하세요.");auto name=item.get<std::string>();check(Requirements.count(name)&&out.insert(name).second,"필요한 기능이 없거나 중복됐습니다.");}
+    }
+    return out;
+}
+std::set<std::string> capabilities(const Json &p,bool parameter) {
+    parameter=parameter||p.value("_prefabInput",false);
+    auto out=parameter?requirements(p):std::set<std::string>{};
+    if(!parameter) {
+        auto c=p.value("components",Json::object());
+        for(const auto &key:Requirements)if(key!="body"&&key!="tween"&&c.contains(key))out.insert(key);
+        if(tweenable(p))out.insert("tween");
+        const auto type=p.value("type","");
+        if(type=="player"||type=="tree"||type=="rock"||type=="lamp"||type=="platform")out.insert("body");
+    }
+    if(out.count("collider")||out.count("controller")||(parameter&&p.value("requiresCollision",false)))out.insert("body");
+    return out;
+}
+bool parameterCollision(const Json &p){auto caps=capabilities(p,true);return p.value("requiresCollision",false)||caps.count("collider")||caps.count("controller");}
+
+void valid(std::string message){if(!message.empty())throw std::runtime_error(message);}
+bool id(const std::string &s){return !s.empty()&&s.size()<=64&&std::all_of(s.begin(),s.end(),[](unsigned char c){return(c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-';});}
+void named(const Json &v){check(id(v.at("id")),"ID는 영문·숫자·밑줄·하이픈 1~64자로 지정하세요.");auto name=v.at("name").get<std::string>();check(length(name)<=80&&name.find_first_not_of(" \t\r\n")!=std::string::npos,"이름은 공백이 아닌 1~80자로 지정하세요.");}
+Json actorValue(const Json &v){return v.is_string()?Json{{"kind","actor"},{"actor",v}}:v;}
+void timelineFields(const Json &a,const std::string &type) {
+    std::set<std::string> fields;
+    if(type=="wait")fields={"type","seconds"};
+    else if(type=="cancelTask")fields={"type","name","target"};
+    else if(type=="startTask")fields={"type","name","target","function","arguments"};
+    else if(type=="tweenMove"||type=="tweenRotate")fields={"type","target","value","seconds","easing"};
+    else return;
+    for(const auto &key:fields)check(a.contains(key)&&!a.at(key).is_null(),"대기·작업·보간 필드가 빠졌거나 null입니다: "+key);
+    if(type=="startTask"&&a.contains("scope"))fields.insert("scope");
+    for(auto i=a.begin();i!=a.end();++i)check(fields.count(i.key())!=0,"지원하지 않는 대기·작업·보간 필드입니다: "+i.key());
+}
+bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bool top) {
+    check(list.is_array()&&list.size()<=32&&(!top||!list.empty()),"최상위 행동은 1~32개, 분기 행동은 0~32개입니다.");
+    check(depth<=8,"행동 블록 깊이는 8단계까지입니다.");bool ends=false;
+    for(size_t i=0;i<list.size();++i)try {
+        check(++count<=128,"갈래를 포함한 행동은 128개까지입니다.");const auto &a=list[i];const auto type=a.at("type").get<std::string>();bool terminal=false;
+        timelineFields(a,type);
+        check(!c.projectFunction||(type!="emit"&&type!="portal"),"공용 함수의 신호·레벨 이동은 호출한 곳에서 실행하세요.");
+        if(type=="if") {
+            valid(validate(a.at("condition"),"boolean",c));bool yes=actions(a.at("then"),c,depth+1,count,false),no=actions(a.at("else"),c,depth+1,count,false);terminal=yes&&no;
+        } else if(type=="return") {
+            check(c.function,"결과 반환은 함수 안에서만 사용할 수 있습니다.");
+            if(c.returnType=="void")check(!a.contains("value"),"반환값 없는 함수는 값을 반환할 수 없습니다.");
+            else {check(a.contains("value"),"반환할 값을 지정하세요.");valid(validate(a.at("value"),c.returnType,c));}terminal=true;
+        } else if(type=="call"||type=="startTask") {
+            check(!a.contains("scope")||a.at("scope")=="project","호출 범위는 현재 레벨 또는 프로젝트 공용입니다.");
+            check(!c.projectFunction||a.value("scope","")=="project","공용 함수는 다른 공용 함수만 호출할 수 있습니다.");
+            auto f=resolveFunction(c,a);check(f!=nullptr,"지정한 범위에서 호출할 함수를 찾을 수 없습니다.");
+            if(type=="startTask") {
+                check(f->at("returnType")=="void"&&!a.contains("result"),"작업 시작은 결과 없는 함수만 사용하며 결과를 저장하지 않습니다.");
+                check(a.at("name").is_string()&&length(a.at("name").get<std::string>())<=80&&nonblank(a.at("name").get<std::string>()),"작업 이름은 공백이 아닌 1~80자 상수입니다.");
+                valid(validateActor(actorValue(a.at("target")),c));
+            }
+            const auto &args=a.at("arguments");check(args.is_array(),"함수 인자 목록을 확인하세요.");std::set<std::string> seen;
+            for(const auto &arg:args){auto key=arg.at("parameter").get<std::string>();check(seen.insert(key).second,"함수 인자를 중복 지정했습니다.");auto p=lookup(f->at("parameters"),key);check(p!=nullptr,"더 이상 없는 함수 인자입니다. 값을 확인하고 명시적으로 제거하세요.");auto t=p->at("type").get<std::string>();valid(t=="actor"?validateActor(arg.at("value"),c,p->value("requiresCollision",false),p->value("requires",Json::array())):validate(arg.at("value"),t,c));}
+            check(args.size()==f->at("parameters").size(),"함수에 필요한 인자 값을 모두 지정하세요.");
+            if(a.contains("result")){auto result=variable(c,a.at("result"));check(result!=nullptr,"결과를 저장할 변수가 없습니다.");check(f->at("returnType")!="void"&&result->at("type")==f->at("returnType"),"함수 반환값과 저장 변수의 종류가 다릅니다.");}
+        } else if(type=="wait") {
+            valid(validateField(a.at("seconds"),Json{{"type","number"},{"min",0},{"max",600}},c));
+        } else if(type=="cancelTask") {
+            check(a.at("name").is_string()&&length(a.at("name").get<std::string>())<=80&&nonblank(a.at("name").get<std::string>()),"작업 이름은 공백이 아닌 1~80자 상수입니다.");
+            valid(validateActor(actorValue(a.at("target")),c));
+        } else if(type=="set"||type=="add"||type=="toggle") {
+            auto v=variable(c,a.at("variable"));check(v!=nullptr,"행동의 변수가 없습니다.");
+            if(type=="toggle")check(v->at("type")=="boolean","참/거짓 변수만 반전할 수 있습니다.");
+            else {check(type!="add"||v->at("type")=="number","더하기에는 숫자 변수가 필요합니다.");valid(validate(a.at("value"),v->at("type"),c,type=="set"?v->value("options",Json::array()):Json::array()));}
+        } else if(type=="emit") {
+            auto signal=lookup(c.signals,a.at("name"),"name");check(signal||!a.contains("payload"),"선언하지 않은 신호의 데이터를 명시적으로 제거하세요.");
+            if(signal&&signal->value("type","")=="none"){check(!a.contains("payload"),"무타입 신호에는 데이터를 붙일 수 없습니다.");signal=nullptr;}
+            if(signal){check(a.contains("payload"),"타입 있는 신호에는 데이터를 지정하세요.");valid(validate(a.at("payload"),signal->at("type"),c));}
+        } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate") {
+            const auto target=actorValue(a.at("target"));valid(validateActor(target,c,type=="collision"));
+            const bool tween=type=="tweenMove"||type=="tweenRotate",move=type=="move"||type=="tweenMove";
+            if(tween){valid(validateActor(target,c,false,Json::array({"tween"})));valid(validateField(a.at("seconds"),Json{{"type","number"},{"min",0},{"max",600}},c));check(a.at("easing").is_string()&&(a.at("easing")=="linear"||a.at("easing")=="easeIn"||a.at("easing")=="easeOut"||a.at("easing")=="easeInOut"),"보간 방식은 linear/easeIn/easeOut/easeInOut 중 하나입니다.");}
+            if(type=="visible"||type=="collision")valid(validate(a.at("enabled"),"boolean",c));
+            else {
+                check(a.at("value").is_array()&&a.at("value").size()==3,"XYZ 세 값을 지정하세요.");
+                for(size_t axis=0;axis<3;++axis){const auto &value=a.at("value")[axis];valid(validate(value,"number",c));auto n=literal(value);double low=move?-64:-360,high=move?64:360;
+                    if(move&&axis==1&&target.value("kind","")=="actor"){auto o=lookup(c.objects,target.at("actor"));if(o&&!o->value("_prefabInput",false)&&!o->value("_prefabRoot",false)&&o->value("parentId","").empty()){low=0;high=12;}}
+                    if(n)check(n->is_number()&&n->get<double>()>=low&&n->get<double>()<=high,"직접 입력한 축 값의 허용 범위를 확인하세요.");}
+            }
+        } else if(type=="message"||type=="win"||type=="lose") {
+            valid(validateField(a.at("text"),Json{{"type","string"},{"key","text"},{"maxLength",240}},c));terminal=type!="message";
+        } else if(type=="portal")terminal=true;
+        else check(false,"지원하지 않는 행동입니다.");
+        ends=ends||terminal;
+    }catch(const std::exception &e){throw std::runtime_error("행동 "+std::to_string(i+1)+": "+e.what());}
+    return ends;
+}
+int expressionVersion(const Json &v) {
+    if(!v.is_object())return 1;
+    auto kind=v.value("kind","");int version=kind=="property"?5:(kind=="parameter"||kind=="actor"||(kind=="event"&&v.value("field","")=="actor"))?3:2;
+    if(v.contains("target"))version=std::max(version,expressionVersion(v.at("target")));
+    if(v.contains("args")&&v.at("args").is_array())for(const auto &child:v.at("args"))version=std::max(version,expressionVersion(child));
+    return version;
+}
+int actionVersion(const Json &a) {
+    const auto type=a.value("type","");int version=(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
+    for(const char *key:{"target","enabled","text","condition","value","payload","seconds"})if(a.contains(key)) {
+        const auto &value=a.at(key);int required=1;
+        if(value.is_array())for(const auto &axis:value)required=std::max(required,expressionVersion(axis));else required=expressionVersion(value);
+        if((std::string(key)=="target"||std::string(key)=="enabled"||std::string(key)=="text"||type=="move"||type=="rotate")&&required>=2)required=std::max(required,3);
+        if(std::string(key)=="payload")required=std::max(required,2);
+        version=std::max(version,required);
+    }
+    if(type=="call"||type=="startTask")for(const auto &argument:a.at("arguments"))version=std::max(version,expressionVersion(argument.at("value")));
+    if(type=="if")for(const char *key:{"then","else"})for(const auto &child:a.at(key))version=std::max(version,actionVersion(child));
+    return version;
+}
+}
+Context withPrefabInputs(Context c,const Json &inputs) {
+    c.prefabInputs=inputs;if(c.projectFunction)return c;
+    for(auto v:inputs.value("variables",Json::array())) {v["scope"]="binding";v["initial"]=v.at("type")=="number"?Json(0):v.at("type")=="boolean"?Json(false):Json("");if(!variable(c,"binding:"+v.at("id").get<std::string>()))c.variables.push_back(v);}
+    for(const auto &input:inputs.value("signals",Json::array())){auto name="binding:"+input.at("id").get<std::string>();if(!lookup(c.signals,name,"name"))c.signals.push_back(Json{{"name",name},{"type",input.at("type")}});}
+    return c;
+}
+const Json *resolveFunction(const Context &c,const Json &call){if(call.contains("scope")&&call.at("scope")!="project")return nullptr;return lookup(call.contains("scope")?c.projectFunctions:c.functions,call.value("function",""));}
+Context functionContext(Context c,const Json &f,bool project){c.projectFunction=project;if(project){c.variables=Json::array();c.signals=Json::array();c.objects=Json::array();c.functions=Json::array();c.prefabInputs=Json::object();}c.function=true;c.event=Json::object();c.parameters=f.at("parameters");c.returnType=f.at("returnType");for(auto v:f.at("locals")){v["scope"]="local";c.variables.push_back(v);}return c;}
+std::string validateParameter(const Json &p) {
+    try {auto type=p.at("type").get<std::string>();check(type=="number"||type=="boolean"||type=="string"||type=="actor","지원하지 않는 인자 종류입니다.");
+        check(!p.contains("requiresCollision")||(type=="actor"&&p.at("requiresCollision").is_boolean()),"충돌체 필요 옵션은 액터 인자의 참/거짓 값입니다.");requirements(p);return "";
+    }catch(const std::exception &e){return e.what();}
+}
+std::string validateActor(const Json &v,const Context &c,bool requireCollision,const Json &required) {
+    try {valid(validate(v,"actor",c));auto kind=v.at("kind").get<std::string>();const Json *source=nullptr;bool parameter=kind=="parameter";
+        if(parameter)source=lookup(c.parameters,v.at("parameter"));
+        else {check(kind=="actor"||(kind=="event"&&v.at("field")=="actor"),"대상 액터 값을 선택하세요.");std::string target=kind=="actor"?v.at("actor").get<std::string>():c.event.value("source","");source=lookup(c.objects,target);}
+        check(source!=nullptr,"대상 액터를 찾을 수 없습니다.");
+        check(!requireCollision||(parameter?parameterCollision(*source):collision(*source)),"이 인자 또는 행동에는 충돌체가 있는 액터가 필요합니다. 인자의 충돌체 필요 또는 collider/controller 조건을 확인하세요.");
+        auto available=capabilities(*source,parameter);check(required.is_array(),"필요한 기능 목록을 확인하세요.");
+        for(const auto &item:required){auto name=item.get<std::string>();check(Requirements.count(name)&&available.count(name),"대상 액터에 필요한 기능을 보장해야 합니다: "+name);}
+        return "";
+    }catch(const std::exception &e){return e.what();}
+}
+std::string validateField(const Json &v,const Json &f,const Context &c) {
+    try {auto type=f.value("type","string");if(type=="enum")type="string";
+        if(f.value("literalOnly",false))check(v.is_boolean()||v.is_number()||v.is_string(),"초기값은 직접 입력 상수여야 합니다.");
+        if(type=="actor")return validateActor(f.value("strictActor",false)?v:actorValue(v),c,f.value("requiresCollision",false),f.value("requires",Json::array()));
+        const bool text=f.value("key","")=="text"&&f.value("maxLength",160)>160;
+        if(text&&v.is_string()){auto s=v.get<std::string>();check(length(s)<=240&&s.find_first_not_of(" \r\n\t")!=std::string::npos,"직접 문구는 공백이 아닌 1~240자입니다.");return "";}
+        valid(validate(v,type,c,f.value("options",Json::array())));auto n=literal(v);
+        if(text&&n&&n->is_string())check(n->get<std::string>().find_first_not_of(" \r\n\t")!=std::string::npos,"표시할 계산 문구는 공백만일 수 없습니다.");
+        if(n&&n->is_number())check(n->get<double>()>=f.value("min",-1e6)&&n->get<double>()<=f.value("max",1e6),"직접 값의 허용 숫자 범위를 확인하세요.");return "";
+    }catch(const std::exception &e){return e.what();}
+}
+std::string validateActions(const Json &list,const Context &c,bool requireReturn){try{unsigned count=0;bool ends=actions(list,c,1,count,true);check(!requireReturn||ends,"반환값 있는 함수는 모든 정상 종료 경로에 결과 반환이 필요합니다.");return "";}catch(const std::exception &e){return e.what();}}
+std::string validateLogic(const Json &logic,const Context &base) {
+    try {
+        Context c=base;c.variables=logic.at("variables");c.signals=logic.value("signals",Json::array());c.functions=logic.value("functions",Json::array());c.function=false;c.projectFunction=false;c.parameters=Json::array();
+        check(c.signals.size()<=32,"신호는 32개까지입니다.");std::set<std::string> signalNames;
+        for(const auto &signal:c.signals){auto name=signal.at("name").get<std::string>();auto type=signal.at("type").get<std::string>();check(length(name)<=80&&name.find_first_not_of(" \t\r\n")!=std::string::npos&&signalNames.insert(name).second,"신호 이름은 중복 없이 공백이 아닌 1~80자입니다.");check(type=="number"||type=="string"||type=="boolean","신호 자료형을 확인하세요.");}
+        c=withPrefabInputs(std::move(c),base.prefabInputs);
+        check(c.projectFunctions.is_array()&&c.projectFunctions.dump().size()<=512*1024,"프로젝트 공용 함수는 UTF-8 512 KiB까지입니다.");
+        for(const auto *definitions:{&c.functions,&c.projectFunctions}){
+        check(definitions->is_array()&&definitions->size()<=32,"함수는 범위별 32개까지입니다.");std::set<std::string> ids;
+        for(const auto &f:*definitions){named(f);check(ids.insert(f.at("id")).second,"함수 ID가 중복됐습니다.");check(f.at("parameters").size()<=8&&f.at("locals").size()<=8,"함수 인자와 지역 변수는 각각 8개까지입니다.");
+            for(auto key:{"parameters","locals"}){std::set<std::string> names;for(const auto &p:f.at(key)){named(p);check(names.insert(p.at("id")).second,"인자 또는 지역 변수 ID가 중복됐습니다.");auto t=p.at("type").get<std::string>();check(t=="number"||t=="boolean"||t=="string"||(std::string(key)=="parameters"&&t=="actor"),"지원하지 않는 값 종류입니다.");if(std::string(key)=="locals"){check(!p.contains("requires")&&!p.contains("requiresCollision"),"지역 변수에는 액터 인자 조건을 지정할 수 없습니다.");auto initial=p.at("initial");check(initial.is_number()||initial.is_string()||initial.is_boolean(),"지역 초기값은 직접 입력 상수여야 합니다.");valid(validate(initial,t,c));}else valid(validateParameter(p));}}
+            auto returns=f.at("returnType").get<std::string>();check(returns=="void"||returns=="number"||returns=="boolean"||returns=="string","반환 종류를 확인하세요.");}}
+        for(const auto &f:c.projectFunctions){auto fc=functionContext(c,f,true);auto issue=validateActions(f.at("actions"),fc,fc.returnType!="void");check(issue.empty(),"프로젝트 공용 "+f.at("name").get<std::string>()+": "+issue);}
+        for(const auto &f:c.functions){auto fc=functionContext(c,f);auto issue=validateActions(f.at("actions"),fc,fc.returnType!="void");check(issue.empty(),f.at("name").get<std::string>()+": "+issue);}
+        for(const auto &rule:logic.at("rules")){c.event=rule.at("event");auto issue=validateRule(rule,c);check(issue.empty(),rule.at("name").get<std::string>()+": "+issue);valid(validateActions(rule.at("actions"),c));}return "";
+    }catch(const std::exception &e){return e.what();}
+}
+int minimumVersion(const Json &logic) {
+    int version=logic.value("version",1);
+    if(!logic.value("functions",Json::array()).empty())version=std::max(version,3);
+    if(!logic.value("signals",Json::array()).empty())version=std::max(version,2);
+    for(const auto &f:logic.value("functions",Json::array())) {
+        for(const auto &p:f.at("parameters"))if(p.contains("requires"))version=std::max(version,std::find(p.at("requires").begin(),p.at("requires").end(),"tween")!=p.at("requires").end()?6:5);
+        for(const auto &a:f.at("actions"))version=std::max(version,actionVersion(a));
+    }
+    for(const auto &r:logic.at("rules")) {
+        for(const auto &c:r.at("conditions"))version=std::max(version,expressionVersion(c.at("value")));
+        for(const auto &a:r.at("actions"))version=std::max(version,actionVersion(a));
+    }
+    return version;
+}
+Json duplicateFunction(const Json &original,const std::string &newID,bool project) {
+    auto copy=original;copy["id"]=newID;copy["name"]="함수 복사";
+    std::function<void(Json&)> rewrite=[&](Json &actions){for(auto &a:actions){if((a.value("type","")=="call"||a.value("type","")=="startTask")&&a.value("function","")==original.at("id")&&(project?(a.contains("scope")&&a.at("scope")=="project"):!a.contains("scope")))a["function"]=newID;if(a.value("type","")=="if"){rewrite(a["then"]);rewrite(a["else"]);}}};rewrite(copy["actions"]);return copy;
+}
+}

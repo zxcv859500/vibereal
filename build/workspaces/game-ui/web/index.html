@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#22251e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23ccf574'/%3E%3Cpath d='M6 10h8l6 14 6-14h8L22 33h-5z' fill='%23242620'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/editor.css">
+  <title>Vibereal Studio</title>
+</head>
+<body>
+<header class="app-header">
+  <div class="brand" aria-label="Vibereal Studio"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><span>Vibereal <strong>Studio</strong></span></div>
+  <div class="header-divider"></div>
+  <div class="project-menu-wrap">
+    <button id="project-menu-button" class="header-text" aria-haspopup="menu" aria-expanded="false"><i data-icon="folder"></i>프로젝트<i data-icon="chevron-down" class="tiny"></i></button>
+    <div id="project-menu" class="popup-menu" role="menu" hidden>
+      <button role="menuitem" data-action="new"><i data-icon="file-plus"></i>새 프로젝트</button>
+      <button role="menuitem" data-action="open"><i data-icon="folder"></i>프로젝트 열기</button>
+      <button role="menuitem" data-action="save"><i data-icon="save"></i>프로젝트 파일 저장</button>
+    </div>
+  </div>
+  <div class="header-spacer"></div>
+  <div class="undo-group">
+    <button id="undo" class="icon-button header-icon" aria-label="실행 취소" title="실행 취소 (Ctrl/⌘+Z)"><i data-icon="undo"></i></button>
+    <button id="redo" class="icon-button header-icon" aria-label="다시 실행" title="다시 실행 (Ctrl/⌘+Shift+Z)"><i data-icon="redo"></i></button>
+  </div>
+  <div class="header-divider"></div>
+  <button id="settings-button" class="icon-button header-icon" title="스튜디오 설정" aria-label="스튜디오 설정"><i data-icon="settings"></i></button>
+  <button id="help-button" class="icon-button header-icon" title="사용법" aria-label="사용법"><i data-icon="help"></i></button>
+  <button id="export" class="button export-button"><i data-icon="export"></i>게임 내보내기</button>
+</header>
+<main class="studio">
+  <div class="project-heading">
+    <div class="project-heading-text"><div class="breadcrumb"><i data-icon="grid"></i>워크스페이스<span>/</span>장면 편집기</div><h1 id="project-title">장면 편집기</h1></div>
+    <div class="heading-actions"><span id="save-state" class="save-state"><i data-icon="check-circle"></i><span>로컬 자동 저장</span></span><button id="play" class="button play-button"><i data-icon="play"></i><span>플레이</span></button></div>
+  </div>
+  <div class="workspace">
+    <section id="hierarchy" class="panel hierarchy" aria-labelledby="hierarchy-title">
+      <div class="panel-head"><h2 id="hierarchy-title"><i data-icon="layers"></i>장면 계층</h2><button id="add-object" class="icon-button subtle" aria-label="오브젝트 추가" title="오브젝트 추가"><i data-icon="plus"></i></button></div>
+      <label class="filter-box"><i data-icon="search"></i><input id="object-search" aria-label="오브젝트 검색" placeholder="오브젝트 검색" type="search"></label>
+      <div class="scene-tree" role="group" aria-label="장면 오브젝트">
+        <button id="scene-root" class="scene-root"><i data-icon="scene"></i><span>현재 장면</span><small id="object-count"></small></button>
+        <div id="objects"></div>
+      </div>
+      <div class="hierarchy-footer"><i data-icon="mouse"></i>더블 클릭으로 오브젝트에 초점</div>
+    </section>
+    <div class="center-column">
+      <section class="panel viewport-panel" id="viewport-panel" aria-label="3D 뷰포트">
+        <div class="panel-head viewport-head"><h2><i data-icon="box"></i>뷰포트</h2><div class="view-controls"><button id="hierarchy-toggle" class="icon-button" title="장면 계층 열기" aria-label="장면 계층 열기"><i data-icon="layers"></i></button><label class="view-select"><i data-icon="view"></i><select id="camera-view" aria-label="시점 선택"><option value="iso">사선 시점</option><option value="top">위에서</option><option value="front">정면</option></select></label><span class="small-divider"></span><button id="native-preview" class="icon-button" title="현재 프레임을 네이티브 뷰포트로 열기" aria-label="현재 프레임을 네이티브 뷰포트로 열기"><i data-icon="monitor"></i></button><button id="expand" class="icon-button" aria-label="뷰포트 확대" title="뷰포트 확대"><i data-icon="expand"></i></button></div></div>
+        <div class="stage-frame">
+          <div id="stage" tabindex="0" aria-label="3D 장면"></div>
+          <div id="game-hud" hidden><i data-icon="crystal"></i><span id="game-count"></span><span id="game-message"></span></div>
+          <div id="win-card" hidden><i data-icon="flag"></i><h2>목표 달성!</h2><p>관문에 도착했습니다.</p><div><button id="replay" class="button play-button">다시 플레이</button><button id="leave-game" class="button neutral">편집으로</button></div></div>
+        </div>
+        <div class="viewport-footer"><span class="mode-indicator" id="mode-indicator"><b></b><span>편집 모드</span></span><span id="stage-hint">드래그 회전 · 휠 확대</span></div>
+      </section>
+      <section class="panel inspector" aria-labelledby="inspector-title"><div class="panel-head"><h2 id="inspector-title"><i data-icon="sliders"></i>속성</h2><div id="inspector-actions"></div></div><div id="inspector-content" class="inspector-content"></div></section>
+    </div>
+    <section class="panel composer-panel" aria-labelledby="composer-title">
+      <div class="panel-head composer-head"><h2 id="composer-title"><span class="spark-icon"><i data-icon="spark"></i></span>바이브 콘솔</h2><button id="connection-badge" class="provider-badge" title="AI 연결 설정"><b></b><span>로컬 모드</span><i data-icon="chevron-down"></i></button></div>
+      <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" id="chat-log"></div>
+      <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><small>Enter로 적용 · Shift+Enter 줄바꿈</small><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>
+    </section>
+  </div>
+</main>
+<input id="model-file" type="file" accept=".obj" hidden>
+<input id="project-file" type="file" accept=".json,.vibereal,application/json" hidden>
+<dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">
+  <div class="dialog-heading"><h2 id="settings-title"><i data-icon="settings"></i>스튜디오 설정</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <div id="settings-tabs" class="settings-tabs" role="tablist" aria-label="설정 항목">
+    <button id="tab-ai" type="button" role="tab" aria-controls="settings-form" aria-selected="true">AI 연결</button>
+    <button id="tab-graphics" type="button" role="tab" aria-controls="graphics-form" aria-selected="false" tabindex="-1">그래픽</button>
+  </div>
+  <form id="settings-form" role="tabpanel" aria-labelledby="tab-ai">
+    <div class="dialog-content"><label class="field">명령 처리 방식<select id="provider"><option value="local">로컬 명령</option><option value="openai">OpenAI API</option><option value="ollama">Ollama</option></select></label>
+    <p id="provider-help" class="field-note"></p>
+    <label id="model-field" class="field">모델<input id="model" type="text" autocomplete="off" maxlength="120"></label>
+    <label id="endpoint-field" class="field">서버 주소<input id="endpoint" type="url" autocomplete="off"></label>
+    <div id="key-field"><label class="field">API 키<input id="api-key" type="password" autocomplete="new-password" spellcheck="false"></label><div class="key-meta"><span id="key-status"></span><label id="clear-key-wrap"><input type="checkbox" id="clear-key">저장된 키 삭제</label></div></div>
+    <p id="settings-error" class="error-note" role="alert" hidden></p></div>
+    <div class="dialog-foot"><button id="test-connection" type="button" class="inline-action">저장된 연결 확인</button><button type="button" class="button neutral" data-close>취소</button><button id="save-settings" class="button play-button" type="submit">설정 저장</button></div>
+  </form>
+  <form id="graphics-form" role="tabpanel" aria-labelledby="tab-graphics" hidden>
+    <div class="dialog-content">
+      <label class="field">그래픽 백엔드<select id="graphics-backend"></select></label>
+      <small id="graphics-saved"></small>
+      <p id="graphics-hint" class="field-note">그래픽 설정은 기기에 저장됩니다. 전용 브라우저 창을 열 수 있으면 새 창에서 적용합니다.</p>
+      <div class="native-setting"><button type="button" id="settings-native-preview" class="button neutral"><i data-icon="monitor"></i>네이티브 뷰포트 열기</button>
+        <p class="field-note">위에서 선택한 API로 현재 프레임의 3D 스냅샷을 엽니다. 드래그로 회전하고 휠로 확대하며 Esc로 닫습니다.</p></div>
+      <section class="renderer-info" aria-label="현재 창의 그래픽 정보">
+        <h3>현재 창의 렌더러</h3>
+        <dl><dt>그래픽 컨텍스트</dt><dd id="gpu-api">확인 중…</dd>
+          <dt>감지된 백엔드</dt><dd id="gpu-backend">확인 중…</dd>
+          <dt>드라이버 보고값</dt><dd id="gpu-renderer">확인 중…</dd></dl>
+      </section>
+      <p id="graphics-status" class="field-note" aria-live="polite"></p>
+    </div>
+    <div class="dialog-foot"><button type="button" class="button neutral" data-close>닫기</button><button type="submit" id="save-graphics" class="button play-button" disabled>그래픽 설정 적용</button></div>
+  </form>
+</dialog>
+<dialog id="body-dialog" class="dialog" aria-labelledby="body-title">
+  <form id="body-form"><div class="dialog-heading"><h2 id="body-title"><i data-icon="box"></i>강체 설정</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
+    <div class="dialog-content"><p id="body-object" class="body-object"></p>
+      <label class="field">물리 동작<select id="body-kind"><option value="none">기본 동작</option><option value="static">고정 강체</option><option value="dynamic">동적 강체</option></select></label>
+      <p id="body-hint" class="field-note"></p>
+      <fieldset id="body-fields" class="body-fields" hidden><legend class="visually-hidden">강체 속성</legend>
+        <label class="field">충돌 형태<select id="body-shape"><option value="box">상자</option><option value="sphere">구</option></select></label>
+        <label class="field" id="body-mass-row">질량 (kg)<input id="body-mass" type="number" min="0.1" max="100" step="any" required></label>
+        <label class="field">마찰 (0–1)<input id="body-friction" type="number" min="0" max="1" step="any" required></label>
+        <label class="field">반발 (0–1)<input id="body-bounce" type="number" min="0" max="1" step="any" required></label>
+      </fieldset>
+      <p id="body-error" class="error-note" role="alert" hidden></p>
+    </div>
+    <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="submit" class="button play-button">적용</button></div>
+  </form>
+</dialog>
+<dialog id="new-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="scene"></i>새 프로젝트</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content"><label class="field">시작 장면<select id="template"><option value="grove">솔바람 섬 · 숲</option><option value="dusk">노을 고개 · 황혼</option><option value="frost">서리 등대 · 설원</option><option value="physics">물리 놀이터 · 강체 실험</option></select></label><p class="field-note">현재 프로젝트를 보관하려면 프로젝트 메뉴에서 파일로 저장하세요.</p></div><div class="dialog-foot"><button class="button neutral" data-close>취소</button><button id="create-project" class="button play-button">프로젝트 만들기</button></div></dialog>
+<dialog id="add-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="plus"></i>오브젝트 추가</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content add-options" id="object-types"></div></dialog>
+<dialog id="help-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="help"></i>스튜디오 사용법</h2><button data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content help-content">
+  <h3>장면 만들기</h3><p>바이브 콘솔에 “수정 3개를 원형으로 배치해 줘”라고 입력하고 Enter를 누르세요. 오브젝트를 선택하면 요청에 선택 항목이 함께 전달됩니다.</p>
+  <h3>속성 편집하기</h3><p>계층이나 뷰포트에서 오브젝트를 선택하고 이름, 위치, 크기를 바꾸세요. 모델 가져오기로 선택한 오브젝트의 외형을 OBJ 파일로 교체할 수 있습니다. 게임 동작은 기존 유형을 따르며, 강체 설정에서 충돌 형태를 지정할 수 있습니다. 계층의 현재 장면을 선택하면 수집 목표와 이동 속도를 편집할 수 있습니다.</p>
+  <h3>물리 실험</h3><p>새 프로젝트에서 물리 놀이터를 선택하세요. 장면 속성에서 중력을 바꾸고, 바위나 발판을 선택한 뒤 강체 설정에서 질량과 반발을 조절하세요. 플레이를 누르면 물리 시뮬레이션이 시작됩니다.</p>
+  <h3>게임 플레이</h3><p>WASD 또는 방향키로 이동하고 Space로 점프하세요. 수집 모드에서는 목표 개수만큼 수정을 모아 관문에 들어가세요. 레이스는 제한 시간 안에 관문에 도착하고, 생존은 가시를 피해 시간이 끝날 때까지 살아남는 모드입니다. R로 재시작하고 Esc로 편집기에 돌아옵니다.</p>
+  <h3>그래픽 백엔드</h3><p>스튜디오 설정의 그래픽 탭에서 이 기기의 백엔드를 선택하세요. 새 창을 열고 같은 탭의 드라이버 보고값으로 실제 렌더러를 확인할 수 있습니다.</p>
+  <h3>저장과 배포</h3><p>편집 내용은 이 기기의 앱 데이터 폴더에 자동 저장됩니다. 프로젝트 메뉴에서 JSON 파일로 백업하거나, 게임 내보내기로 독립 실행되는 HTML 파일을 만들 수 있습니다.</p>
+  <h3>AI 연결하기</h3><p>설정에서 OpenAI와 모델을 선택하고 본인의 API 키를 입력하세요. 로컬 명령은 바로 사용할 수 있으며, Ollama는 실행 중인 로컬 서버에 연결합니다.</p>
+<p class="manual-link"><a href="/manual.html" target="_blank" rel="noopener">전체 사용 설명서 열기 ↗</a></p></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script defer src="/session.js"></script><script src="/vendor/three.min.js"></script><script src="/scene/transforms.js"></script><script src="/scene/components.js"></script><script src="/scene/format.js"></script><script src="/render/art.js"></script><script src="/runtime/client.js"></script><script src="/engine.js"></script><script src="/editor.js"></script>
+</body>
+</html>

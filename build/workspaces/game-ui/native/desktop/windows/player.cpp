@@ -1,0 +1,505 @@
+#include "player.hpp"
+#include "chrome.hpp"
+#include "transport.hpp"
+#include "connection_failure.hpp"
+#include "pose_data.hpp"
+#include "runtime_stage.hpp"
+#include "player_branding.hpp"
+#include <windowsx.h>
+#include <algorithm>
+#include <cmath>
+#include <set>
+
+namespace {
+constexpr wchar_t PlayerClass[] = L"Vibereal.GamePlayer", GameViewClass[] = L"Vibereal.GameViewport",
+                  DocumentClass[] = L"Vibereal.GameDocument";
+enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses };
+HWND window, view, title, progress, message, restartButton, pauseButton, fullscreenButton;
+HWND documentWindow, documentText;
+HINSTANCE instance;
+HFONT font;
+HANDLE privateFont;
+int dpi = 96, jumps = 0;
+bool paused = false, playing = false, active = true, fullscreen = false, smoke = false, smokeOK = false;
+bool customMode = false,lastUIBlocked=false,lastUISuspended=false;
+runtimegpu::RecoveryGate graphicsRecovery;
+size_t vertices = 0, frames = 0;
+std::string backend, actor, level;
+std::wstring lastMessage;
+std::set<std::string> keys;
+std::unordered_map<std::string, Pose> poses;
+std::unique_ptr<Viewport> viewport;
+Transport transport;
+bool connectionFailed = false;
+bool hostStarted = false;
+bool closeRequested = false;
+WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
+
+int px(int value) { return MulDiv(value, dpi, 96); }
+std::wstring wide(const std::string &value) {
+    int count = MultiByteToWideChar(CP_UTF8, 0, value.data(), int(value.size()), nullptr, 0);
+    std::wstring result(count, L' ');
+    MultiByteToWideChar(CP_UTF8, 0, value.data(), int(value.size()), result.data(), count);
+    return result;
+}
+void diagnostic(const Json &value) {
+    const std::string line = value.dump() + "\n";
+    DWORD written;
+    WriteFile(GetStdHandle(STD_ERROR_HANDLE), line.data(), DWORD(line.size()), &written, nullptr);
+}
+void status(const std::wstring &value) {
+    lastMessage = value;
+    SetWindowTextW(message, paused&&!graphicsRecovery.faulted() ? L"일시 정지 · Esc 또는 계속하기로 돌아가세요." : value.c_str());
+}
+void frameStatus(const Json &frame) {
+    const auto &state=frame.at("status");
+    auto score=customMode?std::wstring(L"사용자 정의 게임"):L"수정 "+std::to_wstring(state.value("collected",0))+L" / "+std::to_wstring(state.value("goal",0));
+    if(state.contains("remaining")&&state["remaining"].is_number())score=L"남은 시간 "+std::to_wstring(state["remaining"].get<int>())+L"초";
+    SetWindowTextW(progress,score.c_str());status(wide(state.value("message","")));
+}
+void graphicsFailureStatus(const std::wstring &value) {
+    lastMessage=value+L" R 또는 다시 시작으로 복구를 시도하세요. 계속 실패하면 앱을 다시 실행하세요.";
+    SetWindowTextW(message,lastMessage.c_str()); // Also visible before the prepare callback latches the fault.
+}
+void input() {
+    if (connectionFailed || closeRequested) return;
+    const bool blocked=viewport&&viewport->runtimeUIBlocked();
+    lastUIBlocked=blocked;lastUISuspended=viewport&&viewport->runtimeUISuspended();
+    const bool manualPause=paused&&!(viewport&&viewport->runtimeUIEnabled());
+    transport.send({{"type", "input"}, {"keys", blocked?std::set<std::string>{}:keys}, {"jump", jumps}, {"paused", manualPause || !active || lastUISuspended}});
+}
+void pauseGame(bool value) {
+    if(viewport&&viewport->runtimeUIEnabled()){viewport->runtimeUIIntent(value?"pause":"resume");return;}
+    if (connectionFailed || closeRequested) return;
+    paused = value;
+    keys.clear();
+    input();
+    SetWindowTextW(pauseButton, paused ? L"계속하기" : L"일시 정지");
+    status(lastMessage);
+    SetFocus(view);
+}
+void startGame() {
+    keys.clear();
+    jumps = 0;
+    paused = false;
+    SetWindowTextW(pauseButton, L"일시 정지");
+    ShowWindow(view, SW_HIDE);
+    status(L"게임을 다시 시작합니다.");
+    transport.send({{"type", "playGame"}});
+    input();
+    SetFocus(view);
+}
+runtimegpu::Recovery recoverGraphics() {
+    if(connectionFailed||closeRequested){graphicsRecovery.cancelRestart();return runtimegpu::Recovery::Idle;}
+    std::wstring error;
+    const auto result=graphicsRecovery.advance(runtimegpu::Client::Player,playing,viewport->runtimeBusy(),
+        [&]{viewport->stopRuntime();viewport->playing(false);return viewport->backend(backend,error);},
+        []{transport.send({{"type","ready"}});},[]{startGame();});
+    if(result==runtimegpu::Recovery::Failed)graphicsFailureStatus(error);
+    return result;
+}
+void restart() {
+    if(viewport&&viewport->runtimeUIEnabled()){viewport->runtimeUIIntent("restart");return;}
+    if(connectionFailed||closeRequested)return;
+    graphicsRecovery.requestRestart();
+    if(recoverGraphics()==runtimegpu::Recovery::Waiting)
+        status(L"게임 정지를 기다린 뒤 그래픽 장치를 복구합니다.");
+}
+void toggleFullscreen() {
+    fullscreen = !fullscreen;
+    if (fullscreen) {
+        GetWindowPlacement(window, &placement);
+        MONITORINFO monitor{sizeof(MONITORINFO)};
+        GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor);
+        SetWindowLongPtrW(window, GWL_STYLE, WS_POPUP | WS_CLIPCHILDREN);
+        auto r = monitor.rcMonitor;
+        SetWindowPos(window, HWND_TOP, r.left, r.top, r.right-r.left, r.bottom-r.top, SWP_FRAMECHANGED);
+    } else {
+        SetWindowLongPtrW(window, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN);
+        SetWindowPlacement(window, &placement);
+        SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+    }
+    SetWindowTextW(fullscreenButton, fullscreen ? L"창 모드" : L"전체 화면");
+    SetFocus(view);
+}
+void layout() {
+    if (!view) return;
+    RECT r{};
+    GetClientRect(window, &r);
+    const int width = int(r.right), height = int(r.bottom);
+    const int top = px(51), bottom = px(53), gutter = px(14), button = px(91), gap = px(7);
+    MoveWindow(title, gutter, px(15), std::max(px(100), width - px(480)), px(24), TRUE);
+    MoveWindow(progress, std::max(gutter, width-px(460)), px(16), px(153), px(22), TRUE);
+    int left = width-gutter-3*button-2*gap;
+    for (HWND control : {restartButton, pauseButton, fullscreenButton}) {
+        MoveWindow(control, left, px(10), button, px(31), TRUE);
+        left += button+gap;
+    }
+    MoveWindow(view, 0, top, width, std::max(1, height-top-bottom), TRUE);
+    MoveWindow(message, gutter, height-bottom+px(8), std::max(1,width-2*gutter), px(21), TRUE);
+    InvalidateRect(window, nullptr, TRUE);
+    InvalidateRect(view, nullptr, FALSE);
+}
+void sceneChanged(const Json &scene) {
+    customMode = scene.value("rules",Json::object()).value("mode","") == "custom";
+    float extent = 10;
+    poses = poseio::scene(scene, actor, extent);
+    viewport->setTheme(scene.value("theme", "grove"));
+    viewport->fit(extent);
+    viewport->playing(true);
+    viewport->transform(poses);
+    viewport->follow(actor);
+}
+void packet(Packet packet) {
+    const auto &data = packet.data;
+    const auto type = data.value("type", "");
+    if (type == "connectionError") {
+        connectionFailed = true; playing = paused = false; keys.clear(); viewport->stopRuntime();graphicsRecovery.cancelRestart();
+        EnableWindow(restartButton, FALSE); EnableWindow(pauseButton, FALSE);
+        SetWindowTextW(progress, L"연결 끊김");
+        status(wide(data.value("message", "호스트 연결이 끊겼습니다.")));
+        connectionui::show(window,font,wide(data.value("message","호스트 연결이 끊겼습니다.")));
+        if (smoke) {
+            diagnostic({{"type", "native-game"}, {"ok", false}, {"error", data.value("message", "연결 실패")}});
+            PostMessageW(window, WM_CLOSE, 0, 0);
+        }
+        return;
+    }
+    if (connectionFailed || type == "closed") return;
+    if(type=="runtimeUIAck"){viewport->runtimeUIAck(data);paused=viewport->runtimeUIPhase()=="paused";keys.clear();input();SetWindowTextW(pauseButton,paused?L"계속하기":L"일시 정지");return;}
+    if(type=="runtimePrepare"){
+        size_t count=0;for(const auto &part:packet.parts)count+=part.vertices.size()/6;
+        const Json epoch=data.at("visitEpoch"),revision=data.at("resourceRevision");
+        viewport->runtimePrepare(data,std::move(packet.parts),[epoch,revision,count](bool ok,std::wstring error){
+            Json ack={{"type","runtimePrepared"},{"visitEpoch",epoch},{"resourceRevision",revision},{"ok",ok}};
+            if(ok&&viewport->runtimeUIEnabled())ack["uiViewport"]=viewport->runtimeUIViewportACK();
+            if(!ok){
+                ack["message"]="실행 GPU 자원을 준비하지 못했습니다.";
+                if(viewport->needsGraphicsRecovery())graphicsFailureStatus(error);else status(error);
+            }else vertices=count;
+            graphicsRecovery.prepared(ok,viewport->needsGraphicsRecovery(),[&]{transport.send(std::move(ack));});
+            recoverGraphics();
+        });return;
+    }
+    if(type=="runtimeCancel"){
+        runtimecatalog::fields(data,{"type","visitEpoch","resourceRevision"},{"type","visitEpoch","resourceRevision"});
+        viewport->runtimeCancel(runtimecatalog::id(data.at("visitEpoch")),runtimecatalog::integer(data.at("resourceRevision"),1));return;
+    }
+    if (type == "state") {
+        auto scene = data.at("scene");
+        if (data.contains("transforms")) scene["transforms"] = data.at("transforms");
+        const auto game = wide(data.value("projectName", "Vibereal"));
+        const auto name = wide(scene.value("name", ""));
+        SetWindowTextW(window, game.c_str());
+        SetWindowTextW(title, (game + L"  ·  " + name).c_str());
+        const auto next = data.value("activeLevelId", "");
+        if (next != level || poses.empty()) {
+            if(!viewport->runtimeDisplay())ShowWindow(view, SW_HIDE);
+            level = next;
+            sceneChanged(scene);
+            SetWindowTextW(progress, L"");
+        }
+        const bool wasPlaying = playing;
+        playing = data.value("playing", false);
+        graphicsRecovery.hostState(playing);
+        if(playing&&graphicsRecovery.takeStopRequest())transport.send({{"type","stop"}});
+        if (!playing) {viewport->stopRuntime();viewport->playing(false);ShowWindow(view, SW_HIDE);}
+        if (playing && !wasPlaying) {viewport->playing(true);input();}
+        EnableWindow(pauseButton, playing);
+        if(!graphicsRecovery.faulted())status(wide(data.value("message", "")));
+        recoverGraphics();
+    } else if (type == "mesh") {
+        vertices = 0;
+        for (const auto &part : packet.parts) vertices += part.vertices.size()/6;
+        viewport->meshAsync(std::move(packet.parts),[](bool ok,std::wstring error){
+            if(!ok){
+                if(viewport->needsGraphicsRecovery())graphicsFailureStatus(error);else status(error);
+                if(viewport->needsGraphicsRecovery()){
+                    graphicsRecovery.fail();
+                    if(graphicsRecovery.takeStopRequest())transport.send({{"type","stop"}});
+                }
+            }
+            else viewport->transform(poses);
+            InvalidateRect(view,nullptr,FALSE);
+            recoverGraphics();
+        });
+    } else if (type == "frame" && playing && !graphicsRecovery.faulted()) {
+        const auto &frame = data.at("frame");
+        if(frame.contains("visitEpoch")){
+            bool applied=false;std::wstring error;
+            if(!viewport->runtimeFrame(frame,applied,error)){
+                viewport->stopRuntime();status(error);
+                transport.send({{"type","runtimePrepared"},{"visitEpoch",frame.at("visitEpoch")},{"resourceRevision",frame.at("resourceRevision")},{"ok",false},{"message","실행 프레임을 표시할 수 없습니다."}});return;
+            }
+            if(!applied)return;
+        }else{
+            if(viewport->runtimeBusy()||viewport->runtimeDisplay())return;
+        for (const auto &pose : frame.at("poses")) {
+            auto found = poses.find(pose.at("id").get<std::string>());
+            if (found != poses.end()) {
+                poseio::apply(found->second, pose);
+            }
+        }
+        for (auto &[id, pose] : poses) pose.hidden = false;
+        for (const auto &id : frame.at("hidden")) {
+            auto found = poses.find(id.get<std::string>());
+            if (found != poses.end()) found->second.hidden = true;
+        }
+        viewport->transform(poses);
+        viewport->follow(actor);
+        }
+        ShowWindow(view, SW_SHOW);
+        if(!viewport->runtimeUIEnabled())frameStatus(frame);
+        ++frames;
+        if (smoke && frames >= 3 && vertices > 0 && !graphicsRecovery.faulted()) {
+            std::array<unsigned char,3> rgb{};
+            smokeOK = viewport->draw(&rgb);
+            diagnostic({{"type", "native-game"}, {"backend", viewport->driver()}, {"vertices", vertices},
+                        {"poses", frame.at("poses").size()}, {"rgb", rgb}, {"ok", smokeOK}});
+            PostMessageW(window, WM_CLOSE, 0, 0);
+        }
+    } else if (type == "notice") {
+        if(!graphicsRecovery.faulted())status(wide(data.value("message", "")));
+    }
+    else if (type == "document") {
+        if (!documentWindow)
+            documentWindow = CreateWindowExW(WS_EX_CONTROLPARENT,DocumentClass,L"오픈소스 라이선스",
+                WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,px(760),px(580),window,nullptr,instance,nullptr);
+        if (documentWindow) {
+            std::wstring text = wide(data.value("text", "")), content;
+            content.reserve(text.size());
+            for (wchar_t character : text) { if (character == L'\n') content += L'\r'; content += character; }
+            SetWindowTextW(documentText,content.c_str());
+            ShowWindow(documentWindow,SW_SHOWNORMAL);
+            SetForegroundWindow(documentWindow);
+            SetFocus(documentText);
+        }
+    }
+    InvalidateRect(view, nullptr, FALSE);
+}
+std::string movement(WPARAM key) {
+    switch (key) {
+    case 'W': return "KeyW";
+    case 'A': return "KeyA";
+    case 'S': return "KeyS";
+    case 'D': return "KeyD";
+    case 'E': return "KeyE";
+    case VK_UP: return "ArrowUp";
+    case VK_LEFT: return "ArrowLeft";
+    case VK_DOWN: return "ArrowDown";
+    case VK_RIGHT: return "ArrowRight";
+    default: return {};
+    }
+}
+LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_TIMER:
+        if((wp==Viewport::RuntimePollTimer||wp==Viewport::RuntimeUIPollTimer)&&viewport){viewport->pollRuntime();if(lastUIBlocked!=viewport->runtimeUIBlocked()||lastUISuspended!=viewport->runtimeUISuspended()){keys.clear();input();}}
+        return 0;
+    case WM_ERASEBKGND: return 1;
+    case WM_SIZE:if(viewport){viewport->runtimeUIResize();if(viewport->runtimeUIEnabled()){keys.clear();input();}}return 0;
+    case WM_LBUTTONDOWN:SetFocus(hwnd);if(viewport&&viewport->runtimeUIEnabled()&&viewport->runtimeUIPointerDown(GET_X_LPARAM(lp),GET_Y_LPARAM(lp))){SetCapture(hwnd);if(GetCapture()!=hwnd)viewport->runtimeUICancelPointer();}return 0;
+    case WM_LBUTTONUP:if(viewport&&GetCapture()==hwnd){viewport->runtimeUIPointerUp(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));ReleaseCapture();}return 0;
+    case WM_CAPTURECHANGED:if(viewport)viewport->runtimeUICancelPointer();return 0;
+    case WM_KILLFOCUS:if(viewport)viewport->runtimeUICancelPointer();keys.clear();input();return 0;
+    case WM_GETDLGCODE: return DLGC_WANTARROWS | DLGC_WANTCHARS;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        BeginPaint(hwnd, &ps);
+        if (viewport && !graphicsRecovery.faulted() && !viewport->draw()) {
+            graphicsRecovery.fail();auto token=viewport->runtimeToken();
+            if(token.is_object()&&playing){
+                token["type"]="runtimePrepared";token["ok"]=false;token["message"]="게임 그래픽 장치가 응답하지 않습니다.";
+                viewport->stopRuntime();
+                graphicsRecovery.prepared(false,true,[&]{transport.send(std::move(token));});
+            }else if(hostStarted&&graphicsRecovery.takeStopRequest())transport.send({{"type","stop"}});
+            graphicsFailureStatus(L"그래픽 장치가 응답하지 않습니다.");
+        }
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_CTLCOLORSTATIC: case WM_CTLCOLORBTN:
+        return chrome::colorControl((HDC)wp, (HWND)lp, msg);
+    case WM_DRAWITEM: if (chrome::drawButton(*(DRAWITEMSTRUCT *)lp)) return TRUE; break;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(hwnd, &ps);
+        RECT r{}; GetClientRect(hwnd, &r);
+        chrome::fill(dc, r, chrome::workspace);
+        r = {px(14), r.bottom-px(24), r.right-px(14), r.bottom-px(3)};
+        SetBkMode(dc, TRANSPARENT); SetTextColor(dc, chrome::muted);
+        auto old = SelectObject(dc, font);
+        if (!connectionFailed) DrawTextW(dc, L"WASD / 방향키 이동   ·   Space 점프   ·   E 상호작용   ·   R 재시작   ·   Esc 일시 정지   ·   F11 전체 화면", -1, &r, DT_SINGLELINE | DT_END_ELLIPSIS);
+        SelectObject(dc, old); EndPaint(hwnd, &ps); return 0;
+    }
+    case WM_ERASEBKGND: return 1;
+    case WM_SIZE: if(connectionFailed)connectionui::layout(window);else layout(); return 0;
+    case WM_GETMINMAXINFO: ((MINMAXINFO *)lp)->ptMinTrackSize = {px(760),px(480)}; return 0;
+    case WM_ACTIVATEAPP:
+        active = wp != 0;
+        keys.clear(); input(); return 0;
+    case WM_COMMAND:
+        if (closeRequested) return 0;
+        switch (LOWORD(wp)) {
+        case Restart: restart(); break;
+        case Pause: pauseGame(!paused); break;
+        case Fullscreen: toggleFullscreen(); break;
+        case Exit: PostMessageW(hwnd,WM_CLOSE,0,0); break;
+        case connectionui::Close: PostMessageW(hwnd,WM_CLOSE,0,0); break;
+        case Licenses:
+            pauseGame(true);
+            transport.send({{"type","licenses"}});
+            break;
+        }
+        return 0;
+    case HostMessage:
+        for (auto &p : transport.receive()) {
+            try { packet(std::move(p)); }
+            catch (const std::exception &) { status(L"게임 데이터를 읽을 수 없습니다. 다시 시작해 주세요."); }
+        }
+        return 0;
+    case WM_TIMER:
+        diagnostic({{"type","native-game"},{"ok",false},{"error","게임 프레임 대기 시간 초과"}});
+        PostMessageW(hwnd,WM_CLOSE,0,0); return 0;
+    case WM_CLOSE:
+        if(viewport)viewport->stopRuntime();
+        closeRequested = true; keys.clear();
+        if (transport.requestQuit()) DestroyWindow(hwnd);
+        else status(L"호스트에 종료를 알리는 중입니다…");
+        return 0;
+    case HostQuitMessage: DestroyWindow(hwnd); return 0;
+    case WM_DESTROY: PostQuitMessage(0); return 0;
+    }
+    return DefWindowProcW(hwnd,msg,wp,lp);
+}
+LRESULT CALLBACK documentProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_CREATE:
+        documentText = CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",L"",WS_CHILD | WS_VISIBLE | WS_TABSTOP |
+            ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,0,0,0,0,hwnd,nullptr,instance,nullptr);
+        SendMessageW(documentText,WM_SETFONT,(WPARAM)font,TRUE);
+        SendMessageW(documentText,EM_SETLIMITTEXT,0x7ffffffe,0);
+        return 0;
+    case WM_SIZE:
+        MoveWindow(documentText,0,0,LOWORD(lp),HIWORD(lp),TRUE); return 0;
+    case WM_CLOSE:
+        DestroyWindow(hwnd); SetFocus(view); return 0;
+    case WM_DESTROY:
+        documentWindow = documentText = nullptr; return 0;
+    }
+    return DefWindowProcW(hwnd,msg,wp,lp);
+}
+HWND control(const wchar_t *cls, const wchar_t *text, DWORD style, int id = 0) {
+    HWND result = CreateWindowExW(0,cls,text,WS_CHILD | WS_VISIBLE | style,0,0,0,0,window,(HMENU)(INT_PTR)id,instance,nullptr);
+    SendMessageW(result,WM_SETFONT,(WPARAM)font,TRUE);
+    chrome::styleText(result,chrome::Surface::Workspace);
+    if (id) chrome::styleButton(result,chrome::Button::Tool);
+    return result;
+}
+void initFont() {
+    const wchar_t *family = L"Malgun Gothic";
+    HRSRC resource = FindResourceW(instance, MAKEINTRESOURCEW(11), RT_RCDATA);
+    if (resource) {
+        DWORD count = 0;
+        privateFont = AddFontMemResourceEx(LockResource(LoadResource(instance,resource)),SizeofResource(instance,resource),nullptr,&count);
+        if (privateFont && count) family = L"NanumGothic";
+    }
+    font = CreateFontW(-px(13),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,family);
+}
+} // namespace
+
+int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool test,
+                  const std::wstring &iconSource) {
+    instance = app; backend = requested; smoke = test;
+    HDC screen = GetDC(nullptr); dpi = GetDeviceCaps(screen,LOGPIXELSX); ReleaseDC(nullptr,screen);
+    PlayerIcons gameIcons;
+    if (!gameIcons.load(iconSource, px(32), px(16))) {
+        diagnostic({{"type", "game-icon-error"}, {"message", "게임 실행 파일의 아이콘을 읽을 수 없습니다."}});
+        return 1;
+    }
+    initFont(); chrome::setup(dpi);
+    for (auto [name, procedure] : std::vector<std::pair<const wchar_t *,WNDPROC>>{{PlayerClass,playerProc},{GameViewClass,viewProc},{DocumentClass,documentProc}}) {
+        WNDCLASSEXW cls{sizeof(WNDCLASSEXW)};
+        cls.hInstance = app; cls.lpfnWndProc = procedure; cls.lpszClassName = name;
+        cls.style = name == GameViewClass ? CS_OWNDC : 0;
+        cls.hCursor = LoadCursor(nullptr,IDC_ARROW); cls.hIcon = LoadIconW(app,MAKEINTRESOURCEW(1)); cls.hIconSm = cls.hIcon;
+        if (!RegisterClassExW(&cls)) return 1;
+    }
+    window = CreateWindowExW(0,PlayerClass,L"게임 준비 중",WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,px(1100),px(740),nullptr,nullptr,app,nullptr);
+    if (!window) return 1;
+    gameIcons.apply(window);
+    chrome::darkTitle(window);
+    HMENU menu = CreateMenu(), gameMenu = CreatePopupMenu(), helpMenu = CreatePopupMenu();
+    AppendMenuW(gameMenu,MF_STRING,Restart,L"다시 시작\tR");
+    AppendMenuW(gameMenu,MF_STRING,Pause,L"일시 정지 / 계속하기\tEsc");
+    AppendMenuW(gameMenu,MF_STRING,Fullscreen,L"전체 화면 / 창 모드\tF11");
+    AppendMenuW(gameMenu,MF_SEPARATOR,0,nullptr);
+    AppendMenuW(gameMenu,MF_STRING,Exit,L"게임 종료\tAlt+F4");
+    AppendMenuW(helpMenu,MF_STRING,Licenses,L"오픈소스 라이선스");
+    AppendMenuW(menu,MF_POPUP,(UINT_PTR)gameMenu,L"게임");
+    AppendMenuW(menu,MF_POPUP,(UINT_PTR)helpMenu,L"도움말");
+    SetMenu(window,menu);
+    title = control(L"STATIC",L"게임 준비 중",SS_LEFT | SS_ENDELLIPSIS);
+    progress = control(L"STATIC",L"",SS_RIGHT);
+    message = control(L"STATIC",L"게임을 불러오고 있습니다.",SS_LEFT | SS_ENDELLIPSIS);
+    restartButton = control(L"BUTTON",L"다시 시작",BS_OWNERDRAW | WS_TABSTOP,Restart);
+    pauseButton = control(L"BUTTON",L"일시 정지",BS_OWNERDRAW | WS_TABSTOP,Pause);
+    fullscreenButton = control(L"BUTTON",L"전체 화면",BS_OWNERDRAW | WS_TABSTOP,Fullscreen);
+    view = control(GameViewClass,L"",WS_TABSTOP);
+    viewport = std::make_unique<Viewport>(view);
+    viewport->runtimeUISender([](Json packet){transport.send(std::move(packet));});
+    viewport->runtimeUIDisplayed([](const Json &frame){if(playing&&!connectionFailed&&!closeRequested&&!graphicsRecovery.faulted())frameStatus(frame);});
+    if(smoke)viewport->runtimeUIProbe([](bool passed,const Json &frame){
+        if(!playing||connectionFailed||closeRequested||graphicsRecovery.faulted())return;
+        smokeOK=passed;
+        diagnostic({{"type","native-game"},{"backend",viewport->driver()},{"vertices",vertices},{"poses",frame.at("poses").size()},
+            {"uiFrame",frame.at("ui").at("frame")},{"ok",smokeOK},{"scope","opaque solid GPU readback and same displayed world/UI pair; text/image appearance unverified"},
+            {"error",passed?"":"no safe opaque-solid sample or GPU readback mismatch"}});
+        PostMessageW(window,WM_CLOSE,0,0);
+    });
+    std::wstring error;
+    graphicsRecovery.backendResult(viewport->backend(backend,error));
+    if (graphicsRecovery.faulted()) graphicsFailureStatus(error);
+    layout(); ShowWindow(window,show == SW_HIDE ? SW_SHOWNORMAL : show); UpdateWindow(window); SetFocus(view);
+    transport.start(window, "player");hostStarted=true;transport.send({{"type","ready"}});
+    if(graphicsRecovery.takeStopRequest())transport.send({{"type","stop"}});
+    if (smoke) SetTimer(window,1,45000,nullptr);
+    MSG msg{};
+    BOOL messageResult = 0;
+    while ((messageResult = GetMessageW(&msg,nullptr,0,0)) > 0) {
+        if (documentWindow && (msg.hwnd == documentWindow || IsChild(documentWindow,msg.hwnd))) {
+            if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) PostMessageW(documentWindow,WM_CLOSE,0,0);
+            else { TranslateMessage(&msg); DispatchMessageW(&msg); }
+            continue;
+        }
+        if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP) {
+            const bool down = msg.message == WM_KEYDOWN, repeat = (msg.lParam & (1LL<<30)) != 0;
+            const auto key = movement(msg.wParam);
+            if (!key.empty()) {
+                if (down && !paused && playing && !viewport->runtimeUIBlocked()) keys.insert(key); else keys.erase(key);
+                input(); continue;
+            }
+            if (down && !repeat) {
+                if (msg.wParam == 'R') { restart(); continue; }
+                if (msg.wParam == VK_ESCAPE) { pauseGame(!paused); continue; }
+                if (msg.wParam == VK_F11) { toggleFullscreen(); continue; }
+                if (msg.wParam == VK_SPACE && !paused && playing && !viewport->runtimeUIBlocked()) { ++jumps; input(); continue; }
+            }
+            if (down && msg.wParam == VK_TAB && IsDialogMessageW(window,&msg)) continue;
+        }
+        TranslateMessage(&msg); DispatchMessageW(&msg);
+    }
+    // GetMessage can fail without dispatching WM_DESTROY. Release all HWNDs
+    // before their fonts, renderer and the owned exported-game HICONs.
+    if (IsWindow(documentWindow)) DestroyWindow(documentWindow);
+    if (IsWindow(window)) DestroyWindow(window);
+    transport.finish(); viewport.reset(); DeleteObject(font);
+    if (privateFont) RemoveFontMemResourceEx(privateFont);
+    chrome::shutdown();
+    return messageResult == -1 ? 1 : (smoke && !smokeOK ? 2 : 0);
+}

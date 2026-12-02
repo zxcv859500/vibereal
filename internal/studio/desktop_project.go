@@ -1,0 +1,237 @@
+package studioapp
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+func (d *desktop) load() error {
+	if d.loading {
+		return nil
+	}
+	file, err := d.app.readProject()
+	if err != nil {
+		return err
+	}
+	switch {
+	case file.Game != nil:
+		d.project = *file.Game
+	case file.Scene != nil:
+		d.project = singleLevel(*file.Scene)
+	default:
+		// Initial template generation is a worker job too. Do not prevent
+		// heartbeat/quit handling while waiting for that child to finish.
+		d.loading = true
+		d.version++
+		version := d.version
+		go func() {
+			var starter json.RawMessage
+			err := d.app.job(d.ctx, fields{"kind": "starter", "template": "grove"}, &starter)
+			d.post(taskResult{kind: "loadStarter", version: version, raw: starter, err: err})
+		}()
+		return nil
+	}
+	return d.prepareProject(d.project)
+}
+
+func (d *desktop) prepareProject(project GameProject) error {
+	d.project = project
+	var err error
+	d.document, err = d.project.portable()
+	if err != nil {
+		return err
+	}
+	view, err := d.project.view(d.project.ActiveLevelID)
+	if err != nil {
+		return err
+	}
+	d.scene, err = json.Marshal(view)
+	if err != nil {
+		return err
+	}
+	d.version++
+	d.projectRevision = rand.Text()
+	d.state("준비")
+	d.bake()
+	return nil
+}
+
+// Bound both edit count and memory, since one undo item now holds all levels.
+func boundedHistory(s []json.RawMessage, next json.RawMessage) []json.RawMessage {
+	size, start := len(next), len(s)
+	for start > 0 && len(s)-start < 39 && size+len(s[start-1]) <= 64<<20 {
+		start--
+		size += len(s[start])
+	}
+	if start > 0 {
+		s = slices.Clone(s[start:])
+	}
+	return append(s, next)
+}
+func (d *desktop) change(raw json.RawMessage, msg, kind string) error {
+	return d.changeWithFunctions(raw, msg, kind, nil)
+}
+
+func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, functions *[]LogicFunction) error {
+	switch kind {
+	case "undo", "redo", "open", "new":
+		p, err := parseProject(raw)
+		if err != nil {
+			return err
+		}
+		return d.commit(p, msg, kind)
+	}
+	var updated Scene
+	if err := json.Unmarshal(raw, &updated); err != nil {
+		return err
+	}
+	base := d.project.editable()
+	// Asset deletion preserves the displayed model in every source definition
+	// and explicit override, before the effective active scene is reconciled.
+	if kind == "assetDelete" {
+		for _, asset := range base.Assets {
+			if updated.assetPosition(asset.ID) < 0 {
+				if err := base.inlinePrefabAsset(asset); err != nil {
+					return err
+				}
+			}
+		}
+		base.Assets = updated.Assets
+	}
+	updated.syncMovementSpeed()
+	p, err := base.reconcilePrefabLevelEdit(base.ActiveLevelID, updated)
+	if err != nil {
+		return err
+	}
+	if functions != nil {
+		p.ProjectFunctions = cloneFunctions(*functions)
+		if p.Version < 8 && len(p.ProjectFunctions) == 0 {
+			p.ProjectFunctions = nil
+		}
+	}
+	// Only library commands may alter shared data. A planner that rebuilds
+	// a level cannot implicitly discard assets referenced by the other levels.
+	switch kind {
+	case "assetImport", "assetReimport", "assetDelete", "assetRename":
+		p.Assets = updated.Assets
+	}
+	p.syncGameDefinitions(updated.Logic)
+	if p.Version < 3 {
+		p.Name = updated.Name
+	}
+	if err := p.repairDestinationsFrom(&d.project); err != nil {
+		return err
+	}
+	return d.commit(p, msg, kind)
+}
+
+// Persist the entire document before publishing to either UI or history.
+func (d *desktop) commit(p GameProject, msg, kind string) error {
+	p.promoteVersion()
+	if err := p.validate(); err != nil {
+		return err
+	}
+	doc, err := p.portable()
+	if err != nil {
+		return err
+	}
+	if len(doc) > maxGameFileBytes {
+		return errors.New("프로젝트 파일은 32 MiB까지 지원합니다. 모델이나 레벨 수를 줄이세요.")
+	}
+	scene, err := p.view(p.ActiveLevelID)
+	if err != nil {
+		return err
+	}
+	current, err := json.Marshal(scene)
+	if err != nil {
+		return err
+	}
+	saved := projectFile{Revision: rand.Text()}
+	if p.Version >= 3 {
+		saved.Game = &p
+	} else {
+		saved.Scene = &scene
+	}
+	if err = writeJSONFile(filepath.Join(d.app.dir, "project.json"), saved); err != nil {
+		return err
+	}
+	switch kind {
+	case "undo":
+		d.redo = boundedHistory(d.redo, d.document)
+		d.undo = d.undo[:len(d.undo)-1]
+	case "redo":
+		d.undo = boundedHistory(d.undo, d.document)
+		d.redo = d.redo[:len(d.redo)-1]
+	case "levelSelect": // Navigation preserves the edit history and redo stack.
+	default:
+		d.undo = boundedHistory(d.undo, d.document)
+		d.redo = nil
+	}
+	if d.cancelEdit != nil {
+		d.cancelEdit()
+		d.cancelEdit = nil
+	}
+	if p.ActiveLevelID != d.project.ActiveLevelID || kind == "new" || kind == "open" {
+		d.history = nil
+	}
+	d.document, d.project, d.scene = doc, p, current
+	d.projectRevision = saved.Revision
+	d.version++
+	d.state(msg)
+	libraryOnly := kind == "assetImport" || kind == "assetRename" || kind == "assetDelete" || kind == "levelStart" || kind == "projectRename" || kind == "levelRename"
+	if !libraryOnly || d.geometry == nil {
+		d.bake()
+	}
+	return nil
+}
+
+func (d *desktop) changeLevel(op desktopInput) error {
+	p := d.project.editable()
+	p.Version = max(p.Version, 3)
+	var msg string
+	switch op.Type {
+	case "projectRename":
+		n := strings.TrimSpace(op.Name)
+		if !validName(n) {
+			return errors.New("프로젝트 이름은 1~80자로 입력하세요.")
+		}
+		p.Name = n
+		msg = "프로젝트 이름을 변경했습니다."
+	case "portalSet", "portalClear":
+		scene, err := p.view(p.ActiveLevelID)
+		if err != nil {
+			return err
+		}
+		found := false
+		for i, o := range scene.Objects {
+			if o.ID == op.Selection && o.Type == "gate" {
+				found = true
+				if op.Type == "portalClear" {
+					scene.Objects[i].Portal = nil
+				} else {
+					scene.Objects[i].Portal = &Portal{op.TargetLevelID, op.TargetActorID}
+				}
+				break
+			}
+		}
+		if !found {
+			return errors.New("연결할 관문 액터를 선택하세요.")
+		}
+		p, err = p.reconcilePrefabLevelEdit(p.ActiveLevelID, scene)
+		if err != nil {
+			return err
+		}
+		msg = "관문의 목적지를 변경했습니다."
+	default:
+		var err error
+		msg, err = p.editLevel(op)
+		if err != nil {
+			return err
+		}
+	}
+	return d.commit(p, msg, op.Type)
+}

@@ -1,0 +1,194 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const three=require('../web/vendor/three.min.js');
+global.window={THREE:three,CANNON:require('../web/vendor/cannon.min.js')};
+for(const name of ['scene/transforms','scene/components','scene/format','render/art','runtime/behavior','physics'])require('../web/'+name+'.js');
+globalThis.VibePhysics=window.VibePhysics;
+globalThis.VibeEngine=window.VibeEngine;
+require('../web/runtime/simulation.js');
+require('../web/engine.js');
+require('../web/runtime/levels.js');
+
+function level(id,target,seconds=0) {
+  return {id,scene:{version:5,name:'레벨 '+id,theme:'grove',goal:0,speed:4,
+    objects:[{id:'hero',type:'entity',name:'주인공',x:0,y:0,z:0,scale:1,components:{render:{shape:'player'},controller:{speed:4,jump:7.35}}}],
+    rules:{mode:'custom',seconds:60},logic:{version:1,variables:[],rules:target?[{
+      id:'travel',name:'다음 레벨',event:seconds?{type:'timer',seconds}:{type:'start'},conditions:[],
+      actions:[{type:'portal',levelId:target}],once:false}]:[]}}};
+}
+const project=levels=>({version:5,name:'전환 검사',startLevelId:levels[0].id,assets:[],levels});
+
+// Use the HTML coordinator, real viewport and authoritative physics/behavior runtime.
+// Only DOM/GPU and the worker transport are replaced so the test needs no browser.
+function mount(data,{loadDelay=0}={}) {
+  const originalPerformance=global.performance;
+  let now=0,active,status,sessions=0;
+  const errors=[],frames=[],levels=[];
+  global.performance={now:()=>now};
+  const events={addEventListener(){},removeEventListener(){}};
+  const canvas={...events,style:{},setAttribute(){},focus(){},remove(){}};
+  three.WebGLRenderer=class {
+    constructor(){this.domElement=canvas;this.shadowMap={};}
+    setPixelRatio(){}setSize(){}setClearColor(){}dispose(){}render(){}
+  };
+  Object.assign(window,events);
+  global.document={...events,createElement:()=>({...canvas,style:{},getContext:()=>null})};
+  global.Element=class {};
+  global.ResizeObserver=class {observe(){}disconnect(){}};
+  global.requestAnimationFrame=()=>1;
+  global.cancelAnimationFrame=()=>{};
+  global.getComputedStyle=()=>({position:'relative'});
+  const game=window.VibeLevels.mount({clientWidth:840,clientHeight:520,appendChild(){}},data,{
+    onStatus:value=>{status=value;},onRuntimeError:message=>errors.push(message),onLevel:name=>levels.push(name),
+    connectRuntime({scene,colliders,projectFunctions},emit){
+      // A broken guard must fail the test instead of keeping the microtask queue alive.
+      if(++sessions>100)throw new Error('test transition ceiling');
+      now+=loadDelay;
+      const runtime=VibeSimulation.create(scene,colliders,projectFunctions);
+      const record={runtime,emit(){const frame=runtime.snapshot();frames.push(frame);emit(frame);}};
+      active=record;record.emit();
+      return {input:runtime.input,close(){if(active===record)active=null;}};
+    }
+  });
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  return {errors,frames,levels,get sessions(){return sessions;},get status(){return status;},
+    input:value=>active?.runtime.input(value),
+    async restart(){game.restart();await flush();},
+    async advance(seconds){
+      for(let elapsed=0;elapsed<seconds-1e-9;){
+        const dt=Math.min(.05,seconds-elapsed);elapsed+=dt;now+=dt*1000;
+        if(active){active.runtime.advance(dt);active.emit();}
+        await flush();
+      }
+    },setWallTime:value=>{now=value;},dispose(){game.dispose();global.performance=originalPerformance;}
+  };
+}
+
+test('HTML start/portal cycles stop after 16 transitions even when every load takes a minute',async()=>{
+  const data=project([level('a','b'),level('b','a')]),before=JSON.stringify(data);
+  const h=mount(data,{loadDelay:60000});
+  try {
+    await h.restart();
+    assert.equal(h.sessions,17);assert.equal(h.errors.length,1);
+    assert.match(h.errors[0],/레벨 a \(a\) → 레벨 b \(b\).*0\.25.*16/);
+    assert.equal(h.status.mode,'edit');assert.ok(h.frames.every(frame=>frame.playTime===0));
+    assert.equal(JSON.stringify(data),before);
+    await h.restart();
+    assert.equal(h.sessions,34);assert.equal(h.errors.length,2,'new game resets the transition budgets');
+  } finally {h.dispose();}
+});
+
+test('HTML project 9 transports one property library across old/new caller levels and restores visit values',async()=>{
+  const data=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/Property-Lab.vibereal.json'),'utf8'));
+  const original=JSON.stringify(data),h=mount(data);
+  const vars=()=>h.frames.at(-1).logic.variables;
+  try {
+    await h.restart();assert.equal(vars()['level:beforeX'],5);
+    h.input({keys:['KeyE'],jump:0,paused:false});await h.advance(.05);assert.equal(vars()['level:afterX'],6);assert.equal(vars()['level:collision'],false);
+    h.input({keys:[],jump:0,paused:false});await h.advance(.05);h.input({keys:['KeyE'],jump:0,paused:false});await h.advance(.05);
+    assert.equal(vars()['level:doorX'],9);assert.equal(vars()['level:doorSpeed'],0);assert.equal(vars()['game:trips'],1);
+    h.input({keys:[],jump:0,paused:false});await h.advance(.05);h.input({keys:['KeyE'],jump:0,paused:false});await h.advance(.05);
+    assert.equal(vars()['level:beforeX'],6);assert.equal(vars()['level:stage'],'opened');assert.equal(vars()['game:trips'],2);
+    await h.restart();assert.equal(vars()['level:beforeX'],5);assert.equal(vars()['level:stage'],'ready');assert.equal(vars()['game:trips'],0);
+    assert.deepEqual(h.errors,[]);assert.equal(JSON.stringify(data),original);
+  } finally {h.dispose();}
+});
+
+test('HTML timed portal cycles stop at transition 33 within ten real seconds',async()=>{
+  const h=mount(project([level('a','b',.25),level('b','a',.25)]));
+  try {
+    await h.restart();
+    for(let n=0;n<32;n++)await h.advance(.25);
+    assert.equal(h.sessions,33);assert.equal(h.errors.length,0);
+    await h.advance(.25);
+    assert.equal(h.sessions,33);assert.equal(h.errors.length,1);
+    assert.match(h.errors[0],/레벨 a \(a\) → 레벨 b \(b\).*10초.*32/);
+    assert.equal(h.status.mode,'edit');
+    assert.ok(h.frames.filter(f=>f.portal).every(f=>f.playTime===.25));
+  } finally {h.dispose();}
+});
+
+test('a quarter second of actual simulation resets only the consecutive automatic transition budget',async()=>{
+  const levels=Array.from({length:34},(_,i)=>level('level'+i,i<33?'level'+(i+1):undefined,i===16?.25:0));
+  const h=mount(project(levels),{loadDelay:60000});
+  try {
+    await h.restart();assert.equal(h.sessions,17);assert.equal(h.errors.length,0);
+    await h.advance(.25);
+    assert.equal(h.sessions,34);assert.equal(h.errors.length,0);assert.equal(h.status.mode,'play');
+  } finally {h.dispose();}
+});
+
+test('HTML transition timestamps expire exactly at the ten-second window boundary',async()=>{
+  const h=mount(project([level('a','b',.25),level('b','a',.25)]));
+  try {
+    await h.restart();for(let n=0;n<32;n++)await h.advance(.25);
+    h.setWallTime(10000);await h.advance(.25);
+    assert.equal(h.sessions,34);assert.equal(h.errors.length,0);
+  } finally {h.dispose();}
+});
+
+test('HTML coordinator carries format-6 scalar state without replaying captured event data',async()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const data=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/Expression-Lab.vibereal.json'),'utf8'));
+  const original=JSON.stringify(data),h=mount(data);
+  const vars=()=>h.frames.at(-1).logic.variables;
+  const press=count=>h.input({keys:['KeyE'],jump:0,interact:count});
+  try {
+    await h.restart();assert.equal(vars()['level:health'],10);
+    press(1);await h.advance(.05);
+    assert.equal(vars()['level:health'],8);assert.equal(vars()['level:sample'],2);assert.equal(vars()['level:sourceAfterEmit'],99);
+    press(2);await h.advance(.05);
+    assert.equal(h.levels.at(-1),'결과실');assert.equal(vars()['level:received'],2);assert.equal(vars()['game:trips'],1);
+    press(1);await h.advance(.05);
+    assert.equal(h.levels.at(-1),'연산 실험실');assert.equal(vars()['game:trips'],2);assert.equal(vars()['level:visits'],2);
+    assert.equal(vars()['level:signalCount'],2);assert.equal(vars()['entity:console:phase'],'open');
+    await h.restart();assert.equal(vars()['level:health'],10);assert.equal(vars()['game:trips'],0);assert.equal(vars()['level:signalCount'],0);
+    assert.deepEqual(h.errors,[]);assert.equal(JSON.stringify(data),original);
+  } finally {h.dispose();}
+});
+
+test('HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers',async()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const source=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/Shared-Workshop.vibereal.json'),'utf8'));
+  for(const initial of [3,10]){
+    const data=structuredClone(source);data.projectFunctions.find(f=>f.id==='bump').locals[0].initial=initial;
+    const original=JSON.stringify(data),authoredLevels=JSON.stringify(source.levels),h=mount(data);
+    const vars=()=>h.frames.at(-1).logic.variables;
+    const press=count=>h.input({keys:['KeyE'],jump:0,interact:count});
+    try {
+      await h.restart();assert.equal(vars()['level:localResult'],102);assert.equal(vars()['level:sharedResult'],initial+2);
+      press(1);await h.advance(.05);
+      assert.equal(vars()['level:doorScore'],initial+90);assert.equal(vars()['game:total'],initial+90);
+      assert.equal(h.frames.at(-1).logic.collision.westDoor,false);assert.deepEqual(h.frames.at(-1).logic.transforms.westDoor,{position:[4,0,0],rotation:[0,90,0]});
+      press(2);await h.advance(.05);
+      assert.equal(h.levels.at(-1),'동쪽 공용 함수 작업실');assert.equal(vars()['level:localResult'],102);assert.equal(vars()['level:sharedResult'],initial+2);
+      assert.equal(vars()['level:stage'],'closed');assert.equal(vars()['game:trips'],1);
+      press(1);await h.advance(.05);
+      assert.equal(vars()['level:doorScore'],initial+60);assert.equal(vars()['game:total'],2*initial+150);
+      assert.equal(h.frames.at(-1).logic.collision.eastDoor,false);assert.deepEqual(h.frames.at(-1).logic.transforms.eastDoor,{position:[-4,0,0],rotation:[0,60,0]});
+      press(2);await h.advance(.05);
+      assert.equal(h.levels.at(-1),'서쪽 공용 함수 작업실');assert.equal(vars()['level:visits'],2);assert.equal(vars()['game:trips'],2);
+      assert.equal(vars()['level:stage'],'open');assert.equal(vars()['entity:console:activations'],1);assert.equal(vars()['game:total'],2*initial+150);
+      assert.equal(h.frames.at(-1).logic.collision.westDoor,false);
+      assert.ok(h.frames.every(f=>!JSON.stringify(f.logic).includes('local:')));
+      await h.restart();assert.equal(vars()['level:stage'],'closed');assert.equal(vars()['game:trips'],0);assert.equal(vars()['game:total'],0);assert.equal(vars()['level:visits'],1);assert.equal(vars()['level:sharedResult'],initial+2);
+      assert.deepEqual(h.errors,[]);assert.equal(JSON.stringify(data),original);assert.equal(JSON.stringify(data.levels),authoredLevels,'central edits never duplicate or rewrite level function definitions');
+    } finally {h.dispose();}
+  }
+});
+
+test('HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels',async()=>{
+  const data=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/Timeline-Lab.vibereal.json'),'utf8'));
+  const original=JSON.stringify(data),h=mount(data),vars=()=>h.frames.at(-1).logic.variables;
+  const press=async()=>{h.input({keys:[],jump:0,paused:false});await h.advance(.025);h.input({keys:['KeyE'],jump:0,paused:false});await h.advance(.025);};
+  try{
+    await h.restart();await h.advance(.15);assert.equal(vars()['level:typedResult'],7);
+    await press();await h.advance(.4);await press();await h.advance(.4);await press();
+    const cancelled=h.frames.at(-1).logic.transforms.door.rotation[1];await h.advance(1);assert.equal(h.frames.at(-1).logic.transforms.door.rotation[1],cancelled);
+    await press();await h.advance(.4);assert.equal(vars()['level:doorX'],9);assert.equal(vars()['game:trips'],1);
+    assert.equal(data.levels[1].scene.version,8);assert.equal(data.levels[1].scene.logic.version,4);
+    await press();await h.advance(6);assert.equal(vars()['level:completed'],0);assert.equal(vars()['game:trips'],2);assert.equal(vars()['level:command'],0);
+    await h.restart();assert.equal(vars()['level:beforeAngle'],0);assert.equal(vars()['game:trips'],0);
+    assert.deepEqual(h.errors,[]);assert.equal(JSON.stringify(data),original);
+  }finally{h.dispose();}
+});

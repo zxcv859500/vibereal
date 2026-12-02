@@ -1,0 +1,304 @@
+package studioapp
+
+import (
+	"encoding/json"
+	"errors"
+)
+
+type ComponentEdit struct {
+	ID         string            `json:"id"`
+	Components []json.RawMessage `json:"components"`
+}
+type TransformEdit struct {
+	ID       string  `json:"id"`
+	Rotation Vector3 `json:"rotation"`
+	Scale3   Vector3 `json:"scale3"`
+	ParentID string  `json:"parentId"`
+}
+
+func (e *ComponentEdit) UnmarshalJSON(b []byte) error {
+	type wire ComponentEdit
+	return decodeRequired(b, (*wire)(e), "id", "components")
+}
+func (e *TransformEdit) UnmarshalJSON(b []byte) error {
+	type wire TransformEdit
+	return decodeRequired(b, (*wire)(e), "id", "rotation", "scale3", "parentId")
+}
+
+func applyBehaviorPatch(s *Scene, p Patch, index map[string]int) error {
+	if p.Logic != nil {
+		s.Logic = p.Logic
+	}
+	if len(p.ComponentEdits) > 256 || len(p.TransformEdits) > 256 {
+		return errors.New("한 번의 속성 편집은 256개 이하입니다.")
+	}
+	seen := map[string]bool{}
+	for _, edit := range p.ComponentEdits {
+		i, ok := index[edit.ID]
+		if !ok || seen[edit.ID] || len(edit.Components) > 4 || edit.Components == nil {
+			return errors.New("컴포넌트 변경 대상·목록을 확인하세요.")
+		}
+		seen[edit.ID] = true
+		components := map[string]json.RawMessage{}
+		for _, raw := range edit.Components {
+			props, err := objectFields(raw)
+			if err != nil {
+				return err
+			}
+			var kind string
+			if json.Unmarshal(props["type"], &kind) != nil {
+				return errors.New("컴포넌트 종류가 필요합니다.")
+			}
+			if _, duplicate := components[kind]; duplicate {
+				return errors.New("컴포넌트 종류가 중복되었습니다.")
+			}
+			delete(props, "type")
+			value, err := json.Marshal(props)
+			if err != nil {
+				return err
+			}
+			components[kind] = value
+		}
+		raw, _ := json.Marshal(components)
+		var parsed Components
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			return err
+		}
+		s.Objects[i].Components = &parsed
+	}
+	seen = map[string]bool{}
+	for _, edit := range p.TransformEdits {
+		i, ok := index[edit.ID]
+		if !ok || seen[edit.ID] {
+			return errors.New("변환 변경 대상이 없거나 중복되었습니다.")
+		}
+		seen[edit.ID] = true
+		s.Objects[i].Rotation = &edit.Rotation
+		s.Objects[i].Scale3 = &edit.Scale3
+		s.Objects[i].ParentID = edit.ParentID
+		if edit.Rotation == (Vector3{}) {
+			s.Objects[i].Rotation = nil
+		}
+		if edit.Scale3 == (Vector3{1, 1, 1}) {
+			s.Objects[i].Scale3 = nil
+		}
+	}
+	s.promoteVersion()
+	return nil
+}
+
+func behaviorFieldSchema(field fields) schema {
+	var result schema
+	switch field["type"] {
+	case "number":
+		result = schema{"type": "number"}
+	case "boolean":
+		result = schema{"type": "boolean"}
+	case "vector":
+		result = schema{"type": "array", "items": schema{"type": "number"}, "minItems": 3, "maxItems": 3}
+	case "value":
+		result = schema{"type": []string{"boolean", "number", "string"}}
+		if field["expression"] == true {
+			result = schema{"$ref": "#/$defs/valueExpression"}
+		}
+	case "enum":
+		values := []any{}
+		for _, o := range field["options"].([]fields) {
+			values = append(values, o["value"])
+		}
+		result = schema{"type": "string", "enum": values}
+	default:
+		result = schema{"type": "string"}
+	}
+	if field["type"] == "number" {
+		if v, ok := field["min"]; ok {
+			result["minimum"] = v
+		}
+		if v, ok := field["max"]; ok {
+			result["maximum"] = v
+		}
+	}
+	if v, ok := field["maxLength"]; ok {
+		result["maxLength"] = v
+	}
+	return result
+}
+func behaviorVariants(items []fields) schema {
+	return behaviorVariantsForVersion(items, 2)
+}
+func behaviorVariantsForVersion(items []fields, version int) schema {
+	variants := []schema{}
+	fieldSchema := func(f fields) schema {
+		if version >= 3 && f["expression"] == true {
+			return functionFieldSchema(f, version)
+		}
+		if version == 1 && f["type"] == "value" {
+			return schema{"type": []string{"boolean", "number", "string"}}
+		}
+		return behaviorFieldSchema(f)
+	}
+	for _, item := range items {
+		if minimum, ok := item["minimumVersion"].(int); ok && version < minimum {
+			continue
+		}
+		// Spawn maps have project-specific keys. A separate shared definition
+		// supplies those exact signatures without allowing arbitrary JSON.
+		if item["id"] == "spawn" {
+			continue
+		}
+		if version < 6 && timelineAction(item["id"].(string)) {
+			continue
+		}
+		if special := functionActionVariants(item["id"].(string), version); special != nil {
+			if version >= 3 {
+				variants = append(variants, special...)
+			}
+			continue
+		}
+		props := schema{"type": schema{"type": "string", "enum": []any{item["id"]}}}
+		keys := []string{"type"}
+		optional := []fields{}
+		for _, f := range item["fields"].([]fields) {
+			if version == 1 && f["key"] == "payload" {
+				continue
+			}
+			if f["optional"] == true {
+				optional = append(optional, f)
+				continue
+			}
+			key := f["key"].(string)
+			props[key] = fieldSchema(f)
+			keys = append(keys, key)
+		}
+		variants = append(variants, requiredObject(props, keys...))
+		if len(optional) > 0 {
+			full := schema{}
+			for k, v := range props {
+				full[k] = v
+			}
+			all := append([]string(nil), keys...)
+			for _, f := range optional {
+				key := f["key"].(string)
+				full[key] = fieldSchema(f)
+				all = append(all, key)
+			}
+			variants = append(variants, requiredObject(full, all...))
+		}
+	}
+	return schema{"anyOf": variants}
+}
+func behaviorSchema(version int) schema {
+	catalog := componentCatalog()
+	str := schema{"type": "string"}
+	scalar := schema{"type": []string{"boolean", "number", "string"}}
+	if version >= 2 {
+		scalar = schema{"$ref": "#/$defs/valueExpression"}
+	}
+	if version >= 3 {
+		scalar = schema{"$ref": functionValueRef(version)}
+	}
+	variables := []schema{}
+	types := []string{"boolean", "number", "string"}
+	if version >= 7 {
+		types = append(types, "actor")
+	}
+	for _, scope := range []string{"game", "level", "entity"} {
+		for _, typ := range types {
+			props := schema{"id": str, "name": str, "scope": schema{"type": "string", "enum": []string{scope}}, "type": schema{"type": "string", "enum": []string{typ}}, "initial": schema{"type": typ}}
+			if typ == "actor" {
+				props["initial"] = schema{"type": "null"}
+			}
+			keys := []string{"id", "name", "scope", "type", "initial"}
+			if scope == "entity" {
+				props["owner"] = str
+				keys = append(keys, "owner")
+			}
+			variables = append(variables, requiredObject(props, keys...))
+			if typ == "string" {
+				extended := schema{}
+				for k, v := range props {
+					extended[k] = v
+				}
+				extended["options"] = schema{"type": "array", "items": str, "minItems": 1, "maxItems": 32}
+				variables = append(variables, requiredObject(extended, append(append([]string(nil), keys...), "options")...))
+			}
+		}
+	}
+	condition := requiredObject(schema{"variable": str, "op": schema{"type": "string", "enum": []string{"eq", "ne", "lt", "lte", "gt", "gte"}}, "value": scalar}, "variable", "op", "value")
+	rule := requiredObject(schema{"id": str, "name": str, "event": behaviorVariants(catalog["events"].([]fields)), "conditions": schema{"type": "array", "items": condition, "maxItems": 16}, "actions": schema{"type": "array", "items": behaviorVariantsForVersion(catalog["actions"].([]fields), version), "minItems": 1, "maxItems": 32}, "once": schema{"type": "boolean"}}, "id", "name", "event", "conditions", "actions", "once")
+	if version >= 7 {
+		rule["properties"].(schema)["actions"].(schema)["items"] = schema{"$ref": "#/$defs/action7"}
+	}
+	props := schema{"version": schema{"type": "integer", "enum": []int{version}}, "variables": schema{"type": "array", "items": schema{"anyOf": variables}, "maxItems": 128}, "rules": schema{"type": "array", "items": rule, "maxItems": 128}}
+	keys := []string{"version", "variables", "rules"}
+	if version >= 2 {
+		props["signals"] = schema{"type": "array", "maxItems": 32, "items": requiredObject(schema{"name": schema{"type": "string", "minLength": 1, "maxLength": 80}, "type": schema{"type": "string", "enum": []string{"boolean", "number", "string"}}}, "name", "type")}
+		keys = append(keys, "signals")
+	}
+	if version >= 3 {
+		props["functions"] = schema{"type": "array", "maxItems": logicMaxFunctions, "items": functionDefinitionSchema(version)}
+		keys = append(keys, "functions")
+	}
+	return requiredObject(props, keys...)
+}
+
+func expressionSchema() schema { return expressionSchemaVersion(2, false) }
+func expressionSchemaVersion(version int, nodesOnly bool) schema {
+	str := schema{"type": "string"}
+	scalar := schema{"anyOf": []schema{{"type": "boolean"}, {"type": "number", "minimum": -1e6, "maximum": 1e6}, {"type": "string", "maxLength": 160}}}
+	if version >= 7 {
+		scalar["anyOf"] = append(scalar["anyOf"].([]schema), schema{"type": "null"})
+	}
+	kind := func(value string) schema { return schema{"type": "string", "enum": []string{value}} }
+	variants := []schema{
+		requiredObject(schema{"kind": kind("literal"), "value": scalar}, "kind", "value"),
+		requiredObject(schema{"kind": kind("variable"), "variable": str}, "kind", "variable"),
+		requiredObject(schema{"kind": kind("event"), "field": schema{"type": "string", "enum": []string{"type", "source", "variable", "old", "new", "name", "payload"}}}, "kind", "field"),
+	}
+	if !nodesOnly {
+		variants = append([]schema{scalar}, variants...)
+	}
+	valueRef := "#/$defs/valueExpression"
+	if version >= 3 {
+		valueRef = functionValueRef(version)
+		variants = append(variants, requiredObject(schema{"kind": kind("parameter"), "parameter": str}, "kind", "parameter"), requiredObject(schema{"kind": kind("actor"), "actor": str}, "kind", "actor"), requiredObject(schema{"kind": kind("event"), "field": kind("actor")}, "kind", "field"))
+	}
+	if version >= 7 {
+		variants = append(variants, requiredObject(schema{"kind": kind("event"), "field": kind("other")}, "kind", "field"))
+	}
+	if version >= 5 {
+		ids := make([]string, 0, len(actorProperties))
+		for _, property := range actorProperties {
+			ids = append(ids, property.ID)
+		}
+		target := schema{"anyOf": []schema{
+			requiredObject(schema{"kind": kind("actor"), "actor": str}, "kind", "actor"),
+			requiredObject(schema{"kind": kind("event"), "field": kind("actor")}, "kind", "field"),
+			requiredObject(schema{"kind": kind("parameter"), "parameter": str}, "kind", "parameter"),
+		}}
+		if version >= 7 {
+			ids = append(ids, "actor.exists", "actor.active")
+			target = lifecycleActorSchema()
+		}
+		variants = append(variants, requiredObject(schema{"kind": kind("property"), "property": schema{"type": "string", "enum": ids}, "target": target}, "kind", "property", "target"))
+	}
+	for _, op := range expressionOperators {
+		variants = append(variants, requiredObject(schema{"kind": kind("operation"), "op": kind(op.ID), "args": schema{"type": "array", "items": schema{"$ref": valueRef}, "minItems": len(op.Inputs), "maxItems": len(op.Inputs)}}, "kind", "op", "args"))
+	}
+	// Recursive schemas describe shape; the shared validator enforces depth,
+	// node count, argument types and event/variable references before applying.
+	return schema{"anyOf": variants}
+}
+func extendBehaviorSchema(base schema, prefabs ...[]PrefabDefinition) schema {
+	str := schema{"type": "string"}
+	vector := schema{"type": "array", "items": schema{"type": "number"}, "minItems": 3, "maxItems": 3}
+	props := base["properties"].(schema)
+	base["$defs"] = schema{"valueExpression": expressionSchema(), "functionValue": expressionSchemaVersion(3, false), "functionNode": expressionSchemaVersion(3, true), "propertyValue": expressionSchemaVersion(5, false), "propertyNode": expressionSchemaVersion(5, true), "action3": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 3), "action4": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 4), "action5": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 5), "action6": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 6)}
+	addLifecycleAISchema(base, prefabs)
+	props["projectFunctions"] = schema{"type": "array", "maxItems": logicMaxFunctions, "items": functionDefinitionSchema(7)}
+	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), {"type": "null"}}}
+	props["componentEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "components": schema{"type": "array", "items": behaviorVariants(componentCatalog()["components"].([]fields)), "maxItems": 4}}, "id", "components")}
+	props["transformEdits"] = schema{"type": "array", "maxItems": 256, "items": requiredObject(schema{"id": str, "rotation": vector, "scale3": vector, "parentId": str}, "id", "rotation", "scale3", "parentId")}
+	base["required"] = append(base["required"].([]string), "logic", "componentEdits", "transformEdits", "projectFunctions")
+	return base
+}

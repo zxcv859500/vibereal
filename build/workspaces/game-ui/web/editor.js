@@ -1,0 +1,959 @@
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const types = {
+    player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",
+    gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불",
+  };
+  const bodyTypes = new Set(["tree","rock","platform","lamp"]);
+  const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};
+  const themeNames = {grove: "숲", dusk: "황혼", frost: "설원"};
+  const iconPaths = {
+    monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+    folder: '<path d="M3 7V5h6l2 2h10v12H3z"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    "file-plus": '<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 15h6m-3-3v6"/>',
+    save: '<path d="M3 4h15l3 3v13H3zM7 4v6h10V4M7 20v-6h10v6"/>',
+    "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    undo: '<path d="m8 4-5 5 5 5M3 9h9a7 7 0 0 1 7 7v3"/>',
+    redo: '<path d="m16 4 5 5-5 5m5-5h-9a7 7 0 0 0-7 7v3"/>',
+    settings: '<path d="m9 3 .6 2.5-1.9 1.1-2.1-.8-2.4 4 1.8 1.6v2.1l-1.8 1.6 2.4 4 2.2-.8 1.8 1 .6 2.3h4l.6-2.4 1.8-1 2.2.8 2.3-4-1.8-1.6v-2.1l1.8-1.6-2.3-4-2.2.8-1.9-1.1L14 3z"/><circle cx="12" cy="12" r="3"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.5 2.5 0 1 1 4 2.2c-1.3.8-1.7 1.2-1.7 2.8m0 3h.01"/>',
+    export: '<path d="M12 14V3m-4 4 4-4 4 4M4 14v6h16v-6"/>',
+    "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6"/>',
+    play: '<path fill="currentColor" stroke="none" d="M5 3.5a1 1 0 0 1 1.5-.8l14 8.5a1 1 0 0 1 0 1.6l-14 8.5a1 1 0 0 1-1.5-.8z"/>',
+    stop: '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="currentColor" stroke="none"/>',
+    layers: '<path d="m12 3 10 5-10 5L2 8zm-9 9 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>',
+    scene: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 16 5-5 3 3 3-4 5 6"/>',
+    search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+    mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v5"/>',
+    box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',
+    view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
+    shrink: '<path d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>',
+    crystal: '<path d="m12 2 7 8-7 12-7-12zm0 0 2 8-2 12-2-12zM5 10h14"/>',
+    flag: '<path d="M5 21V3c5-3 8 3 14 0v11c-6 3-9-3-14 0"/>',
+    sliders: '<path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
+    spark: '<path d="m10 3 2.4 6.6L19 12l-6.6 2.4L10 21l-2.4-6.6L1 12l6.6-2.4zM19 2l.9 2.1L22 5l-2.1.9L19 8l-.9-2.1L16 5l2.1-.9z"/>',
+    link: '<path d="m10 14 4-4m-3-2 3-3a4 4 0 1 1 5 5l-3 3m-3 3-3 3a4 4 0 1 1-5-5l3-3"/>',
+    "arrow-up": '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+    arrow: '<path d="M5 17 18 5M9 5h9v9"/>',
+    player: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3z"/>',
+    tree: '<path d="m12 2 6 8h-3l5 6H4l5-6H6zM12 16v6"/>',
+    rock: '<path d="m3 15 5-9 8-2 5 11-5 5H7zM8 6l3 7 10 2m-10-2-4 7"/>',
+    gate: '<path d="M3 21V9l9-7 9 7v12h-4V11l-5-4-5 4v10z"/>',
+    platform: '<path d="m2 11 10-5 10 5-10 5zm0 0v4l10 5 10-5v-4"/>',
+    hazard: '<path d="m12 3 10 17H2zM12 8v5m0 3h.01"/>',
+    lamp: '<path d="M8 7h8l2 9-6 3-6-3zM8 7l4-4 4 4M12 19v3"/>',
+    focus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',
+    trash: '<path d="M3 6h18M8 6V3h8v3m-11 0 1 15h12l1-15M10 10v7m4-7v7"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  };
+  function el(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text != null) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function paintIcon(element, name) {
+    element.dataset.icon = name;
+    element.setAttribute("aria-hidden", "true");
+    // SVG content comes exclusively from the static icon dictionary above.
+    element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + (iconPaths[name] || iconPaths.box) + '</svg>';
+    return element;
+  }
+  const icon = (name) => paintIcon(el("i"), name);
+  document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));
+  let scene, engine, selectedId = null, mode = "edit", revision = 0;
+  let settings = {provider: "local", model: "", endpoint: "", hasKey: false};
+  let conversation = [], modelTarget = null, bodyTarget = null;
+  let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
+  let settingsTab = "ai";
+  let pending = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
+  let needsSave = false, diskRevision = null, conflict = false;
+  const undoStack = [], redoStack = [];
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+  const currentObject = () => scene?.objects.find((object) => object.id === selectedId);
+  const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";
+  const backend = async (path, method = "GET", body, signal) => {
+    const options = {method, cache: "no-store", signal};
+    if (body !== undefined) {
+      options.headers = {"Content-Type": "application/json"};
+      options.body = JSON.stringify(body);
+    }
+    const response = await fetch(path, options);
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(json.error || "프로그램 서버에 연결할 수 없습니다.");
+      error.status = response.status;
+      throw error;
+    }
+    return json;
+  };
+  function notice(text) {
+    $("toast").textContent = text;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4200);
+  }
+  function showSave(text, error = false) {
+    $("save-state").lastElementChild.textContent = text;
+    $("save-state").dataset.error = String(error);
+  }
+  function queueSave() {
+    const snapshot = {scene, revision};
+    queuedScene = snapshot;
+    needsSave = true;
+    try { localStorage.setItem("vibereal.project.v1", JSON.stringify(scene)); } catch { /* Disk save remains available. */ }
+    if (conflict) {
+      queuedScene = null;
+      showSave("다른 창에서 변경됨", true);
+      return;
+    }
+    showSave("저장 중…");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 150);
+  }
+  function flushSave() {
+    if (saveActive) return saveActive;
+    if (!queuedScene) return Promise.resolve();
+    saveActive = writeQueuedScenes().finally(() => {
+      saveActive = null;
+      if (queuedScene) flushSave();
+    });
+    return saveActive;
+  }
+  async function writeQueuedScenes() {
+    while (queuedScene) {
+      const snapshot = queuedScene;
+      queuedScene = null;
+      try {
+        if (diskRevision === null) {
+          const disk = await backend("/api/project");
+          if (disk.scene) {
+            const error = new Error("디스크에 다른 장면이 있습니다. 현재 장면을 파일로 저장한 뒤 편집기를 새로고침하세요.");
+            error.status = 409;
+            throw error;
+          }
+          diskRevision = disk.revision || "";
+        }
+        const saved = await backend("/api/project", "PUT", {scene: snapshot.scene, baseRevision: diskRevision});
+        diskRevision = saved.revision || "";
+        if (snapshot.revision === revision) {
+          needsSave = false;
+          showSave("자동 저장됨");
+        }
+      } catch (error) {
+        if (error.status === 409) {
+          conflict = true;
+          queuedScene = null;
+          showSave("다른 창에서 변경됨", true);
+          notice(error.message);
+        } else if (snapshot.revision === revision) {
+          showSave("자동 저장 실패", true);
+          notice("자동 저장에 실패했습니다. 프로젝트 메뉴에서 파일로 저장하세요.");
+        }
+      }
+    }
+  }
+  window.addEventListener("beforeunload", (event) => {
+    if (needsSave) { event.preventDefault(); event.returnValue = ""; }
+  });
+  function options(field, choices) {
+    for (const [value, label] of Object.entries(choices)) {
+      const item = el("option", label);
+      item.value = value;
+      field.append(item);
+    }
+  }
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = el("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  const fileName = () => scene.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim().replace(/[. ]+$/, "") || "Vibereal";
+  function saveFile() {
+    const pretty = new Blob([JSON.stringify(scene,null,2)],{type:"application/json"});
+    const blob = pretty.size <= 2 * 1024 * 1024 ? pretty : new Blob([JSON.stringify(scene)],{type:"application/json"});
+    download(blob, fileName() + ".vibereal.json");
+    if ($("save-state").dataset.error === "true") needsSave = false;
+    notice("프로젝트 파일을 저장합니다.");
+  }
+  async function exportGame() {
+    const button = $("export");
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(scene)});
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "게임 내보내기에 실패했습니다.");
+      download(await response.blob(), fileName() + ".html");
+      notice("내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.");
+    } catch (error) { notice(error.message); }
+    finally { button.disabled = false; }
+  }
+  function snapshot() {
+    return {scene, selectedId};
+  }
+  function apply(next, selection = selectedId, record = true) {
+    const checked = window.VibeEngine.validate(next);
+    if (new Blob([JSON.stringify({scene:checked,baseRevision:diskRevision || ""})]).size > 2 * 1024 * 1024)
+      throw new Error("장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
+    if (record) {
+      undoStack.push(snapshot());
+      if (undoStack.length > 80) undoStack.shift();
+      redoStack.length = 0;
+    }
+    scene = checked;
+    selectedId = scene.objects.some((item) => item.id === selection) ? selection : null;
+    revision++;
+    engine?.setScene(scene);
+    engine?.select(selectedId);
+    render();
+    queueSave();
+  }
+  function change(step, selection = selectedId) {
+    try {
+      const next = copy(scene);
+      step(next);
+      apply(next, selection);
+    } catch (error) { notice(error.message); renderInspector(); }
+  }
+  function travel(from, to) {
+    if (!from.length || mode !== "edit") return;
+    const old = from.pop();
+    to.push(snapshot());
+    apply(old.scene, old.selectedId, false);
+  }
+  function selectObject(id, focus = false) {
+    if (mode !== "edit") return;
+    selectedId = scene.objects.some((item) => item.id === id) ? id : null;
+    engine?.select(selectedId);
+    if (focus && selectedId) engine?.focus(selectedId);
+    renderSelection();
+  }
+  function renderTree() {
+    const query = $("object-search").value.trim().toLocaleLowerCase();
+    const matches = scene.objects.filter((object) => (object.name + " " + types[object.type]).toLocaleLowerCase().includes(query));
+    const fragment = document.createDocumentFragment();
+    for (const object of matches) {
+      const row = el("button", null, "object-row");
+      row.dataset.id = object.id;
+      row.title = object.name + " · " + types[object.type];
+      row.setAttribute("aria-pressed", String(selectedId === object.id));
+      row.append(icon(object.type), el("span", object.name));
+      row.addEventListener("click", () => selectObject(object.id));
+      row.addEventListener("dblclick", () => { selectObject(object.id, true); $("hierarchy").classList.remove("revealed"); });
+      fragment.append(row);
+    }
+    if (!matches.length) fragment.append(el("p", "검색 결과가 없습니다.", "empty-tree"));
+    $("objects").replaceChildren(fragment);
+    $("object-count").textContent = String(scene.objects.length);
+  }
+  function renderSelection() {
+    $("scene-root").setAttribute("aria-pressed", String(!selectedId));
+    for (const row of $("objects").children) if (row.dataset.id) row.setAttribute("aria-pressed", String(row.dataset.id === selectedId));
+    $("context-label").lastElementChild.textContent = currentObject() ? "선택 · " + currentObject().name : "현재 장면";
+    renderInspector();
+  }
+  function field(label, key, value, config = {}) {
+    const wrapper = el("label", null, "field" + (config.wide ? " span-two" : ""));
+    wrapper.append(el("span", label));
+    const input = el(config.choices ? "select" : "input");
+    if (config.choices) options(input, config.choices);
+    else {
+      input.type = config.type || "text";
+      for (const prop of ["min","max","step","maxLength"]) if (config[prop] != null) input[prop] = config[prop];
+    }
+    input.value = String(value);
+    input.required = true;
+    input.disabled = mode !== "edit";
+    input.addEventListener("change", () => {
+      if (!input.checkValidity()) { input.reportValidity(); input.value = String(value); return; }
+      const updated = input.type === "number" ? input.valueAsNumber : input.value.trim();
+      if (updated === value) return;
+      change((next) => {
+        const item = selectedId ? next.objects.find((object) => object.id === selectedId) : next;
+        if (config.rule) {
+          next.rules = {...{mode:"collect",seconds:60}, ...next.rules, [key]:updated};
+          if (key === "mode" && updated === "survive" && !next.objects.some(obj => obj.type === "hazard"))
+            notice("위험 지대를 추가하면 생존 모드에서 플레이어를 추적합니다.");
+        } else if (key === "gravity" && !selectedId) {
+          next.physics = {gravity:updated};
+        } else {
+          item[key] = updated;
+        }
+      });
+    });
+    wrapper.append(input);
+    return wrapper;
+  }
+  function actionButton(name, glyph, handler) {
+    const button = el("button", null, "inline-action");
+    button.type = "button";
+    button.append(icon(glyph), el("span", name));
+    button.addEventListener("click", handler);
+    return button;
+  }
+  function canDelete(item) {
+    return item && item.type !== "player" && !(item.type === "gate" && scene.objects.filter((object) => object.type === "gate").length < 2);
+  }
+  function removeObject() {
+    const item = currentObject();
+    if (mode !== "edit" || !canDelete(item)) return;
+    change((next) => {
+      next.objects = next.objects.filter((object) => object.id !== item.id);
+      next.goal = Math.min(next.goal, next.objects.filter((object) => object.type === "crystal").length);
+    }, null);
+    notice(item.name + " 삭제됨");
+  }
+  function renderInspector() {
+    if (!scene) return;
+    const item = currentObject();
+    const fields = [], actions = $("inspector-actions");
+    actions.replaceChildren();
+    if (!item) {
+      const crystals = scene.objects.filter((object) => object.type === "crystal").length;
+      fields.push(field("장면 이름","name",scene.name,{wide:true,maxLength:80}), field("환경","theme",scene.theme,{choices:themeNames}),
+        field("강체 중력 (m/s²)","gravity",scene.physics?.gravity ?? 9.81,{type:"number",min:0,max:30,step:"any"}),
+        field("게임 규칙","mode",scene.rules?.mode || "collect",{rule:true,wide:true,choices:ruleNames}),
+        (scene.rules?.mode || "collect") === "collect"
+          ? field("수집 목표","goal",scene.goal,{type:"number",min:0,max:crystals,step:1})
+          : field("제한 시간 (초)","seconds",scene.rules.seconds,{rule:true,type:"number",min:5,max:600,step:1}),
+        field("이동 속도","speed",scene.speed,{type:"number",min:1,max:15,step:"any"}));
+    } else {
+      fields.push(field("이름 · " + types[item.type],"name",item.name,{wide:true,maxLength:80}),
+        field("크기","scale",item.scale,{type:"number",min:0.2,max:4,step:"any"}));
+      const colorWrap = el("div",null,"field");
+      const colorLabel = el("label",item.color ? "색상" : "색상 지정");
+      const swatch = el("input");
+      swatch.type = "color"; swatch.value = item.color || "#8da979"; swatch.id = "object-color"; colorLabel.htmlFor = swatch.id;
+      swatch.disabled = mode !== "edit";
+      swatch.addEventListener("change", () => change((next) => { next.objects.find((object) => object.id === item.id).color = swatch.value; }));
+      colorWrap.append(colorLabel, swatch);
+      fields.push(colorWrap);
+      for (const axis of ["x","y","z"]) fields.push(field("위치 " + axis.toUpperCase(), axis, item[axis], {type:"number",min:axis === "y" ? 0 : -64,max:axis === "y" ? 12 : 64,step:"any"}));
+      if (mode === "edit") {
+        const modelActions = el("div",null,"model-actions");
+        const modelLabel = item.model?.name || scene.assets?.find(asset => asset.id === item.assetId)?.name;
+        if (modelLabel) {
+          const filename = el("span",modelLabel,"model-name");
+          filename.title = filename.textContent;
+          modelActions.append(filename);
+        }
+        modelActions.append(actionButton(modelLabel ? "모델 교체" : "모델 가져오기","box",() => {
+          modelTarget = {id:item.id, revision};
+          $("model-file").click();
+        }));
+        if (modelLabel) modelActions.append(actionButton("기본 모델","undo",() => change((next) => {
+          const target = next.objects.find(object => object.id === item.id);
+          delete target.model;
+          delete target.assetId;
+        })));
+        if (bodyTypes.has(item.type)) {
+          const bodyButton = actionButton("강체 설정","sliders",() => openBodyDialog(item));
+          bodyButton.classList.add("body-action");
+          modelActions.append(bodyButton);
+          if (item.body) modelActions.append(el("small",item.body.kind === "dynamic" ? "동적 강체" : "고정 강체","body-state"));
+        }
+        fields.push(modelActions);
+        if (item.color) actions.append(actionButton("기본색","undo",() => change((next) => { delete next.objects.find((object) => object.id === item.id).color; })));
+        actions.append(actionButton("초점","focus",() => engine?.focus(item.id)));
+        const remove = actionButton("삭제","trash",removeObject);
+        remove.disabled = !canDelete(item);
+        if (remove.disabled) remove.title = "플레이어와 마지막 관문은 유지해야 합니다.";
+        actions.append(remove);
+      }
+    }
+    $("inspector-content").replaceChildren(...fields);
+  }
+  function render() {
+    document.title = scene.name + " · Vibereal Studio";
+    $("project-title").textContent = scene.name;
+    $("undo").disabled = !undoStack.length || mode !== "edit";
+    $("redo").disabled = !redoStack.length || mode !== "edit";
+    renderTree();
+    renderSelection();
+  }
+  function onStatus(info) {
+    if (!info?.mode) return;
+    const oldMode = mode;
+    mode = info.mode;
+    const editing = mode === "edit";
+    $("game-hud").hidden = editing;
+    const result = mode === "won" || mode === "lost";
+    $("win-card").hidden = !result;
+    if (result) {
+      $("win-card").querySelector("h2").textContent = mode === "won" ? "목표 달성!" : "다시 도전해 보세요";
+      $("win-card").querySelector("p").textContent = info.message || "";
+    }
+    const timed = Number.isFinite(info.remaining);
+    paintIcon($("game-hud").firstElementChild, timed ? "flag" : "crystal");
+    $("game-count").textContent = timed ? info.remaining + "초" : info.collected + " / " + info.goal;
+    $("game-message").textContent = info.message || "";
+    $("mode-indicator").lastElementChild.textContent = editing ? "편집 모드" : "플레이 모드";
+    $("stage-hint").textContent = editing ? "드래그 회전 · 휠 확대" : "방향키 이동 · Space 점프 · Esc 종료";
+    paintIcon($("play").firstElementChild,editing ? "play" : "stop");
+    $("play").lastElementChild.textContent = editing ? "플레이" : "플레이 종료";
+    $("add-object").disabled = !editing;
+    $("camera-view").disabled = !editing;
+    updatePromptState();
+    if (oldMode !== mode && scene) render();
+  }
+  function playGame() {
+    if (!engine) return;
+    if (mode === "edit") { engine.play(); $("stage").focus(); }
+    else engine.stop();
+  }
+  const examples = [
+    "수정 3개를 원형으로 배치해 줘",
+    "노을빛으로 바꾸고 등불 2개를 추가해 줘",
+    "눈 덮인 숲에서 수정 5개를 모으는 게임을 만들어 줘",
+    "물리 실험 장면을 만들어 줘",
+  ];
+  function welcome() {
+    $("chat-log").replaceChildren();
+    const card = el("div",null,"welcome-card");
+    card.append(el("h3","장면을 함께 만들어 보세요"), el("p","바꾸고 싶은 오브젝트나 게임 규칙을 문장으로 입력하세요."));
+    const list = el("div",null,"suggestions");
+    for (const example of examples) {
+      const button = el("button",null,"suggestion");
+      button.append(el("span",example),icon("arrow"));
+      button.title = "예시를 입력창에 넣기";
+      button.addEventListener("click", () => {
+        $("prompt").value = example;
+        updatePromptState();
+        $("prompt").focus();
+      });
+      list.append(button);
+    }
+    card.append(list);
+    $("chat-log").append(card);
+  }
+  function chatMessage(role, content, error = false) {
+    const message = el("article",null,"message " + role + (error ? " error" : ""));
+    const author = el("div",null,"message-author");
+    author.append(icon(role === "user" ? "user" : "spark"), el("span",role === "user" ? "나" : "바이브 콘솔"));
+    message.append(author, el("p",content,"message-body"));
+    $("chat-log").append(message);
+    $("chat-log").scrollTop = $("chat-log").scrollHeight;
+    return message;
+  }
+  function updatePromptState() {
+    const disabled = pending || mode !== "edit";
+    const send = $("send-prompt");
+    const cancellable = pending && Boolean(planController);
+    send.disabled = !cancellable && (disabled || !$("prompt").value.trim());
+    const nextIcon = cancellable ? "stop" : "arrow-up";
+    if (send.firstElementChild.dataset.icon !== nextIcon) paintIcon(send.firstElementChild,nextIcon);
+    send.title = cancellable ? "진행 중인 요청 취소" : "명령 적용";
+    send.setAttribute("aria-label",send.title);
+    $("prompt").disabled = disabled;
+    $("prompt").placeholder = mode !== "edit" ? "편집 모드에서 장면을 바꿀 수 있어요." : "만들고 싶은 장면을 설명하세요…";
+    for (const example of document.querySelectorAll(".suggestion")) example.disabled = disabled;
+  }
+  async function submitPrompt(event) {
+    event.preventDefault();
+    if (pending) { planController?.abort(); return; }
+    const prompt = $("prompt").value.trim();
+    if (!prompt || mode !== "edit") return;
+    const baseRevision = revision;
+    const context = copy(scene);
+    const selection = selectedId;
+    const provider = settings.provider;
+    const history = conversation.slice(-6);
+    pending = true;
+    planController = new AbortController();
+    $("prompt").value = "";
+    updatePromptState();
+    chatMessage("user",prompt);
+    const waiting = chatMessage("assistant","장면 변경을 준비하고 있습니다…");
+    try {
+      const request = {prompt, scene: context, selectedId: selection, history};
+      const result = provider === "local"
+        ? await backend("/api/runtime/job","POST",{kind:"plan",prompt,scene:context,selection},planController.signal)
+        : await backend("/api/plan","POST",request,planController.signal);
+      if (baseRevision !== revision || mode !== "edit") throw new Error("요청하는 동안 장면이 변경되었습니다. 현재 장면에서 다시 요청하세요.");
+      if (!result || !result.scene) throw new Error("변경할 장면 데이터를 받지 못했습니다.");
+      apply(result.scene,selection);
+      const summary = String(result.summary || "변경을 적용했습니다.");
+      waiting.querySelector(".message-body").textContent = summary;
+      conversation.push({role:"user",content:prompt},{role:"assistant",content:summary});
+      conversation = conversation.slice(-10);
+    } catch (error) {
+      waiting.classList.add("error");
+      waiting.querySelector(".message-body").textContent = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "요청을 적용할 수 없습니다.");
+      if (revision === baseRevision && !$("prompt").value) $("prompt").value = prompt;
+    } finally {
+      pending = false;
+      planController = null;
+      updatePromptState();
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+      if (!document.querySelector("dialog[open]") && mode === "edit") $("prompt").focus();
+    }
+  }
+  function updateBodyFields() {
+    const kind = $("body-kind").value;
+    const active = kind !== "none";
+    $("body-fields").disabled = !active;
+    $("body-fields").hidden = !active;
+    $("body-mass-row").hidden = kind !== "dynamic";
+    $("body-mass").disabled = kind !== "dynamic";
+    $("body-hint").textContent = {
+      none:"이 유형에 내장된 충돌과 이동 동작을 사용합니다.",
+      static:"제자리에 고정되어 다른 강체와 충돌합니다.",
+      dynamic:"중력과 충돌에 따라 움직입니다. 높이 Y를 올린 뒤 플레이하면 낙하를 확인할 수 있습니다.",
+    }[kind];
+  }
+  function openBodyDialog(item) {
+    if (mode !== "edit" || !bodyTypes.has(item.type)) return;
+    bodyTarget = {id:item.id, revision};
+    $("body-object").textContent = item.name + " · " + types[item.type];
+    $("body-kind").value = item.body?.kind || "none";
+    $("body-shape").value = item.body?.shape || (item.type === "rock" ? "sphere" : "box");
+    $("body-mass").value = item.body?.mass ?? 1;
+    $("body-friction").value = item.body?.friction ?? .5;
+    $("body-bounce").value = item.body?.bounce ?? .2;
+    $("body-error").hidden = true;
+    updateBodyFields();
+    $("body-dialog").showModal();
+  }
+  function saveBody(event) {
+    event.preventDefault();
+    try {
+      if (!bodyTarget || bodyTarget.id !== selectedId || bodyTarget.revision !== revision || mode !== "edit") {
+        throw new Error("장면이 변경되었습니다. 강체 설정을 닫고 다시 선택하세요.");
+      }
+      const next = copy(scene);
+      const item = next.objects.find(obj => obj.id === bodyTarget.id);
+      const kind = $("body-kind").value;
+      if (kind === "none") {
+        delete item.body;
+      } else {
+        item.body = {
+          kind,
+          shape: $("body-shape").value,
+          mass: kind === "dynamic" ? $("body-mass").valueAsNumber : (item.body?.mass ?? 1),
+          friction: $("body-friction").valueAsNumber,
+          bounce: $("body-bounce").valueAsNumber,
+        };
+      }
+      if (JSON.stringify(item.body) !== JSON.stringify(currentObject().body)) apply(next,item.id);
+      $("body-dialog").close();
+    } catch (error) {
+      $("body-error").textContent = error.message;
+      $("body-error").hidden = false;
+    }
+  }
+  function setSettingsTab(tab) {
+    settingsTab = tab;
+    for (const key of ["ai","graphics"]) {
+      const button = $("tab-" + key);
+      const active = tab === key;
+      button.setAttribute("aria-selected",String(active));
+      button.tabIndex = active ? 0 : -1;
+      $(button.getAttribute("aria-controls")).hidden = !active;
+    }
+    if (tab === "graphics") loadGraphics();
+  }
+  function driverBackend(renderer) {
+    const software = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver|\bWARP\b/i.test(renderer);
+    // Some macOS OpenGL driver versions contain "Metal" in the version suffix.
+    const api = /direct3d\s*11|\bd3d11\b/i.test(renderer) ? "Direct3D 11" :
+      /ANGLE Metal Renderer/i.test(renderer) ? "Metal" :
+      /\bopengl(?:\s+es)?\b/i.test(renderer) ? "OpenGL" :
+      /\bvulkan\b/i.test(renderer) ? "Vulkan" :
+      /\bmetal\b/i.test(renderer) ? "Metal" : "";
+    if (software) return api ? api + " · 소프트웨어" : "소프트웨어 렌더링";
+    return api || "드라이버 정보로 판별할 수 없음";
+  }
+  function showDriverInfo() {
+    let info;
+    try { info = engine?.graphicsInfo?.(); } catch { /* A lost context may be recovering. */ }
+    $("gpu-api").textContent = info?.unavailable ? "WebGL 사용 불가" : (info?.api || "확인할 수 없음");
+    $("gpu-backend").textContent = info && !info.unavailable ? driverBackend(info.renderer || "") : "현재 창에서 확인할 수 없음";
+    $("gpu-renderer").textContent = info?.renderer || "드라이버 정보가 제공되지 않았습니다.";
+  }
+  function graphicsStatus(text, error = false) {
+    $("graphics-status").textContent = text || "";
+    $("graphics-status").dataset.error = String(error);
+  }
+  function updateGraphicsButtons() {
+    const value = $("graphics-backend").value;
+    $("graphics-backend").disabled = graphicsSaving || !graphics?.available?.length;
+    $("save-graphics").disabled = graphicsSaving || !value || value === graphics?.backend;
+    $("settings-native-preview").disabled = previewBusy || !value || !engine?.nativeFrame;
+    $("native-preview").disabled = previewBusy || !engine?.nativeFrame;
+  }
+  function showGraphics(result) {
+    graphics = result;
+    const field = $("graphics-backend");
+    field.replaceChildren();
+    for (const entry of result.available || []) {
+      const option = el("option",entry.label);
+      option.value = entry.id;
+      field.append(option);
+    }
+    field.value = result.backend;
+    const label = field.selectedOptions[0]?.textContent || result.backend;
+    $("graphics-saved").textContent = "저장된 선택 · " + label;
+    updateGraphicsButtons();
+    graphicsStatus(result.message);
+  }
+  async function loadGraphics() {
+    const request = ++graphicsRequest;
+    showDriverInfo();
+    graphics = null;
+    $("graphics-saved").textContent = "";
+    $("graphics-backend").replaceChildren();
+    updateGraphicsButtons();
+    graphicsStatus("이 기기의 그래픽 옵션을 불러오는 중…");
+    try {
+      const data = await backend("/api/graphics");
+      if (request === graphicsRequest) showGraphics(data);
+    } catch (error) {
+      if (request === graphicsRequest) graphicsStatus(error.message,true);
+    }
+  }
+  async function saveGraphics(event) {
+    event.preventDefault();
+    if (graphicsSaving || !graphics) return;
+    const chosen = $("graphics-backend").value;
+    if (chosen === graphics.backend) return;
+    graphicsSaving = true;
+    updateGraphicsButtons();
+    graphicsStatus("그래픽 설정을 적용하고 있습니다…");
+    try {
+      clearTimeout(saveTimer);
+      await flushSave();
+      const fromDisk = needsSave || conflict;
+      const result = await backend("/api/graphics","PUT",{backend:chosen});
+      ++graphicsRequest;
+      showGraphics(result);
+      if (fromDisk) graphicsStatus((result.message || "") + " 새 창에서는 디스크에 저장된 장면을 엽니다. 이 창의 편집 내용은 프로젝트 메뉴에서 파일로 보관하세요.");
+    } catch (error) {
+      graphicsStatus(error.message,true);
+    } finally {
+      graphicsSaving = false;
+      updateGraphicsButtons();
+    }
+  }
+  async function openNativePreview(backendId) {
+    if (previewBusy) return;
+    previewBusy = true;
+    updateGraphicsButtons();
+    const inSettings = $("settings-dialog").open && settingsTab === "graphics";
+    if (inSettings) graphicsStatus("현재 프레임의 네이티브 뷰포트를 여는 중…");
+    try {
+      if (!engine?.nativeFrame) throw new Error("3D 뷰포트를 초기화한 뒤 프레임을 열 수 있습니다.");
+      // The caller may have changed the preference in a second editor window.
+      const id = backendId || (await backend("/api/graphics")).backend;
+      const {matrix,pivot,vertices} = engine.nativeFrame();
+      const offset = pivot?.length === 3 ? 19 : 16;
+      const packet = new Float32Array(offset + vertices.length);
+      packet.set(matrix,0);
+      if (offset === 19) packet.set(pivot,16);
+      packet.set(vertices,offset);
+      const response = await fetch("/api/preview?backend=" + encodeURIComponent(id),{
+        method:"POST",
+        headers:{"Content-Type":"application/octet-stream"},
+        body:packet.buffer,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "네이티브 뷰포트를 열 수 없습니다.");
+      const message = data.message || "네이티브 뷰포트를 열었습니다.";
+      if (inSettings) graphicsStatus(message);
+      else notice(message);
+    } catch (error) {
+      if (inSettings) graphicsStatus(error.message,true);
+      else notice(error.message);
+    } finally {
+      previewBusy = false;
+      updateGraphicsButtons();
+    }
+  }
+  const defaultModel = {local:"", openai:"gpt-4o-mini", ollama:"qwen2.5:7b"};
+  const defaultEndpoint = {local:"", openai:"https://api.openai.com/v1", ollama:"http://127.0.0.1:11434"};
+  function showProvider() {
+    const provider = $("provider").value;
+    const current = settings.provider === provider;
+    $("model-field").hidden = provider === "local";
+    $("model").required = provider !== "local";
+    $("key-field").hidden = provider !== "openai";
+    $("endpoint-field").hidden = provider === "local";
+    $("endpoint").readOnly = provider !== "ollama";
+    $("endpoint").required = provider === "ollama";
+    $("model").value = current && settings.model ? settings.model : defaultModel[provider];
+    $("endpoint").value = current && settings.endpoint ? settings.endpoint : defaultEndpoint[provider];
+    $("provider-help").textContent = ({
+      local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
+      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다.",
+      ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름을 입력하세요.",
+    })[provider];
+    $("api-key").placeholder = settings.hasKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
+    $("key-status").textContent = settings.hasKey ? "API 키가 저장되어 있습니다." : "저장된 API 키가 없습니다.";
+    $("clear-key-wrap").hidden = !settings.hasKey;
+    $("settings-error").hidden = true;
+  }
+  function showSettingsError(text) {
+    $("settings-error").style.color = "";
+    $("settings-error").textContent = text;
+    $("settings-error").hidden = false;
+  }
+  function renderProviderBadge() {
+    $("connection-badge").querySelector("span").textContent = providerName();
+    $("connection-badge").title = "AI 연결 설정 · " + (settings.model || "내장 명령");
+  }
+  function openSettings(tab = settingsTab) {
+    $("api-key").value = "";
+    $("clear-key").checked = false;
+    $("provider").value = settings.provider;
+    showProvider();
+    $("settings-dialog").showModal();
+    setSettingsTab(tab);
+  }
+  async function saveSettings(event) {
+    event.preventDefault();
+    const provider = $("provider").value;
+    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim()};
+    if (provider === "openai") {
+      if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
+      if ($("clear-key").checked) changes.clearKey = true;
+      if (changes.apiKey && changes.clearKey) { showSettingsError("새 키 입력과 저장된 키 삭제 중 하나를 선택하세요."); return; }
+    }
+    $("save-settings").disabled = true;
+    try {
+      settings = await backend("/api/settings","PUT",changes);
+      renderProviderBadge();
+      $("settings-dialog").close();
+      notice("AI 연결 설정을 저장했습니다.");
+    } catch (error) { showSettingsError(error.message); }
+    finally { $("save-settings").disabled = false; }
+  }
+  async function testConnection() {
+    const button = $("test-connection");
+    button.disabled = true;
+    $("settings-error").hidden = true;
+    const label = button.textContent;
+    button.textContent = "연결 확인 중…";
+    try {
+      const result = await backend("/api/test","POST",{});
+      $("settings-error").textContent = result.message || "저장된 연결을 확인했습니다.";
+      $("settings-error").style.color = "#48663b";
+      $("settings-error").hidden = false;
+    } catch (error) { showSettingsError(error.message); }
+    finally { button.textContent = label; button.disabled = false; }
+  }
+  function newObject(type) {
+    if (scene.objects.length >= 256) { notice("장면당 오브젝트는 최대 256개입니다."); return; }
+    const existing = scene.objects.filter((item) => item.type === type).length;
+    const uid = (crypto.randomUUID?.() || Math.random().toString(36).slice(2)).replace(/-/g,"");
+    const id = type + "_" + uid;
+    // Keep new objects near the center but apart from occupied positions.
+    let x = 1, z = 1;
+    for (let step = 0; step < 64; step++) {
+      const radius = .9 + Math.sqrt(step) * .65;
+      x = Math.round(Math.cos(step * 2.4) * radius * 10) / 10;
+      z = Math.round(Math.sin(step * 2.4) * radius * 10) / 10;
+      if (scene.objects.every((item) => Math.hypot(item.x-x,item.z-z) > 1.1 * item.scale)) break;
+    }
+    change((next) => { next.objects.push({id,type,name:types[type] + " " + (existing+1),x,y:0,z,scale:1}); }, id);
+    $("add-dialog").close();
+  }
+  async function importModel(file) {
+    const target = modelTarget;
+    modelTarget = null;
+    if (!file || !target) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 OBJ 파일을 선택하세요.");
+      const name = [...file.name.trim()].slice(0,80).join("") || "가져온 모델";
+      const model = await backend("/api/runtime/job","POST",{kind:"obj",text:await file.text(),name});
+      if (revision !== target.revision || selectedId !== target.id || mode !== "edit") throw new Error("장면이 바뀌었습니다. 오브젝트를 선택하고 다시 가져오세요.");
+      const next = copy(scene);
+      const object = next.objects.find(object => object.id === target.id);
+      object.model = model;
+      delete object.assetId;
+      apply(next,target.id);
+      notice("모델 외형을 교체했습니다.");
+    } catch (error) { notice("모델을 가져올 수 없습니다. " + error.message); }
+    finally { $("model-file").value = ""; }
+  }
+  async function openProject(file) {
+    if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 Vibereal 프로젝트 파일을 선택하세요.");
+      const data = JSON.parse(await file.text());
+      apply(data,null);
+      conversation = []; welcome();
+      $("object-search").value = ""; renderTree();
+      notice("프로젝트를 열었습니다.");
+    } catch (error) { notice("프로젝트를 열 수 없습니다. " + error.message); }
+    finally { $("project-file").value = ""; }
+  }
+  function toggleMenu(open) {
+    $("project-menu").hidden = !open;
+    $("project-menu-button").setAttribute("aria-expanded",String(open));
+    if (open) $("project-menu").querySelector("button").focus();
+  }
+  function expandView() {
+    const expanded = $("viewport-panel").classList.toggle("expanded");
+    paintIcon($("expand").firstElementChild, expanded ? "shrink" : "expand");
+    $("expand").setAttribute("aria-label",expanded ? "뷰포트 축소" : "뷰포트 확대");
+    $("expand").title = $("expand").getAttribute("aria-label");
+    $("expand").setAttribute("aria-pressed",String(expanded));
+  }
+  function bind() {
+    $("prompt-form").addEventListener("submit",submitPrompt);
+    $("prompt").addEventListener("input",updatePromptState);
+    $("prompt").addEventListener("keydown",(event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault();
+        $("prompt-form").requestSubmit();
+      }
+    });
+    $("settings-form").addEventListener("submit",saveSettings);
+    $("provider").addEventListener("change",showProvider);
+    $("settings-dialog").addEventListener("close",() => { $("api-key").value = ""; });
+    $("settings-button").addEventListener("click",() => openSettings());
+    $("connection-badge").addEventListener("click",() => openSettings("ai"));
+    $("tab-ai").addEventListener("click",() => setSettingsTab("ai"));
+    $("tab-graphics").addEventListener("click",() => setSettingsTab("graphics"));
+    $("settings-tabs").addEventListener("keydown",event => {
+      if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault();
+      let next = settingsTab === "ai" ? "graphics" : "ai";
+      if (event.key === "Home") next = "ai";
+      if (event.key === "End") next = "graphics";
+      setSettingsTab(next);
+      $("tab-" + next).focus();
+    });
+    $("graphics-form").addEventListener("submit",saveGraphics);
+    $("graphics-backend").addEventListener("change",updateGraphicsButtons);
+    $("native-preview").addEventListener("click",() => openNativePreview());
+    $("settings-native-preview").addEventListener("click",() => openNativePreview($("graphics-backend").value));
+    $("body-kind").addEventListener("change",updateBodyFields);
+    $("body-form").addEventListener("submit",saveBody);
+    $("test-connection").addEventListener("click",testConnection);
+    $("export").addEventListener("click",exportGame);
+    $("help-button").addEventListener("click",() => $("help-dialog").showModal());
+    $("scene-root").addEventListener("click",() => selectObject(null));
+    $("object-search").addEventListener("input",renderTree);
+    $("undo").addEventListener("click",() => travel(undoStack,redoStack));
+    $("redo").addEventListener("click",() => travel(redoStack,undoStack));
+    $("play").addEventListener("click",playGame);
+    $("replay").addEventListener("click",() => { engine?.play(); $("stage").focus(); });
+    $("leave-game").addEventListener("click",() => engine?.stop());
+    $("camera-view").addEventListener("change",() => engine?.setView($("camera-view").value));
+    $("expand").addEventListener("click",expandView);
+    $("hierarchy-toggle").addEventListener("click",() => $("hierarchy").classList.toggle("revealed"));
+    $("model-file").addEventListener("change",() => importModel($("model-file").files[0]));
+    $("project-file").addEventListener("change",() => openProject($("project-file").files[0]));
+    $("add-object").addEventListener("click",() => $("add-dialog").showModal());
+    for (const [type,label] of Object.entries(types).filter(([type]) => type !== "player")) {
+      const button = el("button",null,"add-option");
+      button.append(icon(type),el("span",label));
+      button.addEventListener("click",() => newObject(type));
+      $("object-types").append(button);
+    }
+    $("project-menu-button").addEventListener("click",() => toggleMenu($("project-menu").hidden));
+    $("project-menu").addEventListener("click",(event) => {
+      const button = event.target.closest("[data-action]");
+      if (!button) return;
+      toggleMenu(false);
+      if (button.dataset.action === "new") $("new-dialog").showModal();
+      if (button.dataset.action === "open") $("project-file").click();
+      if (button.dataset.action === "save") saveFile();
+    });
+    $("project-menu").addEventListener("keydown",(event) => {
+      const buttons = [...$("project-menu").querySelectorAll("button")];
+      const direction = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+      if (direction) { event.preventDefault(); buttons[(buttons.indexOf(document.activeElement)+buttons.length+direction)%buttons.length].focus(); }
+    });
+    $("create-project").addEventListener("click",() => {
+      try {
+        apply(window.VibeEngine.starter($("template").value),null);
+        engine?.setView("reset"); $("camera-view").value = "iso";
+        conversation = []; welcome();
+        $("object-search").value = ""; renderTree();
+        $("new-dialog").close(); notice("새 프로젝트를 만들었습니다.");
+      } catch (error) { notice(error.message); }
+    });
+    document.addEventListener("click",(event) => {
+      if (!event.target.closest(".project-menu-wrap")) toggleMenu(false);
+      if (!event.target.closest("#hierarchy, #hierarchy-toggle, #add-dialog")) $("hierarchy").classList.remove("revealed");
+      if (event.target.closest("[data-close]")) event.target.closest("dialog")?.close();
+    });
+    document.addEventListener("keydown",(event) => {
+      if (event.isComposing || document.querySelector("dialog[open]")) return;
+      const typing = event.target.matches("input, textarea, select, [contenteditable=true]");
+      const key = event.key.toLowerCase();
+      if (key === "escape") {
+        if (!$("project-menu").hidden) { toggleMenu(false); $("project-menu-button").focus(); }
+        else if (mode !== "edit") engine?.stop();
+        else if ($("viewport-panel").classList.contains("expanded")) expandView();
+        else $("hierarchy").classList.remove("revealed");
+      }
+      if ((event.ctrlKey || event.metaKey) && key === "s") { event.preventDefault(); saveFile(); }
+      if (typing) return;
+      if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
+        event.preventDefault();
+        const redo = event.shiftKey || key === "y";
+        travel(redo ? redoStack : undoStack, redo ? undoStack : redoStack);
+      }
+      if (key === "delete" && mode === "edit") removeObject();
+    });
+  }
+  async function start() {
+    document.querySelector(".app-header").inert = true;
+    document.querySelector(".studio").inert = true;
+    try {
+      const [projectResult, settingsResult] = await Promise.allSettled([backend("/api/project"),backend("/api/settings")]);
+      if (settingsResult.status === "fulfilled") settings = settingsResult.value;
+      renderProviderBadge();
+      const game = projectResult.status === "fulfilled" && projectResult.value.game;
+      if (game) {
+        scene = game;
+        const panel = el("section", null, "diagnostic-project");
+        panel.append(el("h1", game.name), el("p", "레벨과 포탈을 편집하려면 Vibereal Studio 데스크톱 앱에서 이 프로젝트를 여세요."));
+        const list = el("ul");
+        for (const level of game.levels) list.append(el("li", level.scene.name + (level.id === game.startLevelId ? " · 시작 레벨" : "")));
+        panel.append(list);
+        const save = el("button", "프로젝트 파일 저장");
+        save.onclick = () => download(new Blob([JSON.stringify(game)], {type:"application/json"}), fileName() + ".vibereal.json");
+        panel.append(save);
+        document.querySelector(".studio").replaceChildren(panel);
+        document.querySelectorAll(".app-header button").forEach(button => { button.disabled = button.id !== "export"; });
+        $("export").onclick = exportGame;
+        return;
+      }
+      let saved = projectResult.status === "fulfilled" ? projectResult.value.scene : null;
+      if (projectResult.status === "fulfilled") diskRevision = projectResult.value.revision || "";
+      if (projectResult.status === "rejected") {
+        try { saved = JSON.parse(localStorage.getItem("vibereal.project.v1") || "null"); } catch { /* A fresh project is available. */ }
+      }
+      try { scene = saved ? window.VibeEngine.validate(saved) : window.VibeEngine.starter("grove"); }
+      catch { scene = window.VibeEngine.starter("grove"); notice("저장한 장면을 읽을 수 없어 시작 장면을 열었습니다."); }
+      bind();
+      welcome();
+      render();
+      updatePromptState();
+      try { engine = window.VibeEngine.mount($("stage"),scene,{onSelect:selectObject,onStatus,onRuntimeError:notice}); }
+      catch (error) {
+        $("stage").replaceChildren(el("p","뷰포트를 열 수 없습니다. 브라우저의 그래픽 가속을 확인하세요. " + error.message,"stage-failure"));
+        $("play").disabled = true;
+      }
+      updateGraphicsButtons();
+      if (projectResult.status === "rejected") showSave("앱 저장소 연결 실패",true);
+    } catch (error) {
+      $("stage").replaceChildren(el("p","스튜디오를 시작할 수 없습니다. " + error.message,"stage-failure"));
+    } finally {
+      document.querySelector(".app-header").inert = false;
+      document.querySelector(".studio").inert = false;
+    }
+  }
+  start();
+})();

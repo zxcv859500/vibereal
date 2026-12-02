@@ -1,0 +1,4 @@
+c07c878eb6efb217075a1064ca7e94aecfda4a35bb46c3102b0e885f202fd90d  macos-universal.zip
+7aacbe21d5c72f7b98282fa716218f61d4eb9ebd9c25cbad0c79715828a5c8ec  windows-amd64.exe.gz
+1b1adb34967f4a168b1c40e104377ec6a826dc7bdfd3b1c9b5acbc72256f215b  windows-arm64.exe.gz
+b832c9f03ecb5742c94d7de89df91e798b7b6696e0bdd8bb0011d56d03bd765b  capabilities.json

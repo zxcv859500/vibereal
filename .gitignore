@@ -1,0 +1,16 @@
+.DS_Store
+/build/*
+!/build/workspaces/
+/build/workspaces/*
+!/build/workspaces/game-ui/
+/build/workspaces/game-ui/build/*
+!/build/workspaces/game-ui/build/qa-prefab-workshop/
+/release/
+/.qa/
+
+/examples/*.exe
+/examples/*.zip
+__pycache__/
+*.pyc
+.env
+.env.*

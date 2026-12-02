@@ -1,0 +1,422 @@
+package studioapp
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"vibereal.studio/editor/internal/enginewire"
+)
+
+const (
+	gameUIProjectVersion  = 13
+	gameUIVersion         = 1
+	gameUIActionsVersion  = 2
+	gameUIMaxClickActions = 16
+	gameUIMaxScreens      = 16
+	gameUIMaxNodes        = 512
+	gameUIMaxScreenNodes  = 256
+	gameUIMaxDepth        = 16
+	gameUIMaxBindings     = 256
+	gameUIMaxImages       = 64
+	gameUIMaxImageBytes   = 4 << 20
+	gameUIMaxRGBABytes    = 32 << 20
+)
+
+// GameUI is authored project data. Runtime focus, activation and input state
+// are deliberately absent; scene edits must preserve this shared library.
+type GameUI struct {
+	Version       int                 `json:"version"`
+	ReferenceSize GameUIReferenceSize `json:"referenceSize"`
+	Images        []GameUIImage       `json:"images"`
+	Screens       []GameUIScreen      `json:"screens"`
+}
+
+type GameUIReferenceSize [2]int
+type GameUIVec2 [2]float64
+type GameUIPadding [4]float64
+
+type GameUIImage struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	PNG  string `json:"png"`
+}
+
+type GameUIScreen struct {
+	ID     string       `json:"id"`
+	Name   string       `json:"name"`
+	Role   string       `json:"role"`
+	Modal  bool         `json:"modal"`
+	Levels []string     `json:"levels"`
+	Root   string       `json:"root"`
+	Nodes  []GameUINode `json:"nodes"`
+}
+
+type GameUIRect struct {
+	Anchor   GameUIVec2 `json:"anchor"`
+	Pivot    GameUIVec2 `json:"pivot"`
+	Position GameUIVec2 `json:"position"`
+	Size     GameUIVec2 `json:"size"`
+}
+
+// Pointer fields retain the difference between absent and authored zero/false.
+// Each node type has an exact required field set, checked before decoding.
+type GameUINode struct {
+	ID         string          `json:"id"`
+	Name       string          `json:"name"`
+	Type       string          `json:"type"`
+	Parent     string          `json:"parent"`
+	Rect       GameUIRect      `json:"rect"`
+	Visible    bool            `json:"visible"`
+	Enabled    bool            `json:"enabled"`
+	HitTest    string          `json:"hitTest"`
+	Layout     string          `json:"layout,omitempty"`
+	Gap        *float64        `json:"gap,omitempty"`
+	Padding    *GameUIPadding  `json:"padding,omitempty"`
+	Clip       *bool           `json:"clip,omitempty"`
+	Background string          `json:"background,omitempty"`
+	Text       *string         `json:"text,omitempty"`
+	FontSize   *int            `json:"fontSize,omitempty"`
+	Color      string          `json:"color,omitempty"`
+	Align      string          `json:"align,omitempty"`
+	Wrap       *bool           `json:"wrap,omitempty"`
+	ImageID    string          `json:"imageId,omitempty"`
+	Fit        string          `json:"fit,omitempty"`
+	Tint       string          `json:"tint,omitempty"`
+	Bindings   *GameUIBindings `json:"bindings,omitempty"`
+	OnClick    *GameUIOnClick  `json:"onClick,omitempty"`
+}
+
+// Click data is a tagged union. Intent handling belongs to the game session;
+// actions use the existing typed behavior language, never executable code.
+type GameUIOnClick struct {
+	Kind    string        `json:"kind"`
+	Intent  string        `json:"intent,omitempty"`
+	Actions []LogicAction `json:"actions,omitempty"`
+}
+
+func (v *GameUIOnClick) UnmarshalJSON(data []byte) error {
+	var head struct{ Kind string }
+	if err := json.Unmarshal(data, &head); err != nil {
+		return err
+	}
+	fields := ""
+	switch head.Kind {
+	case "intent":
+		fields = "kind intent"
+	case "actions":
+		fields = "kind actions"
+	default:
+		return errors.New("버튼 연결은 intent 또는 actions여야 합니다.")
+	}
+	type wire GameUIOnClick
+	var next wire
+	if err := decodeGameUI(data, &next, fields, fields); err != nil {
+		return err
+	}
+	if next.Kind == "intent" && !slices.Contains([]string{"newGame", "pause", "resume", "restart", "returnToTitle"}, next.Intent) {
+		return errors.New("지원하지 않는 게임 UI 전용 동작입니다.")
+	}
+	if next.Kind == "actions" && (len(next.Actions) == 0 || len(next.Actions) > gameUIMaxClickActions) {
+		return errors.New("버튼 행동 목록에는 1~16개의 기존 행동이 필요합니다.")
+	}
+	*v = GameUIOnClick(next)
+	return nil
+}
+
+type GameUIBindings struct {
+	Text    *GameUIBinding `json:"text,omitempty"`
+	Visible *GameUIBinding `json:"visible,omitempty"`
+	Enabled *GameUIBinding `json:"enabled,omitempty"`
+}
+
+type GameUIBinding struct {
+	Variable string          `json:"variable"`
+	Type     string          `json:"type"`
+	Fallback json.RawMessage `json:"fallback"`
+}
+
+func gameUIObject(data []byte, allowed, required string) error {
+	if err := validateGameUIUnicode(data); err != nil {
+		return err
+	}
+	fields, err := enginewire.Object(data, allowed, required)
+	if err != nil {
+		return err
+	}
+	for name, raw := range fields {
+		if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return fmt.Errorf("게임 UI 속성 %q에는 null을 사용할 수 없습니다.", name)
+		}
+	}
+	return nil
+}
+
+// encoding/json replaces malformed UTF-8 and lone UTF-16 surrogate escapes.
+// Authored UI must reject those inputs instead of silently changing text/IDs.
+func validateGameUIUnicode(data []byte) error {
+	if !utf8.Valid(data) {
+		return errors.New("게임 UI JSON은 올바른 UTF-8이어야 합니다.")
+	}
+	word := func(offset int) (uint16, bool) {
+		if offset+4 > len(data) {
+			return 0, false
+		}
+		var result uint16
+		for _, b := range data[offset : offset+4] {
+			result <<= 4
+			switch {
+			case b >= '0' && b <= '9':
+				result |= uint16(b - '0')
+			case b >= 'a' && b <= 'f':
+				result |= uint16(b - 'a' + 10)
+			case b >= 'A' && b <= 'F':
+				result |= uint16(b - 'A' + 10)
+			default:
+				return 0, false
+			}
+		}
+		return result, true
+	}
+	quoted := false
+	for i := 0; i < len(data); i++ {
+		if data[i] == '"' {
+			quoted = !quoted
+			continue
+		}
+		if !quoted || data[i] != '\\' {
+			continue
+		}
+		i++
+		if i >= len(data) || data[i] != 'u' {
+			continue
+		}
+		value, ok := word(i + 1)
+		if !ok {
+			return errors.New("게임 UI Unicode escape를 확인하세요.")
+		}
+		i += 4
+		if value >= 0xd800 && value <= 0xdbff {
+			if i+6 >= len(data) || data[i+1] != '\\' || data[i+2] != 'u' {
+				return errors.New("게임 UI 문자열의 surrogate 쌍을 확인하세요.")
+			}
+			low, valid := word(i + 3)
+			if !valid || low < 0xdc00 || low > 0xdfff {
+				return errors.New("게임 UI 문자열의 surrogate 쌍을 확인하세요.")
+			}
+			i += 6
+		} else if value >= 0xdc00 && value <= 0xdfff {
+			return errors.New("게임 UI 문자열에 단독 low surrogate가 있습니다.")
+		}
+	}
+	return nil
+}
+
+func decodeGameUI(data []byte, value any, allowed, required string) error {
+	if err := gameUIObject(data, allowed, required); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, value)
+}
+
+func (v *GameUI) UnmarshalJSON(data []byte) error {
+	type wire GameUI
+	var next wire
+	if err := decodeGameUI(data, &next, "version referenceSize images screens", "version referenceSize images screens"); err != nil {
+		return err
+	}
+	for _, screen := range next.Screens {
+		for _, node := range screen.Nodes {
+			if node.OnClick != nil && next.Version != gameUIActionsVersion {
+				return errors.New("버튼 연결에는 명시적인 UI 형식 2가 필요합니다.")
+			}
+		}
+	}
+	*v = GameUI(next)
+	return nil
+}
+
+func decodeGameUIArray(data []byte, value any, length int) error {
+	var items []json.RawMessage
+	if err := json.Unmarshal(data, &items); err != nil || len(items) != length {
+		return fmt.Errorf("게임 UI 좌표에는 정확히 %d개 값이 필요합니다.", length)
+	}
+	for _, item := range items {
+		if bytes.Equal(bytes.TrimSpace(item), []byte("null")) {
+			return errors.New("게임 UI 좌표에 null을 사용할 수 없습니다.")
+		}
+	}
+	return json.Unmarshal(data, value)
+}
+
+func (v *GameUIReferenceSize) UnmarshalJSON(data []byte) error {
+	var next [2]int
+	if err := decodeGameUIArray(data, &next, 2); err != nil {
+		return err
+	}
+	*v = next
+	return nil
+}
+
+func (v *GameUIVec2) UnmarshalJSON(data []byte) error {
+	var next [2]float64
+	if err := decodeGameUIArray(data, &next, 2); err != nil {
+		return err
+	}
+	*v = next
+	return nil
+}
+
+func (v *GameUIPadding) UnmarshalJSON(data []byte) error {
+	var next [4]float64
+	if err := decodeGameUIArray(data, &next, 4); err != nil {
+		return err
+	}
+	*v = next
+	return nil
+}
+
+func (v *GameUIImage) UnmarshalJSON(data []byte) error {
+	type wire GameUIImage
+	var next wire
+	if err := decodeGameUI(data, &next, "id name png", "id name png"); err != nil {
+		return err
+	}
+	*v = GameUIImage(next)
+	return nil
+}
+
+func (v *GameUIScreen) UnmarshalJSON(data []byte) error {
+	type wire GameUIScreen
+	var next wire
+	if err := decodeGameUI(data, &next, "id name role modal levels root nodes", "id name role modal levels root nodes"); err != nil {
+		return err
+	}
+	*v = GameUIScreen(next)
+	return nil
+}
+
+func (v *GameUIRect) UnmarshalJSON(data []byte) error {
+	type wire GameUIRect
+	var next wire
+	if err := decodeGameUI(data, &next, "anchor pivot position size", "anchor pivot position size"); err != nil {
+		return err
+	}
+	*v = GameUIRect(next)
+	return nil
+}
+
+func gameUINodeFields(kind string) (string, error) {
+	common := "id name type parent rect visible enabled hitTest"
+	switch kind {
+	case "container":
+		return common + " layout gap padding clip background", nil
+	case "text":
+		return common + " text fontSize color align wrap", nil
+	case "button":
+		return common + " text fontSize color align wrap background", nil
+	case "image":
+		return common + " imageId fit tint", nil
+	default:
+		return "", fmt.Errorf("지원하지 않는 게임 UI 노드 종류 %q입니다.", kind)
+	}
+}
+
+func (v *GameUINode) UnmarshalJSON(data []byte) error {
+	var head struct{ Type string }
+	if err := json.Unmarshal(data, &head); err != nil {
+		return err
+	}
+	required, err := gameUINodeFields(head.Type)
+	if err != nil {
+		return err
+	}
+	type wire GameUINode
+	var next wire
+	if err := decodeGameUI(data, &next, gameUINodeAllowed(head.Type, required), required); err != nil {
+		return err
+	}
+	*v = GameUINode(next)
+	return nil
+}
+
+func gameUINodeAllowed(kind, required string) string {
+	allowed := required + " bindings"
+	if kind == "button" {
+		allowed += " onClick"
+	}
+	return allowed
+}
+
+func (v *GameUIBindings) UnmarshalJSON(data []byte) error {
+	type wire GameUIBindings
+	var next wire
+	if err := decodeGameUI(data, &next, "text visible enabled", ""); err != nil {
+		return err
+	}
+	*v = GameUIBindings(next)
+	return nil
+}
+
+func (v *GameUIBinding) UnmarshalJSON(data []byte) error {
+	type wire GameUIBinding
+	var next wire
+	if err := decodeGameUI(data, &next, "variable type fallback", "variable type fallback"); err != nil {
+		return err
+	}
+	*v = GameUIBinding(next)
+	return nil
+}
+
+func cloneGameUI(source *GameUI) *GameUI {
+	if source == nil {
+		return nil
+	}
+	next := *source
+	next.Images = slices.Clone(source.Images)
+	next.Screens = slices.Clone(source.Screens)
+	for i := range next.Screens {
+		screen := &next.Screens[i]
+		screen.Levels = slices.Clone(screen.Levels)
+		screen.Nodes = slices.Clone(screen.Nodes)
+		for j := range screen.Nodes {
+			n := &screen.Nodes[j]
+			n.Gap, n.Padding, n.Clip = cloneGameUIPointer(n.Gap), cloneGameUIPointer(n.Padding), cloneGameUIPointer(n.Clip)
+			n.Text, n.FontSize, n.Wrap = cloneGameUIPointer(n.Text), cloneGameUIPointer(n.FontSize), cloneGameUIPointer(n.Wrap)
+			if n.OnClick != nil {
+				click := *n.OnClick
+				click.Actions = cloneActions(click.Actions)
+				n.OnClick = &click
+			}
+			if n.Bindings != nil {
+				b := *n.Bindings
+				for _, slot := range []**GameUIBinding{&b.Text, &b.Visible, &b.Enabled} {
+					if *slot != nil {
+						copy := **slot
+						copy.Fallback = bytes.Clone(copy.Fallback)
+						*slot = &copy
+					}
+				}
+				n.Bindings = &b
+			}
+		}
+	}
+	return &next
+}
+
+func cloneGameUIPointer[T any](p *T) *T {
+	if p == nil {
+		return nil
+	}
+	copy := *p
+	return &copy
+}
+
+func gameUIVariableKey(key string) (string, string, bool) {
+	scope, id, ok := strings.Cut(key, ":")
+	return scope, id, ok && (scope == "game" || scope == "level") && idPattern.MatchString(id)
+}

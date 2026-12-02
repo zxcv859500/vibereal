@@ -1,0 +1,455 @@
+package studioapp
+
+import (
+	"bytes"
+	"encoding/json"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+func uiActionButton(t *testing.T, screen *GameUIScreen) *GameUINode {
+	t.Helper()
+	for i := range screen.Nodes {
+		if screen.Nodes[i].Type == "button" {
+			return &screen.Nodes[i]
+		}
+	}
+	t.Fatal("fixture has no button")
+	return nil
+}
+
+func uiActionProject(t *testing.T, actions ...LogicAction) GameProject {
+	t.Helper()
+	p := gameUITestProject(t)
+	p.UI.Version = gameUIActionsVersion
+	p.UI.Screens[0].Levels = []string{"a"}
+	uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: actions}
+	return p
+}
+
+func TestGameUIActionsStrictShapeAndVersionRoundTrip(t *testing.T) {
+	for _, intent := range []string{"newGame", "pause", "resume", "restart", "returnToTitle"} {
+		p := gameUITestProject(t)
+		p.UI.Version = 2
+		uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "intent", Intent: intent}
+		raw := gameUITestJSON(t, p)
+		read, err := parseProject(raw)
+		if err != nil || read.Version != 13 || !bytes.Equal(raw, gameUITestJSON(t, read)) {
+			t.Fatal("intent round trip", intent, err)
+		}
+		p.UI.Version = 1
+		if _, err := parseProject(gameUITestJSON(t, p)); err == nil {
+			t.Fatal("UI1 silently upgraded for intent")
+		}
+		if err := p.validate(); err == nil {
+			t.Fatal("programmatic UI1 accepted intent")
+		}
+	}
+	legacy := gameUITestProject(t)
+	before := gameUITestJSON(t, legacy)
+	if err := legacy.validate(); err != nil || !bytes.Equal(before, gameUITestJSON(t, legacy)) || bytes.Contains(before, []byte("onClick")) {
+		t.Fatal("UI1 changed", err)
+	}
+	legacy.UI.Version = 2
+	if _, err := parseProject(gameUITestJSON(t, legacy)); err != nil {
+		t.Fatal("UI2 without actions should preserve explicit version", err)
+	}
+	for _, raw := range []string{
+		`null`, `{}`, `{"kind":"intent"}`, `{"kind":"intent","intent":"quit"}`, `{"kind":"intent","intent":null}`,
+		`{"kind":"intent","intent":"pause","actions":[]}`, `{"kind":"actions","actions":[]}`, `{"kind":"actions","actions":null}`,
+		`{"kind":"actions","actions":[{"type":"message","text":"ok"}],"intent":"pause"}`,
+		`{"kind":"actions","actions":[{"type":"spawnProgram","programId":"private"}]}`,
+		`{"kind":"actions","actions":[{"type":"set","variable":"game:coins","value":1,"extra":1}]}`,
+		`{"kind":"intent","kind":"intent","intent":"pause"}`, `{"Kind":"intent","intent":"pause"}`,
+		`{"kind":"intent","intent":"pa\ud800use"}`, `{"kind":"intent","intent":"pause","unknown":true}`,
+	} {
+		p := gameUITestProject(t)
+		node := uiActionButton(t, &p.UI.Screens[0])
+		nodeRaw := gameUITestJSON(t, node)
+		nodeRaw = append([]byte(`{"onClick":`+raw+`,`), nodeRaw[1:]...)
+		var got GameUINode
+		if json.Unmarshal(nodeRaw, &got) == nil {
+			t.Fatal("invalid click accepted", raw)
+		}
+	}
+	p := uiActionProject(t, LogicAction{Type: "message", Text: json.RawMessage(`"ok"`)})
+	click := uiActionButton(t, &p.UI.Screens[0]).OnClick
+	p.UI.Screens[0].Nodes[1].OnClick = click
+	if p.validate() == nil {
+		t.Fatal("non-button accepted onClick")
+	}
+	p.UI.Screens[0].Nodes[1].OnClick = nil
+	click.Kind, click.Intent, click.Actions = "intent", "pause", []LogicAction{}
+	if p.validate() == nil {
+		t.Fatal("programmatic mixed union lost empty actions")
+	}
+}
+
+func TestGameUIActionsExistingTypedLanguageAndApplicableLevels(t *testing.T) {
+	fn := LogicFunction{ID: "greet", Name: "인사", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "message", Text: json.RawMessage(`"hello"`)}}}
+	cases := map[string]struct {
+		actions []LogicAction
+		prepare func(*GameProject)
+		valid   bool
+	}{
+		"game number":         {actions: []LogicAction{{Type: "add", Variable: "game:coins", Value: json.RawMessage(`1`)}}, valid: true},
+		"game boolean":        {actions: []LogicAction{{Type: "toggle", Variable: "game:canUse"}}, valid: true},
+		"public level":        {actions: []LogicAction{{Type: "set", Variable: "level:status", Value: json.RawMessage(`"ready"`)}}, valid: true},
+		"all selected levels": {actions: []LogicAction{{Type: "set", Variable: "level:status", Value: json.RawMessage(`"ready"`)}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{"a", "b"} }, valid: true},
+		"global game real slots": {actions: []LogicAction{{Type: "add", Variable: "game:coins", Value: json.RawMessage(`1`)}}, prepare: func(p *GameProject) {
+			p.UI.Screens[0].Levels = []string{}
+			p.Levels[1].Scene.Logic.Variables = append(p.Levels[1].Scene.Logic.Variables, p.Levels[0].Scene.Logic.Variables[0])
+		}, valid: true},
+		"global game catalog only":   {actions: []LogicAction{{Type: "add", Variable: "game:coins", Value: json.RawMessage(`1`)}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{} }, valid: false},
+		"selected game missing slot": {actions: []LogicAction{{Type: "add", Variable: "game:coins", Value: json.RawMessage(`1`)}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{"a", "b"} }, valid: false},
+		"global level forbidden":     {actions: []LogicAction{{Type: "set", Variable: "level:status", Value: json.RawMessage(`"ready"`)}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{} }, valid: false},
+		"public actor":               {actions: []LogicAction{{Type: "visible", Target: json.RawMessage(`"marker"`), Enabled: json.RawMessage(`true`)}}, valid: true},
+		"actor missing in second":    {actions: []LogicAction{{Type: "visible", Target: json.RawMessage(`"marker"`), Enabled: json.RawMessage(`true`)}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{"a", "b"}; p.Levels[1].Scene.Objects = nil }, valid: false},
+		"actor global forbidden":     {actions: []LogicAction{{Type: "visible", Target: json.RawMessage(`"marker"`), Enabled: json.RawMessage(`true`)}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{} }, valid: false},
+		"level function":             {actions: []LogicAction{{Type: "call", Function: "greet", Arguments: []LogicArgument{}}}, prepare: func(p *GameProject) { p.Levels[0].Scene.Logic.Functions = []LogicFunction{fn} }, valid: true},
+		"missing second function": {actions: []LogicAction{{Type: "call", Function: "greet", Arguments: []LogicArgument{}}}, prepare: func(p *GameProject) {
+			p.UI.Screens[0].Levels = []string{"a", "b"}
+			p.Levels[0].Scene.Logic.Functions = []LogicFunction{fn}
+		}, valid: false},
+		"global level function": {actions: []LogicAction{{Type: "call", Function: "greet", Arguments: []LogicArgument{}}}, prepare: func(p *GameProject) {
+			p.UI.Screens[0].Levels = []string{}
+			p.Levels[0].Scene.Logic.Functions = []LogicFunction{fn}
+			p.Levels[1].Scene.Logic.Functions = []LogicFunction{fn}
+		}, valid: false},
+		"global project function": {actions: []LogicAction{{Type: "call", Scope: "project", Function: "greet", Arguments: []LogicArgument{}}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{}; p.ProjectFunctions = []LogicFunction{fn} }, valid: true},
+		"typed signal": {actions: []LogicAction{{Type: "emit", Name: "notice", Payload: json.RawMessage(`1`)}}, prepare: func(p *GameProject) {
+			p.Levels[0].Scene.Logic.Signals = []LogicSignal{{Name: "notice", Type: "number"}}
+		}, valid: true},
+		"legacy untyped signal": {actions: []LogicAction{{Type: "emit", Name: "notice"}}, valid: false},
+		"missing signal second": {actions: []LogicAction{{Type: "emit", Name: "notice", Payload: json.RawMessage(`1`)}}, prepare: func(p *GameProject) {
+			p.UI.Screens[0].Levels = []string{"a", "b"}
+			p.Levels[0].Scene.Logic.Signals = []LogicSignal{{Name: "notice", Type: "number"}}
+		}, valid: false},
+		"global signal":             {actions: []LogicAction{{Type: "emit", Name: "notice"}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{} }, valid: false},
+		"other level":               {actions: []LogicAction{{Type: "portal", LevelID: "b"}}, valid: true},
+		"self level":                {actions: []LogicAction{{Type: "portal", LevelID: "a"}}, valid: false},
+		"missing level":             {actions: []LogicAction{{Type: "portal", LevelID: "gone"}}, valid: false},
+		"global portal":             {actions: []LogicAction{{Type: "portal", LevelID: "b"}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{} }, valid: false},
+		"same level among selected": {actions: []LogicAction{{Type: "portal", LevelID: "b"}}, prepare: func(p *GameProject) { p.UI.Screens[0].Levels = []string{"a", "b"} }, valid: false},
+		"arrival not gate":          {actions: []LogicAction{{Type: "portal", LevelID: "b", ActorID: "marker"}}, valid: false},
+		"root return":               {actions: []LogicAction{{Type: "return"}}, valid: false},
+		"no UI event fields":        {actions: []LogicAction{{Type: "message", Text: json.RawMessage(`{"kind":"event","property":"name"}`)}}, valid: false},
+		"wrong variable type":       {actions: []LogicAction{{Type: "toggle", Variable: "game:coins"}}, valid: false},
+		"private missing variable":  {actions: []LogicAction{{Type: "add", Variable: "level:instance_health", Value: json.RawMessage(`1`)}}, valid: false},
+		"wait authored only":        {actions: []LogicAction{{Type: "wait", Seconds: json.RawMessage(`1`)}, {Type: "message", Text: json.RawMessage(`"later"`)}}, valid: true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			p := uiActionProject(t, c.actions...)
+			if c.prepare != nil {
+				c.prepare(&p)
+			}
+			before := gameUITestJSON(t, p)
+			err := p.validate()
+			if (err == nil) != c.valid {
+				t.Fatal("unexpected action validation", err)
+			}
+			if !bytes.Equal(before, gameUITestJSON(t, p)) {
+				t.Fatal("validation mutated project")
+			}
+			if c.valid {
+				read, err := parseProject(before)
+				if err != nil || !bytes.Equal(before, gameUITestJSON(t, read)) {
+					t.Fatal("valid action round trip", err)
+				}
+			}
+		})
+	}
+}
+
+func TestGameUIActionsSharedBudgetsAndDeepClone(t *testing.T) {
+	message := LogicAction{Type: "message", Text: json.RawMessage(`"hello"`)}
+	for _, count := range []int{0, 1, 16, 17} {
+		actions := make([]LogicAction, count)
+		for i := range actions {
+			actions[i] = message
+		}
+		p := uiActionProject(t, actions...)
+		if (p.validate() == nil) != (count >= 1 && count <= 16) {
+			t.Fatal("button root action budget", count)
+		}
+	}
+	branch := LogicAction{Type: "if", Condition: json.RawMessage(`true`), Then: []LogicAction{}, Else: []LogicAction{}}
+	for i := 0; i < 32; i++ {
+		branch.Then = append(branch.Then, message)
+		branch.Else = append(branch.Else, message)
+	}
+	p := uiActionProject(t, branch, branch)
+	if p.validate() == nil {
+		t.Fatal("aggregate existing 128-node budget bypassed by two roots")
+	}
+	deep := message
+	for i := 0; i < 8; i++ {
+		deep = LogicAction{Type: "if", Condition: json.RawMessage(`true`), Then: []LogicAction{deep}, Else: []LogicAction{}}
+	}
+	p = uiActionProject(t, deep)
+	if p.validate() == nil {
+		t.Fatal("existing depth 8 budget bypassed")
+	}
+	p = uiActionProject(t, branch)
+	before := gameUITestJSON(t, p.UI)
+	copy := cloneGameUI(p.UI)
+	click := uiActionButton(t, &copy.Screens[0]).OnClick
+	click.Actions[0].Condition[0] = 'f'
+	click.Actions[0].Then[0].Text[1] = 'X'
+	if !bytes.Equal(before, gameUITestJSON(t, p.UI)) {
+		t.Fatal("action expression/branch alias")
+	}
+	// Lifecycle payload maps and function argument buffers use the same deep
+	// clone as ordinary behavior, even before semantic validation is performed.
+	bindings := authoringBindings()
+	bindings.Actors["who"] = json.RawMessage(`null`)
+	bindings.Variables["value"] = "game:coins"
+	bindings.Signals["signal"] = "notice"
+	bindings.Portals["exit"] = Portal{LevelID: "b"}
+	click.Actions = []LogicAction{{Type: "spawn", PrefabID: "enemy", Bindings: bindings, Transform: &SpawnTransform{Position: json.RawMessage(`[1,2,3]`)}}, {Type: "call", Function: "greet", Arguments: []LogicArgument{{Parameter: "who", Value: json.RawMessage(`"marker"`)}}}}
+	before = gameUITestJSON(t, copy)
+	copied := cloneGameUI(copy)
+	next := uiActionButton(t, &copied.Screens[0]).OnClick
+	next.Actions[0].Bindings.Actors["who"][0] = '!'
+	next.Actions[0].Bindings.Variables["value"] = "bad"
+	next.Actions[0].Bindings.Signals["signal"] = "bad"
+	next.Actions[0].Bindings.Portals["exit"] = Portal{LevelID: "bad"}
+	next.Actions[0].Transform.Position[1] = '9'
+	next.Actions[1].Arguments[0].Value[1] = 'x'
+	if !bytes.Equal(before, gameUITestJSON(t, copy)) {
+		t.Fatal("lifecycle/call payload alias")
+	}
+}
+
+func TestGameUIActionsPublicSpawnAndPrivateReferences(t *testing.T) {
+	p := authoringProject()
+	p.Version = 13
+	p.UI = newGameUILibrary(GameUIReferenceSize{1280, 720})
+	p.UI.Version = 2
+	screen := cloneGameUI(gameUITestProject(t).UI).Screens[0]
+	screen.Levels = []string{"a"}
+	p.UI.Screens = []GameUIScreen{screen}
+	p.UI.Images = cloneGameUI(gameUITestProject(t).UI).Images
+	uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: cloneActions(p.Levels[0].Scene.Logic.Rules[0].Actions)}
+	p.Levels[0].Scene.Logic.Rules = []LogicRule{}
+	if err := p.validate(); err != nil {
+		t.Fatal("UI-only public spawn", err)
+	}
+	p.Prefabs = []PrefabDefinition{}
+	if p.validate() == nil {
+		t.Fatal("deleted UI-only prefab accepted")
+	}
+	private := prefabCoreProject(t)
+	private.Version = 13
+	private.UI = cloneGameUI(gameUITestProject(t).UI)
+	private.UI.Version = 2
+	private.UI.Screens = private.UI.Screens[:1]
+	private.UI.Screens[0].Levels = []string{"a"}
+	if err := private.validate(); err != nil {
+		t.Fatal("private-reference test baseline", err)
+	}
+	click := &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "visible", Target: json.RawMessage(`"a0_door"`), Enabled: json.RawMessage(`true`)}}}
+	uiActionButton(t, &private.UI.Screens[0]).OnClick = click
+	if private.validate() == nil {
+		t.Fatal("flattened prefab-private actor exposed to UI")
+	}
+}
+
+func TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveUI(t *testing.T) {
+	makeProject := func() GameProject {
+		p := uiActionProject(t,
+			LogicAction{Type: "add", Variable: "game:coins", Value: json.RawMessage(`1`)},
+			LogicAction{Type: "call", Scope: "project", Function: "greet", Arguments: []LogicArgument{}},
+			LogicAction{Type: "emit", Name: "notice", Payload: json.RawMessage(`1`)},
+			LogicAction{Type: "portal", LevelID: "b"})
+		p.UI.Screens = p.UI.Screens[:1] // References in this test come only from onClick.
+		p.Levels[0].Scene.Logic.Signals = []LogicSignal{{Name: "notice", Type: "number"}}
+		p.ProjectFunctions = []LogicFunction{{ID: "greet", Name: "인사", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "return"}}}}
+		if err := p.validate(); err != nil {
+			t.Fatal("reference test baseline", err)
+		}
+		return p
+	}
+	for _, kind := range []string{"variable", "signal", "function", "level"} {
+		t.Run(kind, func(t *testing.T) {
+			d := projectFunctionDesktop(t, makeProject())
+			unchanged := desktopUISnapshot(t, d)
+			var err error
+			switch kind {
+			case "level":
+				err = d.handle(desktopInput{Type: "levelDelete", LevelID: "b"})
+			case "function":
+				err = d.handle(desktopInput{Type: "logicSet", LevelID: "a", BaseProjectRevision: d.projectRevision, Logic: cloneLogic(d.project.Levels[0].Scene.Logic), ProjectFunctions: json.RawMessage(`[]`)})
+			default:
+				updated := mustProjectView(t, d.project, "a")
+				if kind == "signal" {
+					updated.Logic.Signals = []LogicSignal{}
+				} else {
+					updated.Logic.Variables = updated.Logic.Variables[1:]
+				}
+				err = d.change(gameUITestJSON(t, updated), "삭제", "plan")
+			}
+			if err == nil || !strings.Contains(err.Error(), "게임 UI") {
+				t.Fatal("UI-only dependency deletion did not fail at UI boundary", err)
+			}
+			unchanged()
+		})
+	}
+	d := projectFunctionDesktop(t, makeProject())
+	before := gameUITestJSON(t, d.project.UI)
+	updated := mustProjectView(t, d.project, "a")
+	updated.Name = "새 장면 이름"
+	if err := d.change(gameUITestJSON(t, updated), "장면 변경", "plan"); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, gameUITestJSON(t, d.project.UI)) {
+		t.Fatal("ordinary/AI scene path dropped onClick")
+	}
+	d.app.game = &d.project
+	unchanged := desktopUISnapshot(t, d)
+	op := uiAuthoringOp(d, "gameUIScreenSet")
+	op.Mode = "replace"
+	op.UIScreen = &d.project.UI.Screens[0]
+	op.UIVersion = gameUITestPointer(2)
+	if _, err := uiAuthoringPacket(t, d, op); err == nil {
+		t.Fatal("read-only player accepted UI2 authoring")
+	}
+	unchanged()
+}
+
+func TestGameUIActionsScreenSaveExplicitPromotionReceiptsUndoAndReopen(t *testing.T) {
+	d, _ := desktopUIFixture(t, true)
+	before := bytes.Clone(d.document)
+	screen := cloneGameUI(d.project.UI).Screens[0]
+	uiActionButton(t, &screen).OnClick = &GameUIOnClick{Kind: "intent", Intent: "newGame"}
+	op := uiAuthoringOp(d, "gameUIScreenSet")
+	op.Mode = "replace"
+	op.UIScreen = &screen
+	unchanged := desktopUISnapshot(t, d)
+	if _, err := uiAuthoringPacket(t, d, op); err == nil {
+		t.Fatal("implicit UI1 promotion accepted")
+	}
+	unchanged()
+	op.UIVersion = gameUITestPointer(2)
+	packet, err := uiAuthoringPacket(t, d, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertUIReceipt(t, packet, d, op)
+	if d.project.Version != 13 || d.project.UI.Version != 2 {
+		t.Fatal("wrong version promotion")
+	}
+	committed := bytes.Clone(d.document)
+	uiActionButton(t, &screen).OnClick.Intent = "restart"
+	if !bytes.Equal(committed, d.document) || uiActionButton(t, &d.project.UI.Screens[0]).OnClick.Intent != "newGame" {
+		t.Fatal("caller alias")
+	}
+	loaded, err := d.app.readProject()
+	if err != nil || loaded.Game == nil || !reflect.DeepEqual(loaded.Game.UI, d.project.UI) {
+		t.Fatal("saved UI2 reopen", err)
+	}
+	op.UIVersion = nil
+	op.UIScreen = &d.project.UI.Screens[0]
+	op.BaseProjectRevision = d.projectRevision
+	unchanged = desktopUISnapshot(t, d)
+	packet, err = uiAuthoringPacket(t, d, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertUIReceipt(t, packet, d, op)
+	unchanged()
+	if err := d.handle(desktopInput{Type: "undo"}); err != nil || !bytes.Equal(before, d.document) || d.project.UI.Version != 1 {
+		t.Fatal("UI2 undo", err)
+	}
+	if err := d.handle(desktopInput{Type: "redo"}); err != nil || !bytes.Equal(committed, d.document) {
+		t.Fatal("UI2 redo", err)
+	}
+	op.BaseProjectRevision = d.projectRevision
+	op.UIVersion = gameUITestPointer(1)
+	unchanged = desktopUISnapshot(t, d)
+	if _, err := uiAuthoringPacket(t, d, op); err == nil {
+		t.Fatal("explicit downgrade accepted")
+	}
+	unchanged()
+	if d.project.checkGameUIRuntime() == nil {
+		t.Fatal("authoring support lifted playable guard")
+	}
+}
+
+func TestGameUIActionsPacketsExplicitVersionAndProjectionOmission(t *testing.T) {
+	p := uiActionProject(t, LogicAction{Type: "message", Text: json.RawMessage(`"not executed"`)})
+	for _, kind := range []string{"gameUIScreenSet", "gameUIPreview"} {
+		packet := fields{"type": kind, "ipc": fields{"session": "s", "seq": 1}, "baseProjectRevision": "rev", "uiRequestId": "request", "screen": p.UI.Screens[0], "uiVersion": 2}
+		if kind == "gameUIScreenSet" {
+			packet["mode"] = "replace"
+		} else {
+			packet["draftRevision"] = "draft"
+			packet["screenId"] = "title"
+			packet["width"] = 1280
+			packet["height"] = 720
+			packet["variables"] = fields{}
+		}
+		if err := validateGameUICommandPacket(gameUITestJSON(t, packet), kind); err != nil {
+			t.Fatal("explicit version packet", kind, err)
+		}
+		for _, bad := range []any{nil, 1, 3, "2", 2.5} {
+			packet["uiVersion"] = bad
+			if validateGameUICommandPacket(gameUITestJSON(t, packet), kind) == nil {
+				t.Fatal("invalid explicit version", kind, bad)
+			}
+		}
+		packet["uiVersion"] = 2
+		if kind == "gameUIPreview" {
+			delete(packet, "screen")
+			delete(packet, "draftRevision")
+			if validateGameUICommandPacket(gameUITestJSON(t, packet), kind) == nil {
+				t.Fatal("saved preview version mutator accepted")
+			}
+		}
+	}
+	a := &studio{jobSlots: make(chan struct{}, 1)}
+	t.Cleanup(a.closeJobs)
+	before := gameUITestJSON(t, p)
+	projection, err := a.projectGameUI(t.Context(), p, "title", 1280, 720, nil)
+	if err != nil {
+		t.Fatal("UI2 real isolated projection", err)
+	}
+	for _, node := range projection.Nodes {
+		if bytes.Contains(node, []byte(`"onClick"`)) {
+			t.Fatal("behavior leaked into projected node")
+		}
+	}
+	if !bytes.Equal(before, gameUITestJSON(t, p)) {
+		t.Fatal("projection executed or mutated actions")
+	}
+}
+
+func TestGameUIActionsDraftPreviewExplicitVersionPreservesSavedProject(t *testing.T) {
+	d, buffer := desktopUIPreviewFixture(t)
+	unchanged := desktopUISnapshot(t, d)
+	screen := cloneGameUI(d.project.UI).Screens[0]
+	uiActionButton(t, &screen).OnClick = &GameUIOnClick{Kind: "intent", Intent: "newGame"}
+	op := desktopUIPreviewRequest(d, "ui2_draft")
+	op.ScreenID = screen.ID
+	op.UIScreen = &screen
+	op.UIDraftRevision = "draft_2"
+	op.UIVersion = gameUITestPointer(2)
+	if err := d.handle(op); err != nil {
+		t.Fatal(err)
+	}
+	result := waitDesktopUIPreview(t, d)
+	if result.uiPreview.err != nil {
+		t.Fatal("explicit UI2 draft preview", result.uiPreview.err)
+	}
+	d.finish(result)
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buffer.String(), `"draftRevision":"draft_2"`) {
+		t.Fatal("draft receipt missing")
+	}
+	unchanged()
+}

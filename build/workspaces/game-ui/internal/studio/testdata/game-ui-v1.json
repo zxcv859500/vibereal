@@ -1,0 +1,546 @@
+{
+  "version": 13,
+  "name": "UI Foundation Fixture",
+  "startLevelId": "a",
+  "activeLevelId": "a",
+  "levels": [
+    {
+      "id": "a",
+      "scene": {
+        "version": 12,
+        "name": "레벨 A",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "objects": [
+          {
+            "id": "marker",
+            "type": "entity",
+            "name": "표시용 엔티티",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "box"
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 7,
+          "variables": [
+            {
+              "id": "coins",
+              "name": "coins",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "canUse",
+              "name": "canUse",
+              "scope": "game",
+              "type": "boolean",
+              "initial": true
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "scope": "level",
+              "type": "string",
+              "initial": "준비"
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": []
+        }
+      }
+    },
+    {
+      "id": "b",
+      "scene": {
+        "version": 12,
+        "name": "레벨 B",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "objects": [
+          {
+            "id": "marker",
+            "type": "entity",
+            "name": "표시용 엔티티",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "components": {
+              "render": {
+                "shape": "box"
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 7,
+          "variables": [
+            {
+              "id": "status",
+              "name": "status",
+              "scope": "level",
+              "type": "string",
+              "initial": "준비"
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": []
+        }
+      }
+    }
+  ],
+  "projectFunctions": [],
+  "prefabs": [],
+  "prefabInstances": [],
+  "prefabRuleOrders": {},
+  "ui": {
+    "version": 1,
+    "referenceSize": [
+      1280,
+      720
+    ],
+    "images": [
+      {
+        "id": "logo",
+        "name": "공유 이미지",
+        "png": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4nyLyX6TifwMAFGYEgqm7UaIAAAAASUVORK5CYII="
+      }
+    ],
+    "screens": [
+      {
+        "id": "title",
+        "name": "제목 화면",
+        "role": "title",
+        "modal": true,
+        "levels": [],
+        "root": "root",
+        "nodes": [
+          {
+            "id": "root",
+            "name": "root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 8,
+            "padding": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "clip": true,
+            "background": "#10203080"
+          },
+          {
+            "id": "title",
+            "name": "title",
+            "type": "text",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                64,
+                48
+              ],
+              "size": [
+                160,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "바이브 게임",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "logo",
+            "name": "logo",
+            "type": "image",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                64,
+                112
+              ],
+              "size": [
+                240,
+                120
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "imageId": "logo",
+            "fit": "contain",
+            "tint": "#ffffffff"
+          },
+          {
+            "id": "start",
+            "name": "start",
+            "type": "button",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                64,
+                260
+              ],
+              "size": [
+                240,
+                56
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "게임 시작",
+            "fontSize": 24,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#3080ffff"
+          }
+        ]
+      },
+      {
+        "id": "hud",
+        "name": "게임 HUD",
+        "role": "hud",
+        "modal": false,
+        "levels": [
+          "a",
+          "b"
+        ],
+        "root": "root",
+        "nodes": [
+          {
+            "id": "root",
+            "name": "root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 8,
+            "padding": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "clip": true,
+            "background": "#10203080"
+          },
+          {
+            "id": "bar",
+            "name": "bar",
+            "type": "container",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                16,
+                16
+              ],
+              "size": [
+                480,
+                72
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "row",
+            "gap": 8,
+            "padding": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "clip": true,
+            "background": "#10203080"
+          },
+          {
+            "id": "coins",
+            "name": "coins",
+            "type": "text",
+            "parent": "bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                160,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "0",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true,
+            "bindings": {
+              "text": {
+                "variable": "game:coins",
+                "type": "number",
+                "fallback": 0
+              }
+            }
+          },
+          {
+            "id": "increment",
+            "name": "increment",
+            "type": "button",
+            "parent": "bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                160,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "코인 추가",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#3080ffff",
+            "bindings": {
+              "enabled": {
+                "variable": "game:canUse",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          },
+          {
+            "id": "details",
+            "name": "details",
+            "type": "container",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                16,
+                112
+              ],
+              "size": [
+                240,
+                180
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "column",
+            "gap": 8,
+            "padding": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "clip": true,
+            "background": "#10203080"
+          },
+          {
+            "id": "status",
+            "name": "status",
+            "type": "text",
+            "parent": "details",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                160,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "대기",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true,
+            "bindings": {
+              "text": {
+                "variable": "level:status",
+                "type": "string",
+                "fallback": "대기"
+              }
+            }
+          },
+          {
+            "id": "icon",
+            "name": "icon",
+            "type": "image",
+            "parent": "details",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                80,
+                60
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "imageId": "logo",
+            "fit": "cover",
+            "tint": "#ffffffff"
+          }
+        ]
+      }
+    ]
+  }
+}
