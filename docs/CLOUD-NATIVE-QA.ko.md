@@ -4,7 +4,7 @@
 
 ## 입력과 실행 위치
 
-`.github/workflows/cloud-native-qa.yml`은 PR의 정확한 head commit을 체크아웃한다. 빌드·검사 드라이버는 `.github/scripts/native_qa.py`다. 새 워크플로의 첫 실행은 PR 이벤트로 시작하며, 기본 브랜치에 등록된 뒤에는 `workflow_dispatch`도 사용할 수 있다.
+`.github/workflows/cloud-native-qa.yml`은 PR의 정확한 head commit을 체크아웃한다. 빌드·검사 드라이버는 `.github/scripts/native_qa.py`다. 새 워크플로의 첫 실행은 PR 이벤트로 시작하며, 기본 브랜치에 등록된 뒤에는 `workflow_dispatch`도 사용할 수 있다. PR의 문서 후속 커밋은 가벼운 변경 검사에서 직전 head와 새 head를 직접 비교한다. 변경이 루트 `docs/` 또는 최신 개발본 `docs/`에만 있다는 사실을 확인한 경우에만 긴 네이티브 작업을 생략한다. 최초 PR·수동 실행·제품/QA/리소스 변경·비교 실패는 검사하며 명시적인 실행 취소는 존중한다. 문서만 바뀐 경우 마지막 제품 변경 commit의 실행 결과와 해시를 참조한다.
 
 - GitHub-hosted `macos-15`: Xcode 16.4와 해당 macOS SDK 15.5, Go 1.26.11, SHA-256으로 고정한 LLVM-MinGW 20261117을 사용한다. 실제 도구 경로·버전은 패키징 로그에 남긴다.
 - `ubuntu-24.04`: 같은 패키지를 검증한 뒤 일반·gameplayer·race·vet, Node 전체와 Python 계약 검사를 실행한다.
@@ -29,6 +29,14 @@ macOS에서는 기존 실패 세 검사군, Mac 서명 검사, 실제 CLI·출�
 각 명령의 인수·작업 경로·필요한 환경 설정·종료 코드·소요 시간과 stdout/stderr 원문을 보존한다. 성공·실패 모두 증거 artifact를 업로드하며, 패키지 생성이 검증되면 이후 Mac 실행 검사가 실패해도 Linux/Windows 검사로 원인을 나누어 확인한다. 기존 실패는 삭제하거나 재실행 성공으로 덮어쓰지 않는다.
 
 GitHub Actions artifact에는 보존 기한이 있다. 입력 코드와 검사 도구는 Git에 남기고, 중요한 실행 결과·해시·검토는 저장소 문서나 비공개 보관본에 별도로 남긴다. fixture/보관 처리에 사용하는 합성 자료 회귀 15개는 CI 도구의 경계 검사이며 실제 네이티브 빌드 성공 근거로 사용하지 않는다.
+
+## 확인된 첫 실행과 Cloud 재검사
+
+[첫 실행](https://github.com/zxcv859500/vibereal/actions/runs/46794814772)의 `c3e615f` 패키지는 원격 macOS 빌드·정적 검증과 실제 Mac CLI·Windows x64 CPU 인수를 통과했다. 기존 내보내기23개도 같은 패키지의 Linux 일반/gameplayer/race에서 각각 통과했다. 실제 PE fixture의 과거 버전 고정 기대3개는 별도로 재현·수정했으며 대상 일반/race239개씩·vet를 통과했다. [원본 실행과 수정 범위](verification/cloud-native-20261202/summary.json)를 확인한다. 첫 전체 CI와 수정본 원격 재실행 완료를 의미하지 않는다.
+
+원격 artifact를 받은 뒤에는 ZIP 내부의 `native-package.tar.gz`와 `bundle-manifest.json`을 함께 보존하고, `native_qa.restore_package`로 새 빈 경로에 복원·검증한다. 정확한 artifact commit을 사용하고 검증 실패를 무시하지 않는다. 기존 Cloud 머신의 추가 회귀는 복원된 `source-copy`에서 공용 Go 캐시를 사용한다. 이 세션은 그 방식으로 원본 패키지를 변경하지 않고 검사했으며 원로그에 명령과 해시를 남겼다. CI 작업별 캐시는 서로 다른 runner 머신 안에서만 공유된다.
+
+GitHub plugin의 artifact 다운로드와 반환된 HTTPS 파일을 사용해 Cloud에 저장하고 GitHub의 ZIP digest를 대조했다. 이 환경의 `gh api` 직접 다운로드는 Azure 리디렉션에서403이 발생했으므로 성공한 plugin 경로와 실패 경로를 구분해 기록한다. 파일 URL의 서명 query는 근거에 남기지 않는다.
 
 ## 검증 경계
 

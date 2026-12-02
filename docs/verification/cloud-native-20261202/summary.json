@@ -1,0 +1,561 @@
+{
+  "status": "ORIGINAL_NATIVE_TARGETS_PASS_PE_FIX_TARGETED_PASS_FULL_CI_PENDING",
+  "run_url": "https://github.com/zxcv859500/vibereal/actions/runs/46794814772",
+  "package_commit": "c3e615f540b951190c1af7521c1e27c7c9c1f7a1",
+  "qa_identity": "1.18.1 build 20; unpublished",
+  "package_restore": {
+    "status": "PASS",
+    "commit": "c3e615f540b951190c1af7521c1e27c7c9c1f7a1",
+    "package": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package",
+    "development_root": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+    "files": 675,
+    "bundle_manifest_sha256": "d321c8282b5550b4b592b52b2922011ff071bf5ed9b02670a5b7c4f0d127c2d7",
+    "native_tar_sha256": "0570c58026f8b52c652b8324845895fdaa0b25dc1d9dfbc698ac188f50736431",
+    "source_inputs_sha256": "8a069669fb0f6cf346cb90a6a29477594b4395a132c53748ce9d60a6bf952829",
+    "provenance_sha256": "d57bc28b89687d2e3356b6d5fc1cfdd248a08b38dcfcc1d9e9ad2060e5d79475",
+    "fixtures_sha256": "950ff07d9248826e920cc1eec364d4bb3993bbe8582af09234c43c4289c3749e",
+    "scope": "Download integrity, provenance and permission-preserving restore only; no Go tests run"
+  },
+  "macos": {
+    "run": 46794814772,
+    "head_sha": "c3e615f540b951190c1af7521c1e27c7c9c1f7a1",
+    "macos_targeted_counts_including_subtests": {
+      "pass": 30,
+      "fail": 3
+    },
+    "failures": [
+      {
+        "Time": "2026-12-02T02:29:33.763837Z",
+        "Action": "fail",
+        "Package": "vibereal.studio/editor/internal/gamebundle",
+        "Test": "TestBrandWindowsPlayerActualTemplates/windows-amd64",
+        "Elapsed": 0.16
+      },
+      {
+        "Time": "2026-12-02T02:29:33.8945Z",
+        "Action": "fail",
+        "Package": "vibereal.studio/editor/internal/gamebundle",
+        "Test": "TestBrandWindowsPlayerActualTemplates/windows-arm64",
+        "Elapsed": 0.13
+      },
+      {
+        "Time": "2026-12-02T02:29:33.894527Z",
+        "Action": "fail",
+        "Package": "vibereal.studio/editor/internal/gamebundle",
+        "Test": "TestBrandWindowsPlayerActualTemplates",
+        "Elapsed": 0.29
+      }
+    ],
+    "diagnosis": "Only newly enabled actual PE fixture tests fail: original hardcoded synthetic engine version1.17.0/build18 differs from genuine new1.18.1/build20; original three export failure groups have no failures. No test was changed during diagnosis.",
+    "command_results": [
+      {
+        "name": "checkout-head",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "go-version",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "python-version",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "disk-before",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "package-release",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "checkout-after",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "macos-native-go",
+        "exit_code": 1,
+        "status": "FAIL"
+      },
+      {
+        "name": "macos-native-export-cli",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "macos-native-release-export",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "macos-native-export-io",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "macos-game-ui-admission",
+        "exit_code": 0,
+        "status": "PASS"
+      }
+    ],
+    "raw_go_stdout": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/macos-evidence-text/evidence/macos-native-go.stdout.log",
+    "raw_go_stdout_sha256": "bb648867be2eb351b5b8a1353351dea46dd753eff71a15cc999f104ccfd697b7",
+    "scope": "Artifact/log inspection only; no local Go tests or native execution"
+  },
+  "windows": {
+    "run": 46794814772,
+    "commit": "c3e615f540b951190c1af7521c1e27c7c9c1f7a1",
+    "status": "PASS",
+    "savegame_counts_including_subtests": {
+      "pass": 172
+    },
+    "command_results": [
+      {
+        "name": "go-version",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "python-version",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "go-mod-download",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "go-mod-verify",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "windows-savegame",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "windows-savegame-arm64-compile",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "windows-native-pipe",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "windows-levels-pipe",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "windows-desktop-transport",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "windows-native-export-cli",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "windows-native-export-io",
+        "exit_code": 0,
+        "status": "PASS"
+      }
+    ],
+    "reports": [
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli-io/success-stdout-closed.disk-report.raw.json",
+        "keys": [
+          "version",
+          "status",
+          "project",
+          "sourceSHA256",
+          "requestedTarget",
+          "output",
+          "targets",
+          "error"
+        ],
+        "result": "failed",
+        "cases": 0
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli-io/report.json",
+        "keys": [
+          "result",
+          "scope",
+          "editor",
+          "originalProject",
+          "cases",
+          "limitations",
+          "editorSHA256",
+          "sourceSHA256",
+          "copiedProject",
+          "scriptSHA256",
+          "sourcePreserved"
+        ],
+        "result": "PASS_REAL_NATIVE_EXPORT_CLI_IO",
+        "cases": 3
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli/report.json",
+        "keys": [
+          "result",
+          "scope",
+          "editor",
+          "cases",
+          "artifacts",
+          "limitations",
+          "editorSHA256",
+          "scriptSHA256",
+          "sourceSHA256",
+          "pipeBaselineArtifacts",
+          "settingsSHA256",
+          "sourcePreserved",
+          "settingsPreserved"
+        ],
+        "result": "PASS_REAL_NATIVE_EXPORT_CLI",
+        "cases": 33
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli-io/success-stdout-closed-export/export-report.json",
+        "keys": [
+          "version",
+          "status",
+          "project",
+          "sourceSHA256",
+          "requestedTarget",
+          "output",
+          "targets",
+          "error"
+        ],
+        "result": "failed",
+        "cases": 0
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli/단일 macos-universal/export-report.json",
+        "keys": [
+          "version",
+          "status",
+          "project",
+          "sourceSHA256",
+          "requestedTarget",
+          "output",
+          "targets"
+        ],
+        "result": "succeeded",
+        "cases": 0
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli/일괄 출력/export-report.json",
+        "keys": [
+          "version",
+          "status",
+          "project",
+          "sourceSHA256",
+          "requestedTarget",
+          "output",
+          "targets"
+        ],
+        "result": "succeeded",
+        "cases": 0
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli/단일 windows-amd64/export-report.json",
+        "keys": [
+          "version",
+          "status",
+          "project",
+          "sourceSHA256",
+          "requestedTarget",
+          "output",
+          "targets"
+        ],
+        "result": "succeeded",
+        "cases": 0
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text/acceptance/cli/단일 windows-arm64/export-report.json",
+        "keys": [
+          "version",
+          "status",
+          "project",
+          "sourceSHA256",
+          "requestedTarget",
+          "output",
+          "targets"
+        ],
+        "result": "succeeded",
+        "cases": 0
+      }
+    ],
+    "scope": "Actual Windows x64 savegame, native host pipe/level/transport and CLI execution; ARM64 test binary compiled only; no GUI/GPU claim",
+    "evidence": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/windows-evidence-text"
+  },
+  "original_native_failures_linux_recheck": {
+    "source_commit": "c3e615f540b951190c1af7521c1e27c7c9c1f7a1",
+    "source_provenance": "../package-restore.json",
+    "scope": "Original three native failure groups using genuine same-source package on Cloud Linux; not full suite",
+    "results": [
+      {
+        "name": "normal",
+        "argv": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "-timeout=45m",
+          "-run",
+          "^(TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$",
+          "./internal/studio"
+        ],
+        "cwd": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+        "exit_code": 0,
+        "elapsed_seconds": 33.043,
+        "log": "normal.log",
+        "log_sha256": "1fb32d4921cc722aef1da14761c14d3be401850b553db517aae46cae59fc32fb",
+        "tests_including_subtests": {
+          "pass": 23
+        },
+        "nonpassing": []
+      },
+      {
+        "name": "gameplayer",
+        "argv": [
+          "go",
+          "test",
+          "-tags=gameplayer",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "-timeout=45m",
+          "-run",
+          "^(TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$",
+          "./internal/studio"
+        ],
+        "cwd": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+        "exit_code": 0,
+        "elapsed_seconds": 31.425,
+        "log": "gameplayer.log",
+        "log_sha256": "b392a97090c4083a4f116fb94c5b19f1b84f0e11051057ffccad97dfa962608c",
+        "tests_including_subtests": {
+          "pass": 23
+        },
+        "nonpassing": []
+      },
+      {
+        "name": "race",
+        "argv": [
+          "go",
+          "test",
+          "-race",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "-timeout=45m",
+          "-run",
+          "^(TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$",
+          "./internal/studio"
+        ],
+        "cwd": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+        "exit_code": 0,
+        "elapsed_seconds": 408.907,
+        "log": "race.log",
+        "log_sha256": "ba3fc66c7a45266b9fe6794a608bbcd6ee39509a9b9fd115052a642326169320",
+        "tests_including_subtests": {
+          "pass": 23
+        },
+        "nonpassing": []
+      }
+    ]
+  },
+  "windows_branding_fix": {
+    "status": "ORIGINAL_FAILURE_REPRODUCED_OVERLAY_FULL_PACKAGE_VERIFIED",
+    "scope": "Linux Cloud Go tests inspect Windows x64/ARM64 PE fixtures built by the real macOS QA package1.18.1/build20; no actual Windows execution or GUI/GPU claim.",
+    "source_package_commit": "c3e615f",
+    "package_provenance": [
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/provenance.json",
+        "sha256": "d57bc28b89687d2e3356b6d5fc1cfdd248a08b38dcfcc1d9e9ad2060e5d79475"
+      },
+      {
+        "path": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-inputs.json",
+        "sha256": "8a069669fb0f6cf346cb90a6a29477594b4395a132c53748ce9d60a6bf952829"
+      }
+    ],
+    "input_manifest": "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay-inputs.json",
+    "overlay": "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay.json",
+    "original_source_copy_unchanged": true,
+    "input_hashes_after": "/workspace/vibereal-cloud-fixes-20261202/windows-branding/inputs-after.json",
+    "checks": [
+      {
+        "name": "original-actual-red-v1",
+        "argv": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "-run",
+          "^TestBrandWindowsPlayerActualTemplates$",
+          "./internal/gamebundle"
+        ],
+        "cwd": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+        "started_utc": "2026-12-02T02:47:57.050714+00:00",
+        "elapsed_seconds": 1.957,
+        "exit_code": 1,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/windows-branding/original-actual-red-v1.log",
+        "log_sha256": "63feeb69442afbb5e9cb76f22bcf6f9157ea5f9b0c025fbcf97086980770411f",
+        "tests_including_subtests": {
+          "fail": 3
+        },
+        "actual_template_tests": [
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates/windows-amd64",
+            "Action": "fail",
+            "Elapsed": 0.27
+          },
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates/windows-arm64",
+            "Action": "fail",
+            "Elapsed": 0.25
+          },
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates",
+            "Action": "fail",
+            "Elapsed": 0.52
+          }
+        ]
+      },
+      {
+        "name": "overlay-gamebundle-normal-v1",
+        "argv": [
+          "go",
+          "test",
+          "-overlay",
+          "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay.json",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "./internal/gamebundle"
+        ],
+        "cwd": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+        "started_utc": "2026-12-02T02:47:59.008480+00:00",
+        "elapsed_seconds": 1.592,
+        "exit_code": 0,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay-gamebundle-normal-v1.log",
+        "log_sha256": "97c7f3b17c43c65bc3e2caf7c664e90ca119ae9d78a5f53b9df4132c3a3efb09",
+        "tests_including_subtests": {
+          "pass": 239
+        },
+        "actual_template_tests": [
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates/windows-amd64",
+            "Action": "pass",
+            "Elapsed": 0.4
+          },
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates/windows-arm64",
+            "Action": "pass",
+            "Elapsed": 0.24
+          },
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates",
+            "Action": "pass",
+            "Elapsed": 0.64
+          }
+        ]
+      },
+      {
+        "name": "overlay-gamebundle-race-v1",
+        "argv": [
+          "go",
+          "test",
+          "-overlay",
+          "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay.json",
+          "-race",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "./internal/gamebundle"
+        ],
+        "cwd": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+        "started_utc": "2026-12-02T02:48:00.600697+00:00",
+        "elapsed_seconds": 9.647,
+        "exit_code": 0,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay-gamebundle-race-v1.log",
+        "log_sha256": "91016130db0d1fd5e806731562b6e028c222e68a162058ef90fdddf2b649a872",
+        "tests_including_subtests": {
+          "pass": 239
+        },
+        "actual_template_tests": [
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates/windows-amd64",
+            "Action": "pass",
+            "Elapsed": 3.9
+          },
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates/windows-arm64",
+            "Action": "pass",
+            "Elapsed": 2.5
+          },
+          {
+            "Test": "TestBrandWindowsPlayerActualTemplates",
+            "Action": "pass",
+            "Elapsed": 6.4
+          }
+        ]
+      },
+      {
+        "name": "overlay-gamebundle-vet-v1",
+        "argv": [
+          "go",
+          "vet",
+          "-overlay",
+          "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay.json",
+          "./internal/gamebundle"
+        ],
+        "cwd": "/workspace/vibereal-cloud-ci-20261202/run-46794814772/package/source-copy",
+        "started_utc": "2026-12-02T02:48:10.249239+00:00",
+        "elapsed_seconds": 0.248,
+        "exit_code": 0,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/windows-branding/overlay-gamebundle-vet-v1.log",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tests_including_subtests": {},
+        "actual_template_tests": []
+      }
+    ],
+    "change": "Only internal/gamebundle/windows_resources_test.go is overlaid. Synthetic1.17.0/18golden unchanged; actual expectations read original PE fixed VERSIONINFO before branding. No production change, newversionhardcode, emptyacceptance, skippedexpectations, or weakenedchecks.",
+    "review": {
+      "reviewer": "/root/js_python_checks/mesh_runtime_diagnosis",
+      "code_review": "No actionable findings; sourceidentitypreservation is not outputtautology; external packageidentity pin remains separate",
+      "post_validation_evidence_review": "Verified original red log with3failures, overlay normal/race239passes each with zero skips and both actual architecture cases passing, exactly one overlaid test file, six file hashes, two provenance hashes, and four log hashes. Original test hash matches package source-inputs. Actual PE fixtures equal decompressed package Windows assets; compressed asset hashes match provenance.generatedCopiedInputs.",
+      "limitations": "overlay-inputs.json records the historical preparation plan; completed current status is in this report and overlay-results.json. Tests ran on Linux/amd64 Go1.26.11, not Windows GUI/runtime."
+    },
+    "format_and_diff_check": "PASS"
+  },
+  "package_unchanged_after_targeted_tests": true,
+  "limitations": [
+    "Original included assets remain preserved; full native checks use the separately validated current-source QA package.",
+    "First full CI still pending; Mac run failed on the original PE hardcoded expectation, not an all-pass run.",
+    "No official release, GUI/GPU, Windows ARM64 execution or full save/resume completion."
+  ],
+  "archive": "evidence-v1.tar.gz",
+  "archive_sha256": "c79ede80790e513dc52c918b1735341ae97f562d729131c1cea2ebcd432b1f95"
+}

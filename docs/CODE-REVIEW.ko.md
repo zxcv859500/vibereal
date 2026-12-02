@@ -1,5 +1,13 @@
 # 코드 리뷰 기록
 
+## 실제 Cloud 패키지와 PE 원본 식별자 보존 · 2026년 12월 2일
+
+동일 소스의 실제 macOS 패키징·정적 검증과 Windows x64 CPU 실행을 확인했다. 기존 네이티브 실패23개는 새 QA 사본의 Mac 및 Linux 일반/gameplayer/race에서 통과했다. 최초 Mac 검사에서 새로 활성화된 실제 PE 검사3개(두 하위＋부모)는 테스트가 과거 합성 fixture 엔진 버전을 고정 기대한 문제였다. 제품 branding은 원본 엔진 식별자를 올바르게 보존하고 있었다.
+
+`windows_resources_test.go`만 수정해 실제 PE의 branding 전 고정 VERSIONINFO에서 기대 식별자를 얻도록 했다. 합성 fixture 1.17.0/build18 골든과 메타데이터·체크섬·섹션·아이콘 검사는 그대로 유지했다. 독립 검토는 기대값을 결과에서 역산하지 않는지, 원본 고정 메타데이터의 길이·서명·file/product 일치 및 별도 QA 버전 고정 검증을 확인했다. 원본 red3개 뒤 동일 실제 fixture의 overlay 일반/race239개씩·skip0·vet가 통과했고 원본 패키지의 입력 해시는 변하지 않았다. [원로그·패치·검토 근거](verification/cloud-native-20261202/summary.json). 전체 CI와 수정본 원격 결과는 별도 확인한다.
+
+문서 근거만 추가한 후속 커밋이 긴 CI를 반복하지 않도록 직전/현재 PR head의 실제 변경을 검사한다. 독립 검토와 기존15＋새7개 경계 검사에서 문서 전용 변경, 제품/QA 변경, 초기/불명/오류 fallback과 명시 취소 보존을 확인했다. [검사·입력 해시](verification/cloud-native-20261202/change-guard.json).
+
 ## Cloud 대기 검사와 네이티브 QA 출처 검증 · 2026년 12월 2일
 
 [최초 직접 검증](verification/cloud-baseline-20261202/summary.json)의 일반/gameplayer23개·race25개 실패를 보존했다. 두 race 실패를 실제 자식 프로세스 단계·프레임·CPU profile로 조사한 결과 정상 진행에 비해 테스트의 준비/실행 예산과 CPU 응답 예산이 맞지 않았다. Contact의 초기화/시뮬레이션을 각각40초로 분리하고 첫 유효 frame·동일 run/level/visit/revision과 기존 충돌·드롭·작업 정리 판정을 유지했다. UI의 명시적 CPU 요청만 기존 job40초+write5초에 맞추고 일반·동기 거절15초 및 종료5초는 유지했다. 제품 변경은 기존40초 값의 상수 추출뿐이다.

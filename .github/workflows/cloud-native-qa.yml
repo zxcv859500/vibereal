@@ -20,8 +20,29 @@ env:
   GOENV: 'off'
 
 jobs:
+  change-guard:
+    name: Check whether this push changes native QA inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_native: ${{ steps.changed.outputs.run_native }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify documentation-only change guard
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_qa_change_guard.py' -v
+      - name: Compare exact pushed commits
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/qa_change_guard.py
+
   native-macos:
     name: Build current native package and verify Mac CPU paths
+    needs: change-guard
+    if: ${{ always() && !cancelled() && (needs.change-guard.result != 'success' || needs.change-guard.outputs.run_native != 'false') }}
     runs-on: macos-15
     timeout-minutes: 150
     env:
@@ -80,7 +101,7 @@ jobs:
   linux-regression:
     name: Linux full regression against the same native package
     needs: native-macos
-    if: ${{ always() && needs.native-macos.outputs.package_ready == 'true' }}
+    if: ${{ always() && !cancelled() && needs.native-macos.outputs.package_ready == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -117,7 +138,7 @@ jobs:
   windows-execution:
     name: Actual Windows x64 host and savegame checks
     needs: native-macos
-    if: ${{ always() && needs.native-macos.outputs.package_ready == 'true' }}
+    if: ${{ always() && !cancelled() && needs.native-macos.outputs.package_ready == 'true' }}
     runs-on: windows-2022
     timeout-minutes: 90
     defaults:

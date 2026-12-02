@@ -205,7 +205,7 @@ func testChecksum(raw []byte, field int) uint32 {
 	return uint32(sum) + uint32(len(raw))
 }
 
-func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte) []byte {
+func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte, engineVersion string, engineBuild uint16) []byte {
 	t.Helper()
 	before := bytes.Clone(original)
 	title := "별빛 탐험 🚀"
@@ -298,7 +298,7 @@ func verifyWindowsBrand(t *testing.T, original []byte, target string, ico []byte
 			}
 		}
 	}
-	for k, v := range map[string]string{"ProductName": title, "FileDescription": title, "FileVersion": "65535.0.42.9999", "ProductVersion": "65535.0.42", "ViberealEngineVersion": "1.17.0", "ViberealEngineBuild": "18", "InternalName": "Game", "OriginalFilename": "Game.exe"} {
+	for k, v := range map[string]string{"ProductName": title, "FileDescription": title, "FileVersion": "65535.0.42.9999", "ProductVersion": "65535.0.42", "ViberealEngineVersion": engineVersion, "ViberealEngineBuild": fmt.Sprint(engineBuild), "InternalName": "Game", "OriginalFilename": "Game.exe"} {
 		if values[k] != v {
 			t.Errorf("%s=%q want %q", k, values[k], v)
 		}
@@ -315,7 +315,7 @@ func TestBrandWindowsPlayerResources(t *testing.T) {
 					ico = testWindowsICO(t)
 				}
 				original := testWindowsPE(t, target, testWindowsResources(t))
-				out := verifyWindowsBrand(t, original, target, ico)
+				out := verifyWindowsBrand(t, original, target, ico, "1.17.0", 18)
 				resources := inspectWindowsResources(t, out)
 				if custom {
 					group := resources[winResourceKey{14, 1, 0x409}].data
@@ -350,8 +350,25 @@ func TestBrandWindowsPlayerActualTemplates(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			verifyWindowsBrand(t, raw, target, nil)
-			verifyWindowsBrand(t, raw, target, testWindowsICO(t))
+			// Branding must retain the supplied engine's identity, independently
+			// of this test's older synthetic fixture. The QA package verifier
+			// separately pins this actual template to the requested release.
+			resources := inspectWindowsResources(t, raw)
+			version, err := readWindowsVersion(resources[winResourceKey{16, 1, 0x409}].data)
+			if err != nil {
+				t.Fatal("actual template VERSIONINFO", err)
+			}
+			if version.key != "VS_VERSION_INFO" || version.kind != 0 || len(version.value) != 52 || winLE.Uint32(version.value) != 0xfeef04bd || winLE.Uint32(version.value[4:]) != 0x10000 {
+				t.Fatal("actual template has invalid fixed version metadata")
+			}
+			majorMinor, patchBuild := winLE.Uint32(version.value[8:]), winLE.Uint32(version.value[12:])
+			engineVersion := fmt.Sprintf("%d.%d.%d", majorMinor>>16, majorMinor&0xffff, patchBuild>>16)
+			engineBuild := uint16(patchBuild)
+			if engineBuild == 0 || winLE.Uint32(version.value[16:]) != majorMinor || winLE.Uint32(version.value[20:]) != patchBuild {
+				t.Fatal("actual template has inconsistent engine version metadata")
+			}
+			verifyWindowsBrand(t, raw, target, nil, engineVersion, engineBuild)
+			verifyWindowsBrand(t, raw, target, testWindowsICO(t), engineVersion, engineBuild)
 		})
 	}
 }
