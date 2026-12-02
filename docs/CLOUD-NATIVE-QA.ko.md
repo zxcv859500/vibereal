@@ -30,6 +30,14 @@ macOS에서는 기존 실패 세 검사군, Mac 서명 검사, 실제 CLI·출�
 
 GitHub Actions artifact에는 보존 기한이 있다. 입력 코드와 검사 도구는 Git에 남기고, 중요한 실행 결과·해시·검토는 저장소 문서나 비공개 보관본에 별도로 남긴다. fixture/보관 처리에 사용하는 합성 자료 회귀 15개는 CI 도구의 경계 검사이며 실제 네이티브 빌드 성공 근거로 사용하지 않는다.
 
+## 최종 같은 소스 통합 검사 · 2026-12-02
+
+제품 commit `60c3863`의 [최종 원격 실행](https://github.com/zxcv859500/vibereal/actions/runs/46801037430)이 성공했다. Linux 일반/race 각각 통과2,184·실패0·건너뜀4, gameplayer 통과2,175·실패0·건너뜀8이며 vet·Node376개·Python68개도 통과했다. 실제 Mac33개·CLI34건·출시 설정8건·스트림3건·UI13 거절3건과 Windows x64 세이브172개·호스트3개 검사군·CLI33건·스트림3건을 통과했다. Windows ARM64는 컴파일·정적 범위다. [최종 실행·원로그·해시](verification/cloud-native-20261202/final-run.json)를 보존한다.
+
+최신 QA 패키지677개 파일을 Cloud의 빈 경로에 복원·검증하고 원래 빌드 입력639개 내용 해시가 제품 개발본과 일치함을 확인했다. 작업4개의 완료·성공과 artifact4개의 실행/커밋·원ZIP 크기/SHA를 대조했다. Git 보관본에는 원문·집계·출처·검증 스크립트를 넣고 큰 실행 ZIP은 artifact의 digest로 연결한다. artifact 만료 후에는 같은 제품 commit과 고정 도구로 다시 패키징하며, 재빌드 바이트가 과거 산출물과 동일하다고 가정하지 않는다.
+
+[중간 수정본 실행](verification/cloud-native-20261202/intermediate-run.json)은 Mac/Windows 및 Linux 일반/gameplayer까지 통과한 뒤 최신 제품 실행으로 대체하려고 race를 취소했다. 중간 race를 성공으로 계산하지 않는다. 아래 최초 실패 기록과 모든 결과를 구분하며, 최종 문서 후속 커밋은 마지막 제품 commit의 이 검증을 참조한다.
+
 ## 확인된 첫 실행과 Cloud 재검사
 
 [첫 실행](https://github.com/zxcv859500/vibereal/actions/runs/46794814772)의 `c3e615f` 패키지는 원격 macOS 빌드·정적 검증과 실제 Mac CLI·Windows x64 CPU 인수를 통과했다. 기존 내보내기23개도 같은 패키지의 Linux 일반/gameplayer/race에서 각각 통과했다. 실제 PE fixture의 과거 버전 고정 기대3개는 별도로 재현·수정했으며 대상 일반/race239개씩·vet를 통과했다. [원본 실행과 수정 범위](verification/cloud-native-20261202/summary.json)를 확인한다. 첫 전체 Linux CI의 실패는 PE 기대값3개뿐이었고 [원로그와 집계](verification/cloud-native-20261202/linux-first-run.json)를 보존했다. 이 수정본의 두 번째 Mac 원격 검사는 모두 통과했으며 이후 제품 변경은 그 commit의 CI로 다시 확인한다.

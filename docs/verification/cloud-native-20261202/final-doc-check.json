@@ -1,0 +1,84 @@
+{
+  "status": "PASS",
+  "tested_product_commit": "60c38635236f3e8d4124cebdcf2a83b3970f8b41",
+  "latest_main": "3ed447d73a199941238bc9b796833f7a7c59d064",
+  "changed_document_files": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md",
+    "docs/CLOUD-MIGRATION.ko.md",
+    "docs/CLOUD-NATIVE-QA.ko.md",
+    "docs/CODE-REVIEW.ko.md",
+    "docs/PLAN-REVIEW.ko.md",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md"
+  ],
+  "new_or_changed_local_links": [
+    {
+      "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/CLOUD-HANDOFF.ko.md"
+    },
+    {
+      "source": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/cloud-native-20261202/final-run.json"
+    },
+    {
+      "source": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/cloud-native-20261202/intermediate-run.json"
+    },
+    {
+      "source": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "PLAN-REVIEW.ko.md#다음-체크포인트-출처-매핑--2026년-12월-2일--설계-검토만-완료"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#최신-cloud-작업-상태--2026-12-02"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md"
+    },
+    {
+      "source": "docs/CLOUD-NATIVE-QA.ko.md",
+      "target": "verification/cloud-native-20261202/final-run.json"
+    },
+    {
+      "source": "docs/CLOUD-NATIVE-QA.ko.md",
+      "target": "verification/cloud-native-20261202/intermediate-run.json"
+    },
+    {
+      "source": "docs/CODE-REVIEW.ko.md",
+      "target": "verification/cloud-native-20261202/final-run.json"
+    },
+    {
+      "source": "docs/REMAINING-WORK.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md"
+    },
+    {
+      "source": "docs/ROADMAP.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md"
+    }
+  ],
+  "unchanged_table_lines": {
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": true,
+    "docs/CLOUD-HANDOFF.ko.md": true,
+    "docs/CLOUD-MIGRATION.ko.md": true,
+    "docs/CLOUD-NATIVE-QA.ko.md": true,
+    "docs/CODE-REVIEW.ko.md": true,
+    "docs/PLAN-REVIEW.ko.md": true,
+    "docs/REMAINING-WORK.ko.md": true,
+    "docs/ROADMAP.ko.md": true
+  },
+  "savegame_contract_copies_identical": true,
+  "non_document_source_changes_since_tested_commit": [],
+  "document_sha256": {
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": "a9e95c1466990003c0e28f39511d4e4571dc923d9abdbf4fe09069e6ef4313a2",
+    "docs/CLOUD-HANDOFF.ko.md": "5bbb41f1a71571254e09625c40788dfcbb01b0323ff63d03658f8a2453e3ebdb",
+    "docs/CLOUD-MIGRATION.ko.md": "c7215d6e1b024f22656b8a5fdfb15cb2f0a70bcc2da9599c7e9a3bb090974c22",
+    "docs/CLOUD-NATIVE-QA.ko.md": "ab26fb6a3388bcf221e6c697309408d12f6366aa474a23f6fa199a5c73d77993",
+    "docs/CODE-REVIEW.ko.md": "651f77dc53c1e9545538f99e7a6402363f0662c9a16201e41eaee8ee2cc6861a",
+    "docs/PLAN-REVIEW.ko.md": "067f13e3f2848d041236975baec7945199d17f73b1bc41e989d45fc216a883b4",
+    "docs/REMAINING-WORK.ko.md": "00cd83625cba4268bbe0683e06c4a19ba92ddd1ede389602ead1b10fe1fbe824",
+    "docs/ROADMAP.ko.md": "b7c81caa3cde29ce46f962302874de8db7889560f17feddb0c5b3f1eb5e73589"
+  },
+  "scope": "Changed documentation links/anchors, prior roadmap table preservation, contract copy identity and no product changes after tested commit. Historical archive links are not freshly restored by this check."
+}
