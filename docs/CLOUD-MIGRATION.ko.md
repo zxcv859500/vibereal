@@ -16,7 +16,18 @@
 
 Git에는 제품 소스, 문서, 테스트, 예제 프로젝트, 빌드에 필요한 포함 리소스를 보관한다. 루트 `build` 전체를 제외하면 최신 개발본까지 누락되므로 `.gitignore`에서 `build/workspaces/game-ui`를 명시적으로 포함한다.
 
-과거 QA 원본·로그·빌드 결과·공식 배포물은 별도 비공개 보관본으로 이전한다. 보관본은 원래 상대경로·파일 해시·권한을 기록하며, 같은 내용의 파일을 한 번만 저장한다. 업로드와 원격 파일 검증이 완료되기 전에는 보관 완료로 표시하지 않는다.
+과거 QA 원본·로그·빌드 결과·공식 배포물은 별도 비공개 보관본으로 이전했다. 원래 파일·상대경로·권한을 표준 tar로 보존하고 zstd 장거리 압축으로 반복 자료의 크기를 줄였다. 내부 파일 SHA-256과 업로드 파일 SHA-256을 각각 확인했다. [비공개 Releases 목록](https://github.com/zxcv859500/vibereal/releases)의 **Workspace preservation archive — 2026-12-02** 초안이며, release ID는 `465639751`, 설정한 tag는 `workspace-archive-20261202`다. 초안의 웹 주소는 편집 때 바뀔 수 있으므로 목록 또는 ID로 찾는다. 제품 출시가 아닌 자료 보관본이다.
+
+과거 QA 링크가 로컬이나 새 체크아웃에서 열리지 않으면 이 보관본을 원래 경로로 복원한다. 세 파트의 총 크기는 4,277,222,666바이트다. 별도 디렉터리에 세 파트와 `ARCHIVE-SHA256SUMS.txt`를 내려받고, bash에서 다음과 같이 새 빈 경로에 복원한다. zstd의 512MiB 창을 처리할 메모리가 필요하다.
+
+```bash
+set -euo pipefail
+shasum -a 256 -c ARCHIVE-SHA256SUMS.txt
+mkdir restored-vibereal
+cat vibereal-local-archive.tar.zst.part000 vibereal-local-archive.tar.zst.part001 vibereal-local-archive.tar.zst.part002 | zstd -d --long=29 | tar -xpf - -C restored-vibereal
+```
+
+기존 프로젝트 위에 덮어쓰지 않는다. 과거 QA의 절대경로 및 절대 심볼릭 링크18개는 당시 근거를 보존하므로 다른 머신의 실행 경로로 바로 사용하지 않는다. Finder 확장 속성과 ACL은 이 소스·QA 보관 범위에 포함하지 않는다.
 
 현재 이 대화에는 로컬 실행 도구만 있다. 사용 가능한 기본 Codex Cloud 환경은 조회했지만 저장소 연결은 아직 없다. 현재 대화를 Cloud로 이동시키거나 Cloud 작업을 생성하는 도구는 제공되지 않는다. 저장소를 연결한 Cloud 작업에서 체크아웃과 테스트를 확인하기 전까지 로컬 소스 원본을 유지한다.
 
@@ -26,18 +37,27 @@ macOS AppKit·Metal·Apple SDK 작업에는 macOS 빌드 환경이 필요하다.
 
 Codex Cloud의 실행 파일 보존은 영구 저장소를 대신하지 않는다. 중요한 변경은 저장소에 커밋하고 푸시한다. [공식 Cloud 안내](https://help.openai.com/en/articles/20001545-using-codex-cloud)의 VM 상태 보존과 소스 관리 안내를 따른다.
 
+## Cloud에서 이어서 시작하기
+
+1. 새 대화의 **Work in / This computer → Cloud → Default environment**를 선택한다.
+2. `https://github.com/zxcv859500/vibereal`을 가져오고 루트 `AGENTS.md`와 이 문서를 읽도록 요청한다. GitHub 접근이 거절되면 연결에서 새 비공개 저장소 접근을 허용한다.
+3. 최신 제품 디렉터리에서 Go 1.26 이상과 모듈 의존성을 확인하고, 로컬 Mac 파일 의존 없이 CPU 검사를 실행할 수 있는지 확인한다. 미완료 store 수정 후 일반/race·vet 및 Windows 교차 컴파일 검증을 먼저 이어간다. 전체 엔진 체크포인트·네이티브 슬롯 화면은 아직 별도 구현 과제다.
+4. 재사용 환경은 **Settings → Codex Cloud → Environments → Create environment**에서 같은 저장소를 선택하고 설정 검증 후 Publish한다.
+
+[공식 환경 설정 안내](https://learn.chatgpt.com/docs/environments/cloud-environments). 현재 대화의 파일이 새 Cloud 작업에 자동 복사되는 것으로 간주하지 않는다. 저장소 및 이 보관본이 인계 원본이다.
+
 ## 용량 정리 결과
 
 Go의 README 서명과 해시 버킷 구조를 확인한 캐시 17곳, 12,326,256KiB(약 11.76GiB)를 삭제했다. 삭제 직전 실행 중인 Go/컴파일러가 없음을 확인했다. Go 1.26.5의 실행 파일 캐시 디렉터리는 설치된 Go 소스 `cmd/go/internal/cache/cache.go`의 형식과 대조했다.
 
-나머지 81,026개 파일의 크기·권한·수정 시각이 동일하고, 보호 대상 40개 파일의 SHA-256이 동일하다. 정리 후 가용 공간은 약 12.27GiB였다. 결과 근거는 `build/maintenance-20261202/cache-cleanup-result.json`이다. 같은 캐시를 다시 만드는 빌드·테스트는 이번 정리 중 실행하지 않았다.
+첫 캐시 정리에서 나머지 81,026개 파일의 크기·권한·수정 시각이 동일하고, 보호 대상40개 파일의 SHA-256이 동일함을 확인했다. 이어 원격 보관본에 있는 과거 파일79,559개(24,651,487,095바이트)를 SHA로 다시 대조하고 301개 과거 경로를 로컬에서 제거했다. 그 뒤 보존 소스1,069개의 SHA·권한 및 보호40개 파일 SHA가 동일했다. 업로드용 임시 압축 파트도 원격 검증 후 제거했다. 같은 캐시를 다시 만드는 빌드·테스트는 이번 정리 중 실행하지 않았다. [검증 결과](CLOUD-MIGRATION-VERIFICATION.json)에 기록한다.
 
 ## 리뷰와 남은 인수
 
 독립 검토자 `ui_windows_designer`가 캐시 식별, 경로 포함 관계, 심볼릭 링크 배제, 소스·근거 보존, 최신 개발본의 Git 누락 위험과 클라우드 이전 기획을 검토했다. 발견 사항은 최신 개발본의 ignore 예외와 원격 보관/실행 상태 구분에 반영했다.
 
-- 소스 업로드 및 원격 파일집합·내용 검증: 준비 중.
-- 과거 자료 보관본 업로드 및 원격 무결성 검증: 준비 중.
+- 소스 업로드 및 원격 파일집합·내용 검증: 완료. 첫 커밋 `a93b5e4f0e2e60d9ad7c543e2297890ce2cae0fd`의 1,069개 파일을 원격 tarball에서 검증했다. 이후 문서 마감 커밋은 별도 검증 결과로 추적한다.
+- 과거 자료 보관본 업로드 및 원격 무결성 검증: 완료. 내부89,671항목을 읽어 검증하고 GitHub 서버의 자산11개 SHA-256·크기와 일치함을 확인했다.
 - Cloud에서 최신 개발본 체크아웃·테스트: 환경 연결 대기.
 - macOS/Windows 원격 빌드·실기기/GPU: 미검증.
 - 로컬 원본 전체 삭제: 원격 사본 및 개발 재개 확인 후 진행.

@@ -1,5 +1,13 @@
 # 코드 리뷰 기록
 
+## 클라우드 보관 및 용량 정리 · 2026년 12월 2일
+
+제품 기능 코드는 변경하지 않았다. 독립 검토자는 `.gitignore`의 부모→workspace→최신 개발본 예외와 선택된 1,069개 파일의 SHA·권한을 대조했다. 최신 stage 672개, 필수 helper·게임 템플릿, 미검증 store 소스 및 fixture 누락은 없다. 원격 GitHub tarball도 같은 1,069개 파일의 내용과 실행 권한 비트가 일치했다.
+
+Go 캐시 17곳을 형식·경로·링크·프로세스 조건으로 제한해 정리하고 나머지 81,026개 파일 metadata 및 보호 파일40개 SHA를 대조했다. 과거 자료의 tar 내부 89,671항목과 업로드 자산11개를 검증했으며, 삭제 직전 과거 파일79,559개를 SHA로 다시 대조했다. 정리 후 보존 소스1,069개의 SHA·권한과 보호40개 SHA도 동일하다. 리뷰에서 발견한 metadata-only 삭제 검증과 복원 명령의 실패 전파 누락은 SHA 재검사와 `set -euo pipefail`·명시한 세 파트로 수정했다.
+
+실행 근거는 [이전 검증 결과](CLOUD-MIGRATION-VERIFICATION.json)에 연결한다. 제품 빌드/GUI/GPU/제공자 테스트는 이번 정리 중 실행하지 않았고 기존 공식 배포물을 갱신하지 않았다. Cloud 체크아웃과 macOS/Windows 원격 실행 인수는 남아 있다.
+
 ## 세이브 제작 문서·호스트 연결과 슬롯 저장소 · 2026년 12월 2일 · 검토 진행 중
 
 파일15·Settings의 [작성자 검토](../build/qa-savegame-storage-20261202-v1/identity-project/author-review-v1/report.json) 뒤 [별도 작성자의 독립 코드 검토](../build/qa-savegame-storage-20261202-v1/review/identity-project-after-v1/report.json)를 마쳤다. strict 필수 메타데이터·읽기 실패 원자성, core3~13/외부14·15 분리·32MiB, writer 후보 승격·기존1~14 보존, editable/프리팹/AI 복사와 commit→저장→상태/Undo 흐름을 따라갔다. 새로운 제품 결함은 없었다. 첫 검사의 실패는 쓰기 실패용 디렉터리 blocker를 복구하기 전에 기존 snapshot이 그 경로를 파일로 읽은 테스트 순서 오류였다. 원 FAIL을 보존하고 테스트 한 파일만 수정해 같은 대상의 일반/race295개씩·vet를 통과했다.

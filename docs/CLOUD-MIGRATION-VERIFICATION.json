@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-02",
+  "repository": "https://github.com/zxcv859500/vibereal",
+  "repository_visibility": "private",
+  "source_initial_remote": {
+    "status": "PASS",
+    "commit": "a93b5e4f0e2e60d9ad7c543e2297890ce2cae0fd",
+    "verified_files": 1069,
+    "expected_files": 1069,
+    "verified_bytes": 123441610,
+    "errors": [],
+    "missing": [],
+    "git_mode_semantics": "Git preserves executable bit; exact permission bits remain in archive manifest",
+    "returncode": 0
+  },
+  "archive_internal": {
+    "status": "PASS",
+    "entries_verified": 89671,
+    "expected_entries": 89671,
+    "file_bytes_verified": 25442495153,
+    "errors": [],
+    "missing": [],
+    "zstd_exit": 0,
+    "cat_exit": 0,
+    "elapsed_seconds": 21.886532068252563
+  },
+  "archive_remote": {
+    "status": "PASS",
+    "repository_id": 1480026731,
+    "private": true,
+    "release_id": 465639751,
+    "draft": true,
+    "url": "https://github.com/zxcv859500/vibereal/releases",
+    "verified_assets": 11,
+    "bytes": 4317738874,
+    "method": "GitHub server SHA-256 asset digest and size matched local manifest; local tar stream independently verified against all file hashes",
+    "errors": []
+  },
+  "cache_cleanup": {
+    "created": 1796170255.0237088,
+    "root": "/Users/jonadan/Projects/vibereal",
+    "allocated_kib": 12326256,
+    "preserved_files": 81026,
+    "protected_files": 40,
+    "free_bytes_before": 555876352,
+    "status": "PASS",
+    "executable_cache_format_reference": "Go 1.26.5 cmd/go/internal/cache/cache.go:598-622",
+    "free_bytes_after": 13178449920,
+    "preserved_metadata_equal": true,
+    "protected_sha256_equal": true,
+    "independent_review": "ui_windows_designer reviewed cleanup scope, link and containment checks, and migration plan"
+  },
+  "archive_backed_cleanup": {
+    "status": "PASS",
+    "deleted_candidates": 301,
+    "removed_files": 79559,
+    "removed_file_bytes": 24651487095,
+    "source_files_preserved": 1069,
+    "source_sha256_and_mode_unchanged": true,
+    "protected_files": 40,
+    "remote_release_id": 465639751,
+    "free_bytes_before": 8860602368,
+    "free_bytes_after": 33452781568,
+    "remaining": "Current source, private Git checkout, official local releases/examples, and maintenance transfer files retained until Cloud checkout acceptance."
+  },
+  "transfer_cleanup": {
+    "status": "PASS",
+    "remote_verified": true,
+    "removed": [
+      "vibereal-local-archive.tar.zst.part000",
+      "vibereal-local-archive.tar.zst.part001",
+      "vibereal-local-archive.tar.zst.part002"
+    ],
+    "bytes": 4277222666
+  },
+  "final_free_bytes": 37726736384,
+  "reviewer": "ui_windows_designer",
+  "review_fixes": [
+    "SHA-256 rechecked before deleting archived files",
+    "Restore requires successful checksum and pipeline execution with explicit three parts",
+    "Latest stage explicitly included despite ignored build parent",
+    "Archive storage distinguished from Cloud execution acceptance"
+  ],
+  "pending": [
+    "Cloud checkout and CPU tests",
+    "macOS/Windows native and GPU acceptance",
+    "Removal of remaining local source after Cloud development acceptance"
+  ]
+}
