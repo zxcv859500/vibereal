@@ -219,8 +219,7 @@ func TestGameUIPreviewRealDesktopPipeOpenCommitUndo(t *testing.T) {
 	}
 	session := ""
 	var seq, nonce int64
-	send := func(packet fields) {
-		t.Helper()
+	sendPacket := func(packet fields) error {
 		seq++
 		packet["ipc"] = fields{"session": session, "seq": seq}
 		if err := encoder.Encode(packet); err != nil {
@@ -228,39 +227,47 @@ func TestGameUIPreviewRealDesktopPipeOpenCommitUndo(t *testing.T) {
 				// The receiver may consume quit and close the pipe before the
 				// writer resumes. The host's nil return below proves normal quit.
 				t.Log("quit write observed pipe closure; checking host exit result")
-				return
+				return nil
 			}
+			return err
+		}
+		return nil
+	}
+	send := func(packet fields) {
+		t.Helper()
+		if err := sendPacket(packet); err != nil {
 			t.Fatal(err)
 		}
 	}
+	peer := desktopTestPeer{packets: packets, decodeErrors: decodeErrors,
+		interrupt: func(err error) { _ = requests.CloseWithError(err) },
+		heartbeat: func() error {
+			if session == "" {
+				return nil
+			}
+			nonce++
+			return sendPacket(fields{"type": "ping", "nonce": nonce})
+		}}
+	wait := func(kind string, budget time.Duration, cpuOperation bool) map[string]json.RawMessage {
+		t.Helper()
+		started := time.Now()
+		packet, err := peer.await(ctx, kind, budget, time.Second, cpuOperation)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("desktop %s after %s (CPU operation=%v)", kind, time.Since(started).Round(time.Millisecond), cpuOperation)
+		return packet
+	}
 	await := func(kind string) map[string]json.RawMessage {
 		t.Helper()
-		deadline := time.NewTimer(15 * time.Second)
-		defer deadline.Stop()
-		ping := time.NewTicker(time.Second)
-		defer ping.Stop()
-		for {
-			select {
-			case packet := <-packets:
-				var got string
-				_ = json.Unmarshal(packet["type"], &got)
-				if got == kind {
-					return packet
-				}
-				if got == "fatal" {
-					t.Fatal("desktop protocol failed", string(packet["message"]))
-				}
-			case err := <-decodeErrors:
-				t.Fatal("desktop output ended", err)
-			case <-ping.C:
-				if session != "" {
-					nonce++
-					send(fields{"type": "ping", "nonce": nonce})
-				}
-			case <-deadline.C:
-				t.Fatal("missing desktop packet", kind)
-			}
-		}
+		return wait(kind, desktopTestReplyTimeout, false)
+	}
+	// These explicit CPU operations run with free job slots. Their real child
+	// may use the product's 40s execution allowance before its 5s transport;
+	// ordinary replies and synchronous rejected previews retain the 15s bound.
+	awaitJob := func(kind string) map[string]json.RawMessage {
+		t.Helper()
+		return wait(kind, desktopTestJobReplyTimeout, true)
 	}
 	welcome := await("welcome")
 	if err := json.Unmarshal(welcome["session"], &session); err != nil || session == "" {
@@ -273,9 +280,9 @@ func TestGameUIPreviewRealDesktopPipeOpenCommitUndo(t *testing.T) {
 	if revision == "" || string(state["playSupported"]) != "false" {
 		t.Fatal("project13 state missing")
 	}
-	_ = await("mesh") // Actual authoring13 -> isolated mesh job -> Goja -> desktop.
+	_ = awaitJob("mesh") // Actual authoring13 -> isolated mesh job -> Goja -> desktop.
 	send(fields{"type": "gameUIPreview", "baseProjectRevision": revision, "uiRequestId": "pipe-first", "screenId": "hud", "width": 1280, "height": 720, "variables": fields{"game:coins": 8}})
-	preview := await("gameUIPreview")
+	preview := awaitJob("gameUIPreview")
 	if preview["error"] != nil || len(preview["projection"]) == 0 {
 		t.Fatal("actual desktop preview failed", string(preview["error"]))
 	}
@@ -296,14 +303,18 @@ func TestGameUIPreviewRealDesktopPipeOpenCommitUndo(t *testing.T) {
 	if err := json.Unmarshal(state["gameUI"], &restoredUI); err != nil || !bytes.Equal(gameUITestJSON(t, restoredUI), gameUITestJSON(t, p.UI)) {
 		t.Fatal("pipe undo lost UI", err)
 	}
-	_ = await("mesh") // Undo also rebakes; wait before occupying all job slots.
+	_ = awaitJob("mesh") // Undo also rebakes; wait before occupying all job slots.
 	send(fields{"type": "gameUIPreview", "baseProjectRevision": changed, "uiRequestId": "pipe-stale", "screenId": "hud", "width": 1280, "height": 720, "variables": fields{}})
 	stale := await("gameUIPreview")
 	if stale["error"] == nil || string(stale["uiRequestId"]) != `"pipe-stale"` {
 		t.Fatal("stale request lost its error correlation")
 	}
+	staleNotice := await("notice")
+	if string(staleNotice["uiRequestId"]) != `"pipe-stale"` {
+		t.Fatal("stale preview notice lost its error correlation", staleNotice)
+	}
 	send(fields{"type": "gameUIPreview", "baseProjectRevision": restored, "uiRequestId": "pipe-current", "screenId": "title", "width": 960, "height": 540, "variables": fields{}})
-	preview = await("gameUIPreview")
+	preview = awaitJob("gameUIPreview")
 	if preview["error"] != nil || string(preview["uiRequestId"]) != `"pipe-current"` {
 		t.Fatal("connection did not recover after a rejected preview")
 	}
@@ -312,7 +323,7 @@ func TestGameUIPreviewRealDesktopPipeOpenCommitUndo(t *testing.T) {
 	draft := cloneGameUI(p.UI).Screens[0]
 	*draft.Nodes[1].Text = "저장 전 파이프 초안"
 	send(fields{"type": "gameUIPreview", "baseProjectRevision": restored, "uiRequestId": "pipe-draft", "screenId": draft.ID, "width": 960, "height": 540, "variables": fields{}, "screen": draft, "draftRevision": "pipe-draft-1"})
-	preview = await("gameUIPreview")
+	preview = awaitJob("gameUIPreview")
 	if preview["error"] != nil || string(preview["draftRevision"]) != `"pipe-draft-1"` {
 		t.Fatal("draft preview did not preserve identity", preview)
 	}
@@ -349,7 +360,7 @@ func TestGameUIPreviewRealDesktopPipeOpenCommitUndo(t *testing.T) {
 	send(fields{"type": "undo"})
 	state = await("state")
 	_ = json.Unmarshal(state["projectRevision"], &restored)
-	_ = await("mesh")
+	_ = awaitJob("mesh")
 	pngBytes, err := base64.StdEncoding.DecodeString(p.UI.Images[0].PNG)
 	if err != nil {
 		t.Fatal(err)

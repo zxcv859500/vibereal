@@ -1,0 +1,151 @@
+{
+  "format": 1,
+  "archive_sha256": "ac05d18dca9c1019fe4325bd24893c15af1519a0d3737bc4f620ae28ac30b33a",
+  "files": [
+    {
+      "path": "ci/guards-v2.log",
+      "size": 2752,
+      "sha256": "52182a9c1ca9690ac2e4904d585d742ae6e251f803f7ea64a62f6ebdd1651500"
+    },
+    {
+      "path": "ci/guards.log",
+      "size": 2407,
+      "sha256": "88af23f9e5b81c69dede993926fcb261b87b79c39165371ae10e9d8fb68f7572"
+    },
+    {
+      "path": "ci/result-v2.json",
+      "size": 1859,
+      "sha256": "3bf721863973bc713d3006213f9f9a1675d5b714bf184cab096eced8a22a9255"
+    },
+    {
+      "path": "ci/result.json",
+      "size": 846,
+      "sha256": "aeeec724d984bf30625d05ac4219cee6a0bcf6516df27afd2d07750b0ef56b96"
+    },
+    {
+      "path": "race/diagnosis.json",
+      "size": 2847,
+      "sha256": "d897b13b8af9edd2275be89ca4461d039b82a3e863d85ed9462091aaed2edca0"
+    },
+    {
+      "path": "race/diagnostic-command-v1.json",
+      "size": 441,
+      "sha256": "fade9db9a4b13a98b3a45662ce0c7af5cefc90a5a0bb21d1e1cfd0523ef9ff70"
+    },
+    {
+      "path": "race/diagnostic-profiles-v2/19783.pprof",
+      "size": 25030,
+      "sha256": "6b7870611e4f906d2eaa9ded80dec6bcab4bb1eaf8d6237349c4c12791561e07"
+    },
+    {
+      "path": "race/diagnostic-profiles-v2/19783.top.txt",
+      "size": 2350,
+      "sha256": "59c3eeb9d926e027c69d44b48831f077a424335f52d5f7184c4f7678316b2357"
+    },
+    {
+      "path": "race/diagnostic-profiles-v2/19797.pprof",
+      "size": 22239,
+      "sha256": "e1a454256c8d13f0c7503459eed0d2d1519e8e815ab8ac890e5b5049bb25d642"
+    },
+    {
+      "path": "race/diagnostic-profiles-v2/19797.top.txt",
+      "size": 2335,
+      "sha256": "7f2856ed49d9a1e79f630d346178a6a452dd266e1fb5b3cf30a648e42548ca92"
+    },
+    {
+      "path": "race/diagnostic-stages-v1.log",
+      "size": 4476,
+      "sha256": "575bc8de9af4cf8f7b66be02f6f322de2cebe1bc9acd05c38e29ee48b1be9cbe"
+    },
+    {
+      "path": "race/diagnostic-stages-v2.log",
+      "size": 2964,
+      "sha256": "e1f015358e467b70196cfba1015fb4384a80860f46f082cf7298253d33f82524"
+    },
+    {
+      "path": "race/diagnostic-tests-v1.log",
+      "size": 11146,
+      "sha256": "acdcd11a7a3abd8b85575aadadc7f8d43473886c79516ffe487f8f8fc719b38b"
+    },
+    {
+      "path": "race/diagnostic-tests-v2.log",
+      "size": 5931,
+      "sha256": "c3745dd1aaaa11523c7d39259980af7070b1f1bca869935eea9e2b61220b18e9"
+    },
+    {
+      "path": "race/diagnostics-before/authoring_lifecycle_test.go",
+      "size": 27594,
+      "sha256": "94fa5442a7101a465bdc89a670280c4b119283cd34dfbf209104cabbcf921a10"
+    },
+    {
+      "path": "race/diagnostics-before/authoring_runtime_test.go",
+      "size": 18997,
+      "sha256": "89cabcb275bec8d7395e9176867d10efabf16b7e38afdc91cbfaa8c8ef030379"
+    },
+    {
+      "path": "race/diagnostics-before/game_ui_preview_test.go",
+      "size": 16009,
+      "sha256": "ad3b130533cec4b55dacf1ccf13680bdfb7db5f6c6eab63105fef71df2014f63"
+    },
+    {
+      "path": "race/diagnostics-before/mesh.js",
+      "size": 11121,
+      "sha256": "0d8e029ea1a61aec59375b699ebf98d1e6319e6c5c772e332baa4f2a9ea5c25c"
+    },
+    {
+      "path": "race/diagnostics-before/vm.go",
+      "size": 3517,
+      "sha256": "1433834c8256496ee93cd7ced79ca71c8a66fba04bdcfbdc5dc6fcdba7649ac2"
+    },
+    {
+      "path": "race/fix.patch",
+      "size": 21448,
+      "sha256": "8e2821ef987d1d1094788e988ce3b0fc2fdcafcbb7656c8a1de1ab90cfdd7471"
+    },
+    {
+      "path": "race/fixed-inputs-v1.json",
+      "size": 527,
+      "sha256": "fc2bfcd5d25f07a1db364959272fb8a720cdeeca75dbcad4b9f156a596e5ba64"
+    },
+    {
+      "path": "race/fixed-results-v1.json",
+      "size": 1802,
+      "sha256": "ceae930e78ed938cae1a5da1299ededa74500a60b40e6acbc489b1efe7133bb5"
+    },
+    {
+      "path": "race/helper-normal-v1.log",
+      "size": 14796,
+      "sha256": "e82b4e6590719d03f37ca9572dad53227a0b9587849147988fcf3ff9650d8c7c"
+    },
+    {
+      "path": "race/helper-race-v1.log",
+      "size": 14800,
+      "sha256": "9663bca8ee93ceb957bdde46535d20dcd47346730c8d3debef7590faca8e6ea6"
+    },
+    {
+      "path": "race/original-normal-v1.log",
+      "size": 11569,
+      "sha256": "f969541a31d134cd7a546fc142318e6c02cf12f637685c3226992e0878d838a2"
+    },
+    {
+      "path": "race/original-race-v1.log",
+      "size": 11603,
+      "sha256": "4ca13d417c0595794d6191f502cc04bc8f833c57f69885e3dc8979f7648a293f"
+    },
+    {
+      "path": "race/report.json",
+      "size": 6549,
+      "sha256": "7578c0ba35739ca05e07103bab2e612ad6c7d644f78e44cdce83a1291223dd49"
+    },
+    {
+      "path": "race/temporary-diagnostics.patch",
+      "size": 6176,
+      "sha256": "1b802ad69662b30a0b8aca2988d1bc68ecf0da6981858022299ab775633bf2f9"
+    },
+    {
+      "path": "race/vet-studio-v1.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

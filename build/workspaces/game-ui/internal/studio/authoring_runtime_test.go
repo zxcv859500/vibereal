@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -40,36 +42,49 @@ func authoringWaitFrame(t *testing.T, d *desktop, accept func(map[string]json.Ra
 // journey's allowance while still making progress. Product timeouts stay intact.
 func authoringWaitFrameBudget(t *testing.T, d *desktop, journey, idle time.Duration, trace bool, accept func(map[string]json.RawMessage) bool) map[string]json.RawMessage {
 	t.Helper()
+	logf := func(string, ...any) {}
+	if trace {
+		logf = t.Logf
+	}
+	frame, err := waitAuthoringFrame(d, journey, idle, logf, accept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return frame
+}
+
+func waitAuthoringFrame(d *desktop, journey, idle time.Duration, logf func(string, ...any), accept func(map[string]json.RawMessage) bool) (map[string]json.RawMessage, error) {
 	started := time.Now()
 	deadline := time.NewTimer(journey)
 	stalled := time.NewTimer(idle)
 	defer deadline.Stop()
 	defer stalled.Stop()
+	frames, lastPlayTime := 0, "none"
 	logProgress := func(event string) {
-		if trace {
-			epoch, revision, awaitingACK := "", uint64(0), false
-			if v := d.runtimeVisit; v != nil {
-				epoch, revision, awaitingACK = v.epoch, v.revision, !v.ackDeadline.IsZero()
-			}
-			t.Logf("journey +%s %s level=%s run=%s want=%v geometry=%v epoch=%s revision=%d awaitingACK=%v", time.Since(started).Round(time.Millisecond), event, d.playLevel, d.run, d.wantPlay, d.geometry != nil, epoch, revision, awaitingACK)
+		epoch, revision, awaitingACK := "", uint64(0), false
+		if v := d.runtimeVisit; v != nil {
+			epoch, revision, awaitingACK = v.epoch, v.revision, !v.ackDeadline.IsZero()
 		}
+		logf("journey +%s %s level=%s run=%s want=%v geometry=%v epoch=%s revision=%d awaitingACK=%v frames=%d playTime=%s", time.Since(started).Round(time.Millisecond), event, d.playLevel, d.run, d.wantPlay, d.geometry != nil, epoch, revision, awaitingACK, frames, lastPlayTime)
 	}
 	logProgress("begin")
 	frameRun := ""
 	for {
 		select {
+		case <-d.ctx.Done():
+			return nil, d.ctx.Err()
 		case <-deadline.C:
 			logProgress("total deadline")
-			t.Fatalf("runtime journey exceeded %s (level=%s run=%s want=%v)", journey, d.playLevel, d.run, d.wantPlay)
+			return nil, fmt.Errorf("runtime journey exceeded %s (level=%s run=%s want=%v frames=%d playTime=%s)", journey, d.playLevel, d.run, d.wantPlay, frames, lastPlayTime)
 		case <-stalled.C:
 			logProgress("no-progress deadline")
-			t.Fatalf("runtime made no observable progress for %s (level=%s run=%s want=%v)", idle, d.playLevel, d.run, d.wantPlay)
+			return nil, fmt.Errorf("runtime made no observable progress for %s (level=%s run=%s want=%v frames=%d playTime=%s)", idle, d.playLevel, d.run, d.wantPlay, frames, lastPlayTime)
 		case result := <-d.results:
 			if result.err != nil {
-				t.Fatal(result.kind, result.err)
+				return nil, fmt.Errorf("%s: %w", result.kind, result.err)
 			}
 			if result.kind == "exit" && result.run == d.run {
-				t.Fatal("actual engine child stopped", result.message)
+				return nil, fmt.Errorf("actual engine child stopped: %s", result.message)
 			}
 			logProgress("received " + result.kind)
 			d.finish(result)
@@ -79,13 +94,13 @@ func authoringWaitFrameBudget(t *testing.T, d *desktop, journey, idle time.Durat
 				v := d.runtimeVisit
 				logProgress("sending simulated prepared ACK")
 				if err := d.runtimePrepared(desktopInput{VisitEpoch: v.epoch, ResourceRevision: v.revision, OK: true}); err != nil {
-					t.Fatal(err)
+					return nil, err
 				}
 				logProgress("accepted simulated prepared ACK")
 				stalled.Reset(idle)
 			}
 			if d.run == "" && !d.wantPlay {
-				t.Fatal("host stopped before a valid frame", result.kind)
+				return nil, fmt.Errorf("host stopped before a valid frame: %s", result.kind)
 			}
 		case result := <-d.frames:
 			if result.run != d.run {
@@ -93,15 +108,17 @@ func authoringWaitFrameBudget(t *testing.T, d *desktop, journey, idle time.Durat
 			}
 			packet, err := enginewire.ParsePacket(result.raw)
 			if err != nil {
-				t.Fatal(err)
+				return nil, err
 			}
 			if packet.Type != "frame" {
-				t.Fatal(string(result.raw))
+				return nil, fmt.Errorf("expected host frame: %s", result.raw)
 			}
 			var frame map[string]json.RawMessage
 			if json.Unmarshal(packet.Frame, &frame) != nil {
-				t.Fatal("invalid host frame")
+				return nil, fmt.Errorf("invalid host frame")
 			}
+			frames++
+			lastPlayTime = string(frame["playTime"])
 			stalled.Reset(idle)
 			if frameRun != d.run {
 				frameRun = d.run
@@ -109,7 +126,7 @@ func authoringWaitFrameBudget(t *testing.T, d *desktop, journey, idle time.Durat
 			}
 			if accept(frame) {
 				logProgress("accepted final assertion frame")
-				return frame
+				return frame, nil
 			}
 		}
 	}
@@ -122,6 +139,36 @@ func frameLogicValues(t *testing.T, frame map[string]json.RawMessage) map[string
 		t.Fatal(err)
 	}
 	return logic.Variables
+}
+
+func TestAuthoringFrameWaitRejectsStaleFramesAndBoundsNoProgress(t *testing.T) {
+	packet := gameUITestJSON(t, enginewire.Packet{Version: enginewire.Version, Type: "frame", Seq: 1, Frame: json.RawMessage(`{"playTime":0,"marker":"current"}`)})
+	t.Run("current-run-only", func(t *testing.T) {
+		frames := make(chan taskResult, 2)
+		frames <- taskResult{run: "obsolete", raw: []byte(`not a packet`)}
+		frames <- taskResult{run: "current", raw: packet}
+		d := &desktop{ctx: t.Context(), run: "current", frames: frames}
+		calls := 0
+		frame, err := waitAuthoringFrame(d, time.Second, time.Second, t.Logf, func(map[string]json.RawMessage) bool { calls++; return true })
+		if err != nil || calls != 1 || string(frame["marker"]) != `"current"` {
+			t.Fatal("readiness accepted a stale frame or discarded the first current frame", frame, calls, err)
+		}
+	})
+	t.Run("no-progress", func(t *testing.T) {
+		d := &desktop{ctx: t.Context(), run: "current"}
+		_, err := waitAuthoringFrame(d, time.Second, 20*time.Millisecond, t.Logf, func(map[string]json.RawMessage) bool { t.Fatal("no frame should be accepted"); return true })
+		if err == nil || !strings.Contains(err.Error(), "no observable progress") {
+			t.Fatal("stalled frame wait did not fail", err)
+		}
+	})
+	t.Run("invalid-current-frame", func(t *testing.T) {
+		frames := make(chan taskResult, 1)
+		frames <- taskResult{run: "current", raw: []byte(`not a packet`)}
+		d := &desktop{ctx: t.Context(), run: "current", frames: frames}
+		if _, err := waitAuthoringFrame(d, time.Second, time.Second, t.Logf, func(map[string]json.RawMessage) bool { t.Fatal("invalid frame accepted"); return true }); err == nil {
+			t.Fatal("invalid current frame did not fail")
+		}
+	})
 }
 
 func TestAuthoringRuntimeRealHostGameActorRoundTrip(t *testing.T) {
@@ -344,9 +391,26 @@ func TestAuthoringRuntimeContactOtherDropAndTaskCleanup(t *testing.T) {
 	if err := d.startPlay("a"); err != nil {
 		t.Fatal(err)
 	}
-	frame := authoringWaitFrame(t, d, func(frame map[string]json.RawMessage) bool {
+	// Preparation runs a supervised mesh job before starting the real engine.
+	// Its first validated frame starts this test's simulation phase: racing Goja
+	// can spend most of the old combined 40s budget before simulation begins.
+	// Both phases remain bounded by 40s; no ACK or heartbeat counts as a frame.
+	frame := authoringWaitFrameBudget(t, d, 40*time.Second, 40*time.Second, true, func(map[string]json.RawMessage) bool { return true })
+	if d.run == "" || d.runtimeVisit == nil {
+		t.Fatal("first contact frame has no attached runtime visit")
+	}
+	run, level, visit, revision := d.run, d.playLevel, d.runtimeVisit.epoch, d.runtimeVisit.revision
+	complete := func(frame map[string]json.RawMessage) bool {
+		if d.run != run || d.playLevel != level || d.runtimeVisit == nil || d.runtimeVisit.epoch != visit || d.runtimeVisit.revision != revision {
+			t.Fatal("contact simulation unexpectedly changed its run or visit")
+		}
 		return string(frameLogicValues(t, frame)["level:done"]) == "true"
-	})
+	}
+	// Keep the first frame if it already contains the outcome instead of waiting
+	// for another frame and potentially losing the state being asserted below.
+	if !complete(frame) {
+		frame = authoringWaitFrameBudget(t, d, 40*time.Second, 40*time.Second, true, complete)
+	}
 	if string(frameLogicValues(t, frame)["level:leaked"]) != "false" {
 		t.Fatal("private task completed before observed contact destruction", string(frame["registry"]), string(frame["logic"]))
 	}
