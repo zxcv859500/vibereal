@@ -32,7 +32,13 @@ UI 검사는 실제 18~19초 걸리는 CPU mesh 응답을 15초에 요구했다.
 
 첫 Mac Go 검사는 실제 PE fixture가 활성화되면서 과거 엔진1.17.0/build18을 고정 기대하던 두 하위 검사와 부모가 실패했다. 원본 실패를 Linux에서도 재현하고, 합성 fixture의 고정 기대는 유지한 채 실제 PE는 변경 전 VERSIONINFO의 엔진 식별자 보존을 검사하도록 테스트 한 파일을 수정했다. 원본 QA 사본을 변경하지 않는 overlay에서 gamebundle 일반/race 각각239개·건너뜀0 및 vet를 통과했다. 요청한 QA 버전 자체의 일치는 별도 패키징 검증이 계속 확인한다. 독립 검토에서 기존 메타데이터·체크섬·섹션·아이콘 판정 보존과 원본/수정 입력 해시를 대조했다.
 
-[원로그·입력·패키지 출처·수정 검토](verification/cloud-native-20261202/summary.json)와 [162개 근거 보관본](verification/cloud-native-20261202/evidence-v1.tar.gz)을 저장소에 보존한다. 첫 전체 Linux CI와 수정본의 원격 재실행은 아직 결과 대기다. 위 대상 통과를 전체 CI·GUI/GPU·공식 배포·전체 이어 하기 완료로 확대하지 않는다. 이후 PROJECT-04의 콘텐츠 지문 구현을 시작하며 파일15/UI13 실행 제한은 유지한다.
+[원로그·입력·패키지 출처·수정 검토](verification/cloud-native-20261202/summary.json)와 [162개 근거 보관본](verification/cloud-native-20261202/evidence-v1.tar.gz)을 저장소에 보존한다. 이 대상 검사 직후에는 전체 CI와 수정본 원격 결과를 기다렸으며, 이후 결과는 아래 후속 기록으로 구분한다. 위 대상 통과를 전체 CI·GUI/GPU·공식 배포·전체 이어 하기 완료로 확대하지 않는다. 이후 PROJECT-04의 콘텐츠 지문 구현을 시작하며 파일15/UI13 실행 제한은 유지한다.
+
+## 첫 전체 CI 결과와 콘텐츠 지문 v1 · 2026-12-02
+
+첫 동일 소스 QA의 전체 Linux 검사는 일반/race 각각 통과2,092·실패3·건너뜀4, gameplayer2,083·3·8이었다. 실패는 모두 위에서 재현·수정한 실제 PE의 과거 버전 기대이며, 최초 네이티브23개와 race 대기2개는 재발하지 않았다. 데이터 경쟁·패키지 timeout 경고도 없고 vet·Node376개·Python68개가 통과했다. [43개 원로그·집계·해시](verification/cloud-native-20261202/linux-first-run.json)를 추가 보존한다. 이 실패 실행을 전체 성공으로 바꾸지 않는다. PE 수정 commit `8c8afc4`의 원격 Mac 패키징·Go·실제 CPU 인수는 이후 모두 통과했다.
+
+PROJECT-04 다음 기반인 콘텐츠 지문 v1을 구현했다. 검증된 전체 제작 문서에서 표시/편집 설정과 실제 콘텐츠를 분리하고 원본 스키마·배열 순서·숫자 토큰을 보존하는 순수 함수다. 일반/race/gameplayer 각각89개와 studio vet, 독립 코드·기획·원로그 검토를 통과했다. [검증 요약](verification/savegame-content-20261202/summary.json), [21개 원로그·입력·패치](verification/savegame-content-20261202/fingerprint-evidence.tar.gz), [개발 계약](SAVEGAME-CONTRACT.ko.md#콘텐츠-지문-v1)을 따른다. 호스트·슬롯·체크포인트·실제 복원 연결과 파일15/UI13 실행 허용은 아직 없으며 최종 변경의 통합 CI는 별도로 확인한다.
 
 ## 사용자가 전달한 결과
 

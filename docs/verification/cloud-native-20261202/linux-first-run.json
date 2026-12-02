@@ -1,0 +1,522 @@
+{
+  "summary": {
+    "run_id": 46794814772,
+    "job_id": 143168706771,
+    "commit": "c3e615f540b951190c1af7521c1e27c7c9c1f7a1",
+    "artifact": {
+      "id": 15564763236,
+      "path": "artifacts/native-linux-evidence-plugin.zip",
+      "bytes": 463865,
+      "sha256": "45f5d9512db02ed7aaeacf6e3f7a0cb7afb78edf45b0fb37d3898047c1e9a354",
+      "github_digest_matched": true
+    },
+    "raw_job_log": "linux-job-143168706771.log",
+    "command_log_hashes_verified": [
+      "go-version.stdout.log",
+      "go-version.stderr.log",
+      "python-version.stdout.log",
+      "python-version.stderr.log",
+      "node-version.stdout.log",
+      "node-version.stderr.log",
+      "go-mod-download.stdout.log",
+      "go-mod-download.stderr.log",
+      "go-mod-verify.stdout.log",
+      "go-mod-verify.stderr.log",
+      "go-normal.stdout.log",
+      "go-normal.stderr.log",
+      "go-gameplayer.stdout.log",
+      "go-gameplayer.stderr.log",
+      "go-race.stdout.log",
+      "go-race.stderr.log",
+      "go-vet.stdout.log",
+      "go-vet.stderr.log",
+      "node.stdout.log",
+      "node.stderr.log",
+      "python-packaging-workflow.stdout.log",
+      "python-packaging-workflow.stderr.log",
+      "python-windows-version-resources.stdout.log",
+      "python-windows-version-resources.stderr.log",
+      "python-game-ui-package-fixture.stdout.log",
+      "python-game-ui-package-fixture.stderr.log",
+      "python-native-export-cli-fixture.stdout.log",
+      "python-native-export-cli-fixture.stderr.log",
+      "python-native-release-export-fixture.stdout.log",
+      "python-native-release-export-fixture.stderr.log",
+      "python-native-pipe-fixture.stdout.log",
+      "python-native-pipe-fixture.stderr.log",
+      "python-native-pipe-runtime-fixture.stdout.log",
+      "python-native-pipe-runtime-fixture.stderr.log",
+      "python-release-capabilities.stdout.log",
+      "python-release-capabilities.stderr.log"
+    ],
+    "commands": [
+      {
+        "name": "go-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.004
+      },
+      {
+        "name": "python-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.004
+      },
+      {
+        "name": "node-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.165
+      },
+      {
+        "name": "go-mod-download",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 1.068
+      },
+      {
+        "name": "go-mod-verify",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.317
+      },
+      {
+        "name": "go-normal",
+        "status": "FAIL",
+        "exit_code": 1,
+        "elapsed_seconds": 171.66
+      },
+      {
+        "name": "go-gameplayer",
+        "status": "FAIL",
+        "exit_code": 1,
+        "elapsed_seconds": 118.094
+      },
+      {
+        "name": "go-race",
+        "status": "FAIL",
+        "exit_code": 1,
+        "elapsed_seconds": 1373.368
+      },
+      {
+        "name": "go-vet",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 5.79
+      },
+      {
+        "name": "node",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 13.224
+      },
+      {
+        "name": "python-packaging-workflow",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.615
+      },
+      {
+        "name": "python-windows-version-resources",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.215
+      },
+      {
+        "name": "python-game-ui-package-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.216
+      },
+      {
+        "name": "python-native-export-cli-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.215
+      },
+      {
+        "name": "python-native-release-export-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.716
+      },
+      {
+        "name": "python-native-pipe-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.466
+      },
+      {
+        "name": "python-native-pipe-runtime-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.716
+      },
+      {
+        "name": "python-release-capabilities",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 10.068
+      }
+    ],
+    "go": {
+      "normal": {
+        "test_events": {
+          "pass": 2092,
+          "fail": 3,
+          "skip": 4
+        },
+        "failures": [
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates/windows-amd64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates/windows-arm64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates"
+          }
+        ],
+        "skips": [
+          "TestNativeReleaseMacCustomIconResourceSeal",
+          "TestNativeMacBundleSignature",
+          "TestNativeCredentialStore",
+          "TestInstalledOllama"
+        ],
+        "data_race_warning": false,
+        "test_timeout": false,
+        "stdout": "linux-evidence-text/go-normal.stdout.log"
+      },
+      "gameplayer": {
+        "test_events": {
+          "pass": 2083,
+          "fail": 3,
+          "skip": 8
+        },
+        "failures": [
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates/windows-amd64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates/windows-arm64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates"
+          }
+        ],
+        "skips": [
+          "TestNativeReleaseMacCustomIconResourceSeal",
+          "TestNativeMacArchiveNamesAndContents",
+          "TestNativeMacBundleSignature",
+          "TestNativeExportTargets/windows-amd64",
+          "TestNativeExportTargets/windows-arm64",
+          "TestNativeExportTargets/macos-universal",
+          "TestNativeCredentialStore",
+          "TestInstalledOllama"
+        ],
+        "data_race_warning": false,
+        "test_timeout": false,
+        "stdout": "linux-evidence-text/go-gameplayer.stdout.log"
+      },
+      "race": {
+        "test_events": {
+          "pass": 2092,
+          "fail": 3,
+          "skip": 4
+        },
+        "failures": [
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates/windows-amd64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates/windows-arm64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/gamebundle",
+            "test": "TestBrandWindowsPlayerActualTemplates"
+          }
+        ],
+        "skips": [
+          "TestNativeReleaseMacCustomIconResourceSeal",
+          "TestNativeMacBundleSignature",
+          "TestNativeCredentialStore",
+          "TestInstalledOllama"
+        ],
+        "data_race_warning": false,
+        "test_timeout": false,
+        "stdout": "linux-evidence-text/go-race.stdout.log"
+      }
+    },
+    "node": {
+      "tests": 376,
+      "pass": 376,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "python": {
+      "python-packaging-workflow": {
+        "status": "PASS",
+        "unittest_count": 16
+      },
+      "python-windows-version-resources": {
+        "status": "PASS",
+        "unittest_count": 9
+      },
+      "python-game-ui-package-fixture": {
+        "status": "PASS",
+        "unittest_count": 2
+      },
+      "python-native-export-cli-fixture": {
+        "status": "PASS",
+        "unittest_count": 7
+      },
+      "python-native-release-export-fixture": {
+        "status": "PASS",
+        "unittest_count": 10
+      },
+      "python-native-pipe-fixture": {
+        "status": "PASS",
+        "unittest_count": 4
+      },
+      "python-native-pipe-runtime-fixture": {
+        "status": "PASS",
+        "unittest_count": 4
+      },
+      "python-release-capabilities": {
+        "status": "PASS",
+        "unittest_count": 16
+      }
+    },
+    "conclusion": "Only actual PE template identity assertions fail against old hardcoded 1.17.0/build18; rebuilt native assets are QA 1.18.1/build20. Original native export groups and all race regressions pass. No data-race warning or timeout observed. This failed first run is not a green baseline."
+  },
+  "archive": "linux-first-run-evidence.tar.gz",
+  "archive_sha256": "e92915ffa6f4369d533a86c606ce1e576edc9bf8e7d0cc668b36ca794b56e94d",
+  "files": [
+    {
+      "path": "first-run-evidence-index.json",
+      "bytes": 2470,
+      "sha256": "6e517c475f3206acfa53ad0cbd5b4151d6c9f4c3d947e69a8a81c78947e69c2d"
+    },
+    {
+      "path": "linux-evidence-text/commands.json",
+      "bytes": 22385,
+      "sha256": "f45e1b34cbda7e6c1ba5bd4dcb48b88b16f09f35649e1a3a64000f3e32aea694"
+    },
+    {
+      "path": "linux-evidence-text/go-gameplayer.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-gameplayer.stdout.log",
+      "bytes": 1924979,
+      "sha256": "4ee3b9cc60f20e7bbee6a702bfc9328de64ac83f5bc539754673bbbe58268a36"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-download.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-download.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-verify.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-verify.stdout.log",
+      "bytes": 21,
+      "sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+    },
+    {
+      "path": "linux-evidence-text/go-normal.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-normal.stdout.log",
+      "bytes": 1928012,
+      "sha256": "b78fa5c7e70ce85b61313ed1bec69710f8075f4062a904058d6ad0467417ea4a"
+    },
+    {
+      "path": "linux-evidence-text/go-race.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-race.stdout.log",
+      "bytes": 1929390,
+      "sha256": "be6b9e18fb929ae0b373d38863097e814a39b2276a103b8fa538c68cd62f0364"
+    },
+    {
+      "path": "linux-evidence-text/go-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-version.stdout.log",
+      "bytes": 33,
+      "sha256": "3008ffc50874cac169bf0446997798346d244c5c1ff94af771a02191f465a4b1"
+    },
+    {
+      "path": "linux-evidence-text/go-vet.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-vet.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/linux-failure.json",
+      "bytes": 894,
+      "sha256": "3859734b38f85e973497897cd13b5d96b67b1259cbaee02f00966993e4479eaf"
+    },
+    {
+      "path": "linux-evidence-text/node-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/node-version.stdout.log",
+      "bytes": 9,
+      "sha256": "17e666b140e321b57eec7d7066da9f774ad2457620dc275d6386b5224ab416ac"
+    },
+    {
+      "path": "linux-evidence-text/node.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/node.stdout.log",
+      "bytes": 96423,
+      "sha256": "7069c6b29a1af8e01935ddf72181ceae671fbc135dcf1ad9341fca15cdc09c02"
+    },
+    {
+      "path": "linux-evidence-text/package-manifest.json",
+      "bytes": 126518,
+      "sha256": "d321c8282b5550b4b592b52b2922011ff071bf5ed9b02670a5b7c4f0d127c2d7"
+    },
+    {
+      "path": "linux-evidence-text/python-game-ui-package-fixture.stderr.log",
+      "bytes": 100,
+      "sha256": "b70aaee4b98aed3c929b11d2edf077f243b297ed21e6fabbffb70bd38d82b0f9"
+    },
+    {
+      "path": "linux-evidence-text/python-game-ui-package-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-export-cli-fixture.stderr.log",
+      "bytes": 105,
+      "sha256": "4190e6532da5d52050bd5ea71ff40310f4ffe0846610b4b159650675a5a9c2b2"
+    },
+    {
+      "path": "linux-evidence-text/python-native-export-cli-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-fixture.stderr.log",
+      "bytes": 102,
+      "sha256": "ecab2e6e8ee241a4c11939c4fb6008ed93e7a943bfe6bbe21aaacc46a8cfd12f"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-runtime-fixture.stderr.log",
+      "bytes": 102,
+      "sha256": "9661bd769cf08f3cc9f017eb7454b3887dc7c3525a6c8c46fc86a3494e27a8a8"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-runtime-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-release-export-fixture.stderr.log",
+      "bytes": 109,
+      "sha256": "6bf464a84b50bb00856b7481f99319b24a045ae1fab6369f5751a17e3835240b"
+    },
+    {
+      "path": "linux-evidence-text/python-native-release-export-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-packaging-workflow.stderr.log",
+      "bytes": 2271,
+      "sha256": "1f089cd0d319d8aa2675c968b71ffa50c56c706e7a0057229252f1ccf123b9a3"
+    },
+    {
+      "path": "linux-evidence-text/python-packaging-workflow.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-release-capabilities.stderr.log",
+      "bytes": 115,
+      "sha256": "cc4084aa185238d45ef4402b3a1e4b3feb031bae4204e8efcc028e9b09864771"
+    },
+    {
+      "path": "linux-evidence-text/python-release-capabilities.stdout.log",
+      "bytes": 1046,
+      "sha256": "ef04b083d15ccfb2d214949fdbc3e9e83d2600e785b33baa9d2f3d72c35d6cb7"
+    },
+    {
+      "path": "linux-evidence-text/python-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-version.stdout.log",
+      "bytes": 15,
+      "sha256": "9d0ae83e540febd225949f3df4aba97c7a9f79fcf745d6c835780f52a57b50cf"
+    },
+    {
+      "path": "linux-evidence-text/python-windows-version-resources.stderr.log",
+      "bytes": 1391,
+      "sha256": "5816313824e6e309578a9db40fe433a3e2dc333df605aed5a7bdc978b6487791"
+    },
+    {
+      "path": "linux-evidence-text/python-windows-version-resources.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/result.json",
+      "bytes": 520,
+      "sha256": "ee8e8d8864b6595459c57b797c2d79a2784c843a58b3a75aac3e48c6a4466729"
+    },
+    {
+      "path": "linux-job-143168706771.log",
+      "bytes": 31252,
+      "sha256": "2824a6025abf3f9fd6cacedd1681f8b79834763989019dfd43a5dade401b3609"
+    },
+    {
+      "path": "linux-summary.json",
+      "bytes": 8310,
+      "sha256": "b9fe0024543c99ed82aa6a76079641e8424e704336762edb4d1d746b99b822bf"
+    }
+  ],
+  "parent_recount": "All three Go mode counts and exact failure names recomputed from raw JSON logs."
+}

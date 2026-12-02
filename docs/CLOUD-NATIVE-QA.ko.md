@@ -32,7 +32,7 @@ GitHub Actions artifact에는 보존 기한이 있다. 입력 코드와 검사 �
 
 ## 확인된 첫 실행과 Cloud 재검사
 
-[첫 실행](https://github.com/zxcv859500/vibereal/actions/runs/46794814772)의 `c3e615f` 패키지는 원격 macOS 빌드·정적 검증과 실제 Mac CLI·Windows x64 CPU 인수를 통과했다. 기존 내보내기23개도 같은 패키지의 Linux 일반/gameplayer/race에서 각각 통과했다. 실제 PE fixture의 과거 버전 고정 기대3개는 별도로 재현·수정했으며 대상 일반/race239개씩·vet를 통과했다. [원본 실행과 수정 범위](verification/cloud-native-20261202/summary.json)를 확인한다. 첫 전체 CI와 수정본 원격 재실행 완료를 의미하지 않는다.
+[첫 실행](https://github.com/zxcv859500/vibereal/actions/runs/46794814772)의 `c3e615f` 패키지는 원격 macOS 빌드·정적 검증과 실제 Mac CLI·Windows x64 CPU 인수를 통과했다. 기존 내보내기23개도 같은 패키지의 Linux 일반/gameplayer/race에서 각각 통과했다. 실제 PE fixture의 과거 버전 고정 기대3개는 별도로 재현·수정했으며 대상 일반/race239개씩·vet를 통과했다. [원본 실행과 수정 범위](verification/cloud-native-20261202/summary.json)를 확인한다. 첫 전체 Linux CI의 실패는 PE 기대값3개뿐이었고 [원로그와 집계](verification/cloud-native-20261202/linux-first-run.json)를 보존했다. 이 수정본의 두 번째 Mac 원격 검사는 모두 통과했으며 이후 제품 변경은 그 commit의 CI로 다시 확인한다.
 
 원격 artifact를 받은 뒤에는 ZIP 내부의 `native-package.tar.gz`와 `bundle-manifest.json`을 함께 보존하고, `native_qa.restore_package`로 새 빈 경로에 복원·검증한다. 정확한 artifact commit을 사용하고 검증 실패를 무시하지 않는다. 기존 Cloud 머신의 추가 회귀는 복원된 `source-copy`에서 공용 Go 캐시를 사용한다. 이 세션은 그 방식으로 원본 패키지를 변경하지 않고 검사했으며 원로그에 명령과 해시를 남겼다. CI 작업별 캐시는 서로 다른 runner 머신 안에서만 공유된다.
 

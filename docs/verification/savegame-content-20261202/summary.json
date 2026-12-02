@@ -1,0 +1,183 @@
+{
+  "status": "TARGETED_CONTENT_FINGERPRINT_V1_PASS",
+  "scope": "Pure authored-content fingerprint v1; no host/store/engine restore integration or runtime admission change.",
+  "changed_input_sha256": {
+    "build/workspaces/game-ui/internal/studio/savegame_content.go": "182778c15713e4584036f0e8aa559051c5b74cf6c841875ef6bb255222e39aab",
+    "build/workspaces/game-ui/internal/studio/savegame_content_test.go": "15709e624ab4fba5cd3a0b56077eb94024256ff8c79f7ef4934efacfa548eced",
+    "docs/SAVEGAME-CONTRACT.ko.md": "057597ce0adad6b46d65736537a6df94360a055e5123d5a9220abec7f101077f",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md": "057597ce0adad6b46d65736537a6df94360a055e5123d5a9220abec7f101077f"
+  },
+  "validation": [
+    {
+      "label": "normal-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 8.309,
+      "tests_including_subtests": {
+        "pass": 89
+      },
+      "logs": {
+        "stdout": "51dd8243b966268392791733ab2b249b8f24f54bc536478130d186b0cb1569bd",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "command_record": "normal-v1-command.json",
+      "top_level_tests": [
+        {
+          "Test": "TestSavegameContentGoldenAndJSONNormalization",
+          "Action": "pass",
+          "Elapsed": 0
+        },
+        {
+          "Test": "TestSavegameContentMetadataAndRuntimeBoundary",
+          "Action": "pass",
+          "Elapsed": 0.05
+        },
+        {
+          "Test": "TestSavegameContentIncludesAuthoredDataAndOrder",
+          "Action": "pass",
+          "Elapsed": 0.24
+        },
+        {
+          "Test": "TestSavegameContentNumbersAndUnicodeRemainConservative",
+          "Action": "pass",
+          "Elapsed": 0.01
+        },
+        {
+          "Test": "TestSavegameContentPreservesOriginalSchema",
+          "Action": "pass",
+          "Elapsed": 0.01
+        },
+        {
+          "Test": "TestSavegameContentRejectsInvalidInputWithoutMutation",
+          "Action": "pass",
+          "Elapsed": 0.01
+        },
+        {
+          "Test": "TestSavegameContentCompleteFileBudget",
+          "Action": "pass",
+          "Elapsed": 1.01
+        }
+      ]
+    },
+    {
+      "label": "race-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 26.596,
+      "tests_including_subtests": {
+        "pass": 89
+      },
+      "logs": {
+        "stdout": "62b0b4225d09de3290551bab8825bd738b11795531d86467bb692632ca9f8b39",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "command_record": "race-v1-command.json",
+      "top_level_tests": [
+        {
+          "Test": "TestSavegameContentGoldenAndJSONNormalization",
+          "Action": "pass",
+          "Elapsed": 0.02
+        },
+        {
+          "Test": "TestSavegameContentMetadataAndRuntimeBoundary",
+          "Action": "pass",
+          "Elapsed": 0.48
+        },
+        {
+          "Test": "TestSavegameContentIncludesAuthoredDataAndOrder",
+          "Action": "pass",
+          "Elapsed": 1.56
+        },
+        {
+          "Test": "TestSavegameContentNumbersAndUnicodeRemainConservative",
+          "Action": "pass",
+          "Elapsed": 0.03
+        },
+        {
+          "Test": "TestSavegameContentPreservesOriginalSchema",
+          "Action": "pass",
+          "Elapsed": 0.04
+        },
+        {
+          "Test": "TestSavegameContentRejectsInvalidInputWithoutMutation",
+          "Action": "pass",
+          "Elapsed": 0.04
+        },
+        {
+          "Test": "TestSavegameContentCompleteFileBudget",
+          "Action": "pass",
+          "Elapsed": 12.3
+        }
+      ]
+    },
+    {
+      "label": "gameplayer-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 7.211,
+      "tests_including_subtests": {
+        "pass": 89
+      },
+      "logs": {
+        "stdout": "b645f543b840687692442c91a8125cc857e93c3f783ee27ef34cf3b9fc3c78c1",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "command_record": "gameplayer-v1-command.json",
+      "top_level_tests": [
+        {
+          "Test": "TestSavegameContentGoldenAndJSONNormalization",
+          "Action": "pass",
+          "Elapsed": 0
+        },
+        {
+          "Test": "TestSavegameContentMetadataAndRuntimeBoundary",
+          "Action": "pass",
+          "Elapsed": 0.05
+        },
+        {
+          "Test": "TestSavegameContentIncludesAuthoredDataAndOrder",
+          "Action": "pass",
+          "Elapsed": 0.24
+        },
+        {
+          "Test": "TestSavegameContentNumbersAndUnicodeRemainConservative",
+          "Action": "pass",
+          "Elapsed": 0.01
+        },
+        {
+          "Test": "TestSavegameContentPreservesOriginalSchema",
+          "Action": "pass",
+          "Elapsed": 0.02
+        },
+        {
+          "Test": "TestSavegameContentRejectsInvalidInputWithoutMutation",
+          "Action": "pass",
+          "Elapsed": 0.01
+        },
+        {
+          "Test": "TestSavegameContentCompleteFileBudget",
+          "Action": "pass",
+          "Elapsed": 0.98
+        }
+      ]
+    },
+    {
+      "label": "vet-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 1.018,
+      "tests_including_subtests": {},
+      "logs": {
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "command_record": "vet-v1-command.json",
+      "top_level_tests": []
+    }
+  ],
+  "counting": "89 passing test outcomes per normal/race/gameplayer run, including 7 parent tests and their 82 subtests; zero failures/skips.",
+  "data_race_warnings": 0,
+  "independent_review": "review.json",
+  "git_diff_check": "PASS",
+  "limitations": [
+    "Whole studio suite not rerun for this bounded pure-function change; existing native/CPU recovery checks were handled by the parent task.",
+    "No native GUI/GPU, checkpoint compatibility or actual persistence/restore acceptance claim.",
+    "Function is not called by host/store; file15/UI13 runtime gates remain in force."
+  ]
+}
