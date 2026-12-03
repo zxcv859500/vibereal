@@ -1,0 +1,117 @@
+{
+  "status": "COMBINED_TARGETED_PASS_FULL_CI_PENDING",
+  "overall_goal": "ACTIVE",
+  "combined_source_commit": "69f849b88b3113fa846bfc351abc67dfa15a2488",
+  "f1_local_validation_commit": "d34fc353a95fcc8b31aba93316a1449d78e65c39",
+  "pr10_test_fix_commit": "b352929212f0dbb340cab271b8d2b5b059004562",
+  "merge": {
+    "commit": "69f849b88b3113fa846bfc351abc67dfa15a2488",
+    "parents": [
+      "d34fc353a95fcc8b31aba93316a1449d78e65c39",
+      "b352929212f0dbb340cab271b8d2b5b059004562"
+    ],
+    "merge_base": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+    "merge_receipt": {
+      "path": "/workspace/vibereal-savegame-behavior-integration-20261203/merge-receipt.json",
+      "bytes": 508,
+      "sha256": "045a0843f3aa1d908424c1cc8c14b95075d66f5012d5da80096a95f90aba093d"
+    },
+    "disjoint_parent_delta_paths": true,
+    "entire_merged_tree_equals_f1_plus_exact_fix_delta": true,
+    "tracked_file_entries_verified": 1233,
+    "changed_from_f1": [
+      "build/workspaces/game-ui/internal/studio/desktop_visit_history_test.go",
+      "docs/verification/visit-history-ci-fix-20261203/SHA256SUMS.txt",
+      "docs/verification/visit-history-ci-fix-20261203/failed-run-evidence.tar.gz",
+      "docs/verification/visit-history-ci-fix-20261203/failed-run.json",
+      "docs/verification/visit-history-ci-fix-20261203/independent-collector-review.json",
+      "docs/verification/visit-history-ci-fix-20261203/independent-failed-run-review.json",
+      "docs/verification/visit-history-ci-fix-20261203/independent-fix-execution-review.json",
+      "docs/verification/visit-history-ci-fix-20261203/local-fix-evidence.tar.gz",
+      "docs/verification/visit-history-ci-fix-20261203/summary.json"
+    ],
+    "clean_worktree_at_start_and_end": true
+  },
+  "check": {
+    "name": "combined-race-v1",
+    "exit_code": 0,
+    "elapsed_seconds": 85.599,
+    "status": "PASS",
+    "logs": {
+      "stdout": {
+        "path": "/workspace/vibereal-savegame-behavior-integration-20261203/checks/combined-race-v1.stdout.log",
+        "bytes": 5548,
+        "sha256": "37cdbec8142c8c05d19c36644c7a4aa35647d483fc9607e83f5baf766142c6da"
+      },
+      "stderr": {
+        "path": "/workspace/vibereal-savegame-behavior-integration-20261203/checks/combined-race-v1.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "go": {
+      "counts": {
+        "pass": 5,
+        "fail": 0,
+        "skip": 0
+      },
+      "failures": [],
+      "skips": [],
+      "incomplete": [],
+      "duplicate_terminal_events": [],
+      "parse_error_lines": [],
+      "packages": {
+        "vibereal.studio/editor/internal/studio": "pass"
+      },
+      "data_race_warning": false,
+      "test_timeout": false,
+      "package_event_mismatch": []
+    }
+  },
+  "inputs": [
+    {
+      "path": "internal/studio/desktop_visit_history_test.go",
+      "bytes": 14923,
+      "sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c"
+    },
+    {
+      "path": "internal/studio/savegame_behavior_checkpoint_goja_test.go",
+      "bytes": 18709,
+      "sha256": "d1029968d92ca7f8691416f231395e6040031d01bf4e2d83b35a9564b02f0988"
+    },
+    {
+      "path": "tests/behavior-checkpoint.test.cjs",
+      "bytes": 36718,
+      "sha256": "0e0edc071c33016a82cd13604ed199f3d0fb953595a320ad10236bca40fb9b61"
+    },
+    {
+      "path": "web/runtime/behavior.js",
+      "bytes": 95025,
+      "sha256": "46847715d700c447d7c2603972ac9d17df33ff2e3c336abbe81e9ba4260d74e7"
+    },
+    {
+      "path": "web/runtime/checkpoint_codec.js",
+      "bytes": 13946,
+      "sha256": "0848a02d50270c9f1ab71480ee2c5286333aaf39a2280de5c367f61605f1539d"
+    },
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 33407,
+      "sha256": "d997ffbc910d17f7b4c07d77fde750803dc3e689acacdc6285a9e111a542a518"
+    }
+  ],
+  "archive": {
+    "path": "integration-evidence.tar.gz",
+    "bytes": 65017,
+    "sha256": "23cb7d44e29779cec05f5e204a5808feac70ef7f4d801cd618a0aaa857a68f27",
+    "members": 14
+  },
+  "independent_review": {
+    "path": "integration-review.json",
+    "bytes": 12889,
+    "sha256": "06a329b3b0325249d28dbd2c165a767f439d40d839d75be95687647f3f970035"
+  },
+  "scope": "F1 product/CI/test inputs unchanged; only independent PR10 regression test and its evidence merged. Actual compiled Goja three scenarios plus parent and real UI ACK/history test pass together under race. Existing F1 targeted evidence remains pinned to its d34fc35 source variant.",
+  "merge_ready": false,
+  "next": "Full CI for the exact final head, then merge PR10 first and retarget PR11 to main."
+}

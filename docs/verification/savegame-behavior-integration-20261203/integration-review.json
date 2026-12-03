@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "status": "PASS",
+  "reviewer": "/root/compiler_parity",
+  "reviewed_at_utc": "2026-12-03T08:46:40.250844+00:00",
+  "scope": "Independent read-only Git object/tree/DAG/current bytes and raw combined race evidence review. No Go/Node/tests/product binaries executed and no source/docs/Git mutations performed.",
+  "merge": {
+    "commit": "69f849b88b3113fa846bfc351abc67dfa15a2488",
+    "parents": [
+      "d34fc353a95fcc8b31aba93316a1449d78e65c39",
+      "b352929212f0dbb340cab271b8d2b5b059004562"
+    ],
+    "merge_base": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+    "merge_receipt": {
+      "path": "/workspace/vibereal-savegame-behavior-integration-20261203/merge-receipt.json",
+      "bytes": 508,
+      "sha256": "045a0843f3aa1d908424c1cc8c14b95075d66f5012d5da80096a95f90aba093d"
+    },
+    "disjoint_parent_delta_paths": true,
+    "entire_merged_tree_equals_f1_plus_exact_fix_delta": true,
+    "tracked_file_entries_verified": 1233,
+    "changed_from_f1": [
+      "build/workspaces/game-ui/internal/studio/desktop_visit_history_test.go",
+      "docs/verification/visit-history-ci-fix-20261203/SHA256SUMS.txt",
+      "docs/verification/visit-history-ci-fix-20261203/failed-run-evidence.tar.gz",
+      "docs/verification/visit-history-ci-fix-20261203/failed-run.json",
+      "docs/verification/visit-history-ci-fix-20261203/independent-collector-review.json",
+      "docs/verification/visit-history-ci-fix-20261203/independent-failed-run-review.json",
+      "docs/verification/visit-history-ci-fix-20261203/independent-fix-execution-review.json",
+      "docs/verification/visit-history-ci-fix-20261203/local-fix-evidence.tar.gz",
+      "docs/verification/visit-history-ci-fix-20261203/summary.json"
+    ],
+    "clean_worktree_at_start_and_end": true
+  },
+  "f1_seven_inputs_unchanged": [
+    {
+      "path": ".github/scripts/native_qa.py",
+      "bytes": 27004,
+      "mode": "0o600",
+      "sha256": "ab05a7432e27863f453a4cdaaa4da2db64e4433bdad657f7d79468a13402d514",
+      "git_blob": "27ff509016105f0aa7ccdce330b7d57b0f90294a",
+      "git_mode": "100644",
+      "matches_f1_commit_and_merged_commit_and_worktree_and_frozen_input": true
+    },
+    {
+      "path": ".github/scripts/test_native_qa.py",
+      "bytes": 17438,
+      "mode": "0o600",
+      "sha256": "6ea2c32074458518a6af80787b8b4999fc20ecbac0d0d915122093449ecd34c6",
+      "git_blob": "bcd100b4ec43d620b94caa1afcb77a991e13500e",
+      "git_mode": "100644",
+      "matches_f1_commit_and_merged_commit_and_worktree_and_frozen_input": true
+    },
+    {
+      "path": "build/workspaces/game-ui/web/runtime/behavior.js",
+      "bytes": 95025,
+      "mode": "0o600",
+      "sha256": "46847715d700c447d7c2603972ac9d17df33ff2e3c336abbe81e9ba4260d74e7",
+      "git_blob": "b51d89e258e5ef2f2d86a02bae4caf3a15f1d78b",
+      "git_mode": "100644",
+      "matches_f1_commit_and_merged_commit_and_worktree_and_frozen_input": true
+    },
+    {
+      "path": "build/workspaces/game-ui/web/runtime/checkpoint_identity.js",
+      "bytes": 33407,
+      "mode": "0o600",
+      "sha256": "d997ffbc910d17f7b4c07d77fde750803dc3e689acacdc6285a9e111a542a518",
+      "git_blob": "f823db3b79ac1503ae2b72b3914a116ecb3fc42f",
+      "git_mode": "100644",
+      "matches_f1_commit_and_merged_commit_and_worktree_and_frozen_input": true
+    },
+    {
+      "path": "build/workspaces/game-ui/web/runtime/checkpoint_codec.js",
+      "bytes": 13946,
+      "mode": "0o600",
+      "sha256": "0848a02d50270c9f1ab71480ee2c5286333aaf39a2280de5c367f61605f1539d",
+      "git_blob": "7279702a6e0300e05235614d25b6ecc7c5c461c6",
+      "git_mode": "100644",
+      "matches_f1_commit_and_merged_commit_and_worktree_and_frozen_input": true
+    },
+    {
+      "path": "build/workspaces/game-ui/tests/behavior-checkpoint.test.cjs",
+      "bytes": 36718,
+      "mode": "0o600",
+      "sha256": "0e0edc071c33016a82cd13604ed199f3d0fb953595a320ad10236bca40fb9b61",
+      "git_blob": "5cb4845f23e8ea099734d07d8ce925b66b01a3d3",
+      "git_mode": "100644",
+      "matches_f1_commit_and_merged_commit_and_worktree_and_frozen_input": true
+    },
+    {
+      "path": "build/workspaces/game-ui/internal/studio/savegame_behavior_checkpoint_goja_test.go",
+      "bytes": 18709,
+      "mode": "0o600",
+      "sha256": "d1029968d92ca7f8691416f231395e6040031d01bf4e2d83b35a9564b02f0988",
+      "git_blob": "4df786aa21cabe77a08d59426343349998620182",
+      "git_mode": "100644",
+      "matches_f1_commit_and_merged_commit_and_worktree_and_frozen_input": true
+    }
+  ],
+  "inherited_fixture": {
+    "path": "build/workspaces/game-ui/internal/studio/desktop_visit_history_test.go",
+    "bytes": 14923,
+    "sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c",
+    "git_blob": "4c6909dd25bb63dbdb5b1d0703852d577b2f4d4e",
+    "mode": "100644",
+    "exact_b352_bytes": true,
+    "only_change": "After successful UI final playing frame, send real pause command2, wait for applied ACK and paused frame, assert registry bytes unchanged, then capture from paused boundary. All other original test bytes including timeouts/assertions are unchanged.",
+    "classification": "Regression fixture synchronization change, not gameplay, runtime, capture timeout or product behavior change."
+  },
+  "inherited_evidence_files": [
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/SHA256SUMS.txt",
+      "git_blob": "5fd93b58647626e5770fd646b17ff46be929139e",
+      "mode": "100644",
+      "bytes": 651,
+      "sha256": "013009998f88cec19fe1738527fab0c633189228bdd19dbfdaa6d3e730fe61c8",
+      "exact_fix_commit_blob_and_mode": true
+    },
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/failed-run-evidence.tar.gz",
+      "git_blob": "9d4b2a8d2fbe3a8427ea70bc2378b8f66baba693",
+      "mode": "100644",
+      "bytes": 1005035,
+      "sha256": "46322497e259cd2da826cc27f592254d255673566d59d3f263adf7807dbda0e3",
+      "exact_fix_commit_blob_and_mode": true
+    },
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/failed-run.json",
+      "git_blob": "4b3b2f61dde59f736c1f61138562f915d1d48f70",
+      "mode": "100644",
+      "bytes": 286198,
+      "sha256": "40fce1594fc5b6c1bd507ad83ac020458af55554bb2478353ff3bad05d3f53a7",
+      "exact_fix_commit_blob_and_mode": true
+    },
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/independent-collector-review.json",
+      "git_blob": "61273b1bc39f8f60551e95ba43c44a79b5ca0418",
+      "mode": "100644",
+      "bytes": 3082,
+      "sha256": "3369603454944b756903049ad4ef232ceade97184d3c98f7711b7d0404142b80",
+      "exact_fix_commit_blob_and_mode": true
+    },
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/independent-failed-run-review.json",
+      "git_blob": "a10fa505f4a05558e617019e399311821b1d64fa",
+      "mode": "100644",
+      "bytes": 5618,
+      "sha256": "b4d1e5dd2cf1643d65fde90bdc92e9c3d210b03d870f629a4b5a0cb0da5be279",
+      "exact_fix_commit_blob_and_mode": true
+    },
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/independent-fix-execution-review.json",
+      "git_blob": "e085f07ef2733a22f749991bbefeff12f232d884",
+      "mode": "100644",
+      "bytes": 5946,
+      "sha256": "2cc134e30a86d518e6fb6282da491fe27b8ba0a670abac4469fd9408eedfc441",
+      "exact_fix_commit_blob_and_mode": true
+    },
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/local-fix-evidence.tar.gz",
+      "git_blob": "8d08d34ca216110cb43680ea25f87bc0d395e422",
+      "mode": "100644",
+      "bytes": 12571,
+      "sha256": "0f79489d4d7e8b8fe46e62fb1f4397477464eac828d9167e1300d0592f5b400c",
+      "exact_fix_commit_blob_and_mode": true
+    },
+    {
+      "path": "docs/verification/visit-history-ci-fix-20261203/summary.json",
+      "git_blob": "1c3764d6c28330ef1eac80a4211ae18f14ffd99d",
+      "mode": "100644",
+      "bytes": 5047,
+      "sha256": "cfa18d925c415c571e9d4115684a8e55250b68c73a88e7f91142471b87ff8a0c",
+      "exact_fix_commit_blob_and_mode": true
+    }
+  ],
+  "historical_f1_evidence": {
+    "source_commit": "d34fc353a95fcc8b31aba93316a1449d78e65c39",
+    "archive": {
+      "path": "/workspace/vibereal/docs/verification/savegame-behavior-20261203/targeted-evidence.tar.gz",
+      "bytes": 1609324,
+      "sha256": "12f72d4d5eba5df2aaff5bb7f37d87d520b73a2f579dac7620681b53c0e92033"
+    },
+    "unchanged_from_f1_and_in_merged_commit": true,
+    "prior_final_review": {
+      "path": "/workspace/vibereal/docs/verification/savegame-behavior-20261203/final-review.json",
+      "bytes": 8827,
+      "sha256": "4c5284abbad0e0c380e4648cafabac88c2416e009c4a8d49f4db913dac476be9"
+    },
+    "not_reinterpreted_as_new_fixture_execution": true,
+    "old_verifier_reexecuted": false
+  },
+  "combined_race": {
+    "source_commit": "69f849b88b3113fa846bfc351abc67dfa15a2488",
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-json",
+      "-count=1",
+      "-p",
+      "1",
+      "-timeout=10m",
+      "-run",
+      "^Test(VisitHistoryRealUIHostACKRoundTripAndNextGeneration|SavegameBehaviorCheckpointActualCompiledGoja)$",
+      "./internal/studio"
+    ],
+    "command_record": {
+      "path": "/workspace/vibereal-savegame-behavior-integration-20261203/checks/combined-race-v1.command.json",
+      "bytes": 1690,
+      "sha256": "e3ac0b3d5ad6a3e306237ceb52bd10e0a418b920c35aa4f1417b3daaf6c7332f"
+    },
+    "result_record": {
+      "path": "/workspace/vibereal-savegame-behavior-integration-20261203/checks/combined-race-v1.result.json",
+      "bytes": 974,
+      "sha256": "cf03e8b7dd37d1f3f5c3ac7f4e3f63a14a600b0262a6ba362d5649d624454ad1"
+    },
+    "source_inputs": [
+      {
+        "path": "internal/studio/desktop_visit_history_test.go",
+        "bytes": 14923,
+        "sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c"
+      },
+      {
+        "path": "internal/studio/savegame_behavior_checkpoint_goja_test.go",
+        "bytes": 18709,
+        "sha256": "d1029968d92ca7f8691416f231395e6040031d01bf4e2d83b35a9564b02f0988"
+      },
+      {
+        "path": "tests/behavior-checkpoint.test.cjs",
+        "bytes": 36718,
+        "sha256": "0e0edc071c33016a82cd13604ed199f3d0fb953595a320ad10236bca40fb9b61"
+      },
+      {
+        "path": "web/runtime/behavior.js",
+        "bytes": 95025,
+        "sha256": "46847715d700c447d7c2603972ac9d17df33ff2e3c336abbe81e9ba4260d74e7"
+      },
+      {
+        "path": "web/runtime/checkpoint_codec.js",
+        "bytes": 13946,
+        "sha256": "0848a02d50270c9f1ab71480ee2c5286333aaf39a2280de5c367f61605f1539d"
+      },
+      {
+        "path": "web/runtime/checkpoint_identity.js",
+        "bytes": 33407,
+        "sha256": "d997ffbc910d17f7b4c07d77fde750803dc3e689acacdc6285a9e111a542a518"
+      }
+    ],
+    "all_frozen_current_and_git_source_inputs_match": true,
+    "logs": {
+      "stdout": {
+        "path": "/workspace/vibereal-savegame-behavior-integration-20261203/checks/combined-race-v1.stdout.log",
+        "bytes": 5548,
+        "sha256": "37cdbec8142c8c05d19c36644c7a4aa35647d483fc9607e83f5baf766142c6da"
+      },
+      "stderr": {
+        "path": "/workspace/vibereal-savegame-behavior-integration-20261203/checks/combined-race-v1.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "elapsed_seconds": 85.599,
+    "counts": {
+      "pass": 5,
+      "fail": 0,
+      "skip": 0
+    },
+    "test_names": [
+      "TestSavegameBehaviorCheckpointActualCompiledGoja",
+      "TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-program-dead-actor-parameter",
+      "TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-ui-cancelled-queue-before-start",
+      "TestSavegameBehaviorCheckpointActualCompiledGoja/nested-locals-lossless-values",
+      "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration"
+    ],
+    "unique_complete_test_and_package_events": true,
+    "data_race_warning": false,
+    "test_timeout": false,
+    "count_note": "5 terminal test events = actual UI journey1 + F1 Goja parent1 + three Goja scenarios; not five distinct top-level scenarios."
+  },
+  "findings": [],
+  "approval": "Approved exact integration source69f849b and its combined race evidence for subsequent documentation/archive/PR preparation.",
+  "limits": [
+    "The original F1 archive describes d34fc35 and its historical fixture, not a rerun of its full suite on the integration tree.",
+    "The separate CI fixture correction preserves product/timeout bytes; the integrated targeted race5 is the new execution proof recorded here.",
+    "PR10 replacement full CI and this integrated head remote full CI remain separately pending; no remote query or success inference performed.",
+    "Full Simulation/physics/UI checkpoint preparation, atomic activation, checkpoint IPC, durable slots, app-exit resume, GUI/GPU and official release remain unfinished."
+  ],
+  "overall_goal": "ACTIVE"
+}
