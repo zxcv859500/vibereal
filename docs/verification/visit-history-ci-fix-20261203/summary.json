@@ -1,0 +1,148 @@
+{
+  "status": "TARGETED_CORRECTION_PASS_NEW_HEAD_FULL_CI_PENDING",
+  "merge_ready": false,
+  "overall_goal": "ACTIVE",
+  "failed_source_commit": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+  "failed_ci_run": 47059395891,
+  "failure": "Linux race TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration final live child capture exceeded five seconds. The log alone does not distinguish CPU delay from a stuck owner loop.",
+  "correction": "Send real pause seq2; require applied ACK and paused frame with fixed 40-second progress deadline; prove registry bytes identical, then capture with unchanged five-second limit. All existing portal/start/reward/generation/dead-live assertions remain.",
+  "scope": {
+    "source_base": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+    "baseline_stage_files": 706,
+    "unchanged_stage_files": 705,
+    "changed_test": {
+      "path": "build/workspaces/game-ui/internal/studio/desktop_visit_history_test.go",
+      "bytes": 14923,
+      "sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c"
+    },
+    "production_source_and_included_binaries_unchanged": true
+  },
+  "checks": {
+    "normal": {
+      "name": "ui-normal-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 11.057,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-normal-v1.stdout.log",
+          "bytes": 1461,
+          "sha256": "436007e5648247db9f997e39e35e197abf8bdd48d7508159a45ca2ae1ad74b2f"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-normal-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "race": {
+      "name": "ui-race-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 89.746,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-race-v1.stdout.log",
+          "bytes": 1465,
+          "sha256": "37de8956af3c1077903efeca2efd5b801cd7c4d58cb9d28e5f4c86702b2c3654"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-race-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "gameplayer": {
+      "name": "ui-gameplayer-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 9.958,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-gameplayer-v1.stdout.log",
+          "bytes": 1460,
+          "sha256": "5803f972aec5601a83b5067f762df38c0cc2ca821782aa77198003187c64e0ef"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-gameplayer-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    }
+  },
+  "production_timeout_changes": false,
+  "local_archive": {
+    "path": "local-fix-evidence.tar.gz",
+    "bytes": 12571,
+    "sha256": "0f79489d4d7e8b8fe46e62fb1f4397477464eac828d9167e1300d0592f5b400c",
+    "members": 22
+  },
+  "prior_failed_run_archive": {
+    "path": "failed-run-evidence.tar.gz",
+    "bytes": 1005035,
+    "sha256": "46322497e259cd2da826cc27f592254d255673566d59d3f263adf7807dbda0e3",
+    "members": 449
+  },
+  "review": {
+    "path": "independent-fix-execution-review.json",
+    "bytes": 5946,
+    "sha256": "2cc134e30a86d518e6fb6282da491fe27b8ba0a670abac4469fd9408eedfc441"
+  }
+}

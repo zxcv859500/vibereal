@@ -233,7 +233,16 @@ func TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration(t *testing.T) {
 	runtimeUISend(t, d, runtimeUIActivate(t, returned, 1, "again"))
 	runtimeUIAck(t, d, 1, "applied")
 	final := runtimeUIFrame(t, d, "playing", 1, 1)
-	_, current := captureVisitHistoryTest(t, d, final)
+	// Finish the live physics tick through the real FIFO/ACK path before the
+	// history assertion. The short capture deadline measures a stable boundary,
+	// not the cost of instrumented physics under -race.
+	runtimeUISend(t, d, runtimeUICommandFor(t, final, 2, "pause"))
+	runtimeUIAck(t, d, 2, "applied")
+	paused := runtimeUIFrame(t, d, "paused", 2, 1)
+	if !bytes.Equal(final["registry"], paused["registry"]) {
+		t.Fatal("pausing changed the completed UI generation boundary")
+	}
+	_, current := captureVisitHistoryTest(t, d, paused)
 	if current.NextGeneration != 3 || len(current.Generations) != 2 || current.Generations[0].Generation != 1 || current.Generations[1].Generation != 2 {
 		t.Fatal("UI revisit lost or reused a deleted generation", current)
 	}

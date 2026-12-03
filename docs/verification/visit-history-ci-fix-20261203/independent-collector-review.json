@@ -1,0 +1,68 @@
+{
+  "status": "APPROVED_READ_ONLY_COLLECTOR_BOUNDARY_REVIEW",
+  "ci_status": "FAIL",
+  "merge_ready": false,
+  "source_commit": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+  "run_id": 47059395891,
+  "files": [
+    {
+      "path": "verify-platform.py",
+      "bytes": 7848,
+      "sha256": "46558605cb5155a8dea9f828f86545541637ce7b50ba847977ab8a0a1f7a9036"
+    },
+    {
+      "path": "verify-linux-final.py",
+      "bytes": 8596,
+      "sha256": "b2436ef93c5c73076a2c96c79ba9b3120465cf493b337aad195743d39b224794"
+    },
+    {
+      "path": "pinned_test_declarations.py",
+      "bytes": 3389,
+      "sha256": "c88d927605feb7079fc9cd1b17b9e94e2f0192e7c9a07abb5ceedcf08abff3bf"
+    },
+    {
+      "path": "verify-linux-failure.py",
+      "bytes": 9623,
+      "sha256": "708bd080ddde75f13211d1f6bac93dd9cb6932d9e66dffe2e898ff6a599cea22"
+    },
+    {
+      "path": "approved_reference_verifier.py",
+      "bytes": 19083,
+      "sha256": "e95aec2578ebf2562717d21663a67e8cf9837a24657bb83dc4d4fe1104a1308a"
+    },
+    {
+      "path": "verify-package.py",
+      "bytes": 3569,
+      "sha256": "024a9957c80de2f6c48adb4ca5a2f29bd774a48abde114ce5f64d035a8935929"
+    },
+    {
+      "path": "verify-targeted.py",
+      "bytes": 2930,
+      "sha256": "ea6e3b6546746c385ee7d931a82a84416f4fa8c44bfb6c62c2118e7c2e7a671a"
+    },
+    {
+      "path": "archive-final.py",
+      "bytes": 9677,
+      "sha256": "b9158f714ee044c7aa2996a7e5ef64eccc4ca17cdcf9d1c6dcc14e1e89fc956b"
+    }
+  ],
+  "resolved_findings": [
+    {
+      "finding": "Observed added roots were only a subset of declared additions, allowing unobserved newly introduced tests.",
+      "resolution": "Pinned OLD and PR10 Git objects now determine exact (package,top-level test) delta; Linux3 modes require exact additions and PASS, native selected prefix roots must exactly match source declarations. New tests reject build/platform gating."
+    },
+    {
+      "finding": "Iterating only present acceptance reports could not detect an entirely absent report directory.",
+      "resolution": "Required relative report path set is exact against approved PR9 evidence: Mac4,Windows2, followed by existing exact case names/status/raw stream validation."
+    }
+  ],
+  "original_pre_fix_evidence": "collector-review-v2/preserved-inputs.json preserves the five prior script/summary/tool files; independent child verified every recorded SHA.",
+  "other_reviewed_boundaries": [
+    "Go test/package start-terminal and duplicate checks",
+    "Exact required command names, argv/cwd/recorded-env and both stream hashes",
+    "Original package Git source, file modes and restored fixture transformations independent of dirty F1 worktree",
+    "Original ZIP metadata/selected extraction identity and bounded text-only archival scope",
+    "CI PASS gates reject the observed Linux race failure; evidence integrity PASS is not CI PASS"
+  ],
+  "execution": "No collector scripts or recorded product commands executed by reviewer. Read-only source inspection, independent hashes and raw JSON/TAP recount only. Failure archive has not yet been reviewed."
+}
