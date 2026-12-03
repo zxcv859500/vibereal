@@ -1,0 +1,40 @@
+{
+  "archive": "change-guard-evidence.tar.gz",
+  "archive_sha256": "353a3d11f98a45837f53e91b89f23c7b2d2bc06b4697297bcb624659706768d8",
+  "files": [
+    {
+      "path": "docs-guard-result-v1.json",
+      "bytes": 631,
+      "sha256": "ce9687753c5f8b420fe7116527cabff7a8cd74ab445c3826c3c35eb3a325c8ec"
+    },
+    {
+      "path": "docs-guard-result-v2.json",
+      "bytes": 738,
+      "sha256": "000bd53253d3aded07c37c87b1408d1f8488e167f8063ce59586ea97c654e2f9"
+    },
+    {
+      "path": "docs-guard-v1.log",
+      "bytes": 3475,
+      "sha256": "809319384c4894be64c8272363d46fc66c78a623d88f244ce7cb3e4bdc2c588f"
+    },
+    {
+      "path": "docs-guard-v2.log",
+      "bytes": 3468,
+      "sha256": "df7075a5e7c657fe2a7265b707d7cfcbb31d4aab965efb7f33ca3d7a1f681a97"
+    }
+  ],
+  "validation": {
+    "status": "PASS",
+    "exit_code": 0,
+    "total_guard_tests": 22,
+    "new_change_guard_tests": 7,
+    "log": "/workspace/vibereal-cloud-fixes-20261202/ci/docs-guard-v2.log",
+    "sha256": {
+      ".github/workflows/cloud-native-qa.yml": "64d99112f0474ffceb61ca8de3a656549b5c75908d18d8194aeae29ea5011cbb",
+      ".github/scripts/qa_change_guard.py": "2dd4e5ac55bc8c94d1d00a63d20b52103d0a8cf7f396e5c2494b4599e2464e2a",
+      ".github/scripts/test_qa_change_guard.py": "45226864d6ed502e9853598f46aa628bfa753f5edb97ec0e47f6ebc86b7a2db7"
+    },
+    "independent_review": "ci_review approved exact commit diff, fallback, credential handling and final !cancelled job conditions",
+    "scope": "Workflow/scripts only; no product/docs edits, Go builds or push"
+  }
+}

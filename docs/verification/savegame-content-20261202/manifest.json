@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "source_directory": "/workspace/vibereal-cloud-fixes-20261202/fingerprint",
+  "scope": "Content fingerprint v1 exact commands, stage input hashes, raw logs, test results, code/plan/log reviews and patch; no binaries or caches.",
+  "archive": "fingerprint-evidence.tar.gz",
+  "archive_sha256": "422ae6bc561ccb0dbb43caa53d9eff564b81b92e9aa50ad5b1dfbafc578a9d76",
+  "files": [
+    {
+      "path": "changed-inputs.json",
+      "size": 505,
+      "sha256": "595ed5d4c6ac845dba9b5b0af209d1df973e22e580e58a055ba1c7d09216f751"
+    },
+    {
+      "path": "changes.patch",
+      "size": 36397,
+      "sha256": "c8eeb3b124e5eaf4df60d7173bd6012764dc48b13d3cdc8fe80f536522079a9c"
+    },
+    {
+      "path": "gameplayer-v1-command.json",
+      "size": 91760,
+      "sha256": "ea139a386d185d1094575be217768c54b704a3eab174475f6ec4ca6b0b676c1a"
+    },
+    {
+      "path": "gameplayer-v1-result.json",
+      "size": 309,
+      "sha256": "81a7a2a05b6968e381b79dc01ea65fe87b68fc4459f43ea086858697688db6df"
+    },
+    {
+      "path": "gameplayer-v1.stderr.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "gameplayer-v1.stdout.log",
+      "size": 84187,
+      "sha256": "b645f543b840687692442c91a8125cc857e93c3f783ee27ef34cf3b9fc3c78c1"
+    },
+    {
+      "path": "normal-v1-command.json",
+      "size": 91736,
+      "sha256": "e957b3748d593a2a2f4d651f221fa29d6d1314f2e9914366d5681003e0954236"
+    },
+    {
+      "path": "normal-v1-result.json",
+      "size": 305,
+      "sha256": "54810a3eab327964da10a7eeb50ab2795af9a8b20225d69218b0a11a013c9a49"
+    },
+    {
+      "path": "normal-v1.stderr.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "normal-v1.stdout.log",
+      "size": 84173,
+      "sha256": "51dd8243b966268392791733ab2b249b8f24f54bc536478130d186b0cb1569bd"
+    },
+    {
+      "path": "race-v1-command.json",
+      "size": 91749,
+      "sha256": "76a9de58bbe0c70226bf0cf5e8400a05bae74b69ee8dcb3cfd124dd96107d996"
+    },
+    {
+      "path": "race-v1-result.json",
+      "size": 304,
+      "sha256": "8f77af4cc6042ba665dfe1e878c3c183fd953787ba03462505bfaeb3b5eec35e"
+    },
+    {
+      "path": "race-v1.stderr.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "race-v1.stdout.log",
+      "size": 84208,
+      "sha256": "62b0b4225d09de3290551bab8825bd738b11795531d86467bb692632ca9f8b39"
+    },
+    {
+      "path": "review.json",
+      "size": 2462,
+      "sha256": "4e8362c1bbbe77c561baeb80ec4aef3e0aac30010ea09062bbd1122b57186543"
+    },
+    {
+      "path": "run_check.py",
+      "size": 1944,
+      "sha256": "311fd59d2a18db6879cb05095b6a019d136dab714fbc7d23385afb769918dab2"
+    },
+    {
+      "path": "summary.json",
+      "size": 6055,
+      "sha256": "6e8772d1d379802b2aaf9e450e94911d329b19ec08a8c43be96c0c8020ec2486"
+    },
+    {
+      "path": "vet-v1-command.json",
+      "size": 91654,
+      "sha256": "314bd0beeed22c892ff24cfe99edf171acfc297a577db79503641309344cf9ec"
+    },
+    {
+      "path": "vet-v1-result.json",
+      "size": 284,
+      "sha256": "a554a122ce920f8566c073c28ae0f21c80e24f56f95157cafa121f7024433737"
+    },
+    {
+      "path": "vet-v1.stderr.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "vet-v1.stdout.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "archive_members_independently_read_and_verified": true
+}

@@ -18,6 +18,8 @@ import (
 	"vibereal.studio/editor/internal/enginewire"
 )
 
+const engineJobTimeout = 40 * time.Second
+
 type jobGroup struct {
 	mu     sync.Mutex
 	closed bool
@@ -83,7 +85,7 @@ func (a *studio) job(ctx context.Context, request any, result any) error {
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, engineJobTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, "--engine-job")
 	wire, err := runEngineJob(ctx, cancel, cmd, body)

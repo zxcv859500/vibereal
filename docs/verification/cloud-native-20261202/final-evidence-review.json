@@ -1,0 +1,172 @@
+{
+  "archive": {
+    "members": 377,
+    "bytes": 821015,
+    "sha256": "2140b9fb69787e8d9093e1ea6295e30d2fe96cfac44918a46960c6a096e50c03",
+    "binary_zip_excluded": true
+  },
+  "commands": {
+    "macos": {
+      "commands": 11,
+      "logs": 22,
+      "all_pass_exit_zero": true
+    },
+    "windows": {
+      "commands": 11,
+      "logs": 22,
+      "all_pass_exit_zero": true
+    },
+    "linux": {
+      "commands": 18,
+      "logs": 36,
+      "all_pass_exit_zero": true
+    }
+  },
+  "verified_command_logs": 80,
+  "go": {
+    "macos": {
+      "pass": 33,
+      "skip": 0,
+      "fail": 0,
+      "started": 33,
+      "terminal": 33,
+      "packages": 2,
+      "duplicate_terminal": false
+    },
+    "windows": {
+      "pass": 172,
+      "skip": 0,
+      "fail": 0,
+      "started": 172,
+      "terminal": 172,
+      "packages": 1,
+      "duplicate_terminal": false
+    },
+    "normal": {
+      "pass": 2184,
+      "skip": 4,
+      "fail": 0,
+      "started": 2188,
+      "terminal": 2188,
+      "packages": 12,
+      "duplicate_terminal": false
+    },
+    "gameplayer": {
+      "pass": 2175,
+      "skip": 8,
+      "fail": 0,
+      "started": 2183,
+      "terminal": 2183,
+      "packages": 12,
+      "duplicate_terminal": false
+    },
+    "race": {
+      "pass": 2184,
+      "skip": 4,
+      "fail": 0,
+      "started": 2188,
+      "terminal": 2188,
+      "packages": 12,
+      "duplicate_terminal": false
+    }
+  },
+  "normal_race_exact_test_status_match": true,
+  "previous_comparison": {
+    "normal": {
+      "old_events": 2099,
+      "added_exact_approved_pass_events": 89,
+      "removed": 0,
+      "status_changed": 0,
+      "approved_reference_sha256": "51dd8243b966268392791733ab2b249b8f24f54bc536478130d186b0cb1569bd"
+    },
+    "gameplayer": {
+      "old_events": 2094,
+      "added_exact_approved_pass_events": 89,
+      "removed": 0,
+      "status_changed": 0,
+      "approved_reference_sha256": "b645f543b840687692442c91a8125cc857e93c3f783ee27ef34cf3b9fc3c78c1"
+    }
+  },
+  "node": {
+    "tests": 376,
+    "pass": 376,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "python": {
+    "suites": {
+      "python-packaging-workflow": 16,
+      "python-windows-version-resources": 9,
+      "python-game-ui-package-fixture": 2,
+      "python-native-export-cli-fixture": 7,
+      "python-native-release-export-fixture": 10,
+      "python-native-pipe-fixture": 4,
+      "python-native-pipe-runtime-fixture": 4,
+      "python-release-capabilities": 16
+    },
+    "total": 68
+  },
+  "github": {
+    "run": 46801037430,
+    "jobs": 4,
+    "all_completed_success": true,
+    "artifacts_verified": [
+      {
+        "id": 15568762775,
+        "name": "native-linux-evidence",
+        "bytes": 482111,
+        "sha256": "b587f4772322dba07fc2c5de878376d3e33cbcca03fb3defe9bd812efb45ddf7"
+      },
+      {
+        "id": 15567056317,
+        "name": "native-windows-evidence",
+        "bytes": 141571494,
+        "sha256": "6c35151bbdae29f7c6a29fb4e745825fcd91890cc0c7c46ff5299b00e0ea66a2"
+      },
+      {
+        "id": 15565898285,
+        "name": "native-package",
+        "bytes": 425332186,
+        "sha256": "1e6c4ea6d54efbff6f228f1f75f86fdc666a370993ac1e66160461c6948fc60b"
+      },
+      {
+        "id": 15565719436,
+        "name": "native-macos-evidence",
+        "bytes": 490527634,
+        "sha256": "ba79f181705925c6a8faa6bccb4f24e028eef0eedc5541c200ee08981fa57794"
+      }
+    ]
+  },
+  "verifiers": {
+    "root-verification-tools/verify-final-raw.py": "cfc9dbe6b52c27001fe448dac453759a1af0566aecf8bd73d84d7e4f44201a0e",
+    "root-verification-tools/archive-final-evidence.py": "58b43c6a6624c205f4c405dc2943c597191cf7b5faa48099c2b19c3a7d557670"
+  },
+  "source_scope": {
+    "commit": "60c38635236f3e8d4124cebdcf2a83b3970f8b41",
+    "actual_macos_cpu": true,
+    "actual_windows_x64_cpu": true,
+    "windows_arm64": "compile/static only",
+    "gui_gpu_official_release_claim": false,
+    "package_provenance_present": true
+  },
+  "status": "PASS",
+  "issues": [],
+  "artifact_to_archived_text_linkage": {
+    "macos": {
+      "archive_text_files_compared_to_original_zip": 200,
+      "complete_acceptance_stream_files": 104
+    },
+    "windows": {
+      "archive_text_files_compared_to_original_zip": 114,
+      "complete_acceptance_stream_files": 72
+    },
+    "linux": {
+      "archive_text_files_compared_to_original_zip": 39,
+      "complete_acceptance_stream_files": 0
+    }
+  },
+  "acceptance_child_log_index_verified": 176,
+  "all_archived_selected_source_files_match_current_source": true
+}

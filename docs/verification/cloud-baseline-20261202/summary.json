@@ -1,0 +1,156 @@
+{
+  "status": "FAILURES_REPRODUCED",
+  "initial_test_commit": "a93b5e4f0e2e60d9ad7c543e2297890ce2cae0fd",
+  "documentation_update_commit": "e68d8e8c7ea4317254a2fe9d201925fcb97f6015",
+  "go": {
+    "go-environment": {
+      "exit_code": 0
+    },
+    "go-mod-download": {
+      "exit_code": 0
+    },
+    "go-mod-verify": {
+      "exit_code": 0
+    },
+    "go-mod-list": {
+      "exit_code": 0
+    },
+    "go-test": {
+      "pass": 2054,
+      "skip": 10,
+      "fail": 23
+    },
+    "go-race": {
+      "pass": 1258,
+      "skip": 2,
+      "fail": 21
+    },
+    "go-gameplayer": {
+      "pass": 2049,
+      "skip": 10,
+      "fail": 23
+    },
+    "go-vet": {
+      "exit_code": 0
+    },
+    "go-build": {
+      "exit_code": 0
+    },
+    "go-build-gameplayer": {
+      "exit_code": 0
+    }
+  },
+  "combined_race": {
+    "full_run_timed_out": true,
+    "continuation_batches": 4,
+    "test_counting": "Unique (package, test name), includes parent tests and subtests; latest terminal outcome used for the explicit contact-test recheck. Original failure and timeout logs remain intact.",
+    "terminal_counts": {
+      "pass": 2052,
+      "skip": 10,
+      "fail": 25
+    },
+    "top_level_counts": {
+      "pass": 406,
+      "fail": 5,
+      "skip": 5
+    },
+    "missing_test_outcomes_compared_with_normal": [],
+    "unexpected_test_outcomes_compared_with_normal": [],
+    "coverage_complete": true,
+    "data_race_warnings": 0,
+    "failed_top_level_tests": [
+      "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "failed_top_level_tests_observed_across_all_runs": [
+      "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+      "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ]
+  },
+  "savegame": {
+    "normal": {
+      "pass": 175
+    },
+    "race": {
+      "pass": 175
+    },
+    "gameplayer": {
+      "pass": 175
+    }
+  },
+  "node_pass": 376,
+  "python_pass": 68,
+  "native_export_failure": {
+    "top_level_groups": [
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "failed_leaf_tests": 21,
+    "failed_events_including_parents": 23,
+    "macos": "Tracked macos-universal.zip lacks Contents/Resources/engine.json.",
+    "windows": "Both tracked Windows templates lack RT_VERSION(16)/id1/lang0x409 engine version resources.",
+    "fallback": "internal/studio/testdata/native-release is absent, so tests fall back to the tracked older templates.",
+    "integrity": "All three included template SHA256 values match their tracked capabilities.json; failures are not caused by clone corruption.",
+    "independent_review": "All observed failing paths use common ZIP/PE validation without OS or Go-version branches. This artifact mismatch is not a Linux-only path or Go1.26.11-specific failure."
+  },
+  "race_wait_failures": {
+    "full_run": "internal/studio hit the default 10 minute package timeout; original full log retained.",
+    "continuation": "Completed the 202 unfinished top-level studio tests in four sequential batches without altering assertions or deadlines; see combined_race coverage.",
+    "reproducible_test": "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+    "original_error": "runtime journey exceeded 40s",
+    "isolated_recheck": "Failed again at 40.08s with the original test and its original 40s deadline.",
+    "interpretation": "No data race warning observed. Wall-clock performance limits are plausible but the root cause is unconfirmed; subsequent cleanup assertions were not reached. Do not label this test passing.",
+    "ui_preview_recheck": {
+      "test": "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+      "original_error": "missing desktop packet mesh",
+      "isolated_recheck": "Same error at 15.12s with original 15s wait. Fails during initial mesh, before preview/edit/undo actions. Product mesh job deadline is 40s.",
+      "interpretation": "Cause remains unconfirmed; timing slowdown is plausible, no data race warning observed."
+    }
+  },
+  "source_integrity": {
+    "initial_test_commit": "a93b5e4f0e2e60d9ad7c543e2297890ce2cae0fd",
+    "current_commit": "e68d8e8c7ea4317254a2fe9d201925fcb97f6015",
+    "upstream_changes": [
+      "README.md",
+      "build/workspaces/game-ui/README.md",
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "docs/CLOUD-MIGRATION-VERIFICATION.json",
+      "docs/CLOUD-MIGRATION.ko.md",
+      "docs/CODE-REVIEW.ko.md",
+      "docs/PLAN-REVIEW.ko.md",
+      "docs/ROADMAP.ko.md"
+    ],
+    "upstream_update_is_documentation_only": true,
+    "files_checked": 672,
+    "upstream_documentation_changes_in_development_tree": [
+      "build/workspaces/game-ui/README.md",
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md"
+    ],
+    "unexpected_changed_inputs": [],
+    "code_tests_and_embedded_inputs_unchanged": true,
+    "git_status_porcelain": "",
+    "clean": true
+  },
+  "independent_review": {
+    "status": "approved",
+    "scope": [
+      "Recomputed normal, gameplayer and combined race counts from original logs",
+      "Verified zero missing/extra race test outcomes after continuation",
+      "Verified source integrity, documentation-only upstream update and clean working tree",
+      "Verified log references and Linux binary hashes",
+      "Reviewed local Mac file independence versus native OS and archive-restore limitations"
+    ],
+    "unresolved_findings": "Native export template failures and two reproduced race wait failures remain explicitly reported; no source fix or all-pass claim."
+  },
+  "evidence_archive": "evidence.tar.gz",
+  "archive_sha256": "73581d89d634f27eed155a17f7a3a9622c625cb47c28177aa129ae7909b6f0f3",
+  "reviewed_at_commit": "3ed447d",
+  "baseline_snapshot": "source_integrity records the original check at e68d8e8; it is not the current working-tree status. The original report and all logs are preserved unchanged in evidence.tar.gz."
+}

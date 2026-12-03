@@ -1,0 +1,257 @@
+{
+  "status": "TARGETED_PASS_NATIVE_CI_PENDING",
+  "race_fix": {
+    "status": "TARGETED_NORMAL_RACE_AND_VET_PASS",
+    "scope": "Two reproducible race timing failures and test-harness error/deadline regressions; not a full product/native package acceptance.",
+    "source_input_record": "/workspace/vibereal-cloud-fixes-20261202/race/fixed-inputs-v1.json",
+    "diagnosis_record": "/workspace/vibereal-cloud-fixes-20261202/race/diagnosis.json",
+    "files": [
+      "internal/studio/jobs.go",
+      "internal/studio/authoring_runtime_test.go",
+      "internal/studio/game_ui_preview_test.go",
+      "internal/studio/desktop_packet_wait_test.go"
+    ],
+    "changes": {
+      "contact": "Readiness ends on first current-run packet parsed from actual validated host frame. Separate fixed40s readiness and fixed40s simulation phases; keep firstframe if target already reached; same run/level/epoch/revision guard; original contact/drop/private task assertions and cleanup unchanged. Total test allowance is now up to80s, previously40s combined.",
+      "ui": "Only explicitly requested admitted CPU operations with free job slots use unchanged product40s job timeout + existing5s transport allowance. Ordinary protocol responses and synchronous stale-preview rejection retain15s. Unexpected CPU notice/state/fatal/decode failures surface promptly; stale-preview notice correlation explicitly verified. Heartbeats never extend fixeddeadline; deadline interrupts blocked writes; quit/drain retain5s.",
+      "production": "Only existing40second enginejob literal extracted into named constant; no behavior or protocol change."
+    },
+    "observed_race": {
+      "contact_readiness_seconds": 20.966,
+      "contact_simulation_seconds": 28.512,
+      "contact_final_simulation_time": 0.733333333,
+      "ui_mesh_seconds": [
+        18.224,
+        17.661,
+        19.172
+      ]
+    },
+    "validation": [
+      {
+        "name": "original-normal-v1",
+        "argv": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "-run",
+          "^(TestAuthoringRuntimeContactOtherDropAndTaskCleanup|TestGameUIPreviewRealDesktopPipeOpenCommitUndo)$",
+          "./internal/studio"
+        ],
+        "cwd": "/workspace/vibereal/build/workspaces/game-ui",
+        "exit_code": 0,
+        "elapsed_seconds": 11.787,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/race/original-normal-v1.log",
+        "log_sha256": "f969541a31d134cd7a546fc142318e6c02cf12f637685c3226992e0878d838a2",
+        "tests_including_subtests": {
+          "pass": 2
+        },
+        "top_level_tests": [
+          {
+            "Test": "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+            "Action": "pass",
+            "Elapsed": 5.42
+          },
+          {
+            "Test": "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+            "Action": "pass",
+            "Elapsed": 5.2
+          }
+        ]
+      },
+      {
+        "name": "original-race-v1",
+        "argv": [
+          "go",
+          "test",
+          "-race",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "-run",
+          "^(TestAuthoringRuntimeContactOtherDropAndTaskCleanup|TestGameUIPreviewRealDesktopPipeOpenCommitUndo)$",
+          "./internal/studio"
+        ],
+        "cwd": "/workspace/vibereal/build/workspaces/game-ui",
+        "exit_code": 0,
+        "elapsed_seconds": 121.146,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/race/original-race-v1.log",
+        "log_sha256": "4ca13d417c0595794d6191f502cc04bc8f833c57f69885e3dc8979f7648a293f",
+        "tests_including_subtests": {
+          "pass": 2
+        },
+        "top_level_tests": [
+          {
+            "Test": "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+            "Action": "pass",
+            "Elapsed": 49.55
+          },
+          {
+            "Test": "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+            "Action": "pass",
+            "Elapsed": 59.03
+          }
+        ]
+      },
+      {
+        "name": "helper-race-v1",
+        "argv": [
+          "go",
+          "test",
+          "-race",
+          "-json",
+          "-count=1",
+          "-p",
+          "1",
+          "-run",
+          "^(TestAuthoringFrameWaitRejectsStaleFramesAndBoundsNoProgress|TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline)$",
+          "./internal/studio"
+        ],
+        "cwd": "/workspace/vibereal/build/workspaces/game-ui",
+        "exit_code": 0,
+        "elapsed_seconds": 2.326,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/race/helper-race-v1.log",
+        "log_sha256": "9663bca8ee93ceb957bdde46535d20dcd47346730c8d3debef7590faca8e6ea6",
+        "tests_including_subtests": {
+          "pass": 12
+        },
+        "top_level_tests": [
+          {
+            "Test": "TestAuthoringFrameWaitRejectsStaleFramesAndBoundsNoProgress",
+            "Action": "pass",
+            "Elapsed": 0.02
+          },
+          {
+            "Test": "TestDesktopPacketWaitReportsErrorsAndKeepsFixedDeadline",
+            "Action": "pass",
+            "Elapsed": 0.08
+          }
+        ]
+      },
+      {
+        "name": "vet-studio-v1",
+        "argv": [
+          "go",
+          "vet",
+          "./internal/studio"
+        ],
+        "cwd": "/workspace/vibereal/build/workspaces/game-ui",
+        "exit_code": 0,
+        "elapsed_seconds": 0.702,
+        "log": "/workspace/vibereal-cloud-fixes-20261202/race/vet-studio-v1.log",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "additional_validation": {
+      "helper_normal_log": "/workspace/vibereal-cloud-fixes-20261202/race/helper-normal-v1.log",
+      "helper_normal_passes_including_subtests": 12,
+      "git_diff_check": "PASS"
+    },
+    "independent_review": {
+      "reviewer": "/root/js_python_checks/mesh_runtime_diagnosis",
+      "scope": "Four changed files, complete entry/dataflow + wait/error/teardown contracts and targeted logs",
+      "result": "No actionable findings",
+      "verified": [
+        "No concurrent encoder/sequence access introduced",
+        "context deadline interrupts blocked heartbeat",
+        "normal completion stops interruption callback before cancel",
+        "expected notice accepted before unexpected notice check",
+        "stale preview error+notice correlation matches real production ordering",
+        "mesh failure state surfaced",
+        "Contact firstframe preserved and same run/visit checked",
+        "unchanged product deadlines and existing functional assertions",
+        "no full-suite/nativeGUI claim"
+      ]
+    },
+    "limitations": [
+      "Full suite beyond these failures not rerun by this agent",
+      "Native helper/template mismatch failures are handled separately",
+      "macOS/Windows native GUI/GPU not tested",
+      "Original failure logs remain failures and are preserved"
+    ]
+  },
+  "ci_guards": {
+    "status": "PASS",
+    "verified_at": "2026-12-02T11:19:03.377348+09:00",
+    "checkout_commit": "a94f068fe1d5579ad1ccdbc6e2c29a6061a3c851",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      ".github/scripts",
+      "-p",
+      "test_native_qa.py",
+      "-v"
+    ],
+    "cwd": "/workspace/vibereal",
+    "exit_code": 0,
+    "guard_tests": 15,
+    "workflow_validation": "PASS",
+    "log": "/workspace/vibereal-cloud-fixes-20261202/ci/guards-v2.log",
+    "log_sha256": "52182a9c1ca9690ac2e4904d585d742ae6e251f803f7ea64a62f6ebdd1651500",
+    "files_sha256": {
+      ".github/workflows/cloud-native-qa.yml": "673e9df3fcb5721e166ef4e1e15d4b095077163239b8c2699cb027ae93ea3769",
+      ".github/scripts/native_qa.py": "80520ca87b1e2c3639d87415e063eb3e2a738724eacbf8cace620ad820572d97",
+      ".github/scripts/test_native_qa.py": "081fc812971897ebf98820f85725a0fdeb7aae6015a5dd5fcfaf1cc87fabba6a"
+    },
+    "inputs_unchanged_during_verification": true,
+    "requested_final_change": {
+      "global_python_utf8": "1",
+      "placement": "Immediately after PYTHONDONTWRITEBYTECODE in workflow global env",
+      "scope": "UTF-8 environment setting only; no product or test assertion/deadline changes",
+      "already_present_at_start": true,
+      "additional_code_edits_this_pass": false
+    },
+    "actions": [
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+      "actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff",
+      "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+    ],
+    "prior_evidence_retained": [
+      "guards.log",
+      "result.json"
+    ],
+    "go_or_native_builds_run": false,
+    "committed_or_pushed": false
+  },
+  "limitations": [
+    "Original native export failures remain pending the real same-source Cloud macOS package and regression run.",
+    "Two original race failures pass after explicit harness budget alignment; product behavior and deadlines unchanged.",
+    "Original failure logs retained in ../cloud-baseline-20261202; diagnostics and fixed runs retained here.",
+    "No GUI/GPU or official release claim."
+  ],
+  "archive": "targeted-evidence.tar.gz",
+  "archive_sha256": "ac05d18dca9c1019fe4325bd24893c15af1519a0d3737bc4f620ae28ac30b33a",
+  "ci_guards_previous": {
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      ".github/scripts",
+      "-p",
+      "test_native_qa.py",
+      "-v"
+    ],
+    "cwd": "/workspace/vibereal",
+    "exit_code": 0,
+    "elapsed_seconds": 0.4,
+    "scope": "15 synthetic orchestration/provenance guard tests; not native build or runtime verification.",
+    "input_sha256": {
+      ".github/workflows/cloud-native-qa.yml": "673e9df3fcb5721e166ef4e1e15d4b095077163239b8c2699cb027ae93ea3769",
+      ".github/scripts/native_qa.py": "80520ca87b1e2c3639d87415e063eb3e2a738724eacbf8cace620ad820572d97",
+      ".github/scripts/test_native_qa.py": "081fc812971897ebf98820f85725a0fdeb7aae6015a5dd5fcfaf1cc87fabba6a"
+    },
+    "independent_review": "ci_review approved; parent findings for Windows path escapes and missing/mapped fixture guards were fixed and covered."
+  }
+}

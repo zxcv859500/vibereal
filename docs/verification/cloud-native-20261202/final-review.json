@@ -1,0 +1,271 @@
+{
+  "status": "APPROVED",
+  "reviewer": "/root/js_python_checks",
+  "secondary_reviewer": "/root/js_python_checks/mesh_runtime_diagnosis",
+  "reviewed_product_commit": "60c38635236f3e8d4124cebdcf2a83b3970f8b41",
+  "run_id": 46801037430,
+  "run_url": "https://github.com/zxcv859500/vibereal/actions/runs/46801037430",
+  "scope": "Independent read-only review of final CI raw evidence, archived integrity, product source correspondence and eight changed progress documents; only review JSON files were written.",
+  "findings": [],
+  "evidence": {
+    "archive": {
+      "members": 377,
+      "bytes": 821015,
+      "sha256": "2140b9fb69787e8d9093e1ea6295e30d2fe96cfac44918a46960c6a096e50c03",
+      "binary_zip_excluded": true
+    },
+    "commands": {
+      "macos": {
+        "commands": 11,
+        "logs": 22,
+        "all_pass_exit_zero": true
+      },
+      "windows": {
+        "commands": 11,
+        "logs": 22,
+        "all_pass_exit_zero": true
+      },
+      "linux": {
+        "commands": 18,
+        "logs": 36,
+        "all_pass_exit_zero": true
+      }
+    },
+    "verified_command_logs": 80,
+    "go": {
+      "macos": {
+        "pass": 33,
+        "skip": 0,
+        "fail": 0,
+        "started": 33,
+        "terminal": 33,
+        "packages": 2,
+        "duplicate_terminal": false
+      },
+      "windows": {
+        "pass": 172,
+        "skip": 0,
+        "fail": 0,
+        "started": 172,
+        "terminal": 172,
+        "packages": 1,
+        "duplicate_terminal": false
+      },
+      "normal": {
+        "pass": 2184,
+        "skip": 4,
+        "fail": 0,
+        "started": 2188,
+        "terminal": 2188,
+        "packages": 12,
+        "duplicate_terminal": false
+      },
+      "gameplayer": {
+        "pass": 2175,
+        "skip": 8,
+        "fail": 0,
+        "started": 2183,
+        "terminal": 2183,
+        "packages": 12,
+        "duplicate_terminal": false
+      },
+      "race": {
+        "pass": 2184,
+        "skip": 4,
+        "fail": 0,
+        "started": 2188,
+        "terminal": 2188,
+        "packages": 12,
+        "duplicate_terminal": false
+      }
+    },
+    "normal_race_exact_test_status_match": true,
+    "previous_comparison": {
+      "normal": {
+        "old_events": 2099,
+        "added_exact_approved_pass_events": 89,
+        "removed": 0,
+        "status_changed": 0,
+        "approved_reference_sha256": "51dd8243b966268392791733ab2b249b8f24f54bc536478130d186b0cb1569bd"
+      },
+      "gameplayer": {
+        "old_events": 2094,
+        "added_exact_approved_pass_events": 89,
+        "removed": 0,
+        "status_changed": 0,
+        "approved_reference_sha256": "b645f543b840687692442c91a8125cc857e93c3f783ee27ef34cf3b9fc3c78c1"
+      }
+    },
+    "node": {
+      "tests": 376,
+      "pass": 376,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "python": {
+      "suites": {
+        "python-packaging-workflow": 16,
+        "python-windows-version-resources": 9,
+        "python-game-ui-package-fixture": 2,
+        "python-native-export-cli-fixture": 7,
+        "python-native-release-export-fixture": 10,
+        "python-native-pipe-fixture": 4,
+        "python-native-pipe-runtime-fixture": 4,
+        "python-release-capabilities": 16
+      },
+      "total": 68
+    },
+    "github": {
+      "run": 46801037430,
+      "jobs": 4,
+      "all_completed_success": true,
+      "artifacts_verified": [
+        {
+          "id": 15568762775,
+          "name": "native-linux-evidence",
+          "bytes": 482111,
+          "sha256": "b587f4772322dba07fc2c5de878376d3e33cbcca03fb3defe9bd812efb45ddf7"
+        },
+        {
+          "id": 15567056317,
+          "name": "native-windows-evidence",
+          "bytes": 141571494,
+          "sha256": "6c35151bbdae29f7c6a29fb4e745825fcd91890cc0c7c46ff5299b00e0ea66a2"
+        },
+        {
+          "id": 15565898285,
+          "name": "native-package",
+          "bytes": 425332186,
+          "sha256": "1e6c4ea6d54efbff6f228f1f75f86fdc666a370993ac1e66160461c6948fc60b"
+        },
+        {
+          "id": 15565719436,
+          "name": "native-macos-evidence",
+          "bytes": 490527634,
+          "sha256": "ba79f181705925c6a8faa6bccb4f24e028eef0eedc5541c200ee08981fa57794"
+        }
+      ]
+    },
+    "verifiers": {
+      "root-verification-tools/verify-final-raw.py": "cfc9dbe6b52c27001fe448dac453759a1af0566aecf8bd73d84d7e4f44201a0e",
+      "root-verification-tools/archive-final-evidence.py": "58b43c6a6624c205f4c405dc2943c597191cf7b5faa48099c2b19c3a7d557670"
+    },
+    "source_scope": {
+      "commit": "60c38635236f3e8d4124cebdcf2a83b3970f8b41",
+      "actual_macos_cpu": true,
+      "actual_windows_x64_cpu": true,
+      "windows_arm64": "compile/static only",
+      "gui_gpu_official_release_claim": false,
+      "package_provenance_present": true
+    },
+    "status": "PASS",
+    "issues": [],
+    "artifact_to_archived_text_linkage": {
+      "macos": {
+        "archive_text_files_compared_to_original_zip": 200,
+        "complete_acceptance_stream_files": 104
+      },
+      "windows": {
+        "archive_text_files_compared_to_original_zip": 114,
+        "complete_acceptance_stream_files": 72
+      },
+      "linux": {
+        "archive_text_files_compared_to_original_zip": 39,
+        "complete_acceptance_stream_files": 0
+      }
+    },
+    "acceptance_child_log_index_verified": 176,
+    "all_archived_selected_source_files_match_current_source": true
+  },
+  "source_and_documents": {
+    "source_input_count": 639,
+    "source_input_mismatches": [],
+    "restored_files": 677,
+    "restored_hash_size_mode_mismatches": [],
+    "restore_missing": [],
+    "restore_extra": [],
+    "source_commit": "60c38635236f3e8d4124cebdcf2a83b3970f8b41",
+    "documents_sha256": {
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md": "a9e95c1466990003c0e28f39511d4e4571dc923d9abdbf4fe09069e6ef4313a2",
+      "docs/CLOUD-HANDOFF.ko.md": "5bbb41f1a71571254e09625c40788dfcbb01b0323ff63d03658f8a2453e3ebdb",
+      "docs/CLOUD-MIGRATION.ko.md": "c7215d6e1b024f22656b8a5fdfb15cb2f0a70bcc2da9599c7e9a3bb090974c22",
+      "docs/CLOUD-NATIVE-QA.ko.md": "ab26fb6a3388bcf221e6c697309408d12f6366aa474a23f6fa199a5c73d77993",
+      "docs/CODE-REVIEW.ko.md": "651f77dc53c1e9545538f99e7a6402363f0662c9a16201e41eaee8ee2cc6861a",
+      "docs/PLAN-REVIEW.ko.md": "067f13e3f2848d041236975baec7945199d17f73b1bc41e989d45fc216a883b4",
+      "docs/REMAINING-WORK.ko.md": "00cd83625cba4268bbe0683e06c4a19ba92ddd1ede389602ead1b10fe1fbe824",
+      "docs/ROADMAP.ko.md": "b7c81caa3cde29ce46f962302874de8db7889560f17feddb0c5b3f1eb5e73589"
+    },
+    "evidence_links": [
+      {
+        "document": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/cloud-native-20261202/final-run.json",
+        "exists": true
+      },
+      {
+        "document": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/cloud-native-20261202/intermediate-run.json",
+        "exists": true
+      },
+      {
+        "document": "docs/CLOUD-NATIVE-QA.ko.md",
+        "target": "verification/cloud-native-20261202/final-run.json",
+        "exists": true
+      },
+      {
+        "document": "docs/CLOUD-NATIVE-QA.ko.md",
+        "target": "verification/cloud-native-20261202/intermediate-run.json",
+        "exists": true
+      },
+      {
+        "document": "docs/CODE-REVIEW.ko.md",
+        "target": "verification/cloud-native-20261202/final-run.json",
+        "exists": true
+      }
+    ]
+  },
+  "document_consistency": {
+    "status": "PASS",
+    "document_count": 8,
+    "local_links_and_anchors": 11,
+    "table_lines_unchanged": true,
+    "contract_copies_identical": true,
+    "product_diff_since_60c": [],
+    "errors": [],
+    "root_document_check_sha256": "fdd7abc7d4e2eb4e8bba380164ac6c267912c7bb9dff7df74d2a3b480e88f35e"
+  },
+  "prose_review": {
+    "final_pass_scoped_to": "Same-source QA package; macOS package/static/native CPU acceptance, Windows x64 CPU acceptance, full Linux normal/gameplayer/race/vet/Node/Python.",
+    "first_failed_and_intermediate_cancelled_runs_preserved": true,
+    "intermediate_race_not_counted_as_success": true,
+    "unchanged_103_work_item_tables": true,
+    "project_04_full_save_restore_incomplete": true,
+    "content_fingerprint_pure_foundation_not_host_or_slot_integration": true,
+    "authored_compiler_origin_mapping_design_only": true,
+    "cloud_only_no_user_mac_dependency": true,
+    "gui_gpu_supported_device_and_official_release_not_claimed": true,
+    "windows_arm64_compile_static_only": true,
+    "original_embedded_assets_and_separate_qa_package_distinguished": true,
+    "large_executables_excluded_and_artifact_expiry_rebuild_limit_disclosed": true
+  },
+  "acceptance_report_recount": {
+    "macos": {
+      "cli": 34,
+      "release": 8,
+      "closed_stream": 3,
+      "ui13_admission_rejection": 3
+    },
+    "windows": {
+      "cli": 33,
+      "closed_stream": 3
+    }
+  },
+  "limitations": [
+    "No Go tests, product execution, commits or pushes were performed by this review.",
+    "This review does not assert GUI/GPU, all supported devices, Windows ARM64 execution, publisher signing/notarization or full checkpoint/restore acceptance.",
+    "Final approval applies to the recorded document hashes and exact final evidence archive; later documentation-only commit/guard behavior requires its own confirmation."
+  ],
+  "child_review_file": "/workspace/vibereal-cloud-ci-20261202/final-closeout-evidence-child-review.json",
+  "child_review_sha256": "a5b278ddb2586d72079b813e189c600e71d8f4a28eddc55fb4e32a6660af6a1c"
+}
