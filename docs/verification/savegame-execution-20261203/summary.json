@@ -1,0 +1,738 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "base_commit": "1281771cec08bdaf7481697621edf8953fc46050",
+  "branch": "codex/savegame-execution-origins",
+  "scope": "Internal runtime execution provenance; UI binding, root/body/callsite positions and typed instance context. No checkpoint restore or execution admission change.",
+  "node": {
+    "baseline": 376,
+    "final": 386,
+    "added": [
+      "UI-generated signals start world rule roots and preserve deferred start, payload and world action dialect",
+      "a tween retains its executed branch location separately from the next cursor and releases it on completion or cancellation",
+      "actual UI and Simulation retain screen/node identity for identical compiled bodies without replaying rejected input",
+      "binding is atomic and one-time, empty bindings are final, and omitted origins remain compatible",
+      "bound UI origins do not promote old world terminal semantics or change FIFO rule order",
+      "input and returned origin metadata are owned and never become visit snapshot state",
+      "invalid UI origin or body is rejected before changing or cancelling an already waiting world flow",
+      "named task replacement keeps the new UI root and fork callsite while deferred work waits for a real tick",
+      "nested UI branches and level/project calls retain distinct bodies and caller positions across wait",
+      "program rule and local function bodies retain program identity while a shared callee keeps instance context"
+    ],
+    "removed": [],
+    "fail": 0,
+    "skip": 0
+  },
+  "go": {
+    "normal": 10,
+    "race": 10,
+    "gameplayer": 10,
+    "fail": 0,
+    "skip": 0,
+    "same_test_identities": true,
+    "vet": "PASS"
+  },
+  "preservation": {
+    "baseline_files": 678,
+    "unchanged_original_files": 672,
+    "changed_original_files": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "build/workspaces/game-ui/internal/enginechild/game_ui_runtime_test.go",
+      "build/workspaces/game-ui/web/game-ui/runtime.js",
+      "build/workspaces/game-ui/web/runtime/behavior.js",
+      "build/workspaces/game-ui/web/runtime/simulation.js"
+    ],
+    "new_test": "tests/execution-origins.test.cjs"
+  },
+  "findings": [
+    "Missing array length comparison accepted trailing holes; red preserved and fixed before execution.",
+    "Internal context tuple was returned instead of typed actor reference; initial10-test run9pass/1fail preserved and fixed.",
+    "The program continuation observation was corrected from two physics ticks to one fixedStep, so the shared wait remains observable."
+  ],
+  "limitations": [
+    "Not persistent checkpoint data: values/queues/timers/physics and restore remain.",
+    "Existing origin-less dispatch remains root:null; legacy world level comes from trusted UI registration, not separate host proof.",
+    "File15/UI13 restrictions and official included binaries remain unchanged.",
+    "Full remote same-source CI, native GUI/GPU and supported-device acceptance are separate."
+  ],
+  "inputs": {
+    "web/runtime/behavior.js": {
+      "bytes": 60101,
+      "sha256": "c16a96d3ff26d7e15e244169fc013c7865482af546d11af024372cf07ce22b6f"
+    },
+    "web/runtime/simulation.js": {
+      "bytes": 49479,
+      "sha256": "8d602e5fac13e0470ef2cd79d2302d6fca7771be407f092405af4f6fb3c59d13"
+    },
+    "web/game-ui/runtime.js": {
+      "bytes": 14130,
+      "sha256": "057a0fde85414ee70f3c5f20d316a2b08981a4646602fe5b54325e1ba65a16e8"
+    },
+    "tests/execution-origins.test.cjs": {
+      "bytes": 17756,
+      "sha256": "9a1a676a755f0ccb0be89b1031508fc6ca1528c2ac6bc0e2163c5af0928532e6"
+    },
+    "internal/enginechild/game_ui_runtime_test.go": {
+      "bytes": 6803,
+      "sha256": "06682c531e7b74bbe07674493ff530968c91c7b6fac3bf8ef158a5ee6cfad522"
+    }
+  },
+  "results": {
+    "go-ui-origin-race": {
+      "name": "go-ui-origin-race",
+      "exit_code": 0,
+      "elapsed_seconds": 13.726,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-race.stdout.log",
+          "bytes": 9563,
+          "sha256": "ddef0b01c53e0c5f89aad2fe02fed3962f9d7024a5df2e8f7d818786b8c9a7ba"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-race.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 10,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "go-ui-vm-v1": {
+      "name": "go-ui-vm-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 3.225,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-vm-v1.stdout.log",
+          "bytes": 9551,
+          "sha256": "af31f0f81e7fb90cce66ae3f2fa63e1319ff98dc5200501cde5252839715500a"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-vm-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 10,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "node-baseline": {
+      "name": "node-baseline",
+      "exit_code": 0,
+      "elapsed_seconds": 5.201,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-baseline.stdout.log",
+          "bytes": 42704,
+          "sha256": "1018b9f9b5c0ff49d1a6aaadb376dca5287b7fb42c9f9cc7f8f434805cfefce2"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-baseline.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-vet-final": {
+      "name": "go-vet-final",
+      "exit_code": 0,
+      "elapsed_seconds": 0.321,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-vet-final.stdout.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-vet-final.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "node-origins-v1": {
+      "name": "node-origins-v1",
+      "exit_code": 1,
+      "elapsed_seconds": 0.23,
+      "status": "FAIL",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-origins-v1.stdout.log",
+          "bytes": 2558,
+          "sha256": "a7f803d0b2198d4fff6d1c61b39cf693cb46ec7ee03c6c945e30a735913475f3"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-origins-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "node-origins-v2": {
+      "name": "node-origins-v2",
+      "exit_code": 0,
+      "elapsed_seconds": 0.253,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-origins-v2.stdout.log",
+          "bytes": 1310,
+          "sha256": "403b19175a492c3282f284f8edf17da83e5a9f390c88ca2203a1a7d85d0f2d92"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-origins-v2.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "node-full-final": {
+      "name": "node-full-final",
+      "exit_code": 0,
+      "elapsed_seconds": 5.562,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-full-final.stdout.log",
+          "bytes": 43913,
+          "sha256": "e997e64cd34bc51b06010f88ab3eadc03ddfb6336e0210ac45235d90e64ed1f7"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-full-final.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-ui-origin-final": {
+      "name": "go-ui-origin-final",
+      "exit_code": 0,
+      "elapsed_seconds": 2.115,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-final.stdout.log",
+          "bytes": 9548,
+          "sha256": "6a59a4df6f4c461c69364d7ccbfe7a24dff8f2f2c42515641598e433700b69db"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-final.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 10,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "node-existing-v1": {
+      "name": "node-existing-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 1.859,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-existing-v1.stdout.log",
+          "bytes": 11179,
+          "sha256": "f165f659d09c3417edd9df7269431926372cfe868528c857f09fd11a6eb949da"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/node-existing-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-ui-origin-v2": {
+      "name": "go-ui-origin-v2",
+      "exit_code": 0,
+      "elapsed_seconds": 2.373,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-v2.stdout.log",
+          "bytes": 9549,
+          "sha256": "e9f5570138845018c91c17eaaea5c0b34df6d6174909e9c3ee604036b044afe7"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-v2.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 10,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "go-ui-origin-gameplayer": {
+      "name": "go-ui-origin-gameplayer",
+      "exit_code": 0,
+      "elapsed_seconds": 2.136,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-gameplayer.stdout.log",
+          "bytes": 9552,
+          "sha256": "8c9a06ed50669f254968ead7fac257645de0952e5b3a183f01f6a65c08d259dc"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/go-ui-origin-gameplayer.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 10,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "sparse-origin-green": {
+      "name": "sparse-origin-green",
+      "exit_code": 0,
+      "elapsed_seconds": 0.038,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/sparse-origin-green.stdout.log",
+          "bytes": 58,
+          "sha256": "033213c1b5f461ef3c8678437c4d66cfbd4f87e6af8b08f1b26e6fe600ceff25"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/sparse-origin-green.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "sparse-origin-red": {
+      "name": "sparse-origin-red",
+      "exit_code": 1,
+      "elapsed_seconds": 0.056,
+      "status": "FAIL",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/sparse-origin-red.stdout.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-execution-20261203/checks/sparse-origin-red.stderr.log",
+          "bytes": 888,
+          "sha256": "8044c0715a9200616bb346bb9be40f7d4bfc94e126eab54e55db60b909aa1fac"
+        }
+      }
+    }
+  },
+  "code_plan_review": "code-plan-review.json (inside archive)",
+  "test_author_report": "execution-origins-test-report.json (inside archive)",
+  "archive": "targeted-evidence.tar.gz",
+  "archive_bytes": 125648,
+  "archive_sha256": "f76cf798a06c0cba5a8b488907ab30ed89fe745d168dc2e7ddfd930a509faff2",
+  "files": [
+    {
+      "path": "archive-evidence.py",
+      "bytes": 6732,
+      "sha256": "fb21f5c5a57ce64afc58ede256ac5aaefec208c02da3e8af59b9ba90425fa031"
+    },
+    {
+      "path": "baseline-inputs.json",
+      "bytes": 122472,
+      "sha256": "53628218e8ade54d46db02abe32a8c56d997333550ab76d2ef7fb2202cb26605"
+    },
+    {
+      "path": "checks/go-ui-origin-final.command.json",
+      "bytes": 1406,
+      "sha256": "d0c1406dea4e19eca8ca75c409854bf6c25bceb99f17f870858cf172e82b1feb"
+    },
+    {
+      "path": "checks/go-ui-origin-final.result.json",
+      "bytes": 1019,
+      "sha256": "ec1ef6142b9cf9ac7a9b1a54f5d2e2359b101b89bda1c7dd3a90c7cf586d4614"
+    },
+    {
+      "path": "checks/go-ui-origin-final.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/go-ui-origin-final.stdout.log",
+      "bytes": 9548,
+      "sha256": "6a59a4df6f4c461c69364d7ccbfe7a24dff8f2f2c42515641598e433700b69db"
+    },
+    {
+      "path": "checks/go-ui-origin-gameplayer.command.json",
+      "bytes": 1437,
+      "sha256": "f814254c6b8a320ff3cc9a0b15a96e01de58834be41afc2c7d3d170fb8cd26b1"
+    },
+    {
+      "path": "checks/go-ui-origin-gameplayer.result.json",
+      "bytes": 1034,
+      "sha256": "dd2f872d81d282f4458059c3665916de8445079dfce55e2cd3083da1b963b489"
+    },
+    {
+      "path": "checks/go-ui-origin-gameplayer.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/go-ui-origin-gameplayer.stdout.log",
+      "bytes": 9552,
+      "sha256": "8c9a06ed50669f254968ead7fac257645de0952e5b3a183f01f6a65c08d259dc"
+    },
+    {
+      "path": "checks/go-ui-origin-race.command.json",
+      "bytes": 1419,
+      "sha256": "6497c81ad78235bd7683e699b0b40056fbde397445f858db5ee568bce9ed4624"
+    },
+    {
+      "path": "checks/go-ui-origin-race.result.json",
+      "bytes": 1017,
+      "sha256": "9a89658bb9fc8f34e894e0985202dbc6b3f42bfac32d9b65cc8a8f063bce8a8a"
+    },
+    {
+      "path": "checks/go-ui-origin-race.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/go-ui-origin-race.stdout.log",
+      "bytes": 9563,
+      "sha256": "ddef0b01c53e0c5f89aad2fe02fed3962f9d7024a5df2e8f7d818786b8c9a7ba"
+    },
+    {
+      "path": "checks/go-ui-origin-v2.command.json",
+      "bytes": 626,
+      "sha256": "fa19ee05bc55ba859dd33c72732f76dc9a3cbfdda3ed965d1e01085cfd1f03ea"
+    },
+    {
+      "path": "checks/go-ui-origin-v2.result.json",
+      "bytes": 1010,
+      "sha256": "46b571d9ae59882c89dd527f4081cf030be168f9f8975d6c706dbbb011f5bc35"
+    },
+    {
+      "path": "checks/go-ui-origin-v2.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/go-ui-origin-v2.stdout.log",
+      "bytes": 9549,
+      "sha256": "e9f5570138845018c91c17eaaea5c0b34df6d6174909e9c3ee604036b044afe7"
+    },
+    {
+      "path": "checks/go-ui-vm-v1.command.json",
+      "bytes": 626,
+      "sha256": "46e6ba8e938dd6c77e2330fa01c309b373dd4b5773c9a0c7512672c3de34621a"
+    },
+    {
+      "path": "checks/go-ui-vm-v1.result.json",
+      "bytes": 998,
+      "sha256": "f3e8aad74a6b46950a24668a0068283a405e932e565c37687f2e513c67244208"
+    },
+    {
+      "path": "checks/go-ui-vm-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/go-ui-vm-v1.stdout.log",
+      "bytes": 9551,
+      "sha256": "af31f0f81e7fb90cce66ae3f2fa63e1319ff98dc5200501cde5252839715500a"
+    },
+    {
+      "path": "checks/go-vet-final.command.json",
+      "bytes": 1184,
+      "sha256": "a8ef359956340c56ed7d27204a96c4f9c69b714321c63f74af4a2ee9c8bff2da"
+    },
+    {
+      "path": "checks/go-vet-final.result.json",
+      "bytes": 551,
+      "sha256": "8a9c6c658e1af2f1c5a4d3763a44209bb1fdd9a0548e0465f7c55c1b9509ef24"
+    },
+    {
+      "path": "checks/go-vet-final.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/go-vet-final.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/node-baseline.command.json",
+      "bytes": 1400,
+      "sha256": "9dfcc466cc8db89d49d564f4e483ad1fb67e730b6908e2e5a226eafea6cbaae7"
+    },
+    {
+      "path": "checks/node-baseline.result.json",
+      "bytes": 558,
+      "sha256": "105231edc489e3f5514949ade33c88b97444fe0dfae938791402a468f33e0da2"
+    },
+    {
+      "path": "checks/node-baseline.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/node-baseline.stdout.log",
+      "bytes": 42704,
+      "sha256": "1018b9f9b5c0ff49d1a6aaadb376dca5287b7fb42c9f9cc7f8f434805cfefce2"
+    },
+    {
+      "path": "checks/node-existing-v1.command.json",
+      "bytes": 581,
+      "sha256": "9e9207139b6beb245cd75f9cea1663db417ff4e8176aa51420813f81fa3eaeef"
+    },
+    {
+      "path": "checks/node-existing-v1.result.json",
+      "bytes": 567,
+      "sha256": "cac59c92897ad110dfdb4f643fccf7573f0fbe6fc80b2a5f7053ced430a3f980"
+    },
+    {
+      "path": "checks/node-existing-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/node-existing-v1.stdout.log",
+      "bytes": 11179,
+      "sha256": "f165f659d09c3417edd9df7269431926372cfe868528c857f09fd11a6eb949da"
+    },
+    {
+      "path": "checks/node-full-final.command.json",
+      "bytes": 2221,
+      "sha256": "5eae63f048a1d668068fd40e1c9d5683dcc64a26afd5ca215e23ac807182e9fa"
+    },
+    {
+      "path": "checks/node-full-final.result.json",
+      "bytes": 564,
+      "sha256": "a02c0916e2e2d522996df8952c10a16002d375596f5aafadc969d9b9ea2336da"
+    },
+    {
+      "path": "checks/node-full-final.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/node-full-final.stdout.log",
+      "bytes": 43913,
+      "sha256": "e997e64cd34bc51b06010f88ab3eadc03ddfb6336e0210ac45235d90e64ed1f7"
+    },
+    {
+      "path": "checks/node-origins-v1.command.json",
+      "bytes": 373,
+      "sha256": "0f122c3027296461156aa25818d1169bf5e60c6f699da5a64de45d101b662f5d"
+    },
+    {
+      "path": "checks/node-origins-v1.result.json",
+      "bytes": 562,
+      "sha256": "dd2f609414cc2d231362a05d5b6a7edda0f49449e1cedbb5a53733e59253fd17"
+    },
+    {
+      "path": "checks/node-origins-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/node-origins-v1.stdout.log",
+      "bytes": 2558,
+      "sha256": "a7f803d0b2198d4fff6d1c61b39cf693cb46ec7ee03c6c945e30a735913475f3"
+    },
+    {
+      "path": "checks/node-origins-v2.command.json",
+      "bytes": 375,
+      "sha256": "fc9c5561a985701c646198b84a9dd11959457c86e2b3be6befb6d50e91b10b9c"
+    },
+    {
+      "path": "checks/node-origins-v2.result.json",
+      "bytes": 563,
+      "sha256": "28283627fd807a639cde25a4bccda4c016da9321bbc15562463bb16a0687f75f"
+    },
+    {
+      "path": "checks/node-origins-v2.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/node-origins-v2.stdout.log",
+      "bytes": 1310,
+      "sha256": "403b19175a492c3282f284f8edf17da83e5a9f390c88ca2203a1a7d85d0f2d92"
+    },
+    {
+      "path": "checks/sparse-origin-green.command.json",
+      "bytes": 404,
+      "sha256": "8f2c6404117596042473297b8413bc759a8d0d4f669bb3e6f3b9325805642555"
+    },
+    {
+      "path": "checks/sparse-origin-green.result.json",
+      "bytes": 573,
+      "sha256": "edf874b6dfbdba530dffa17568da558e445db6e5bd4bb3ffeb5e36e3e96fa4c0"
+    },
+    {
+      "path": "checks/sparse-origin-green.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/sparse-origin-green.stdout.log",
+      "bytes": 58,
+      "sha256": "033213c1b5f461ef3c8678437c4d66cfbd4f87e6af8b08f1b26e6fe600ceff25"
+    },
+    {
+      "path": "checks/sparse-origin-red.command.json",
+      "bytes": 403,
+      "sha256": "082885ae0a218163e1d6bd8c4aa5f60bd8f11d703289f7a0028e5213da0edd0a"
+    },
+    {
+      "path": "checks/sparse-origin-red.result.json",
+      "bytes": 568,
+      "sha256": "0b41d69efb965e35484f0bc615fa3b490bfb43e8859a678fde3d393de6992e5a"
+    },
+    {
+      "path": "checks/sparse-origin-red.stderr.log",
+      "bytes": 888,
+      "sha256": "8044c0715a9200616bb346bb9be40f7d4bfc94e126eab54e55db60b909aa1fac"
+    },
+    {
+      "path": "checks/sparse-origin-red.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "code-plan-review.json",
+      "bytes": 5645,
+      "sha256": "2b7fddedae0306d9cf3911c95c9ab67a6dbcab75af56c13066daa1a7d453d17f"
+    },
+    {
+      "path": "execution-origins-test-report.json",
+      "bytes": 3353,
+      "sha256": "e2da4149f943970528f1604ccddcc5fcddd6867eb8ac7190838e7698094ae74f"
+    },
+    {
+      "path": "final-source-inputs.json",
+      "bytes": 718,
+      "sha256": "858510f20d49ca1d912f842bbb0b8c6a0e5fc6380b7a03a13cb2e53601b4fd35"
+    },
+    {
+      "path": "inputs/internal/enginechild/game_ui_runtime_test.go",
+      "bytes": 6803,
+      "sha256": "06682c531e7b74bbe07674493ff530968c91c7b6fac3bf8ef158a5ee6cfad522"
+    },
+    {
+      "path": "inputs/tests/execution-origins.test.cjs",
+      "bytes": 17756,
+      "sha256": "9a1a676a755f0ccb0be89b1031508fc6ca1528c2ac6bc0e2163c5af0928532e6"
+    },
+    {
+      "path": "inputs/web/game-ui/runtime.js",
+      "bytes": 14130,
+      "sha256": "057a0fde85414ee70f3c5f20d316a2b08981a4646602fe5b54325e1ba65a16e8"
+    },
+    {
+      "path": "inputs/web/runtime/behavior.js",
+      "bytes": 60101,
+      "sha256": "c16a96d3ff26d7e15e244169fc013c7865482af546d11af024372cf07ce22b6f"
+    },
+    {
+      "path": "inputs/web/runtime/simulation.js",
+      "bytes": 49479,
+      "sha256": "8d602e5fac13e0470ef2cd79d2302d6fca7771be407f092405af4f6fb3c59d13"
+    },
+    {
+      "path": "origin-hole-regression.cjs",
+      "bytes": 846,
+      "sha256": "dbec2c50014ac3bf128322f247f75ce3e6d6b0090489ff9d765fdc5a76dc0983"
+    },
+    {
+      "path": "run-check.py",
+      "bytes": 3703,
+      "sha256": "6dcbab144fcd84b6a4d116c5aa76f5240e9264458db0f49001ab950788a555ba"
+    }
+  ]
+}

@@ -71,7 +71,7 @@
       const {compiledActions,...visual}=config;catalog=visual;
     }
     if(bytes(catalog)>8*1024*1024)fail('catalog exceeds 8 MiB');
-    for(const method of ['start','isStarted','input','advance','snapshot','dispatch','validateActions','dispose'])if(typeof world?.[method]!=='function')fail('world adapter missing '+method);
+    for(const method of ['start','isStarted','input','advance','snapshot','dispatch','validateActions','bindUIActions','dispose'])if(typeof world?.[method]!=='function')fail('world adapter missing '+method);
     if(world.isStarted())fail('world must defer start before UI initialization');
     const data=copy(config),ui=data.ui;
     if(own(data,'compiledActions')){
@@ -92,6 +92,7 @@
     let frame=0,processedSeq=0,transition=null,failure=null,disposed=false,viewport=null;
     let history=new Map(),historyBytes=0,receipts=new Map();
     let held={keys:[],jump:0,interact:0,paused:false};
+    world.bindUIActions(data.levelId,ui.screens.filter(applicable).flatMap(screen=>screen.nodes.filter(node=>node.onClick?.kind==='actions').map(node=>({screenId:screen.id,nodeId:node.id,actions:node.onClick.actions}))));
     if(phase!=='title')world.start();
 
     function live(){if(disposed)fail('visit is disposed');}
@@ -182,7 +183,7 @@
       if(!reason)try {
         if(action.kind==='intent'){reason=intent(action.intent);if(transition)status='transition';}
         else {
-          world.dispatch(copy(action.actions));
+          world.dispatch(copy(action.actions),{levelId:data.levelId,screenId:command.screenId,nodeId:command.nodeId});
           const portal=world.snapshot().portal;
           if(portal){transition={intent:'portal',seq:processedSeq+1,portal:copy(portal)};status='transition';release();}
         }

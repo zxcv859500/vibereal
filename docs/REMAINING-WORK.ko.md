@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-03 · 다음 세이브게임 연결:** UI 실행 출처와 중첩 함수·분기의 실행 위치를 내부 런타임에 보존했다. [검증 기록](verification/savegame-execution-20261203/summary.json). 객체 세대·삭제 참조의 후보 검증, 전체 체크포인트·새 VM 복원, 플레이어·슬롯 연결은 계속 남아 있다. 전체103개 작업과 PROJECT-04 완료 기준은 유지한다.
+
 > **2026-12-03 · 출처 기반 구현:** 검증된 원본 문서·지문·컴파일 결과와 작성 출처 대응을 묶는 준비 API와 본문 구조 검사를 추가했다. [대상 일반/race/gameplayer293개씩·vet·이전 출력16개 대조](verification/savegame-origin-20261203/summary.json)와 새 제품 `8ec5f1f`의 [같은 소스 전체 CI](verification/savegame-origin-20261203/final-run.json)를 통과했다. 전체 이어 하기·슬롯 화면·GUI/GPU/지원 기기 인수는 남아 있다.
 
 > **12월2일 Cloud 후속 검증:** 최초 실패 수정과 콘텐츠 지문 v1을 포함한 제품 commit `60c3863`의 최종 같은 소스 QA가 원격 Mac 패키징·CPU 인수, 실제 Windows x64 및 Linux 일반·gameplayer·race·vet·Node·Python에서 통과했다. [직접 검증 근거](CLOUD-HANDOFF.ko.md). 당시 다음 구현은 컴파일 결과의 작성 출처 매핑이었으며, 전체 체크포인트·복원·슬롯 화면과 GUI/GPU·지원 기기 인수는 남아 있다. PROJECT-04 전체 이어 하기는 계속 진행 중이다.

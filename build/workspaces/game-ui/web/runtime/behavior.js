@@ -201,6 +201,46 @@
     const records=new Set(),named=new Map(),channels=new Map();
     let clock=0,tickID=0,sequence=0,currentFlow=null;
     let previousTriggerPairs=new Map(),previousContactPairs=new Map();
+    // Level-local addresses match the compiler's body namespaces. Execution
+    // context/dialect remain separate: a project function can run for a prefab
+    // instance or a legacy caller without becoming that caller's code body.
+    let originLevelId=lifecycle?.snapshot?.().levelId??null,uiRoots=null;
+    const originIdentifier=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,64}(?![\s\S])/.test(v);
+    const bodyAddress=(container,containerId,kind,id)=>({container,...(containerId?{containerId}:{}),kind,id});
+    function contextBody(kind,id,context=null){
+      return context===null?bodyAddress('world','',kind,id):bodyAddress('program',instanceFor(context).program.id,kind,id);
+    }
+    function bindUIActions(levelId,entries){
+      if(uiRoots!==null||sequence!==0)throw new Error('UI 실행 출처는 실행 전에 한 번만 연결할 수 있습니다.');
+      if(!originIdentifier(levelId)||(originLevelId!==null&&originLevelId!==levelId))throw new Error('UI 실행 출처 레벨이 다릅니다.');
+      if(!Array.isArray(entries)||entries.length>512)throw new Error('UI 실행 출처 목록을 확인하세요.');
+      const pending=new Map();
+      for(const entry of entries){
+        shape(entry,['screenId','nodeId','actions']);
+        if(!originIdentifier(entry.screenId)||!originIdentifier(entry.nodeId)||!Array.isArray(entry.actions)||entry.actions.length<1||entry.actions.length>16)throw new Error('UI 실행 출처 본문을 확인하세요.');
+        const key=JSON.stringify([entry.screenId,entry.nodeId]);
+        if(pending.has(key))throw new Error('중복된 UI 실행 출처입니다.');
+        pending.set(key,{body:bodyAddress('ui',entry.screenId,'uiAction',entry.nodeId),actions:copy(entry.actions)});
+      }
+      // Commit only after every root and its owned body have been prepared.
+      originLevelId=levelId;uiRoots=pending;
+    }
+    function uiBody(actions,origin){
+      if(origin===undefined)return null; // Existing internal unbound dispatch.
+      shape(origin,['levelId','screenId','nodeId']);
+      if(![origin.levelId,origin.screenId,origin.nodeId].every(originIdentifier))throw new Error('UI 실행 출처 식별자를 확인하세요.');
+      const entry=uiRoots?.get(JSON.stringify([origin.screenId,origin.nodeId]));
+      if(origin.levelId!==originLevelId||!entry||!sameBody(actions,entry.actions))throw new Error('UI 실행 출처와 등록된 본문이 다릅니다.');
+      return entry.body;
+    }
+    function sameBody(value,expected){
+      if(value===expected)return true;
+      if(!value||!expected||typeof value!=='object'||typeof expected!=='object'||Array.isArray(value)!==Array.isArray(expected))return false;
+      if(Array.isArray(value)&&value.length!==expected.length)return false;
+      if(!Array.isArray(value)&&![Object.prototype,null].includes(Object.getPrototypeOf(value)))return false;
+      const keys=Object.keys(expected);
+      return Object.keys(value).length===keys.length&&keys.every(key=>own(value,key)&&sameBody(value[key],expected[key]));
+    }
     const taskKey=(id,name)=>JSON.stringify([id,name]);
     const names=flow=>flow.calls.map(frame=>frame.name);
     function cancel(flow){
@@ -216,8 +256,8 @@
       if(records.size-(replacing&&records.has(replacing)?1:0)>=128)throw new Error('보관하는 행동 흐름은 128개까지입니다.');
       records.add(flow);
     }
-    function fresh(rule,event,context=null){return {rule,event,context,stack:[],calls:[],cancelled:false,order:++sequence,...(lifecycle&&event?.sourceRef?{owner:actorReference(event.sourceRef)}:{})};}
-    function pushBlock(flow,actions,event,frame,path){flow.stack.push({kind:'block',actions,index:0,event,frame,path});}
+    function fresh(rule,event,context=null,root=null){return {rule,event,context,root,current:null,forkedFrom:null,stack:[],calls:[],cancelled:false,order:++sequence,...(lifecycle&&event?.sourceRef?{owner:actorReference(event.sourceRef)}:{})};}
+    function pushBlock(flow,actions,event,frame,path,body,branches=[]){flow.stack.push({kind:'block',actions,index:0,event,frame,path,body,branches});}
     function prepareCall(a,event,caller,flow){
       if(caller?.project&&a.scope!=='project')throw new Error('프로젝트 공용 함수에서는 공용 함수만 호출할 수 있습니다.');
       const project=a.scope==='project',fn=(project?shared:frameContext(caller)===null?functions:instanceFor(caller.context).functions).get(a.function);
@@ -225,7 +265,7 @@
       if(!fn)throw new Error('함수를 찾을 수 없습니다: '+name);
       if(flow.calls.length>=8)throw new Error('함수 호출 깊이 8을 초과했습니다: '+[...names(flow),name].join(' → '));
       const supplied=new Map(a.arguments.map(arg=>[arg.parameter,arg.value]));
-      const frame={project,name,fn,context:frameContext(caller),actionVersion:version(caller),parameters:Object.create(null),values:Object.create(null),definitions:new Map()};
+      const frame={project,name,fn,body:project?bodyAddress('project','','function',fn.id):contextBody('function',fn.id,frameContext(caller)),context:frameContext(caller),actionVersion:version(caller),parameters:Object.create(null),values:Object.create(null),definitions:new Map()};
       for(const p of fn.parameters){
         try {
           const node=supplied.get(p.id);
@@ -243,9 +283,9 @@
       }
       return frame;
     }
-    function pushCall(flow,a,caller,frame){
-      flow.calls.push(frame);flow.stack.push({kind:'call',frame,caller,action:a});
-      pushBlock(flow,frame.fn.actions,undefined,frame,'함수 '+names(flow).join(' → ')+'.actions');
+    function pushCall(flow,a,caller,frame,callsite=flow.current){
+      flow.calls.push(frame);flow.stack.push({kind:'call',frame,caller,action:a,callsite});
+      pushBlock(flow,frame.fn.actions,undefined,frame,'함수 '+names(flow).join(' → ')+'.actions',frame.body);
     }
     function finishCall(flow,outcome){
       let index=flow.stack.length-1;while(index>=0&&flow.stack[index].kind!=='call')index--;
@@ -304,7 +344,7 @@
         case 'toggle':set(a.variable,!read(a.variable,frame),frame);break;
         case 'emit':{const at=address(a.name,frame,'signal');signalType(at);enqueue({type:'signal',name:at.name,address:at,...(Object.hasOwn(a,'payload')?{payload:evaluate(a.payload,event,frame)}:{})});break;}
         case 'call':pushCall(flow,a,frame,prepareCall(a,event,frame,flow));break;
-        case 'if':{const yes=evaluate(a.condition,event,frame);pushBlock(flow,yes?a.then:a.else,event,frame,path+(yes?'.then':'.else'));break;}
+        case 'if':{const yes=evaluate(a.condition,event,frame),branch=yes?'then':'else';pushBlock(flow,yes?a.then:a.else,event,frame,path+'.'+branch,flow.current.body,[...flow.current.branches,{actionIndex:flow.current.actionIndex,branch}]);break;}
         case 'return':finishCall(flow,{...(Object.hasOwn(a,'value')?{value:evaluate(a.value,event,frame)}:{})});break;
         case 'destroy':{
           if(!lifecycle)throw new Error('객체 수명 실행기가 없습니다.');
@@ -338,12 +378,13 @@
         case 'wait':suspend(flow,seconds(a.seconds,event,frame));break;
         case 'startTask':{
           const owner=actorValue(a.target,event,frame,true),key=taskKey(owner.id,a.name),previous=named.get(key);
-          const next=fresh(flow.rule,undefined,flow.context),prepared=prepareCall(a,event,frame,next);
+          const next=fresh(flow.rule,undefined,flow.context,flow.root),prepared=prepareCall(a,event,frame,next);
+          next.forkedFrom=flow.current;
           if(lifecycle)next.owner=lifecycle.reference(owner.id);
           if(prepared.fn.returnType!=='void')throw new Error('작업 시작에는 void 함수가 필요합니다.');
           retain(next,previous); // Reject capacity before replacing a live task.
           if(previous)cancel(previous);
-          next.key=key;named.set(key,next);pushCall(next,a,undefined,prepared);enqueue({resume:next});break;
+          next.key=key;named.set(key,next);pushCall(next,a,undefined,prepared,flow.current);enqueue({resume:next});break;
         }
         case 'cancelTask':{const owner=actorValue(a.target,event,frame,true);cancel(named.get(taskKey(owner.id,a.name)));break;}
         case 'tweenMove':case 'tweenRotate':startTween(a,event,frame,flow,path);break;
@@ -362,6 +403,7 @@
         if(top.kind==='call'){finishCall(flow);continue;}
         if(top.index===top.actions.length){flow.stack.pop();continue;}
         const index=top.index++,path=top.path+'['+index+']';
+        flow.current={body:top.body,branches:top.branches,actionIndex:index};
         try {if(action(top.actions[index],top.event,top.frame,path,flow)==='halt')return 'halt';}
         catch(error){throw new Error(path+': '+error.message);}
       }
@@ -673,29 +715,53 @@
           let passes=true;for(const c of r.conditions){use();if(!compare[c.op](read(c.variable,frame),evaluate(c.value,event,frame))){passes=false;break;}}
           if(!passes)continue;if(r.once)ran.add(r.id);
           const localEvent={...event,...(r.event.type==='change'?{variable:r.event.variable}:{}),...(r.event.type==='signal'?{name:r.event.name}:{})};
-          const flow=fresh(r.id,localEvent,entry.context);pushBlock(flow,r.actions,localEvent,frame,'규칙 '+r.id+'.actions');
+          const root=contextBody('rule',r.id,entry.context);
+          const flow=fresh(r.id,localEvent,entry.context,root);pushBlock(flow,r.actions,localEvent,frame,'규칙 '+r.id+'.actions',root);
           if(run(flow)==='halt')return;
         }
       }
       queue=deferred;
     }
     function tick(...args){try{return processTick(...args);}catch(error){cancelAll();throw new Error('규칙 '+(activeRule||'이벤트')+': '+error.message);}}
-    function dispatch(actions) {
+    function dispatch(actions,origin) {
       // This is an internal entry for already validated/compiled UI actions.
       // Do not use tick(0): even a zero tick advances scheduler eligibility,
       // senses contacts and can resume an existing wait(0) while paused.
       if(!Array.isArray(actions)||actions.length<1||actions.length>16)throw new Error('UI 행동 목록을 확인하세요.');
+      // Reject a forged/stale root or mismatched body before modifying budgets,
+      // sequence numbers or the queue, and outside the cancelAll error boundary.
+      const root=uiBody(actions,origin),owned=copy(actions);
       spent=0;activeRule='UI';
       try {
-        const flow=fresh('UI',undefined);pushBlock(flow,copy(actions),undefined,{context:null,actionVersion:7},'UI.actions');
+        const flow=fresh('UI',undefined,null,root);pushBlock(flow,owned,undefined,{context:null,actionVersion:7},'UI.actions',root);
         if(run(flow)!=='halt')drainEvents(false,false);
       }catch(error){cancelAll();throw new Error('UI 행동: '+error.message);}
     }
     function snapshot(){return snapshotState(state,instances);}
+    function executionOrigins(){
+      // Inspection only, deliberately separate from visit state and engine wire.
+      // This omits values, timers and physics and is not a restorable checkpoint.
+      const reference=context=>{
+        if(context===null||context===undefined)return null;
+        const [session,levelId,actorId,generation]=JSON.parse(context);
+        return {session,levelId,actorId,generation};
+      };
+      const flows=new Set(records);if(currentFlow&&!currentFlow.cancelled)flows.add(currentFlow);
+      return copy({version:1,levelId:originLevelId,flows:[...flows].sort((a,b)=>a.order-b.order).map(flow=>({
+        order:flow.order,root:flow.root,context:reference(flow.context),owner:flow.owner??null,
+        task:flow.key?{actorId:JSON.parse(flow.key)[0],name:JSON.parse(flow.key)[1]}:null,
+        forkedFrom:flow.forkedFrom,current:flow.current,suspended:!!flow.suspended,
+        stack:flow.stack.map(entry=>entry.kind==='block'?{
+          kind:'block',body:entry.body,branches:entry.branches,nextIndex:entry.index,length:entry.actions.length,
+          context:reference(frameContext(entry.frame)),actionVersion:version(entry.frame)
+        }:{kind:'call',body:entry.frame.body,callsite:entry.callsite,
+          context:reference(frameContext(entry.frame)),actionVersion:version(entry.frame)})
+      }))});
+    }
     function restore(){for(const type of ['visible','collision'])for(const [target,enabled] of Object.entries(state[type]))perform({type,target,enabled});for(const [target,fields] of Object.entries(state.transforms))for(const [key,value] of Object.entries(fields))perform({type:key==='position'?'move':'rotate',target,value});}
     function gameState(){return Object.fromEntries(Object.entries(state.variables).filter(([key])=>key.startsWith('game:')));}
     initializePrograms();
-    return {tick,dispatch,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    return {tick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
   globalThis.VibeBehavior={create};
 })();
