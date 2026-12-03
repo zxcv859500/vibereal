@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-03 · 변수 값 후보:** 한 world/program의 살아 있는 소유자에 필요한 변수 목록을 원본 선언에서 도출하고, 정확한 타입·선택지와 actor 참조를 검증해 동결된 값 map으로 준비한다. 삭제된 entity 변수는 제외하고 일반 문자열은 바꾸지 않는다. [전체 Node471·Goja 각4·vet와 독립 검토](verification/savegame-values-20261203/summary.json). 실제 전체 상태 수집·원본 전달·VM·슬롯·배포 연결과 기존103개 완료 기준은 유지한다.
+
 > **2026-12-03 · 지속 변수·신호 주소 후보:** 같은 identity 기준의 원본 선언과 프로그램 생성 출처를 대조해 삭제된 소유자의 변수·신호 주소도 타입·선택지 순서까지 검증한다. [전체 Node455·Goja 각3·vet와 독립 검토](verification/savegame-bindings-20261203/summary.json). 실제 Goja에서 발견한 선언 루프의 변수 가림을 수정하고 동일 검사의 실패/성공 근거를 보존했다. 선언 추출·원본 전달과 변수 값·전체 상태·VM·슬롯·배포 연결은 후속이며 전체103개 상태는 유지한다.
 
 > **2026-12-03 · raw identity·생성 이력 준비:** 프로그램/raw 세대를 명시적으로 구분하고 완전한 이력의 순서·마지막 번호·seed 충돌로 설명되는 공백을 검증해 동결 후보로 연결했다. [대상 검사와 범위](verification/savegame-captured-20261203/summary.json). 이전 `9611df3`의 [전체 CI](verification/savegame-execution-20261203/final-run.json)도 통과했으며 새 소스의 전체 CI는 별도다. 모든 typed 상태·private binding·전체 checkpoint/VM·슬롯·배포 전달과 기존103개 완료 기준은 유지한다.

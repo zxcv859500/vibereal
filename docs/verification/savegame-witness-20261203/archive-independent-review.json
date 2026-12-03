@@ -1,0 +1,60 @@
+{
+  "status": "PASS",
+  "source_commit": "d49acb508335f1d10980b68068594719aa3dd0ac",
+  "run_id": 47037172356,
+  "scope": "Independent final PR5 archive and exact source audit; no product/test command execution or current-worktree source correspondence.",
+  "archive": {
+    "path": "final-run-evidence.tar.gz",
+    "bytes": 895150,
+    "sha256": "40e0572239f83adc4df17a61cb94dd8badc2ec8bca1d974247b5542c21c75f00",
+    "members": 396,
+    "all_manifest_names_sizes_hashes_and_local_bytes_match": true
+  },
+  "final_run_sha256": "a26910f0ae3cd53edcc46d7b428b9a307513ee14eeec39da2398f340fa6ee620",
+  "sha256sums_file_sha256": "9796d86dc93aae3bd9b795ff7285a67ab14cc29d951b3498252dc8055e8bb1bc",
+  "github_completed_success_jobs": 4,
+  "completion_event_identity_verified": true,
+  "original_zip_digests_verified": [
+    {
+      "artifact_id": 15688043579,
+      "name": "native-linux-evidence-d49acb508335f1d10980b68068594719aa3dd0ac",
+      "bytes": 500865,
+      "digest": "sha256:237e3f91f49dacd4dd4787ae4ab684a6e5da9f121a68dd75fd1671f30446f202"
+    },
+    {
+      "artifact_id": 15686827811,
+      "name": "native-windows-evidence-d49acb508335f1d10980b68068594719aa3dd0ac",
+      "bytes": 141797910,
+      "digest": "sha256:7b15e4e8aa0f93ca37fb7a43e46571fbf8686ffb7f56a7480ea6c2773668c414"
+    },
+    {
+      "artifact_id": 15686283940,
+      "name": "native-macos-evidence-d49acb508335f1d10980b68068594719aa3dd0ac",
+      "bytes": 491347386,
+      "digest": "sha256:6851c45d060e7f7f5180112dd64a979275e170ae47fe7111ecc0e1659a11532a"
+    },
+    {
+      "artifact_id": 15684894929,
+      "name": "native-package-d49acb508335f1d10980b68068594719aa3dd0ac",
+      "bytes": 426134856,
+      "digest": "sha256:e571db44eed5d0741a5e06d0e5a4743db946b8f98ad870d65c026e0558b94eb1"
+    }
+  ],
+  "original_package_input_git_blobs_and_modes_verified": 648,
+  "targeted_source_file_correspondences_verified": 4,
+  "raw_counts_agree_with_independent_linux_review": true,
+  "linux_independent_review_sha256": "8a351897d139c8723754ef610dbc86376e880dc316823b83b8e8aaa4d1d19873",
+  "native_raw_go_pass_counts": {
+    "macos": 33,
+    "windows": 172
+  },
+  "native_command_stream_hashes_verified": 44,
+  "limitations_accurately_state": [
+    "PR5-only source scope; no later product result inheritance",
+    "Mac/Windows native CPU paths; Windows ARM64 compile/static only",
+    "No GUI/GPU, all-device, publisher signing/notarization or official release acceptance",
+    "Generation-origin diagnostics covered directly in Linux; full checkpoint capture/restore and slot/player/menu/deployment integration remain incomplete; file15/UI13 admission unchanged",
+    "Text/provenance archive omits executable ZIPs, whose Actions expiry is disclosed"
+  ],
+  "findings": []
+}
