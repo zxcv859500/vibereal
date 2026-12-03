@@ -1,5 +1,11 @@
 # 코드 리뷰 기록
 
+## 삭제된 프로그램의 지속 주소 검증 · 2026년 12월 3일
+
+작성자와 별도 검토자가 private WeakMap 브랜드와 정확한 basis 동일성, 기존 v1/v2 출력 유지, complete level/program 선언 집합, world/program 변수 범위·entity 소유권과 순서 있는 options, 명시/implicit 신호·별칭, 살아 있는 소비자와 삭제된 프로그램 소유자의 witness, strict JSON·Unicode·자원 예산과 `__proto__` 자체 키를 검토했다. 최초 실제 Goja 검사가 implicit 루프의 지역 변수 가림으로 인한 초기화 전 접근을 발견했고, 루프 이름을 바꾼 뒤 같은 검사에서 통과했다. 실패 입력과 원로그를 보존하며 [전체 Node455·Goja 각3·vet·독립 근거](verification/savegame-bindings-20261203/summary.json)에 기록한다. 전체 입력 네 종류의 원본 namespace와 누락 없는 AST 추출은 신뢰 호출자 전제이며 현재 helper가 이를 인증하지 않는다.
+
+이전 `224a118`의 [전체 CI와 독립 아카이브 검토](verification/savegame-identity-20261203/final-run.json)도 마감했다. 이 결과는 해당 커밋의 Linux/Mac/Windows CPU 범위이며 현재 소스나 GUI/GPU 결과로 확장하지 않는다.
+
 ## raw identity와 완전한 생성 이력 연결 · 2026년 12월 3일
 
 구현자와 다른 검토자가 v1의 정확한 형식/lookup 유지, tagged v2의 program/raw 그래프와 prototype·부모·seed 충돌·살아 있는 노드 대조, 복사 전 누적 자원 예산과 strict JSON 경계, session 일관성과 완전한 이력의 순서/끝 번호를 검토했다. 공백을 다음 생성의 원래 노드 수에 대한 seed 충돌로 증명하고, 큰 gap은 seed 수와 비교해 먼저 거절한다. 모든 추가 순서 검증은 소유한 동결 후보에서 수행한 뒤 반환하며 원래 자료를 다시 믿고 읽지 않는다. 추가 제품 결함은 발견하지 않았다. [전체 Node436·Goja 각2·vet와 입력/검토 근거](verification/savegame-captured-20261203/summary.json). private binding과 모든 typed 상태·원본 transport·전체 복원은 후속이다.
