@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## 선택 레벨의 원본 기준 자료와 전체 체크포인트 경계 · 2026년 12월 3일
+
+실제 원본 컴파일과 identity·선언 helper 사이의 작은 host 준비 경계로 검토했다. API는 한 selected level만 반환하며 실제 두 레벨 helper 검사는 각각 준비한 결과를 명시적으로 합친다. 자동 전체 레벨 수집·방문 이력·슬롯 저장이나 원본 인증을 제공한다고 표시하지 않는다. emitted program 전체와 unreachable authored prefab을 구별하고, Unicode 텍스트는 바꾸지 않고 소비자 조건에 따라 보존하거나 거절한다. [일반·race·gameplayer 각86개·vet와 독립 검토](verification/savegame-basis-20261203/summary.json). Node471개는 이전 PR8 기록이고 이번 Node 재실행은 없다.
+
+다음은 방문 생성 이력, 실행·물리·UI 전체 체크포인트, 새 VM·자원 준비 후 원자적 교체, 실제 슬롯·플레이어, Mac·Windows 종료 후 재개·내보내기 인수 순서다. 전체103개 작업 상태·PROJECT-04 기준과 파일15/UI13 제한은 그대로이며 전체 목표는 ACTIVE다. 이전 PR6 `787f4f5` [전체 CI](verification/savegame-captured-20261203/final-run.json)는 해당 소스의 플랫폼 CPU·패키지 검증이며 현재 변경 또는 GUI/GPU·전체 앱 재개 인수를 대신하지 않는다.
+
 ## 한 변수 map의 검증과 전체 저장 범위 · 2026년 12월 3일
 
 한 world/program의 정확한 변수 목록과 값만 준비하는 단계로 검토했다. 삭제된 program을 약하게 가리키는 binding 주소와 실제 값 map의 살아 있는 소유자 요구를 구분한다. -0은 순수 helper에서 보존하며 기존 JSON snapshot·최종 transport를 변경했다고 표시하지 않는다. scalar 문자열과 선언 이름의 Unicode 정책을 구분하고,256KiB envelope/output 및128-key 내부 한도를 계약에 명시했다. [구현·검사·독립 검토](verification/savegame-values-20261203/summary.json). 여러 map의 합격은 전체 설치 예산·레벨 간 game 값·전체 instance 집합의 일치가 아니다. 원본 선언 투영·전체 상태 수집·VM·슬롯·배포와 PROJECT-04·103개 완료 기준을 유지한다.

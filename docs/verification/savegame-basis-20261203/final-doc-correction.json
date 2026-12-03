@@ -1,0 +1,17 @@
+{
+  "status": "FIXED_DOCUMENTATION_ONLY",
+  "finding": "levelID is an explicit selection argument; only content/catalog hashes are internally derived.",
+  "changes": [
+    {
+      "path": "docs/SAVEGAME-CONTRACT.ko.md",
+      "before_sha256": "610636410ceaa4f0c212c14ba0312a3991a433d15715855e01ee564667978d50",
+      "after_sha256": "e3bbd7a8e2183c50bf06e89c115afc52e9f16378fe21dff1913b316ea00b2de7"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "before_sha256": "610636410ceaa4f0c212c14ba0312a3991a433d15715855e01ee564667978d50",
+      "after_sha256": "e3bbd7a8e2183c50bf06e89c115afc52e9f16378fe21dff1913b316ea00b2de7"
+    }
+  ],
+  "archive_note": "The immutable targeted archive preserves the before-final-review documentation script/draft and update record; final-review records this later wording correction. Product and all tested inputs unchanged."
+}

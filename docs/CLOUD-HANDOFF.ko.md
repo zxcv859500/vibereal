@@ -4,7 +4,15 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
-### 후속 구현 · 변수 값과 참조 후보
+### 후속 구현 · 원본 컴파일과 기준 자료
+
+`2d5d4b1`에서 `codex/savegame-compiled-basis`로 이어갔다. `compileSavegameBasisInputs(raw, levelID)`는 명시한 한 레벨을 기존 원본 준비 API로 한 번 새로 컴파일하고, 같은 원본 contentHash·선택 catalogHash에 묶인 identity와 선언 입력을 함께 반환한다. 정적 배치·override·제거가 반영된 seed/선언, 실제 emitted program 순서·노드 부모, 같은 lowered rules/functions의 implicit 신호를 사용한다. seed prototype prefix ID뿐 아니라 대응하는 전체 Object 동등성도 검사한다.
+
+관련 일반·race·gameplayer 각각86개(실패·건너뜀0)와 studio vet를 통과했다. 실제 Goja는 같은 원본에서 별도로 준비한 두 레벨의 생성·부모 삭제 후 이력·private binding·변수 값을 기존 helper에 연결한다. 이는 자동 모든 레벨 수집이나 포탈 재방문·VM 복원이 아니다. 앞선 일반 검사 두 차례에서 새 unit fixture의 components 누락·공용 함수 emit, 같은 레벨 포탈·UI 공개 신호 조건 위반이 각각 하위/부모 실패5개를 만들었다. 두 실패의 원입력과 로그를 보존하고 fixture만 정정한 뒤 같은 명령이 통과했다. producer bytes는 같으며 실제 컴파일 Goja 검사는 첫 실행부터 통과했다. [원입력·실패/성공 로그·독립 코드/기획 검토](verification/savegame-basis-20261203/summary.json)를 보존한다. 이번 로컬 작업에서는 Node를 다시 실행하지 않았고, 기존 Node471개는 [이전 PR8 변수 값 단계](verification/savegame-values-20261203/summary.json)의 근거다. 새 소스 전체 원격 CI는 별도다.
+
+선택 레벨의 준비 경계는 원본 인증·배포 catalog 전달이나 전체 체크포인트가 아니다. 다음은 방문 generation 이력 보존, 실행/물리/UI를 포함한 전체 상태와 확정 틱 수집, 새 VM·자원의 원자적 교체, 실제 슬롯·플레이어 연결 및 Mac·Windows 앱 종료 후 재개·내보내기 인수다. GUI/GPU·지원 기기 인수, 파일15/UI13 실행 제한과 포함 실행 파일·공식 배포는 유지한다. 전체23분야·103개 행과 PROJECT-04 완료 기준은 바꾸지 않으며 전체 목표는 ACTIVE다.
+
+### 직전 구현 · 변수 값과 참조 후보
 
 `a3af0ee`에서 `codex/savegame-variable-values`로 이어갔다. 실제 선언 token과 같은 identity 기준의 후보를 사용해 명시한 한 world/program의 변수 map을 검사한다. 필요한 key는 신뢰된 선언과 살아 있는 seed/program node에서 도출하며, 삭제된 entity 값은 없어야 하고 비활성 소유자의 값은 유지해야 한다. actor 값만 기존 live/dead/raw/foreign 참조 규칙에 따라 session을 옮기며 scalar 문자열은 그대로 둔다.
 
@@ -24,7 +32,7 @@
 
 `d49acb5`에서 `codex/savegame-captured-identity`로 이어갔다. identity projection v1의 형식·lookup을 유지하며 program/raw witness를 구분한 v2를 추가했다. `prepareCaptured`는 명시적으로 전달한 registry·완전한 generation history를 구조 검증한 뒤 동결된 v2 후보로 연결한다. 다른 session/level/counter, 미확인 prefix·보관 한도 초과·중간 누락을 거절하고 생성 번호 공백이 다음 spawn의 노드 수에 대한 seed ID 충돌인지 확인한다. 큰 generation까지 반복하는 검증은 하지 않는다.
 
-전체 Node436개(기존419개 보존＋새17개), 실제 Goja의 기존 v1·프로그램/raw 생성 이력→후보 준비 일반·race·gameplayer 각2개, enginechild vet를 통과했다. [대상 검증·소스·독립 리뷰](verification/savegame-captured-20261203/summary.json)를 보존한다. 새 전체 CI는 별도이며 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다.
+전체 Node436개(기존419개 보존＋새17개), 실제 Goja의 기존 v1·프로그램/raw 생성 이력→후보 준비 일반·race·gameplayer 각2개, enginechild vet를 통과했다. [대상 검증·소스·독립 리뷰](verification/savegame-captured-20261203/summary.json)를 보존한다. 같은 소스 PR6 `787f4f5`의 [전체 CI와 독립 근거 검토](verification/savegame-captured-20261203/final-run.json)도 통과했다. Linux 일반/race 각각2,246개·건너뜀4, gameplayer2,237개·건너뜀8, Node436개·Python68개·vet 및 Mac 패키징·CPU/Windows x64 CPU 인수를 확인했다. 원입력649개와 복원 패키지687개를 exact Git blob·모드·해시로 대조했다. 이 결과는 정확히 `787f4f569978d06cb76ad794e6c741dabb2551d6`에만 해당하며 이후 PR7·PR8·현재 변경의 전체 CI로 재사용하지 않는다. Windows ARM64는 컴파일/정적 검사 범위다. 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다.
 
 이 후보 준비는 실제 호스트/엔진에서 자료를 가져오는 transport나 확정 틱의 전체 게임 캡처가 아니다. 직접 v2는 필요한 witness 일부 집합을 허용하지만 capture 연결은 완전한 생성 이력을 요구하며, 어느 쪽도 모든 typed 참조를 자동 검사하지 않는다. 원본 catalog 결부·private variable/signal binding·전역/방문/스케줄러/물리/UI 상태·후보 VM·슬롯·배포 연결을 계속 진행한다. 전체23분야·103개 작업 상태는 그대로다.
 

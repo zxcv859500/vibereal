@@ -1,0 +1,143 @@
+{
+  "status": "TARGETED_PASS_INDEPENDENT_REVIEW_APPROVED_FULL_CI_PENDING",
+  "base_commit": "2d5d4b185a423e5606b7a074680cec906fa8bed7",
+  "branch": "codex/savegame-compiled-basis",
+  "scope": "Fresh original raw to selected-level identity/declaration inputs, consumed by actual compiled two-level Goja simulations and checkpoint helpers.",
+  "source_inputs": [
+    {
+      "path": "internal/studio/savegame_basis_inputs.go",
+      "bytes": 16379,
+      "sha256": "4c53ff61e60108d4935d18ccfbdb32ef5cb50da5feaf50085865a8525402407b"
+    },
+    {
+      "path": "internal/studio/savegame_basis_inputs_test.go",
+      "bytes": 28089,
+      "sha256": "1e473b7e33e1f032d4117581fb629f111f2771c5b5695c4905a8c0ae6393c31b"
+    },
+    {
+      "path": "internal/studio/savegame_basis_inputs_vm_test.go",
+      "bytes": 7131,
+      "sha256": "9bee19fdda989f82ea023b0e5ae201b2576abb68526e23f0cc8480d3eb62f2a9"
+    },
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 33127,
+      "sha256": "175c41ee8250c79f6599aea6d04fe26fa77505bc70501e37873d8810a1184b58"
+    }
+  ],
+  "existing_stage_files": 689,
+  "existing_stage_unchanged": 687,
+  "existing_stage_changed": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md"
+  ],
+  "go": {
+    "normal": 86,
+    "race": 86,
+    "gameplayer": 86,
+    "new_basis_tests_and_subtests": 26,
+    "existing_runtime_tests_and_subtests": 60,
+    "fail": 0,
+    "skip": 0,
+    "vet": "PASS",
+    "successful_runs": {
+      "normal": "go-normal-v3",
+      "race": "go-race-v1",
+      "gameplayer": "go-gameplayer-v1"
+    }
+  },
+  "node": {
+    "run_this_change": false,
+    "source_and_tests_unchanged": true,
+    "prior_source_pass": 471,
+    "prior_source_commit": "2d5d4b185a423e5606b7a074680cec906fa8bed7",
+    "note": "Prior PR8 evidence only, not a new local Node run. Actual Goja integration runs in each Go mode above."
+  },
+  "reviews": {
+    "code": "APPROVED",
+    "planning": "APPROVED",
+    "final_evidence": "APPROVED",
+    "final_review": {
+      "path": "final-review.json",
+      "sha256": "a03a8637e911aceed151d7416655a5a1265331d779e8f1d25624493030a075d4"
+    }
+  },
+  "review_findings": [
+    {
+      "category": "test_fixture",
+      "problem": "New unit-test entity fixtures omitted required Components, so authoring validation rejected the raw before the new projection entry.",
+      "evidence": "checks/go-normal-v1.* and original .inputs copies",
+      "fix": "Add valid render components to four authored entity fixtures; preserve the intended seed/controller/forward-parent/portal assertions.",
+      "product_changed": false,
+      "status": "FIXED",
+      "same_command_recheck": "go-normal-v3 PASS86; producer bytes unchanged"
+    },
+    {
+      "category": "test_fixture",
+      "problem": "The shared-function fixture used emit, which the established authoring contract prohibits in shared functions.",
+      "evidence": "checks/go-normal-v1.* and original .inputs copies",
+      "fix": "Use a supported shared message body; retain actual UI signal exclusion and explicitly record the impossible shared-signal fixture boundary.",
+      "product_changed": false,
+      "status": "FIXED",
+      "same_command_recheck": "go-normal-v3 PASS86; producer bytes unchanged"
+    },
+    {
+      "category": "test_fixture",
+      "problem": "The new portal binding pointed to its own level, prohibited by the established project contract.",
+      "evidence": "checks/go-normal-v2.* plus original inputs",
+      "fix": "Add a real destination level b with no spawn logic and bind the portal to b.",
+      "product_changed": false,
+      "status": "FIXED",
+      "same_command_recheck": "go-normal-v3 PASS86"
+    },
+    {
+      "category": "test_fixture",
+      "problem": "The UI emit fixture lacked explicit screen levels and a public typed signal declaration.",
+      "evidence": "checks/go-normal-v2.* plus original inputs",
+      "fix": "Set screen levels to a, declare ui_only:number and provide payload1; prove UI-only use absent from implicit names while retaining its required explicit declaration.",
+      "product_changed": false,
+      "status": "FIXED",
+      "same_command_recheck": "go-normal-v3 PASS86"
+    }
+  ],
+  "roadmap": {
+    "fields": 23,
+    "items": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "overall_goal": "ACTIVE"
+  },
+  "limitations": [
+    "Selected-level metadata only; not whole-project atomic capture or authenticity.",
+    "No runtime state transport, visited generation history, continuations/events/physics/UI checkpoint, VM swap, slot/player/app restart integration.",
+    "Two independent selected-level Goja worlds are not a portal revisit or durable restore test.",
+    "File15/UI13 play/export admission, old compiled outputs, runtime JS and included official binaries remain unchanged.",
+    "New source full remote CI and actual GUI/GPU/platform acceptance remain separate."
+  ],
+  "next": "Preserve history across visits and connect full typed checkpoint capture/reify to the first two-level save/exit/resume scenario.",
+  "prior_ci": {
+    "source_commit": "787f4f569978d06cb76ad794e6c741dabb2551d6",
+    "run": 47040467269,
+    "status": "PASS",
+    "evidence": "../savegame-captured-20261203/final-run.json",
+    "scope": "prior PR6 only, not this implementation"
+  },
+  "evidence": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 270310,
+    "sha256": "5cc6c3a432734ace4eda2833dc74169be18b9e6542660f37fb80d2229a06d6a2",
+    "members": 67
+  },
+  "post_archive_records": [
+    {
+      "path": "final-doc-correction.json",
+      "sha256": "518988929b7f4d000a35f32a2bea0a8316fa369ccc20460c52bda48a30547033"
+    },
+    {
+      "path": "test-design-final.json",
+      "sha256": "6f2a7a1cff208bf4ddc9647d53889ac617193fb02ac6fa597753c983008a22db"
+    }
+  ],
+  "archive_note": "Immutable archive is the pre-final-review snapshot. Separate post-archive records correct levelID selection wording and add fixture diagnostics; final-review verifies final docs and unchanged tested source."
+}

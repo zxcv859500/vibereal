@@ -1,0 +1,165 @@
+{
+  "status": "SECOND_FIXTURE_ERRORS_RECORDED_ROOT_OWNS_CORRECTIONS_AND_RERUN",
+  "base_commit": "2d5d4b1",
+  "owned_file": "build/workspaces/game-ui/internal/studio/savegame_basis_inputs_test.go",
+  "authored_sha256": "64123c93d1f893fc0e57351d0272cd1669f5b4e9de3d0d7ce81e497ba31a6842",
+  "top_level_tests": [
+    "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder",
+    "TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces",
+    "TestSavegameBasisInputsStaticOverridesAndSelectedLevelNamespaces",
+    "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes",
+    "TestSavegameBasisInputsDeterministicOwnedResults",
+    "TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent",
+    "TestSavegameBasisInputsConsumerUnicodeBoundaries",
+    "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission"
+  ],
+  "top_level_count": 8,
+  "expected_explicit_subtests": 17,
+  "expected_terminal_events_if_all_run": 25,
+  "commands_executed_by_agent": [],
+  "go_or_gofmt_executed": false,
+  "tests_executed": false,
+  "formatting_owner": "Root; Go/gofmt and test execution remain reserved to the root. The initial normal run used root-formatted source; current fixture changes await the next root validation.",
+  "api": "compileSavegameBasisInputs(raw json.RawMessage,levelID string)(*savegameBasisInputs,error)",
+  "independent_observations": [
+    "Test-owned JSON structs describe the consumer contract; tests compare emitted records to actual compiled behavior and seedRuntimeVisit config.",
+    "Selected projection must carry the original raw ContentHash and the exact selected prepared.Origins.CatalogHash.",
+    "All required arrays must remain non-null; raw output forbids display/initial/portal/actor-input/portal-input/AST/runtime-session fields."
+  ],
+  "coverage": [
+    {
+      "test": "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder",
+      "cases": [
+        "Real seedRuntimeVisit catalog/controller/parent/active parity for player-type and component-controller projects.",
+        "Unused prefab preceding reachable source produces program_1; root authored last becomes emitted first; child uses a forward parent index while another child has parentIndex0.",
+        "Actual program portal exists in compiled envelope but is absent from identity nodes; spawn-only prototypes retained."
+      ]
+    },
+    {
+      "test": "TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces",
+      "cases": [
+        "Actual lowered world declarations, explicit signals, implicit emit/subscription/nested spawn bindings/unused function uses.",
+        "World binding: literal retained; program binding: input aliases retained. Valid shared message body and real UI signal body exist in the emitted envelope. Shared body remains absent from projection; UI-only usage remains absent from world implicitSignals, while its required public explicit declaration must be retained.",
+        "Ordered variable/input options and entity owners retained; display names/initial values and non-private input categories absent."
+      ]
+    },
+    {
+      "test": "TestSavegameBasisInputsStaticOverridesAndSelectedLevelNamespaces",
+      "cases": [
+        "Effective placement variable options override and object removal, remapped entity/variable IDs and external signals.",
+        "Same source hash, distinct selected level catalog, no override or object namespace leakage."
+      ]
+    },
+    {
+      "test": "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes",
+      "cases": [
+        "Nil and logic1/2/3/6/7 world inside envelope3; projection does not mutate legacy emitted grammar.",
+        "Empty UI/world produces empty non-null program arrays; ordinary dynamic program envelope2 remains supported."
+      ]
+    },
+    {
+      "test": "TestSavegameBasisInputsDeterministicOwnedResults",
+      "cases": [
+        "Repeated deterministic bytes, caller raw buffer mutation isolation, independent result option/slice/parent pointer ownership and fresh later compilation."
+      ]
+    },
+    {
+      "test": "TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent",
+      "cases": [
+        "Original old scene schema promoted to same compiled catalog keeps a different raw fingerprint.",
+        "Changed unreachable prefab content changes source hash while selected catalog stays identical."
+      ]
+    },
+    {
+      "test": "TestSavegameBasisInputsConsumerUnicodeBoundaries",
+      "cases": [
+        "Go-valid FEFF-only explicit signal, implicit use and option reject at the JS-consumer preparation boundary with no partial result.",
+        "80 supplementary code-point names and160 supplementary code-point options pass, and mixed FEFF spelling is preserved without normalization."
+      ]
+    },
+    {
+      "test": "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission",
+      "cases": [
+        "Empty/duplicate/unknown/future/trailing/oversize raw documents and missing level reject without partial result or input mutation.",
+        "Non-private legacy compiler outputs remain unsupported; successful metadata preparation does not enable file15 or UI13 runtime admission."
+      ]
+    }
+  ],
+  "fixture_sources": [
+    "internal/studio/authoring_lifecycle_test.go:authoringProject",
+    "internal/studio/savegame_runtime_test.go:savegameRuntimePlacementProject",
+    "internal/studio/game_ui_compile_test.go:uiCompileProject"
+  ],
+  "remaining_verification": [
+    "Root owns the next fixture corrections, source finalization and Go verification. No Go/tests were run by this agent; do not treat the authored_sha256 field as the final root-edited source digest.",
+    "Root-owned actual Goja test consumes generated metadata across selected levels; this file does not claim JS acceptance by itself.",
+    "Whole-state capture/restore, aggregate visited-level selection, wire, slots and UI/runtime admission remain out of scope."
+  ],
+  "product_edits_by_agent": [],
+  "existing_tests_edited": false,
+  "initial_authored_sha256": "0f8ba40361144a9d7f333e61ce06287487b2a20b7af68b5a99b497d4a5d23105",
+  "parent_first_run": {
+    "name": "go-normal-v1",
+    "stdout": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v1.stdout.log",
+    "stdout_sha256": "0fafae1e7d91dbb1fdc704228e8ed2dfa3a880cb0d059e066dbe46692acff7bd",
+    "terminal_test_events": 86,
+    "counts": {
+      "pass": 81,
+      "fail": 5,
+      "skip": 0
+    },
+    "failed_tests": [
+      "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/player_and_forward_nodes",
+      "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder",
+      "TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces",
+      "TestSavegameBasisInputsDeterministicOwnedResults",
+      "TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent"
+    ],
+    "classification": "Two invalid test fixture definitions; no producer defect established by these failures. Root preserved the first-run source and logs."
+  },
+  "fixture_corrections": [
+    {
+      "cause": "Ordinary entity objects require a components object. The unused prefab is validated before projection.",
+      "change": "Added independent render-box Components to leaf/branch prefab nodes and seedAnchor/seedChild scene entities; retained node ordering, forward parent index, unused prefab ordinal and portal omission assertions."
+    },
+    {
+      "cause": "Shared functions cannot emit signals (functions.go validateBehaviorActions) or capture spawn signal inputs (public_lifecycle.go validatePublicSpawn).",
+      "change": "Replaced invalid shared emit with a valid shared message body, verified its marker is present in actual compiled projectFunctions, verified UI emit marker is present in actual compiled uiActions, and required neither body marker appear in projected output.",
+      "scope_limit": "No authored shared-signal-use fixture is claimed: current authoring validation prohibits it. UI signal exclusion is exercised by a real emitted UI action; shared scope exclusion uses a valid message AST. No helper was called with a synthetic invalid AST."
+    }
+  ],
+  "parent_second_run": {
+    "name": "go-normal-v2",
+    "stdout": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v2.stdout.log",
+    "stdout_sha256": "42ee223845dbab8d7a63bf2011eb8c90a66b86adeb61dd7087916a8167e9d54f",
+    "terminal_test_events": 86,
+    "counts": {
+      "pass": 81,
+      "fail": 5,
+      "skip": 0
+    },
+    "failed_tests": [
+      "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/player_and_forward_nodes",
+      "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder",
+      "TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces",
+      "TestSavegameBasisInputsDeterministicOwnedResults",
+      "TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent"
+    ],
+    "diagnostics": [
+      "savegame_basis_inputs_test.go:220: 생성 포탈 입력의 대상은 다른 실제 레벨이어야 합니다.",
+      "savegame_basis_inputs_test.go:317: 게임 UI 화면 title: 버튼 start, 레벨 a: UI 신호 \"ui_only\"에는 명시적 levels와 각 레벨의 공개 신호 선언이 필요합니다. 기존 행동의 미선언 신호는 UI 연결에서 지원하지 않습니다.",
+      "savegame_basis_inputs_test.go:456: 게임 UI 화면 title: 버튼 start, 레벨 a: UI 신호 \"ui_only\"에는 명시적 levels와 각 레벨의 공개 신호 선언이 필요합니다. 기존 행동의 미선언 신호는 UI 연결에서 지원하지 않습니다.",
+      "savegame_basis_inputs_test.go:512: 생성 포탈 입력의 대상은 다른 실제 레벨이어야 합니다."
+    ],
+    "classification": "Further invalid test fixtures: spawn portal destination must be another real level; UI emitted signal requires explicit applicable levels and a public declaration in each. No producer defect established."
+  },
+  "parent_followup_corrections": {
+    "owner": "root",
+    "agent_test_file_edits_stopped": true,
+    "reported_plan": [
+      "Supply a valid second scene/level for the portal fixture, preserving original unused-prefab/node-order assertions.",
+      "Give UI screen explicit levels and declare ui_only with matching number payload. Keep ui_only out of implicit world signal uses, while requiring its public declaration in the projection."
+    ],
+    "scope_limit": "UI signal isolation means UI actions do not add implicit signal uses. It does not mean an explicitly declared public UI signal disappears from the complete declaration projection. The previous blanket no-ui_only-string assertion was too broad and is being corrected by root."
+  }
+}
