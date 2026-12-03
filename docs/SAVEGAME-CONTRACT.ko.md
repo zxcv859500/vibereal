@@ -1,5 +1,19 @@
 # 세이브게임·이어 하기 · 개발 계약
 
+### 행동 상태 캡처·새 VM 준비 v1 · 내부 컴포넌트 연결(F1)
+
+진행 중인 행동을 실제 private 상태에서 캡처하고, 같은 원본을 독립적으로 준비한 새 행동 실행기에 연결한다. 대상은 world/program 변수·once·효과 상태, 함수 인자와 지역 값, 스택·호출 프레임 공유 관계, 대기·이름 작업·보간·타이머, 실행 순서·이벤트 큐와 접촉/감지 기억이다. 프로그램 문맥의 삽입 순서, `bornAfter`, `spent`·진단 규칙을 보존하며, 큐가 가리키는 취소 흐름도 별도 ID로 기록하되 보관된 정상 흐름으로 되살리지 않는다. `snapshot()`·`executionOrigins()`의 기존 의미는 유지한다.
+
+내부 producer는 `behavior.captureCheckpoint({contentHash,catalogHash,budget?})`로 ASCII 문자열을 반환한다. tick·UI dispatch·현재 흐름 실행·미확정 lifecycle receipt 안에서는 거절하고, 캡처 자체가 시간을 진행시키거나 상태를 변경하지 않는다. 헤더는 `version:1`, `source:{contentHash,catalogHash,levelId,session,behaviorABI:1}`이다. 실행 중이던 본문은 AST 대신 원본 body 주소·분기 경로·호출 위치·다음 cursor로 나타낸다. 출처 없이 시작한 UI 흐름은 복원 가능한 자료로 만들지 않는다.
+
+consumer는 `VibeBehavior.prepareCheckpoint({scene,perform,projectFunctions?,readProperty?,transforms?,lifecycle,programs?,uiActions?,checkpoint,identity,declarations,contentHash,catalogHash,budget?})`다. 신뢰 호출자가 새 VM에서 독립 컴파일한 원본과 같은 기준의 identity/선언 token 및 복원한 후보 registry/lifecycle을 공급해야 한다. 원본은 후보 수명 동안 불변·전용 소유로 유지하며, 체크포인트 값은 입력 문자열과 독립된 사본으로 준비한다. UI 원본은 실행 전 연결하고, 실제 원본에서 함수·행동과 선언을 다시 찾아 저장된 프레임·값을 연결한다. 인자/지역 초기값·속성 조회·start·tick을 다시 실행하지 않는다. `wait(0)`는 준비 중에는 재개하지 않고 다음 **명시적** tick에서 기존 규칙대로 재개한다.
+
+identity/선언의 내부 brand를 후보 속성 접근보다 먼저 확인한다. 헤더 session은 branded prepared identity의 원본 `sourceSession`과 정확히 대조하며 target은 새 session이어야 한다. `sourceSession`은 non-enumerable·non-writable·non-configurable own data property이므로 원래 네 enumerable 필드와 JSON/spread 형태를 바꾸지 않는다. 살아 있는 프로그램 루트는 비활성이어도 빠짐없이 설치 문맥과 대응해야 한다. 선언된 actor 값·프레임/이벤트 참조·private 주소만 typed 경로에서 remap하며 일반 문자열은 바꾸지 않는다. 삭제된 actor·주소 소유자와 foreign-dead 참조의 의미도 유지한다. hash·token의 일치는 원본 인증을 대신하지 않는다.
+
+`VibeCheckpointCodec`를 이 준비 경계에서 명시적으로 로드한다. codec은 문자열과 객체 키를 UTF-16 code unit별 ASCII hex로, `-0`을 별도 tag로 기록한다. 유한 숫자·bool·null·빈칸 없는 배열·순수 객체만 받고 accessor·symbol·cycle·알 수 없는 tag/필드·중복 복호화 키를 거절한다. 값 깊이64, 노드131,072개, 문자열262,144 code unit, 객체4,096필드, 배열16,384항목 한도를 실제 바이트 예산과 함께 검사한다. 행동 자료는 최대4MiB이고 `createBudget({maxBytes,usedBytes})`가 만든 같은 opaque budget을 넘기면 이미 예약한 비용을 포함해 최대16MiB를 검사한다. `prepareCheckpoint` 전체가 실패하면 decode 이후의 예약도 되돌린다. 향후 이력·물리·UI를 조립할 때도 같은 합산 예산을 사용해야 하며 각 컴포넌트에 별도16MiB를 보장하지 않는다. 큰 정상 실행 상태도 저장 예산을 넘으면 기존 플레이를 유지한 채 캡처/준비가 실패할 수 있다.
+
+실제 Go 컴파일→Goja 캡처→Go JSON 바이트 왕복→새 Goja에서 중첩 호출·삭제 actor 인자·시작 전 UI 취소 작업을 대조했다. 전체 Node495개(신규11개 포함), 관련 일반·race·gameplayer 각각140개(실패·건너뜀0), vet와 Python packaging16·release16·nativeQA20개를 통과했다. 새 Goja의 세 시나리오와 부모 검사는 각140개에 포함된다. 새 소스의 전체 원격 CI는 별도 대기다. [대상 검증과 독립 검토](verification/savegame-behavior-20261203/summary.json)에 소스·실패/성공 근거를 보존한다. 이는 행동 컴포넌트의 새 VM 소비 경로다. **F2 simulation·physics·UI의 비공개 전체 후보 준비, F3 전체 checkpoint IPC, F4 슬롯·자원/표시의 원자적 교체·앱 종료 후 재개, F5 플랫폼 인수는 미완료**다. `checkpoint-v1`을 협상하거나 전체 world를 활성화하지 않으며 정상 VM 로더·현재 `visit-history-v1` 통신·파일15/UI13 실행/내보내기 제한·포함 배포물을 바꾸지 않는다. PROJECT-04와 전체103개 작업의 상태·완료 기준도 유지한다.
+
 ### 방문 간 생성 이력 보존 · 요청형 capture 연결
 
 이 후속 변경은 앞 단계에서 남긴 **포털 방문 간 생성 이력 전달**을 실제 desktop→host→child 경로에 연결한다. runtime 세 패키지 전체 일반·race·gameplayer 각각630개, studio 관련 일반·race·gameplayer 각각45개(각 실패·건너뜀0), 네 패키지 vet와 전체 Node484개 및 실제 UI/비 UI host 왕복을 검증했다. [원입력·실패/성공 로그·리뷰](verification/savegame-visit-history-20261203/summary.json)와 [보존 아카이브](verification/savegame-visit-history-20261203/targeted-evidence.tar.gz). 최소 인수 범위는 UI 없는 실행과 UI 실행 각각에서 실제 helper를 거치는 A→B→A 왕복, 돌아온 뒤의 추가 생성, 삭제된 참조의 출처 보존이다. world를 직접 다시 만드는 검사만으로 연결 완료를 표시하지 않는다.
@@ -102,7 +116,7 @@ metadata는 평평한 JSON 객체다. 아래 항목은 모두 필수이며 null�
 
 registry의 세대·삭제된 약한 참조·다음 생성 번호를 유지한다. 새 논리 실행 세션을 만들고 전역 변수·프로그램 bindings·task 인자/locals·모든 레벨의 저장된 참조를 일관되게 재매핑한다. 같은 ID의 새 액터에 오래된 참조를 붙이거나 삭제 참조를 무조건 null로 바꾸지 않는다. IPC 세션·프로세스 ID·visitEpoch·GPU 자원 번호·프레임/ACK·눌린 키는 재사용하지 않는다. 입력 edge는 새 기준으로 시작하되 이미 실행된 jump/interact를 중복 적용하지 않는다.
 
-초기 복원은 정확한 콘텐츠/스키마 지문 일치를 요구한다. 프로젝트 제목·배포 아이콘·출시 버전은 지문과 분리한다. `program_0`/`prototype_0` 같은 현재 컴파일 순번을 게임 업데이트의 영속 식별자로 쓰지 않는다. 레벨·작성 액터·프리팹·노드의 ID와 인스턴스 세대로 현재 컴파일 자료에 매핑한다. 콘텐츠 지문 v1과 작성 출처 대응 기반은 아래와 같이 구현하며, 배포/실행으로 원본 대응을 전달하는 연결·전체 체크포인트·실행 복원은 아직 없다.
+초기 복원은 정확한 콘텐츠/스키마 지문 일치를 요구한다. 프로젝트 제목·배포 아이콘·출시 버전은 지문과 분리한다. `program_0`/`prototype_0` 같은 현재 컴파일 순번을 게임 업데이트의 영속 식별자로 쓰지 않는다. 레벨·작성 액터·프리팹·노드의 ID와 인스턴스 세대로 현재 컴파일 자료에 매핑한다. 콘텐츠 지문 v1과 작성 출처 대응 기반은 아래와 같이 구현하며, 배포/실행으로 원본 대응을 전달하는 연결·전체 체크포인트·전체 게임 실행 복원은 아직 없다. 행동 컴포넌트의 새 VM 준비 범위는 위 F1 절을 따른다.
 
 ### 콘텐츠 지문 v1
 

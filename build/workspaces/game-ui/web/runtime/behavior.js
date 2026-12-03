@@ -1,7 +1,8 @@
 /* Bounded FIFO interpreter for validated data. Deliberately has no code or I/O API. */
 (() => {
   'use strict';
-  function create(scene,perform,projectFunctions=[],readProperty,transforms={},lifecycle=null,programs) {
+  const checkpointInputs=new WeakMap();
+  function create(scene,perform,projectFunctions=[],readProperty,transforms={},lifecycle=null,programs,checkpointToken) {
     const schema=globalThis.VibeComponents, logic=scene.logic || {version:1,variables:[],rules:[]};
     const programMode=programs!==undefined, catalog=new Map((programs||[]).map(p=>{const value=JSON.parse(JSON.stringify(p));function freeze(v){if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}}freeze(value);return [value.id,value];}));
     let instances=new Map(), eventSequence=0, behaviorRevision=0;
@@ -199,7 +200,7 @@
     }
     // Explicit continuations keep private call frames alive across simulation ticks.
     const records=new Set(),named=new Map(),channels=new Map();
-    let clock=0,tickID=0,sequence=0,currentFlow=null;
+    let clock=0,tickID=0,sequence=0,currentFlow=null,operationDepth=0;
     let previousTriggerPairs=new Map(),previousContactPairs=new Map();
     // Level-local addresses match the compiler's body namespaces. Execution
     // context/dialect remain separate: a project function can run for a prefab
@@ -726,7 +727,7 @@
       }
       queue=deferred;
     }
-    function tick(...args){try{return processTick(...args);}catch(error){cancelAll();throw new Error('규칙 '+(activeRule||'이벤트')+': '+error.message);}}
+    function tick(...args){operationDepth++;try{return processTick(...args);}catch(error){cancelAll();throw new Error('규칙 '+(activeRule||'이벤트')+': '+error.message);}finally{operationDepth--;}}
     function dispatch(actions,origin) {
       // This is an internal entry for already validated/compiled UI actions.
       // Do not use tick(0): even a zero tick advances scheduler eligibility,
@@ -735,11 +736,11 @@
       // Reject a forged/stale root or mismatched body before modifying budgets,
       // sequence numbers or the queue, and outside the cancelAll error boundary.
       const root=uiBody(actions,origin),owned=copy(actions);
-      spent=0;activeRule='UI';
+      spent=0;activeRule='UI';operationDepth++;
       try {
         const flow=fresh('UI',undefined,null,root);pushBlock(flow,owned,undefined,{context:null,actionVersion:7},'UI.actions',root);
         if(run(flow)!=='halt')drainEvents(false,false);
-      }catch(error){cancelAll();throw new Error('UI 행동: '+error.message);}
+      }catch(error){cancelAll();throw new Error('UI 행동: '+error.message);}finally{operationDepth--;}
     }
     function snapshot(){return snapshotState(state,instances);}
     function executionOrigins(){
@@ -762,10 +763,208 @@
           context:reference(frameContext(entry.frame)),actionVersion:version(entry.frame)})
       }))});
     }
+    // Component checkpoint only: a fresh candidate can consume this state, but
+    // simulation/physics/UI and publication remain the enclosing owner's job.
+    const cpLimits={flows:2176,frames:32768,events:8192,queue:4096,stack:96,pairs:65536};
+    const cpFail=message=>{throw new Error('행동 체크포인트: '+message);};
+    const cpInt=(value,max=Number.MAX_SAFE_INTEGER,min=0)=>{if(!Number.isSafeInteger(value)||Object.is(value,-0)||value<min||value>max)cpFail('정수 범위를 확인하세요.');return value;};
+    const cpNumber=(value,min=0,max=Number.MAX_VALUE)=>{if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)cpFail('숫자 범위를 확인하세요.');return value;};
+    const cpBool=value=>{if(typeof value!=='boolean')cpFail('불리언이 필요합니다.');return value;};
+    const cpList=(value,max,min=0)=>{if(!Array.isArray(value)||value.length<min||value.length>max)cpFail('배열 한도를 확인하세요.');return value;};
+    const cpShape=(value,required,optional=[])=>{if(!value||typeof value!=='object'||Array.isArray(value)||required.some(k=>!own(value,k))||Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))cpFail('필수/알 수 없는 속성을 확인하세요.');return value;};
+    const cpID=value=>{if(typeof value!=='string'||!/^[A-Za-z0-9_-]{1,64}(?![\s\S])/.test(value))cpFail('ID를 확인하세요.');return value;};
+    const cpHash=value=>{if(typeof value!=='string'||!/^[0-9a-f]{64}(?![\s\S])/.test(value))cpFail('원본 지문을 확인하세요.');return value;};
+    const cpContext=key=>{if(key===null||key===undefined)return null;const [session,levelId,actorId,generation]=JSON.parse(key);return {session,levelId,actorId,generation};};
+    const cpMap=(pairs,max,read)=>{const result=new Map();for(const pair of cpList(pairs,max)){cpList(pair,2,2);if(result.has(pair[0]))cpFail('중복된 Map 키입니다.');result.set(pair[0],read(pair[1],pair[0]));}return result;};
+    function cpBody(body){
+      cpShape(body,['container','kind','id'],['containerId']);cpID(body.id);
+      let source;
+      if(body.container==='world'){if(own(body,'containerId'))cpFail('world body 소유자가 다릅니다.');source=logic;}
+      else if(body.container==='program'){cpID(body.containerId);source=catalog.get(body.containerId)?.logic;}
+      else if(body.container==='project'){if(own(body,'containerId')||body.kind!=='function')cpFail('공용 함수 body를 확인하세요.');const fn=shared.get(body.id);if(!fn)cpFail('공용 함수를 찾을 수 없습니다.');return {actions:fn.actions,fn};}
+      else if(body.container==='ui'){cpID(body.containerId);if(body.kind!=='uiAction')cpFail('UI body를 확인하세요.');const entry=uiRoots?.get(JSON.stringify([body.containerId,body.id]));if(!entry)cpFail('UI 원본 바인딩이 없습니다.');return {actions:entry.actions};}
+      else cpFail('body 종류를 확인하세요.');
+      if(!source||!['rule','function'].includes(body.kind))cpFail('원본 body를 찾을 수 없습니다.');
+      const entry=(body.kind==='rule'?source.rules:source.functions||[]).find(value=>value.id===body.id);
+      if(!entry)cpFail('원본 body ID가 다릅니다.');return {actions:entry.actions,...(body.kind==='function'?{fn:entry}:{rule:entry})};
+    }
+    function cpActions(body,branches){
+      let actions=cpBody(body).actions;
+      for(const step of cpList(branches,8)){cpShape(step,['actionIndex','branch']);const action=actions[cpInt(step.actionIndex,actions.length-1)];if(action?.type!=='if'||!['then','else'].includes(step.branch))cpFail('분기 위치가 다릅니다.');actions=action[step.branch];}
+      return actions;
+    }
+    function cpPosition(position,nullable=false){
+      if(nullable&&position===null)return null;
+      cpShape(position,['body','branches','actionIndex']);const actions=cpActions(position.body,position.branches);cpInt(position.actionIndex,actions.length-1);return position;
+    }
+    function cpRoot(root,rule,cancelled=false){
+      const body=cpBody(root);if(root.kind==='function'||root.container==='project'||root.kind==='rule'&&root.id!==rule||root.kind==='uiAction'&&rule!=='UI')cpFail('흐름 루트가 원본 규칙/UI와 다릅니다.');
+      return body;
+    }
+    function captureCheckpoint(options){
+      cpShape(options,['contentHash','catalogHash'],['budget']);cpHash(options.contentHash);cpHash(options.catalogHash);
+      if(operationDepth||currentFlow||pendingReceipt)cpFail('처리 중에는 캡처할 수 없습니다.');
+      if(!lifecycle?.snapshot||!globalThis.VibeCheckpointCodec)cpFail('체크포인트 실행기가 없습니다.');
+      cpNumber(clock);cpInt(tickID);cpInt(sequence);cpInt(eventSequence);cpInt(spent,2048);
+      const registry=lifecycle.snapshot(),flowIDs=new Map(),frameIDs=new Map(),eventIDs=new Map(),flowValues=[],frameValues=[],eventValues=[];
+      const idFor=(map,list,value,max)=>{if(value===undefined||value===null)return null;if(map.has(value))return map.get(value);if(list.length>=max)cpFail('그래프 한도를 초과했습니다.');const id=list.length+1;map.set(value,id);list.push(value);return id;};
+      const flowID=value=>idFor(flowIDs,flowValues,value,cpLimits.flows),frameID=value=>idFor(frameIDs,frameValues,value,cpLimits.frames),eventID=value=>idFor(eventIDs,eventValues,value,cpLimits.events);
+      cpList([...records],128);cpList([...named],128);cpList([...channels],128);cpList([...instances],256);
+      const retainedFlowIds=[...records].map(flowID),queued=queue.map(eventID);cpList(queue,cpLimits.queue);
+      const flows=[],frames=[],events=[];
+      for(let fi=0,ei=0;fi<flowValues.length||ei<eventValues.length;){
+        while(fi<flowValues.length){const flow=flowValues[fi++];cpRoot(flow.root,flow.rule,flow.cancelled);cpList(flow.stack,cpLimits.stack);cpList(flow.calls,8);
+          flows.push({id:flowID(flow),rule:flow.rule,event:eventID(flow.event),context:cpContext(flow.context),root:flow.root,current:flow.current??null,forkedFrom:flow.forkedFrom??null,cancelled:!!flow.cancelled,order:flow.order,owner:flow.owner??null,task:flow.key?JSON.parse(flow.key):null,suspended:!!flow.suspended,wake:flow.wake??null,eligible:flow.eligible??null,tween:flow.tween??null,
+            stack:flow.stack.map(entry=>entry.kind==='block'?{kind:'block',body:entry.body,branches:entry.branches,index:entry.index,event:eventID(entry.event),frame:frameID(entry.frame),path:entry.path}:{kind:'call',frame:frameID(entry.frame),caller:frameID(entry.caller),callsite:entry.callsite}),calls:flow.calls.map(frameID)});
+        }
+        while(ei<eventValues.length){const event=eventValues[ei++],value={id:eventID(event)};for(const key of Object.keys(event)){if(event[key]===undefined)continue;value[key]=key==='resume'?flowID(event.resume):key==='context'?cpContext(event.context):event[key];}events.push(value);}
+      }
+      for(const frame of frameValues){const value={id:frameID(frame),kind:frame.fn?'function':'context',context:cpContext(frameContext(frame)),actionVersion:version(frame)};if(frame.fn)Object.assign(value,{body:frame.body,parameters:frame.parameters,values:frame.values});frames.push(value);}
+      const value={version:1,source:{contentHash:options.contentHash,catalogHash:options.catalogHash,levelId:registry.levelId,session:registry.session,behaviorABI:1},clocks:{clock,tickID,sequence,eventSequence,spent,activeRule},state:{variables:state.variables,once:[...once],visible:state.visible,collision:state.collision,transforms:state.transforms},
+        instances:[...instances.values()].map(item=>({programId:item.program.id,root:item.root,nodes:[...item.nodes].map(([id,ref])=>({id,ref})),bindings:item.bindings,started:item.started,variables:item.variables,once:[...item.once],timerTimes:[...item.timerTimes],bornAfter:item.bornAfter})),
+        frames,events,flows,retainedFlowIds,named:[...named].map(([key,flow])=>[JSON.parse(key),flowID(flow)]),channels:[...channels].map(([key,flow])=>[key,flowID(flow)]),queue:queued,timerTimes:[...timerTimes],previous:{triggers:[...previousTriggers],contacts:[...previousContacts],triggerPairs:[...previousTriggerPairs.values()],contactPairs:[...previousContactPairs.values()]}};
+      return globalThis.VibeCheckpointCodec.encode(value,{budget:options.budget});
+    }
+    function hydrateCheckpoint(data,options){
+      cpShape(data,['version','source','clocks','state','instances','frames','events','flows','retainedFlowIds','named','channels','queue','timerTimes','previous']);if(data.version!==1)cpFail('지원하지 않는 행동 형식입니다.');
+      cpShape(data.source,['contentHash','catalogHash','levelId','session','behaviorABI']);if(data.source.behaviorABI!==1)cpFail('행동 ABI가 다릅니다.');cpHash(data.source.contentHash);cpHash(data.source.catalogHash);cpID(data.source.levelId);cpID(data.source.session);
+      const identity=options.identity,decl=options.declarations,api=globalThis.VibeCheckpointIdentity,registry=lifecycle?.snapshot?.();
+      if(!api||!registry)cpFail('후보 실행기가 없습니다.');
+      cpShape(data.state,['variables','once','visible','collision','transforms']);
+      // Establish both opaque brands before touching any candidate property.
+      const worldValues=api.prepareVariableValues(decl,identity,{levelId:data.source.levelId,instance:null},data.state.variables);
+      if(data.source.contentHash!==options.contentHash||data.source.catalogHash!==options.catalogHash||identity.projection.contentHash!==options.contentHash||registry.levelId!==data.source.levelId||registry.session===data.source.session||identity.sourceSession!==data.source.session)cpFail('원본/실행 association이 다릅니다.');
+      const projected=identity.projection.levels.find(level=>level.levelId===registry.levelId);
+      if(!projected||projected.catalogHash!==options.catalogHash||!sameBody(projected.registry,registry))cpFail('후보 등록부가 identity와 다릅니다.');
+      const sourceRef=value=>{if(value!==null){cpShape(value,['session','levelId','actorId','generation']);cpID(value.session);cpID(value.levelId);cpID(value.actorId);cpInt(value.generation);}return value;};
+      const remap=value=>identity.remapReference(sourceRef(value));
+      const context=(value,allowDead=false)=>{if(value===null)return null;const next=remap(value);originalForOwner(value);if(!allowDead&&!instances.has(contextKey(next)))cpFail('살아 있는 프로그램 문맥이 필요합니다.');return contextKey(next);};
+      const originalForOwner=value=>{if(value===null)return logic;sourceRef(value);if(value.session!==data.source.session||value.levelId!==data.source.levelId||value.generation<1||value.actorId!=='rt_'+value.generation.toString(36)+'_0')cpFail('지속 주소의 소유자가 다릅니다.');remap(value);const witness=identity.lookupGeneration(value.levelId,value.generation),program=catalog.get(witness?.programId);if(!program||witness.kind==='raw')cpFail('지속 주소의 원본 프로그램이 없습니다.');return program.logic;};
+      const addressed=(value,kind)=>{const field=kind==='variable'?'key':'name';cpShape(value,['instance',field]);const source=originalForOwner(value.instance),next={instance:remap(value.instance),[field]:value[field]};privateAddress(next,field,lifecycle);if(kind==='variable'){const definition=source.variables.find(d=>schema.ref(d)===value.key);if(!definition)cpFail('지속 변수 원본을 찾을 수 없습니다.');return {next,definition};}if(!signalNames(source).has(value.name))cpFail('지속 신호 원본을 찾을 수 없습니다.');return {next,definition:{type:source.signals?.find(s=>s.name===value.name)?.type||'none'}};};
+      const typed=(value,definition)=>{if(definition.type==='actor')return remap(value);schema.value(value,definition);return value;};
+      const values=(input,defs,prefix='')=>{cpShape(input,defs.map(d=>prefix+d.id));const result=Object.create(null);for(const d of defs)result[prefix+d.id]=typed(input[prefix+d.id],d);return result;};
+      const onceSet=(values,source)=>{const result=new Set(),allowed=new Set(source.rules.filter(r=>r.once).map(r=>r.id));for(const id of cpList(values,128)){if(!allowed.has(id)||result.has(id))cpFail('once 규칙을 확인하세요.');result.add(id);}return result;};
+      const times=(input,source)=>{const expected=source.rules.filter(r=>r.event.type==='timer'),result=cpMap(input,128,(value,id)=>{const rule=expected.find(r=>r.id===id);if(!rule)cpFail('타이머 원본을 확인하세요.');return cpNumber(value,-1e-9,rule.event.seconds);});if(result.size!==expected.length||expected.some(r=>!result.has(r.id)))cpFail('타이머 목록이 다릅니다.');return result;};
+      cpShape(data.clocks,['clock','tickID','sequence','eventSequence','spent','activeRule']);if(typeof data.clocks.activeRule!=='string'||data.clocks.activeRule.length>64)cpFail('현재 진단 규칙을 확인하세요.');activeRule=data.clocks.activeRule;clock=cpNumber(data.clocks.clock);tickID=cpInt(data.clocks.tickID);sequence=cpInt(data.clocks.sequence);eventSequence=cpInt(data.clocks.eventSequence);spent=cpInt(data.clocks.spent,2048);
+      cpShape(data.state,['variables','once','visible','collision','transforms']);
+      state.variables={...worldValues};once.clear();for(const id of onceSet(data.state.once,logic))once.add(id);
+      instances=new Map();
+      for(const saved of cpList(data.instances,256)){
+        cpShape(saved,['programId','root','nodes','bindings','started','variables','once','timerTimes','bornAfter']);const program=catalog.get(cpID(saved.programId));if(!program)cpFail('프로그램 원본이 없습니다.');
+        const root=remap(saved.root),witness=identity.lookupGeneration(data.source.levelId,saved.root?.generation);if(witness?.programId!==program.id)cpFail('프로그램 생성 원본이 다릅니다.');
+        cpShape(saved.bindings,['actors','variables','signals','portals']);const prepared=api.preparePrivateBindings(decl,identity,saved.root,{variables:saved.bindings.variables,signals:saved.bindings.signals}),bindings={actors:Object.create(null),variables:prepared.variables,signals:prepared.signals,portals:saved.bindings.portals};
+        cpShape(saved.bindings.actors,program.inputs.actors.map(d=>d.id));for(const input of program.inputs.actors)bindings.actors[input.id]=remap(saved.bindings.actors[input.id]);
+        const persistent=api.prepareVariableValues(decl,identity,{levelId:data.source.levelId,instance:saved.root},saved.variables),nodes=cpList(saved.nodes,64,1).map(node=>{cpShape(node,['id','ref']);return {id:node.id,ref:remap(node.ref)};});
+        const item=makeInstance(program,root,nodes,bindings,cpBool(saved.started),persistent,saved.once,lifecycle,true),key=contextKey(root);if(instances.has(key))cpFail('중복된 프로그램입니다.');
+        // Keep the independently owned typed values; no JSON clone at this boundary.
+        item.bindings=bindings;item.variables={...persistent};item.timerTimes=times(saved.timerTimes,program.logic);item.bornAfter=cpInt(saved.bornAfter,eventSequence);instances.set(key,item);
+      }
+      for(const actor of registry.actors){
+        if(actor.generation<1||actor.id!=='rt_'+actor.generation.toString(36)+'_0')continue;
+        const witness=identity.lookupGeneration(registry.levelId,actor.generation);
+        if(witness?.programId&&witness.kind!=='raw'){
+          const key=contextKey({session:registry.session,levelId:registry.levelId,actorId:actor.id,generation:actor.generation});
+          if(instances.get(key)?.program.id!==witness.programId)cpFail('살아 있는 프로그램 문맥이 누락되었습니다.');
+        }
+      }
+      if(!programMode&&instances.size)cpFail('프로그램 실행 형식이 필요합니다.');budgets(instances);for(const item of instances.values())validateBindings(item.program,item.bindings,instances,lifecycle,true);
+      const effectTarget=id=>{cpID(id);if(!lifecycle.exists(lifecycle.reference(id)))cpFail('효과 대상 액터가 없습니다.');return id;};
+      for(const name of ['visible','collision']){cpShape(data.state[name],[],Object.keys(data.state[name]));state[name]=Object.create(null);for(const [id,value]of Object.entries(data.state[name]))state[name][effectTarget(id)]=cpBool(value);}
+      cpShape(data.state.transforms,[],Object.keys(data.state.transforms));state.transforms=Object.create(null);for(const [id,fields]of Object.entries(data.state.transforms)){effectTarget(id);cpShape(fields,[],['position','rotation']);if(!Object.keys(fields).length)cpFail('빈 변환 상태입니다.');const next={};for(const [name,vector]of Object.entries(fields)){cpList(vector,3,3);for(const n of vector)cpNumber(n,name==='position'?-64:-360,name==='position'?64:360);if(name==='position'&&!object(id).parentId&&(vector[1]<0||vector[1]>12))cpFail('부모 없는 위치 범위를 확인하세요.');next[name]=vector.slice();checkTransform({type:name==='position'?'move':'rotate',target:id,value:next[name]});}state.transforms[id]=next;}
+      const frames=new Map(),events=new Map(),flows=new Map();
+      for(const saved of cpList(data.frames,cpLimits.frames)){
+        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,7,1);
+        let frame={context:ctx,actionVersion};
+        if(saved.kind==='function'){
+          cpShape(saved,['id','kind','context','actionVersion','body','parameters','values']);const resolved=cpBody(saved.body),fn=resolved.fn;if(!fn)cpFail('함수 frame 원본이 없습니다.');const project=saved.body.container==='project';
+          if(saved.body.container==='program'&&instanceFor(ctx).program.id!==saved.body.containerId||saved.body.container==='world'&&ctx!==null)cpFail('함수 frame 소유자가 다릅니다.');
+          frame={...frame,project,name:(actionVersion>=4?(project?'project:':'level:'):'')+fn.id,fn,body:saved.body,parameters:values(saved.parameters,fn.parameters),values:values(saved.values,fn.locals,'local:'),definitions:new Map(fn.locals.map(d=>['local:'+d.id,d]))};
+        }else if(saved.kind!=='context'||own(saved,'body')||own(saved,'parameters')||own(saved,'values'))cpFail('frame 종류를 확인하세요.');
+        frames.set(id,frame);
+      }
+      const frameAt=id=>{if(id===null)return undefined;const frame=frames.get(cpInt(id,cpLimits.frames,1));if(!frame)cpFail('frame 연결이 없습니다.');return frame;};
+      for(const saved of cpList(data.flows,cpLimits.flows)){cpShape(saved,['id','rule','event','context','root','current','forkedFrom','cancelled','order','owner','task','suspended','wake','eligible','tween','stack','calls']);const id=cpInt(saved.id,cpLimits.flows,1);if(flows.has(id))cpFail('중복 flow ID입니다.');flows.set(id,{});}
+      const flowAt=id=>{const flow=flows.get(cpInt(id,cpLimits.flows,1));if(!flow)cpFail('flow 연결이 없습니다.');return flow;};
+      for(const saved of cpList(data.events,cpLimits.events)){
+        cpShape(saved,['id','serial'],['type','context','rule','source','sourceRef','otherRef','variable','address','old','new','name','payload','resume']);const id=cpInt(saved.id,cpLimits.events,1);if(events.has(id))cpFail('중복 event ID입니다.');const event={serial:cpInt(saved.serial,eventSequence,1)};
+        if(own(saved,'resume')){cpShape(saved,['id','serial','resume']);event.resume=flowAt(saved.resume);}
+        else {
+          const type=saved.type;if(!['start','timer','enter','exit','interact','contactBegin','contactEnd','change','signal'].includes(type))cpFail('이벤트 종류를 확인하세요.');event.type=type;
+          const common=['id','serial','type'],sensor=['source','sourceRef','otherRef'];
+          if(type==='start')cpShape(saved,[...common,'context']);
+          else if(type==='timer')cpShape(saved,[...common,'context','rule']);
+          else if(type==='change')cpShape(saved,[...common,'variable','address','old','new'],['source','sourceRef']);
+          else if(type==='signal')cpShape(saved,[...common,'name','address'],['payload']);
+          else cpShape(saved,[...common,'source'],sensor.slice(1));
+          if(own(saved,'context'))event.context=context(saved.context,true);
+          if(type==='start'||type==='timer'){if(!own(saved,'context'))cpFail('이벤트 문맥이 없습니다.');if(type==='timer'){const source=originalForOwner(saved.context);if(!source.rules.some(r=>r.id===saved.rule&&r.event.type==='timer'))cpFail('타이머 이벤트 원본이 없습니다.');event.rule=saved.rule;}}
+          if(own(saved,'source'))event.source=cpID(saved.source);
+          for(const key of ['sourceRef','otherRef'])if(own(saved,key))event[key]=remap(saved[key]);
+          if(event.sourceRef&&event.source!==undefined&&event.source!==event.sourceRef.actorId)cpFail('이벤트 액터 표기가 다릅니다.');
+          if(type==='change'){const at=addressed(saved.address,'variable');event.address=at.next;if(typeof saved.variable!=='string')cpFail('변수 이벤트 이름이 없습니다.');event.variable=saved.variable;event.old=typed(saved.old,at.definition);event.new=typed(saved.new,at.definition);}
+          if(type==='signal'){const at=addressed(saved.address,'signal');event.address=at.next;if(typeof saved.name!=='string')cpFail('신호 이벤트 이름이 없습니다.');event.name=saved.name;if(at.definition.type==='none'){if(own(saved,'payload'))cpFail('이 신호에는 payload가 없습니다.');}else {if(!own(saved,'payload'))cpFail('신호 payload가 없습니다.');event.payload=typed(saved.payload,at.definition);}}
+        }
+        events.set(id,event);
+      }
+      const eventAt=id=>{if(id===null)return undefined;const event=events.get(cpInt(id,cpLimits.events,1));if(!event)cpFail('event 연결이 없습니다.');return event;};
+      const usedOrders=new Set(),frameOwners=new Map();
+      for(const saved of data.flows){
+        const flow=flowAt(saved.id),cancelled=cpBool(saved.cancelled);cpRoot(saved.root,saved.rule,cancelled);const ctx=context(saved.context,cancelled),order=cpInt(saved.order,sequence,1);if(usedOrders.has(order))cpFail('flow 실행 순서가 중복됩니다.');usedOrders.add(order);
+        if(saved.root?.container==='program'){if(saved.context===null||identity.lookupGeneration(data.source.levelId,saved.context.generation)?.programId!==saved.root.containerId)cpFail('루트 프로그램 문맥이 다릅니다.');}else if(ctx!==null)cpFail('기본/UI 흐름은 프로그램 문맥을 가질 수 없습니다.');
+        Object.assign(flow,{rule:saved.rule,event:eventAt(saved.event),context:ctx,root:saved.root,current:cpPosition(saved.current,true),forkedFrom:cpPosition(saved.forkedFrom,true),cancelled,order,stack:[],calls:[],suspended:cpBool(saved.suspended)});if(saved.owner!==null)flow.owner=remap(saved.owner);
+        if(saved.task!==null){cpList(saved.task,2,2);cpID(saved.task[0]);if(typeof saved.task[1]!=='string'||!/[^\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/u.test(saved.task[1])||[...saved.task[1]].length>80)cpFail('작업 이름을 확인하세요.');flow.key=taskKey(...saved.task);if(!flow.owner||flow.owner.actorId!==saved.task[0])cpFail('작업 소유자가 다릅니다.');const origin=flow.forkedFrom&&cpActions(flow.forkedFrom.body,flow.forkedFrom.branches)[flow.forkedFrom.actionIndex];if(origin?.type!=='startTask'||origin.name!==saved.task[1])cpFail('작업 이름/생성 원본이 다릅니다.');}
+        if(!flow.key){if(flow.root?.container==='ui'){if(flow.event!==undefined||flow.owner)cpFail('UI 흐름에 규칙 이벤트가 있습니다.');}else if(flow.root){const rule=cpBody(flow.root).rule;if(!flow.event||flow.event.type!==rule.event.type||!cancelled&&!matches(rule,flow.event,{context:ctx})||rule.event.type==='change'&&flow.event.variable!==rule.event.variable||rule.event.type==='signal'&&flow.event.name!==rule.event.name||!same(flow.owner??null,flow.event.sourceRef??null))cpFail('규칙 이벤트/이름/소유자가 원본과 다릅니다.');}}else if(flow.event!==undefined)cpFail('작업 흐름에는 원본 이벤트를 보관하지 않습니다.');
+        if(saved.wake!==null)flow.wake=cpNumber(saved.wake);if(saved.eligible!==null)flow.eligible=cpInt(saved.eligible);if((saved.wake===null)!==(saved.eligible===null)||flow.suspended&&saved.wake===null)cpFail('대기 상태가 불완전합니다.');
+        if(saved.tween!==null){const tween=saved.tween;cpShape(tween,['channel','type','target','start','end','began','duration','easing','path'],['ref']);cpID(tween.target);if(!['move','rotate'].includes(tween.type)||tween.channel!==tween.target+':'+tween.type||!schema.easings.includes(tween.easing)||typeof tween.path!=='string'||!flow.suspended)cpFail('보간 상태를 확인하세요.');cpList(tween.start,3,3);cpList(tween.end,3,3);for(const value of [...tween.start,...tween.end])cpNumber(value,-1000,1000);cpNumber(tween.began,0,clock);cpNumber(tween.duration,Number.MIN_VALUE,600);if(Math.abs(tween.began+tween.duration-flow.wake)>1e-9)cpFail('보간 종료 시간이 다릅니다.');flow.tween={...tween,start:tween.start.slice(),end:tween.end.slice(),...(own(tween,'ref')?{ref:remap(tween.ref)}:{})};if(!flow.tween.ref||flow.tween.ref.actorId!==tween.target)cpFail('보간 액터 참조가 다릅니다.');}
+        const rootContext=flow.root?.container==='program'?catalog.get(flow.root.containerId).logic:logic,dialect=flow.root?.container==='ui'?7:rootContext.version;
+        const ownFrame=id=>{const frame=frameAt(id);if(!frame)cpFail('stack frame이 없습니다.');if(frameOwners.has(id)&&frameOwners.get(id)!==flow)cpFail('다른 흐름이 frame을 공유할 수 없습니다.');frameOwners.set(id,flow);if(frame.context!==ctx||frame.actionVersion!==dialect)cpFail('frame 문맥/행동 버전이 다릅니다.');return frame;};
+        let previousBlock=null;const callFrames=[];
+        for(const entry of cpList(saved.stack,cpLimits.stack)){
+          if(entry.kind==='block'){
+            cpShape(entry,['kind','body','branches','index','event','frame','path']);const actions=cpActions(entry.body,entry.branches),frame=ownFrame(entry.frame),index=cpInt(entry.index,actions.length);if(typeof entry.path!=='string'||entry.path.length>4096)cpFail('행동 경로를 확인하세요.');
+            if(frame.fn?!sameBody(entry.body,frame.body):!sameBody(entry.body,flow.root))cpFail('block/frame 원본이 다릅니다.');
+            const block={kind:'block',actions,index,event:eventAt(entry.event),frame,path:entry.path,body:entry.body,branches:entry.branches},parent=flow.stack[flow.stack.length-1];
+            if(!parent){if(frame.fn||entry.branches.length||block.event!==flow.event||entry.path!==(flow.root.container==='ui'?'UI.actions':'규칙 '+flow.rule+'.actions'))cpFail('루트 block이 다릅니다.');}
+            else if(parent.kind==='call'){if(frame!==parent.frame||entry.branches.length||block.event!==undefined||entry.path!=='함수 '+callFrames.map(f=>f.name).join(' → ')+'.actions')cpFail('함수 block이 다릅니다.');}
+            else {const branch=entry.branches[entry.branches.length-1];if(frame!==parent.frame||!sameBody(entry.body,parent.body)||entry.branches.length!==parent.branches.length+1||!sameBody(entry.branches.slice(0,-1),parent.branches)||branch.actionIndex!==parent.index-1||block.event!==parent.event||entry.path!==parent.path+'['+branch.actionIndex+'].'+branch.branch)cpFail('중첩 block 연결이 다릅니다.');}
+            flow.stack.push(block);previousBlock=block;
+          }else if(entry.kind==='call'){
+            cpShape(entry,['kind','frame','caller','callsite']);const frame=ownFrame(entry.frame),caller=frameAt(entry.caller),callsite=cpPosition(entry.callsite),action=cpActions(callsite.body,callsite.branches)[callsite.actionIndex];if(!frame.fn||!['call','startTask'].includes(action.type)||action.function!==frame.fn.id||(action.scope==='project')!==frame.project)cpFail('호출 원본과 함수가 다릅니다.');
+            if(previousBlock){if(caller!==previousBlock.frame||!sameBody(callsite.body,previousBlock.body)||!sameBody(callsite.branches,previousBlock.branches)||previousBlock.index!==callsite.actionIndex+1||action.type!=='call')cpFail('caller alias/호출 위치가 다릅니다.');}
+            else if(caller!==undefined||action.type!=='startTask'||!flow.key||!sameBody(callsite,flow.forkedFrom))cpFail('작업 루트 호출이 다릅니다.');
+            if(callFrames.includes(frame))cpFail('서로 다른 호출이 frame을 공유합니다.');flow.stack.push({kind:'call',frame,caller,action,callsite});callFrames.push(frame);previousBlock=null;
+          }else cpFail('stack 항목 종류를 확인하세요.');
+        }
+        flow.calls=cpList(saved.calls,8).map(ownFrame);if(flow.calls.length!==callFrames.length||flow.calls.some((frame,index)=>frame!==callFrames[index]))cpFail('calls/stack frame alias가 다릅니다.');
+        if(cancelled&&(flow.stack.length||flow.calls.length||saved.tween!==null))cpFail('취소된 흐름에 실행 상태가 남았습니다.');if(!cancelled&&!flow.stack.length)cpFail('살아 있는 흐름의 stack이 없습니다.');
+        if(!cancelled){const top=flow.stack[flow.stack.length-1];if(top.kind!=='block')cpFail('실행 끝 block이 없습니다.');if(flow.suspended){if(!flow.current||top.index<1||!sameBody(flow.current,{body:top.body,branches:top.branches,actionIndex:top.index-1})||flow.eligible<1||flow.eligible>tickID+1||flow.wake<clock-1e-12||flow.wake>clock+600)cpFail('대기 행동 위치/시간이 다릅니다.');const action=top.actions[top.index-1];if(flow.tween){if(!['tweenMove','tweenRotate'].includes(action.type)||flow.tween.type!==(action.type==='tweenMove'?'move':'rotate')||flow.tween.easing!==action.easing||flow.tween.path!==top.path+'['+(top.index-1)+']')cpFail('보간 행동 원본이 다릅니다.');}else if(action.type!=='wait')cpFail('대기 행동 원본이 다릅니다.');}else if(!flow.key||flow.current!==null||flow.stack.length!==2||top.index!==0)cpFail('실행 전 작업 상태가 다릅니다.');}
+      }
+      records.clear();const retained=new Set();for(const id of cpList(data.retainedFlowIds,128)){if(retained.has(id))cpFail('보관 flow가 중복됩니다.');const flow=flowAt(id);if(flow.cancelled)cpFail('취소된 flow는 보관할 수 없습니다.');retained.add(id);records.add(flow);}
+      named.clear();for(const entry of cpList(data.named,128)){cpList(entry,2,2);cpList(entry[0],2,2);const flow=flowAt(entry[1]),key=taskKey(...entry[0]);if(named.has(key)||flow.key!==key||!records.has(flow))cpFail('named 작업 연결이 다릅니다.');named.set(key,flow);}
+      channels.clear();for(const entry of cpList(data.channels,128)){cpList(entry,2,2);const flow=flowAt(entry[1]);if(channels.has(entry[0])||flow.tween?.channel!==entry[0]||!records.has(flow))cpFail('보간 channel 연결이 다릅니다.');channels.set(entry[0],flow);}
+      queue=cpList(data.queue,cpLimits.queue).map(eventAt);let previousSerial=0;for(const event of queue){if(!event||event.serial<=previousSerial)cpFail('queue FIFO/serial이 다릅니다.');previousSerial=event.serial;if(event.type==='change'&&event.variable!==event.address.key||event.type==='signal'&&event.name!==event.address.name)cpFail('queue 이벤트 이름은 지속 주소와 같아야 합니다.');}
+      const reachableEvents=new Set(queue);for(const flow of flows.values()){if(flow.event)reachableEvents.add(flow.event);for(const entry of flow.stack)if(entry.kind==='block'&&entry.event)reachableEvents.add(entry.event);}if(reachableEvents.size!==events.size)cpFail('도달할 수 없는 event가 있습니다.');
+      const reachable=new Set(records);for(const event of queue)if(event.resume)reachable.add(event.resume);if(reachable.size!==flows.size)cpFail('도달할 수 없는 flow가 있습니다.');for(const flow of flows.values()){if(!flow.cancelled&&(!records.has(flow)||!flowAlive(flow)))cpFail('살아 있는 flow 보관/액터 연결이 없습니다.');if(!flow.cancelled&&flow.key&&named.get(flow.key)!==flow||flow.tween&&channels.get(flow.tween.channel)!==flow)cpFail('흐름 index가 누락되었습니다.');}
+      if(frameOwners.size!==frames.size)cpFail('도달할 수 없는 frame이 있습니다.');
+      timerTimes.clear();for(const [id,value]of times(data.timerTimes,logic))timerTimes.set(id,value);
+      cpShape(data.previous,['triggers','contacts','triggerPairs','contactPairs']);const ids=input=>{const result=new Set();for(const id of cpList(input,256)){cpID(id);if(result.has(id))cpFail('중복 sensor ID입니다.');result.add(id);}return result;};previousTriggers=ids(data.previous.triggers);previousContacts=ids(data.previous.contacts);
+      const pairs=input=>{const result=new Map();for(const pair of cpList(input,cpLimits.pairs)){cpShape(pair,['source','other']);const value={source:remap(pair.source),other:remap(pair.other)};if(!value.source||!value.other)cpFail('접촉 쌍 액터가 없습니다.');const key=pairKey(value);if(result.has(key))cpFail('중복 sensor pair입니다.');result.set(key,value);}return result;};previousTriggerPairs=pairs(data.previous.triggerPairs);previousContactPairs=pairs(data.previous.contactPairs);
+      behaviorRevision=0;
+    }
     function restore(){for(const type of ['visible','collision'])for(const [target,enabled] of Object.entries(state[type]))perform({type,target,enabled});for(const [target,fields] of Object.entries(state.transforms))for(const [key,value] of Object.entries(fields))perform({type:key==='position'?'move':'rotate',target,value});}
     function gameState(){return Object.fromEntries(Object.entries(state.variables).filter(([key])=>key.startsWith('game:')));}
     initializePrograms();
-    return {tick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    if(checkpointToken!==undefined){const input=checkpointInputs.get(checkpointToken);if(!input)cpFail('내부 후보 준비 token이 필요합니다.');if(input.options.uiActions)bindUIActions(input.options.uiActions.levelId,input.options.uiActions.entries);hydrateCheckpoint(input.data,input.options);}
+    return {captureCheckpoint,tick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
-  globalThis.VibeBehavior={create};
+  function prepareCheckpoint(options){
+    if(!options||typeof options!=='object'||!globalThis.VibeCheckpointCodec||!options.lifecycle)throw new Error('행동 체크포인트: 후보 준비 입력이 필요합니다.');
+    return globalThis.VibeCheckpointCodec.transaction(options.budget,()=>{
+      const data=globalThis.VibeCheckpointCodec.decode(options.checkpoint,{budget:options.budget}),token=Object.freeze(Object.create(null));
+      checkpointInputs.set(token,{data,options});
+      try {const scene={...options.scene};delete scene.visit;delete scene.gameState;return create(scene,options.perform,options.projectFunctions||[],options.readProperty,options.transforms||{},options.lifecycle,options.programs,token);}
+      finally {checkpointInputs.delete(token);}
+    });
+  }
+  globalThis.VibeBehavior={create,prepareCheckpoint};
 })();

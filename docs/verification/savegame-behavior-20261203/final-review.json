@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "status": "PASS",
+  "reviewer": "/root/compiler_parity",
+  "reviewed_at_utc": "2026-12-03T08:39:47.024970+00:00",
+  "method": "Independent read/hash/recount only. No tests, product execution, Git or repository mutation. Only this excluded final-review.json is written.",
+  "verification_script": {
+    "bytes": 14539,
+    "sha256": "67704c12b6888a88cbc3126fbed225f6e8e8ec250dacab65c459c7eeb96074e7"
+  },
+  "base_commit": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+  "source_inputs_manifest": {
+    "bytes": 1677,
+    "sha256": "7acd30b5649ea07ff523908b320822d3326cb3c7608df2043ad7881d61ab9557"
+  },
+  "frozen_current_source_inputs": 7,
+  "baseline_stage_files": 706,
+  "unchanged_baseline_stage_files": 702,
+  "included_binaries_templates_and_legacy_tests_unchanged": true,
+  "commands": [
+    {
+      "name": "node-all-v1",
+      "status": "PASS",
+      "command_sha256": "38605e0b84daee0ff43e7f66a353f9a6022e8d5ba6694a1573047473f3e644c0",
+      "result_sha256": "d0e27ce80708e49a15e2b4e192f051d0666d35d0f2917779fbad13c7b042c699",
+      "stdout_sha256": "cd83d754435206bfb246c97de267434cd9d2c3021a7db82c393826bdc0539585",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": 8.406
+    },
+    {
+      "name": "node-behavior-v3",
+      "status": "PASS",
+      "command_sha256": "ad3795fe60ffd583b6eca5b625f61b316be57763ed76391697fc16ada586cf02",
+      "result_sha256": "b15e8f793ac3afd8252c93dd683441fc307258bcf9aed73134bc30f22ebbac5c",
+      "stdout_sha256": "5ed889f582878b33df8762c960f90f98384ae93b1bd04c591a88450da87a2f56",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": 0.834
+    },
+    {
+      "name": "go-targeted-normal-v1",
+      "status": "PASS",
+      "command_sha256": "f14df61945e789d295546054c3541b553e5c6c4d881641eb155c9274a8d42892",
+      "result_sha256": "cc14d8c87f570e87c623ee02f0c048563293512b57c3d4f97480084e5ea22bdb",
+      "stdout_sha256": "f86bdcde4d2274521542e0fb9632637e642b1b5024d8c25159ebfd4b36910ad4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": 43.66
+    },
+    {
+      "name": "go-targeted-race-v1",
+      "status": "PASS",
+      "command_sha256": "55db4c10492fc6663bbd440a5ed10ffe5260ad8713eb74e48ad3f1f2403c2863",
+      "result_sha256": "a94a36703d612427f7061479440fb4b05c51dd08d53f028577379d370f9990a8",
+      "stdout_sha256": "1014c617670c02d49f6e53181aca618a3e0920d976e9fdf50c2a84337e311dbf",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": 488.208
+    },
+    {
+      "name": "go-targeted-gameplayer-v1",
+      "status": "PASS",
+      "command_sha256": "de0db2431fbecf49500be41ea05ab736cc42fbbe72284ba0b245f31ed43bdc28",
+      "result_sha256": "b61266672f4be165ac2bc6d8d6dc42507c565859a50fc157e1087f15c741cd6f",
+      "stdout_sha256": "8d590d06e2e3e76e4b3709683041ad6f97d664ff81fe62101b84c4ac092eac19",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": 46.348
+    },
+    {
+      "name": "go-vet-v1",
+      "status": "PASS",
+      "command_sha256": "2435bba1d600f2207a19b71883464ad3de61adf303e296b5af3bef6eb2c93291",
+      "result_sha256": "f88eab2f11d2c245de258c56f878752baaa18560fb65651b1bc349a91d192d9d",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elapsed_seconds": 0.554
+    },
+    {
+      "name": "python-release-v1",
+      "status": "PASS",
+      "command_sha256": "7b40c7db5febca4e09e199b400462835449245fd30a5a072966cb13946bde233",
+      "result_sha256": "68379d1038596322c41e2acae6f2ad37eb13fed07a3eea2d7b2a45da034747b3",
+      "stdout_sha256": "4050f82e3c0d79e01df052f77ee180bf39fae526672dbdca4009c98020e84e27",
+      "stderr_sha256": "c481bcab8f1591397e4d32fe88f9ae7936498c5e2094196b4485db2a60a5661b",
+      "elapsed_seconds": 0.633
+    },
+    {
+      "name": "python-packaging-v1",
+      "status": "PASS",
+      "command_sha256": "7d2758f201edb0cc3bf8f022793929095c54ea3f67587d12f10c13ca5a7e5508",
+      "result_sha256": "874a29fbf43cc19da62dd69f1797419d9185e29d0dbaa5b54ae7561c512e20ea",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "3e4229ea96e07f852ef38e9b12d5d759622e6453c49b9eb7776be275f8eab8ca",
+      "elapsed_seconds": 0.328
+    },
+    {
+      "name": "python-native-qa-v1",
+      "status": "PASS",
+      "command_sha256": "ccea1c4dd9deea5055efe411c91123dcd7a02954f9e789f27573ff48917e3da3",
+      "result_sha256": "5e6a2d40dec79f20a97c6d64551e077fcb7ef83d6af5a1f584062700e9eb1d12",
+      "stdout_sha256": "35e6d3f2fcc00edb12463f4e5754f4f71be580e9af5c1e5ffc143893363a03f1",
+      "stderr_sha256": "f45e5d235dbf7d8abe7490b2a2445908a2f9455f4a753ce84ed4e38f680c6700",
+      "elapsed_seconds": 0.362
+    }
+  ],
+  "go": {
+    "pass_each_mode": 140,
+    "modes": [
+      "normal",
+      "race",
+      "gameplayer"
+    ],
+    "fail": 0,
+    "skip": 0,
+    "unique_complete_test_and_package_events": true,
+    "identical_test_identity_sets": true,
+    "identity_sha256": "6b94ee050e8dc7926cd73e08732669dc0e95c776a43db7a8e485907fb3e0641b",
+    "compiled_Goja_scenarios": 3,
+    "compiled_Goja_parent_plus_subtests": 4,
+    "vet": "PASS"
+  },
+  "node": {
+    "pass": 495,
+    "prior_E_names": 484,
+    "new_names": 11,
+    "exact_multiset_sum": true,
+    "all_new_names_once": true,
+    "unchanged_legacy_test_files": 35,
+    "fail": 0,
+    "skip": 0
+  },
+  "python": {
+    "release_capabilities": 16,
+    "packaging_workflow": 16,
+    "mocked_native_driver": 20
+  },
+  "historical_failure_records": {
+    "node-behavior-v1": {
+      "bytes": 565,
+      "sha256": "024dc706a82e1449b27d442e0a222a6d48b60806b843a61d6fc086a667c42ae2"
+    },
+    "node-behavior-v2": {
+      "bytes": 564,
+      "sha256": "1ce3eef0883facc854a81cc6aaac00c10aaa8be6c8eb757e4c063ad4a5303574"
+    },
+    "goja-behavior-v1": {
+      "bytes": 1246,
+      "sha256": "e1ebf54625130e7811f676d58fd32209fb044fd6a173c80093bf719206192ab4"
+    }
+  },
+  "failure_classification": "Node v1 missing TextEncoder in fixture; Node v2 illegal timer0.04 and missing sensor components; Goja v1 UI fixture lacked explicit level scope. Original red logs/inputs remain preserved. behavior trailing ASCII space correction is nonsemantic; final modes use final46847715 bytes.",
+  "code_review": {
+    "bytes": 14804,
+    "sha256": "8dfa4113ace314184d3a1c93e6ef0aecef077bb505f7120e5a61519548daa262"
+  },
+  "execution_review": {
+    "bytes": 111266,
+    "sha256": "f1a63d9af4c731600e60818c14fbf0dcc955c7d3a208f79de783c5c427fc04d9"
+  },
+  "native_plan_review": {
+    "bytes": 6339,
+    "sha256": "b10b72bee0726e642fcc381b4ecc9e2c9f9b16dbde88c7ef333ec2f5b14965cd"
+  },
+  "documents": {
+    "status": "PASS",
+    "result": {
+      "bytes": 1829,
+      "sha256": "d7ebb7e900ddb5d37667117203a9d88e009576e2ea53b6f05a119980147ba717"
+    },
+    "documents": 9,
+    "intentional_contract_link_normalization": true
+  },
+  "unchanged_103_rows": [
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "rows": 103,
+      "sha256": "906703ab6df14435b4ef4739eda20fd4e070e3fdc4ecb70e1dfbde4d15edc774"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "rows": 103,
+      "sha256": "906703ab6df14435b4ef4739eda20fd4e070e3fdc4ecb70e1dfbde4d15edc774"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "rows": 103,
+      "sha256": "66db9752785c8a70ce7f96c958ba03581ab96ee83c129dcadfa4c325d660cf6c"
+    }
+  ],
+  "archive": {
+    "status": "PASS",
+    "members": 213,
+    "archive": {
+      "bytes": 1609324,
+      "sha256": "12f72d4d5eba5df2aaff5bb7f37d87d520b73a2f579dac7620681b53c0e92033"
+    },
+    "manifest": {
+      "bytes": 36229,
+      "sha256": "169712f70c5cf19ddfe23df382b725c3b398b23177b63521af194493d9d568f6"
+    },
+    "all_members_match_original_external_bytes": true,
+    "summary_at_review": {
+      "bytes": 12320,
+      "sha256": "87d5d3a9b6838307114b596ab093383d52e30e08ac5d314178445b0527da3c68"
+    }
+  },
+  "remaining_findings": [],
+  "limitations": [
+    "Targeted140 Go scope is not a full repository Go suite; Go counts include parent tests and subtests.",
+    "CPU component harnesses preserve actual behavior continuation and actor transactions but do not restore or activate Simulation/Cannon/UI.",
+    "New source remote native CI, GUI/GPU, full-world checkpoint/atomic replacement, checkpoint IPC, durable slots and app-exit resume remain separate.",
+    "Original source association is not authentication; existing file15/UI13 admission and all103 roadmap statuses remain unchanged."
+  ],
+  "overall_goal": "ACTIVE"
+}
