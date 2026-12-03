@@ -4,7 +4,15 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
-### 후속 구현 · 실제 생성 이력
+### 후속 구현 · raw identity와 생성 이력 후보
+
+`d49acb5`에서 `codex/savegame-captured-identity`로 이어갔다. identity projection v1의 형식·lookup을 유지하며 program/raw witness를 구분한 v2를 추가했다. `prepareCaptured`는 명시적으로 전달한 registry·완전한 generation history를 구조 검증한 뒤 동결된 v2 후보로 연결한다. 다른 session/level/counter, 미확인 prefix·보관 한도 초과·중간 누락을 거절하고 생성 번호 공백이 다음 spawn의 노드 수에 대한 seed ID 충돌인지 확인한다. 큰 generation까지 반복하는 검증은 하지 않는다.
+
+전체 Node436개(기존419개 보존＋새17개), 실제 Goja의 기존 v1·프로그램/raw 생성 이력→후보 준비 일반·race·gameplayer 각2개, enginechild vet를 통과했다. [대상 검증·소스·독립 리뷰](verification/savegame-captured-20261203/summary.json)를 보존한다. 새 전체 CI는 별도이며 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다.
+
+이 후보 준비는 실제 호스트/엔진에서 자료를 가져오는 transport나 확정 틱의 전체 게임 캡처가 아니다. 직접 v2는 필요한 witness 일부 집합을 허용하지만 capture 연결은 완전한 생성 이력을 요구하며, 어느 쪽도 모든 typed 참조를 자동 검사하지 않는다. 원본 catalog 결부·private variable/signal binding·전역/방문/스케줄러/물리/UI 상태·후보 VM·슬롯·배포 연결을 계속 진행한다. 전체23분야·103개 작업 상태는 그대로다.
+
+### 직전 구현 · 실제 생성 이력
 
 `224a118`에서 `codex/savegame-generation-witnesses`로 이어갔다. 공통 `lifecycleChange`의 검증된 할당 결과와 Behavior의 불투명 계획에서 프로그램/raw 출처를 얻고, 모든 이력 후보를 commit 전에 준비해 두 finalizer 성공 뒤에만 게시한다. 삭제된 세대와 seed 충돌로 건너뛴 번호를 구분하며 raw를 비슷한 프로그램으로 추정하지 않는다. `generationOrigins()`는 현재 세계의 동결된 내부 이력을 조회하고 기존 frame/visit/wire에는 추가하지 않는다.
 
@@ -26,7 +34,7 @@
 
 UI 등록은 모든 대상 검증 후 한 번만 확정한다. 출처/본문이 맞지 않는 요청은 정상 대기 작업·큐를 변경하기 전에 거절한다. 출처 인자 없이 사용하던 내부 dispatch는 호환성을 위해 유지하며 `root:null`인 추적되지 않은 흐름으로 표시한다. lifecycle이 없는 구형 세계의 레벨은 UI 등록 경계에서 받는 값이며 별도 호스트 증명은 아니다.
 
-전체 Node386개(기존376개 보존＋새10개)와 실제 Goja/통신/컴파일 연결의 일반·race·gameplayer 각각10개, 두 패키지 vet를 통과했다. [이번 대상 검증·실패/수정·독립 검토](verification/savegame-execution-20261203/summary.json)를 보존한다. 새 소스의 원격 전체 CI는 별도 확인하며 아래 `8ec5f1f`의 전체 결과를 재사용하지 않는다. 파일15/UI13 실행 제한, 포함 실행 파일과 공식 배포는 유지했다. 다음은 동적 세대·삭제 참조의 순수 후보 검증, 전체 상태 캡처와 새 VM의 검증 후 교체다. 남은 작업을 처리하는 전체 목표는 계속 진행한다.
+전체 Node386개(기존376개 보존＋새10개)와 실제 Goja/통신/컴파일 연결의 일반·race·gameplayer 각각10개, 두 패키지 vet를 통과했다. [이번 대상 검증·실패/수정·독립 검토](verification/savegame-execution-20261203/summary.json)를 보존한다. 후속 `9611df3`의 [전체 CI와 독립 근거 검토](verification/savegame-execution-20261203/final-run.json)도 통과했다. Linux 일반/race 각각2,244개·건너뜀4, gameplayer2,235개·건너뜀8, Node386개·Python68개·vet 및 같은 소스의 Mac 패키징/CPU·Windows x64 CPU를 확인했다. 원입력643파일과 Git blob·패키지 대응을 검증했으며 이 결과를 이후 identity·생성 이력 소스의 CI로 재사용하지 않는다. 파일15/UI13 실행 제한, 포함 실행 파일과 공식 배포는 유지했다. 다음은 동적 세대·삭제 참조의 순수 후보 검증, 전체 상태 캡처와 새 VM의 검증 후 교체다. 남은 작업을 처리하는 전체 목표는 계속 진행한다.
 
 ### 직전 구현 · 컴파일 출처 기반
 
