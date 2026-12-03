@@ -1,0 +1,172 @@
+{
+  "reviewed_at_utc": "2026-12-03T04:00:40.593204+00:00",
+  "reviewer": "/root/roadmap_next",
+  "status": "APPROVED_TARGETED_DOCS_AND_EVIDENCE",
+  "base_commit": "1281771cec08bdaf7481697621edf8953fc46050",
+  "scope": "Independent read-only review of nine Markdown diffs, five source/test inputs, targeted archive and raw terminal results. No tests rerun, no agents spawned, no product/doc edits or Git mutations. Only this external report was written.",
+  "document_sha256": {
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": "8fa91fa0db280c6c57267b824ff3d0a9b5acf9906479c142240b888802b3e550",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md": "a958c5eaa87cd650876e31b6d9f38451ebbe10f4786c8d27c2081ac5bc3d25a8",
+    "docs/CLOUD-HANDOFF.ko.md": "ef30dd8d1753ad87ddc8531fbeb7454b508e80f287bc24a352bc82ec47d7dcda",
+    "docs/CLOUD-MIGRATION.ko.md": "43cb7ca9009962e7ff2685719be9268a7492f66c057abd226e652fe19a84af77",
+    "docs/CODE-REVIEW.ko.md": "6f1f41e3f8b10ad8bed82a1d65946019a5c18b99f54ed8e52d92fa35a5159419",
+    "docs/PLAN-REVIEW.ko.md": "391afee2e96dc5c92ada63a2723d73f4ee23194bcf8ea48d0e8b5c059ccaac3e",
+    "docs/REMAINING-WORK.ko.md": "b78b54aa87cd52e4c5bc06496aa3d49c937870face00dbc29e4d17d7f0e49899",
+    "docs/ROADMAP.ko.md": "184218d002e294e3bfce1ada7c604ee9f806dc27a2a7060820f84d7b8fc6b14b",
+    "docs/SAVEGAME-CONTRACT.ko.md": "a958c5eaa87cd650876e31b6d9f38451ebbe10f4786c8d27c2081ac5bc3d25a8"
+  },
+  "source_test_sha256": {
+    "build/workspaces/game-ui/web/runtime/behavior.js": "c16a96d3ff26d7e15e244169fc013c7865482af546d11af024372cf07ce22b6f",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "8d602e5fac13e0470ef2cd79d2302d6fca7771be407f092405af4f6fb3c59d13",
+    "build/workspaces/game-ui/web/game-ui/runtime.js": "057a0fde85414ee70f3c5f20d316a2b08981a4646602fe5b54325e1ba65a16e8",
+    "build/workspaces/game-ui/tests/execution-origins.test.cjs": "9a1a676a755f0ccb0be89b1031508fc6ca1528c2ac6bc0e2163c5af0928532e6",
+    "build/workspaces/game-ui/internal/enginechild/game_ui_runtime_test.go": "06682c531e7b74bbe07674493ff530968c91c7b6fac3bf8ef158a5ee6cfad522"
+  },
+  "evidence_files_sha256": {
+    "summary.json": "28ef700b4d6a44ffbe3ff39ddd4b0986962d443103479fc4698ba21514f0c066",
+    "SHA256SUMS.txt": "b149346de4fed476b79afb1df7a544683aa539a68c99d780ec00cb483cd25d06",
+    "targeted-evidence.tar.gz": "f76cf798a06c0cba5a8b488907ab30ed89fe745d168dc2e7ddfd930a509faff2"
+  },
+  "archive": {
+    "bytes": 125648,
+    "sha256": "f76cf798a06c0cba5a8b488907ab30ed89fe745d168dc2e7ddfd930a509faff2",
+    "members": 64,
+    "all_manifest_sizes_and_hashes_match": true,
+    "regular_safe_unique_members": true
+  },
+  "raw_terminal_recount": {
+    "node_baseline": {
+      "tests": 376,
+      "pass": 376,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "node_final": {
+      "tests": 386,
+      "pass": 386,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "new_node": {
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "old_names_preserved": 376,
+    "removed_names": [],
+    "added_names": [
+      "UI-generated signals start world rule roots and preserve deferred start, payload and world action dialect",
+      "a tween retains its executed branch location separately from the next cursor and releases it on completion or cancellation",
+      "actual UI and Simulation retain screen/node identity for identical compiled bodies without replaying rejected input",
+      "binding is atomic and one-time, empty bindings are final, and omitted origins remain compatible",
+      "bound UI origins do not promote old world terminal semantics or change FIFO rule order",
+      "input and returned origin metadata are owned and never become visit snapshot state",
+      "invalid UI origin or body is rejected before changing or cancelling an already waiting world flow",
+      "named task replacement keeps the new UI root and fork callsite while deferred work waits for a real tick",
+      "nested UI branches and level/project calls retain distinct bodies and caller positions across wait",
+      "program rule and local function bodies retain program identity while a shared callee keeps instance context"
+    ],
+    "go": {
+      "normal": {
+        "pass": 10,
+        "fail": 0,
+        "skip": 0,
+        "unique_complete_terminals": true
+      },
+      "race": {
+        "pass": 10,
+        "fail": 0,
+        "skip": 0,
+        "unique_complete_terminals": true
+      },
+      "gameplayer": {
+        "pass": 10,
+        "fail": 0,
+        "skip": 0,
+        "unique_complete_terminals": true
+      }
+    },
+    "same_go_test_identities": true,
+    "vet": "PASS; matching final source inputs and empty stdout/stderr"
+  },
+  "source_preservation": {
+    "baseline_files": 678,
+    "unchanged_original_files": 672,
+    "changed_original_files": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "build/workspaces/game-ui/internal/enginechild/game_ui_runtime_test.go",
+      "build/workspaces/game-ui/web/game-ui/runtime.js",
+      "build/workspaces/game-ui/web/runtime/behavior.js",
+      "build/workspaces/game-ui/web/runtime/simulation.js"
+    ],
+    "baseline_path_inventory_matches_git": true,
+    "six_changed_baseline_hashes_verified_against_git": true
+  },
+  "roadmap": {
+    "docs/ROADMAP.ko.md": {
+      "full_rows_unchanged": 103,
+      "statuses": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    },
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": {
+      "full_rows_unchanged": 103,
+      "statuses": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    }
+  },
+  "contract_copies_identical": true,
+  "new_local_links_verified": [
+    {
+      "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/verification/savegame-execution-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-execution-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#후속-구현--실행-출처와-호출-위치"
+    },
+    {
+      "source": "docs/CODE-REVIEW.ko.md",
+      "target": "verification/savegame-execution-20261203/summary.json"
+    },
+    {
+      "source": "docs/PLAN-REVIEW.ko.md",
+      "target": "verification/savegame-execution-20261203/summary.json"
+    },
+    {
+      "source": "docs/REMAINING-WORK.ko.md",
+      "target": "verification/savegame-execution-20261203/summary.json"
+    },
+    {
+      "source": "docs/ROADMAP.ko.md",
+      "target": "verification/savegame-execution-20261203/summary.json"
+    }
+  ],
+  "planning_review": [
+    "Internal UI root/body/callsite provenance is the completed scope; PROJECT-04 and all103 completion criteria remain unchanged.",
+    "Targeted Node386 and Go10 each normal/race/gameplayer plus vet are separate from pending same-source full remote CI and historical8ec5f1f results.",
+    "Origin-less dispatch remains root:null; lifecycle-less legacy level is trusted UI input rather than independent host/catalog proof.",
+    "Copy-only diagnostics remain outside visit/frame/wire. Persistence of execution state, generation validation, full checkpoint, candidate VM restore, deployment transport and slot UI remain incomplete.",
+    "File15/UI13 execution restrictions, official included binaries, GUI/GPU and supported-device acceptance remain unchanged."
+  ],
+  "resolved_wording_note": "Root corrected HANDOFF to 출처 인자 없이 사용하던 내부 dispatch before these final document hashes.",
+  "findings": [],
+  "limits": "Approval covers recorded bytes and targeted evidence, not full remote CI, GUI/GPU, actual save/restore, or future unreviewed changes."
+}

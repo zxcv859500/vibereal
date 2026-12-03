@@ -54,6 +54,23 @@ func TestGameUIRuntimeActualEngineVM(t *testing.T) {
       const final=playing.world.snapshot();playing.runtime.dispose();
       const failed=make('playing');failed.world.dispatch=()=>{throw Error('x'.repeat(1023)+'😀tail');};
       const failure=failed.runtime.apply(command(snap(failed.runtime),1,'hud'));failed.runtime.dispose();
+      // The embedded Goja VM must retain the same typed UI continuation as Node,
+      // without putting the diagnostic metadata into a frame/visit payload.
+      const originUI=JSON.parse(JSON.stringify(ui));
+      originUI.screens[0].nodes[1].onClick.actions=[{type:'wait',seconds:0},add('level:n')];
+      const originWorld=VibeSimulation.create(source,[],[],undefined,{deferStart:true});
+      const originRuntime=VibeGameUIRuntime.create({ui:originUI,imageSizes:{},levelId:'A',visitEpoch:'vm-visit',resourceRevision:1},originWorld);
+      originRuntime.apply(command(snap(originRuntime),1,'title'));
+      const origins=originWorld.executionOrigins(),flow=origins.flows[0];
+      if(origins.levelId!=='A'||origins.flows.length!==1||flow.root.container!=='ui'||flow.root.containerId!=='title'||flow.root.id!=='button'||flow.current.actionIndex!==0||flow.stack[0].nextIndex!==1)throw Error('UI continuation origin');
+      let rejected=false;
+      try{originWorld.dispatch([add('level:n',99)],{levelId:'A',screenId:'title',nodeId:'button'});}catch(error){rejected=true;}
+      if(!rejected||JSON.stringify(originWorld.executionOrigins())!==JSON.stringify(origins))throw Error('invalid origin changed pending work');
+      const originFrame=originWorld.snapshot();
+      if(Object.hasOwn(originFrame,'executionOrigins')||Object.hasOwn(originFrame.logic,'executionOrigins'))throw Error('diagnostic metadata leaked into wire');
+      originWorld.start();
+      if(originWorld.snapshot().logic.variables['level:n']!==11||originWorld.executionOrigins().flows.some(f=>f.root?.container==='ui'))throw Error('UI continuation did not finish once');
+      originRuntime.dispose();
       return {titleCount,ack:ack.status,finalCount:final.logic.variables['level:n'],playTime:final.playTime,failure:failure.message};
     })())`)
 	if err != nil {

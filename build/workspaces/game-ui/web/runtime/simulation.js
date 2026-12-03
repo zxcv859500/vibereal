@@ -729,10 +729,21 @@
       }catch(error){dispose();throw error;}
       return true;
     }
-    function dispatch(actions){
+    function dispatch(actions,origin){
       if(disposed)throw new Error('종료한 실행 세계에는 UI 행동을 실행할 수 없습니다.');
       if(!behavior)throw new Error('UI 행동을 실행할 게임 행동 정의가 없습니다.');
-      behavior.dispatch(actions);syncAttached();
+      behavior.dispatch(actions,origin);syncAttached();
+    }
+    function bindUIActions(levelId,entries){
+      if(disposed||started||!behavior)throw new Error('UI 실행 출처는 시작 전 세계에 연결하세요.');
+      if(!Array.isArray(entries)||entries.length>512)throw new Error('UI 실행 출처 목록을 확인하세요.');
+      // Normalize every body before committing any binding in the interpreter.
+      const checked=entries.map(entry=>({...entry,actions:validateActions(entry.actions)}));
+      behavior.bindUIActions(levelId,checked);
+    }
+    function executionOrigins(){
+      if(disposed)throw new Error('종료한 실행 세계의 출처를 조회할 수 없습니다.');
+      return behavior?behavior.executionOrigins():{version:1,levelId:lifecycle?.config.levelId??null,flows:[]};
     }
     function validateActions(actions){
       if(disposed)throw new Error('종료한 실행 세계의 행동을 검증할 수 없습니다.');
@@ -761,7 +772,7 @@
     }
     if(!execution.deferStart)start();
     }catch(error){dispose();throw error;}
-    return {input, advance, snapshot, start, isStarted:()=>started, dispatch, validateActions, dispose,...(lifecycle?{
+    return {input, advance, snapshot, start, isStarted:()=>started, dispatch, validateActions, bindUIActions, executionOrigins, dispose,...(lifecycle?{
       spawn,destroy,setActive,dispose,reference:adapter.reference,exists:adapter.exists,isActive:adapter.isActive,resolve:adapter.resolve,
       readProperty(property,ref){const record=adapter.resolve(ref);if(!record)throw new Error('속성 대상을 찾을 수 없습니다.');return readProperty(property,record.id);},
       visitSnapshot(){const frame=snapshot();return {hidden:[...hidden],remaining:['collect','custom'].includes(rule)?null:timer,...(frame.logic?{logic:frame.logic}:{}),lifecycle:{registry:frame.registry,placements:lifecycle.placements(authored),camera:frame.camera,collected:collectedCount}};}
