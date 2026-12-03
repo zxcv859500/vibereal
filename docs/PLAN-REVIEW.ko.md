@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## 지속 입력 주소와 전체 상태의 구분 · 2026년 12월 3일
+
+삭제된 프로그램을 향하는 정규 변수·신호 주소를 해당 generation의 원본 선언으로 검사하는 순수 준비 경계로 검토했다. 주소 소유자가 삭제되어도 값이나 실행 문맥을 되살리지 않으며, 변수 값 복원은 별도다. 동일 basis 브랜드는 소유권·자료 연결이며 원본 인증이 아니다. 명시·implicit 신호 namespace, world literal `binding:`과 program 입력 별칭, field별 Unicode 제한 및 새 내부 예산을 개발 계약에 명시했다. [구현·대상 검사·독립 검토](verification/savegame-bindings-20261203/summary.json). 실제 AST/4종 입력 추출·원본/상태 전달·기존 visit 연결, actor/portal·모든 typed 값·전체 checkpoint/VM·슬롯·배포와 PROJECT-04·103개 완료 기준은 유지한다.
+
+이전 identity `224a118`의 [전체 CI](verification/savegame-identity-20261203/final-run.json)는 원본 소스·패키지 대응과 플랫폼 CPU 인수까지만 확인했다. 전체 저장/이어 하기와 GUI/GPU 인수는 계속 남는다.
+
 ## raw 후보와 완전 capture의 구분 · 2026년 12월 3일
 
 일반 생성 객체의 actor identity를 준비할 수 있도록 v2를 추가하고 기존 v1을 유지하는 범위로 검토했다. capture 입력1·history1·출력 projection2는 다른 버전이다. 직접 v2의 조건부 witness 집합과 prepareCaptured의 완전 이력을 구분하고, raw에 프로그램/작성 노드 ID를 만들어 붙이지 않는다. 지문 일치·complete·순서 검증은 입력 인증이나 실제 확정 틱 transport가 아니다. [대상 검증과 범위](verification/savegame-captured-20261203/summary.json). 모든 typed 참조·private binding·전체 상태·VM·슬롯·배포 연결과 파일15/UI13 제한, 기존103개 완료 기준은 유지한다.

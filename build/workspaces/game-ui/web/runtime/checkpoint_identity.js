@@ -6,7 +6,9 @@
   const limits=Object.freeze({levels:256,witnesses:16384,witnessesPerLevel:4096,projectionBytes:16*1024*1024,basisBytes:32*1024*1024,
     rawNodesPerLevel:16384,rawNodes:65536,captureBytes:16*1024*1024,
     actors:256,catalog:4352,programs:64,nodes:64,depth:32,jsonDepth:64,stringLength:64,arrayLength:16384});
-  const bases=new WeakMap(),own=(value,key)=>Object.hasOwn(value,key);
+  const bindingLimits=Object.freeze({basisBytes:32*1024*1024,bindingsBytes:64*1024,variables:128,declaredSignals:32,inputs:32,options:32,
+    signalNamesPerContext:4096,signalNames:65536,signalCodePoints:80,optionCodePoints:160,stringLength:320,objectFields:64});
+  const bases=new WeakMap(),preparedCandidates=new WeakMap(),bindingBases=new WeakMap(),own=(value,key)=>Object.hasOwn(value,key);
   function fail(message){throw new Error('체크포인트 identity: '+message);}
   function identifier(value){if(typeof value!=='string'||!ID.test(value))fail('ID 형식을 확인하세요.');return value;}
   function hash(value){if(typeof value!=='string'||!HASH.test(value))fail('SHA-256 형식을 확인하세요.');return value;}
@@ -23,11 +25,11 @@
 
   // Count compact JSON UTF-8 bytes before copying. Never invoke getters or
   // toJSON; exact descriptors, finite numbers and bounded traversal are required.
-  function preflight(input,maxBytes){
+  function preflight(input,maxBytes,profile){
     let bytes=0;const active=new Set();
     function add(count){bytes+=count;if(bytes>maxBytes)fail('JSON 바이트 한도를 초과했습니다.');}
     function string(value){
-      if(value.length>limits.stringLength)fail('문자열 길이 한도를 초과했습니다.');
+      if(value.length>(profile?.stringLength??limits.stringLength))fail('문자열 길이 한도를 초과했습니다.');
       add(2);
       for(let i=0;i<value.length;i++){
         const code=value.charCodeAt(i);
@@ -56,7 +58,7 @@
       if(isArray&&value.length>limits.arrayLength)fail('JSON 배열 길이 한도를 초과했습니다.');
       const keys=Object.getOwnPropertyNames(value);
       if(isArray){if(keys.length!==value.length+1)fail('빈 배열 항목이나 추가 속성은 사용할 수 없습니다.');}
-      else if(keys.length>64)fail('JSON 객체 속성 한도를 초과했습니다.');
+      else if(keys.length>(profile?.objectFields??64))fail('JSON 객체 속성 한도를 초과했습니다.');
       active.add(value);add(2);
       if(isArray){
         for(let i=0;i<value.length;i++){
@@ -217,11 +219,12 @@
       const record=level.live.get(value.actorId);
       return {kind:record?.generation===value.generation?'live':'dead',value};
     }
-    return Object.freeze({projection,
+    const result=Object.freeze({projection,
       classifyReference:ref=>inspect(ref).kind,
       remapReference(ref){const {kind,value}=inspect(ref);return value===null?null:Object.freeze({...value,session:kind==='foreign-dead'?value.session:targetSession});},
       lookupGeneration(levelId,generation){identifier(levelId);integer(generation,0);return levels.get(levelId)?.witnesses.get(generation)||null;}
     });
+    preparedCandidates.set(result,{basis,sourceSession,targetSession,levels,inspect});return result;
   }
   // Consume explicit diagnostic data only. Fingerprint association still belongs
   // to the trusted preparation caller; this does not capture or authenticate a VM.
@@ -263,5 +266,122 @@
     }
     return prepared;
   }
-  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,prepare,prepareCaptured,limits});
+
+  function bindingText(value,max){
+    if(typeof value!=='string'||!value.trim())fail('비어 있지 않은 문자열이 필요합니다.');
+    let count=0;
+    for(let i=0;i<value.length;i++){
+      const code=value.charCodeAt(i);
+      if(code>=0xd800&&code<=0xdbff){
+        const next=value.charCodeAt(i+1);if(!(next>=0xdc00&&next<=0xdfff))fail('잘못된 Unicode surrogate입니다.');i++;
+      }else if(code>=0xdc00&&code<=0xdfff)fail('잘못된 Unicode surrogate입니다.');
+      if(++count>max)fail('문자열 code point 한도를 초과했습니다.');
+    }
+    return value;
+  }
+  function variableType(value){if(!['boolean','number','string','actor'].includes(value))fail('변수 타입을 확인하세요.');return value;}
+  function signalType(value,implicit=false){if(!(implicit?['none','boolean','number','string']:['boolean','number','string']).includes(value))fail('신호 타입을 확인하세요.');return value;}
+  function bindingOptions(value,type){
+    if(!own(value,'options'))return Object.freeze([]);
+    if(type!=='string')fail('선택지는 문자열 타입에만 사용할 수 있습니다.');
+    const options=array(value.options,bindingLimits.options,1).map(item=>bindingText(item,bindingLimits.optionCodePoints));
+    if(new Set(options).size!==options.length)fail('중복 선택지를 사용할 수 없습니다.');return Object.freeze(options);
+  }
+  function inputDeclarations(value){
+    object(value,['variables','signals']);const variables=new Map(),signals=new Map(),ids=new Set();
+    for(const kind of ['variables','signals'])for(const entry of array(value[kind],bindingLimits.inputs)){
+      object(entry,['id','type'],kind==='variables'?['options']:[]);const id=identifier(entry.id);
+      if(ids.has(id))fail('변수/신호 입력 ID가 중복되었습니다.');ids.add(id);
+      if(ids.size>bindingLimits.inputs)fail('변수/신호 입력 합계 한도를 초과했습니다.');
+      const type=kind==='variables'?variableType(entry.type):signalType(entry.type,true);
+      (kind==='variables'?variables:signals).set(id,Object.freeze({type,...(kind==='variables'?{options:bindingOptions(entry,type)}:{})}));
+    }
+    return {variables,signals};
+  }
+  function declarationContext(value,level,program,inputs){
+    const variables=new Map(),signals=new Map(),owners=program?new Set(program.nodes.map(node=>node.id)):level.seedIDs;
+    for(const entry of array(value.variables,bindingLimits.variables)){
+      object(entry,['id','scope','type'],['owner','options']);const id=identifier(entry.id),type=variableType(entry.type),scope=entry.scope;
+      if(!['game','level','entity'].includes(scope)||program&&scope==='game')fail('변수 소유 범위를 확인하세요.');
+      let owner;
+      if(scope==='entity'){if(!own(entry,'owner')||!owners.has(owner=identifier(entry.owner)))fail('entity 변수의 제작 소유자를 확인하세요.');}
+      else if(own(entry,'owner'))fail('entity 외의 변수에는 owner를 둘 수 없습니다.');
+      const key=scope==='entity'?'entity:'+owner+':'+id:scope+':'+id;
+      if(variables.has(key))fail('변수 선언 키가 중복되었습니다.');
+      variables.set(key,Object.freeze({type,options:bindingOptions(entry,type)}));
+    }
+    for(const entry of array(value.signals,bindingLimits.declaredSignals)){
+      object(entry,['name','type']);const name=bindingText(entry.name,bindingLimits.signalCodePoints),type=signalType(entry.type);
+      if(signals.has(name)||program&&name.startsWith('binding:'))fail('신호 선언 이름이 중복되거나 입력 별칭입니다.');signals.set(name,type);
+    }
+    const implicit=new Set();
+    for(const nameValue of array(value.implicitSignals,bindingLimits.signalNamesPerContext+bindingLimits.inputs)){
+      const name=bindingText(nameValue,bindingLimits.signalCodePoints);
+      if(implicit.has(name))fail('암시적 신호 이름이 중복되었습니다.');implicit.add(name);
+      if(program&&name.startsWith('binding:')){
+        if(!inputs.signals.has(name.slice(8)))fail('선언하지 않은 신호 입력 별칭입니다.');
+      }else if(!signals.has(name))signals.set(name,'none');
+      if(signals.size>bindingLimits.signalNamesPerContext)fail('문맥별 유효 신호 이름 한도를 초과했습니다.');
+    }
+    return {variables,signals,...(inputs?{inputs}:{})};
+  }
+  // This is a caller-projected declaration catalog, not an AST extractor or
+  // authenticated source transport. It must come from the same trusted compile.
+  function createBindingBasis(identityBasisToken,input){
+    const identityBasis=bases.get(identityBasisToken);if(!identityBasis)fail('내부 identity basis token이 필요합니다.');
+    preflight(input,bindingLimits.basisBytes,bindingLimits);object(input,['version','contentHash','levels']);
+    if(input.version!==1||hash(input.contentHash)!==identityBasis.contentHash)fail('선언 형식/콘텐츠 지문이 다릅니다.');
+    const values=array(input.levels,limits.levels);if(values.length!==identityBasis.levels.size)fail('모든 identity 레벨의 선언이 필요합니다.');
+    const levels=new Map();let signalCount=0;
+    function count(context){signalCount+=context.signals.size;if(signalCount>bindingLimits.signalNames)fail('전체 유효 신호 이름 한도를 초과했습니다.');return context;}
+    for(const value of values){
+      object(value,['levelId','catalogHash','world','programs']);const levelId=identifier(value.levelId),level=identityBasis.levels.get(levelId);
+      if(!level||levels.has(levelId)||hash(value.catalogHash)!==level.catalogHash)fail('레벨 선언/catalog 지문을 확인하세요.');
+      object(value.world,['variables','signals','implicitSignals']);const world=count(declarationContext(value.world,level,null,null)),programs=new Map();
+      const entries=array(value.programs,limits.programs);if(entries.length!==level.programs.size)fail('미사용 프로그램을 포함한 모든 선언이 필요합니다.');
+      for(const entry of entries){
+        object(entry,['id','variables','signals','implicitSignals','inputs']);const id=identifier(entry.id),program=level.programs.get(id);
+        if(!program||programs.has(id))fail('프로그램 선언 ID가 없거나 중복되었습니다.');
+        programs.set(id,count(declarationContext(entry,level,program,inputDeclarations(entry.inputs))));
+      }
+      levels.set(levelId,{world,programs});
+    }
+    const token=Object.freeze(Object.create(null));bindingBases.set(token,{identityBasis,levels});return token;
+  }
+  function preparePrivateBindings(declarationToken,preparedIdentity,consumerRoot,input){
+    const declarations=bindingBases.get(declarationToken),candidate=preparedCandidates.get(preparedIdentity);
+    if(!declarations||!candidate||declarations.identityBasis!==candidate.basis)fail('같은 내부 basis의 선언/identity 후보가 필요합니다.');
+    preflight({consumerRoot,bindings:input},bindingLimits.bindingsBytes,bindingLimits);
+    function owner(ref,levelId,live){
+      const inspected=candidate.inspect(ref),value=inspected.value;
+      if(!value||value.session!==candidate.sourceSession||levelId!==undefined&&value.levelId!==levelId||value.generation<1||value.actorId!==generatedID(value.generation,0)||live&&inspected.kind!=='live')fail('같은 실행/레벨의 프로그램 루트 소유자가 필요합니다.');
+      const witness=candidate.levels.get(value.levelId).witnesses.get(value.generation);
+      if(witness.kind==='raw'||!witness.programId)fail('raw 생성은 프로그램 문맥을 소유하지 않습니다.');
+      return {ref:value,context:declarations.levels.get(value.levelId).programs.get(witness.programId)};
+    }
+    const consumer=owner(consumerRoot,undefined,true),levelId=consumer.ref.levelId,world=declarations.levels.get(levelId).world;
+    object(input,['variables','signals']);const result={variables:{},signals:{}};
+    for(const kind of ['variables','signals']){
+      const declared=consumer.context.inputs[kind];object(input[kind],[...declared.keys()]);
+      for(const [id,expected] of declared){
+        const field=kind==='variables'?'key':'name',address=object(input[kind][id],['instance',field]);
+        const target=address.instance===null?null:owner(address.instance,levelId,false),context=target?target.context:world;
+        let name=address[field];
+        if(kind==='variables'){
+          if(typeof name!=='string'||!/^(?:game:[A-Za-z0-9_-]{1,64}|level:[A-Za-z0-9_-]{1,64}|entity:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64})(?![\s\S])/.test(name))fail('지속 변수 주소를 확인하세요.');
+          const definition=context.variables.get(name);
+          if(!definition||definition.type!==expected.type||definition.options.length!==expected.options.length||definition.options.some((option,index)=>option!==expected.options[index]))fail('변수 입력 선언/타입/선택지가 다릅니다.');
+        }else{
+          name=bindingText(name,bindingLimits.signalCodePoints);
+          if(target&&name.startsWith('binding:')||!context.signals.has(name)||context.signals.get(name)!==expected.type)fail('신호 입력 선언/타입/주소가 다릅니다.');
+        }
+        const value={instance:target?{...target.ref,session:candidate.targetSession}:null,[field]:name};
+        // Input IDs such as __proto__, constructor and toString are ordinary
+        // keys. Define own data properties without invoking prototype setters.
+        Object.defineProperty(result[kind],id,{value,enumerable:true});
+      }
+    }
+    preflight(result,bindingLimits.bindingsBytes,bindingLimits);return freeze(result);
+  }
+  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,prepare,prepareCaptured,createBindingBasis,preparePrivateBindings,limits,bindingLimits});
 })();

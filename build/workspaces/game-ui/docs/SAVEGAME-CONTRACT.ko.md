@@ -215,3 +215,37 @@ capture 연결은 `complete:true`, `initialNextGeneration:1`, `omittedFromGenera
 `generationOrigins()`에는 원본 content/catalog 지문이 없으므로 준비 호출자가 실제 원본·현재 컴파일 자료와 capture의 관계를 제공해야 한다. **basis token과 caller가 준 hash의 일치, complete 표시 및 순서 검사는 입력 인증이나 실제 capture transport의 증명이 아니다.** 임의 슬롯 입력으로 basis를 만들고 같은 hash를 반복했다고 신뢰할 수 있는 원본과 연결되는 것은 아니다. `prepareCaptured`도 engine wire·플레이어·호스트에서 자료를 가져오거나 한 확정 틱의 전체 상태를 캡처하지 않는다.
 
 이번 연결은 raw를 포함한 actor identity 후보까지다. 모든 typed 참조를 열거하는 작업과 foreign 참조의 target-session 충돌 검사는 완전한 상태 조립자가 명시적으로 수행해야 하며, private variable/signal binding은 별도 선언·소유권 검증이 필요하다. 전체 전역/방문 값·함수 인자/locals·스케줄러·물리·UI 상태, 후보 VM 교체, 슬롯/호스트/원본·배포 transport는 계속 후속이다. 사용자 저장 메뉴나 실제 앱 종료 후 이어 하기 완료를 표시하지 않으며, 파일15/UI13 실행 제한과 PROJECT-04 및 전체 로드맵의 완료 기준을 유지한다.
+
+### private variable/signal binding 후보 · 선언과 주소 검증 경계
+
+`createBindingBasis(identityBasisToken, declarations)`와 `preparePrivateBindings(declarationToken, preparedIdentity, consumerRoot, {variables, signals})`는 프로그램의 지속 변수·신호 입력 **주소**를 검증하는 순수 내부 API다. 변수 값, actor/portal 입력, 전체 인스턴스 상태나 VM을 복원하는 진입점은 아니다. 기존 identity v1/v2 및 생성 이력 후보 형식과 공개 반환 형태는 유지한다.
+
+선언 자료는 `{version:1, contentHash, levels}`이며 각 level은 `{levelId, catalogHash, world:{variables, signals, implicitSignals}, programs}`다. 각 program은 `{id, variables, signals, implicitSignals, inputs:{variables, signals}}`다. 빈 배열도 명시한다. 같은 identity basis의 전체 level 집합과 각 level의 전체 program ID 집합을 정확히 포함해야 하며, 아직 생성되지 않은 program도 생략하지 않는다. level별 catalogHash와 contentHash를 해당 basis와 대조한다.
+
+변수 선언은 `{id, scope, type, owner?, options?}`다. `scope`는 game/level/entity, `type`은 boolean/number/string/actor이며 entity에만 owner가 필요하다. world의 entity owner는 기준 제작 seed ID, program의 entity owner는 그 기준 프로그램의 node ID여야 한다. program은 game 변수를 선언하지 않는다. 정규 주소는 기존 `scope:id` 또는 `entity:owner:id` 규칙으로 내부에서 만들고, 중복 주소를 거절한다. 초기값·표시 이름·실제 값·행동 AST나 호출자가 만든 주소 key는 선언 자료로 받지 않는다.
+
+명시 신호는 `{name, type}`이며 boolean/number/string 타입을 갖는다. `implicitSignals`는 해당 world/program의 규칙과 함수 안에서 사용된 신호 이름 집합을 배열로 투영한 것이다. 기존 `behavior.signalNames`와 같이 emit, signal event, 중첩 spawnProgram의 signal binding 문자열을 포함하며 호출되지 않은 함수도 검사한다. 별도 project shared 함수나 UI 행동을 이 namespace에 임의로 합치지 않는다. implicit 배열 내부 중복은 거절한다. 명시 선언과 implicit 사용이 겹치는 것은 허용하며 명시 타입이 우선한다. 명시 선언이 없는 로컬 implicit 이름의 타입은 none이다.
+
+program의 명시 신호 이름에는 `binding:` 접두사를 쓰지 않는다. program의 implicit 사용에 있는 `binding:inputId`는 같은 program의 signal input과 정확히 일치하는 별칭이어야 하며 로컬 신호 선언으로 저장하지 않는다. world에서는 같은 문자열을 일반 신호 이름으로 취급한다. 대소문자·Unicode 정규화를 하거나 비슷한 이름을 합치지 않는다.
+
+변수 input 선언은 `{id, type, options?}`, 신호 input 선언은 `{id, type}`이며 신호에는 none도 허용한다. 받은 variable/signal 두 종류의 input ID는 서로 고유해야 하고 합계32개까지다. **identity basis에는 전체 input 서명이나 행동 AST가 없으므로 이 API가 actor/portal을 포함한 네 종류의 전체 입력 namespace, 실제 선언 누락 여부 또는 AST와의 의미 일치를 독립적으로 증명하지는 않는다.** 신뢰할 수 있는 준비 호출자가 동일한 원본·컴파일 catalog에 연결된 검증 완료 AST에서 명시 선언·implicit 사용과 두 input 서명을 빠짐없이 추출해야 한다. 기존 authored origin Entries는 명시 선언만 담으므로 이것만으로 implicit namespace를 대신하지 않는다.
+
+두 API는 해당 모듈이 만든 실제 opaque token과 실제 identity 후보만 받는다. 선언 token과 후보가 **동일한 identity basis 객체**에서 만들어졌는지 검사하며, hash가 같아도 별도로 만든 basis는 대신할 수 없다. 복사 token, 외형이 같은 객체, 임의 classify/remap 함수를 받거나 실행하지 않는다. 이 내부 출처와 hash 일치는 소유권·자료 연결 검사이며, 호출자가 준 선언을 인증하거나 슬롯 입력을 신뢰할 수 있는 원본으로 바꾸지 않는다.
+
+`consumerRoot`는 재매핑 전 source-session actor reference다. 포함된 level에서 현재 살아 있는 동적 루트 `rt_generation_0`이고 program witness가 있어야 한다. 비활성이지만 살아 있는 루트는 허용한다. seed·자식·삭제된 루트·raw 세대는 소비 프로그램이 될 수 없다. witness가 가리키는 program의 input 선언을 선택하고 `{variables, signals}`의 key 집합이 두 input 집합과 정확히 같아야 한다. 입력이 없어도 두 빈 map을 명시하며 actors/portals나 다른 상태 필드를 섞지 않는다. 이 조건은 identity와 선언의 연결까지이며 살아 있는 registry와 전체 behavior 인스턴스 목록의 일치까지 자동으로 검사하는 것은 아니다.
+
+각 변수 binding은 정확히 `{instance, key}`, 신호 binding은 `{instance, name}`이다. `instance:null`은 소비자와 같은 level의 world namespace를 뜻한다. world 변수 주소는 game/level/entity 선언 중 하나여야 한다. entity seed가 삭제되어도 선언된 주소는 약한 대상을 나타낼 수 있으며 삭제된 값을 만들지 않는다.
+
+`instance`가 actor reference이면 같은 source session·같은 level의 동적 program 루트여야 한다. 소유 루트는 살아 있거나 삭제되어도 되지만, 해당 generation의 program witness가 필요하다. 실제 살아 있는 인스턴스 목록만으로 삭제된 소유자의 선언을 추정하지 않고 witness가 가리키는 기준 program에서 찾는다. raw 루트가 같은 node 모양을 가졌다는 이유로 프로그램 소유자로 취급하지 않는다. seed·자식·다른 level·외부 session·target session의 주소 소유자는 거절한다. 이는 일반 actor 값의 foreign-dead 참조 보존과 구별되는 private 주소 규칙이다.
+
+변수 주소는 선택된 선언의 타입과 순서가 있는 options가 소비 input과 정확히 같아야 한다. options가 없으면 비교에서 빈 목록으로 취급하지만, 명시 options는 string 타입의1~32개 고유한 비어 있지 않은 문자열이다. program 소유의 game 주소, local:/binding: 변수 주소, 없는 key나 다른 entity owner는 거절한다. 삭제된 program entity node도 선언이 있는 주소라면 약한 대상으로 검증할 수 있으며 해당 값의 존재를 요구하거나 복원하지 않는다.
+
+신호 주소는 effective 명시·implicit namespace에 있어야 하고 타입이 소비 input과 같아야 한다. program 소유 주소의 `binding:` 이름은 거절하며, world 소유 literal `binding:name`은 그 world namespace에 실제 있으면 허용한다. 실행 시 `behavior.address/bindInputs`가 중첩 별칭을 이미 원래 소유자의 정규 주소로 풀어 놓는다. 새 helper는 이 저장 주소를 검증하며 입력에서 새로운 별칭 그래프를 따라가거나 수식을 실행하지 않는다.
+
+모든 주소 검증을 통과한 뒤 결과를 소유한 중첩 동결 자료로 반환한다. null world 소유자와 key/name은 유지하며 program 소유 참조는 인증된 내부 identity 후보를 통해 source session만 target session으로 바꾼다. `__proto__`, constructor, toString 등 허용된 ID/이름도 상속 속성이나 특별 동작으로 취급하지 않고 자체 데이터 key로 다뤄야 한다. 실패하거나 반환 후 호출자가 입력을 바꾸어도 원본·token·이전 결과·현재 실행은 변하지 않는다.
+
+기존 identity의 ID/hash 문법과64 UTF-16 단위 문자열 preflight는 바꾸지 않는다. 선언·주소 자료에는 별도320 UTF-16 단위 preflight와 필드별 제한을 적용한다. ID는 기존64자 ASCII, 파생 entity key는 최대136자 ASCII, 신호 이름은 공백뿐이 아닌1~80 Unicode code point, options 문자열은 공백뿐이 아닌1~160 code point다. 짝이 없는 surrogate는 이 새 준비 경계에서 거절한다. 객체는 plain/null prototype의 자체 enumerable data 속성, 배열은 빈칸 없는 표준 배열이어야 하며 accessor·symbol·추가 필드·순환을 허용하지 않는다. 문자열이 길다는 이유로 임의 getter·iterator·toJSON을 실행하지 않는다.
+
+선언 입력은 compact JSON UTF-8 기준32MiB, `{consumerRoot, bindings}` 입력 전체와 반환 주소 map 출력은 각각64KiB까지다. 기존 level256개·program64개/level을 유지하며 context별 변수128개·명시 신호32개, variable/signal input 합계32개를 적용한다. effective 신호 이름은 context별4,096개·전체65,536개까지다. 이 개수는 명시와 implicit의 고유명 합집합이며 program input 별칭은 제외한다. implicit 배열은 별칭32개를 포함할 수 있도록 최대4,128개까지 받는다. implicit 사용을 명시 신호32개 한도에 억지로 넣지 않는다. 이는 새 순수 후보 준비의 내부 예산이며 기존 gameplay와 visit 복원의 허용 범위를 바꾸지 않는다.
+
+실제 실행에서 선언·binding을 캡처하거나 전달하는 연결, 기존 visit의 validateBindings 교체, 변수 값 검증 API, actor/portal 입력, 전역 값의 레벨 간 일관성, 모든 typed 참조·호출 프레임·스케줄러·물리·UI 상태, 전체 checkpoint·후보 VM·슬롯·플레이어·배포 transport는 후속이다. 기존 allowDead 복원 경로를 이번 단계에서 조용히 강화하지 않는다. 원본 인증, 사용자 저장 메뉴 또는 앱 종료 후 이어 하기 완료를 뜻하지 않으며 파일15/UI13 실행 제한과 PROJECT-04 및 전체103개 로드맵 행의 상태·완료 기준을 유지한다.

@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "source_commit": "224a1188b0726cc2492b0f545cfe42b6c4514c91",
+  "run_id": 47035059108,
+  "scope": "Independent final PR4 archive and exact source audit; no product/test command execution or current-worktree source correspondence.",
+  "archive": {
+    "path": "final-run-evidence.tar.gz",
+    "bytes": 896485,
+    "sha256": "8e3c9f54487354f0b0f9bdd1ad135237ef18bf5ca809969fb254ca2ffaa09505",
+    "members": 397,
+    "all_manifest_names_sizes_hashes_and_local_bytes_match": true
+  },
+  "final_run_sha256": "ad308d55f809e89398313e9c6fcb65487640414670954e35f01cef3f9ea6365b",
+  "sha256sums_file_sha256": "0b4b3eed4b4488f08cfffc535d72118a2de4f04d1003629ab594c76382e056d0",
+  "github_completed_success_jobs": 4,
+  "completion_event_identity_verified": true,
+  "original_zip_digests_verified": [
+    {
+      "artifact_id": 15687612946,
+      "name": "native-linux-evidence-224a1188b0726cc2492b0f545cfe42b6c4514c91",
+      "bytes": 502421,
+      "digest": "sha256:f0588b0306cb018bb08286114af0c008c0762d8e09df140af2e640271703e37a"
+    },
+    {
+      "artifact_id": 15686122673,
+      "name": "native-package-224a1188b0726cc2492b0f545cfe42b6c4514c91",
+      "bytes": 426057520,
+      "digest": "sha256:6510248d0cfb2f26638e9c5cb1a482bac074ef265b2e04457523199dbad6002f"
+    },
+    {
+      "artifact_id": 15685253423,
+      "name": "native-macos-evidence-224a1188b0726cc2492b0f545cfe42b6c4514c91",
+      "bytes": 491260412,
+      "digest": "sha256:52251d6f89556f6d99137f3e4e1b42614264871a5f2f958aa52540bc08675e63"
+    },
+    {
+      "artifact_id": 15685078158,
+      "name": "native-windows-evidence-224a1188b0726cc2492b0f545cfe42b6c4514c91",
+      "bytes": 141773634,
+      "digest": "sha256:4c65b399692adf5331c171bf73f5756a07eb2a75b10e7f211ba5cac03f4829db"
+    }
+  ],
+  "original_package_input_git_blobs_and_modes_verified": 646,
+  "targeted_source_file_correspondences_verified": 3,
+  "raw_counts_agree_with_independent_linux_review": true,
+  "linux_independent_review_sha256": "6c54d8d0b6b7878a44c43b6ceaa46b422001d1a5299893da8a68b450920d15bc",
+  "native_raw_go_pass_counts": {
+    "macos": 33,
+    "windows": 172
+  },
+  "native_command_stream_hashes_verified": 44,
+  "limitations_accurately_state": [
+    "PR4-only source scope; no PR5 result inheritance",
+    "Mac/Windows native CPU paths; Windows ARM64 compile/static only",
+    "No GUI/GPU, all-device, publisher signing/notarization or official release acceptance",
+    "Identity helper isolated; checkpoint capture/restore and slot/player/menu/deployment integration remain incomplete; file15/UI13 admission unchanged",
+    "Text/provenance archive omits executable ZIPs, whose Actions expiry is disclosed"
+  ],
+  "collector_failure_record": {
+    "path": "targeted-verifier-attempt-v1.json",
+    "sha256": "9b7128ff6542065b8f62245d28e6a97ed5db202a511f205e3de3c276f333d868",
+    "included_in_final_archive": true,
+    "meaning": "Earlier relative-path error in evidence collection, not a product or CI failure; successful targeted correspondence is separately validated."
+  },
+  "findings": []
+}

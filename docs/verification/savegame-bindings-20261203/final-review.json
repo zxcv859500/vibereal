@@ -1,0 +1,428 @@
+{
+  "status": "APPROVED_IMPLEMENTATION_PLAN_DOCS_AND_TARGETED_EVIDENCE",
+  "reviewer": "/root/roadmap_next",
+  "base_commit": "787f4f569978d06cb76ad794e6c741dabb2551d6",
+  "findings": [],
+  "archive": {
+    "bytes": 585827,
+    "sha256": "2ede87ee1c78de380aebf739d8f3e7a10fd2c06cccac9a2799f388bc63267166",
+    "members": 103,
+    "manifest_members": 102,
+    "all_manifest_sizes_hashes_and_external_bytes_match": true
+  },
+  "source_inputs": [
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 29493,
+      "sha256": "b65ed8bf428bbbd638b63fb8a60b43caf98785f1166bab6f6e75a110925d3413"
+    },
+    {
+      "path": "tests/private-bindings.test.cjs",
+      "bytes": 28337,
+      "sha256": "fd8f0b68bfc626de1fad0485f3682d10c8d4ce2f8342a816688983766429909d"
+    },
+    {
+      "path": "internal/enginechild/private_bindings_test.go",
+      "bytes": 6607,
+      "sha256": "81925050f3dd0e6fb5bc2dc2ea06a72054a7b2a6f339e79c2e53a30231c3504d"
+    }
+  ],
+  "input_correspondence": {
+    "all_final_executed_inputs_match_current": true,
+    "historical_input_differences": [
+      {
+        "command": "checks/enginechild-vet-v1.command.json",
+        "path": "tests/private-bindings.test.cjs",
+        "sha256": "5f2799e9ee37262e5bbc914ccb9c17003ad63e1318c12751c66f29ded6022d42"
+      },
+      {
+        "command": "checks/goja-gameplayer-v1.command.json",
+        "path": "tests/private-bindings.test.cjs",
+        "sha256": "5f2799e9ee37262e5bbc914ccb9c17003ad63e1318c12751c66f29ded6022d42"
+      },
+      {
+        "command": "checks/goja-v1.command.json",
+        "path": "web/runtime/checkpoint_identity.js",
+        "sha256": "7d342828ee363f1963046defdd1fdad5548bb029258f027a2b388b01435b6667"
+      },
+      {
+        "command": "tests/node-bindings-v1.command.json",
+        "path": "tests/private-bindings.test.cjs",
+        "sha256": "5f2799e9ee37262e5bbc914ccb9c17003ad63e1318c12751c66f29ded6022d42"
+      },
+      {
+        "command": "tests/node-bindings-v2.command.json",
+        "path": "tests/private-bindings.test.cjs",
+        "sha256": "7e496e15d6059910192f291c261118b9b9bee504daa5d8596ce05b284dd2a9ab"
+      }
+    ],
+    "explanation": "The red Goja helper source is retained. gameplayer/vet include an incidental earlier Node fixture they do not execute. Independent Node v1/v2 test revisions remain historical; independent v3 and final full Node use the final fixture. Successful executed helper/Goja bytes match final."
+  },
+  "raw_streams_verified": 18,
+  "node": {
+    "counts": {
+      "tests": 455,
+      "pass": 455,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "previous_names": 436,
+    "all_previous_names_preserved": true,
+    "baseline_log_matches_previous_archive": true,
+    "added_names": [
+      "Unicode code-point limits and136-character entity keys preserve exact data without widening identity IDs",
+      "absent string options normalize to empty while declared options retain order and exact spelling",
+      "actual parent to middle to child forwarding keeps canonical private bindings after the parent is deleted",
+      "authentic v1 and v2 candidates preserve existing visible shapes and validate inactive live consumers",
+      "binding maps require exact input sets and final-field failure preserves input prior output and reusable tokens",
+      "dead owner program, variable key, type and ordered string options still constrain bindings",
+      "declaration JSON accepts exactly32MiB and rejects one extra byte without crossing a field or count limit",
+      "declaration levels and programs must exactly match their branded identity basis including unused entries",
+      "declaration schemas enforce scoped owners types options duplicate keys and combined input namespaces",
+      "effective signal budgets count unique local names and exclude valid program aliases",
+      "forged tokens and candidates or an equivalent distinct identity basis reject without invoking caller code",
+      "hostile declaration and binding JSON rejects holes symbols accessors cycles and custom prototypes without executing code",
+      "implicit none and explicit typed signals preserve world literals and exclude program input aliases",
+      "maximum legal binding signatures remain below64KiB while hostile oversized input is rejected",
+      "owned declaration and address snapshots resist caller mutation and expose only frozen prepared output",
+      "private owners reject foreign target-session cross-level seed raw and child addresses while ordinary foreign actor refs remain weak",
+      "reserved-looking input IDs remain own data properties and cannot alter returned prototypes",
+      "variables128 declared signals32 options32 and combined private inputs32 accept their boundaries and reject the next entry",
+      "world game level and deleted entity addresses and dead program entity-node addresses select exact declarations"
+    ],
+    "independent_runs": [
+      {
+        "path": "tests/node-bindings-v1.stdout.log",
+        "counts": {
+          "tests": 19,
+          "pass": 19,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "path": "tests/node-bindings-v2.stdout.log",
+        "counts": {
+          "tests": 19,
+          "pass": 19,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "path": "tests/node-bindings-v3.stdout.log",
+        "counts": {
+          "tests": 19,
+          "pass": 19,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    ]
+  },
+  "goja": {
+    "red": {
+      "pass": 2,
+      "fail": 1,
+      "skip": 0,
+      "complete_unique_run_terminal_pairs": true,
+      "tests": [
+        "TestCheckpointIdentityActualEngineVM",
+        "TestGenerationOriginsActualEngineVM",
+        "TestPrivateBindingsActualEngineVM"
+      ]
+    },
+    "normal": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0,
+      "complete_unique_run_terminal_pairs": true,
+      "tests": [
+        "TestCheckpointIdentityActualEngineVM",
+        "TestGenerationOriginsActualEngineVM",
+        "TestPrivateBindingsActualEngineVM"
+      ]
+    },
+    "race": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0,
+      "complete_unique_run_terminal_pairs": true,
+      "tests": [
+        "TestCheckpointIdentityActualEngineVM",
+        "TestGenerationOriginsActualEngineVM",
+        "TestPrivateBindingsActualEngineVM"
+      ]
+    },
+    "gameplayer": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0,
+      "complete_unique_run_terminal_pairs": true,
+      "tests": [
+        "TestCheckpointIdentityActualEngineVM",
+        "TestGenerationOriginsActualEngineVM",
+        "TestPrivateBindingsActualEngineVM"
+      ]
+    },
+    "vet": "PASS (exit0, empty streams)"
+  },
+  "fixed_finding": {
+    "problem": "Implicit loop binding shadowed declarationContext value in loop RHS, triggering TDZ.",
+    "red_helper_sha256": "7d342828ee363f1963046defdd1fdad5548bb029258f027a2b388b01435b6667",
+    "green_helper_sha256": "b65ed8bf428bbbd638b63fb8a60b43caf98785f1166bab6f6e75a110925d3413",
+    "only_fix": "Rename loop variable to nameValue and use it in bindingText.",
+    "same_command_environment_and_Goja_fixture": true,
+    "red": "2 PASS,1 FAIL (TestPrivateBindingsActualEngineVM)",
+    "green": "3 PASS,0 FAIL; same repro, then race/gameplayer/vet",
+    "original_source_and_streams_preserved": true
+  },
+  "stage_preservation": {
+    "baseline_files": 685,
+    "unchanged": 682,
+    "changed_existing": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "build/workspaces/game-ui/web/runtime/checkpoint_identity.js"
+    ],
+    "baseline_matches_exact_git_blobs_and_modes": true,
+    "unicode_safe_nul_delimited_enumeration": true,
+    "new_stage_files": [
+      "tests/private-bindings.test.cjs",
+      "internal/enginechild/private_bindings_test.go"
+    ]
+  },
+  "summary_at_review": {
+    "path": "docs/verification/savegame-bindings-20261203/summary.json",
+    "sha256": "442d6079f606561817a594ca96bf5ab74913b4238906ac009a2c3154e4c22766"
+  },
+  "documents": [
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "bytes": 234997,
+      "sha256": "a05d20af9020285b6fff487600a36fa6c06addb9833391353d0d4070540606ee"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "bytes": 237128,
+      "sha256": "5fa806ff6493f9d1e911c72fec7075f4ebb6ac85c8ee6c4d458e84c4ac010f20"
+    },
+    {
+      "path": "docs/SAVEGAME-CONTRACT.ko.md",
+      "bytes": 56153,
+      "sha256": "af91b9c2a1d28600e088f10ff3b473d932171fa798f4bb49d263d9488fa33afe"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "bytes": 56153,
+      "sha256": "af91b9c2a1d28600e088f10ff3b473d932171fa798f4bb49d263d9488fa33afe"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "bytes": 75118,
+      "sha256": "d8906bdc8cd5e84ebd8e474a373de69c6cb7106a1d36335d441edc2b12f38d47"
+    },
+    {
+      "path": "docs/CLOUD-HANDOFF.ko.md",
+      "bytes": 27785,
+      "sha256": "ac1b3c632f0753af43520e899c7b0961891eb01a618160226db103f9c48d3e38"
+    },
+    {
+      "path": "docs/CLOUD-MIGRATION.ko.md",
+      "bytes": 11549,
+      "sha256": "0fe24dbefcb79efbcf289961a039412934da2c13af9355c3cee4f3fdc83ca06c"
+    },
+    {
+      "path": "docs/CODE-REVIEW.ko.md",
+      "bytes": 196492,
+      "sha256": "54fc129c46bd5c29a1683e5eaf28955e79a5773f37b0cc8afb7236c27e45a720"
+    },
+    {
+      "path": "docs/PLAN-REVIEW.ko.md",
+      "bytes": 194846,
+      "sha256": "bb9e69c9807a04d20e22972e074d7cad73b3927e0db7e6951ff22b62d6ddc702"
+    }
+  ],
+  "contract_copies_identical": true,
+  "roadmap": {
+    "all_103_full_rows_unchanged": true,
+    "tables": {
+      "docs/ROADMAP.ko.md": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      },
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      },
+      "docs/REMAINING-WORK.ko.md": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    },
+    "project_04_incomplete": true,
+    "overall_goal": "ACTIVE"
+  },
+  "changed_local_links": {
+    "count": 12,
+    "all_paths_and_heading_anchors_resolve": true,
+    "links": [
+      {
+        "source": "docs/ROADMAP.ko.md",
+        "target": "verification/savegame-bindings-20261203/summary.json"
+      },
+      {
+        "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+        "target": "../../../../docs/verification/savegame-bindings-20261203/summary.json"
+      },
+      {
+        "source": "docs/REMAINING-WORK.ko.md",
+        "target": "verification/savegame-bindings-20261203/summary.json"
+      },
+      {
+        "source": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/savegame-bindings-20261203/summary.json"
+      },
+      {
+        "source": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/savegame-identity-20261203/summary.json"
+      },
+      {
+        "source": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/savegame-identity-20261203/final-run.json"
+      },
+      {
+        "source": "docs/CLOUD-MIGRATION.ko.md",
+        "target": "CLOUD-HANDOFF.ko.md#후속-구현--지속-변수신호-주소-후보"
+      },
+      {
+        "source": "docs/CLOUD-MIGRATION.ko.md",
+        "target": "CLOUD-HANDOFF.ko.md#직전-구현--raw-identity와-생성-이력-후보"
+      },
+      {
+        "source": "docs/CODE-REVIEW.ko.md",
+        "target": "verification/savegame-bindings-20261203/summary.json"
+      },
+      {
+        "source": "docs/CODE-REVIEW.ko.md",
+        "target": "verification/savegame-identity-20261203/final-run.json"
+      },
+      {
+        "source": "docs/PLAN-REVIEW.ko.md",
+        "target": "verification/savegame-bindings-20261203/summary.json"
+      },
+      {
+        "source": "docs/PLAN-REVIEW.ko.md",
+        "target": "verification/savegame-identity-20261203/final-run.json"
+      }
+    ]
+  },
+  "historical_pr4_ci": {
+    "source_commit": "224a1188b0726cc2492b0f545cfe42b6c4514c91",
+    "run_id": 47035059108,
+    "status": "PASS",
+    "copies": [
+      {
+        "path": "docs/verification/savegame-identity-20261203/final-run.json",
+        "sha256": "ad308d55f809e89398313e9c6fcb65487640414670954e35f01cef3f9ea6365b",
+        "bytes": 126986
+      },
+      {
+        "path": "docs/verification/savegame-identity-20261203/final-run-evidence.tar.gz",
+        "sha256": "8e3c9f54487354f0b0f9bdd1ad135237ef18bf5ca809969fb254ca2ffaa09505",
+        "bytes": 896485
+      },
+      {
+        "path": "docs/verification/savegame-identity-20261203/archive-independent-review.json",
+        "sha256": "bfe31427f5806f830609c8698dbbcaf2b86fa164d40139f4b97a8a7ce68b27c7",
+        "bytes": 3067
+      },
+      {
+        "path": "docs/verification/savegame-identity-20261203/SHA256SUMS-final.txt",
+        "sha256": "0b4b3eed4b4488f08cfffc535d72118a2de4f04d1003629ab594c76382e056d0",
+        "bytes": 173
+      }
+    ],
+    "all_copy_manifest_hashes_and_remote_original_bytes_match": true,
+    "archive_members": 397,
+    "all_final_run_manifest_hashes_match": true,
+    "existing_independent_review": "PASS",
+    "linux_go": {
+      "normal": {
+        "pass": 2245,
+        "fail": 0,
+        "skip": 4
+      },
+      "gameplayer": {
+        "pass": 2236,
+        "fail": 0,
+        "skip": 8
+      },
+      "race": {
+        "pass": 2245,
+        "fail": 0,
+        "skip": 4
+      }
+    },
+    "node": {
+      "tests": 405,
+      "suites": 0,
+      "pass": 405,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "python_tests": 68,
+    "package_original_inputs": 646,
+    "restored_files": 684,
+    "platform_scope": "Exact PR4 source on actual macOS packaging/native CPU acceptance, actual Windows x64 CPU acceptance and full Linux normal/gameplayer/race/vet/Node/Python checks. Windows ARM64 compilation/static checks only.",
+    "no_result_inheritance_for_later_source": true,
+    "review_scope": "Copy/manifest hashes and documented numeric/source scope checked against existing independent PR4 audit. No fresh historical platform raw recount or execution."
+  },
+  "additional_goja_review": {
+    "archive_member": "implementation-report.json",
+    "status": "APPROVED_NO_ADDITIONAL_FINDING",
+    "source_sha256": "81925050f3dd0e6fb5bc2dc2ea06a72054a7b2a6f339e79c2e53a30231c3504d",
+    "source_matches_current": true,
+    "scope": "Actual Goja/Cannon-loaded nested interpreter/deleted program owner identity path, not physical motion or VM restoration."
+  },
+  "method": "Read-only review of current helper diff and runtime data flow, full new Node tests and actual Goja fixture, nine Markdown diffs, independent source/archive/raw-terminal/hash recount. No tests, builds, repository edits or Git mutations executed.",
+  "implementation_plan_comparison": {
+    "helper_sha256": "b65ed8bf428bbbd638b63fb8a60b43caf98785f1166bab6f6e75a110925d3413",
+    "status": "APPROVED_AFTER_TDZ_FIX",
+    "historical_planning_record": "planning-review.json remains an accurate prior design approval with implementation comparison pending; this final report completes that comparison.",
+    "verified": [
+      "Only createBindingBasis and preparePrivateBindings were added; prepareVariableValues and runtime/visit/slot/transport connections remain excluded.",
+      "Exact private WeakMap identity association for declaration token and candidate; v1/v2 projection/lookup/public candidate shape and default64-string identity preflight unchanged.",
+      "Exact level/program ID set, derived variable namespace/seed or authored program-node owner, type and ordered option consistency, including deleted entity nodes.",
+      "Explicit/implicit union, explicit type precedence, duplicate implicit rejection, program binding: aliases excluded versus world binding: literals allowed; trusted caller owns complete AST projection.",
+      "Same source/level program-root owner provenance; live consumer permits inactive roots while dead consumer/raw/foreign/target/seed/nonroot rejects; dead owners remain valid weak addresses only with witnessed declarations.",
+      "Own data properties safely preserve __proto__/constructor/toString; field-specific Unicode/ASCII limits, bounded profiles and 32MiB/64KiB/4128/4096/65536 limits match docs.",
+      "Validate all before returning frozen owned address maps; only source owner session changes; no values revived, no caller-provided methods invoked.",
+      "Actual Goja parent-child flow and Node parent-middle-child forwarding prove canonical addresses survive parent deletion; type/key/alias/basis spoofing and mutation isolation assertions are meaningful.",
+      "Exact32MiB Node boundary and one-byte overflow preserve field/count bounds; valid typed address signatures naturally remain below64KiB, hostile oversized envelopes reject."
+    ]
+  },
+  "documentation_scope": "Nine current Markdown files match implementation, including64KiB whole {consumerRoot,bindings} envelope/output distinction and4128 implicit array versus4096 effective namespace. Historical sections remain historical. No complete save/resume, original-authentication or current full-CI claim.",
+  "limitations": [
+    "Complete explicit/implicit declaration projection and original four-kind input namespace are trusted caller preconditions; opaque brands/hash equality do not authenticate source or prove original AST completeness.",
+    "This validates private addresses only, not variable values, actor/portal bindings, live registry/complete behavior-instance correspondence or whole typed field inventory.",
+    "Existing visit restore allowDead behavior, production VM script loading, mutable runtime/wire/disk/slots/player/deployment and file15/UI13 admission remain unchanged.",
+    "Current source has targeted Node455 and Goja normal/race/gameplayer3each plus vet; current full remote CI remains separate.",
+    "PR4 full CI is exact224a118 only and is not inherited by subsequent sources; PR5 collection is outside this report.",
+    "Full checkpoint/VM replacement, user quit/resume, GUI/GPU/device acceptance and the103-item roadmap remain unfinished."
+  ],
+  "git_diff_check": "PASS"
+}

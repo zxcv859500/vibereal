@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-03 · 지속 변수·신호 주소 후보:** 같은 identity 기준의 원본 선언과 프로그램 생성 출처를 대조해 삭제된 소유자의 변수·신호 주소도 타입·선택지 순서까지 검증한다. [전체 Node455·Goja 각3·vet와 독립 검토](verification/savegame-bindings-20261203/summary.json). 실제 Goja에서 발견한 선언 루프의 변수 가림을 수정하고 동일 검사의 실패/성공 근거를 보존했다. 선언 추출·원본 전달과 변수 값·전체 상태·VM·슬롯·배포 연결은 후속이며 전체103개 상태는 유지한다.
+
 > **2026-12-03 · raw identity와 이력 후보 연결:** 프로그램/raw 출처를 구분하는 identity v2와 완전한 생성 이력을 받는 순수 준비 API를 추가했다. [대상 검증](verification/savegame-captured-20261203/summary.json). v1은 유지하며 누락 이력·설명되지 않는 생성 번호 공백은 거절한다. 이전 실행 출처 소스 `9611df3`의 [전체 원격 CI](verification/savegame-execution-20261203/final-run.json)도 통과했다. 현재 변경의 CI와 모든 typed 상태·private binding·전체 VM/슬롯/배포 연결은 별도이며 전체103개 상태는 유지한다.
 
 > **2026-12-03 · 실제 생성 이력 연결:** 성공한 프로그램/raw 생성 출처를 공통 트랜잭션에 연결해 삭제 뒤에도 보존했다. 실패 후보의 이력·누락 표식은 남기지 않으며 이력 한도 초과가 기존 생성을 막지 않는다. [대상 검증과 범위](verification/savegame-witness-20261203/summary.json). 방문 간 이력 전달·raw identity 검증·모든 typed 상태·binding·전체 체크포인트·새 VM·슬롯·배포 연결은 계속 남아 있다. 전체103개 상태는 유지한다.

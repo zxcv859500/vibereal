@@ -1,0 +1,89 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "base_commit": "787f4f569978d06cb76ad794e6c741dabb2551d6",
+  "branch": "codex/savegame-private-bindings",
+  "scope": "Pure branded declaration basis and canonical private variable/signal address validation, including deleted program owners.",
+  "source_inputs": [
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 29493,
+      "sha256": "b65ed8bf428bbbd638b63fb8a60b43caf98785f1166bab6f6e75a110925d3413"
+    },
+    {
+      "path": "tests/private-bindings.test.cjs",
+      "bytes": 28337,
+      "sha256": "fd8f0b68bfc626de1fad0485f3682d10c8d4ce2f8342a816688983766429909d"
+    },
+    {
+      "path": "internal/enginechild/private_bindings_test.go",
+      "bytes": 6607,
+      "sha256": "81925050f3dd0e6fb5bc2dc2ea06a72054a7b2a6f339e79c2e53a30231c3504d"
+    }
+  ],
+  "existing_stage_files": 685,
+  "existing_stage_unchanged": 682,
+  "existing_stage_changed": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+    "build/workspaces/game-ui/web/runtime/checkpoint_identity.js"
+  ],
+  "node": {
+    "pass": 455,
+    "fail": 0,
+    "skip": 0,
+    "previous_436_names_preserved": true,
+    "new_tests": 19
+  },
+  "goja": {
+    "normal": 3,
+    "race": 3,
+    "gameplayer": 3,
+    "fail": 0,
+    "skip": 0,
+    "vet": "PASS"
+  },
+  "reviews": {
+    "code": "APPROVED_AFTER_FIX",
+    "planning": "APPROVED",
+    "final": {
+      "path": "final-review.json",
+      "sha256": "da596c70c516f48decd13ce3043f2616e447d37427c0cefc1737ae846fcf2595"
+    }
+  },
+  "review_findings": [
+    {
+      "problem": "implicitSignals loop binding shadowed function parameter and caused temporal dead-zone access",
+      "evidence": "checks/goja-v1.* plus original input copy",
+      "fix": "rename loop binding to nameValue",
+      "same_repro": "checks/goja-v2.* PASS3",
+      "status": "FIXED"
+    }
+  ],
+  "roadmap": {
+    "fields": 23,
+    "items": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "overall_goal": "ACTIVE"
+  },
+  "limitations": [
+    "Caller must derive complete declarations/implicit names and full four-kind input namespace from the same validated original compile; brands/hashes do not authenticate source.",
+    "Private canonical addresses only; typed variable values, actor/portal bindings, whole-field inventory and runtime integration are separate.",
+    "Existing visit restore, production VM loading, file15/UI13 admission and included official binaries unchanged.",
+    "New source full remote CI and GUI/GPU/platform acceptance remain separate."
+  ],
+  "prior_ci": {
+    "source_commit": "224a1188b0726cc2492b0f545cfe42b6c4514c91",
+    "run": 47035059108,
+    "status": "PASS",
+    "evidence": "../savegame-identity-20261203/final-run.json",
+    "scope": "prior PR4 only, not this implementation"
+  },
+  "evidence": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 585827,
+    "sha256": "2ede87ee1c78de380aebf739d8f3e7a10fd2c06cccac9a2799f388bc63267166",
+    "members": 103
+  }
+}

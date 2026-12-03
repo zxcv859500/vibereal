@@ -4,7 +4,15 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
-### 후속 구현 · raw identity와 생성 이력 후보
+### 후속 구현 · 지속 변수·신호 주소 후보
+
+`787f4f5`에서 `codex/savegame-private-bindings`로 이어갔다. 같은 원본 identity 기준에 연결된 선언 token과 실제 준비 후보만 받아, program witness로 살아 있는 소비자와 살아 있거나 삭제된 소유자의 정규 변수·신호 주소를 검증한다. 타입·선택지 순서, world/program의 entity 소유자, 명시·implicit 신호와 입력 별칭을 대조하며 source session만 바꾼 동결 결과를 반환한다. raw·외부 session·다른 level·seed·자식 노드는 private 프로그램 소유자로 허용하지 않는다.
+
+전체 Node455개(기존436개 보존＋새19개), 실제 Goja의 기존 identity·생성 이력 및 부모 프로그램 삭제 뒤 주소 검증 일반·race·gameplayer 각3개와 enginechild vet를 통과했다. 최초 Goja의 선언 루프 변수 가림 오류를 수정하고 같은 검사에서 통과했으며 [실패/성공 원로그·입력·독립 검토](verification/savegame-bindings-20261203/summary.json)를 보존한다. 현재 소스의 전체 원격 CI는 별도다.
+
+선언과 implicit 사용 집합은 같은 검증된 원본 AST에서 신뢰 호출자가 추출해야 한다. 내부 token·hash 일치는 원본 인증이 아니다. 이 API는 주소만 검사하며 실제 선언/상태 전달, 변수 값과 actor/portal 입력, 전체 실행 상태·후보 VM·호스트/슬롯·배포 연결은 계속 남아 있다. 기존 visit 복원·파일15/UI13 실행 제한·포함 실행 파일과 전체23분야·103개 완료 기준은 유지한다.
+
+### 직전 구현 · raw identity와 생성 이력 후보
 
 `d49acb5`에서 `codex/savegame-captured-identity`로 이어갔다. identity projection v1의 형식·lookup을 유지하며 program/raw witness를 구분한 v2를 추가했다. `prepareCaptured`는 명시적으로 전달한 registry·완전한 generation history를 구조 검증한 뒤 동결된 v2 후보로 연결한다. 다른 session/level/counter, 미확인 prefix·보관 한도 초과·중간 누락을 거절하고 생성 번호 공백이 다음 spawn의 노드 수에 대한 seed ID 충돌인지 확인한다. 큰 generation까지 반복하는 검증은 하지 않는다.
 
@@ -24,7 +32,7 @@
 
 `9611df3`에서 `codex/savegame-checkpoint-identity`로 이어갔다. `checkpoint_identity.js`의 별도 내부 API는 원본에서 준비해야 하는 기준 사본과 프로그램 생성 witness·registry의 구조를 검사하고, 살아 있는/삭제된 typed actor reference의 식별 정보를 보존해 새 session으로 옮긴다. 일반 `spawn`을 임의의 프로그램으로 추정하지 않으며, source session의 미입증 세대·알 수 없는 레벨/seed는 거절한다. 외부 session 참조는 유지하되 target과 충돌하면 그 참조 검사에서 거절한다. 전체 상태의 참조 열거는 아직 없으므로 `prepare`만 성공했다고 전체 복원을 허용하지 않는다.
 
-전체 Node405개(기존386개 보존＋새19개), 실제 Goja의 일반·race·gameplayer 각각1개와 enginechild vet를 통과했다. 대상 검증과 독립 코드·기획 리뷰는 [이번 근거](verification/savegame-identity-20261203/summary.json)에 기록한다. 실제 Goja VM에서도 같은 helper를 직접 읽어 검증한다. production VM의 로딩 목록·통신·슬롯·복원 진입점에는 아직 등록하지 않았다. 기준 token·hash 일치는 입력 인증이나 생성 이력 증명이 아니며 실제 원본 준비/배포 전달을 후속으로 연결해야 한다. 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다. 원격 전체 CI는 이 소스의 실행으로 별도 확인한다.
+전체 Node405개(기존386개 보존＋새19개), 실제 Goja의 일반·race·gameplayer 각각1개와 enginechild vet를 통과했다. 대상 검증과 독립 코드·기획 리뷰는 [이번 근거](verification/savegame-identity-20261203/summary.json)에 기록한다. 실제 Goja VM에서도 같은 helper를 직접 읽어 검증한다. production VM의 로딩 목록·통신·슬롯·복원 진입점에는 아직 등록하지 않았다. 기준 token·hash 일치는 입력 인증이나 생성 이력 증명이 아니며 실제 원본 준비/배포 전달을 후속으로 연결해야 한다. 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다. 같은 소스 `224a118`의 [전체 CI와 원본 입력 검증](verification/savegame-identity-20261203/final-run.json)도 통과했다. Linux 일반/race 각각2,245개·건너뜀4, gameplayer2,236개·건너뜀8, Node405개·Python68개·vet와 Mac·Windows CPU 인수를 확인했다. 원입력646개와 복원 패키지684개를 exact Git blob·모드·해시로 대조했다. 이는 이후 변경의 전체 CI나 GUI/GPU 인수를 대신하지 않는다.
 
 다음은 공통 `lifecycleChange` 생성 트랜잭션에 검증된 program 출처와 세대 이력을 함께 준비·commit·rollback하고, 삭제 뒤 필요한 이력을 보존하는 단계다. private variable/signal binding과 모든 typed 상태, 확정 틱의 전체 checkpoint와 새 VM 후보, 호스트·슬롯·배포 연결을 계속 진행한다. 전체23분야·103개 작업 중 대기82·진행18·구현 후 검증3은 그대로이며 전체 목표를 완료 처리하지 않는다.
 
