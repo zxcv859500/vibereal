@@ -1,0 +1,134 @@
+{
+  "review_status": "APPROVED_FAILURE_EVIDENCE_PRESERVATION",
+  "ci_status": "FAIL",
+  "merge_ready": false,
+  "source_commit": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+  "run_id": 47059395891,
+  "reviewed_manifest": {
+    "path": "failed-run.json",
+    "bytes": 286198,
+    "sha256": "40fce1594fc5b6c1bd507ad83ac020458af55554bb2478353ff3bad05d3f53a7"
+  },
+  "reviewed_archive": {
+    "path": "failed-run-evidence.tar.gz",
+    "members": 449,
+    "bytes": 1005035,
+    "sha256": "46322497e259cd2da826cc27f592254d255673566d59d3f263adf7807dbda0e3",
+    "all_regular_member_names_bytes_hashes_match_manifest_and_external_originals": true,
+    "safe_relative_paths_text_only_max_25MiB_each": true,
+    "no_large_ZIP_or_binary_members": true
+  },
+  "original_artifacts": [
+    {
+      "artifact_id": 15699462899,
+      "name": "native-linux-evidence-65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+      "bytes": 545685,
+      "sha256": "a2d3d69efe3dc8c7131876c52ffa9ea3e8aa99b701368e5a772f9f9afc1b32f9",
+      "compared_extracted_files": 40
+    },
+    {
+      "artifact_id": 15697151853,
+      "name": "native-macos-evidence-65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+      "bytes": 493101116,
+      "sha256": "266210baa7de0698dcaa102295fea038eca71fc4732d60f06181862f513cbd0f",
+      "compared_extracted_files": 202
+    },
+    {
+      "artifact_id": 15696858012,
+      "name": "native-windows-evidence-65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+      "bytes": 142307574,
+      "sha256": "4e0719468d63f60e12f2052485f69c1ed18524bc649550c525d4ead1c82b56b8",
+      "compared_extracted_files": 116
+    },
+    {
+      "artifact_id": 15696259265,
+      "name": "native-package-65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+      "bytes": 427656876,
+      "sha256": "369255acf302c8fd788ed34670681d71189224c4f9ecc5f02fd22453d1504651",
+      "compared_extracted_files": 2
+    }
+  ],
+  "completed_job_results": {
+    "Check whether this push changes native QA inputs": "success",
+    "Build current native package and verify Mac CPU paths": "success",
+    "Linux full regression against the same native package": "failure",
+    "Actual Windows x64 host and savegame checks": "success"
+  },
+  "independently_verified": {
+    "original_ZIPs_selected_extractions": {
+      "linux": 40,
+      "macos": 202,
+      "windows": 116,
+      "native_package": 2
+    },
+    "restored_tar_and_disk_files_bytes_modes_hashes": 708,
+    "source_inputs_match_immutable_PR10_Git_blob_bytes_modes": 670,
+    "generated_inputs": 16,
+    "exact_fixture_copy_or_gzip_transformations": 5,
+    "Linux_command_streams": 36,
+    "Mac_Windows_command_streams": 48,
+    "Mac_new_tests": 146,
+    "Windows_new_tests": 146,
+    "Mac_existing_tests": 33,
+    "Windows_existing_tests": 172,
+    "Mac_acceptance_cases": 48,
+    "Windows_acceptance_cases": 36,
+    "Linux_Go": {
+      "normal": {
+        "pass": 2420,
+        "fail": 0,
+        "skip": 4
+      },
+      "gameplayer": {
+        "pass": 2411,
+        "fail": 0,
+        "skip": 8
+      },
+      "race": {
+        "pass": 2419,
+        "fail": 1,
+        "skip": 4
+      }
+    },
+    "Linux_Node_pass": 484,
+    "Linux_Python_pass": 68,
+    "Linux_vet": "PASS",
+    "old_test_identity_and_status_preserved": true,
+    "all_started_Go_tests_and_packages_have_exactly_one_terminal_event": true,
+    "normal_and_race_test_identity_sets_equal": true,
+    "new_exact_source_top_level_tests": 28,
+    "new_total_Go_events": 146
+  },
+  "failure": {
+    "package": "vibereal.studio/editor/internal/studio",
+    "test": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+    "elapsed_seconds": 86.56,
+    "assertion": "desktop_visit_history_test.go:236: actual child capture {  0 { 0   0 0}  <nil>  } context deadline exceeded",
+    "race_stdout_sha256": "a170096ec9a783e995d847beb30e8f43841be67b90fedd92d5f7a6463ea1c7fe",
+    "interpretation": "Final active-world 5-second capture timeout after both A/B portal transitions and ACK checks; no DATA RACE/panic evidence. The log alone does not prove CPU delay or deadlock."
+  },
+  "collector_review": {
+    "earlier_two_exact_set_findings_resolved": true,
+    "old_five_script_summary_manifest_files_preserved_exact": true,
+    "current_manifests_keep_evidence_integrity_PASS_distinct_from_CI_FAIL": true,
+    "independent_review_pending_at_collection_label_is_historical_not_claimed_approval": true,
+    "detailed_report": "independent-collector-review.json",
+    "detailed_report_sha256": "3369603454944b756903049ad4ef232ceade97184d3c98f7711b7d0404142b80"
+  },
+  "independent_reports_inside_archive": [
+    "independent-linux-failure-audit.json",
+    "independent-partial-byte-audit.json",
+    "independent-review-process-note.json"
+  ],
+  "independent_reports_outside_archive": [
+    "independent-collector-review.json",
+    "independent-failed-run-review.json"
+  ],
+  "limitations": [
+    "Failed PR10 commit only; this archive does not validate the separate pause fix or current F1 dirty worktree.",
+    "All four original ZIPs remain external; archive stores text evidence and source/binary provenance hashes. Remote Actions expiration and local workspace persistence limits remain explicit.",
+    "CPU host/child/portal/history verification does not imply GUI/GPU, supported device/minimum OS, official release/signing/notarization, complete checkpoint/VM/slot/restart support."
+  ],
+  "findings": [],
+  "review_actions": "Read-only hashing, tar/ZIP member comparisons, immutable Git object/source reads, raw JSON/TAP/Python summary recount, and static verifier review. No product tests, Go, network polling, Git mutation or product/document edits."
+}
