@@ -1,5 +1,9 @@
 # 코드 리뷰 기록
 
+## 객체 세대·삭제 참조 후보 · 2026년 12월 3일
+
+구현자와 별도 검토자가 불투명 기준 token과 소유 사본, 엄격한 JSON 자료와 복사 전 예산, 기존 VibeActors의 detached 검증, 생성 witness·program 노드·prototype·부모·seed ID 충돌, live/dead/foreign 참조 및 최대 세대 경계를 검토했다. 사용자 지정 Array prototype의 상속 getter/iterator가 검증 중 실행될 수 있는 문제를 재현하고 표준 Array prototype만 허용하도록 수정했다. 같은 실패 재현의 성공과 입력 해시·원본 소스·로그를 보존한다. 출력 projection의 session 길이 증가도 바이트 한도를 넘지 않게 재검사한다. [대상 검사·검토 근거](verification/savegame-identity-20261203/summary.json). 실제 생성 이력·모든 typed 상태와 private binding·VM/슬롯/배포 연결을 구현했다고 표시하지 않는다.
+
 ## 실행 출처·호출 위치 · 2026년 12월 3일
 
 검증된 UI 버튼을 레벨·화면·요소와 실제 행동 본문에 한 번 연결하고, 실행 흐름의 시작 출처·함수 본문·호출 위치·분기 경로와 다음 위치를 분리해 보존했다. 대기·보간·이름 있는 작업과 동적 프로그램의 호출 문맥을 유지하며 기존 저장/통신 형식은 바꾸지 않는다. 독립 검토와 새 인수 검사에서 구조 비교의 trailing-hole 배열 길이 누락, 인스턴스 문맥의 내부 tuple 노출을 발견했다. 각각 실제 실패를 보존하고 길이 검사 및 typed actor reference 반환으로 수정했다. 출처 오류가 기존 대기 흐름을 취소하지 않는 경계, 실제 UI→Simulation→Behavior와 Goja VM, 함수 scope·신호 규칙·task fork·tween 위치를 검토했다. [검사·리뷰 근거](verification/savegame-execution-20261203/summary.json). 원격 전체 CI와 GUI/GPU·지원 기기 인수는 별도다.

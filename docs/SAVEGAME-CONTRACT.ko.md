@@ -145,3 +145,30 @@ SHA-256 입력은 `ViberealSaveContentV1` 뒤 NUL1개와 정규형 JSON 바이�
 - Mac/Windows 네이티브 메뉴·슬롯 폼·실제 파일 권한·GPU 자원 복원·지원 아키텍처와 배포 게임을 각각 인수한다. CPU 검사는 실제 화면/실기기 인수를 대신하지 않는다.
 
 현재 범용 인벤토리·퀘스트 자료형은 CORE-04/GAME-02·03의 후속 기능이다. 기존 변수로 표현한 진행 저장을 범용 인벤토리 구현으로 확대하지 않는다. HTML의 영속 저장은 별도 브라우저 계약을 구현하기 전까지 지원으로 선언하지 않는다. 전체 상태·파일 저장소·제작/플레이 진입·업데이트 변환·실제 배포 게임 인수가 끝날 때까지 PROJECT-04는 진행 중이다.
+
+### 실행 액터 identity 후보 v1 · 내부 준비 기반
+
+`web/runtime/checkpoint_identity.js`는 액터의 식별 관계를 별도 후보에서 검증·분류·재매핑하는 순수 API다. 현재 세계를 캡처하거나 변경하지 않으며, 슬롯 읽기·쓰기나 새 VM 복원을 수행하지 않는다. 이 v1의 생성 세대는 **원본 프로그램과 그 노드 목록으로 설명되는 세대**에 한정한다. 프로그램 출처가 없는 일반 `spawn`의 노드 묶음을 임의의 프로그램으로 추정하지 않는다.
+
+`createBasis(input)`은 콘텐츠 지문과 레벨별 catalog 지문·prototype·제작 액터 seed·프로그램 노드를 검증하고 호출자 자료와 분리된 내부 사본을 보관한다. 반환값은 내부 사본을 가리키는 불투명 token이다. 호출자는 이 기준 자료를 검증된 원본과 실제 컴파일 결과에서 제공해야 한다. **token이나 자료의 동결은 입력의 진위를 인증하지 않는다.** 이 API는 원본 문서의 콘텐츠 지문이나 컴파일 catalog 지문을 재계산하지 않으며, 슬롯에서 받은 자료를 새 basis로 만들었다고 신뢰할 수 있는 기준이 되는 것은 아니다. 실제 원본·배포 catalog를 준비 경계에 결부하는 연결은 별도다.
+
+`prepare(token, projection, targetSession)`은 형식1의 `sourceSession`, 콘텐츠 지문, 레벨별 catalog 지문·registry·generation witness를 기준 자료와 대조한다. 각 witness의 `{generation, programId}`를 프로그램 노드·prototype·부모 관계와 결부하고, 제작 seed와 살아 있는 생성 액터·다음 생성 번호의 일관성을 검사한다. 한 번 생성한 여러 노드는 같은 generation을 공유한다. 모든 후보 검증이 성공하면 registry의 논리 session을 서로 다른 `targetSession`으로 바꾼 동결 projection과 질의 API를 반환한다. 실패는 원본 입력·기준 token·현재 플레이·슬롯을 바꾸지 않는다. 이 검사는 **제공된 witness의 구조적 일관성**을 확인하며, 그 생성이 실제 런타임에서 발생했다는 이력을 증명하지 않는다.
+
+후보의 `classifyReference(ref)`는 명시적으로 받은 원래 참조를 `null`, `live`, `dead`, `foreign-dead`로 구분한다. `live`는 registry에 같은 세대가 존재한다는 뜻이며, 활성 여부는 registry의 `active`와 구별한다. `remapReference(ref)`는 원래 source session에 속하는 참조의 session만 target으로 바꾸고 actor ID·레벨·세대를 보존한다. 삭제된 참조를 null로 바꾸거나 같은 ID의 새 액터에 붙이지 않는다. 다른 source session의 참조는 `foreign-dead`로 유지하며 원래 session을 바꾸지 않는다. 단, 그 외부 참조의 session이 target과 같으면 새 실행에 잘못 붙을 수 있으므로 **참조를 검사하는 시점에 거절한다.** 이미 재매핑한 참조를 원래 참조처럼 다시 넣는 API가 아니다. `lookupGeneration(levelId, generation)`은 준비한 프로그램 생성 witness를 동결 자료로 조회하며 없는 항목은 null이다. 제작 seed의 generation0은 이 생성 witness 목록과 구별한다.
+
+이 helper는 참조가 들어 있는 모든 상태 필드를 찾아 순회하지 않는다. 따라서 `prepare` 성공만으로 전역/방문 값·프로그램 bindings·함수 인자/locals·task owner·tween 대상·실행 문맥의 참조나 target-session 충돌이 전부 검사됐다고 볼 수 없다. 향후 전체 checkpoint 조립자는 각 자료의 명시적 타입에 따라 **모든 typed actor reference를 열거해 검사·재매핑**하고, private variable/signal binding과 참조 대상 문법을 별도로 검증해야 한다. 일반 문자열이나 task 이름을 참조처럼 검색·치환하지 않는다.
+
+내부 후보 한도는 다음과 같다. 이는 새 helper의 자원 예산이며 기존 플레이·제작 파일·통신 한도를 늘리거나 실행 지원을 추가하지 않는다.
+
+| 항목 | 한도 |
+| --- | --- |
+| basis 입력 | compact JSON UTF-8 기준32MiB |
+| identity projection 입력·출력 | compact JSON UTF-8 기준16MiB |
+| 레벨 |256개 |
+| generation witness | 레벨별4,096개·전체16,384개 |
+| 기존 구조 한도 | 레벨별 살아 있는 액터256개·prototype4,352개·프로그램64개, 프로그램별 노드64개·부모 깊이32 |
+| 내부 JSON 순회 | 깊이64·문자열64 UTF-16 code unit·배열 길이16,384·객체 속성64개 |
+
+복사 전에 유한 숫자와 데이터 속성·배열 구조·순회/바이트 예산을 검사한다. getter·`toJSON`을 평가하는 변환으로 입력을 정상화하지 않으며, 빈 배열 항목·추가 속성·사용자 지정 배열 prototype·순환 자료 등 이 JSON 데이터 계약 밖의 값은 거절한다. 후보 자료는 중첩 값까지 동결하며 호출자 입력과 소유권을 분리한다.
+
+**실제 spawn witness 기록과 rollback·capture는 후속이다.** 살아 있는 registry나 남아 있는 프로그램 인스턴스만으로 이미 삭제된 generation의 출처를 복원할 수 없고, `nextGeneration`보다 작은 번호를 모두 실제 생성 이력으로 만들 수도 없다. 이후 기록은 물리·registry·behavior의 같은 원자적 생성 트랜잭션에 참여하고 실패 시 함께 되돌아가야 한다. 삭제 뒤에도 필요한 출처를 보존하는 정책과 이력 예산 초과 정책은 별도 인수한다. 이 helper만으로 private binding·전체 typed 상태, 전체 checkpoint, 후보 VM 교체, 슬롯/호스트/네이티브 메뉴, 원본/배포 transport를 완료 처리하지 않으며 파일15/UI13 실행 제한과 PROJECT-04의 전체 완료 기준은 유지한다.
