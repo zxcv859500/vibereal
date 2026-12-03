@@ -197,9 +197,19 @@ func (p GameProject) reachablePrograms(logic *GameplayLogic, uiActions ...[]Logi
 }
 
 func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel, error) {
-	view, err := p.view(levelID)
+	return p.compileRuntimeLevelWithOrigins(levelID, nil)
+}
+
+// The optional collector is host-only. It observes the same allocation and
+// lowering steps; it never contributes fields to the engine payload.
+func (p GameProject) compileRuntimeLevelWithOrigins(levelID string, origins *savegameRuntimeOriginCollector) (*compiledRuntimeLevel, error) {
+	resolved, err := p.resolvePrefabLevel(levelID)
 	if err != nil {
 		return nil, err
+	}
+	view := resolved.Scene
+	if origins != nil {
+		origins.view = resolved
 	}
 	result := &compiledRuntimeLevel{Scene: view.forPlayback(), Shared: cloneFunctions(nonNilProjectFunctions(p.ProjectFunctions))}
 	if p.Version < 12 {
@@ -226,6 +236,9 @@ func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel,
 	for i, d := range p.Prefabs {
 		if reached[d.ID] {
 			programIDs[d.ID] = fmt.Sprintf("program_%d", i)
+			if origins != nil {
+				origins.add("catalog", "", "program", programIDs[d.ID], prefabRuntimeSource(d.ID, "prefab", d.ID))
+			}
 		}
 	}
 	result.Prototypes = make([]runtimePrototype, 0, len(view.Objects))
@@ -237,7 +250,15 @@ func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel,
 	used := map[string]bool{}
 	usedInLevel(used, view)
 	for _, o := range view.Objects {
-		appendPrototype(o)
+		id := appendPrototype(o)
+		if origins != nil {
+			source, err := origins.worldSource("object", o.ID)
+			if err != nil {
+				return nil, err
+			}
+			origins.add("catalog", "", "prototype", id, source)
+			origins.add("world", "", "actor", o.ID, source)
+		}
 	}
 	programs := []compiledPrefabProgram{}
 	for _, d := range p.Prefabs {
@@ -268,6 +289,11 @@ func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel,
 			o = clonePrefabObject(o)
 			o.Portal = nil
 			node.PrototypeID = appendPrototype(o)
+			if origins != nil {
+				source := prefabRuntimeSource(d.ID, "object", o.ID)
+				origins.add("catalog", "", "prototype", node.PrototypeID, source)
+				origins.add("program", programIDs[d.ID], "node", o.ID, source)
+			}
 			if i > 0 {
 				parent, ok := indices[o.ParentID]
 				if !ok {
@@ -280,6 +306,11 @@ func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel,
 		logic, err := lowerRuntimeLogic(d.Logic, programIDs)
 		if err != nil {
 			return nil, err
+		}
+		if origins != nil {
+			if err := origins.collectLogic("program", programIDs[d.ID], d.ID, logic); err != nil {
+				return nil, err
+			}
 		}
 		programs = append(programs, compiledPrefabProgram{ID: programIDs[d.ID], Nodes: nodes, Inputs: d.Inputs, Logic: logic})
 	}
@@ -296,9 +327,19 @@ func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel,
 	if err != nil {
 		return nil, err
 	}
+	if origins != nil {
+		if err := origins.collectLogic("world", "", "", logic); err != nil {
+			return nil, err
+		}
+	}
 	shared, err := lowerRuntimeFunctions(p.ProjectFunctions, programIDs)
 	if err != nil {
 		return nil, err
+	}
+	if origins != nil {
+		if err := origins.collectShared(shared); err != nil {
+			return nil, err
+		}
 	}
 	programRaw, err := enginewire.PayloadJSON(programs)
 	if err != nil {
@@ -316,6 +357,13 @@ func (p GameProject) compileRuntimeLevel(levelID string) (*compiledRuntimeLevel,
 				return nil, err
 			}
 			entries = append(entries, compiledUIActionEntry{root.ScreenID, root.NodeID, actions})
+			if origins != nil {
+				source := savegameRuntimeSource{Scope: "ui", Kind: "uiAction", ID: root.NodeID, ScreenID: root.ScreenID}
+				address := origins.add("ui", root.ScreenID, "uiAction", root.NodeID, source)
+				if err := origins.addBody(address, source, 7, actions); err != nil {
+					return nil, err
+				}
+			}
 		}
 		envelope["version"] = 3
 		envelope["uiActions"] = fields{"version": 1, "actionVersion": 7, "entries": entries}

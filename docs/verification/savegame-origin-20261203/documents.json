@@ -1,0 +1,98 @@
+{
+  "status": "PASS",
+  "changed_markdown_files": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+    "docs/CLOUD-HANDOFF.ko.md",
+    "docs/CLOUD-MIGRATION.ko.md",
+    "docs/CODE-REVIEW.ko.md",
+    "docs/PLAN-REVIEW.ko.md",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/SAVEGAME-CONTRACT.ko.md"
+  ],
+  "changed_links_and_anchors": [
+    {
+      "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/verification/savegame-origin-20261203/summary.json"
+    },
+    {
+      "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/CLOUD-HANDOFF.ko.md"
+    },
+    {
+      "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/verification/savegame-origin-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-origin-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#최신-cloud-작업-상태--2026-12-03"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#직전-cloud-작업-상태--2026-12-02"
+    },
+    {
+      "source": "docs/CODE-REVIEW.ko.md",
+      "target": "verification/savegame-origin-20261203/summary.json"
+    },
+    {
+      "source": "docs/PLAN-REVIEW.ko.md",
+      "target": "SAVEGAME-CONTRACT.ko.md#컴파일-출처-대응표-v1--개발-중"
+    },
+    {
+      "source": "docs/REMAINING-WORK.ko.md",
+      "target": "verification/savegame-origin-20261203/summary.json"
+    },
+    {
+      "source": "docs/REMAINING-WORK.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md"
+    },
+    {
+      "source": "docs/ROADMAP.ko.md",
+      "target": "verification/savegame-origin-20261203/summary.json"
+    },
+    {
+      "source": "docs/ROADMAP.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md"
+    },
+    {
+      "source": "docs/ROADMAP.ko.md",
+      "target": "verification/savegame-origin-20261203/summary.json"
+    }
+  ],
+  "roadmap_id_priority_status_preserved": {
+    "docs/ROADMAP.ko.md": {
+      "구현 후 검증 중": 3,
+      "진행 중": 18,
+      "대기": 82
+    },
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": {
+      "구현 후 검증 중": 3,
+      "진행 중": 18,
+      "대기": 82
+    },
+    "docs/REMAINING-WORK.ko.md": {
+      "구현 후 검증 중": 3,
+      "진행 중": 18,
+      "대기": 82
+    }
+  },
+  "savegame_contract_copies_identical": true,
+  "document_sha256": {
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": "63bbfd5517f5a0fbc37046fe8cea0962b1a40ba1206814cb097822543e3cf3c4",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md": "ea4d8eaa354b308e36bb696c65f9058bfd3e36e1a104a1a0822d57c7cac06f04",
+    "docs/CLOUD-HANDOFF.ko.md": "c64d4b36f490402c08ba5f4e4b7dfd7bd2db54078a411bc12e948d415be02e18",
+    "docs/CLOUD-MIGRATION.ko.md": "baabfc504477103fc5687d380e6094ecfbcf0ab3bcf6a37b5a7cd53a236e5dfd",
+    "docs/CODE-REVIEW.ko.md": "416c97a7c73bf1b5c9e1d44b646161e9efc4efb5f36e687080be0f8aa6c6d6e6",
+    "docs/PLAN-REVIEW.ko.md": "0f609cc93abfd7d8fb501785a7d55a72a0d8397f21929cfde2e8dbb16c25bd08",
+    "docs/REMAINING-WORK.ko.md": "2b51b331c2fbbc87a724607af9adc2fdaeaa823ec8963bef0670374bbf34f0f5",
+    "docs/ROADMAP.ko.md": "98f454833efd754edee44de1c13975e97f5778656d3e692f876afa3ed5331b90",
+    "docs/SAVEGAME-CONTRACT.ko.md": "ea4d8eaa354b308e36bb696c65f9058bfd3e36e1a104a1a0822d57c7cac06f04"
+  },
+  "scope": "Changed/new local Markdown links and headings; 103 IDs/priorities/states compared with baseline. Historical archives are not freshly restored."
+}

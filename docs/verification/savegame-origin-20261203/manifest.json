@@ -1,0 +1,356 @@
+{
+  "archive": "targeted-evidence.tar.gz",
+  "archive_sha256": "7fda904aae40571d240d4e1d66a7cee05a031aa2ee10b531b3531606f48550b3",
+  "files": [
+    {
+      "path": "baseline-inputs.json",
+      "bytes": 131580,
+      "sha256": "fd1366cb557d57fc4b530769cecb6633fdcaee600d56416a6852a765b91d9c3b"
+    },
+    {
+      "path": "checks/parity-baseline-capture-v1.command.json",
+      "bytes": 549,
+      "sha256": "90f625d697d4eeed7c0a197d799ead3a5d4dc0e3b6f5bf97714a269c5a0f52c6"
+    },
+    {
+      "path": "checks/parity-baseline-capture-v1.result.json",
+      "bytes": 3037,
+      "sha256": "b7842022a17d3ab79a5231ed564644d26812011cd06f6510a22a422c1ed71668"
+    },
+    {
+      "path": "checks/parity-baseline-capture-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/parity-baseline-capture-v1.stdout.log",
+      "bytes": 29762,
+      "sha256": "db0bbe8c2699a0c302a001f148107febc2093a741fccfda6c6e13ca86eca15f3"
+    },
+    {
+      "path": "checks/parity-baseline-v2.command.json",
+      "bytes": 549,
+      "sha256": "c453087f4d3973f06d0fdb4c94df4ab1f01ed35815eb3c3a69ec5416da39d6a8"
+    },
+    {
+      "path": "checks/parity-baseline-v2.result.json",
+      "bytes": 952,
+      "sha256": "875a85b24120188c60f52907442e28aef79415a57c580639384247c9a4f040f1"
+    },
+    {
+      "path": "checks/parity-baseline-v2.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/parity-baseline-v2.stdout.log",
+      "bytes": 24722,
+      "sha256": "08248a93d5b4175faeb2b20a1198eeeea58a9e8c1d84c8e3f23bc15d7430cd78"
+    },
+    {
+      "path": "checks/source-asset-alias-red.command.json",
+      "bytes": 461,
+      "sha256": "5d6e144851f3e4ac20b9b97227ef5db41002cfa8e5c27f154eca5f9508bbdb0d"
+    },
+    {
+      "path": "checks/source-asset-alias-red.result.json",
+      "bytes": 1636,
+      "sha256": "c463e05b2c00591a6ac83267e6e1340c863c32907b7eed30a719faddcdfe5415"
+    },
+    {
+      "path": "checks/source-asset-alias-red.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/source-asset-alias-red.stdout.log",
+      "bytes": 6197,
+      "sha256": "ff742855ee1ff894a2954f74fd80ce53e129bce42899ed7bc7777ff825427330"
+    },
+    {
+      "path": "checks/source-gameplayer-v1.command.json",
+      "bytes": 570,
+      "sha256": "a9f4db3f70fe1f65373a99057e88a529c44192e77f1cfd3325707e0d7e11e380"
+    },
+    {
+      "path": "checks/source-gameplayer-v1.result.json",
+      "bytes": 961,
+      "sha256": "970c48c7eda09730f29bfa662dcb302996c7d10317ef36207cdc20891580b587"
+    },
+    {
+      "path": "checks/source-gameplayer-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/source-gameplayer-v1.stdout.log",
+      "bytes": 281236,
+      "sha256": "537f2d5cab9b0d5128748e57afa49c4e20247ef19dd135952615c6f034fc6fd4"
+    },
+    {
+      "path": "checks/source-normal-v1.command.json",
+      "bytes": 520,
+      "sha256": "4533c952aee3de512449a953f99ea76c3e4ac9a3cb46b7188c03e3c94b15c97d"
+    },
+    {
+      "path": "checks/source-normal-v1.result.json",
+      "bytes": 1599,
+      "sha256": "a1c2f08f2d1be8f2cdb6388544c5db656bfc41811c4205e158fccf97673672b7"
+    },
+    {
+      "path": "checks/source-normal-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/source-normal-v1.stdout.log",
+      "bytes": 277971,
+      "sha256": "f46a9de52e35a478116dabda5ad19db8f2b8a843e83495eff63a0956cd25880d"
+    },
+    {
+      "path": "checks/source-normal-v2.command.json",
+      "bytes": 519,
+      "sha256": "8b1d5c9c91ec5faa6c11d6f42d8fac18f6e1b0d9d20e04b7dea3c6ca4bce4faa"
+    },
+    {
+      "path": "checks/source-normal-v2.result.json",
+      "bytes": 1078,
+      "sha256": "a12ee0492ad952799818c8a56c0f3323e86b9d93e1e4844826e7726c5567fa15"
+    },
+    {
+      "path": "checks/source-normal-v2.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/source-normal-v2.stdout.log",
+      "bytes": 281513,
+      "sha256": "4b39308251e5d8d1b4bfc519c61996f55e2e223bd02dc22cb414df1f3c1fda81"
+    },
+    {
+      "path": "checks/source-normal-v3.command.json",
+      "bytes": 520,
+      "sha256": "15051d447c9589daa73d6a7b44d97df4d610b1f7952b4cc5c0bc628d0567817a"
+    },
+    {
+      "path": "checks/source-normal-v3.result.json",
+      "bytes": 949,
+      "sha256": "f715c5e877a8413df61c2c3956a8445747b0350f5dc3a8bd29bce90c30efd37c"
+    },
+    {
+      "path": "checks/source-normal-v3.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/source-normal-v3.stdout.log",
+      "bytes": 281259,
+      "sha256": "79aa8b10df61088ee12bbbb0694c0633495ad12a8d0ad439e6b18b8d89a19314"
+    },
+    {
+      "path": "checks/source-race-v1.command.json",
+      "bytes": 552,
+      "sha256": "51f75206fda02dd2cfbcbd0a1c80ce31da6117f2482cbc856b59a78060989189"
+    },
+    {
+      "path": "checks/source-race-v1.result.json",
+      "bytes": 944,
+      "sha256": "d0c60e7e6207dcfd497a4ed7d7f7139a49ea65ca315c860581f0bf93d6496aaa"
+    },
+    {
+      "path": "checks/source-race-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/source-race-v1.stdout.log",
+      "bytes": 281534,
+      "sha256": "3e5bd4a166e28f9aef126ed6cae03ef9b2e3571d8d0b81d05bcc511c6383a1dd"
+    },
+    {
+      "path": "checks/source-vet-v1.command.json",
+      "bytes": 356,
+      "sha256": "2464047fbc9e550938aae82ee7a22db36faeb52aa2a5fd3dd6e7bd23974166b4"
+    },
+    {
+      "path": "checks/source-vet-v1.result.json",
+      "bytes": 548,
+      "sha256": "8495936a63557bd61e74076f1dcff7496394707f08ebdd77a155035ab180996b"
+    },
+    {
+      "path": "checks/source-vet-v1.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/source-vet-v1.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "code-review.json",
+      "bytes": 2343,
+      "sha256": "85b67c9d1d986b4ba57946df11f7070e7e56f9df26083dca0547f80e6a5599a6"
+    },
+    {
+      "path": "design-review.json",
+      "bytes": 1968,
+      "sha256": "eb70b5c9cba0b65287bce1be6fb0bf006256a8083b841b43ae22c5b6b931a628"
+    },
+    {
+      "path": "implementation-review.json",
+      "bytes": 2360,
+      "sha256": "ede18f0ca6fd3bdec1e1bad45e13fa3308188712bf1e260a985dc38aa1406701"
+    },
+    {
+      "path": "inputs-final/runtime_compile-before.go",
+      "bytes": 11869,
+      "sha256": "755132dfce265fa63204b1e6a25c18d2d0b150bb5eea06655a7b156430ad6d76"
+    },
+    {
+      "path": "inputs-final/runtime_compile.go",
+      "bytes": 13575,
+      "sha256": "bdd88e9ca8940f72c35883f6442b68705943d98bf4475f37c029ad1af9f664ee"
+    },
+    {
+      "path": "inputs-final/savegame_runtime.go",
+      "bytes": 14478,
+      "sha256": "1e2b52abff22255c76b3ab55f47a211228ce7ebace671f7af0d5c395d634296c"
+    },
+    {
+      "path": "inputs-final/savegame_runtime_parity_test.go",
+      "bytes": 10714,
+      "sha256": "21fba8c5a6c21d6baa8982b8b714bbc8fdcd0bc37fef95df2802f2ed326f612b"
+    },
+    {
+      "path": "inputs-final/savegame_runtime_test.go",
+      "bytes": 26931,
+      "sha256": "42f1a769ed09d0a9e97274f3b735f1da4166be5e62afd3d8a93bcd903b74d613"
+    },
+    {
+      "path": "parity/baseline-capture.json",
+      "bytes": 7325,
+      "sha256": "13763874fb7a840aad1a7031218808903a6123e0572e3c4f64d52ba0abf80bd1"
+    },
+    {
+      "path": "parity/capture-input.go",
+      "bytes": 9690,
+      "sha256": "945f4e5b0414cc53ada17e9c06eccefb30cf6d949610b740d875a63ed9129be3"
+    },
+    {
+      "path": "parity/golden-input.go",
+      "bytes": 10714,
+      "sha256": "21fba8c5a6c21d6baa8982b8b714bbc8fdcd0bc37fef95df2802f2ed326f612b"
+    },
+    {
+      "path": "parity/summary.json",
+      "bytes": 8598,
+      "sha256": "5302e7675b1c7da06080f36e080a0a5e5a82042fcc2bfe7ed9250dae5bfe8ce5"
+    },
+    {
+      "path": "parity-root-recount.json",
+      "bytes": 8085,
+      "sha256": "32e4c7cb2532867a198765af333359c961105aedd820c57a6f29d6f7a062d268"
+    },
+    {
+      "path": "plan-final-review.json",
+      "bytes": 4505,
+      "sha256": "c052aa3e41212eb42146648a4fe188a68e3de89b304813506c0a80ed32082a07"
+    },
+    {
+      "path": "preservation.json",
+      "bytes": 873,
+      "sha256": "d7253874f12d1fe46d21b14ecaf5047f2320c16c73b7ebc8a3469c566e77e0bb"
+    },
+    {
+      "path": "run-check.py",
+      "bytes": 3612,
+      "sha256": "4e219d20f8820fb7cae5e7ca489a9a81d84973ae8276ac27fa072c64010c8369"
+    },
+    {
+      "path": "runtime-compiler.patch",
+      "bytes": 4368,
+      "sha256": "03e79afdf288bc4cfe8139f4c9cbbc3ed5e3cba046749aaa1c71e3bd080d3088"
+    },
+    {
+      "path": "snapshots/asset-alias-fixed-normal-v3/internal/studio/runtime_compile.go",
+      "bytes": 13575,
+      "sha256": "bdd88e9ca8940f72c35883f6442b68705943d98bf4475f37c029ad1af9f664ee"
+    },
+    {
+      "path": "snapshots/asset-alias-fixed-normal-v3/internal/studio/savegame_runtime.go",
+      "bytes": 14478,
+      "sha256": "1e2b52abff22255c76b3ab55f47a211228ce7ebace671f7af0d5c395d634296c"
+    },
+    {
+      "path": "snapshots/asset-alias-fixed-normal-v3/internal/studio/savegame_runtime_parity_test.go",
+      "bytes": 10714,
+      "sha256": "21fba8c5a6c21d6baa8982b8b714bbc8fdcd0bc37fef95df2802f2ed326f612b"
+    },
+    {
+      "path": "snapshots/asset-alias-fixed-normal-v3/internal/studio/savegame_runtime_test.go",
+      "bytes": 26931,
+      "sha256": "42f1a769ed09d0a9e97274f3b735f1da4166be5e62afd3d8a93bcd903b74d613"
+    },
+    {
+      "path": "snapshots/asset-alias-reconstruction.json",
+      "bytes": 1523,
+      "sha256": "382baf54068feb2b4f6aae6aa9261b16b67caf5bf7fb13d88265134719c7f53e"
+    },
+    {
+      "path": "snapshots/asset-alias-red/internal/studio/runtime_compile.go",
+      "bytes": 13575,
+      "sha256": "bdd88e9ca8940f72c35883f6442b68705943d98bf4475f37c029ad1af9f664ee"
+    },
+    {
+      "path": "snapshots/asset-alias-red/internal/studio/savegame_runtime.go",
+      "bytes": 14182,
+      "sha256": "58a8fc60d5100babdea997c29ff14959b823958a8d57452e0954b4652948f6b9"
+    },
+    {
+      "path": "snapshots/asset-alias-red/internal/studio/savegame_runtime_test.go",
+      "bytes": 26812,
+      "sha256": "a361be10dd490178098672d5b80f1a842910674244a748748adadb408dbe998c"
+    },
+    {
+      "path": "snapshots/asset-alias-red-to-fixed-normal-v3.patch",
+      "bytes": 1805,
+      "sha256": "7677e4b9cc29205d0693019838a30ebfa1c5831e3db9d1b377749d0d444bab56"
+    },
+    {
+      "path": "source-asset-alias-red-inputs.json",
+      "bytes": 469,
+      "sha256": "45ab4b55aff067375a75c6e3184490a8b1cf5a56d7ee21262ee6c08e0a4af41d"
+    },
+    {
+      "path": "source-normal-v1-inputs.json",
+      "bytes": 911,
+      "sha256": "83945db7558b8a7a93c8d720fc653b20c564e32c784a02dbb10f1513e2cb393f"
+    },
+    {
+      "path": "source-normal-v2-inputs.json",
+      "bytes": 635,
+      "sha256": "51187fdafb73d3dc72b06b6a9cfe146aec903d64d0ee92eb008db6b91e7d5e9b"
+    },
+    {
+      "path": "source-normal-v3-inputs.json",
+      "bytes": 635,
+      "sha256": "8ada497c8ec1463470b98d1f2c06d983e1f711658b4ddc802abcaeb8254131c1"
+    },
+    {
+      "path": "targeted-independent-review.json",
+      "bytes": 4441,
+      "sha256": "49eea03aeea9471e04879e3dd7356fab9361699e6bc99cbfc66617904c1c0dde"
+    },
+    {
+      "path": "targeted-root-recount.json",
+      "bytes": 1515,
+      "sha256": "88a9f39a34f148eda7ecbb5cab550392edae1e377a8fcc5245d8d96d4e5d93f0"
+    },
+    {
+      "path": "toolchain.json",
+      "bytes": 191,
+      "sha256": "4fa7cebe26d4caf455289666c7f9704b96cdbe640b4d92d78e4c05630a6b910f"
+    }
+  ]
+}
