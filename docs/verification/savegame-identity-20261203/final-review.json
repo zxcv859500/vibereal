@@ -1,0 +1,214 @@
+{
+  "reviewed_at_utc": "2026-12-03T04:23:53.851760+00:00",
+  "reviewer": "/root/roadmap_next",
+  "status": "APPROVED_TARGETED_FINAL_DOCS_AND_EVIDENCE",
+  "base_commit": "9611df31cae90ed48a7e43690623c199bda060f4",
+  "scope": "Independent read-only final verification of nine docs, three new source/test files, corrected archive, preserved raw outcomes and prior baseline. No tests rerun, repository edits, agents or Git mutations; only this external report written.",
+  "document_sha256": {
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": "c0195b8fac57eccfef0d1fd696fe8776d0e04e03650ba8ea00b3a3b0835dbb16",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md": "cb8fee1c16446537e740f953fc26ce83535f751afbe71b46f34136b218348d52",
+    "docs/CLOUD-HANDOFF.ko.md": "de0478180a5aba3a9c79d07ede7c3ca4dc79b1c6093b1cab8b27bfef92f3af0b",
+    "docs/CLOUD-MIGRATION.ko.md": "b33afe9e9b74baf9e06b0c230502d7758bb9c1838b5a3be3170b86de33b25a5e",
+    "docs/CODE-REVIEW.ko.md": "01fd44868d9ed1591369a3942e85afdda608eec526339528f6f0baad2781e5b0",
+    "docs/PLAN-REVIEW.ko.md": "ab52599559cab7e811764a90bb786c0dea13764724817d3b4010746888071a9b",
+    "docs/REMAINING-WORK.ko.md": "44c36f1ee4b65ef448bd0ed7d306f7462bbeb0c7f7eee65d042ad72497806978",
+    "docs/ROADMAP.ko.md": "d3deab25339f3c7c3038340150cd5781293250d0ccca59d30ea3774aa814929b",
+    "docs/SAVEGAME-CONTRACT.ko.md": "cb8fee1c16446537e740f953fc26ce83535f751afbe71b46f34136b218348d52"
+  },
+  "source_test_sha256": {
+    "build/workspaces/game-ui/web/runtime/checkpoint_identity.js": "1bab25e4eac85448e4899f6359c756d5e0784f6196ea38e1d051f50050042956",
+    "build/workspaces/game-ui/tests/checkpoint-identity.test.cjs": "188e743cd62d11c416875248a1b8218e72402704b4a143bde4511aea4084bbbb",
+    "build/workspaces/game-ui/internal/enginechild/checkpoint_identity_test.go": "83c79105745c7bd4d64fc937f6e3f94377df72e4076da3cfa0b010b15022e117"
+  },
+  "evidence_files_sha256": {
+    "summary.json": "6b0ed4a652479d1ad1859331fdbd0f80f8814eb75f78bba56e216872f43869a4",
+    "SHA256SUMS.txt": "3b3a0266f01a5847627912fb902ebedd5d91402c61e2f48fc7f03969a7264d0c",
+    "targeted-evidence.tar.gz": "2d9bba0a65ba102676096dcb09b7b15e5667e575dfb855f847762f4cd94a2d3b"
+  },
+  "archive": {
+    "members": 69,
+    "manifest_entries": 68,
+    "bytes": 163346,
+    "sha256": "2d9bba0a65ba102676096dcb09b7b15e5667e575dfb855f847762f4cd94a2d3b",
+    "all_manifest_sizes_and_hashes_match": true,
+    "regular_safe_unique_members": true
+  },
+  "raw_terminal_recount": {
+    "Node_baseline": {
+      "tests": 386,
+      "pass": 386,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "Node_final": {
+      "tests": 405,
+      "pass": 405,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "new_Node": {
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "old_names_preserved": 386,
+    "removed_names": [],
+    "added_names": [
+      "MAX-1 is a valid allocated generation but MAX is only an exhausted next counter or foreign weak value",
+      "accessors and custom object or array prototypes are rejected without invoking inherited code",
+      "authored generated-looking IDs force allocation gaps even after deletion and cannot become witnesses",
+      "basis is opaque and owned; preparation remaps only session fields and freezes the candidate",
+      "basis member namespaces reject duplicate levels, prototypes, seeds, programs and authored node IDs",
+      "basis32MiB budget rejects otherwise bounded catalogs before publishing a token",
+      "dense arrays reject holes and attached fields at basis and projection boundaries",
+      "foreign dead references including MAX stay unchanged and can never collide with the target session",
+      "generation lookup retains authored program nodes including holes and tombstones without aliasing",
+      "level256, catalog4352, actor256, program64 and node64 boundaries are enforced",
+      "live instances, deleted child holes and fully deleted generations remain distinct weak identities",
+      "missing or duplicate witnesses, invalid ordinal, prototype and authored parent are rejected atomically",
+      "program graphs accept forward parents and depth32 while rejecting cycles, malformed roots and depth33",
+      "projection16MiB applies both before and after session remapping",
+      "source and catalog hashes, sessions and level identity must match before any candidate is published",
+      "source references cannot alias another level, generation, seed or ordinal",
+      "strict object fields and reference grammar reject unknown fields and unsafe numeric values",
+      "visited subsets and empty projections are valid but do not prove unvisited source references",
+      "witness4096 per level and16384 total allow tombstones but reject either next entry"
+    ],
+    "baseline_log_identical_to_previous_archive": true,
+    "Goja": {
+      "normal": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "complete_unique_terminal": true
+      },
+      "race": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "complete_unique_terminal": true
+      },
+      "gameplayer": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "complete_unique_terminal": true
+      }
+    },
+    "same_Goja_test_identity": true,
+    "vet": "PASS; matching helper/test inputs and empty streams",
+    "all_recorded_log_bytes_and_hashes_match": true,
+    "array_prototype_red_and_green_sources_and_logs_verified": true
+  },
+  "source_preservation": {
+    "baseline_Git_files": 679,
+    "unchanged_original_files": 677,
+    "changed_original_files": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md"
+    ],
+    "baseline_inventory_exact_Git_NUL_paths": true
+  },
+  "roadmap_status_preservation": {
+    "docs/ROADMAP.ko.md": {
+      "full_rows_unchanged": 103,
+      "status_counts": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    },
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": {
+      "full_rows_unchanged": 103,
+      "status_counts": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    },
+    "docs/REMAINING-WORK.ko.md": {
+      "full_rows_unchanged": 103,
+      "status_counts": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    }
+  },
+  "contract_copies_identical": true,
+  "new_local_links_resolved": [
+    {
+      "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/verification/savegame-identity-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-identity-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#후속-구현--객체-세대와-삭제-참조-후보"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#직전-구현--실행-출처와-호출-위치"
+    },
+    {
+      "source": "docs/CODE-REVIEW.ko.md",
+      "target": "verification/savegame-identity-20261203/summary.json"
+    },
+    {
+      "source": "docs/PLAN-REVIEW.ko.md",
+      "target": "verification/savegame-identity-20261203/summary.json"
+    },
+    {
+      "source": "docs/REMAINING-WORK.ko.md",
+      "target": "verification/savegame-identity-20261203/summary.json"
+    },
+    {
+      "source": "docs/ROADMAP.ko.md",
+      "target": "verification/savegame-identity-20261203/summary.json"
+    }
+  ],
+  "documents_changed_since_planning": [
+    "docs/CLOUD-HANDOFF.ko.md"
+  ],
+  "resolved_findings": [
+    {
+      "finding": "Initial baseline omitted examples/assets/정원 의자.obj because plain Git path output was quoted, causing false678/676 original/unchanged counts.",
+      "resolution": "Rebuilt inventory using NUL-delimited Git paths; exact9611df3 blob and current6046-byte file hash agree. Correct counts679/677. Original baseline and correction record are archived; product and tests were not changed.",
+      "evidence": "baseline-inputs-v1.json, baseline-correction.json, baseline-inputs.json",
+      "affected_prior_milestone": "No correction required for PR3 baseline1281771: its678 original files and672 unchanged count remain valid; new execution-origins test made current9611df3 inventory679."
+    }
+  ],
+  "preserved_packaging_harness_failure": {
+    "status": "HARNESS_FAILURE",
+    "assertion": "baseline Node summary regex expected TAP, previous raw log uses spec reporter",
+    "product_failure": false,
+    "resolution": "accept both explicit spec and TAP terminal counts/test names; preserve raw logs, no test rerun"
+  },
+  "planning_boundaries": [
+    "Current feature is a standalone identity candidate helper. Production VM loading/wire/disk/save slots and VM restoration remain unconnected; native Goja direct-helper checks are not described as production integration.",
+    "createBasis owns validated copies and returns an opaque token, but supplied hash agreement/frozen data do not authenticate source input or recompute original content/catalog hashes. Trusted original/export preparation remains required.",
+    "Generation witness validates supplied structural consistency, not proof that a spawn actually occurred. Only program-backed generations are represented; ordinary raw spawn is not silently mapped to an invented program.",
+    "Source-session reference identity is preserved through remap; foreign references remain foreign-dead. A target-session collision is rejected when that reference is explicitly inspected, not guaranteed absent merely because prepare succeeded.",
+    "The complete assembler must enumerate all typed refs and separately check private variable/signal bindings. General strings and task names are not rewritten.",
+    "New helper byte/level/witness/JSON budgets are explicit internal preparation limits, not extensions of current gameplay, authoring, wire or supported-file limits.",
+    "Actual witness capture/transactional rollback and deletion-history retention, complete tick checkpoint, candidate VM, host/slot/native menu, deployment transport and supported-device acceptance remain future work.",
+    "First visible target is actual game slot save, process exit, same-progress resume and Mac/Windows standalone export. No single PR or helper is presented as completing PROJECT-04 or the 23-area103-task objective.",
+    "File15/UI13 admission, included official binaries, full remote CI and GUI/GPU acceptance are not claimed complete."
+  ],
+  "pending": [
+    "Full same-source remote CI remains separate.",
+    "Production capture, private binding/all-typed-state enumeration, checkpoint/VM restore, slots/host/transport and real native GUI/GPU/platform acceptance remain unimplemented or unverified as documented."
+  ],
+  "findings": [],
+  "review_verification": "Current source hashes tied to archived run commands/input snapshots. Node counts and names independently parsed for actual spec/TAP formats, Go JSON starts/terminals independently counted, Git status rows and changed links checked. No test reruns."
+}

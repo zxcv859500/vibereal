@@ -4,7 +4,15 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
-### 후속 구현 · 실행 출처와 호출 위치
+### 후속 구현 · 객체 세대와 삭제 참조 후보
+
+`9611df3`에서 `codex/savegame-checkpoint-identity`로 이어갔다. `checkpoint_identity.js`의 별도 내부 API는 원본에서 준비해야 하는 기준 사본과 프로그램 생성 witness·registry의 구조를 검사하고, 살아 있는/삭제된 typed actor reference의 식별 정보를 보존해 새 session으로 옮긴다. 일반 `spawn`을 임의의 프로그램으로 추정하지 않으며, source session의 미입증 세대·알 수 없는 레벨/seed는 거절한다. 외부 session 참조는 유지하되 target과 충돌하면 그 참조 검사에서 거절한다. 전체 상태의 참조 열거는 아직 없으므로 `prepare`만 성공했다고 전체 복원을 허용하지 않는다.
+
+전체 Node405개(기존386개 보존＋새19개), 실제 Goja의 일반·race·gameplayer 각각1개와 enginechild vet를 통과했다. 대상 검증과 독립 코드·기획 리뷰는 [이번 근거](verification/savegame-identity-20261203/summary.json)에 기록한다. 실제 Goja VM에서도 같은 helper를 직접 읽어 검증한다. production VM의 로딩 목록·통신·슬롯·복원 진입점에는 아직 등록하지 않았다. 기준 token·hash 일치는 입력 인증이나 생성 이력 증명이 아니며 실제 원본 준비/배포 전달을 후속으로 연결해야 한다. 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다. 원격 전체 CI는 이 소스의 실행으로 별도 확인한다.
+
+다음은 공통 `lifecycleChange` 생성 트랜잭션에 검증된 program 출처와 세대 이력을 함께 준비·commit·rollback하고, 삭제 뒤 필요한 이력을 보존하는 단계다. private variable/signal binding과 모든 typed 상태, 확정 틱의 전체 checkpoint와 새 VM 후보, 호스트·슬롯·배포 연결을 계속 진행한다. 전체23분야·103개 작업 중 대기82·진행18·구현 후 검증3은 그대로이며 전체 목표를 완료 처리하지 않는다.
+
+### 직전 구현 · 실행 출처와 호출 위치
 
 `1281771`에서 `codex/savegame-execution-origins`로 이어갔다. 검증된 UI 버튼을 레벨·화면·요소와 실제 행동 본문에 한 번 연결하고, 실행 흐름의 시작 출처·함수 본문·호출 위치·분기 경로와 다음 위치를 분리해 보존했다. 대기·보간·이름 있는 작업과 동적 프로그램의 호출 문맥을 유지하며 기존 저장/통신 형식은 바꾸지 않는다. 별도의 `executionOrigins()`는 내부 위치를 복사해 조회하는 API이며 복원할 수 있는 체크포인트가 아니다. 원본 컴파일 출처 대응표의 주소와 현재 실행의 인스턴스·행동 버전을 구분한다.
 

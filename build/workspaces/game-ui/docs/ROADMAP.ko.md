@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-03 · 객체 세대·삭제 참조 후보:** 별도 내부 API에서 원본 기준 자료와 generation witness·registry를 대조하고, 살아 있는/삭제된 참조의 ID·레벨·세대를 유지한 채 session만 재매핑한다. [검증과 미완료 범위](../../../../docs/verification/savegame-identity-20261203/summary.json). 실제 witness capture, private binding·전체 typed 상태, 전체 checkpoint·VM·슬롯·배포 연결은 후속이다. PROJECT-04와 기존103개 행의 상태·완료 기준은 유지한다.
+
 > **2026-12-03 · 실행 위치 연결:** 검증된 UI 버튼을 레벨·화면·요소와 실제 행동 본문에 한 번 연결하고, 실행 흐름의 시작 출처·함수 본문·호출 위치·분기 경로와 다음 위치를 분리해 보존했다. 대기·보간·이름 있는 작업과 동적 프로그램의 호출 문맥을 유지하며 기존 저장/통신 형식은 바꾸지 않는다. [대상 검증과 범위](../../../../docs/verification/savegame-execution-20261203/summary.json). 전체 체크포인트·복원·슬롯·배포 전달은 후속이며 PROJECT-04와 기존103개 상태는 유지한다.
 
 > **2026-12-03 · 체크포인트 출처 기반:** 같은 원본의 지문·선택 레벨 컴파일 결과·작성 출처 대응표를 함께 만드는 호스트 준비 API를 구현했다. 일반/race/gameplayer 관련 검사 각각293개와 vet, 수정 전16개 컴파일 기준 및 독립 코드 리뷰를 통과했다. [근거](../../../../docs/verification/savegame-origin-20261203/summary.json). 새 제품 `8ec5f1f`의 [전체 CI](../../../../docs/verification/savegame-origin-20261203/final-run.json)도 통과했다. 실행 스택·생성 세대·전체 체크포인트·복원·슬롯 UI는 후속이다. PROJECT-04와 기존103개 작업의 상태·완료 기준은 유지한다.

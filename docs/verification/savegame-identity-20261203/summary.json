@@ -1,0 +1,76 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "base_commit": "9611df31cae90ed48a7e43690623c199bda060f4",
+  "branch": "codex/savegame-checkpoint-identity",
+  "scope": "Pure program-backed actor identity projection only; no production capture, private binding validation or restore integration.",
+  "source_inputs": [
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 14331,
+      "sha256": "1bab25e4eac85448e4899f6359c756d5e0784f6196ea38e1d051f50050042956"
+    },
+    {
+      "path": "tests/checkpoint-identity.test.cjs",
+      "bytes": 20566,
+      "sha256": "188e743cd62d11c416875248a1b8218e72402704b4a143bde4511aea4084bbbb"
+    },
+    {
+      "path": "internal/enginechild/checkpoint_identity_test.go",
+      "bytes": 3886,
+      "sha256": "83c79105745c7bd4d64fc937f6e3f94377df72e4076da3cfa0b010b15022e117"
+    }
+  ],
+  "existing_stage_files": 679,
+  "existing_stage_unchanged": 677,
+  "existing_stage_changed": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md"
+  ],
+  "node": {
+    "pass": 405,
+    "fail": 0,
+    "skip": 0,
+    "previous_386_names_preserved": true,
+    "new_tests": 19
+  },
+  "goja": {
+    "normal": 1,
+    "race": 1,
+    "gameplayer": 1,
+    "fail": 0,
+    "skip": 0,
+    "vet": "PASS"
+  },
+  "reviews": {
+    "code": "APPROVED",
+    "planning": "APPROVED"
+  },
+  "regression_fix": "Custom array prototypes rejected before inherited methods can run; exact red source and red/green logs retained.",
+  "roadmap": {
+    "fields": 23,
+    "items": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "overall_goal": "ACTIVE"
+  },
+  "limitations": [
+    "raw spawn without program provenance is outside projection v1",
+    "basis is an owned internal copy, not authenticated content or a hash recomputation",
+    "witnesses prove structural consistency, not actual historical allocation",
+    "foreign target-session collisions checked only for references explicitly inspected by caller",
+    "all typed state/bindings, atomic witness capture, full checkpoint, candidate VM, slots and original/export transport remain pending",
+    "new source full remote CI and GUI/GPU/platform acceptance remain separate",
+    "file15/UI13 admission and included official binaries unchanged"
+  ],
+  "evidence": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 163346,
+    "sha256": "2d9bba0a65ba102676096dcb09b7b15e5667e575dfb855f847762f4cd94a2d3b",
+    "members": 69
+  },
+  "final_review": {
+    "path": "final-review.json",
+    "sha256": "8655035bcff8dfa0f2fd02f1026986323fa3db7332ca109b9019856033c1d06b"
+  }
+}
