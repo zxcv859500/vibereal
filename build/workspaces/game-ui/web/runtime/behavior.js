@@ -592,11 +592,13 @@
       }
       for(const ref of change.removed)for(const name of ['visible','collision','transforms'])delete nextState[name][ref.actorId];
       for(const [key,d] of definitions)if(d.scope==='entity'&&!access.exists(access.reference(d.owner)))delete nextState.variables[key];
+      let spawnOrigin=null;
       if(intent?.program){
         const program=catalog.get(intent.program.programId);if(!program||change.added.length!==program.nodes.length)throw new Error('생성 원본과 실제 노드가 다릅니다.');
         const nodes=program.nodes.map((n,i)=>({id:n.id,ref:change.added[i]}));
         const item=makeInstance(program,change.rootRef,nodes,intent.program.bindings,false,null,[],access,false);item.bornAfter=eventSequence;
         all.set(contextKey(item.root),item);validateBindings(program,item.bindings,all,access,false);
+        spawnOrigin=Object.freeze({kind:'program',programId:program.id});
       }
       budgets(all);
       const events=[];let write=null;
@@ -610,9 +612,11 @@
       for(const [key,item] of all)if(!item.started&&access.isActive(item.root)&&!queue.some(e=>e.type==='start'&&e.context===key))events.push({type:'start',context:key});
       if(spent+events.length>2048)throw new Error('행동 처리 예산 2,048: 생성 결과/시작 이벤트를 예약할 수 없습니다.');
       let serial=eventSequence;const nextQueue=queue.concat(events.map(e=>({...e,serial:++serial})));
-      const token=Object.freeze(Object.create(null));plans.set(token,{revision:behaviorRevision,nextState,all,nextQueue,serial,cost:events.length,write,intent,change,access});return token;
+      const token=Object.freeze(Object.create(null));plans.set(token,{revision:behaviorRevision,nextState,all,nextQueue,serial,cost:events.length,write,intent,change,access,spawnOrigin});return token;
     }
-    function planSnapshot(token){const p=plans.get(token);if(!p||p.revision!==behaviorRevision)throw new Error('오래된 행동 계획입니다.');return snapshotState(p.nextState,p.all);}
+    function checkedPlan(token){const p=plans.get(token);if(!p||p.revision!==behaviorRevision)throw new Error('오래된 행동 계획입니다.');return p;}
+    function planSnapshot(token){const p=checkedPlan(token);return snapshotState(p.nextState,p.all);}
+    function planSpawnOrigin(token){return checkedPlan(token).spawnOrigin;}
     function commitChange(token){
       const p=plans.get(token);if(!p||p.revision!==behaviorRevision||pendingReceipt)throw new Error('다른/오래된/사용한 행동 계획입니다.');
       plans.delete(token);const receipt=Object.freeze(Object.create(null));
@@ -761,7 +765,7 @@
     function restore(){for(const type of ['visible','collision'])for(const [target,enabled] of Object.entries(state[type]))perform({type,target,enabled});for(const [target,fields] of Object.entries(state.transforms))for(const [key,value] of Object.entries(fields))perform({type:key==='position'?'move':'rotate',target,value});}
     function gameState(){return Object.fromEntries(Object.entries(state.variables).filter(([key])=>key.startsWith('game:')));}
     initializePrograms();
-    return {tick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    return {tick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
   globalThis.VibeBehavior={create};
 })();

@@ -4,7 +4,15 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
-### 후속 구현 · 객체 세대와 삭제 참조 후보
+### 후속 구현 · 실제 생성 이력
+
+`224a118`에서 `codex/savegame-generation-witnesses`로 이어갔다. 공통 `lifecycleChange`의 검증된 할당 결과와 Behavior의 불투명 계획에서 프로그램/raw 출처를 얻고, 모든 이력 후보를 commit 전에 준비해 두 finalizer 성공 뒤에만 게시한다. 삭제된 세대와 seed 충돌로 건너뛴 번호를 구분하며 raw를 비슷한 프로그램으로 추정하지 않는다. `generationOrigins()`는 현재 세계의 동결된 내부 이력을 조회하고 기존 frame/visit/wire에는 추가하지 않는다.
+
+전체 Node419개(기존405개 보존＋새14개), 실제 Goja의 생성 이력→identity 후보·기존 UI 경로 일반·race·gameplayer 각3개와 enginechild vet를 통과했다. [원로그·소스·독립 코드/기획 검토](verification/savegame-witness-20261203/summary.json)를 보존한다. 실패 주입은 물리 준비·늦은 behavior commit·physics finalize와 이력/노드 한도 경계에서 기존 상태와 출처의 원복을 확인한다. 새 소스의 원격 전체 CI는 별도이며 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다.
+
+현재 실행의 이력은 생성4,096개·raw 노드16,384개까지 보관한다. 한도 초과 생성도 기존 규칙대로 성공하며 첫 성공 누락부터 이력을 불완전으로 표시한다. 기존 방문의 과거는 추정하지 않으며 `complete`가 전체 게임 저장 가능을 보장하지 않는다. 다음은 방문 간 이력 전달과 raw identity, 모든 typed 참조·private binding 검증, 전체 확정 틱 상태·후보 VM·호스트/슬롯·배포 연결이다. 전체23분야·103개 목표는 계속 진행한다.
+
+### 직전 구현 · 객체 세대와 삭제 참조 후보
 
 `9611df3`에서 `codex/savegame-checkpoint-identity`로 이어갔다. `checkpoint_identity.js`의 별도 내부 API는 원본에서 준비해야 하는 기준 사본과 프로그램 생성 witness·registry의 구조를 검사하고, 살아 있는/삭제된 typed actor reference의 식별 정보를 보존해 새 session으로 옮긴다. 일반 `spawn`을 임의의 프로그램으로 추정하지 않으며, source session의 미입증 세대·알 수 없는 레벨/seed는 거절한다. 외부 session 참조는 유지하되 target과 충돌하면 그 참조 검사에서 거절한다. 전체 상태의 참조 열거는 아직 없으므로 `prepare`만 성공했다고 전체 복원을 허용하지 않는다.
 

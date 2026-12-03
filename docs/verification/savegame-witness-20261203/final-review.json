@@ -1,0 +1,244 @@
+{
+  "reviewed_at_utc": "2026-12-03T04:40:54.891632+00:00",
+  "reviewer": "/root/roadmap_next",
+  "status": "APPROVED_TARGETED_FINAL_DOCS_AND_EVIDENCE",
+  "base_commit": "224a1188b0726cc2492b0f545cfe42b6c4514c91",
+  "scope": "Independent read-only final review of nine Markdown diffs, two changed product files, two new tests, complete archive manifest, existing raw results and input lineage. No tests rerun, new agents, repository edits or Git mutations; only external report written.",
+  "document_sha256": {
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": "873c7355bccdcc554daa54e0fa70156e67298eaf5e08b3244d397a73298e7e69",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md": "32e5dcdb013aa0672a5cdbf80a6a5e1bc9d40bb4a5b8031bee3b62ef9b0ba10b",
+    "docs/CLOUD-HANDOFF.ko.md": "5b2797c246c543a338487d4f347da8e3b806711c97a2396a7eccc60aa9ed5b69",
+    "docs/CLOUD-MIGRATION.ko.md": "edc87bc5d944469612d9331b7c90d973d1af61aef82fd425a96eda4f53f6f2cd",
+    "docs/CODE-REVIEW.ko.md": "ab38eeff0f608ff85473b21c3e955188ec7cb38062a678740aaf81e6daae4ad2",
+    "docs/PLAN-REVIEW.ko.md": "ec32e8e356e4b836a12cef2d07aa54fbaa848c6dfbc4362f812ae5328b23e638",
+    "docs/REMAINING-WORK.ko.md": "4f3f887063a945158fddce1604c20d9827b898ea0be3428568cab98f5fdba14d",
+    "docs/ROADMAP.ko.md": "8cbf5b7f401dfaad8508e45fcb7d012093f03751931420128ff8cb2771197853",
+    "docs/SAVEGAME-CONTRACT.ko.md": "32e5dcdb013aa0672a5cdbf80a6a5e1bc9d40bb4a5b8031bee3b62ef9b0ba10b"
+  },
+  "source_test_sha256": {
+    "build/workspaces/game-ui/web/runtime/behavior.js": "cad3ef62ecdc910773e9ec45a42acd12f30c882c83dcd03afd0b95a844ef5f35",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "7bcdc8a3071b94a0d788b75b1e799b293a57e114525b92a10a7f16a05ea9c8ca",
+    "build/workspaces/game-ui/tests/generation-origins.test.cjs": "f41baad9aefe75daca59cfa388105102c84505ff20cac7e031f4cc9a9d6fee9b",
+    "build/workspaces/game-ui/internal/enginechild/generation_origins_test.go": "eb8b908046f43cc8a72a87800941d9bcff9cfb1e321379fbcdc33d043ad4ee65"
+  },
+  "evidence_files_sha256": {
+    "summary.json": "0bfa7f60505f0970e2fd6109767b313450c0796d399e3d9e027c763a4383370c",
+    "SHA256SUMS.txt": "3d1d69a5b12309aa150042747402e273c9e109aa3ee7ef0312063ac46c7889f5",
+    "targeted-evidence.tar.gz": "d5889d0da130658461f30e22aae4cf3a98361bda0fea9077c06662dffa8fd619"
+  },
+  "archive": {
+    "members": 92,
+    "manifest_entries": 91,
+    "bytes": 579179,
+    "sha256": "d5889d0da130658461f30e22aae4cf3a98361bda0fea9077c06662dffa8fd619",
+    "all_manifest_sizes_and_hashes_match": true,
+    "regular_safe_unique_members": true
+  },
+  "raw_terminal_recount": {
+    "Node_baseline": {
+      "tests": 405,
+      "pass": 405,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "Node_full_v1": {
+      "tests": 419,
+      "pass": 419,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "Node_full_final_v2": {
+      "tests": 419,
+      "pass": 419,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "new_Node_v1": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "new_Node_final_v2": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "old_names_preserved": 405,
+    "added_names": [
+      "authored generated-looking IDs leave real generation gaps even when those seeds were deleted",
+      "failed raw commit records neither a raw origin nor a consumed generation, and successful retry is raw",
+      "generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
+      "generation namespaces belong to their actual world and level, including equal actor spellings",
+      "late behavior commit and physics finalize failure roll back origins together with actual program state",
+      "origin capture rejects a transaction or physics step in progress and rejects a disposed world",
+      "owned frozen reports stay unchanged after caller edits and later successful mutations",
+      "preparation failures do not allocate a generation, publish an origin or leak physical bodies",
+      "raw node count is a separate retention budget and never blocks a spawn or evicts earlier witnesses",
+      "raw spawns remain raw even with an identical program graph and retain only authored node identity",
+      "successful program generations survive deleted child holes, whole-tree deletion and recreation",
+      "the ledger stays outside existing frame and visit shapes and is absent from non-lifecycle worlds",
+      "trusted program origins come only from a current private behavior plan; raw and membership changes have none",
+      "visit restore reports the unknown history prefix without inventing origins from live or deleted instances"
+    ],
+    "removed_names": [],
+    "baseline_log_identical_to_previous_archive": true,
+    "Goja": {
+      "normal": {
+        "pass": 3,
+        "fail": 0,
+        "skip": 0,
+        "complete_unique_terminals": true,
+        "test_names": [
+          "TestCheckpointIdentityActualEngineVM",
+          "TestGameUIRuntimeActualEngineVM",
+          "TestGenerationOriginsActualEngineVM"
+        ]
+      },
+      "race": {
+        "pass": 3,
+        "fail": 0,
+        "skip": 0,
+        "complete_unique_terminals": true,
+        "test_names": [
+          "TestCheckpointIdentityActualEngineVM",
+          "TestGameUIRuntimeActualEngineVM",
+          "TestGenerationOriginsActualEngineVM"
+        ]
+      },
+      "gameplayer": {
+        "pass": 3,
+        "fail": 0,
+        "skip": 0,
+        "complete_unique_terminals": true,
+        "test_names": [
+          "TestCheckpointIdentityActualEngineVM",
+          "TestGameUIRuntimeActualEngineVM",
+          "TestGenerationOriginsActualEngineVM"
+        ]
+      }
+    },
+    "same_Goja_test_identities": true,
+    "vet": "PASS; product/Go-test input hashes match and both streams empty",
+    "all_recorded_log_bytes_and_hashes_match": true
+  },
+  "input_lineage": {
+    "product_and_Go_test_unchanged_across_all_final_checks": true,
+    "only_change_between_full_Node_v1_v2": {
+      "tests/generation-origins.test.cjs": {
+        "earlier_sha256": "d71658f2c46088adc44dec3f5bf63fb49c7067bd3b1603f2046817c47bde1616",
+        "final_sha256": "f41baad9aefe75daca59cfa388105102c84505ff20cac7e031f4cc9a9d6fee9b"
+      }
+    },
+    "Goja_incidental_recorded_Node_fixture_changes": {
+      "normal": [
+        "tests/generation-origins.test.cjs"
+      ],
+      "race": [
+        "tests/generation-origins.test.cjs"
+      ],
+      "gameplayer": []
+    },
+    "interpretation": "Goja modes ran final product and final Go-test bytes. Their input manifest additionally recorded the earlier Node fixture, which these Go commands do not execute. Final Node fixture f41baad9 was checked by both independent Node v2 and full Node v2. All earlier successful raw results remain preserved.",
+    "earlier_independent_Node_v1_summary": "Original spec reporter output recounted as14PASS even though historical result counts were empty; historical result was preserved and no product failure was invented."
+  },
+  "source_preservation": {
+    "baseline_Git_files": 682,
+    "unchanged_original_files": 678,
+    "changed_original_files": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "build/workspaces/game-ui/web/runtime/behavior.js",
+      "build/workspaces/game-ui/web/runtime/simulation.js"
+    ],
+    "new_test_files": [
+      "tests/generation-origins.test.cjs",
+      "internal/enginechild/generation_origins_test.go"
+    ],
+    "baseline_inventory_exact_Git_NUL_paths": true
+  },
+  "roadmap_status_preservation": {
+    "docs/ROADMAP.ko.md": {
+      "full_rows_unchanged": 103,
+      "status_counts": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    },
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": {
+      "full_rows_unchanged": 103,
+      "status_counts": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    },
+    "docs/REMAINING-WORK.ko.md": {
+      "full_rows_unchanged": 103,
+      "status_counts": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    }
+  },
+  "contract_copies_identical": true,
+  "new_local_links_resolved": [
+    {
+      "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/verification/savegame-witness-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-witness-20261203/summary.json"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#후속-구현--실제-생성-이력"
+    },
+    {
+      "source": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#직전-구현--객체-세대와-삭제-참조-후보"
+    },
+    {
+      "source": "docs/CODE-REVIEW.ko.md",
+      "target": "verification/savegame-witness-20261203/summary.json"
+    },
+    {
+      "source": "docs/PLAN-REVIEW.ko.md",
+      "target": "verification/savegame-witness-20261203/summary.json"
+    },
+    {
+      "source": "docs/REMAINING-WORK.ko.md",
+      "target": "verification/savegame-witness-20261203/summary.json"
+    },
+    {
+      "source": "docs/ROADMAP.ko.md",
+      "target": "verification/savegame-witness-20261203/summary.json"
+    }
+  ],
+  "replaced_handoff_anchor_has_no_remaining_reference": true,
+  "planning_boundaries": [
+    "Current successful program/raw generation origin capture is connected to the common transaction. Candidate preparation precedes commits and publication follows both finalizers. Deletion retains captured birth origin.",
+    "complete reports generation-origin coverage only, not whole-game saveability or a complete fixed-tick snapshot. Restored unknown prefixes and sticky first successful omissions remain explicit.",
+    "4096 generation entries and16384 raw nodes are retention limits, not new gameplay rejection limits; failed spawn does not publish history or truncation.",
+    "Raw capture does not add raw support to program-only identity projection v1. Program/raw minimal source structure omits bindings/external parent/transforms and full state; compiled IDs still require trusted content/catalog association.",
+    "Prior identity-contract paragraph now states current-run recording is connected while full capture/cross-visit transfer remain future, consistent with the new section.",
+    "Cross-visit history, raw identity validation, all typed refs/private bindings, complete checkpoint/VM, host/slots/native menus and original/export transport remain unimplemented.",
+    "Targeted CPU tests do not assert same-source full remote CI, GUI/GPU/device acceptance, public save/restore or file15/UI13 admission. PROJECT-04 and all103 task completion criteria remain unchanged."
+  ],
+  "findings": [],
+  "limits": "Approval is for recorded final bytes and targeted evidence, not future edits, full remote CI, GUI/GPU or actual persistent game restore."
+}

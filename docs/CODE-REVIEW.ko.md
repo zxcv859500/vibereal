@@ -1,5 +1,9 @@
 # 코드 리뷰 기록
 
+## 실제 생성 이력의 원자적 기록 · 2026년 12월 3일
+
+Behavior 계획과 Simulation 이력은 서로 다른 작성자가 구현하고 상대 코드를 독립 검토했다. 검증된 program의 출처만 읽는 계획 권한·revision·소비, raw 노드의 실제 할당 순서/내부 부모, commit 전 후보 준비와 finalizer 뒤 게시, 삭제 보존·visit 미확인 과거·seed 번호 건너뜀·두 보관 한도와 기존 gameplay 유지, 내부 조회와 기존 통신 형식의 분리를 확인했다. 추가 제품 결함은 발견하지 않았다. 실제 실패 주입과 한도 직전 원복, 외부 부모가 raw 내부 부모로 기록되지 않는 경계, 실제 Goja 이력→identity 후보 연결을 검증했다. [검사와 입력·리뷰 근거](verification/savegame-witness-20261203/summary.json). 새 전체 원격 CI 및 전체 복원/GUI·GPU 인수는 별도다.
+
 ## 객체 세대·삭제 참조 후보 · 2026년 12월 3일
 
 구현자와 별도 검토자가 불투명 기준 token과 소유 사본, 엄격한 JSON 자료와 복사 전 예산, 기존 VibeActors의 detached 검증, 생성 witness·program 노드·prototype·부모·seed ID 충돌, live/dead/foreign 참조 및 최대 세대 경계를 검토했다. 사용자 지정 Array prototype의 상속 getter/iterator가 검증 중 실행될 수 있는 문제를 재현하고 표준 Array prototype만 허용하도록 수정했다. 같은 실패 재현의 성공과 입력 해시·원본 소스·로그를 보존한다. 출력 projection의 session 길이 증가도 바이트 한도를 넘지 않게 재검사한다. [대상 검사·검토 근거](verification/savegame-identity-20261203/summary.json). 실제 생성 이력·모든 typed 상태와 private binding·VM/슬롯/배포 연결을 구현했다고 표시하지 않는다.
