@@ -1,4 +1,4 @@
-"""CPU-only regression tests for CI source/fixture/archive provenance guards."""
+"""CPU-only regression tests for CI provenance guards and command orchestration."""
 import gzip
 import io
 import json
@@ -6,6 +6,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 import native_qa as qa
 
@@ -192,6 +193,105 @@ class ProvenanceTests(unittest.TestCase):
         (self.root / "release/product.exe").write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "artifact changed"):
             qa.validate_package(self.package, COMMIT)
+
+
+class NativeCheckPlanTests(unittest.TestCase):
+    # Keep this literal independent of the driver's command tuple: a changed
+    # regex, package set, tag or execution option must change this contract test.
+    visit_command = [
+        "go", "test", "-json", "-count=1", "-p", "1", "-timeout=45m",
+        "-run", "^Test(Capture|VisitHistory)", "./internal/enginewire",
+        "./internal/enginechild", "./internal/enginehost", "./internal/studio",
+    ]
+
+    def exercise_plan(self, platform, visit_exit):
+        with tempfile.TemporaryDirectory() as folder:
+            native = {"GOOS": "darwin" if platform == "macos" else "windows",
+                      "GOARCH": "arm64" if platform == "macos" else "amd64",
+                      "CGO_ENABLED": "1"}
+            with mock.patch.dict(qa.os.environ, native):
+                runner = qa.Runner(Path(folder) / "state", COMMIT)
+            runner.copy.mkdir(parents=True)
+            original_env = dict(runner.env)
+            calls = []
+
+            def process(argv, **kwargs):
+                calls.append({"argv": list(argv), "cwd": kwargs["cwd"], "env": dict(kwargs["env"])})
+                # Exercise the real Runner log/hash/result path without invoking
+                # Go, native programs, SDKs or any other external process.
+                kwargs["stdout"].write(b"synthetic command stdout\n")
+                kwargs["stderr"].write(b"synthetic command stderr\n")
+                child = mock.Mock()
+                child.wait.return_value = visit_exit if list(argv) == self.visit_command else 0
+                return child
+
+            label = platform + "-visit-history"
+            with mock.patch.object(qa.subprocess, "Popen", side_effect=process), \
+                    mock.patch.object(qa, "validate_package") as validate, \
+                    mock.patch.object(qa, "restore_package", return_value={"files": {}}) as restore:
+                def run():
+                    if platform == "macos":
+                        qa.macos_checks(runner)
+                    else:
+                        qa.windows_checks(runner, Path(folder) / "artifacts")
+
+                if visit_exit:
+                    with self.assertRaisesRegex(RuntimeError, "checks failed: " + label):
+                        run()
+                else:
+                    run()
+                if platform == "macos":
+                    self.assertEqual(validate.call_args_list, [
+                        mock.call(runner.package, COMMIT, with_fixtures=True),
+                        mock.call(runner.package, COMMIT, with_fixtures=True),
+                    ])
+                    restore.assert_not_called()
+                else:
+                    restore.assert_called_once_with(Path(folder) / "artifacts", runner.package, COMMIT)
+
+            records = json.loads(runner.results_path.read_text(encoding="utf-8"))
+            entries = [entry for entry in records if entry["name"] == label]
+            self.assertEqual(len(entries), 1)
+            entry = entries[0]
+            index = records.index(entry)
+            self.assertEqual(entry["command"], self.visit_command)
+            self.assertEqual(entry["cwd"], str(runner.copy))
+            self.assertEqual(entry["commit"], COMMIT)
+            self.assertEqual(entry["exit_code"], visit_exit)
+            self.assertEqual(entry["status"], "FAIL" if visit_exit else "PASS")
+            self.assertEqual(calls[index]["env"], original_env)
+            self.assertEqual(runner.env, original_env)
+            for key, value in native.items():
+                self.assertEqual(entry["env"][key], value)
+            for stream in ("stdout", "stderr"):
+                path = Path(entry[stream])
+                self.assertEqual(path.read_bytes(), ("synthetic command " + stream + "\n").encode())
+                self.assertEqual(entry["logs"][path.name], qa.record(path))
+            # check=False must retain the failure and still run later acceptance
+            # commands; the final result must then fail rather than hide it.
+            self.assertGreater(len(records), index + 1)
+            last = "macos-game-ui-admission" if platform == "macos" else "windows-native-export-io"
+            self.assertEqual(records[-1]["name"], last)
+            self.assertEqual(records[-1]["status"], "PASS")
+            result = json.loads((runner.evidence / "result.json").read_text(encoding="utf-8"))
+            self.assertEqual(result["status"], "FAIL" if visit_exit else "PASS")
+            self.assertEqual(result["failed_commands"], [label] if visit_exit else [])
+            if platform == "windows":
+                arm_index = next(i for i, item in enumerate(records)
+                                 if item["name"] == "windows-savegame-arm64-compile")
+                self.assertLess(arm_index, index)
+                for key, value in {"GOOS": "windows", "GOARCH": "arm64", "CGO_ENABLED": "0"}.items():
+                    self.assertEqual(calls[arm_index]["env"][key], value)
+
+    def test_macos_visit_history_runs_natively_and_retains_failed_command(self):
+        for exit_code in (0, 37):
+            with self.subTest(exit_code=exit_code):
+                self.exercise_plan("macos", exit_code)
+
+    def test_windows_visit_history_runs_natively_after_arm64_compile_and_retains_failure(self):
+        for exit_code in (0, 37):
+            with self.subTest(exit_code=exit_code):
+                self.exercise_plan("windows", exit_code)
 
 
 if __name__ == "__main__":

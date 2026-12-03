@@ -93,6 +93,8 @@ type taskResult struct {
 	mesh                 *meshResult
 	runtimeMesh          *runtimeMeshResult
 	uiPreview            *gameUIPreviewResult
+	portalCapture        *desktopPortalCapture
+	captureResult        *enginewire.CaptureResult
 	err                  error
 }
 
@@ -114,6 +116,8 @@ type desktop struct {
 	playLevel, playOrigin   string
 	arrival                 *string
 	visits                  map[string]json.RawMessage
+	visitHistories          map[string]desktopVisitHistory
+	pendingPortal           *desktopPortalCapture
 	held                    enginehost.Input
 	jumpBase                int64
 	interactBase            int64
@@ -459,25 +463,9 @@ func (d *desktop) finish(r taskResult) {
 			d.notice("네이티브 게임을 내보냈습니다. " + r.name)
 		}
 	case "portal":
-		if r.run != d.run {
-			return
-		}
-		if err := d.transitions.allow(time.Now(), r.playTime); err != nil {
-			message := fmt.Sprintf("레벨 전환 중단 · %s → %s: %s", d.playLevel, r.portal.LevelID, err)
-			d.stop()
-			d.state(message)
-			return
-		}
-		if err := d.captureGameState(r.visit); err != nil {
-			d.stop()
-			d.state("레벨 전환 상태 오류 · " + err.Error())
-			return
-		}
-		d.visits[d.playLevel] = r.visit
-		if err := d.enterLevel(r.portal.LevelID, &r.portal.ActorID); err != nil {
-			d.stop()
-			d.state("레벨 전환 실패 · " + err.Error())
-		}
+		d.beginPortalCapture(r)
+	case "portalCapture":
+		d.finishPortalCapture(r)
 	case "exit":
 		if r.run == d.run {
 			d.stop()

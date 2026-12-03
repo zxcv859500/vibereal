@@ -10,6 +10,10 @@ import (
 )
 
 func (d *desktop) endRun() {
+	if pending := d.pendingPortal; pending != nil {
+		pending.cancel()
+		d.pendingPortal = nil
+	}
 	if pending := d.runtimeVisit; pending != nil {
 		if pending.cancel != nil {
 			pending.cancel()
@@ -31,6 +35,7 @@ func (d *desktop) stop() {
 	d.endRun()
 	restore := d.playLevel != "" && d.playLevel != d.project.ActiveLevelID
 	d.playLevel, d.playOrigin, d.arrival, d.visits, d.held = "", "", nil, nil, enginehost.Input{}
+	d.visitHistories = nil
 	d.jumpBase = 0
 	d.interactBase = 0
 	d.gameState = nil
@@ -182,6 +187,7 @@ func (d *desktop) attachRun(id string) error {
 	d.frames = frames
 	go func() {
 		defer stream.Close()
+		portalPending := false
 		for {
 			raw, err := stream.Next(d.ctx)
 			if err != nil {
@@ -204,8 +210,13 @@ func (d *desktop) attachRun(id string) error {
 				return
 			}
 			if head.Frame.Portal != nil {
-				d.post(taskResult{kind: "portal", run: id, portal: head.Frame.Portal, visit: head.Frame.Visit, playTime: head.Frame.PlayTime})
-				return
+				if !portalPending {
+					portalPending = true
+					d.post(taskResult{kind: "portal", run: id, portal: head.Frame.Portal, visit: head.Frame.Visit, playTime: head.Frame.PlayTime})
+				}
+				// Keep the subscription alive while history is captured. A
+				// protocol/process failure must still reach the owner loop.
+				continue
 			}
 			r := taskResult{run: id, raw: raw}
 			select {

@@ -1,5 +1,13 @@
 # 제품 기획 리뷰 기록
 
+## 방문 이력 연결과 전체 저장의 경계 · 2026년 12월 3일
+
+같은 플레이 세션의 포털 왕복에서 삭제 출처를 잃지 않는 범위로 검토했다. 이력4MiB와 합계16MiB·witness16,384개·raw node65,536개 한도, partial/구형 누락, timeout의 일반 플레이 유지와 fatal 중단을 구분한다. 신뢰한 본문 대조는 원본 인증이 아니며 capture는 전체 checkpoint가 아니다.
+
+runtime 세 패키지 전체 일반·race·gameplayer 각각630개, studio 관련 일반·race·gameplayer 각각45개(각 실패·건너뜀0), 네 패키지 vet와 전체 Node484개와 실제 UI/비 UI A→B→A·후속 생성·기존 UI10→11 지연 start/보상을 확인했다. [원입력·실패/성공 로그·리뷰](verification/savegame-visit-history-20261203/summary.json)와 [보존 아카이브](verification/savegame-visit-history-20261203/targeted-evidence.tar.gz).
+
+전체 상태·continuation·물리·UI checkpoint, 새 VM·자원 준비와 원자적 교체, 슬롯·앱 종료 후 재개·배포 연결은 남아 있다. 파일15/UI13 제한·포함 실행 파일·공식 배포와 GUI/GPU 인수는 유지하며 전체 목표는 ACTIVE다. 기존103개 행과 PROJECT-04 완료 기준을 유지한다. 이전 PR7/8/9 CI는 최신 인계에서 각 정확한 소스와 독립 검토로 구분한다.
+
 ## 선택 레벨의 원본 기준 자료와 전체 체크포인트 경계 · 2026년 12월 3일
 
 실제 원본 컴파일과 identity·선언 helper 사이의 작은 host 준비 경계로 검토했다. API는 한 selected level만 반환하며 실제 두 레벨 helper 검사는 각각 준비한 결과를 명시적으로 합친다. 자동 전체 레벨 수집·방문 이력·슬롯 저장이나 원본 인증을 제공한다고 표시하지 않는다. emitted program 전체와 unreachable authored prefab을 구별하고, Unicode 텍스트는 바꾸지 않고 소비자 조건에 따라 보존하거나 거절한다. [일반·race·gameplayer 각86개·vet와 독립 검토](verification/savegame-basis-20261203/summary.json). Node471개는 이전 PR8 기록이고 이번 Node 재실행은 없다.

@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	Version                  = 6
+	Version                  = 7
 	ProjectVersion           = 13
 	SceneVersion             = 12
 	RuntimeUIVersion         = 1
@@ -38,20 +38,23 @@ const (
 )
 
 type Limits struct {
-	Scene       int `json:"scene"`
-	Start       int `json:"start"`
-	Input       int `json:"input"`
-	Frame       int `json:"frame"`
-	UIFrame     int `json:"uiFrame"`
-	Packet      int `json:"packet"`
-	UIAck       int `json:"uiAck"`
-	WorldStart  int `json:"worldStart"`
-	UIStart     int `json:"uiStart"`
-	JobRequest  int `json:"jobRequest"`
-	JobResponse int `json:"jobResponse"`
+	Scene            int `json:"scene"`
+	Start            int `json:"start"`
+	Input            int `json:"input"`
+	Frame            int `json:"frame"`
+	UIFrame          int `json:"uiFrame"`
+	Packet           int `json:"packet"`
+	UIAck            int `json:"uiAck"`
+	WorldStart       int `json:"worldStart"`
+	UIStart          int `json:"uiStart"`
+	JobRequest       int `json:"jobRequest"`
+	JobResponse      int `json:"jobResponse"`
+	CaptureHistory   int `json:"captureHistory"`
+	CapturePacket    int `json:"capturePacket"`
+	StartWithHistory int `json:"startWithHistory"`
 }
 
-var ContractLimits = Limits{Scene: MaxSceneBytes, Start: MaxStartBytes, Input: MaxInputBytes, Frame: MaxFrameBytes, UIFrame: MaxUIFrameBytes, Packet: MaxPacketBytes, UIAck: MaxUIAckBytes, WorldStart: MaxWorldStartBytes, UIStart: MaxUIStartBytes, JobRequest: MaxJobRequestBytes, JobResponse: MaxJobResponseBytes}
+var ContractLimits = Limits{Scene: MaxSceneBytes, Start: MaxStartBytes, Input: MaxInputBytes, Frame: MaxFrameBytes, UIFrame: MaxUIFrameBytes, Packet: MaxPacketBytes, UIAck: MaxUIAckBytes, WorldStart: MaxWorldStartBytes, UIStart: MaxUIStartBytes, JobRequest: MaxJobRequestBytes, JobResponse: MaxJobResponseBytes, CaptureHistory: MaxGenerationHistoryBytes, CapturePacket: MaxCapturePacketBytes, StartWithHistory: MaxStartWithHistoryBytes}
 
 type Ready struct {
 	Version          int    `json:"version"`
@@ -60,11 +63,13 @@ type Ready struct {
 	MeshVersion      int    `json:"meshVersion"`
 	SceneVersion     int    `json:"sceneVersion"`
 	RuntimeUIVersion int    `json:"runtimeUIVersion"`
+	CaptureVersion   int    `json:"captureVersion"`
+	CapturePurpose   string `json:"capturePurpose"`
 	Limits           Limits `json:"limits"`
 }
 
 func ReadyMessage() Ready {
-	return Ready{Version: Version, Type: "ready", ProjectVersion: ProjectVersion, MeshVersion: MeshVersion, SceneVersion: SceneVersion, RuntimeUIVersion: RuntimeUIVersion, Limits: ContractLimits}
+	return Ready{Version: Version, Type: "ready", ProjectVersion: ProjectVersion, MeshVersion: MeshVersion, SceneVersion: SceneVersion, RuntimeUIVersion: RuntimeUIVersion, CaptureVersion: CaptureVersion, CapturePurpose: CapturePurpose, Limits: ContractLimits}
 }
 
 type Collider struct {
@@ -102,6 +107,7 @@ type Packet struct {
 	Frame   json.RawMessage `json:"frame,omitempty"`
 	Message string          `json:"message,omitempty"`
 	Ack     json.RawMessage `json:"ack,omitempty"`
+	Result  json.RawMessage `json:"result,omitempty"`
 }
 type JobRequest struct {
 	Version int             `json:"version"`

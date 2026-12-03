@@ -96,8 +96,10 @@ func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, libra
 	}
 	initial := startMessage{Version: wireVersion, Type: "start", Scene: bytes.Clone(scene), Colliders: bounds, ProjectFunctions: bytes.Clone(library)}
 	if lifecycle != nil {
-		if len(lifecycle.Context) > enginewire.MaxStartBytes {
-			return "", errors.New("실행 중 객체 수명 문맥의 크기를 확인하세요.")
+		// Check raw base/history budgets before canonical whitespace removal.
+		// The sidecar allowance never enlarges the existing world/context cap.
+		if err := enginewire.ValidateLifecycleInputBudget(lifecycle.Context); err != nil {
+			return "", err
 		}
 		context, err := enginewire.PayloadJSON(lifecycle.Context)
 		if err != nil {
@@ -108,7 +110,7 @@ func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, libra
 		initial.ResourceRevision = lifecycle.ResourceRevision
 		initial.UI = lifecycle.UI
 	}
-	encoded, err := enginewire.Marshal(initial, enginewire.MaxStartBytes-1)
+	encoded, err := enginewire.Marshal(initial, enginewire.MaxStartWithHistoryBytes-1)
 	if err != nil {
 		return "", err
 	}
@@ -147,14 +149,12 @@ func (h *Host) Input(id string, in Input) error {
 	}
 	in.Keys = append([]string{}, in.Keys...)
 	next := inputMessage{Version: wireVersion, Type: "input", InputState: in}
-	if s.gameUI {
-		raw, err := enginewire.Marshal(next, enginewire.MaxInputBytes)
-		if err != nil {
-			return err
-		}
-		if err := s.enqueueUIInputLocked("input", raw); err != nil {
-			return err
-		}
+	raw, err := enginewire.Marshal(next, enginewire.MaxInputBytes-1)
+	if err != nil {
+		return err
+	}
+	if err := s.enqueueInputLocked("input", raw); err != nil {
+		return err
 	}
 	s.input = next
 	notify(s.inputReady)

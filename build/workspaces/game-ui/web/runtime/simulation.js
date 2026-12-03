@@ -23,8 +23,8 @@
     const H=globalThis.VibeTransforms;
     const lifecycle=context===undefined?null:globalThis.VibeSimulationLifecycle.create(source,context);
     let registry=lifecycle?.registry,mutating=false,ready=false,physicsStepping=false,disposed=false;
-    let generationHistory=lifecycle?{initialNextGeneration:registry.snapshot().nextGeneration,
-      rawNodeCount:0,omittedFromGeneration:null,generations:Object.freeze([])}:null;
+    let generationHistory=lifecycle?(lifecycle.generationHistory||{initialNextGeneration:registry.snapshot().nextGeneration,
+      rawNodeCount:0,omittedFromGeneration:null,generations:Object.freeze([])}):null;
     if(lifecycle)source={...source,objects:lifecycle.objects};
     let authored=source.objects.map(o=>({...o,rotation:o.rotation?.slice(),scale3:o.scale3?.slice()}));
     let originalByID=new Map(authored.map(o=>[o.id,o]));

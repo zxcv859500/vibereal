@@ -1,42 +1,16 @@
 package enginehost
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 
 	"vibereal.studio/editor/internal/enginewire"
 )
 
-const maxUIQueue = 64
-
-type queuedUIInput struct {
-	kind string
-	raw  json.RawMessage
-}
+const maxUIQueue = 64 // Reliable UI receipt capacity, independent of input FIFO.
 type reliablePacket struct {
 	seq int64
 	raw []byte
-}
-
-func (s *session) enqueueUIInputLocked(kind string, raw []byte) error {
-	if s.finished {
-		return errClosed
-	}
-	item := queuedUIInput{kind, bytes.Clone(raw)}
-	// Held input and consecutive resizes are replaceable only within their own
-	// adjacent run. Commands are barriers and are never overwritten.
-	if n := len(s.uiInputs); n > 0 && (kind == "input" || kind == "uiViewport") && s.uiInputs[n-1].kind == kind {
-		s.uiInputs[n-1] = item
-		return nil
-	}
-	if len(s.uiInputs) >= maxUIQueue {
-		err := errors.New("UI 입력 대기 한도를 초과해 플레이를 중지했습니다.")
-		s.finishLocked(err.Error())
-		return err
-	}
-	s.uiInputs = append(s.uiInputs, item)
-	return nil
 }
 
 func (h *Host) UICommand(id string, command json.RawMessage) error {
@@ -63,7 +37,7 @@ func (h *Host) UICommand(id string, command json.RawMessage) error {
 		s.finishLocked(enginewire.Message(err))
 		return err
 	}
-	if err = s.enqueueUIInputLocked("uiCommand", raw); err != nil {
+	if err = s.enqueueInputLocked("uiCommand", raw); err != nil {
 		return err
 	}
 	notify(s.inputReady)
@@ -94,7 +68,7 @@ func (h *Host) UIViewport(id string, value enginewire.UIViewport) error {
 		s.finishLocked(enginewire.Message(err))
 		return err
 	}
-	if err = s.enqueueUIInputLocked("uiViewport", raw); err != nil {
+	if err = s.enqueueInputLocked("uiViewport", raw); err != nil {
 		return err
 	}
 	notify(s.inputReady)

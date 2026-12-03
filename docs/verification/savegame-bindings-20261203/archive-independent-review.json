@@ -1,0 +1,333 @@
+{
+  "archive": {
+    "members": 397,
+    "bytes": 892740,
+    "sha256": "5f394deb70aadcbf1ac9746231d487a604a83e9b78ef85cc69ce009b1c6fdaaa",
+    "every_member_matches_manifest_and_preserved_file": true
+  },
+  "github_and_original_zips": {
+    "completed_success_jobs": 4,
+    "artifacts": [
+      {
+        "name": "native-linux-evidence",
+        "artifact_id": 15689828963,
+        "bytes": 499985,
+        "sha256": "7fd3aefbe69510edf253cca208aa4280060131cdc9ab615e8dc74c36fa4bb5fd",
+        "compared_preserved_members": 39
+      },
+      {
+        "name": "native-macos-evidence",
+        "artifact_id": 15688694038,
+        "bytes": 491551490,
+        "sha256": "ffca50472841077f148eb52dbaa87b11d377a20d62f9edc2a4ef187b18aba896",
+        "compared_preserved_members": 200
+      },
+      {
+        "name": "native-windows-evidence",
+        "artifact_id": 15688982529,
+        "bytes": 141869101,
+        "sha256": "37378604044cae587eb544f70a2f44d26780a4d20120e07dee209c20cc960fed",
+        "compared_preserved_members": 114
+      },
+      {
+        "name": "native-package",
+        "artifact_id": 15688938202,
+        "bytes": 426284343,
+        "sha256": "6735b4f1886e2c5baa549604fc314829c2489a6c3631c0e26b8a5d07e85f33c3",
+        "compared_preserved_members": 2
+      }
+    ]
+  },
+  "package": {
+    "git_source_inputs_and_modes": 651,
+    "restored_files_and_modes": 689,
+    "generated_inputs": 16,
+    "fixture_transformations": 5,
+    "build_steps_pass": 17,
+    "targeted_files": {
+      "web/runtime/checkpoint_identity.js": {
+        "bytes": 29493,
+        "sha256": "b65ed8bf428bbbd638b63fb8a60b43caf98785f1166bab6f6e75a110925d3413"
+      },
+      "tests/private-bindings.test.cjs": {
+        "bytes": 28337,
+        "sha256": "fd8f0b68bfc626de1fad0485f3682d10c8d4ce2f8342a816688983766429909d"
+      },
+      "internal/enginechild/private_bindings_test.go": {
+        "bytes": 6607,
+        "sha256": "81925050f3dd0e6fb5bc2dc2ea06a72054a7b2a6f339e79c2e53a30231c3504d"
+      }
+    },
+    "driver_sha256": "80520ca87b1e2c3639d87415e063eb3e2a738724eacbf8cace620ad820572d97",
+    "packager_sha256": "e9b9374b4637416e8cf837e6ae2ebeaa80e149d59b9d419a4f9e029b3f1a2f84",
+    "exact_tree_NUL_path_handling": true,
+    "three_release_targets": [
+      "source-copy/release/Vibereal-Studio-macOS-Universal.zip",
+      "source-copy/release/Vibereal-Studio-Windows-x64.exe",
+      "source-copy/release/Vibereal-Studio-Windows-ARM64.exe"
+    ]
+  },
+  "raw_checks": {
+    "command_metadata_and_log_hashes": {
+      "linux": {
+        "commands": 18,
+        "streams": 36
+      },
+      "macos": {
+        "commands": 11,
+        "streams": 22
+      },
+      "windows": {
+        "commands": 11,
+        "streams": 22
+      }
+    },
+    "argv_cwd_env_match_PR6_identical_pinned_driver_except_one_added_Node_file": true,
+    "go": {
+      "linux/go-normal": {
+        "counts": {
+          "pass": 2247,
+          "fail": 0,
+          "skip": 4
+        },
+        "packages": {
+          "vibereal.studio/editor": "skip",
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/enginehost": "pass",
+          "vibereal.studio/editor/internal/enginewire": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass",
+          "vibereal.studio/editor/internal/gameidentity": "pass",
+          "vibereal.studio/editor/internal/gamerelease": "pass",
+          "vibereal.studio/editor/internal/gameuipng": "skip",
+          "vibereal.studio/editor/internal/savegame": "pass",
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/native/bin": "skip",
+          "vibereal.studio/editor/tools/release_contract": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 2251,
+        "added_test_ids": [
+          [
+            "vibereal.studio/editor/internal/enginechild",
+            "TestPrivateBindingsActualEngineVM"
+          ]
+        ]
+      },
+      "linux/go-race": {
+        "counts": {
+          "pass": 2247,
+          "fail": 0,
+          "skip": 4
+        },
+        "packages": {
+          "vibereal.studio/editor": "skip",
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/enginehost": "pass",
+          "vibereal.studio/editor/internal/enginewire": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass",
+          "vibereal.studio/editor/internal/gameidentity": "pass",
+          "vibereal.studio/editor/internal/gamerelease": "pass",
+          "vibereal.studio/editor/internal/gameuipng": "skip",
+          "vibereal.studio/editor/internal/savegame": "pass",
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/native/bin": "skip",
+          "vibereal.studio/editor/tools/release_contract": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 2251,
+        "added_test_ids": [
+          [
+            "vibereal.studio/editor/internal/enginechild",
+            "TestPrivateBindingsActualEngineVM"
+          ]
+        ]
+      },
+      "linux/go-gameplayer": {
+        "counts": {
+          "pass": 2238,
+          "fail": 0,
+          "skip": 8
+        },
+        "packages": {
+          "vibereal.studio/editor": "skip",
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/enginehost": "pass",
+          "vibereal.studio/editor/internal/enginewire": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass",
+          "vibereal.studio/editor/internal/gameidentity": "pass",
+          "vibereal.studio/editor/internal/gamerelease": "pass",
+          "vibereal.studio/editor/internal/gameuipng": "skip",
+          "vibereal.studio/editor/internal/savegame": "pass",
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/native/bin": "skip",
+          "vibereal.studio/editor/tools/release_contract": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 2246,
+        "added_test_ids": [
+          [
+            "vibereal.studio/editor/internal/enginechild",
+            "TestPrivateBindingsActualEngineVM"
+          ]
+        ]
+      },
+      "macos/macos-native-go": {
+        "counts": {
+          "pass": 33,
+          "fail": 0,
+          "skip": 0
+        },
+        "packages": {
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 33,
+        "added_test_ids": []
+      },
+      "windows/windows-savegame": {
+        "counts": {
+          "pass": 172,
+          "fail": 0,
+          "skip": 0
+        },
+        "packages": {
+          "vibereal.studio/editor/internal/savegame": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 172,
+        "added_test_ids": []
+      }
+    },
+    "node": {
+      "counts": {
+        "tests": 455,
+        "suites": 0,
+        "pass": 455,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "previous_counts": {
+        "tests": 436,
+        "suites": 0,
+        "pass": 436,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "previous_order_and_names_preserved": true,
+      "added_exact_source_test_names": [
+        "authentic v1 and v2 candidates preserve existing visible shapes and validate inactive live consumers",
+        "forged tokens and candidates or an equivalent distinct identity basis reject without invoking caller code",
+        "actual parent to middle to child forwarding keeps canonical private bindings after the parent is deleted",
+        "dead owner program, variable key, type and ordered string options still constrain bindings",
+        "world game level and deleted entity addresses and dead program entity-node addresses select exact declarations",
+        "implicit none and explicit typed signals preserve world literals and exclude program input aliases",
+        "private owners reject foreign target-session cross-level seed raw and child addresses while ordinary foreign actor refs remain weak",
+        "declaration levels and programs must exactly match their branded identity basis including unused entries",
+        "declaration schemas enforce scoped owners types options duplicate keys and combined input namespaces",
+        "absent string options normalize to empty while declared options retain order and exact spelling",
+        "Unicode code-point limits and136-character entity keys preserve exact data without widening identity IDs",
+        "reserved-looking input IDs remain own data properties and cannot alter returned prototypes",
+        "binding maps require exact input sets and final-field failure preserves input prior output and reusable tokens",
+        "owned declaration and address snapshots resist caller mutation and expose only frozen prepared output",
+        "hostile declaration and binding JSON rejects holes symbols accessors cycles and custom prototypes without executing code",
+        "variables128 declared signals32 options32 and combined private inputs32 accept their boundaries and reject the next entry",
+        "effective signal budgets count unique local names and exclude valid program aliases",
+        "maximum legal binding signatures remain below64KiB while hostile oversized input is rejected",
+        "declaration JSON accepts exactly32MiB and rejects one extra byte without crossing a field or count limit"
+      ]
+    },
+    "python": {
+      "python-packaging-workflow": 16,
+      "python-windows-version-resources": 9,
+      "python-game-ui-package-fixture": 2,
+      "python-native-export-cli-fixture": 7,
+      "python-native-release-export-fixture": 10,
+      "python-native-pipe-fixture": 4,
+      "python-native-pipe-runtime-fixture": 4,
+      "python-release-capabilities": 16
+    },
+    "python_total": 68,
+    "vet": "PASS exit0, empty streams"
+  },
+  "native_acceptance": [
+    {
+      "platform": "macos",
+      "cases": 48,
+      "referenced_log_streams": 88,
+      "case_names_preserved": true,
+      "reports": [
+        {
+          "path": "macos-evidence-text/acceptance/cli/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI",
+          "cases": 34,
+          "sha256": "16faed3a57445a035cf13a4628c1d6e3d0e3abdfb91fb80857eb4705f36e2903"
+        },
+        {
+          "path": "macos-evidence-text/acceptance/cli-io/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI_IO",
+          "cases": 3,
+          "sha256": "b6de19ac3a39c89a83063216d5317bd87b61de4d9399eb9a901323c30d82cf55"
+        },
+        {
+          "path": "macos-evidence-text/acceptance/release/report.json",
+          "result": "PASS",
+          "cases": 8,
+          "sha256": "d06a04da5b2ff3355d1779ad710bd3e3bf7cc8e90b813acd47615d429be0edcf"
+        },
+        {
+          "path": "macos-evidence-text/acceptance/ui-admission/report.json",
+          "result": "PASS_PROJECT13_ADMISSION_REAL_EDITOR_AND_TEMPLATE",
+          "cases": 3,
+          "sha256": "b4d210a5a146b577bde2667ade20e89fa042d081224d73f439093934c28d6c9d"
+        }
+      ]
+    },
+    {
+      "platform": "windows",
+      "cases": 36,
+      "referenced_log_streams": 72,
+      "case_names_preserved": true,
+      "reports": [
+        {
+          "path": "windows-evidence-text/acceptance/cli/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI",
+          "cases": 33,
+          "sha256": "46b87928069dbceec6fe665cde9fea4d89a789daa41d097abf2fa8859c55b3ca"
+        },
+        {
+          "path": "windows-evidence-text/acceptance/cli-io/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI_IO",
+          "cases": 3,
+          "sha256": "3e9b52c1953da2c7a8755832f4dc0c00e14d9cb235f40ed74a7a79942a376197"
+        }
+      ]
+    }
+  ],
+  "status": "PASS",
+  "source_commit": "a3af0eea2300f35461478b41e859e215b97c5312",
+  "run_id": 47042568791,
+  "reviewer": "/root/compiler_parity",
+  "replay_script_sha256": "b305d1200b3ac844c5b47f779540b7e10f85165239526d647f23378675c5681e",
+  "review": {
+    "status": "PASS",
+    "reviewer": "/root/compiler_parity",
+    "source_commit": "a3af0eea2300f35461478b41e859e215b97c5312",
+    "run_id": 47042568791,
+    "final_run_sha256": "4cdfe714f011c7b41ce8c67a3248f42beb5dc5ef0ffbd3745217209072237f50",
+    "review_scope": "Independent replay of preserved archive/ZIP/package/Git hashes, command metadata and raw terminal/test identity counts; no tests, Go, product binaries, network CI polling, repository edits, or Git mutations executed.",
+    "findings": [],
+    "collection_pending_note": "final-run.json remains unchanged with INDEPENDENT_REVIEW_PENDING_AT_COLLECTION as accurate collection-time history. This separate report completes the independent review.",
+    "limits": [
+      "PASS applies only to exact PR7 sourcea3af0ee/run47042568791, not later milestones or current source.",
+      "New private binding helper is directly exercised on Linux; macOS and Windows evidence covers existing native CPU acceptance.",
+      "Windows ARM64 is compilation/static verification only. GUI/GPU/hardware/publisher signing/notarization and official release remain unaccepted.",
+      "Full save/restore, runtime assembly, slots, player UI and deployment transport remain unfinished; UI13 admission still rejects.",
+      "Binary ZIPs/package were hash/read verified; this review does not execute or re-run their contents."
+    ]
+  }
+}

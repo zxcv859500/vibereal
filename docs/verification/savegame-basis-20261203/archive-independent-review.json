@@ -1,0 +1,617 @@
+{
+  "archive": {
+    "members": 417,
+    "bytes": 907129,
+    "sha256": "e58d4b5f862154ed23541c3cc5d8be137ea6fbf20e6c6f78d0895daadf578561",
+    "every_member_matches_manifest_and_preserved_file": true
+  },
+  "github_and_original_zips": {
+    "completed_success_jobs": 4,
+    "artifacts": [
+      {
+        "name": "native-linux-evidence",
+        "artifact_id": 15693098100,
+        "bytes": 509559,
+        "sha256": "37bbfa38c2795633ea4f53acae513235ac1cc33dc3938cb7599951182c0db34f",
+        "compared_preserved_members": 39
+      },
+      {
+        "name": "native-macos-evidence",
+        "artifact_id": 15690953694,
+        "bytes": 491609421,
+        "sha256": "548c561eeed9395b6318a7b9a4c1618d9776c1101d085d9d017d154f4f488f60",
+        "compared_preserved_members": 200
+      },
+      {
+        "name": "native-windows-evidence",
+        "artifact_id": 15691696886,
+        "bytes": 141882354,
+        "sha256": "a3e82d47b4653c13aee6c14d3774273656ee21ff70003d88e7fd1c8701cc5b32",
+        "compared_preserved_members": 114
+      },
+      {
+        "name": "native-package",
+        "artifact_id": 15692002603,
+        "bytes": 426335493,
+        "sha256": "f29f7c7caee48127fbf8e06fc7067c39bd41b7daa0d1c206acae57994122d2f6",
+        "compared_preserved_members": 2
+      }
+    ]
+  },
+  "package": {
+    "git_source_inputs_and_modes": 656,
+    "restored_files_and_modes": 694,
+    "generated_inputs": 16,
+    "fixture_transformations": 5,
+    "build_steps_pass": 17,
+    "targeted_files": {
+      "internal/studio/savegame_basis_inputs.go": {
+        "bytes": 16379,
+        "sha256": "4c53ff61e60108d4935d18ccfbdb32ef5cb50da5feaf50085865a8525402407b"
+      },
+      "internal/studio/savegame_basis_inputs_test.go": {
+        "bytes": 28089,
+        "sha256": "1e473b7e33e1f032d4117581fb629f111f2771c5b5695c4905a8c0ae6393c31b"
+      },
+      "internal/studio/savegame_basis_inputs_vm_test.go": {
+        "bytes": 7131,
+        "sha256": "9bee19fdda989f82ea023b0e5ae201b2576abb68526e23f0cc8480d3eb62f2a9"
+      },
+      "web/runtime/checkpoint_identity.js": {
+        "bytes": 33127,
+        "sha256": "175c41ee8250c79f6599aea6d04fe26fa77505bc70501e37873d8810a1184b58"
+      }
+    },
+    "driver_sha256": "80520ca87b1e2c3639d87415e063eb3e2a738724eacbf8cace620ad820572d97",
+    "packager_sha256": "e9b9374b4637416e8cf837e6ae2ebeaa80e149d59b9d419a4f9e029b3f1a2f84",
+    "exact_tree_NUL_path_handling": true,
+    "three_release_targets": [
+      "source-copy/release/Vibereal-Studio-macOS-Universal.zip",
+      "source-copy/release/Vibereal-Studio-Windows-x64.exe",
+      "source-copy/release/Vibereal-Studio-Windows-ARM64.exe"
+    ]
+  },
+  "raw_checks": {
+    "command_metadata_and_log_hashes": {
+      "linux": {
+        "commands": 18,
+        "streams": 36
+      },
+      "macos": {
+        "commands": 11,
+        "streams": 22
+      },
+      "windows": {
+        "commands": 11,
+        "streams": 22
+      }
+    },
+    "argv_cwd_env_match_PR8_identical_pinned_driver_and_unchanged_Node_files": true,
+    "go": {
+      "linux/go-normal": {
+        "counts": {
+          "pass": 2274,
+          "fail": 0,
+          "skip": 4
+        },
+        "packages": {
+          "vibereal.studio/editor": "skip",
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/enginehost": "pass",
+          "vibereal.studio/editor/internal/enginewire": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass",
+          "vibereal.studio/editor/internal/gameidentity": "pass",
+          "vibereal.studio/editor/internal/gamerelease": "pass",
+          "vibereal.studio/editor/internal/gameuipng": "skip",
+          "vibereal.studio/editor/internal/savegame": "pass",
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/native/bin": "skip",
+          "vibereal.studio/editor/tools/release_contract": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 2278,
+        "added_test_ids": [
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsActualCompiledGoja"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/explicit_signal"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/implicit_signal"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/option"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsDeterministicOwnedResults"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/0"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/1"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/2"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/3"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/6"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/7"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/component_controller_and_placed_parents"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/player_and_forward_nodes"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStaticOverridesAndSelectedLevelNamespaces"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/duplicate"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/empty"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/future"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/too_large"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/trailing"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/unknown"
+          ]
+        ]
+      },
+      "linux/go-race": {
+        "counts": {
+          "pass": 2274,
+          "fail": 0,
+          "skip": 4
+        },
+        "packages": {
+          "vibereal.studio/editor": "skip",
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/enginehost": "pass",
+          "vibereal.studio/editor/internal/enginewire": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass",
+          "vibereal.studio/editor/internal/gameidentity": "pass",
+          "vibereal.studio/editor/internal/gamerelease": "pass",
+          "vibereal.studio/editor/internal/gameuipng": "skip",
+          "vibereal.studio/editor/internal/savegame": "pass",
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/native/bin": "skip",
+          "vibereal.studio/editor/tools/release_contract": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 2278,
+        "added_test_ids": [
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsActualCompiledGoja"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/explicit_signal"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/implicit_signal"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/option"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsDeterministicOwnedResults"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/0"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/1"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/2"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/3"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/6"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/7"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/component_controller_and_placed_parents"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/player_and_forward_nodes"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStaticOverridesAndSelectedLevelNamespaces"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/duplicate"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/empty"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/future"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/too_large"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/trailing"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/unknown"
+          ]
+        ]
+      },
+      "linux/go-gameplayer": {
+        "counts": {
+          "pass": 2265,
+          "fail": 0,
+          "skip": 8
+        },
+        "packages": {
+          "vibereal.studio/editor": "skip",
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/enginehost": "pass",
+          "vibereal.studio/editor/internal/enginewire": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass",
+          "vibereal.studio/editor/internal/gameidentity": "pass",
+          "vibereal.studio/editor/internal/gamerelease": "pass",
+          "vibereal.studio/editor/internal/gameuipng": "skip",
+          "vibereal.studio/editor/internal/savegame": "pass",
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/native/bin": "skip",
+          "vibereal.studio/editor/tools/release_contract": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 2273,
+        "added_test_ids": [
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsActualCompiledGoja"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/explicit_signal"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/implicit_signal"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsConsumerUnicodeBoundaries/option"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsDeterministicOwnedResults"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/0"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/1"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/2"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/3"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/6"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/7"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/component_controller_and_placed_parents"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/player_and_forward_nodes"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStaticOverridesAndSelectedLevelNamespaces"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/duplicate"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/empty"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/future"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/too_large"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/trailing"
+          ],
+          [
+            "vibereal.studio/editor/internal/studio",
+            "TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/unknown"
+          ]
+        ]
+      },
+      "macos/macos-native-go": {
+        "counts": {
+          "pass": 33,
+          "fail": 0,
+          "skip": 0
+        },
+        "packages": {
+          "vibereal.studio/editor/internal/studio": "pass",
+          "vibereal.studio/editor/internal/gamebundle": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 33,
+        "added_test_ids": []
+      },
+      "windows/windows-savegame": {
+        "counts": {
+          "pass": 172,
+          "fail": 0,
+          "skip": 0
+        },
+        "packages": {
+          "vibereal.studio/editor/internal/savegame": "pass"
+        },
+        "all_previous_test_id_status_preserved": true,
+        "matched_run_terminal_events": 172,
+        "added_test_ids": []
+      }
+    },
+    "node": {
+      "counts": {
+        "tests": 471,
+        "suites": 0,
+        "pass": 471,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "previous_counts": {
+        "tests": 471,
+        "suites": 0,
+        "pass": 471,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "previous_order_and_names_preserved": true,
+      "added_exact_source_test_names": []
+    },
+    "python": {
+      "python-packaging-workflow": 16,
+      "python-windows-version-resources": 9,
+      "python-game-ui-package-fixture": 2,
+      "python-native-export-cli-fixture": 7,
+      "python-native-release-export-fixture": 10,
+      "python-native-pipe-fixture": 4,
+      "python-native-pipe-runtime-fixture": 4,
+      "python-release-capabilities": 16
+    },
+    "python_total": 68,
+    "vet": "PASS exit0, empty streams"
+  },
+  "native_acceptance": [
+    {
+      "platform": "macos",
+      "cases": 48,
+      "referenced_log_streams": 88,
+      "case_names_preserved": true,
+      "reports": [
+        {
+          "path": "macos-evidence-text/acceptance/cli/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI",
+          "cases": 34,
+          "sha256": "89ecf53202bd3c271481e82537e81dd278c79c1360b0795e9c2cfcb3c1e77a39"
+        },
+        {
+          "path": "macos-evidence-text/acceptance/cli-io/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI_IO",
+          "cases": 3,
+          "sha256": "b3ead33d357ae2c49c0f94dab7b8e06d64f7ed0bf43c531569b5a42e3b7d6bab"
+        },
+        {
+          "path": "macos-evidence-text/acceptance/release/report.json",
+          "result": "PASS",
+          "cases": 8,
+          "sha256": "f41e7d13dc6bdf6e43a91f57a1017ba8cb9a1144e00f2cf30dbc12ddc6651abc"
+        },
+        {
+          "path": "macos-evidence-text/acceptance/ui-admission/report.json",
+          "result": "PASS_PROJECT13_ADMISSION_REAL_EDITOR_AND_TEMPLATE",
+          "cases": 3,
+          "sha256": "98f3b22d34eb72abbea8e3151547946d4939d95e714605737e92ffbbc047cef5"
+        }
+      ]
+    },
+    {
+      "platform": "windows",
+      "cases": 36,
+      "referenced_log_streams": 72,
+      "case_names_preserved": true,
+      "reports": [
+        {
+          "path": "windows-evidence-text/acceptance/cli/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI",
+          "cases": 33,
+          "sha256": "b3102addd2efe4e48d3f2e604acfdd95ee69f3a816497829f8c66c5cab823015"
+        },
+        {
+          "path": "windows-evidence-text/acceptance/cli-io/report.json",
+          "result": "PASS_REAL_NATIVE_EXPORT_CLI_IO",
+          "cases": 3,
+          "sha256": "ff7e0734a8fdd43a01148c6cd1602562729a6659f9301e9021e11eeb4f3e2097"
+        }
+      ]
+    }
+  ],
+  "status": "PASS",
+  "source_commit": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+  "run_id": 47048170036,
+  "reviewer": "/root/compiler_parity",
+  "replay_script_sha256": "a2bb9c9123fe5f1a26b77e4d531c4389444dcdb1660a93beb6694a41ad92d40e",
+  "review": {
+    "status": "PASS",
+    "reviewer": "/root/compiler_parity",
+    "source_commit": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+    "run_id": 47048170036,
+    "final_run_sha256": "aa6713f2985a1c066d66cd454f196cfb998482eae4705f6fe119cadef1a7046e",
+    "review_scope": "Independent replay of preserved archive/ZIP/package/Git hashes, command metadata and raw terminal/test identity counts; no tests, Go, product binaries, network CI polling, repository edits, or Git mutations executed.",
+    "findings": [],
+    "collection_pending_note": "final-run.json remains unchanged with INDEPENDENT_REVIEW_PENDING_AT_COLLECTION as accurate collection-time history. This separate report completes the independent review.",
+    "limits": [
+      "PASS applies only to exact PR9 source607eb9f/run47048170036, not later milestones or current source.",
+      "New compiled-basis preparation is directly exercised on Linux; macOS and Windows evidence covers existing native CPU acceptance.",
+      "Windows ARM64 is compilation/static verification only. GUI/GPU/hardware/publisher signing/notarization and official release remain unaccepted.",
+      "Full save/restore, runtime assembly, slots, player UI and deployment transport remain unfinished; UI13 admission still rejects.",
+      "Binary ZIPs/package were hash/read verified; this review does not execute or re-run their contents."
+    ]
+  }
+}

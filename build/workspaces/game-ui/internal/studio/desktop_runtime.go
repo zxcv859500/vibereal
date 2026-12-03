@@ -35,6 +35,7 @@ type desktopRuntimeVisit struct {
 	epoch                            string
 	revision                         uint64
 	scene, library, config, restored json.RawMessage
+	generationHistory                json.RawMessage
 	behavior, meshScene              json.RawMessage
 	prototypes                       []runtimePrototype
 	context                          json.RawMessage
@@ -123,6 +124,9 @@ func (d *desktop) prepareRuntime(scene, library json.RawMessage, compiled ...*co
 	}
 	visit, err := seedRuntimeVisit(scene, library, d.logicalSession, d.playLevel, compiled...)
 	if err != nil {
+		return err
+	}
+	if err := d.restoreVisitHistory(visit, d.playLevel); err != nil {
 		return err
 	}
 	if d.runtimeResourceRevision >= enginewire.ActorRegistryMaxSafeInteger {
@@ -214,12 +218,15 @@ func (v *desktopRuntimeVisit) installMesh(mesh *runtimeMeshResult) (enginewire.R
 	if len(v.restored) > 0 {
 		lifecycle["visit"] = json.RawMessage(v.restored)
 	}
+	if len(v.generationHistory) > 0 {
+		lifecycle["generationHistory"] = json.RawMessage(v.generationHistory)
+	}
 	context, err := json.Marshal(lifecycle)
 	if err != nil {
 		return prepare, err
 	}
 	start := enginewire.Start{Version: enginewire.Version, Type: "start", Scene: v.scene, Colliders: []enginewire.Collider{}, ProjectFunctions: v.library, Lifecycle: context, VisitEpoch: v.epoch, ResourceRevision: v.revision, UI: v.ui}
-	encoded, err := enginewire.Marshal(start, enginewire.MaxStartBytes-1)
+	encoded, err := enginewire.Marshal(start, enginewire.MaxStartWithHistoryBytes-1)
 	if err == nil {
 		_, err = enginewire.ValidateStart(encoded)
 	}

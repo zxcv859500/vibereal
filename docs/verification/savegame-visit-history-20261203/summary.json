@@ -1,0 +1,390 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "base_commit": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+  "branch": "codex/savegame-visit-history",
+  "scope": "Actual desktop/host/child non-UI and UI A-B-A portals preserve deleted generation provenance and allocate the next generation after revisiting.",
+  "source_inputs": [
+    {
+      "path": "internal/enginechild/capture.go",
+      "bytes": 5553,
+      "sha256": "26588f28a40eca33920721d50a4399a7da1949567c87c9fb12d2285d12e0a748"
+    },
+    {
+      "path": "internal/enginechild/capture_pipe_test.go",
+      "bytes": 15078,
+      "sha256": "fc57c6bb5f0914bd420bf25d0f15421242ab832fdafa3fb607a24d6307eb793b"
+    },
+    {
+      "path": "internal/enginechild/game_ui_pipe.go",
+      "bytes": 6309,
+      "sha256": "b7c9bce596c5df94701472a7ac42bf63899bff85ff001a44a9de5814ed390adf"
+    },
+    {
+      "path": "internal/enginechild/game_ui_pipe_test.go",
+      "bytes": 7428,
+      "sha256": "9d93a3b4443bfded014faffc1c3b8a349d7ba8ee2ae2db7af6be06bce82d1e1b"
+    },
+    {
+      "path": "internal/enginechild/pipe.go",
+      "bytes": 7967,
+      "sha256": "9e94a2647681478504676d05c7acc6378ccbb85f8fe386176a3707dacae0358e"
+    },
+    {
+      "path": "internal/enginechild/runtime_input.go",
+      "bytes": 2848,
+      "sha256": "fd066e6d5019ec2f5234bd0953cc220e74efd2e5103239f72dd918447bb0677e"
+    },
+    {
+      "path": "internal/enginechild/testdata/game_ui_start.json",
+      "bytes": 13813,
+      "sha256": "44810ffcd8c15ef880ddad6b278ff261929155d79d114e5864e529f51ad38a98"
+    },
+    {
+      "path": "internal/enginechild/testdata/lifecycle_programs_start.json",
+      "bytes": 13820,
+      "sha256": "ed820dce8c58b63ff36e5d7bd0c3e3c1d14ce035bc2608c491d32c655d42c8e1"
+    },
+    {
+      "path": "internal/enginechild/testdata/lifecycle_start.json",
+      "bytes": 8204,
+      "sha256": "1d149bf500f7ff1a72e32aaa5f8e30acd3775a8296ee222ebb1f8972f0609ab3"
+    },
+    {
+      "path": "internal/enginehost/api.go",
+      "bytes": 7128,
+      "sha256": "0da1aaff63364b8d08393c58f82669447ec539993c4ed60b2fef49f2b695be96"
+    },
+    {
+      "path": "internal/enginehost/capture.go",
+      "bytes": 6198,
+      "sha256": "bac82f5d14b7da75845ebd16137f9fd56caa2d6bd77aa1c7666dde4a79640650"
+    },
+    {
+      "path": "internal/enginehost/capture_process_test.go",
+      "bytes": 8702,
+      "sha256": "b7ec92e170037cbdc0a2459420895f1fd2391778ec3df41e43d847d5b5091f41"
+    },
+    {
+      "path": "internal/enginehost/capture_test.go",
+      "bytes": 15386,
+      "sha256": "e9fcd4d52eb6198d093ed18ebbb2e4ecf9b7f45965e8d363b882ba41e631c9fd"
+    },
+    {
+      "path": "internal/enginehost/game_ui.go",
+      "bytes": 1685,
+      "sha256": "0beb10855866110e60b2e59652bbbd9492e334c74d8702c7c5301916aa22f27c"
+    },
+    {
+      "path": "internal/enginehost/game_ui_test.go",
+      "bytes": 6139,
+      "sha256": "823a0cdcb471f2fa3cbc4cf6b342e065df3d361378e0a1410b338d66b6b4a2d1"
+    },
+    {
+      "path": "internal/enginehost/host.go",
+      "bytes": 3456,
+      "sha256": "a25c18ab2eb3a6750079c14c013f149270aaf4fd9606f2768f911b6ff87a8637"
+    },
+    {
+      "path": "internal/enginehost/input_queue.go",
+      "bytes": 822,
+      "sha256": "474099aab34c1b0399752f354af368b7fc78b488e9343e0b59523e04c7e3c751"
+    },
+    {
+      "path": "internal/enginehost/session.go",
+      "bytes": 7162,
+      "sha256": "208b0a52f965a63de43498a22cb75bd938ee8c9d297a62ebbbb7c606c425221c"
+    },
+    {
+      "path": "internal/enginewire/capture.go",
+      "bytes": 7297,
+      "sha256": "28769662236c64f51f2c0a9b06a88ce7d83dd6fde01da0cd9e56db557eaf4e14"
+    },
+    {
+      "path": "internal/enginewire/capture_test.go",
+      "bytes": 26912,
+      "sha256": "23c7c5b313ed303cb2e9bdb0ebe3bb7b406bf23bf796f2b619c21259ec748196"
+    },
+    {
+      "path": "internal/enginewire/game_ui_job_test.go",
+      "bytes": 12056,
+      "sha256": "e3d44a053a2838a71bef1cdd0114f56445a450d61abf95066e511feb6e9ddac1"
+    },
+    {
+      "path": "internal/enginewire/game_ui_runtime_test.go",
+      "bytes": 22399,
+      "sha256": "57432906fe3a19a10c3f5323635ca4471855cde1dacc4e9463ba82cd99f25791"
+    },
+    {
+      "path": "internal/enginewire/generation_history.go",
+      "bytes": 8021,
+      "sha256": "edf58302b4e206bca963090fb880c4274438234d9c963a28d60d971b9b7edbef"
+    },
+    {
+      "path": "internal/enginewire/history_budget.go",
+      "bytes": 3086,
+      "sha256": "a9260bac33fbf0afa32554a904cf756980e5903e89bc4e2d892fcd0ab1242131"
+    },
+    {
+      "path": "internal/enginewire/lifecycle_frame.go",
+      "bytes": 10948,
+      "sha256": "dfd20a414871ffd2cb729bdddb87f3065f780bcdead7eb2f7a4314e8aa2e1102"
+    },
+    {
+      "path": "internal/enginewire/lifecycle_start.go",
+      "bytes": 13320,
+      "sha256": "c79ce07c37d9c1ad3d3a4bfb9e8b3cca2a83047386b2400503929bd515be27ec"
+    },
+    {
+      "path": "internal/enginewire/lifecycle_test.go",
+      "bytes": 23434,
+      "sha256": "18598d3ca1ca6c4e639be874e5f5a2e8c7a05ca596aac8f1162cd8b783ef081d"
+    },
+    {
+      "path": "internal/enginewire/protocol.go",
+      "bytes": 9763,
+      "sha256": "f957671af6c3814322308f252f93ec90cb62791b4564da01553ca83f2fe80482"
+    },
+    {
+      "path": "internal/enginewire/validate.go",
+      "bytes": 19215,
+      "sha256": "adb2e2cc582fd17c6e003a6404b2c45f70dee01f197a59ac63e3df058cbb6b2d"
+    },
+    {
+      "path": "internal/studio/desktop.go",
+      "bytes": 25541,
+      "sha256": "a3021c591a06a1a9d058c0c10a616e6f8aa266eca1bee759ac5f152cab3cc835"
+    },
+    {
+      "path": "internal/studio/desktop_play.go",
+      "bytes": 6318,
+      "sha256": "53eb4b291332fac9eef5e971b50aac5925cba0583af2e5870d0b4856100354ac"
+    },
+    {
+      "path": "internal/studio/desktop_runtime.go",
+      "bytes": 10999,
+      "sha256": "ced5126fef8a474ea0d4d0922aa780a9fa0bdd9aaccf1974ae23476bf8dec4ad"
+    },
+    {
+      "path": "internal/studio/desktop_visit_history.go",
+      "bytes": 8139,
+      "sha256": "6e2d9c8517f7f127bb2e0f5d2194c000185f595d49c8fad28774f2f186dbd55e"
+    },
+    {
+      "path": "internal/studio/desktop_visit_history_test.go",
+      "bytes": 14442,
+      "sha256": "f5b503bfd514c13923cd20b1e233dab9dd5552ee8a0a650e8e8c42a5fb0d9f7c"
+    },
+    {
+      "path": "tests/visit-generation-history.test.cjs",
+      "bytes": 17657,
+      "sha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829"
+    },
+    {
+      "path": "web/runtime/simulation.js",
+      "bytes": 52470,
+      "sha256": "cfa5206537b5dad2cf2cfc2b61807ed5df4c44a2189cbe378ef3b956fd997d24"
+    },
+    {
+      "path": "web/runtime/simulation_lifecycle.js",
+      "bytes": 22308,
+      "sha256": "da531d2f8674ac29bc7c33a9f8edf072e1f0dfbf59b2dd57fcfdece358a5bb6d"
+    }
+  ],
+  "baseline_stage_files": 692,
+  "baseline_changed": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+    "build/workspaces/game-ui/internal/enginechild/game_ui_pipe.go",
+    "build/workspaces/game-ui/internal/enginechild/game_ui_pipe_test.go",
+    "build/workspaces/game-ui/internal/enginechild/pipe.go",
+    "build/workspaces/game-ui/internal/enginechild/testdata/game_ui_start.json",
+    "build/workspaces/game-ui/internal/enginechild/testdata/lifecycle_programs_start.json",
+    "build/workspaces/game-ui/internal/enginechild/testdata/lifecycle_start.json",
+    "build/workspaces/game-ui/internal/enginehost/api.go",
+    "build/workspaces/game-ui/internal/enginehost/game_ui.go",
+    "build/workspaces/game-ui/internal/enginehost/game_ui_test.go",
+    "build/workspaces/game-ui/internal/enginehost/host.go",
+    "build/workspaces/game-ui/internal/enginehost/session.go",
+    "build/workspaces/game-ui/internal/enginewire/game_ui_job_test.go",
+    "build/workspaces/game-ui/internal/enginewire/game_ui_runtime_test.go",
+    "build/workspaces/game-ui/internal/enginewire/lifecycle_frame.go",
+    "build/workspaces/game-ui/internal/enginewire/lifecycle_start.go",
+    "build/workspaces/game-ui/internal/enginewire/lifecycle_test.go",
+    "build/workspaces/game-ui/internal/enginewire/protocol.go",
+    "build/workspaces/game-ui/internal/enginewire/validate.go",
+    "build/workspaces/game-ui/internal/studio/desktop.go",
+    "build/workspaces/game-ui/internal/studio/desktop_play.go",
+    "build/workspaces/game-ui/internal/studio/desktop_runtime.go",
+    "build/workspaces/game-ui/web/runtime/simulation.js",
+    "build/workspaces/game-ui/web/runtime/simulation_lifecycle.js"
+  ],
+  "baseline_unchanged": 667,
+  "go": {
+    "groups": {
+      "runtime": {
+        "normal": {
+          "name": "go-runtime-normal-v2",
+          "pass": 630,
+          "elapsed_seconds": 33.963
+        },
+        "race": {
+          "name": "go-runtime-race-v2",
+          "pass": 630,
+          "elapsed_seconds": 295.334
+        },
+        "gameplayer": {
+          "name": "go-runtime-gameplayer-v1",
+          "pass": 630,
+          "elapsed_seconds": 34.2
+        }
+      },
+      "studio": {
+        "normal": {
+          "name": "go-studio-normal-v3",
+          "pass": 45,
+          "elapsed_seconds": 53.873
+        },
+        "race": {
+          "name": "go-studio-race-v2",
+          "pass": 45,
+          "elapsed_seconds": 586.145
+        },
+        "gameplayer": {
+          "name": "go-studio-gameplayer-v1",
+          "pass": 45,
+          "elapsed_seconds": 53.877
+        }
+      }
+    },
+    "total_each_mode": 675,
+    "focused_pass": 146,
+    "focused_overlaps_regressions": true,
+    "focused_phase": "before race test wait correction",
+    "fail": 0,
+    "skip": 0,
+    "vet": "PASS"
+  },
+  "node": {
+    "pass": 484,
+    "prior_tests": 471,
+    "new_tests": 13,
+    "fail": 0,
+    "skip": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "python": {
+    "release-capabilities": {
+      "pass": 16,
+      "name": "python-release-capabilities-v1"
+    },
+    "packaging-workflow": {
+      "pass": 16,
+      "name": "python-packaging-workflow-v1"
+    },
+    "native-qa": {
+      "pass": 17,
+      "name": "python-native-qa-v1"
+    }
+  },
+  "ci_source_inputs": [
+    {
+      "path": ".github/scripts/native_qa.py",
+      "bytes": 26491,
+      "sha256": "69a706ca3b4acdda76e582c9ee1463ddcba08496538c6e264f3f4efdf6263fec"
+    },
+    {
+      "path": ".github/scripts/test_native_qa.py",
+      "bytes": 15855,
+      "sha256": "2f795620c5b81da2480da1d34287e80376992e62faa0ccc1de81dff5326e8423"
+    }
+  ],
+  "runtime_snapshot_exception": {
+    "path": "internal/studio/desktop_visit_history_test.go",
+    "reason": "Later assertion correction in an unrelated test package; frozen original retained, not compiled in enginewire/enginechild/enginehost."
+  },
+  "reviews": {
+    "code": "APPROVED",
+    "planning": "APPROVED",
+    "final_evidence": "PASS"
+  },
+  "review_findings": [
+    "Validate original raw lifecycle budget before canonicalization.",
+    "Check child cancellation at capture entry and after acquiring output lock.",
+    "Correct ActorRegistrySnapshot DTO in production portalVisitBoundary/restoreVisitHistory before first Go run.",
+    "Preserve first Node fixture failure (7 pass/6 fail); corrected fixture clone/tick ordering only, then 13 pass.",
+    "Preserve initial race and three standalone reproductions: under race the live physics return exceeded the 10s frame and then 5s result test deadlines. Only this return uses bounded 30s waits, with exact functional checks unchanged; standalone v4 passed. Production portal deadline remains 2s.",
+    "Preserve initial studio race 44 pass/1 fail from treating the ten-second rolling window as lifetime transition count. Assert rapid==2 and a one-or-two entry rolling window; preserve the later active-capture five-second failure and isolate a thirty-second test wait for that non-UI return. Production remains unchanged.",
+    "Add direct Capture/VisitHistory CPU tests to both macOS and Windows CI; 17 driver tests exercise native environment isolation and final failure propagation."
+  ],
+  "roadmap": {
+    "fields": 23,
+    "items": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "overall_goal": "ACTIVE"
+  },
+  "limitations": [
+    "Same-play-session visited generation history only; not a full checkpoint or durable save.",
+    "Continuation/locals/events/timers/tweens/physics/UI phase and whole-state coherence, new VM/resource atomic swap, slots/player and app-exit-resume remain.",
+    "File15/UI13 play/export admission remains unchanged. Included helpers/templates and official release remain unchanged.",
+    "New source full remote CI and actual GUI/GPU/platform acceptance are separate."
+  ],
+  "prior_ci": [
+    {
+      "pr": 7,
+      "source_commit": "a3af0eea2300f35461478b41e859e215b97c5312",
+      "run": 47042568791,
+      "status": "PASS",
+      "evidence": "../savegame-bindings-20261203/final-run.json"
+    },
+    {
+      "pr": 8,
+      "source_commit": "2d5d4b185a423e5606b7a074680cec906fa8bed7",
+      "run": 47044376966,
+      "status": "PASS",
+      "evidence": "../savegame-values-20261203/final-run.json"
+    },
+    {
+      "pr": 9,
+      "source_commit": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+      "run": 47048170036,
+      "status": "PASS",
+      "evidence": "../savegame-basis-20261203/final-run.json"
+    }
+  ],
+  "prior_prs_merged": {
+    "prs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "main_commit": "f55130aae32ff6c8e25ddffbadd2c93edb733d31",
+    "tree_equals_tested_pr9": true,
+    "evidence": "../pr-merge-20261203/summary.json",
+    "official_release": false
+  },
+  "evidence": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 3231534,
+    "sha256": "08e0754c4a52edc5f638bdca871f83442b8e80c36bc496e0065ce14cf51b04ca",
+    "members": 1008
+  },
+  "final_review": {
+    "path": "final-review.json",
+    "bytes": 250203,
+    "sha256": "f7d520630e81272c1a908fbee2b746544892611a992ade43f4b53a726944ccc7"
+  },
+  "final_review_replay": {
+    "path": "final-review-replay.py",
+    "bytes": 4133,
+    "sha256": "a3eec6404ddc18405ed5760313862ee69de16d74e6030f9b520728d04144ada2"
+  }
+}

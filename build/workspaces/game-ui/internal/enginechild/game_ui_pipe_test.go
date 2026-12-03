@@ -46,7 +46,7 @@ func startUIPipe(t *testing.T, start enginewire.Start) *uiPipeTest {
 		defer close(p.lines)
 		r := bufio.NewReader(receive)
 		for {
-			line, err := enginewire.ReadLine(r, enginewire.MaxPacketBytes)
+			line, err := enginewire.ReadLine(r, enginewire.MaxRuntimePacketBytes)
 			if err != nil {
 				return
 			}
@@ -67,7 +67,7 @@ func startUIPipe(t *testing.T, start enginewire.Start) *uiPipeTest {
 			t.Error("UI child did not stop")
 		}
 	})
-	if err := enginewire.Write(send, start, enginewire.MaxStartBytes); err != nil {
+	if err := enginewire.Write(send, start, enginewire.MaxStartWithHistoryBytes); err != nil {
 		t.Fatal(err)
 	}
 	if err := enginewire.ValidateReady(p.line()); err != nil {
@@ -257,7 +257,7 @@ func TestGameUIRealPipePauseFreezesWorldAndResume(t *testing.T) {
 }
 
 func TestGameUIChildFIFOOnlyCoalescesAdjacentState(t *testing.T) {
-	q := &uiInputQueue{ready: make(chan struct{}, 1)}
+	q := &runtimeInputQueue{ready: make(chan struct{}, 1)}
 	for _, kind := range []string{"input", "input", "uiViewport", "uiViewport", "uiCommand", "input", "uiCommand"} {
 		if err := q.push(kind, json.RawMessage(`{}`)); err != nil {
 			t.Fatal(err)

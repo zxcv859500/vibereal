@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-03 · 방문 간 생성 이력과 실제 포털 왕복:** history-only capture와 private sidecar로 UI/비 UI 실제 child-host-desktop A→B→A, 후속 생성·삭제 참조 및 기존 지연 start/보상 의미를 확인했다. runtime 세 패키지 전체 일반·race·gameplayer 각각630개, studio 관련 일반·race·gameplayer 각각45개(각 실패·건너뜀0), 네 패키지 vet와 전체 Node484개를 통과했다. [원입력·실패/성공 로그·리뷰](../../../../docs/verification/savegame-visit-history-20261203/summary.json)와 [보존 아카이브](../../../../docs/verification/savegame-visit-history-20261203/targeted-evidence.tar.gz). 기존103개 작업 행·PROJECT-04 완료 기준은 그대로다. 전체 상태·continuation·물리·UI checkpoint, 새 VM·자원 준비와 원자적 교체, 슬롯·앱 종료 후 재개·배포 연결은 남아 있다. 파일15/UI13 제한·포함 실행 파일·공식 배포와 GUI/GPU 인수는 유지하며 전체 목표는 ACTIVE다.
+
 > **2026-12-03 · 원본 컴파일 기준 자료 연결:** 선택한 한 레벨의 새 컴파일 결과에서 identity·선언 입력을 함께 만든다. 실제 두 레벨의 프로그램 실행·부모 삭제 뒤 생성 이력, 지속 주소와 변수 값 helper까지 연결해 확인했다. [대상 일반·race·gameplayer 각86개·studio vet와 독립 검토](../../../../docs/verification/savegame-basis-20261203/summary.json). 이번 로컬 작업에서 Node를 다시 실행하지 않았으며 기존471개는 PR8 근거다. 전체 상태·방문 이력·VM·슬롯·배포 연결과 기존103개 완료 기준은 유지하고 전체 목표는 계속 진행한다.
 
 > **2026-12-03 · 변수 값 후보:** 한 world/program의 살아 있는 소유자에 필요한 변수 목록을 원본 선언에서 도출하고, 정확한 타입·선택지와 actor 참조를 검증해 동결된 값 map으로 준비한다. 삭제된 entity 변수는 제외하고 일반 문자열은 바꾸지 않는다. [전체 Node471·Goja 각4·vet와 독립 검토](../../../../docs/verification/savegame-values-20261203/summary.json). 실제 전체 상태 수집·원본 전달·VM·슬롯·배포 연결과 기존103개 완료 기준은 유지한다.
