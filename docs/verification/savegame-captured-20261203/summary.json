@@ -1,0 +1,88 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "base_commit": "d49acb508335f1d10980b68068594719aa3dd0ac",
+  "branch": "codex/savegame-captured-identity",
+  "scope": "Version2 program/raw identity and pure complete-history candidate adapter; v1 retained, no whole-state capture or restore integration.",
+  "source_inputs": [
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 19338,
+      "sha256": "80298212c3ed86ce5c09d35f5f30b60730184c94fb9a21fab9499b2b4702799e"
+    },
+    {
+      "path": "tests/captured-identity.test.cjs",
+      "bytes": 24755,
+      "sha256": "a424451b029a076c3763d7ed558ce127f48442dec81f29f514aa1fae9b41935e"
+    },
+    {
+      "path": "internal/enginechild/generation_origins_test.go",
+      "bytes": 5745,
+      "sha256": "f2f9cd552a89f045eee367522c27f40a4e9e034c420ded283660c16f4d68e207"
+    }
+  ],
+  "existing_stage_files": 684,
+  "existing_stage_unchanged": 680,
+  "existing_stage_changed": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+    "build/workspaces/game-ui/internal/enginechild/generation_origins_test.go",
+    "build/workspaces/game-ui/web/runtime/checkpoint_identity.js"
+  ],
+  "node": {
+    "pass": 436,
+    "fail": 0,
+    "skip": 0,
+    "previous_419_names_preserved": true,
+    "new_tests": 17
+  },
+  "goja": {
+    "normal": 2,
+    "race": 2,
+    "gameplayer": 2,
+    "fail": 0,
+    "skip": 0,
+    "vet": "PASS"
+  },
+  "reviews": {
+    "code": "APPROVED",
+    "planning": "APPROVED",
+    "final_review": {
+      "path": "final-review.json",
+      "sha256": "4f2973d00d6707f517fd16f41713187710b526d9349108b989d7dd67331adb46"
+    },
+    "goja_review": {
+      "path": "goja-review.json",
+      "sha256": "2c4712c396780539babcbbb4b3ecbc30ec1cd404bc4cc822abe65a291ff31e03"
+    }
+  },
+  "review_findings": "No product defect found. Final tests cover v1 preservation, mixed real captures, malformed or incomplete histories, bounded gaps, raw graphs and all count/byte limits. First independent evidence directory is preserved and a SHA-verified copy mapping is included.",
+  "roadmap": {
+    "fields": 23,
+    "items": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "overall_goal": "ACTIVE"
+  },
+  "limitations": [
+    "direct v2 supports conditional witness subsets while prepareCaptured requires complete histories; neither proves whole game saveability",
+    "capture input1, history1 and identity projection2 are separate versions",
+    "basis/caller hashes and complete flags are structural consistency, not original content authentication or fixed-tick capture transport",
+    "all typed references/private bindings, full state, VM/slots/export remain future",
+    "new source full remote CI and GUI/GPU/platform acceptance remain separate",
+    "file15/UI13 admission and included official binaries unchanged"
+  ],
+  "prior_ci": {
+    "source_commit": "9611df31cae90ed48a7e43690623c199bda060f4",
+    "run": 47032117626,
+    "status": "PASS",
+    "evidence": "../savegame-execution-20261203/final-run.json",
+    "scope": "prior PR3 only, not this implementation"
+  },
+  "evidence": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 410683,
+    "sha256": "04430c6d4e6df1412060d00a79ee56d332fc4e394826b78198700768117d1206",
+    "members": 80
+  }
+}

@@ -4,6 +4,7 @@
   'use strict';
   const MAX=Number.MAX_SAFE_INTEGER,ID=/^[A-Za-z0-9_-]{1,64}(?![\s\S])/,HASH=/^[0-9a-f]{64}(?![\s\S])/;
   const limits=Object.freeze({levels:256,witnesses:16384,witnessesPerLevel:4096,projectionBytes:16*1024*1024,basisBytes:32*1024*1024,
+    rawNodesPerLevel:16384,rawNodes:65536,captureBytes:16*1024*1024,
     actors:256,catalog:4352,programs:64,nodes:64,depth:32,jsonDepth:64,stringLength:64,arrayLength:16384});
   const bases=new WeakMap(),own=(value,key)=>Object.hasOwn(value,key);
   function fail(message){throw new Error('체크포인트 identity: '+message);}
@@ -80,6 +81,16 @@
   }
   function config(level,session){return {session,levelId:level.levelId,catalog:level.prototypes,actors:level.seeds};}
   function actorAPI(){if(!globalThis.VibeActors?.create||!globalThis.VibeActors?.restore)fail('VibeActors가 먼저 준비되어야 합니다.');return globalThis.VibeActors;}
+  function validateParents(nodes){
+    const depths=new Map([[0,1]]),visiting=new Set();
+    function depth(index){
+      if(depths.has(index))return depths.get(index);
+      if(visiting.has(index))fail('생성 노드 부모가 순환합니다.');
+      visiting.add(index);const result=1+depth(nodes[index].parentIndex);visiting.delete(index);
+      if(result>limits.depth)fail('생성 노드 깊이 한도를 초과했습니다.');depths.set(index,result);return result;
+    }
+    for(let i=0;i<nodes.length;i++)depth(i);
+  }
   function createBasis(input){
     preflight(input,limits.basisBytes);object(input,['contentHash','levels']);
     const contentHash=hash(input.contentHash),levels=new Map();
@@ -105,17 +116,10 @@
           if(index){result.parentIndex=integer(node.parentIndex,0,entry.nodes.length-1);if(result.parentIndex===index)fail('노드는 자신을 부모로 가질 수 없습니다.');}
           return result;
         });
-        const depths=new Map([[0,1]]),visiting=new Set();
-        function depth(index){
-          if(depths.has(index))return depths.get(index);
-          if(visiting.has(index))fail('프로그램 노드 부모가 순환합니다.');
-          visiting.add(index);const result=1+depth(nodes[index].parentIndex);visiting.delete(index);
-          if(result>limits.depth)fail('프로그램 노드 깊이 한도를 초과했습니다.');depths.set(index,result);return result;
-        }
-        for(let i=0;i<nodes.length;i++)depth(i);
+        validateParents(nodes);
         programs.set(id,freeze({id,nodes}));
       }
-      const level={levelId,catalogHash,prototypes:freeze(prototypes),seeds:freeze(seeds),seedIDs:new Set(seeds.map(seed=>seed.id)),programs};
+      const level={levelId,catalogHash,prototypes:freeze(prototypes),prototypeIDs,seeds:freeze(seeds),seedIDs:new Set(seeds.map(seed=>seed.id)),programs};
       // Reuse the live registry's seed forest/controller rules on a detached copy.
       actorAPI().create(config(level,'checkpoint_basis'));
       levels.set(levelId,level);
@@ -130,14 +134,25 @@
     if(!Number.isSafeInteger(result)||result<0||result>=count||actorId!==generatedID(generation,result))fail('생성 액터 ID/세대/노드 순서를 확인하세요.');
     return result;
   }
+  function rawNodes(input,level){
+    const nodes=input.map((value,index)=>{
+      object(value,index?['prototypeId','parentIndex']:['prototypeId']);
+      const prototypeId=identifier(value.prototypeId);if(!level.prototypeIDs.has(prototypeId))fail('생성 노드 원본을 찾을 수 없습니다.');
+      const node={prototypeId};
+      if(index){node.parentIndex=integer(value.parentIndex,0,input.length-1);if(node.parentIndex===index)fail('노드는 자신을 부모로 가질 수 없습니다.');}
+      return node;
+    });
+    validateParents(nodes);return freeze(nodes);
+  }
   function prepare(basisToken,input,targetSession){
     const basis=bases.get(basisToken);if(!basis)fail('내부 준비에서 만든 basis token이 필요합니다.');
     preflight(input,limits.projectionBytes);object(input,['version','sourceSession','contentHash','levels']);
-    if(input.version!==1)fail('지원하지 않는 identity 형식입니다.');
+    if(input.version!==1&&input.version!==2)fail('지원하지 않는 identity 형식입니다.');
+    const version=input.version;
     const sourceSession=identifier(input.sourceSession);identifier(targetSession);
     if(sourceSession===targetSession)fail('새 논리 실행 세션이 필요합니다.');
     if(hash(input.contentHash)!==basis.contentHash)fail('콘텐츠 지문이 다릅니다.');
-    let witnessCount=0;const levels=new Map(),projected=[];
+    let witnessCount=0,rawNodeCount=0;const levels=new Map(),projected=[];
     for(const value of array(input.levels,limits.levels)){
       object(value,['levelId','catalogHash','registry','generations']);
       const levelId=identifier(value.levelId),level=basis.levels.get(levelId);
@@ -148,12 +163,27 @@
       const registry={session:sourceSession,levelId,revision:integer(saved.revision,0),nextGeneration:integer(saved.nextGeneration,1),actors:array(saved.actors,limits.actors).map(entry=>actor(entry,false))};
       const generations=array(value.generations,limits.witnessesPerLevel);
       witnessCount+=generations.length;if(witnessCount>limits.witnesses)fail('전체 세대 witness 한도를 초과했습니다.');
-      const witnesses=new Map(),generationProjection=[];
+      const witnesses=new Map(),generationProjection=[];let levelRawNodeCount=0;
       for(const witness of generations){
-        object(witness,['generation','programId']);const generation=integer(witness.generation,1,MAX-1),programId=identifier(witness.programId),program=level.programs.get(programId);
-        if(generation>=registry.nextGeneration||witnesses.has(generation)||!program)fail('세대 witness/프로그램을 확인하세요.');
-        for(let i=0;i<program.nodes.length;i++)if(level.seedIDs.has(generatedID(generation,i)))fail('생성 세대가 제작 액터 ID와 충돌합니다.');
-        witnesses.set(generation,freeze({generation,programId,nodes:program.nodes}));generationProjection.push({generation,programId});
+        if(version===1)object(witness,['generation','programId']);
+        else object(witness,['generation','kind'],['programId','nodes']);
+        const generation=integer(witness.generation,1,MAX-1);
+        if(generation>=registry.nextGeneration||witnesses.has(generation))fail('세대 witness를 확인하세요.');
+        let entry,projectedWitness;
+        if(version===1||witness.kind==='program'){
+          if(version===2)object(witness,['generation','kind','programId']);
+          const programId=identifier(witness.programId),program=level.programs.get(programId);
+          if(!program)fail('세대 witness의 프로그램을 확인하세요.');
+          projectedWitness={generation,...(version===2?{kind:'program'}:{}),programId};
+          entry={...projectedWitness,nodes:program.nodes};
+        }else if(witness.kind==='raw'){
+          object(witness,['generation','kind','nodes']);const values=array(witness.nodes,limits.actors,1);
+          levelRawNodeCount+=values.length;rawNodeCount+=values.length;
+          if(levelRawNodeCount>limits.rawNodesPerLevel||rawNodeCount>limits.rawNodes)fail('raw 노드 합계 한도를 초과했습니다.');
+          projectedWitness={generation,kind:'raw',nodes:rawNodes(values,level)};entry=projectedWitness;
+        }else fail('알 수 없는 세대 witness 종류입니다.');
+        for(let i=0;i<entry.nodes.length;i++)if(level.seedIDs.has(generatedID(generation,i)))fail('생성 세대가 제작 액터 ID와 충돌합니다.');
+        witnesses.set(generation,freeze(entry));generationProjection.push(projectedWitness);
       }
       actorAPI().restore(config(level,sourceSession),registry);
       const live=new Map();
@@ -162,12 +192,12 @@
         if(record.generation===0)continue;
         const witness=witnesses.get(record.generation);if(!witness)fail('살아 있는 생성 세대의 witness가 없습니다.');
         const index=ordinal(record.id,record.generation,witness.nodes.length),node=witness.nodes[index];
-        if(record.prototypeId!==node.prototypeId||(index&&record.parentId!==generatedID(record.generation,node.parentIndex)))fail('프로그램 노드 원본/부모가 다릅니다.');
+        if(record.prototypeId!==node.prototypeId||(index&&record.parentId!==generatedID(record.generation,node.parentIndex)))fail('생성 노드 원본/부모가 다릅니다.');
       }
       levels.set(levelId,{basis:level,registry,live,witnesses});
       projected.push({levelId,catalogHash:level.catalogHash,registry:{...registry,session:targetSession},generations:generationProjection});
     }
-    const projection={version:1,sourceSession:targetSession,contentHash:basis.contentHash,levels:projected};
+    const projection={version,sourceSession:targetSession,contentHash:basis.contentHash,levels:projected};
     preflight(projection,limits.projectionBytes);freeze(projection);
     function inspect(ref){
       preflight(ref,1024);if(ref===null)return {kind:'null',value:null};
@@ -193,5 +223,45 @@
       lookupGeneration(levelId,generation){identifier(levelId);integer(generation,0);return levels.get(levelId)?.witnesses.get(generation)||null;}
     });
   }
-  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,prepare,limits});
+  // Consume explicit diagnostic data only. Fingerprint association still belongs
+  // to the trusted preparation caller; this does not capture or authenticate a VM.
+  function prepareCaptured(basisToken,input,targetSession){
+    const basis=bases.get(basisToken);if(!basis)fail('내부 준비에서 만든 basis token이 필요합니다.');
+    preflight(input,limits.captureBytes);object(input,['version','contentHash','levels']);
+    if(input.version!==1)fail('지원하지 않는 생성 이력 입력 형식입니다.');
+    const contentHash=hash(input.contentHash),levels=[];let sourceSession;
+    for(const value of array(input.levels,limits.levels,1)){
+      object(value,['levelId','catalogHash','registry','history']);
+      const levelId=identifier(value.levelId),catalogHash=hash(value.catalogHash);
+      const registry=object(value.registry,['session','levelId','revision','nextGeneration','actors']);
+      const history=object(value.history,['version','session','levelId','initialNextGeneration','nextGeneration','complete','omittedFromGeneration','generations']);
+      if(history.version!==1||history.initialNextGeneration!==1||history.complete!==true||history.omittedFromGeneration!==null)fail('누락 없는 최초 생성 이력이 필요합니다.');
+      const session=identifier(history.session),nextGeneration=integer(history.nextGeneration,1);
+      if(identifier(history.levelId)!==levelId||identifier(registry.levelId)!==levelId||identifier(registry.session)!==session||integer(registry.nextGeneration,1)!==nextGeneration)fail('등록부와 생성 이력의 실행/레벨/다음 세대가 다릅니다.');
+      if(sourceSession!==undefined&&sourceSession!==session)fail('모든 레벨은 같은 원본 실행 세션이어야 합니다.');sourceSession=session;
+      levels.push({levelId,catalogHash,registry,generations:history.generations});
+    }
+    // prepare owns all returned data. Do not publish it until the complete-history
+    // allocation sequence also passes; conditional direct projections stay valid.
+    const prepared=prepare(basisToken,{version:2,sourceSession,contentHash,levels},targetSession);
+    for(const value of prepared.projection.levels){
+      const level=basis.levels.get(value.levelId);let expected=1;
+      for(const witness of value.generations){
+        const generation=witness.generation;
+        if(generation<expected||generation-expected>level.seedIDs.size)fail('생성 이력 순서/누락된 세대를 확인하세요.');
+        const count=prepared.lookupGeneration(value.levelId,generation).nodes.length;
+        // Each skipped allocation must collide with a reserved authored seed for
+        // this spawn's node count. The seed-count guard bounds hostile MAX gaps.
+        for(let skipped=expected;skipped<generation;skipped++){
+          let blocked=false;
+          for(let i=0;i<count;i++)if(level.seedIDs.has(generatedID(skipped,i))){blocked=true;break;}
+          if(!blocked)fail('seed 충돌로 설명되지 않는 생성 이력 누락입니다.');
+        }
+        expected=generation+1;
+      }
+      if(expected!==value.registry.nextGeneration)fail('생성 이력의 마지막 번호와 다음 세대가 다릅니다.');
+    }
+    return prepared;
+  }
+  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,prepare,prepareCaptured,limits});
 })();

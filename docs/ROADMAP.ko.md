@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-03 · raw identity·생성 이력 준비:** 프로그램/raw 세대를 명시적으로 구분하고 완전한 이력의 순서·마지막 번호·seed 충돌로 설명되는 공백을 검증해 동결 후보로 연결했다. [대상 검사와 범위](verification/savegame-captured-20261203/summary.json). 이전 `9611df3`의 [전체 CI](verification/savegame-execution-20261203/final-run.json)도 통과했으며 새 소스의 전체 CI는 별도다. 모든 typed 상태·private binding·전체 checkpoint/VM·슬롯·배포 전달과 기존103개 완료 기준은 유지한다.
+
 > **2026-12-03 · 생성 이력 기록:** 실제 program/raw 생성의 출처를 검증된 계획과 할당 결과에서 기록하고, 물리·registry·behavior가 확정된 뒤에만 게시한다. 삭제 뒤 기록은 유지하고 방문 복원의 미확인 과거 및 이력 한도 초과는 명시한다. [검증과 후속 범위](verification/savegame-witness-20261203/summary.json). 생성 이력의 `complete`는 전체 저장 가능을 뜻하지 않으며 PROJECT-04와 기존103개 완료 기준은 유지한다.
 
 > **2026-12-03 · 객체 세대·삭제 참조 후보:** 별도 내부 API에서 원본 기준 자료와 generation witness·registry를 대조하고, 살아 있는/삭제된 참조의 ID·레벨·세대를 유지한 채 session만 재매핑한다. [검증과 미완료 범위](verification/savegame-identity-20261203/summary.json). 실제 witness capture, private binding·전체 typed 상태, 전체 checkpoint·VM·슬롯·배포 연결은 후속이다. PROJECT-04와 기존103개 행의 상태·완료 기준은 유지한다.

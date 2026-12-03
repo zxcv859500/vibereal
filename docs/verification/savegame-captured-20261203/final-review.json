@@ -1,0 +1,403 @@
+{
+  "status": "APPROVED_IMPLEMENTATION_PLAN_DOCS_AND_TARGETED_EVIDENCE",
+  "reviewer": "/root/roadmap_next",
+  "base_commit": "d49acb508335f1d10980b68068594719aa3dd0ac",
+  "findings": [],
+  "archive": {
+    "bytes": 410683,
+    "sha256": "04430c6d4e6df1412060d00a79ee56d332fc4e394826b78198700768117d1206",
+    "members": 80,
+    "manifest_members": 79,
+    "all_manifest_sizes_hashes_and_external_bytes_match": true
+  },
+  "source_inputs": [
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 19338,
+      "sha256": "80298212c3ed86ce5c09d35f5f30b60730184c94fb9a21fab9499b2b4702799e"
+    },
+    {
+      "path": "tests/captured-identity.test.cjs",
+      "bytes": 24755,
+      "sha256": "a424451b029a076c3763d7ed558ce127f48442dec81f29f514aa1fae9b41935e"
+    },
+    {
+      "path": "internal/enginechild/generation_origins_test.go",
+      "bytes": 5745,
+      "sha256": "f2f9cd552a89f045eee367522c27f40a4e9e034c420ded283660c16f4d68e207"
+    }
+  ],
+  "input_correspondence": {
+    "all_executed_product_and_test_inputs_match_final": true,
+    "incidental_earlier_node_fixture": [
+      {
+        "command": "checks/goja-race-v1.command.json",
+        "incidental_unexecuted_file": "tests/captured-identity.test.cjs",
+        "sha256": "ca7a2e960fcce47f7bee61a524d727db7efb591fabc576eef2584702a244b1b3"
+      },
+      {
+        "command": "checks/goja-v1.command.json",
+        "incidental_unexecuted_file": "tests/captured-identity.test.cjs",
+        "sha256": "ca7a2e960fcce47f7bee61a524d727db7efb591fabc576eef2584702a244b1b3"
+      }
+    ],
+    "explanation": "The Node fixture was not executed by Goja normal/race. Final Node full run and independent v2 run use the final a424451b fixture. Product helper and Goja fixture remain exact final in every mode."
+  },
+  "raw_streams_verified": 14,
+  "node": {
+    "counts": {
+      "tests": 436,
+      "pass": 436,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "previous_names": 419,
+    "all_previous_names_preserved": true,
+    "baseline_log_matches_previous_archive": true,
+    "added_names": [
+      "MAX-1 remains a conditional raw witness while impossible complete-history gaps reject without iterating to MAX",
+      "actual deleted seed collisions explain gaps using the next raw or program graph size",
+      "actual mixed program and raw history prepares a v2 candidate without changing the running worlds",
+      "capture owns basis and history data, freezes all returned raw nodes and leaves previous candidates intact after failure",
+      "captured arrays and metadata are strict JSON data without invoking accessors or inherited array methods",
+      "captured input has its own16MiB byte limit before conversion to the smaller v2 projection",
+      "captured metadata, source sessions, counters and complete-history flags are checked atomically",
+      "captured raw child holes, whole deletions, recreation and cross-level identities never alias",
+      "direct v2 input and session-expanded output independently enforce16MiB",
+      "direct v2 witnesses may be sparse but captured complete history must explain every allocation",
+      "empty actual history requires nextGeneration1 and captured levels derive exactly one source session",
+      "legacy visit restore and a genuine exhausted runtime ledger cannot claim complete captured history",
+      "raw graphs accept256 nodes, forward parents and depth32 but reject malformed topology and unknown prototypes",
+      "raw node budgets accept16384 per level and65536 total and reject either overflow independently",
+      "raw witnesses bind canonical ordinals, prototypes and internal parents to the actual live forest",
+      "v2 retains generation witness count and captured level count limits independently of raw-node budgets",
+      "versioned witness schemas cannot be mixed and v1 lookup retains its established untagged shape"
+    ],
+    "independent_runs": [
+      {
+        "path": "tests/node-captured-v1.stdout.log",
+        "counts": {
+          "tests": 17,
+          "pass": 17,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "path": "tests/node-captured-v2.stdout.log",
+        "counts": {
+          "tests": 17,
+          "pass": 17,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    ]
+  },
+  "goja": {
+    "normal": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0,
+      "complete_unique_run_terminal_pairs": true,
+      "tests": [
+        "TestCheckpointIdentityActualEngineVM",
+        "TestGenerationOriginsActualEngineVM"
+      ]
+    },
+    "race": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0,
+      "complete_unique_run_terminal_pairs": true,
+      "tests": [
+        "TestCheckpointIdentityActualEngineVM",
+        "TestGenerationOriginsActualEngineVM"
+      ]
+    },
+    "gameplayer": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0,
+      "complete_unique_run_terminal_pairs": true,
+      "tests": [
+        "TestCheckpointIdentityActualEngineVM",
+        "TestGenerationOriginsActualEngineVM"
+      ]
+    },
+    "vet": "PASS (exit0, empty streams)"
+  },
+  "evidence_copy": {
+    "source_root": "/workspace/vibereal-savegame-captured-identity-20261203/tests",
+    "files": 34,
+    "bytes": 879431,
+    "all_original_copy_archive_bytes_and_hashes_match": true,
+    "both_successful_revisions_preserved": true
+  },
+  "stage_preservation": {
+    "baseline_files": 684,
+    "unchanged": 680,
+    "changed_existing": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "build/workspaces/game-ui/internal/enginechild/generation_origins_test.go",
+      "build/workspaces/game-ui/web/runtime/checkpoint_identity.js"
+    ],
+    "baseline_matches_exact_git_blobs": true,
+    "unicode_safe_nul_delimited_enumeration": true,
+    "new_stage_files": [
+      "tests/captured-identity.test.cjs"
+    ]
+  },
+  "summary_at_review": {
+    "path": "docs/verification/savegame-captured-20261203/summary.json",
+    "sha256": "4629bee353add065fc968a09357dcc135dfa8d3e926e67b5ab9c7fd87477fe1a"
+  },
+  "documents": [
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "bytes": 234390,
+      "sha256": "f5245f2d03589dbc35eac5ac9d40493b21125eefbc86a7146a7e3948fccb7973"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "bytes": 236504,
+      "sha256": "72e83c077fc71149e75ac636fc12b13456945c70cb22a5dbee3b8a2862257f70"
+    },
+    {
+      "path": "docs/SAVEGAME-CONTRACT.ko.md",
+      "bytes": 46358,
+      "sha256": "50fdfe8f0598882adc0eda878bc799faae17646a4ee23a14826182db474ef9ba"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "bytes": 46358,
+      "sha256": "50fdfe8f0598882adc0eda878bc799faae17646a4ee23a14826182db474ef9ba"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "bytes": 74511,
+      "sha256": "72bdbbc1119f61a47a7b19ebaeaac50da45ece29f4c0e1d02c67ce0126b2292c"
+    },
+    {
+      "path": "docs/CLOUD-HANDOFF.ko.md",
+      "bytes": 25784,
+      "sha256": "f94e29f0d181272b3909d73eac985f12cb8b15d3659a058b060e6f1e60297251"
+    },
+    {
+      "path": "docs/CLOUD-MIGRATION.ko.md",
+      "bytes": 11189,
+      "sha256": "5bf4dad9d4bf03a896415e797878d226fe38c32028d01a2033e6a813421f50d0"
+    },
+    {
+      "path": "docs/CODE-REVIEW.ko.md",
+      "bytes": 195249,
+      "sha256": "93f1f54d224779cf0e54efe32ace73ee70350023f7f6df410e558fda99483d45"
+    },
+    {
+      "path": "docs/PLAN-REVIEW.ko.md",
+      "bytes": 193704,
+      "sha256": "441a7150dbf0a680ea53dddffd6771163af015c71ffff72f48c39a12836fb65f"
+    }
+  ],
+  "contract_copies_identical": true,
+  "roadmap": {
+    "all_103_full_rows_unchanged": true,
+    "tables": {
+      "docs/ROADMAP.ko.md": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      },
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      },
+      "docs/REMAINING-WORK.ko.md": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      }
+    },
+    "project_04_incomplete": true,
+    "overall_goal": "ACTIVE"
+  },
+  "changed_local_links": {
+    "count": 17,
+    "all_paths_and_heading_anchors_resolve": true,
+    "links": [
+      {
+        "source": "docs/ROADMAP.ko.md",
+        "target": "verification/savegame-captured-20261203/summary.json"
+      },
+      {
+        "source": "docs/ROADMAP.ko.md",
+        "target": "verification/savegame-execution-20261203/final-run.json"
+      },
+      {
+        "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+        "target": "../../../../docs/verification/savegame-captured-20261203/summary.json"
+      },
+      {
+        "source": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+        "target": "../../../../docs/verification/savegame-execution-20261203/final-run.json"
+      },
+      {
+        "source": "docs/REMAINING-WORK.ko.md",
+        "target": "verification/savegame-captured-20261203/summary.json"
+      },
+      {
+        "source": "docs/REMAINING-WORK.ko.md",
+        "target": "verification/savegame-execution-20261203/final-run.json"
+      },
+      {
+        "source": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/savegame-captured-20261203/summary.json"
+      },
+      {
+        "source": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/savegame-execution-20261203/summary.json"
+      },
+      {
+        "source": "docs/CLOUD-HANDOFF.ko.md",
+        "target": "verification/savegame-execution-20261203/final-run.json"
+      },
+      {
+        "source": "docs/CLOUD-MIGRATION.ko.md",
+        "target": "CLOUD-HANDOFF.ko.md#후속-구현--raw-identity와-생성-이력-후보"
+      },
+      {
+        "source": "docs/CLOUD-MIGRATION.ko.md",
+        "target": "CLOUD-HANDOFF.ko.md#직전-구현--실제-생성-이력"
+      },
+      {
+        "source": "docs/CODE-REVIEW.ko.md",
+        "target": "verification/savegame-captured-20261203/summary.json"
+      },
+      {
+        "source": "docs/CODE-REVIEW.ko.md",
+        "target": "verification/savegame-execution-20261203/summary.json"
+      },
+      {
+        "source": "docs/CODE-REVIEW.ko.md",
+        "target": "verification/savegame-execution-20261203/final-run.json"
+      },
+      {
+        "source": "docs/PLAN-REVIEW.ko.md",
+        "target": "verification/savegame-captured-20261203/summary.json"
+      },
+      {
+        "source": "docs/PLAN-REVIEW.ko.md",
+        "target": "verification/savegame-execution-20261203/summary.json"
+      },
+      {
+        "source": "docs/PLAN-REVIEW.ko.md",
+        "target": "verification/savegame-execution-20261203/final-run.json"
+      }
+    ]
+  },
+  "historical_pr3_ci": {
+    "source_commit": "9611df31cae90ed48a7e43690623c199bda060f4",
+    "run_id": 47032117626,
+    "status": "PASS",
+    "copies": [
+      {
+        "path": "final-run.json",
+        "bytes": 126244,
+        "sha256": "bfa53290788c2e08e19013b73410cc65b2daa439718f149fe3b0c21bed9f089b"
+      },
+      {
+        "path": "final-run-evidence.tar.gz",
+        "bytes": 911466,
+        "sha256": "f3b079b305631f1507df33d2022842027f8928fe14aca7a2368cb261f518a7b0"
+      },
+      {
+        "path": "archive-independent-review.json",
+        "bytes": 3986,
+        "sha256": "3468e363e526e8ec9dabbece69488bae86f377eed23db6bc22b7a25914980c6c"
+      },
+      {
+        "path": "SHA256SUMS-final.txt",
+        "bytes": 173,
+        "sha256": "180d66ed5fe43cd0bb3e7ea95dd3fba854c6601e53b4ecb0c677749c1a0d2313"
+      }
+    ],
+    "all_copies_equal_remote_originals": true,
+    "archive_members": 405,
+    "all_final_run_manifest_hashes_match": true,
+    "existing_independent_review": "PASS",
+    "linux_go": {
+      "normal": {
+        "pass": 2244,
+        "fail": 0,
+        "skip": 4
+      },
+      "gameplayer": {
+        "pass": 2235,
+        "fail": 0,
+        "skip": 8
+      },
+      "race": {
+        "pass": 2244,
+        "fail": 0,
+        "skip": 4
+      }
+    },
+    "node": {
+      "tests": 386,
+      "suites": 0,
+      "pass": 386,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "python_tests": 68,
+    "package_original_inputs": 643,
+    "restored_files": 681,
+    "platform_scope": "Exact PR3 source on actual macOS packaging/native CPU acceptance, actual Windows x64 CPU acceptance and full Linux normal/gameplayer/race/vet/Node/Python checks. Windows ARM64 compilation/static checks only.",
+    "no_result_inheritance_for_later_source": true,
+    "review_scope": "Copy/manifest hash and documented numeric/source-scope verification against existing independent PR3 audit; no fresh historical platform raw recount or execution."
+  },
+  "additional_goja_review": {
+    "path": "/workspace/vibereal-savegame-captured-20261203/goja-review.json",
+    "sha256": "2c4712c396780539babcbbb4b3ecbc30ec1cd404bc4cc822abe65a291ff31e03",
+    "status": "APPROVED_NO_ADDITIONAL_FINDING",
+    "source_matches_current": true,
+    "preservation": "Reviewed external report; parent plans separate repository copy and checksum/summary reference after this review. Existing targeted archive unchanged.",
+    "scope": "Actual Goja/Cannon-loaded identity flow, not rigid-body motion or physics rollback coverage."
+  },
+  "git_diff_check": "PASS",
+  "method": "Read-only review of current implementation, actual Goja fixture, Git diff and surrounding contracts; independent archive/source/hash/raw terminal recount. No tests, builds, repository edits or Git mutations executed.",
+  "implementation_plan_comparison": {
+    "helper_sha256": "80298212c3ed86ce5c09d35f5f30b60730184c94fb9a21fab9499b2b4702799e",
+    "status": "APPROVED",
+    "historical_planning_record": "planning-review.json accurately retains design approval with implementation comparison pending at its creation. This final report compares and approves the completed current 802982 implementation.",
+    "verified": [
+      "v1 exact input fields and lookup shape retained; v2 explicitly distinguishes program and raw without inferred program/authored IDs.",
+      "Raw prototype, parent, cycle/depth, canonical ordinal and seed-collision checks match the contract; live/dead references preserve deleted raw identities.",
+      "prepareCaptured checks registry/history metadata, consistent source session, complete prefix, ordered history and final nextGeneration. Each skipped allocation is explained by the next spawn original node count against reserved authored seeds.",
+      "Gap rejection is bounded by seed count; complete checks use owned frozen prepared values before returning. Direct v2 remains a conditional sparse witness set.",
+      "Capture1/history1/projection2 remain distinct versions; capture and projection16MiB, basis32MiB and raw-node16384per-level/65536total budgets match implementation.",
+      "Actual Goja fixture covers mixed program/raw capture, live/dead separation, external parent, candidate independence and incomplete visit rejection.",
+      "Basis/hash association is structural consistency, not original authentication or automatic fixed-tick capture transport.",
+      "Existing mutable runtime, wire, disk slots, player/deployment and file15/UI13 admission remain unconnected by the helper."
+    ]
+  },
+  "documentation_scope": "Nine current Markdown files match implementation. Historical source9611 full CI is explicitly separate from current targeted validation; current sections retain unfinished user save/resume and broader roadmap scope. Contract copies are identical; all changed local links and heading anchors resolve.",
+  "limitations": [
+    "Current source has targeted Node436 and Linux Goja normal/race/gameplayer2each plus vet evidence; full remote CI for this source remains separate.",
+    "Exact PR3 source9611df3 full CI does not validate subsequent identity/generation/captured sources.",
+    "All typed reference enumeration and foreign target-session collision inspection across all fields, private variable/signal binding validation and whole global/visited/scheduler/physics/UI state remain unfinished.",
+    "Candidate VM swap, slots/player/menu/export transport and actual application quit/resume remain unfinished.",
+    "file15/UI13 admission, official binaries and GUI/GPU/device acceptance remain unchanged.",
+    "PROJECT-04 and the whole roadmap remain unfinished; all103 original task rows/statuses are unchanged."
+  ]
+}

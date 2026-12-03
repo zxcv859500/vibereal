@@ -1,5 +1,9 @@
 # 코드 리뷰 기록
 
+## raw identity와 완전한 생성 이력 연결 · 2026년 12월 3일
+
+구현자와 다른 검토자가 v1의 정확한 형식/lookup 유지, tagged v2의 program/raw 그래프와 prototype·부모·seed 충돌·살아 있는 노드 대조, 복사 전 누적 자원 예산과 strict JSON 경계, session 일관성과 완전한 이력의 순서/끝 번호를 검토했다. 공백을 다음 생성의 원래 노드 수에 대한 seed 충돌로 증명하고, 큰 gap은 seed 수와 비교해 먼저 거절한다. 모든 추가 순서 검증은 소유한 동결 후보에서 수행한 뒤 반환하며 원래 자료를 다시 믿고 읽지 않는다. 추가 제품 결함은 발견하지 않았다. [전체 Node436·Goja 각2·vet와 입력/검토 근거](verification/savegame-captured-20261203/summary.json). private binding과 모든 typed 상태·원본 transport·전체 복원은 후속이다.
+
 ## 실제 생성 이력의 원자적 기록 · 2026년 12월 3일
 
 Behavior 계획과 Simulation 이력은 서로 다른 작성자가 구현하고 상대 코드를 독립 검토했다. 검증된 program의 출처만 읽는 계획 권한·revision·소비, raw 노드의 실제 할당 순서/내부 부모, commit 전 후보 준비와 finalizer 뒤 게시, 삭제 보존·visit 미확인 과거·seed 번호 건너뜀·두 보관 한도와 기존 gameplay 유지, 내부 조회와 기존 통신 형식의 분리를 확인했다. 추가 제품 결함은 발견하지 않았다. 실제 실패 주입과 한도 직전 원복, 외부 부모가 raw 내부 부모로 기록되지 않는 경계, 실제 Goja 이력→identity 후보 연결을 검증했다. [검사와 입력·리뷰 근거](verification/savegame-witness-20261203/summary.json). 새 전체 원격 CI 및 전체 복원/GUI·GPU 인수는 별도다.
@@ -10,7 +14,7 @@ Behavior 계획과 Simulation 이력은 서로 다른 작성자가 구현하고 
 
 ## 실행 출처·호출 위치 · 2026년 12월 3일
 
-검증된 UI 버튼을 레벨·화면·요소와 실제 행동 본문에 한 번 연결하고, 실행 흐름의 시작 출처·함수 본문·호출 위치·분기 경로와 다음 위치를 분리해 보존했다. 대기·보간·이름 있는 작업과 동적 프로그램의 호출 문맥을 유지하며 기존 저장/통신 형식은 바꾸지 않는다. 독립 검토와 새 인수 검사에서 구조 비교의 trailing-hole 배열 길이 누락, 인스턴스 문맥의 내부 tuple 노출을 발견했다. 각각 실제 실패를 보존하고 길이 검사 및 typed actor reference 반환으로 수정했다. 출처 오류가 기존 대기 흐름을 취소하지 않는 경계, 실제 UI→Simulation→Behavior와 Goja VM, 함수 scope·신호 규칙·task fork·tween 위치를 검토했다. [검사·리뷰 근거](verification/savegame-execution-20261203/summary.json). 원격 전체 CI와 GUI/GPU·지원 기기 인수는 별도다.
+검증된 UI 버튼을 레벨·화면·요소와 실제 행동 본문에 한 번 연결하고, 실행 흐름의 시작 출처·함수 본문·호출 위치·분기 경로와 다음 위치를 분리해 보존했다. 대기·보간·이름 있는 작업과 동적 프로그램의 호출 문맥을 유지하며 기존 저장/통신 형식은 바꾸지 않는다. 독립 검토와 새 인수 검사에서 구조 비교의 trailing-hole 배열 길이 누락, 인스턴스 문맥의 내부 tuple 노출을 발견했다. 각각 실제 실패를 보존하고 길이 검사 및 typed actor reference 반환으로 수정했다. 출처 오류가 기존 대기 흐름을 취소하지 않는 경계, 실제 UI→Simulation→Behavior와 Goja VM, 함수 scope·신호 규칙·task fork·tween 위치를 검토했다. [검사·리뷰 근거](verification/savegame-execution-20261203/summary.json). 후속 `9611df3`의 [전체 CI](verification/savegame-execution-20261203/final-run.json)도 통과했으며 같은 소스의 원로그·패키지 대응을 독립 검증했다. 이후 소스의 CI와 GUI/GPU·지원 기기 인수는 별도다.
 
 ## 컴파일 출처 대응과 소유권 · 2026년 12월 3일
 

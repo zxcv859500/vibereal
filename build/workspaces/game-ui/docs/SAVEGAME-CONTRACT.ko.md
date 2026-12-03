@@ -194,4 +194,24 @@ raw 기록은 알려진 생성 출처이며 누락으로 취급하지 않는다.
 
 이력 보관 한도는 한 Simulation에서 **생성 항목4,096개·raw 노드 합계16,384개**다. 이는 생성 이력 보관 예산이며, 기존 게임의 유효한 spawn을 거절하는 새 gameplay 한도가 아니다. 다음 항목을 보관하면 한도를 넘을 때도 생성 자체는 기존 검증·트랜잭션을 따라 성공할 수 있다. 그 첫 성공 generation을 `omittedFromGeneration`에 기록하고 `complete:false`로 바꾼 뒤, 같은 실행에서는 이후 이력 추가를 중단한다. 앞서 보관한 항목을 밀어내거나 삭제 후 자동 재개하지 않는다. 실패한 생성은 누락 표식도 게시하지 않는다. 누락 없는 자료가 필요한 후속 저장 경로는 이 상태를 명시적으로 판단해야 하며 이력을 몰래 보충하거나 완전한 checkpoint로 취급하지 않는다.
 
-이 기록은 현재 Simulation의 내부 메모리 조회에 한정한다. 기존 frame·visit snapshot·wire·슬롯 파일에는 넣지 않는다. 포탈 방문이나 새 Simulation에 이력을 전달하는 정책, raw 세대의 identity 검증, 전체 typed actor reference와 private variable/signal binding, 확정 틱의 전체 checkpoint, 후보 VM 교체, 호스트·슬롯·원본/배포 transport와 네이티브 저장 메뉴는 후속이다. 파일15/UI13 실행 제한과 PROJECT-04 및 전체 로드맵의 완료 기준은 유지한다.
+이 기록은 현재 Simulation의 내부 메모리 조회에 한정한다. 기존 frame·visit snapshot·wire·슬롯 파일에는 넣지 않는다. raw 세대의 identity 검증은 아래 v2에 연결했다. 포탈 방문이나 새 Simulation에 이력을 전달하는 정책, 전체 typed actor reference와 private variable/signal binding, 확정 틱의 전체 checkpoint, 후보 VM 교체, 호스트·슬롯·원본/배포 transport와 네이티브 저장 메뉴는 후속이다. 파일15/UI13 실행 제한과 PROJECT-04 및 전체 로드맵의 완료 기준은 유지한다.
+
+### identity 후보 v2와 생성 이력 연결 · 순수 준비 경계
+
+identity projection v2는 프로그램 생성과 일반 raw 생성을 명시적으로 구분한다. `prepare(basisToken, projection, targetSession)`의 v1 입력·검증과 반환 형식은 유지하며 v1에 raw 필드나 새 kind를 섞지 않는다. v2의 프로그램 witness는 `{generation, kind:program, programId}`, raw witness는 `{generation, kind:raw, nodes}`다. 프로그램 노드는 기준 자료에서 얻으며 raw 노드는 `prototypeId`와 자식의 `parentIndex`로 원래 생성 순서를 보존한다. 같은 노드 모양이라는 이유로 raw에 programId를 붙이거나 작성 노드 ID를 만들어 내지 않는다.
+
+raw 묶음은1~256개 노드이며 첫 노드는 루트다. 자식은 범위 안의 부모를 요구하고 앞으로 놓인 부모 index도 허용하되 자신·순환·깊이32 초과를 거절한다. 모든 prototype은 기준 catalog에 있어야 한다. 이미 삭제된 노드를 포함한 전체 생성 ID가 제작 seed ID와 충돌하지 않아야 하며, 살아 있는 노드는 witness의 ordinal·prototype·내부 부모와 일치해야 한다. 현재 살아 있는 root의 외부 부모·controller·forest 검증에는 기존 detached registry 검증을 적용한다. raw 이력에 없는 과거 외부 부모·변환·bindings까지 검증했다고 해석하지 않는다.
+
+v2의 `lookupGeneration`은 `kind`가 있는 witness를 반환한다. program에는 기준 프로그램 노드가, raw에는 명시적으로 기록한 raw 노드가 있다. 소비자는 raw 루트를 프로그램 변수·신호의 소유자로 취급하면 안 된다. 원래 v1의 kind 없는 lookup 반환은 바꾸지 않는다. actor 참조의 live/dead/foreign 분류와 session만 바꾸는 재매핑은 raw 노드에도 같은 식별 규칙으로 적용한다. 삭제된 참조를 null로 바꾸거나 같은 문자열의 새 세대에 붙이지 않는다.
+
+직접 전달한 v2 projection에는 필요한 witness의 일부 집합을 둘 수 있고, 기존처럼 빈 레벨 집합도 허용한다. 포함된 살아 있는 동적 액터와 명시적으로 검사한 source-session 참조에는 해당 witness가 필요하다. 이 직접 준비가 성공했다고 누락 없는 생성 이력이나 전체 게임 상태를 갖췄다는 뜻은 아니다. 동적 generation은 `Number.MAX_SAFE_INTEGER-1`까지, `nextGeneration`은 `Number.MAX_SAFE_INTEGER`까지라는 기존 경계도 유지한다.
+
+`prepareCaptured(basisToken, {version:1, contentHash, levels}, targetSession)`은 실제 조회 결과를 후보 형식으로 연결하는 별도 순수 진입점이다. 각 level 항목은 `{levelId, catalogHash, registry, history}`이며 history는 `generationOrigins()`의 기존 형식1이다. **capture 입력 형식1·history 형식1·출력 identity projection 형식2는 서로 다른 버전**이다. 입력에는1~256개 level이 필요하고, registry/history의 같은 session에서 하나의 sourceSession을 구한다. 충돌하는 별도 sourceSession 필드를 받지 않는다. 중복 레벨을 거절하고 각 쌍의 level ID·session·`nextGeneration`이 일치하며 기준 content/catalog에 연결되는지 확인한다. 비어 있지 않은 방문 레벨 부분 집합은 허용하며 프로젝트의 모든 상태를 자동으로 수집하지 않는다.
+
+capture 연결은 `complete:true`, `initialNextGeneration:1`, `omittedFromGeneration:null`인 이력만 받는다. generation은 중복 없이 증가해야 한다. 빈 이력이면 `nextGeneration`은1이어야 하고, 항목이 있으면 마지막 generation에1을 더한 값이 `nextGeneration`과 같아야 한다. 각 기록 앞의 건너뛴 번호는 **그 다음 생성의 원래 노드 수로 할당을 시도했을 때 제작 seed ID와 충돌한 번호**여야 한다. 살아 있는 자식 수나 유사한 프로그램으로 노드 수를 바꾸지 않는다. 삭제된 seed도 원래 제작 ID 예약에 포함한다. gap이 seed 수보다 크면 즉시 거절하며 공격적인 큰 generation 값까지 반복하는 검증을 하지 않는다. 설명할 수 없는 중간 누락·복원 전의 미확인 prefix·한도 초과 누락을 살아 있는 registry에서 추정해 채우지 않는다.
+
+검증한 capture를 소유한 v2 witness로 옮긴 뒤 같은 identity 후보 validator를 사용하며, 출력은 중첩 값까지 동결한다. 실패는 입력·기준 token·현재 실행·generation ledger·슬롯을 바꾸지 않는다. capture 입력 전체와 출력 projection 각각 compact JSON UTF-8 기준16MiB를 적용한다. v2 raw 노드는 레벨별16,384개·전체65,536개까지이며 각 묶음을 복사하기 전에 누적 개수를 검사한다. 기존 레벨256개, witness 레벨별4,096개·전체16,384개, 살아 있는 액터256개, 프로그램/노드/부모 깊이·JSON 구조·basis32MiB 한도는 유지한다. 이들은 후보 준비 예산이며 gameplay spawn 한도를 바꾸지 않는다.
+
+`generationOrigins()`에는 원본 content/catalog 지문이 없으므로 준비 호출자가 실제 원본·현재 컴파일 자료와 capture의 관계를 제공해야 한다. **basis token과 caller가 준 hash의 일치, complete 표시 및 순서 검사는 입력 인증이나 실제 capture transport의 증명이 아니다.** 임의 슬롯 입력으로 basis를 만들고 같은 hash를 반복했다고 신뢰할 수 있는 원본과 연결되는 것은 아니다. `prepareCaptured`도 engine wire·플레이어·호스트에서 자료를 가져오거나 한 확정 틱의 전체 상태를 캡처하지 않는다.
+
+이번 연결은 raw를 포함한 actor identity 후보까지다. 모든 typed 참조를 열거하는 작업과 foreign 참조의 target-session 충돌 검사는 완전한 상태 조립자가 명시적으로 수행해야 하며, private variable/signal binding은 별도 선언·소유권 검증이 필요하다. 전체 전역/방문 값·함수 인자/locals·스케줄러·물리·UI 상태, 후보 VM 교체, 슬롯/호스트/원본·배포 transport는 계속 후속이다. 사용자 저장 메뉴나 실제 앱 종료 후 이어 하기 완료를 표시하지 않으며, 파일15/UI13 실행 제한과 PROJECT-04 및 전체 로드맵의 완료 기준을 유지한다.

@@ -1,0 +1,95 @@
+{
+  "status": "PASS",
+  "source_commit": "9611df31cae90ed48a7e43690623c199bda060f4",
+  "run_id": 47032117626,
+  "scope": "Independent final archive and exact PR3 evidence audit; no product/test command execution or current-worktree source correspondence.",
+  "archive": {
+    "path": "final-run-evidence.tar.gz",
+    "bytes": 911466,
+    "sha256": "f3b079b305631f1507df33d2022842027f8928fe14aca7a2368cb261f518a7b0",
+    "members": 405,
+    "all_manifest_names_sizes_hashes_and_local_bytes_match": true
+  },
+  "final_run_sha256": "bfa53290788c2e08e19013b73410cc65b2daa439718f149fe3b0c21bed9f089b",
+  "sha256sums_file_sha256": "180d66ed5fe43cd0bb3e7ea95dd3fba854c6601e53b4ecb0c677749c1a0d2313",
+  "github_completed_success_jobs": 4,
+  "completion_event_identity_verified": true,
+  "original_zip_digests_verified": [
+    {
+      "artifact_id": 15686377689,
+      "name": "native-linux-evidence-9611df31cae90ed48a7e43690623c199bda060f4",
+      "bytes": 500376,
+      "digest": "sha256:2e1007316d4a891638ef390b8c8490c637a73328009bfb93fc91957d817f1ad1"
+    },
+    {
+      "artifact_id": 15684915866,
+      "name": "native-package-9611df31cae90ed48a7e43690623c199bda060f4",
+      "bytes": 425931077,
+      "digest": "sha256:60f7924034440832c98e678f2e2f4b24eeb16739cfff014c3b864c66fb6cecfd"
+    },
+    {
+      "artifact_id": 15684198749,
+      "name": "native-macos-evidence-9611df31cae90ed48a7e43690623c199bda060f4",
+      "bytes": 491134498,
+      "digest": "sha256:7d4535366b542d43c0ee1beb026f62f1c1df10aadc5ad8aa2f19a399b694240d"
+    },
+    {
+      "artifact_id": 15683414832,
+      "name": "native-windows-evidence-9611df31cae90ed48a7e43690623c199bda060f4",
+      "bytes": 141740646,
+      "digest": "sha256:0fe0c051a95bb7ca40d59ccb6ce4c06559470d390e7278fefeffbd7f2b0a4983"
+    }
+  ],
+  "original_package_input_git_blobs_verified": 643,
+  "previous_partial_manifest_files_preserved": 349,
+  "raw_counts_agree_with_independent_linux_review": true,
+  "linux_independent_review_sha256": "b1e3aad1b164459db6fab4eb14de6f46d1165cccccf65d757c3c6777f1273558",
+  "limitations_accurately_state": [
+    "PR3-only source scope; no PR4/PR5 result inheritance",
+    "Mac/Windows native CPU paths; Windows ARM64 compile/static only",
+    "No GUI/GPU, all-device, publisher signing/notarization or official release acceptance",
+    "Checkpoint capture/restore and slot/player/menu/deployment integration remain incomplete; file15/UI13 admission unchanged",
+    "Text/provenance archive omits executable ZIPs, whose Actions expiry is disclosed"
+  ],
+  "archive_builder_history": {
+    "first_attempt_retained_externally": [
+      {
+        "path": "archive-attempt-v1/SHA256SUMS-final.txt",
+        "bytes": 173,
+        "sha256": "56ac3648077f16a52c57eb7a9445ef404ca0f237a69244a31cea19e576b17e08"
+      },
+      {
+        "path": "archive-attempt-v1/archive-final.py",
+        "bytes": 8344,
+        "sha256": "07a703e6163c39c74cb9d214acbf1b740d2aaa60628c6e7963ec0a0e93cb5e80"
+      },
+      {
+        "path": "archive-attempt-v1/archive-final.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "archive-attempt-v1/archive-final.stdout.log",
+        "bytes": 154,
+        "sha256": "76d681cb80b54b872e153e9d7b191d257a7b8cd137ab42cdee51d215846f44ba"
+      },
+      {
+        "path": "archive-attempt-v1/final-integrity.json",
+        "bytes": 1699,
+        "sha256": "f2218d921b81687e5f5afe56a57d4efb29ae23d06a21e1739e81091c1cb998ba"
+      },
+      {
+        "path": "archive-attempt-v1/final-run-evidence.tar.gz",
+        "bytes": 911411,
+        "sha256": "cd3da1d5df59998775b0cd054d225de489bf08ef688fd29e7413685c91b45c3c"
+      },
+      {
+        "path": "archive-attempt-v1/final-run.json",
+        "bytes": 126556,
+        "sha256": "25324a186c14eed61df0b53ea9f47aff52b96b86f9506baf2d546d44751fe8f4"
+      }
+    ],
+    "corrected_archive_excludes_its_open_stdout_stderr": true
+  },
+  "findings": []
+}
