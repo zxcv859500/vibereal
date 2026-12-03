@@ -1,5 +1,11 @@
 # 코드 리뷰 기록
 
+## 선언에 따른 변수 값과 actor 참조 검증 · 2026년 12월 3일
+
+별도 검토자가 기존 브랜드·프로그램 소유자 검사의 private helper 공유와 이전 API 유지, 신뢰된 canonical key에서의 정확한 변수 목록, generation0 seed와 program node ordinal의 생존 대조, 타입·선택지·actor 참조 정책과 동결 사본을 검토했다. scalar는 기존 런타임의 빈/공백·160 code point·숫자 범위·unpaired code unit 의미를 유지하며 일반 문자열은 치환하지 않는다. 추가 제품 결함은 발견하지 않았다. 최초 실제 Goja fixture의 seed/prototype 이름 불일치는 제품의 기존 출처 검사가 정상 거절한 것으로 구분하고, fixture 정정 후 같은 검사가 통과한 근거를 보존했다. [전체 Node471·Goja 각4·vet·원입력과 독립 검토](verification/savegame-values-20261203/summary.json).
+
+이전 생성 이력 `d49acb5`의 [전체 CI와 독립 아카이브 검증](verification/savegame-witness-20261203/final-run.json)도 마감했다. 해당 Linux/Mac/Windows CPU 결과는 현재 변경이나 GUI/GPU 인수로 확장하지 않는다.
+
 ## 삭제된 프로그램의 지속 주소 검증 · 2026년 12월 3일
 
 작성자와 별도 검토자가 private WeakMap 브랜드와 정확한 basis 동일성, 기존 v1/v2 출력 유지, complete level/program 선언 집합, world/program 변수 범위·entity 소유권과 순서 있는 options, 명시/implicit 신호·별칭, 살아 있는 소비자와 삭제된 프로그램 소유자의 witness, strict JSON·Unicode·자원 예산과 `__proto__` 자체 키를 검토했다. 최초 실제 Goja 검사가 implicit 루프의 지역 변수 가림으로 인한 초기화 전 접근을 발견했고, 루프 이름을 바꾼 뒤 같은 검사에서 통과했다. 실패 입력과 원로그를 보존하며 [전체 Node455·Goja 각3·vet·독립 근거](verification/savegame-bindings-20261203/summary.json)에 기록한다. 전체 입력 네 종류의 원본 namespace와 누락 없는 AST 추출은 신뢰 호출자 전제이며 현재 helper가 이를 인증하지 않는다.

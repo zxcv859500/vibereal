@@ -8,6 +8,7 @@
     actors:256,catalog:4352,programs:64,nodes:64,depth:32,jsonDepth:64,stringLength:64,arrayLength:16384});
   const bindingLimits=Object.freeze({basisBytes:32*1024*1024,bindingsBytes:64*1024,variables:128,declaredSignals:32,inputs:32,options:32,
     signalNamesPerContext:4096,signalNames:65536,signalCodePoints:80,optionCodePoints:160,stringLength:320,objectFields:64});
+  const variableValueLimits=Object.freeze({bytes:256*1024,keys:128,stringLength:320,objectFields:128});
   const bases=new WeakMap(),preparedCandidates=new WeakMap(),bindingBases=new WeakMap(),own=(value,key)=>Object.hasOwn(value,key);
   function fail(message){throw new Error('체크포인트 identity: '+message);}
   function identifier(value){if(typeof value!=='string'||!ID.test(value))fail('ID 형식을 확인하세요.');return value;}
@@ -348,24 +349,28 @@
     }
     const token=Object.freeze(Object.create(null));bindingBases.set(token,{identityBasis,levels});return token;
   }
-  function preparePrivateBindings(declarationToken,preparedIdentity,consumerRoot,input){
+  function declaredCandidate(declarationToken,preparedIdentity){
     const declarations=bindingBases.get(declarationToken),candidate=preparedCandidates.get(preparedIdentity);
     if(!declarations||!candidate||declarations.identityBasis!==candidate.basis)fail('같은 내부 basis의 선언/identity 후보가 필요합니다.');
+    return {declarations,candidate};
+  }
+  function programOwner(declarations,candidate,ref,levelId,live){
+    const inspected=candidate.inspect(ref),value=inspected.value;
+    if(!value||value.session!==candidate.sourceSession||levelId!==undefined&&value.levelId!==levelId||value.generation<1||value.actorId!==generatedID(value.generation,0)||live&&inspected.kind!=='live')fail('같은 실행/레벨의 프로그램 루트 소유자가 필요합니다.');
+    const witness=candidate.levels.get(value.levelId).witnesses.get(value.generation);
+    if(witness.kind==='raw'||!witness.programId)fail('raw 생성은 프로그램 문맥을 소유하지 않습니다.');
+    return {ref:value,programId:witness.programId,context:declarations.levels.get(value.levelId).programs.get(witness.programId)};
+  }
+  function preparePrivateBindings(declarationToken,preparedIdentity,consumerRoot,input){
+    const {declarations,candidate}=declaredCandidate(declarationToken,preparedIdentity);
     preflight({consumerRoot,bindings:input},bindingLimits.bindingsBytes,bindingLimits);
-    function owner(ref,levelId,live){
-      const inspected=candidate.inspect(ref),value=inspected.value;
-      if(!value||value.session!==candidate.sourceSession||levelId!==undefined&&value.levelId!==levelId||value.generation<1||value.actorId!==generatedID(value.generation,0)||live&&inspected.kind!=='live')fail('같은 실행/레벨의 프로그램 루트 소유자가 필요합니다.');
-      const witness=candidate.levels.get(value.levelId).witnesses.get(value.generation);
-      if(witness.kind==='raw'||!witness.programId)fail('raw 생성은 프로그램 문맥을 소유하지 않습니다.');
-      return {ref:value,context:declarations.levels.get(value.levelId).programs.get(witness.programId)};
-    }
-    const consumer=owner(consumerRoot,undefined,true),levelId=consumer.ref.levelId,world=declarations.levels.get(levelId).world;
+    const consumer=programOwner(declarations,candidate,consumerRoot,undefined,true),levelId=consumer.ref.levelId,world=declarations.levels.get(levelId).world;
     object(input,['variables','signals']);const result={variables:{},signals:{}};
     for(const kind of ['variables','signals']){
       const declared=consumer.context.inputs[kind];object(input[kind],[...declared.keys()]);
       for(const [id,expected] of declared){
         const field=kind==='variables'?'key':'name',address=object(input[kind][id],['instance',field]);
-        const target=address.instance===null?null:owner(address.instance,levelId,false),context=target?target.context:world;
+        const target=address.instance===null?null:programOwner(declarations,candidate,address.instance,levelId,false),context=target?target.context:world;
         let name=address[field];
         if(kind==='variables'){
           if(typeof name!=='string'||!/^(?:game:[A-Za-z0-9_-]{1,64}|level:[A-Za-z0-9_-]{1,64}|entity:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64})(?![\s\S])/.test(name))fail('지속 변수 주소를 확인하세요.');
@@ -383,5 +388,48 @@
     }
     preflight(result,bindingLimits.bindingsBytes,bindingLimits);return freeze(result);
   }
-  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,prepare,prepareCaptured,createBindingBasis,preparePrivateBindings,limits,bindingLimits});
+  function prepareVariableValues(declarationToken,preparedIdentity,ownerInput,values){
+    const {declarations,candidate}=declaredCandidate(declarationToken,preparedIdentity);
+    preflight({owner:ownerInput,values},variableValueLimits.bytes,variableValueLimits);
+    object(ownerInput,['levelId','instance']);const levelId=identifier(ownerInput.levelId),level=candidate.levels.get(levelId);
+    if(!level)fail('변수 값의 레벨 identity 후보가 없습니다.');
+    const owner=ownerInput.instance===null?null:programOwner(declarations,candidate,ownerInput.instance,levelId,true);
+    const context=owner?owner.context:declarations.levels.get(levelId).world;
+    const program=owner?candidate.basis.levels.get(levelId).programs.get(owner.programId):null,expected=new Map();
+    if(owner&&!program)fail('변수 소유 프로그램 원본이 없습니다.');
+    // Keys originate in the branded declaration Map, never in caller data.
+    // ASCII source IDs cannot contain colons, so scope/owner are unambiguous.
+    for(const [key,definition] of context.variables){
+      const parts=key.split(':');
+      if(parts[0]==='entity'){
+        if(parts.length!==3)fail('내부 entity 변수 선언 키를 확인하세요.');
+        let actorId=parts[1],generation=0;
+        if(program){
+          const index=program.nodes.findIndex(node=>node.id===parts[1]);if(index<0)fail('변수 소유 프로그램 노드가 없습니다.');
+          generation=owner.ref.generation;actorId=generatedID(generation,index);
+        }else if(!level.basis.seedIDs.has(actorId))fail('변수 소유 제작 액터가 없습니다.');
+        if(level.live.get(actorId)?.generation!==generation)continue;
+      }else if(parts.length!==2||!['game','level'].includes(parts[0])||program&&parts[0]==='game')fail('내부 변수 선언 범위를 확인하세요.');
+      expected.set(key,definition);
+    }
+    if(expected.size>variableValueLimits.keys)fail('변수 값 개수 한도를 초과했습니다.');
+    object(values,[...expected.keys()]);const result={};
+    for(const [key,definition] of expected){
+      let value=values[key];
+      if(definition.type==='actor'){
+        const inspected=candidate.inspect(value);
+        value=inspected.value===null?null:{...inspected.value,session:inspected.kind==='foreign-dead'?inspected.value.session:candidate.targetSession};
+      }else{
+        if(typeof value!==definition.type)fail('변수 값 타입이 선언과 다릅니다.');
+        if(definition.type==='number'&&(!Number.isFinite(value)||value< -1e6||value>1e6))fail('변수 숫자 범위를 확인하세요.');
+        // Match scalar runtime values: empty/space strings and JSON-escapable
+        // unpaired code units are not binding names or option declarations.
+        if(definition.type==='string'&&[...value].length>160)fail('문자열 변수는 160 code point까지입니다.');
+        if(definition.options.length&&!definition.options.includes(value))fail('허용되지 않은 변수 선택지입니다.');
+      }
+      Object.defineProperty(result,key,{value,enumerable:true});
+    }
+    preflight(result,variableValueLimits.bytes,variableValueLimits);return freeze(result);
+  }
+  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,prepare,prepareCaptured,createBindingBasis,preparePrivateBindings,prepareVariableValues,limits,bindingLimits,variableValueLimits});
 })();

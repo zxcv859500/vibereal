@@ -1,0 +1,93 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "base_commit": "a3af0eea2300f35461478b41e859e215b97c5312",
+  "branch": "codex/savegame-variable-values",
+  "scope": "One branded world/program variable-value map with exact live-entity inventory, runtime scalar parity and typed actor remapping.",
+  "source_inputs": [
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 33127,
+      "sha256": "175c41ee8250c79f6599aea6d04fe26fa77505bc70501e37873d8810a1184b58"
+    },
+    {
+      "path": "tests/variable-values.test.cjs",
+      "bytes": 21571,
+      "sha256": "c1e9c6b1c78605f04aaa664344e1b8b0d9de73e43987b68ab89fd2e870c18e2e"
+    },
+    {
+      "path": "internal/enginechild/variable_values_test.go",
+      "bytes": 6223,
+      "sha256": "94f0430d4faef1753111411993d4c67149141c577b6992e952b9045a353f2ea9"
+    }
+  ],
+  "existing_stage_files": 687,
+  "existing_stage_unchanged": 684,
+  "existing_stage_changed": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+    "build/workspaces/game-ui/web/runtime/checkpoint_identity.js"
+  ],
+  "node": {
+    "pass": 471,
+    "fail": 0,
+    "skip": 0,
+    "previous_455_names_preserved": true,
+    "new_tests": 16,
+    "final_targeted_run": "node-values-v1"
+  },
+  "goja": {
+    "normal": 4,
+    "race": 4,
+    "gameplayer": 4,
+    "fail": 0,
+    "skip": 0,
+    "vet": "PASS"
+  },
+  "reviews": {
+    "code": "APPROVED",
+    "planning": "APPROVED",
+    "final": {
+      "path": "final-review.json",
+      "sha256": "dcd6fc918b38532ec1ca06c50750d3d077521be9374176bbfe012fcc261cf766"
+    }
+  },
+  "review_findings": [
+    {
+      "category": "test_fixture",
+      "problem": "New Goja fixture seed names did not match their shared prototype; existing lifecycle provenance correctly rejected initialization before the new API.",
+      "evidence": "checks/goja-v1.* plus original input copy",
+      "fix": "Give seed and prototype fixture objects the same plain name; product unchanged.",
+      "same_command_after_fixture_fix": "checks/goja-v2.* PASS4",
+      "status": "FIXED"
+    }
+  ],
+  "roadmap": {
+    "fields": 23,
+    "items": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "overall_goal": "ACTIVE"
+  },
+  "limitations": [
+    "Caller must derive original declarations from the same validated compile; brands/hashes do not authenticate source.",
+    "One explicit value map only; full runtime installed-variable budget, game-value coherence and behavior-instance inventory are separate.",
+    "Scalar semantics preserve current runtime; negative zero and unpaired code units in this pure helper do not establish end-to-end serialization fidelity.",
+    "No AST projector, state transport, actor/portal bindings, function/event/physics/UI inventory, VM or slot integration.",
+    "Existing visit restore, production VM loading, file15/UI13 admission and included official binaries unchanged.",
+    "New source full remote CI and GUI/GPU/platform acceptance remain separate."
+  ],
+  "prior_ci": {
+    "source_commit": "d49acb508335f1d10980b68068594719aa3dd0ac",
+    "run": 47037172356,
+    "status": "PASS",
+    "evidence": "../savegame-witness-20261203/final-run.json",
+    "scope": "prior PR5 only, not this implementation"
+  },
+  "evidence": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 322303,
+    "sha256": "c1c9d901fcaa6ab8b0ff732ef2c73f5a5b09b8501ec5fbfd46aff6b672467f29",
+    "members": 69
+  }
+}

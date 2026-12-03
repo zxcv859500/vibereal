@@ -249,3 +249,29 @@ program의 명시 신호 이름에는 `binding:` 접두사를 쓰지 않는다. 
 선언 입력은 compact JSON UTF-8 기준32MiB, `{consumerRoot, bindings}` 입력 전체와 반환 주소 map 출력은 각각64KiB까지다. 기존 level256개·program64개/level을 유지하며 context별 변수128개·명시 신호32개, variable/signal input 합계32개를 적용한다. effective 신호 이름은 context별4,096개·전체65,536개까지다. 이 개수는 명시와 implicit의 고유명 합집합이며 program input 별칭은 제외한다. implicit 배열은 별칭32개를 포함할 수 있도록 최대4,128개까지 받는다. implicit 사용을 명시 신호32개 한도에 억지로 넣지 않는다. 이는 새 순수 후보 준비의 내부 예산이며 기존 gameplay와 visit 복원의 허용 범위를 바꾸지 않는다.
 
 실제 실행에서 선언·binding을 캡처하거나 전달하는 연결, 기존 visit의 validateBindings 교체, 변수 값 검증 API, actor/portal 입력, 전역 값의 레벨 간 일관성, 모든 typed 참조·호출 프레임·스케줄러·물리·UI 상태, 전체 checkpoint·후보 VM·슬롯·플레이어·배포 transport는 후속이다. 기존 allowDead 복원 경로를 이번 단계에서 조용히 강화하지 않는다. 원본 인증, 사용자 저장 메뉴 또는 앱 종료 후 이어 하기 완료를 뜻하지 않으며 파일15/UI13 실행 제한과 PROJECT-04 및 전체103개 로드맵 행의 상태·완료 기준을 유지한다.
+
+### 변수 값 map 후보 · 한 문맥의 선언·생존 inventory 검증
+
+`prepareVariableValues(declarationToken, preparedIdentity, {levelId, instance}, values)`는 명시한 한 world/program 문맥의 변수 값 map을 검증하고 actor 값의 session을 옮기는 순수 내부 API다. 기존 `createBindingBasis`의 선언 token과 실제 준비한 identity 후보가 같은 내부 identity basis에서 만들어졌는지 먼저 확인한다. hash가 같아도 별도 basis나 복사 token·외형이 같은 후보로 대신할 수 없으며 호출자가 넣은 classify/remap 함수를 실행하지 않는다. 기존 identity v1/v2·captured 후보와 private binding API의 형식·의미·한도는 유지한다.
+
+소유자 인자는 정확히 `{levelId, instance}`다. levelId는 기준 선언과 실제 identity projection 양쪽에 있어야 한다. basis에만 있고 이번 후보에서 빠진 level은 값 map을 준비할 수 없다. `instance:null`은 그 level의 world 문맥을 선택한다. 그 밖의 instance는 재매핑 전 source session의 actor reference여야 하며, 같은 level에서 살아 있는 동적 program 루트 `rt_generation_0`와 program witness를 요구한다. 비활성이지만 살아 있는 문맥은 허용한다. 삭제된 루트·raw·seed·자식·다른 level·외부 session·이미 target session으로 옮긴 참조는 값 map의 소유자가 될 수 없다.
+
+필요한 key 집합은 호출자가 준 values가 아니라 선언 token의 내부 변수 Map에서 도출한다. 이 key는 기존 basis가 검증한 ASCII scope/id/owner로 직접 만든 `game:id`, `level:id`, `entity:owner:id`이며 ID에 콜론이 들어갈 수 없어 분해가 명확하다. 내부 key 형식이나 기준 node가 예상과 다르면 오류이며, 임의 owner를 추정하거나 필드를 조용히 생략하지 않는다.
+
+world에서는 모든 game/level 변수가 필요하다. entity 변수는 그 제작 seed가 후보 registry에서 generation0으로 살아 있을 때만 필요하며, 비활성 seed도 포함한다. program에서는 해당 witness의 원본 program 선언을 선택하고 모든 level 변수를 포함한다. entity 변수의 작성 node ID는 정확한 기준 program.nodes의 ordinal로 찾아 같은 generation의 `rt_generation_ordinal`에 연결한다. 그 node가 살아 있을 때만 해당 entity key가 필요하다. 자식 하나가 삭제되면 그 자식의 entity key만 제외하며, 살아 있는 루트의 level 변수나 다른 살아 있는 node의 값은 유지한다. program game 변수는 기존 선언 단계에서 금지한다.
+
+values는 이 필요한 자체 key 집합과 정확히 일치해야 한다. 누락·알 수 없는 key·삭제된 entity key·local:/binding: 주소는 거절하며, 유효한 빈 집합도 빈 객체를 명시해야 한다. 빠진 값을 초기값·수식·기본값으로 채우지 않는다. private binding 주소는 삭제된 program이나 entity slot을 약하게 가리킬 수 있지만, 실제 program **값 map의 소유 문맥은 살아 있어야 한다.** 주소 검증의 허용을 값 존재나 복원으로 확대하지 않는다.
+
+선언 타입이 actor인 값에만 내부 identity 검사·재매핑을 적용한다. null, 출처가 증명된 같은 source session의 살아 있는/삭제된 제작 seed·program·raw node 참조, 기존 규칙의 foreign-dead 참조를 허용한다. source 참조는 session만 target으로 바꾸고 levelId·actorId·generation은 그대로 둔다. 다른 level의 actor 값도 그 level이 후보에 포함되어 출처를 검증할 수 있으면 허용한다. private 소유 문맥에 적용하는 같은-level 조건을 일반 actor 값에 적용하지 않는다. 외부 session의 참조 tuple은 유지하지만 target session과 충돌하면 거절한다. 미확인 source 세대·없는 witness·후보에 없는 source level은 거절한다. 삭제 참조를 null로 바꾸거나 같은 문자열의 새 객체에 붙이지 않는다.
+
+불리언은 실제 boolean만 받는다. 숫자는 유한한 number이며 양 끝을 포함한[-1,000,000, 1,000,000] 범위다. 문자열은 실제 string이며 기존 `VibeComponents.value`와 같이160 Unicode code point까지 받는다. 빈 문자열과 공백뿐인 문자열도 options가 금지하지 않으면 유효하다. 선언에 options가 있으면 정확한 문자열 membership을 요구하며 Unicode 정규화·대소문자 변경·선택지 재정렬을 하지 않는다. 참조처럼 보이는 일반 문자열을 검색·치환하지 않고, scalar 필드의 참조 모양 객체도 거절한다.
+
+이 순수 map은 입력 숫자의 `-0`을 보존한다. 이는 helper 입력→출력의 의미이며 기존 behavior snapshot의 JSON 복사가 `-0`을0으로 만드는 동작까지 바꾸었다는 뜻은 아니다. 현재 JS scalar validator가 거절하지 않는 짝이 없는 surrogate code unit도 원래 값으로 유지하며 code point 개수는 현재 런타임과 같은 방식으로 센다. 비어 있지 않은 정상 Unicode 이름·선택지만 받는 private 선언의 `bindingText`를 값 검증에 재사용하지 않는다. compact JSON 바이트 예산에서는 해당 code unit을 JSON escape로 계산한다. 실제 슬롯·Go/호스트·다른 언어 transport의 Unicode와 숫자 보존 정책은 영속 저장 연결 전에 별도 확정해야 하며, 이 단계가 전체 저장 round trip을 보장하지 않는다.
+
+모든 key와 값을 검사한 뒤 소유한 중첩 동결 map만 반환한다. actor reference는 내부 검사 결과에서 새 데이터로 만들고 scalar는 값을 그대로 보존한다. 결과 key는 자체 enumerable data 속성으로 만든다. 입력을 나중에 수정해도 반환값이 바뀌지 않으며 마지막 값에서 실패해도 입력·선언 token·identity 후보·이전 결과·현재 실행은 변하지 않는다. 초기화 함수나 수식은 실행하지 않는다.
+
+새 `variableValueLimits`는 `{owner, values}` 입력 envelope 전체와 반환 map 각각 compact JSON UTF-8 256KiB, 한 map128개 key, 일반 문자열320 UTF-16 단위와 객체 속성128개를 사용한다. 필드별 actor ID64자 ASCII·검증된 key 집합·문자열160 code point 제한은 별도로 적용한다. 복사 전에 기존 strict descriptor·symbol·표준 배열·prototype·순환·깊이 경계를 검사하고, actor session이 길어지는 재매핑 뒤 출력 바이트도 다시 검사한다. 이 별도 profile 때문에 기존 identity64/binding64-속성 profile이나 gameplay 한도가 넓어지지는 않는다. 선언128개와 프로그램 노드64개 범위 안에서 inventory를 도출하며 generation 구간이나 임의 AST를 순회하지 않는다.
+
+이 API의128개 제한은 **한 값 map의 한도**다. 현재 Behavior가 world와 설치된 모든 program에 적용하는 합계 변수128개 등 전체 실행 예산, 전역 game 값의 방문 level 간 일관성, 살아 있는 registry와 전체 behavior 인스턴스 집합의 대응은 별도 전체 상태 검증이다. 여러 map을 개별 준비했다고 이 조건들이 자동으로 성립하지 않는다.
+
+선언과 실제 원본 AST의 연결은 여전히 신뢰 호출자의 전제이며 opaque token·hash 일치가 원본 인증은 아니다. 자동 AST projector, 전역/방문/활성 상태 수집, actor/portal 입력·함수 인자/locals·event/tween·물리·UI 자료의 전체 typed inventory, 기존 visit 복원 적용, 전체 checkpoint·새 VM·슬롯·플레이어·배포 transport는 후속이다. 사용자 저장 메뉴·앱 종료 후 이어 하기·파일15/UI13 실행 지원을 완료로 표시하지 않으며 PROJECT-04와 기존103개 로드맵 상태·완료 기준을 유지한다.

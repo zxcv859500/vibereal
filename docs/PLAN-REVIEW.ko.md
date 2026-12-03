@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## 한 변수 map의 검증과 전체 저장 범위 · 2026년 12월 3일
+
+한 world/program의 정확한 변수 목록과 값만 준비하는 단계로 검토했다. 삭제된 program을 약하게 가리키는 binding 주소와 실제 값 map의 살아 있는 소유자 요구를 구분한다. -0은 순수 helper에서 보존하며 기존 JSON snapshot·최종 transport를 변경했다고 표시하지 않는다. scalar 문자열과 선언 이름의 Unicode 정책을 구분하고,256KiB envelope/output 및128-key 내부 한도를 계약에 명시했다. [구현·검사·독립 검토](verification/savegame-values-20261203/summary.json). 여러 map의 합격은 전체 설치 예산·레벨 간 game 값·전체 instance 집합의 일치가 아니다. 원본 선언 투영·전체 상태 수집·VM·슬롯·배포와 PROJECT-04·103개 완료 기준을 유지한다.
+
+이전 `d49acb5`의 [전체 CI](verification/savegame-witness-20261203/final-run.json)는 정확한 소스·패키지 대응과 플랫폼 CPU 인수 범위다. 전체 앱 종료 후 이어 하기와 GUI/GPU 인수는 계속 남는다.
+
 ## 지속 입력 주소와 전체 상태의 구분 · 2026년 12월 3일
 
 삭제된 프로그램을 향하는 정규 변수·신호 주소를 해당 generation의 원본 선언으로 검사하는 순수 준비 경계로 검토했다. 주소 소유자가 삭제되어도 값이나 실행 문맥을 되살리지 않으며, 변수 값 복원은 별도다. 동일 basis 브랜드는 소유권·자료 연결이며 원본 인증이 아니다. 명시·implicit 신호 namespace, world literal `binding:`과 program 입력 별칭, field별 Unicode 제한 및 새 내부 예산을 개발 계약에 명시했다. [구현·대상 검사·독립 검토](verification/savegame-bindings-20261203/summary.json). 실제 AST/4종 입력 추출·원본/상태 전달·기존 visit 연결, actor/portal·모든 typed 값·전체 checkpoint/VM·슬롯·배포와 PROJECT-04·103개 완료 기준은 유지한다.

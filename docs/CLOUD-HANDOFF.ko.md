@@ -4,7 +4,15 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
-### 후속 구현 · 지속 변수·신호 주소 후보
+### 후속 구현 · 변수 값과 참조 후보
+
+`a3af0ee`에서 `codex/savegame-variable-values`로 이어갔다. 실제 선언 token과 같은 identity 기준의 후보를 사용해 명시한 한 world/program의 변수 map을 검사한다. 필요한 key는 신뢰된 선언과 살아 있는 seed/program node에서 도출하며, 삭제된 entity 값은 없어야 하고 비활성 소유자의 값은 유지해야 한다. actor 값만 기존 live/dead/raw/foreign 참조 규칙에 따라 session을 옮기며 scalar 문자열은 그대로 둔다.
+
+전체 Node471개(기존455개 보존＋새16개), 실제 Goja의 변수 값·지속 주소·identity·생성 이력 일반·race·gameplayer 각4개와 enginechild vet를 통과했다. 새 Goja fixture의 초기 seed/prototype 이름 불일치는 기존 검증이 정상 거절했고 fixture를 정정한 뒤 같은 명령이 통과했다. 이 실패는 제품 결함으로 합산하지 않으며 [당시 입력·실패/성공 로그·독립 검토](verification/savegame-values-20261203/summary.json)를 보존한다. 새 소스의 전체 원격 CI는 별도다.
+
+기존 scalar 의미를 따라 빈/공백 문자열과 짝이 없는 UTF-16 code unit을 유지한다. 입력의 -0 보존은 이 순수 helper 범위이며 기존 JSON snapshot이나 최종 transport의 의미를 바꾸지 않는다. 한 map의128개 한도는 전체 설치 변수 합계 예산·방문 level의 game 값 일관성을 증명하지 않는다. 실제 원본 선언 투영·상태 수집과 함수/이벤트/물리/UI 자료, 후보 VM·호스트/슬롯·배포 연결은 후속이다. 파일15/UI13 제한·포함 실행 파일과 전체23분야·103개 상태는 유지한다.
+
+### 직전 구현 · 지속 변수·신호 주소 후보
 
 `787f4f5`에서 `codex/savegame-private-bindings`로 이어갔다. 같은 원본 identity 기준에 연결된 선언 token과 실제 준비 후보만 받아, program witness로 살아 있는 소비자와 살아 있거나 삭제된 소유자의 정규 변수·신호 주소를 검증한다. 타입·선택지 순서, world/program의 entity 소유자, 명시·implicit 신호와 입력 별칭을 대조하며 source session만 바꾼 동결 결과를 반환한다. raw·외부 session·다른 level·seed·자식 노드는 private 프로그램 소유자로 허용하지 않는다.
 
@@ -24,7 +32,7 @@
 
 `224a118`에서 `codex/savegame-generation-witnesses`로 이어갔다. 공통 `lifecycleChange`의 검증된 할당 결과와 Behavior의 불투명 계획에서 프로그램/raw 출처를 얻고, 모든 이력 후보를 commit 전에 준비해 두 finalizer 성공 뒤에만 게시한다. 삭제된 세대와 seed 충돌로 건너뛴 번호를 구분하며 raw를 비슷한 프로그램으로 추정하지 않는다. `generationOrigins()`는 현재 세계의 동결된 내부 이력을 조회하고 기존 frame/visit/wire에는 추가하지 않는다.
 
-전체 Node419개(기존405개 보존＋새14개), 실제 Goja의 생성 이력→identity 후보·기존 UI 경로 일반·race·gameplayer 각3개와 enginechild vet를 통과했다. [원로그·소스·독립 코드/기획 검토](verification/savegame-witness-20261203/summary.json)를 보존한다. 실패 주입은 물리 준비·늦은 behavior commit·physics finalize와 이력/노드 한도 경계에서 기존 상태와 출처의 원복을 확인한다. 새 소스의 원격 전체 CI는 별도이며 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다.
+전체 Node419개(기존405개 보존＋새14개), 실제 Goja의 생성 이력→identity 후보·기존 UI 경로 일반·race·gameplayer 각3개와 enginechild vet를 통과했다. [원로그·소스·독립 코드/기획 검토](verification/savegame-witness-20261203/summary.json)를 보존한다. 실패 주입은 물리 준비·늦은 behavior commit·physics finalize와 이력/노드 한도 경계에서 기존 상태와 출처의 원복을 확인한다. 같은 소스 `d49acb5`의 [전체 CI와 독립 근거 검토](verification/savegame-witness-20261203/final-run.json)도 통과했다. Linux 일반/race 각각2,246개·건너뜀4, gameplayer2,237개·건너뜀8, Node419개·Python68개·vet, Mac·Windows CPU 인수를 확인했다. 원입력648개와 복원 패키지686개를 exact Git blob·모드·해시로 대조했으며 이 결과를 이후 변경의 전체 CI로 재사용하지 않는다. 기존 포함 실행 파일·공식 배포와 파일15/UI13 제한은 유지한다.
 
 현재 실행의 이력은 생성4,096개·raw 노드16,384개까지 보관한다. 한도 초과 생성도 기존 규칙대로 성공하며 첫 성공 누락부터 이력을 불완전으로 표시한다. 기존 방문의 과거는 추정하지 않으며 `complete`가 전체 게임 저장 가능을 보장하지 않는다. 다음은 방문 간 이력 전달과 raw identity, 모든 typed 참조·private binding 검증, 전체 확정 틱 상태·후보 VM·호스트/슬롯·배포 연결이다. 전체23분야·103개 목표는 계속 진행한다.
 
