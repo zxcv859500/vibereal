@@ -275,3 +275,31 @@ values는 이 필요한 자체 key 집합과 정확히 일치해야 한다. 누�
 이 API의128개 제한은 **한 값 map의 한도**다. 현재 Behavior가 world와 설치된 모든 program에 적용하는 합계 변수128개 등 전체 실행 예산, 전역 game 값의 방문 level 간 일관성, 살아 있는 registry와 전체 behavior 인스턴스 집합의 대응은 별도 전체 상태 검증이다. 여러 map을 개별 준비했다고 이 조건들이 자동으로 성립하지 않는다.
 
 선언과 실제 원본 AST의 연결은 여전히 신뢰 호출자의 전제이며 opaque token·hash 일치가 원본 인증은 아니다. 자동 AST projector, 전역/방문/활성 상태 수집, actor/portal 입력·함수 인자/locals·event/tween·물리·UI 자료의 전체 typed inventory, 기존 visit 복원 적용, 전체 checkpoint·새 VM·슬롯·플레이어·배포 transport는 후속이다. 사용자 저장 메뉴·앱 종료 후 이어 하기·파일15/UI13 실행 지원을 완료로 표시하지 않으며 PROJECT-04와 기존103개 로드맵 상태·완료 기준을 유지한다.
+
+### 선택 레벨의 원본 컴파일 → identity·선언 입력 연결
+
+`compileSavegameBasisInputs(raw, levelID)`는 원본 JSON의 명시한 **한 level**을 새로 준비하고 JS identity·선언 helper가 받을 자료를 함께 반환하는 host 내부 진입점이다. 출력은 `{version:1, identity:{contentHash, levels:[한 항목]}, declarations:{version:1, contentHash, levels:[한 항목]}}`다. 바깥 형식1과 선언 형식1은 기존 identity projection/checkpoint 버전과 다르며 identity basis 입력 자체에 별도 version 필드를 넣지 않는다.
+
+이 진입점은 기존 `compileSavegameRuntime(raw, levelID)`를 한 번 호출하고 그 새 소유 결과만 투영한다. 원본 raw의 strict 파싱·검증과 전체32MiB 제한, 원래 schema를 포함한 contentHash는 기존 준비 경계를 따른다. contentHash·catalogHash는 호출자가 제공하지 않으며, 명시한 levelID를 새 컴파일의 선택 레벨과 대조한다. 이미 승격되거나 배포용으로 펼쳐진 문서를 다시 hash하거나 외부에서 편집한 prepared bundle을 받는 대신, 같은 원본의 지문과 실제 선택 level 컴파일 결과를 결부한다. 새 결과의 origins와 exact compiled catalog 대응도 내부에서 확인한다. 오류는 부분 결과 없이 반환한다.
+
+identity의 prototype 목록은 실제 compiled catalog 전체에서 ID와 `Object.controlled()`에 해당하는 controller 여부만 투영한다. 생성 전용 prototype도 포함하고 mesh/object/collider 자료는 넣지 않는다. 제작 seed는 `Compiled.Scene.Objects`의 순서를 유지하며 기존 `seedRuntimeVisit`와 같이 `prototype_<index>`, `active:true`, parentId를 사용한다. 대응하는 prototype prefix가 실제로 존재하고 prototype ID가 `prototype_<index>`와 일치하며, seed의 전체 Object 값이 해당 prototype의 전체 Object 값과 동등한지 확인한다. 객체 ID만 대조하거나 다른 번호를 추정하지 않는다. 이는 제작 초기 seed이고 현재 살아 있는 registry snapshot은 아니다.
+
+프로그램과 node는 `Compiled.Behavior`의 실제 envelope2/3 catalog에서 읽는다. root-first로 내보낸 node 순서, program ID·prototype ID·parentIndex를 그대로 유지하며 root의 parentIndex 생략과 자식의 parentIndex0을 구별한다. node.portal 등 identity schema에 없는 필드는 빼고 새 projection 사본을 만든다. **전체 program 집합은 이 선택 level의 컴파일 결과에 실제 포함된 집합**이다. 아직 실행 중 생성되지 않은 emitted program도 포함하지만 도달하지 못해 compiler가 제외한 원본 prefab까지 추가하지 않는다. 원본 prefab 순번에 따른 program_N의 공백을 다시 번호 매기지 않는다.
+
+선언은 실제 compiled envelope의 world/program logic을 사용한다. private compile 후 nil이 되는 `Compiled.Scene.Logic`, 원래 unresolved scene·prefab, authored origin Entries로 대신하지 않는다. static placement의 binding/remap·override·제거 결과가 이미 적용된 world 선언을 투영한다. variable의 id/scope/type/entity owner/순서 있는 options, 명시 signal의 name/type, program의 variable·signal input id/type/options만 복사한다. display name·initial value·actor 요구사항·portal 입력이나 runtime 값을 선언으로 보내지 않는다. 전체 네 종류의 원본 input namespace는 기존 compiler의 검증을 그대로 따른다.
+
+낮아진 private 행동의 spawnProgram/programId는 작성용 LogicAction과 다르므로 body 전체를 작성용 decoder로 다시 읽지 않는다. 선언을 위한 작은 compiled read view와 검증된 rules/functions JSON을 사용한다. implicit 이름은 기존 `behavior.signalNames`와 같이 해당 world/program의 rules/functions 안에서 emit name, signal event name, 중첩 spawnProgram의 signal binding 문자열을 수집한다. 호출되지 않은 함수와 중첩 분기도 포함한다. 중복을 제거하고 결정적인 순서로 반환하지만 문자열 spelling·대소문자·Unicode는 정규화하지 않는다.
+
+project shared 함수·UI 행동·변수 초기값·다른 origin 자료는 implicit namespace에 합치지 않는다. program의 `binding:inputId`는 입력 별칭으로 보존해 선언 helper가 대조하도록 하며, world의 같은 문자열은 literal 이름이다. 참조된 명시 signal은 implicit 배열에도 있을 수 있고 기존 선언 helper의 명시 타입 우선 규칙을 따른다. UI를 통해서만 도달한 program은 compiled catalog에는 포함될 수 있지만 UI 자체의 implicit 이름을 world에 추가하지는 않는다.
+
+필수 배열은 빈 경우에도 null이 아닌 배열로 만든다. options·node parent pointer·slice는 별도 사본으로 소유하며 Project/AST/compiled scene·prototype 객체나 원본 buffers를 반환하지 않는다. 반환된 Go projection을 호출자가 편집해도 원본 raw나 독립 준비 결과가 바뀌지 않는다. JS `createBasis`·`createBindingBasis`는 이 projection을 다시 자신의 불투명 token에 소유하고 검증한다. Go 결과가 임의 변경까지 인증된 불변 서명이라는 뜻은 아니다.
+
+투영된 이름·options는 소비자와 같은 필드별 Unicode·공백·길이 조건을 검사한다. Go `strings.TrimSpace`와 JS `trim`의 차이, 특히 FEFF만 있는 이름을 자동 정규화하거나 빈 이름으로 넘기지 않는다. JS 기준에서 유효한 문자열은 그대로 보존하고 그렇지 않으면 이 새 준비 경계에서 오류로 반환한다. 이는 작은 projection 필드 검사이며 별도의 전체 행동 validator나 기존 작성/플레이의 의미 변경은 아니다.
+
+생성한 identity와 declaration 입력 각각 compact UTF-8 JSON32MiB를 적용한다. 기존 선택 level의 객체·prototype·program·node와 선언 한도, bounded metadata 순회, effective signal4,096개/context·전체65,536개 및 alias를 포함한 implicit 배열4,128개 한도를 따른다. program input 별칭은 effective local 이름 개수에서 제외하며 명시/implicit 겹침은 한 번 센다. JSON 바이트 계산은 HTML·line-separator escaping 차이로 JS 소비자와 달라지지 않아야 한다. 새 runtime session·visit epoch·mesh bake를 만들거나 실제 `seedRuntimeVisit`을 호출해 실행 상태를 준비하지 않는다.
+
+기존 private envelope2/3만 지원한다. UI envelope3 안의 world1/2 또는 nil에서 실제로 내보낸 빈 world는 해당 선언 그대로 투영하며 version 승격·새 규칙·초기화를 합성하지 않는다. private envelope가 없는 구형 compile은 기존 미지원 오류를 반환한다. file15 identity/saveEnabled 및 UI13 실행·내보내기 제한은 그대로이며 metadata 준비와 CPU helper 검증이 admission을 열지 않는다.
+
+같은 변경되지 않은 raw에서 서로 다른 level을 따로 준비한 결과를 호출자가 모을 수는 있다. 이때 contentHash가 같고 level ID가 고유하며 각 level의 실제 catalogHash가 유지되는지 확인하고, 합친 결과에 기존 전체 level·바이트·signal 예산과 JS basis 검증을 적용해야 한다. 선택 level 두 개를 합치는 검사는 자동 all-level 준비·방문 이력 전달·현재 상태 동시 캡처를 구현했다는 뜻이 아니다. 배포의 prefab 필터링으로 program 번호/catalog가 달라질 수 있으므로 원본 contentHash만으로 다른 compile의 ordinal을 재사용하지 않는다.
+
+이 단계는 수동으로 선언/hash를 다시 적던 준비 경로를 실제 원본 컴파일에 연결한다. 서명·승인된 현재 프로젝트의 진위, 원본/실제 배포 catalog transport, 전체 방문 generation history와 global/visited/active 상태, continuation/타이머/queue/물리/UI inventory, 확정 틱 캡처, 새 VM/resources 준비와 원자적 교체, 슬롯/앱 재시작은 후속이다. 특히 현재 visit 경로가 삭제 이력을 전달하지 않아 미확인 prefix가 생기는 문제를 이 projection으로 해결했다고 표시하지 않는다. PROJECT-04와 전체103개 로드맵 완료 기준 및 GUI/GPU 인수는 유지한다.

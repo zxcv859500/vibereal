@@ -1,0 +1,384 @@
+{
+  "status": "APPROVED_FINAL_CODE_DOCS_AND_TARGETED_EVIDENCE",
+  "reviewer": "/root/roadmap_next",
+  "reviewed_at_utc": "2026-12-03T06:10:33.136429+00:00",
+  "base_commit": "2d5d4b185a423e5606b7a074680cec906fa8bed7",
+  "findings": [],
+  "resolved_document_finding": {
+    "issue": "Contract said caller did not provide levelId although levelID is an API argument.",
+    "resolution": "Both copies now say caller supplies selection levelID, which is checked against the fresh compile, but does not supply contentHash/catalogHash.",
+    "post_archive_record": {
+      "path": "final-doc-correction.json",
+      "bytes": 901,
+      "sha256": "518988929b7f4d000a35f32a2bea0a8316fa369ccc20460c52bda48a30547033"
+    },
+    "fixed_archive_preserved": true,
+    "archived_docs_update_result": "Accurate initial script/draft-time hashes; final current hashes are recorded below."
+  },
+  "source_inputs": [
+    {
+      "path": "internal/studio/savegame_basis_inputs.go",
+      "bytes": 16379,
+      "sha256": "4c53ff61e60108d4935d18ccfbdb32ef5cb50da5feaf50085865a8525402407b"
+    },
+    {
+      "path": "internal/studio/savegame_basis_inputs_test.go",
+      "bytes": 28089,
+      "sha256": "1e473b7e33e1f032d4117581fb629f111f2771c5b5695c4905a8c0ae6393c31b"
+    },
+    {
+      "path": "internal/studio/savegame_basis_inputs_vm_test.go",
+      "bytes": 7131,
+      "sha256": "9bee19fdda989f82ea023b0e5ae201b2576abb68526e23f0cc8480d3eb62f2a9"
+    },
+    {
+      "path": "web/runtime/checkpoint_identity.js",
+      "bytes": 33127,
+      "sha256": "175c41ee8250c79f6599aea6d04fe26fa77505bc70501e37873d8810a1184b58"
+    }
+  ],
+  "documents": [
+    {
+      "path": "docs/SAVEGAME-CONTRACT.ko.md",
+      "bytes": 72225,
+      "sha256": "e3bbd7a8e2183c50bf06e89c115afc52e9f16378fe21dff1913b316ea00b2de7"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "bytes": 72225,
+      "sha256": "e3bbd7a8e2183c50bf06e89c115afc52e9f16378fe21dff1913b316ea00b2de7"
+    },
+    {
+      "path": "docs/ROADMAP.ko.md",
+      "bytes": 236201,
+      "sha256": "86aa7efa199902b61c11aa833076b27a92883db5ec1beaebd57a88ca40fd5c8a"
+    },
+    {
+      "path": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "bytes": 238366,
+      "sha256": "0c019d0114434b49e4115141cfbc46694a6cd3bbd945bccc2a31264f60c53369"
+    },
+    {
+      "path": "docs/REMAINING-WORK.ko.md",
+      "bytes": 76563,
+      "sha256": "6cae6d73624ab5d1142c749777ba92ae84cc4deb7171735ea3e4009f975994c2"
+    },
+    {
+      "path": "docs/CLOUD-MIGRATION.ko.md",
+      "bytes": 12480,
+      "sha256": "39ad820cf692d61f68ef1713a7ec6d99f39dc5c028c405b21012918cfd25d21c"
+    },
+    {
+      "path": "docs/CLOUD-HANDOFF.ko.md",
+      "bytes": 32789,
+      "sha256": "410c2bbddeffcdaa20607297774a9236ec0b6b8f1d81f0ee85045d4baa955b8d"
+    },
+    {
+      "path": "docs/CODE-REVIEW.ko.md",
+      "bytes": 199338,
+      "sha256": "b019c5d165048f8467144d053accc4508061f76d2a2fbc883fbee9fe03bfd954"
+    },
+    {
+      "path": "docs/PLAN-REVIEW.ko.md",
+      "bytes": 197316,
+      "sha256": "d14b7626dc3440e4d49666c7f6d339c11b492d191802a83faca35b6ad9cffd63"
+    }
+  ],
+  "contract_copies_identical": true,
+  "roadmap_full_rows": {
+    "docs/ROADMAP.ko.md": {
+      "rows": 103,
+      "statuses": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      },
+      "full_rows_identical_to_base": true
+    },
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md": {
+      "rows": 103,
+      "statuses": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      },
+      "full_rows_identical_to_base": true
+    },
+    "docs/REMAINING-WORK.ko.md": {
+      "rows": 103,
+      "statuses": {
+        "구현 후 검증 중": 3,
+        "진행 중": 18,
+        "대기": 82
+      },
+      "full_rows_identical_to_base": true
+    }
+  },
+  "changed_local_links": [
+    {
+      "document": "docs/ROADMAP.ko.md",
+      "target": "verification/savegame-basis-20261203/summary.json"
+    },
+    {
+      "document": "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "target": "../../../../docs/verification/savegame-basis-20261203/summary.json"
+    },
+    {
+      "document": "docs/REMAINING-WORK.ko.md",
+      "target": "verification/savegame-basis-20261203/summary.json"
+    },
+    {
+      "document": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#후속-구현--원본-컴파일과-기준-자료"
+    },
+    {
+      "document": "docs/CLOUD-MIGRATION.ko.md",
+      "target": "CLOUD-HANDOFF.ko.md#직전-구현--변수-값과-참조-후보"
+    },
+    {
+      "document": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-basis-20261203/summary.json"
+    },
+    {
+      "document": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-values-20261203/summary.json"
+    },
+    {
+      "document": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-captured-20261203/summary.json"
+    },
+    {
+      "document": "docs/CLOUD-HANDOFF.ko.md",
+      "target": "verification/savegame-captured-20261203/final-run.json"
+    },
+    {
+      "document": "docs/CODE-REVIEW.ko.md",
+      "target": "verification/savegame-basis-20261203/summary.json"
+    },
+    {
+      "document": "docs/CODE-REVIEW.ko.md",
+      "target": "verification/savegame-captured-20261203/final-run.json"
+    },
+    {
+      "document": "docs/PLAN-REVIEW.ko.md",
+      "target": "verification/savegame-basis-20261203/summary.json"
+    },
+    {
+      "document": "docs/PLAN-REVIEW.ko.md",
+      "target": "verification/savegame-captured-20261203/final-run.json"
+    }
+  ],
+  "existing_stage": {
+    "base_files": 689,
+    "unchanged": 687,
+    "changed_only": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md"
+    ],
+    "new_go_files": [
+      "build/workspaces/game-ui/internal/studio/savegame_basis_inputs.go",
+      "build/workspaces/game-ui/internal/studio/savegame_basis_inputs_test.go",
+      "build/workspaces/game-ui/internal/studio/savegame_basis_inputs_vm_test.go"
+    ],
+    "baseline_exact_git_blobs_modes_and_NUL_path_inventory": true,
+    "runtime_JS_and_all_existing_Node_tests_unchanged": true
+  },
+  "evidence_archive": {
+    "path": "docs/verification/savegame-basis-20261203/targeted-evidence.tar.gz",
+    "bytes": 270310,
+    "sha256": "5cc6c3a432734ace4eda2833dc74169be18b9e6542660f37fb80d2229a06d6a2",
+    "members": 67,
+    "hashed_members": 66,
+    "all_archive_members_match_manifest": true,
+    "external_files_match_except_recorded_later_planning_report": true,
+    "post_archive_external_report_updates": [
+      {
+        "path": "test-design-report.json",
+        "archived": {
+          "path": "test-design-report.json",
+          "bytes": 7995,
+          "sha256": "359407e055797dfb64fb4305c9d29541315720b7c49563424aa9e6734d698b8a"
+        },
+        "current": {
+          "bytes": 10624,
+          "sha256": "6f2a7a1cff208bf4ddc9647d53889ac617193fb02ac6fa597753c983008a22db"
+        },
+        "classification": "Post-archive planning report supplements v2 fixture diagnostics and corrects UI explicit-vs-implicit wording. Historical archived copy retained; final FIXED fixture classification/code review and final input hashes govern current approval."
+      }
+    ]
+  },
+  "summary_at_review": {
+    "path": "docs/verification/savegame-basis-20261203/summary.json",
+    "bytes": 5401,
+    "sha256": "4ac3e8e18692d304911694067ba651906bc2de311335a2648b962282d588d47d",
+    "status": "TARGETED_PASS_FINAL_REVIEW_PENDING_FULL_CI_PENDING",
+    "note": "Collection-time final-review pending will be resolved by this separate report; full CI remains pending for this new source."
+  },
+  "raw_runs": {
+    "go-normal-v1": {
+      "counts": {
+        "pass": 81,
+        "fail": 5,
+        "skip": 0
+      },
+      "package_statuses": {
+        "vibereal.studio/editor/internal/studio": "fail"
+      },
+      "matched_run_terminal_events": 86,
+      "actual_compiled_Goja": "pass",
+      "log_manifest": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v1.stdout.log",
+          "bytes": 89300,
+          "sha256": "0fafae1e7d91dbb1fdc704228e8ed2dfa3a880cb0d059e066dbe46692acff7bd"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-normal-v2": {
+      "counts": {
+        "pass": 81,
+        "fail": 5,
+        "skip": 0
+      },
+      "package_statuses": {
+        "vibereal.studio/editor/internal/studio": "fail"
+      },
+      "matched_run_terminal_events": 86,
+      "actual_compiled_Goja": "pass",
+      "log_manifest": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v2.stdout.log",
+          "bytes": 89447,
+          "sha256": "42ee223845dbab8d7a63bf2011eb8c90a66b86adeb61dd7087916a8167e9d54f"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v2.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-normal-v3": {
+      "counts": {
+        "pass": 86,
+        "fail": 0,
+        "skip": 0
+      },
+      "package_statuses": {
+        "vibereal.studio/editor/internal/studio": "pass"
+      },
+      "matched_run_terminal_events": 86,
+      "actual_compiled_Goja": "pass",
+      "log_manifest": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v3.stdout.log",
+          "bytes": 87866,
+          "sha256": "7c13f2f6fc96a0befe13dd32bd59da1f1209b8efabaa1066c60b690c7c3f182a"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-normal-v3.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-race-v1": {
+      "counts": {
+        "pass": 86,
+        "fail": 0,
+        "skip": 0
+      },
+      "package_statuses": {
+        "vibereal.studio/editor/internal/studio": "pass"
+      },
+      "matched_run_terminal_events": 86,
+      "actual_compiled_Goja": "pass",
+      "log_manifest": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-race-v1.stdout.log",
+          "bytes": 87930,
+          "sha256": "6fea2ddbacff01d45674658d7fdf3a68ebf5d7acc0e10aa44acb3f7e6cfdd405"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-race-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-gameplayer-v1": {
+      "counts": {
+        "pass": 86,
+        "fail": 0,
+        "skip": 0
+      },
+      "package_statuses": {
+        "vibereal.studio/editor/internal/studio": "pass"
+      },
+      "matched_run_terminal_events": 86,
+      "actual_compiled_Goja": "pass",
+      "log_manifest": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-gameplayer-v1.stdout.log",
+          "bytes": 87872,
+          "sha256": "c907b09ef3a8a1a2d8058c6a6e30916441d898700118e0d1f9528b4fb94d4fc6"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-basis-20261203/checks/go-gameplayer-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-vet-v1": {
+      "status": "PASS",
+      "exit_code": 0,
+      "empty_streams": true
+    }
+  },
+  "test_inventory": {
+    "preserved_existing_runtime_tests": 60,
+    "new_basis_tests_and_subtests": 26,
+    "same_86_names_and_success_statuses_in_three_final_modes": true,
+    "previous_runtime_names_compared_to_exact_prior_PR6_full_CI": true,
+    "Node_not_run_this_change": true,
+    "Node471_is_prior_PR8_evidence_only": true
+  },
+  "fixture_classification": "Four invalid new test inputs corrected; unchanged producer and Goja fixture through all iterations. Failed input copies/logs retained. See reviewed code-review.json and FIXED fixture-corrections.json.",
+  "prior_PR6_copy_manifest": [
+    {
+      "path": "docs/verification/savegame-captured-20261203/final-run.json",
+      "bytes": 103501,
+      "sha256": "8365ac956fb77c508d8a8b74a5e2194c72ea8c97ec45b590de45449c8f8f3b36"
+    },
+    {
+      "path": "docs/verification/savegame-captured-20261203/final-run-evidence.tar.gz",
+      "bytes": 892386,
+      "sha256": "b6e1ce7b0dde511c4ef93dcc5b3ac7936c221b3eb1a541d60a01a28b5fdda011"
+    },
+    {
+      "path": "docs/verification/savegame-captured-20261203/SHA256SUMS-final.txt",
+      "bytes": 173,
+      "sha256": "c55b38a3ae5a90f580944126fb47309a0058815d629ef7126b32dec3123f7dd7"
+    },
+    {
+      "path": "docs/verification/savegame-captured-20261203/archive-independent-review.json",
+      "bytes": 12606,
+      "sha256": "c419830578ef61abe7a4a7ab802ff67988195600e5084757f3aa50e716075a84"
+    }
+  ],
+  "prior_CI_scope": "Exact787f4f569978d06cb76ad794e6c741dabb2551d6/run47040467269 only; no later source CI inference. Its four copied files match previously independently reviewed originals.",
+  "approved_scope": [
+    "Selected-level fresh original compile to identity/declaration projection only, emitted selected catalog and effective static declarations, trusted compile relationship rather than source authenticity.",
+    "Real two-level Goja helper validation is independently selected worlds and candidate preparation, not portal revisit, complete checkpoint, restore, durability or app restart.",
+    "Legacy private envelope2/3 support and file15/UI13 rejection unchanged. Overall103 roadmap items/PROJECT-04 incomplete and overall goal ACTIVE.",
+    "Current full remote CI, actual GUI/GPU/platform acceptance, visited histories, all typed continuation/physics/UI state, VM/resource atomic swap, slot/player and deployment transport remain outside completed scope."
+  ],
+  "next_priority": "Visited generation-history lifecycle, then full checkpoint inventory/capture, fresh VM/resource atomic swap and real two-level save/exit/resume/export acceptance.",
+  "review_method": "Read source/docs/Git blobs and independently recounted preserved event logs and SHA256 manifests only. No tests/Go/product binaries/network CI polls/repo edits/Git mutations executed."
+}

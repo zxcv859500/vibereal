@@ -1,5 +1,13 @@
 # 코드 리뷰 기록
 
+## 실제 컴파일에서 identity·선언 입력 준비 · 2026년 12월 3일
+
+새 host 내부 API의 한 번짜리 원본 준비와 content/catalog 결부, 실제 seed prefix ID·전체 Object 동등성, controller·root-first program/forward parent 순서, static placement·override·제거 결과를 독립 검토했다. 작성용 action union으로 lowered body를 다시 해석하지 않고 작은 compiled read view를 사용한다. implicit 신호는 실제 behavior의 rules/functions 범위를 따르며 shared/UI는 합치지 않는다. parent pointer·options 사본, 필수 빈 배열, JS 공백/Unicode 차이와 compact UTF-8 byte 예산을 확인했다. 추가 제품 결함은 발견하지 않았다.
+
+앞선 일반 검사 두 차례에서 새 unit fixture의 components 누락·공용 함수 emit, 같은 레벨 포탈·UI 공개 신호 조건 위반이 각각 하위/부모 실패5개를 만들었다. 두 실패의 원입력과 로그를 보존하고 fixture만 정정한 뒤 같은 명령이 통과했다. producer bytes는 같으며 실제 컴파일 Goja 검사는 첫 실행부터 통과했다. [대상 일반·race·gameplayer 각86개·studio vet·실제 두 레벨 Goja와 독립 검토](verification/savegame-basis-20261203/summary.json)를 보존한다. Node 로컬 재실행은 없고471개 결과는 이전 PR8 근거다. 현재 변경의 전체 원격 CI·GUI/GPU·VM/슬롯 인수는 별도다.
+
+이전 PR6 `787f4f5`의 [전체 CI와 독립 아카이브 검증](verification/savegame-captured-20261203/final-run.json)도 정확한 소스·패키지 범위로 마감했다. 이후 변경이나 전체 저장/재개 완료로 확대하지 않는다.
+
 ## 선언에 따른 변수 값과 actor 참조 검증 · 2026년 12월 3일
 
 별도 검토자가 기존 브랜드·프로그램 소유자 검사의 private helper 공유와 이전 API 유지, 신뢰된 canonical key에서의 정확한 변수 목록, generation0 seed와 program node ordinal의 생존 대조, 타입·선택지·actor 참조 정책과 동결 사본을 검토했다. scalar는 기존 런타임의 빈/공백·160 code point·숫자 범위·unpaired code unit 의미를 유지하며 일반 문자열은 치환하지 않는다. 추가 제품 결함은 발견하지 않았다. 최초 실제 Goja fixture의 seed/prototype 이름 불일치는 제품의 기존 출처 검사가 정상 거절한 것으로 구분하고, fixture 정정 후 같은 검사가 통과한 근거를 보존했다. [전체 Node471·Goja 각4·vet·원입력과 독립 검토](verification/savegame-values-20261203/summary.json).
