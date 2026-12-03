@@ -2,7 +2,17 @@
 
 2026-12-02. 초기 인계 보고와 이후 Cloud 작업의 직접 검증을 구분한다. 「사용자가 전달한 결과」는 로컬 정리 담당자가 재실행하거나 원로그를 직접 검토한 결과가 아니다.
 
-## 최신 Cloud 작업 상태 · 2026-12-02
+## 최신 Cloud 작업 상태 · 2026-12-03
+
+`3842fd8`에서 별도 `codex/savegame-origin-map` 브랜치를 만들어 PROJECT-04의 작성 출처 대응 기반을 구현했다. 개발 위치와 Cloud-only 원칙은 그대로다. 같은 원본 raw의 엄격한 지문·선택 레벨 컴파일 결과·호스트 출처 대응을 함께 만들며 기존 출력·wire·파일15/UI13 실행 제한을 유지한다. 실제 슬롯/호스트 호출이나 전체 checkpoint 복원은 아직 연결하지 않았다.
+
+수정 전16개 컴파일 기준과 비교한 관련 일반/race/gameplayer는 각각293개 통과·실패/skip0이며 studio vet도 통과했다. 반환 메시 배열 공유를 독립 리뷰에서 발견해 실제 실패를 보존한 뒤 분리했고 코드·기획 검토를 마쳤다. [대상 검증 원문·입력 해시·검토](verification/savegame-origin-20261203/summary.json)를 따른다. 제품 commit `8ec5f1f`의 [같은 소스 전체 CI](https://github.com/zxcv859500/vibereal/actions/runs/47011255512)에서 원격 Mac 패키징·CPU 인수와 실제 Windows x64 CPU 검사를 통과했다. Linux 일반/race는 각각 2,244개 통과·실패0·건너뜀4, gameplayer는 2,235개 통과·실패0·건너뜀8을 확인했다. vet·Node376개·Python68개도 통과했고 데이터 경쟁·timeout은 없었다. [최종 원로그·검증 기록](verification/savegame-origin-20261203/final-run.json)을 별도로 보존한다. 초안 [PR #2](https://github.com/zxcv859500/vibereal/pull/2)는 기존 PR #1 위에 이번 변경만 분리했다.
+
+원본 artifact ZIP 네 개의 GitHub digest와 원로그를 확인하고 QA 패키지 680개 파일을 별도 경로에 복원했다. 원본 빌드 입력 642개의 내용 해시를 개발 소스와 대조했다. 새 출처 API의 직접 검사는 Linux 세 모드에서 수행했으며 Mac/Windows는 빌드·기존 선택 경로의 CPU 인수 범위다. Windows ARM64는 컴파일·정적 검사이며 GUI/GPU·전체 기기 인수와 구분한다.
+
+다음 연결은 UI dispatch의 작성 screen/node 식별자 전달, 동적 생성 세대/삭제 참조와 호출·작업 상태, 확정 틱의 전체 checkpoint 및 새 VM 후보 복원이다. 작성 출처 표만으로 전체 저장/이어 하기를 완료 처리하지 않는다. 기존103개 상태와 GUI/GPU·지원 기기·공식 배포 인수는 유지한다.
+
+## 직전 Cloud 작업 상태 · 2026-12-02
 
 개발 원본은 `/workspace/vibereal/build/workspaces/game-ui`이고 최신 main `3ed447d`를 반영했다. 사용자 Mac 사본·파일·캐시 없이 Cloud에서 의존성을 확인하고, 최초 테스트 실패를 재현·수정한 뒤 콘텐츠 지문 v1 기반을 구현했다. 현재 제품 변경 commit은 `60c3863`이며 [최종 같은 소스 QA 실행](https://github.com/zxcv859500/vibereal/actions/runs/46801037430)의 네 작업이 모두 성공했다. Linux 일반/race 각각 통과2,184·실패0·건너뜀4, gameplayer 통과2,175·실패0·건너뜀8이며 vet·Node376개·Python68개도 통과했다. 데이터 경쟁·패키지 timeout은 없었다. [최종 실행·원로그·해시](verification/cloud-native-20261202/final-run.json)를 보존한다. Mac33개와 실제 CLI34건·출시 설정8건·스트림3건·UI13 거절3건, Windows x64 세이브172개·호스트3개 검사군·CLI33건·스트림3건이 통과했다. Windows ARM64는 컴파일·정적 검증 범위다.
 

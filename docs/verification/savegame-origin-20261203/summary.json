@@ -1,0 +1,123 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "roadmap_id": "PROJECT-04",
+  "baseline_commit": "3842fd8e5dde72f3538bcf5b3ce38ace58f672c9",
+  "branch": "codex/savegame-origin-map",
+  "entrypoint": "compileSavegameRuntime(raw, levelID)",
+  "product_inputs": {
+    "build/workspaces/game-ui/internal/studio/savegame_runtime.go": "1e2b52abff22255c76b3ab55f47a211228ce7ebace671f7af0d5c395d634296c",
+    "build/workspaces/game-ui/internal/studio/savegame_runtime_test.go": "42f1a769ed09d0a9e97274f3b735f1da4166be5e62afd3d8a93bcd903b74d613",
+    "build/workspaces/game-ui/internal/studio/runtime_compile.go": "bdd88e9ca8940f72c35883f6442b68705943d98bf4475f37c029ad1af9f664ee",
+    "build/workspaces/game-ui/internal/studio/savegame_runtime_parity_test.go": "21fba8c5a6c21d6baa8982b8b714bbc8fdcd0bc37fef95df2802f2ed326f612b"
+  },
+  "toolchain": {
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "Python 3.12.14",
+    "go_cache": "/home/agent/.cache/go-build",
+    "go_module_cache": "/home/agent/go/pkg/mod"
+  },
+  "test_scope": "Origin preparation and prior content fingerprint, authoring lifecycle, prefab resolution, UI compilation/Goja and playback validation; parent and subtest events included.",
+  "go": {
+    "source-normal-v3": {
+      "pass": 293,
+      "fail": 0,
+      "skip": 0,
+      "top_level": 50,
+      "input_hashes_unchanged": true,
+      "source_logs_verified": true,
+      "elapsed_seconds": 9.385
+    },
+    "source-race-v1": {
+      "pass": 293,
+      "fail": 0,
+      "skip": 0,
+      "top_level": 50,
+      "input_hashes_unchanged": true,
+      "source_logs_verified": true,
+      "elapsed_seconds": 57.328
+    },
+    "source-gameplayer-v1": {
+      "pass": 293,
+      "fail": 0,
+      "skip": 0,
+      "top_level": 50,
+      "input_hashes_unchanged": true,
+      "source_logs_verified": true,
+      "elapsed_seconds": 8.935
+    }
+  },
+  "vet": {
+    "package": "./internal/studio",
+    "status": "PASS",
+    "exit_code": 0
+  },
+  "new_origin_and_parity_test_events": 60,
+  "baseline_parity": {
+    "fixture_count": 16,
+    "test_events_per_mode": 17,
+    "all_four_component_hashes_match": true,
+    "baseline_and_final_evidence": "parity-root-recount.json"
+  },
+  "earlier_attempts": [
+    {
+      "name": "parity-baseline-capture-v1",
+      "status": "INTENTIONAL_MISSING_GOLDEN_FAILURE",
+      "failed_test_events": 17,
+      "meaning": "Fixtures compiled and emitted baseline hashes; empty expected goldens intentionally prevented a success claim."
+    },
+    {
+      "name": "source-normal-v1",
+      "status": "FAIL",
+      "failed_test_events": 5,
+      "meaning": "New test fixtures had invalid empty function/legacy/branch data; existing compiler/parity tests passed."
+    },
+    {
+      "name": "source-asset-alias-red",
+      "status": "FAIL",
+      "failed_test_events": 5,
+      "meaning": "Four actual asset mutation directions reproduced the optional API alias defect, plus parent failure. Exact red input sources reconstructed and hash verified."
+    },
+    {
+      "name": "source-normal-v2",
+      "status": "FAIL",
+      "failed_test_events": 1,
+      "meaning": "New schema-difference test changed a token not present after writer promotion; corrected actual token and added a mutation guard."
+    }
+  ],
+  "review": {
+    "code": "code-review.json",
+    "independent_test_evidence": "targeted-independent-review.json",
+    "plan": "plan-final-review.json",
+    "status": "APPROVED"
+  },
+  "preservation": {
+    "status": "PASS",
+    "baseline_commit": "3842fd8e5dde72f3538bcf5b3ce38ace58f672c9",
+    "baseline_tracked_product_files_checked": 675,
+    "modified_existing_product_files": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "build/workspaces/game-ui/internal/studio/runtime_compile.go"
+    ],
+    "existing_resources_and_other_product_files_preserved": true,
+    "new_product_files": [
+      "build/workspaces/game-ui/internal/studio/savegame_runtime.go",
+      "build/workspaces/game-ui/internal/studio/savegame_runtime_test.go",
+      "build/workspaces/game-ui/internal/studio/savegame_runtime_parity_test.go"
+    ],
+    "scope": "Product source changes restricted to optional compiler collection and three new Go files; two stage docs changed. Prior included native resources and other tracked inputs are unchanged."
+  },
+  "limitations": [
+    "Host preparation metadata only: no whole-engine checkpoint, live generation/call state, slot I/O or restore integration.",
+    "Current file15/UI13 admission, wire, included binaries and official release stay unchanged.",
+    "New optional API requires actual private behavior envelope2/3; ordinary legacy compilation is preserved.",
+    "Only actual emitted declarations/body topology are mapped; runtime variable identity, implicit signal references and scheduler state are not complete checkpoint data.",
+    "GUI/GPU, supported-device acceptance, deployment origin transport and latest full native CI remain separate."
+  ],
+  "archive": "targeted-evidence.tar.gz",
+  "archive_bytes": 211630,
+  "archive_sha256": "7fda904aae40571d240d4e1d66a7cee05a031aa2ee10b531b3531606f48550b3",
+  "archive_files": 70,
+  "manifest": "manifest.json"
+}

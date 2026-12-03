@@ -4,7 +4,9 @@
 
 저장소: https://github.com/zxcv859500/vibereal (비공개).
 
-> **이전 후 최신 상태:** Cloud에서 의존성·원로그를 직접 확인하고 최초 실패 수정과 콘텐츠 지문 v1을 구현했다. 같은 소스의 원격 Mac 패키징·CPU 인수와 실제 Windows x64 검사가 통과했으며 같은 제품 commit `60c3863`의 최종 Linux 일반·gameplayer·race·vet·Node·Python 통합 검사도 통과했다. GUI/GPU·지원 기기 인수와 전체 이어 하기는 계속 남아 있다. 현재 작업은 [Cloud 인계의 최신 상태](CLOUD-HANDOFF.ko.md#최신-cloud-작업-상태--2026-12-02)를 따른다. 아래 로컬 정리·이전 당시 기록은 과거 근거로 보존한다.
+> **2026-12-03 후속 개발:** 원본 지문·컴파일 결과와 작성 출처 대응을 묶는 세이브게임 기반을 추가하고 관련 일반/race/gameplayer 각293개·vet·독립 리뷰를 통과했다. 새 제품 `8ec5f1f`의 원격 Mac 패키징·Windows CPU·Linux 전체 회귀도 통과했으며, 원로그와 남은 연결은 [최신 Cloud 인계](CLOUD-HANDOFF.ko.md#최신-cloud-작업-상태--2026-12-03)를 따른다.
+
+> **12월2일 이전 후 상태:** Cloud에서 의존성·원로그를 직접 확인하고 최초 실패 수정과 콘텐츠 지문 v1을 구현했다. 같은 소스의 원격 Mac 패키징·CPU 인수와 실제 Windows x64 검사가 통과했으며 같은 제품 commit `60c3863`의 최종 Linux 일반·gameplayer·race·vet·Node·Python 통합 검사도 통과했다. GUI/GPU·지원 기기 인수와 전체 이어 하기는 계속 남아 있다. 당시 검증은 [12월2일 Cloud 인계](CLOUD-HANDOFF.ko.md#직전-cloud-작업-상태--2026-12-02)에 보존한다. 아래 로컬 정리·이전 당시 기록은 과거 근거로 보존한다.
 
 ## 현재 개발 원본
 

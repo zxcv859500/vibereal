@@ -1,5 +1,13 @@
 # 코드 리뷰 기록
 
+## 컴파일 출처 대응과 소유권 · 2026년 12월 3일
+
+같은 raw 사본의 엄격한 콘텐츠 지문·프로젝트 검증부터 실제 프로그램/프로토타입 할당, resolver 출처와 override 이후 행동 본문 수집까지 독립 검토했다. 주소의 level/container/kind, 일반/배치/프리팹/공용 함수/UI 소유권과 문법 버전을 분리한다. 원본 콘텐츠 지문·레벨·catalog뿐 아니라 대응 항목과 본문을 수정되지 않은 새 준비 결과와 대조한다. 이것은 슬롯 입력 인증이나 전체 실행 복원이 아니다.
+
+리뷰에서 기존 compiler의 referencedAssets가 메시 배열을 얕게 복사해 새 반환 Project와 Compiled 사이에 공유가 생기는 문제를 찾았다. 네 방향의 vertices/indices 변경에서 부모 포함5개 실패를 보존한 뒤 새 준비 진입점의 반환 경계에서만 깊은 복사했다. 기존 compiler의 출력은 유지한다. 초기 새 검사 fixture의 잘못된 빈 함수/legacy/분기 자료와 원본 버전 치환도 정정하고 최초 실패 기록을 남겼다.
+
+수정 전 `3842fd8`에서 산출한16개 대표 fixture의 digest와 Scene/Behavior/Prototypes/Shared 해시가 수정 후 일반/race/gameplayer에서 모두 일치한다. 관련 검사는 각293개(50부모＋243하위)·실패/skip0이며 studio vet도 통과했다. 새 출처·호환성 검사는 이 중60개다. [원로그·입력·리뷰](verification/savegame-origin-20261203/summary.json)를 보존하며 후속 [같은 소스 전체 CI](verification/savegame-origin-20261203/final-run.json)도 통과했다. Linux 일반/race 각각 2,244개 통과·실패0·건너뜀4, gameplayer 2,235개 통과·실패0·건너뜀8이며 이전 제품의 검사 집합과 새 출처/parity60개 PASS를 원로그에서 대조했다. Mac/Windows 빌드·기존 CPU 경로와 Linux 새 API 직접 검사를 구분하며 GUI/GPU 인수는 남는다.
+
 ## Cloud 최종 통합과 근거 대조 · 2026년 12월 2일
 
 제품 commit `60c3863`의 동일 소스 원격 패키지에서 Mac·Windows CPU 인수와 Linux 전체 회귀를 마쳤다. Linux 일반/race 각각 통과2,184·실패0·건너뜀4, gameplayer 통과2,175·실패0·건너뜀8이며 vet·Node376개·Python68개가 통과했다. [최종 실행·원로그·해시](verification/cloud-native-20261202/final-run.json)를 확인한다.
