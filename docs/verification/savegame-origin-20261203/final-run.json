@@ -1,0 +1,3530 @@
+{
+  "run_url": "https://github.com/zxcv859500/vibereal/actions/runs/47011255512",
+  "source_commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+  "status": "PASS",
+  "scope": "Final product source on actual macOS package/CPU acceptance, Windows x64 CPU acceptance and full Linux normal/gameplayer/race/vet/Node/Python; Windows ARM64 compile/static only.",
+  "macos": {
+    "run_id": 47011255512,
+    "job_id": 143929494531,
+    "commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "status": "PASS",
+    "scope": "macOS package, signatures, all-target artifact checks and actual native CPU/CLI acceptance",
+    "commands": [
+      {
+        "name": "checkout-head",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.007
+      },
+      {
+        "name": "go-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.013
+      },
+      {
+        "name": "python-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.018
+      },
+      {
+        "name": "disk-before",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.011
+      },
+      {
+        "name": "package-release",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 255.546
+      },
+      {
+        "name": "checkout-after",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.917
+      },
+      {
+        "name": "macos-native-go",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 52.37
+      },
+      {
+        "name": "macos-native-export-cli",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 6.965
+      },
+      {
+        "name": "macos-native-release-export",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 17.795
+      },
+      {
+        "name": "macos-native-export-io",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.52
+      },
+      {
+        "name": "macos-game-ui-admission",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.87
+      }
+    ],
+    "command_log_hashes_verified": [
+      "checkout-head.stdout.log",
+      "checkout-head.stderr.log",
+      "go-version.stdout.log",
+      "go-version.stderr.log",
+      "python-version.stdout.log",
+      "python-version.stderr.log",
+      "disk-before.stdout.log",
+      "disk-before.stderr.log",
+      "package-release.stdout.log",
+      "package-release.stderr.log",
+      "checkout-after.stdout.log",
+      "checkout-after.stderr.log",
+      "macos-native-go.stdout.log",
+      "macos-native-go.stderr.log",
+      "macos-native-export-cli.stdout.log",
+      "macos-native-export-cli.stderr.log",
+      "macos-native-release-export.stdout.log",
+      "macos-native-release-export.stderr.log",
+      "macos-native-export-io.stdout.log",
+      "macos-native-export-io.stderr.log",
+      "macos-game-ui-admission.stdout.log",
+      "macos-game-ui-admission.stderr.log"
+    ],
+    "go": {
+      "pass": 33,
+      "fail": 0,
+      "skip": 0
+    },
+    "acceptance": {
+      "cli": {
+        "path": "macos-evidence-text/acceptance/cli/report.json",
+        "result": "PASS_REAL_NATIVE_EXPORT_CLI",
+        "cases": 34,
+        "artifacts": 6,
+        "sha256": "67283b64d7be46f0bea93029c0dc633c6807cf9063469cf445522c3c851df77d"
+      },
+      "release": {
+        "path": "macos-evidence-text/acceptance/release/report.json",
+        "result": "PASS",
+        "cases": 8,
+        "artifacts": 12,
+        "sha256": "004b43cb531dda2819893c0ee607144af5a185e2f2d11e1f7e069ff599090d64"
+      },
+      "cli-io": {
+        "path": "macos-evidence-text/acceptance/cli-io/report.json",
+        "result": "PASS_REAL_NATIVE_EXPORT_CLI_IO",
+        "cases": 3,
+        "artifacts": 0,
+        "sha256": "b2f79a689be2f9c1e0440a2631fa1c2ed3d1bf6bc56e2b319e3f5e637f0f9b2c"
+      },
+      "ui-admission": {
+        "path": "macos-evidence-text/acceptance/ui-admission/report.json",
+        "result": "PASS_PROJECT13_ADMISSION_REAL_EDITOR_AND_TEMPLATE",
+        "cases": 3,
+        "artifacts": 0,
+        "sha256": "0ad2902b3ba48cdd1755b952b9f44f96e03e241d6fb2f8470214b3f7bb989a68"
+      }
+    },
+    "artifact": {
+      "id": 15675960368,
+      "path": "artifacts/native-macos-evidence-plugin.zip",
+      "bytes": 491091659,
+      "sha256": "8de45565422c8e838f8b7f7eb8e8efc4793f5b739ddeb60a12e9383d17bf9e30",
+      "github_digest_matched": true
+    },
+    "raw_job_log": "macos-job-143929494531.log",
+    "limitations": [
+      "No GUI/GPU, supported-device, publisher-signing, notarization or official release claim.",
+      "Windows ARM64 is compile/static verification only."
+    ]
+  },
+  "windows": {
+    "run_id": 47011255512,
+    "job_id": 143932951186,
+    "commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "status": "PASS",
+    "scope": "Actual Windows x64 savegame/host/CLI execution; Windows ARM64 compilation and macOS-produced PE static verification only",
+    "commands": [
+      {
+        "name": "go-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.047
+      },
+      {
+        "name": "python-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "go-mod-download",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 3.484
+      },
+      {
+        "name": "go-mod-verify",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.985
+      },
+      {
+        "name": "windows-savegame",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 28.234
+      },
+      {
+        "name": "windows-savegame-arm64-compile",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 19.266
+      },
+      {
+        "name": "windows-native-pipe",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 20.875
+      },
+      {
+        "name": "windows-levels-pipe",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 8.687
+      },
+      {
+        "name": "windows-desktop-transport",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 10.313
+      },
+      {
+        "name": "windows-native-export-cli",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 10.531
+      },
+      {
+        "name": "windows-native-export-io",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.531
+      }
+    ],
+    "command_log_hashes_verified": [
+      "go-version.stdout.log",
+      "go-version.stderr.log",
+      "python-version.stdout.log",
+      "python-version.stderr.log",
+      "go-mod-download.stdout.log",
+      "go-mod-download.stderr.log",
+      "go-mod-verify.stdout.log",
+      "go-mod-verify.stderr.log",
+      "windows-savegame.stdout.log",
+      "windows-savegame.stderr.log",
+      "windows-savegame-arm64-compile.stdout.log",
+      "windows-savegame-arm64-compile.stderr.log",
+      "windows-native-pipe.stdout.log",
+      "windows-native-pipe.stderr.log",
+      "windows-levels-pipe.stdout.log",
+      "windows-levels-pipe.stderr.log",
+      "windows-desktop-transport.stdout.log",
+      "windows-desktop-transport.stderr.log",
+      "windows-native-export-cli.stdout.log",
+      "windows-native-export-cli.stderr.log",
+      "windows-native-export-io.stdout.log",
+      "windows-native-export-io.stderr.log"
+    ],
+    "savegame": {
+      "pass": 172,
+      "fail": 0,
+      "skip": 0
+    },
+    "acceptance": {
+      "cli": {
+        "path": "windows-evidence-text/acceptance/cli/report.json",
+        "result": "PASS_REAL_NATIVE_EXPORT_CLI",
+        "cases": 33,
+        "artifacts": 6,
+        "sha256": "4ca2c191b2b8d53ff58a5da647716db3994364cdf33a4ddde4d7b4093f6fc3ff"
+      },
+      "cli-io": {
+        "path": "windows-evidence-text/acceptance/cli-io/report.json",
+        "result": "PASS_REAL_NATIVE_EXPORT_CLI_IO",
+        "cases": 3,
+        "artifacts": 0,
+        "sha256": "b3a746cdb9d1fb9fe26db55d41a957dc5e058955a8dea12c2eddf47093fd1996"
+      }
+    },
+    "artifact": {
+      "id": 15674597158,
+      "path": "artifacts/native-windows-evidence-plugin.zip",
+      "bytes": 141730490,
+      "sha256": "3c6483e63eb899f25f376386e4ecce7dd5fe62593789f595d43df704e40602bc",
+      "github_digest_matched": true
+    },
+    "raw_job_log": "windows-job-143932951186.log",
+    "limitations": [
+      "No GUI/GPU, supported-device, publisher-signing, notarization or official release claim.",
+      "Windows ARM64 is compile/static verification only."
+    ]
+  },
+  "linux": {
+    "run_id": 47011255512,
+    "job_id": 143932951364,
+    "commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "status": "PASS",
+    "scope": "Full Linux Go normal/gameplayer/race, vet, Node and Python fixture/contract suites using exact freshly built native package; no actual Mac/Windows GUI/GPU claim",
+    "artifact": {
+      "id": 15678195863,
+      "path": "artifacts/native-linux-evidence-plugin.zip",
+      "bytes": 498153,
+      "sha256": "f3fdaed42e2bfe12e306296d3f744b2830b35c9dec9be43cf9c715430228b25f",
+      "github_digest_matched": true
+    },
+    "raw_job_log": "linux-job-143932951364.log",
+    "command_log_hashes_verified": [
+      "go-version.stdout.log",
+      "go-version.stderr.log",
+      "python-version.stdout.log",
+      "python-version.stderr.log",
+      "node-version.stdout.log",
+      "node-version.stderr.log",
+      "go-mod-download.stdout.log",
+      "go-mod-download.stderr.log",
+      "go-mod-verify.stdout.log",
+      "go-mod-verify.stderr.log",
+      "go-normal.stdout.log",
+      "go-normal.stderr.log",
+      "go-gameplayer.stdout.log",
+      "go-gameplayer.stderr.log",
+      "go-race.stdout.log",
+      "go-race.stderr.log",
+      "go-vet.stdout.log",
+      "go-vet.stderr.log",
+      "node.stdout.log",
+      "node.stderr.log",
+      "python-packaging-workflow.stdout.log",
+      "python-packaging-workflow.stderr.log",
+      "python-windows-version-resources.stdout.log",
+      "python-windows-version-resources.stderr.log",
+      "python-game-ui-package-fixture.stdout.log",
+      "python-game-ui-package-fixture.stderr.log",
+      "python-native-export-cli-fixture.stdout.log",
+      "python-native-export-cli-fixture.stderr.log",
+      "python-native-release-export-fixture.stdout.log",
+      "python-native-release-export-fixture.stderr.log",
+      "python-native-pipe-fixture.stdout.log",
+      "python-native-pipe-fixture.stderr.log",
+      "python-native-pipe-runtime-fixture.stdout.log",
+      "python-native-pipe-runtime-fixture.stderr.log",
+      "python-release-capabilities.stdout.log",
+      "python-release-capabilities.stderr.log"
+    ],
+    "commands": [
+      {
+        "name": "go-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.004
+      },
+      {
+        "name": "python-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.004
+      },
+      {
+        "name": "node-version",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.064
+      },
+      {
+        "name": "go-mod-download",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 1.018
+      },
+      {
+        "name": "go-mod-verify",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.366
+      },
+      {
+        "name": "go-normal",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 203.877
+      },
+      {
+        "name": "go-gameplayer",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 145.464
+      },
+      {
+        "name": "go-race",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 1534.554
+      },
+      {
+        "name": "go-vet",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 7.556
+      },
+      {
+        "name": "node",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 16.44
+      },
+      {
+        "name": "python-packaging-workflow",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 1.066
+      },
+      {
+        "name": "python-windows-version-resources",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.266
+      },
+      {
+        "name": "python-game-ui-package-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.265
+      },
+      {
+        "name": "python-native-export-cli-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.216
+      },
+      {
+        "name": "python-native-release-export-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.866
+      },
+      {
+        "name": "python-native-pipe-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.515
+      },
+      {
+        "name": "python-native-pipe-runtime-fixture",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 0.816
+      },
+      {
+        "name": "python-release-capabilities",
+        "status": "PASS",
+        "exit_code": 0,
+        "elapsed_seconds": 12.426
+      }
+    ],
+    "go": {
+      "normal": {
+        "test_events": {
+          "pass": 2244,
+          "fail": 0,
+          "skip": 4
+        },
+        "package_failures": [],
+        "failures": [],
+        "skips": [
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeReleaseMacCustomIconResourceSeal"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeMacBundleSignature"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeCredentialStore"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestInstalledOllama"
+          }
+        ],
+        "data_race_warning": false,
+        "test_timeout": false,
+        "stdout": "linux-evidence-text/go-normal.stdout.log"
+      },
+      "gameplayer": {
+        "test_events": {
+          "pass": 2235,
+          "fail": 0,
+          "skip": 8
+        },
+        "package_failures": [],
+        "failures": [],
+        "skips": [
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeReleaseMacCustomIconResourceSeal"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeMacArchiveNamesAndContents"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeMacBundleSignature"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeExportTargets/windows-amd64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeExportTargets/windows-arm64"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeExportTargets/macos-universal"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeCredentialStore"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestInstalledOllama"
+          }
+        ],
+        "data_race_warning": false,
+        "test_timeout": false,
+        "stdout": "linux-evidence-text/go-gameplayer.stdout.log"
+      },
+      "race": {
+        "test_events": {
+          "pass": 2244,
+          "fail": 0,
+          "skip": 4
+        },
+        "package_failures": [],
+        "failures": [],
+        "skips": [
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeReleaseMacCustomIconResourceSeal"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeMacBundleSignature"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestNativeCredentialStore"
+          },
+          {
+            "package": "vibereal.studio/editor/internal/studio",
+            "test": "TestInstalledOllama"
+          }
+        ],
+        "data_race_warning": false,
+        "test_timeout": false,
+        "stdout": "linux-evidence-text/go-race.stdout.log"
+      }
+    },
+    "normal_race_terminal_test_sets_equal": true,
+    "node": {
+      "tests": 376,
+      "pass": 376,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "python": {
+      "python-packaging-workflow": {
+        "status": "PASS",
+        "unittest_count": 16
+      },
+      "python-windows-version-resources": {
+        "status": "PASS",
+        "unittest_count": 9
+      },
+      "python-game-ui-package-fixture": {
+        "status": "PASS",
+        "unittest_count": 2
+      },
+      "python-native-export-cli-fixture": {
+        "status": "PASS",
+        "unittest_count": 7
+      },
+      "python-native-release-export-fixture": {
+        "status": "PASS",
+        "unittest_count": 10
+      },
+      "python-native-pipe-fixture": {
+        "status": "PASS",
+        "unittest_count": 4
+      },
+      "python-native-pipe-runtime-fixture": {
+        "status": "PASS",
+        "unittest_count": 4
+      },
+      "python-release-capabilities": {
+        "status": "PASS",
+        "unittest_count": 16
+      }
+    }
+  },
+  "root_independent_recount": {
+    "commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "run_id": 47011255512,
+    "status": "PASS",
+    "platforms": {
+      "macos": {
+        "commands": 11,
+        "verified_logs": 22,
+        "scope": "macOS package, signatures, all-target artifact checks and actual native CPU/CLI acceptance",
+        "command_contract": {
+          "all_argv_cwd_recorded_env_match_approved_driver": true,
+          "python_version": "3.12.10",
+          "approved_python_version": "3.12.10",
+          "python_executable": "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3"
+        },
+        "go": {
+          "counts": {
+            "pass": 33,
+            "fail": 0,
+            "skip": 0
+          },
+          "skips": [],
+          "packages": {
+            "vibereal.studio/editor/internal/studio": "pass",
+            "vibereal.studio/editor/internal/gamebundle": "pass"
+          },
+          "data_race_warning": false,
+          "test_timeout": false
+        },
+        "previous_product_comparison": {
+          "same_test_identity_and_status_set": true,
+          "same_package_set_and_status": true
+        }
+      },
+      "windows": {
+        "commands": 11,
+        "verified_logs": 22,
+        "scope": "Actual Windows x64 savegame/host/CLI execution; Windows ARM64 compilation and macOS-produced PE static verification only",
+        "command_contract": {
+          "all_argv_cwd_recorded_env_match_approved_driver": true,
+          "python_version": "3.12.10",
+          "approved_python_version": "3.12.10",
+          "python_executable": "C:/hostedtoolcache/windows/Python/3.12.10/x64/python.exe"
+        },
+        "go": {
+          "counts": {
+            "pass": 172,
+            "fail": 0,
+            "skip": 0
+          },
+          "skips": [],
+          "packages": {
+            "vibereal.studio/editor/internal/savegame": "pass"
+          },
+          "data_race_warning": false,
+          "test_timeout": false
+        },
+        "previous_product_comparison": {
+          "same_test_identity_and_status_set": true,
+          "same_package_set_and_status": true
+        }
+      },
+      "linux": {
+        "commands": 18,
+        "verified_logs": 36,
+        "scope": "Linux full Go normal/gameplayer/race/vet, full Node suite and Python fixture/contract suites using current native artifacts",
+        "command_contract": {
+          "all_argv_cwd_recorded_env_match_approved_driver": true,
+          "python_version": "3.12.16",
+          "approved_python_version": "3.12.16",
+          "python_executable": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python3"
+        },
+        "go": {
+          "normal": {
+            "counts": {
+              "pass": 2244,
+              "fail": 0,
+              "skip": 4
+            },
+            "skips": [
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestInstalledOllama"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeCredentialStore"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeMacBundleSignature"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeReleaseMacCustomIconResourceSeal"
+              }
+            ],
+            "packages": {
+              "vibereal.studio/editor": "skip",
+              "vibereal.studio/editor/internal/enginechild": "pass",
+              "vibereal.studio/editor/internal/enginehost": "pass",
+              "vibereal.studio/editor/internal/enginewire": "pass",
+              "vibereal.studio/editor/internal/gamebundle": "pass",
+              "vibereal.studio/editor/internal/gameidentity": "pass",
+              "vibereal.studio/editor/internal/gamerelease": "pass",
+              "vibereal.studio/editor/internal/gameuipng": "skip",
+              "vibereal.studio/editor/internal/savegame": "pass",
+              "vibereal.studio/editor/internal/studio": "pass",
+              "vibereal.studio/editor/native/bin": "skip",
+              "vibereal.studio/editor/tools/release_contract": "pass"
+            },
+            "data_race_warning": false,
+            "test_timeout": false
+          },
+          "gameplayer": {
+            "counts": {
+              "pass": 2235,
+              "fail": 0,
+              "skip": 8
+            },
+            "skips": [
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestInstalledOllama"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeCredentialStore"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeExportTargets/macos-universal"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeExportTargets/windows-amd64"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeExportTargets/windows-arm64"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeMacArchiveNamesAndContents"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeMacBundleSignature"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeReleaseMacCustomIconResourceSeal"
+              }
+            ],
+            "packages": {
+              "vibereal.studio/editor": "skip",
+              "vibereal.studio/editor/internal/enginechild": "pass",
+              "vibereal.studio/editor/internal/enginehost": "pass",
+              "vibereal.studio/editor/internal/enginewire": "pass",
+              "vibereal.studio/editor/internal/gamebundle": "pass",
+              "vibereal.studio/editor/internal/gameidentity": "pass",
+              "vibereal.studio/editor/internal/gamerelease": "pass",
+              "vibereal.studio/editor/internal/gameuipng": "skip",
+              "vibereal.studio/editor/internal/savegame": "pass",
+              "vibereal.studio/editor/internal/studio": "pass",
+              "vibereal.studio/editor/native/bin": "skip",
+              "vibereal.studio/editor/tools/release_contract": "pass"
+            },
+            "data_race_warning": false,
+            "test_timeout": false
+          },
+          "race": {
+            "counts": {
+              "pass": 2244,
+              "fail": 0,
+              "skip": 4
+            },
+            "skips": [
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestInstalledOllama"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeCredentialStore"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeMacBundleSignature"
+              },
+              {
+                "package": "vibereal.studio/editor/internal/studio",
+                "test": "TestNativeReleaseMacCustomIconResourceSeal"
+              }
+            ],
+            "packages": {
+              "vibereal.studio/editor": "skip",
+              "vibereal.studio/editor/internal/enginechild": "pass",
+              "vibereal.studio/editor/internal/enginehost": "pass",
+              "vibereal.studio/editor/internal/enginewire": "pass",
+              "vibereal.studio/editor/internal/gamebundle": "pass",
+              "vibereal.studio/editor/internal/gameidentity": "pass",
+              "vibereal.studio/editor/internal/gamerelease": "pass",
+              "vibereal.studio/editor/internal/gameuipng": "skip",
+              "vibereal.studio/editor/internal/savegame": "pass",
+              "vibereal.studio/editor/internal/studio": "pass",
+              "vibereal.studio/editor/native/bin": "skip",
+              "vibereal.studio/editor/tools/release_contract": "pass"
+            },
+            "data_race_warning": false,
+            "test_timeout": false
+          }
+        },
+        "node_summary": {
+          "tests": 376,
+          "pass": 376,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "python_summary": {
+          "python-packaging-workflow": {
+            "tests": 16,
+            "status": "OK"
+          },
+          "python-windows-version-resources": {
+            "tests": 9,
+            "status": "OK"
+          },
+          "python-game-ui-package-fixture": {
+            "tests": 2,
+            "status": "OK"
+          },
+          "python-native-export-cli-fixture": {
+            "tests": 7,
+            "status": "OK"
+          },
+          "python-native-release-export-fixture": {
+            "tests": 10,
+            "status": "OK"
+          },
+          "python-native-pipe-fixture": {
+            "tests": 4,
+            "status": "OK"
+          },
+          "python-native-pipe-runtime-fixture": {
+            "tests": 4,
+            "status": "OK"
+          },
+          "python-release-capabilities": {
+            "tests": 16,
+            "status": "OK"
+          }
+        },
+        "previous_product_comparison": {
+          "normal_reference_sha256": "79aa8b10df61088ee12bbbb0694c0633495ad12a8d0ad439e6b18b8d89a19314",
+          "normal": {
+            "added_origin_and_parity_test_events": 60,
+            "removed": [],
+            "changed_status": []
+          },
+          "gameplayer_reference_sha256": "537f2d5cab9b0d5128748e57afa49c4e20247ef19dd135952615c6f034fc6fd4",
+          "gameplayer": {
+            "added_origin_and_parity_test_events": 60,
+            "removed": [],
+            "changed_status": []
+          },
+          "race_reference_sha256": "3e5bd4a166e28f9aef126ed6cae03ef9b2e3571d8d0b81d05bcc511c6383a1dd",
+          "race": {
+            "added_origin_and_parity_test_events": 60,
+            "removed": [],
+            "changed_status": []
+          }
+        }
+      }
+    },
+    "driver_git_blob_identity": {
+      "60c38635236f3e8d4124cebdcf2a83b3970f8b41": {
+        "git_blob": "33bb723fcef6754909928dbdbeadd6e32a6ac365",
+        "sha256": "80520ca87b1e2c3639d87415e063eb3e2a738724eacbf8cace620ad820572d97"
+      },
+      "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462": {
+        "git_blob": "33bb723fcef6754909928dbdbeadd6e32a6ac365",
+        "sha256": "80520ca87b1e2c3639d87415e063eb3e2a738724eacbf8cace620ad820572d97"
+      }
+    },
+    "approved_references": {
+      "baseline_manifest_sha256": "76d7d30e9b4613de4be6ba2fbc7db201c1df15d79d13c32bc7640637f7b5207d",
+      "targeted_review_sha256": "49eea03aeea9471e04879e3dd7356fab9361699e6bc99cbfc66617904c1c0dde",
+      "targeted_source_matches_ci_commit": true
+    },
+    "external_archive_gate_required": [
+      "GitHub run/job/artifact identity and completion",
+      "Original artifact ZIP hashes and extracted byte correspondence",
+      "Source package correspondence recalculation; current report is consumed as an external result"
+    ],
+    "cloud_source_input_contents_verified": 642
+  },
+  "package_restore": {
+    "commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "qa_version": "1.18.1",
+    "qa_build": "20",
+    "file_count": 680,
+    "restored_package": "/workspace/vibereal-savegame-origin-20261203/ci/run-47011255512/package",
+    "development_source": "/workspace/vibereal-savegame-origin-20261203/ci/run-47011255512/package/source-copy",
+    "validated": true,
+    "restore_driver_sha256": "80520ca87b1e2c3639d87415e063eb3e2a738724eacbf8cace620ad820572d97",
+    "restore_driver_matches_exact_commit": true,
+    "hashes": {
+      "artifacts/native-package/bundle-manifest.json": "bbd4885076b805fea855d44a076f26a60a2c6c399a11ce86fc8a1e9996bdcb81",
+      "artifacts/native-package/native-package.tar.gz": "f77be8f1cedb4ddb61e5b924503ef2bb072c1879fa894b8a4a2f3a10547d1170",
+      "package/source-inputs.json": "8a4f1dace7c0c842dec23292ea684b9cf644b705d3f36ba0fa58c97c80d353dc",
+      "package/provenance.json": "548ac275fc625815097f19dd80f0620cade88f6b926154b23c620c4c3d0385c1",
+      "package/fixtures.json": "9cc40bcfe75ea62b8ac79ae9f778803d3e6550265b44552fa7e09f7fa0c33f86"
+    }
+  },
+  "cloud_source_correspondence": {
+    "scope": "Original QA checkout input contents compared with exact Git commit blobs and current Cloud development inputs. Git/tar input modes verified; local Cloud file-creation mode differences are listed separately. Generated assets are validated by restore_package rather than compared with preserved legacy checkout assets.",
+    "source_commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "files_checked": 642,
+    "exact_git_commit_contents_verified": true,
+    "git_input_modes_verified": true,
+    "mismatches": [],
+    "local_mode_differences": [
+      "examples/Expression-Lab.vibereal.json",
+      "examples/Function-Workshop.vibereal.json",
+      "examples/Key-and-Door.vibereal.json",
+      "examples/Portal-Trail.vibereal.json",
+      "examples/Property-Lab.vibereal.json",
+      "examples/Shared-Workshop.vibereal.json",
+      "examples/Timeline-Lab.vibereal.json",
+      "examples/Transform-Workshop.vibereal.json",
+      "examples/assets/정원 의자.obj",
+      "game_main.go",
+      "go.mod",
+      "go.sum",
+      "icon_windows_amd64.syso",
+      "icon_windows_arm64.syso",
+      "internal/enginechild/actors_test.go",
+      "internal/enginechild/game_ui_job_test.go",
+      "internal/enginechild/game_ui_pipe.go",
+      "internal/enginechild/game_ui_pipe_test.go",
+      "internal/enginechild/game_ui_runtime_test.go",
+      "internal/enginechild/lifecycle_pipe_test.go",
+      "internal/enginechild/lifecycle_programs_test.go",
+      "internal/enginechild/lifecycle_render_budget_test.go",
+      "internal/enginechild/lifecycle_world_test.go",
+      "internal/enginechild/pipe.go",
+      "internal/enginechild/pipe_test.go",
+      "internal/enginechild/runtime_mesh_catalog_test.go",
+      "internal/enginechild/testdata/game_ui_start.json",
+      "internal/enginechild/testdata/lifecycle_programs_start.json",
+      "internal/enginechild/testdata/lifecycle_start.json",
+      "internal/enginechild/vertices.go",
+      "internal/enginechild/vm.go",
+      "internal/enginehost/api.go",
+      "internal/enginehost/game_ui.go",
+      "internal/enginehost/game_ui_test.go",
+      "internal/enginehost/host.go",
+      "internal/enginehost/host_test.go",
+      "internal/enginehost/http.go",
+      "internal/enginehost/lifecycle_test.go",
+      "internal/enginehost/lifecycle_validation_test.go",
+      "internal/enginehost/runtime_programs_test.go",
+      "internal/enginehost/session.go",
+      "internal/enginewire/actor_registry.go",
+      "internal/enginewire/actor_registry_test.go",
+      "internal/enginewire/authoring_job_test.go",
+      "internal/enginewire/compiled_behavior_contract_test.go",
+      "internal/enginewire/game_ui_job.go",
+      "internal/enginewire/game_ui_job_test.go",
+      "internal/enginewire/game_ui_packet_test.go",
+      "internal/enginewire/game_ui_runtime.go",
+      "internal/enginewire/game_ui_runtime_test.go",
+      "internal/enginewire/lifecycle_frame.go",
+      "internal/enginewire/lifecycle_render_budget_test.go",
+      "internal/enginewire/lifecycle_start.go",
+      "internal/enginewire/lifecycle_test.go",
+      "internal/enginewire/payload_json.go",
+      "internal/enginewire/payload_json_test.go",
+      "internal/enginewire/protocol.go",
+      "internal/enginewire/protocol_test.go",
+      "internal/enginewire/runtime_catalog.go",
+      "internal/enginewire/runtime_catalog_test.go",
+      "internal/enginewire/runtime_programs.go",
+      "internal/enginewire/runtime_programs_test.go",
+      "internal/enginewire/validate.go",
+      "internal/gamebundle/assets/README.txt",
+      "internal/gamebundle/assets/SHA256SUMS.txt",
+      "internal/gamebundle/assets/capabilities.json",
+      "internal/gamebundle/assets/macos-universal.zip",
+      "internal/gamebundle/assets/windows-amd64.exe.gz",
+      "internal/gamebundle/assets/windows-arm64.exe.gz",
+      "internal/gamebundle/capabilities.go",
+      "internal/gamebundle/capabilities_test.go",
+      "internal/gamebundle/engine_identity.go",
+      "internal/gamebundle/engine_identity_test.go",
+      "internal/gamebundle/macos.go",
+      "internal/gamebundle/project.go",
+      "internal/gamebundle/project_test.go",
+      "internal/gamebundle/templates.go",
+      "internal/gamebundle/templates_player.go",
+      "internal/gamebundle/templates_test.go",
+      "internal/gamebundle/windows_resources.go",
+      "internal/gamebundle/windows_resources_test.go",
+      "internal/gameidentity/id.go",
+      "internal/gameidentity/id_test.go",
+      "internal/gameidentity/settings.go",
+      "internal/gameidentity/settings_test.go",
+      "internal/gamerelease/icons.go",
+      "internal/gamerelease/settings.go",
+      "internal/gamerelease/settings_test.go",
+      "internal/gameuipng/png.go",
+      "internal/savegame/codec.go",
+      "internal/savegame/codec_test.go",
+      "internal/savegame/store.go",
+      "internal/savegame/store_test.go",
+      "internal/savegame/store_unix.go",
+      "internal/savegame/store_unix_test.go",
+      "internal/savegame/store_unsupported.go",
+      "internal/savegame/store_windows.go",
+      "internal/studio/ai.go",
+      "internal/studio/app.go",
+      "internal/studio/assets.go",
+      "internal/studio/assets_test.go",
+      "internal/studio/authoring_lifecycle_test.go",
+      "internal/studio/authoring_runtime_test.go",
+      "internal/studio/behavior.go",
+      "internal/studio/behavior_ai.go",
+      "internal/studio/behavior_catalog.go",
+      "internal/studio/behavior_state.go",
+      "internal/studio/behavior_test.go",
+      "internal/studio/desktop.go",
+      "internal/studio/desktop_edits.go",
+      "internal/studio/desktop_game_release.go",
+      "internal/studio/desktop_game_release_test.go",
+      "internal/studio/desktop_game_ui_runtime.go",
+      "internal/studio/desktop_game_ui_runtime_test.go",
+      "internal/studio/desktop_packet_wait_test.go",
+      "internal/studio/desktop_play.go",
+      "internal/studio/desktop_prefabs.go",
+      "internal/studio/desktop_prefabs_test.go",
+      "internal/studio/desktop_project.go",
+      "internal/studio/desktop_runtime.go",
+      "internal/studio/desktop_runtime_test.go",
+      "internal/studio/desktop_savegame.go",
+      "internal/studio/desktop_savegame_pipe_test.go",
+      "internal/studio/desktop_savegame_test.go",
+      "internal/studio/desktop_transport.go",
+      "internal/studio/desktop_transport_test.go",
+      "internal/studio/export.go",
+      "internal/studio/export_cli.go",
+      "internal/studio/export_cli_test.go",
+      "internal/studio/export_native.go",
+      "internal/studio/export_native_release_test.go",
+      "internal/studio/export_native_test.go",
+      "internal/studio/export_release_html_test.go",
+      "internal/studio/expressions.go",
+      "internal/studio/expressions_test.go",
+      "internal/studio/functions.go",
+      "internal/studio/functions_ai.go",
+      "internal/studio/functions_test.go",
+      "internal/studio/game_release_pipe_test.go",
+      "internal/studio/game_release_project.go",
+      "internal/studio/game_release_project_test.go",
+      "internal/studio/game_save_project.go",
+      "internal/studio/game_save_project_test.go",
+      "internal/studio/game_state_catalog.go",
+      "internal/studio/game_ui.go",
+      "internal/studio/game_ui_action_context.go",
+      "internal/studio/game_ui_action_context_test.go",
+      "internal/studio/game_ui_actions.go",
+      "internal/studio/game_ui_actions_test.go",
+      "internal/studio/game_ui_ai.go",
+      "internal/studio/game_ui_ai_schema_test.go",
+      "internal/studio/game_ui_ai_test.go",
+      "internal/studio/game_ui_authoring.go",
+      "internal/studio/game_ui_authoring_test.go",
+      "internal/studio/game_ui_catalog.go",
+      "internal/studio/game_ui_catalog_test.go",
+      "internal/studio/game_ui_compile_test.go",
+      "internal/studio/game_ui_compiled_vm_test.go",
+      "internal/studio/game_ui_desktop.go",
+      "internal/studio/game_ui_desktop_test.go",
+      "internal/studio/game_ui_draft_preview_test.go",
+      "internal/studio/game_ui_image_file_unix.go",
+      "internal/studio/game_ui_image_file_windows.go",
+      "internal/studio/game_ui_images.go",
+      "internal/studio/game_ui_images_test.go",
+      "internal/studio/game_ui_images_unix_test.go",
+      "internal/studio/game_ui_png.go",
+      "internal/studio/game_ui_png_test.go",
+      "internal/studio/game_ui_preview.go",
+      "internal/studio/game_ui_preview_test.go",
+      "internal/studio/game_ui_projection.go",
+      "internal/studio/game_ui_projection_test.go",
+      "internal/studio/game_ui_test.go",
+      "internal/studio/game_ui_validate.go",
+      "internal/studio/graphics.go",
+      "internal/studio/graphics_test.go",
+      "internal/studio/jobs.go",
+      "internal/studio/jobs_test.go",
+      "internal/studio/launcher_darwin.go",
+      "internal/studio/launcher_other.go",
+      "internal/studio/launcher_windows.go",
+      "internal/studio/level_commands.go",
+      "internal/studio/level_transition.go",
+      "internal/studio/level_transition_test.go",
+      "internal/studio/levels.go",
+      "internal/studio/levels_test.go",
+      "internal/studio/lifecycle_ai.go",
+      "internal/studio/lifecycle_ai_test.go",
+      "internal/studio/native.go",
+      "internal/studio/playback_validation.go",
+      "internal/studio/playback_validation_test.go",
+      "internal/studio/player.go",
+      "internal/studio/player_project_test.go",
+      "internal/studio/player_release_test.go",
+      "internal/studio/prefab_assets.go",
+      "internal/studio/prefab_authoring.go",
+      "internal/studio/prefab_authoring_test.go",
+      "internal/studio/prefab_capture.go",
+      "internal/studio/prefab_commands.go",
+      "internal/studio/prefab_commands_test.go",
+      "internal/studio/prefab_edits.go",
+      "internal/studio/prefab_export_test.go",
+      "internal/studio/prefab_integration_test.go",
+      "internal/studio/prefab_model.go",
+      "internal/studio/prefab_model_test.go",
+      "internal/studio/prefab_portals_test.go",
+      "internal/studio/prefab_references.go",
+      "internal/studio/prefab_references_test.go",
+      "internal/studio/prefab_resolve.go",
+      "internal/studio/prefab_resolve_test.go",
+      "internal/studio/project_functions.go",
+      "internal/studio/project_functions_ai_test.go",
+      "internal/studio/project_functions_test.go",
+      "internal/studio/project_view_test.go",
+      "internal/studio/properties.go",
+      "internal/studio/properties_test.go",
+      "internal/studio/public_lifecycle.go",
+      "internal/studio/runtime_compile.go",
+      "internal/studio/savegame_content.go",
+      "internal/studio/savegame_content_test.go",
+      "internal/studio/savegame_runtime.go",
+      "internal/studio/savegame_runtime_parity_test.go",
+      "internal/studio/savegame_runtime_test.go",
+      "internal/studio/scene.go",
+      "internal/studio/server.go",
+      "internal/studio/settings.go",
+      "internal/studio/storage.go",
+      "internal/studio/studio_test.go",
+      "internal/studio/testdata/game-ui-v1.json",
+      "internal/studio/timeline.go",
+      "internal/studio/timeline_test.go",
+      "internal/studio/transforms.go",
+      "internal/studio/transforms_test.go",
+      "internal/studio/vault_darwin.go",
+      "internal/studio/vault_other.go",
+      "internal/studio/vault_windows.go",
+      "main.go",
+      "native/bin/macos/metal",
+      "native/bin/macos/opengl",
+      "native/bin/macos/studio",
+      "native/bin/metal_other.go",
+      "native/bin/native_darwin.go",
+      "native/bin/native_other.go",
+      "native/bin/native_windows_amd64.go",
+      "native/bin/native_windows_arm64.go",
+      "native/bin/windows-amd64/d3d11.exe",
+      "native/bin/windows-amd64/opengl.exe",
+      "native/bin/windows-amd64/studio.exe",
+      "native/bin/windows-arm64/d3d11.exe",
+      "native/bin/windows-arm64/opengl.exe",
+      "native/bin/windows-arm64/studio.exe",
+      "native/desktop/assets/actor-previews.bmp",
+      "native/desktop/macos/ActionTree.h",
+      "native/desktop/macos/ActionTree.m",
+      "native/desktop/macos/ActorRequirements.h",
+      "native/desktop/macos/ActorRequirements.m",
+      "native/desktop/macos/BehaviorEditing.m",
+      "native/desktop/macos/BehaviorForms.h",
+      "native/desktop/macos/BehaviorForms.m",
+      "native/desktop/macos/BehaviorValidation.h",
+      "native/desktop/macos/BehaviorValidation.m",
+      "native/desktop/macos/ComponentEditor.h",
+      "native/desktop/macos/ComponentEditor.m",
+      "native/desktop/macos/ConnectionFailure.h",
+      "native/desktop/macos/ConnectionFailure.m",
+      "native/desktop/macos/ExpressionEditor.h",
+      "native/desktop/macos/ExpressionEditor.m",
+      "native/desktop/macos/FunctionEditor.h",
+      "native/desktop/macos/FunctionEditor.m",
+      "native/desktop/macos/GamePlayer.h",
+      "native/desktop/macos/GamePlayer.m",
+      "native/desktop/macos/GamePlayerIcon.h",
+      "native/desktop/macos/GameUIActionEditor.h",
+      "native/desktop/macos/GameUIActionEditor.m",
+      "native/desktop/macos/GameUIActions.h",
+      "native/desktop/macos/GameUIActions.m",
+      "native/desktop/macos/GameUICanvas.h",
+      "native/desktop/macos/GameUICanvas.mm",
+      "native/desktop/macos/GameUIDesigner.h",
+      "native/desktop/macos/GameUIDesigner.m",
+      "native/desktop/macos/GameUIDraft.h",
+      "native/desktop/macos/GameUIDraft.m",
+      "native/desktop/macos/GameUIEditing.m",
+      "native/desktop/macos/GameUIForms.h",
+      "native/desktop/macos/GameUIForms.m",
+      "native/desktop/macos/GameUIGPU.h",
+      "native/desktop/macos/GameUIGPU.mm",
+      "native/desktop/macos/GameUIImageLibrary.h",
+      "native/desktop/macos/GameUIImageLibrary.m",
+      "native/desktop/macos/GameUIPreparation.h",
+      "native/desktop/macos/GameUIPreparation.mm",
+      "native/desktop/macos/GameUIRaster.h",
+      "native/desktop/macos/GameUIRaster.mm",
+      "native/desktop/macos/GameUIRenderPass.h",
+      "native/desktop/macos/GameUIRenderPass.mm",
+      "native/desktop/macos/GameUIRuntime.h",
+      "native/desktop/macos/GameUIRuntime.mm",
+      "native/desktop/macos/GameUISupport.h",
+      "native/desktop/macos/GameUIValues.h",
+      "native/desktop/macos/GameUIValues.m",
+      "native/desktop/macos/GraphicsRecovery.h",
+      "native/desktop/macos/GraphicsRecovery.m",
+      "native/desktop/macos/HostBridge.h",
+      "native/desktop/macos/HostBridge.m",
+      "native/desktop/macos/HostBridgeJSON.h",
+      "native/desktop/macos/HostBridgeJSON.m",
+      "native/desktop/macos/LevelEditing.m",
+      "native/desktop/macos/LevelWorkspace.m",
+      "native/desktop/macos/LogicEditor.h",
+      "native/desktop/macos/LogicEditor.m",
+      "native/desktop/macos/ModelThumbnail.h",
+      "native/desktop/macos/ModelThumbnail.mm",
+      "native/desktop/macos/NativeExport.m",
+      "native/desktop/macos/PrefabEditing.m",
+      "native/desktop/macos/PrefabEditor.h",
+      "native/desktop/macos/PrefabEditor.m",
+      "native/desktop/macos/ProjectAssets.h",
+      "native/desktop/macos/ProjectAssets.m",
+      "native/desktop/macos/ProjectLevels.h",
+      "native/desktop/macos/ProjectLevels.m",
+      "native/desktop/macos/ProjectPrefabs.h",
+      "native/desktop/macos/ProjectPrefabs.m",
+      "native/desktop/macos/ProjectReleaseDraft.h",
+      "native/desktop/macos/ProjectReleaseDraft.mm",
+      "native/desktop/macos/ProjectReleaseEditor.h",
+      "native/desktop/macos/ProjectReleaseEditor.m",
+      "native/desktop/macos/ReleaseEditing.m",
+      "native/desktop/macos/RuntimeRender.h",
+      "native/desktop/macos/RuntimeRender.mm",
+      "native/desktop/macos/SpawnForm.h",
+      "native/desktop/macos/SpawnForm.m",
+      "native/desktop/macos/Studio.h",
+      "native/desktop/macos/Studio.m",
+      "native/desktop/macos/StudioInternal.h",
+      "native/desktop/macos/Viewport.h",
+      "native/desktop/macos/Viewport.mm",
+      "native/desktop/macos/WorkspaceChrome.h",
+      "native/desktop/macos/WorkspaceChrome.m",
+      "native/desktop/macos/main.m",
+      "native/desktop/shared/game_ui_budget.cpp",
+      "native/desktop/shared/game_ui_budget.hpp",
+      "native/desktop/shared/game_ui_interaction.cpp",
+      "native/desktop/shared/game_ui_interaction.hpp",
+      "native/desktop/shared/game_ui_paint.cpp",
+      "native/desktop/shared/game_ui_paint.hpp",
+      "native/desktop/shared/game_ui_png.cpp",
+      "native/desktop/shared/game_ui_runtime.cpp",
+      "native/desktop/shared/game_ui_runtime.hpp",
+      "native/desktop/shared/game_ui_scheduler.cpp",
+      "native/desktop/shared/game_ui_scheduler.hpp",
+      "native/desktop/shared/game_ui_smoke.hpp",
+      "native/desktop/shared/project_release_model.hpp",
+      "native/desktop/shared/runtime_catalog.hpp",
+      "native/desktop/shared/vendor/lodepng/LICENSE",
+      "native/desktop/shared/vendor/lodepng/lodepng.cpp",
+      "native/desktop/shared/vendor/lodepng/lodepng.h",
+      "native/desktop/shared/viewport_camera.hpp",
+      "native/desktop/shared/viewport_guides.hpp",
+      "native/desktop/windows/asset_library.cpp",
+      "native/desktop/windows/asset_library.hpp",
+      "native/desktop/windows/behavior_actions.cpp",
+      "native/desktop/windows/behavior_actions.hpp",
+      "native/desktop/windows/behavior_core.hpp",
+      "native/desktop/windows/behavior_editor.cpp",
+      "native/desktop/windows/behavior_editor.hpp",
+      "native/desktop/windows/behavior_forms.hpp",
+      "native/desktop/windows/behavior_functions.cpp",
+      "native/desktop/windows/behavior_functions.hpp",
+      "native/desktop/windows/behavior_spawn.inc",
+      "native/desktop/windows/behavior_validation.cpp",
+      "native/desktop/windows/behavior_value_core.inc",
+      "native/desktop/windows/behavior_values.cpp",
+      "native/desktop/windows/behavior_values.hpp",
+      "native/desktop/windows/chrome.cpp",
+      "native/desktop/windows/chrome.hpp",
+      "native/desktop/windows/connection_failure.hpp",
+      "native/desktop/windows/game_ui_action_model.cpp",
+      "native/desktop/windows/game_ui_action_model.hpp",
+      "native/desktop/windows/game_ui_actions.cpp",
+      "native/desktop/windows/game_ui_actions.hpp",
+      "native/desktop/windows/game_ui_authoring_model.hpp",
+      "native/desktop/windows/game_ui_canvas.cpp",
+      "native/desktop/windows/game_ui_canvas.hpp",
+      "native/desktop/windows/game_ui_canvas_history.hpp",
+      "native/desktop/windows/game_ui_canvas_interaction.hpp",
+      "native/desktop/windows/game_ui_canvas_state.hpp",
+      "native/desktop/windows/game_ui_designer.cpp",
+      "native/desktop/windows/game_ui_designer.hpp",
+      "native/desktop/windows/game_ui_display_status.hpp",
+      "native/desktop/windows/game_ui_gpu.cpp",
+      "native/desktop/windows/game_ui_gpu.hpp",
+      "native/desktop/windows/game_ui_presentation.hpp",
+      "native/desktop/windows/game_ui_render_lifetime.hpp",
+      "native/desktop/windows/game_ui_render_pass.cpp",
+      "native/desktop/windows/game_ui_render_pass.hpp",
+      "native/desktop/windows/game_ui_resources.cpp",
+      "native/desktop/windows/game_ui_resources.hpp",
+      "native/desktop/windows/game_ui_runtime_view.cpp",
+      "native/desktop/windows/game_ui_runtime_view.hpp",
+      "native/desktop/windows/game_ui_support.hpp",
+      "native/desktop/windows/game_ui_worker.cpp",
+      "native/desktop/windows/game_ui_worker.hpp",
+      "native/desktop/windows/levels.cpp",
+      "native/desktop/windows/levels.hpp",
+      "native/desktop/windows/main.cpp",
+      "native/desktop/windows/player.cpp",
+      "native/desktop/windows/player.hpp",
+      "native/desktop/windows/player_branding.hpp",
+      "native/desktop/windows/pose_data.hpp",
+      "native/desktop/windows/prefab_editor.cpp",
+      "native/desktop/windows/prefab_editor.hpp",
+      "native/desktop/windows/project_release_dialog.cpp",
+      "native/desktop/windows/project_release_dialog.hpp",
+      "native/desktop/windows/property_value_policy.hpp",
+      "native/desktop/windows/runtime_stage.hpp",
+      "native/desktop/windows/studio.manifest",
+      "native/desktop/windows/studio.rc",
+      "native/desktop/windows/transport.cpp",
+      "native/desktop/windows/transport.hpp",
+      "native/desktop/windows/vendor/json-LICENSE.MIT",
+      "native/desktop/windows/vendor/json.hpp",
+      "native/desktop/windows/vendor/nanumgothic/NanumGothic-Regular.ttf",
+      "native/desktop/windows/vendor/nanumgothic/OFL.txt",
+      "native/desktop/windows/viewport.cpp",
+      "native/desktop/windows/viewport.hpp",
+      "native/vendor/LICENSE",
+      "native/vendor/sokol_app.h",
+      "native/vendor/sokol_gfx.h",
+      "native/vendor/sokol_glue.h",
+      "native/vendor/sokol_log.h",
+      "native/viewer.c",
+      "packaging/icon.icns",
+      "packaging/icon.ico",
+      "packaging/windows.manifest",
+      "signals_unix.go",
+      "studio_main.go",
+      "tests/actors.test.cjs",
+      "tests/asset_library.py",
+      "tests/authoring_lifecycle_format.test.cjs",
+      "tests/behavior.test.cjs",
+      "tests/behavior_export.py",
+      "tests/behavior_lifecycle.test.cjs",
+      "tests/behavior_pipe.py",
+      "tests/browser.cjs",
+      "tests/commands.test.cjs",
+      "tests/desktop_transport.py",
+      "tests/engine.test.cjs",
+      "tests/expressions.test.cjs",
+      "tests/expressions_export.py",
+      "tests/expressions_export_windows.py",
+      "tests/expressions_pipe.py",
+      "tests/fixtures/actor-registry.json",
+      "tests/functions.test.cjs",
+      "tests/functions_export.py",
+      "tests/functions_export_windows.py",
+      "tests/functions_pipe.py",
+      "tests/game-ui-compiled.test.cjs",
+      "tests/game-ui-execution-context.test.cjs",
+      "tests/game-ui-layout.test.cjs",
+      "tests/game-ui-runtime.test.cjs",
+      "tests/game_ui_package.py",
+      "tests/game_ui_package_fixture.py",
+      "tests/game_ui_support_cases.json",
+      "tests/levels.test.cjs",
+      "tests/levels_pipe.py",
+      "tests/native_authoring_macos.m",
+      "tests/native_authoring_windows.cpp",
+      "tests/native_behavior_export.py",
+      "tests/native_behavior_macos.m",
+      "tests/native_behavior_macos.py",
+      "tests/native_behavior_studio_macos.m",
+      "tests/native_behavior_studio_macos.py",
+      "tests/native_behavior_windows.cpp",
+      "tests/native_behavior_windows.py",
+      "tests/native_export.py",
+      "tests/native_export_cli.py",
+      "tests/native_export_cli_fixture.py",
+      "tests/native_export_cli_io.py",
+      "tests/native_expression_forms_windows.cpp",
+      "tests/native_expression_forms_windows.py",
+      "tests/native_expression_windows.cpp",
+      "tests/native_expressions_macos.m",
+      "tests/native_expressions_macos.py",
+      "tests/native_function_forms_boundary_windows.cpp",
+      "tests/native_function_values_windows.cpp",
+      "tests/native_functions_macos.m",
+      "tests/native_functions_macos.py",
+      "tests/native_functions_windows.cpp",
+      "tests/native_functions_windows.py",
+      "tests/native_game_ui_actions_macos.m",
+      "tests/native_game_ui_actions_windows.cpp",
+      "tests/native_game_ui_authoring_windows.cpp",
+      "tests/native_game_ui_budget.cpp",
+      "tests/native_game_ui_canvas_windows.cpp",
+      "tests/native_game_ui_display_status_windows.cpp",
+      "tests/native_game_ui_interaction.cpp",
+      "tests/native_game_ui_interaction.py",
+      "tests/native_game_ui_interaction_fixtures.cjs",
+      "tests/native_game_ui_interaction_macos.mm",
+      "tests/native_game_ui_interaction_windows.cpp",
+      "tests/native_game_ui_paint.cpp",
+      "tests/native_game_ui_paint.py",
+      "tests/native_game_ui_paint_fixtures.cjs",
+      "tests/native_game_ui_render_lifetime.cpp",
+      "tests/native_game_ui_render_resources_macos.mm",
+      "tests/native_game_ui_runtime.cpp",
+      "tests/native_game_ui_runtime_macos.mm",
+      "tests/native_game_ui_screens.cpp",
+      "tests/native_game_ui_smoke.cpp",
+      "tests/native_game_ui_support.cpp",
+      "tests/native_game_ui_support_macos.m",
+      "tests/native_graphics_recovery.cpp",
+      "tests/native_graphics_recovery_macos.mm",
+      "tests/native_pipe.py",
+      "tests/native_pipe_fixture.py",
+      "tests/native_pipe_runtime_fixture.py",
+      "tests/native_player_icon_mac.m",
+      "tests/native_prefab_context_windows.cpp",
+      "tests/native_prefab_macos.m",
+      "tests/native_prefab_macos.py",
+      "tests/native_prefab_studio_macos.m",
+      "tests/native_prefab_studio_macos.py",
+      "tests/native_prefab_studio_windows.cpp",
+      "tests/native_prefab_studio_windows.py",
+      "tests/native_prefab_windows.cpp",
+      "tests/native_prefab_windows.py",
+      "tests/native_project_function_studio_windows.cpp",
+      "tests/native_project_function_studio_windows.py",
+      "tests/native_project_function_values_windows.cpp",
+      "tests/native_project_functions_embedded_windows.py",
+      "tests/native_project_functions_macos.m",
+      "tests/native_project_functions_macos.py",
+      "tests/native_project_functions_windows.cpp",
+      "tests/native_project_functions_windows.py",
+      "tests/native_project_release.cpp",
+      "tests/native_project_release_mac.mm",
+      "tests/native_properties_embedded_windows.py",
+      "tests/native_properties_macos.m",
+      "tests/native_properties_macos.py",
+      "tests/native_properties_windows.cpp",
+      "tests/native_properties_windows.py",
+      "tests/native_property_studio_windows.cpp",
+      "tests/native_property_studio_windows.py",
+      "tests/native_release_export.py",
+      "tests/native_release_export_fixture.py",
+      "tests/native_runtime_catalog.cpp",
+      "tests/native_runtime_catalog_macos.mm",
+      "tests/native_runtime_catalog_macos.py",
+      "tests/native_runtime_render.py",
+      "tests/native_runtime_stage.cpp",
+      "tests/native_shutdown_windows.py",
+      "tests/native_timeline_embedded_windows.py",
+      "tests/native_timeline_macos.m",
+      "tests/native_timeline_macos.py",
+      "tests/native_timeline_studio_windows.cpp",
+      "tests/native_timeline_studio_windows.py",
+      "tests/native_timeline_windows.cpp",
+      "tests/native_timeline_windows.py",
+      "tests/native_transform_macos.mm",
+      "tests/native_transform_macos.py",
+      "tests/native_transform_windows.cpp",
+      "tests/native_transform_windows.py",
+      "tests/native_transport_macos.m",
+      "tests/native_transport_macos.py",
+      "tests/native_transport_ui_macos.m",
+      "tests/native_transport_ui_macos.py",
+      "tests/native_transport_windows.cpp",
+      "tests/native_transport_windows.py",
+      "tests/packaging_workflow.py",
+      "tests/physics-lifecycle.test.cjs",
+      "tests/physics.test.cjs",
+      "tests/prefab_compatibility.py",
+      "tests/prefab_pipe.py",
+      "tests/project-functions.test.cjs",
+      "tests/project_functions_export.py",
+      "tests/project_functions_export_windows.py",
+      "tests/project_functions_pipe.py",
+      "tests/properties_export.py",
+      "tests/properties_export_windows.py",
+      "tests/properties_pipe.py",
+      "tests/property-queries.test.cjs",
+      "tests/release_capabilities.py",
+      "tests/runtime_behavior_format.test.cjs",
+      "tests/runtime_mesh_catalog.test.cjs",
+      "tests/runtime_objects.test.cjs",
+      "tests/runtime_player_pipe.py",
+      "tests/runtime_program_instances.test.cjs",
+      "tests/runtime_programs_format.test.cjs",
+      "tests/runtime_visit_mesh.test.cjs",
+      "tests/simulation.test.cjs",
+      "tests/simulation_lifecycle.test.cjs",
+      "tests/simulation_render_budget.test.cjs",
+      "tests/timeline.test.cjs",
+      "tests/timeline_export.py",
+      "tests/timeline_export_windows.py",
+      "tests/timeline_pipe.py",
+      "tests/transforms.test.cjs",
+      "tests/transforms_pipe.py",
+      "tests/viewport_camera.cpp",
+      "tests/windows_behavior_driver.hpp",
+      "tests/windows_version_resources.py",
+      "tools/build_game_templates.py",
+      "tools/build_macos_desktop.py",
+      "tools/build_windows_desktop.py",
+      "tools/native.py",
+      "tools/package_release.py",
+      "tools/release.py",
+      "tools/release_contract.py",
+      "tools/release_contract/main.go",
+      "tools/release_contract/main_test.go",
+      "tools/verify_release.py",
+      "tools/windows_resources.py",
+      "web/commands.js",
+      "web/editor.css",
+      "web/editor.js",
+      "web/engine.js",
+      "web/game-ui/layout.js",
+      "web/game-ui/runtime.js",
+      "web/index.html",
+      "web/licenses.txt",
+      "web/manual.html",
+      "web/native-help.ko.txt",
+      "web/physics.js",
+      "web/player.tmpl",
+      "web/render/art.js",
+      "web/runtime/actors.js",
+      "web/runtime/behavior.js",
+      "web/runtime/client.js",
+      "web/runtime/levels.js",
+      "web/runtime/mesh.js",
+      "web/runtime/simulation.js",
+      "web/runtime/simulation_lifecycle.js",
+      "web/runtime/worker.js",
+      "web/scene/components.js",
+      "web/scene/format.js",
+      "web/scene/runtime_programs.js",
+      "web/scene/transforms.js",
+      "web/session.js",
+      "web/vendor/cannon-LICENSE.txt",
+      "web/vendor/cannon.min.js",
+      "web/vendor/three-LICENSE.txt",
+      "web/vendor/three.min.js"
+    ],
+    "fixed_targeted_source_hashes_verified": 4,
+    "development_root": "/workspace/vibereal/build/workspaces/game-ui",
+    "qa_source_copy": "/workspace/vibereal-savegame-origin-20261203/ci/run-47011255512/package/source-copy",
+    "status": "PASS"
+  },
+  "targeted_evidence": "summary.json",
+  "baseline_product_commit": "3842fd8e5dde72f3538bcf5b3ce38ace58f672c9",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/2",
+  "limitations": [
+    "Not a GUI/GPU, all supported devices/minimum OS, publisher signing/notarization or official release acceptance.",
+    "Savegame authored-origin preparation is host metadata only; slot/full checkpoint, runtime call/generation state, deployment origin transport and restore remain unconnected. File15/UI13 execution admission is unchanged.",
+    "The new optional origin API is directly tested in Linux normal/gameplayer/race. Mac/Windows build and native CPU/export checks exercise existing selected paths, not this optional API directly.",
+    "Generated executable ZIPs are retained as Actions artifacts with their original digests; Git archive contains selected text evidence and provenance, not those large executables. Rebuild from this exact source using the pinned QA workflow after artifact expiry."
+  ],
+  "archive": "final-run-evidence.tar.gz",
+  "archive_bytes": 862670,
+  "archive_sha256": "88735a22a13db6404bd709532479a5e209dac3b3f0df6f764f3d660c1015b5e3",
+  "files": [
+    {
+      "path": "acceptance-raw-log-index.json",
+      "bytes": 31280,
+      "sha256": "ba127e12afaf3f601d9769c27b4a928039e3b83f122289529fd8333b498bbf47"
+    },
+    {
+      "path": "acceptance-stream-hash-check.json",
+      "bytes": 11989,
+      "sha256": "8e9305a1c02b00ce8aaf8e7c4518110e0df3882c9b732c1f0af8b556bfc8ccaa"
+    },
+    {
+      "path": "additional-review/ci-verifier-archive-review.json",
+      "bytes": 3374,
+      "sha256": "514b54a8bde07ddc20f1e6125fb343a9a3311f20d0d9db6e4e61a1b6bf012631"
+    },
+    {
+      "path": "additional-review/next-step-review.json",
+      "bytes": 8911,
+      "sha256": "a4678c146ee9b3ed7c9ca877271cb64cd00944946f195622255bf6bd07e978bc"
+    },
+    {
+      "path": "additional-review/source-mod-verify.command.json",
+      "bytes": 345,
+      "sha256": "c8d2aa77b1ba09d4910324bbe1478931cca15ddcda98e38df01f27fce2940db9"
+    },
+    {
+      "path": "additional-review/source-mod-verify.result.json",
+      "bytes": 561,
+      "sha256": "ae1ff197fc7842cf602e404c9d6343c4b0b6f63829ad2a18ce6b83920958a7f9"
+    },
+    {
+      "path": "additional-review/source-mod-verify.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "additional-review/source-mod-verify.stdout.log",
+      "bytes": 21,
+      "sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+    },
+    {
+      "path": "additional-review/verifier-selfcheck.json",
+      "bytes": 9575,
+      "sha256": "cde8f1ace03ee2c9ea87317e921cb68a98bc0a9db59cf95b005ec962fe78eae4"
+    },
+    {
+      "path": "admission-scope-review-correction.json",
+      "bytes": 3486,
+      "sha256": "1848878dfcd228ad016539a1f695319e37b8e37583f76f609394744659f79cfb"
+    },
+    {
+      "path": "agent-linux-raw-audit.json",
+      "bytes": 32268,
+      "sha256": "d9996b84d9a918d3c3d2c3e60850eca78553056f52cedb83f7c4b34ead331363"
+    },
+    {
+      "path": "artifacts/native-package/bundle-manifest.json",
+      "bytes": 127479,
+      "sha256": "bbd4885076b805fea855d44a076f26a60a2c6c399a11ce86fc8a1e9996bdcb81"
+    },
+    {
+      "path": "change-guard-job-143929402744.log",
+      "bytes": 15375,
+      "sha256": "d26e99d4ef19897491c20fca46d08f562422f8de68dbfcc8cf2228daa7945857"
+    },
+    {
+      "path": "cloud-source-correspondence.json",
+      "bytes": 28126,
+      "sha256": "2c514d541c0cc4022a27297391bdbf37c539df8ba94bee096abf88cbecdb8437"
+    },
+    {
+      "path": "final-evidence-index.json",
+      "bytes": 4295,
+      "sha256": "cb24e8e24a629170d24b6f72c24a8940aa50c1231220d881e36455e156833bda"
+    },
+    {
+      "path": "github-artifacts.json",
+      "bytes": 3469,
+      "sha256": "a9f3c9f6e7aa1a358bfb814deabd4f38042d784f1443969c16c22e78ad48e1e9"
+    },
+    {
+      "path": "github-jobs.json",
+      "bytes": 8497,
+      "sha256": "229c5752e279053bc8e2ff2479a1c70be05fd0dd8e5a7971e22de0b2dec44a00"
+    },
+    {
+      "path": "github-runs.json",
+      "bytes": 414,
+      "sha256": "790c25b87645a5964137e20574cbaa1f785664bb909e168f7e91307996111fb0"
+    },
+    {
+      "path": "linux-evidence-text/commands.json",
+      "bytes": 22388,
+      "sha256": "699577cfdedcd716f27ac0bade7c7973c95c96c214a769ea1a73fd5d10a4b925"
+    },
+    {
+      "path": "linux-evidence-text/go-gameplayer.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-gameplayer.stdout.log",
+      "bytes": 2066405,
+      "sha256": "b9fbfb5f2fda0b5f35f423358ad44ce66972a219968aea5e00fee4edd863603a"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-download.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-download.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-verify.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-mod-verify.stdout.log",
+      "bytes": 21,
+      "sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+    },
+    {
+      "path": "linux-evidence-text/go-normal.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-normal.stdout.log",
+      "bytes": 2069425,
+      "sha256": "fecfe877cd46e11c8d1ed38cd44c4cbf66198823cc5a0867efb6f961c914af29"
+    },
+    {
+      "path": "linux-evidence-text/go-race.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-race.stdout.log",
+      "bytes": 2070781,
+      "sha256": "f1a7b2fce5899f9e68c2a1174e49e0da457572382cafb16af98b1450e2a94aef"
+    },
+    {
+      "path": "linux-evidence-text/go-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-version.stdout.log",
+      "bytes": 33,
+      "sha256": "3008ffc50874cac169bf0446997798346d244c5c1ff94af771a02191f465a4b1"
+    },
+    {
+      "path": "linux-evidence-text/go-vet.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/go-vet.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/node-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/node-version.stdout.log",
+      "bytes": 9,
+      "sha256": "17e666b140e321b57eec7d7066da9f774ad2457620dc275d6386b5224ab416ac"
+    },
+    {
+      "path": "linux-evidence-text/node.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/node.stdout.log",
+      "bytes": 96443,
+      "sha256": "7ae008eb71016983c2476c539c5c2a67e53f38917558028cb3a07791e2f6aaa2"
+    },
+    {
+      "path": "linux-evidence-text/package-manifest.json",
+      "bytes": 127479,
+      "sha256": "bbd4885076b805fea855d44a076f26a60a2c6c399a11ce86fc8a1e9996bdcb81"
+    },
+    {
+      "path": "linux-evidence-text/python-game-ui-package-fixture.stderr.log",
+      "bytes": 100,
+      "sha256": "57ad002550c350fa1e84b8ea9f6c45097249a7802fed1655811e49009939f5e0"
+    },
+    {
+      "path": "linux-evidence-text/python-game-ui-package-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-export-cli-fixture.stderr.log",
+      "bytes": 105,
+      "sha256": "86c967a00f06ad033ecab8fdfd48f0dfe4f7c54ecd2a5af426df39e10af79aa8"
+    },
+    {
+      "path": "linux-evidence-text/python-native-export-cli-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-fixture.stderr.log",
+      "bytes": 102,
+      "sha256": "7252dfe80015e2b2eeff25377abebb864d678d74c84aa0e244156c37ee3963fb"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-runtime-fixture.stderr.log",
+      "bytes": 102,
+      "sha256": "71af67ee5041f681fbb36dff39d59055fa9aa7cd2fffaecfead09424b657c020"
+    },
+    {
+      "path": "linux-evidence-text/python-native-pipe-runtime-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-native-release-export-fixture.stderr.log",
+      "bytes": 109,
+      "sha256": "a28ee30468ddaa38b6f9783a01134870367b9b52c5daf7251b126f0f9e073475"
+    },
+    {
+      "path": "linux-evidence-text/python-native-release-export-fixture.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-packaging-workflow.stderr.log",
+      "bytes": 2271,
+      "sha256": "eda96264a834fc23d11747712ea140a0d4a28982fabaa5757cc1734ba6cf3cf7"
+    },
+    {
+      "path": "linux-evidence-text/python-packaging-workflow.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-release-capabilities.stderr.log",
+      "bytes": 116,
+      "sha256": "c5dc192a9929bf14cbfc01b499cdb5461d5dfe2043dee5f0895cb7cc3586d2c3"
+    },
+    {
+      "path": "linux-evidence-text/python-release-capabilities.stdout.log",
+      "bytes": 1046,
+      "sha256": "cfe54fae53b4728b1875f49de84e7ef45032d55159ccd6bcb648166cde3485a3"
+    },
+    {
+      "path": "linux-evidence-text/python-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/python-version.stdout.log",
+      "bytes": 15,
+      "sha256": "9d0ae83e540febd225949f3df4aba97c7a9f79fcf745d6c835780f52a57b50cf"
+    },
+    {
+      "path": "linux-evidence-text/python-windows-version-resources.stderr.log",
+      "bytes": 1391,
+      "sha256": "84293f2c72e50bed88ee5a18673674f74e7cdf1e930a1720c0c2258ee210d94b"
+    },
+    {
+      "path": "linux-evidence-text/python-windows-version-resources.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "linux-evidence-text/result.json",
+      "bytes": 465,
+      "sha256": "5f658e53f8993a651073e538c527581a0517ded73c1dd4f0690b8ba722ef812e"
+    },
+    {
+      "path": "linux-job-143932951364.log",
+      "bytes": 30844,
+      "sha256": "65d112ec11fe178c2a56c09a7c864912fe6818e83aec10d8b709daad1f53b546"
+    },
+    {
+      "path": "linux-summary.json",
+      "bytes": 8415,
+      "sha256": "5b48c1cae9f3d090bdab4c6a9fb93cc4de9d45c60bbae5517f30540ed468a723"
+    },
+    {
+      "path": "linux-text-extraction.json",
+      "bytes": 6595,
+      "sha256": "ba235a563eaae6ffd9ba4a3b1d9738091704cce2526f97805a5aa9a2176b6688"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/report.json",
+      "bytes": 8370,
+      "sha256": "b2f79a689be2f9c1e0440a2631fa1c2ed3d1bf6bc56e2b319e3f5e637f0f9b2c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/source-project.vibereal.json",
+      "bytes": 27638,
+      "sha256": "36085b42c40b53ab3d06cd5e614721e59534d704a72295a73466fd18f1390832"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/success-stdout-closed-export/export-report.json",
+      "bytes": 706,
+      "sha256": "1046bf938a275804043bec81cf7c1ea47692c04719099c517feecd89c7b077ef"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/success-stdout-closed.disk-report.raw.json",
+      "bytes": 706,
+      "sha256": "1046bf938a275804043bec81cf7c1ea47692c04719099c517feecd89c7b077ef"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/success-stdout-closed.stderr",
+      "bytes": 99,
+      "sha256": "1d6270fdca77bdeb679a7ce815e2436a85c6f86d65889929c27343695b51d6e3"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/success-stdout-closed.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/usage-stderr-closed.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/usage-stderr-closed.stdout",
+      "bytes": 409,
+      "sha256": "45b849cf29ba4b73c506ce04555aa5c375abb6111a345223e86d0bd3943db9e6"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/usage-stdout-closed.stderr",
+      "bytes": 277,
+      "sha256": "3a179737b44a2e500f68bf427d6d3e30dd14ff4fd1823598894b54882e9a757a"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli-io/usage-stdout-closed.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/isolated author settings/project.json",
+      "bytes": 53101,
+      "sha256": "89bc3d34920435054596f7a85dc407418889f2d3b85e13b96aa6c090fb744154"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/isolated author settings/settings.json",
+      "bytes": 90,
+      "sha256": "f942f26f1486d48aa611b3be706ae0cc8cf5800435b150b68d360e897332217e"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/all-targets.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/all-targets.stdout",
+      "bytes": 988,
+      "sha256": "26f125e9d2bd49a9f2787c8c1148734f69f0ea22904fdc666e02bbf96a70e5a4"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-data-dir.stderr",
+      "bytes": 82,
+      "sha256": "f3c3e6ed72ee3ad689ff794ed18fe1422742ad2f1b9941b911deb79a0b35915b"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-data-dir.stdout",
+      "bytes": 744,
+      "sha256": "ef12725588cb3d5288442f3ac82eee87d9049073929ad9499a22218ed00d4c6d"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-desktop-pipe.stderr",
+      "bytes": 86,
+      "sha256": "ca7ee2c0c841d8c09c12544702f002176559b68075d2f26ec0ff3715f5e3f5fe"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-desktop-pipe.stdout",
+      "bytes": 752,
+      "sha256": "ceeb32c48151b5396d2657371df6d4df3ed59a8b8d8cf5b7988cb321641e2288"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-serve.stderr",
+      "bytes": 79,
+      "sha256": "9b4251204081067d9f46e45a6e627e2176ef065ad694741a208efa7fe90828b1"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-serve.stdout",
+      "bytes": 738,
+      "sha256": "b18304e1e67908ac8b8c6de2fefa952293afb0b1629a4e2b83929ba3eae46838"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-smoke.stderr",
+      "bytes": 86,
+      "sha256": "c9368163f5b062494434dfd152c76bcbe697251986e2c1df3627e16f30718f5e"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/conflicting-smoke.stdout",
+      "bytes": 745,
+      "sha256": "ed5e117df89bbde79e87fe5e0dd42e4e5e19a73c9c5b1c0b5477e38bb20d39cc"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/existing-directory.stderr",
+      "bytes": 192,
+      "sha256": "7246f2584a7c8f96722c0c0e701dc817847d57e0b8b0154eec363caaee83d9f8"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/existing-directory.stdout",
+      "bytes": 940,
+      "sha256": "6e0c8818d4265f8397523a8232825c8b52fee0b47a80dc4fe5b0d7128fe9cd9d"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/existing-file.stderr",
+      "bytes": 189,
+      "sha256": "4b3f2cc2e93bcea0ef03b177add1003c33ef750e4c7249fd6509046c49836bcd"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/existing-file.stdout",
+      "bytes": 934,
+      "sha256": "f2bcc0e9a120e4521b9ff4d144ac0b174ec7c2528035a993cb884ca6fac97801"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/existing-output-symlink.stderr",
+      "bytes": 192,
+      "sha256": "66380bed48fe2e734eb5f1de87547b44a20e351a0cb66fe3e715bed48dc6c026"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/existing-output-symlink.stdout",
+      "bytes": 940,
+      "sha256": "41cd17c1076ca774204815ee74395c3702b08935225758b82134b729605f5e92"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/invalid-json.stderr",
+      "bytes": 62,
+      "sha256": "4f6df5b1ad00c70483e641971ca0bdfff50bd4d35bf369b61859ad004da2f79c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/invalid-json.stdout",
+      "bytes": 789,
+      "sha256": "55dc54d2471ae7d2766d1c366ca54b3d3187064d1482f281a43bb639eee073d2"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/invalid-project.stderr",
+      "bytes": 81,
+      "sha256": "218ba4c31a8c6a1d60ee6187d7addee96ed35ee19aed9fd375e6812e2f5c91fb"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/invalid-project.stdout",
+      "bytes": 816,
+      "sha256": "e1efa6adb1e40c85fe191ed9d3c1d7221cce87df5a82762b0a854eed1875426b"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-output-option.stderr",
+      "bytes": 90,
+      "sha256": "20ffec0cb8f6881dca26e6652fb188b302eaf647a7d79605cbb9561ddcd477d7"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-output-option.stdout",
+      "bytes": 673,
+      "sha256": "01fe34b748b357dab97342fc7de0f888b800766d96afcfba78fcf087e9ae344b"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-output-parent.stderr",
+      "bytes": 147,
+      "sha256": "f00af3605b102b35accf13b16e167e426b31e4473a9f2e4243e36eef47db7fd6"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-output-parent.stdout",
+      "bytes": 900,
+      "sha256": "eb1d7088f84172f418820c80c9e34bedbfe8e87f7c1019ff2e9989c21b6ce135"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-project-option.stderr",
+      "bytes": 90,
+      "sha256": "20ffec0cb8f6881dca26e6652fb188b302eaf647a7d79605cbb9561ddcd477d7"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-project-option.stdout",
+      "bytes": 563,
+      "sha256": "f66e06cb2eb542e617a21855311652f97cf25aedd252fe1411f96db6b34677b1"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-project.stderr",
+      "bytes": 173,
+      "sha256": "79ad55ab06861e466b1847da6280db92cfbf0681adf9224e337b974607296d2f"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-project.stdout",
+      "bytes": 812,
+      "sha256": "4f0b39263f8d7e7d4ef6c5f6a3e0af20fe15a1c2916f9667b47513e6e8f8f765"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-target-option.stderr",
+      "bytes": 90,
+      "sha256": "20ffec0cb8f6881dca26e6652fb188b302eaf647a7d79605cbb9561ddcd477d7"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/missing-target-option.stdout",
+      "bytes": 330,
+      "sha256": "e064ae81f0fa6d6440c3956025d0163960820a13cf39cd02098b5b704430cd5a"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/oversized-project.stderr",
+      "bytes": 102,
+      "sha256": "e84b2f2f50a2ad098e005d904545589203aa4b0f60c33cf276a25f0d78acebdf"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/oversized-project.stdout",
+      "bytes": 745,
+      "sha256": "01f1d94ea7296ce033e3e568b6b8164aa0c9de9b06c061e575ae352798109d30"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/single-macos-universal.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/single-macos-universal.stdout",
+      "bytes": 615,
+      "sha256": "6570493f874acee096abe00768e28371a7c7b86e407ab49c69efb79bcfe53179"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/single-windows-amd64.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/single-windows-amd64.stdout",
+      "bytes": 605,
+      "sha256": "f6836411352f0b6bbd3220770bd86d96a14dfae015483eaaba01e9c18fa97114"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/single-windows-arm64.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/single-windows-arm64.stdout",
+      "bytes": 607,
+      "sha256": "32cba7933e81703282991e83c3610a0fefb422a45741896bcd499a04bdeac124"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/source-is-output.stderr",
+      "bytes": 223,
+      "sha256": "384c5d4ba78a882e78f766da3a825c5ec6cfba7bb01aa2194a33629c19e6d04f"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/source-is-output.stdout",
+      "bytes": 1002,
+      "sha256": "e5ebda0f7c4809e90096c6309b1b7651f6021d768a1c3b51d4cc4d64eafe805f"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-all.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-all.stdout",
+      "bytes": 880,
+      "sha256": "69e821e5d1cb62da9f90041333b8d4bf2cf3e5dd5fad55f6ef3cae16570dbf4f"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-macos-universal.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-macos-universal.stdout",
+      "bytes": 682,
+      "sha256": "ff90a059fe3087a1e382bdf905795cff8a160e6e2730a304ae89d09a04237c81"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-amd64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-amd64.stdout",
+      "bytes": 672,
+      "sha256": "7dc32bb041e5aeb6578b7034f6315125e8f61367f4267057be3a6f7c562a85e5"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-arm64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-arm64.stdout",
+      "bytes": 674,
+      "sha256": "4a3fde0a10fbffbba05680c5392889d14f17b637233ccc7707e2b199a9543bc5"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-all.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-all.stdout",
+      "bytes": 876,
+      "sha256": "d070fa28c21f3e9f24c24769535a64f8ecf083f771ffbd19b1b5f823fdd96eed"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-macos-universal.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-macos-universal.stdout",
+      "bytes": 678,
+      "sha256": "d3c8f6bd5d2c3636dc11c688275632cc5047cf5756d9ea5ad1644bd45abcdeaa"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-windows-amd64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-windows-amd64.stdout",
+      "bytes": 668,
+      "sha256": "7e96a337ce98fb5b72b9520c19304e70180e00a5ca9a9029a1d889223283def1"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-windows-arm64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui1-windows-arm64.stdout",
+      "bytes": 670,
+      "sha256": "fe3f80d6c955db2b05f961f65ef2deffb1c76691e782233fe4119a7b42936988"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-all.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-all.stdout",
+      "bytes": 876,
+      "sha256": "59820cd3589215f11078a5ac858168e41f0320d44ff8537cf61b3bccc4897e71"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-macos-universal.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-macos-universal.stdout",
+      "bytes": 678,
+      "sha256": "e8e976a6efa9ee4caf5cf534be6dc9c01eed0789bb0b56b1ca59c5353836b235"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-windows-amd64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-windows-amd64.stdout",
+      "bytes": 668,
+      "sha256": "ad69bf0b97eeee8d5c17b1726df58eb6790edb185843ea9daa03e7e7d14a026b"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-windows-arm64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/ui13-ui2-windows-arm64.stdout",
+      "bytes": 670,
+      "sha256": "6b801232ee53fce0c0e3acba783ce6454e41afa79861b19ffd8f6a37249f4339"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/unknown-option.stderr",
+      "bytes": 50,
+      "sha256": "16b138f2cdd886b96a32f6204ebfb643a94c9f9e7dcca5601c721f8c77ff9fd5"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/unknown-option.stdout",
+      "bytes": 706,
+      "sha256": "aa545711e83b12d25284906c06987c042728a4b8dbb825b8c265ba337a4a007d"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/unknown-target.stderr",
+      "bytes": 89,
+      "sha256": "73c01bbe431fcb9c77d6b1d62ce1a926c01bb609c78127fc62dee8bc967b6439"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/logs/unknown-target.stdout",
+      "bytes": 409,
+      "sha256": "5f647a0996993d089e7b88ff9af37a0dff5d4022bc1f36292e6e0522ab5bac3c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/report.json",
+      "bytes": 36836,
+      "sha256": "67283b64d7be46f0bea93029c0dc633c6807cf9063469cf445522c3c851df77d"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/단일 macos-universal/export-report.json",
+      "bytes": 615,
+      "sha256": "6570493f874acee096abe00768e28371a7c7b86e407ab49c69efb79bcfe53179"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/단일 windows-amd64/export-report.json",
+      "bytes": 605,
+      "sha256": "f6836411352f0b6bbd3220770bd86d96a14dfae015483eaaba01e9c18fa97114"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/단일 windows-arm64/export-report.json",
+      "bytes": 607,
+      "sha256": "32cba7933e81703282991e83c3610a0fefb422a45741896bcd499a04bdeac124"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/일괄 출력/export-report.json",
+      "bytes": 988,
+      "sha256": "26f125e9d2bd49a9f2787c8c1148734f69f0ea22904fdc666e02bbf96a70e5a4"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/한글 공백 입력/invalid-json.json",
+      "bytes": 1,
+      "sha256": "021fb596db81e6d02bf3d2586ee3981fe519f275c0ac9ca76bbcf2ebb4097d96"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/한글 공백 입력/invalid-project.json",
+      "bytes": 13,
+      "sha256": "9af23cea10a478f3bb916ff35c07a36debe444adf9b56814ab63861ec674ab8b"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/한글 공백 입력/ui13-no-ui.json",
+      "bytes": 1325,
+      "sha256": "2b44f2c88b4828f266f347f4e65e3ea90e44d20e6c8651d05fe20c4601568cef"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/한글 공백 입력/ui13-ui1.json",
+      "bytes": 5362,
+      "sha256": "f93e38463265584c4ffffd1f850f8136fded46b5cd4a0e7a336427e6fc2ef724"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/한글 공백 입력/ui13-ui2.json",
+      "bytes": 5414,
+      "sha256": "cea32a2c297262eb32ee135ed7aa44b5b3b171b4d6dcc4bae754df25e68433f2"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/cli/한글 공백 입력/저장한 게임.vibereal.json",
+      "bytes": 47534,
+      "sha256": "71d4ce1a9b9d3f1665223e40c74c6f199cec47e384d30011d03773181679cc72"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/custom1024.vibereal.json",
+      "bytes": 29318,
+      "sha256": "35a7c84dea685e7d8cf38177d67c9b6a6e8b57f880fd77f39f71c4f2547bf51f"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/custom256.vibereal.json",
+      "bytes": 21145,
+      "sha256": "c360c19032be2c3464538de359a32f5c43a888bfe6889d3a7ea4144c01654bd0"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/defaults.vibereal.json",
+      "bytes": 19736,
+      "sha256": "0865296114d3106577480e65a5d37227a07b2efa21ff427df4c985f86aff3a60"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/export-custom1024/export-report.json",
+      "bytes": 973,
+      "sha256": "4f88f3052d226d70c07dc9083c76b95e93b2f638473f96193544f1cc447c0507"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/export-custom256/export-report.json",
+      "bytes": 971,
+      "sha256": "fc5e89e653d078101fd601cf4684027ec447a1129bcf2eda0c76a5f78a4e2897"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/export-defaults/export-report.json",
+      "bytes": 969,
+      "sha256": "deb4bc6622c1225c76f8db431a0d7f1f88b7e7b6de4ec7a9bb46218c83beb154"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/export-inherited-title/export-report.json",
+      "bytes": 983,
+      "sha256": "5f2582fabbe85434c91cd3a05a050963c893d13c80a022568ee8334608219755"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/inherited-title.vibereal.json",
+      "bytes": 19736,
+      "sha256": "358cf61defdef9baf69641205bed4a708740d0e021ffb2f4d6606c83ec76d4d6"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/invalid-saved-file-payload/Contents/Resources/game.json",
+      "bytes": 21145,
+      "sha256": "c360c19032be2c3464538de359a32f5c43a888bfe6889d3a7ea4144c01654bd0"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom1024.codesign.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom1024.codesign.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom1024.player.json",
+      "bytes": 14503,
+      "sha256": "e9d72a29601803c43f4d5b277d3cc5907144369dfce9819eb7e14510e06170a9"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom1024.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom1024.stdout",
+      "bytes": 973,
+      "sha256": "4f88f3052d226d70c07dc9083c76b95e93b2f638473f96193544f1cc447c0507"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom256.codesign.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom256.codesign.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom256.player.json",
+      "bytes": 14503,
+      "sha256": "c5afa6ab3f3e5e601a2e02267d89eea57074ec8bc8c60b27597dcb2e3a6672cf"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom256.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/custom256.stdout",
+      "bytes": 971,
+      "sha256": "fc5e89e653d078101fd601cf4684027ec447a1129bcf2eda0c76a5f78a4e2897"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/defaults.codesign.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/defaults.codesign.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/defaults.player.json",
+      "bytes": 14497,
+      "sha256": "96b47a504af99444a396a957d426e4e6bf2c3fa4bf82a303bcc49ebad8e11d31"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/defaults.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/defaults.stdout",
+      "bytes": 969,
+      "sha256": "deb4bc6622c1225c76f8db431a0d7f1f88b7e7b6de4ec7a9bb46218c83beb154"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/inherited-title.codesign.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/inherited-title.codesign.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/inherited-title.player.json",
+      "bytes": 14496,
+      "sha256": "8e2c33a8d5f183372f631407169a83ca620dcebd99329e3df2cb91af502fb895"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/inherited-title.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/inherited-title.stdout",
+      "bytes": 983,
+      "sha256": "5f2582fabbe85434c91cd3a05a050963c893d13c80a022568ee8334608219755"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/saved-file-player.stderr",
+      "bytes": 179,
+      "sha256": "27dbe66a6d512991f3610a15f9c7a66ff2ab2b9048d4b7790684b25af3da0e2a"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/saved-file-player.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/ui13-no-ui.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/ui13-no-ui.stdout",
+      "bytes": 867,
+      "sha256": "18b0d997082797aed872296b9b39d16dfd81970e663bf0a764d453b8ceccf80a"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/ui13-ui1.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/ui13-ui1.stdout",
+      "bytes": 863,
+      "sha256": "460b287b8b4dffe654c0ce4d3de436f3f6bedb3dbf1a37cf05bf3751d792e3ab"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/ui13-ui2-actions.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/logs/ui13-ui2-actions.stdout",
+      "bytes": 879,
+      "sha256": "4a017d53b65c9be02bbc4addf4eeb9c790ab14cebf96d29076dd8688ca661718"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-custom1024/출시 _게임_ & custom1024 🚀.app/Contents/Resources/engine.json",
+      "bytes": 55,
+      "sha256": "dc1f724c26dc560286dd117a30188e56a6340e28fe6afbbf41c867770e6047b8"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-custom1024/출시 _게임_ & custom1024 🚀.app/Contents/Resources/game.json",
+      "bytes": 10130,
+      "sha256": "d12c8759e3d37d187389555e581b0ab599614af76c1fda08ffc35b15b7e2e9e1"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-custom256/출시 _게임_ & custom256 🚀.app/Contents/Resources/engine.json",
+      "bytes": 55,
+      "sha256": "dc1f724c26dc560286dd117a30188e56a6340e28fe6afbbf41c867770e6047b8"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-custom256/출시 _게임_ & custom256 🚀.app/Contents/Resources/game.json",
+      "bytes": 10129,
+      "sha256": "76bbbd51888227c7e9a13088a2fe24702909081afa0cdf3c68cc034de3519e1b"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-defaults/원본 출시 프로젝트.app/Contents/Resources/engine.json",
+      "bytes": 55,
+      "sha256": "dc1f724c26dc560286dd117a30188e56a6340e28fe6afbbf41c867770e6047b8"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-defaults/원본 출시 프로젝트.app/Contents/Resources/game.json",
+      "bytes": 10108,
+      "sha256": "d7c3dcb379e436b8059c0207f84489689bdaefa07f5f10e7bc2c0d201777df50"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-inherited-title/원본 출시 프로젝트.app/Contents/Resources/engine.json",
+      "bytes": 55,
+      "sha256": "dc1f724c26dc560286dd117a30188e56a6340e28fe6afbbf41c867770e6047b8"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/relocated-inherited-title/원본 출시 프로젝트.app/Contents/Resources/game.json",
+      "bytes": 10108,
+      "sha256": "d7c3dcb379e436b8059c0207f84489689bdaefa07f5f10e7bc2c0d201777df50"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/report.json",
+      "bytes": 11782,
+      "sha256": "004b43cb531dda2819893c0ee607144af5a185e2f2d11e1f7e069ff599090d64"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/ui13-no-ui.json",
+      "bytes": 1499,
+      "sha256": "7b2b5e668335e63f49dfd96a6f9ab50842fcbb8ad77079bd017e3bc5141ba76c"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/ui13-ui1.json",
+      "bytes": 5620,
+      "sha256": "69fe8d6448b7bc46178301a30add55111825143fee44c4dad92d64d53a835050"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/release/ui13-ui2-actions.json",
+      "bytes": 5672,
+      "sha256": "7df8ffcacee7145d5a62fab80f6f3d79895d5216ed2d09ae10fa08e7317af931"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/author/project.json",
+      "bytes": 2790,
+      "sha256": "77e015d83b4aaa3fbd41ae8aee8be24d883027c8c89ba955240f1a83827c9d02"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/no-ui.json",
+      "bytes": 1326,
+      "sha256": "8dbb4c85592585dc1e6a14cf6d649f3ede8dc6e623cfcbc159684f6f198c3b01"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/no-ui.stderr",
+      "bytes": 204,
+      "sha256": "e1ab67fbb468fd6af00f1c6ec25c900eca90b03d91cad67895cc470120e3f63e"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/no-ui.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/no-ui/Contents/Resources/game.json",
+      "bytes": 1326,
+      "sha256": "8dbb4c85592585dc1e6a14cf6d649f3ede8dc6e623cfcbc159684f6f198c3b01"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/report.json",
+      "bytes": 2431,
+      "sha256": "0ad2902b3ba48cdd1755b952b9f44f96e03e241d6fb2f8470214b3f7bb989a68"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui1.json",
+      "bytes": 5361,
+      "sha256": "2291547e364f8a212ad5ae43b464b159747fe43c6e1a333a4ed3eb75771ddb26"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui1.stderr",
+      "bytes": 204,
+      "sha256": "e1ab67fbb468fd6af00f1c6ec25c900eca90b03d91cad67895cc470120e3f63e"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui1.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui1/Contents/Resources/game.json",
+      "bytes": 5361,
+      "sha256": "2291547e364f8a212ad5ae43b464b159747fe43c6e1a333a4ed3eb75771ddb26"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui2-actions.json",
+      "bytes": 5421,
+      "sha256": "e31f1025ccf05bdb52d5b60859ad5556873b718f82b100e8fada89db1420edc3"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui2-actions.stderr",
+      "bytes": 204,
+      "sha256": "e1ab67fbb468fd6af00f1c6ec25c900eca90b03d91cad67895cc470120e3f63e"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui2-actions.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/acceptance/ui-admission/ui2-actions/Contents/Resources/game.json",
+      "bytes": 5421,
+      "sha256": "e31f1025ccf05bdb52d5b60859ad5556873b718f82b100e8fada89db1420edc3"
+    },
+    {
+      "path": "macos-evidence-text/evidence/checkout-after.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/checkout-after.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/checkout-head.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/checkout-head.stdout.log",
+      "bytes": 41,
+      "sha256": "f302e365c5c42b32168872f140030bcdacc86c56860d2eb9c0cb24ede3ab068f"
+    },
+    {
+      "path": "macos-evidence-text/evidence/commands.json",
+      "bytes": 15825,
+      "sha256": "24bcff57027571bea19dc5690045867a32cfa3cc11ea2060f3ac37dd9c2eaa08"
+    },
+    {
+      "path": "macos-evidence-text/evidence/disk-before.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/disk-before.stdout.log",
+      "bytes": 164,
+      "sha256": "32623952c8d96a515bfbbbf133eaa767f877a131f4e2eb0387ab28d684a630b2"
+    },
+    {
+      "path": "macos-evidence-text/evidence/go-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/go-version.stdout.log",
+      "bytes": 34,
+      "sha256": "b341d24ba27fbe503bd291854729f3d0910bf82ec59e9e8316873aac0ac2505b"
+    },
+    {
+      "path": "macos-evidence-text/evidence/llvm-mingw-download.json",
+      "bytes": 335,
+      "sha256": "8c6a942e7aa2a1d79d9adaaebbcdf7fb3083847b2bf7e753e7bcb8d38ffef7fd"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-game-ui-admission.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-game-ui-admission.stdout.log",
+      "bytes": 2183,
+      "sha256": "64d62eb49954c48f742b1e8209ac36cd64a63cc9b35e493d4d3bb8bdf5ce543f"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-export-cli.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-export-cli.stdout.log",
+      "bytes": 36836,
+      "sha256": "67283b64d7be46f0bea93029c0dc633c6807cf9063469cf445522c3c851df77d"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-export-io.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-export-io.stdout.log",
+      "bytes": 8370,
+      "sha256": "b2f79a689be2f9c1e0440a2631fa1c2ed3d1bf6bc56e2b319e3f5e637f0f9b2c"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-go.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-go.stdout.log",
+      "bytes": 30858,
+      "sha256": "c212c37a8c9cca94cc192faa587fa16af953f81156a1dd2ec2a31280232318fa"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-release-export.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/macos-native-release-export.stdout.log",
+      "bytes": 9820,
+      "sha256": "cc026c2a27924a5e856287ff4e4019b8e7eaa634a34c95c8310cf385aff08e79"
+    },
+    {
+      "path": "macos-evidence-text/evidence/package-release.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/package-release.stdout.log",
+      "bytes": 2124,
+      "sha256": "e4cef009997086203dbfdb112cf328f6c93ebcfea863f8c184cd4daa38ffacfc"
+    },
+    {
+      "path": "macos-evidence-text/evidence/python-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "macos-evidence-text/evidence/python-version.stdout.log",
+      "bytes": 15,
+      "sha256": "9dcfe8b0cd3c0e7dc319ce79c66bba0bef6c1928973103b72d03f57bf32bb412"
+    },
+    {
+      "path": "macos-evidence-text/evidence/result.json",
+      "bytes": 432,
+      "sha256": "c5675422553cfc2b991437741f8e30a54ab81192037c8a7789412738d98e187c"
+    },
+    {
+      "path": "macos-evidence-text/package/fixtures.json",
+      "bytes": 2677,
+      "sha256": "9cc40bcfe75ea62b8ac79ae9f778803d3e6550265b44552fa7e09f7fa0c33f86"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/01-toolchain-go.log",
+      "bytes": 136,
+      "sha256": "d4efd95257082cd2dc29b23cff8a948c0744f3cf752d7f87348177947ed1947a"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/02-toolchain-clang-path.log",
+      "bytes": 313,
+      "sha256": "a92f2b1f26bb0f82e099fc6293ec190f3404f21d238c3651b4903945abdfd74c"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/03-toolchain-clang-sdk.log",
+      "bytes": 322,
+      "sha256": "7be4cad8cd2680b58b452c23ed242f95d9d66c1c33fd7e0f203d1024234188a6"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/04-toolchain-clangxx-sdk.log",
+      "bytes": 324,
+      "sha256": "db4d37e77c547e463e37160d1044cd7ab3355d34b013b0a68ec649434bcc1bb3"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/05-toolchain-sdk-path.log",
+      "bytes": 236,
+      "sha256": "a4b28144dbb3abb87b16efdbe8873da2d617c0e31d419db11252dc1a15c09fda"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/06-toolchain-sdk-version.log",
+      "bytes": 140,
+      "sha256": "96f753cdeade0e7f0890f714346d071461edf2e0f6bd434d83c7d765d2935422"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/07-toolchain-x86_64-clang.log",
+      "bytes": 643,
+      "sha256": "9597dfc6af9ead1988c6154d8b1ab1f39515505bca742060c460daa700d5ff56"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/08-toolchain-x86_64-clangxx.log",
+      "bytes": 645,
+      "sha256": "db219d7635f5bf2e31b8c639170348cd5c33eead3159c4f673fb1e57c42017dc"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/09-toolchain-x86_64-windres.log",
+      "bytes": 336,
+      "sha256": "28ce2c959b0b835798b6a1b60fad4817a36cd01d3c9f0b50da5584bc18dbe07e"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/10-toolchain-aarch64-clang.log",
+      "bytes": 646,
+      "sha256": "7c855a5ca158cb2fcd8a7e2711d73d0df70630d328467f1d8ed6e584522c1b4f"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/11-toolchain-aarch64-clangxx.log",
+      "bytes": 648,
+      "sha256": "b17a2286e9d4dc5d95d3ee3b7f7e8b635722c72da6cd35a48623acfcab731099"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/12-toolchain-aarch64-windres.log",
+      "bytes": 337,
+      "sha256": "7ae027c71db1d87ef852e868684bd881a0bf412ca00b3d2f600e8dd702e7a540"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/13-viewers.log",
+      "bytes": 515,
+      "sha256": "72fc91cdf8b1e2685ee0e3b2f175c6e6e9bd4d2945bd4f74a63bbac298a88ec1"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/14-helper-macos.log",
+      "bytes": 371,
+      "sha256": "63c067d1ab20f1565aa39dd00f8333294af4d6db5d1559c1aad6e029ee54bb99"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/15-helpers-windows.log",
+      "bytes": 495,
+      "sha256": "7de97ed286fc94da18368afeac4e60bd2214e13ad1acbcdd751541d7f1155428"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/16-templates-and-editors.log",
+      "bytes": 2529,
+      "sha256": "bd7e19c227f3a98d3b0e7c999fd75e524688606e7d9873bb230f82f3e1c4af9c"
+    },
+    {
+      "path": "macos-evidence-text/package/logs/17-static-verification.log",
+      "bytes": 1724,
+      "sha256": "c9f9b3304c4c79a7585fe53b74053843951e5b5014c12cac8585d2b1a11d2a56"
+    },
+    {
+      "path": "macos-evidence-text/package/provenance.json",
+      "bytes": 133219,
+      "sha256": "548ac275fc625815097f19dd80f0620cade88f6b926154b23c620c4c3d0385c1"
+    },
+    {
+      "path": "macos-evidence-text/package/source-inputs.json",
+      "bytes": 105865,
+      "sha256": "8a4f1dace7c0c842dec23292ea684b9cf644b705d3f36ba0fa58c97c80d353dc"
+    },
+    {
+      "path": "macos-evidence-text/package/source-revision.json",
+      "bytes": 173,
+      "sha256": "2932d46fd551bba5702b461bbc03ab62ef6e9e04ad6fe7f0a693175a8055e18c"
+    },
+    {
+      "path": "macos-job-143929494531.log",
+      "bytes": 41123,
+      "sha256": "8664ff7555d35e01f36429c75239a3d6d2fbc884a04f7265f10ce407af5f0313"
+    },
+    {
+      "path": "macos-summary.json",
+      "bytes": 4062,
+      "sha256": "87128447e29368dd73f72cfd106015020de5e4de7635ac64d53bc7d592c382c0"
+    },
+    {
+      "path": "package-restore.json",
+      "bytes": 1056,
+      "sha256": "a7bae309f7ec3451772dae937587b2417526b654be85ac115a2cacbdb484dac9"
+    },
+    {
+      "path": "package/fixtures.json",
+      "bytes": 2677,
+      "sha256": "9cc40bcfe75ea62b8ac79ae9f778803d3e6550265b44552fa7e09f7fa0c33f86"
+    },
+    {
+      "path": "package/provenance.json",
+      "bytes": 133219,
+      "sha256": "548ac275fc625815097f19dd80f0620cade88f6b926154b23c620c4c3d0385c1"
+    },
+    {
+      "path": "package/source-inputs.json",
+      "bytes": 105865,
+      "sha256": "8a4f1dace7c0c842dec23292ea684b9cf644b705d3f36ba0fa58c97c80d353dc"
+    },
+    {
+      "path": "package/source-revision.json",
+      "bytes": 173,
+      "sha256": "2932d46fd551bba5702b461bbc03ab62ef6e9e04ad6fe7f0a693175a8055e18c"
+    },
+    {
+      "path": "root-artifact-correspondence.json",
+      "bytes": 314,
+      "sha256": "8029cfb20f156a67db1b3c5d3676dc9f98ed99732cdfc8e466021fb8f78ed407"
+    },
+    {
+      "path": "root-final-recount.json",
+      "bytes": 10885,
+      "sha256": "580fed12b1be333bd566d746d287934e1323bbed7896a7bf6a46b8fb578e2fea"
+    },
+    {
+      "path": "root-verification-tools/archive-ci-evidence.py",
+      "bytes": 10265,
+      "sha256": "e4b5fc54f656dab9714a09452832642a848b711072dc34ecc12b01f14e69aab3"
+    },
+    {
+      "path": "root-verification-tools/closeout-ci-docs.py",
+      "bytes": 4757,
+      "sha256": "fd93e0ae05fb2144b3ad15e582399c50ab4c334be631fe25ae7d4971f8bc0508"
+    },
+    {
+      "path": "root-verification-tools/selfcheck-ci-verifier.py",
+      "bytes": 8271,
+      "sha256": "90935295e262d8bc6a5075d131ffcea9c8d20a0f74da31b0cbdcc8b0c4e319fd"
+    },
+    {
+      "path": "root-verification-tools/verify-ci-raw.py",
+      "bytes": 19083,
+      "sha256": "e95aec2578ebf2562717d21663a67e8cf9837a24657bb83dc4d4fe1104a1308a"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/report.json",
+      "bytes": 8344,
+      "sha256": "b3a746cdb9d1fb9fe26db55d41a957dc5e058955a8dea12c2eddf47093fd1996"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/source-project.vibereal.json",
+      "bytes": 27638,
+      "sha256": "36085b42c40b53ab3d06cd5e614721e59534d704a72295a73466fd18f1390832"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/success-stdout-closed-export/export-report.json",
+      "bytes": 704,
+      "sha256": "67bf6f5a97c9f04a1b8eb0d333c9ebd64066479828456c961176e0f7034bad09"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/success-stdout-closed.disk-report.raw.json",
+      "bytes": 704,
+      "sha256": "67bf6f5a97c9f04a1b8eb0d333c9ebd64066479828456c961176e0f7034bad09"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/success-stdout-closed.stderr",
+      "bytes": 113,
+      "sha256": "80580be6399e9c95f34b15ec3babc395b3221f901fc42c7962b58c3d2faceb87"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/success-stdout-closed.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/usage-stderr-closed.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/usage-stderr-closed.stdout",
+      "bytes": 393,
+      "sha256": "a246ff334cd4626778a92dd4ae8946b5ff9da849606550852461bec4155d9861"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/usage-stdout-closed.stderr",
+      "bytes": 291,
+      "sha256": "b76ee7627a19b42fe6c5b8858c98de3b5d41cf7c99682410e5bf41537b02def0"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli-io/usage-stdout-closed.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/isolated author settings/project.json",
+      "bytes": 53101,
+      "sha256": "0e47c78b3c20f0072854dbdf4558039562abfc44bed5ac3563b16e02df260b5d"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/isolated author settings/settings.json",
+      "bytes": 90,
+      "sha256": "f942f26f1486d48aa611b3be706ae0cc8cf5800435b150b68d360e897332217e"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/all-targets.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/all-targets.stdout",
+      "bytes": 973,
+      "sha256": "9c5716db708fcfe7294c2ccb15feea8b2bb87aae8659d3fe5f6f9b6b0e3b175f"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-data-dir.stderr",
+      "bytes": 82,
+      "sha256": "f3c3e6ed72ee3ad689ff794ed18fe1422742ad2f1b9941b911deb79a0b35915b"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-data-dir.stdout",
+      "bytes": 729,
+      "sha256": "57ffc498925e7efd5c46d638c24320097d6f8a6dffd2e8ed3f18f570176a3763"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-desktop-pipe.stderr",
+      "bytes": 86,
+      "sha256": "ca7ee2c0c841d8c09c12544702f002176559b68075d2f26ec0ff3715f5e3f5fe"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-desktop-pipe.stdout",
+      "bytes": 737,
+      "sha256": "6444c80d7d3e78629a3ae4dc65b38f168e5162552606d4cdeeef6fb4036d231a"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-serve.stderr",
+      "bytes": 79,
+      "sha256": "9b4251204081067d9f46e45a6e627e2176ef065ad694741a208efa7fe90828b1"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-serve.stdout",
+      "bytes": 723,
+      "sha256": "9f6cc8b676b8ea0f5d444af9425594807933f3749700f6aaedac87c2d5db4215"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-smoke.stderr",
+      "bytes": 86,
+      "sha256": "c9368163f5b062494434dfd152c76bcbe697251986e2c1df3627e16f30718f5e"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/conflicting-smoke.stdout",
+      "bytes": 730,
+      "sha256": "313412a0c1718b92930e6b19ce56e9f8e014975619156c26a854722a34f60626"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/existing-directory.stderr",
+      "bytes": 218,
+      "sha256": "514621ae1826315b78aa59118d23931d98eba20c2b67aca1fa623534b930e252"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/existing-directory.stdout",
+      "bytes": 957,
+      "sha256": "806ef9883d99c15bb6dcba093ec2f89856d87c2fcfd2b36f5fff9072c9e3c2d6"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/existing-file.stderr",
+      "bytes": 215,
+      "sha256": "a892fa916815b5e8e07cef627d21b4f58a438d77f4df7058d3debf1d15ca5101"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/existing-file.stdout",
+      "bytes": 951,
+      "sha256": "8f8ebb445afbd88a56379a719726491d9eeb1111514c89dfccebb8dec00cf37b"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/invalid-json.stderr",
+      "bytes": 62,
+      "sha256": "4f6df5b1ad00c70483e641971ca0bdfff50bd4d35bf369b61859ad004da2f79c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/invalid-json.stdout",
+      "bytes": 774,
+      "sha256": "1fa672b499365ee60b9d356553de3da5312f6cd0107f01725fc04fa7690739d4"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/invalid-project.stderr",
+      "bytes": 81,
+      "sha256": "218ba4c31a8c6a1d60ee6187d7addee96ed35ee19aed9fd375e6812e2f5c91fb"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/invalid-project.stdout",
+      "bytes": 801,
+      "sha256": "54c4990fa3a00537a7e59b73ae7f91ef1d5d38943788bc12c9833a61e22ede58"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-output-option.stderr",
+      "bytes": 90,
+      "sha256": "20ffec0cb8f6881dca26e6652fb188b302eaf647a7d79605cbb9561ddcd477d7"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-output-option.stdout",
+      "bytes": 666,
+      "sha256": "c7938718a3ea7ebb3892c1bcd2921231d091e8ab1d2372cec364f989c7ce16fd"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-output-parent.stderr",
+      "bytes": 165,
+      "sha256": "54110a5b104cfa57cc401c5de91b863f6f72f53acf4c8bc6b5a080a489602188"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-output-parent.stdout",
+      "bytes": 910,
+      "sha256": "c3162a312a3a0c08677d01fe97fabb44773a67194419250042e047289fdd83f0"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-project-option.stderr",
+      "bytes": 90,
+      "sha256": "20ffec0cb8f6881dca26e6652fb188b302eaf647a7d79605cbb9561ddcd477d7"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-project-option.stdout",
+      "bytes": 563,
+      "sha256": "f66e06cb2eb542e617a21855311652f97cf25aedd252fe1411f96db6b34677b1"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-project.stderr",
+      "bytes": 191,
+      "sha256": "c5d9787d63b7d8bb9f6b29dc02f1a19b5af5ecd1936825602f2ea201f2586e69"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-project.stdout",
+      "bytes": 822,
+      "sha256": "bb27967617ce9e3213d2ee92afab8977e63d0f3f0134a307d22e5a39bd93ceda"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-target-option.stderr",
+      "bytes": 90,
+      "sha256": "20ffec0cb8f6881dca26e6652fb188b302eaf647a7d79605cbb9561ddcd477d7"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/missing-target-option.stdout",
+      "bytes": 323,
+      "sha256": "d0113f5daf7af9b927c281e6c49968313e14c1775dcf8d1c3da6192790304338"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/oversized-project.stderr",
+      "bytes": 102,
+      "sha256": "e84b2f2f50a2ad098e005d904545589203aa4b0f60c33cf276a25f0d78acebdf"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/oversized-project.stdout",
+      "bytes": 730,
+      "sha256": "74e13b5e766e6b8cc2887420e5fb2697c0dff2b3270240ef25d5dc1cb23ce67d"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/single-macos-universal.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/single-macos-universal.stdout",
+      "bytes": 600,
+      "sha256": "9993bde120c9c298a36b67ac09f6c6ce82970619ae335bdb6d22d2db9f9ed277"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/single-windows-amd64.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/single-windows-amd64.stdout",
+      "bytes": 590,
+      "sha256": "bbe7deeae0f87d0d0c6f9eadc5107437fbf96911ba09c6b4ca9f5fc528941204"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/single-windows-arm64.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/single-windows-arm64.stdout",
+      "bytes": 592,
+      "sha256": "837ed7b61210c961619ff9aa3b050fe8354f130d4bd1a6ff655ff15a1ad0e936"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/source-is-output.stderr",
+      "bytes": 249,
+      "sha256": "7cb5aefbe091ab15984aa25feb8aa7badeeae66346c3dd5fcaf9a6b9a7417d91"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/source-is-output.stdout",
+      "bytes": 1021,
+      "sha256": "db4f9f89e046a158270a21ca81ef9c7828431e27f1b22305f174f49e7f470183"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-all.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-all.stdout",
+      "bytes": 865,
+      "sha256": "38f73d32906a0d93527eeedb8643b3dc50a54a6d67fbb6ebb379d3e1517011c8"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-macos-universal.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-macos-universal.stdout",
+      "bytes": 667,
+      "sha256": "6cdb41075fd04b9623822b6da2e9ceb5d18523c73d55641658647dd33fe20605"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-amd64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-amd64.stdout",
+      "bytes": 657,
+      "sha256": "cb8afd21301b30958023363adee15811edf541f51110bceaf4a847110314841d"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-arm64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-no-ui-windows-arm64.stdout",
+      "bytes": 659,
+      "sha256": "9629dcc4f38fed298b03af7cc95def18adbaeef724df60441c0ad98ccb06f823"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-all.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-all.stdout",
+      "bytes": 861,
+      "sha256": "db1daf82a1f39c1d2d1b72afbfd6fb5446e473e5bb625be1f7aca3a65ad2e1c1"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-macos-universal.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-macos-universal.stdout",
+      "bytes": 663,
+      "sha256": "133edd9b84a824e2ee4c8314852b219b34a3ec639ad490f50f878b70c3fb8bcf"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-windows-amd64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-windows-amd64.stdout",
+      "bytes": 653,
+      "sha256": "d07cdc10a450d500c1b64e73ad297da8bb4625986addea42580526702ec3795b"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-windows-arm64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui1-windows-arm64.stdout",
+      "bytes": 655,
+      "sha256": "56cdbf332a9aa253d427447d08d052437e6bd675393990cc8f5b28ffa2524840"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-all.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-all.stdout",
+      "bytes": 861,
+      "sha256": "1a69ce382110cfc5fb2e5af186c6d806f786dd459e553a9a2e6dd67f6b1915a7"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-macos-universal.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-macos-universal.stdout",
+      "bytes": 663,
+      "sha256": "2956cdd536b6dd9412e8b4ba99577dc1ab79acbaf85b67dcd71546d6264a98ca"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-windows-amd64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-windows-amd64.stdout",
+      "bytes": 653,
+      "sha256": "1bf4cf46a439e3ffae2a4f74ca2f35600f6dc1e97cca998fd273b3e872dec382"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-windows-arm64.stderr",
+      "bytes": 153,
+      "sha256": "ed5a3d27a015f714c34a94619f427865b07b84aa4f47a6ef1503d73651e0c28c"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/ui13-ui2-windows-arm64.stdout",
+      "bytes": 655,
+      "sha256": "eff9493a87c12c3e51927ac83d3a6d76738e587685479c02b8706f16574f2df8"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/unknown-option.stderr",
+      "bytes": 50,
+      "sha256": "16b138f2cdd886b96a32f6204ebfb643a94c9f9e7dcca5601c721f8c77ff9fd5"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/unknown-option.stdout",
+      "bytes": 691,
+      "sha256": "2ed5ed25b2c5846ed3e9e8957439ce749240b63ff8a2b6b46d1ecdfb6b50b87f"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/unknown-target.stderr",
+      "bytes": 89,
+      "sha256": "73c01bbe431fcb9c77d6b1d62ce1a926c01bb609c78127fc62dee8bc967b6439"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/logs/unknown-target.stdout",
+      "bytes": 394,
+      "sha256": "5966de3ca803ce8f97600199feb1e79050ce95cc18f106b7d1d30d27a397066f"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/report.json",
+      "bytes": 35780,
+      "sha256": "4ca2c191b2b8d53ff58a5da647716db3994364cdf33a4ddde4d7b4093f6fc3ff"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/단일 macos-universal/export-report.json",
+      "bytes": 600,
+      "sha256": "9993bde120c9c298a36b67ac09f6c6ce82970619ae335bdb6d22d2db9f9ed277"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/단일 windows-amd64/export-report.json",
+      "bytes": 590,
+      "sha256": "bbe7deeae0f87d0d0c6f9eadc5107437fbf96911ba09c6b4ca9f5fc528941204"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/단일 windows-arm64/export-report.json",
+      "bytes": 592,
+      "sha256": "837ed7b61210c961619ff9aa3b050fe8354f130d4bd1a6ff655ff15a1ad0e936"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/일괄 출력/export-report.json",
+      "bytes": 973,
+      "sha256": "9c5716db708fcfe7294c2ccb15feea8b2bb87aae8659d3fe5f6f9b6b0e3b175f"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/한글 공백 입력/invalid-json.json",
+      "bytes": 1,
+      "sha256": "021fb596db81e6d02bf3d2586ee3981fe519f275c0ac9ca76bbcf2ebb4097d96"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/한글 공백 입력/invalid-project.json",
+      "bytes": 13,
+      "sha256": "9af23cea10a478f3bb916ff35c07a36debe444adf9b56814ab63861ec674ab8b"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/한글 공백 입력/ui13-no-ui.json",
+      "bytes": 1325,
+      "sha256": "2b44f2c88b4828f266f347f4e65e3ea90e44d20e6c8651d05fe20c4601568cef"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/한글 공백 입력/ui13-ui1.json",
+      "bytes": 5362,
+      "sha256": "f93e38463265584c4ffffd1f850f8136fded46b5cd4a0e7a336427e6fc2ef724"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/한글 공백 입력/ui13-ui2.json",
+      "bytes": 5414,
+      "sha256": "cea32a2c297262eb32ee135ed7aa44b5b3b171b4d6dcc4bae754df25e68433f2"
+    },
+    {
+      "path": "windows-evidence-text/acceptance/cli/한글 공백 입력/저장한 게임.vibereal.json",
+      "bytes": 47534,
+      "sha256": "71d4ce1a9b9d3f1665223e40c74c6f199cec47e384d30011d03773181679cc72"
+    },
+    {
+      "path": "windows-evidence-text/evidence/commands.json",
+      "bytes": 14052,
+      "sha256": "33f21c75901f43dd95418b527462e9af53aecb1c5fd473caec16e76517193c4c"
+    },
+    {
+      "path": "windows-evidence-text/evidence/go-mod-download.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/go-mod-download.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/go-mod-verify.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/go-mod-verify.stdout.log",
+      "bytes": 21,
+      "sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+    },
+    {
+      "path": "windows-evidence-text/evidence/go-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/go-version.stdout.log",
+      "bytes": 35,
+      "sha256": "1b71e1b8e99fefc89e567aee7c00cc6bbf3f86246458c4b9842001e5f3d2f6aa"
+    },
+    {
+      "path": "windows-evidence-text/evidence/package-manifest.json",
+      "bytes": 130889,
+      "sha256": "1aa374ec8acd6218141054e25a6201b21ab7c5978c556d5af5a88113219b0775"
+    },
+    {
+      "path": "windows-evidence-text/evidence/python-version.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/python-version.stdout.log",
+      "bytes": 16,
+      "sha256": "6a5d9f6462ca5dfc6788cfd216ba579fffd7875776ab9d9b35659be78858f73a"
+    },
+    {
+      "path": "windows-evidence-text/evidence/result.json",
+      "bytes": 474,
+      "sha256": "6c6568cae1bae0474181a99a463028e9a85319fbf2d8f83f046d5b69cc9d805c"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-desktop-transport.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-desktop-transport.stdout.log",
+      "bytes": 701,
+      "sha256": "711e79bf288b64783414b256e8422c3f28df3ba3cc633fb0735d8e66cef08ea8"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-levels-pipe.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-levels-pipe.stdout.log",
+      "bytes": 142,
+      "sha256": "aa3f85fc414ab32c38b056cf25fea0553f1ec62165c5f1283611835758bce0cb"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-native-export-cli.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-native-export-cli.stdout.log",
+      "bytes": 35780,
+      "sha256": "4ca2c191b2b8d53ff58a5da647716db3994364cdf33a4ddde4d7b4093f6fc3ff"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-native-export-io.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-native-export-io.stdout.log",
+      "bytes": 8344,
+      "sha256": "b3a746cdb9d1fb9fe26db55d41a957dc5e058955a8dea12c2eddf47093fd1996"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-native-pipe.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-native-pipe.stdout.log",
+      "bytes": 101,
+      "sha256": "afdb0265edc56fa446c7b5eb4fd4c2935591f3bc5bb813c175c36833d93d104f"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-savegame-arm64-compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-savegame-arm64-compile.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-savegame.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "windows-evidence-text/evidence/windows-savegame.stdout.log",
+      "bytes": 140879,
+      "sha256": "5deed0497375bcc4304b313fa7f75ff20b0936c608a69e0e8306ac5b3964c7b7"
+    },
+    {
+      "path": "windows-job-143932951186.log",
+      "bytes": 30146,
+      "sha256": "baea1cb33bd93de2980108cd152f59d377c670667d05b7a3ef5d93e05ddc67d9"
+    },
+    {
+      "path": "windows-summary.json",
+      "bytes": 3644,
+      "sha256": "eae717a6f3182a616e3b07a07511c71ef1d17ae7a099a091da46af081fbd920f"
+    }
+  ]
+}

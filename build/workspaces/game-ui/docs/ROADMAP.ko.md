@@ -1,6 +1,6 @@
 # Vibereal Studio 향후 구현 로드맵
 
-> **2026-12-03 · 체크포인트 출처 기반:** 같은 원본의 지문·선택 레벨 컴파일 결과·작성 출처 대응표를 함께 만드는 호스트 준비 API를 구현했다. 일반/race/gameplayer 관련 검사 각각293개와 vet, 수정 전16개 컴파일 기준 및 독립 코드 리뷰를 통과했다. [근거](../../../../docs/verification/savegame-origin-20261203/summary.json). 전체 통합 CI는 새 제품 소스로 확인하며, 실행 스택·생성 세대·전체 체크포인트·복원·슬롯 UI는 후속이다. PROJECT-04와 기존103개 작업의 상태·완료 기준은 유지한다.
+> **2026-12-03 · 체크포인트 출처 기반:** 같은 원본의 지문·선택 레벨 컴파일 결과·작성 출처 대응표를 함께 만드는 호스트 준비 API를 구현했다. 일반/race/gameplayer 관련 검사 각각293개와 vet, 수정 전16개 컴파일 기준 및 독립 코드 리뷰를 통과했다. [근거](../../../../docs/verification/savegame-origin-20261203/summary.json). 새 제품 `8ec5f1f`의 [전체 CI](../../../../docs/verification/savegame-origin-20261203/final-run.json)도 통과했다. 실행 스택·생성 세대·전체 체크포인트·복원·슬롯 UI는 후속이다. PROJECT-04와 기존103개 작업의 상태·완료 기준은 유지한다.
 
 > **12월2일 Cloud 검사 복구·콘텐츠 지문 기반:** 제품 commit `60c3863`의 최종 같은 소스 QA에서 원격 Mac 패키징·CPU 인수, 실제 Windows x64와 Linux 전체 회귀가 통과했다. Linux 일반/race 각각 통과2,184·실패0·건너뜀4, gameplayer 통과2,175·실패0·건너뜀8이며 vet·Node376개·Python68개도 통과했다. PROJECT-04 콘텐츠 지문 v1은 구현·대상 회귀·독립 리뷰를 마쳤다. 전체 이어 하기와 GUI/GPU·지원 기기 인수는 계속 남는다. [검증·진행 기록](../../../../docs/CLOUD-HANDOFF.ko.md). 기존103개 작업의 상태·완료 기준은 유지한다.
 
@@ -543,7 +543,7 @@ P0 작업 중 실기기 검증·서명 절차는 엔진 기반 설계와 병렬�
 
 ### 세이브게임 · 영구 ID와 슬롯 컨테이너 구현 중·미배포
 
-**2026년 12월 3일 · 컴파일 출처 대응 v1 기반:** 일반 레벨·정적 프리팹 배치·동적 프로그램/노드·공용 함수·UI 행동의 실제 출력 주소를 작성 출처에 연결했다. override/삭제 후 본문과 분기 배열 구조를 기록하고 원본 지문·레벨·실제 catalog 및 대응 내용을 함께 대조한다. private envelope2/3만 새 준비 API가 지원하며 기존 컴파일·실행·wire는 유지한다. 독립 리뷰에서 발견한 반환 메시 배열 공유를 재현·수정했고 [관련 일반/race/gameplayer293개씩·vet·16개 이전 출력 기준](../../../../docs/verification/savegame-origin-20261203/summary.json)를 확인했다. 호스트/슬롯 호출, UI 실행 문맥의 원본 ID 전달, 동적 세대와 호출/작업 상태, 전체 checkpoint·배포 전달·새 VM 복원은 아직 남는다.
+**2026년 12월 3일 · 컴파일 출처 대응 v1 기반:** 일반 레벨·정적 프리팹 배치·동적 프로그램/노드·공용 함수·UI 행동의 실제 출력 주소를 작성 출처에 연결했다. override/삭제 후 본문과 분기 배열 구조를 기록하고 원본 지문·레벨·실제 catalog 및 대응 내용을 함께 대조한다. private envelope2/3만 새 준비 API가 지원하며 기존 컴파일·실행·wire는 유지한다. 독립 리뷰에서 발견한 반환 메시 배열 공유를 재현·수정했고 [관련 일반/race/gameplayer293개씩·vet·16개 이전 출력 기준](../../../../docs/verification/savegame-origin-20261203/summary.json)를 확인했다. 후속 같은 소스 Mac/Windows CPU 및 Linux 전체 회귀도 통과했으며 [원로그·패키지 대응](../../../../docs/verification/savegame-origin-20261203/final-run.json)에 검증 범위를 기록했다. 호스트/슬롯 호출, UI 실행 문맥의 원본 ID 전달, 동적 세대와 호출/작업 상태, 전체 checkpoint·배포 전달·새 VM 복원은 아직 남는다.
 
 **2026년 12월 2일 · 콘텐츠 지문 v1 기반:** 검증된 제작 프로젝트의 콘텐츠/원본 스키마 지문을 구하는 순수 함수를 구현했다. 프로젝트 표시·편집 선택·release/identity는 제외하고 시작 레벨·중첩 이름·작성 자료와 배열 순서를 보존한다. 키·문자열 escape만 일관되게 표현하며 RawMessage 숫자 토큰과 signed zero는 보수적으로 구분한다. 32MiB·Unicode·문법/깊이·중복 키·기존 전체 validator를 적용하고 입력을 변경하지 않는다. [일반/race/gameplayer 각각89개·vet·독립 코드/기획 리뷰](../../../../docs/verification/savegame-content-20261202/summary.json)를 통과했다. [계약](SAVEGAME-CONTRACT.ko.md)에 제외/정규화/스키마 정책을 기록했으며 아직 호스트·슬롯·엔진 복원에는 연결하지 않았다. 다음은 작성 ID/컴파일 출처 매핑과 전체 체크포인트의 일관된 복사·검증·교체다. 파일15/UI13 제한과 PROJECT-04 진행 중 상태를 유지한다.
 

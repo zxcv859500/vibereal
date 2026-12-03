@@ -6,7 +6,7 @@
 
 리뷰에서 기존 compiler의 referencedAssets가 메시 배열을 얕게 복사해 새 반환 Project와 Compiled 사이에 공유가 생기는 문제를 찾았다. 네 방향의 vertices/indices 변경에서 부모 포함5개 실패를 보존한 뒤 새 준비 진입점의 반환 경계에서만 깊은 복사했다. 기존 compiler의 출력은 유지한다. 초기 새 검사 fixture의 잘못된 빈 함수/legacy/분기 자료와 원본 버전 치환도 정정하고 최초 실패 기록을 남겼다.
 
-수정 전 `3842fd8`에서 산출한16개 대표 fixture의 digest와 Scene/Behavior/Prototypes/Shared 해시가 수정 후 일반/race/gameplayer에서 모두 일치한다. 관련 검사는 각293개(50부모＋243하위)·실패/skip0이며 studio vet도 통과했다. 새 출처·호환성 검사는 이 중60개다. [원로그·입력·리뷰](verification/savegame-origin-20261203/summary.json)를 보존하며 최종 같은 소스 네이티브/전체 CI와 GUI/GPU 인수는 구분한다.
+수정 전 `3842fd8`에서 산출한16개 대표 fixture의 digest와 Scene/Behavior/Prototypes/Shared 해시가 수정 후 일반/race/gameplayer에서 모두 일치한다. 관련 검사는 각293개(50부모＋243하위)·실패/skip0이며 studio vet도 통과했다. 새 출처·호환성 검사는 이 중60개다. [원로그·입력·리뷰](verification/savegame-origin-20261203/summary.json)를 보존하며 후속 [같은 소스 전체 CI](verification/savegame-origin-20261203/final-run.json)도 통과했다. Linux 일반/race 각각 2,244개 통과·실패0·건너뜀4, gameplayer 2,235개 통과·실패0·건너뜀8이며 이전 제품의 검사 집합과 새 출처/parity60개 PASS를 원로그에서 대조했다. Mac/Windows 빌드·기존 CPU 경로와 Linux 새 API 직접 검사를 구분하며 GUI/GPU 인수는 남는다.
 
 ## Cloud 최종 통합과 근거 대조 · 2026년 12월 2일
 

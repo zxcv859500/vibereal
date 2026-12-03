@@ -1,0 +1,257 @@
+{
+  "archive": {
+    "sha256": "88735a22a13db6404bd709532479a5e209dac3b3f0df6f764f3d660c1015b5e3",
+    "bytes": 862670,
+    "members": 389
+  },
+  "go": {
+    "macos": {
+      "counts": {
+        "pass": 33,
+        "fail": 0,
+        "skip": 0
+      },
+      "started": 33,
+      "terminal": 33,
+      "packages": {
+        "vibereal.studio/editor/internal/studio": "pass",
+        "vibereal.studio/editor/internal/gamebundle": "pass"
+      },
+      "skips": [],
+      "duplicate_events": false
+    },
+    "windows": {
+      "counts": {
+        "pass": 172,
+        "fail": 0,
+        "skip": 0
+      },
+      "started": 172,
+      "terminal": 172,
+      "packages": {
+        "vibereal.studio/editor/internal/savegame": "pass"
+      },
+      "skips": [],
+      "duplicate_events": false
+    },
+    "normal": {
+      "counts": {
+        "pass": 2244,
+        "fail": 0,
+        "skip": 4
+      },
+      "started": 2248,
+      "terminal": 2248,
+      "packages": {
+        "vibereal.studio/editor": "skip",
+        "vibereal.studio/editor/internal/enginechild": "pass",
+        "vibereal.studio/editor/internal/enginehost": "pass",
+        "vibereal.studio/editor/internal/enginewire": "pass",
+        "vibereal.studio/editor/internal/gamebundle": "pass",
+        "vibereal.studio/editor/internal/gameidentity": "pass",
+        "vibereal.studio/editor/internal/gamerelease": "pass",
+        "vibereal.studio/editor/internal/gameuipng": "skip",
+        "vibereal.studio/editor/internal/savegame": "pass",
+        "vibereal.studio/editor/internal/studio": "pass",
+        "vibereal.studio/editor/native/bin": "skip",
+        "vibereal.studio/editor/tools/release_contract": "pass"
+      },
+      "skips": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestInstalledOllama"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeCredentialStore"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeMacBundleSignature"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeReleaseMacCustomIconResourceSeal"
+        }
+      ],
+      "duplicate_events": false
+    },
+    "gameplayer": {
+      "counts": {
+        "pass": 2235,
+        "fail": 0,
+        "skip": 8
+      },
+      "started": 2243,
+      "terminal": 2243,
+      "packages": {
+        "vibereal.studio/editor": "skip",
+        "vibereal.studio/editor/internal/enginechild": "pass",
+        "vibereal.studio/editor/internal/enginehost": "pass",
+        "vibereal.studio/editor/internal/enginewire": "pass",
+        "vibereal.studio/editor/internal/gamebundle": "pass",
+        "vibereal.studio/editor/internal/gameidentity": "pass",
+        "vibereal.studio/editor/internal/gamerelease": "pass",
+        "vibereal.studio/editor/internal/gameuipng": "skip",
+        "vibereal.studio/editor/internal/savegame": "pass",
+        "vibereal.studio/editor/internal/studio": "pass",
+        "vibereal.studio/editor/native/bin": "skip",
+        "vibereal.studio/editor/tools/release_contract": "pass"
+      },
+      "skips": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestInstalledOllama"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeCredentialStore"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeExportTargets/macos-universal"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeExportTargets/windows-amd64"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeExportTargets/windows-arm64"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeMacArchiveNamesAndContents"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeMacBundleSignature"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeReleaseMacCustomIconResourceSeal"
+        }
+      ],
+      "duplicate_events": false
+    },
+    "race": {
+      "counts": {
+        "pass": 2244,
+        "fail": 0,
+        "skip": 4
+      },
+      "started": 2248,
+      "terminal": 2248,
+      "packages": {
+        "vibereal.studio/editor": "skip",
+        "vibereal.studio/editor/internal/enginechild": "pass",
+        "vibereal.studio/editor/internal/enginehost": "pass",
+        "vibereal.studio/editor/internal/enginewire": "pass",
+        "vibereal.studio/editor/internal/gamebundle": "pass",
+        "vibereal.studio/editor/internal/gameidentity": "pass",
+        "vibereal.studio/editor/internal/gamerelease": "pass",
+        "vibereal.studio/editor/internal/gameuipng": "skip",
+        "vibereal.studio/editor/internal/savegame": "pass",
+        "vibereal.studio/editor/internal/studio": "pass",
+        "vibereal.studio/editor/native/bin": "skip",
+        "vibereal.studio/editor/tools/release_contract": "pass"
+      },
+      "skips": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestInstalledOllama"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeCredentialStore"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeMacBundleSignature"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestNativeReleaseMacCustomIconResourceSeal"
+        }
+      ],
+      "duplicate_events": false
+    }
+  },
+  "normal_race_exact_set_status_equal": true,
+  "approved_prior_comparison": {
+    "macos": {
+      "old_test_events": 33,
+      "added": 0,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true
+    },
+    "windows": {
+      "old_test_events": 172,
+      "added": 0,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true
+    },
+    "normal": {
+      "old_test_events": 2188,
+      "added": 60,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true,
+      "approved_new_test_events": 60,
+      "all_additions_pass": true,
+      "approved_reference_sha256": "79aa8b10df61088ee12bbbb0694c0633495ad12a8d0ad439e6b18b8d89a19314"
+    },
+    "gameplayer": {
+      "old_test_events": 2183,
+      "added": 60,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true,
+      "approved_new_test_events": 60,
+      "all_additions_pass": true,
+      "approved_reference_sha256": "537f2d5cab9b0d5128748e57afa49c4e20247ef19dd135952615c6f034fc6fd4"
+    },
+    "race": {
+      "old_test_events": 2188,
+      "added": 60,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true,
+      "approved_new_test_events": 60,
+      "all_additions_pass": true,
+      "approved_reference_sha256": "3e5bd4a166e28f9aef126ed6cae03ef9b2e3571d8d0b81d05bcc511c6383a1dd"
+    }
+  },
+  "node": {
+    "tests": 376,
+    "pass": 376,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "terminal_ok_lines": 376
+  },
+  "python": {
+    "python-packaging-workflow": 16,
+    "python-windows-version-resources": 9,
+    "python-game-ui-package-fixture": 2,
+    "python-native-export-cli-fixture": 7,
+    "python-native-release-export-fixture": 10,
+    "python-native-pipe-fixture": 4,
+    "python-native-pipe-runtime-fixture": 4,
+    "python-release-capabilities": 16
+  },
+  "python_total": 68,
+  "scope": {
+    "linux_optional_origin_api_direct_tests": 60,
+    "macos_windows_optional_api_direct_tests": 0,
+    "macos_cpu_native_existing_paths": true,
+    "windows_x64_cpu_native_existing_paths": true,
+    "windows_arm64": "compile/static only",
+    "complete_checkpoint_or_runtime_restore": false
+  },
+  "status": "PASS",
+  "issues": []
+}

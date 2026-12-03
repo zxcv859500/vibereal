@@ -1,0 +1,216 @@
+{
+  "status": "PASS",
+  "review_type": "Bounded independent final archive, manifest and report integrity verification",
+  "reviewers": [
+    "js_python_checks",
+    "js_python_checks/mesh_runtime_diagnosis"
+  ],
+  "source_commit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+  "run_id": 47011255512,
+  "archive": {
+    "members": 389,
+    "bytes": 862670,
+    "sha256": "88735a22a13db6404bd709532479a5e209dac3b3f0df6f764f3d660c1015b5e3",
+    "all_member_size_and_sha256_verified": true,
+    "unique_regular_safe_paths": true
+  },
+  "final_run_json_sha256": "e0f5f856c96c115d5ab966cf87e3c2906d8718b2154e7e016b32182735068256",
+  "command_log_streams_verified": 80,
+  "acceptance_raw_streams_verified": 176,
+  "acceptance_report_stream_references": 160,
+  "github_metadata": {
+    "completed_successful_jobs": 4,
+    "correct_run_and_head_artifacts": 4,
+    "successful_workflow_run": true
+  },
+  "original_zip_selected_inventory": [
+    {
+      "artifact": "native-linux-evidence",
+      "selected_original_members": 39,
+      "archived_selected_text": 39,
+      "missing": [],
+      "unexpected": []
+    },
+    {
+      "artifact": "native-macos-evidence",
+      "selected_original_members": 200,
+      "archived_selected_text": 200,
+      "missing": [],
+      "unexpected": []
+    },
+    {
+      "artifact": "native-windows-evidence",
+      "selected_original_members": 114,
+      "archived_selected_text": 114,
+      "missing": [],
+      "unexpected": []
+    },
+    {
+      "artifact": "native-package",
+      "selected_original_members": 2,
+      "archived_selected_text": 1,
+      "missing": [],
+      "unexpected": []
+    }
+  ],
+  "preserved_correspondence_reports": {
+    "original_zip_digest_records_match_github": true,
+    "restored_files": 680,
+    "source_inputs": 642,
+    "bundle_and_restore_metadata_consistent": true,
+    "root_recount_embedded_exactly": true,
+    "platform_summaries_embedded_exactly": true,
+    "final_evidence_index_file_hashes_match_archive": true
+  },
+  "raw_go_counts": {
+    "macos": {
+      "pass": 33,
+      "fail": 0,
+      "skip": 0
+    },
+    "windows": {
+      "pass": 172,
+      "fail": 0,
+      "skip": 0
+    },
+    "normal": {
+      "pass": 2244,
+      "fail": 0,
+      "skip": 4
+    },
+    "gameplayer": {
+      "pass": 2235,
+      "fail": 0,
+      "skip": 8
+    },
+    "race": {
+      "pass": 2244,
+      "fail": 0,
+      "skip": 4
+    }
+  },
+  "prior_test_set_preservation": {
+    "macos": {
+      "old_test_events": 33,
+      "added": 0,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true
+    },
+    "windows": {
+      "old_test_events": 172,
+      "added": 0,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true
+    },
+    "normal": {
+      "old_test_events": 2188,
+      "added": 60,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true,
+      "approved_new_test_events": 60,
+      "all_additions_pass": true,
+      "approved_reference_sha256": "79aa8b10df61088ee12bbbb0694c0633495ad12a8d0ad439e6b18b8d89a19314"
+    },
+    "gameplayer": {
+      "old_test_events": 2183,
+      "added": 60,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true,
+      "approved_new_test_events": 60,
+      "all_additions_pass": true,
+      "approved_reference_sha256": "537f2d5cab9b0d5128748e57afa49c4e20247ef19dd135952615c6f034fc6fd4"
+    },
+    "race": {
+      "old_test_events": 2188,
+      "added": 60,
+      "removed": 0,
+      "changed_status": 0,
+      "same_package_status_set": true,
+      "approved_new_test_events": 60,
+      "all_additions_pass": true,
+      "approved_reference_sha256": "3e5bd4a166e28f9aef126ed6cae03ef9b2e3571d8d0b81d05bcc511c6383a1dd"
+    }
+  },
+  "normal_race_exact_set_status_equal": true,
+  "node": {
+    "tests": 376,
+    "pass": 376,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "terminal_ok_lines": 376
+  },
+  "python": {
+    "python-packaging-workflow": 16,
+    "python-windows-version-resources": 9,
+    "python-game-ui-package-fixture": 2,
+    "python-native-export-cli-fixture": 7,
+    "python-native-release-export-fixture": 10,
+    "python-native-pipe-fixture": 4,
+    "python-native-pipe-runtime-fixture": 4,
+    "python-release-capabilities": 16
+  },
+  "python_total": 68,
+  "verifier_selfcheck": {
+    "unchanged_verifier_sha256": "e95aec2578ebf2562717d21663a67e8cf9837a24657bb83dc4d4fe1104a1308a",
+    "positive_controls": 22,
+    "negative_controls": 32
+  },
+  "historical_targeted_evidence": {
+    "files": [
+      {
+        "path": "docs/verification/savegame-origin-20261203/summary.json",
+        "bytes": 5253,
+        "sha256": "2053341a3be2f422a7ea38b52d412dc806de79155b6372317deff8cfda0a43c2",
+        "identical_to_product_commit": true
+      },
+      {
+        "path": "docs/verification/savegame-origin-20261203/manifest.json",
+        "bytes": 12122,
+        "sha256": "4ae628ce5041adab797e3f6ce15954b0718a8a776db902fa2a9e0198dccfe252",
+        "identical_to_product_commit": true
+      },
+      {
+        "path": "docs/verification/savegame-origin-20261203/documents.json",
+        "bytes": 3686,
+        "sha256": "84c6d9a533d78828c998baf1f91c2b7d1defdece48e3d44ce36f6b69ad76f825",
+        "identical_to_product_commit": true
+      },
+      {
+        "path": "docs/verification/savegame-origin-20261203/targeted-evidence.tar.gz",
+        "bytes": 211630,
+        "sha256": "7fda904aae40571d240d4e1d66a7cee05a031aa2ee10b531b3531606f48550b3",
+        "identical_to_product_commit": true
+      }
+    ],
+    "archive_members": 70,
+    "all_member_hashes_verified": true,
+    "historical_pending_status_preserved": "TARGETED_PASS_FULL_CI_PENDING",
+    "checksum_list_prior_entries_preserved": true,
+    "checksum_list_current_entries_verified": 3,
+    "checksum_list_only_extended_for_final_evidence": true
+  },
+  "scope": "Final product source on actual macOS package/CPU acceptance, Windows x64 CPU acceptance and full Linux normal/gameplayer/race/vet/Node/Python; Windows ARM64 compile/static only.",
+  "limitations": [
+    "Not a GUI/GPU, all supported devices/minimum OS, publisher signing/notarization or official release acceptance.",
+    "Savegame authored-origin preparation is host metadata only; slot/full checkpoint, runtime call/generation state, deployment origin transport and restore remain unconnected. File15/UI13 execution admission is unchanged.",
+    "The new optional origin API is directly tested in Linux normal/gameplayer/race. Mac/Windows build and native CPU/export checks exercise existing selected paths, not this optional API directly.",
+    "Generated executable ZIPs are retained as Actions artifacts with their original digests; Git archive contains selected text evidence and provenance, not those large executables. Rebuild from this exact source using the pinned QA workflow after artifact expiry."
+  ],
+  "child_raw_review": {
+    "path": "/workspace/vibereal-savegame-origin-20261203/final-archive-raw-child-review.json",
+    "sha256": "962a78e5a7aea05ef2f51a59d717f7ec1b58d51c385333e2209ea439d8031c2b",
+    "status": "PASS"
+  },
+  "findings": [],
+  "verification_limits": [
+    "No Go/build/product/archive script executed; only archive, manifests, metadata and recorded raw bytes read.",
+    "As directed for closeout, did not repeat root completed large4ZIP/680restored/642source full byte hashing; directly checked preserved report/metadata consistency and selected ZIP directory inventories.",
+    "Final docs closeout review is separate; historical targeted artifacts remain byte-for-byte identical to 8ec5f1f."
+  ]
+}
