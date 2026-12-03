@@ -171,4 +171,27 @@ SHA-256 입력은 `ViberealSaveContentV1` 뒤 NUL1개와 정규형 JSON 바이�
 
 복사 전에 유한 숫자와 데이터 속성·배열 구조·순회/바이트 예산을 검사한다. getter·`toJSON`을 평가하는 변환으로 입력을 정상화하지 않으며, 빈 배열 항목·추가 속성·사용자 지정 배열 prototype·순환 자료 등 이 JSON 데이터 계약 밖의 값은 거절한다. 후보 자료는 중첩 값까지 동결하며 호출자 입력과 소유권을 분리한다.
 
-**실제 spawn witness 기록과 rollback·capture는 후속이다.** 살아 있는 registry나 남아 있는 프로그램 인스턴스만으로 이미 삭제된 generation의 출처를 복원할 수 없고, `nextGeneration`보다 작은 번호를 모두 실제 생성 이력으로 만들 수도 없다. 이후 기록은 물리·registry·behavior의 같은 원자적 생성 트랜잭션에 참여하고 실패 시 함께 되돌아가야 한다. 삭제 뒤에도 필요한 출처를 보존하는 정책과 이력 예산 초과 정책은 별도 인수한다. 이 helper만으로 private binding·전체 typed 상태, 전체 checkpoint, 후보 VM 교체, 슬롯/호스트/네이티브 메뉴, 원본/배포 transport를 완료 처리하지 않으며 파일15/UI13 실행 제한과 PROJECT-04의 전체 완료 기준은 유지한다.
+**실제 spawn witness 기록은 아래 후속 단계에서 현재 실행 안에 연결했다. 전체 캡처와 방문 간 이력 전달은 후속이다.** 살아 있는 registry나 남아 있는 프로그램 인스턴스만으로 이미 삭제된 generation의 출처를 복원할 수 없고, `nextGeneration`보다 작은 번호를 모두 실제 생성 이력으로 만들 수도 없다. 현재 실행의 기록은 아래 공통 생성 트랜잭션과 예산 정책을 따른다. 전체 typed 참조에 근거한 이력 회수와 방문 간 보존은 별도 연결이다. 이 helper만으로 private binding·전체 typed 상태, 전체 checkpoint, 후보 VM 교체, 슬롯/호스트/네이티브 메뉴, 원본/배포 transport를 완료 처리하지 않으며 파일15/UI13 실행 제한과 PROJECT-04의 전체 완료 기준은 유지한다.
+
+### 실제 생성 출처 기록 v1 · 내부 진단 기반
+
+lifecycle을 사용하는 `VibeSimulation`은 성공한 액터 생성의 출처를 현재 실행 안에서 기록한다. 일반 `spawn`과 프로그램 생성은 같은 `lifecycleChange` 트랜잭션을 거치며, registry가 검증한 실제 할당 generation과 노드 순서를 사용한다. 프로그램 출처는 Behavior가 프로그램·노드·binding 검증을 마친 준비 계획의 `planSpawnOrigin(token)`에서 받는다. 현재 프로그램과 비슷한 prototype 목록을 찾아 출처를 추측하지 않는다. 이 조회는 해당 Behavior의 유효한 준비 계획에만 허용되며 다른 token·오래된 계획·이미 사용한 계획을 거절한다.
+
+새 이력 후보의 검증과 메모리 준비는 물리·registry·behavior commit 전에 마친다. 두 finalizer가 성공한 뒤 준비된 이력의 포인터를 게시하므로, 실패한 생성이나 되돌려진 후보가 성공 이력으로 남지 않는다. 삭제와 활성 변경은 이미 기록한 생성 출처를 지우거나 새 generation으로 만들지 않는다. 노드를 모두 삭제한 뒤에도 보존된 출처는 남는다. 기존 게임의 생성 번호는 그대로 사용하며 seed ID 충돌로 건너뛴 번호를 실제 생성으로 채우지 않는다.
+
+`generationOrigins()`는 동결된 `{version:1, session, levelId, initialNextGeneration, nextGeneration, complete, omittedFromGeneration, generations}`를 반환한다. 목록과 중첩 노드도 동결하며, 나중 생성 때문에 이전 조회 결과가 바뀌지 않는다. 준비 전·종료 후·수명 트랜잭션 중·물리 step 중에는 조회를 거절한다. lifecycle이 없는 기존 실행에는 이 API를 추가하지 않는다. 이 조회 가능 조건이 전체 게임 상태의 확정 틱 checkpoint를 뜻하지는 않는다.
+
+| 생성 종류 | 기록하는 출처 |
+| --- | --- |
+| `kind:program` | 실제 할당 `generation`과 검증된 `programId` |
+| `kind:raw` | 실제 할당 `generation`과 registry의 검증된 노드 순서에 따른 `prototypeId`, 자식의 `parentIndex` |
+
+raw 기록은 알려진 생성 출처이며 누락으로 취급하지 않는다. 다만 **raw 기록을 할 수 있다는 것과 기존 identity 후보 v1이 raw 세대를 검증할 수 있다는 것은 다르다.** identity 후보 v1은 프로그램 출처로 설명되는 generation만 지원한다. raw를 임의의 프로그램으로 바꾸거나 누락한 채 전체 복원 자료를 만들지 않는다. 이 이력 형식 자체도 identity projection v1이나 저장 컨테이너가 아니다. 프로그램 번호·prototype 번호는 현재 컴파일 자료의 주소이며, 원본 콘텐츠 지문·레벨별 catalog와의 결부는 별도로 검증해야 한다.
+
+기록은 생성 출처의 최소 구조다. raw 항목은 외부 부모 참조·생성 변환·활성 값·portal 값까지 담은 원래 요청 전체가 아니며, program 항목도 bindings·변수·함수 인자/locals·호출 스택을 담지 않는다. 현재 상태나 모든 typed reference를 복사·검증한 것으로 사용하지 않는다.
+
+**`complete`는 생성 출처 기록에 누락된 구간이 없다는 뜻이며, 게임을 저장하거나 복원할 수 있다는 뜻이 아니다.** 현재 세계를 준비할 때 registry의 `nextGeneration`이1이고 이후 이력 한도 때문에 누락한 생성이 없을 때 true다. raw 기록이 포함되어도 true일 수 있다. 기존 방문 상태로 세계를 복원해 `initialNextGeneration`이1보다 크면, 그 이전 생성 출처는 여기서 복원하지 않았으므로 false로 유지한다. 살아 있는 registry나 남은 프로그램 인스턴스에서 삭제된 generation의 과거 출처를 재구성하지 않는다. `initialNextGeneration`보다 작은 모든 번호가 실제로 생성됐다는 뜻도 아니다.
+
+이력 보관 한도는 한 Simulation에서 **생성 항목4,096개·raw 노드 합계16,384개**다. 이는 생성 이력 보관 예산이며, 기존 게임의 유효한 spawn을 거절하는 새 gameplay 한도가 아니다. 다음 항목을 보관하면 한도를 넘을 때도 생성 자체는 기존 검증·트랜잭션을 따라 성공할 수 있다. 그 첫 성공 generation을 `omittedFromGeneration`에 기록하고 `complete:false`로 바꾼 뒤, 같은 실행에서는 이후 이력 추가를 중단한다. 앞서 보관한 항목을 밀어내거나 삭제 후 자동 재개하지 않는다. 실패한 생성은 누락 표식도 게시하지 않는다. 누락 없는 자료가 필요한 후속 저장 경로는 이 상태를 명시적으로 판단해야 하며 이력을 몰래 보충하거나 완전한 checkpoint로 취급하지 않는다.
+
+이 기록은 현재 Simulation의 내부 메모리 조회에 한정한다. 기존 frame·visit snapshot·wire·슬롯 파일에는 넣지 않는다. 포탈 방문이나 새 Simulation에 이력을 전달하는 정책, raw 세대의 identity 검증, 전체 typed actor reference와 private variable/signal binding, 확정 틱의 전체 checkpoint, 후보 VM 교체, 호스트·슬롯·원본/배포 transport와 네이티브 저장 메뉴는 후속이다. 파일15/UI13 실행 제한과 PROJECT-04 및 전체 로드맵의 완료 기준은 유지한다.

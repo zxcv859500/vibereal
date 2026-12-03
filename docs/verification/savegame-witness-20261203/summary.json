@@ -1,0 +1,83 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "base_commit": "224a1188b0726cc2492b0f545cfe42b6c4514c91",
+  "branch": "codex/savegame-generation-witnesses",
+  "scope": "Atomic in-memory generation origin capture for program and raw spawns only; no complete state checkpoint or restore integration.",
+  "source_inputs": [
+    {
+      "path": "web/runtime/behavior.js",
+      "bytes": 60377,
+      "sha256": "cad3ef62ecdc910773e9ec45a42acd12f30c882c83dcd03afd0b95a844ef5f35"
+    },
+    {
+      "path": "web/runtime/simulation.js",
+      "bytes": 52439,
+      "sha256": "7bcdc8a3071b94a0d788b75b1e799b293a57e114525b92a10a7f16a05ea9c8ca"
+    },
+    {
+      "path": "tests/generation-origins.test.cjs",
+      "bytes": 18456,
+      "sha256": "f41baad9aefe75daca59cfa388105102c84505ff20cac7e031f4cc9a9d6fee9b"
+    },
+    {
+      "path": "internal/enginechild/generation_origins_test.go",
+      "bytes": 4102,
+      "sha256": "eb8b908046f43cc8a72a87800941d9bcff9cfb1e321379fbcdc33d043ad4ee65"
+    }
+  ],
+  "existing_stage_files": 682,
+  "existing_stage_unchanged": 678,
+  "existing_stage_changed": [
+    "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+    "build/workspaces/game-ui/web/runtime/behavior.js",
+    "build/workspaces/game-ui/web/runtime/simulation.js"
+  ],
+  "node": {
+    "pass": 419,
+    "fail": 0,
+    "skip": 0,
+    "previous_405_names_preserved": true,
+    "new_tests": 14
+  },
+  "goja": {
+    "normal": 3,
+    "race": 3,
+    "gameplayer": 3,
+    "fail": 0,
+    "skip": 0,
+    "vet": "PASS"
+  },
+  "reviews": {
+    "code": "APPROVED",
+    "planning": "APPROVED"
+  },
+  "review_findings": "No additional product defect found. Injected preparation/commit/finalize failures and both history budget boundaries pass. Successful test v1/v2 preserved; final fixture adds external parent and hidden raw-node budget rollback.",
+  "roadmap": {
+    "fields": 23,
+    "items": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "overall_goal": "ACTIVE"
+  },
+  "limitations": [
+    "complete describes observed generation origins only, not whole game saveability",
+    "raw origins are recorded but identity projection v1 still supports only program-backed generations",
+    "existing visits do not carry the history; an unknown earlier generation prefix remains incomplete",
+    "history retains at most4096 entries and16384 raw nodes; overflow does not reject gameplay and marks the first omitted successful generation",
+    "all typed references/private bindings, cross-visit history, full state, VM/slots/export remain future",
+    "new source full remote CI and GUI/GPU/platform acceptance remain separate",
+    "file15/UI13 admission and included official binaries unchanged"
+  ],
+  "evidence": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 579179,
+    "sha256": "d5889d0da130658461f30e22aae4cf3a98361bda0fea9077c06662dffa8fd619",
+    "members": 92
+  },
+  "final_review": {
+    "path": "final-review.json",
+    "sha256": "142bf6ecd89a50df8d48e63786f37886c4e6e5b1169a0c19faf472fdd4ac9c88"
+  }
+}

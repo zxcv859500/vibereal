@@ -7,6 +7,9 @@
     tree: [0.22, 1.45], rock: [0.6, 0.92], lamp: [0.16, 1.72], platform: [1, 0.99]
   }));
   const defaultBody = {kind:'static', shape:'box', mass:1, friction:0.5, bounce:1};
+  // Diagnostic capture is bounded independently of live gameplay. Exhaustion
+  // makes history incomplete; it must never reject a valid actor transaction.
+  const generationOriginLimits=Object.freeze({generations:4096,rawNodes:16384});
 
   function quaternion(yaw, roll = 0) {
     const sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2);
@@ -20,6 +23,8 @@
     const H=globalThis.VibeTransforms;
     const lifecycle=context===undefined?null:globalThis.VibeSimulationLifecycle.create(source,context);
     let registry=lifecycle?.registry,mutating=false,ready=false,physicsStepping=false,disposed=false;
+    let generationHistory=lifecycle?{initialNextGeneration:registry.snapshot().nextGeneration,
+      rawNodeCount:0,omittedFromGeneration:null,generations:Object.freeze([])}:null;
     if(lifecycle)source={...source,objects:lifecycle.objects};
     let authored=source.objects.map(o=>({...o,rotation:o.rotation?.slice(),scale3:o.scale3?.slice()}));
     let originalByID=new Map(authored.map(o=>[o.id,o]));
@@ -201,6 +206,39 @@
       let bytes=1;for(const c of json){const n=c.codePointAt(0);bytes+=n<128?1:n<2048?2:n<65536?3:4;}
       if(bytes>512*1024)throw new Error('전체 실행 프레임 512 KiB 예산을 초과했습니다.');
     }
+    function planGenerationOrigin(change,behaviorPlan){
+      if(generationHistory.omittedFromGeneration!==null)return generationHistory;
+      const origin=behaviorPlan?behavior.planSpawnOrigin(behaviorPlan):null;
+      const rawNodes=origin?0:change.added.length,generation=change.rootRef.generation;
+      if(generationHistory.generations.length>=generationOriginLimits.generations||
+        generationHistory.rawNodeCount+rawNodes>generationOriginLimits.rawNodes){
+        return {...generationHistory,omittedFromGeneration:generation};
+      }
+      let entry;
+      if(origin)entry={generation,kind:'program',programId:origin.programId};
+      else{
+        // Capture the registry's validated, owned allocation result, not a
+        // mutable request or a program guessed from matching prototypes.
+        const records=new Map(change.snapshot.actors.map(record=>[record.id,record]));
+        const indices=new Map(change.added.map((ref,index)=>[ref.actorId,index]));
+        const nodes=change.added.map((ref,index)=>{
+          const record=records.get(ref.actorId);
+          return Object.freeze({prototypeId:record.prototypeId,...(index?{parentIndex:indices.get(record.parentId)}:{})});
+        });
+        entry={generation,kind:'raw',nodes:Object.freeze(nodes)};
+      }
+      return {...generationHistory,rawNodeCount:generationHistory.rawNodeCount+rawNodes,
+        generations:Object.freeze([...generationHistory.generations,Object.freeze(entry)])};
+    }
+    function generationOrigins(){
+      if(disposed||!ready||mutating||physicsStepping)throw new Error('확정된 실행 세계에서만 생성 출처를 조회할 수 있습니다.');
+      const current=registry.snapshot(),history=generationHistory;
+      // History is immutable and is not added to existing frame/visit payloads.
+      return Object.freeze({version:1,session:current.session,levelId:current.levelId,
+        initialNextGeneration:history.initialNextGeneration,nextGeneration:current.nextGeneration,
+        complete:history.initialNextGeneration===1&&history.omittedFromGeneration===null,
+        omittedFromGeneration:history.omittedFromGeneration,generations:history.generations});
+    }
     function lifecycleChange(kind,value,enabled,intent){
       if(!lifecycle||!ready)throw new Error('실행 액터 수명을 아직 변경할 수 없습니다.');
       if(mutating||physicsStepping)throw new Error('물리 처리 또는 다른 수명 변경 중에는 액터를 변경할 수 없습니다.');
@@ -266,6 +304,7 @@
         const candidate={snapshot:()=>candidateRegistry.snapshot(),reference:id=>candidateRegistry.reference(id),exists:ref=>candidateRegistry.exists(ref),resolve:ref=>candidateRegistry.resolve(ref),isActive:ref=>candidateRegistry.isActive(ref),object:id=>nextByID.get(id)||null};
         const behaviorPlan=behavior?.prepareChange(preview,candidate,intent);
         if(behaviorPlan)checkPlannedFrame(behavior.planSnapshot(behaviorPlan),preview.snapshot,nextObjects,nextMatrices,nextPoses,nextController);
+        const nextGenerationHistory=kind==='spawn'?planGenerationOrigin(preview,behaviorPlan):generationHistory;
         previous={registry:before,authored,originalByID,bases,poses:new Map(poses),bodyInfo,rigid,attached,objects:scene.objects,props,triggers,actor,player,pos,playerBody,playerOffset,height,speed,initialFacing,facing,stepTime,grounded,cameraFocus:cameraFocus.slice(),jumpPending,interactions,airSpeed,gateHint,hidden:[...hidden],blockedGates:[...blockedGates]};
         receipt=world.commitChange(physicsPlan);
         const result=registry.commit(plan);committed=true;
@@ -289,6 +328,9 @@
         invalidateMatrices();
         world.finalizeChange(receipt);receipt=null;
         if(behaviorReceipt){behavior.finalizeChange(behaviorReceipt);behaviorReceipt=null;}
+        // All validation and allocation happened before commit. This final
+        // pointer publication cannot leave a witness for a rolled-back spawn.
+        generationHistory=nextGenerationHistory;
         return result;
       }catch(error){
         behavior?.rollbackChange(behaviorReceipt);
@@ -773,11 +815,11 @@
     if(!execution.deferStart)start();
     }catch(error){dispose();throw error;}
     return {input, advance, snapshot, start, isStarted:()=>started, dispatch, validateActions, bindUIActions, executionOrigins, dispose,...(lifecycle?{
-      spawn,destroy,setActive,dispose,reference:adapter.reference,exists:adapter.exists,isActive:adapter.isActive,resolve:adapter.resolve,
+      spawn,destroy,setActive,dispose,generationOrigins,reference:adapter.reference,exists:adapter.exists,isActive:adapter.isActive,resolve:adapter.resolve,
       readProperty(property,ref){const record=adapter.resolve(ref);if(!record)throw new Error('속성 대상을 찾을 수 없습니다.');return readProperty(property,record.id);},
       visitSnapshot(){const frame=snapshot();return {hidden:[...hidden],remaining:['collect','custom'].includes(rule)?null:timer,...(frame.logic?{logic:frame.logic}:{}),lifecycle:{registry:frame.registry,placements:lifecycle.placements(authored),camera:frame.camera,collected:collectedCount}};}
     }:{})};
   }
 
-  globalThis.VibeSimulation = {create};
+  globalThis.VibeSimulation = {create,generationOriginLimits};
 })();
