@@ -78,7 +78,8 @@ jobs:
           path: ${{ runner.temp }}/vibereal-native-qa/bundle/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 14
+          # Linux and Windows download this handoff in the same workflow run.
+          retention-days: 1
       - name: Native exports, signatures and actual Mac CPU acceptance
         if: ${{ steps.build.outputs.package_ready == 'true' }}
         run: >-
@@ -96,7 +97,8 @@ jobs:
             ${{ runner.temp }}/vibereal-native-qa/package/logs/
             ${{ runner.temp }}/vibereal-native-qa/package/*.json
           if-no-files-found: warn
-          retention-days: 30
+          # Keep a short debugging window; detailed verification notes are also tracked in docs.
+          retention-days: 3
 
   linux-regression:
     name: Linux full regression against the same native package
@@ -133,7 +135,8 @@ jobs:
           name: native-linux-evidence-${{ env.SOURCE_SHA }}
           path: ${{ runner.temp }}/vibereal-native-qa/evidence/
           if-no-files-found: warn
-          retention-days: 30
+          # Keep a short debugging window; detailed verification notes are also tracked in docs.
+          retention-days: 3
 
   windows-execution:
     name: Actual Windows x64 host and savegame checks
@@ -175,4 +178,5 @@ jobs:
             ${{ runner.temp }}/vibereal-native-qa/evidence/
             ${{ runner.temp }}/vibereal-native-qa/acceptance/
           if-no-files-found: warn
-          retention-days: 30
+          # Keep a short debugging window; detailed verification notes are also tracked in docs.
+          retention-days: 3
