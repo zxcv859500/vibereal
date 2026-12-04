@@ -64,7 +64,7 @@ func TestLifecycleStartStrictEnvelope(t *testing.T) {
 	if _, err := ValidateStart(raw); err != nil {
 		t.Fatal(err)
 	}
-	if Version != 6 || MaxStartBytes != 16<<20 || MaxWorldStartBytes != 8<<20 || MaxFrameBytes != 512<<10 || MeshVersion != 2 || ProjectVersion != 13 || SceneVersion != 12 || RuntimeUIVersion != 1 {
+	if Version != 7 || MaxStartBytes != 16<<20 || MaxWorldStartBytes != 8<<20 || MaxFrameBytes != 512<<10 || MeshVersion != 2 || ProjectVersion != 13 || SceneVersion != 12 || RuntimeUIVersion != 1 {
 		t.Fatal("unapproved protocol/capability change")
 	}
 	cases := map[string]func(map[string]any){

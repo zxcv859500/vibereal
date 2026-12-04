@@ -62,20 +62,21 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 	if values, err := lifecycleArray(envelope["colliders"], 0); err != nil || len(values) != 0 {
 		return nil, lifecycleError("수명 시작의 colliders는 빈 배열이어야 합니다. 원본의 로컬 충돌 범위를 사용하세요.")
 	}
-	if len(start.Lifecycle) > MaxLifecycleBytes {
-		return nil, lifecycleError("수명 문맥은 4 MiB까지입니다.")
+	fields, err := Object(start.Lifecycle, "config prototypes visit behavior renderBudget generationHistory", "config prototypes")
+	if err != nil {
+		return nil, err
+	}
+	base, err := lifecycleBase(start.Lifecycle, fields)
+	if err != nil {
+		return nil, err
 	}
 	// Preserve strict raw JSON validation before canonical byte accounting.
-	canonical, err := PayloadJSON(start.Lifecycle)
+	canonical, err := PayloadJSON(base)
 	if err != nil {
 		return nil, err
 	}
 	if len(canonical) > MaxLifecycleBytes {
 		return nil, lifecycleError("수명 문맥은 4 MiB까지입니다.")
-	}
-	fields, err := Object(start.Lifecycle, "config prototypes visit behavior renderBudget", "config prototypes")
-	if err != nil {
-		return nil, err
 	}
 	context, err := ParseActorRegistryContext(fields["config"])
 	if err != nil {
@@ -253,6 +254,14 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 			if err != nil || len(library) != 0 {
 				return nil, lifecycleError("컴파일된 행동은 자체 공용 함수 목록을 사용합니다.")
 			}
+		}
+	}
+	if history, exists := fields["generationHistory"]; exists {
+		if _, restored := fields["visit"]; !restored {
+			return nil, captureError()
+		}
+		if err := validateGenerationHistory(history, initial, programs, instances); err != nil {
+			return nil, err
 		}
 	}
 	return &lifecycleStart{context: context, initial: initial, renderBudget: renderBudget, programs: programs, instances: instances}, nil

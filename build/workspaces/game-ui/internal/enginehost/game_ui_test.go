@@ -183,25 +183,25 @@ func TestGameUIHostFIFOCoalescingAndOverflow(t *testing.T) {
 	defer cancel()
 	s := &session{ctx: ctx, cancel: cancel}
 	for _, kind := range []string{"input", "input", "uiViewport", "uiViewport", "uiCommand", "input", "uiCommand"} {
-		if err := s.enqueueUIInputLocked(kind, []byte(kind)); err != nil {
+		if err := s.enqueueInputLocked(kind, []byte(kind)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	want := []string{"input", "uiViewport", "uiCommand", "input", "uiCommand"}
-	if len(s.uiInputs) != len(want) {
+	if len(s.inputs) != len(want) {
 		t.Fatal("adjacent state not coalesced")
 	}
-	for i, item := range s.uiInputs {
+	for i, item := range s.inputs {
 		if item.kind != want[i] {
 			t.Fatal("command barrier lost")
 		}
 	}
-	for len(s.uiInputs) < maxUIQueue {
-		if err := s.enqueueUIInputLocked("uiCommand", []byte("x")); err != nil {
+	for len(s.inputs) < maxInputQueue {
+		if err := s.enqueueInputLocked("uiCommand", []byte("x")); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if s.enqueueUIInputLocked("uiCommand", []byte("x")) == nil || !s.finished {
+	if s.enqueueInputLocked("uiCommand", []byte("x")) == nil || !s.finished {
 		t.Fatal("overflow not terminal")
 	}
 }

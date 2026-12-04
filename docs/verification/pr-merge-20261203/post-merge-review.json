@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "status": "PASS_ALL_NINE_MERGED_HEADS_AND_TREES_PRESERVED",
+  "reviewer": "/root/compiler_parity",
+  "reviewed_at_utc": "2026-12-03T07:07:52.698538+00:00",
+  "method": "Independent live GitHub plugin PR/branch comparisons and read-only gh REST git-commit/main metadata; root execution records cross-checked, not trusted alone.",
+  "repository": "zxcv859500/vibereal",
+  "final_main": "f55130aae32ff6c8e25ddffbadd2c93edb733d31",
+  "final_main_tree": "dcebd2f71b36803433e8406b8802ff2b083ce288",
+  "tested_pr9_head": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+  "final_tree_equals_tested_pr9_tree": true,
+  "all_nine_original_branches_exist_at_original_heads": true,
+  "all_original_heads_preserved_as_merge_second_parents": true,
+  "sequential_first_parent_chain_from_original_main": true,
+  "prs": [
+    {
+      "pr": 1,
+      "url": "https://github.com/zxcv859500/vibereal/pull/1",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/cloud-test-recovery",
+      "head_sha": "3842fd8e5dde72f3538bcf5b3ce38ace58f672c9",
+      "head_preserved": true,
+      "merge_commit": "880932eebcac4b3b362a29a14c6b11e2843840b8",
+      "parents": [
+        "3ed447d73a199941238bc9b796833f7a7c59d064",
+        "3842fd8e5dde72f3538bcf5b3ce38ace58f672c9"
+      ],
+      "tree": "562a9fe82bd69a02971e10a1c4a5cfaf16faf0d8",
+      "tested_head_tree": "562a9fe82bd69a02971e10a1c4a5cfaf16faf0d8",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 2,
+      "url": "https://github.com/zxcv859500/vibereal/pull/2",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-origin-map",
+      "head_sha": "1281771cec08bdaf7481697621edf8953fc46050",
+      "head_preserved": true,
+      "merge_commit": "68ce0fefa86f954514e4880aa0aadb0b11c310a5",
+      "parents": [
+        "880932eebcac4b3b362a29a14c6b11e2843840b8",
+        "1281771cec08bdaf7481697621edf8953fc46050"
+      ],
+      "tree": "86c48ca1af641c453a70d637c86ae9803c6c1aa1",
+      "tested_head_tree": "86c48ca1af641c453a70d637c86ae9803c6c1aa1",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 3,
+      "url": "https://github.com/zxcv859500/vibereal/pull/3",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-execution-origins",
+      "head_sha": "9611df31cae90ed48a7e43690623c199bda060f4",
+      "head_preserved": true,
+      "merge_commit": "834d5b2a7fdfdc9dc0e768ab1a29746fe4270d5b",
+      "parents": [
+        "68ce0fefa86f954514e4880aa0aadb0b11c310a5",
+        "9611df31cae90ed48a7e43690623c199bda060f4"
+      ],
+      "tree": "43832aaec00226b137bd95c1282e2608162c9434",
+      "tested_head_tree": "43832aaec00226b137bd95c1282e2608162c9434",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 4,
+      "url": "https://github.com/zxcv859500/vibereal/pull/4",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-checkpoint-identity",
+      "head_sha": "224a1188b0726cc2492b0f545cfe42b6c4514c91",
+      "head_preserved": true,
+      "merge_commit": "f9e0b2683a68e4c5601b549b572dc2776c837d11",
+      "parents": [
+        "834d5b2a7fdfdc9dc0e768ab1a29746fe4270d5b",
+        "224a1188b0726cc2492b0f545cfe42b6c4514c91"
+      ],
+      "tree": "b97087b372cbb8cd4f3ec679ef09be3a4f7112a6",
+      "tested_head_tree": "b97087b372cbb8cd4f3ec679ef09be3a4f7112a6",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 5,
+      "url": "https://github.com/zxcv859500/vibereal/pull/5",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-generation-witnesses",
+      "head_sha": "d49acb508335f1d10980b68068594719aa3dd0ac",
+      "head_preserved": true,
+      "merge_commit": "9e96dc0a6913a66011d6ca104c5d1f387a829b4b",
+      "parents": [
+        "f9e0b2683a68e4c5601b549b572dc2776c837d11",
+        "d49acb508335f1d10980b68068594719aa3dd0ac"
+      ],
+      "tree": "7782969803ed2b5da4a3d0181c9bbefc73b5129f",
+      "tested_head_tree": "7782969803ed2b5da4a3d0181c9bbefc73b5129f",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 6,
+      "url": "https://github.com/zxcv859500/vibereal/pull/6",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-captured-identity",
+      "head_sha": "787f4f569978d06cb76ad794e6c741dabb2551d6",
+      "head_preserved": true,
+      "merge_commit": "330b5e7c2fe046b93a143ab23e864370050f78fc",
+      "parents": [
+        "9e96dc0a6913a66011d6ca104c5d1f387a829b4b",
+        "787f4f569978d06cb76ad794e6c741dabb2551d6"
+      ],
+      "tree": "7e500301172657191a6fbc49ca8123e26104c0b2",
+      "tested_head_tree": "7e500301172657191a6fbc49ca8123e26104c0b2",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 7,
+      "url": "https://github.com/zxcv859500/vibereal/pull/7",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-private-bindings",
+      "head_sha": "a3af0eea2300f35461478b41e859e215b97c5312",
+      "head_preserved": true,
+      "merge_commit": "c1aa0dbd6e5d698de0f429f2701c3770b06c7ae6",
+      "parents": [
+        "330b5e7c2fe046b93a143ab23e864370050f78fc",
+        "a3af0eea2300f35461478b41e859e215b97c5312"
+      ],
+      "tree": "be8399b34b20dcea52391baad1b532606bba6393",
+      "tested_head_tree": "be8399b34b20dcea52391baad1b532606bba6393",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 8,
+      "url": "https://github.com/zxcv859500/vibereal/pull/8",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-variable-values",
+      "head_sha": "2d5d4b185a423e5606b7a074680cec906fa8bed7",
+      "head_preserved": true,
+      "merge_commit": "1a505b67f2030c21cdc419e48a564027fcc9a223",
+      "parents": [
+        "c1aa0dbd6e5d698de0f429f2701c3770b06c7ae6",
+        "2d5d4b185a423e5606b7a074680cec906fa8bed7"
+      ],
+      "tree": "8edcda7cc254aa1b97f5516ead3d7aa00f13cf83",
+      "tested_head_tree": "8edcda7cc254aa1b97f5516ead3d7aa00f13cf83",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    },
+    {
+      "pr": 9,
+      "url": "https://github.com/zxcv859500/vibereal/pull/9",
+      "state": "merged",
+      "base": "main",
+      "head_branch": "codex/savegame-compiled-basis",
+      "head_sha": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+      "head_preserved": true,
+      "merge_commit": "f55130aae32ff6c8e25ddffbadd2c93edb733d31",
+      "parents": [
+        "1a505b67f2030c21cdc419e48a564027fcc9a223",
+        "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9"
+      ],
+      "tree": "dcebd2f71b36803433e8406b8802ff2b083ce288",
+      "tested_head_tree": "dcebd2f71b36803433e8406b8802ff2b083ce288",
+      "tree_matches_tested_head": true,
+      "root_record_matches_remote": true
+    }
+  ],
+  "source_evidence": [
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/post-merge-plugin-observations.json",
+      "bytes": 47029,
+      "sha256": "25f60baa12a6804d1536208eae2bca6890aa995f9b8286f231e0dca4e7dc9742"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/post-merge-gh-observations.json",
+      "bytes": 45711,
+      "sha256": "fa383d7a70f67e9243c883128131115868f6facfa6e818099516353b3cd27808"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/independent-review.json",
+      "bytes": 22448,
+      "sha256": "fa71233e2e5f8fe3522d54d926fdf4062038415785d2fad83b8d596152bf551c"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr1.json",
+      "bytes": 453,
+      "sha256": "d430bf9401ba3f55e58c9e132b271b9aa2583444896080f86417ff5fb0753ce3"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr2.json",
+      "bytes": 453,
+      "sha256": "b18e4fc512363e65b5b44a38a2f02b4f7fb64da67e9cc117e3e3f5667ae70ab4"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr3.json",
+      "bytes": 453,
+      "sha256": "2f23b93aa9d5239ea0ed8fdd65f54ce2c4b61c18953082616faea740d370b248"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr4.json",
+      "bytes": 453,
+      "sha256": "45b2ebb39ef712dcfdeae4c283f1d831b364edca376038deb1aea59046c59225"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr5.json",
+      "bytes": 453,
+      "sha256": "6abb5d22332cefecc6738bf7c6ee6bd1962ef6a79fb25dd79b3da56a591895a5"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr6.json",
+      "bytes": 453,
+      "sha256": "633bad1a178da761b547b4e6bcdb7f894f6f32a411ef45a7bbecf3af958a458b"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr7.json",
+      "bytes": 453,
+      "sha256": "eaa14a87513f3aec07213ac02bf50b8de62aed7d782c1519fbc63d6750029e00"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr8.json",
+      "bytes": 453,
+      "sha256": "a1c60dd70c997700c311d7c7635f10092ac21cb3fb93079f77cb90370d8fdef5"
+    },
+    {
+      "path": "/workspace/vibereal-pr-merge-20261203/merged-pr9.json",
+      "bytes": 453,
+      "sha256": "e52735921f37be2bc46bee829aa161d82123b6a01a1bc8d5273e087ce1b0301e"
+    }
+  ],
+  "mutation_performed_by_this_reviewer": false,
+  "local_git_commands_or_tests_executed": false,
+  "limits": [
+    "This proves integration and byte-identical committed trees, not a new CI run on synthetic merge commits. Existing exact-head evidence was independently verified before the merges.",
+    "Current E visit-history work and its running checks remain outside these merged commits and were not modified.",
+    "Full save/resume, whole-state restoration, native GUI/GPU acceptance and remaining roadmap goals remain active."
+  ]
+}

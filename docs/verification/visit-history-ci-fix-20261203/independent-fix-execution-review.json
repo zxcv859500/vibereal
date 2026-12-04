@@ -1,0 +1,151 @@
+{
+  "status": "PASS_INDEPENDENT_TARGETED_EXECUTION_REVIEW",
+  "merge_ready": false,
+  "full_new_head_CI": "NOT_YET_COMPLETE_REQUIRED_BEFORE_MERGE",
+  "base_commit": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+  "isolated_worktree": "/workspace/vibereal-pr10-fix-20261203",
+  "changed_tracked_files": [
+    "build/workspaces/game-ui/internal/studio/desktop_visit_history_test.go"
+  ],
+  "untracked_files": [],
+  "source": {
+    "bytes": 14923,
+    "sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c",
+    "all_three_preserved_run_inputs_exact": true,
+    "before_sha256": "f5b503bfd514c13923cd20b1e233dab9dd5552ee8a0a650e8e8c42a5fb0d9f7c",
+    "before_matches_base_Git_blob_PR10_artifact_and_main_F1_test": true
+  },
+  "static_review": {
+    "path": "independent-fix-review.json",
+    "sha256": "cf9d215ffb0f8896a626580d2e4c6044c01ebfa1f4eca0bf52f305e32c9bcc35",
+    "status": "APPROVED_STATIC_SCOPED_TEST_FIX"
+  },
+  "runs": [
+    {
+      "name": "ui-race-v1",
+      "command_sha256": "4514514163f54cdc55a1ad76812bf8c50ab96bd8abbb018d7cee48c152550ddb",
+      "result_sha256": "fdc54ff9b2aa119ecfea9402e06b1974e413bddc0f7d5fd2070490255b3285ec",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "-count=1",
+        "-p",
+        "1",
+        "-timeout=10m",
+        "-run",
+        "^TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration$",
+        "./internal/studio"
+      ],
+      "input_sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c",
+      "input_bytes": 14923,
+      "elapsed_seconds": 89.746,
+      "test_elapsed_seconds": 78.78,
+      "package_elapsed_seconds": 79.801,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0
+      },
+      "start_terminal_exact": true,
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-race-v1.stdout.log",
+          "bytes": 1465,
+          "sha256": "37de8956af3c1077903efeca2efd5b801cd7c4d58cb9d28e5f4c86702b2c3654"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-race-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "ui-normal-v1",
+      "command_sha256": "58607a6d931a0bf7e1707a90933c47709b2ed40c52b078799b4998181c60722b",
+      "result_sha256": "79ffeffbff68b3b4c759b8da92f01e94ff0e1a598eb563c6e85e8f723c540de9",
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "-count=1",
+        "-p",
+        "1",
+        "-timeout=10m",
+        "-run",
+        "^TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration$",
+        "./internal/studio"
+      ],
+      "input_sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c",
+      "input_bytes": 14923,
+      "elapsed_seconds": 11.057,
+      "test_elapsed_seconds": 5.82,
+      "package_elapsed_seconds": 5.822,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0
+      },
+      "start_terminal_exact": true,
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-normal-v1.stdout.log",
+          "bytes": 1461,
+          "sha256": "436007e5648247db9f997e39e35e197abf8bdd48d7508159a45ca2ae1ad74b2f"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-normal-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "ui-gameplayer-v1",
+      "command_sha256": "94f1a89152e94b27ffe2f00e7f3e276613886d826d5cc1ceb0198a766db5953d",
+      "result_sha256": "4619ad12f94964c3c0a808ca6456d01737072a27af57ec8fa63944ad3ce7404c",
+      "command": [
+        "go",
+        "test",
+        "-tags=gameplayer",
+        "-json",
+        "-count=1",
+        "-p",
+        "1",
+        "-timeout=10m",
+        "-run",
+        "^TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration$",
+        "./internal/studio"
+      ],
+      "input_sha256": "cb078f2174990d1bfaa9e4de2f05d2e4ef48db74dd6ac1c018b28eb04c706f1c",
+      "input_bytes": 14923,
+      "elapsed_seconds": 9.958,
+      "test_elapsed_seconds": 5.81,
+      "package_elapsed_seconds": 5.813,
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0
+      },
+      "start_terminal_exact": true,
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-gameplayer-v1.stdout.log",
+          "bytes": 1460,
+          "sha256": "5803f972aec5601a83b5067f762df38c0cc2ca821782aa77198003187c64e0ef"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-visit-history-ci-fix-20261203/checks/ui-gameplayer-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ],
+  "assertion_scope": "Exactly the original failing real UI host A→B→A capture test, no skip/retry or broadened test selection. Real pause FIFO/ACK/paused frame with unchanged registry precedes the same 5-second capture; all original transition/reward/generation/dead/live assertions remain. Production 2-second portal deadline is unchanged. Explicit fixed-40-second pause synchronization stages add bounded overall test allowance.",
+  "failure_preserved": "Original CI failure remains immutable in PR10 failed-run archive and independent-failed-run-review.json; these targeted local passes do not replace that failed remote result or prove a particular historical timing cause.",
+  "review_actions": "Read-only Git source/status, exact file and preserved input comparison, raw stdout/stderr SHA and JSON event completeness recount. No tests, Go, product edits, or Git mutation by reviewer.",
+  "findings": []
+}

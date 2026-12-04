@@ -10,11 +10,11 @@ import (
 
 func ValidateReady(data []byte) error {
 	var ready Ready
-	fields, err := Object(data, "version type projectVersion sceneVersion runtimeUIVersion meshVersion limits", "version type projectVersion sceneVersion runtimeUIVersion meshVersion limits")
+	fields, err := Object(data, "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose limits", "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose limits")
 	if err != nil {
 		return err
 	}
-	if _, err = Object(fields["limits"], "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse", "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse"); err != nil {
+	if _, err = Object(fields["limits"], "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket startWithHistory", "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket startWithHistory"); err != nil {
 		return err
 	}
 	if json.Unmarshal(data, &ready) != nil || ready != ReadyMessage() {
@@ -48,7 +48,7 @@ func sceneIDs(scene json.RawMessage, empty bool) (map[string]bool, error) {
 
 func ValidateStart(data []byte) (Start, error) {
 	var start Start
-	if len(data) > MaxStartBytes {
+	if len(data) > MaxStartWithHistoryBytes {
 		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
 	}
 	fields, err := Object(data, "version type scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui", "version type scene colliders")
@@ -61,15 +61,22 @@ func ValidateStart(data []byte) (Start, error) {
 	if start.Version != Version || start.Type != "start" {
 		return start, errors.New("엔진 시작 메시지의 버전이나 형식이 잘못되었습니다.")
 	}
-	if rawUI, exists := fields["ui"]; exists {
-		if len(rawUI) > MaxUIStartBytes || len(data)-len(rawUI) > MaxWorldStartBytes+6 {
+	baseData, baseFields, err := startBudgetBase(data, fields)
+	if err != nil {
+		return start, err
+	}
+	if len(baseData) > MaxStartBytes {
+		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
+	}
+	if rawUI, exists := baseFields["ui"]; exists {
+		if len(fields["ui"]) > MaxUIStartBytes || len(rawUI) > MaxUIStartBytes || len(baseData)-len(rawUI) > MaxWorldStartBytes+6 {
 			return start, uiRuntimeError()
 		}
 		if _, err := PayloadJSON(data); err != nil {
 			return start, err
 		}
-		world := make(map[string]json.RawMessage, len(fields)-1)
-		for key, raw := range fields {
+		world := make(map[string]json.RawMessage, len(baseFields)-1)
+		for key, raw := range baseFields {
 			if key != "ui" {
 				world[key] = raw
 			}
@@ -78,7 +85,7 @@ func ValidateStart(data []byte) (Start, error) {
 		if err != nil || len(worldBytes) > MaxWorldStartBytes {
 			return start, uiRuntimeError()
 		}
-	} else if len(data) > MaxWorldStartBytes {
+	} else if len(baseData) > MaxWorldStartBytes {
 		return start, errors.New("기존 세계 시작 자료는 8 MiB까지입니다.")
 	}
 	if _, err := sceneIDs(start.Scene, len(start.Lifecycle) > 0); err != nil {
@@ -225,17 +232,34 @@ func ParseInput(data []byte, previous InputState) (Input, error) {
 
 func ParsePacket(data []byte) (Packet, error) {
 	var packet Packet
-	if len(data) > MaxPacketBytes {
+	if len(data) >= MaxRuntimePacketBytes {
 		return packet, errors.New("엔진 프레임 크기 한도를 초과했습니다.")
 	}
-	fields, err := Object(data, "version type seq frame message ack", "version type seq")
+	fields, err := Object(data, "version type seq frame message ack result", "version type seq")
 	if err != nil {
 		return packet, err
 	}
 	if json.Unmarshal(data, &packet) != nil || packet.Version != Version || packet.Seq <= 0 || packet.Seq > MaxSequence+1 {
 		return packet, errors.New("엔진 출력 버전·순서를 확인하세요.")
 	}
-	if packet.Type == "error" {
+	if packet.Type == "captureResult" {
+		if len(fields) != 4 || packet.Seq > MaxSequence || fields["result"] == nil {
+			return packet, captureError()
+		}
+		result, err := ParseCaptureResult(packet.Result)
+		if err != nil {
+			return packet, err
+		}
+		historyBytes := 0
+		if result.Payload != nil {
+			historyBytes = len(result.Payload.History)
+		}
+		if len(data)+1-historyBytes > MaxCaptureEnvelopeBytes {
+			return packet, captureError()
+		}
+	} else if len(data) > MaxPacketBytes {
+		return packet, errors.New("엔진 프레임 크기 한도를 초과했습니다.")
+	} else if packet.Type == "error" {
 		if len(data) > MaxFrameBytes || len(fields) != 4 || packet.Message == "" || len(packet.Message) > MaxMessageBytes {
 			return packet, errors.New("엔진 오류 패킷을 확인하세요.")
 		}

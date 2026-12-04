@@ -62,15 +62,11 @@ func New(config Config) *Host {
 }
 
 func (h *Host) start(initial startMessage) (*session, error) {
-	var frames *enginewire.FrameValidator
-	if initial.UI != nil {
-		// UI viewport updates may arrive while the child is loading. Their
-		// validator must exist before the session ID is published to callers.
-		var err error
-		frames, err = enginewire.NewFrameValidator(initial)
-		if err != nil {
-			return nil, err
-		}
+	// Register input, UI and capture against one validator before publishing
+	// the run ID. Its accepted state is subsequently owned by session.mu.
+	frames, err := enginewire.NewFrameValidator(initial)
+	if err != nil {
+		return nil, err
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()

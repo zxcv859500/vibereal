@@ -1,0 +1,152 @@
+{
+  "status": "PASS",
+  "pull_requests_merged": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "branch": "main",
+  "main_commit": "f55130aae32ff6c8e25ddffbadd2c93edb733d31",
+  "main_tree": "dcebd2f71b36803433e8406b8802ff2b083ce288",
+  "equivalent_tested_commit": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+  "method": "merge",
+  "tested_head_commits_preserved": true,
+  "all_merge_trees_equal_tested_head_trees": true,
+  "official_release_performed": false,
+  "overall_goal": "ACTIVE",
+  "receipts": [
+    {
+      "pr": 1,
+      "merge_sha": "880932eebcac4b3b362a29a14c6b11e2843840b8",
+      "head_sha": "3842fd8e5dde72f3538bcf5b3ce38ace58f672c9",
+      "tree_sha": "562a9fe82bd69a02971e10a1c4a5cfaf16faf0d8",
+      "expected_tree_sha": "562a9fe82bd69a02971e10a1c4a5cfaf16faf0d8",
+      "tree_matches": true,
+      "parents": [
+        "3ed447d73a199941238bc9b796833f7a7c59d064",
+        "3842fd8e5dde72f3538bcf5b3ce38ace58f672c9"
+      ],
+      "main_sha": "880932eebcac4b3b362a29a14c6b11e2843840b8"
+    },
+    {
+      "pr": 2,
+      "merge_sha": "68ce0fefa86f954514e4880aa0aadb0b11c310a5",
+      "head_sha": "1281771cec08bdaf7481697621edf8953fc46050",
+      "tree_sha": "86c48ca1af641c453a70d637c86ae9803c6c1aa1",
+      "expected_tree_sha": "86c48ca1af641c453a70d637c86ae9803c6c1aa1",
+      "tree_matches": true,
+      "parents": [
+        "880932eebcac4b3b362a29a14c6b11e2843840b8",
+        "1281771cec08bdaf7481697621edf8953fc46050"
+      ],
+      "main_sha": "68ce0fefa86f954514e4880aa0aadb0b11c310a5"
+    },
+    {
+      "pr": 3,
+      "merge_sha": "834d5b2a7fdfdc9dc0e768ab1a29746fe4270d5b",
+      "head_sha": "9611df31cae90ed48a7e43690623c199bda060f4",
+      "tree_sha": "43832aaec00226b137bd95c1282e2608162c9434",
+      "expected_tree_sha": "43832aaec00226b137bd95c1282e2608162c9434",
+      "tree_matches": true,
+      "parents": [
+        "68ce0fefa86f954514e4880aa0aadb0b11c310a5",
+        "9611df31cae90ed48a7e43690623c199bda060f4"
+      ],
+      "main_sha": "834d5b2a7fdfdc9dc0e768ab1a29746fe4270d5b"
+    },
+    {
+      "pr": 4,
+      "merge_sha": "f9e0b2683a68e4c5601b549b572dc2776c837d11",
+      "head_sha": "224a1188b0726cc2492b0f545cfe42b6c4514c91",
+      "tree_sha": "b97087b372cbb8cd4f3ec679ef09be3a4f7112a6",
+      "expected_tree_sha": "b97087b372cbb8cd4f3ec679ef09be3a4f7112a6",
+      "tree_matches": true,
+      "parents": [
+        "834d5b2a7fdfdc9dc0e768ab1a29746fe4270d5b",
+        "224a1188b0726cc2492b0f545cfe42b6c4514c91"
+      ],
+      "main_sha": "f9e0b2683a68e4c5601b549b572dc2776c837d11"
+    },
+    {
+      "pr": 5,
+      "merge_sha": "9e96dc0a6913a66011d6ca104c5d1f387a829b4b",
+      "head_sha": "d49acb508335f1d10980b68068594719aa3dd0ac",
+      "tree_sha": "7782969803ed2b5da4a3d0181c9bbefc73b5129f",
+      "expected_tree_sha": "7782969803ed2b5da4a3d0181c9bbefc73b5129f",
+      "tree_matches": true,
+      "parents": [
+        "f9e0b2683a68e4c5601b549b572dc2776c837d11",
+        "d49acb508335f1d10980b68068594719aa3dd0ac"
+      ],
+      "main_sha": "9e96dc0a6913a66011d6ca104c5d1f387a829b4b"
+    },
+    {
+      "pr": 6,
+      "merge_sha": "330b5e7c2fe046b93a143ab23e864370050f78fc",
+      "head_sha": "787f4f569978d06cb76ad794e6c741dabb2551d6",
+      "tree_sha": "7e500301172657191a6fbc49ca8123e26104c0b2",
+      "expected_tree_sha": "7e500301172657191a6fbc49ca8123e26104c0b2",
+      "tree_matches": true,
+      "parents": [
+        "9e96dc0a6913a66011d6ca104c5d1f387a829b4b",
+        "787f4f569978d06cb76ad794e6c741dabb2551d6"
+      ],
+      "main_sha": "330b5e7c2fe046b93a143ab23e864370050f78fc"
+    },
+    {
+      "pr": 7,
+      "merge_sha": "c1aa0dbd6e5d698de0f429f2701c3770b06c7ae6",
+      "head_sha": "a3af0eea2300f35461478b41e859e215b97c5312",
+      "tree_sha": "be8399b34b20dcea52391baad1b532606bba6393",
+      "expected_tree_sha": "be8399b34b20dcea52391baad1b532606bba6393",
+      "tree_matches": true,
+      "parents": [
+        "330b5e7c2fe046b93a143ab23e864370050f78fc",
+        "a3af0eea2300f35461478b41e859e215b97c5312"
+      ],
+      "main_sha": "c1aa0dbd6e5d698de0f429f2701c3770b06c7ae6"
+    },
+    {
+      "pr": 8,
+      "merge_sha": "1a505b67f2030c21cdc419e48a564027fcc9a223",
+      "head_sha": "2d5d4b185a423e5606b7a074680cec906fa8bed7",
+      "tree_sha": "8edcda7cc254aa1b97f5516ead3d7aa00f13cf83",
+      "expected_tree_sha": "8edcda7cc254aa1b97f5516ead3d7aa00f13cf83",
+      "tree_matches": true,
+      "parents": [
+        "c1aa0dbd6e5d698de0f429f2701c3770b06c7ae6",
+        "2d5d4b185a423e5606b7a074680cec906fa8bed7"
+      ],
+      "main_sha": "1a505b67f2030c21cdc419e48a564027fcc9a223"
+    },
+    {
+      "pr": 9,
+      "merge_sha": "f55130aae32ff6c8e25ddffbadd2c93edb733d31",
+      "head_sha": "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9",
+      "tree_sha": "dcebd2f71b36803433e8406b8802ff2b083ce288",
+      "expected_tree_sha": "dcebd2f71b36803433e8406b8802ff2b083ce288",
+      "tree_matches": true,
+      "parents": [
+        "1a505b67f2030c21cdc419e48a564027fcc9a223",
+        "607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9"
+      ],
+      "main_sha": "f55130aae32ff6c8e25ddffbadd2c93edb733d31"
+    }
+  ],
+  "evidence": {
+    "path": "merge-evidence.tar.gz",
+    "bytes": 315900,
+    "sha256": "a1ef7f2017b1cc48f717d6cc23238d15f64dda0835d868b24b65c440d1facb7c",
+    "members": 27
+  },
+  "independent_review": {
+    "path": "post-merge-review.json",
+    "sha256": "232f25aab61e129563788b70767daf053acb4e4cd2735a798640ddff81cd7c5f"
+  }
+}

@@ -46,6 +46,14 @@ PYTHON_SUITES = (
     "native_export_cli_fixture", "native_release_export_fixture",
     "native_pipe_fixture", "native_pipe_runtime_fixture", "release_capabilities",
 )
+# These CPU paths use the native test executable for engine child/jobs; they
+# need neither a desktop window nor a GPU. Run on the current host architecture
+# after package validation, independently of the ARM64 compile-only check.
+VISIT_HISTORY_GO_ARGS = (
+    "go", "test", "-json", "-count=1", "-p", "1", "-timeout=45m",
+    "-run", "^Test(Capture|VisitHistory)", "./internal/enginewire",
+    "./internal/enginechild", "./internal/enginehost", "./internal/studio",
+)
 FIXTURE_PLANS = (
     ("internal/gamebundle/assets/macos-universal.zip",
      "internal/studio/testdata/native-release/macos-universal.zip", "copy"),
@@ -373,6 +381,7 @@ def macos_checks(runner):
              "TestNativeExportTargets", "TestBrandWindowsPlayerActualTemplates")
     runner.run("macos-native-go", ["go", "test", "-json", "-count=1", "-p", "1", "-timeout=45m",
                                   "-run", "^(" + "|".join(tests) + ")$", "./internal/studio", "./internal/gamebundle"], check=False)
+    runner.run("macos-visit-history", VISIT_HISTORY_GO_ARGS, check=False)
     editor = runner.copy / "release/Vibereal Studio.app/Contents/MacOS/Vibereal"
     acceptance = runner.state / "acceptance"
     acceptance.mkdir(exist_ok=True)
@@ -388,7 +397,7 @@ def macos_checks(runner):
     for name, script, args in plans:
         runner.run(name, [sys.executable, "-B", "tests/" + script, *args], check=False)
     validate_package(runner.package, runner.commit, with_fixtures=True)
-    runner.finish_checks("macOS package, signatures, all-target artifact checks and actual native CPU/CLI acceptance")
+    runner.finish_checks("macOS package, signatures, all-target artifact checks, capture/visit-history CPU execution and actual native CPU/CLI acceptance")
 
 
 def linux_checks(runner, artifacts):
@@ -419,6 +428,7 @@ def windows_checks(runner, artifacts):
     runner.run("windows-savegame", ["go", "test", "-json", "-count=1", "-timeout=45m", "./internal/savegame"], check=False)
     runner.run("windows-savegame-arm64-compile", ["go", "test", "-c", "-o", runner.evidence / "savegame-windows-arm64.test.exe",
                "./internal/savegame"], env={"GOOS": "windows", "GOARCH": "arm64", "CGO_ENABLED": "0"}, check=False)
+    runner.run("windows-visit-history", VISIT_HISTORY_GO_ARGS, check=False)
     editor = runner.copy / "release/Vibereal-Studio-Windows-x64.exe"
     for script in ("native_pipe", "levels_pipe", "desktop_transport"):
         runner.run("windows-" + script.replace("_", "-"), [sys.executable, "-B", f"tests/{script}.py", editor], check=False)
@@ -430,7 +440,7 @@ def windows_checks(runner, artifacts):
                "--project", runner.copy / "examples/Portal-Trail.vibereal.json", "--output", acceptance / "cli-io"], check=False)
     for name, entry in manifest["files"].items():
         require(digest(runner.package / name) == entry["sha256"], f"Windows checks changed package input: {name}")
-    runner.finish_checks("Actual Windows x64 savegame/host/CLI execution; Windows ARM64 compilation and macOS-produced PE static verification only")
+    runner.finish_checks("Actual Windows x64 savegame/host/capture/visit-history/CLI execution; Windows ARM64 compilation and macOS-produced PE static verification only")
 
 
 def main(argv=None):

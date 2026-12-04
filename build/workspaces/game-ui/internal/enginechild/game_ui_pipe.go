@@ -7,100 +7,16 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"sync"
 	"time"
 
 	"github.com/dop251/goja"
 	"vibereal.studio/editor/internal/enginewire"
 )
 
-type uiQueuedInput struct {
-	kind string
-	raw  json.RawMessage
-}
-type uiInputQueue struct {
-	mu    sync.Mutex
-	items []uiQueuedInput
-	ready chan struct{}
-}
-
-func (q *uiInputQueue) push(kind string, raw json.RawMessage) error {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	item := uiQueuedInput{kind, raw}
-	if n := len(q.items); n > 0 && (kind == "input" || kind == "uiViewport") && q.items[n-1].kind == kind {
-		q.items[n-1] = item
-	} else {
-		if len(q.items) >= 64 {
-			return errors.New("UI 입력 대기 한도를 초과했습니다.")
-		}
-		q.items = append(q.items, item)
-	}
-	select {
-	case q.ready <- struct{}{}:
-	default:
-	}
-	return nil
-}
-func (q *uiInputQueue) pop() (uiQueuedInput, bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	if len(q.items) == 0 {
-		return uiQueuedInput{}, false
-	}
-	item := q.items[0]
-	q.items[0] = uiQueuedInput{}
-	q.items = q.items[1:]
-	return item, true
-}
-
 func runUI(ctx context.Context, cancel context.CancelFunc, files fs.FS, start enginewire.Start, reader *bufio.Reader, out *output) error {
-	queue := &uiInputQueue{ready: make(chan struct{}, 1)}
+	queue := &runtimeInputQueue{ready: make(chan struct{}, 1)}
 	end := make(chan error, 1)
-	go func() {
-		var last enginewire.InputState
-		for {
-			raw, err := enginewire.ReadLine(reader, enginewire.MaxInputBytes)
-			if err != nil {
-				end <- err
-				return
-			}
-			fields, err := enginewire.Object(raw, "", "type")
-			if err != nil {
-				end <- err
-				return
-			}
-			var kind string
-			_ = json.Unmarshal(fields["type"], &kind)
-			switch kind {
-			case "input":
-				value, e := enginewire.ParseInput(raw, last)
-				err = e
-				if err == nil {
-					if value.Seq <= last.Seq {
-						continue
-					}
-					last = value.InputState
-				}
-			case "uiCommand":
-				_, err = enginewire.ParseUICommand(raw)
-			case "uiViewport":
-				_, err = enginewire.ParseUIViewport(raw)
-			default:
-				err = errors.New("게임 UI 방문의 입력 종류를 확인하세요.")
-			}
-			if err == nil {
-				err = queue.push(kind, raw)
-			}
-			if err != nil {
-				end <- err
-				return
-			}
-			if ctx.Err() != nil {
-				return
-			}
-		}
-	}()
+	go func() { end <- readRuntimeInputs(ctx, reader, queue, true) }()
 	result := make(chan error, 1)
 	go func() { result <- simulateUI(ctx, files, start, queue, out) }()
 	select {
@@ -120,7 +36,7 @@ func runUI(ctx context.Context, cancel context.CancelFunc, files fs.FS, start en
 	}
 }
 
-func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue *uiInputQueue, out *output) error {
+func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue *runtimeInputQueue, out *output) error {
 	validator, err := enginewire.NewFrameValidator(start)
 	if err != nil {
 		return err
@@ -138,21 +54,29 @@ func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue 
 		if(Object.hasOwn(r.scene,'gameState'))scene.gameState=gameState;
 		const {behavior,...lifecycle}=context;
 		const world=VibeSimulation.create(scene,r.colliders,compiled.projectFunctions,{...lifecycle,programs:compiled.programs},{deferStart:true});
-		try{return VibeGameUIRuntime.create({ui:r.ui.ui,imageSizes:r.ui.imageSizes,phase:r.ui.phase,gameState:r.ui.gameState,
-			levelId:context.config.levelId,visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,compiledActions:compiled.uiActions},world);}
+		try{const runtime=VibeGameUIRuntime.create({ui:r.ui.ui,imageSizes:r.ui.imageSizes,phase:r.ui.phase,gameState:r.ui.gameState,
+			levelId:context.config.levelId,visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,compiledActions:compiled.uiActions},world);return {runtime,world};}
 		catch(error){world.dispose();throw error;}}`)
 	if err != nil {
 		return err
 	}
-	raw, err := enginewire.Marshal(start, enginewire.MaxStartBytes)
+	raw, err := enginewire.Marshal(start, enginewire.MaxStartWithHistoryBytes-1)
 	if err != nil {
 		return err
 	}
-	runtime, err := init(goja.Undefined(), vm.ToValue(string(raw)))
+	initialized, err := init(goja.Undefined(), vm.ToValue(string(raw)))
 	if err != nil {
 		return err
 	}
-	vm.Set("gameUIRuntime", runtime)
+	// The world stays private to this owner loop; UI frames/projections retain
+	// their existing schema and never transport the history ledger.
+	bundle := initialized.ToObject(vm)
+	vm.Set("gameUIRuntime", bundle.Get("runtime"))
+	capture, err := newCaptureProcessor(vm, bundle.Get("world"), start)
+	if err != nil {
+		return err
+	}
+	var processedInputSeq int64
 	setInput, err := function(vm, `s=>gameUIRuntime.input(JSON.parse(s))`)
 	if err != nil {
 		return err
@@ -219,6 +143,11 @@ func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue 
 				switch item.kind {
 				case "input":
 					_, err = setInput(goja.Undefined(), vm.ToValue(string(item.raw)))
+					if err == nil {
+						processedInputSeq = processedInputSequence(item.raw)
+					}
+				case "capture":
+					err = capture.process(ctx, item.raw, processedInputSeq, out)
 				case "uiViewport":
 					var value enginewire.UIViewport
 					value, err = enginewire.ParseUIViewport(item.raw)

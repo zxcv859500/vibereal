@@ -4,6 +4,8 @@
   'use strict';
   const own=(o,k)=>Object.hasOwn(o,k),clone=v=>JSON.parse(JSON.stringify(v));
   const placementFields=['x','y','z','rotation','scale','scale3'];
+  const generationHistoryLimits=Object.freeze({generations:4096,rawNodes:16384,nodes:256,bytes:4*1024*1024});
+  const historyID=/^[A-Za-z0-9_-]{1,64}(?![\s\S])/,MAX=Number.MAX_SAFE_INTEGER;
   function fail(message){throw new Error('실행 원본: '+message);}
   function fields(value,required,optional=[]){
     if(!value||typeof value!=='object'||Array.isArray(value)||required.some(k=>!own(value,k))||Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))fail('필수 속성과 자료 형식을 확인하세요.');
@@ -26,8 +28,131 @@
     if(own(value,'scale3'))result.scale3=vector(value.scale3,.05,20);
     return result;
   }
+  // History is a separate bounded input, never an ordinary frame/visit field.
+  // Inspect descriptors before reading values: no getters, toJSON, iterators or
+  // caller prototypes may run while preparing its owned copy.
+  function historyPreflight(input){
+    let bytes=0;const active=new Set();
+    function add(n){bytes+=n;if(bytes>generationHistoryLimits.bytes)fail('생성 이력은 compact JSON 4 MiB까지입니다.');}
+    function text(value){
+      if(value.length>64)fail('생성 이력 문자열 길이를 확인하세요.');add(2);
+      for(let i=0;i<value.length;i++){
+        const n=value.charCodeAt(i);
+        if(n===34||n===92)add(2);
+        else if(n<32)add([8,9,10,12,13].includes(n)?2:6);
+        else if(n<128)add(1);else if(n<2048)add(2);
+        else if(n>=0xd800&&n<=0xdbff){const next=value.charCodeAt(i+1);if(next>=0xdc00&&next<=0xdfff){add(4);i++;}else add(6);}
+        else if(n>=0xdc00&&n<=0xdfff)add(6);else add(3);
+      }
+    }
+    function visit(value,depth){
+      if(depth>32)fail('생성 이력 JSON 깊이를 확인하세요.');
+      if(value===null){add(4);return;}
+      if(typeof value==='string'){text(value);return;}
+      if(typeof value==='boolean'){add(value?4:5);return;}
+      if(typeof value==='number'){if(!Number.isFinite(value))fail('유한한 이력 숫자가 필요합니다.');add(String(value).length);return;}
+      if(!value||typeof value!=='object'||active.has(value))fail('생성 이력은 순환 없는 JSON 자료여야 합니다.');
+      const list=Array.isArray(value),prototype=Object.getPrototypeOf(value);
+      if(list?prototype!==Array.prototype:![Object.prototype,null].includes(prototype))fail('생성 이력의 JSON prototype을 확인하세요.');
+      if(Object.getOwnPropertySymbols(value).length)fail('생성 이력에 symbol을 둘 수 없습니다.');
+      const names=Object.getOwnPropertyNames(value);
+      if(list?(value.length>generationHistoryLimits.generations||names.length!==value.length+1):names.length>8)fail('생성 이력 배열/속성 개수를 확인하세요.');
+      active.add(value);add(2);
+      const keys=list?Array.from({length:value.length},(_,i)=>String(i)):names;
+      for(let i=0;i<keys.length;i++){
+        const key=keys[i],descriptor=Object.getOwnPropertyDescriptor(value,key);
+        if(!descriptor||!descriptor.enumerable||!own(descriptor,'value'))fail('생성 이력에는 소유한 JSON data 속성만 사용할 수 있습니다.');
+        if(i)add(1);if(!list){text(key);add(1);}visit(descriptor.value,depth+1);
+      }
+      active.delete(value);
+    }
+    visit(input,0);
+  }
+  function importGenerationHistory(input,config,snapshot,programValues,instanceValues){
+    const integer=(value,min,max=MAX)=>{if(!Number.isSafeInteger(value)||value<min||value>max)fail('생성 이력 정수 범위를 확인하세요.');return value;};
+    const id=value=>{if(typeof value!=='string'||!historyID.test(value))fail('생성 이력 ID 형식을 확인하세요.');return value;};
+    const generated=(generation,index)=>'rt_'+generation.toString(36)+'_'+index.toString(36);
+    const list=(value,max,min=0)=>{if(!Array.isArray(value)||value.length<min||value.length>max)fail('생성 이력 목록 개수를 확인하세요.');return value;};
+    fields(input,['version','session','levelId','initialNextGeneration','nextGeneration','complete','omittedFromGeneration','generations']);
+    const initial=integer(input.initialNextGeneration,1),next=integer(input.nextGeneration,initial);
+    const omitted=input.omittedFromGeneration===null?null:integer(input.omittedFromGeneration,initial,next-1);
+    if(input.version!==1||id(input.session)!==snapshot.session||id(input.levelId)!==snapshot.levelId||next!==snapshot.nextGeneration||input.complete!==(initial===1&&omitted===null))fail('방문 등록부와 생성 이력의 실행/범위/완전성이 다릅니다.');
+    const prototypes=new Set(config.catalog.map(p=>p.id)),seeds=new Set(config.actors.map(a=>a.id)),programs=new Map();
+    function nodes(values,program){
+      const result=list(values,program?64:generationHistoryLimits.nodes,1).map((node,index)=>{
+        fields(node,index?['prototypeId','parentIndex',...(program?['id']:[])]:['prototypeId',...(program?['id']:[])],program?['portal']:[]);
+        const prototypeId=id(node.prototypeId);if(!prototypes.has(prototypeId))fail('생성 이력의 원본을 찾을 수 없습니다.');
+        const item={prototypeId,...(program?{id:id(node.id)}:{})};
+        if(index)item.parentIndex=integer(node.parentIndex,0,values.length-1);
+        return Object.freeze(item);
+      });
+      if(program&&new Set(result.map(n=>n.id)).size!==result.length)fail('프로그램 노드 ID가 중복되었습니다.');
+      const depths=new Map([[0,1]]),visiting=new Set();
+      function depth(index){
+        if(depths.has(index))return depths.get(index);
+        if(visiting.has(index))fail('생성 이력 노드의 부모가 순환합니다.');
+        visiting.add(index);const value=1+depth(result[index].parentIndex);visiting.delete(index);
+        if(value>32)fail('생성 이력 노드 깊이는 32까지입니다.');depths.set(index,value);return value;
+      }
+      for(let i=0;i<result.length;i++)depth(i);
+      return Object.freeze(result);
+    }
+    for(const program of list(programValues||[],64)){
+      const programId=id(program.id);if(programs.has(programId))fail('프로그램 ID가 중복되었습니다.');
+      programs.set(programId,nodes(program.nodes,true));
+    }
+    const witnesses=new Map(),generations=[];let expected=initial,rawNodeCount=0;
+    for(const value of list(input.generations,generationHistoryLimits.generations)){
+      fields(value,['generation','kind'],['programId','nodes']);
+      const generation=integer(value.generation,initial,next-1);
+      if(generation<expected||(omitted!==null&&generation>=omitted)||generation-expected>seeds.size)fail('생성 이력 순서/누락 범위를 확인하세요.');
+      let entry,graph;
+      if(value.kind==='program'){
+        fields(value,['generation','kind','programId']);const programId=id(value.programId);graph=programs.get(programId);
+        if(!graph)fail('생성 이력의 프로그램을 찾을 수 없습니다.');entry={generation,kind:'program',programId};
+      }else if(value.kind==='raw'){
+        fields(value,['generation','kind','nodes']);graph=nodes(value.nodes,false);rawNodeCount+=graph.length;
+        if(rawNodeCount>generationHistoryLimits.rawNodes)fail('생성 이력 raw 노드는 합계 16,384개까지입니다.');entry={generation,kind:'raw',nodes:graph};
+      }else fail('생성 이력 종류를 확인하세요.');
+      for(let i=0;i<graph.length;i++)if(seeds.has(generated(generation,i)))fail('생성 이력이 제작 seed ID와 충돌합니다.');
+      // Each skipped allocation must be blocked by a reserved authored seed.
+      // The seed-count guard above prevents iteration over hostile MAX gaps.
+      for(let skipped=expected;skipped<generation;skipped++)if(!graph.some((_,i)=>seeds.has(generated(skipped,i))))fail('seed 충돌로 설명되지 않는 생성 이력 공백입니다.');
+      expected=generation+1;generations.push(Object.freeze(entry));witnesses.set(generation,{entry,nodes:graph});
+    }
+    if(omitted===null&&expected!==next)fail('생성 이력의 마지막 번호와 다음 세대가 다릅니다.');
+    const live=new Map(snapshot.actors.map(record=>[record.id,record]));
+    const covered=generation=>generation>=initial&&(omitted===null||generation<omitted);
+    for(const record of snapshot.actors){
+      if(record.generation===0||!covered(record.generation))continue;
+      const witness=witnesses.get(record.generation);if(!witness)fail('관찰한 살아 있는 세대의 생성 이력이 없습니다.');
+      const index=Number.parseInt(record.id.slice(record.id.lastIndexOf('_')+1),36),node=witness.nodes[index];
+      if(!node||record.id!==generated(record.generation,index)||record.prototypeId!==node.prototypeId||(index&&record.parentId!==generated(record.generation,node.parentIndex)))fail('살아 있는 노드와 생성 이력 원본/부모가 다릅니다.');
+    }
+    const instances=new Map();
+    for(const instance of list(instanceValues||[],256)){
+      const root=instance.root,generation=root?.generation;if(!covered(generation))continue;
+      const witness=witnesses.get(generation);
+      if(!witness||witness.entry.kind!=='program'||instance.programId!==witness.entry.programId||instances.has(generation)||root.session!==snapshot.session||root.levelId!==snapshot.levelId||root.actorId!==generated(generation,0)||!live.has(root.actorId))fail('복원 프로그램 문맥과 생성 이력이 다릅니다.');
+      const values=list(instance.nodes,witness.nodes.length,witness.nodes.length);
+      for(let i=0;i<values.length;i++){
+        const node=values[i],ref=node.ref;
+        if(node.id!==witness.nodes[i].id||ref?.session!==snapshot.session||ref.levelId!==snapshot.levelId||ref.generation!==generation||ref.actorId!==generated(generation,i))fail('복원 프로그램 노드와 생성 이력이 다릅니다.');
+      }
+      instances.set(generation,instance);
+    }
+    for(const [generation,witness] of witnesses)if(witness.entry.kind==='program'&&live.has(generated(generation,0))&&!instances.has(generation))fail('살아 있는 생성 프로그램의 방문 문맥이 없습니다.');
+    return Object.freeze({initialNextGeneration:initial,rawNodeCount,omittedFromGeneration:omitted,generations:Object.freeze(generations)});
+  }
   function create(source,input){
-    fields(input,['config','prototypes'],['visit','renderBudget','programs']);
+    fields(input,['config','prototypes'],['visit','renderBudget','programs','generationHistory']);
+    let historyInput;
+    if(own(input,'generationHistory')){
+      const descriptor=Object.getOwnPropertyDescriptor(input,'generationHistory');
+      if(!descriptor.enumerable||!own(descriptor,'value'))fail('생성 이력은 소유한 JSON data 속성이어야 합니다.');
+      if(!own(input,'visit')||!own(source,'visit'))fail('생성 이력은 방문 상태와 함께 복원하세요.');
+      historyInput=descriptor.value;historyPreflight(historyInput);
+    }
     if(input.programs!==undefined){
       if(own(input,'visit')!==own(source,'visit'))fail('프로그램 방문 객체와 행동 상태를 함께 복원하세요.');
       if(own(input,'visit')&&(!source.visit?.logic||!own(source.visit.logic,'instances')))fail('프로그램 방문 행동 instances가 필요합니다.');
@@ -118,6 +243,7 @@
       camera={controller:ref===null?null:clone(ref),focus};
     }
     const ownedPrograms=input.programs===undefined?undefined:clone(input.programs);
+    const generationHistory=own(input,'generationHistory')?importGenerationHistory(historyInput,config,registry.snapshot(),ownedPrograms,source.visit?.logic?.instances):null;
     const restoredPortals=new Map();
     if(input.programs!==undefined){
       if(!Array.isArray(input.programs))fail('프로그램 목록이 필요합니다.');
@@ -141,7 +267,7 @@
     const objects=registry.snapshot().actors.map(record=>objectFor(record,restoredPlacements?.get(record.id),restoredPortals.get(record.id)));
     checkObjects(objects);
     return {
-      config,registry,objects,camera,collected,...(input.programs!==undefined?{programs:ownedPrograms}:{}),
+      config,registry,objects,camera,collected,generationHistory,...(input.programs!==undefined?{programs:ownedPrograms}:{}),
       prototype:id=>{const value=prototypes.get(id);if(!value)fail('원본을 찾을 수 없습니다: '+id);return clone(value);},
       objectFor,
       checkObjects,
@@ -159,5 +285,5 @@
       restoreRegistry:snapshot=>globalThis.VibeActors.restore(config,snapshot)
     };
   }
-  globalThis.VibeSimulationLifecycle={create};
+  globalThis.VibeSimulationLifecycle={create,generationHistoryLimits};
 })();

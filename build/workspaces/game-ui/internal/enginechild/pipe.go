@@ -110,7 +110,7 @@ func Run(files fs.FS, in io.Reader, out io.Writer) error {
 	}
 	reader := bufio.NewReaderSize(in, 8192)
 	wire := &output{writer: out}
-	first, err := enginewire.ReadLine(reader, enginewire.MaxStartBytes)
+	first, err := enginewire.ReadLine(reader, enginewire.MaxStartWithHistoryBytes)
 	if err != nil {
 		if !errors.Is(err, io.EOF) {
 			wire.fail(err)
@@ -125,38 +125,11 @@ func Run(files fs.FS, in io.Reader, out io.Writer) error {
 	if start.UI != nil {
 		return runUI(ctx, cancel, files, start, reader, wire)
 	}
-	input := make(chan []byte, 1)
+	queue := &runtimeInputQueue{ready: make(chan struct{}, 1)}
 	end := make(chan error, 1)
-	go func() {
-		var last enginewire.InputState
-		for {
-			raw, err := enginewire.ReadLine(reader, enginewire.MaxInputBytes)
-			if err != nil {
-				end <- err
-				return
-			}
-			value, err := enginewire.ParseInput(raw, last)
-			if err != nil {
-				end <- err
-				return
-			}
-			if value.Seq <= last.Seq {
-				continue
-			}
-			last = value.InputState
-			select {
-			case <-input:
-			default:
-			}
-			select {
-			case input <- raw:
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
+	go func() { end <- readRuntimeInputs(ctx, reader, queue, false) }()
 	result := make(chan error, 1)
-	go func() { result <- simulate(ctx, files, start, input, wire) }()
+	go func() { result <- simulate(ctx, files, start, queue, wire) }()
 	select {
 	case err := <-result:
 		cancel()
@@ -174,7 +147,7 @@ func Run(files fs.FS, in io.Reader, out io.Writer) error {
 	}
 }
 
-func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-chan []byte, out *output) error {
+func simulate(ctx context.Context, files fs.FS, start enginewire.Start, queue *runtimeInputQueue, out *output) error {
 	validator, err := enginewire.NewFrameValidator(start)
 	if err != nil {
 		return err
@@ -212,6 +185,11 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-
 		return err
 	}
 	vm.Set("simulation", sim)
+	capture, err := newCaptureProcessor(vm, sim, start)
+	if err != nil {
+		return err
+	}
+	var processedInputSeq int64
 	setInput, err := function(vm, `s=>simulation.input(JSON.parse(s))`)
 	if err != nil {
 		return err
@@ -250,9 +228,27 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case raw := <-input:
-				if _, err = setInput(goja.Undefined(), vm.ToValue(string(raw))); err != nil {
-					return err
+			case <-queue.ready:
+				for count := 0; count < 64; count++ {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					item, ok := queue.pop()
+					if !ok {
+						break
+					}
+					switch item.kind {
+					case "input":
+						_, err = setInput(goja.Undefined(), vm.ToValue(string(item.raw)))
+						if err == nil {
+							processedInputSeq = processedInputSequence(item.raw)
+						}
+					case "capture":
+						err = capture.process(ctx, item.raw, processedInputSeq, out)
+					}
+					if err != nil {
+						return err
+					}
 				}
 			case <-clock.C:
 				break wait

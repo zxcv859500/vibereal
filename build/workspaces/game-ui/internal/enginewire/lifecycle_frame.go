@@ -23,7 +23,12 @@ type FrameValidator struct {
 }
 
 func NewFrameValidator(start Start) (*FrameValidator, error) {
-	raw, err := Marshal(start, MaxStartBytes)
+	if len(start.Lifecycle) > 0 {
+		if err := ValidateLifecycleInputBudget(start.Lifecycle); err != nil {
+			return nil, err
+		}
+	}
+	raw, err := Marshal(start, MaxStartWithHistoryBytes)
 	if err != nil {
 		return nil, err
 	}

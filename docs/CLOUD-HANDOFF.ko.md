@@ -4,6 +4,20 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
+### 후속 구현 · 방문 간 생성 이력과 실제 포털 왕복
+
+`607eb9f`에서 `codex/savegame-visit-history`로 이어갔다. Version7 capture 결과를 화면과 분리된 pending channel로 받아 일반 visit과 history sidecar를 함께 보관·재주입한다. unknown prefix·누락을 유지하고, 입력 barrier·동일 body 재시도의 새 Seq·Healthy fatal 보호·교체를 반영한 보관 한도를 검증했다. UI 왕복의 값10→11은 기존 지연된 첫 start/보상 의미다.
+
+runtime 세 패키지 전체 일반·race·gameplayer 각각630개, studio 관련 일반·race·gameplayer 각각45개(각 실패·건너뜀0), 네 패키지 vet와 전체 Node484개를 통과했다. 실제 helper 경로의 왕복과 후속 생성·삭제 참조를 포함하며 native prepared ACK는 CPU harness로 모의한다. 리뷰에서 raw lifecycle 예산을 canonicalization 전에 검사하도록 보강하고, 잠금 획득 뒤 cancel을 다시 확인했다. desktop_visit_history.go의 portalVisitBoundary·restoreVisitHistory 생산 코드 DTO를 exported ActorRegistrySnapshot 타입으로 첫 Go 실행 전에 수정했다. 최초 JS 검사의 실패는 fixture만 수정했으며 당시 입력·실패 로그와 동일 제품 바이트를 보존했다. 초기 runtime race에서는 복귀 세계의 테스트 대기 예산이 부족했다(통과629·실패1, DATA RACE 없음). 단독 v1/v2는 frame10초 안에 simulation0.3초에 못 미쳤고, v3는 frame30초로 nextGeneration4에 도달한 뒤 capture 결과5초 기한에 실패했다. 이 복귀 단계의 frame/result만 각각30초로 고쳐 v4 및 최종 회귀를 확인했다. 일반 helper의 frame10초/result5초와 제품 portal2초 제한·게임 의미 검사는 유지하며 모든 실패 입력·로그를 보존한다. studio race의 최초 실패44/1은 10초 이동 기록창을 총 전환 횟수로 읽은 테스트 기대 오류였다. 느린 준비 중 첫 기록이 정상 만료되므로 해당 fixture의 rapid==2로 정확한 두 전환을 확인하고, 기록창은1~2개로 검사하도록 수정했다. 제품 전환 예산은 바꾸지 않았다. 이어 도달한 활성 물리 세계의 최종 capture만 동일한 테스트 경계 대기30초로 분리했으며 기본 UI5초·제품portal2초는 유지했다. [원입력·실패/성공 로그·리뷰](verification/savegame-visit-history-20261203/summary.json)와 [보존 아카이브](verification/savegame-visit-history-20261203/targeted-evidence.tar.gz).
+
+Mac·Windows CI driver에 네 패키지의 실제 Capture/VisitHistory CPU 검사를 연결했다. 로컬 Python17개는 외부 process를 모의한 command/env·실패 보존·결과 기록 검사이며, 새 소스의 실제 Mac·Windows 실행은 원격 CI 대기다.
+
+PR7 `a3af0eea2300f35461478b41e859e215b97c5312`의 [전체 CI](verification/savegame-bindings-20261203/final-run.json)와 [독립 아카이브 검토](verification/savegame-bindings-20261203/archive-independent-review.json)는 PASS다. PR8 `2d5d4b185a423e5606b7a074680cec906fa8bed7`의 [전체 CI](verification/savegame-values-20261203/final-run.json)와 [독립 아카이브 검토](verification/savegame-values-20261203/archive-independent-review.json)는 PASS다. PR9 `607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9`의 [전체 CI](verification/savegame-basis-20261203/final-run.json)와 [독립 아카이브 검토](verification/savegame-basis-20261203/archive-independent-review.json)는 PASS다. 해당 소스의 Linux 전체·Mac 패키징/CPU·Windows x64 CPU 근거이며 Windows ARM64는 컴파일/정적 범위다. 이를 새 방문 이력 변경의 전체 원격 CI나 GUI/GPU·앱 재개 인수로 확대하지 않는다.
+
+PR #1~#9는 검증한 head를 보존하는 merge commit으로 main에 순서대로 통합했다. 최종 main `f55130aae32ff6c8e25ddffbadd2c93edb733d31`의 전체 파일 tree가 CI를 통과한 PR9 `607eb9fc6dd913267ddbfb92c3e7b9a39ad6efb9`와 같다. [병합·독립 확인](verification/pr-merge-20261203/summary.json)에 기록하며, 이는 소스 통합이고 공식 제품 출시는 아니다.
+
+전체 상태·continuation·물리·UI checkpoint, 새 VM·자원 준비와 원자적 교체, 슬롯·앱 종료 후 재개·배포 연결은 남아 있다. 파일15/UI13 제한·포함 실행 파일·공식 배포와 GUI/GPU 인수는 유지하며 전체 목표는 ACTIVE다. 전체23분야·103개 행의 상태와 완료 기준은 바꾸지 않는다.
+
 ### 후속 구현 · 원본 컴파일과 기준 자료
 
 `2d5d4b1`에서 `codex/savegame-compiled-basis`로 이어갔다. `compileSavegameBasisInputs(raw, levelID)`는 명시한 한 레벨을 기존 원본 준비 API로 한 번 새로 컴파일하고, 같은 원본 contentHash·선택 catalogHash에 묶인 identity와 선언 입력을 함께 반환한다. 정적 배치·override·제거가 반영된 seed/선언, 실제 emitted program 순서·노드 부모, 같은 lowered rules/functions의 implicit 신호를 사용한다. seed prototype prefix ID뿐 아니라 대응하는 전체 Object 동등성도 검사한다.
