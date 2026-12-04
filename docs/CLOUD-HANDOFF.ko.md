@@ -4,6 +4,17 @@
 
 ## 최신 Cloud 작업 상태 · 2026-12-03
 
+### 후속 구현 · 행동 상태 캡처와 새 VM 재개(F1)
+
+`6514703`에서 `codex/savegame-behavior-continuations`로 이어갔다. 실제 `VibeBehavior`의 변수·함수 인자와 지역 값, 호출 프레임 공유 관계, 대기·이름 작업·보간, 타이머·이벤트 큐와 접촉 기억을 캡처하고 같은 원본에서 독립 준비한 새 행동 실행기에 복원한다. 다음 명시적 tick에서 기존 실행 위치를 이어 가며, 준비 과정에서 start 보상·함수 인자·속성 조회를 다시 실행하거나 시간을 진행시키지 않는다. 큐가 아직 가리키는 취소된 작업은 취소 상태를 유지한다. 이번 범위는 행동 컴포넌트이며 전체 게임을 활성화하는 복원 진입은 아니다.
+
+`behavior.captureCheckpoint`는 ASCII 문자열을 만들고 `VibeBehavior.prepareCheckpoint`는 원본 scene·program·UI 본문과 기존 identity/선언 token, 새 registry/lifecycle을 받아 새 후보를 준비한다. `checkpoint_codec.js`는 모든 문자열의 UTF-16 code unit과 `-0`을 보존하며, 한 행동 자료4MiB와 호출자가 공유하는 합산 budget16MiB를 검사한다. 준비 끝의 의미 검증이 실패해도 budget 예약을 되돌린다. prepared identity의 `sourceSession`은 원본 준비에서 온 읽기 전용 non-enumerable 속성이므로 기존 네 필드의 열거·JSON·spread 형태를 유지한다. 슬롯에서 가져온 AST나 해시 문자열만을 실행 원본으로 믿지 않으며 원본 인증·배포 전달은 별도 연결이다.
+
+전체 Node495개(신규11개 포함), enginechild/studio 관련 일반·race·gameplayer 각각140개(각 실패·건너뜀0)와 두 패키지 vet를 통과했다. 실제 Go 컴파일→독립 Goja→Go JSON 왕복→새 Goja의 세 시나리오와 부모 검사는 각140개에 포함한다. 중첩 함수 반환·`-0`/짝 없는 UTF-16, 동적 프로그램의 삭제된 actor 인자, 시작 전 UI 작업의 취소 큐를 중단 없는 실행과 대조했다. Python packaging16·release16·nativeQA20개도 통과했다. nativeQA는 Mac·Windows 명령 계획과 모의 실행 검사이며 새 실제 명령의 원격 실행은 다음 PR CI에서 확인해야 한다. 초기 Node의 런타임 전역·최소 타이머·sensor 컴포넌트 fixture 오류와 Goja UI의 level 참조 범위 오류는 fixture만 수정한 뒤 재검사했다. 제품3JS는 해당 수정 동안 유지했고 후행 공백1개 정리를 별도 기록했다. [대상 검증·최초 입력·실패/성공 로그·리뷰](verification/savegame-behavior-20261203/summary.json)와 [근거 아카이브](verification/savegame-behavior-20261203/targeted-evidence.tar.gz)를 따른다. 이 결과는 새 소스의 전체 원격 CI·실제 배포물·Mac·Windows GUI/GPU 인수 완료를 뜻하지 않는다.
+
+독립 코드 검토에서 살아 있는 프로그램 루트와 설치 문맥의 역방향 누락, 삭제된 프로그램을 가리키는 이벤트 문맥, 원본 규칙의 이벤트 별칭과 작업 이름, 변환 객체 형태, 후보 brand 확인 전 속성 접근을 점검·보강했다. 현재 상태의 전체 조립은 F2 simulation·physics·UI의 비공개 전체 후보 준비, F3 전체 checkpoint IPC, F4 호스트 슬롯·디스크 확정·자원/표시의 원자적 교체·앱 종료 후 재개, F5 Mac·Windows 메뉴·배포·실기기 인수 순서로 이어간다. 기존 `visit-history-v1` wire·한도, 파일15/UI13 제한·포함 실행 파일·공식 배포와 전체23분야·103개 행(대기82·진행18·구현 후 검증3)은 유지한다.
+
+
 ### 후속 구현 · 방문 간 생성 이력과 실제 포털 왕복
 
 `607eb9f`에서 `codex/savegame-visit-history`로 이어갔다. Version7 capture 결과를 화면과 분리된 pending channel로 받아 일반 visit과 history sidecar를 함께 보관·재주입한다. unknown prefix·누락을 유지하고, 입력 barrier·동일 body 재시도의 새 Seq·Healthy fatal 보호·교체를 반영한 보관 한도를 검증했다. UI 왕복의 값10→11은 기존 지연된 첫 start/보상 의미다.

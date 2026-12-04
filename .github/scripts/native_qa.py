@@ -54,6 +54,12 @@ VISIT_HISTORY_GO_ARGS = (
     "-run", "^Test(Capture|VisitHistory)", "./internal/enginewire",
     "./internal/enginechild", "./internal/enginehost", "./internal/studio",
 )
+# Run the compiled-source continuation consumer in the host's actual Goja VM,
+# separately from visit-history transport and from Linux's full Go suite.
+BEHAVIOR_CHECKPOINT_GO_ARGS = (
+    "go", "test", "-json", "-count=1", "-p", "1", "-timeout=45m",
+    "-run", "^TestSavegameBehaviorCheckpointActualCompiledGoja$", "./internal/studio",
+)
 FIXTURE_PLANS = (
     ("internal/gamebundle/assets/macos-universal.zip",
      "internal/studio/testdata/native-release/macos-universal.zip", "copy"),
@@ -382,6 +388,7 @@ def macos_checks(runner):
     runner.run("macos-native-go", ["go", "test", "-json", "-count=1", "-p", "1", "-timeout=45m",
                                   "-run", "^(" + "|".join(tests) + ")$", "./internal/studio", "./internal/gamebundle"], check=False)
     runner.run("macos-visit-history", VISIT_HISTORY_GO_ARGS, check=False)
+    runner.run("macos-behavior-checkpoint", BEHAVIOR_CHECKPOINT_GO_ARGS, check=False)
     editor = runner.copy / "release/Vibereal Studio.app/Contents/MacOS/Vibereal"
     acceptance = runner.state / "acceptance"
     acceptance.mkdir(exist_ok=True)
@@ -429,6 +436,7 @@ def windows_checks(runner, artifacts):
     runner.run("windows-savegame-arm64-compile", ["go", "test", "-c", "-o", runner.evidence / "savegame-windows-arm64.test.exe",
                "./internal/savegame"], env={"GOOS": "windows", "GOARCH": "arm64", "CGO_ENABLED": "0"}, check=False)
     runner.run("windows-visit-history", VISIT_HISTORY_GO_ARGS, check=False)
+    runner.run("windows-behavior-checkpoint", BEHAVIOR_CHECKPOINT_GO_ARGS, check=False)
     editor = runner.copy / "release/Vibereal-Studio-Windows-x64.exe"
     for script in ("native_pipe", "levels_pipe", "desktop_transport"):
         runner.run("windows-" + script.replace("_", "-"), [sys.executable, "-B", f"tests/{script}.py", editor], check=False)

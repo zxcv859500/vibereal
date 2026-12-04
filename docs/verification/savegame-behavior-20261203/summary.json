@@ -1,0 +1,350 @@
+{
+  "status": "TARGETED_PASS_FULL_CI_PENDING",
+  "overall_goal": "ACTIVE",
+  "phase": "F1 behavior continuations",
+  "source_base_commit": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+  "scope": "Actual behavior capture to lossless ASCII bytes and fresh-VM preparation from independently supplied original sources. Simulation/physics/UI activation and durable slots are subsequent work.",
+  "source_inputs": [
+    {
+      "path": ".github/scripts/native_qa.py",
+      "bytes": 27004,
+      "mode": "0o600",
+      "sha256": "ab05a7432e27863f453a4cdaaa4da2db64e4433bdad657f7d79468a13402d514"
+    },
+    {
+      "path": ".github/scripts/test_native_qa.py",
+      "bytes": 17438,
+      "mode": "0o600",
+      "sha256": "6ea2c32074458518a6af80787b8b4999fc20ecbac0d0d915122093449ecd34c6"
+    },
+    {
+      "path": "build/workspaces/game-ui/web/runtime/behavior.js",
+      "bytes": 95025,
+      "mode": "0o600",
+      "sha256": "46847715d700c447d7c2603972ac9d17df33ff2e3c336abbe81e9ba4260d74e7"
+    },
+    {
+      "path": "build/workspaces/game-ui/web/runtime/checkpoint_identity.js",
+      "bytes": 33407,
+      "mode": "0o600",
+      "sha256": "d997ffbc910d17f7b4c07d77fde750803dc3e689acacdc6285a9e111a542a518"
+    },
+    {
+      "path": "build/workspaces/game-ui/web/runtime/checkpoint_codec.js",
+      "bytes": 13946,
+      "mode": "0o600",
+      "sha256": "0848a02d50270c9f1ab71480ee2c5286333aaf39a2280de5c367f61605f1539d"
+    },
+    {
+      "path": "build/workspaces/game-ui/tests/behavior-checkpoint.test.cjs",
+      "bytes": 36718,
+      "mode": "0o600",
+      "sha256": "0e0edc071c33016a82cd13604ed199f3d0fb953595a320ad10236bca40fb9b61"
+    },
+    {
+      "path": "build/workspaces/game-ui/internal/studio/savegame_behavior_checkpoint_goja_test.go",
+      "bytes": 18709,
+      "mode": "0o600",
+      "sha256": "d1029968d92ca7f8691416f231395e6040031d01bf4e2d83b35a9564b02f0988"
+    }
+  ],
+  "source_scope": {
+    "base_commit": "65147039995a7c99d74fc3bb8693b9596a2fb8b6",
+    "baseline_stage_files": 706,
+    "unchanged_stage_files": 702,
+    "allowed_modified_stage_files": [
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md",
+      "build/workspaces/game-ui/web/runtime/behavior.js",
+      "build/workspaces/game-ui/web/runtime/checkpoint_identity.js"
+    ],
+    "new_stage_files": [
+      "internal/studio/savegame_behavior_checkpoint_goja_test.go",
+      "tests/behavior-checkpoint.test.cjs",
+      "web/runtime/checkpoint_codec.js"
+    ],
+    "included_binaries_and_templates_unchanged": true,
+    "legacy_node_tests_unchanged": true,
+    "note": "Git records non-executable source as100644; filesystem600 in final-source-inputs is the local patch-tool mode, not a published permission change."
+  },
+  "checks": {
+    "node-all-v1": {
+      "name": "node-all-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 8.406,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/node-all-v1.stdout.log",
+          "bytes": 56661,
+          "sha256": "cd83d754435206bfb246c97de267434cd9d2c3021a7db82c393826bdc0539585"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/node-all-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "go-targeted-normal-v1": {
+      "name": "go-targeted-normal-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 43.66,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-targeted-normal-v1.stdout.log",
+          "bytes": 165862,
+          "sha256": "f86bdcde4d2274521542e0fb9632637e642b1b5024d8c25159ebfd4b36910ad4"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-targeted-normal-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 140,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "go-targeted-race-v1": {
+      "name": "go-targeted-race-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 488.208,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-targeted-race-v1.stdout.log",
+          "bytes": 166073,
+          "sha256": "1014c617670c02d49f6e53181aca618a3e0920d976e9fdf50c2a84337e311dbf"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-targeted-race-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 140,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "go-targeted-gameplayer-v1": {
+      "name": "go-targeted-gameplayer-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 46.348,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-targeted-gameplayer-v1.stdout.log",
+          "bytes": 165859,
+          "sha256": "8d590d06e2e3e76e4b3709683041ad6f97d664ff81fe62101b84c4ac092eac19"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-targeted-gameplayer-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "go": {
+        "counts": {
+          "pass": 140,
+          "fail": 0,
+          "skip": 0
+        },
+        "failures": [],
+        "skips": [],
+        "incomplete": [],
+        "duplicate_terminal_events": [],
+        "parse_error_lines": [],
+        "packages": {
+          "vibereal.studio/editor/internal/enginechild": "pass",
+          "vibereal.studio/editor/internal/studio": "pass"
+        },
+        "data_race_warning": false,
+        "test_timeout": false,
+        "package_event_mismatch": []
+      }
+    },
+    "go-vet-v1": {
+      "name": "go-vet-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 0.554,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-vet-v1.stdout.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/go-vet-v1.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "python-packaging-v1": {
+      "name": "python-packaging-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 0.328,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/python-packaging-v1.stdout.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/python-packaging-v1.stderr.log",
+          "bytes": 2271,
+          "sha256": "3e4229ea96e07f852ef38e9b12d5d759622e6453c49b9eb7776be275f8eab8ca"
+        }
+      }
+    },
+    "python-release-v1": {
+      "name": "python-release-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 0.633,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/python-release-v1.stdout.log",
+          "bytes": 1046,
+          "sha256": "4050f82e3c0d79e01df052f77ee180bf39fae526672dbdca4009c98020e84e27"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/python-release-v1.stderr.log",
+          "bytes": 115,
+          "sha256": "c481bcab8f1591397e4d32fe88f9ae7936498c5e2094196b4485db2a60a5661b"
+        }
+      }
+    },
+    "python-native-qa-v1": {
+      "name": "python-native-qa-v1",
+      "exit_code": 0,
+      "elapsed_seconds": 0.362,
+      "status": "PASS",
+      "logs": {
+        "stdout": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/python-native-qa-v1.stdout.log",
+          "bytes": 17080,
+          "sha256": "35e6d3f2fcc00edb12463f4e5754f4f71be580e9af5c1e5ffc143893363a03f1"
+        },
+        "stderr": {
+          "path": "/workspace/vibereal-savegame-behavior-20261203/checks/python-native-qa-v1.stderr.log",
+          "bytes": 119,
+          "sha256": "f45e5d235dbf7d8abe7490b2a2445908a2f9455f4a753ce84ed4e38f680c6700"
+        }
+      }
+    }
+  },
+  "totals": {
+    "node": 495,
+    "new_node": 11,
+    "go_normal": 140,
+    "go_race": 140,
+    "go_gameplayer": 140,
+    "goja_scenarios_in_each_go_mode": 3,
+    "python_packaging": 16,
+    "python_release": 16,
+    "python_native_driver": 20,
+    "go_vet": "PASS"
+  },
+  "historical_failures": [
+    "node-behavior-v1: fixture lacked TextEncoder",
+    "node-behavior-v2: invalid timer and missing sensor components",
+    "goja-behavior-v1: UI fixture omitted explicit level scope"
+  ],
+  "bounds": {
+    "behavior_bytes": 4194304,
+    "shared_aggregate_bytes": 16777216,
+    "depth": 64,
+    "nodes": 131072,
+    "string_code_units": 262144,
+    "object_fields": 4096,
+    "array_length": 16384
+  },
+  "unchanged": {
+    "roadmap_rows": 103,
+    "waiting": 82,
+    "in_progress": 18,
+    "implementation_verification": 3,
+    "file_version": 15,
+    "ui_version": 13,
+    "included_binaries_and_templates": true,
+    "official_release": true
+  },
+  "remaining": [
+    "F2 private Simulation/physics/UI candidate preparation",
+    "F3 full-checkpoint IPC",
+    "F4 durable slots, atomic resource/display replacement and app-exit resume",
+    "F5 Mac/Windows menus, export and GUI/GPU acceptance"
+  ],
+  "native_ci": "Separate actual compiled Goja command added for Mac and Windows; mocked driver20 passed; real native execution awaits this source commit CI.",
+  "archive": {
+    "path": "targeted-evidence.tar.gz",
+    "bytes": 1609324,
+    "sha256": "12f72d4d5eba5df2aaff5bb7f37d87d520b73a2f579dac7620681b53c0e92033"
+  },
+  "archive_members": 213,
+  "manifest": {
+    "path": "archive-manifest.json",
+    "bytes": 36229,
+    "sha256": "169712f70c5cf19ddfe23df382b725c3b398b23177b63521af194493d9d568f6"
+  },
+  "reviews": {
+    "code-review.json": {
+      "path": "code-review.json",
+      "bytes": 14804,
+      "sha256": "8dfa4113ace314184d3a1c93e6ef0aecef077bb505f7120e5a61519548daa262"
+    },
+    "execution-review.json": {
+      "path": "execution-review.json",
+      "bytes": 111266,
+      "sha256": "f1a63d9af4c731600e60818c14fbf0dcc955c7d3a208f79de783c5c427fc04d9"
+    },
+    "native-plan-independent-review.json": {
+      "path": "native-plan-independent-review.json",
+      "bytes": 6339,
+      "sha256": "b10b72bee0726e642fcc381b4ecc9e2c9f9b16dbde88c7ef333ec2f5b14965cd"
+    },
+    "design-review-final.json": {
+      "path": "design-review-final.json",
+      "bytes": 23732,
+      "sha256": "0078afc4416634308b89f1f90d31f54690ba640a49fc9d307c0beea1cba8fb7b"
+    }
+  },
+  "independent_final_review": "final-review.json is produced after sealing by verify-final-evidence.py; it is outside this archive to avoid a self-reference."
+}

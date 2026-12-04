@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-03 · 행동 상태 캡처와 새 VM 재개(F1):** 진행 중인 함수의 인자·지역 값, 대기·작업·보간·타이머와 큐를 ASCII 자료로 캡처하고, 같은 원본에서 준비한 새 행동 실행기에 연결했다. 전체 Node495개(신규11개 포함), 관련 일반·race·gameplayer 각각140개(실패·건너뜀0), vet와 Python packaging16·release16·nativeQA20개를 통과했다. 새 Goja의 세 시나리오와 부모 검사는 각140개에 포함된다. 새 소스의 전체 원격 CI는 별도 대기다. [대상 검증·독립 검토](verification/savegame-behavior-20261203/summary.json). 다음은 F2 simulation·physics·UI의 비공개 전체 후보 준비, F3 전체 checkpoint IPC, F4 슬롯·자원/표시의 원자적 교체·앱 종료 후 재개, F5 플랫폼 인수다. 전체 원격 CI·실제 게임 이어 하기 완료를 뜻하지 않으며 기존103개 행과 PROJECT-04 상태·완료 기준은 유지한다.
+
 > **2026-12-03 · 방문 간 생성 이력과 실제 포털 왕복:** history-only capture와 private sidecar로 UI/비 UI 실제 child-host-desktop A→B→A, 후속 생성·삭제 참조 및 기존 지연 start/보상 의미를 확인했다. runtime 세 패키지 전체 일반·race·gameplayer 각각630개, studio 관련 일반·race·gameplayer 각각45개(각 실패·건너뜀0), 네 패키지 vet와 전체 Node484개를 통과했다. [원입력·실패/성공 로그·리뷰](verification/savegame-visit-history-20261203/summary.json)와 [보존 아카이브](verification/savegame-visit-history-20261203/targeted-evidence.tar.gz). 기존103개 작업 행·PROJECT-04 완료 기준은 그대로다. 전체 상태·continuation·물리·UI checkpoint, 새 VM·자원 준비와 원자적 교체, 슬롯·앱 종료 후 재개·배포 연결은 남아 있다. 파일15/UI13 제한·포함 실행 파일·공식 배포와 GUI/GPU 인수는 유지하며 전체 목표는 ACTIVE다.
 
 > **2026-12-03 · 원본 컴파일 기준 자료 연결:** 선택한 한 레벨의 새 컴파일 결과에서 identity·선언 입력을 함께 만든다. 실제 두 레벨의 프로그램 실행·부모 삭제 뒤 생성 이력, 지속 주소와 변수 값 helper까지 연결해 확인했다. [대상 일반·race·gameplayer 각86개·studio vet와 독립 검토](verification/savegame-basis-20261203/summary.json). 이번 로컬 작업에서 Node를 다시 실행하지 않았으며 기존471개는 PR8 근거다. 전체 상태·방문 이력·VM·슬롯·배포 연결과 기존103개 완료 기준은 유지하고 전체 목표는 계속 진행한다.

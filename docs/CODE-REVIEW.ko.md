@@ -1,5 +1,15 @@
 # 코드 리뷰 기록
 
+## 행동 체크포인트와 새 인터프리터 준비 · 2026년 12월 3일
+
+대기 중인 행동의 값·호출 frame·caller alias·이벤트·타이머·보간·작업을 캡처하고, 손실 없는 ASCII 자료를 거쳐 새 실제 인터프리터의 비공개 후보에 준비하는 F1 경로를 검토했다. 실행 본문은 저장 자료에서 읽지 않고 별도로 준비한 원본의 위치에 다시 연결한다. 준비 중 start 행동·tick·효과 적용을 실행하지 않으며, 준비 후 실제 후속 실행을 중단 없는 대조 실행과 비교한다. 이는 행동 구성요소의 복원이며 전체 세계의 교체나 슬롯 이어 하기 완료가 아니다.
+
+독립 검토자는 기록된 세 소스 `behavior.js`(`243e18034977`), `checkpoint_identity.js`(`d997ffbc910d`), `checkpoint_codec.js`(`0848a02d5027`)를 수정 후 승인했다. 이후 behavior의 후행 공백1개만 제거한 실제 제품 해시는 `46847715d700`이며 의미 변경은 없다. 살아 있는 모든 program 문맥의 누락 거절, 취소된 작업이 가리키는 삭제 문맥의 출처 보존, queue의 정규 주소와 rule 내부 이벤트 별칭, 원본 task 이름, transforms 객체 형식, 외부 getter를 읽기 전 identity·선언 브랜드 검사를 보강했다. 함수의 지역 값과 typed actor 참조를 원본 선언에 맞춰 복원하고, 준비 마지막 단계가 실패해도 공유 byte 예산을 원복한다. `sourceSession`은 열거되지 않는 읽기 전용 자체 data 속성으로 추가해 기존 네 필드의 열거·JSON·spread 계약을 유지한다. ASCII 코덱은 `-0`과 짝이 없는 UTF-16 코드 단위를 보존하며, 행동4MiB·공유16MiB 및 구조 한도를 검사한다. 소스 지문 대조는 원본 인증이 아니다.
+
+전체 Node495개(신규11개 포함)와 enginechild/studio 대상 일반·race·gameplayer 각각140개(각 실패·건너뜀0), 두 패키지 vet를 통과했다. 실제 Go 컴파일과 Go JSON 왕복을 거치는 새 Goja 하위3개·부모1개는 각140개에 포함된다. Python packaging16·release16·nativeQA20개도 통과했다. 최초 Node fixture의 준비 전역·타이머·sensor 조건 오류와 Goja UI의 적용 level 오류를 수정한 뒤 동일 제품 의미로 재검사했으며 원입력과 실패 로그를 보존한다. [검증 요약](verification/savegame-behavior-20261203/summary.json)과 [근거 아카이브](verification/savegame-behavior-20261203/targeted-evidence.tar.gz)에서 소스·로그·독립 검토의 대응을 확인한다. nativeQA의20개는 명령 계획·모의 실행 검사다. 새 실제 Mac·Windows 명령과 전체 원격 CI, 배포 패키지 대응 및 GUI/GPU 인수는 별도 대기이며 이 대상 통과로 완료 처리하지 않는다.
+
+F2의 물리·Simulation·UI 비공개 전체 후보 준비, F3의 전체 checkpoint 요청/응답 IPC, F4의 슬롯·자원/표시의 원자적 교체, F5의 Mac·Windows 종료 후 재개·내보내기 인수는 남아 있다. 파일15/UI13 제한·공식 배포 상태와 PROJECT-04 완료 기준을 유지한다. 전체103개 작업은82대기·18진행·3구현 후 검증이며 전체 목표는 ACTIVE다.
+
 ## 방문 간 생성 이력과 실제 포털 왕복 · 2026년 12월 3일
 
 실제 portal→host→child→sidecar→복원 start 경로, JS/Go partial history 의미, raw/base 독립 예산, 전용 결과 channel·FIFO·재시도·단일 확정과 Healthy fatal 보호를 교차 검토했다. 리뷰에서 raw lifecycle 예산을 canonicalization 전에 검사하도록 보강하고, 잠금 획득 뒤 cancel을 다시 확인했다. desktop_visit_history.go의 portalVisitBoundary·restoreVisitHistory 생산 코드 DTO를 exported ActorRegistrySnapshot 타입으로 첫 Go 실행 전에 수정했다. 최초 JS 검사의 실패는 fixture만 수정했으며 당시 입력·실패 로그와 동일 제품 바이트를 보존했다. 초기 runtime race에서는 복귀 세계의 테스트 대기 예산이 부족했다(통과629·실패1, DATA RACE 없음). 단독 v1/v2는 frame10초 안에 simulation0.3초에 못 미쳤고, v3는 frame30초로 nextGeneration4에 도달한 뒤 capture 결과5초 기한에 실패했다. 이 복귀 단계의 frame/result만 각각30초로 고쳐 v4 및 최종 회귀를 확인했다. 일반 helper의 frame10초/result5초와 제품 portal2초 제한·게임 의미 검사는 유지하며 모든 실패 입력·로그를 보존한다. studio race의 최초 실패44/1은 10초 이동 기록창을 총 전환 횟수로 읽은 테스트 기대 오류였다. 느린 준비 중 첫 기록이 정상 만료되므로 해당 fixture의 rapid==2로 정확한 두 전환을 확인하고, 기록창은1~2개로 검사하도록 수정했다. 제품 전환 예산은 바꾸지 않았다. 이어 도달한 활성 물리 세계의 최종 capture만 동일한 테스트 경계 대기30초로 분리했으며 기본 UI5초·제품portal2초는 유지했다.

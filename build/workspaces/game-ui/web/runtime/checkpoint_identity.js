@@ -220,11 +220,15 @@
       const record=level.live.get(value.actorId);
       return {kind:record?.generation===value.generation?'live':'dead',value};
     }
-    const result=Object.freeze({projection,
+    const result={projection,
       classifyReference:ref=>inspect(ref).kind,
       remapReference(ref){const {kind,value}=inspect(ref);return value===null?null:Object.freeze({...value,session:kind==='foreign-dead'?value.session:targetSession});},
       lookupGeneration(levelId,generation){identifier(levelId);integer(generation,0);return levels.get(levelId)?.witnesses.get(generation)||null;}
-    });
+    };
+    // Preserve the existing four enumerable fields while exposing the trusted
+    // original session to same-source continuation preparation.
+    Object.defineProperty(result,'sourceSession',{value:sourceSession,enumerable:false,writable:false,configurable:false});
+    Object.freeze(result);
     preparedCandidates.set(result,{basis,sourceSession,targetSession,levels,inspect});return result;
   }
   // Consume explicit diagnostic data only. Fingerprint association still belongs
