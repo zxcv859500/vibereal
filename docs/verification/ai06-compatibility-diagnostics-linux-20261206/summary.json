@@ -1,0 +1,63 @@
+{
+  "task": "AI-06 provider connection and compatibility diagnostics",
+  "date": "2026-12-06",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/linux-p0-p1-progress",
+  "source_commit_before_change": "76aafbfec7ff535edd282baacbea02e87e9997bc",
+  "source_root": "build/workspaces/game-ui",
+  "status": "implemented-and-linux-target-verified; proactive-capability-check-remains-open",
+  "implementation": [
+    "The connection-check endpoint verifies OpenAI model metadata or requests Ollama /api/show metadata only. It reports connection/model verification while marking generation and structured-output compatibility as not_tested and token usage as not_used.",
+    "Ollama metadata must be non-empty before a connection check is reported as successful.",
+    "HTTP 400 from OpenAI /responses or Ollama /api/chat gives a structured-output compatibility hint; HTTP 400 from model metadata lookup instead gives a lookup/model-settings hint. HTTP 401 and 403 retain separate key and permission guidance. Upstream response bodies remain hidden.",
+    "The existing editor displays the returned connection-check message. The metadata-only check does not send a prompt or project data and does not run a potentially billable generation request."
+  ],
+  "verification": {
+    "go_targeted": {
+      "command": "go test ./internal/studio -run 'Test(ProviderErrorsHideBody|ProviderErrorHintsDistinguishStructuredOutput|ConnectionRouteReportsMetadataOnlyCheckWithoutGeneration|OllamaConnectionRequiresModelMetadata)$' -count=1",
+      "result": "passed; four focused tests, package time 0.009s",
+      "coverage": "HTTP 400 metadata-vs-generation guidance, separate 401/403 hints, hidden upstream bodies, authenticated metadata-only check response and zero token usage, empty Ollama metadata rejection",
+      "log": "go_targeted.log"
+    },
+    "go_vet": {
+      "command": "go vet ./internal/studio",
+      "result": "passed; no diagnostics",
+      "log": "go_vet.log"
+    },
+    "format_and_diff": {
+      "commands": [
+        "gofmt -d internal/studio/ai.go internal/studio/server.go internal/studio/studio_test.go",
+        "git diff --check"
+      ],
+      "result": "passed; no formatting or whitespace output",
+      "logs": ["gofmt_check.log", "diff_check.log"]
+    }
+  },
+  "review": {
+    "type": "author review of provider request type, credential-free metadata path, API diagnostic state, and error classification",
+    "findings": [],
+    "remaining": [
+      "The non-generative metadata APIs cannot prove that a model supports the structured output required by editing. The connection test explicitly reports that status as not_tested; a real generation request reports actionable unsupported-feature errors.",
+      "No OpenAI credentials or live Ollama model were used. Real provider behavior needs valid credentials or an installed local model and remains unverified.",
+      "No macOS AppKit or Windows Win32 GUI acceptance was performed; Linux checks do not count as those platform checks.",
+      "Token billing and cost estimates remain unavailable without provider billing data or an authoritative maintained price source."
+    ]
+  },
+  "file_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai.go": "36f6b759e85bcbb1ffb1040dfb07bf3bfbdb5dc4aceee742ca3374a0c5d35bd6",
+    "build/workspaces/game-ui/internal/studio/server.go": "25237bd789ad01f3252a448b5924eec1ed9a9b98de835497d1847847301f3d18",
+    "build/workspaces/game-ui/internal/studio/studio_test.go": "8bfa9ade5b061fe9f8483a75c70d4e33f43538018847d7a244b4d60e7d418c7b",
+    "docs/REMAINING-WORK.ko.md": "54663c58f430ac7fd00068663c8e8ec28f68c3fc93b23c420a4c628b1fa484ec",
+    "docs/ROADMAP.ko.md": "02f3b80d51004d77cc0510f60cdd3dad167da336ea16515e748475d373af2a39"
+  },
+  "log_sha256": {
+    "go_targeted.log": "6047694cc5d644043361696d67918321bb36a01843f4012e7734d18b32aa93d6",
+    "go_vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gofmt_check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff_check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "quota": {
+    "github_actions": "not used",
+    "docker": "not used"
+  }
+}

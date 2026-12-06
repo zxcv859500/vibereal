@@ -399,7 +399,7 @@ func (a *remoteAI) call(ctx context.Context, method, endpoint, key string, paylo
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		hint := map[int]string{401: "API 키를 확인하세요.", 403: "키의 프로젝트 권한을 확인하세요.", 404: "모델 ID와 설치 상태를 확인하세요.", 429: "API 사용 한도와 결제 상태를 확인한 후 다시 시도하세요.", 400: "이 모델이 구조화 출력을 지원하는지 확인하세요."}[resp.StatusCode]
+		hint := providerStatusHint(req.URL.Path, resp.StatusCode)
 		return fmt.Errorf("AI 서버가 요청을 처리하지 못했습니다 (HTTP %d). %s", resp.StatusCode, hint)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, (3<<20)+1))
@@ -412,6 +412,27 @@ func (a *remoteAI) call(ctx context.Context, method, endpoint, key string, paylo
 	aiUsageFromContext(ctx).record(raw)
 	return nil
 }
+
+func providerStatusHint(path string, status int) string {
+	switch status {
+	case 400:
+		if strings.HasSuffix(path, "/responses") || strings.HasSuffix(path, "/api/chat") {
+			return "이 모델이 요청한 구조화 출력을 지원하는지 확인하세요."
+		}
+		return "공급자 조회 요청 형식과 모델 설정을 확인하세요."
+	case 401:
+		return "API 키를 확인하세요."
+	case 403:
+		return "키의 프로젝트 권한을 확인하세요."
+	case 404:
+		return "모델 ID와 설치 상태를 확인하세요."
+	case 429:
+		return "API 사용 한도와 결제 상태를 확인한 후 다시 시도하세요."
+	default:
+		return "공급자의 연결 상태와 응답을 확인하세요."
+	}
+}
+
 func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 	switch s.Provider {
 	case "openai":
@@ -424,7 +445,12 @@ func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 		}
 	case "ollama":
 		var out map[string]any
-		return a.call(ctx, "POST", s.Endpoint+"/api/show", "", map[string]any{"model": s.Model}, &out)
+		if err := a.call(ctx, "POST", s.Endpoint+"/api/show", "", map[string]any{"model": s.Model}, &out); err != nil {
+			return err
+		}
+		if len(out) == 0 {
+			return errors.New("모델 정보가 없습니다.")
+		}
 	}
 	return nil
 }

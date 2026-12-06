@@ -415,6 +415,70 @@ func TestProviderErrorsHideBody(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestProviderErrorHintsDistinguishStructuredOutput(t *testing.T) {
+	connectionHint := providerStatusHint("/v1/models/test-model", 400)
+	if strings.Contains(connectionHint, "구조화 출력") || !strings.Contains(connectionHint, "조회 요청") {
+		t.Fatalf("model metadata failure was mislabeled as a generation capability failure: %q", connectionHint)
+	}
+	for _, path := range []string{"/v1/responses", "/api/chat"} {
+		hint := providerStatusHint(path, 400)
+		if !strings.Contains(hint, "구조화 출력") {
+			t.Fatalf("generation feature failure did not identify structured output: path=%q hint=%q", path, hint)
+		}
+	}
+	if !strings.Contains(providerStatusHint("/v1/models/test-model", 401), "API 키") || !strings.Contains(providerStatusHint("/v1/models/test-model", 403), "프로젝트 권한") {
+		t.Fatal("authentication and permission errors were not distinguished")
+	}
+}
+
+func TestConnectionRouteReportsMetadataOnlyCheckWithoutGeneration(t *testing.T) {
+	fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/api/show" || r.Header.Get("Authorization") != "" {
+			t.Errorf("connection check used an unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		var request map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request["model"] != "qwen2.5:7b" {
+			t.Errorf("connection check did not query the configured model: request=%v err=%v", request, err)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"capabilities": []string{"completion"}})
+	}))
+	defer fixture.Close()
+	a, err := newStudio("127.0.0.1:8123", t.TempDir(), os.DirFS("../../web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.settings.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:7b", Endpoint: fixture.URL}}); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest("POST", "http://"+a.host+"/api/test", strings.NewReader("{}"))
+	request.Header.Set("Content-Type", "application/json")
+	request.AddCookie(&http.Cookie{Name: a.cookieName(), Value: a.token})
+	response := httptest.NewRecorder()
+	a.routes().ServeHTTP(response, request)
+	var result struct {
+		Message     string            `json:"message"`
+		Diagnostics map[string]string `json:"diagnostics"`
+	}
+	if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &result) != nil {
+		t.Fatalf("metadata-only connection test failed: status=%d body=%s", response.Code, response.Body.String())
+	}
+	if !strings.Contains(result.Message, "토큰은 사용하지 않았으며") || result.Diagnostics["connection"] != "verified" || result.Diagnostics["model"] != "verified" || result.Diagnostics["generation"] != "not_tested" || result.Diagnostics["structuredOutput"] != "not_tested" || result.Diagnostics["tokenUsage"] != "not_used" {
+		t.Fatalf("connection result overstated generation compatibility or token usage: %+v", result)
+	}
+}
+
+func TestOllamaConnectionRequiresModelMetadata(t *testing.T) {
+	fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{}`)
+	}))
+	defer fixture.Close()
+	err := newRemote().test(context.Background(), Settings{Provider: "ollama", Model: "missing-model", Endpoint: fixture.URL}, "")
+	if err == nil || !strings.Contains(err.Error(), "모델 정보가 없습니다") {
+		t.Fatalf("empty Ollama metadata was accepted: %v", err)
+	}
+}
 func TestRulePatchDoesNotMutateInput(t *testing.T) {
 	s := sample()
 	s.Rules = &Rules{Mode: "race", Seconds: 23}

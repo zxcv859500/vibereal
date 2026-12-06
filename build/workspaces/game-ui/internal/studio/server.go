@@ -131,10 +131,14 @@ func (a *studio) routes() http.Handler {
 			return
 		}
 		message := "기본 명령 모드를 사용할 수 있습니다."
+		diagnostics := map[string]string{"connection": "verified", "model": "not_applicable", "generation": "not_applicable", "structuredOutput": "not_applicable", "tokenUsage": "not_used"}
 		if s.Provider != "local" {
-			message = s.Model + " 모델 연결을 확인했습니다."
+			diagnostics["model"] = "verified"
+			diagnostics["generation"] = "not_tested"
+			diagnostics["structuredOutput"] = "not_tested"
+			message = s.Model + " 모델 조회를 확인했습니다. 토큰은 사용하지 않았으며 구조화 출력 지원은 첫 생성 요청에서 확인합니다."
 		}
-		reply(w, 200, map[string]string{"message": message})
+		reply(w, 200, map[string]any{"message": message, "diagnostics": diagnostics})
 	})
 	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
 		var req PlanRequest
