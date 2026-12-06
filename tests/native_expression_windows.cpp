@@ -57,7 +57,7 @@ std::wstring operationLabel(const Json &catalog,const char *id){for(const auto &
 int wmain(int argc,wchar_t **argv) {
     try {
         require(argc==2,"catalog argument required");std::ifstream file{std::filesystem::path(argv[1])};Json catalog;file>>catalog;
-        require(catalog.at("version")==9&&catalog.at("expressions").at("operators").size()==31,"catalog contract mismatch");
+        require(catalog.at("version")==10&&catalog.at("expressions").at("operators").size()==31,"catalog contract mismatch");
         Json variables=Json::array({
             Json{{"id","a"},{"name","체력"},{"scope","level"},{"type","number"},{"initial",3}},
             Json{{"id","b"},{"name","한도"},{"scope","level"},{"type","number"},{"initial",10}},

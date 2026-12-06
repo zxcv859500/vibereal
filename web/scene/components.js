@@ -90,12 +90,22 @@
         }
         out.custom=custom;
       } else {
-        keys(c,kind==='collider'?'kind shape mass friction bounce size offset collisionGroup collisionMask':'shape size offset',kind==='collider'?'kind shape mass friction bounce size offset':'shape size offset');
+        keys(c,kind==='collider'?'kind shape mass friction bounce size offset parts collisionGroup collisionMask':'shape size offset',kind==='collider'?'kind shape mass friction bounce size offset':'shape size offset');
         if(!(kind==='collider'?['box','sphere','capsule','mesh']:['box','sphere','capsule']).includes(c.shape))throw new Error('충돌·감지 모양을 확인하세요.');
         const size=vector(c.size,.05,20,'크기');
         if(!capsuleDimensions(c.shape,size))throw new Error('캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.');
         out[kind]={shape:c.shape,size,offset:vector(c.offset,-20,20,'중심')};
         if(kind==='collider') {
+          if(Object.hasOwn(c,'parts')){
+            if(!Array.isArray(c.parts)||c.parts.length>7||c.shape==='mesh'&&c.parts.length)throw new Error('메시 충돌체는 복합 형상을 지원하지 않으며 추가 형상은 7개까지입니다.');
+            out[kind].parts=c.parts.map(part=>{
+              keys(part,'shape size offset rotation','shape size offset','추가 충돌 형상');
+              if(!['box','sphere','capsule'].includes(part.shape))throw new Error('추가 충돌 형상은 box, sphere, capsule 중 하나여야 합니다.');
+              const partSize=vector(part.size,.05,20,'추가 크기');
+              if(!capsuleDimensions(part.shape,partSize))throw new Error('추가 캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.');
+              return {shape:part.shape,size:partSize,offset:vector(part.offset,-20,20,'추가 중심'),rotation:Object.hasOwn(part,'rotation')?vector(part.rotation,-360,360,'추가 회전'):[0,0,0]};
+            });
+          }
           if(!['static','dynamic','kinematic'].includes(c.kind))throw new Error('강체 종류를 확인하세요.');
           if(c.shape==='mesh'&&(c.kind!=='static'||!o.model&&!o.assetId))throw new Error('메시 충돌체에는 모델이 있는 정적 엔티티가 필요합니다.');
           Object.assign(out[kind],{kind:c.kind,mass:number(c.mass,.1,100,'질량'),friction:number(c.friction,0,1,'마찰'),bounce:number(c.bounce,0,1,'반발')});

@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {CANNON:require('../web/vendor/cannon.min.js')};
+require('../web/scene/transforms.js');
 require('../web/runtime/checkpoint_codec.js');
 require('../web/physics.js');
 const {World} = window.VibePhysics;
@@ -121,6 +122,42 @@ test('kinematic collider checkpoint restores into a fresh physics world',()=>{
     }
   }
   restored.dispose();sourceWorld.dispose();
+});
+
+test('compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking',()=>{
+  const sourceWorld=new World({gravity:0}),small={x:.2,y:.2,z:.2};
+  const composite={kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,parts:[{shape:'sphere',size:[.6,.6,.6],offset:[1.5,0,0],rotation:[0,30,0]}]};
+  const target={kind:'static',shape:'box',mass:1,friction:.5,bounce:0};
+  const compoundBody=sourceWorld.add(composite,at(0,2),small),targetBody=sourceWorld.add(target,at(1.8,2),{x:.4,y:.4,z:.4});
+  assert.equal(compoundBody.shapes.length,2);assert.deepEqual(compoundBody.shapeOffsets[1].toArray(),[1.5,0,0]);
+  assert.notDeepEqual(compoundBody.shapeOrientations[1].toArray(),[0,0,0,1]);
+  sourceWorld.advance(1/120);
+  assert.ok(sourceWorld.raw.contacts.some(e=>e.bi===compoundBody&&e.si===compoundBody.shapes[1]||e.bj===compoundBody&&e.sj===compoundBody.shapes[1]),'the added sphere generated a real contact');
+  const refs=new Map([
+    ['composite',{session:'source',levelId:'room',actorId:'composite',generation:0}],
+    ['target',{session:'source',levelId:'room',actorId:'target',generation:0}]
+  ]),targetRefs=new Map([...refs].map(([id,ref])=>[id,{...ref,session:'target'}]));
+  const checkpoint=sourceWorld.captureCheckpoint({bodies:[{body:compoundBody,ref:refs.get('composite')},{body:targetBody,ref:refs.get('target')}]});
+  const saved=globalThis.VibeCheckpointCodec.decode(checkpoint);
+  assert.ok(saved.contacts.some(e=>e.shapeA.body.kind==='actor'&&e.shapeA.body.ref.actorId==='composite'&&e.shapeA.ordinal===1||e.shapeB.body.kind==='actor'&&e.shapeB.body.ref.actorId==='composite'&&e.shapeB.ordinal===1),'checkpoint records the contacting child shape');
+  const actors={exists:ref=>targetRefs.has(ref.actorId)&&targetRefs.get(ref.actorId).session===ref.session,reference:id=>targetRefs.get(id),isActive:()=>true};
+  const identity={sourceSession:'source',classifyReference:ref=>refs.has(ref.actorId)&&ref.session==='source'?'live':'foreign',remapReference:ref=>targetRefs.get(ref.actorId)};
+  const bindings=[
+    {ref:targetRefs.get('composite'),spec:composite,half:small,shapeMatrix:null,fixedRotation:false,attachedExpected:true},
+    {ref:targetRefs.get('target'),spec:target,half:{x:.4,y:.4,z:.4},shapeMatrix:null,fixedRotation:false,attachedExpected:true}
+  ];
+  const restored=window.VibePhysics.prepareCheckpoint({checkpoint,gravity:0,extent:null,bindings,actors,identity});
+  const restoredCompound=restored.bodyByActorID.get('composite');
+  assert.equal(restoredCompound.shapes.length,2);assert.ok(restored.world.raw.contacts.some(e=>e.si===restoredCompound.shapes[1]||e.sj===restoredCompound.shapes[1]));
+  sourceWorld.advance(1/120);restored.world.advance(1/120);
+  for(const field of ['position','velocity'])compoundBody[field].toArray().forEach((value,index)=>assert.ok(Math.abs(value-restoredCompound[field].toArray()[index])<1e-7,`${field}[${index}] differs after restore`));
+  restored.world.dispose();sourceWorld.dispose();
+
+  const matrix=window.VibeTransforms.local({x:0,y:0,z:0,scale:1,rotation:[0,35,0],scale3:[2,1,.5]}),affineWorld=new World({gravity:0});
+  const affine=affineWorld.prepareAffine(composite,at(3,2,-4),small,matrix);
+  const expected=window.VibeTransforms.vector(matrix,[1.5,0,0]);
+  affine.shapeOffsets[1].toArray().forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-9,`affine child offset ${index} differs`));
+  affineWorld.discard(affine);affineWorld.dispose();
 });
 
 test('static mesh checkpoint cooks the same source model in a fresh physics world',()=>{

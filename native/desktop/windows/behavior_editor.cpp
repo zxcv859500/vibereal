@@ -218,9 +218,24 @@ void Manager::editComponent(bool add) {
     }
     auto definition = find(env.catalog.at("components"),id);
     if (!definition) throw std::runtime_error("컴포넌트 카탈로그를 확인하세요.");
-    Properties editor(env,window,wide(definition->at("label")),definition->at("fields"),draft.value(id,Json::object()),
-        L"벡터는 X·Y·Z 순서입니다. 충돌 크기는 전체 길이이며 단위는 미터입니다.");
-    if (editor.run()) { draft[id] = editor.result; refresh(); }
+    Json initial=draft.value(id,Json::object()),fields=definition->at("fields");
+    if(id=="collider") {
+        const Json parts=initial.value("parts",Json::array());initial["parts"]=parts.dump(2);
+        for(auto &field:fields)if(field.value("key",std::string())=="parts"){field["multiline"]=true;field["maxLength"]=12000;}
+    }
+    Properties editor(env,window,wide(definition->at("label")),fields,initial,
+        L"벡터는 X·Y·Z 순서입니다. 충돌 크기는 전체 길이이며 단위는 미터입니다. 추가 충돌 형상은 JSON 배열로 최대 7개까지 입력합니다.");
+    if (editor.run()) {
+        Json value=editor.result;
+        if(id=="collider") {
+            const auto raw=value.value("parts",std::string("[]"));
+            if(raw.size()>(12u<<10))throw std::runtime_error("추가 충돌 형상 JSON은 UTF-8 12 KiB 이하여야 합니다.");
+            auto parts=Json::parse(raw);
+            if(!parts.is_array()||parts.size()>7)throw std::runtime_error("추가 충돌 형상은 최대 7개까지의 JSON 배열이어야 합니다.");
+            if(parts.empty())value.erase("parts");else value["parts"]=std::move(parts);
+        }
+        draft[id] = std::move(value); refresh();
+    }
 }
 
 void Manager::editVariable(bool add) {
@@ -672,7 +687,7 @@ void Manager::command(int id, int notification) {
 }
 Environment environment(HINSTANCE instance, HFONT font, int dpi, const Json &state, Send send) {
     auto catalog = state.value("componentCatalog",Json::object());
-    if (catalog.value("version",0) != 9) throw std::runtime_error("컴포넌트 카탈로그를 불러오지 못했습니다. 편집기를 다시 실행하세요.");
+    if (catalog.value("version",0) != 10) throw std::runtime_error("컴포넌트 카탈로그를 불러오지 못했습니다. 편집기를 다시 실행하세요.");
     Environment e{instance,font,dpi,state,catalog,state.at("scene").at("objects"),std::move(send)};
     const auto inputs=state.value("prefabInputs",Json::object());
     if(state.contains("prefabRootId"))for(auto &object:e.objects)if(object.at("id")==state.at("prefabRootId"))object["_prefabRoot"]=true;

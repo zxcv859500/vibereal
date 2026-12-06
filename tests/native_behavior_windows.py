@@ -57,7 +57,7 @@ def main():
         try:
             host.send("ready");host.expect("state");host.expect("mesh")
             host.send("open",path=hostpath(source));state=host.expect("state",lambda s:s["scene"]["name"]=="행동 검증");mesh=host.expect("mesh")
-            assert state["componentCatalog"]["version"]==9
+            assert state["componentCatalog"]["version"]==10
             window=Window(launcher+[str(helper.resolve()),"--backend","opengl"],env,stage/"window.log")
             window.wait("ready");window.send(state);window.send(mesh)
             if args.notice_only:

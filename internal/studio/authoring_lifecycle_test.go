@@ -295,7 +295,7 @@ func TestAuthoringLifecycleStateCatalogAndUsage(t *testing.T) {
 	if err := json.Unmarshal(bytes.TrimSpace(output.Bytes()), &state); err != nil {
 		t.Fatal(err)
 	}
-	if state.HTMLExportSupported == nil || *state.HTMLExportSupported || state.Type != "state" || state.ProjectFormat != p.Version || state.ComponentCatalog.Version != 9 || !reflect.DeepEqual(state.ComponentCatalog.ActorProfiles, actorProfiles) || !reflect.DeepEqual(state.ComponentCatalog.ModePresets, builtinModePresets) || state.ComponentCatalog.Expressions.Version != 5 || len(state.ComponentCatalog.Expressions.Properties) != 58 || len(state.ComponentCatalog.Expressions.SafeProperties) != 2 || len(state.Prefabs) != 1 || len(state.PrefabSpawnUsage) != 1 || state.PrefabSpawnUsage[0]["prefabId"] != "enemy" {
+	if state.HTMLExportSupported == nil || *state.HTMLExportSupported || state.Type != "state" || state.ProjectFormat != p.Version || state.ComponentCatalog.Version != 10 || !reflect.DeepEqual(state.ComponentCatalog.ActorProfiles, actorProfiles) || !reflect.DeepEqual(state.ComponentCatalog.ModePresets, builtinModePresets) || state.ComponentCatalog.Expressions.Version != 5 || len(state.ComponentCatalog.Expressions.Properties) != 58 || len(state.ComponentCatalog.Expressions.SafeProperties) != 2 || len(state.Prefabs) != 1 || len(state.PrefabSpawnUsage) != 1 || state.PrefabSpawnUsage[0]["prefabId"] != "enemy" {
 		t.Fatal("host authoring state omitted catalog or dynamic use", string(output.Bytes()))
 	}
 	if destination := os.Getenv("VIBEREAL_AUTHORING_STATE_OUTPUT"); destination != "" {

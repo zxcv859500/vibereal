@@ -4,7 +4,7 @@
 
   const STEP = 1 / 120;
   const MAX_FRAME_TIME = 0.15;
-  const MAX_BODIES = 256, MAX_OWNED = 512;
+  const MAX_BODIES = 256, MAX_OWNED = 512, MAX_COLLIDER_SHAPES = 8;
   const worlds = new WeakMap();
   const patchedNarrowphases = new WeakSet();
   const trimeshPrisms = new WeakMap();
@@ -42,7 +42,7 @@
     const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&cpEqual(a[k],b[k]));
   }
   function cpFreeze(value){if(value&&typeof value==='object'){for(const item of Object.values(value))cpFreeze(item);Object.freeze(value);}return value;}
-  function cpSpec(spec){return {kind:spec.kind,shape:spec.shape,mass:spec.mass,friction:spec.friction,bounce:spec.bounce,collisionGroup:spec.collisionGroup??1,collisionMask:spec.collisionMask??-1,explicitSize:!!spec.size};}
+  function cpSpec(spec){return {kind:spec.kind,shape:spec.shape,mass:spec.mass,friction:spec.friction,bounce:spec.bounce,collisionGroup:spec.collisionGroup??1,collisionMask:spec.collisionMask??-1,explicitSize:!!spec.size,parts:(spec.parts||[]).map(part=>({shape:part.shape,size:part.size.slice(),offset:part.offset.slice(),rotation:(part.rotation||[0,0,0]).slice()}))};}
   function cpOctreeNode(node,root,depth,budget){
     if(!node||depth>8||++budget.nodes>65536||!Array.isArray(node.data)||node.data.length>8192||!Array.isArray(node.children)||node.children.length>8)cpFail('Trimesh octree bounds');
     if(node!==root&&node.root!==root||node===root&&node.root!==null)cpFail('Trimesh octree links');
@@ -64,18 +64,23 @@
     return value;
   }
   function cpConstantValues(body){const value={};for(const k of checkpointConstants)value[k]=k==='friction'?body.material.friction:k==='restitution'?body.material.restitution:body[k];return value;}
-  function cpAuthority(body,C){return cpFreeze({constants:cpConstantValues(body),inertia:body.inertia.toArray(),invInertia:body.invInertia.toArray(),geometry:cpGeometry(body.shapes[0],C)});}
+  function cpAuthority(body,C){return cpFreeze({constants:cpConstantValues(body),inertia:body.inertia.toArray(),invInertia:body.invInertia.toArray(),geometry:body.shapes.map((shape,index)=>({shape:cpGeometry(shape,C),offset:body.shapeOffsets[index].toArray(),orientation:body.shapeOrientations[index].toArray()}))});}
   function cpInertiaBasis(body){return {position:body.position.toArray(),quaternion:body.quaternion.toArray()};}
   function cpMetadata(body,C,spec,half,fixedRotation,matrix){return cpFreeze({spec:cpSpec(spec),half:[half.x,half.y,half.z],fixedRotation,shapeMatrix:matrix?matrix.slice():null,inertiaBasis:cpInertiaBasis(body),authority:cpAuthority(body,C)});}
-  function cpRegisterShape(s,body,shape,C){s.shapeOwners.set(shape,body);if(shape instanceof C.Box)s.shapeOwners.set(shape.convexPolyhedronRepresentation,body);}
+  function cpRegisterShape(s,body,shape,C,ordinal){const owner={body,ordinal};s.shapeOwners.set(shape,owner);if(shape instanceof C.Box)s.shapeOwners.set(shape.convexPolyhedronRepresentation,owner);}
+  function cpRegisterBodyShapes(s,body,C){for(let i=0;i<body.shapes.length;i++)cpRegisterShape(s,body,body.shapes[i],C,i);}
+  function cpShapeOwnership(s,body){
+    if(body.shapes.length<1||body.shapes.length>MAX_COLLIDER_SHAPES||body.shapeOffsets.length!==body.shapes.length||body.shapeOrientations.length!==body.shapes.length)return false;
+    return body.shapes.every((shape,ordinal)=>{const owner=s.shapeOwners.get(shape);return owner?.body===body&&owner.ordinal===ordinal;});
+  }
   function cpMaterial(value){return {friction:value.friction,restitution:value.restitution};}
   function cpDefaultContact(value){const result={};for(const k of ['friction','restitution','contactEquationStiffness','contactEquationRelaxation','frictionEquationStiffness','frictionEquationRelaxation'])result[k]=value[k];return result;}
   function cpNoListeners(body){if(body.preStep!==null||body.postStep!==null||Object.values(body).some(v=>typeof v==='function')||body._listeners&&Object.keys(body._listeners).some(k=>body._listeners[k].length))cpFail('custom body hooks are unsupported');}
   function cpBodyAuthority(body,authority,C){
     cpNoListeners(body);
-    if(!(body instanceof C.Body)||body.shapes.length!==1||body.shapeOffsets.length!==1||body.shapeOrientations.length!==1||!cpEqual(body.shapeOffsets[0].toArray(),[0,0,0])||!cpEqual(body.shapeOrientations[0].toArray(),[0,0,0,1]))cpFail('one source shape required');
-    const shape=body.shapes[0];
-    if(shape.material!==null||shape.collisionResponse!==true||!cpEqual(cpGeometry(shape,C),authority.geometry)||!cpEqual(cpConstantValues(body),authority.constants)||!cpEqual(body.inertia.toArray(),authority.inertia)||!cpEqual(body.invInertia.toArray(),authority.invInertia))cpFail('source-derived body or shape was changed externally');
+    if(!(body instanceof C.Body)||body.shapes.length!==authority.geometry.length||body.shapes.length<1||body.shapes.length>MAX_COLLIDER_SHAPES||body.shapeOffsets.length!==body.shapes.length||body.shapeOrientations.length!==body.shapes.length)cpFail('source shape inventory');
+    const geometry=body.shapes.map((shape,index)=>({shape:cpGeometry(shape,C),offset:body.shapeOffsets[index].toArray(),orientation:body.shapeOrientations[index].toArray()}));
+    if(body.shapes.some(shape=>shape.material!==null||shape.collisionResponse!==true)||!cpEqual(geometry,authority.geometry)||!cpEqual(cpConstantValues(body),authority.constants)||!cpEqual(body.inertia.toArray(),authority.inertia)||!cpEqual(body.invInertia.toArray(),authority.invInertia))cpFail('source-derived body or shape was changed externally');
   }
   function cpConfiguration(world){const s=worlds.get(world),raw=world.raw;return {gravity:s.configuration.gravity,extent:s.configuration.extent,fixedStep:STEP,allowSleep:raw.allowSleep,quatNormalizeSkip:raw.quatNormalizeSkip,quatNormalizeFast:raw.quatNormalizeFast,defaultDT:raw.default_dt,solverIterations:raw.solver.iterations,solverTolerance:raw.solver.tolerance};}
   function cpGuard(world){
@@ -91,8 +96,8 @@
     if(raw.allowSleep!==true||!Object.is(raw.quatNormalizeSkip,0)||raw.quatNormalizeFast!==false||raw.default_dt!==1/60||raw.solver.iterations!==14||raw.solver.tolerance!==1e-5)cpFail('wrapper configuration changed');
     if(raw.bodies.length>MAX_BODIES+1||s.owned.size>MAX_OWNED||new Set(raw.bodies).size!==raw.bodies.length||raw.bodies.filter(body=>body===s.ground).length!==1)cpFail('body inventory');
     for(let i=0;i<raw.bodies.length;i++){const body=raw.bodies[i];if(body.world!==raw||body.index!==i||body!==s.ground&&!s.owned.has(body))cpFail('foreign attached body');}
-    for(const body of s.owned){const record=s.records.get(body);if(!record||!['prepared','detached','attached'].includes(record.status)||(record.status==='attached')!==raw.bodies.includes(body)||body.world&&body.world!==raw||s.shapeOwners.get(body.shapes[0])!==body)cpFail('owned body membership');if(body.collisionFilterGroup!==record.metadata.spec.collisionGroup||body.collisionFilterMask!==record.expectedCollisionMask)cpFail('authored collision filter changed');cpBodyAuthority(body,record.metadata.authority,C);}
-    if(s.shapeOwners.get(s.ground.shapes[0])!==s.ground||!cpEqual({position:s.ground.position.toArray(),quaternion:s.ground.quaternion.toArray()},s.groundPlacement))cpFail('reserved ground source shape/placement');cpBodyAuthority(s.ground,s.groundAuthority,C);
+    for(const body of s.owned){const record=s.records.get(body);if(!record||!['prepared','detached','attached'].includes(record.status)||(record.status==='attached')!==raw.bodies.includes(body)||body.world&&body.world!==raw||!cpShapeOwnership(s,body))cpFail('owned body membership');if(body.collisionFilterGroup!==record.metadata.spec.collisionGroup||body.collisionFilterMask!==record.expectedCollisionMask)cpFail('authored collision filter changed');cpBodyAuthority(body,record.metadata.authority,C);}
+    if(!cpShapeOwnership(s,s.ground)||!cpEqual({position:s.ground.position.toArray(),quaternion:s.ground.quaternion.toArray()},s.groundPlacement))cpFail('reserved ground source shape/placement');cpBodyAuthority(s.ground,s.groundAuthority,C);
     if(b.axisList.length!==raw.bodies.length||new Set(b.axisList).size!==raw.bodies.length||b.axisList.some(body=>!raw.bodies.includes(body)))cpFail('SAP membership');
     if(n.result!==raw.contacts&&n.result.length||n.frictionResult!==raw.frictionEquations&&n.frictionResult.length||n.currentContactMaterial!==null&&n.currentContactMaterial!==raw.defaultContactMaterial)cpFail('narrowphase state');
     for(const equation of n.contactPointPool)if(!(equation instanceof C.ContactEquation)||equation.minForce!==0||equation.maxForce!==1e6)cpFail('unsupported contact pool');
@@ -119,7 +124,7 @@
       // syncAttached reshape can retire those shapes. Before the next step only
       // bi/bj/ni are consumed; narrowphase overwrites si/sj before reading them.
       // Preserve source ownership, while treating retired geometry as scratch.
-      const shapeRef=shape=>{const owner=shapeOwners.get(shape);if(owner!==e.bi&&owner!==e.bj)cpFail('contact source shape');return {body:key(owner),ordinal:0};};
+      const shapeRef=shape=>{const source=shapeOwners.get(shape);if(!source||(source.body!==e.bi&&source.body!==e.bj))cpFail('contact source shape');return {body:key(source.body),ordinal:source.ordinal};};
       Object.assign(result,{shapeA:shapeRef(e.si),shapeB:shapeRef(e.sj),normal:e.ni.toArray(),restitution:e.restitution});
     }
     else result.tangent=e.t.toArray();
@@ -156,7 +161,7 @@
     for(const [isContact,list] of [[true,cpList(data.contacts,4096)],[false,cpList(data.friction,8192)]])for(const e of list){
       cpObject(e,['a','b','enabled','minForce','maxForce','spook','jacobianA','jacobianB','ri','rj',...(isContact?['shapeA','shapeB','normal','restitution']:['tangent'])]);const a=key(e.a),b=key(e.b);if(a===b||!attached.includes(a)||!attached.includes(b))cpFail('equation attached participants');cpBoolean(e.enabled);cpNumber(e.minForce);cpNumber(e.maxForce);if(e.minForce>e.maxForce)cpFail('equation force range');cpVector(e.spook,3);if(e.spook.some(n=>n<0))cpFail('Spook range');for(const k of ['jacobianA','jacobianB']){cpList(e[k],2,2);for(const v of e[k])cpVector(v,3);}cpVector(e.ri,3);cpVector(e.rj,3);
       if(isContact){
-        for(const shape of [e.shapeA,e.shapeB]){cpObject(shape,['body','ordinal']);cpInteger(shape.ordinal,0,0);if(![a,b].includes(key(shape.body)))cpFail('contact shape owner');}
+        for(const shape of [e.shapeA,e.shapeB]){cpObject(shape,['body','ordinal']);cpInteger(shape.ordinal,0,MAX_COLLIDER_SHAPES-1);if(![a,b].includes(key(shape.body)))cpFail('contact shape owner');}
         if(key(e.shapeA.body)===key(e.shapeB.body)||e.minForce!==0||e.maxForce!==1e6)cpFail('contact shape/force');cpVector(e.normal,3);cpNumber(e.restitution,0);
       }else cpVector(e.tangent,3);
     }
@@ -196,6 +201,8 @@
       for(const saved of data.bodies.slice(1)){
         const ref=saved.key.ref,binding=bindings.get(ref.actorId);if(!binding||identity.classifyReference(ref)!=='live'||!cpEqual(identity.remapReference(ref),binding.ref)||identity.sourceSession!==ref.session||!cpEqual(saved.shapeMatrix,binding.shapeMatrix)||(saved.membership==='attached')!==binding.attachedExpected)cpFail('body identity/source/membership association');
       }
+      const shapeCount=key=>key==='@ground'?1:1+(bindings.get(key.slice('@actor:'.length))?.spec.parts?.length||0);
+      for(const equation of data.contacts)for(const source of [equation.shapeA,equation.shapeB])if(source.ordinal>=shapeCount(cpKey(source.body)))cpFail('contact shape source ordinal');
       let world;
       try{
         world=new World({gravity:input.gravity,extent:input.extent});const s=worlds.get(world),raw=world.raw,C=world.C,bodies=new Map([[checkpointGround,s.ground]]);
@@ -266,6 +273,9 @@
        !Number.isFinite(spec.mass)||(spec.kind==='dynamic'?spec.mass<=0:spec.mass<0)||
        !Number.isFinite(spec.friction)||spec.friction<0||!Number.isFinite(spec.bounce)||spec.bounce<0)fail('강체 재질·모양·질량을 확인하세요.');
     if(spec.shape==='mesh'&&(spec.kind!=='static'||!spec.mesh||!Array.isArray(spec.mesh.vertices)||!Array.isArray(spec.mesh.indices)||spec.mesh.vertices.length<9||spec.mesh.vertices.length>4096*3||spec.mesh.vertices.length%3||spec.mesh.indices.length<3||spec.mesh.indices.length>8192*3||spec.mesh.indices.length%3))fail('정적 메시 충돌체의 원본 형상을 확인하세요.');
+    const parts=spec.parts??[];
+    if(!Array.isArray(parts)||parts.length>MAX_COLLIDER_SHAPES-1||parts.length&&spec.shape==='mesh')fail('추가 충돌 형상 수 또는 정적 메시 조합을 확인하세요.');
+    for(const part of parts)if(!part||!['box','sphere','capsule'].includes(part.shape)||!Array.isArray(part.size)||part.size.length!==3||!part.size.every(n=>Number.isFinite(n)&&n>=.05&&n<=20)||!Array.isArray(part.offset)||part.offset.length!==3||!part.offset.every(n=>Number.isFinite(n)&&Math.abs(n)<=20)||!Array.isArray(part.rotation??[0,0,0])||(part.rotation??[0,0,0]).length!==3||!(part.rotation??[0,0,0]).every(n=>Number.isFinite(n)&&Math.abs(n)<=360)||part.shape==='capsule'&&(Math.abs(part.size[0]-part.size[2])>1e-6||part.size[1]+1e-6<part.size[0]))fail('추가 충돌 형상의 모양·크기·중심·회전을 확인하세요.');
     for(const value of [spec.collisionGroup??1,spec.collisionMask??-1])if(!Number.isInteger(value)||value< -2147483648||value>2147483647)fail('충돌 그룹·마스크는 32비트 정수여야 합니다.');
   }
   function capsuleShape(C,half){
@@ -337,6 +347,23 @@
     const vertices=source.vertices.map(p=>new C.Vec3(...globalThis.VibeTransforms.vector(m,p.toArray())));
     if(vertices.some(p=>!Number.isFinite(p.norm2())))fail('변환한 충돌체가 너무 큽니다.');
     return new C.ConvexPolyhedron(vertices,source.faces.map(face=>face.slice()));
+  }
+  function partQuaternion(C,rotation=[0,0,0]){
+    const [x,y,z]=rotation.map(n=>n*Math.PI/360),[sx,sy,sz]=[x,y,z].map(Math.sin),[cx,cy,cz]=[x,y,z].map(Math.cos);
+    return new C.Quaternion(sx*cy*cz+cx*sy*sz,cx*sy*cz-sx*cy*sz,cx*cy*sz+sx*sy*cz,cx*cy*cz-sx*sy*sz);
+  }
+  function colliderShapes(world,spec,half,matrix){
+    const C=world.C,shapes=[{shape:shape(world,spec,half,matrix),offset:[0,0,0],orientation:[0,0,0,1]}];
+    for(const part of spec.parts||[]){
+      const dimensions=part.size.map(n=>n/2),partHalf={x:dimensions[0],y:dimensions[1],z:dimensions[2]};let cooked,offset,orientation;
+      if(matrix){
+        const q=globalThis.VibeTransforms.quaternion(...(part.rotation||[0,0,0]).map(n=>n*Math.PI/180));
+        const partMatrix=globalThis.VibeTransforms.multiply(matrix,globalThis.VibeTransforms.rotation(q));
+        cooked=shape(world,part,partHalf,partMatrix);offset=globalThis.VibeTransforms.vector(matrix,part.offset);orientation=[0,0,0,1];
+      }else{cooked=shape(world,part,partHalf,null);offset=part.offset.slice();orientation=partQuaternion(C,part.rotation).toArray();}
+      shapes.push({shape:cooked,offset,orientation});
+    }
+    return shapes;
   }
   function bodyCheckpoint(body) {
     const fields={};
@@ -491,7 +518,7 @@
         ground.quaternion.setFromAxisAngle(new C.Vec3(1,0,0),-Math.PI/2);
       }
       this.raw.addBody(ground);
-      const checkpointState=worlds.get(this);checkpointState.ground=ground;checkpointState.groundAuthority=cpAuthority(ground,C);checkpointState.groundPlacement=cpFreeze({position:ground.position.toArray(),quaternion:ground.quaternion.toArray()});cpRegisterShape(checkpointState,ground,ground.shapes[0],C);
+      const checkpointState=worlds.get(this);checkpointState.ground=ground;checkpointState.groundAuthority=cpAuthority(ground,C);checkpointState.groundPlacement=cpFreeze({position:ground.position.toArray(),quaternion:ground.quaternion.toArray()});cpRegisterBodyShapes(checkpointState,ground,C);
     }
 
     prepare(spec, center, half, fixedRotation=false) {
@@ -509,9 +536,9 @@
       });
       if(kind==='kinematic')body.type=C.Body.KINEMATIC;
       body.collisionFilterGroup=spec.collisionGroup??1;body.collisionFilterMask=spec.collisionMask??-1;
-      body.addShape(shape(this,spec,half));
+      for(const source of colliderShapes(this,spec,half,null))body.addShape(source.shape,new C.Vec3(...source.offset),new C.Quaternion(...source.orientation));
       const metadata=cpMetadata(body,C,spec,half,fixedRotation,null);
-      s.owned.add(body);s.records.set(body,{status:'prepared',metadata,expectedCollisionMask:body.collisionFilterMask});cpRegisterShape(s,body,body.shapes[0],C);s.revision++;
+      s.owned.add(body);s.records.set(body,{status:'prepared',metadata,expectedCollisionMask:body.collisionFilterMask});cpRegisterBodyShapes(s,body,C);s.revision++;
       return body;
     }
 
@@ -635,9 +662,10 @@
 
     reshapeAffine(body,spec,half,matrix) {
       const s=state(this);owned(this,body);
-      const next=shape(this,spec,half,matrix),before=bodyCheckpoint(body);
-      try{body.shapes=[];body.shapeOffsets=[];body.shapeOrientations=[];body.addShape(next);body.updateMassProperties();body.updateBoundingRadius();body.aabbNeedsUpdate=true;
-        s.records.set(body,{...s.records.get(body),metadata:cpMetadata(body,this.C,spec,half,body.fixedRotation,matrix)});cpRegisterShape(s,body,next,this.C);}
+      const next=colliderShapes(this,spec,half,matrix),retired=body.shapes.slice(),before=bodyCheckpoint(body);
+      try{body.shapes=[];body.shapeOffsets=[];body.shapeOrientations=[];for(const source of next)body.addShape(source.shape,new this.C.Vec3(...source.offset),new this.C.Quaternion(...source.orientation));body.updateMassProperties();body.updateBoundingRadius();body.aabbNeedsUpdate=true;
+        s.records.set(body,{...s.records.get(body),metadata:cpMetadata(body,this.C,spec,half,body.fixedRotation,matrix)});
+        for(const shape of retired)cpRegisterShape(s,body,shape,this.C,0);cpRegisterBodyShapes(s,body,this.C);}
       catch(error){restoreCheckpoint(body,before);throw error;}
       if(body.world===this.raw)this.raw.broadphase.dirty=true;
       s.revision++;

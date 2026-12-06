@@ -75,6 +75,12 @@
         NSString *identifier=[self customTypeID];NSString *raw=value[@"value"] ?: @"";
         if([raw lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > (256 << 10)) { [self showError:@"사용자 컴포넌트 값은 UTF-8 256 KiB 이하여야 합니다."]; return NO; }
         _customJSON[identifier]=raw;
+    } else if ([_selected isEqual:@"collider"]) {
+        NSString *raw=[value[@"parts"] isKindOfClass:NSString.class]?value[@"parts"]:@"[]";
+        NSData *data=[raw dataUsingEncoding:NSUTF8StringEncoding];
+        id parts=data.length<=(12<<10)?[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:nil]:nil;
+        if(![parts isKindOfClass:NSArray.class]){[self showError:@"추가 충돌 형상은 최대 7개까지의 JSON 배열이어야 합니다."];return NO;}
+        NSMutableDictionary *collider=[value mutableCopy];if([parts count])collider[@"parts"]=parts;else[collider removeObjectForKey:@"parts"];_components[_selected]=collider;
     } else _components[_selected] = value;
     return YES;
 }
@@ -94,7 +100,13 @@
         [_properties addArrangedSubview:_form];VRFullWidth(_form,_properties);return;
     }
     NSDictionary *entry = VRBehaviorDescriptor(_catalog,_selected);
-    _form = [[VRBehaviorForm alloc] initWithFields:entry[@"fields"] values:_components[_selected]
+    NSMutableDictionary *values=[_components[_selected] mutableCopy] ?: [NSMutableDictionary dictionary];
+    if([_selected isEqual:@"collider"]) {
+        id parts=[values[@"parts"] isKindOfClass:NSArray.class]?values[@"parts"]:@[];
+        NSData *encoded=[NSJSONSerialization dataWithJSONObject:parts options:NSJSONWritingPrettyPrinted error:nil];
+        values[@"parts"]=encoded?[[NSString alloc] initWithData:encoded encoding:NSUTF8StringEncoding]:@"[]";
+    }
+    _form = [[VRBehaviorForm alloc] initWithFields:entry[@"fields"] values:values
                                           scene:_scene levels:nil variables:nil];
     [_properties addArrangedSubview:_form]; VRFullWidth(_form,_properties);
 }
