@@ -284,7 +284,14 @@ test('selected renderless collider and trigger gizmos match affine physics shape
     assert.ok(gizmo,'selecting a renderless actor shows its regions');
     assert.equal(gizmo.userData.shapeCount,3);
     assert.deepEqual(gizmo.children.map(node=>node.userData.gizmoShape),['collider:0','collider:1','trigger:2']);
-    assert.ok(h.game.nativeFrame().vertices.length>noGizmoVertices,'native viewport snapshots include the selected collider and trigger surfaces');
+    assert.ok(h.game.nativeFrame().vertices.length>noGizmoVertices,'native viewport snapshots include the selected region surfaces');
+    const outlines=gizmo.children.flatMap(group=>group.children.filter(node=>node.isLineSegments));
+    const expectedOutlineValues=outlines.reduce((sum,line)=>sum+line.geometry.attributes.position.count/2*6*6,0);
+    outlines.forEach(line=>{line.visible=false;});
+    const withoutOutlines=h.game.nativeFrame().vertices.length;
+    outlines.forEach(line=>{line.visible=true;});
+    const withOutlines=h.game.nativeFrame().vertices.length;
+    assert.equal(withOutlines-withoutOutlines,expectedOutlineValues,'native snapshots encode each outline edge as two camera-facing triangles');
     const base=window.VibeTransforms.world(checked.objects).get(object.id);
     const center=window.VibeTransforms.point(base,collider.offset);
     const body=physicsWorld.prepareAffine(collider,{x:center[0],y:center[1],z:center[2]},

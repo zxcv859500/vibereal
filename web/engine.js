@@ -611,7 +611,7 @@
       world.updateMatrixWorld(true);camera.updateMatrixWorld(true);
       const viewProjection=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       const matrix=new Float32Array(viewProjection.elements);
-      const draws=[];
+      const draws=[],nativeLines=[];
       let count=0;
       world.traverseVisible(mesh=>{
         const mat=mesh.material;
@@ -623,11 +623,35 @@
         if(count+length>600000) throw new Error('네이티브 미리보기는 한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
         if(length>0){draws.push({mesh,geom,mat,start,length}); count+=length;}
       });
+      if(selectionGizmo&&mode==='edit'){
+        const viewDirection=camera.getWorldDirection(new T.Vector3());
+        const halfWidth=(camera.right-camera.left)/width*0.9;
+        const from=new T.Vector3(),to=new T.Vector3(),direction=new T.Vector3(),side=new T.Vector3();
+        selectionGizmo.traverse(line=>{
+          if(!line.isLineSegments||!line.visible||!line.material?.visible)return;
+          const positions=line.geometry.attributes.position;
+          for(let i=0;i+1<positions.count;i+=2){
+            from.fromBufferAttribute(positions,i).applyMatrix4(line.matrixWorld);
+            to.fromBufferAttribute(positions,i+1).applyMatrix4(line.matrixWorld);
+            direction.subVectors(to,from);
+            side.crossVectors(direction,viewDirection);
+            if(side.lengthSq()<1e-12)continue;
+            side.normalize().multiplyScalar(halfWidth);
+            const towardCamera=viewDirection.clone().negate().multiplyScalar(halfWidth*0.35);
+            const points=[from.clone().sub(side).add(towardCamera),from.clone().add(side).add(towardCamera),to.clone().add(side).add(towardCamera),
+              from.clone().sub(side).add(towardCamera),to.clone().add(side).add(towardCamera),to.clone().sub(side).add(towardCamera)];
+            if(count+points.length>600000)throw new Error('네이티브 미리보기는 한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
+            nativeLines.push({points,color:line.material.color.clone(),opacity:line.material.opacity,transparent:line.material.transparent});
+            count+=points.length;
+          }
+        });
+      }
       const vertices=new Float32Array(count*6);
       const position=new T.Vector3(),normal=new T.Vector3(),pigment=new T.Color();
       const normalMatrix=new T.Matrix3();
       const light=sun.position.clone().sub(sun.target.position).normalize();
       const tint=world.fog.color;
+      const view=camera.matrixWorldInverse.elements;
       let cursor=0;
       for(const {mesh,geom,mat,start,length} of draws){
         normalMatrix.getNormalMatrix(mesh.matrixWorld);
@@ -648,7 +672,6 @@
             pigment.g*=sky+sun.color.g*directional;
             pigment.b*=sky+sun.color.b*directional;
           }
-          const view=camera.matrixWorldInverse.elements;
           const depth=-(view[2]*position.x+view[6]*position.y+view[10]*position.z+view[14]);
           const fog=T.MathUtils.smoothstep(depth,world.fog.near,world.fog.far);
           pigment.lerp(tint,Math.max(fog,mat.transparent ? 1-mat.opacity : 0));
@@ -657,6 +680,15 @@
           vertices[cursor++]=clamp(pigment.g,0,1);
           vertices[cursor++]=clamp(pigment.b,0,1);
         }
+      }
+      for(const line of nativeLines)for(const point of line.points){
+        vertices[cursor++]=point.x;vertices[cursor++]=point.y;vertices[cursor++]=point.z;
+        pigment.copy(line.color);
+        const depth=-(view[2]*point.x+view[6]*point.y+view[10]*point.z+view[14]);
+        const fog=T.MathUtils.smoothstep(depth,world.fog.near,world.fog.far);
+        pigment.lerp(tint,Math.max(fog,line.transparent?1-line.opacity:0));
+        pigment.convertLinearToSRGB();
+        vertices[cursor++]=clamp(pigment.r,0,1);vertices[cursor++]=clamp(pigment.g,0,1);vertices[cursor++]=clamp(pigment.b,0,1);
       }
       return {vertices,matrix,pivot:new Float32Array([target.x,target.y,target.z])};
     }

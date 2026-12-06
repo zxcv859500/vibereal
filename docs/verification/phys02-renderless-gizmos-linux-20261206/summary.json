@@ -23,9 +23,9 @@
       "result": "13 passed, 0 failed, 0 skipped",
       "log": {
         "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/engine-test.log",
-        "sha256": "7087cc28ece5e86d5c992515081e7c78764f76819f8ce94a0d2db621aba699fc"
+        "sha256": "679384fd709161cd9015ff0e0125f1d8906dab37cfc12079512018f0538c91d1"
       },
-      "duration_ms": 1118.615
+      "duration_ms": 1031.96
     },
     {
       "command": "npm test",
@@ -33,9 +33,9 @@
       "result": "567 passed, 0 failed, 0 skipped",
       "log": {
         "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/npm-test.log",
-        "sha256": "be7a01632342df92c71aa10163a44c4ab053ff321e7dd29f1fe03c7e8523160d"
+        "sha256": "1b0445364dbae94f945e2fe0ee95538f322dd918ab6a7729334fd88262e7740a"
       },
-      "duration_ms": 9447.375
+      "duration_ms": 9747.646
     },
     {
       "command": "node --check web/engine.js && node --check tests/engine.test.cjs && git diff --check",
@@ -47,16 +47,37 @@
     }
   ],
   "source_sha256": {
-    "web/engine.js": "30b529d3a207d8e7b0cf153c7b2cbe3e83015b23ace277f66fe0844b6e3747f7",
-    "tests/engine.test.cjs": "e8f5676548ee28c877256e15fa66039e9f5cff79d0e99d367fdbc2123ddf4d92",
+    "web/engine.js": "fe2cfeac4e417976aafdcfe2dec165e14a7e8d6e2511d2465b972fad1dc38be1",
+    "tests/engine.test.cjs": "d4a5a608861b9dcb2d5b91d9ed7c6f9dcb500baa1f1778da5fa44b55a936d7c0",
     "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4",
     "docs/BEHAVIOR-CONTRACT.ko.md": "509091e94b1189cdc76ec32334051f43648550023ca7d755c965630e5e0fb150",
-    "docs/REMAINING-WORK.ko.md": "efedfa7ed18a36e5075c1b14839a8740786a37aeeab035ce7f8a927a0bd318b3",
-    "docs/ROADMAP.ko.md": "a88daefcb6095aa650283bdeba029f4baa1d0285e80d99c51a5a98fb3011009e"
+    "docs/REMAINING-WORK.ko.md": "fa0046135f754815499adabe3ff076c3bbd5d7ab42fd542a75181339121b111e",
+    "docs/ROADMAP.ko.md": "2fc54e7b2a0bf60d7f4cda1a842eb8ea60fffafef9792190610b8f632ad47126"
   },
   "platform_limits": [
     "Quota-free Linux Node verification was local and was not published as a GitHub status check.",
     "This change does not modify Go sources; Go tests and native packaging checks were not run for this UI-only slice.",
     "macOS/Windows native builds and GUI, GPU, and supported-device acceptance still require those OS toolchains and devices."
-  ]
+  ],
+  "pull_request": {
+    "number": 23,
+    "url": "https://github.com/zxcv859500/vibereal/pull/23",
+    "initial_reviewed_head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
+    "status": "open; first finding fixed; re-review pending",
+    "actions_run": {
+      "id": 47715300594,
+      "head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
+      "conclusion": "failure",
+      "details": "Change guard passed; macOS package-release exited 1; artifact upload failed due to Actions storage quota; raw package logs unavailable; Windows x64 and package-based Linux checks skipped; not rerun."
+    },
+    "review_rounds": [
+      {
+        "round": 1,
+        "comment_id": 7466946912,
+        "reviewed_head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
+        "finding": "P2: nativeFrame drops LineSegments outlines and only includes the 0.16-opacity surfaces.",
+        "action": "nativeFrame now expands selected line edges into camera-facing triangle pairs within the frame vertex budget; regression test checks exact added snapshot vertex values."
+      }
+    ]
+  }
 }
