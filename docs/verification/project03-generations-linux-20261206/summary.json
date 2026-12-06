@@ -29,17 +29,17 @@
     {
       "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^(TestProjectGeneration|TestProjectFunctionsAtomicApplyStaleUndoAndAutosave|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale|TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity|TestBehaviorAutosaveReloadAndSharedDefinitionHistory)$' -count=1",
       "result": "PASS",
-      "package_elapsed_seconds": 0.139
+      "package_elapsed_seconds": 0.133
     },
     {
       "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestProjectGeneration|TestProjectFunctionsAtomicApplyStaleUndoAndAutosave|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale|TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity|TestBehaviorAutosaveReloadAndSharedDefinitionHistory)$' -count=1",
       "result": "PASS",
-      "package_elapsed_seconds": 1.984
+      "package_elapsed_seconds": 1.908
     },
     {
       "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
       "result": "PASS",
-      "wall_seconds": 0.913
+      "wall_seconds": 0.812
     },
     {
       "command": "git diff --check",
@@ -47,10 +47,10 @@
     }
   ],
   "code_sha256": {
-    "build/workspaces/game-ui/internal/studio/desktop.go": "ed834a6c6d6f9affb9e686e66fc559c7b70edc276cbd8aff75ee2d85b81a9fb8",
+    "build/workspaces/game-ui/internal/studio/desktop.go": "def5d4dca80bc65c53909487fc844994a5105895ce69c11e71325388b61f1256",
     "build/workspaces/game-ui/internal/studio/desktop_project.go": "a879c63c5d9bff35194e140242c95f76da84cb66b083a3a16a00314107d65c87",
     "build/workspaces/game-ui/internal/studio/project_generations.go": "f0f6b1283dc73c1c5a99b8e51afde4ca5d1d6c41d2a89156da411f11faa049ea",
-    "build/workspaces/game-ui/internal/studio/project_generations_test.go": "050808e5542a3507b8a2d0f69f76ef0fd72335052da51a25373c5e042b9043f7"
+    "build/workspaces/game-ui/internal/studio/project_generations_test.go": "56f49b56ab22d4dfbf83a34fe811b4aa709997418ea2fee81b37901e009a603a"
   },
   "known_limitations": [
     "Named checkpoints and macOS/Windows native recovery list, confirmation and restore UI are not implemented yet.",

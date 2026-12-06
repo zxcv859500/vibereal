@@ -381,7 +381,7 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			if op.Type == "quit" {
 				return nil
 			}
-			if len(d.scene) == 0 && op.Type != "ready" && op.Type != "help" && op.Type != "licenses" {
+			if len(d.scene) == 0 && desktopInputRequiresProject(op.Type) {
 				d.commandNotice(packet.raw, "프로젝트를 준비하고 있습니다. 준비된 뒤 다시 시도하세요.")
 				continue
 			}
@@ -391,6 +391,15 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 		}
 	}
 	return d.writeErr
+}
+
+func desktopInputRequiresProject(kind string) bool {
+	switch kind {
+	case "ready", "help", "licenses", "projectGenerationsList", "projectGenerationRestore":
+		return false
+	default:
+		return true
+	}
 }
 
 func (d *desktop) send(v any) {

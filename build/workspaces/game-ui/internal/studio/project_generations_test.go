@@ -21,6 +21,17 @@ func projectGenerationScene(t *testing.T, name string) []byte {
 	return raw
 }
 
+func TestProjectGenerationCommandsAreAvailableBeforeProjectLoad(t *testing.T) {
+	for _, kind := range []string{"projectGenerationsList", "projectGenerationRestore"} {
+		if desktopInputRequiresProject(kind) {
+			t.Errorf("%s is blocked before the current project loads", kind)
+		}
+	}
+	if !desktopInputRequiresProject("projectRename") {
+		t.Fatal("project edits must still require a loaded project")
+	}
+}
+
 func TestProjectGenerationStoreThrottlesBoundsAndValidates(t *testing.T) {
 	dir := t.TempDir()
 	start := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
