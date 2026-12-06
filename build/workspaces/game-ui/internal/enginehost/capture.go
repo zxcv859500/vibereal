@@ -1,6 +1,7 @@
 package enginehost
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -54,6 +55,17 @@ func (h *Host) Healthy(id string) bool {
 // Semantic child rejection is a result with Status=error and nil Go error;
 // local admission, cancellation and terminal transport failure return an error.
 func (h *Host) Capture(ctx context.Context, id string, purpose string, expected enginewire.CaptureBoundary) (enginewire.CaptureResult, error) {
+	return h.capture(ctx, id, purpose, expected, nil)
+}
+
+// CaptureWorldCheckpoint requests a bounded private bundle at the active
+// child owner's next FIFO capture boundary. identityLevels contains only
+// already host-validated visited-level identity sidecars.
+func (h *Host) CaptureWorldCheckpoint(ctx context.Context, id string, expected enginewire.CaptureBoundary, identityLevels json.RawMessage) (enginewire.CaptureResult, error) {
+	return h.capture(ctx, id, enginewire.WorldCheckpointPurpose, expected, identityLevels)
+}
+
+func (h *Host) capture(ctx context.Context, id string, purpose string, expected enginewire.CaptureBoundary, identityLevels json.RawMessage) (enginewire.CaptureResult, error) {
 	if err := ctx.Err(); err != nil {
 		return enginewire.CaptureResult{}, err
 	}
@@ -66,7 +78,7 @@ func (h *Host) Capture(ctx context.Context, id string, purpose string, expected 
 		s.mu.Unlock()
 		return enginewire.CaptureResult{}, err
 	}
-	pending, err := s.registerCaptureLocked(purpose, expected)
+	pending, err := s.registerCaptureWithIdentityLocked(purpose, expected, identityLevels)
 	s.mu.Unlock()
 	if err != nil {
 		return enginewire.CaptureResult{}, err
@@ -86,6 +98,10 @@ func (h *Host) Capture(ctx context.Context, id string, purpose string, expected 
 }
 
 func (s *session) registerCaptureLocked(purpose string, expected enginewire.CaptureBoundary) (*pendingCapture, error) {
+	return s.registerCaptureWithIdentityLocked(purpose, expected, nil)
+}
+
+func (s *session) registerCaptureWithIdentityLocked(purpose string, expected enginewire.CaptureBoundary, identityLevels json.RawMessage) (*pendingCapture, error) {
 	if s.finished {
 		if s.terminalErr != nil {
 			return nil, s.terminalErr
@@ -106,7 +122,14 @@ func (s *session) registerCaptureLocked(purpose string, expected enginewire.Capt
 		return nil, errors.New("방문 이력 요청의 현재 액터 경계가 달라졌습니다.")
 	}
 	request := enginewire.CaptureRequest{RequestID: rand.Text(), Purpose: purpose, AfterInputSeq: s.input.Seq, Boundary: boundary}
-	raw, err := enginewire.Marshal(enginewire.CaptureInput{Version: wireVersion, Type: "capture", Request: request}, enginewire.MaxInputBytes-1)
+	limit := enginewire.MaxInputBytes
+	if purpose == enginewire.WorldCheckpointPurpose {
+		request.IdentityLevels = bytes.Clone(identityLevels)
+		limit = enginewire.MaxCaptureInputBytes
+	} else if purpose != enginewire.CapturePurpose || len(identityLevels) != 0 {
+		return nil, errors.New("요청한 캡처 목적 또는 방문 identity 자료를 확인하세요.")
+	}
+	raw, err := enginewire.Marshal(enginewire.CaptureInput{Version: wireVersion, Type: "capture", Request: request}, limit-1)
 	if err != nil {
 		return nil, err
 	}

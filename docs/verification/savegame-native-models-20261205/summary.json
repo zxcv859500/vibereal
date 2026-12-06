@@ -1,0 +1,28 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 shared native save models",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "checks": [
+    {
+      "command": "python3 tests/native_savegame_slots_model.py",
+      "result": "PASS",
+      "output": "PASS 27 shared savegame slot model checks"
+    },
+    {
+      "command": "python3 tests/native_project_save_model.py",
+      "result": "PASS",
+      "output": "PASS 45 shared save settings draft checks"
+    }
+  ],
+  "scope": "Each Python harness compiled its shared C++ model with the Linux c++ compiler and ran the resulting executable.",
+  "limitations": [
+    "This does not build or run the macOS or Windows desktop application.",
+    "This does not verify a native window, GPU resource swap, packaged app restart, or platform file locking."
+  ]
+}

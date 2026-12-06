@@ -1,0 +1,192 @@
+=== RUN   TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder
+--- PASS: TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder (0.03s)
+=== RUN   TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder
+=== RUN   TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/player_and_forward_nodes
+=== RUN   TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/component_controller_and_placed_parents
+--- PASS: TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder (0.06s)
+    --- PASS: TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/player_and_forward_nodes (0.01s)
+    --- PASS: TestSavegameBasisInputsSeedsPrototypesAndEmittedNodeOrder/component_controller_and_placed_parents (0.04s)
+=== RUN   TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces
+--- PASS: TestSavegameBasisInputsEffectiveDeclarationsAndImplicitNamespaces (0.03s)
+=== RUN   TestSavegameBasisInputsStaticOverridesAndSelectedLevelNamespaces
+--- PASS: TestSavegameBasisInputsStaticOverridesAndSelectedLevelNamespaces (0.08s)
+=== RUN   TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes
+=== RUN   TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/0
+=== RUN   TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/1
+=== RUN   TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/2
+=== RUN   TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/3
+=== RUN   TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/6
+=== RUN   TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/7
+--- PASS: TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes (0.09s)
+    --- PASS: TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/0 (0.01s)
+    --- PASS: TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/1 (0.01s)
+    --- PASS: TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/2 (0.01s)
+    --- PASS: TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/3 (0.01s)
+    --- PASS: TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/6 (0.01s)
+    --- PASS: TestSavegameBasisInputsNilLegacyAndEmptySupportedEnvelopes/7 (0.01s)
+=== RUN   TestSavegameBasisInputsDeterministicOwnedResults
+--- PASS: TestSavegameBasisInputsDeterministicOwnedResults (0.06s)
+=== RUN   TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent
+--- PASS: TestSavegameBasisInputsOriginalRawFingerprintAndUnusedContent (0.03s)
+=== RUN   TestSavegameBasisInputsConsumerUnicodeBoundaries
+=== RUN   TestSavegameBasisInputsConsumerUnicodeBoundaries/explicit_signal
+=== RUN   TestSavegameBasisInputsConsumerUnicodeBoundaries/implicit_signal
+=== RUN   TestSavegameBasisInputsConsumerUnicodeBoundaries/option
+--- PASS: TestSavegameBasisInputsConsumerUnicodeBoundaries (0.02s)
+    --- PASS: TestSavegameBasisInputsConsumerUnicodeBoundaries/explicit_signal (0.01s)
+    --- PASS: TestSavegameBasisInputsConsumerUnicodeBoundaries/implicit_signal (0.00s)
+    --- PASS: TestSavegameBasisInputsConsumerUnicodeBoundaries/option (0.00s)
+=== RUN   TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission
+=== RUN   TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/too_large
+=== RUN   TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/empty
+=== RUN   TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/duplicate
+=== RUN   TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/unknown
+=== RUN   TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/future
+=== RUN   TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/trailing
+--- PASS: TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission (0.18s)
+    --- PASS: TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/too_large (0.05s)
+    --- PASS: TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/empty (0.00s)
+    --- PASS: TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/duplicate (0.00s)
+    --- PASS: TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/unknown (0.00s)
+    --- PASS: TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/future (0.00s)
+    --- PASS: TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission/trailing (0.00s)
+=== RUN   TestSavegameBasisInputsActualCompiledGoja
+--- PASS: TestSavegameBasisInputsActualCompiledGoja (0.25s)
+=== RUN   TestSavegameRuntimeCompilerParity
+=== RUN   TestSavegameRuntimeCompilerParity/pre12_static
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=pre12_static sha256=4c5f54211d37c392c4ebd3bc2922803e84b13d687c496d87f7304ce94cfde712 components(scene,behavior,prototypes,shared)=[57361e3c78511bba2509f6174c4104b97843e685f25c6605c338f28da8ee3371 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b 72577e020a41a326254aa1ae6c6af1cccbb613c1ffac2c37ba71b3a72c827818]
+=== RUN   TestSavegameRuntimeCompilerParity/nonui_nil
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=nonui_nil sha256=444cfa40839ab747eb3250bd93d00cb5f875df3fea0b687930b991467c353c07 components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/nonui_v1
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=nonui_v1 sha256=e00d0fbe79ec707f727dee4a65a0134ada55bb2f0f64cf053f7d11edda231b8b components(scene,behavior,prototypes,shared)=[20d27c59fa8c9333aaf726dfbe1ad66ed6d52a7efc16886a0651a9015e03980e e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/nonui_v2
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=nonui_v2 sha256=e621f38233495baa8854fa3572f42a1b5bf23378d1196c50c3b6f7f7339a5095 components(scene,behavior,prototypes,shared)=[c2507c197174f088a36b5467c18ca2bb4752173248a4540cee3e89a09e877813 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/dynamic_editor
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=dynamic_editor sha256=304afe6170bb78b78f6ec4e0f919ce5f89773fa2cc2aa4d888e2b7ef8857a8f7 components(scene,behavior,prototypes,shared)=[fb64b02e1408ae157ff78eb77c451d526eac41167abc70f41a6e34545b9ba73c 92d0d553b937ad7a7a42baa358f905718139e394c936736c9dcdd60279a3b1bf 92b78566360c7f3cecc51a4d5c094f1923564134e186322c33e115973c235c70 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/dynamic_deployment
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=dynamic_deployment sha256=53cfc9ce47856362897c7fed97a5d299df771886fe6085d5883be1eb1498ddef components(scene,behavior,prototypes,shared)=[fb64b02e1408ae157ff78eb77c451d526eac41167abc70f41a6e34545b9ba73c 98d8688b5eff66b06f7fed6629f70a6f5039e2b1e4116729f9b6dfa69d231937 92b78566360c7f3cecc51a4d5c094f1923564134e186322c33e115973c235c70 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/static_a
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=static_a sha256=816bbff1f75b615a8aba952afc46f73f27137955d5398e305f579f6dab299403 components(scene,behavior,prototypes,shared)=[d33be4ce07a2aedcb462a667d44b20bfdbe53d3a622d8e7cc5f65b938b72e4d6 193513897968a8ff4af0973dcab5e40d2d599c6ba664aac75cc7d5e219fcd0c4 df4b93fe221fb8d8ea40f123ee9cb4773c9c0316acdeb322a2e3326cbbebe29b 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/static_b
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=static_b sha256=1d6d5986d35ad51d94c87662be447f0db861512727b82850849deb4454b2bb3b components(scene,behavior,prototypes,shared)=[11c7b4fc0aab0d6cbe4037881ff2a24afa676114e19defbcfde4c7c0ad3cb153 d7b15d74d20dcd56554a0d44f435050da45f9829c0fad10341907f7fa86641ac 29f1c5928ba945b177395a8ecd34d114de0cb1e27cd1f692f8f5dd5d651819d7 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/static_deployment
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=static_deployment sha256=7864fe6cd2a3e73d4edecf59c06eedbf1eb4c65b16b63e184ab115ddec2207e1 components(scene,behavior,prototypes,shared)=[d33be4ce07a2aedcb462a667d44b20bfdbe53d3a622d8e7cc5f65b938b72e4d6 e8b98e1087e028c4738252b689b9cf1979def7e7b09818b376dc3a82bcffe9a4 df4b93fe221fb8d8ea40f123ee9cb4773c9c0316acdeb322a2e3326cbbebe29b 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/ui_nil
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=ui_nil sha256=f3354881cba65f3ea7e32eba1ad4e150977768f3e1af7445e78a726f88301f64 components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 46aa76dd88f96a356858da09c992b7be13c837678c2253a08bd799e924c47342 eca23054156d4377a976141cde7e4bb49c9a32dad973d5e9fbdee94111673c36 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/ui_v1
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=ui_v1 sha256=a9c731fe5fc25cf16d2f434ecdcbb7ee5b2ebc89c6ae22c111ca80b0fa352635 components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 9bdd8c64d4ee4b867e6133dd5b72166983bfe9c266696dde1bc4a4361fd0eb75 eca23054156d4377a976141cde7e4bb49c9a32dad973d5e9fbdee94111673c36 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/ui_v2
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=ui_v2 sha256=c30107e3dc51dc238bd75592e6c155763958254728525fc74f791da29ebb507f components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 23f40d61f612fbe7c62f18b5b2889973aa25830be7d64b90062c3ef4e012a2e8 eca23054156d4377a976141cde7e4bb49c9a32dad973d5e9fbdee94111673c36 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/ui_v7
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=ui_v7 sha256=54179913cdd0d57300e383e405e2744e751893e27fb137187868151bf0a6d310 components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 4e2db3f45f16c3557c36ce88f37afa2b92fdbbf21c432978ca4d8235d3d08dd2 eca23054156d4377a976141cde7e4bb49c9a32dad973d5e9fbdee94111673c36 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/ui_empty
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=ui_empty sha256=5e00fc2d36703010fac3225ca01324e147ef084ed67ad7c9156870caedda0e80 components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 7c7d5bf4b7d4abf219ba5f3c9506abb174bc4f5291f9a196c6369e16f6a43ebc 3687cb838bb2cb0332d85c09f93cda15054a3bc938011e1c191d9b5539bf5329 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/ui_shared_a
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=ui_shared_a sha256=1876d347e0037214cf1f18db017a2d2e4c44fa4d0f6c192266ccab827f54b169 components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 a761a00f6cb2a70368bcc8ec22c23acadf25ca217f8d17576e8b4d31d00c1f9e eca23054156d4377a976141cde7e4bb49c9a32dad973d5e9fbdee94111673c36 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+=== RUN   TestSavegameRuntimeCompilerParity/ui_shared_b
+    savegame_runtime_parity_test.go:69: COMPILER_PARITY name=ui_shared_b sha256=428c35267bd877c42cf35be8e6ffbdca1d0fb2237190e01f6633d29243c5609b components(scene,behavior,prototypes,shared)=[d4713f87d4c7ba55e9e86f88547a9bef48012197248e6bf7855da894533775b1 97e086f2492c92d7122531444482300c37518f90ee11e2bdbec58b3d1a80a844 eca23054156d4377a976141cde7e4bb49c9a32dad973d5e9fbdee94111673c36 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945]
+--- PASS: TestSavegameRuntimeCompilerParity (0.11s)
+    --- PASS: TestSavegameRuntimeCompilerParity/pre12_static (0.02s)
+    --- PASS: TestSavegameRuntimeCompilerParity/nonui_nil (0.00s)
+    --- PASS: TestSavegameRuntimeCompilerParity/nonui_v1 (0.00s)
+    --- PASS: TestSavegameRuntimeCompilerParity/nonui_v2 (0.00s)
+    --- PASS: TestSavegameRuntimeCompilerParity/dynamic_editor (0.00s)
+    --- PASS: TestSavegameRuntimeCompilerParity/dynamic_deployment (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/static_a (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/static_b (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/static_deployment (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/ui_nil (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/ui_v1 (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/ui_v2 (0.00s)
+    --- PASS: TestSavegameRuntimeCompilerParity/ui_v7 (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/ui_empty (0.00s)
+    --- PASS: TestSavegameRuntimeCompilerParity/ui_shared_a (0.01s)
+    --- PASS: TestSavegameRuntimeCompilerParity/ui_shared_b (0.01s)
+=== RUN   TestSavegameRuntimeNamespaceAndEffectiveBlocks
+--- PASS: TestSavegameRuntimeNamespaceAndEffectiveBlocks (0.01s)
+=== RUN   TestSavegameRuntimePlacementOverridesAndLevelNamespaces
+--- PASS: TestSavegameRuntimePlacementOverridesAndLevelNamespaces (0.06s)
+=== RUN   TestSavegameRuntimeDynamicNodesAndCatalogChanges
+--- PASS: TestSavegameRuntimeDynamicNodesAndCatalogChanges (0.02s)
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/0
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/1
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/2
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/3
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/6
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/7
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/ui1
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/intent
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/empty
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/legacy0
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/legacy1
+=== RUN   TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/legacy2
+--- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries (0.14s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/0 (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/1 (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/2 (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/3 (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/6 (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/7 (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/ui1 (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/intent (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/empty (0.01s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/legacy0 (0.00s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/legacy1 (0.00s)
+    --- PASS: TestSavegameRuntimeModernEnvelopeAndLegacyWorldBoundaries/legacy2 (0.00s)
+=== RUN   TestSavegameRuntimeUIRootsAndReachability
+--- PASS: TestSavegameRuntimeUIRootsAndReachability (0.05s)
+=== RUN   TestSavegameRuntimeOwnershipAndMatching
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/body_source
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/hash
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/level
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/version
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/source_entry
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/body_length
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/behavior_bytes
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/prototype
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/scene
+=== RUN   TestSavegameRuntimeOwnershipAndMatching/shared_nil
+--- PASS: TestSavegameRuntimeOwnershipAndMatching (0.51s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/body_source (0.04s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/hash (0.05s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/level (0.03s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/version (0.04s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/source_entry (0.04s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/body_length (0.04s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/behavior_bytes (0.04s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/prototype (0.03s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/scene (0.04s)
+    --- PASS: TestSavegameRuntimeOwnershipAndMatching/shared_nil (0.03s)
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary/trailing
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary/too_large
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary/duplicate
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary/nested_escaped_duplicate
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary/unknown
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary/unicode
+=== RUN   TestSavegameRuntimeStrictRawAndAdmissionBoundary/future_schema
+--- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary (0.13s)
+    --- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary/trailing (0.00s)
+    --- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary/too_large (0.03s)
+    --- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary/duplicate (0.00s)
+    --- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary/nested_escaped_duplicate (0.00s)
+    --- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary/unknown (0.00s)
+    --- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary/unicode (0.00s)
+    --- PASS: TestSavegameRuntimeStrictRawAndAdmissionBoundary/future_schema (0.00s)
+=== RUN   TestSavegameRuntimeCollectorRejectsMissingOrAmbiguousSources
+--- PASS: TestSavegameRuntimeCollectorRejectsMissingOrAmbiguousSources (0.00s)
+=== RUN   TestSavegameRuntimeUnicodeKeysAndOriginalSchema
+--- PASS: TestSavegameRuntimeUnicodeKeysAndOriginalSchema (0.01s)
+=== RUN   TestSavegameRuntimeAssetOwnership
+=== RUN   TestSavegameRuntimeAssetOwnership/project_to_compiled/vertices
+=== RUN   TestSavegameRuntimeAssetOwnership/project_to_compiled/indices
+=== RUN   TestSavegameRuntimeAssetOwnership/compiled_to_project/vertices
+=== RUN   TestSavegameRuntimeAssetOwnership/compiled_to_project/indices
+--- PASS: TestSavegameRuntimeAssetOwnership (0.02s)
+    --- PASS: TestSavegameRuntimeAssetOwnership/project_to_compiled/vertices (0.00s)
+    --- PASS: TestSavegameRuntimeAssetOwnership/project_to_compiled/indices (0.00s)
+    --- PASS: TestSavegameRuntimeAssetOwnership/compiled_to_project/vertices (0.00s)
+    --- PASS: TestSavegameRuntimeAssetOwnership/compiled_to_project/indices (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	1.908s

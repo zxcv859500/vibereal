@@ -60,7 +60,7 @@
     <section class="panel composer-panel" aria-labelledby="composer-title">
       <div class="panel-head composer-head"><h2 id="composer-title"><span class="spark-icon"><i data-icon="spark"></i></span>바이브 콘솔</h2><button id="connection-badge" class="provider-badge" title="AI 연결 설정"><b></b><span>로컬 모드</span><i data-icon="chevron-down"></i></button></div>
       <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" id="chat-log"></div>
-      <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><small>Enter로 적용 · Shift+Enter 줄바꿈</small><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>
+      <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><div class="prompt-tools"><button id="prompt-mode-toggle" type="button" class="mode-toggle" aria-pressed="false">자동 플레이 검사</button><small id="prompt-hint">Enter로 적용 · Shift+Enter 줄바꿈</small></div><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>
     </section>
   </div>
 </main>
@@ -75,8 +75,15 @@
   <form id="settings-form" role="tabpanel" aria-labelledby="tab-ai">
     <div class="dialog-content"><label class="field">명령 처리 방식<select id="provider"><option value="local">로컬 명령</option><option value="openai">OpenAI API</option><option value="ollama">Ollama</option></select></label>
     <p id="provider-help" class="field-note"></p>
-    <label id="model-field" class="field">모델<input id="model" type="text" autocomplete="off" maxlength="120"></label>
+    <div id="provider-profile-fields" hidden><label class="field">저장된 프로필<select id="profile-select"></select></label>
+      <label class="field">프로필 이름<input id="profile-name" type="text" autocomplete="off" maxlength="40" placeholder="예: 빠른 테스트"></label>
+      <div class="key-meta"><span>공급자마다 최대 20개까지 저장합니다.</span><button id="delete-profile" type="button" class="inline-action" disabled>선택한 프로필 삭제</button></div>
+      <p class="field-note">프로필에는 모델과 서버 주소만 저장됩니다. OpenAI API 키는 모든 OpenAI 프로필이 함께 사용하며 운영체제 자격 증명 저장소에 별도로 보관합니다.</p>
+    </div>
+    <label id="model-field" class="field">모델<input id="model" type="text" autocomplete="off" maxlength="180"></label>
     <label id="endpoint-field" class="field">서버 주소<input id="endpoint" type="url" autocomplete="off"></label>
+    <label id="agent-mode-field" class="field">AI 실행 방식<select id="agent-mode"><option value="single">한 번에 변경</option><option value="agent">단계 나눠 검증</option></select></label>
+    <p id="agent-mode-help" class="field-note">최대 4단계로 나누고 임시 상태에서 단계별 검증을 합니다. 모두 성공하면 한 번에 저장합니다. 선택한 전송 문맥이 단계마다 전송될 수 있으며 실제 플레이 검사는 포함하지 않습니다. 브라우저 편집기는 현재 장면만 지원합니다.</p>
     <div id="key-field"><label class="field">API 키<input id="api-key" type="password" autocomplete="new-password" spellcheck="false"></label><div class="key-meta"><span id="key-status"></span><label id="clear-key-wrap"><input type="checkbox" id="clear-key">저장된 키 삭제</label></div></div>
     <p id="settings-error" class="error-note" role="alert" hidden></p></div>
     <div class="dialog-foot"><button id="test-connection" type="button" class="inline-action">저장된 연결 확인</button><button type="button" class="button neutral" data-close>취소</button><button id="save-settings" class="button play-button" type="submit">설정 저장</button></div>
@@ -99,13 +106,19 @@
     <div class="dialog-foot"><button type="button" class="button neutral" data-close>닫기</button><button type="submit" id="save-graphics" class="button play-button" disabled>그래픽 설정 적용</button></div>
   </form>
 </dialog>
+<dialog id="ai-preview-dialog" class="dialog ai-preview-dialog" aria-labelledby="ai-preview-title">
+  <form method="dialog"><div class="dialog-heading"><h2 id="ai-preview-title"><i data-icon="spark"></i>AI 변경안 검토</h2><button type="submit" value="discard" class="icon-button" aria-label="변경안 폐기"><i data-icon="x"></i></button></div>
+    <div class="dialog-content ai-preview-content"><p id="ai-preview-summary" class="field-note"></p><div class="ai-preview-meta"><strong id="ai-preview-count"></strong><span>적용하면 한 번에 실행 취소할 수 있습니다.</span></div><div id="ai-preview-list" class="ai-preview-list" aria-label="변경 전후 비교"></div></div>
+    <div class="dialog-foot"><button type="submit" value="discard" class="button neutral">폐기</button><button type="submit" value="apply" class="button play-button">변경안 적용</button></div>
+  </form>
+</dialog>
 <dialog id="body-dialog" class="dialog" aria-labelledby="body-title">
   <form id="body-form"><div class="dialog-heading"><h2 id="body-title"><i data-icon="box"></i>강체 설정</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
     <div class="dialog-content"><p id="body-object" class="body-object"></p>
       <label class="field">물리 동작<select id="body-kind"><option value="none">기본 동작</option><option value="static">고정 강체</option><option value="dynamic">동적 강체</option></select></label>
       <p id="body-hint" class="field-note"></p>
       <fieldset id="body-fields" class="body-fields" hidden><legend class="visually-hidden">강체 속성</legend>
-        <label class="field">충돌 형태<select id="body-shape"><option value="box">상자</option><option value="sphere">구</option></select></label>
+        <label class="field">충돌 형태<select id="body-shape"><option value="box">상자</option><option value="sphere">구</option><option value="capsule">캡슐</option></select></label>
         <label class="field" id="body-mass-row">질량 (kg)<input id="body-mass" type="number" min="0.1" max="100" step="any" required></label>
         <label class="field">마찰 (0–1)<input id="body-friction" type="number" min="0" max="1" step="any" required></label>
         <label class="field">반발 (0–1)<input id="body-bounce" type="number" min="0" max="1" step="any" required></label>
@@ -127,6 +140,6 @@
   <h3>AI 연결하기</h3><p>설정에서 OpenAI와 모델을 선택하고 본인의 API 키를 입력하세요. 로컬 명령은 바로 사용할 수 있으며, Ollama는 실행 중인 로컬 서버에 연결합니다.</p>
 <p class="manual-link"><a href="/manual.html" target="_blank" rel="noopener">전체 사용 설명서 열기 ↗</a></p></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script defer src="/session.js"></script><script src="/vendor/three.min.js"></script><script src="/scene/transforms.js"></script><script src="/scene/components.js"></script><script src="/scene/format.js"></script><script src="/render/art.js"></script><script src="/runtime/client.js"></script><script src="/engine.js"></script><script src="/editor.js"></script>
+<script defer src="/session.js"></script><script src="/vendor/three.min.js"></script><script src="/scene/transforms.js"></script><script src="/scene/value_types.js"></script><script src="/scene/components.js"></script><script src="/scene/format.js"></script><script src="/render/art.js"></script><script src="/runtime/client.js"></script><script src="/engine.js"></script><script src="/ai_preview.js"></script><script src="/editor.js"></script>
 </body>
 </html>

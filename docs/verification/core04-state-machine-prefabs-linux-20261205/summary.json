@@ -1,0 +1,67 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 state-machine prefab expansion and per-instance identity remapping",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64"
+  },
+  "contract": [
+    "Project 13 behavior-format-9 prefab definitions may contain hierarchical state machines.",
+    "PrefabInstance adds an optional stateMachines ID map; legacy instances without state machines keep the prior five-map shape.",
+    "Each instance gets a unique bounded machine ID. State and transition IDs remain local to that machine.",
+    "Machine variables must be prefab-owned level/entity variables. Machine variables, transition sources, signal names, condition expressions and nested actions are remapped per instance.",
+    "Generated state-machine runtime rule IDs map back to the owning prefab machine for savegame runtime source collection.",
+    "State graph clones deep-copy state entry/exit actions, transition conditions and actions.",
+    "Prefab capture refuses to move an entity variable still referenced by unselected authored behavior or state machines."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -p 1 ./internal/studio -run 'TestPrefab(Capture|StateMachines)|TestLogicStateMachine|TestVersionNineStateMachine' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.164
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -race -p 1 ./internal/studio -run 'TestPrefab(Capture|StateMachines)|TestLogicStateMachine|TestVersionNineStateMachine' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 2.082
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -tags gameplayer -p 1 ./internal/studio -run 'TestPrefab(Capture|StateMachines)|TestLogicStateMachine|TestVersionNineStateMachine' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.19
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -skip 'TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource' -p 1 ./internal/studio -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 112.636,
+      "excluded": "Three stale/missing Mac/Windows artifact fixture test groups, excluded by exact test name; this does not claim platform acceptance."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go vet -p 1 ./internal/studio",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "Native state-machine graph-authoring and prefab capture UI are still Linux-implementable source work.",
+    "AppKit/Win32 builds and native GUI/GPU/device acceptance require Mac/Windows environments and devices.",
+    "Live OpenAI/Ollama generation requires provider credentials and was not run.",
+    "The three excluded platform-artifact fixture groups were not treated as passed."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/prefab_authoring.go": "6e6e55b0fdcd6c8806570d2d62406176dd2f007808ca264dc118aafdcdaf4633",
+    "build/workspaces/game-ui/internal/studio/prefab_authoring_test.go": "ec61bc2a9bc166a72162fc62b82f46dc5d509df8f2e93cfde58f166d864cb7cc",
+    "build/workspaces/game-ui/internal/studio/prefab_capture.go": "205942640d4984c8cf3503653f2b7cb86d5c28624ebcbc4acf36ff4b76b06ad2",
+    "build/workspaces/game-ui/internal/studio/prefab_edits.go": "2805585a8df4740a625f0e2abfbacdf7eccc97e6f8e513b531024fe68d15533e",
+    "build/workspaces/game-ui/internal/studio/prefab_model.go": "221990362348aaa58541807fc4f4f9bd23dc5087f61b72d59a2a37e07d696b8a",
+    "build/workspaces/game-ui/internal/studio/prefab_references.go": "b83491f00cba1ce468cf8febf4fd7c2ea23cd135d1f708171b813d01b617f78b",
+    "build/workspaces/game-ui/internal/studio/prefab_resolve.go": "7bde6b33ec080ba3b9f329298f4241738d37f8b1c3e8a26f1f479fc443b60af6",
+    "build/workspaces/game-ui/internal/studio/project_functions.go": "8fc4eb976ae61ab38d3cb42282423a2db7b5558f6ea118ee63d3c7e3b806e1d1",
+    "build/workspaces/game-ui/internal/studio/savegame_runtime.go": "03f38becab5e343aca181a3b4b70411e511553d861552dfe84ca7d36df21aa9e"
+  }
+}

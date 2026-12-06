@@ -141,7 +141,7 @@ func validatePlaybackContext(raw, library json.RawMessage) error {
 	if arrival != nil && *arrival != "" {
 		found := false
 		for _, o := range s.Objects {
-			if o.ID == *arrival && o.Type == "gate" {
+			if o.ID == *arrival && o.hasRole("exit") {
 				found = true
 			}
 		}

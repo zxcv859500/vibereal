@@ -1,0 +1,67 @@
+{
+  "capturedAt": "2026-12-05T21:48:54Z",
+  "milestone": "PROJECT-04 focused current-tree re-verification",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "checkout": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 295,
+    "workingTreeStatusSha256": "9eb5d7458d87c1ef6ee35ecfa8560a351d917c8d363085eb62dfa2b1d4e80072",
+    "relevantFileSha256": {
+      "internal/studio/desktop_savegame_controller_test.go": "f5ddc0c6ca0b3470ca5ad3387309d9d72a8d71beca351c066037146abfd4b5c6",
+      "internal/studio/desktop_savegame_runtime.go": "69e4fe03bf1bacb882d74a6fb42a407b1f67f189231eb3d63434f34ae3518a14",
+      "internal/studio/desktop_savegame.go": "53ec787e549993332bd7217fb425765d251b7d42f3bcd361289363cec87e3983",
+      "internal/studio/desktop_runtime.go": "14f9f6078379b9e97166604a73f65d6291e6c1e6da150e72593e7424be523f1c",
+      "web/player.tmpl": "7fd9546055a054dab9f794351c28a10a0460bd04cd74ccfbdcb43cb292b184e0",
+      "docs/SAVEGAME-CONTRACT.ko.md": "fe23595d80aa51876d15228234723e27ae1d5f186ede9158b1b75134341b2f34"
+    }
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "temporaryFiles": "/dev/shm",
+    "macOSBuildToolsAvailable": false,
+    "llvmMinGWAvailable": false
+  },
+  "tests": {
+    "selected": [
+      "TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled",
+      "TestPlayerSavegameStartupWaitsForNewOrLoadChoice",
+      "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+      "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+      "TestSavegameRestoreStartupFailureIsRequestCorrelated",
+      "TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame"
+    ],
+    "normal": {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test -count=1 -p 1 ./internal/studio -run '<selected tests>'",
+      "result": "PASS",
+      "elapsedSeconds": 12.781
+    },
+    "race": {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test -race -count=1 -p 1 ./internal/studio -run '<selected tests>'",
+      "result": "PASS",
+      "elapsedSeconds": 148.510
+    },
+    "gameplayer": {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test -tags gameplayer -count=1 -p 1 ./internal/studio -run '<selected tests>'",
+      "result": "PASS",
+      "elapsedSeconds": 13.159
+    },
+    "coverage": [
+      "editor test-play/export gate and player startup choice",
+      "fresh host slot save/restore",
+      "same slot resumed in a separate Go test OS process with a fresh host/session",
+      "request-correlated restore failure",
+      "restore completion waits for the first accepted frame"
+    ],
+    "notCounted": "A broader race name filter was intentionally interrupted after it included unrelated slower savegame tests; it produced no assertion result and is not used as evidence."
+  },
+  "limitations": [
+    "This is Linux CPU/Go verification and does not compile or execute macOS/Windows GUI or GPU code.",
+    "Mac Universal and Windows x64/ARM64 player templates and manifest v5 must be regenerated on the respective native toolchains before official export acceptance.",
+    "Packaged Studio/GamePlayer exit and relaunch, actual native window resource swap, and HTML persistent save are not claimed."
+  ],
+  "status": "Current Linux savegame integration tests pass in normal, race, and gameplayer modes; PROJECT-04 remains pending platform package and GUI/GPU acceptance."
+}

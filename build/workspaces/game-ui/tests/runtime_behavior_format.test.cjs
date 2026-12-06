@@ -37,6 +37,23 @@ test('compiled version7 is explicit while all public versions and the 58-propert
   assert.throws(()=>VibeEngine.validate(source),/형식 12/);
 });
 
+test('collider groups and masks normalize signed 32-bit integer bitsets',()=>{
+  const source={kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,.5,0],collisionGroup:0,collisionMask:-2147483648};
+  const result=VibeComponents.components({collider:source},{type:'entity'});
+  assert.equal(result.collider.collisionGroup,0);assert.equal(result.collider.collisionMask,-2147483648);
+  for(const field of ['collisionGroup','collisionMask'])for(const invalid of [1.5,2147483648,-2147483649]){
+    assert.throws(()=>VibeComponents.components({collider:{...source,[field]:invalid}},{type:'entity'}),/32비트 정수/);
+  }
+});
+
+test('capsule collider and trigger shapes use validated Y-axis dimensions',()=>{
+  const capsule={kind:'static',shape:'capsule',mass:1,friction:.5,bounce:0,size:[1,2,1],offset:[0,1,0]};
+  assert.deepEqual(VibeComponents.components({collider:capsule,trigger:{shape:'capsule',size:[1,2,1],offset:[0,1,0]}},{type:'entity'}),
+    {collider:capsule,trigger:{shape:'capsule',size:[1,2,1],offset:[0,1,0]}});
+  for(const size of [[1,2,1.2],[1,0.9,1]])assert.throws(()=>VibeComponents.components({collider:{...capsule,size}},{type:'entity'}),/캡슐/);
+  assert.throws(()=>VibeComponents.components({trigger:{shape:'capsule',size:[1,2,1.2],offset:[0,1,0]}},{type:'entity'}),/캡슐/);
+});
+
 test('nullable actor variables, locals, arguments, returns and eq/ne normalize as owned copies',()=>{
   const input=logic([variable('held'),variable('same','boolean',false)],[rule([
     set('level:held',actor('door')),call('identity',{who:ref('level:held')},{result:'level:held'}),

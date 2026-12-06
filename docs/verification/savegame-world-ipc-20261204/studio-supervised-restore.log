@@ -1,0 +1,6 @@
+=== RUN   TestSavegameRestoreEngineSubprocess
+--- PASS: TestSavegameRestoreEngineSubprocess (0.00s)
+=== RUN   TestSavegameWorldCheckpointActualCompiledGoja
+--- PASS: TestSavegameWorldCheckpointActualCompiledGoja (7.07s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	7.075s

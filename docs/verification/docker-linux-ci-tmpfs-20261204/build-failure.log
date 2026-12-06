@@ -1,0 +1,4 @@
+Command: env -u DOCKER_HOST -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH ./ci/docker/run-linux.sh docs/verification/docker-linux-ci-tmpfs-20261204
+Status: Docker image build failed before container creation.
+Cause: apk could not trust the session proxy CA while retrieving Alpine indexes; build-base and nodejs then appeared unavailable.
+The host combined CA bundle is readable at /etc/ssl/certs/ca-certificates.crt; rerun with VIBEREAL_DOCKER_CA set to that path.

@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 typed array/map length expression",
+  "status": "PASS_LINUX_CPU_SCOPE",
+  "source": {
+    "path": "/workspace/vibereal/build/workspaces/game-ui",
+    "baseline_commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "worktree": "dirty shared development tree; existing edits were preserved"
+  },
+  "contract": {
+    "authoring_behavior_version": 8,
+    "runtime_compiled_version": 7,
+    "project_version": 13,
+    "scene_version": 12,
+    "accepted_roots": ["array", "map"],
+    "operand": "one direct variable reference with a matching bounded typeSchema",
+    "result": "number",
+    "semantics": {
+      "array": "element count",
+      "map": "own key count"
+    }
+  },
+  "implemented": [
+    "Go authoring validation accepts length only in behavior version 8 and only for a direct typed array/map variable.",
+    "JavaScript authoring validation enforces the same rules; runtime-compiled version 7 accepts the already validated operation.",
+    "Runtime counts array elements or map own keys and checks the source descriptor before returning the count.",
+    "Goja engine-child script loading now includes scene/value_types.js before scene/components.js for both ordinary and game-UI runtime pipes.",
+    "No native editor signature or AI expression schema was added, so the operator is not exposed through those authoring surfaces yet."
+  ],
+  "checks": [
+    {
+      "command": "go test ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection|TestExpressionsTypedValuesAndEventContext|TestExpressionsStrictShapesAndBudgets)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.095
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-length-final GOCACHE=/dev/shm/vibereal-gocache-core04-length-final go test -race ./internal/studio -run '^TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.026,
+      "note": "Initial race build using /tmp failed because the 32 GiB overlay had 206 MiB free; rerun with the temporary build directory and cache on /dev/shm passed."
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/expressions.test.cjs",
+      "result": "PASS",
+      "tests": 16,
+      "failures": 0,
+      "elapsed_seconds": 0.268
+    },
+    {
+      "command": "go test ./internal/enginechild -run '^TestCollectionLengthRunsInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "checks": ["typed version-8 authoring", "runtime compilation to version 7", "array and map counts in Goja"]
+    },
+    {
+      "command": "go test ./internal/enginechild -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 15.497
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "explicit_rejections_tested": [
+    "behavior version 7 authoring",
+    "record or scalar variable operands",
+    "missing type descriptor",
+    "literal or computed expression operands",
+    "wrong argument count"
+  ],
+  "remaining": [
+    "The operation is not exposed in native editor forms or AI schemas.",
+    "Nested collection lookup, append/remove, iteration, search/sort, composite conditions and function signatures, and state-machine transitions remain unimplemented.",
+    "macOS/Windows builds, GUI/GPU behavior, and device acceptance were not run in this Linux environment."
+  ]
+}

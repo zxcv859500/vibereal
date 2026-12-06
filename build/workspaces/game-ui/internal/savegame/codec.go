@@ -77,13 +77,8 @@ func ValidateMetadata(value Metadata) error {
 	if value.Slot != "auto" && value.Slot != "manual-1" && value.Slot != "manual-2" && value.Slot != "manual-3" {
 		return invalid("slot")
 	}
-	if !utf8.ValidString(value.Label) || strings.TrimSpace(value.Label) != value.Label || utf8.RuneCountInString(value.Label) > MaxLabelRunes {
-		return invalid("label")
-	}
-	for _, r := range value.Label {
-		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
-			return invalid("label")
-		}
+	if err := ValidateLabel(value.Label); err != nil {
+		return err
 	}
 	timestamp, err := time.Parse(time.RFC3339Nano, value.SavedAt)
 	if err != nil || timestamp.UTC().Format(time.RFC3339Nano) != value.SavedAt {
@@ -111,6 +106,20 @@ func ValidateMetadata(value Metadata) error {
 	}
 	if value.DataVersion == 0 || value.RuntimeVersion == 0 {
 		return invalid("dataVersion/runtimeVersion")
+	}
+	return nil
+}
+
+// ValidateLabel checks the user-visible slot label independently so IPC
+// boundaries can reject malformed input before they begin a checkpoint.
+func ValidateLabel(value string) error {
+	if !utf8.ValidString(value) || strings.TrimSpace(value) != value || utf8.RuneCountInString(value) > MaxLabelRunes {
+		return fmt.Errorf("%w: label", ErrInvalidMetadata)
+	}
+	for _, r := range value {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			return fmt.Errorf("%w: label", ErrInvalidMetadata)
+		}
 	}
 	return nil
 }

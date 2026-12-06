@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"vibereal.studio/editor/internal/enginewire"
@@ -23,6 +24,7 @@ const (
 // desktop event loop; the child result is immutable when posted to that loop.
 type desktopVisitHistory struct {
 	boundary            enginewire.CaptureBoundary
+	catalogHash         string
 	history             json.RawMessage
 	witnesses, rawNodes int
 	unavailable         string
@@ -30,6 +32,7 @@ type desktopVisitHistory struct {
 
 type desktopPortalCapture struct {
 	run, levelID, session string
+	catalogHash           string
 	portal                Portal
 	visit                 json.RawMessage
 	boundary              enginewire.CaptureBoundary
@@ -49,6 +52,9 @@ func (d *desktop) beginPortalCapture(r taskResult) {
 		return
 	}
 	pending := &desktopPortalCapture{run: r.run, levelID: d.playLevel, session: d.logicalSession, portal: *r.portal, visit: bytes.Clone(r.visit), budget: budget, cancel: func() {}}
+	if d.runtimeVisit != nil && d.runtimeVisit.checkpointBasis != nil {
+		pending.catalogHash = d.runtimeVisit.checkpointBasis.CatalogHash
+	}
 	if d.runtimeVisit == nil {
 		// Legacy worlds have no actor registry or generation ledger. Keep
 		// their existing transition semantics without inventing provenance.
@@ -117,6 +123,7 @@ func (d *desktop) finishPortalCapture(r taskResult) {
 				d.state("레벨 전환 상태 오류 · " + err.Error())
 				return
 			}
+			record.catalogHash = p.catalogHash
 		} else {
 			record.unavailable = result.Code
 		}
@@ -209,4 +216,58 @@ func (d *desktop) restoreVisitHistory(visit *desktopRuntimeVisit, levelID string
 	}
 	visit.generationHistory = bytes.Clone(record.history)
 	return nil
+}
+
+// checkpointIdentityLevels assembles only complete, already captured visit
+// sidecars. A missing registry/history/catalog binding blocks a world capture
+// instead of silently producing an incomplete identity map.
+func (d *desktop) checkpointIdentityLevels(activeLevel string) (json.RawMessage, error) {
+	levels := make([]fields, 0, len(d.visitHistories))
+	ids := make([]string, 0, len(d.visitHistories))
+	for id := range d.visitHistories {
+		if id != activeLevel {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		record := d.visitHistories[id]
+		if record.unavailable != "" || len(record.history) == 0 || len(record.catalogHash) != 64 {
+			return nil, errors.New("전체 세계 캡처에는 모든 방문의 완전한 생성 이력과 컴파일 지문이 필요합니다.")
+		}
+		var saved struct {
+			Lifecycle struct {
+				Registry json.RawMessage `json:"registry"`
+			} `json:"lifecycle"`
+		}
+		if len(d.visits[id]) == 0 || json.Unmarshal(d.visits[id], &saved) != nil || len(saved.Lifecycle.Registry) == 0 {
+			return nil, errors.New("전체 세계 캡처에 방문 객체 등록부가 없습니다.")
+		}
+		var registry enginewire.ActorRegistrySnapshot
+		if json.Unmarshal(saved.Lifecycle.Registry, &registry) != nil || registry.Session != d.logicalSession || registry.LevelID != id ||
+			registry.Session != record.boundary.Session || registry.LevelID != record.boundary.LevelID || registry.Revision != record.boundary.Revision || registry.NextGeneration != record.boundary.NextGeneration {
+			return nil, errors.New("전체 세계 캡처의 방문 등록부와 생성 이력이 다릅니다.")
+		}
+		levels = append(levels, fields{"levelId": id, "catalogHash": record.catalogHash, "registry": saved.Lifecycle.Registry, "history": record.history})
+	}
+	raw, err := json.Marshal(levels)
+	if err != nil || len(raw) > enginewire.MaxCheckpointIdentityBytes {
+		return nil, errors.New("전체 세계 캡처의 방문 identity 목록이 4 MiB 한도를 초과했습니다.")
+	}
+	return raw, nil
+}
+
+// captureActiveWorldCheckpoint is the desktop's private bridge to the child
+// engine. The F4 slot UI/storage path may consume this result after its own
+// source and target preparation; this method does not publish or persist it.
+func (d *desktop) captureActiveWorldCheckpoint(ctx context.Context) (enginewire.CaptureResult, error) {
+	v := d.runtimeVisit
+	if d.run == "" || v == nil || v.checkpointBasis == nil || v.lastBoundary == nil {
+		return enginewire.CaptureResult{}, errors.New("전체 세계 캡처에 검증된 활성 방문이 없습니다.")
+	}
+	levels, err := d.checkpointIdentityLevels(v.lastBoundary.LevelID)
+	if err != nil {
+		return enginewire.CaptureResult{}, err
+	}
+	return d.app.hostEngine.CaptureWorldCheckpoint(ctx, d.run, *v.lastBoundary, levels)
 }

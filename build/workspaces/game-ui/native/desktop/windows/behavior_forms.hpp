@@ -85,6 +85,9 @@ inline values::Context authoredContext(values::Context c,const Environment &e) {
     c.levelId=e.state.value("editLevelId",e.state.value("activeLevelId",""));if(!c.projectFunction)c.prefabInputs=e.state.value("prefabInputs",Json::object());return c;
 }
 inline std::wstring typeLabel(const Environment &e,const std::string &type) {
+    if(type=="array")return L"배열";
+    if(type=="map")return L"맵";
+    if(type=="record")return L"레코드";
     for(auto key:{"variableTypes","parameterTypes","returnTypes"})if(e.catalog.contains(key))if(auto entry=find(e.catalog.at(key),type,"value"))return wide(entry->value("label",type));
     return wide(type);
 }
@@ -295,7 +298,7 @@ public:
         auto s=text(w);size_t end=0;double value;
         try {value=std::stod(s,&end);}catch(...){throw std::runtime_error("숫자 형식을 확인하세요.");}
         while(end<s.size()&&iswspace(s[end]))++end;
-        if(end!=s.size()||!std::isfinite(value)||value<f.value("min",-1e6)||value>f.value("max",1e6))throw std::runtime_error(f.value("label","값")+"의 허용 숫자 범위를 확인하세요.");
+        if(end!=s.size()||!std::isfinite(value)||(f.value("integer",false)&&std::trunc(value)!=value)||value<f.value("min",-1e6)||value>f.value("max",1e6))throw std::runtime_error(f.value("label","값")+"의 허용 정수/숫자 범위를 확인하세요.");
         return value;
     }
     void command(int id,int notice)override {

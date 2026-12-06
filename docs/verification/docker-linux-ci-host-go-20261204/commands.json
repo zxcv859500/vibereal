@@ -1,0 +1,180 @@
+[
+  {
+    "name": "go-version",
+    "command": [
+      "go",
+      "version"
+    ],
+    "startedAtUnix": 1796386495.7097728,
+    "status": "PASS",
+    "log": "go-version.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.004,
+    "logBytes": 33,
+    "logSha256": "3008ffc50874cac169bf0446997798346d244c5c1ff94af771a02191f465a4b1"
+  },
+  {
+    "name": "python-version",
+    "command": [
+      "/usr/local/bin/python3",
+      "--version"
+    ],
+    "startedAtUnix": 1796386495.7143657,
+    "status": "PASS",
+    "log": "python-version.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.003,
+    "logBytes": 15,
+    "logSha256": "9d0ae83e540febd225949f3df4aba97c7a9f79fcf745d6c835780f52a57b50cf"
+  },
+  {
+    "name": "node-version",
+    "command": [
+      "node",
+      "--version"
+    ],
+    "startedAtUnix": 1796386495.7184663,
+    "status": "PASS",
+    "log": "node-version.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.016,
+    "logBytes": 9,
+    "logSha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+  },
+  {
+    "name": "go-mod-download",
+    "command": [
+      "go",
+      "mod",
+      "download"
+    ],
+    "startedAtUnix": 1796386495.7347836,
+    "status": "PASS",
+    "log": "go-mod-download.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 9.442,
+    "logBytes": 0,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "go-mod-verify",
+    "command": [
+      "go",
+      "mod",
+      "verify"
+    ],
+    "startedAtUnix": 1796386505.1778984,
+    "status": "PASS",
+    "log": "go-mod-verify.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.218,
+    "logBytes": 21,
+    "logSha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+  },
+  {
+    "name": "go-editor-build",
+    "command": [
+      "go",
+      "build",
+      "-o",
+      "/tmp/vibereal-editor",
+      "."
+    ],
+    "startedAtUnix": 1796386505.3966737,
+    "status": "PASS",
+    "log": "go-editor-build.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 15.751,
+    "logBytes": 0,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "behavior-pipe",
+    "command": [
+      "/usr/local/bin/python3",
+      "-B",
+      "tests/behavior_pipe.py",
+      "/tmp/vibereal-editor"
+    ],
+    "startedAtUnix": 1796386521.1507561,
+    "status": "PASS",
+    "log": "behavior-pipe.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 118.545,
+    "logBytes": 186,
+    "logSha256": "7d47e2fabaaffa3765b2a04d6ef06401b80f3ee1d539717df5fc636201f74415"
+  },
+  {
+    "name": "go-normal",
+    "command": [
+      "go",
+      "test",
+      "-json",
+      "-count=1",
+      "-p",
+      "1",
+      "-timeout=45m",
+      "./..."
+    ],
+    "startedAtUnix": 1796386639.702128,
+    "status": "FAIL",
+    "log": "go-normal.log",
+    "exitCode": 1,
+    "timedOut": false,
+    "elapsedSeconds": 146.801,
+    "logBytes": 2331838,
+    "logSha256": "f77db4749867fd6bde176829db3b0edff509c6d8d1e975dc3d255c02d9bb0b04"
+  },
+  {
+    "name": "go-gameplayer",
+    "command": [
+      "go",
+      "test",
+      "-tags=gameplayer",
+      "-json",
+      "-count=1",
+      "-p",
+      "1",
+      "-timeout=45m",
+      "./..."
+    ],
+    "startedAtUnix": 1796386786.5089767,
+    "status": "FAIL",
+    "log": "go-gameplayer.log",
+    "exitCode": 1,
+    "timedOut": false,
+    "elapsedSeconds": 140.183,
+    "logBytes": 2327078,
+    "logSha256": "3c722b562614c973d411ad8216ab82d8e0295a804607397bb2d259f9ddd76d89"
+  },
+  {
+    "name": "go-race",
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-json",
+      "-count=1",
+      "-p",
+      "1",
+      "-timeout=45m",
+      "./..."
+    ],
+    "startedAtUnix": 1796386926.6966743,
+    "status": "INTERRUPTED",
+    "log": "go-race.log",
+    "exitCode": 143,
+    "timedOut": false,
+    "elapsedSeconds": 283.851,
+    "logBytes": 100561,
+    "logSha256": "d4b661ae978f0321dc0ee26f09673100c974855f955276610625b8961d0b7615",
+    "interruptionReason": "Stopped after the Linux race suite ran over 10 minutes; go-normal and go-gameplayer had already failed on checked-in platform-template fixtures."
+  }
+]

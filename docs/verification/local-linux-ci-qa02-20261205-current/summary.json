@@ -1,0 +1,453 @@
+{
+  "capturedAt": "2026-12-05T04:59:50.691504+00:00",
+  "milestone": "QA-02 latest-tree quota-free Linux verification and PR completion path recheck",
+  "repository": "zxcv859500/vibereal",
+  "status": "PARTIAL_WITH_STALE_PLATFORM_FIXTURE_FAILURES_AND_TARGETED_RACE_PASS",
+  "source": {
+    "path": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 331,
+    "workingTreeStatusSha256": "b282a6f250dcded784bedbdebc25be30c5377dd42b089b8254c7c3e4cf2de8c2",
+    "sourceFileCount": 749,
+    "sourceTreeSha256": "e4f35937efb59088ce61424093e28f554debfec9d96126b75b0baa783cf784d1"
+  },
+  "environment": {
+    "os": "Linux x86_64",
+    "execution": "host-local; latest development source copied to /dev/shm",
+    "actionsArtifactsUsed": false,
+    "docker": {
+      "attemptedInThisRun": false,
+      "context": "default",
+      "storageDriver": "vfs",
+      "dockerRoot": "/home/dockerd/.local/share/docker",
+      "overlayAvailableAtCheck": "269 MB",
+      "reason": "Insufficient Docker daemon backing space; a previous build had also failed to create the container layer."
+    }
+  },
+  "fullRun": {
+    "commandCount": 23,
+    "elapsedSeconds": 546.048,
+    "sourceEvidence": "source.json",
+    "commands": {
+      "go-version": {
+        "status": "PASS",
+        "elapsedSeconds": 0.008
+      },
+      "python-version": {
+        "status": "PASS",
+        "elapsedSeconds": 0.003
+      },
+      "docker-duration-profile": {
+        "status": "PASS",
+        "elapsedSeconds": 0.114
+      },
+      "node-version": {
+        "status": "PASS",
+        "elapsedSeconds": 0.008
+      },
+      "go-mod-download": {
+        "status": "PASS",
+        "elapsedSeconds": 11.095
+      },
+      "go-mod-verify": {
+        "status": "PASS",
+        "elapsedSeconds": 0.214
+      },
+      "go-editor-build": {
+        "status": "PASS",
+        "elapsedSeconds": 14.903
+      },
+      "behavior-pipe": {
+        "status": "PASS",
+        "elapsedSeconds": 115.17
+      },
+      "go-normal": {
+        "status": "FAIL",
+        "elapsedSeconds": 158.082
+      },
+      "go-gameplayer": {
+        "status": "FAIL",
+        "elapsedSeconds": 152.205
+      },
+      "go-race": {
+        "status": "FAIL",
+        "elapsedSeconds": 68.945
+      },
+      "go-vet": {
+        "status": "PASS",
+        "elapsedSeconds": 3.066
+      },
+      "node": {
+        "status": "PASS",
+        "elapsedSeconds": 8.117
+      },
+      "python-packaging-workflow": {
+        "status": "PASS",
+        "elapsedSeconds": 0.314
+      },
+      "python-windows-version-resources": {
+        "status": "PASS",
+        "elapsedSeconds": 0.114
+      },
+      "python-game-ui-package-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.114
+      },
+      "python-native-export-cli-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.114
+      },
+      "python-native-release-export-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.672
+      },
+      "python-native-pipe-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.366
+      },
+      "python-native-pipe-runtime-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.415
+      },
+      "python-release-capabilities": {
+        "status": "PASS",
+        "elapsedSeconds": 5.779
+      },
+      "python-native-project-save-model": {
+        "status": "PASS",
+        "elapsedSeconds": 2.42
+      },
+      "python-native-savegame-slots-model": {
+        "status": "PASS",
+        "elapsedSeconds": 2.477
+      }
+    },
+    "passed": [
+      "Go module download/verify",
+      "Go editor build",
+      "real behavior pipe",
+      "go vet",
+      "Node 500/500",
+      "all 10 Python packaging/native-contract suites"
+    ],
+    "goNormal": "FAIL only in the four artifact-bound template/export test groups listed below.",
+    "goGameplayer": "FAIL only in the same four artifact-bound template/export test groups.",
+    "fullRace": {
+      "status": "INTERRUPTED_BY_OPERATOR",
+      "elapsedSeconds": 68.945,
+      "reason": "Stopped before the known artifact-bound failures repeated through the 26-minute repository-wide race run; this is not a race test failure."
+    },
+    "fixtureFailureGroups": [
+      {
+        "test": "TestBrandWindowsPlayerActualTemplates",
+        "reason": "checked-in Windows VERSIONINFO resource size does not match the current source contract"
+      },
+      {
+        "test": "TestNativeExportCLIRealExporterAllTargets",
+        "reason": "checked-in macOS game ZIP is missing required template files"
+      },
+      {
+        "test": "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "reason": "checked-in macOS ZIP files and Windows engine VERSIONINFO resources are stale"
+      },
+      {
+        "test": "TestPrefabExportsCompileAuthoringWithoutChangingSource",
+        "reason": "checked-in Windows template lacks the engine version resource"
+      }
+    ],
+    "fixtureEvidence": [
+      "go-normal.log",
+      "go-gameplayer.log",
+      "platform-fixture-probe.json from the prior same-tree probe"
+    ],
+    "nodeCounts": {
+      "tests": 500,
+      "passed": 500,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "targetedRace": {
+    "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp-qa02-current go test -race -p 1 ./internal/savegame ./internal/enginewire ./internal/studio -run 'Savegame|SaveGame|Checkpoint|Restore|Slot|Persist|LogicType|CompositeVariablesValidateInVersionEight|BehaviorDataRoundTripAndVersion|BehaviorRejectsInvalidRulesAndComponents|Expressions' -count=1",
+    "result": "PASS",
+    "elapsedSeconds": 283.446,
+    "coverage": "Latest-source savegame, checkpoint/restore/slot, composite type descriptor, behavior expression validation and runtime integration tests in all three packages."
+  },
+  "postFullRunFollowup": {
+    "status": "TARGETED_CURRENT_TREE_CHECKS_PASS; FULL_23_COMMAND_RUN_NOT_REPEATED",
+    "context": "After the 04:59 UTC full-run snapshot, the shared dirty source tree gained typed collection length/get, scalar-array append/removeAt and map put/delete operations plus Goja script-loader dependency updates.",
+    "checks": [
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor|TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection|TestExpressionsTypedValuesAndEventContext|TestExpressionsStrictShapesAndBudgets)$' -count=1",
+        "result": "PASS"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor)$' -count=1",
+        "result": "PASS"
+      },
+      {
+        "command": "node --test tests/*.test.cjs",
+        "result": "PASS",
+        "tests": 504,
+        "failures": 0
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+        "result": "PASS"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+        "result": "PASS"
+      },
+      {
+        "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go vet ./internal/studio ./internal/enginechild",
+        "result": "PASS"
+      }
+    ],
+    "limitation": "The full 23-command quota-free Linux runner was not rerun after these later edits; this follow-up does not change the original native-template fixture failures or platform acceptance limits."
+  },
+  "github": {
+    "repository": "zxcv859500/vibereal",
+    "currentCheckoutSha": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "openPullRequests": 0,
+    "workflowRunsForCheckoutHead": 0,
+    "combinedCommitStatuses": [],
+    "latestRecordedQuotaFailure": {
+      "pullRequest": 12,
+      "runId": 47356965030,
+      "status": "completed",
+      "conclusion": "failure",
+      "cause": "Actions artifact quota exhaustion"
+    }
+  },
+  "completionTrigger": {
+    "watcher": "/workspace/vibereal-ci-watch/watch_ci.py polls one pinned Actions run with authenticated gh CLI, validates run ID and exact commit SHA, and emits one JSON completion record and an exit status.",
+    "wakesManagedConversation": false,
+    "availableCodexAutomation": "create/update schemas expose schedules but no trigger-registration field; no discover_webhook_schema operation is callable in this session.",
+    "currentState": "No open PR and no Actions run for the current checkout head; no event-based PR-to-chat trigger is installed."
+  },
+  "limitations": [
+    "No persistent external runner/controller or GitHub check-status credential is configured to run outside Actions and publish a PR check.",
+    "Linux verification cannot replace same-tree macOS/Windows packaging, GUI/GPU, signing, or device acceptance.",
+    "The watcher returns a result to its caller but cannot resume this managed Codex conversation."
+  ],
+  "evidenceFiles": [
+    "result.json",
+    "commands.json",
+    "source.json",
+    "source-files.json",
+    "go-normal.log",
+    "go-gameplayer.log",
+    "go-race.log",
+    "go-vet.log",
+    "node.log",
+    "behavior-pipe.log",
+    "Python suite logs",
+    "targeted-race.log"
+  ],
+  "afterCollectionSearchFollowup": {
+    "milestone": "CORE-04 contains/hasKey search and latest-tree Linux follow-up",
+    "sourceDate": "2026-12-05",
+    "checks": [
+      {
+        "name": "Go full internal/studio package",
+        "result": "FAIL only in three existing platform artifact fixture groups",
+        "elapsedSeconds": 116.442,
+        "failures": [
+          "TestNativeExportCLIRealExporterAllTargets: missing required macOS template files",
+          "TestNativeReleaseAllTargetsSettingsAndPayload: missing macOS template files and Windows engine VERSIONINFO resources",
+          "TestPrefabExportsCompileAuthoringWithoutChangingSource: missing Windows engine VERSIONINFO resources"
+        ]
+      },
+      {
+        "name": "Go internal/studio excluding those three artifact-bound fixture groups",
+        "result": "PASS",
+        "elapsedSeconds": 104.354
+      },
+      {
+        "name": "Go targeted CORE-04 expression validator",
+        "result": "PASS",
+        "elapsedSeconds": 0.005
+      },
+      {
+        "name": "Go targeted CORE-04 race",
+        "result": "PASS",
+        "elapsedSeconds": 1.043
+      },
+      {
+        "name": "Goja engine-child collection runtime",
+        "result": "PASS",
+        "elapsedSeconds": 0.042
+      },
+      {
+        "name": "Goja engine-child collection runtime race",
+        "result": "PASS",
+        "elapsedSeconds": 1.699
+      },
+      {
+        "name": "Go vet internal/studio and internal/enginechild",
+        "result": "PASS"
+      },
+      {
+        "name": "Node composite behavior suite",
+        "result": "PASS",
+        "tests": 7,
+        "failures": 0,
+        "elapsedSeconds": 0.209
+      },
+      {
+        "name": "Full Node suite",
+        "result": "PASS",
+        "tests": 505,
+        "failures": 0,
+        "elapsedSeconds": 16.185
+      },
+      {
+        "name": "JavaScript syntax and git diff whitespace checks",
+        "result": "PASS"
+      }
+    ],
+    "scope": "Action quota-free host Linux follow-up; Go collection validator and compiled v7 runtime are verified. The full 23-command QA-02 runner was not rerun after this change.",
+    "limitations": [
+      "The full Go package still reports only stale macOS/Windows artifact fixture groups; same-tree artifacts must be generated from the current development sources.",
+      "Native editor signatures and AI schemas do not expose contains/hasKey.",
+      "No macOS/Windows builds, GUI/GPU, or device acceptance was run."
+    ]
+  },
+  "afterCollectionSortFollowup": {
+    "milestone": "CORE-04 deterministic primitive-array sort",
+    "checks": [
+      {
+        "name": "Go validator sort/search tests",
+        "result": "PASS",
+        "elapsedSeconds": 0.007
+      },
+      {
+        "name": "Goja compiled-v7 collection runtime",
+        "result": "PASS",
+        "elapsedSeconds": 0.04
+      },
+      {
+        "name": "Node composite behavior suite",
+        "result": "PASS",
+        "tests": 8,
+        "failures": 0,
+        "elapsedSeconds": 0.148
+      },
+      {
+        "name": "Full Node suite",
+        "result": "PASS",
+        "tests": 506,
+        "failures": 0,
+        "elapsedSeconds": 9.718
+      },
+      {
+        "name": "Go studio CORE-04 race regressions",
+        "result": "PASS",
+        "elapsedSeconds": 1.046
+      },
+      {
+        "name": "Goja engine-child runtime race",
+        "result": "PASS",
+        "elapsedSeconds": 1.427
+      },
+      {
+        "name": "Go vet for studio and enginechild",
+        "result": "PASS"
+      },
+      {
+        "name": "Go studio package with stale artifact fixture groups excluded",
+        "result": "PASS",
+        "elapsedSeconds": 113.999,
+        "excludedGroups": [
+          "TestNativeExportCLIRealExporterAllTargets",
+          "TestNativeReleaseAllTargetsSettingsAndPayload",
+          "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+        ]
+      },
+      {
+        "name": "JavaScript syntax and diff whitespace",
+        "result": "PASS"
+      },
+      {
+        "name": "Final full Node rerun after UTF-16 ordering edge assertion",
+        "result": "PASS",
+        "tests": 506,
+        "failures": 0,
+        "elapsedSeconds": 9.718
+      }
+    ],
+    "limit": "The full 23-command QA-02 runner was not repeated. Mac/Windows artifact packaging and platform acceptance remain outside this Linux result."
+  },
+  "afterCollectionIterationFollowup": {
+    "milestone": "CORE-04 bounded primitive array iteration",
+    "sourceDate": "2026-12-05",
+    "checks": [
+      {
+        "name": "Go action union/validator",
+        "result": "PASS",
+        "command": "go test ./internal/studio -run TestVersionEightForEachActionRequiresTypedSynchronousBindings -count=1"
+      },
+      {
+        "name": "Go action validator race",
+        "result": "PASS",
+        "elapsedSeconds": 1.018
+      },
+      {
+        "name": "Go gameplayer-tag action validator",
+        "result": "PASS",
+        "elapsedSeconds": 0.006
+      },
+      {
+        "name": "Goja compiled-v7 engine-child runtime",
+        "result": "PASS",
+        "elapsedSeconds": 0.099
+      },
+      {
+        "name": "Goja compiled-v7 engine-child runtime race",
+        "result": "PASS",
+        "elapsedSeconds": 1.169
+      },
+      {
+        "name": "Go vet internal/studio and internal/enginechild",
+        "result": "PASS"
+      },
+      {
+        "name": "Node composite behavior suite",
+        "result": "PASS",
+        "tests": 9,
+        "failures": 0,
+        "elapsedSeconds": 0.135
+      },
+      {
+        "name": "Full Node suite",
+        "result": "PASS",
+        "tests": 507,
+        "failures": 0,
+        "elapsedSeconds": 16.715
+      },
+      {
+        "name": "Go internal/studio package excluding stale platform artifact groups",
+        "result": "PASS",
+        "elapsedSeconds": 107.707,
+        "excludedGroups": [
+          "TestNativeExportCLIRealExporterAllTargets",
+          "TestNativeReleaseAllTargetsSettingsAndPayload",
+          "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+        ]
+      },
+      {
+        "name": "JavaScript syntax checks",
+        "result": "PASS"
+      }
+    ],
+    "scope": "Host-local Linux CPU follow-up; no GitHub Actions artifacts or quota used. The previous full 23-command QA-02 snapshot was not repeated. A direct runtime guard rejects loop-body suspension and flow/lifecycle escapes.",
+    "limitations": [
+      "The three excluded internal/studio groups require current Mac/Windows package fixtures; no fresh cross-platform artifacts were produced.",
+      "Native editor forms and AI catalogs do not yet expose the forEach action.",
+      "macOS/Windows GUI, GPU, and device acceptance were not run.",
+      "The quota-free runner and PR completion watcher cannot wake this managed conversation; external runner/status credentials and a supported conversation trigger remain prerequisites."
+    ]
+  }
+}

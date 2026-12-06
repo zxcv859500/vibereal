@@ -1,0 +1,17 @@
+{
+  "name": "vibereal-studio-dev-tests",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Optional browser test tooling for the Vibereal Studio development source",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "browser:install": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

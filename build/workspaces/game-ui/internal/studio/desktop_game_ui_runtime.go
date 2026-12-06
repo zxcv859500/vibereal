@@ -184,11 +184,17 @@ func (d *desktop) finishRuntimeUI(result taskResult) {
 	}
 	packet, err := enginewire.ParsePacket(result.raw)
 	if err != nil {
+		if d.failSavegameRestoreRun(result.run, "게임 UI 출력 오류 · "+err.Error()) {
+			return
+		}
 		d.stop()
 		d.state("게임 UI 출력 오류 · " + err.Error())
 		return
 	}
 	if packet.Type == "error" {
+		if d.failSavegameRestoreRun(result.run, packet.Message) {
+			return
+		}
 		d.stop()
 		d.state(packet.Message)
 		return
@@ -199,24 +205,37 @@ func (d *desktop) finishRuntimeUI(result taskResult) {
 		var receipt struct{ Status, Message string }
 		_ = json.Unmarshal(packet.Ack, &receipt)
 		if receipt.Status == "failed" {
+			if d.failSavegameRestoreRun(result.run, "게임 UI 행동 실패 · "+receipt.Message) {
+				return
+			}
 			d.stop()
 			d.state("게임 UI 행동 실패 · " + receipt.Message)
 		}
 		return
 	}
 	var frame struct {
-		Portal   *Portal
-		Visit    json.RawMessage
-		PlayTime float64
-		UI       struct {
+		Portal           *Portal
+		Visit            json.RawMessage
+		PlayTime         float64
+		Registry         *enginewire.ActorRegistrySnapshot
+		VisitEpoch       string
+		ResourceRevision uint64
+		UI               struct {
 			Phase      string
 			Transition *struct{ Intent string }
 		}
 	}
 	if err := json.Unmarshal(packet.Frame, &frame); err != nil {
+		if d.failSavegameRestoreRun(result.run, "게임 UI 프레임을 읽을 수 없습니다.") {
+			return
+		}
 		d.stop()
 		d.state("게임 UI 프레임을 읽을 수 없습니다.")
 		return
+	}
+	if frame.Registry != nil {
+		boundary := enginewire.CaptureBoundary{VisitEpoch: v.epoch, ResourceRevision: v.revision, Session: frame.Registry.Session, LevelID: frame.Registry.LevelID, Revision: frame.Registry.Revision, NextGeneration: frame.Registry.NextGeneration}
+		v.lastBoundary = &boundary
 	}
 	d.runtimeUIPhase = frame.UI.Phase
 	if frame.UI.Transition != nil && frame.UI.Transition.Intent != "portal" {
@@ -235,7 +254,18 @@ func (d *desktop) finishRuntimeUI(result taskResult) {
 		d.finish(taskResult{kind: "portal", run: result.run, portal: frame.Portal, visit: frame.Visit, playTime: frame.PlayTime})
 		return
 	}
-	d.send(result.raw)
+	outgoing := result.raw
+	if requestID := d.noteSavegameRestoreHostFrame(result.run, frame.VisitEpoch, frame.ResourceRevision); requestID != "" {
+		annotated, err := savegameRestoreFramePacket(outgoing, requestID)
+		if err != nil {
+			if d.failSavegameRestoreRun(result.run, err.Error()) {
+				return
+			}
+		} else {
+			outgoing = annotated
+		}
+	}
+	d.send(outgoing)
 }
 
 func (d *desktop) resetRuntimeUI(intent string) error {

@@ -1,0 +1,51 @@
+{
+  "task": "AI-03 web preview milestone",
+  "date_utc": "2026-12-06",
+  "base_commit": "5f5e69c96e3906fc36c9cda3c69aa24233d92acd",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "Linux"
+  },
+  "verification": [
+    {
+      "command": "node --test build/workspaces/game-ui/tests/ai-preview.test.cjs",
+      "result": "passed",
+      "tests": 6
+    },
+    {
+      "command": "node --check build/workspaces/game-ui/web/ai_preview.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check build/workspaces/game-ui/web/editor.js",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "behavior": [
+    "Validates the candidate scene and the save-size bound before preview.",
+    "Shows a semantic before/after change list before applying the AI result.",
+    "Only explicit apply adds one snapshot to undo history; discard and Escape leave the scene unchanged.",
+    "Rechecks scene revision, edit mode, and cross-window storage conflict after preview before applying.",
+    "Caps displayed rows at 40 changes plus an omitted-count row; model geometry bytes are not printed."
+  ],
+  "limitations": [
+    "MacOS and Windows native editors still commit plan results immediately; staged host protocol and native confirmation UI are not implemented, so AI-03 is not complete across platforms.",
+    "No live OpenAI or Ollama request was made; preview/diff logic uses fixtures.",
+    "No macOS/Windows GUI, GPU, native build, or user acceptance was run."
+  ],
+  "actions_ci": "Not invoked; quota-free local checks only.",
+  "source_sha256": {
+    "build/workspaces/game-ui/web/ai_preview.js": "21bcce4b14071e01e4503a94887eb441d669f65005c11938aad028f3d29c1247",
+    "build/workspaces/game-ui/web/editor.js": "9418492179d4993b4021c13eea93e4a41441129887c1d98c6617853735d54562",
+    "build/workspaces/game-ui/web/index.html": "ffc7160f5da19d9a4bfaa58e2d6d8cee0f07e0c6e5092bc06e0c9d9323573130",
+    "build/workspaces/game-ui/web/editor.css": "7a5fb3fa90d6f4412bf69463ac8896938a8a2c6724dbac4a73976d230d929254",
+    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "533f5fd4e2a14cf9446a0c3d2ee39e9f7ce51cbc9fe7047240dbddbeed4cc0a7",
+    "docs/ROADMAP.ko.md": "185faed04bda01060f6bb8d8308ff00d1e0f7e45494914b7029c3720cf93b790",
+    "docs/REMAINING-WORK.ko.md": "f0c654178b416ec51e5716fec68d19287dc8ca4fe10362dfe31deacddbfce78a"
+  },
+  "log": "targeted-test.log"
+}

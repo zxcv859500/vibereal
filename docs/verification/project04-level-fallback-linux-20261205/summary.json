@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-05",
+  "result": "PASS",
+  "checkout": {
+    "head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workspace": "build/workspaces/game-ui",
+    "working_tree_note": "The checkout had pre-existing unrelated modifications; this evidence identifies the tested source files by SHA-256."
+  },
+  "scope": "Linux host-side savegame migration candidate preparation for deleted-level fallback IDs",
+  "implementation": {
+    "runtime": "web/runtime/checkpoint_bundle.js",
+    "runtime_sha256": "44fd2ce141b2d96b59be0ef5d4a9aa0d813f204483e65cbfb95f3287fb12462b",
+    "test": "internal/studio/savegame_world_checkpoint_goja_test.go",
+    "test_sha256": "0575a7033424e8ac8ffa4f811a16e7eb4c3915f2154cebc1da895a62e558e3db",
+    "behavior": [
+      "Applies versioned levelFallbacks throughout checkpoint metadata, identity registry/history, simulation, physics, behavior, and optional UI data.",
+      "Rebinds active and visited level catalog fingerprints to the current basis and retains existing strict identity/source compatibility validation.",
+      "Preserves stable actor IDs; incompatible actor/source references continue to fail candidate preparation."
+    ]
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^(TestSavegameWorldCheckpointActualCompiledGojaUI|TestSavegameWorldCheckpointMigrationActualCompiledGoja|TestSavegameWorldCheckpointMigrationFallbackLevelActualCompiledGoja)$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 3.979,
+      "details": "Actual compiled v1 checkpoint migration passed for unchanged and fallback level IDs; the fallback world candidate passed Goja, engine-child, and supervised fresh-host checks. UI fallback preserved the restored phase, level-start counter, and bound HUD value in Goja."
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^(TestSavegameWorldCheckpointActualCompiledGojaUI|TestSavegameWorldCheckpointMigrationActualCompiledGoja|TestSavegameWorldCheckpointMigrationFallbackLevelActualCompiledGoja)$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 38.569
+    },
+    {
+      "command": "node --check web/runtime/checkpoint_bundle.js && git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "execution": {
+    "environment": "Linux",
+    "github_actions_artifacts_used": false,
+    "docker_container_used": false,
+    "go_cache": "/dev/shm/vibereal-enginehost-repro-cache"
+  },
+  "not_verified": [
+    "Migration-table authoring UI",
+    "Packaged player shutdown/restart and end-user slot flow",
+    "macOS or Windows builds and GUI behavior",
+    "Metal/OpenGL/D3D GPU resource replacement or real display acceptance"
+  ]
+}

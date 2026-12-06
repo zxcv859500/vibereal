@@ -2,6 +2,8 @@
 #import "WorkspaceChrome.h"
 #import "ExpressionEditor.h"
 #import "FunctionEditor.h"
+#import "BehaviorValidation.h"
+#import "ActionTree.h"
 
 static NSDictionary *field(NSString *key, NSString *label, NSString *type) {
     return @{@"key":key,@"label":label,@"type":type};
@@ -14,7 +16,30 @@ static NSArray *catalogChoices(NSArray *catalog) {
     for (NSDictionary *item in catalog) [out addObject:@{@"value":item[@"id"],@"label":item[@"label"] ?: item[@"id"]}];
     return out;
 }
+static BOOL isCompositeType(NSString *type) { return [@[@"array", @"map", @"record"] containsObject:type]; }
+static NSString *jsonText(id value) {
+    if (![NSJSONSerialization isValidJSONObject:value]) return @"";
+    NSData *data=[NSJSONSerialization dataWithJSONObject:value options:NSJSONWritingPrettyPrinted error:nil];
+    return data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"";
+}
+static NSDictionary *collectionDescriptor(NSString *type, NSString *leaf) {
+    NSDictionary *child=@{@"kind":leaf};
+    NSDictionary *root=[type isEqual:@"array"]?@{@"kind":type,@"items":child}:
+        [type isEqual:@"map"]?@{@"kind":type,@"values":child}:
+        @{@"kind":@"record",@"fields":@[@{@"name":@"value",@"type":@{@"kind":@"string"}}]};
+    return @{@"version":@1,@"root":root};
+}
+static NSString *collectionLeaf(NSDictionary *descriptor, NSString *type) {
+    if(![@[@"array",@"map"] containsObject:type])return nil;
+    NSDictionary *root=[descriptor[@"root"] isKindOfClass:NSDictionary.class]?descriptor[@"root"]:@{};
+    NSDictionary *child=[root[[type isEqual:@"array"]?@"items":@"values"] isKindOfClass:NSDictionary.class]?root[[type isEqual:@"array"]?@"items":@"values"]:@{};
+    NSString *kind=child[@"kind"];
+    return [@[@"boolean",@"number",@"string"] containsObject:kind]?kind:nil;
+}
 static NSString *variableTypeLabel(NSDictionary *catalog, NSString *type) {
+    if([type isEqual:@"array"])return @"배열";
+    if([type isEqual:@"map"])return @"맵";
+    if([type isEqual:@"record"])return @"레코드";
     for(NSDictionary *option in catalog[@"variableTypes"])
         if([option[@"value"] isEqual:type])return option[@"label"] ?: type;
     return type ?: @"확인 필요";
@@ -44,17 +69,44 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
 }
 - (void)rebuild {
     [_form removeFromSuperview];
+    NSMutableArray *typeOptions=[_catalog[@"variableTypes"] mutableCopy] ?: [NSMutableArray array];
+    if (![typeOptions filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item, NSDictionary *bindings){return [item[@"value"] isEqual:@"array"];}]].count)
+        [typeOptions addObject:@{@"value":@"array",@"label":@"배열"}];
+    if (![typeOptions filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item, NSDictionary *bindings){return [item[@"value"] isEqual:@"map"];}]].count)
+        [typeOptions addObject:@{@"value":@"map",@"label":@"맵"}];
+    if (![typeOptions filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *item, NSDictionary *bindings){return [item[@"value"] isEqual:@"record"];}]].count)
+        [typeOptions addObject:@{@"value":@"record",@"label":@"레코드"}];
     NSMutableArray *fields=[NSMutableArray arrayWithObjects:field(@"name",@"이름",@"string"),
-        choiceField(@"scope",@"범위",_catalog[@"variableScopes"]),choiceField(@"type",@"자료형",_catalog[@"variableTypes"]),nil];
+        choiceField(@"scope",@"범위",_catalog[@"variableScopes"]),choiceField(@"type",@"자료형",typeOptions),nil];
     if ([_variable[@"scope"] isEqual:@"game"])
         [fields addObject:@{@"key":@"id",@"label":@"공유 식별자 (ID)",@"type":@"string",@"maxLength":@64}];
     if ([_variable[@"scope"] isEqual:@"entity"]) [fields addObject:field(@"owner",@"소유 액터",@"actor")];
     NSString *type=_variable[@"type"];
-    NSMutableDictionary *initial=[field(@"initial",@"초기값",[type isEqual:@"actor"]?@"actorInitial":type) mutableCopy];
-    if ([type isEqual:@"number"]) { initial[@"min"]=@(-1e6);initial[@"max"]=@(1e6); }
-    if ([type isEqual:@"string"]) initial[@"maxLength"]=@160;
-    [fields addObject:initial];
     NSMutableDictionary *values=[_variable mutableCopy];
+    if (isCompositeType(type)) {
+        NSDictionary *descriptor=[_variable[@"typeSchema"] isKindOfClass:NSDictionary.class]?_variable[@"typeSchema"]:collectionDescriptor(type,@"number");
+        NSString *leaf=collectionLeaf(descriptor,type);
+        if (leaf) {
+            NSArray *leafOptions=@[@{@"value":@"boolean",@"label":@"참/거짓"},@{@"value":@"number",@"label":@"숫자"},@{@"value":@"string",@"label":@"문자열"}];
+            [fields addObject:choiceField(@"leafType",@"원소·값 자료형",leafOptions)];
+            values[@"leafType"]=leaf;
+        }
+        NSMutableDictionary *descriptorField=[field(@"typeSchemaText",@"타입 구조(JSON · 중첩/레코드)",@"lines") mutableCopy];
+        descriptorField[@"maxLength"]=@(16*1024);
+        [fields addObject:descriptorField];
+        values[@"typeSchemaText"]=jsonText(descriptor);
+        NSMutableDictionary *initialJSON=[field(@"initialJSON",@"초기값(JSON)",@"lines") mutableCopy];
+        initialJSON[@"maxLength"]=@(256*1024);
+        [fields addObject:initialJSON];
+        id defaultInitial=[type isEqual:@"array"]?@[]:@{};
+        if([type isEqual:@"record"])defaultInitial=@{@"value":@""};
+        values[@"initialJSON"]=jsonText(_variable[@"initial"] ?: defaultInitial);
+    } else {
+        NSMutableDictionary *initial=[field(@"initial",@"초기값",[type isEqual:@"actor"]?@"actorInitial":type) mutableCopy];
+        if ([type isEqual:@"number"]) { initial[@"min"]=@(-1e6);initial[@"max"]=@1e6; }
+        if ([type isEqual:@"string"]) initial[@"maxLength"]=@160;
+        [fields addObject:initial];
+    }
     if ([type isEqual:@"string"]) {
         [fields addObject:field(@"states",@"허용 상태 · 한 줄씩",@"lines")];
         values[@"states"]=_variable[@"states"] ?: [_variable[@"options"] componentsJoinedByString:@"\n"] ?: @"";
@@ -84,7 +136,15 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
     NSString *oldType=_variable[@"type"];
     [_variable addEntriesFromDictionary:values];
     if (![oldType isEqual:_variable[@"type"]]) {
-        _variable[@"initial"]=[_variable[@"type"] isEqual:@"actor"] ? NSNull.null : [_variable[@"type"] isEqual:@"boolean"] ? @NO : [_variable[@"type"] isEqual:@"number"] ? @0 : @"";
+        NSString *nextType=_variable[@"type"];
+        if (isCompositeType(nextType)) {
+            NSString *leaf=values[@"leafType"] ?: @"number";
+            _variable[@"typeSchema"]=collectionDescriptor(nextType,leaf);
+            _variable[@"initial"]=[nextType isEqual:@"array"]?@[]:[nextType isEqual:@"record"]?@{@"value":@""}:@{};
+        } else {
+            _variable[@"initial"]=[nextType isEqual:@"actor"] ? NSNull.null : [nextType isEqual:@"boolean"] ? @NO : [nextType isEqual:@"number"] ? @0 : @"";
+            [_variable removeObjectForKey:@"typeSchema"];
+        }
         [_variable removeObjectForKey:@"options"];
         [_variable removeObjectForKey:@"states"];
     }
@@ -98,6 +158,30 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
     value[@"name"]=name;
     if (![value[@"scope"] isEqual:@"entity"]) [value removeObjectForKey:@"owner"];
     [value removeObjectForKey:@"options"];
+    if (isCompositeType(value[@"type"])) {
+        NSDictionary *descriptor=[value[@"typeSchema"] isKindOfClass:NSDictionary.class]?value[@"typeSchema"]:collectionDescriptor(value[@"type"],@"number");
+        NSString *schemaText=values[@"typeSchemaText"];
+        BOOL descriptorEdited=[schemaText isKindOfClass:NSString.class] && ![schemaText isEqual:jsonText(descriptor)];
+        if(descriptorEdited) {
+            NSData *schemaData=[schemaText dataUsingEncoding:NSUTF8StringEncoding];
+            id parsed=schemaData?[NSJSONSerialization JSONObjectWithData:schemaData options:NSJSONReadingFragmentsAllowed error:nil]:nil;
+            if(![parsed isKindOfClass:NSDictionary.class]){if(error)*error=@"타입 구조 JSON을 확인하세요.";return nil;}
+            descriptor=parsed;
+        } else if(values[@"leafType"] && ![values[@"leafType"] isEqual:collectionLeaf(descriptor,value[@"type"])]) {
+            descriptor=collectionDescriptor(value[@"type"],values[@"leafType"]);
+        }
+        NSDictionary *root=[descriptor[@"root"] isKindOfClass:NSDictionary.class]?descriptor[@"root"]:@{};
+        if (![root[@"kind"] isEqual:value[@"type"]] || ![descriptor[@"version"] isEqual:@1]) { if(error)*error=@"복합 타입 구조의 version과 root.kind를 확인하세요.";return nil; }
+        NSData *initialData=[values[@"initialJSON"] dataUsingEncoding:NSUTF8StringEncoding];
+        id initial=initialData?[NSJSONSerialization JSONObjectWithData:initialData options:NSJSONReadingFragmentsAllowed error:nil]:nil;
+        if (([value[@"type"] isEqual:@"array"] && ![initial isKindOfClass:NSArray.class]) || (![value[@"type"] isEqual:@"array"] && ![initial isKindOfClass:NSDictionary.class])) { if(error)*error=@"배열 초기값은 JSON 배열, 맵·레코드 초기값은 JSON 객체로 입력하세요.";return nil; }
+        value[@"typeSchema"]=descriptor; value[@"initial"]=initial;
+        NSString *compositeError=VRBehaviorCompositeVariableError(value);
+        if(compositeError){if(error)*error=compositeError;return nil;}
+    } else {
+        [value removeObjectForKey:@"typeSchema"];
+    }
+    [value removeObjectForKey:@"leafType"]; [value removeObjectForKey:@"typeSchemaText"]; [value removeObjectForKey:@"initialJSON"];
     if ([value[@"type"] isEqual:@"string"] && [values[@"states"] length]) {
         NSArray *options=[values[@"states"] componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet];
         options=[options filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSString *s,NSDictionary *bindings){return s.length>0;}]];
@@ -231,6 +315,8 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
 @interface VRRuleEditor : VRBehaviorWindow
 @property(nonatomic) NSDictionary *logicContext;
 @property(nonatomic) NSArray *projectFunctions;
+@property(nonatomic) BOOL allowEmptyActions;
+@property(nonatomic) BOOL deferValidation;
 - (instancetype)initWithRule:(NSDictionary *)rule scene:(NSDictionary *)scene levels:(NSArray *)levels
                   variables:(NSArray *)variables signals:(NSArray *)signals catalog:(NSDictionary *)catalog;
 @end
@@ -243,7 +329,10 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
     NSPopUpButton *_event,*_conditions,*_actions;
     VRClauseEditor *_child;
     VRActionTree *_actionTree;
+    BOOL _allowEmptyActions,_deferValidation;
 }
+- (void)setAllowEmptyActions:(BOOL)value {_allowEmptyActions=value;}
+- (void)setDeferValidation:(BOOL)value {_deferValidation=value;}
 - (instancetype)initWithRule:(NSDictionary *)rule scene:(NSDictionary *)scene levels:(NSArray *)levels
                   variables:(NSArray *)variables signals:(NSArray *)signals catalog:(NSDictionary *)catalog {
     if((self=[super initWithTitle:@"규칙 편집" size:NSMakeSize(760,800)])) {
@@ -349,12 +438,12 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
     if(!identity || !event)return nil;
     if(![identity[@"name"] length]){if(error)*error=@"규칙 이름을 입력하세요.";return nil;}
     if(_actionTree)_rule[@"actions"]=VRBehaviorCopy(_actionTree.actions);
-    if(![_rule[@"actions"] count]){if(error)*error=@"행동을 하나 이상 추가하세요.";return nil;}
+    if(!_allowEmptyActions && ![_rule[@"actions"] count]){if(error)*error=@"행동을 하나 이상 추가하세요.";return nil;}
     NSMutableDictionary *value=VRBehaviorCopy(_rule);[value addEntriesFromDictionary:identity];
     NSMutableDictionary *trigger=[event mutableCopy];trigger[@"type"]=_event.selectedItem.representedObject;value[@"event"]=trigger;
     NSMutableDictionary *logic=VRBehaviorCopy(self.logicContext ?: @{@"variables":_variables,@"signals":_signals});logic[@"rules"]=@[value];
-    NSString *issue=VRBehaviorProjectError(logic,_catalog,_scene,self.projectFunctions ?: @[]);
-    if(issue){if(error)*error=issue;return nil;}return value;
+    if(!_deferValidation){NSString *issue=VRBehaviorProjectError(logic,_catalog,_scene,self.projectFunctions ?: @[]);if(issue){if(error)*error=issue;return nil;}}
+    return value;
 }
 @end
 
@@ -374,6 +463,174 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
 - (NSDictionary *)draftWithError:(NSString **)error {
     NSDictionary *value=[_form valuesWithError:error];if(!value)return nil;
     if(![value[@"name"] length]){if(error)*error=@"신호 이름을 입력하세요.";return nil;}return value;
+}
+@end
+
+static NSString *graphID(NSArray *items,NSString *prefix) {
+    NSMutableSet *used=[NSMutableSet set];for(NSDictionary *item in items)if([item[@"id"] isKindOfClass:NSString.class])[used addObject:item[@"id"]];
+    for(NSUInteger n=1;n<100000;n++){NSString *value=[NSString stringWithFormat:@"%@-%lu",prefix,(unsigned long)n];if(value.length<=16 && ![used containsObject:value])return value;}
+    return [NSString stringWithFormat:@"%@-%@",prefix,[[NSUUID.UUID.UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""] substringToIndex:8]];
+}
+static NSArray *graphLeaves(NSDictionary *machine,NSString **error) {
+    NSArray *states=[machine[@"states"] isKindOfClass:NSArray.class]?machine[@"states"]:@[];
+    if(states.count<2 || states.count>64){if(error)*error=@"상태는 2~64개여야 합니다.";return nil;}
+    NSMutableDictionary *byID=[NSMutableDictionary dictionary];NSMutableSet *parents=[NSMutableSet set];
+    for(NSDictionary *state in states){NSString *identifier=state[@"id"];if(![identifier isKindOfClass:NSString.class]||!identifier.length||identifier.length>16||[byID objectForKey:identifier]){if(error)*error=@"상태 ID는 고유한 영문·숫자·밑줄·하이픈 1~16자여야 합니다.";return nil;}byID[identifier]=state;}
+    for(NSDictionary *state in states){NSString *parent=state[@"parentId"] ?: @"";if(parent.length && !byID[parent]){if(error)*error=@"상태 부모를 찾을 수 없습니다.";return nil;}if(parent.length)[parents addObject:parent];}
+    for(NSDictionary *state in states){NSMutableSet *seen=[NSMutableSet set];NSString *identifier=state[@"id"];NSUInteger depth=0;while(identifier.length){if([seen containsObject:identifier]){if(error)*error=@"상태 계층에 순환이 있습니다.";return nil;}[seen addObject:identifier];if(++depth>8){if(error)*error=@"상태 계층은 8단계까지입니다.";return nil;}NSDictionary *entry=byID[identifier];if(!entry){if(error)*error=@"상태 부모를 찾을 수 없습니다.";return nil;}identifier=entry[@"parentId"] ?: @"";}}
+    NSMutableArray *leaves=[NSMutableArray array];for(NSDictionary *state in states)if(![parents containsObject:state[@"id"]])[leaves addObject:state[@"id"]];
+    if(leaves.count<2){if(error)*error=@"상태 머신에는 leaf 상태가 2개 이상 필요합니다.";return nil;}return leaves;
+}
+static BOOL syncGraphVariable(NSMutableDictionary *logic,NSMutableDictionary *machine,NSString **error) {
+    NSArray *leaves=graphLeaves(machine,error);if(!leaves)return NO;NSMutableDictionary *variable=nil;
+    for(NSMutableDictionary *candidate in logic[@"variables"])if([VRVariableReference(candidate) isEqual:machine[@"variable"]]){variable=candidate;break;}
+    if(!variable || ![variable[@"type"] isEqual:@"string"]){if(error)*error=@"상태 머신의 문자열 변수를 선택하세요.";return NO;}
+    NSString *initial=machine[@"initial"];if(![leaves containsObject:initial])initial=leaves.firstObject;
+    machine[@"initial"]=initial;variable[@"initial"]=initial;variable[@"options"]=leaves;return YES;
+}
+
+@interface VRStateDefinitionEditor : VRBehaviorWindow
+- (instancetype)initWithState:(NSDictionary *)state machine:(NSDictionary *)machine logic:(NSDictionary *)logic scene:(NSDictionary *)scene levels:(NSArray *)levels catalog:(NSDictionary *)catalog projectFunctions:(NSArray *)projectFunctions;
+@end
+@implementation VRStateDefinitionEditor {
+    NSDictionary *_machine,*_logic,*_scene,*_catalog;NSArray *_levels,*_projectFunctions;NSMutableDictionary *_state;
+    VRBehaviorForm *_form;VRActionTree *_enter,*_exit;
+}
+- (instancetype)initWithState:(NSDictionary *)state machine:(NSDictionary *)machine logic:(NSDictionary *)logic scene:(NSDictionary *)scene levels:(NSArray *)levels catalog:(NSDictionary *)catalog projectFunctions:(NSArray *)projectFunctions {
+    if((self=[super initWithTitle:@"상태 · 이름과 진입/종료 행동" size:NSMakeSize(820,880)])){
+        _state=VRBehaviorCopy(state);if(!_state[@"onEnter"])_state[@"onEnter"]=[NSMutableArray array];if(!_state[@"onExit"])_state[@"onExit"]=[NSMutableArray array];
+        _machine=machine;_logic=logic;_scene=scene;_levels=levels;_catalog=catalog;_projectFunctions=projectFunctions ?: @[];
+        NSMutableSet *descendants=[NSMutableSet setWithObject:state[@"id"] ?: @""];BOOL changed=YES;while(changed){changed=NO;for(NSDictionary *candidate in machine[@"states"])if([descendants containsObject:candidate[@"parentId"] ?: @""]&&![descendants containsObject:candidate[@"id"]]){[descendants addObject:candidate[@"id"]];changed=YES;}}
+        NSMutableArray *parents=[NSMutableArray arrayWithObject:@{@"value":@"",@"label":@"최상위"}];for(NSDictionary *candidate in machine[@"states"])if(![descendants containsObject:candidate[@"id"]])[parents addObject:@{@"value":candidate[@"id"],@"label":candidate[@"name"] ?: candidate[@"id"]}];
+        NSMutableDictionary *idField=[field(@"id",@"상태 ID",@"string") mutableCopy];idField[@"maxLength"]=@16;idField[@"readOnly"]=@([machine[@"states"] containsObject:state]);
+        NSMutableDictionary *nameField=[field(@"name",@"상태 이름",@"string") mutableCopy];nameField[@"maxLength"]=@80;
+        _form=[[VRBehaviorForm alloc] initWithFields:@[idField,nameField,choiceField(@"parentId",@"부모 상태",parents)] values:state scene:scene levels:levels variables:logic[@"variables"]];[self.body addArrangedSubview:_form];VRFullWidth(_form,self.body);
+        [self.body addArrangedSubview:[NSTextField wrappingLabelWithString:@"진입·종료 행동은 전이 이벤트 값을 사용할 수 있습니다. 전체 그래프를 저장할 때 실제 이벤트 문맥으로 검사합니다."]];
+        _enter=[[VRActionTree alloc] initWithActions:_state[@"onEnter"] levels:levels];_exit=[[VRActionTree alloc] initWithActions:_state[@"onExit"] levels:levels];
+        NSDictionary *(^provider)(NSString **)=^NSDictionary *(NSString **error){return VRBehaviorProjectContext(logic,scene,catalog,nil,@{@"type":@"start"},projectFunctions ?: @[],NO);};_enter.contextProvider=provider;_exit.contextProvider=provider;
+        [self.body addArrangedSubview:[NSTextField labelWithString:@"진입 행동"]];[self.body addArrangedSubview:_enter];VRFullWidth(_enter,self.body);
+        [self.body addArrangedSubview:[NSTextField labelWithString:@"종료 행동"]];[self.body addArrangedSubview:_exit];VRFullWidth(_exit,self.body);
+    }return self;
+}
+- (NSDictionary *)draftWithError:(NSString **)error {
+    NSDictionary *values=[_form valuesWithError:error];if(!values)return nil;NSString *identifier=values[@"id"],*name=values[@"name"];
+    NSCharacterSet *allowed=[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"] invertedSet];
+    if(!identifier.length||identifier.length>16||[identifier rangeOfCharacterFromSet:allowed].location!=NSNotFound){if(error)*error=@"상태 ID는 영문·숫자·밑줄·하이픈 1~16자여야 합니다.";return nil;}
+    if(![name isKindOfClass:NSString.class]||!name.length){if(error)*error=@"상태 이름을 입력하세요.";return nil;}
+    NSMutableDictionary *out=VRBehaviorCopy(_state);[out addEntriesFromDictionary:values];out[@"onEnter"]=_enter.actions;out[@"onExit"]=_exit.actions;return out;
+}
+@end
+
+@interface VRTransitionDefinitionEditor : VRBehaviorWindow
+- (instancetype)initWithTransition:(NSDictionary *)transition machine:(NSDictionary *)machine logic:(NSDictionary *)logic scene:(NSDictionary *)scene levels:(NSArray *)levels catalog:(NSDictionary *)catalog projectFunctions:(NSArray *)projectFunctions;
+@end
+@implementation VRTransitionDefinitionEditor {
+    NSDictionary *_machine,*_logic,*_scene,*_catalog;NSArray *_levels,*_projectFunctions;NSMutableDictionary *_transition;VRBehaviorForm *_form;VRRuleEditor *_behaviorEditor;
+}
+- (instancetype)initWithTransition:(NSDictionary *)transition machine:(NSDictionary *)machine logic:(NSDictionary *)logic scene:(NSDictionary *)scene levels:(NSArray *)levels catalog:(NSDictionary *)catalog projectFunctions:(NSArray *)projectFunctions {
+    if((self=[super initWithTitle:@"상태 전이 · 방향과 동작" size:NSMakeSize(690,450)])){
+        _transition=VRBehaviorCopy(transition);_machine=machine;_logic=logic;_scene=scene;_levels=levels;_catalog=catalog;_projectFunctions=projectFunctions ?: @[];
+        NSMutableArray *from=[NSMutableArray array],*to=[NSMutableArray array];NSString *issue=nil;NSArray *leaves=graphLeaves(machine,&issue) ?: @[];
+        for(NSDictionary *state in machine[@"states"]){NSDictionary *option=@{@"value":state[@"id"],@"label":state[@"name"] ?: state[@"id"]};[from addObject:option];if([leaves containsObject:state[@"id"]])[to addObject:option];}
+        if(!from.count)[from addObject:@{@"value":@"",@"label":@"상태를 추가하세요"}];if(!to.count)[to addObject:@{@"value":@"",@"label":@"leaf 상태를 추가하세요"}];
+        if(_transition[@"from"]&&![from filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"value == %@",_transition[@"from"]]].count)[from addObject:@{@"value":_transition[@"from"],@"label":[@"확인 필요 · " stringByAppendingString:_transition[@"from"]]}];
+        if(_transition[@"to"]&&![to filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"value == %@",_transition[@"to"]]].count)[to addObject:@{@"value":_transition[@"to"],@"label":[@"확인 필요 · " stringByAppendingString:_transition[@"to"]]}];
+        NSMutableDictionary *idField=[field(@"id",@"전이 ID",@"string") mutableCopy];idField[@"maxLength"]=@16;idField[@"readOnly"]=@YES;
+        NSMutableDictionary *nameField=[field(@"name",@"전이 이름",@"string") mutableCopy];nameField[@"maxLength"]=@80;
+        NSMutableArray *fields=[NSMutableArray arrayWithObjects:idField,nameField,choiceField(@"from",@"시작 상태",from),choiceField(@"to",@"도착 leaf 상태",to),field(@"priority",@"우선순위",@"number"),nil];
+        _form=[[VRBehaviorForm alloc] initWithFields:fields values:transition scene:scene levels:levels variables:logic[@"variables"]];[self.body addArrangedSubview:_form];VRFullWidth(_form,self.body);
+        [self.body addArrangedSubview:[NSTextField wrappingLabelWithString:@"조건·이벤트·행동은 별도 편집 창에서 구성합니다. 우선순위가 높은 전이를 먼저 평가하고 동점은 작성 순서입니다."]];
+        [self.body addArrangedSubview:VRBehaviorButton(@"이벤트 · 조건 · 행동 편집…",self,@selector(editBehavior:))];
+    }return self;
+}
+- (void)editBehavior:(id)sender {
+    NSString *error;NSDictionary *current=[_form draftValuesWithError:&error];if(!current){[self showError:error];return;}
+    NSMutableDictionary *rule=[@{@"id":_transition[@"id"],@"name":current[@"name"] ?: _transition[@"name"] ?: @"새 전이",@"once":@NO,@"event":_transition[@"event"] ?: @{@"type":@"start"},@"conditions":_transition[@"conditions"] ?: @[],@"actions":_transition[@"actions"] ?: @[]} mutableCopy];
+    NSArray *variables=[(_logic[@"variables"] ?: @[]) arrayByAddingObjectsFromArray:_scene[@"prefabExternalVariables"] ?: @[]];NSArray *signals=[(_logic[@"signals"] ?: @[]) arrayByAddingObjectsFromArray:_scene[@"prefabExternalSignals"] ?: @[]];
+    _behaviorEditor=[[VRRuleEditor alloc] initWithRule:rule scene:_scene levels:_levels variables:variables signals:signals catalog:_catalog];_behaviorEditor.window.title=@"전이 이벤트 · 조건 · 행동";_behaviorEditor.allowEmptyActions=YES;_behaviorEditor.deferValidation=YES;_behaviorEditor.projectFunctions=_projectFunctions;_behaviorEditor.logicContext=_logic;
+    __weak VRTransitionDefinitionEditor *weak=self;_behaviorEditor.submit=^NSString *(NSDictionary *value){VRTransitionDefinitionEditor *self=weak;if(!self)return @"전이 편집기가 닫혔습니다.";for(NSString *key in @[@"event",@"conditions",@"actions"] )self->_transition[key]=VRBehaviorCopy(value[key] ?: @[]);self->_transition[@"name"]=value[@"name"];[self->_behaviorEditor finish];return nil;};
+    [self.window beginSheet:_behaviorEditor.window completionHandler:nil];
+}
+- (NSDictionary *)draftWithError:(NSString **)error {
+    NSDictionary *values=[_form valuesWithError:error];if(!values)return nil;id priority=values[@"priority"];
+    if(![priority isKindOfClass:NSNumber.class]||floor([priority doubleValue])!=[priority doubleValue]||[priority integerValue]<0||[priority integerValue]>32767){if(error)*error=@"우선순위는 0~32767 정수여야 합니다.";return nil;}
+    NSMutableDictionary *out=VRBehaviorCopy(_transition);[out addEntriesFromDictionary:values];out[@"priority"]=@([priority integerValue]);
+    if(![out[@"name"] isKindOfClass:NSString.class]||![out[@"name"] length]){if(error)*error=@"전이 이름을 입력하세요.";return nil;}
+    if(!out[@"event"])out[@"event"]=@{@"type":@"start"};if(!out[@"conditions"])out[@"conditions"]=@[];if(!out[@"actions"])out[@"actions"]=@[];return out;
+}
+@end
+
+@interface VRStateMachineEditor : VRBehaviorWindow
+- (instancetype)initWithMachine:(NSDictionary *)machine logic:(NSDictionary *)logic adding:(BOOL)adding scene:(NSDictionary *)scene levels:(NSArray *)levels catalog:(NSDictionary *)catalog projectFunctions:(NSArray *)projectFunctions;
+@end
+@implementation VRStateMachineEditor {
+    NSMutableDictionary *_logic,*_machine;BOOL _adding;NSDictionary *_scene,*_catalog;NSArray *_levels,*_projectFunctions;
+    NSSegmentedControl *_tabs;NSPopUpButton *_list;NSTextField *_detail;VRBehaviorForm *_form;VRBehaviorWindow *_child;
+}
+- (instancetype)initWithMachine:(NSDictionary *)machine logic:(NSDictionary *)logic adding:(BOOL)adding scene:(NSDictionary *)scene levels:(NSArray *)levels catalog:(NSDictionary *)catalog projectFunctions:(NSArray *)projectFunctions {
+    if((self=[super initWithTitle:@"상태 머신 · 계층 그래프" size:NSMakeSize(780,720)])){
+        _machine=VRBehaviorCopy(machine);_logic=VRBehaviorCopy(logic);_adding=adding;_scene=scene;_levels=levels;_catalog=catalog;_projectFunctions=projectFunctions ?: @[];
+        _tabs=[NSSegmentedControl segmentedControlWithLabels:@[@"상태",@"전이"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(refresh:)];_tabs.selectedSegment=0;_tabs.identifier=@"state-machine-graph-tabs";[self.body addArrangedSubview:_tabs];
+        [self rebuildMachineForm];_list=[NSPopUpButton new];_list.identifier=@"state-machine-graph-list";_list.target=self;_list.action=@selector(select:);[self.body addArrangedSubview:_list];VRFullWidth(_list,self.body);
+        [self.body addArrangedSubview:buttonRow(self,@[@"추가",@"편집",@"삭제"],@[@"add:",@"edit:",@"remove:"])];
+        _detail=[NSTextField wrappingLabelWithString:@""];_detail.font=[NSFont systemFontOfSize:12];[self.body addArrangedSubview:_detail];VRFullWidth(_detail,self.body);[self refresh:nil];
+    }return self;
+}
+- (NSArray *)rows {NSString *key=_tabs.selectedSegment==0?@"states":@"transitions";if(!_machine[key])_machine[key]=[NSMutableArray array];return _machine[key];}
+- (void)rebuildMachineForm {
+    [_form removeFromSuperview];NSMutableArray *variables=[NSMutableArray array];
+    for(NSDictionary *variable in _logic[@"variables"])if([variable[@"type"] isEqual:@"string"]&&!variable[@"typeSchema"]){BOOL used=NO;for(NSDictionary *other in _logic[@"stateMachines"] ?: @[])if(![other[@"id"] isEqual:_machine[@"id"]]&&[other[@"variable"] isEqual:VRVariableReference(variable)])used=YES;if(!used||[VRVariableReference(variable) isEqual:_machine[@"variable"]])[variables addObject:@{@"value":VRVariableReference(variable),@"label":[NSString stringWithFormat:@"%@ · %@",variable[@"name"] ?: variable[@"id"],VRVariableReference(variable)]}];}
+        NSArray *leaves=graphLeaves(_machine,nil);NSMutableArray *initialIDs=[NSMutableArray array];if(leaves)[initialIDs addObjectsFromArray:leaves];else for(NSDictionary *state in _machine[@"states"])[initialIDs addObject:state[@"id"] ?: @""];
+    NSMutableArray *initials=[NSMutableArray array];for(NSString *leaf in initialIDs){NSDictionary *state=nil;for(NSDictionary *candidate in _machine[@"states"])if([candidate[@"id"] isEqual:leaf]){state=candidate;break;}[initials addObject:@{@"value":leaf,@"label":state[@"name"] ?: leaf}];}
+    if(![initialIDs containsObject:_machine[@"initial"]])_machine[@"initial"]=initialIDs.firstObject ?: @"";
+    NSMutableDictionary *idField=[field(@"id",@"상태 머신 ID",@"string") mutableCopy];idField[@"maxLength"]=@16;idField[@"readOnly"]=@(!_adding);
+    NSMutableDictionary *nameField=[field(@"name",@"이름",@"string") mutableCopy];nameField[@"maxLength"]=@80;
+    _form=[[VRBehaviorForm alloc] initWithFields:@[idField,nameField,choiceField(@"variable",@"문자열 상태 변수",variables),choiceField(@"initial",@"초기 leaf 상태",initials)] values:_machine scene:_scene levels:_levels variables:_logic[@"variables"]];
+    [self.body insertArrangedSubview:_form atIndex:0];VRFullWidth(_form,self.body);
+}
+- (void)refresh:(id)sender {
+    NSInteger selected=_list.indexOfSelectedItem;[_list removeAllItems];NSUInteger index=0;
+    for(NSDictionary *row in self.rows){NSString *title;
+        if(_tabs.selectedSegment==0){NSUInteger depth=0;NSString *parent=row[@"parentId"];while(parent.length&&depth<8){depth++;NSDictionary *found=nil;for(NSDictionary *candidate in _machine[@"states"])if([candidate[@"id"] isEqual:parent]){found=candidate;break;}parent=found[@"parentId"];}title=[NSString stringWithFormat:@"%@%@ · %@",[ @"        " substringToIndex:MIN(depth*2,8)],row[@"name"] ?: row[@"id"],row[@"id"]];}
+        else title=[NSString stringWithFormat:@"%@ · %@ → %@ · 우선순위 %@",row[@"name"] ?: row[@"id"],row[@"from"] ?: @"?",row[@"to"] ?: @"?",row[@"priority"] ?: @0];
+        [_list addItemWithTitle:title];if(index++==(NSUInteger)MAX(0,selected))[_list selectItemAtIndex:(NSInteger)index-1];
+    }
+    [self select:nil];
+}
+- (void)select:(id)sender {
+    NSInteger index=_list.indexOfSelectedItem;NSArray *rows=self.rows;if(index<0||index>=rows.count){_detail.stringValue=_tabs.selectedSegment==0?@"상태는 최대 64개입니다. 부모 상태를 선택해 깊이 8까지 계층을 작성합니다.":@"전이는 최대 128개입니다. 이벤트·조건·행동과 우선순위를 구성합니다.";return;}
+    NSDictionary *row=rows[index];if(_tabs.selectedSegment==0)_detail.stringValue=[NSString stringWithFormat:@"parentId: %@\n진입 행동 %lu개 · 종료 행동 %lu개",row[@"parentId"] ?: @"",(unsigned long)[row[@"onEnter"] count],(unsigned long)[row[@"onExit"] count]];
+    else _detail.stringValue=[NSString stringWithFormat:@"이벤트: %@\n조건 %lu개 · 행동 %lu개 · 우선순위 %@",row[@"event"][@"type"] ?: @"확인 필요",(unsigned long)[row[@"conditions"] count],(unsigned long)[row[@"actions"] count],row[@"priority"] ?: @0];
+}
+- (void)openRow:(BOOL)add {
+    NSMutableArray *rows=(NSMutableArray *)self.rows;NSInteger index=add?(NSInteger)rows.count:_list.indexOfSelectedItem;if(index<0||(!add&&index>=rows.count))return;
+    BOOL state=_tabs.selectedSegment==0;if(add&&rows.count>=(state?64:128)){[self showError:state?@"상태는 64개까지입니다.":@"전이는 128개까지입니다."];return;}
+    NSMutableDictionary *value;
+    if(state)value=add?[@{@"id":graphID(rows,@"state"),@"name":@"새 상태",@"parentId":@"",@"onEnter":@[],@"onExit":@[]} mutableCopy]:VRBehaviorCopy(rows[index]);
+    else {NSArray *leaves=graphLeaves(_machine,nil);NSString *initial=_machine[@"initial"] ?: leaves.firstObject ?: @"";value=add?[@{@"id":graphID(rows,@"transition"),@"name":@"새 전이",@"from":initial,@"to":initial,@"priority":@0,@"event":@{@"type":@"start"},@"conditions":@[],@"actions":@[]} mutableCopy]:VRBehaviorCopy(rows[index]);}
+    if(state)_child=[[VRStateDefinitionEditor alloc] initWithState:value machine:_machine logic:_logic scene:_scene levels:_levels catalog:_catalog projectFunctions:_projectFunctions];
+    else _child=[[VRTransitionDefinitionEditor alloc] initWithTransition:value machine:_machine logic:_logic scene:_scene levels:_levels catalog:_catalog projectFunctions:_projectFunctions];
+    __weak VRStateMachineEditor *weak=self;_child.submit=^NSString *(NSDictionary *out){VRStateMachineEditor *self=weak;if(!self)return @"상태 그래프 편집기가 닫혔습니다.";
+        if(state){for(NSUInteger i=0;i<rows.count;i++)if((add||i!=(NSUInteger)index)&&[rows[i][@"id"] isEqual:out[@"id"]])return @"상태 ID가 이미 있습니다.";}
+        if(add)[rows addObject:VRBehaviorCopy(out)];else rows[index]=VRBehaviorCopy(out);[self rebuildMachineForm];[self refresh:nil];[self->_child finish];return nil;};
+    [self.window beginSheet:_child.window completionHandler:nil];
+}
+- (void)add:(id)sender {[self openRow:YES];}
+- (void)edit:(id)sender {[self openRow:NO];}
+- (void)remove:(id)sender {
+    NSInteger index=_list.indexOfSelectedItem;NSMutableArray *rows=(NSMutableArray *)self.rows;if(index<0||index>=rows.count)return;NSDictionary *row=rows[index];
+    if(_tabs.selectedSegment==0){NSString *identifier=row[@"id"];for(NSDictionary *state in _machine[@"states"])if([state[@"parentId"] isEqual:identifier]){[self showError:@"자식 상태를 먼저 이동하거나 삭제하세요."];return;}for(NSDictionary *edge in _machine[@"transitions"])if([edge[@"from"] isEqual:identifier]||[edge[@"to"] isEqual:identifier]){[self showError:@"이 상태를 참조하는 전이를 먼저 삭제하거나 수정하세요."];return;}}
+    [rows removeObjectAtIndex:index];[self rebuildMachineForm];[self refresh:nil];
+}
+- (NSDictionary *)draftWithError:(NSString **)error {
+    NSDictionary *values=[_form valuesWithError:error];if(!values)return nil;[_machine addEntriesFromDictionary:values];
+    NSCharacterSet *allowed=[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"] invertedSet];NSString *identifier=_machine[@"id"];
+    if(!identifier.length||identifier.length>16||[identifier rangeOfCharacterFromSet:allowed].location!=NSNotFound){if(error)*error=@"상태 머신 ID는 영문·숫자·밑줄·하이픈 1~16자여야 합니다.";return nil;}
+    if(!syncGraphVariable(_logic,_machine,error))return nil;
+    NSMutableArray *charts=[_logic[@"stateMachines"] mutableCopy] ?: [NSMutableArray array];BOOL found=NO;for(NSUInteger i=0;i<charts.count;i++)if([charts[i][@"id"] isEqual:_machine[@"id"]]){charts[i]=VRBehaviorCopy(_machine);found=YES;}if(!found)[charts addObject:VRBehaviorCopy(_machine)];
+    _logic[@"version"]=@(MAX(9,[_logic[@"version"] integerValue]));_logic[@"stateMachines"]=charts;if(!_logic[@"signals"])_logic[@"signals"]=[NSMutableArray array];if(!_logic[@"functions"])_logic[@"functions"]=[NSMutableArray array];if(!_logic[@"rules"])_logic[@"rules"]=[NSMutableArray array];
+    NSString *issue=VRBehaviorProjectError(_logic,_catalog,_scene,_projectFunctions);if(issue){if(error)*error=issue;return nil;}
+    return @{@"logic":_logic,@"machine":_machine};
 }
 @end
 
@@ -404,7 +661,8 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
         _logic=VRBehaviorCopy(scene[@"logic"] ?: @{@"version":@1,@"variables":@[],@"rules":@[]});
         _intro=[NSTextField wrappingLabelWithString:
             @"변수와 규칙을 코드 없이 구성합니다. 이 창은 현재 레벨의 행동을 편집합니다. 게임 변수 정의는 해당 변수를 선언한 모든 레벨에 함께 적용됩니다. 사용자 행동 모드는 기존 수정·가시·관문의 자동 동작을 끕니다. 레벨 이동과 승패도 행동으로 지정하세요. 변경은 호스트가 검증한 뒤 적용합니다."];[self.body addArrangedSubview:_intro];
-        NSArray *tabs=[catalog[@"version"] integerValue]>=3?@[@"변수",@"규칙",@"신호",@"함수"]:catalog[@"expressions"]?@[@"변수",@"규칙",@"신호"]:@[@"변수",@"규칙"];
+        NSMutableArray *tabs=[([catalog[@"version"] integerValue]>=3?@[@"변수",@"규칙",@"신호",@"함수"]:catalog[@"expressions"]?@[@"변수",@"규칙",@"신호"]:@[@"변수",@"규칙"]) mutableCopy];
+        if([catalog[@"projectFormat"] integerValue]>=13)[tabs addObject:@"상태 머신"];
         _tabs=[NSSegmentedControl segmentedControlWithLabels:tabs trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(refresh:)];
         _tabs.selectedSegment=0;_tabs.identifier=@"logic-tabs";[self.body addArrangedSubview:_tabs];
         _functionScope=[NSSegmentedControl segmentedControlWithLabels:@[@"현재 레벨",@"프로젝트 공용"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(refresh:)];_functionScope.selectedSegment=0;_functionScope.identifier=@"function-scope";[self.body addArrangedSubview:_functionScope];
@@ -417,12 +675,12 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
         [self.body addArrangedSubview:_detail];VRFullWidth(_detail,self.body);_ownership=[NSTextField wrappingLabelWithString:@""];_ownership.identifier=@"logic-prefab-owner";[self.body addArrangedSubview:_ownership];VRFullWidth(_ownership,self.body);[self refresh:nil];
     }return self;
 }
-- (NSString *)key{return _tabs.selectedSegment==0?@"variables":_tabs.selectedSegment==1?@"rules":_tabs.selectedSegment==2?@"signals":@"functions";}
+- (NSString *)key{return _tabs.selectedSegment==0?@"variables":_tabs.selectedSegment==1?@"rules":_tabs.selectedSegment==2?@"signals":_tabs.selectedSegment==3?@"functions":@"stateMachines";}
 - (NSArray *)projectFunctions{return VRBehaviorCopy(_projectFunctions);}
 - (void)configurePrefabSource {_prefabSource=YES;_functionScope.selectedSegment=0;self.window.title=@"프리팹 원본 · 동작";_intro.stringValue=@"원본 소유 상태·규칙·신호·함수입니다. 각 인스턴스는 독립 상태로 실행합니다. 외부 상태·액터·신호는 입력으로 연결하세요. 프로젝트 공용 함수는 호출만 가능하며 공용 원본은 레벨 행동 창에서 편집합니다.";[self refresh:nil];}
 - (void)setPrefabOwnership:(NSDictionary *)owners {_prefabOwners=owners;[self select:nil];}
 - (BOOL)projectScope{return !_prefabSource && _tabs.selectedSegment==3 && _functionScope.selectedSegment==1;}
-- (NSMutableArray *)rows{return self.projectScope?_projectFunctions:_logic[self.key];}
+- (NSMutableArray *)rows{NSString *key=self.key;if(!_logic[key])_logic[key]=[NSMutableArray array];return self.projectScope?_projectFunctions:_logic[key];}
 - (void)refresh:(id)sender {
     BOOL function=_tabs.selectedSegment==3;_functionScope.hidden=_prefabSource || !function || [_catalog[@"version"] integerValue]<4;_duplicate.hidden=!function;_usageScroll.hidden=!self.projectScope;
 
@@ -444,17 +702,30 @@ static NSStackView *buttonRow(id target, NSArray *titles, NSArray *actions) {
         }_usageText.string=usage;
         _detail.stringValue=@"모든 사용 레벨에 함께 적용합니다. 공용 함수 32개·512 KiB 한도입니다. 다른 레벨의 호출이 깨지면 전체 변경을 거부하고 초안을 유지합니다. 호환되지 않는 변경은 복제 → 레벨별 호출 교체 → 이전 함수 삭제 순서로 진행하세요.";return;
     }
+    if(_tabs.selectedSegment==4){_detail.stringValue=[NSString stringWithFormat:@"상태 변수: %@ · 초기 leaf: %@\n상태 %lu개 · 전이 %lu개. 상태 탭에서 parentId 계층과 진입/종료 행동을 편집하고, 전이 탭에서 이벤트·조건·행동·우선순위를 구성합니다.",row[@"variable"] ?: @"",row[@"initial"] ?: @"",(unsigned long)[row[@"states"] count],(unsigned long)[row[@"transitions"] count]];return;}
     if(_tabs.selectedSegment==3){_detail.stringValue=[NSString stringWithFormat:@"현재 레벨의 재사용 함수 · 인자 %lu개 · 지역 변수 %lu개\n함수 이름·순서를 바꿔도 ID 연결을 유지합니다. 삭제·자료형 변경 시 호출 연결을 확인하세요.",(unsigned long)[row[@"parameters"] count],(unsigned long)[row[@"locals"] count]];return;}
     if(_tabs.selectedSegment==2){_detail.stringValue=[NSString stringWithFormat:@"신호: %@ · 자료형: %@\n수신 규칙의 ‘이벤트 값 → 신호로 받은 값’에서 발생 시점의 값을 읽습니다. 이름과 자료형은 이 레벨에서 공유합니다.",row[@"name"],variableTypeLabel(_catalog,row[@"type"])];return;}
     _detail.stringValue=_tabs.selectedSegment==0?[NSString stringWithFormat:@"참조: %@\n자료형: %@ · 초기값: %@\n게임 변수 ID와 초기값·상태 목록은 다른 레벨에서도 동일해야 합니다.",VRVariableReference(row),variableTypeLabel(_catalog,row[@"type"]),row[@"initial"]]:
         [NSString stringWithFormat:@"이벤트: %@ · 조건 %lu개 · 행동 %lu개\n규칙은 목록 순서대로 실행됩니다.",VRBehaviorDescriptor(_catalog[@"events"],row[@"event"][@"type"])[@"label"] ?: row[@"event"][@"type"],(unsigned long)[row[@"conditions"] count],(unsigned long)[row[@"actions"] count]];
 }
 - (void)openItem:(BOOL)add {
-    NSString *key=self.key;BOOL signal=[key isEqual:@"signals"],function=[key isEqual:@"functions"];
+    NSString *key=self.key;BOOL signal=[key isEqual:@"signals"],function=[key isEqual:@"functions"],stateMachine=[key isEqual:@"stateMachines"];
     if(!_logic[key])_logic[key]=[NSMutableArray array];
     NSMutableArray *rows=self.projectScope?_projectFunctions:_logic[key];NSInteger index=add?(NSInteger)rows.count:_list.indexOfSelectedItem;
     if(index<0 || (!add && index>=rows.count))return;
-    if(add && rows.count>=((signal||function)?32:128)){[self showError:(signal||function)?@"신호와 함수는 각각 최대 32개입니다.":@"변수와 규칙은 각각 최대 128개입니다."];return;}
+    if(add && rows.count>=(stateMachine?16:(signal||function)?32:128)){[self showError:stateMachine?@"상태 머신은 16개까지입니다.":(signal||function)?@"신호와 함수는 각각 최대 32개입니다.":@"변수와 규칙은 각각 최대 128개입니다."];return;}
+    if(stateMachine){
+        NSMutableDictionary *candidate=VRBehaviorCopy(_logic);if(!candidate[@"stateMachines"])candidate[@"stateMachines"]=[NSMutableArray array];
+        NSDictionary *machine;
+        if(add){NSString *machineID=graphID(candidate[@"stateMachines"],@"fsm"),*variableID=graphID(candidate[@"variables"],@"fsm-state");
+            NSArray *stateIDs=@[@"idle",@"active"];[candidate[@"variables"] addObject:[@{@"id":variableID,@"name":@"새 상태 머신 상태",@"scope":@"level",@"type":@"string",@"initial":@"idle",@"options":stateIDs} mutableCopy]];
+            machine=@{@"id":machineID,@"name":@"새 상태 머신",@"variable":[@"level:" stringByAppendingString:variableID],@"initial":@"idle",@"states":@[
+                @{@"id":@"idle",@"name":@"대기",@"parentId":@"",@"onEnter":@[],@"onExit":@[]},@{@"id":@"active",@"name":@"활성",@"parentId":@"",@"onEnter":@[],@"onExit":@[]}],@"transitions":@[]};
+        }else machine=rows[index];
+        _child=[[VRStateMachineEditor alloc] initWithMachine:machine logic:candidate adding:add scene:_scene levels:_levels catalog:_catalog projectFunctions:_projectFunctions];
+        __weak VRLogicEditor *weak=self;_child.submit=^NSString *(NSDictionary *value){VRLogicEditor *self=weak;if(!self)return @"상태 머신 편집기가 닫혔습니다.";self->_logic=VRBehaviorCopy(value[@"logic"]);[self refresh:nil];[self->_list selectItemAtIndex:index];[self select:nil];[self->_child finish];return nil;};
+        [self.window beginSheet:_child.window completionHandler:nil];return;
+    }
     BOOL variable=[key isEqual:@"variables"];
     NSDictionary *value=add ? variable ? @{@"id":VRBehaviorID(@"var_"),@"name":@"새 변수",@"scope":@"level",@"type":@"boolean",@"initial":@NO} : signal ? @{@"name":@"새 신호",@"type":@"number"} : function ? @{@"id":VRBehaviorID(@"function_"),@"name":@"새 함수",@"parameters":@[],@"locals":@[],@"returnType":@"void",@"actions":@[]} :
         @{@"id":VRBehaviorID(@"rule_"),@"name":@"새 규칙",@"event":@{@"type":@"start"},@"conditions":@[],@"actions":@[],@"once":@NO} : rows[index];

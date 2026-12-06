@@ -10,14 +10,47 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"sync"
 )
 
 //go:embed assets/*
 var templates embed.FS
+var embeddedSavegameSupportOnce sync.Once
+var embeddedSavegameSupport bool
 
 // OpenTemplate supplies a prebuilt runtime, so exporting needs no compiler.
 func OpenTemplate(target string) (io.ReadCloser, error) {
 	return openTemplate(templates, target)
+}
+
+// SupportsSavegameRuntime reports whether the embedded player package set
+// advertises the runtime envelope consumed by this editor build.
+func SupportsSavegameRuntime() bool {
+	embeddedSavegameSupportOnce.Do(func() {
+		embeddedSavegameSupport = supportsSavegameRuntime(templates)
+	})
+	return embeddedSavegameSupport
+}
+
+func supportsSavegameRuntime(files fs.FS) bool {
+	manifest, err := fs.ReadFile(files, "assets/capabilities.json")
+	if err != nil {
+		return false
+	}
+	contract, err := parseCapabilities(manifest)
+	if err != nil || contract.SavegameRuntimeVersion < savegameRuntimeVersion {
+		return false
+	}
+	for _, target := range []string{"macos-universal", "windows-amd64", "windows-arm64"} {
+		template, err := openTemplate(files, target)
+		if err != nil {
+			return false
+		}
+		if err := template.Close(); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 func openTemplate(files fs.FS, target string) (io.ReadCloser, error) {

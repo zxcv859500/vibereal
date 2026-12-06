@@ -1,0 +1,39 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 Linux host/native frame acknowledgement integration",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "build": {
+    "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go build -o /dev/shm/vibereal-studio-20261205 .",
+    "result": "PASS"
+  },
+  "test": {
+    "command": "python3 tests/native_runtime_render.py /dev/shm/vibereal-studio-20261205",
+    "result": "PASS_CPU_PEER_REAL_HOST_WORKER_ENGINE",
+    "duration_seconds": 17.1,
+    "visits": 5,
+    "resource_revisions": [1, 2, 3, 4, 5],
+    "cases": [
+      "engine does not start before native ACK",
+      "stale ACK ignored",
+      "GPU failure ACK stops preparation",
+      "matching ACK starts real child",
+      "duplicate ACK does not restart child",
+      "stop cancels pending ACK",
+      "old visit ACK cannot start new visit",
+      "stop restores editor geometry",
+      "published frame failure stops engine",
+      "prepare timeout and late ACK ignored"
+    ]
+  },
+  "scope": "The Linux test peer simulates the native acknowledgement without opening a window or allocating GPU resources; the Go host, worker, and engine child processes are real.",
+  "limitations": [
+    "No native window, GPU allocation/fence, or exported game was tested.",
+    "This does not establish macOS or Windows rendering acceptance."
+  ]
+}

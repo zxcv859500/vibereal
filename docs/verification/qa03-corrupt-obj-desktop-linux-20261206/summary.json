@@ -1,0 +1,49 @@
+{
+  "date_utc": "2026-12-06",
+  "milestone": "QA-03 desktop-to-child OBJ import rejection and no-partial-result check",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head_before_evidence_commit": "183474e31adefc771accd6af01752f90f4811083",
+    "working_tree_dirty": true,
+    "test_file": "internal/studio/qa03_corrupt_obj_desktop_test.go",
+    "test_file_sha256": "a2a8f44a734cf429213f129a58c875ac6dc3730ba81487b6f2fc1925fc65a74f"
+  },
+  "environment": "Linux x86_64, go1.26.11",
+  "coverage": {
+    "valid_control": "A valid triangle OBJ is read by the desktop import operation, sent through the engine job wire to the separate test-binary child process, and returned as a scene with one valid asset.",
+    "rejected_inputs": [
+      "empty file",
+      "NaN vertex coordinate",
+      "face referencing a missing vertex",
+      "unsupported line primitive",
+      "file exceeding the 2 MiB OBJ import limit"
+    ],
+    "failure_invariant": "Every corrupt import returns an error and no partial scene bytes."
+  },
+  "verification": [
+    {
+      "mode": "normal, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_DESKTOP_OBJ=1 go test ./internal/studio -run '^TestQA03DesktopOBJImportRejectsCorruptFiles$' -count=1 -v",
+      "result": "PASS (valid control, five corrupt cases rejected without partial scene)",
+      "package_elapsed_seconds": 0.771
+    },
+    {
+      "mode": "race, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_DESKTOP_OBJ=1 go test -race ./internal/studio -run '^TestQA03DesktopOBJImportRejectsCorruptFiles$' -count=1 -v",
+      "result": "PASS (valid control, five corrupt cases rejected without partial scene)",
+      "package_elapsed_seconds": 13.474
+    },
+    {
+      "mode": "default regression path",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^TestQA03DesktopOBJImportRejectsCorruptFiles$' -count=1 -v",
+      "result": "PASS (test skipped as designed)",
+      "package_elapsed_seconds": 0.004
+    }
+  ],
+  "limitations": [
+    "This runs the import through a Linux test-binary child process, not a native GUI or packaged application.",
+    "It does not inject child-process cancellation or crash during OBJ import, repair damaged stored projects, exercise GPU/device-loss, or verify macOS/Windows filesystems and devices."
+  ],
+  "independent_review": false
+}

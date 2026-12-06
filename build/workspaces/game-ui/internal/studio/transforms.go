@@ -70,7 +70,11 @@ func determinant3(m matrix4) float64 {
 }
 
 func (s *Scene) promoteVersion() {
-	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && s.Logic.Version == 7 {
+	if s.Version >= 1 && s.Version < 13 && s.Rules != nil && s.Rules.PresetVersion != nil {
+		s.Version = 13
+		return
+	}
+	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9 || s.Logic.Version == 10) {
 		s.Version = 12
 		return
 	}
@@ -121,6 +125,9 @@ func (s *Scene) promoteVersion() {
 func (p *GameProject) promoteVersion() {
 	p.promoteIdentityVersion()
 	p.promoteReleaseVersion()
+	if len(p.ComponentTypes) > 0 || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p) {
+		p.Version = max(p.Version, gameProjectFormatVersion)
+	}
 	if p.Version >= 1 && p.Version < gameUIProjectVersion && p.UI != nil {
 		p.Version = gameUIProjectVersion
 	}
@@ -141,6 +148,9 @@ func (p *GameProject) promoteVersion() {
 			p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
 		}
 	}
+	if p.Version >= gameProjectFormatVersion && p.ComponentTypes == nil {
+		p.ComponentTypes = []ComponentTypeDefinition{}
+	}
 	if p.Version >= 1 && p.Version < 10 && functionsUseTimeline(p.ProjectFunctions) {
 		p.Version = 10
 	}
@@ -154,6 +164,14 @@ func (p *GameProject) promoteVersion() {
 		p.Levels[i].Scene.promoteVersion()
 		if p.Levels[i].Scene.Version >= 4 && p.Version >= 1 && p.Version < p.Levels[i].Scene.Version {
 			p.Version = p.Levels[i].Scene.Version
+		}
+	}
+	if p.Version >= 1 && p.Version < gameUIProjectVersion {
+		for _, level := range p.Levels {
+			if level.Scene.Logic != nil && level.Scene.Logic.Version >= 8 {
+				p.Version = gameUIProjectVersion
+				break
+			}
 		}
 	}
 	if p.Version >= 8 && p.ProjectFunctions == nil {

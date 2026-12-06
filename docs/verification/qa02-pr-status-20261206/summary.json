@@ -1,0 +1,51 @@
+{
+  "milestone": "QA-02 GitHub PR and workflow status check",
+  "date": "2026-12-06",
+  "repository": "zxcv859500/vibereal",
+  "authorization": "Read-only GitHub connector calls for the user-specified private repository",
+  "currentCheckout": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeDirty": true,
+    "pullRequestWorkflowRuns": []
+  },
+  "openPullRequests": 0,
+  "previousPullRequest": {
+    "number": 12,
+    "url": "https://github.com/zxcv859500/vibereal/pull/12",
+    "state": "closed",
+    "mergedAt": "2026-12-05T00:51:51Z",
+    "mergeCommit": "88e2be00c9bd8451d5f04efa18003c133e53efdd",
+    "headCommit": "8846c78eea49cc4448e1201461477ea5721e2e23",
+    "workflowRun": {
+      "id": 47356965030,
+      "name": "Cloud native QA",
+      "status": "completed",
+      "conclusion": "failure",
+      "workflowId": 437773920
+    },
+    "commitStatus": {
+      "state": "pending",
+      "statusContexts": 0
+    }
+  },
+  "interpretation": "PR #12 was merged and its workflow run finished, but the run conclusion is failure; previous repository evidence attributes the failure to Actions artifact storage quota. The current dirty checkout has no pull_request workflow run and no open PR whose checks could be watched.",
+  "eventTrigger": {
+    "codexConversationWakeupConnected": false,
+    "availableAutomationTools": ["create", "peek", "run_now", "update"],
+    "webhookSchemaDiscoveryAvailable": false,
+    "result": "No supported GitHub event trigger or API to resume this active Codex conversation was exposed in the available tools. A monitor can record a completed GitHub state, but cannot wake this conversation."
+  },
+  "localValidation": {
+    "available": true,
+    "runner": "ci/docker/run-local-linux.sh",
+    "latestRun": "docs/verification/local-linux-ci-core02-current-20261205/result.json",
+    "status": "FAIL_ON_ONE_HARNESS_PATH_ERROR_THEN_FOCUSED_CHECK_PASSED",
+    "harnessFix": "VIBEREAL_REPO_ROOT is passed to host-local and Docker runners; the tmpfs collection action model check passed in a focused rerun.",
+    "wholeRunnerRerunAfterFix": false
+  },
+  "docker": {
+    "currentTreeTestStarted": false,
+    "reason": "Docker VFS/overlay lacked free space during image layer extraction; see docs/verification/docker-linux-ci-core02-current-ca-20261205/build-attempt.json"
+  },
+  "status": "PR_MERGED_AND_WORKFLOW_TERMINAL_BUT_FAILED; NO_CURRENT_OPEN_PR_OR_SUPPORTED_CONVERSATION_WAKEUP"
+}

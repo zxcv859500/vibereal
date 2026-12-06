@@ -1,0 +1,59 @@
+?   	vibereal.studio/editor	[no test files]
+ok  	vibereal.studio/editor/internal/enginechild	25.806s
+ok  	vibereal.studio/editor/internal/enginehost	13.345s
+ok  	vibereal.studio/editor/internal/enginewire	20.352s
+ok  	vibereal.studio/editor/internal/gamebundle	0.214s
+ok  	vibereal.studio/editor/internal/gameidentity	0.065s
+ok  	vibereal.studio/editor/internal/gamerelease	0.133s
+?   	vibereal.studio/editor/internal/gameuipng	[no test files]
+ok  	vibereal.studio/editor/internal/savegame	0.970s
+--- FAIL: TestNativeExportCLIRealExporterAllTargets (0.05s)
+    export_cli_test.go:266: real exporter/report mismatch 1 {1 failed /tmp/TestNativeExportCLIRealExporterAllTargets153305769/001/공백 있는 원본.vibereal.json 27a2da21d4a4d40bf7290fa9dfccd4ae54109d82b1f478d9072f9e720fab5630 all /tmp/TestNativeExportCLIRealExporterAllTargets153305769/001/새 게임 배포 [{macos-universal Game-macOS-Universal.zip failed  macOS 게임 템플릿에 필수 파일이 없습니다.} {windows-amd64 Game-Windows-x64.exe pending  } {windows-arm64 Game-Windows-ARM64.exe pending  }] macOS 게임 템플릿에 필수 파일이 없습니다.} macOS 게임 템플릿에 필수 파일이 없습니다.
+
+--- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload (0.68s)
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/defaults (0.03s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/explicit-defaults (0.01s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-title (0.00s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-icon (0.03s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/inherited-title (0.01s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/legacy-name-override (0.02s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/defaults (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/explicit-defaults (0.02s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-title (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-icon (0.02s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/inherited-title (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/legacy-name-override (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/defaults (0.02s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/explicit-defaults (0.03s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-title (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-icon (0.03s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/inherited-title (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/legacy-name-override (0.03s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+--- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource (0.50s)
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 (0.26s)
+        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-arm64 (0.18s)
+        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	126.024s
+?   	vibereal.studio/editor/native/bin	[no test files]
+ok  	vibereal.studio/editor/tools/release_contract	0.003s
+FAIL

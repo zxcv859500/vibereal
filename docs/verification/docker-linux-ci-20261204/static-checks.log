@@ -1,0 +1,3 @@
+run-linux.sh syntax: PASS
+run_suite.py AST: PASS
+git diff --check: PASS

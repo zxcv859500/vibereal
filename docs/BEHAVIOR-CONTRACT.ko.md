@@ -2,17 +2,19 @@
 
 프로젝트 공용 함수의 형식 8·행동 4·별도 문맥과 1.11 통신 확장은 [공용 함수 계약](PROJECT-FUNCTION-CONTRACT.ko.md)을 따른다. 아래의 이전 형식 계약과 구분하며 기존 의미를 보존한다. 1.12의 속성 조회·actor 인자 필요 기능 조건과 형식 9·행동 5 확장은 [속성 조회 계약](PROPERTY-QUERY-CONTRACT.ko.md)을 따른다.
 
-1.7 기능인 CORE-02~05의 공통 계약이다. 최종 배포 검증 현황은 [검증 기록](VERIFICATION.ko.md)에서 별도로 관리한다. 임의 스크립트 대신 검증한 데이터 기반 이벤트·조건·행동을 실행한다. 제작 원본은 플레이 중 변경하지 않는다. 버전 1~4의 게임은 기존 의미를 보존하며 entity·logic·custom을 사용하는 장면과 프로젝트는 형식 5로 저장한다. Studio 1.6 이하에서는 형식 5 파일을 열 수 없다.
+1.7 기능인 CORE-02~05의 공통 계약이다. 최종 배포 검증 현황은 [검증 기록](VERIFICATION.ko.md)에서 별도로 관리한다. 임의 스크립트 대신 검증한 데이터 기반 이벤트·조건·행동을 실행한다. 제작 원본은 플레이 중 변경하지 않는다. 버전 1~4의 게임은 기존 의미를 보존하며 entity·logic·custom을 사용하는 장면과 프로젝트는 형식 5로 저장한다. Studio 1.6 이하에서는 형식 5 파일을 열 수 없다. 사용자 정의 데이터 컴포넌트는 프로젝트 본문 형식 17에서만 사용할 수 있다. 저장 파일 봉투 형식 14·15·16은 출시 설정·게임 식별 정보·패키지 런타임용이며 프로젝트 본문 버전이 아니다.
 
 Studio 1.9의 형식 6은 아래 행동 1의 의미를 유지하며 변수 참조·수식·이벤트 데이터와 신호 타입 선언을 행동 2로 확장한다. 해당 값 노드·타입·한도·수명은 [값·이벤트 데이터 계약](EXPRESSION-CONTRACT.ko.md)을 따른다. 기능별 구현·배포와 검증 범위는 로드맵에서 따로 관리한다.
 
 Studio 1.10의 형식 7·행동 3은 동적 행동 속성·타입 액터 인자·지역값·분기·호출·반환을 추가한다. 행동 1·2의 의미는 유지하며 행동 3의 포탈·승패가 현재 틱 전체를 끝내는 차이는 [함수 계약](FUNCTION-CONTRACT.ko.md)에 명시한다.
 
+행동 형식 10은 두 물리 본체의 실제 상자/구/캡슐 형상을 검사하는 `overlaps(actorA, actorB) → boolean` 수식을 제공한다. 프로젝트 형식 13과 장면 형식 12 이상이 필요하며 두 액터에 collider 또는 controller 본체가 있어야 한다. 양쪽 collision group/mask가 허용하지 않거나 대상이 inactive·분리 상태면 `false`다. 충돌이 켜진 같은 본체를 두 번 전달하면 `true`다. 이 수식은 trigger 이벤트를 발생시키지 않고 물리 월드 상태를 바꾸지 않는다. controller 중심점 trigger와 일반 충돌체 부피 검사는 별도 동작이다.
+
 ## 네이티브 편집 진입점
 
 macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴포넌트 편집**, **레벨 → 레벨 행동·변수**를 사용한다. Windows는 **추가 → 일반 엔티티**, 선택 후 **디테일 → 컴포넌트**, **편집 → 게임 행동**을 사용한다. 행동 창은 두 OS 모두 현재 레벨의 변수·규칙을 편집한다. 기존 플레이어 전환은 macOS의 레벨 메뉴, Windows의 편집 메뉴에 있다. 실행 변수 보기는 같은 메뉴의 읽기 전용 창이다.
 
-폼의 추가·삭제·속성 변경은 초안이며 바깥 창의 적용에서 함께 검증한다. 취소하면 초안을 버린다. 호스트 거절 시 오류와 초안을 남기며, 창을 연 뒤 장면·레벨이 바뀌면 오래된 초안을 적용하지 않고 다시 열도록 안내한다. JSON을 직접 작성할 필요가 없다.
+폼의 추가·삭제·내장 속성 변경은 초안이며 바깥 창의 적용에서 함께 검증한다. 취소하면 초안을 버린다. 호스트 거절 시 오류와 초안을 남기며, 창을 연 뒤 장면·레벨이 바뀌면 오래된 초안을 적용하지 않고 다시 열도록 안내한다. 내장 컴포넌트는 속성 폼을 사용한다. 사용자 타입 정의와 record 값은 현재 JSON 편집기에서 작성한다.
 
 ## 일반 엔티티
 
@@ -21,11 +23,18 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 | 키 | 필드와 기본값 | 검증 |
 | --- | --- | --- |
 | render | `shape:"box"` | box, sphere, model 및 기존 8종 액터 외형. model은 기존 model 또는 assetId가 필요하다. |
-| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0]` | 기존 강체 범위, size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. |
-| trigger | `shape:"box",size:[2,2,2],offset:[0,1,0]` | box 또는 sphere, collider와 같은 벡터 범위. sphere는 size의 최대 축을 지름으로 사용한다. |
+| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0]` | box, sphere, Y축 capsule. size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. capsule은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 한다. |
+| trigger | `shape:"box",size:[2,2,2],offset:[0,1,0]` | box, sphere 또는 Y축 capsule; collider와 같은 벡터 범위와 capsule 크기 조건. sphere는 size의 최대 축을 지름으로 사용한다. |
 | controller | `speed:4,jump:7.35` | speed 1~15, jump 0~20. 기존 플레이어와 합해 장면당 정확히 한 개. collider와 함께 쓰면 collider.kind는 dynamic이어야 한다. |
+| gameplay | `role:"collectible"` | 프로젝트 형식 17 전용. `collectible`, `hazard`, `exit` 중 하나이며 기존 수집·위험·출구 런타임 경로에 연결한다. |
 
-컴포넌트를 저장할 때 위 필드는 모두 명시한다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body·portal을 혼용하지 않는다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다. trigger는 컨트롤러의 물리 중심점을 감지 영역의 로컬 좌표로 변환해 포함 여부를 검사하며, 모든 물체 쌍의 부피 겹침을 계산하는 기능은 아니다.
+컴포넌트를 저장할 때 위 필드는 모두 명시한다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body를 혼용하지 않는다. `portal`은 출구 역할의 엔티티에만 허용한다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다. trigger는 컨트롤러의 물리 중심점을 감지 영역의 로컬 좌표로 변환해 포함 여부를 검사하며, 모든 물체 쌍의 접촉 이벤트를 대신하지 않는다. capsule 감지·충돌은 Y축 캡슐 형상을 만들며 controller 점 검사와 본체 접촉 모두 같은 12면 단면 다각형 근사를 쓴다. 복합·정적 메시·키네마틱 강체와 영역 뷰포트 미리보기는 PHYS-02 후속 범위다. 일반 본체 둘의 일회성 부피 질문은 행동 형식 10 `overlaps`를 사용한다. 기존 actor ID는 그대로 읽으며 generic `gameplay` 역할은 프로젝트 형식 17에서만 저장한다.
+
+## 사용자 정의 데이터 컴포넌트
+
+프로젝트 형식 17에는 `componentTypes` 배열을 둔다. 타입 선언은 `{id,name,typeSchema,initial}`이며 기존 bounded `LogicTypeDescriptor` v1의 최상위 `record`만 허용한다. 일반 엔티티 인스턴스는 `components.custom[typeId]`에 전체 record 값을 저장한다. 정의는 프로젝트 메뉴 **사용자 컴포넌트 정의…**에서 JSON 배열로 편집하고, 선택 엔티티의 **컴포넌트 편집**에서 선언된 타입을 추가해 record JSON 값을 입력한다. 정의·값 저장은 프로젝트 revision과 묶어 host에서 검증한다.
+
+프로젝트당 최대 32개 타입, 정의 배열 최대 1 MiB, 초기값과 인스턴스 record 각각 최대 256 KiB, 엔티티당 최대 16개 사용자 타입과 합산 512 KiB, 프로젝트 전체 사용자 값 16 MiB까지다. 잘못된 descriptor·기본값·인스턴스 값, actor 참조, 중복 JSON 키, 선언되지 않은 타입, 삭제 뒤에도 남는 기존 사용처는 저장할 수 없다. AI는 이미 선언된 타입의 전체 값만 편집하며 타입 정의는 만들거나 변경하지 않는다. 사용자 값은 행동 수식에서 읽거나 쓸 수 없고 사용자 코드도 실행하지 않는다. 기존 형식 1–13은 유지되고 17로 승격한 프로젝트는 이전 Studio에서 열 수 없다.
 
 일반 엔티티 추가의 초기 구성은 render.box다. `convertPlayer`는 기존 플레이어의 ID·배치·외형을 유지하면서 render와 controller를 붙이며, 속도는 현재 장면 속도, 점프는 7.35로 시작한다. controller가 있으면 실제 이동 속도는 controller.speed이며 장면 속도 편집과 컴포넌트 속도 편집은 호스트가 서로 동기화한다. 형식 5는 형식 4와 같은 강체 경로를 사용하고 중력 미설정 시 9.81이다.
 
@@ -34,6 +43,16 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 ## 변수와 행동
 
 Scene에 `logic:{version:1,variables:[],rules:[]}`를 추가한다. 사용하면 장면·프로젝트는 형식 5다. 변수·규칙은 각각 최대 128개이며 프로젝트 전체의 고유 게임 변수도 최대 128개다. 범용 게임은 `rules:{mode:"custom",seconds:60}`을 사용하고 출구·수정 개수 제약과 기존 자동 승패를 적용하지 않는다. custom의 goal은 0~256이며 기본 승패에는 쓰지 않는다. custom은 기존 수정 수집·가시 반응·gate.portal 이동도 실행하지 않으므로 필요한 상호작용과 이동을 행동으로 지정한다. 기존 collect/race/survive를 유지하면서 추가 행동을 사용하는 것도 허용한다.
+
+### Versioned 내장 모드
+
+장면 형식 13은 `rules.presetVersion`을 지원한다. 새 `collect`·`race`·`survive` 선택은 `presetVersion:1`을 저장하고, 기존 파일처럼 이 속성이 없으면 v1과 같은 의미로 읽는다. 현재 값은 1만 허용하며 `null`, 0, 미래 버전은 거절한다. `custom`은 이 속성을 사용할 수 없다. explicit preset을 쓰는 장면은 형식 13으로 승격하고 legacy 장면의 wire JSON은 바꾸지 않는다.
+
+- `collect` v1: 카운트다운 없음. 목표 수를 모은 뒤 출구에 도착하면 승리한다. hazard 접촉은 시작 위치로 돌려보낸다.
+- `race` v1: 제한 시간 카운트다운. 출구 도착은 승리, 시간 종료는 패배다. hazard 접촉은 시작 위치로 돌려보낸다.
+- `survive` v1: 제한 시간 카운트다운. hazard는 장면 속도의 0.46배로 추적하고 속도는 0.45~2.0으로 제한한다. 접촉은 패배, 시간 종료는 승리다. 출구만으로 자동 승리하지 않지만 연결된 portal은 레벨 이동을 수행한다.
+
+Go validation, JavaScript scene/runtime validation, AI/native authoring catalog가 같은 정책 표를 사용한다. scene format 13을 사용하는 프로젝트는 scene version이 들어간 savegame content fingerprint를 만든다. format13 저장·복원과 새 플랫폼 템플릿은 별도 인수 근거를 요구한다.
 
 변수는 `{id,name,scope,type,initial,owner?,options?}`다. scope는 game/level/entity, type은 boolean/number/string이다. entity 범위에만 owner(해당 레벨의 액터 ID)가 필요하다. number는 −1e6~1e6, string은 160자 이하다. options는 string에만 선택적으로 쓰며 1~32개의 고유 문자열과 initial을 포함한다. 제한된 문자열 상태와 조건·set 행동으로 상태 전환을 표현한다. 같은 게임 변수 ID는 모든 레벨에서 type·initial·options가 같아야 한다.
 
@@ -74,8 +93,8 @@ move·rotate는 합성 변환과 충돌체를 함께 갱신한다. 동적으로 
 
 이벤트·행동은 위 표의 필드만 허용한다. 대상·변수 참조와 컴포넌트 요구를 저장 전에 확인한다. 시작/타이머와 연쇄 이벤트는 FIFO 큐, 규칙 배열 순서로 실행한다. 한 시뮬레이션 틱의 조건·행동·이벤트 처리 예산은 2,048이며 초과 시 원인을 포함한 오류로 플레이를 종료하고 제작 원본을 보존한다. 파일·네트워크·프로세스 API, eval, 사용자 JavaScript는 제공하지 않는다.
 
-호스트는 같은 속성 카탈로그를 네이티브 편집기의 `state.componentCatalog`와 AI 문맥에 제공한다. 네이티브 UI는 목록·선택·속성 폼으로 편집하며 JSON 작성이 필수가 아니다. `logicSet` 요청의 logic으로 현재 레벨의 행동 전체를 원자적으로 적용한다. 컴포넌트는 기존 update.object 경로를 사용한다.
+호스트는 같은 속성 카탈로그와 프로젝트의 사용자 타입 선언을 네이티브 편집기 및 AI 문맥에 제공한다. 내장 컴포넌트는 목록·선택·속성 폼에서 편집한다. `logicSet`은 현재 레벨의 행동 전체를 원자적으로 적용하고, `componentTypesSet`과 `componentsSet`은 프로젝트 타입 정의와 선택 엔티티의 구성 값을 revision-bound로 검증·저장한다. 이전 내장 컴포넌트 변경은 기존 `update.object` 경로를 유지한다.
 
-OpenAI·Ollama 변경안은 `componentEdits`로 지정한 엔티티의 전체 구성, `transformEdits`로 지정한 액터의 회전·축별 크기·부모, `logic`으로 현재 레벨의 변수·규칙 전체를 제안한다. 지정하지 않은 ID의 컴포넌트·변환은 보존하며 logic=null은 기존 행동 보존이다. componentEdits의 빈 components 배열은 전체 구성 제거를 뜻한다. 새 entity는 upsert와 componentEdits를 함께 사용한다. 모든 결과는 동일한 참조·타입·계층 검증을 통과해야 저장한다. 이 기능은 데이터 편집이며 임의 코드 실행이나 사용자 정의 컴포넌트 생성이 아니다.
+OpenAI·Ollama 변경안은 `componentEdits`로 지정한 엔티티의 전체 구성, `transformEdits`로 지정한 액터의 회전·축별 크기·부모, `logic`으로 현재 레벨의 변수·규칙 전체를 제안한다. 지정하지 않은 ID의 컴포넌트·변환은 보존하며 logic=null은 기존 행동 보존이다. componentEdits의 빈 components 배열은 전체 구성 제거를 뜻한다. 새 entity는 upsert와 componentEdits를 함께 사용한다. 선언된 사용자 타입은 전체 record 값만 설정할 수 있으며 타입 정의를 만들거나 바꿀 수 없다. 모든 결과는 동일한 참조·타입·계층 검증을 통과해야 저장한다. 데이터 편집은 임의 코드 실행을 허용하지 않는다.
 
 런타임의 변수·once 기록·표시·충돌·로컬 변환 상태는 `frame.logic`과 포탈의 `visit.logic`에 포함하며 저장 파일에는 포함하지 않는다. game 변수는 호스트가 다음 레벨 시작의 `gameState`로 전달한다. 플레이 중 상태를 보이는 읽기 전용 정보는 제작 데이터와 구분한다.

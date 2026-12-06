@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-06",
+  "milestone": "PHYS-01 controller-ground contact event fix",
+  "status": "linux-verified; native-platform-acceptance-pending",
+  "branch": "codex/linux-p0-p1-progress",
+  "root_cause": "Controller contact tracking translated a physics contact to a source event only when the other body had an authored actor ID. The reserved ground body is not in that authored body map, so controller contactBegin/contactEnd never fired for the ground.",
+  "implementation": "Controller contact sensing now recognizes the reserved ground body and emits the controller source event only when its collision group/mask reciprocally allows the ground. Existing actor-to-actor contacts retain their current path.",
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern='controller contact source includes ground and emits end when jumping away' tests/behavior.test.cjs",
+      "exit_code": 0,
+      "result": "PASS; 1/1. Confirms contactBegin while grounded and contactEnd after jumping away."
+    },
+    {
+      "command": "npm test",
+      "exit_code": 0,
+      "result": "PASS; Node 544/544, 9.954s."
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "exit_code": 0,
+      "result": "PASS."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "PASS before commit."
+    }
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/web/runtime/simulation.js": "04970856ae79bf03b8ed999b630ab48dfc49b64384f9735b22af761348dfe175"
+  },
+  "limitations": [
+    "macOS/Windows native builds and GUI, GPU, packaged-player and device acceptance require those OS toolchains and devices."
+  ],
+  "ci": "No GitHub Actions or Docker was used; local Node suite ran without consuming Actions quota."
+}

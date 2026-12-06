@@ -1,6 +1,7 @@
 package enginechild
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,13 +13,15 @@ import (
 // A capture cache belongs to one VM owner loop. Only the result body is cached:
 // output.capture assigns a new global output sequence to every exact retry.
 type captureProcessor struct {
-	read    goja.Callable
-	start   enginewire.Start
-	request enginewire.CaptureRequest
-	body    json.RawMessage
+	vm        *goja.Runtime
+	read      goja.Callable
+	readWorld goja.Callable
+	start     enginewire.Start
+	request   enginewire.CaptureRequest
+	body      json.RawMessage
 }
 
-func newCaptureProcessor(vm *goja.Runtime, world goja.Value, start enginewire.Start) (*captureProcessor, error) {
+func newCaptureProcessor(vm *goja.Runtime, world goja.Value, start enginewire.Start, runtime ...goja.Value) (*captureProcessor, error) {
 	factory, err := function(vm, `world=>()=>{
 		if(typeof world.generationOrigins!=='function')return JSON.stringify({supported:false});
 		// One synchronous owner-loop callback; no advance/start/dispatch between
@@ -37,7 +40,33 @@ func newCaptureProcessor(vm *goja.Runtime, world goja.Value, start enginewire.St
 	if !ok {
 		return nil, errors.New("실행 이력 캡처 함수를 준비하지 못했습니다.")
 	}
-	return &captureProcessor{read: read, start: start}, nil
+	processor := &captureProcessor{vm: vm, read: read, start: start}
+	if start.CheckpointBasis != nil {
+		factory, err := function(vm, `(world,runtime,contentHash,catalogHash)=>identityLevels=>{
+			if(typeof globalThis.VibeWorldCheckpoint?.capture!=='function')throw Error('world checkpoint unavailable');
+			return globalThis.VibeWorldCheckpoint.capture({world,runtime,contentHash,catalogHash,identityLevels:JSON.parse(identityLevels)});
+		}`)
+		if err != nil {
+			return nil, err
+		}
+		var uiRuntime goja.Value = vm.ToValue(nil)
+		if len(runtime) != 0 {
+			uiRuntime = runtime[0]
+		}
+		value, err := factory(goja.Undefined(), world, uiRuntime, vm.ToValue(start.CheckpointBasis.ContentHash), vm.ToValue(start.CheckpointBasis.CatalogHash))
+		if err != nil {
+			return nil, err
+		}
+		processor.readWorld, _ = goja.AssertFunction(value)
+		if processor.readWorld == nil {
+			return nil, errors.New("전체 세계 캡처 함수를 준비하지 못했습니다.")
+		}
+	}
+	return processor, nil
+}
+
+func sameCaptureRequest(a, b enginewire.CaptureRequest) bool {
+	return a.RequestID == b.RequestID && a.Purpose == b.Purpose && a.AfterInputSeq == b.AfterInputSeq && a.Boundary == b.Boundary && bytes.Equal(a.IdentityLevels, b.IdentityLevels)
 }
 
 func (p *captureProcessor) process(ctx context.Context, raw json.RawMessage, processed int64, out *output) error {
@@ -49,7 +78,7 @@ func (p *captureProcessor) process(ctx context.Context, raw json.RawMessage, pro
 		return err // Malformed protocol remains fatal, not an unavailable capture.
 	}
 	if len(p.body) > 0 && request.RequestID == p.request.RequestID {
-		if request != p.request {
+		if !sameCaptureRequest(request, p.request) {
 			return errors.New("같은 캡처 요청 ID의 내용이 바뀌었습니다.")
 		}
 		return out.capture(ctx, p.body)
@@ -69,9 +98,11 @@ func (p *captureProcessor) process(ctx context.Context, raw json.RawMessage, pro
 		fail("input-sequence", "캡처 기준 입력이 아직 처리되지 않았습니다.")
 	case len(p.start.Lifecycle) == 0:
 		fail("unsupported-source", "이 실행은 생성 이력 캡처를 지원하지 않습니다.")
+	case request.Purpose == enginewire.WorldCheckpointPurpose && (p.start.CheckpointBasis == nil || p.readWorld == nil):
+		fail("unsupported-source", "이 실행은 전체 세계 캡처를 지원하지 않습니다.")
 	case request.Boundary.VisitEpoch != p.start.VisitEpoch || request.Boundary.ResourceRevision != p.start.ResourceRevision:
 		fail("stale-boundary", "캡처 요청이 현재 방문 또는 자원과 다릅니다.")
-	default:
+	case request.Purpose == enginewire.CapturePurpose:
 		value, readErr := p.read(goja.Undefined())
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -109,6 +140,22 @@ func (p *captureProcessor) process(ctx context.Context, raw json.RawMessage, pro
 				}
 			}
 		}
+	default:
+		value, readErr := p.readWorld(goja.Undefined(), vmString(p, request.IdentityLevels))
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if readErr != nil {
+			fail("capture-unavailable", "확정된 전체 세계를 지금 캡처할 수 없습니다.")
+		} else {
+			checkpoint := value.String()
+			if len(checkpoint) == 0 || len(checkpoint) > enginewire.MaxWorldCheckpointBytes {
+				fail("bounds", "전체 세계 캡처 크기 한도를 초과했습니다.")
+			} else {
+				result.Status, result.Code, result.Message = "ok", "", ""
+				result.Payload = &enginewire.CapturePayload{Checkpoint: checkpoint}
+			}
+		}
 	}
 	body, err := json.Marshal(result)
 	if err != nil {
@@ -143,5 +190,16 @@ func (o *output) capture(ctx context.Context, result json.RawMessage) error {
 		return errors.New("엔진 출력 순서 한도를 초과했습니다.")
 	}
 	o.seq++
-	return enginewire.Write(o.writer, enginewire.Packet{Version: Version, Type: "captureResult", Seq: o.seq, Result: result}, enginewire.MaxCapturePacketBytes)
+	packet := enginewire.Packet{Version: Version, Type: "captureResult", Seq: o.seq, Result: result}
+	limit := enginewire.MaxCapturePacketBytes
+	if parsed, err := enginewire.ParseCaptureResult(result); err == nil && parsed.Purpose == enginewire.WorldCheckpointPurpose {
+		limit = enginewire.MaxWorldCheckpointPacketBytes
+	}
+	return enginewire.Write(o.writer, packet, limit)
+}
+
+// vmString creates a fresh Goja string value through a processor-owned VM
+// captured by the world callable. Raw request bytes are data, never source.
+func vmString(p *captureProcessor, raw json.RawMessage) goja.Value {
+	return p.vm.ToValue(string(raw))
 }

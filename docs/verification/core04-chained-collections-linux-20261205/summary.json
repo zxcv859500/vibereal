@@ -1,0 +1,72 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 chained computed collection get/length",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac55",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "contract": [
+    "Behavior format 8 permits length(array-or-map-expression), where the expression can be a typed variable or a composite value returned by nested get.",
+    "Behavior format 8 permits get(array-or-map-expression, number-index-or-string-key), including chained nested get expressions.",
+    "Validators propagate the descriptor through each computed get; runtime validates each intermediate collection against that descriptor before reading.",
+    "Native expression validation accepts computed collection inputs for get and length; contains/hasKey/sort/append/removeAt/put/delete still require direct collection variables."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestVersionEight' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.209
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestVersionEightMapIterationActualCompiledGoja$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.569
+    },
+    {
+      "command": "go test -tags gameplayer ./internal/studio -run '^TestVersionEightMapIterationActualCompiledGoja$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.094
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/value-types.test.cjs",
+      "result": "PASS",
+      "tests": 15,
+      "duration_seconds": 0.098
+    },
+    {
+      "command": "python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "checks": {
+        "native_collection_action_model": 23,
+        "native_collection_expression": 49,
+        "native_editor_source_wiring": 17
+      }
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": [
+    "The Windows production portable expression validator was compiled and exercised by Linux C++ tests; Win32 editor translation units were not built or launched.",
+    "macOS behavior validator/editor source paths were inspected by source-wiring checks only; AppKit compilation and UI interaction remain unavailable without Xcode/macOS.",
+    "Supported Mac/Windows GUI/GPU/device acceptance remains outstanding and is not represented by this Linux evidence.",
+    "Chaining is currently implemented for get and length. Search, sort, and mutation operators still take direct variables; composite function signatures, state machines, and nested actor remapping remain separate CORE-04 work."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/expressions.go": "69e3afd738944feb65826c5a26114b6d3483ddfbd25eb25c81ce5a6b397ff9f8",
+    "build/workspaces/game-ui/internal/studio/logic_types_test.go": "532655d92c69a15421b86696e248f3fe180980742c0084f9f1284b87bef5de6b",
+    "build/workspaces/game-ui/internal/studio/collection_iteration_goja_test.go": "81974e71406faaf22be3e3af5ea2ce3c301f09672fdb7ef8c50ed02df994c022",
+    "build/workspaces/game-ui/web/scene/components.js": "2ac913f024c77e642ee9c56b5d484b9de5d5530fb1e73009d493754d7fa6954e",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "9655e9e7653bd399bb1c75b0bf1328e542b9a15770b5152d9079b9aade02bd2a",
+    "build/workspaces/game-ui/tests/composite-behavior.test.cjs": "dc447c3d32a30a929ab1c6ec3c4aee64532b9021662c5f2840476cd20feab34f",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_value_core.inc": "27a48ece9c105ab0bcab127568b820be6f402acff01cfacd46c8e9afd9aa2bb9",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "660b59fa29b3211f0a6e9a7b3f4ecf068a15a9916fe66864ea4908d2acc2bf20",
+    "build/workspaces/game-ui/native/desktop/macos/ExpressionEditor.m": "8d30faf7308b457037b1d35a3e6cb9b740b8450393ae644285f4192b608a1a43",
+    "build/workspaces/game-ui/tests/native_collection_expression.cpp": "e1aa3bf2eb6b8935e5976d465206d43f53cfb00c89ac89eaa715e0fcd7aabd04",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "bb81dde94f218fba97fa3088edc7a311809e7d859af61cd2fad31fe475c54969"
+  }
+}

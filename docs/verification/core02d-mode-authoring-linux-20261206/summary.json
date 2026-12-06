@@ -1,0 +1,64 @@
+{
+  "milestone": "CORE-02D mode authoring and persistence handoff",
+  "date_utc": "2026-12-06",
+  "checkout": {
+    "base_head": "a9b6e9f44d70c81a85962767b03608deb0464679",
+    "branch": "codex/linux-p0-p1-progress",
+    "tested_tree": "The source hashes below identify the implementation and authoring paths evaluated by this evidence."
+  },
+  "environment": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "go_tmpdir": "/dev/shm/vibereal-core02c-tmp",
+    "go_cache": "/dev/shm/vibereal-go-cache"
+  },
+  "scope": "Verified existing browser/native/AI mode authoring paths against the format13 versioned preset contract. Native project edits persist built-in v1, promote scene/project format13, create a revision, round-trip, and clear presetVersion when switching to custom. AI mode patches pin v1; timer-only updates to legacy rules preserve the versionless wire shape.",
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/mode_authoring_test.go": "822de1ea251f2dcaeab3e40e64e7a12a59fb470d467a082c2bd31f4a3e7eb208",
+    "build/workspaces/game-ui/internal/studio/mode_presets.go": "0dd83ff497c0f8a6a025647aeb4032f76c67aff0f6f51f473ec41c59cba20fed",
+    "build/workspaces/game-ui/internal/studio/desktop_edits.go": "130fbcf5ed4b0d8bbd8bba7208362f61fc512928093b934d863b75d5f078095f",
+    "build/workspaces/game-ui/internal/studio/ai.go": "4302bb41a1b7bb1c1914909c52536a780ce8eaafb7c12eece516acee576bf148",
+    "build/workspaces/game-ui/internal/studio/scene.go": "4fa61c4429e3fd186bff1b19d3ac91ecb55bcdc99a0f1cf54ea864832fe3ee9a",
+    "build/workspaces/game-ui/web/editor.js": "65962156e0b08d9e7fda58ced4303dab5a99f15313e83181d44c10aca030143a",
+    "build/workspaces/game-ui/web/commands.js": "2beeff64bbff1050a67fd58aaedbaadc39b1bfee1f20b1e75d160b8f17a4444c",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "5a14b6643f67e6c0c7a2ce48dee770360d93ea756b94ad38f4662e7a75ec91b8",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "726e43a45dc902c7f4759467c6c65978d38b12705c4715dd0b01fb1b0053076a"
+  },
+  "source_subset_sha256": "9250b30167f835da27a214b4d0f66fe58fa0fb71738b23688760565ae8f42720",
+  "progress_and_review_docs_sha256": {
+    "docs/REMAINING-WORK.ko.md": "cad188915a3fa46c073e73c1b4d1becad02e66efd130f4dc0d693e6c1c7b140c",
+    "docs/ROADMAP.ko.md": "db26e4f38496f0ee332cfb831b268f7df647cb0647a13472542e1caab4f20d69",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "e6b5cec6964eebc98dcee62039091cfb2af14c110a0a51b0b7c8009286a89b35",
+    "docs/CODE-REVIEW.ko.md": "ab61f750c3c3447aa6ea291139d11409608944b7e72505debb1dc71d118ca8ff",
+    "docs/PLAN-REVIEW.ko.md": "eefce6a75d3d4ab400692ac4dfeb9dbbe003a5d6405901855ddb8ce0d6c86151"
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-core02c-tmp GOCACHE=/dev/shm/vibereal-go-cache GOWORK=off GOENV=off GOTOOLCHAIN=local go test ./internal/studio -count=1 -run '^(TestDesktopModeEditPersistsVersionedPresetAndCustomMode|TestAIModePatchPinsNewPresetAndPreservesLegacyTimerWireShape)$'",
+      "result": "PASS; internal/studio 0.015s",
+      "log": "go-authoring.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-core02c-tmp GOCACHE=/dev/shm/vibereal-go-cache GOWORK=off GOENV=off GOTOOLCHAIN=local go test -race ./internal/studio -count=1 -run '^(TestDesktopModeEditPersistsVersionedPresetAndCustomMode|TestAIModePatchPinsNewPresetAndPreservesLegacyTimerWireShape)$'",
+      "result": "PASS; internal/studio 1.107s",
+      "log": "go-authoring-race.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": null
+    }
+  ],
+  "review": {
+    "code": "Followed macOS Studio.m and Windows main.cpp mode/goal/seconds fields to the host project operation, then verified the Go edit transaction, scene/project format promotion, persistent file round-trip, custom-mode clearing, undo revision and AI patch behavior. Source inspection is not native build or GUI acceptance. Self-review; no independent reviewer.",
+    "planning": "Existing goal/time/mode fields are visible in web and native project editors; preset version is internal and fixed to v1, so users do not edit raw version policy. Custom gameplay remains separate. Linux storage handoff is verified; actual OS acceptance is separate."
+  },
+  "limits": [
+    "No Xcode/AppKit build or macOS inspector interaction was run in this Linux environment.",
+    "No Win32 build or Windows inspector interaction was run in this Linux environment.",
+    "GPU/device acceptance remains a Mac/Windows hardware prerequisite.",
+    "Live AI provider calls require credentials; only local patch application was tested."
+  ],
+  "next": "Continue the next Linux-feasible P0/P1 work in ROADMAP.ko.md dependency order. CORE-02 native GUI/GPU acceptance remains an external platform condition."
+}

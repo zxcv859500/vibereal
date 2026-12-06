@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -160,7 +161,7 @@ func TestCaptureHostOrderedInputBarrierUIAndWorld(t *testing.T) {
 				}
 			}
 			request, err := enginewire.ParseCaptureInput(bytes.TrimSpace(writer.lines[2]))
-			if err != nil || request != pending.record.request {
+			if err != nil || !reflect.DeepEqual(request, pending.record.request) {
 				t.Fatal("writer changed capture request", err)
 			}
 		})
@@ -425,13 +426,13 @@ func TestCaptureHostAdmissionAndPinnedValidator(t *testing.T) {
 }
 
 func TestCaptureHostStrictReadyCapabilities(t *testing.T) {
-	for _, field := range []string{"captureVersion", "capturePurpose", "captureHistory", "capturePacket", "startWithHistory"} {
+	for _, field := range []string{"captureVersion", "capturePurpose", "worldPurpose", "captureHistory", "capturePacket", "captureInput", "worldCheckpoint", "worldPacket", "startWithHistory"} {
 		t.Run(field, func(t *testing.T) {
 			h, s, _, _ := captureHostUnit(t, false)
 			s.ready = false
 			var ready map[string]any
 			_ = json.Unmarshal(hostUIJSON(t, enginewire.ReadyMessage()), &ready)
-			if strings.HasPrefix(field, "capture") && (field == "captureVersion" || field == "capturePurpose") {
+			if field == "captureVersion" || field == "capturePurpose" || field == "worldPurpose" {
 				delete(ready, field)
 			} else {
 				delete(ready["limits"].(map[string]any), field)

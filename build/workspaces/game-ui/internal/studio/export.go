@@ -15,7 +15,7 @@ func (a *studio) exportGame(p GameProject) (string, error) {
 	if err := p.checkGameUIRuntime(); err != nil {
 		return "", err
 	}
-	if err := p.checkSavegameRuntime(); err != nil {
+	if err := p.checkHTMLSavegameRuntime(); err != nil {
 		return "", err
 	}
 	if p.Version >= 12 || projectUsesLifecycle(p) {
@@ -42,7 +42,7 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 	if err := p.checkGameUIRuntime(); err != nil {
 		return "", err
 	}
-	if err := p.checkSavegameRuntime(); err != nil {
+	if err := p.checkHTMLSavegameRuntime(); err != nil {
 		return "", err
 	}
 	if p.Version >= 12 || projectUsesLifecycle(p) {
@@ -93,7 +93,7 @@ func (a *studio) playerHTMLWithIcon(name string, payload any, icon *gamerelease.
 	}
 	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", string(data), "@@GAME_ICON@@", favicon}
 	for _, pair := range [][2]string{
-		{"@@TRANSFORMS@@", "scene/transforms.js"},
+		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
 		{"@@THREE@@", "vendor/three.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},
 		{"@@SIMULATION@@", "runtime/simulation.js"}, {"@@RUNTIME_CLIENT@@", "runtime/client.js"}, {"@@RUNTIME_WORKER@@", "runtime/worker.js"},

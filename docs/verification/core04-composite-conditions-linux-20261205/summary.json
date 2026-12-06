@@ -1,0 +1,67 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 exact-descriptor composite conditions and structural equality",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac55",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "contract": [
+    "Version 8 composite variables may be compared only with eq/ne. Ordered comparisons remain number-only.",
+    "The right-hand value must match the destination typeSchema exactly; supported values include a validated typed literal, same-schema variable, and nested get result.",
+    "Runtime equality compares scalar leaves by value, array items by index, map values by matching key independent of insertion order, and record values by declared field.",
+    "Setting a composite variable to a structurally equal value does not emit a duplicate change event."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.036
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.077
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/value-types.test.cjs",
+      "result": "PASS",
+      "tests": 15,
+      "duration_seconds": 0.192
+    },
+    {
+      "command": "python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "checks": {
+        "native_collection_action_model": 23,
+        "native_collection_expression": 45,
+        "native_editor_source_wiring": 16
+      }
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": [
+    "The production Windows portable expression/condition validator was compiled and executed on Linux; its Win32 editor translation unit was not built or launched.",
+    "macOS condition validator source wiring was checked, but AppKit build and UI interaction were unavailable; xcodebuild/xcrun and clang-cl/MinGW are absent.",
+    "Native GUI input, accessibility, and GPU behavior on supported Mac/Windows devices remain unverified.",
+    "AI structured output still generates primitive-leaf array/map expressions; it does not author composite conditions."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/behavior.go": "900fc9c565c9e1068d115d1b3a65d147b71ca2c291dc96d8fc2fe4c68b0ee4cb",
+    "build/workspaces/game-ui/internal/studio/logic_types_test.go": "fc344176557da82316ac6845fb04bc689a9efc06ddd88888aa78230dbea88047",
+    "build/workspaces/game-ui/web/scene/components.js": "33b34f9e7aaa74f1bd38d7ace90c241fad6e7efbbed6b1c0b9606aad626ae5c1",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "4c6d0ef60bdd0e2c948d972e66fd24c6558f05a6089c3bdd4656529c8de9a7f8",
+    "build/workspaces/game-ui/web/scene/value_types.js": "7410c9b23e0b733fcf7897db5cb5a7e32b83ed284a6b229bec99902a2c368deb",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "dd44d6c01979c1662d803785c2f0df2d24d77b2b2a6d37441bc40a75a643f184",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_value_core.inc": "e3c3e2d60badb147b8567f2342c3051a9dbd2b0e90aac538440753075d443e23",
+    "build/workspaces/game-ui/tests/composite-behavior.test.cjs": "0adbafa87cff3641b278ae568932a5dd4f7c8f33e68d94c039c3fb30c0834553",
+    "build/workspaces/game-ui/tests/value-types.test.cjs": "1a8a2438250e9daa19fb57b0dd41c05c894aa572aa8041390c78938d4f024eee",
+    "build/workspaces/game-ui/tests/native_collection_expression.cpp": "59e4c4b47cf8ce9bf5d7500d1322f1c32a382026d34d7d82daf9c71bda90b0aa",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "c29916a7589f2728f331ad616689b2f7647e53f463205ed8c3c81650a155f89e"
+  }
+}

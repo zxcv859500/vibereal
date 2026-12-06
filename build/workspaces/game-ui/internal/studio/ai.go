@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type Turn struct {
@@ -51,14 +52,159 @@ type Plan struct {
 	ProjectFunctions *[]LogicFunction `json:"projectFunctions,omitempty"`
 	Scene            Scene            `json:"scene"`
 	Summary          string           `json:"summary"`
+	Usage            *aiUsageSummary  `json:"usage,omitempty"`
 }
+
+type invalidAIPlanError struct{ err error }
+
+func (e invalidAIPlanError) Error() string { return e.err.Error() }
+func (e invalidAIPlanError) Unwrap() error { return e.err }
 
 func (p *Patch) UnmarshalJSON(b []byte) error {
 	type wire Patch
 	if err := rejectNullFields(b, "projectFunctions"); err != nil {
 		return err
 	}
+	normalized, err := normalizeAICompositeInitials(b)
+	if err != nil {
+		return err
+	}
+	if len(normalized) != 0 {
+		b = normalized
+	}
 	return decodeRequired(b, (*wire)(p), "summary")
+}
+
+// Composite initial values are JSON encoded inside a string in the AI schema.
+// Structured-output providers can constrain that string while the resulting
+// Patch still uses the normal typed JSON value expected by project validation.
+func normalizeAICompositeInitials(raw []byte) ([]byte, error) {
+	if !utf8.Valid(raw) {
+		return nil, errors.New("AI 변경안 JSON은 UTF-8 형식이어야 합니다.")
+	}
+	outer, err := objectFields(raw)
+	if err != nil {
+		return nil, err
+	}
+	logicRaw, ok := outer["logic"]
+	if !ok || len(bytes.TrimSpace(logicRaw)) == 0 || bytes.TrimSpace(logicRaw)[0] != '{' {
+		return nil, nil
+	}
+	logic, err := objectFields(logicRaw)
+	if err != nil {
+		return nil, err
+	}
+	changed := false
+	normalizeValues := func(raw json.RawMessage, label string) (json.RawMessage, error) {
+		var values []json.RawMessage
+		if err := json.Unmarshal(raw, &values); err != nil {
+			return nil, nil // The regular typed decoder reports the canonical error.
+		}
+		for i, valueRaw := range values {
+			trimmed := bytes.TrimSpace(valueRaw)
+			if len(trimmed) == 0 || trimmed[0] != '{' {
+				continue // The regular typed decoder reports the canonical error.
+			}
+			value, err := objectFields(valueRaw)
+			if err != nil {
+				return nil, err
+			}
+			var kind string
+			if json.Unmarshal(value["type"], &kind) != nil || !logicCompositeType(kind) {
+				continue
+			}
+			initial := bytes.TrimSpace(value["initial"])
+			if len(initial) == 0 || initial[0] != '"' {
+				continue
+			}
+			var encoded string
+			if err := json.Unmarshal(initial, &encoded); err != nil || len(encoded) > logicTypeMaxValueBytes || !utf8.ValidString(encoded) || !json.Valid([]byte(encoded)) {
+				return nil, fmt.Errorf("%s의 composite initial은 한도 안의 올바른 JSON 값 문자열이어야 합니다.", label)
+			}
+			value["initial"] = json.RawMessage(encoded)
+			values[i], err = json.Marshal(value)
+			if err != nil {
+				return nil, err
+			}
+			changed = true
+		}
+		encoded, err := json.Marshal(values)
+		return encoded, err
+	}
+	normalizeFunctions := func(raw json.RawMessage, label string) (json.RawMessage, error) {
+		var functions []json.RawMessage
+		if err := json.Unmarshal(raw, &functions); err != nil {
+			return nil, nil // The regular typed decoder reports the canonical error.
+		}
+		for i, functionRaw := range functions {
+			trimmed := bytes.TrimSpace(functionRaw)
+			if len(trimmed) == 0 || trimmed[0] != '{' {
+				continue
+			}
+			function, err := objectFields(functionRaw)
+			if err != nil {
+				return nil, err
+			}
+			localsRaw, ok := function["locals"]
+			if !ok {
+				continue
+			}
+			locals, err := normalizeValues(localsRaw, label+" local")
+			if err != nil {
+				return nil, err
+			}
+			if locals == nil || !changed {
+				continue
+			}
+			function["locals"] = locals
+			functions[i], err = json.Marshal(function)
+			if err != nil {
+				return nil, err
+			}
+		}
+		encoded, err := json.Marshal(functions)
+		return encoded, err
+	}
+	if variables, ok := logic["variables"]; ok {
+		values, err := normalizeValues(variables, "변수")
+		if err != nil {
+			return nil, err
+		}
+		if values != nil && changed {
+			logic["variables"] = values
+		}
+	}
+	if functions, ok := logic["functions"]; ok {
+		values, err := normalizeFunctions(functions, "함수")
+		if err != nil {
+			return nil, err
+		}
+		if values != nil && changed {
+			logic["functions"] = values
+		}
+	}
+	if functions, ok := outer["projectFunctions"]; ok {
+		values, err := normalizeFunctions(functions, "공용 함수")
+		if err != nil {
+			return nil, err
+		}
+		if values != nil && changed {
+			outer["projectFunctions"] = values
+		}
+	}
+	if !changed {
+		return nil, nil
+	}
+	// Re-encoding the patch after inspecting maps would otherwise collapse
+	// duplicate keys in unrelated nested fields before the normal validators.
+	if err := validateSavegameContentKeys(raw); err != nil {
+		return nil, fmt.Errorf("AI 변경안 JSON을 확인하세요: %w", err)
+	}
+	outer["logic"], err = json.Marshal(logic)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(outer)
 }
 
 func applyPatch(s Scene, p Patch, libraries ...[]LogicFunction) (Plan, error) {
@@ -76,17 +222,26 @@ func applyPatchAuthoring(s Scene, p Patch, library []LogicFunction, authoring *A
 		s.Physics = &Physics{*p.Gravity}
 	}
 	if p.Mode != nil || p.Seconds != nil {
-		rules := Rules{Mode: "collect", Seconds: 60}
+		rules := *rulesForMode("collect", 60)
 		if s.Rules != nil {
 			rules = *s.Rules
 		}
 		if p.Mode != nil {
 			rules.Mode = *p.Mode
+			version := currentModePresetVersion(*p.Mode)
+			if version == 0 {
+				rules.PresetVersion = nil
+			} else {
+				rules.PresetVersion = &version
+			}
 		}
 		if p.Seconds != nil {
 			rules.Seconds = *p.Seconds
 		}
 		s.Rules = &rules
+		if rules.PresetVersion != nil && s.Version < 13 {
+			s.Version = 13
+		}
 	}
 	if p.Name != nil {
 		s.Name = *p.Name
@@ -126,7 +281,7 @@ func applyPatchAuthoring(s Scene, p Patch, library []LogicFunction, authoring *A
 			o.Components = objects[i].Components
 			o.Model = objects[i].Model
 			o.AssetID = objects[i].AssetID
-			if o.Type == "gate" {
+			if o.hasRole("exit") {
 				o.Portal = objects[i].Portal
 			}
 			if o.Body == nil {
@@ -145,7 +300,7 @@ func applyPatchAuthoring(s Scene, p Patch, library []LogicFunction, authoring *A
 		}
 	}
 	s.Objects = objects
-	if err := applyBehaviorPatch(&s, p, index); err != nil {
+	if err := applyBehaviorPatch(&s, p, index, authoring); err != nil {
 		return Plan{}, err
 	}
 	if p.Speed != nil {
@@ -171,7 +326,7 @@ func requiredObject(props schema, keys ...string) schema {
 func patchSchema() schema {
 	str := schema{"type": "string"}
 	num := schema{"type": "number"}
-	body := requiredObject(schema{"kind": schema{"type": "string", "enum": []string{"static", "dynamic"}}, "shape": schema{"type": "string", "enum": []string{"box", "sphere"}}, "mass": num, "friction": num, "bounce": num}, "kind", "shape", "mass", "friction", "bounce")
+	body := requiredObject(schema{"kind": schema{"type": "string", "enum": []string{"static", "dynamic"}}, "shape": schema{"type": "string", "enum": []string{"box", "sphere", "capsule"}}, "mass": num, "friction": num, "bounce": num}, "kind", "shape", "mass", "friction", "bounce")
 	obj := requiredObject(schema{"body": schema{"anyOf": []schema{body, {"type": "null"}}}, "assetId": schema{"type": []string{"string", "null"}}, "id": str, "type": schema{"type": "string", "enum": objectTypes}, "name": str, "x": num, "y": num, "z": num, "scale": num, "color": schema{"type": []string{"string", "null"}}}, "id", "type", "name", "x", "y", "z", "scale", "color", "body", "assetId")
 	return requiredObject(schema{"gravity": schema{"type": []string{"number", "null"}}, "clearBodies": schema{"type": "array", "items": str}, "mode": schema{"type": []string{"string", "null"}, "enum": []any{"collect", "race", "survive", "custom", nil}}, "seconds": schema{"type": []string{"integer", "null"}}, "summary": str, "name": schema{"type": []string{"string", "null"}}, "theme": schema{"type": []string{"string", "null"}, "enum": []any{"grove", "dusk", "frost", nil}}, "goal": schema{"type": []string{"integer", "null"}}, "speed": schema{"type": []string{"number", "null"}}, "removeIds": schema{"type": "array", "items": str}, "upsert": schema{"type": "array", "items": obj}}, "mode", "seconds", "summary", "name", "theme", "goal", "speed", "removeIds", "upsert", "gravity", "clearBodies")
 }
@@ -181,15 +336,27 @@ func patchSchema() schema {
 var singleTheme = regexp.MustCompile(`(?i)^(?:(?:다른 (?:것|내용)(?:은|을)? (?:그대로 (?:두고|유지하고)|유지하고))[, ]*)?(?:(?:장면|씬)(?:의)? )?(?:테마|환경|배경|분위기)만 (?:숲|노을|황혼|서리|설원|겨울|정원|grove|dusk|frost)(?:빛| 풍경)?(?:\((?:grove|dusk|frost)\))?(?:으?로) ?(?:바꿔|바꾸어|변경|전환|설정)(?:해)?(?: ?(?:줘|주세요))?[.! ]*$|^only (?:change|update|modify) (?:the )?(?:scene )?theme to (?:grove|forest|dusk|sunset|frost|winter|snow)[.! ]*$`)
 
 func editFormat(provider, prompt string, prefabs ...[]PrefabDefinition) (schema, string, bool) {
+	return editFormatForProject(provider, prompt, 12, prefabs...)
+}
+
+func editFormatForProject(provider, prompt string, projectVersion int, prefabs ...[]PrefabDefinition) (schema, string, bool) {
 	if singleTheme.MatchString(prompt) {
 		f := requiredObject(schema{"summary": schema{"type": "string"}, "theme": schema{"type": "string", "enum": []string{"grove", "dusk", "frost"}}}, "summary", "theme")
 		return f, "제작자가 장면의 테마만 바꾸길 원합니다. 현재 요청을 읽고 숲(grove), 노을(dusk), 서리(frost) 중 하나를 선택하세요. JSON에 theme와 한국어 summary만 쓰세요.", true
 	}
-	f := extendBehaviorSchema(patchSchema(), prefabs...)
+	f := extendBehaviorSchemaForProject(patchSchema(), projectVersion, prefabs...)
 	addGameUIAISchema(f)
-	instruction := director + "\n프로젝트 에셋을 배치하라는 요청은 assets에서 일치하는 이름을 찾아 새 오브젝트마다 해당 assetId와 type=rock을 사용하세요. 기본 액터의 assetId는 null입니다. 목록에 없는 에셋 ID는 만들지 마세요. 부모(parentId)가 있는 액터의 x/y/z는 부모 기준 로컬 좌표이며 Y도 -64~64입니다. 요청과 무관한 로컬 좌표를 바꾸지 마세요. 회전·축별 크기·부모를 바꾸려면 transformEdits에 id, rotation(도), scale3(축별 배율), parentId(없으면 빈 문자열)를 모두 지정하세요. 생략한 ID의 기존 변환은 보존합니다. 일반 entity의 컴포넌트는 componentEdits의 {id,components:[{type:컴포넌트키,...속성}]}로 전체 구성을 지정합니다. components 빈 배열은 전체 제거입니다. 새 entity를 만들면 upsert와 componentEdits를 함께 작성하세요. logic은 현재 레벨의 변수와 규칙 전체이며 null이면 보존합니다. game/level/entity 범위의 참조는 game:id, level:id, entity:owner:id입니다. 상태는 string 변수의 options로 제한합니다. 조건은 모두 충족해야 하며 행동은 배열 순서로 실행합니다. 일반 게임은 mode=custom이며 출구가 필수가 아닙니다. 플레이어 또는 controller는 합계 정확히1개여야 합니다. 이벤트 source의 감지영역/충돌체 요구를 확인하고 파일/네트워크/스크립트 행동을 만들지 마세요. 요청과 관계없는 규칙/변수/속성을 유지하세요. 바꾸지 않는 componentEdits/transformEdits는 []입니다."
+	instruction := director + "\n프로젝트 에셋을 배치하라는 요청은 assets에서 일치하는 이름을 찾아 새 오브젝트마다 해당 assetId와 type=rock을 사용하세요. 기본 액터의 assetId는 null입니다. 목록에 없는 에셋 ID는 만들지 마세요. 부모(parentId)가 있는 액터의 x/y/z는 부모 기준 로컬 좌표이며 Y도 -64~64입니다. 요청과 무관한 로컬 좌표를 바꾸지 마세요. 회전·축별 크기·부모를 바꾸려면 transformEdits에 id, rotation(도), scale3(축별 배율), parentId(없으면 빈 문자열)를 모두 지정하세요. 생략한 ID의 기존 변환은 보존합니다. 일반 entity의 컴포넌트는 componentEdits의 {id,components:[{type:컴포넌트키,...속성}]}로 전체 구성을 지정합니다. components 빈 배열은 전체 제거입니다. 게임 역할 컴포넌트는 프로젝트 형식 17에서만 사용하며 role은 collectible, hazard, exit 중 하나입니다. 새 entity를 만들면 upsert와 componentEdits를 함께 작성하세요. logic은 현재 레벨의 변수와 규칙 전체이며 null이면 보존합니다. game/level/entity 범위의 참조는 game:id, level:id, entity:owner:id입니다. 상태는 string 변수의 options로 제한합니다. 조건은 모두 충족해야 하며 행동은 배열 순서로 실행합니다. 일반 게임은 mode=custom이며 출구가 필수가 아닙니다. 플레이어 또는 controller는 합계 정확히1개여야 합니다. 이벤트 source의 감지영역/충돌체 요구를 확인하고 파일/네트워크/스크립트 행동을 만들지 마세요. 요청과 관계없는 규칙/변수/속성을 유지하세요. 바꾸지 않는 componentEdits/transformEdits는 []입니다."
 	instruction += "\n행동 1·2 호환 규칙: 기존 상수만 수정하는 행동 1은 version:1을 유지하고 signals를 넣지 마세요. 변수 참조·계산·이벤트 데이터 또는 타입 신호가 필요하면 logic.version:2와 signals:[]를 포함하세요. 값 위치 condition.value/set.value/add.value/emit.payload에만 원시 상수 또는 {kind:literal,value:상수}, {kind:variable,variable:변수참조}, {kind:event,field:필드}, {kind:operation,op:연산,args:[값들]}을 사용합니다. 수식 깊이8·노드64, 숫자 -1e6~1e6, 문자열160자 한도를 지키고 catalog.expressions의 타입 서명을 따르세요. 암묵 타입 변환은 없습니다. change의 old/new는 해당 변경 순간 값이고 signal의 payload는 emit 순간 값입니다. payload를 쓰는 신호는 signals에 {name,type}으로 선언하고 같은 타입 값을 반드시 보내세요. 미선언 신호에는 payload를 넣지 마세요. 허용 이벤트 필드와 현재 규칙 문맥을 확인하세요. signals·변수·규칙은 전체 목록이므로 관련 없는 기존 항목을 보존하세요. 이미 행동 2 이상인 프로젝트를 더 낮은 행동 형식으로 바꾸지 마세요."
-	instruction += functionAIInstructions + projectFunctionAIInstructions + propertyAIInstructions + timelineAIInstructions + lifecycleAIInstructions + gameUIAIInstructions
+	instruction += "\n충돌체 종류 kinematic은 중력·힘으로 움직이지 않고 authored move/rotate 및 보간 변환을 따라가며 동적 본체와 접촉할 수 있습니다. kinematic의 질량 설정은 실제 질량 0에 영향을 주지 않습니다. controller와 함께 쓰는 collider는 dynamic이어야 합니다. capsule은 Y축 캡슐이며 크기 XYZ는 전체 크기입니다. X와 Z는 같은 지름이고 Y는 그 지름 이상이어야 합니다."
+	instruction += functionAIInstructions + collectionAIInstructions + projectFunctionAIInstructions + propertyAIInstructions + timelineAIInstructions + lifecycleAIInstructions + gameUIAIInstructions
+	if projectVersion >= 13 {
+		instruction += `
+프로젝트 형식 13 이상에서는 행동 형식 8의 복합 변수·함수에 이어 행동 형식 9의 stateMachines를 사용할 수 있습니다. 각 state machine은 string 타입 LogicVariable 하나에 연결하고, 변수 options와 initial은 자식이 없는 leaf state ID 전체 및 initial leaf ID와 정확히 일치시킵니다. 상태는 parentId로 최대 8단계 계층을 만들며 최상위 상태의 parentId는 빈 문자열입니다. 모든 상태에 onEnter/onExit 배열을 쓰고 비어 있으면 []를 넣습니다. 전이는 from 상태 또는 그 하위 활성 leaf에서 event가 맞고 모든 conditions가 참일 때만 적용됩니다. 우선순위가 높은 전이를 먼저 평가하며 동점은 작성 순서입니다. to는 leaf state여야 하고 전이 순서는 exit actions, transition actions, 상태 변수 변경, enter actions입니다. machine/state/transition ID는 영문·숫자·밑줄·하이픈 1~16자입니다. composite 값은 typeSchema descriptor v1, 함수 인자·지역값·복합 반환에는 기존 행동 8 규칙을 적용합니다.
+프로젝트 형식 13 이상에서는 행동 형식 10의 overlaps(actorA, actorB)가 두 활성 물리 본체의 실제 box/sphere 형상 겹침을 참/거짓으로 돌려줍니다. 이 질의를 쓰면 logic.version을 10으로 올리고 stateMachines 배열을 보존하세요. 충돌 group/mask가 양쪽에서 허용되지 않으면 false이며, inactive·분리된 액터도 false입니다. 새 충돌체를 만들거나 월드를 변경하지 않습니다.
+프로젝트 형식 13 이상에서는 행동 형식 8의 레벨 함수와 공용 함수가 array/map/record 인자·지역값·반환값을 지원합니다. 복합 인자와 지역값은 typeSchema에 descriptor v1을 꼭 넣고, 지역값 initial은 그 descriptor와 일치시킵니다. 복합 반환은 returnType과 returnSchema를 함께 씁니다. 함수 본문 parameter/local/return 값과 호출 arguments/result destination의 타입 및 전체 descriptor가 정확히 같아야 합니다. nested array/map/record/actor는 items/values/fields로 기술하고 actor reference 초기값은 null로 둡니다. 복합 시그니처가 없으면 scalar 타입에 typeSchema/returnSchema를 추가하지 마세요.
+`
+	}
 
 	if provider == "ollama" {
 		f["required"] = []string{"summary"}
@@ -234,14 +401,40 @@ func (a *remoteAI) call(ctx context.Context, method, endpoint, key string, paylo
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		hint := map[int]string{401: "API 키를 확인하세요.", 403: "키의 프로젝트 권한을 확인하세요.", 404: "모델 ID와 설치 상태를 확인하세요.", 429: "API 사용 한도와 결제 상태를 확인한 후 다시 시도하세요.", 400: "이 모델이 구조화 출력을 지원하는지 확인하세요."}[resp.StatusCode]
+		hint := providerStatusHint(req.URL.Path, resp.StatusCode)
 		return fmt.Errorf("AI 서버가 요청을 처리하지 못했습니다 (HTTP %d). %s", resp.StatusCode, hint)
 	}
-	if err = json.NewDecoder(io.LimitReader(resp.Body, 3<<20)).Decode(out); err != nil {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, (3<<20)+1))
+	if err != nil || len(raw) > 3<<20 {
 		return errors.New("AI 서버의 응답 형식을 읽지 못했습니다.")
 	}
+	if err = json.Unmarshal(raw, out); err != nil {
+		return errors.New("AI 서버의 응답 형식을 읽지 못했습니다.")
+	}
+	aiUsageFromContext(ctx).record(raw)
 	return nil
 }
+
+func providerStatusHint(path string, status int) string {
+	switch status {
+	case 400:
+		if strings.HasSuffix(path, "/responses") || strings.HasSuffix(path, "/api/chat") {
+			return "이 모델이 요청한 구조화 출력을 지원하는지 확인하세요."
+		}
+		return "공급자 조회 요청 형식과 모델 설정을 확인하세요."
+	case 401:
+		return "API 키를 확인하세요."
+	case 403:
+		return "키의 프로젝트 권한을 확인하세요."
+	case 404:
+		return "모델 ID와 설치 상태를 확인하세요."
+	case 429:
+		return "API 사용 한도와 결제 상태를 확인한 후 다시 시도하세요."
+	default:
+		return "공급자의 연결 상태와 응답을 확인하세요."
+	}
+}
+
 func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 	switch s.Provider {
 	case "openai":
@@ -254,11 +447,33 @@ func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 		}
 	case "ollama":
 		var out map[string]any
-		return a.call(ctx, "POST", s.Endpoint+"/api/show", "", map[string]any{"model": s.Model}, &out)
+		if err := a.call(ctx, "POST", s.Endpoint+"/api/show", "", map[string]any{"model": s.Model}, &out); err != nil {
+			return err
+		}
+		if len(out) == 0 {
+			return errors.New("모델 정보가 없습니다.")
+		}
 	}
 	return nil
 }
 func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	ctx, usage := withAIUsage(ctx, s)
+	var plan Plan
+	var err error
+	if s.AgentMode {
+		plan, err = a.agentPlan(ctx, s, key, r)
+	} else {
+		plan, err = a.planSingle(ctx, s, key, r)
+	}
+	plan.Usage = usage.snapshot()
+	return plan, err
+}
+
+func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	contextScope, err := normalizeAIContextScope(s.ContextScope)
+	if err != nil {
+		return Plan{}, err
+	}
 	if r.Project != nil {
 		if err := r.Project.validate(); err != nil {
 			return Plan{}, err
@@ -318,9 +533,28 @@ func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanReque
 	if r.Authoring != nil {
 		prefabs = r.Authoring.Prefabs
 	}
-	format, instruction, themeOnly := editFormat(s.Provider, r.Prompt, prefabs)
+	projectVersion := 12
+	if r.Authoring != nil && r.Authoring.ProjectVersion > 0 {
+		projectVersion = r.Authoring.ProjectVersion
+	}
+	format, instruction, themeOnly := editFormatForProject(s.Provider, r.Prompt, projectVersion, prefabs)
+	if !themeOnly && r.Authoring != nil && r.Authoring.ProjectVersion >= gameProjectFormatVersion && len(r.Authoring.ComponentTypes) > 0 {
+		extendComponentTypesAISchema(format, r.Authoring.ComponentTypes)
+		instruction += "\n일반 entity의 사용자 데이터 컴포넌트는 이미 선언된 componentTypes의 ID만 사용할 수 있습니다. componentEdits에 {type:custom,values:{타입ID:전체 record 값}} 하나를 넣어 필요한 값만 설정하세요. 정의를 새로 만들거나 타입·필드를 바꾸지 말고, record의 모든 필드를 올바른 타입으로 제공하세요. 사용자 컴포넌트는 데이터만 저장하며 실행 권한을 주지 않습니다."
+	}
 	if themeOnly {
 		inputText = fmt.Sprintf("현재 테마 %s. 현재 요청: %s", original.Theme, r.Prompt)
+	} else if contextScope == aiContextScopeProject {
+		projectContext, err := aiProjectContext(r.Project)
+		if err != nil {
+			return Plan{}, err
+		}
+		projectData, err := json.Marshal(projectContext)
+		if err != nil {
+			return Plan{}, fmt.Errorf("전체 프로젝트 AI 문맥을 직렬화하지 못했습니다: %w", err)
+		}
+		inputText += fmt.Sprintf("\n사용자가 허용한 읽기 전용 전체 프로젝트 문맥(레벨 ID로 같은 이름을 구별, 에셋 사용 위치 포함; 모델 정점·면 제외)\n%s", projectData)
+		instruction += "\n전체 프로젝트 문맥은 읽기 전용입니다. 레벨 ID로 대상의 범위를 확인하고, 변경안은 현재 편집 중인 레벨과 기존 공용 라이브러리에만 적용하세요. 다른 레벨의 내용은 변경하지 마세요."
 	}
 	applyResult := func(raw string) (Plan, error) {
 		if themeOnly {
@@ -373,8 +607,11 @@ func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanReque
 				return Plan{}, err
 			}
 			plan, err := applyResult(raw.Message.Content)
-			if err == nil || attempt == 1 {
+			if err == nil {
 				return plan, err
+			}
+			if attempt == 1 {
+				return Plan{}, invalidAIPlanError{err: err}
 			}
 			messages = append(messages, Turn{"assistant", raw.Message.Content}, Turn{"user", "방금 만든 변경안은 적용되지 않았습니다. 검증 오류는 " + err.Error() + " 원래 장면에서 마지막 요청에 필요한 부분만 수정해서 다시 작성하세요."})
 		}
@@ -382,7 +619,11 @@ func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanReque
 	default:
 		return Plan{}, errors.New("AI 연결을 선택하세요.")
 	}
-	return applyResult(result)
+	plan, err := applyResult(result)
+	if err != nil {
+		return Plan{}, invalidAIPlanError{err: err}
+	}
+	return plan, nil
 }
 func decodePlan(original Scene, result string, libraries ...[]LogicFunction) (Plan, error) {
 	return decodePlanAuthoring(original, result, firstProjectFunctions(libraries), original.authoring)

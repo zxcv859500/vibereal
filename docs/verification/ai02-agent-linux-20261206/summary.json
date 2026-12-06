@@ -1,0 +1,62 @@
+{
+  "milestone": "AI-02",
+  "title": "Opt-in staged authoring agent",
+  "verified_at": "2026-12-06 08:30 UTC",
+  "platform": "Linux",
+  "base_commit": "be2508ed7d125605546d506d4365af052b052c33",
+  "verification_scope": "Changed AI/settings/native UI/web code and the focused studio tests. Provider calls use mocked HTTP transports; no live model request was sent.",
+  "implemented": [
+    "Remote OpenAI/Ollama settings include an opt-in agent mode; local command mode clears the option.",
+    "The planner returns 1 to 4 bounded steps. Each step uses the existing edit planner and applies to an isolated in-memory GameProject candidate with full project validation.",
+    "An invalid OpenAI stage receives one bounded retry with the validation error. Ollama keeps the existing single validation retry.",
+    "Only the final integrated Plan is returned; it validates again and commits through the existing single task/undo transaction. Failure and cancellation discard all staged changes.",
+    "Multi-step UI changes are normalized into one supported UI patch; unsupported UI deletion, image edits, screen reordering, or unrepresentable changes fail without a commit.",
+    "The browser editor can send only one scene. Its agent mode rejects shared-function or game-UI edits that it cannot persist.",
+    "Settings UI and source wiring were added for macOS, Windows, and web. The UI explains repeated context transfer, higher request/cost counts, and that the agent does not play-test the game."
+  ],
+  "commands": [
+    "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/agent02-go-tmp go test ./internal/studio -run '^(TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits|TestRemoteAIAgentRepairsOneInvalidOpenAIStage|TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork|TestAIAgentOutlineAndGameUIDiffBounds|TestAIContextScopeSettingsDefaultPersistAndValidate|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels|TestFunctionsProviderSchemaAndValidatedRetry|TestExpressionsProviderRequestAndValidatedRetry|TestProjectFunctionsProviderContextRetryAndAtomicCommit|TestProjectFunctionsProviderInvalidPlanNeverCommits|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen)$' -count=1",
+    "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/agent02-race-tmp go test -race ./internal/studio -run '^(TestRemoteAIAgent|TestAIAgentOutline|TestAIContextScopeSettings)' -count=1",
+    "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/agent02-vet-tmp go vet ./internal/studio",
+    "python3 tests/ai_context_scope_native.py",
+    "node --check web/editor.js",
+    "git diff --check"
+  ],
+  "results": {
+    "go_focused": "PASS; studio package 1.016s. Covers outline bounds, staged edits, one atomic undo, one bounded correction, failure/cancellation discard, browser scene-only guard, UI patch aggregation, settings persistence, and existing provider/context validation paths.",
+    "go_race_focused": "PASS; studio package 3.045s.",
+    "go_vet": "PASS; exit 0, no diagnostics.",
+    "settings_ui_source_checks": "PASS; 20 source wiring checks including settings persistence, max-step enforcement, stage/final validation, discard messaging, macOS/Windows/web controls.",
+    "web_javascript_syntax": "PASS; node --check exit 0.",
+    "diff_check": "PASS; no whitespace errors."
+  },
+  "limitations": [
+    "No OpenAI/Ollama live generation was exercised. The environment has no Ollama executable/server and no configured provider credentials.",
+    "macOS AppKit and Windows Win32 code was checked only for source wiring. xcrun, clang++, x86_64-w64-mingw32-g++, and aarch64-w64-mingw32-g++ are unavailable, so native builds and GUI acceptance remain pending.",
+    "AI-02 does not run gameplay tests. Natural-language play-testing remains AI-04.",
+    "Agent mode is opt-in and can send the selected context once per stage, increasing request count and cost."
+  ],
+  "toolchain_evidence": "native-provider-toolchains.log",
+  "logs": {
+    "focused_normal": "go-focused.log",
+    "focused_race": "go-race.log",
+    "vet": "go-vet.log",
+    "source_ui_wiring": "ui-source-check.log",
+    "web_syntax": "web-node-check.log",
+    "diff_check": "diff-check.log"
+  },
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai.go": "2999733e7496d03f33f7db8b34a0fd4aa1ae9d95f906fbd618df278c1c8871a7",
+    "build/workspaces/game-ui/internal/studio/ai_agent.go": "6ca1ac10251d7091293a0be26fdf372c415692de5cfa9687e81e0c74675fb6c7",
+    "build/workspaces/game-ui/internal/studio/ai_agent_test.go": "d4c024d2560f36adf63eafb8baf7c3e8e4ca6e0c5373eec45281f04d216aa51e",
+    "build/workspaces/game-ui/internal/studio/settings.go": "99adbe3056f9fa05b8e2d90a053d8611b703c8c3a3597a65f7e18076f41231fc",
+    "build/workspaces/game-ui/internal/studio/studio_test.go": "ed64d011a0f22323a6d318c9be136b6f28486abda902b2da3b9588d996052bd9",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "db3af6dc9660bb5f3ba7861a484037773cd52ca3fb3e114b38db31b244eb1f6c",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "5e6c129ec6517520d6107b978ce9cc46a3847d45cfade0dffc1cb1808f0bd088",
+    "build/workspaces/game-ui/web/index.html": "a9de06e58413e53905a9584e36da29ee6776112165d741c7b2cafdbde9d72cb3",
+    "build/workspaces/game-ui/web/editor.js": "ba9a9217fb225ec88490a5f2d3c185fdd60f0d1d6db9945da9b29674e371e450",
+    "build/workspaces/game-ui/tests/ai_context_scope_native.py": "21a5fb391d36abcad49ce4681decc4d34cb0d953c29867de050f85ebebaac718",
+    "docs/REMAINING-WORK.ko.md": "e0c37bd790dbdb6511acd7c645c57e42403fb477d5450b0d2b381f83251add29",
+    "docs/ROADMAP.ko.md": "5e100f1b7495eda0388edde634e237977228e95e905a24f70d9776addb7da729"
+  }
+}

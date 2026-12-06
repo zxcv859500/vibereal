@@ -1,0 +1,165 @@
+{
+  "milestone": "QA-02 quota-free Linux verification follow-up",
+  "date": "2026-12-06",
+  "result": "SUPPLEMENTED; full suite was not rerun after harness fix",
+  "source": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "path": "build/workspaces/game-ui",
+    "executionEnvironment": "Linux host; source copied into tmpfs for full run",
+    "fullRunSourceFileCount": 777,
+    "fullRunSourceTreeSha256": "c42045002fe300b8f318fa9a71b2a0adaf744f61839718f0abe433f338b4c472",
+    "workingTreeStatusSha256": "f3fada5abb541eda6fb13213b86e66d92d346197c16a9b759022eebf689c7571"
+  },
+  "fullRun": {
+    "evidence": "../local-linux-ci-core02-current-20261205/result.json",
+    "status": "FAIL",
+    "elapsedSeconds": 1904.886,
+    "commands": 29,
+    "passedCommands": 28,
+    "failedCommands": [
+      "python-native-collection-action-model"
+    ],
+    "failedCommandElapsedSeconds": 9.726,
+    "failure": "Test helper used ROOT.parents[2] to find repository .github/scripts from the tmpfs copy, resolving to /dev/.github/scripts/native_qa.py.",
+    "go": {
+      "normalSeconds": 141.484,
+      "gameplayerSeconds": 134.1,
+      "raceSeconds": 1432.619,
+      "vetSeconds": 4.074,
+      "racePackageSeconds": {
+        "vibereal.studio/editor/internal/enginehost": 44.594,
+        "vibereal.studio/editor/internal/enginewire": 117.176,
+        "vibereal.studio/editor/internal/enginechild": 165.078,
+        "vibereal.studio/editor/internal/gamebundle": 1.588,
+        "vibereal.studio/editor/internal/gameidentity": 1.274,
+        "vibereal.studio/editor/internal/gamerelease": 1.984,
+        "vibereal.studio/editor/internal/savegame": 2.448,
+        "vibereal.studio/editor/tools/release_contract": 1.032,
+        "vibereal.studio/editor/internal/studio": 1225.557
+      },
+      "raceSlowestTests": [
+        {
+          "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+          "seconds": 148.54
+        },
+        {
+          "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "seconds": 112.34
+        },
+        {
+          "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "seconds": 87.77
+        },
+        {
+          "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+          "seconds": 85.35
+        },
+        {
+          "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+          "seconds": 77.89
+        },
+        {
+          "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+          "seconds": 75.05
+        },
+        {
+          "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+          "seconds": 69.48
+        },
+        {
+          "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+          "seconds": 61.09
+        },
+        {
+          "name": "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+          "seconds": 60.22
+        },
+        {
+          "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost/player",
+          "seconds": 56.67
+        }
+      ],
+      "normalEvents": {
+        "passed": 2685,
+        "skipped": 8,
+        "failed": 0
+      },
+      "gameplayerEvents": {
+        "passed": 2679,
+        "skipped": 8,
+        "failed": 0
+      },
+      "raceEvents": {
+        "passed": 2685,
+        "skipped": 8,
+        "failed": 0
+      }
+    },
+    "node": {
+      "passed": 517,
+      "failed": 0
+    },
+    "limitations": [
+      "The four stale Mac/Windows package artifact-bound Go test groups were explicitly skipped because no same-tree native QA package was available.",
+      "The run does not build or run macOS/Windows GUI, GPU, signing, notarization, or real devices."
+    ]
+  },
+  "fix": {
+    "cause": "The tmpfs runner changes checkout depth; the test helper assumed the development tree was nested under build/workspaces.",
+    "change": "The helper now uses VIBEREAL_REPO_ROOT, with the original nested-tree lookup as fallback. Both local and Docker runners provide that variable.",
+    "files": [
+      {
+        "path": "build/workspaces/game-ui/tests/native_collection_action_model.py",
+        "sha256": "5f200ba81cf1fb9e7d0292ef36ce6ba041c3fe80190c26d7624483d51e7001d8"
+      },
+      {
+        "path": "ci/docker/run-local-linux.sh",
+        "sha256": "c34d35325d6d4fa0e57ae2d1bdf5087ab64a77d9f7820603fee1dfdd165ec406"
+      },
+      {
+        "path": "ci/docker/run-linux.sh",
+        "sha256": "d00e80042c085d5d0b78b3e30f9665712af032343c1b86795d2e40ff878d87bb"
+      }
+    ]
+  },
+  "focusedRerun": {
+    "command": "VIBEREAL_REPO_ROOT=/workspace/vibereal python3 -B tests/native_collection_action_model.py",
+    "cwd": "build/workspaces/game-ui",
+    "result": "PASS",
+    "checks": {
+      "nativeCollectionActionModel": 23,
+      "nativeCollectionExpressionModelAndCompositeFunctionSignature": 65,
+      "nativeEditorSourceWiring": 25
+    },
+    "log": "native-collection-action-model.log",
+    "logSha256": "854ef4dfd94aaf4b9aa366d23917ce9e3b9576f375db5d638d88025ae1eb4ae2"
+  },
+  "runnerValidation": {
+    "shellSyntax": "PASS (bash -n ci/docker/run-local-linux.sh ci/docker/run-linux.sh)",
+    "gitDiffCheck": "PASS"
+  },
+  "dockerAttempt": {
+    "result": "BLOCKED before test execution by insufficient writable disk headroom during apk layer extraction",
+    "evidence": "../docker-linux-ci-core02-current-ca-20261205/build-attempt.json",
+    "freeSpaceBefore": "359 MiB",
+    "freeSpaceAfter": "233 MiB",
+    "driver": "vfs",
+    "imagesCreated": 0
+  },
+  "next": [
+    "Use the local quota-free host runner for Linux CI in this environment; rerun Docker after allocating more disk headroom.",
+    "Persistent PR status publication and a supported Codex conversation wake-up remain unimplemented external integration work."
+  ],
+  "focusedTmpfsRerun": {
+    "command": "VIBEREAL_REPO_ROOT=/workspace/vibereal TMPDIR=/dev/shm python3 -B tests/native_collection_action_model.py",
+    "cwd": "tmpfs copy of build/workspaces/game-ui",
+    "result": "PASS",
+    "checks": {
+      "nativeCollectionActionModel": 23,
+      "nativeCollectionExpressionModelAndCompositeFunctionSignature": 65,
+      "nativeEditorSourceWiring": 25
+    },
+    "log": "native-collection-action-model-tmpfs.log",
+    "logSha256": "854ef4dfd94aaf4b9aa366d23917ce9e3b9576f375db5d638d88025ae1eb4ae2"
+  }
+}

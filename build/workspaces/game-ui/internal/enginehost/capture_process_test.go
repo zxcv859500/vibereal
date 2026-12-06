@@ -90,7 +90,9 @@ func TestCaptureHostRealProcessHistoryReturnAndLaterSpawn(t *testing.T) {
 	start.Lifecycle = hostUIJSON(t, lifecycle)
 	h := lifecycleHost(t, "run")
 	id, stream := startLifecycle(t, h, start)
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	// This full host/child history journey runs under the race detector in CI;
+	// allow enough time for the first portal frame and both process starts.
+	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
 	packet, frame := hostCaptureFrame(t, ctx, stream, func(f map[string]any) bool { return f["portal"] != nil })
 	if err := h.Input(id, Input{Seq: 7}); err != nil {

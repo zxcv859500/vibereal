@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-04",
+  "status": "FAIL",
+  "phase": "image-build",
+  "failure": "Docker VFS exhausted disk while materializing a later COPY layer containing the already-copied Go toolchain and APK additions.",
+  "remediation": "Use a single Go base and copy run_suite.py through a BuildKit bind mount inside the same RUN as package installation, avoiding an extra cumulative VFS layer.",
+  "log": "vfs-layer-failure.log",
+  "logSha256": "63cef0b1351f4dc4135851cd4238dc706697f75cb42e9ac7cf9f6f9bc184e024",
+  "sourceSnapshot": "source.json"
+}

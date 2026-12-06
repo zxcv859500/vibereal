@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/dev/shm/vibereal-local-ci-20261206T154448Z-611708/work/tests/behavior_pipe.py", line 230, in <module>
+    run(args.binary.resolve(strict=True), args.legacy.resolve(strict=True) if args.legacy else None)
+  File "/dev/shm/vibereal-local-ci-20261206T154448Z-611708/work/tests/behavior_pipe.py", line 70, in run
+    state = open_project(studio, source, '열쇠와 문')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/vibereal-local-ci-20261206T154448Z-611708/work/tests/behavior_pipe.py", line 25, in open_project
+    state = studio.expect('state', lambda p: p.get('projectName') == name)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/vibereal-local-ci-20261206T154448Z-611708/work/tests/native_pipe.py", line 142, in expect
+    raise AssertionError(f"Timed out waiting for {kind} (last event {last})")
+AssertionError: Timed out waiting for state (last event ('notice', '저장된 프로젝트가 없어 변경을 저장하지 않았습니다. 프로젝트를 다시 연 뒤 변경하세요.'))

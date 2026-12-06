@@ -60,11 +60,12 @@ type PrefabPlacement struct {
 	ParentID string   `json:"parentId,omitempty"`
 }
 type PrefabIDs struct {
-	Objects   map[string]string `json:"objects"`
-	Variables map[string]string `json:"variables"`
-	Rules     map[string]string `json:"rules"`
-	Functions map[string]string `json:"functions"`
-	Signals   map[string]string `json:"signals"`
+	Objects       map[string]string `json:"objects"`
+	Variables     map[string]string `json:"variables"`
+	Rules         map[string]string `json:"rules"`
+	Functions     map[string]string `json:"functions"`
+	Signals       map[string]string `json:"signals"`
+	StateMachines map[string]string `json:"stateMachines,omitempty"`
 }
 type PrefabBindings struct {
 	Actors    map[string]string `json:"actors"`
@@ -104,12 +105,13 @@ type PrefabOrigin struct {
 	SourceID   string `json:"sourceId"`
 }
 type PrefabLevelView struct {
-	Scene     Scene                   `json:"scene"`
-	Objects   map[string]PrefabOrigin `json:"objects"`
-	Variables map[string]PrefabOrigin `json:"variables"`
-	Rules     map[string]PrefabOrigin `json:"rules"`
-	Functions map[string]PrefabOrigin `json:"functions"`
-	Signals   map[string]PrefabOrigin `json:"signals"`
+	Scene         Scene                   `json:"scene"`
+	Objects       map[string]PrefabOrigin `json:"objects"`
+	Variables     map[string]PrefabOrigin `json:"variables"`
+	Rules         map[string]PrefabOrigin `json:"rules"`
+	Functions     map[string]PrefabOrigin `json:"functions"`
+	Signals       map[string]PrefabOrigin `json:"signals"`
+	StateMachines map[string]PrefabOrigin `json:"stateMachines"`
 }
 
 func prefabDecode(data []byte, dst any, required ...string) error {
@@ -288,24 +290,7 @@ func clonePrefabObject(o Object) Object {
 		o.Model = &v
 	}
 	if o.Components != nil {
-		v := *o.Components
-		o.Components = &v
-		if v.Render != nil {
-			c := *v.Render
-			v.Render = &c
-		}
-		if v.Collider != nil {
-			c := *v.Collider
-			v.Collider = &c
-		}
-		if v.Trigger != nil {
-			c := *v.Trigger
-			v.Trigger = &c
-		}
-		if v.Controller != nil {
-			c := *v.Controller
-			v.Controller = &c
-		}
+		o.Components = cloneComponents(o.Components)
 	}
 	return o
 }
@@ -379,7 +364,7 @@ func clonePrefabInstances(values []PrefabInstance) []PrefabInstance {
 	}
 	out := make([]PrefabInstance, len(values))
 	for i, v := range values {
-		v.IDs = PrefabIDs{clonePrefabMap(v.IDs.Objects), clonePrefabMap(v.IDs.Variables), clonePrefabMap(v.IDs.Rules), clonePrefabMap(v.IDs.Functions), clonePrefabMap(v.IDs.Signals)}
+		v.IDs = PrefabIDs{Objects: clonePrefabMap(v.IDs.Objects), Variables: clonePrefabMap(v.IDs.Variables), Rules: clonePrefabMap(v.IDs.Rules), Functions: clonePrefabMap(v.IDs.Functions), Signals: clonePrefabMap(v.IDs.Signals), StateMachines: clonePrefabMap(v.IDs.StateMachines)}
 		if v.RuleOrder != nil {
 			v.RuleOrder = append([]string{}, v.RuleOrder...)
 		}

@@ -1,0 +1,106 @@
+{
+  "milestone": "PHYS-01 Linux authored raycast expression",
+  "date": "2026-12-06",
+  "branch": "codex/linux-p0-p1-progress",
+  "base_head": "104441dadc2c70127701cd9de965b91fe3c72980",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/13",
+  "implementation": {
+    "expression": "Behavior format 9 adds raycast(actor, dirX, dirY, dirZ, distance) -> actor|null; the Go compiler lowers it to the runtime behavior dialect and validates the origin actor body capability.",
+    "runtime": "The runtime resolves the authored origin actor, queries the active physics world, and maps a closest hit back to a lifecycle-aware actor reference.",
+    "query": "The ray starts at the source body center, normalizes the finite direction, enforces distance 0.05..64, skips the source, applies reciprocal source/candidate collision filters, and selects the closest hit.",
+    "mutation": "Cannon ray query uses a private candidate list and does not sort or refresh the live broadphase.",
+    "scope_remaining": "General shape-overlap expression queries and macOS/Windows native form/GPU/device acceptance remain open."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/physics-lifecycle.test.cjs tests/simulation_lifecycle.test.cjs tests/expressions.test.cjs",
+      "result": "PASS 51/51; 0 failed, 0 skipped",
+      "duration_ms": 518,
+      "log": "node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^Test(ExpressionsRaycastRequiresVersionAndBodyOrigin|VersionNineRaycastRunsThroughCompiledGoja|ExpressionOperatorsAreAvailableToNativeEditors)$' -count=1 -v",
+      "result": "PASS 3/3 selected tests; includes compiled project executed through Goja",
+      "duration_seconds": 0.091,
+      "log": "go-tests.log"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js",
+      "result": "PASS",
+      "log": "syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "review": {
+    "code_scope": [
+      "build/workspaces/game-ui/docs/EXPRESSION-CONTRACT.ko.md",
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md",
+      "build/workspaces/game-ui/internal/studio/behavior_test.go",
+      "build/workspaces/game-ui/internal/studio/expressions.go",
+      "build/workspaces/game-ui/internal/studio/expressions_test.go",
+      "build/workspaces/game-ui/internal/studio/state_machine_test.go",
+      "build/workspaces/game-ui/tests/expressions.test.cjs",
+      "build/workspaces/game-ui/tests/native_expression_windows.cpp",
+      "build/workspaces/game-ui/tests/native_expressions_macos.m",
+      "build/workspaces/game-ui/tests/physics-lifecycle.test.cjs",
+      "build/workspaces/game-ui/tests/simulation_lifecycle.test.cjs",
+      "build/workspaces/game-ui/web/manual.html",
+      "build/workspaces/game-ui/web/physics.js",
+      "build/workspaces/game-ui/web/runtime/behavior.js",
+      "build/workspaces/game-ui/web/runtime/simulation.js",
+      "build/workspaces/game-ui/web/scene/components.js"
+    ],
+    "checks": [
+      "query ignores the source body",
+      "closest reciprocal-filter hit selected",
+      "query does not mutate world state",
+      "public authoring requires behavior format 9 and a physical actor origin",
+      "Go compiler catalog signature agrees with JavaScript authoring catalog"
+    ],
+    "native_source": "macOS catalog fixture and Windows validator fixture now include raycast; the native GUI tests were not executed on Linux."
+  },
+  "platform_limits": {
+    "inventory": "platform-toolchains.log",
+    "not_verified": [
+      "macOS AppKit build or GUI",
+      "Windows Win32 build or GUI",
+      "GPU behavior",
+      "Mac/Windows packaged-player or real-device acceptance"
+    ],
+    "reason": "Linux environment has no xcodebuild, xcrun, clang++, cl.exe, or x86_64-w64-mingw32-g++.",
+    "ci": "GitHub Actions and Docker were not run; quota-free local Linux CPU verification was used."
+  },
+  "recordkeeping": {
+    "node_log": "node-tests.log",
+    "go_log": "go-tests.log",
+    "syntax_log": "syntax.log",
+    "diff_log": "diff-check.log",
+    "tracked_diff_sha256": "f636d6ebc62dd8c3864ef13375547eee79111c2fb70cf8127fccfb0c8f7de540",
+    "changed_file_sha256": {
+      "build/workspaces/game-ui/docs/EXPRESSION-CONTRACT.ko.md": "837f4db007ec5df77fde7a9bfe5972081f797595c46a7c56bb7c94d3c5c805e5",
+      "build/workspaces/game-ui/docs/ROADMAP.ko.md": "f39a996ce7b752ea669bf40190e8220ae8a945eafaf3ffec7bef8937011701db",
+      "build/workspaces/game-ui/internal/studio/behavior_test.go": "c0fb84ae2b0dc35c49d122e4e15ab7e81a405c85f2c863726442ccdc800a7d1b",
+      "build/workspaces/game-ui/internal/studio/expressions.go": "6a21a2f446940cd3529107875219a7c9d647ad3feb8c009d6efb823b54a6ee43",
+      "build/workspaces/game-ui/internal/studio/expressions_test.go": "e3caa7959236ba32b56b88a2593fc738dad59d4be3f25ab349ebfa3730d42175",
+      "build/workspaces/game-ui/internal/studio/state_machine_test.go": "8894f7c32ec20721967794a32bbe7d5d0e0cf74fd74b23aeb54fd4176b54e5a2",
+      "build/workspaces/game-ui/tests/expressions.test.cjs": "553eba36e511f588be6b6db38e966c0e60acbb1f0becd2da47ecd5130ed0b5cb",
+      "build/workspaces/game-ui/tests/native_expression_windows.cpp": "1cf713003afa4d14a06b1f69813c45a8ce235234b175535f3ecb856be633059d",
+      "build/workspaces/game-ui/tests/native_expressions_macos.m": "8663b8f1dd3057bc5ecfb3e51dc3d5c7d295fb99b7be380cb0555d9f9e12d44d",
+      "build/workspaces/game-ui/tests/physics-lifecycle.test.cjs": "aada09f2b597a94f54306e4168030419155d1da6fa87ff4db97632490e95a1bc",
+      "build/workspaces/game-ui/tests/simulation_lifecycle.test.cjs": "c3952e42b617d15a7f7faaad55e1c920565dc1117f3de0183ec73df8826434c7",
+      "build/workspaces/game-ui/web/manual.html": "bcf50fca2507186d62d8c34f8046d307b36472b1a83a25b9212db53fd0265c7c",
+      "build/workspaces/game-ui/web/physics.js": "ff2596c3549c257f120758803ef33d4cd9fdd431fd112ab84f4cdb1d963364df",
+      "build/workspaces/game-ui/web/runtime/behavior.js": "3c2cccd62e773f4231e7e3d14dbe9543ef85681c1bb55e67e42613cda8e5ed74",
+      "build/workspaces/game-ui/web/runtime/simulation.js": "65e8bca3729b9100bfe3caff82d551debffe1b0ae19cfb1c179e687d84e268ee",
+      "build/workspaces/game-ui/web/scene/components.js": "b1e673a0c69b4e6d78d4029042c418d1a888d130d54e25d813e0d7318ead27ce",
+      "docs/EXPRESSION-CONTRACT.ko.md": "160efc85130f0bae9e401a670f5bcba703e90767d4e8fb6534a1f0003204d350",
+      "docs/REMAINING-WORK.ko.md": "7b24c11ccd4cae27b742c5c815366ea1f5deb8029f4f1ad3b3e95c09b51ff640",
+      "docs/ROADMAP.ko.md": "d7959bb2350b353d65a8db20a3f864314ed0d693a5ae61c1797efb66c59a99b9"
+    },
+    "preserved_unrelated_untracked": "PORTFOLIO.ko.md"
+  }
+}

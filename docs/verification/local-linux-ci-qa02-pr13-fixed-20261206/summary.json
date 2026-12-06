@@ -1,0 +1,123 @@
+{
+  "milestone": "QA-02 final quota-free full Linux regression for corrected PR #13 source",
+  "date": "2026-12-06",
+  "source": {
+    "commit": "134d9d37f4e9f57d37a6fec499213be7fbd1005d",
+    "path": "build/workspaces/game-ui",
+    "sourceFileCount": 787,
+    "sourceTreeSha256": "651e8c52a873b5892600d187379e42eb6e0c3de894d5415dcd850ee0524d2ff1",
+    "workspaceStatusEntriesAtCapture": 1,
+    "untrackedRootFileExcludedFromProductCopy": "PORTFOLIO.ko.md"
+  },
+  "execution": {
+    "command": "VIBEREAL_LOCAL_CI_GOCACHE=/dev/shm/vibereal-gocache-qa02-current VIBEREAL_DOCKER_GO_TEST_PACKAGE_PARALLELISM=1 VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ./ci/docker/run-local-linux.sh docs/verification/local-linux-ci-qa02-pr13-fixed-20261206",
+    "environment": "Linux host; current product source copied to /dev/shm tmpfs; no GitHub Actions, Docker container, local Mac SDK, or user Mac files",
+    "go": "go1.26.11",
+    "python": "3.12.14",
+    "nodeTestCount": 527,
+    "goTestPackageParallelism": 1
+  },
+  "result": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "elapsedSeconds": 2088.335,
+    "commands": 29,
+    "passedCommands": 29,
+    "failedCommands": [],
+    "goSeconds": {
+      "go-normal": 160.357,
+      "go-gameplayer": 159.462,
+      "go-race": 1583.496
+    },
+    "goVetSeconds": 2.903,
+    "raceInternalStudioSeconds": 1219.25,
+    "slowestRaceTests": [
+      {
+        "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+        "seconds": 146.79
+      },
+      {
+        "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+        "seconds": 95.66
+      },
+      {
+        "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+        "seconds": 88.55
+      },
+      {
+        "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+        "seconds": 85.09
+      },
+      {
+        "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+        "seconds": 77.74
+      },
+      {
+        "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+        "seconds": 72.54
+      },
+      {
+        "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+        "seconds": 70.73
+      },
+      {
+        "name": "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+        "seconds": 61.13
+      },
+      {
+        "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+        "seconds": 61.11
+      },
+      {
+        "name": "TestGameUIFramePacketUTF8Budget",
+        "seconds": 43.88
+      }
+    ],
+    "nodePassed": 527,
+    "nodeFailed": 0,
+    "releaseCapabilitiesPythonTests": "16/16 PASS"
+  },
+  "failureFoundAndFixed": {
+    "initialRunSummary": "../local-linux-ci-qa02-pr13-current-20261206/summary.json",
+    "initialRunCommit": "4d335f337bc44baa20e8c3560b123561f2e29adb",
+    "cause": "The release-capabilities Python test expected sceneVersion 12 while the current Go manifest consumer reports 13.",
+    "fixCommit": "134d9d37f4e9f57d37a6fec499213be7fbd1005d",
+    "changes": [
+      "Updated expected sceneVersion to 13.",
+      "Aligned the current release contract documentation and Python bridge docstring with template contract v5."
+    ],
+    "targetedRecheck": "release-capabilities-after-fix.log (16/16 PASS)"
+  },
+  "platformFixtureSkips": {
+    "status": "EXPLICITLY_SKIPPED",
+    "tests": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "reason": "The checked-in Mac/Windows package blobs do not match the current source tree; no same-tree native QA package is available."
+  },
+  "limits": [
+    "No macOS Xcode/AppKit or Windows LLVM-MinGW/Win32 native build, GUI/GPU, signing, notarization, or real-device acceptance was performed.",
+    "The four native artifact-bound Go tests require same-tree Mac/Windows templates; those artifacts are not available in this Linux source copy.",
+    "This runner validates the current tree locally but does not schedule PR work or publish GitHub check status.",
+    "GitHub Actions completion events cannot directly wake the Codex conversation with available integrations; the existing hourly PR condition watch remains polling-only."
+  ],
+  "evidence": {
+    "result": "result.json",
+    "resultSha256": "8d16c3197ba54da9d5ca82ec69e321e4de04ea6077f39dd6711fe98ed100e5e4",
+    "commands": "commands.json",
+    "commandsSha256": "d78568c2d2e66c7b4a3407f2a10fed81870e52ec311d88cecf7309ccb13b833c",
+    "source": "source.json",
+    "sourceSha256": "ece7af23b3158bbb1fad056d1249ee0f27f9cc5e2d703e9dbb1d773dd08c44fd",
+    "sourceFiles": "source-files.json",
+    "sourceFilesSha256": "9e23273a4085375d3b0ba38f9ab4e261826e338559d7ecccf1ad2dbda0005ce3",
+    "durationProfile": "go-test-duration-profile.json",
+    "durationProfileSha256": "568c9b138b160b03f3d0b019c81ae9ba65ffc2aff68ee82a6bc40a2f9b3dac1e",
+    "goNormalLogSha256": "52f6ad6891bd3ae52fae28739d016329da10e8788f8277d8c1e7978aed20a9ab",
+    "goGameplayerLogSha256": "0c81287407892107074b38ea6d35c010dc8ec1ad5e21f864df0954e6a5efe26b",
+    "goRaceLogSha256": "704005b6eb0196a8c735b7ca89ef5891a660eaae6d9aaec3869966229a51f902",
+    "nodeLogSha256": "a0147f0b09779b613611e47142c31afdb08dac41bf3a29d84b203a322a8860a8",
+    "releaseCapabilitiesLogSha256": "dc3e1be67b08e38a36f39b90496975fb31050b2d908d7ae96d82bc4895df5b4f"
+  }
+}

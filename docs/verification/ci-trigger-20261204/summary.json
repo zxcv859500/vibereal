@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-04",
+  "status": "PR_ALREADY_MERGED_NO_PENDING_TRIGGER",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": {
+    "number": 2,
+    "url": "https://github.com/zxcv859500/vibereal/pull/2",
+    "state": "closed",
+    "merged": true,
+    "headSha": "1281771cec08bdaf7481697621edf8953fc46050",
+    "mergeCommitSha": "68ce0fefa86f954514e4880aa0aadb0b11c310a5"
+  },
+  "openPullRequests": 0,
+  "currentCi": "GitHub Actions; no Azure Pipelines configuration was found in the repository.",
+  "automation": {
+    "existingOneShotTask": "Vibereal CI 마감",
+    "state": "paused",
+    "eventTriggerConfigured": false,
+    "decision": "Leave paused. The watched PR is already merged, and no recurring poll was requested."
+  },
+  "triggerSupport": {
+    "codexAutomationTools": "Current callable create/update schema exposes schedules but no GitHub event trigger argument or webhook schema discovery operation.",
+    "githubCompletionEvent": "The documented app-event connector path does not expose GitHub Actions workflow_run/check completion for this managed conversation.",
+    "appServer": "Documented app-server methods can resume an accessible thread, but no supported external endpoint for this managed conversation was available in the selected environment.",
+    "localWatcher": "/workspace/vibereal-ci-watch/watch_ci.py polls one pinned GitHub Actions run without model/API calls and returns a completion JSON event to its caller; it cannot start a new turn in this managed conversation."
+  },
+  "references": [
+    "https://learn.chatgpt.com/docs/code-review#continue-in-a-chat",
+    "https://learn.chatgpt.com/docs/automations#trigger-tasks-from-app-events",
+    "https://learn.chatgpt.com/docs/app-server",
+    "https://learn.chatgpt.com/docs/non-interactive-mode#example-autofix-ci-failures-in-github-actions"
+  ],
+  "changesMade": [],
+  "limitations": [
+    "No webhook, daemon, scheduled poll, GitHub Actions workflow, or repository setting was created or changed.",
+    "A future automatic CI-to-chat trigger needs a supported event bridge that can target the managed thread, or a separate notification destination."
+  ]
+}

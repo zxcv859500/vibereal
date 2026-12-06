@@ -27,6 +27,7 @@ type GameProject struct {
 	Prefabs          []PrefabDefinition          `json:"prefabs,omitempty"`
 	PrefabInstances  []PrefabInstance            `json:"prefabInstances,omitempty"`
 	PrefabRuleOrders map[string][]PrefabRuleSlot `json:"prefabRuleOrders,omitempty"`
+	ComponentTypes   []ComponentTypeDefinition   `json:"componentTypes,omitempty"`
 	UI               *GameUI                     `json:"ui,omitempty"`
 	Release          *gamerelease.Settings       `json:"-"`
 	Identity         *gameidentity.Settings      `json:"-"`
@@ -79,7 +80,7 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("프리팹 규칙 순서: %w", err)
 		}
 	}
-	if err := rejectNullFields(data, "assets", "projectFunctions", "prefabs", "prefabInstances", "prefabRuleOrders", "ui"); err != nil {
+	if err := rejectNullFields(data, "assets", "projectFunctions", "prefabs", "prefabInstances", "prefabRuleOrders", "componentTypes", "ui"); err != nil {
 		return err
 	}
 	var decoded wire
@@ -87,6 +88,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	next := GameProject(decoded)
+	if !validGameProjectCoreVersion(next.Version) {
+		return errors.New("프로젝트 파일 버전을 확인하세요.")
+	}
 	if _, exists := props["ui"]; exists && next.Version < gameUIProjectVersion {
 		return errors.New("게임 UI에는 프로젝트 형식 13이 필요합니다.")
 	}
@@ -94,6 +98,16 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 		if err := validateGameUIUnicode(data); err != nil {
 			return err
 		}
+	}
+	_, componentTypesPresent := props["componentTypes"]
+	if next.Version >= gameProjectFormatVersion && (!componentTypesPresent || next.ComponentTypes == nil) {
+		return errors.New("프로젝트 형식 17에는 componentTypes 배열이 필요합니다.")
+	}
+	if next.Version < gameProjectFormatVersion && componentTypesPresent {
+		return errors.New("사용자 컴포넌트에는 프로젝트 형식 17이 필요합니다.")
+	}
+	if next.Version < gameProjectFormatVersion && (projectUsesCustomComponents(next) || projectUsesGameplayComponents(next)) {
+		return errors.New("사용자 컴포넌트 값에는 프로젝트 형식 17과 선언이 필요합니다.")
 	}
 	if next.Version < 12 && projectUsesLifecycle(next) {
 		return errors.New("공개 생성·nullable actor 기능에는 프로젝트 형식 12가 필요합니다.")
@@ -136,6 +150,9 @@ func singleLevel(s Scene) GameProject {
 		p.Prefabs = []PrefabDefinition{}
 		p.PrefabInstances = []PrefabInstance{}
 		p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
+	}
+	if p.Version >= gameProjectFormatVersion {
+		p.ComponentTypes = []ComponentTypeDefinition{}
 	}
 	return p
 }
@@ -205,6 +222,10 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 		p = singleLevel(s)
+	case gameProjectFormatVersion:
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return p, err
+		}
 	case 4, 5, 6, 7, 8, 9, 10, 11, 12, 13:
 		if (h.Version == 11 || h.Version == 13) && len(h.Objects) > 0 {
 			return p, errors.New("프로젝트 형식 11·13은 levels와 공유 라이브러리를 포함한 프로젝트로 저장하세요.")
@@ -234,8 +255,14 @@ func (p *GameProject) validate() error {
 	if err := gamerelease.Validate(p.Release); err != nil {
 		return err
 	}
-	if p.Version < 1 || p.Version > gameUIProjectVersion || !validName(p.Name) || len(p.Levels) == 0 {
+	if !validGameProjectCoreVersion(p.Version) || !validName(p.Name) || len(p.Levels) == 0 {
 		return errors.New("프로젝트의 형식, 이름 또는 레벨 목록을 확인하세요.")
+	}
+	if p.Version >= gameProjectFormatVersion && p.ComponentTypes == nil || p.Version < gameProjectFormatVersion && (p.ComponentTypes != nil || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p)) {
+		return errors.New("사용자 컴포넌트 선언과 프로젝트 형식 17이 일치하지 않습니다.")
+	}
+	if err := validateComponentTypeDefinitions(p.ComponentTypes); err != nil {
+		return err
 	}
 	if p.Version < 11 && (p.Prefabs != nil || p.PrefabInstances != nil || p.PrefabRuleOrders != nil) {
 		return errors.New("프리팹 라이브러리와 프로젝트 형식이 일치하지 않습니다.")
@@ -283,11 +310,26 @@ func (p *GameProject) validateResolved(authoring *AuthoringContext) error {
 		return err
 	}
 	gates := make(map[string]map[string]bool, len(p.Levels))
+	customComponentBytes := 0
 	for _, l := range p.Levels {
 		if !idPattern.MatchString(l.ID) || gates[l.ID] != nil || len(l.Scene.Assets) > 0 {
 			return errors.New("레벨 ID는 고유해야 하며 에셋은 프로젝트 라이브러리에 보관해야 합니다.")
 		}
 		scene := l.Scene.withAuthoring(authoring)
+		for _, object := range scene.Objects {
+			var definitions []ComponentTypeDefinition
+			if authoring != nil {
+				definitions = authoring.ComponentTypes
+			}
+			customBytes, err := validateCustomComponentValues(object.Components, definitions)
+			if err != nil {
+				return fmt.Errorf("%s: %w", object.Name, err)
+			}
+			customComponentBytes += customBytes
+			if customComponentBytes > maxCustomComponentBytesPerProject {
+				return fmt.Errorf("프로젝트의 사용자 컴포넌트 값은 %d MiB까지입니다.", maxCustomComponentBytesPerProject>>20)
+			}
+		}
 		if err := scene.validateWith(catalog, p.ProjectFunctions); err != nil {
 			return fmt.Errorf("%s: %w", scene.Name, err)
 		}
@@ -300,7 +342,7 @@ func (p *GameProject) validateResolved(authoring *AuthoringContext) error {
 		}
 		gates[l.ID] = map[string]bool{}
 		for _, o := range scene.Objects {
-			if o.Type == "gate" {
+			if o.hasRole("exit") {
 				gates[l.ID][o.ID] = true
 			}
 		}
@@ -311,7 +353,7 @@ func (p *GameProject) validateResolved(authoring *AuthoringContext) error {
 	for _, l := range p.Levels {
 		for _, o := range l.Scene.Objects {
 			t := o.Portal
-			if t != nil && (p.Version < 3 || o.Type != "gate" || t.LevelID == l.ID || gates[t.LevelID] == nil || (t.ActorID != "" && !gates[t.LevelID][t.ActorID])) {
+			if t != nil && (p.Version < 3 || !o.hasRole("exit") || t.LevelID == l.ID || gates[t.LevelID] == nil || (t.ActorID != "" && !gates[t.LevelID][t.ActorID])) {
 				return fmt.Errorf("%s의 포탈 목적지와 도착 관문을 확인하세요.", o.Name)
 			}
 		}
@@ -333,6 +375,7 @@ func (p GameProject) editable() GameProject {
 	p.ProjectFunctions = cloneFunctions(p.ProjectFunctions)
 	p.Prefabs = clonePrefabs(p.Prefabs)
 	p.PrefabInstances = clonePrefabInstances(p.PrefabInstances)
+	p.ComponentTypes = cloneComponentTypes(p.ComponentTypes)
 	if p.PrefabRuleOrders != nil {
 		orders := make(map[string][]PrefabRuleSlot, len(p.PrefabRuleOrders))
 		for id, slots := range p.PrefabRuleOrders {
@@ -342,8 +385,47 @@ func (p GameProject) editable() GameProject {
 	}
 	for i := range p.Levels {
 		p.Levels[i].Scene.Logic = cloneLogic(p.Levels[i].Scene.Logic)
+		for j := range p.Levels[i].Scene.Objects {
+			p.Levels[i].Scene.Objects[j].Components = cloneComponents(p.Levels[i].Scene.Objects[j].Components)
+		}
 	}
 	return p
+}
+
+func projectUsesCustomComponents(project GameProject) bool {
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Components != nil && object.Components.Custom != nil {
+				return true
+			}
+		}
+	}
+	for _, prefab := range project.Prefabs {
+		for _, object := range prefab.Objects {
+			if object.Components != nil && object.Components.Custom != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func projectUsesGameplayComponents(project GameProject) bool {
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Components != nil && object.Components.Gameplay != nil {
+				return true
+			}
+		}
+	}
+	for _, prefab := range project.Prefabs {
+		for _, object := range prefab.Objects {
+			if object.Components != nil && object.Components.Gameplay != nil {
+				return true
+			}
+		}
+	}
+	return false
 }
 func (p *GameProject) summary() ([]fields, map[string]int) {
 	levels := make([]fields, 0, len(p.Levels))
@@ -354,7 +436,7 @@ func (p *GameProject) summary() ([]fields, map[string]int) {
 			if o.AssetID != "" {
 				usage[o.AssetID]++
 			}
-			if o.Type == "gate" {
+			if o.hasRole("exit") {
 				gates = append(gates, fields{"id": o.ID, "name": o.Name})
 			}
 		}
@@ -599,7 +681,7 @@ func (p GameProject) portalInventory() (map[string]map[string]bool, map[string]P
 		}
 		gates := map[string]bool{}
 		for _, o := range view.Scene.Objects {
-			if o.Type == "gate" {
+			if o.hasRole("exit") {
 				gates[o.ID] = true
 			}
 		}
@@ -628,6 +710,9 @@ func repairPrefabPortalActions(actions, previous []LogicAction, repair func(Port
 			changed = true
 		}
 		if repairPrefabPortalActions(a.Else, old.Else, repair) {
+			changed = true
+		}
+		if repairPrefabPortalActions(a.Actions, old.Actions, repair) {
 			changed = true
 		}
 	}

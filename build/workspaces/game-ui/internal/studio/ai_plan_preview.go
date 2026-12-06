@@ -1,0 +1,384 @@
+package studioapp
+
+import (
+	"bytes"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"reflect"
+	"sort"
+	"strings"
+)
+
+const maxAIPlanPreviewChanges = 40
+
+type planPreviewChange struct {
+	Group  string `json:"group"`
+	Name   string `json:"name"`
+	Before string `json:"before"`
+	After  string `json:"after"`
+}
+
+type desktopPlanPreview struct {
+	Token               string
+	BaseProjectRevision string
+	Project             GameProject
+	Prompt, Summary     string
+}
+
+func (d *desktop) stagePlanPreview(result taskResult) error {
+	var scene Scene
+	if err := json.Unmarshal(result.raw, &scene); err != nil {
+		return fmt.Errorf("AI 변경안을 읽지 못했습니다: %w", err)
+	}
+	project, err := d.project.projectForPlan(Plan{Scene: scene, ProjectFunctions: result.projectFunctions, GameUIEdits: result.gameUIEdits})
+	if err != nil {
+		return err
+	}
+	before, err := d.project.portable()
+	if err != nil {
+		return err
+	}
+	after, err := project.portable()
+	if err != nil {
+		return err
+	}
+	changes, err := planPreviewChanges(before, after)
+	if err != nil {
+		return err
+	}
+	if len(changes) == 0 {
+		d.notice("제안된 변경이 없습니다.")
+		return nil
+	}
+	summary := truncatePlanPreview(strings.TrimSpace(result.message), 500)
+	if summary == "" {
+		summary = "AI가 제안한 변경 내용을 검토하세요."
+	}
+	displaySummary := summary
+	if usage := aiUsageSummaryText(result.usage); usage != "" {
+		displaySummary += "\n\n" + usage
+	}
+	token := rand.Text()
+	d.pendingPlan = &desktopPlanPreview{Token: token, BaseProjectRevision: d.projectRevision, Project: project, Prompt: result.prompt, Summary: summary}
+	d.send(fields{"type": "planPreview", "planToken": token, "baseProjectRevision": d.projectRevision, "summary": displaySummary, "changes": changes})
+	return nil
+}
+
+func (d *desktop) applyPlanPreview(op desktopInput) error {
+	pending := d.pendingPlan
+	if pending == nil || op.PlanToken == "" || op.PlanToken != pending.Token {
+		return errors.New("AI 변경안이 만료되었습니다. 현재 장면에서 다시 요청하세요.")
+	}
+	if op.BaseProjectRevision != pending.BaseProjectRevision {
+		return errors.New("AI 변경안의 기준 revision이 다릅니다. 현재 장면에서 다시 요청하세요.")
+	}
+	if pending.BaseProjectRevision != d.projectRevision {
+		d.pendingPlan = nil
+		return errors.New("요청한 뒤 프로젝트가 변경되어 오래된 AI 변경안을 적용하지 않았습니다.")
+	}
+	if d.run != "" || d.wantPlay {
+		return errors.New("플레이 중에는 AI 변경안을 적용할 수 없습니다.")
+	}
+	d.pendingPlan = nil
+	if err := d.commit(pending.Project, pending.Summary, "plan"); err != nil {
+		return err
+	}
+	d.rememberPlan(pending.Prompt, pending.Summary)
+	return nil
+}
+
+func (d *desktop) discardPlanPreview(op desktopInput) error {
+	if d.pendingPlan == nil || op.PlanToken == "" || op.PlanToken != d.pendingPlan.Token {
+		return errors.New("AI 변경안이 이미 만료되었습니다.")
+	}
+	d.pendingPlan = nil
+	d.state("AI 변경안을 적용하지 않았습니다.")
+	return nil
+}
+
+func (d *desktop) rememberPlan(prompt, summary string) {
+	if prompt == "" {
+		d.history = nil
+		return
+	}
+	d.history = append(d.history, Turn{"user", prompt}, Turn{"assistant", summary})
+	if len(d.history) > 6 {
+		d.history = append([]Turn(nil), d.history[len(d.history)-6:]...)
+	}
+}
+
+func planPreviewChanges(before, after []byte) ([]planPreviewChange, error) {
+	decode := func(raw []byte) (any, error) {
+		var value any
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.UseNumber()
+		if err := decoder.Decode(&value); err != nil {
+			return nil, err
+		}
+		return value, nil
+	}
+	old, err := decode(before)
+	if err != nil {
+		return nil, err
+	}
+	next, err := decode(after)
+	if err != nil {
+		return nil, err
+	}
+	changes := make([]planPreviewChange, 0, 12)
+	omitted := 0
+	add := func(path string, a, b any) {
+		if len(changes) >= maxAIPlanPreviewChanges {
+			omitted++
+			return
+		}
+		changes = append(changes, planPreviewChange{Group: planChangeGroup(path), Name: planChangeName(path), Before: planChangeBrief(path, a), After: planChangeBrief(path, b)})
+	}
+	var walk func(string, any, any, int)
+	walk = func(path string, a, b any, depth int) {
+		if reflect.DeepEqual(a, b) {
+			return
+		}
+		if path == "" {
+			add(path, a, b)
+			return
+		}
+		if strings.HasSuffix(path, ".model") {
+			add(path, a, b)
+			return
+		}
+		if depth >= 7 {
+			add(path, a, b)
+			return
+		}
+		left, leftOK := a.(map[string]any)
+		right, rightOK := b.(map[string]any)
+		if leftOK || rightOK {
+			if !leftOK {
+				left = map[string]any{}
+			}
+			if !rightOK {
+				right = map[string]any{}
+			}
+			keys := make([]string, 0, len(left)+len(right))
+			seen := map[string]bool{}
+			for key := range left {
+				if key != "version" {
+					keys = append(keys, key)
+					seen[key] = true
+				}
+			}
+			for key := range right {
+				if key != "version" && !seen[key] {
+					keys = append(keys, key)
+				}
+			}
+			sort.Strings(keys)
+			for _, key := range keys {
+				before, after := left[key], right[key]
+				field := path + "." + key
+				if key == "png" && strings.Contains(path, ".images[") && !reflect.DeepEqual(before, after) {
+					add(field, planImageDigest(before), planImageDigest(after))
+					continue
+				}
+				walk(field, before, after, depth+1)
+			}
+			return
+		}
+		leftArray, leftOK := a.([]any)
+		rightArray, rightOK := b.([]any)
+		if leftOK || rightOK {
+			if !leftOK {
+				leftArray = []any{}
+			}
+			if !rightOK {
+				rightArray = []any{}
+			}
+			if planHasIDs(leftArray, rightArray) {
+				oldItems, newItems := map[string]any{}, map[string]any{}
+				oldOrder, newOrder := []string{}, []string{}
+				for _, item := range leftArray {
+					entry := item.(map[string]any)
+					id := entry["id"].(string)
+					oldItems[id], oldOrder = item, append(oldOrder, id)
+				}
+				for _, item := range rightArray {
+					entry := item.(map[string]any)
+					id := entry["id"].(string)
+					newItems[id], newOrder = item, append(newOrder, id)
+				}
+				for _, id := range newOrder {
+					item := newItems[id]
+					if old, exists := oldItems[id]; exists {
+						walk(fmt.Sprintf("%s[%s]", path, id), old, item, depth+1)
+					} else {
+						add(fmt.Sprintf("%s[%s]", path, id), nil, item)
+					}
+				}
+				for _, id := range oldOrder {
+					if _, exists := newItems[id]; !exists {
+						add(fmt.Sprintf("%s[%s]", path, id), oldItems[id], nil)
+					}
+				}
+				oldCommon, newCommon := []string{}, []string{}
+				for _, id := range oldOrder {
+					if _, exists := newItems[id]; exists {
+						oldCommon = append(oldCommon, id)
+					}
+				}
+				for _, id := range newOrder {
+					if _, exists := oldItems[id]; exists {
+						newCommon = append(newCommon, id)
+					}
+				}
+				if !reflect.DeepEqual(oldCommon, newCommon) {
+					add(path+".order", oldCommon, newCommon)
+				}
+				return
+			}
+			if len(leftArray) != len(rightArray) {
+				add(path+".count", len(leftArray), len(rightArray))
+			}
+			for i := 0; i < min(len(leftArray), len(rightArray)); i++ {
+				walk(fmt.Sprintf("%s[%d]", path, i), leftArray[i], rightArray[i], depth+1)
+			}
+			return
+		}
+		add(path, a, b)
+	}
+	walk("project", old, next, 0)
+	if omitted > 0 {
+		changes = append(changes, planPreviewChange{Group: "기타", Name: "나머지 변경", After: fmt.Sprintf("%d개 변경은 이 미리보기에서 접었습니다.", omitted)})
+	}
+	return changes, nil
+}
+
+func planHasIDs(a, b []any) bool {
+	for _, items := range [][]any{a, b} {
+		for _, item := range items {
+			entry, ok := item.(map[string]any)
+			if !ok {
+				return false
+			}
+			if _, ok := entry["id"].(string); !ok {
+				return false
+			}
+		}
+	}
+	return len(a)+len(b) > 0
+}
+
+func planChangeGroup(path string) string {
+	switch {
+	case strings.HasPrefix(path, "project.levels"):
+		return "레벨"
+	case strings.Contains(path, ".projectFunctions"):
+		return "공용 함수"
+	case strings.Contains(path, ".assets"):
+		return "에셋"
+	case strings.Contains(path, ".prefabs") || strings.Contains(path, ".prefabInstances"):
+		return "프리팹"
+	case strings.Contains(path, ".ui"):
+		return "게임 UI"
+	case strings.Contains(path, ".componentTypes"):
+		return "컴포넌트"
+	default:
+		return "프로젝트"
+	}
+}
+
+func planChangeName(path string) string {
+	labels := map[string]string{
+		"project": "프로젝트", "levels": "레벨", "scene": "장면", "objects": "오브젝트", "assets": "에셋", "images": "이미지",
+		"projectFunctions": "공용 함수", "prefabs": "프리팹", "prefabInstances": "프리팹 인스턴스", "ui": "게임 UI",
+		"screens": "화면", "nodes": "요소", "logic": "행동", "variables": "변수", "rules": "규칙",
+		"functions": "함수", "signals": "신호", "actions": "동작", "name": "이름", "type": "종류", "theme": "테마",
+		"goal": "목표", "speed": "이동 속도", "mode": "모드", "seconds": "제한 시간", "physics": "물리",
+		"gravity": "중력", "x": "X", "y": "Y", "z": "Z", "scale": "크기", "components": "구성",
+		"body": "강체", "portal": "포탈 연결", "role": "역할", "order": "순서", "count": "개수", "png": "PNG 이미지", "model": "모델",
+		"startLevelId": "시작 레벨", "activeLevelId": "현재 레벨", "parentId": "부모", "color": "색상",
+	}
+	parts := strings.Split(path, ".")
+	if len(parts) > 1 && parts[0] == "project" {
+		parts = parts[1:]
+	}
+	for i, part := range parts {
+		if open := strings.IndexByte(part, '['); open >= 0 && strings.HasSuffix(part, "]") {
+			field, id := part[:open], part[open+1:len(part)-1]
+			if title := labels[field]; title != "" {
+				parts[i] = fmt.Sprintf("%s (%s)", title, id)
+			}
+		} else if title := labels[part]; title != "" {
+			parts[i] = title
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
+func planChangeBrief(path string, value any) string {
+	if value == nil {
+		return "없음"
+	}
+	if strings.HasSuffix(path, ".model") {
+		if model, ok := value.(map[string]any); ok {
+			vertices, _ := model["vertices"].([]any)
+			indices, _ := model["indices"].([]any)
+			name, _ := model["name"].(string)
+			return truncatePlanPreview(fmt.Sprintf("%s · 정점 %d개 · 면 %d개", name, len(vertices)/3, len(indices)/3), 160)
+		}
+	}
+	if strings.HasSuffix(path, ".png") {
+		return planImageDigest(value)
+	}
+	if text, ok := value.(string); ok {
+		return truncatePlanPreview(text, 160)
+	}
+	if entries, ok := value.(map[string]any); ok {
+		if name, ok := entries["name"].(string); ok {
+			if kind, ok := entries["type"].(string); ok {
+				position := ""
+				if x, xOK := entries["x"].(json.Number); xOK {
+					if y, yOK := entries["y"].(json.Number); yOK {
+						if z, zOK := entries["z"].(json.Number); zOK {
+							position = fmt.Sprintf(" · 위치 %s, %s, %s", x, y, z)
+						}
+					}
+				}
+				return truncatePlanPreview(fmt.Sprintf("%s · %s%s", kind, name, position), 160)
+			}
+			return truncatePlanPreview(name, 160)
+		}
+		if model, ok := entries["model"].(map[string]any); ok {
+			return planChangeBrief(path+".model", model)
+		}
+	}
+	if items, ok := value.([]any); ok {
+		return fmt.Sprintf("%d개 항목", len(items))
+	}
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return "변경됨"
+	}
+	return truncatePlanPreview(string(encoded), 160)
+}
+
+func planImageDigest(value any) string {
+	data, ok := value.(string)
+	if !ok {
+		return planChangeBrief("", value)
+	}
+	digest := sha256.Sum256([]byte(data))
+	return fmt.Sprintf("이미지 데이터 · %d자 · sha256 %s", len([]rune(data)), hex.EncodeToString(digest[:6]))
+}
+
+func truncatePlanPreview(value string, length int) string {
+	runes := []rune(value)
+	if len(runes) <= length {
+		return value
+	}
+	return string(runes[:length-1]) + "…"
+}

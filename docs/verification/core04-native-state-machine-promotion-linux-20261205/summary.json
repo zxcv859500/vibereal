@@ -1,0 +1,55 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 native state-machine format preservation",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64"
+  },
+  "changes": [
+    "macOS logic promotion retains explicit stateMachines, promotes to behavior format 9, and emits the required signals/functions/stateMachines arrays.",
+    "Windows logic promotion retains explicit stateMachines, preserves the input format floor after legacy actor/composite promotions, and normalizes the required stateMachines array.",
+    "A quota-free CPU test covers empty and populated state-machine arrays, actor/composite variables, and an existing format-9 floor; source checks cover both OS editors.",
+    "The new native state-machine promotion test is included in the Docker/local native QA Python suite."
+  ],
+  "review": {
+    "finding": "Legacy native version promotion assigned format 7 or 8 after reading a higher input version; an actor/composite variable could lower format 9 and make Windows normalization erase stateMachines.",
+    "resolution": "Both native promotion paths restore the original input-version floor after legacy feature promotion, then enforce format 9 when stateMachines is explicitly present.",
+    "host_validation": "Native editor-local graph validation is not implemented in this milestone; the Go host remains authoritative when a logic draft is applied."
+  },
+  "verification": [
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "result": "PASS",
+      "checks": "Windows production minimumVersion CPU checks and macOS/Windows source contracts."
+    },
+    {
+      "command": "python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "checks": "23 portable action-model, 65 expression/function validator, and 25 native source-wiring checks."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "AppKit compilation and macOS GUI checks require macOS/Xcode; they were not run.",
+    "The CPU test covers the Windows production minimumVersion path, not a Win32 GUI build or device run.",
+    "Native state-machine graph-authoring and state-machine structural validation in the native editors remain Linux-implementable follow-up work.",
+    "No platform package, GUI, GPU, or device acceptance is claimed."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "199e3d907232f1d0fddd1a4301a44440827f5cca6a43c15ca5a56baa68b111ac",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_validation.cpp": "9e9b73df8d6a6ebd1cf0368bfc789c42bbc1a040d48411a68da9d9a9a48723fe",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_editor.cpp": "048456260b3b31bbcf86c192bf7592a884b427ddbfc82265657a073dccc4c1b0",
+    "build/workspaces/game-ui/tests/native_state_machine_version.cpp": "ced933de3d0cdce01c983825cd763e9ce49ea9192d306433244bbee102e335be",
+    "build/workspaces/game-ui/tests/native_state_machine_version.py": "0ce7d0c3d0ad5152c79ca4574cbcd7503d7522397be6757eeeec71e20722c828",
+    ".github/scripts/native_qa.py": "1994587da3aa6b749646569d13c8dc66aa105287333a53ce04a22bf5b56a3fd3"
+  }
+}

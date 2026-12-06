@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-06",
+  "milestone": "WORLD-01 Linux visit policy and save boundary closeout",
+  "sourceHead": "f2ed88e3254c76be35d3eab33312efc8d3c95047",
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "localMacFilesOrSDKUsed": false
+  },
+  "policy": {
+    "preservedBetweenVisits": [
+      "Dynamic actor membership, generation/reference history, deletion and activation state",
+      "Applied authored/local transforms, level and game behavior values, once flags, visibility/collision state, camera/controller state, collection progress and countdown remaining time",
+      "Existing per-visit start semantics; capture and revisit-history transport do not themselves replay a start event"
+    ],
+    "resetBetweenVisits": [
+      "Dynamic physics velocity/angular velocity and contact/sleep simulation state return to the level's initial body placement/state",
+      "Pending waits, named tasks and tweens are cancelled on level exit; already-applied changes remain, cancelled continuations do not resume"
+    ],
+    "preservedByActiveSavegame": [
+      "The active world's simulation, physics, behavior and UI checkpoint is restored in a fresh host/session",
+      "Visited-level sidecars and generation history are rebound to the fresh session; portal-cancelled work is not revived"
+    ]
+  },
+  "verification": [
+    {
+      "command": "node --test tests/simulation_lifecycle.test.cjs tests/timeline.test.cjs tests/levels.test.cjs tests/visit-generation-history.test.cjs tests/runtime_program_instances.test.cjs",
+      "result": "PASS",
+      "tests": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 2186.897,
+      "log": "node-targeted.log",
+      "covers": [
+        "dynamic membership, applied placement, activity, deletion, references and physics motion reset on revisit",
+        "applied transform retention with pending wait/tween cancellation on portal/revisit/restart",
+        "multi-level revisit and generation history without replaying allocations"
+      ]
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'TestVisitHistoryRealHostRoundTripAndNextGeneration|TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost' -count=1",
+      "result": "PASS",
+      "tests": 3,
+      "packageDurationSeconds": 21.543,
+      "log": "studio-targeted.log",
+      "covers": [
+        "real host and UI A-to-B-to-A visit history transport",
+        "start/reward ordering and generation continuity across the return",
+        "save slot process restart, fresh host resume and visit sidecar rebinding"
+      ]
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'TestSavegameWorldCheckpointActualCompiledGoja$|TestSavegameWorldCheckpointActualCompiledGojaUI$|TestSavegamePhysicsCheckpointPlaneBoxProxyActualCompiledGoja$' -count=1",
+      "result": "PASS",
+      "tests": 3,
+      "packageDurationSeconds": 9.904,
+      "log": "checkpoint-targeted.log",
+      "covers": [
+        "active simulation/physics/behavior save checkpoint restore in fresh Goja",
+        "UI checkpoint restoration",
+        "dynamic plane/box physics checkpoint proxy"
+      ]
+    }
+  ],
+  "relevantSourceSha256": {
+    "build/workspaces/game-ui/web/runtime/simulation_lifecycle.js": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "dc5eb810d3f3d23ea9eabd5484a508ea8ecf398a4e99ea41567e2bedf40a656b",
+    "build/workspaces/game-ui/tests/simulation_lifecycle.test.cjs": "f7e77c45c9ab38e8740e0a4eb04bc2520cfaf2d005a0342acc2391b1eb5b4dbd",
+    "build/workspaces/game-ui/tests/timeline.test.cjs": "03d985af1bb61d27f63595c0ebde5ee92d40931baa2572d644c3328a1e6fc206",
+    "build/workspaces/game-ui/tests/levels.test.cjs": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
+    "build/workspaces/game-ui/tests/visit-generation-history.test.cjs": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829",
+    "build/workspaces/game-ui/tests/runtime_program_instances.test.cjs": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2"
+  },
+  "externalPreconditions": [
+    "macOS with Xcode/xcrun to rebuild and run the current player/editor, then inspect native GUI/GPU and packaged exit/relaunch behavior",
+    "Windows x64/ARM64 build tools and devices to rebuild/run supported players and inspect GUI/GPU, persistence, and packaged exit/relaunch behavior",
+    "HTML persistent saves require a separate browser-storage contract and remain unsupported"
+  ],
+  "status": "All identified Linux-executable WORLD-01 visit-policy and active-save boundaries pass. Overall native/platform acceptance remains open."
+}

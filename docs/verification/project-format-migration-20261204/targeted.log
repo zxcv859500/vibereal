@@ -1,0 +1,296 @@
+=== RUN   TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave
+--- PASS: TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave (0.02s)
+=== RUN   TestGameReleaseDesktopIconSnapshotKeepRemoveAndStatePrivacy
+--- PASS: TestGameReleaseDesktopIconSnapshotKeepRemoveAndStatePrivacy (0.03s)
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/stale
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/request_id
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_revision
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_build
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_title
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_version
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_build
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_icon_action
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/extra_path
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_file
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/not_png
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/non-square
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/too_small
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/too_large
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/directory
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/playing
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/player
+=== RUN   TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/save_failure
+--- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory (0.03s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/stale (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/request_id (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_revision (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_build (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_title (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_version (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_build (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_icon_action (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/extra_path (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_file (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/not_png (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/non-square (0.01s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/too_small (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/too_large (0.01s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/directory (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/playing (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/player (0.00s)
+    --- PASS: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/save_failure (0.00s)
+=== RUN   TestGameReleaseIconSymlinkRejected
+--- PASS: TestGameReleaseIconSymlinkRejected (0.00s)
+=== RUN   TestGameReleaseCommitHonorsWholeDocumentBudget
+--- PASS: TestGameReleaseCommitHonorsWholeDocumentBudget (2.07s)
+=== RUN   TestGameReleaseUI13GuardSurvivesSetResetAndUndo
+=== RUN   TestGameReleaseUI13GuardSurvivesSetResetAndUndo/absent
+=== RUN   TestGameReleaseUI13GuardSurvivesSetResetAndUndo/ui1
+=== RUN   TestGameReleaseUI13GuardSurvivesSetResetAndUndo/ui2
+--- PASS: TestGameReleaseUI13GuardSurvivesSetResetAndUndo (0.04s)
+    --- PASS: TestGameReleaseUI13GuardSurvivesSetResetAndUndo/absent (0.01s)
+    --- PASS: TestGameReleaseUI13GuardSurvivesSetResetAndUndo/ui1 (0.01s)
+    --- PASS: TestGameReleaseUI13GuardSurvivesSetResetAndUndo/ui2 (0.02s)
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11
+--- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding (0.03s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1 (0.00s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2 (0.00s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3 (0.00s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8 (0.00s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10 (0.01s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11 (0.00s)
+=== RUN   TestGameReleaseHTMLDefaultsAndInheritedTitle
+--- PASS: TestGameReleaseHTMLDefaultsAndInheritedTitle (0.01s)
+=== RUN   TestGameReleaseHTMLRetainsUnsupportedGameGuards
+--- PASS: TestGameReleaseHTMLRetainsUnsupportedGameGuards (0.00s)
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/unknown
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/missing_title
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/null_title
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/missing_build
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/null_build
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/fractional_build
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/duplicate_title
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/case_alias
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/keep_path
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/null_path
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/import_missing_path
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/unpaired_surrogate
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/reset_extra
+=== RUN   TestGameReleaseCommandStrictnessAndErrorCorrelation/reset_null_revision
+--- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/unknown (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/missing_title (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/null_title (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/missing_build (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/null_build (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/fractional_build (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/duplicate_title (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/case_alias (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/keep_path (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/null_path (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/import_missing_path (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/unpaired_surrogate (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/reset_extra (0.00s)
+    --- PASS: TestGameReleaseCommandStrictnessAndErrorCorrelation/reset_null_revision (0.00s)
+=== RUN   TestGameReleaseCommitCancelsOldAIResponse
+--- PASS: TestGameReleaseCommitCancelsOldAIResponse (0.00s)
+=== RUN   TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale
+--- PASS: TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale (0.03s)
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/1
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/2
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/3
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/4
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/5
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/6
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/7
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/8
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/9
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/10
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/11
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/12
+=== RUN   TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/13
+--- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip (0.01s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/1 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/2 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/3 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/4 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/5 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/6 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/7 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/8 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/9 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/10 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/11 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/12 (0.00s)
+    --- PASS: TestGameReleaseLegacyFormatsAndEnvelopeRoundTrip/13 (0.00s)
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/scene_as_core
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/core_unknown
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/missing_release
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/duplicate_outer
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/trailing
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/under-version_core
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/core_libraries_absent
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_icon
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/nested_envelope
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_core
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/missing_core
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_build
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/invalid_metadata_version
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/lone_surrogate
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_release
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/unknown_outer
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/case_alias
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/core_duplicate
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/unknown_release
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/duplicate_release
+=== RUN   TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/invalid_utf8
+--- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/scene_as_core (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/core_unknown (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/missing_release (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/duplicate_outer (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/trailing (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/under-version_core (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/core_libraries_absent (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_icon (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/nested_envelope (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_core (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/missing_core (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_build (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/invalid_metadata_version (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/lone_surrogate (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/null_release (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/unknown_outer (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/case_alias (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/core_duplicate (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/unknown_release (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/duplicate_release (0.00s)
+    --- PASS: TestGameReleaseEnvelopeRejectsLossyOrAmbiguousFiles/invalid_utf8 (0.00s)
+=== RUN   TestGameReleaseDefaultEnvelopeAndFileByteLimit
+--- PASS: TestGameReleaseDefaultEnvelopeAndFileByteLimit (0.42s)
+=== RUN   TestGameReleaseCopiesAndAIChangesPreserveMetadata
+--- PASS: TestGameReleaseCopiesAndAIChangesPreserveMetadata (0.01s)
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/1
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/2
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/3
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/4
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/5
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/6
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/7
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/8
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/9
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/10
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/11
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/12
+=== RUN   TestGameSaveProjectLegacyAndEnvelopeRoundTrips/13
+--- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips (0.02s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/1 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/2 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/3 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/4 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/5 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/6 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/7 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/8 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/9 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/10 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/11 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/12 (0.00s)
+    --- PASS: TestGameSaveProjectLegacyAndEnvelopeRoundTrips/13 (0.00s)
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/trailing
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_envelope_version
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/nested15
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/under-version_core
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/scene_core
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/null_core
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/future_core
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_identity
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_project
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/outer_case_alias
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/duplicate_identity
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_identity_field
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/identity_unknown
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_identity
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/nested14
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/null_identity
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/null_release
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/unknown_outer
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_required_libraries
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_invalid_unicode
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_lone_surrogate
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/invalid_release
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/duplicate_outer
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/escaped_duplicate_outer
+=== RUN   TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_release
+--- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/trailing (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_envelope_version (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/nested15 (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/under-version_core (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/scene_core (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/null_core (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/future_core (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_identity (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_project (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/outer_case_alias (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/duplicate_identity (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/missing_identity_field (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/identity_unknown (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_identity (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/nested14 (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/null_identity (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/null_release (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/unknown_outer (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_required_libraries (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_invalid_unicode (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_lone_surrogate (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/invalid_release (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/duplicate_outer (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/escaped_duplicate_outer (0.00s)
+    --- PASS: TestGameSaveProjectStrictEnvelopeAndAtomicRead/core_release (0.00s)
+=== RUN   TestGameSaveProjectReadWriteBudgetAndDefaults
+--- PASS: TestGameSaveProjectReadWriteBudgetAndDefaults (1.35s)
+=== RUN   TestGameSaveProjectCloneAndAIKeepIdentity
+--- PASS: TestGameSaveProjectCloneAndAIKeepIdentity (0.00s)
+=== RUN   TestGameSaveProjectCommitReopenRenameUndoAndFailure
+--- PASS: TestGameSaveProjectCommitReopenRenameUndoAndFailure (0.01s)
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy1
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy2
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy3
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy4
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy5
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy6
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy7
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy8
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy9
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy10
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy11
+=== RUN   TestGameUIProjectRoundTripAndVersionBoundaries/legacy12
+--- PASS: TestGameUIProjectRoundTripAndVersionBoundaries (0.01s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy1 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy2 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy3 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy4 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy5 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy6 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy7 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy8 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy9 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy10 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy11 (0.00s)
+    --- PASS: TestGameUIProjectRoundTripAndVersionBoundaries/legacy12 (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	4.105s

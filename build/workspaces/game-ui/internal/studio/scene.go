@@ -14,8 +14,9 @@ import (
 )
 
 type Rules struct {
-	Mode    string `json:"mode"`
-	Seconds int    `json:"seconds"`
+	Mode          string `json:"mode"`
+	Seconds       int    `json:"seconds"`
+	PresetVersion *int   `json:"presetVersion,omitempty"`
 }
 
 type Physics struct {
@@ -30,10 +31,18 @@ type RigidBody struct {
 }
 
 func (b RigidBody) validate(t string) error {
-	if t != "tree" && t != "rock" && t != "platform" && t != "lamp" {
+	profile, ok := actorProfileFor(t)
+	if !ok || !profile.SupportsRigidBody {
 		return errors.New("이 오브젝트 종류는 강체를 지원하지 않습니다.")
 	}
-	if (b.Kind != "dynamic" && b.Kind != "static") || (b.Shape != "box" && b.Shape != "sphere") || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) {
+	if b.Kind != "static" && b.Kind != "dynamic" {
+		return errors.New("구형 body 형식은 static 또는 dynamic만 지원합니다.")
+	}
+	return b.validateValues()
+}
+
+func (b RigidBody) validateValues() error {
+	if (b.Kind != "dynamic" && b.Kind != "static" && b.Kind != "kinematic") || (b.Shape != "box" && b.Shape != "sphere" && b.Shape != "capsule") || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) {
 		return errors.New("강체의 모양·질량·마찰·반발 값을 확인하세요.")
 	}
 	return nil
@@ -109,7 +118,6 @@ type Object struct {
 	Color      string      `json:"color,omitempty"`
 }
 
-var objectTypes = []string{"player", "crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"}
 var idPattern = regexp.MustCompile("^[A-Za-z0-9_-]{1,64}$")
 var colorPattern = regexp.MustCompile("^#[0-9a-fA-F]{6}$")
 
@@ -124,14 +132,36 @@ func (s Scene) validate(projectFunctions ...[]LogicFunction) error {
 }
 
 func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFunction) error {
-	if (s.Version != 1 && s.Version != 2 && s.Version != 4 && s.Version != 5 && s.Version != 6 && s.Version != 7 && s.Version != 8 && s.Version != 9 && s.Version != 10 && s.Version != 12) || !validName(s.Name) {
+	if (s.Version != 1 && s.Version != 2 && s.Version != 4 && s.Version != 5 && s.Version != 6 && s.Version != 7 && s.Version != 8 && s.Version != 9 && s.Version != 10 && s.Version != 12 && s.Version != 13) || !validName(s.Name) {
 		return errors.New("프로젝트 형식 또는 장면 이름을 확인하세요.")
 	}
 	if s.Physics != nil && !within(s.Physics.Gravity, 0, 30) {
 		return errors.New("중력은 0~30 사이여야 합니다.")
 	}
-	if r := s.Rules; r != nil && ((r.Mode != "collect" && r.Mode != "race" && r.Mode != "survive" && r.Mode != "custom") || r.Seconds < 5 || r.Seconds > 600) {
-		return errors.New("게임 모드나 제한 시간(5~600초)을 확인하세요.")
+	if r := s.Rules; r != nil {
+		if (r.Mode != "collect" && r.Mode != "race" && r.Mode != "survive" && r.Mode != "custom") || r.Seconds < 5 || r.Seconds > 600 {
+			return errors.New("게임 모드나 제한 시간(5~600초)을 확인하세요.")
+		}
+		if r.PresetVersion != nil {
+			if r.Mode == "custom" || *r.PresetVersion < 1 {
+				return errors.New("사용자 모드에는 기본 모드 프리셋 버전을 지정할 수 없습니다.")
+			}
+			if _, ok := modePresetFor(r.Mode, *r.PresetVersion); !ok {
+				return errors.New("지원하지 않는 기본 모드 프리셋 버전입니다.")
+			}
+		}
+		if r.Mode != "custom" {
+			version := 0
+			if r.PresetVersion != nil {
+				version = *r.PresetVersion
+			}
+			if _, ok := modePresetFor(r.Mode, version); !ok {
+				return errors.New("지원하지 않는 기본 모드 프리셋 버전입니다.")
+			}
+		}
+		if r.PresetVersion != nil && s.Version < 13 {
+			return errors.New("버전이 지정된 기본 모드 프리셋에는 장면 형식 13이 필요합니다.")
+		}
 	}
 	if s.Theme != "grove" && s.Theme != "dusk" && s.Theme != "frost" {
 		return errors.New("지원하지 않는 테마입니다.")
@@ -144,10 +174,7 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 		return fmt.Errorf("이동 속도(1~15)와 오브젝트 수(%d~256)를 확인하세요.", minimum)
 	}
 	ids := map[string]bool{}
-	count := map[string]int{}
-	for _, t := range objectTypes {
-		count[t] = 0
-	}
+	roleCounts := map[string]int{}
 	// Unplaced assets count once toward the project geometry budget. Only
 	// additional placements contribute a second copy of the same geometry.
 	placed := make(map[string]bool)
@@ -175,7 +202,7 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 			vertices += len(o.Model.Vertices)
 			indices += len(o.Model.Indices)
 		}
-		_, ok := count[o.Type]
+		profile, ok := actorProfileFor(o.Type)
 		if !ok || ids[o.ID] || !idPattern.MatchString(o.ID) || !validName(o.Name) {
 			return fmt.Errorf("오브젝트의 종류, 이름 또는 ID를 확인하세요 (%s).", o.ID)
 		}
@@ -186,7 +213,10 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 		if !within(o.X, -64, 64) || !within(o.Y, yMin, yMax) || !within(o.Z, -64, 64) || !within(o.Scale, .2, 4) || (o.Color != "" && !colorPattern.MatchString(o.Color)) {
 			return fmt.Errorf("오브젝트 위치, 크기 또는 색상이 범위를 벗어났습니다 (%s).", o.Name)
 		}
-		count[o.Type]++
+		roleCounts[profile.Role]++
+		if o.Components != nil && o.Components.Gameplay != nil {
+			roleCounts[o.Components.Gameplay.Role]++
+		}
 		ids[o.ID] = true
 	}
 	if vertices > 60000 || indices > 60000 {
@@ -199,10 +229,10 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 		}
 	}
 	custom := s.Rules != nil && s.Rules.Mode == "custom"
-	if (controllers != 1 && !(s.Version >= 12 && custom && controllers == 0)) || (!custom && count["gate"] < 1) {
+	if (controllers != 1 && !(s.Version >= 12 && custom && controllers == 0)) || (!custom && roleCounts["exit"] < 1) {
 		return errors.New("플레이어 한 명과 출구 게이트 하나 이상이 필요합니다.")
 	}
-	if s.Goal < 0 || s.Goal > 256 || (!custom && s.Goal > count["crystal"]) {
+	if s.Goal < 0 || s.Goal > 256 || (!custom && s.Goal > roleCounts["collectible"]) {
 		return errors.New("수집 목표는 장면에 있는 수정 개수 이하여야 합니다.")
 	}
 	if err := s.validateLogic(projectFunctions...); err != nil {
@@ -311,6 +341,13 @@ func (m *Mesh) UnmarshalJSON(data []byte) error {
 
 func (r *Rules) UnmarshalJSON(data []byte) error {
 	type wire Rules
+	fields, err := objectFields(data)
+	if err != nil {
+		return err
+	}
+	if value, ok := fields["presetVersion"]; ok && bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+		return errors.New("기본 모드 프리셋 버전은 null일 수 없습니다. 레거시 규칙은 속성을 생략하세요.")
+	}
 	return decodeRequired(data, (*wire)(r), "mode", "seconds")
 }
 func (p *Physics) UnmarshalJSON(data []byte) error {

@@ -55,20 +55,30 @@ func lifecycleBase(raw json.RawMessage, fields map[string]json.RawMessage) (json
 
 func startBudgetBase(raw []byte, fields map[string]json.RawMessage) ([]byte, map[string]json.RawMessage, error) {
 	lifecycle, exists := fields["lifecycle"]
-	if !exists {
+	var context map[string]json.RawMessage
+	var history json.RawMessage
+	if exists {
+		var err error
+		context, err = Object(lifecycle, "", "")
+		if err != nil {
+			return nil, nil, err
+		}
+		history = context["generationHistory"]
+	}
+	restore, hasRestore := fields["restoreCandidate"]
+	hasHistory := len(history) > 0
+	if !hasHistory && !hasRestore {
 		return raw, fields, nil
 	}
-	context, err := Object(lifecycle, "", "")
-	if err != nil {
-		return nil, nil, err
+	// Only the bounded sidecars and their compact field insertions are
+	// discounted. Extra whitespace/escape spelling stays in the old budget.
+	rawBaseBytes := len(raw)
+	if hasHistory {
+		rawBaseBytes -= len(history) + GenerationHistoryFieldBytes
 	}
-	history, exists := context["generationHistory"]
-	if !exists {
-		return raw, fields, nil
+	if hasRestore {
+		rawBaseBytes -= len(restore) + RestoreCandidateFieldBytes
 	}
-	// Only the current-purpose sidecar and its exact compact field insertion
-	// are discounted. Extra whitespace/escape spelling stays in the old budget.
-	rawBaseBytes := len(raw) - len(history) - GenerationHistoryFieldBytes
 	if rawBaseBytes > MaxStartBytes {
 		return nil, nil, captureError()
 	}
@@ -79,15 +89,23 @@ func startBudgetBase(raw []byte, fields map[string]json.RawMessage) ([]byte, map
 	} else if rawBaseBytes > MaxWorldStartBytes {
 		return nil, nil, captureError()
 	}
-	baseLifecycle, err := lifecycleBase(lifecycle, context)
-	if err != nil {
-		return nil, nil, err
+	baseLifecycle := lifecycle
+	var err error
+	if hasHistory {
+		baseLifecycle, err = lifecycleBase(lifecycle, context)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
 	base := make(map[string]json.RawMessage, len(fields))
 	for key, value := range fields {
-		base[key] = value
+		if key != "restoreCandidate" {
+			base[key] = value
+		}
 	}
-	base["lifecycle"] = baseLifecycle
+	if exists {
+		base["lifecycle"] = baseLifecycle
+	}
 	baseJSON, err := PayloadJSON(base)
 	if err != nil {
 		return nil, nil, err

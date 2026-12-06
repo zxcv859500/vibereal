@@ -1,0 +1,29 @@
+{
+  "milestone": "QA-02 PR completion watch",
+  "checked_at_utc": "2026-12-06T03:30:18Z",
+  "repository": "zxcv859500/vibereal",
+  "pull_request": {
+    "number": 13,
+    "url": "https://github.com/zxcv859500/vibereal/pull/13",
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "head_branch": "codex/linux-p0-p1-progress",
+    "head_sha": "f0b3851fa594e1f2bb29a672060e4408a79108a3"
+  },
+  "current_pull_request_workflow_runs": [],
+  "automation": {
+    "title": "Vibereal PR 검사 완료",
+    "created": true,
+    "enabled": true,
+    "thread_mode": "existing_chat",
+    "schedule": "hourly condition watch",
+    "behavior": "Checks the latest PR head; stays quiet if there is no pull_request workflow run or any run is queued/in progress; reports conclusions after at least one matching run completes.",
+    "starts_or_retries_actions": false
+  },
+  "integration_limits": [
+    "The available automation creation interface does not expose GitHub webhook trigger registration or a webhook schema discovery tool, so this is polling rather than an immediate GitHub event.",
+    "No pull_request workflow run exists for the current head because the commits use [skip ci].",
+    "The automation does not publish a GitHub check status and does not run a persistent Docker host."
+  ]
+}

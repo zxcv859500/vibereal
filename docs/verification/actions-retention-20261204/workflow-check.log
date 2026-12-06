@@ -1,0 +1,1 @@
+PASS: YAML parses; native package retention is 1 day; evidence retention is 3 days; downstream downloads remain in place.

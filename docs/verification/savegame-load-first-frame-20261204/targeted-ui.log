@@ -1,0 +1,15 @@
+Focused UI first-frame restore receipt regressions.
+
+Initial test attempts failed because the test asserted the in-memory receipt after `desktop.state` had already serialized and cleared this one-shot receipt. The success test now checks the emitted state packet after flushing the writer. A subsequent combined run could not create `testing.T.TempDir` because only 56 MiB remained. No Go processes were active; the 3.9 GiB regenerable Go build cache was cleared, restoring 3.9 GiB of free space before the final run. The runtime implementation was unchanged.
+
+Final command:
+`go test ./internal/studio -run '^TestRuntimeUIRestore(LoadReceiptWaitsForFirstAcceptedFrame|MalformedFrameSendsCorrelatedFailure)$' -count=1`
+
+Final result:
+`ok  vibereal.studio/editor/internal/studio  0.020s`
+
+Combined controller and UI restore regression command:
+`go test ./internal/studio -run '^(TestDesktopSavegameSlotControllerSavesAndRestoresViaHost|TestSavegameRestoreStartupFailureIsRequestCorrelated|TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame|TestRuntimeUIRestoreMalformedFrameSendsCorrelatedFailure)$' -count=1`
+
+Combined result:
+`ok  vibereal.studio/editor/internal/studio  2.779s`

@@ -78,6 +78,35 @@ func TestGameSaveProjectLegacyAndEnvelopeRoundTrips(t *testing.T) {
 	}
 }
 
+func TestGameSaveProjectVersionTwoMigrationPlanRoundTrips(t *testing.T) {
+	p := releaseProjectFixture(t, 12)
+	identity := saveIdentityFixture(t)
+	identity.Version = gameidentity.MigrationSettingsVersion
+	identity.DataVersion = 2
+	identity.Migrations = &gameidentity.MigrationPlan{Steps: []gameidentity.MigrationStep{{
+		FromVersion: 1, ToVersion: 2,
+		VariableRenames:    []gameidentity.VariableRename{{From: "game:old_score", To: "game:score"}},
+		VariableDefaults:   []gameidentity.VariableDefault{{Key: "game:inventory", Value: json.RawMessage(`[]`)}},
+		EnumMappings:       []gameidentity.EnumMapping{{Key: "level:quest", Values: []gameidentity.EnumValueMap{{From: "started", To: "active"}}}},
+		LevelFallbacks:     []gameidentity.LevelFallback{{From: "old_level", To: "main"}},
+		ContinuationPolicy: "cancel-pending-actions",
+	}}}
+	p.Identity = identity
+
+	raw, err := p.portable()
+	if err != nil {
+		t.Fatal("valid migration settings did not serialize into file15:", err)
+	}
+	loaded, err := parseProject(raw)
+	if err != nil || !reflect.DeepEqual(loaded.Identity, identity) {
+		t.Fatal("file15 lost the versioned migration plan", err, loaded.Identity)
+	}
+	stable, err := loaded.portable()
+	if err != nil || !bytes.Equal(stable, raw) {
+		t.Fatal("versioned migration plan did not round trip byte-stably", err)
+	}
+}
+
 func TestGameSaveProjectStrictEnvelopeAndAtomicRead(t *testing.T) {
 	p := releaseProjectFixture(t, 12)
 	p.Identity = saveIdentityFixture(t)

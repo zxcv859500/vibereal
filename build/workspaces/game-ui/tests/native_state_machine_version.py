@@ -1,0 +1,57 @@
+"""Check behavior-version promotion in the Windows CPU validator and macOS source."""
+from pathlib import Path
+import os
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    windows = (ROOT / "native/desktop/windows/behavior_validation.cpp").read_text()
+    windows_editor = (ROOT / "native/desktop/windows/behavior_editor.cpp").read_text()
+    macos = (ROOT / "native/desktop/macos/BehaviorValidation.m").read_text()
+    if 'if(logic.contains("stateMachines"))version=std::max(version,9);' not in windows:
+        raise AssertionError("Windows logic normalization does not promote explicit stateMachines to format 9")
+    if 'kind=="operation"&&op=="overlaps"?10' not in windows:
+        raise AssertionError("Windows logic normalization does not promote overlaps to behavior 10")
+    if 'for(const auto &machine:logic.value("stateMachines",Json::array()))' not in windows:
+        raise AssertionError("Windows logic normalization does not inspect state-machine actions and conditions")
+    if windows.index('if(logic.contains("stateMachines"))version=std::max(version,9);') < windows.index("for(const auto &v:c.variables)"):
+        raise AssertionError("Windows format-9 floor runs before variable promotion and can be lowered")
+    if 'if(version>=9){if(!expected.contains("stateMachines"))expected["stateMachines"]=Json::array();}else expected.erase("stateMachines");' not in windows_editor:
+        raise AssertionError("Windows logic normalization does not retain the required format-9 array")
+    if 'if(logic[@"stateMachines"])version=MAX(version,9);' not in macos:
+        raise AssertionError("macOS logic normalization does not promote explicit stateMachines to format 9")
+    if '[value[@"op"] isEqual:@"overlaps"])version=10;' not in macos:
+        raise AssertionError("macOS logic normalization does not promote overlaps to behavior 10")
+    if 'for(NSDictionary *machine in logic[@"stateMachines"])' not in macos or 'actionVersion(state[@"onEnter"],context)' not in macos or 'valueVersion(condition[@"value"],context)' not in macos:
+        raise AssertionError("macOS logic normalization does not inspect state-machine actions and transition conditions")
+    if macos.index('if(logic[@"stateMachines"])version=MAX(version,9);') < macos.index("for(NSDictionary *v in logic[@\"variables\"])"):
+        raise AssertionError("macOS format-9 floor runs before variable promotion and can be lowered")
+    if 'version=MAX(version,[logic[@"version"] integerValue]);' not in macos:
+        raise AssertionError("macOS logic normalization does not preserve the input format floor")
+    if 'version=std::max(version,logic.value("version",1));' not in windows:
+        raise AssertionError("Windows logic normalization does not preserve the input format floor")
+    if 'if(version>=9){if(!out[@"stateMachines"])out[@"stateMachines"]=@[];}' not in macos:
+        raise AssertionError("macOS logic normalization does not retain the required format-9 array")
+    logic_editor = (ROOT / "native/desktop/macos/LogicEditor.m").read_text()
+    if '_logic[@"version"]=@(MAX(9,[_logic[@"version"] integerValue]));' not in logic_editor:
+        raise AssertionError("macOS state-machine editor can lower a behavior-10 draft")
+
+    env = {key: value for key, value in os.environ.items()
+           if not key.endswith("_API_KEY") and not key.startswith("VIBEREAL_TEST_")}
+    with tempfile.TemporaryDirectory(prefix="vibereal-fsm-promotion-") as temporary:
+        binary = Path(temporary) / "native_state_machine_version"
+        subprocess.run([
+            "c++", "-std=c++17", "-O0", "-ffunction-sections", "-fdata-sections",
+            str(ROOT / "tests/native_state_machine_version.cpp"),
+            str(ROOT / "native/desktop/windows/behavior_validation.cpp"),
+            "-Wl,--gc-sections", "-o", str(binary),
+        ], cwd=ROOT, env=env, check=True)
+        subprocess.run([str(binary)], cwd=ROOT, env=env, check=True)
+    print("PASS: native source wiring, Windows CPU promotion, and macOS format-10 preservation")
+
+
+if __name__ == "__main__":
+    main()

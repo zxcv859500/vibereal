@@ -24,7 +24,7 @@ def _invoke(root, operation, raw=b''):
 
 
 def describe(root=ROOT):
-    """Read exact v4 reader/runtime and game-release capabilities, not product admission status.
+    """Read current reader/runtime and game-release capabilities, not product admission status.
 
     Project/scene, compiled behavior and runtime UI versions come from the Go
     consumer and enginewire; this bridge does not duplicate authoring constants.

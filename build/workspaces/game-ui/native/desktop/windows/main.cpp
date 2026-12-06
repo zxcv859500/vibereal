@@ -11,6 +11,9 @@
 #include "game_ui_support.hpp"
 #include "game_ui_designer.hpp"
 #include "project_release_dialog.hpp"
+#include "project_save_dialog.hpp"
+#include "savegame_slots_dialog.hpp"
+#include "project_generations_dialog.hpp"
 #include <commctrl.h>
 #include <imm.h>
 #include <shobjidl.h>
@@ -97,7 +100,8 @@ enum ID {
     Components,
     GameLogic,
     ConvertPlayer,
-    RuntimeVariables
+    RuntimeVariables,
+    ProjectComponentTypes
 };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
@@ -119,6 +123,8 @@ void debugLine(const std::string &line);
 Json state = Json::object(), scene = Json::object(), gameFrame = Json::object();
 std::vector<std::string> ids;
 std::string selected, actor, requested = "auto", lastGraphicsError;
+std::string savegameFrameAckRequestId, savegameFrameAckVisitEpoch;
+uint64_t savegameFrameAckResourceRevision = 0;
 bool isPlaying = false, dragging = false, panning = false, smoke = false, smokeOK = false,
      meshFailure = false;
 runtimegpu::RecoveryGate graphicsRecovery;
@@ -275,6 +281,13 @@ void frameStatus(const Json &frame) {
     if(s.contains("remaining")&&s.at("remaining").is_number())summary+=L"   •   "+number(s["remaining"])+L"초";
     if(lastNotice!=summary)notice(summary);
 }
+void acknowledgeSavegameFrameIfNeeded(const Json &frame) {
+    if(savegameFrameAckRequestId.empty()||frame.value("visitEpoch",std::string{})!=savegameFrameAckVisitEpoch||
+       frame.value("resourceRevision",uint64_t{})!=savegameFrameAckResourceRevision)return;
+    channel.send({{"type","runtimeFrameAccepted"},{"saveRequestId",savegameFrameAckRequestId},
+                  {"visitEpoch",savegameFrameAckVisitEpoch},{"resourceRevision",savegameFrameAckResourceRevision}});
+    savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;
+}
 void refreshIndex();
 void toggleDock(Dock next) {
     dock = dock == next ? Dock::Closed : next;
@@ -289,6 +302,34 @@ void notice(std::wstring message) {
     SetWindowTextW(status, lastNotice.c_str());
     if (form)
         SetDlgItemTextW(form, 900, lastNotice.c_str());
+}
+void reviewAIPlan(const Json &packet) {
+    const auto token = packet.value("planToken", std::string{});
+    const auto revision = packet.value("baseProjectRevision", std::string{});
+    const auto currentRevision = state.value("projectRevision", std::string{});
+    if (connectionFailed || isPlaying || token.empty() || revision.empty() || revision != currentRevision) {
+        if (!token.empty()) channel.send({{"type", "discardPlan"}, {"planToken", token}});
+        notice(L"프로젝트가 변경되어 AI 변경안을 폐기했습니다. 최신 장면에서 다시 요청하세요.");
+        return;
+    }
+    std::wstring details = wide(packet.value("summary", std::string("AI 변경안"))) + L"\n\n";
+    if (packet.contains("changes") && packet.at("changes").is_array()) {
+        for (const auto &change : packet.at("changes")) {
+            if (!change.is_object()) continue;
+            details += L"• " + wide(change.value("group", std::string{})) + L" · " + wide(change.value("name", std::string{})) +
+                       L"\n  이전: " + wide(change.value("before", std::string("없음"))) +
+                       L"\n  제안: " + wide(change.value("after", std::string("없음"))) + L"\n\n";
+        }
+    }
+    const int response = MessageBoxW(mainWindow, details.c_str(), L"AI 변경안 검토", MB_ICONINFORMATION | MB_YESNO | MB_DEFBUTTON2);
+    const bool current = !isPlaying && state.value("projectRevision", std::string{}) == revision;
+    if (response == IDYES && current) {
+        channel.send({{"type", "applyPlan"}, {"planToken", token}, {"baseProjectRevision", revision}});
+        notice(L"AI 변경안을 저장하고 있습니다.");
+    } else {
+        channel.send({{"type", "discardPlan"}, {"planToken", token}});
+        notice(current ? L"AI 변경안을 적용하지 않았습니다." : L"프로젝트가 변경되어 오래된 AI 변경안을 적용하지 않았습니다.");
+    }
 }
 void tx(const std::string &type) {
     const auto issue = gameuisupport::actionIssue(state, type);
@@ -505,6 +546,13 @@ void applyPacket(Packet packet) {
     prefabui::packet(msg);
     gameui::packet(msg);
     releaseui::packet(msg);
+    saveui::packet(msg);
+    slotui::packet(msg);
+    generationui::packet(msg);
+    if (generationui::needsOpen() && !connectionFailed) {
+        try { generationui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+        catch (const std::exception &error) { notice(wide(error.what())); }
+    }
     auto type = msg.value("type", "");
     if (type == "connectionError") {
         connectionFailed = true;
@@ -522,9 +570,11 @@ void applyPacket(Packet packet) {
         return;
     }
     if (connectionFailed || type == "closed") return;
+    if (type == "planPreview") { reviewAIPlan(msg); return; }
     if(type=="prefabPrompt"){auto issue=prefabui::prompt(mainWindow,instance,font,dpi,state,msg,[](Json request){channel.send(std::move(request));});if(!issue.empty())notice(issue);return;}
     if(type=="runtimeUIAck"){viewport->runtimeUIAck(msg);releaseKeys(!appActive||form);return;}
     if (type == "runtimePrepare") {
+        savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;
         const Json epoch=msg.at("visitEpoch"),revision=msg.at("resourceRevision");
         viewport->runtimePrepare(msg,std::move(packet.parts),[epoch,revision](bool ok,std::wstring error){
             Json ack={{"type","runtimePrepared"},{"visitEpoch",epoch},{"resourceRevision",revision},{"ok",ok}};
@@ -535,6 +585,7 @@ void applyPacket(Packet packet) {
         });return;
     }
     if(type=="runtimeCancel"){
+        savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;
         runtimecatalog::fields(msg,{"type","visitEpoch","resourceRevision"},{"type","visitEpoch","resourceRevision"});
         viewport->runtimeCancel(runtimecatalog::id(msg.at("visitEpoch")),runtimecatalog::integer(msg.at("resourceRevision"),1));return;
     }
@@ -567,6 +618,11 @@ void applyPacket(Packet packet) {
         if (!isPlaying)
             return;
         const auto &incoming=msg.at("frame");
+        const auto requestId=msg.value("saveRequestId",std::string{});
+        if(!requestId.empty()&&incoming.contains("visitEpoch")&&incoming.contains("resourceRevision")){
+            savegameFrameAckRequestId=requestId;savegameFrameAckVisitEpoch=incoming.at("visitEpoch").get<std::string>();
+            savegameFrameAckResourceRevision=incoming.at("resourceRevision").get<uint64_t>();
+        }
         if(incoming.contains("visitEpoch")){
             bool applied=false;std::wstring error;
             if(!viewport->runtimeFrame(incoming,applied,error)){
@@ -574,6 +630,7 @@ void applyPacket(Packet packet) {
                 channel.send({{"type","runtimePrepared"},{"visitEpoch",incoming.at("visitEpoch")},{"resourceRevision",incoming.at("resourceRevision")},{"ok",false},{"message",utf8(error)}});return;
             }
             if(!applied)return;
+            if(!viewport->runtimeUIEnabled())acknowledgeSavegameFrameIfNeeded(incoming);
         }else if(viewport->runtimeBusy()||viewport->runtimeDisplay())return;
         // UI chrome follows the confirmed same-frame world/UI presentation.
         if(viewport->runtimeUIEnabled())return;
@@ -672,6 +729,9 @@ void applyPacket(Packet packet) {
                    MF_BYCOMMAND | (!active && state.value("canRedo", false) ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, Stop, MF_BYCOMMAND | (active ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, releaseui::Open, MF_BYCOMMAND | (!active && state.contains("gameRelease") ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(menu, saveui::Open, MF_BYCOMMAND | (!active && state.contains("projectSave") ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(menu, slotui::Open, MF_BYCOMMAND | (slotui::available(state) && !connectionFailed ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(menu, generationui::Open, MF_BYCOMMAND | (generationui::available(state) && !isPlaying && !connectionFailed ? MF_ENABLED : MF_GRAYED));
     if (graphicsRecovery.faulted())
         notice(L"그래픽 장치를 복구하고 있습니다. 계속 실패하면 설정의 그래픽 API를 변경하거나 앱을 다시 실행하세요.");
     else if (!state.value("message", "").empty())
@@ -851,6 +911,8 @@ void providerChanged(bool defaults) {
     bool local = provider == "local", cloud = provider == "openai";
     EnableWindow(field("model"), !local);
     EnableWindow(field("endpoint"), provider == "ollama");
+    EnableWindow(field("contextScope"), !local);
+    EnableWindow(field("agentMode"), !local);
     EnableWindow(field("apiKey"), cloud);
     EnableWindow(field("clearKey"), cloud);
     if (!defaults)
@@ -887,6 +949,8 @@ void saveForm(bool test = false) {
                           {"provider", value("provider")},
                           {"model", value("model")},
                           {"endpoint", value("endpoint")},
+                          {"contextScope", value("contextScope")},
+                          {"agentMode", value("agentMode") == "agent"},
                           {"apiKey", value("apiKey")},
                           {"clearKey", SendMessageW(field("clearKey"), BM_GETCHECK, 0, 0) == BST_CHECKED},
                           {"backend", value("backend")}});
@@ -1065,6 +1129,10 @@ void showForm(Form which) {
                  {"local", "openai", "ollama"}, {L"로컬 명령", L"OpenAI", L"Ollama"});
         addField("model", L"모델", wide(prefs.value("model", "")));
         addField("endpoint", L"서버 주소", wide(prefs.value("endpoint", "")));
+        addField("contextScope", L"AI 전송 범위", wide(prefs.value("contextScope", "current")),
+                 {"current", "project"}, {L"현재 레벨 + 요약", L"전체 프로젝트"});
+        addField("agentMode", L"AI 실행 방식", prefs.value("agentMode", false) ? L"agent" : L"single",
+                 {"single", "agent"}, {L"한 번에 변경", L"단계 나눠 검증"});
         addField("apiKey", L"API 키", L"", {}, {}, true);
         SendMessageW(
             field("apiKey"), EM_SETCUEBANNER, FALSE,
@@ -1154,21 +1222,23 @@ void showForm(Form which) {
         auto body = object()->value("body", Json::object());
         addField("kind", L"강체", wide(body.value("kind", "none")), {"none", "static", "dynamic"},
                  {L"기본", L"고정", L"동적"});
-        addField("shape", L"충돌 모양", wide(body.value("shape", "box")), {"box", "sphere"},
-                 {L"상자", L"구"});
+        addField("shape", L"충돌 모양", wide(body.value("shape", "box")), {"box", "sphere", "capsule"},
+                 {L"상자", L"구", L"캡슐"});
         addField("mass", L"질량", number(body.value("mass", 1.0)));
         addField("friction", L"마찰 계수", number(body.value("friction", 0.5)));
         addField("bounce", L"반발 계수", number(body.value("bounce", 0.0)));
     }
     int y = 18 + static_cast<int>(fields.size()) * 42;
     auto feedback = widget(form, L"STATIC", L"", SS_NOPREFIX, 900);
-    const int feedbackHeight = which == Form::Transform ? 96 : 40;
+    const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 58 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
+    if (which == Form::Settings)
+        SetWindowTextW(feedback, L"전체 프로젝트는 모든 레벨의 규칙·오브젝트·에셋 연결을 추가로 보냅니다(추가 문맥 512 KiB 한도).\n모델 정점·면과 이미지 원본은 제외하며 변경안은 현재 레벨에만 적용됩니다.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");
     if (which == Form::Settings)
-        place(button(form, L"저장된 설정 연결 확인", FormTest), 16, y + 45, 154, 31);
+        place(button(form, L"저장된 설정 연결 확인", FormTest), 16, y + feedbackHeight + 5, 154, 31);
     if (which == Form::Transform)
         SetWindowTextW(feedback, L"위치·회전은 부모 기준이며 축 배율은 기존 배율에 곱합니다. 부모를 바꾸면 월드 배치가 바뀔 수 있습니다.\n회전·축별 크기·부모가 있는 장면은 형식 4로 저장하며 강체 물리로 실행합니다. 설정한 중력이 없으면 9.81을 사용합니다.");
     place(button(form, L"취소", FormCancel), 242, y + feedbackHeight + 5, 85, 31);
@@ -1451,6 +1521,9 @@ void makeMenu() {
     menuItem(file, Open, L"프로젝트 열기…\tCtrl+O");
     menuItem(file, Save, L"프로젝트 저장…\tCtrl+S");
     menuItem(file, releaseui::Open, L"게임 배포 설정…");
+    menuItem(file, saveui::Open, L"세이브게임 설정…");
+    menuItem(file, slotui::Open, L"세이브 슬롯…");
+    menuItem(file, generationui::Open, L"프로젝트 복구 지점…");
     auto nativeExport = CreatePopupMenu();
     menuItem(nativeExport, ExportMac, L"macOS Universal 앱 (.zip)…");
     menuItem(nativeExport, ExportWin64, L"Windows x64 게임 (.exe)…");
@@ -1466,12 +1539,13 @@ void makeMenu() {
     menuItem(ed, Transform, L"선택한 액터 변환…");
     menuItem(ed, prefabui::Manage, L"프로젝트 프리팹…");
     menuItem(ed, gameui::Open, L"게임 UI 디자이너…");
+    menuItem(ed, ProjectComponentTypes, L"사용자 컴포넌트 정의…");
     menuItem(ed, prefabui::Capture, L"선택 계층을 프리팹으로 저장…");
     menuItem(ed, prefabui::Inspect, L"선택 프리팹의 입력·재정의…");
     menuItem(ed, Components, L"선택한 엔티티 컴포넌트…");
     menuItem(ed, GameLogic, L"게임 행동…");
     menuItem(ed, RuntimeVariables, L"실행 변수 · 읽기 전용…");
-    menuItem(ed, ConvertPlayer, L"플레이어를 일반 엔티티로 변환");
+    menuItem(ed, ConvertPlayer, L"선택 액터를 일반 엔티티로 변환");
     menuItem(ed, Settings, L"AI 및 그래픽 설정…");
     menuItem(ed, Import, L"선택한 오브젝트에 OBJ 가져오기…");
     for (size_t i = 0; i < kinds.size(); i++)
@@ -1617,7 +1691,7 @@ void createUI() {
     layout();
     viewport = std::make_unique<Viewport>(view);
     viewport->runtimeUISender([](Json packet){channel.send(std::move(packet));});
-    viewport->runtimeUIDisplayed([](const Json &frame){if(!isPlaying||connectionFailed||closeRequested)return;gameFrame=frame;frameStatus(frame);});
+    viewport->runtimeUIDisplayed([](const Json &frame){if(!isPlaying||connectionFailed||closeRequested)return;acknowledgeSavegameFrameIfNeeded(frame);gameFrame=frame;frameStatus(frame);});
     updateBackend(requested);
 }
 void popup(HWND anchor, HMENU choices) {
@@ -1837,6 +1911,24 @@ void handleCommand(int id, int notification) {
             catch (const std::exception &error) { notice(wide(error.what())); }
         }
         break;
+    case saveui::Open:
+        if (!isPlaying && !form && !connectionFailed) {
+            try { saveui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+            catch (const std::exception &error) { notice(wide(error.what())); }
+        }
+        break;
+    case slotui::Open:
+        if (!form && !connectionFailed && slotui::available(state)) {
+            try { slotui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+            catch (const std::exception &error) { notice(wide(error.what())); }
+        }
+        break;
+    case generationui::Open:
+        if (!isPlaying && !form && !connectionFailed && generationui::available(state)) {
+            try { generationui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+            catch (const std::exception &error) { notice(wide(error.what())); }
+        }
+        break;
     case Export:
     case ExportWin64:
         exportNative("windows-amd64");
@@ -1909,11 +2001,14 @@ void handleCommand(int id, int notification) {
     case GameLogic:
         if (!isPlaying) behaviorui::logic(mainWindow,instance,font,dpi,state,[](Json packet){ channel.send(std::move(packet)); });
         break;
+    case ProjectComponentTypes:
+        if (!isPlaying && !connectionFailed) behaviorui::componentTypes(mainWindow,instance,font,dpi,state,[](Json packet){ channel.send(std::move(packet)); });
+        break;
     case RuntimeVariables:
         behaviorui::runtime(mainWindow,instance,font,dpi);
         break;
     case ConvertPlayer:
-        if (!isPlaying) tx("convertPlayer");
+        if (!isPlaying) sendSelection("convertActor");
         break;
     case Transform:
         showForm(Form::Transform);
@@ -1958,7 +2053,8 @@ void handleCommand(int id, int notification) {
     case Plan: {
         auto text = utf8(contents(prompt));
         if (!text.empty()) {
-            channel.send({{"type", "plan"}, {"prompt", text}, {"selection", selected}});
+            const bool preview = state.value("settings", Json::object()).value("provider", std::string("local")) != "local";
+            channel.send({{"type", "plan"}, {"prompt", text}, {"selection", selected}, {"preview", preview}});
             notice(L"제작 지시를 처리하고 있습니다.");
         }
     } break;
@@ -2398,6 +2494,9 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_CLOSE:
         if (!releaseui::confirmClose()) return 0;
+        if (!saveui::confirmClose()) return 0;
+        if (!slotui::confirmClose()) return 0;
+        if (!generationui::confirmClose()) return 0;
         if (!gameui::confirmClose()) return 0;
         if(viewport)viewport->stopRuntime();
         library.stopPreview();
@@ -2560,6 +2659,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
             continue;
         }
         if (releaseui::translate(message)) continue;
+        if (saveui::translate(message)) continue;
         if (gameui::translate(message)) continue;
         if (form) {
             if (message.message == WM_KEYDOWN && message.wParam == VK_ESCAPE) {
@@ -2601,6 +2701,9 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
         channel.finish();
     gameui::shutdown();
     releaseui::shutdown();
+    saveui::shutdown();
+    slotui::shutdown();
+    generationui::shutdown();
     library.stopPreview();
     viewport.reset();
     DestroyAcceleratorTable(accel);

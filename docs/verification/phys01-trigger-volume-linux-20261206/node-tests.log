@@ -1,0 +1,45 @@
+✔ fresh VM preserves nested caller-local aliases, chosen branches and independent returns without replaying starts (57.93649ms)
+✔ zero wait advances only on the next explicit tick while tied timers and resumes retain FIFO (22.270125ms)
+✔ deferred UI tasks preserve cancelled queue reachability and distinct screen roots without early world start (104.155291ms)
+✔ program creation order, bornAfter horizon and shared captured dead actor parameter continue in fresh VM (44.438117ms)
+✔ mid-tween easing and channel cancellation preserve endpoints and suppress cancelled continuation (48.48951ms)
+✔ typed sensor pair memory remaps without duplicate edges and captured event values survive waiting (19.214791ms)
+✔ durable bytes preserve computed negative zero and lone UTF16 in persistent and suspended local values (14.755818ms)
+✔ capture busy and budget failures leave ongoing work intact and no preparation failure consumes shared budget (94.82822ms)
+✔ codec rejects hostile data without accessors or partial reservations and owns successful decoded values (54.513017ms)
+✔ bad source locations and frame links reject before publication while a valid continuation still returns once (125.378469ms)
+✔ legal 128-flow scheduler captures intact and preserves the existing 129th-flow gameplay failure (110.093591ms)
+✔ nullable actor locals, parameters, returns and safe guards retain dead weak values (8.549546ms)
+✔ spawn stores a typed result, follows live object lookup and destroy keeps external references (3.86798ms)
+✔ actor reference equality compares identity and does not emit changes for copied equal values (0.990963ms)
+✔ deleting an event owner stops its current flow without skipping the next queued event (2.569346ms)
+✔ disabled task owners and removed tween targets cancel retained work without resuming on enable (1.437863ms)
+✔ contact pairs capture event.other and suppress queued events for deleted subjects (0.960638ms)
+✔ trigger interaction only targets the current controller pair and emits live exits once (0.867999ms)
+✔ dead nullable arguments are safe but capability arguments dereference at call time (0.439768ms)
+✔ entity-owned state is disposed but level values referencing it remain (0.44772ms)
+✔ absent restored owners do not regain private values or process stale source events (0.446719ms)
+✔ spawn changes real physics membership, pause by activation preserves velocity, destruction removes body and pose (42.053437ms)
+✔ controller none keeps last camera after skipped frames, neutralizes old E/jump, then hands off to a new controller (14.446244ms)
+✔ empty world and renderless actors have valid membership, no controller and default camera (1.490631ms)
+✔ compiled spawn result, non-player real contact pair and event.other remove projectile/enemy and drop an item (14.086415ms)
+✔ renderless point-in-trigger pairs work without a player and preserve event.other identity (3.148953ms)
+✔ generic triggers use physical volume overlap while controller sensing stays center-point based (6.443425ms)
+✔ affine parent activation replaces static collider safely after movement while inactive (4.948307ms)
+✔ destroy/disable cancels actual retained tasks and tweens, deleted weak variables remain values (5.069388ms)
+✔ visit restores dynamic membership/placements/activity and references while physics motion resets (11.867603ms)
+✔ collect progress survives deletion and revisit without increasing authored goal, capped at256 (5.416818ms)
+✔ invalid graph, transform, parent/controller and restored placements reject before changing real world (6.570815ms)
+✔ sparse camera focus is rejected even with an empty world and no transform traversal (1.687155ms)
+✔ physics prepare and commit exceptions preserve registry/poses/real bodies and reclaim prepared resources (31.942742ms)
+✔ repeated collision-body spawn/remove and controller removal leave no ghost body or stale frame membership (108.327487ms)
+✔ aggregate imported-model budget rejects a whole spawn graph before bodies or IDs are allocated (6.584506ms)
+✔ initial behavior failures and explicit disposal release the whole physical world (1.5969ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 778.048054

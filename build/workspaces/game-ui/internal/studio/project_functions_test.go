@@ -143,10 +143,20 @@ func projectFunctionDesktop(t *testing.T, p GameProject) *desktop {
 	cancel() // No child work in this persistence-focused test.
 	app := &studio{dir: t.TempDir(), settings: &preferences{}}
 	wire := newDesktopWriter(io.Discard)
-	d := &desktop{ctx: ctx, app: app, wire: wire, project: p, projectRevision: "initial", results: make(chan taskResult, 16)}
+	d := &desktop{ctx: ctx, app: app, wire: wire, project: p, projectRevision: "initial", storedRevision: "initial", results: make(chan taskResult, 16)}
 	d.document, _ = p.portable()
 	d.scene, _ = json.Marshal(mustProjectView(t, p, p.ActiveLevelID))
-	if err := writeJSONFile(filepath.Join(app.dir, "project.json"), projectFile{Game: &p, Revision: "initial"}); err != nil {
+	saved := projectFile{Revision: "initial"}
+	if p.Version >= 3 {
+		saved.Game = &p
+	} else {
+		scene, err := p.view(p.ActiveLevelID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved.Scene = &scene
+	}
+	if err := writeJSONFile(filepath.Join(app.dir, "project.json"), saved); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { app.closeJobs(); _ = wire.finish(time.Second) })

@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-04",
+  "baseCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "scope": "Connect the editor's shared four-slot model to separate native save-slot windows in macOS and Windows source.",
+  "implementation": [
+    "Add a macOS Studio menu and modeless slot window, and a Windows Studio menu and owned dialog.",
+    "Read the editor-scope four-slot snapshot and show current/previous save metadata, slot problems, and storage warnings.",
+    "Enable manual-slot save while playing and load/recover/delete while stopped; keep the auto slot load-only.",
+    "Use request-correlated receipts and displayed index revisions for completion, block overlapping actions while pending, and preserve the slot-name draft across unrelated state updates.",
+    "Mark the displayed snapshot stale after any correlated failure/cancellation and require an explicit refresh before another mutation.",
+    "Register both UI sources in their platform build source lists and route host state, notice, and connection errors to the windows."
+  ],
+  "codeReview": {
+    "status": "PASS",
+    "scope": "Menu enablement, host packet routing, snapshot/request correlation, revision-bound action gating, auto-slot immutability, stale-state invalidation after correlated failures, pending window lifecycle, first-use label, and per-selection label draft behavior.",
+    "openFindings": [],
+    "independentReview": false,
+    "backendSnapshotCompatibility": {
+      "status": "PASS",
+      "finding": "Store.Inspect exposes current/previous metadata and their container revisions only when the corresponding generation decodes successfully. Corrupt slots can therefore omit either entry and revision while retaining status=corrupt, index revision, and problem labels; parseSlots accepts this backend shape. Empty or deleted slots may retain an index revision without current metadata and are also accepted."
+    }
+  },
+  "planReview": {
+    "status": "PASS",
+    "scope": "Editor UI source is connected only to the editor savegame controller. It does not enable file15/UI13 play or export, and it does not add the shipped player's new-game/load flow."
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "commands": [
+      "python3 -B tests/native_savegame_slots_model.py",
+      "python3 -B .github/scripts/test_native_qa.py",
+      "git diff --check",
+      "Python AST parse of build_macos_desktop.py and build_windows_desktop.py",
+      "Static assertions for platform source registration, menu actions, and packet routing"
+    ],
+    "results": {
+      "sharedSlotModel": "PASS; 27 checks",
+      "nativeQAPlan": "PASS; 20 tests",
+      "diffCheck": "PASS",
+      "buildScriptSyntax": "PASS",
+      "sourceWiring": "PASS; four assertions"
+    },
+    "logs": {
+      "sharedSlotModel": {
+        "path": "docs/verification/savegame-native-slot-ui-20261204/native-model.log",
+        "sha256": "20c8fa92bb8394c0b229869b0abc7d71ee8cd7886d83bb582d65c716403ab060"
+      },
+      "nativeQAPlan": {
+        "path": "docs/verification/savegame-native-slot-ui-20261204/native-qa-plan.log",
+        "sha256": "cb6cff5c27aff646d90ad3f3daad9ca5c7bb9fb62d20c71124ca765ae7c7da20"
+      },
+      "sourceWiring": {
+        "path": "docs/verification/savegame-native-slot-ui-20261204/source-wiring.log",
+        "sha256": "14a982417796824ebdf4c92b7098e0397c16edc2ff74962aba9a16b8d37b7f2a"
+      }
+    }
+  },
+  "reviewedSourceSha256": {
+    "build/workspaces/game-ui/native/desktop/shared/savegame_slots_model.hpp": "0c7cee97b489c332f0c3d11818adf6fbb17b5026faa6822144c58cb1466d728e",
+    "build/workspaces/game-ui/tests/native_savegame_slots_model.cpp": "f617e5890e8088431842ea359299113831b798bdcc284600b2859ca8bd6a8d23",
+    "build/workspaces/game-ui/native/desktop/windows/savegame_slots_dialog.hpp": "9ddbbc3dc104c5dab797a00f8a11111086c04c4715e13bff9a331dc63e37ba6b",
+    "build/workspaces/game-ui/native/desktop/windows/savegame_slots_dialog.cpp": "e8cecb52b600d65eac1c1b6a2e6449e3d38d24afaa8acd46a27a01c796fccc1c",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "d706954c5a2ed51b4b1041079b27df4e2f4a92746b23c152141e5b025c45f1e2",
+    "build/workspaces/game-ui/native/desktop/macos/SavegameSlotsEditor.h": "fad650730fba10f564d552d2784c572738af33e9f86e599ce3138ca9d798126b",
+    "build/workspaces/game-ui/native/desktop/macos/SavegameSlotsEditor.mm": "6428624abb8628876bbd98ed52f493157f0c09d2375a9deac039de8cffa097be",
+    "build/workspaces/game-ui/native/desktop/macos/SavegameSlots.m": "095105c801315a8037dee09b2260677f9e16afde04076435bf0957b6f80c7e89",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "8fa74137f7ac6d1171ebc96e4c5d49ea8005984f3d5d8fc3c5362146005ac956",
+    "build/workspaces/game-ui/native/desktop/macos/StudioInternal.h": "71baa9a3b7de439c1cddbb77a00b4017dd30d44d68f36a16d8f0949656b2cbec",
+    "build/workspaces/game-ui/tools/build_macos_desktop.py": "feec0e9f83b5d5e928f234cde95ff03cf42e85cae2f4d42a89f9143db2d1a2c1",
+    "build/workspaces/game-ui/tools/build_windows_desktop.py": "302201155cf30b88f735c840afde77e15ebcfe5f86080dc6684cc3f692dcfa1d",
+    ".github/scripts/native_qa.py": "254131a1f7b6e4e19bcab6e97d33cb270af2e3b0adda279b90139359898e4815"
+  },
+  "limitations": [
+    "The environment has g++ only; it has no Xcode/macOS SDK, xcrun, or Windows cross compiler, so the native UI translation units were not compiled and the forms were not run in a GUI.",
+    "No full Go/Node/race suite or remote CI was run for this native UI slice.",
+    "This is editor-only UI. The shipped game player still has no new-game/load menu; file15/UI13 play/export restrictions remain.",
+    "Live world/renderer/UI resource swap failure handling and app-exit/restart restore acceptance remain incomplete.",
+    "The container filesystem had 168 MiB free; no Docker image or full platform build was attempted."
+  ]
+}

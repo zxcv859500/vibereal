@@ -12,6 +12,7 @@
   const own=(v,k)=>Object.hasOwn(v,k),copy=v=>JSON.parse(JSON.stringify(v));
   const MaxSequence=Number.MAX_SAFE_INTEGER-1,MaxHistoryBytes=8*1024*1024;
   const intents=['newGame','pause','resume','restart','returnToTitle'];
+  const MaxCheckpointBytes=1024*1024,checkpointSources=new WeakMap(),checkpointCandidates=new WeakMap(),checkpointRuntimes=new WeakMap();
   function fail(message){throw new Error('Game UI runtime: '+message);}
   function object(v){if(!v||Object.prototype.toString.call(v)!=='[object Object]')fail('object required');}
   function fields(v,required,optional=[]){object(v);for(const k of Object.keys(v))if(!required.includes(k)&&!optional.includes(k))fail('unknown field '+k);for(const k of required)if(!own(v,k))fail('missing field '+k);}
@@ -51,7 +52,7 @@
     if(pending.size)fail('compiled UI actions target an inapplicable or non-action node');
   }
 
-  function create(config,world){
+  function validateConfig(config){
     fields(config,['ui','imageSizes','levelId','visitEpoch','resourceRevision'],['phase','gameState','compiledActions']);
     identifier(config.levelId);identity(config.visitEpoch);integer(config.resourceRevision);
     layout.validateUI(config.ui,config.imageSizes);
@@ -71,8 +72,13 @@
       const {compiledActions,...visual}=config;catalog=visual;
     }
     if(bytes(catalog)>8*1024*1024)fail('catalog exceeds 8 MiB');
-    for(const method of ['start','isStarted','input','advance','snapshot','dispatch','validateActions','bindUIActions','dispose'])if(typeof world?.[method]!=='function')fail('world adapter missing '+method);
-    if(world.isStarted())fail('world must defer start before UI initialization');
+  }
+
+  function checkWorld(world,prepared=false){
+    for(const method of ['start','isStarted','input','advance','snapshot','dispatch','validateActions','bindUIActions','dispose',...(prepared?['preview','checkCheckpointInput']:[])])if(typeof world?.[method]!=='function')fail('world adapter missing '+method);
+  }
+
+  function prepareCatalog(config,validateActions){
     const data=copy(config),ui=data.ui;
     if(own(data,'compiledActions')){
       bindCompiledActions(ui,data.levelId,data.compiledActions);
@@ -81,21 +87,41 @@
     }
     const projector=layout.createProjector(ui,data.imageSizes);
     const applicable=s=>!s.levels.length||s.levels.includes(data.levelId);
-    for(const screen of ui.screens)if(applicable(screen))for(const node of screen.nodes)if(node.onClick?.kind==='actions')node.onClick.actions=copy(world.validateActions(node.onClick.actions));
-    const initialVariables={...(data.gameState||{}),...(world.snapshot().logic?.variables||{})};
+    for(const screen of ui.screens)if(applicable(screen))for(const node of screen.nodes)if(node.onClick?.kind==='actions')node.onClick.actions=copy(validateActions(node.onClick.actions));
+    return {data,ui,projector,applicable};
+  }
+
+  function sourceActions(source){
+    return {levelId:source.data.levelId,entries:copy(source.ui.screens.filter(source.applicable).flatMap(screen=>screen.nodes.filter(node=>node.onClick?.kind==='actions').map(node=>({screenId:screen.id,nodeId:node.id,actions:node.onClick.actions}))))};
+  }
+  function create(config,world){
+    validateConfig(config);checkWorld(world);
+    if(world.isStarted())fail('world must defer start before UI initialization');
+    return makeRuntime(prepareCatalog(config,actions=>world.validateActions(actions)),world).runtime;
+  }
+
+  function makeRuntime(source,world,restored,owner){
+    const {ui,projector,applicable}=source;
+    const data=restored?{...source.data,visitEpoch:owner.visitEpoch,resourceRevision:owner.resourceRevision,gameState:{...restored.gameState}}:source.data;
+    const initialSnapshot=restored?world.preview():world.snapshot();
+    const initialVariables={...(data.gameState||{}),...(initialSnapshot.logic?.variables||{})};
     // Reject a mistyped carried/current binding before any start rule can
     // mutate the world. Later phases must be valid too, not just the first HUD.
     for(const screen of ui.screens)if(applicable(screen))projector.projectScreen(screen.id,ui.referenceSize[0],ui.referenceSize[1],initialVariables);
-    let phase=data.phase??(ui.screens.some(s=>applicable(s)&&s.role==='title')?'title':'playing');
+    let phase=restored?.phase??data.phase??(ui.screens.some(s=>applicable(s)&&s.role==='title')?'title':'playing');
     if(!['title','playing','paused'].includes(phase))fail('invalid phase');
     if(phase==='title'&&!ui.screens.some(s=>applicable(s)&&s.role==='title'))fail('title phase needs an applicable title screen');
-    let frame=0,processedSeq=0,transition=null,failure=null,disposed=false,viewport=null;
+    let frame=0,processedSeq=0,transition=null,failure=null,disposed=false,viewport=restored?{...owner.viewport}:null;
+    let operationDepth=0,pending=!!restored;
     let history=new Map(),historyBytes=0,receipts=new Map();
-    let held={keys:[],jump:0,interact:0,paused:false};
-    world.bindUIActions(data.levelId,ui.screens.filter(applicable).flatMap(screen=>screen.nodes.filter(node=>node.onClick?.kind==='actions').map(node=>({screenId:screen.id,nodeId:node.id,actions:node.onClick.actions}))));
-    if(phase!=='title')world.start();
+    let held=restored?{...restored.held,keys:restored.held.keys.slice()}:{keys:[],jump:0,interact:0,paused:false};
+    if(!restored){
+      const actions=sourceActions(source);world.bindUIActions(actions.levelId,actions.entries);
+      if(phase!=='title')world.start();
+    }
 
-    function live(){if(disposed)fail('visit is disposed');}
+    function live(){if(disposed)fail('visit is disposed');if(pending)fail('checkpoint candidate is not active');}
+    function operation(fn){operationDepth++;try{return fn();}finally{operationDepth--;}}
     function screens(){
       // HUD is the base, phase UI follows, overlay is the top stratum. Within
       // each stratum authored screen order is paint/input order.
@@ -122,24 +148,25 @@
       sendInput();
     }
     function advance(dt){live();sendInput();if(!suspended()&&!held.paused)world.advance(dt);}
+    function frameData(value,size,nextFrame){
+      const projections=project(value,size),entry={phase,viewportRevision:size.revision,projections};
+      if(nextFrame>MaxSequence)fail('frame sequence exhausted');
+      const ui={version:1,visitEpoch:data.visitEpoch,resourceRevision:data.resourceRevision,frame:nextFrame,viewportRevision:size.revision,phase,processedSeq,transition,failure,blocksGameplay:blocked(),projections};
+      // A staged preview and ordinary snapshot use the same frame budget.
+      if(bytes(ui)>512*1024)fail('UI frame exceeds 512 KiB');
+      return {value,ui,entry,size:bytes(entry)};
+    }
     function snapshot(width,height,viewportRevision){
       live();integer(viewportRevision);
       if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1||width>16384||height>16384)fail('invalid viewport');
       if(viewport&&(viewportRevision<viewport.revision||(viewportRevision===viewport.revision&&(width!==viewport.width||height!==viewport.height))))fail('viewport revision must advance when size changes');
-      const nextViewport={width,height,revision:viewportRevision};
-      const value=world.snapshot(),projections=project(value,nextViewport);
-      const entry={phase,viewportRevision,projections};
-      if(frame===MaxSequence)fail('frame sequence exhausted');
-      const ui={version:1,visitEpoch:data.visitEpoch,resourceRevision:data.resourceRevision,frame:frame+1,viewportRevision,phase,processedSeq,transition,failure,blocksGameplay:blocked(),projections};
-      // Budget the complete wire payload, including receipts and identity. A
-      // rejected projection must not consume a frame or retire valid hit data.
-      if(bytes(ui)>512*1024)fail('UI frame exceeds 512 KiB');
-      const size=bytes(entry);
+      const nextViewport={width,height,revision:viewportRevision},staged=frameData(world.snapshot(),nextViewport,frame+1);
+      // Preserve the normal visit's viewport/input and hit-history semantics.
       if(!viewport||viewportRevision!==viewport.revision){history.clear();historyBytes=0;release();}
       viewport=nextViewport;
-      history.set(++frame,{entry,size});historyBytes+=size;
+      history.set(++frame,{entry:staged.entry,size:staged.size});historyBytes+=staged.size;
       while(history.size>32||historyBytes>MaxHistoryBytes){const key=history.keys().next().value;historyBytes-=history.get(key).size;history.delete(key);}
-      return {world:value,ui:copy(ui)};
+      return {world:staged.value,ui:copy(staged.ui)};
     }
     function intent(name){
       if(name==='pause'){if(phase!=='playing')return 'notPlaying';phase='paused';release();return null;}
@@ -197,8 +224,117 @@
       return copy(receipt);
     }
     function dispose(){if(disposed)return;disposed=true;history.clear();receipts.clear();historyBytes=0;world.dispose();}
+    function captureCheckpoint(options){
+      live();
+      if(operationDepth||transition||failure)fail('checkpoint requires a stable UI boundary');
+      options=options===undefined?{}:options;checkpointFields(options,[],['budget']);
+      validateCheckpointHeld(held);
+      const value={version:1,levelId:data.levelId,sourceVisitEpoch:data.visitEpoch,phase,worldStarted:world.isStarted(),gameState:{...(data.gameState||{})},held:{...held,keys:held.keys.slice()}};
+      validateCheckpoint(value,source);
+      return checkpointCodec().encode(value,{maxBytes:MaxCheckpointBytes,budget:options.budget});
+    }
+    const runtime={
+      input(value){return operation(()=>input(value));},
+      advance(dt){return operation(()=>advance(dt));},
+      snapshot(width,height,revision){return operation(()=>snapshot(width,height,revision));},
+      apply(command){return operation(()=>apply(command));},
+      dispose(){return operation(dispose);},
+      captureCheckpoint
+    };
+    checkpointRuntimes.set(runtime,{world,live});
+    if(restored){
+      world.checkCheckpointInput({...held,keys:blocked()?[]:held.keys.slice(),paused:held.paused||suspended(),blocked:blocked()});
+      // Allocate and validate everything before the coordinator consumes us.
+      // Preview is independent from the private projection retained for hits.
+      const staged=frameData(initialSnapshot,viewport,1);
+      const stagedHistory=new Map([[1,{entry:staged.entry,size:staged.size}]]);
+      const result={runtime,preview:{world:staged.value,ui:copy(staged.ui)},inputBaseline:Object.freeze({jump:held.jump,interact:held.interact})};
+      return {
+        result,
+        consume(){history=stagedHistory;historyBytes=staged.size;frame=1;pending=false;return result;},
+        retire(){disposed=true;pending=false;history.clear();receipts.clear();historyBytes=0;}
+      };
+    }
     sendInput();
-    return {input,advance,snapshot,apply,dispose};
+    return {runtime};
   }
-  return {create};
+
+  function checkpointCodec(){
+    const codec=globalThis.VibeCheckpointCodec;
+    if(!codec||typeof codec.encode!=='function'||typeof codec.decode!=='function'||typeof codec.transaction!=='function')fail('checkpoint codec is unavailable');
+    return codec;
+  }
+  function checkpointFields(value,required,optional=[]){
+    if(!value||typeof value!=='object'||Array.isArray(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value)))fail('checkpoint object required');
+    const keys=Reflect.ownKeys(value);
+    for(const key of keys){
+      const property=Object.getOwnPropertyDescriptor(value,key);
+      if(typeof key!=='string'||!required.includes(key)&&!optional.includes(key)||!property?.enumerable||!own(property,'value'))fail('invalid checkpoint field');
+    }
+    for(const key of required)if(!own(value,key))fail('missing checkpoint field '+key);
+  }
+  function validateCheckpoint(value,source){
+    checkpointFields(value,['version','levelId','sourceVisitEpoch','phase','worldStarted','gameState','held']);
+    if(value.version!==1||value.levelId!==source.data.levelId)fail('checkpoint version or level mismatch');
+    identity(value.sourceVisitEpoch);
+    if(!['title','playing','paused'].includes(value.phase)||typeof value.worldStarted!=='boolean'||(value.phase==='title')===value.worldStarted)fail('checkpoint phase and start state disagree');
+    if(value.phase==='title'&&!source.ui.screens.some(screen=>source.applicable(screen)&&screen.role==='title'))fail('title phase needs an applicable title screen');
+    validateCheckpointHeld(value.held);
+    if(!value.gameState||typeof value.gameState!=='object'||Array.isArray(value.gameState))fail('checkpoint shared variables must be an object');
+    checkpointFields(value.gameState,[],Object.keys(value.gameState));
+    for(const [key,item] of Object.entries(value.gameState)){
+      if(!/^game:[A-Za-z0-9_-]{1,64}(?![\s\S])/.test(key))fail('invalid shared variable key');
+      if(typeof item==='boolean'||typeof item==='number'&&Number.isFinite(item))continue;
+      if(typeof item==='string'&&Array.from(item).length<=160&&!/[\uD800-\uDFFF]/u.test(item))continue;
+      fail('shared UI variables must be public primitive values');
+    }
+  }
+  function validateCheckpointHeld(held){
+    checkpointFields(held,['keys','jump','interact','paused']);
+    if(!Array.isArray(held.keys)||Object.getPrototypeOf(held.keys)!==Array.prototype||held.keys.length>128||typeof held.paused!=='boolean')fail('invalid checkpoint held input');
+    for(let index=0;index<held.keys.length;index++)if(!own(held.keys,index)||typeof held.keys[index]!=='string'||held.keys[index].length>64)fail('checkpoint keys exceed bounded string policy');
+    integer(held.jump,0);integer(held.interact,0);
+    if(Object.is(held.jump,-0)||Object.is(held.interact,-0))fail('checkpoint input counters cannot be negative zero');
+  }
+  function checkpointWorld(runtime){
+    const saved=checkpointRuntimes.get(runtime);if(!saved)fail('actual UI runtime required');
+    saved.live();return saved.world;
+  }
+  function prepareCheckpointSource(config,validateActions){
+    if(typeof validateActions!=='function')fail('checkpoint action validator required');
+    validateConfig(config);
+    const source=prepareCatalog(config,validateActions),token=Object.freeze(Object.create(null));
+    checkpointSources.set(token,source);return token;
+  }
+  function checkpointSourceActions(token){
+    const source=checkpointSources.get(token);if(!source)fail('checkpoint source token required');
+    return sourceActions(source);
+  }
+  function prepareCheckpoint(options){
+    checkpointFields(options,['source','world','checkpoint','owner'],['budget']);
+    const source=checkpointSources.get(options.source);if(!source)fail('checkpoint source token required');
+    const codec=checkpointCodec();
+    return codec.transaction(options.budget,()=>{
+      const owner=options.owner;checkpointFields(owner,['visitEpoch','resourceRevision','viewport']);
+      identity(owner.visitEpoch);integer(owner.resourceRevision);
+      checkpointFields(owner.viewport,['width','height','revision']);integer(owner.viewport.revision);
+      if(!Number.isFinite(owner.viewport.width)||!Number.isFinite(owner.viewport.height)||owner.viewport.width<1||owner.viewport.height<1||owner.viewport.width>16384||owner.viewport.height>16384)fail('invalid checkpoint viewport');
+      const value=codec.decode(options.checkpoint,{maxBytes:MaxCheckpointBytes,budget:options.budget});
+      validateCheckpoint(value,source);
+      if(value.sourceVisitEpoch===owner.visitEpoch)fail('a fresh checkpoint visit epoch is required');
+      checkWorld(options.world,true);
+      if(options.world.isStarted()!==value.worldStarted)fail('checkpoint world start state mismatch');
+      const prepared=makeRuntime(source,options.world,value,owner),token=Object.freeze(Object.create(null));
+      checkpointCandidates.set(token,prepared);return token;
+    });
+  }
+  function consumeCheckpoint(token){
+    const prepared=checkpointCandidates.get(token);if(!prepared)fail('unconsumed checkpoint candidate required');
+    checkpointCandidates.delete(token);return prepared.consume();
+  }
+  function disposeCheckpoint(token){
+    const prepared=checkpointCandidates.get(token);if(!prepared)fail('unconsumed checkpoint candidate required');
+    checkpointCandidates.delete(token);prepared.retire();
+  }
+  return {create,checkpointWorld,prepareCheckpointSource,checkpointSourceActions,prepareCheckpoint,consumeCheckpoint,disposeCheckpoint};
 }));

@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-12-05T12:11:16.137484+00:00",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "workingTreeClean": false,
+  "workingTreeStatusSha256": "ef1e25d2b029b2edebbc455cefc6545494eb901168915fb96029a029b3bfcbe3",
+  "workingTreeStatusEntries": 417,
+  "source": "build/workspaces/game-ui",
+  "dockerGoToolchain": {
+    "mode": "host-mounted",
+    "version": "go version go1.26.11 linux/amd64",
+    "mountTarget": "/usr/local/go"
+  }
+}

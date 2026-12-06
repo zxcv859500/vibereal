@@ -72,6 +72,24 @@ func TestSavegameContentGoldenAndJSONNormalization(t *testing.T) {
 	}
 }
 
+func TestSavegameContentProjectionAcceptsVersionedModeSceneFormat13(t *testing.T) {
+	project := gameUITestProject(t)
+	project.UI = nil
+	scene := sample()
+	scene.Version = 13
+	version := 1
+	scene.Rules = &Rules{Mode: "race", Seconds: 30, PresetVersion: &version}
+	project.Levels[0].Scene = scene
+	raw := contentProjectBytes(t, project)
+	projection, err := savegameContentProjection(raw)
+	if err != nil {
+		t.Fatal("versioned mode scene was rejected by savegame fingerprinting:", err)
+	}
+	if !bytes.Contains(projection, []byte(`"sceneVersion":13`)) {
+		t.Fatalf("fingerprint source schema omitted format13: %s", projection)
+	}
+}
+
 func TestSavegameContentMetadataAndRuntimeBoundary(t *testing.T) {
 	p := gameUITestProject(t)
 	want := contentHashForTest(t, contentProjectBytes(t, p))
@@ -100,7 +118,7 @@ func TestSavegameContentMetadataAndRuntimeBoundary(t *testing.T) {
 	p.Identity = saveIdentityFixture(t)
 	before := contentProjectBytes(t, p)
 	_ = contentHashForTest(t, before)
-	if p.checkSavegameRuntime() == nil || p.checkGameUIRuntime() == nil || p.projectSaveState()["runtimeSupported"] != false {
+	if p.checkSavegameRuntime() != nil || p.checkGameUIRuntime() == nil || p.checkSavegameTemplateRuntime() == nil || p.projectSaveState()["runtimeSupported"] != false {
 		t.Fatal("fingerprinting granted unfinished runtime admission")
 	}
 	if !bytes.Equal(before, contentProjectBytes(t, p)) {

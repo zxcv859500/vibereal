@@ -1,0 +1,4 @@
+Command: VIBEREAL_DOCKER_CA=/etc/ssl/certs/ca-certificates.crt env -u DOCKER_HOST -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH ./ci/docker/run-linux.sh docs/verification/docker-linux-ci-tmpfs-ca-20261204
+Status: APK installed build-base and nodejs after the CA bundle was mounted, but the image build failed on the next COPY layer.
+Error: Docker VFS returned no space left while copying /usr/local/go/test/ddd2.dir into another cumulative image layer.
+No test container started. The local Docker build cache now contains 232.8 MB from these two attempts.

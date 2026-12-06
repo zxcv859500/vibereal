@@ -57,7 +57,7 @@ func (q *runtimeInputQueue) pop() (runtimeQueuedInput, bool) {
 func readRuntimeInputs(ctx context.Context, reader *bufio.Reader, queue *runtimeInputQueue, ui bool) error {
 	var last enginewire.InputState
 	for {
-		raw, err := enginewire.ReadLine(reader, enginewire.MaxInputBytes)
+		raw, err := enginewire.ReadLine(reader, enginewire.MaxCaptureInputBytes)
 		if err != nil {
 			return err
 		}

@@ -45,6 +45,9 @@ PYTHON_SUITES = (
     "packaging_workflow", "windows_version_resources", "game_ui_package_fixture",
     "native_export_cli_fixture", "native_release_export_fixture",
     "native_pipe_fixture", "native_pipe_runtime_fixture", "release_capabilities",
+    "native_project_save_model", "native_savegame_slots_model", "native_collection_action_model",
+    "native_state_machine_version", "native_state_machine_validation", "native_state_machine_model",
+    "native_state_machine_editor", "native_prefab_capture_state_machine",
 )
 # These CPU paths use the native test executable for engine child/jobs; they
 # need neither a desktop window nor a GPU. Run on the current host architecture

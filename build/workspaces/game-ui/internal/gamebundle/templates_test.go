@@ -84,3 +84,31 @@ func TestTemplateSourceContractAndChecksum(t *testing.T) {
 		})
 	}
 }
+
+func TestSavegameRuntimeRequiresCurrentEmbeddedContract(t *testing.T) {
+	current, _ := templateFixture(t)
+	if !supportsSavegameRuntime(current) {
+		t.Fatal("current producer contract did not advertise savegame runtime support")
+	}
+	corrupt, _ := templateFixture(t)
+	corrupt["assets/windows-arm64.exe.gz"].Data = []byte("corrupt artifact")
+	if supportsSavegameRuntime(corrupt) {
+		t.Fatal("incorrectly hashed player binary was treated as savegame-capable")
+	}
+	old, _ := templateFixture(t)
+	oldManifest, err := CreateCapabilities(map[string]string{
+		"macos-universal": strings.Repeat("a", 64),
+		"windows-amd64":   strings.Repeat("b", 64),
+		"windows-arm64":   strings.Repeat("c", 64),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldManifest = bytes.Replace(oldManifest, []byte(`"version": 5`), []byte(`"version": 4`), 1)
+	oldManifest = bytes.Replace(oldManifest, []byte(`,
+  "savegameRuntimeVersion": 1`), nil, 1)
+	old["assets/capabilities.json"].Data = oldManifest
+	if supportsSavegameRuntime(old) {
+		t.Fatal("previous template contract was treated as savegame-capable")
+	}
+}

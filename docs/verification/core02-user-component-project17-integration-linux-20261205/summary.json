@@ -1,0 +1,139 @@
+{
+  "capturedAt": "2026-12-05T23:03:50+00:00",
+  "milestone": "CORE-02 user-defined data component integration and reserved project-envelope versions",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "checkout": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntriesBeforeEvidence": 314,
+    "workingTreeStatusSha256BeforeEvidence": "b57be5336a9f4aa7eee4e922cf69d73f041776047568fca7e66e8f90eadf971e",
+    "relevantFileSha256": {
+      "internal/studio/game_ui.go": "ddcd4ab90966c6f0bd9bb1debc7d55e90277267e0fefda7ee566aedb27c1c691",
+      "internal/studio/levels.go": "c99998d59385f29cb5d79a7b66420513360f0183c0e56f43e83dd0c62126e508",
+      "internal/studio/project_functions.go": "ae4198586ac8d36d41a0b603dc44f0c19856d454a7fca807f058801a526c65c7",
+      "internal/studio/public_lifecycle.go": "775065820ce9b757e5ce6fdb6ea35b2e8d0e96f73fc843c3f08d9a28f8251aa6",
+      "internal/studio/game_release_project.go": "5db9f5fa255b8fde9d07f5693bea7d22484aaaaa1c0698198becad509221a464",
+      "internal/studio/game_save_project.go": "8d08ffd32644564b8a6145d034019e5cca68e8659ffaf1a19ffda52c3709f63b",
+      "internal/studio/game_runtime_project.go": "c0dd99fe84a3bdf23a07f8b862087bc022e56c6ce60d30ebd3de11d8bbb1fa56",
+      "internal/studio/savegame_content.go": "6f40c41f42d385c2d9d2cc4541f0cd652c1c5485bdd4c5f75ba5105803266b32",
+      "internal/studio/server.go": "ccdbad9e67fbe0f71762aa3fea0bc5da2c8e3669bce16b75013b29edc89a5787",
+      "internal/studio/component_types_integration_test.go": "8a62548635ae82d9b4ba8ff950759c810167c8f74424dd552ef11326460640be",
+      "internal/studio/desktop_component_types.go": "7db78d10825abd5a1cf9aba1364bae9d538b87abcc6c51726e88def00faa8c8c",
+      "internal/studio/component_types.go": "ee5c8d34c09f310815a776aa96861132ed9bf49510e79d1d12246ee6e2054b90",
+      "internal/studio/ai.go": "0f9710f06efb978d12137e11a8459456d480faab6067151be578bfff6ed24701",
+      "web/scene/components.js": "7187bd9030a7be9bdb4da2777a87a47c95b41a4e51700cb0e9bacfb0c5246b90",
+      "web/scene/format.js": "45d4ad69560310489cae8ca125d33cd68af5a23ab1c8f32f86539c460789efca",
+      "native/desktop/macos/ComponentTypesEditor.m": "1549d33d2e895df6fab7457ae0df6a13b6ba761f274996b64c7095a797bf9f18",
+      "native/desktop/macos/ComponentEditor.m": "b6fddf6a234c4c03e4566d66d754db53660727182d3f2d29e0b946bdc440d9dc",
+      "native/desktop/windows/behavior_editor.cpp": "57c937c8d33f981d3bf15ea121d915e84d6fec6f084dc930e0cdc2bb69d76e8e",
+      "tools/build_macos_desktop.py": "de3e52552106a670e374a0891f28004bbc10407ac7b3cfcf11696645adecfdeb",
+      "internal/studio/desktop.go": "714dfa90fd4850b3617f34f7b82b7fe1cb31f47a23e186c2a77d5c02faac7b61",
+      "internal/studio/desktop_project.go": "040464cf79e2376524ac4683268689d81277ad49230bf09ce3615d3587908448",
+      "internal/studio/desktop_prefabs.go": "340a5d616a3f5ce8744ef5faa756690b7c8ec68fc88c037030379c289fcb013e",
+      "native/desktop/macos/BehaviorEditing.m": "052927513c8c301152b3bc497480f53ffc28a25f46ffe8e6b0dd4542046fe09a",
+      "native/desktop/macos/ComponentTypesEditor.h": "8acd25dca0a95c834bc2a3ffcd55e361ef5a366b013cb3ac7158af4289c6dac8",
+      "native/desktop/macos/StudioInternal.h": "d8d173f6bfa03ddce7997eaa9baaa825713e882a4ed5ff41b62db580be0617f3",
+      "native/desktop/windows/behavior_editor.hpp": "957a51e188ffaf5e3dd43f08e85cb21c862a15f9f0093bbfa626c40bd4e288e4",
+      "native/desktop/windows/main.cpp": "cda88fb09d3a7b478297ae9419d70e17dc4dc29624e502f6921baa17217c4c6b",
+      "tools/build_windows_desktop.py": "302201155cf30b88f735c840afde77e15ebcfe5f86080dc6684cc3f692dcfa1d",
+      "tests/authoring_lifecycle_format.test.cjs": "b2ccee59c0dc6613f00ba8ae3d9f21e6a3dddca648a96a8acafe54c1db3f9cb7"
+    }
+  },
+  "implementation": [
+    "Project core format 17 requires componentTypes; file envelope versions 14, 15 and 16 cannot be used as project core versions.",
+    "Added shared Go project-core version checks to decode, validation, serialization, authoring contexts, release/save/runtime envelopes, savegame fingerprint admission and server runtime admission.",
+    "User-defined record types and custom entity values are validated and preserved through project save/reopen, prefabs, release/save/runtime envelopes and savegame content fingerprints.",
+    "Desktop type registry and entity value updates use project revisions and strict host validation; duplicate JSON keys are rejected before atomic project commit.",
+    "AI schemas allow values for declared types only; JavaScript runtime validation shares the registry contract.",
+    "macOS and Windows source editors provide project-level JSON-array type definitions and entity-level JSON record values; actual platform builds were unavailable."
+  ],
+  "review": {
+    "code": "Reviewed Go core/envelope parsing, IPC transaction, AI schema, JS runtime, prefab and fingerprint paths; found and fixed acceptance of nested reserved envelope versions 14-16.",
+    "plan": "Updated product entry points, limitations and JSON editor UX expectation in plan review and component type contract.",
+    "independentReviewer": "Not available; author self-review recorded."
+  },
+  "tests": {
+    "targetedNormal": {
+      "command": "go test ./internal/studio -run 'Test(ComponentType|UserComponent|SavegameContentFingerprintIncludesUserComponentContracts|GameReleaseLegacyFormatsAndEnvelopeRoundTrip|GameSaveProjectLegacyAndEnvelopeRoundTrips|AuthoringLifecycleStrictVersionsNullAndRoundTrip)' -count=1",
+      "result": "PASS",
+      "elapsedSeconds": 0.018
+    },
+    "targetedRace": {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test -race -count=1 -p 1 ./internal/studio -run 'Test(ComponentType|UserComponent|ProjectEnvelopeVersionsAreReservedFromCoreProjects|GameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|GameSaveProjectStrictEnvelopeAndAtomicRead|SavegameContentFingerprintIncludesUserComponentContracts|AuthoringLifecycleStrictVersionsNullAndRoundTrip)'",
+      "result": "PASS",
+      "elapsedSeconds": 1.378
+    },
+    "targetedGameplayer": {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test -tags gameplayer -count=1 -p 1 ./internal/studio -run 'Test(ComponentType|UserComponent|ProjectEnvelopeVersionsAreReservedFromCoreProjects|GameReleaseEnvelopeRejectsLossyOrAmbiguousFiles|GameSaveProjectStrictEnvelopeAndAtomicRead|SavegameContentFingerprintIncludesUserComponentContracts|AuthoringLifecycleStrictVersionsNullAndRoundTrip)'",
+      "result": "PASS",
+      "elapsedSeconds": 0.189
+    },
+    "fullStudioUnfiltered": {
+      "command": "go test ./internal/studio -count=1",
+      "result": "FAIL only on three platform-artifact fixture groups",
+      "elapsedSeconds": 114.997,
+      "failures": [
+        "TestNativeExportCLIRealExporterAllTargets: macOS game template required files absent in Linux source copy.",
+        "TestNativeReleaseAllTargetsSettingsAndPayload: macOS template files absent; Windows amd64/arm64 engine-version resource absent.",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource: Windows amd64/arm64 engine-version resource absent."
+      ],
+      "nestedEnvelopeFailures": 0
+    },
+    "fullStudioWithPlatformArtifactGroupsExcluded": {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test -count=1 -p 1 -skip '^(TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$' ./internal/studio",
+      "result": "PASS",
+      "elapsedSeconds": 114.489,
+      "excludedGroups": [
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ]
+    },
+    "goVet": {
+      "command": "go vet ./internal/studio",
+      "result": "PASS"
+    },
+    "node": {
+      "command": "npm test",
+      "result": "PASS",
+      "passed": 517,
+      "failed": 0,
+      "elapsedSeconds": 18.047
+    },
+    "buildScriptSyntax": {
+      "command": "python3 AST parse tools/build_macos_desktop.py tools/build_windows_desktop.py",
+      "result": "PASS"
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    "fullGoRepository": {
+      "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test -count=1 -p 1 -skip '^(TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$' ./...",
+      "result": "PASS for every Go package with three platform-artifact test groups excluded",
+      "packageResults": {
+        "internal/enginechild": "PASS 15.512s",
+        "internal/enginehost": "PASS 7.265s",
+        "internal/enginewire": "PASS 11.974s",
+        "internal/gamebundle": "PASS 0.040s",
+        "internal/gameidentity": "PASS 0.026s",
+        "internal/gamerelease": "PASS 0.043s",
+        "internal/savegame": "PASS 0.420s",
+        "internal/studio": "PASS 112.785s",
+        "tools/release_contract": "PASS 0.003s"
+      },
+      "excludedGroups": [
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ]
+    }
+  },
+  "platformLimits": [
+    "xcodebuild, clang-cl and x86_64-w64-mingw32-g++ are not installed in this Linux environment; AppKit/Win32 compile and GUI acceptance remain external.",
+    "No live AI provider credentials were supplied; actual provider generation was not exercised.",
+    "CORE-02 full legacy actor/mode generalization remains Linux-runnable and incomplete; this integration does not mark CORE-02 complete."
+  ],
+  "status": "User-defined component persistence/runtime contract and all Linux Go package checks are integrated; the suite passed with three unavailable platform-artifact fixture groups explicitly excluded. CORE-02 remains in progress for legacy generalization and external platform/provider acceptance."
+}

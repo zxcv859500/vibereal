@@ -1,0 +1,21 @@
+test_allowlist_physical_copy_and_test_fixtures (__main__.PackagingWorkflow.test_allowlist_physical_copy_and_test_fixtures) ... ok
+test_existing_contained_ancestor_and_linked_outputs_are_rejected (__main__.PackagingWorkflow.test_existing_contained_ancestor_and_linked_outputs_are_rejected) ... ok
+test_file_entry_rejects_change_during_hash (__main__.PackagingWorkflow.test_file_entry_rejects_change_during_hash) ... ok
+test_identity_and_cli_require_explicit_valid_metadata (__main__.PackagingWorkflow.test_identity_and_cli_require_explicit_valid_metadata) ... ok
+test_import_is_side_effect_free (__main__.PackagingWorkflow.test_import_is_side_effect_free) ... ok
+test_linked_source_file_directory_and_hardlink_are_rejected (__main__.PackagingWorkflow.test_linked_source_file_directory_and_hardlink_are_rejected) ... ok
+test_missing_required_input_does_not_reserve_output (__main__.PackagingWorkflow.test_missing_required_input_does_not_reserve_output) ... ok
+test_mutation_of_copied_code_cannot_publish_ready (__main__.PackagingWorkflow.test_mutation_of_copied_code_cannot_publish_ready) ... ok
+test_new_copied_code_and_original_change_are_detected (__main__.PackagingWorkflow.test_new_copied_code_and_original_change_are_detected) ... ok
+test_order_metadata_and_sixteen_generated_inputs (__main__.PackagingWorkflow.test_order_metadata_and_sixteen_generated_inputs) ... ok
+test_release_existing_directory_precedes_template_build (__main__.PackagingWorkflow.test_release_existing_directory_precedes_template_build) ... ok
+test_runner_uses_literal_argv_without_shell (__main__.PackagingWorkflow.test_runner_uses_literal_argv_without_shell) ... ok
+test_source_change_during_copy_is_detected (__main__.PackagingWorkflow.test_source_change_during_copy_is_detected) ... ok
+test_step_failure_keeps_log_and_blocks_reuse (__main__.PackagingWorkflow.test_step_failure_keeps_log_and_blocks_reuse) ... ok
+test_unknown_go_embed_additions_cannot_hide_behind_allowlist (__main__.PackagingWorkflow.test_unknown_go_embed_additions_cannot_hide_behind_allowlist) ... ok
+test_verifier_failure_cannot_publish_ready (__main__.PackagingWorkflow.test_verifier_failure_cannot_publish_ready) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.189s
+
+OK

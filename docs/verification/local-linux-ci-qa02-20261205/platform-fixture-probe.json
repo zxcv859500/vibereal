@@ -1,0 +1,45 @@
+{
+  "date_utc": "2026-12-05",
+  "purpose": "Determine whether the four artifact-bound Go tests can run against the checked-in template blobs in the current development source.",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "results": [
+    {
+      "test": "TestNativeExportCLIRealExporterAllTargets",
+      "result": "FAIL_WITH_STALE_TEMPLATE_INPUT",
+      "observed_error": "macOS 게임 템플릿에 필수 파일이 없습니다.",
+      "meaning": "The checked-in macOS template ZIP does not satisfy the required native export template contract."
+    },
+    {
+      "test": "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "result": "FAIL_WITH_STALE_TEMPLATE_INPUT",
+      "observed_errors": [
+        "macOS 게임 템플릿에 필수 파일이 없습니다.",
+        "Windows 게임 리소스: 엔진 버전 리소스가 없습니다."
+      ],
+      "meaning": "The checked-in macOS ZIP is missing required bundle files and checked-in Windows PEs lack the current engine VERSIONINFO resource."
+    },
+    {
+      "test": "TestPrefabExportsCompileAuthoringWithoutChangingSource",
+      "result": "FAIL_WITH_STALE_TEMPLATE_INPUT",
+      "observed_error": "Windows 게임 리소스: 엔진 버전 리소스가 없습니다.",
+      "meaning": "The checked-in Windows PEs lack the engine identity required by the current branding boundary."
+    },
+    {
+      "test": "TestBrandWindowsPlayerActualTemplates",
+      "result": "SKIPPED_BY_TEST",
+      "observed": "Both windows-amd64 and windows-arm64 private actual-template fixtures are absent; the test skips them explicitly and the test process exits successfully.",
+      "meaning": "Actual Windows executable templates are supplied by private QA and are not committed in the repository."
+    }
+  ],
+  "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-template-audit-cache GOTMPDIR=/dev/shm/vibereal-template-audit-tmp TMPDIR=/dev/shm/vibereal-template-audit-tmp go test -p 1 ./internal/studio -run '^(TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$' -count=1 -v",
+  "limitations": [
+    "This diagnoses stale fixture inputs; it does not verify a current Mac or Windows package, GUI, GPU, codesigning, or execution on either OS.",
+    "Replacing the blobs with same-tree package artifacts requires the native QA packaging path; the Linux host cannot produce a verified macOS app package."
+  ]
+}

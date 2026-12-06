@@ -1,0 +1,76 @@
+{
+  "milestone": "CORE-02A legacy actor role-profile foundation",
+  "date": "2026-12-06",
+  "result": "PASS_FOR_LINUX_ROLE_PROFILE_SLICE; GENERALIZATION_REMAINS_IN_PROGRESS",
+  "source": {
+    "repository": "zxcv859500/vibereal",
+    "checkout": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "path": "build/workspaces/game-ui",
+    "workingTreeDirty": true,
+    "profileParity": "Go actorProfile and JavaScript VibeComponents.actorProfiles are compared structurally in TestTimelineGoAndRuntimeCapabilityContract"
+  },
+  "changes": [
+    "Added bounded profile role lookup for controller, collectible, exit, prop, hazard, and generic legacy actor classification.",
+    "Recorded legacy default rigid-body shape in the cross-language profile; rock defaults to sphere and supported prop actors default to box.",
+    "Moved Go scene goal/exit validation, controller recognition, portal destination checks, savegame restore input, and editor deletion goal maintenance to profile roles.",
+    "Moved JavaScript scene validation, editor capability checks, controller recognition, collectible/hazard/exit runtime paths, portal validation, and default rigid-body shape selection to the same profile roles."
+  ],
+  "compatibility": {
+    "serializedActorIDsChanged": false,
+    "sceneOrProjectFormatBumped": false,
+    "legacyActorJSONRewritten": false,
+    "semanticEntityConversionImplemented": false
+  },
+  "verification": {
+    "goNormal": {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go test ./internal/studio -count=1 -run '^(TestTimelineGoAndRuntimeCapabilityContract|TestProjectPortalValidationAndRepair|TestPrefabCoreResolveSharedDefinitionsAndReferences|TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy|TestPrefabCorePreservesOldFormatsAndCloneIsolation|TestSavegameCheckpointLevelIDsAreStrictAndOrdered)$'",
+      "result": "PASS",
+      "elapsedSeconds": 0.513
+    },
+    "goRace": {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go test -race ./internal/studio -count=1 -run '^(TestTimelineGoAndRuntimeCapabilityContract|TestProjectPortalValidationAndRepair|TestPrefabCoreResolveSharedDefinitionsAndReferences|TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy|TestPrefabCorePreservesOldFormatsAndCloneIsolation|TestSavegameCheckpointLevelIDsAreStrictAndOrdered)$'",
+      "result": "PASS",
+      "elapsedSeconds": 2.054
+    },
+    "goVet": {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go vet ./internal/studio",
+      "result": "PASS"
+    },
+    "node": {
+      "command": "npm test",
+      "result": "PASS",
+      "passed": 517,
+      "failed": 0,
+      "skipped": 0,
+      "elapsedSeconds": 15.894
+    },
+    "diffCheck": "PASS"
+  },
+  "remaining": [
+    "Profiles do not yet describe complete rendering, sensor, physics, controller, collectible, hazard, and exit defaults.",
+    "Explicit migration to generic entities with behavior-preserving components is not implemented; crystal, hazard, controller, and portal semantics still need bounded component adapters first.",
+    "AI schemas and native Mac/Windows authoring catalogs do not yet consume the profile table.",
+    "AppKit/Win32 compilation, native GUI, GPU, and packaged-app acceptance were not available in this Linux run.",
+    "The full 29-command quota-free runner was not rerun after the QA-02 harness fix; Docker image extraction remains blocked by VFS free-space headroom."
+  ],
+  "sourceFiles": {
+    "build/workspaces/game-ui/internal/studio/actor_profiles.go": "3a89d1da1b32bd5171b5f8a20a85a95b622136c302a28257d7aae44609db1a50",
+    "build/workspaces/game-ui/internal/studio/behavior.go": "031cb4bbefe805e60c2f2c66647dad61ad9d65404d7702b5d5253019f4711442",
+    "build/workspaces/game-ui/internal/studio/scene.go": "44278cc34297d3a1dc29205e22a6db3d21411b1c82e76c0b0452e2aca367317a",
+    "build/workspaces/game-ui/internal/studio/desktop_runtime.go": "3067815109606384351c293efd9366722f54af81ca8eaea5d3f44641e83c0c4f",
+    "build/workspaces/game-ui/internal/studio/desktop_edits.go": "fb9ec6137059b6413f16b2191fe2a0e0fa577b79a233b20c3a8031afea71980f",
+    "build/workspaces/game-ui/internal/studio/prefab_resolve.go": "9676966502aba59f4cca0a235b26f0cb49ad354dd41db4fadd3bd2401b3b1a69",
+    "build/workspaces/game-ui/internal/studio/levels.go": "2874b09b8ed0ed1969120281b9e29304bf2d7c7f213abb7116bdb1adc191858c",
+    "build/workspaces/game-ui/internal/studio/timeline_test.go": "204251696e9a7cacd44110f50d0a2a02ca2647c9d613fdb18fd29457a25e2f05",
+    "build/workspaces/game-ui/web/scene/components.js": "c770c5bb868c7fe8c9580b2f34e2f44b6563f61e34de56c6c5b3a51f3ea4c933",
+    "build/workspaces/game-ui/web/scene/format.js": "07045190f1c6e217b9ad091a8ab2afcab5a414576f8b29a8cffea4986a34bb44",
+    "build/workspaces/game-ui/web/scene/runtime_programs.js": "6df8a033f48b922b83fa037a262414d44eab3ba3bb99da2334c55c1769156766",
+    "build/workspaces/game-ui/web/editor.js": "3397a8c6cff6d92600bc97ffe1bb9482fb624dc39c7766953b6d0771828cc520",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "88a5775baf5126322f8c418decd642034f3948680bc20f11d36a0e0fa39d8996",
+    "build/workspaces/game-ui/web/runtime/simulation_lifecycle.js": "e9edb7390a8e30d60abed1b887be46da6a5a0f7f25cc83d83db83b50930659a0",
+    "build/workspaces/game-ui/web/runtime/levels.js": "5a4d8baaa914f0d42c55c0c9ed7dd979cf3c67b444e72c3b6f7c7a03d0b30037",
+    "build/workspaces/game-ui/web/engine.js": "a23af91b681f26df1f66b5737f4b602bd8214c28a33e1ecef17b99dd350e250c",
+    "build/workspaces/game-ui/web/render/art.js": "ce243a1861cc1c2699eface58e82682bd98f9d6f7e398342c056a1f39c65bfc7",
+    "build/workspaces/game-ui/web/commands.js": "60c306e9f351ceba161d5e7327de689cb5d13a0aec6e2dbf77b1ac44dd6fecdb"
+  }
+}

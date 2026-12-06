@@ -1,0 +1,8 @@
+{
+  "capturedAt": "2026-12-04T12:13:36.172582+00:00",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "workingTreeClean": false,
+  "workingTreeStatusSha256": "6ac8583681a4d36d706fb8875de15f9d5977b7b88abe2c16d499acf1765d8a50",
+  "workingTreeStatusEntries": 185,
+  "source": "build/workspaces/game-ui"
+}

@@ -243,7 +243,7 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 	if err := project.checkGameUIRuntime(); err != nil {
 		return fail(err)
 	}
-	if err := project.checkSavegameRuntime(); err != nil {
+	if err := project.checkSavegameTemplateRuntime(); err != nil {
 		return fail(err)
 	}
 	if err := ctx.Err(); err != nil {

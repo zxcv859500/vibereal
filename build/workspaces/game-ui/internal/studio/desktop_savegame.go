@@ -2,26 +2,70 @@ package studioapp
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
+	"strings"
 
 	"vibereal.studio/editor/internal/enginewire"
+	"vibereal.studio/editor/internal/gamebundle"
 	"vibereal.studio/editor/internal/gameidentity"
+	"vibereal.studio/editor/internal/savegame"
 )
 
-// This admission rule is temporary while the complete checkpoint/restore and
-// runtime-template capability are being connected. Never drop an authored
-// identity to produce an apparently successful game without its saves.
-const savegameRuntimeUnavailable = "세이브게임 설정을 포함한 프로젝트는 현재 개발본에서 편집·저장만 할 수 있습니다. 전체 진행 복원과 게임 템플릿 연결이 끝나기 전에는 플레이·게임 내보내기를 지원하지 않습니다."
+// Native templates are rebuilt from the same player source during release.
+// Keep export unavailable while embedded binaries still advertise an older
+// runtime contract; never drop identity to make such a build appear to work.
+const savegameRuntimeUnavailable = "세이브게임 런타임을 포함한 게임 템플릿을 다시 빌드해야 배포 게임에서 저장 슬롯을 사용할 수 있습니다."
 
 func (p GameProject) checkSavegameRuntime() error {
-	if p.Identity != nil {
+	if err := gameidentity.ValidateSettings(p.Identity); err != nil {
+		return err
+	}
+	if p.Identity != nil && gamebundle.CurrentContract().SavegameRuntimeVersion < 1 {
+		return errors.New("편집기 소스에 지원되는 세이브게임 런타임 계약이 없습니다.")
+	}
+	return nil
+}
+
+func (p GameProject) checkSavegameTemplateRuntime() error {
+	if err := p.checkSavegameRuntime(); err != nil {
+		return err
+	}
+	if p.Identity != nil && !gamebundle.SupportsSavegameRuntime() {
 		return errors.New(savegameRuntimeUnavailable)
 	}
 	return nil
+}
+
+func (p GameProject) checkHTMLSavegameRuntime() error {
+	if p.Identity != nil {
+		return errors.New("HTML 배포에는 세이브 슬롯의 영속 저장소가 구현되지 않았습니다.")
+	}
+	return nil
+}
+
+func (p GameProject) checkSavegamePlayRuntime(document json.RawMessage, levelID string) error {
+	if p.Identity == nil || !p.Identity.SaveEnabled {
+		return nil
+	}
+	if err := gameidentity.ValidateSettings(p.Identity); err != nil {
+		return err
+	}
+	if _, err := compileSavegameRuntime(document, levelID); err != nil {
+		return fmt.Errorf("세이브게임 실행 상태를 안전하게 준비할 수 없습니다: %w", err)
+	}
+	return nil
+}
+
+// The editor may start a fresh test-play session for supported save-enabled
+// source. The packaged native template must separately advertise this runtime.
+func (p GameProject) checkSavegameEditorPlayRuntime(document json.RawMessage, levelID string) error {
+	if p.Identity == nil {
+		return nil
+	}
+	return p.checkSavegamePlayRuntime(document, levelID)
 }
 
 type projectSaveReceipt struct {
@@ -30,20 +74,296 @@ type projectSaveReceipt struct {
 	Type            string `json:"type"`
 }
 
+type projectSaveSlotSummary struct {
+	Slot             string             `json:"slot"`
+	Status           string             `json:"status"`
+	Revision         string             `json:"revision"`
+	CurrentRevision  string             `json:"currentRevision"`
+	PreviousRevision string             `json:"previousRevision"`
+	Current          *savegame.Metadata `json:"current,omitempty"`
+	Previous         *savegame.Metadata `json:"previous,omitempty"`
+	Problems         []string           `json:"problems"`
+}
+
+type projectSaveSlotsSnapshot struct {
+	RequestID string                   `json:"requestId"`
+	GameID    string                   `json:"gameId"`
+	Slots     []projectSaveSlotSummary `json:"slots"`
+	Warnings  []string                 `json:"warnings,omitempty"`
+}
+
+type projectSaveSlotReceipt struct {
+	RequestID     string   `json:"requestId"`
+	Type          string   `json:"type"`
+	Slot          string   `json:"slot"`
+	IndexRevision string   `json:"indexRevision"`
+	Committed     bool     `json:"committed"`
+	Durable       bool     `json:"durable"`
+	Loaded        bool     `json:"loaded,omitempty"`
+	Warnings      []string `json:"warnings"`
+}
+
+func (d *desktop) savegameSlotNotice(requestID, message string) {
+	if !enginewire.ValidID(requestID) {
+		d.notice(message)
+		return
+	}
+	d.send(fields{"type": "notice", "saveRequestId": requestID, "pending": false, "message": message})
+}
+
+func validateProjectSaveSlotsCommandPacket(raw []byte, kind string) error {
+	if kind != "savegameSlots" && kind != "savegameSlotRecover" && kind != "savegameSlotDelete" &&
+		kind != "savegameSlotSave" && kind != "savegameSlotLoad" {
+		return nil
+	}
+	if err := validateGameUIUnicode(raw); err != nil {
+		return fmt.Errorf("저장 슬롯 요청의 문자열을 확인하세요: %w", err)
+	}
+	var requestID, slot, expectedRevision, backupRevision string
+	switch kind {
+	case "savegameSlots":
+		var request struct {
+			Type          string          `json:"type"`
+			IPC           desktopMetadata `json:"ipc"`
+			SaveRequestID string          `json:"saveRequestId"`
+		}
+		if err := decodeRequired(raw, &request, "type", "ipc", "saveRequestId"); err != nil {
+			return err
+		}
+		requestID = request.SaveRequestID
+	case "savegameSlotRecover":
+		var request struct {
+			Type             string          `json:"type"`
+			IPC              desktopMetadata `json:"ipc"`
+			SaveRequestID    string          `json:"saveRequestId"`
+			Slot             string          `json:"slot"`
+			ExpectedRevision string          `json:"expectedRevision"`
+			BackupRevision   string          `json:"backupRevision"`
+		}
+		if err := decodeRequired(raw, &request, "type", "ipc", "saveRequestId", "slot", "expectedRevision", "backupRevision"); err != nil {
+			return err
+		}
+		requestID, slot, expectedRevision, backupRevision = request.SaveRequestID, request.Slot, request.ExpectedRevision, request.BackupRevision
+	case "savegameSlotDelete", "savegameSlotLoad":
+		var request struct {
+			Type             string          `json:"type"`
+			IPC              desktopMetadata `json:"ipc"`
+			SaveRequestID    string          `json:"saveRequestId"`
+			Slot             string          `json:"slot"`
+			ExpectedRevision string          `json:"expectedRevision"`
+		}
+		if err := decodeRequired(raw, &request, "type", "ipc", "saveRequestId", "slot", "expectedRevision"); err != nil {
+			return err
+		}
+		requestID, slot, expectedRevision = request.SaveRequestID, request.Slot, request.ExpectedRevision
+	case "savegameSlotSave":
+		var request struct {
+			Type             string          `json:"type"`
+			IPC              desktopMetadata `json:"ipc"`
+			SaveRequestID    string          `json:"saveRequestId"`
+			Slot             string          `json:"slot"`
+			ExpectedRevision string          `json:"expectedRevision"`
+			Label            string          `json:"label"`
+		}
+		if err := decodeRequired(raw, &request, "type", "ipc", "saveRequestId", "slot", "expectedRevision", "label"); err != nil {
+			return err
+		}
+		requestID, slot, expectedRevision = request.SaveRequestID, request.Slot, request.ExpectedRevision
+		if err := savegame.ValidateLabel(request.Label); err != nil {
+			return errors.New("저장 슬롯 이름을 확인하세요.")
+		}
+	default:
+		var request struct {
+			Type             string          `json:"type"`
+			IPC              desktopMetadata `json:"ipc"`
+			SaveRequestID    string          `json:"saveRequestId"`
+			Slot             string          `json:"slot"`
+			ExpectedRevision string          `json:"expectedRevision"`
+		}
+		if err := decodeRequired(raw, &request, "type", "ipc", "saveRequestId", "slot", "expectedRevision"); err != nil {
+			return err
+		}
+		requestID, slot, expectedRevision = request.SaveRequestID, request.Slot, request.ExpectedRevision
+	}
+	if !enginewire.ValidID(requestID) {
+		return errors.New("저장 슬롯 요청 번호가 잘못되었습니다.")
+	}
+	if kind == "savegameSlots" {
+		return nil
+	}
+	if !validProjectSaveSlot(slot) {
+		return errors.New("저장 슬롯 이름이 잘못되었습니다.")
+	}
+	if kind == "savegameSlotRecover" {
+		if !validProjectSaveIndexRevision(expectedRevision, true) || !validProjectSaveIndexRevision(backupRevision, false) {
+			return errors.New("복구할 슬롯의 표시된 index revision과 이전 컨테이너 revision이 필요합니다.")
+		}
+	} else if kind == "savegameSlotSave" {
+		if !validProjectSaveIndexRevision(expectedRevision, true) {
+			return errors.New("저장할 슬롯의 표시된 index revision이 잘못되었습니다.")
+		}
+	} else if !validProjectSaveIndexRevision(expectedRevision, false) {
+		return errors.New("삭제할 슬롯의 표시된 index revision이 필요합니다.")
+	}
+	return nil
+}
+
+func validProjectSaveSlot(slot string) bool {
+	switch slot {
+	case "manual-1", "manual-2", "manual-3", "auto":
+		return true
+	default:
+		return false
+	}
+}
+
+func validProjectSaveIndexRevision(revision string, empty bool) bool {
+	if revision == "" {
+		return empty
+	}
+	if len(revision) != 64 {
+		return false
+	}
+	for _, c := range revision {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func mutateProjectSaveSlot(ctx context.Context, project GameProject, op desktopInput) (snapshot projectSaveSlotsSnapshot, receipt projectSaveSlotReceipt, err error) {
+	return mutateProjectSaveSlotInScope(ctx, project, op, savegame.ScopeEditor)
+}
+
+func mutateProjectSaveSlotInScope(ctx context.Context, project GameProject, op desktopInput, scope savegame.Scope) (snapshot projectSaveSlotsSnapshot, receipt projectSaveSlotReceipt, err error) {
+	if !enginewire.ValidID(op.SaveRequestID) || !validProjectSaveSlot(op.SaveSlot) ||
+		!validProjectSaveIndexRevision(op.SaveExpectedRevision, op.Type == "savegameSlotRecover") {
+		return snapshot, receipt, errors.New("저장 슬롯 변경 요청과 표시된 revision을 확인하세요.")
+	}
+	if op.Type == "savegameSlotRecover" && !validProjectSaveIndexRevision(op.SaveBackupRevision, false) {
+		return snapshot, receipt, errors.New("복구할 이전 컨테이너 revision이 잘못되었습니다.")
+	}
+	if op.Type != "savegameSlotRecover" && op.Type != "savegameSlotDelete" {
+		return snapshot, receipt, errors.New("지원하지 않는 저장 슬롯 변경입니다.")
+	}
+	if project.Identity == nil || !project.Identity.SaveEnabled {
+		return snapshot, receipt, errors.New("세이브가 활성화된 게임의 슬롯만 변경할 수 있습니다.")
+	}
+	gameID, err := project.Identity.GameID.String()
+	if err != nil {
+		return snapshot, receipt, err
+	}
+	receipt = projectSaveSlotReceipt{RequestID: op.SaveRequestID, Type: op.Type, Slot: op.SaveSlot, Warnings: []string{}}
+	store, err := savegame.OpenDefault(ctx, project.Identity.GameID, scope)
+	if err != nil {
+		return snapshot, receipt, fmt.Errorf("저장 슬롯 저장소를 열 수 없습니다: %w", err)
+	}
+	var result savegame.Commit
+	if op.Type == "savegameSlotRecover" {
+		result, err = store.Recover(ctx, op.SaveSlot, op.SaveExpectedRevision, op.SaveBackupRevision)
+	} else {
+		result, err = store.Delete(ctx, op.SaveSlot, op.SaveExpectedRevision)
+	}
+	closeErr := store.Close()
+	if err != nil {
+		if errors.Is(err, savegame.ErrConflict) {
+			return snapshot, receipt, errors.New("저장 슬롯이 조회 이후 변경되었습니다. 최신 상태를 다시 조회하세요.")
+		}
+		return snapshot, receipt, fmt.Errorf("저장 슬롯 변경을 커밋할 수 없습니다: %w", err)
+	}
+	if !result.Committed {
+		return snapshot, receipt, errors.New("저장 슬롯 변경이 커밋되지 않았습니다.")
+	}
+	receipt.Committed, receipt.Durable, receipt.IndexRevision = true, result.Durable, result.State.Revision
+	receipt.Warnings = append(receipt.Warnings, result.Warnings...)
+	if closeErr != nil {
+		receipt.Warnings = append(receipt.Warnings, "store close: "+closeErr.Error())
+	}
+	snapshot, err = inspectProjectSaveSlotsInScope(ctx, project, op.SaveRequestID, scope)
+	if err != nil {
+		warning := "committed slot refresh: " + err.Error()
+		receipt.Warnings = append(receipt.Warnings, warning)
+		snapshot = projectSaveSlotsSnapshot{RequestID: op.SaveRequestID, GameID: gameID, Slots: []projectSaveSlotSummary{}, Warnings: []string{warning}}
+	} else {
+		snapshot.Warnings = append(snapshot.Warnings, receipt.Warnings...)
+	}
+	return snapshot, receipt, nil
+}
+
+func inspectProjectSaveSlots(ctx context.Context, project GameProject, requestID string) (snapshot projectSaveSlotsSnapshot, err error) {
+	return inspectProjectSaveSlotsInScope(ctx, project, requestID, savegame.ScopeEditor)
+}
+
+func inspectProjectSaveSlotsInScope(ctx context.Context, project GameProject, requestID string, scope savegame.Scope) (snapshot projectSaveSlotsSnapshot, err error) {
+	if !enginewire.ValidID(requestID) {
+		return snapshot, errors.New("저장 슬롯 조회 번호가 잘못되었습니다.")
+	}
+	if project.Identity == nil || !project.Identity.SaveEnabled {
+		return snapshot, errors.New("세이브가 활성화된 게임의 슬롯만 조회할 수 있습니다.")
+	}
+	gameID, err := project.Identity.GameID.String()
+	if err != nil {
+		return snapshot, err
+	}
+	store, err := savegame.OpenDefault(ctx, project.Identity.GameID, scope)
+	if err != nil {
+		return snapshot, fmt.Errorf("저장 슬롯 저장소를 열 수 없습니다: %w", err)
+	}
+	defer func() {
+		if closeErr := store.Close(); err == nil && closeErr != nil {
+			err = fmt.Errorf("저장 슬롯 저장소를 닫을 수 없습니다: %w", closeErr)
+		}
+	}()
+
+	snapshot.RequestID = requestID
+	snapshot.GameID = gameID
+	snapshot.Slots = make([]projectSaveSlotSummary, 0, 4)
+	for _, slot := range []string{"manual-1", "manual-2", "manual-3", "auto"} {
+		state, inspectErr := store.Inspect(ctx, slot)
+		if inspectErr != nil {
+			return projectSaveSlotsSnapshot{}, fmt.Errorf("저장 슬롯 %s을 확인할 수 없습니다: %w", slot, inspectErr)
+		}
+		item := projectSaveSlotSummary{Slot: slot, Status: state.Status, Revision: state.Revision, Problems: append([]string{}, state.Problems...)}
+		if state.Current != nil {
+			item.CurrentRevision = state.Current.Revision
+			metadata := state.Current.Metadata
+			item.Current = &metadata
+		}
+		if state.Previous != nil {
+			item.PreviousRevision = state.Previous.Revision
+			metadata := state.Previous.Metadata
+			item.Previous = &metadata
+		}
+		snapshot.Slots = append(snapshot.Slots, item)
+	}
+	return snapshot, nil
+}
+
 func isProjectSaveCommand(kind string) bool {
 	return kind == "projectSaveSet" || kind == "projectSaveFork"
 }
 
 func (p GameProject) projectSaveState() fields {
 	id, enabled, dataVersion := "", false, uint32(1)
+	var migrations any
 	if p.Identity != nil {
 		id, _ = p.Identity.GameID.String()
 		enabled, dataVersion = p.Identity.SaveEnabled, p.Identity.DataVersion
+		migrations = p.Identity.Migrations
+	}
+	runtimeErr := p.checkSavegameTemplateRuntime()
+	if runtimeErr == nil && p.checkGameUIRuntime() != nil {
+		runtimeErr = errors.New(gameUIRuntimeUnavailable)
+	}
+	message := ""
+	if runtimeErr != nil {
+		message = runtimeErr.Error()
 	}
 	return fields{
 		"configured": p.Identity != nil, "gameId": id,
-		"saveEnabled": enabled, "dataVersion": dataVersion,
-		"runtimeSupported": false, "message": savegameRuntimeUnavailable,
+		"saveEnabled": enabled, "dataVersion": dataVersion, "migrations": migrations,
+		"runtimeSupported": runtimeErr == nil, "message": message,
 		"support": fields{"fileFormat": gameSaveFileVersion, "settingsVersion": 1,
 			"manualSlots": 3, "automaticSlots": 1, "maxDataVersion": uint64(1<<32 - 1)},
 	}
@@ -72,14 +392,29 @@ func validateProjectSaveCommandPacket(raw []byte, kind string) error {
 		SaveRequestID       string          `json:"saveRequestId"`
 		SaveEnabled         bool            `json:"saveEnabled"`
 		DataVersion         uint32          `json:"dataVersion"`
+		MigrationsJSON      string          `json:"migrationsJSON"`
 	}
-	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "saveRequestId", "saveEnabled", "dataVersion"); err != nil {
+	if err := decodeRequired(raw, &request, "type", "ipc", "baseProjectRevision", "saveRequestId", "saveEnabled", "dataVersion", "migrationsJSON"); err != nil {
 		return err
 	}
 	if request.DataVersion == 0 {
 		return errors.New("세이브 데이터 버전은 1~4294967295의 정수여야 합니다.")
 	}
+	if _, err := parseProjectSaveMigrationJSON(request.MigrationsJSON, request.DataVersion); err != nil {
+		return fmt.Errorf("세이브 변환표를 확인하세요: %w", err)
+	}
 	return nil
+}
+
+func parseProjectSaveMigrationJSON(raw string, dataVersion uint32) (*gameidentity.MigrationPlan, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || trimmed == "null" {
+		return nil, nil
+	}
+	if len(raw) > gameidentity.MaxMigrationPlanBytes {
+		return nil, errors.New("변환표는 1 MiB까지 입력할 수 있습니다.")
+	}
+	return gameidentity.ParseMigrationPlan([]byte(raw), dataVersion)
 }
 
 // Only explicit enablement and a distinct-game fork mint an ID here. Opening,
@@ -110,6 +445,10 @@ func (d *desktop) setProjectSave(op desktopInput) error {
 				return errors.New("세이브를 처음 활성화할 때 데이터 버전을 설정하세요.")
 			}
 		} else {
+			migrations, err := parseProjectSaveMigrationJSON(op.SaveMigrationsJSON, *op.SaveDataVersion)
+			if err != nil {
+				return fmt.Errorf("세이브 변환표를 확인하세요: %w", err)
+			}
 			if next.Identity == nil {
 				id, err := gameidentity.New()
 				if err != nil {
@@ -119,6 +458,12 @@ func (d *desktop) setProjectSave(op desktopInput) error {
 			}
 			next.Identity.SaveEnabled = *op.SaveEnabled
 			next.Identity.DataVersion = *op.SaveDataVersion
+			next.Identity.Migrations = migrations
+			if migrations == nil {
+				next.Identity.Version = gameidentity.SettingsVersion
+			} else {
+				next.Identity.Version = gameidentity.MigrationSettingsVersion
+			}
 		}
 	} else {
 		if op.SaveEnabled != nil || op.SaveDataVersion != nil {
@@ -165,15 +510,8 @@ func (d *desktop) projectSaveNotice(raw []byte, message string) {
 	d.send(notice)
 }
 
-// Resolve only; creating/opening directories belongs to the host-owned store.
+// Resolve only; the host-owned store creates and opens this root on demand.
 // Never derive this from the mutable project title, executable or run scratch.
 func defaultGameSaveRoot() (string, error) {
-	base, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	if !filepath.IsAbs(base) {
-		return "", errors.New("운영체제의 사용자 데이터 폴더가 절대 경로가 아닙니다.")
-	}
-	return filepath.Join(base, "Vibereal", "Savegames", "v1"), nil
+	return savegame.DefaultRoot()
 }

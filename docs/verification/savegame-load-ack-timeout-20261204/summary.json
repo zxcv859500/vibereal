@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-04",
+  "status": "PASS_LIMITED",
+  "baseCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "scope": "Bounded native first-frame acceptance for editor savegame restore receipts.",
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "finding": "After the GPU preparation acknowledgement, the host cleared its existing startup deadline. A valid but undelivered native presentation acknowledgement could therefore leave the load receipt pending indefinitely while the IPC peer remained alive.",
+    "change": "Arm a 10-second deadline only after the host validates the first restored frame; reject acknowledgements at or after the deadline; the desktop loop then stops that restore and reports a correlated failure notice.",
+    "reviewedPaths": [
+      "build/workspaces/game-ui/internal/studio/desktop_savegame_runtime.go",
+      "build/workspaces/game-ui/internal/studio/desktop.go",
+      "build/workspaces/game-ui/internal/studio/desktop_game_ui_runtime_test.go"
+    ],
+    "openFindings": [
+      "Actual macOS and Windows native build/GUI presentation are unavailable in this Linux environment."
+    ]
+  },
+  "verification": {
+    "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/studio -run '^(TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame|TestRuntimeUIRestoreRejectsFrameAcknowledgementAfterTimeout)$' -count=1 -v",
+    "result": "PASS; 2 focused tests",
+    "log": "targeted.log",
+    "logSha256": "273d82633069e7711ad5b3c455c7f3c93c72514d85767e1392153c5a528d3107",
+    "diffCheck": "PASS"
+  },
+  "sourceSha256": {
+    "build/workspaces/game-ui/internal/studio/desktop_savegame_runtime.go": "03ee02c8db894867431ae1d5a5e5746c27636f7b75ad09ee4b117d38f2558aeb",
+    "build/workspaces/game-ui/internal/studio/desktop.go": "c5c369a6ad9dfba128e0c2f06bf5d0c9b0c76b44b56912a32a280521c39b87f2",
+    "build/workspaces/game-ui/internal/studio/desktop_game_ui_runtime_test.go": "54891dad3077dbdf4fb1986e2787a180a7b1058a988c859c1a3a1f3196b7aeea",
+    "docs/SAVEGAME-CONTRACT.ko.md": "c6dace0a0c9a689dd1b2fff5a64bb2427f519636302a61084026c0d193e65d77",
+    "build/workspaces/game-ui/docs/SAVEGAME-CONTRACT.ko.md": "9671a30ac91f272d1aa28bdeb8a6065f87956502a54baca6762ebbb6bb3c246d",
+    "docs/REMAINING-WORK.ko.md": "97b0b6f65543466bc17bde41d5e841be1393493b09a971a9dea3eb5f63636efc"
+  },
+  "limitations": [
+    "The late-ack test exercises the host deadline and correlation logic; it does not run a packaged native window.",
+    "Full Go/Node/race suites and remote CI were not run."
+  ]
+}

@@ -1,0 +1,2 @@
+$ GOTOOLCHAIN=local GOWORK=off GOENV=off go mod verify
+all modules verified

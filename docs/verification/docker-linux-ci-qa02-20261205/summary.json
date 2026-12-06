@@ -1,0 +1,53 @@
+{
+  "capturedAt": "2026-12-05T12:50:45Z",
+  "milestone": "QA-02 full quota-free Docker Linux CI rerun",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "checkout": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "sourceFileCount": 753,
+    "treeSha256": "f25955c2bdebba1d20c8b4954b20f54eb5dd8b7c6d071a4fbb27bdaff6c278ee",
+    "workingTreeStatusEntries": 417,
+    "workingTreeStatusSha256": "ef1e25d2b029b2edebbc455cefc6545494eb901168915fb96029a029b3bfcbe3"
+  },
+  "execution": {
+    "command": "VIBEREAL_DOCKER_HOST_GO=1 VIBEREAL_DOCKER_CA=/etc/ssl/certs/ca-certificates.crt VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 VIBEREAL_DOCKER_TMPFS_SIZE=6g ./ci/docker/run-linux.sh <evidence-dir>",
+    "environment": "Docker Linux container; GitHub Actions not used",
+    "goToolchain": "go1.26.11 linux/amd64 mounted read-only from the Linux host",
+    "containerTmpfsLimit": "6 GiB",
+    "containerImageTag": "vibereal-linux-ci:70087e6d77d70c14",
+    "containerImageRetained": false,
+    "buildNote": "The first image build could not trust the environment's HTTPS inspection CA. Retrying with the runner's supported BuildKit CA secret built the image; the CA was removed from the final image. The generated image was removed after the run to restore workspace disk space."
+  },
+  "result": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "elapsedSeconds": 2181.878,
+    "elapsedMinutes": 36.365,
+    "commandCount": 23,
+    "failedCommands": [],
+    "goNormalSeconds": 164.959,
+    "goGameplayerSeconds": 158.196,
+    "goRaceSeconds": 1673.536,
+    "goVetSeconds": 3.822,
+    "nodeSeconds": 10.67,
+    "nodeTests": {
+      "passed": 509,
+      "failed": 0,
+      "skipped": 0
+    },
+    "fourPlatformFixtureTestsExplicitlySkipped": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "allCommandStatusesAndTimings": "commands.json",
+    "sourceTreeAndLogs": "source.json, source-files.json, result.json, go-test-duration-profile.json, rerun-evidence.tar.gz"
+  },
+  "limitations": [
+    "This validates Linux Go, gameplayer, race, vet, Node and Python behavior only; it does not compile or execute the macOS or Windows native apps, GUI, GPU, signing, or notarization.",
+    "The four tests requiring same-tree Mac/Windows package fixtures were deliberately excluded because no matching native QA package was available.",
+    "Docker does not schedule GitHub PRs or publish PR status, and this run does not wake a Codex conversation. A separate supported service/credentialed host is required for those triggers.",
+    "The run used the Linux host's Go 1.26.11 toolchain mounted read-only; no local Mac files or SDKs were used."
+  ]
+}

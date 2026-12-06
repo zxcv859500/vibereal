@@ -1,0 +1,34 @@
+=== RUN   TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis
+=== RUN   TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/invalid_session
+=== RUN   TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/bad_checkpoint_header
+=== RUN   TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/duplicate_level
+=== RUN   TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/missing_level
+--- PASS: TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis (0.03s)
+    --- PASS: TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/invalid_session (0.00s)
+    --- PASS: TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/bad_checkpoint_header (0.00s)
+    --- PASS: TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/duplicate_level (0.01s)
+    --- PASS: TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis/missing_level (0.01s)
+=== RUN   TestValidateSavegameRestoreDocumentAdmission
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/bad_checkpoint_header
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/non-ASCII_checkpoint
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/wrong_game
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/wrong_slot
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/different_data_version
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/unsupported_runtime
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/different_content
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/missing_level
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/disabled_game
+=== RUN   TestValidateSavegameRestoreDocumentAdmission/legacy_game_without_identity
+--- PASS: TestValidateSavegameRestoreDocumentAdmission (0.06s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/bad_checkpoint_header (0.01s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/non-ASCII_checkpoint (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/wrong_game (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/wrong_slot (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/different_data_version (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/unsupported_runtime (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/different_content (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/missing_level (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/disabled_game (0.00s)
+    --- PASS: TestValidateSavegameRestoreDocumentAdmission/legacy_game_without_identity (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.093s

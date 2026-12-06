@@ -109,8 +109,153 @@ func TestPropertiesCatalogMatchesRuntimeAndTypedReads(t *testing.T) {
 	}
 	catalog := componentCatalog()
 	expressions := catalog["expressions"].(fields)
-	if catalog["version"] != 7 || expressions["version"] != 5 || len(expressions["properties"].([]fields)) != 58 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
+	if catalog["version"] != 9 || expressions["version"] != 5 || len(expressions["properties"].([]fields)) != 58 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
 		t.Fatal("catalog negotiation metadata")
+	}
+}
+
+func TestComponentCatalogDefaultsAreAcceptedByRuntime(t *testing.T) {
+	vm := goja.New()
+	raw, err := os.ReadFile("../../web/scene/components.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = vm.RunString(string(raw)); err != nil {
+		t.Fatal("load runtime component validator:", err)
+	}
+	components, ok := componentCatalog()["components"].([]fields)
+	if !ok || len(components) != 5 {
+		t.Fatalf("expected five shared component descriptors, got %#v", components)
+	}
+	for _, component := range components {
+		id, _ := component["id"].(string)
+		fieldList, ok := component["fields"].([]fields)
+		if id == "" || !ok || len(fieldList) == 0 {
+			t.Fatalf("invalid component descriptor: %#v", component)
+		}
+		defaults := map[string]any{}
+		for _, field := range fieldList {
+			key, keyOK := field["key"].(string)
+			value, hasDefault := field["default"]
+			if !keyOK || key == "" || !hasDefault {
+				t.Fatalf("component %s field must provide a key and runtime default: %#v", id, field)
+			}
+			defaults[key] = value
+		}
+		candidateBytes, err := json.Marshal(map[string]any{id: defaults})
+		if err != nil {
+			t.Fatalf("marshal %s defaults: %v", id, err)
+		}
+		var candidate map[string]any
+		if err := json.Unmarshal(candidateBytes, &candidate); err != nil {
+			t.Fatalf("decode %s defaults: %v", id, err)
+		}
+		if err := vm.Set("candidate", candidate); err != nil {
+			t.Fatalf("set %s defaults: %v", id, err)
+		}
+		value, err := vm.RunString(`JSON.stringify(VibeComponents.components(candidate,{type:'entity'},{projectVersion:17,componentTypes:new Map()}))`)
+		if err != nil {
+			t.Fatalf("runtime rejected %s catalog defaults: %v", id, err)
+		}
+		var normalized map[string]map[string]any
+		if err := json.Unmarshal([]byte(value.String()), &normalized); err != nil {
+			t.Fatalf("decode normalized %s component: %v", id, err)
+		}
+		if _, ok := normalized[id]; !ok {
+			t.Fatalf("runtime omitted component %s after applying its catalog defaults: %#v", id, normalized)
+		}
+		expected := candidate[id].(map[string]any)
+		if !reflect.DeepEqual(expected, normalized[id]) {
+			t.Fatalf("runtime changed %s catalog defaults: got %#v, want %#v", id, normalized[id], expected)
+		}
+		if id == "collider" {
+			for key, want := range map[string]int{"collisionGroup": 1, "collisionMask": -1} {
+				var descriptor fields
+				for _, field := range fieldList {
+					if field["key"] == key {
+						descriptor = field
+						break
+					}
+				}
+				if descriptor["default"] != want || descriptor["integer"] != true || descriptor["min"] != -2147483648 || descriptor["max"] != 2147483647 {
+					t.Fatalf("invalid %s bit-mask metadata: %#v", key, descriptor)
+				}
+			}
+		}
+	}
+}
+
+func TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime(t *testing.T) {
+	s := sample()
+	// Replace the seeded player actor with a generic entity. The scene still
+	// has exactly one controller, now supplied by its custom component set.
+	s.Objects[0].Type = "entity"
+	group, mask := 4.0, 2.0
+	s.Objects[0].Components = &Components{
+		Render:     &RenderComponent{Shape: "sphere"},
+		Collider:   &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 2.5, Friction: .25, Bounce: .6, Size: Vector3{2.4, .6, 1.1}, Offset: Vector3{.2, .7, -.3}, CollisionGroup: &group, CollisionMask: &mask},
+		Trigger:    &TriggerComponent{Shape: "sphere", Size: Vector3{1.5, 2, .75}, Offset: Vector3{0, .8, 0}},
+		Controller: &ControllerComponent{Speed: 6.25, Jump: 9.5},
+	}
+	project := singleLevel(s)
+	project.promoteVersion()
+	if err := project.validate(); err != nil {
+		t.Fatal("validate composed entity:", err)
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("save composed entity:", err)
+	}
+	loaded, err := parseProject(raw)
+	if err != nil {
+		t.Fatal("reopen composed entity:", err)
+	}
+	if loaded.Levels[0].Scene.Version < 5 || len(loaded.Levels[0].Scene.Objects) != 2 {
+		t.Fatal("component composition did not preserve format or object count")
+	}
+	if loaded.Levels[0].Scene.Objects[0].Type != "entity" {
+		t.Fatal("generic entity type changed during save/reopen")
+	}
+	components := loaded.Levels[0].Scene.Objects[0].Components
+	if components == nil || components.Render == nil || components.Collider == nil || components.Trigger == nil || components.Controller == nil ||
+		components.Render.Shape != "sphere" || components.Collider.Kind != "dynamic" || components.Collider.Size != (Vector3{2.4, .6, 1.1}) ||
+		components.Collider.CollisionGroup == nil || *components.Collider.CollisionGroup != 4 || components.Collider.CollisionMask == nil || *components.Collider.CollisionMask != 2 ||
+		components.Trigger.Shape != "sphere" || components.Trigger.Offset != (Vector3{0, .8, 0}) || components.Controller.Speed != 6.25 || components.Controller.Jump != 9.5 {
+		t.Fatalf("saved component composition changed: %#v", components)
+	}
+
+	vm := goja.New()
+	runtimeSource, err := os.ReadFile("../../web/scene/components.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vm.RunString(string(runtimeSource)); err != nil {
+		t.Fatal("load runtime component validator:", err)
+	}
+	candidateBytes, err := json.Marshal(components)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var candidate map[string]any
+	if err := json.Unmarshal(candidateBytes, &candidate); err != nil {
+		t.Fatal(err)
+	}
+	if err := vm.Set("candidate", candidate); err != nil {
+		t.Fatal(err)
+	}
+	value, err := vm.RunString(`JSON.stringify(VibeComponents.components(candidate,{type:'entity'}))`)
+	if err != nil {
+		t.Fatal("runtime rejected saved component composition:", err)
+	}
+	var normalized, expected map[string]any
+	if err := json.Unmarshal([]byte(value.String()), &normalized); err != nil {
+		t.Fatal("decode runtime components:", err)
+	}
+	if err := json.Unmarshal(candidateBytes, &expected); err != nil {
+		t.Fatal("decode saved components:", err)
+	}
+	if !reflect.DeepEqual(normalized, expected) {
+		t.Fatalf("Go save/reopen and JavaScript component normalization differ: runtime=%#v saved=%#v", normalized, expected)
 	}
 }
 

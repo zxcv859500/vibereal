@@ -1,12 +1,142 @@
 # 제품 기획 리뷰 기록
 
+## QA-02 작업 단위 PR 진행 절차 정정 · 2026년 12월 6일
+
+PR #13은 작업 단위별 PR이 아니라 여러 구현 마일스톤을 누적한 PR이다(최신 감사 시점 41 commits, 949 files). 따라서 질문에 대한 답은 “아직 아니다”다. 현재 head의 제출 리뷰·GitHub workflow/status 결과는 없다. 최신 head의 Linux quota-free 전체 실행은 29/29 명령 통과했고 artifact 기반 Mac/Windows 테스트 4개는 명시 제외했다. 이 PR의 범위가 병합되거나 별도 단위 PR로 정리되기 전까지 다음 기능 작업을 시작하지 않는다. 앞으로는 한 작업 단위마다 독립 PR을 만들고 검증·리뷰·병합을 마친 뒤 다음으로 이동한다. [PR 상태·범위·실행 근거](verification/qa02-pr-work-unit-gate-20261206/summary.json). 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
+## QA-02 fresh editor 첫 프로젝트 open/save 경계 · 2026년 12월 6일
+
+새 편집기는 기본 템플릿을 메모리에 준비한 뒤 첫 프로젝트 파일이 아직 없을 수 있다. 그 상태에서 제작자가 프로젝트를 열거나 처음 저장할 때 기존 저장 파일이 삭제된 것으로 오해해 막지 않도록 수정했다. 반대로 이전 `storedRevision`이 있으면 파일 소실과 외부 revision 변경은 계속 거절한다. 미저장 starter는 복구 세대로 보관하지 않는다. 실제 editor/child pipe로 예제·수정·저장·재시작·복구 경로를 확인했다. 표적 Go normal/race, vet, build와 최신 전체 suite 29개 명령이 통과했다. [근거·제한](verification/qa02-pr13-first-open-fix-20261206/summary.json). 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
+## QA-02 작업 단위 PR과 병합 게이트 · 2026년 12월 6일
+
+PR #13의 실제 범위와 GitHub 상태를 확인했다. 39개 커밋·948개 파일을 포함하고 첫 변경 커밋도 695개 파일을 바꾼 대량 커밋이라, 현재 PR은 작업 단위별 검토물이 아니다. `mergeable=true`는 충돌이 없다는 뜻이며 제출 리뷰나 검증 승인을 뜻하지 않는다. 현 head `56fcf90`에는 GitHub 리뷰·workflow/status가 없고, 전체 quota-free suite는 더 이른 `134d9d3` snapshot에서 통과했다. 그래서 다음 제품 단위는 PR #13이 병합되거나 범위가 별도 단위 PR들로 정리되기 전까지 시작하지 않는다. 이후에는 작업 단위별 PR 하나씩 검증·리뷰·병합 후 진행한다. [상태·범위·근거](verification/qa02-pr-work-unit-gate-20261206/summary.json). 이 기획 검토는 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
+## PHYS-02 키네마틱 component collider 제작 slice · 2026년 12월 6일
+
+제작자는 컴포넌트 collider의 종류에서 키네마틱을 선택해 authored move/rotate와 timeline 보간을 동적 접촉 발판으로 사용할 수 있다. 질량은 0으로 동작하고 controller는 계속 dynamic collider를 요구한다. AI schema, component catalog, 속성·timeline 계약, 웹 설명서를 맞췄다. 비균일 부모 아래 비강체 변형은 실제 운동 발판처럼 밀지 않고 collider를 재구성해 authored pose를 따라간다. 이 한계는 설명서와 코드 주석에서 드러낸다.
+
+Linux 검증은 새 접촉·checkpoint restore 경로와 native source contract까지만 포함한다. 현재 환경에는 xcrun/clang++/MinGW가 없어 Mac/Windows editor에서 선택 UI와 GPU 표시를 조작하지 않았고 native acceptance로 표시하지 않는다. PHYS-02에는 compound/static mesh authoring, renderless 영역의 중심/크기/부모 변환 gizmo와 실제 충돌·감지 결과 대조가 남는다. [근거와 제한](verification/phys02-kinematic-linux-20261206/summary.json). 작성자 기획 self-review이며 독립 리뷰어는 참여하지 않았다.
+
+## PHYS-02 캡슐 영역 제작 slice와 남은 미리보기 · 2026년 12월 6일
+
+현재 제작자는 collider와 trigger에 Y축 capsule을 선택하고 X/Z 지름·Y 전체 길이를 검증받으며, 플레이 중에는 동일 Cannon convex 근사로 접촉·trigger 결과를 얻는다. 기존 component editor의 크기/offset fields를 사용하고 웹·Mac·Windows·prefab 선택자를 추가했다. Linux 결과와 실제 플랫폼 인수의 구분은 [검증 근거](verification/phys02-capsule-linux-20261206/summary.json)에 둔다.
+
+이 slice는 복합·정적 메시·키네마틱 body를 제공하지 않고, renderless entity의 충돌·감지 영역 중심/크기/부모 변환 뷰포트 preview도 아직 없다. 따라서 PHYS-02 전체 상태는 진행 중이며 source-selector 확인을 native GUI 수용으로 계산하지 않는다. 작성자 기획 self-review이며 독립 리뷰어는 참여하지 않았다.
+
+## PHYS-01 행동 10 겹침 질의 범위 · 2026년 12월 6일
+
+제작자는 두 기존 물리 액터의 현재 box/sphere 형상이 겹치는지를 식·규칙·상태 머신 행동에서 읽을 수 있다. 기능은 프로젝트 형식 13, 장면 형식 12, 행동 형식 10에서 사용하고 두 대상에 collider/controller body가 필요하다. 양방향 group/mask 거부, 꺼진 충돌, inactive·detached 대상은 false이며, 충돌이 켜진 동일 본체 두 번은 true다. 질의는 단발 boolean 읽기라 trigger/contact 이벤트나 형상 편집을 대신하지 않는다.
+
+Node 사례는 상자/구 접촉·분리·필터·자기 질의·비활성/분리를 확인하고, 별도 Goja compile 실행은 언어 경로를 확인한다. AI 스키마가 규칙, FSM, `forEach` 중첩 위치 모두에 표현식을 내보내는지와 Mac/Windows 편집기의 버전 승격 계약도 점검했다. Linux 결과는 [근거·로그·해시](verification/phys01-shape-overlap-linux-20261206/summary.json)에 기록했다. Native GUI 폼/IME, Mac·Windows GPU/패키지와 지원 기기 인수는 해당 OS 환경에서 계속해야 한다. 작성자 기획 self-review이며 독립 검토는 없다.
+
+## CORE-02D mode authoring visibility · 2026년 12월 6일
+
+제작자가 선택할 수 있는 표면은 현재 built-in `collect`/`race`/`survive`/`custom`, collection goal, time limit이다. Web editor와 두 native inspector에 같은 입력이 있고, mode의 내부 preset 버전은 사용자가 직접 편집할 JSON 필드가 아니다. 새 built-in selection은 version1로 고정하고 custom 전환은 이를 지운다. AI가 mode를 바꿔도 같은 host contract를 따른다.
+
+Linux에서 이 입력 경로의 persistence·format promotion·legacy timer preservation을 테스트했다. 플랫폼별 GUI/IME/GPU 수용은 source inspection만으로 완료 처리하지 않고 Mac/Windows 실기기에서 확인한다. [증거](verification/core02d-mode-authoring-linux-20261206/summary.json). 작성자 기획 self-review이며 독립 리뷰는 없다.
+
+## CORE-02C versioned mode preset 범위 · 2026년 12월 6일
+
+기존 제작자는 내장 mode를 고를 때 같은 수집·시간·출구·위험 동작을 얻고, 이미 저장된 mode는 속성 추가나 format 변경 없이 그 동작을 유지한다. 새 저장은 scene format13에 preset v1을 명시해 향후 버전과 구분한다. browser command/editor와 host의 AI/native catalog에 같은 contract가 보이며 `custom`은 별도 behavior 경로를 사용한다. 골든 parity는 collect의 goal/gate/win, race의 gate/timeout, survive의 chase/contact/timeout을 검사한다.
+
+Linux에서 full Go suite는 현재 OS template resource에 의존하는 세 native export test group을 제외하고 통과했다. 새 format13을 savegame fingerprint가 허용하도록 누락 allowlist도 고쳐 검사했다. 제품 내 preset 정책을 편집/추가하는 전용 UX와 actual AppKit/Win32 build·GUI/GPU acceptance는 완료하지 않는다. native template failure와 정확한 범위는 [CORE-02C evidence](verification/core02c-mode-presets-linux-20261206/summary.json)에 기록한다. 작성자 기획 self-review이며 독립 리뷰는 없다.
+
+## CORE-02B gameplay role adapter 범위 · 2026년 12월 6일
+
+project format 17에서만 허용하는 닫힌 role component로 generic entity가 built-in collect/survive/exit 경로를 이용한다. 이는 CORE-02B의 역할 adapter를 충족하지만 CORE-02 전체 완료는 아니다. 사용자 지정 trigger/action이나 공통 versioned mode contract는 추가하지 않았으므로 CORE-02C가 계속 필요하며, 02A의 전체 actor profile과 명시적 마이그레이션도 남아 있다. Linux evidence는 Go normal/race, vet 및 Node 520개를 포함하고 native OS build·GUI/GPU는 수용하지 않는다. [계획·검증 증거](verification/core02b-gameplay-roles-linux-20261206/summary.json). 작성자 기획 검토이며 독립 검토는 없다.
+
+## CORE-02A profile 단계의 경계 · 2026년 12월 6일
+
+legacy actor role을 profile로 중앙화한 Linux 표적 단계는 ID와 저장 형식을 그대로 두면서 Go/JS의 controller·collectible·exit·hazard 판정 및 강체 기본 모양을 정렬한다. 이는 profile 역할 마이그레이션의 기반만 마련한다. crystal 수집, hazard 이동, portal/exit, controller 이동을 generic components에서 그대로 재현하는 변환 기능은 아직 없으므로 CORE-02A 완료나 CORE-02 전체 완료로 세지 않는다. semantic component adapter와 common mode preset은 CORE-02B/C에서 따로 구현하고 golden scene parity를 검사한다. [현재 결과와 검증 범위](verification/core02a-actor-role-profiles-linux-20261206/summary.json). 작성자 기획 검토이며 독립 검토는 없다.
+
+## QA-02 PR 완료 상태와 대화 트리거 · 2026년 12월 6일
+
+현재 PR #12는 이미 병합됐고 연결된 workflow는 실패 결론으로 종료됐다. 열린 PR이 없으며 현재 dirty checkout에는 `pull_request` 실행이 연결되지 않았다. 이번에 확인한 GitHub/automation API는 완료 상태를 읽을 수 있지만 webhook schema 또는 현재 대화의 wakeup endpoint를 노출하지 않는다. 따라서 완료 감시 결과 JSON과 대화 재개를 같은 기능으로 문서화하지 않는다. [live 상태·한계](verification/qa02-pr-status-20261206/summary.json). 작성자 리뷰이며 독립 검토는 없다.
+
+## QA-02 quota-free 검증과 남은 외부 경로 · 2026년 12월 6일
+
+Actions quota를 소비하지 않고 최신 개발 트리를 검사하기 위해 Docker Linux runner와 tmpfs host-local fallback을 확인했다. 이번 전체 host-local 실행은 29개 명령 중 28개가 통과했고, 남은 검사 harness의 tmpfs 경로 오류를 수정해 113개 관련 확인을 통과했다. 전체 runner 재실행은 아직 없어 이 실행은 완전한 PASS로 기록하지 않는다. 현재 Docker VFS는 이미지 설치를 시작할 여유 디스크가 부족해 테스트가 시작되지 않았고, local fallback은 quota-free Linux 검증 경로로 사용할 수 있다. 저장소 외부의 PR status publisher·Codex 대화 wakeup을 Docker 단독으로 제공하지 않으며 별도 호스트와 인증/지원 이벤트 연결이 필요하다. macOS/Windows 패키지·GUI/GPU 인수도 Linux 결과와 분리한다. [증거·범위·제약](verification/qa02-quota-free-followup-20261206/summary.json). 작성자 기획 리뷰이며 독립 리뷰는 아니다.
+
+## CORE-02 사용자 정의 컴포넌트 제작 흐름 · 2026년 12월 5일
+
+제작자는 프로젝트 메뉴에서 타입 정의 배열을 JSON으로 편집하고, 일반 엔티티의 컴포넌트 목록에서 선언 타입을 골라 전체 record 값을 JSON으로 편집한다. 프로젝트 수준 정의 변경과 엔티티 값 변경은 열린 project revision과 묶어 host에서 검증·저장한다. 이전 형식 프로젝트는 타입 편집 저장 시 17로 승격되며 14–16은 파일 봉투 전용이다. AI는 기존 정의의 값을 설정할 수 있지만 정의 생성/변경은 하지 않는다. 사용자가 타입을 제거하거나 바꿔 기존 entity/prefab 값을 무효화하면 저장이 거절된다.
+
+현재 두 native 진입점은 JSON 편집기여서 필드별 폼이 필요한 비개발자 경험은 다음 UX 개선 후보로 남긴다. 사용자 정의 값은 실행 수식에서 읽거나 쓰지 못하고 데이터 보존 용도로만 제공한다. UI 코드·host 흐름을 source로 연결했지만 AppKit/Win32 실제 빌드와 상호작용은 Linux에서 인수하지 않았다. live AI provider도 자격 증명이 없어 생성 시험은 하지 않았다. 개발 기준은 [설계 계약](COMPONENT-TYPES-DESIGN.ko.md), 실행 근거와 한계는 [검증 요약](verification/core02-user-component-project17-integration-linux-20261205/summary.json)이다. 작성자 기획 리뷰이며 독립 리뷰는 아니다.
+
+## CORE-02 actor 기능 판정 언어 간 일치 · 2026년 12월 5일
+
+속성/행동 작성에서 쓰는 actor capability와 보간 가능성 판단을 Go와 실행 JS에서 같은 규칙으로 유지하도록 162개 조합의 교차 검사를 추가했다. 테스트는 helper 결과의 언어 간 일치만 확인한다. 네이티브 편집기의 사용성·IME/GPU, 실제 프로젝트 전체 일반화, 사용자 컴포넌트 생성은 완료 판정하지 않는다. [검증 근거](verification/core02-component-default-runtime-linux-20261205/summary.json).
+
+## CORE-02 컴포넌트 기본값 일치 범위 · 2026년 12월 5일
+
+폼·AI에 제공하는 네 내장 컴포넌트 기본값은 현재 JS 런타임 validator가 받아들이고 변경 없이 보존해야 한다는 Linux 계약 검사를 추가했다. 네이티브 화면의 입력·도움말·IME 수용, 사용자가 새 컴포넌트를 정의하는 기능, 기존 고정 actor/mode 일반화까지 완료한 것은 아니다. P0 CORE-02는 계속 진행 중이다. [검증 근거](verification/core02-component-default-runtime-linux-20261205/summary.json).
+
+## PROJECT-04 player 슬롯 복구·삭제 인수 범위 · 2026년 12월 5일
+
+Player scope의 수동 복구·삭제는 진행 중 플레이에서 허용하지 않고, 중지 뒤 표시된 index/container revision으로만 처리한다. Linux 회귀는 이전 정상본 복원과 명시 tombstone 및 editor scope 격리를 확인했다. 실제 native 메뉴·창 조작, Mac/Windows 저장소 semantics와 packaged app 인수는 별도이며 export gate는 유지한다. [검증 근거](verification/savegame-player-slot-recovery-linux-20261205/summary.json).
+
+## PROJECT-04 player 저장 재시작 범위 갱신 · 2026년 12월 5일
+
+기존 별도 OS 프로세스 검사는 editor scope만 다뤘으므로 같은 사용자 설정 경로/slot/revision 조건을 player scope에도 추가했다. Linux 표적 회귀에서 editor·player 각각 새 Go test process와 fresh host로 복원했다. 이는 packaged Studio/GamePlayer 종료·재실행 기준, 실제 native 창/GPU 첫 표시, Mac/Windows 파일시스템 잠금·ACL, 템플릿 변환 연결을 대신하지 않는다. PROJECT-04는 진행 중이며 지원 export gate는 그대로 유지한다. [검증 요약](verification/savegame-player-process-restart-linux-20261205/summary.json).
+
+## F5 네이티브 슬롯 공유 모델 · 2026년 12월 4일
+
+공유 model에 이어 macOS 메뉴/별도 창과 Windows 메뉴/owned dialog 소스를 추가했다. 두 화면은 같은 controller packet/receipt 계약과 revision gate를 쓰며, 플레이 중 수동 저장, 중지 중 load/recover/delete, 자동 슬롯 read-only와 초기 이름 안내를 제공한다. 상관된 실패·취소 뒤에는 stale snapshot을 무효화해 새로고침 전까지 슬롯 변경을 막는다. 공유 model 27개, native QA plan 20개, build source/menu/packet 경로 정적 검사가 통과했다. [검증 근거](verification/savegame-native-slot-ui-20261204/summary.json). 이 실행 환경에 Xcode/macOS SDK와 Windows cross compiler가 없어 플랫폼 compile·GUI는 대기 중이다. 실파일 저장 뒤 앱 종료·재시작 복원, live world/UI atomic swap, 배포 player 메뉴, 파일15/UI13 및 export 제한 해제는 완료하지 않았다.
+
+## F5 슬롯 불러오기 완료 receipt · 2026년 12월 4일
+
+슬롯 화면이 비동기 불러오기를 기다릴 수 있도록 요청 ID·revision에 묶인 완료 receipt를 정의했다. `loaded:true`는 child가 restore candidate를 적용하고 첫 host 검증 frame을 보낸 뒤에만 발행한다. 그 전에 시작·frame 검증이 실패하거나 사용자가 취소하면 같은 요청의 notice로 종료한다. 진행 중인 런타임의 임의 `playing` state나 UI ACK만으로 복원 성공을 오인하지 않게 한다. 후속 UI 경로에서 ACK 뒤 receipt가 보류되고 malformed frame은 같은 요청의 최종 실패로 끝남을 확인했다. 이후 완료를 native 수용 경계까지 늦추고, 첫 frame에만 load request ID를 붙여 일치하는 epoch·revision ACK 뒤에 receipt를 발행하도록 Mac/Windows source와 Go controller를 연결했다. [native ACK 검증](verification/savegame-load-native-ack-20261204/summary.json), [host 첫 frame 검증](verification/savegame-load-first-frame-20261204/summary.json), [controller receipt 근거](verification/savegame-load-receipt-20261204/summary.json). 실제 Mac/Windows compile·GPU/GUI 인수, packaged Studio/GamePlayer 종료·재실행, live resource replacement와 파일15/UI13·export 제한은 남아 있다. Player-scope backend와 native menu source는 후속 단계에서 연결했다.
+
+## F4 별도 OS 프로세스의 저장 파일 복원 · 2026년 12월 4일
+
+Linux 표적 검사는 controller가 저장한 editor slot을 실제 temporary user-config 경로에서 새 OS test process가 다시 열고 fresh engine host에서 복원할 수 있음을 확인했다. 검사는 새 logical session, 저장된 level/generation과 첫 host-validated frame을 대조한다. packaged Studio GUI를 종료·재실행하는 사용자 인수, native renderer/UI resource swap, Mac/Windows 지원 장치 검증은 남아 있다. [검증 요약](verification/savegame-process-restart-20261204/summary.json).
+
+## 세이브 설정 draft model 범위 · 2026년 12월 4일
+
+세이브 설정 폼을 macOS와 Windows 앱 소스에 별도 메뉴로 추가했다. 저장 활성화·양의 uint32 데이터 버전·게임 ID 확인·별도 ID 분기를 제공하되, 파일15/UI13 플레이나 내보내기는 가능하다고 표시하지 않는다. 저장된 값을 보존하는 분기는 편집 중 draft가 없을 때만 가능하며 오래된 revision·실패 응답은 입력을 보존한다. 새 프로젝트 ID 자동 부여, 슬롯 UI·저장·이어 하기, 두 OS 실제 빌드·접근성 인수는 남아 있다. [범위·검증](verification/savegame-native-settings-20261204/summary.json).
+
+## F4 편집기 슬롯 복구·삭제 명령 · 2026년 12월 4일
+
+편집기 관리 명령으로 표시된 index revision의 복구/삭제만 허용한다. 복구는 선택한 이전 container revision도 확인하며 삭제는 tombstone을 남겨 이전 정상본을 자동 로드하지 않으면서 명시 복구 후보를 보존한다. 두 명령은 editor scope에서만 동작하고 요청 상관관계·커밋 여부·durability·warning을 반환한다. 네이티브 슬롯 화면, 플레이어 저장, checkpoint 저장/불러오기와 앱 종료 후 복원은 제공하지 않는다. PROJECT-04 인수 기준과 파일15/UI13 실행·내보내기 제한을 유지한다. [검증](verification/savegame-world-ipc-20261204/studio-slot-recovery-delete.log).
+
+## F4 편집기 slot summary 조회 · 2026년 12월 4일
+
+슬롯 UI 전 단계에서 편집기가 수동3/자동1 slot의 빈·정상·손상 status, index CAS revision, current/previous container revision·metadata를 요청형 state 응답으로 읽는다. editor test 저장과 player 저장은 별도 scope다. 이 목록은 checkpoint 본문이나 임의 파일 경로를 노출하지 않고 실행 가능 형식을 만들지 않는다. 표시된 index/backup revision을 요구하는 편집기 복구·삭제 관리 명령도 추가했으며 checkpoint 저장/복원은 하지 않는다. 네이티브 UI 호출, slot checkpoint write/load, 복원 자원 준비와 앱 종료 후 재개는 계속 남는다. 파일15/UI13 플레이·내보내기 제한과 PROJECT-04 첫 완성 기준은 유지한다. [검증](verification/savegame-world-ipc-20261204/studio-slot-inspection.log).
+
+## 저장 checkpoint에서 active/visited order 도출 · 2026년 12월 4일
+
+앱이 다시 열렸을 때의 source of truth는 저장 문서 자체여야 한다. 별도 메모리 목록이나 호출자가 준 순서를 신뢰하지 않고, bounded checkpoint parser에서 ordered identity level IDs와 content hash를 추출해 metadata·현재 프로젝트와 대조한다. parser는 checkpoint section의 게임 상태를 복원하지 않고 fresh child가 최종 의미를 검증한다. 이 단계는 제품 저장 메뉴를 노출하지 않으며 디스크 commit, 실행 중 세계/renderer/UI의 원자 교체, 앱 종료 후 재개를 완료로 표시하지 않는다. PROJECT-04의 실제 두 레벨 슬롯 저장→종료→재개 인수 기준과 file15/UI13 제한은 유지한다. [대상 검증](verification/savegame-world-ipc-20261204/studio-checkpoint-order-admission.log).
+
+## F4 플랫폼 기본 저장소 경로 · 2026년 12월 4일
+
+기본 저장 위치는 제목·프로젝트 scratch·실행 파일과 분리한 OS 사용자 설정 디렉터리다. 편집기 test save와 플레이어 save는 각각 `editor`/`player` scope를 사용한다. 이 단계는 경로 준비/열기 API만 추가하며 저장 슬롯 UI나 게임 실행 지원을 노출하지 않는다. Windows ACL 및 실제 Mac/Windows 파일시스템 인수 전까지 OS 보장을 확대해 말하지 않고, PROJECT-04의 앱 종료 후 실제 재개 기준은 유지한다. [대상 검증](verification/savegame-world-ipc-20261204/summary.json).
+
+## F4 저장 문서 사전 admission · 2026년 12월 4일
+
+복원 전 메타데이터를 현재 save-enabled game ID·요청 slot·콘텐츠 지문·data/runtime version·존재하는 level에 묶는 host builder를 추가했다. current active level이 ordered basis의 첫 항목과 일치해야 bounded child candidate input을 만든다. 현재 data version과 다른 슬롯은 변환표가 없으므로 자동 초기화하지 않고 거절한다. checkpoint는 크기·magic·ASCII만 검사하며 전체 검증과 새 VM 후보 준비는 child가 수행한다. 아직 제품 controller/slot UI에서 호출하지 않으며 파일15/UI13 실행/내보내기를 허용하지 않는다. PROJECT-04의 실제 두 레벨 슬롯 저장→앱 종료→같은 진행 재개 기준을 그대로 둔다. [대상 검증](verification/savegame-world-ipc-20261204/summary.json).
+
+## F3 child restore start 준비 · 2026년 12월 4일
+
+enginechild의 private restore-start는 제품 UI를 노출하지 않고 host API가 선택적으로 넘긴 후보를 새 VM에서 검증해 첫 복원 frame을 만들도록 한다. UI/비UI 양쪽을 실제 checkpoint로 확인하고, `Host.StartLifecycle` 감독 자식 프로세스와 host stream까지 통과하는 대상 검사를 추가했다. 이 기능은 제품 desktop controller에서 아직 호출되지 않으므로 저장·불러오기 버튼이나 메뉴가 생긴 것으로 표시하면 안 된다. 슬롯/디스크 트랜잭션, old/new world와 renderer/UI 자원의 원자 교체, 앱 재시작은 남았다. 파일15/UI13 플레이·내보내기 제한과 PROJECT-04 두 레벨 슬롯 저장→앱 종료→같은 진행 재개 기준을 유지한다.
+
+## F3 호스트 복원 후보 입력 준비 · 2026년 12월 4일
+
+새 host helper는 검사한 원본 프로젝트로 active/visited 레벨의 identity·선언 기준, 컴파일 원본, 새 실행 세션, portal/gate catalog를 묶어 bounded candidate input을 만든다. 실제 IPC 결과가 이 helper를 거쳐 별도 fresh Goja 후보에서 준비되는지 확인했다. 이 작업은 제작 폼이나 플레이어 저장/불러오기 동작을 노출하지 않고 제품 host/controller→child 시작 경로, slot commit, running world/UI 교체도 연결하지 않는다. 파일15/UI13 재생·내보내기 제한과 PROJECT-04 두 레벨 저장→앱 종료→이어 하기 완료 기준은 그대로다.
+
+## F3 private checkpoint IPC와 사용자 기능 경계 · 2026년 12월 4일
+
+`world-checkpoint-v1`은 플레이 중 private CPU capture를 host/child IPC로 전달하는 내부 이정표다. host가 실제 원본에서 도출한 content/catalog 기준과 이전 portal visit의 완전한 identity를 함께 보내고 active child VM에서 여섯 checkpoint section을 읽는다. UI/비UI host 통합 검사를 통과했다. 현재 UI에서 저장/불러오기 동작을 노출하지 않고 슬롯 파일에도 기록하지 않으며, 실행 중 세계나 native 표시 자원을 바꾸거나 앱 종료 후 복원하지 않는다.
+
+후속 F4는 같은 기준으로 전체 candidate VM/resources를 준비하고 disk transaction·slot 및 native world/UI 교체를 원자 확정해야 한다. F5에서 실제 Mac/Windows 앱 종료·재시작·배포된 게임을 인수한다. 이번 IPC는 이 기준을 단축하지 않고 파일15/UI13의 실행·내보내기 제한이나 PROJECT-04 완료 판정을 바꾸지 않는다. 자세한 범위는 [현재 handoff](CLOUD-HANDOFF.ko.md)와 [근거 요약](verification/savegame-world-ipc-20261204/summary.json)에 남겼다.
+
 ## 대기 중인 행동 재개와 전체 저장의 경계 · 2026년 12월 3일
 
 종료 후 같은 진행으로 돌아오려면 변수뿐 아니라 대기 중인 함수의 지역 값·다음 행동·타이머 순서를 보존해야 한다. F1은 실제 행동 실행기에서 이 상태를 캡처하고 손실 없는 ASCII 자료로 전달한 뒤, 별도 원본으로 만든 새 실제 인터프리터 후보를 준비해 후속 실행으로 확인하는 단계다. start 보상이나 대기 행동을 준비 중 다시 실행하지 않는다. 저장 자료의 본문을 실행하거나 기존 세계에 일부 상태만 덮어쓰지 않으며, 후보는 전체 세계의 준비가 끝나기 전 공개하지 않는다.
 
 독립 소스 검토를 마쳤고 전체 Node495개(신규11개 포함), 관련 일반·race·gameplayer 각각140개(실패·건너뜀0), vet와 Python packaging16·release16·nativeQA20개를 통과했다. 실제 Go 컴파일·Go JSON 왕복·새 Goja의 하위3개와 부모 검사는 각140개에 포함한다. 최초 fixture 준비 오류와 수정 후 결과는 [검증 요약](verification/savegame-behavior-20261203/summary.json) 및 [근거 아카이브](verification/savegame-behavior-20261203/targeted-evidence.tar.gz)에 구분한다. 행동4MiB·공유16MiB 한도는 저장 후보의 예산이며, 실행 가능한 모든 상태가 항상 저장된다는 보장은 아니다. Python nativeQA는 실제 플랫폼 실행을 대신하지 않는다. 현재 소스의 전체 원격 CI·플랫폼 패키지 대응과 사용자 저장/재개 인수는 완료로 표시하지 않는다.
 
-다음은 F2의 물리·Simulation·UI 비공개 전체 후보 준비, F3의 전체 checkpoint 요청/응답 IPC, F4의 슬롯과 자원/표시의 원자적 교체, F5의 Mac·Windows 실제 앱 종료 후 재개·게임 내보내기 인수다. 첫 완성 판정은 두 레벨 게임의 슬롯 저장→앱 종료→같은 진행 재개로 유지한다. 파일15/UI13 제한·공식 배포 상태·GUI/GPU 인수와 PROJECT-04 완료 기준을 줄이지 않는다. 전체103개 작업은82대기·18진행·3구현 후 검증으로 유지하며 전체 목표는 ACTIVE다.
+F2의 물리·Simulation·UI 비공개 전체 후보 준비와 F3 capture IPC, 실제 IPC bundle의 fresh Goja CPU 테스트 후보 준비를 확인했다. active/visited 레벨의 source identity·선언 basis를 체크포인트 순서대로 만드는 helper도 추가했고 실제 비UI IPC 후보 검사에서 직접 사용했다. 관련 basis/runtime 회귀에서 기존 단일 레벨 컴파일 결과와의 일치, 순서·같은 콘텐츠 지문·레벨별 catalog 연결과 잘못된 level list 거절을 검사했다. 다음은 이를 제품 host/controller restore 경로에 연결하고, F4 슬롯과 자원/표시의 원자적 교체, F5 Mac·Windows 실제 앱 종료 후 재개·게임 내보내기를 인수하는 일이다. 첫 완성 판정은 두 레벨 게임의 슬롯 저장→앱 종료→같은 진행 재개로 유지한다. 파일15/UI13 제한·공식 배포 상태·GUI/GPU 인수와 PROJECT-04 완료 기준을 줄이지 않는다. 전체103개 작업은82대기·18진행·3구현 후 검증으로 유지하며 전체 목표는 ACTIVE다.
 
 ## 방문 이력 연결과 전체 저장의 경계 · 2026년 12월 3일
 

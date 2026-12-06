@@ -1,0 +1,88 @@
+{
+  "task": "PROJECT-03 named project recovery checkpoints",
+  "date": "2026-12-06",
+  "status": "in_progress",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/linux-p0-p1-progress",
+  "branch_head_before_milestone": "da199a0417700b7ada3c111fc0a8577b8846db95",
+  "environment": {
+    "os": "Linux",
+    "arch": "amd64",
+    "go": "go1.26.11",
+    "temporary_files": "/dev/shm/project03-tmp",
+    "go_build_cache": "/dev/shm/project03-gocache",
+    "root_overlay_free_before_checks": "75 MiB",
+    "shared_memory_free_before_checks": "1.7 GiB"
+  },
+  "policy": {
+    "automatic_generations": {
+      "interval": "5 minutes",
+      "max_count": 5,
+      "total_bytes": 134217728,
+      "max_document_bytes": 33554432
+    },
+    "named_checkpoints": {
+      "storage": "separate project-checkpoints directory; content-addressed by SHA-256 with a JSON label sidecar",
+      "max_count": 10,
+      "total_document_bytes": 268435456,
+      "max_document_bytes": 33554432,
+      "max_label_codepoints": 80,
+      "delete": "explicit deletion of named checkpoints; automatic generation pruning does not remove them",
+      "snapshot": "portable project document only; app preferences and provider credentials are excluded"
+    },
+    "restore": "automatic and named entries are checksum- and project-format-validated when listed and checked again before restore; restore results retain request correlation"
+  },
+  "commands": [
+    {
+      "command": "TMPDIR=/dev/shm/project03-tmp GOCACHE=/dev/shm/project03-gocache go test ./internal/studio -run 'TestProject(Generation|Checkpoint)' -count=1",
+      "result": "PASS",
+      "selected_tests": 6,
+      "package_elapsed_seconds": 0.268,
+      "wall_clock_seconds_including_build": 20.139
+    },
+    {
+      "command": "TMPDIR=/dev/shm/project03-tmp GOCACHE=/dev/shm/project03-gocache go test -race ./internal/studio -run 'TestProject(Generation|Checkpoint)' -count=1",
+      "result": "PASS",
+      "selected_tests": 6,
+      "package_elapsed_seconds": 2.898,
+      "wall_clock_seconds_including_build": 31.676
+    },
+    {
+      "command": "TMPDIR=/dev/shm/project03-tmp GOCACHE=/dev/shm/project03-gocache go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 tests/native_project_generations_model.py",
+      "result": "PASS: 25 portable C++ model checks; 15 macOS/Windows source wiring checks"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_project_generations_model.py",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "code_sha256": {
+    "build/workspaces/game-ui/internal/studio/desktop.go": "4a762d4f3d56eaa5c4f757f01c04d0eabd35992b65ac6b6394da0ca1d0a08a72",
+    "build/workspaces/game-ui/internal/studio/game_ui_catalog.go": "1b921b5c4ff38d0cd419ab69f22274b63daa34cd0394e5edab44bb0ef5006309",
+    "build/workspaces/game-ui/internal/studio/project_generations.go": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+    "build/workspaces/game-ui/internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+    "build/workspaces/game-ui/native/desktop/macos/ProjectGenerations.m": "9840df78d6bfbb0f621645659ab696e079201c9b3bbeeea74916f70064f13344",
+    "build/workspaces/game-ui/native/desktop/macos/ProjectGenerationsEditor.mm": "de3a8ec7e10ee501f64e8f540058ff975a8ee62691415597e3037ad73c8e8ca3",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "a56c251d945db1e934680ae014c7d57c76666242ae3782dd7ba42fbcc72a41dc",
+    "build/workspaces/game-ui/native/desktop/shared/project_generations_model.hpp": "90856449d89a42acd2e17511572c167683fdacccd1175108414997fc6ca86985",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "ae49be133826b81019ae337497625e780259fba6cae61cc11bec5d2c3924ed7c",
+    "build/workspaces/game-ui/native/desktop/windows/project_generations_dialog.cpp": "08c5401f7751c500690644028867a637b54204360e683927dd6021179ddbb2b0",
+    "build/workspaces/game-ui/tests/native_project_generations_model.cpp": "7857f994ffdd3bb33e6bb90c7790ce3e115476d434961c261372e34c0dcd4fb6",
+    "build/workspaces/game-ui/tests/native_project_generations_model.py": "964bf5f718bdec1cfa8f6b220abf4cdccc13e11552910fba228249b83eff964c"
+  },
+  "known_limitations": [
+    "The Mac build and GUI acceptance were not run: xcrun, xcodebuild, and clang++ are unavailable in this Linux environment.",
+    "The Windows build and GUI acceptance were not run: x86_64-w64-mingw32-g++ and aarch64-w64-mingw32-g++ are unavailable in this Linux environment.",
+    "Portable model and source wiring checks do not prove AppKit/Win32 compilation, native window interaction, or filesystem behavior on supported desktop platforms.",
+    "This milestone does not inject abrupt process or power loss or actual filesystem exhaustion; those acceptance checks remain on supported OS filesystems.",
+    "The 29-command quota-free QA-02 suite was previously run on product snapshot 134d9d3 and was not rerun on this PROJECT-03 patch."
+  ]
+}

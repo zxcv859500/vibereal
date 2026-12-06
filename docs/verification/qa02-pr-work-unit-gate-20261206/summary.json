@@ -1,0 +1,102 @@
+{
+  "milestone": "QA-02 PR work-unit and merge-gate audit",
+  "checked_at_utc": "2026-12-06T15:33:34.935503Z",
+  "repository": "zxcv859500/vibereal",
+  "pull_request": {
+    "number": 13,
+    "url": "https://github.com/zxcv859500/vibereal/pull/13",
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "base": "main",
+    "base_sha": "88e2be00c9bd8451d5f04efa18003c133e53efdd",
+    "head_branch": "codex/linux-p0-p1-progress",
+    "head_sha": "56fcf90a2704277ff13018e82b343947e1523b59",
+    "commits": 39,
+    "changed_files": 948,
+    "additions": 398609,
+    "deletions": 1208,
+    "submitted_reviews": 0,
+    "workflow_runs_at_head": [],
+    "combined_status_checks_at_head": []
+  },
+  "scope_audit": {
+    "is_one_work_unit_pr": false,
+    "first_change_commit": {
+      "sha": "a5061a41a287b949039d8b3117900c955c4d0a4e",
+      "parent": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+      "changed_files": 695,
+      "additions": 306866,
+      "deletions": 970
+    },
+    "conclusion": "The open PR accumulates multiple implementation units. Commit boundaries alone cannot split the first bulk commit into reviewable unit PRs."
+  },
+  "quota_free_full_suite": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "source_commit": "134d9d37f4e9f57d37a6fec499213be7fbd1005d",
+    "commands": 29,
+    "elapsed_seconds": 2088.335,
+    "applies_to_current_head": false,
+    "current_head_full_suite": "not run; later slices have targeted Linux evidence"
+  },
+  "automation": {
+    "id": "Automation_bcce8278c068819190e5e6c8ad92e195",
+    "title": "Vibereal PR 검사 완료",
+    "enabled": true,
+    "schedule": "hourly condition watch",
+    "updated_at_utc": "2026-12-06T15:33:34.935503Z",
+    "merge_gate": "Do not start the next unit until the current PR is merged; never merge automatically.",
+    "launches_actions": false,
+    "publishes_github_status": false,
+    "webhook_registration_tool_available": false
+  },
+  "limits": [
+    "GitHub reports mergeable, but there are no submitted reviews or CI/status checks on the current [skip ci] head.",
+    "No full quota-free run was recorded for current head 56fcf90; the 29-command run applies to 134d9d3.",
+    "macOS/Windows native builds, GUI/GPU, packaged restart and supported-device acceptance remain platform-gated."
+  ],
+  "process": {
+    "next_product_work": "paused until PR #13 is merged or the aggregate scope is split into unit PRs",
+    "future_rule": "One coherent work unit per PR; verify and review that unit, merge it, then start the next unit."
+  },
+  "latest_follow_up": {
+    "checked_at_utc": "2026-12-06T16:51:43Z",
+    "pull_request": {
+      "number": 13,
+      "state": "open",
+      "merged": false,
+      "mergeable": true,
+      "head_sha": "44f5346ba4dabd244903b2dff4ef937c30e6d9b",
+      "commits": 41,
+      "changed_files": 949,
+      "additions": 398685,
+      "deletions": 1208,
+      "submitted_reviews": 0,
+      "workflow_runs_at_head": [],
+      "combined_status_checks_at_head": []
+    },
+    "quota_free_validation": {
+      "latest_source_full_suite": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+      "source_commit": "44f5346ba4dabd244903b2dff4ef937c30e6d9b",
+      "evidence_directory": "../local-linux-ci-qa02-pr13-fixed-current-20261207",
+      "prior_full_run": "The f85fe76 run found three regressions; race ran 75.84s before KeyboardInterrupt. It did not pass.",
+      "elapsed_seconds": 2169.714,
+      "command_count": 29,
+      "all_commands_passed": true,
+      "node_tests": "554 passed, 0 failed, 0 skipped",
+      "execution_environment": "host-local Linux; no Docker container or Actions quota",
+      "platform_fixture_skips": [
+        "TestBrandWindowsPlayerActualTemplates",
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ],
+      "evidence_summary": "../local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json"
+    },
+    "user_process_correction": {
+      "existing_pr_13_is_one_work_unit": false,
+      "confirmed_forward_rule": "Do not start the next work unit until its separate PR has verification/review and is merged.",
+      "next_product_work": "paused until PR #13 is merged or the aggregate scope is split into unit PRs"
+    }
+  }
+}

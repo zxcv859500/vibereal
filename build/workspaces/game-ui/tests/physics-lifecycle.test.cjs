@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 global.window=globalThis;
 global.CANNON=require('../web/vendor/cannon.min.js');
 require('../web/scene/transforms.js');
+require('../web/runtime/checkpoint_codec.js');
 require('../web/physics.js');
 const {World,fixedStep,limits}=VibePhysics,C=CANNON;
 const half={x:.5,y:.5,z:.5},spec={kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0};
@@ -33,6 +34,92 @@ test('prepared affine bodies do not enter the world, ray queries or broadphase u
   w.rollbackChange(receipt);unchanged(w,committedBefore);assert.equal(body.world,null);assert.equal(ray(w),null);
   assert.throws(()=>w.commitChange(plan));assert.throws(()=>w.rollbackChange(receipt));
   w.discard(body);assert.equal(body.shapes.length,0);assert.throws(()=>w.attach(body));w.dispose();
+});
+
+test('authored collision groups require reciprocal masks and survive behavior toggles in checkpoints',()=>{
+  const w=new World({gravity:0});
+  const stand=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(0,3),half);
+  const allowed=w.add({...spec,collisionGroup:2,collisionMask:4},at(0,3),half);
+  const excluded=w.add({...spec,kind:'static',collisionGroup:8,collisionMask:2},at(5,3),half);
+  const oneWay=w.add({...spec,collisionGroup:2,collisionMask:4},at(5,3),half);
+  tick(w,2);
+  const pair=(a,b)=>w.raw.contacts.some(c=>c.bi===a&&c.bj===b||c.bi===b&&c.bj===a);
+  assert.equal(pair(stand,allowed),true);assert.equal(pair(excluded,oneWay),false);
+  w.setCollisionEnabled(allowed,false);assert.equal(allowed.collisionFilterMask,0);
+  const bodies=[stand,allowed,excluded,oneWay],refs=['stand','allowed','excluded','oneWay'];
+  const checkpointInput=()=>bodies.map((body,i)=>({body,ref:{session:'session',levelId:'room',actorId:refs[i],generation:0}}));
+  const checkpoint=VibeCheckpointCodec.decode(w.captureCheckpoint({bodies:checkpointInput()}));
+  assert.equal(checkpoint.bodies.find(b=>b.key.ref?.actorId==='allowed').state.collisionFilterMask,0);
+  w.setCollisionEnabled(allowed,true);assert.equal(allowed.collisionFilterMask,4);
+  w.restoreBody(allowed,{...w.snapshotBody(allowed),collisionFilterMask:0});
+  assert.equal(allowed.collisionFilterMask,0);
+  const invalid={...w.snapshotBody(allowed),collisionFilterGroup:8};
+  assert.throws(()=>w.restoreBody(allowed,invalid),/충돌 플래그/);
+  assert.doesNotThrow(()=>w.captureCheckpoint({bodies:checkpointInput()}));
+  w.dispose();
+});
+
+test('ray queries return the closest reciprocal-filter hit without mutating world state',()=>{
+  const w=new World({gravity:0});
+  const source=w.add({...spec,kind:'static',collisionGroup:2,collisionMask:4},at(-4,3),half);
+  const excluded=w.add({...spec,kind:'static',collisionGroup:8,collisionMask:2},at(-1,3),half);
+  const allowed=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(2,3),half);
+  const farther=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(5,3),half);
+  const before=capture(w,[source,excluded,allowed,farther]);
+  const prepared=w.prepare({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(-2,3),half);
+  const hit=w.raycast(source,[5,0,0],10);
+  assert.equal(hit.body,allowed);assert.ok(hit.distance>0&&hit.distance<10);assert.equal(hit.point.length,3);assert.equal(hit.normal.length,3);
+  unchanged(w,before);w.discard(prepared);
+  w.setCollisionEnabled(source,false);assert.equal(w.raycast(source,[1,0,0],10),null);
+  w.setCollisionEnabled(source,true);w.detach(allowed);assert.equal(w.raycast(source,[1,0,0],10).body,farther);
+  w.attach(allowed);assert.throws(()=>w.raycast(source,[0,0,0],10),/방향 벡터/);
+  assert.throws(()=>w.raycast(source,[1,0,0],.01),/0.05~64/);
+  assert.throws(()=>w.raycast(source,[1,0,0],65),/0.05~64/);
+  w.dispose();
+});
+
+test('shape overlap queries check live Cannon shapes and reciprocal filters without mutating the world',()=>{
+  const w=new World({gravity:0});
+  const first=w.add({...spec,kind:'static',collisionGroup:2,collisionMask:4},at(0,3),half);
+  const touching=w.add({...spec,kind:'static',shape:'sphere',collisionGroup:4,collisionMask:2},at(.75,3),half);
+  const separate=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(4,3),half);
+  const filtered=w.add({...spec,kind:'static',collisionGroup:8,collisionMask:2},at(0,3),half);
+  const before=capture(w,[first,touching,separate,filtered]);
+  assert.equal(w.overlaps(first,touching),true);
+  assert.equal(w.overlaps(first,separate),false);
+  assert.equal(w.overlaps(first,filtered),false);
+  assert.equal(w.overlaps(first,first),true);
+  unchanged(w,before);
+  w.setCollisionEnabled(first,false);assert.equal(w.overlaps(first,touching),false);
+  w.setCollisionEnabled(first,true);w.detach(touching);assert.throws(()=>w.overlaps(first,touching),/활성 본체/);
+  w.dispose();
+});
+
+test('capsule collider uses the same bounded convex shape for contact and checkpoints',()=>{
+  const w=new World(),ground=w.add({...spec,kind:'static'},at(0,.5),{x:5,y:.5,z:5});
+  const capsule=w.add({...spec,shape:'capsule',size:[1,2,1]},at(0,3),{x:.5,y:1,z:.5});
+  let contactSteps=0;
+  for(let i=0;i<360;i++){
+    w.advance(fixedStep);
+    if(w.raw.contacts.some(c=>c.bi===capsule&&c.bj===ground||c.bi===ground&&c.bj===capsule))contactSteps++;
+  }
+  assert.ok(capsule.shapes[0] instanceof C.ConvexPolyhedron);
+  assert.equal(capsule.shapes[0].vertices.length,50);
+  assert.equal(capsule.shapes[0].faces.length,60);
+  const roundCapsule=w.capsuleShape([1,1,1]);
+  assert.equal(roundCapsule.vertices.length,38);
+  assert.equal(roundCapsule.faces.length,48);
+  assert.ok(contactSteps>0,'capsule generated real Cannon contacts with the floor');
+  assert.ok(Math.abs(capsule.position.y-2)<.05,'capsule settles on top of the floor without passing through it');
+  const sphere=w.add({...spec,kind:'static',shape:'sphere',size:[.5,.5,.5]},at(.6,2),{x:.25,y:.25,z:.25});
+  assert.equal(w.overlaps(capsule,sphere),true,'capsule and sphere overlap query uses their live convex/sphere shapes');
+  const saved=w.captureCheckpoint({bodies:[
+    {body:ground,ref:{session:'session',levelId:'room',actorId:'ground',generation:0}},
+    {body:capsule,ref:{session:'session',levelId:'room',actorId:'capsule',generation:0}},
+    {body:sphere,ref:{session:'session',levelId:'room',actorId:'sphere',generation:0}}
+  ]});
+  assert.equal(VibeCheckpointCodec.decode(saved).bodies.length,4);
+  w.dispose();
 });
 
 test('detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute',()=>{
@@ -136,7 +223,7 @@ test('plans and receipts reject foreign, forged, stale and reused values and blo
   const stale=w.prepareChange({attach:[body]});w.advance(fixedStep);assert.throws(()=>w.commitChange(stale));
   const plan=w.prepareChange({attach:[body]});assert.throws(()=>other.commitChange(plan));
   const receipt=w.commitChange(plan);
-  for(const mutate of [()=>w.advance(0),()=>w.prepare(spec,at(),half),()=>w.prepareChange({}),()=>w.commitChange(plan),()=>w.detach(body),()=>w.reset(body,at()),()=>w.drive(body,1,0,.01),()=>w.restoreBody(body,w.snapshotBody(body)),()=>w.reshapeAffine(body,spec,half,VibeTransforms.identity()),()=>w.dispose()])assert.throws(mutate);
+  for(const mutate of [()=>w.advance(0),()=>w.prepare(spec,at(),half),()=>w.prepareChange({}),()=>w.commitChange(plan),()=>w.detach(body),()=>w.reset(body,at()),()=>w.drive(body,1,0,.01),()=>w.restoreBody(body,w.snapshotBody(body)),()=>w.reshapeAffine(body,spec,half,VibeTransforms.identity()),()=>w.setCollisionEnabled(body,false),()=>w.dispose()])assert.throws(mutate);
   assert.throws(()=>other.rollbackChange(receipt));assert.throws(()=>w.finalizeChange({}));
   w.finalizeChange(receipt);assert.throws(()=>w.commitChange(plan));assert.throws(()=>w.finalizeChange(receipt));
   const ground=w.raw.bodies[0];for(const mutate of [()=>w.destroy(ground),()=>w.detach(ground),()=>w.reset(ground,at()),()=>w.reshapeAffine(ground,spec,half,VibeTransforms.identity())])assert.throws(mutate);

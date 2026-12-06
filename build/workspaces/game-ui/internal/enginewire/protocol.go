@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	Version                  = 7
+	Version                  = 9
 	ProjectVersion           = 13
-	SceneVersion             = 12
+	SceneVersion             = 13
 	RuntimeUIVersion         = 1
 	MeshVersion              = 2
 	MaxSceneBytes            = 3 << 20
@@ -51,10 +51,15 @@ type Limits struct {
 	JobResponse      int `json:"jobResponse"`
 	CaptureHistory   int `json:"captureHistory"`
 	CapturePacket    int `json:"capturePacket"`
+	CaptureInput     int `json:"captureInput"`
+	WorldCheckpoint  int `json:"worldCheckpoint"`
+	WorldPacket      int `json:"worldPacket"`
 	StartWithHistory int `json:"startWithHistory"`
+	RestoreCandidate int `json:"restoreCandidate"`
+	StartWithRestore int `json:"startWithRestore"`
 }
 
-var ContractLimits = Limits{Scene: MaxSceneBytes, Start: MaxStartBytes, Input: MaxInputBytes, Frame: MaxFrameBytes, UIFrame: MaxUIFrameBytes, Packet: MaxPacketBytes, UIAck: MaxUIAckBytes, WorldStart: MaxWorldStartBytes, UIStart: MaxUIStartBytes, JobRequest: MaxJobRequestBytes, JobResponse: MaxJobResponseBytes, CaptureHistory: MaxGenerationHistoryBytes, CapturePacket: MaxCapturePacketBytes, StartWithHistory: MaxStartWithHistoryBytes}
+var ContractLimits = Limits{Scene: MaxSceneBytes, Start: MaxStartBytes, Input: MaxInputBytes, Frame: MaxFrameBytes, UIFrame: MaxUIFrameBytes, Packet: MaxPacketBytes, UIAck: MaxUIAckBytes, WorldStart: MaxWorldStartBytes, UIStart: MaxUIStartBytes, JobRequest: MaxJobRequestBytes, JobResponse: MaxJobResponseBytes, CaptureHistory: MaxGenerationHistoryBytes, CapturePacket: MaxCapturePacketBytes, CaptureInput: MaxCaptureInputBytes, WorldCheckpoint: MaxWorldCheckpointBytes, WorldPacket: MaxWorldCheckpointPacketBytes, StartWithHistory: MaxStartWithHistoryBytes, RestoreCandidate: MaxRestoreCandidateBytes, StartWithRestore: MaxStartWithRestoreBytes}
 
 type Ready struct {
 	Version          int    `json:"version"`
@@ -65,11 +70,12 @@ type Ready struct {
 	RuntimeUIVersion int    `json:"runtimeUIVersion"`
 	CaptureVersion   int    `json:"captureVersion"`
 	CapturePurpose   string `json:"capturePurpose"`
+	WorldPurpose     string `json:"worldPurpose"`
 	Limits           Limits `json:"limits"`
 }
 
 func ReadyMessage() Ready {
-	return Ready{Version: Version, Type: "ready", ProjectVersion: ProjectVersion, MeshVersion: MeshVersion, SceneVersion: SceneVersion, RuntimeUIVersion: RuntimeUIVersion, CaptureVersion: CaptureVersion, CapturePurpose: CapturePurpose, Limits: ContractLimits}
+	return Ready{Version: Version, Type: "ready", ProjectVersion: ProjectVersion, MeshVersion: MeshVersion, SceneVersion: SceneVersion, RuntimeUIVersion: RuntimeUIVersion, CaptureVersion: CaptureVersion, CapturePurpose: CapturePurpose, WorldPurpose: WorldCheckpointPurpose, Limits: ContractLimits}
 }
 
 type Collider struct {
@@ -78,15 +84,39 @@ type Collider struct {
 	Offset []float64 `json:"offset"`
 }
 type Start struct {
-	Version          int             `json:"version"`
-	Type             string          `json:"type"`
-	Scene            json.RawMessage `json:"scene"`
-	Colliders        []Collider      `json:"colliders"`
-	ProjectFunctions json.RawMessage `json:"projectFunctions,omitempty"`
-	Lifecycle        json.RawMessage `json:"lifecycle,omitempty"`
-	VisitEpoch       string          `json:"visitEpoch,omitempty"`
-	ResourceRevision uint64          `json:"resourceRevision,omitempty"`
-	UI               *GameUIStart    `json:"ui,omitempty"`
+	Version          int               `json:"version"`
+	Type             string            `json:"type"`
+	Scene            json.RawMessage   `json:"scene"`
+	Colliders        []Collider        `json:"colliders"`
+	ProjectFunctions json.RawMessage   `json:"projectFunctions,omitempty"`
+	Lifecycle        json.RawMessage   `json:"lifecycle,omitempty"`
+	VisitEpoch       string            `json:"visitEpoch,omitempty"`
+	ResourceRevision uint64            `json:"resourceRevision,omitempty"`
+	UI               *GameUIStart      `json:"ui,omitempty"`
+	CheckpointBasis  *CheckpointBasis  `json:"checkpointBasis,omitempty"`
+	RestoreCandidate *RestoreCandidate `json:"restoreCandidate,omitempty"`
+}
+
+// RestoreCandidate is a bounded host-derived input to prepare a fresh private
+// checkpoint world inside the child. It does not commit a slot or swap a live
+// renderer/runtime.
+type RestoreCandidate struct {
+	Version         int             `json:"version"`
+	Checkpoint      string          `json:"checkpoint"`
+	Basis           json.RawMessage `json:"basis"`
+	PortalCatalog   json.RawMessage `json:"portalCatalog"`
+	TargetSession   string          `json:"targetSession"`
+	MigrationPlan   json.RawMessage `json:"migrationPlan,omitempty"`
+	FromDataVersion uint32          `json:"fromDataVersion,omitempty"`
+	ToDataVersion   uint32          `json:"toDataVersion,omitempty"`
+}
+
+// CheckpointBasis is host-derived source metadata for private active-world
+// capture. It is not a durable save format or authority to restore a world.
+type CheckpointBasis struct {
+	Version     int    `json:"version"`
+	ContentHash string `json:"contentHash"`
+	CatalogHash string `json:"catalogHash"`
 }
 type InputState struct {
 	Seq      int64    `json:"seq"`

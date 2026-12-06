@@ -141,10 +141,18 @@ func compileSavegameRuntime(raw json.RawMessage, levelID string) (*savegameRunti
 	if err != nil {
 		return nil, err
 	}
+	resolved, err := project.resolvePrefabLevel(levelID)
+	if err != nil {
+		return nil, err
+	}
+	return compileSavegameRuntimeFromResolved(project, contentHash, levelID, resolved)
+}
+
+func compileSavegameRuntimeFromResolved(project GameProject, contentHash, levelID string, resolved PrefabLevelView) (*savegameRuntime, error) {
 	collector := savegameRuntimeOriginCollector{project: project, levelID: levelID,
 		manifest: savegameRuntimeOrigins{Version: 1, ContentHash: contentHash, LevelID: levelID,
 			Entries: []savegameRuntimeOrigin{}, Bodies: []savegameRuntimeBody{}}}
-	compiled, err := project.compileRuntimeLevelWithOrigins(levelID, &collector)
+	compiled, err := project.compileRuntimeLevelWithResolved(levelID, resolved, &collector)
 	if err != nil {
 		return nil, err
 	}
@@ -219,6 +227,23 @@ func (c *savegameRuntimeOriginCollector) add(container, containerID, kind, id st
 // Only actual emitted declarations are collected. In particular, view.Signals
 // also indexes implicit references; iterating that map would invent declarations.
 func (c *savegameRuntimeOriginCollector) worldSource(kind, id string) (savegameRuntimeSource, error) {
+	if kind == "rule" {
+		if machineID, _, _, ok := parseStateMachineRuleID(id); ok {
+			level := c.project.level(c.levelID)
+			if level != nil && level.Scene.Logic != nil && slices.ContainsFunc(level.Scene.Logic.StateMachines, func(machine LogicStateMachine) bool { return machine.ID == machineID }) {
+				return savegameRuntimeSource{Scope: "level", LevelID: c.levelID, Kind: "stateMachine", ID: machineID}, nil
+			}
+			for _, placement := range c.project.PrefabInstances {
+				if placement.LevelID == c.levelID {
+					for sourceID, effectiveID := range placement.IDs.StateMachines {
+						if effectiveID == machineID {
+							return savegameRuntimeSource{Scope: "placement", LevelID: c.levelID, PlacementID: placement.ID, PrefabID: placement.PrefabID, Kind: "stateMachine", ID: sourceID}, nil
+						}
+					}
+				}
+			}
+		}
+	}
 	var origins map[string]PrefabOrigin
 	switch kind {
 	case "object":
@@ -264,6 +289,8 @@ func savegameRuntimeHasMember(scene Scene, kind, id string) bool {
 		return slices.ContainsFunc(scene.Logic.Rules, func(r LogicRule) bool { return r.ID == id })
 	case "function":
 		return slices.ContainsFunc(scene.Logic.Functions, func(f LogicFunction) bool { return f.ID == id })
+	case "stateMachine":
+		return slices.ContainsFunc(scene.Logic.StateMachines, func(machine LogicStateMachine) bool { return machine.ID == id })
 	}
 	return false
 }

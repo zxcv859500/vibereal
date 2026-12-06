@@ -686,7 +686,7 @@ void editBody(Environment &env, HWND parent, Json &object) {
     auto kind = spec("kind", "강체 동작", "enum");
     kind["options"] = Json::array({option("none", "물리 없음"), option("static", "정적"), option("dynamic", "동적")});
     auto shape = spec("shape", "충돌 모양", "enum");
-    shape["options"] = Json::array({option("box", "상자"), option("sphere", "구")});
+    shape["options"] = Json::array({option("box", "상자"), option("sphere", "구"), option("capsule", "캡슐")});
     auto before =
         object.value("body", Json{{"kind", "none"}, {"shape", "box"}, {"mass", 1}, {"friction", 0.5}, {"bounce", 0.2}});
     Properties form(env, parent, L"프리팹 원본 강체",
@@ -958,8 +958,8 @@ class Placement : public Transaction {
 };
 class CaptureEditor : public Transaction {
     std::string selection;
-    HWND name, rules;
-    std::vector<std::string> ruleIDs;
+    HWND name, rules, stateMachines;
+    std::vector<std::string> ruleIDs, stateMachineIDs;
     Json legacy = Json::array();
 
   public:
@@ -981,16 +981,20 @@ class CaptureEditor : public Transaction {
         if (linked)
             throw std::runtime_error(
                 "이미 프리팹에 연결된 계층입니다. 인스턴스를 연결 해제한 뒤 새 원본으로 저장하세요.");
-        create(parent, L"선택 계층을 프리팹으로 저장", 740, 600, L"Vibereal.PrefabCapture");
-        label(L"원본 이름", 16, 16, 700);
+        create(parent, L"선택 계층을 프리팹으로 저장", 800, 720, L"Vibereal.PrefabCapture");
+        label(L"원본 이름", 16, 16, 770);
         name = control(L"EDIT", initialName.empty() ? wide(find(e.objects, actor)->at("name")) : wide(initialName),
-                       WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 10, 16, 45, 690, 28);
+                       WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 10, 16, 45, 760, 28);
         SendMessageW(name, EM_SETLIMITTEXT, 80, 0);
-        label(L"함께 저장할 레벨 소유 규칙을 선택하세요. 다른 프리팹 소유 규칙은 연결 해제 후 저장합니다.", 16, 90, 690,
+        label(L"포함할 레벨 소유 규칙과 상태 머신을 선택하세요. 다른 프리팹 소유 항목은 연결 해제 후 저장합니다.", 16, 90, 760,
               42);
-        rules = control(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_EXTENDEDSEL | LBS_NOINTEGRALHEIGHT,
-                        20, 16, 135, 690, 250);
         const auto logic = e.state.at("scene").value("logic", emptyLogic());
+        label(L"규칙", 16, 135, 365);
+        label(L"상태 머신", 405, 135, 375);
+        rules = control(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_EXTENDEDSEL | LBS_NOINTEGRALHEIGHT,
+                        20, 16, 160, 365, 280);
+        stateMachines = control(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_EXTENDEDSEL | LBS_NOINTEGRALHEIGHT,
+                                21, 405, 160, 375, 280);
         for (const auto &rule : logic.at("rules")) {
             if (e.state.value("prefabOwners", Json::object()).value("rules", Json::object()).contains(rule.at("id")))
                 continue;
@@ -998,12 +1002,19 @@ class CaptureEditor : public Transaction {
             auto text = wide(rule.at("name"));
             SendMessageW(rules, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text.c_str()));
         }
-        button(L"구형 레벨 전환…", 30, 16, 400, 185);
-        feedback = label(L"자손 계층과 기존 ID를 유지합니다. 선택하지 않은 규칙은 원본으로 옮기지 않습니다.\r\n행동 "
+        for (const auto &machine : logic.value("stateMachines", Json::array())) {
+            if (e.state.value("prefabOwners", Json::object()).value("stateMachines", Json::object()).contains(machine.at("id")))
+                continue;
+            stateMachineIDs.push_back(machine.at("id"));
+            auto text = wide(machine.value("name", machine.at("id").get<std::string>()));
+            SendMessageW(stateMachines, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text.c_str()));
+        }
+        button(L"구형 레벨 전환…", 30, 16, 455, 185);
+        feedback = label(L"자손 계층과 기존 ID를 유지합니다. 선택하지 않은 규칙·상태 머신은 원본 레벨에 둡니다.\r\n행동 "
                          L"1·2 전환은 별도로 동의해야 하며, 실패하면 이 이름과 규칙 선택을 보존합니다.",
-                         16, 445, 690, 65);
-        button(L"취소", 2, 500, 515);
-        button(L"계층 저장", 1, 605, 515, 100);
+                         16, 505, 760, 65);
+        button(L"취소", 2, 620, 620);
+        button(L"계층 저장", 1, 715, 620, 100);
     }
     void command(int id, int) override {
         if (pending)
@@ -1025,8 +1036,12 @@ class CaptureEditor : public Transaction {
         for (size_t i = 0; i < ruleIDs.size(); ++i)
             if (SendMessageW(rules, LB_GETSEL, i, 0) > 0)
                 selectedRules.push_back(ruleIDs[i]);
-        Json request = {
-            {"type", "prefabCreate"}, {"selection", selection}, {"name", title}, {"prefabRuleIds", selectedRules}};
+        Json selectedStateMachines = Json::array();
+        for (size_t i = 0; i < stateMachineIDs.size(); ++i)
+            if (SendMessageW(stateMachines, LB_GETSEL, i, 0) > 0)
+                selectedStateMachines.push_back(stateMachineIDs[i]);
+        Json request = {{"type", "prefabCreate"}, {"selection", selection}, {"name", title},
+                        {"prefabRuleIds", selectedRules}, {"prefabStateMachineIds", selectedStateMachines}};
         addLegacy(request, legacy);
         auto root = selection;
         std::set<std::string> before;

@@ -1,0 +1,229 @@
+{
+  "capturedAt": "2026-12-05T03:26:30.868131+00:00",
+  "goal": "Quota-free Linux QA-02 fallback against the latest development source.",
+  "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+  "executionEnvironment": "host-local Linux; Go/Python/Node toolchains ran in the selected Cloud workspace; source copy and Go caches were staged on tmpfs.",
+  "source": {
+    "path": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 276,
+    "workingTreeStatusSha256": "70831a80843cb69b4f854682c5762340fb778ab68f3ceff857c72cdc634be502",
+    "sourceTreeSha256": "86833f6c4910cbca336814c27788d997be06a55ac3e5a5ca03d94ad1bc38b304",
+    "sourceFileCount": 743
+  },
+  "toolchain": {
+    "goExpected": "go1.26.11",
+    "python": "3.12.14",
+    "node": "v24.22.3"
+  },
+  "execution": {
+    "elapsedSeconds": 2043.507,
+    "commandCount": 23,
+    "failedCommands": [],
+    "commands": [
+      {
+        "name": "go-version",
+        "status": "PASS",
+        "elapsedSeconds": 0.008,
+        "log": "go-version.log"
+      },
+      {
+        "name": "python-version",
+        "status": "PASS",
+        "elapsedSeconds": 0.003,
+        "log": "python-version.log"
+      },
+      {
+        "name": "docker-duration-profile",
+        "status": "PASS",
+        "elapsedSeconds": 0.114,
+        "log": "docker-duration-profile.log"
+      },
+      {
+        "name": "node-version",
+        "status": "PASS",
+        "elapsedSeconds": 0.008,
+        "log": "node-version.log"
+      },
+      {
+        "name": "go-mod-download",
+        "status": "PASS",
+        "elapsedSeconds": 9.239,
+        "log": "go-mod-download.log"
+      },
+      {
+        "name": "go-mod-verify",
+        "status": "PASS",
+        "elapsedSeconds": 0.215,
+        "log": "go-mod-verify.log"
+      },
+      {
+        "name": "go-editor-build",
+        "status": "PASS",
+        "elapsedSeconds": 16.809,
+        "log": "go-editor-build.log"
+      },
+      {
+        "name": "behavior-pipe",
+        "status": "PASS",
+        "elapsedSeconds": 117.168,
+        "log": "behavior-pipe.log"
+      },
+      {
+        "name": "go-normal",
+        "status": "PASS",
+        "elapsedSeconds": 158.066,
+        "log": "go-normal.log"
+      },
+      {
+        "name": "go-gameplayer",
+        "status": "PASS",
+        "elapsedSeconds": 149.456,
+        "log": "go-gameplayer.log"
+      },
+      {
+        "name": "go-race",
+        "status": "PASS",
+        "elapsedSeconds": 1566.025,
+        "log": "go-race.log"
+      },
+      {
+        "name": "go-vet",
+        "status": "PASS",
+        "elapsedSeconds": 4.007,
+        "log": "go-vet.log"
+      },
+      {
+        "name": "node",
+        "status": "PASS",
+        "elapsedSeconds": 8.643,
+        "log": "node.log"
+      },
+      {
+        "name": "python-packaging-workflow",
+        "status": "PASS",
+        "elapsedSeconds": 0.315,
+        "log": "python-packaging-workflow.log"
+      },
+      {
+        "name": "python-windows-version-resources",
+        "status": "PASS",
+        "elapsedSeconds": 0.114,
+        "log": "python-windows-version-resources.log"
+      },
+      {
+        "name": "python-game-ui-package-fixture",
+        "status": "PASS",
+        "elapsedSeconds": 0.114,
+        "log": "python-game-ui-package-fixture.log"
+      },
+      {
+        "name": "python-native-export-cli-fixture",
+        "status": "PASS",
+        "elapsedSeconds": 0.114,
+        "log": "python-native-export-cli-fixture.log"
+      },
+      {
+        "name": "python-native-release-export-fixture",
+        "status": "PASS",
+        "elapsedSeconds": 0.669,
+        "log": "python-native-release-export-fixture.log"
+      },
+      {
+        "name": "python-native-pipe-fixture",
+        "status": "PASS",
+        "elapsedSeconds": 0.371,
+        "log": "python-native-pipe-fixture.log"
+      },
+      {
+        "name": "python-native-pipe-runtime-fixture",
+        "status": "PASS",
+        "elapsedSeconds": 0.415,
+        "log": "python-native-pipe-runtime-fixture.log"
+      },
+      {
+        "name": "python-release-capabilities",
+        "status": "PASS",
+        "elapsedSeconds": 5.485,
+        "log": "python-release-capabilities.log"
+      },
+      {
+        "name": "python-native-project-save-model",
+        "status": "PASS",
+        "elapsedSeconds": 2.578,
+        "log": "python-native-project-save-model.log"
+      },
+      {
+        "name": "python-native-savegame-slots-model",
+        "status": "PASS",
+        "elapsedSeconds": 2.322,
+        "log": "python-native-savegame-slots-model.log"
+      }
+    ],
+    "goTestDurationProfile": "go-test-duration-profile.json",
+    "goRaceElapsedSeconds": 1566.025,
+    "slowestGoRaceTests": [
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+        "action": "pass",
+        "elapsedSeconds": 147.56
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestNativeReleaseMacRequiresEngineIdentity",
+        "action": "pass",
+        "elapsedSeconds": 98.16
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+        "action": "pass",
+        "elapsedSeconds": 91.86
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+        "action": "pass",
+        "elapsedSeconds": 87.87
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+        "action": "pass",
+        "elapsedSeconds": 85.52
+      }
+    ]
+  },
+  "explicitlySkipped": [
+    "TestBrandWindowsPlayerActualTemplates",
+    "TestNativeExportCLIRealExporterAllTargets",
+    "TestNativeReleaseAllTargetsSettingsAndPayload",
+    "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+  ],
+  "skipReason": "The checked-in Mac/Windows package blobs do not match the current source tree; no same-tree native QA package is available.",
+  "fixtureProbe": {
+    "evidence": "platform-fixture-probe.json",
+    "result": "Confirmed by direct test execution: Mac template required files are missing; checked-in Windows PE templates do not include the current engine VERSIONINFO resource; private actual Windows PE fixtures are absent and their test skips itself."
+  },
+  "limitations": [
+    "Four artifact-bound tests were explicitly skipped because checked-in macOS/Windows package blobs are stale and no same-tree native QA package is available: macOS/Windows export, Windows player branding, and prefab export packaging tests.",
+    "This Linux run does not build or execute macOS/Windows apps, GUI, GPU, signing, notarization, or device-specific filesystems.",
+    "The Docker image built after passing the session CA secret, but the VFS daemon could not create the container: overlay had 511 MB free and Docker returned no space left on device while materializing the 340.9 MiB image. The image was removed; this run therefore used the host-local fallback.",
+    "Docker/local CI does not schedule PR runs, publish GitHub check status, or wake the Codex conversation. A persistent runner/controller with GitHub event or polling credentials remains external.",
+    "All individual test/build commands reported PASS. The initial local wrapper returned exit 1 only because its EXIT cleanup tried to delete read-only Go module cache files; the cleanup logic now restores owner write permission before removal and a read-only cleanup smoke check passed. The full suite was not rerun after this harness-only fix."
+  ],
+  "evidenceFiles": [
+    "result.json",
+    "commands.json",
+    "go-test-duration-profile.json",
+    "source.json",
+    "source-files.json",
+    "per-command logs"
+  ],
+  "priorDockerEvidence": [
+    "../docker-linux-ci-qa02-20261205/",
+    "../docker-linux-ci-qa02-20261205-run2/"
+  ]
+}

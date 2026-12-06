@@ -1,0 +1,68 @@
+{
+  "capturedAt": "2026-12-04T13:43:38.161162+00:00",
+  "purpose": "Remove the Linux host Go installation dependency from the Docker CI runner.",
+  "source": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 212
+  },
+  "toolchains": {
+    "go": {
+      "version": "1.26.11",
+      "image": "golang:1.26.11-alpine3.24",
+      "digest": "sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab"
+    },
+    "python": {
+      "version": "3.12",
+      "image": "python:3.12-alpine3.24",
+      "digest": "sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89"
+    }
+  },
+  "hostRequirements": [
+    "Bash",
+    "Git",
+    "Python 3",
+    "Docker",
+    "evidence storage"
+  ],
+  "changes": [
+    "Copy pinned Go toolchain into the Python test image.",
+    "Remove Go version checks and host GOROOT bind mount from run-linux.sh.",
+    "Update Docker runner documentation to state that host Go and Mac SDK/files are not required."
+  ],
+  "checks": [
+    {
+      "name": "docker build --check -f ci/docker/Dockerfile ci/docker",
+      "status": "PASS",
+      "log": "docker-build-check.log",
+      "detail": "Dockerfile syntax and pinned base image metadata resolved; no warnings."
+    },
+    {
+      "name": "bash -n ci/docker/run-linux.sh",
+      "status": "PASS",
+      "log": "shell-syntax.log"
+    },
+    {
+      "name": "python3 -B ci/docker/test_duration_profile.py -v",
+      "status": "PASS",
+      "log": "profiler-tests.log",
+      "detail": "2 tests passed."
+    },
+    {
+      "name": "git diff --check",
+      "status": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "notRun": [
+    {
+      "name": "Docker image build",
+      "reason": "Only 970 MiB of workspace disk was available; did not consume most of the remaining space."
+    },
+    {
+      "name": "Full Linux Docker regression suite",
+      "reason": "Prior full attempt took about 13m14s and exposed platform fixture failures; no same-commit native package is available."
+    }
+  ],
+  "workspaceDiskFreeBytesAfterChecks": 1016352768
+}

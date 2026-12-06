@@ -3,13 +3,69 @@
   'use strict';
 
   const yaw = 0.34;
-  const defaultProps = new Map(Object.entries({
-    tree: [0.22, 1.45], rock: [0.6, 0.92], lamp: [0.16, 1.72], platform: [1, 0.99]
-  }));
-  const defaultBody = {kind:'static', shape:'box', mass:1, friction:0.5, bounce:1};
+  const defaultProps = new Map(globalThis.VibeComponents.actorProfiles
+    .filter(profile=>profile.role==='prop'&&profile.defaultCollider)
+    .map(profile=>[profile.type,[profile.defaultCollider.size[0]/2,profile.defaultCollider.size[1]]]));
+  const defaultBody = globalThis.VibeComponents.actorProfile('tree').defaultCollider;
+  const defaultController = globalThis.VibeComponents.actorProfile('player').defaultCollider;
   // Diagnostic capture is bounded independently of live gameplay. Exhaustion
   // makes history incomplete; it must never reject a valid actor transaction.
   const generationOriginLimits=Object.freeze({generations:4096,rawNodes:16384});
+
+  // Full candidates stay private until the bundle owner explicitly consumes them.
+  const checkpointRequests=new WeakMap(),checkpointCandidates=new WeakMap(),checkpointWorlds=new WeakMap();
+  const checkpointFields=['version','sourceSession','levelId','started','mode','timer','playTime','visitTime','message','gateHint','hidden','collectedCount','blockedGates','portal','placements','rawPortals','sceneCache','bases','poses','controller','initialFacing','facing','stepTime','position','playerOffset','height','speed','grounded','airSpeed','cameraFocus','input','bodyInfo','rigid','attached','extent','extentBasis'];
+  function cpFail(message){throw new Error('세계 체크포인트: '+message);}
+  function cpFields(value,required,optional=[]){
+    if(!value||typeof value!=='object'||Array.isArray(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value)))cpFail('소유한 평문 객체가 필요합니다.');
+    const keys=Reflect.ownKeys(value);if(required.some(k=>!Object.hasOwn(value,k))||keys.some(k=>typeof k!=='string'||!required.includes(k)&&!optional.includes(k)))cpFail('필수/알 수 없는 속성을 확인하세요.');
+    for(const key of keys){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor.enumerable||!Object.hasOwn(descriptor,'value'))cpFail('소유한 enumerable data 속성이 필요합니다.');}
+  }
+  function cpList(value,max=256){if(!Array.isArray(value)||value.length>max)cpFail('목록 한도를 확인하세요.');return value;}
+  function cpID(value){if(typeof value!=='string'||!/^[A-Za-z0-9_-]{1,64}(?![\s\S])/.test(value))cpFail('ID 형식을 확인하세요.');return value;}
+  function cpHash(value){if(typeof value!=='string'||!/^[0-9a-f]{64}(?![\s\S])/.test(value))cpFail('원본 지문을 확인하세요.');return value;}
+  function cpNumber(value,min=-Infinity,max=Infinity){if(!Number.isFinite(value)||value<min||value>max)cpFail('유한한 숫자 범위를 확인하세요.');return value;}
+  function cpCount(value,max=Number.MAX_SAFE_INTEGER){if(!Number.isSafeInteger(value)||Object.is(value,-0)||value<0||value>max)cpFail('안전한 정수 범위를 확인하세요.');return value;}
+  function cpBool(value){if(typeof value!=='boolean')cpFail('불리언이 필요합니다.');return value;}
+  function cpVector(value,n=3,min=-Infinity,max=Infinity){if(!Array.isArray(value)||value.length!==n)cpFail('벡터 크기를 확인하세요.');return value.map(x=>cpNumber(x,min,max));}
+  function cpQuaternion(value){const q=cpVector(value,4);if(Math.abs(Math.hypot(...q)-1)>1e-6)cpFail('회전 quaternion 길이를 확인하세요.');return q;}
+  function cpSame(a,b){if(typeof a!=='object'||a===null||typeof b!=='object'||b===null)return Object.is(a,b);const ka=Object.keys(a),kb=Object.keys(b);return Array.isArray(a)===Array.isArray(b)&&ka.length===kb.length&&ka.every(k=>Object.hasOwn(b,k)&&cpSame(a[k],b[k]));}
+  function cpCopy(value){if(value===null||typeof value!=='object')return value;if(Array.isArray(value))return value.map(cpCopy);return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,cpCopy(v)]));}
+  function cpMatrix(value){
+    const m=cpVector(value,16,-1e6,1e6),det=m[0]*(m[5]*m[10]-m[9]*m[6])-m[4]*(m[1]*m[10]-m[9]*m[2])+m[8]*(m[1]*m[6]-m[5]*m[2]);
+    if(m[3]!==0||m[7]!==0||m[11]!==0||m[15]!==1||!Number.isFinite(det)||det<1e-12)cpFail('퇴화하지 않은 affine 행렬이 필요합니다.');return m;
+  }
+  function cpKeys(value,unique=true){const list=cpList(value,128);if(list.some(k=>typeof k!=='string'||k.length>64)||unique&&new Set(list).size!==list.length)cpFail('입력 key 목록을 확인하세요.');return list.slice();}
+  function cpSource(options){
+    cpFields(options,['source','context','identity','declarations','portalCatalog','simulation','physics','behavior','history','contentHash','catalogHash'],['colliders','projectFunctions','uiActions','budget']);
+    if(!options.context||!options.source)cpFail('독립 원본과 수명 설정이 필요합니다.');
+    if(['visit','gameState','arrivalGateId'].some(k=>Object.hasOwn(options.source,k))||['visit','generationHistory'].some(k=>Object.hasOwn(options.context,k)))cpFail('후보 원본에 방문/도착 overlay를 넣을 수 없습니다.');
+    cpHash(options.contentHash);cpHash(options.catalogHash);
+  }
+  function validateCheckpointActions(options,actions){
+    cpFields(options,['source','context'],['projectFunctions']);const {source,context,projectFunctions=[]}=options;
+    if(!source||!context||!Array.isArray(actions)||actions.length<1||actions.length>16)cpFail('UI 행동 원본을 확인하세요.');
+    const logic={version:7,variables:source.logic?.variables||[],signals:source.logic?.signals||[],functions:source.logic?.functions||[],rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
+    return globalThis.VibeComponents.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,context.programs===undefined?null:{programs:new Map(context.programs.map(p=>[p.id,p]))}).logic.rules[0].actions;
+  }
+  function prepareCheckpoint(options){
+    cpSource(options);const codec=globalThis.VibeCheckpointCodec;
+    if(!codec)cpFail('자료 codec이 필요합니다.');
+    return codec.transaction(options.budget,()=>{
+      const data=codec.decode(options.simulation,{budget:options.budget,maxBytes:2*1024*1024});
+      cpFields(data,checkpointFields);if(data.version!==1)cpFail('지원하지 않는 세계 형식입니다.');
+      const token=Object.freeze(Object.create(null));checkpointRequests.set(token,{options,data});
+      try{
+        const world=create(options.source,options.colliders||[],options.projectFunctions||[],options.context,token);
+        const result=Object.freeze(Object.create(null));checkpointCandidates.set(result,{world,status:'prepared'});return result;
+      }finally{checkpointRequests.delete(token);}
+    });
+  }
+  function checkpointCandidate(token){const value=checkpointCandidates.get(token);if(!value||value.status!=='prepared')cpFail('살아 있는 비공개 후보 token이 필요합니다.');return value;}
+  function checkpointWorld(token){return checkpointCandidate(token).world;}
+  function activateCheckpoint(token){const value=checkpointCandidate(token);checkpointWorlds.get(value.world).activate();checkpointCandidates.delete(token);return value.world;}
+  function disposeCheckpoint(token){const value=checkpointCandidates.get(token);if(!value||value.status!=='prepared')return false;checkpointCandidates.delete(token);checkpointWorlds.get(value.world).dispose();return true;}
+  function isCheckpointWorld(world){const value=checkpointWorlds.get(world);return !!value&&value.live()&&!value.private();}
 
   function quaternion(yaw, roll = 0) {
     const sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2);
@@ -18,10 +74,11 @@
   }
 
   function create(source, colliders = [], projectFunctions = [], context, execution = {}) {
-    if(!execution||typeof execution!=='object'||Array.isArray(execution)||Object.keys(execution).some(k=>k!=='deferStart')||(Object.hasOwn(execution,'deferStart')&&typeof execution.deferStart!=='boolean'))throw new Error('게임 시작 옵션을 확인하세요.');
-    let started=false;
+    const restored=checkpointRequests.get(execution);
+    if(!restored&&(!execution||typeof execution!=='object'||Array.isArray(execution)||Object.keys(execution).some(k=>k!=='deferStart')||(Object.hasOwn(execution,'deferStart')&&typeof execution.deferStart!=='boolean')))throw new Error('게임 시작 옵션을 확인하세요.');
+    let started=false,operationDepth=0,capturing=false,privateReady=!!restored;
     const H=globalThis.VibeTransforms;
-    const lifecycle=context===undefined?null:globalThis.VibeSimulationLifecycle.create(source,context);
+    const lifecycle=restored?globalThis.VibeSimulationLifecycle.prepareCheckpoint(source,context,{identity:restored.options.identity,registry:restored.options.identity.projection.levels.find(v=>v.levelId===context.config.levelId)?.registry,placements:restored.data.placements,rawPortals:restored.data.rawPortals,portalCatalog:restored.options.portalCatalog,camera:{controller:restored.options.identity.remapReference(restored.data.controller),focus:restored.data.cameraFocus},collected:restored.data.collectedCount}):context===undefined?null:globalThis.VibeSimulationLifecycle.create(source,context);
     let registry=lifecycle?.registry,mutating=false,ready=false,physicsStepping=false,disposed=false;
     let generationHistory=lifecycle?(lifecycle.generationHistory||{initialNextGeneration:registry.snapshot().nextGeneration,
       rawNodeCount:0,omittedFromGeneration:null,generations:Object.freeze([])}):null;
@@ -33,7 +90,24 @@
       reference:id=>disposed?null:registry.reference(id),resolve:ref=>disposed?null:registry.resolve(ref),exists:ref=>!disposed&&registry.exists(ref),isActive:ref=>!disposed&&registry.isActive(ref),
       snapshot:()=>registry.snapshot(),transactional:true,object:id=>disposed?null:originalByID.get(id)||null,spawn:(request,intent)=>spawn(request,intent),destroy:ref=>destroy(ref),setActive:(ref,enabled)=>setActive(ref,enabled)
     }:undefined;
-    const preparedBehavior=source.logic||lifecycle?.programs!==undefined||execution.deferStart?globalThis.VibeBehavior.create(source,action=>perform(action),projectFunctions,readProperty,{read:readTransform,validate:validateTransform},adapter,lifecycle?.programs):null;
+    const queryPhysics=(origin,direction,distance)=>{
+      const sourceInfo=bodyInfo.get(origin);
+      if(!world||!sourceInfo||!world.isAttached(sourceInfo.body))return null;
+      const hit=world.raycast(sourceInfo.body,direction,distance);
+      if(!hit)return null;
+      for(const [id,info] of bodyInfo)if(info.body===hit.body){
+        if(lifecycle){const ref=registry.reference(id);return ref&&active(id)?ref:null;}
+        return id;
+      }
+      return null;
+    };
+    const queryShapeOverlap=(first,second)=>{
+      const firstInfo=bodyInfo.get(first),secondInfo=bodyInfo.get(second);
+      if(!world||!firstInfo||!secondInfo||!active(first)||!active(second)||
+         !world.isAttached(firstInfo.body)||!world.isAttached(secondInfo.body))return false;
+      return world.overlaps(firstInfo.body,secondInfo.body);
+    };
+    const preparedBehavior=!restored&&(source.logic||lifecycle?.programs!==undefined||execution.deferStart)?globalThis.VibeBehavior.create(source,action=>perform(action),projectFunctions,readProperty,{read:readTransform,validate:validateTransform},adapter,lifecycle?.programs,undefined,queryPhysics,queryShapeOverlap):null;
     for(const o of authored){const restored=preparedBehavior?.state.transforms[o.id];if(restored?.position)[o.x,o.y,o.z]=restored.position;if(restored?.rotation)o.rotation=restored.rotation.slice();}
     let bases=H.world(authored);
     const scene={...source,objects:authored.map(o=>{
@@ -41,36 +115,39 @@
       return {...o,x:p[0],y:p[1],z:p[2],scale:Math.max(...H.lengths(m))};
     })};
     const modern=source.version>=4||!!lifecycle;
-    const extent = globalThis.VibeEngine.bounds(source);
-    const controlled=o=>o.type==='player'||!!o.components?.controller;
+    const extent = restored?cpCopy(restored.data.extent):globalThis.VibeEngine.bounds(source);
+    let extentBasis=lifecycle?(restored?null:source.objects.map(o=>({ref:registry.reference(o.id),parentRef:o.parentId?registry.reference(o.parentId):null,position:[o.x,o.y,o.z],rotation:(o.rotation||[0,0,0]).slice(),scale:o.scale,scale3:(o.scale3||[1,1,1]).slice()}))):null;
+    const controlled=o=>globalThis.VibeComponents.objectHasRole(o,'controller')||!!o.components?.controller;
     let actor = scene.objects.find(o => controlled(o)&&active(o.id));
     let props = scene.objects.filter(o => !controlled(o)&&(defaultProps.has(o.type)||o.components?.collider));
     if (!actor&&!lifecycle) throw new Error('플레이어가 필요합니다.');
-    const rule = scene.rules?.mode || 'collect';
-    let triggers = scene.objects.filter(o => ['crystal','hazard','gate'].includes(o.type));
+    const modePreset = globalThis.VibeComponents.modePresetFor(scene.rules);
+    let triggers = scene.objects.filter(o => ['collectible','hazard','exit'].some(role=>globalThis.VibeComponents.objectHasRole(o,role)));
     if(lifecycle&&source.visit&&(!Array.isArray(source.visit.hidden)||new Set(source.visit.hidden).size!==source.visit.hidden.length))throw new Error('방문 숨김 목록을 확인하세요.');
     const collected = new Set(scene.visit?.hidden || []);
-    const hidden = new Set(triggers.filter(o => o.type === 'crystal' && collected.has(o.id)).map(o => o.id));
+    const hidden = new Set(triggers.filter(o => globalThis.VibeComponents.objectHasRole(o,'collectible') && collected.has(o.id)).map(o => o.id));
     let collectedCount=lifecycle?lifecycle.collected:hidden.size;
     if(lifecycle&&(collected.size!==hidden.size||hidden.size>collectedCount))throw new Error('방문 수집 기록과 살아 있는 수정 또는 누적 점수가 다릅니다.');
-    lifecycle?.checkDraw(registry,hidden,preparedBehavior?.state.visible);
+    if(!restored)lifecycle?.checkDraw(registry,hidden,preparedBehavior?.state.visible);
     const poses = new Map();
-    const arrival = triggers.find(o => o.type === 'gate' && o.id === scene.arrivalGateId&&active(o.id)) || actor || {x:0,y:0,z:0};
+    const arrival = triggers.find(o => globalThis.VibeComponents.objectHasRole(o,'exit') && o.id === scene.arrivalGateId&&active(o.id)) || actor || {x:0,y:0,z:0};
     const blockedGates = new Set();
     let portal = null;
     function insideGate(gate, x, y, z, transform=bases.get(gate.id)) {
       if(!actor||!active(gate.id))return false;
+      const sensor=globalThis.VibeComponents.profileForRole(gate,'exit')?.sensor;
+      if(!sensor)return false;
       if(modern) {
         const inverse=H.inverse(transform), p=H.point(inverse,[x,y,z]);
         const radius=actor.scale*Math.max(...H.lengths(inverse));
-        return Math.hypot(p[0],p[2])<.94+.22*radius && p[1]<2.2 && p[1]>-.8*radius;
+        return Math.hypot(p[0],p[2])<sensor.objectRadius+sensor.actorRadius*radius && p[1]<sensor.maxAltitudeObjectScale && p[1]>sensor.minAltitudeActorScale*radius;
       }
-      return Math.hypot(x-gate.x,z-gate.z) < .94*gate.scale + .22*actor.scale &&
-        y-gate.y < 2.2*gate.scale && y-gate.y > -.8*actor.scale;
+      return Math.hypot(x-gate.x,z-gate.z) < sensor.objectRadius*gate.scale + sensor.actorRadius*actor.scale &&
+        y-gate.y < sensor.maxAltitudeObjectScale*gate.scale && y-gate.y > sensor.minAltitudeActorScale*actor.scale;
     }
-    if (Object.hasOwn(scene,'arrivalGateId')) {
+    if (!restored&&Object.hasOwn(scene,'arrivalGateId')) {
       for (const gate of triggers)
-        if (gate.type === 'gate' && insideGate(gate,arrival.x,arrival.y,arrival.z)) blockedGates.add(gate.id);
+        if (globalThis.VibeComponents.objectHasRole(gate,'exit') && insideGate(gate,arrival.x,arrival.y,arrival.z)) blockedGates.add(gate.id);
     }
     function addPose(o, rotation = 0) {
       const pose = {id:o.id, p:[o.x, o.y, o.z], q:quaternion(rotation)};
@@ -81,13 +158,15 @@
     let facing = modern ? initialFacing : 0.65, stepTime = 0;
     let player = actor?addPose(actor, facing):null, pos = player?player.p:[0,0,0];
     [pos[0],pos[1],pos[2]] = [arrival.x,arrival.y,arrival.z];
-    if (rule === 'survive') {
-      for (const o of triggers) if (o.type === 'hazard') addPose(o);
+    if (modePreset.hazardMotion === 'pursue') {
+      for (const o of triggers) if (globalThis.VibeComponents.objectHasRole(o,'hazard')) addPose(o);
     }
     let timer = scene.rules?.seconds || 60, playTime = 0, visitTime = 0;
     if (Number.isFinite(scene.visit?.remaining)) timer = Math.max(0, Math.min(timer,scene.visit.remaining));
     let mode = 'play', gateHint = false;
-    let message = rule==='custom' ? 'E키로 상호작용하세요.' : rule === 'race' ? '시간 안에 관문에 도착하세요.' : rule === 'survive' ? '시간이 끝날 때까지 가시 덤불을 피하세요.' :
+    let message = modePreset.objective === 'logic' ? 'E키로 상호작용하세요.' :
+      modePreset.objective === 'reachExit' ? '시간 안에 관문에 도착하세요.' :
+      modePreset.objective === 'surviveTimer' ? '시간이 끝날 때까지 가시 덤불을 피하세요.' :
       scene.goal === 0 ? '관문으로 이동하세요.' : '수정을 모아 관문에 도착하세요.';
     let keys = new Set(), lastJump = 0,lastInteract=0, jumpPending = false, paused = false, interactions=0;
     let airSpeed = 0, grounded = arrival.y === 0;
@@ -98,7 +177,7 @@
     let attached=[];
     let cameraFocus=lifecycle?lifecycle.camera.focus.slice():[0,0,0];
     if(actor)cameraFocus=pos.slice();
-    if (lifecycle || modern || scene.physics || props.some(o => o.body)) {
+    if (!restored&&(lifecycle || modern || scene.physics || props.some(o => o.body))) {
       world = new globalThis.VibePhysics.World({gravity:scene.physics?.gravity ?? 9.81, extent});
       if(lifecycle){
         const prepared=[];
@@ -117,25 +196,26 @@
         }catch(error){world.dispose();throw error;}
       }else{
       if(actor){
-        playerBody = world.add({kind:'dynamic', shape:'box', mass:7, friction:0, bounce:0},
+      const authoredCollider=actor.components?.collider;
+      const controllerCollider=authoredCollider||globalThis.VibeComponents.actorProfile(actor.type)?.defaultCollider||defaultController;
+      const half=controllerCollider.size.map(n=>n/2);
+      playerBody = world.add(authoredCollider?defaultController:controllerCollider,
         {x:arrival.x, y:arrival.y + height, z:arrival.z}, {x:0.25 * actor.scale, y:height, z:0.25 * actor.scale}, true);
-      const controllerCollider=actor.components?.collider;
-      if(controllerCollider){
-        playerOffset=H.vector(bases.get(actor.id),controllerCollider.offset);
-        const half=Object.fromEntries(['x','y','z'].map((k,i)=>[k,controllerCollider.size[i]/2]));
-        world.reshapeAffine(playerBody,controllerCollider,half,bases.get(actor.id));
-        playerBody.mass=controllerCollider.mass;playerBody.material.friction=controllerCollider.friction;playerBody.material.restitution=controllerCollider.bounce;playerBody.updateMassProperties();
-        playerBody.position.set(arrival.x+playerOffset[0],arrival.y+playerOffset[1],arrival.z+playerOffset[2]);
-        bodyInfo.set(actor.id,{body:playerBody,spec:controllerCollider,half,localOffset:controllerCollider.offset.slice()});
-      } else bodyInfo.set(actor.id,{body:playerBody});
+      playerOffset=authoredCollider?H.vector(bases.get(actor.id),controllerCollider.offset):[0,height,0];
+      const halfObject=Object.fromEntries(['x','y','z'].map((k,i)=>[k,authoredCollider?half[i]:half[i]*actor.scale]));
+      if(authoredCollider)world.reshapeAffine(playerBody,controllerCollider,halfObject,bases.get(actor.id));
+      playerBody.mass=controllerCollider.mass;playerBody.material.friction=controllerCollider.friction;playerBody.material.restitution=controllerCollider.bounce;playerBody.updateMassProperties();
+      playerBody.position.set(arrival.x+playerOffset[0],arrival.y+playerOffset[1],arrival.z+playerOffset[2]);
+      bodyInfo.set(actor.id,{body:playerBody,spec:controllerCollider,half:halfObject,localOffset:controllerCollider.offset.slice()});
       }
       const byId = new Map(colliders.map(c => [c.id, c]));
       for (const o of props) {
         const original=originalByID.get(o.id), base=bases.get(o.id);
+        const profileCollider=globalThis.VibeComponents.actorProfile(o.type)?.defaultCollider;
         const [radius, h] = defaultProps.get(o.type)||[.5,1];
         let half = [radius * o.scale, h * o.scale / 2, radius * o.scale];
         let offset = [0, half[1], 0];
-        const component=o.components?.collider,specification=component||o.body||defaultBody;
+        const component=o.components?.collider,specification=component||o.body||profileCollider||defaultBody;
         if (component) {half=component.size.map(n=>n/2);offset=component.offset.slice();}
         else if (o.body) {
           const spec = byId.get(o.id);
@@ -155,7 +235,7 @@
           const p=H.point(base,localOffset);center={x:p[0],y:p[1],z:p[2]};
         }
         const body = modern ? world.addAffine(specification,center,{x:half[0],y:half[1],z:half[2]},base) :
-          world.add(o.body || defaultBody, center, {x:half[0], y:half[1], z:half[2]});
+          world.add(o.body || profileCollider || defaultBody, center, {x:half[0], y:half[1], z:half[2]});
         const info={id:o.id,body,base,localOffset,spec:specification,half:{x:half[0],y:half[1],z:half[2]}};bodyInfo.set(o.id,info);
         if(modern && specification.kind!=='dynamic')attached.push(info);
         if (specification.kind === 'dynamic') {
@@ -165,15 +245,20 @@
       }
     }
 
-    function prepareBody(o,matrix,record){
+    function bodyDescriptor(o,record){
       const isController=controlled(o);
       if(!isController&&!defaultProps.has(o.type)&&!o.components?.collider)return null;
       const prototype=lifecycle.prototype(record.prototypeId),component=o.components?.collider;
       let spec,half,localOffset;
       if(component){spec=component;half=component.size.map(n=>n/2);localOffset=component.offset.slice();}
-      else if(isController){spec={kind:'dynamic',shape:'box',mass:7,friction:0,bounce:0};half=[.25,.6,.25];localOffset=[0,.6,0];}
+      else if(isController){spec=globalThis.VibeComponents.actorProfile(o.type)?.defaultCollider||defaultController;half=spec.size.map(n=>n/2);localOffset=spec.offset.slice();}
       else if(o.body){spec=o.body;half=prototype.collider.half.slice();localOffset=prototype.collider.offset.slice();}
-      else {const [radius,h]=defaultProps.get(o.type);spec=defaultBody;half=[radius,h/2,radius];localOffset=[0,h/2,0];}
+      else {spec=globalThis.VibeComponents.actorProfile(o.type)?.defaultCollider;half=spec.size.map(n=>n/2);localOffset=spec.offset.slice();}
+      return {isController,spec,half,localOffset};
+    }
+    function prepareBody(o,matrix,record){
+      const descriptor=bodyDescriptor(o,record);if(!descriptor)return null;
+      const {isController,spec,half,localOffset}=descriptor;
       const offset=H.vector(matrix,localOffset),position=H.position(matrix);
       if(!ready&&isController&&o.id===actor?.id)[position[0],position[1],position[2]]=[arrival.x,arrival.y,arrival.z];
       const center={x:position[0]+offset[0],y:position[1]+offset[1],z:position[2]+offset[2]},size=Object.fromEntries(['x','y','z'].map((key,i)=>[key,half[i]]));
@@ -192,14 +277,14 @@
       for(const o of objects)if(!candidate.isActive(candidate.reference(o.id)))hiddenIDs.add(o.id);
       const camera={controller:controller?candidate.reference(controller.id):null,focus:controller?H.position(matrices.get(controller.id)):cameraFocus.slice()};
       const frame={visitEpoch:'x'.repeat(64),resourceRevision:9007199254740991,
-        playTime:Math.round(visitTime*1e9)/1e9,status:{mode,collected:collectedCount,goal:scene.goal,remaining:['collect','custom'].includes(rule)?null:Math.ceil(timer),message},
+        playTime:Math.round(visitTime*1e9)/1e9,status:{mode,collected:collectedCount,goal:scene.goal,remaining:modePreset.countdown?Math.ceil(timer):null,message},
         registry:registration,camera,hidden:[...hiddenIDs],logic,
         poses:objects.map(o=>{const matrix=matrices.get(o.id),pose=positions.get(o.id);return {id:o.id,p:H.position(matrix),q:pose?pose.q.slice():H.orientation(matrix),matrix:matrix.slice()};})};
       // A portal can follow spawn in this same tick. Reserve both duplicated
       // visit snapshots and worst legal wire identity/sequence spellings.
       frame.status.message='<'.repeat(240);
       frame.portal={levelId:'x'.repeat(64),actorId:'x'.repeat(64)};
-      frame.visit={hidden:[...hidden].filter(id=>objects.some(o=>o.id===id)),remaining:['collect','custom'].includes(rule)?null:timer,logic,lifecycle:{registry:registration,placements:lifecycle.placements(objects),camera,collected:collectedCount}};
+      frame.visit={hidden:[...hidden].filter(id=>objects.some(o=>o.id===id)),remaining:modePreset.countdown?timer:null,logic,lifecycle:{registry:registration,placements:lifecycle.placements(objects),camera,collected:collectedCount}};
       const packet={version:5,type:'frame',seq:9007199254740990,frame};
       // Go's JSON writer escapes HTML and line separators, including RawMessage.
       const json=JSON.stringify(packet).replace(/[<>&\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
@@ -275,14 +360,14 @@
             if(made.rigid)nextRigid.push(made.rigid);
             if(made.attached)nextAttached.push(made.info);
           }
-          if(object.type==='hazard'&&rule==='survive'&&!nextPoses.has(record.id))nextPoses.set(record.id,{id:record.id,p:H.position(matrix),q:[0,0,0,1]});
+          if(globalThis.VibeComponents.objectHasRole(object,'hazard')&&modePreset.hazardMotion==='pursue'&&!nextPoses.has(record.id))nextPoses.set(record.id,{id:record.id,p:H.position(matrix),q:[0,0,0,1]});
         }
         const replacedBodies=[];
         for(const ref of preview.activated){
           const old=bodyInfo.get(ref.actorId);
           if(!old||controlled(nextByID.get(ref.actorId))||old.spec?.kind==='dynamic')continue;
           const made=prepareBody(nextByID.get(ref.actorId),nextMatrices.get(ref.actorId),candidateRegistry.resolve(ref));
-          made.info.body.collisionFilterMask=old.body.collisionFilterMask;
+          world.setCollisionEnabled(made.info.body,behavior?.state.collision[ref.actorId]!==false);
           created.push(made.info.body);replacedBodies.push(old.body);nextBodies.set(ref.actorId,made.info);
           nextAttached=nextAttached.filter(info=>info.id!==ref.actorId);nextAttached.push(made.info);
         }
@@ -314,7 +399,7 @@
         bodyInfo=nextBodies;rigid=nextRigid;attached=nextAttached;
         scene.objects=authored.map(o=>{const matrix=nextMatrices.get(o.id),p=H.position(matrix);return {...o,x:p[0],y:p[1],z:p[2],scale:Math.max(...H.lengths(matrix))};});
         props=scene.objects.filter(o=>!controlled(o)&&(defaultProps.has(o.type)||o.components?.collider));
-        triggers=scene.objects.filter(o=>['crystal','hazard','gate'].includes(o.type));
+        triggers=scene.objects.filter(o=>['collectible','hazard','exit'].some(role=>globalThis.VibeComponents.objectHasRole(o,role)));
         if(actor)cameraFocus=H.position(currentMatrices.get(actor.id));
         actor=nextController?scene.objects.find(o=>o.id===nextController.id):undefined;
         if(actor){
@@ -354,8 +439,8 @@
 
     let matrixCache;
     function invalidateMatrices(){matrixCache=undefined;}
-    function matrices() {
-      if(matrixCache)return matrixCache;
+    function matrices(){return matrixCache||(matrixCache=calculateMatrices());}
+    function calculateMatrices() {
       const overrides=new Map();
       for(const [id,pose] of poses) {
         let q=pose.q;
@@ -367,11 +452,11 @@
       }
       const locals=new Map();
       // Local animation is inherited by descendants, including nonuniform parent scale.
-      if(playTime>0) for(const o of authored) if(o.type==='crystal' && !hidden.has(o.id)&&active(o.id)) {
+      if(playTime>0) for(const o of authored) if(globalThis.VibeComponents.objectHasRole(o,'collectible') && !hidden.has(o.id)&&active(o.id)) {
         const p=[o.x,o.y+.11+Math.sin(playTime*2+o.x)*.08*o.scale,o.z];
         locals.set(o.id,H.delta(H.local(o),quaternion(playTime*.48+o.z),p));
       }
-      return matrixCache=H.world(authored,overrides,locals);
+      return H.world(authored,overrides,locals);
     }
 
     function euler(matrix){
@@ -398,7 +483,7 @@
       }else if(parts[0]==='actor')result=o[parts[1]];
       else if(property==='visible')result=active(id)&&(o.type!=='entity'||!!o.components?.render)&&!hidden.has(id)&&behavior?.state.visible[id]!==false;
       else if(parts[0]==='has')result=parts[1]==='body'?!!body:!!o.components?.[parts[1]];
-      else if(property==='collision.enabled')result=active(id)&&body.collisionFilterMask!==0;
+      else if(property==='collision.enabled')result=active(id)&&behavior?.state.collision[id]!==false;
       else if(parts[0]==='physics'){
         if(parts[1]==='velocity')result=body.velocity[parts[2]];
         else if(parts[1]==='angularVelocity')result=body.angularVelocity[parts[2]]*180/Math.PI;
@@ -427,11 +512,20 @@
       for(const entry of attached) {
         if(!active(entry.id))continue;
         const m=values.get(entry.id), p=H.point(m,entry.localOffset);
-        entry.body.position.set(...p);
         const change=H.multiply(m,H.inverse(entry.base)), q=H.orientation(change), rotation=H.rotation(q);
         // A rotating child below nonuniform scale can change shear/scale each tick.
         // Reuse the collision shape only when the change is a rigid rotation.
         const rigid=[0,1,2,4,5,6,8,9,10].every(i=>Math.abs(change[i]-rotation[i])<1e-8);
+        if(entry.spec.kind==='kinematic'){
+          if(rigid){world.driveKinematic(entry.body,p,q);continue;}
+          // A changing affine shape is rebuilt at its authored transform. Deformation
+          // is not converted into an angular motor, so only rigid motion pushes bodies.
+          world.reshapeAffine(entry.body,entry.spec,entry.half,m);
+          entry.base=m.slice();entry.body.position.set(...p);entry.body.quaternion.set(0,0,0,1);
+          entry.body.velocity.setZero();entry.body.angularVelocity.setZero();entry.body.aabbNeedsUpdate=true;entry.body.updateInertiaWorld(true);
+          continue;
+        }
+        entry.body.position.set(...p);
         if(rigid) entry.body.quaternion.set(...q);
         else {
           world.reshapeAffine(entry.body,entry.spec,entry.half,m);
@@ -463,9 +557,9 @@
         return;
       }
       if(action.type==='collision'){
-        const body=bodyInfo.get(action.target)?.body;
+        const info=bodyInfo.get(action.target),body=info?.body;
         if(!body)throw new Error('행동의 충돌체를 찾을 수 없습니다: '+action.target);
-        body.collisionFilterMask=action.enabled?-1:0;body.wakeUp();world.raw.broadphase.dirty=true;return;
+        world.setCollisionEnabled(body,action.enabled);return;
       }
       if(action.type==='move'||action.type==='rotate'){
         const {o,before,candidate,matrix}=validateTransform(action);
@@ -497,27 +591,77 @@
       if(!actor)return inside;
       const controllerCenter=playerBody?playerBody.position.toArray():[pos[0],pos[1]+height,pos[2]];
       for(const o of authored){const trigger=o.components?.trigger;if(!trigger||!active(o.id))continue;
-        const local=H.point(H.inverse(values.get(o.id)),controllerCenter).map((v,i)=>v-trigger.offset[i]);
-        if(trigger.shape==='sphere'?Math.hypot(...local)<=Math.max(...trigger.size)/2:local.every((v,i)=>Math.abs(v)<=trigger.size[i]/2))inside.add(o.id);
+        if(pointInTrigger(trigger,values.get(o.id),controllerCenter))inside.add(o.id);
       }
       return inside;
+    }
+    function pointInTrigger(trigger,matrix,point){
+      const local=H.point(H.inverse(matrix),point).map((v,i)=>v-trigger.offset[i]);
+      if(trigger.shape==='capsule'){
+        const shape=world.capsuleShape(trigger.size),sample=new world.C.Vec3(...local);
+        return shape.faces.every((face,index)=>{
+          const delta=sample.vsub(shape.vertices[face[0]]);
+          return shape.faceNormals[index].dot(delta)<=1e-8;
+        });
+      }
+      return trigger.shape==='sphere'?Math.hypot(...local)<=Math.max(...trigger.size)/2:local.every((v,i)=>Math.abs(v)<=trigger.size[i]/2);
+    }
+    let triggerNarrowphase,triggerContacts=[],triggerFriction=[];
+    function triggerBody(trigger,matrix){
+      const C=world.C,body=new C.Body({mass:0}),position=H.point(matrix,trigger.offset);
+      body.position.set(...position);body.collisionResponse=false;
+      if(trigger.shape==='sphere'){
+        const columns=[0,4,8].map(k=>matrix.slice(k,k+3));
+        const scale=Math.sqrt(Math.max(...columns.map(a=>columns.reduce((sum,b)=>sum+Math.abs(a.reduce((dot,v,k)=>dot+v*b[k],0)),0))));
+        body.addShape(new C.Sphere(Math.max(...trigger.size)*scale/2));
+      }else if(trigger.shape==='capsule'){
+        const source=world.capsuleShape(trigger.size),vertices=source.vertices.map(vertex=>new C.Vec3(...H.vector(matrix,vertex.toArray())));
+        body.addShape(new C.ConvexPolyhedron(vertices,source.faces.map(face=>face.slice())));
+      }else{
+        const box=new C.Box(new C.Vec3(...trigger.size.map(n=>n/2))).convexPolyhedronRepresentation;
+        const vertices=box.vertices.map(vertex=>new C.Vec3(...H.vector(matrix,vertex.toArray())));
+        body.addShape(new C.ConvexPolyhedron(vertices,box.faces.map(face=>face.slice())));
+      }
+      return body;
+    }
+    function volumeOverlaps(sensor,target){
+      if(sensor.position.distanceTo(target.position)>sensor.boundingRadius+target.boundingRadius)return false;
+      if(!triggerNarrowphase)triggerNarrowphase=new world.C.Narrowphase(world.raw);
+      try{
+        triggerNarrowphase.getContacts([sensor],[target],world.raw,triggerContacts,[],triggerFriction,[]);
+        return triggerContacts.length>0;
+      }finally{
+        triggerContacts.length=0;triggerFriction.length=0;
+        triggerNarrowphase.result=triggerContacts;triggerNarrowphase.frictionResult=triggerFriction;
+        triggerNarrowphase.contactPointPool=[];triggerNarrowphase.frictionEquationPool=[];triggerNarrowphase.currentContactMaterial=null;
+      }
+    }
+    function filterAllows(source,target){
+      const a=bodyInfo.get(source),b=bodyInfo.get(target);
+      const groupA=a?.spec.collisionGroup??1,maskA=a?.body.collisionFilterMask??a?.spec.collisionMask??-1;
+      const groupB=b?.spec.collisionGroup??1,maskB=b?.body.collisionFilterMask??b?.spec.collisionMask??-1;
+      return (groupA&maskB)!==0&&(groupB&maskA)!==0;
     }
     function sensedPairs(){
       const values=matrices(),triggerPairs=[],contactPairs=[],seen=new Set();
       for(const source of authored){
         const trigger=source.components?.trigger;if(!trigger||!active(source.id))continue;
-        const inverse=H.inverse(values.get(source.id));
+        const matrix=values.get(source.id),sensor=world?triggerBody(trigger,matrix):null;
         for(const other of authored){
-          if(other.id===source.id||!active(other.id))continue;
-          const body=bodyInfo.get(other.id)?.body,point=body?body.position.toArray():H.position(values.get(other.id));
-          const local=H.point(inverse,point).map((n,i)=>n-trigger.offset[i]);
-          if(trigger.shape==='sphere'?Math.hypot(...local)<=Math.max(...trigger.size)/2:local.every((n,i)=>Math.abs(n)<=trigger.size[i]/2))triggerPairs.push({source:registry.reference(source.id),other:registry.reference(other.id)});
+          if(other.id===source.id||!active(other.id)||!filterAllows(source.id,other.id))continue;
+          const body=bodyInfo.get(other.id)?.body;
+          // Controller behavior deliberately keeps its historical center-point
+          // rule. Other physical actors use their full Cannon collision volume;
+          // render-only actors retain point sensing because they have no body.
+          const point=other.id===actor?.id||!body;
+          const overlaps=point?pointInTrigger(trigger,matrix,other.id===actor?.id&&body?body.position.toArray():H.position(values.get(other.id))):volumeOverlaps(sensor,body);
+          if(overlaps)triggerPairs.push({source:registry.reference(source.id),other:registry.reference(other.id)});
         }
       }
       const byBody=new Map([...bodyInfo].map(([id,value])=>[value.body,id]));
       if(world)for(const contact of world.raw.contacts){
         const a=byBody.get(contact.bi),b=byBody.get(contact.bj);
-        if(!a||!b||!active(a)||!active(b)||!contact.bi.collisionFilterMask||!contact.bj.collisionFilterMask)continue;
+        if(!a||!b||!active(a)||!active(b)||!filterAllows(a,b))continue;
         const ids=[a,b].sort(),key=JSON.stringify(ids);if(seen.has(key))continue;seen.add(key);
         const source=registry.reference(ids[0]),other=registry.reference(ids[1]);
         contactPairs.push({source,other},{source:other,other:source});
@@ -531,9 +675,17 @@
       if(mode!=='play'||portal){behavior.cancelAll();return;}
       behavior.tick(dt,()=>{
         const inside=sensedTriggers(),contacts=new Set();
+        const bodyIDs=new Map([...bodyInfo].map(([id,info])=>[info.body,id]));
         if(world)for(const contact of world.raw.contacts){
           const other=contact.bi===playerBody?contact.bj:contact.bj===playerBody?contact.bi:null;
-          if(other?.collisionFilterMask&&playerBody?.collisionFilterMask){contacts.add(actor.id);for(const [id,info] of bodyInfo)if(info.body===other&&active(id))contacts.add(id);}
+          if(other===world.raw.bodies[0]){
+            const info=bodyInfo.get(actor.id),ground=world.raw.bodies[0];
+            const group=info?.spec.collisionGroup??1,mask=info?.body.collisionFilterMask??info?.spec.collisionMask??-1;
+            if((group&(ground.collisionFilterMask??-1))!==0&&((ground.collisionFilterGroup??1)&mask)!==0)contacts.add(actor.id);
+            continue;
+          }
+          const otherID=bodyIDs.get(other);
+          if(otherID&&filterAllows(actor.id,otherID)){contacts.add(actor.id);if(active(otherID))contacts.add(otherID);}
         }
         const count=interactions;interactions=0;
         return {triggers:inside,contacts,interactions:count,...(lifecycle?sensedPairs():{})};
@@ -588,16 +740,16 @@
     function interact(dt){try{return interactStep(dt);}finally{invalidateMatrices();}}
     function interactStep(dt) {
       const current=syncObjects();
-      if(rule==='custom'||!actor){playTime+=dt;return;}
+      if(modePreset.objective==='logic'||!actor){playTime+=dt;return;}
       let atGate = false;
       for (const o of triggers) {
         if(!active(o.id))continue;
         let x = o.x, y = o.y, z = o.z;
-        if (o.type === 'hazard' && rule === 'survive') {
+        if (globalThis.VibeComponents.objectHasRole(o,'hazard') && modePreset.hazardMotion === 'pursue') {
           const hazard = poses.get(o.id);
           const dx = pos[0] - hazard.p[0], dz = pos[2] - hazard.p[2];
           const distance = Math.hypot(dx, dz);
-          const step = Math.min(distance, dt * Math.min(2, Math.max(0.45, scene.speed * 0.46)));
+          const step = Math.min(distance, dt * Math.min(modePreset.hazardMaxSpeed, Math.max(modePreset.hazardMinSpeed, scene.speed * modePreset.hazardSpeedScale)));
           if (distance > 0.001) { hazard.p[0] += dx / distance * step; hazard.p[2] += dz / distance * step; }
           hazard.q = quaternion(playTime + dt);
           [x, y, z] = hazard.p;
@@ -611,18 +763,24 @@
           distance=Math.hypot(local[0],local[2]);altitude=local[1];objectScale=1;
           actorScale=actor.scale*Math.max(...H.lengths(inverse));
         }
-        if (o.type === 'hazard' && distance < 0.64 * objectScale + 0.2 * actorScale &&
-            altitude < 0.61 * objectScale && altitude > -actorScale) {
-          if (rule === 'survive') { mode = 'lost'; message = '가시에 닿았습니다. R로 다시 시작하세요.'; return; }
+        const hazardSensor=globalThis.VibeComponents.profileForRole(o,'hazard')?.sensor;
+        if (hazardSensor && globalThis.VibeComponents.objectHasRole(o,'hazard') &&
+            distance < hazardSensor.objectRadius * objectScale + hazardSensor.actorRadius * actorScale &&
+            altitude < hazardSensor.maxAltitudeObjectScale * objectScale + hazardSensor.maxAltitudeOffset &&
+            altitude > hazardSensor.minAltitudeActorScale * actorScale) {
+          if (modePreset.hazardContact === 'lost') { mode = 'lost'; message = '가시에 닿았습니다. R로 다시 시작하세요.'; return; }
           respawn(); atGate = false; message = '가시에 닿아 출발점으로 돌아왔습니다.'; break;
         }
-        if (o.type === 'crystal' && !hidden.has(o.id) && distance < 0.55 * objectScale + 0.37 * actorScale &&
-            altitude < 1.04 * objectScale + 0.38 && altitude > -1.42 * actorScale) {
+        const collectibleSensor=globalThis.VibeComponents.profileForRole(o,'collectible')?.sensor;
+        if (collectibleSensor && globalThis.VibeComponents.objectHasRole(o,'collectible') && !hidden.has(o.id) &&
+            distance < collectibleSensor.objectRadius * objectScale + collectibleSensor.actorRadius * actorScale &&
+            altitude < collectibleSensor.maxAltitudeObjectScale * objectScale + collectibleSensor.maxAltitudeOffset &&
+            altitude > collectibleSensor.minAltitudeActorScale * actorScale) {
           hidden.add(o.id);
           if(lifecycle)collectedCount=Math.min(256,collectedCount+1);
-          if (rule === 'collect') message = (lifecycle?collectedCount:hidden.size) >= scene.goal ? '관문이 열렸습니다.' : '수정을 모았습니다.';
+          if (modePreset.gatePolicy === 'afterGoal') message = (lifecycle?collectedCount:hidden.size) >= scene.goal ? '관문이 열렸습니다.' : '수정을 모았습니다.';
         }
-        if (o.type === 'gate') {
+        if (globalThis.VibeComponents.objectHasRole(o,'exit')) {
           if (!insideGate(o,...pos,current.get(o.id))) {
             blockedGates.delete(o.id);
           } else if (!blockedGates.has(o.id)) {
@@ -635,9 +793,9 @@
           }
         }
       }
-      if (atGate && (rule === 'race' || (rule === 'collect' && (lifecycle?collectedCount:hidden.size) >= scene.goal))) {
+      if (atGate && (modePreset.gatePolicy === 'always' || (modePreset.gatePolicy === 'afterGoal' && (lifecycle?collectedCount:hidden.size) >= scene.goal))) {
         mode = 'won'; message = '관문에 도착했습니다!';
-      } else if (rule === 'collect') {
+      } else if (modePreset.gatePolicy === 'afterGoal') {
         if (atGate && !gateHint) message = '수정 ' + (scene.goal - (lifecycle?collectedCount:hidden.size)) + '개를 더 모으세요.';
         gateHint = atGate;
       }
@@ -649,9 +807,10 @@
       const radius = Math.min(0.55, 0.24 * actor.scale);
       for (const o of props) {
         if(!active(o.id))continue;
+        const profile=globalThis.VibeComponents.actorProfile(o.type);
         if (pos[1] + 0.1 >= o.y + 1.08 * o.scale || pos[1] + 1.13 * actor.scale < o.y) continue;
-        if (o.type === 'platform' && pos[1] >= o.y + 0.99 * o.scale - 0.04) continue;
-        const obstacle = o.type === 'rock' ? 0.62 : defaultProps.get(o.type)[0];
+        if (profile?.legacyFloorTop && pos[1] >= o.y + profile.legacyFloorTop * o.scale - 0.04) continue;
+        const obstacle = profile?.legacyBlockRadius||0;
         if (Math.hypot(x - o.x, z - o.z) < obstacle * o.scale + radius) return false;
       }
       return true;
@@ -664,9 +823,10 @@
       if (canMove(pos[0], pos[2] + dz * stride)) pos[2] += dz * stride;
       let floor = 0;
       for (const o of props) {
-        const radius = o.type === 'platform' ? 1.05 : o.type === 'rock' ? 0.6 : 0;
+        const profile=globalThis.VibeComponents.actorProfile(o.type);
+        const radius=profile?.legacyFloorRadius||0;
         if (!radius || Math.hypot(pos[0] - o.x, pos[2] - o.z) > radius * o.scale + 0.16 * actor.scale) continue;
-        const top = o.y + defaultProps.get(o.type)[1] * o.scale;
+        const top = o.y + profile.defaultCollider.size[1] * o.scale;
         if (pos[1] >= top - 0.06) floor = Math.max(floor, top);
       }
       airSpeed -= 15.5 * dt;
@@ -720,11 +880,11 @@
 
     function advance(elapsed) {
       if (disposed || !started || paused || mode !== 'play' || portal || !Number.isFinite(elapsed) || elapsed <= 0) return;
-      if (rule !== 'collect'&&rule!=='custom') {
+      if (modePreset.countdown) {
         timer = Math.max(0, timer - elapsed);
         if (timer <= 0) {
-          mode = rule === 'survive' ? 'won' : 'lost';
-          message = rule === 'survive' ? '끝까지 살아남았습니다!' : '시간이 끝났습니다. R로 다시 시작하세요.';
+          mode = modePreset.timeoutOutcome;
+          message = modePreset.timeoutOutcome === 'won' ? '끝까지 살아남았습니다!' : '시간이 끝났습니다. R로 다시 시작하세요.';
           behavior?.cancelAll();return;
         }
       }
@@ -736,16 +896,19 @@
       }
     }
 
-    function snapshot() {
+    function snapshot(){return frameSnapshot(false);}
+    function preview(){return frameSnapshot(true);}
+    function frameSnapshot(pure) {
       if(disposed)throw new Error('종료한 실행 세계는 조회할 수 없습니다.');
-      const values=matrices();
+      const values=pure?calculateMatrices():matrices();
       const logic=behavior?.snapshot(),hiddenIDs=new Set(hidden);
       for(const [id,visible] of Object.entries(logic?.visible||{}))if(!visible&&(!lifecycle||originalByID.has(id)))hiddenIDs.add(id);
       if(lifecycle)for(const o of authored)if(!active(o.id))hiddenIDs.add(o.id);
-      if(actor)cameraFocus=H.position(values.get(actor.id));
-      const camera=lifecycle?{controller:actor?registry.reference(actor.id):null,focus:cameraFocus.slice()}:null;
+      const focus=actor?H.position(values.get(actor.id)):cameraFocus.slice();
+      if(!pure&&actor)cameraFocus=focus;
+      const camera=lifecycle?{controller:actor?registry.reference(actor.id):null,focus:focus.slice()}:null;
       const runtimeVisit=lifecycle?{registry:registry.snapshot(),placements:lifecycle.placements(authored),camera,collected:collectedCount}:null;
-      const remaining=['collect','custom'].includes(rule)?null:Math.ceil(timer);
+      const remaining=modePreset.countdown?Math.ceil(timer):null;
       return {
         playTime:Math.round(visitTime*1e9)/1e9,
         status:{mode, collected:lifecycle?collectedCount:hidden.size, goal:scene.goal, remaining, message},
@@ -756,7 +919,7 @@
         hidden:Array.from(hiddenIDs),
         ...(lifecycle?{registry:runtimeVisit.registry,camera}:{}),
         ...(logic?{logic}:{}),
-        ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:remaining===null?null:timer,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
+        ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:modePreset.countdown?timer:null,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
       };
     }
     function dispose(){if(disposed)return;behavior?.cancelAll();world?.dispose();disposed=true;ready=false;}
@@ -800,6 +963,103 @@
         :schema.logic(logic,source.objects,projectFunctions,{projectVersion:Math.max(12,source.version)});
       return checked.rules[0].actions;
     }
+    function guard(fn){return function(...args){if(privateReady)cpFail('비공개 후보는 소비한 뒤 실행하세요.');if(capturing)cpFail('캡처 도중 세계를 변경할 수 없습니다.');operationDepth++;try{return fn(...args);}finally{operationDepth--;}};}
+    function checkCheckpointInput(value){
+      if(disposed)cpFail('폐기한 입력 후보입니다.');cpFields(value,['keys','jump','interact','paused','blocked']);
+      const expected=[...new Set(cpKeys(value.keys,false))];cpCount(value.jump);cpCount(value.interact);cpBool(value.paused);cpBool(value.blocked);
+      if(!cpSame([...keys],expected)||lastJump!==value.jump||lastInteract!==value.interact||paused!==value.paused||(value.blocked&&(jumpPending||interactions!==0)))cpFail('UI와 세계가 수락한 입력이 다릅니다.');
+      return true;
+    }
+    function captureCheckpoint(options){
+      if(!lifecycle||!behavior||!world||disposed||privateReady||!ready||mutating||physicsStepping||operationDepth||capturing||portal!==null)cpFail('확정된 비공개 전환 없는 실행 세계가 필요합니다.');
+      cpFields(options,['contentHash','catalogHash'],['budget']);cpHash(options.contentHash);cpHash(options.catalogHash);const codec=globalThis.VibeCheckpointCodec;if(!codec)cpFail('자료 codec이 필요합니다.');
+      const history=generationOrigins();if(!history.complete||history.initialNextGeneration!==1||history.omittedFromGeneration!==null)cpFail('완전한 최초 생성 이력이 필요합니다.');
+      const registration=registry.snapshot(),witnesses=new Map(history.generations.map(v=>[v.generation,v]));
+      capturing=true;
+      try{return codec.transaction(options.budget,()=>{
+        const value={version:1,sourceSession:registration.session,levelId:registration.levelId,started,mode,timer,playTime,visitTime,message,gateHint,hidden:[...hidden],collectedCount,blockedGates:[...blockedGates],portal:null,
+          placements:lifecycle.placements(authored),rawPortals:authored.filter(o=>{const r=registry.resolve(registry.reference(o.id));return globalThis.VibeComponents.objectHasRole(o,'exit')&&r.generation>0&&witnesses.get(r.generation)?.kind==='raw';}).map(o=>({actorId:o.id,portal:Object.hasOwn(o,'portal')?cpCopy(o.portal):null})),
+          sceneCache:scene.objects.map(o=>({id:o.id,position:[o.x,o.y,o.z],scale:o.scale})),bases:[...bases].map(([id,matrix])=>({id,matrix:matrix.slice()})),poses:[...poses].map(([id,pose])=>({id,p:pose.p.slice(),q:pose.q.slice()})),
+          controller:actor?registry.reference(actor.id):null,initialFacing,facing,stepTime,position:pos.slice(),playerOffset:playerOffset.slice(),height,speed,grounded,airSpeed,cameraFocus:cameraFocus.slice(),input:{keys:[...keys],lastJump,lastInteract,jumpPending,interactions,paused},
+          bodyInfo:[...bodyInfo].map(([actorId,info])=>({actorId,base:info.base.slice(),localOffset:info.localOffset.slice(),half:[info.half.x,info.half.y,info.half.z]})),
+          rigid:rigid.map(info=>({actorId:info.id,center:[info.center.x,info.center.y,info.center.z],offset:info.offset.toArray()})),attached:attached.map(info=>info.id),extent:{rx:extent.rx,rz:extent.rz},extentBasis:cpCopy(extentBasis)};
+        validateStoredScalars(value);
+        return {identityLevel:{levelId:registration.levelId,catalogHash:options.catalogHash,registry:registration,history:cpCopy(history)},
+          simulation:codec.encode(value,{budget:options.budget,maxBytes:2*1024*1024}),
+          physics:world.captureCheckpoint({bodies:[...bodyInfo].map(([id,info])=>({body:info.body,ref:registry.reference(id)})),budget:options.budget}),
+          behavior:behavior.captureCheckpoint({contentHash:options.contentHash,catalogHash:options.catalogHash,budget:options.budget})};
+      });}finally{capturing=false;}
+    }
+    function validateStoredScalars(value){
+      cpFields(value,checkpointFields);if(value.version!==1)cpFail('세계 형식을 확인하세요.');cpID(value.sourceSession);cpID(value.levelId);
+      cpBool(value.started);cpBool(value.gateHint);cpBool(value.grounded);if(!['play','won','lost'].includes(value.mode)||value.portal!==null)cpFail('확정된 게임 모드를 확인하세요.');
+      for(const key of ['timer','playTime','visitTime','stepTime','height','speed'])cpNumber(value[key],0);for(const key of ['initialFacing','facing','airSpeed'])cpNumber(value[key]);
+      if(typeof value.message!=='string'||Array.from(value.message).length>240)cpFail('게임 메시지 한도를 확인하세요.');cpCount(value.collectedCount,256);
+      cpFields(value.input,['keys','lastJump','lastInteract','jumpPending','interactions','paused']);cpKeys(value.input.keys);cpCount(value.input.lastJump);cpCount(value.input.lastInteract);cpCount(value.input.interactions);cpBool(value.input.jumpPending);cpBool(value.input.paused);
+      for(const key of ['position','playerOffset','cameraFocus'])cpVector(value[key]);cpFields(value.extent,['rx','rz']);cpNumber(value.extent.rx,11);cpNumber(value.extent.rz,8.5);
+    }
+    function hydrateCheckpoint(value,options){
+      validateStoredScalars(value);const identity=options.identity,current=registry.snapshot();
+      if(value.sourceSession!==identity.sourceSession||value.levelId!==current.levelId||current.session!==context.config.session||identity.projection.sourceSession!==current.session||identity.projection.contentHash!==options.contentHash)cpFail('원본/대상 실행의 연결이 다릅니다.');
+      const sourceLevel=identity.projection.levels.find(v=>v.levelId===current.levelId);if(!sourceLevel||sourceLevel.catalogHash!==options.catalogHash||!cpSame(sourceLevel.registry,current))cpFail('등록부와 identity 원본이 다릅니다.');
+      const actorIDs=current.actors.map(v=>v.id),records=new Map(current.actors.map(v=>[v.id,v]));
+      function entries(values,fields,key='id',ordered=false,expected=actorIDs){
+        const map=new Map();for(const entry of cpList(values)){cpFields(entry,fields);const id=cpID(entry[key]);if(!records.has(id)||map.has(id))cpFail('목록 액터가 없거나 중복됩니다.');map.set(id,entry);}
+        if(expected&&(map.size!==expected.length||expected.some((id,i)=>!map.has(id)||ordered&&values[i][key]!==id)))cpFail('목록과 실제 액터 구성이 다릅니다.');return map;
+      }
+      const cached=entries(value.sceneCache,['id','position','scale'],'id',true);for(const entry of cached.values()){cpVector(entry.position);cpNumber(entry.scale,Number.MIN_VALUE);}
+      const savedBases=entries(value.bases,['id','matrix']);bases=new Map([...savedBases].map(([id,entry])=>[id,cpMatrix(entry.matrix)]));
+      const descriptors=new Map();for(const record of current.actors){const descriptor=bodyDescriptor(originalByID.get(record.id),record);if(descriptor)descriptors.set(record.id,descriptor);}
+      const poseIDs=actorIDs.filter(id=>{const d=descriptors.get(id),o=originalByID.get(id);return d&&(d.isController||d.spec.kind==='dynamic')||modePreset.hazardMotion==='pursue'&&globalThis.VibeComponents.objectHasRole(o,'hazard');});
+      const savedPoses=entries(value.poses,['id','p','q'],'id',false,poseIDs);poses.clear();for(const [id,entry]of savedPoses)poses.set(id,{id,p:cpVector(entry.p),q:cpQuaternion(entry.q)});
+      scene.objects=authored.map(o=>{const entry=cached.get(o.id);return {...o,x:entry.position[0],y:entry.position[1],z:entry.position[2],scale:entry.scale};});
+      props=scene.objects.filter(o=>!controlled(o)&&(defaultProps.has(o.type)||o.components?.collider));triggers=scene.objects.filter(o=>['collectible','hazard','exit'].some(role=>globalThis.VibeComponents.objectHasRole(o,role)));actor=scene.objects.find(o=>controlled(o)&&active(o.id));
+      const remapped=value.controller===null?null:identity.remapReference(value.controller);if((actor?.id||null)!==(remapped?.actorId||null)||remapped&&!registry.isActive(remapped))cpFail('현재 controller가 다릅니다.');
+      function setIDs(values,set,role){set.clear();for(const id of cpList(values)){cpID(id);if(!globalThis.VibeComponents.objectHasRole(originalByID.get(id),role)||set.has(id))cpFail('숨김/관문 목록이 다릅니다.');set.add(id);}}
+      setIDs(value.hidden,hidden,'collectible');setIDs(value.blockedGates,blockedGates,'exit');if(hidden.size>value.collectedCount)cpFail('누적 수집 점수보다 숨김 수정이 많습니다.');
+      started=value.started;mode=value.mode;timer=value.timer;playTime=value.playTime;visitTime=value.visitTime;message=value.message;gateHint=value.gateHint;collectedCount=value.collectedCount;portal=null;
+      initialFacing=value.initialFacing;facing=value.facing;stepTime=value.stepTime;playerOffset=cpVector(value.playerOffset);height=value.height;speed=value.speed;grounded=value.grounded;airSpeed=value.airSpeed;cameraFocus=cpVector(value.cameraFocus);
+      keys=new Set(value.input.keys);lastJump=value.input.lastJump;lastInteract=value.input.lastInteract;jumpPending=value.input.jumpPending;interactions=value.input.interactions;paused=value.input.paused;
+      extentBasis=prepareExtentBasis(value.extentBasis,identity);const derived=globalThis.VibeEngine.bounds({objects:extentBasis.map(entry=>({id:entry.ref.actorId,...(entry.parentRef?{parentId:entry.parentRef.actorId}:{}),x:entry.position[0],y:entry.position[1],z:entry.position[2],rotation:entry.rotation,scale:entry.scale,scale3:entry.scale3}))});
+      if(!cpSame(derived,extent))cpFail('방문 생성 당시 지형 경계가 다릅니다.');
+      const bodyValues=entries(value.bodyInfo,['actorId','base','localOffset','half'],'actorId',false,[...descriptors.keys()]),bindings=[];
+      bodyInfo=new Map();for(const [id,entry]of bodyValues){const d=descriptors.get(id),base=cpMatrix(entry.base);if(!cpSame(cpVector(entry.localOffset),d.localOffset)||!cpSame(cpVector(entry.half),d.half))cpFail('충돌체 원본 크기/offset이 다릅니다.');const half={x:d.half[0],y:d.half[1],z:d.half[2]};bodyInfo.set(id,{id,body:null,base,localOffset:d.localOffset.slice(),spec:d.spec,half});bindings.push({ref:registry.reference(id),spec:d.spec,half,shapeMatrix:base,fixedRotation:d.isController,attachedExpected:active(id)});}
+      const physical=globalThis.VibePhysics.prepareCheckpoint({checkpoint:options.physics,gravity:scene.physics?.gravity??9.81,extent,bindings,actors:registry,identity,budget:options.budget});world=physical.world;
+      for(const [id,info]of bodyInfo){info.body=physical.bodyByActorID.get(id);if(!info.body)cpFail('준비한 충돌체가 없습니다.');}
+      const rigidIDs=[...descriptors].filter(([,d])=>!d.isController&&d.spec.kind==='dynamic').map(([id])=>id),rigidValues=entries(value.rigid,['actorId','center','offset'],'actorId',false,rigidIDs);
+      rigid=[...rigidValues].map(([id,entry])=>{const c=cpVector(entry.center),v=new world.C.Vec3();v.set(...cpVector(entry.offset));return {id,pose:poses.get(id),body:bodyInfo.get(id).body,center:{x:c[0],y:c[1],z:c[2]},offset:v,rotated:new world.C.Vec3()};});
+      const attachedIDs=[...descriptors].filter(([,d])=>!d.isController&&d.spec.kind!=='dynamic').map(([id])=>id),seen=new Set();attached=cpList(value.attached).map(id=>{cpID(id);if(!attachedIDs.includes(id)||seen.has(id))cpFail('부착 충돌체 목록이 다릅니다.');seen.add(id);return bodyInfo.get(id);});if(seen.size!==attachedIDs.length)cpFail('부착 충돌체가 누락되었습니다.');
+      if(actor){player=poses.get(actor.id);pos=player.p;playerBody=bodyInfo.get(actor.id).body;if(!cpSame(pos,value.position)||!cpSame(playerOffset,H.vector(bodyInfo.get(actor.id).base,bodyInfo.get(actor.id).localOffset))||!Object.is(height,.6*actor.scale)||!Object.is(speed,actor.components?.controller?.speed??scene.speed))cpFail('controller 원본/위치 alias가 다릅니다.');}
+      else{player=null;playerBody=null;pos=cpVector(value.position);if(jumpPending||interactions!==0)cpFail('controller 없는 입력 상태입니다.');}
+      invalidateMatrices();
+      behavior=globalThis.VibeBehavior.prepareCheckpoint({scene:source,perform:action=>perform(action),projectFunctions,readProperty,transforms:{read:readTransform,validate:validateTransform},lifecycle:adapter,programs:lifecycle.programs,uiActions:options.uiActions,checkpoint:options.behavior,identity,declarations:options.declarations,contentHash:options.contentHash,catalogHash:options.catalogHash,budget:options.budget,queryPhysics,queryShapeOverlap});
+      if(!options.history||options.history.session!==identity.sourceSession||options.history.levelId!==current.levelId||options.history.nextGeneration!==current.nextGeneration)cpFail('활성 방문의 생성 이력이 다릅니다.');
+      const history=cpCopy(options.history);history.session=current.session;
+      globalThis.VibeSimulationLifecycle.finishCheckpoint(lifecycle,{history,instances:behavior.snapshot().instances||[]});generationHistory=lifecycle.generationHistory;
+      const finished=new Map(lifecycle.objects.map(o=>[o.id,o]));for(const list of [authored,scene.objects])for(const object of list){const next=finished.get(object.id);if(Object.hasOwn(next,'portal'))object.portal=cpCopy(next.portal);else delete object.portal;}
+      for(const [id,values]of Object.entries(behavior.state.transforms)){const object=originalByID.get(id);if(!object||values.position&&!cpSame(values.position,[object.x,object.y,object.z])||values.rotation&&!cpSame(values.rotation,object.rotation||[0,0,0]))cpFail('행동과 실제 배치 변환이 다릅니다.');}
+      for(const id of Object.keys(behavior.state.collision))if(!bodyInfo.has(id))cpFail('행동 충돌 대상에 물리 본체가 없습니다.');
+      for(const [id,info]of bodyInfo){const enabled=behavior.state.collision[id],expectedMask=enabled===false?0:info.spec.collisionMask??-1;
+        if(info.body.collisionFilterGroup!==(info.spec.collisionGroup??1)||info.body.collisionFilterMask!==expectedMask)cpFail('행동과 실제 충돌 그룹·마스크가 다릅니다.');}
+      lifecycle.checkDraw(registry,hidden,behavior.state.visible);checkPlannedFrame(behavior.snapshot(),current,authored,calculateMatrices(),poses,actor?registry.resolve(registry.reference(actor.id)):null);
+    }
+    function prepareExtentBasis(input,identity){
+      const list=cpList(input),seen=new Map(),seeds=new Map(lifecycle.config.actors.map(v=>[v.id,v]));
+      for(const entry of list){
+        cpFields(entry,['ref','parentRef','position','rotation','scale','scale3']);const ref=entry.ref;
+        if(!ref||ref.session!==identity.sourceSession||ref.levelId!==lifecycle.config.levelId||seen.has(ref.actorId)||!['live','dead'].includes(identity.classifyReference(ref)))cpFail('초기 경계 액터 출처가 다릅니다.');
+        cpCount(ref.generation,Number.MAX_SAFE_INTEGER-1);
+        const position=cpVector(entry.position,3,-64,64),rotation=cpVector(entry.rotation,3,-360,360),scale=cpNumber(entry.scale,.2,4),scale3=cpVector(entry.scale3,3,.05,20);
+        if(entry.parentRef===null&&(position[1]<0||position[1]>12))cpFail('초기 루트의 높이 범위를 확인하세요.');
+        let parent=null;if(entry.parentRef!==null){parent=entry.parentRef;cpCount(parent.generation,Number.MAX_SAFE_INTEGER-1);if(parent.session!==ref.session||parent.levelId!==ref.levelId||!['live','dead'].includes(identity.classifyReference(parent)))cpFail('초기 경계 부모 출처가 다릅니다.');}
+        if(ref.generation===0){if((seeds.get(ref.actorId)?.parentId||null)!==(parent?.actorId||null)||parent&&parent.generation!==0)cpFail('제작 액터의 초기 부모가 다릅니다.');}
+        else{const witness=identity.lookupGeneration(ref.levelId,ref.generation),ordinal=Number.parseInt(ref.actorId.slice(ref.actorId.lastIndexOf('_')+1),36),node=witness?.nodes[ordinal];if(!node)cpFail('초기 생성 노드가 없습니다.');if(ordinal){if(!parent||parent.generation!==ref.generation||parent.actorId!=='rt_'+ref.generation.toString(36)+'_'+node.parentIndex.toString(36))cpFail('생성 자식의 초기 부모가 다릅니다.');}else if(parent&&parent.generation>=ref.generation)cpFail('생성 루트의 초기 부모 세대가 다릅니다.');}
+        seen.set(ref.actorId,{ref:identity.remapReference(ref),parentRef:parent?identity.remapReference(parent):null,position,rotation,scale,scale3});
+      }
+      const visiting=new Set(),depths=new Map();function depth(entry){const id=entry.ref.actorId;if(depths.has(id))return depths.get(id);if(visiting.has(id))cpFail('초기 부모가 순환합니다.');visiting.add(id);let result=1;if(entry.parentRef){const parent=seen.get(entry.parentRef.actorId);if(!parent||!cpSame(parent.ref,entry.parentRef))cpFail('초기 경계 부모가 없습니다.');result+=depth(parent);}visiting.delete(id);if(result>32)cpFail('초기 경계 깊이를 초과했습니다.');depths.set(id,result);return result;}for(const entry of seen.values())depth(entry);return [...seen.values()];
+    }
+
+    if(restored){try{hydrateCheckpoint(restored.data,restored.options);}catch(error){dispose();throw error;}}
     ready=true;
     try{
     if(preparedBehavior){
@@ -812,14 +1072,16 @@
       if(lifecycle?.programs!==undefined)checkPlannedFrame(behavior.snapshot(),registry.snapshot(),authored,matrices(),poses,actor?registry.resolve(registry.reference(actor.id)):null);
       behavior.restore();
     }
-    if(!execution.deferStart)start();
+    if(!restored&&!execution.deferStart)start();
     }catch(error){dispose();throw error;}
-    return {input, advance, snapshot, start, isStarted:()=>started, dispatch, validateActions, bindUIActions, executionOrigins, dispose,...(lifecycle?{
-      spawn,destroy,setActive,dispose,generationOrigins,reference:adapter.reference,exists:adapter.exists,isActive:adapter.isActive,resolve:adapter.resolve,
-      readProperty(property,ref){const record=adapter.resolve(ref);if(!record)throw new Error('속성 대상을 찾을 수 없습니다.');return readProperty(property,record.id);},
-      visitSnapshot(){const frame=snapshot();return {hidden:[...hidden],remaining:['collect','custom'].includes(rule)?null:timer,...(frame.logic?{logic:frame.logic}:{}),lifecycle:{registry:frame.registry,placements:lifecycle.placements(authored),camera:frame.camera,collected:collectedCount}};}
+    const api={input:guard(input),advance:guard(advance),snapshot:guard(snapshot),preview,start:guard(start),isStarted:()=>started,dispatch:guard(dispatch),validateActions,bindUIActions:guard(bindUIActions),executionOrigins,dispose:guard(dispose),captureCheckpoint,checkCheckpointInput,checkpointInputBaseline:()=>({jump:lastJump,interact:lastInteract}),...(lifecycle?{
+      spawn:guard(spawn),destroy:guard(destroy),setActive:guard(setActive),generationOrigins,reference:adapter.reference,exists:adapter.exists,isActive:adapter.isActive,resolve:adapter.resolve,
+      readProperty:guard(function(property,ref){const record=adapter.resolve(ref);if(!record)throw new Error('속성 대상을 찾을 수 없습니다.');return readProperty(property,record.id);}),
+      visitSnapshot:guard(function(){const frame=snapshot();return {hidden:[...hidden],remaining:modePreset.countdown?timer:null,...(frame.logic?{logic:frame.logic}:{}),lifecycle:{registry:frame.registry,placements:lifecycle.placements(authored),camera:frame.camera,collected:collectedCount}};})
     }:{})};
+    checkpointWorlds.set(api,{live:()=>!disposed,private:()=>privateReady,activate:()=>{if(disposed||!privateReady)cpFail('활성화할 비공개 세계가 없습니다.');privateReady=false;},dispose});
+    return api;
   }
 
-  globalThis.VibeSimulation = {create,generationOriginLimits};
+  globalThis.VibeSimulation = {create,generationOriginLimits,prepareCheckpoint,checkpointWorld,activateCheckpoint,disposeCheckpoint,isCheckpointWorld,validateCheckpointActions};
 })();

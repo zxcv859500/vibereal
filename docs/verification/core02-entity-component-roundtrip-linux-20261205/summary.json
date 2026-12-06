@@ -1,0 +1,48 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-02 generic entity component composition save/reopen and runtime parity",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "scope": [
+    "Construct a generic entity with render, dynamic collider, trigger, and controller components using non-default values.",
+    "Validate and serialize the format-5 project, reopen it through the Go project parser, and verify the entity type, component set, and selected component values survive.",
+    "Run the reopened component document through web/scene/components.js in Goja and compare normalized runtime output with the saved component map.",
+    "Run the existing built-in component catalog default contract in the same targeted test selection."
+  ],
+  "verification": [
+    {
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-core02-normal-cache GOTMPDIR=/dev/shm/vibereal-core02-normal-tmp TMPDIR=/dev/shm/vibereal-core02-normal-tmp go test -p 1 ./internal/studio -run '^(TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime|TestComponentCatalogDefaultsAreAcceptedByRuntime)$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 0.020,
+      "checks": {
+        "TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime": "PASS",
+        "TestComponentCatalogDefaultsAreAcceptedByRuntime": "PASS"
+      }
+    },
+    {
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-core02-race-cache GOTMPDIR=/dev/shm/vibereal-core02-race-tmp TMPDIR=/dev/shm/vibereal-core02-race-tmp go test -race -p 1 ./internal/studio -run '^(TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime|TestComponentCatalogDefaultsAreAcceptedByRuntime)$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 1.063,
+      "checks": {
+        "TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime": "PASS",
+        "TestComponentCatalogDefaultsAreAcceptedByRuntime": "PASS"
+      }
+    }
+  ],
+  "implementation_changes": [
+    "Added a Go contract test in internal/studio/properties_test.go. It covers generic-entity component composition, project save/reopen, and normalization parity with the JavaScript runtime validator; production runtime and native UI code were not changed."
+  ],
+  "test_development_notes": [
+    "The first test run rejected the fixture because sample() already had a player controller and the test appended a second controller. The fixture was corrected to convert the seeded object into one generic entity and place the composed components on it. The corrected test then passed in normal and race modes; this was a test setup issue, not a product failure."
+  ],
+  "limitations": [
+    "This verifies the existing four built-in component kinds and one composed custom entity configuration; it does not add a user-defined component type or fully generalize the legacy actor/mode rules.",
+    "Goja executes the JavaScript validator without building or interacting with native macOS/Windows forms. No real AI provider, IME, GPU, or target-device behavior was tested."
+  ],
+  "independent_review": false
+}

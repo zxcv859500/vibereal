@@ -1,0 +1,49 @@
+{
+  "date_utc": "2026-12-06",
+  "milestone": "QA-03 opt-in near-limit large-project round-trip stress",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head_before_evidence_commit": "e2d54e2c06d846e7fe65241a9f9defbf5d314c03",
+    "working_tree_dirty": true,
+    "test_file": "internal/studio/qa03_large_project_stress_test.go",
+    "test_file_sha256": "8c3c4ebd8bb4d6958dbe4dba4845fd2b80d9493aaf759d93562fd3e11ca1559b"
+  },
+  "environment": "Linux x86_64, go1.26.11",
+  "workload": {
+    "levels": 256,
+    "objects_per_level": 256,
+    "total_objects": 65536,
+    "serialized_bytes": 10363609,
+    "format": 17,
+    "round_trip_cycles": 3,
+    "operations": "Generate and validate the near-limit project, serialize it, write/read a temporary .vibe file, parse and validate it, and require byte-stable reserialization on every cycle."
+  },
+  "verification": [
+    {
+      "mode": "normal, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_LARGE_PROJECT=1 go test ./internal/studio -run '^TestQA03LargeProjectRoundTripStress$' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 8.369,
+      "test_logged_elapsed_seconds": 8.006
+    },
+    {
+      "mode": "race, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_LARGE_PROJECT=1 go test -race ./internal/studio -run '^TestQA03LargeProjectRoundTripStress$' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 72.938,
+      "test_logged_elapsed_seconds": 69.269
+    },
+    {
+      "mode": "default regression path",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^TestQA03LargeProjectRoundTripStress$' -count=1 -v",
+      "result": "PASS (test skipped as designed)",
+      "package_elapsed_seconds": 0.004
+    }
+  ],
+  "limitations": [
+    "This is a synthetic near-limit project exercised for only three Linux temporary-file round trips; it is not a long-duration soak or representative user-asset workload.",
+    "Corrupt asset recovery, GPU/device-loss, native GUI recovery, packaged-app restart, macOS/Windows filesystems, and target-device acceptance remain unverified and require their corresponding environments."
+  ],
+  "independent_review": false
+}

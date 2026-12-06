@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-06",
+  "milestone": "AI-05 playtest diagnosis and repair candidate API",
+  "status": "linux-server-and-browser-editor-path-implemented-and-target-verified; provider-and-platform-acceptance-pending",
+  "branch": "codex/linux-p0-p1-progress",
+  "base_commit": "e03265ca3f23b93997d8a27add7d06d27d392047",
+  "implementation": [
+    "Playtest report v2 persists the replay plan, exact per-step input, assertion expected/actual values, failure phase, and source-related behavior locations.",
+    "POST /api/playtest/repair verifies the report, current project SHA-256, stored plan and outcomes before requesting a bounded AI patch.",
+    "The candidate is validated in memory and the exact saved plan is rerun in an isolated enginechild; the original project is not mutated.",
+    "Repair results are stored with bounded metadata; candidate geometry is not persisted.",
+    "The browser editor can switch between scene authoring and playtest mode, display failure diagnosis/source paths, request a repair candidate, and review/apply its scene diff with the existing revision and storage-conflict checks."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/tmp go test ./internal/studio -run '^TestPlaytest|^TestPreparePlaytestSceneKeepsEmptyProjectFunctionLibrary$' -count=1",
+      "exit_code": 0,
+      "result": "PASS; package time 1.931s; includes actual isolated child execution, report persistence, failed assertion diagnosis, repair and same-plan retest, and mocked Ollama route."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/tmp go vet ./internal/studio",
+      "exit_code": 0,
+      "result": "PASS; no diagnostics."
+    },
+    {
+      "command": "node --check web/editor.js && node --test tests/ai-preview.test.cjs",
+      "exit_code": 0,
+      "result": "PASS; editor preview/repair integration tests 9/9."
+    },
+    {
+      "command": "npm test",
+      "exit_code": 1,
+      "result": "543/544 passed in 9.119s. The sole failure is tests/behavior.test.cjs:88-93, controller contact source includes ground and emits end when jumping away; assertion level:begin >= 1 fails. The same test failed when run alone. This milestone changes web/editor.js, editor.css, index.html, and tests/ai-preview.test.cjs, not the simulation or physics sources exercised by that test."
+    },
+    {
+      "command": "node --test --test-name-pattern='controller contact source includes ground and emits end when jumping away' tests/behavior.test.cjs",
+      "exit_code": 1,
+      "result": "Reproduced the same controller-ground contact failure by itself."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "PASS before commit."
+    },
+    {
+      "command": "node --test --test-name-pattern='controller contact source includes ground and emits end when jumping away' tests/behavior.test.cjs",
+      "exit_code": 0,
+      "result": "PASS after the PHYS-01 follow-up fix; 1/1."
+    },
+    {
+      "command": "npm test",
+      "exit_code": 0,
+      "result": "PASS after the PHYS-01 follow-up fix; 544/544, 9.954s."
+    }
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/playtest.go": "53646dfe584b98ed568f388e00a20674ac39be9523f58bf6a98ed4b6fa37afb1",
+    "build/workspaces/game-ui/internal/studio/playtest_repair.go": "49ee55bf6e1a0604c1e21d6f061c14da1e2eab63b04c4b9812f6c2d1339735f7",
+    "build/workspaces/game-ui/internal/studio/playtest_test.go": "0bf3e291beb4388f83887a9944257869a860162195799bbbf429f8e4099de165",
+    "build/workspaces/game-ui/internal/studio/server.go": "3c06e0aa1f72058b16b290e9cba02759e36c7c172aeb8f420a088364971b0923",
+    "build/workspaces/game-ui/web/editor.js": "ffd70b7d7a49f83f7ce8d27bc0fb237513d9d81d7b1efc055ce3e3d7484de998",
+    "build/workspaces/game-ui/web/editor.css": "3f74685e0d883fb8013a04a971c1e25410806cb396f56fbd661f7d8f064466e3",
+    "build/workspaces/game-ui/web/index.html": "feabd847ad43f15802613bd3ee1cfaac93b15a2fd2386565249fa65e6d5abfb9",
+    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "e464a9a5551ebf33df61df6460d5ae495688fde5b2a3f17948788518137d9110",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "04970856ae79bf03b8ed999b630ab48dfc49b64384f9735b22af761348dfe175"
+  },
+  "limitations": [
+    "The browser editor sends the current scene only; the API rejects UI-bearing projects that need additional project-level context.",
+    "Provider behavior used a mocked Ollama transport; no live OpenAI/Ollama request or credential was used.",
+    "macOS AppKit and Windows Win32 builds/GUI, packaged player and GPU/device acceptance require those platform toolchains and devices."
+  ],
+  "ci": "GitHub Actions and Docker were not used; the branch has [skip ci], so it has no Actions check result.",
+  "user_data": "Untracked PORTFOLIO.ko.md was left untouched and excluded.",
+  "backend_commit": "f9781b4558bb7578adb12a8b725ce11c9cea8e76",
+  "follow_up": {
+    "issue": "The first full Node run found a controller-ground contact event failure because the reserved ground body has no authored actor ID.",
+    "resolution": "Added ground contact handling with reciprocal collision group/mask checks; the controller source now receives contactBegin/contactEnd.",
+    "evidence": "verification/phys01-controller-ground-contact-linux-20261206/summary.json"
+  }
+}

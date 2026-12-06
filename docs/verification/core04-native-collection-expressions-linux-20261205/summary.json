@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 native collection expression editing",
+  "checkout": {
+    "head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "os": "Linux"
+  },
+  "implemented": [
+    "The shared expression catalog exposes length, primitive-array contains/sort, typed get, append/removeAt, and map hasKey/put/delete.",
+    "Native get returns primitive or nested array/map/record element values from a direct descriptor-backed collection variable. Composite results carry a synthesized version-1 descriptor and can only be assigned to an exactly matching typeSchema.",
+    "Native append/put accept values matching the same primitive leaf type, while append/removeAt and put/delete preserve their source collection descriptor. contains and sort also remain limited to primitive array leaves.",
+    "macOS and Windows editors expose nested get results for composite destinations while keeping mutation inputs within the Go/JavaScript runtime's primitive-leaf contract. Collection source operands remain direct variables; chained computed collection sources and nested descriptor authoring remain unsupported.",
+    "Collection expressions continue to promote logic to behavior format 8."
+  ],
+  "verification": [
+    {
+      "command": "python3 tests/native_collection_action_model.py",
+      "result": "PASS: 18 portable action-model checks, 42 production Windows collection-expression type checks, 13 editor source-wiring checks"
+    },
+    {
+      "command": "go test ./internal/studio -run 'Test(CollectionExpressionOperatorsAreAvailableToNativeEditors|BehaviorAICollectionSchemaAndRuntimeValidation|VersionEightForEachActionRequiresTypedSynchronousBindings|ActionWireBudgetCountsForEachBodiesBeforeDecode)$' -count=1",
+      "result": "PASS: all 4 targeted Go tests"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": {
+    "macos": "ExpressionEditor.m and BehaviorValidation.m were source-reviewed and wiring-checked but not compiled or exercised in AppKit; xcodebuild and xcrun are unavailable in this Linux environment.",
+    "windows": "The production portable expression validator compiled and passed on Linux; Win32 UI sources were not compiled or exercised because clang-cl and x86_64-w64-mingw32-g++ are unavailable.",
+    "scope": "Nested descriptor authoring, chained computed collection sources, composite collection mutation in the runtime, composite conditions/function signatures/state machines/nested actor remapping, and Mac/Windows GUI/GPU acceptance remain separate work."
+  },
+  "source_sha256": {
+    "build/workspaces/game-ui/native/desktop/macos/ExpressionEditor.m": "ce28642f02cc893405ca46cb71e9062ca7e0b27e349b36b1106ee076c7fd9bc8",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "fee73ea2ea0ee3d72039724975f4c393e8c01ac8a9d41ac9f14a3c21761eb967",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_value_core.inc": "4a7e1de1e43a784238d74b75424126af985d9d7b9fe8721db19535ee8a856b20",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_values.cpp": "e9c3ac17c933de66804687e82448677215625fba4d3879cf71788a3be8abd97e",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_validation.cpp": "25e5be616a2b62ae8e6594b33f67af4f4f5dc8596eb20427bea3de6517078c52",
+    "build/workspaces/game-ui/internal/studio/expressions.go": "a428ea8eedd69733f5206dc5b52639cddbd9757f870682fca9633dc252ffcea2",
+    "build/workspaces/game-ui/internal/studio/behavior_test.go": "30572104c511aaea754d9e5a80e8c75b31f5155edd21d9676621137aaac111ae",
+    "build/workspaces/game-ui/tests/native_collection_expression.cpp": "0ddd47a099feb6f07e0520b8597be7a777369bac0c7418b22b14801c7974c50c",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "cedc396daa99fb7569dc13ac29e46cd07abb9359ca37dba76ad84a02997a8fd9",
+    "build/workspaces/game-ui/tests/native_collection_action_model.cpp": "cf03a1d49140c68503a7a54b296924f6dabb63ed538ed95978c94bd68e210e24",
+    "build/workspaces/game-ui/native/desktop/shared/collection_action_model.hpp": "7fb0c162638b937e5274da609942720a6511d6abbda3abebe9ce9dfff1068338"
+  }
+}

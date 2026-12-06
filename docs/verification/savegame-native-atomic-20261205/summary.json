@@ -1,0 +1,36 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 native renderer transaction models",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "checks": [
+    {
+      "compile": "c++ -std=c++17 -O0 tests/native_runtime_catalog.cpp -o /dev/shm/vibereal_runtime_catalog_20261205",
+      "run": "/dev/shm/vibereal_runtime_catalog_20261205 tests/fixtures/actor-registry.json",
+      "result": "PASS",
+      "output": "46 checks; 32 registry snapshots; 8 coalesced transitions"
+    },
+    {
+      "compile": "c++ -std=c++17 -O0 tests/native_runtime_stage.cpp -o /dev/shm/vibereal_runtime_stage_20261205",
+      "run": "/dev/shm/vibereal_runtime_stage_20261205",
+      "result": "PASS",
+      "output": "507 checks; injected nonblocking completion states; no GPU execution"
+    },
+    {
+      "compile": "c++ -std=c++17 -O0 tests/native_graphics_recovery.cpp -o /dev/shm/vibereal_graphics_recovery_20261205",
+      "run": "/dev/shm/vibereal_graphics_recovery_20261205",
+      "result": "PASS",
+      "output": "243 checks across 22 recovery scenarios; no Win32/GPU execution"
+    }
+  ],
+  "scope": "Linux compiled the shared runtime catalog transaction, completion-stage gate, and editor/player recovery state machines. These CPU tests cover candidate staging, frame plan publication, cancellation, failure retention, and recovery ordering.",
+  "limitations": [
+    "This does not exercise a native macOS or Windows viewport, Metal/OpenGL/D3D, GPU fences, or actual resource release.",
+    "The tests do not complete PROJECT-04 GUI/GPU platform acceptance."
+  ]
+}

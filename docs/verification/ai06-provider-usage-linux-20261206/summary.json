@@ -1,0 +1,91 @@
+{
+  "task": "AI-06 provider usage reporting",
+  "date": "2026-12-06",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/linux-p0-p1-progress",
+  "source_commit_before_change": "b53108bd082e1b07e805d0ad983640f77e75c49e",
+  "source_root": "build/workspaces/game-ui",
+  "implementation": [
+    "Reads OpenAI Responses input_tokens, output_tokens, total_tokens and compatible chat completion prompt_tokens/completion_tokens fields from successful bounded provider responses.",
+    "Reads Ollama prompt_eval_count and eval_count and aggregates successful provider calls across staged agent outlines, steps, and retries.",
+    "Returns request-scoped usage on AI plan, generated playtest report, and playtest repair proposal responses; saved playtest reports retain the same usage summary.",
+    "Shows provider-reported counts on web AI messages, playtest results, repair results, and native staged-preview summaries without adding metrics to the prompt history.",
+    "Preserves usage on model-output validation errors in AI plan, playtest, and repair API responses and displays it in web/native error messages.",
+    "Distinguishes reported, partial, and unreported token counters. Missing and out-of-range counters remain unavailable instead of becoming zero.",
+    "Marks cost as not_reported because these generation responses provide token counts but no billing amount or authoritative price schedule; the UI does not invent a cost estimate."
+  ],
+  "verification": {
+    "go_targeted": {
+      "command": "go test ./internal/studio -run 'Test(AIUsage|RemoteAICallCollectsUsage|RemoteAIPlanRetainsUsageWhenModelOutputIsRejected|PlanRouteReturnsUsageWhenModelOutputIsRejected|RemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|ResponsesTransport|PlaytestRunRouteReportsProviderTokenUsage|PlaytestRunRouteReturnsUsageWhenGeneratedPlanIsRejected|PlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate|DesktopPlanPreviewStagesAppliesAsOneUndoAndDiscards)' -count=1",
+      "result": "passed",
+      "coverage": "10 targeted Go tests, including three usage accumulator subcases, provider response parsing, multi-call agent aggregation, API success/error responses, saved playtest and repair responses, and native preview separation",
+      "log": "go-targeted.log"
+    },
+    "go_vet": {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    "node_editor": {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "passed: 11/11",
+      "log": "node-targeted.log"
+    },
+    "javascript_syntax": {
+      "command": "node --check web/editor.js",
+      "result": "passed",
+      "log": "node-syntax.log"
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    }
+  },
+  "code_review": {
+    "review_type": "author review of request flow, response parsing, persistence, and UI data flow",
+    "findings": [],
+    "checks": [
+      "Counters are read only after a successful HTTP status and valid JSON response; response bodies remain capped at 3 MiB.",
+      "Usage aggregation is scoped to the request context and mutex-protected; provider credentials and prompts are not copied into the usage record.",
+      "AI Plan.Summary remains unchanged so usage text does not enter later AI conversation history or the persisted candidate summary.",
+      "Playtest report decoding and disk roundtrip accept the optional usage field; direct JSON plans omit provider usage.",
+      "Native preview receives usage only as display text while the staged plan keeps its original summary for commit and undo history.",
+      "AI plan, playtest, and repair error responses retain measured usage after provider output is rejected."
+    ]
+  },
+  "planning_review": {
+    "review_type": "author review against AI-06 user-visible purpose and remaining-work acceptance boundary",
+    "placement": [
+      "web editor AI response, headless playtest result, and repair candidate result",
+      "web and native error messages after invalid model output",
+      "macOS and Windows staged AI plan review summary"
+    ],
+    "privacy_and_accuracy": "Only provider/model labels and provider-reported token counts are displayed. Missing values and absent cost are explicitly labeled; no billing estimate is fabricated.",
+    "remaining": [
+      "No live OpenAI or Ollama request was made; provider field behavior is verified with mock responses.",
+      "Named profiles, model capability diagnostics, additional provider/custom endpoint support policy, and credential destination policy remain open AI-06 scope.",
+      "Cost estimation/billing lookup needs an authoritative maintained price source or provider billing data; neither is present in generation responses.",
+      "macOS/Windows GUI and packaged-app acceptance still require those platform toolchains and devices."
+    ]
+  },
+  "file_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai.go": "4f3bb646bfd93849da7e8f53485556fbd50682cfaa863f2523b0759d6b2a9760",
+    "build/workspaces/game-ui/internal/studio/ai_usage.go": "b9c2686a2c1db45908713ff5bdc752202883e3fabd4dd3198fb6668ee5aa1cfb",
+    "build/workspaces/game-ui/internal/studio/ai_usage_test.go": "1678eab61e707654b309386ee99dc0777c3d82c8a52573ce330a6200d4fc5f43",
+    "build/workspaces/game-ui/internal/studio/ai_agent_test.go": "3074ba0a2bac55e0c112438dcf86002a895898dcc0d5cc33e356ea874070a6e4",
+    "build/workspaces/game-ui/internal/studio/ai_plan_preview.go": "1c54c838822ab27db7806476475b608f77f2b33ca89ff1048171a3353b29656d",
+    "build/workspaces/game-ui/internal/studio/ai_plan_preview_test.go": "f9a9322a473fa00344313b56f78667b8ac89f3efaa7cb6b4ac9bc710e1a02c3e",
+    "build/workspaces/game-ui/internal/studio/desktop.go": "b1700b378ba22af1f404ba82985a7212ac199ec94b1aae168bf8b41d2eceef2e",
+    "build/workspaces/game-ui/internal/studio/desktop_edits.go": "0356f88215ee984697c59e79d6d18f625b6d0c598774245eaaadec8c6c801b5d",
+    "build/workspaces/game-ui/internal/studio/playtest.go": "b9519181a564547849609751740a42b9b87096a5a3c85e35699d0da8ddcb4daf",
+    "build/workspaces/game-ui/internal/studio/playtest_repair.go": "4491dea15aa721277f33874c8d5c8bcf7ba03e97825bd5f668b616c3fada0b70",
+    "build/workspaces/game-ui/internal/studio/playtest_test.go": "00e3aa03bdc0eee6f45f4615503fb2707c31ab867f607501ae753e08cb628501",
+    "build/workspaces/game-ui/internal/studio/server.go": "8579c795558a36cbe81bf1a57f3651ba73132dfb5608bddcade77da14ca11901",
+    "build/workspaces/game-ui/internal/studio/studio_test.go": "2854de829f2acb9c7668f8ee68938c46c3549af8637bc36d67d0de887ef9018c",
+    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "a301cd0fa250583f8572c5d3cbd739e7d5612d7b790c6e7dc487b35dd5979d40",
+    "build/workspaces/game-ui/web/editor.js": "f720838fd786412e6889d148d391186bba8b61319bd3d8df6b0f25d3ee83a0d6",
+    "docs/REMAINING-WORK.ko.md": "402789c5354cce7eb89dd44266ed10b1f16fd55bbb597fad71c4fbd03a5d10d6",
+    "docs/ROADMAP.ko.md": "af4c4a239a797fb3afaf417b091f8aa91b608eaf231663fea76408f74eeb0a54"
+  }
+}

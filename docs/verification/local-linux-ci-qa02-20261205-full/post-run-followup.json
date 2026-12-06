@@ -1,0 +1,40 @@
+{
+  "capturedAt": "2026-12-05T09:42:58Z",
+  "milestone": "QA-02 enginehost race timeout follow-up",
+  "repository": "zxcv859500/vibereal",
+  "fullRunSourceTreeSha256": "f8376ebba70fe7f84c7075ed4f376e033e2fda89d208b9cc944ea57c46c29fa8",
+  "followupSourceTreeSha256": "b72b61ca2c03379a3b9751136a70494d406954a12a712e79b6afb68f3a5f54e5",
+  "changedFiles": [
+    "build/workspaces/game-ui/internal/enginehost/capture_process_test.go"
+  ],
+  "reason": "The latest full race run failed only because TestCaptureHostRealProcessHistoryReturnAndLaterSpawn exceeded its test-owned 30-second context while awaiting the first portal frame. Earlier full-run history for that test was 18.94 seconds.",
+  "testAdjustment": "Changed only that test context deadline to 60 seconds to allow race-detector and process scheduling variance.",
+  "checks": [
+    {
+      "command": "go test -race ./internal/enginehost -run '^TestCaptureHostRealProcessHistoryReturnAndLaterSpawn$' -count=1 -v",
+      "result": "PASS",
+      "elapsedSeconds": 19.638,
+      "testElapsedSeconds": 18.62
+    },
+    {
+      "command": "go test -race ./internal/enginehost -count=1",
+      "result": "PASS",
+      "elapsedSeconds": 43.026
+    },
+    {
+      "command": "go test ./internal/enginehost -count=1",
+      "result": "PASS",
+      "elapsedSeconds": 7.549
+    },
+    {
+      "command": "go test -tags=gameplayer ./internal/enginehost -count=1",
+      "result": "PASS",
+      "elapsedSeconds": 7.45
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitation": "The full 23-command runner was not rerun after the test-only deadline change; preserve its original FAIL status."
+}

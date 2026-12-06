@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-04",
+  "scope": "Standalone Docker runner for current Linux CPU regression against build/workspaces/game-ui.",
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "reviewed": "Read-only latest-source mount, isolated temporary copy, fixture generation from native_qa.FIXTURE_PLANS, test selection from native_qa.PYTHON_SUITES, result logs and non-overwrite evidence directory behavior.",
+    "findings": [
+      "Docker executes tests but does not watch PRs or publish GitHub check status; a CI service or host scheduler remains necessary.",
+      "The runner covers Linux CPU tests only and does not validate Mac package provenance, macOS/Windows app execution, GUI/GPU, signing, or notarization.",
+      "The complete runner was not executed because this Cloud Docker VFS store ran out of space while creating the test container."
+    ],
+    "independentReview": false
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "staticChecks": {
+      "status": "PASS",
+      "path": "docs/verification/docker-linux-ci-20261204/static-checks.log",
+      "sha256": "bd2e687a1edb96b88f5a69acdbd0d19115aeb1364e2737660d8690b8bdd90b61",
+      "bytes": 72
+    },
+    "dockerfileCheck": {
+      "status": "PASS",
+      "command": "docker buildx build --check --secret id=host-ca,src=<single-PEM-CA> --file ci/docker/Dockerfile ci/docker",
+      "path": "docs/verification/docker-linux-ci-20261204/docker-build-check.log",
+      "sha256": "92ab648510e780f99834c20d2927e85f41f02defa3567bb2e562102d5cd759ab",
+      "bytes": 598
+    },
+    "imageBuild": {
+      "status": "PASS_LIMITED",
+      "imageId": "sha256:27b8d5bb2cf148b138c791413cdd59b899a9ba3e353c391595a625cb99fb72cb",
+      "sizeBytes": 625501315,
+      "baseDigests": {
+        "golang:1.26.11-alpine3.24": "sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab",
+        "python:3.12-alpine3.24": "sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89"
+      },
+      "note": "Image built and toolchain smoke-tested before spelling the already-resolved base manifests as explicit digests; the final Dockerfile digest references were then verified by buildx --check."
+    },
+    "toolchainSmoke": {
+      "status": "PASS",
+      "command": "docker run --rm --entrypoint sh vibereal-linux-ci:local -c 'go version; python3 --version; node --version; gcc --version | head -1; test ! -e /usr/local/share/ca-certificates/vibereal-build-host.crt'",
+      "output": [
+        "go version go1.26.11 linux/amd64",
+        "Python 3.12.16",
+        "v24.22.3",
+        "gcc (Alpine 15.2.0) 15.2.0"
+      ],
+      "exitCode": 0
+    },
+    "fullLinuxSuite": {
+      "status": "NOT_RUN_RESOURCE_LIMIT",
+      "scope": "Go normal/gameplayer/race/vet, Node tests, 10 Python fixture/contract suites.",
+      "diagnostic": "docker run could not create its VFS container root filesystem: no space left on device. The failure happened before the suite started."
+    }
+  },
+  "source": {
+    "path": "source.json",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 168
+  },
+  "reviewedSourceSha256": {
+    "ci/docker/Dockerfile": "cc8bda0650fa3f87503cb94fbb655a0ba343415612abd566b01412390feff60b",
+    "ci/docker/run-linux.sh": "d7862ae20e45eb032a8a33ebfe0d2093c6c346b09fad07e2e6ada2dccec78ef7",
+    "ci/docker/run_suite.py": "e2fbafd3183033495d38843455028d7d373c4e42a895ba8aa9a046698cafe2c8",
+    "ci/docker/README.ko.md": "c25b8ac66f91bf5610f02cfbc790d35f8682aba483489d512e3978c01b2567ee",
+    ".github/scripts/native_qa.py": "254131a1f7b6e4e19bcab6e97d33cb270af2e3b0adda279b90139359898e4815",
+    "docs/REMAINING-WORK.ko.md": "dfe4e3217e9f81f07dc8e832b3e02e3c7dc2c9bc9fd9223fa6160f6e5a2648d1",
+    "docs/ROADMAP.ko.md": "f3c365c6958a1682e7ff24f61e0b6f9c1deb78d2ab228a7593058de6f2044119"
+  },
+  "limitations": [
+    "The user must run the full suite on a Docker host with enough storage; the current Cloud VFS Docker store could only build and smoke-test the image.",
+    "Running this container inside GitHub Actions still consumes Actions artifact storage when artifacts are uploaded. Running outside Actions avoids that quota only when results remain on the external host.",
+    "No automatic PR trigger or status connection was installed because no external runner/service is configured here."
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-03 Linux behavior, prefab, and lifecycle integration verification",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "workingTreeDirty": true,
+    "sourceTreeSha256": "86833f6c4910cbca336814c27788d997be06a55ac3e5a5ca03d94ad1bc38b304",
+    "fullRunEvidence": "../local-linux-ci-qa02-20261205/summary.json"
+  },
+  "environment": "Linux x86_64",
+  "scope": [
+    "Use the full latest-source Linux run to confirm the existing Go validation, gameplayer build-tag suite, Go race suite, Node runtime suite, and actual behavior pipe passed.",
+    "Extract task-specific passing tests for prefab definitions/references/overrides, prefab input propagation, shared functions, spawn lifecycle, older runtime semantics, actor references through level travel, and behavior checkpoint capture.",
+    "The source tree is the same pinned dirty working tree used by the QA-02 run. The test-only CORE-02 addition afterward did not change CORE-03 production code."
+  ],
+  "representative_test_results": {
+    "go_normal_and_race_pass": [
+      "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+      "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+      "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+      "TestPrefabAuthorUpdateInputsIsAtomicAcrossAllInstances",
+      "TestPrefabCoreResolveSharedDefinitionsAndReferences",
+      "TestPrefabCoreLeafOverridesInheritAndRemainLocal",
+      "TestProjectFunctionsCentralRoundTripAndScope",
+      "TestGameUIActionsPublicSpawnAndPrivateReferences",
+      "TestGameUICompileFunctionUsageDirectAndSpawnClosure",
+      "TestSavegameBehaviorCheckpointActualCompiledGoja",
+      "TestTimelineGoAndRuntimeCapabilityContract"
+    ],
+    "additional_integration": [
+      "tests/behavior_pipe.py completed PASS against the freshly built Linux editor",
+      "Node runtime suite completed PASS"
+    ]
+  },
+  "timing_seconds_from_full_run": {
+    "goNormal": 158.066,
+    "goGameplayer": 149.456,
+    "goRace": 1566.025,
+    "node": 8.643,
+    "behaviorPipe": 117.168,
+    "representativeRaceTests": {
+      "TestAuthoringRuntimeRealHostGameActorRoundTrip": 147.56,
+      "TestAuthoringRuntimePreservesOlderTerminalSemantics": 85.52,
+      "TestAuthoringRuntimeContactOtherDropAndTaskCleanup": 34.95
+    }
+  },
+  "limitations": [
+    "The four stale native-template-bound tests are explicitly skipped in the referenced full run; their direct failures are documented separately in ../local-linux-ci-qa02-20261205/platform-fixture-probe.json.",
+    "This verifies Linux CPU behavior and editor/player source code; it does not verify same-tree macOS/Windows packages, native forms, packaged game execution, GUI/GPU rendering, or target-device input/physics behavior.",
+    "CORE-03 remains open for native/platform acceptance and any behavior gaps found there; passing Linux source tests do not count as those acceptance steps."
+  ],
+  "independent_review": false
+}

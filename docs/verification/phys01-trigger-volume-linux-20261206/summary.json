@@ -1,0 +1,41 @@
+{
+  "milestone": "PHYS-01 generic trigger volume overlap",
+  "date": "2026-12-06",
+  "workspace": "build/workspaces/game-ui",
+  "result": "pass",
+  "behavior": {
+    "physicalActors": "Trigger enter/exit pairs use Cannon narrowphase overlap against an active actor's collider volume. A bounding-sphere rejection avoids narrowphase work for distant pairs.",
+    "controller": "Controller trigger sensing and E interaction retain the controller physics center-point rule.",
+    "renderOnlyActors": "Actors without a physics body retain center-point sensing.",
+    "contactPairs": "Existing active collider contact pairs and pair lifecycle remain integrated."
+  },
+  "checks": [
+    {
+      "command": "node --test tests/simulation_lifecycle.test.cjs tests/behavior_lifecycle.test.cjs tests/behavior-checkpoint.test.cjs",
+      "result": "pass",
+      "passed": 37,
+      "failed": 0,
+      "durationMs": 778.0,
+      "log": "node-tests.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "sourceSha256": {
+    "web/runtime/simulation.js": "c0c388fd7b451b380b0bd3d332a4a5f849e429a120c641b6d84322509cb57f30",
+    "tests/simulation_lifecycle.test.cjs": "4cd27e32a931d35781bbc7d22dce5590bddc32bd9a0cd185b8350cf82cba9dfb",
+    "web/manual.html": "88237449413b7f3662689755f2a645910ff8b91ce976c86b52b4f3bf70f2452d"
+  },
+  "notVerified": [
+    "macOS and Windows native authoring forms and packaged gameplay",
+    "Collision layer/filter authoring and behavior actions",
+    "Ray and shape queries exposed to behavior",
+    "GPU rendering and native device acceptance"
+  ]
+}

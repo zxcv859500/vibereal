@@ -1,0 +1,13 @@
+Captured excerpt from the first targeted Node run before the fix:
+
+Command: node --test tests/behavior-checkpoint.test.cjs tests/checkpoint-identity.test.cjs tests/physics.test.cjs tests/physics-lifecycle.test.cjs tests/simulation.test.cjs tests/simulation_lifecycle.test.cjs tests/game-ui-runtime.test.cjs tests/game-ui-compiled.test.cjs
+Result: 101 tests; 100 passed; 1 failed.
+
+Failing test: shape cooking failure leaves the old body/world unchanged and releases failed prepared-body budget
+Expected: /cooking failed/
+Actual: Error: Physics checkpoint: unsupported shape authority
+Location: web/physics.js cpGeometry, before shape cooking reached the injected failure.
+
+Cause: the test temporarily replaces Cannon's ConvexPolyhedron constructor. The new authority check used instanceof against that mutable constructor and misclassified an existing pinned Cannon ConvexPolyhedron.
+Correction: select supported geometry from the pinned Cannon Shape.types tags, which remain stable during the constructor failure injection.
+Same targeted command afterward: 101 passed, 0 failed; final output is in node-targeted.log.

@@ -1,0 +1,80 @@
+{
+  "milestone": "PHYS-02 Linux capsule collider and trigger slice",
+  "date": "2026-12-06",
+  "workspace": "/workspace/vibereal/build/workspaces/game-ui",
+  "branch": "codex/linux-p0-p1-progress",
+  "base_head": "bf16a1acf338d2c1961c06e0b9fb473d336067e5",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/13",
+  "implementation": {
+    "geometry": "The current Linux development source accepts Y-axis capsule colliders and trigger regions. Cannon uses a convex polyhedron with 12 radial segments and bounded cap rings; size [1,2,1] cooks to 50 vertices and 60 faces. Modern collider/trigger validation requires equal X/Z diameter and Y length at least that diameter.",
+    "runtime": "The same local convex geometry drives dynamic/static collider contacts, shape-overlap narrowphase queries, generic trigger volume pairs, and controller center-point inclusion after inverse parent transforms. Capsule trigger point checks use the polygon face planes that define the Cannon volume.",
+    "authoring": "Go and JavaScript validators, the shared component catalog and AI patch schema expose capsule. Web, macOS, Windows, and prefab selectors include it.",
+    "checkpoint": "Cannon checkpoint capture serializes the bounded ConvexPolyhedron source geometry; this milestone verifies capture/encoding, not a fresh-world capsule checkpoint restore.",
+    "scope_remaining": "Compound colliders, static triangle meshes, kinematic bodies, renderless collider/trigger viewport previews with parent-transform parity, and native platform builds/GPU/device acceptance remain open. This slice does not complete PHYS-02."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/physics-lifecycle.test.cjs tests/runtime_behavior_format.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "PASS 54/54; includes actual Cannon capsule-floor contacts, capsule/sphere overlap, capsule checkpoint capture, component validation, generic trigger volume and controller point trigger.",
+      "duration_ms": 462.242839,
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestCapsuleColliderAndTriggerDimensions|TestBehaviorAIPatchAndSchema|TestRigidBodyJSONAndPatch' -count=1",
+      "result": "PASS; capsule collider/trigger bounds, legacy body validation, component catalog options, AI patch schema and RigidBody JSON checks.",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && git diff --check",
+      "result": "PASS",
+      "log": "syntax-diff-check.log"
+    },
+    {
+      "command": "Python capsule selector source check",
+      "result": "PASS 5/5 for macOS Studio/prefab, Windows Studio/prefab, and web selector source. This is a source-wiring check, not native compilation.",
+      "log": "native-selector-source-check.log"
+    }
+  ],
+  "review": {
+    "code_scope": [
+      "capsule geometry winding, convex collision and bounded checkpoint geometry",
+      "Go/JavaScript size validation and AI/native authoring option propagation",
+      "trigger volume and controller point-in-volume paths under actor transforms",
+      "tests and behavior/roadmap/remaining-work documentation"
+    ],
+    "findings_fixed": [
+      "The first capsule mesh face winding pointed inward. Reversed the cap fan winding, verified the generated normals, then added an assertion for real Cannon contact steps and floor resting."
+    ],
+    "code_review": "Author self-review followed the authoring → shape cooking → Cannon contact/trigger/overlap → checkpoint capture paths. No independent reviewer participated in this turn.",
+    "planning_review": "Documentation marks PHYS-02 in progress. It separates the implemented capsule slice from compound/static mesh/kinematic and viewport-preview acceptance."
+  },
+  "platform_limits": {
+    "environment": "Cloud Linux x86_64",
+    "inventory": "platform-toolchains.log",
+    "not_verified": [
+      "macOS AppKit/Xcode build and GUI interaction",
+      "Windows native GUI build and interaction",
+      "Metal/OpenGL/Direct3D GPU behavior",
+      "Mac/Windows packaged player and supported-device acceptance"
+    ],
+    "reason": "xcrun, clang++, and x86_64/aarch64 MinGW cross compilers are unavailable in this environment.",
+    "ci": "No GitHub Actions run or Docker container was used; checks ran locally to avoid Actions quota."
+  },
+  "recordkeeping": {
+    "node_log": "node-targeted.log",
+    "go_log": "go-targeted.log",
+    "go_vet_log": "go-vet.log",
+    "syntax_diff_log": "syntax-diff-check.log",
+    "native_selector_log": "native-selector-source-check.log",
+    "platform_log": "platform-toolchains.log",
+    "source_sha256_file": "source-sha256.txt",
+    "source_bundle_sha256": "9be83b850e181e4c3f023ea826160891cceebad93f23bbf1a3a3501c84aaf31e",
+    "tracked_diff_sha256": "07da37024ce920f749dbd27e6cd444a21f4953c220886466d489b2e0d45405c1",
+    "preserved_unrelated_untracked": "PORTFOLIO.ko.md"
+  }
+}

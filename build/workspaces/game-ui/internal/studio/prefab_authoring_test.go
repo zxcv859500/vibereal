@@ -408,6 +408,199 @@ func TestPrefabAuthorNoOpApplyKeepsAuthoredBytes(t *testing.T) {
 	}
 }
 
+func TestPrefabStateMachinesExpandWithPerInstanceIdentityAndSource(t *testing.T) {
+	p := prefabCoreProject(t)
+	bindings := clonePrefabInstances(p.PrefabInstances[:1])[0].Bindings
+	d := clonePrefabs(p.Prefabs)[0]
+	d.Logic.Version = 9
+	d.Logic.StateMachines = []LogicStateMachine{{
+		ID: "door", Name: "문", Variable: "entity:door:state", Initial: "closed",
+		States: []LogicState{
+			{ID: "closed", Name: "닫힘", Parent: "", OnEnter: []LogicAction{{Type: "emit", Name: "pulse"}}, OnExit: []LogicAction{}},
+			{ID: "open", Name: "열림", Parent: "", OnEnter: []LogicAction{}, OnExit: []LogicAction{}},
+		},
+		Transitions: []LogicStateTransition{{ID: "open", Name: "열기", From: "closed", To: "open", Priority: 1, Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "add", Variable: "level:count", Value: json.RawMessage(`1`)}}}},
+	}}
+	p.Version = 13
+	p.Prefabs[0] = d
+	p.PrefabInstances = []PrefabInstance{}
+	p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
+	for i := range p.Levels {
+		p.Levels[i].Scene.Version = 12
+	}
+	for i := range 2 {
+		ids, err := p.allocatePrefabIDs(d, "a", prefabEmptyIDs())
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.PrefabInstances = append(p.PrefabInstances, PrefabInstance{ID: fmt.Sprintf("fsm%d", i), LevelID: "a", PrefabID: d.ID, Placement: PrefabPlacement{Scale: 1}, IDs: ids, Bindings: bindings, Overrides: []PrefabOverride{}})
+	}
+	viewsProject, views, err := p.resolvePrefabProject()
+	if err != nil {
+		t.Fatalf("prefab state machine expansion failed: %v", err)
+	}
+	if len(viewsProject.Levels) != len(p.Levels) {
+		t.Fatalf("resolved project lost levels: %d", len(viewsProject.Levels))
+	}
+	view := views["a"]
+	machines := view.Scene.Logic.StateMachines
+	if len(machines) != 2 {
+		t.Fatalf("expanded %d state machines, want 2", len(machines))
+	}
+	if machines[0].ID == machines[1].ID || machines[0].ID == "door" || machines[1].ID == "door" {
+		t.Fatalf("instance IDs were not isolated: %#v", machines)
+	}
+	if machines[0].Variable == machines[1].Variable || machines[0].Variable == "entity:door:state" || machines[1].Variable == "entity:door:state" {
+		t.Fatalf("instance state variables were not remapped: %#v", machines)
+	}
+	for i, machine := range machines {
+		instance := p.PrefabInstances[i]
+		if machine.States[0].OnEnter[0].Name != instance.IDs.Signals["pulse"] {
+			t.Fatalf("state action signal was not instance-scoped: %#v", machine.States[0].OnEnter)
+		}
+		if machine.Transitions[0].Actions[0].Variable != instance.IDs.Variables["level:count"] {
+			t.Fatalf("transition action variable was not remapped: %#v", machine.Transitions[0].Actions)
+		}
+	}
+	variables := map[string]LogicVariable{}
+	for _, variable := range view.Scene.Logic.Variables {
+		variables[variable.key()] = variable
+	}
+	rules, err := compileStateMachineRules(machines, variables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seenRuleIDs := map[string]bool{}
+	for _, rule := range rules {
+		if seenRuleIDs[rule.ID] {
+			t.Fatalf("generated transition rule ID collision: %s", rule.ID)
+		}
+		seenRuleIDs[rule.ID] = true
+	}
+	collector := savegameRuntimeOriginCollector{project: p, levelID: "a", view: view}
+	for _, rule := range rules {
+		if _, _, _, ok := parseStateMachineRuleID(rule.ID); !ok {
+			continue
+		}
+		source, err := collector.worldSource("rule", rule.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if source.Scope != "placement" || source.Kind != "stateMachine" || source.ID != "door" {
+			t.Fatalf("generated rule lost prefab machine origin: %+v", source)
+		}
+	}
+	if p.Prefabs[0].Logic.StateMachines[0].ID != "door" || p.Prefabs[0].Logic.StateMachines[0].Variable != "entity:door:state" {
+		t.Fatal("resolving prefab state machines mutated the stored source")
+	}
+	encoded, err := p.portable()
+	if err != nil {
+		t.Fatalf("state-machine ID map failed to serialize: %v", err)
+	}
+	reloaded, err := parseProject(encoded)
+	if err != nil {
+		t.Fatalf("serialized state-machine prefab failed to decode: %v", err)
+	}
+	if reloaded.PrefabInstances[0].IDs.StateMachines["door"] != p.PrefabInstances[0].IDs.StateMachines["door"] {
+		t.Fatal("state-machine per-instance identity changed across save/reopen")
+	}
+	edited := clonePrefabProject(p)
+	edited.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "stateMachine", SourceID: "door", Path: []string{"name"}, Value: json.RawMessage(`"문 원본 변경"`)}}
+	updated, _ := prefabAuthorCommand(t, edited, PrefabCommand{Type: "prefabApply", InstanceID: "fsm0"})
+	if updated.Prefabs[0].Logic.StateMachines[0].Name != "문 원본 변경" || updated.Prefabs[0].Logic.StateMachines[0].ID != "door" {
+		t.Fatal("applying a remapped state-machine override lost its source identity")
+	}
+	d.Logic.StateMachines[0].Variable = "binding:score"
+	if err := validatePrefabDefinition(d, assetCatalog{byID: map[string]*Asset{}}, p.ProjectFunctions, &AuthoringContext{ProjectVersion: 13}); err == nil || !strings.Contains(err.Error(), "독립 변수") {
+		t.Fatalf("state machine accepted a shared external binding: %v", err)
+	}
+}
+
+func TestPrefabCaptureDoesNotDropUnselectedStateMachineVariable(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = 13
+	level := p.level("a")
+	level.Scene.Version = 12
+	level.Scene.Logic.Version = 9
+	level.Scene.Logic.Variables = append(level.Scene.Logic.Variables, LogicVariable{ID: "player_state", Name: "플레이어 상태", Scope: "entity", Owner: "player", Type: "string", Initial: json.RawMessage(`"idle"`), Options: []string{"idle", "walk"}})
+	level.Scene.Logic.StateMachines = []LogicStateMachine{{ID: "player_fsm", Name: "플레이어", Variable: "entity:player:player_state", Initial: "idle", States: []LogicState{{ID: "idle", Name: "대기", Parent: "", OnEnter: []LogicAction{}, OnExit: []LogicAction{}}, {ID: "walk", Name: "걷기", Parent: "", OnEnter: []LogicAction{}, OnExit: []LogicAction{}}}, Transitions: []LogicStateTransition{}}}
+	_, _, err := p.capturePrefab(PrefabCommand{LevelID: "a", Selection: "player", Name: "플레이어 프리팹", RuleIDs: []string{}})
+	if err == nil || !strings.Contains(err.Error(), "엔티티 변수") || !strings.Contains(err.Error(), "상태 머신") {
+		t.Fatalf("capture moved a variable still used by an unselected state machine: %v", err)
+	}
+}
+
+func TestPrefabCaptureMovesSelectedStateMachineAndPrivateVariable(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = 13
+	level := p.level("a")
+	level.Scene.Version = 12
+	level.Scene.Logic.Version = 9
+	level.Scene.Logic.Variables = append(level.Scene.Logic.Variables, LogicVariable{
+		ID: "arrival_state", Name: "문 상태", Scope: "entity", Owner: "arrival", Type: "string",
+		Initial: json.RawMessage(`"idle"`), Options: []string{"idle", "walk"},
+	})
+	level.Scene.Logic.StateMachines = []LogicStateMachine{{
+		ID: "arrival_fsm", Name: "문 상태", Variable: "entity:arrival:arrival_state", Initial: "idle",
+		States: []LogicState{
+			{ID: "idle", Name: "대기", Parent: "", OnEnter: []LogicAction{}, OnExit: []LogicAction{}},
+			{ID: "walk", Name: "걷기", Parent: "", OnEnter: []LogicAction{}, OnExit: []LogicAction{}},
+		},
+		Transitions: []LogicStateTransition{{ID: "start-walk", Name: "걷기 시작", From: "idle", To: "walk", Priority: 3, Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{}}},
+	}}
+	if err := p.validate(); err != nil {
+		t.Fatalf("state-machine capture fixture is invalid: %v", err)
+	}
+	prefabAuthorReject(t, p, PrefabCommand{
+		Type: "prefabCreate", LevelID: "a", Selection: "arrival", Name: "문 동작", StateMachineIDs: []string{"missing"},
+	})
+	prefabAuthorReject(t, p, PrefabCommand{
+		Type: "prefabCreate", LevelID: "a", Selection: "arrival", Name: "문 동작", StateMachineIDs: []string{"arrival_fsm", "arrival_fsm"},
+	})
+
+	next, selection, err := p.editPrefab(PrefabCommand{
+		Type: "prefabCreate", LevelID: "a", Selection: "arrival", Name: "문 동작", StateMachineIDs: []string{"arrival_fsm"},
+	})
+	if err != nil {
+		t.Fatal("capture selected state machine", err)
+	}
+	definition := next.Prefabs[len(next.Prefabs)-1]
+	if definition.Logic == nil || len(definition.Logic.StateMachines) != 1 || definition.Logic.StateMachines[0].ID != "arrival_fsm" {
+		t.Fatalf("captured state graph missing from prefab: %#v", definition.Logic)
+	}
+	if len(definition.Logic.Variables) != 1 || definition.Logic.StateMachines[0].Variable != "entity:arrival:arrival_state" {
+		t.Fatalf("private state variable was not moved with the graph: %#v", definition.Logic)
+	}
+	if len(next.Levels[0].Scene.Logic.StateMachines) != 0 {
+		t.Fatal("captured machine remains authored on the source level")
+	}
+	if selection != "arrival" || next.PrefabInstances[len(next.PrefabInstances)-1].IDs.StateMachines["arrival_fsm"] == "" {
+		t.Fatal("captured instance lost selection or machine identity")
+	}
+	view := mustProjectView(t, next, "a")
+	if len(view.Logic.StateMachines) != 1 || view.Logic.StateMachines[0].Transitions[0].Priority != 3 {
+		t.Fatalf("resolved prefab lost its transition: %#v", view.Logic.StateMachines)
+	}
+
+	bindings := prefabEmptyBindings()
+	placement := &PrefabPlacement{Scale: 1, X: 4}
+	second, _, err := next.editPrefab(PrefabCommand{Type: "prefabPlace", LevelID: "a", PrefabID: definition.ID, Placement: placement, Bindings: &bindings})
+	if err != nil {
+		t.Fatal("place a second state-machine prefab", err)
+	}
+	view = mustProjectView(t, second, "a")
+	if len(view.Logic.StateMachines) != 2 {
+		t.Fatalf("second instance did not expand its machine: %#v", view.Logic.StateMachines)
+	}
+	first, secondMachine := view.Logic.StateMachines[0], view.Logic.StateMachines[1]
+	if first.ID == secondMachine.ID || first.Variable == secondMachine.Variable {
+		t.Fatalf("instances share state identity: first=%#v second=%#v", first, secondMachine)
+	}
+	if err := second.validate(); err != nil {
+		t.Fatalf("captured and placed state-machine prefab failed project validation: %v", err)
+	}
+}
+
 func TestPrefabAuthorApplyCannotInventPrivateSignalsFromInvalidExternalReferences(t *testing.T) {
 	t.Run("unbound external untyped signal", func(t *testing.T) {
 		p := prefabCoreProject(t)

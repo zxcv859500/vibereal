@@ -1,0 +1,6 @@
+=== RUN   TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled
+--- PASS: TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled (0.02s)
+=== RUN   TestDesktopSavegameSlotControllerSavesAndRestoresViaHost
+--- PASS: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost (2.56s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	2.579s

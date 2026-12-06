@@ -12,12 +12,13 @@ func timelineAction(kind string) bool {
 	return slices.Contains([]string{"wait", "startTask", "cancelTask", "tweenMove", "tweenRotate"}, kind)
 }
 
-// Tweening writes authored local transforms. Automatic poses, controllers and
-// dynamic bodies have independent ownership and cannot use this channel.
+// Tweening writes authored local transforms. Controllers and dynamic bodies
+// have independent ownership; static and kinematic colliders follow this channel.
 func (o Object) tweenable() bool {
-	return slices.Contains([]string{"tree", "rock", "lamp", "platform", "gate", "entity"}, o.Type) &&
+	profile, ok := actorProfileFor(o.Type)
+	return ok && profile.CanTween &&
 		!o.controlled() && (o.Body == nil || o.Body.Kind == "static") &&
-		(o.Components == nil || o.Components.Collider == nil || o.Components.Collider.Kind == "static")
+		(o.Components == nil || o.Components.Collider == nil || o.Components.Collider.Kind == "static" || o.Components.Collider.Kind == "kinematic")
 }
 
 // Shared definitions have no stored logic version. Detect their minimum outer

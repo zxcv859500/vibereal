@@ -51,24 +51,6 @@ func addLifecycleAISchema(base schema, libraries [][]PrefabDefinition) {
 	defs := base["$defs"].(schema)
 	defs["lifecycleValue"] = expressionSchemaVersion(7, false)
 	defs["lifecycleNode"] = expressionSchemaVersion(7, true)
-	actions := behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 7)["anyOf"].([]schema)
-	for _, action := range actions {
-		props, ok := action["properties"].(schema)
-		if !ok {
-			continue
-		}
-		types, _ := props["type"].(schema)["enum"].([]any)
-		if len(types) == 1 && (types[0] == "destroy" || types[0] == "active") {
-			// Only legacy target-bearing actions accept raw ID strings.
-			props["target"] = lifecycleActorSchema()
-			if types[0] == "active" {
-				// A literal empty target is invalid for active. Dynamic actor
-				// references still require a liveness check while playing.
-				variants := props["target"].(schema)["anyOf"].([]schema)
-				props["target"] = schema{"anyOf": variants[2:]}
-			}
-		}
-	}
 	var prefabs []PrefabDefinition
 	if len(libraries) > 0 {
 		prefabs = libraries[0]
@@ -110,19 +92,66 @@ func addLifecycleAISchema(base schema, libraries [][]PrefabDefinition) {
 			seen[string(encoded)] = true
 		}
 	}
-	if len(ids) != 0 {
+	addSpawn := func(actions []schema) []schema {
+		if len(ids) == 0 {
+			return actions
+		}
 		// Binding shape is shared across IDs to avoid multiplying the schema by
 		// every prefab and optional-field combination. Project validation binds
 		// the chosen ID to its exact signature, types and required capabilities.
-		defs["spawnBindings"] = schema{"anyOf": signatures}
-		number := functionFieldSchema(fields{"type": "number"}, 7)
-		vector := schema{"type": "array", "minItems": 3, "maxItems": 3, "items": number}
-		defs["spawnTransform"] = schema{"anyOf": closedOptionalVariants(schema{}, schema{"position": vector, "rotation": vector, "scale": number, "scale3": vector}, []string{"position", "rotation", "scale", "scale3"})}
+		if defs["spawnBindings"] == nil {
+			defs["spawnBindings"] = schema{"anyOf": signatures}
+			number := functionFieldSchema(fields{"type": "number"}, 7)
+			vector := schema{"type": "array", "minItems": 3, "maxItems": 3, "items": number}
+			defs["spawnTransform"] = schema{"anyOf": closedOptionalVariants(schema{}, schema{"position": vector, "rotation": vector, "scale": number, "scale3": vector}, []string{"position", "rotation", "scale", "scale3"})}
+		}
 		optional := schema{"parent": lifecycleActorSchema(), "active": functionFieldSchema(fields{"type": "boolean"}, 7), "transform": schema{"$ref": "#/$defs/spawnTransform"}, "result": str}
 		required := schema{"type": schema{"type": "string", "enum": []string{"spawn"}}, "prefabId": schema{"type": "string", "enum": ids}, "bindings": schema{"$ref": "#/$defs/spawnBindings"}}
-		actions = append(actions, closedOptionalVariants(required, optional, []string{"parent", "active", "transform", "result"})...)
+		return append(actions, closedOptionalVariants(required, optional, []string{"parent", "active", "transform", "result"})...)
 	}
-	defs["action7"] = schema{"anyOf": actions}
+	actionsForVersion := func(version int) []schema {
+		actions := behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), version)["anyOf"].([]schema)
+		for _, action := range actions {
+			props, ok := action["properties"].(schema)
+			if !ok {
+				continue
+			}
+			types, _ := props["type"].(schema)["enum"].([]any)
+			if len(types) == 1 && (types[0] == "destroy" || types[0] == "active") {
+				// Only legacy target-bearing actions accept raw ID strings.
+				props["target"] = lifecycleActorSchema()
+				if types[0] == "active" {
+					// A literal empty target is invalid for active. Dynamic actor
+					// references still require a liveness check while playing.
+					variants := props["target"].(schema)["anyOf"].([]schema)
+					props["target"] = schema{"anyOf": variants[2:]}
+				}
+			}
+		}
+		return addSpawn(actions)
+	}
+	defs["action7"] = schema{"anyOf": actionsForVersion(7)}
+	actions8 := actionsForVersion(8)
+	loop := requiredObject(schema{
+		"type":          schema{"type": "string", "enum": []any{"forEach"}},
+		"variable":      schema{"type": "string"},
+		"itemVariable":  schema{"type": "string"},
+		"indexVariable": schema{"type": "string"},
+		"actions":       schema{"type": "array", "minItems": 1, "maxItems": 32, "items": schema{"$ref": "#/$defs/action8"}},
+	}, "type", "variable", "itemVariable", "indexVariable", "actions")
+	optional := schema{"keyVariable": schema{"type": "string"}}
+	actions8 = append(actions8, closedOptionalVariants(loop["properties"].(schema), optional, []string{"keyVariable"})...)
+	defs["action8"] = schema{"anyOf": actions8}
+	actions10 := actionsForVersion(10)
+	loop10 := requiredObject(schema{
+		"type":          schema{"type": "string", "enum": []any{"forEach"}},
+		"variable":      schema{"type": "string"},
+		"itemVariable":  schema{"type": "string"},
+		"indexVariable": schema{"type": "string"},
+		"actions":       schema{"type": "array", "minItems": 1, "maxItems": 32, "items": schema{"$ref": "#/$defs/action10"}},
+	}, "type", "variable", "itemVariable", "indexVariable", "actions")
+	actions10 = append(actions10, closedOptionalVariants(loop10["properties"].(schema), optional, []string{"keyVariable"})...)
+	defs["action10"] = schema{"anyOf": actions10}
 }
 
 // An intentional edit may require a newer format. Loading a file with an
@@ -145,6 +174,9 @@ func candidateAuthoringContext(scene Scene, library []LogicFunction, current *Au
 	if functionsUseLifecycle(library) {
 		next.ProjectVersion = max(next.ProjectVersion, 12)
 	}
+	if scene.Logic != nil && scene.Logic.Version >= 8 {
+		next.ProjectVersion = max(next.ProjectVersion, 13)
+	}
 	return &next
 }
 
@@ -152,6 +184,9 @@ func lifecycleAIContext(authoring *AuthoringContext, project *GameProject) field
 	result := fields{"prefabs": []fields{}}
 	if authoring != nil {
 		result["projectVersion"] = authoring.ProjectVersion
+		if authoring.ProjectVersion >= gameProjectFormatVersion {
+			result["componentTypes"] = authoring.ComponentTypes
+		}
 		signatures := []fields{}
 		for _, prefab := range authoring.Prefabs {
 			count := len(prefab.Inputs.Actors) + len(prefab.Inputs.Variables) + len(prefab.Inputs.Signals) + len(prefab.Inputs.Portals)
@@ -168,7 +203,7 @@ func lifecycleAIContext(authoring *AuthoringContext, project *GameProject) field
 			}
 			gates := []fields{}
 			for _, object := range view.Objects {
-				if object.Type == "gate" {
+				if object.hasRole("exit") {
 					gates = append(gates, fields{"id": object.ID, "name": object.Name})
 				}
 			}

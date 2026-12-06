@@ -80,6 +80,21 @@ func lowerRuntimeLogic(logic *GameplayLogic, programs map[string]string) (json.R
 		logic = emptyRuntimeLogic()
 	} else {
 		logic = cloneLogic(logic)
+		if logic.Version >= 9 {
+			variables := make(map[string]LogicVariable, len(logic.Variables))
+			for _, variable := range logic.Variables {
+				variables[variable.key()] = variable
+			}
+			stateRules, err := compileStateMachineRules(logic.StateMachines, variables)
+			if err != nil {
+				return nil, err
+			}
+			if len(stateRules)+len(logic.Rules) > 128 {
+				return nil, errors.New("상태 머신 전개 후 규칙은 128개까지입니다.")
+			}
+			logic.Rules = append(stateRules, logic.Rules...)
+			logic.StateMachines = nil
+		}
 		logic.Version = 7
 		if logic.Signals == nil {
 			logic.Signals = []LogicSignal{}
@@ -207,6 +222,12 @@ func (p GameProject) compileRuntimeLevelWithOrigins(levelID string, origins *sav
 	if err != nil {
 		return nil, err
 	}
+	return p.compileRuntimeLevelWithResolved(levelID, resolved, origins)
+}
+
+// compileRuntimeLevelWithResolved is the same compiler path with its prefab
+// expansion supplied by a caller that already resolved the project once.
+func (p GameProject) compileRuntimeLevelWithResolved(levelID string, resolved PrefabLevelView, origins *savegameRuntimeOriginCollector) (*compiledRuntimeLevel, error) {
 	view := resolved.Scene
 	if origins != nil {
 		origins.view = resolved

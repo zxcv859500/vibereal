@@ -1,0 +1,78 @@
+{
+  "date_utc": "2026-12-05T01:26:04Z",
+  "rechecked_utc": "2026-12-05T02:04:30Z",
+  "repository": "zxcv859500/vibereal",
+  "recheck": {
+    "open_pull_requests": 0,
+    "checkout_head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workflow_runs_for_checkout_head": 0,
+    "working_tree": "dirty; the current local changes have no GitHub workflow result"
+  },
+  "github": {
+    "open_pull_requests": 0,
+    "latest_workflow_run": {
+      "id": 47356965030,
+      "name": "Cloud native QA",
+      "event": "pull_request",
+      "head_sha": "8846c78eea49cc4448e1201461477ea5721e2e23",
+      "status": "completed",
+      "conclusion": "failure",
+      "interpretation": "Previously recorded Actions artifact quota exhaustion; PR #12 is merged."
+    }
+  },
+  "docker": {
+    "context": "default",
+    "overlay_space": "32G total, 30G used, 340M available",
+    "images_available": 0,
+    "build_cache": "343.8 MB",
+    "result": "Full Docker CI runner cannot be built or started with the current free space.",
+    "latest_observation": {
+      "capturedAt": "2026-12-05T05:01:25.576608+00:00",
+      "storage_driver": "vfs",
+      "docker_root": "/home/dockerd/.local/share/docker",
+      "overlay_available": "269 MB",
+      "decision": "Did not start a container because available space is below the 340.9 MiB image layer already observed in the earlier build."
+    }
+  },
+  "completion_notification": {
+    "local_watcher": "The existing watcher polls an exact Actions run and emits a completion JSON record.",
+    "managed_chat_wakeup": "Not connected: the available Codex automation create interface exposes schedule fields but no GitHub trigger registration/schema discovery interface.",
+    "result": "No event-driven PR-to-chat completion trigger was installed.",
+    "watcher_details": {
+      "path": "/workspace/vibereal-ci-watch/watch_ci.py",
+      "behavior": "Polls a single run pinned by repository, run ID, and full commit SHA; writes a JSON completion event and returns exit code 0/1/2.",
+      "conversation_wakeup": false
+    }
+  },
+  "limitations": [
+    "No open PR currently exists to monitor.",
+    "GitHub Actions remains quota-blocked for the latest run.",
+    "A persistent external Docker host and authorized GitHub check/status credential are not configured in this environment.",
+    "A live GitHub API recheck found zero open PRs, zero workflow runs, and zero combined status checks for checkout head a284ac5.",
+    "No Codex automation event-registration/schema-discovery operation is callable, and the available create/update schemas do not expose a GitHub trigger field; the managed conversation cannot be resumed by the local watcher."
+  ],
+  "live_api_recheck": {
+    "capturedAt": "2026-12-05T05:01:25.576608+00:00",
+    "repository": "zxcv859500/vibereal",
+    "checkout_head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "open_pull_requests": 0,
+    "workflow_runs_for_checkout_head": [],
+    "combined_commit_statuses": [],
+    "tools": "GitHub connected API; read-only query; no Actions run was started."
+  },
+  "tool_schema_recheck": {
+    "capturedAt": "2026-12-05T08:54:26Z",
+    "automationCreateCallable": true,
+    "automationCreateFields": [
+      "title",
+      "prompt",
+      "schedule",
+      "timing_mode",
+      "default_timezone",
+      "dtstart_offset_json"
+    ],
+    "triggersFieldAvailable": false,
+    "discoverWebhookSchemaCallable": false,
+    "result": "Current automation connector exposes scheduled tasks but no callable webhook schema discovery or GitHub trigger field. The exact-run local watcher cannot wake this Codex conversation."
+  }
+}

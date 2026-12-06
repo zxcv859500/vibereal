@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-04",
+  "scope": "RUN-03 bounded start-to-portal transition rate limits in the latest development workspace, including host commit and HTML export parity.",
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "reviewed": "Host transition count is held at play-session scope rather than reset on child startup; a copied budget commits with the matching portal visit; stop resets a new session. HTML coordinator applies equivalent 16 consecutive rapid and 32 per 10-second-window bounds and resets them on restart.",
+    "findings": [
+      "This covers portal-loop protection, not the entire 2048-per-tick behavior/function/timer budget or future extension permissions."
+    ],
+    "independentReview": false
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "go": {
+      "status": "PASS",
+      "command": "go test ./internal/studio -run '^(TestLevelTransitionBudgets|TestStopResetsLevelTransitionBudget|TestVisitHistoryRealHostRoundTripAndNextGeneration)$' -count=1 -v",
+      "result": "3 tests passed; real host portal/visit round trip included; package elapsed 8.479s.",
+      "path": "docs/verification/run03-transition-20261204/go.log",
+      "bytes": 6799,
+      "sha256": "95763691a32914e96f37d381726c95f8d6d390342a012ca5bb2431c499ad36ba"
+    },
+    "html": {
+      "status": "PASS",
+      "command": "node --test tests/levels.test.cjs",
+      "result": "8 tests passed, 0 failed; duration 2192.38ms.",
+      "path": "docs/verification/run03-transition-20261204/node.log",
+      "bytes": 1227,
+      "sha256": "2a4d8f53b1181bbeacff31d6e56b94fbea670d5040d0545b140c6c74cfbcfd05"
+    }
+  },
+  "reviewedSourceSha256": {
+    "build/workspaces/game-ui/internal/studio/level_transition.go": "73bbe478b7cd0086ec82eaf2e10798ef0f7b1cd1b391097cea6ab03cf282ec3c",
+    "build/workspaces/game-ui/internal/studio/level_transition_test.go": "e62509c880c09a406ac69f0168f1ea4b085b9ed29e63cb6ad0a665079810eb33",
+    "build/workspaces/game-ui/internal/studio/desktop_visit_history.go": "0d7c15e80d1af91cabff1d62679f5ed8eaffb873c6ec2b4c21876c54e23385b6",
+    "build/workspaces/game-ui/internal/studio/desktop_visit_history_test.go": "2401567b4da01c26d4a592f1bb90f9df7511d1fc8e05a4b9fdc3685ea5e92f39",
+    "build/workspaces/game-ui/web/runtime/levels.js": "5c91e759954b1b810cadaaf373937e310867259fd91399cdf81f06cf8c1cc855",
+    "build/workspaces/game-ui/tests/levels.test.cjs": "ecb2b402977d6adfadef2c6c7bc3b0aeb390f5d949d9040e8a1690fd58bd0731",
+    "docs/REMAINING-WORK.ko.md": "2ec21d874f281ced91e64125ed785880e135430e2b3948a068543e572a71aba9",
+    "docs/ROADMAP.ko.md": "2cad59302af0bf4c02b9009a208f2a3e9e8a90e5ed3c6e1b79181285a2c1e0a2"
+  },
+  "limitations": [
+    "No race run or full Go/Node regression was run in this check.",
+    "No supported-device Mac/Windows execution was performed.",
+    "RUN-03 remains in progress for overall behavior/tick budgets, object lifetime integration, and future extension permission design."
+  ],
+  "sourceSnapshotNote": "reviewedSourceSha256 records the exact source and docs at the earlier verification time. Later RUN-03 invalid-time alignment changed web/runtime/levels.js, tests/levels.test.cjs and the docs; see verification/run03-transition-invalid-time-20261204/summary.json for the current change and tests.",
+  "followUp": "verification/run03-transition-invalid-time-20261204/summary.json"
+}

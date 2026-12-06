@@ -1,0 +1,4 @@
+xcrun: unavailable
+x86_64-w64-mingw32-g++: unavailable
+aarch64-w64-mingw32-g++: unavailable
+clang++: unavailable

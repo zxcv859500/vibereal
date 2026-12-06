@@ -1,0 +1,6 @@
+=== RUN   TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame
+--- PASS: TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame (0.01s)
+=== RUN   TestRuntimeUIRestoreRejectsFrameAcknowledgementAfterTimeout
+--- PASS: TestRuntimeUIRestoreRejectsFrameAcknowledgementAfterTimeout (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.017s

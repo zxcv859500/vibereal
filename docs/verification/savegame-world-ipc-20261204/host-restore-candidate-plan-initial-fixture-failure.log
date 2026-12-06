@@ -1,0 +1,8 @@
+Command: go test ./internal/studio -run '^(TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis|TestVisitHistoryRealHostRoundTripAndNextGeneration)$' -count=1 -v
+Exit code: 1
+
+Initial assertion failure:
+--- FAIL: TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis
+    savegame_restore_input_test.go:39: candidate runtime config is not tied to a fresh active visit {{ }} <nil>
+
+Cause: the test treated the host config JSON as a wrapper containing another `config` field. The production helper returned the expected flat runtime config. The test assertion was corrected to decode the actual shape; production code was unchanged. The same targeted command then passed.

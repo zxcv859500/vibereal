@@ -1,8 +1,35 @@
 package studioapp
 
+func cloneAISchema(source schema) schema {
+	copy := make(schema, len(source))
+	for key, value := range source {
+		copy[key] = value
+	}
+	return copy
+}
+
+func functionDescriptorSchemaRef(kind string) string {
+	switch kind {
+	case "array":
+		return "#/$defs/logicArrayTypeDescriptor"
+	case "map":
+		return "#/$defs/logicMapTypeDescriptor"
+	case "record":
+		return "#/$defs/logicRecordTypeDescriptor"
+	default:
+		return ""
+	}
+}
+
 // Shape constraints guide generation; the same authoring validator still checks
 // references, types, return paths, capabilities and structural/runtime budgets.
 func functionValueRef(version int) string {
+	if version >= 10 {
+		return "#/$defs/physicsValue"
+	}
+	if version >= 8 {
+		return "#/$defs/collectionValue"
+	}
 	if version >= 7 {
 		return "#/$defs/lifecycleValue"
 	}
@@ -12,6 +39,9 @@ func functionValueRef(version int) string {
 	return "#/$defs/functionValue"
 }
 func functionActionRef(version int) string {
+	if version >= 8 {
+		return "#/$defs/action8"
+	}
 	if version >= 7 {
 		return "#/$defs/action7"
 	}
@@ -127,16 +157,39 @@ func functionDefinitionSchema(versions ...int) schema {
 			locals = append(locals, requiredObject(schema{"id": str, "name": str, "type": typ, "initial": initial}, "id", "name", "type", "initial"))
 		}
 	}
+	if version >= 8 {
+		for _, kind := range []string{"array", "map", "record"} {
+			typ := schema{"type": "string", "enum": []string{kind}}
+			descriptor := schema{"$ref": functionDescriptorSchemaRef(kind)}
+			parameters = append(parameters, requiredObject(schema{"id": str, "name": str, "type": typ, "typeSchema": descriptor}, "id", "name", "type", "typeSchema"))
+			locals = append(locals, requiredObject(schema{"id": str, "name": str, "type": typ, "typeSchema": descriptor, "initial": schema{"type": "string", "minLength": 2, "maxLength": logicTypeMaxValueBytes * 2}}, "id", "name", "type", "typeSchema", "initial"))
+		}
+	}
 	returns := []string{"void", "boolean", "number", "string"}
 	if version >= 7 {
 		returns = append(returns, "actor")
 	}
-	return requiredObject(schema{"id": str, "name": str, "parameters": schema{"type": "array", "maxItems": logicMaxParameters, "items": schema{"anyOf": parameters}}, "locals": schema{"type": "array", "maxItems": logicMaxLocals, "items": schema{"anyOf": locals}}, "returnType": schema{"type": "string", "enum": returns}, "actions": schema{"type": "array", "minItems": 1, "maxItems": 32, "items": schema{"$ref": actionRef}}}, "id", "name", "parameters", "locals", "returnType", "actions")
+	common := schema{"id": str, "name": str, "parameters": schema{"type": "array", "maxItems": logicMaxParameters, "items": schema{"anyOf": parameters}}, "locals": schema{"type": "array", "maxItems": logicMaxLocals, "items": schema{"anyOf": locals}}, "actions": schema{"type": "array", "minItems": 1, "maxItems": 32, "items": schema{"$ref": actionRef}}}
+	if version < 8 {
+		common["returnType"] = schema{"type": "string", "enum": returns}
+		return requiredObject(common, "id", "name", "parameters", "locals", "returnType", "actions")
+	}
+	variants := []schema{}
+	plain := cloneAISchema(common)
+	plain["returnType"] = schema{"type": "string", "enum": returns}
+	variants = append(variants, requiredObject(plain, "id", "name", "parameters", "locals", "returnType", "actions"))
+	for _, kind := range []string{"array", "map", "record"} {
+		composite := cloneAISchema(common)
+		composite["returnType"] = schema{"type": "string", "enum": []string{kind}}
+		composite["returnSchema"] = schema{"$ref": functionDescriptorSchemaRef(kind)}
+		variants = append(variants, requiredObject(composite, "id", "name", "parameters", "locals", "returnType", "returnSchema", "actions"))
+	}
+	return schema{"anyOf": variants}
 }
 
 const functionAIInstructions = `
 행동 3은 함수·분기·동작 속성의 수식을 지원하며 version:3,variables,signals,functions,rules가 필수입니다. 기존 규칙과 관련 없는 함수를 보존하고 빈 functions도 배열로 넣으세요.
-함수는 id,name,parameters,locals,returnType,actions를 가집니다. 인자{id,name,type}은 boolean/number/string/actor이며 actor만 requiresCollision을 지정할 수 있습니다. locals는{id,name,type,initial} 원시3타입 상수 초기값이고 returnType은 void/boolean/number/string입니다.
+함수는 id,name,parameters,locals,returnType,actions를 가집니다. 행동 형식 3~7의 인자{id,name,type}은 boolean/number/string/actor이며 actor만 requiresCollision을 지정할 수 있습니다. 해당 형식의 locals는 원시3타입 상수 초기값이고 returnType은 void/boolean/number/string/actor입니다. 행동 형식 8의 복합 시그니처는 프로젝트 13 이상에서만 사용합니다. 복합 지역값 initial은 descriptor와 맞는 JSON 값 전체를 문자열로 인코딩합니다. 예: initial:"{\"items\":[1,2]}".
 {kind:parameter,parameter:인자ID}, {kind:actor,actor:액터ID}, 함수 안 variable 참조 local:ID를 사용하세요. 이벤트 actor는 액터 타입이고 기존 source는 문자열입니다. 함수 안에서는 event를 직접 읽지 말고 호출자가 인자로 전달하세요.
 call은 {type:call,function:ID,arguments:[{parameter:ID,value:값}],result?:변수참조}입니다. 모든 인자를 ID별 정확히 한 번 전달하고 결과 생략은 버리기입니다. void 결과는 저장하지 않습니다. 함수 안에서 local:ID를 set/add/toggle하거나 호출 결과를 받을 수 있습니다.
 if는 condition 불리언값과 then/else 행동배열, return은 함수 안에서만 쓰며 비void는 value가 필수이고 모든 정상 경로가 반환해야 합니다. 충돌 전환에 쓸 actor 인자는 requiresCollision:true 또는 행동5의 collider/controller 조건이 필요하고 상위 인자도 같은 조건을 만족해야 합니다.
@@ -144,10 +197,16 @@ if는 condition 불리언값과 then/else 행동배열, return은 함수 안에�
 행동3의 portal/win/lose는 틱 전체를 끝내므로 그 뒤 행동이나 결과 저장을 기대하지 마세요. 이름과 인자 순서를 바꾸어도 안정적 ID 및 관련 없는 목록 항목을 보존하세요.
 `
 
+const collectionAIInstructions = `
+행동 형식 8은 descriptor v1의 array/map/record 상태 변수를 지원합니다. typeSchema의 root.kind는 type과 같아야 하며, array의 items·map의 values·record의 fields로 중첩 복합 자료형을 표현합니다. actor도 중첩 값으로 쓸 수 있고 실행 중 얻은 액터 참조는 checkpoint 복원 시 identity를 따라 다시 연결됩니다. authored initial은 JSON 값 전체를 문자열로 인코딩하며 모든 actor leaf는 null이어야 합니다. 예: initial:"{\"slots\":[\"key\"]}". 이 문자열은 서버가 일반 initial JSON으로 변환한 뒤 descriptor·값을 검사합니다. primitive array/map 변수는 기존처럼 array 값과 빈 map {}를 사용하고, map은 put으로 채우세요. 범위는 game/level/entity이며 entity에는 owner가 필요합니다. 같은 descriptor의 값만 set·함수 인자·반환·호출 결과에 연결합니다.
+행동 8 연산은 length(array|map 수식), get(array|map 수식, number 인덱스|string 키), contains(primitive-leaf array 수식, 같은 타입 값), hasKey(map 수식,string 키), sort(primitive-leaf array 수식), append(primitive-leaf array 수식, 같은 타입 값), removeAt(primitive-leaf array 수식,number 인덱스), put(primitive-leaf value map 수식,string 키,같은 타입 값), delete(map 수식,string 키)입니다. get·sort·mutation 결과는 descriptor를 보존하므로 다음 계산 입력으로 합성할 수 있습니다. delete는 존재하는 own key에만 사용하세요. 식의 인자 수·결과 타입·전체 descriptor는 일치해야 하고 검증 오류를 무시하지 마세요.
+forEach는 {type:"forEach",variable:"level:items",itemVariable:"level:item",indexVariable:"level:index",actions:[...]}입니다. map에는 keyVariable:"level:key"도 넣고 itemVariable은 map 값 타입, keyVariable은 string, indexVariable은 number 변수여야 합니다. array에는 keyVariable을 넣지 않습니다. 순회는 snapshot 순서이며 최대128개입니다. 본문은 동기 행동만 사용하고 wait·작업 제어·함수 호출·액터 생성/삭제·레벨 이동·승패 종료를 넣지 않습니다. 컬렉션을 작성할 때 logic version은 8이며 이전 버전을 낮추지 마세요. 프로젝트 13과 장면 12의 검증을 적용합니다.
+`
+
 const projectFunctionAIInstructions = `
 프로젝트 공용 함수는 scene.logic.functions가 아니라 별도 projectFunctions 전체 배열입니다. 변경하지 않을 때도 제공된 공용 목록을 그대로 반환하세요. 빈 배열은 전체 삭제이고 null은 금지입니다. 레벨 함수는 기존 functions에 보존합니다. 사용자가 프로젝트 공용 재사용을 원할 때 공용 정의를 변경하고 관련 없는 레벨의 사용처를 보존하세요.
 공용 호출은 {type:call,scope:project,function:ID,arguments:[...],result?:변수참조}이며 이를 쓰는 logic은 최소 version:4입니다. 레벨 호출은 scope를 생략하며 같은 ID라도 두 범위는 다릅니다. 기존 version을 낮추지 마세요. 공용 본문에서 다른 함수를 부를 때도 scope:project로 공용 함수만 호출합니다.
-공용 함수는 인자·local·상수·계산과 인자로 받은 액터의 속성을 읽습니다. 액터는 actor 인자로만 받으며 고정 액터 ID/event/game/level/entity를 직접 읽거나 쓰지 않습니다. 상태와 이벤트는 호출자가 인자로 전달하고 scalar 반환값을 저장합니다. set/add/toggle은 local만, emit/portal은 공용 본문에서 금지이며 반환 뒤 호출자가 수행합니다. if/call/return/visible/collision/move/rotate/message/win/lose는 사용할 수 있습니다. 충돌 인자 조건을 공용 호출에도 전달하고 공통 깊이8·틱2048 예산을 지킵니다.
+공용 함수는 인자·local·상수·계산과 인자로 받은 액터의 속성을 읽습니다. 액터는 actor 인자로만 받으며 고정 액터 ID/event/game/level/entity를 직접 읽거나 쓰지 않습니다. 상태와 이벤트는 호출자가 인자로 전달합니다. set/add/toggle은 local만, emit/portal은 공용 본문에서 금지이며 반환 뒤 호출자가 수행합니다. if/call/return/visible/collision/move/rotate/message/win/lose는 사용할 수 있습니다. 충돌 인자 조건을 공용 호출에도 전달하고 공통 깊이8·틱2048 예산을 지킵니다. 프로젝트 13 이상은 형식 8의 복합 함수 시그니처 규칙을 적용합니다.
 공용 함수32개·JSON UTF-8 512KiB 한도를 지키며 다른 레벨의 호출이 깨지는 삭제·서명 변경을 하지 마세요. 호환되지 않는 변경에는 새 ID의 공용 함수를 추가하고 현재 호출부를 옮기세요. 레벨별로 같은 공용 본문을 복제하지 마세요.
 `
 

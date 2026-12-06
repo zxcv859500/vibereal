@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-04",
+  "scope": "Recheck project format compatibility and failure preservation for legacy project versions, file14 release envelopes, file15 savegame identity envelopes, and project13 UI promotion.",
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "scope": "Existing strict migration/round-trip tests cover supported legacy versions, format boundaries, unknown/duplicate fields, malformed inputs, atomic receiver/input preservation, and failed disk writes.",
+    "openFindings": [
+      "This is Linux Go coverage only; it does not establish macOS/Windows application acceptance or future file format migration policy."
+    ],
+    "independentReview": false
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "command": "go test ./internal/studio -run '^(TestGameSaveProject.*|TestGameRelease.*|TestGameUIProjectRoundTripAndVersionBoundaries)$' -count=1 -v",
+    "result": "PASS; 10 focused project-format test functions including legacy-version tables and failure-preservation cases.",
+    "log": {
+      "path": "docs/verification/project-format-migration-20261204/targeted.log",
+      "sha256": "d5fcc467d09c772034928247c9b28a03133c454c9611f7245002ff8a223d2b01"
+    }
+  },
+  "reviewedSourceSha256": {
+    "internal/studio/levels.go": "cdf1d39175909652fa64eb5205da86576321923ed05cd231f7c91859ff9cfa3a",
+    "internal/studio/game_save_project.go": "41f08cc96fa1c408113c81c2020feeff768d07a9c43455db7c1c4516162d1658",
+    "internal/studio/game_save_project_test.go": "f88cf6db95cc7c75626a842e6cb434273624469132980d5086b8f88d22601e70",
+    "internal/studio/game_release_project.go": "8213e2397cb9a8f33b559d7b62c6d7dd7d8724afc1ae1f8db70acb5f006dad09",
+    "internal/studio/game_release_project_test.go": "5cd70b15f1560c4cca362c57fbbd25a289436ec1714babdcd1f754d5b7ed7c2e",
+    "internal/studio/game_ui.go": "5977305092b5f8e2bb1215059497618573e81a50b7edbf445bca03bf6039e4a3",
+    "internal/studio/game_ui_test.go": "a3d408e040ab23c373c917c9b47dddcbd6728cf9e3bf4d86e116b942ae0eebe9"
+  },
+  "coveredBoundaries": [
+    "internal project versions 1-13, including writer promotion only on a private copy",
+    "release file14 and savegame identity file15 envelope round trips",
+    "UI project version13 promotion and under-version rejection",
+    "unknown/duplicate/case-alias fields, nested envelopes, malformed Unicode, trailing data and unsupported versions reject without mutating receiver/input",
+    "unwritable project commit preserves prior persisted document, in-memory document, and undo/redo history"
+  ],
+  "limitations": [
+    "Only the focused Linux Go tests were rerun; no race or full Go/Node suite was run.",
+    "PROJECT-02 remains in progress for future-format policy, broader migration acceptance, and supported-platform verification."
+  ]
+}

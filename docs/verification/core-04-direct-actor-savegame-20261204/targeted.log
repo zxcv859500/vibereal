@@ -1,0 +1,12 @@
+=== RUN   TestSavegameBehaviorCheckpointActualCompiledGoja
+=== RUN   TestSavegameBehaviorCheckpointActualCompiledGoja/nested-locals-lossless-values
+=== RUN   TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-program-dead-actor-parameter
+=== RUN   TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-ui-cancelled-queue-before-start
+--- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja (0.41s)
+    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/nested-locals-lossless-values (0.12s)
+    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-program-dead-actor-parameter (0.16s)
+    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-ui-cancelled-queue-before-start (0.13s)
+=== RUN   TestSavegameWorldCheckpointActualCompiledGoja
+--- PASS: TestSavegameWorldCheckpointActualCompiledGoja (7.36s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	7.779s

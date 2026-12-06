@@ -2,7 +2,7 @@
 // Internal compiled-context integration, not authoring-schema or native GPU tests.
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/components','scene/format','runtime/checkpoint_codec','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
 const clone=structuredClone,H=VibeTransforms;
 const collider=(kind='static',size=[1,1,1])=>({kind,shape:'box',mass:1,friction:.5,bounce:0,size,offset:[0,size[1]/2,0]});
 const entity=(id,components={},x=0,y=0,z=0)=>({id,name:id,type:'entity',x,y,z,scale:1,components});
@@ -98,6 +98,100 @@ test('renderless point-in-trigger pairs work without a player and preserve event
   assert.equal(r.snapshot().logic.variables['level:enters'],1);assert.deepEqual(r.snapshot().logic.variables['level:other'],m.rootRef);
   r.setActive(m.rootRef,false);advance(r,.02);r.setActive(m.rootRef,true);advance(r,.02);
   assert.equal(r.snapshot().logic.variables['level:enters'],2);world.dispose();
+});
+
+test('generic triggers use physical volume overlap while controller sensing stays center-point based',()=>{
+  const sensor=entity('sensor',{trigger:{shape:'box',size:[2,1,1],offset:[0,.5,0]}}),box=entity('box',{collider:collider('static',[1,1,1])});
+  const behavior=logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]);
+  const s=scene([],behavior),{runtime:r,world}=start(s,context(s,[sensor,box]));spawn(r,'sensor');spawn(r,'box',[1.3,0,0]);advance(r,.02);
+  assert.equal(r.snapshot().logic.variables['level:enters'],1);world.dispose();
+
+  const sphereSensor=entity('sphereSensor',{trigger:{shape:'sphere',size:[2,2,2],offset:[0,.5,0]}}),ball=entity('ball',{collider:{...collider('static',[1,1,1]),shape:'sphere'}});
+  const sphereScene=scene([],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]));
+  const sphereRun=start(sphereScene,context(sphereScene,[sphereSensor,ball]));spawn(sphereRun.runtime,'sphereSensor');spawn(sphereRun.runtime,'ball',[1.3,0,0]);advance(sphereRun.runtime,.02);
+  assert.equal(sphereRun.runtime.snapshot().logic.variables['level:enters'],1);sphereRun.world.dispose();
+
+  const capsuleSensor=entity('capsuleSensor',{trigger:{shape:'capsule',size:[2,4,2],offset:[0,2,0]}}),capsuleTarget=entity('capsuleTarget',{collider:collider('static',[1,1,1])});
+  const capsuleScene=scene([],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]));
+  const capsuleRun=start(capsuleScene,context(capsuleScene,[capsuleSensor,capsuleTarget]));
+  spawn(capsuleRun.runtime,'capsuleSensor');spawn(capsuleRun.runtime,'capsuleTarget',[1.2,1,0]);advance(capsuleRun.runtime,.02);
+  assert.equal(capsuleRun.runtime.snapshot().logic.variables['level:enters'],1);capsuleRun.world.dispose();
+
+  const capsuleController=hero(),capsuleAtController=entity('capsuleAtController',{trigger:{shape:'capsule',size:[2,4,2],offset:[0,2,0]}},-5,0,0);
+  const controllerCapsuleScene=scene([capsuleController,capsuleAtController],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'capsuleAtController'})]));
+  const controllerCapsuleRun=start(controllerCapsuleScene);advance(controllerCapsuleRun.runtime,.02);
+  assert.equal(controllerCapsuleRun.runtime.snapshot().logic.variables['level:enters'],1);controllerCapsuleRun.world.dispose();
+
+  const heroObject=hero(),nearby=entity('nearby',{trigger:{shape:'box',size:[.5,1,1],offset:[0,.6,0]}},-4.55,0,0);
+  const controllerScene=scene([heroObject,nearby],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'nearby'})]));
+  const controllerRun=start(controllerScene);advance(controllerRun.runtime,.02);
+  assert.equal(controllerRun.runtime.snapshot().logic.variables['level:enters'],0);controllerRun.world.dispose();
+});
+
+test('generic trigger volume pairs obey reciprocal authored collision masks',()=>{
+  const sensor=entity('sensor',{trigger:{shape:'box',size:[2,1,1],offset:[0,.5,0]},collider:{...collider(),collisionGroup:2,collisionMask:4}});
+  const blocked=entity('blocked',{collider:{...collider(),collisionGroup:4,collisionMask:8}});
+  const behavior=logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]);
+  const blockedScene=scene([],behavior),blockedRun=start(blockedScene,context(blockedScene,[sensor,blocked]));
+  spawn(blockedRun.runtime,'sensor');spawn(blockedRun.runtime,'blocked',[1.3,0,0]);advance(blockedRun.runtime,.02);
+  assert.equal(blockedRun.runtime.snapshot().logic.variables['level:enters'],0);blockedRun.world.dispose();
+
+  const allowed=entity('allowed',{collider:{...collider(),collisionGroup:4,collisionMask:2}});
+  const allowedScene=scene([],behavior),allowedRun=start(allowedScene,context(allowedScene,[sensor,allowed]));
+  spawn(allowedRun.runtime,'sensor');spawn(allowedRun.runtime,'allowed',[1.3,0,0]);advance(allowedRun.runtime,.02);
+  assert.equal(allowedRun.runtime.snapshot().logic.variables['level:enters'],1);allowedRun.world.dispose();
+});
+
+test('collision behavior toggles preserve authored masks and checkpoint state',()=>{
+  const off=entity('off',{collider:{...collider(),collisionGroup:2,collisionMask:4}},0,0,0);
+  const restored=entity('restored',{collider:{...collider(),collisionGroup:4,collisionMask:2}},3,0,0);
+  const behavior=logic([], [rule('filters',[
+    {type:'collision',target:'off',enabled:false},
+    {type:'collision',target:'restored',enabled:false},
+    {type:'collision',target:'restored',enabled:true}
+  ])]);
+  const s=scene([off,restored],behavior),{runtime:r,world}=start(s);
+  const masks=new Map(world.raw.bodies.slice(1).map(body=>[body.position.x,body.collisionFilterMask]));
+  assert.equal(masks.get(0),0);assert.equal(masks.get(3),2);
+  assert.equal(r.readProperty('collision.enabled',r.reference('off')),false);
+  assert.equal(r.readProperty('collision.enabled',r.reference('restored')),true);
+  assert.deepEqual(r.snapshot().logic.collision,{off:false,restored:true});
+  const saved=r.captureCheckpoint({contentHash:'a'.repeat(64),catalogHash:'b'.repeat(64)});
+  const physics=VibeCheckpointCodec.decode(saved.physics);
+  assert.equal(physics.bodies.find(body=>body.key.ref?.actorId==='off').state.collisionFilterMask,0);
+  assert.equal(physics.bodies.find(body=>body.key.ref?.actorId==='restored').state.collisionFilterMask,2);
+  world.dispose();
+});
+
+test('kinematic collider follows timeline motion, pushes a dynamic body and captures its physical kind',()=>{
+  const platform=entity('platform',{collider:collider('kinematic')},-1.2,.5,0);
+  const crate=entity('crate',{collider:collider('dynamic')},-.05,.5,0);
+  const behavior=logic([], [rule('start',[{type:'tweenMove',target:actor('platform'),value:[1,.5,0],seconds:1,easing:'linear'}])]);
+  const s=scene([platform,crate],behavior);s.physics={gravity:0};
+  const {runtime:r,world}=start(s);
+  const body=world.raw.bodies.find(value=>value!==world.raw.bodies[0]&&value.type===CANNON.Body.KINEMATIC);
+  assert.ok(body);assert.equal(body.mass,0);
+  advance(r,.5);
+  assert.ok(pose(r,'crate').p[0]>.25,'moving kinematic contact pushes the dynamic crate');
+  assert.ok(r.snapshot().logic.transforms.platform.position[0]>-.2);
+  const saved=VibeCheckpointCodec.decode(r.captureCheckpoint({contentHash:'c'.repeat(64),catalogHash:'d'.repeat(64)}).physics);
+  assert.equal(saved.bodies.find(value=>value.key.ref?.actorId==='platform').state.type,CANNON.Body.KINEMATIC);
+  world.dispose();
+});
+
+test('version nine raycast expressions return the closest reciprocal-filter actor reference',()=>{
+  const body=(group,mask)=>({...collider(),offset:[0,0,0],collisionGroup:group,collisionMask:mask});
+  const source=entity('source',{collider:body(2,4)},-5,3,0);
+  const excluded=entity('excluded',{collider:body(8,2)},-1,3,0);
+  const allowed=entity('allowed',{collider:body(4,2)},2,3,0);
+  const farther=entity('farther',{collider:body(4,2)},5,3,0);
+  const behavior=logic([def('hit','actor',null)],[rule('scan',[
+    {type:'set',variable:'level:hit',value:{kind:'operation',op:'raycast',args:[actor('source'),1,0,0,12]}}
+  ])]);
+  behavior.version=9;behavior.stateMachines=[];
+  const s=scene([source,excluded,allowed,farther],behavior),{runtime:r,world}=start(s);
+  assert.deepEqual(r.snapshot().logic.variables['level:hit'],r.reference('allowed'));
+  world.dispose();
 });
 
 test('affine parent activation replaces static collider safely after movement while inactive',()=>{

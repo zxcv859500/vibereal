@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "date": "2026-12-04",
+  "status": "F2_ROOT_APPLIED_TARGETED_EXECUTION_PASS_FULL_ACCEPTANCE_PENDING",
+  "repository": "zxcv859500/vibereal",
+  "workspace": "build/workspaces/game-ui",
+  "branch": "codex/savegame-world-candidates",
+  "baseCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "scope": "Private complete active-visit CPU candidate using the actual compiled Simulation, Physics/Cannon, Behavior, lifecycle, identity basis, codec, bundle coordinator, and optional UI. This is not F3 IPC, F4 durable slots/resource-display atomic swap/app restart, or F5 platform acceptance.",
+  "sourceReview": {
+    "externalReport": "../../../../vibereal-savegame-world-20261203/code-review.json",
+    "status": "SOURCE_REVIEW_COMPLETE_NO_OPEN_FINDINGS_EXECUTION_PENDING",
+    "reviewer": "compiler_parity",
+    "scope": "Static review of the frozen F2 source drafts; no execution was claimed in that report.",
+    "appliedDrafts": {
+      "web/runtime/simulation.js": "af39ba93bafca1ff4ce1c16c14b7441727afe8591d52ae7d5b0e3121e3a7c377",
+      "web/runtime/simulation_lifecycle.js": "c4939e6ab1a6c8c7c5cca82c5d2f0f8fac40b20704eaa747e4f59890ec3b5561",
+      "web/runtime/checkpoint_bundle.js": "4fadb3b575d8100cef0129b015c03200c6edf99a5767a9e417a94107d492e1ad",
+      "web/runtime/checkpoint_codec.js": "1c66ddf1f73b711e3fda42fc0c61549a0ae277fcbb378f8e6f71d0c6e36be38e",
+      "web/game-ui/runtime.js": "783c037ca4c327f7d90746a91e4f8bb127254879275af016143f7cbb13fb0e3c"
+    },
+    "physicsDraftSha256": "99b99140723e4e39afe22fb24de2b758c10eaf8f091a5fd5922629b63e5118d7",
+    "physicsAppliedSha256": "ef2ef306e6bc40561d42ff89d025218d89c5919b91f8686c50b99156e78c551a",
+    "physicsAppliedDifference": "cpGeometry switches on pinned C.Shape.types instead of instanceof mutable constructor identity. The first targeted Node run exposed this regression; the same physics-lifecycle suite and full selected Node set pass after the correction."
+  },
+  "tests": [
+    {
+      "command": "go test ./internal/studio -run '^TestSavegameWorldCheckpointActualCompiledGoja(UI)?$|^TestSavegamePhysicsCheckpointPlaneBoxProxyActualCompiledGoja$' -count=1 -v",
+      "result": "PASS",
+      "tests": 3,
+      "exitCode": 0,
+      "log": "go-targeted.log",
+      "testFileSha256": "d356540798cd9430fedead9b22bef1fe6b1ae202cfd2b73e67e36d7311b98779",
+      "logSha256": "850d05ad14a9cbce6fc9828e00b944723b813e41645562244574888ab693bc0a"
+    },
+    {
+      "command": "node --test tests/behavior-checkpoint.test.cjs tests/checkpoint-identity.test.cjs tests/physics.test.cjs tests/physics-lifecycle.test.cjs tests/simulation.test.cjs tests/simulation_lifecycle.test.cjs tests/game-ui-runtime.test.cjs tests/game-ui-compiled.test.cjs",
+      "result": "PASS",
+      "tests": 101,
+      "passed": 101,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "log": "node-targeted.log",
+      "logSha256": "860717434cd0a8b720bd338b7fc572a95e6c1ddb0af0fe03d19caaec74247314"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "exitCode": 0
+    }
+  ],
+  "coverage": [
+    "Actual Go compiler output crosses JSON into independent Goja source, control, and fresh target VMs.",
+    "Actual support contacts, affine rotate/reshape/reset, equal Convex contacts, retired contact shapes, default Plane ground, and an actual Plane/Box convex proxy Physics checkpoint followed by fresh preparation and a matching next step.",
+    "Fractional fixed-step accumulator, accepted jump edge, repeated-counter non-replay, sleeping dynamic body, inactive/reactivated body, dynamic inertia basis distinct from current pose, positive inertia plus reciprocal tamper rejection, negative-zero structural ordinal rejection, and shared budget rollback.",
+    "Long elapsed checks the full game timer delta separately from the Simulation physics clamp and Cannon raw clock/step count; actual restored body velocity and contact offset preserve negative zero.",
+    "UI path covers restored HUD projection, stale source visit rejection, pause/resume phase, fresh UI action, title candidate remaining unstarted until an explicit world start, and start action executing once.",
+    "A failure injected after Simulation candidate preparation but during UI viewport validation releases every staged physics body and rolls the shared byte budget back to its prior reservation.",
+    "Actual compiled UI capture and fresh-VM resume keep a modal HUD from leaking movement/jump input while world time continues before and after checkpoint preparation.",
+    "The UI world capture adds a second level compiled from the same authored project, carries its registry and complete generation history, and prepares both active/visited identity projections in the fresh target VM."
+  ],
+  "preservedFailure": "initial-node-failure.log contains the captured first targeted Node failure and its resolution; it is not represented as a passing run.",
+  "notRun": [
+    "Full Go/Node regression suite, Go race, vet, Mac packaging/CPU, Windows CPU, and GitHub Actions CI.",
+    "Actual native VM/display/GPU replacement, host input barrier/IPC, durable slot writing, app termination/restart, and Mac/Windows GUI/device acceptance.",
+    "Broader F2 admission/error-injection combinations and native OS focus, pointer-capture, and UI resource replacement scenarios remain outside these targeted tests."
+  ],
+  "ciChanges": {
+    "githubActionsWorkflowChanged": false,
+    "dockerRunnerConfigured": false,
+    "pullRequestOpened": false,
+    "remoteBranchPushed": false
+  },
+  "overallGoal": "ACTIVE"
+}

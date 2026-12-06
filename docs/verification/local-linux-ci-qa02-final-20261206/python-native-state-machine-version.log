@@ -1,0 +1,2 @@
+PASS: Windows native promotion preserves explicit format-9 state-machine declarations
+PASS: native source wiring, Windows CPU promotion, and macOS format-9 array contract

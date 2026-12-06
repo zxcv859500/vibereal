@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-06",
+  "milestone": "AI-06 per-provider model and endpoint profiles",
+  "status": "profile-slice-implemented-and-target-verified; AI-06-overall-remains-open",
+  "branch": "codex/linux-p0-p1-progress",
+  "implementation": [
+    "Switching between OpenAI and Ollama preserves each provider's last selected model and endpoint in settings.json.",
+    "The public settings response returns only non-secret provider profiles; API keys remain in the operating-system credential vault and are not included in profiles.",
+    "Existing settings files seed the active provider profile when loaded; unknown profile provider keys are filtered from public settings.",
+    "The editor restores the saved model and endpoint when a provider is selected."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/tmp go test ./internal/studio -run '^(TestSettingsLifecycle|TestProviderProfilesPreserveModelAndEndpointAcrossSwitches|TestLegacyProviderSettingsSeedItsProfile|TestAIContextScopeSettingsDefaultPersistAndValidate|TestCredentialWriteRollback|TestOllamaRestrictedEndpoint)$' -count=1",
+      "exit_code": 0,
+      "result": "PASS; six focused settings tests, package time 0.009s."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/tmp go vet ./internal/studio",
+      "exit_code": 0,
+      "result": "PASS; no diagnostics."
+    },
+    {
+      "command": "node --check web/editor.js && node --test tests/ai-preview.test.cjs",
+      "exit_code": 0,
+      "result": "PASS; editor suite 10/10, including provider profile restore."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "PASS before commit."
+    }
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/settings.go": "8033a225432cf0f1a5b34ebf636d44b05f2067a68a6cbca7c53e30d58cc134e9",
+    "build/workspaces/game-ui/internal/studio/studio_test.go": "f9d2b857ae0e49a02b241da859d06d20fa771afa007277cd8157210a1e8638fc",
+    "build/workspaces/game-ui/web/editor.js": "ed9a28756488109962f6ba48f9e502df84b4ea5ea9088ac032b865ed9e603feb",
+    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "8b85e79f67218637a4824a2aa8959e9444273f131cec305a70161322c786a140"
+  },
+  "remaining": [
+    "This stores one last-used profile per provider, not multiple named profiles per provider.",
+    "No new provider or arbitrary endpoint was added. OpenAI remains fixed to api.openai.com and Ollama remains loopback-only.",
+    "Usage/token reporting and cost information are not implemented by this slice; no live provider request was made.",
+    "Mac/Windows native UI, packaged-player and GPU/device acceptance remain platform-specific."
+  ],
+  "ci": "No GitHub Actions or Docker was used; the local tests do not consume Actions quota.",
+  "user_data": "Untracked PORTFOLIO.ko.md was left untouched and excluded."
+}

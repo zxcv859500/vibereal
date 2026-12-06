@@ -1,0 +1,43 @@
+{
+  "milestone": "QA-02 post-harness full-run attempt, stopped after actionable product-test failure",
+  "date": "2026-12-06",
+  "source": {
+    "capturedAt": "2026-12-06T01:06:57.209800+00:00",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusSha256": "957345d5f084be9097352db5ebd0f6774285872054395c12d88a7e9cd31f5ea4",
+    "workingTreeStatusEntries": 635,
+    "source": "build/workspaces/game-ui",
+    "executionEnvironment": "host-local; source copied to tmpfs"
+  },
+  "attempt": {
+    "runnerResult": "FAIL",
+    "elapsedSeconds": 363.578,
+    "completedCommands": {
+      "go-version": "PASS",
+      "python-version": "PASS",
+      "docker-duration-profile": "PASS",
+      "node-version": "PASS",
+      "go-mod-download": "PASS",
+      "go-mod-verify": "PASS",
+      "go-editor-build": "PASS",
+      "behavior-pipe": "PASS (118.162s)"
+    },
+    "goNormal": "FAIL (163.659s)",
+    "failedTest": "TestGameplayExitPortalWorksInProjectsAndPrefabDefinitions",
+    "failure": "The test changed a prefab object to portal levelId binding:exit without declaring the matching PrefabPortalInput or the corresponding spawn binding.",
+    "action": "The broad run was interrupted before gameplayer/race to avoid spending another long race run on a known failing fixture. Its result.json records KeyboardInterrupt; no completed run is claimed.",
+    "log": "go-normal.log",
+    "logSha256": "c1cbad820c4136e29de43fac4bd73f868b830eeb12dd85ce34333236c35fb2bb",
+    "failedLine": "gameplay_roles_test.go:95"
+  },
+  "fixAndFocusedRerun": {
+    "file": "build/workspaces/game-ui/internal/studio/gameplay_roles_test.go",
+    "change": "Declare portal input \"exit\" on the prefab and bind that input to level b from the existing spawn action.",
+    "normalCommand": "go test ./internal/studio -run 'TestGameplayRole|TestGameplayRoles|TestGameplayExitPortalWorksInProjectsAndPrefabDefinitions|TestComponentTypesHaveConstrainedAIEditPath|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestComponentTypeDefinitions|TestUserComponentTypesPersistInProjectAndPrefabInstances|TestPrefabPortal|TestPortal' -count=1",
+    "normalResult": "PASS, 0.906s",
+    "raceCommand": "go test -race ./internal/studio -run 'TestGameplayRole|TestGameplayRoles|TestGameplayExitPortalWorksInProjectsAndPrefabDefinitions|TestComponentTypesHaveConstrainedAIEditPath|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestComponentTypeDefinitions|TestUserComponentTypesPersistInProjectAndPrefabInstances|TestPrefabPortal|TestPortal' -count=1",
+    "raceResult": "PASS, 7.903s"
+  },
+  "next": "Rerun the complete host-local suite from the fixed source snapshot; keep this failed attempt and its log unchanged."
+}

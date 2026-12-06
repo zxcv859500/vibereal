@@ -1,0 +1,7 @@
+$ go list -deps -f ... ./... | sort -u
+github.com/dlclark/regexp2/v2
+github.com/dop251/goja
+github.com/go-sourcemap/sourcemap
+github.com/google/pprof
+golang.org/x/text
+vibereal.studio/editor

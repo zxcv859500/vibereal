@@ -39,11 +39,12 @@ class ReleaseCapabilities(unittest.TestCase):
     def test_generated_contract_and_strict_utf8(self):
         text = json.dumps(self.contract)
         self.assertEqual({k: v for k, v in self.contract.items() if k != 'hashes'}, self.current)
-        self.assertEqual(self.current['version'], 4)
-        self.assertEqual(self.current['sceneVersion'], 12)
+        self.assertEqual(self.current['version'], 5)
+        self.assertEqual(self.current['sceneVersion'], 13)
         self.assertEqual(self.current['compiledBehaviorVersion'], 3)
         self.assertEqual(self.current['runtimeUIVersion'], 1)
         self.assertEqual(self.current['gameReleaseVersion'], 1)
+        self.assertEqual(self.current['savegameRuntimeVersion'], 1)
         self.assertNotIn('authoringUIVersion', self.current)
         self.assertTrue(verify_release.validate_capabilities(text.encode('utf-8'), self.hashes))
         self.assertEqual(json.loads(release_contract.validate(text.encode('utf-8'))), self.contract)
@@ -54,7 +55,8 @@ class ReleaseCapabilities(unittest.TestCase):
 
     def test_missing_null_wrong_and_noninteger_versions(self):
         for field in ('version', 'projectVersion', 'sceneVersion', 'meshVersion', 'desktopVersion',
-                      'engineVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion'):
+                      'engineVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion',
+                      'savegameRuntimeVersion'):
             for value in (None, True, float(self.contract[field]), 0, 99, 'missing'):
                 changed = copy.deepcopy(self.contract)
                 if value == 'missing':
@@ -108,7 +110,8 @@ class ReleaseCapabilities(unittest.TestCase):
     def test_historical_v2_requires_explicit_schema_and_old_versions(self):
         historical = copy.deepcopy(self.contract)
         historical.update(version=2, projectVersion=12, engineVersion=5)
-        for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion'):
+        for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion',
+                      'savegameRuntimeVersion'):
             del historical[field]
         raw = json.dumps(historical).encode()
         with mock.patch.object(release_contract, 'describe', return_value=self.current), \
@@ -124,7 +127,8 @@ class ReleaseCapabilities(unittest.TestCase):
                            {'contract_version': 4, 'project_version': 12, 'engine_version': 5}):
                 with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                     verify_release.validate_capabilities(raw, self.hashes, **kwargs)
-            for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion'):
+            for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion',
+                          'savegameRuntimeVersion'):
                 mixed = dict(historical, **{field: self.current[field]})
                 with self.subTest(mixed=field), self.assertRaises(ValueError):
                     verify_release.validate_capabilities(json.dumps(mixed).encode(), self.hashes,
@@ -141,8 +145,9 @@ class ReleaseCapabilities(unittest.TestCase):
                 verify_release.validate_capabilities(json.dumps(newer).encode(), self.hashes,
                     project_version=project, engine_version=engine, contract_version=2)
 
-    def test_v4_ui_and_release_fields_are_required_and_no_authoring_claim_is_accepted(self):
-        for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion'):
+    def test_v5_savegame_runtime_field_is_required_and_historical_v4_is_explicit(self):
+        for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion',
+                      'savegameRuntimeVersion'):
             changed = copy.deepcopy(self.contract)
             del changed[field]
             with self.subTest(field=field), self.assertRaises(ValueError):
@@ -151,15 +156,21 @@ class ReleaseCapabilities(unittest.TestCase):
             changed = dict(self.contract, **{extra: 2})
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 self.check(json.dumps(changed).encode())
-        future = dict(self.contract, version=5)
+        future = dict(self.contract, version=6)
         with self.assertRaises(ValueError):
             self.check(json.dumps(future).encode())
-        previous = dict(self.contract, version=3)
-        del previous['gameReleaseVersion']
-        for kwargs in ({}, {'contract_version': 3}, {'contract_version': 3, 'project_version': 13, 'engine_version': 6}):
+        previous = dict(self.contract, version=4)
+        del previous['savegameRuntimeVersion']
+        for kwargs in ({}, {'contract_version': 4},
+                       {'contract_version': 4, 'project_version': self.current['projectVersion'] - 1,
+                        'engine_version': self.current['engineVersion'] - 1}):
             with self.subTest(previous=kwargs), self.assertRaises(ValueError):
                 with mock.patch.object(release_contract, 'describe', return_value=self.current):
                     verify_release.validate_capabilities(json.dumps(previous).encode(), self.hashes, **kwargs)
+        with mock.patch.object(release_contract, 'describe', return_value=self.current):
+            self.assertFalse(verify_release.validate_capabilities(
+                json.dumps(previous).encode(), self.hashes, project_version=self.current['projectVersion'],
+                engine_version=self.current['engineVersion'], contract_version=4))
 
     def template_archive(self, *, engine=None, missing=None, extra=None, duplicate=None, modes=None, historical=False):
         """Small byte fixtures; these contain no executable code and are never run."""
@@ -321,8 +332,9 @@ class ReleaseCapabilities(unittest.TestCase):
                 self.assertTrue(verify_release.verify_template_engine(archive, '1.17.0', '18'))
                 self.assertEqual(archive.read('Contents/MacOS/GameUI'), (root / 'native/bin/macos/studio').read_bytes())
             manifest = json.loads(validate((output / 'capabilities.json').read_bytes(), consumer_root))
-            self.assertEqual(manifest['version'], 4)
+            self.assertEqual(manifest['version'], 5)
             self.assertEqual(manifest['gameReleaseVersion'], 1)
+            self.assertEqual(manifest['savegameRuntimeVersion'], 1)
             for target, name in verify_release.TEMPLATES.items():
                 self.assertEqual(manifest['hashes'][target], hashlib.sha256((output / name).read_bytes()).hexdigest())
 

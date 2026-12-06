@@ -1,5 +1,6 @@
 // OS-independent production value validation, shared by Win32 and CPU tests.
 #include "behavior_core.hpp"
+#include "../shared/collection_action_model.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -14,10 +15,37 @@ std::string reference(const Json &v) {
 }
 const Json *variable(const Context &c,const std::string &ref) {for(const auto &v:c.variables)if(reference(v)==ref)return &v;return nullptr;}
 std::string stringField(const Json &v,const char *key){return v.is_object()&&v.contains(key)&&v.at(key).is_string()?v.at(key).get<std::string>():"";}
+Json expressionCollectionSchema(const Json &value,const Context &c) {
+    if(!value.is_object())return nullptr;
+    const Json *source=nullptr;const auto kind=stringField(value,"kind");
+    if(kind=="variable")source=variable(c,stringField(value,"variable"));
+    else if(kind=="parameter")source=find(c.parameters,stringField(value,"parameter"));
+    else if(kind=="operation"&&stringField(value,"op")=="get") {
+        const auto args=value.value("args",Json::array());
+        if(args.is_array()&&args.size()==2) {
+            const auto collectionSchema=expressionCollectionSchema(args[0],c);
+            if(collectionSchema.is_object()&&collectionSchema.contains("root")&&collectionSchema.at("root").is_object()) {
+                const auto &root=collectionSchema.at("root");const auto rootKind=root.value("kind",std::string());
+                if(rootKind=="array"||rootKind=="map") {
+                    const auto key=rootKind=="array"?"items":"values";
+                    if(root.contains(key)&&root.at(key).is_object()) {
+                        const auto elementKind=root.at(key).value("kind",std::string());
+                        if(elementKind=="array"||elementKind=="map"||elementKind=="record")return Json{{"version",1},{"root",root.at(key)}};
+                    }
+                }
+            }
+        }
+    }
+    else if(kind=="operation"&&(stringField(value,"op")=="sort"||stringField(value,"op")=="append"||stringField(value,"op")=="removeAt"||stringField(value,"op")=="put"||stringField(value,"op")=="delete")) {
+        const auto args=value.value("args",Json::array());
+        if(args.is_array()&&!args.empty())return expressionCollectionSchema(args[0],c);
+    }
+    return source&&source->contains("typeSchema")&&source->at("typeSchema").is_object()?source->at("typeSchema"):Json();
+}
 std::string propertyID(const Json &v){return stringField(v,"property");}
 std::string scalar(const Json &v) {return v.is_boolean()?"boolean":v.is_number()?"number":v.is_string()?"string":v.is_null()?"actor":"";}
 Json initial(const std::string &type) {return type=="boolean"?Json(false):type=="number"?Json(0):type=="actor"?Json():Json("");}
-bool compatible(const std::string &actual,const std::string &expected) {return !actual.empty()&&((expected=="comparable"&&(actual=="actor"||actual=="number"||actual=="string"||actual=="boolean"))||(expected=="scalar"&&(actual=="number"||actual=="string"||actual=="boolean"))||actual==expected);}
+bool compatible(const std::string &actual,const std::string &expected) {return !actual.empty()&&((expected=="comparable"&&(actual=="actor"||actual=="number"||actual=="string"||actual=="boolean"))||(expected=="scalar"&&(actual=="number"||actual=="string"||actual=="boolean"))||(expected=="collection"&&(actual=="array"||actual=="map"))||(expected=="collectionKey"&&(actual=="number"||actual=="string"))||(actual=="scalar"&&(expected=="number"||expected=="boolean"||expected=="string"))||actual==expected);}
 std::string eventType(const Context &c,const std::string &id) {
     if(c.function||c.uiAction)return "";
     const auto &definitions=c.catalog.at("expressions").at("eventFields");
@@ -67,7 +95,63 @@ std::string inspect(const Json &v,const Context &c,unsigned depth,unsigned &node
         return info->at("type");
     }
     if(kind!="operation")throw std::runtime_error(path+": 지원하지 않는 값 종류입니다.");
-    exact(v,{"kind","op","args"});const auto *op=find(c.catalog.at("expressions").at("operators"),v.at("op"));
+    exact(v,{"kind","op","args"});const auto operation=v.at("op").get<std::string>();
+    if(operation=="length"||operation=="get"||operation=="contains"||operation=="hasKey"||operation=="sort"||operation=="append"||operation=="removeAt"||operation=="put"||operation=="delete") {
+        const auto &args=v.at("args");const size_t expectedCount=operation=="length"||operation=="sort"?1:operation=="put"?3:2;
+        if(!args.is_array()||args.size()!=expectedCount)throw std::runtime_error(path+": collection 연산의 피연산자 개수가 맞지 않습니다.");
+        auto sourceType=inspect(args[0],c,depth+1,nodes,path+" → collection");
+        const auto &sourceExpression=args[0];
+        const auto computedSchema=expressionCollectionSchema(sourceExpression,c);
+        const Json *element=nullptr;
+        if(computedSchema.is_object()&&computedSchema.contains("root")&&computedSchema.at("root").is_object()) {
+            const auto &root=computedSchema.at("root");const auto rootKind=root.value("kind",std::string());
+            if(rootKind=="array"||rootKind=="map") {
+                sourceType=rootKind;const auto key=rootKind=="array"?"items":"values";
+                if(root.contains(key)&&root.at(key).is_object())element=&root.at(key);
+            }
+        }
+        if(!element||(sourceType!="array"&&sourceType!="map"))throw std::runtime_error(path+": array/map descriptor를 확인하세요.");
+        if(operation=="length")return "number";
+        if(operation=="sort") {
+            if(sourceType!="array"||!collectionaction::scalarKind(element->value("kind","")))throw std::runtime_error(path+": sort에는 기본형 원소 array가 필요합니다.");
+            return "array";
+        }
+        auto second=inspect(args[1],c,depth+1,nodes,path+" → 값");
+        if(operation=="get") {
+            const auto elementType=element->value("kind","");
+            const auto expectedKey=sourceType=="array"?"number":"string";
+            if(second!=expectedKey)throw std::runtime_error(path+": array 인덱스·map 키 형식을 확인하세요.");
+            if(collectionaction::scalarKind(elementType)||elementType=="actor"||elementType=="array"||elementType=="map"||elementType=="record")return elementType;
+            throw std::runtime_error(path+": 지원하지 않는 get 원소 descriptor입니다.");
+        }
+        if(operation=="append") {
+            const auto elementType=element->value("kind","");
+            if(sourceType!="array"||(!collectionaction::scalarKind(elementType)&&elementType!="actor")||second!=elementType)throw std::runtime_error(path+": append는 기본형 또는 actor 배열 원소와 같은 값이 필요합니다.");
+            return "array";
+        }
+        if(operation=="removeAt") {
+            if(sourceType!="array"||(!collectionaction::scalarKind(element->value("kind",""))&&element->value("kind","")!="actor")||second!="number")throw std::runtime_error(path+": removeAt에는 기본형 또는 actor array와 숫자 인덱스가 필요합니다.");
+            return "array";
+        }
+        if(operation=="put") {
+            const auto elementType=element->value("kind","");auto valueType=inspect(args[2],c,depth+1,nodes,path+" → 값");
+            if(sourceType!="map"||(!collectionaction::scalarKind(elementType)&&elementType!="actor")||second!="string"||valueType!=elementType)throw std::runtime_error(path+": put에는 문자열 키와 같은 기본형 또는 actor value가 필요합니다.");
+            return "map";
+        }
+        if(operation=="delete") {
+            if(sourceType!="map"||second!="string")throw std::runtime_error(path+": delete에는 문자열 키를 가진 map이 필요합니다.");
+            return "map";
+        }
+        if(operation=="contains") {
+            const auto elementType=element->value("kind","");
+            if(sourceType!="array"||(!collectionaction::scalarKind(elementType)&&elementType!="actor")||second!=elementType)
+                throw std::runtime_error(path+": contains는 같은 기본형 또는 actor 원소를 가진 array만 지원합니다.");
+            return "boolean";
+        }
+        if(sourceType!="map"||second!="string")throw std::runtime_error(path+": hasKey에는 문자열 키를 가진 map이 필요합니다.");
+        return "boolean";
+    }
+    const auto *op=find(c.catalog.at("expressions").at("operators"),v.at("op"));
     if(!op||!v.at("args").is_array()||v.at("args").size()!=op->at("inputs").size())throw std::runtime_error(path+": 연산이나 피연산자 개수가 맞지 않습니다.");
     std::string first;
     for(size_t i=0;i<v.at("args").size();++i) {
@@ -83,6 +167,10 @@ std::string inspect(const Json &v,const Context &c,unsigned depth,unsigned &node
 Json properties(const Context &c) {auto out=c.catalog.at("expressions").at("properties");for(const auto &p:c.catalog.at("expressions").value("safeProperties",Json::array()))out.push_back(p);return out;}
 const Json *property(const Context &c,const std::string &id) {const auto &e=c.catalog.at("expressions");if(auto p=find(e.at("properties"),id))return p;return e.contains("safeProperties")?find(e.at("safeProperties"),id):nullptr;}
 std::string typeOf(const Json &value,const Context &context) {try {unsigned count=0;return inspect(value,context,1,count,"값");}catch(...){return "";}}
+bool collectionDescriptorMatches(const Json &value,const Json &destination,const Context &context) {
+    if(!destination.is_object()||!destination.contains("typeSchema")||!destination.at("typeSchema").is_object())return false;
+    return expressionCollectionSchema(value,context)==destination.at("typeSchema");
+}
 std::string validate(const Json &value,const std::string &expected,const Context &context,const Json &options) {
     try {
         unsigned count=0;auto type=inspect(value,context,1,count,"값");
@@ -98,6 +186,7 @@ std::string validateRule(const Json &rule,const Context &context) {
         for(const auto &condition:rule.at("conditions")) {
             auto v=variable(c,condition.at("variable"));if(!v)return "조건의 변수가 없습니다.";
             auto err=validate(condition.at("value"),v->at("type"),c,v->value("options",Json::array()));if(!err.empty())return "조건: "+err;
+            if(v->contains("typeSchema")&&!collectionDescriptorMatches(condition.at("value"),*v,c))return "복합 조건 값의 typeSchema가 변수와 다릅니다.";
             if(v->at("type")!="number"&&condition.at("op")!="eq"&&condition.at("op")!="ne")return "숫자만 크기 비교를 사용할 수 있습니다.";
         }
         for(const auto &a:rule.at("actions")) {

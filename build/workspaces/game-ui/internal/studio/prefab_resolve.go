@@ -10,7 +10,7 @@ import (
 )
 
 func prefabEmptyIDs() PrefabIDs {
-	return PrefabIDs{map[string]string{}, map[string]string{}, map[string]string{}, map[string]string{}, map[string]string{}}
+	return PrefabIDs{Objects: map[string]string{}, Variables: map[string]string{}, Rules: map[string]string{}, Functions: map[string]string{}, Signals: map[string]string{}, StateMachines: map[string]string{}}
 }
 func prefabEmptyBindings() PrefabBindings {
 	return PrefabBindings{map[string]string{}, map[string]string{}, map[string]string{}, map[string]Portal{}}
@@ -42,6 +42,12 @@ func prefabIdentityIDs(d PrefabDefinition) (PrefabIDs, error) {
 			}
 			ids.Functions[f.ID] = f.ID
 		}
+		for _, machine := range d.Logic.StateMachines {
+			if _, ok := ids.StateMachines[machine.ID]; ok {
+				return ids, fmt.Errorf("중복 프리팹 상태 머신 %q입니다.", machine.ID)
+			}
+			ids.StateMachines[machine.ID] = machine.ID
+		}
 	}
 	names, err := prefabSignalNames(d.Logic)
 	if err != nil {
@@ -60,7 +66,7 @@ func (p GameProject) validatePrefabDefinitions() error {
 		}
 		return nil
 	}
-	if (p.Version != 11 && p.Version != 12 && p.Version != gameUIProjectVersion) || p.Prefabs == nil || p.PrefabInstances == nil || p.PrefabRuleOrders == nil {
+	if (p.Version != 11 && p.Version != 12 && p.Version != gameUIProjectVersion && p.Version != gameProjectFormatVersion) || p.Prefabs == nil || p.PrefabInstances == nil || p.PrefabRuleOrders == nil {
 		return fmt.Errorf("프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.")
 	}
 	if len(p.Prefabs) > maxPrefabDefinitions || len(p.PrefabInstances) > maxPrefabInstances {
@@ -123,8 +129,8 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 	if !idPattern.MatchString(d.ID) || !idPattern.MatchString(d.RootID) || !validName(d.Name) || len(d.Objects) < 1 || len(d.Objects) > maxPrefabObjects {
 		return fmt.Errorf("원본 ID·이름·루트와 액터 수(1~%d)를 확인하세요.", maxPrefabObjects)
 	}
-	if d.Logic != nil && d.Logic.Version != 6 && !(authoring != nil && authoring.ProjectVersion >= 12 && d.Logic.Version == 7) {
-		return fmt.Errorf("프리팹 동작은 행동 형식 6이어야 합니다.")
+	if d.Logic != nil && d.Logic.Version != 6 && !(authoring != nil && authoring.ProjectVersion >= 12 && d.Logic.Version == 7) && !(authoring != nil && authoring.ProjectVersion >= 13 && d.Logic.Version >= 8 && d.Logic.Version <= 10) {
+		return fmt.Errorf("프리팹 동작은 행동 형식 6~10이어야 합니다.")
 	}
 	if d.Logic != nil && (len(d.Logic.Variables) > 128 || len(d.Logic.Signals) > 32) {
 		return fmt.Errorf("프리팹 원본의 변수는 128개, 타입 신호 선언은 32개까지입니다.")
@@ -154,7 +160,7 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 		if o.ID == d.RootID && (o.ParentID != "" || o.X != 0 || o.Y != 0 || o.Z != 0 || o.Scale != 1 || o.Rotation != nil || o.Scale3 != nil) {
 			return fmt.Errorf("프리팹 루트 배치는 인스턴스가 소유합니다. 원본 루트는 항등 변환이어야 합니다.")
 		}
-		if err := validatePrefabObject(o, catalog); err != nil {
+		if err := validatePrefabObject(o, catalog, authoring); err != nil {
 			return err
 		}
 	}
@@ -165,6 +171,7 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 		return err
 	}
 	if d.Logic != nil {
+		ownedVariables := map[string]bool{}
 		for _, v := range d.Logic.Variables {
 			if v.Scope != "level" && v.Scope != "entity" {
 				return fmt.Errorf("프리팹은 레벨·엔티티 변수만 소유합니다. 게임 변수는 입력으로 연결하세요.")
@@ -173,6 +180,12 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 				if _, ok := ids.Objects[v.Owner]; !ok {
 					return fmt.Errorf("프리팹 엔티티 변수 %q의 소유자는 내부 액터여야 합니다.", v.key())
 				}
+			}
+			ownedVariables[v.key()] = true
+		}
+		for _, machine := range d.Logic.StateMachines {
+			if !ownedVariables[machine.Variable] {
+				return fmt.Errorf("상태 머신 %s는 프리팹이 소유한 독립 변수에 연결해야 합니다.", machine.Name)
 			}
 		}
 		for _, s := range d.Logic.Signals {
@@ -315,10 +328,14 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 	for _, o := range witnesses {
 		externalActors[o.ID] = true
 	}
-	return (Scene{Objects: append(objects, witnesses...), Logic: logic, authoring: authoring, externalActors: externalActors}).validateLogicWithLimits(128+len(variables), 32+len(signals), functions)
+	sceneVersion := 10
+	if authoring != nil && authoring.ProjectVersion >= 13 {
+		sceneVersion = 12
+	}
+	return (Scene{Version: sceneVersion, Objects: append(objects, witnesses...), Logic: logic, authoring: authoring, externalActors: externalActors}).validateLogicWithLimits(128+len(variables), 32+len(signals), functions)
 }
 
-func validatePrefabObject(o Object, catalog assetCatalog) error {
+func validatePrefabObject(o Object, catalog assetCatalog, authoring *AuthoringContext) error {
 	if !idPattern.MatchString(o.ID) || !validName(o.Name) || !slices.Contains(objectTypes, o.Type) {
 		return fmt.Errorf("프리팹 액터 %q의 ID·이름·종류를 확인하세요.", o.ID)
 	}
@@ -343,10 +360,16 @@ func validatePrefabObject(o Object, catalog assetCatalog) error {
 			return err
 		}
 	}
-	if o.Portal != nil && o.Type != "gate" {
-		return fmt.Errorf("포탈 연결은 관문 액터에서만 사용합니다.")
+	if o.Portal != nil && !o.hasRole("exit") {
+		return fmt.Errorf("포탈 연결은 출구 역할에서만 사용합니다.")
 	}
-	return o.validateComponents()
+	var definitions []ComponentTypeDefinition
+	projectVersion := 0
+	if authoring != nil {
+		definitions = authoring.ComponentTypes
+		projectVersion = authoring.ProjectVersion
+	}
+	return o.validateComponents(definitions, projectVersion)
 }
 
 func (p GameProject) resolvePrefabLevel(levelID string) (PrefabLevelView, error) {
@@ -436,7 +459,7 @@ func (p GameProject) resolvePrefabProject() (GameProject, map[string]PrefabLevel
 	return result, views, nil
 }
 func newPrefabLevelView(scene Scene) PrefabLevelView {
-	return PrefabLevelView{Scene: scene, Objects: map[string]PrefabOrigin{}, Variables: map[string]PrefabOrigin{}, Rules: map[string]PrefabOrigin{}, Functions: map[string]PrefabOrigin{}, Signals: map[string]PrefabOrigin{}}
+	return PrefabLevelView{Scene: scene, Objects: map[string]PrefabOrigin{}, Variables: map[string]PrefabOrigin{}, Rules: map[string]PrefabOrigin{}, Functions: map[string]PrefabOrigin{}, Signals: map[string]PrefabOrigin{}, StateMachines: map[string]PrefabOrigin{}}
 }
 func (p GameProject) resolvePrefabLevelData(level Level, definitions map[string]PrefabDefinition) (PrefabLevelView, error) {
 	view := newPrefabLevelView(clonePrefabScene(level.Scene))
@@ -451,6 +474,9 @@ func (p GameProject) resolvePrefabLevelData(level Level, definitions map[string]
 		}
 		for _, r := range l.Rules {
 			occupied.Rules[r.ID] = r.ID
+		}
+		for _, machine := range l.StateMachines {
+			occupied.StateMachines[machine.ID] = machine.ID
 		}
 		for _, f := range l.Functions {
 			occupied.Functions[f.ID] = f.ID
@@ -475,7 +501,7 @@ func (p GameProject) resolvePrefabLevelData(level Level, definitions map[string]
 		for _, group := range []struct {
 			kind      string
 			ids, used map[string]string
-		}{{"object", in.IDs.Objects, occupied.Objects}, {"variable", in.IDs.Variables, occupied.Variables}, {"rule", in.IDs.Rules, occupied.Rules}, {"function", in.IDs.Functions, occupied.Functions}, {"signal", in.IDs.Signals, occupied.Signals}} {
+		}{{"object", in.IDs.Objects, occupied.Objects}, {"variable", in.IDs.Variables, occupied.Variables}, {"rule", in.IDs.Rules, occupied.Rules}, {"function", in.IDs.Functions, occupied.Functions}, {"signal", in.IDs.Signals, occupied.Signals}, {"state machine", in.IDs.StateMachines, occupied.StateMachines}} {
 			for _, id := range group.ids {
 				if _, found := group.used[id]; found {
 					return view, fmt.Errorf("인스턴스 %s의 %s ID %q가 레벨 또는 다른 인스턴스와 충돌합니다.", in.ID, group.kind, id)
@@ -511,6 +537,9 @@ func (p GameProject) resolvePrefabLevelData(level Level, definitions map[string]
 			}
 			for i := range logic.Signals {
 				logic.Signals[i].Name = in.IDs.Signals[d.Logic.Signals[i].Name]
+			}
+			for i := range logic.StateMachines {
+				logic.StateMachines[i].ID = in.IDs.StateMachines[d.Logic.StateMachines[i].ID]
 			}
 		}
 		removed, err := applyPrefabOverrides(d, in, &objects, logic, p.Version >= 12 && view.Scene.Logic != nil && view.Scene.Logic.Version >= 7)
@@ -563,6 +592,12 @@ func (p GameProject) resolvePrefabLevelData(level Level, definitions map[string]
 					view.Functions[f.ID] = PrefabOrigin{in.ID, "function", local}
 				}
 			}
+			for i, machine := range logic.StateMachines {
+				if !removed["stateMachine\x00"+d.Logic.StateMachines[i].ID] {
+					view.Scene.Logic.StateMachines = append(view.Scene.Logic.StateMachines, machine)
+					view.StateMachines[machine.ID] = PrefabOrigin{in.ID, "stateMachine", d.Logic.StateMachines[i].ID}
+				}
+			}
 			for i, s := range logic.Signals {
 				local := d.Logic.Signals[i].Name
 				if !removed["signal\x00"+local] {
@@ -603,8 +638,9 @@ func validatePrefabIDs(d PrefabDefinition, ids PrefabIDs) error {
 	for _, g := range []struct {
 		kind         string
 		want, actual map[string]string
-	}{{"object", expected.Objects, ids.Objects}, {"variable", expected.Variables, ids.Variables}, {"rule", expected.Rules, ids.Rules}, {"function", expected.Functions, ids.Functions}, {"signal", expected.Signals, ids.Signals}} {
-		if g.actual == nil || len(g.want) != len(g.actual) {
+		optional     bool
+	}{{"object", expected.Objects, ids.Objects, false}, {"variable", expected.Variables, ids.Variables, false}, {"rule", expected.Rules, ids.Rules, false}, {"function", expected.Functions, ids.Functions, false}, {"signal", expected.Signals, ids.Signals, false}, {"state machine", expected.StateMachines, ids.StateMachines, true}} {
+		if (!g.optional && g.actual == nil) || len(g.want) != len(g.actual) {
 			return fmt.Errorf("프리팹 %s ID 맵은 모든 원본 항목을 정확히 한 번 포함해야 합니다.", g.kind)
 		}
 		seen := map[string]bool{}
@@ -614,6 +650,9 @@ func validatePrefabIDs(d PrefabDefinition, ids PrefabIDs) error {
 			}
 			seen[value] = true
 			valid := idPattern.MatchString(value)
+			if g.kind == "state machine" {
+				valid = fsmID.MatchString(value)
+			}
 			if g.kind == "signal" {
 				valid = validName(value) && !strings.HasPrefix(value, "binding:")
 			}
@@ -741,7 +780,7 @@ func validatePrefabPortal(portal Portal, sourceLevel string, views map[string]Pr
 	}
 	if portal.ActorID != "" {
 		for _, o := range dest.Scene.Objects {
-			if o.ID == portal.ActorID && o.Type == "gate" {
+			if o.ID == portal.ActorID && o.hasRole("exit") {
 				return nil
 			}
 		}
@@ -771,6 +810,9 @@ func applyPrefabOverrides(d PrefabDefinition, in PrefabInstance, objects *[]Obje
 		}
 		for i, s := range d.Logic.Signals {
 			items["signal\x00"+s.Name] = &logic.Signals[i]
+		}
+		for i, machine := range d.Logic.StateMachines {
+			items["stateMachine\x00"+machine.ID] = &logic.StateMachines[i]
 		}
 	}
 	paths := map[string][]string{}

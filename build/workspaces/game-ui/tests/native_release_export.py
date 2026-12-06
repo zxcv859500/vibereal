@@ -1,7 +1,7 @@
 """Accept saved release settings using real CLI exports and Mac CPU player pipes.
 
 No default app, native window, GPU, Wine, provider or credential store is opened.
-Requires a freshly built editor and its matching contract4 template directory.
+Requires a freshly built editor and its matching contract5 template directory.
 """
 import argparse
 import array
@@ -370,7 +370,8 @@ def run(editor, templates, output, engine_version, engine_build):
         acceptance.report['inputs'] = {'editor': str(editor), 'editorSHA256': digest(editor.read_bytes()),
                                        'driverSHA256': digest(Path(__file__).read_bytes()), 'templateDirectory': str(templates)}
         caps = json.loads((templates / 'capabilities.json').read_bytes())
-        require(caps['version'] == 4 and caps['gameReleaseVersion'] == 1, 'current contract4 templates required')
+        require(caps['version'] == 5 and caps['gameReleaseVersion'] == 1 and caps['savegameRuntimeVersion'] == 1,
+                'current contract5 templates required')
         carriers = {target: (templates / name).read_bytes() for target, name in TEMPLATE_FILES.items()}
         require(all(caps['hashes'][target] == digest(raw) for target, raw in carriers.items()), 'template manifest hash mismatch')
         mac_template = archive_files(templates / TEMPLATE_FILES['macos-universal'])

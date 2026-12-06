@@ -1,0 +1,54 @@
+{
+  "milestone": "CORE-04 AI structured collection schema",
+  "date": "2026-12-05",
+  "status": "PASS_LINUX_SCHEMA_AND_AUTHORING_VALIDATION",
+  "checkout": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "working_tree": "dirty; evidence is for the current shared development tree, not a clean checkout",
+  "implemented": [
+    "AI format-8 schema can declare game, level, and entity scoped arrays/maps with boolean, number, or string leaves; arrays can have scalar initial values and maps start empty.",
+    "Structured value expressions expose length, get, contains, hasKey, sort, append, removeAt, put, and delete with bounded argument counts.",
+    "Structured actions expose bounded forEach, including map key bindings and recursively described action bodies.",
+    "Collection authoring promotes scenes to format 12 and candidate projects to format 13 before the strict authoring validator accepts the patch.",
+    "Collection function parameters/locals, record declarations, and composite leaves remain outside this AI schema slice.",
+    "Shared game-scoped collection definitions compare typeSchema across levels; macOS/Windows variable-dialog source supports scalar-leaf arrays/maps and JSON initial values."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'Test(Behavior|LogicType|LifecycleAI|ProjectFunctions|GameCollectionVariable)' -count=1",
+      "result": "PASS",
+      "package_output": "ok vibereal.studio/editor/internal/studio 1.156s",
+      "log": "go-test.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'Test(Behavior|LogicType|LifecycleAI|ProjectFunctions|GameCollectionVariable)' -count=1",
+      "result": "PASS",
+      "package_output": "ok vibereal.studio/editor/internal/studio 8.080s",
+      "log": "go-test-race.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "verification_scope": "Focused studio behavior/type/lifecycle/project-function tests; this is not a post-change full repository CI run.",
+  "not_verified": [
+    "No live OpenAI or Ollama generation was run; that requires a configured provider/model and credentials.",
+    "macOS/Windows variable editor source was changed but not compiled or interacted with; see ../core04-native-collection-editor-source-20261205/summary.json.",
+    "No macOS/Windows GUI, GPU, or packaged-player acceptance is claimed."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/functions_ai.go": "6f17059fecbf369bd095396650e9c505312afcd90a6a8c82d55f83a079687fbe",
+    "build/workspaces/game-ui/internal/studio/behavior_ai.go": "e3868d090a8783710866f3c0d11022306b04ed406115380286d5c1827c036e04",
+    "build/workspaces/game-ui/internal/studio/lifecycle_ai.go": "8d3d71d8cbe106c78dd09845c6f987bba72a79becf1340784eccfda884763f64",
+    "build/workspaces/game-ui/internal/studio/ai.go": "31b2c31182fd7941d9f2a3a9a53671336b2402bde84c5df109f29da3af774ae5",
+    "build/workspaces/game-ui/internal/studio/transforms.go": "b3b9317a3e06f5c8e826dd7d0bec021e557c493f13bb3767885384c162169e9d",
+    "build/workspaces/game-ui/internal/studio/behavior.go": "c16178d581d4c7e06474ec75016cdaa45818cddd0c95992364bca2e31dcd964f",
+    "build/workspaces/game-ui/internal/studio/behavior_test.go": "28b2d0f0ebbcdf5dc1db4517df0bcd7558e07f30affde3b73ed118a6847d8f84",
+    "build/workspaces/game-ui/internal/studio/logic_types_test.go": "b468e9c055441080bc2a68e0504c3a07d478236c836b151025d69be4d9846543"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "task": "PROJECT-03 automatic project generations and recovery backend",
+  "date": "2026-12-06",
+  "status": "in_progress",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "8262e2dc740c872679b849d5a8ef1cf4c1a9a6be",
+  "branch_head_before_milestone": "b65e49ceff65f543f05e73df2be125731a00c0fc",
+  "environment": {
+    "os": "Linux",
+    "arch": "amd64",
+    "go": "go1.26.11",
+    "cache": "/dev/shm/vibereal-gocache-qa02-current",
+    "module_cache": "/home/agent/go/pkg/mod",
+    "temporary_files": "/dev/shm"
+  },
+  "policy": {
+    "snapshot": "portable project document bytes only; app preferences and provider credentials are not included",
+    "identity": "SHA-256 of the complete portable project document",
+    "interval": "one automatic snapshot per five-minute interval; restore preserves the current project as a forced generation",
+    "retention": {
+      "generations": 5,
+      "total_bytes": 134217728,
+      "per_project_document_bytes": 33554432
+    },
+    "retention_validation": "Go tests verify the five-generation bound, five-minute throttle and byte-based pruning through a scaled injectable budget",
+    "recovery": "projectGenerationsList returns checksum- and format-validated candidates; projectGenerationRestore verifies again before atomic project.json replacement. Native restore uses request IDs, and only the matching success state closes the recovery window",
+    "corrupt_startup": "a failed ready/load sends verified candidates before its notice; projectGenerationList and explicit restore work while the current project.json is unavailable",
+    "failure_behavior": "failure to archive the old document prevents the edit from publishing; project.json, in-memory document, project and revision remain unchanged"
+  },
+  "commands": [
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^(TestProjectGeneration|TestProjectFunctionsAtomicApplyStaleUndoAndAutosave|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale|TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity|TestBehaviorAutosaveReloadAndSharedDefinitionHistory)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.135
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestProjectGeneration|TestProjectFunctionsAtomicApplyStaleUndoAndAutosave|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale|TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity|TestBehaviorAutosaveReloadAndSharedDefinitionHistory)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.906
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 tests/native_project_generations_model.py",
+      "result": "PASS: 13 portable C++ model checks; 8 macOS/Windows source wiring checks"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_project_generations_model.py tools/build_macos_desktop.py tools/build_windows_desktop.py",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "code_sha256": {
+    "build/workspaces/game-ui/internal/studio/desktop.go": "1c2e638f815c91a0ade8407fbb8e33169462f308c8c738a1ebec8bfb76f5194a",
+    "build/workspaces/game-ui/internal/studio/game_ui_catalog.go": "3bc41f177b22e7d188e530124b4000036a9a44dd7576b6f7c3331ec97713cb4c",
+    "build/workspaces/game-ui/internal/studio/desktop_project.go": "a879c63c5d9bff35194e140242c95f76da84cb66b083a3a16a00314107d65c87",
+    "build/workspaces/game-ui/internal/studio/project_generations.go": "877d626859cf613cbc9e068f9e49d440f0a2af63adac56f226dde3cf635f4f98",
+    "build/workspaces/game-ui/internal/studio/project_generations_test.go": "3b1d1847d87ccd4a4f6077ec0d26d88ff97bf358e22dd7287f2650fbcef0f859",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "2285272771b0f9930aa7c3e1c32dc9319dbcde27d09f81e0ba23bcb33a599906",
+    "build/workspaces/game-ui/native/desktop/macos/StudioInternal.h": "aebfe9dacd672e373a0275b2833bca35b0e495e68a8b335901f2d39baca43baa",
+    "build/workspaces/game-ui/native/desktop/macos/ProjectGenerations.m": "15825a229e2cf41ab13bbdbe31e7fe85f69000a476ca94659eed857c3dd0bddd",
+    "build/workspaces/game-ui/native/desktop/macos/ProjectGenerationsEditor.h": "9bbb71faed554619969830b190f17345eb08afb2acaa87f97c141135ff445e55",
+    "build/workspaces/game-ui/native/desktop/macos/ProjectGenerationsEditor.mm": "25c2d94fe89ed50ab5388c5a13b12f326389430c810a24c6e1eec7e752dbb81c",
+    "build/workspaces/game-ui/native/desktop/shared/project_generations_model.hpp": "85ef98842800cb010a04593ba2206e8f71dfac1e5592b9fe5e9236b2c573be8e",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "21f1ccd3be0bc292a07f0daf52e4b8577da159190f50f350f4b042062679641b",
+    "build/workspaces/game-ui/native/desktop/windows/project_generations_dialog.cpp": "64817156294956189eee7d3256407f0b4332527b83f12db4f86f98de7a079494",
+    "build/workspaces/game-ui/native/desktop/windows/project_generations_dialog.hpp": "c778f7e8336577f068f6ba93a72cfc7083d1154817ffc51079b309c4bfa9125e",
+    "build/workspaces/game-ui/tools/build_macos_desktop.py": "6cacf74837c4670a0e8631f8069a76ecf5a72396fe6f9f4eddc6d126938ad190",
+    "build/workspaces/game-ui/tools/build_windows_desktop.py": "055d29c2c4c224f3d625b34437719d25c61c2f66cb6ad6cb049ef96fb62569fa",
+    "build/workspaces/game-ui/tests/native_project_generations_model.cpp": "5ebbb76febc4a2edb006f4c6c451c60cc86f79b1ac103e82ebe2b5494fcb04b1",
+    "build/workspaces/game-ui/tests/native_project_generations_model.py": "7b1dc5b3d3dfad0db06337b340591a790f1c8c529394fcd5891549873eb16c8e"
+  },
+  "known_limitations": [
+    "Named project checkpoints are not implemented. macOS/Windows recovery UI is source-wired and its portable C++ model/source checks pass, but AppKit/Win32 builds and actual GUI acceptance remain unverified.",
+    "This target run does not inject abrupt process or power loss or real filesystem exhaustion; the test verifies atomic behavior when generation storage is unavailable.",
+    "AppKit/Win32 builds and GUI acceptance require their respective platform toolchains and devices.",
+    "The earlier QA-02 full suite at product snapshot 134d9d3 was not rerun on this PROJECT-03 patch."
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-02 shared component descriptor defaults and runtime validation",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "scope": [
+    "The Go componentCatalog is the shared descriptor sent to native forms and AI authoring context.",
+    "The test extracts all declared defaults for render, collider, trigger, and controller, sends each component candidate through the actual web/scene/components.js validator in Goja, and verifies normalized values are unchanged.",
+    "The existing 58-property Go/JavaScript type and capability parity check was run alongside the new default contract test.",
+    "A 9 actor types × 3 body states × 3 collider states × 2 controller states matrix (162 combinations) compares Go objectActorType capability sets and tweenability with JavaScript VibeComponents.capabilities/canTween."
+  ],
+  "verification": [
+    {
+      "command": "mkdir -p /dev/shm/vibereal-gocache-project04 /dev/shm/vibereal-gotmp-project04 && GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -p 1 ./internal/studio -run '^(TestPropertiesCatalogMatchesRuntimeAndTypedReads|TestComponentCatalogDefaultsAreAcceptedByRuntime)$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 0.015,
+      "checks": {
+        "TestPropertiesCatalogMatchesRuntimeAndTypedReads": "PASS",
+        "TestComponentCatalogDefaultsAreAcceptedByRuntime": "PASS"
+      }
+    },
+    {
+      "command": "mkdir -p /dev/shm/vibereal-gocache-project04 /dev/shm/vibereal-gotmp-project04 && GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -race -p 1 ./internal/studio -run '^TestComponentCatalogDefaultsAreAcceptedByRuntime$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 1.046
+    },
+    {
+      "command": "mkdir -p /dev/shm/vibereal-gocache-project04 /dev/shm/vibereal-gotmp-project04 && GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -p 1 ./internal/studio -run '^TestTimelineGoAndRuntimeCapabilityContract$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 0.029,
+      "capability_matrix_cases": 162
+    },
+    {
+      "command": "mkdir -p /dev/shm/vibereal-gocache-project04 /dev/shm/vibereal-gotmp-project04 && GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -race -p 1 ./internal/studio -run '^TestTimelineGoAndRuntimeCapabilityContract$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 1.158,
+      "capability_matrix_cases": 162
+    }
+  ],
+  "implementation_changes": [
+    "Added a Linux-runnable contract test in properties_test.go; no product runtime or platform UI source changed."
+  ],
+  "limitations": [
+    "The four existing built-in component descriptors are checked; user-defined component types and generalization of the legacy fixed actor modes remain unfinished.",
+    "The test runs the JavaScript runtime validator in Goja; it does not compile or operate the macOS/Windows native forms, check real AI-provider output, or verify GUI/IME/GPU behavior."
+  ],
+  "independent_review": false,
+  "test_development_notes": [
+    "Two initial attempts exposed test-harness assumptions, not runtime failures: the candidate first omitted the component-kind wrapper, then the equality check compared the Go Vector3 array type with its JSON-normalized JS array. The final test wraps defaults by component ID and compares values after JSON decoding; no product source was changed.",
+    "The capability matrix first compared nil and empty Go slices as different for actors with no capabilities. The test now normalizes the Go expectation to an empty slice, matching JSON semantics; the final 162-case parity matrix passes and no product source changed."
+  ]
+}

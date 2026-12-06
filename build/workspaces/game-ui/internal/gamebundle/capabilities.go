@@ -10,8 +10,9 @@ import (
 	"vibereal.studio/editor/internal/enginewire"
 )
 
-const templateContractVersion = 4
+const templateContractVersion = 5
 const desktopProtocolVersion = 1
+const savegameRuntimeVersion = 1
 
 // TemplateContract is the format and transport contract required by this
 // consumer. Build tools obtain it here instead of maintaining their own copy.
@@ -27,6 +28,7 @@ type TemplateContract struct {
 	CompiledBehaviorVersion int `json:"compiledBehaviorVersion"`
 	RuntimeUIVersion        int `json:"runtimeUIVersion"`
 	GameReleaseVersion      int `json:"gameReleaseVersion"`
+	SavegameRuntimeVersion  int `json:"savegameRuntimeVersion"`
 }
 
 // CurrentContract returns a value copy of the contract used by OpenTemplate.
@@ -37,7 +39,7 @@ func CurrentContract() TemplateContract {
 		DesktopVersion: desktopProtocolVersion, EngineVersion: enginewire.Version,
 		CompiledBehaviorVersion: enginewire.CompiledBehaviorVersion,
 		RuntimeUIVersion:        enginewire.RuntimeUIVersion,
-		GameReleaseVersion:      1,
+		GameReleaseVersion:      1, SavegameRuntimeVersion: savegameRuntimeVersion,
 	}
 }
 
@@ -48,7 +50,7 @@ type capabilities struct {
 
 func parseCapabilities(data []byte) (capabilities, error) {
 	var contract capabilities
-	fields := "version projectVersion sceneVersion meshVersion desktopVersion engineVersion compiledBehaviorVersion runtimeUIVersion gameReleaseVersion hashes"
+	fields := "version projectVersion sceneVersion meshVersion desktopVersion engineVersion compiledBehaviorVersion runtimeUIVersion gameReleaseVersion savegameRuntimeVersion hashes"
 	if len(data) > 4096 || enginewire.Decode(data, &contract, fields, fields) != nil ||
 		contract.TemplateContract != CurrentContract() {
 		return contract, fmt.Errorf("게임 실행 파일 템플릿과 편집기의 형식·통신 계약이 다릅니다. 최신 배포본을 설치하거나 tools/build_game_templates.py로 다시 빌드하세요.")

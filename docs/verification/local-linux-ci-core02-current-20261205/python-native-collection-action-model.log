@@ -1,0 +1,17 @@
+PASS 23 native collection action model checks
+PASS 65 native collection expression checks plus composite function signature validation
+Traceback (most recent call last):
+  File "/dev/shm/vibereal-local-ci-20261205T231455Z-460522/work/tests/native_collection_action_model.py", line 130, in <module>
+    main()
+  File "/dev/shm/vibereal-local-ci-20261205T231455Z-460522/work/tests/native_collection_action_model.py", line 126, in main
+    check_editor_wiring()
+  File "/dev/shm/vibereal-local-ci-20261205T231455Z-460522/work/tests/native_collection_action_model.py", line 28, in check_editor_wiring
+    native_qa = (ROOT.parents[2] / ".github/scripts/native_qa.py").read_text()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/dev/.github/scripts/native_qa.py'

@@ -1,0 +1,64 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "QA-03 Linux CPU failure, recovery, and cancellation subset",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "scope": [
+    "Exercise corrupt save indexes/containers, corrupt orphan budgets, read bounds, unsafe sizes, pre-commit write failures, retry, garbage collection failure, and process-lock crash/cancellation behavior.",
+    "Exercise child process failure, capture cancellation/timeout, atomic lifecycle rejection, desktop save write failure, revision-based slot recovery/deletion, and cancelled/failed restore handling.",
+    "Run the same selected tests normally and with Go race instrumentation across savegame, enginehost, enginewire, and studio packages."
+  ],
+  "test_names": [
+    "TestCodecReadBoundsAndIOFailures",
+    "TestStoreDamagedIndexAndContainerRecovery",
+    "TestStoreDeleteCorruptIndexesReusesSlot",
+    "TestStorePreCommitFailuresAndRetry",
+    "TestStoreGCNormalOrphansAndFailure",
+    "TestStoreCorruptOrphanBudgetAndStrictIndex",
+    "TestStoreUnsafeSizeAndExplicitCancellation",
+    "TestStoreProcessLockCancellationAndCrash",
+    "TestChildFaultsEndStreamAndReleaseSlot",
+    "TestCaptureHostCancellationLateResultAndNewRequest",
+    "TestCaptureHostTimeoutFatalSingleClaimAndHealth",
+    "TestLifecycleFrameTransitionsAndAtomicRejection",
+    "TestLifecycleFrameSemanticOrderAndLateFailureIsolation",
+    "TestProjectSaveDesktopRejectionAndWriteFailurePreserveState",
+    "TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions",
+    "TestSavegameRestoreStartupFailureIsRequestCorrelated",
+    "TestStopCorrelatesSavegameLoadCancellation"
+  ],
+  "verification": [
+    {
+      "mode": "normal",
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-qa03-normal-cache GOTMPDIR=/dev/shm/vibereal-qa03-normal-tmp TMPDIR=/dev/shm/vibereal-qa03-normal-tmp go test -p 1 ./internal/savegame ./internal/enginehost ./internal/enginewire ./internal/studio -run '^(TestCodecReadBoundsAndIOFailures|TestStoreDamagedIndexAndContainerRecovery|TestStoreDeleteCorruptIndexesReusesSlot|TestStorePreCommitFailuresAndRetry|TestStoreGCNormalOrphansAndFailure|TestStoreCorruptOrphanBudgetAndStrictIndex|TestStoreUnsafeSizeAndExplicitCancellation|TestStoreProcessLockCancellationAndCrash|TestChildFaultsEndStreamAndReleaseSlot|TestCaptureHostCancellationLateResultAndNewRequest|TestCaptureHostTimeoutFatalSingleClaimAndHealth|TestLifecycleFrameTransitionsAndAtomicRejection|TestLifecycleFrameSemanticOrderAndLateFailureIsolation|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions|TestSavegameRestoreStartupFailureIsRequestCorrelated|TestStopCorrelatesSavegameLoadCancellation)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": {
+        "internal/savegame": 0.081,
+        "internal/enginehost": 1.613,
+        "internal/enginewire": 0.010,
+        "internal/studio": 0.029
+      }
+    },
+    {
+      "mode": "race",
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-qa03-race-cache GOTMPDIR=/dev/shm/vibereal-qa03-race-tmp TMPDIR=/dev/shm/vibereal-qa03-race-tmp go test -race -p 1 ./internal/savegame ./internal/enginehost ./internal/enginewire ./internal/studio -run '^(TestCodecReadBoundsAndIOFailures|TestStoreDamagedIndexAndContainerRecovery|TestStoreDeleteCorruptIndexesReusesSlot|TestStorePreCommitFailuresAndRetry|TestStoreGCNormalOrphansAndFailure|TestStoreCorruptOrphanBudgetAndStrictIndex|TestStoreUnsafeSizeAndExplicitCancellation|TestStoreProcessLockCancellationAndCrash|TestChildFaultsEndStreamAndReleaseSlot|TestCaptureHostCancellationLateResultAndNewRequest|TestCaptureHostTimeoutFatalSingleClaimAndHealth|TestLifecycleFrameTransitionsAndAtomicRejection|TestLifecycleFrameSemanticOrderAndLateFailureIsolation|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions|TestSavegameRestoreStartupFailureIsRequestCorrelated|TestStopCorrelatesSavegameLoadCancellation)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": {
+        "internal/savegame": 1.214,
+        "internal/enginehost": 2.978,
+        "internal/enginewire": 1.068,
+        "internal/studio": 1.190
+      }
+    }
+  ],
+  "limitations": [
+    "This is a selected Linux CPU failure-injection set, not a long-duration or large-project soak test.",
+    "It does not exercise GPU/device loss, macOS/Windows filesystems, native GUI recovery, or packaged-app process restart. Those still require target-platform environments."
+  ],
+  "independent_review": false
+}

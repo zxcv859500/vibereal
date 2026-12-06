@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-04",
+  "capturedAt": "2026-12-04T15:25:25.700174+00:00",
+  "scope": "Cross-compile the Go savegame test package for Darwin arm64 and Windows amd64 from the Linux Cloud environment.",
+  "sourceCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "workingTreeClean": false,
+  "workingTreeStatusEntries": 237,
+  "workingTreeStatusSha256": "fd658479b7e7fea16bf634d0d09624388c625559e312cc2ea1a23f2ed60d8ed0",
+  "sourceFilesSha256": {
+    "internal/savegame/store.go": "16ad88e4ff713267fd3b9c681e5de8d1fc2b0ba075c9fe0b2fac0c07f6f24ed8",
+    "internal/savegame/store_unix.go": "063755bd256d2dd8d433857e4ef9db5a1cb0c89aadecb8608dd27726e7e01c9b",
+    "internal/savegame/store_windows.go": "e2946c8e3071a5ed753d9f62f7a491483d5f736f50b2ec6f9b8ec9dc08103771",
+    "internal/savegame/store_unsupported.go": "1f697d79b97b88d854e3f123664e1018bf5e9984e1d3ce945f26c51d9be26c30"
+  },
+  "commands": {
+    "darwin-arm64": {
+      "command": "GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off GOENV=off go test -c -o /tmp/vibereal-savegame-darwin-arm64.test ./internal/savegame",
+      "result": "PASS",
+      "exitCode": 0,
+      "log": "darwin-arm64.log"
+    },
+    "windows-amd64": {
+      "command": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off GOENV=off go test -c -o /tmp/vibereal-savegame-windows-amd64.test.exe ./internal/savegame",
+      "result": "PASS",
+      "exitCode": 0,
+      "log": "windows-amd64.log"
+    }
+  },
+  "compiledArtifacts": {
+    "darwin-arm64": {
+      "path": "/tmp/vibereal-savegame-darwin-arm64.test",
+      "bytes": 5231922,
+      "sha256": "955b09df4e65b47a0692a86565e6291514e1beab2a430a79b1b58bad54f3f113"
+    },
+    "windows-amd64": {
+      "path": "/tmp/vibereal-savegame-windows-amd64.test.exe",
+      "bytes": 5750784,
+      "sha256": "8a4a9be8c5cd12610bda81611f066634a08ca7e7030c876bb4f607777fb7b2f5"
+    }
+  },
+  "limitations": [
+    "Compilation only; test binaries were not executed.",
+    "This does not validate Darwin/Windows filesystem locking, ACL behavior, crash recovery, GUI behavior, or native packaging."
+  ]
+}

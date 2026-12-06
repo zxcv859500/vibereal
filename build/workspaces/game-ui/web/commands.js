@@ -14,6 +14,8 @@
     hazard: { label: '장애물', words: '장애물|위험물|가시|함정|\\bhazards?\\b|\\bspikes?\\b|\\btraps?\\b|\\bobstacles?\\b' },
     lamp: { label: '등불', words: '등불|램프|가로등|조명|랜턴|횃불|\\blamps?\\b|\\blanterns?\\b|\\blights?\\b' }
   };
+  const legacyRoles={player:'controller',crystal:'collectible',hazard:'hazard',gate:'exit'};
+  const objectHasRole=(object,role)=>root.VibeComponents?.objectHasRole?root.VibeComponents.objectHasRole(object,role):!!object&&(legacyRoles[object.type]===role||object.components?.gameplay?.role===role);
   const palettes = [
     ['#ef6a68', /빨강|빨간|빨갛|적색|붉은|\bred\b/i],
     ['#6195ed', /파랑|파란|파랗|청색|푸른|\bblue\b/i],
@@ -384,7 +386,7 @@
 
   function changeGoal(scene, value, summary) {
     integer(value, 0, 255, '수집 목표');
-    const missing = value - scene.objects.filter(object => object.type === 'crystal').length;
+    const missing = value - scene.objects.filter(object => objectHasRole(object,'collectible')).length;
     if (missing > 0) { add(scene, 'crystal', missing, '', { x: 0, z: 0 }); summary.push('수정 ' + missing + '개 추가'); }
     scene.goal = value;
     summary.push('수집 목표 ' + value + '개');
@@ -392,6 +394,7 @@
 
   function changeRules(scene, text, mode, summary) {
     const rules = { mode: 'collect', seconds: 60, ...scene.rules };
+    if (!scene.rules) rules.presetVersion = 1;
     const minutes = text.match(/(-?\d+(?:\.\d+)?)\s*(?:분|minutes?\b|mins?\b)/i);
     const seconds = text.match(/(-?\d+(?:\.\d+)?)\s*(?:초|seconds?\b|secs?\b)/i);
     const bare = timeWords.test(text) && !(minutes || seconds) ? text.match(new RegExp(numberToken)) : null;
@@ -400,9 +403,11 @@
     } else if (!mode) error('제한 시간을 초 단위로 입력해 주세요. 예: 제한 시간을 45초로 바꿔 줘.');
     if (mode) {
       rules.mode = mode.id;
+      if (mode.id === 'custom') delete rules.presetVersion;
+      else rules.presetVersion = 1;
       summary.push(mode.label + ' 모드 적용');
-      if (mode.id === 'survive' && !scene.objects.some(object => object.type === 'hazard')) {
-        const gate = scene.objects.find(object => object.type === 'gate');
+      if (mode.id === 'survive' && !scene.objects.some(object => objectHasRole(object,'hazard'))) {
+        const gate = scene.objects.find(object => objectHasRole(object,'exit'));
         add(scene, 'hazard', 3, '원형', gate);
         summary.push('장애물 3개 추가');
       }
@@ -433,7 +438,7 @@
         game.objects = game.objects.filter(object => !discarded.has(object.id));
       }
     }
-    game.goal = Math.min(game.goal, game.objects.filter(object => object.type === 'crystal').length);
+    game.goal = Math.min(game.goal, game.objects.filter(object => objectHasRole(object,'collectible')).length);
     const collect = declaration(text, 'crystal', null);
     if (goalWords.test(text) && collect !== null) changeGoal(game, collect, []);
     summary.push('새 게임 “' + game.name + '” 생성');
@@ -466,10 +471,10 @@
       if (matched.some(object => object.type === 'player')) error('플레이어는 장면에 한 명이 필요합니다.');
       const remove = new Set(matched.map(object => object.id));
       const remaining = scene.objects.filter(object => !remove.has(object.id));
-      if (!remaining.some(object => object.type === 'gate')) error('도착 게이트는 장면에 하나 이상 필요합니다.');
+      if (!remaining.some(object => objectHasRole(object,'exit'))) error('도착 게이트는 장면에 하나 이상 필요합니다.');
       scene.objects = remaining;
       summary.push(matched.length + '개 삭제');
-      const crystalCount = remaining.filter(object => object.type === 'crystal').length;
+      const crystalCount = remaining.filter(object => objectHasRole(object,'collectible')).length;
       if (scene.goal > crystalCount) changeGoal(scene, crystalCount, summary);
       return true;
     }
@@ -562,7 +567,7 @@
       const id=unique('entity',scene.objects);scene.objects.push({id,type:'entity',name:'엔티티',x:0,y:0,z:0,scale:1,components:{render:{shape:'box'}}});ensure();summary.push('일반 엔티티 추가');return true;
     }
     if(/열쇠\s*(?:와|와 함께|하고)\s*문/.test(text)&&creation.test(text)){
-      const logic=ensure(),actor=scene.objects.find(o=>o.type==='player'||o.components?.controller);
+      const logic=ensure(),actor=scene.objects.find(o=>objectHasRole(o,'controller')||o.components?.controller);
       if(!actor)error('플레이어 또는 컨트롤러가 필요합니다.');
       const keyID=unique('key',scene.objects),doorID=unique('door',scene.objects),variableID=unique('has_key',logic.variables);
       const base=root.VibeTransforms.position(root.VibeTransforms.world(scene.objects).get(actor.id));
@@ -586,10 +591,14 @@
     match=text.match(/^규칙\s+([^\s]+?)(?:를|을)?\s*(삭제|제거|한 번|반복)/);
     if(match){const found=(scene.logic?.rules||[]).filter(r=>r.id===match[1]||r.name===match[1]);if(found.length!==1)error('규칙의 정확한 ID 또는 고유한 이름을 입력하세요.');if(/삭제|제거/.test(match[2]))scene.logic.rules=scene.logic.rules.filter(r=>r!==found[0]);else found[0].once=match[2]==='한 번';summary.push('규칙 '+found[0].name+' 변경');return true;}
     if(/컴포넌트/.test(text)&&/(추가|제거|삭제|설정|변경)/.test(text)){
-      const o=selected();if(o.type!=='entity')error('일반 엔티티를 선택하세요. 기존 플레이어는 컨트롤러로 변환할 수 있습니다.');
-      const types=[['render',/표시|렌더/],['collider',/충돌/],['trigger',/트리거|감지/],['controller',/컨트롤러|이동/]],kind=types.find(([,re])=>re.test(text))?.[0];if(!kind)error('표시·충돌·감지·컨트롤러 중 컴포넌트를 지정하세요.');
+      const selectedObject=scene.objects.find(object=>object.id===selectedId);
+      const targetText=text.replace(/게임\s*역할|수집\s*(?:대상|역할)|위험\s*(?:요소|역할)|출구\s*역할|collectible|hazard|exit/gi,'');
+      const targetsForComponents=selectedObject?[selectedObject]:targets(scene,targetText,'');
+      if(targetsForComponents.length!==1)error('컴포넌트를 편집할 일반 엔티티를 하나 선택하세요.');
+      const o=targetsForComponents[0];if(o.type!=='entity')error('일반 엔티티를 선택하세요. 기존 플레이어는 컨트롤러로 변환할 수 있습니다.');
+      const types=[['render',/표시|렌더/],['collider',/충돌/],['trigger',/트리거|감지/],['controller',/컨트롤러|이동/],['gameplay',/게임 역할|수집 대상|수집 역할|위험 요소|위험 역할|출구 역할/]],kind=types.find(([,re])=>re.test(text))?.[0];if(!kind)error('표시·충돌·감지·컨트롤러·게임 역할 중 컴포넌트를 지정하세요.');
       o.components ||= {};if(/제거|삭제/.test(text))delete o.components[kind];else {
-        const defaults={render:{shape:/구(?:체|형)|sphere/.test(text)?'sphere':'box'},collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,.5,0]},trigger:{shape:'box',size:[2,2,2],offset:[0,1,0]},controller:{speed:4,jump:7.35}};
+        const defaults={render:{shape:/구(?:체|형)|sphere/.test(text)?'sphere':'box'},collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,.5,0]},trigger:{shape:'box',size:[2,2,2],offset:[0,1,0]},controller:{speed:4,jump:7.35},gameplay:{role:/위험/.test(text)?'hazard':/출구/.test(text)?'exit':'collectible'}};
         o.components[kind] ||= defaults[kind];if(/구(?:체|형)|sphere/.test(text)&&kind!=='controller')o.components[kind].shape='sphere';if(/상자|box/.test(text)&&kind!=='controller')o.components[kind].shape='box';
         const speed=text.match(new RegExp('속도(?:를|는|을)?\\s*('+numberToken+')'));if(speed&&kind==='controller')o.components[kind].speed=Number(speed[1]);
         if(kind==='controller')scene.speed=o.components[kind].speed;

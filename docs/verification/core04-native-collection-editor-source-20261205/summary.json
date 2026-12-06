@@ -1,0 +1,52 @@
+{
+  "milestone": "CORE-04 native collection variable authoring source",
+  "date": "2026-12-05",
+  "status": "SOURCE_UPDATED_NATIVE_BUILD_UNAVAILABLE",
+  "checkout": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "working_tree": "dirty; evidence is for the current shared development tree, not a clean checkout",
+  "implemented": [
+    "macOS and Windows variable dialogs offer array/map declarations for normal gameplay variables, a scalar element/value type, and JSON initial values.",
+    "The editors build descriptor-v1 array/map schemas for boolean, number, and string leaves; the host's strict Go validator remains authoritative for descriptor and initial-value validation.",
+    "Existing nested composite descriptors are shown read-only and preserved while editing other variable fields or the initial value.",
+    "Shared game-scoped variable definitions now require exact descriptor equality across levels, including maps whose empty initial values otherwise conceal a type mismatch."
+  ],
+  "linux_verification": [
+    {
+      "command": "go test ./internal/studio -run 'Test(Behavior|LogicType|LifecycleAI|ProjectFunctions|GameCollectionVariable)' -count=1",
+      "result": "PASS",
+      "package_output": "ok vibereal.studio/editor/internal/studio 1.156s"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'Test(Behavior|LogicType|LifecycleAI|ProjectFunctions|GameCollectionVariable)' -count=1",
+      "result": "PASS",
+      "package_output": "ok vibereal.studio/editor/internal/studio 8.080s"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "native_toolchain_probe": {
+    "xcodebuild": "unavailable",
+    "clang": "unavailable",
+    "clang++": "unavailable",
+    "x86_64-w64-mingw32-g++": "unavailable",
+    "x86_64-w64-mingw32-clang++": "unavailable"
+  },
+  "not_verified": [
+    "Neither native editor source was compiled or interacted with. macOS requires Xcode/macOS frameworks; Windows requires a Windows or MinGW toolchain and GUI run.",
+    "Native action/expression editors do not yet expose the collection operations or forEach. This work adds variable declarations and initial values only.",
+    "Nested descriptor authoring remains read-only in these forms; live AI provider output and Mac/Windows GUI/GPU acceptance were not run."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/native/desktop/macos/LogicEditor.m": "0b68fd690da33a4b22bb025137e20cc38ccadd80c83dcfa7a21a88d9702fb02f",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorForms.m": "5b0b294866b50adf9d36a3b8e8cce39a13b7d7669e4dfbc3f8a514500c1c2855",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_editor.cpp": "8bea8dcfd6efe0a128b34666c742789e5e2f2732a4cfc845d051c17c01b8e601",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_forms.hpp": "b6ac991dc751633fb68371edbbd5c48e4fadf9e09ae6fbee5817c7827320f155",
+    "build/workspaces/game-ui/internal/studio/behavior.go": "c16178d581d4c7e06474ec75016cdaa45818cddd0c95992364bca2e31dcd964f"
+  }
+}

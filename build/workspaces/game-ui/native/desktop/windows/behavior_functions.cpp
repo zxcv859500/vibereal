@@ -1,10 +1,24 @@
 #include "behavior_functions.hpp"
 #include "behavior_actions.hpp"
+#include "../shared/collection_action_model.hpp"
 
 namespace behaviorui {
 using namespace forms;
 namespace {
 const wchar_t *TerminalHint=L"기다리기·보간은 호출자까지 현재 흐름을 멈춥니다. 작업 시작은 별도 실행을 예약하고 호출자는 계속합니다. 레벨 이탈·종료 시 대기 작업은 취소됩니다. 행동 3 이상 관문 이동·승리·실패는 나머지 실행을 끝내고, 함수 반환은 현재 함수만 끝냅니다.";
+bool compositeType(const std::string &type){return type=="array"||type=="map"||type=="record";}
+Json defaultCompositeSchema(const std::string &type){Json root=type=="array"?Json{{"kind",type},{"items",{{"kind","number"}}}}:type=="map"?Json{{"kind",type},{"values",{{"kind","number"}}}}:Json{{"kind","record"},{"fields",Json::array({{{"name","value"},{"type",{{"kind","number"}}}}})}};return {{"version",1},{"root",std::move(root)}};}
+Json defaultCompositeValue(const Json &type){auto kind=type.value("kind",std::string());if(kind=="boolean")return false;if(kind=="number")return 0;if(kind=="string")return "";if(kind=="array")return Json::array();if(kind=="map")return Json::object();if(kind=="record"){Json value=Json::object();for(const auto &field:type.at("fields"))value[field.at("name")]=defaultCompositeValue(field.at("type"));return value;}return nullptr;}
+Json compositeInitialFields(const std::string &type,const Json &schema,const Json &initial,bool parameter){
+    auto descriptor=spec("typeSchemaText","타입 구조(JSON · 중첩/레코드)","string",schema.dump(2));descriptor["multiline"]=true;descriptor["maxLength"]=16384;
+    Json fields=Json::array({descriptor});if(!parameter){auto value=spec("initialJSON","초기값(JSON)","string",initial.dump(2));value["multiline"]=true;value["maxLength"]=262144;fields.push_back(value);}return fields;
+}
+std::pair<Json,Json> parseCompositeFields(const Json &result,const std::string &type,const Json &initial,bool parameter){
+    Json descriptor;try{descriptor=Json::parse(result.at("typeSchemaText").get<std::string>());}catch(...){throw std::runtime_error("typeSchema JSON을 확인하세요.");}
+    if(auto issue=collectionaction::validateDescriptor(descriptor,type);!issue.empty())throw std::runtime_error("복합 값 typeSchema를 확인하세요: "+issue);
+    Json value=initial;if(!parameter){try{value=Json::parse(result.at("initialJSON").get<std::string>());}catch(...){throw std::runtime_error("지역 변수 초기값 JSON을 확인하세요.");}if(auto issue=collectionaction::validateInitialValue(descriptor,value,type);!issue.empty())throw std::runtime_error("복합 지역 변수 초기값을 확인하세요: "+issue);}
+    return {std::move(descriptor),std::move(value)};
+}
 class ActorRequirements : public Modal {
     Json draft,definitions;std::vector<HWND> checks;HWND collision;bool changed=false,collisionChanged=false;
 public:
@@ -67,11 +81,14 @@ class FunctionEditor : public Modal {
         if(!form.run())return;Json value=form.result;
         if(!localTab)for(auto key:{"requires","requiresCollision"})if(original.contains(key))value[key]=original.at(key);
         if(value.value("clearActorRequirements",false)){value.erase("requires");value.erase("requiresCollision");}value.erase("clearActorRequirements");
-        if(localTab){auto kind=value.at("type").get<std::string>();Json init=original.value("initial",kind=="number"?Json(0):kind=="boolean"?Json(false):kind=="actor"?Json():Json(""));Json v={{"type",kind},{"initial",init}};auto f=typedValue(v,"initial","호출마다 사용할 초기값");f["expression"]=true;f["literalOnly"]=true;
+        if(compositeType(value.at("type").get<std::string>())){
+            const auto kind=value.at("type").get<std::string>();const bool same=original.value("type",std::string())==kind;Json schema=same?original.value("typeSchema",defaultCompositeSchema(kind)):defaultCompositeSchema(kind);Json init=same?original.value("initial",defaultCompositeValue(schema.at("root"))):defaultCompositeValue(schema.at("root"));
+            Properties formSchema(env,window,localTab?L"복합 지역 변수 typeSchema":L"복합 인자 typeSchema",compositeInitialFields(kind,schema,init,!localTab),Json{{"typeSchemaText",schema.dump(2)},{"initialJSON",init.dump(2)}},L"행동 형식 8의 descriptor version과 root.kind를 맞추세요. 배열·맵·레코드 초기값과 인자·호출 값을 같은 descriptor로 검증합니다.");if(!formSchema.run())return;auto parsed=parseCompositeFields(formSchema.result,kind,init,!localTab);value["typeSchema"]=std::move(parsed.first);if(localTab)value["initial"]=std::move(parsed.second);
+        }else{value.erase("typeSchema");if(localTab){auto kind=value.at("type").get<std::string>();const bool same=original.value("type",std::string())==kind;Json init=same?original.value("initial",kind=="number"?Json(0):kind=="boolean"?Json(false):kind=="actor"?Json():Json("")):kind=="number"?Json(0):kind=="boolean"?Json(false):kind=="actor"?Json():Json("");Json v={{"type",kind},{"initial",init}};auto f=typedValue(v,"initial","호출마다 사용할 초기값");f["expression"]=true;f["literalOnly"]=true;
             auto c=context();Properties initial(env,window,L"지역 변수 초기값",Json::array({f}),Json{{"initial",init}},L"액터 초기값은 없음이며 다른 초기값은 숫자·참/거짓·문자열 상수입니다. 이전 타입의 값은 직접 수정할 때까지 보존합니다.",L"적용",&c);if(!initial.run())return;value["initial"]=initial.result.at("initial");
         }else if(value.at("type")=="actor"){
             ActorRequirements requirement(env,window,value);if(!requirement.finish(value))return;
-        }
+        }}
         if(add)array().push_back(value);else array()[index]=value;refresh(add?int(array().size())-1:index);
     }
 public:
@@ -89,7 +106,7 @@ public:
     void command(int id,int notice)override {
         if(id==2){close();return;}
         if(id==1){for(const auto &p:draft.at("parameters")){auto error=values::validateParameter(p);if(!error.empty())throw std::runtime_error(error);}auto c=context();auto issue=values::validateActions(draft.at("actions"),c,c.returnType!="void");if(!issue.empty())throw std::runtime_error(issue);accepted=true;close();return;}
-        if(id==10){auto name=spec("name","함수 이름","string");name["maxLength"]=80;auto returns=spec("returnType","반환 종류","enum");returns["options"]=env.catalog.at("returnTypes");Properties form(env,window,L"함수 이름·반환",Json::array({name,returns}),draft,L"반환 종류를 바꿔도 기존 반환 행동과 호출자의 저장 변수를 지우지 않습니다.");if(form.run()){draft["name"]=form.result.at("name");draft["returnType"]=form.result.at("returnType");refresh();}return;}
+        if(id==10){auto name=spec("name","함수 이름","string");name["maxLength"]=80;auto returns=spec("returnType","반환 종류","enum");returns["options"]=env.catalog.at("returnTypes");Properties form(env,window,L"함수 이름·반환",Json::array({name,returns}),draft,L"반환 종류를 바꿔도 기존 반환 행동과 호출자의 저장 변수를 지우지 않습니다.");if(form.run()){draft["name"]=form.result.at("name");draft["returnType"]=form.result.at("returnType");const auto kind=draft.at("returnType").get<std::string>();if(compositeType(kind)){const bool same=draft.contains("returnSchema")&&draft.at("returnSchema").value("root",Json::object()).value("kind",std::string())==kind;Json schema=same?draft.at("returnSchema"):defaultCompositeSchema(kind),initial=defaultCompositeValue(schema.at("root"));Properties schemaForm(env,window,L"복합 함수 반환 typeSchema",compositeInitialFields(kind,schema,initial,true),Json{{"typeSchemaText",schema.dump(2)}},L"호출 결과 저장 변수는 이 typeSchema와 정확히 같아야 합니다.");if(!schemaForm.run())return;auto parsed=parseCompositeFields(schemaForm.result,kind,initial,true);draft["returnSchema"]=std::move(parsed.first);}else draft.erase("returnSchema");refresh();}return;}
         if(id==11||id==12){localTab=id==12;refresh();return;}
         if(id==20){if(notice==LBN_DBLCLK)editEntry(false);else describe();return;}
         if(id==30||id==31){editEntry(id==30);return;}

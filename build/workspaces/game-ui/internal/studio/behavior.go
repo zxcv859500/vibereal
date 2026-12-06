@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"reflect"
 	"slices"
 	"strings"
@@ -12,22 +13,26 @@ import (
 
 // Behavior is declarative data. It never carries executable source or host APIs.
 type Components struct {
-	Render     *RenderComponent     `json:"render,omitempty"`
-	Collider   *ColliderComponent   `json:"collider,omitempty"`
-	Trigger    *TriggerComponent    `json:"trigger,omitempty"`
-	Controller *ControllerComponent `json:"controller,omitempty"`
+	Render     *RenderComponent           `json:"render,omitempty"`
+	Collider   *ColliderComponent         `json:"collider,omitempty"`
+	Trigger    *TriggerComponent          `json:"trigger,omitempty"`
+	Controller *ControllerComponent       `json:"controller,omitempty"`
+	Gameplay   *GameplayComponent         `json:"gameplay,omitempty"`
+	Custom     map[string]json.RawMessage `json:"custom,omitempty"`
 }
 type RenderComponent struct {
 	Shape string `json:"shape"`
 }
 type ColliderComponent struct {
-	Kind     string  `json:"kind"`
-	Shape    string  `json:"shape"`
-	Mass     float64 `json:"mass"`
-	Friction float64 `json:"friction"`
-	Bounce   float64 `json:"bounce"`
-	Size     Vector3 `json:"size"`
-	Offset   Vector3 `json:"offset"`
+	Kind           string   `json:"kind"`
+	Shape          string   `json:"shape"`
+	Mass           float64  `json:"mass"`
+	Friction       float64  `json:"friction"`
+	Bounce         float64  `json:"bounce"`
+	Size           Vector3  `json:"size"`
+	Offset         Vector3  `json:"offset"`
+	CollisionGroup *float64 `json:"collisionGroup,omitempty"`
+	CollisionMask  *float64 `json:"collisionMask,omitempty"`
 }
 type TriggerComponent struct {
 	Shape  string  `json:"shape"`
@@ -38,25 +43,39 @@ type ControllerComponent struct {
 	Speed float64 `json:"speed"`
 	Jump  float64 `json:"jump"`
 }
+
+// GameplayComponent assigns one built-in gameplay role to a generic entity.
+// It adds no executable behavior; the runtime routes the role through the
+// same bounded collectible, hazard, or exit path used by legacy actors.
+type GameplayComponent struct {
+	Role string `json:"role"`
+}
+
+func capsuleDimensions(shape string, size Vector3) bool {
+	return shape != "capsule" || math.Abs(size[0]-size[2]) <= 1e-6 && size[1]+1e-6 >= size[0]
+}
+
 type GameplayLogic struct {
-	Version   int             `json:"version"`
-	Variables []LogicVariable `json:"variables"`
-	Signals   []LogicSignal   `json:"signals,omitempty"`
-	Functions []LogicFunction `json:"functions,omitempty"`
-	Rules     []LogicRule     `json:"rules"`
+	Version       int                 `json:"version"`
+	Variables     []LogicVariable     `json:"variables"`
+	Signals       []LogicSignal       `json:"signals,omitempty"`
+	Functions     []LogicFunction     `json:"functions,omitempty"`
+	StateMachines []LogicStateMachine `json:"stateMachines,omitempty"`
+	Rules         []LogicRule         `json:"rules"`
 }
 type LogicSignal struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 }
 type LogicVariable struct {
-	ID      string          `json:"id"`
-	Name    string          `json:"name"`
-	Scope   string          `json:"scope"`
-	Type    string          `json:"type"`
-	Initial json.RawMessage `json:"initial"`
-	Owner   string          `json:"owner,omitempty"`
-	Options []string        `json:"options,omitempty"`
+	ID         string               `json:"id"`
+	Name       string               `json:"name"`
+	Scope      string               `json:"scope"`
+	Type       string               `json:"type"`
+	TypeSchema *LogicTypeDescriptor `json:"typeSchema,omitempty"`
+	Initial    json.RawMessage      `json:"initial"`
+	Owner      string               `json:"owner,omitempty"`
+	Options    []string             `json:"options,omitempty"`
 }
 type LogicRule struct {
 	ID         string           `json:"id"`
@@ -79,36 +98,49 @@ type LogicCondition struct {
 	Value    json.RawMessage `json:"value"`
 }
 type LogicAction struct {
-	Type      string          `json:"type"`
-	PrefabID  string          `json:"prefabId,omitempty"`
-	Bindings  *SpawnBindings  `json:"bindings,omitempty"`
-	Parent    json.RawMessage `json:"parent,omitempty"`
-	Active    json.RawMessage `json:"active,omitempty"`
-	Transform *SpawnTransform `json:"transform,omitempty"`
-	Variable  string          `json:"variable,omitempty"`
-	Value     json.RawMessage `json:"value,omitempty"`
-	Target    json.RawMessage `json:"target,omitempty"`
-	Enabled   json.RawMessage `json:"enabled,omitempty"`
-	Seconds   json.RawMessage `json:"seconds,omitempty"`
-	Easing    string          `json:"easing,omitempty"`
-	Name      string          `json:"name,omitempty"`
-	Payload   json.RawMessage `json:"payload,omitempty"`
-	Text      json.RawMessage `json:"text,omitempty"`
-	LevelID   string          `json:"levelId,omitempty"`
-	ActorID   string          `json:"actorId,omitempty"`
-	Function  string          `json:"function,omitempty"`
-	Scope     string          `json:"scope,omitempty"`
-	Arguments []LogicArgument `json:"arguments,omitempty"`
-	Result    string          `json:"result,omitempty"`
-	Condition json.RawMessage `json:"condition,omitempty"`
-	Then      []LogicAction   `json:"then,omitempty"`
-	Else      []LogicAction   `json:"else,omitempty"`
+	Type          string          `json:"type"`
+	PrefabID      string          `json:"prefabId,omitempty"`
+	Bindings      *SpawnBindings  `json:"bindings,omitempty"`
+	Parent        json.RawMessage `json:"parent,omitempty"`
+	Active        json.RawMessage `json:"active,omitempty"`
+	Transform     *SpawnTransform `json:"transform,omitempty"`
+	Variable      string          `json:"variable,omitempty"`
+	Value         json.RawMessage `json:"value,omitempty"`
+	Target        json.RawMessage `json:"target,omitempty"`
+	Enabled       json.RawMessage `json:"enabled,omitempty"`
+	Seconds       json.RawMessage `json:"seconds,omitempty"`
+	Easing        string          `json:"easing,omitempty"`
+	Name          string          `json:"name,omitempty"`
+	Payload       json.RawMessage `json:"payload,omitempty"`
+	Text          json.RawMessage `json:"text,omitempty"`
+	LevelID       string          `json:"levelId,omitempty"`
+	ActorID       string          `json:"actorId,omitempty"`
+	Function      string          `json:"function,omitempty"`
+	Scope         string          `json:"scope,omitempty"`
+	Arguments     []LogicArgument `json:"arguments,omitempty"`
+	Result        string          `json:"result,omitempty"`
+	Condition     json.RawMessage `json:"condition,omitempty"`
+	Then          []LogicAction   `json:"then,omitempty"`
+	Else          []LogicAction   `json:"else,omitempty"`
+	ItemVariable  string          `json:"itemVariable,omitempty"`
+	KeyVariable   string          `json:"keyVariable,omitempty"`
+	IndexVariable string          `json:"indexVariable,omitempty"`
+	Actions       []LogicAction   `json:"actions,omitempty"`
 }
 
 func (v *Components) UnmarshalJSON(b []byte) error {
 	type wire Components
-	if e := rejectNullFields(b, "render", "collider", "trigger", "controller"); e != nil {
+	if e := rejectNullFields(b, "render", "collider", "trigger", "controller", "gameplay", "custom"); e != nil {
 		return e
+	}
+	props, err := objectFields(b)
+	if err != nil {
+		return err
+	}
+	if raw, present := props["custom"]; present {
+		if _, err := objectFields(raw); err != nil {
+			return fmt.Errorf("사용자 컴포넌트 값은 객체여야 합니다: %w", err)
+		}
 	}
 	return decodeRequired(b, (*wire)(v))
 }
@@ -127,6 +159,44 @@ func (v *TriggerComponent) UnmarshalJSON(b []byte) error {
 func (v *ControllerComponent) UnmarshalJSON(b []byte) error {
 	type wire ControllerComponent
 	return decodeRequired(b, (*wire)(v), "speed", "jump")
+}
+func (v *GameplayComponent) UnmarshalJSON(b []byte) error {
+	type wire GameplayComponent
+	return decodeRequired(b, (*wire)(v), "role")
+}
+
+func cloneComponents(components *Components) *Components {
+	if components == nil {
+		return nil
+	}
+	clone := *components
+	if components.Render != nil {
+		value := *components.Render
+		clone.Render = &value
+	}
+	if components.Collider != nil {
+		value := *components.Collider
+		clone.Collider = &value
+	}
+	if components.Trigger != nil {
+		value := *components.Trigger
+		clone.Trigger = &value
+	}
+	if components.Controller != nil {
+		value := *components.Controller
+		clone.Controller = &value
+	}
+	if components.Gameplay != nil {
+		value := *components.Gameplay
+		clone.Gameplay = &value
+	}
+	if components.Custom != nil {
+		clone.Custom = make(map[string]json.RawMessage, len(components.Custom))
+		for id, value := range components.Custom {
+			clone.Custom[id] = append(json.RawMessage(nil), value...)
+		}
+	}
+	return &clone
 }
 func (v *GameplayLogic) UnmarshalJSON(b []byte) error {
 	type wire GameplayLogic
@@ -152,11 +222,32 @@ func (v *GameplayLogic) UnmarshalJSON(b []byte) error {
 	if next.Version < 3 && functionsPresent {
 		return errors.New("함수에는 행동 형식 3이 필요합니다.")
 	}
+	_, stateMachinesPresent := props["stateMachines"]
+	if next.Version >= 9 && (!stateMachinesPresent || next.StateMachines == nil) {
+		return errors.New("행동 형식 9 이상에는 stateMachines 배열이 필요합니다.")
+	}
+	if next.Version < 9 && stateMachinesPresent {
+		return errors.New("상태 머신에는 행동 형식 9가 필요합니다.")
+	}
 	*v = GameplayLogic(next)
 	return nil
 }
 func (v GameplayLogic) MarshalJSON() ([]byte, error) {
 	type wire GameplayLogic
+	if v.Version >= 9 {
+		if v.Signals == nil || v.Functions == nil || v.StateMachines == nil {
+			return nil, errors.New("행동 형식 9에는 signals·functions·stateMachines 배열이 필요합니다.")
+		}
+		return json.Marshal(struct {
+			wire
+			Signals       []LogicSignal       `json:"signals"`
+			Functions     []LogicFunction     `json:"functions"`
+			StateMachines []LogicStateMachine `json:"stateMachines"`
+		}{wire(v), v.Signals, v.Functions, v.StateMachines})
+	}
+	if v.StateMachines != nil {
+		return nil, errors.New("상태 머신에는 행동 형식 9가 필요합니다.")
+	}
 	if v.Version >= 3 {
 		return json.Marshal(struct {
 			wire
@@ -185,7 +276,7 @@ func (v *LogicSignal) UnmarshalJSON(b []byte) error {
 }
 func (v *LogicVariable) UnmarshalJSON(b []byte) error {
 	type wire LogicVariable
-	if e := rejectNullFields(b, "owner", "options"); e != nil {
+	if e := rejectNullFields(b, "typeSchema", "owner", "options"); e != nil {
 		return e
 	}
 	if err := decodeNullableRequired(b, (*wire)(v), "initial", "id", "name", "scope", "type", "initial"); err != nil {
@@ -210,7 +301,7 @@ func (v *LogicCondition) UnmarshalJSON(b []byte) error {
 }
 
 var eventFields = map[string]string{"start": "", "enter": "source", "exit": "source", "interact": "source", "contactBegin": "source", "contactEnd": "source", "timer": "seconds", "change": "variable", "signal": "name"}
-var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing"}
+var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "forEach": "variable itemVariable indexVariable keyVariable? actions", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing"}
 
 func init() {
 	actionFields["spawn"] = "prefabId bindings parent? active? transform? result?"
@@ -298,13 +389,16 @@ func vectorRange(v Vector3, min, max float64) bool {
 	}
 	return true
 }
+func (o Object) hasRole(role string) bool {
+	return actorHasRole(o.Type, role) || o.Components != nil && o.Components.Gameplay != nil && o.Components.Gameplay.Role == role
+}
 func (o Object) controlled() bool {
-	return o.Type == "player" || o.Components != nil && o.Components.Controller != nil
+	return o.hasRole("controller") || o.Components != nil && o.Components.Controller != nil
 }
 func (o Object) collidable() bool {
 	return o.controlled() || o.Body != nil || o.Components != nil && o.Components.Collider != nil
 }
-func (o Object) validateComponents() error {
+func (o Object) validateComponents(definitions []ComponentTypeDefinition, projectVersion ...int) error {
 	c := o.Components
 	if c == nil {
 		if o.Type == "entity" {
@@ -312,11 +406,29 @@ func (o Object) validateComponents() error {
 		}
 		return nil
 	}
-	if o.Type != "entity" || o.Body != nil || o.Portal != nil {
-		return errors.New("컴포넌트는 일반 엔티티에서 사용하며 기존 body·portal과 혼용하지 않습니다.")
+	if o.Type != "entity" || o.Body != nil {
+		return errors.New("컴포넌트는 일반 엔티티에서 사용하며 기존 body와 혼용하지 않습니다.")
+	}
+	version := 0
+	if len(projectVersion) > 0 {
+		version = projectVersion[0]
+	}
+	if c.Gameplay != nil {
+		if version < gameProjectFormatVersion {
+			return errors.New("게임 역할 컴포넌트에는 프로젝트 형식 17이 필요합니다.")
+		}
+		if !slices.Contains([]string{"collectible", "hazard", "exit"}, c.Gameplay.Role) {
+			return errors.New("게임 역할은 collectible, hazard, exit 중 하나여야 합니다.")
+		}
+	}
+	if o.Portal != nil && !o.hasRole("exit") {
+		return errors.New("포탈 연결은 출구 역할에서만 사용할 수 있습니다.")
+	}
+	if _, err := validateCustomComponentValues(c, definitions); err != nil {
+		return err
 	}
 	if c.Render != nil {
-		if !slices.Contains([]string{"box", "sphere", "model", "player", "crystal", "tree", "rock", "gate", "platform", "hazard", "lamp"}, c.Render.Shape) {
+		if !actorRenderShape(c.Render.Shape) {
 			return errors.New("표시 컴포넌트의 모양을 확인하세요.")
 		}
 		if c.Render.Shape == "model" && o.Model == nil && o.AssetID == "" {
@@ -324,16 +436,27 @@ func (o Object) validateComponents() error {
 		}
 	}
 	if b := c.Collider; b != nil {
-		if e := (RigidBody{b.Kind, b.Shape, b.Mass, b.Friction, b.Bounce}).validate("rock"); e != nil {
+		if e := (RigidBody{b.Kind, b.Shape, b.Mass, b.Friction, b.Bounce}).validateValues(); e != nil {
 			return e
 		}
 		if !vectorRange(b.Size, .05, 20) || !vectorRange(b.Offset, -20, 20) {
 			return errors.New("충돌체 크기는 0.05~20, 중심은 -20~20입니다.")
 		}
+		if !capsuleDimensions(b.Shape, b.Size) {
+			return errors.New("캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
+		}
+		for _, value := range []*float64{b.CollisionGroup, b.CollisionMask} {
+			if value != nil && (math.IsNaN(*value) || math.IsInf(*value, 0) || math.Trunc(*value) != *value || *value < -2147483648 || *value > 2147483647) {
+				return errors.New("충돌 그룹·마스크는 32비트 정수여야 합니다.")
+			}
+		}
 	}
 	if t := c.Trigger; t != nil {
-		if (t.Shape != "box" && t.Shape != "sphere") || !vectorRange(t.Size, .05, 20) || !vectorRange(t.Offset, -20, 20) {
+		if (t.Shape != "box" && t.Shape != "sphere" && t.Shape != "capsule") || !vectorRange(t.Size, .05, 20) || !vectorRange(t.Offset, -20, 20) {
 			return errors.New("감지 영역 모양·크기·중심을 확인하세요.")
+		}
+		if !capsuleDimensions(t.Shape, t.Size) {
+			return errors.New("캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
 		}
 	}
 	if p := c.Controller; p != nil {
@@ -356,6 +479,15 @@ func logicText(s string, max int) bool {
 	return strings.TrimSpace(s) != "" && utf8.RuneCountInString(s) <= max
 }
 func (v LogicVariable) checkValue(raw json.RawMessage, options bool) error {
+	if v.TypeSchema != nil {
+		if !slices.Contains([]string{"array", "map", "record"}, v.Type) || v.TypeSchema.Root.Kind != v.Type || options && v.Options != nil {
+			return fmt.Errorf("%s 변수의 복합 타입 선언을 확인하세요.", v.Name)
+		}
+		if err := v.TypeSchema.ValidateValue(raw); err != nil {
+			return fmt.Errorf("%s 변수 값: %w", v.Name, err)
+		}
+		return nil
+	}
 	var value any
 	if json.Unmarshal(raw, &value) != nil {
 		return errors.New("변수 값 형식을 확인하세요.")
@@ -381,6 +513,18 @@ func (v LogicVariable) checkValue(raw json.RawMessage, options bool) error {
 	}
 	return nil
 }
+
+func (v LogicVariable) checkInitialValue(raw json.RawMessage, options bool) error {
+	if err := v.checkValue(raw, options); err != nil {
+		return err
+	}
+	if v.TypeSchema != nil {
+		if err := v.TypeSchema.ValidateInitialValue(raw); err != nil {
+			return fmt.Errorf("%s 변수 초기값: %w", v.Name, err)
+		}
+	}
+	return nil
+}
 func (s Scene) validateLogic(projectFunctions ...[]LogicFunction) error {
 	return s.validateLogicWithLimits(128, 32, projectFunctions...)
 }
@@ -396,7 +540,13 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 	objects := map[string]Object{}
 	for _, o := range s.Objects {
 		objects[o.ID] = o
-		if e := o.validateComponents(); e != nil {
+		var definitions []ComponentTypeDefinition
+		projectVersion := 0
+		if s.authoring != nil {
+			definitions = s.authoring.ComponentTypes
+			projectVersion = s.authoring.ProjectVersion
+		}
+		if e := o.validateComponents(definitions, projectVersion); e != nil {
 			return fmt.Errorf("%s: %w", o.Name, e)
 		}
 	}
@@ -404,8 +554,14 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 	if l == nil {
 		return nil
 	}
-	if (l.Version < 1 || l.Version > 7) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
-		return errors.New("행동 형식은 1~7이며 변수·규칙은 각각 128개 이하의 배열입니다.")
+	if (l.Version < 1 || l.Version > 10) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
+		return errors.New("행동 형식은 1~10이며 변수·규칙은 각각 128개 이하의 배열입니다.")
+	}
+	if l.Version >= 8 && (s.authoring == nil || s.authoring.ProjectVersion < 13 || s.Version < 12) {
+		return errors.New("복합 행동 8 이상에는 프로젝트 형식 13과 장면 형식 12 이상이 필요합니다.")
+	}
+	if l.Version >= 9 && l.StateMachines == nil || l.Version < 9 && l.StateMachines != nil {
+		return errors.New("stateMachines 배열에는 행동 형식 9가 필요합니다.")
 	}
 	if l.Version == 1 && l.Signals != nil || l.Version >= 2 && l.Signals == nil || len(l.Signals) > maxSignals {
 		return errors.New("행동 형식 2에는 신호 선언 32개 이하의 배열이 필요합니다.")
@@ -419,8 +575,18 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 	}
 	vars := map[string]LogicVariable{}
 	for _, v := range l.Variables {
-		if !idPattern.MatchString(v.ID) || !validName(v.Name) || !slices.Contains([]string{"game", "level", "entity"}, v.Scope) || !publicValueType(v.Type, l.Version) {
+		if !idPattern.MatchString(v.ID) || !validName(v.Name) || !slices.Contains([]string{"game", "level", "entity"}, v.Scope) || !(publicValueType(v.Type, l.Version) || l.Version >= 8 && logicCompositeType(v.Type) && v.TypeSchema != nil && v.TypeSchema.Root.Kind == v.Type) {
 			return errors.New("변수 ID·이름·범위·타입을 확인하세요.")
+		}
+		if v.TypeSchema != nil {
+			if l.Version < 8 || !logicCompositeType(v.Type) || v.TypeSchema.Root.Kind != v.Type {
+				return errors.New("복합 변수에는 행동 형식 8의 같은 종류 typeSchema가 필요합니다.")
+			}
+			if err := v.TypeSchema.Validate(); err != nil {
+				return fmt.Errorf("%s 변수 typeSchema: %w", v.Name, err)
+			}
+		} else if logicCompositeType(v.Type) {
+			return errors.New("복합 변수에는 typeSchema가 필요합니다.")
 		}
 		_, owner := objects[v.Owner]
 		if v.Scope == "entity" && !owner || v.Scope != "entity" && v.Owner != "" {
@@ -441,7 +607,7 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 				seen[value] = true
 			}
 		}
-		if e := v.checkValue(v.Initial, true); e != nil {
+		if e := v.checkInitialValue(v.Initial, true); e != nil {
 			return e
 		}
 		vars[v.key()] = v
@@ -451,6 +617,22 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 	if err != nil {
 		return err
 	}
+	rules := l.Rules
+	if l.Version >= 9 {
+		for _, rule := range l.Rules {
+			if strings.HasPrefix(rule.ID, "fsm_") {
+				return errors.New("fsm_ 접두사는 상태 머신이 예약합니다.")
+			}
+		}
+		stateRules, err := compileStateMachineRules(l.StateMachines, vars)
+		if err != nil {
+			return err
+		}
+		if len(stateRules)+len(rules) > 128 {
+			return errors.New("상태 머신 전개 후 규칙은 128개까지입니다.")
+		}
+		rules = append(append([]LogicRule(nil), stateRules...), rules...)
+	}
 	lookup := func(key string) (LogicVariable, error) {
 		v, ok := vars[key]
 		if !ok {
@@ -459,7 +641,7 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 		return v, nil
 	}
 	seen := map[string]bool{}
-	for _, r := range l.Rules {
+	for _, r := range rules {
 		if !idPattern.MatchString(r.ID) || !validName(r.Name) || seen[r.ID] || r.Conditions == nil || r.Actions == nil || len(r.Conditions) > 16 || len(r.Actions) < 1 || len(r.Actions) > 32 {
 			return errors.New("규칙 ID·이름·조건(0~16)·행동(1~32)을 확인하세요.")
 		}
@@ -527,8 +709,8 @@ func (p GameProject) validateGameLogic() error {
 				var a, b any
 				_ = json.Unmarshal(old.Initial, &a)
 				_ = json.Unmarshal(v.Initial, &b)
-				if old.Type != v.Type || !reflect.DeepEqual(a, b) || !slices.Equal(old.Options, v.Options) {
-					return fmt.Errorf("게임 변수 %s의 타입·초기값·상태 선택지가 레벨마다 다릅니다.", v.ID)
+				if old.Type != v.Type || !reflect.DeepEqual(old.TypeSchema, v.TypeSchema) || !reflect.DeepEqual(a, b) || !slices.Equal(old.Options, v.Options) {
+					return fmt.Errorf("게임 변수 %s의 타입·descriptor·초기값·상태 선택지가 레벨마다 다릅니다.", v.ID)
 				}
 			}
 			variables[v.ID] = v
@@ -543,7 +725,7 @@ func (p GameProject) validateGameLogic() error {
 					if portal.ActorID != "" {
 						found := false
 						for _, o := range destination.Scene.Objects {
-							if o.ID == portal.ActorID && o.Type == "gate" {
+							if o.ID == portal.ActorID && o.hasRole("exit") {
 								found = true
 							}
 						}
@@ -564,7 +746,7 @@ func (p GameProject) validateGameLogic() error {
 			if action.ActorID != "" {
 				found := false
 				for _, o := range destination.Scene.Objects {
-					if o.ID == action.ActorID && o.Type == "gate" {
+					if o.ID == action.ActorID && o.hasRole("exit") {
 						found = true
 					}
 				}

@@ -1,0 +1,38 @@
+{
+  "capturedAt": "2026-12-05T21:52:42Z",
+  "milestone": "CORE-02 component defaults and generic entity current-tree verification",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "checkout": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 296,
+    "workingTreeStatusSha256": "f0ccc6e80e2b8c53243c5a23bca7426cea1368af7eb26fc37997c74ba4ae5578",
+    "relevantFileSha256": {
+      "internal/studio/behavior.go": "71f8775ba906dcf20dee7e6ffc4cbcf966143a47715b75631e7ea520be1c8f35",
+      "internal/studio/behavior_catalog.go": "3fefd7008c2466afd8f2b804f94a080baef4f9650f145783521057d59e46dc7e",
+      "internal/studio/properties.go": "1ce10d532abf91eb9b6f3162344366b67787b7dea0046780413a0dbe1180e169",
+      "internal/studio/properties_test.go": "2fdf17b9e8ce4b8f869e0132f4a958de86b6eeaa6284fa580f6cc2e4aef779bd",
+      "web/scene/components.js": "a890c2c6d3487eca0ddd2193ea156405e5136ff5d6ebea23fe359bf3b09cddc5",
+      "web/scene/format.js": "543b48dd32a2f71b996ba93e18c1705f01a99a6e6c4feac4d770d660e3005f33"
+    }
+  },
+  "tests": {
+    "commandPattern": "go test -count=1 -p 1 ./internal/studio -run '^(TestComponentCatalogDefaultsAreAcceptedByRuntime|TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime|TestBehaviorRejectsInvalidRulesAndComponents)$'",
+    "normal": {"result": "PASS", "elapsedSeconds": 0.029},
+    "race": {"result": "PASS", "elapsedSeconds": 1.144},
+    "gameplayer": {"result": "PASS", "elapsedSeconds": 0.028},
+    "coverage": [
+      "shared Go catalog defaults are accepted and preserved by the JavaScript runtime validator",
+      "render/collider/trigger/controller non-default values survive format-5 project save and reopen",
+      "Go save/reopen component values equal JavaScript runtime normalization",
+      "invalid and mixed legacy/component combinations are rejected"
+    ]
+  },
+  "remaining": [
+    "User-defined component types do not exist; the current contract deliberately rejects unknown component and property keys and does not execute user code. A data-only type schema needs a versioned authoring/runtime contract before implementation.",
+    "Legacy actor-specific movement, gates, crystals, hazards, and mode scoring remain to be generalized without breaking old project files.",
+    "Actual macOS/Windows component forms and live AI provider acceptance require their native environments and credentials."
+  ],
+  "status": "Current Linux component-contract tests pass. This does not mark CORE-02 complete."
+}

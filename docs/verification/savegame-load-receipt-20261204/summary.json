@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-04",
+  "baseCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "scope": "Correlate editor savegame load completion, failure, and cancellation with the originating request and displayed index revision.",
+  "implementation": [
+    "Carry requestId and indexRevision from the revision-bound store read into the restore candidate.",
+    "Publish savegameSlotReceipt.loaded only after Host.StartLifecycle succeeds and the host run is attached.",
+    "Correlate load preparation errors, runtime preparation failures, and explicit stop cancellation with the load request ID.",
+    "Ignore late load workers after generation invalidation."
+  ],
+  "codeReview": {
+    "status": "PASS",
+    "scope": "Owner-loop dispatch, async slot worker completion, fresh host start/attach, runtime mesh/ACK failure, explicit stop cancellation.",
+    "openFindings": [],
+    "independentReview": false
+  },
+  "planReview": {
+    "status": "PASS",
+    "scope": "Receipt does not equate generic playing state with restore success; native slot UI, player flow, and existing play/export gates remain incomplete."
+  },
+  "verification": {
+    "status": "PASS",
+    "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test -json ./internal/studio -run '^(TestCancelledSavegameLoadIgnoresLateRestoreCandidate|TestDesktopSavegameSlotControllerSavesAndRestoresViaHost|TestSavegameSlotNoticeCorrelatesRequest|TestStopCorrelatesSavegameLoadCancellation)$' -count=1 -timeout=90s",
+    "tests": {
+      "TestCancelledSavegameLoadIgnoresLateRestoreCandidate": "PASS",
+      "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost": "PASS; 2.59s",
+      "TestSavegameSlotNoticeCorrelatesRequest": "PASS",
+      "TestStopCorrelatesSavegameLoadCancellation": "PASS; 0.01s"
+    },
+    "elapsedSeconds": 2.606,
+    "log": {
+      "path": "docs/verification/savegame-load-receipt-20261204/studio-load-receipt.log",
+      "sha256": "137bdef63305d5cbf5ed4b186332f0a9f5346ab89a73ef75f07d47d73b22f364"
+    }
+  },
+  "reviewedSourceSha256": {
+    "build/workspaces/game-ui/internal/studio/desktop.go": "0864d01080fb6654567653a8042fcf5356d2b62d7fe9bfc787a3d8e13ef22595",
+    "build/workspaces/game-ui/internal/studio/desktop_runtime.go": "291e3c3c751f92dd0d5b728d9b1397d48c40529ea2712af93a2b8253a1961a8a",
+    "build/workspaces/game-ui/internal/studio/desktop_savegame.go": "1da7efe2d8e16fd4ef6ae72876fa1cd80580afe72e315cd60038b2c640f14aa3",
+    "build/workspaces/game-ui/internal/studio/desktop_savegame_runtime.go": "eee0f157e8274348ed0186184f2f4a63401761ca4f954306c94fe320616d4e73",
+    "build/workspaces/game-ui/internal/studio/desktop_savegame_controller_test.go": "73a8904f3ba7dd99d42176484a03ff6b300638e8616dd7ef4528d8315d2a75b1"
+  },
+  "limitations": [
+    "No full studio or repository suite, race run, remote CI, macOS/Windows build, or native GUI test was run in this slice.",
+    "Native slot UI and player menu remain unconnected; export admission and file15/UI13 restrictions remain unchanged.",
+    "Cloud filesystem had 168 MiB free after the targeted Go test."
+  ],
+  "followUp": {
+    "currentBehavior": "Supersedes the earlier attach-based success boundary: loaded:true is now emitted only after a child restore produces a first frame accepted by the host validator. Child/startup/frame failures before that point return a final notice with the same request ID.",
+    "verification": "See verification/savegame-load-first-frame-20261204/summary.json for focused follow-up tests, reviewed source hashes, and limitations."
+  }
+}

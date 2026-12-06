@@ -12,12 +12,13 @@ import (
 // names, parameter/local IDs and project function IDs are never rewritten.
 // A nil callback preserves that category. Item identities are handled separately.
 type PrefabReferenceMapper struct {
-	Prefab   func(string) (string, error)
-	Actor    func(string) (string, error)
-	Variable func(string) (string, error)
-	Signal   func(string) (string, error)
-	Function func(string) (string, error)
-	Portal   func(Portal) (Portal, error)
+	Prefab       func(string) (string, error)
+	Actor        func(string) (string, error)
+	Variable     func(string) (string, error)
+	Signal       func(string) (string, error)
+	Function     func(string) (string, error)
+	StateMachine func(string) (string, error)
+	Portal       func(Portal) (Portal, error)
 }
 type PrefabReferenceSet struct {
 	Prefabs   map[string]bool
@@ -247,6 +248,11 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 					return err
 				}
 			}
+			if a.Actions != nil {
+				if err = actions(a.Actions, depth+1); err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	}
@@ -279,6 +285,49 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 	for i := range s.Logic.Functions {
 		if err = actions(s.Logic.Functions[i].Actions, 1); err != nil {
 			return nil, nil, err
+		}
+	}
+	for i := range s.Logic.StateMachines {
+		machine := &s.Logic.StateMachines[i]
+		if machine.ID, err = prefabMapRef(machine.ID, m.StateMachine); err != nil {
+			return nil, nil, err
+		}
+		if machine.Variable, err = prefabMapRef(machine.Variable, m.Variable); err != nil {
+			return nil, nil, err
+		}
+		for j := range machine.States {
+			if err = actions(machine.States[j].OnEnter, 1); err != nil {
+				return nil, nil, err
+			}
+			if err = actions(machine.States[j].OnExit, 1); err != nil {
+				return nil, nil, err
+			}
+		}
+		for j := range machine.Transitions {
+			transition := &machine.Transitions[j]
+			if transition.Event.Source, err = prefabMapRef(transition.Event.Source, m.Actor); err != nil {
+				return nil, nil, err
+			}
+			if transition.Event.Variable, err = prefabMapRef(transition.Event.Variable, m.Variable); err != nil {
+				return nil, nil, err
+			}
+			if transition.Event.Type == "signal" {
+				if transition.Event.Name, err = prefabMapRef(transition.Event.Name, m.Signal); err != nil {
+					return nil, nil, err
+				}
+			}
+			for k := range transition.Conditions {
+				condition := &transition.Conditions[k]
+				if condition.Variable, err = prefabMapRef(condition.Variable, m.Variable); err != nil {
+					return nil, nil, err
+				}
+				if condition.Value, err = expression(condition.Value, 1); err != nil {
+					return nil, nil, err
+				}
+			}
+			if err = actions(transition.Actions, 1); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
 	return s.Objects, s.Logic, nil
@@ -325,7 +374,7 @@ func prefabReferenceMapper(ids PrefabIDs, bindings PrefabBindings) PrefabReferen
 			return "", fmt.Errorf("프리팹 %s 참조 %q에 내부 ID 또는 입력 연결이 없습니다.", kind, value)
 		}
 	}
-	return PrefabReferenceMapper{Actor: lookup("액터", ids.Objects, bindings.Actors), Variable: lookup("변수", ids.Variables, bindings.Variables), Signal: lookup("신호", ids.Signals, bindings.Signals), Function: lookup("함수", ids.Functions, nil), Portal: func(p Portal) (Portal, error) {
+	return PrefabReferenceMapper{Actor: lookup("액터", ids.Objects, bindings.Actors), Variable: lookup("변수", ids.Variables, bindings.Variables), Signal: lookup("신호", ids.Signals, bindings.Signals), Function: lookup("함수", ids.Functions, nil), StateMachine: lookup("상태 머신", ids.StateMachines, nil), Portal: func(p Portal) (Portal, error) {
 		if !strings.HasPrefix(p.LevelID, "binding:") || p.ActorID != "" {
 			return Portal{}, fmt.Errorf("프리팹의 외부 포탈에는 binding:<입력 ID>와 생략한 actorId가 필요합니다.")
 		}

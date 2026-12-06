@@ -1,0 +1,47 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 player-scope savegame backend groundwork",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "implementation": [
+    "Packaged-player desktop state carries its packaged game document so checkpoint content identity can be checked.",
+    "Save-enabled player startup inspects four slots in ScopePlayer and waits idle for a menu command instead of starting gameplay immediately.",
+    "Player newGame, savegameSlots, save, load, recover, and delete commands use the player-scoped store; editor scope remains separate."
+  ],
+  "verification": [
+    {
+      "command": "go test -p 1 ./internal/studio -run 'TestPlayerSavegameStartupWaitsForNewOrLoadChoice|TestDesktopSavegameSlotControllerSavesAndRestoresViaHost' -count=1",
+      "result": "PASS",
+      "duration_seconds": 5.317,
+      "coverage": "Player startup sends an idle four-slot snapshot; editor and player controller subtests save, load by displayed revision, start a fresh host, and complete the matching frame receipt. Player saves remain absent from editor scope."
+    },
+    {
+      "command": "go test -race -p 1 ./internal/studio -run '^TestDesktopSavegameSlotControllerSavesAndRestoresViaHost/player$' -count=1",
+      "result": "PASS",
+      "duration_seconds": 31.331
+    },
+    {
+      "command": "go test -race -p 1 ./internal/studio -run '^TestPlayerSavegameStartupWaitsForNewOrLoadChoice$' -count=1",
+      "result": "PASS",
+      "duration_seconds": 1.038
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "go build -tags gameplayer -o /dev/shm/vibereal-player-20261205 .",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "The macOS and Windows GamePlayer native menu/slot dialogs and restore-frame ACK wiring are not connected yet.",
+    "Official export remains gated by savegameRuntimeUnavailable, so this backend groundwork is not exposed through a supported exported game.",
+    "No macOS/Windows UI, GPU, or packaged-app restart was tested."
+  ]
+}

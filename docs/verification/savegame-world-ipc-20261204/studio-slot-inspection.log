@@ -1,0 +1,18 @@
+=== RUN   TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale
+--- PASS: TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale (0.03s)
+=== RUN   TestProjectSaveSlotInspectionReturnsSafeSummaryAndSeparatesScopes
+--- PASS: TestProjectSaveSlotInspectionReturnsSafeSummaryAndSeparatesScopes (0.01s)
+=== RUN   TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation
+=== RUN   TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/missing_request
+=== RUN   TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/unknown_field
+=== RUN   TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/bad_request
+=== RUN   TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/duplicate_request
+=== RUN   TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/invalid_unicode
+--- PASS: TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation (0.00s)
+    --- PASS: TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/missing_request (0.00s)
+    --- PASS: TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/unknown_field (0.00s)
+    --- PASS: TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/bad_request (0.00s)
+    --- PASS: TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/duplicate_request (0.00s)
+    --- PASS: TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation/invalid_unicode (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.039s

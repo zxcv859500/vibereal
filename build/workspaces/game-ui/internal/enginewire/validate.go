@@ -1,6 +1,7 @@
 package enginewire
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"math"
@@ -10,11 +11,11 @@ import (
 
 func ValidateReady(data []byte) error {
 	var ready Ready
-	fields, err := Object(data, "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose limits", "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose limits")
+	fields, err := Object(data, "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose worldPurpose limits", "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose worldPurpose limits")
 	if err != nil {
 		return err
 	}
-	if _, err = Object(fields["limits"], "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket startWithHistory", "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket startWithHistory"); err != nil {
+	if _, err = Object(fields["limits"], "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket captureInput worldCheckpoint worldPacket startWithHistory restoreCandidate startWithRestore", "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket captureInput worldCheckpoint worldPacket startWithHistory restoreCandidate startWithRestore"); err != nil {
 		return err
 	}
 	if json.Unmarshal(data, &ready) != nil || ready != ReadyMessage() {
@@ -46,14 +47,39 @@ func sceneIDs(scene json.RawMessage, empty bool) (map[string]bool, error) {
 	return ids, nil
 }
 
+func parseCheckpointBasis(raw json.RawMessage) (*CheckpointBasis, error) {
+	f, err := Object(raw, "version contentHash catalogHash", "version contentHash catalogHash")
+	if err != nil {
+		return nil, err
+	}
+	var value CheckpointBasis
+	if json.Unmarshal(raw, &value) != nil || value.Version != 1 {
+		return nil, errors.New("활성 세계 캡처 기준 자료의 버전을 확인하세요.")
+	}
+	for _, key := range []string{"contentHash", "catalogHash"} {
+		var hash string
+		if json.Unmarshal(f[key], &hash) != nil || len(hash) != 64 {
+			return nil, errors.New("활성 세계 캡처 지문을 확인하세요.")
+		}
+		decoded, err := hex.DecodeString(hash)
+		if err != nil || hex.EncodeToString(decoded) != hash {
+			return nil, errors.New("활성 세계 캡처 지문은 소문자 SHA-256이어야 합니다.")
+		}
+	}
+	return &value, nil
+}
+
 func ValidateStart(data []byte) (Start, error) {
 	var start Start
-	if len(data) > MaxStartWithHistoryBytes {
+	if len(data) > MaxStartWithRestoreBytes {
 		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
 	}
-	fields, err := Object(data, "version type scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui", "version type scene colliders")
+	fields, err := Object(data, "version type scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui checkpointBasis restoreCandidate", "version type scene colliders")
 	if err != nil {
 		return start, err
+	}
+	if _, hasRestore := fields["restoreCandidate"]; !hasRestore && len(data) > MaxStartWithHistoryBytes {
+		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
 	}
 	if err := json.Unmarshal(data, &start); err != nil {
 		return start, err
@@ -72,7 +98,7 @@ func ValidateStart(data []byte) (Start, error) {
 		if len(fields["ui"]) > MaxUIStartBytes || len(rawUI) > MaxUIStartBytes || len(baseData)-len(rawUI) > MaxWorldStartBytes+6 {
 			return start, uiRuntimeError()
 		}
-		if _, err := PayloadJSON(data); err != nil {
+		if _, err := PayloadJSON(baseData); err != nil {
 			return start, err
 		}
 		world := make(map[string]json.RawMessage, len(baseFields)-1)
@@ -115,6 +141,23 @@ func ValidateStart(data []byte) (Start, error) {
 	lifecycle, err := validateLifecycleStart(start, fields)
 	if err != nil {
 		return start, err
+	}
+	if rawBasis, exists := fields["checkpointBasis"]; exists {
+		basis, err := parseCheckpointBasis(rawBasis)
+		if err != nil || lifecycle == nil || lifecycle.programs == nil {
+			return start, errors.New("활성 세계 캡처에는 검증된 프로그램 실행 기준이 필요합니다.")
+		}
+		start.CheckpointBasis = basis
+	}
+	if rawCandidate, exists := fields["restoreCandidate"]; exists {
+		candidate, err := validateRestoreCandidate(rawCandidate, start)
+		if err != nil {
+			return start, err
+		}
+		if lifecycle == nil || lifecycle.programs == nil || start.CheckpointBasis == nil {
+			return start, errors.New("전체 복원 후보에는 검증된 프로그램·캡처 기준이 필요합니다.")
+		}
+		start.RestoreCandidate = candidate
 	}
 	if _, err := parseGameUIStart(fields["ui"], start, lifecycle); err != nil {
 		return start, err
@@ -250,11 +293,15 @@ func ParsePacket(data []byte) (Packet, error) {
 		if err != nil {
 			return packet, err
 		}
-		historyBytes := 0
+		payloadBytes := 0
 		if result.Payload != nil {
-			historyBytes = len(result.Payload.History)
+			payloadBytes = len(result.Payload.History)
+			if result.Payload.Checkpoint != "" {
+				encoded, _ := json.Marshal(result.Payload.Checkpoint)
+				payloadBytes = len(encoded)
+			}
 		}
-		if len(data)+1-historyBytes > MaxCaptureEnvelopeBytes {
+		if len(data)+1-payloadBytes > MaxCaptureEnvelopeBytes {
 			return packet, captureError()
 		}
 	} else if len(data) > MaxPacketBytes {

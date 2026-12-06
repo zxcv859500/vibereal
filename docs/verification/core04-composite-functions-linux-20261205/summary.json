@@ -1,0 +1,81 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 composite function signature path across Go/JS, native editor/validator sources, and project 13 AI schema",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac55",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "contract": [
+    "Behavior format 8 level functions and project 13 shared functions accept array/map/record parameters and locals only with a versioned typeSchema whose root matches the declared kind.",
+    "Function locals validate initial values against their descriptor; composite return values require returnSchema; return operands and call result destinations preserve the exact descriptor.",
+    "Go and JavaScript authoring validators check the signature contract. The JavaScript runtime revalidates call arguments, local initial values, and returned values.",
+    "macOS and Windows function editor sources expose nested descriptor JSON for composite parameters, locals, and returns; native validators check descriptors and exact call/return/result matching.",
+    "Project 13 AI structured schema exposes recursive descriptors and version 8 signatures for both level and shared functions; project 12 retains its prior scalar/actor signature schema.",
+    "A compiled Goja project reads a nested array parameter with get, stores it in a composite local, returns it, and writes it into a same-descriptor level variable."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-composite-functions-cache go test -p 1 ./internal/studio -run 'Test(ProjectThirteenAICompositeFunctionSchemas|BehaviorAICollectionSchemaAndRuntimeValidation|VersionEightCompositeFunctionActualCompiledGoja)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.097
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-composite-functions-cache go test -p 1 -race ./internal/studio -run 'Test(ProjectThirteenAICompositeFunctionSchemas|BehaviorAICollectionSchemaAndRuntimeValidation|VersionEightCompositeFunctionActualCompiledGoja)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.572
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-composite-functions-cache go test -p 1 -tags gameplayer ./internal/studio -run 'Test(ProjectThirteenAICompositeFunctionSchemas|BehaviorAICollectionSchemaAndRuntimeValidation|VersionEightCompositeFunctionActualCompiledGoja)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.113
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs",
+      "result": "PASS",
+      "tests": 13,
+      "duration_seconds": 0.137
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "portable_action_model_checks": 23,
+      "portable_production_expression_and_function_checks": 54,
+      "native_editor_source_wiring_checks": 24
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": [
+    "Objective-C/AppKit and Windows/Win32 editor translation units were source-checked but not compiled or launched in this Linux environment; the portable Windows production validator was compiled and run.",
+    "Mac/Windows GUI, device, renderer/GPU, packaging, and export acceptance remain unverified. No Mac SDK or Windows toolchain was used to claim those checks.",
+    "The OpenAI/Ollama structured schema was unit-tested locally; live provider generation was not performed."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai.go": "d14e0eb477f282f65ed63a93a4226036e484c3cc3d9699cec1dbef161ef34458",
+    "build/workspaces/game-ui/internal/studio/behavior_ai.go": "742f5d046ef08bd7038b12fc222a23dae9a31817d42164e2eab6f3e00c1bb52f",
+    "build/workspaces/game-ui/internal/studio/functions_ai.go": "59a4723fee1020414d0a7a8583428e7e89a236f51fabec419884a7bcfde0c238",
+    "build/workspaces/game-ui/internal/studio/behavior_test.go": "84e66a31908bba4a14dc0b21e5a5c10211bb6df8f8b659070eba45e79490d129",
+    "build/workspaces/game-ui/internal/studio/functions.go": "143a39345702b9d0995eb386993068dccd3f9e1d81dc8766accebc066ad42469",
+    "build/workspaces/game-ui/internal/studio/project_functions.go": "b271883fdd65ec11c4fe2009d4e586ff957b4e6459dcb56b960a94aeec8a31f8",
+    "build/workspaces/game-ui/internal/studio/properties.go": "1ce10d532abf91eb9b6f3162344366b67787b7dea0046780413a0dbe1180e169",
+    "build/workspaces/game-ui/internal/studio/behavior_catalog.go": "3fefd7008c2466afd8f2b804f94a080baef4f9650f145783521057d59e46dc7e",
+    "build/workspaces/game-ui/internal/studio/composite_functions_goja_test.go": "cc455c6097d39ff68d43cbb273bb5fe2be43ab0adf32db10983099863372c406",
+    "build/workspaces/game-ui/web/scene/components.js": "4df9cef8126a05ca16206d0d450a7235d51923e7b38d6dd60b22ffb17ebd72f6",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "fd0ccbf72cf0fc68397b385998eceab4d9c8f48283ef5702377d093a6e6c3d02",
+    "build/workspaces/game-ui/tests/composite-behavior.test.cjs": "f5ac78d13fc1ce85dedb910a8cb01d685ecc5193da4f4b10eba7bd5b42a3d7aa",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "b22911ee071cbfc9efd94f296b41148c1951a20bd140b3e9a49afe52b5a4aa15",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.h": "18f0890ed34348d0cb7190a8cb88f5a456b8f6ed968f7f178c2c876f2e2a70a8",
+    "build/workspaces/game-ui/native/desktop/macos/FunctionEditor.m": "e8cc420447ac2a650966b57bcc5e8e35eaf2b22f243b74902243db68d77fd26e",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_core.hpp": "2e01d4a648d9c6c2d09c99ba7540dfd3aa20fc13839e702bf4edafa43a5dfd8e",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_value_core.inc": "0facf601196e5d14f41b2555a20eee618ad76ea550cf38b487d620ec08ddb9c5",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_validation.cpp": "1536fe6b02b8129656d5af5782c4842c6d80a3ba6f43fae6d878cf7e32548001",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_functions.cpp": "5655108aac45367595dbca4547b7b5b56a33e605dc4c4da7b6a231261bc47805",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "d97711952c94d520895c688724520c9b905ff92bbd1f6797d2c215a167b08ab1",
+    "build/workspaces/game-ui/tests/native_collection_expression.cpp": "4ed5498a60d7d70e12752c54f5b7b3faff2da52373744b503d1e05ff2e1596e8"
+  }
+}

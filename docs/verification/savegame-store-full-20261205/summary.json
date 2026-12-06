@@ -1,0 +1,28 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 savegame store full package regression",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "results": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test -p 1 ./internal/savegame -count=1",
+      "result": "PASS",
+      "package_duration": "0.447s"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test -race -p 1 ./internal/savegame -count=1",
+      "result": "PASS",
+      "package_duration": "2.805s"
+    }
+  ],
+  "coverage_scope": "Entire internal/savegame package, including codec, revision CAS, recovery generations, corruption handling, and injected storage failures.",
+  "limitations": [
+    "This is one Go package, not the repository-wide Go or race suite.",
+    "Linux does not establish macOS/Windows file-locking, ACL, or packaged-app behavior."
+  ]
+}

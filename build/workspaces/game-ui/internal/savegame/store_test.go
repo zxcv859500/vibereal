@@ -30,6 +30,104 @@ func testStore(t *testing.T) (*Store, string) {
 	t.Cleanup(func() { s.Close() })
 	return s, base
 }
+
+func setTestUserConfigDir(t *testing.T) {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg-config"))
+	t.Setenv("APPDATA", filepath.Join(home, "appdata"))
+}
+
+func TestOpenDefaultCreatesPlatformRootAndSeparatesScopes(t *testing.T) {
+	setTestUserConfigDir(t)
+	config, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantRoot := filepath.Join(config, "Vibereal", "Savegames", "v1")
+	root, err := DefaultRoot()
+	if err != nil || root != wantRoot || !filepath.IsAbs(root) {
+		t.Fatalf("default root %q, want %q: %v", root, wantRoot, err)
+	}
+	id := sampleMetadata(t).GameID
+	player, err := OpenDefault(context.Background(), id, ScopePlayer)
+	if err != nil {
+		t.Fatal("open default player store:", err)
+	}
+	if state, err := player.Inspect(context.Background(), "manual-1"); err != nil || state.Status != "empty" {
+		player.Close()
+		t.Fatalf("new default player slot: %#v %v", state, err)
+	}
+	stored := storeSave(t, player, "manual-1", "", "default-root")
+	requirePayload(t, player, "manual-1", "default-root")
+	if !stored.Committed {
+		player.Close()
+		t.Fatal("default-root slot write was not committed")
+	}
+	if err := player.Close(); err != nil {
+		t.Fatal(err)
+	}
+	editor, err := OpenDefault(context.Background(), id, ScopeEditor)
+	if err != nil {
+		t.Fatal("open default editor store:", err)
+	}
+	defer editor.Close()
+	if state, err := editor.Inspect(context.Background(), "manual-1"); err != nil || state.Status != "empty" {
+		t.Fatalf("new default editor slot: %#v %v", state, err)
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Fatal("default root was not created:", err)
+	}
+}
+
+func TestOpenDefaultHonorsEarlyContextAndArgumentValidation(t *testing.T) {
+	setTestUserConfigDir(t)
+	root, err := DefaultRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := OpenDefault(ctx, sampleMetadata(t).GameID, ScopePlayer); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled context: %v", err)
+	}
+	if _, err := OpenDefault(context.Background(), gameidentity.ID{}, ScopePlayer); !errors.Is(err, ErrUnsafePath) {
+		t.Fatalf("invalid identity: %v", err)
+	}
+	if _, err := os.Stat(root); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("invalid open created default root: %v", err)
+	}
+}
+
+func TestOpenDefaultRejectsLinkedApplicationDirectory(t *testing.T) {
+	setTestUserConfigDir(t)
+	configRoot, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(configRoot, 0700); err != nil {
+		t.Fatal(err)
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(home, "linked-save-root")
+	if err := os.Mkdir(outside, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(configRoot, "Vibereal")); err != nil {
+		t.Skipf("symlink creation is unavailable: %v", err)
+	}
+	if _, err := OpenDefault(context.Background(), sampleMetadata(t).GameID, ScopePlayer); !errors.Is(err, ErrUnsafePath) {
+		t.Fatalf("linked application directory accepted: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(outside, "Savegames")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("linked target was modified: %v", err)
+	}
+}
+
 func storeSave(t *testing.T, s *Store, slot, revision, text string) Commit {
 	t.Helper()
 	m := sampleMetadata(t)
@@ -73,6 +171,13 @@ func TestStoreCRUDScopeAndReopen(t *testing.T) {
 			b := storeSave(t, s, slot, a.State.Revision, "second")
 			if b.State.Previous == nil || b.State.Previous.Revision != a.State.Current.Revision || b.State.Revision == b.State.Current.Revision {
 				t.Fatal("index/container revisions or previous generation lost")
+			}
+			loaded, err := s.LoadAtRevision(ctx, slot, b.State.Revision)
+			if err != nil || string(loaded.Checkpoint) != "second" {
+				t.Fatal("revision-bound load did not return the displayed container", err)
+			}
+			if _, err := s.LoadAtRevision(ctx, slot, a.State.Revision); !errors.Is(err, ErrConflict) {
+				t.Fatal("revision-bound load accepted a stale displayed index", err)
 			}
 			if _, err := s.Delete(ctx, slot, a.State.Revision); !errors.Is(err, ErrConflict) {
 				t.Fatal("stale delete accepted", err)

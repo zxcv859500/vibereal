@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 typed scalar collection lookup",
+  "status": "PASS_LINUX_CPU_SCOPE",
+  "source": {
+    "path": "/workspace/vibereal/build/workspaces/game-ui",
+    "baseline_commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "worktree": "dirty shared development tree; existing edits were preserved"
+  },
+  "contract": {
+    "authoring_behavior_version": 8,
+    "runtime_compiled_version": 7,
+    "project_version": 13,
+    "scene_version": 12,
+    "operation": "get",
+    "collection_operand": "one direct variable reference with a matching bounded array/map typeSchema",
+    "array_index": "number; runtime requires an integer in [0, length)",
+    "map_key": "string; runtime reads own keys only and rejects a missing key",
+    "element_types": [
+      "boolean",
+      "number",
+      "string"
+    ],
+    "nested_composite_elements": "rejected"
+  },
+  "implemented": [
+    "Go and JavaScript authoring validators infer the scalar result type from the collection descriptor and require a number array index or string map key.",
+    "The compiled runtime reads array indexes and own map keys, rejects fractional/negative/out-of-range indexes and absent map keys, and checks the element's primitive type.",
+    "Goja ordinary and game-UI engine-child script pipelines load scene/value_types.js before scene/components.js; the actual Goja VM test exercises both length and get after compiling authored behavior version 8 to runtime version 7.",
+    "The operation is not included in native editor signatures or AI expression schemas."
+  ],
+  "checks": [
+    {
+      "command": "go test ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection|TestExpressionsTypedValuesAndEventContext|TestExpressionsStrictShapesAndBudgets)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.043
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.029,
+      "note": "Go temporary build files and cache were placed on /dev/shm after /tmp had only 206 MiB free."
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS",
+      "tests": 502,
+      "failures": 0,
+      "elapsed_seconds": 8.99
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/expressions.test.cjs",
+      "result": "PASS",
+      "tests": 17,
+      "failures": 0,
+      "elapsed_seconds": 0.405
+    },
+    {
+      "command": "go test ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "checks": [
+        "typed format 8 authoring",
+        "runtime compilation to version 7",
+        "array/map length",
+        "array/map scalar lookup"
+      ]
+    },
+    {
+      "command": "go test ./internal/enginechild -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 24.489
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.123
+    },
+    {
+      "command": "git diff --check; gofmt -d on changed Go files; node --check on changed JavaScript files; python3 -m json.tool on evidence",
+      "result": "PASS"
+    }
+  ],
+  "explicit_rejections_tested": [
+    "older authoring version",
+    "record or computed collection operands",
+    "array with non-number index and map with non-string key",
+    "fractional, negative, and out-of-range array indexes at runtime",
+    "missing map key at runtime"
+  ],
+  "remaining": [
+    "Native editor forms and AI schemas do not expose collection expressions.",
+    "macOS/Windows builds, GUI/GPU behavior, and target-device acceptance were not run in this Linux environment."
+  ],
+  "follow_up": {
+    "date": "2026-12-05",
+    "status": "PASS_LINUX_CPU_SCOPE",
+    "scope": "nested array/map/record get result descriptors and matching forEach bindings",
+    "details": [
+      "Go and JavaScript validators now carry a nested get result descriptor and require exact descriptor equality at the destination.",
+      "Runtime get validates nested values; forEach can bind matching composite map values. Goja covers nested arrays under lifecycle, and the JavaScript regression also covers map records.",
+      "The compiled map-value array case, focused Go normal/race/gameplayer checks, and 509 Node tests pass."
+    ],
+    "evidence": "verification/core04-map-iteration-linux-20261205/summary.json"
+  }
+}

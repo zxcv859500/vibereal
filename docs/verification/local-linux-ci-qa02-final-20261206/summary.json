@@ -1,0 +1,128 @@
+{
+  "milestone": "QA-02 quota-free latest-tree full Linux suite after harness and gameplay fixture fixes",
+  "date": "2026-12-06",
+  "source": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "path": "build/workspaces/game-ui",
+    "sourceFileCount": 780,
+    "sourceTreeSha256": "3d1eae1551f72a6514c917666a4eedadbd0619dd9f253fb26989c9e526ead0aa",
+    "workingTreeClean": false,
+    "workingTreeStatusEntriesAtCapture": 651,
+    "workingTreeStatusSha256AtCapture": "bd46be6146725851625aa7a22b473361a381617d9e2d44d616ee03f52250bb09"
+  },
+  "execution": {
+    "command": "VIBEREAL_LOCAL_CI_GOCACHE=/dev/shm/vibereal-gocache-qa02-current VIBEREAL_DOCKER_GO_TEST_PACKAGE_PARALLELISM=1 VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ./ci/docker/run-local-linux.sh docs/verification/local-linux-ci-qa02-final-20261206",
+    "environment": "Linux host; product source copied to /dev/shm tmpfs; no GitHub Actions, Docker, local Mac SDK or user Mac files used",
+    "tools": {
+      "go": "go1.26.11 linux/amd64",
+      "node": "v24.22.3",
+      "python": "3.12.14"
+    },
+    "goTestPackageParallelism": 1,
+    "persistentGoBuildCache": "/dev/shm/vibereal-gocache-qa02-current (optional local tmpfs cache override documented in ci/docker/README.ko.md)",
+    "runnerAndFixtureHashes": {
+      "ci/docker/run-local-linux.sh": "1240afdd21d1c476143e018f6b4bf95a41caeb1c3c758c05cc7f7e5c4821cec4",
+      "ci/docker/run_suite.py": "1895723c929cb50436365b42844bafde1faefcee7d52eca9eab3e0e50129ba2c",
+      "ci/docker/README.ko.md": "96a56f943a754dc15c776e8178c2a8db81bfe420d6887360545aed1652e85ef5",
+      "build/workspaces/game-ui/tests/native_collection_action_model.py": "5f200ba81cf1fb9e7d0292ef36ce6ba041c3fe80190c26d7624483d51e7001d8",
+      "build/workspaces/game-ui/internal/studio/gameplay_roles_test.go": "b690fa3b30b4678ebc8694c772ff4d111fd261852fc525fc135720c032a9927a"
+    }
+  },
+  "result": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "elapsedSeconds": 2050.052,
+    "commands": 29,
+    "passedCommands": 29,
+    "failedCommands": [],
+    "go": {
+      "normalSeconds": 156.839,
+      "gameplayerSeconds": 155.248,
+      "raceSeconds": 1551.781,
+      "vetSeconds": 3.507,
+      "normalPassedTestEvents": 2689,
+      "gameplayerPassedTestEvents": 2683,
+      "racePassedTestEvents": 2689,
+      "raceInternalStudioSeconds": 1191.491,
+      "slowestRaceTests": [
+        {
+          "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+          "seconds": 145.98
+        },
+        {
+          "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "seconds": 86.58
+        },
+        {
+          "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "seconds": 85.88
+        },
+        {
+          "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+          "seconds": 84.46
+        },
+        {
+          "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+          "seconds": 77.8
+        },
+        {
+          "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+          "seconds": 76.98
+        },
+        {
+          "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+          "seconds": 69.85
+        },
+        {
+          "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+          "seconds": 59.93
+        },
+        {
+          "name": "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+          "seconds": 59.6
+        },
+        {
+          "name": "TestGameUIFramePacketUTF8Budget",
+          "seconds": 42.98
+        }
+      ]
+    },
+    "node": {
+      "passed": 521,
+      "failed": 0,
+      "elapsedSeconds": 8.692
+    },
+    "pythonContracts": "All 16 remaining Python/portable/source contract commands in commands.json passed."
+  },
+  "platformFixtureSkips": {
+    "count": 4,
+    "status": "EXPLICITLY_SKIPPED",
+    "tests": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "reason": "The checked-in Mac/Windows package blobs do not match the current source tree; no same-tree native QA package is available."
+  },
+  "priorAttempt": {
+    "evidence": "../local-linux-ci-qa02-post-fix-20261206/partial-summary.json",
+    "outcome": "First fixed-harness run found a test-fixture omission for prefab exit portal input and spawn binding. The fixture was corrected; the new test passed targeted normal (0.906s), race (7.903s), and the full suite above."
+  },
+  "limits": [
+    "No macOS Xcode/AppKit build, Windows LLVM-MinGW/Win32 build, GUI/GPU, signing, notarization, or real-device acceptance.",
+    "Four native-package artifact-bound tests are skipped because current checkout has no same-tree native QA package.",
+    "Local runner execution does not schedule PR jobs or publish GitHub check status.",
+    "No supported GitHub webhook/Codex conversation wakeup endpoint was exposed; see ../qa02-pr-status-20261206/summary.json.",
+    "Current runner is a quota-free manual Linux validation path. A persistent external Docker/self-hosted host and authorized GitHub status publisher remain external integration requirements."
+  ],
+  "evidenceFiles": {
+    "result": "result.json",
+    "commands": "commands.json",
+    "source": "source.json",
+    "goDurationProfile": "go-test-duration-profile.json",
+    "goNormalLog": "go-normal.log",
+    "goGameplayerLog": "go-gameplayer.log",
+    "goRaceLog": "go-race.log",
+    "nodeLog": "node.log"
+  }
+}

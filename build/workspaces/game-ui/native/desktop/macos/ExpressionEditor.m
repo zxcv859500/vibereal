@@ -13,12 +13,62 @@ static id initial(NSString *type) { if([type isEqual:@"actor"])return NSNull.nul
 static BOOL nullActor(id value) {return value==NSNull.null || ([value isKindOfClass:NSDictionary.class] && [value[@"kind"] isEqual:@"literal"] && value[@"value"]==NSNull.null);}
 static NSString *displayKind(id value) {return nullActor(value)?@"none":[value isKindOfClass:NSDictionary.class]?value[@"kind"]:@"literal";}
 static NSString *typeLabel(NSString *type) {
-    return [type isEqual:@"number"]?@"숫자":[type isEqual:@"boolean"]?@"참/거짓":[type isEqual:@"string"]?@"문자열":[type isEqual:@"actor"]?@"액터":@"값";
+    return [type isEqual:@"number"]?@"숫자":[type isEqual:@"boolean"]?@"참/거짓":[type isEqual:@"string"]?@"문자열":[type isEqual:@"actor"]?@"액터":[type isEqual:@"collection"]?@"배열·맵":[type isEqual:@"collectionKey"]?@"배열 인덱스·맵 키":@"값";
 }
-static BOOL accepts(NSString *expected,NSString *actual) { return ([expected isEqual:@"scalar"] && [@[@"boolean",@"number",@"string"] containsObject:actual]) || ([expected isEqual:@"comparable"] && [@[@"boolean",@"number",@"string",@"actor"] containsObject:actual]) || [expected isEqual:actual]; }
+static BOOL accepts(NSString *expected,NSString *actual) { return ([expected isEqual:@"scalar"] && [@[@"boolean",@"number",@"string"] containsObject:actual]) || ([expected isEqual:@"comparable"] && [@[@"boolean",@"number",@"string",@"actor"] containsObject:actual]) || ([expected isEqual:@"collection"] && [@[@"array",@"map"] containsObject:actual]) || ([expected isEqual:@"collectionKey"] && [@[@"number",@"string"] containsObject:actual]) || ([actual isEqual:@"scalar"] && [@[@"boolean",@"number",@"string"] containsObject:expected]) || [expected isEqual:actual]; }
+static BOOL compositeType(NSString *type) {return [@[@"array",@"map",@"record"] containsObject:type];}
+static BOOL operationResultAccepts(NSString *expected,NSDictionary *operation) {
+    return ([operation[@"id"] isEqual:@"get"]&&compositeType(expected)) || accepts(expected,operation[@"result"]);
+}
 static BOOL fail(NSString **error,NSString *message) { if(error)*error=message;return NO; }
 static NSArray *operators(NSDictionary *context) { return context[@"catalog"][@"expressions"][@"operators"] ?: @[]; }
 static NSArray *properties(NSDictionary *context) { return [(context[@"catalog"][@"expressions"][@"properties"] ?: @[]) arrayByAddingObjectsFromArray:context[@"catalog"][@"expressions"][@"safeProperties"] ?: @[]]; }
+static NSDictionary *collectionElementDescriptor(NSDictionary *variable) {
+    NSString *type=variable[@"type"];id raw=variable[@"typeSchema"];
+    if(![@[@"array",@"map"] containsObject:type] || ![raw isKindOfClass:NSDictionary.class])return nil;
+    NSDictionary *schema=raw;id rawRoot=schema[@"root"];
+    if(![schema[@"version"] isEqual:@1] || ![rawRoot isKindOfClass:NSDictionary.class])return nil;
+    NSDictionary *root=rawRoot;if(![root[@"kind"] isEqual:type])return nil;
+    NSDictionary *element=root[[type isEqual:@"array"]?@"items":@"values"];
+    return [element isKindOfClass:NSDictionary.class]?element:nil;
+}
+static NSDictionary *directCollectionSource(id expression,NSDictionary *context,NSString *expected) {
+    if(![expression isKindOfClass:NSDictionary.class] || ![expression[@"kind"] isEqual:@"variable"] || ![expression[@"variable"] isKindOfClass:NSString.class])return nil;
+    NSDictionary *source=VRReferencedVariable(context[@"variables"],expression[@"variable"]);
+    NSString *type=source[@"type"];
+    if(!source || ![expected isEqual:@"collection"] && ![type isEqual:expected] || !collectionElementDescriptor(source))return nil;
+    return source;
+}
+static id initialOperationOperand(NSString *type,NSDictionary *context) {
+    if([@[@"collection",@"array",@"map"] containsObject:type]) {
+        for(NSDictionary *variable in context[@"variables"]) {
+            NSString *kind=variable[@"type"];
+            if(([type isEqual:@"collection"] && [@[@"array",@"map"] containsObject:kind]) || [kind isEqual:type])
+                if(collectionElementDescriptor(variable))return @{ @"kind":@"variable",@"variable":VRVariableReference(variable) };
+        }
+        return @{ @"kind":@"variable",@"variable":@"" };
+    }
+    return initial([@[@"scalar",@"collectionKey"] containsObject:type]?@"number":type);
+}
+static NSDictionary *expressionCollectionSchema(id value,NSDictionary *context) {
+    if(![value isKindOfClass:NSDictionary.class])return nil;
+    NSDictionary *source=nil;NSString *kind=value[@"kind"],*operation=value[@"op"];
+    if([kind isEqual:@"variable"])source=VRReferencedVariable(context[@"variables"],value[@"variable"]);
+    else if([kind isEqual:@"operation"]&&[operation isEqual:@"get"]) {
+        NSArray *args=value[@"args"];if(![args isKindOfClass:NSArray.class]||args.count!=2)return nil;
+        NSDictionary *parentSchema=expressionCollectionSchema(args[0],context),*root=parentSchema[@"root"];
+        NSString *parentKind=root[@"kind"];
+        if(![@[@"array",@"map"] containsObject:parentKind])return nil;
+        NSDictionary *element=root[[parentKind isEqual:@"array"]?@"items":@"values"];
+        if(compositeType(element[@"kind"]))return @{@"version":@1,@"root":element};
+        return nil;
+    }
+    else if([kind isEqual:@"operation"]&&[@[@"sort",@"append",@"removeAt",@"put",@"delete"] containsObject:operation]) {
+        NSArray *args=value[@"args"];id first=[args isKindOfClass:NSArray.class]&&args.count?args[0]:nil;
+        return [args isKindOfClass:NSArray.class]&&args.count?expressionCollectionSchema(first,context):nil;
+    }
+    return [source[@"typeSchema"] isKindOfClass:NSDictionary.class]?source[@"typeSchema"]:nil;
+}
 static NSDictionary *signalNamed(NSArray *signals,NSString *name) {
     for(NSDictionary *s in signals)if([s[@"name"] isEqual:name])return s;return nil;
 }
@@ -95,6 +145,64 @@ static NSString *infer(id value,NSDictionary *context,NSUInteger depth,NSUIntege
     }
     NSDictionary *op=VRBehaviorDescriptor(operators(context),value[@"op"]);NSArray *args=value[@"args"],*inputs=op[@"inputs"];
     if(!op || ![args isKindOfClass:NSArray.class] || args.count!=inputs.count){fail(error,@"계산 종류와 입력 개수를 확인하세요.");return nil;}
+    NSString *operation=value[@"op"];
+    if([@[@"length",@"get",@"contains",@"hasKey",@"sort",@"append",@"removeAt",@"put",@"delete"] containsObject:operation]) {
+        NSString *sourceType=infer(args[0],context,depth+1,count,error);if(!sourceType)return nil;
+        NSDictionary *source=nil,*schema=nil,*root=nil,*element=nil;
+        schema=expressionCollectionSchema(args[0],context);root=schema[@"root"];
+        NSString *rootKind=root[@"kind"];
+        if(![@[@"array",@"map"] containsObject:rootKind]||![sourceType isEqual:rootKind]){fail(error,@"배열·맵 descriptor가 있는 수식이 필요합니다.");return nil;}
+        element=root[[rootKind isEqual:@"array"]?@"items":@"values"];
+        if([operation isEqual:@"length"])return @"number";
+        if([operation isEqual:@"get"]) {
+            NSString *elementType=element[@"kind"];
+            NSString *keyType=infer(args[1],context,depth+1,count,error);
+            NSString *expectedKey=[sourceType isEqual:@"array"]?@"number":@"string";
+            if(![keyType isEqual:expectedKey]){fail(error,@"배열에는 숫자 인덱스, 맵에는 문자열 키가 필요합니다.");return nil;}
+            if(![@[@"boolean",@"number",@"string"] containsObject:elementType]&&!compositeType(elementType)){fail(error,@"지원하지 않는 중첩 원소 형식입니다.");return nil;}
+            return elementType;
+        }
+        if([operation isEqual:@"sort"]) {
+            if(![@[@"boolean",@"number",@"string"] containsObject:element[@"kind"]]){fail(error,@"네이티브 sort 편집은 기본형 원소 배열만 지원합니다.");return nil;}
+            return @"array";
+        }
+        if([operation isEqual:@"append"]) {
+            NSString *elementType=element[@"kind"];
+            if(![@[@"boolean",@"number",@"string"] containsObject:elementType]){fail(error,@"네이티브 append 편집은 기본형 원소 배열만 지원합니다.");return nil;}
+            NSString *actual=infer(args[1],context,depth+1,count,error);
+            if(![actual isEqual:elementType]){fail(error,@"추가할 값은 배열 원소와 같은 자료형이어야 합니다.");return nil;}
+            return @"array";
+        }
+        if([operation isEqual:@"removeAt"]) {
+            if(![@[@"boolean",@"number",@"string"] containsObject:element[@"kind"]]){fail(error,@"네이티브 removeAt 편집은 기본형 원소 배열만 지원합니다.");return nil;}
+            NSString *indexType=infer(args[1],context,depth+1,count,error);
+            if(![indexType isEqual:@"number"]){fail(error,@"배열 인덱스는 숫자여야 합니다.");return nil;}
+            return @"array";
+        }
+        if([operation isEqual:@"put"]) {
+            NSString *elementType=element[@"kind"];
+            if(![@[@"boolean",@"number",@"string"] containsObject:elementType]){fail(error,@"네이티브 put 편집은 기본형 값 맵만 지원합니다.");return nil;}
+            NSString *keyType=infer(args[1],context,depth+1,count,error),*actual=infer(args[2],context,depth+1,count,error);
+            if(![keyType isEqual:@"string"]||![actual isEqual:elementType]){fail(error,@"맵에는 문자열 키와 같은 자료형의 값이 필요합니다.");return nil;}
+            return @"map";
+        }
+        if([operation isEqual:@"delete"]) {
+            NSString *keyType=infer(args[1],context,depth+1,count,error);
+            if(![keyType isEqual:@"string"]){fail(error,@"맵 키는 문자열이어야 합니다.");return nil;}
+            return @"map";
+        }
+        if([operation isEqual:@"contains"]) {
+            NSString *elementType=element[@"kind"];
+            if(![@[@"boolean",@"number",@"string"] containsObject:elementType]){fail(error,@"contains는 기본형 원소 배열만 지원합니다.");return nil;}
+            NSString *actual=infer(args[1],context,depth+1,count,error);
+            if(!actual)return nil;
+            if(![actual isEqual:elementType]){fail(error,@"배열 원소와 같은 자료형의 값이 필요합니다.");return nil;}
+            return @"boolean";
+        }
+        NSString *keyType=infer(args[1],context,depth+1,count,error);
+        if(![keyType isEqual:@"string"]){fail(error,@"맵 키는 문자열이어야 합니다.");return nil;}
+        return @"boolean";
+    }
     NSString *first;
     for(NSUInteger i=0;i<args.count;i++) {
         NSString *actual=infer(args[i],context,depth+1,count,error);if(!actual)return nil;
@@ -208,7 +316,7 @@ static BOOL typedValue(id value,NSString *expected,NSDictionary *context,NSStrin
         } else if([kind isEqual:@"event"]) {
             selected=_value[@"field"];for(NSDictionary *f in VRExpressionEventChoices(_context))if(accepts(_expected,f[@"type"]))[choices addObject:f];
         } else {
-            selected=_value[@"op"];for(NSDictionary *op in operators(_context))if(accepts(_expected,op[@"result"]))[choices addObject:@{@"value":op[@"id"],@"label":op[@"label"]}];
+            selected=_value[@"op"];for(NSDictionary *op in operators(_context))if(operationResultAccepts(_expected,op))[choices addObject:@{@"value":op[@"id"],@"label":op[@"label"]}];
         }
         if(selected && ![choices filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *o,NSDictionary *b){return [o[@"value"] isEqual:selected];}]].count)[choices addObject:@{@"value":selected,@"label":[NSString stringWithFormat:@"확인 필요 · %@",selected]}];
         _choice=VRBehaviorChoices(choices,selected);_choice.identifier=@"expression-reference";_choice.target=self;_choice.action=@selector(changeChoice:);
@@ -231,7 +339,29 @@ static BOOL typedValue(id value,NSString *expected,NSDictionary *context,NSStrin
     for(NSString *type in op[@"inputs"]) {
         // Changing the operator preserves existing inputs. Any newly incompatible
         // type remains visible and is rejected when applying the expression.
-        [args addObject:args.count<previous.count?VRBehaviorCopy(previous[args.count]):initial(type)];
+        id operand=args.count<previous.count?VRBehaviorCopy(previous[args.count]):initialOperationOperand(type,_context);
+        if([identifier isEqual:@"get"] && args.count==0 && compositeType(_expected)) {
+            for(NSDictionary *variable in _context[@"variables"]) {
+                NSDictionary *element=collectionElementDescriptor(variable);
+                if([element[@"kind"] isEqual:_expected]){operand=@{@"kind":@"variable",@"variable":VRVariableReference(variable)};break;}
+            }
+        }
+        if([identifier isEqual:@"get"] && args.count==1 && !previous.count) {
+            NSDictionary *schema=expressionCollectionSchema(args[0],_context),*root=schema[@"root"];
+            NSString *sourceType=root[@"kind"];
+            if([@[@"array",@"map"] containsObject:sourceType])operand=initial([sourceType isEqual:@"array"]?@"number":@"string");
+        }
+        if(([identifier isEqual:@"append"] && args.count==1 || [identifier isEqual:@"put"] && args.count==2) && !previous.count) {
+            NSString *expectedKind=[identifier isEqual:@"append"]?@"array":@"map";
+            NSDictionary *source=directCollectionSource(args[0],_context,expectedKind),*element=collectionElementDescriptor(source);
+            NSString *elementKind=element[@"kind"];
+            if([@[@"boolean",@"number",@"string"] containsObject:elementKind])operand=initial(elementKind);
+        }
+        if([identifier isEqual:@"contains"] && args.count==1 && !previous.count) {
+            NSDictionary *source=directCollectionSource(operand,_context,@"array"),*element=collectionElementDescriptor(source);
+            if([@[@"boolean",@"number",@"string"] containsObject:element[@"kind"]])operand=initial(element[@"kind"]);
+        }
+        [args addObject:operand];
     }
     return [@{@"kind":@"operation",@"op":identifier ?: @"add",@"args":args} mutableCopy];
 }
@@ -250,7 +380,7 @@ static BOOL typedValue(id value,NSString *expected,NSDictionary *context,NSStrin
         id target=[_context[@"projectFunction"] boolValue]?@{@"kind":@"parameter",@"parameter":@""}:initial(@"actor");
         _value=@{@"kind":kind,@"property":identifier,@"target":target};
     }
-    else {NSString *identifier;for(NSDictionary *op in operators(_context))if(accepts(_expected,op[@"result"])){identifier=op[@"id"];break;}_value=[self operation:identifier];}
+    else {NSString *identifier;for(NSDictionary *op in operators(_context))if(operationResultAccepts(_expected,op)){identifier=op[@"id"];break;}_value=[self operation:identifier];}
     [self render];if(self.changed)self.changed();
 }
 - (void)changeChoice:(id)sender {

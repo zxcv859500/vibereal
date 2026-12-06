@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-04",
+  "scope": "Shared project save settings draft model and native form source integration",
+  "implementation": {
+    "model": "build/workspaces/game-ui/native/desktop/shared/project_save_model.hpp",
+    "test": "build/workspaces/game-ui/tests/native_project_save_model.cpp",
+    "runner": "build/workspaces/game-ui/tests/native_project_save_model.py",
+    "linux_ci_registration": ".github/scripts/native_qa.py:PYTHON_SUITES",
+    "macos_form": "build/workspaces/game-ui/native/desktop/macos/ProjectSaveDraft.mm + ProjectSaveEditor.m + SaveEditing.m",
+    "windows_form": "build/workspaces/game-ui/native/desktop/windows/project_save_dialog.cpp",
+    "build_integration": [
+      "build/workspaces/game-ui/tools/build_macos_desktop.py",
+      "build/workspaces/game-ui/tools/build_windows_desktop.py"
+    ]
+  },
+  "checks": [
+    {
+      "command": "python3 -B tests/native_project_save_model.py",
+      "status": "PASS",
+      "result": "45 shared save settings draft checks",
+      "log": "native-project-save-model.log"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s .github/scripts -p 'test_native_qa.py' -v",
+      "status": "PASS",
+      "result": "20 tests",
+      "log": "native-qa-guard.log"
+    },
+    {
+      "command": "git diff --check",
+      "status": "PASS"
+    },
+    {
+      "command": "Python AST parse of tools/build_macos_desktop.py and tools/build_windows_desktop.py",
+      "status": "PASS"
+    }
+  ],
+  "review_findings": [
+    "A dirty settings draft could be discarded when the user forked a game. beginFork and both UI actions now reject dirty drafts because the host fork command preserves the already-saved settings.",
+    "Windows checkbox styling would replace BS_AUTOCHECKBOX with owner-draw push-button style. Checkbox controls now retain their native toggle behavior."
+  ],
+  "limits": [
+    "The native forms are connected in source but were not compiled or executed in this Linux Cloud environment.",
+    "No visual, accessibility, or real OS dialog acceptance was performed.",
+    "This does not enable file format 15 or UI format 13 gameplay, checkpoint persistence, or restore.",
+    "The complete multi-platform CI workflow was not run in this Cloud session."
+  ]
+}

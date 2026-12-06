@@ -1,0 +1,79 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 native state-machine graph authoring UI",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "temporary_build_path": "/dev/shm",
+    "network": "available"
+  },
+  "changes": [
+    "The editor state now carries projectFormat to native Mac and Windows logic editing, with a project-format-13 gate for state-machine authoring.",
+    "Both native editors now provide list/form authoring for machine identity/name, hierarchical states, initial leaf, transitions, event, conditions, priority, transition actions, and onEnter/onExit action trees.",
+    "Saving synchronizes the dedicated string variable initial/options to leaf state IDs and validates the complete format-9 graph; Windows uses the portable model to check identifiers, hierarchy cycles/depth, and leaves.",
+    "This is structured list/form graph authoring. It does not draw a visual node-and-edge canvas; native prefab capture UI remains separate."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_state_machine_model.py",
+      "result": "PASS",
+      "checks": "8 portable C++ graph-model cases compiled and run."
+    },
+    {
+      "command": "python3 tests/native_state_machine_editor.py",
+      "result": "PASS",
+      "checks": "Both editor source wiring, format-13 gate, graph validation and prefab logic contract."
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_state_machine_validation.py",
+      "result": "PASS",
+      "checks": "11 Windows production validator CPU cases; macOS validator source contract."
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_state_machine_version.py",
+      "result": "PASS",
+      "checks": "Windows format promotion CPU test and Mac/Windows source contracts."
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "checks": "23 portable action, 65 expression/function and 25 editor source wiring checks."
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -count=1 -run '^TestAuthoringLifecycleStateCatalogAndUsage$' ./internal/studio",
+      "result": "PASS",
+      "checks": "Project format is present in editor state sent to native clients."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "The editor uses list/forms for state graph authoring; a visual node/edge canvas remains open work.",
+    "The native prefab capture form now includes state-machine selection; see core04-state-machine-prefab-capture-linux-20261205/summary.json.",
+    "AppKit and Win32 GUI builds, device interaction, GPU rendering, and platform acceptance were not run in this Linux environment.",
+    "The authoring interaction is list/form based rather than a node/edge canvas."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/desktop.go": "f456b0cfc5620edb328ff33f1f39f65b8ffb51c21217af8f3ecde1c03c820db0",
+    "build/workspaces/game-ui/internal/studio/authoring_lifecycle_test.go": "3a4bc8260c5cbd35e61f51bf8314429199f342969cb95b15c2f47e293f2faa7b",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorEditing.m": "854162a852e9bc7f833d2f9d9401600883bae94b604970cd054a526d83e48979",
+    "build/workspaces/game-ui/native/desktop/macos/LogicEditor.m": "541fd3302c46c5b3f92d93154e651211df56996a5063325f064bff68d6fb78fe",
+    "build/workspaces/game-ui/native/desktop/macos/PrefabEditor.m": "9bdaed1b46395ac4fac9f22efe7f1e1a6e45c6365968a1b08afe93f9ed194212",
+    "build/workspaces/game-ui/native/desktop/macos/PrefabEditing.m": "e4e54484537d7a6148d7972c4608ba49b584b797c25f80e4ec3c84a7267aad6a",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "55b8333598e19c052c1fee638405d74a62d5f97cca6aa73405033c7158773c66",
+    "build/workspaces/game-ui/native/desktop/macos/StudioInternal.h": "a28f349f05c2c5aff226b6370c17f74c14319ea92e8d028d61844885e0995940",
+    "build/workspaces/game-ui/native/desktop/shared/state_machine_model.hpp": "c1227050dd055066b75d18c97fbadfc4a83edca907b8a773e328989efad3c4f8",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_editor.cpp": "7858174a4a70caf5565ecc5a155feca11c3b6e45a931042113c1bd8be0df5b9f",
+    "build/workspaces/game-ui/tests/native_state_machine_editor.py": "d07a398e6d968b746bd488e09df8f643af6c5bdf4a20af8df3e7a800a55496b2",
+    "build/workspaces/game-ui/tests/native_state_machine_model.cpp": "32165c6d1a2bcd409d8f18c71e1a2b734f8f3e75bf0db238bc0ccffca4a479bf",
+    "build/workspaces/game-ui/tests/native_state_machine_model.py": "46910ad87548ea7ca5139b516933db0e3d5b5f5cdffdcf648e923341e0a8c311"
+  }
+}
