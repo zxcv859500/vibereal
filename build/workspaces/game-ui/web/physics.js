@@ -371,6 +371,7 @@
       this.raw.defaultContactMaterial.contactEquationStiffness = 1e7;
       this.accumulator = 0;
       worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,
+        overlapNarrowphase:null,overlapContacts:[],overlapFriction:[],
         configuration:cpFreeze({gravity,extent:extent?{rx:extent.rx,rz:extent.rz}:null}),ground:null,groundAuthority:null,groundPlacement:null,
         defaultMaterial:cpFreeze(cpMaterial(this.raw.defaultMaterial)),defaultContact:cpFreeze(cpDefaultContact(this.raw.defaultContactMaterial))});
       const ground = new C.Body({mass:0, material:new C.Material({friction:1,restitution:1})});
@@ -558,6 +559,29 @@
         if(!closest||result.distance<closest.distance)closest={body:result.body,distance:result.distance,point:result.hitPointWorld.toArray(),normal:result.hitNormalWorld.toArray()};
       }});
       return closest;
+    }
+
+    overlaps(first,second) {
+      const s=state(this,false),a=owned(this,first,false),b=owned(this,second,false);
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 완료한 뒤 겹침을 조회하세요.');
+      if(a.status!=='attached'||b.status!=='attached'||first.world!==this.raw||second.world!==this.raw||
+         !this.raw.bodies.includes(first)||!this.raw.bodies.includes(second))fail('겹침 대상은 월드에 등록된 활성 본체여야 합니다.');
+      if(first.collisionFilterGroup!==a.metadata.spec.collisionGroup||first.collisionFilterMask!==a.expectedCollisionMask||
+         second.collisionFilterGroup!==b.metadata.spec.collisionGroup||second.collisionFilterMask!==b.expectedCollisionMask)fail('외부에서 변경된 충돌 필터입니다.');
+      if(first===second)return first.collisionFilterMask!==0;
+      if(!first.collisionFilterMask||!second.collisionFilterMask||
+         (first.collisionFilterGroup&second.collisionFilterMask)===0||
+         (second.collisionFilterGroup&first.collisionFilterMask)===0)return false;
+      if(first.position.distanceTo(second.position)>first.boundingRadius+second.boundingRadius)return false;
+      if(!s.overlapNarrowphase)s.overlapNarrowphase=new this.C.Narrowphase(this.raw);
+      try{
+        s.overlapNarrowphase.getContacts([first],[second],this.raw,s.overlapContacts,[],s.overlapFriction,[]);
+        return s.overlapContacts.length>0;
+      }finally{
+        s.overlapContacts.length=0;s.overlapFriction.length=0;
+        s.overlapNarrowphase.result=s.overlapContacts;s.overlapNarrowphase.frictionResult=s.overlapFriction;
+        s.overlapNarrowphase.contactPointPool=[];s.overlapNarrowphase.frictionEquationPool=[];s.overlapNarrowphase.currentContactMaterial=null;
+      }
     }
 
     reset(body, center) {

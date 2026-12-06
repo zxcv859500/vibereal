@@ -628,7 +628,7 @@ static BOOL syncGraphVariable(NSMutableDictionary *logic,NSMutableDictionary *ma
     if(!identifier.length||identifier.length>16||[identifier rangeOfCharacterFromSet:allowed].location!=NSNotFound){if(error)*error=@"상태 머신 ID는 영문·숫자·밑줄·하이픈 1~16자여야 합니다.";return nil;}
     if(!syncGraphVariable(_logic,_machine,error))return nil;
     NSMutableArray *charts=[_logic[@"stateMachines"] mutableCopy] ?: [NSMutableArray array];BOOL found=NO;for(NSUInteger i=0;i<charts.count;i++)if([charts[i][@"id"] isEqual:_machine[@"id"]]){charts[i]=VRBehaviorCopy(_machine);found=YES;}if(!found)[charts addObject:VRBehaviorCopy(_machine)];
-    _logic[@"version"]=@9;_logic[@"stateMachines"]=charts;if(!_logic[@"signals"])_logic[@"signals"]=[NSMutableArray array];if(!_logic[@"functions"])_logic[@"functions"]=[NSMutableArray array];if(!_logic[@"rules"])_logic[@"rules"]=[NSMutableArray array];
+    _logic[@"version"]=@(MAX(9,[_logic[@"version"] integerValue]));_logic[@"stateMachines"]=charts;if(!_logic[@"signals"])_logic[@"signals"]=[NSMutableArray array];if(!_logic[@"functions"])_logic[@"functions"]=[NSMutableArray array];if(!_logic[@"rules"])_logic[@"rules"]=[NSMutableArray array];
     NSString *issue=VRBehaviorProjectError(_logic,_catalog,_scene,_projectFunctions);if(issue){if(error)*error=issue;return nil;}
     return @{@"logic":_logic,@"machine":_machine};
 }

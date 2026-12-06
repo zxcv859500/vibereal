@@ -216,3 +216,80 @@ func TestVersionNineRaycastRunsThroughCompiledGoja(t *testing.T) {
 		t.Fatalf("raycast selected %#v, want closest allowed actor", hit)
 	}
 }
+
+func TestVersionTenShapeOverlapRunsThroughCompiledGoja(t *testing.T) {
+	project := authoringProject()
+	project.Version = 13
+	scene := &project.Levels[0].Scene
+	scene.Version = 12
+	scene.Rules = &Rules{Mode: "custom", Seconds: 60}
+	collider := func(group, mask float64, shape ...string) *Components {
+		shapeName := "box"
+		if len(shape) > 0 {
+			shapeName = shape[0]
+		}
+		return &Components{Collider: &ColliderComponent{
+			Kind: "static", Shape: shapeName, Mass: 1, Friction: .5, Bounce: 0,
+			Size: Vector3{1, 1, 1}, Offset: Vector3{}, CollisionGroup: &group, CollisionMask: &mask,
+		}}
+	}
+	scene.Objects = []Object{
+		{ID: "first", Name: "First", Type: "entity", X: 0, Y: 3, Scale: 1, Components: collider(2, 4)},
+		{ID: "touching", Name: "Touching", Type: "entity", X: .75, Y: 3, Scale: 1, Components: collider(4, 2, "sphere")},
+		{ID: "separate", Name: "Separate", Type: "entity", X: 4, Y: 3, Scale: 1, Components: collider(4, 2)},
+		{ID: "filtered", Name: "Filtered", Type: "entity", X: 0, Y: 3, Scale: 1, Components: collider(8, 2)},
+	}
+	query := func(first, second string) json.RawMessage {
+		value, err := json.Marshal(fields{"kind": "operation", "op": "overlaps", "args": []any{
+			fields{"kind": "actor", "actor": first}, fields{"kind": "actor", "actor": second},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return value
+	}
+	scene.Logic = &GameplayLogic{
+		Version: 10, Signals: []LogicSignal{}, Functions: []LogicFunction{}, StateMachines: []LogicStateMachine{},
+		Variables: []LogicVariable{
+			{ID: "touching", Name: "Touching", Scope: "level", Type: "boolean", Initial: json.RawMessage(`false`)},
+			{ID: "separate", Name: "Separate", Scope: "level", Type: "boolean", Initial: json.RawMessage(`true`)},
+			{ID: "filtered", Name: "Filtered", Scope: "level", Type: "boolean", Initial: json.RawMessage(`true`)},
+			{ID: "self", Name: "Self", Scope: "level", Type: "boolean", Initial: json.RawMessage(`false`)},
+		},
+		Rules: []LogicRule{{ID: "query", Name: "Query", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{
+			{Type: "set", Variable: "level:touching", Value: query("first", "touching")},
+			{Type: "set", Variable: "level:separate", Value: query("first", "separate")},
+			{Type: "set", Variable: "level:filtered", Value: query("first", "filtered")},
+			{Type: "set", Variable: "level:self", Value: query("first", "first")},
+		}, Once: false}},
+	}
+	raw := contentProjectBytes(t, project)
+	compiled, err := compileSavegameRuntime(raw, "a")
+	if err != nil {
+		t.Fatal("compile shape overlap project:", err)
+	}
+	sceneJSON, err := json.Marshal(compiled.Compiled.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	visit, err := seedRuntimeVisit(sceneJSON, json.RawMessage("[]"), "overlap_goja", "a", compiled.Compiled)
+	if err != nil {
+		t.Fatal("seed overlap visit:", err)
+	}
+	input, err := json.Marshal(fields{"scene": compiled.Compiled.Scene, "behavior": compiled.Compiled.Behavior, "prototypes": compiled.Compiled.Prototypes, "config": visit.config})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm := savegameWorldVM(t, string(input), true)
+	defer savegameWorldRun(t, vm, "world.dispose()")
+	encoded := savegameWorldRun(t, vm, `JSON.stringify(world.snapshot().logic.variables)`).String()
+	var values map[string]any
+	if err := json.Unmarshal([]byte(encoded), &values); err != nil {
+		t.Fatal("decode overlap results:", err)
+	}
+	for key, want := range map[string]bool{"level:touching": true, "level:separate": false, "level:filtered": false, "level:self": true} {
+		if values[key] != want {
+			t.Errorf("overlaps result %s = %v, want %v", key, values[key], want)
+		}
+	}
+}

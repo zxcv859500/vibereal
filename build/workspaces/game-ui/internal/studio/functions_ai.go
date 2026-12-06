@@ -24,6 +24,9 @@ func functionDescriptorSchemaRef(kind string) string {
 // Shape constraints guide generation; the same authoring validator still checks
 // references, types, return paths, capabilities and structural/runtime budgets.
 func functionValueRef(version int) string {
+	if version >= 10 {
+		return "#/$defs/physicsValue"
+	}
 	if version >= 8 {
 		return "#/$defs/collectionValue"
 	}

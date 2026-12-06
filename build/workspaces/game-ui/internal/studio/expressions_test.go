@@ -135,6 +135,34 @@ func TestExpressionsRaycastRequiresVersionAndBodyOrigin(t *testing.T) {
 	}
 }
 
+func TestExpressionsShapeOverlapRequiresVersionTenAndBodies(t *testing.T) {
+	scene := behaviorScene(t)
+	door := scene.Objects[2]
+	ctx := expressionContext{Version: 10, Objects: map[string]Object{"player": scene.Objects[0], "door": door, "key": scene.Objects[1]}}
+	valid := json.RawMessage(`{"kind":"operation","op":"overlaps","args":[{"kind":"actor","actor":"player"},{"kind":"actor","actor":"door"}]}`)
+	got, err := ctx.infer(valid)
+	if err != nil || got.Kind != "boolean" {
+		t.Fatalf("overlaps result: type=%+v error=%v", got, err)
+	}
+	for _, bad := range []string{
+		`{"kind":"operation","op":"overlaps","args":[{"kind":"actor","actor":"player"}]}`,
+		`{"kind":"operation","op":"overlaps","args":[{"kind":"actor","actor":"player"},null]}`,
+		`{"kind":"operation","op":"overlaps","args":[{"kind":"actor","actor":"player"},3]}`,
+	} {
+		if _, err := ctx.infer(json.RawMessage(bad)); err == nil {
+			t.Fatalf("invalid overlaps accepted: %s", bad)
+		}
+	}
+	withoutBody := json.RawMessage(`{"kind":"operation","op":"overlaps","args":[{"kind":"actor","actor":"player"},{"kind":"actor","actor":"key"}]}`)
+	if _, err := ctx.infer(withoutBody); err == nil {
+		t.Fatal("overlaps accepted actor without a physics body")
+	}
+	ctx.Version = 9
+	if _, err := ctx.infer(valid); err == nil {
+		t.Fatal("overlaps accepted before behavior version 10")
+	}
+}
+
 func TestExpressionsStrictShapesAndBudgets(t *testing.T) {
 	for _, value := range []string{
 		`null`, `[]`, `{}`, `{"kind":"literal","value":null}`, `{"kind":"literal","value":1,"value":2}`,

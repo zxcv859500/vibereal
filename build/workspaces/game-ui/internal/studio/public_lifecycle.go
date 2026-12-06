@@ -328,12 +328,12 @@ func projectUsesLifecycle(p GameProject) bool {
 		return true
 	}
 	for _, l := range p.Levels {
-		if l.Scene.Version >= 12 || l.Scene.Logic != nil && (l.Scene.Logic.Version == 7 || l.Scene.Logic.Version == 8 || l.Scene.Logic.Version == 9) {
+		if l.Scene.Version >= 12 || l.Scene.Logic != nil && (l.Scene.Logic.Version == 7 || l.Scene.Logic.Version == 8 || l.Scene.Logic.Version == 9 || l.Scene.Logic.Version == 10) {
 			return true
 		}
 	}
 	for _, d := range p.Prefabs {
-		if d.Logic != nil && (d.Logic.Version == 7 || d.Logic.Version == 8 || d.Logic.Version == 9) {
+		if d.Logic != nil && (d.Logic.Version == 7 || d.Logic.Version == 8 || d.Logic.Version == 9 || d.Logic.Version == 10) {
 			return true
 		}
 		for _, v := range d.Inputs.Variables {

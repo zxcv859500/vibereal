@@ -1,0 +1,90 @@
+{
+  "milestone": "PHYS-01 Linux authored shape-overlap expression",
+  "date": "2026-12-06",
+  "workspace": "/workspace/vibereal/build/workspaces/game-ui",
+  "branch": "codex/linux-p0-p1-progress",
+  "base_head": "67806c761b2a70d364235cf2c4152323402310a2",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/13",
+  "implementation": {
+    "expression": "Behavior format 10 adds overlaps(actorA, actorB) -> boolean. It requires project format 13, scene format 12, and actor body capabilities for both operands.",
+    "runtime": "The Go compiler lowers the expression to the existing internal runtime dialect. The behavior evaluator resolves both body actors and calls the active simulation's shape query; inactive or detached actors return false.",
+    "physics": "Cannon Narrowphase computes actual box/sphere contacts in query-owned scratch arrays and pools. Reciprocal group/mask filters, body ownership, attachment and filter-authority checks are enforced. The query does not write broadphase, live contacts, body poses, velocities, or forces.",
+    "editor_and_ai": "Go, JavaScript, Windows and macOS authoring paths promote behavior to format 10. AI output schemas now expose the operation in regular rules, state-machine actions, and recursively nested forEach actions.",
+    "compatibility": "Behavior formats 1-9 remain selectable and preserve their existing state-machine graph. Checkpoint restore accepts action version 10 and rebinds the query callback to the prepared physics world.",
+    "scope_remaining": "macOS/Windows native GUI builds, GPU/device acceptance, and packaged-player acceptance require their respective OS environments."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/physics-lifecycle.test.cjs tests/expressions.test.cjs",
+      "result": "PASS 34/34; 0 failed, 0 skipped",
+      "duration_ms": 758,
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestBehaviorAIVersionTenPhysicsActionSchema|TestExpressionsShapeOverlapRequiresVersionTenAndBodies|TestVersionTenShapeOverlapRunsThroughCompiledGoja|TestExpressionOperatorsAreAvailableToNativeEditors' -count=1",
+      "result": "PASS 4 selected tests; includes actual compiled Goja runtime and recursive AI schema coverage",
+      "duration_seconds": 0.147,
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "result": "PASS; compiles/runs Windows behavior version calculation on Linux CPU and checks macOS source wiring, including state-machine conditions and actions",
+      "log": "native-version.log"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && node --check web/scene/format.js",
+      "result": "PASS",
+      "log": "js-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "review": {
+    "code_scope": [
+      "Cannon query ownership, filters, narrowphase scratch and read-only state behavior",
+      "JavaScript authoring validation, runtime expression evaluation and simulation callback",
+      "Go expression typing, project compiler and Goja runtime path",
+      "AI recursive action schemas and checkpoint restore version boundaries",
+      "macOS and Windows native editor promotion paths",
+      "behavior contract, roadmap and remaining-work documentation"
+    ],
+    "findings_fixed": [
+      "AI behavior format 10 reused action8 for rules, FSM actions and nested forEach, which omitted format-10 values. Added recursive action10 schema and coverage.",
+      "Native format inference scanned rules but not state-machine entry/exit actions or transition conditions/actions. Added these paths to the Windows CPU validator and macOS source promotion logic; the test fixture covers FSM action and condition promotion."
+    ],
+    "code_review": "Author self-review followed the source-to-runtime path. No independent reviewer participated in this turn.",
+    "planning_review": "The user-facing contract distinguishes one-shot boolean overlap from trigger/contact events and records exact version/body/filter requirements. Linux results are not counted as OS GUI/GPU acceptance."
+  },
+  "platform_limits": {
+    "environment": "Cloud Linux",
+    "inventory": "platform-toolchains.log",
+    "not_verified": [
+      "macOS AppKit/Xcode build and GUI interaction",
+      "Windows native GUI build and interaction",
+      "macOS Metal/OpenGL or Windows Direct3D/OpenGL GPU behavior",
+      "Mac/Windows packaged player and supported-device acceptance"
+    ],
+    "reason": "xcrun and x86_64/aarch64 MinGW cross compilers are unavailable in this Linux environment.",
+    "ci": "GitHub Actions and Docker were not run; quota-free local Linux checks were used."
+  },
+  "recordkeeping": {
+    "node_log": "node-targeted.log",
+    "go_log": "go-targeted.log",
+    "go_vet_log": "go-vet.log",
+    "native_version_log": "native-version.log",
+    "syntax_log": "js-syntax.log",
+    "diff_log": "diff-check.log",
+    "toolchain_log": "platform-toolchains.log",
+    "source_sha256_file": "source-sha256.txt",
+    "tracked_diff_sha256": "f9a934522e493eedbe79feb5f481c13011a6b87535f10a8d73fc116c636f043f",
+    "preserved_unrelated_untracked": "PORTFOLIO.ko.md"
+  }
+}

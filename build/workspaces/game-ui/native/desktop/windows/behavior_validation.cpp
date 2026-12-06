@@ -175,7 +175,7 @@ bool actorExpression(const Json &v,const Context &c){
 }
 int expressionVersion(const Json &v,const Context &c) {
     if(v.is_null())return 7;if(!v.is_object())return 1;
-    auto kind=v.value("kind","");const auto op=v.value("op","");int version=kind=="operation"&&(op=="length"||op=="get"||op=="contains"||op=="hasKey"||op=="sort"||op=="append"||op=="removeAt"||op=="put"||op=="delete")?8:kind=="property"?5:(kind=="parameter"||kind=="actor"||(kind=="event"&&v.value("field","")=="actor"))?3:2;
+    auto kind=v.value("kind","");const auto op=v.value("op","");int version=kind=="operation"&&op=="overlaps"?10:kind=="operation"&&(op=="length"||op=="get"||op=="contains"||op=="hasKey"||op=="sort"||op=="append"||op=="removeAt"||op=="put"||op=="delete")?8:kind=="property"?5:(kind=="parameter"||kind=="actor"||(kind=="event"&&v.value("field","")=="actor"))?3:2;
     if((kind=="literal"&&v.contains("value")&&v.at("value").is_null())||(kind=="property"&&(v.value("property","")=="actor.exists"||v.value("property","")=="actor.active"))||(kind=="event"&&v.value("field","")=="other"))version=7;
     if(kind=="operation"&&(v.value("op","")=="eq"||v.value("op","")=="ne")&&v.contains("args"))for(const auto &x:v.at("args"))if(actorExpression(x,c))version=7;
     if(v.contains("target"))version=std::max(version,expressionVersion(v.at("target"),c));
@@ -403,6 +403,17 @@ int minimumVersion(const Json &logic,const Context &base) {
     for(const auto &r:logic.at("rules")) {c.event=r.at("event");
         for(const auto &condition:r.at("conditions")){auto v=variable(c,condition.at("variable"));if(v&&v->at("type")=="actor")version=7;version=std::max(version,expressionVersion(condition.at("value"),c));}
         for(const auto &a:r.at("actions"))version=std::max(version,actionVersion(a,c));
+    }
+    for(const auto &machine:logic.value("stateMachines",Json::array())) {
+        for(const auto &state:machine.value("states",Json::array())) {
+            c.event=Json::object();
+            for(const char *key:{"onEnter","onExit"})for(const auto &a:state.value(key,Json::array()))version=std::max(version,actionVersion(a,c));
+        }
+        for(const auto &transition:machine.value("transitions",Json::array())) {
+            c.event=transition.value("event",Json::object());
+            for(const auto &condition:transition.value("conditions",Json::array()))version=std::max(version,expressionVersion(condition.at("value"),c));
+            for(const auto &a:transition.value("actions",Json::array()))version=std::max(version,actionVersion(a,c));
+        }
     }
     // Older value promotions assign their historical floor directly. Restore
     // the input format floor afterward, then apply the format-9 graph floor.

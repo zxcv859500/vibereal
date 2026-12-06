@@ -277,7 +277,7 @@
     return {
       ...(logic?{logic}:{}),
       ...(rules ? {rules} : {}), ...(physics ? {physics} : {}), ...(assets.length ? {assets} : {}),
-      version: rules?.presetVersion!==undefined || value.version===13 ? 13 : value.version===12 || logic?.version===7 || logic?.version===8 || logic?.version===9 ? 12 : logic?.version===6 || value.version===10 ? 10 : logic?.version===5 || value.version===9 ? 9 : logic?.version===4 || value.version===8 ? 8 : logic?.version===3 || value.version===7 ? 7 : logic?.version===2 || value.version===6 ? 6 : logic || custom || value.version===5 || objects.some(o=>o.type==='entity'||o.components) ? 5 : objects.some(o=>o.rotation || o.scale3 || o.parentId) || value.version===4 ? 4 : assets.length ? 2 : value.version, name: checkedName(value.name, '장면 이름'), theme: value.theme,
+      version: rules?.presetVersion!==undefined || value.version===13 ? 13 : value.version===12 || logic?.version===7 || logic?.version===8 || logic?.version===9 || logic?.version===10 ? 12 : logic?.version===6 || value.version===10 ? 10 : logic?.version===5 || value.version===9 ? 9 : logic?.version===4 || value.version===8 ? 8 : logic?.version===3 || value.version===7 ? 7 : logic?.version===2 || value.version===6 ? 6 : logic || custom || value.version===5 || objects.some(o=>o.type==='entity'||o.components) ? 5 : objects.some(o=>o.rotation || o.scale3 || o.parentId) || value.version===4 ? 4 : assets.length ? 2 : value.version, name: checkedName(value.name, '장면 이름'), theme: value.theme,
       goal: checkedNumber(value.goal, 0, custom?256:objects.filter(o => globalThis.VibeComponents.objectHasRole(o,'collectible')).length, '수집 목표'),
       speed: checkedNumber(value.speed, 1, 15, '이동 속도'), objects
     };

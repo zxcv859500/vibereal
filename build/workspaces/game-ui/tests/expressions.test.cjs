@@ -83,6 +83,24 @@ test('raycast authoring is gated to behavior nine and requires a physical actor 
   assert.throws(()=>validateSource(wrongCount),/원점 액터, 방향 XYZ, 거리/);
 });
 
+test('shape overlap authoring promotes to behavior ten and requires two physical actors',()=>{
+  const expression=op('overlaps',{kind:'actor',actor:'hero'},{kind:'actor',actor:'crate'});
+  const source=scene([variable('touching','boolean',false)],[rule('check',{type:'start'},[set('touching',expression)])]);
+  source.version=13;source.logic.version=10;source.logic.functions=[];source.logic.stateMachines=[];
+  source.objects.push({id:'crate',name:'상자',type:'entity',x:0,y:0,z:0,scale:1,components:{collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,0,0]}}});
+  const validateSource=(value,projectVersion=13)=>VibeEngine.validate(value,[],{projectVersion,prefabs:[]});
+  assert.doesNotThrow(()=>validateSource(source));
+  assert.equal(VibeSimulation.create(validateSource(source)).snapshot().logic.variables['level:touching'],true);
+  assert.throws(()=>validateSource(source,12),/행동 10.*프로젝트 형식 13/);
+  const old=structuredClone(source);old.logic.version=9;
+  assert.throws(()=>validateSource(old),/행동 형식 10/);
+  const withoutBody=structuredClone(source);withoutBody.objects[1].components={};
+  withoutBody.logic.rules[0].actions[0].value=op('overlaps',{kind:'actor',actor:'hero'},{kind:'actor',actor:'crate'});
+  assert.throws(()=>validateSource(withoutBody),/물리 본체/);
+  const wrongCount=structuredClone(source);wrongCount.logic.rules[0].actions[0].value=op('overlaps',{kind:'actor',actor:'hero'});
+  assert.throws(()=>validateSource(wrongCount),/두 액터/);
+});
+
 test('change old/new and signal payload capture enqueue time while variable refs stay live',()=>{
   const s=scene([variable('source'),variable('oldTotal'),variable('newTotal'),variable('received'),variable('seen'),variable('meta','string','')],[
     rule('begin',{type:'start'},[set('source',1),set('source',2),{type:'emit',name:'damage',payload:ref('level:source')},set('source',3),set('source',3)]),

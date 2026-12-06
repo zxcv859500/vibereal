@@ -543,8 +543,8 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 	if l == nil {
 		return nil
 	}
-	if (l.Version < 1 || l.Version > 9) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
-		return errors.New("행동 형식은 1~9이며 변수·규칙은 각각 128개 이하의 배열입니다.")
+	if (l.Version < 1 || l.Version > 10) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
+		return errors.New("행동 형식은 1~10이며 변수·규칙은 각각 128개 이하의 배열입니다.")
 	}
 	if l.Version >= 8 && (s.authoring == nil || s.authoring.ProjectVersion < 13 || s.Version < 12) {
 		return errors.New("복합 행동 8 이상에는 프로젝트 형식 13과 장면 형식 12 이상이 필요합니다.")

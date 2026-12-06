@@ -613,6 +613,7 @@ static NSInteger valueVersion(id value,NSDictionary *context) {
     if([kind isEqual:@"property"])version=5;
     else if([@[@"parameter",@"actor"] containsObject:kind] || ([kind isEqual:@"event"] && [value[@"field"] isEqual:@"actor"]))version=3;
     if([kind isEqual:@"operation"] && [@[@"length",@"get",@"contains",@"hasKey",@"sort",@"append",@"removeAt",@"put",@"delete"] containsObject:value[@"op"]])version=8;
+    if([kind isEqual:@"operation"] && [value[@"op"] isEqual:@"overlaps"])version=10;
     if(([kind isEqual:@"literal"] && value[@"value"]==NSNull.null) || ([kind isEqual:@"variable"] && actorExpression(value,context)) || ([kind isEqual:@"event"] && ![value[@"field"] isEqual:@"actor"] && actorExpression(value,context)) || ([kind isEqual:@"property"] && [@[@"actor.exists",@"actor.active"] containsObject:value[@"property"]]))version=7;
     if([kind isEqual:@"operation"] && [@[@"eq",@"ne"] containsObject:value[@"op"]])for(id argument in value[@"args"])if(actorExpression(argument,context))version=7;
     version=MAX(version,valueVersion(value[@"args"],context));
@@ -655,6 +656,18 @@ NSDictionary *VRBehaviorPromoteLogicInScene(NSDictionary *logic,NSDictionary *sc
         for(NSDictionary *parameter in f[@"parameters"])if(parameter[@"requires"])version=MAX(version,[parameter[@"requires"] containsObject:@"tween"]?6:5);
     }
     for(NSDictionary *r in logic[@"rules"]) {NSDictionary *context=VRBehaviorContext(logic,scene,nil,nil,r[@"event"]);version=MAX(version,actionVersion(r[@"actions"],context));for(NSDictionary *c in r[@"conditions"])version=MAX(version,valueVersion(c[@"value"],context));}
+    for(NSDictionary *machine in logic[@"stateMachines"]) {
+        for(NSDictionary *state in machine[@"states"]) {
+            NSDictionary *context=VRBehaviorContext(logic,scene,nil,nil,nil);
+            version=MAX(version,actionVersion(state[@"onEnter"],context));
+            version=MAX(version,actionVersion(state[@"onExit"],context));
+        }
+        for(NSDictionary *transition in machine[@"transitions"]) {
+            NSDictionary *context=VRBehaviorContext(logic,scene,nil,nil,transition[@"event"]);
+            version=MAX(version,actionVersion(transition[@"actions"],context));
+            for(NSDictionary *condition in transition[@"conditions"])version=MAX(version,valueVersion(condition[@"value"],context));
+        }
+    }
     // Older value promotions assign their historical floor directly. Restore
     // the input format floor afterward, then apply the format-9 graph floor.
     version=MAX(version,[logic[@"version"] integerValue]);

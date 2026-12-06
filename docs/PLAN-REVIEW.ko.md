@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## PHYS-01 행동 10 겹침 질의 범위 · 2026년 12월 6일
+
+제작자는 두 기존 물리 액터의 현재 box/sphere 형상이 겹치는지를 식·규칙·상태 머신 행동에서 읽을 수 있다. 기능은 프로젝트 형식 13, 장면 형식 12, 행동 형식 10에서 사용하고 두 대상에 collider/controller body가 필요하다. 양방향 group/mask 거부, 꺼진 충돌, inactive·detached 대상은 false이며, 충돌이 켜진 동일 본체 두 번은 true다. 질의는 단발 boolean 읽기라 trigger/contact 이벤트나 형상 편집을 대신하지 않는다.
+
+Node 사례는 상자/구 접촉·분리·필터·자기 질의·비활성/분리를 확인하고, 별도 Goja compile 실행은 언어 경로를 확인한다. AI 스키마가 규칙, FSM, `forEach` 중첩 위치 모두에 표현식을 내보내는지와 Mac/Windows 편집기의 버전 승격 계약도 점검했다. Linux 결과는 [근거·로그·해시](verification/phys01-shape-overlap-linux-20261206/summary.json)에 기록했다. Native GUI 폼/IME, Mac·Windows GPU/패키지와 지원 기기 인수는 해당 OS 환경에서 계속해야 한다. 작성자 기획 self-review이며 독립 검토는 없다.
+
 ## CORE-02D mode authoring visibility · 2026년 12월 6일
 
 제작자가 선택할 수 있는 표면은 현재 built-in `collect`/`race`/`survive`/`custom`, collection goal, time limit이다. Web editor와 두 native inspector에 같은 입력이 있고, mode의 내부 preset 버전은 사용자가 직접 편집할 JSON 필드가 아니다. 새 built-in selection은 version1로 고정하고 custom 전환은 이를 지운다. AI가 mode를 바꿔도 같은 host contract를 따른다.

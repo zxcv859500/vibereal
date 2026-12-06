@@ -1,0 +1,43 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ logic 2 promotes to scene 6, preserves AST and does not demote later edits (39.274042ms)
+✔ typed variable expressions compare, copy and read earlier actions in order (2.083301ms)
+✔ enum comparisons reject invalid direct constants but allow dynamic strings without allowing invalid assignments (81.147145ms)
+✔ scalar operations use typed finite values and codepoint strings (64.895915ms)
+✔ raycast authoring is gated to behavior nine and requires a physical actor origin (1.884089ms)
+✔ shape overlap authoring promotes to behavior ten and requires two physical actors (37.056848ms)
+✔ change old/new and signal payload capture enqueue time while variable refs stay live (1.358235ms)
+✔ schema rejects invalid expressions, signal declarations and event contexts before play (13.078861ms)
+✔ expression depth 8 and node 64 boundaries include primitive leaves (6.310344ms)
+✔ runtime errors identify the rule and never change authored data (18.663589ms)
+✔ boolean and condition short-circuit skip invalid runtime computations (1.182599ms)
+✔ evaluated expression nodes consume the 2048 budget while legacy scalar costs stay unchanged (58.349654ms)
+✔ event source and typed payloads use the actual trigger and FIFO runtime path (8.592686ms)
+✔ revisit restores scalar state and once without replaying event payloads; restart starts fresh (5.845301ms)
+✔ Expression Lab example plays both levels and preserves captured signals on revisit (35.622379ms)
+✔ prepared affine bodies do not enter the world, ray queries or broadphase until commit (10.264615ms)
+✔ authored collision groups require reciprocal masks and survive behavior toggles in checkpoints (35.78798ms)
+✔ ray queries return the closest reciprocal-filter hit without mutating world state (7.291048ms)
+✔ shape overlap queries check live Cannon shapes and reciprocal filters without mutating the world (2.361321ms)
+✔ detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute (6.093446ms)
+✔ detaching a support removes current contacts, friction, constraints, solver and pools immediately (78.47277ms)
+✔ removing a support wakes nearby sleepers and rollback restores their original sleep state (25.439577ms)
+✔ collision matrix reindexing preserves unrelated current and previous contact flags (23.738264ms)
+✔ a committed destroy can roll back exact membership, contacts, motion, shape identity and listeners (15.645484ms)
+✔ Cannon add/remove failures restore world lists, caches, matrices and all body state before surfacing the error (13.528202ms)
+✔ a throwing Cannon listener and reentrant lifecycle call both roll back without exposing half a change (14.127808ms)
+✔ shape cooking failure leaves the old body/world unchanged and releases failed prepared-body budget (105.778355ms)
+✔ plans and receipts reject foreign, forged, stale and reused values and block mutation during pending receipts (5.827104ms)
+✔ live256 and staged512 budgets permit an atomic full replacement and release deleted resources (174.559902ms)
+✔ before-step callbacks cannot step across an unfinished receipt or recursively advance the world (0.895986ms)
+✔ the authored world determinant boundary remains valid for staged affine physics (3.053088ms)
+✔ disposing in a safe callback prevents any subsequent physics step (0.319403ms)
+✔ repeated contact spawn/delete cycles leave no ghost collision bodies, equations, query hits or owned-budget growth (95.789292ms)
+✔ kinematic snapshots own their arrays and restore atomically with strict finite state validation (1.372616ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 758.485605

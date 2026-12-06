@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const checkpointInputs=new WeakMap();
-  function create(scene,perform,projectFunctions=[],readProperty,transforms={},lifecycle=null,programs,checkpointToken,queryPhysics) {
+  function create(scene,perform,projectFunctions=[],readProperty,transforms={},lifecycle=null,programs,checkpointToken,queryPhysics,queryShapeOverlap) {
     const schema=globalThis.VibeComponents, logic=schema.lowerStateMachines(scene.logic || {version:1,variables:[],rules:[]});
     const programMode=programs!==undefined, catalog=new Map((programs||[]).map(p=>{const value=JSON.parse(JSON.stringify(p));function freeze(v){if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}}freeze(value);return [value.id,value];}));
     let instances=new Map(), eventSequence=0, behaviorRevision=0;
@@ -191,6 +191,17 @@
           result=queryPhysics(origin.id,direction,distance);
           if(result!==null&&(lifecycle?(!result||typeof result!=='object'):typeof result!=='string'))throw new Error('광선 질의 결과는 액터 또는 null이어야 합니다.');
           if(lifecycle)return actorReference(result);
+          return result;
+        }
+        if(node.op==='overlaps'){
+          // Public authoring gates this operation on behavior 10. Compiled
+          // project behavior uses the internal runtime dialect 7.
+          if(version(frame)!==7&&version(frame)<10)throw new Error('형상 겹침 질의에는 행동 형식 10이 필요합니다.');
+          if(!Array.isArray(args)||args.length!==2||typeof queryShapeOverlap!=='function')throw new Error('형상 겹침 질의 실행기가 없습니다.');
+          const firstActor=actorValue(args[0],event,frame,false,false,['body']);
+          const secondActor=actorValue(args[1],event,frame,false,false,['body']);
+          result=queryShapeOverlap(firstActor.id,secondActor.id);
+          if(typeof result!=='boolean')throw new Error('형상 겹침 질의 결과는 참/거짓이어야 합니다.');
           return result;
         }
         const first=evaluate(args[0],event,frame);
@@ -1071,7 +1082,7 @@
       cpShape(data.state.transforms,[],Object.keys(data.state.transforms));state.transforms=Object.create(null);for(const [id,fields]of Object.entries(data.state.transforms)){effectTarget(id);cpShape(fields,[],['position','rotation']);if(!Object.keys(fields).length)cpFail('빈 변환 상태입니다.');const next={};for(const [name,vector]of Object.entries(fields)){cpList(vector,3,3);for(const n of vector)cpNumber(n,name==='position'?-64:-360,name==='position'?64:360);if(name==='position'&&!object(id).parentId&&(vector[1]<0||vector[1]>12))cpFail('부모 없는 위치 범위를 확인하세요.');next[name]=vector.slice();checkTransform({type:name==='position'?'move':'rotate',target:id,value:next[name]});}state.transforms[id]=next;}
       const frames=new Map(),events=new Map(),flows=new Map();
       for(const saved of cpList(data.frames,cpLimits.frames)){
-        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,9,1);
+        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,10,1);
         let frame={context:ctx,actionVersion};
         if(saved.kind==='function'){
           cpShape(saved,['id','kind','context','actionVersion','body','parameters','values']);const resolved=cpBody(saved.body),fn=resolved.fn;if(!fn)cpFail('함수 frame 원본이 없습니다.');const project=saved.body.container==='project';
@@ -1160,7 +1171,7 @@
     return globalThis.VibeCheckpointCodec.transaction(options.budget,()=>{
       const data=globalThis.VibeCheckpointCodec.decode(options.checkpoint,{budget:options.budget}),token=Object.freeze(Object.create(null));
       checkpointInputs.set(token,{data,options});
-      try {const scene={...options.scene};delete scene.visit;delete scene.gameState;return create(scene,options.perform,options.projectFunctions||[],options.readProperty,options.transforms||{},options.lifecycle,options.programs,token,options.queryPhysics);}
+      try {const scene={...options.scene};delete scene.visit;delete scene.gameState;return create(scene,options.perform,options.projectFunctions||[],options.readProperty,options.transforms||{},options.lifecycle,options.programs,token,options.queryPhysics,options.queryShapeOverlap);}
       finally {checkpointInputs.delete(token);}
     });
   }

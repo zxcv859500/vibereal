@@ -78,6 +78,23 @@ test('ray queries return the closest reciprocal-filter hit without mutating worl
   w.dispose();
 });
 
+test('shape overlap queries check live Cannon shapes and reciprocal filters without mutating the world',()=>{
+  const w=new World({gravity:0});
+  const first=w.add({...spec,kind:'static',collisionGroup:2,collisionMask:4},at(0,3),half);
+  const touching=w.add({...spec,kind:'static',shape:'sphere',collisionGroup:4,collisionMask:2},at(.75,3),half);
+  const separate=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(4,3),half);
+  const filtered=w.add({...spec,kind:'static',collisionGroup:8,collisionMask:2},at(0,3),half);
+  const before=capture(w,[first,touching,separate,filtered]);
+  assert.equal(w.overlaps(first,touching),true);
+  assert.equal(w.overlaps(first,separate),false);
+  assert.equal(w.overlaps(first,filtered),false);
+  assert.equal(w.overlaps(first,first),true);
+  unchanged(w,before);
+  w.setCollisionEnabled(first,false);assert.equal(w.overlaps(first,touching),false);
+  w.setCollisionEnabled(first,true);w.detach(touching);assert.throws(()=>w.overlaps(first,touching),/활성 본체/);
+  w.dispose();
+});
+
 test('detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute',()=>{
   const w=new World({gravity:0}),body=w.add(spec,at(),half);
   body.velocity.set(2,0,0);body.angularVelocity.set(0,.1,0);body.force.set(.5,0,0);

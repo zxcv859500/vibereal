@@ -101,7 +101,13 @@
       }
       return null;
     };
-    const preparedBehavior=!restored&&(source.logic||lifecycle?.programs!==undefined||execution.deferStart)?globalThis.VibeBehavior.create(source,action=>perform(action),projectFunctions,readProperty,{read:readTransform,validate:validateTransform},adapter,lifecycle?.programs,undefined,queryPhysics):null;
+    const queryShapeOverlap=(first,second)=>{
+      const firstInfo=bodyInfo.get(first),secondInfo=bodyInfo.get(second);
+      if(!world||!firstInfo||!secondInfo||!active(first)||!active(second)||
+         !world.isAttached(firstInfo.body)||!world.isAttached(secondInfo.body))return false;
+      return world.overlaps(firstInfo.body,secondInfo.body);
+    };
+    const preparedBehavior=!restored&&(source.logic||lifecycle?.programs!==undefined||execution.deferStart)?globalThis.VibeBehavior.create(source,action=>perform(action),projectFunctions,readProperty,{read:readTransform,validate:validateTransform},adapter,lifecycle?.programs,undefined,queryPhysics,queryShapeOverlap):null;
     for(const o of authored){const restored=preparedBehavior?.state.transforms[o.id];if(restored?.position)[o.x,o.y,o.z]=restored.position;if(restored?.rotation)o.rotation=restored.rotation.slice();}
     let bases=H.world(authored);
     const scene={...source,objects:authored.map(o=>{
@@ -1007,7 +1013,7 @@
       if(actor){player=poses.get(actor.id);pos=player.p;playerBody=bodyInfo.get(actor.id).body;if(!cpSame(pos,value.position)||!cpSame(playerOffset,H.vector(bodyInfo.get(actor.id).base,bodyInfo.get(actor.id).localOffset))||!Object.is(height,.6*actor.scale)||!Object.is(speed,actor.components?.controller?.speed??scene.speed))cpFail('controller 원본/위치 alias가 다릅니다.');}
       else{player=null;playerBody=null;pos=cpVector(value.position);if(jumpPending||interactions!==0)cpFail('controller 없는 입력 상태입니다.');}
       invalidateMatrices();
-      behavior=globalThis.VibeBehavior.prepareCheckpoint({scene:source,perform:action=>perform(action),projectFunctions,readProperty,transforms:{read:readTransform,validate:validateTransform},lifecycle:adapter,programs:lifecycle.programs,uiActions:options.uiActions,checkpoint:options.behavior,identity,declarations:options.declarations,contentHash:options.contentHash,catalogHash:options.catalogHash,budget:options.budget,queryPhysics});
+      behavior=globalThis.VibeBehavior.prepareCheckpoint({scene:source,perform:action=>perform(action),projectFunctions,readProperty,transforms:{read:readTransform,validate:validateTransform},lifecycle:adapter,programs:lifecycle.programs,uiActions:options.uiActions,checkpoint:options.behavior,identity,declarations:options.declarations,contentHash:options.contentHash,catalogHash:options.catalogHash,budget:options.budget,queryPhysics,queryShapeOverlap});
       if(!options.history||options.history.session!==identity.sourceSession||options.history.levelId!==current.levelId||options.history.nextGeneration!==current.nextGeneration)cpFail('활성 방문의 생성 이력이 다릅니다.');
       const history=cpCopy(options.history);history.session=current.session;
       globalThis.VibeSimulationLifecycle.finishCheckpoint(lifecycle,{history,instances:behavior.snapshot().instances||[]});generationHistory=lifecycle.generationHistory;

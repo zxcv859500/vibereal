@@ -42,6 +42,7 @@ var expressionOperators = []expressionOperator{
 	{"gte", "이상", []string{"number", "number"}, "boolean"},
 	{"concat", "문자열 연결", []string{"string", "string"}, "string"},
 	{"raycast", "물리 광선 질의", []string{"actor", "number", "number", "number", "number"}, "actor"},
+	{"overlaps", "물리 형상 겹침", []string{"actor", "actor"}, "boolean"},
 }
 
 type expressionContext struct {
@@ -150,7 +151,7 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 			}
 			return scalarExpressionType(raw)
 		}
-		if c.Version < 2 || c.Version > 9 {
+		if c.Version < 2 || c.Version > 10 {
 			return expressionType{}, errors.New("변수·이벤트 값과 계산식에는 행동 형식 2가 필요합니다.")
 		}
 		props, err := objectFields(raw)
@@ -267,6 +268,27 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 			}
 			return expressionType{Kind: property.Type}, nil
 		case "operation":
+			if node.Op == "overlaps" {
+				if c.Version < 10 {
+					return expressionType{}, errors.New("형상 겹침 질의에는 행동 형식 10이 필요합니다.")
+				}
+				if len(node.Args) != 2 {
+					return expressionType{}, errors.New("형상 겹침 질의에는 두 액터가 필요합니다.")
+				}
+				for _, argument := range node.Args {
+					actor, err := walk(argument, depth+1)
+					if err != nil {
+						return expressionType{}, err
+					}
+					if actor.Kind != "actor" || bytes.Equal(bytes.TrimSpace(actor.Literal), []byte("null")) {
+						return expressionType{}, errors.New("형상 겹침 대상에는 살아 있는 물리 본체 액터가 필요합니다.")
+					}
+					if !actor.Capabilities["body"] && !actor.UnknownCapabilities {
+						return expressionType{}, errors.New("형상 겹침 대상에는 물리 본체가 필요합니다.")
+					}
+				}
+				return expressionType{Kind: "boolean"}, nil
+			}
 			if node.Op == "raycast" {
 				if c.Version < 9 {
 					return expressionType{}, errors.New("광선 질의에는 행동 형식 9가 필요합니다.")
@@ -573,7 +595,11 @@ func (c expressionContext) check(raw json.RawMessage, destination LogicVariable,
 func expressionCatalog() fields {
 	ops := make([]fields, 0, len(expressionOperators))
 	for _, op := range expressionOperators {
-		ops = append(ops, fields{"id": op.ID, "label": op.Label, "inputs": op.Inputs, "result": op.Result})
+		entry := fields{"id": op.ID, "label": op.Label, "inputs": op.Inputs, "result": op.Result}
+		if op.ID == "overlaps" {
+			entry["minimumVersion"] = 10
+		}
+		ops = append(ops, entry)
 	}
 	ops = append(ops,
 		fields{"id": "length", "label": "배열·맵 길이", "inputs": []string{"collection"}, "result": "number"},

@@ -379,6 +379,55 @@ func TestBehaviorAICollectionSchemaAndRuntimeValidation(t *testing.T) {
 	}
 }
 
+func TestBehaviorAIVersionTenPhysicsActionSchema(t *testing.T) {
+	format, _, _ := editFormatForProject("openai", "두 물체의 겹침을 검사해 줘", 13)
+	defs := format["$defs"].(schema)
+	actions := defs["action10"].(schema)["anyOf"].([]schema)
+	var loopRecursive, setUsesPhysicsValue bool
+	for _, action := range actions {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		values, ok := props["type"].(schema)["enum"].([]any)
+		if !ok || len(values) != 1 {
+			continue
+		}
+		switch values[0] {
+		case "forEach":
+			loopRecursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action10"
+		case "set":
+			setUsesPhysicsValue = props["value"].(schema)["$ref"] == "#/$defs/physicsValue"
+		}
+	}
+	if !loopRecursive || !setUsesPhysicsValue {
+		t.Fatalf("version ten actions do not expose physics expressions recursively: loop=%v set=%v", loopRecursive, setUsesPhysicsValue)
+	}
+	var logic10 schema
+	for _, candidate := range format["properties"].(schema)["logic"].(schema)["anyOf"].([]schema) {
+		props, ok := candidate["properties"].(schema)
+		if !ok {
+			continue
+		}
+		if props["version"].(schema)["enum"].([]int)[0] == 10 {
+			logic10 = candidate
+			break
+		}
+	}
+	if logic10 == nil {
+		t.Fatal("project 13 AI schema lacks behavior format ten")
+	}
+	logicProps := logic10["properties"].(schema)
+	if logicProps["rules"].(schema)["items"].(schema)["properties"].(schema)["actions"].(schema)["items"].(schema)["$ref"] != "#/$defs/action10" {
+		t.Fatal("version ten rule actions do not reference action10")
+	}
+	stateMachines := logicProps["stateMachines"].(schema)["items"].(schema)
+	stateActions := stateMachines["properties"].(schema)["states"].(schema)["items"].(schema)["properties"].(schema)["onEnter"].(schema)["items"].(schema)
+	if stateActions["$ref"] != "#/$defs/action10" {
+		t.Fatal("version ten state-machine actions do not reference action10")
+	}
+}
+
 func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
 	var checkStrict func(any)
@@ -478,6 +527,9 @@ func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	}
 	if !strings.Contains(instructions, "행동 형식 9의 stateMachines") || !strings.Contains(instructions, "우선순위가 높은 전이") || !strings.Contains(instructions, "parentId로 최대 8단계") {
 		t.Fatal("AI instructions omit state-machine authoring and transition ordering")
+	}
+	if !strings.Contains(instructions, "overlaps(actorA, actorB)") || !strings.Contains(instructions, "행동 형식 10") {
+		t.Fatal("AI instructions omit format-10 physical overlap queries")
 	}
 
 	makeResult := func(initial string) string {
@@ -652,6 +704,7 @@ func TestExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
 		"put":      {[]string{"map", "string", "scalar"}, "map"},
 		"delete":   {[]string{"map", "string"}, "map"},
 		"raycast":  {[]string{"actor", "number", "number", "number", "number"}, "actor"},
+		"overlaps": {[]string{"actor", "actor"}, "boolean"},
 	}
 	for _, operator := range operators {
 		id, _ := operator["id"].(string)
@@ -664,9 +717,28 @@ func TestExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
 		if strings.Join(inputs, "\x00") != strings.Join(spec.inputs, "\x00") || result != spec.result {
 			t.Errorf("operator %s has incompatible native editor signature: %v -> %s", id, inputs, result)
 		}
+		if id == "overlaps" && operator["minimumVersion"] != 10 {
+			t.Errorf("overlaps must promote behavior to version 10, got %v", operator["minimumVersion"])
+		}
 		delete(want, id)
 	}
 	for id := range want {
 		t.Errorf("collection operator %q is missing from the expression catalog", id)
+	}
+	for _, version := range []int{9, 10} {
+		raw, err := json.Marshal(expressionSchemaVersion(version, false))
+		if err != nil {
+			t.Fatal(err)
+		}
+		contains := strings.Contains(string(raw), `"overlaps"`)
+		if contains != (version == 10) {
+			t.Errorf("behavior %d overlap schema availability = %t", version, contains)
+		}
+	}
+	format, _, _ := editFormatForProject("openai", "형상 겹침을 만들어 줘", 13)
+	definitions := format["$defs"].(schema)
+	physicsValue, err := json.Marshal(definitions["physicsValue"])
+	if err != nil || !strings.Contains(string(physicsValue), `"overlaps"`) {
+		t.Errorf("project 13 AI schema does not expose behavior 10 overlaps: %v", err)
 	}
 }

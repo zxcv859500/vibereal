@@ -1,5 +1,13 @@
 # 코드 리뷰 기록
 
+## PHYS-01 행동 10 형상 겹침 질의 · 2026년 12월 6일
+
+`web/scene/components.js` 공개 저장 검증과 프로젝트/장면 버전 승격부터 Go 표현식 타입 검사·실제 compiler→Goja 실행, `web/runtime/behavior.js`의 body actor 준비, `simulation.js` query callback, `physics.js`의 Cannon `Narrowphase.getContacts`까지 데이터 경로를 따라갔다. 좁은 phase query는 별도 scratch 결과·pool을 사용하고 충돌 필터·body ownership·attached 상태를 확인하며 broadphase·월드 접촉 기록을 건드리지 않는다. Checkpoint 준비는 실행 함수를 새 후보에 다시 주입한다.
+
+검토에서 두 버전 연결 누락을 발견했다. 첫째, AI의 action8 참조가 형식 10 규칙/FSM 및 중첩 `forEach` 안의 표현식 노드를 거부할 수 있어 action10 recursive schema를 추가했다. 둘째, Windows/macOS native promotion은 일반 규칙만 훑어 상태 머신 `onEnter`/`onExit`·transition 조건/행동에 든 `overlaps`를 형식 9로 낮출 수 있어 두 경로를 계산에 포함했다. 추가한 Go schema test와 Windows CPU test가 이 경계를 검사한다.
+
+Linux 결과: Node 34/34, Go 표적 test 4개(실제 컴파일 Goja 포함), `go vet ./internal/studio`, Windows validator의 Linux CPU 실행 및 macOS source contract, JS syntax, `git diff --check` 통과. [명령·로그·source hash·플랫폼 제한](verification/phys01-shape-overlap-linux-20261206/summary.json). Mac AppKit/Xcode build, Windows GUI build, GPU/device acceptance는 실행하지 않았다. 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
 ## CORE-02D mode authoring host handoff · 2026년 12월 6일
 
 Mac `Studio.m`과 Windows `main.cpp`의 project inspector mode/goal/seconds fields, browser `editor.js` mode change, AI patch, Go `desktop.editObject`/`rulesForMode`를 따라갔다. native `project` operation은 current name/theme을 유지한 host save transaction으로 format13·preset v1을 commit하며, `custom` 전환에서 version field를 지운다. AI mode selection과 legacy timer-only update도 별도 검사했다. 프로젝트 문서 왕복·undo revision 및 디스크 기록을 표적 Go test로 확인했다. normal/race 모두 통과. 실제 native UI는 Linux에서 실행하지 않았다. [결과·해시·제약](verification/core02d-mode-authoring-linux-20261206/summary.json). 코드 self-review이며 독립 리뷰는 없다.

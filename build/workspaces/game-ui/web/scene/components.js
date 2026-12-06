@@ -189,7 +189,7 @@
     add:['number','number'],subtract:['number','number'],multiply:['number','number'],divide:['number','number'],modulo:['number','number'],min:['number','number'],max:['number','number'],
     negate:['number'],abs:['number'],clamp:['number','number','number'],not:['boolean'],and:['boolean','boolean'],or:['boolean','boolean'],
     eq:['scalar','same'],ne:['scalar','same'],lt:['number','number'],lte:['number','number'],gt:['number','number'],gte:['number','number'],concat:['string','string'],
-    raycast:['actor','number','number','number','number']
+    raycast:['actor','number','number','number','number'],overlaps:['actor','actor']
   };
   function scalar(v) {
     const type=typeof v;
@@ -359,6 +359,18 @@
           for(const argument of node.args.slice(1))if(visit(argument,depth+1)!=='number')throw new Error('광선 방향 XYZ와 거리는 숫자여야 합니다.');
           return 'actor';
         }
+        if(node.op==='overlaps'){
+          if(version<10&&!(runtime&&version===7))throw new Error('형상 겹침 질의에는 행동 형식 10이 필요합니다.');
+          if(!Array.isArray(node.args)||node.args.length!==2)throw new Error('형상 겹침 질의에는 두 액터가 필요합니다.');
+          for(const argument of node.args){
+            const type=visit(argument,depth+1);
+            if(type!=='actor'||argument===null||argument?.kind==='literal'&&argument.value===null)throw new Error('형상 겹침 대상에는 살아 있는 물리 본체 액터가 필요합니다.');
+            if(argument?.kind==='actor'&&!capabilities(actors.get(argument.actor)).has('body'))throw new Error('형상 겹침 대상에는 물리 본체가 필요합니다.');
+            if(argument?.kind==='event'&&argument.field==='actor'&&!capabilities(actors.get(event?.source)).has('body'))throw new Error('형상 겹침 이벤트 액터에는 물리 본체가 필요합니다.');
+            if(argument?.kind==='parameter'&&!parameterCapabilities(parameters.get(argument.parameter)).has('body'))throw new Error('형상 겹침 함수 인자에는 body 요구가 필요합니다.');
+          }
+          return 'boolean';
+        }
         if(node.op==='length'){
           if(version<8&&!(runtime&&version===7))throw new Error('collection 길이 조회에는 행동 형식 8이 필요합니다.');
           if(!Array.isArray(node.args)||node.args.length!==1)throw new Error('collection 길이 조회에는 array/map 수식 하나가 필요합니다.');
@@ -496,8 +508,8 @@
           if(category==='signals'&&!['none','boolean','number','string'].includes(entry.type))throw new Error('프리팹 신호 입력은 none 또는 scalar 타입입니다.');
         }
       }
-      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
-      if(prefab.logic?.version===9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
+      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
+      if(prefab.logic?.version>=9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
       prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size});
     }
     return {projectVersion,prefabs,componentTypes,modePresets:builtinModePresets};
@@ -507,7 +519,7 @@
     const modern=runtime||input?.version>=7,sharedVersion=runtime?8:authoring?.projectVersion>=13?8:authoring?.projectVersion>=12?7:6,sharedModern=sharedVersion>=7;
     if(!Array.isArray(projectFunctions)||projectFunctions.length>32)throw new Error('프로젝트 공용 함수는 32개까지입니다.');
     if(jsonBytes(projectFunctions)>512*1024)throw new Error('프로젝트 공용 함수는 JSON UTF-8 512 KiB까지입니다.');
-    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
+    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9,10]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
     keys(input,(input.version>=3?'version variables signals functions rules':input.version>=2?'version variables signals rules':'version variables rules')+(input.version>=9?' stateMachines':''));
     if(!Array.isArray(input.variables)||input.variables.length>128||!Array.isArray(input.rules)||input.rules.length>128)throw new Error('변수·규칙은 각각 128개까지입니다.');
     const actors=new Map(objects.map(o=>[o.id,o])), definitions=new Map(),ruleIDs=new Set(),signals=new Map(),functions=new Map(),shared=new Map();
@@ -978,6 +990,7 @@
     if(input?.version===7&&authoring.projectVersion<12)throw new Error('공개 행동 7에는 작성 프로젝트 형식 12가 필요합니다.');
     if(input?.version===8&&authoring.projectVersion<13)throw new Error('복합 변수 행동 8에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version===9&&authoring.projectVersion<13)throw new Error('상태 머신 행동 9에는 작성 프로젝트 형식 13이 필요합니다.');
+    if(input?.version===10&&authoring.projectVersion<13)throw new Error('형상 겹침 행동 10에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version>=7||authoring.projectVersion>=12){strictJSON(input);strictJSON(projectFunctions);input=JSON.parse(JSON.stringify(input));projectFunctions=JSON.parse(JSON.stringify(projectFunctions));}
     return validateLogic(input,objects,projectFunctions,{kind:'public',authoring});
   }

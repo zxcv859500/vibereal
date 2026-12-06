@@ -57,7 +57,7 @@ std::wstring operationLabel(const Json &catalog,const char *id){for(const auto &
 int wmain(int argc,wchar_t **argv) {
     try {
         require(argc==2,"catalog argument required");std::ifstream file{std::filesystem::path(argv[1])};Json catalog;file>>catalog;
-        require(catalog.at("version")==8&&catalog.at("expressions").at("operators").size()==30,"catalog contract mismatch");
+        require(catalog.at("version")==8&&catalog.at("expressions").at("operators").size()==31,"catalog contract mismatch");
         Json variables=Json::array({
             Json{{"id","a"},{"name","체력"},{"scope","level"},{"type","number"},{"initial",3}},
             Json{{"id","b"},{"name","한도"},{"scope","level"},{"type","number"},{"initial",10}},
@@ -69,6 +69,7 @@ int wmain(int argc,wchar_t **argv) {
         values::Context rayContext{catalog,rayVariables,Json::array(),Json{{"type","start"}}};
         require(values::validate(op("raycast",Json::array({ref("level:target"),1,0,0,12})),"actor",rayContext).empty(),"raycast signature rejected");
         require(!values::validate(op("raycast",Json::array({ref("level:a"),1,0,0,12})),"actor",rayContext).empty(),"numeric raycast origin accepted");
+        require(values::validate(op("overlaps",Json::array({ref("level:target"),ref("level:target")})),"boolean",rayContext).empty(),"shape overlap signature rejected");
         auto nested=op("add",Json::array({ref("level:a"),op("multiply",Json::array({2,event("old")}))}));
         require(values::validate(nested,"number",context).empty(),"valid nested arithmetic rejected");
         require(values::validate(op("and",Json::array({op("lt",Json::array({ref("level:a"),ref("level:b")})),ref("level:flag")})),"boolean",context).empty(),"typed boolean rejected");
