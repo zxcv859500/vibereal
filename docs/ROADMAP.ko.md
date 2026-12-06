@@ -1,6 +1,6 @@
 # Vibereal Studio 향후 구현 로드맵
 
-> **2026-12-06 · PROJECT-03 로컬 복구 저장소 첫 구현:** 현재 프로젝트 문서를 수정 전에 SHA-256 자동 저장 세대로 보관하고 5분 간격·최대 5개·총 128 MiB 정책으로 정리한다. 복구 목록은 checksum과 프로젝트 형식 검증을 통과한 세대만 제공하며, 손상된 `project.json`을 열지 못한 상태에서도 명시적 복구 명령으로 세대를 선택해 덮어쓸 수 있다. 저장소 기록 실패는 현재 자동 저장과 편집 상태를 보존한다. 선택 Go normal/race·기존 autosave 회귀와 `go vet`를 통과했다. [명령·해시·한계](verification/project03-generations-linux-20261206/summary.json). 이름 있는 checkpoint와 Mac/Windows 네이티브 복구 UI는 아직 미구현이며, AppKit/Win32 GUI·강제 종료·실제 디스크 부족 인수도 별도다.
+> **2026-12-06 · PROJECT-03 자동 저장 복구:** 현재 프로젝트 문서를 수정 전에 SHA-256 세대로 보관하며 5분 간격·최대 5개·총 128 MiB로 정리한다. 복구 목록은 checksum과 프로젝트 형식 검증을 통과한 세대만 보여준다. 손상된 `project.json`을 열지 못해도 검증된 후보를 macOS/Windows 복구 창에 띄우고, 확인한 restore의 성공·실패 응답을 요청 ID로 연결했다. 저장 실패 시 현재 자동 저장과 편집 상태를 보존한다. Linux Go normal/race 표적 회귀, C++ model 13개와 두 native UI source wiring 8개 검사, `go vet`를 통과했다. [명령·해시·한계](verification/project03-generations-linux-20261206/summary.json). 이름 있는 checkpoint는 미구현이다. AppKit/Win32 빌드·실제 창 조작, 강제 종료·전원 손실·디스크 부족 인수는 해당 OS/파일시스템 검증이 남아 있다.
 
 > **2026-12-06 · QA-03 Linux 대형 프로젝트 표적 부하:** opt-in 검사가 format 17 프로젝트 256레벨 × 256객체(총 65,536객체, 10,363,609 bytes)를 생성해 임시 파일 저장·재열기·검증·byte-stable 직렬화 3회를 통과했다. normal 8.369초/race 72.938초이고 기본 regression에서는 0.004초에 skip된다. [명령·결과·한계](verification/qa03-large-project-linux-20261206/summary.json). 세 차례 Linux 파일 왕복은 장시간 soak가 아니다. 저장 프로젝트 복구·GPU/device-loss·native GUI 및 Mac/Windows 파일시스템 인수는 남아 QA-03은 진행 중이다.
 

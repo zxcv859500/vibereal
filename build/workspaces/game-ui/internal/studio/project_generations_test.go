@@ -114,6 +114,20 @@ func TestProjectGenerationStoreThrottlesBoundsAndValidates(t *testing.T) {
 	if _, err := readProjectGeneration(dir, "../project.json"); err == nil {
 		t.Fatal("generation ID path traversal was accepted")
 	}
+
+	byteBudgetDir := t.TempDir()
+	for i := 0; i < 3; i++ {
+		if err := archiveProjectGeneration(byteBudgetDir, documents[i], start.Add(time.Duration(i)*time.Minute), true); err != nil {
+			t.Fatalf("archive byte-budget fixture %d: %v", i, err)
+		}
+	}
+	if err := pruneProjectGenerationsWithLimits(byteBudgetDir, maxProjectGenerations, int64(len(documents[0])*2)); err != nil {
+		t.Fatal(err)
+	}
+	entries, err = listProjectGenerations(byteBudgetDir)
+	if err != nil || len(entries) != 2 || entries[0].Name != "세대 C" || entries[1].Name != "세대 B" {
+		t.Fatalf("byte budget did not keep the newest fitting generations: entries=%+v err=%v", entries, err)
+	}
 }
 
 func TestProjectGenerationRestoreAndCommitFailurePreserveCurrent(t *testing.T) {
@@ -129,7 +143,7 @@ func TestProjectGenerationRestoreAndCommitFailurePreserveCurrent(t *testing.T) {
 	if err != nil || len(entries) != 1 || entries[0].Name != previousName {
 		t.Fatalf("prior generation missing: entries=%+v err=%v", entries, err)
 	}
-	if err := d.handle(desktopInput{Type: "projectGenerationRestore", GenerationID: entries[0].ID}); err != nil {
+	if err := d.handle(desktopInput{Type: "projectGenerationRestore", GenerationID: entries[0].ID, GenerationRequestID: "restore_test_1"}); err != nil {
 		t.Fatal(err)
 	}
 	if d.project.Name != previousName || !bytes.Equal(d.document, initial) || len(d.undo) != 0 || len(d.redo) != 0 {
@@ -164,6 +178,20 @@ func TestProjectGenerationRestoreAndCommitFailurePreserveCurrent(t *testing.T) {
 	if err != nil || !bytes.Equal(before, after) || !bytes.Equal(document, failed.document) || failed.project.Name != name || failed.projectRevision != revision {
 		t.Fatal("failed generation write changed the current project", err)
 	}
+	var noticeOutput bytes.Buffer
+	failed.wire = newDesktopWriter(&noticeOutput)
+	failed.commandNotice([]byte(`{"type":"projectGenerationRestore","generationRequestId":"restore_failure_1"}`), "복구 저장소 오류")
+	if err := failed.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var notice struct {
+		Type      string `json:"type"`
+		RequestID string `json:"projectGenerationRestoreRequestId"`
+		Message   string `json:"message"`
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(noticeOutput.Bytes()), &notice); err != nil || notice.Type != "notice" || notice.RequestID != "restore_failure_1" || notice.Message != "복구 저장소 오류" {
+		t.Fatalf("failed restore response lost its request correlation: packet=%+v err=%v", notice, err)
+	}
 }
 
 func TestProjectGenerationCanRecoverCorruptStartupAutosave(t *testing.T) {
@@ -184,11 +212,8 @@ func TestProjectGenerationCanRecoverCorruptStartupAutosave(t *testing.T) {
 	var output bytes.Buffer
 	wire := newDesktopWriter(&output)
 	recovery := &desktop{ctx: ctx, app: d.app, wire: wire, results: make(chan taskResult, 8)}
-	if err := recovery.load(); err == nil {
+	if err := recovery.handle(desktopInput{Type: "ready"}); err == nil {
 		t.Fatal("corrupt current autosave unexpectedly loaded")
-	}
-	if err := recovery.handle(desktopInput{Type: "projectGenerationsList"}); err != nil {
-		t.Fatal(err)
 	}
 	if err := wire.finish(time.Second); err != nil {
 		t.Fatal(err)
@@ -203,7 +228,7 @@ func TestProjectGenerationCanRecoverCorruptStartupAutosave(t *testing.T) {
 	}
 	var restoredOutput bytes.Buffer
 	recovery.wire = newDesktopWriter(&restoredOutput)
-	if err := recovery.handle(desktopInput{Type: "projectGenerationRestore", GenerationID: packet.Generations[0].ID}); err != nil {
+	if err := recovery.handle(desktopInput{Type: "projectGenerationRestore", GenerationID: packet.Generations[0].ID, GenerationRequestID: "restore_startup_1"}); err != nil {
 		t.Fatal(err)
 	}
 	if recovery.project.Name == "" || len(recovery.scene) == 0 || len(recovery.document) == 0 {
@@ -215,5 +240,18 @@ func TestProjectGenerationCanRecoverCorruptStartupAutosave(t *testing.T) {
 	}
 	if err := recovery.wire.finish(time.Second); err != nil {
 		t.Fatal(err)
+	}
+	var restoreAcknowledged bool
+	for _, raw := range bytes.Split(bytes.TrimSpace(restoredOutput.Bytes()), []byte{'\n'}) {
+		var state struct {
+			Type    string `json:"type"`
+			Request string `json:"projectGenerationRestoreRequestId"`
+		}
+		if err := json.Unmarshal(raw, &state); err == nil && state.Type == "state" && state.Request == "restore_startup_1" {
+			restoreAcknowledged = true
+		}
+	}
+	if !restoreAcknowledged {
+		t.Fatal("startup recovery did not return the matching restore request ID", restoredOutput.String())
 	}
 }

@@ -24,6 +24,7 @@ type desktopInput struct {
 	Backend, Path, Selection, Prompt, Template, Kind string
 	AssetID                                          string `json:"assetId"`
 	GenerationID                                     string `json:"generationId"`
+	GenerationRequestID                              string `json:"generationRequestId"`
 	Target                                           string `json:"target"`
 	LevelID                                          string `json:"levelId"`
 	TargetLevelID                                    string `json:"targetLevelId"`
@@ -128,6 +129,7 @@ type desktop struct {
 	saveReceipt             *projectSaveReceipt
 	saveSlotsSnapshot       *projectSaveSlotsSnapshot
 	saveSlotsReceipt        *projectSaveSlotReceipt
+	restoreRequestID        string
 	savegameSlotBusy        bool
 	savegameSlotCancel      context.CancelFunc
 	savegameSlotGeneration  uint64
@@ -505,6 +507,10 @@ func (d *desktop) state(msg string) {
 			state["selection"] = receipt.Selection
 		}
 	}
+	if d.restoreRequestID != "" {
+		state["projectGenerationRestoreRequestId"] = d.restoreRequestID
+		d.restoreRequestID = ""
+	}
 	d.send(state)
 	d.saveSlotsSnapshot = nil
 	d.saveSlotsReceipt = nil
@@ -667,7 +673,15 @@ func (d *desktop) handle(op desktopInput) error {
 		return nil
 	case "ready":
 		if len(d.scene) == 0 {
-			return d.load()
+			if err := d.load(); err != nil {
+				// A corrupt current project must still surface recoverable
+				// generations to native clients before the error notice arrives.
+				if generations, listErr := listProjectGenerations(d.app.dir); listErr == nil && len(generations) != 0 {
+					d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": true})
+				}
+				return err
+			}
+			return nil
 		}
 		d.state("준비")
 		d.restoreReadyGeometry()
@@ -686,7 +700,7 @@ func (d *desktop) handle(op desktopInput) error {
 		if d.run != "" || d.wantPlay || d.savegameSlotBusy {
 			return errors.New("현재 실행이나 저장 작업을 마친 뒤 자동 저장 세대를 복구하세요.")
 		}
-		return d.restoreProjectGeneration(op.GenerationID)
+		return d.restoreProjectGeneration(op.GenerationID, op.GenerationRequestID)
 	case "stop":
 		requestID := ""
 		if d.savegameSlotBusy && d.savegameSlotType == "savegameSlotLoad" {

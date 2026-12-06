@@ -56,8 +56,15 @@ func (p GameProject) gameUIBindingOptions() fields {
 // A rejected edit must identify its own pending form, including failures that
 // occur before the command handler (packet shape, loading and play guards).
 func (d *desktop) commandNotice(raw []byte, message string) {
-	var request struct{ Type string }
+	var request struct {
+		Type                string
+		GenerationRequestID string `json:"generationRequestId"`
+	}
 	_ = json.Unmarshal(raw, &request)
+	if request.Type == "projectGenerationRestore" {
+		d.send(fields{"type": "notice", "projectGenerationRestoreRequestId": request.GenerationRequestID, "message": message})
+		return
+	}
 	if isProjectSaveCommand(request.Type) {
 		d.projectSaveNotice(raw, message)
 		return

@@ -13,6 +13,7 @@
 #include "project_release_dialog.hpp"
 #include "project_save_dialog.hpp"
 #include "savegame_slots_dialog.hpp"
+#include "project_generations_dialog.hpp"
 #include <commctrl.h>
 #include <imm.h>
 #include <shobjidl.h>
@@ -519,6 +520,11 @@ void applyPacket(Packet packet) {
     releaseui::packet(msg);
     saveui::packet(msg);
     slotui::packet(msg);
+    generationui::packet(msg);
+    if (generationui::needsOpen() && !connectionFailed) {
+        try { generationui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+        catch (const std::exception &error) { notice(wide(error.what())); }
+    }
     auto type = msg.value("type", "");
     if (type == "connectionError") {
         connectionFailed = true;
@@ -696,6 +702,7 @@ void applyPacket(Packet packet) {
     EnableMenuItem(menu, releaseui::Open, MF_BYCOMMAND | (!active && state.contains("gameRelease") ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, saveui::Open, MF_BYCOMMAND | (!active && state.contains("projectSave") ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, slotui::Open, MF_BYCOMMAND | (slotui::available(state) && !connectionFailed ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(menu, generationui::Open, MF_BYCOMMAND | (generationui::available(state) && !isPlaying && !connectionFailed ? MF_ENABLED : MF_GRAYED));
     if (graphicsRecovery.faulted())
         notice(L"그래픽 장치를 복구하고 있습니다. 계속 실패하면 설정의 그래픽 API를 변경하거나 앱을 다시 실행하세요.");
     else if (!state.value("message", "").empty())
@@ -1477,6 +1484,7 @@ void makeMenu() {
     menuItem(file, releaseui::Open, L"게임 배포 설정…");
     menuItem(file, saveui::Open, L"세이브게임 설정…");
     menuItem(file, slotui::Open, L"세이브 슬롯…");
+    menuItem(file, generationui::Open, L"프로젝트 자동 복구…");
     auto nativeExport = CreatePopupMenu();
     menuItem(nativeExport, ExportMac, L"macOS Universal 앱 (.zip)…");
     menuItem(nativeExport, ExportWin64, L"Windows x64 게임 (.exe)…");
@@ -1873,6 +1881,12 @@ void handleCommand(int id, int notification) {
     case slotui::Open:
         if (!form && !connectionFailed && slotui::available(state)) {
             try { slotui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+            catch (const std::exception &error) { notice(wide(error.what())); }
+        }
+        break;
+    case generationui::Open:
+        if (!isPlaying && !form && !connectionFailed && generationui::available(state)) {
+            try { generationui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
             catch (const std::exception &error) { notice(wide(error.what())); }
         }
         break;
@@ -2442,6 +2456,7 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (!releaseui::confirmClose()) return 0;
         if (!saveui::confirmClose()) return 0;
         if (!slotui::confirmClose()) return 0;
+        if (!generationui::confirmClose()) return 0;
         if (!gameui::confirmClose()) return 0;
         if(viewport)viewport->stopRuntime();
         library.stopPreview();
@@ -2648,6 +2663,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
     releaseui::shutdown();
     saveui::shutdown();
     slotui::shutdown();
+    generationui::shutdown();
     library.stopPreview();
     viewport.reset();
     DestroyAcceleratorTable(accel);

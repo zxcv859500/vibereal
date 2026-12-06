@@ -13,6 +13,7 @@
 #import "ProjectReleaseEditor.h"
 #import "ProjectSaveEditor.h"
 #import "SavegameSlotsEditor.h"
+#import "ProjectGenerationsEditor.h"
 
 @interface Studio () {
     NSWindow *_window, *_documentWindow;
@@ -50,6 +51,8 @@
     NSDictionary *_saveState;
     VRSavegameSlotsEditor *_savegameSlotsEditor;
     NSDictionary *_savegameSlotsState;
+    VRProjectGenerationsEditor *_projectGenerationsEditor;
+    NSDictionary *_projectGenerationsState;
     NSView *_builtinAssets;
     NSButton *_importAsset;
     NSString *_placingAssetID;
@@ -101,6 +104,11 @@
 @interface Studio (SavegameSlotsEditing)
 - (void)showSavegameSlots:(id)sender;
 - (void)receiveSavegameSlotsPacket:(NSDictionary *)packet;
+@end
+
+@interface Studio (ProjectGenerationsEditing)
+- (void)showProjectGenerations:(id)sender;
+- (void)receiveProjectGenerationsPacket:(NSDictionary *)packet;
 @end
 
 @interface Studio (GameUIEditing)

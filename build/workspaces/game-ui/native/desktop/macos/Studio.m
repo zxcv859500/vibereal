@@ -177,6 +177,7 @@ static NSString *choiceTitle(NSString *key) {
             @[ @"게임 배포 설정…", @"showReleaseSettings:", @"" ],
             @[ @"세이브게임 설정…", @"showSaveSettings:", @"" ],
             @[ @"세이브 슬롯…", @"showSavegameSlots:", @"" ],
+            @[ @"프로젝트 자동 복구…", @"showProjectGenerations:", @"" ],
             @[ @"네이티브 게임 내보내기…", @"exportNative:", @"e" ],
             @[ @"웹 게임 HTML 내보내기…", @"exportGame:", @"" ],
             @[ @"프로젝트 에셋 가져오기…", @"importAsset:", @"" ], @[ @"게임 UI…", @"showGameUI:", @"" ],
@@ -228,7 +229,7 @@ static NSString *choiceTitle(NSString *key) {
     }
 }
 - (void)menuUndo:(id)sender {
-    if((_releaseEditor||_saveEditor||_savegameSlotsEditor) && ![self activeTextEditor])return;
+    if((_releaseEditor||_saveEditor||_savegameSlotsEditor||_projectGenerationsEditor) && ![self activeTextEditor])return;
     if([_gameUIDesigner handleCanvasUndo:NO])return;
     NSTextView *editor = [self activeTextEditor];
     if (editor) {
@@ -238,7 +239,7 @@ static NSString *choiceTitle(NSString *key) {
         [self undo:sender];
 }
 - (void)menuRedo:(id)sender {
-    if((_releaseEditor||_saveEditor||_savegameSlotsEditor) && ![self activeTextEditor])return;
+    if((_releaseEditor||_saveEditor||_savegameSlotsEditor||_projectGenerationsEditor) && ![self activeTextEditor])return;
     if([_gameUIDesigner handleCanvasUndo:YES])return;
     NSTextView *editor = [self activeTextEditor];
     if (editor) {
@@ -248,12 +249,16 @@ static NSString *choiceTitle(NSString *key) {
         [self redo:sender];
 }
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
-    if((_releaseEditor||_saveEditor||_savegameSlotsEditor) && (item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && ![self activeTextEditor])return NO;
+    if((_releaseEditor||_saveEditor||_savegameSlotsEditor||_projectGenerationsEditor) && (item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && ![self activeTextEditor])return NO;
     if((item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && [_gameUIDesigner hasCanvasFocus])return YES;
     if(_connectionFailed || _terminating)return NO;
     if(item.action==@selector(showReleaseSettings:))return !_playing && (_releaseEditor || !_window.attachedSheet) && _releaseState[@"projectRevision"]!=nil;
     if(item.action==@selector(showSaveSettings:))return !_playing && (_saveEditor || !_window.attachedSheet) && _saveState[@"projectRevision"]!=nil;
     if(item.action==@selector(showSavegameSlots:))return _savegameSlotsEditor || (!_window.attachedSheet && [_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue]);
+    if(item.action==@selector(showProjectGenerations:)){
+        NSArray *candidates=[_projectGenerationsState[@"generations"] isKindOfClass:NSArray.class] ? _projectGenerationsState[@"generations"] : _projectGenerationsState[@"projectGenerations"];
+        return !_playing && (_projectGenerationsEditor || (!_window.attachedSheet && candidates.count > 0));
+    }
     if(item.action==@selector(showGameUI:))return !_playing && !_window.attachedSheet && _gameUIState[@"projectRevision"]!=nil;
     if(item.action==@selector(showComponentTypes:))return !_playing && !_window.attachedSheet && _projectRevision.length>0;
     if (item.action == @selector(toggleDrawer:) &&
@@ -489,8 +494,9 @@ static NSString *choiceTitle(NSString *key) {
         [self receiveReleasePacket:packet];
         [self receiveSavePacket:packet];
         [self receiveSavegameSlotsPacket:packet];
+        [self receiveProjectGenerationsPacket:packet];
         if(_prefabEditor)[self receivePrefabPacket:packet];
-        if(_gameUIDesigner || _prefabEditor || _releaseEditor || _saveEditor || _savegameSlotsEditor)return;
+        if(_gameUIDesigner || _prefabEditor || _releaseEditor || _saveEditor || _savegameSlotsEditor || _projectGenerationsEditor)return;
         VRShowConnectionFailure(_window,message);
         return;
     }
@@ -500,6 +506,7 @@ static NSString *choiceTitle(NSString *key) {
     [self receiveReleasePacket:packet];
     [self receiveSavePacket:packet];
     [self receiveSavegameSlotsPacket:packet];
+    [self receiveProjectGenerationsPacket:packet];
     NSString *type = packet[@"type"];
     if ([type isEqual:@"runtimePrepare"]) {
         _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
@@ -1418,6 +1425,7 @@ static NSString *choiceTitle(NSString *key) {
     if(_releaseEditor && ![_releaseEditor closeIfPermitted])return NSTerminateCancel;
     if(_gameUIDesigner && ![_gameUIDesigner closeIfPermitted])return NSTerminateCancel;
     if(_connectionFailed || _smoke)return NSTerminateNow;
+    if(_projectGenerationsEditor){[_projectGenerationsEditor.window performClose:nil];if(_projectGenerationsEditor)return NSTerminateCancel;}
     if(!_terminating) {
         _terminating=YES;
         [_graphicsRecovery close];
@@ -1432,6 +1440,7 @@ static NSString *choiceTitle(NSString *key) {
 }
 - (BOOL)windowShouldClose:(NSWindow *)sender {
     if(sender==_window && _releaseEditor && ![_releaseEditor closeIfPermitted])return NO;
+    if(sender==_window && !_connectionFailed && _projectGenerationsEditor){[_projectGenerationsEditor.window performClose:nil];if(_projectGenerationsEditor)return NO;}
     return sender!=_window || !_gameUIDesigner || [_gameUIDesigner closeIfPermitted];
 }
 - (void)windowDidResignKey:(NSNotification *)n {

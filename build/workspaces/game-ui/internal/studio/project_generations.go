@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"vibereal.studio/editor/internal/enginewire"
 )
 
 const (
@@ -211,6 +213,13 @@ func archiveProjectGeneration(dir string, document []byte, now time.Time, force 
 }
 
 func pruneProjectGenerations(dir string) error {
+	return pruneProjectGenerationsWithLimits(dir, maxProjectGenerations, maxProjectGenerationBytes)
+}
+
+func pruneProjectGenerationsWithLimits(dir string, maxGenerations int, maxBytes int64) error {
+	if maxGenerations < 1 || maxBytes < 1 {
+		return errors.New("자동 저장 세대 보관 한도를 확인하세요.")
+	}
 	files, err := projectGenerationFiles(dir)
 	if err != nil {
 		return err
@@ -229,7 +238,7 @@ func pruneProjectGenerations(dir string) error {
 			_, parseErr := parseProject(raw)
 			valid = hex.EncodeToString(digest[:]) == file.id && parseErr == nil
 		}
-		if !valid || len(files) > maxProjectGenerations && int(kept) >= maxProjectGenerations || total+file.size > maxProjectGenerationBytes {
+		if !valid || len(files) > maxGenerations && int(kept) >= maxGenerations || total+file.size > maxBytes {
 			if err := os.Remove(file.path); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
@@ -241,7 +250,10 @@ func pruneProjectGenerations(dir string) error {
 	return nil
 }
 
-func (d *desktop) restoreProjectGeneration(id string) error {
+func (d *desktop) restoreProjectGeneration(id, requestID string) error {
+	if !enginewire.ValidID(requestID) {
+		return errors.New("자동 저장 세대 복구 요청 번호를 확인하세요.")
+	}
 	raw, err := readProjectGeneration(d.app.dir, id)
 	if err != nil {
 		return err
@@ -250,5 +262,10 @@ func (d *desktop) restoreProjectGeneration(id string) error {
 	if err != nil {
 		return err
 	}
-	return d.commit(project, "자동 저장 세대를 복구했습니다.", "projectGenerationRestore")
+	d.restoreRequestID = requestID
+	if err := d.commit(project, "자동 저장 세대를 복구했습니다.", "projectGenerationRestore"); err != nil {
+		d.restoreRequestID = ""
+		return err
+	}
+	return nil
 }
