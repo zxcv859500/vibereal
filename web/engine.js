@@ -624,9 +624,8 @@
         if(length>0){draws.push({mesh,geom,mat,start,length}); count+=length;}
       });
       if(selectionGizmo&&mode==='edit'){
-        const viewDirection=camera.getWorldDirection(new T.Vector3());
-        const halfWidth=(camera.right-camera.left)/width*0.9;
-        const from=new T.Vector3(),to=new T.Vector3(),direction=new T.Vector3(),side=new T.Vector3();
+        const radius=(camera.right-camera.left)/width*0.9;
+        const from=new T.Vector3(),to=new T.Vector3(),direction=new T.Vector3(),side=new T.Vector3(),radial=new T.Vector3(),axis=new T.Vector3();
         selectionGizmo.traverse(line=>{
           if(!line.isLineSegments||!line.visible||!line.material?.visible)return;
           const positions=line.geometry.attributes.position;
@@ -634,12 +633,23 @@
             from.fromBufferAttribute(positions,i).applyMatrix4(line.matrixWorld);
             to.fromBufferAttribute(positions,i+1).applyMatrix4(line.matrixWorld);
             direction.subVectors(to,from);
-            side.crossVectors(direction,viewDirection);
-            if(side.lengthSq()<1e-12)continue;
-            side.normalize().multiplyScalar(halfWidth);
-            const towardCamera=viewDirection.clone().negate().multiplyScalar(halfWidth*0.35);
-            const points=[from.clone().sub(side).add(towardCamera),from.clone().add(side).add(towardCamera),to.clone().add(side).add(towardCamera),
-              from.clone().sub(side).add(towardCamera),to.clone().add(side).add(towardCamera),to.clone().sub(side).add(towardCamera)];
+            if(direction.lengthSq()<1e-12)continue;
+            direction.normalize();
+            if(Math.abs(direction.x)<=Math.abs(direction.y)&&Math.abs(direction.x)<=Math.abs(direction.z))axis.set(1,0,0);
+            else if(Math.abs(direction.y)<=Math.abs(direction.z))axis.set(0,1,0);
+            else axis.set(0,0,1);
+            side.crossVectors(direction,axis).normalize().multiplyScalar(radius);
+            radial.crossVectors(direction,side).normalize().multiplyScalar(radius);
+            const rings=Array.from({length:3},(_,ring)=>{
+              const angle=ring*2*Math.PI/3;
+              return side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(radial,Math.sin(angle));
+            });
+            const points=[];
+            for(let ring=0;ring<3;ring++){
+              const next=(ring+1)%3,a0=from.clone().add(rings[ring]),a1=from.clone().add(rings[next]);
+              const b0=to.clone().add(rings[ring]),b1=to.clone().add(rings[next]);
+              points.push(a0,a1,b1,a0,b1,b0);
+            }
             if(count+points.length>600000)throw new Error('네이티브 미리보기는 한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
             nativeLines.push({points,color:line.material.color.clone(),opacity:line.material.opacity,transparent:line.material.transparent});
             count+=points.length;

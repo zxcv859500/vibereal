@@ -286,12 +286,18 @@ test('selected renderless collider and trigger gizmos match affine physics shape
     assert.deepEqual(gizmo.children.map(node=>node.userData.gizmoShape),['collider:0','collider:1','trigger:2']);
     assert.ok(h.game.nativeFrame().vertices.length>noGizmoVertices,'native viewport snapshots include the selected region surfaces');
     const outlines=gizmo.children.flatMap(group=>group.children.filter(node=>node.isLineSegments));
-    const expectedOutlineValues=outlines.reduce((sum,line)=>sum+line.geometry.attributes.position.count/2*6*6,0);
+    const expectedOutlineValues=outlines.reduce((sum,line)=>sum+line.geometry.attributes.position.count/2*18*6,0);
     outlines.forEach(line=>{line.visible=false;});
-    const withoutOutlines=h.game.nativeFrame().vertices.length;
+    const withoutFrame=h.game.nativeFrame(),outlineStart=withoutFrame.vertices.length;
     outlines.forEach(line=>{line.visible=true;});
-    const withOutlines=h.game.nativeFrame().vertices.length;
-    assert.equal(withOutlines-withoutOutlines,expectedOutlineValues,'native snapshots encode each outline edge as two camera-facing triangles');
+    const withFrame=h.game.nativeFrame();
+    assert.equal(withFrame.vertices.length-outlineStart,expectedOutlineValues,'native snapshots encode each outline edge as a three-sided 3D prism');
+    const firstPrism=Array.from({length:18},(_,vertex)=>Array.from(withFrame.vertices.slice(outlineStart+vertex*6,outlineStart+vertex*6+3)));
+    const edgeA=firstPrism[1].map((value,index)=>value-firstPrism[0][index]);
+    const edgeB=firstPrism[2].map((value,index)=>value-firstPrism[0][index]);
+    const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]];
+    const nonPlanarDistance=Math.max(...firstPrism.slice(3).map(point=>Math.abs(normal.reduce((sum,value,index)=>sum+value*(point[index]-firstPrism[0][index]),0))));
+    assert.ok(nonPlanarDistance>1e-7,'native outline geometry has depth independent of the capture camera');
     const base=window.VibeTransforms.world(checked.objects).get(object.id);
     const center=window.VibeTransforms.point(base,collider.offset);
     const body=physicsWorld.prepareAffine(collider,{x:center[0],y:center[1],z:center[2]},

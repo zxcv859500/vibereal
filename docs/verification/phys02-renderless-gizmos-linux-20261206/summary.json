@@ -23,9 +23,9 @@
       "result": "13 passed, 0 failed, 0 skipped",
       "log": {
         "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/engine-test.log",
-        "sha256": "679384fd709161cd9015ff0e0125f1d8906dab37cfc12079512018f0538c91d1"
+        "sha256": "fe5cb18c8900bcf221643f6f9d1a825d030e6fa659eafe6364a7fe71e03110b7"
       },
-      "duration_ms": 1031.96
+      "duration_ms": 1574.33
     },
     {
       "command": "npm test",
@@ -33,26 +33,26 @@
       "result": "567 passed, 0 failed, 0 skipped",
       "log": {
         "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/npm-test.log",
-        "sha256": "1b0445364dbae94f945e2fe0ee95538f322dd918ab6a7729334fd88262e7740a"
+        "sha256": "ccec62b386d3491bed6031dc212f261bbc2c1b3601f7a4ef2b4de54ccde6a11e"
       },
-      "duration_ms": 9747.646
+      "duration_ms": 10159.22
     },
     {
       "command": "node --check web/engine.js && node --check tests/engine.test.cjs && git diff --check",
       "status": "passed",
       "log": {
         "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/syntax-diff.log",
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "sha256": "84cd00ab2c92a7854e7f3d7f09daf823b1f2aede62a8a000ff44a81d1659e84c"
       }
     }
   ],
   "source_sha256": {
-    "web/engine.js": "fe2cfeac4e417976aafdcfe2dec165e14a7e8d6e2511d2465b972fad1dc38be1",
-    "tests/engine.test.cjs": "d4a5a608861b9dcb2d5b91d9ed7c6f9dcb500baa1f1778da5fa44b55a936d7c0",
-    "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4",
     "docs/BEHAVIOR-CONTRACT.ko.md": "509091e94b1189cdc76ec32334051f43648550023ca7d755c965630e5e0fb150",
-    "docs/REMAINING-WORK.ko.md": "fa0046135f754815499adabe3ff076c3bbd5d7ab42fd542a75181339121b111e",
-    "docs/ROADMAP.ko.md": "2fc54e7b2a0bf60d7f4cda1a842eb8ea60fffafef9792190610b8f632ad47126"
+    "docs/REMAINING-WORK.ko.md": "58a6ab71f32dfe2fddc5a9214507f9fda0edb64a751a284725ac7ed9465e7a8a",
+    "docs/ROADMAP.ko.md": "54c3ba0a7481e1a496ea3ff20a3da56d681d7b08e57287b61e238577261156db",
+    "tests/engine.test.cjs": "9a93e7ddf361dbbef91ceaaedbf8622981a86f38e7f4c9ea533c18346d46cb55",
+    "web/engine.js": "f6fec08a9f52883e4bce4ff49a9e3b5c8e221366c5e1cb10d8416992072f7589",
+    "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4"
   },
   "platform_limits": [
     "Quota-free Linux Node verification was local and was not published as a GitHub status check.",
@@ -63,20 +63,42 @@
     "number": 23,
     "url": "https://github.com/zxcv859500/vibereal/pull/23",
     "initial_reviewed_head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
-    "status": "open; first finding fixed; re-review pending",
-    "actions_run": {
-      "id": 47715300594,
-      "head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
-      "conclusion": "failure",
-      "details": "Change guard passed; macOS package-release exited 1; artifact upload failed due to Actions storage quota; raw package logs unavailable; Windows x64 and package-based Linux checks skipped; not rerun."
-    },
+    "status": "open; round-2 findings fixed; round-3 independent review pending",
     "review_rounds": [
       {
         "round": 1,
         "comment_id": 7466946912,
         "reviewed_head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
-        "finding": "P2: nativeFrame drops LineSegments outlines and only includes the 0.16-opacity surfaces.",
-        "action": "nativeFrame now expands selected line edges into camera-facing triangle pairs within the frame vertex budget; regression test checks exact added snapshot vertex values."
+        "finding": "P2: nativeFrame omitted LineSegments outlines and serialized only low-opacity surfaces.",
+        "action": "Added native outline geometry and a regression that isolates outline vertices. Round 2 verified this finding resolved."
+      },
+      {
+        "round": 2,
+        "comment_id": 7467104686,
+        "reviewed_head": "53af7887661fc1eacc2544c4267ce1da7a6b095d",
+        "findings": [
+          "P2: capture-camera-facing ribbons become foreshortened or edge-on when the native viewer camera orbits.",
+          "P3: exact-head Actions run #47716263180 was missing from the summary."
+        ],
+        "action": "Replaced camera-facing ribbons with camera-independent three-sided 3D prisms; regression checks expected vertex count and non-planar geometry. Added exact-head run #47716263180 beside run #47715300594. Round 3 pending."
+      }
+    ],
+    "actions_runs": [
+      {
+        "id": 47715300594,
+        "head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/47715300594",
+        "details": "Native QA change guard passed; macOS package-release exited 1; artifact upload failed because Actions storage quota was exhausted; raw package logs unavailable; Linux package regression and Windows x64 checks skipped; no manual rerun."
+      },
+      {
+        "id": 47716263180,
+        "head": "53af7887661fc1eacc2544c4267ce1da7a6b095d",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/47716263180",
+        "details": "Native QA change guard passed; macOS package-release exited 1; artifact upload failed because Actions storage quota was exhausted; raw package logs unavailable; Linux package regression and Windows x64 checks skipped; no manual rerun."
       }
     ]
   }
