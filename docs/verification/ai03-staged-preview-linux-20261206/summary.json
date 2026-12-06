@@ -1,0 +1,97 @@
+{
+  "task": "AI-03 staged web and native AI plan preview milestone",
+  "date_utc": "2026-12-06",
+  "base_commit": "f2d7ce634429e041e21dc2d2b051cfeb320e5438",
+  "runtime": {
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "platform": "Linux",
+    "go_cache": "/dev/shm/vibereal-go-cache",
+    "go_temp": "/dev/shm/vibereal-ai03-tmp",
+    "parallelism": 1
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai03-tmp GOCACHE=/dev/shm/vibereal-go-cache GOMAXPROCS=2 go test -p=1 ./internal/studio -run 'Test(ProjectFunctions|PlanPreview|DesktopPlanPreview|ManualCommitInvalidatesPendingAIPlan|AIPlanApplyRejects)' -count=1",
+      "result": "passed",
+      "tests": 14,
+      "log": "go-normal.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai03-tmp GOCACHE=/dev/shm/vibereal-go-cache GOMAXPROCS=2 go test -race -p=1 ./internal/studio -run 'Test(ProjectFunctions|PlanPreview|DesktopPlanPreview|ManualCommitInvalidatesPendingAIPlan|AIPlanApplyRejects)' -count=1",
+      "result": "passed",
+      "tests": 14,
+      "log": "go-race.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai03-tmp GOCACHE=/dev/shm/vibereal-go-cache GOMAXPROCS=2 go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "passed",
+      "tests": 8,
+      "log": "node-test.log"
+    },
+    {
+      "command": "node --check web/ai_preview.js && node --check web/editor.js",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ai03-tmp GOCACHE=/dev/shm/vibereal-go-cache GOMAXPROCS=2 go test -p=1 ./internal/studio -count=1",
+      "result": "failed_environment_artifacts",
+      "duration_seconds": 116.345,
+      "failed_test_groups": [
+        "TestNativeExportCLIRealExporterAllTargets: embedded macOS game template lacks engine.json",
+        "TestNativeReleaseAllTargetsSettingsAndPayload: embedded macOS template lacks engine.json and Windows x64/ARM64 templates lack engine version resources",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource: Windows x64/ARM64 templates lack engine version resources"
+      ],
+      "log": "go-studio-full-normal.log"
+    }
+  ],
+  "behavior": [
+    "OpenAI/Ollama native plan results are validated and held in memory until the user accepts or discards them; local built-in commands retain their direct behavior.",
+    "The Mac sheet and Windows confirmation dialog show a semantic diff, capped at 40 entries plus an omitted-count row; model geometry and PNG source bytes are not shown.",
+    "Accept creates one saved project revision and one undo item. Discard leaves the project unchanged.",
+    "Applying rechecks the proposal token, base project revision, play state, and on-disk stored revision. Manual commits invalidate a pending proposal; changed, deleted, or unreadable saved projects cannot be overwritten by a stale proposal.",
+    "Web preview remains enabled and its Node integration tests verify revision/storage rechecks and native protocol source wiring."
+  ],
+  "review": {
+    "code_scope": "Followed the native plan request through Go task completion, proposal staging, packet delivery, native apply/discard handlers, project persistence, revision updates, and undo history.",
+    "findings_fixed": [
+      "A missing project file was represented by an empty project with an empty revision, so a stale preview could otherwise recreate it. Commits now reject a missing current project, except the explicit project-generation recovery path; a regression test verifies no file is recreated.",
+      "Native clients reported that a proposal was already applied before the host confirmed persistence. The message now says the save is in progress until the host state packet arrives.",
+      "Updated the developer manual and both progress documents to describe staged native review and distinguish Linux source checks from native platform acceptance."
+    ],
+    "planning_scope": "One external provider plan is reviewed and saved atomically. Multi-request or multi-level edit sessions, session-persistent history, live provider generation, and platform GUI acceptance remain outside this milestone."
+  },
+  "limitations": [
+    "No Actions workflow was started; all checks were quota-free local Linux commands. Docker was not needed for these source and unit checks.",
+    "No live OpenAI or Ollama request was made; provider plans use fixtures in the tests.",
+    "xcrun, clang++, x86_64-w64-mingw32-g++, and aarch64-w64-mingw32-g++ are absent. AppKit/Win32 native builds, GUI interaction, and GPU/device acceptance were not run.",
+    "A full internal/studio normal run was attempted and failed only in the three listed packaging/template test groups. Those failures require regenerated Mac/Windows template artifacts and are not counted as AI preview passes."
+  ],
+  "actions_ci": "Not invoked; quota-free local checks only.",
+  "source_sha256_file": "source-sha256.txt",
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai_plan_preview.go": "bcbb0fea243d2b44003db2f523413789e81a7d0ac91e5f6dfb5a23fd39577e1e",
+    "build/workspaces/game-ui/internal/studio/ai_plan_preview_test.go": "081699b127fcd7e1e741924e97834989ff2102f4b80b20eff3b6b128d9fcd881",
+    "build/workspaces/game-ui/internal/studio/desktop.go": "101511585ff4595e352ac816e9b1a306dfe04276d8d958a1820718bbea78847f",
+    "build/workspaces/game-ui/internal/studio/desktop_edits.go": "1cf5e18319e1f3612e83df9c8d9788a795e6dd20c6462df7d45b9e9f6768efac",
+    "build/workspaces/game-ui/internal/studio/desktop_project.go": "9bcda0a1485f448f49fa3e7bf5a191a81ab364e4e81fad5819522150f0eeba06",
+    "build/workspaces/game-ui/internal/studio/project_functions_test.go": "c26d16d4dfaf9ebfe71145262bc4ec68fa614e6c9d8469b5fc326d74539b6c19",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "bf030d302b3f3cc2f426e7bd47ae8c7b10a03ddb34d777763526b2d408bb0bbc",
+    "build/workspaces/game-ui/native/desktop/macos/StudioInternal.h": "30724c880bf16bfbaed9672935ee4b3407e68e71daefab78d563c36f39205a9e",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "8ac4d40019351fa732bd8fe7d41b70fa6aae3a79e78fdb18634aa5f6dcc54270",
+    "build/workspaces/game-ui/web/ai_preview.js": "ce067822768b5cb8d99b6f586461c9448e1eda8eee11318febef5a638fa3fcdd",
+    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "2648944997fd331a35288a848cbe48d2e04ed55b3ad055211a7c6252667b4f5a",
+    "build/workspaces/game-ui/web/manual.html": "f1fda95543a4ba1549599182d302142f614d626f36f41862c02bd907c11ebb27",
+    "docs/ROADMAP.ko.md": "765b08a3136c0848d0124668c197ea42bf35fc8294e056a0362dc2be95de6921",
+    "docs/REMAINING-WORK.ko.md": "ee2f6bd1dc3fde0331d4e1b0495eac987b885833f62dccefeeb9b3e2b0d91012"
+  }
+}

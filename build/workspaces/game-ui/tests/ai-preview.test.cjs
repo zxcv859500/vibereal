@@ -73,6 +73,15 @@ test('object key order alone does not produce a semantic change', () => {
   assert.equal(plain(diff(before, after)).length, 0);
 });
 
+test('keyed action order changes are visible because priority can affect behavior', () => {
+  const before = scene();
+  before.logic = {version: 9, variables: [], rules: [{id: 'first'}, {id: 'second'}], functions: [], signals: []};
+  const after = structuredClone(before);
+  after.logic.rules.reverse();
+  const changes = plain(diff(before, after));
+  assert.ok(changes.some(change => change.name.endsWith('rules · 순서')));
+});
+
 test('preview limits long plans and labels the omitted change count', () => {
   const before = scene();
   const after = structuredClone(before);
@@ -93,4 +102,21 @@ test('editor loads the preview before use and rechecks revision and storage conf
   assert.match(editor, /waiting\.querySelector\("\.message-body"\)\.textContent = summary/);
   assert.match(editor, /list\.append\(row\)/);
   assert.match(editor, /el\("dd", change\.before/);
+});
+
+test('native clients use the staged preview protocol and explicit confirmation packets', () => {
+  const mac = fs.readFileSync(require.resolve('../native/desktop/macos/Studio.m'), 'utf8');
+  const windows = fs.readFileSync(require.resolve('../native/desktop/windows/main.cpp'), 'utf8');
+  const host = fs.readFileSync(require.resolve('../internal/studio/ai_plan_preview.go'), 'utf8');
+  for (const source of [mac, windows]) {
+    assert.match(source, /planPreview/);
+    assert.match(source, /applyPlan/);
+    assert.match(source, /discardPlan/);
+    assert.match(source, /preview/);
+  }
+  assert.match(mac, /beginSheetModalForWindow/);
+  assert.match(windows, /MessageBoxW\(mainWindow/);
+  assert.match(host, /BaseProjectRevision/);
+  assert.match(host, /projectForPlan/);
+  assert.match(host, /planPreviewChanges/);
 });

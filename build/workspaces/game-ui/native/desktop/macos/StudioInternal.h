@@ -82,6 +82,7 @@
 }
 - (void)showDock:(NSInteger)mode;
 - (void)status:(NSString *)text;
+- (void)reviewAIPlan:(NSDictionary *)packet;
 - (BOOL)allowGameAction:(NSString *)type;
 - (void)send:(NSString *)type;
 - (void)acknowledgeSavegameFrameIfNeeded:(NSDictionary *)frame;

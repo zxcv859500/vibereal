@@ -75,7 +75,7 @@ func (d *desktop) editJob(op desktopInput) error {
 			next, msg, err = d.importOBJ(ctx, raw, op)
 		}
 		if ctx.Err() == nil {
-			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, gameUIEdits: nextGameUI, message: msg, err: err, prompt: op.Prompt, name: op.Name})
+			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, gameUIEdits: nextGameUI, message: msg, err: err, prompt: op.Prompt, name: op.Name, preview: op.Preview})
 		}
 	}()
 	return nil

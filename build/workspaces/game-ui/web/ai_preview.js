@@ -136,6 +136,9 @@
             else add(group, `${path}[${brief(item.id)}]`, "없음", brief(item));
           }
           for (const item of a) if (!next.has(item.id)) add(group, `${path}[${item.id}]`, brief(item), "삭제");
+          const oldCommon = a.filter((item) => next.has(item.id)).map((item) => item.id);
+          const newCommon = b.filter((item) => old.has(item.id)).map((item) => item.id);
+          if (!same(oldCommon, newCommon)) add(group, `${path} · 순서`, oldCommon.join(", ") || "없음", newCommon.join(", ") || "없음");
           return;
         }
         if (a.length !== b.length) add(group, `${path} · 개수`, `${a.length}개`, `${b.length}개`);

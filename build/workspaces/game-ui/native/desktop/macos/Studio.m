@@ -508,6 +508,10 @@ static NSString *choiceTitle(NSString *key) {
     [self receiveSavegameSlotsPacket:packet];
     [self receiveProjectGenerationsPacket:packet];
     NSString *type = packet[@"type"];
+    if ([type isEqual:@"planPreview"]) {
+        [self reviewAIPlan:packet];
+        return;
+    }
     if ([type isEqual:@"runtimePrepare"]) {
         _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
         __weak Studio *weak = self;
@@ -852,9 +856,43 @@ static NSString *choiceTitle(NSString *key) {
         [_prompt.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (!text.length || _playing)
         return;
-    [_host send:@{@"type" : @"plan", @"prompt" : text, @"selection" : _selection}];
+    BOOL preview = ![(_settings[@"provider"] ?: @"local") isEqual:@"local"];
+    [_host send:@{@"type" : @"plan", @"prompt" : text, @"selection" : _selection, @"preview" : @(preview)}];
     [self status:@"장면 명령을 처리하고 있습니다."];
     _prompt.stringValue = @"";
+}
+- (void)reviewAIPlan:(NSDictionary *)packet {
+    NSString *token = VRString(packet[@"planToken"]);
+    NSString *revision = VRString(packet[@"baseProjectRevision"]);
+    if (_connectionFailed || _playing || _window.attachedSheet || !token.length || !revision.length || ![_projectRevision isEqual:revision]) {
+        if (token.length) [_host send:@{@"type" : @"discardPlan", @"planToken" : token}];
+        [self status:@"프로젝트가 변경되어 AI 변경안을 폐기했습니다. 최신 장면에서 다시 요청하세요."];
+        return;
+    }
+    NSMutableString *details = [NSMutableString stringWithFormat:@"%@\n\n", VRString(packet[@"summary"])];
+    NSArray *changes = [packet[@"changes"] isKindOfClass:NSArray.class] ? packet[@"changes"] : @[];
+    for (NSDictionary *change in changes) {
+        if (![change isKindOfClass:NSDictionary.class]) continue;
+        [details appendFormat:@"• %@ · %@\n  이전: %@\n  제안: %@\n\n", VRString(change[@"group"]), VRString(change[@"name"]), VRString(change[@"before"]), VRString(change[@"after"])];
+    }
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = @"AI 변경안 검토";
+    alert.informativeText = details;
+    [alert addButtonWithTitle:@"변경안 적용"];
+    [alert addButtonWithTitle:@"폐기"];
+    __weak Studio *weak = self;
+    [alert beginSheetModalForWindow:_window completionHandler:^(NSModalResponse response) {
+        Studio *studio = weak;
+        if (!studio || studio->_connectionFailed || studio->_terminating) return;
+        BOOL current = !studio->_playing && [studio->_projectRevision isEqual:revision];
+        if (response == NSAlertFirstButtonReturn && current) {
+            [studio->_host send:@{@"type" : @"applyPlan", @"planToken" : token, @"baseProjectRevision" : revision}];
+            [studio status:@"AI 변경안을 저장하고 있습니다."];
+        } else {
+            [studio->_host send:@{@"type" : @"discardPlan", @"planToken" : token}];
+            [studio status:current ? @"AI 변경안을 적용하지 않았습니다." : @"프로젝트가 변경되어 오래된 AI 변경안을 적용하지 않았습니다."];
+        }
+    }];
 }
 - (void)add:(id)sender {
     if (_playing)

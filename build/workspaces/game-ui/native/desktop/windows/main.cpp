@@ -303,6 +303,34 @@ void notice(std::wstring message) {
     if (form)
         SetDlgItemTextW(form, 900, lastNotice.c_str());
 }
+void reviewAIPlan(const Json &packet) {
+    const auto token = packet.value("planToken", std::string{});
+    const auto revision = packet.value("baseProjectRevision", std::string{});
+    const auto currentRevision = state.value("projectRevision", std::string{});
+    if (connectionFailed || isPlaying || token.empty() || revision.empty() || revision != currentRevision) {
+        if (!token.empty()) channel.send({{"type", "discardPlan"}, {"planToken", token}});
+        notice(L"프로젝트가 변경되어 AI 변경안을 폐기했습니다. 최신 장면에서 다시 요청하세요.");
+        return;
+    }
+    std::wstring details = wide(packet.value("summary", std::string("AI 변경안"))) + L"\n\n";
+    if (packet.contains("changes") && packet.at("changes").is_array()) {
+        for (const auto &change : packet.at("changes")) {
+            if (!change.is_object()) continue;
+            details += L"• " + wide(change.value("group", std::string{})) + L" · " + wide(change.value("name", std::string{})) +
+                       L"\n  이전: " + wide(change.value("before", std::string("없음"))) +
+                       L"\n  제안: " + wide(change.value("after", std::string("없음"))) + L"\n\n";
+        }
+    }
+    const int response = MessageBoxW(mainWindow, details.c_str(), L"AI 변경안 검토", MB_ICONINFORMATION | MB_YESNO | MB_DEFBUTTON2);
+    const bool current = !isPlaying && state.value("projectRevision", std::string{}) == revision;
+    if (response == IDYES && current) {
+        channel.send({{"type", "applyPlan"}, {"planToken", token}, {"baseProjectRevision", revision}});
+        notice(L"AI 변경안을 저장하고 있습니다.");
+    } else {
+        channel.send({{"type", "discardPlan"}, {"planToken", token}});
+        notice(current ? L"AI 변경안을 적용하지 않았습니다." : L"프로젝트가 변경되어 오래된 AI 변경안을 적용하지 않았습니다.");
+    }
+}
 void tx(const std::string &type) {
     const auto issue = gameuisupport::actionIssue(state, type);
     if (!issue.empty()) { notice(wide(issue)); return; }
@@ -542,6 +570,7 @@ void applyPacket(Packet packet) {
         return;
     }
     if (connectionFailed || type == "closed") return;
+    if (type == "planPreview") { reviewAIPlan(msg); return; }
     if(type=="prefabPrompt"){auto issue=prefabui::prompt(mainWindow,instance,font,dpi,state,msg,[](Json request){channel.send(std::move(request));});if(!issue.empty())notice(issue);return;}
     if(type=="runtimeUIAck"){viewport->runtimeUIAck(msg);releaseKeys(!appActive||form);return;}
     if (type == "runtimePrepare") {
@@ -2024,7 +2053,8 @@ void handleCommand(int id, int notification) {
     case Plan: {
         auto text = utf8(contents(prompt));
         if (!text.empty()) {
-            channel.send({{"type", "plan"}, {"prompt", text}, {"selection", selected}});
+            const bool preview = state.value("settings", Json::object()).value("provider", std::string("local")) != "local";
+            channel.send({{"type", "plan"}, {"prompt", text}, {"selection", selected}, {"preview", preview}});
             notice(L"제작 지시를 처리하고 있습니다.");
         }
     } break;

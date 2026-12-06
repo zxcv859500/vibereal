@@ -20,6 +20,7 @@ func (d *desktop) load() error {
 	if err != nil {
 		return err
 	}
+	d.storedRevision = file.Revision
 	switch {
 	case file.Game != nil:
 		d.project = *file.Game
@@ -171,6 +172,18 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	if len(doc) > maxGameFileBytes {
 		return errors.New("프로젝트 파일은 32 MiB까지 지원합니다. 모델이나 레벨 수를 줄이세요.")
 	}
+	if len(d.document) != 0 {
+		current, err := d.app.readProject()
+		if err != nil && kind != "projectGenerationRestore" {
+			return fmt.Errorf("현재 저장된 프로젝트를 확인하지 못해 변경을 저장하지 않았습니다: %w", err)
+		}
+		if err == nil && current.Game == nil && current.Scene == nil && kind != "projectGenerationRestore" {
+			return errors.New("저장된 프로젝트가 없어 변경을 저장하지 않았습니다. 프로젝트를 다시 연 뒤 변경하세요.")
+		}
+		if err == nil && current.Revision != d.storedRevision {
+			return errors.New("다른 창에서 프로젝트가 변경되었습니다. 최신 프로젝트를 다시 연 뒤 변경하세요.")
+		}
+	}
 	scene, err := p.view(p.ActiveLevelID)
 	if err != nil {
 		return err
@@ -192,6 +205,10 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	}
 	if err = writeJSONFile(filepath.Join(d.app.dir, "project.json"), saved); err != nil {
 		return err
+	}
+	if d.pendingPlan != nil {
+		d.pendingPlan = nil
+		d.notice("프로젝트 변경이 저장되어 대기 중인 AI 변경안을 폐기했습니다.")
 	}
 	switch kind {
 	case "undo":
@@ -218,6 +235,7 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	}
 	d.document, d.project, d.scene = doc, p, current
 	d.projectRevision = saved.Revision
+	d.storedRevision = saved.Revision
 	if d.cancelUIPreview != nil {
 		d.cancelUIPreview()
 		d.cancelUIPreview = nil

@@ -22,6 +22,8 @@ type desktopInput struct {
 	Type string
 	SettingsChange
 	Backend, Path, Selection, Prompt, Template, Kind string
+	PlanToken                                        string `json:"planToken"`
+	Preview                                          bool   `json:"preview"`
 	AssetID                                          string `json:"assetId"`
 	GenerationID                                     string `json:"generationId"`
 	GenerationKind                                   string `json:"generationKind"`
@@ -102,6 +104,7 @@ type taskResult struct {
 	projectFunctions     *[]LogicFunction
 	gameUIEdits          *GameUIEditPatch
 	name                 string
+	preview              bool
 	portal               *Portal
 	visit                json.RawMessage
 	playTime             float64
@@ -127,6 +130,7 @@ type desktop struct {
 	project                 GameProject
 	document                json.RawMessage
 	projectRevision         string
+	storedRevision          string
 	releaseReceipt          *gameReleaseReceipt
 	saveReceipt             *projectSaveReceipt
 	saveSlotsSnapshot       *projectSaveSlotsSnapshot
@@ -146,6 +150,7 @@ type desktop struct {
 	visits                  map[string]json.RawMessage
 	visitHistories          map[string]desktopVisitHistory
 	pendingPortal           *desktopPortalCapture
+	pendingPlan             *desktopPlanPreview
 	held                    enginehost.Input
 	jumpBase                int64
 	interactBase            int64
@@ -629,6 +634,12 @@ func (d *desktop) finish(r taskResult) {
 			d.notice("편집 모드에서 변경을 다시 적용하세요.")
 			return
 		}
+		if r.kind == "plan" && r.preview {
+			if err := d.stagePlanPreview(r); err != nil {
+				d.notice(err.Error())
+			}
+			return
+		}
 		var err error
 		if r.kind == "levelCreate" {
 			var scene Scene
@@ -918,6 +929,10 @@ func (d *desktop) handle(op desktopInput) error {
 			return d.change(d.undo[len(d.undo)-1], "실행 취소", "undo")
 		}
 		return nil
+	case "applyPlan":
+		return d.applyPlanPreview(op)
+	case "discardPlan":
+		return d.discardPlanPreview(op)
 	case "redo":
 		if len(d.redo) > 0 {
 			return d.change(d.redo[len(d.redo)-1], "다시 실행", "redo")
@@ -932,6 +947,9 @@ func (d *desktop) handle(op desktopInput) error {
 	case "levelSelect", "levelDuplicate", "levelRename", "levelStart", "levelDelete", "projectRename", "portalSet", "portalClear":
 		return d.changeLevel(op)
 	case "plan":
+		if d.pendingPlan != nil {
+			return errors.New("먼저 열려 있는 AI 변경안을 적용하거나 폐기하세요.")
+		}
 		intent, matched, err := d.project.prefabCommand(op.Prompt, op.Selection)
 		if err != nil {
 			return err
