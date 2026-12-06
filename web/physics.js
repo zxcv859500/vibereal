@@ -491,6 +491,118 @@
     patchedNarrowphases.add(C.Narrowphase);
   }
 
+  const trimeshOverlapIndices=new WeakMap();
+  function triangleSurfaceKey(points) {
+    // Surface intersection is independent of winding and vertex order.
+    return points.map(point=>point.map(value=>Object.is(value,-0)?0:value).join(',')).sort().join(';');
+  }
+  function trimeshOverlapIndex(C,mesh) {
+    if(trimeshOverlapIndices.has(mesh))return trimeshOverlapIndices.get(mesh);
+    let root;
+    // Index every triangle so a flat or sparse mesh cannot disappear from a
+    // query when Cannon's contact octree omits one of its small bounds.
+    const vertices=[new C.Vec3(),new C.Vec3(),new C.Vec3()],triangles=[],seen=new Set();
+    for(let index=0;index<mesh.indices.length/3;index++){
+      mesh.getTriangleVertices(index,...vertices);const points=vertices.map(vertex=>vertex.toArray());
+      if(!nondegenerateTriangle(points))continue;
+      const key=triangleSurfaceKey(points);if(seen.has(key))continue;seen.add(key);
+      const lower=[0,1,2].map(axis=>Math.min(...points.map(point=>point[axis]))),upper=[0,1,2].map(axis=>Math.max(...points.map(point=>point[axis])));
+      const edgeA=points[1].map((value,axis)=>value-points[0][axis]),edgeB=points[2].map((value,axis)=>value-points[0][axis]);
+      const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],normalLength=Math.hypot(...normal);
+      triangles.push({index,lower,upper,center:lower.map((value,axis)=>(value+upper[axis])/2),points,normal:normal.map(value=>value/normalLength)});
+    }
+    const build=items=>{
+      const lower=[0,1,2].map(axis=>Math.min(...items.map(item=>item.lower[axis]))),upper=[0,1,2].map(axis=>Math.max(...items.map(item=>item.upper[axis])));
+      const surfaceAxis=items[0].normal,surfaceOrigin=items[0].points[0];let surfaceLower=Infinity,surfaceUpper=-Infinity,surfaceRadius=0;
+      for(const item of items)for(const point of item.points){
+        const delta=point.map((value,axis)=>value-surfaceOrigin[axis]),projection=delta[0]*surfaceAxis[0]+delta[1]*surfaceAxis[1]+delta[2]*surfaceAxis[2];
+        surfaceLower=Math.min(surfaceLower,projection);surfaceUpper=Math.max(surfaceUpper,projection);surfaceRadius=Math.max(surfaceRadius,Math.hypot(...delta));
+      }
+      const surface={axis:surfaceAxis,origin:surfaceOrigin,lower:surfaceLower,upper:surfaceUpper,radius:surfaceRadius};
+      if(items.length<=8)return {lower,upper,items,surface};
+      const axis=[0,1,2].reduce((best,value)=>upper[value]-lower[value]>upper[best]-lower[best]?value:best,0);
+      items.sort((a,b)=>a.center[axis]-b.center[axis]);const middle=items.length>>1;
+      return {lower,upper,left:build(items.slice(0,middle)),right:build(items.slice(middle)),surface};
+    };
+    root=triangles.length?build(triangles):null;trimeshOverlapIndices.set(mesh,root);return root;
+  }
+  function queryTrimeshOverlapIndex(node,lower,upper,result,planeAxis,planeLower,planeUpper) {
+    if(!node||[0,1,2].some(axis=>node.upper[axis]<lower[axis]||upper[axis]<node.lower[axis]))return;
+    // A triangle intersection must touch the source triangle's plane. Project
+    // the node's actual vertex slab onto that plane, with a radius correction
+    // for differing plane normals, so broad triangle AABBs cannot defeat pruning.
+    const surface=node.surface,cosine=Math.max(-1,Math.min(1,planeAxis[0]*surface.axis[0]+planeAxis[1]*surface.axis[1]+planeAxis[2]*surface.axis[2]));
+    const normalCross=[planeAxis[1]*surface.axis[2]-planeAxis[2]*surface.axis[1],planeAxis[2]*surface.axis[0]-planeAxis[0]*surface.axis[2],planeAxis[0]*surface.axis[1]-planeAxis[1]*surface.axis[0]];
+    const sine=Math.min(1,Math.hypot(...normalCross)),originProjection=planeAxis[0]*surface.origin[0]+planeAxis[1]*surface.origin[1]+planeAxis[2]*surface.origin[2];
+    const projectedLower=originProjection+(cosine<0?cosine*surface.upper:cosine*surface.lower)-sine*surface.radius;
+    const projectedUpper=originProjection+(cosine<0?cosine*surface.lower:cosine*surface.upper)+sine*surface.radius;
+    const magnitude=Math.max(1,...surface.origin.map(Math.abs),surface.radius,Math.abs(projectedLower),Math.abs(projectedUpper),Math.abs(planeLower),Math.abs(planeUpper));
+    const tolerance=1e-8+64*Number.EPSILON*magnitude;
+    if(projectedUpper<planeLower-tolerance||projectedLower>planeUpper+tolerance)return;
+    if(node.items){for(const item of node.items)if([0,1,2].every(axis=>item.upper[axis]>=lower[axis]&&upper[axis]>=item.lower[axis]))result.push(item.index);return;}
+    queryTrimeshOverlapIndex(node.left,lower,upper,result,planeAxis,planeLower,planeUpper);queryTrimeshOverlapIndex(node.right,lower,upper,result,planeAxis,planeLower,planeUpper);
+  }
+
+  function nondegenerateTriangle(points) {
+    const edgeA=[points[1][0]-points[0][0],points[1][1]-points[0][1],points[1][2]-points[0][2]],edgeB=[points[2][0]-points[0][0],points[2][1]-points[0][1],points[2][2]-points[0][2]];
+    const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]];
+    return Math.hypot(...normal)>=1e-18;
+  }
+
+  function trianglesOverlap(a,b) {
+    const subtract=(left,right)=>[left[0]-right[0],left[1]-right[1],left[2]-right[2]];
+    const cross=(left,right)=>[left[1]*right[2]-left[2]*right[1],left[2]*right[0]-left[0]*right[2],left[0]*right[1]-left[1]*right[0]];
+    const edgesA=[subtract(a[1],a[0]),subtract(a[2],a[1]),subtract(a[0],a[2])];
+    const edgesB=[subtract(b[1],b[0]),subtract(b[2],b[1]),subtract(b[0],b[2])];
+    const normalA=cross(edgesA[0],edgesA[1]),normalB=cross(edgesB[0],edgesB[1]);
+    if(Math.hypot(...normalA)<1e-18||Math.hypot(...normalB)<1e-18)return false;
+    const axes=[normalA,normalB];
+    for(const edgeA of edgesA){
+      axes.push(cross(edgeA,normalA),cross(edgeA,normalB));
+      for(const edgeB of edgesB)axes.push(cross(edgeA,edgeB));
+    }
+    for(const edgeB of edgesB)axes.push(cross(edgeB,normalA),cross(edgeB,normalB));
+    for(const source of axes){
+      const length=Math.hypot(...source);if(length<1e-18)continue;
+      const axis=source.map(value=>value/length),project=triangle=>triangle.map(point=>point[0]*axis[0]+point[1]*axis[1]+point[2]*axis[2]);
+      const pa=project(a),pb=project(b),minA=Math.min(...pa),maxA=Math.max(...pa),minB=Math.min(...pb),maxB=Math.max(...pb);
+      const magnitude=Math.max(1,...pa.map(Math.abs),...pb.map(Math.abs)),tolerance=1e-8+8*Number.EPSILON*magnitude;
+      if(maxA<minB-tolerance||maxB<minA-tolerance)return false;
+    }
+    return true;
+  }
+
+  function trimeshesOverlap(C,bodyA,indexA,bodyB,indexB) {
+    const meshA=bodyA.shapes[indexA],meshB=bodyB.shapes[indexB];
+    const pose=(body,index)=>{
+      const position=body.position.clone(),offset=new C.Vec3();body.quaternion.vmult(body.shapeOffsets[index],offset);position.vadd(offset,position);
+      const orientation=body.quaternion.mult(body.shapeOrientations[index]),inverse=new C.Quaternion();orientation.conjugate(inverse);
+      return {position,orientation,inverse};
+    };
+    const poseA=pose(bodyA,indexA),poseB=pose(bodyB,indexB),verticesA=[new C.Vec3(),new C.Vec3(),new C.Vec3()],verticesB=[new C.Vec3(),new C.Vec3(),new C.Vec3()];
+    const worldPoint=(point,source,target)=>{source.vmult(point,target);poseA.position.vadd(target,target);};
+    const toMeshB=(point,target)=>{point.vsub(poseB.position,target);poseB.inverse.vmult(target,target);};
+    const candidates=[],seenA=new Set(),triangleIndexB=trimeshOverlapIndex(C,meshB);if(!triangleIndexB)return false;
+    for(let triangleA=0;triangleA<meshA.indices.length/3;triangleA++){
+      meshA.getTriangleVertices(triangleA,...verticesA);
+      const sourcePoints=verticesA.map(vertex=>vertex.toArray());if(!nondegenerateTriangle(sourcePoints))continue;
+      const key=triangleSurfaceKey(sourcePoints);if(seenA.has(key))continue;seenA.add(key);
+      const localA=verticesA.map(vertex=>{const world=new C.Vec3();worldPoint(vertex,poseA.orientation,world);const local=new C.Vec3();toMeshB(world,local);return local.toArray();});
+      const edgeA=localA[1].map((value,axis)=>value-localA[0][axis]),edgeB=localA[2].map((value,axis)=>value-localA[0][axis]);
+      const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],normalLength=Math.hypot(...normal);
+      if(normalLength<1e-18)continue;
+      const planeAxis=normal.map(value=>value/normalLength),planeProjections=localA.map(point=>point[0]*planeAxis[0]+point[1]*planeAxis[1]+point[2]*planeAxis[2]);
+      const points=localA.flat(),magnitude=Math.max(1,...points.map(Math.abs)),padding=1e-8+8*Number.EPSILON*magnitude;
+      const lower=[0,1,2].map(axis=>Math.min(localA[0][axis],localA[1][axis],localA[2][axis])-padding),upper=[0,1,2].map(axis=>Math.max(localA[0][axis],localA[1][axis],localA[2][axis])+padding);
+      candidates.length=0;queryTrimeshOverlapIndex(triangleIndexB,lower,upper,candidates,planeAxis,Math.min(...planeProjections),Math.max(...planeProjections));
+      for(const triangleB of candidates){
+        meshB.getTriangleVertices(triangleB,...verticesB);
+        if(trianglesOverlap(localA,verticesB.map(vertex=>vertex.toArray())))return true;
+      }
+    }
+    return false;
+  }
+
   class World {
     constructor({gravity=9.81, extent=null}={}) {
       const C = window.CANNON;
@@ -716,6 +828,8 @@
          (first.collisionFilterGroup&second.collisionFilterMask)===0||
          (second.collisionFilterGroup&first.collisionFilterMask)===0)return false;
       if(first.position.distanceTo(second.position)>first.boundingRadius+second.boundingRadius)return false;
+      for(let i=0;i<first.shapes.length;i++)if(first.shapes[i].type===this.C.Shape.types.TRIMESH)
+        for(let j=0;j<second.shapes.length;j++)if(second.shapes[j].type===this.C.Shape.types.TRIMESH&&trimeshesOverlap(this.C,first,i,second,j))return true;
       if(!s.overlapNarrowphase)s.overlapNarrowphase=new this.C.Narrowphase(this.raw);
       try{
         s.overlapNarrowphase.getContacts([first],[second],this.raw,s.overlapContacts,[],s.overlapFriction,[]);

@@ -188,3 +188,77 @@ test('static mesh checkpoint cooks the same source model in a fresh physics worl
   for(const field of ['position','velocity','angularVelocity'])box[field].toArray().forEach((value,index)=>assert.ok(Math.abs(value-restoredBox[field].toArray()[index])<1e-7,`box ${field}[${index}] differs after restore`));
   restored.dispose();sourceWorld.dispose();
 });
+
+test('static mesh overlaps use triangle intersections across coplanar and transformed meshes',()=>{
+  const world=new World({gravity:0});
+  const horizontal={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{
+    vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]
+  }};
+  const base=world.add(horizontal,at(0,3),half),coplanar=world.add(horizontal,at(0,3),half),crossing=world.add(horizontal,at(0,3),half),separate=world.add(horizontal,at(3,3),half);
+  const lower=world.add({...horizontal,mesh:{vertices:[-1,0,-1,1,0,-1,-1,0,1],indices:[0,1,2]}},at(8,3),half);
+  const upper=world.add({...horizontal,mesh:{vertices:[-1,0,-1,1,0,1,.6,0,.6,1,0,.6,.6,0,1],indices:[2,3,4]}},at(8,3),half);
+  const laterTriangle={vertices:[-.9,0,-.9,-.8,0,-.9,-.9,0,-.8,.5,0,.5,.9,0,.5,.5,0,.9,-1,0,-1,1,0,1],indices:[0,1,2,3,4,5]};
+  const laterA=world.add({...horizontal,mesh:laterTriangle},at(12,3),half),laterB=world.add({...horizontal,mesh:{...laterTriangle,indices:[3,4,5]}},at(12,3),half);
+  crossing.quaternion.setFromAxisAngle(new window.CANNON.Vec3(1,0,0),Math.PI/2);crossing.aabbNeedsUpdate=true;
+  const bodies=[base,coplanar,crossing,separate,lower,upper,laterA,laterB];
+  const before={positions:bodies.map(body=>body.position.toArray()),rotations:bodies.map(body=>body.quaternion.toArray()),
+    contacts:world.raw.contacts.slice(),friction:world.raw.frictionEquations.slice(),broadphaseDirty:world.raw.broadphase.dirty,bodies:world.raw.bodies.slice()};
+  assert.equal(world.overlaps(base,coplanar),true,'coplanar triangle surfaces intersect');
+  assert.equal(world.overlaps(base,crossing),true,'rotated triangle surfaces intersect in world space');
+  assert.equal(world.overlaps(crossing,base),true,'the mesh surface query is independent of argument order');
+  assert.equal(world.overlaps(base,separate),false,'separated surfaces do not overlap');
+  assert.equal(world.overlaps(lower,upper),false,'overlapping triangle bounds do not count as a surface intersection');
+  assert.equal(world.overlaps(laterA,laterB),true,'a later source triangle remains queryable after earlier nonmatching bounds');
+  assert.deepEqual(bodies.map(body=>body.position.toArray()),before.positions);
+  assert.deepEqual(bodies.map(body=>body.quaternion.toArray()),before.rotations);
+  assert.deepEqual(world.raw.contacts,before.contacts);assert.deepEqual(world.raw.frictionEquations,before.friction);
+  assert.deepEqual(world.raw.bodies,before.bodies);assert.equal(world.raw.broadphase.dirty,before.broadphaseDirty);
+  world.dispose();
+});
+
+test('static mesh overlaps skip accepted degenerate faces before BVH candidate work',()=>{
+  const world=new World({gravity:0}),mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{
+    vertices:[-1,-1,-1,1,1,1,0,0,0],indices:Array(8192*3).fill(0)
+  }};
+  const first=world.add(mesh,at(0,3),half),second=world.add(mesh,at(0,3),half),started=performance.now();
+  assert.equal(world.overlaps(first,second),false);
+  assert.ok(performance.now()-started<2000,'8192 degenerate faces must not stall the synchronous query');
+  world.dispose();
+});
+
+test('static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work',()=>{
+  const world=new World({gravity:0}),indices=[];
+  for(let i=0;i<8192;i++)indices.push(...(i%2?[2,1,0]:[0,1,2]));
+  const mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{
+    vertices:[-1,-1,1,1,-1,-1,-1,1,-1],indices
+  }};
+  const first=world.add(mesh,at(0,3),half),second=world.add(mesh,at(.1,3.1,.1),half),started=performance.now();
+  assert.equal(world.overlaps(first,second),false,'parallel repeated surfaces remain separated');
+  assert.ok(performance.now()-started<2000,'8192 repeated nondegenerate faces must not trigger a quadratic synchronous query');
+  world.dispose();
+});
+
+test('static mesh overlaps prune separated unique faces whose AABBs all overlap',()=>{
+  const world=new World({gravity:0}),vertices=[],indices=[];
+  const centers=[[-1,-1,1],[1,-1,-1],[-1,1,-1]];
+  for(const [cx,cy,cz] of centers)for(let i=0;i<64;i++){
+    const x=(i%8-3.5)*.001,y=(Math.floor(i/8)-3.5)*.001;
+    vertices.push(cx+x,cy+y,cz-x-y);
+  }
+  for(let i=0;i<8192;i++)indices.push(i%64,64+(Math.floor(i/64)%64),128+Math.floor(i/4096));
+  const spec={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{vertices,indices}};
+  const first=world.add(spec,at(0,3),half),second=world.add(spec,at(.1,3.1,.1),half),started=performance.now();
+  assert.equal(world.overlaps(first,second),false,'parallel unique surfaces remain separated despite overlapping triangle bounds');
+  assert.ok(performance.now()-started<2000,'8192 unique nondegenerate faces must be pruned by their separating planes');
+  world.dispose();
+});
+
+test('static mesh overlaps retain near-parallel surfaces that share a contact line',()=>{
+  const world=new World({gravity:0}),half={x:10,y:10,z:.025},matrix=[1000,0,0,0,0,1,0,0,0,0,.001,0,0,0,0,1];
+  const base={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[20,20,.05]};
+  const first=world.addAffine({...base,mesh:{vertices:[-1,-1,-1,1,-1,1,0,1,0],indices:[0,1,2]}},at(0,3),half,matrix);
+  const second=world.addAffine({...base,mesh:{vertices:[-1,-1,0,1,-1,0,0,1,0],indices:[0,1,2]}},at(0,3),half,matrix);
+  assert.equal(world.overlaps(first,second),true,'planes z=2.5e-9*x and z=0 share a real contact line');
+  assert.equal(world.overlaps(second,first),true,'near-parallel contact detection is symmetric');
+  world.dispose();
+});

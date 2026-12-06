@@ -233,11 +233,20 @@ func TestVersionTenShapeOverlapRunsThroughCompiledGoja(t *testing.T) {
 			Size: Vector3{1, 1, 1}, Offset: Vector3{}, CollisionGroup: &group, CollisionMask: &mask,
 		}}
 	}
+	meshCollider := func() *Components {
+		return &Components{Collider: &ColliderComponent{
+			Kind: "static", Shape: "mesh", Mass: 1, Friction: .5, Bounce: 0, Size: Vector3{1, 1, 1}, Offset: Vector3{},
+		}}
+	}
+	horizontalMesh := &Mesh{Name: "Horizontal", Vertices: []float64{-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1}, Indices: []int{0, 2, 1, 0, 3, 2}}
+	verticalMesh := &Mesh{Name: "Vertical", Vertices: []float64{0, -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1}, Indices: []int{0, 2, 1, 0, 3, 2}}
 	scene.Objects = []Object{
 		{ID: "first", Name: "First", Type: "entity", X: 0, Y: 3, Scale: 1, Components: collider(2, 4)},
 		{ID: "touching", Name: "Touching", Type: "entity", X: .75, Y: 3, Scale: 1, Components: collider(4, 2, "sphere")},
 		{ID: "separate", Name: "Separate", Type: "entity", X: 4, Y: 3, Scale: 1, Components: collider(4, 2)},
 		{ID: "filtered", Name: "Filtered", Type: "entity", X: 0, Y: 3, Scale: 1, Components: collider(8, 2)},
+		{ID: "mesh-horizontal", Name: "Horizontal surface", Type: "entity", X: 8, Y: 3, Scale: 1, Model: horizontalMesh, Components: meshCollider()},
+		{ID: "mesh-vertical", Name: "Vertical surface", Type: "entity", X: 8, Y: 3, Scale: 1, Model: verticalMesh, Components: meshCollider()},
 	}
 	query := func(first, second string) json.RawMessage {
 		value, err := json.Marshal(fields{"kind": "operation", "op": "overlaps", "args": []any{
@@ -255,12 +264,14 @@ func TestVersionTenShapeOverlapRunsThroughCompiledGoja(t *testing.T) {
 			{ID: "separate", Name: "Separate", Scope: "level", Type: "boolean", Initial: json.RawMessage(`true`)},
 			{ID: "filtered", Name: "Filtered", Scope: "level", Type: "boolean", Initial: json.RawMessage(`true`)},
 			{ID: "self", Name: "Self", Scope: "level", Type: "boolean", Initial: json.RawMessage(`false`)},
+			{ID: "mesh", Name: "Mesh surfaces intersect", Scope: "level", Type: "boolean", Initial: json.RawMessage(`false`)},
 		},
 		Rules: []LogicRule{{ID: "query", Name: "Query", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{
 			{Type: "set", Variable: "level:touching", Value: query("first", "touching")},
 			{Type: "set", Variable: "level:separate", Value: query("first", "separate")},
 			{Type: "set", Variable: "level:filtered", Value: query("first", "filtered")},
 			{Type: "set", Variable: "level:self", Value: query("first", "first")},
+			{Type: "set", Variable: "level:mesh", Value: query("mesh-horizontal", "mesh-vertical")},
 		}, Once: false}},
 	}
 	raw := contentProjectBytes(t, project)
@@ -287,7 +298,7 @@ func TestVersionTenShapeOverlapRunsThroughCompiledGoja(t *testing.T) {
 	if err := json.Unmarshal([]byte(encoded), &values); err != nil {
 		t.Fatal("decode overlap results:", err)
 	}
-	for key, want := range map[string]bool{"level:touching": true, "level:separate": false, "level:filtered": false, "level:self": true} {
+	for key, want := range map[string]bool{"level:touching": true, "level:separate": false, "level:filtered": false, "level:self": true, "level:mesh": true} {
 		if values[key] != want {
 			t.Errorf("overlaps result %s = %v, want %v", key, values[key], want)
 		}

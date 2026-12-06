@@ -353,7 +353,7 @@ func editFormatForProject(provider, prompt string, projectVersion int, prefabs .
 	if projectVersion >= 13 {
 		instruction += `
 프로젝트 형식 13 이상에서는 행동 형식 8의 복합 변수·함수에 이어 행동 형식 9의 stateMachines를 사용할 수 있습니다. 각 state machine은 string 타입 LogicVariable 하나에 연결하고, 변수 options와 initial은 자식이 없는 leaf state ID 전체 및 initial leaf ID와 정확히 일치시킵니다. 상태는 parentId로 최대 8단계 계층을 만들며 최상위 상태의 parentId는 빈 문자열입니다. 모든 상태에 onEnter/onExit 배열을 쓰고 비어 있으면 []를 넣습니다. 전이는 from 상태 또는 그 하위 활성 leaf에서 event가 맞고 모든 conditions가 참일 때만 적용됩니다. 우선순위가 높은 전이를 먼저 평가하며 동점은 작성 순서입니다. to는 leaf state여야 하고 전이 순서는 exit actions, transition actions, 상태 변수 변경, enter actions입니다. machine/state/transition ID는 영문·숫자·밑줄·하이픈 1~16자입니다. composite 값은 typeSchema descriptor v1, 함수 인자·지역값·복합 반환에는 기존 행동 8 규칙을 적용합니다.
-프로젝트 형식 13 이상에서는 행동 형식 10의 overlaps(actorA, actorB)가 두 활성 물리 본체의 실제 box/sphere 형상 겹침을 참/거짓으로 돌려줍니다. 이 질의를 쓰면 logic.version을 10으로 올리고 stateMachines 배열을 보존하세요. 충돌 group/mask가 양쪽에서 허용되지 않으면 false이며, inactive·분리된 액터도 false입니다. 새 충돌체를 만들거나 월드를 변경하지 않습니다.
+프로젝트 형식 13 이상에서는 행동 형식 10의 overlaps(actorA, actorB)가 두 활성 물리 본체의 실제 형상 겹침을 참/거짓으로 돌려줍니다. box·sphere·capsule과 static mesh를 지원하며, 메시 쌍은 삼각형 표면 교차를 검사합니다. 이 질의를 쓰면 logic.version을 10으로 올리고 stateMachines 배열을 보존하세요. 충돌 group/mask가 양쪽에서 허용되지 않으면 false이며, inactive·분리된 액터도 false입니다. 새 충돌체를 만들거나 월드를 변경하지 않습니다.
 프로젝트 형식 13 이상에서는 행동 형식 8의 레벨 함수와 공용 함수가 array/map/record 인자·지역값·반환값을 지원합니다. 복합 인자와 지역값은 typeSchema에 descriptor v1을 꼭 넣고, 지역값 initial은 그 descriptor와 일치시킵니다. 복합 반환은 returnType과 returnSchema를 함께 씁니다. 함수 본문 parameter/local/return 값과 호출 arguments/result destination의 타입 및 전체 descriptor가 정확히 같아야 합니다. nested array/map/record/actor는 items/values/fields로 기술하고 actor reference 초기값은 null로 둡니다. 복합 시그니처가 없으면 scalar 타입에 typeSchema/returnSchema를 추가하지 마세요.
 `
 	}
