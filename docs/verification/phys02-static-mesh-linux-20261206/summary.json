@@ -20,7 +20,7 @@
   },
   "implementation": {
     "authoring": "Component colliders accept shape mesh only for static generic entities that have an inline model or project asset. Go and JavaScript validators, component catalog, runtime model lookup, manual, behavior contract and progress documents are updated. Legacy actor body shapes and trigger shapes do not gain mesh.",
-    "geometry": "Model bounds are normalized to authored full size, centered, offset through the existing collider transform, then cooked to Cannon Trimesh with bounded source geometry (4,096 vertices and 8,192 triangles). Full object/parent affine transforms are applied.",
+    "geometry": "Model bounds are normalized to authored full size on axes with nonzero extent; collapsed axes remain flat and size does not invent thickness. The mesh is centered, offset through the existing collider transform, then cooked to Cannon Trimesh with bounded source geometry (4,096 vertices and 8,192 triangles). Full object/parent affine transforms are applied.",
     "narrowphase": "Sphere contacts use Cannon sphereTrimesh. Box and other convex contacts use Trimesh octree candidate triangles and cached, outward-wound 0.02-unit triangular prisms through Narrowphase dispatch keys 260 and 272. This also enables convex trigger-volume overlap.",
     "checkpoint": "Trimesh vertices, indices, normals, edges, scale and bounded octree state are included in source authority. Fresh-world restoration cooks the source mesh again. Tests cover sphere and box contacts, checkpoint restoration, octree tamper rejection, inline/asset lookup and affine vertices."
   },
@@ -28,13 +28,13 @@
     {
       "command": "npm test",
       "result": "PASS 559/559; 0 failed, 0 skipped.",
-      "duration_ms": 10311.818,
+      "duration_ms": 9711.294,
       "log": "node-full.log"
     },
     {
       "command": "node --test tests/physics.test.cjs tests/physics-lifecycle.test.cjs tests/runtime_behavior_format.test.cjs tests/simulation_lifecycle.test.cjs",
       "result": "PASS 66/66; includes box/mesh contact and trigger overlap.",
-      "duration_ms": 778.21,
+      "duration_ms": 1046.442,
       "log": "node-targeted.log"
     },
     {
@@ -75,18 +75,18 @@
     "logs": [
       {
         "path": "node-full.log",
-        "bytes": 62885,
-        "sha256": "e5c662f494e80cada9d9a2345fc5d11f605235fe67f0f376938e3bdadea529dd"
+        "bytes": 62887,
+        "sha256": "5b7024aa117055e73a30a1a156f3602d41f526b23fcd12b8d1a733f4505b3bd8"
       },
       {
         "path": "node-targeted.log",
-        "bytes": 7300,
-        "sha256": "548fc93d41f53c57d3ab376dbba3e620d4d3b48861e5dfbf31bc5d61bc99d8f1"
+        "bytes": 7311,
+        "sha256": "6256293822188148865d52173638ee82f388509a6269af47518963029af33a66"
       },
       {
         "path": "go-focused.log",
         "bytes": 51,
-        "sha256": "6047694cc5d644043361696d67918321bb36a01843f4012e7734d18b32aa93d6"
+        "sha256": "db2c2031d99d56a9614d1eeb25d62850599ad8f3d9fa0daa630a1d39e9a795f9"
       },
       {
         "path": "go-vet.log",
@@ -108,6 +108,7 @@
         "bytes": 61,
         "sha256": "c72dbfe408f0ee474fae5ce0c3087d4809d79d4225ffdfc2fd6068955818a1fc"
       }
-    ]
+    ],
+    "source_sha256_file_sha256": "1b3a62a5b883bb764784dec185d109c94f72c37b5fb14e54ca5cd17fce87d96c"
   }
 }

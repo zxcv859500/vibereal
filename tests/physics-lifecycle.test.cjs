@@ -135,6 +135,8 @@ test('static model mesh colliders generate Cannon contacts and remain source-gua
     if(w.raw.contacts.some(c=>c.bi===ground&&c.bj===box||c.bi===box&&c.bj===ground))boxContactSteps++;
   }
   assert.ok(ground.shapes[0] instanceof C.Trimesh);
+  const cookedY=Array.from(ground.shapes[0].vertices).filter((_,index)=>index%3===1);
+  assert.equal(Math.max(...cookedY)-Math.min(...cookedY),0,'a planar source axis stays flat; authored size does not invent thickness');
   assert.ok(contactSteps>0,'sphere generated real Cannon contacts with the imported mesh');
   assert.ok(Math.abs(ball.position.y-.75)<.06,'sphere settles on the top side of the mesh');
   assert.ok(boxContactSteps>0,'box generated real Cannon contacts with the imported mesh');
