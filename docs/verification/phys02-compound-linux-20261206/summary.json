@@ -85,5 +85,33 @@
     "GPU rendering, supported-device acceptance and renderless collider/trigger viewport gizmos were not tested or implemented in this work unit.",
     "Mesh-to-mesh overlaps remain unsupported.",
     "Local Linux verification did not run or publish GitHub Actions/status checks and used no local Mac files."
-  ]
+  ],
+  "pull_request": {
+    "number": 19,
+    "url": "https://github.com/zxcv859500/vibereal/pull/19",
+    "final_reviewed_head": "5363f5b4b43f5ce2bab33f9d7fce80d17ac780ed",
+    "merge_commit": "cd6afd703e0e340bab9ac880427bf25da17a25df",
+    "merged": true,
+    "review_rounds": [
+      {
+        "head": "bdbebd26f14d3f88d697c4183a211809d196deab",
+        "comment_id": 7465193795,
+        "finding": "P2: four native property/expression/timeline harnesses still expected component catalog v9.",
+        "resolution": "Updated all four assertions to v10 and added Linux source-contract guards."
+      },
+      {
+        "head": "c61d07a7eb3e091efd7d938b392858f555e3c75f",
+        "comment_id": 7465261577,
+        "finding": "P3: Windows prefab test docstring said catalog9 while its fixture assertion required catalog10.",
+        "resolution": "Updated the test docstring and reran Python AST and Go targeted checks."
+      },
+      {
+        "head": "5363f5b4b43f5ce2bab33f9d7fce80d17ac780ed",
+        "comment_id": 7465282764,
+        "result": "Independent re-review found no remaining actionable findings."
+      }
+    ],
+    "workflow_runs_for_final_head": [],
+    "combined_status_checks_for_final_head": []
+  }
 }
