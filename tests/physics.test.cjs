@@ -225,3 +225,15 @@ test('static mesh overlaps skip accepted degenerate faces before BVH candidate w
   assert.ok(performance.now()-started<2000,'8192 degenerate faces must not stall the synchronous query');
   world.dispose();
 });
+
+test('static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work',()=>{
+  const world=new World({gravity:0}),indices=[];
+  for(let i=0;i<8192;i++)indices.push(...(i%2?[2,1,0]:[0,1,2]));
+  const mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{
+    vertices:[-1,-1,1,1,-1,-1,-1,1,-1],indices
+  }};
+  const first=world.add(mesh,at(0,3),half),second=world.add(mesh,at(.1,3.1,.1),half),started=performance.now();
+  assert.equal(world.overlaps(first,second),false,'parallel repeated surfaces remain separated');
+  assert.ok(performance.now()-started<2000,'8192 repeated nondegenerate faces must not trigger a quadratic synchronous query');
+  world.dispose();
+});
