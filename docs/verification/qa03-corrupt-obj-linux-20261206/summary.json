@@ -1,0 +1,49 @@
+{
+  "date_utc": "2026-12-06",
+  "milestone": "QA-03 malformed OBJ rejection at the enginechild Goja job boundary",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head_before_evidence_commit": "0b161dec4aee2ee2eca120eb9f1510f94a822abf",
+    "working_tree_dirty": true,
+    "test_file": "internal/enginechild/obj_job_test.go",
+    "test_file_sha256": "058ee7de5700d4c1409754d19b76f7c0c51482fb8a3f68789e6248baa90c1e6b"
+  },
+  "environment": "Linux x86_64, go1.26.11",
+  "coverage": {
+    "valid_control": "A valid triangle OBJ returns a JSON mesh with indices.",
+    "rejected_inputs": [
+      "empty file",
+      "NaN vertex coordinate",
+      "face referencing a missing vertex",
+      "unsupported line primitive",
+      "file exceeding the 2 MiB OBJ import limit"
+    ],
+    "boundary": "Calls the enginechild Goja runJob OBJ handler against the bundled web importer; this does not launch a separate process or exercise IPC."
+  },
+  "verification": [
+    {
+      "mode": "normal, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_CORRUPT_OBJ=1 go test ./internal/enginechild -run '^TestOBJJobRejectsDamagedAssetFiles$' -count=1 -v",
+      "result": "PASS (valid control and all five malformed cases)",
+      "package_elapsed_seconds": 0.997
+    },
+    {
+      "mode": "race, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_CORRUPT_OBJ=1 go test -race ./internal/enginechild -run '^TestOBJJobRejectsDamagedAssetFiles$' -count=1 -v",
+      "result": "PASS (valid control and all five malformed cases)",
+      "package_elapsed_seconds": 10.260
+    },
+    {
+      "mode": "default regression path",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/enginechild -run '^TestOBJJobRejectsDamagedAssetFiles$' -count=1 -v",
+      "result": "PASS (test skipped as designed)",
+      "package_elapsed_seconds": 0.003
+    }
+  ],
+  "limitations": [
+    "This checks text OBJ rejection at the enginechild Goja job handler. It does not exercise desktop-to-child IPC, stored-project repair, native GUI, GPU/device-loss, or target-platform filesystems/devices.",
+    "This is a focused Linux import validation, not a soak test; QA-03 remains in progress."
+  ],
+  "independent_review": false
+}
