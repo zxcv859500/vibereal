@@ -2,7 +2,7 @@
 
 The helper is uniquely copied, every window's process image is checked by the
 controller, and only generated in-memory state is used. --state supplies a
-catalog9 baseline recorded from the host; no supplied project is edited.
+catalog10 baseline recorded from the host; no supplied project is edited.
 """
 import argparse
 import copy

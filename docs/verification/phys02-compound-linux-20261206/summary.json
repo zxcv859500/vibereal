@@ -34,7 +34,7 @@
       "status": "passed",
       "result": "all 6 targeted tests passed",
       "log": "go-targeted.log",
-      "log_sha256": "5199cb88277fc2818e3be37ee1a679a3cf437c1368408ecf56f1162e03fb68ab"
+      "log_sha256": "63ae987118bdaccc6fc64492ff4dc39115aa05dfd69803d6035e53aa32d475c2"
     },
     {
       "command": "go vet ./internal/studio",
@@ -60,7 +60,7 @@
       "command": "node --check for changed JavaScript; Python AST parse for changed cross-platform test sources; gofmt -d for changed Go sources; git diff --check",
       "status": "passed",
       "log": "syntax-and-diff.log",
-      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "log_sha256": "8c46fd7728654644d5a30b32d71367e5fd37050cbd4dd59c8cf54e655ebe6d68"
     }
   ],
   "source_sha256": {
@@ -77,7 +77,8 @@
     "tests/native_properties_windows.cpp": "ae3d855f80b6b54668f82cfdff6f1d7b457afa18a80715d559d9fa6026df4b44",
     "tests/native_expression_windows.cpp": "97172333f0e99c2bef246fad4792c2039a4fbc4b6bc07ffb9668fe10ab050442",
     "tests/native_timeline_windows.cpp": "562989fae49532dce3e6459d1f767fb7e4d66340f945fbb4ea22567da31d781c",
-    "tests/native_timeline_macos.m": "143b1e0818bde5494703166a7594c9cc6f92cfae2dd739d45a907e79668aa6a5"
+    "tests/native_timeline_macos.m": "143b1e0818bde5494703166a7594c9cc6f92cfae2dd739d45a907e79668aa6a5",
+    "tests/native_prefab_windows.py": "3e8f60ef00bc9209221e20ef9cbc9f4823ef09a9a0ed2476f796043f10587ff5"
   },
   "platform_limits": [
     "macOS AppKit form and Windows Win32 form were checked through Linux source-contract tests only; native builds and GUI acceptance require their platform toolchains.",
