@@ -46,13 +46,13 @@ CORE-02A의 Linux 구현은 여덟 내장 actor 각각에 render shape, 실제 c
 
 선택한 legacy actor는 명시적 `convertActor` 명령으로 개별 변환한다. host transaction은 ID·이름·좌표·회전·크기·부모·색·모델·에셋·포탈을 유지하고 강체값은 `collider`, controller·수집·위험·출구 의미는 해당 built-in component로 옮긴 뒤 project format 17로 저장한다. undo/redo를 지원하며 prefab instance member는 연결 해제 뒤 변환하도록 거절한다. Go normal/race 표적 검사, `go vet`, Node 523/523과 legacy/generic runtime parity가 통과했다. [최신 CORE-02A 검증·해시·한계](verification/core02a-full-profile-conversion-linux-20261206/summary.json).
 
-이 Linux 검증은 AppKit/Win32 native build, 메뉴 실제 조작, GPU 및 packaged app 수용을 완료 처리하지 않는다. 이 환경에 Xcode/AppKit과 Windows GUI toolchain이 없으므로 실제 macOS/Windows build·GUI/GPU 인수가 남아 있다. CORE-02C는 세 built-in mode의 v1 정책을 고정하고 legacy와 versioned 저장의 parity를 검사했다. 제품 내 goal/time 편집, v1 선택, AI/native catalog 연결은 source 수준으로 이어져 있으며 preset 정책 편집과 OS별 실제 조작은 CORE-02D 인수에 남는다.
+이 Linux 검증은 AppKit/Win32 native build, 메뉴 실제 조작, GPU 및 packaged app 수용을 완료 처리하지 않는다. 이 환경에 Xcode/AppKit과 Windows GUI toolchain이 없으므로 실제 macOS/Windows build·GUI/GPU 인수가 남아 있다. CORE-02C는 세 built-in mode의 v1 정책을 고정하고 legacy와 versioned 저장의 parity를 검사했다. 기존 제품에는 goal/time 편집과 v1 선택 surface가 있고 AI/native catalog도 source 수준으로 연결됐다. CORE-02D는 이 입력의 host persistence handoff를 Linux에서 검사했으며 실제 OS 조작은 아직 인수하지 않았다. 메뉴 실제 조작, GPU 및 packaged app 수용을 완료 처리하지 않는다. 이 환경에 Xcode/AppKit과 Windows GUI toolchain이 없으므로 실제 macOS/Windows build·GUI/GPU 인수가 남아 있다. CORE-02C는 세 built-in mode의 v1 정책을 고정하고 legacy와 versioned 저장의 parity를 검사했다. 제품 내 goal/time 편집, v1 선택, AI/native catalog 연결은 source 수준으로 이어져 있으며 preset 정책 편집과 OS별 실제 조작은 CORE-02D 인수에 남는다.
 
 ### CORE-02B gameplay role adapter 진척
 
 `components.gameplay.role`은 `collectible`, `hazard`, `exit`만 받으며 프로젝트 형식 17에 저장한다. Go와 JavaScript validation·mode 목표/출구 계산·시뮬레이션·체크포인트·교차 레벨 및 prefab portal 검증·브라우저 편집/자연어 명령에서 generic entity 역할을 처리한다. Go project promotion은 역할 데이터가 있으면 format 17과 빈 `componentTypes` 배열을 만든다. AI와 Mac/Windows native forms는 shared component catalog를 사용하고, native forms는 format 17에서만 역할 편집을 보여 준다. legacy actor ID와 JSON은 바꾸지 않았다. Linux에서 Node 521/521, Go 표적 normal/race, `go vet`가 통과했다. [CORE-02B 증거](verification/core02b-gameplay-roles-linux-20261206/summary.json).
 
-CORE-02B는 기존 `collect`·`race`·`survive`의 내장 동작을 generic 역할에도 연결한 단계다. 새로운 사용자 정의 이벤트나 행동 권한은 추가하지 않았다. CORE-02C는 preset version 1을 추가했으며 CORE-02D 제작 인수와 Xcode/AppKit·Win32 빌드, GUI/GPU 인수는 남아 있다.
+CORE-02B는 기존 `collect`·`race`·`survive`의 내장 동작을 generic 역할에도 연결한 단계다. 새로운 사용자 정의 이벤트나 행동 권한은 추가하지 않았다. CORE-02C는 preset version 1을 추가했고 CORE-02D는 browser/native/AI mode handoff persistence를 Linux에서 검사했다. Xcode/AppKit·Win32 빌드, GUI/GPU 인수는 남아 있다.·`race`·`survive`의 내장 동작을 generic 역할에도 연결한 단계다. 새로운 사용자 정의 이벤트나 행동 권한은 추가하지 않았다. CORE-02C는 preset version 1을 추가했으며 CORE-02D 제작 인수와 Xcode/AppKit·Win32 빌드, GUI/GPU 인수는 남아 있다.
 
 ### CORE-02C versioned mode preset 진척
 
@@ -61,6 +61,12 @@ CORE-02B는 기존 `collect`·`race`·`survive`의 내장 동작을 generic 역�
 collect v1은 카운트다운이 없고 목표 수집 뒤 출구가 승리시킨다. race v1은 카운트다운이 있고 출구 도착은 승리, 시간 종료는 패배다. survive v1은 카운트다운이 있고 위험물이 장면 속도의 0.46배(0.45~2.0 clamp)로 추적하며 접촉 시 패배, 시간 종료 시 승리한다. survive의 일반 출구는 자동 승리를 만들지 않지만 연결된 portal은 레벨 이동 경로로 동작한다. 해당 정책은 브라우저 runtime과 timer/portal 표시가 사용한다. format 13은 장면 형식 변경이며 프로젝트 본문 형식 17에 새로운 필드를 추가하지 않는다. savegame content fingerprint는 scene version 13을 허용한다.
 
 Linux에서 legacy↔v1 골든 parity와 format13 savegame projection을 검사한다. [CORE-02C 검증 요약](verification/core02c-mode-presets-linux-20261206/summary.json)은 전체 Node/Go/vet/race 실행, 현재 native template에 필요한 리소스가 빠져 생긴 artifact-bound test 제한, 실제 플랫폼 인수 범위를 기록한다. 새 Mac/Windows 템플릿 리소스 재생성과 실제 AppKit/Win32 build·GUI/GPU 인수는 해당 OS에서 해야 한다.
+
+### CORE-02D mode authoring source handoff 진척
+
+웹 editor와 Mac/Windows native project inspector가 built-in mode, 수집 목표, 제한 시간을 편집한다. browser mode field는 새 built-in 선택 때 v1을 쓰고 custom에서 제거한다. Mac `Studio.m`과 Windows `main.cpp`는 mode/goal/seconds를 project edit로 보내며 Go host가 동일 transaction으로 preset version과 scene format13을 기록한다. AI patch도 같은 rules helper를 거치고, legacy rules의 timer-only update는 versionless JSON을 그대로 보존한다. 새 user-defined policy schema는 이 작업에서 추가하지 않는다.
+
+Linux Go 표적/ race 테스트에서 native project edit를 저장·재열기하고 custom 전환이 preset field를 제거하며 AI mode patch가 v1을 기록하는 경로를 확인했다. 실제 Xcode/AppKit/Win32 native build·메뉴 조작·GPU/device acceptance는 해당 OS가 필요하다. [CORE-02D 근거](verification/core02d-mode-authoring-linux-20261206/summary.json).
 
 각 단계에서 이전 프로젝트의 open/save 왕복과 현재 내보내기 제한을 회귀한다. 프로필이나 component 값을 단순히 새 필드에 복사한 결과는 동작 일반화로 보지 않는다. AppKit/Win32 실제 GUI와 GPU/package 인수는 Linux 검증과 별도로 처리한다.
 

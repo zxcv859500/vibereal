@@ -1,5 +1,9 @@
 # 코드 리뷰 기록
 
+## CORE-02D mode authoring host handoff · 2026년 12월 6일
+
+Mac `Studio.m`과 Windows `main.cpp`의 project inspector mode/goal/seconds fields, browser `editor.js` mode change, AI patch, Go `desktop.editObject`/`rulesForMode`를 따라갔다. native `project` operation은 current name/theme을 유지한 host save transaction으로 format13·preset v1을 commit하며, `custom` 전환에서 version field를 지운다. AI mode selection과 legacy timer-only update도 별도 검사했다. 프로젝트 문서 왕복·undo revision 및 디스크 기록을 표적 Go test로 확인했다. normal/race 모두 통과. 실제 native UI는 Linux에서 실행하지 않았다. [결과·해시·제약](verification/core02d-mode-authoring-linux-20261206/summary.json). 코드 self-review이며 독립 리뷰는 없다.
+
 ## CORE-02C versioned mode preset · 2026년 12월 6일
 
 변경 경로를 Go scene `Rules` validation/promotion/portable serialization, AI와 native mode-edit transaction, shared AI/native catalog, JavaScript scene-format/runtime/editor/command path, engine timer/portal 표시, project savegame content fingerprint까지 따라갔다. `presetVersion`은 built-in mode에서만 strict하게 허용하고, 누락은 legacy wire shape를 유지한 채 v1로 해석하며 explicit v1은 scene format13으로 승격한다. Go와 JS의 preset catalog를 구조 비교하고 collect/race/survive의 legacy↔v1 golden run을 snapshot마다 비교한다.

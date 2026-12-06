@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## CORE-02D mode authoring visibility · 2026년 12월 6일
+
+제작자가 선택할 수 있는 표면은 현재 built-in `collect`/`race`/`survive`/`custom`, collection goal, time limit이다. Web editor와 두 native inspector에 같은 입력이 있고, mode의 내부 preset 버전은 사용자가 직접 편집할 JSON 필드가 아니다. 새 built-in selection은 version1로 고정하고 custom 전환은 이를 지운다. AI가 mode를 바꿔도 같은 host contract를 따른다.
+
+Linux에서 이 입력 경로의 persistence·format promotion·legacy timer preservation을 테스트했다. 플랫폼별 GUI/IME/GPU 수용은 source inspection만으로 완료 처리하지 않고 Mac/Windows 실기기에서 확인한다. [증거](verification/core02d-mode-authoring-linux-20261206/summary.json). 작성자 기획 self-review이며 독립 리뷰는 없다.
+
 ## CORE-02C versioned mode preset 범위 · 2026년 12월 6일
 
 기존 제작자는 내장 mode를 고를 때 같은 수집·시간·출구·위험 동작을 얻고, 이미 저장된 mode는 속성 추가나 format 변경 없이 그 동작을 유지한다. 새 저장은 scene format13에 preset v1을 명시해 향후 버전과 구분한다. browser command/editor와 host의 AI/native catalog에 같은 contract가 보이며 `custom`은 별도 behavior 경로를 사용한다. 골든 parity는 collect의 goal/gate/win, race의 gate/timeout, survive의 chase/contact/timeout을 검사한다.
