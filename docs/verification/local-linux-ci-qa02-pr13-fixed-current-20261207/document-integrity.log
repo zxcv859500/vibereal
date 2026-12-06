@@ -1,0 +1,3 @@
+PASS git diff --check
+PASS result.json, commands.json, run summary, and QA-02 summaries parse as JSON
+PASS commands.json contains 29/29 PASS entries

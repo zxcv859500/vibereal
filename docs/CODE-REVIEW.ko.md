@@ -1,5 +1,11 @@
 # 코드 리뷰 기록
 
+## QA-02 fresh editor 첫 프로젝트 저장 회귀 수정 · 2026년 12월 6일
+
+현 head full-run 시도에서 실제 `behavior_pipe.py`가 새 host의 첫 open을 거부하고, Go normal/gameplayer는 component catalog version assertion이 v7에 고정된 것을 찾았다. startup의 in-memory starter는 `storedRevision`이 비어 있고 `project.json`도 없을 수 있다. 이를 삭제된 기존 프로젝트와 구분해, 과거 저장 revision이 있을 때만 missing-file conflict로 처리하고, 실제 파일이 나타난 경우 revision 불일치는 계속 거부하도록 했다. 자동 세대는 이전 문서가 저장된 revision을 가졌을 때만 보관한다. 카탈로그 assertion을 구현의 현재 v9 계약에 맞췄다.
+
+수정 후 Go targeted normal/race, `go vet`, Linux editor build와 실제 editor→enginechild `behavior_pipe.py` 왕복이 통과했다. 전체 최신 suite도 `44f5346`에서 quota-free 29/29 명령으로 통과했다. 최초 실행의 실패 로그와 수정 후 로그·소스 해시는 [검증 요약](verification/qa02-pr13-first-open-fix-20261206/summary.json)에 있다. macOS/Windows native build·GUI/GPU·패키지 재시작은 미검증이며 작성자 self-review다.
+
 ## PHYS-02 Linux component kinematic slice · 2026년 12월 6일
 
 Go authoring/component validation과 JS authoring을 따라가며 `static|dynamic|kinematic`이 component collider에만 허용되고 기존 `object.body`는 static/dynamic으로 유지되는지 확인했다. Cannon 준비 단계는 kinematic의 실제 mass를 0으로 만들고 `Body.KINEMATIC`으로 설정하며, `driveKinematic`은 등록된 kinematic만 고정 간격 목표 위치·최단 호 quaternion 회전 속도로 구동한다. 정적·동적 접촉, timeline 적용, 고정 간격 물리 전후 `syncAttached`, type 4 checkpoint 직렬화와 fresh physics world 재구성까지 추적했다.

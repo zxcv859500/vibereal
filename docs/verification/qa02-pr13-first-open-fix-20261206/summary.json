@@ -1,0 +1,112 @@
+{
+  "milestone": "QA-02 current PR source first-open regression correction",
+  "date": "2026-12-06",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "commit": "44f5346ba4dabd244903b2cdff4ef937c30e6d9b",
+    "product_path": "build/workspaces/game-ui",
+    "files_changed": [
+      "internal/studio/desktop_project.go",
+      "internal/studio/authoring_lifecycle_test.go"
+    ],
+    "sha256": {
+      "internal/studio/desktop_project.go": "6fdd3b65f888aa8d457bd57e47d2f3ea1b32de66b70fe4fb093cbc9b50794971",
+      "internal/studio/authoring_lifecycle_test.go": "efbd3515419dd253bf57ad8ed57f5acb86bd038d197c9bcf0f3a4f3993fc2b01"
+    }
+  },
+  "discovery_run": {
+    "source_commit": "f85fe767232f6a0ad2ebd6a63776e74811ecd811",
+    "result": "FAIL; behavior-pipe, go-normal, and go-gameplayer found regressions; go-race began and was interrupted",
+    "elapsed_seconds": 450.935,
+    "evidence": "../local-linux-ci-qa02-pr13-currenthead-20261206/result.json",
+    "failures": [
+      {
+        "stage": "behavior-pipe",
+        "cause": "A fresh editor had an in-memory starter but no stored revision. The missing project.json was incorrectly treated as deletion of an existing saved document, so opening the first project was rejected."
+      },
+      {
+        "stages": [
+          "go-normal",
+          "go-gameplayer"
+        ],
+        "test": "TestAuthoringLifecycleStateCatalogAndUsage",
+        "cause": "The integration assertion expected component catalog v7 while the current catalog is v9."
+      }
+    ],
+    "race_stage": {
+      "status": "INTERRUPTED",
+      "elapsed_seconds": 75.84,
+      "note": "The run was manually interrupted after earlier failures; race output after interruption is not treated as a valid diagnostic."
+    }
+  },
+  "fixes": [
+    "A missing project file is a conflict only when the host had a stored revision. If another project exists on disk while the host has no revision, revision mismatch still rejects the write.",
+    "Autosave generation snapshots are created only for a previously persisted document.",
+    "Updated the authoring-state component-catalog assertion from v7 to v9."
+  ],
+  "focused_verification": {
+    "go_normal": {
+      "command": "go test ./internal/studio -run '^TestAuthoringLifecycleStateCatalogAndUsage$' -count=1",
+      "result": "PASS; 0.019s",
+      "log": "go-normal.log"
+    },
+    "go_race": {
+      "command": "go test -race ./internal/studio -run '^TestAuthoringLifecycleStateCatalogAndUsage$' -count=1",
+      "result": "PASS; 1.065s",
+      "log": "go-race.log"
+    },
+    "go_vet": {
+      "command": "go vet ./internal/studio",
+      "result": "PASS; exit 0",
+      "log": "go-vet.log"
+    },
+    "editor_build": {
+      "command": "go build -o /dev/shm/vibereal-editor-qa02-first-open .",
+      "result": "PASS",
+      "log": "go-editor-build.log"
+    },
+    "real_host_pipe": {
+      "command": "python3 -B tests/behavior_pipe.py /dev/shm/vibereal-editor-qa02-first-open",
+      "result": "PASS; behavior protocol, validation, undo/redo, key/door, scoped travel state, shared definitions, restart, autosave, tick/cross-level budgets, recovery and source preservation",
+      "log": "behavior-pipe.log"
+    },
+    "git_diff_check": {
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  },
+  "reviews": {
+    "code": "Self-review followed first-host startup, the in-memory starter, persisted revision CAS, project-file write, and automatic-generation retention. Saved revision mismatches remain guarded.",
+    "plan": "Opening/saving the first project in a fresh editor now works without requiring a prior save; platform UI/package acceptance remains separate.",
+    "independentReviewer": "No independent reviewer participated."
+  },
+  "limits": [
+    "The latest-source 29-command Linux suite at 44f5346 completed with PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS; the four listed Mac/Windows artifact tests remain unverified. The earlier f85fe76 run found regressions and was interrupted during race.",
+    "The discovery run was host-local Linux; it was not Docker or GitHub Actions.",
+    "macOS/Windows native builds, GUI/GPU, packaged restart and supported-device acceptance were not performed."
+  ],
+  "follow_up_full_suite": {
+    "source_commit": "44f5346ba4dabd244903b2cdff4ef937c30e6d9b",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "execution_environment": "host-local Linux; source copied to tmpfs; no Docker container or GitHub Actions quota",
+    "evidence_directory": "../local-linux-ci-qa02-pr13-fixed-current-20261207",
+    "go_test_package_parallelism": 1,
+    "platform_fixture_skips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "elapsed_seconds": 2169.714,
+    "command_count": 29,
+    "all_commands_passed": true,
+    "source_file_count": 825,
+    "source_tree_sha256": "c6615c553d09b1e112d947769bbc6bd3ef99ae1170ee75ae24b4a95b41462e84",
+    "go_normal_seconds": 168.98,
+    "go_gameplayer_seconds": 163.81,
+    "go_race_seconds": 1646.066,
+    "go_vet_seconds": 2.79,
+    "node_test_summary": "554 passed; 0 failed; 0 skipped",
+    "evidence_summary": "../local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json"
+  }
+}

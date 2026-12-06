@@ -1,5 +1,13 @@
 # 제품 기획 리뷰 기록
 
+## QA-02 작업 단위 PR 진행 절차 정정 · 2026년 12월 6일
+
+PR #13은 작업 단위별 PR이 아니라 여러 구현 마일스톤을 누적한 PR이다(최신 감사 시점 41 commits, 949 files). 따라서 질문에 대한 답은 “아직 아니다”다. 현재 head의 제출 리뷰·GitHub workflow/status 결과는 없다. 최신 head의 Linux quota-free 전체 실행은 29/29 명령 통과했고 artifact 기반 Mac/Windows 테스트 4개는 명시 제외했다. 이 PR의 범위가 병합되거나 별도 단위 PR로 정리되기 전까지 다음 기능 작업을 시작하지 않는다. 앞으로는 한 작업 단위마다 독립 PR을 만들고 검증·리뷰·병합을 마친 뒤 다음으로 이동한다. [PR 상태·범위·실행 근거](verification/qa02-pr-work-unit-gate-20261206/summary.json). 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
+## QA-02 fresh editor 첫 프로젝트 open/save 경계 · 2026년 12월 6일
+
+새 편집기는 기본 템플릿을 메모리에 준비한 뒤 첫 프로젝트 파일이 아직 없을 수 있다. 그 상태에서 제작자가 프로젝트를 열거나 처음 저장할 때 기존 저장 파일이 삭제된 것으로 오해해 막지 않도록 수정했다. 반대로 이전 `storedRevision`이 있으면 파일 소실과 외부 revision 변경은 계속 거절한다. 미저장 starter는 복구 세대로 보관하지 않는다. 실제 editor/child pipe로 예제·수정·저장·재시작·복구 경로를 확인했다. 표적 Go normal/race, vet, build와 최신 전체 suite 29개 명령이 통과했다. [근거·제한](verification/qa02-pr13-first-open-fix-20261206/summary.json). 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
 ## QA-02 작업 단위 PR과 병합 게이트 · 2026년 12월 6일
 
 PR #13의 실제 범위와 GitHub 상태를 확인했다. 39개 커밋·948개 파일을 포함하고 첫 변경 커밋도 695개 파일을 바꾼 대량 커밋이라, 현재 PR은 작업 단위별 검토물이 아니다. `mergeable=true`는 충돌이 없다는 뜻이며 제출 리뷰나 검증 승인을 뜻하지 않는다. 현 head `56fcf90`에는 GitHub 리뷰·workflow/status가 없고, 전체 quota-free suite는 더 이른 `134d9d3` snapshot에서 통과했다. 그래서 다음 제품 단위는 PR #13이 병합되거나 범위가 별도 단위 PR들로 정리되기 전까지 시작하지 않는다. 이후에는 작업 단위별 PR 하나씩 검증·리뷰·병합 후 진행한다. [상태·범위·근거](verification/qa02-pr-work-unit-gate-20261206/summary.json). 이 기획 검토는 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.

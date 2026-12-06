@@ -56,7 +56,47 @@
     "macOS/Windows native builds, GUI/GPU, packaged restart and supported-device acceptance remain platform-gated."
   ],
   "process": {
-    "next_product_work": "paused until PR #13 is merged or its scope is explicitly replaced with unit PRs",
+    "next_product_work": "paused until PR #13 is merged or the aggregate scope is split into unit PRs",
     "future_rule": "One coherent work unit per PR; verify and review that unit, merge it, then start the next unit."
+  },
+  "latest_follow_up": {
+    "checked_at_utc": "2026-12-06T16:51:43Z",
+    "pull_request": {
+      "number": 13,
+      "state": "open",
+      "merged": false,
+      "mergeable": true,
+      "head_sha": "44f5346ba4dabd244903b2dff4ef937c30e6d9b",
+      "commits": 41,
+      "changed_files": 949,
+      "additions": 398685,
+      "deletions": 1208,
+      "submitted_reviews": 0,
+      "workflow_runs_at_head": [],
+      "combined_status_checks_at_head": []
+    },
+    "quota_free_validation": {
+      "latest_source_full_suite": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+      "source_commit": "44f5346ba4dabd244903b2dff4ef937c30e6d9b",
+      "evidence_directory": "../local-linux-ci-qa02-pr13-fixed-current-20261207",
+      "prior_full_run": "The f85fe76 run found three regressions; race ran 75.84s before KeyboardInterrupt. It did not pass.",
+      "elapsed_seconds": 2169.714,
+      "command_count": 29,
+      "all_commands_passed": true,
+      "node_tests": "554 passed, 0 failed, 0 skipped",
+      "execution_environment": "host-local Linux; no Docker container or Actions quota",
+      "platform_fixture_skips": [
+        "TestBrandWindowsPlayerActualTemplates",
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ],
+      "evidence_summary": "../local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json"
+    },
+    "user_process_correction": {
+      "existing_pr_13_is_one_work_unit": false,
+      "confirmed_forward_rule": "Do not start the next work unit until its separate PR has verification/review and is merged.",
+      "next_product_work": "paused until PR #13 is merged or the aggregate scope is split into unit PRs"
+    }
   }
 }

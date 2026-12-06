@@ -1,0 +1,2 @@
+6fdd3b65f888aa8d457bd57e47d2f3ea1b32de66b70fe4fb093cbc9b50794971  internal/studio/desktop_project.go
+efbd3515419dd253bf57ad8ed57f5acb86bd038d197c9bcf0f3a4f3993fc2b01  internal/studio/authoring_lifecycle_test.go

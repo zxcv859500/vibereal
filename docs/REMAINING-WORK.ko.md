@@ -1,6 +1,10 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-07 · PR 작업 단위와 순서 정정:** 질문에 답하면, 지금까지 작업 단위별 PR로 올린 것은 아니다. QA-02 제품 코드는 PR #13의 head `44f5346`에서 검증했다(당시 41개 커밋·949개 파일, open/unmerged, 제출 리뷰·Actions run·GitHub status check 없음). 전체 quota-free Linux 실행은 29/29 명령 통과(2,169.714초, Node 554/554)했다. Mac/Windows artifact에 묶인 4개 테스트는 명시 제외했다. 이후에는 하나의 작업 단위만 PR에 올리고 검증·리뷰·병합한 다음 다음 작업을 시작한다. PR #13의 병합 또는 범위 분리가 결정되기 전까지 새 기능 작업은 시작하지 않는다. [현재 PR·절차·전체 실행 근거](verification/qa02-pr-work-unit-gate-20261206/summary.json).
+
 > **2026-12-06 · QA-02 작업 단위 PR·병합 게이트 감사:** PR #13은 `56fcf90a2704277ff13018e82b343947e1523b59` 기준 open/unmerged이며 39개 커밋·948개 파일(+398,609/-1,208)을 포함한다. 여러 구현 단위를 누적한 상태라 작업 단위별 PR이 아니며, 제출 리뷰·현재 head workflow run/status check도 없다. 29개 명령 전체 quota-free 실행은 과거 `134d9d3` snapshot 근거이고 현 head 전체 재실행은 없다. 최신 head에서 새 작업을 시작하지 않도록 시간당 condition watch의 지시를 병합 게이트로 갱신했다. 새 작업은 단위별 PR로 분리하고 병합 뒤에만 다음으로 간다. [현재 PR 범위·검증 경계·자동화 상태](verification/qa02-pr-work-unit-gate-20261206/summary.json).
+
+> **2026-12-06 · QA-02 PR current-head 회귀 수정:** `f85fe76` 실행에서 fresh editor 첫 open/save 경계와 v7 catalog assertion이 실패했다. `44f5346`에서 수정 후 targeted 검사와 최신 29-command suite가 통과했다. 최초 실행은 race를 75.84초 진행한 뒤 중단됐다. 이번 수정 head의 전체 결과와 제한은 별도 근거에 보존했다. [발견·수정·로그](verification/qa02-pr13-first-open-fix-20261206/summary.json).
 
 > **2026-12-06 · AI-04 Linux headless 자동 플레이 수직 경로:** `POST /api/playtest/run`에서 자연어 계획은 OpenAI/Ollama 구조화 출력으로 만들거나 같은 경계의 계획 JSON을 직접 지정할 수 있다. 허용 키·상호작용과 최대 32단계/30초를 검증한 뒤 별도 enginechild에 입력을 보내 변수·액터·게임 상태를 확인한다. source project는 수정하지 않으며 결과는 앱 데이터 `playtests/` 아래 100개·파일당 1 MiB로 제한해 저장한다. strict JSON/한도 검사와 실제 child 입력·assertion·보고서 저장을 포함한 표적 Go 검사 및 `git diff --check`가 통과했다. 화면/UI 프로젝트는 지원하지 않고 거부하며 실제 OpenAI/Ollama 생성과 Mac/Windows native UI·패키지/GPU 인수는 제공자와 플랫폼 환경에서 남는다. [근거·명령·source hashes·한계](verification/ai04-headless-playtest-linux-20261206/summary.json).
 
