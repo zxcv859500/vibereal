@@ -138,6 +138,11 @@
       "name": "python-native-prefab-capture-state-machine",
       "command": "python3 -B tests/native_prefab_capture_state_machine.py",
       "status": "PASS"
+    },
+    {
+      "name": "README packaging link review fix",
+      "command": "Resolve README.md packaging guide to tools/package_release.py; rerun QA change guard (7), runner duration/source-copy unit tests (5), and git diff --check",
+      "status": "PASS"
     }
   ],
   "nodeTestSummary": "554/554 passed (from retained node --test output)",
@@ -273,6 +278,11 @@
       "path": "qa-change-guard.log",
       "bytes": 105,
       "sha256": "fe836cbecd3b6b4f70bec51b58d30c3e45ad72ae7fb3cb63421a0f7337e651ae"
+    },
+    {
+      "path": "review-fix-round1.log",
+      "bytes": 272,
+      "sha256": "3292b5ed94fdab17262aba4eb8fa023f41ba2c01a8f3ecac38c1c206bd56bc7f"
     },
     {
       "path": "runner-duration-profile.log",

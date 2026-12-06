@@ -32,7 +32,7 @@
 
 실제 작성 화면·GPU·지원 실기기와 공개 배포 마감은 남아 있다. 개발 소스 원본의 포함 파일 20개는 보존 상태이며, 그 엔진 3 템플릿은 엔진 5·프로젝트 12 소스와 호환되지 않는다. 새 helper·템플릿·편집기는 별도 개발 패키지에서 함께 만들고 아래 실제 게임 CPU 인수까지 통과했다. 공식 배포와 프리팹 후보는 보존했다.
 
-[네이티브 패키징 연결](docs/LIFECYCLE-CONTRACT.ko.md#일곱-번째-구현-빌드-입력과-네이티브-게임-배포의-일치)의 도구 구현과 수정본 빌드·정적 검사를 마쳤다. [개발 패키징 명령과 제약](build/workspaces/lifecycle/README.md#격리된-네이티브-패키지-만들기--개발용)에서 새 출력 경로·명시 버전/빌드 번호·실패 보존을 확인할 수 있다.
+[네이티브 패키징 연결](docs/LIFECYCLE-CONTRACT.ko.md#일곱-번째-구현-빌드-입력과-네이티브-게임-배포의-일치)의 도구 구현과 수정본 빌드·정적 검사를 마쳤다. [개발 패키징 명령과 제약](tools/package_release.py)에서 새 출력 경로·명시 버전/빌드 번호·실패 보존을 확인할 수 있다.
 
 첫 패키지에서 발견한 레벨 재방문 검증 오류를 수정하고 새 `package-v2`를 만들었다. [실제 편집기의 세 대상 내보내기와 Mac 게임 CPU 실행](build/qa-lifecycle-packaging/exports-cpu-v3/report.json), [독립 인수 리뷰](build/qa-lifecycle-packaging/export-player-independent-review-20261125-v1/report.json)가 통과했다. 두 번의 레벨 왕복과 재시작, 생성·삭제·상태 복원·읽기 전용 게임·정상 종료를 확인했다. 첫 실패 기록은 보존했다.
 
