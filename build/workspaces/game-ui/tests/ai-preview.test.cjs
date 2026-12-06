@@ -104,6 +104,17 @@ test('editor loads the preview before use and rechecks revision and storage conf
   assert.match(editor, /el\("dd", change\.before/);
 });
 
+test('browser editor runs headless playtests and stages repair candidates for review', () => {
+  const editor = web('editor.js');
+  const html = web('index.html');
+  assert.match(html, /id="prompt-mode-toggle"[^>]*>자동 플레이 검사/);
+  assert.match(editor, /fetch\("\/api\/playtest\/run"/);
+  assert.match(editor, /backend\("\/api\/playtest\/repair","POST",\{scene:context,reportId\}/);
+  assert.match(editor, /addPlaytestRepairAction\(waiting,report,context,baseRevision\)/);
+  assert.match(editor, /button\.disabled = disabled \|\| conflict \|\| Number\(button\.dataset\.revision\) !== revision/);
+  assert.match(editor, /await reviewPlan\(summary,changes\);[\s\S]*?apply\(candidate,selectedId\);/);
+});
+
 test('native clients use the staged preview protocol and explicit confirmation packets', () => {
   const mac = fs.readFileSync(require.resolve('../native/desktop/macos/Studio.m'), 'utf8');
   const windows = fs.readFileSync(require.resolve('../native/desktop/windows/main.cpp'), 'utf8');

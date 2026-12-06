@@ -70,7 +70,7 @@
   let conversation = [], modelTarget = null, bodyTarget = null;
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
-  let pending = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
+  let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false;
   const undoStack = [], redoStack = [];
   const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -218,6 +218,7 @@
     engine?.setScene(scene);
     engine?.select(selectedId);
     render();
+    updatePromptState();
     queueSave();
   }
   function change(step, selection = selectedId) {
@@ -453,16 +454,151 @@
   }
   function updatePromptState() {
     const disabled = pending || mode !== "edit";
+    const toggle = $("prompt-mode-toggle");
+    toggle.disabled = disabled;
+    toggle.setAttribute("aria-pressed",String(playtestMode));
+    toggle.textContent = playtestMode ? "장면 변경" : "자동 플레이 검사";
+    toggle.classList.toggle("active",playtestMode);
+    $("context-label").lastElementChild.textContent = playtestMode ? "게임 조건 검사" : "현재 장면";
+    $("prompt").setAttribute("aria-label",playtestMode ? "자동 플레이 검사 조건" : "장면 변경 요청");
+    $("prompt-hint").textContent = playtestMode ? "OpenAI 또는 Ollama로 실제 입력을 검사합니다" : "Enter로 적용 · Shift+Enter 줄바꿈";
     const send = $("send-prompt");
     const cancellable = pending && Boolean(planController);
     send.disabled = !cancellable && (disabled || !$("prompt").value.trim());
-    const nextIcon = cancellable ? "stop" : "arrow-up";
+    const nextIcon = cancellable ? "stop" : playtestMode ? "play" : "arrow-up";
     if (send.firstElementChild.dataset.icon !== nextIcon) paintIcon(send.firstElementChild,nextIcon);
-    send.title = cancellable ? "진행 중인 요청 취소" : "명령 적용";
+    send.title = cancellable ? "진행 중인 요청 취소" : playtestMode ? "자동 플레이 검사 실행" : "명령 적용";
     send.setAttribute("aria-label",send.title);
     $("prompt").disabled = disabled;
-    $("prompt").placeholder = mode !== "edit" ? "편집 모드에서 장면을 바꿀 수 있어요." : "만들고 싶은 장면을 설명하세요…";
+    $("prompt").placeholder = mode !== "edit" ? "편집 모드에서 사용할 수 있어요." : playtestMode ? "예: 열쇠가 없으면 관문이 닫히고, 열쇠를 얻으면 열리는지 확인" : "만들고 싶은 장면을 설명하세요…";
     for (const example of document.querySelectorAll(".suggestion")) example.disabled = disabled;
+    for (const button of document.querySelectorAll("[data-playtest-repair]"))
+      button.disabled = disabled || conflict || Number(button.dataset.revision) !== revision;
+  }
+  function togglePromptMode() {
+    if (pending || mode !== "edit") return;
+    if (!playtestMode && settings.provider === "local") {
+      notice("자동 플레이 검사 계획에는 OpenAI 또는 Ollama 연결이 필요합니다.");
+      openSettings("ai");
+      return;
+    }
+    playtestMode = !playtestMode;
+    updatePromptState();
+    $("prompt").focus();
+  }
+  async function requestPlaytest(context, prompt, signal) {
+    const response = await fetch("/api/playtest/run", {
+      method:"POST", cache:"no-store", signal,
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({scene:context,prompt}),
+    });
+    const report = await response.json().catch(() => ({}));
+    if (!response.ok && !report.id)
+      throw new Error(report.error || "자동 플레이 검사를 실행하지 못했습니다.");
+    if (!report.id || !report.status)
+      throw new Error("자동 플레이 결과 형식이 올바르지 않습니다.");
+    return report;
+  }
+  function playtestReportText(report) {
+    const labels = {passed:"자동 플레이 검사를 통과했습니다.",failed:"자동 플레이 검사에서 조건을 확인하지 못했습니다.",error:"자동 플레이 중 런타임 오류가 발생했습니다.",cancelled:"자동 플레이 검사가 취소되었습니다."};
+    const lines = [labels[report.status] || "자동 플레이 검사가 끝났습니다."];
+    if (report.summary) lines.push(String(report.summary));
+    if (report.steps?.length) lines.push(`실행 단계 ${report.steps.length}개`);
+    for (const diagnostic of (report.diagnostics || []).slice(0,8)) {
+      const location = diagnostic.step ? `단계 ${diagnostic.step} · ${diagnostic.phase}` : `준비 · ${diagnostic.phase}`;
+      lines.push(`${location}: ${diagnostic.message}`);
+      for (const related of (diagnostic.related || []).slice(0,4))
+        lines.push(`  출처: ${related.path}${related.name ? ` · ${related.name}` : ""}`);
+    }
+    if (report.error && !report.diagnostics?.length) lines.push(String(report.error));
+    return lines.join("\n").slice(0,4000);
+  }
+  function addPlaytestRepairAction(message, report, context, baseRevision) {
+    if (!report.id || !["failed","error"].includes(report.status)) return;
+    const actions = el("div",null,"message-actions");
+    const button = el("button","원인 분석 후 수정 후보 만들기","inline-action");
+    button.type = "button";
+    button.dataset.playtestRepair = report.id;
+    button.dataset.revision = String(baseRevision);
+    button.prepend(icon("spark"));
+    button.addEventListener("click",() => repairPlaytest(report.id,context,baseRevision,message));
+    actions.append(button);
+    message.append(actions);
+    updatePromptState();
+  }
+  async function submitPlaytest(prompt) {
+    if (settings.provider === "local") {
+      notice("자동 플레이 검사 계획에는 OpenAI 또는 Ollama 연결이 필요합니다.");
+      openSettings("ai");
+      return;
+    }
+    const baseRevision = revision;
+    const context = copy(scene);
+    pending = true;
+    planController = new AbortController();
+    $("prompt").value = "";
+    updatePromptState();
+    chatMessage("user",prompt);
+    const waiting = chatMessage("assistant","자동 플레이 계획을 만들고 격리된 게임에서 검사하고 있습니다…");
+    try {
+      const report = await requestPlaytest(context,prompt,planController.signal);
+      assertPlanIsCurrent(baseRevision);
+      waiting.querySelector(".message-body").textContent = playtestReportText(report);
+      waiting.classList.toggle("error",["failed","error"].includes(report.status));
+      addPlaytestRepairAction(waiting,report,context,baseRevision);
+    } catch (error) {
+      waiting.classList.add("error");
+      waiting.querySelector(".message-body").textContent = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "자동 플레이 검사를 실행할 수 없습니다.");
+      if (revision === baseRevision && !$("prompt").value) $("prompt").value = prompt;
+    } finally {
+      pending = false;
+      planController = null;
+      updatePromptState();
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+      if (!document.querySelector("dialog[open]") && mode === "edit") $("prompt").focus();
+    }
+  }
+  async function repairPlaytest(reportId, context, baseRevision, message) {
+    try { assertPlanIsCurrent(baseRevision); }
+    catch (error) { notice(error.message); return; }
+    pending = true;
+    planController = new AbortController();
+    updatePromptState();
+    const actions = message.querySelector(".message-actions");
+    if (actions) actions.hidden = true;
+    const waiting = chatMessage("assistant","실패 원인을 연결하고 같은 계획으로 수정 후보를 다시 검사하고 있습니다…");
+    try {
+      const result = await backend("/api/playtest/repair","POST",{scene:context,reportId},planController.signal);
+      assertPlanIsCurrent(baseRevision);
+      if (!result?.proposal?.scene) throw new Error("재검증된 장면 변경안을 받지 못했습니다.");
+      const candidate = validateCandidate(result.proposal.scene);
+      const retest = result.retest?.status === "passed" ? "같은 검사 통과" : "같은 검사에서 아직 조건을 통과하지 못함";
+      const summary = `${String(result.proposal.summary || "자동 수정 후보").slice(0,400)} · ${retest}`;
+      const changes = window.VibeAIPlanPreview.diff(context,candidate);
+      if (!changes.length) {
+        waiting.querySelector(".message-body").textContent = `${summary}\n장면 변경이 없어 적용할 후보가 없습니다.`;
+        return;
+      }
+      planController = null;
+      updatePromptState();
+      const accepted = await reviewPlan(summary,changes);
+      if (!accepted) {
+        waiting.querySelector(".message-body").textContent = `${summary}\n후보를 검토했지만 적용하지 않았습니다.`;
+        return;
+      }
+      assertPlanIsCurrent(baseRevision);
+      apply(candidate,selectedId);
+      waiting.querySelector(".message-body").textContent = `${summary}\n검토 후 장면에 적용했습니다.`;
+    } catch (error) {
+      waiting.classList.add("error");
+      waiting.querySelector(".message-body").textContent = error.name === "AbortError" ? "수정 검사를 취소했습니다." : (error.message || "수정 후보를 검증할 수 없습니다.");
+      if (actions) actions.hidden = false;
+    } finally {
+      pending = false;
+      planController = null;
+      updatePromptState();
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+    }
   }
   function reviewPlan(summary, changes) {
     const dialog = $("ai-preview-dialog");
@@ -495,6 +631,7 @@
     if (pending) { planController?.abort(); return; }
     const prompt = $("prompt").value.trim();
     if (!prompt || mode !== "edit") return;
+    if (playtestMode) { await submitPlaytest(prompt); return; }
     const baseRevision = revision;
     const context = copy(scene);
     const selection = selectedId;
@@ -783,7 +920,9 @@
     $("save-settings").disabled = true;
     try {
       settings = await backend("/api/settings","PUT",changes);
+      if (settings.provider === "local") playtestMode = false;
       renderProviderBadge();
+      updatePromptState();
       $("settings-dialog").close();
       notice("AI 연결 설정을 저장했습니다.");
     } catch (error) { showSettingsError(error.message); }
@@ -863,6 +1002,7 @@
   }
   function bind() {
     $("prompt-form").addEventListener("submit",submitPrompt);
+    $("prompt-mode-toggle").addEventListener("click",togglePromptMode);
     $("prompt").addEventListener("input",updatePromptState);
     $("prompt").addEventListener("keydown",(event) => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {

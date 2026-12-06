@@ -160,7 +160,11 @@ h2 i { color: #515c47; }
 .prompt-form textarea { resize: vertical; min-height: 48px; max-height: 140px; width: 100%; border: none; background: transparent; outline: none; line-height: 1.6; font-size: 12.5px; }
 .prompt-form textarea:focus-visible { outline: none; }
 .prompt-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.prompt-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }
 .prompt-bottom small { font-size: 9px; color: #797f72; }
+.mode-toggle { background: transparent; color: #647557; border: 1px solid #dce3d1; border-radius: 5px; padding: 4px 6px; font-size: 10px; font-weight: 650; }
+.mode-toggle:hover, .mode-toggle[aria-pressed="true"] { background: #edf4df; border-color: #afc695; color: #3f5b31; }
+.message-actions { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .send-button { width: 29px; height: 29px; display: flex; align-items: center; justify-content: center; background: var(--lime); border: 1px solid #b5d882; border-radius: 6px; }
 .dialog { width: min(425px,calc(100vw - 30px)); max-height: 85dvh; padding: 0; color: var(--ink); background: var(--panel); border: 1px solid #d7ddcd; border-radius: 12px; box-shadow: 0 16px 75px #16251230; }
 .dialog::backdrop { background: #19211766; }

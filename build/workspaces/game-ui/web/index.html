@@ -60,7 +60,7 @@
     <section class="panel composer-panel" aria-labelledby="composer-title">
       <div class="panel-head composer-head"><h2 id="composer-title"><span class="spark-icon"><i data-icon="spark"></i></span>바이브 콘솔</h2><button id="connection-badge" class="provider-badge" title="AI 연결 설정"><b></b><span>로컬 모드</span><i data-icon="chevron-down"></i></button></div>
       <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" id="chat-log"></div>
-      <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><small>Enter로 적용 · Shift+Enter 줄바꿈</small><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>
+      <form id="prompt-form" class="prompt-form"><label class="context-line" id="context-label" for="prompt"><i data-icon="link"></i><span>현재 장면</span></label><textarea id="prompt" rows="3" maxlength="4000" aria-label="장면 변경 요청" placeholder="만들고 싶은 장면을 설명하세요…"></textarea><div class="prompt-bottom"><div class="prompt-tools"><button id="prompt-mode-toggle" type="button" class="mode-toggle" aria-pressed="false">자동 플레이 검사</button><small id="prompt-hint">Enter로 적용 · Shift+Enter 줄바꿈</small></div><button id="send-prompt" type="submit" class="send-button" aria-label="명령 적용" title="명령 적용"><i data-icon="arrow-up"></i></button></div></form>
     </section>
   </div>
 </main>
