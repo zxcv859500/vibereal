@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-07",
+  "mergedAtUtc": "2026-12-06T18:15:37Z",
+  "milestone": "QA-02 PR #13 merge closeout",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": {
+    "number": 13,
+    "url": "https://github.com/zxcv859500/vibereal/pull/13",
+    "baseBranch": "main",
+    "baseShaBeforeMerge": "88e2be00c9bd8451d5f04efa18003c133e53efdd",
+    "headBranch": "codex/linux-p0-p1-progress",
+    "headSha": "1413d990382b6a18914e159160e8d7aaab12cb31",
+    "stateAfterMerge": "closed",
+    "merged": true,
+    "mergedBy": "zxcv859500",
+    "mergeCommitSha": "df86c295d90be58b20e3127ccc84077d04200b4f",
+    "commits": 42,
+    "changedFiles": 1009,
+    "additions": 467933,
+    "deletions": 1208,
+    "scope": "Aggregate PR containing multiple work units; later PRs must each contain one coherent work unit."
+  },
+  "reviewAndGitHubChecks": {
+    "submittedReviews": 0,
+    "inlineReviewThreads": 0,
+    "conversationComments": 0,
+    "pullRequestWorkflowRunsAtHead": 0,
+    "combinedStatusesAtHead": 0,
+    "localVerificationPublishedAsGitHubStatus": false
+  },
+  "quotaFreeLinuxVerification": {
+    "sourceCommit": "44f5346ba4dabd244903b2cdff4ef937c30e6d9b",
+    "productSourcePath": "build/workspaces/game-ui",
+    "productSourceFileCount": 825,
+    "productSourceTreeSha256": "c6615c553d09b1e112d947769bbc6bd3ef99ae1170ee75ae24b4a95b41462e84",
+    "environment": "host-local Linux; source copy executed from tmpfs",
+    "dockerContainerUsed": false,
+    "githubActionsQuotaUsed": false,
+    "result": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandCount": 29,
+    "passedCommands": 29,
+    "failedCommands": 0,
+    "elapsedSeconds": 2169.714,
+    "goNormalSeconds": 168.98,
+    "goGameplayerSeconds": 163.81,
+    "goRaceSeconds": 1646.066,
+    "goVetSeconds": 2.79,
+    "nodeTests": "554 passed, 0 failed, 0 skipped",
+    "explicitPlatformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "evidence": "../local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json"
+  },
+  "automation": {
+    "id": "Automation_bcce8278c068819190e5e6c8ad92e195",
+    "title": "Vibereal PR 검사 완료",
+    "stateAfterMerge": "paused",
+    "pausedAtUtc": "2026-12-06T18:20:38Z",
+    "reason": "The condition watch was scoped to PR #13 and was paused after merge to avoid duplicate continuation runs."
+  },
+  "forwardWorkflow": [
+    "Create a separate PR for one coherent work unit.",
+    "Request an independent subagent review of the actual PR diff.",
+    "Fix actionable findings, rerun affected verification, and request re-review; repeat until no actionable findings remain.",
+    "Merge the reviewed head, verify the merged state and merge commit, update both progress documents, then start the next work unit."
+  ],
+  "limits": [
+    "No GitHub Actions run or combined status exists for the final PR head; the local result is not a GitHub check.",
+    "Four Mac/Windows artifact-bound test functions were explicitly excluded because the matching current-source artifacts were unavailable on Linux.",
+    "Mac/Windows native builds, GUI/GPU, packaged app restart, filesystem lock/ACL, and supported-device acceptance remain platform-gated.",
+    "Persistent GitHub status publication and immediate webhook/Codex wakeup require a service or credential not available in this environment."
+  ]
+}
