@@ -1,0 +1,358 @@
+=== RUN   TestCodecWireContractAndOwnership
+--- PASS: TestCodecWireContractAndOwnership (0.00s)
+=== RUN   TestCodecMetadataValueBoundaries
+=== RUN   TestCodecMetadataValueBoundaries/emptyLabel
+=== RUN   TestCodecMetadataValueBoundaries/unicode80
+=== RUN   TestCodecMetadataValueBoundaries/interiorSpace
+=== RUN   TestCodecMetadataValueBoundaries/literalReplacementRune
+=== RUN   TestCodecMetadataValueBoundaries/auto
+=== RUN   TestCodecMetadataValueBoundaries/manual2
+=== RUN   TestCodecMetadataValueBoundaries/manual3
+=== RUN   TestCodecMetadataValueBoundaries/wholeSecond
+=== RUN   TestCodecMetadataValueBoundaries/millisecond
+=== RUN   TestCodecMetadataValueBoundaries/maxSafePlayTime
+=== RUN   TestCodecMetadataValueBoundaries/zeroPlayTime
+=== RUN   TestCodecMetadataValueBoundaries/maxLevelID
+=== RUN   TestCodecMetadataValueBoundaries/futureVersionsNotPlaybackApproval
+=== RUN   TestCodecMetadataValueBoundaries/zeroID
+=== RUN   TestCodecMetadataValueBoundaries/manual0
+=== RUN   TestCodecMetadataValueBoundaries/manual4
+=== RUN   TestCodecMetadataValueBoundaries/slotWhitespace
+=== RUN   TestCodecMetadataValueBoundaries/slotPath
+=== RUN   TestCodecMetadataValueBoundaries/unicode81
+=== RUN   TestCodecMetadataValueBoundaries/leadingSpace
+=== RUN   TestCodecMetadataValueBoundaries/trailingUnicodeSpace
+=== RUN   TestCodecMetadataValueBoundaries/labelInvalidUTF8
+=== RUN   TestCodecMetadataValueBoundaries/labelNUL
+=== RUN   TestCodecMetadataValueBoundaries/labelC0
+=== RUN   TestCodecMetadataValueBoundaries/labelDEL
+=== RUN   TestCodecMetadataValueBoundaries/labelC1
+=== RUN   TestCodecMetadataValueBoundaries/labelLineSeparator
+=== RUN   TestCodecMetadataValueBoundaries/labelParagraphSeparator
+=== RUN   TestCodecMetadataValueBoundaries/offsetUTC
+=== RUN   TestCodecMetadataValueBoundaries/offsetOther
+=== RUN   TestCodecMetadataValueBoundaries/trailingFractionZero
+=== RUN   TestCodecMetadataValueBoundaries/zeroFraction
+=== RUN   TestCodecMetadataValueBoundaries/commaFraction
+=== RUN   TestCodecMetadataValueBoundaries/tooPrecise
+=== RUN   TestCodecMetadataValueBoundaries/badCalendar
+=== RUN   TestCodecMetadataValueBoundaries/nonCanonicalHour
+=== RUN   TestCodecMetadataValueBoundaries/unsafePlayTime
+=== RUN   TestCodecMetadataValueBoundaries/emptyLevel
+=== RUN   TestCodecMetadataValueBoundaries/longLevel
+=== RUN   TestCodecMetadataValueBoundaries/unicodeLevel
+=== RUN   TestCodecMetadataValueBoundaries/pathLevel
+=== RUN   TestCodecMetadataValueBoundaries/uppercaseHash
+=== RUN   TestCodecMetadataValueBoundaries/shortHash
+=== RUN   TestCodecMetadataValueBoundaries/nonhexHash
+=== RUN   TestCodecMetadataValueBoundaries/zeroDataVersion
+=== RUN   TestCodecMetadataValueBoundaries/zeroRuntimeVersion
+--- PASS: TestCodecMetadataValueBoundaries (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/emptyLabel (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/unicode80 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/interiorSpace (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/literalReplacementRune (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/auto (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/manual2 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/manual3 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/wholeSecond (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/millisecond (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/maxSafePlayTime (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/zeroPlayTime (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/maxLevelID (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/futureVersionsNotPlaybackApproval (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/zeroID (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/manual0 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/manual4 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/slotWhitespace (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/slotPath (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/unicode81 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/leadingSpace (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/trailingUnicodeSpace (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/labelInvalidUTF8 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/labelNUL (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/labelC0 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/labelDEL (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/labelC1 (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/labelLineSeparator (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/labelParagraphSeparator (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/offsetUTC (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/offsetOther (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/trailingFractionZero (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/zeroFraction (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/commaFraction (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/tooPrecise (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/badCalendar (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/nonCanonicalHour (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/unsafePlayTime (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/emptyLevel (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/longLevel (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/unicodeLevel (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/pathLevel (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/uppercaseHash (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/shortHash (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/nonhexHash (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/zeroDataVersion (0.00s)
+    --- PASS: TestCodecMetadataValueBoundaries/zeroRuntimeVersion (0.00s)
+=== RUN   TestCodecStrictMetadataJSON
+=== RUN   TestCodecStrictMetadataJSON/missing_gameId
+=== RUN   TestCodecStrictMetadataJSON/null_gameId
+=== RUN   TestCodecStrictMetadataJSON/missing_slot
+=== RUN   TestCodecStrictMetadataJSON/null_slot
+=== RUN   TestCodecStrictMetadataJSON/missing_label
+=== RUN   TestCodecStrictMetadataJSON/null_label
+=== RUN   TestCodecStrictMetadataJSON/missing_savedAt
+=== RUN   TestCodecStrictMetadataJSON/null_savedAt
+=== RUN   TestCodecStrictMetadataJSON/missing_playTimeMs
+=== RUN   TestCodecStrictMetadataJSON/null_playTimeMs
+=== RUN   TestCodecStrictMetadataJSON/missing_levelId
+=== RUN   TestCodecStrictMetadataJSON/null_levelId
+=== RUN   TestCodecStrictMetadataJSON/missing_contentHash
+=== RUN   TestCodecStrictMetadataJSON/null_contentHash
+=== RUN   TestCodecStrictMetadataJSON/missing_dataVersion
+=== RUN   TestCodecStrictMetadataJSON/null_dataVersion
+=== RUN   TestCodecStrictMetadataJSON/missing_runtimeVersion
+=== RUN   TestCodecStrictMetadataJSON/null_runtimeVersion
+=== RUN   TestCodecStrictMetadataJSON/outerArray
+=== RUN   TestCodecStrictMetadataJSON/outerNull
+=== RUN   TestCodecStrictMetadataJSON/invalidUTF8
+=== RUN   TestCodecStrictMetadataJSON/float
+=== RUN   TestCodecStrictMetadataJSON/trailingDocument
+=== RUN   TestCodecStrictMetadataJSON/highFollowedByNonLow
+=== RUN   TestCodecStrictMetadataJSON/unknown
+=== RUN   TestCodecStrictMetadataJSON/duplicate
+=== RUN   TestCodecStrictMetadataJSON/escapedDuplicate
+=== RUN   TestCodecStrictMetadataJSON/negative
+=== RUN   TestCodecStrictMetadataJSON/trailingGarbage
+=== RUN   TestCodecStrictMetadataJSON/unpairedHigh
+=== RUN   TestCodecStrictMetadataJSON/unpairedLow
+=== RUN   TestCodecStrictMetadataJSON/caseAlias
+=== RUN   TestCodecStrictMetadataJSON/nestedObject
+=== RUN   TestCodecStrictMetadataJSON/array
+=== RUN   TestCodecStrictMetadataJSON/bool
+=== RUN   TestCodecStrictMetadataJSON/exponent
+=== RUN   TestCodecStrictMetadataJSON/uint64Overflow
+=== RUN   TestCodecStrictMetadataJSON/wrongUUIDVersion
+=== RUN   TestCodecStrictMetadataJSON/numericString
+=== RUN   TestCodecStrictMetadataJSON/uint32Overflow
+=== RUN   TestCodecStrictMetadataJSON/negativeVersion
+=== RUN   TestCodecStrictMetadataJSON/uppercaseID
+=== RUN   TestCodecStrictMetadataJSON/permittedEscapesWhitespaceAndOrder
+--- PASS: TestCodecStrictMetadataJSON (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_gameId (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_gameId (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_slot (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_slot (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_label (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_label (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_savedAt (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_savedAt (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_playTimeMs (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_playTimeMs (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_levelId (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_levelId (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_contentHash (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_contentHash (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_dataVersion (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_dataVersion (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/missing_runtimeVersion (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/null_runtimeVersion (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/outerArray (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/outerNull (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/invalidUTF8 (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/float (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/trailingDocument (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/highFollowedByNonLow (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/unknown (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/duplicate (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/escapedDuplicate (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/negative (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/trailingGarbage (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/unpairedHigh (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/unpairedLow (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/caseAlias (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/nestedObject (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/array (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/bool (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/exponent (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/uint64Overflow (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/wrongUUIDVersion (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/numericString (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/uint32Overflow (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/negativeVersion (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/uppercaseID (0.00s)
+    --- PASS: TestCodecStrictMetadataJSON/permittedEscapesWhitespaceAndOrder (0.00s)
+=== RUN   TestCodecHeaderChecksumAndLengths
+=== RUN   TestCodecHeaderChecksumAndLengths/magic
+=== RUN   TestCodecHeaderChecksumAndLengths/magicPadding
+=== RUN   TestCodecHeaderChecksumAndLengths/futureFormat
+=== RUN   TestCodecHeaderChecksumAndLengths/payloadTooLarge
+=== RUN   TestCodecHeaderChecksumAndLengths/wrongSmallerLength
+=== RUN   TestCodecHeaderChecksumAndLengths/format0
+=== RUN   TestCodecHeaderChecksumAndLengths/flags
+=== RUN   TestCodecHeaderChecksumAndLengths/metadata0
+=== RUN   TestCodecHeaderChecksumAndLengths/metadataTooLarge
+=== RUN   TestCodecHeaderChecksumAndLengths/metadataMaxUint
+=== RUN   TestCodecHeaderChecksumAndLengths/payload0
+=== RUN   TestCodecHeaderChecksumAndLengths/payloadOverflow
+=== RUN   TestCodecHeaderChecksumAndLengths/wrongLargerLength
+=== RUN   TestCodecHeaderChecksumAndLengths/truncatedBody
+=== RUN   TestCodecHeaderChecksumAndLengths/trailingByte
+=== RUN   TestCodecHeaderChecksumAndLengths/digest
+=== RUN   TestCodecHeaderChecksumAndLengths/metadata
+=== RUN   TestCodecHeaderChecksumAndLengths/payload
+=== RUN   TestCodecHeaderChecksumAndLengths/digestIsNotRevision
+=== RUN   TestCodecHeaderChecksumAndLengths/maximumSizes
+--- PASS: TestCodecHeaderChecksumAndLengths (0.34s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/magic (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/magicPadding (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/futureFormat (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/payloadTooLarge (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/wrongSmallerLength (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/format0 (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/flags (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/metadata0 (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/metadataTooLarge (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/metadataMaxUint (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/payload0 (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/payloadOverflow (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/wrongLargerLength (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/truncatedBody (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/trailingByte (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/digest (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/metadata (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/payload (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/digestIsNotRevision (0.00s)
+    --- PASS: TestCodecHeaderChecksumAndLengths/maximumSizes (0.34s)
+=== RUN   TestCodecReadBoundsAndIOFailures
+=== RUN   TestCodecReadBoundsAndIOFailures/oversizedHeaderDoesNotReadBody
+=== RUN   TestCodecReadBoundsAndIOFailures/oneTrailingByteOnly
+--- PASS: TestCodecReadBoundsAndIOFailures (0.00s)
+    --- PASS: TestCodecReadBoundsAndIOFailures/oversizedHeaderDoesNotReadBody (0.00s)
+    --- PASS: TestCodecReadBoundsAndIOFailures/oneTrailingByteOnly (0.00s)
+=== RUN   TestOpenDefaultCreatesPlatformRootAndSeparatesScopes
+--- PASS: TestOpenDefaultCreatesPlatformRootAndSeparatesScopes (0.00s)
+=== RUN   TestOpenDefaultHonorsEarlyContextAndArgumentValidation
+--- PASS: TestOpenDefaultHonorsEarlyContextAndArgumentValidation (0.00s)
+=== RUN   TestOpenDefaultRejectsLinkedApplicationDirectory
+--- PASS: TestOpenDefaultRejectsLinkedApplicationDirectory (0.00s)
+=== RUN   TestStoreCRUDScopeAndReopen
+=== RUN   TestStoreCRUDScopeAndReopen/manual-1
+=== RUN   TestStoreCRUDScopeAndReopen/manual-2
+=== RUN   TestStoreCRUDScopeAndReopen/manual-3
+=== RUN   TestStoreCRUDScopeAndReopen/auto
+--- PASS: TestStoreCRUDScopeAndReopen (0.04s)
+    --- PASS: TestStoreCRUDScopeAndReopen/manual-1 (0.01s)
+    --- PASS: TestStoreCRUDScopeAndReopen/manual-2 (0.01s)
+    --- PASS: TestStoreCRUDScopeAndReopen/manual-3 (0.01s)
+    --- PASS: TestStoreCRUDScopeAndReopen/auto (0.01s)
+=== RUN   TestStoreValidationAndCAS
+--- PASS: TestStoreValidationAndCAS (0.01s)
+=== RUN   TestStoreDamagedIndexAndContainerRecovery
+=== RUN   TestStoreDamagedIndexAndContainerRecovery/truncatedIndex
+=== RUN   TestStoreDamagedIndexAndContainerRecovery/duplicateIndex
+=== RUN   TestStoreDamagedIndexAndContainerRecovery/currentChecksum
+=== RUN   TestStoreDamagedIndexAndContainerRecovery/otherGameContainer
+--- PASS: TestStoreDamagedIndexAndContainerRecovery (0.03s)
+    --- PASS: TestStoreDamagedIndexAndContainerRecovery/truncatedIndex (0.01s)
+    --- PASS: TestStoreDamagedIndexAndContainerRecovery/duplicateIndex (0.01s)
+    --- PASS: TestStoreDamagedIndexAndContainerRecovery/currentChecksum (0.01s)
+    --- PASS: TestStoreDamagedIndexAndContainerRecovery/otherGameContainer (0.01s)
+=== RUN   TestStoreDeleteCorruptIndexesReusesSlot
+=== RUN   TestStoreDeleteCorruptIndexesReusesSlot/bothCorrupt
+=== RUN   TestStoreDeleteCorruptIndexesReusesSlot/missingCurrent
+--- PASS: TestStoreDeleteCorruptIndexesReusesSlot (0.02s)
+    --- PASS: TestStoreDeleteCorruptIndexesReusesSlot/bothCorrupt (0.01s)
+    --- PASS: TestStoreDeleteCorruptIndexesReusesSlot/missingCurrent (0.01s)
+=== RUN   TestStoreGenerationIOErrorPreserved
+--- PASS: TestStoreGenerationIOErrorPreserved (0.00s)
+=== RUN   TestStorePreCommitFailuresAndRetry
+=== RUN   TestStorePreCommitFailuresAndRetry/write
+=== RUN   TestStorePreCommitFailuresAndRetry/fileSync
+=== RUN   TestStorePreCommitFailuresAndRetry/replace
+=== RUN   TestStorePreCommitFailuresAndRetry/commit
+=== RUN   TestStorePreCommitFailuresAndRetry/directorySync
+--- PASS: TestStorePreCommitFailuresAndRetry (0.04s)
+    --- PASS: TestStorePreCommitFailuresAndRetry/write (0.01s)
+    --- PASS: TestStorePreCommitFailuresAndRetry/fileSync (0.01s)
+    --- PASS: TestStorePreCommitFailuresAndRetry/replace (0.01s)
+    --- PASS: TestStorePreCommitFailuresAndRetry/commit (0.01s)
+    --- PASS: TestStorePreCommitFailuresAndRetry/directorySync (0.01s)
+=== RUN   TestStorePostCommitOutcomes
+=== RUN   TestStorePostCommitOutcomes/cancel
+=== RUN   TestStorePostCommitOutcomes/directorySync
+=== RUN   TestStorePostCommitOutcomes/unverifiedRead
+--- PASS: TestStorePostCommitOutcomes (0.01s)
+    --- PASS: TestStorePostCommitOutcomes/cancel (0.00s)
+    --- PASS: TestStorePostCommitOutcomes/directorySync (0.00s)
+    --- PASS: TestStorePostCommitOutcomes/unverifiedRead (0.00s)
+=== RUN   TestStoreReadCancellationAndEntryBounds
+--- PASS: TestStoreReadCancellationAndEntryBounds (0.01s)
+=== RUN   TestStoreLocalCloseWaitIsCancellable
+--- PASS: TestStoreLocalCloseWaitIsCancellable (0.04s)
+=== RUN   TestStoreGCNormalOrphansAndFailure
+--- PASS: TestStoreGCNormalOrphansAndFailure (0.06s)
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/corruptOrphansArePreservedAndBounded
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/future
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/wrongSlot
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/unknown
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/nullIdentity
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/missingDeleted
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/deletedWithCurrent
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/case
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/path
+=== RUN   TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/sameGeneration
+--- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex (0.00s)
+    --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/corruptOrphansArePreservedAndBounded (0.00s)
+    --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/future (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/wrongSlot (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/unknown (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/nullIdentity (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/missingDeleted (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/deletedWithCurrent (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/case (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/path (0.00s)
+        --- PASS: TestStoreCorruptOrphanBudgetAndStrictIndex/indexValidation/sameGeneration (0.00s)
+=== RUN   TestStoreUnsafeSizeAndExplicitCancellation
+=== RUN   TestStoreUnsafeSizeAndExplicitCancellation/oversizedIndex
+=== RUN   TestStoreUnsafeSizeAndExplicitCancellation/oversizedContainer
+=== RUN   TestStoreUnsafeSizeAndExplicitCancellation/directoryAsIndex
+--- PASS: TestStoreUnsafeSizeAndExplicitCancellation (0.01s)
+    --- PASS: TestStoreUnsafeSizeAndExplicitCancellation/oversizedIndex (0.00s)
+    --- PASS: TestStoreUnsafeSizeAndExplicitCancellation/oversizedContainer (0.00s)
+    --- PASS: TestStoreUnsafeSizeAndExplicitCancellation/directoryAsIndex (0.00s)
+=== RUN   TestStoreSymlinkAndHardlinkRejection
+=== RUN   TestStoreSymlinkAndHardlinkRejection/base
+=== RUN   TestStoreSymlinkAndHardlinkRejection/scope
+=== RUN   TestStoreSymlinkAndHardlinkRejection/game
+=== RUN   TestStoreSymlinkAndHardlinkRejection/lock
+=== RUN   TestStoreSymlinkAndHardlinkRejection/index
+=== RUN   TestStoreSymlinkAndHardlinkRejection/container
+=== RUN   TestStoreSymlinkAndHardlinkRejection/hardlink
+--- PASS: TestStoreSymlinkAndHardlinkRejection (0.02s)
+    --- PASS: TestStoreSymlinkAndHardlinkRejection/base (0.00s)
+    --- PASS: TestStoreSymlinkAndHardlinkRejection/scope (0.00s)
+    --- PASS: TestStoreSymlinkAndHardlinkRejection/game (0.00s)
+    --- PASS: TestStoreSymlinkAndHardlinkRejection/lock (0.00s)
+    --- PASS: TestStoreSymlinkAndHardlinkRejection/index (0.00s)
+    --- PASS: TestStoreSymlinkAndHardlinkRejection/container (0.00s)
+    --- PASS: TestStoreSymlinkAndHardlinkRejection/hardlink (0.00s)
+=== RUN   TestStoreProcessHelper
+--- PASS: TestStoreProcessHelper (0.00s)
+=== RUN   TestStoreProcessLockCancellationAndCrash
+=== RUN   TestStoreProcessLockCancellationAndCrash/commit
+=== RUN   TestStoreProcessLockCancellationAndCrash/afterCommit
+--- PASS: TestStoreProcessLockCancellationAndCrash (0.07s)
+    --- PASS: TestStoreProcessLockCancellationAndCrash/commit (0.01s)
+    --- PASS: TestStoreProcessLockCancellationAndCrash/afterCommit (0.01s)
+=== RUN   TestStoreRejectsFIFOAndWritableLock
+=== RUN   TestStoreRejectsFIFOAndWritableLock/fifo
+=== RUN   TestStoreRejectsFIFOAndWritableLock/writableLock
+--- PASS: TestStoreRejectsFIFOAndWritableLock (0.00s)
+    --- PASS: TestStoreRejectsFIFOAndWritableLock/fifo (0.00s)
+    --- PASS: TestStoreRejectsFIFOAndWritableLock/writableLock (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/savegame	0.715s

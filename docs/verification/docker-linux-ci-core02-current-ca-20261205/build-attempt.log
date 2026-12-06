@@ -1,0 +1,3 @@
+VIBEREAL_DOCKER_HOST_GO=1 VIBEREAL_DOCKER_CA=/etc/ssl/certs/ca-certificates.crt VIBEREAL_DOCKER_TMPFS_SIZE=6g VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ./ci/docker/run-linux.sh <evidence-dir>
+
+The host CA bundle was passed through BuildKit secret. apk downloaded package metadata but failed extracting many build-base files with “No such file or directory”; BuildKit exited 1. Root overlay went from 359 MB free (99%) before the attempt to 233 MB free (100%) after. Docker VFS reported zero images and 24.01 kB reclaimable build cache. This points to insufficient writable layer headroom; no image or tests were produced.

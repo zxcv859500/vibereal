@@ -1,0 +1,78 @@
+{
+  "capturedAt": "2026-12-05T12:01:14Z",
+  "milestone": "PROJECT-04 save migration plan authoring source and host validation",
+  "repository": "zxcv859500/vibereal",
+  "checkout": "build/workspaces/game-ui",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "workingTreeStatusEntries": 200,
+  "implementation": {
+    "host": "Project save state now carries its migration plan; settings requests preserve the original plan JSON string and strictly validate duplicate keys, schema, size, step limit, contiguous versions, and target data version before persisting identity v2.",
+    "macOS": "The save settings source includes a migration JSON editor, host-validation feedback, and a confirmed contiguous starter-plan action.",
+    "windows": "The save settings source includes a multiline migration JSON editor, local shape feedback, and a confirmed contiguous starter-plan action.",
+    "scope": "Source wiring only for macOS/Windows UI. This does not establish that either native editor compiles or runs."
+  },
+  "checks": [
+    {
+      "name": "go-normal-targeted",
+      "command": "go test ./internal/studio -run '^(TestProjectSaveMigrationPlanCanBeAuthoredAndValidatedThroughSettings|TestProjectSavePacketStrictnessAndErrorCorrelation|TestProjectSaveDesktopIdentityLifetimeAndPersistence|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale)$' -count=1",
+      "status": "PASS",
+      "elapsedSeconds": 1.286
+    },
+    {
+      "name": "go-race-targeted",
+      "command": "go test -race ./internal/studio -run '^(TestProjectSaveMigrationPlanCanBeAuthoredAndValidatedThroughSettings|TestProjectSavePacketStrictnessAndErrorCorrelation|TestProjectSaveDesktopIdentityLifetimeAndPersistence|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale)$' -count=1",
+      "status": "PASS",
+      "elapsedSeconds": 2.679
+    },
+    {
+      "name": "go-vet-studio",
+      "command": "go vet ./internal/studio",
+      "status": "PASS",
+      "elapsedSeconds": 0.114
+    },
+    {
+      "name": "native-project-save-model",
+      "command": "python3 tests/native_project_save_model.py",
+      "status": "PASS",
+      "elapsedSeconds": 4.414,
+      "result": "55 shared save settings draft checks and 7 migration editor source wiring checks"
+    },
+    {
+      "name": "gofmt-check",
+      "command": "gofmt -d internal/studio/desktop.go internal/studio/desktop_savegame.go internal/studio/desktop_savegame_test.go internal/studio/desktop_savegame_pipe_test.go",
+      "status": "PASS",
+      "elapsedSeconds": 0.015
+    },
+    {
+      "name": "git-diff-check",
+      "command": "git diff --check",
+      "status": "PASS",
+      "elapsedSeconds": 0.034
+    }
+  ],
+  "sourceSha256": {
+    "internal/studio/desktop.go": "dad813aa2042111f07bd310f461bffaaf687778c99125519cb8a08de41b83e0e",
+    "internal/studio/desktop_savegame.go": "ff90c4022aaa3d53a694427ee8c22073c4d5ac6e1a8668b320cffb2dc2766bde",
+    "internal/studio/desktop_savegame_test.go": "7d630444bece566c8dc60938ed00020990bd5019a2d9731fdaab2b02562c4c11",
+    "internal/studio/desktop_savegame_pipe_test.go": "1e714241242e4a944df6e3b7a40b3e107db09ba96b6ce35f009969920dc30212",
+    "native/desktop/shared/project_save_model.hpp": "ba4af7a6050ec331bfa765d717d8eca321e1f2a0176e602ee09eb188d1dc69fc",
+    "tests/native_project_save_model.cpp": "9df865a1c5197bd3cf312c2278ee3f18f31f75a6bc9a247ec1213d2647da0ac8",
+    "tests/native_project_save_model.py": "f4d545d1b3a753e491a75fe5a89b673d3a216eb2b65e8449cc6baf6b4363d784",
+    "native/desktop/macos/ProjectSaveDraft.h": "f279a0eb0777c1185134caeaf47989785221cc4c1c544c990e2cd0f99829a0ba",
+    "native/desktop/macos/ProjectSaveDraft.mm": "cf14827a2dec02396d47f366052df95556ba6c48e66fad865f4db90215c8b042",
+    "native/desktop/macos/ProjectSaveEditor.h": "c0d93680877c6f15812bbda6fa67ff0b7a069f4e4dc4a4515dce193d9883e974",
+    "native/desktop/macos/ProjectSaveEditor.m": "f11d8af1c6772952f1d7469045003f3a1d0ed5e46c8a5c3c09067b1c2f9eeed1",
+    "native/desktop/windows/project_save_dialog.cpp": "345bc9c242993d266c184fff39a969937b4fdc7ccec3c23ef49e32600f96b453"
+  },
+  "toolAvailability": {
+    "xcrun": false,
+    "x86_64-w64-mingw32-g++": false,
+    "aarch64-w64-mingw32-g++": false
+  },
+  "limitations": [
+    "No full 23-command QA-02 suite was rerun after this source change; its separate evidence is docs/verification/local-linux-ci-qa02-20261205-full/summary.json.",
+    "macOS Xcode compilation and native GUI interaction were not available in this Linux environment.",
+    "Windows LLVM-MinGW compilation and native GUI interaction were not available in this Linux environment.",
+    "No native GPU or packaged-app migration/save/restart acceptance is claimed; the official export gate remains in force."
+  ]
+}

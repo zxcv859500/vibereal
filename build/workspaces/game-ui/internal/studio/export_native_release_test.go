@@ -27,6 +27,7 @@ import (
 	"unicode/utf16"
 
 	"vibereal.studio/editor/internal/gamebundle"
+	"vibereal.studio/editor/internal/gameidentity"
 	"vibereal.studio/editor/internal/gamerelease"
 )
 
@@ -510,14 +511,57 @@ func TestNativeReleaseAllTargetsSettingsAndPayload(t *testing.T) {
 	}
 }
 
+func TestNativeSavegamePayloadUsesExecutableRuntimeEnvelope(t *testing.T) {
+	p := releaseProjectFixture(t, 12)
+	p.Identity = saveIdentityFixture(t)
+	p.Identity.Version = gameidentity.MigrationSettingsVersion
+	p.Identity.DataVersion = 2
+	p.Identity.Migrations = &gameidentity.MigrationPlan{Steps: []gameidentity.MigrationStep{{
+		FromVersion: 1, ToVersion: 2,
+		VariableRenames: []gameidentity.VariableRename{}, VariableDefaults: []gameidentity.VariableDefault{},
+		EnumMappings: []gameidentity.EnumMapping{}, LevelFallbacks: []gameidentity.LevelFallback{},
+		ContinuationPolicy: "cancel-pending-actions",
+	}}}
+	deployed, err := p.nativeDeploymentProject()
+	if err != nil {
+		t.Fatal("save-enabled deployment failed", err)
+	}
+	payload, err := marshalNativeGamePayload(deployed)
+	if err != nil {
+		t.Fatal("save-enabled runtime payload failed", err)
+	}
+	var header struct {
+		Version        int `json:"version"`
+		RuntimeVersion int `json:"runtimeVersion"`
+	}
+	if err := json.Unmarshal(payload, &header); err != nil || header.Version != gameRuntimeFileVersion || header.RuntimeVersion != gameRuntimeProtocolVersion {
+		t.Fatal("export did not write the player runtime envelope", err, header)
+	}
+	loaded, err := parsePackagedProject(payload)
+	if err != nil || loaded.Version != 12 || loaded.Identity == nil || !reflect.DeepEqual(loaded.Identity, p.Identity) {
+		t.Fatal("player did not read the exported save settings and migration plan", err, loaded.Identity)
+	}
+}
+
 func TestNativeReleaseMacRequiresEngineIdentity(t *testing.T) {
-	original := nativeReleaseArchive(t, nativeReleaseTemplate(t, "macos-universal"))
+	// This test targets the engine.json admission gate and atomic output
+	// preservation. Use a tiny, structurally complete template so race runs do
+	// not repeatedly decompress and recompress the 16 MiB packaged Mac binary.
+	// Actual packaged-template acceptance is covered by the platform artifact
+	// tests when a same-tree native QA package is available.
+	base := map[string][]byte{
+		"Contents/MacOS/Game":             []byte("game"),
+		"Contents/MacOS/GameUI":           []byte("ui"),
+		"Contents/Resources/Game.icns":    []byte("icon"),
+		"Contents/Resources/licenses.txt": []byte("license"),
+		"Contents/Resources/engine.json":  []byte(`{"format":1,"engineVersion":"1.17.0","engineBuild":18}`),
+	}
 	for _, variant := range []string{"missing", "null", "old-format", "duplicate", "invalid-version"} {
 		t.Run(variant, func(t *testing.T) {
 			var buf bytes.Buffer
 			z := zip.NewWriter(&buf)
 			for _, name := range []string{"Contents/MacOS/Game", "Contents/MacOS/GameUI", "Contents/Resources/Game.icns", "Contents/Resources/licenses.txt", "Contents/Resources/engine.json"} {
-				data := original[name]
+				data := base[name]
 				if strings.HasSuffix(name, "engine.json") {
 					switch variant {
 					case "missing":

@@ -50,7 +50,7 @@ func function(vm *goja.Runtime, code string) (goja.Callable, error) {
 }
 
 func runJob(ctx context.Context, files fs.FS, raw json.RawMessage, kind string) (json.RawMessage, error) {
-	scripts := []string{"scene/transforms.js", "scene/components.js", "scene/format.js"}
+	scripts := []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js"}
 	var expr string
 	switch kind {
 	case "gameUIProjection":

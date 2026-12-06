@@ -1,0 +1,14 @@
+CORE-02 user component format-17 integration verification
+
+Targeted Go normal: PASS (0.018s)
+Targeted Go race: PASS (1.378s)
+Targeted Go gameplayer: PASS (0.189s)
+Full Go internal/studio unfiltered: FAIL only in three platform artifact groups; nested envelope regressions passed.
+Full Go internal/studio excluding those three groups: PASS (114.489s)
+go vet ./internal/studio: PASS
+npm test: PASS (517/517, 18.047s)
+Python build script syntax: PASS
+git diff --check: PASS
+
+Unfiltered failures: missing macOS game template files and missing Windows engine version resources in the Linux source copy.
+Full Go repository suite (all packages; three platform artifact groups excluded): PASS; internal/studio 112.785s.

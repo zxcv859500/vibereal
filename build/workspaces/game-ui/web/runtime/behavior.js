@@ -3,7 +3,7 @@
   'use strict';
   const checkpointInputs=new WeakMap();
   function create(scene,perform,projectFunctions=[],readProperty,transforms={},lifecycle=null,programs,checkpointToken) {
-    const schema=globalThis.VibeComponents, logic=scene.logic || {version:1,variables:[],rules:[]};
+    const schema=globalThis.VibeComponents, logic=schema.lowerStateMachines(scene.logic || {version:1,variables:[],rules:[]});
     const programMode=programs!==undefined, catalog=new Map((programs||[]).map(p=>{const value=JSON.parse(JSON.stringify(p));function freeze(v){if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}}freeze(value);return [value.id,value];}));
     let instances=new Map(), eventSequence=0, behaviorRevision=0;
     const own=(o,k)=>Object.hasOwn(o,k), copy=v=>JSON.parse(JSON.stringify(v));
@@ -27,11 +27,55 @@
     }
     function checkedValue(value,definition){
       if(lifecycle&&definition.type==='actor')return actorReference(value);
+      if(definition.typeSchema&&lifecycle)return globalThis.VibeValueTypes.remapActors(value,definition.typeSchema,actorReference);
       return schema.value(value,definition);
     }
-    function same(a,b){return a===b||(!!lifecycle&&a!==null&&b!==null&&typeof a==='object'&&typeof b==='object'&&a.session===b.session&&a.levelId===b.levelId&&a.actorId===b.actorId&&a.generation===b.generation);}
+    function actorTypedExpression(node,event,frame){
+      if(!node||typeof node!=='object')return false;
+      if(node.kind==='actor')return true;
+      if(node.kind==='variable')return (frame?.definitions?.get(node.variable)||definitions.get(node.variable))?.type==='actor';
+      if(node.kind==='parameter')return frame?.fn?.parameters?.find(parameter=>parameter.id===node.parameter)?.type==='actor';
+      if(node.kind==='event'){
+        if(node.field==='actor'||node.field==='other')return true;
+        if(node.field==='old'||node.field==='new'){
+          const key=event?.address?.key??event?.variable,owner=event?.address?.instance;
+          const item=owner===null||owner===undefined?null:instances.get(contextKey(owner));
+          return (item?.definitions||definitions).get(key)?.type==='actor';
+        }
+      }
+      return false;
+    }
+    function same(a,b,actor=false){
+      if(a===b)return true;
+      if(!lifecycle||a===null||b===null||typeof a!=='object'||typeof b!=='object')return false;
+      const reference=value=>!Array.isArray(value)&&[Object.prototype,null].includes(Object.getPrototypeOf(value))&&Object.keys(value).length===4&&typeof value.session==='string'&&typeof value.levelId==='string'&&typeof value.actorId==='string'&&Number.isSafeInteger(value.generation);
+      if(!actor&&(!reference(a)||!reference(b)))return false;
+      return a.session===b.session&&a.levelId===b.levelId&&a.actorId===b.actorId&&a.generation===b.generation;
+    }
     const definitions=new Map(logic.variables.map(v=>[schema.ref(v),v]));
     const advanced=logic.version>=3,functions=new Map((logic.functions||[]).map(f=>[f.id,f])),shared=new Map(projectFunctions.map(f=>[f.id,f]));
+    function collectionDescriptor(node,frame,depth=0){
+      if(depth>8||!node||typeof node!=='object')return null;
+      if(node.kind==='variable'){
+        const definition=frame?.definitions?.get(node.variable)||definitions.get(node.variable);
+        if(!definition?.typeSchema)return null;
+        try{return globalThis.VibeValueTypes.descriptor(definition.typeSchema);}catch{return null;}
+      }
+      if(node.kind==='parameter'){
+        const parameter=frame?.fn?.parameters?.find(item=>item.id===node.parameter);
+        if(!parameter?.typeSchema)return null;
+        try{return globalThis.VibeValueTypes.descriptor(parameter.typeSchema);}catch{return null;}
+      }
+      if(node.kind==='operation'&&node.op==='get'&&Array.isArray(node.args)&&node.args.length===2){
+        const parent=collectionDescriptor(node.args[0],frame,depth+1);
+        if(!parent||!['array','map'].includes(parent.kind))return null;
+        const child=parent.kind==='array'?parent.items:parent.values;
+        return child&&['array','map','record'].includes(child.kind)?child:null;
+      }
+      if(node.kind==='operation'&&['sort','append','removeAt','put','delete'].includes(node.op)&&Array.isArray(node.args)&&node.args.length>0)
+        return collectionDescriptor(node.args[0],frame,depth+1);
+      return null;
+    }
     const saved=scene.visit?.logic;
     const state={variables:Object.create(null),once:[],visible:Object.create(null),collision:Object.create(null),transforms:Object.create(null)};
     for(const [key,v] of definitions){if(lifecycle&&v.scope==='entity'&&!lifecycle.exists(lifecycle.reference(v.owner)))continue;let initial=v.initial;if(saved?.variables&&Object.hasOwn(saved.variables,key))initial=saved.variables[key];if(v.scope==='game'&&scene.gameState&&Object.hasOwn(scene.gameState,key))initial=scene.gameState[key];state.variables[key]=checkedValue(initial,v);}
@@ -80,7 +124,7 @@
     }
     function read(key,frame){const slot=storage(key,frame);return slot.values[slot.key];}
     function changeEvent(slot,old,next){return {type:'change',variable:slot.key,address:slot.address,old,new:next,...(slot.owner?{sourceRef:slot.owner}:{})};}
-    function set(key,next,frame){const slot=storage(key,frame);next=checkedValue(next,slot.definition);const old=slot.values[slot.key];if(!same(old,next)){slot.values[slot.key]=next;if(!slot.local)enqueue(changeEvent(slot,old,next));}}
+    function set(key,next,frame){const slot=storage(key,frame);next=checkedValue(next,slot.definition);const old=slot.values[slot.key];if(!sameValue(slot.definition,old,next)){slot.values[slot.key]=next;if(!slot.local)enqueue(changeEvent(slot,old,next));}}
     function signalType(at,all=instances){
       const item=at.instance===null?null:instanceFor(contextKey(at.instance),all);
       const source=item?item.program.logic:logic;
@@ -88,6 +132,14 @@
     }
     const sameAddress=(a,b,field)=>!!a&&!!b&&same(a.instance,b.instance)&&a[field]===b[field];
     const compare={eq:same,ne:(a,b)=>!same(a,b),lt:(a,b)=>a<b,lte:(a,b)=>a<=b,gt:(a,b)=>a>b,gte:(a,b)=>a>=b};
+    function sameValue(definition,left,right){
+      return definition?.typeSchema?globalThis.VibeValueTypes.equals(left,right,definition.typeSchema):same(left,right,definition?.type==='actor');
+    }
+    function conditionPasses(condition,event,frame){
+      const slot=storage(condition.variable,frame),left=slot.values[slot.key],right=evaluate(condition.value,event,frame);
+      if(slot.definition.typeSchema){const equal=globalThis.VibeValueTypes.equals(left,right,slot.definition.typeSchema);return condition.op==='eq'?equal:!equal;}
+      return compare[condition.op](left,right);
+    }
     function matches(r,e,frame){
       const own=r.event,ctx=frameContext(frame);
       if(own.type!==e.type)return false;
@@ -149,12 +201,102 @@
           case 'not':result=!first;break;
           case 'and':case 'or':result=second;break;
           case 'concat':result=first+second;break;
+          case 'contains':case 'hasKey':{
+            const root=collectionDescriptor(args[0],frame);
+            if(version(frame)!==7||args.length!==2||!root||!['array','map'].includes(root.kind))throw new Error('collection 검색에는 descriptor가 있는 array 또는 map 수식이 필요합니다.');
+            globalThis.VibeValueTypes.validate(first,{version:1,root});
+            if(node.op==='contains'){
+              const element=root.items;
+              if(root.kind!=='array'||!Array.isArray(first)||!element||!['boolean','number','string','actor'].includes(element.kind))throw new Error('contains는 기본 타입 또는 actor 원소 array가 필요합니다.');
+              if(element.kind==='actor'){
+                if(!lifecycle)throw new Error('actor array 검색에는 객체 수명 실행기가 필요합니다.');
+                actorReference(second);for(const value of first)actorReference(value);result=first.some(value=>same(value,second,true));
+              }else{if(typeof second!==element.kind||first.some(value=>typeof value!==element.kind))throw new Error('contains 값이 array descriptor와 다릅니다.');result=first.includes(second);}
+            }else{
+              if(root.kind!=='map'||!first||typeof first!=='object'||Array.isArray(first)||Object.getPrototypeOf(first)!==Object.prototype||typeof second!=='string')throw new Error('hasKey에는 map과 문자열 키가 필요합니다.');
+              result=Object.hasOwn(first,second);
+            }
+            break;
+          }
+          case 'sort':{
+            const root=collectionDescriptor(args[0],frame);
+            if(version(frame)!==7||args.length!==1||!root||root.kind!=='array'||!Array.isArray(first))throw new Error('정렬에는 descriptor가 있는 array 수식이 필요합니다.');
+            globalThis.VibeValueTypes.validate(first,{version:1,root});
+            const element=root.items;
+            if(!element||!['boolean','number','string'].includes(element.kind)||first.some(value=>typeof value!==element.kind))throw new Error('정렬은 기본 타입 원소 array만 지원합니다.');
+            result=first.slice().sort((left,right)=>left<right?-1:left>right?1:0);
+            break;
+          }
+          case 'append':case 'removeAt':{
+            const root=collectionDescriptor(args[0],frame);
+            if(version(frame)!==7||args.length!==2||!root||root.kind!=='array'||!Array.isArray(first))throw new Error('array 수정에는 descriptor가 있는 array 수식이 필요합니다.');
+            globalThis.VibeValueTypes.validate(first,{version:1,root});
+            const element=root.items;
+            if(!element||!['boolean','number','string','actor'].includes(element.kind))throw new Error('array 수정은 기본 타입 또는 actor 원소만 지원합니다.');
+            if(node.op==='append'){
+              let appended=second;
+              if(element.kind==='actor'){if(!lifecycle)throw new Error('actor array 수정에는 객체 수명 실행기가 필요합니다.');appended=actorReference(appended);}
+              else if(typeof second!==element.kind)throw new Error('추가할 값이 array descriptor와 다릅니다.');
+              result=[...first,appended];
+            }else{
+              if(!Number.isInteger(second)||second<0||second>=first.length)throw new Error('array 삭제 인덱스가 범위를 벗어났거나 정수가 아닙니다.');
+              result=first.filter((_,index)=>index!==second);
+            }
+            break;
+          }
+          case 'put':case 'delete':{
+            const expectedArgs=node.op==='put'?3:2;
+            const root=collectionDescriptor(args[0],frame);
+            if(version(frame)!==7||args.length!==expectedArgs||!root||root.kind!=='map'||!first||typeof first!=='object'||Array.isArray(first)||Object.getPrototypeOf(first)!==Object.prototype)throw new Error('map 수정에는 descriptor가 있는 map 수식이 필요합니다.');
+            globalThis.VibeValueTypes.validate(first,{version:1,root});
+            const valueType=root.values?.kind;
+            if(!['boolean','number','string','actor'].includes(valueType)||typeof second!=='string')throw new Error('map 수정은 기본 타입 또는 actor 값과 문자열 키가 필요합니다.');
+            if(node.op==='put'){
+              let value=evaluate(args[2],event,frame);
+              if(valueType==='actor'){if(!lifecycle)throw new Error('actor map 수정에는 객체 수명 실행기가 필요합니다.');value=actorReference(value);}
+              else if(typeof value!==valueType)throw new Error('추가할 값이 map descriptor와 다릅니다.');
+              result={...first,[second]:value};
+            }else{
+              if(!Object.hasOwn(first,second))throw new Error('삭제할 map 키가 없습니다.');
+              result={...first};delete result[second];
+            }
+            break;
+          }
+          case 'get':{
+            const root=collectionDescriptor(args[0],frame);
+            if(version(frame)!==7||args.length!==2||!root||!['array','map'].includes(root.kind))throw new Error('값 조회에는 descriptor가 있는 array 또는 map 수식과 인덱스/키가 필요합니다.');
+            globalThis.VibeValueTypes.validate(first,{version:1,root});
+            const element=root.kind==='array'?root.items:root.values;
+            if(!element||!['boolean','number','string','actor','array','map','record'].includes(element.kind))throw new Error('값 조회 descriptor를 확인하세요.');
+            if(root.kind==='array'){
+              if(!Array.isArray(first)||!Number.isInteger(second)||second<0||second>=first.length)throw new Error('array 인덱스가 범위를 벗어났거나 정수가 아닙니다.');
+              result=first[second];
+            }else{
+              if(!first||typeof first!=='object'||Array.isArray(first)||Object.getPrototypeOf(first)!==Object.prototype||typeof second!=='string'||!Object.hasOwn(first,second))throw new Error('map 키가 없거나 값 조회 형식이 다릅니다.');
+              result=first[second];
+            }
+            if(element.kind==='actor'){if(!lifecycle)throw new Error('actor 조회에는 객체 수명 실행기가 필요합니다.');result=actorReference(result);}
+            else if(['boolean','number','string'].includes(element.kind)){if(typeof result!==element.kind)throw new Error('조회된 값이 collection descriptor와 다릅니다.');}
+            else globalThis.VibeValueTypes.validate(result,{version:1,root:element});
+            break;
+          }
+          case 'length':{
+            const root=collectionDescriptor(args[0],frame);
+            if(version(frame)!==7||args.length!==1||!root||!['array','map'].includes(root.kind))throw new Error('길이 조회에는 descriptor가 있는 array 또는 map 수식이 필요합니다.');
+            globalThis.VibeValueTypes.validate(first,{version:1,root});
+            if(root.kind==='array'&&Array.isArray(first))result=first.length;
+            else if(root.kind==='map'&&first&&typeof first==='object'&&!Array.isArray(first)&&Object.getPrototypeOf(first)===Object.prototype)result=Object.keys(first).length;
+            else throw new Error('길이 조회 값이 변수 descriptor와 다릅니다.');
+            break;
+          }
           default:
             if(!Object.hasOwn(compare,node.op))throw new Error('지원하지 않는 수식 연산입니다.');
             result=compare[node.op](first,second);
         }
       }else throw new Error('지원하지 않는 수식 노드입니다.');
-      if(lifecycle&&(result===null||typeof result==='object'))return actorReference(result);
+      if(lifecycle&&result===null)return actorReference(result);
+      if(lifecycle&&typeof result==='object'&&actorTypedExpression(node,event,frame))return actorReference(result);
+      if(result!==null&&typeof result==='object')return result;
       schema.scalar(result);return result;
     }
     function actorValue(node,event,frame,raw=false,collision=false,requires=[]){
@@ -295,7 +437,7 @@
       try {
         if(frame.fn.returnType!=='void'){
           if(!outcome)throw new Error('함수 반환값이 없습니다: '+frame.fn.id);
-          checkedValue(outcome.value,{name:frame.fn.name,type:frame.fn.returnType});
+          checkedValue(outcome.value,{name:frame.fn.name,type:frame.fn.returnType,typeSchema:frame.fn.returnSchema});
           if(Object.hasOwn(a,'result'))set(a.result,outcome.value,caller);
         }
       }catch(error){throw new Error('함수 '+names(flow).join(' → ')+'.result: '+error.message);}
@@ -337,6 +479,13 @@
       flow.tween={channel,type,target:actor.id,start,end:concreteAction.value.slice(),began:clock,duration,easing:a.easing,path,...(lifecycle?{ref:lifecycle.reference(actor.id)}:{})};
       channels.set(channel,flow);
     }
+    function containsLoopEscapeAction(actions){
+      for(const action of actions||[]){
+        if(['wait','startTask','cancelTask','tweenMove','tweenRotate','call','return','portal','win','lose','destroy','active'].includes(action.type))return true;
+        if(containsLoopEscapeAction(action.then)||containsLoopEscapeAction(action.else)||containsLoopEscapeAction(action.actions))return true;
+      }
+      return false;
+    }
     function action(a,event,frame,path,flow){
       use();if(frame?.project&&['emit','portal'].includes(a.type))throw new Error('프로젝트 공용 함수의 '+a.type+'은 호출하는 레벨에서 처리하세요.');
       switch(a.type){
@@ -346,6 +495,33 @@
         case 'emit':{const at=address(a.name,frame,'signal');signalType(at);enqueue({type:'signal',name:at.name,address:at,...(Object.hasOwn(a,'payload')?{payload:evaluate(a.payload,event,frame)}:{})});break;}
         case 'call':pushCall(flow,a,frame,prepareCall(a,event,frame,flow));break;
         case 'if':{const yes=evaluate(a.condition,event,frame),branch=yes?'then':'else';pushBlock(flow,yes?a.then:a.else,event,frame,path+'.'+branch,flow.current.body,[...flow.current.branches,{actionIndex:flow.current.actionIndex,branch}]);break;}
+        case 'forEach':{
+          const source=frame?.definitions?.get(a.variable)||definitions.get(a.variable),item=frame?.definitions?.get(a.itemVariable)||definitions.get(a.itemVariable),index=frame?.definitions?.get(a.indexVariable)||definitions.get(a.indexVariable),key=frame?.definitions?.get(a.keyVariable)||definitions.get(a.keyVariable);
+          const first=read(a.variable,frame);
+          const root=source?.typeSchema?globalThis.VibeValueTypes.descriptor(source.typeSchema):null,kind=root?.kind;
+          if(version(frame)!==7||!['array','map'].includes(source?.type)||kind!==source.type||!source?.typeSchema||!['array','map'].includes(kind)||a.variable===a.itemVariable||a.variable===a.indexVariable||a.itemVariable===a.indexVariable||a.itemVariable===undefined||a.indexVariable===undefined)throw new Error('순회에는 descriptor가 있는 직접 array/map 변수와 출력 변수가 필요합니다.');
+          const element=kind==='array'?root.items:root.values;
+          const compound=['array','map','record'].includes(element?.kind),itemDescriptorMatches=compound?!!item?.typeSchema&&globalThis.VibeValueTypes.sameType(element,item.typeSchema.root):!item?.typeSchema;
+          const itemMatches=value=>{if(element?.kind==='actor'){if(!lifecycle)throw new Error('actor 순회에는 객체 수명 실행기가 필요합니다.');actorReference(value);return true;}if(['boolean','number','string'].includes(element?.kind))return typeof value===element.kind;globalThis.VibeValueTypes.validate(value,{version:1,root:element});return true;};
+          if(!element||!['boolean','number','string','actor','array','map','record'].includes(element.kind)||item?.type!==element.kind||!itemDescriptorMatches||index?.type!=='number')throw new Error('순회 descriptor 또는 값·인덱스 타입이 다릅니다.');
+          let values,keys;
+          if(kind==='array'){
+            if(a.keyVariable!==undefined||!Array.isArray(first)||first.length>128)throw new Error('array 순회는 keyVariable 없이 최대 128개까지 처리합니다.');
+            for(const value of first)if(!itemMatches(value))throw new Error('array 원소가 itemVariable descriptor와 다릅니다.');
+            values=first.slice();
+          }else{
+            if(typeof a.keyVariable!=='string'||a.keyVariable===a.variable||a.keyVariable===a.itemVariable||a.keyVariable===a.indexVariable||key?.type!=='string'||!first||typeof first!=='object'||Array.isArray(first)||Object.getPrototypeOf(first)!==Object.prototype)throw new Error('map 순회에는 서로 다른 string keyVariable이 필요합니다.');
+            // ECMAScript's default sort is a stable UTF-16 code-unit ordering,
+            // independent of insertion history or host locale.
+            keys=Object.keys(first).sort();
+            if(keys.length>128)throw new Error('map 순회는 최대 128개까지 처리합니다.');
+            for(const name of keys)if(!itemMatches(first[name]))throw new Error('map 원소가 itemVariable descriptor와 다릅니다.');
+            values=keys.map(name=>first[name]);
+          }
+          if(!Array.isArray(a.actions)||containsLoopEscapeAction(a.actions))throw new Error('컬렉션 순회 본문에는 대기·작업 제어·액터 수명 변경·함수 호출·레벨 이동·종료 행동을 넣을 수 없습니다.');
+          flow.stack.push({kind:'iterate',values,...(keys?{keys,keyVariable:a.keyVariable}:{}),nextIndex:0,actions:a.actions,event,frame,path,body:flow.current.body,branches:flow.current.branches,itemVariable:a.itemVariable,indexVariable:a.indexVariable});
+          break;
+        }
         case 'return':finishCall(flow,{...(Object.hasOwn(a,'value')?{value:evaluate(a.value,event,frame)}:{})});break;
         case 'destroy':{
           if(!lifecycle)throw new Error('객체 수명 실행기가 없습니다.');
@@ -401,6 +577,13 @@
       while(!flow.cancelled&&!flow.suspended&&flow.stack.length){
         if(!flowAlive(flow)){cancel(flow);break;}
         const top=flow.stack[flow.stack.length-1];
+        if(top.kind==='iterate'){
+          if(top.nextIndex===top.values.length){flow.stack.pop();continue;}
+          const index=top.nextIndex++,item=top.values[index];
+          use();if(top.keys)set(top.keyVariable,top.keys[index],top.frame);set(top.itemVariable,item,top.frame);set(top.indexVariable,index,top.frame);
+          pushBlock(flow,top.actions,top.event,top.frame,top.path+'['+index+'].actions',top.body,top.branches);
+          continue;
+        }
         if(top.kind==='call'){finishCall(flow);continue;}
         if(top.index===top.actions.length){flow.stack.pop();continue;}
         const index=top.index++,path=top.path+'['+index+']';
@@ -717,7 +900,7 @@
           if(entry.context!==null&&(!item||!lifecycle.isActive(item.root)))continue;
           const ran=item?item.once:once;
           use();if(ran.has(r.id)||!matches(r,event,frame))continue;activeRule=r.id;
-          let passes=true;for(const c of r.conditions){use();if(!compare[c.op](read(c.variable,frame),evaluate(c.value,event,frame))){passes=false;break;}}
+          let passes=true;for(const c of r.conditions){use();if(!conditionPasses(c,event,frame)){passes=false;break;}}
           if(!passes)continue;if(r.once)ran.add(r.id);
           const localEvent={...event,...(r.event.type==='change'?{variable:r.event.variable}:{}),...(r.event.type==='signal'?{name:r.event.name}:{})};
           const root=contextBody('rule',r.id,entry.context);
@@ -873,7 +1056,7 @@
       cpShape(data.state.transforms,[],Object.keys(data.state.transforms));state.transforms=Object.create(null);for(const [id,fields]of Object.entries(data.state.transforms)){effectTarget(id);cpShape(fields,[],['position','rotation']);if(!Object.keys(fields).length)cpFail('빈 변환 상태입니다.');const next={};for(const [name,vector]of Object.entries(fields)){cpList(vector,3,3);for(const n of vector)cpNumber(n,name==='position'?-64:-360,name==='position'?64:360);if(name==='position'&&!object(id).parentId&&(vector[1]<0||vector[1]>12))cpFail('부모 없는 위치 범위를 확인하세요.');next[name]=vector.slice();checkTransform({type:name==='position'?'move':'rotate',target:id,value:next[name]});}state.transforms[id]=next;}
       const frames=new Map(),events=new Map(),flows=new Map();
       for(const saved of cpList(data.frames,cpLimits.frames)){
-        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,7,1);
+        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,9,1);
         let frame={context:ctx,actionVersion};
         if(saved.kind==='function'){
           cpShape(saved,['id','kind','context','actionVersion','body','parameters','values']);const resolved=cpBody(saved.body),fn=resolved.fn;if(!fn)cpFail('함수 frame 원본이 없습니다.');const project=saved.body.container==='project';

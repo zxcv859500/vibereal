@@ -1,0 +1,5 @@
+$ cd build/workspaces/game-ui && go build -o /tmp/vibereal-editor-check .
+PASS (exit 0; temporary Linux editor binary)
+
+$ cd build/workspaces/game-ui && python3 -B tests/behavior_pipe.py /tmp/vibereal-editor-check
+PASS behavior protocol, validation, undo/redo, key/door, scoped travel state, shared definitions, restart, autosave, tick and cross-level cycle budgets, recovery and source preservation

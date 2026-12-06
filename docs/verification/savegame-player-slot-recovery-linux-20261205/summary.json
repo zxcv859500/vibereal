@@ -1,0 +1,46 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 player-scoped slot recovery and deletion",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "implementation": [
+    "Extended the displayed-revision recovery/deletion regression to exercise both editor and packaged-player command routing.",
+    "The player route now verifies recovery and deletion are rejected while gameplay is active, then commits each mutation in ScopePlayer after stopping.",
+    "The test confirms editor/player data isolation, previous-generation recovery, correlated receipts, tombstone publication, and stale-revision rejection in both scopes."
+  ],
+  "verification": [
+    {
+      "command": "mkdir -p /dev/shm/vibereal-gocache-project04 /dev/shm/vibereal-gotmp-project04 && GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -p 1 ./internal/studio -run '^TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 0.026,
+      "subtests": {
+        "editor": "PASS",
+        "player": "PASS"
+      }
+    },
+    {
+      "command": "mkdir -p /dev/shm/vibereal-gocache-project04 /dev/shm/vibereal-gotmp-project04 && GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -race -p 1 ./internal/studio -run '^TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 1.088,
+      "subtests": {
+        "editor": "PASS",
+        "player": "PASS"
+      }
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "resource_note": "The first race compile attempt failed before running tests because the overlay had only 139 MB free. Re-running with Go build cache and temporary build files under /dev/shm completed successfully; no repository or user files were deleted.",
+  "limitations": [
+    "This validates Go command routing and scoped on-disk stores, not native menu/dialog interaction or a packaged GamePlayer executable.",
+    "No macOS/Windows build, filesystem ACL/locking behavior, native window, or GPU presentation was tested."
+  ],
+  "independent_review": false
+}

@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-04",
+  "baseCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "scope": "Verify a committed editor-scope checkpoint can be reopened by a separate OS process and resumed in a fresh engine host with a new logical session.",
+  "scenario": [
+    "The parent process starts a supported editor test-play, captures a host checkpoint, and commits it to the temporary OS user-config save root.",
+    "The parent stops and closes its host engine.",
+    "A separate invocation of the Go test binary inherits the same temporary user-config path, revision-bound loads the slot through the desktop controller, and starts a fresh host.",
+    "The child verifies the restored session differs from the source session, targets the saved level, the actor generation matches the captured state, and the restore remains active through the first host-validated frame."
+  ],
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "scope": "Test helper is opt-in through a test-only environment flag; slot is reopened through the production controller and Store API; subprocess verifies a new logical session, saved level/generation and fresh-host restore.",
+    "openFindings": [],
+    "independentReview": false
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "command": "go test ./internal/studio -run '^TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost$' -count=1 -v",
+    "result": "PASS; one focused cross-process restore test in 2.558s",
+    "log": {
+      "path": "docs/verification/savegame-process-restart-20261204/restart.log",
+      "sha256": "9f0e45d0206e073cbafa25b05960518a39c0758c69f2ead0924afbc5f1d051fa"
+    }
+  },
+  "reviewedSourceSha256": {
+    "build/workspaces/game-ui/internal/studio/desktop_savegame_controller_test.go": "b6b4d63fa583c44a4af2a32199008762208c88e1c07cb2a5b8a9c5102df86359"
+  },
+  "limitations": [
+    "The restarted process is the Go test executable running the actual editor controller, not the packaged Studio application.",
+    "This covers editor scope on the current Linux filesystem, not player scope, Mac/Windows native UI, GUI relaunch, renderer/UI atomic replacement, or supported-device acceptance.",
+    "Only the focused test was run; full Go/Node/race suites and remote CI were not run."
+  ]
+}

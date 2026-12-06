@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-12-05T22:00:28Z",
+  "milestone": "CORE-02 bounded user component type definition validator groundwork",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "checkout": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 300,
+    "workingTreeStatusSha256": "bca44855651a58c7c262eee277b7695678cb3488448bb27f6e7f4cf3a5a01d1c",
+    "relevantFileSha256": {
+      "internal/studio/component_types.go": "6347f5464e198ce66502a80847cc835f6c7cc6f4362f89e8b8ea1b381f1b6a06",
+      "internal/studio/component_types_test.go": "2b1705af5bb3be606877e80e2d4cab5b40f541cff62a94ff167d7c8140aaea9d",
+      "internal/studio/logic_types.go": "c3bd062c9a16898f88b5ba25b5f4a66897c1f6117075900955a364a3353dba37"
+    }
+  },
+  "implementation": [
+    "Added a strict ComponentTypeDefinition decoder with id, name, bounded record descriptor, and typed initial value.",
+    "Validation caps a registry at 32 types, rejects duplicate/reserved IDs, requires a record root, validates defaults with LogicTypeDescriptor v1, and disallows actor-reference leaves.",
+    "No arbitrary script or runtime capability is introduced."
+  ],
+  "tests": {
+    "command": "TMPDIR=/dev/shm GOCACHE=/dev/shm/vibereal-go-cache GOMODCACHE=/home/agent/go/pkg/mod go test [-race|-tags gameplayer] -count=1 -p 1 ./internal/studio -run '^TestComponentType'",
+    "normal": {"result": "PASS", "elapsedSeconds": 0.004},
+    "race": {"result": "PASS", "elapsedSeconds": 1.021},
+    "gameplayer": {"result": "PASS", "elapsedSeconds": 0.006},
+    "coverage": [
+      "valid nested record defaults",
+      "type-count, duplicate and reserved-ID rejection",
+      "invalid/missing fields and scalar defaults",
+      "actor-leaf and non-record-root rejection",
+      "unknown, duplicate and null JSON field rejection"
+    ]
+  },
+  "notImplemented": [
+    "This model is not yet connected to GameProject or a version-14 format gate.",
+    "Entities cannot yet attach custom component values; native forms, AI schema, JS validation, prefab/lifecycle/savegame integration are not implemented.",
+    "This groundwork does not mark CORE-02 or user-defined component types complete."
+  ],
+  "status": "Definition validation groundwork passes Linux tests; project/runtime integration remains next."
+}

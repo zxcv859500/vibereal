@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-05",
+  "source": "build/workspaces/game-ui",
+  "checkoutCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test -p 1 ./internal/savegame ./internal/enginewire ./internal/studio -run 'Savegame|SaveGame|Checkpoint|Restore|Slot|Persist' -count=1",
+  "result": "PASS",
+  "packages": [
+    {
+      "name": "internal/savegame",
+      "result": "PASS",
+      "elapsedSeconds": 0.004
+    },
+    {
+      "name": "internal/enginewire",
+      "result": "PASS",
+      "elapsedSeconds": 1.42
+    },
+    {
+      "name": "internal/studio",
+      "result": "PASS",
+      "elapsedSeconds": 18.766
+    }
+  ],
+  "limits": [
+    "Targeted test-name selection only; not the full Go suite or race suite.",
+    "Linux host execution; does not verify macOS/Windows GUI or GPU behavior.",
+    "Build cache and temporary build files were directed to /dev/shm to avoid the nearly full Docker VFS.",
+    "Race verification is limited to the selected savegame/checkpoint/restore/slot test names in the three packages; it is not the repository-wide race suite."
+  ],
+  "raceCommand": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go test -race -p 1 ./internal/savegame ./internal/enginewire ./internal/studio -run 'Savegame|SaveGame|Checkpoint|Restore|Slot|Persist' -count=1",
+  "raceResult": "PASS",
+  "racePackages": [
+    {
+      "name": "internal/savegame",
+      "result": "PASS",
+      "elapsedSeconds": 1.025
+    },
+    {
+      "name": "internal/enginewire",
+      "result": "PASS",
+      "elapsedSeconds": 12.1
+    },
+    {
+      "name": "internal/studio",
+      "result": "PASS",
+      "elapsedSeconds": 196.358
+    }
+  ],
+  "raceFindingsAndFixes": [
+    "The first targeted race run found an unsynchronized test-only bytes.Buffer snapshot while desktopWriter was writing; the test now uses a locked snapshot buffer.",
+    "The first race run also exceeded 45-second Goja test contexts and found a child pipe teardown race; the integration test now allows race instrumentation more time and waits for child EOF before closing the receive pipe.",
+    "The targeted race suite passed after these test harness fixes."
+  ],
+  "goVet": {
+    "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-go-tmp go vet ./internal/savegame ./internal/enginewire ./internal/studio",
+    "result": "PASS",
+    "packages": [
+      "internal/savegame",
+      "internal/enginewire",
+      "internal/studio"
+    ]
+  }
+}

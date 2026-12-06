@@ -128,6 +128,12 @@ func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, fun
 	if err != nil {
 		return err
 	}
+	if kind == "convertActor" || kind == "convertPlayer" {
+		p.Version = max(p.Version, gameProjectFormatVersion)
+		if p.ComponentTypes == nil {
+			p.ComponentTypes = []ComponentTypeDefinition{}
+		}
+	}
 	if functions != nil {
 		p.ProjectFunctions = cloneFunctions(*functions)
 		if p.Version < 8 && len(p.ProjectFunctions) == 0 {
@@ -208,7 +214,7 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	d.uiPreviewPending = nil
 	d.version++
 	d.state(msg)
-	libraryOnly := kind == "gameUISet" || isGameUIAuthoringCommand(kind) || isGameReleaseCommand(kind) || isProjectSaveCommand(kind) || kind == "assetImport" || kind == "assetRename" || kind == "assetDelete" || kind == "levelStart" || kind == "projectRename" || kind == "levelRename"
+	libraryOnly := kind == "gameUISet" || kind == "componentTypesSet" || isGameUIAuthoringCommand(kind) || isGameReleaseCommand(kind) || isProjectSaveCommand(kind) || kind == "assetImport" || kind == "assetRename" || kind == "assetDelete" || kind == "levelStart" || kind == "projectRename" || kind == "levelRename"
 	if !libraryOnly || d.geometry == nil {
 		d.bake()
 	}
@@ -234,7 +240,7 @@ func (d *desktop) changeLevel(op desktopInput) error {
 		}
 		found := false
 		for i, o := range scene.Objects {
-			if o.ID == op.Selection && o.Type == "gate" {
+			if o.ID == op.Selection && o.hasRole("exit") {
 				found = true
 				if op.Type == "portalClear" {
 					scene.Objects[i].Portal = nil

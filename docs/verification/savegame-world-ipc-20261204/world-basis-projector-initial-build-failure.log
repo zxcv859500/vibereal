@@ -1,0 +1,11 @@
+Command:
+go test ./internal/studio -run '^TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder$' -count=1 -v
+
+Exit code: 1
+
+# vibereal.studio/editor/internal/studio [vibereal.studio/editor/internal/studio.test]
+internal/studio/savegame_basis_inputs.go:150:50: undefined: levelID
+internal/studio/savegame_basis_inputs.go:152:53: undefined: levelID
+internal/studio/savegame_basis_inputs.go:174:56: undefined: levelID
+FAIL	vibereal.studio/editor/internal/studio [build failed]
+FAIL

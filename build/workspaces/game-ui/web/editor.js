@@ -5,7 +5,7 @@
     player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",
     gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불",
   };
-  const bodyTypes = new Set(["tree","rock","platform","lamp"]);
+  const bodyTypes = new Set(window.VibeComponents.actorProfiles.filter(profile=>profile.rigidBody).map(profile=>profile.type));
   const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};
   const themeNames = {grove: "숲", dusk: "황혼", frost: "설원"};
   const iconPaths = {
@@ -280,7 +280,7 @@
         const item = selectedId ? next.objects.find((object) => object.id === selectedId) : next;
         if (config.rule) {
           next.rules = {...{mode:"collect",seconds:60}, ...next.rules, [key]:updated};
-          if (key === "mode" && updated === "survive" && !next.objects.some(obj => obj.type === "hazard"))
+          if (key === "mode" && updated === "survive" && !next.objects.some(obj => window.VibeComponents.objectHasRole(obj,"hazard")))
             notice("위험 지대를 추가하면 생존 모드에서 플레이어를 추적합니다.");
         } else if (key === "gravity" && !selectedId) {
           next.physics = {gravity:updated};
@@ -300,14 +300,14 @@
     return button;
   }
   function canDelete(item) {
-    return item && item.type !== "player" && !(item.type === "gate" && scene.objects.filter((object) => object.type === "gate").length < 2);
+    return item && !window.VibeComponents.objectHasRole(item,"controller") && !(window.VibeComponents.objectHasRole(item,"exit") && scene.objects.filter((object) => window.VibeComponents.objectHasRole(object,"exit")).length < 2);
   }
   function removeObject() {
     const item = currentObject();
     if (mode !== "edit" || !canDelete(item)) return;
     change((next) => {
       next.objects = next.objects.filter((object) => object.id !== item.id);
-      next.goal = Math.min(next.goal, next.objects.filter((object) => object.type === "crystal").length);
+      next.goal = Math.min(next.goal, next.objects.filter((object) => window.VibeComponents.objectHasRole(object,"collectible")).length);
     }, null);
     notice(item.name + " 삭제됨");
   }
@@ -317,7 +317,7 @@
     const fields = [], actions = $("inspector-actions");
     actions.replaceChildren();
     if (!item) {
-      const crystals = scene.objects.filter((object) => object.type === "crystal").length;
+      const crystals = scene.objects.filter((object) => window.VibeComponents.objectHasRole(object,"collectible")).length;
       fields.push(field("장면 이름","name",scene.name,{wide:true,maxLength:80}), field("환경","theme",scene.theme,{choices:themeNames}),
         field("강체 중력 (m/s²)","gravity",scene.physics?.gravity ?? 9.81,{type:"number",min:0,max:30,step:"any"}),
         field("게임 규칙","mode",scene.rules?.mode || "collect",{rule:true,wide:true,choices:ruleNames}),
@@ -514,7 +514,7 @@
     bodyTarget = {id:item.id, revision};
     $("body-object").textContent = item.name + " · " + types[item.type];
     $("body-kind").value = item.body?.kind || "none";
-    $("body-shape").value = item.body?.shape || (item.type === "rock" ? "sphere" : "box");
+    $("body-shape").value = item.body?.shape || window.VibeComponents.actorProfile(item.type)?.defaultBodyShape || "box";
     $("body-mass").value = item.body?.mass ?? 1;
     $("body-friction").value = item.body?.friction ?? .5;
     $("body-bounce").value = item.body?.bounce ?? .2;

@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-04",
+  "scope": "Run Docker Linux CI against latest build/workspaces/game-ui using Linux Go 1.26.11 mounted read-only from the Linux host; Python 3.12 and Node run in container.",
+  "status": "INTERRUPTED_AFTER_FIXTURE_FAILURES",
+  "evidence": "result.json, commands.json, per-command logs, source-files.json, source.json",
+  "completed": {
+    "go-version": {
+      "status": "PASS",
+      "elapsedSeconds": 0.004
+    },
+    "python-version": {
+      "status": "PASS",
+      "elapsedSeconds": 0.003
+    },
+    "node-version": {
+      "status": "PASS",
+      "elapsedSeconds": 0.016
+    },
+    "go-mod-download": {
+      "status": "PASS",
+      "elapsedSeconds": 9.442
+    },
+    "go-mod-verify": {
+      "status": "PASS",
+      "elapsedSeconds": 0.218
+    },
+    "go-editor-build": {
+      "status": "PASS",
+      "elapsedSeconds": 15.751
+    },
+    "behavior-pipe": {
+      "status": "PASS",
+      "elapsedSeconds": 118.545
+    },
+    "go-normal": {
+      "status": "FAIL",
+      "elapsedSeconds": 146.801
+    },
+    "go-gameplayer": {
+      "status": "FAIL",
+      "elapsedSeconds": 140.183
+    },
+    "go-race": {
+      "status": "INTERRUPTED",
+      "elapsedSeconds": 283.851
+    }
+  },
+  "observations": [
+    "Docker image build succeeded with pinned Python 3.12 Alpine digest; Go/Python/Node version and Go module checks passed.",
+    "Linux editor build passed in 15.751 seconds; behavior host pipe passed in 118.545 seconds.",
+    "go-normal failed in 146.801 seconds with 26 platform-template assertions; go-gameplayer failed in 140.183 seconds with the same 26 assertions.",
+    "go-race was stopped after 283.851 seconds; the overall Docker attempt lasted about 13 minutes 14 seconds. The entire Docker suite did not complete.",
+    "Checked-in macOS template zip has four entries and lacks Contents/Resources/engine.json required by current native release tests; checked-in Windows templates fail VERSIONINFO size validation. This runner does not build those platform templates from their native SDKs.",
+    "No native QA package artifact was available for current checkout a284ac5; the available 8ec5f1f artifact belongs to a different commit and was not downloaded or used."
+  ],
+  "limitations": [
+    "This Docker runner is a Linux CPU test environment, not a CI scheduler or GitHub status publisher.",
+    "It does not replace current macOS/Xcode package generation or Windows execution checks.",
+    "No GitHub artifacts were uploaded; evidence remains in this workspace."
+  ],
+  "totalElapsedSeconds": 794.376,
+  "fixtureFailures": {
+    "go-normal": 26,
+    "go-gameplayer": 26,
+    "commonCauses": [
+      "Current macOS template archive lacks Contents/Resources/engine.json required by native export tests.",
+      "Checked-in Windows template fixtures fail VERSIONINFO size validation."
+    ]
+  },
+  "artifactAvailability": "artifact-availability.json"
+}

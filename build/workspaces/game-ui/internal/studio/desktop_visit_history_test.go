@@ -5,9 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"io/fs"
+	"os"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/dop251/goja"
 	"vibereal.studio/editor/internal/enginewire"
 )
 
@@ -34,6 +38,57 @@ func readVisitHistoryTest(t *testing.T, raw json.RawMessage) visitHistoryTestVal
 	return value
 }
 
+func worldCheckpointSectionsTest(t *testing.T, raw string) map[string]string {
+	t.Helper()
+	const magic = "VIBE-WORLD-CHECKPOINT/1\n"
+	names := []string{"metadata", "identity", "simulation", "physics", "behavior", "ui"}
+	if !strings.HasPrefix(raw, magic) {
+		t.Fatal("world checkpoint magic", raw[:min(len(raw), len(magic))])
+	}
+	sections, at := make(map[string]string, len(names)), len(magic)
+	for _, name := range names {
+		colon := strings.IndexByte(raw[at:], ':')
+		if colon < 1 {
+			t.Fatal("checkpoint section length", name)
+		}
+		colon += at
+		length, err := strconv.Atoi(raw[at:colon])
+		if err != nil || length < 0 {
+			t.Fatal("checkpoint section length value", name, err)
+		}
+		start, end := colon+1, colon+1+length
+		if end >= len(raw) || raw[end] != '\n' {
+			t.Fatal("checkpoint section terminator", name)
+		}
+		sections[name], at = raw[start:end], end+1
+	}
+	if at != len(raw) {
+		t.Fatal("trailing checkpoint bytes")
+	}
+	return sections
+}
+
+func decodeWorldCheckpointSectionTest(t *testing.T, raw string) map[string]any {
+	t.Helper()
+	vm := goja.New()
+	codec, err := os.ReadFile("../../web/runtime/checkpoint_codec.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vm.RunScript("runtime/checkpoint_codec.js", string(codec)); err != nil {
+		t.Fatal(err)
+	}
+	value, err := vm.RunString("VibeCheckpointCodec.decode(" + strconv.Quote(raw) + ")")
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, ok := value.Export().(map[string]any)
+	if !ok {
+		t.Fatalf("checkpoint section was not an encoded object: %T", value.Export())
+	}
+	return decoded
+}
+
 func captureVisitHistoryTest(t *testing.T, d *desktop, frame map[string]json.RawMessage) (json.RawMessage, visitHistoryTestValue) {
 	t.Helper()
 	return captureVisitHistoryWithinTest(t, d, frame, 5*time.Second)
@@ -47,6 +102,7 @@ func captureVisitHistoryWithinTest(t *testing.T, d *desktop, frame map[string]js
 	}
 	v := d.runtimeVisit
 	expected := enginewire.CaptureBoundary{VisitEpoch: v.epoch, ResourceRevision: v.revision, Session: registry.Session, LevelID: registry.LevelID, Revision: registry.Revision, NextGeneration: registry.NextGeneration}
+	v.lastBoundary = &expected
 	ctx, cancel := context.WithTimeout(t.Context(), limit)
 	defer cancel()
 	result, err := d.app.hostEngine.Capture(ctx, d.run, "visit-history-v1", expected)
@@ -120,9 +176,55 @@ func TestVisitHistoryRealHostRoundTripAndNextGeneration(t *testing.T) {
 		t.Fatal("next allocation identity", live, err)
 	}
 	assertCapturedVisitIdentityTest(t, p, d, frame, raw, *dead, *live)
+	if d.runtimeVisit.checkpointBasis == nil {
+		t.Fatal("active runtime did not receive source/catalog hashes")
+	}
+	identityLevels, err := d.checkpointIdentityLevels("a")
+	if err != nil {
+		t.Fatal("visited identity collection", err)
+	}
+	var visited []struct {
+		LevelID string `json:"levelId"`
+	}
+	if json.Unmarshal(identityLevels, &visited) != nil || len(visited) != 1 || visited[0].LevelID != "b" {
+		t.Fatal("visited identity list", string(identityLevels))
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	result, err := d.captureActiveWorldCheckpoint(ctx)
+	cancel()
+	if err != nil || result.Status != "ok" || result.Purpose != enginewire.WorldCheckpointPurpose || result.Payload == nil || !bytes.HasPrefix([]byte(result.Payload.Checkpoint), []byte("VIBE-WORLD-CHECKPOINT/1\n")) {
+		t.Fatal("actual active-world child/host capture", result.Status, result.Code, err)
+	}
+	sections := worldCheckpointSectionsTest(t, result.Payload.Checkpoint)
+	metadata := decodeWorldCheckpointSectionTest(t, sections["metadata"])
+	identity := decodeWorldCheckpointSectionTest(t, sections["identity"])
+	levels, ok := identity["levels"].([]any)
+	if !ok || metadata["contentHash"] != d.runtimeVisit.checkpointBasis.ContentHash || metadata["catalogHash"] != d.runtimeVisit.checkpointBasis.CatalogHash || metadata["levelId"] != "a" ||
+		len(levels) != 2 || levels[0].(map[string]any)["levelId"] != "a" || levels[1].(map[string]any)["levelId"] != "b" {
+		t.Fatal("active/visited checkpoint identity was not carried through IPC", metadata, identity)
+	}
+	visits, histories, err := restoreSavegameVisitSidecars([]byte(result.Payload.Checkpoint), "resumed_session")
+	if err != nil || len(visits) != 1 || len(histories) != 1 || histories["b"].catalogHash != d.visitHistories["b"].catalogHash {
+		t.Fatal("saved visited-level sidecars were not rebound for a fresh session", visits, histories, err)
+	}
+	var resumedVisit struct {
+		Lifecycle struct {
+			Registry enginewire.ActorRegistrySnapshot `json:"registry"`
+		} `json:"lifecycle"`
+	}
+	var resumedHistory struct {
+		Session string `json:"session"`
+		LevelID string `json:"levelId"`
+	}
+	if json.Unmarshal(visits["b"], &resumedVisit) != nil || json.Unmarshal(histories["b"].history, &resumedHistory) != nil ||
+		resumedVisit.Lifecycle.Registry.Session != "resumed_session" || resumedVisit.Lifecycle.Registry.LevelID != "b" ||
+		resumedHistory.Session != "resumed_session" || resumedHistory.LevelID != "b" {
+		t.Fatal("restored visit and generation ledger did not share the new session", resumedVisit, resumedHistory)
+	}
 	if bytes.Contains(frame["registry"], []byte("generationHistory")) || bytes.Contains(d.visits["a"], []byte("generationHistory")) {
 		t.Fatal("private history leaked into display/ordinary visit")
 	}
+	assertCapturedWorldCheckpointFreshGojaTest(t, p, result.Payload.Checkpoint)
 	after, _ := d.project.portable()
 	if !bytes.Equal(before, after) {
 		t.Fatal("play changed original project")

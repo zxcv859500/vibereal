@@ -9,6 +9,7 @@ struct Context {
     Json objects = Json::array(), functions = Json::array(), parameters = Json::array();
     bool function = false;
     std::string returnType = "void";
+    Json returnSchema;
     Json projectFunctions = Json::array();
     bool projectFunction = false;
     // Authoring-only input declarations, never serialized into behavior logic.
@@ -21,6 +22,7 @@ struct Context {
 };
 Context withPrefabInputs(Context context, const Json &inputs);
 std::string typeOf(const Json &value, const Context &context);
+bool collectionDescriptorMatches(const Json &value, const Json &destination, const Context &context);
 std::string validate(const Json &value, const std::string &expected, const Context &context,
                      const Json &options = Json::array());
 std::string validateRule(const Json &rule, const Json &variables, const Json &signals, const Json &catalog);

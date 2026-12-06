@@ -1,0 +1,90 @@
+{
+  "capturedAt": "2026-12-04T13:48:32.105077+00:00",
+  "repository": "zxcv859500/vibereal",
+  "sourceCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "change": {
+    "workflow": ".github/workflows/cloud-native-qa.yml",
+    "retentionDays": {
+      "native-package": 1,
+      "native-macos-evidence": 3,
+      "native-linux-evidence": 3,
+      "native-windows-evidence": 3
+    },
+    "behavior": "Applies to artifacts uploaded by future workflow runs after this change is committed; existing artifacts are not deleted or modified.",
+    "rationale": "The native package is consumed by dependent jobs in the same workflow run; three days keeps a short debugging window for CI evidence."
+  },
+  "previousSnapshot": {
+    "atUtc": "2026-12-04T11:45:39.647Z",
+    "artifactCount": 56,
+    "bytes": 14844392722,
+    "decimalGB": 14.844393
+  },
+  "estimatedSteadyStateAtOneRunPerDay": {
+    "bytes": 2328279179,
+    "decimalGB": 2.328,
+    "assumption": "Uses the measured average size per artifact in the previous 14-run snapshot; actual workflow frequency and artifact sizes vary."
+  },
+  "checks": [
+    {
+      "name": "PyYAML workflow parse and retention/dependency assertions",
+      "status": "PASS",
+      "log": "workflow-check.log"
+    },
+    {
+      "name": "git diff --check",
+      "status": "PASS"
+    }
+  ],
+  "remoteActions": [],
+  "sourceEvidence": "docs/verification/actions-storage-20261204/summary.json",
+  "exactPrHeadVerification": {
+    "headSha": "8846c78eea49cc4448e1201461477ea5721e2e23",
+    "workflow": ".github/workflows/cloud-native-qa.yml",
+    "source": "GitHub connector fetched exact PR head file",
+    "result": "PASS",
+    "checks": [
+      "YAML parse",
+      "native-package retention-days is 1",
+      "three evidence artifact retention-days values are 3",
+      "Linux and Windows artifact consumer jobs remain configured"
+    ],
+    "log": "pr-head-check.log"
+  },
+  "localAlternativeVerification": {
+    "workingTree": "dirty shared checkout at base commit a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "node": {
+      "command": "npm test",
+      "result": "PASS",
+      "passed": 496,
+      "failed": 0,
+      "durationSeconds": 10.415
+    },
+    "python": {
+      "test_native_qa.py": {
+        "result": "PASS",
+        "passed": 20
+      },
+      "test_qa_change_guard.py": {
+        "result": "PASS",
+        "passed": 7
+      },
+      "test_artifact_identity.py": {
+        "result": "PASS",
+        "passed": 3
+      },
+      "test_duration_profile.py": {
+        "result": "PASS",
+        "passed": 2
+      }
+    },
+    "goModVerify": {
+      "command": "go mod verify",
+      "result": "PASS"
+    },
+    "dockerFullRegression": {
+      "result": "INCOMPLETE",
+      "evidence": "../docker-linux-ci-host-go-20261204/summary.json",
+      "note": "Linux editor build and behavior pipe passed; Go normal/gameplayer failed on existing macOS/Windows template fixture assertions; race run was interrupted."
+    }
+  }
+}

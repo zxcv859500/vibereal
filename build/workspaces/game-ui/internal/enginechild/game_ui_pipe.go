@@ -41,7 +41,11 @@ func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue 
 	if err != nil {
 		return err
 	}
-	vm, err := newVM(ctx, files, "scene/transforms.js", "scene/components.js", "scene/format.js", "scene/runtime_programs.js", "runtime/actors.js", "runtime/simulation_lifecycle.js", "vendor/cannon.min.js", "physics.js", "runtime/behavior.js", "runtime/simulation.js", "game-ui/layout.js", "game-ui/runtime.js")
+	scripts := []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js", "scene/runtime_programs.js", "runtime/actors.js", "runtime/simulation_lifecycle.js", "vendor/cannon.min.js", "physics.js", "runtime/behavior.js", "runtime/simulation.js", "game-ui/layout.js", "game-ui/runtime.js"}
+	if start.CheckpointBasis != nil {
+		scripts = append(scripts, "runtime/checkpoint_codec.js", "runtime/checkpoint_identity.js", "runtime/checkpoint_bundle.js")
+	}
+	vm, err := newVM(ctx, files, scripts...)
 	if err != nil {
 		return err
 	}
@@ -49,18 +53,40 @@ func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue 
 		const scene=VibeEngine.validate(authored,r.projectFunctions),context=r.lifecycle;
 		const compiled=VibeRuntimePrograms.validate(context.behavior,scene.objects,context.prototypes);
 		scene.logic=compiled.logic;
+		const restoreSource={...scene};delete restoreSource.arrivalGateId;delete restoreSource.visit;delete restoreSource.gameState;
 		if(Object.hasOwn(r.scene,'arrivalGateId'))scene.arrivalGateId=arrivalGateId;
 		if(Object.hasOwn(r.scene,'visit'))scene.visit=visit;
 		if(Object.hasOwn(r.scene,'gameState'))scene.gameState=gameState;
 		const {behavior,...lifecycle}=context;
+		if(r.restoreCandidate){
+			const restore=r.restoreCandidate;
+			if(!r.checkpointBasis||restore.targetSession!==context.config.session||restore.basis?.identity?.contentHash!==r.checkpointBasis.contentHash||
+				restore.basis?.declarations?.contentHash!==r.checkpointBasis.contentHash||restore.basis.identity.levels?.[0]?.catalogHash!==r.checkpointBasis.catalogHash)
+				throw new Error('전체 복원 후보와 새 실행 기준이 다릅니다.');
+			const basis=VibeCheckpointIdentity.createBasis(restore.basis.identity);
+			const declarations=VibeCheckpointIdentity.createBindingBasis(basis,restore.basis.declarations);
+			const runtimeConfig={ui:r.ui.ui,imageSizes:r.ui.imageSizes,phase:r.ui.phase,gameState:r.ui.gameState,
+				levelId:context.config.levelId,visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,compiledActions:compiled.uiActions};
+			const owner={visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,viewport:r.ui.viewport};
+			const restoreContext={config:lifecycle.config,prototypes:lifecycle.prototypes,programs:compiled.programs,...(lifecycle.renderBudget?{renderBudget:lifecycle.renderBudget}:{})};
+			const token=VibeWorldCheckpoint.prepare({checkpoint:restore.checkpoint,source:restoreSource,context:restoreContext,basis,declarations,
+				targetSession:restore.targetSession,portalCatalog:restore.portalCatalog,projectFunctions:compiled.projectFunctions,ui:{config:runtimeConfig,owner},
+				...(restore.migrationPlan?{migrationPlan:restore.migrationPlan,fromDataVersion:restore.fromDataVersion,toDataVersion:restore.toDataVersion}:{})});
+			try{const restored=VibeWorldCheckpoint.consumeCandidate(token);return {runtime:restored.runtime,world:restored.world,inputBaseline:restored.inputBaseline,phase:restored.runtime.snapshot(r.ui.viewport.width,r.ui.viewport.height,r.ui.viewport.revision).ui.phase};}
+			catch(error){VibeWorldCheckpoint.disposeCandidate(token);throw error;}
+		}
 		const world=VibeSimulation.create(scene,r.colliders,compiled.projectFunctions,{...lifecycle,programs:compiled.programs},{deferStart:true});
 		try{const runtime=VibeGameUIRuntime.create({ui:r.ui.ui,imageSizes:r.ui.imageSizes,phase:r.ui.phase,gameState:r.ui.gameState,
-			levelId:context.config.levelId,visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,compiledActions:compiled.uiActions},world);return {runtime,world};}
+			levelId:context.config.levelId,visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,compiledActions:compiled.uiActions},world);return {runtime,world,phase:r.ui.phase};}
 		catch(error){world.dispose();throw error;}}`)
 	if err != nil {
 		return err
 	}
-	raw, err := enginewire.Marshal(start, enginewire.MaxStartWithHistoryBytes-1)
+	maxStart := enginewire.MaxStartWithHistoryBytes
+	if start.RestoreCandidate != nil {
+		maxStart = enginewire.MaxStartWithRestoreBytes
+	}
+	raw, err := enginewire.Marshal(start, maxStart-1)
 	if err != nil {
 		return err
 	}
@@ -72,12 +98,17 @@ func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue 
 	// their existing schema and never transport the history ledger.
 	bundle := initialized.ToObject(vm)
 	vm.Set("gameUIRuntime", bundle.Get("runtime"))
-	capture, err := newCaptureProcessor(vm, bundle.Get("world"), start)
+	if start.RestoreCandidate != nil {
+		vm.Set("restoreInputBaseline", bundle.Get("inputBaseline"))
+	} else {
+		vm.Set("restoreInputBaseline", vm.ToValue(nil))
+	}
+	capture, err := newCaptureProcessor(vm, bundle.Get("world"), start, bundle.Get("runtime"))
 	if err != nil {
 		return err
 	}
 	var processedInputSeq int64
-	setInput, err := function(vm, `s=>gameUIRuntime.input(JSON.parse(s))`)
+	setInput, err := function(vm, `s=>{const input=JSON.parse(s),baseline=restoreInputBaseline;if(baseline){input.jump+=baseline.jump;input.interact+=baseline.interact;}gameUIRuntime.input(input)}`)
 	if err != nil {
 		return err
 	}
@@ -114,7 +145,7 @@ func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue 
 	clock := time.NewTicker(time.Second / 30)
 	defer clock.Stop()
 	last := time.Now()
-	phase := start.UI.Phase
+	phase := bundle.Get("phase").String()
 	for {
 		select {
 		case <-ctx.Done():

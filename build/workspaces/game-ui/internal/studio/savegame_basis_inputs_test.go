@@ -149,6 +149,39 @@ func savegameBasisReadForTest(t *testing.T, p GameProject, levelID string) (*sav
 	return got, doc, prepared
 }
 
+func TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder(t *testing.T) {
+	p := authoringProject()
+	p.Levels = append(p.Levels, Level{ID: "b", Scene: clonePrefabScene(p.Levels[0].Scene)})
+	raw := contentProjectBytes(t, p)
+	before := bytes.Clone(raw)
+	got, err := compileSavegameWorldBasisInputs(raw, []string{"b", "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(raw, before) || got.Version != 1 || got.Identity.ContentHash != contentHashForTest(t, raw) || got.Identity.ContentHash != got.Declarations.ContentHash ||
+		got.Declarations.Version != 1 || len(got.Identity.Levels) != 2 || len(got.Declarations.Levels) != 2 {
+		t.Fatalf("whole-world basis changed input or lost levels: %+v", got)
+	}
+	for i, want := range []string{"b", "a"} {
+		identity, declarations := got.Identity.Levels[i], got.Declarations.Levels[i]
+		if identity.LevelID != want || declarations.LevelID != want || identity.CatalogHash == "" || identity.CatalogHash != declarations.CatalogHash {
+			t.Fatalf("level %d lost requested order or source catalog association: identity=%+v declarations=%+v", i, identity, declarations)
+		}
+		individual, err := compileSavegameBasisInputs(raw, want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(identity, individual.Identity.Levels[0]) || !reflect.DeepEqual(declarations, individual.Declarations.Levels[0]) {
+			t.Fatalf("whole-world basis differs from individual source compile for %s", want)
+		}
+	}
+	for _, levels := range [][]string{nil, {}, {"a", "a"}, {"bad/id"}, {"missing"}, make([]string, 257)} {
+		if basis, err := compileSavegameWorldBasisInputs(raw, levels); err == nil || basis != nil {
+			t.Fatalf("accepted malformed whole-world level list %v", levels)
+		}
+	}
+}
+
 func savegameBasisArraysForTest(t *testing.T, d savegameBasisTestDocument) {
 	t.Helper()
 	for _, level := range d.Identity.Levels {
@@ -590,7 +623,7 @@ func TestSavegameBasisInputsStrictFailuresAndUnchangedAdmission(t *testing.T) {
 	p := uiCompileProject(t)
 	p.Identity = saveIdentityFixture(t)
 	_, _, prepared := savegameBasisReadForTest(t, p, "a")
-	if prepared.Project.checkSavegameRuntime() == nil || prepared.Project.checkGameUIRuntime() == nil || prepared.Project.projectSaveState()["runtimeSupported"] != false {
+	if prepared.Project.checkSavegameRuntime() != nil || prepared.Project.checkGameUIRuntime() == nil || prepared.Project.checkSavegameTemplateRuntime() == nil || prepared.Project.projectSaveState()["runtimeSupported"] != false {
 		t.Fatal("metadata preparation granted file15/UI13 runtime admission")
 	}
 }

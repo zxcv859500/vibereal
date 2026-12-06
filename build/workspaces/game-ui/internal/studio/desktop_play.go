@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"time"
 
 	"vibereal.studio/editor/internal/enginehost"
+	"vibereal.studio/editor/internal/enginewire"
 )
 
 func (d *desktop) endRun() {
@@ -31,11 +33,15 @@ func (d *desktop) endRun() {
 
 // A play visit never changes the authoring level or its on-disk scene.
 func (d *desktop) stop() {
+	d.cancelSavegameSlotWork()
 	hadRuntime := d.runtimeVisit != nil
 	d.endRun()
 	restore := d.playLevel != "" && d.playLevel != d.project.ActiveLevelID
 	d.playLevel, d.playOrigin, d.arrival, d.visits, d.held = "", "", nil, nil, enginehost.Input{}
+	d.playSessionStartedAt, d.playSessionBaseMS = time.Time{}, 0
 	d.visitHistories = nil
+	d.pendingSavegameRestore = nil
+	d.activeSavegameRestore = nil
 	d.jumpBase = 0
 	d.interactBase = 0
 	d.gameState = nil
@@ -64,8 +70,17 @@ func (d *desktop) startPlay(id string) error {
 	if err := d.project.checkGameUIRuntime(); err != nil {
 		return err
 	}
-	if err := d.project.checkSavegameRuntime(); err != nil {
+	restore := d.pendingSavegameRestore
+	if restore == nil {
+		if err := d.project.checkSavegameEditorPlayRuntime(d.document, id); err != nil {
+			return err
+		}
+	} else if err := d.project.checkSavegamePlayRuntime(d.document, restore.LevelID); err != nil {
 		return err
+	}
+	if restore != nil {
+		id = restore.LevelID
+		d.pendingSavegameRestore = nil
 	}
 	wasPlaying := d.run != "" || d.wantPlay
 	d.stop()
@@ -81,8 +96,17 @@ func (d *desktop) startPlay(id string) error {
 		d.state("다시 시작합니다.")
 	}
 	d.playOrigin = id
+	d.activeSavegameRestore = restore
 	d.logicalSession = rand.Text()
 	d.visits = make(map[string]json.RawMessage)
+	d.visitHistories = make(map[string]desktopVisitHistory)
+	d.playSessionStartedAt = time.Now()
+	if restore != nil {
+		d.logicalSession = restore.TargetSession
+		d.visits = cloneRawMessageMap(restore.Visits)
+		d.visitHistories = cloneDesktopVisitHistoryMap(restore.Histories)
+		d.playSessionBaseMS = restore.PlayTimeMS
+	}
 	return d.enterLevel(id, nil)
 }
 func (d *desktop) enterLevel(id string, arrival *string) error {
@@ -150,7 +174,7 @@ func (d *desktop) launchLevel() error {
 	if err != nil {
 		return err
 	}
-	if view.Version >= 4 || d.project.UI != nil {
+	if view.Version >= 4 || d.project.UI != nil || d.project.Identity != nil && d.project.Identity.SaveEnabled {
 		return d.prepareRuntime(scene, library, compiled)
 	}
 	id, err := d.app.hostEngine.Start(scene, d.geometry.Colliders, library)
@@ -185,6 +209,7 @@ func (d *desktop) attachRun(id string) error {
 	}
 	frames := make(chan taskResult, 1)
 	d.frames = frames
+	visit := d.runtimeVisit
 	go func() {
 		defer stream.Close()
 		portalPending := false
@@ -197,9 +222,12 @@ func (d *desktop) attachRun(id string) error {
 			var head struct {
 				Type, Message string
 				Frame         struct {
-					Portal   *Portal
-					Visit    json.RawMessage
-					PlayTime float64
+					Portal           *Portal
+					Visit            json.RawMessage
+					PlayTime         float64
+					Registry         *enginewire.ActorRegistrySnapshot
+					VisitEpoch       string
+					ResourceRevision uint64
 				}
 			}
 			if json.Unmarshal(raw, &head) != nil {
@@ -218,7 +246,12 @@ func (d *desktop) attachRun(id string) error {
 				// protocol/process failure must still reach the owner loop.
 				continue
 			}
-			r := taskResult{run: id, raw: raw}
+			r := taskResult{run: id, raw: raw, visitEpoch: head.Frame.VisitEpoch, resourceRevision: head.Frame.ResourceRevision}
+			if visit != nil && head.Frame.Registry != nil {
+				registry := head.Frame.Registry
+				boundary := enginewire.CaptureBoundary{VisitEpoch: visit.epoch, ResourceRevision: visit.revision, Session: registry.Session, LevelID: registry.LevelID, Revision: registry.Revision, NextGeneration: registry.NextGeneration}
+				r.captureBoundary = &boundary
+			}
 			select {
 			case <-frames:
 			default:

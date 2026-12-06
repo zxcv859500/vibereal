@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-04",
+  "kind": "targeted-integration-verification",
+  "branch": "codex/savegame-world-candidates",
+  "base_head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "working_tree_clean": false,
+  "working_tree_status_entries": 231,
+  "scope": "CORE-04 existing scalar/actor declaration boundary in savegame checkpoint restore",
+  "verification": {
+    "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/studio -run '^(TestSavegameBehaviorCheckpointActualCompiledGoja|TestSavegameWorldCheckpointActualCompiledGoja)$' -count=1 -v",
+    "result": "PASS",
+    "top_level_tests": 2,
+    "behavior_subtests": 3,
+    "elapsed_seconds": 7.779,
+    "log": "targeted.log",
+    "log_sha256": "422de93717eeb90fe28ece300f3290b945e50ab7c187b0fb4cf62ad0f77df05e"
+  },
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/savegame_behavior_checkpoint_goja_test.go": "d1029968d92ca7f8691416f231395e6040031d01bf4e2d83b35a9564b02f0988",
+    "build/workspaces/game-ui/internal/studio/savegame_world_checkpoint_goja_test.go": "934943f951cb6a5a17e79bccd7a1bf0c5fb7d6601aa922ac1d7c52e57f6be78a",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "46847715d700c447d7c2603972ac9d17df33ff2e3c336abbe81e9ba4260d74e7",
+    "build/workspaces/game-ui/web/runtime/checkpoint_identity.js": "d997ffbc910d17f7b4c07d77fde750803dc3e689acacdc6285a9e111a542a518"
+  },
+  "confirmed": [
+    "A compiled behavior checkpoint round trip remaps a direct actor parameter into the target session while preserving its actor generation.",
+    "A real compiled world checkpoint round trip passed in a fresh Goja runtime."
+  ],
+  "limitations": [
+    "No typed arrays, maps, records, nested actor references, or state-machine semantics were tested or implemented by this verification.",
+    "This is Linux Goja CPU evidence, not macOS/Windows native build or GUI/GPU acceptance.",
+    "Full Go, Node, race, and remote CI suites were not run in this step."
+  ]
+}

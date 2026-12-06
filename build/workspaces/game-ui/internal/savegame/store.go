@@ -180,6 +180,99 @@ func Open(ctx context.Context, base string, id gameidentity.ID, scope Scope) (*S
 	return store, nil
 }
 
+// DefaultRoot resolves the shared host-owned save store location. Editor and
+// player data remain isolated beneath separate scope components.
+func DefaultRoot() (string, error) {
+	base, err := userConfigDirectory()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(base, "Vibereal", "Savegames", "v1"), nil
+}
+
+func userConfigDirectory() (string, error) {
+	base, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	if !filepath.IsAbs(base) {
+		return "", ErrUnsafePath
+	}
+	return filepath.Clean(base), nil
+}
+
+// OpenDefault creates the platform's application data directory before opening
+// the store. Open still performs its normal path/handle validation afterward.
+func OpenDefault(ctx context.Context, id gameidentity.ID, scope Scope) (*Store, error) {
+	if err := contextError(ctx); err != nil {
+		return nil, err
+	}
+	if id.Validate() != nil || (scope != ScopeEditor && scope != ScopePlayer) {
+		return nil, ErrUnsafePath
+	}
+	configRoot, err := userConfigDirectory()
+	if err != nil {
+		return nil, err
+	}
+	root := configRoot
+	if err := os.MkdirAll(configRoot, 0700); err != nil {
+		return nil, err
+	}
+	if err := verifyDefaultDirectory(configRoot); err != nil {
+		return nil, err
+	}
+	for _, component := range []string{"Vibereal", "Savegames", "v1"} {
+		root = filepath.Join(root, component)
+		if err := os.Mkdir(root, 0700); err != nil && !errors.Is(err, fs.ErrExist) {
+			return nil, err
+		}
+		if err := verifyDefaultDirectory(root); err != nil {
+			return nil, err
+		}
+	}
+	if err := contextError(ctx); err != nil {
+		return nil, err
+	}
+	return Open(ctx, root, id, scope)
+}
+
+func verifyDefaultDirectory(path string) error {
+	before, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !safeMode(before, true) {
+		return ErrUnsafePath
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	opened, statErr := file.Stat()
+	handleErr := checkHandle(file, true)
+	closeErr := file.Close()
+	if statErr != nil {
+		return statErr
+	}
+	if handleErr != nil {
+		return handleErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	if !os.SameFile(before, opened) {
+		return ErrUnsafePath
+	}
+	after, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !safeMode(after, true) || !os.SameFile(before, after) {
+		return ErrUnsafePath
+	}
+	return nil
+}
+
 func (s *Store) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -202,6 +295,20 @@ func (s *Store) Inspect(ctx context.Context, slot string) (SlotState, error) {
 }
 
 func (s *Store) Load(ctx context.Context, slot string) (Document, error) {
+	return s.load(ctx, slot, "", false)
+}
+
+// LoadAtRevision reads the document only while the displayed slot index still
+// has the caller's revision. This binds a restore request to the snapshot the
+// user selected instead of allowing an intervening process to change the slot.
+func (s *Store) LoadAtRevision(ctx context.Context, slot, expectedRevision string) (Document, error) {
+	if !validRevision(expectedRevision, false) {
+		return Document{}, ErrConflict
+	}
+	return s.load(ctx, slot, expectedRevision, true)
+}
+
+func (s *Store) load(ctx context.Context, slot, expectedRevision string, compare bool) (Document, error) {
 	unlock, err := s.begin(ctx, slot)
 	if err != nil {
 		return Document{}, err
@@ -210,6 +317,9 @@ func (s *Store) Load(ctx context.Context, slot string) (Document, error) {
 	v, err := s.inspect(ctx, slot)
 	if err != nil {
 		return Document{}, err
+	}
+	if compare && v.state.Revision != expectedRevision {
+		return Document{}, ErrConflict
 	}
 	if v.state.Status == "empty" {
 		return Document{}, ErrEmptySlot

@@ -16,7 +16,7 @@ type prefabReceipt struct {
 }
 
 var prefabCommandFields = map[string][]string{
-	"prefabCreate": {"selection", "name", "prefabRuleIds", "upgradeLegacyLevels"},
+	"prefabCreate": {"selection", "name", "prefabRuleIds", "prefabStateMachineIds", "upgradeLegacyLevels"},
 	"prefabPlace":  {"prefabId", "prefabPlacement", "prefabBindings", "upgradeLegacyLevels"},
 	"prefabUpdate": {"prefabDefinition", "prefabInstanceBindings", "upgradeLegacyLevels"},
 	"prefabBind":   {"instanceId", "prefabBindings"},
@@ -47,13 +47,24 @@ func validatePrefabCommandPacket(raw []byte, kind string) error {
 	}
 	required := []string{"type", "ipc", "baseProjectRevision", "levelId", "prefabRequestId"}
 	for _, key := range prefabCommandFields[kind] {
-		if key != "upgradeLegacyLevels" && key != "prefabInstanceBindings" && key != "unpackInstances" {
+		if key != "upgradeLegacyLevels" && key != "prefabInstanceBindings" && key != "prefabStateMachineIds" && key != "unpackInstances" {
 			required = append(required, key)
 		}
 	}
 	for _, key := range required {
 		if _, ok := fields[key]; !ok {
 			return fmt.Errorf("프리팹 명령에 %s가 필요합니다.", key)
+		}
+	}
+	if raw, ok := fields["prefabStateMachineIds"]; ok {
+		var ids []*string
+		if err := json.Unmarshal(raw, &ids); err != nil {
+			return errors.New("프리팹 상태 머신 선택은 ID 문자열 배열이어야 합니다.")
+		}
+		for _, id := range ids {
+			if id == nil || *id == "" {
+				return errors.New("프리팹 상태 머신 ID는 비어 있을 수 없습니다.")
+			}
 		}
 	}
 	if raw, ok := fields["prefabOverrideIndices"]; ok {
@@ -91,7 +102,7 @@ func (d *desktop) handlePrefab(op desktopInput) error {
 	if op.BaseProjectRevision != d.projectRevision || op.LevelID != d.project.ActiveLevelID {
 		return errors.New("프로젝트가 변경되었습니다. 초안을 보관하고 프리팹 창을 다시 열어 최신 내용을 확인하세요.")
 	}
-	next, selection, err := d.project.editPrefab(PrefabCommand{Type: op.Type, LevelID: op.LevelID, Selection: op.Selection, Name: op.Name, PrefabID: op.PrefabID, InstanceID: op.InstanceID, Definition: op.PrefabDefinition, Placement: op.PrefabPlacement, Bindings: op.PrefabBindings, RuleIDs: op.PrefabRuleIDs, OverrideIndices: op.PrefabOverrideIndices, InstanceBindings: op.PrefabInstanceBindings, UpgradeLegacyLevels: op.UpgradeLegacyLevels, UnpackInstances: op.UnpackInstances})
+	next, selection, err := d.project.editPrefab(PrefabCommand{Type: op.Type, LevelID: op.LevelID, Selection: op.Selection, Name: op.Name, PrefabID: op.PrefabID, InstanceID: op.InstanceID, Definition: op.PrefabDefinition, Placement: op.PrefabPlacement, Bindings: op.PrefabBindings, RuleIDs: op.PrefabRuleIDs, StateMachineIDs: op.PrefabStateMachineIDs, OverrideIndices: op.PrefabOverrideIndices, InstanceBindings: op.PrefabInstanceBindings, UpgradeLegacyLevels: op.UpgradeLegacyLevels, UnpackInstances: op.UnpackInstances})
 	if err != nil {
 		return err
 	}

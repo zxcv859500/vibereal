@@ -1,0 +1,82 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 hierarchical state machine runtime and strict AI schema foundation",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "contract": [
+    "Behavior format 9 describes hierarchical states, ordered entry/exit actions and priority-ordered transitions.",
+    "The active leaf ID is stored in an existing string option variable; runtime lowering produces ordinary behavior rules and retains the existing checkpoint layout.",
+    "Project 13 strict AI schema includes bounded state-machine declarations and fully required state fields.",
+    "Prefab definitions containing a nonempty stateMachines array are explicitly rejected because prefab reference remapping and expansion are not implemented."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -p 1 ./internal/studio -run 'TestPrefabDefinitionRejectsStateMachinesUntilExpansionRemapsThem|TestProjectThirteenAICompositeVariableSchemasAndInitialJSON|TestLogicStateMachineRulesPreserveHierarchyAndPriority|TestLogicStateMachinesRejectInvalidGraphsAndVariableBindings|TestVersionNineStateMachineRunsThroughCompiledGoja' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.115
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-race-cache go test -race -p 1 ./internal/studio -run 'TestLogicStateMachineRulesPreserveHierarchyAndPriority|TestLogicStateMachinesRejectInvalidGraphsAndVariableBindings|TestVersionNineStateMachineRunsThroughCompiledGoja|TestPrefabDefinitionRejectsStateMachinesUntilExpansionRemapsThem|TestProjectThirteenAICompositeVariableSchemasAndInitialJSON' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.648
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -tags gameplayer -p 1 ./internal/studio -run 'TestLogicStateMachineRulesPreserveHierarchyAndPriority|TestLogicStateMachinesRejectInvalidGraphsAndVariableBindings|TestVersionNineStateMachineRunsThroughCompiledGoja|TestPrefabDefinitionRejectsStateMachinesUntilExpansionRemapsThem|TestProjectThirteenAICompositeVariableSchemasAndInitialJSON' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.111
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-vet-cache go vet -p 1 ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -skip 'TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource' -p 1 ./internal/studio -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 110.579,
+      "excluded": "Three stale/missing Mac/Windows artifact fixture test groups, excluded by exact name; no platform acceptance implied."
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS",
+      "tests": 517,
+      "duration_ms": 8961.752893
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "State-machine prefab reference remapping/expansion is Linux-doable follow-up work, not an external platform blocker. Validators explicitly reject affected prefabs to prevent silent loss.",
+    "Native Mac/Windows editor graph-authoring controls are still Linux-doable source work.",
+    "AppKit/Win32 builds, actual GUI workflows, GPU execution and Mac/Windows device/package acceptance require their platform environments.",
+    "Live OpenAI/Ollama generation requires provider credentials and was not run.",
+    "Three package artifact-fixture groups requiring stale or missing platform assets were excluded by exact test name."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai.go": "30e1df6bb76e76ce3b50c3945c92d47abb192d5eb613e2a18d5de94f1fe7ea12",
+    "build/workspaces/game-ui/internal/studio/behavior.go": "71f8775ba906dcf20dee7e6ffc4cbcf966143a47715b75631e7ea520be1c8f35",
+    "build/workspaces/game-ui/internal/studio/behavior_ai.go": "529b8c1ef12da4eccfccd16954e4c92de551ee9294c652cf90fc678ebd995ac2",
+    "build/workspaces/game-ui/internal/studio/behavior_test.go": "412d57297366b899f88eb3a0a66912368852cc7e0e86af610ff5b56a2f6079e8",
+    "build/workspaces/game-ui/internal/studio/expressions.go": "a894c2a76145ef6d4ab5919a436a41ccf16a1f50005dba0bc69f0cc2ffb98cf1",
+    "build/workspaces/game-ui/internal/studio/functions.go": "94b004788bfebf784aadc2dfbf559d3b0d8b0cd8d7a0c7b563c241d1e74e64d6",
+    "build/workspaces/game-ui/internal/studio/prefab_authoring_test.go": "3360343ecaaa5f1a2b49cc92a99b5364484c052be52cf7ed1f36c1d5e932c87d",
+    "build/workspaces/game-ui/internal/studio/prefab_resolve.go": "397c8231e58db257405be1c8d4a50970765219c14af704dab0102097fb91fc71",
+    "build/workspaces/game-ui/internal/studio/public_lifecycle.go": "ce3e947423a36a683868ff00b2c60ee97a7b6f9d21d83593b9beb2ce08ec688c",
+    "build/workspaces/game-ui/internal/studio/runtime_compile.go": "73ee516cc22d814b34e3aac9816798caa7529b3ee7433928edaed9f4a826fa3b",
+    "build/workspaces/game-ui/internal/studio/savegame_runtime.go": "8dd3036ff7117841af31b0eca076ceab08359eabed84b70d5561a71eeeb153b5",
+    "build/workspaces/game-ui/internal/studio/state_machine.go": "7b571005817642b0a1eda01141363ee1aac9bdadb705e11e21e633da08a39a1f",
+    "build/workspaces/game-ui/internal/studio/state_machine_test.go": "a21e364de7ee8fe8d575d0ce89a29e170795076afd3c25c5a1d25d96ccdc039d",
+    "build/workspaces/game-ui/internal/studio/transforms.go": "fc635ac3c16c59bad754a944057f8279e7e43b07535ccb7bdc63309d194a9a47",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "6fb9af7faeb4ac5fc0cc48a72cc6f7c4e0cba597d68c90ef21093b0d6e28f9b3",
+    "build/workspaces/game-ui/web/scene/components.js": "a890c2c6d3487eca0ddd2193ea156405e5136ff5d6ebea23fe359bf3b09cddc5",
+    "build/workspaces/game-ui/tests/authoring_lifecycle_format.test.cjs": "b64024cc090f3eb5c512397dd89397562f9e96ee9737948b955d09966321f04c",
+    "build/workspaces/game-ui/tests/composite-behavior.test.cjs": "896ad15be54daa6a588b13d63b48170c05febbae6a33128de93cdd7a16cd9bfb",
+    "build/workspaces/game-ui/tests/value-types.test.cjs": "fe8d58f1ada9d5b163795dfe8d4e95cffeecb2f6ab25de5aede4e4cc7012bb33"
+  }
+}

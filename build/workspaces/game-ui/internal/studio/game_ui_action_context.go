@@ -19,7 +19,7 @@ func (p GameProject) gameUIActionContext(revision string) fields {
 			// Strip it before cloning, including large legacy inline models.
 			object.Model = nil
 			objects = append(objects, clonePrefabObject(object))
-			if object.Type == "gate" {
+			if object.hasRole("exit") {
 				gates = append(gates, fields{"id": object.ID, "name": object.Name})
 			}
 		}

@@ -1,0 +1,12 @@
+{
+  "milestone": "Current-tree Docker CI build attempt with host CA secret",
+  "command": "VIBEREAL_DOCKER_HOST_GO=1 VIBEREAL_DOCKER_CA=/etc/ssl/certs/ca-certificates.crt VIBEREAL_DOCKER_TMPFS_SIZE=6g VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ./ci/docker/run-linux.sh <evidence-dir>",
+  "result": "BLOCKED during image package installation; CI tests did not start",
+  "observed": "The host CA bundle was passed through BuildKit secret. apk downloaded package metadata but failed extracting many build-base files with “No such file or directory”; BuildKit exited 1. Root overlay went from 359 MB free (99%) before the attempt to 233 MB free (100%) after. Docker VFS reported zero images and 24.01 kB reclaimable build cache. This points to insufficient writable layer headroom; no image or tests were produced.",
+  "exitCode": 1,
+  "testsStarted": false,
+  "preAttemptDisk": "overlay 32G, 30G used, 359M free, 99%",
+  "postAttemptDisk": "overlay 32G, 30G used, 233M free, 100%",
+  "dockerStorage": "vfs",
+  "dockerSystemDf": "0 images, 0 containers, 24.01 kB reclaimable build cache"
+}

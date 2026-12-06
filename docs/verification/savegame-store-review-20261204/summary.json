@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-04",
+  "kind": "code-review-and-targeted-verification",
+  "branch": "codex/savegame-world-candidates",
+  "base_head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "working_tree_clean": false,
+  "working_tree_status_entries": 234,
+  "scope": "F4 savegame slot-store atomic commit, recovery, cleanup, process locking, and cancellation boundaries.",
+  "review": {
+    "reviewer": "Codex source review; no independent reviewer available in this turn.",
+    "result": "NO_NEW_FINDINGS",
+    "checked": [
+      "The current-index rename is the visibility/commit point; after it, cancellation, directory flush, reread, and cleanup outcomes are represented as warnings rather than a retryable mutation error.",
+      "Pre-commit writes use exclusive temporary files, file sync, reread verification, and rename; CAS is checked under the persistent process lock.",
+      "Recovery uses only validated current/prior indexes and exact revisions; cleanup preserves corrupt orphans and generations referenced by either index.",
+      "Directory entry/generation bounds, explicit tombstones, damaged-index evidence, and IO-versus-corruption classification have dedicated regressions."
+    ]
+  },
+  "verification": [
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/savegame -count=1 -v",
+      "result": "PASS",
+      "top_level_tests": 24,
+      "elapsed_seconds": 0.587,
+      "log": "savegame-store.log",
+      "log_sha256": "2ad5b934457c85cc16c7080d732d6b261fce7a8e1f15d78791b547aa66a0882d"
+    },
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go vet ./internal/savegame",
+      "result": "PASS",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/savegame/store.go": "16ad88e4ff713267fd3b9c681e5de8d1fc2b0ba075c9fe0b2fac0c07f6f24ed8",
+    "build/workspaces/game-ui/internal/savegame/store_test.go": "758eb32cc22d55dcb45867f166bec4225be039bdf6b21d95949d569b9be267ce"
+  },
+  "limitations": [
+    "Verification ran on Linux; macOS Application Support durability and Windows AppData/ACL behavior were not executed here.",
+    "The store documents that same-account adversarial replacement, bind mounts, and unsupported network filesystem semantics are outside its threat model.",
+    "No full editor/Node/race suite or packaged-app GUI acceptance was run in this review step."
+  ]
+}

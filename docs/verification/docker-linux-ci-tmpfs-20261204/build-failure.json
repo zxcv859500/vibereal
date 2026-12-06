@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-04",
+  "status": "FAIL",
+  "phase": "image-build",
+  "failure": "TLS certificate not trusted while apk fetched Alpine package indexes; no test container started.",
+  "nextAttempt": "Use VIBEREAL_DOCKER_CA=/etc/ssl/certs/ca-certificates.crt with a new evidence directory.",
+  "log": "build-failure.log",
+  "logSha256": "95e950ef25d8c93cebb52b7a73eb6789c1c087d8592e61f054e00df4f4e6b2aa",
+  "sourceSnapshot": "source.json"
+}

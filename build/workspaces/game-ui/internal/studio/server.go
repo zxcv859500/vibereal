@@ -22,6 +22,7 @@ import (
 
 type studio struct {
 	game             *GameProject
+	gameDocument     json.RawMessage
 	gameBackend      string
 	gameExecutable   string
 	hostEngine       *enginehost.Host
@@ -260,7 +261,7 @@ func (a *studio) readProject() (projectFile, error) {
 		return p, err
 	}
 	if p.Game != nil {
-		if p.Game.Version < 3 || p.Game.Version > 13 {
+		if !validStoredGameProjectCoreVersion(p.Game.Version) {
 			return p, errors.New("저장된 게임 프로젝트 형식을 확인하세요.")
 		}
 		if err := p.Game.validate(); err != nil {

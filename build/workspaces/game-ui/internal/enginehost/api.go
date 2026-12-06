@@ -36,6 +36,8 @@ type LifecycleOptions struct {
 	VisitEpoch       string
 	ResourceRevision uint64
 	UI               *enginewire.GameUIStart
+	CheckpointBasis  *enginewire.CheckpointBasis
+	RestoreCandidate *enginewire.RestoreCandidate
 }
 
 // StartLifecycle uses the same supervised process and immutable latest-frame
@@ -109,8 +111,14 @@ func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, libra
 		initial.VisitEpoch = lifecycle.VisitEpoch
 		initial.ResourceRevision = lifecycle.ResourceRevision
 		initial.UI = lifecycle.UI
+		initial.CheckpointBasis = lifecycle.CheckpointBasis
+		initial.RestoreCandidate = lifecycle.RestoreCandidate
 	}
-	encoded, err := enginewire.Marshal(initial, enginewire.MaxStartWithHistoryBytes-1)
+	maxStart := enginewire.MaxStartWithHistoryBytes
+	if initial.RestoreCandidate != nil {
+		maxStart = enginewire.MaxStartWithRestoreBytes
+	}
+	encoded, err := enginewire.Marshal(initial, maxStart-1)
 	if err != nil {
 		return "", err
 	}

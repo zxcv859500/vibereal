@@ -11,6 +11,8 @@
 #include "game_ui_support.hpp"
 #include "game_ui_designer.hpp"
 #include "project_release_dialog.hpp"
+#include "project_save_dialog.hpp"
+#include "savegame_slots_dialog.hpp"
 #include <commctrl.h>
 #include <imm.h>
 #include <shobjidl.h>
@@ -97,7 +99,8 @@ enum ID {
     Components,
     GameLogic,
     ConvertPlayer,
-    RuntimeVariables
+    RuntimeVariables,
+    ProjectComponentTypes
 };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
@@ -119,6 +122,8 @@ void debugLine(const std::string &line);
 Json state = Json::object(), scene = Json::object(), gameFrame = Json::object();
 std::vector<std::string> ids;
 std::string selected, actor, requested = "auto", lastGraphicsError;
+std::string savegameFrameAckRequestId, savegameFrameAckVisitEpoch;
+uint64_t savegameFrameAckResourceRevision = 0;
 bool isPlaying = false, dragging = false, panning = false, smoke = false, smokeOK = false,
      meshFailure = false;
 runtimegpu::RecoveryGate graphicsRecovery;
@@ -274,6 +279,13 @@ void frameStatus(const Json &frame) {
     if(scene.value("rules",Json::object()).value("mode","")!="custom")summary+=L"   •   수정 "+number(s.at("collected"))+L" / "+number(s.at("goal"));
     if(s.contains("remaining")&&s.at("remaining").is_number())summary+=L"   •   "+number(s["remaining"])+L"초";
     if(lastNotice!=summary)notice(summary);
+}
+void acknowledgeSavegameFrameIfNeeded(const Json &frame) {
+    if(savegameFrameAckRequestId.empty()||frame.value("visitEpoch",std::string{})!=savegameFrameAckVisitEpoch||
+       frame.value("resourceRevision",uint64_t{})!=savegameFrameAckResourceRevision)return;
+    channel.send({{"type","runtimeFrameAccepted"},{"saveRequestId",savegameFrameAckRequestId},
+                  {"visitEpoch",savegameFrameAckVisitEpoch},{"resourceRevision",savegameFrameAckResourceRevision}});
+    savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;
 }
 void refreshIndex();
 void toggleDock(Dock next) {
@@ -505,6 +517,8 @@ void applyPacket(Packet packet) {
     prefabui::packet(msg);
     gameui::packet(msg);
     releaseui::packet(msg);
+    saveui::packet(msg);
+    slotui::packet(msg);
     auto type = msg.value("type", "");
     if (type == "connectionError") {
         connectionFailed = true;
@@ -525,6 +539,7 @@ void applyPacket(Packet packet) {
     if(type=="prefabPrompt"){auto issue=prefabui::prompt(mainWindow,instance,font,dpi,state,msg,[](Json request){channel.send(std::move(request));});if(!issue.empty())notice(issue);return;}
     if(type=="runtimeUIAck"){viewport->runtimeUIAck(msg);releaseKeys(!appActive||form);return;}
     if (type == "runtimePrepare") {
+        savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;
         const Json epoch=msg.at("visitEpoch"),revision=msg.at("resourceRevision");
         viewport->runtimePrepare(msg,std::move(packet.parts),[epoch,revision](bool ok,std::wstring error){
             Json ack={{"type","runtimePrepared"},{"visitEpoch",epoch},{"resourceRevision",revision},{"ok",ok}};
@@ -535,6 +550,7 @@ void applyPacket(Packet packet) {
         });return;
     }
     if(type=="runtimeCancel"){
+        savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;
         runtimecatalog::fields(msg,{"type","visitEpoch","resourceRevision"},{"type","visitEpoch","resourceRevision"});
         viewport->runtimeCancel(runtimecatalog::id(msg.at("visitEpoch")),runtimecatalog::integer(msg.at("resourceRevision"),1));return;
     }
@@ -567,6 +583,11 @@ void applyPacket(Packet packet) {
         if (!isPlaying)
             return;
         const auto &incoming=msg.at("frame");
+        const auto requestId=msg.value("saveRequestId",std::string{});
+        if(!requestId.empty()&&incoming.contains("visitEpoch")&&incoming.contains("resourceRevision")){
+            savegameFrameAckRequestId=requestId;savegameFrameAckVisitEpoch=incoming.at("visitEpoch").get<std::string>();
+            savegameFrameAckResourceRevision=incoming.at("resourceRevision").get<uint64_t>();
+        }
         if(incoming.contains("visitEpoch")){
             bool applied=false;std::wstring error;
             if(!viewport->runtimeFrame(incoming,applied,error)){
@@ -574,6 +595,7 @@ void applyPacket(Packet packet) {
                 channel.send({{"type","runtimePrepared"},{"visitEpoch",incoming.at("visitEpoch")},{"resourceRevision",incoming.at("resourceRevision")},{"ok",false},{"message",utf8(error)}});return;
             }
             if(!applied)return;
+            if(!viewport->runtimeUIEnabled())acknowledgeSavegameFrameIfNeeded(incoming);
         }else if(viewport->runtimeBusy()||viewport->runtimeDisplay())return;
         // UI chrome follows the confirmed same-frame world/UI presentation.
         if(viewport->runtimeUIEnabled())return;
@@ -672,6 +694,8 @@ void applyPacket(Packet packet) {
                    MF_BYCOMMAND | (!active && state.value("canRedo", false) ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, Stop, MF_BYCOMMAND | (active ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, releaseui::Open, MF_BYCOMMAND | (!active && state.contains("gameRelease") ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(menu, saveui::Open, MF_BYCOMMAND | (!active && state.contains("projectSave") ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(menu, slotui::Open, MF_BYCOMMAND | (slotui::available(state) && !connectionFailed ? MF_ENABLED : MF_GRAYED));
     if (graphicsRecovery.faulted())
         notice(L"그래픽 장치를 복구하고 있습니다. 계속 실패하면 설정의 그래픽 API를 변경하거나 앱을 다시 실행하세요.");
     else if (!state.value("message", "").empty())
@@ -1451,6 +1475,8 @@ void makeMenu() {
     menuItem(file, Open, L"프로젝트 열기…\tCtrl+O");
     menuItem(file, Save, L"프로젝트 저장…\tCtrl+S");
     menuItem(file, releaseui::Open, L"게임 배포 설정…");
+    menuItem(file, saveui::Open, L"세이브게임 설정…");
+    menuItem(file, slotui::Open, L"세이브 슬롯…");
     auto nativeExport = CreatePopupMenu();
     menuItem(nativeExport, ExportMac, L"macOS Universal 앱 (.zip)…");
     menuItem(nativeExport, ExportWin64, L"Windows x64 게임 (.exe)…");
@@ -1466,12 +1492,13 @@ void makeMenu() {
     menuItem(ed, Transform, L"선택한 액터 변환…");
     menuItem(ed, prefabui::Manage, L"프로젝트 프리팹…");
     menuItem(ed, gameui::Open, L"게임 UI 디자이너…");
+    menuItem(ed, ProjectComponentTypes, L"사용자 컴포넌트 정의…");
     menuItem(ed, prefabui::Capture, L"선택 계층을 프리팹으로 저장…");
     menuItem(ed, prefabui::Inspect, L"선택 프리팹의 입력·재정의…");
     menuItem(ed, Components, L"선택한 엔티티 컴포넌트…");
     menuItem(ed, GameLogic, L"게임 행동…");
     menuItem(ed, RuntimeVariables, L"실행 변수 · 읽기 전용…");
-    menuItem(ed, ConvertPlayer, L"플레이어를 일반 엔티티로 변환");
+    menuItem(ed, ConvertPlayer, L"선택 액터를 일반 엔티티로 변환");
     menuItem(ed, Settings, L"AI 및 그래픽 설정…");
     menuItem(ed, Import, L"선택한 오브젝트에 OBJ 가져오기…");
     for (size_t i = 0; i < kinds.size(); i++)
@@ -1617,7 +1644,7 @@ void createUI() {
     layout();
     viewport = std::make_unique<Viewport>(view);
     viewport->runtimeUISender([](Json packet){channel.send(std::move(packet));});
-    viewport->runtimeUIDisplayed([](const Json &frame){if(!isPlaying||connectionFailed||closeRequested)return;gameFrame=frame;frameStatus(frame);});
+    viewport->runtimeUIDisplayed([](const Json &frame){if(!isPlaying||connectionFailed||closeRequested)return;acknowledgeSavegameFrameIfNeeded(frame);gameFrame=frame;frameStatus(frame);});
     updateBackend(requested);
 }
 void popup(HWND anchor, HMENU choices) {
@@ -1837,6 +1864,18 @@ void handleCommand(int id, int notification) {
             catch (const std::exception &error) { notice(wide(error.what())); }
         }
         break;
+    case saveui::Open:
+        if (!isPlaying && !form && !connectionFailed) {
+            try { saveui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+            catch (const std::exception &error) { notice(wide(error.what())); }
+        }
+        break;
+    case slotui::Open:
+        if (!form && !connectionFailed && slotui::available(state)) {
+            try { slotui::open(mainWindow, instance, font, dpi, state, [](Json request) { channel.send(std::move(request)); }); }
+            catch (const std::exception &error) { notice(wide(error.what())); }
+        }
+        break;
     case Export:
     case ExportWin64:
         exportNative("windows-amd64");
@@ -1909,11 +1948,14 @@ void handleCommand(int id, int notification) {
     case GameLogic:
         if (!isPlaying) behaviorui::logic(mainWindow,instance,font,dpi,state,[](Json packet){ channel.send(std::move(packet)); });
         break;
+    case ProjectComponentTypes:
+        if (!isPlaying && !connectionFailed) behaviorui::componentTypes(mainWindow,instance,font,dpi,state,[](Json packet){ channel.send(std::move(packet)); });
+        break;
     case RuntimeVariables:
         behaviorui::runtime(mainWindow,instance,font,dpi);
         break;
     case ConvertPlayer:
-        if (!isPlaying) tx("convertPlayer");
+        if (!isPlaying) sendSelection("convertActor");
         break;
     case Transform:
         showForm(Form::Transform);
@@ -2398,6 +2440,8 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_CLOSE:
         if (!releaseui::confirmClose()) return 0;
+        if (!saveui::confirmClose()) return 0;
+        if (!slotui::confirmClose()) return 0;
         if (!gameui::confirmClose()) return 0;
         if(viewport)viewport->stopRuntime();
         library.stopPreview();
@@ -2560,6 +2604,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
             continue;
         }
         if (releaseui::translate(message)) continue;
+        if (saveui::translate(message)) continue;
         if (gameui::translate(message)) continue;
         if (form) {
             if (message.message == WM_KEYDOWN && message.wParam == VK_ESCAPE) {
@@ -2601,6 +2646,8 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, LPWSTR, int show) {
         channel.finish();
     gameui::shutdown();
     releaseui::shutdown();
+    saveui::shutdown();
+    slotui::shutdown();
     library.stopPreview();
     viewport.reset();
     DestroyAcceleratorTable(accel);

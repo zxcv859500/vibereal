@@ -1,0 +1,5 @@
+$ GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp-qa02-current go test -race -p 1 ./internal/savegame ./internal/enginewire ./internal/studio -run 'Savegame|SaveGame|Checkpoint|Restore|Slot|Persist|LogicType|CompositeVariablesValidateInVersionEight|BehaviorDataRoundTripAndVersion|BehaviorRejectsInvalidRulesAndComponents|Expressions' -count=1
+ok  vibereal.studio/editor/internal/savegame  1.029s
+ok  vibereal.studio/editor/internal/enginewire  12.474s
+ok  vibereal.studio/editor/internal/studio  283.446s
+exit code: 0

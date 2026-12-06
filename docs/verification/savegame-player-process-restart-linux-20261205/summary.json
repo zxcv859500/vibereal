@@ -1,0 +1,46 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 editor and player savegame process restart",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "implementation": [
+    "Extended the test-only restart helper to reopen either editor- or player-scoped slots in a distinct Go test OS process.",
+    "For player scope, the child initializes the packaged-player route from the game document, loads the revision-bound slot through the player command handler, and resumes a fresh engine host.",
+    "The restarted child checks the restored logical session, level and generation, then verifies the restore receipt remains pending until matching request ID, visit epoch and resource revision acceptance is supplied."
+  ],
+  "verification": [
+    {
+      "command": "go test -p 1 ./internal/studio -run '^TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 7.453,
+      "subtests": {
+        "editor": "PASS (2.83s)",
+        "player": "PASS (4.62s)"
+      },
+      "coverage": "Each scope commits a slot to a temporary user-config path, closes the original host, then starts a fresh Go test OS process that opens the same scoped store and restores the saved level/generation in a new logical session."
+    },
+    {
+      "command": "Manual review of TestDesktopSavegameRestartProcessHelper and TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+      "result": "PASS",
+      "coverage": "The subprocess is test-only opt-in, receives scope/slot/revision through explicit environment values, and routes player versus editor initialization and load commands separately."
+    },
+    {
+      "command": "mkdir -p /dev/shm/vibereal-gocache-project04 /dev/shm/vibereal-gotmp-project04 && GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -p 1 ./internal/studio -run '^(TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost|TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions)$' -count=1 -v",
+      "result": "PASS",
+      "duration_seconds": 7.568,
+      "coverage": "Final combined run covering editor/player process restart and editor/player recovery/deletion route regressions."
+    }
+  ],
+  "limitations": [
+    "This launches a separate Go test process, not the packaged Studio or exported GamePlayer executable.",
+    "The test drives the Go native-frame acceptance boundary with the matching request ID, visit epoch and resource revision; it does not show a real native window or verify GPU presentation.",
+    "No macOS/Windows compile, GUI, GPU, filesystem ACL/locking, packaged app exit/relaunch, or deployment-template conversion was tested.",
+    "Official export remains gated until native platform and packaged-player acceptance is complete."
+  ],
+  "independent_review": false
+}

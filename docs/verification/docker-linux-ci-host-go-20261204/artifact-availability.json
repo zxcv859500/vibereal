@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-04",
+  "status": "NO_USABLE_ARTIFACT_FOR_DIRTY_WORKTREE",
+  "checkout": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "source": "build/workspaces/game-ui",
+    "gitTree": "a6ef31f01d92f00aa980974c788f311d73b22aa6"
+  },
+  "workflowRunsForCheckoutCommit": [],
+  "availableNativePackageArtifact": {
+    "runId": 47011255512,
+    "name": "native-package-8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "sourceCommit": "8ec5f1fdbfd8ace7d6f164e5f381c8d48a506462",
+    "sizeBytes": 425841737,
+    "digest": "sha256:818e2e392c8a9e50f4e1b5fa2b260447dd6b5b85730cee4923a42b1d96713326",
+    "expiresAt": "2026-12-17T01:29:48Z",
+    "matchesCurrentCheckout": false
+  },
+  "decision": "The PR-head artifact may be used with a clean merge checkout because the Git trees match and both commit objects are present in this local history. The current working tree is dirty, so do not use the artifact for current uncommitted changes.",
+  "impact": "The identity gate now permits same-tree merge/PR-head artifacts while retaining a clean checkout requirement and native package provenance validation. No package archive was downloaded and no full Docker run was performed.",
+  "treeEquivalentNativePackageArtifact": {
+    "runId": 47070088197,
+    "name": "native-package-8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+    "sourceCommit": "8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+    "sizeBytes": 428286413,
+    "digest": "sha256:cd21197b6a4fd066fc5882eced84faf95476d4672e6e4db9548c2da73a3e2edf",
+    "expiresAt": "2026-12-17T08:53:57Z",
+    "workflowConclusion": "success",
+    "mergeCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "mergeTree": "a6ef31f01d92f00aa980974c788f311d73b22aa6",
+    "artifactCommitTree": "a6ef31f01d92f00aa980974c788f311d73b22aa6",
+    "treeMatchesMergeCommit": true,
+    "acceptedByCurrentExactCommitGate": false,
+    "acceptedByCurrentTreeIdentityGate": true,
+    "requiresArtifactCommitInLocalGitHistory": true,
+    "usableWithCurrentWorkingTree": false
+  },
+  "artifactIdentityPolicy": "Accept an exact source commit or a tree-identical commit whose Git object is available locally; the checkout must remain clean."
+}

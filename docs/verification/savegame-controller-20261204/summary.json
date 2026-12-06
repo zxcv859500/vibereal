@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-04",
+  "status": "partial",
+  "scope": "F4 editor controller source path for checkpoint slot save and restore candidate startup",
+  "implementation": [
+    "The desktop command boundary validates savegameSlotSave and savegameSlotLoad packets and correlates responses.",
+    "Supported save-enabled sources can start a fresh editor test-play after source-origin compilation succeeds; deployment export remains gated.",
+    "Save captures a private checkpoint at the active runtime boundary, includes visited-level registry/history sidecars, and writes to editor scope using the displayed index revision as a compare-and-swap precondition.",
+    "Load reads only if the displayed index revision is still current under the store lock, checks project/slot/content/data/runtime/level identity, prepares a restore candidate for a fresh session, rebinds visited sidecars, and passes the candidate to Host.StartLifecycle.",
+    "Stopping during a load invalidates its operation generation so a late candidate cannot restart gameplay.",
+    "Fresh editor test-play is admitted only for save-enabled source whose authored runtime origins compile successfully; project format 13/UI13 and deployment export remain gated."
+  ],
+  "verification": [
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/savegame -count=1 -v",
+      "result": "PASS",
+      "log": "savegame-store.log",
+      "scope": "Full savegame codec/store suite, including revision-bound loads and store locking/atomicity regressions."
+    },
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/studio -run '^(TestAuthoringRuntimePreservesOlderTerminalSemantics|TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation|TestProjectSaveSlotMutationPacketsAreExactAndCorrelated|TestVisitHistoryRealHostRoundTripAndNextGeneration|TestSavegameWorldCheckpointActualCompiledGojaUI)$' -count=1 -v",
+      "result": "PASS",
+      "log": "studio-controller-regressions.log",
+      "duration": "17.988s",
+      "scope": "Packet strictness/correlation for save/load, older runtime semantics, a real host visit-history round trip, and actual compiled Goja UI checkpoint capture/restore."
+    },
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/studio -run '^(TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled|TestDesktopSavegameSlotControllerSavesAndRestoresViaHost)$' -count=1 -v",
+      "result": "PASS",
+      "log": "studio-controller-end-to-end.log",
+      "duration": "2.579s",
+      "scope": "Checks editor fresh-play admission only for supported save-enabled source while exports remain disabled; starts fresh test-play through startPlay, captures and CAS-commits an editor slot, reloads at the displayed revision, prepares a fresh-session candidate, and resumes it through a fresh supervised host child without replaying the saved generation."
+    },
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/studio -run '^(TestCancelledSavegameLoadIgnoresLateRestoreCandidate|TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled|TestDesktopSavegameSlotControllerSavesAndRestoresViaHost|TestProjectSaveDesktopIdentityLifetimeAndPersistence|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale|TestRuntimeUIRealHostResetPauseFocusAndViewport|TestSavegameWorldCheckpointActualCompiledGojaUI)$' -count=1 -v",
+      "result": "PASS",
+      "log": "studio-fresh-play-regressions.log",
+      "duration": "10.065s",
+      "scope": "Checks that a late cancelled load cannot restart, then rechecks editor test-play, slot save/restore, settings mutation, project pipe, runtime UI13 guard, and actual compiled Goja checkpoint restore regressions."
+    },
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go vet ./internal/savegame ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "notCompleted": [
+    "No native slot menu or player new-game/load menu calls these controller commands yet; first slot-save UX is still missing.",
+    "No end-to-end native UI save/load acceptance, atomic live renderer/UI resource swap, or app exit/reopen/resume acceptance has been run.",
+    "Full studio package tests were not rerun after the final controller fixes. An earlier full-package run in this Cloud workspace encountered missing Mac game-template files and a missing Windows engine-version resource; targeted regressions passed after the code fixes.",
+    "No current-source remote CI, Mac/Windows packaging and execution, GUI/GPU acceptance, or released-player integration was performed."
+  ],
+  "dockerCiAssessment": {
+    "observedEngine": "Docker 29.9.2 linux/amd64",
+    "repositoryConfiguration": "No Dockerfile or Compose CI configuration is present.",
+    "currentWorkflow": "GitHub Actions PR/workflow_dispatch workflow uses macos-15 packaging, ubuntu-24.04 Linux regression, and windows-2022 execution.",
+    "artifactRetentionDays": {
+      "nativePackage": 14,
+      "testEvidence": 30
+    },
+    "workspaceFreeSpaceAtAssessment": "242 MiB (100% used)",
+    "conclusion": "Docker can host the Linux regression workload and reduce dependence on Actions artifact storage if paired with an external runner and artifact store. Docker alone provides no PR trigger or persistent runner. Linux containers cannot perform the current Darwin packaging or actual Windows process acceptance; full parity needs persistent Mac and Windows agents as well. No image build was attempted because this workspace had only 353 MiB free."
+  }
+}

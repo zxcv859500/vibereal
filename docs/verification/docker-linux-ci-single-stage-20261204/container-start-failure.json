@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-04",
+  "status": "FAIL",
+  "phase": "container-create",
+  "failure": "Docker VFS had no space to create container writable root from the 624,668,068-byte image.",
+  "toolchain": "Alpine python3 resolved to 3.14.10-r2; runner requires Python 3.12.x.",
+  "testsStarted": false,
+  "cleanup": "The built image and build cache from this attempt are scheduled for removal.",
+  "log": "container-start-failure.log",
+  "logSha256": "4bc11b218de161b97aa62a3d37fe58b735097e6fa543b4fc935d0fd64bbaf7f9",
+  "sourceSnapshot": "source.json"
+}

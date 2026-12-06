@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-05",
+  "milestone": "PROJECT-04 packaged savegame runtime envelope",
+  "source": {
+    "checkout": "/workspace/vibereal/build/workspaces/game-ui",
+    "head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "developmentTree": "build/workspaces/game-ui",
+    "files": {
+      "internal/gamebundle/capabilities.go": "ba898678ffc7c945fdf40cfd4581ec15ebbfcf786c11f8a91c05397d25c035ff",
+      "internal/gamebundle/capabilities_test.go": "019a892fb9e266b5e74dc4272c89d6b4fb18d7f3d068cce73482e5a45f05b9cb",
+      "internal/gamebundle/templates.go": "ce5da867e38a48817a3bb927c2b34ce5ef033c76b0758c173ecd7c1ea3246394",
+      "internal/gamebundle/templates_player.go": "df52231e162d764884b16e3cd1f7fd425568257e6ac94fcabbc3910f3fac7ca8",
+      "internal/gamebundle/templates_test.go": "0d69083a18b02125d8f8b26659782f3cd1154718dcd606206808b0347ca5d14d",
+      "internal/studio/game_runtime_project.go": "5b8730ce3864abefd45bfa61ba099420a1f67c22418b6263e95559e882d9e494",
+      "internal/studio/player.go": "23b2818215b71e233fcb2eebc05a0da393772ac51f8861790795a8ab12605165",
+      "internal/studio/export_native.go": "731f1831aea4555f07c0f2549f4c14e91e1372b07afea746cdc7186662609d7e",
+      "internal/studio/export_native_release_test.go": "7e3a9c669282a75c1e170914bac3a7d53a79710ddc3f280cb5c0b01dd6e66ccd",
+      "internal/studio/desktop_savegame.go": "53ec787e549993332bd7217fb425765d251b7d42f3bcd361289363cec87e3983",
+      "internal/studio/game_ui_desktop.go": "50bd3afa45eb2f537e3d9b280b7e8315570447cc9b3df4b72506415168ad5058",
+      "internal/studio/desktop.go": "0877fada93aa8409b5d01e171d90c55d779af9e9e2318e415bfb69d0949aa669",
+      "internal/studio/export.go": "b3857179937e3282cd8d84d4cb2be9da1d574e3e85fe69bb50f1f11d3047afa4",
+      "internal/studio/export_cli.go": "aaf90a11804cd8b54e60b428a79e6fc40a37fa9dcc405ce87b033d5b88a5d10f",
+      "tools/verify_release.py": "d7f00f689813e1ba8abb6ae68f442faf447985014fe229461a12f17e2d936f56",
+      "tests/release_capabilities.py": "9b682d44e5e7cb3d3ee0dd5ebe6c124633c9426e6c0e670c38528c1e3c2b7215",
+      "tests/native_release_export.py": "d7aa72e05e63af1b729440ac46ef4ddad297b1c105f75f9750d2c460a8a1c215"
+    }
+  },
+  "implementation": {
+    "runtimeEnvelope": {
+      "fileVersion": 16,
+      "runtimeVersion": 1,
+      "fields": [
+        "version",
+        "runtimeVersion",
+        "project",
+        "identity"
+      ]
+    },
+    "projectCore": "compiled core only; release/editor metadata excluded; identity v1/v2 preserved and validated",
+    "packagedPlayer": "accepts runtime envelope v16 and continues to reject editor file14/file15 envelopes",
+    "contractConsumer": {
+      "version": 5,
+      "savegameRuntimeVersion": 1
+    },
+    "embeddedTemplateManifest": {
+      "version": 2,
+      "projectVersion": 12,
+      "engineVersion": 5,
+      "savegameRuntimeVersion": null,
+      "supportsSavegameRuntime": false
+    },
+    "exportGate": "identity projects stay blocked by the embedded-template readiness check until matching Mac/Windows player binaries and v5 manifest are rebuilt",
+    "html": "persistent browser save store is still unsupported and explicitly rejected",
+    "project13": "existing UI13 play/export guard remains",
+    "templateReadiness": "requires the exact current capability manifest and checksum-matching Mac, Windows x64, and Windows ARM64 players; result is cached for the editor process"
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-project04-go-cache TMPDIR=/dev/shm/vibereal-project04-tmp go test ./internal/studio -run '^(TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata|TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata|TestNativeSavegamePayloadUsesExecutableRuntimeEnvelope|TestProjectSaveAdmissionPreservesOutputsAndUI13Guard|TestProjectSaveCLIRejectsBeforeOutputReservation)$' -count=1",
+      "result": "PASS",
+      "scope": "runtime envelope, native payload serialization, malformed input, stale-template guard, CLI admission"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-project04-go-cache TMPDIR=/dev/shm/vibereal-project04-tmp go test -race ./internal/studio ./internal/gamebundle -run '^(TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata|TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata|TestNativeSavegamePayloadUsesExecutableRuntimeEnvelope|TestProjectSaveAdmissionPreservesOutputsAndUI13Guard|TestProjectSaveCLIRejectsBeforeOutputReservation|TestPlayerSavegameStartupWaitsForNewOrLoadChoice)$' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-project04-go-cache TMPDIR=/dev/shm/vibereal-project04-tmp go test -tags gameplayer ./internal/studio ./internal/gamebundle -run '^(TestPackagedRuntimeEnvelopeCarriesIdentityWithoutEditorMetadata|TestPackagedRuntimeEnvelopeRejectsMalformedOrUnsupportedMetadata|TestNativeSavegamePayloadUsesExecutableRuntimeEnvelope)$' -count=1",
+      "result": "PASS",
+      "scope": "player build-tag compilation and envelope tests"
+    },
+    {
+      "command": "go test ./internal/studio ./internal/gamebundle -skip TestBrandWindowsPlayerActualTemplates|TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource -count=1",
+      "result": "PASS for internal/studio; internal/gamebundle re-run separately after correcting the future-contract fixture to v6",
+      "note": "internal/studio passed in 117.857s. The gamebundle run exposed an outdated future-v5 fixture; updated it to future-v6 and reran the complete gamebundle package successfully. Four exact Mac/Windows artifact fixture tests were skipped because embedded blobs are stale."
+    },
+    {
+      "command": "go test ./internal/gamebundle -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "go vet ./internal/studio ./internal/gamebundle",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 -m py_compile tools/verify_release.py tests/release_capabilities.py tests/native_release_export.py",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 tests/release_capabilities.py",
+      "result": "PASS",
+      "tests": 16,
+      "scope": "current contract v5 and explicitly historical contract v4 validation"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "externalPrerequisites": [
+    "Rebuild Mac universal and Windows x64/ARM64 packaged players from this source, regenerate capabilities.json v5, and run native artifact/export acceptance.",
+    "Linux has no Xcode/macOS SDK or LLVM-MinGW; Mac/Windows GUI, filesystem, and GPU behavior remains unverified.",
+    "Actual player launch with runtime file16 and save-slot UI was not run because the embedded player artifacts are old.",
+    "Full 23-command Docker QA-02 predates this milestone; only affected Go/Python checks were rerun after these changes."
+  ],
+  "status": "source path implemented; official packaged export intentionally remains unavailable until v5 runtime templates are rebuilt and validated"
+}

@@ -102,8 +102,8 @@ func savegameContentSourceSchema(raw json.RawMessage) (map[string]any, error) {
 	if err := json.Unmarshal(core, &source); err != nil {
 		return nil, err
 	}
-	if source.Version < 3 || source.Version > gameUIProjectVersion || len(source.Levels) == 0 {
-		return nil, errors.New("콘텐츠 지문에는 내부 프로젝트 형식 3~13과 레벨 목록이 필요합니다. 단일 장면 문서는 이 지문 버전에서 지원하지 않습니다.")
+	if !validStoredGameProjectCoreVersion(source.Version) || len(source.Levels) == 0 {
+		return nil, errors.New("콘텐츠 지문에는 지원되는 내부 프로젝트 형식과 레벨 목록이 필요합니다. 단일 장면 문서는 이 지문 버전에서 지원하지 않습니다.")
 	}
 	levels := make([]map[string]any, len(source.Levels))
 	for i, level := range source.Levels {

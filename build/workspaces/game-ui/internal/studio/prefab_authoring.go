@@ -15,6 +15,7 @@ type PrefabCommand struct {
 	Placement                                            *PrefabPlacement
 	Bindings                                             *PrefabBindings
 	RuleIDs                                              []string
+	StateMachineIDs                                      []string
 	OverrideIndices                                      []int
 	InstanceBindings                                     []PrefabInstanceBindings
 	UpgradeLegacyLevels                                  []string
@@ -52,7 +53,7 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 	out := prefabEmptyIDs()
 	used := map[string]bool{}
 	reserve := func(ids PrefabIDs) {
-		for _, group := range []map[string]string{ids.Objects, ids.Variables, ids.Rules, ids.Functions, ids.Signals} {
+		for _, group := range []map[string]string{ids.Objects, ids.Variables, ids.Rules, ids.Functions, ids.Signals, ids.StateMachines} {
 			for _, value := range group {
 				used[value] = true
 			}
@@ -70,6 +71,9 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 		}
 		for _, f := range logic.Functions {
 			used[f.ID] = true
+		}
+		for _, machine := range logic.StateMachines {
+			used[machine.ID] = true
 		}
 		refs, e := collectPrefabReferences(nil, logic)
 		if e != nil {
@@ -103,7 +107,7 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 	for _, g := range []struct {
 		kind            string
 		want, old, next map[string]string
-	}{{"actor", expected.Objects, existing.Objects, out.Objects}, {"rule", expected.Rules, existing.Rules, out.Rules}, {"function", expected.Functions, existing.Functions, out.Functions}, {"signal", expected.Signals, existing.Signals, out.Signals}} {
+	}{{"actor", expected.Objects, existing.Objects, out.Objects}, {"rule", expected.Rules, existing.Rules, out.Rules}, {"function", expected.Functions, existing.Functions, out.Functions}, {"signal", expected.Signals, existing.Signals, out.Signals}, {"state machine", expected.StateMachines, existing.StateMachines, out.StateMachines}} {
 		keys := make([]string, 0, len(g.want))
 		for key := range g.want {
 			keys = append(keys, key)
@@ -112,6 +116,20 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 		for _, key := range keys {
 			if value := g.old[key]; value != "" {
 				g.next[key] = value
+			} else if g.kind == "state machine" {
+				for {
+					candidate := newPrefabID("f")
+					candidate = strings.TrimPrefix(candidate, "f_")
+					if len(candidate) > 15 {
+						candidate = candidate[:15]
+					}
+					candidate = "f" + candidate
+					if !used[candidate] {
+						used[candidate] = true
+						g.next[key] = candidate
+						break
+					}
+				}
 			} else {
 				g.next[key] = fresh(g.kind, nil)
 			}
@@ -319,7 +337,7 @@ func (p *GameProject) updatePrefabDefinition(definition PrefabDefinition, update
 	if err != nil {
 		return err
 	}
-	members := map[string]map[string]string{"object": ids.Objects, "variable": ids.Variables, "rule": ids.Rules, "function": ids.Functions, "signal": ids.Signals}
+	members := map[string]map[string]string{"object": ids.Objects, "variable": ids.Variables, "rule": ids.Rules, "function": ids.Functions, "signal": ids.Signals, "stateMachine": ids.StateMachines}
 	for i := range p.PrefabInstances {
 		in := &p.PrefabInstances[i]
 		if in.PrefabID != definition.ID {
@@ -489,7 +507,7 @@ func prefabInverseMapper(in PrefabInstance) PrefabReferenceMapper {
 			return "binding:!프리팹_미연결_또는_모호한_참조!", nil
 		}
 	}
-	return PrefabReferenceMapper{Actor: reverse(in.IDs.Objects, in.Bindings.Actors), Variable: reverse(in.IDs.Variables, in.Bindings.Variables), Signal: reverse(in.IDs.Signals, in.Bindings.Signals), Function: reverse(in.IDs.Functions, nil), Portal: func(portal Portal) (Portal, error) {
+	return PrefabReferenceMapper{Actor: reverse(in.IDs.Objects, in.Bindings.Actors), Variable: reverse(in.IDs.Variables, in.Bindings.Variables), Signal: reverse(in.IDs.Signals, in.Bindings.Signals), Function: reverse(in.IDs.Functions, nil), StateMachine: reverse(in.IDs.StateMachines, nil), Portal: func(portal Portal) (Portal, error) {
 		matches := []string{}
 		for id, value := range in.Bindings.Portals {
 			if value == portal {

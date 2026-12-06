@@ -140,7 +140,11 @@ func (s *session) run(initial startMessage) {
 }
 
 func (s *session) writeInput(stdin io.Writer, initial startMessage) {
-	if err := enginewire.Write(stdin, initial, enginewire.MaxStartWithHistoryBytes); err != nil {
+	maxStart := enginewire.MaxStartWithHistoryBytes
+	if initial.RestoreCandidate != nil {
+		maxStart = enginewire.MaxStartWithRestoreBytes
+	}
+	if err := enginewire.Write(stdin, initial, maxStart); err != nil {
 		s.finish("엔진에 장면을 전송하지 못했습니다.")
 		return
 	}
@@ -159,7 +163,11 @@ func (s *session) writeInput(stdin io.Writer, initial startMessage) {
 				s.inputs[0] = queuedInput{}
 				s.inputs = s.inputs[1:]
 				s.mu.Unlock()
-				if err := enginewire.Write(stdin, input.raw, enginewire.MaxInputBytes); err != nil {
+				limit := enginewire.MaxInputBytes
+				if input.kind == "capture" {
+					limit = enginewire.MaxCaptureInputBytes
+				}
+				if err := enginewire.Write(stdin, input.raw, limit); err != nil {
 					s.finish("엔진 입력 연결이 끊겼습니다.")
 					return
 				}

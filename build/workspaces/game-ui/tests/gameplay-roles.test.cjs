@@ -1,0 +1,110 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+global.window=globalThis;
+global.CANNON=require('../web/vendor/cannon.min.js');
+for(const file of ['scene/transforms','scene/components','runtime/behavior','physics','scene/format','runtime/simulation'])require('../web/'+file+'.js');
+require('../web/commands.js');
+
+test('format-17 gameplay roles validate and route through legacy collection and exit behavior',()=>{
+  const authoring={projectVersion:17,prefabs:[],componentTypes:[]};
+  const source={version:12,name:'roles',theme:'grove',goal:1,speed:4.2,rules:{mode:'collect',seconds:60},objects:[
+    {id:'hero',type:'player',name:'hero',x:0,y:0,z:0,scale:1},
+    {id:'pickup',type:'entity',name:'pickup',x:0,y:0,z:0,scale:1,components:{render:{shape:'sphere'},gameplay:{role:'collectible'}}},
+    {id:'exit',type:'entity',name:'exit',x:0,y:0,z:0,scale:1,components:{render:{shape:'box'},gameplay:{role:'exit'}}}
+  ]};
+  const scene=VibeEngine.validate(source,[],authoring);
+  assert.equal(VibeComponents.objectHasRole(scene.objects[1],'collectible'),true);
+  assert.equal(VibeComponents.objectHasRole(scene.objects[2],'exit'),true);
+  const runtime=VibeSimulation.create(scene);
+  try{
+    runtime.advance(1/60);
+    assert.deepEqual(runtime.snapshot().hidden,['pickup']);
+    assert.equal(runtime.snapshot().status.mode,'won');
+  }finally{runtime.dispose();}
+});
+
+test('generic hazard role uses the built-in survive collision path',()=>{
+  const scene=VibeEngine.validate({version:12,name:'hazard',theme:'grove',goal:0,speed:4,rules:{mode:'survive',seconds:60},objects:[
+    {id:'hero',type:'player',name:'hero',x:0,y:0,z:0,scale:1},
+    {id:'thorns',type:'entity',name:'thorns',x:0,y:0,z:0,scale:1,components:{render:{shape:'box'},gameplay:{role:'hazard'}}},
+    {id:'exit',type:'entity',name:'exit',x:5,y:0,z:0,scale:1,components:{gameplay:{role:'exit'}}}
+  ]},[],{projectVersion:17,prefabs:[],componentTypes:[]});
+  const runtime=VibeSimulation.create(scene);
+  try{runtime.advance(1/60);assert.equal(runtime.snapshot().status.mode,'lost');}
+  finally{runtime.dispose();}
+});
+
+test('gameplay roles reject old projects, unknown roles, and portals on non-exits',()=>{
+  const base={version:12,name:'roles',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
+    {id:'hero',type:'entity',name:'hero',x:0,y:0,z:0,scale:1,components:{controller:{speed:4,jump:7}}},
+    {id:'exit',type:'entity',name:'exit',x:0,y:0,z:0,scale:1,components:{gameplay:{role:'exit'}}}
+  ]};
+  const modern={projectVersion:17,prefabs:[],componentTypes:[]};
+  assert.throws(()=>VibeEngine.validate(base,[],{projectVersion:13,prefabs:[]}),/형식 17/);
+  assert.throws(()=>VibeEngine.validate({...base,objects:[base.objects[0],{...base.objects[1],components:{gameplay:{role:'controller'}}}]},[],modern),/게임 역할/);
+  assert.throws(()=>VibeEngine.validate({...base,objects:[base.objects[0],{...base.objects[1],components:{gameplay:{role:'hazard'}},portal:{levelId:'next'}}]},[],modern),/출구 역할/);
+});
+
+test('legacy actor profiles carry bounded physics, control, and role sensor defaults',()=>{
+  assert.equal(VibeComponents.actorProfiles.filter(profile=>profile.legacy).length,8);
+  for(const profile of VibeComponents.actorProfiles.filter(profile=>profile.legacy)){
+    if(profile.body){
+      assert.ok(profile.defaultCollider);
+      assert.ok(profile.defaultCollider.size.every(value=>Number.isFinite(value)&&value>=.05&&value<=20));
+      assert.ok(profile.defaultCollider.offset.every(value=>Number.isFinite(value)&&value>=-20&&value<=20));
+    }
+    if(profile.role==='controller'){
+      assert.deepEqual(profile.defaultController,{speed:4,jump:7.35});
+      assert.deepEqual(profile.defaultCollider.size,[.5,1.2,.5]);
+    }
+    if(['collectible','hazard','exit'].includes(profile.role))assert.equal(profile.sensor.kind,profile.role);
+  }
+  for(const role of ['collectible','hazard','exit']){
+    const legacy=VibeComponents.actorProfileForRole(role);
+    const generic={type:'entity',components:{gameplay:{role}}};
+    assert.deepEqual(VibeComponents.profileForRole(generic,role),legacy);
+  }
+});
+
+test('explicitly converted legacy actors preserve default runtime positions and gameplay state',()=>{
+  const legacy={version:12,name:'legacy-parity',theme:'grove',goal:1,speed:4.2,rules:{mode:'collect',seconds:60},objects:[
+    {id:'hero',type:'player',name:'hero',x:0,y:0,z:0,scale:1},
+    {id:'tree',type:'tree',name:'tree',x:2,y:0,z:0,scale:1},
+    {id:'rock',type:'rock',name:'rock',x:4,y:0,z:0,scale:1},
+    {id:'platform',type:'platform',name:'platform',x:6,y:0,z:0,scale:1},
+    {id:'lamp',type:'lamp',name:'lamp',x:8,y:0,z:0,scale:1},
+    {id:'pickup',type:'crystal',name:'pickup',x:12,y:0,z:0,scale:1},
+    {id:'thorns',type:'hazard',name:'thorns',x:14,y:0,z:0,scale:1},
+    {id:'exit',type:'gate',name:'exit',x:20,y:0,z:0,scale:1}
+  ]};
+  const converted={...legacy,objects:legacy.objects.map(object=>{
+    const profile=VibeComponents.actorProfile(object.type),components={render:{shape:profile.shape}};
+    if(profile.role==='controller'){
+      components.collider=structuredClone(profile.defaultCollider);
+      components.controller={speed:legacy.speed,jump:profile.defaultController.jump};
+    }else if(profile.role==='prop')components.collider=structuredClone(profile.defaultCollider);
+    else components.gameplay={role:profile.role};
+    return {...object,type:'entity',components};
+  })};
+  const authoring={projectVersion:17,prefabs:[],componentTypes:[]};
+  const oldScene=VibeEngine.validate(legacy,[],authoring),newScene=VibeEngine.validate(converted,[],authoring);
+  const oldRuntime=VibeSimulation.create(oldScene),newRuntime=VibeSimulation.create(newScene);
+  try{
+    oldRuntime.input({keys:['KeyD'],jump:0,paused:false});newRuntime.input({keys:['KeyD'],jump:0,paused:false});
+    for(let frame=0;frame<30;frame++){oldRuntime.advance(1/60);newRuntime.advance(1/60);}
+    const oldFrame=oldRuntime.snapshot(),newFrame=newRuntime.snapshot();
+    assert.deepEqual(newFrame.poses,oldFrame.poses);
+    assert.deepEqual(newFrame.hidden,oldFrame.hidden);
+    assert.deepEqual(newFrame.status,oldFrame.status);
+  }finally{oldRuntime.dispose();newRuntime.dispose();}
+});
+
+test('offline command editor can assign an explicit gameplay role in format 17',()=>{
+  const source={version:12,name:'commands',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
+    {id:'hero',type:'entity',name:'hero',x:0,y:0,z:0,scale:1,components:{controller:{speed:4,jump:7}}},
+    {id:'door',type:'entity',name:'door',x:2,y:0,z:0,scale:1,components:{render:{shape:'box'}}}
+  ]};
+  const authoring={projectVersion:17,prefabs:[],componentTypes:[]};
+  const result=VibeCommands.plan('게임 역할 컴포넌트를 출구 역할로 추가해 줘',source,'door',[],authoring);
+  assert.deepEqual(result.scene.objects[1].components.gameplay,{role:'exit'});
+});

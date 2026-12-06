@@ -1,0 +1,799 @@
+{
+  "version": 1,
+  "kind": "go-test-duration-profile",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "runs": [
+    {
+      "name": "go-normal",
+      "status": "PASS",
+      "elapsedSeconds": 164.959,
+      "log": "go-normal.log",
+      "logSha256": "aef72cc07a95ad971c482a0832bb42f3f8bcbdd152fccf584545e27ab77baa4c",
+      "malformedLineCount": 0,
+      "packages": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "status": "PASS",
+          "elapsedSeconds": 115.96,
+          "topLevelTestCount": 348,
+          "topLevelTestResultCounts": {
+            "PASS": 343,
+            "FAIL": 0,
+            "SKIP": 5
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "status": "PASS",
+          "elapsedSeconds": 15.192,
+          "topLevelTestCount": 33,
+          "topLevelTestResultCounts": {
+            "PASS": 33,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginewire",
+          "status": "PASS",
+          "elapsedSeconds": 12.162,
+          "topLevelTestCount": 68,
+          "topLevelTestResultCounts": {
+            "PASS": 68,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginehost",
+          "status": "PASS",
+          "elapsedSeconds": 7.128,
+          "topLevelTestCount": 28,
+          "topLevelTestResultCounts": {
+            "PASS": 28,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/savegame",
+          "status": "PASS",
+          "elapsedSeconds": 0.342,
+          "topLevelTestCount": 24,
+          "topLevelTestResultCounts": {
+            "PASS": 24,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gamerelease",
+          "status": "PASS",
+          "elapsedSeconds": 0.043,
+          "topLevelTestCount": 4,
+          "topLevelTestResultCounts": {
+            "PASS": 4,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gamebundle",
+          "status": "PASS",
+          "elapsedSeconds": 0.035,
+          "topLevelTestCount": 14,
+          "topLevelTestResultCounts": {
+            "PASS": 14,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gameidentity",
+          "status": "PASS",
+          "elapsedSeconds": 0.026,
+          "topLevelTestCount": 16,
+          "topLevelTestResultCounts": {
+            "PASS": 16,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/tools/release_contract",
+          "status": "PASS",
+          "elapsedSeconds": 0.003,
+          "topLevelTestCount": 2,
+          "topLevelTestResultCounts": {
+            "PASS": 2,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/native/bin",
+          "status": "SKIP",
+          "elapsedSeconds": 0,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gameuipng",
+          "status": "SKIP",
+          "elapsedSeconds": 0,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor",
+          "status": "SKIP",
+          "elapsedSeconds": 0,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        }
+      ],
+      "slowestTests": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+          "action": "pass",
+          "elapsedSeconds": 12.46
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "action": "pass",
+          "elapsedSeconds": 8.04
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "action": "pass",
+          "elapsedSeconds": 7.41
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+          "action": "pass",
+          "elapsedSeconds": 7.39
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+          "action": "pass",
+          "elapsedSeconds": 7.21
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestNativeReleaseMacRequiresEngineIdentity",
+          "action": "pass",
+          "elapsedSeconds": 6.88
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+          "action": "pass",
+          "elapsedSeconds": 6.55
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+          "action": "pass",
+          "elapsedSeconds": 5.93
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+          "action": "pass",
+          "elapsedSeconds": 5.21
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+          "action": "pass",
+          "elapsedSeconds": 5.02
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginewire",
+          "name": "TestGameUIFramePacketUTF8Budget",
+          "action": "pass",
+          "elapsedSeconds": 4.33
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+          "action": "pass",
+          "elapsedSeconds": 3.26
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+          "action": "pass",
+          "elapsedSeconds": 2.92
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "name": "TestRuntimeMeshCatalogEngineVM",
+          "action": "pass",
+          "elapsedSeconds": 2.91
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameMigrationCASConflictPreservesConcurrentSlot",
+          "action": "pass",
+          "elapsedSeconds": 2.81
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegamePlayerMigrationCommitsAfterAcceptedFrame",
+          "action": "pass",
+          "elapsedSeconds": 2.65
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameMigrationCommitsAfterAcceptedFrame",
+          "action": "pass",
+          "elapsedSeconds": 2.62
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestGameUICompileActionTableIncludedInBehaviorBudget",
+          "action": "pass",
+          "elapsedSeconds": 2.59
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestSavegameWorldCheckpointActualCompiledGojaUI",
+          "action": "pass",
+          "elapsedSeconds": 2.44
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginehost",
+          "name": "TestCaptureHostRealProcessHistoryReturnAndLaterSpawn",
+          "action": "pass",
+          "elapsedSeconds": 2.04
+        }
+      ]
+    },
+    {
+      "name": "go-gameplayer",
+      "status": "PASS",
+      "elapsedSeconds": 158.196,
+      "log": "go-gameplayer.log",
+      "logSha256": "0d59faf2911d78877274de22c2459e322f8cfd2c17ad129fc4a58fe60a289e4e",
+      "malformedLineCount": 0,
+      "packages": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "status": "PASS",
+          "elapsedSeconds": 113.419,
+          "topLevelTestCount": 348,
+          "topLevelTestResultCounts": {
+            "PASS": 343,
+            "FAIL": 0,
+            "SKIP": 5
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "status": "PASS",
+          "elapsedSeconds": 15.446,
+          "topLevelTestCount": 33,
+          "topLevelTestResultCounts": {
+            "PASS": 33,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginewire",
+          "status": "PASS",
+          "elapsedSeconds": 12.676,
+          "topLevelTestCount": 68,
+          "topLevelTestResultCounts": {
+            "PASS": 68,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginehost",
+          "status": "PASS",
+          "elapsedSeconds": 8.391,
+          "topLevelTestCount": 28,
+          "topLevelTestResultCounts": {
+            "PASS": 28,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/savegame",
+          "status": "PASS",
+          "elapsedSeconds": 0.288,
+          "topLevelTestCount": 24,
+          "topLevelTestResultCounts": {
+            "PASS": 24,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gamerelease",
+          "status": "PASS",
+          "elapsedSeconds": 0.047,
+          "topLevelTestCount": 4,
+          "topLevelTestResultCounts": {
+            "PASS": 4,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gamebundle",
+          "status": "PASS",
+          "elapsedSeconds": 0.033,
+          "topLevelTestCount": 13,
+          "topLevelTestResultCounts": {
+            "PASS": 13,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gameidentity",
+          "status": "PASS",
+          "elapsedSeconds": 0.026,
+          "topLevelTestCount": 16,
+          "topLevelTestResultCounts": {
+            "PASS": 16,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/tools/release_contract",
+          "status": "PASS",
+          "elapsedSeconds": 0.003,
+          "topLevelTestCount": 2,
+          "topLevelTestResultCounts": {
+            "PASS": 2,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/native/bin",
+          "status": "SKIP",
+          "elapsedSeconds": 0,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gameuipng",
+          "status": "SKIP",
+          "elapsedSeconds": 0,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor",
+          "status": "SKIP",
+          "elapsedSeconds": 0,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        }
+      ],
+      "slowestTests": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+          "action": "pass",
+          "elapsedSeconds": 12.49
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "action": "pass",
+          "elapsedSeconds": 7.74
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+          "action": "pass",
+          "elapsedSeconds": 7.3
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "action": "pass",
+          "elapsedSeconds": 7.28
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+          "action": "pass",
+          "elapsedSeconds": 7.16
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestNativeReleaseMacRequiresEngineIdentity",
+          "action": "pass",
+          "elapsedSeconds": 6.49
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+          "action": "pass",
+          "elapsedSeconds": 5.9
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+          "action": "pass",
+          "elapsedSeconds": 5.73
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+          "action": "pass",
+          "elapsedSeconds": 5.3
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+          "action": "pass",
+          "elapsedSeconds": 5.09
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginewire",
+          "name": "TestGameUIFramePacketUTF8Budget",
+          "action": "pass",
+          "elapsedSeconds": 4.62
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginehost",
+          "name": "TestCaptureHostRealProcessHistoryReturnAndLaterSpawn",
+          "action": "pass",
+          "elapsedSeconds": 3.3
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+          "action": "pass",
+          "elapsedSeconds": 3.19
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+          "action": "pass",
+          "elapsedSeconds": 3.12
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "name": "TestRuntimeMeshCatalogEngineVM",
+          "action": "pass",
+          "elapsedSeconds": 2.86
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameMigrationCommitsAfterAcceptedFrame",
+          "action": "pass",
+          "elapsedSeconds": 2.79
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameMigrationCASConflictPreservesConcurrentSlot",
+          "action": "pass",
+          "elapsedSeconds": 2.77
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegamePlayerMigrationCommitsAfterAcceptedFrame",
+          "action": "pass",
+          "elapsedSeconds": 2.67
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestGameUICompileActionTableIncludedInBehaviorBudget",
+          "action": "pass",
+          "elapsedSeconds": 2.42
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestSavegameWorldCheckpointActualCompiledGojaUI",
+          "action": "pass",
+          "elapsedSeconds": 2.4
+        }
+      ]
+    },
+    {
+      "name": "go-race",
+      "status": "PASS",
+      "elapsedSeconds": 1673.536,
+      "log": "go-race.log",
+      "logSha256": "c90994daccb75e822ef67fb8575c440c1f33a2912abf615e3d1cfe8d0ec7ea5e",
+      "malformedLineCount": 0,
+      "packages": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "status": "PASS",
+          "elapsedSeconds": 1273.308,
+          "topLevelTestCount": 348,
+          "topLevelTestResultCounts": {
+            "PASS": 343,
+            "FAIL": 0,
+            "SKIP": 5
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "status": "PASS",
+          "elapsedSeconds": 164.058,
+          "topLevelTestCount": 33,
+          "topLevelTestResultCounts": {
+            "PASS": 33,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginewire",
+          "status": "PASS",
+          "elapsedSeconds": 114.474,
+          "topLevelTestCount": 68,
+          "topLevelTestResultCounts": {
+            "PASS": 68,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginehost",
+          "status": "PASS",
+          "elapsedSeconds": 49.775,
+          "topLevelTestCount": 28,
+          "topLevelTestResultCounts": {
+            "PASS": 28,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/savegame",
+          "status": "PASS",
+          "elapsedSeconds": 2.316,
+          "topLevelTestCount": 24,
+          "topLevelTestResultCounts": {
+            "PASS": 24,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gamerelease",
+          "status": "PASS",
+          "elapsedSeconds": 1.978,
+          "topLevelTestCount": 4,
+          "topLevelTestResultCounts": {
+            "PASS": 4,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gamebundle",
+          "status": "PASS",
+          "elapsedSeconds": 1.467,
+          "topLevelTestCount": 14,
+          "topLevelTestResultCounts": {
+            "PASS": 14,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gameidentity",
+          "status": "PASS",
+          "elapsedSeconds": 1.226,
+          "topLevelTestCount": 16,
+          "topLevelTestResultCounts": {
+            "PASS": 16,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/tools/release_contract",
+          "status": "PASS",
+          "elapsedSeconds": 1.031,
+          "topLevelTestCount": 2,
+          "topLevelTestResultCounts": {
+            "PASS": 2,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/native/bin",
+          "status": "SKIP",
+          "elapsedSeconds": 0.001,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor/internal/gameuipng",
+          "status": "SKIP",
+          "elapsedSeconds": 0.001,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        },
+        {
+          "package": "vibereal.studio/editor",
+          "status": "SKIP",
+          "elapsedSeconds": 0,
+          "topLevelTestCount": 0,
+          "topLevelTestResultCounts": {
+            "PASS": 0,
+            "FAIL": 0,
+            "SKIP": 0
+          }
+        }
+      ],
+      "slowestTests": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+          "action": "pass",
+          "elapsedSeconds": 144.16
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestNativeReleaseMacRequiresEngineIdentity",
+          "action": "pass",
+          "elapsedSeconds": 100.9
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "action": "pass",
+          "elapsedSeconds": 86.02
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "action": "pass",
+          "elapsedSeconds": 85.29
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+          "action": "pass",
+          "elapsedSeconds": 83.46
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+          "action": "pass",
+          "elapsedSeconds": 78.42
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+          "action": "pass",
+          "elapsedSeconds": 70.87
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+          "action": "pass",
+          "elapsedSeconds": 68.77
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+          "action": "pass",
+          "elapsedSeconds": 59.76
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+          "action": "pass",
+          "elapsedSeconds": 59.64
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginewire",
+          "name": "TestGameUIFramePacketUTF8Budget",
+          "action": "pass",
+          "elapsedSeconds": 44.21
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+          "action": "pass",
+          "elapsedSeconds": 40.51
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+          "action": "pass",
+          "elapsedSeconds": 34.83
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "name": "TestRuntimeMeshCatalogEngineVM",
+          "action": "pass",
+          "elapsedSeconds": 34.41
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameMigrationCommitsAfterAcceptedFrame",
+          "action": "pass",
+          "elapsedSeconds": 30.81
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegamePlayerMigrationCommitsAfterAcceptedFrame",
+          "action": "pass",
+          "elapsedSeconds": 30.59
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameMigrationCASConflictPreservesConcurrentSlot",
+          "action": "pass",
+          "elapsedSeconds": 30.49
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginehost",
+          "name": "TestCaptureHostRealProcessHistoryReturnAndLaterSpawn",
+          "action": "pass",
+          "elapsedSeconds": 26.28
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "name": "TestCaptureChildImportedHistoryRetainsDeletedGenerationAndAppends",
+          "action": "pass",
+          "elapsedSeconds": 25.36
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestGameUICompileActionTableIncludedInBehaviorBudget",
+          "action": "pass",
+          "elapsedSeconds": 25.18
+        }
+      ]
+    }
+  ]
+}

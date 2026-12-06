@@ -1,0 +1,4 @@
+=== RUN   TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder
+--- PASS: TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder (0.02s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.025s

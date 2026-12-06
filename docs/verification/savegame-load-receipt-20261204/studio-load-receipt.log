@@ -1,0 +1,20 @@
+{"Time":"2026-12-04T17:13:17.655037144+09:00","Action":"start","Package":"vibereal.studio/editor/internal/studio"}
+{"Time":"2026-12-04T17:13:17.659665688+09:00","Action":"run","Package":"vibereal.studio/editor/internal/studio","Test":"TestCancelledSavegameLoadIgnoresLateRestoreCandidate"}
+{"Time":"2026-12-04T17:13:17.659680059+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestCancelledSavegameLoadIgnoresLateRestoreCandidate","Output":"=== RUN   TestCancelledSavegameLoadIgnoresLateRestoreCandidate\n"}
+{"Time":"2026-12-04T17:13:17.659752074+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestCancelledSavegameLoadIgnoresLateRestoreCandidate","Output":"--- PASS: TestCancelledSavegameLoadIgnoresLateRestoreCandidate (0.00s)\n"}
+{"Time":"2026-12-04T17:13:17.659757656+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Test":"TestCancelledSavegameLoadIgnoresLateRestoreCandidate","Elapsed":0}
+{"Time":"2026-12-04T17:13:17.659763759+09:00","Action":"run","Package":"vibereal.studio/editor/internal/studio","Test":"TestDesktopSavegameSlotControllerSavesAndRestoresViaHost"}
+{"Time":"2026-12-04T17:13:17.659765794+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestDesktopSavegameSlotControllerSavesAndRestoresViaHost","Output":"=== RUN   TestDesktopSavegameSlotControllerSavesAndRestoresViaHost\n"}
+{"Time":"2026-12-04T17:13:20.246941255+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestDesktopSavegameSlotControllerSavesAndRestoresViaHost","Output":"--- PASS: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost (2.59s)\n"}
+{"Time":"2026-12-04T17:13:20.246987214+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Test":"TestDesktopSavegameSlotControllerSavesAndRestoresViaHost","Elapsed":2.59}
+{"Time":"2026-12-04T17:13:20.246993643+09:00","Action":"run","Package":"vibereal.studio/editor/internal/studio","Test":"TestSavegameSlotNoticeCorrelatesRequest"}
+{"Time":"2026-12-04T17:13:20.246996678+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestSavegameSlotNoticeCorrelatesRequest","Output":"=== RUN   TestSavegameSlotNoticeCorrelatesRequest\n"}
+{"Time":"2026-12-04T17:13:20.247002256+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestSavegameSlotNoticeCorrelatesRequest","Output":"--- PASS: TestSavegameSlotNoticeCorrelatesRequest (0.00s)\n"}
+{"Time":"2026-12-04T17:13:20.247004589+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Test":"TestSavegameSlotNoticeCorrelatesRequest","Elapsed":0}
+{"Time":"2026-12-04T17:13:20.247006883+09:00","Action":"run","Package":"vibereal.studio/editor/internal/studio","Test":"TestStopCorrelatesSavegameLoadCancellation"}
+{"Time":"2026-12-04T17:13:20.247009116+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestStopCorrelatesSavegameLoadCancellation","Output":"=== RUN   TestStopCorrelatesSavegameLoadCancellation\n"}
+{"Time":"2026-12-04T17:13:20.259846669+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestStopCorrelatesSavegameLoadCancellation","Output":"--- PASS: TestStopCorrelatesSavegameLoadCancellation (0.01s)\n"}
+{"Time":"2026-12-04T17:13:20.259869834+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Test":"TestStopCorrelatesSavegameLoadCancellation","Elapsed":0.01}
+{"Time":"2026-12-04T17:13:20.259877816+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Output":"PASS\n"}
+{"Time":"2026-12-04T17:13:20.260586382+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Output":"ok  \tvibereal.studio/editor/internal/studio\t2.605s\n"}
+{"Time":"2026-12-04T17:13:20.260613873+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Elapsed":2.606}

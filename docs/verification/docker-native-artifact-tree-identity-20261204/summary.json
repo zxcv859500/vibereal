@@ -1,0 +1,72 @@
+{
+  "capturedAt": "2026-12-04T14:06:31.901996+00:00",
+  "purpose": "Allow a verified native QA package from a tree-identical PR head when testing a clean merge checkout.",
+  "checkout": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "gitTree": "a6ef31f01d92f00aa980974c788f311d73b22aa6",
+    "workingTreeClean": false
+  },
+  "artifact": {
+    "commit": "8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+    "gitTree": "a6ef31f01d92f00aa980974c788f311d73b22aa6",
+    "treeMatches": true,
+    "runId": 47070088197,
+    "archiveDownloaded": false
+  },
+  "implementation": [
+    "Compare checkout and artifact Git tree objects on the host; require a clean checkout and local artifact commit object.",
+    "Pass the resolved identity into the container and retain native_qa provenance validation against the artifact commit.",
+    "Log three focused artifact identity tests before image build."
+  ],
+  "checks": [
+    {
+      "name": "python3 -B ci/docker/test_artifact_identity.py -v",
+      "status": "PASS",
+      "testCount": 3,
+      "log": "identity-tests.log"
+    },
+    {
+      "name": "PR #11 head-to-merge Git tree comparison",
+      "status": "PASS",
+      "log": "pr11-tree-check.log"
+    },
+    {
+      "name": "bash -n ci/docker/run-linux.sh",
+      "status": "PASS",
+      "log": "shell-syntax.log"
+    },
+    {
+      "name": "AST parse of Docker Python sources",
+      "status": "PASS",
+      "log": "python-syntax.log"
+    },
+    {
+      "name": "docker build --check -f ci/docker/Dockerfile ci/docker",
+      "status": "PASS",
+      "detail": "No warnings; syntax/metadata only.",
+      "log": "docker-build-check.log"
+    },
+    {
+      "name": "git diff --check",
+      "status": "PASS",
+      "log": "diff-check.log"
+    },
+    {
+      "name": "run-linux.sh dirty checkout artifact guard",
+      "status": "PASS",
+      "log": "dirty-checkout-guard.log",
+      "detail": "Refused before Docker build and retained the identity test log."
+    }
+  ],
+  "notRun": [
+    {
+      "name": "Docker image build and full Docker regression",
+      "reason": "Only 970 MiB free; the checkout is dirty and the native artifact archive was not downloaded."
+    }
+  ],
+  "limitations": [
+    "This validates source identity logic, not the contents of the remote 428 MB archive.",
+    "The current dirty worktree remains ineligible for native artifact mode."
+  ],
+  "workspaceDiskFreeBytesAfterChecks": 1016287232
+}

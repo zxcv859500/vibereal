@@ -1,0 +1,67 @@
+[
+  {
+    "name": "studio-focused-normal",
+    "command": [
+      "go",
+      "test",
+      "-json",
+      "-count=1",
+      "-run",
+      "^TestNativeReleaseMacRequiresEngineIdentity$",
+      "./internal/studio"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.911,
+    "log": "studio-focused-normal.log",
+    "logSha256": "b0f6082a600290bb434b6fbf38ef4cea30070cc1a3d173ccca4d4cff19ddd7ca",
+    "testElapsedSeconds": 0.01
+  },
+  {
+    "name": "studio-focused-race",
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-json",
+      "-count=1",
+      "-run",
+      "^TestNativeReleaseMacRequiresEngineIdentity$",
+      "./internal/studio"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 2.016,
+    "log": "studio-focused-race.log",
+    "logSha256": "381aaf1a2512c2feb638962a1e69dc151832e080b0049530a86af92c9ab467c8",
+    "testElapsedSeconds": 0.04
+  },
+  {
+    "name": "studio-focused-gameplayer",
+    "command": [
+      "go",
+      "test",
+      "-tags=gameplayer",
+      "-json",
+      "-count=1",
+      "-run",
+      "^TestNativeReleaseMacRequiresEngineIdentity$",
+      "./internal/studio"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 4.71,
+    "testElapsedSeconds": 0,
+    "log": "studio-focused-gameplayer.log",
+    "logSha256": "413e50c0b5dcdee361e7f147a4a22f446424447e73b1913a11ff11426227f8a3"
+  },
+  {
+    "name": "studio-vet",
+    "command": [
+      "go",
+      "vet",
+      "./internal/studio"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.144,
+    "log": "studio-vet.log",
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

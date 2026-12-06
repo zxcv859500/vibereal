@@ -1,0 +1,61 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 native nested descriptor and root record authoring",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac55",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "scope": [
+    "macOS variable editor exposes editable versioned typeSchema JSON for array, map, and record variables, including nested arrays/maps/records and JSON initial values.",
+    "macOS validates the completed descriptor and initial value with the same bounded composite validator used by behavior save validation.",
+    "Windows variable editor exposes the same editable descriptors, adds root record variables, and rejects descriptor or typed initial-value errors through the shared portable C++ validator.",
+    "Simple primitive-leaf array/map editors retain the leaf type selector; editing typeSchema JSON overrides the shortcut when the JSON text changes.",
+    "Linux portable checks cover a valid array of records with nested maps, a valid root record, descriptor-root mismatch, and a malformed initial record."
+  ],
+  "verification": [
+    {
+      "command": "python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "checks": {
+        "native_collection_action_model": 23,
+        "native_collection_expression": 42,
+        "native_editor_source_wiring": 15
+      }
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestLogicTypeDescriptorsAndValuesShareContractFixtures|TestGameCollectionVariableDescriptorMustMatchAcrossLevels|TestLogicTypeDescriptorAndValuesEnforceBudgetsAndStrictJSON|TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection|TestBehaviorAICollectionSchemaAndRuntimeValidation)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.049
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "toolchain_probe": {
+        "xcodebuild": "unavailable",
+        "xcrun": "unavailable",
+        "clang-cl": "unavailable",
+        "x86_64-w64-mingw32-g++": "unavailable"
+      }
+    }
+  ],
+  "limitations": [
+    "Linux validated the shared portable descriptor/value model and checked native source wiring; AppKit and Win32 editor translation units were not compiled or launched.",
+    "Mac and Windows GUI input, accessibility, and GPU presentation remain unverified on their target platforms.",
+    "The nested descriptor JSON controls parse text with platform JSON libraries before typed validation; duplicate raw object-key behavior in those UI controls was not verified."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/native/desktop/macos/LogicEditor.m": "d02d08a8dc9eec9b1c5915198d5254ec99cc934aa80ef47e8238aeab4e9d8914",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "dd44d6c01979c1662d803785c2f0df2d24d77b2b2a6d37441bc40a75a643f184",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.h": "18f0890ed34348d0cb7190a8cb88f5a456b8f6ed968f7f178c2c876f2e2a70a8",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_editor.cpp": "b67aaf7808eb9b712fc05d801a6c02fe357bebc1555a152eabc747678a6f39ce",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_forms.hpp": "de05283d83f54261aa557b81cd592c5693e70d34fe2b644e66a1063d21dc02af",
+    "build/workspaces/game-ui/native/desktop/shared/collection_action_model.hpp": "7fb0c162638b937e5274da609942720a6511d6abbda3abebe9ce9dfff1068338",
+    "build/workspaces/game-ui/tests/native_collection_action_model.cpp": "b99f14d8d68606773d3fa78a50db26dd06f498443cccc361fcbb152d9f24fca9",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "b3175d159d33362bbff3383ff40a8eb37fe069e754f2857f460c20f7e15dc5eb"
+  }
+}

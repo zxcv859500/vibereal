@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-04",
+  "scope": "Build the latest Linux editor and run its headless behavior host pipe as a Docker-suite CPU check.",
+  "source": "build/workspaces/game-ui",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "workingTreeClean": false,
+  "verification": {
+    "status": "PASS_LIMITED",
+    "checks": [
+      {
+        "name": "linux-editor-build",
+        "command": "go build -o /tmp/vibereal-editor-check .",
+        "status": "PASS"
+      },
+      {
+        "name": "behavior-host-pipe",
+        "command": "python3 -B tests/behavior_pipe.py /tmp/vibereal-editor-check",
+        "status": "PASS",
+        "log": "behavior-pipe.log",
+        "logSha256": "01d09cf24b48c74dc9eb5473e60fb60445e55a03024517ebcf60133c8397f534"
+      },
+      {
+        "name": "docker-suite-runner-syntax",
+        "command": "python3 -m py_compile ci/docker/run_suite.py build/workspaces/game-ui/tests/behavior_pipe.py",
+        "status": "PASS"
+      }
+    ],
+    "testCorrection": {
+      "initialFailure": "behavior_pipe.py expected componentCatalog.version == 6",
+      "sourceVersion": 7,
+      "fix": "Updated the assertion to version 7 to match behavior_catalog.go."
+    },
+    "codeReview": {
+      "status": "PASS_LIMITED",
+      "findings": [
+        "Docker suite now builds the Linux editor and runs behavior_pipe.py before the package suites.",
+        "The full Docker container suite remains unexecuted because the current Cloud Docker VFS has insufficient free disk space."
+      ],
+      "independentReview": false
+    },
+    "limitations": [
+      "This headless Linux host test does not verify packaged macOS/Windows apps, GUI, GPU, signing, or browser/Web Worker execution.",
+      "Full Docker CI and PR trigger/check-status integration remain outstanding."
+    ]
+  },
+  "inputs": {
+    "build/workspaces/game-ui/tests/behavior_pipe.py": "2565f016e208e4a8a2621289c25cddd1b73a0f9e640e1af6786e863dfadfbc84",
+    "build/workspaces/game-ui/internal/studio/behavior_catalog.go": "a3925544e1573cef541f5b61a668487767cf1384f0d286ce8aed27f440728d5f",
+    "ci/docker/run_suite.py": "549a691b4ecfbadec3b6fc63ca5a66cdce560fe1da06041108fe8c9ff3ec2bc2"
+  },
+  "evidence": {
+    "log": "behavior-pipe.log",
+    "status": "PASS"
+  }
+}

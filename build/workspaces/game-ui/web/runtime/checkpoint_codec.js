@@ -83,6 +83,13 @@
     checkBytes(bytes,settings);
     if(settings.budget)settings.budget.usedBytes+=bytes;
   }
+  // Bundle framing is ASCII outside the existing encoded component strings.
+  // Charge only its bounded delimiters/header; component limits stay unchanged.
+  // The caller's surrounding transaction owns rollback with semantic preparation.
+  function reserveFramingBytes(token,count){
+    const state=budgetState(token),bytes=integer(count,0,128,'framing byte count');
+    reserve(bytes,{budget:state,maxBytes:128});
+  }
   function asynchronous(value){
     if(value===null||(typeof value!=='object'&&typeof value!=='function'))return false;
     if(typeof Promise==='function'&&value instanceof Promise)return true;
@@ -326,5 +333,5 @@
     return result;
   }
 
-  globalThis.VibeCheckpointCodec=Object.freeze({limits,createBudget,getBudget,transaction,encode,decode});
+  globalThis.VibeCheckpointCodec=Object.freeze({limits,createBudget,getBudget,transaction,encode,decode,reserveFramingBytes});
 })();

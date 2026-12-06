@@ -1,0 +1,38 @@
+=== RUN   TestRuntimeUIRealHostResetPauseFocusAndViewport
+--- PASS: TestRuntimeUIRealHostResetPauseFocusAndViewport (5.18s)
+=== RUN   TestCancelledSavegameLoadIgnoresLateRestoreCandidate
+--- PASS: TestCancelledSavegameLoadIgnoresLateRestoreCandidate (0.00s)
+=== RUN   TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled
+--- PASS: TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled (0.02s)
+=== RUN   TestDesktopSavegameSlotControllerSavesAndRestoresViaHost
+--- PASS: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost (2.69s)
+=== RUN   TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale
+--- PASS: TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale (0.06s)
+=== RUN   TestProjectSaveDesktopIdentityLifetimeAndPersistence
+--- PASS: TestProjectSaveDesktopIdentityLifetimeAndPersistence (0.06s)
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/stale
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/request
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/missing_enabled
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/missing_version
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/zero_version
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/disabled_legacy_version
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/play
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/preparing
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/fork_extra
+=== RUN   TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/write_failure
+--- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState (0.01s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/stale (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/request (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/missing_enabled (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/missing_version (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/zero_version (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/disabled_legacy_version (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/play (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/preparing (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/fork_extra (0.00s)
+    --- PASS: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/write_failure (0.00s)
+=== RUN   TestSavegameWorldCheckpointActualCompiledGojaUI
+--- PASS: TestSavegameWorldCheckpointActualCompiledGojaUI (2.04s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	10.065s

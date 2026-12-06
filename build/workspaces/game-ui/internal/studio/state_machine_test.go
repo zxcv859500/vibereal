@@ -1,0 +1,163 @@
+package studioapp
+
+import (
+	"encoding/json"
+	"reflect"
+	"testing"
+)
+
+func stateMachineFixtureProject() GameProject {
+	project := authoringProject()
+	project.Version = 13
+	project.Levels[0].Scene.Version = 12
+	boolAction := func(id string) LogicAction {
+		return LogicAction{Type: "set", Variable: "level:" + id, Value: json.RawMessage("{\"kind\":\"literal\",\"value\":true}")}
+	}
+	project.Levels[0].Scene.Logic = &GameplayLogic{
+		Version: 9, Signals: []LogicSignal{}, Functions: []LogicFunction{},
+		Variables: []LogicVariable{
+			{ID: "state", Name: "Door state", Scope: "level", Type: "string", Initial: json.RawMessage("\"closed\""), Options: []string{"closed", "open", "done"}},
+			{ID: "allowed", Name: "Transition allowed", Scope: "level", Type: "boolean", Initial: json.RawMessage("true")},
+			{ID: "rootEntered", Name: "Root entered", Scope: "level", Type: "boolean", Initial: json.RawMessage("false")},
+			{ID: "closedEntered", Name: "Closed entered", Scope: "level", Type: "boolean", Initial: json.RawMessage("false")},
+			{ID: "closedExited", Name: "Closed exited", Scope: "level", Type: "boolean", Initial: json.RawMessage("false")},
+			{ID: "openEntered", Name: "Open entered", Scope: "level", Type: "boolean", Initial: json.RawMessage("false")},
+			{ID: "doneEntered", Name: "Done entered", Scope: "level", Type: "boolean", Initial: json.RawMessage("false")},
+			{ID: "transitionRan", Name: "Transition ran", Scope: "level", Type: "boolean", Initial: json.RawMessage("false")},
+			{ID: "lowerPriorityRan", Name: "Lower priority ran", Scope: "level", Type: "boolean", Initial: json.RawMessage("false")},
+		},
+		StateMachines: []LogicStateMachine{{
+			ID: "door", Name: "Door", Variable: "level:state", Initial: "closed",
+			States: []LogicState{
+				{ID: "door", Name: "Door composite", OnEnter: []LogicAction{boolAction("rootEntered")}, OnExit: []LogicAction{}},
+				{ID: "closed", Name: "Closed", Parent: "door", OnEnter: []LogicAction{boolAction("closedEntered")}, OnExit: []LogicAction{boolAction("closedExited")}},
+				{ID: "open", Name: "Open", Parent: "door", OnEnter: []LogicAction{boolAction("openEntered")}, OnExit: []LogicAction{}},
+				{ID: "done", Name: "Done", Parent: "door", OnEnter: []LogicAction{boolAction("doneEntered")}, OnExit: []LogicAction{}},
+			},
+			Transitions: []LogicStateTransition{
+				{ID: "open", Name: "Open door", From: "door", To: "open", Priority: 200, Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{{Variable: "level:allowed", Op: "eq", Value: json.RawMessage("{\"kind\":\"literal\",\"value\":true}")}}, Actions: []LogicAction{boolAction("transitionRan")}},
+				{ID: "done", Name: "Finish from closed", From: "closed", To: "done", Priority: 100, Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{boolAction("lowerPriorityRan")}},
+			},
+		}},
+		Rules: []LogicRule{},
+	}
+	return project
+}
+
+func TestLogicStateMachineRulesPreserveHierarchyAndPriority(t *testing.T) {
+	project := stateMachineFixtureProject()
+	logic := project.Levels[0].Scene.Logic
+	variables := make(map[string]LogicVariable, len(logic.Variables))
+	for _, variable := range logic.Variables {
+		variables[variable.key()] = variable
+	}
+	rules, err := compileStateMachineRules(logic.StateMachines, variables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rules) != 5 {
+		t.Fatalf("expected one initial rule and four leaf-expanded transition rules, got %d", len(rules))
+	}
+	if rules[0].Event.Type != "start" || len(rules[0].Actions) != 2 {
+		t.Fatalf("initial path did not enter the composite and leaf: %#v", rules[0])
+	}
+	if rules[1].ID != stateMachineRuleID("door", "open", "closed") {
+		t.Fatalf("highest priority transition was not emitted first: %s", rules[1].ID)
+	}
+	want := []string{"set", "set", "set", "set"}
+	got := make([]string, len(rules[1].Actions))
+	for i, action := range rules[1].Actions {
+		got[i] = action.Type
+	}
+	if !reflect.DeepEqual(got, want) || rules[1].Actions[0].Variable != "level:closedExited" ||
+		rules[1].Actions[2].Variable != "level:state" || rules[1].Actions[3].Variable != "level:openEntered" {
+		t.Fatalf("hierarchical transition order is wrong: %#v", rules[1].Actions)
+	}
+}
+
+func TestLogicStateMachinesRejectInvalidGraphsAndVariableBindings(t *testing.T) {
+	tests := map[string]func(*GameProject){
+		"parent cycle": func(project *GameProject) {
+			project.Levels[0].Scene.Logic.StateMachines[0].States[0].Parent = "closed"
+		},
+		"unknown parent": func(project *GameProject) {
+			project.Levels[0].Scene.Logic.StateMachines[0].States[1].Parent = "missing"
+		},
+		"composite target": func(project *GameProject) {
+			project.Levels[0].Scene.Logic.StateMachines[0].Transitions[0].To = "door"
+		},
+		"wrong initial": func(project *GameProject) {
+			project.Levels[0].Scene.Logic.StateMachines[0].Initial = "open"
+		},
+		"wrong options": func(project *GameProject) {
+			project.Levels[0].Scene.Logic.Variables[0].Options = []string{"closed", "open"}
+		},
+		"duplicate binding": func(project *GameProject) {
+			project.Levels[0].Scene.Logic.StateMachines = append(project.Levels[0].Scene.Logic.StateMachines, project.Levels[0].Scene.Logic.StateMachines[0])
+		},
+		"overlapping rule budget": func(project *GameProject) {
+			for len(project.Levels[0].Scene.Logic.Rules) < 124 {
+				n := len(project.Levels[0].Scene.Logic.Rules)
+				id := "rule_" + string(rune('a'+n%26)) + string(rune('A'+n/26))
+				project.Levels[0].Scene.Logic.Rules = append(project.Levels[0].Scene.Logic.Rules, LogicRule{ID: id, Name: id, Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "message", Text: json.RawMessage("{\"kind\":\"literal\",\"value\":\"ok\"}")}}})
+			}
+		},
+	}
+	for name, mutate := range tests {
+		t.Run(name, func(t *testing.T) {
+			project := stateMachineFixtureProject()
+			mutate(&project)
+			if err := project.validate(); err == nil {
+				t.Fatal("invalid state machine was accepted")
+			}
+		})
+	}
+}
+
+func TestVersionNineStateMachineRunsThroughCompiledGoja(t *testing.T) {
+	project := stateMachineFixtureProject()
+	raw := contentProjectBytes(t, project)
+	compiled, err := compileSavegameRuntime(raw, "a")
+	if err != nil {
+		t.Fatal("compile state machine project:", err)
+	}
+	if compiled.Compiled.Scene.Logic != nil && len(compiled.Compiled.Scene.Logic.StateMachines) != 0 {
+		t.Fatal("runtime scene retained authoring state machines")
+	}
+	var runtimeBehavior map[string]any
+	if err := json.Unmarshal(compiled.Compiled.Behavior, &runtimeBehavior); err != nil {
+		t.Fatal(err)
+	}
+	compiledLogic := runtimeBehavior["logic"].(map[string]any)
+	if compiledLogic["version"] != float64(7) || compiledLogic["stateMachines"] != nil {
+		t.Fatalf("runtime logic did not lower state machines to internal rules: %#v", compiledLogic)
+	}
+	scene, err := json.Marshal(compiled.Compiled.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	visit, err := seedRuntimeVisit(scene, json.RawMessage("[]"), "state_machine_goja", "a", compiled.Compiled)
+	if err != nil {
+		t.Fatal("seed state machine visit:", err)
+	}
+	input, err := json.Marshal(fields{"scene": compiled.Compiled.Scene, "behavior": compiled.Compiled.Behavior, "prototypes": compiled.Compiled.Prototypes, "config": visit.config})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm := savegameWorldVM(t, string(input), true)
+	savegameWorldRun(t, vm, "world.start()")
+	got := savegameWorldRun(t, vm, "JSON.stringify(world.snapshot().logic.variables)").String()
+	var values map[string]any
+	if err := json.Unmarshal([]byte(got), &values); err != nil {
+		t.Fatal("decode state machine variables:", err)
+	}
+	for key, want := range map[string]any{
+		"level:state": "open", "level:rootEntered": true, "level:closedEntered": true,
+		"level:closedExited": true, "level:openEntered": true, "level:doneEntered": false,
+		"level:transitionRan": true, "level:lowerPriorityRan": false,
+	} {
+		if values[key] != want {
+			t.Fatalf("%s = %#v, want %#v (all values: %s)", key, values[key], want, got)
+		}
+	}
+}

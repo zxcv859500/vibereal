@@ -1,5 +1,121 @@
 # 코드 리뷰 기록
 
+## CORE-02B gameplay role component · 2026년 12월 6일
+
+`Components` strict decode에 nullable 검사를 포함한 `gameplay`를 더하고 role을 `collectible`·`hazard`·`exit`로 제한했다. Generic portal은 출구 역할에만 허용하고 project promotion/validation이 역할 데이터의 형식 17 요구를 강제한다. Go/JS scene·project·prefab·portal·savegame checkpoint·runtime·editor semantic reads를 `hasRole/objectHasRole`로 통일했다. Native Mac/Windows component forms는 shared descriptor를 사용하며 project format 17 전에는 역할 선택을 숨긴다. Offline command의 역할 단어가 object-type targeting과 충돌하던 경우도 분리했다. Go role/project/prefab 테스트 normal/race, `go vet`, Node 521/521, `git diff --check`가 통과했다. Linux는 AppKit/Win32 build와 GUI/GPU 수용을 증명하지 않는다. [소스 해시·검증·제한](verification/core02b-gameplay-roles-linux-20261206/summary.json). 작성자 self-review이며 독립 검토는 없다.
+
+## CORE-02A actor 역할 profile 연결 · 2026년 12월 6일
+
+기존 고정 actor 문자열이 Go scene validation·controller/portal/savegame 경로와 JavaScript format/editor/runtime 여러 곳에서 중복 의미를 가졌다. bounded role profile을 추가해 controller·collectible·exit·hazard 역할과 기본 rigid-body 모양을 Go/JS에서 일치시키고, 해당 사용처를 helper로 전환했다. Go의 기존 actor capability와 JS profile은 `TestTimelineGoAndRuntimeCapabilityContract`에서 구조 및 matrix로 비교한다. 관련 portal/prefab/savegame 테스트 일반/race, `go vet`, 전체 Node 517/517, `git diff --check`가 통과했다. [결과·해시·남은 범위](verification/core02a-actor-role-profiles-linux-20261206/summary.json). ID·format·legacy JSON은 변경하지 않았으며 explicit migration이나 native/AI profile 연결을 완료하지 않았다. 작성자 self-review이며 독립 검토는 없다.
+
+## QA-02 live PR 상태 대조 · 2026년 12월 6일
+
+GitHub connector 조회로 PR #12 병합 시각/merge SHA, 완료된 quota 실패 workflow run, 열린 PR 없음, 현재 checkout SHA에 연결된 `pull_request` run 없음을 확인했다. Automation tool inventory에는 webhook schema discovery나 현재 conversation wakeup API가 나타나지 않았다. 이 결과는 상태를 기록하지만 미래 이벤트를 대화 재개에 연결하지 않는다. [조회 결과](verification/qa02-pr-status-20261206/summary.json). 읽기 전용 확인이며 독립 검토는 없다.
+
+## QA-02 quota-free runner 저장소 루트 전달 · 2026년 12월 6일
+
+tmpfs 작업 사본에서 native collection 검사 스크립트가 디렉터리 깊이로 원 저장소의 `.github/scripts/native_qa.py`를 찾다가 `/dev/.github`로 해석하던 실패를 재현했다. 검사 코드는 `VIBEREAL_REPO_ROOT`를 우선 사용하고 개발 트리에서 직접 실행할 때는 기존 경로 추정을 fallback으로 남겼다. host-local runner는 checkout 경로를 전달하고 Docker runner는 read-only `/input` mount를 전달한다. 두 bash 파일 syntax, `git diff --check`, portable collection action 23개·expression/function signature 65개·native editor source wiring 25개를 통과했다. 전체 suite는 이 harness 수정 후 다시 돌리지 않았으며 Linux host 테스트가 PR 상태를 게시하거나 대화를 깨우는 기능은 추가하지 않았다. [보완 검증과 실행 한계](verification/qa02-quota-free-followup-20261206/summary.json). 수동 self-review이며 독립 리뷰는 없다.
+
+## CORE-02 사용자 데이터 컴포넌트 통합 · 2026년 12월 5일
+
+`build/workspaces/game-ui/internal/studio`의 정의 모델부터 프로젝트 decode/validate/portable, revision-bound desktop setter, JavaScript `authoringCatalog`/format path, AI patch schema, prefab deep copy, savegame content fingerprint까지 사용 경로를 검토했다. Mac project-level type editor와 entity-level value editor, Windows dialog도 host packet과 revision 응답을 대조했다. 타입 정의는 새 권한을 주지 않고 record data만 저장한다. registry 변경은 복제한 프로젝트에서 모든 레벨·prefab의 참조를 다시 검증한 뒤 commit하며, 값 JSON은 원문으로 전달해 중복 키를 host가 거절한다.
+
+전체 Go 회귀에서 파일 봉투 버전 14·15를 내부 프로젝트로 다시 읽을 수 있는 nested-envelope 허점이 드러났다. core project 형식 허용 목록을 1–13 및 17로 좁히고, release/save/runtime envelope·authoring context·content fingerprint의 내부 본문 검사에도 14–16 거부 함수를 연결했다. 회귀 뒤 봉투 엄격성 테스트를 다시 실행해 통과했다. **최신 통합 검증 요약**은 [CORE-02 evidence](verification/core02-user-component-project17-integration-linux-20261205/summary.json)에 기록한다. 코드 self-review이며 독립 리뷰는 아니다.
+
+## CORE-02 legacy actor capability 교차 계약 · 2026년 12월 5일
+
+기존 Go `objectActorType`과 JS `VibeComponents.capabilities/canTween`의 구현을 비교했다. 기존 표적 검사를 9개 actor 종류 × body 3상태 × collider 3상태 × controller 2상태의 162개 matrix로 확장해 capability 목록과 tween 적격성을 비교하며 일반/race 모두 통과했다. 일부 조합은 helper의 의미 계약만 테스트하며 유효 프로젝트라고 주장하지 않는다. [검증 범위](verification/core02-component-default-runtime-linux-20261205/summary.json). 테스트 전용 변경이며 수동 self-review, 독립 리뷰 없음.
+
+## CORE-02 카탈로그 기본값·런타임 계약 테스트 · 2026년 12월 5일
+
+새 검사는 UI/AI에 게시되는 Go `componentCatalog`의 네 내장 component descriptor에서 기본값을 추출해 실제 `VibeComponents.components` JavaScript validator로 보낸다. 렌더러가 거절하지 않는 것뿐 아니라 JSON 정규화 결과가 입력 기본값과 같은지도 비교한다. 네 유형 모두 Linux 일반/race에서 통과했으며 기존 58-property Go/JS parity도 일반 실행에서 통과했다. [검증 근거와 한계](verification/core02-component-default-runtime-linux-20261205/summary.json). 테스트 전용 변경이며 수동 self-review, 독립 리뷰 없음. 사용자 정의 컴포넌트와 네이티브 폼·AI 제공자 동작을 검증하지 않는다.
+
+## PROJECT-04 player scope 복구·삭제 회귀 · 2026년 12월 5일
+
+복구/삭제 표적 회귀를 editor controller와 `app.game`이 설정된 player handler 양쪽에서 실행하도록 확장했다. Player는 실행 중 변경을 거절하고, 중지 후 ScopePlayer에만 적용한다. 각 scope에서 이전 container revision 복구, 새 index revision receipt, tombstone, 오래된 revision 충돌을 확인하며 반대 scope는 계속 비어 있다. 일반/race 둘 다 통과했다. [검증 근거와 overlay 공간 우회](verification/savegame-player-slot-recovery-linux-20261205/summary.json). 변경은 테스트 코드만이며 수동 self-review다. 독립 리뷰와 실제 Mac/Windows GUI/GPU 인수는 없다.
+
+## PROJECT-04 editor/player 프로세스 재시작 회귀 · 2026년 12월 5일
+
+테스트 전용 child process가 editor 또는 player scope를 명시적으로 선택해 임시 사용자 설정 저장소의 revision-bound slot을 읽도록 점검했다. Player 사례는 packaged-player 초기화와 `handleGame` 명령 경로를 사용하고, editor 사례는 editor controller 경로를 유지한다. 부모는 host를 종료한 뒤 새 Go test OS process를 실행하며, 자식은 저장된 level/generation, 변경된 logical session, restore ACK 대기 상태와 일치하는 request ID·visit epoch·resource revision을 확인한다. 표적 테스트의 editor/player 두 사례가 7.45초에 통과했다. [검증 근거와 제한](verification/savegame-player-process-restart-linux-20261205/summary.json). 수동 self-review이며 독립 리뷰가 아니다. 이는 packaged 실행 파일, 실제 native present/GPU 또는 macOS/Windows 앱 인수가 아니다.
+
+## F5 네이티브 슬롯 공유 모델 · 2026년 12월 4일
+
+새 `savegame_slots_model.hpp`는 고정 네 슬롯과 metadata, slot status, lowercase SHA-256 index/container revision, bounded warnings/problems를 검증한다. 명령은 최신 snapshot과 game ID를 기준으로 만들고, save/load/recover/delete 가능 상태를 play state와 slot state로 제한하며 자동 슬롯은 저장·복구·삭제 대상에서 제외한다. save/recover/delete receipt는 요청·slot·새 index revision이 같은 packet의 refreshed snapshot과 일치해야 완료 처리하며, load는 요청한 revision과 `playing:true`가 함께 확인되어야 성공 처리한다. 잘못된 matching snapshot은 pending 상태를 정리해 창이 영구 대기하지 않게 한다. 이 모델 검사는 27개다. [후속 UI 검증](verification/savegame-native-slot-ui-20261204/summary.json). 작성자 검토이며 독립 리뷰가 아니다.
+
+## F5 Mac/Windows 슬롯 메뉴·폼 연결 · 2026년 12월 4일
+
+macOS Studio 메뉴와 state/notice/connectionError routing에 modeless slot window를 추가했다. Windows에는 플레이 중 열 수 있는 별도 owned dialog와 네 slot list를 추가했다. 양쪽은 기존 editor-scope host contract만 사용한다. 목록 snapshot을 요청한 뒤 현재/이전 metadata·slot 문제·저장소 경고를 보여주고, 플레이 중 manual slot save와 중지 중 load/recover/delete를 활성화한다. `auto`는 load-only이며 이름·조작은 비활성이다. 버튼은 model의 request ID/index revision 비교를 통과해야 하며 진행 중에는 중복 동작과 창 닫기를 막는다. 요청 실패·취소 뒤에는 기존 snapshot을 stale 처리하고 새 조회 전까지 변경 버튼을 비활성화한다. 초기 슬롯 이름은 `진행 저장`으로 제공한다. state 갱신이 사용자 이름 입력을 덮어쓰지 않도록 선택별 입력을 유지한다. 두 builder의 source list, 메뉴와 packet route 정적 검사가 통과했고 shared-model 27개, native QA plan 20개가 통과했다. [검증·미검증 항목](verification/savegame-native-slot-ui-20261204/summary.json). Xcode/macOS SDK와 Windows cross compiler가 없어 native compile/GUI 수용성은 검사하지 못했다. 작성자 self-review이며 독립 reviewer 검토가 아니다.
+
+## F5 슬롯 불러오기 결과 상관관계 · 2026년 12월 4일
+
+`savegameSlotLoad`의 request ID와 index revision은 disk load에서 restore candidate와 active host session까지 보존한다. 일반 `playing` state, `Host.StartLifecycle` 호출, stream attach만으로 로드 성공을 표시하지 않는다. child가 restore candidate를 적용하고 host validator가 첫 frame을 수락한 뒤에만 `savegameSlotReceipt`에 `loaded:true`를 발행한다. 그 전에 child 시작·frame 검증이 실패하면 같은 요청 ID의 final `notice`를 낸다. 저장 작업/복원 준비 오류와 사용자 중지는 동일 request ID의 `notice`로 끝나며, 취소된 generation의 늦은 worker 결과는 기존 무효화 경계에서 버린다. runtime mesh/ACK timeout·오류는 receipt 성공 전에 중지되고 correlated failure를 낸다. controller fresh-host 왕복·child 시작 실패 상관 테스트가 통과했고, 후속 UI 경로 테스트는 ACK에서 pending을 유지한 뒤 첫 frame의 state packet에 일치 receipt를 담고 malformed frame에서는 같은 요청의 최종 실패를 보내는 것을 확인한다. [첫 frame 경계·검증 로그](verification/savegame-load-first-frame-20261204/summary.json), [이전 receipt 회귀](verification/savegame-load-receipt-20261204/summary.json). 그 receipt를 소비하는 Mac/Windows 편집기 UI 소스는 이후 별도 단계에서 연결했다. 전체 회귀와 실제 Mac/Windows 컴파일은 미검증이며 독립 리뷰가 아니다.
+
+## F5 host 검증과 native 수용 ACK · 2026년 12월 4일
+
+`finishRuntimeUI`가 host 첫 frame에서 바로 `loaded:true`를 내보내던 경계를 수정했다. Go는 복원 중인 첫 host frame의 바깥 desktop packet에만 요청 ID를 붙이고, epoch·resource revision을 함께 저장한다. Mac은 UI frame의 `runtimeUIPresented`, Windows는 `runtimeUIDisplayed` callback에서 요청·epoch·revision을 포함한 `runtimeFrameAccepted`를 보낸다. UI가 없는 frame은 양쪽 모두 runtime catalog/frame 원자 commit이 끝난 뒤 응답한다. Go는 active restore run/token과 세 필드가 일치하는 응답만 성공 처리하고 stale ACK를 무시한다. 복원 후보는 첫 fresh host에서만 소비하므로 ACK 전에 portal을 지나도 후속 host에 후보를 재적용하지 않는다. 표적 UI/controller/process-restart 테스트 4개가 통과했고 [로그·범위](verification/savegame-load-native-ack-20261204/summary.json)에 보존했다. Linux Go 실행만 확인했으며 macOS/Windows native compile·GUI/GPU 인수는 대기 중이다. UI는 실제 표시 callback 뒤 ACK를 보내지만, 비UI ACK는 원자 frame commit 시점이라 물리 display/present 성공까지 보장하지 않는다. 독립 리뷰가 아니다.
+
+## F4 저장 슬롯 프로세스 간 재개 테스트 · 2026년 12월 4일
+
+표적 테스트는 editor controller가 실제 OS 사용자 설정 경로에 저장한 slot을 revision-bound로 별도 Go test OS 프로세스에서 읽고, fresh controller와 engine host에서 첫 검증 frame까지 복원할 수 있는지 확인한다. child 테스트는 명시적 test-only 환경 flag로만 실행하며 게임 ID·slot·revision은 부모가 전달한다. 원본과 다른 논리 session, 저장 레벨과 generation을 비교한다. [검증 로그·범위](verification/savegame-process-restart-20261204/summary.json). 이 검사는 packaged Studio를 종료하고 다시 실행하는 GUI 인수나 Mac/Windows 사용자 경로 검사가 아니며, 독립 리뷰도 아니다.
+
+## 세이브 설정 공용 draft model · 2026년 12월 4일
+
+`project_save_model.hpp`는 호스트가 보낸 `projectSave` 상태를 schema·UUIDv4·지원 계약에 맞게 검증하고, 변경은 `projectSaveSet` 또는 설정을 보존하는 `projectSaveFork` 요청으로만 전달한다. `projectSaveSet`은 bounded `migrationsJSON` 원문도 전달하며 Go host가 plan 전체의 strict schema와 연속 dataVersion 경로를 검증한다. 모델은 JSON 형식/steps 배열과 1 MiB 상한, dirty/stale/error 상태를 확인하고 기본 연속 경로 초안을 만든다. pending 동안 저장을 막고, 기준 revision 변경·연결 종료·플레이 상태를 처리하며, 상관된 영수증의 저장값이 요청과 일치할 때만 draft를 갱신한다. Windows dialog와 macOS draft/editor는 같은 요청을 메뉴에서 호스트로 보내고 state/notice/connectionError에 연결한다. 설정 화면은 저장 설정만 편집하며 플레이·내보내기 가능 여부는 바꾸지 않는다. shared model 55개와 Go editor-pipe normal/race 및 vet은 Linux에서 통과했다. 플랫폼 native 폼은 아직 빌드·GUI 인수 전이다.
+
+리뷰에서 dirty 설정 draft를 유지한 채 분기하면 host가 이전 저장 설정으로 새 ID를 발급해 사용자의 변경이 사라질 수 있음을 발견했다. `beginFork`에 dirty gate를 넣고 두 폼의 분기 버튼도 비활성화했다. Windows의 공용 button styling은 `BS_AUTOCHECKBOX` 종류를 owner-draw로 바꾸므로 세이브 checkbox에는 적용하지 않게 했다. 공용 모델 45개 검사는 통과했고 Linux QA의 Python suite에 등록했다. 빌드 스크립트의 소스 연결과 host packet correlation을 확인했다. [검증 로그와 한계](verification/savegame-native-settings-20261204/summary.json). Xcode·Windows 교차 컴파일러가 없어 실제 앱 컴파일과 폼 인수는 미검증이다. 이는 작성자 코드 리뷰이며 독립 리뷰가 아니다.
+
+## F4 편집기 슬롯 복구·삭제 IPC · 2026년 12월 4일
+
+`savegameSlotRecover`와 `savegameSlotDelete`는 명령마다 다른 strict packet schema를 사용한다. 고정 slot 이름과 lowercase SHA-256 index/container revision 형식을 확인한 뒤 editor scope에서만 `Store.Recover`/`Store.Delete`를 호출한다. 두 동작은 표시된 index revision을 compare-and-swap 조건으로 사용하며 복구는 표시된 이전 컨테이너 revision도 일치해야 한다. store의 커밋 결과가 성공한 뒤에만 `committed` receipt를 보내고, post-commit inspect/flush/cleanup/close 경고는 성공을 실패로 오인하지 않도록 receipt와 상태 snapshot에 함께 전달한다. stale revision은 재조회 안내로 거절한다. 테스트는 임시 OS 사용자 설정 경로의 실제 desktop pipe에서 두 세대 저장→표시 revision 복구→tombstone 삭제를 확인하고, direct command test에서 stale 삭제 거절도 확인했다. targeted studio 회귀와 `go vet ./internal/studio`가 통과했다. 이 명령들은 checkpoint 저장/불러오기와 네이티브 UI를 연결하지 않으며 플레이 허용을 바꾸지 않는다. 이는 작성자 검토이며 독립 검토가 아니다. [검사 로그](verification/savegame-world-ipc-20261204/studio-slot-recovery-delete.log), [vet 로그](verification/savegame-world-ipc-20261204/go-vet-slot-recovery-delete.log).
+
+## F4 편집기 slot summary 조회 · 2026년 12월 4일
+
+편집기 pipe의 strict `savegameSlots` 요청은 유효한 request ID를 요구하고, 기본 editor store의 네 고정 slot을 순서대로 `Inspect`한다. 응답에는 slot ID·status·index revision·current/previous container revision·metadata·문제 요약만 넣으며 checkpoint bytes나 경로는 노출하지 않는다. 열린 store는 defer로 닫고 error가 난 조회를 부분 응답으로 보내지 않는다. `state` 응답에 일회성 snapshot을 덧붙여 기존 native packet 종류를 유지한다. target test는 빈/유효 슬롯과 현재/이전 revision, editor/player 분리, disabled identity 거절, strict packet·request correlation, 실제 desktop pipe 반환을 확인했다. targeted studio tests와 `go vet ./internal/studio`가 통과했다. 이는 작성자 검토이며 독립 검토가 아니다. [test 로그](verification/savegame-world-ipc-20261204/studio-slot-inspection.log), [vet 로그](verification/savegame-world-ipc-20261204/go-vet-slot-inspection.log).
+
+## F4 기본 세이브 저장소 경로 · 2026년 12월 4일
+
+`savegame.DefaultRoot`는 `os.UserConfigDir`의 절대·정규 경로 아래 `Vibereal/Savegames/v1`만 계산한다. `OpenDefault`는 context·ID·scope를 파일 생성 전에 확인하고 config base와 세 하위 디렉터리를 검사하며, `Store.Open`에 기존 symlink/reparse·handle·game ID/scope 경계 검사를 이어 맡긴다. 편집기와 플레이어는 기존 별도 scope 경로를 유지한다. 검증한 환경은 Linux이며 실제 macOS Application Support·Windows AppData ACL은 인수하지 않았다. 전체 savegame 테스트, targeted studio 테스트와 두 패키지 vet가 통과했다. 이는 작성자 검토이고 독립 검토가 아니다. [검증 요약](verification/savegame-world-ipc-20261204/summary.json).
+
+## F4 슬롯 저장소 원자 커밋·복구 검토 · 2026년 12월 4일
+
+저장소의 파일 잠금 아래 CAS, content-addressed generation, current/prior index, rename 뒤의 visibility 경계를 다시 검토했다. current index rename 전 실패는 재시도 가능한 오류로 남고, rename 뒤 취소·flush·검증 재읽기·정리 오류는 이미 커밋된 변경을 실패로 오인하지 않도록 경고와 `Committed` 상태로 반환한다. 정리는 양 index가 참조하는 generation을 보존하며 손상 orphan·entry 수 한도와 damaged-index 증거를 유지한다. Linux의 전체 `internal/savegame` 24개 테스트와 `go vet ./internal/savegame`가 통과했고 추가 결함은 발견하지 않았다. macOS/Windows 파일시스템·ACL 인수와 독립 리뷰는 별도다. [리뷰·검증 요약](verification/savegame-store-review-20261204/summary.json).
+
+## F4 저장 문서 사전 admission 기반 · 2026년 12월 4일
+
+`prepareSavegameRestoreCandidateInputFromDocument`는 저장 `Document`의 메타데이터와 현재 원본을 대조한 뒤, 16MiB bundle framing과 4MiB identity codec tree를 제한 안에서 읽는다. duplicate/unknown fields, malformed string/tag, 비표준 길이 framing, 중복·잘못된 level ID를 거절하고 ordered level IDs와 checkpoint identity content hash만 반환한다. identity hash와 metadata content hash, 첫 active level과 metadata level을 대조한 뒤 동일한 raw project에서 basis를 컴파일한다. checkpoint의 다른 section은 디코드·실행하지 않는다. 실제 Goja가 만든 checkpoint, 잘못된 framing/encoding, 다른 content hash, 중복 level에 대한 targeted 테스트가 통과했다. 전체 simulation/physics/behavior/UI 의미 검증은 fresh child validator에 남는다. restore/save slot loader는 아직 이 helper를 호출하지 않는다. 현재 연결한 editor slot 기능은 read-only summary와 표시 revision 기반 복구/삭제 관리 명령뿐이다. 파일15/UI13 실행 제한을 유지한다. 이는 작성자 검토이며 독립 검토가 아니다. [검증 로그](verification/savegame-world-ipc-20261204/studio-checkpoint-order-admission.log).
+
+## F3 child restore start 준비 · 2026년 12월 4일
+
+protocol v9의 optional `restoreCandidate`는 64 MiB로 제한하고, 기존 start 본문/세계/UI 예산에서 별도로 뺀 뒤 각각 검사한다. candidate는 checkpoint header, host checkpoint basis, target session, ordered identity/declaration levels, active catalog hash와 portal catalog를 검증한다. `Host.StartLifecycle`는 canonical wire 후 소유 사본을 보관해 caller의 입력 재사용이 child 시작에 영향을 주지 않는다. raw candidate가 추가되어도 일반 start의 16 MiB 예산을 빌리지 않는 회귀를 추가했다.
+
+child의 UI·비UI 시작 경로는 기존 fresh start와 별도로 `VibeWorldCheckpoint.prepare/consumeCandidate`를 먼저 실행한다. authored source에서는 `visit`, `gameState`, `arrivalGateId`를 제외해 초기 보상·도착 처리를 재생하지 않는다. UI 후보는 새 visit epoch/resource revision/viewport로 준비하고, frame validator는 검증된 restore start의 첫 frame에서 저장된 phase를 받은 뒤 기존 phase 검사를 계속한다. 새 child 입력 jump/interact 누계에는 복원된 이전 baseline을 더해 새 session의 0부터 시작하는 입력이 역행으로 거절되거나 첫 새 입력이 손실되지 않게 했다.
+
+실제 non-UI host/child IPC checkpoint와 실제 compiled UI checkpoint를 production candidate helper로 준비해 fresh `enginechild.Run`에 넣고 첫 restored frame을 확인했다. 추가로 같은 UI·비UI 후보를 `Host.StartLifecycle`에 넘겨 감독되는 별도 Go 테스트 프로세스에서 복원하고, 첫 프레임이 host stream으로 전달되는 것을 확인했다. `go test ./internal/enginewire ./internal/enginechild ./internal/enginehost -count=1`, targeted studio restore 테스트와 네 패키지 vet가 통과했다. [검증 요약과 로그](verification/savegame-world-ipc-20261204/summary.json). 이는 작성자의 경계 검토이며 독립 검토가 아니다. desktop controller는 아직 candidate helper를 호출하지 않는다. persistent slot/disk, live renderer/UI 자원의 원자 교체, 앱 종료·재시작은 남으며 파일15/UI13 제한을 유지한다.
+
+## F3 호스트 복원 후보 입력 준비 · 2026년 12월 4일
+
+`prepareSavegameRestoreCandidateInput`의 진입 경로를 raw project → strict project/content 검증·컴파일 → ordered active/visited identity·선언 basis → 새 runtime session/config → 전체 resolved level의 portal/gate catalog 순서로 따라갔다. 프로젝트 32 MiB, IPC checkpoint 16 MiB, 직렬화한 전체 후보 입력 64 MiB와 1~256개 레벨 한도를 적용하며 active runtime catalog가 첫 basis catalog와 같은지 확인한다. checkpoint는 private magic과 크기까지만 이 host helper가 확인하고 section·checkpoint 의미 검증은 fresh runtime 소비자 책임으로 남긴다.
+
+실제 non-UI IPC checkpoint 검사는 이 helper로 host 입력을 준비한 뒤 fresh Goja 하네스와 fresh enginechild start 양쪽에서 phase·generation을 확인한다. 대상 test와 vet가 통과했다. 첫 test 실패는 test가 flat runtime config에 불필요한 wrapper를 기대한 fixture assertion 오류였고 production code는 바꾸지 않았다. 실패 메모와 재실행 성공 로그는 [검증 자료](verification/savegame-world-ipc-20261204/summary.json)에 남겼다. 이는 작성자의 경계 검토다. 제품 desktop controller가 helper/StartLifecycle 옵션을 호출하는 경로, slot, native 자원 교체는 없다.
+
+## 활성 세계 capture IPC(F3) · 대상 코드 경계 확인 · 2026년 12월 4일
+
+`enginewire` v8의 strict `ready` capability와 purpose별 packet union, `CheckpointBasis`의 lifecycle program 결합, capture/world packet 상한을 확인했다. Host는 source document와 컴파일된 active level에서 basis를 계산하며 전용 child VM은 input FIFO barrier에서 기존 실행 세계를 읽는다. 이전 방문 sidecar는 일반 표시 frame에서 분리되고 host에 보관된 완전한 history/catalog/registry가 있어야 요청에 포함된다. UI와 non-UI의 실제 capture 요청도 active world를 소유한 VM에 연결된다.
+
+당시 전체 `internal/enginewire`, `internal/enginechild`, `internal/enginehost` 테스트 및 UI/non-UI studio host 통합 테스트가 통과했다. 실제 비UI IPC bundle은 같은 원본에서 fresh Goja CPU 후보로 준비해 phase와 generation을 확인했다. 이 기록은 동일 구현자의 코드 경계 검토와 대상 검사이며 별도 reviewer 승인으로 표시하지 않는다. 이후 enginechild restore-start 소비는 위의 최신 기록을 따른다. 제품 desktop controller 연결, persistence·slot admission, live native world/UI 교체는 후속이다. [검증 요약·로그](verification/savegame-world-ipc-20261204/summary.json).
+
+추가된 `compileSavegameWorldBasisInputs`는 프로젝트를 한 번 파싱·prefab resolve한 뒤 요청된 레벨을 주어진 순서대로 컴파일한다. 중복·잘못된/없는 ID·서로 다른 원본 지문·identity/선언 catalog 불일치와 전체 32 MiB basis 한도를 검사한다. 관련 basis/runtime 회귀와 studio 및 네 패키지 `go vet` 검사가 통과했고, UI/비UI 실제 host·child IPC 통합도 compiler 변경 뒤 재검사했다. 비UI IPC→fresh Goja 후보 검증은 active/visited basis를 이 helper에서 직접 받도록 바꿔 통과했다. 각 레벨 결과는 기존 단일 레벨 컴파일과 일치한다. Go 전체 회귀나 제품 IPC restore 경로 연결을 주장하지 않는다.
+
+## F2 전체 방문 후보의 루트 적용 · 2026년 12월 4일
+
+F2 초안의 정적 독립 검토는 [compiler_parity source review](../../vibereal-savegame-world-20261203/code-review.json)에서 `SOURCE_REVIEW_COMPLETE_NO_OPEN_FINDINGS_EXECUTION_PENDING`으로 끝났다. 루트 적용 후 실제 compiler→Goja→checkpoint ASCII/Go JSON→fresh Goja 경로를 확인했다. 핵심 대상 검사는 source/control/target Physics의 미래 상태, 부분 fixed-step 누적, jump 입력 edge, contact/sleep/body order, affine reshape 뒤 contact, inertia basis, 타이머와 물리 clamp, UI pause/resume/title 및 공유 byte 예산 rollback을 포함한다. 독립 source review가 대상 테스트나 native handoff 검증까지 했다고 확대하지 않는다.
+
+첫 선택 Node 실행에서 기존 shape-cooking 실패 주입 검사가 새 `cpGeometry` 검사에서 먼저 막혔다. 테스트가 `C.ConvexPolyhedron` 함수를 잠시 바꾸므로 기존 도형에 대한 `instanceof`가 실패하는 원인이었다. 도형 생성자의 identity 대신 pinned Cannon `C.Shape.types` 값으로 geometry 종류를 고정해 같은 검사에 도형 조리 오류가 도달하도록 바꿨다. 변경 후 기존 physics-lifecycle16개와 선택 Node101개를 통과했다. 실제 F2 Goja 3개도 통과했다. 실패와 성공 로그는 [검증 요약](verification/savegame-world-20261204/summary.json)에 연결한다.
+
+후속 실제 Goja UI 검증에서는 Simulation 후보가 성공한 뒤 UI viewport 검사에서 실패하도록 주입했다. 실패 반환 시 공유 byte budget이 이전 예약량으로 돌아가고, 실패 중 생성한 Physics World의 body 목록이 비어 있는지 검사한다. 모달 HUD 입력을 실제 compiled UI와 새 Goja에서 전후로 넣어 게임 시간은 흐르되 플레이어 이동은 막히는지 확인한다. 같은 authored project에서 컴파일한 방문 레벨 b의 registry/generation history를 active level a와 함께 projection에 넣고 target VM이 두 identity 레벨을 준비하는 경계도 확인한다. 이 추가 검증은 native OS focus/pointer-capture나 표시 자원 교체 인수를 대신하지 않는다.
+
+변경 범위는 사적 CPU 후보 준비 API이며 host IPC·슬롯 쓰기·실행 중 native world/display swap을 구현하거나 인수하지 않는다. 로컬 대상 검증만 실행했으며 전체 회귀, Mac/Windows 대상 CPU/패키징, 실제 GUI/GPU, 원격 CI는 남아 있다. 전체103개 작업과 PROJECT-04 완료 기준은 그대로 유지한다.
+
 ## 행동 체크포인트와 새 인터프리터 준비 · 2026년 12월 3일
 
 대기 중인 행동의 값·호출 frame·caller alias·이벤트·타이머·보간·작업을 캡처하고, 손실 없는 ASCII 자료를 거쳐 새 실제 인터프리터의 비공개 후보에 준비하는 F1 경로를 검토했다. 실행 본문은 저장 자료에서 읽지 않고 별도로 준비한 원본의 위치에 다시 연결한다. 준비 중 start 행동·tick·효과 적용을 실행하지 않으며, 준비 후 실제 후속 실행을 중단 없는 대조 실행과 비교한다. 이는 행동 구성요소의 복원이며 전체 세계의 교체나 슬롯 이어 하기 완료가 아니다.

@@ -129,6 +129,14 @@
     }
     const token=Object.freeze(Object.create(null));bases.set(token,{contentHash,levels});return token;
   }
+  function currentCatalogHash(basisToken,levelId){
+    const basis=bases.get(basisToken);if(!basis)fail('현재 source checkpoint 기준이 필요합니다.');
+    return basis.levels.get(identifier(levelId))?.catalogHash??null;
+  }
+  function currentContentHash(basisToken){
+    const basis=bases.get(basisToken);if(!basis)fail('현재 source checkpoint 기준이 필요합니다.');
+    return basis.contentHash;
+  }
   function generatedID(generation,ordinal){return 'rt_'+generation.toString(36)+'_'+ordinal.toString(36);}
   function ordinal(actorId,generation,count){
     const match=/^rt_([1-9a-z][0-9a-z]*)_([0-9a-z]+)(?![\s\S])/.exec(actorId);
@@ -284,7 +292,7 @@
     }
     return value;
   }
-  function variableType(value){if(!['boolean','number','string','actor'].includes(value))fail('변수 타입을 확인하세요.');return value;}
+  function variableType(value){if(!['boolean','number','string','actor','array','map','record'].includes(value))fail('변수 타입을 확인하세요.');return value;}
   function signalType(value,implicit=false){if(!(implicit?['none','boolean','number','string']:['boolean','number','string']).includes(value))fail('신호 타입을 확인하세요.');return value;}
   function bindingOptions(value,type){
     if(!own(value,'options'))return Object.freeze([]);
@@ -299,6 +307,7 @@
       if(ids.has(id))fail('변수/신호 입력 ID가 중복되었습니다.');ids.add(id);
       if(ids.size>bindingLimits.inputs)fail('변수/신호 입력 합계 한도를 초과했습니다.');
       const type=kind==='variables'?variableType(entry.type):signalType(entry.type,true);
+      if(kind==='variables'&&!['boolean','number','string','actor'].includes(type))fail('프리팹 입력 변수는 기본값/actor 타입만 사용할 수 있습니다.');
       (kind==='variables'?variables:signals).set(id,Object.freeze({type,...(kind==='variables'?{options:bindingOptions(entry,type)}:{})}));
     }
     return {variables,signals};
@@ -306,14 +315,19 @@
   function declarationContext(value,level,program,inputs){
     const variables=new Map(),signals=new Map(),owners=program?new Set(program.nodes.map(node=>node.id)):level.seedIDs;
     for(const entry of array(value.variables,bindingLimits.variables)){
-      object(entry,['id','scope','type'],['owner','options']);const id=identifier(entry.id),type=variableType(entry.type),scope=entry.scope;
+      object(entry,['id','scope','type'],['owner','options','typeSchema']);const id=identifier(entry.id),type=variableType(entry.type),scope=entry.scope;
+      if(own(entry,'typeSchema')){
+        if(!['array','map','record'].includes(type)||!globalThis.VibeValueTypes)fail('복합 변수 descriptor를 확인하세요.');
+        globalThis.VibeValueTypes.descriptor(entry.typeSchema);
+        if(entry.typeSchema.root.kind!==type)fail('복합 변수와 typeSchema 종류가 다릅니다.');
+      }else if(['array','map','record'].includes(type))fail('복합 변수에는 typeSchema가 필요합니다.');
       if(!['game','level','entity'].includes(scope)||program&&scope==='game')fail('변수 소유 범위를 확인하세요.');
       let owner;
       if(scope==='entity'){if(!own(entry,'owner')||!owners.has(owner=identifier(entry.owner)))fail('entity 변수의 제작 소유자를 확인하세요.');}
       else if(own(entry,'owner'))fail('entity 외의 변수에는 owner를 둘 수 없습니다.');
       const key=scope==='entity'?'entity:'+owner+':'+id:scope+':'+id;
       if(variables.has(key))fail('변수 선언 키가 중복되었습니다.');
-      variables.set(key,Object.freeze({type,options:bindingOptions(entry,type)}));
+      variables.set(key,freeze({type,...(entry.typeSchema?{typeSchema:entry.typeSchema}:{}),options:bindingOptions(entry,type)}));
     }
     for(const entry of array(value.signals,bindingLimits.declaredSignals)){
       object(entry,['name','type']);const name=bindingText(entry.name,bindingLimits.signalCodePoints),type=signalType(entry.type);
@@ -423,6 +437,9 @@
       if(definition.type==='actor'){
         const inspected=candidate.inspect(value);
         value=inspected.value===null?null:{...inspected.value,session:inspected.kind==='foreign-dead'?inspected.value.session:candidate.targetSession};
+      }else if(definition.typeSchema){
+        if(!globalThis.VibeValueTypes)fail('복합 타입 검증기가 필요합니다.');
+        try{value=globalThis.VibeValueTypes.remapActors(value,definition.typeSchema,reference=>{const inspected=candidate.inspect(reference);return inspected.value===null?null:{...inspected.value,session:inspected.kind==='foreign-dead'?inspected.value.session:candidate.targetSession};});}catch(error){fail('복합 변수 값이 선언과 다릅니다: '+error.message);}
       }else{
         if(typeof value!==definition.type)fail('변수 값 타입이 선언과 다릅니다.');
         if(definition.type==='number'&&(!Number.isFinite(value)||value< -1e6||value>1e6))fail('변수 숫자 범위를 확인하세요.');
@@ -435,5 +452,5 @@
     }
     preflight(result,variableValueLimits.bytes,variableValueLimits);return freeze(result);
   }
-  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,prepare,prepareCaptured,createBindingBasis,preparePrivateBindings,prepareVariableValues,limits,bindingLimits,variableValueLimits});
+  globalThis.VibeCheckpointIdentity=Object.freeze({createBasis,currentCatalogHash,currentContentHash,prepare,prepareCaptured,createBindingBasis,preparePrivateBindings,prepareVariableValues,limits,bindingLimits,variableValueLimits});
 })();

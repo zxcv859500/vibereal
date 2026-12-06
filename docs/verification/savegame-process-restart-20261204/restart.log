@@ -1,0 +1,10 @@
+Command:
+`go test ./internal/studio -run '^TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost$' -count=1 -v`
+
+Output:
+```text
+=== RUN   TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost
+--- PASS: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost (2.55s)
+PASS
+ok  vibereal.studio/editor/internal/studio  2.558s
+```

@@ -39,6 +39,9 @@ type desktopRuntimeVisit struct {
 	behavior, meshScene              json.RawMessage
 	prototypes                       []runtimePrototype
 	context                          json.RawMessage
+	checkpointBasis                  *enginewire.CheckpointBasis
+	restoreCandidate                 *enginewire.RestoreCandidate
+	lastBoundary                     *enginewire.CaptureBoundary
 	ui                               *enginewire.GameUIStart
 	pendingUIViewport                *enginewire.UIViewport
 	ackDeadline                      time.Time
@@ -87,7 +90,7 @@ func seedRuntimeVisit(scene, library json.RawMessage, session, level string, com
 	catalog, actors := make([]fields, 0, len(authored.Objects)), make([]enginewire.ActorRegistrySeed, 0, len(authored.Objects))
 	for i, object := range authored.Objects {
 		id := fmt.Sprintf("prototype_%d", i)
-		controller := object.Type == "player" || object.Components != nil && object.Components.Controller != nil
+		controller := object.controlled()
 		catalog = append(catalog, fields{"id": id, "controller": controller})
 		actors = append(actors, enginewire.ActorRegistrySeed{ID: object.ID, PrototypeID: id, ParentID: object.ParentID, Active: true})
 		visit.prototypes = append(visit.prototypes, runtimePrototype{ID: id, Object: object})
@@ -125,6 +128,14 @@ func (d *desktop) prepareRuntime(scene, library json.RawMessage, compiled ...*co
 	visit, err := seedRuntimeVisit(scene, library, d.logicalSession, d.playLevel, compiled...)
 	if err != nil {
 		return err
+	}
+	if len(d.document) > 0 && len(compiled) > 0 && compiled[0] != nil {
+		if savegameRuntime, savegameErr := compileSavegameRuntime(d.document, d.playLevel); savegameErr == nil {
+			visit.checkpointBasis = &enginewire.CheckpointBasis{Version: 1, ContentHash: savegameRuntime.ContentHash, CatalogHash: savegameRuntime.Origins.CatalogHash}
+		}
+	}
+	if d.activeSavegameRestore != nil {
+		visit.restoreCandidate = d.activeSavegameRestore.Candidate
 	}
 	if err := d.restoreVisitHistory(visit, d.playLevel); err != nil {
 		return err
@@ -225,7 +236,7 @@ func (v *desktopRuntimeVisit) installMesh(mesh *runtimeMeshResult) (enginewire.R
 	if err != nil {
 		return prepare, err
 	}
-	start := enginewire.Start{Version: enginewire.Version, Type: "start", Scene: v.scene, Colliders: []enginewire.Collider{}, ProjectFunctions: v.library, Lifecycle: context, VisitEpoch: v.epoch, ResourceRevision: v.revision, UI: v.ui}
+	start := enginewire.Start{Version: enginewire.Version, Type: "start", Scene: v.scene, Colliders: []enginewire.Collider{}, ProjectFunctions: v.library, Lifecycle: context, VisitEpoch: v.epoch, ResourceRevision: v.revision, UI: v.ui, CheckpointBasis: v.checkpointBasis}
 	encoded, err := enginewire.Marshal(start, enginewire.MaxStartWithHistoryBytes-1)
 	if err == nil {
 		_, err = enginewire.ValidateStart(encoded)
@@ -250,12 +261,20 @@ func (d *desktop) finishRuntimeMesh(result taskResult) {
 		prepare, result.err = v.installMesh(result.runtimeMesh)
 	}
 	if result.err != nil {
-		d.stop()
-		d.state("GPU 자원 준비 실패 · " + result.err.Error())
+		d.failRuntimeStart("GPU 자원 준비 실패 · " + result.err.Error())
 		return
 	}
 	v.ackDeadline = time.Now().Add(10 * time.Second)
 	d.send(prepare)
+}
+
+func (d *desktop) failRuntimeStart(message string) {
+	restore := d.activeSavegameRestore
+	d.stop()
+	d.state(message)
+	if restore != nil && !restore.Loaded {
+		d.savegameSlotNotice(restore.RequestID, message)
+	}
 }
 
 func (d *desktop) runtimePrepared(ack desktopInput) error {
@@ -275,7 +294,7 @@ func (d *desktop) runtimePrepared(ack desktopInput) error {
 	if err := v.acceptUIViewport(ack.UIViewport); err != nil {
 		return err
 	}
-	id, err := d.app.hostEngine.StartLifecycle(v.scene, []enginehost.Collider{}, v.library, enginehost.LifecycleOptions{Context: v.context, VisitEpoch: v.epoch, ResourceRevision: v.revision, UI: v.ui})
+	id, err := d.app.hostEngine.StartLifecycle(v.scene, []enginehost.Collider{}, v.library, enginehost.LifecycleOptions{Context: v.context, VisitEpoch: v.epoch, ResourceRevision: v.revision, UI: v.ui, CheckpointBasis: v.checkpointBasis, RestoreCandidate: v.restoreCandidate})
 	if err != nil {
 		return err
 	}
@@ -290,5 +309,23 @@ func (d *desktop) runtimePrepared(ack desktopInput) error {
 		v.pendingUIViewport = nil
 	}
 	v.ackDeadline = time.Time{}
-	return d.attachRun(id)
+	restore := d.activeSavegameRestore
+	if err := d.attachRun(id); err != nil {
+		return err
+	}
+	if restore != nil {
+		restore.RunID = id
+		if restore.Candidate != nil && len(restore.Candidate.MigrationPlan) != 0 {
+			restore.MigrationPending = true
+			restore.TargetDataVersion = restore.Candidate.ToDataVersion
+		}
+		// The candidate is consumed by the first fresh host only. Keep the load
+		// receipt pending until the native view accepts a frame, but never replay
+		// the candidate when that run crosses a portal.
+		restore.Candidate = nil
+		restore.HostFrameValidated = false
+		restore.FrameVisitEpoch = ""
+		restore.FrameResourceRevision = 0
+	}
+	return nil
 }

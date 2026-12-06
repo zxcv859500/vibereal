@@ -1,0 +1,73 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 versioned bounded composite type descriptor and Go/JavaScript value validator",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "scope": [
+    "Add descriptor version 1 for nested arrays, string-keyed maps, and fixed-field records with boolean, bounded number, or bounded string leaves.",
+    "Implement matching Go and JavaScript schema/value validation against the same shared JSON corpus in testdata/logic-type-cases.json.",
+    "Reject unknown/duplicate descriptor fields, unsupported versions and actor references, malformed schemas, mismatched records, invalid leaf values, trailing JSON, and values exceeding declared bounds."
+  ],
+  "limits": {
+    "schemaVersion": 1,
+    "maxDepth": 8,
+    "maxNodes": 2048,
+    "maxRecordFields": 32,
+    "maxArrayOrMapEntries": 128,
+    "maxMapKeyRunes": 64,
+    "maxStringRunes": 160,
+    "numberRange": [-1000000, 1000000],
+    "maxValueBytes": 262144,
+    "nestedActorReferences": "rejected until schema-guided checkpoint remapping is implemented"
+  },
+  "test_corpus": {
+    "sharedFixture": "build/workspaces/game-ui/testdata/logic-type-cases.json",
+    "validCases": 2,
+    "invalidDescriptorCases": 5,
+    "invalidValueCases": 4,
+    "additionalBudgetAndStrictJSONCases": {
+      "go": 6,
+      "node": 4
+    }
+  },
+  "verification": [
+    {
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-core04-types-go-cache GOTMPDIR=/dev/shm/vibereal-core04-types-go-tmp TMPDIR=/dev/shm/vibereal-core04-types-go-tmp go test -p 1 ./internal/studio -run '^TestLogicType' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.006
+    },
+    {
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-core04-types-race-cache GOTMPDIR=/dev/shm/vibereal-core04-types-race-tmp TMPDIR=/dev/shm/vibereal-core04-types-race-tmp go test -race -p 1 ./internal/studio -run '^TestLogicType' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.029
+    },
+    {
+      "command": "node --test tests/value-types.test.cjs",
+      "result": "PASS",
+      "tests": 2,
+      "duration_seconds": 0.100
+    }
+  ],
+  "implementation_files": [
+    "build/workspaces/game-ui/internal/studio/logic_types.go",
+    "build/workspaces/game-ui/internal/studio/logic_types_test.go",
+    "build/workspaces/game-ui/web/scene/value_types.js",
+    "build/workspaces/game-ui/tests/value-types.test.cjs",
+    "build/workspaces/game-ui/testdata/logic-type-cases.json"
+  ],
+  "not_yet_integrated": [
+    "LogicVariable, function parameters/locals, behavior action type checking, or editor JSON catalogs",
+    "Game/level/entity state validation and savegame/checkpoint encode/decode or restore",
+    "Collection actions, state-machine declarations/transitions, native forms, and AI schemas"
+  ],
+  "limitations": [
+    "This is the descriptor/validator foundation only; it does not yet make composite values authorable or executable in a project.",
+    "macOS and Windows native forms were not built or run. Go rejects duplicate keys in raw descriptor/value JSON; JavaScript validates parsed values and relies on strict JSON admission before parsing."
+  ],
+  "independent_review": false
+}

@@ -1,0 +1,4 @@
+PR: https://github.com/zxcv859500/vibereal/pull/12
+Head SHA: 8846c78eea49cc4448e1201461477ea5721e2e23
+File fetched from exact PR head: .github/workflows/cloud-native-qa.yml
+PASS: YAML parses; package retention is 1 day; all three evidence artifacts retain for 3 days; Linux and Windows artifact consumers remain wired.

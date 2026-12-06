@@ -1,0 +1,4 @@
+$ GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off GOENV=off go test -c -o /tmp/vibereal-savegame-darwin-arm64.test ./internal/savegame
+exit_code=0
+compiled_binary_bytes=5231922
+compiled_binary_sha256=955b09df4e65b47a0692a86565e6291514e1beab2a430a79b1b58bad54f3f113

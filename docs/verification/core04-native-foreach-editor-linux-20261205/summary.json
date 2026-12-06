@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 native forEach authoring source and portable model",
+  "checkout": {
+    "head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "os": "Linux"
+  },
+  "implemented": [
+    "macOS action properties expose array/map source, matching item, numeric index, optional map key, and nested forEach body action tree",
+    "Windows action editor exposes descriptor-matched bindings and nested forEach body action tree",
+    "macOS and Windows source validators check bindings and reject loop escape actions",
+    "portable C++ collection model now matches the 16 KiB descriptor ceiling and Unicode White_Space map-key rule"
+  ],
+  "verification": [
+    {
+      "command": "python3 tests/native_collection_action_model.py",
+      "result": "PASS: 18 portable C++ checks and 6 macOS/Windows source-wiring checks",
+      "duration_seconds": 3.215
+    },
+    {
+      "command": "go test ./internal/studio -run 'Test(BehaviorAICollectionSchemaAndRuntimeValidation|VersionEightForEachActionRequiresTypedSynchronousBindings|ActionWireBudgetCountsForEachBodiesBeforeDecode)$' -count=1",
+      "result": "PASS",
+      "duration_seconds": 5.529
+    },
+    {
+      "command": "gofmt -w internal/studio/behavior_catalog.go internal/studio/behavior_ai.go",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": {
+    "macos": "Native source was not compiled or exercised in AppKit; xcodebuild and xcrun are unavailable in this Linux environment.",
+    "windows": "Native source was not compiled or exercised in Win32; clang-cl and x86_64-w64-mingw32-g++ are unavailable.",
+    "cross_platform": "The portable helper and source wiring are verified, but this is not native GUI/GPU acceptance. Collection-operation expression editing and authoring nested descriptors remain incomplete."
+  },
+  "source_sha256": {
+    "build/workspaces/game-ui/native/desktop/macos/ActionTree.m": "8164da92a0739653dd285479612bc8ece46097973c80552fc1edc979cc420333",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "1d4bde491a43f29c76d338089cb9778ef9090cbbe546ecb23e4f1cebea4f359a",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_actions.cpp": "8c68bf24d46f0fe3f581c9c19ffdd70801ae42921f82b15dd1ef9f874009d728",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_validation.cpp": "e0addee903e5b41c47032bf3201694e761233a25ed5210d697e9b166ff392666",
+    "build/workspaces/game-ui/native/desktop/shared/collection_action_model.hpp": "7fb0c162638b937e5274da609942720a6511d6abbda3abebe9ce9dfff1068338",
+    "build/workspaces/game-ui/tests/native_collection_action_model.cpp": "cf03a1d49140c68503a7a54b296924f6dabb63ed538ed95978c94bd68e210e24",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "f522e2ee16cfd73d071666e0a007236e71f30cdfb60c7cd2b282df07635f34c6",
+    "build/workspaces/game-ui/internal/studio/behavior_ai.go": "202b63ad7902e9661b2347935294aa3a78eb0e3e0d610827af215507da2f0fe3",
+    "build/workspaces/game-ui/internal/studio/behavior_catalog.go": "f9010ea18923db64f7ba0a1bc06fc358a944992737cb4ba0a7536d81bc869ea3",
+    ".github/scripts/native_qa.py": "62517f4f4864e6a26f652b8af5c9815d093004cdd9e8f98f6c37096fc823985c"
+  }
+}

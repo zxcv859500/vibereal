@@ -75,6 +75,7 @@ static NSString *choiceTitle(NSString *key) {
     };
     _viewport.runtimeUISend=^(NSDictionary *packet){Studio *studio=weak;if(studio&&!studio->_connectionFailed&&!studio->_terminating)[host send:packet];};
     _viewport.runtimeUIPresented=^(NSDictionary *frame){Studio *studio=weak;if(!studio||!studio->_playing)return;
+        [studio acknowledgeSavegameFrameIfNeeded:frame];
         studio->_score.hidden=YES;[studio status:[frame[@"ui"][@"failure"] isKindOfClass:NSString.class]?frame[@"ui"][@"failure"]:@""];
     };
     _viewport.pick = ^(NSString *key) {
@@ -174,9 +175,12 @@ static NSString *choiceTitle(NSString *key) {
             @"프로젝트", @[ @"새 프로젝트…", @"newProject:", @"n" ],
             @[ @"프로젝트 이름 변경…", @"renameProject:", @"" ], @[ @"프로젝트 열기…", @"openProject:", @"o" ], @[ @"프로젝트 파일 저장…", @"saveProject:", @"s" ],
             @[ @"게임 배포 설정…", @"showReleaseSettings:", @"" ],
+            @[ @"세이브게임 설정…", @"showSaveSettings:", @"" ],
+            @[ @"세이브 슬롯…", @"showSavegameSlots:", @"" ],
             @[ @"네이티브 게임 내보내기…", @"exportNative:", @"e" ],
             @[ @"웹 게임 HTML 내보내기…", @"exportGame:", @"" ],
-            @[ @"프로젝트 에셋 가져오기…", @"importAsset:", @"" ], @[ @"게임 UI…", @"showGameUI:", @"" ]
+            @[ @"프로젝트 에셋 가져오기…", @"importAsset:", @"" ], @[ @"게임 UI…", @"showGameUI:", @"" ],
+            @[ @"사용자 컴포넌트 정의…", @"showComponentTypes:", @"" ]
         ],
         @[
             @"편집", @[ @"되돌리기", @"menuUndo:", @"z" ], @[ @"다시 실행", @"menuRedo:", @"Z" ],
@@ -186,7 +190,7 @@ static NSString *choiceTitle(NSString *key) {
         @[
             @"레벨", @[ @"프리팹 라이브러리…", @"showPrefabs:", @"" ], @[ @"선택 계층을 프리팹으로 저장…", @"capturePrefab:", @"" ], @[ @"레벨 관리…", @"showLevels:", @"" ], @[ @"새 레벨…", @"newLevel:", @"" ],
             @[ @"레벨 행동·변수…", @"editLogic:", @"" ], @[ @"실행 변수 보기…", @"showRuntimeVariables:", @"" ],
-            @[ @"일반 엔티티 추가", @"addEntity:", @"" ], @[ @"탐험가를 일반 엔티티로 전환", @"convertPlayer:", @"" ],
+            @[ @"일반 엔티티 추가", @"addEntity:", @"" ], @[ @"선택 액터를 일반 엔티티로 변환", @"convertPlayer:", @"" ],
             @[ @"선택 엔티티의 컴포넌트…", @"editComponents:", @"" ],
             @[ @"플레이 / 종료", @"play:", @"p" ], @[ @"시작 레벨에서 플레이", @"playGame:", @"" ], @[ @"카메라 초기화", @"resetCamera:", @"" ],
             @[ @"선택 액터의 OBJ 교체…", @"importModel:", @"" ]
@@ -224,7 +228,7 @@ static NSString *choiceTitle(NSString *key) {
     }
 }
 - (void)menuUndo:(id)sender {
-    if(_releaseEditor && ![self activeTextEditor])return;
+    if((_releaseEditor||_saveEditor||_savegameSlotsEditor) && ![self activeTextEditor])return;
     if([_gameUIDesigner handleCanvasUndo:NO])return;
     NSTextView *editor = [self activeTextEditor];
     if (editor) {
@@ -234,7 +238,7 @@ static NSString *choiceTitle(NSString *key) {
         [self undo:sender];
 }
 - (void)menuRedo:(id)sender {
-    if(_releaseEditor && ![self activeTextEditor])return;
+    if((_releaseEditor||_saveEditor||_savegameSlotsEditor) && ![self activeTextEditor])return;
     if([_gameUIDesigner handleCanvasUndo:YES])return;
     NSTextView *editor = [self activeTextEditor];
     if (editor) {
@@ -244,11 +248,14 @@ static NSString *choiceTitle(NSString *key) {
         [self redo:sender];
 }
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
-    if(_releaseEditor && (item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && ![self activeTextEditor])return NO;
+    if((_releaseEditor||_saveEditor||_savegameSlotsEditor) && (item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && ![self activeTextEditor])return NO;
     if((item.action==@selector(menuUndo:) || item.action==@selector(menuRedo:)) && [_gameUIDesigner hasCanvasFocus])return YES;
     if(_connectionFailed || _terminating)return NO;
     if(item.action==@selector(showReleaseSettings:))return !_playing && (_releaseEditor || !_window.attachedSheet) && _releaseState[@"projectRevision"]!=nil;
+    if(item.action==@selector(showSaveSettings:))return !_playing && (_saveEditor || !_window.attachedSheet) && _saveState[@"projectRevision"]!=nil;
+    if(item.action==@selector(showSavegameSlots:))return _savegameSlotsEditor || (!_window.attachedSheet && [_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue]);
     if(item.action==@selector(showGameUI:))return !_playing && !_window.attachedSheet && _gameUIState[@"projectRevision"]!=nil;
+    if(item.action==@selector(showComponentTypes:))return !_playing && !_window.attachedSheet && _projectRevision.length>0;
     if (item.action == @selector(toggleDrawer:) &&
         [_window.firstResponder conformsToProtocol:@protocol(NSTextInputClient)]) {
         return ![(id<NSTextInputClient>)_window.firstResponder hasMarkedText];
@@ -459,6 +466,13 @@ static NSString *choiceTitle(NSString *key) {
     if (!_reloading && row >= 0)
         [self select:[self hasWorldRow] && row == 0 ? @"" : _visibleObjects[row - [self hasWorldRow]][@"id"]];
 }
+- (void)acknowledgeSavegameFrameIfNeeded:(NSDictionary *)frame {
+    if (!_savegameFrameAckRequestID.length || ![_savegameFrameAckVisitEpoch isEqual:frame[@"visitEpoch"]] ||
+        ![_savegameFrameAckResourceRevision isEqual:frame[@"resourceRevision"]]) return;
+    [_host send:@{@"type":@"runtimeFrameAccepted", @"saveRequestId":_savegameFrameAckRequestID,
+                  @"visitEpoch":_savegameFrameAckVisitEpoch, @"resourceRevision":_savegameFrameAckResourceRevision}];
+    _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
+}
 - (void)receive:(NSDictionary *)packet {
     if(_connectionFailed || _terminating)return;
     if([packet[@"type"] isEqual:@"connectionError"]) {
@@ -473,8 +487,10 @@ static NSString *choiceTitle(NSString *key) {
         if(_qa)exit(2);
         [self receiveGameUIPacket:packet];
         [self receiveReleasePacket:packet];
+        [self receiveSavePacket:packet];
+        [self receiveSavegameSlotsPacket:packet];
         if(_prefabEditor)[self receivePrefabPacket:packet];
-        if(_gameUIDesigner || _prefabEditor || _releaseEditor)return;
+        if(_gameUIDesigner || _prefabEditor || _releaseEditor || _saveEditor || _savegameSlotsEditor)return;
         VRShowConnectionFailure(_window,message);
         return;
     }
@@ -482,8 +498,11 @@ static NSString *choiceTitle(NSString *key) {
     [self receivePrefabPacket:packet];
     [self receiveGameUIPacket:packet];
     [self receiveReleasePacket:packet];
+    [self receiveSavePacket:packet];
+    [self receiveSavegameSlotsPacket:packet];
     NSString *type = packet[@"type"];
     if ([type isEqual:@"runtimePrepare"]) {
+        _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
         __weak Studio *weak = self;
         [_viewport prepareRuntime:packet completion:^(BOOL ok, NSString *message) {
             Studio *studio = weak;
@@ -499,6 +518,7 @@ static NSString *choiceTitle(NSString *key) {
     }
     if([type isEqual:@"runtimeUIAck"]){NSString *error=nil;if(![_viewport runtimeUIAck:packet error:&error])[_host rejectMessage:error];return;}
     if ([type isEqual:@"runtimeCancel"]) {
+        _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
         NSString *error = nil;
         if (![_viewport cancelRuntime:packet error:&error]) [_host rejectMessage:error];
         return;
@@ -507,6 +527,10 @@ static NSString *choiceTitle(NSString *key) {
         if (!_playing)
             return;
         NSDictionary *frame = packet[@"frame"], *s = frame[@"status"];
+        NSString *saveRequestID=packet[@"saveRequestId"];
+        if([saveRequestID isKindOfClass:NSString.class]&&saveRequestID.length&&[frame[@"visitEpoch"] isKindOfClass:NSString.class]&&[frame[@"resourceRevision"] isKindOfClass:NSNumber.class]){
+            _savegameFrameAckRequestID=saveRequestID;_savegameFrameAckVisitEpoch=frame[@"visitEpoch"];_savegameFrameAckResourceRevision=frame[@"resourceRevision"];
+        }
         if (_viewport.hasRuntimeCatalog || frame[@"visitEpoch"] || frame[@"registry"]) {
             NSString *error = nil;
             NSInteger applied = [_viewport applyRuntimeFrame:frame error:&error];
@@ -516,6 +540,7 @@ static NSString *choiceTitle(NSString *key) {
                 [_host runtimePreparedFor:token ok:NO message:error];
             }
             if (applied <= 0) return;
+            if (!_viewport.hasRuntimeUI) [self acknowledgeSavegameFrameIfNeeded:frame];
         } else [_viewport applyFrame:frame];
         _score.hidden=NO;
         _score.stringValue = [_scene[@"rules"][@"mode"] isEqual:@"custom"] ? @"사용자 행동" : [s[@"remaining"] isKindOfClass:NSNumber.class]
@@ -593,6 +618,7 @@ static NSString *choiceTitle(NSString *key) {
     _assetUsage = packet[@"assetUsage"] ?: @{};
     _startLevel = VRString(packet[@"startLevelId"]);
     _projectName = VRString(packet[@"projectName"]);
+    _projectFormat = [packet[@"projectFormat"] integerValue];
     _gameUIAvailability = VRGameUISupportSnapshot(packet);
     [self refreshLevelSwitch];
     NSString *requested = VRString(packet[@"backend"]);

@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-04",
+  "capturedAtUtc": "2026-12-04T11:49:18.475391+00:00",
+  "source": "build/workspaces/game-ui",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "scope": "Targeted checks of the 2,048 behavior/tick budget across direct behavior, local/project functions, expressions, property queries, timeline flows, checkpoint continuation, compiler table size, and Goja-hosted compiled runtime.",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "node-budget-regressions",
+      "command": [
+        "node",
+        "--test",
+        "tests/behavior.test.cjs",
+        "tests/functions.test.cjs",
+        "tests/project-functions.test.cjs",
+        "tests/expressions.test.cjs",
+        "tests/timeline.test.cjs",
+        "tests/property-queries.test.cjs",
+        "tests/behavior-checkpoint.test.cjs"
+      ],
+      "exitCode": 0,
+      "status": "PASS",
+      "elapsedSeconds": 2.201
+    },
+    {
+      "name": "goja-budget-boundaries",
+      "command": [
+        "go",
+        "test",
+        "./internal/studio",
+        "-run",
+        "^(TestSavegameBehaviorCheckpointActualCompiledGoja|TestGameUICompileActionTableIncludedInBehaviorBudget)$",
+        "-count=1",
+        "-v"
+      ],
+      "exitCode": 0,
+      "status": "PASS",
+      "elapsedSeconds": 3.223
+    }
+  ],
+  "log": "verification.log",
+  "logSha256": "ee2fe63ce78a5b108da8e5c4726e6365642772d59af0b6cd1eb117731796bd08",
+  "inputs": {
+    "build/workspaces/game-ui/web/runtime/behavior.js": "46847715d700c447d7c2603972ac9d17df33ff2e3c336abbe81e9ba4260d74e7",
+    "build/workspaces/game-ui/tests/behavior.test.cjs": "4806f02b03c45287aec004fcea6bcc3385c573092d7d3497f275e8d8ddff816f",
+    "build/workspaces/game-ui/tests/functions.test.cjs": "90d1242f7f238820e91c17dcd371648cbd1f1ea5ba07f5e8475a3923542b4049",
+    "build/workspaces/game-ui/tests/project-functions.test.cjs": "05cdeddd61c9eac46d0fdecb0cf261d3f66415e19757be72dac02bc2ac911ad1",
+    "build/workspaces/game-ui/tests/expressions.test.cjs": "83371382e29fe3aee1c8c32608d7c9cdbd8ddd5fd8279ede8da5229b3e9f0eb9",
+    "build/workspaces/game-ui/tests/timeline.test.cjs": "03d985af1bb61d27f63595c0ebde5ee92d40931baa2572d644c3328a1e6fc206",
+    "build/workspaces/game-ui/tests/property-queries.test.cjs": "1595d25d440031ef092d8a7db52108d5636f8639f15c0ce652e3404415942d01",
+    "build/workspaces/game-ui/tests/behavior-checkpoint.test.cjs": "0e0edc071c33016a82cd13604ed199f3d0fb953595a320ad10236bca40fb9b61",
+    "build/workspaces/game-ui/internal/studio/savegame_behavior_checkpoint_goja_test.go": "d1029968d92ca7f8691416f231395e6040031d01bf4e2d83b35a9564b02f0988",
+    "build/workspaces/game-ui/internal/studio/game_ui_compile_test.go": "c23470c5b3951f64a5b34f646a3c83aa74e874bf469db87642e4028e71167641",
+    "build/workspaces/game-ui/tests/runtime_program_instances.test.cjs": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2",
+    "build/workspaces/game-ui/tests/simulation_lifecycle.test.cjs": "f7e77c45c9ab38e8740e0a4eb04bc2520cfaf2d005a0342acc2391b1eb5b4dbd",
+    "build/workspaces/game-ui/tests/physics-lifecycle.test.cjs": "188c0234dd6caba8abd5562ae5cce26ed3e710ffcffc143c4f2e400bf66ab2ad"
+  },
+  "limitations": [
+    "Does not complete RUN-03: object lifetime end-to-end integration, platform acceptance, and future extension permission limits remain.",
+    "This targeted run is not the full Go race suite or full Docker CI suite."
+  ],
+  "followUpChecks": [
+    {
+      "name": "object-lifecycle-budget-regressions",
+      "command": [
+        "node",
+        "--test",
+        "tests/runtime_program_instances.test.cjs",
+        "tests/simulation_lifecycle.test.cjs",
+        "tests/physics-lifecycle.test.cjs"
+      ],
+      "exitCode": 0,
+      "status": "PASS",
+      "elapsedSeconds": 0.628,
+      "testCount": 52,
+      "passCount": 52,
+      "failCount": 0
+    }
+  ],
+  "followUpLog": "lifecycle-followup.log",
+  "followUpLogSha256": "be7131a1b0d2c9808f5eaf04ac8098e197b5c370484087e38d241d9f29e8c66a"
+}

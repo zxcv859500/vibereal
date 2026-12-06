@@ -94,7 +94,7 @@ func TestCaptureInputStrictBoundary(t *testing.T) {
 	input := CaptureInput{Version: Version, Type: "capture", Request: request}
 	raw := registryJSON(t, input)
 	got, err := ParseCaptureInput(raw)
-	if err != nil || got != request {
+	if err != nil || !reflect.DeepEqual(got, request) {
 		t.Fatal("capture round trip", got, err)
 	}
 	for _, scope := range []struct {
@@ -170,6 +170,118 @@ func TestCaptureInputStrictBoundary(t *testing.T) {
 		if _, err := v.CaptureBoundary(); err == nil {
 			t.Fatal("capture without lifecycle")
 		}
+	}
+}
+
+func TestWorldCheckpointCapturePurposeAndSidecarBounds(t *testing.T) {
+	_, v, _, _ := captureTestLiveProgram(t)
+	request := captureTestRequest(t, v)
+	request.Purpose = WorldCheckpointPurpose
+	request.IdentityLevels = json.RawMessage(`[]`)
+	raw, err := json.Marshal(CaptureInput{Version: Version, Type: "capture", Request: request})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ParseCaptureInput(raw)
+	if err != nil || !reflect.DeepEqual(got, request) {
+		t.Fatal("world checkpoint request round trip", got, err)
+	}
+	for name, mutate := range map[string]func(map[string]any){
+		"missing sidecar": func(request map[string]any) { delete(request, "identityLevels") },
+		"null sidecar":    func(request map[string]any) { request["identityLevels"] = nil },
+		"object sidecar":  func(request map[string]any) { request["identityLevels"] = map[string]any{} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			value := lifecycleTestMap(t, CaptureInput{Version: Version, Type: "capture", Request: request})
+			mutate(value["request"].(map[string]any))
+			if _, err := ParseCaptureInput(registryJSON(t, value)); err == nil {
+				t.Fatal("accepted malformed world identity sidecar")
+			}
+		})
+	}
+	oversizedRaw, err := json.Marshal(CaptureInput{Version: Version, Type: "capture", Request: request})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oversizedSidecar := bytes.Replace(oversizedRaw, []byte(`"identityLevels":[]`), []byte(`"identityLevels":[`+strings.Repeat(" ", MaxCheckpointIdentityBytes)+`]`), 1)
+	if bytes.Equal(oversizedSidecar, oversizedRaw) {
+		t.Fatal("world identity fixture missing")
+	}
+	if _, err := ParseCaptureInput(oversizedSidecar); err == nil {
+		t.Fatal("accepted oversized world identity sidecar")
+	}
+	request.Purpose = CapturePurpose
+	if _, err := ParseCaptureInput(registryJSON(t, CaptureInput{Version: Version, Type: "capture", Request: request})); err == nil {
+		t.Fatal("history-only capture accepted world identity sidecar")
+	}
+}
+
+func TestWorldCheckpointResultStrictPacketUnion(t *testing.T) {
+	_, v, _, _ := captureTestLiveProgram(t)
+	request := captureTestRequest(t, v)
+	request.Purpose = WorldCheckpointPurpose
+	request.IdentityLevels = json.RawMessage(`[]`)
+	checkpoint := "VIBE-WORLD-CHECKPOINT/1\n1:m\n1:i\n1:s\n1:p\n1:b\n0:\n"
+	result := CaptureResult{RequestID: request.RequestID, Purpose: request.Purpose, ProcessedInputSeq: request.AfterInputSeq,
+		Boundary: request.Boundary, Status: "ok", Payload: &CapturePayload{Checkpoint: checkpoint}}
+	raw := registryJSON(t, result)
+	parsed, err := ParseCaptureResult(raw)
+	if err != nil || parsed.Payload == nil || parsed.Payload.Checkpoint != checkpoint || len(parsed.Payload.History) != 0 {
+		t.Fatal("world checkpoint result round trip", parsed, err)
+	}
+	packet, err := json.Marshal(Packet{Version: Version, Type: "captureResult", Seq: 1, Result: raw})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsed, err := ParsePacket(packet); err != nil || parsed.Type != "captureResult" {
+		t.Fatal("world checkpoint result packet", parsed, err)
+	}
+	for name, mutate := range map[string]func(*CaptureResult){
+		"bad magic":     func(r *CaptureResult) { r.Payload.Checkpoint = "other\n" + checkpoint },
+		"non ASCII":     func(r *CaptureResult) { r.Payload.Checkpoint = checkpoint + "é" },
+		"history union": func(r *CaptureResult) { r.Payload.History = json.RawMessage(`{}`) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := result
+			payload := *result.Payload
+			bad.Payload = &payload
+			mutate(&bad)
+			if _, err := ParseCaptureResult(registryJSON(t, bad)); err == nil {
+				t.Fatal("accepted malformed checkpoint result")
+			}
+		})
+	}
+}
+
+func TestCheckpointBasisStrictAndProgramBound(t *testing.T) {
+	start := programTestStart(t)
+	start.CheckpointBasis = &CheckpointBasis{Version: 1, ContentHash: strings.Repeat("a", 64), CatalogHash: strings.Repeat("b", 64)}
+	raw, err := Marshal(start, MaxStartWithHistoryBytes-1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := ValidateStart(raw)
+	if err != nil || parsed.CheckpointBasis == nil || *parsed.CheckpointBasis != *start.CheckpointBasis {
+		t.Fatal("valid program checkpoint basis", parsed.CheckpointBasis, err)
+	}
+	for name, mutate := range map[string]func(*Start){
+		"uppercase hash":       func(s *Start) { s.CheckpointBasis.ContentHash = strings.Repeat("A", 64) },
+		"wrong hash length":    func(s *Start) { s.CheckpointBasis.CatalogHash = strings.Repeat("c", 63) },
+		"no program lifecycle": func(s *Start) { s.Lifecycle = json.RawMessage(`{"config":{},"prototypes":[]}`) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := start
+			basis := *start.CheckpointBasis
+			bad.CheckpointBasis = &basis
+			mutate(&bad)
+			raw, err := json.Marshal(bad)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := ValidateStart(raw); err == nil {
+				t.Fatal("accepted malformed checkpoint basis")
+			}
+		})
 	}
 }
 

@@ -1,0 +1,86 @@
+"""Focused tests for Docker runner Go-test timing diagnostics."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOSITORY / ".github/scripts"))
+import duration_profile
+import run_suite
+
+
+class DurationProfileTests(unittest.TestCase):
+    def test_summarizes_completed_packages_and_top_level_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            events = [
+                {"Action": "run", "Package": "editor/studio", "Test": "TestSlow"},
+                {"Action": "run", "Package": "editor/studio", "Test": "TestSlow/subcase"},
+                {"Action": "pass", "Package": "editor/studio", "Test": "TestSlow/subcase", "Elapsed": 1.2},
+                {"Action": "pass", "Package": "editor/studio", "Test": "TestSlow", "Elapsed": 1.25},
+                {"Action": "pass", "Package": "editor/studio", "Elapsed": 1.5},
+            ]
+            log = root / "go-normal.log"
+            log.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+            (root / "commands.json").write_text(
+                json.dumps([{"name": "go-normal", "status": "FAIL", "elapsedSeconds": 2.0}]),
+                encoding="utf-8",
+            )
+
+            profile = duration_profile.build_profile(root, "a" * 40)
+
+            self.assertEqual(profile["commit"], "a" * 40)
+            self.assertEqual(len(profile["runs"]), 1)
+            run = profile["runs"][0]
+            self.assertEqual(run["status"], "FAIL")
+            self.assertEqual(run["packages"][0]["status"], "PASS")
+            self.assertEqual(run["packages"][0]["topLevelTestCount"], 1)
+            self.assertEqual(run["packages"][0]["topLevelTestResultCounts"], {"PASS": 1, "FAIL": 0, "SKIP": 0})
+            self.assertEqual(run["slowestTests"], [{"package": "editor/studio", "name": "TestSlow", "action": "pass", "elapsedSeconds": 1.25}])
+            self.assertEqual(run["logSha256"], hashlib.sha256(log.read_bytes()).hexdigest())
+
+    def test_keeps_partial_run_when_log_ends_early(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "go-race.log").write_text(
+                json.dumps({"Action": "pass", "Package": "editor/core", "Test": "TestFast", "Elapsed": 0.4}) + "\n{partial",
+                encoding="utf-8",
+            )
+
+            run = duration_profile.build_profile(root, "b" * 40)["runs"][0]
+
+            self.assertEqual(run["status"], "PARTIAL")
+            self.assertEqual(run["malformedLineCount"], 1)
+            self.assertEqual(run["packages"][0]["status"], "PARTIAL")
+            self.assertEqual(run["packages"][0]["topLevelTestResultCounts"]["PASS"], 1)
+            self.assertEqual(run["slowestTests"][0]["name"], "TestFast")
+
+
+class GoTestPackageParallelismTests(unittest.TestCase):
+    def test_default_parallelism_is_two_and_is_used_by_all_go_suites(self) -> None:
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("VIBEREAL_DOCKER_GO_TEST_PACKAGE_PARALLELISM", None)
+            self.assertEqual(run_suite.go_test_package_parallelism(), 2)
+            run_suite.WORK = REPOSITORY / "build/workspaces/game-ui"
+            commands = dict(run_suite.command_plan())
+            for name in ("go-normal", "go-gameplayer", "go-race"):
+                self.assertEqual(commands[name][commands[name].index("-p") + 1], "2")
+
+    def test_parallelism_override_and_range(self) -> None:
+        with patch.dict(os.environ, {"VIBEREAL_DOCKER_GO_TEST_PACKAGE_PARALLELISM": "1"}):
+            self.assertEqual(run_suite.go_test_package_parallelism(), 1)
+        for invalid in ("0", "9", "two"):
+            with self.subTest(invalid=invalid), patch.dict(os.environ, {"VIBEREAL_DOCKER_GO_TEST_PACKAGE_PARALLELISM": invalid}):
+                with self.assertRaises(ValueError):
+                    run_suite.go_test_package_parallelism()
+
+
+if __name__ == "__main__":
+    unittest.main()

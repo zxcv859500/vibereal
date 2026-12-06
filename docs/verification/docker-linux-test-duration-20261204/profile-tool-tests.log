@@ -1,0 +1,7 @@
+test_keeps_partial_run_when_log_ends_early (__main__.DurationProfileTests.test_keeps_partial_run_when_log_ends_early) ... ok
+test_summarizes_completed_packages_and_top_level_tests (__main__.DurationProfileTests.test_summarizes_completed_packages_and_top_level_tests) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK

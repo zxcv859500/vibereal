@@ -67,6 +67,7 @@ type uiRuntimeState struct {
 	commands, receipts      map[int64]json.RawMessage
 	viewports               map[uint64]GameUIViewport
 	latestViewport          uint64
+	restoredPhasePending    bool
 }
 
 func uiRuntimeError() error {
@@ -189,7 +190,7 @@ func parseGameUIStart(raw json.RawMessage, start Start, lifecycle *lifecycleStar
 			return nil, uiRuntimeError()
 		}
 	}
-	u := &uiRuntimeState{start: value, levelID: lifecycle.context.levelID, phase: value.Phase, transition: json.RawMessage("null"), commands: map[int64]json.RawMessage{}, receipts: map[int64]json.RawMessage{}, viewports: map[uint64]GameUIViewport{value.Viewport.Revision: value.Viewport}, latestViewport: value.Viewport.Revision}
+	u := &uiRuntimeState{start: value, levelID: lifecycle.context.levelID, phase: value.Phase, transition: json.RawMessage("null"), commands: map[int64]json.RawMessage{}, receipts: map[int64]json.RawMessage{}, viewports: map[uint64]GameUIViewport{value.Viewport.Revision: value.Viewport}, latestViewport: value.Viewport.Revision, restoredPhasePending: start.RestoreCandidate != nil}
 	seen, expected := map[string]bool{}, map[string]bool{}
 	totalNodes, title := 0, false
 	for _, rawScreen := range catalog.Screens {
@@ -527,7 +528,17 @@ func (u *uiRuntimeState) validateFrame(raw json.RawMessage, epoch string, resour
 		BlocksGameplay                            bool
 		Projections                               []json.RawMessage
 	}
-	if json.Unmarshal(raw, &value) != nil || value.Version != RuntimeUIVersion || value.VisitEpoch != epoch || value.ResourceRevision != resource || value.Frame <= u.frame || value.Frame > MaxSequence || value.ViewportRevision < u.viewportRevision || value.Phase != u.phase || value.ProcessedSeq != u.processed || value.Projections == nil {
+	if json.Unmarshal(raw, &value) != nil {
+		return uiRuntimeError()
+	}
+	if u.restoredPhasePending {
+		if !uiPhase(value.Phase) {
+			return uiRuntimeError()
+		}
+		u.phase = value.Phase
+		u.restoredPhasePending = false
+	}
+	if value.Version != RuntimeUIVersion || value.VisitEpoch != epoch || value.ResourceRevision != resource || value.Frame <= u.frame || value.Frame > MaxSequence || value.ViewportRevision < u.viewportRevision || value.Phase != u.phase || value.ProcessedSeq != u.processed || value.Projections == nil {
 		return uiRuntimeError()
 	}
 	viewport, ok := u.viewports[value.ViewportRevision]

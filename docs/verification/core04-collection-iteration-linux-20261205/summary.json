@@ -1,0 +1,117 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 bounded primitive array iteration",
+  "status": "PASS_LINUX_CPU_SCOPE_WITH_STALE_PLATFORM_FIXTURE_EXCLUSIONS",
+  "source": {
+    "path": "/workspace/vibereal/build/workspaces/game-ui",
+    "baseline_commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "worktree": "dirty shared development tree; existing edits were preserved"
+  },
+  "contract": {
+    "authoring_behavior_version": 8,
+    "runtime_compiled_version": 7,
+    "project_version": 13,
+    "scene_version": 12,
+    "action": "forEach(directArrayVariable, itemVariable, indexVariable, actions)",
+    "supported_element_types": [
+      "boolean",
+      "number",
+      "string"
+    ],
+    "bounds": {
+      "array_elements": 128,
+      "per_tick_actions": 2048,
+      "total_authored_action_nodes": 128,
+      "nested_action_depth": 8
+    },
+    "iteration": "Copies the primitive array before the first body action. Replacing/appending to the source in the body does not change the visited values. Item and zero-based index variables are assigned for each item; an empty array leaves them unchanged.",
+    "execution": "Runs synchronously under the existing per-tick action budget. Bodies that wait, start/cancel tasks, destroy/deactivate actors, call/return from functions, tween, change levels, or terminate the run are rejected.",
+    "checkpoint": "No loop frame is serialized: the body cannot suspend, so iteration completes or fails within the current run/tick before an external checkpoint boundary."
+  },
+  "implemented": [
+    "Go and JavaScript validators require a direct descriptor-backed primitive array, matching item output type, numeric index output, distinct variable IDs, and format 8.",
+    "Nested loops cannot reuse an enclosing loop's collection/item/index variables; loop bodies recursively validate action shape, depth, node count, termination, suspension, task control, and actor-lifecycle escape.",
+    "The compiled-v7 runtime snapshots the array, binds item/index values, charges one action-budget unit per iteration plus body actions, validates descriptor/value types, and independently rejects unsafe loop bodies.",
+    "Go action-union decode, clone/reference walkers, prefab portal repair, public lifecycle traversal, and JavaScript runtime-action walking include nested forEach actions.",
+    "Native editor forms and AI action catalogs do not expose forEach; authoring currently requires a validated data action."
+  ],
+  "checks": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild go test ./internal/studio -run TestVersionEightForEachActionRequiresTypedSynchronousBindings -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.005
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild go test -race ./internal/studio -run TestVersionEightForEachActionRequiresTypedSynchronousBindings -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.018
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild go test -tags gameplayer ./internal/studio -run TestVersionEightForEachActionRequiresTypedSynchronousBindings -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.006
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild go test ./internal/enginechild -run TestTypedCollectionExpressionsRunInEngineChildVM -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.099
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild go test -race ./internal/enginechild -run TestTypedCollectionExpressionsRunInEngineChildVM -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.169
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild go vet ./internal/studio ./internal/enginechild",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs",
+      "result": "PASS",
+      "tests": 9,
+      "failures": 0,
+      "elapsed_seconds": 0.135
+    },
+    {
+      "command": "npm test",
+      "result": "PASS",
+      "tests": 507,
+      "failures": 0,
+      "elapsed_seconds": 16.715
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild go test ./internal/studio -skip 'TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 107.707,
+      "excluded_groups": [
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ]
+    },
+    {
+      "command": "node --check web/runtime/behavior.js && node --check web/scene/components.js && node --check tests/composite-behavior.test.cjs && git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "runtime_cases": [
+    "snapshot semantics when the source array is appended to inside the loop",
+    "empty arrays preserve prior item/index outputs",
+    "128-element nested body exceeding the 2,048-action budget fails predictably",
+    "compiled-v7 Goja execution sums values and leaves final item/index bindings",
+    "runtime defense rejects a suspending body even when authoring validation is bypassed"
+  ],
+  "rejections_tested": [
+    "authoring behavior version 7",
+    "wrong index output type or aliased output variables",
+    "wait, function call, level transition, and win actions in a loop body",
+    "nested loop reusing an outer collection variable",
+    "task start/cancel, tween, actor destroy/deactivate, and runtime-injected wait"
+  ],
+  "remaining": [
+    "Native editor/AI authoring exposure is not implemented.",
+    "Iteration supports primitive items only; nested composite elements, map iteration, composite conditions/function signatures, nested actor remapping, and state machines remain.",
+    "The full 23-command QA-02 runner was not repeated after this change; the current host-local focused and package checks used no GitHub Actions quota.",
+    "The three excluded studio test groups depend on stale macOS/Windows package fixtures; fresh same-tree artifacts and macOS/Windows GUI/GPU acceptance were not produced on Linux."
+  ]
+}

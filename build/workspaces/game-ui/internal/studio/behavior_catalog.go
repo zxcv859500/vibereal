@@ -29,7 +29,12 @@ func componentCatalog() fields {
 	shape := func(extended bool) fields {
 		options := choice("box", "상자", "sphere", "구")
 		if extended {
-			options = append(options, choice("model", "가져온 모델", "player", "탐험가", "crystal", "수정", "tree", "나무", "rock", "바위", "gate", "관문", "platform", "발판", "hazard", "가시", "lamp", "등불")...)
+			options = append(options, choice("model", "가져온 모델")...)
+			for _, profile := range actorProfiles {
+				if profile.Shape != "" {
+					options = append(options, choice(profile.Shape, profile.Label)...)
+				}
+			}
 		}
 		return field("shape", "모양", "enum", "box", fields{"options": options})
 	}
@@ -60,13 +65,15 @@ func componentCatalog() fields {
 		return field("easing", "보간 방식", "enum", "linear", fields{"options": choice("linear", "일정하게", "easeIn", "점점 빠르게", "easeOut", "점점 느리게", "easeInOut", "천천히 시작·끝")})
 	}
 	return fields{
-		"version":     7,
-		"expressions": expressionCatalog(),
+		"version":       7,
+		"actorProfiles": actorProfiles,
+		"expressions":   expressionCatalog(),
 		"components": []fields{
 			item("render", "표시", shape(true)),
 			item("collider", "충돌체", field("kind", "동작", "enum", "static", fields{"options": choice("static", "정적", "dynamic", "동적")}), shape(false), field("mass", "질량", "number", 1, fields{"min": .1, "max": 100}), field("friction", "마찰", "number", .5, fields{"min": 0, "max": 1}), field("bounce", "반발", "number", 0, fields{"min": 0, "max": 1}), size(Vector3{1, 1, 1}), offset(Vector3{0, .5, 0})),
 			item("trigger", "감지 영역", shape(false), size(Vector3{2, 2, 2}), offset(Vector3{0, 1, 0})),
 			item("controller", "플레이어 조작", field("speed", "이동 속도", "number", 4, fields{"min": 1, "max": 15}), field("jump", "점프 속도", "number", 7.35, fields{"min": 0, "max": 20})),
+			item("gameplay", "게임 역할", field("role", "역할", "enum", "collectible", fields{"options": choice("collectible", "수집 대상", "hazard", "위험 요소", "exit", "출구")})),
 		},
 		"events": []fields{
 			item("start", "레벨 시작"), item("enter", "영역 진입", actor("source", "감지 액터")), item("exit", "영역 이탈", actor("source", "감지 액터")), item("interact", "상호작용 E", actor("source", "감지 액터")), item("contactBegin", "접촉 시작", actor("source", "충돌 액터")), item("contactEnd", "접촉 종료", actor("source", "충돌 액터")), item("timer", "타이머", field("seconds", "반복 간격(초)", "number", 1, fields{"min": .05, "max": 600})), item("change", "변수 변경", variable()), item("signal", "신호 받기", name()),
@@ -90,11 +97,12 @@ func componentCatalog() fields {
 				field("result", "결과 저장 액터 변수", "variable", nil, fields{"optional": true, "valueType": "actor"}))),
 			introducedAction(7, item("destroy", "대상 삭제", field("target", "삭제할 액터 · 없음은 무변경", "actor", nil, fields{"expression": true, "nullable": true}))),
 			introducedAction(7, item("active", "대상 활성 설정", actor("target", "대상 액터"), field("enabled", "활성", "boolean", true, fields{"expression": true}))),
+			introducedAction(8, item("forEach", "배열·맵 순회")),
 		},
-		"variableTypes":  choice("boolean", "참/거짓", "number", "숫자", "string", "문자열·상태", "actor", "액터 참조 · 없음 가능"),
+		"variableTypes":  choice("boolean", "참/거짓", "number", "숫자", "string", "문자열·상태", "actor", "액터 참조 · 없음 가능", "array", "배열", "map", "맵", "record", "레코드"),
 		"signalTypes":    choice("boolean", "참/거짓", "number", "숫자", "string", "문자열"),
-		"parameterTypes": choice("boolean", "참/거짓", "number", "숫자", "string", "문자열", "actor", "액터"),
-		"returnTypes":    choice("void", "결과 없음", "boolean", "참/거짓", "number", "숫자", "string", "문자열", "actor", "액터 참조 · 없음 가능"),
+		"parameterTypes": choice("boolean", "참/거짓", "number", "숫자", "string", "문자열", "actor", "액터", "array", "배열", "map", "맵", "record", "레코드"),
+		"returnTypes":    choice("void", "결과 없음", "boolean", "참/거짓", "number", "숫자", "string", "문자열", "actor", "액터 참조 · 없음 가능", "array", "배열", "map", "맵", "record", "레코드"),
 		"variableScopes": choice("game", "게임 전체", "level", "현재 레벨", "entity", "엔티티"),
 		"operators":      choice("eq", "같음", "ne", "다름", "lt", "미만", "lte", "이하", "gt", "초과", "gte", "이상"),
 		"limits":         fields{"retainedTasks": logicMaxTasks, "tweens": logicMaxTweens, "waitMaxSeconds": logicMaxWaitSeconds, "projectFunctions": logicMaxFunctions, "projectFunctionsBytes": maxProjectFunctionsBytes, "functions": logicMaxFunctions, "parameters": logicMaxParameters, "locals": logicMaxLocals, "actionNodes": logicMaxActionNodes, "blockDepth": logicMaxBlockDepth, "callDepth": logicMaxCallDepth, "signals": 32, "variables": 128, "rules": 128, "conditions": 16, "actions": 32, "operationsPerTick": 2048, "numberMin": -1e6, "numberMax": 1e6, "stringMax": 160, "options": 32},

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -169,7 +170,15 @@ func TestTimelineGoAndRuntimeCapabilityContract(t *testing.T) {
 	if _, err = vm.RunString(string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	for _, kind := range []string{"tree", "rock", "lamp", "platform", "gate", "entity", "player", "crystal", "hazard"} {
+	profileJSON, err := vm.RunString("JSON.stringify(VibeComponents.actorProfiles)")
+	if err != nil {
+		t.Fatal("runtime actor profiles:", err)
+	}
+	var runtimeProfiles []actorProfile
+	if err := json.Unmarshal([]byte(profileJSON.String()), &runtimeProfiles); err != nil || !reflect.DeepEqual(runtimeProfiles, actorProfiles) {
+		t.Fatalf("Go/runtime actor profile mismatch: Go=%+v JS=%+v err=%v", actorProfiles, runtimeProfiles, err)
+	}
+	for _, kind := range objectTypes {
 		for _, body := range []string{"absent", "static", "dynamic"} {
 			for _, collider := range []string{"absent", "static", "dynamic"} {
 				for _, controller := range []bool{false, true} {
@@ -185,9 +194,31 @@ func TestTimelineGoAndRuntimeCapabilityContract(t *testing.T) {
 					}
 					raw, _ := json.Marshal(o)
 					v, err := vm.RunString("VibeComponents.canTween(" + string(raw) + ")")
-					want := (kind != "player" && kind != "crystal" && kind != "hazard") && !controller && body != "dynamic" && collider != "dynamic"
+					profile, ok := actorProfileFor(kind)
+					if !ok {
+						t.Fatal("missing actor profile:", kind)
+					}
+					want := profile.CanTween && !controller && body != "dynamic" && collider != "dynamic"
 					if err != nil || v.ToBoolean() != want || o.tweenable() != want {
 						t.Fatal(kind, body, collider, controller, want, v, err)
+					}
+					value, err := vm.RunString("JSON.stringify(Array.from(VibeComponents.capabilities(" + string(raw) + ")).sort())")
+					if err != nil {
+						t.Fatal("runtime actor capabilities:", kind, body, collider, controller, err)
+					}
+					var got []string
+					if err := json.Unmarshal([]byte(value.String()), &got); err != nil {
+						t.Fatal("decode runtime actor capabilities:", err)
+					}
+					wantCapabilities := make([]string, 0, len(objectActorType(o).Capabilities))
+					for name, available := range objectActorType(o).Capabilities {
+						if available {
+							wantCapabilities = append(wantCapabilities, name)
+						}
+					}
+					slices.Sort(wantCapabilities)
+					if !reflect.DeepEqual(got, wantCapabilities) {
+						t.Fatalf("Go/runtime actor capabilities differ for type=%s body=%s collider=%s controller=%v: Go=%v JS=%v", kind, body, collider, controller, wantCapabilities, got)
 					}
 				}
 			}

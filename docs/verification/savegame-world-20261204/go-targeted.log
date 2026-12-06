@@ -1,0 +1,8 @@
+=== RUN   TestSavegameWorldCheckpointActualCompiledGoja
+--- PASS: TestSavegameWorldCheckpointActualCompiledGoja (7.30s)
+=== RUN   TestSavegamePhysicsCheckpointPlaneBoxProxyActualCompiledGoja
+--- PASS: TestSavegamePhysicsCheckpointPlaneBoxProxyActualCompiledGoja (0.23s)
+=== RUN   TestSavegameWorldCheckpointActualCompiledGojaUI
+--- PASS: TestSavegameWorldCheckpointActualCompiledGojaUI (1.63s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	9.176s

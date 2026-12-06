@@ -1,0 +1,1 @@
+PASS  go vet ./internal/savegame ./internal/enginewire ./internal/studio

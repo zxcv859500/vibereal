@@ -3,7 +3,7 @@
 // current scalar-runtime parity. This is not a whole checkpoint or VM restore.
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const file of ['scene/transforms','scene/components','scene/format','scene/runtime_programs','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation','runtime/checkpoint_identity'])require('../web/'+file+'.js');
+for(const file of ['scene/transforms','scene/value_types','scene/components','scene/format','scene/runtime_programs','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation','runtime/checkpoint_identity'])require('../web/'+file+'.js');
 const api=VibeCheckpointIdentity,clone=structuredClone,MAX=Number.MAX_SAFE_INTEGER;
 const HASH='a'.repeat(64),CAT='b'.repeat(64),SOURCE='source',TARGET='restored';
 const ref=(generation,index=0,levelId='A',session=SOURCE)=>({session,levelId,actorId:'rt_'+generation.toString(36)+'_'+index.toString(36),generation});
@@ -63,6 +63,19 @@ test('actual world and program snapshots prepare through authentic v1 v2 and cap
     assert.deepEqual(Object.keys(t.candidate).sort(),['classifyReference','lookupGeneration','projection','remapReference']);
   }
   assert.deepEqual(f.worlds.map(w=>w.snapshot()),before);
+}));
+
+test('composite actor leaves follow checkpoint identity remapping through nested arrays records and maps',()=>withFixture(f=>{
+  const t=prepared(f),declarations=clone(f.d),descriptor={version:1,root:{kind:'record',fields:[
+    {name:'targets',type:{kind:'array',items:{kind:'actor'}}},{name:'byName',type:{kind:'map',values:{kind:'actor'}}}
+  ]}};
+  declarations.levels[0].world.variables.push({id:'actorGraph',scope:'level',type:'record',typeSchema:descriptor});
+  const token=api.createBindingBasis(t.identity,declarations),root=f.worldValues['level:held'];assert.ok(root);
+  const values={...clone(f.worldValues),'level:actorGraph':{targets:[root,null],byName:{door:root}}};
+  const result=api.prepareVariableValues(token,t.candidate,owner(),values),graph=result['level:actorGraph'];
+  assert.equal(graph.targets[0].session,TARGET);assert.equal(graph.byName.door.session,TARGET);assert.equal(graph.targets[1],null);frozen(graph);
+  const malformed=clone(values);malformed['level:actorGraph'].targets[0].extra=true;assert.throws(()=>api.prepareVariableValues(token,t.candidate,owner(),malformed));
+  assert.equal(values['level:actorGraph'].targets[0].session,SOURCE);
 }));
 
 test('variable preparation authenticates exact tokens and candidates before invoking any supplied property or callback',()=>withFixture(f=>{

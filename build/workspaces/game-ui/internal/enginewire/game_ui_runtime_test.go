@@ -81,7 +81,7 @@ func TestGameUIWireStartPNGCapabilitiesAndPairing(t *testing.T) {
 	if _, err := ValidateStart(raw); err != nil {
 		t.Fatal(err)
 	}
-	if Version != 7 || ProjectVersion != 13 || SceneVersion != 12 || RuntimeUIVersion != 1 || MaxFrameBytes != 512<<10 || MaxPacketBytes != (1<<20)+4096 {
+	if Version != 9 || ProjectVersion != 13 || SceneVersion != 12 || RuntimeUIVersion != 1 || MaxFrameBytes != 512<<10 || MaxPacketBytes != (1<<20)+4096 {
 		t.Fatal("contract")
 	}
 	for _, change := range []func(map[string]any){

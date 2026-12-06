@@ -1,0 +1,9 @@
+{
+  "capturedAt": "2026-12-06T01:06:57.209800+00:00",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "workingTreeClean": false,
+  "workingTreeStatusSha256": "957345d5f084be9097352db5ebd0f6774285872054395c12d88a7e9cd31f5ea4",
+  "workingTreeStatusEntries": 635,
+  "source": "build/workspaces/game-ui",
+  "executionEnvironment": "host-local; source copied to tmpfs"
+}

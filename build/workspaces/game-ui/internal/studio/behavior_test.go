@@ -3,6 +3,7 @@ package studioapp
 import (
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -235,4 +236,405 @@ func TestBehaviorAIPatchAndSchema(t *testing.T) {
 		}
 	}
 	walk(format)
+}
+
+func TestBehaviorAICollectionSchemaAndRuntimeValidation(t *testing.T) {
+	format, instructions, _ := editFormat("openai", "배열과 맵으로 인벤토리를 만들어 줘")
+	props := format["properties"].(schema)
+	var logic8 schema
+	for _, candidate := range props["logic"].(schema)["anyOf"].([]schema) {
+		candidateProps, ok := candidate["properties"].(schema)
+		if !ok {
+			continue
+		}
+		if candidateProps["version"].(schema)["enum"].([]int)[0] == 8 {
+			logic8 = candidate
+			break
+		}
+	}
+	if logic8 == nil {
+		t.Fatal("AI schema has no behavior format eight variant")
+	}
+	variables := logic8["properties"].(schema)["variables"].(schema)["items"].(schema)["anyOf"].([]schema)
+	foundArray, foundMap := false, false
+	for _, variable := range variables {
+		typ := variable["properties"].(schema)["type"].(schema)["enum"].([]string)[0]
+		if typ == "array" {
+			foundArray = true
+		}
+		if typ == "map" {
+			foundMap = true
+		}
+	}
+	if !foundArray || !foundMap {
+		t.Fatal("AI schema does not expose typed array and map declarations")
+	}
+	defs := format["$defs"].(schema)
+	for _, op := range []string{"length", "get", "contains", "hasKey", "sort", "append", "removeAt", "put", "delete"} {
+		found := false
+		for _, expression := range defs["collectionValue"].(schema)["anyOf"].([]schema) {
+			fields, ok := expression["properties"].(schema)
+			if !ok {
+				continue
+			}
+			operation, ok := fields["op"].(schema)
+			if ok && operation["enum"].([]string)[0] == op {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("AI collection value schema lacks %q", op)
+		}
+	}
+	loopFound := false
+	for _, action := range defs["action8"].(schema)["anyOf"].([]schema) {
+		fields, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		kind, ok := fields["type"].(schema)
+		enumFirst := ""
+		if ok {
+			switch values := kind["enum"].(type) {
+			case []string:
+				if len(values) > 0 {
+					enumFirst = values[0]
+				}
+			case []any:
+				if len(values) > 0 {
+					enumFirst, _ = values[0].(string)
+				}
+			}
+		}
+		if enumFirst == "forEach" {
+			loopFound = fields["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action8"
+		}
+	}
+	if !loopFound || !strings.Contains(instructions, "행동 형식 8") || !strings.Contains(instructions, "keyVariable") {
+		t.Fatal("AI schema or instructions do not describe bounded collection iteration")
+	}
+
+	arrayType := LogicTypeDescriptor{Version: 1, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "number"}}}
+	logic := &GameplayLogic{
+		Version: 8, Signals: []LogicSignal{}, Functions: []LogicFunction{},
+		Variables: []LogicVariable{
+			{ID: "items", Name: "아이템", Scope: "level", Type: "array", TypeSchema: &arrayType, Initial: json.RawMessage(`[1,2]`)},
+			{ID: "item", Name: "항목", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)},
+			{ID: "index", Name: "순번", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)},
+			{ID: "sum", Name: "합계", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)},
+		},
+		Rules: []LogicRule{{
+			ID: "sumItems", Name: "아이템 합계", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{},
+			Actions: []LogicAction{{Type: "forEach", Variable: "level:items", ItemVariable: "level:item", IndexVariable: "level:index", Actions: []LogicAction{{Type: "add", Variable: "level:sum", Value: json.RawMessage(`{"kind":"variable","variable":"level:item"}`)}}}},
+		}},
+	}
+	ctx := &AuthoringContext{ProjectVersion: 12, Prefabs: []PrefabDefinition{}}
+	plan, err := applyPatchAuthoring(behaviorScene(t), Patch{Logic: logic, Summary: "컬렉션을 연결했습니다."}, []LogicFunction{}, ctx)
+	if err != nil {
+		t.Fatalf("AI-schema collection example was rejected by authoring validation: %v", err)
+	}
+	if plan.Scene.Version != 12 {
+		t.Fatalf("AI collection patch did not promote the scene to format 12: %d", plan.Scene.Version)
+	}
+	if candidate := candidateAuthoringContext(plan.Scene, nil, ctx); candidate.ProjectVersion != 13 {
+		t.Fatalf("collection authoring did not select project format 13: %d", candidate.ProjectVersion)
+	}
+	project := singleLevel(plan.Scene)
+	project.Version = 12
+	project.promoteVersion()
+	if project.Version != 13 {
+		t.Fatalf("project with collection logic did not promote to format 13: %d", project.Version)
+	}
+}
+
+func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
+	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
+	var checkStrict func(any)
+	checkStrict = func(value any) {
+		switch item := value.(type) {
+		case map[string]any:
+			if item["type"] == "object" {
+				properties, ok := item["properties"].(map[string]any)
+				required, requiredOK := item["required"].([]string)
+				if !ok || !requiredOK || len(properties) != len(required) || item["additionalProperties"] != false {
+					t.Fatalf("project 13 structured output object is not closed/fully required: %#v", item)
+				}
+				for _, key := range required {
+					if _, ok := properties[key]; !ok {
+						t.Fatalf("project 13 structured output schema is missing property %s", key)
+					}
+				}
+			}
+			for _, child := range item {
+				checkStrict(child)
+			}
+		case []schema:
+			for _, child := range item {
+				checkStrict(child)
+			}
+		case []any:
+			for _, child := range item {
+				checkStrict(child)
+			}
+		}
+	}
+	checkStrict(format)
+	logicVariants := format["properties"].(schema)["logic"].(schema)["anyOf"].([]schema)
+	var logic8, logic9, logic9Root schema
+	for _, candidate := range logicVariants {
+		props, ok := candidate["properties"].(schema)
+		if !ok {
+			continue
+		}
+		switch props["version"].(schema)["enum"].([]int)[0] {
+		case 8:
+			logic8 = props
+		case 9:
+			logic9 = props
+			logic9Root = candidate
+		}
+	}
+	if logic8 == nil || logic9 == nil {
+		t.Fatal("project 13 AI schema lacks behavior format eight")
+	}
+	stateMachines := logic9["stateMachines"].(schema)
+	if stateMachines["maxItems"] != 16 || !slices.Contains(logic9Root["required"].([]string), "stateMachines") {
+		t.Fatalf("project 13 AI schema omits bounded state machine declarations: %#v", logic9)
+	}
+	machine := stateMachines["items"].(schema)
+	state := machine["properties"].(schema)["states"].(schema)["items"].(schema)
+	transition := machine["properties"].(schema)["transitions"].(schema)["items"].(schema)
+	if state["additionalProperties"] != false || transition["additionalProperties"] != false || transition["required"].([]string)[0] != "id" {
+		t.Fatal("state and transition schemas are not closed and required")
+	}
+	variableSchemas := logic8["variables"].(schema)["items"].(schema)["anyOf"].([]schema)
+	seen := map[string]bool{}
+	for _, variable := range variableSchemas {
+		props := variable["properties"].(schema)
+		typeSchema, ok := props["type"].(schema)
+		if !ok {
+			continue
+		}
+		kind := typeSchema["enum"].([]string)[0]
+		if !logicCompositeType(kind) || props["typeSchema"].(schema)["$ref"] != functionDescriptorSchemaRef(kind) {
+			continue
+		}
+		initial := props["initial"].(schema)
+		if initial["type"] != "string" || initial["maxLength"].(int) < logicTypeMaxValueBytes {
+			t.Fatalf("%s variable initial is not encoded as bounded JSON text: %#v", kind, initial)
+		}
+		seen[kind] = true
+	}
+	for _, kind := range []string{"array", "map", "record"} {
+		if !seen[kind] {
+			t.Fatalf("AI schema does not expose composite %s state variables", kind)
+		}
+	}
+	actorSchema := format["$defs"].(schema)["logicValueType"].(schema)["anyOf"].([]schema)
+	actorLeaf := false
+	for _, variant := range actorSchema {
+		props := variant["properties"].(schema)
+		if props["kind"].(schema)["enum"].([]string)[0] == "actor" {
+			actorLeaf = true
+		}
+	}
+	if !actorLeaf || !strings.Contains(instructions, "모든 actor leaf는 null") {
+		t.Fatal("AI schema or instructions omit remappable nested actor leaves")
+	}
+	if !strings.Contains(instructions, "initial은 JSON 값 전체를 문자열") || !strings.Contains(instructions, "다음 계산 입력") {
+		t.Fatal("AI instructions omit composite initial encoding or computed collection chaining")
+	}
+	if !strings.Contains(instructions, "행동 형식 9의 stateMachines") || !strings.Contains(instructions, "우선순위가 높은 전이") || !strings.Contains(instructions, "parentId로 최대 8단계") {
+		t.Fatal("AI instructions omit state-machine authoring and transition ordering")
+	}
+
+	makeResult := func(initial string) string {
+		wire := map[string]any{
+			"summary": "복합 인벤토리를 만들었습니다.",
+			"logic": map[string]any{
+				"version": 8, "signals": []any{}, "functions": []any{}, "rules": []any{},
+				"variables": []any{map[string]any{
+					"id": "inventory", "name": "인벤토리", "scope": "level", "type": "record",
+					"typeSchema": map[string]any{"version": 1, "root": map[string]any{"kind": "record", "fields": []any{
+						map[string]any{"name": "slots", "type": map[string]any{"kind": "array", "items": map[string]any{"kind": "string"}}},
+					}}},
+					"initial": initial,
+				}},
+			},
+		}
+		raw, err := json.Marshal(wire)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	context := &AuthoringContext{ProjectVersion: 13, Prefabs: []PrefabDefinition{}}
+	plan, err := decodePlanAuthoring(behaviorScene(t), makeResult(`{"slots":["key"]}`), []LogicFunction{}, context)
+	if err != nil {
+		t.Fatalf("JSON-encoded composite initial was not normalized and validated: %v", err)
+	}
+	if got := string(plan.Scene.Logic.Variables[0].Initial); got != `{"slots":["key"]}` {
+		t.Fatalf("normalized initial=%s", got)
+	}
+	for _, bad := range []string{`{"slots":[false]}`, `{"slots":["key"],"slots":["duplicate"]}`, `not-json`} {
+		if _, err := decodePlanAuthoring(behaviorScene(t), makeResult(bad), []LogicFunction{}, context); err == nil {
+			t.Fatalf("invalid composite initial was accepted: %s", bad)
+		}
+	}
+
+	function := map[string]any{
+		"id": "copy", "name": "Copy", "parameters": []any{}, "returnType": "void", "actions": []any{},
+		"locals": []any{map[string]any{
+			"id": "items", "name": "Items", "type": "array",
+			"typeSchema": map[string]any{"version": 1, "root": map[string]any{"kind": "array", "items": map[string]any{"kind": "number"}}},
+			"initial":    `[1,2]`,
+		}},
+	}
+	wire := map[string]any{"summary": "functions", "logic": map[string]any{"variables": []any{}, "functions": []any{function}}, "projectFunctions": []any{function}}
+	raw, err := json.Marshal(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	normalized, err := normalizeAICompositeInitials(raw)
+	if err != nil {
+		t.Fatalf("composite function local initial normalization failed: %v", err)
+	}
+	var decoded map[string]any
+	if err := json.Unmarshal(normalized, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	assertLocal := func(raw any, label string) {
+		function := raw.(map[string]any)
+		locals := function["locals"].([]any)
+		if _, ok := locals[0].(map[string]any)["initial"].([]any); !ok {
+			t.Fatalf("%s local initial was not restored to ordinary JSON", label)
+		}
+	}
+	logicFunctions := decoded["logic"].(map[string]any)["functions"].([]any)
+	projectFunctions := decoded["projectFunctions"].([]any)
+	assertLocal(logicFunctions[0], "level")
+	assertLocal(projectFunctions[0], "project")
+}
+
+func TestProjectThirteenAICompositeFunctionSchemas(t *testing.T) {
+	format, instructions, _ := editFormatForProject("openai", "복합 함수를 만들어 줘", 13)
+	defs := format["$defs"].(schema)
+	if defs["logicTypeDescriptor"] == nil || defs["logicValueType"] == nil || defs["logicArrayTypeDescriptor"] == nil || defs["logicMapTypeDescriptor"] == nil || defs["logicRecordTypeDescriptor"] == nil {
+		t.Fatal("recursive type descriptor schema is missing")
+	}
+	logicVariants := format["properties"].(schema)["logic"].(schema)["anyOf"].([]schema)
+	var logic8 schema
+	for _, candidate := range logicVariants {
+		props, ok := candidate["properties"].(schema)
+		if !ok || props["version"].(schema)["enum"].([]int)[0] != 8 {
+			continue
+		}
+		logic8 = props
+		break
+	}
+	if logic8 == nil {
+		t.Fatal("format eight logic schema is missing")
+	}
+	functionItems := logic8["functions"].(schema)["items"].(schema)["anyOf"].([]schema)
+	seenCompositeReturn := map[string]bool{}
+	seenCompositeParameter := map[string]bool{}
+	seenCompositeLocal := map[string]bool{}
+	for _, function := range functionItems {
+		props := function["properties"].(schema)
+		parameters := props["parameters"].(schema)["items"].(schema)["anyOf"].([]schema)
+		for _, parameter := range parameters {
+			parameterProps := parameter["properties"].(schema)
+			typ := parameterProps["type"].(schema)["enum"].([]string)[0]
+			if logicCompositeType(typ) && parameterProps["typeSchema"].(schema)["$ref"] == functionDescriptorSchemaRef(typ) {
+				seenCompositeParameter[typ] = true
+			}
+		}
+		locals := props["locals"].(schema)["items"].(schema)["anyOf"].([]schema)
+		for _, local := range locals {
+			localProps := local["properties"].(schema)
+			typ := localProps["type"].(schema)["enum"].([]string)[0]
+			if logicCompositeType(typ) && localProps["typeSchema"].(schema)["$ref"] == functionDescriptorSchemaRef(typ) {
+				if localProps["initial"].(schema)["type"] != "string" {
+					t.Fatalf("composite %s local initial must use the bounded JSON string schema", typ)
+				}
+				seenCompositeLocal[typ] = true
+			}
+		}
+		returnType := props["returnType"].(schema)["enum"].([]string)
+		if len(returnType) == 1 && logicCompositeType(returnType[0]) {
+			if props["returnSchema"].(schema)["$ref"] != functionDescriptorSchemaRef(returnType[0]) {
+				t.Fatalf("composite return %q has no descriptor reference", returnType[0])
+			}
+			required := function["required"].([]string)
+			if !slices.Contains(required, "returnSchema") {
+				t.Fatalf("composite return %q does not require returnSchema", returnType[0])
+			}
+			seenCompositeReturn[returnType[0]] = true
+		}
+	}
+	for _, kind := range []string{"array", "map", "record"} {
+		if !seenCompositeParameter[kind] || !seenCompositeLocal[kind] || !seenCompositeReturn[kind] {
+			t.Fatalf("AI function schema lacks %s signature coverage: params=%v locals=%v returns=%v", kind, seenCompositeParameter, seenCompositeLocal, seenCompositeReturn)
+		}
+	}
+	projectFunctions := format["properties"].(schema)["projectFunctions"].(schema)["items"].(schema)["anyOf"].([]schema)
+	var projectComposite bool
+	for _, parameter := range projectFunctions[0]["properties"].(schema)["parameters"].(schema)["items"].(schema)["anyOf"].([]schema) {
+		parameterProps := parameter["properties"].(schema)
+		if parameterProps["type"].(schema)["enum"].([]string)[0] == "array" && parameterProps["typeSchema"] != nil {
+			projectComposite = true
+			break
+		}
+	}
+	if !projectComposite {
+		t.Fatal("project 13 shared function schema lacks composite parameters")
+	}
+	if !strings.Contains(instructions, "returnSchema") || !strings.Contains(instructions, "descriptor v1") {
+		t.Fatal("project 13 composite function instructions are missing")
+	}
+
+	legacy, _, _ := editFormatForProject("openai", "복합 함수를 만들어 줘", 12)
+	legacyProjects := legacy["properties"].(schema)["projectFunctions"].(schema)["items"].(schema)
+	if _, hasUnion := legacyProjects["anyOf"]; hasUnion {
+		t.Fatal("project 12 exposes format eight shared function signatures")
+	}
+}
+
+func TestCollectionExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
+	catalog := expressionCatalog()
+	operators, ok := catalog["operators"].([]fields)
+	if !ok {
+		t.Fatal("expression catalog operators have an unexpected shape")
+	}
+	want := map[string]struct {
+		inputs []string
+		result string
+	}{
+		"length":   {[]string{"collection"}, "number"},
+		"get":      {[]string{"collection", "collectionKey"}, "scalar"},
+		"contains": {[]string{"array", "scalar"}, "boolean"},
+		"hasKey":   {[]string{"map", "string"}, "boolean"},
+		"sort":     {[]string{"array"}, "array"},
+		"append":   {[]string{"array", "scalar"}, "array"},
+		"removeAt": {[]string{"array", "number"}, "array"},
+		"put":      {[]string{"map", "string", "scalar"}, "map"},
+		"delete":   {[]string{"map", "string"}, "map"},
+	}
+	for _, operator := range operators {
+		id, _ := operator["id"].(string)
+		spec, found := want[id]
+		if !found {
+			continue
+		}
+		inputs, _ := operator["inputs"].([]string)
+		result, _ := operator["result"].(string)
+		if strings.Join(inputs, "\x00") != strings.Join(spec.inputs, "\x00") || result != spec.result {
+			t.Errorf("operator %s has incompatible native editor signature: %v -> %s", id, inputs, result)
+		}
+		delete(want, id)
+	}
+	for id := range want {
+		t.Errorf("collection operator %q is missing from the expression catalog", id)
+	}
 }

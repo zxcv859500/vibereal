@@ -110,7 +110,7 @@ func Run(files fs.FS, in io.Reader, out io.Writer) error {
 	}
 	reader := bufio.NewReaderSize(in, 8192)
 	wire := &output{writer: out}
-	first, err := enginewire.ReadLine(reader, enginewire.MaxStartWithHistoryBytes)
+	first, err := enginewire.ReadLine(reader, enginewire.MaxStartWithRestoreBytes)
 	if err != nil {
 		if !errors.Is(err, io.EOF) {
 			wire.fail(err)
@@ -152,11 +152,14 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, queue *r
 	if err != nil {
 		return err
 	}
-	scripts := []string{"scene/transforms.js", "scene/components.js", "scene/format.js"}
+	scripts := []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js"}
 	if len(start.Lifecycle) > 0 {
 		scripts = append(scripts, "scene/runtime_programs.js", "runtime/actors.js", "runtime/simulation_lifecycle.js")
 	}
 	scripts = append(scripts, "vendor/cannon.min.js", "physics.js", "runtime/behavior.js", "runtime/simulation.js")
+	if start.CheckpointBasis != nil {
+		scripts = append(scripts, "runtime/checkpoint_codec.js", "runtime/checkpoint_identity.js", "runtime/checkpoint_bundle.js")
+	}
 	vm, err := newVM(ctx, files, scripts...)
 	if err != nil {
 		return err
@@ -172,25 +175,55 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, queue *r
 			scene.logic=program.logic;projectFunctions=program.projectFunctions;
 			const {behavior,...context}=lifecycle;lifecycle={...context,...(behavior.version===2?{programs:program.programs}:{})};
 		}
+		const restoreSource={...scene};delete restoreSource.arrivalGateId;delete restoreSource.visit;delete restoreSource.gameState;
 		if(Object.hasOwn(r.scene,'arrivalGateId'))scene.arrivalGateId=arrivalGateId;
 		if(Object.hasOwn(r.scene,'visit'))scene.visit=visit;
 		if(Object.hasOwn(r.scene,'gameState'))scene.gameState=gameState;
+		if(r.restoreCandidate){
+			const restore=r.restoreCandidate;
+			if(!r.checkpointBasis||restore.targetSession!==lifecycle.config.session||restore.basis?.identity?.contentHash!==r.checkpointBasis.contentHash||
+				restore.basis?.declarations?.contentHash!==r.checkpointBasis.contentHash||restore.basis.identity.levels?.[0]?.catalogHash!==r.checkpointBasis.catalogHash)
+				throw new Error('전체 복원 후보와 새 실행 기준이 다릅니다.');
+			const basis=VibeCheckpointIdentity.createBasis(restore.basis.identity);
+			const declarations=VibeCheckpointIdentity.createBindingBasis(basis,restore.basis.declarations);
+			const context={config:lifecycle.config,prototypes:lifecycle.prototypes,programs:lifecycle.programs,...(lifecycle.renderBudget?{renderBudget:lifecycle.renderBudget}:{})};
+			const token=VibeWorldCheckpoint.prepare({checkpoint:restore.checkpoint,source:restoreSource,context,basis,declarations,
+				targetSession:restore.targetSession,portalCatalog:restore.portalCatalog,projectFunctions,
+				...(restore.migrationPlan?{migrationPlan:restore.migrationPlan,fromDataVersion:restore.fromDataVersion,toDataVersion:restore.toDataVersion}:{})});
+			try{const candidate=VibeWorldCheckpoint.consumeCandidate(token);return {world:candidate.world,inputBaseline:candidate.inputBaseline};}
+			catch(error){VibeWorldCheckpoint.disposeCandidate(token);throw error;}
+		}
 		return VibeSimulation.create(scene,r.colliders,projectFunctions,lifecycle)}`)
 	if err != nil {
 		return err
 	}
-	raw, _ := json.Marshal(start)
-	sim, err := init(goja.Undefined(), vm.ToValue(string(raw)))
+	maxStart := enginewire.MaxStartWithHistoryBytes
+	if start.RestoreCandidate != nil {
+		maxStart = enginewire.MaxStartWithRestoreBytes
+	}
+	raw, err := enginewire.Marshal(start, maxStart-1)
 	if err != nil {
 		return err
 	}
+	initialized, err := init(goja.Undefined(), vm.ToValue(string(raw)))
+	if err != nil {
+		return err
+	}
+	sim := initialized
+	inputBaseline := vm.ToValue(nil)
+	if start.RestoreCandidate != nil {
+		candidate := initialized.ToObject(vm)
+		sim = candidate.Get("world")
+		inputBaseline = candidate.Get("inputBaseline")
+	}
 	vm.Set("simulation", sim)
+	vm.Set("restoreInputBaseline", inputBaseline)
 	capture, err := newCaptureProcessor(vm, sim, start)
 	if err != nil {
 		return err
 	}
 	var processedInputSeq int64
-	setInput, err := function(vm, `s=>simulation.input(JSON.parse(s))`)
+	setInput, err := function(vm, `s=>{const input=JSON.parse(s),baseline=restoreInputBaseline;if(baseline){input.jump+=baseline.jump;input.interact+=baseline.interact;}simulation.input(input)}`)
 	if err != nil {
 		return err
 	}

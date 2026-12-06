@@ -1,5 +1,6 @@
 #import "StudioInternal.h"
 #import "ComponentEditor.h"
+#import "ComponentTypesEditor.h"
 #import "LogicEditor.h"
 
 @implementation Studio (BehaviorEditing)
@@ -24,6 +25,18 @@
             if(!bytes || bytes.length>3*1024*1024)return @"적용할 행동과 공용 함수가 3 MiB 전송 한도를 넘습니다. 변경 범위를 줄여 주세요. 초안은 보존했습니다.";
             self->_behaviorSubmittedFunctions=functions;[self->_host send:request];
         }
+        else if([mode isEqual:@"componentTypes"]) {
+            if(!self->_behaviorRevision.length)return @"프로젝트 수정 번호를 받지 못했습니다. 같은 버전의 앱을 다시 실행하세요.";
+            NSString *definitions=value[@"componentTypesJSON"];
+            if(![definitions isKindOfClass:NSString.class])return @"사용자 컴포넌트 정의 JSON을 입력하세요.";
+            [self->_host send:@{@"type":@"componentTypesSet",@"componentTypesJSON":definitions,@"baseProjectRevision":self->_behaviorRevision}];
+        }
+        else if([mode isEqual:@"components"]) {
+            if(!self->_behaviorRevision.length)return @"프로젝트 수정 번호를 받지 못했습니다. 같은 버전의 앱을 다시 실행하세요.";
+            NSString *components=value[@"componentsJSON"];
+            if(![components isKindOfClass:NSString.class] || !self->_behaviorTarget.length)return @"컴포넌트 JSON과 엔티티 ID가 필요합니다.";
+            [self->_host send:@{@"type":@"componentsSet",@"componentsJSON":components,@"selection":self->_behaviorTarget,@"baseProjectRevision":self->_behaviorRevision}];
+        }
         else [self->_host send:@{@"type":@"update",@"object":value}];
         return nil;
     };
@@ -33,15 +46,22 @@
         self->_behaviorMode=self->_behaviorTarget=self->_behaviorLevel=self->_behaviorRevision=nil;self->_behaviorSubmittedFunctions=nil;
     }];
 }
+- (void)showComponentTypes:(id)sender {
+    if(_playing || _window.attachedSheet || !_projectRevision.length)return;
+    VRComponentTypesEditor *editor=[[VRComponentTypesEditor alloc] initWithDefinitions:_componentTypes ?: @[]];
+    [self beginBehaviorEditor:editor mode:@"componentTypes" target:nil];
+}
 - (void)editComponents:(id)sender {
     if(_playing || _window.attachedSheet)return;
     if(![_current[@"type"] isEqual:@"entity"])return;
-    VRComponentEditor *editor=[[VRComponentEditor alloc] initWithObject:_current scene:_scene catalog:_componentCatalog];
+    NSMutableDictionary *catalog=[_componentCatalog mutableCopy];catalog[@"projectFormat"]=@(_projectFormat);catalog[@"componentTypes"]=_componentTypes ?: @[];
+    VRComponentEditor *editor=[[VRComponentEditor alloc] initWithObject:_current scene:_scene catalog:catalog];
     [self beginBehaviorEditor:editor mode:@"components" target:_current[@"id"]];
 }
 - (void)editLogic:(id)sender {
     if(_playing || _window.attachedSheet)return;
     NSMutableDictionary *catalog=[_componentCatalog mutableCopy];
+    catalog[@"projectFormat"]=@(_projectFormat);
     catalog[@"authoringPrefabs"]=_prefabs ?: @[];catalog[@"authoringLevels"]=_levels ?: @[];catalog[@"authoringLevelId"]=_editLevel ?: _activeLevel ?: @"";
     VRLogicEditor *editor=[[VRLogicEditor alloc] initWithScene:_scene levels:_levels catalog:catalog projectFunctions:_projectFunctions usage:_projectFunctionUsage];
     [editor setPrefabOwnership:_prefabOwners];
@@ -51,7 +71,7 @@
     if(!_playing && !_window.attachedSheet)[_host send:@{@"type":@"add",@"kind":@"entity"}];
 }
 - (void)convertPlayer:(id)sender {
-    if(!_playing && !_window.attachedSheet)[_host send:@{@"type":@"convertPlayer"}];
+    if(!_playing && !_window.attachedSheet && _selection.length)[_host send:@{@"type":@"convertActor",@"selection":_selection}];
 }
 - (void)showRuntimeVariables:(id)sender {
     if(!_runtimeLogicWindow) {
@@ -85,6 +105,7 @@
         _projectFunctionUsage=[packet[@"projectFunctionUsage"] isKindOfClass:NSArray.class]?packet[@"projectFunctionUsage"]:@[];
         _projectRevision=[packet[@"projectRevision"] isKindOfClass:NSString.class]?packet[@"projectRevision"]:nil;
         if([packet[@"componentCatalog"] isKindOfClass:NSDictionary.class])_componentCatalog=packet[@"componentCatalog"];
+        if([packet[@"componentTypes"] isKindOfClass:NSArray.class])_componentTypes=packet[@"componentTypes"];
         if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;[self refreshRuntimeVariables];}
     } else if([type isEqual:@"frame"]) {
         _runtimeLogic=packet[@"frame"][@"logic"];
@@ -98,15 +119,31 @@
         if([_behaviorMode isEqual:@"components"]) {
             actual=nil;
             for(NSDictionary *object in packet[@"scene"][@"objects"])
-                if([object[@"id"] isEqual:_behaviorTarget])actual=object;
+                if([object[@"id"] isEqual:_behaviorTarget])actual=object[@"components"] ?: @{};
+        } else if([_behaviorMode isEqual:@"componentTypes"]) {
+            actual=packet[@"componentTypes"];
         }
         BOOL contentMatches=[actual isEqual:_behaviorEditor.submittedValue];
+        if([_behaviorMode isEqual:@"componentTypes"]) {
+            NSString *text=_behaviorEditor.submittedValue[@"componentTypesJSON"];
+            NSData *data=[text dataUsingEncoding:NSUTF8StringEncoding];NSError *parseError=nil;
+            id definitions=data?[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:&parseError]:nil;
+            contentMatches=[definitions isKindOfClass:NSArray.class] && [actual isEqual:definitions];
+        }
+        if([_behaviorMode isEqual:@"components"]) {
+            NSString *text=_behaviorEditor.submittedValue[@"componentsJSON"];
+            NSData *data=[text dataUsingEncoding:NSUTF8StringEncoding];NSError *parseError=nil;
+            id components=data?[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:&parseError]:nil;
+            contentMatches=[components isKindOfClass:NSDictionary.class] && [actual isEqual:components];
+        }
         // The untouched form represents absent authoring logic as empty logic1.
         // A shared-only/no-op save preserves that absence and the old scene format.
         if([_behaviorMode isEqual:@"logic"] && !actual && !_behaviorSource[@"logic"] &&
            [_behaviorEditor.submittedValue isEqual:@{@"version":@1,@"variables":@[],@"rules":@[]}])contentMatches=YES;
-        BOOL libraryMatches=![_behaviorMode isEqual:@"logic"] || [_projectFunctions isEqual:_behaviorSubmittedFunctions];
-        BOOL committed=![_behaviorMode isEqual:@"logic"] || (_projectRevision.length && ![_projectRevision isEqual:_behaviorRevision]);
+        BOOL libraryMatches=(![_behaviorMode isEqual:@"logic"] || [_projectFunctions isEqual:_behaviorSubmittedFunctions]);
+        BOOL requiresProjectCommit=[_behaviorMode isEqual:@"logic"] || [_behaviorMode isEqual:@"componentTypes"] || [_behaviorMode isEqual:@"components"];
+        BOOL componentTypesNoop=[_behaviorMode isEqual:@"componentTypes"] && [packet[@"message"] isKindOfClass:NSString.class] && [packet[@"message"] containsString:@"사용자 컴포넌트 변경 사항이 없습니다."];
+        BOOL committed=!requiresProjectCommit || (_projectRevision.length && ![_projectRevision isEqual:_behaviorRevision]) || componentTypesNoop;
         if(contentMatches && libraryMatches && committed)[_behaviorEditor finish];
     }
 }

@@ -2,7 +2,13 @@
 
 2026-12-02. 초기 인계 보고와 이후 Cloud 작업의 직접 검증을 구분한다. 「사용자가 전달한 결과」는 로컬 정리 담당자가 재실행하거나 원로그를 직접 검토한 결과가 아니다.
 
-## 최신 Cloud 작업 상태 · 2026-12-03
+## 최신 Cloud 작업 상태 · 2026-12-04
+
+### 후속 구현 · 네이티브 세이브 설정 폼 초안
+
+macOS와 Windows 프로젝트 메뉴에 별도 세이브 설정 창을 연결하고 호스트의 상태·영수증·notice 흐름에 붙였다. 두 화면은 저장 활성화와 데이터 버전을 편집하고 기존 저장값으로 명시적 새 게임 ID 분기를 요청한다. 최신 UI 안내는 지원 원본의 편집기 test-play와 배포 플레이어·슬롯 메뉴의 미완료 범위를 구분한다. 양쪽 폼은 공유 C++ 모델의 revision·receipt 검증과 초안 보존을 사용한다. 분기는 저장된 설정을 유지하는 호스트 명령이므로 dirty 초안이 있으면 막는다. 이후 controller 검증에서 지원 원본의 새 편집기 test-play→slot save→revision-bound load→fresh host restore를 연결했다. [현재 검증과 남은 인수](verification/savegame-controller-20261204/summary.json).
+
+공용 모델 45개 검사가 통과했고 Linux 네이티브 QA의 Python suite에 등록했다. QA 계획 검사20개와 빌드 스크립트 구문 검사도 통과했다. [로그와 범위](verification/savegame-native-settings-20261204/summary.json). 현재 Cloud는 Linux라 Xcode와 Windows 교차 컴파일러가 없어 두 네이티브 앱을 빌드하거나 화면 인수하지 못했다. 파일15/UI13 플레이·내보내기 제한 및 전체 PROJECT-04 인수 기준은 그대로다.
 
 ### 후속 구현 · 행동 상태 캡처와 새 VM 재개(F1)
 
@@ -12,7 +18,51 @@
 
 전체 Node495개(신규11개 포함), enginechild/studio 관련 일반·race·gameplayer 각각140개(각 실패·건너뜀0)와 두 패키지 vet를 통과했다. 실제 Go 컴파일→독립 Goja→Go JSON 왕복→새 Goja의 세 시나리오와 부모 검사는 각140개에 포함한다. 중첩 함수 반환·`-0`/짝 없는 UTF-16, 동적 프로그램의 삭제된 actor 인자, 시작 전 UI 작업의 취소 큐를 중단 없는 실행과 대조했다. Python packaging16·release16·nativeQA20개도 통과했다. nativeQA는 Mac·Windows 명령 계획과 모의 실행 검사이며 새 실제 명령의 원격 실행은 다음 PR CI에서 확인해야 한다. 초기 Node의 런타임 전역·최소 타이머·sensor 컴포넌트 fixture 오류와 Goja UI의 level 참조 범위 오류는 fixture만 수정한 뒤 재검사했다. 제품3JS는 해당 수정 동안 유지했고 후행 공백1개 정리를 별도 기록했다. [대상 검증·최초 입력·실패/성공 로그·리뷰](verification/savegame-behavior-20261203/summary.json)와 [근거 아카이브](verification/savegame-behavior-20261203/targeted-evidence.tar.gz)를 따른다. 이 결과는 새 소스의 전체 원격 CI·실제 배포물·Mac·Windows GUI/GPU 인수 완료를 뜻하지 않는다.
 
-독립 코드 검토에서 살아 있는 프로그램 루트와 설치 문맥의 역방향 누락, 삭제된 프로그램을 가리키는 이벤트 문맥, 원본 규칙의 이벤트 별칭과 작업 이름, 변환 객체 형태, 후보 brand 확인 전 속성 접근을 점검·보강했다. 현재 상태의 전체 조립은 F2 simulation·physics·UI의 비공개 전체 후보 준비, F3 전체 checkpoint IPC, F4 호스트 슬롯·디스크 확정·자원/표시의 원자적 교체·앱 종료 후 재개, F5 Mac·Windows 메뉴·배포·실기기 인수 순서로 이어간다. 기존 `visit-history-v1` wire·한도, 파일15/UI13 제한·포함 실행 파일·공식 배포와 전체23분야·103개 행(대기82·진행18·구현 후 검증3)은 유지한다.
+### F2 루트 적용과 대상 실행 검증
+
+`build/workspaces/game-ui`에 F2 비공개 Simulation·Physics/Cannon·Behavior·UI 후보 준비 코드를 적용했다. 실제 Go 컴파일 결과를 별도 Goja source/control/target VM에서 쓰고, Go JSON 경계를 거친 checkpoint로 다음 실행을 비교한다. 분수 물리 누적값·보류 jump edge·수면 상태·비활성/재활성 body·회전/재형상 접촉·폐기된 contact shape·타이머 elapsed와 물리 clamp를 대조했다. 별도 실제 Physics World에서는 Plane/Box convex proxy 접촉을 캡처하고 새 Physics World에 준비한 뒤 다음 step 결과가 같음을 확인했다. UI는 HUD, stale visit, pause/resume, title의 시작 지연을 확인했다. 이어 실제 같은 프로젝트에서 편집 레벨 a와 방문 레벨 b를 각각 컴파일해 b의 registry/generation history를 캡처 projection에 넣고 fresh target에서 두 레벨 identity를 함께 준비했다.
+
+대상 Goja 테스트 3개와 선택한 Node 회귀101개가 통과했다. 후속 Goja 검증은 Simulation 후보를 만든 뒤 UI viewport 검사에서 실패시키고, Physics body 제거와 공유 byte budget 원복을 확인한다. 실제 UI 캡처/새 VM 경로에서 modal HUD는 움직임·점프 입력을 막으면서 게임 시간을 진행하는지, active/visited 두 레벨 identity가 함께 복원 준비되는지도 확인했다. 첫 Node 실행은 물리 수명 검사의 shape-cooking 실패 주입 1건에서 실패했다. Cannon 생성자 함수를 바꾼 fixture를 `instanceof`가 새 종류로 오인한 원인이었으며, 고정 Shape type 번호로 검사하도록 수정한 뒤 같은 101개가 통과했다. [요약·고정 입력 해시·성공 로그](verification/savegame-world-20261204/summary.json), [Goja 로그](verification/savegame-world-20261204/go-targeted.log), [Node 로그](verification/savegame-world-20261204/node-targeted.log), [첫 실패 요약](verification/savegame-world-20261204/initial-node-failure.log)을 보존한다. 정적 초안 리뷰의 독립 결과는 [F2 source review](../../vibereal-savegame-world-20261203/code-review.json)다.
+
+F2 당시 증거는 Linux 대상 실행에 한정됐다. 전체 Go/Node/race/vet, 새 소스의 Mac·Windows CPU/패키징, GitHub Actions와 실제 UI/GPU/호스트 자원 교체는 실행하지 않았다. 더 넓은 F2 admission/error-injection 조합과 네이티브 OS 초점·포인터 캡처·UI 자원 교체 사례는 남아 있다. Docker runner, GitHub Actions 설정, PR에는 손대지 않았다. 그때 이후의 F3/F4/F5 상태는 아래 후속 기록을 따른다.
+
+### 후속 구현 · 활성 세계 checkpoint capture IPC(F3) · 2026-12-04
+
+최신 개발본 `build/workspaces/game-ui`에 내부 전체 세계 capture 요청·응답 경로를 연결했다. private wire는 Version9이며 `ready`가 `world-checkpoint-v1`와 bounded restore-start 한도를 strict capability로 협상한다. host는 실제 원본 문서와 현재 컴파일 레벨에서 content/catalog SHA-256 basis를 만들고, 포털 방문의 host-검증 registry·history·catalog identity를 sidecar로 전달한다. child owner loop는 FIFO input barrier 뒤 실제 VM에서 `VibeWorldCheckpoint.capture`를 한 번 호출한다. 결과는 기존 reliable capture-result 경로로 화면 frame과 분리한다.
+
+checkpoint는 metadata·identity·simulation·physics·behavior·UI 여섯 ASCII 길이 프레임 section이다. identity sidecar는4MiB, 전체 encoded 자료는16MiB, JSON escaping을 고려한 private packet은32MiB+envelope까지 허용한다. 실제 UI와 비UI desktop→host→child 흐름에서 active-world capture를 확인했다. 비UI의 실제 IPC bundle을 원본으로 컴파일한 fresh Goja CPU 후보에서 준비하고 phase/generation을 확인했다. 전체 `enginewire`·`enginechild`·`enginehost` 패키지와 두 studio host 통합 테스트가 통과했다. [명령·로그·범위](verification/savegame-world-ipc-20261204/summary.json).
+
+후속으로 checkpoint가 나열한 active/visited 레벨 순서대로 같은 authored project를 컴파일해 identity·선언 기준을 묶는 helper를 추가했다. 프로젝트를 한 번 파싱·resolve한 뒤 각 레벨을 컴파일하며, 출력은 기존 개별 컴파일 경로와 대조한다. 동일 콘텐츠 지문과 레벨별 catalog 대응, 중복/잘못된/없는 레벨 거절을 확인했다. 관련 basis/runtime 회귀와 `go vet`가 통과했다. 실제 비UI IPC→fresh Goja 후보 검증도 이제 이 helper를 직접 사용해 통과했다. UI/비UI 실제 host·child 검사도 compiler refactor 뒤 다시 통과했다. [basis 대상 로그](verification/savegame-world-ipc-20261204/world-basis-projector.log), [basis 회귀 로그](verification/savegame-world-ipc-20261204/world-basis-regressions.log), [F3 통합 재검사](verification/savegame-world-ipc-20261204/studio-capture-and-prepare-after-basis.log), [helper를 사용한 IPC 재검사](verification/savegame-world-ipc-20261204/studio-capture-and-prepare-world-helper.log). 이 helper는 이후 F4에서 `prepareSavegameRestoreCandidateInputFromDocument`를 거치는 editor restore controller에 연결했다. UI·비UI child 결과와 실제 controller 왕복은 아래 F4 기록을 따른다.
+
+다음으로 `prepareSavegameRestoreCandidateInput` host helper를 추가했다. 현재 authored project를 다시 검증·컴파일하고 ordered active/visited basis, 새 논리 session의 runtime config, 전체 resolved level의 gate catalog, IPC checkpoint를 하나의 bounded input으로 묶는다. project32 MiB·checkpoint16 MiB·전체 candidate input64 MiB 한도를 적용하고 원본 active catalog/basis의 대응을 확인한다. 실제 IPC→fresh Goja 검사는 이제 이 production host preparation helper를 직접 사용한다. [대상 로그](verification/savegame-world-ipc-20261204/host-restore-candidate-plan.log)와 [작성자 경계 리뷰](CODE-REVIEW.ko.md#f3-호스트-복원-후보-입력-준비--2026년-12월-4일)를 따른다. 첫 재실행에서 fixture가 flat config를 wrapper로 오해한 오류를 수정했으며 production code는 변경하지 않았다. [실패 메모](verification/savegame-world-ipc-20261204/host-restore-candidate-plan-initial-fixture-failure.log).
+
+protocol v9는 64 MiB `restoreCandidate`와 분리된 16 MiB 기본 start 예산을 둔다. `Host.StartLifecycle`이 옵션을 전달하면 enginechild는 새 VM에서 identity/declaration basis, 원본, portal catalog, simulation·physics·behavior·UI checkpoint를 검증하고 첫 복원 프레임을 발행한다. 실제 non-UI IPC checkpoint와 UI checkpoint를 production helper에서 만든 뒤 직접 child 경로와 감독 프로세스 기반 `Host.StartLifecycle`에 각각 전달했다. host stream이 돌려준 첫 프레임에서 target session/state와 저장된 paused phase를 확인했다. saved input counters는 새 세션 입력에 재기준화한다. 검증 로그는 [패키지](verification/savegame-world-ipc-20261204/engine-packages-after-child-restore.log), [직접 child 통합](verification/savegame-world-ipc-20261204/studio-child-restore.log), [감독 host 경로](verification/savegame-world-ipc-20261204/studio-supervised-restore.log), [vet](verification/savegame-world-ipc-20261204/go-vet-child-restore.log)다.
+
+이 기록 작성 시점에는 desktop controller가 이 helper를 호출하지 않았으나, 이후 F4 controller가 `RestoreCandidate`를 `StartLifecycle`로 전달하고 실제 새 host 복원을 연결했다. Mac/Windows native slot menu/dialog 소스도 뒤이어 연결했지만 실제 플랫폼 compile/GUI는 미검증이다. 실행 중 기존/새 world·renderer/UI 자원의 원자 교체와 앱 종료 뒤 재개는 남았다. 제품의 파일15/UI13 실행·내보내기 제한은 유지한다. Docker는 현재 Linux regression을 돌릴 수 있지만 이 저장소의 전체 QA를 단독 대체하지는 않는다. 현재 workflow는 GitHub Actions이며 Linux container로 macOS 패키징이나 Windows 실제 프로세스 검사를 대체할 수 없다. 설정 파일은 GitHub artifact를 패키지14일·검사 근거30일 보관하므로 외부 CI를 쓰려면 지속 실행기/trigger와 외부 보관소가 필요하다. 상세 판단은 [Cloud 네이티브 QA의 Docker 절](CLOUD-NATIVE-QA.ko.md#docker-기반-linux-ci-대안)을 본다.
+
+F4의 사전 admission 기반으로 저장 문서를 검증해 bounded child candidate input을 만드는 helper를 추가했다. fresh child 후보를 만들기 전에 저장이 활성화된 동일 game ID, 요청 slot, 현재 content hash, 정확히 일치하는 data version, 지원 runtime version1, 존재하는 level을 확인한다. bounded checkpoint framing/identity codec parser는 ordered active/visited IDs와 content hash만 도출하며, 이를 container metadata와 대조한 뒤 host source basis를 컴파일한다. parser는 다른 checkpoint section을 복원하지 않고 fresh child가 전체 의미를 검증한다. 자동 data-version migration은 하지 않는다. 회귀는 다른 game/slot/content/version/runtime, missing/duplicate level, malformed framing/encoding, 잘못된 identity hash와 save-disabled/legacy project를 거절했다. 이 사전 admission helper는 후속 F4 editor controller의 revision-bound load 경로에 연결했다. 당시에는 별도 read-only slot summary와 표시 revision 기반 editor 복구/삭제만 연결된 상태였다. [검증 근거](verification/savegame-world-ipc-20261204/summary.json), [대상 로그](verification/savegame-world-ipc-20261204/studio-checkpoint-order-admission.log).
+
+기본 저장소 경로를 여는 `savegame.DefaultRoot`/`OpenDefault`도 추가했다. OS 사용자 설정 디렉터리 아래 `Vibereal/Savegames/v1`을 단계별로 검증해 준비하고 `editor`/`player` scope를 분리한다. 전체 Linux savegame 테스트, studio admission 회귀와 두 패키지 vet가 통과했다. 실제 Mac Application Support·Windows AppData ACL 인수는 남았다. checkpoint slot writer/loader는 이후 F4 editor controller에 연결했으며, native UI와 앱 종료 후 재시작 인수는 남는다. [로그](verification/savegame-world-ipc-20261204/savegame-store-full.log).
+
+### 후속 구현 · 편집기 slot summary 조회(F4) · 2026-12-04
+
+편집기 pipe에 strict `savegameSlots` 요청을 추가했다. 요청 성공 시 기본 editor store에서 고정 순서 `manual-1`, `manual-2`, `manual-3`, `auto`를 `Inspect`하고 status·index revision·current/previous container revision·metadata 요약을 기존 full `state` 응답에 한 번만 넣는다. checkpoint bytes는 응답하지 않고 player scope는 계속 분리한다. 실제 desktop pipe 검사에서 네 빈 slot과 request ID를 확인했고 store fixture에서 current/previous editor 세대와 player 쪽 빈 상태를 대조했다. 뒤이어 `savegameSlotRecover`/`savegameSlotDelete` 편집기 명령을 추가했다. 복구는 표시된 index·previous container revision에, 삭제는 표시된 index revision에 CAS로 묶이며 커밋 receipt·durability·warning을 반환한다. 이후 controller에서 checkpoint save/load도 연결했고, 불러오기 완료는 첫 host 검증 frame 뒤 요청 ID·index revision이 일치하는 `loaded` receipt로 알리고, 그 전에 child가 실패하면 같은 요청 ID의 final notice를 보낸다. 후속 UI 경로 테스트에서 ACK만으로는 완료되지 않고 첫 UI frame state에 일치 receipt가 들어가며 손상 frame은 상관된 final notice를 보내는 것도 확인했다. [조회 테스트](verification/savegame-world-ipc-20261204/studio-slot-inspection.log), [복구/삭제 pipe 테스트](verification/savegame-world-ipc-20261204/studio-slot-recovery-delete.log), [controller 검증](verification/savegame-controller-20261204/summary.json), [load receipt 검증](verification/savegame-load-receipt-20261204/summary.json), [첫 frame 경계 검증](verification/savegame-load-first-frame-20261204/summary.json).
+
+네이티브 슬롯 화면을 Mac/Windows 편집기 소스에 연결했다. shared model 27개와 native QA plan 20개가 통과하고 builder source, menu, packet routing을 정적으로 확인했다. 화면은 editor controller의 플레이 중 checkpoint CAS 저장, 정지 후 revision-bound load, correlated 취소·완료 receipt, 표시된 이전 revision 복구와 삭제를 사용한다. 상관된 실패·취소 뒤에는 기존 snapshot을 stale 처리해 재조회 전 슬롯 변경을 막는다. Linux Cloud에는 Xcode/macOS SDK와 Windows cross compiler가 없어 플랫폼 app compile·GUI는 대기 중이다. 다음은 플랫폼 build/GUI, live world·renderer·UI 자원의 원자 교체 실패 처리, 실제 앱 종료 후 재시작 인수와 배포 player 연결이다. 파일15/UI13 실행·내보내기 제한과 전체 PROJECT-04 기준은 유지한다. [검증 요약·로그](verification/savegame-native-slot-ui-20261204/summary.json), [controller load 완료 회귀](verification/savegame-load-receipt-20261204/studio-load-receipt.log).
+
+이번 후속 변경은 enginewire Start와 `Host.StartLifecycle`에 bounded restore candidate를 추가하고 enginechild의 fresh UI·비UI 소비 경로 및 첫 frame 검사를 연결했다. 코드 검토는 [작성자 검토 기록](CODE-REVIEW.ko.md#f3-child-restore-start-준비--2026년-12월-4일)에 남겼으며 독립 reviewer 검토는 아니다. desktop controller가 helper를 호출하지 않고 이 옵션을 아직 설정하지 않으므로 제품 UI에서 저장·불러오기를 사용할 수 없다. 다음은 controller 연결 뒤 F4 슬롯·디스크 확정·자원/표시의 원자적 교체·앱 종료 후 재개, F5 Mac·Windows 메뉴·배포·실기기 인수다. 기존 visit-history 계약·한도, 파일15/UI13 제한·포함 실행 파일·공식 배포와 전체23분야·103개 행(대기82·진행18·구현 후 검증3)은 유지한다.
+
+### 후속 검증 · 저장 파일의 별도 프로세스 재개 · 2026-12-04
+
+편집기 controller가 temporary OS user-config 경로에 커밋한 슬롯을 별도 Go test process에서 revision-bound로 다시 열고, source와 다른 논리 session 및 fresh engine host 첫 검증 frame까지 저장 레벨과 generation을 복원하는 표적 검사가 통과했다. [검증 요약·원로그](verification/savegame-process-restart-20261204/summary.json). 이는 packaged Studio의 전체 process 종료·재실행 GUI 인수가 아니며 player scope, Mac/Windows GUI와 live renderer/UI atomic replacement는 남아 있다.
+
+### 후속 인수 발견 · host frame과 native 표시 확인은 별도 경계
+
+Go는 복원 중인 첫 host frame에만 `saveRequestId`를 붙이고 요청·visit epoch·resource revision이 일치하는 native `runtimeFrameAccepted` 뒤에 `loaded:true`를 내보낸다. Mac UI callback은 `runtimeUIPresented`, Windows UI callback은 `runtimeUIDisplayed`에서 응답하며 UI 없는 frame은 runtime frame 원자 commit 뒤에 응답한다. 표적 Go UI/controller/별도-process 테스트 4개가 통과했다. [검증 로그·범위](verification/savegame-load-native-ack-20261204/summary.json). native source compile 및 GUI/GPU acceptance는 Linux 환경에서 실행하지 못했고, 비UI 응답은 물리 화면 표시 성공을 뜻하지 않는다.
+
+### CI 실행 위치 · Docker 검토 · 2026년 12월 4일
+
+현재 저장소는 Azure Pipelines가 아니라 `.github/workflows/cloud-native-qa.yml`의 GitHub Actions를 사용한다. 이 파이프라인은 macOS 15에서 네이티브 패키지를 만들고, 그 패키지를 Linux 전체 회귀 및 Windows x64 실행 검사로 전달한다. Docker는 Linux suite를 격리 실행하는 데 쓸 수 있지만 macOS AppKit/Metal 빌드와 Windows GUI/D3D 실행을 대체하지 못한다. Docker 단독으로는 PR 이벤트를 감시하는 CI coordinator가 아니므로, Actions/Azure/self-hosted runner 같은 트리거·스케줄러가 별도로 필요하다. Actions artifact 저장량을 줄이려면 Linux runner의 Docker 실행 자체보다 Mac→Linux/Windows 패키지 전달과 evidence 보존 정책을 함께 바꿔야 한다. 전체 multi-platform QA를 대체하는 Docker 설정은 추가하지 않았으며 플랫폼별 self-hosted runner 또는 artifact 전달 대안을 별도 설계해야 한다.
 
 
 ### 후속 구현 · 방문 간 생성 이력과 실제 포털 왕복

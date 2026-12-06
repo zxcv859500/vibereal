@@ -27,7 +27,7 @@ func (p GameProject) gameUIState() fields {
 			"screenEditing":     true, "imageLibrary": true,
 			"requestBytes": desktopRequestBytes, "message": gameUIRuntimeUnavailable,
 		},
-		"nativeExportSupported": p.checkGameUIRuntime() == nil && p.checkSavegameRuntime() == nil,
+		"nativeExportSupported": p.checkGameUIRuntime() == nil && p.checkSavegameTemplateRuntime() == nil,
 		"playSupported":         p.checkGameUIRuntime() == nil && p.checkSavegameRuntime() == nil,
 	}
 }

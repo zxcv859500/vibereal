@@ -1,0 +1,56 @@
+{
+  "valid": [
+    {
+      "name": "nested-record-array-map",
+      "schema": {
+        "version": 1,
+        "root": {
+          "kind": "record",
+          "fields": [
+            {"name": "name", "type": {"kind": "string"}},
+            {"name": "stats", "type": {"kind": "record", "fields": [
+              {"name": "health", "type": {"kind": "number"}},
+              {"name": "alive", "type": {"kind": "boolean"}}
+            ]}},
+            {"name": "inventory", "type": {"kind": "array", "items": {"kind": "map", "values": {"kind": "number"}}}}
+          ]
+        }
+      },
+      "value": {"name": "탐험가", "stats": {"health": 75, "alive": true}, "inventory": [{"potion": 2}, {"key": 1}]}
+    },
+    {
+      "name": "empty-map-and-array",
+      "schema": {"version": 1, "root": {"kind": "record", "fields": [
+        {"name": "labels", "type": {"kind": "map", "values": {"kind": "string"}}},
+        {"name": "scores", "type": {"kind": "array", "items": {"kind": "number"}}}
+      ]}},
+      "value": {"labels": {}, "scores": []}
+    },
+    {
+      "name": "nested-actor-references",
+      "schema": {"version": 1, "root": {"kind": "record", "fields": [
+        {"name": "targets", "type": {"kind": "array", "items": {"kind": "actor"}}},
+        {"name": "byName", "type": {"kind": "map", "values": {"kind": "actor"}}}
+      ]}},
+      "value": {"targets": [null, {"session":"run","levelId":"room","actorId":"door","generation":0}], "byName": {"door":{"session":"run","levelId":"room","actorId":"door","generation":0}}}
+    }
+  ],
+  "invalidSchemas": [
+    {"name": "actor-is-not-a-composite-root", "schema": {"version": 1, "root": {"kind": "actor"}}},
+    {"name": "unknown-version", "schema": {"version": 2, "root": {"kind": "number"}}},
+    {"name": "missing-array-items", "schema": {"version": 1, "root": {"kind": "array"}}},
+    {"name": "duplicate-record-field", "schema": {"version": 1, "root": {"kind": "record", "fields": [
+      {"name": "x", "type": {"kind": "number"}}, {"name": "x", "type": {"kind": "string"}}
+    ]}}},
+    {"name": "unknown-node-property", "schema": {"version": 1, "root": {"kind": "array", "items": {"kind": "string"}, "extra": true}}}
+  ],
+  "invalidValues": [
+    {"name": "wrong-leaf-type", "schema": {"version": 1, "root": {"kind": "array", "items": {"kind": "number"}}}, "value": [1, "two"]},
+    {"name": "missing-record-field", "schema": {"version": 1, "root": {"kind": "record", "fields": [
+      {"name": "x", "type": {"kind": "number"}}, {"name": "y", "type": {"kind": "boolean"}}
+    ]}}, "value": {"x": 1}},
+    {"name": "out-of-range-number", "schema": {"version": 1, "root": {"kind": "map", "values": {"kind": "number"}}}, "value": {"score": 1000001}},
+    {"name": "blank-map-key", "schema": {"version": 1, "root": {"kind": "map", "values": {"kind": "string"}}}, "value": {" ": "bad"}},
+    {"name": "malformed-nested-actor-reference", "schema": {"version": 1, "root": {"kind": "array", "items": {"kind": "actor"}}}, "value": [{"session":"run","levelId":"room","actorId":"door","generation":0,"extra":true}]}
+  ]
+}

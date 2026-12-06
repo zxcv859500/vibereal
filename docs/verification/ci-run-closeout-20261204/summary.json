@@ -1,0 +1,61 @@
+{
+  "capturedAt": "2026-12-04T13:53:43.754909+00:00",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": {
+    "number": 11,
+    "url": "https://github.com/zxcv859500/vibereal/pull/11",
+    "state": "closed",
+    "merged": true,
+    "headSha": "8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+    "mergeCommitSha": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "mergedAt": "2026-12-04T00:56:40Z"
+  },
+  "workflow": {
+    "runId": 47070088197,
+    "name": "Cloud native QA",
+    "event": "pull_request",
+    "headSha": "8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "artifacts": [
+    {
+      "name": "native-package-8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+      "bytes": 428286413,
+      "expiresAt": "2026-12-17T08:53:57Z"
+    },
+    {
+      "name": "native-macos-evidence-8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+      "bytes": 493753139,
+      "expiresAt": "2027-01-02T08:55:46Z"
+    },
+    {
+      "name": "native-linux-evidence-8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+      "bytes": 539664,
+      "expiresAt": "2027-01-02T09:27:32Z"
+    },
+    {
+      "name": "native-windows-evidence-8e926ba15e23fd5fd567cbbc5830d8fd33d398b4",
+      "bytes": 142513928,
+      "expiresAt": "2027-01-02T09:01:12Z"
+    }
+  ],
+  "sourceIdentity": {
+    "mergeCommitTree": "a6ef31f01d92f00aa980974c788f311d73b22aa6",
+    "prHeadTree": "a6ef31f01d92f00aa980974c788f311d73b22aa6",
+    "treeMatches": true
+  },
+  "localCheckout": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 217,
+    "remoteWorkflowCoversCurrentWorkingTree": false
+  },
+  "openPullRequests": 0,
+  "interpretation": "The successful remote workflow verified the merged PR source tree using its same-run native package. The checkout now has local uncommitted changes, so that remote success does not cover them. No remote artifact was downloaded or deleted.",
+  "sources": [
+    "GitHub PR #11 metadata",
+    "GitHub workflow run 47070088197 and its artifact list",
+    "local git tree comparison"
+  ]
+}

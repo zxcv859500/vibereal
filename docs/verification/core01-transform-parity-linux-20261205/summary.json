@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-05",
+  "source": "build/workspaces/game-ui",
+  "status": "PASS_LINUX_SOURCE",
+  "scope": "CORE-01 affine transform parity and project/display separation",
+  "case": {
+    "objects": 3,
+    "hierarchyDepth": 3,
+    "inputOrder": "reverse hierarchy order",
+    "features": [
+      "XYZ Euler rotation",
+      "non-uniform local scale",
+      "composed affine shear",
+      "Go world matrix",
+      "JavaScript VibeTransforms.world matrix",
+      "Go display-only matrix"
+    ],
+    "matrixTolerance": 1e-9
+  },
+  "checks": [
+    {
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-core01-normal-cache GOTMPDIR=/dev/shm/vibereal-core01-normal-tmp TMPDIR=/dev/shm/vibereal-core01-normal-tmp go test -p 1 ./internal/studio -run '^Test(WorldTransformsPreserveAffineHierarchy|TransformDocumentVersionAndDisplaySeparation|WorldTransformsMatchJavaScriptRuntimeAndDisplay)$' -count=1 -v",
+      "result": "PASS",
+      "packageElapsedSeconds": 0.02
+    },
+    {
+      "command": "GOMODCACHE=/home/agent/go/pkg/mod GOCACHE=/dev/shm/vibereal-core01-race-cache GOTMPDIR=/dev/shm/vibereal-core01-race-tmp TMPDIR=/dev/shm/vibereal-core01-race-tmp go test -race -p 1 ./internal/studio -run '^Test(WorldTransformsPreserveAffineHierarchy|TransformDocumentVersionAndDisplaySeparation|WorldTransformsMatchJavaScriptRuntimeAndDisplay)$' -count=1 -v",
+      "result": "PASS",
+      "packageElapsedSeconds": 1.032
+    },
+    {
+      "command": "node --test tests/transforms.test.cjs",
+      "result": "PASS",
+      "tests": 13,
+      "elapsedSeconds": 0.624
+    }
+  ],
+  "limitations": [
+    "This is source-level Go and JavaScript CPU validation; it does not compile or execute the macOS/Windows native viewport or GPU renderer.",
+    "Physical collision behavior on native Metal, Direct3D, or OpenGL devices still requires platform hardware acceptance."
+  ]
+}

@@ -15,7 +15,8 @@ func timelineAction(kind string) bool {
 // Tweening writes authored local transforms. Automatic poses, controllers and
 // dynamic bodies have independent ownership and cannot use this channel.
 func (o Object) tweenable() bool {
-	return slices.Contains([]string{"tree", "rock", "lamp", "platform", "gate", "entity"}, o.Type) &&
+	profile, ok := actorProfileFor(o.Type)
+	return ok && profile.CanTween &&
 		!o.controlled() && (o.Body == nil || o.Body.Kind == "static") &&
 		(o.Components == nil || o.Components.Collider == nil || o.Components.Collider.Kind == "static")
 }

@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-04",
+  "baseCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "scope": "Do not report a savegame load as successful until the fresh child has accepted the restore candidate and the host has validated its first frame.",
+  "finding": "StartLifecycle creates the host run asynchronously. The previous receipt was emitted when the stream attached, before the child validated the restore candidate; a child startup rejection could therefore produce a false loaded:true receipt.",
+  "implementation": [
+    "Bind the pending restore to the new host run ID.",
+    "For non-UI runs, emit a desktop-owner event after the first host-validated frame (including a portal frame); for UI runs, complete on the first parsed host frame.",
+    "Emit loaded:true and the success state only at that boundary. If the run ends or UI startup fails before that frame, stop the run and send a final notice with the original save request ID."
+  ],
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "scope": "First-frame success boundary, stale run event protection by run ID, correlated child startup failure, UI/non-UI frame paths.",
+    "openFindings": [],
+    "independentReview": false
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "commands": [
+      "go test ./internal/studio -run '^(TestDesktopSavegameSlotControllerSavesAndRestoresViaHost|TestSavegameRestoreStartupFailureIsRequestCorrelated)$' -count=1",
+      "gofmt on six changed Go files",
+      "git diff --check"
+    ],
+    "results": {
+      "targetedStudioTests": "PASS; 2 tests",
+      "diffCheck": "PASS"
+    },
+    "logs": {
+      "targetedStudioTests": {
+        "path": "docs/verification/savegame-load-first-frame-20261204/targeted.log",
+        "sha256": "d1454c7f4e55000bc61ae3b98c4cf9d44b7598241e08be2f534f04028e27b4d8"
+      }
+    }
+  },
+  "reviewedSourceSha256": {
+    "build/workspaces/game-ui/internal/studio/desktop_savegame_runtime.go": "1f8881c83a812df5c7854e9565ba0d2e774ac255168e93b7d34477ea9e13e7df",
+    "build/workspaces/game-ui/internal/studio/desktop_play.go": "45b2b1902cb33fa4a0411d025de9134d4142909ee078aa42681e777e1fd73b47",
+    "build/workspaces/game-ui/internal/studio/desktop_runtime.go": "7d3a9080aff4c8f7267d699121d973f9bd55c9461f8158c327aa1bffc4244b64",
+    "build/workspaces/game-ui/internal/studio/desktop.go": "48e9d29c7ddf7ca09597591309607e7ffce32dc3a08a8c09a752b65c84833181",
+    "build/workspaces/game-ui/internal/studio/desktop_game_ui_runtime.go": "636d84e4ae8fcea9fff4b25b18e19ec26120959c4598bf7f4ff218bd145fa739",
+    "build/workspaces/game-ui/internal/studio/desktop_savegame_controller_test.go": "cc08caee85be492bdabe98463940a18e8305443ab785da59769d61a92a16f5cd"
+  },
+  "limitations": [
+    "The initial controller check ran only two focused tests; the follow-up below covers the UI success boundary and malformed-frame correlated failure. Other real child startup failures remain covered by the existing non-UI startup-failure regression.",
+    "Full Go/Node/race suites and remote CI were not run; filesystem free space was 130 MiB.",
+    "macOS/Windows native builds and GUI acceptance, actual app process restart, player-scope UI, and live renderer/UI atomic replacement remain unverified or incomplete."
+  ],
+  "followUp": {
+    "scope": "Exercise the UI restore path: a valid UI acknowledgement leaves the slot load pending, the first accepted UI frame publishes the matching loaded receipt, and a malformed UI frame stops the run with a correlated final failure notice.",
+    "codeReview": {
+      "status": "PASS_LIMITED",
+      "scope": "desktop.finishRuntimeUI acknowledgement, first-frame receipt, malformed-frame stop and request correlation; one-shot receipt is asserted from its serialized state packet.",
+      "openFindings": [],
+      "independentReview": false
+    },
+    "verification": {
+      "status": "PASS_LIMITED",
+      "commands": [
+        "go test ./internal/studio -run '^TestRuntimeUIRestore(LoadReceiptWaitsForFirstAcceptedFrame|MalformedFrameSendsCorrelatedFailure)$' -count=1",
+        "go test ./internal/studio -run '^(TestDesktopSavegameSlotControllerSavesAndRestoresViaHost|TestSavegameRestoreStartupFailureIsRequestCorrelated|TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame|TestRuntimeUIRestoreMalformedFrameSendsCorrelatedFailure)$' -count=1"
+      ],
+      "result": "PASS; two UI restore tests and combined controller/UI restore regression with four tests",
+      "log": {
+        "path": "docs/verification/savegame-load-first-frame-20261204/targeted-ui.log",
+        "sha256": "02dd8568f5e63120edec582188e196a523026a299617dc000b77ee1749e47cfd"
+      }
+    },
+    "reviewedSourceSha256": {
+      "build/workspaces/game-ui/internal/studio/desktop_game_ui_runtime_test.go": "df6837ed839498b6bdbbd54ca12d8d40c2c45ca515ccffd7c9dda0a213630397"
+    },
+    "limitations": [
+      "The UI malformed-frame path is tested, but actual UI child-start failure and native renderer acknowledgement are not covered by these tests.",
+      "Full regression and remote CI remain unrun; workspace free space is 3.7 GiB after removing the inactive Go build cache and running the focused tests.",
+      "macOS/Windows native builds and GUI acceptance, actual app process restart, player-scope UI, and live renderer/UI atomic replacement remain unverified or incomplete."
+    ]
+  }
+}

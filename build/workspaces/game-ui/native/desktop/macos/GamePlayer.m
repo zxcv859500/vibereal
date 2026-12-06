@@ -5,16 +5,20 @@
 #import "WorkspaceChrome.h"
 #import "GraphicsRecovery.h"
 #import "GamePlayerIcon.h"
+#import "SavegameSlotsEditor.h"
 
 @implementation GamePlayer {
     NSWindow *_window, *_licensesWindow;
     HostBridge *_host;
+    VRSavegameSlotsEditor *_savegameSlotsEditor;
     VRViewport *_viewport;
     VRGraphicsRecovery *_graphicsRecovery;
     NSTextField *_title, *_level, *_score, *_status, *_controls;
     VRActionButton *_pause;
     NSString *_backend, *_activeLevel, *_message;
-    NSDictionary *_scene, *_displayScene;
+    NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
+    NSNumber *_savegameFrameAckResourceRevision;
+    NSDictionary *_scene, *_displayScene, *_savegameSlotsState;
     BOOL _running, _manualPaused, _inactive, _smoke, _pixels, _frame, _finishing, _connectionFailed, _terminating, _recoveryHostReady;
 }
 - (instancetype)initWithBackend:(NSString *)backend {
@@ -25,7 +29,6 @@
     }
     return self;
 }
-- (BOOL)validateMenuItem:(NSMenuItem *)item {return !_connectionFailed && !_terminating;}
 - (void)menus {
     NSMenu *main = [NSMenu new];
     NSApp.mainMenu = main;
@@ -37,11 +40,20 @@
     licenses.target = self;
     NSMenuItem *game = [main addItemWithTitle:@"플레이" action:nil keyEquivalent:@""];
     game.submenu = [[NSMenu alloc] initWithTitle:@"플레이"];
-    for (NSArray *entry in @[@[@"다시 시작", @"restart:", @"r"], @[@"일시 정지 / 계속", @"pause:", @"p"],
-                             @[@"전체 화면", @"fullscreen:", @"f"]]) {
+    for (NSArray *entry in @[@[@"새 게임", @"newGame:", @""], @[@"세이브 슬롯…", @"showSavegameSlots:", @""],
+                             @[@"메뉴로 돌아가기", @"stopGame:", @""], @[@"다시 시작", @"restart:", @"r"],
+                             @[@"일시 정지 / 계속", @"pause:", @"p"], @[@"전체 화면", @"fullscreen:", @"f"]]) {
         NSMenuItem *item = [game.submenu addItemWithTitle:entry[0] action:NSSelectorFromString(entry[1]) keyEquivalent:entry[2]];
         item.target = self;
     }
+}
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+    if (_connectionFailed || _terminating) return NO;
+    if (item.action == @selector(newGame:)) return !_running && !_savegameSlotsEditor;
+    if (item.action == @selector(showSavegameSlots:))
+        return _savegameSlotsEditor != nil || [_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue];
+    if (item.action == @selector(stopGame:)) return _running;
+    return YES;
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     [self menus];
@@ -121,6 +133,7 @@
     };
     _viewport.runtimeUISend=^(NSDictionary *packet){GamePlayer *player=weak;if(player&&!player->_connectionFailed&&!player->_terminating)[player->_host send:packet];};
     _viewport.runtimeUIPresented=^(NSDictionary *frame){GamePlayer *player=weak;if(!player||!player->_running)return;
+        [player acknowledgeSavegameFrameIfNeeded:frame];
         player->_viewport.alphaValue=1;player->_score.hidden=YES;player->_message=[frame[@"ui"][@"failure"] isKindOfClass:NSString.class]?frame[@"ui"][@"failure"]:@"";[player showStatus];
     };
     if(_smoke)_viewport.runtimeUIProbe=^(BOOL passed,NSDictionary *frame){
@@ -217,6 +230,28 @@
     BOOL frozen = paused || (!_viewport.hasRuntimeUI&&_manualPaused) || _inactive;
     [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"paused":@(frozen)}];
 }
+- (void)newGame:(id)sender { if (!_running && !_connectionFailed && !_terminating) [_host send:@{@"type":@"newGame"}]; }
+- (void)stopGame:(id)sender {
+    if (!_running || _connectionFailed || _terminating) return;
+    _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
+    [_host send:@{@"type":@"stop"}];
+}
+- (void)showSavegameSlots:(id)sender {
+    if (_savegameSlotsEditor) { [_savegameSlotsEditor showWindow:nil]; return; }
+    if (![_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue]) return;
+    __weak GamePlayer *weak=self;
+    VRSavegameSlotsEditor *editor=[[VRSavegameSlotsEditor alloc] initWithState:_savegameSlotsState];
+    editor.sendCommand=^NSString *(NSDictionary *command){GamePlayer *player=weak;if(!player||player->_connectionFailed||player->_terminating)return @"게임 호스트 연결이 없습니다.";[player->_host send:command];return nil;};
+    editor.closed=^{GamePlayer *player=weak;if(player)player->_savegameSlotsEditor=nil;};
+    _savegameSlotsEditor=editor;[editor showWindow:nil];[editor start];
+}
+- (void)acknowledgeSavegameFrameIfNeeded:(NSDictionary *)frame {
+    if (!_savegameFrameAckRequestID.length || ![_savegameFrameAckVisitEpoch isEqual:frame[@"visitEpoch"]] ||
+        ![_savegameFrameAckResourceRevision isEqual:frame[@"resourceRevision"]]) return;
+    [_host send:@{@"type":@"runtimeFrameAccepted", @"saveRequestId":_savegameFrameAckRequestID,
+                  @"visitEpoch":_savegameFrameAckVisitEpoch, @"resourceRevision":_savegameFrameAckResourceRevision}];
+    _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
+}
 - (void)pause:(id)sender {
     if (!_running) return;
     if(_viewport.hasRuntimeUI){[_viewport runtimeUIIntent:[_viewport.runtimeUIPhase isEqual:@"paused"]?@"resume":@"pause"];return;}
@@ -274,6 +309,7 @@
     if(_connectionFailed || _terminating)return;
     NSString *type = packet[@"type"];
     if([type isEqual:@"connectionError"]) {
+        if (_savegameSlotsEditor) [_savegameSlotsEditor receive:packet];
         _connectionFailed=YES;_running=NO;_pause.enabled=NO;
         [_graphicsRecovery close];
         [_viewport closeRuntime];
@@ -286,7 +322,9 @@
         VRShowConnectionFailure(_window,message);
         return;
     }
+    if (_savegameSlotsEditor) [_savegameSlotsEditor receive:packet];
     if ([type isEqual:@"runtimePrepare"]) {
+        _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
         __weak GamePlayer *weak = self;
         [_viewport prepareRuntime:packet completion:^(BOOL ok, NSString *message) {
             GamePlayer *player = weak;
@@ -302,11 +340,13 @@
     }
     if([type isEqual:@"runtimeUIAck"]){NSString *error=nil;if(![_viewport runtimeUIAck:packet error:&error])[_host rejectMessage:error];else [self showStatus];return;}
     if ([type isEqual:@"runtimeCancel"]) {
+        _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
         NSString *error = nil;
         if (![_viewport cancelRuntime:packet error:&error]) [_host rejectMessage:error];
         return;
     }
     if ([type isEqual:@"state"]) {
+        _savegameSlotsState=packet;
         NSDictionary *scene = packet[@"scene"];
         _scene = scene;
         _displayScene = scene;
@@ -360,16 +400,22 @@
     }
     if ([type isEqual:@"frame"] && _running && !_graphicsRecovery.faulted) {
         NSDictionary *frame = packet[@"frame"], *status = frame[@"status"];
+        NSString *saveRequestID=packet[@"saveRequestId"];
+        if([saveRequestID isKindOfClass:NSString.class]&&saveRequestID.length&&[frame[@"visitEpoch"] isKindOfClass:NSString.class]&&[frame[@"resourceRevision"] isKindOfClass:NSNumber.class]){
+            _savegameFrameAckRequestID=saveRequestID;_savegameFrameAckVisitEpoch=frame[@"visitEpoch"];_savegameFrameAckResourceRevision=frame[@"resourceRevision"];
+        }
         BOOL runtime = _viewport.hasRuntimeCatalog || frame[@"visitEpoch"] || frame[@"registry"];
         if (runtime) {
             NSString *error = nil;
             NSInteger applied = [_viewport applyRuntimeFrame:frame error:&error];
             if (applied < 0) {
+                _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
                 NSDictionary *token = _viewport.runtimeToken;
                 [_viewport invalidateRuntime];
                 [_host runtimePreparedFor:token ok:NO message:error];
             }
             if (applied <= 0) return;
+            if (!_viewport.hasRuntimeUI) [self acknowledgeSavegameFrameIfNeeded:frame];
             [self armRuntimeSmokeProbe];
         } else [_viewport applyFrame:frame];
         _viewport.alphaValue = 1;
@@ -413,6 +459,7 @@
 }
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
     if(_connectionFailed || _smoke)return NSTerminateNow;
+    if(_savegameSlotsEditor){[_savegameSlotsEditor.window performClose:nil];if(_savegameSlotsEditor)return NSTerminateCancel;}
     if(!_terminating) {
         _terminating=YES;_finishing=YES;
         [_graphicsRecovery close];

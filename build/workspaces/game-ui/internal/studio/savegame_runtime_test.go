@@ -443,7 +443,7 @@ func TestSavegameRuntimeStrictRawAndAdmissionBoundary(t *testing.T) {
 	p := uiCompileProject(t)
 	p.Identity = saveIdentityFixture(t)
 	got := savegameRuntimeForTest(t, p, "a")
-	if got.Project.checkSavegameRuntime() == nil || got.Project.checkGameUIRuntime() == nil || got.Project.projectSaveState()["runtimeSupported"] != false {
+	if got.Project.checkSavegameRuntime() != nil || got.Project.checkGameUIRuntime() == nil || got.Project.checkSavegameTemplateRuntime() == nil || got.Project.projectSaveState()["runtimeSupported"] != false {
 		t.Fatal("metadata preparation granted runtime admission")
 	}
 	raw := contentProjectBytes(t, authoringProject())

@@ -62,8 +62,8 @@ func (p *GameProject) unmarshalReleaseFile(data []byte) error {
 		return err
 	}
 	var version int
-	if json.Unmarshal(props["version"], &version) != nil || version < 3 || version > gameUIProjectVersion {
-		return errors.New("출시 설정 파일에는 형식 3~13의 내부 프로젝트가 필요합니다. 중첩 파일은 지원하지 않습니다.")
+	if json.Unmarshal(props["version"], &version) != nil || !validStoredGameProjectCoreVersion(version) {
+		return errors.New("출시 설정 파일에는 지원되는 내부 프로젝트 형식이 필요합니다. 중첩 파일은 지원하지 않습니다.")
 	}
 	var next GameProject
 	if err := json.Unmarshal(file.Project, &next); err != nil {

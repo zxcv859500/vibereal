@@ -1,0 +1,88 @@
+{
+  "milestone": "CORE-02B generic gameplay role component",
+  "date_utc": "2026-12-06",
+  "checkout": {
+    "head": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "worktree": "dirty; existing edits preserved"
+  },
+  "environment": {
+    "os": "Linux",
+    "arch": "x86_64"
+  },
+  "scope": "Closed components.gameplay.role contract, project format 17; allowed roles collectible, hazard, exit; portal requires exit role; generic entities reuse the existing runtime mode paths.",
+  "source_sha256": {
+    "build/workspaces/game-ui/docs/DESIGN.ko.md": "5768af754ce31fb6ae7ea274805f3e2fc3e9d5a283a409e6266ec92d1be12a23",
+    "build/workspaces/game-ui/internal/studio/ai.go": "fdaa8ae145a51994350dd3529a734a9d0d06441ac03ae29fad86394055d54681",
+    "build/workspaces/game-ui/internal/studio/behavior.go": "0ac1df66b955b88d124dc60fefa4885490fe020e7acf0ba08caf4031e903dbb1",
+    "build/workspaces/game-ui/internal/studio/behavior_ai.go": "66e62dd903282f4f00eac66b38abce0c02afa58792c3fb5d7926998c09d6be7a",
+    "build/workspaces/game-ui/internal/studio/behavior_catalog.go": "a4870bf35061580ad98658777758cf9c0e47f0a28065ca590294147ae3f6f3d9",
+    "build/workspaces/game-ui/internal/studio/behavior_test.go": "412d57297366b899f88eb3a0a66912368852cc7e0e86af610ff5b56a2f6079e8",
+    "build/workspaces/game-ui/internal/studio/gameplay_roles_test.go": "b690fa3b30b4678ebc8694c772ff4d111fd261852fc525fc135720c032a9927a",
+    "build/workspaces/game-ui/internal/studio/levels.go": "5a880590e17aeca42f309b24ef68dbb5eedd6879c5cc60cecd48ce39e0414bc8",
+    "build/workspaces/game-ui/internal/studio/prefab_resolve.go": "ee59a1f3a3b47dda4098b4d92e2fc8cf8298b618ae46d2139eccccbcee8bca01",
+    "build/workspaces/game-ui/internal/studio/transforms.go": "fc9de3daf305b7ed23d944e5f69a9da460237ce40b50b0abcf5fa3bdb3231633",
+    "build/workspaces/game-ui/web/commands.js": "28f23d1796f6cc63625782a1a9cff5281c8d866e9655bbd64e722114e3ca3435",
+    "build/workspaces/game-ui/web/editor.js": "7fc5bb595e2af82ebba626f93c6e387448838c7da748d7ef9f861d1aaf655cd9",
+    "build/workspaces/game-ui/web/engine.js": "032ebd6421fe1e5c9922d5326e35889359e74bef1ae305198fbb3d48d33bef13",
+    "build/workspaces/game-ui/web/render/art.js": "42e1206e31d3ab36e855b2e371769a9b549287fa96d564407e1ce6429b2e01ba",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "6fb9af7faeb4ac5fc0cc48a72cc6f7c4e0cba597d68c90ef21093b0d6e28f9b3",
+    "build/workspaces/game-ui/web/runtime/levels.js": "6ac6341a4eaacdb0743d01262d75f0f62581b6462a6099a570dd40810b0eea3b",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "503385ebda275a0972c29e65bb320d4c51bd9281aadd6f0ce523dd808d3ce531",
+    "build/workspaces/game-ui/web/runtime/simulation_lifecycle.js": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
+    "build/workspaces/game-ui/web/scene/components.js": "9cdda6f5f92c32f6d57e0e096318c5d897ff9e17787d1933a7a980de9132d941",
+    "build/workspaces/game-ui/web/scene/format.js": "7b8af579e12981a726e653a2162dd1bb23166953ed7ce3ef282090f4126a37c6",
+    "build/workspaces/game-ui/web/scene/runtime_programs.js": "50f267cb88185fa1068693ba8d6de9bb667c2d46ae18a98acae1a3f6c32ed8b4",
+    "build/workspaces/game-ui/tests/gameplay-roles.test.cjs": "4e7d009c38543e44eecc64cd888a775f5d5d8cb421ce12e4bd8c87965bed3451",
+    "build/workspaces/game-ui/native/desktop/macos/ComponentEditor.m": "d0c4d878cba6c508d5897acf6b206df1117936000d6323dfd0e5356bda331a40",
+    "build/workspaces/game-ui/native/desktop/macos/ComponentTypesEditor.h": "8acd25dca0a95c834bc2a3ffcd55e361ef5a366b013cb3ac7158af4289c6dac8",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_editor.cpp": "d37afde43477f19344b509906a6da9570eefd86657601eb2e57c0c8e876d1d6e"
+  },
+  "verification": [
+    {
+      "command": "cd build/workspaces/game-ui && npm test",
+      "result": "PASS, 521/521 Node tests",
+      "note": "Run after gameplay behavior integration; later changes were Go-only AI schema and edit-cap validation."
+    },
+    {
+      "command": "cd build/workspaces/game-ui && node --test tests/gameplay-roles.test.cjs",
+      "result": "PASS, 4/4 tests"
+    },
+    {
+      "command": "cd build/workspaces/game-ui && go test ./internal/studio -run 'TestGameplayRole|TestGameplayRoles|TestComponentTypesHaveConstrainedAIEditPath|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestComponentTypeDefinitions|TestUserComponentTypesPersistInProjectAndPrefabInstances|TestPrefabPortal|TestPortal' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "cd build/workspaces/game-ui && go test -race ./internal/studio -run 'TestGameplayRole|TestGameplayRoles|TestComponentTypesHaveConstrainedAIEditPath|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestComponentTypeDefinitions|TestUserComponentTypesPersistInProjectAndPrefabInstances|TestPrefabPortal|TestPortal' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "cd build/workspaces/game-ui && go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check changed JavaScript files; git diff --check",
+      "result": "PASS; all changed .js/.cjs files parsed; git diff --check passed"
+    },
+    {
+      "command": "cd build/workspaces/game-ui && npm test",
+      "result": "PASS, 521/521 Node tests; rerun during CORE-02B evidence closeout on 2026-12-06",
+      "durationSeconds": 9.361
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameplayRole|TestGameplayRoles|TestGameplayExitPortalWorksInProjectsAndPrefabDefinitions|TestComponentTypesHaveConstrainedAIEditPath|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestComponentTypeDefinitions|TestUserComponentTypesPersistInProjectAndPrefabInstances|TestPrefabPortal|TestPortal' -count=1",
+      "result": "PASS, 0.906s; includes generic exit cross-level/prefab portal case after fixture declared its portal input and spawn binding"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestGameplayRole|TestGameplayRoles|TestGameplayExitPortalWorksInProjectsAndPrefabDefinitions|TestComponentTypesHaveConstrainedAIEditPath|TestComponentCatalogDefaultsAreAcceptedByRuntime|TestComponentTypeDefinitions|TestUserComponentTypesPersistInProjectAndPrefabInstances|TestPrefabPortal|TestPortal' -count=1",
+      "result": "PASS, 7.903s"
+    }
+  ],
+  "limits": [
+    "No Xcode/AppKit build or macOS GUI acceptance in this Linux environment.",
+    "No LLVM-MinGW/Win32 build or Windows GUI acceptance in this Linux environment.",
+    "No native GPU/device acceptance and no live AI provider call (credentials unavailable).",
+    "The source changes for native editors were inspected/connected but are not a platform build result.",
+    "The full quota-free 29-command QA runner has not yet been rerun after the repository-root harness fix; do not treat it as passed.",
+    "CORE-02A full actor profiles and explicit conversion, CORE-02C versioned mode presets, and full QA runner closeout remain open."
+  ]
+}

@@ -1,0 +1,83 @@
+package studioapp
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"vibereal.studio/editor/internal/gameidentity"
+)
+
+// Packaged players use a runtime envelope so authored save settings travel
+// with the game without making editor save files executable.
+const gameRuntimeFileVersion = 16
+const gameRuntimeProtocolVersion = 1
+
+type gameRuntimeFile struct {
+	Version        int                    `json:"version"`
+	RuntimeVersion int                    `json:"runtimeVersion"`
+	Project        json.RawMessage        `json:"project"`
+	Identity       *gameidentity.Settings `json:"identity"`
+}
+
+func marshalGameRuntimeProject(project GameProject) ([]byte, error) {
+	if project.Identity == nil {
+		return nil, errors.New("게임 실행 데이터에는 게임 식별 정보가 필요합니다.")
+	}
+	if err := project.validate(); err != nil {
+		return nil, err
+	}
+	if !validStoredGameProjectCoreVersion(project.Version) {
+		return nil, errors.New("게임 실행 데이터의 프로젝트 형식을 확인하세요.")
+	}
+	core, err := project.marshalProjectCore()
+	if err != nil {
+		return nil, err
+	}
+	data, err := json.Marshal(gameRuntimeFile{
+		Version: gameRuntimeFileVersion, RuntimeVersion: gameRuntimeProtocolVersion,
+		Project: core, Identity: gameidentity.CloneSettings(project.Identity),
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > maxGameFileBytes {
+		return nil, errors.New("게임 실행 데이터는 32 MiB까지 지원합니다.")
+	}
+	return data, nil
+}
+
+func unmarshalGameRuntimeProject(data []byte) (GameProject, error) {
+	var project GameProject
+	if len(data) > maxGameFileBytes {
+		return project, errors.New("게임 실행 데이터는 32 MiB까지 지원합니다.")
+	}
+	if err := validateGameUIUnicode(data); err != nil {
+		return project, fmt.Errorf("게임 실행 데이터의 문자열을 확인하세요: %w", err)
+	}
+	var file gameRuntimeFile
+	if err := decodeRequired(data, &file, "version", "runtimeVersion", "project", "identity"); err != nil {
+		return project, err
+	}
+	if file.Version != gameRuntimeFileVersion || file.RuntimeVersion != gameRuntimeProtocolVersion {
+		return project, errors.New("게임 실행 데이터 형식 또는 저장 런타임 버전이 지원되지 않습니다.")
+	}
+	if err := rejectNullFields(data, "project"); err != nil {
+		return project, err
+	}
+	var core struct {
+		Version int `json:"version"`
+	}
+	if err := json.Unmarshal(file.Project, &core); err != nil || !validStoredGameProjectCoreVersion(core.Version) {
+		return project, errors.New("게임 실행 데이터의 프로젝트 형식을 확인하세요.")
+	}
+	project, err := parseProject(file.Project)
+	if err != nil {
+		return GameProject{}, err
+	}
+	project.Identity = gameidentity.CloneSettings(file.Identity)
+	if err := project.validate(); err != nil {
+		return GameProject{}, err
+	}
+	return project, nil
+}

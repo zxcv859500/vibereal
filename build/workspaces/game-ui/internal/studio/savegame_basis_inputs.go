@@ -83,11 +83,12 @@ type savegameBindingProgramInput struct {
 }
 
 type savegameVariableDeclarationInput struct {
-	ID      string   `json:"id"`
-	Scope   string   `json:"scope"`
-	Type    string   `json:"type"`
-	Owner   string   `json:"owner,omitempty"`
-	Options []string `json:"options,omitempty"`
+	ID         string               `json:"id"`
+	Scope      string               `json:"scope"`
+	Type       string               `json:"type"`
+	TypeSchema *LogicTypeDescriptor `json:"typeSchema,omitempty"`
+	Owner      string               `json:"owner,omitempty"`
+	Options    []string             `json:"options,omitempty"`
 }
 
 type savegamePrivateInputs struct {
@@ -129,7 +130,14 @@ func compileSavegameBasisInputs(raw json.RawMessage, levelID string) (*savegameB
 	if err != nil {
 		return nil, err
 	}
-	if prepared.LevelID != levelID || !prepared.Origins.matchesRuntime(prepared) {
+	return compileSavegameBasisInputsFromRuntime(prepared)
+}
+
+func compileSavegameBasisInputsFromRuntime(prepared *savegameRuntime) (*savegameBasisInputs, error) {
+	if prepared == nil {
+		return nil, errors.New("선택 레벨의 컴파일 기준 자료가 필요합니다.")
+	}
+	if prepared.LevelID == "" || !prepared.Origins.matchesRuntime(prepared) {
 		return nil, errors.New("선택 레벨의 새 컴파일 출처가 일치하지 않습니다.")
 	}
 	compiled := prepared.Compiled
@@ -140,9 +148,9 @@ func compileSavegameBasisInputs(raw json.RawMessage, levelID string) (*savegameB
 	if envelope.Version != 2 && envelope.Version != 3 {
 		return nil, errSavegameRuntimeOriginsUnsupported
 	}
-	identity := savegameIdentityLevelInput{LevelID: levelID, CatalogHash: prepared.Origins.CatalogHash,
+	identity := savegameIdentityLevelInput{LevelID: prepared.LevelID, CatalogHash: prepared.Origins.CatalogHash,
 		Prototypes: []savegameIdentityPrototypeInput{}, Seeds: []enginewire.ActorRegistrySeed{}, Programs: []savegameIdentityProgramInput{}}
-	declarations := savegameBindingLevelInput{LevelID: levelID, CatalogHash: prepared.Origins.CatalogHash, Programs: []savegameBindingProgramInput{}}
+	declarations := savegameBindingLevelInput{LevelID: prepared.LevelID, CatalogHash: prepared.Origins.CatalogHash, Programs: []savegameBindingProgramInput{}}
 	if len(compiled.Prototypes) > enginewire.ActorRegistryMaxPrototypes || len(compiled.Scene.Objects) > enginewire.ActorRegistryMaxActors || len(envelope.Programs) > maxPrefabDefinitions {
 		return nil, errors.New("출처 기준 자료의 원본/액터/프로그램 개수 한도를 초과했습니다.")
 	}
@@ -164,7 +172,7 @@ func compileSavegameBasisInputs(raw json.RawMessage, levelID string) (*savegameB
 	}
 	world, signalCount, err := projectSavegameBindingContext(envelope.Logic, seeds, nil)
 	if err != nil {
-		return nil, fmt.Errorf("레벨 %s world 선언: %w", levelID, err)
+		return nil, fmt.Errorf("레벨 %s world 선언: %w", prepared.LevelID, err)
 	}
 	declarations.World = world
 	programIDs := map[string]bool{}
@@ -212,6 +220,79 @@ func compileSavegameBasisInputs(raw json.RawMessage, levelID string) (*savegameB
 		}
 		if len(encoded) > savegameBasisInputMaxBytes {
 			return nil, errors.New("identity/선언 기준 자료는 각각 compact JSON 32 MiB까지입니다.")
+		}
+	}
+	return result, nil
+}
+
+// compileSavegameWorldBasisInputs builds source-derived identity and declaration
+// bases for the ordered levels referenced by one whole-world checkpoint. The
+// caller puts the active level first, followed by visited levels. This is input
+// for a private candidate preparation path, not a save format or restore grant.
+func compileSavegameWorldBasisInputs(raw json.RawMessage, levelIDs []string) (*savegameBasisInputs, error) {
+	if len(levelIDs) == 0 || len(levelIDs) > 256 {
+		return nil, errors.New("전체 세계 기준 자료는 1~256개 레벨이 필요합니다.")
+	}
+	if len(raw) > maxGameFileBytes {
+		return nil, errors.New("체크포인트 출처 입력은 전체 프로젝트 파일 32 MiB까지 지원합니다.")
+	}
+	seen := make(map[string]bool, len(levelIDs))
+	result := &savegameBasisInputs{
+		Version:      1,
+		Identity:     savegameIdentityBasisInput{Levels: make([]savegameIdentityLevelInput, 0, len(levelIDs))},
+		Declarations: savegameBindingBasisInput{Version: 1, Levels: make([]savegameBindingLevelInput, 0, len(levelIDs))},
+	}
+	owned := slices.Clone(raw)
+	contentHash, err := savegameContentHash(owned)
+	if err != nil {
+		return nil, err
+	}
+	project, err := parseProject(owned)
+	if err != nil {
+		return nil, err
+	}
+	_, resolved, err := project.resolvePrefabProject()
+	if err != nil {
+		return nil, err
+	}
+	for _, levelID := range levelIDs {
+		if !enginewire.ValidID(levelID) || seen[levelID] {
+			return nil, errors.New("전체 세계 기준 자료의 레벨 ID가 잘못되었거나 중복되었습니다.")
+		}
+		seen[levelID] = true
+		view, exists := resolved[levelID]
+		if !exists {
+			return nil, fmt.Errorf("레벨 %s의 원본 기준 자료를 준비하지 못했습니다: 선택 레벨이 없습니다.", levelID)
+		}
+		prepared, err := compileSavegameRuntimeFromResolved(project, contentHash, levelID, view)
+		if err != nil {
+			return nil, fmt.Errorf("레벨 %s의 원본 기준 자료를 준비하지 못했습니다: %w", levelID, err)
+		}
+		basis, err := compileSavegameBasisInputsFromRuntime(prepared)
+		if err != nil {
+			return nil, fmt.Errorf("레벨 %s의 원본 기준 자료를 준비하지 못했습니다: %w", levelID, err)
+		}
+		if result.Identity.ContentHash == "" {
+			result.Identity.ContentHash = basis.Identity.ContentHash
+			result.Declarations.ContentHash = basis.Declarations.ContentHash
+		} else if basis.Identity.ContentHash != result.Identity.ContentHash || basis.Declarations.ContentHash != result.Identity.ContentHash {
+			return nil, errors.New("전체 세계 기준 자료의 원본 콘텐츠 지문이 일치하지 않습니다.")
+		}
+		if len(basis.Identity.Levels) != 1 || len(basis.Declarations.Levels) != 1 ||
+			basis.Identity.Levels[0].LevelID != levelID || basis.Declarations.Levels[0].LevelID != levelID ||
+			basis.Identity.Levels[0].CatalogHash != basis.Declarations.Levels[0].CatalogHash {
+			return nil, errors.New("전체 세계 기준 자료의 identity/선언 레벨 대응이 다릅니다.")
+		}
+		result.Identity.Levels = append(result.Identity.Levels, basis.Identity.Levels[0])
+		result.Declarations.Levels = append(result.Declarations.Levels, basis.Declarations.Levels[0])
+	}
+	for _, value := range []any{result.Identity, result.Declarations} {
+		encoded, err := enginewire.PayloadJSON(value)
+		if err != nil {
+			return nil, err
+		}
+		if len(encoded) > savegameBasisInputMaxBytes {
+			return nil, errors.New("전체 identity/선언 기준 자료는 각각 compact JSON 32 MiB까지입니다.")
 		}
 	}
 	return result, nil
@@ -279,8 +360,18 @@ func projectSavegameBindingContext(raw json.RawMessage, owners map[string]bool, 
 	}
 	keys := map[string]bool{}
 	for _, variable := range source.Variables {
-		if !idPattern.MatchString(variable.ID) || !slices.Contains([]string{"game", "level", "entity"}, variable.Scope) || !slices.Contains([]string{"boolean", "number", "string", "actor"}, variable.Type) || inputs != nil && variable.Scope == "game" || variable.Scope == "entity" && !owners[variable.Owner] {
+		if !idPattern.MatchString(variable.ID) || !slices.Contains([]string{"game", "level", "entity"}, variable.Scope) || !(slices.Contains([]string{"boolean", "number", "string", "actor"}, variable.Type) || logicCompositeType(variable.Type) && variable.TypeSchema != nil && variable.TypeSchema.Root.Kind == variable.Type) || inputs != nil && variable.Scope == "game" || variable.Scope == "entity" && !owners[variable.Owner] {
 			return result, 0, errors.New("변수 선언 ID/범위/타입/소유자를 확인하세요.")
+		}
+		if variable.TypeSchema != nil {
+			if !logicCompositeType(variable.Type) || variable.TypeSchema.Root.Kind != variable.Type {
+				return result, 0, errors.New("복합 변수 typeSchema를 확인하세요.")
+			}
+			if err := variable.TypeSchema.Validate(); err != nil {
+				return result, 0, err
+			}
+		} else if logicCompositeType(variable.Type) {
+			return result, 0, errors.New("복합 변수에는 typeSchema가 필요합니다.")
 		}
 		if keys[variable.key()] {
 			return result, 0, errors.New("변수 선언 키가 중복되었습니다.")
@@ -290,7 +381,7 @@ func projectSavegameBindingContext(raw json.RawMessage, owners map[string]bool, 
 		if err != nil {
 			return result, 0, err
 		}
-		result.Variables = append(result.Variables, savegameVariableDeclarationInput{variable.ID, variable.Scope, variable.Type, variable.Owner, options})
+		result.Variables = append(result.Variables, savegameVariableDeclarationInput{variable.ID, variable.Scope, variable.Type, variable.TypeSchema, variable.Owner, options})
 	}
 	effective := map[string]bool{}
 	for _, signal := range source.Signals {

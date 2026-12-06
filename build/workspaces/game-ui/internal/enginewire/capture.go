@@ -8,16 +8,25 @@ import (
 )
 
 const (
-	CaptureVersion            = 1
-	CapturePurpose            = "visit-history-v1"
-	MaxGenerationHistoryBytes = 4 << 20
-	MaxCaptureEnvelopeBytes   = 4 << 10
-	MaxCaptureMessageBytes    = 512
+	CaptureVersion             = 1
+	CapturePurpose             = "visit-history-v1"
+	WorldCheckpointPurpose     = "world-checkpoint-v1"
+	MaxGenerationHistoryBytes  = 4 << 20
+	MaxCheckpointIdentityBytes = 4 << 20
+	MaxWorldCheckpointBytes    = 16 << 20
+	MaxCaptureEnvelopeBytes    = 4 << 10
+	MaxCaptureMessageBytes     = 512
 	// Packet/read limits include the terminating LF, as do existing pipe limits.
-	MaxCapturePacketBytes       = MaxGenerationHistoryBytes + MaxCaptureEnvelopeBytes
-	MaxRuntimePacketBytes       = MaxCapturePacketBytes
-	GenerationHistoryFieldBytes = 21 // ,"generationHistory": in a nonempty lifecycle object
-	MaxStartWithHistoryBytes    = MaxStartBytes + MaxGenerationHistoryBytes + GenerationHistoryFieldBytes
+	MaxCapturePacketBytes         = MaxGenerationHistoryBytes + MaxCaptureEnvelopeBytes
+	MaxWorldCheckpointPacketBytes = 2*MaxWorldCheckpointBytes + MaxCaptureEnvelopeBytes
+	MaxCaptureInputBytes          = MaxCheckpointIdentityBytes + MaxCaptureEnvelopeBytes
+	MaxRuntimePacketBytes         = MaxWorldCheckpointPacketBytes
+	GenerationHistoryFieldBytes   = 21 // ,"generationHistory": in a nonempty lifecycle object
+	MaxCheckpointBasisFieldBytes  = 256
+	MaxStartWithHistoryBytes      = MaxStartBytes + MaxGenerationHistoryBytes + GenerationHistoryFieldBytes + MaxCheckpointBasisFieldBytes
+	MaxRestoreCandidateBytes      = 64 << 20
+	RestoreCandidateFieldBytes    = 20 // ,"restoreCandidate": in a nonempty start object
+	MaxStartWithRestoreBytes      = MaxStartWithHistoryBytes + MaxRestoreCandidateBytes + RestoreCandidateFieldBytes
 )
 
 type CaptureBoundary struct {
@@ -30,10 +39,11 @@ type CaptureBoundary struct {
 }
 
 type CaptureRequest struct {
-	RequestID     string          `json:"requestId"`
-	Purpose       string          `json:"purpose"`
-	AfterInputSeq int64           `json:"afterInputSeq"`
-	Boundary      CaptureBoundary `json:"boundary"`
+	RequestID      string          `json:"requestId"`
+	Purpose        string          `json:"purpose"`
+	AfterInputSeq  int64           `json:"afterInputSeq"`
+	Boundary       CaptureBoundary `json:"boundary"`
+	IdentityLevels json.RawMessage `json:"identityLevels,omitempty"`
 }
 
 type CaptureInput struct {
@@ -43,7 +53,8 @@ type CaptureInput struct {
 }
 
 type CapturePayload struct {
-	History json.RawMessage `json:"history"`
+	History    json.RawMessage `json:"history,omitempty"`
+	Checkpoint string          `json:"checkpoint,omitempty"`
 }
 
 type CaptureResult struct {
@@ -58,7 +69,7 @@ type CaptureResult struct {
 }
 
 func captureError() error {
-	return errors.New("방문 이력 캡처의 형식·경계·한도를 확인하세요.")
+	return errors.New("캡처 요청의 형식·경계·한도를 확인하세요.")
 }
 
 func parseCaptureBoundary(raw json.RawMessage) (CaptureBoundary, error) {
@@ -89,14 +100,14 @@ func parseCaptureBoundary(raw json.RawMessage) (CaptureBoundary, error) {
 
 func ParseCaptureInput(raw []byte) (CaptureRequest, error) {
 	var input CaptureInput
-	if len(raw) > MaxInputBytes {
+	if len(raw) > MaxCaptureInputBytes-1 {
 		return input.Request, captureError()
 	}
 	f, err := Object(raw, "version type request", "version type request")
 	if err != nil {
 		return input.Request, err
 	}
-	r, err := Object(f["request"], "requestId purpose afterInputSeq boundary", "requestId purpose afterInputSeq boundary")
+	r, err := Object(f["request"], "requestId purpose afterInputSeq boundary identityLevels", "requestId purpose afterInputSeq boundary")
 	if err != nil {
 		return input.Request, err
 	}
@@ -109,15 +120,30 @@ func ParseCaptureInput(raw []byte) (CaptureRequest, error) {
 	if _, err := parseCaptureBoundary(r["boundary"]); err != nil {
 		return input.Request, err
 	}
-	if json.Unmarshal(raw, &input) != nil || input.Version != Version || input.Type != "capture" || input.Request.Purpose != CapturePurpose {
+	if json.Unmarshal(raw, &input) != nil || input.Version != Version || input.Type != "capture" ||
+		(input.Request.Purpose != CapturePurpose && input.Request.Purpose != WorldCheckpointPurpose) {
 		return CaptureRequest{}, captureError()
+	}
+	if input.Request.Purpose == WorldCheckpointPurpose {
+		if r["identityLevels"] == nil || len(r["identityLevels"]) > MaxCheckpointIdentityBytes {
+			return CaptureRequest{}, captureError()
+		}
+		var levels []json.RawMessage
+		if json.Unmarshal(r["identityLevels"], &levels) != nil || levels == nil || len(levels) > 255 {
+			return CaptureRequest{}, captureError()
+		}
+		input.Request.IdentityLevels = bytes.Clone(r["identityLevels"])
+	} else {
+		if r["identityLevels"] != nil || len(raw) > MaxInputBytes {
+			return CaptureRequest{}, captureError()
+		}
 	}
 	return input.Request, nil
 }
 
 func ParseCaptureResult(raw json.RawMessage) (CaptureResult, error) {
 	var result CaptureResult
-	if len(raw) > MaxCapturePacketBytes-1 {
+	if len(raw) > MaxWorldCheckpointPacketBytes-1 {
 		return result, captureError()
 	}
 	f, err := Object(raw, "requestId purpose processedInputSeq boundary status payload code message", "requestId purpose processedInputSeq boundary status")
@@ -133,7 +159,7 @@ func ParseCaptureResult(raw json.RawMessage) (CaptureResult, error) {
 	if _, err := parseCaptureBoundary(f["boundary"]); err != nil {
 		return result, err
 	}
-	if json.Unmarshal(raw, &result) != nil || result.Purpose != CapturePurpose {
+	if json.Unmarshal(raw, &result) != nil || (result.Purpose != CapturePurpose && result.Purpose != WorldCheckpointPurpose) {
 		return result, captureError()
 	}
 	switch result.Status {
@@ -141,17 +167,36 @@ func ParseCaptureResult(raw json.RawMessage) (CaptureResult, error) {
 		if len(f) != 6 || f["payload"] == nil {
 			return result, captureError()
 		}
-		payload, err := Object(f["payload"], "history", "history")
+		payload, err := Object(f["payload"], "history checkpoint", "")
 		if err != nil {
 			return result, err
 		}
-		if _, err := parseGenerationHistory(payload["history"]); err != nil {
-			return result, err
+		if result.Purpose == CapturePurpose {
+			if len(payload) != 1 || payload["history"] == nil {
+				return result, captureError()
+			}
+			if _, err := parseGenerationHistory(payload["history"]); err != nil {
+				return result, err
+			}
+			if len(raw)-len(payload["history"]) > MaxCaptureEnvelopeBytes {
+				return result, captureError()
+			}
+			result.Payload = &CapturePayload{History: bytes.Clone(payload["history"])}
+		} else {
+			if len(payload) != 1 || payload["checkpoint"] == nil {
+				return result, captureError()
+			}
+			var checkpoint string
+			if json.Unmarshal(payload["checkpoint"], &checkpoint) != nil || len(checkpoint) == 0 || len(checkpoint) > MaxWorldCheckpointBytes ||
+				!bytes.HasPrefix([]byte(checkpoint), []byte("VIBE-WORLD-CHECKPOINT/1\n")) || bytes.IndexFunc([]byte(checkpoint), func(r rune) bool { return r > 0x7f }) >= 0 {
+				return result, captureError()
+			}
+			encoded, _ := json.Marshal(checkpoint)
+			if len(raw)-len(encoded) > MaxCaptureEnvelopeBytes {
+				return result, captureError()
+			}
+			result.Payload = &CapturePayload{Checkpoint: checkpoint}
 		}
-		if len(raw)-len(payload["history"]) > MaxCaptureEnvelopeBytes {
-			return result, captureError()
-		}
-		result.Payload = &CapturePayload{History: bytes.Clone(payload["history"])}
 	case "error":
 		if len(f) != 7 || f["code"] == nil || f["message"] == nil || len(raw) > MaxCaptureEnvelopeBytes ||
 			!slices.Contains([]string{"unsupported-source", "stale-boundary", "input-sequence", "capture-unavailable", "bounds"}, result.Code) ||
@@ -160,6 +205,13 @@ func ParseCaptureResult(raw json.RawMessage) (CaptureResult, error) {
 		}
 	default:
 		return result, captureError()
+	}
+	limit := MaxCapturePacketBytes
+	if result.Purpose == WorldCheckpointPurpose {
+		limit = MaxWorldCheckpointPacketBytes
+	}
+	if len(raw) >= limit {
+		return CaptureResult{}, captureError()
 	}
 	return result, nil
 }
@@ -179,7 +231,7 @@ func (v *FrameValidator) CaptureBoundary() (CaptureBoundary, error) {
 func (v *FrameValidator) ValidateCaptureResult(request CaptureRequest, result CaptureResult) error {
 	// Preserve the caller's raw history bound before json.Marshal compacts a
 	// RawMessage. The packet parser applies the same check to received bytes.
-	if result.Payload != nil && len(result.Payload.History) > MaxGenerationHistoryBytes {
+	if result.Payload != nil && len(result.Payload.History) > MaxGenerationHistoryBytes || result.Payload != nil && len(result.Payload.Checkpoint) > MaxWorldCheckpointBytes {
 		return captureError()
 	}
 	raw, err := json.Marshal(CaptureInput{Version: Version, Type: "capture", Request: request})
@@ -207,5 +259,11 @@ func (v *FrameValidator) ValidateCaptureResult(request CaptureRequest, result Ca
 	if result.ProcessedInputSeq < request.AfterInputSeq {
 		return captureError()
 	}
-	return validateGenerationHistory(result.Payload.History, v.previous, v.programs, v.instances)
+	if request.Purpose == CapturePurpose {
+		return validateGenerationHistory(result.Payload.History, v.previous, v.programs, v.instances)
+	}
+	if len(request.IdentityLevels) == 0 || result.Payload.Checkpoint == "" {
+		return captureError()
+	}
+	return nil
 }

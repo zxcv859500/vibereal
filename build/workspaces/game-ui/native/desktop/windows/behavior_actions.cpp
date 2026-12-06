@@ -1,4 +1,5 @@
 #include "behavior_actions.hpp"
+#include "../shared/collection_action_model.hpp"
 
 namespace behaviorui {
 using namespace forms;
@@ -6,6 +7,58 @@ namespace {
 Json initial(const std::string &type){return type=="boolean"?Json(false):type=="number"?Json(0):type=="actor"?Json():Json("");}
 Json valueField(const std::string &type,const char *key="value",const char *label="값") {
     auto f=spec(key,label,type.c_str());f["expression"]=true;if(type=="string"){f["maxLength"]=160;f["allowEmpty"]=true;}return f;
+}
+void preserveOption(Json &options,const std::string &selected) {
+    if(selected.empty())return;
+    for(const auto &item:options)if((item.is_object()?item.value("value",std::string()):item.get<std::string>())==selected)return;
+    options.push_back(option(selected,"확인 필요 · "+selected));
+}
+Json variableChoices(const Json &variables,const std::function<bool(const Json &)> &matches,const std::string &selected) {
+    Json options=Json::array();
+    for(const auto &v:variables)if(matches(v))options.push_back(option(variableRef(v),v.value("name",v.value("id",std::string()))+" · "+variableRef(v)));
+    preserveOption(options,selected);return options;
+}
+bool editForEach(Environment &env,HWND owner,const values::Context &context,Json &item) {
+    Json next=item.is_object()&&item.value("type","")=="forEach"?item:Json{{"type","forEach"},{"actions",Json::array()}};
+    if(!next.contains("actions"))next["actions"]=Json::array();
+    const auto current=next.value("variable",std::string());
+    auto sources=variableChoices(context.variables,[](const Json &v){return v.value("type","")=="array"||v.value("type","")=="map";},current);
+    if(sources.empty())throw std::runtime_error("먼저 descriptor가 있는 배열·맵 변수를 만드세요.");
+    auto sourceField=spec("variable","순회 배열·맵 변수","enum");sourceField["options"]=sources;
+    Json sourceValues=Json::object();if(!current.empty())sourceValues["variable"]=current;
+    Properties sourceForm(env,owner,L"컬렉션 순회 대상",Json::array({sourceField}),sourceValues,
+        L"값 변수는 원소 자료형과 같은 선언 변수를 사용합니다. 인덱스는 0부터 시작합니다.",L"다음");
+    if(!sourceForm.run())return false;
+    const auto sourceRef=sourceForm.result.at("variable").get<std::string>();
+    const auto source=collectionaction::findVariable(context.variables,sourceRef);
+    if(!source)throw std::runtime_error("순회할 배열·맵 변수를 찾을 수 없습니다.");
+    const auto element=collectionaction::elementDescriptor(*source);
+    if(!element)throw std::runtime_error("순회 대상의 typeSchema를 확인하세요.");
+    auto itemOptions=variableChoices(context.variables,[&](const Json &v){return collectionaction::descriptorMatchesVariable(*element,v);},next.value("itemVariable",std::string()));
+    auto indexOptions=variableChoices(context.variables,[](const Json &v){return v.value("type","")=="number"&&!v.contains("typeSchema");},next.value("indexVariable",std::string()));
+    Json fields=Json::array();auto itemField=spec("itemVariable","원소 값 저장 변수","enum");itemField["options"]=itemOptions;fields.push_back(itemField);
+    auto indexField=spec("indexVariable","0 기반 인덱스 저장 변수","enum");indexField["options"]=indexOptions;fields.push_back(indexField);
+    auto firstOption=[](const Json &options){return options.empty()?std::string():options.front().value("value",std::string());};
+    const auto currentItem=next.value("itemVariable",std::string()),currentIndex=next.value("indexVariable",std::string());
+    Json selected={{"itemVariable",currentItem.empty()?firstOption(itemOptions):currentItem},
+                   {"indexVariable",currentIndex.empty()?firstOption(indexOptions):currentIndex}};
+    if(source->value("type","")=="map") {
+        auto keyOptions=variableChoices(context.variables,[](const Json &v){return v.value("type","")=="string"&&!v.contains("typeSchema");},next.value("keyVariable",std::string()));
+        if(keyOptions.empty())throw std::runtime_error("맵 순회에 사용할 문자열 key 변수를 먼저 선언하세요.");
+        auto keyField=spec("keyVariable","맵 키 저장 변수","enum");keyField["options"]=keyOptions;fields.push_back(keyField);
+        const auto currentKey=next.value("keyVariable",std::string());
+        selected["keyVariable"]=currentKey.empty()?firstOption(keyOptions):currentKey;
+    } else if(next.contains("keyVariable")) next.erase("keyVariable");
+    if(itemOptions.empty()||indexOptions.empty())throw std::runtime_error("원소·인덱스 자료형과 맞는 변수를 먼저 선언하세요.");
+    if(source->value("type","")=="map"&&!selected.contains("keyVariable"))selected["keyVariable"]="";
+    Properties bindings(env,owner,L"컬렉션 순회 변수",fields,selected,
+        source->value("type","")=="map"?L"map은 값·0 기반 순번과 문자열 키를 각 반복에서 갱신합니다.":L"array는 값과 0 기반 순번을 각 반복에서 갱신합니다.",L"적용");
+    if(!bindings.run())return false;
+    next["variable"]=sourceRef;next["itemVariable"]=bindings.result.at("itemVariable");next["indexVariable"]=bindings.result.at("indexVariable");
+    if(source->value("type","")=="map")next["keyVariable"]=bindings.result.at("keyVariable");
+    const auto issue=collectionaction::validateForEachBindings(next,context.variables);
+    if(!issue.empty())throw std::runtime_error(issue);
+    item=std::move(next);return true;
 }
 #include "behavior_spawn.inc"
 class Call : public Modal {
@@ -233,8 +286,10 @@ bool editCatalogItem(Environment &env, HWND owner, const Json &definitions, cons
 }
 
 bool editAction(Environment &env,HWND owner,const values::Context &context,Json &item) {
+    if(item.is_object()&&item.value("type","")=="forEach")return editForEach(env,owner,context,item);
     auto next=item;
     if(!editCatalogItem(env,owner,env.catalog.at("actions"),context.variables,next,L"행동 선택",context.signals,context.event,&context))return false;
+    if(next.is_object()&&next.value("type","")=="forEach")return editForEach(env,owner,context,next);
     item=std::move(next);return true;
 }
 struct ActionTree::Impl {
@@ -252,6 +307,7 @@ struct ActionTree::Impl {
         const auto &value=actions[Json::json_pointer(path)];
         if(group)for(size_t i=0;i<value.size();++i)insert(std::to_wstring(i+1)+L". "+this->caption(value[i]),path+"/"+std::to_string(i),false,handle);
         else if(value.value("type","")=="if"){insert(L"참이면",path+"/then",true,handle);insert(L"거짓이면",path+"/else",true,handle);}
+        else if(value.value("type","")=="forEach")insert(L"각 원소에 대해",path+"/actions",true,handle);
         TreeView_Expand(tree,handle,TVE_EXPAND);
     }
     void refresh(){TreeView_DeleteAllItems(tree);nodes.clear();try{(void)actions.at(Json::json_pointer(selected));}catch(...){selected="";}insert(L"행동", "",true,TVI_ROOT);}

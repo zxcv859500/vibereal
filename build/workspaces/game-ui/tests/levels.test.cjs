@@ -78,6 +78,28 @@ test('HTML start/portal cycles stop after 16 transitions even when every load ta
   } finally {h.dispose();}
 });
 
+test('HTML rejects invalid portal play time before changing the visit',()=>{
+  const originalMount=window.VibeEngine.mount;
+  let onPortal,entered=0;
+  window.VibeEngine.mount=(container,scene,options)=>{
+    onPortal=options.onPortal;
+    return {enterLevel(){entered++;},play(){},dispose(){}};
+  };
+  let game;
+  try {
+    game=window.VibeLevels.mount({},project([level('a','b'),level('b',null)]));
+    for(const invalid of [undefined,null,-1,NaN,Infinity,-Infinity]){
+      assert.throws(()=>onPortal({levelId:'b'}, {}, invalid),/플레이 시간 정보를/);
+      assert.equal(entered,0,'invalid play time must not mutate or enter a visit');
+    }
+    onPortal({levelId:'b'}, {}, .25);
+    assert.equal(entered,1,'a valid transition remains available after rejected values');
+  } finally {
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
+});
+
 test('HTML project 9 transports one property library across old/new caller levels and restores visit values',async()=>{
   const data=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/Property-Lab.vibereal.json'),'utf8'));
   const original=JSON.stringify(data),h=mount(data);

@@ -62,12 +62,20 @@ func (d *desktop) commandNotice(raw []byte, message string) {
 		d.projectSaveNotice(raw, message)
 		return
 	}
+	if strings.HasPrefix(request.Type, "savegameSlot") {
+		d.projectSaveNotice(raw, message)
+		return
+	}
 	if isGameReleaseCommand(request.Type) {
 		d.gameReleaseNotice(raw, message)
 		return
 	}
 	if strings.HasPrefix(request.Type, "gameUI") {
 		d.gameUINotice(raw, message)
+		return
+	}
+	if request.Type == "componentTypesSet" || request.Type == "componentsSet" {
+		d.componentTypeNotice(raw, message)
 		return
 	}
 	d.prefabNotice(raw, message)

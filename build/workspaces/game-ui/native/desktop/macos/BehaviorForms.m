@@ -251,7 +251,7 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
         control = check;
     } else if ([type isEqual:@"lines"]) {
         NSTextView *text = [[NSTextView alloc] initWithFrame:NSMakeRect(0,0,300,80)];
-        text.richText = NO; text.font = [NSFont systemFontOfSize:12]; text.string = value ?: @"";
+        text.richText = NO; text.font = [NSFont systemFontOfSize:12]; text.string = value ?: @""; text.editable = ![field[@"readOnly"] boolValue];
         text.identifier = key; [text setAccessibilityLabel:label.stringValue];
         NSScrollView *scroll = [NSScrollView new]; scroll.hasVerticalScroller = YES; scroll.documentView = text;
         text.autoresizingMask = NSViewWidthSizable;
@@ -280,6 +280,7 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
     }
     control.identifier = key;
     control.target = self; control.action = @selector(fieldChanged:);
+    if ([field[@"readOnly"] boolValue]) control.enabled=NO;
     [control setAccessibilityLabel:label.stringValue];
     _controls[key] = control;
     [row addArrangedSubview:control];

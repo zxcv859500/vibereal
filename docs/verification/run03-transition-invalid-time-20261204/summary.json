@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-04",
+  "scope": "Align HTML portal admission with the host Go guard for invalid simulation play time before visit mutation.",
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "reviewed": "VibeLevels.onPortal calls allowTransition before storing the visit or changing current level. The guard now rejects non-finite and negative playTime, matching levelTransitionBudget.allow; valid time continues through the existing consecutive and rolling-window checks.",
+    "finding": "Previously invalid HTML playTime was treated as a rapid transition and could perform one level change; the host rejected it immediately.",
+    "disposition": "Reject invalid values before transition state mutation; tests confirm undefined, null, negative, NaN, and positive/negative infinity do not enter a level and a subsequent valid transition still succeeds.",
+    "independentReview": false
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "go": {
+      "status": "PASS",
+      "command": "go test ./internal/studio -run '^(TestLevelTransitionBudgets|TestStopResetsLevelTransitionBudget)$' -count=1 -v",
+      "result": "2 Go guard/reset tests passed.",
+      "path": "docs/verification/run03-transition-invalid-time-20261204/go.log",
+      "bytes": 238,
+      "sha256": "653f051fae70d5ba5e74ce7506b6c0368ef0749577590732ab390e8c62915f2f"
+    },
+    "html": {
+      "status": "PASS",
+      "command": "node --test tests/levels.test.cjs",
+      "result": "9 tests passed, 0 failed; includes invalid-time guard and recovery.",
+      "path": "docs/verification/run03-transition-invalid-time-20261204/node.log",
+      "bytes": 1308,
+      "sha256": "7aa8d2a9b4276852d1d85e125ce498f74bbfe144905d2a5d67e24b927175ca59"
+    },
+    "diffCheck": "PASS"
+  },
+  "reviewedSourceSha256": {
+    "build/workspaces/game-ui/web/runtime/levels.js": "079d9a1630b6bfed0743a7a0ae3c48b0f5ca468d0f735ac6e78d2fe8cbc40e5c",
+    "build/workspaces/game-ui/tests/levels.test.cjs": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
+    "build/workspaces/game-ui/internal/studio/level_transition.go": "73bbe478b7cd0086ec82eaf2e10798ef0f7b1cd1b391097cea6ab03cf282ec3c",
+    "build/workspaces/game-ui/internal/studio/level_transition_test.go": "e62509c880c09a406ac69f0168f1ea4b085b9ed29e63cb6ad0a665079810eb33",
+    "build/workspaces/game-ui/internal/studio/desktop_visit_history.go": "0d7c15e80d1af91cabff1d62679f5ed8eaffb873c6ec2b4c21876c54e23385b6",
+    "build/workspaces/game-ui/internal/studio/desktop_visit_history_test.go": "2401567b4da01c26d4a592f1bb90f9df7511d1fc8e05a4b9fdc3685ea5e92f39",
+    "docs/REMAINING-WORK.ko.md": "dfe4e3217e9f81f07dc8e832b3e02e3c7dc2c9bc9fd9223fa6160f6e5a2648d1",
+    "docs/ROADMAP.ko.md": "f3c365c6958a1682e7ff24f61e0b6f9c1deb78d2ab228a7593058de6f2044119"
+  },
+  "limitations": [
+    "No full Go/Node or race suite was run in this focused change.",
+    "No supported-device Mac/Windows or browser integration test was run.",
+    "RUN-03 remains in progress for the full per-tick action budget, object lifetime integration, and platform acceptance."
+  ]
+}

@@ -85,6 +85,9 @@ inline values::Context authoredContext(values::Context c,const Environment &e) {
     c.levelId=e.state.value("editLevelId",e.state.value("activeLevelId",""));if(!c.projectFunction)c.prefabInputs=e.state.value("prefabInputs",Json::object());return c;
 }
 inline std::wstring typeLabel(const Environment &e,const std::string &type) {
+    if(type=="array")return L"배열";
+    if(type=="map")return L"맵";
+    if(type=="record")return L"레코드";
     for(auto key:{"variableTypes","parameterTypes","returnTypes"})if(e.catalog.contains(key))if(auto entry=find(e.catalog.at(key),type,"value"))return wide(entry->value("label",type));
     return wide(type);
 }

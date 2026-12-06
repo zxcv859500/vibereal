@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 typed scalar array append/remove",
+  "status": "PASS_LINUX_CPU_SCOPE",
+  "source": {
+    "path": "/workspace/vibereal/build/workspaces/game-ui",
+    "baseline_commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "worktree": "dirty shared development tree; existing edits were preserved"
+  },
+  "contract": {
+    "authoring_behavior_version": 8,
+    "runtime_compiled_version": 7,
+    "project_version": 13,
+    "scene_version": 12,
+    "operations": {
+      "append": "returns a new array with one correctly typed primitive value appended",
+      "removeAt": "returns a new array with one in-range integer index removed"
+    },
+    "operand": "direct array variable with a valid bounded descriptor whose items are boolean, number, or string",
+    "result": "array with the same descriptor as the source"
+  },
+  "implemented": [
+    "Go and JavaScript validators infer array descriptor preservation and validate append values and removeAt index types.",
+    "Runtime operations create new arrays without mutating the source; the destination assignment revalidates the descriptor and existing 128-element limit before publication.",
+    "Goja engine-child integration compiles authored format 8 to runtime format 7 and executes append, removeAt, length, and get in order.",
+    "The operators are not exposed through native editor signatures or AI expression schemas."
+  ],
+  "checks": [
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection|TestExpressionsTypedValuesAndEventContext|TestExpressionsStrictShapesAndBudgets)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.045
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.034
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/expressions.test.cjs",
+      "result": "PASS",
+      "tests": 18,
+      "failures": 0,
+      "elapsed_seconds": 0.367
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS",
+      "tests": 503,
+      "failures": 0,
+      "elapsed_seconds": 12.122
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "checks": ["format 8 authoring", "format 7 runtime compilation", "append", "removeAt", "length", "get"]
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.369
+    },
+    {
+      "command": "git diff --check; gofmt -d on changed Go files; node --check on changed JavaScript files; python3 -m json.tool on evidence",
+      "result": "PASS"
+    }
+  ],
+  "explicit_rejections_tested": [
+    "older authoring version",
+    "map or computed collection operand",
+    "nested composite array element",
+    "append value with the wrong primitive type",
+    "removeAt with a non-number, fractional, negative, or out-of-range index"
+  ],
+  "remaining": [
+    "Map add/delete, array/map iteration, search/sort, nested composite operations, composite conditions/function signatures, and state-machine transitions remain unimplemented.",
+    "Native editor forms and AI schemas do not expose collection expressions.",
+    "macOS/Windows builds, GUI/GPU behavior, and target-device acceptance were not run in this Linux environment."
+  ]
+}

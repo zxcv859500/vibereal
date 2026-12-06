@@ -12,17 +12,45 @@ import (
 // Public authoring context is deliberately separate from the private runtime
 // program library. It supplies signatures, never executable JavaScript.
 type AuthoringContext struct {
-	ProjectVersion int                `json:"projectVersion"`
-	Prefabs        []PrefabDefinition `json:"prefabs"`
+	ProjectVersion int                       `json:"projectVersion"`
+	Prefabs        []PrefabDefinition        `json:"prefabs"`
+	ComponentTypes []ComponentTypeDefinition `json:"componentTypes,omitempty"`
+}
+
+func (v AuthoringContext) MarshalJSON() ([]byte, error) {
+	if !validGameProjectCoreVersion(v.ProjectVersion) {
+		return nil, errors.New("제작 문맥의 프로젝트 버전을 확인하세요.")
+	}
+	type wire AuthoringContext
+	type encoded struct {
+		*wire
+		ComponentTypes *[]ComponentTypeDefinition `json:"componentTypes,omitempty"`
+	}
+	var componentTypes *[]ComponentTypeDefinition
+	if v.ProjectVersion >= gameProjectFormatVersion {
+		componentTypes = &v.ComponentTypes
+	}
+	return json.Marshal(encoded{wire: (*wire)(&v), ComponentTypes: componentTypes})
 }
 
 func (v *AuthoringContext) UnmarshalJSON(b []byte) error {
 	type wire AuthoringContext
+	props, err := objectFields(b)
+	if err != nil {
+		return err
+	}
 	if err := decodeRequired(b, (*wire)(v), "projectVersion", "prefabs"); err != nil {
 		return err
 	}
-	if v.ProjectVersion < 1 || v.ProjectVersion > 13 || v.Prefabs == nil || len(v.Prefabs) > 64 {
+	_, componentTypesPresent := props["componentTypes"]
+	if v.ProjectVersion >= gameProjectFormatVersion && (!componentTypesPresent || v.ComponentTypes == nil) || v.ProjectVersion < gameProjectFormatVersion && componentTypesPresent {
+		return errors.New("사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.")
+	}
+	if !validGameProjectCoreVersion(v.ProjectVersion) || v.Prefabs == nil || len(v.Prefabs) > 64 {
 		return errors.New("제작 문맥의 프로젝트 버전·프리팹 목록을 확인하세요.")
+	}
+	if err := validateComponentTypeDefinitions(v.ComponentTypes); err != nil {
+		return err
 	}
 	return nil
 }
@@ -32,7 +60,11 @@ func (p GameProject) authoringContext() *AuthoringContext {
 	if prefabs == nil {
 		prefabs = []PrefabDefinition{}
 	}
-	return &AuthoringContext{ProjectVersion: p.Version, Prefabs: prefabs}
+	componentTypes := p.ComponentTypes
+	if componentTypes == nil {
+		componentTypes = []ComponentTypeDefinition{}
+	}
+	return &AuthoringContext{ProjectVersion: p.Version, Prefabs: prefabs, ComponentTypes: componentTypes}
 }
 
 func (s Scene) withAuthoring(c *AuthoringContext) Scene { s.authoring = c; return s }
@@ -296,12 +328,12 @@ func projectUsesLifecycle(p GameProject) bool {
 		return true
 	}
 	for _, l := range p.Levels {
-		if l.Scene.Version == 12 || l.Scene.Logic != nil && l.Scene.Logic.Version == 7 {
+		if l.Scene.Version == 12 || l.Scene.Logic != nil && (l.Scene.Logic.Version == 7 || l.Scene.Logic.Version == 8 || l.Scene.Logic.Version == 9) {
 			return true
 		}
 	}
 	for _, d := range p.Prefabs {
-		if d.Logic != nil && d.Logic.Version == 7 {
+		if d.Logic != nil && (d.Logic.Version == 7 || d.Logic.Version == 8 || d.Logic.Version == 9) {
 			return true
 		}
 		for _, v := range d.Inputs.Variables {
@@ -461,6 +493,9 @@ func (p GameProject) prefabSpawnUsage() []fields {
 			}
 			if a.Else != nil {
 				walk(a.Else, at+".else", owner)
+			}
+			if a.Actions != nil {
+				walk(a.Actions, at+".actions", owner)
 			}
 		}
 	}

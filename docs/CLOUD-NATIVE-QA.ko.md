@@ -10,6 +10,20 @@
 - `ubuntu-24.04`: 같은 패키지를 검증한 뒤 일반·gameplayer·race·vet, Node 전체와 Python 계약 검사를 실행한다.
 - `windows-2022`: 새 x64 편집기의 파이프·CLI와 세이브 저장소를 실제 Windows에서 실행한다. ARM64는 컴파일·정적 범위이며 ARM64 실행 성공을 뜻하지 않는다.
 
+## Docker 기반 Linux CI 대안
+
+현재 CI는 Azure Pipelines가 아니라 `.github/workflows/cloud-native-qa.yml`의 GitHub Actions다. Linux Go/Node/Python 회귀를 담는 Docker 실행기 [`ci/docker/`](../ci/docker/README.ko.md)를 추가했다. Python 3.12 및 Go 1.26.11 이미지 digest를 고정하며 모든 테스트 도구를 컨테이너 안에서 제공한다. 저장소 개발본은 컨테이너에서 읽기 전용이고 검사는 임시 사본에서 실행한다.
+
+저장 공간을 줄이기 위한 package 1일·Mac/Linux/Windows 증거 3일 보관 설정은 [PR #12](https://github.com/zxcv859500/vibereal/pull/12)에 있다. 아직 main에 반영되지 않았고, 해당 PR run 47356965030은 GitHub artifact quota 초과로 Mac package와 증거 업로드가 거절되어 Linux/Windows 검사도 실행하지 못했다. GitHub는 삭제 후 사용량을 6~12시간 간격으로 다시 계산한다고 로그에 안내했다. 설정은 반영 뒤의 새 업로드에만 적용되며 기존 artifact를 소급 변경하거나 삭제하지 않는다. 2026-12-04 목록은 56개·14.84GB였고, retention 설정만으로는 현재 사용량이 즉시 줄지 않는다. [저장량 감사](verification/actions-storage-20261204/summary.json), [PR run 로그](https://github.com/zxcv859500/vibereal/actions/runs/47356965030).
+
+현재 workspace에서 실행한 결과는 도구 확인·모듈 검증·Linux 편집기 빌드와 행동/포탈 파이프(118.5초)가 통과했다. `go-normal` 및 `go-gameplayer`는 각각 26개 플랫폼 fixture assertion에서 실패했다. 체크아웃의 macOS 템플릿 ZIP에는 현재 release 검사에 필요한 `Contents/Resources/engine.json`이 없고, 압축 해제한 Windows 템플릿은 VERSIONINFO 크기 검사를 만족하지 않는다. 전체 Docker 시도는 13분 14초였고 race 단계는 283.9초 뒤 중단했으므로 이 시도는 성공한 전체 회귀가 아니다. [Docker 결과·로그](verification/docker-linux-ci-host-go-20261204/summary.json). JSON 로그를 분해하면 정상 Go 실행의 `internal/studio`는 322개 실행 테스트(319 pass·3 fail)와 5개 skip에 97.0초를 썼고, 가장 긴 단일 테스트는 12.5초였다. 전체 실행기는 normal·gameplayer·race를 차례로 반복하고 race 계측도 별도로 적용한다. 따라서 지연은 단일 테스트 하나보다 실제 host/UI/Goja 통합 검사의 누적과 여러 실행 모드에 따른다. [테스트 시간 분석](verification/docker-linux-test-duration-20261204/summary.json), [Go 로그 프로파일](verification/docker-linux-ci-host-go-20261204/go-test-duration-profile.json). Docker 실행기는 `VIBEREAL_DOCKER_NATIVE_ARTIFACTS`로 검증된 native QA artifact를 받아 provenance를 확인하고 그 패키지 `source-copy`에서 실행한다. PR #11 head `8e926ba`의 성공 artifact는 merge commit `a284ac5`와 Git tree가 같다. Docker 입력 gate를 commit SHA 일치에서 로컬 Git 이력의 tree 일치 검사로 넓혀 이 패키지를 깨끗한 merge checkout에서 허용하도록 바꿨다. 현재 작업 트리는 미커밋 변경을 포함하므로 아직 이 artifact를 사용할 수 없다. 이전 `8ec5f1f` artifact도 다른 tree다. [artifact·tree 비교](verification/docker-linux-ci-host-go-20261204/artifact-availability.json). 전체 원격 workflow는 먼저 macOS/Xcode에서 같은 commit의 실제 helper·템플릿·편집기를 빌드하고, 그 결과 패키지를 Linux와 Windows 작업으로 전달한다. Linux Docker는 이 패키지 생성이나 Windows 실제 프로세스 검사를 대체하지 않으며 Docker Desktop의 Mac Linux container도 macOS 실행기가 아니다.
+
+자동 PR 실행을 위해서는 지속 실행 호스트가 따로 필요하다. 기존 GitHub Actions를 제어면으로 유지하면서 self-hosted Linux runner에서 Docker 실행기를 호출하면 hosted Linux runner와 binary artifact 보관을 줄일 수 있다. Actions 밖으로 완전히 옮기려면 GitHub webhook 또는 polling controller, commit-status 게시 권한, 지속 Linux 호스트가 필요하다. 두 방식 모두 Docker 자체가 PR trigger·scheduler·결과 저장소를 제공하지는 않는다. 현재 repository workflow는 self-hosted runner를 사용하도록 설정되지 않았고, 이 Cloud workspace에는 상시 runner host나 webhook endpoint가 없다.
+
+Codex 자동화 도구의 설명은 GitHub webhook event를 지원한다고 안내하지만, 현재 호출 가능한 도구 목록에는 필수 `discover_webhook_schema`가 없고 자동화 생성/수정 입력에도 `triggers` 필드가 없다. 따라서 이 세션에서 `workflow_run` 완료 webhook을 등록할 수 없다. 기존 `Vibereal CI 마감` 1회성 작업은 PR #2 확인용으로 중지돼 있어 재사용하지 않는다. PR #12의 run 47356965030은 이미 artifact quota로 실패 종료됐다. 외부 polling watcher는 결과 JSON을 반환할 수 있지만 현재 대화를 다시 시작하지 않으며, 주기 실행을 새로 설정하면 완료 이벤트가 아니라 반복 조회가 된다. [완료 트리거 조사](verification/ci-trigger-20261204/summary.json).
+
+현재 workflow는 Mac 패키지를 Linux/Windows job으로 전달하는 artifact와 각 OS의 실행 근거를 GitHub에 보관한다. Linux-only Docker CI 결과를 외부 호스트에 남기면 그 Linux artifact 사용은 피할 수 있다. 전체 Mac/Linux/Windows 검증을 옮기려면 실제 Mac/Xcode 및 Windows agent, commit/해시가 붙은 패키지를 전달할 공유 저장 경로도 마련해야 한다. Hosted GitHub Actions 안에서 Docker를 실행하거나 결과 artifact를 업로드하면 Actions 저장량 절감은 되지 않는다.
+
 미배포 QA 식별자는 **1.18.1 build 20**이다. 각 실행의 정확한 commit·입력 해시·산출물 해시를 함께 사용한다. 이 숫자가 공식 제품 출시나 모든 지원 기기 인수를 뜻하지 않는다.
 
 ## 패키징과 출처 검증

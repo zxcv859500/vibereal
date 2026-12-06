@@ -60,6 +60,9 @@ func validateProjectFunctionsWith(functions []LogicFunction, authoring *Authorin
 	if authoring != nil && authoring.ProjectVersion >= 12 {
 		version = 7
 	}
+	if authoring != nil && authoring.ProjectVersion >= 13 {
+		version = 8
+	}
 	logic := &GameplayLogic{Version: version, Functions: functions}
 	result, err := validateFunctionDefinitions(logic, expressionContext{Version: version, Project: true, Variables: map[string]LogicVariable{}, Objects: map[string]Object{}, Signals: map[string]string{}, Authoring: authoring}, nil)
 	if err != nil {
@@ -72,6 +75,19 @@ func validateProjectFunctionsWith(functions []LogicFunction, authoring *Authorin
 // arrays independent from the optional saved-file release envelope.
 func (p GameProject) marshalProjectCore() ([]byte, error) {
 	type wire GameProject
+	if !validGameProjectCoreVersion(p.Version) {
+		return nil, errors.New("프로젝트 파일 버전을 확인하세요.")
+	}
+	if p.Version >= gameProjectFormatVersion {
+		return json.Marshal(struct {
+			wire
+			ProjectFunctions []LogicFunction             `json:"projectFunctions"`
+			Prefabs          []PrefabDefinition          `json:"prefabs"`
+			PrefabInstances  []PrefabInstance            `json:"prefabInstances"`
+			PrefabRuleOrders map[string][]PrefabRuleSlot `json:"prefabRuleOrders"`
+			ComponentTypes   []ComponentTypeDefinition   `json:"componentTypes"`
+		}{wire(p), p.ProjectFunctions, p.Prefabs, p.PrefabInstances, p.PrefabRuleOrders, p.ComponentTypes})
+	}
 	if p.Version >= 11 {
 		return json.Marshal(struct {
 			wire
@@ -224,7 +240,7 @@ func cloneActions(actions []LogicAction) []LogicAction {
 		for j := range a.Arguments {
 			a.Arguments[j].Value = bytes.Clone(a.Arguments[j].Value)
 		}
-		a.Then, a.Else = cloneActions(a.Then), cloneActions(a.Else)
+		a.Then, a.Else, a.Actions = cloneActions(a.Then), cloneActions(a.Else), cloneActions(a.Actions)
 	}
 	return copy
 }
@@ -255,6 +271,7 @@ func cloneLogic(logic *GameplayLogic) *GameplayLogic {
 	}
 	copy := *logic
 	copy.Variables, copy.Signals, copy.Rules = slices.Clone(logic.Variables), slices.Clone(logic.Signals), slices.Clone(logic.Rules)
+	copy.StateMachines = slices.Clone(logic.StateMachines)
 	for i := range copy.Variables {
 		copy.Variables[i].Initial = bytes.Clone(copy.Variables[i].Initial)
 		copy.Variables[i].Options = slices.Clone(copy.Variables[i].Options)
@@ -267,6 +284,23 @@ func cloneLogic(logic *GameplayLogic) *GameplayLogic {
 			r.Conditions[j].Value = bytes.Clone(r.Conditions[j].Value)
 		}
 		r.Actions = cloneActions(r.Actions)
+	}
+	for i := range copy.StateMachines {
+		machine := &copy.StateMachines[i]
+		machine.States = slices.Clone(machine.States)
+		for j := range machine.States {
+			machine.States[j].OnEnter = cloneActions(machine.States[j].OnEnter)
+			machine.States[j].OnExit = cloneActions(machine.States[j].OnExit)
+		}
+		machine.Transitions = slices.Clone(machine.Transitions)
+		for j := range machine.Transitions {
+			transition := &machine.Transitions[j]
+			transition.Conditions = slices.Clone(transition.Conditions)
+			for k := range transition.Conditions {
+				transition.Conditions[k].Value = bytes.Clone(transition.Conditions[k].Value)
+			}
+			transition.Actions = cloneActions(transition.Actions)
+		}
 	}
 	return &copy
 }
@@ -331,6 +365,9 @@ func (p GameProject) functionUsageFromLevels(levels []Level) []projectFunctionUs
 			if a.Type == "if" {
 				walk(a.Then, at+".then", owner)
 				walk(a.Else, at+".else", owner)
+			}
+			if a.Type == "forEach" {
+				walk(a.Actions, at+".actions", owner)
 			}
 		}
 	}

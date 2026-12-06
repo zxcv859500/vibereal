@@ -26,21 +26,26 @@ NSDictionary *VRPrefabEditorScene(NSDictionary *definition,NSArray *assets){
     return @{@"version":@10,@"name":definition[@"name"] ?: @"프리팹",@"objects":objects,@"assets":assets ?: @[],@"logic":definition[@"logic"] ?: @{@"version":@6,@"variables":@[],@"rules":@[],@"functions":@[],@"signals":@[]},@"prefabRootId":definition[@"rootId"] ?: @"",@"prefabInputs":definition[@"inputs"] ?: @{},@"prefabActorRequirements":requirements,@"prefabExternalVariables":variables,@"prefabExternalSignals":signals};
 }
 
-@implementation VRPrefabCaptureEditor {NSTextField *_name;NSArray *_ruleChecks,*_legacyChecks;}
+@implementation VRPrefabCaptureEditor {NSTextField *_name;NSArray *_ruleChecks,*_stateMachineChecks,*_legacyChecks;}
 - (void)setProposedName:(NSString *)name {if([name isKindOfClass:NSString.class] && name.length)_name.stringValue=name;}
 - (instancetype)initWithScene:(NSDictionary *)scene root:(NSString *)root owners:(NSDictionary *)owners levelID:(NSString *)levelID {
-    if(!(self=[super initWithTitle:@"선택 계층을 프리팹으로 저장" size:NSMakeSize(680,610)]))return nil;
+    if(!(self=[super initWithTitle:@"선택 계층을 프리팹으로 저장" size:NSMakeSize(680,700)]))return nil;
     NSDictionary *object=VRBehaviorDescriptor(scene[@"objects"],root);_name=[NSTextField textFieldWithString:object[@"name"] ?: @"새 프리팹"];_name.identifier=@"prefab-name";[self.body addArrangedSubview:_name];VRFullWidth(_name,self.body);
     NSMutableSet *members=[NSMutableSet setWithObject:root];BOOL changed=YES;while(changed){changed=NO;for(NSDictionary *o in scene[@"objects"])if([members containsObject:o[@"parentId"]] && ![members containsObject:o[@"id"]]){[members addObject:o[@"id"]];changed=YES;}}
     NSMutableArray *names=[NSMutableArray array];for(NSDictionary *o in scene[@"objects"])if([members containsObject:o[@"id"]])[names addObject:o[@"name"]];
-    note(self,[NSString stringWithFormat:@"루트와 자손 %lu개: %@\n기존 액터 ID와 현재 배치는 유지됩니다. 포함할 규칙을 직접 고르세요. 필요한 함수·상태와 외부 연결은 호스트가 함께 추출합니다.",(unsigned long)members.count,[names componentsJoinedByString:@", "]]);
-    NSStackView *list=scrollBody(self,245);NSMutableArray *checks=[NSMutableArray array];
+    note(self,[NSString stringWithFormat:@"루트와 자손 %lu개: %@\n기존 액터 ID와 현재 배치는 유지됩니다. 포함할 규칙과 상태 머신을 선택하세요. 필요한 함수·변수·신호와 외부 연결은 함께 추출합니다.",(unsigned long)members.count,[names componentsJoinedByString:@", "]]);
+    [self.body addArrangedSubview:VRLabel(@"포함할 규칙",12,NSFontWeightMedium)];
+    NSStackView *list=scrollBody(self,175);NSMutableArray *checks=[NSMutableArray array];
     for(NSDictionary *rule in scene[@"logic"][@"rules"]){NSButton *c=[NSButton checkboxWithTitle:rule[@"name"] ?: rule[@"id"] target:nil action:nil];c.identifier=rule[@"id"];c.enabled=!owners[@"rules"][rule[@"id"]];c.tag=c.enabled?1:0;if(!c.enabled)c.toolTip=@"다른 프리팹 소유 규칙은 먼저 연결을 해제해야 합니다.";[list addArrangedSubview:c];[checks addObject:c];}_ruleChecks=checks;
     if(!checks.count)[list addArrangedSubview:VRLabel(@"현재 레벨에 선택할 규칙이 없습니다.",12,NSFontWeightRegular)];
+    [self.body addArrangedSubview:VRLabel(@"포함할 상태 머신",12,NSFontWeightMedium)];
+    NSStackView *machineList=scrollBody(self,125);NSMutableArray *machineChecks=[NSMutableArray array];
+    for(NSDictionary *machine in arrayValue(scene[@"logic"][@"stateMachines"])){NSButton *c=[NSButton checkboxWithTitle:machine[@"name"] ?: machine[@"id"] target:nil action:nil];c.identifier=machine[@"id"];c.enabled=!owners[@"stateMachines"][machine[@"id"]];c.tag=c.enabled?1:0;if(!c.enabled)c.toolTip=@"다른 프리팹 소유 상태 머신은 먼저 연결을 해제해야 합니다.";[machineList addArrangedSubview:c];[machineChecks addObject:c];}_stateMachineChecks=machineChecks;
+    if(!machineChecks.count)[machineList addArrangedSubview:VRLabel(@"현재 레벨에 선택할 상태 머신이 없습니다.",12,NSFontWeightRegular)];
     note(self,legacyWarning());NSInteger version=[scene[@"logic"][@"version"] integerValue];_legacyChecks=legacyChecks(self.body,@[@{@"levelId":levelID ?: @"",@"levelName":scene[@"name"] ?: @"현재 레벨",@"legacyLogic":@(version>0 && version<3)}]);return self;
 }
-- (void)showError:(NSString *)message {[super showError:message];for(NSButton *c in _ruleChecks)c.enabled=c.tag==1;}
-- (NSDictionary *)draftWithError:(NSString **)error {if(![_name.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length){if(error)*error=@"프리팹 이름을 입력하세요.";return nil;}NSMutableArray *rules=[NSMutableArray array];for(NSButton *c in _ruleChecks)if(c.tag==1 && c.state==NSControlStateValueOn)[rules addObject:c.identifier];return @{@"name":_name.stringValue,@"prefabRuleIds":rules,@"upgradeLegacyLevels":selectedLevels(_legacyChecks)};}
+- (void)showError:(NSString *)message {[super showError:message];for(NSButton *c in _ruleChecks)c.enabled=c.tag==1;for(NSButton *c in _stateMachineChecks)c.enabled=c.tag==1;}
+- (NSDictionary *)draftWithError:(NSString **)error {if(![_name.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length){if(error)*error=@"프리팹 이름을 입력하세요.";return nil;}NSMutableArray *rules=[NSMutableArray array],*stateMachines=[NSMutableArray array];for(NSButton *c in _ruleChecks)if(c.tag==1 && c.state==NSControlStateValueOn)[rules addObject:c.identifier];for(NSButton *c in _stateMachineChecks)if(c.tag==1 && c.state==NSControlStateValueOn)[stateMachines addObject:c.identifier];return @{@"name":_name.stringValue,@"prefabRuleIds":rules,@"prefabStateMachineIds":stateMachines,@"upgradeLegacyLevels":selectedLevels(_legacyChecks)};}
 @end
 
 @implementation VRPrefabBindingsEditor {
@@ -146,7 +151,7 @@ NSDictionary *VRPrefabEditorScene(NSDictionary *definition,NSArray *assets){
     // Self-generation uses the draft signature, including unsaved input edits.
     NSMutableArray *prefabs=[NSMutableArray array];for(NSDictionary *p in _catalog[@"authoringPrefabs"])if(![p[@"id"] isEqual:_definition[@"id"]])[prefabs addObject:p];[prefabs addObject:VRBehaviorCopy(_definition)];catalog[@"authoringPrefabs"]=prefabs;
     NSMutableArray *levels=[NSMutableArray array];for(NSDictionary *p in _definition[@"inputs"][@"portals"])[levels addObject:@{@"id":[@"binding:" stringByAppendingString:p[@"id"]],@"name":[@"입력 · " stringByAppendingString:p[@"name"]],@"gates":@[]}];catalog[@"authoringLevels"]=levels;
-    VRLogicEditor *child=[[VRLogicEditor alloc] initWithScene:VRPrefabEditorScene(_definition,_scene[@"assets"]) levels:levels catalog:catalog projectFunctions:_projectFunctions usage:@[]];[child configurePrefabSource];__weak VRPrefabEditor *weak=self;[self openChild:child accept:^NSString *(NSDictionary *v){NSMutableDictionary *logic=VRBehaviorCopy(v);logic[@"version"]=@(MAX(6,[logic[@"version"] integerValue]));for(NSString *key in @[@"variables",@"rules",@"signals",@"functions"])if(!logic[key])logic[key]=[NSMutableArray array];VRPrefabEditor *self=weak;if(!self)return @"편집기가 닫혔습니다.";self->_definition[@"logic"]=logic;return nil;}];}
+    VRLogicEditor *child=[[VRLogicEditor alloc] initWithScene:VRPrefabEditorScene(_definition,_scene[@"assets"]) levels:levels catalog:catalog projectFunctions:_projectFunctions usage:@[]];[child configurePrefabSource];__weak VRPrefabEditor *weak=self;[self openChild:child accept:^NSString *(NSDictionary *v){NSMutableDictionary *logic=VRBehaviorCopy(v);logic[@"version"]=@(MAX(6,[logic[@"version"] integerValue]));for(NSString *key in @[@"variables",@"rules",@"signals",@"functions",@"stateMachines"])if(!logic[key])logic[key]=[NSMutableArray array];VRPrefabEditor *self=weak;if(!self)return @"편집기가 닫혔습니다.";self->_definition[@"logic"]=logic;return nil;}];}
 - (NSDictionary *)draftWithError:(NSString **)error {if(![_name.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length){if(error)*error=@"원본 이름을 입력하세요.";return nil;}NSMutableDictionary *out=VRBehaviorCopy(_definition);out[@"name"]=_name.stringValue;NSData *bytes=[NSJSONSerialization dataWithJSONObject:out options:NSJSONWritingWithoutEscapingSlashes error:nil];if(!bytes || bytes.length>1024*1024){if(error)*error=@"원본 크기가 1 MiB 한도를 넘었습니다. 초안은 유지됩니다.";return nil;}return out;}
 @end
 

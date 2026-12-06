@@ -6,12 +6,13 @@
   const placementFields=['x','y','z','rotation','scale','scale3'];
   const generationHistoryLimits=Object.freeze({generations:4096,rawNodes:16384,nodes:256,bytes:4*1024*1024});
   const historyID=/^[A-Za-z0-9_-]{1,64}(?![\s\S])/,MAX=Number.MAX_SAFE_INTEGER;
+  const checkpointStages=new WeakMap();
   function fail(message){throw new Error('실행 원본: '+message);}
   function fields(value,required,optional=[]){
     if(!value||typeof value!=='object'||Array.isArray(value)||required.some(k=>!own(value,k))||Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))fail('필수 속성과 자료 형식을 확인하세요.');
   }
   function vector(value,min,max){if(!Array.isArray(value)||value.length!==3||[0,1,2].some(i=>!own(value,i)||!Number.isFinite(value[i])||value[i]<min||value[i]>max))fail('벡터 범위를 확인하세요.');return value.slice();}
-  function controller(object){return object.type==='player'||!!object.components?.controller;}
+  function controller(object){return globalThis.VibeComponents.objectHasRole(object,'controller')||!!object.components?.controller;}
   function comparable(object){const value=clone(object);for(const key of ['id','parentId',...placementFields])delete value[key];return value;}
   function equivalent(a,b){
     if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return a===b;
@@ -144,7 +145,10 @@
     for(const [generation,witness] of witnesses)if(witness.entry.kind==='program'&&live.has(generated(generation,0))&&!instances.has(generation))fail('살아 있는 생성 프로그램의 방문 문맥이 없습니다.');
     return Object.freeze({initialNextGeneration:initial,rawNodeCount,omittedFromGeneration:omitted,generations:Object.freeze(generations)});
   }
-  function create(source,input){
+  function create(source,input){return build(source,input,null);}
+  // Only prepareCheckpoint can reach this branch. Normal create/visit behavior
+  // retains its existing source validation and import rules below.
+  function build(source,input,checkpoint){
     fields(input,['config','prototypes'],['visit','renderBudget','programs','generationHistory']);
     let historyInput;
     if(own(input,'generationHistory')){
@@ -223,7 +227,10 @@
       if(!object||record.parentId!==(object.parentId||undefined)||!equivalent(comparable(object),comparable(prototype)))fail('제작 객체와 원본 구성이 다릅니다: '+record.id);
     }
     let registry=initialRegistry,restoredPlacements=null,camera={controller:null,focus:[0,0,0]},collected=(source.visit?.hidden||[]).length;
-    if(own(input,'visit')){
+    if(checkpoint){
+      registry=globalThis.VibeActors.restore(config,checkpoint.registry);
+      restoredPlacements=checkpoint.placements;camera=checkpoint.camera;collected=checkpoint.collected;
+    }else if(own(input,'visit')){
       fields(input.visit,['registry','placements','camera','collected']);
       if(!Number.isInteger(input.visit.collected)||input.visit.collected<0||input.visit.collected>256)fail('수집 점수는 정수 0~256이어야 합니다.');
       collected=input.visit.collected;
@@ -256,17 +263,23 @@
         }
       }
     }
-    function objectFor(record,values,portal){
+    function objectFor(record,values,portal){return makeObject(record,values,portal,false);}
+    function makeObject(record,values,portal,omitPortal){
       const sourceObject=record.generation===0?sourceObjects.get(record.id):prototypes.get(record.prototypeId).object;
       let object={...clone(sourceObject),id:record.id};delete object.parentId;
       if(record.parentId!==undefined)object.parentId=record.parentId;
       if(values)object=transform(object,values);
+      if(omitPortal)delete object.portal;
       if(portal!==undefined)object.portal=clone(portal);
       return validate(object);
     }
-    const objects=registry.snapshot().actors.map(record=>objectFor(record,restoredPlacements?.get(record.id),restoredPortals.get(record.id)));
+    if(checkpoint)prepareCheckpointObjects(checkpoint,config,registry,ownedPrograms,prototypes);
+    const objects=registry.snapshot().actors.map(record=>checkpoint
+      ?makeObject(record,restoredPlacements.get(record.id),checkpoint.rawPortals.get(record.id),checkpoint.pendingPortals.has(record.id))
+      :objectFor(record,restoredPlacements?.get(record.id),restoredPortals.get(record.id)));
+    if(checkpoint)for(const object of objects)if(own(object,'portal'))checkpointPortal(object.portal,checkpoint.portalCatalog);
     checkObjects(objects);
-    return {
+    const result={
       config,registry,objects,camera,collected,generationHistory,...(input.programs!==undefined?{programs:ownedPrograms}:{}),
       prototype:id=>{const value=prototypes.get(id);if(!value)fail('원본을 찾을 수 없습니다: '+id);return clone(value);},
       objectFor,
@@ -284,6 +297,165 @@
       placements:values=>values.map(placement),
       restoreRegistry:snapshot=>globalThis.VibeActors.restore(config,snapshot)
     };
+    if(checkpoint){checkpoint.makeObject=makeObject;checkpoint.programs=ownedPrograms||[];checkpointStages.set(result,checkpoint);}
+    return result;
   }
-  globalThis.VibeSimulationLifecycle={create,generationHistoryLimits};
+  // These inputs are owned decoded state plus independently compiled source.
+  // Descriptor checks apply before reading checkpoint fields. The identity
+  // capability itself is built and branded by the enclosing bundle coordinator.
+  function checkpointFields(value,required,optional=[]){
+    if(!value||typeof value!=='object'||Array.isArray(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value)))fail('체크포인트 객체 형식을 확인하세요.');
+    const names=Object.getOwnPropertyNames(value);
+    if(Object.getOwnPropertySymbols(value).length||required.some(k=>!own(value,k))||names.some(k=>!required.includes(k)&&!optional.includes(k)))fail('체크포인트 필수 속성과 알 수 없는 속성을 확인하세요.');
+    for(const key of names){const d=Object.getOwnPropertyDescriptor(value,key);if(!d.enumerable||!own(d,'value'))fail('체크포인트에는 소유한 data 속성만 사용할 수 있습니다.');}
+    return value;
+  }
+  function checkpointList(value,max,min=0){
+    if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<min||value.length>max||Object.getOwnPropertySymbols(value).length||Object.getOwnPropertyNames(value).length!==value.length+1)fail('체크포인트 배열 개수와 형식을 확인하세요.');
+    for(let i=0;i<value.length;i++){const d=Object.getOwnPropertyDescriptor(value,String(i));if(!d||!d.enumerable||!own(d,'value'))fail('체크포인트 배열에는 소유한 항목만 사용할 수 있습니다.');}
+    return value;
+  }
+  function checkpointID(value){if(typeof value!=='string'||!historyID.test(value))fail('체크포인트 ID 형식을 확인하세요.');return value;}
+  function checkpointInteger(value,min,max=MAX){if(!Number.isSafeInteger(value)||Object.is(value,-0)||value<min||value>max)fail('체크포인트 정수 범위를 확인하세요.');return value;}
+  function checkpointVector(value,min,max){checkpointList(value,3,3);return vector(value,min,max);}
+  function checkpointReference(value){
+    checkpointFields(value,['session','levelId','actorId','generation']);
+    return {session:checkpointID(value.session),levelId:checkpointID(value.levelId),actorId:checkpointID(value.actorId),generation:checkpointInteger(value.generation,0,MAX-1)};
+  }
+  function checkpointEqual(a,b){
+    if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return Object.is(a,b);
+    if(Array.isArray(a)!==Array.isArray(b)||Array.isArray(a)&&a.length!==b.length)return false;
+    const names=Object.keys(a);return names.length===Object.keys(b).length&&names.every(k=>own(b,k)&&checkpointEqual(a[k],b[k]));
+  }
+  function checkpointPortal(value,catalog){
+    checkpointFields(value,['levelId'],['actorId']);
+    const levelId=checkpointID(value.levelId),gates=catalog.get(levelId);
+    if(!gates)fail('체크포인트 포탈의 원본 목적지 레벨이 없습니다.');
+    if(own(value,'actorId')){const actorId=checkpointID(value.actorId);if(!gates.has(actorId))fail('체크포인트 포탈의 원본 도착 관문이 없습니다.');return {levelId,actorId};}
+    return {levelId};
+  }
+  function checkpointPortalCatalog(values){
+    const result=new Map();
+    for(const value of checkpointList(values,256)){
+      checkpointFields(value,['levelId','gateIds']);const levelId=checkpointID(value.levelId),gates=new Set();
+      if(result.has(levelId))fail('체크포인트 포탈 원본 레벨이 중복되었습니다.');
+      for(const gateID of checkpointList(value.gateIds,256)){const id=checkpointID(gateID);if(gates.has(id))fail('체크포인트 원본 관문이 중복되었습니다.');gates.add(id);}
+      result.set(levelId,gates);
+    }
+    return result;
+  }
+  function prepareCheckpoint(source,input,options){
+    checkpointFields(input,['config','prototypes'],['renderBudget','programs']);
+    if(own(source,'visit')||own(source,'gameState')||own(source,'arrivalGateId'))fail('체크포인트 원본에는 방문 또는 시작 효과를 넣을 수 없습니다.');
+    checkpointFields(options,['identity','registry','placements','rawPortals','portalCatalog','camera','collected']);
+    const {identity}=options,saved=options.registry;
+    checkpointFields(saved,['session','levelId','revision','nextGeneration','actors']);
+    checkpointID(saved.session);checkpointID(saved.levelId);checkpointInteger(saved.revision,0);checkpointInteger(saved.nextGeneration,1);
+    for(const record of checkpointList(saved.actors,256)){
+      checkpointFields(record,['id','generation','prototypeId','active'],['parentId']);checkpointInteger(record.generation,0,MAX-1);
+    }
+    const projected=identity.projection.levels.find(level=>level.levelId===input.config.levelId);
+    if(identity.projection.sourceSession!==input.config.session||!projected||!checkpointEqual(saved,projected.registry))fail('체크포인트 등록부와 준비된 identity가 다릅니다.');
+    // Actors owns the copied registry. The scalar/array placements are copied
+    // separately rather than JSON-cloned so exact finite values, including -0,
+    // survive before and after runtime object validation.
+    const registry=globalThis.VibeActors.restore(input.config,saved),snapshot=registry.snapshot(),placements=new Map();
+    const values=checkpointList(options.placements,256,snapshot.actors.length);
+    if(values.length!==snapshot.actors.length)fail('체크포인트 배치와 등록부 순서/개수가 다릅니다.');
+    for(let i=0;i<values.length;i++){
+      const value=checkpointFields(values[i],['id','position','rotation','scale','scale3']);
+      if(value.id!==snapshot.actors[i].id)fail('체크포인트 배치와 등록부 순서가 다릅니다.');
+      const placement={position:checkpointVector(value.position,-64,64),rotation:checkpointVector(value.rotation,-360,360),scale:value.scale,scale3:checkpointVector(value.scale3,.05,20)};
+      transform({},placement);placements.set(value.id,placement);
+    }
+    checkpointFields(options.camera,['controller','focus']);
+    const ref=options.camera.controller===null?null:checkpointReference(options.camera.controller),focus=checkpointVector(options.camera.focus,-1e6,1e6);
+    const controllers=new Set(input.config.catalog.filter(p=>p.controller).map(p=>p.id));
+    const expected=snapshot.actors.find(record=>controllers.has(record.prototypeId)&&registry.isActive(registry.reference(record.id)));
+    if(ref!==null&&(!registry.isActive(ref)||!controllers.has(registry.resolve(ref).prototypeId))||!checkpointEqual(ref,expected?registry.reference(expected.id):null))fail('체크포인트 카메라와 현재 controller가 다릅니다.');
+    const portalCatalog=checkpointPortalCatalog(options.portalCatalog),rawValues=checkpointList(options.rawPortals,256).map(value=>{
+      checkpointFields(value,['actorId','portal']);return {actorId:checkpointID(value.actorId),portal:value.portal===null?null:checkpointPortal(value.portal,portalCatalog)};
+    });
+    const checkpoint={identity,registry:snapshot,placements,camera:{controller:ref,focus},collected:checkpointInteger(options.collected,0,256),portalCatalog,rawValues,rawPortals:new Map(),pendingPortals:new Set(),projected};
+    return build(source,input,checkpoint);
+  }
+  function prepareCheckpointObjects(checkpoint,config,registry,programValues,prototypes){
+    const programs=new Map((programValues||[]).map(program=>[program.id,program]));
+    const rawGates=[];
+    for(const record of registry.snapshot().actors){
+      if(record.generation===0)continue;
+      const witness=checkpoint.identity.lookupGeneration(config.levelId,record.generation);
+      if(!witness)fail('체크포인트 생성 원본이 없습니다.');
+      const index=Number.parseInt(record.id.slice(record.id.lastIndexOf('_')+1),36),node=witness.nodes[index];
+      if(!node||record.prototypeId!==node.prototypeId)fail('체크포인트 생성 노드와 원본이 다릅니다.');
+      if(witness.kind==='raw'){
+        if(globalThis.VibeComponents.objectHasRole(prototypes.get(record.prototypeId).object,'exit'))rawGates.push(record);
+      }else{
+        const program=programs.get(witness.programId),programNode=program?.nodes?.[index];
+        if(!programNode||programNode.id!==node.id||programNode.prototypeId!==record.prototypeId)fail('체크포인트 프로그램 노드 원본이 다릅니다.');
+        if(own(programNode,'portal')){
+          if(!globalThis.VibeComponents.objectHasRole(prototypes.get(record.prototypeId).object,'exit'))fail('체크포인트 프로그램 포탈은 출구 역할에만 둘 수 있습니다.');
+          checkpoint.pendingPortals.add(record.id);
+        }
+      }
+    }
+    if(rawGates.length!==checkpoint.rawValues.length)fail('체크포인트 raw 관문 포탈 목록이 완전하지 않습니다.');
+    for(let i=0;i<rawGates.length;i++){
+      const record=rawGates[i],value=checkpoint.rawValues[i],prototype=prototypes.get(record.prototypeId).object;
+      if(record.id!==value.actorId)fail('체크포인트 raw 관문 순서가 다릅니다.');
+      if(value.portal===null){if(own(prototype,'portal'))fail('원본 raw 관문의 포탈을 누락할 수 없습니다.');}
+      else checkpoint.rawPortals.set(record.id,value.portal);
+    }
+    delete checkpoint.rawValues;
+  }
+  function finishCheckpoint(candidate,input){
+    // Consume the private brand before touching input; failed completion cannot
+    // be retried with a partly inspected preparation or a caller-made facade.
+    const checkpoint=candidate&&typeof candidate==='object'?checkpointStages.get(candidate):null;
+    if(!checkpoint)fail('다른 lifecycle 후보이거나 이미 사용한 후보입니다.');
+    checkpointStages.delete(candidate);
+    checkpointFields(input,['history','instances']);
+    if(!checkpointEqual(candidate.registry.snapshot(),checkpoint.registry))fail('체크포인트 준비 도중 등록부가 변경되었습니다.');
+    historyPreflight(input.history);
+    if(input.history.complete!==true||input.history.initialNextGeneration!==1||input.history.omittedFromGeneration!==null)fail('체크포인트에는 완전한 생성 이력이 필요합니다.');
+    for(const witness of checkpointList(input.history.generations,generationHistoryLimits.generations)){
+      checkpointInteger(witness.generation,1,MAX-1);
+      if(witness.kind==='raw')for(const [index,node]of checkpointList(witness.nodes,generationHistoryLimits.nodes,1).entries())if(index)checkpointInteger(node.parentIndex,0,witness.nodes.length-1);
+    }
+    // The enclosing Simulation has checked the saved source session and made
+    // this owned target-session header. Compare all generation witnesses too.
+    if(!checkpointEqual(input.history.generations,checkpoint.projected.generations))fail('체크포인트 생성 이력과 준비된 identity가 다릅니다.');
+    const instances=checkpointList(input.instances,256),programs=new Map(checkpoint.programs.map(program=>[program.id,program])),portals=new Map();
+    for(const item of instances){
+      checkpointFields(item,['programId','root','nodes','bindings'],['started','variables','once']);
+      const program=programs.get(checkpointID(item.programId));if(!program)fail('체크포인트 프로그램 원본이 없습니다.');
+      const root=checkpointReference(item.root);checkpointInteger(root.generation,1,MAX-1);
+      checkpointFields(item.bindings,['actors','variables','signals','portals']);
+      const declared=(program.inputs?.portals||[]).map(input=>input.id),values=checkpointFields(item.bindings.portals,declared),ownedPortals=new Map();
+      for(const id of declared)ownedPortals.set(id,checkpointPortal(values[id],checkpoint.portalCatalog));
+      const nodes=checkpointList(item.nodes,64,program.nodes.length);
+      if(nodes.length!==program.nodes.length)fail('체크포인트 프로그램 노드 수가 다릅니다.');
+      for(let i=0;i<nodes.length;i++){
+        const node=checkpointFields(nodes[i],['id','ref']),ref=checkpointReference(node.ref),sourceNode=program.nodes[i];
+        if(!own(sourceNode,'portal'))continue;
+        checkpointFields(sourceNode.portal,['levelId']);
+        if(typeof sourceNode.portal.levelId!=='string'||!sourceNode.portal.levelId.startsWith('binding:'))fail('프로그램 관문의 포탈 입력 원본을 확인하세요.');
+        const portal=ownedPortals.get(sourceNode.portal.levelId.slice(8));if(!portal)fail('체크포인트 프로그램 관문의 포탈 입력이 없습니다.');
+        if(candidate.registry.exists(ref)){
+          if(!checkpoint.pendingPortals.has(ref.actorId)||portals.has(ref.actorId))fail('체크포인트 프로그램 관문 출처가 다릅니다.');
+          portals.set(ref.actorId,portal);
+        }
+      }
+    }
+    const generationHistory=importGenerationHistory(input.history,candidate.config,checkpoint.registry,checkpoint.programs,instances);
+    if(portals.size!==checkpoint.pendingPortals.size)fail('체크포인트 프로그램 관문 포탈이 누락되었습니다.');
+    const objects=checkpoint.registry.actors.map(record=>checkpoint.makeObject(record,checkpoint.placements.get(record.id),portals.get(record.id)||checkpoint.rawPortals.get(record.id),false));
+    for(const object of objects)if(own(object,'portal'))checkpointPortal(object.portal,checkpoint.portalCatalog);
+    candidate.checkObjects(objects);
+    // The owner applies final portals to its private authored/cache objects,
+    // then checks draw using actual hidden and behavior visibility state.
+    candidate.objects=objects;candidate.generationHistory=generationHistory;
+    return candidate;
+  }
+  globalThis.VibeSimulationLifecycle={create,generationHistoryLimits,prepareCheckpoint,finishCheckpoint};
 })();

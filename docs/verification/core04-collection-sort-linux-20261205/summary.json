@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 typed primitive array sorting",
+  "status": "PASS_LINUX_CPU_SCOPE_WITH_STALE_PLATFORM_FIXTURE_EXCLUSIONS",
+  "source": {
+    "path": "/workspace/vibereal/build/workspaces/game-ui",
+    "baseline_commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "worktree": "dirty shared development tree; existing edits were preserved"
+  },
+  "contract": {
+    "authoring_behavior_version": 8,
+    "runtime_compiled_version": 7,
+    "project_version": 13,
+    "scene_version": 12,
+    "operation": "sort(directArrayVariable)",
+    "supported_element_types": [
+      "boolean",
+      "number",
+      "string"
+    ],
+    "ordering": {
+      "boolean": "false before true",
+      "number": "ascending numeric order",
+      "string": "ascending UTF-16 code-unit order; locale independent"
+    },
+    "result": "new array with the same descriptor; source array is not mutated"
+  },
+  "implemented": [
+    "Go and JavaScript validators require a direct array variable with a bounded descriptor and primitive items, infer the same descriptor, and reject computed, map, nested, old-version, and wrong-arity inputs.",
+    "The v7 runtime validates the descriptor and item types, sorts a copy with a locale-independent relational comparator, and returns a same-descriptor array.",
+    "Composite set validation accepts sort as a same-descriptor collection operation.",
+    "Node and Goja tests cover numeric, string, and boolean order and verify the input numeric array stays unchanged.",
+    "Native editor signatures and AI expression schemas do not expose collection operations."
+  ],
+  "checks": [
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/studio -run '^(TestVersionEightCollectionSearchExpressionsRequireTypedDirectVariables|TestVersionEightSortExpressionPreservesPrimitiveArrayDescriptor)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.007
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.04
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs",
+      "result": "PASS",
+      "tests": 8,
+      "failures": 0,
+      "elapsed_seconds": 0.148
+    },
+    {
+      "command": "npm test",
+      "result": "PASS",
+      "tests": 506,
+      "failures": 0,
+      "elapsed_seconds": 9.718
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/studio -run '^(TestVersionEightCollectionSearchExpressionsRequireTypedDirectVariables|TestVersionEightSortExpressionPreservesPrimitiveArrayDescriptor|TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.046
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.427
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go vet ./internal/studio ./internal/enginechild",
+      "result": "PASS"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/studio -skip 'TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 113.999,
+      "excluded_groups": [
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ]
+    },
+    {
+      "command": "node --check web/scene/components.js && node --check web/runtime/behavior.js && git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "explicit_rejections_tested": [
+    "authoring behavior version 7",
+    "map input",
+    "nested array items",
+    "computed array expression",
+    "extra argument"
+  ],
+  "remaining": [
+    "Collection iteration, nested composite operations, composite conditions/function signatures, and state-machine transitions remain unimplemented.",
+    "Native editor forms and AI schemas do not expose collection expressions.",
+    "The full 23-command quota-free QA-02 runner was not repeated after this change.",
+    "macOS/Windows package builds, GUI/GPU behavior, and target-device acceptance were not run."
+  ]
+}

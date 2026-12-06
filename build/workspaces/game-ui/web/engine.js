@@ -119,7 +119,7 @@
     }
     function authoredMatrices() {
       const matrices=H.world(scene.objects);
-      if(scene.version<4) for(const o of scene.objects) if(o.type==='player')
+      if(scene.version<4) for(const o of scene.objects) if(VibeComponents.objectHasRole(o,'controller'))
         matrices.set(o.id,H.multiply(matrices.get(o.id),H.rotation(H.quaternion(0,.65,0))));
       return matrices;
     }
@@ -143,7 +143,7 @@
         setMatrix(mesh,matrices.get(o.id));
         content.add(mesh);
         const entry={o,mesh};
-        if(o.type==='gate' && !o.model && !o.assetId){
+        if(VibeComponents.objectHasRole(o,'exit') && !o.model && !o.assetId){
           const opening=new T.Shape();
           opening.moveTo(-0.83,0.14); opening.lineTo(0.83,0.14);
           opening.lineTo(0.83,2.38); opening.absarc(0,2.38,0.83,0,Math.PI);
@@ -153,7 +153,7 @@
           mesh.add(portal); entry.portal=portal;
         }
         records.set(o.id,entry);
-        if(o.type==='player'||o.components?.controller) actor=entry;
+        if(VibeComponents.objectHasRole(o,'controller')||o.components?.controller) actor=entry;
       }
       select(selected);
     }
@@ -164,7 +164,7 @@
       if(!ring.visible) return;
       const o=records.get(selected).o;
       let radius=0.83;
-      if(o.type==='gate') radius=1.62;
+      if(VibeComponents.objectHasRole(o,'exit')) radius=1.62;
       if(o.type==='platform') radius=1.25;
       ring.scale.setScalar(radius*o.scale);
       ring.position.copy(records.get(selected).mesh.position);ring.position.y+=.055;
@@ -255,13 +255,13 @@
       resetMeshes();
       if (entry) {
         const arrival=records.get(entry.actorId)?.o;
-        if (arrival?.type==='gate') {
+        if (arrival&&VibeComponents.objectHasRole(arrival,'exit')) {
           const m=actor.mesh.matrix.elements.slice(), p=records.get(arrival.id).mesh.position;
           m[12]=p.x;m[13]=p.y;m[14]=p.z;setMatrix(actor.mesh,m);
         }
         for (const id of entry.visit?.hidden || []) {
           const crystal=records.get(id);
-          if (crystal?.o.type==='crystal' && crystal.mesh.visible) {
+          if (crystal&&VibeComponents.objectHasRole(crystal.o,'collectible') && crystal.mesh.visible) {
             crystal.mesh.visible=false;
             score++;
           }
@@ -388,7 +388,7 @@
       portalMaterial.opacity=0.37+Math.sin(time*0.002)*0.08;
       for(const {o,mesh,portal} of records.values()){
         if(portal) portal.visible=!!o.portal || mode==='edit' || gameMode()==='race' || (gameMode()==='collect' && score>=scene.goal);
-        if(mode==='edit' && scene.version<4 && o.type==='crystal' && mesh.visible) {
+        if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible) {
           const phase=time*0.002+o.x;
           mesh.position.y=o.y+0.11+Math.sin(phase)*0.08*o.scale;
           mesh.rotation.y=time*0.00048+o.z;

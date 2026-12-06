@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-04",
+  "kind": "static-source-audit",
+  "scope": "CORE-04 typed collections and state machines",
+  "result": "The current behavior model supports scalar variables and nullable actor references, but not typed arrays, maps, records, or state-machine transitions.",
+  "findings": [
+    {
+      "area": "Go authoring validation",
+      "paths": [
+        "build/workspaces/game-ui/internal/studio/behavior.go",
+        "build/workspaces/game-ui/internal/studio/expressions.go",
+        "build/workspaces/game-ui/internal/studio/public_lifecycle.go"
+      ],
+      "detail": "LogicVariable.Type is a string. checkValue handles actor, boolean, number, and string. publicValueType permits actor references from behavior version 7 and otherwise uses scalarLogicType. Expression inference and operators are scalar or actor-specific."
+    },
+    {
+      "area": "Web authoring and runtime",
+      "paths": [
+        "build/workspaces/game-ui/web/scene/components.js",
+        "build/workspaces/game-ui/web/runtime/behavior.js"
+      ],
+      "detail": "The public behavior validator accepts versions 1 through 7 and checks variable values by primitive type. Runtime checkedValue delegates to that validator; string options are whitelist checks, not transition definitions."
+    },
+    {
+      "area": "Save data",
+      "paths": [
+        "build/workspaces/game-ui/internal/studio/behavior_state.go",
+        "build/workspaces/game-ui/internal/studio/game_state_catalog.go",
+        "build/workspaces/game-ui/web/runtime/checkpoint_codec.js"
+      ],
+      "detail": "Game, level, and entity variable values are validated against scalar or actor declarations. The checkpoint codec can encode bounded JSON arrays and objects, but this does not provide typed collection declarations or collection operations in behavior rules. Checkpoint restore remaps direct actor variables; nested actor references will need schema-guided deep validation and remapping."
+    },
+    {
+      "area": "Native editors and AI schema",
+      "paths": [
+        "build/workspaces/game-ui/internal/studio/behavior_catalog.go",
+        "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m",
+        "build/workspaces/game-ui/native/desktop/windows/behavior_editor.cpp",
+        "build/workspaces/game-ui/native/desktop/windows/behavior_values.cpp"
+      ],
+      "detail": "The shared catalog exposes boolean, number, string, and actor types. The native validators and forms also branch on those primitive type names, so a collection feature must update both platform editors and their validation paths."
+    },
+    {
+      "area": "State machines",
+      "paths": [
+        "build/workspaces/game-ui/internal/studio/behavior.go",
+        "build/workspaces/game-ui/internal/studio/behavior_catalog.go",
+        "build/workspaces/game-ui/web/runtime/behavior.js"
+      ],
+      "detail": "There are generic variable-change rules and string option lists, but no state declarations, enter/exit handlers, transition priority, composite states, or simultaneous-transition arbitration."
+    }
+  ],
+  "implementation_boundary": "A complete slice needs a versioned type descriptor and bounded recursive value validator shared by Go, Web, native editors, AI schemas, and game/level/entity save validation, including schema-guided deep checkpoint actor-reference remapping; then collection operations and state-machine transition semantics can be added with checkpoint coverage.",
+  "verification": "Static source inspection only. No tests or builds were run for this audit."
+}

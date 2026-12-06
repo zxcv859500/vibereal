@@ -1,0 +1,4 @@
+Command: VIBEREAL_DOCKER_CA=$CODEX_PROXY_CERT env -u DOCKER_HOST -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH ./ci/docker/run-linux.sh docs/verification/docker-linux-ci-single-stage-20261204
+Image build: PASS; image size 624,668,068 bytes.
+Container creation: FAIL with Docker VFS no space left while copying /usr/local/go/src into the container writable filesystem; the test process did not start.
+Toolchain issue: Alpine 3.24 latest python3 package resolved to 3.14.10-r2, outside the runner's required Python 3.12.x. This build configuration was stopped before tests.

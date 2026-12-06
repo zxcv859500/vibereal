@@ -88,7 +88,7 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen) error {
 					if destination == nil || destination.ID == level.ID {
 						return errors.New("UI 이동 대상은 다른 실제 레벨이어야 합니다.")
 					}
-					if actorID != "" && !slices.ContainsFunc(destination.Scene.Objects, func(object Object) bool { return object.ID == actorID && object.Type == "gate" }) {
+					if actorID != "" && !slices.ContainsFunc(destination.Scene.Objects, func(object Object) bool { return object.ID == actorID && object.hasRole("exit") }) {
 						return errors.New("UI 이동의 공개 도착 관문을 찾을 수 없습니다.")
 					}
 					return nil

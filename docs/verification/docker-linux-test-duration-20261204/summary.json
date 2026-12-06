@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-04",
+  "kind": "duration-profile",
+  "sourceCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "sourceEvidence": {
+    "goNormalLog": "docs/verification/docker-linux-ci-host-go-20261204/go-normal.log",
+    "goNormalLogSha256": "f77db4749867fd6bde176829db3b0edff509c6d8d1e975dc3d255c02d9bb0b04",
+    "commands": "docs/verification/docker-linux-ci-host-go-20261204/commands.json",
+    "goNormalDurationProfile": "docs/verification/docker-linux-ci-host-go-20261204/go-test-duration-profile.json"
+  },
+  "commands": [
+    {
+      "name": "behavior-pipe",
+      "elapsedSeconds": 118.545,
+      "status": "PASS"
+    },
+    {
+      "name": "go-normal",
+      "elapsedSeconds": 146.801,
+      "status": "FAIL"
+    },
+    {
+      "name": "go-gameplayer",
+      "elapsedSeconds": 140.183,
+      "status": "FAIL"
+    },
+    {
+      "name": "go-race",
+      "elapsedSeconds": 283.851,
+      "status": "INTERRUPTED"
+    }
+  ],
+  "internalStudio": {
+    "elapsedSeconds": 97.027,
+    "topLevelTestEventCount": 327,
+    "sumTopLevelTestSeconds": 96.88,
+    "slowestTests": [
+      {
+        "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+        "elapsedSeconds": 12.51,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+        "elapsedSeconds": 7.42,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+        "elapsedSeconds": 7.18,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+        "elapsedSeconds": 7.18,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestNativeReleaseMacRequiresEngineIdentity",
+        "elapsedSeconds": 6.5,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+        "elapsedSeconds": 5.92,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+        "elapsedSeconds": 5.8,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+        "elapsedSeconds": 5.26,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+        "elapsedSeconds": 3.32,
+        "package": "vibereal.studio/editor/internal/studio"
+      },
+      {
+        "name": "TestAuthoringRuntimeContactOtherDropAndTaskCleanup",
+        "elapsedSeconds": 3.05,
+        "package": "vibereal.studio/editor/internal/studio"
+      }
+    ],
+    "executedTopLevelTestCount": 322,
+    "topLevelTestResultCounts": {
+      "PASS": 319,
+      "FAIL": 3,
+      "SKIP": 5
+    }
+  },
+  "interpretation": "The 13m14s Docker attempt ran behavior-pipe (118.545s), go-normal (146.801s), go-gameplayer (140.183s), then go-race (283.851s before interruption) sequentially. command_plan uses -p 1 for all three Go variants, serializing package tests. Internal studio alone took 97.027s across 322 executed top-level tests (319 pass, 3 fail), with 5 additional skipped tests; the three failures were stale platform-template assertions. Race instrumentation was still in progress when interrupted, so this is not a completed-suite duration. Several real-host, Goja, checkpoint, and UI integration tests take multiple seconds each; Docker setup is not the main runtime cost.",
+  "verification": "The timing measurements come from existing JSON logs; the expensive Go suites were not rerun. The new profiler parser passed two focused unit tests and the Dockerfile build check.",
+  "profilerTool": {
+    "status": "PASS_LIMITED",
+    "unitTestCommand": "python3 -B ci/docker/test_duration_profile.py -v",
+    "unitTestResult": "PASS; 2 focused tests in 0.002s",
+    "unitTestLogSha256": "404eb26f9c1fbd6798529ea8249d036b7bb801cef7d2e88386c8f9f880541935",
+    "dockerfileCheck": {
+      "command": "docker build --check -f ci/docker/Dockerfile ci/docker",
+      "result": "PASS; no warnings"
+    },
+    "pythonSyntax": "PASS",
+    "shellSyntax": "PASS",
+    "fullDockerRun": "NOT_RUN; the profile was checked against the already preserved Go JSON logs."
+  }
+}

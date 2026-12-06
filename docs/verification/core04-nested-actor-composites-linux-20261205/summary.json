@@ -1,0 +1,92 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 nested actor references in composite array/map/record values",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "contract": [
+    "Composite array/map/record descriptors may contain actor leaves, but the root descriptor remains a collection/record.",
+    "Actor references are strict {session, levelId, actorId, generation} values; null is valid and authored non-null actor leaves are rejected.",
+    "Checkpoint restore recursively remaps only source-session actor references to the target session; foreign-session references retain their session.",
+    "Go, JavaScript, Windows production portable C++, and macOS/Windows validator source paths accept matching typed actor collection operations and forEach bindings."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-nested-actor-cache go test -p 1 ./internal/studio -run 'TestLogicTypeDescriptorsAndValuesShareContractFixtures|TestNestedActorReferencesValidateAndAuthoredInitialsRemainNull|TestVersionEightNestedActorCollectionsActualCompiledGoja|TestProjectThirteenAICompositeVariableSchemasAndInitialJSON' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.123
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-race-cache go test -race -p 1 ./internal/studio -run 'TestLogicTypeDescriptorsAndValuesShareContractFixtures|TestNestedActorReferencesValidateAndAuthoredInitialsRemainNull|TestVersionEightNestedActorCollectionsActualCompiledGoja|TestProjectThirteenAICompositeVariableSchemasAndInitialJSON' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.73
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -tags gameplayer -p 1 ./internal/studio -run 'TestLogicTypeDescriptorsAndValuesShareContractFixtures|TestNestedActorReferencesValidateAndAuthoredInitialsRemainNull|TestVersionEightNestedActorCollectionsActualCompiledGoja|TestProjectThirteenAICompositeVariableSchemasAndInitialJSON' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.107
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-nested-actor-cache go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-nested-actor-cache GOCACHE=/dev/shm/vibereal-nested-actor-cache go test -skip 'TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource' -p 1 ./internal/studio -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 111.646,
+      "excluded": "Three stale Mac/Windows artifact fixture test groups (including platform subtests)"
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/variable-values.test.cjs",
+      "result": "PASS",
+      "tests": 32,
+      "duration_ms": 354.1
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "portable_action_model_checks": 23,
+      "portable_expression_and_function_checks": 65,
+      "native_editor_source_wiring_checks": 25
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": [
+    "The three excluded package test groups require stale/missing Mac templates or Windows engine version resources; they were not represented as Linux passes.",
+    "AppKit/Win32 builds, native GUI interaction, GPU execution, and supported Mac/Windows device/package acceptance remain platform gated.",
+    "Live OpenAI/Ollama generation still requires configured provider credentials and was not run."
+  ],
+  "retry_note": "The first parallel race/gameplayer/vet attempt exhausted shared /dev/shm while compiling; after the other builds ended, the focused race run was rerun sequentially and passed.",
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/logic_types.go": "c3bd062c9a16898f88b5ba25b5f4a66897c1f6117075900955a364a3353dba37",
+    "build/workspaces/game-ui/internal/studio/behavior.go": "dede6c6341bcddd117888e5bbe6d88c1abd0879f3f848825b06fa8249d134e9b",
+    "build/workspaces/game-ui/internal/studio/behavior_ai.go": "22233482330ef8f65fb9329f42351a328149693c324d14e231f3a9cd593825c0",
+    "build/workspaces/game-ui/internal/studio/functions.go": "e803a5305d78a8a1c44c0ec093aa9cc87dd913af4c846da6dccb6ae9dc9aa9a3",
+    "build/workspaces/game-ui/internal/studio/functions_ai.go": "cc6eb91fe28ad9456c9618ae4d76b36dfad59ff1ca800463377198c1b931234e",
+    "build/workspaces/game-ui/internal/studio/expressions.go": "cc5788c30349ed4490973c6512a402a5f3488e983c16d8862d7750d804b96571",
+    "build/workspaces/game-ui/internal/studio/ai.go": "b6bcf2a812753dc3dde5c9eaf80c7a32fd02172322e9d32e3fe8a3b2b573a12d",
+    "build/workspaces/game-ui/internal/studio/logic_types_test.go": "2530031b379857fb9dfda63b87bca612c5c5aa7acb6a235313a96e9bbbbc256d",
+    "build/workspaces/game-ui/internal/studio/nested_actor_collection_goja_test.go": "7372ff032df3d42e29e17f26eaafd76d30b3a4774f0ecda89b03f0ba34e3a494",
+    "build/workspaces/game-ui/internal/studio/behavior_test.go": "750793bcb0d98a5f3f81ae4c0aaceb67321b864fa0ca59c65619549243aa52f2",
+    "build/workspaces/game-ui/web/scene/value_types.js": "fa069688d350c316897f67a19e04850a8af0144055cfb534f1590c40a4d2be56",
+    "build/workspaces/game-ui/web/scene/components.js": "92aa2598ac949ea73fa0ec63c4ab5064096809c51f7d0145ace945a2375312cc",
+    "build/workspaces/game-ui/web/runtime/checkpoint_identity.js": "aade6e2aad9a542237dcce75f9379705f753b820c7ae63a6c8013fae0ae0f304",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "c803cc78c767c16717ea8ca57f552463ed02aa4a460884b8a3b2ff7a83a59d42",
+    "build/workspaces/game-ui/native/desktop/shared/collection_action_model.hpp": "75d9c946fd55f8dbfea4837fe4e06d72ab22877c9c35ce623db7f9ae41b69e81",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_value_core.inc": "301c56930a40c2ac4956d74ebc08bd889ee0235c8bc9791a19647ecb70e5bc78",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.h": "18f0890ed34348d0cb7190a8cb88f5a456b8f6ed968f7f178c2c876f2e2a70a8",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "2a21362d6fe2873ec1bd4befc2acd258fee88e704fc69df12c737e6d2e094980",
+    "build/workspaces/game-ui/tests/composite-behavior.test.cjs": "575e07c255d1c084879139fc99640236b65b68513654c1a4794636c1e94fcd34",
+    "build/workspaces/game-ui/tests/variable-values.test.cjs": "73066e7ea3c8c932d456d8c039397777ef77217503f8a967088a9b0d7c807e03",
+    "build/workspaces/game-ui/tests/native_collection_action_model.cpp": "b99f14d8d68606773d3fa78a50db26dd06f498443cccc361fcbb152d9f24fca9",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "3da15024b87fde096fde79c25d2957c3bc113e2b45e60e7a7c38f0000d1e35cb",
+    "build/workspaces/game-ui/testdata/logic-type-cases.json": "4f249c9bc3838b9e32a716cdb8b859274ff582e67b9f53f876c90b12a5f0926d"
+  }
+}

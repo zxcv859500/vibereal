@@ -3,8 +3,11 @@ package studioapp
 import (
 	"encoding/json"
 	"math"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/dop251/goja"
 )
 
 func transformScene() Scene {
@@ -36,6 +39,82 @@ func TestWorldTransformsPreserveAffineHierarchy(t *testing.T) {
 	dot := child[0]*child[4] + child[1]*child[5] + child[2]*child[6]
 	if math.Abs(dot+6) > 1e-10 {
 		t.Fatalf("affine shear lost: column dot = %v", dot)
+	}
+}
+
+func TestWorldTransformsMatchJavaScriptRuntimeAndDisplay(t *testing.T) {
+	s := Scene{Version: 4, Objects: []Object{
+		{ID: "grandchild", Name: "grandchild", Type: "entity", ParentID: "child", X: -2.2, Y: .5, Z: 4, Scale: 1.1, Rotation: &Vector3{15, -25, 5}, Scale3: &Vector3{1.1, .8, 2}},
+		{ID: "child", Name: "child", Type: "entity", ParentID: "parent", X: 2, Y: -1, Z: 3, Scale: .8, Rotation: &Vector3{-30, 15, 55}, Scale3: &Vector3{.7, 3, 1.2}},
+		{ID: "parent", Name: "parent", Type: "entity", X: 3, Y: 2, Z: -4, Scale: 1.3, Rotation: &Vector3{20, 70, -15}, Scale3: &Vector3{2, .5, 1.7}},
+	}}
+	want, err := s.worldTransforms()
+	if err != nil {
+		t.Fatal("Go authored hierarchy:", err)
+	}
+	objects, err := json.Marshal(s.Objects)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm := goja.New()
+	transformsJS, err := os.ReadFile("../../web/scene/transforms.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = vm.RunString(string(transformsJS)); err != nil {
+		t.Fatal("load JavaScript transforms:", err)
+	}
+	value, err := vm.RunString("JSON.stringify(Array.from(VibeTransforms.world(" + string(objects) + ").entries(), ([id,m]) => ({id,m})))")
+	if err != nil {
+		t.Fatal("JavaScript authored hierarchy:", err)
+	}
+	var runtime []struct {
+		ID     string  `json:"id"`
+		Matrix matrix4 `json:"m"`
+	}
+	if err := json.Unmarshal([]byte(value.String()), &runtime); err != nil {
+		t.Fatal("decode JavaScript hierarchy:", err)
+	}
+	for _, entry := range runtime {
+		matrix, ok := want[entry.ID]
+		if !ok {
+			t.Fatalf("JavaScript returned unknown object %q", entry.ID)
+		}
+		for i := range matrix {
+			if math.Abs(matrix[i]-entry.Matrix[i]) > 1e-9 {
+				t.Fatalf("Go/JavaScript matrix mismatch for %s at %d: Go=%g JavaScript=%g", entry.ID, i, matrix[i], entry.Matrix[i])
+			}
+		}
+	}
+	if len(runtime) != len(want) {
+		t.Fatalf("JavaScript returned %d matrices; Go returned %d", len(runtime), len(want))
+	}
+
+	rawScene, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	display, err := json.Marshal(displayTransforms(rawScene))
+	if err != nil {
+		t.Fatal("display matrix serialization:", err)
+	}
+	var displayed []struct {
+		ID     string  `json:"id"`
+		Matrix matrix4 `json:"matrix"`
+	}
+	if err := json.Unmarshal(display, &displayed); err != nil || len(displayed) != len(want) {
+		t.Fatalf("decode display matrices: count=%d err=%v", len(displayed), err)
+	}
+	for _, entry := range displayed {
+		matrix, ok := want[entry.ID]
+		if !ok {
+			t.Fatalf("display returned unknown object %q", entry.ID)
+		}
+		for i := range matrix {
+			if math.Abs(matrix[i]-entry.Matrix[i]) > 1e-9 {
+				t.Fatalf("Go/display matrix mismatch for %s at %d: world=%g display=%g", entry.ID, i, matrix[i], entry.Matrix[i])
+			}
+		}
 	}
 }
 

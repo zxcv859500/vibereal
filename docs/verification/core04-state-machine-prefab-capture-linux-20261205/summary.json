@@ -1,0 +1,68 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 state-machine prefab capture authoring",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "temporary_build_path": "/dev/shm"
+  },
+  "changes": [
+    "The macOS and Windows prefab capture forms now let users select state machines independently from regular rules and submit the selected IDs in prefabStateMachineIds.",
+    "The command protocol accepts legacy requests without prefabStateMachineIds and rejects malformed ID arrays.",
+    "The host extracts selected state-machine graphs, their private state variables, referenced functions/signals/actions, then removes selected graphs from the source level. Unselected graph users prevent unsafe movement of entity state variables.",
+    "Captured graphs and their private state-variable identities are preserved through prefab expansion and separated for a second instance."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm go test -count=1 -p 1 ./internal/studio -run '^TestPrefab(Capture|StateMachines|CreateCommand)'",
+      "result": "PASS",
+      "checks": "Focused normal Go coverage for capture, graph expansion, private variable ownership, invalid/duplicate IDs, packet validation and backward compatibility."
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -race -count=1 -p 1 ./internal/studio -run '^TestPrefab(Capture|StateMachines|CreateCommand)'",
+      "result": "PASS",
+      "checks": "Focused capture and state-machine tests under the race detector."
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -tags gameplayer -count=1 -p 1 ./internal/studio -run '^TestPrefab(Capture|StateMachines|CreateCommand)'",
+      "result": "PASS",
+      "checks": "Focused capture and state-machine tests with gameplayer build tags."
+    },
+    {
+      "command": "python3 tests/native_prefab_capture_state_machine.py",
+      "result": "PASS",
+      "checks": "macOS and Windows capture selection source wiring and Go command handoff."
+    },
+    {
+      "command": "python3 tests/native_state_machine_editor.py",
+      "result": "PASS",
+      "checks": "State graph editor format gate, authoring controls, synchronization and validation wiring."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "Linux source checks do not compile or launch AppKit or Win32 GUI code.",
+    "Native GUI interaction, GPU rendering, Mac/Windows packages, and device acceptance are not claimed."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/prefab_authoring.go": "d5842f6b1357150f1a6c8d476f45f3d5a405dd578574237012a9265211e06dad",
+    "build/workspaces/game-ui/internal/studio/desktop.go": "f456b0cfc5620edb328ff33f1f39f65b8ffb51c21217af8f3ecde1c03c820db0",
+    "build/workspaces/game-ui/internal/studio/desktop_prefabs.go": "340a5d616a3f5ce8744ef5faa756690b7c8ec68fc88c037030379c289fcb013e",
+    "build/workspaces/game-ui/internal/studio/desktop_prefabs_test.go": "6bb1105e380245e26eec10c904ade8ba304b3fb11f2f7ee1795badc293c1b49f",
+    "build/workspaces/game-ui/internal/studio/prefab_authoring_test.go": "9848fe0cfdc4cb6b1a8facceffb5f6457e71723e578e0150b457449210e2d36c",
+    "build/workspaces/game-ui/internal/studio/prefab_capture.go": "78f32017c282ab91544add6a93758a15aa38ffb68d6cdbbd81f419d3b2d1ad25",
+    "build/workspaces/game-ui/native/desktop/macos/PrefabEditor.m": "9bdaed1b46395ac4fac9f22efe7f1e1a6e45c6365968a1b08afe93f9ed194212",
+    "build/workspaces/game-ui/native/desktop/windows/prefab_editor.cpp": "73fda9ececc448d478e0821be4f2cdfb6abbe75fbab9c081314266b5df526561",
+    "build/workspaces/game-ui/tests/native_prefab_capture_state_machine.py": "ed9036123f7df800ade0c0aadf54482421dd9d18689f1a2ff6b1b5f136936618",
+    ".github/scripts/native_qa.py": "71ea72ba4f6ce66ca980d038b6a80f22a898ba45fa3cee74e9ced09aee3e2c04"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 AI structured schema for composite state variables and composite function local initial values",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "contract": [
+    "Project format 13 and behavior format 8 AI schema exposes bounded array, map, and record LogicVariable declarations in game, level, and entity scopes with recursive, root-specific typeSchema references.",
+    "Composite state variable and composite function-local initial values are represented to strict structured output as bounded JSON strings, then decoded by Patch.UnmarshalJSON and checked by the normal descriptor/value validators.",
+    "Malformed JSON, wrong-type initials, oversized data, invalid UTF-8, and duplicate JSON keys are rejected; project 12 keeps its earlier schema.",
+    "AI instructions describe computed collection composition and JSON-string initial encoding."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-cache go test -p 1 ./internal/studio -run 'TestProjectThirteenAICompositeVariableSchemasAndInitialJSON|TestProjectThirteenAICompositeFunctionSchemas|TestBehaviorAICollectionSchemaAndRuntimeValidation' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.034
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-race-cache go test -p 1 -race ./internal/studio -run 'TestProjectThirteenAICompositeVariableSchemasAndInitialJSON|TestProjectThirteenAICompositeFunctionSchemas|TestBehaviorAICollectionSchemaAndRuntimeValidation' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.034
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-game-cache go test -p 1 -tags gameplayer ./internal/studio -run 'TestProjectThirteenAICompositeVariableSchemasAndInitialJSON|TestProjectThirteenAICompositeFunctionSchemas|TestBehaviorAICollectionSchemaAndRuntimeValidation' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.15
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-ai-schema-vet-cache go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs",
+      "result": "PASS",
+      "tests": 14,
+      "duration_ms": 301.7
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "portable_action_model_checks": 23,
+      "portable_production_expression_and_function_checks": 60,
+      "native_editor_source_wiring_checks": 25
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "environment_note": "An initial go vet invocation without TMPDIR/GOTMPDIR ran out of the 1.9 MiB available on /tmp. It was rerun with the shared-memory temporary directory and passed. No GitHub Actions run was used.",
+  "platform_limits": [
+    "The schema and Patch decode path were unit-tested; live OpenAI/Ollama provider generation requires configured credentials and was not performed.",
+    "macOS/AppKit and Windows/Win32 GUI/editor translations were source-checked but not compiled or launched in this Linux environment. Mac/Windows GUI, GPU, package/export acceptance remain platform-gated."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai.go": "857897a5be7f8288c9420b569649703cb3935f1d3cc2f529acc65ff50ac151af",
+    "build/workspaces/game-ui/internal/studio/behavior_ai.go": "5a3903ee74befc1436ad3da76a6d26d394f5b5b27fb07598e90791c11038180c",
+    "build/workspaces/game-ui/internal/studio/functions_ai.go": "67aa9eef4389676a21252f25f2a6cd601ae120db2116497c41d9e3ef8aa3b122",
+    "build/workspaces/game-ui/internal/studio/behavior_test.go": "f84fec1e2dea7c8148bcfd59082370335414ebf97f0d0fec953458659cb04ab0"
+  }
+}

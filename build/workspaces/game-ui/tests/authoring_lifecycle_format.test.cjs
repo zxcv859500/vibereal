@@ -44,6 +44,13 @@ test('scene12 is explicit while standalone scenes cannot invent a prefab library
   assert.throws(()=>VibeComponents.logic(value.logic,objects,[],options([],11)),/12/);
 });
 
+test('version two signals remain valid and prefab state machines fail explicitly',()=>{
+  const old={version:2,variables:[],signals:[],rules:[]};
+  assert.deepEqual(VibeComponents.logic(old,objects),old);
+  const definition=prefab();definition.logic={version:9,variables:[],signals:[],functions:[],rules:[],stateMachines:[{}]};
+  assert.throws(()=>valid(logic(),options([definition],13)),/상태 머신은 프리팹/);
+});
+
 test('scene validation does not erase an invalid authoring context while adding defaults',()=>{
   for(const context of [null,[],new Map(),{projectVersion:null},{prefabs:null}])assert.throws(()=>VibeEngine.validate(scene(logic()),[],context));
 });
@@ -117,7 +124,7 @@ test('legacy static input limits remain separate from dynamic target totals',()=
 
 test('authoring catalog rejects malformed signatures hierarchy and internal descriptor shapes',()=>{
   for(const mutate of [d=>d.inputs.actors.push({id:'same',name:'A'},{id:'same',name:'B'}),d=>d.inputs.signals.push({id:'actor',name:'Actor',type:'actor'}),d=>d.objects[0].x=1,d=>d.objects.push(object('orphan')),d=>d.objects[0].parentId='root',d=>d.nodes=[],d=>d.inputs.variables.push({id:'v',name:'V',type:'number',options:['a']})]){const d=prefab();mutate(d);assert.throws(()=>valid(logic(),options([d])));}
-  for(const context of [null,new Map(),{projectVersion:null},{projectVersion:14},{projectVersion:12,prefabs:null},options([prefab(),prefab()]),{projectVersion:12,prefabs:[],programs:[]}])assert.throws(()=>valid(logic(),context));
+  for(const context of [null,new Map(),{projectVersion:null},{projectVersion:14},{projectVersion:15},{projectVersion:16},{projectVersion:12,prefabs:null},options([prefab(),prefab()]),{projectVersion:12,prefabs:[],programs:[]}])assert.throws(()=>valid(logic(),context));
 });
 
 test('UI project13 authoring preserves scene12 and rejects future or invented scene versions',()=>{

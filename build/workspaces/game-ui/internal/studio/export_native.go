@@ -55,7 +55,7 @@ func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, de
 	p = compiled
 	p.Version = max(p.Version, 3)
 	p.ActiveLevelID = p.StartLevelID
-	payload, err := json.Marshal(p)
+	payload, err := marshalNativeGamePayload(p)
 	if err != nil {
 		return err
 	}
@@ -104,6 +104,13 @@ func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, de
 		}
 		return gamebundle.FinalizeWindowsChecksum(contextReadWriteSeeker{ctx, file})
 	})
+}
+
+func marshalNativeGamePayload(project GameProject) ([]byte, error) {
+	if project.Identity != nil {
+		return marshalGameRuntimeProject(project)
+	}
+	return json.Marshal(project)
 }
 
 type contextReadWriteSeeker struct {

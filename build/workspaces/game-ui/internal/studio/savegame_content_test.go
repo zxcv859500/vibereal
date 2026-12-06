@@ -100,7 +100,7 @@ func TestSavegameContentMetadataAndRuntimeBoundary(t *testing.T) {
 	p.Identity = saveIdentityFixture(t)
 	before := contentProjectBytes(t, p)
 	_ = contentHashForTest(t, before)
-	if p.checkSavegameRuntime() == nil || p.checkGameUIRuntime() == nil || p.projectSaveState()["runtimeSupported"] != false {
+	if p.checkSavegameRuntime() != nil || p.checkGameUIRuntime() == nil || p.checkSavegameTemplateRuntime() == nil || p.projectSaveState()["runtimeSupported"] != false {
 		t.Fatal("fingerprinting granted unfinished runtime admission")
 	}
 	if !bytes.Equal(before, contentProjectBytes(t, p)) {

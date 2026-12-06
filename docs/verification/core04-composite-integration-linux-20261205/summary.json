@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 composite variable vertical slice",
+  "status": "PASS_LINUX_CPU_SCOPE",
+  "source": "/workspace/vibereal/build/workspaces/game-ui",
+  "format_contract": {
+    "behavior_version": 8,
+    "project_version": 13,
+    "scene_version": 12,
+    "descriptor_version": 1,
+    "value_kinds": ["array", "map", "record"]
+  },
+  "implemented": [
+    "LogicVariable.typeSchema is validated by Go and JavaScript authoring boundaries.",
+    "Initial values and set literals are validated against the declared schema; variable-to-variable assignment requires the same descriptor.",
+    "Composite condition comparisons are explicitly rejected in both Go and JavaScript until value comparison semantics are defined.",
+    "Runtime initialization and assignment validate composite values through the shared JavaScript value validator.",
+    "Savegame declaration projections carry typeSchema and checkpoint identity validates restored composite values against it.",
+    "The standalone player template embeds the validator in both worker and main runtime scripts.",
+    "The bounded descriptor rejects nested actor references; existing behavior versions remain supported."
+  ],
+  "checks": [
+    {
+      "command": "go test ./internal/studio -run 'TestLogicType|TestCompositeVariablesValidateInVersionEight|TestBehaviorDataRoundTripAndVersion|TestBehaviorRejectsInvalidRulesAndComponents|TestExpressions|TestSavegameBasisInputs' -count=1",
+      "result": "PASS",
+      "package": "internal/studio"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestLogicType|TestCompositeVariablesValidateInVersionEight|TestBehaviorDataRoundTripAndVersion|TestBehaviorRejectsInvalidRulesAndComponents|TestExpressions|TestSavegameBasisInputs' -count=1",
+      "result": "PASS",
+      "package": "internal/studio"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection$' -count=1",
+      "result": "PASS",
+      "checks": ["project JSON round trip", "checkpoint projection", "standalone player template injection"]
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS",
+      "tests": 500,
+      "failures": 0
+    },
+    {
+      "command": "node --test tests/behavior_lifecycle.test.cjs tests/checkpoint-identity.test.cjs tests/variable-values.test.cjs tests/composite-behavior.test.cjs",
+      "result": "PASS",
+      "tests": 47,
+      "failures": 0
+    },
+    {
+      "command": "git diff --check; gofmt -d on changed Go files; node --check on changed runtime validators",
+      "result": "PASS"
+    }
+  ],
+  "remaining": [
+    "Collection operations such as lookup, append, remove, iteration, search, and sort are not implemented.",
+    "Composite conditions, function parameters/locals/returns, and state-machine transitions are not implemented.",
+    "Nested actor references are rejected until schema-guided checkpoint remapping is designed.",
+    "macOS/Windows native variable forms and AI catalog/provider exposure are not connected.",
+    "macOS/Windows builds, GUI/GPU behavior, and target-device acceptance were not run on Linux."
+  ],
+  "existing_evidence": {
+    "descriptor_foundation": "../core04-type-descriptor-v1-20261205/summary.json",
+    "direct_actor_checkpoint_remapping": "../core-04-direct-actor-savegame-20261204/summary.json"
+  }
+}

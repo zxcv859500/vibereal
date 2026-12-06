@@ -1,0 +1,72 @@
+{
+  "capturedAt": "2026-12-05T07:03:41.411054+00:00",
+  "milestone": "PROJECT-04 Linux savegame host/process integration follow-up",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "path": "build/workspaces/game-ui",
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 374,
+    "workingTreeStatusSha256": "84770cddaa51668f5ff979d2b6b810900c70ac6bcacf50c29f591a65e2938389",
+    "relevantFileSHA256": {
+      "internal/studio/desktop_savegame_controller_test.go": "92567a1feca4a02f6bd3fdc2122176aed74373055c89d2af976668d1e97f4158",
+      "internal/studio/desktop_savegame_runtime.go": "88a45d8e26e7c5fa920a8a6f5fbbb0f22965bfb98fe39f79baf616dff414c3a2",
+      "internal/studio/desktop_savegame.go": "7969d3eacff8cec99312d11a978f9aa8376b4c11cca68ff0463b8f559acacdf9",
+      "internal/studio/desktop_runtime.go": "bdb80f0003af63c815ec97fb4901ab931a8442af1bb3f90fe3ccf824f3d323d7",
+      "web/player.tmpl": "7fd9546055a054dab9f794351c28a10a0460bd04cd74ccfbdcb43cb292b184e0",
+      "docs/SAVEGAME-CONTRACT.ko.md": "c6dace0a0c9a689dd1b2fff5a64bb2427f519636302a61084026c0d193e65d77"
+    }
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "architecture": "x86_64",
+    "xcrunAvailable": false,
+    "llvmMinGWCompilerAvailable": false
+  },
+  "checks": [
+    {
+      "name": "PROJECT-04 focused integration normal",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test ./internal/studio -run '^(TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled|TestPlayerSavegameStartupWaitsForNewOrLoadChoice|TestDesktopSavegameSlotControllerSavesAndRestoresViaHost|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost|TestSavegameRestoreStartupFailureIsRequestCorrelated|TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame)$' -count=1",
+      "result": "PASS",
+      "elapsedSeconds": 12.574
+    },
+    {
+      "name": "PROJECT-04 focused integration race",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -race ./internal/studio -run '<same six-test expression>' -count=1",
+      "result": "PASS",
+      "elapsedSeconds": 150.234
+    },
+    {
+      "name": "PROJECT-04 focused integration gameplayer tag",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-project04 GOTMPDIR=/dev/shm/vibereal-gotmp-project04 go test -tags gameplayer ./internal/studio -run '<same six-test expression>' -count=1",
+      "result": "PASS",
+      "elapsedSeconds": 12.58
+    }
+  ],
+  "coverage": [
+    "savegame identity admission keeps the editor test-play path enabled while official export stays gated",
+    "player-scope startup waits for an explicit new/load choice",
+    "desktop controller saves and restores through a fresh host",
+    "slot data survives the original host exit and a separate Go test OS process restores it",
+    "startup restore failure remains correlated to its request",
+    "UI restore load receipt waits for the first accepted frame"
+  ],
+  "github": {
+    "openPullRequests": 0,
+    "pr12": {
+      "state": "closed",
+      "mergedAt": "2026-12-05T00:51:51Z"
+    },
+    "checkoutHead": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "completionWatcherWakesManagedConversation": false,
+    "automationGithubTriggerRegistrationAvailable": false,
+    "pullRequestWorkflowRunsForCheckoutHead": 0
+  },
+  "limitations": [
+    "The process-restart test starts a separate Go test OS process; it does not close/reopen packaged Studio or GamePlayer.",
+    "No macOS/Windows native build, app GUI, GPU presentation, device filesystem locking/ACL, or packaged-player acceptance was run.",
+    "The native source contains player menu/slot and restore-ack wiring, but the official export gate stays in place until current-source platform player templates are regenerated and exercised; this Linux image has no xcrun or LLVM-MinGW compiler.",
+    "Standalone HTML persistent saves are a separate browser contract and remain unsupported by SAVEGAME-CONTRACT.ko.md; this result does not claim them.",
+    "No open PR or workflow run exists for the checkout head. The installed completion watcher can emit a result record but cannot resume this managed conversation; a persistent external runner/status credential or a supported conversation-trigger endpoint remains required."
+  ]
+}

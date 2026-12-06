@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-05",
+  "kind": "race-duration-test-fixture-optimization",
+  "checkoutCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "fullSuiteBaseline": "../local-linux-ci-qa02-20261205-parallel2/result.json",
+  "test": "internal/studio/TestNativeReleaseMacRequiresEngineIdentity",
+  "change": "Replace decompression and recompression of the 16 MiB embedded Mac template with a structurally complete five-entry synthetic ZIP; preserve missing/null/old/duplicate/invalid identity cases and preexisting output assertions.",
+  "sourceFileSha256": "43181c29995906a9c69dc0f5d8978c1bc90c967337a06b424d94616fa2d3372a",
+  "baselineFromFullSuite": {
+    "normalSeconds": 6.81,
+    "gameplayerSeconds": 6.69,
+    "raceSeconds": 100.08
+  },
+  "focusedVerificationCommands": "commands.json",
+  "limitations": [
+    "Only this test fixture was changed after the full suite snapshot; full QA results above refer to that earlier source snapshot.",
+    "Actual Mac/Windows package acceptance remains covered by the same-tree native artifact run, which is unavailable in this Linux environment."
+  ]
+}

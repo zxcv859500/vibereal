@@ -31,6 +31,8 @@ type desktopInput struct {
 	Logic                                            *GameplayLogic             `json:"logic"`
 	ProjectFunctions                                 json.RawMessage            `json:"projectFunctions"`
 	GameUI                                           json.RawMessage            `json:"gameUI"`
+	ComponentTypesJSON                               string                     `json:"componentTypesJSON"`
+	ComponentsJSON                                   string                     `json:"componentsJSON"`
 	UIRequestID                                      string                     `json:"uiRequestId"`
 	ScreenID                                         string                     `json:"screenId"`
 	UIWidth                                          float64                    `json:"width"`
@@ -44,8 +46,13 @@ type desktopInput struct {
 	UIDraftRevision                                  string                     `json:"draftRevision"`
 	BaseProjectRevision                              string                     `json:"baseProjectRevision"`
 	SaveRequestID                                    string                     `json:"saveRequestId"`
+	SaveSlot                                         string                     `json:"slot"`
+	SaveLabel                                        string                     `json:"label"`
+	SaveExpectedRevision                             string                     `json:"expectedRevision"`
+	SaveBackupRevision                               string                     `json:"backupRevision"`
 	SaveEnabled                                      *bool                      `json:"saveEnabled"`
 	SaveDataVersion                                  *uint32                    `json:"dataVersion"`
+	SaveMigrationsJSON                               string                     `json:"migrationsJSON"`
 	ReleaseRequestID                                 string                     `json:"releaseRequestId"`
 	ReleaseTitle                                     string                     `json:"title"`
 	ReleaseVersionString                             string                     `json:"versionString"`
@@ -59,6 +66,7 @@ type desktopInput struct {
 	PrefabPlacement                                  *PrefabPlacement           `json:"prefabPlacement"`
 	PrefabBindings                                   *PrefabBindings            `json:"prefabBindings"`
 	PrefabRuleIDs                                    []string                   `json:"prefabRuleIds"`
+	PrefabStateMachineIDs                            []string                   `json:"prefabStateMachineIds"`
 	PrefabOverrideIndices                            []int                      `json:"prefabOverrideIndices"`
 	PrefabInstanceBindings                           []PrefabInstanceBindings   `json:"prefabInstanceBindings"`
 	UpgradeLegacyLevels                              []string                   `json:"upgradeLegacyLevels"`
@@ -84,6 +92,9 @@ type taskResult struct {
 	version              uint64
 	run, message, prompt string
 	raw                  json.RawMessage
+	visitEpoch           string
+	resourceRevision     uint64
+	captureBoundary      *enginewire.CaptureBoundary
 	projectFunctions     *[]LogicFunction
 	gameUIEdits          *GameUIEditPatch
 	name                 string
@@ -95,6 +106,7 @@ type taskResult struct {
 	uiPreview            *gameUIPreviewResult
 	portalCapture        *desktopPortalCapture
 	captureResult        *enginewire.CaptureResult
+	savegameSlotWork     *desktopSavegameSlotWork
 	err                  error
 }
 
@@ -113,7 +125,18 @@ type desktop struct {
 	projectRevision         string
 	releaseReceipt          *gameReleaseReceipt
 	saveReceipt             *projectSaveReceipt
+	saveSlotsSnapshot       *projectSaveSlotsSnapshot
+	saveSlotsReceipt        *projectSaveSlotReceipt
+	savegameSlotBusy        bool
+	savegameSlotCancel      context.CancelFunc
+	savegameSlotGeneration  uint64
+	savegameSlotType        string
+	savegameSlotRequestID   string
+	pendingSavegameRestore  *desktopSavegameRestore
+	activeSavegameRestore   *desktopSavegameRestore
 	playLevel, playOrigin   string
+	playSessionStartedAt    time.Time
+	playSessionBaseMS       uint64
 	arrival                 *string
 	visits                  map[string]json.RawMessage
 	visitHistories          map[string]desktopVisitHistory
@@ -151,6 +174,9 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 	defer cancel()
 	wire := newDesktopWriter(out)
 	d := &desktop{app: a, ctx: ctx, wire: wire, results: make(chan taskResult, 16)}
+	if a.game != nil {
+		d.document = append(json.RawMessage(nil), a.gameDocument...)
+	}
 	defer func() {
 		wasCanceled := ctx.Err() != nil
 		if result == nil {
@@ -196,8 +222,12 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			return err
 		case now := <-watch.C:
 			if pending := d.runtimeVisit; pending != nil && !pending.ackDeadline.IsZero() && now.After(pending.ackDeadline) {
-				d.stop()
-				d.state("GPU 자원 준비 확인 시간이 초과되었습니다. 다시 플레이하세요.")
+				d.failRuntimeStart("GPU 자원 준비 확인 시간이 초과되었습니다. 다시 플레이하세요.")
+			}
+			if d.savegameRestoreFrameAckExpired(now) {
+				if restore := d.activeSavegameRestore; restore != nil && d.failSavegameRestoreRun(restore.RunID, "화면에서 복원된 첫 프레임을 수용하지 못했습니다.") {
+					continue
+				}
 			}
 			if session == "" && now.Sub(started) > desktopHandshakeTimeout {
 				return errors.New("편집기의 통신 연결 확인 시간이 초과되었습니다. 같은 버전의 앱을 다시 실행하세요.")
@@ -217,7 +247,22 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			d.finish(r)
 		case r := <-d.frames:
 			if r.run == d.run && d.run != "" {
-				d.send(r.raw)
+				if d.runtimeVisit != nil && r.captureBoundary != nil {
+					boundary := *r.captureBoundary
+					d.runtimeVisit.lastBoundary = &boundary
+				}
+				frame := r.raw
+				if requestID := d.noteSavegameRestoreHostFrame(r.run, r.visitEpoch, r.resourceRevision); requestID != "" {
+					annotated, err := savegameRestoreFramePacket(frame, requestID)
+					if err != nil {
+						if d.failSavegameRestoreRun(r.run, err.Error()) {
+							continue
+						}
+					} else {
+						frame = annotated
+					}
+				}
+				d.send(frame)
 			}
 		case packet, ok := <-reader.packets:
 			if !ok || errors.Is(packet.err, io.EOF) {
@@ -280,20 +325,33 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 					ack.UIViewport = &viewport
 				}
 				if err := d.runtimePrepared(ack); err != nil {
-					d.stop()
-					d.state("플레이 준비 실패 · " + err.Error())
+					d.failRuntimeStart("플레이 준비 실패 · " + err.Error())
+				}
+				continue
+			}
+			if kind == "runtimeFrameAccepted" {
+				if err := d.receiveRuntimeFrameAccepted(packet.raw); err != nil {
+					return err
 				}
 				continue
 			}
 			if kind == "runtimeUICommand" || kind == "runtimeUIViewport" {
 				if err := d.receiveRuntimeUI(packet.raw, kind); err != nil {
+					message := "게임 UI 입력 오류 · " + err.Error()
+					if d.failSavegameRestoreRun(d.run, message) {
+						continue
+					}
 					d.stop()
-					d.state("게임 UI 입력 오류 · " + err.Error())
+					d.state(message)
 				}
 				continue
 			}
 			var op desktopInput
 			if err := validateProjectSaveCommandPacket(packet.raw, kind); err != nil {
+				d.projectSaveNotice(packet.raw, err.Error())
+				continue
+			}
+			if err := validateProjectSaveSlotsCommandPacket(packet.raw, kind); err != nil {
 				d.projectSaveNotice(packet.raw, err.Error())
 				continue
 			}
@@ -309,6 +367,10 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			}
 			if err := validateGameUICommandPacket(packet.raw, kind); err != nil {
 				d.gameUINotice(packet.raw, err.Error())
+				continue
+			}
+			if err := validateComponentTypeCommandPacket(packet.raw, kind); err != nil {
+				d.componentTypeNotice(packet.raw, err.Error())
 				continue
 			}
 			if err := json.Unmarshal(packet.raw, &op); err != nil {
@@ -345,7 +407,24 @@ func (d *desktop) visibleLevelID() string {
 func (d *desktop) state(msg string) {
 	transforms := displayTransforms(d.scene)
 	if d.app.game != nil {
-		d.send(fields{"type": "state", "player": true, "scene": d.scene, "transforms": transforms, "activeLevelId": d.visibleLevelID(), "projectName": d.project.Name, "playing": d.run != "" || d.wantPlay, "backend": d.app.gameBackend, "message": msg})
+		state := fields{"type": "state", "player": true, "scene": d.scene, "transforms": transforms, "activeLevelId": d.visibleLevelID(), "projectName": d.project.Name, "playing": d.run != "" || d.wantPlay, "backend": d.app.gameBackend, "message": msg}
+		if d.project.Identity != nil {
+			state["projectSave"] = d.project.projectSaveState()
+		}
+		if d.saveSlotsSnapshot != nil {
+			state["savegameSlotsRequestId"] = d.saveSlotsSnapshot.RequestID
+			state["savegameSlotsGameId"] = d.saveSlotsSnapshot.GameID
+			state["savegameSlots"] = d.saveSlotsSnapshot.Slots
+			if len(d.saveSlotsSnapshot.Warnings) != 0 {
+				state["savegameSlotsWarnings"] = d.saveSlotsSnapshot.Warnings
+			}
+		}
+		if d.saveSlotsReceipt != nil {
+			state["savegameSlotReceipt"] = *d.saveSlotsReceipt
+		}
+		d.send(state)
+		d.saveSlotsSnapshot = nil
+		d.saveSlotsReceipt = nil
 		return
 	}
 	compiled, views, err := d.project.resolvePrefabProject()
@@ -354,7 +433,11 @@ func (d *desktop) state(msg string) {
 		return
 	}
 	levels, usage := compiled.summary()
-	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
+	componentTypes := d.project.ComponentTypes
+	if componentTypes == nil {
+		componentTypes = []ComponentTypeDefinition{}
+	}
+	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "componentTypes": componentTypes, "projectFormat": d.project.Version, "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
 	for key, value := range d.project.prefabState(d.visibleLevelID(), views) {
 		state[key] = value
 	}
@@ -365,6 +448,17 @@ func (d *desktop) state(msg string) {
 		receipt.ProjectRevision = d.projectRevision
 		state["projectSaveReceipt"] = receipt
 	}
+	if d.saveSlotsSnapshot != nil {
+		state["savegameSlotsRequestId"] = d.saveSlotsSnapshot.RequestID
+		state["savegameSlotsGameId"] = d.saveSlotsSnapshot.GameID
+		state["savegameSlots"] = d.saveSlotsSnapshot.Slots
+		if len(d.saveSlotsSnapshot.Warnings) != 0 {
+			state["savegameSlotsWarnings"] = d.saveSlotsSnapshot.Warnings
+		}
+	}
+	if d.saveSlotsReceipt != nil {
+		state["savegameSlotReceipt"] = *d.saveSlotsReceipt
+	}
 	state["gameRelease"] = d.project.gameReleaseState()
 	if d.releaseReceipt != nil {
 		receipt := *d.releaseReceipt
@@ -374,11 +468,14 @@ func (d *desktop) state(msg string) {
 	for key, value := range d.project.gameUIState() {
 		state[key] = value
 	}
+	state["playSupported"] = d.project.checkGameUIRuntime() == nil &&
+		d.project.checkSavegameEditorPlayRuntime(d.document, d.project.ActiveLevelID) == nil &&
+		d.project.checkSavegameEditorPlayRuntime(d.document, d.project.StartLevelID) == nil
 	if d.project.Version >= 13 {
 		state["message"] = msg + " · " + gameUIRuntimeUnavailable
 	}
-	if d.project.Identity != nil {
-		state["message"] = state["message"].(string) + " · " + savegameRuntimeUnavailable
+	if err := d.project.checkSavegameTemplateRuntime(); err != nil {
+		state["message"] = state["message"].(string) + " · " + err.Error()
 	}
 	state["gameUIBindingOptions"] = d.project.gameUIBindingOptions()
 	state["gameUIActionContext"] = d.project.gameUIActionContext(d.projectRevision)
@@ -396,6 +493,8 @@ func (d *desktop) state(msg string) {
 		}
 	}
 	d.send(state)
+	d.saveSlotsSnapshot = nil
+	d.saveSlotsReceipt = nil
 }
 func (d *desktop) post(r taskResult) {
 	select {
@@ -434,6 +533,8 @@ func (d *desktop) bake() {
 
 func (d *desktop) finish(r taskResult) {
 	switch r.kind {
+	case "savegameSlotSave", "savegameSlotLoad":
+		d.finishSavegameSlotWork(r.savegameSlotWork)
 	case "runtimeUI":
 		d.finishRuntimeUI(r)
 	case "gameUIPreview":
@@ -468,6 +569,9 @@ func (d *desktop) finish(r taskResult) {
 		d.finishPortalCapture(r)
 	case "exit":
 		if r.run == d.run {
+			if d.failSavegameRestoreRun(r.run, r.message) {
+				return
+			}
 			d.stop()
 			d.state(r.message)
 		}
@@ -477,8 +581,7 @@ func (d *desktop) finish(r taskResult) {
 		}
 		if r.err != nil {
 			d.meshFailed = true
-			d.stop()
-			d.state("장면 생성 실패 · " + r.err.Error())
+			d.failRuntimeStart("장면 생성 실패 · " + r.err.Error())
 			return
 		}
 		d.geometry = r.mesh
@@ -487,8 +590,7 @@ func (d *desktop) finish(r taskResult) {
 		}
 		if d.wantPlay {
 			if err := d.launchLevel(); err != nil {
-				d.stop()
-				d.state(err.Error())
+				d.failRuntimeStart(err.Error())
 			}
 		}
 	case "runtimeMesh":
@@ -558,8 +660,17 @@ func (d *desktop) handle(op desktopInput) error {
 		d.restoreReadyGeometry()
 		return nil
 	case "stop":
+		requestID := ""
+		if d.savegameSlotBusy && d.savegameSlotType == "savegameSlotLoad" {
+			requestID = d.savegameSlotRequestID
+		} else if restore := d.activeSavegameRestore; restore != nil && !restore.Loaded {
+			requestID = restore.RequestID
+		}
 		d.stop()
 		d.state("편집 모드")
+		if requestID != "" {
+			d.savegameSlotNotice(requestID, "저장 슬롯 불러오기를 취소했습니다.")
+		}
 		return nil
 	case "settings":
 		if op.Backend == "" {
@@ -596,12 +707,15 @@ func (d *desktop) handle(op desktopInput) error {
 	if len(d.scene) == 0 {
 		return errors.New("장면을 먼저 열어 주세요.")
 	}
+	if d.savegameSlotBusy && op.Type != "input" && op.Type != "stop" {
+		return errors.New("저장 슬롯 작업이 끝날 때까지 플레이·프로젝트 변경을 기다려 주세요.")
+	}
 	switch op.Type {
 	case "exportNative":
 		if err := d.project.checkGameUIRuntime(); err != nil {
 			return err
 		}
-		if err := d.project.checkSavegameRuntime(); err != nil {
+		if err := d.project.checkSavegameTemplateRuntime(); err != nil {
 			return err
 		}
 		if op.Path == "" {
@@ -676,7 +790,46 @@ func (d *desktop) handle(op desktopInput) error {
 	if isProjectSaveCommand(op.Type) {
 		return d.setProjectSave(op)
 	}
+	if op.Type == "savegameSlots" {
+		if !enginewire.ValidID(op.SaveRequestID) {
+			return errors.New("저장 슬롯 조회 번호가 잘못되었습니다.")
+		}
+		snapshot, err := inspectProjectSaveSlots(d.ctx, d.project, op.SaveRequestID)
+		if err != nil {
+			return err
+		}
+		d.saveSlotsSnapshot = &snapshot
+		d.state("저장 슬롯 정보를 확인했습니다.")
+		return nil
+	}
+	if op.Type == "savegameSlotRecover" || op.Type == "savegameSlotDelete" {
+		snapshot, receipt, err := mutateProjectSaveSlot(d.ctx, d.project, op)
+		if err != nil {
+			return err
+		}
+		d.saveSlotsSnapshot = &snapshot
+		d.saveSlotsReceipt = &receipt
+		message := "저장 슬롯 복구를 완료했습니다."
+		if op.Type == "savegameSlotDelete" {
+			message = "저장 슬롯 삭제를 완료했습니다."
+		}
+		if len(receipt.Warnings) != 0 || len(snapshot.Warnings) != 0 {
+			message += " 저장소 상태에서 확인이 필요한 경고가 있습니다."
+		}
+		d.state(message)
+		return nil
+	}
+	if op.Type == "savegameSlotSave" {
+		return d.beginSavegameSlotSave(op)
+	}
+	if op.Type == "savegameSlotLoad" {
+		return d.beginSavegameSlotLoad(op)
+	}
 	switch op.Type {
+	case "componentTypesSet":
+		return d.setComponentTypes(op)
+	case "componentsSet":
+		return d.setComponents(op)
 	case "gameUISet":
 		return d.setGameUI(op)
 	case "gameUIPreview":
@@ -722,7 +875,7 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(cmd)
 	case "new", "levelCreate", "obj", "assetImport", "assetReimport":
 		return d.editJob(op)
-	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "logicSet", "convertPlayer":
+	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "logicSet", "convertPlayer", "convertActor":
 		return d.editObject(op)
 	default:
 		return errors.New("지원하지 않는 편집기 작업입니다.")

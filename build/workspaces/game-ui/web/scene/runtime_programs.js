@@ -66,7 +66,7 @@
       if(own(node,'portal')){
         fields(node.portal,['levelId']);
         const object=prototypes.get(node.prototypeId).object;
-        if(object.type!=='gate'||own(object,'portal')||!program.inputs.portals.some(p=>'binding:'+p.id===node.portal.levelId))fail('프로그램 관문의 포탈 입력을 확인하세요.');
+        if(!globalThis.VibeComponents.objectHasRole(object,'exit')||own(object,'portal')||!program.inputs.portals.some(p=>'binding:'+p.id===node.portal.levelId))fail('프로그램 관문의 포탈 입력을 확인하세요.');
       }
     }
     function depth(index){

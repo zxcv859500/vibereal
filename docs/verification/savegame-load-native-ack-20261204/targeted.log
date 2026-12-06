@@ -1,0 +1,10 @@
+=== RUN   TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame
+--- PASS: TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame (0.01s)
+=== RUN   TestRuntimeUIRestoreMalformedFrameSendsCorrelatedFailure
+--- PASS: TestRuntimeUIRestoreMalformedFrameSendsCorrelatedFailure (0.01s)
+=== RUN   TestDesktopSavegameSlotControllerSavesAndRestoresViaHost
+--- PASS: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost (2.66s)
+=== RUN   TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost
+--- PASS: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost (2.55s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	5.229s

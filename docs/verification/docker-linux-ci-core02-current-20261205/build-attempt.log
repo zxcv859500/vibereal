@@ -1,0 +1,3 @@
+VIBEREAL_DOCKER_HOST_GO=1 VIBEREAL_DOCKER_TMPFS_SIZE=6g VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ./ci/docker/run-linux.sh <evidence-dir>
+
+Pinned Python Alpine base was fetched, but apk could not validate the HTTPS interception certificate. Package indexes were unavailable and build-base/nodejs appeared missing.

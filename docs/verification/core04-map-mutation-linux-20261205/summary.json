@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-05",
+  "milestone": "CORE-04 typed scalar map put/delete",
+  "status": "PASS_LINUX_CPU_SCOPE",
+  "source": {
+    "path": "/workspace/vibereal/build/workspaces/game-ui",
+    "baseline_commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "worktree": "dirty shared development tree; existing edits were preserved"
+  },
+  "contract": {
+    "authoring_behavior_version": 8,
+    "runtime_compiled_version": 7,
+    "project_version": 13,
+    "scene_version": 12,
+    "operations": {
+      "put": "returns a new map with one correctly typed primitive value inserted or replaced at a string key",
+      "delete": "returns a new map after removing an existing own key"
+    },
+    "operand": "direct map variable with a valid bounded descriptor whose values are boolean, number, or string",
+    "result": "map with the same descriptor as the source",
+    "bounds": "existing nonblank <=64 codepoint key and <=128 element limits are rechecked on assignment"
+  },
+  "implemented": [
+    "Go and JavaScript authoring validators infer and preserve the source map descriptor, require string keys, and validate put values against the declared primitive value type.",
+    "Runtime put/delete create new objects, use own-key semantics, reject deleting absent keys, and rely on destination schema validation before publishing the new map.",
+    "The Goja engine-child test compiles behavior version 8 to runtime version 7 and executes array append/removeAt, map put/delete, length, and get in order.",
+    "Native editor signatures and AI expression schemas do not expose collection operations."
+  ],
+  "checks": [
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor|TestCompositeVariablesValidateInVersionEightAndPreserveDescriptorOnCheckpointProjection|TestExpressionsTypedValuesAndEventContext|TestExpressionsStrictShapesAndBudgets)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.046
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/studio -run '^(TestVersionEightLengthExpressionAcceptsOnlyTypedArrayAndMapVariables|TestVersionEightGetExpressionReadsOnlyPrimitiveArrayAndMapEntries|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.033
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs tests/expressions.test.cjs",
+      "result": "PASS",
+      "tests": 19,
+      "failures": 0,
+      "elapsed_seconds": 0.365
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS",
+      "tests": 504,
+      "failures": 0,
+      "elapsed_seconds": 10.716
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.031
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go test -race ./internal/enginechild -run '^TestTypedCollectionExpressionsRunInEngineChildVM$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.304
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-gotmp-core04-enginechild GOCACHE=/dev/shm/vibereal-gocache-core04-enginechild go vet ./internal/studio ./internal/enginechild",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check; gofmt -d on changed Go files; node --check on changed JavaScript files; python3 -m json.tool on evidence",
+      "result": "PASS"
+    }
+  ],
+  "explicit_rejections_tested": [
+    "older authoring version",
+    "array or computed map operand",
+    "nested composite map value",
+    "put value with the wrong primitive type",
+    "non-string key and wrong argument count",
+    "delete of a missing key at runtime",
+    "attempt to exceed the 128-entry limit leaves the prior map unchanged"
+  ],
+  "remaining": [
+    "Map iteration, search/sort, nested composite operations, composite conditions/function signatures, and state-machine transitions remain unimplemented.",
+    "Native editor forms and AI schemas do not expose collection expressions.",
+    "macOS/Windows builds, GUI/GPU behavior, and target-device acceptance were not run in this Linux environment."
+  ]
+}

@@ -7,6 +7,7 @@ header{left:20px;top:20px;padding:12px 18px;display:grid;gap:4px}header small{fo
 </style></head><body><main id="world" aria-label="게임 화면"></main><header><small>VIBEREAL STUDIO</small><strong>@@NAME@@</strong><span id="level" hidden></span></header><div class="controls"><span id="score" aria-live="polite"></span><button id="restart">다시 시작</button></div><div class="notice"><span id="state" role="status">게임 준비 중</span><small>WASD 또는 방향키로 이동 · Space 점프 · E 상호작용 · R 재시작</small></div><template id="three-license">@@LICENSE@@</template><script>@@THREE@@</script><script id="simulation-worker" type="text/plain">
 self.window=self;
 @@TRANSFORMS@@
+@@VALUE_TYPES@@
 @@COMPONENTS@@
 @@SCENE_FORMAT@@
 @@CANNON@@
@@ -15,6 +16,7 @@ self.window=self;
 @@SIMULATION@@
 @@RUNTIME_WORKER@@
 </script><script>@@TRANSFORMS@@
+@@VALUE_TYPES@@
 @@COMPONENTS@@
 @@SCENE_FORMAT@@</script><script>@@RENDER_ART@@</script><script>@@RUNTIME_CLIENT@@</script><script>@@ENGINE@@</script><script>@@LEVELS@@</script><script>
 const scene=@@DATA@@;

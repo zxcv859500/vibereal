@@ -1,0 +1,192 @@
+{
+  "date": "2026-12-04",
+  "capturedAt": "2026-12-04T15:37:14.632925+00:00",
+  "scope": "Dependency and license inventory for the latest development source build/workspaces/game-ui; not the official 1.13 distribution.",
+  "sourceCommit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "sourceFilesSha256": {
+    "go.mod": {
+      "path": "build/workspaces/game-ui/go.mod",
+      "sha256": "22576b14d22d62574ee82faae2ffa8da7a4f1cb20400ca98b5395baa5164412e"
+    },
+    "go.sum": {
+      "path": "build/workspaces/game-ui/go.sum",
+      "sha256": "b80f2039b128fd7c3384222acdbdc5f3eb3cc0225a724b5531e8371d0598e91a"
+    },
+    "thirdPartyNotices": {
+      "path": "build/workspaces/game-ui/web/licenses.txt",
+      "sha256": "23485a7e4a792f0022d2651e663f5a21a11030cffd8fefdf69716456364b8712"
+    },
+    "threeLicense": {
+      "path": "build/workspaces/game-ui/web/vendor/three-LICENSE.txt",
+      "sha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d"
+    },
+    "cannonLicense": {
+      "path": "build/workspaces/game-ui/web/vendor/cannon-LICENSE.txt",
+      "sha256": "4714d0272f50cb21fe46fe29333c7c600d3c85b5ebd2a80f4db07e8cfccbf5b2"
+    },
+    "sokolLicense": {
+      "path": "build/workspaces/game-ui/native/vendor/LICENSE",
+      "sha256": "72f9367756dba68918b8955092c14503934681862eee33cc16495a02f40025ef"
+    },
+    "lodepngLicense": {
+      "path": "build/workspaces/game-ui/native/desktop/shared/vendor/lodepng/LICENSE",
+      "sha256": "5a2624cb8dd3abe5f5eb5a0c85cb1f436585ba5764c74737f9410f03ae0fa900"
+    },
+    "jsonLicense": {
+      "path": "build/workspaces/game-ui/native/desktop/windows/vendor/json-LICENSE.MIT",
+      "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603"
+    },
+    "nanumFont": {
+      "path": "build/workspaces/game-ui/native/desktop/windows/vendor/nanumgothic/NanumGothic-Regular.ttf",
+      "sha256": "76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31"
+    },
+    "packageManifest": {
+      "path": "build/workspaces/game-ui/package.json",
+      "sha256": "67d2bab4685c4ce7639cefd0e28b5621304a1fe9c2810bc0f2a982ddb16fbe02"
+    },
+    "packageLock": {
+      "path": "build/workspaces/game-ui/package-lock.json",
+      "sha256": "73468f55d0f1ade29cf5ac9aa0e2871043ee5ee509c35d99502d35b8c9024d85"
+    },
+    "nodeGitignore": {
+      "path": "build/workspaces/game-ui/.gitignore",
+      "sha256": "4d56952b0fb13bf8f9b6c13a6d4c34a075bac3af447636a1df4335d7576e2f97"
+    }
+  },
+  "goModuleVerify": {
+    "result": "PASS",
+    "output": "all modules verified"
+  },
+  "compiledGoExternalModules": [
+    "github.com/dlclark/regexp2/v2",
+    "github.com/dop251/goja",
+    "github.com/go-sourcemap/sourcemap",
+    "github.com/google/pprof",
+    "golang.org/x/text",
+    "vibereal.studio/editor"
+  ],
+  "resolvedGoModuleGraph": [
+    "vibereal.studio/editor",
+    "github.com/Masterminds/semver/v3 v3.5.0",
+    "github.com/chzyer/readline v1.5.0",
+    "github.com/dlclark/regexp2/v2 v2.11.0",
+    "github.com/dop251/goja v0.0.0-20261110204830-f493a2b600d6",
+    "github.com/dop251/goja_nodejs v0.0.0-20211022123610-8dd9abb0616d",
+    "github.com/go-sourcemap/sourcemap v2.1.3+incompatible",
+    "github.com/goccy/go-yaml v1.19.2",
+    "github.com/google/pprof v0.0.0-20230207041349-798e818bf904",
+    "github.com/ianlancetaylor/demangle v0.0.0-20220319035150-800ac71e25c2",
+    "golang.org/x/mod v0.41.0",
+    "golang.org/x/sync v0.24.0",
+    "golang.org/x/sys v0.0.0-20220310020820-b874c991c1a5",
+    "golang.org/x/text v0.43.0",
+    "golang.org/x/tools v0.51.0"
+  ],
+  "python": {
+    "filesScanned": 84,
+    "nonStandardExternalImports": [],
+    "manifestFilesPresent": false,
+    "result": "Only standard library and repository-local modules were found.",
+    "manifestFilesFound": []
+  },
+  "node": {
+    "filesScanned": 63,
+    "nonStandardExternalImports": [
+      "playwright"
+    ],
+    "manifestFilesPresent": true,
+    "manifestFilesFound": [
+      "package.json",
+      "package-lock.json"
+    ],
+    "result": "Playwright 1.65.2 is pinned as a development-only dependency; Node runtime packages remain built-ins for normal tests. Chromium installation is an explicit optional script."
+  },
+  "licenseNotice": "build/workspaces/game-ui/web/licenses.txt; preserve the full bundled notices when packaging.",
+  "reproducibilityLimits": [
+    "ci/docker/Dockerfile pins Go/Python base image digests and direct APK packages build-base=0.5-r4, ca-certificates=20261020-r0, nodejs=24.22.3-r0. The Alpine APK index and transitive package closure are not snapshot-pinned; a low-space Dockerfile.host-go mode mounts exact host Go 1.26.11 linux/amd64 read-only.",
+    "package.json declares Node >=20; Docker and the GitHub Actions Linux regression select Node 24.22.3. The Windows QA job does not run Node tests; Alpine transitive APK packages are not snapshot-pinned.",
+    "Playwright and its matching playwright-core are pinned at 1.65.2 in package-lock.json; Chromium is downloaded only by the explicit browser:install script and the browser suite is not part of the ordinary CI command plan.",
+    "LLVM-MinGW and Xcode/Apple SDK versions are not fully encoded in a cross-platform source lock; CI currently selects Xcode 16.4 for macOS."
+  ],
+  "limitations": [
+    "License classification was mapped from the repository-bundled notices and vendor headers; this is a source inventory, not legal advice.",
+    "No Mac or Windows native build was performed for this inventory."
+  ],
+  "verification": {
+    "goModVerify": "PASS: all modules verified",
+    "npmCiDryRun": {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund --dry-run",
+      "result": "PASS; resolves playwright and playwright-core 1.65.2; no node_modules directory created",
+      "log": "npm-ci-dry-run.log"
+    },
+    "nodeTests": {
+      "command": "npm test",
+      "result": "PASS; 496 pass, 0 fail, 0 skipped; 8.979s",
+      "log": "npm-test.log"
+    },
+    "browserTest": "NOT_RUN; it requires a running app instance and installed Chromium."
+  },
+  "dockerApkPinCheck": {
+    "checkedAt": "2026-12-04T15:55:38.599462+00:00",
+    "dockerfile": "ci/docker/Dockerfile",
+    "dockerfileSha256": "3ef0364094879cc713701c812b1d5fd2a90c011ca09125c351fda7f7521d4cc1",
+    "alpineIndex": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/APKINDEX.tar.gz",
+    "alpineIndexSha256": "b050d984e3fac3ca7195a777565877faa7058542aa988028be44407d1a90f889",
+    "directPackagesFound": {
+      "build-base": "0.5-r4",
+      "ca-certificates": "20261020-r0",
+      "nodejs": "24.22.3-r0"
+    },
+    "packageIndexCheck": "PASS; all direct pinned versions matched the current Alpine v3.24 main x86_64 package index",
+    "imageBuild": {
+      "command": "docker build --file ci/docker/Dockerfile --tag vibereal-linux-ci:apk-pins-check ci/docker",
+      "result": "Default self-contained image build blocked: no space left while registering the Go toolchain image layer. The separate host-Go image build passed; see dockerHostGoMode.",
+      "dockerBuildCacheReported": "343.8MB reclaimable; cache was preserved",
+      "freeFilesystemSpaceAtFailure": "630MB"
+    },
+    "limitation": "Direct APK index presence is verified; Docker image rebuild and apk dependency resolution after the pin change remain unverified."
+  },
+  "githubActionsNodePin": {
+    "workflow": ".github/workflows/cloud-native-qa.yml",
+    "job": "linux-regression",
+    "action": "actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444",
+    "tag": "v5.0.0",
+    "nodeVersion": "24.22.3",
+    "verification": "Action tag commit was confirmed from the public GitHub tag ref; workflow placement and YAML syntax checked locally. No remote workflow run was started.",
+    "workflowSha256": "5d3daa09ebf5b2ab43d37e8edcd85eabb21abddd5e7deca1256db6f76a4f0b92"
+  },
+  "dockerHostGoMode": {
+    "checkedAt": "2026-12-04T16:18:36.270752+00:00",
+    "dockerfile": "ci/docker/Dockerfile.host-go",
+    "dockerfileSha256": "8d05e2969e55a96174230bd3f8527b4fa7f0d3dc300ddc7a424b4d7a398276bc",
+    "runnerSha256": "1b2d2846e68ca9b4f9d48ef4c10bc064daf392cbbfef7c0b010d4941cd06e370",
+    "hostToolchain": "go1.26.11 linux/amd64; binary reports not a dynamic executable",
+    "dockerImageBuild": {
+      "command": "docker build --pull --secret id=host-ca,src=$CODEX_PROXY_CERT --file ci/docker/Dockerfile.host-go --tag vibereal-linux-ci:host-go-smoke ci/docker",
+      "result": "PASS",
+      "installedApkPackages": "31 packages; 340.9 MiB installed; exact direct pins resolved",
+      "proxyCa": "BuildKit secret; not included in resulting image layers",
+      "temporaryImageDigest": "sha256:650ac51e3655b1f0bf817b31e61e91565fc92a859f8a56589ea8198f20a41eb5",
+      "temporaryImageRemoved": true
+    },
+    "goMountSmoke": {
+      "result": "PASS",
+      "baseImage": "python:3.12-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
+      "mount": "host GOROOT to /usr/local/go read-only",
+      "outputs": [
+        "go version go1.26.11 linux/amd64",
+        "Python 3.12.16",
+        "/usr/local/go"
+      ]
+    },
+    "fullRunner": {
+      "result": "NOT_RUN",
+      "reason": "VFS ran out of space creating writable container layer for the 340.9 MiB image; full suite was not attempted."
+    },
+    "cacheCleanup": {
+      "removedBuildCacheId": "n31qyg3c534zd4qynbjjhvht7",
+      "removedSize": "343.8MB",
+      "scope": "Only the host-go image build cache created in this turn; the older 343.8MB cache record was left untouched."
+    }
+  }
+}

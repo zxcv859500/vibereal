@@ -1,0 +1,86 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 Linux-source and process-integration closeout; native package acceptance pending",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "xcrun_available": false,
+    "llvm_mingw_available": false
+  },
+  "linux_completed": [
+    "editor/player-scoped save slot persistence and recovery paths",
+    "migration schema, authoring source and first accepted frame revision CAS",
+    "separate OS process opens the same scoped slot and restores a fresh host/session",
+    "native restore ACK is request/visit/resource correlated in a real host/worker/engine CPU peer test",
+    "shared C++ restore, slot and runtime catalog transaction models compile and run on Linux"
+  ],
+  "verification_evidence": [
+    {
+      "file": "verification/project04-linux-integration-followup-20261205/summary.json",
+      "checks": "six focused Go tests PASS in normal (12.574s), race (150.234s) and gameplayer (12.580s) builds, including separate-process restore and first-frame receipt"
+    },
+    {
+      "file": "verification/project04-migration-schema-linux-20261205/summary.json",
+      "checks": "version migration/restore/save commit and revision CAS evidence"
+    },
+    {
+      "file": "verification/project04-level-fallback-linux-20261205/summary.json",
+      "checks": "deleted-level fallback remaps runtime history and checkpoint identity"
+    },
+    {
+      "file": "verification/project04-migration-authoring-linux-20261205/summary.json",
+      "checks": "strict migration JSON host save validation and native authoring model"
+    },
+    {
+      "file": "verification/project04-packaged-savegame-envelope-linux-20261205/summary.json",
+      "checks": "file16/runtime1 envelope strict reader and v5 capability contract; current embedded template is still v2"
+    },
+    {
+      "file": "verification/savegame-player-process-restart-linux-20261205/summary.json",
+      "checks": "editor and player slot reopened by a separate Go test OS process"
+    },
+    {
+      "file": "verification/savegame-native-runtime-ack-20261205/summary.json",
+      "checks": "real Go host/worker/engine with Linux CPU native-ACK peer; 5 visits and revisions; no GPU window"
+    },
+    {
+      "file": "verification/savegame-native-atomic-20261205/summary.json",
+      "checks": "shared C++ runtime catalog 46, staging gate 507, graphics recovery 243 CPU checks"
+    },
+    {
+      "file": "verification/savegame-native-models-20261205/summary.json",
+      "checks": "shared C++ slot model 27 and save settings model 45 CPU checks"
+    },
+    {
+      "file": "verification/core04-state-machines-linux-20261205/summary.json",
+      "checks": "latest full internal/studio package PASS in 110.579s with three explicit platform artifact fixture exclusions"
+    }
+  ],
+  "external_preconditions": [
+    {
+      "item": "Mac Universal packaged player and v5 template manifest",
+      "requires": "Xcode/xcrun on macOS to rebuild the player and regenerate the manifest, then macOS native GUI/GPU and packaged exit/relaunch acceptance"
+    },
+    {
+      "item": "Windows x64 and ARM64 packaged players",
+      "requires": "LLVM-MinGW/native Windows build environment to regenerate templates and manifest v5, then real Windows GUI/GPU, filesystem locking/ACL, and packaged exit/relaunch acceptance"
+    },
+    {
+      "item": "HTML persistent save",
+      "requires": "a separate browser storage contract and implementation; it is not included or claimed in PROJECT-04"
+    }
+  ],
+  "not_claimed": [
+    "Mac/Windows compilation or packaged-player export",
+    "actual native window/Metal/OpenGL/D3D resource swap or GPU fence/release",
+    "packaged Studio/GamePlayer exit-relaunch GUI test",
+    "HTML persistent saves"
+  ],
+  "status": "Linux implementation/verification path is closed for the current PROJECT-04 integration. Feature remains in progress until the platform preconditions above are satisfied; overall goal remains active."
+}

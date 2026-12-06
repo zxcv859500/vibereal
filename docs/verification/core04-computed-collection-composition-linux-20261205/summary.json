@@ -1,0 +1,70 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 computed typed collection composition across Go/JS runtime and native validators",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac55",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64; /tmp overlay had 1.9 MiB free, test temp/cache on /dev/shm",
+  "contract": [
+    "Behavior format 8 accepts descriptor-backed array/map expressions as inputs to contains, hasKey, sort, append, removeAt, put, and delete, including nested get results and outputs of prior pure collection operations.",
+    "Array sorting/search/mutation still requires primitive leaf items; map put requires primitive leaf values. Composite get values can feed subsequent typed array/map operations when their descriptor root matches.",
+    "Computed operation outputs retain the exact source typeSchema. Assignments to array/map destinations reject any descriptor mismatch.",
+    "Go and JavaScript authoring inference, JavaScript runtime checks, Windows production portable validation, and macOS/Windows validator source use recursive descriptor inference.",
+    "A compiled Goja project executes get→sort→append→removeAt, contains(sort(get(...))), hasKey(put(...)), and assignment of a computed map result."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-composite-cache go test -p 1 ./internal/studio -run 'TestVersionEightComputedCollectionExpressionsPreserveDescriptors|TestVersionEightComputedCollectionCompositionActualCompiledGoja|TestVersionEightCollectionSearchExpressionsRequireTypedInputs|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor|TestVersionEightSortExpressionPreservesPrimitiveArrayDescriptor' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.108
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-composite-cache go test -p 1 -race ./internal/studio -run 'TestVersionEightComputedCollectionExpressionsPreserveDescriptors|TestVersionEightComputedCollectionCompositionActualCompiledGoja|TestVersionEightCollectionSearchExpressionsRequireTypedInputs|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor|TestVersionEightSortExpressionPreservesPrimitiveArrayDescriptor' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.626
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp GOTMPDIR=/dev/shm/vibereal-composite-tmp GOCACHE=/dev/shm/vibereal-composite-cache go test -p 1 -tags gameplayer ./internal/studio -run 'TestVersionEightComputedCollectionExpressionsPreserveDescriptors|TestVersionEightComputedCollectionCompositionActualCompiledGoja|TestVersionEightCollectionSearchExpressionsRequireTypedInputs|TestVersionEightArrayMutationExpressionsPreserveTheirDescriptor|TestVersionEightMapMutationExpressionsPreserveTheirDescriptor|TestVersionEightSortExpressionPreservesPrimitiveArrayDescriptor' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.124
+    },
+    {
+      "command": "node --test tests/composite-behavior.test.cjs",
+      "result": "PASS",
+      "tests": 14,
+      "duration_seconds": 0.174
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-composite-tmp python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "portable_action_model_checks": 23,
+      "portable_production_expression_and_function_checks": 60,
+      "native_editor_source_wiring_checks": 25
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": [
+    "Objective-C/AppKit and Win32 editor translation units were source-checked but not compiled or launched on Linux; the Windows production portable C++ validator was compiled and run.",
+    "macOS/Windows GUI, device, renderer/GPU, package/export, Xcode, and LLVM-MinGW acceptance remain unverified and require their target platforms/toolchains.",
+    "AI provider generation was not exercised; the change was not dependent on provider credentials."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/expressions.go": "c2423111adf1544c0e68e57bd8b8e16a07b7f8d51af7ed179dcf2f6b52bbdb76",
+    "build/workspaces/game-ui/internal/studio/logic_types_test.go": "e731c8fe020d9d12ca11f5ad1fe425abcb309a915e9d21c12cf65c141c94cdd6",
+    "build/workspaces/game-ui/internal/studio/computed_collection_goja_test.go": "4a0cbac5cdb3bb02551bbd22812e53f26ac9378f06e5aa277e04c1528e207210",
+    "build/workspaces/game-ui/web/scene/components.js": "59f50f0e125b62af5c41fee47c399fefbef96a241fde3a0bccd53562dd808854",
+    "build/workspaces/game-ui/web/runtime/behavior.js": "f7d7f3e0e6d556fac87c8ff8dbc280eb21df76a90a49dbac007164eb69bafbf3",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_value_core.inc": "5bee982a161d141b6846391d6e5e299948ea976827894b7f0015dfb4c9bda2a1",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "9a551f13d52ce575be835ab3b6c5418917e98c37a295112af9a2bc18270ea734",
+    "build/workspaces/game-ui/native/desktop/macos/ExpressionEditor.m": "cb17c218e907f2093625bace969cbd4811e9ac7645e77dbc19f11fb9a452ead1",
+    "build/workspaces/game-ui/tests/composite-behavior.test.cjs": "d9a468663cfe32a9206f4eb42ffa78739f8e4160fc4fdfdb1594bd25924c7373",
+    "build/workspaces/game-ui/tests/native_collection_expression.cpp": "34d389901ea4425b1cd06d0a41917b05ee11d281145c538f3327f248ac2cfa3f",
+    "build/workspaces/game-ui/tests/native_collection_action_model.py": "3da15024b87fde096fde79c25d2957c3bc113e2b45e60e7a7c38f0000d1e35cb"
+  }
+}

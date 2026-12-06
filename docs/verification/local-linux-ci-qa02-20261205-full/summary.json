@@ -1,0 +1,329 @@
+{
+  "capturedAt": "2026-12-05T09:42:58Z",
+  "milestone": "QA-02 latest quota-free host-local full Linux runner and enginehost race follow-up",
+  "repository": "zxcv859500/vibereal",
+  "fullRun": {
+    "command": "VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ci/docker/run-local-linux.sh <tmpfs evidence dir>",
+    "status": "FAIL",
+    "elapsedSeconds": 2193.201,
+    "elapsedMinutes": 36.553,
+    "commandCount": 23,
+    "failedCommands": [
+      "go-race"
+    ],
+    "source": {
+      "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+      "treeSha256": "f8376ebba70fe7f84c7075ed4f376e033e2fda89d208b9cc944ea57c46c29fa8",
+      "fileCount": 752,
+      "capturedAt": "2026-12-05T08:59:00.474676+00:00",
+      "workingTreeStatusEntries": 380
+    },
+    "allOtherCommands": "PASS",
+    "timingsSeconds": {
+      "go-version": 0.008,
+      "python-version": 0.003,
+      "docker-duration-profile": 0.164,
+      "node-version": 0.008,
+      "go-mod-download": 11.308,
+      "go-mod-verify": 0.215,
+      "go-editor-build": 16.029,
+      "behavior-pipe": 114.814,
+      "go-normal": 162.429,
+      "go-gameplayer": 158.45,
+      "go-race": 1703.036,
+      "go-vet": 3.774,
+      "node": 8.594,
+      "python-packaging-workflow": 0.315,
+      "python-windows-version-resources": 0.114,
+      "python-game-ui-package-fixture": 0.114,
+      "python-native-export-cli-fixture": 0.114,
+      "python-native-release-export-fixture": 0.618,
+      "python-native-pipe-fixture": 0.365,
+      "python-native-pipe-runtime-fixture": 0.415,
+      "python-release-capabilities": 5.619,
+      "python-native-project-save-model": 2.522,
+      "python-native-savegame-slots-model": 2.371
+    },
+    "race": {
+      "status": "FAIL",
+      "elapsedSeconds": 1703.036,
+      "elapsedMinutes": 28.384,
+      "failedPackage": "vibereal.studio/editor/internal/enginehost",
+      "failedTest": "TestCaptureHostRealProcessHistoryReturnAndLaterSpawn",
+      "failure": "context deadline exceeded at the initial portal-frame wait after 30.12 seconds",
+      "raceDetectorReport": "none",
+      "enginehostPackageSeconds": 53.202,
+      "studioPackageSeconds": 1304.598
+    },
+    "explicitPlatformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "sourceTreeEvidence": "source.json, source-files.json, commands.json, result.json, go-test-duration-profile.json and command logs are retained beside this summary."
+  },
+  "postRunFollowup": {
+    "source": {
+      "path": "build/workspaces/game-ui",
+      "treeSha256": "b72b61ca2c03379a3b9751136a70494d406954a12a712e79b6afb68f3a5f54e5",
+      "fileCount": 752,
+      "workingTreeStatusEntries": 409,
+      "captureProcessTestSha256": "a7c887db43007e931e8d3c16b81945b1ce1e17824d3e533c83168ee97ad5e79d",
+      "previousCaptureProcessTestSha256": "b7ec92e170037cbdc0a2459420895f1fd2391778ec3df41e43d847d5b5091f41"
+    },
+    "testChange": {
+      "file": "build/workspaces/game-ui/internal/enginehost/capture_process_test.go",
+      "change": "Raised only this real host/child journey test context deadline from 30 to 60 seconds after the full run hit the previous limit; product code unchanged."
+    },
+    "checks": [
+      {
+        "command": "go test -race ./internal/enginehost -run '^TestCaptureHostRealProcessHistoryReturnAndLaterSpawn$' -count=1 -v",
+        "result": "PASS",
+        "elapsedSeconds": 19.638,
+        "testElapsedSeconds": 18.62
+      },
+      {
+        "command": "go test -race ./internal/enginehost -count=1",
+        "result": "PASS",
+        "elapsedSeconds": 43.026
+      },
+      {
+        "command": "go test ./internal/enginehost -count=1",
+        "result": "PASS",
+        "elapsedSeconds": 7.549
+      },
+      {
+        "command": "go test -tags=gameplayer ./internal/enginehost -count=1",
+        "result": "PASS",
+        "elapsedSeconds": 7.45
+      },
+      {
+        "command": "git diff --check",
+        "result": "PASS"
+      }
+    ],
+    "fullRunRerunAfterChange": true
+  },
+  "raceSlowestTests": [
+    {
+      "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+      "seconds": 146.82
+    },
+    {
+      "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+      "seconds": 106.48
+    },
+    {
+      "name": "TestNativeReleaseMacRequiresEngineIdentity",
+      "seconds": 100.44
+    },
+    {
+      "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+      "seconds": 91.16
+    },
+    {
+      "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+      "seconds": 84.84
+    },
+    {
+      "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+      "seconds": 78.03
+    },
+    {
+      "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+      "seconds": 74.3
+    },
+    {
+      "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+      "seconds": 68.85
+    },
+    {
+      "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+      "seconds": 68.47
+    },
+    {
+      "name": "TestDesktopSavegameSlotControllerSavesAndRestoresViaHost",
+      "seconds": 59.99
+    }
+  ],
+  "conclusion": "The first quota-free full run failed because one host/child race test exceeded its old 30-second test-owned deadline. After raising only that deadline to 60 seconds, the complete 23-command host-local/tmpfs rerun passed in 2,193.699 seconds. Four stale same-tree Mac/Windows package fixture tests were explicitly skipped. Native builds, GUI/GPU acceptance, and supported PR/conversation triggers remain external.",
+  "limitations": [
+    "Four tests requiring checked-in same-tree Mac/Windows package blobs were explicitly skipped; no native package acceptance is claimed.",
+    "macOS/Windows builds, native GUI/GPU, package restart, signing and notarization remain external to Linux.",
+    "The successful rerun used a host-local Linux runner with source and Go caches on tmpfs; it used neither GitHub Actions nor a Docker container.",
+    "No PR event or Codex conversation wakeup integration is available in the current connector interface; see qa02-pr-trigger-20261205/summary.json."
+  ],
+  "rerunAfterTimeoutFix": {
+    "command": "VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ci/docker/run-local-linux.sh /dev/shm/vibereal-local-ci-qa02-goal-20261205",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "elapsedSeconds": 2193.699,
+    "elapsedMinutes": 36.562,
+    "commandCount": 23,
+    "failedCommands": [],
+    "commandResults": {
+      "go-version": {
+        "status": "PASS",
+        "elapsedSeconds": 0.017
+      },
+      "python-version": {
+        "status": "PASS",
+        "elapsedSeconds": 0.003
+      },
+      "docker-duration-profile": {
+        "status": "PASS",
+        "elapsedSeconds": 0.22
+      },
+      "node-version": {
+        "status": "PASS",
+        "elapsedSeconds": 0.009
+      },
+      "go-mod-download": {
+        "status": "PASS",
+        "elapsedSeconds": 11.005
+      },
+      "go-mod-verify": {
+        "status": "PASS",
+        "elapsedSeconds": 0.219
+      },
+      "go-editor-build": {
+        "status": "PASS",
+        "elapsedSeconds": 15.377
+      },
+      "behavior-pipe": {
+        "status": "PASS",
+        "elapsedSeconds": 114.843
+      },
+      "go-normal": {
+        "status": "PASS",
+        "elapsedSeconds": 164.474
+      },
+      "go-gameplayer": {
+        "status": "PASS",
+        "elapsedSeconds": 158.083
+      },
+      "go-race": {
+        "status": "PASS",
+        "elapsedSeconds": 1702.424
+      },
+      "go-vet": {
+        "status": "PASS",
+        "elapsedSeconds": 3.855
+      },
+      "node": {
+        "status": "PASS",
+        "elapsedSeconds": 8.775
+      },
+      "python-packaging-workflow": {
+        "status": "PASS",
+        "elapsedSeconds": 0.315
+      },
+      "python-windows-version-resources": {
+        "status": "PASS",
+        "elapsedSeconds": 0.164
+      },
+      "python-game-ui-package-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.114
+      },
+      "python-native-export-cli-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.114
+      },
+      "python-native-release-export-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.565
+      },
+      "python-native-pipe-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.315
+      },
+      "python-native-pipe-runtime-fixture": {
+        "status": "PASS",
+        "elapsedSeconds": 0.517
+      },
+      "python-release-capabilities": {
+        "status": "PASS",
+        "elapsedSeconds": 5.541
+      },
+      "python-native-project-save-model": {
+        "status": "PASS",
+        "elapsedSeconds": 2.521
+      },
+      "python-native-savegame-slots-model": {
+        "status": "PASS",
+        "elapsedSeconds": 2.422
+      }
+    },
+    "source": {
+      "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+      "treeSha256": "f528a342821be4436c9913aeedd7c05a72ee4486874c23a03971b96655a97fe6",
+      "fileCount": 753,
+      "workingTreeStatusEntries": 414,
+      "workingTreeStatusSha256": "7e1527b84c79e1d191972a378040e6ee2c3a41f1bdde7be91647095256ffc188",
+      "capturedAt": "2026-12-05T10:49:34.110777+00:00"
+    },
+    "go": {
+      "normalSeconds": 164.474,
+      "gameplayerSeconds": 158.083,
+      "raceSeconds": 1702.424,
+      "raceStudioPackageSeconds": 1297.642,
+      "raceSlowestTests": [
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+          "action": "pass",
+          "elapsedSeconds": 147.49
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestNativeReleaseMacRequiresEngineIdentity",
+          "action": "pass",
+          "elapsedSeconds": 99.21
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "action": "pass",
+          "elapsedSeconds": 95.96
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "action": "pass",
+          "elapsedSeconds": 87.36
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+          "action": "pass",
+          "elapsedSeconds": 84.6
+        }
+      ],
+      "reproPreviouslyFailingTest": {
+        "name": "TestCaptureHostRealProcessHistoryReturnAndLaterSpawn",
+        "status": "PASS",
+        "elapsedSeconds": 20.96
+      }
+    },
+    "node": {
+      "tests": 509,
+      "passed": 509,
+      "failed": 0,
+      "elapsedSeconds": 8.775
+    },
+    "explicitPlatformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "execution": {
+      "environment": "host-local Linux",
+      "githubActionsUsed": false,
+      "dockerContainerUsed": false,
+      "sourceAndGoCaches": "/dev/shm tmpfs"
+    },
+    "evidenceArchive": "rerun-evidence.tar.gz"
+  }
+}

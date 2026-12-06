@@ -1,0 +1,6 @@
+=== RUN   TestOpenDefaultCreatesPlatformRootAndSeparatesScopes
+--- PASS: TestOpenDefaultCreatesPlatformRootAndSeparatesScopes (0.00s)
+=== RUN   TestOpenDefaultHonorsEarlyContextAndArgumentValidation
+--- PASS: TestOpenDefaultHonorsEarlyContextAndArgumentValidation (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/savegame	0.007s

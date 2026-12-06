@@ -1,0 +1,6 @@
+=== RUN   TestLevelTransitionBudgets
+--- PASS: TestLevelTransitionBudgets (0.00s)
+=== RUN   TestStopResetsLevelTransitionBudget
+--- PASS: TestStopResetsLevelTransitionBudget (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.010s

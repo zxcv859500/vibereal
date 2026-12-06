@@ -92,23 +92,37 @@ func (d *desktop) editObject(op desktopInput) error {
 	found := false
 	msg := "변경 사항을 저장했습니다."
 	switch op.Type {
-	case "convertPlayer":
-		for i, o := range s.Objects {
-			if o.Type == "player" {
-				o.Type = "entity"
-				shape := "player"
-				if o.Model != nil || o.AssetID != "" {
-					shape = "model"
+	case "convertPlayer", "convertActor":
+		selection := op.Selection
+		if op.Type == "convertPlayer" && selection == "" {
+			for _, object := range s.Objects {
+				if object.hasRole("controller") {
+					selection = object.ID
+					break
 				}
-				o.Components = &Components{Render: &RenderComponent{Shape: shape}, Controller: &ControllerComponent{Speed: s.Speed, Jump: 7.35}}
-				s.Objects[i] = o
-				found = true
-				msg = "플레이어를 컴포넌트 엔티티로 바꿨습니다."
-				break
 			}
 		}
+		if selection != "" && d.project.prefabOwnership(d.project.ActiveLevelID)["object"][selection].InstanceID != "" {
+			return errors.New("프리팹 인스턴스 액터는 연결을 해제한 뒤 일반 엔티티로 변환하세요.")
+		}
+		for i, object := range s.Objects {
+			if object.ID != selection {
+				continue
+			}
+			if op.Type == "convertPlayer" && !object.hasRole("controller") {
+				return errors.New("플레이어 액터를 선택하세요.")
+			}
+			converted, err := convertLegacyActorObject(object, s.Speed)
+			if err != nil {
+				return err
+			}
+			s.Objects[i] = converted
+			found = true
+			msg = "선택한 내장 액터를 일반 엔티티와 컴포넌트로 변환했습니다."
+			break
+		}
 		if !found {
-			return errors.New("변환할 기존 플레이어가 없습니다. 현재 조작 엔티티를 편집하세요.")
+			return errors.New("변환할 내장 액터를 선택하세요.")
 		}
 	case "project":
 		s.Name = op.Name
@@ -175,10 +189,10 @@ func (d *desktop) editObject(op desktopInput) error {
 			}
 			if op.Type == "delete" && op.Selection == o.ID {
 				s.Objects = append(s.Objects[:i], s.Objects[i+1:]...)
-				if o.Type == "crystal" {
+				if o.hasRole("collectible") {
 					count := 0
 					for _, other := range s.Objects {
-						if other.Type == "crystal" {
+						if other.hasRole("collectible") {
 							count++
 						}
 					}

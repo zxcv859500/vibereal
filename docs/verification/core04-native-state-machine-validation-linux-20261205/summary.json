@@ -1,0 +1,63 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "CORE-04 native state-machine structural validation",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "temporary_build_path": "/dev/shm",
+    "note": "The overlay filesystem had no free space under /tmp; C++ harness builds used available tmpfs space."
+  },
+  "changes": [
+    "The Windows production validator now validates format-9 state-machine IDs, limits, private unique string option variables, state graph parent references/cycles/depth, initial leaf and exact option mapping, transition IDs/priority/source/target/event kind, and generated callbacks, conditions, and actions.",
+    "Both native validators lower the graph using the same entry/exit/action/state-variable ordering as the Go runtime validator and include the combined authored/generated 128-rule bound.",
+    "macOS validator source implements the same structural and lowered-rule checks. Action validation now returns a useful error for non-object array elements rather than subscripting them.",
+    "Two quota-free native QA suites now exercise state-machine format promotion and structural validation."
+  ],
+  "review": {
+    "finding": "Native validators previously ignored stateMachines even though format-9 graphs could arrive through AI output or an existing project.",
+    "resolution": "Windows validation runs the production graph validator on CPU; macOS validation source validates the same graph constraints and generated action paths.",
+    "remaining_contract": "Native validation checks event catalog kind and generated condition/action data. The Go host remains authoritative for strict event fields, source actor capabilities, project revision, and persisted project validation."
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_state_machine_validation.py",
+      "result": "PASS",
+      "checks": "11 Windows production CPU cases; macOS validator source wiring checked."
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_state_machine_version.py",
+      "result": "PASS",
+      "checks": "Windows minimumVersion CPU cases and macOS/Windows format-promotion source contracts."
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_collection_action_model.py",
+      "result": "PASS",
+      "checks": "23 portable action-model, 65 expression/function validator, and 25 editor source-wiring checks."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "AppKit was not compiled on Linux; macOS validator implementation received source-wiring checks only.",
+    "The Windows CPU harness compiles and runs production validation code but does not build or launch Win32 GUI/GPU code.",
+    "Strict event field/source capability validation and persisted project acceptance remain with the Go host; native graph writing UI is still Linux source work.",
+    "No Mac/Windows package, GUI, GPU, or device acceptance is claimed."
+  ],
+  "source_sha256": {
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorValidation.m": "1b123ba144850bd72850b1654a9f3bf60f0202f5d72130fe20dbf2ebd5a0868f",
+    "build/workspaces/game-ui/native/desktop/windows/behavior_validation.cpp": "55b280c4298e69870bf32ef4692dcb36f7bd6ee112bf8f7f716e18c22ec3caf6",
+    "build/workspaces/game-ui/tests/native_state_machine_validation.cpp": "7a29f11a46046934b4bb8fe3a60327a5c68f5cf6111a04ad73614efdc35a485c",
+    "build/workspaces/game-ui/tests/native_state_machine_validation.py": "a0992fbc94c330518f7569c0456a5cf10616b3f9fa8175e34efdc19f7cbbaad0",
+    "build/workspaces/game-ui/tests/native_state_machine_version.cpp": "ced933de3d0cdce01c983825cd763e9ce49ea9192d306433244bbee102e335be",
+    "build/workspaces/game-ui/tests/native_state_machine_version.py": "0ce7d0c3d0ad5152c79ca4574cbcd7503d7522397be6757eeeec71e20722c828",
+    ".github/scripts/native_qa.py": "3beb28d99ba185f1d1bbe3cd1da284c114fd279d52a60feab9e78c99269ab195"
+  }
+}

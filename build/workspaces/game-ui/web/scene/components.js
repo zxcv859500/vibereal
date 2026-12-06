@@ -7,23 +7,68 @@
   // removes FEFF and omits 0085, so it would change the accepted wire grammar.
   const taskName=v=>{if(typeof v!=='string'||!/[^\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/u.test(v)||[...v].length>80)throw new Error('작업 이름을 확인하세요.');return v;};
   const number=(v,min,max,label)=>{if(!Number.isFinite(v)||v<min||v>max)throw new Error(label+' 범위를 확인하세요.');return v;};
+  const actorProfiles=Object.freeze([
+    Object.freeze({type:'player',label:'탐험가',shape:'player',role:'controller',legacy:true,body:true,defaultBodyShape:'box',tween:false,rigidBody:false,defaultCollider:{kind:'dynamic',shape:'box',mass:7,friction:0,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]},defaultController:{speed:4,jump:7.35},sensor:null,legacyBlockRadius:0,legacyFloorRadius:0,legacyFloorTop:0}),
+    Object.freeze({type:'crystal',label:'수정',shape:'crystal',role:'collectible',legacy:true,body:false,defaultBodyShape:'',tween:false,rigidBody:false,defaultCollider:null,defaultController:null,sensor:{kind:'collectible',objectRadius:.55,actorRadius:.37,maxAltitudeObjectScale:1.04,maxAltitudeOffset:.38,minAltitudeActorScale:-1.42},legacyBlockRadius:0,legacyFloorRadius:0,legacyFloorTop:0}),
+    Object.freeze({type:'tree',label:'가문비나무',shape:'tree',role:'prop',legacy:true,body:true,defaultBodyShape:'box',tween:true,rigidBody:true,defaultCollider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:1,size:[.44,1.45,.44],offset:[0,.725,0]},defaultController:null,sensor:null,legacyBlockRadius:.22,legacyFloorRadius:0,legacyFloorTop:0}),
+    Object.freeze({type:'rock',label:'이끼 바위',shape:'rock',role:'prop',legacy:true,body:true,defaultBodyShape:'sphere',tween:true,rigidBody:true,defaultCollider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:1,size:[1.2,.92,1.2],offset:[0,.46,0]},defaultController:null,sensor:null,legacyBlockRadius:.62,legacyFloorRadius:.6,legacyFloorTop:0}),
+    Object.freeze({type:'gate',label:'별빛 관문',shape:'gate',role:'exit',legacy:true,body:false,defaultBodyShape:'',tween:true,rigidBody:false,defaultCollider:null,defaultController:null,sensor:{kind:'exit',objectRadius:.94,actorRadius:.22,maxAltitudeObjectScale:2.2,maxAltitudeOffset:0,minAltitudeActorScale:-.8},legacyBlockRadius:0,legacyFloorRadius:0,legacyFloorTop:0}),
+    Object.freeze({type:'platform',label:'돌 단상',shape:'platform',role:'prop',legacy:true,body:true,defaultBodyShape:'box',tween:true,rigidBody:true,defaultCollider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:1,size:[2,.99,2],offset:[0,.495,0]},defaultController:null,sensor:null,legacyBlockRadius:1,legacyFloorRadius:1.05,legacyFloorTop:.99}),
+    Object.freeze({type:'hazard',label:'가시 덤불',shape:'hazard',role:'hazard',legacy:true,body:false,defaultBodyShape:'',tween:false,rigidBody:false,defaultCollider:null,defaultController:null,sensor:{kind:'hazard',objectRadius:.64,actorRadius:.2,maxAltitudeObjectScale:.61,maxAltitudeOffset:0,minAltitudeActorScale:-1},legacyBlockRadius:0,legacyFloorRadius:0,legacyFloorTop:0}),
+    Object.freeze({type:'lamp',label:'등불',shape:'lamp',role:'prop',legacy:true,body:true,defaultBodyShape:'box',tween:true,rigidBody:true,defaultCollider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:1,size:[.32,1.72,.32],offset:[0,.86,0]},defaultController:null,sensor:null,legacyBlockRadius:.16,legacyFloorRadius:0,legacyFloorTop:0}),
+    Object.freeze({type:'entity',label:'엔티티',shape:'',role:'generic',legacy:false,body:false,defaultBodyShape:'',tween:true,rigidBody:false,defaultCollider:null,defaultController:null,sensor:null,legacyBlockRadius:0,legacyFloorRadius:0,legacyFloorTop:0}),
+  ]);
+  const actorProfilesByType=new Map(actorProfiles.map(profile=>[profile.type,profile]));
+  const actorRenderShapes=Object.freeze(actorProfiles.map(profile=>profile.shape).filter(Boolean));
+  const actorProfile=type=>actorProfilesByType.get(type)||null;
+  const actorProfileForRole=role=>actorProfiles.find(profile=>profile.legacy&&profile.role===role)||null;
+  const actorHasRole=(type,role)=>actorProfile(type)?.role===role;
+  const objectHasRole=(object,role)=>!!object&&(actorHasRole(object.type,role)||object.components?.gameplay?.role===role);
+  const profileForRole=(object,role)=>{
+    if(!object)return null;
+    const direct=actorProfile(object.type);
+    return direct?.role===role?direct:object.components?.gameplay?.role===role?actorProfileForRole(role):null;
+  };
   function keys(value,allowed,required=allowed,label='속성') {
     if(!value || typeof value!=='object' || Array.isArray(value))throw new Error(label+'은 객체여야 합니다.');
     for(const key of Object.keys(value))if(!allowed.split(' ').includes(key))throw new Error(label+'의 알 수 없는 속성: '+key);
     for(const key of required.split(' ').filter(Boolean))if(!Object.hasOwn(value,key)||value[key]===null)throw new Error(label+'의 필수 속성: '+key);
   }
   function vector(v,min,max,label){if(!Array.isArray(v)||v.length!==3)throw new Error(label+'에는 숫자 세 개가 필요합니다.');return Array.from(v,n=>number(n,min,max,label));}
-  function components(value,o) {
-    keys(value,'render collider trigger controller','','컴포넌트');
+  function containsActor(type){
+    if(type.kind==='actor')return true;
+    if(type.items&&containsActor(type.items))return true;
+    if(type.values&&containsActor(type.values))return true;
+    return (type.fields||[]).some(field=>containsActor(field.type));
+  }
+  function components(value,o,authoring={}) {
+    keys(value,'render collider trigger controller gameplay custom','','컴포넌트');
     if(o.type!=='entity')throw new Error('컴포넌트는 일반 엔티티에 추가하세요.');
-    if(o.body!==undefined||o.portal!==undefined)throw new Error('일반 엔티티에는 기존 body·portal을 혼용할 수 없습니다.');
+    if(o.body!==undefined)throw new Error('일반 엔티티에는 기존 body를 혼용할 수 없습니다.');
+    if(o.portal!==undefined&&!objectHasRole({...o,components:value},'exit'))throw new Error('포탈 연결에는 출구 역할이 필요합니다.');
     const out={};
     for(const [kind,c] of Object.entries(value)) {
       if(kind==='render') {
-        keys(c,'shape');if(!['box','sphere','model','player','crystal','tree','rock','gate','platform','hazard','lamp'].includes(c.shape))throw new Error('표시 모양을 확인하세요.');
+        keys(c,'shape');if(!['box','sphere','model',...actorRenderShapes].includes(c.shape))throw new Error('표시 모양을 확인하세요.');
         if(c.shape==='model'&&!o.model&&!o.assetId)throw new Error('모델 표시에는 모델 또는 에셋이 필요합니다.');out.render={shape:c.shape};
       } else if(kind==='controller') {
         keys(c,'speed jump');out.controller={speed:number(c.speed,1,15,'이동 속도'),jump:number(c.jump,0,20,'점프')};
+      } else if(kind==='gameplay') {
+        if((authoring.projectVersion||0)<17)throw new Error('게임 역할 컴포넌트에는 프로젝트 형식 17이 필요합니다.');
+        keys(c,'role');if(!['collectible','hazard','exit'].includes(c.role))throw new Error('게임 역할은 수집·위험·출구 중 하나여야 합니다.');
+        out.gameplay={role:c.role};
+      } else if(kind==='custom') {
+        if((authoring.projectVersion||0)<17||!(authoring.componentTypes instanceof Map))throw new Error('사용자 컴포넌트에는 프로젝트 형식 17과 선언이 필요합니다.');
+        strictJSON(c);
+        const entries=Object.entries(c),registry=authoring.componentTypes;
+        if(entries.length>16||jsonBytes(c)>512*1024)throw new Error('엔티티 사용자 컴포넌트는 16개·512 KiB까지입니다.');
+        const custom={};
+        for(const [id,instance] of entries){
+          const definition=registry.get(id);if(!definition)throw new Error('선언되지 않은 사용자 컴포넌트 타입: '+id);
+          globalThis.VibeValueTypes.validate(instance,definition.typeSchema);
+          Object.defineProperty(custom,id,{value:instance,enumerable:true,writable:true,configurable:true});
+        }
+        out.custom=custom;
       } else {
         keys(c,kind==='collider'?'kind shape mass friction bounce size offset':'shape size offset');
         if(!['box','sphere'].includes(c.shape))throw new Error('충돌·감지 모양은 box 또는 sphere입니다.');
@@ -38,7 +83,79 @@
     return out;
   }
   function ref(v){return v.scope==='entity'?'entity:'+v.owner+':'+v.id:v.scope+':'+v.id;}
+  const fsmID=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,16}$/.test(value);
+  function stateMachineRules(machines,definitions){
+    if(!Array.isArray(machines)||machines.length>16)throw new Error('상태 머신은 16개까지입니다.');
+    const generated=[],machineIDs=new Set(),variables=new Set();
+    const ruleID=(machine,action,state)=>'fsm_'+String(machine.length).padStart(2,'0')+'_'+machine+'_'+String(action.length).padStart(2,'0')+'_'+action+'_'+String(state.length).padStart(2,'0')+'_'+state;
+    const condition=(variable,state)=>({variable,op:'eq',value:{kind:'literal',value:state}});
+    const statePath=(states,id)=>{
+      const path=[],seen=new Set();let state=states.get(id);
+      while(state){if(seen.has(state.id))throw new Error('상태 계층에 순환이 있습니다.');seen.add(state.id);path.push(state.id);state=state.parentId?states.get(state.parentId):null;}
+      path.reverse();return path;
+    };
+    for(const machine of machines){
+      keys(machine,'id name variable initial states transitions','id name variable initial states transitions','상태 머신');
+      if(!fsmID(machine.id)||machineIDs.has(machine.id))throw new Error('상태 머신 ID는 고유한 1~16자여야 합니다.');machineIDs.add(machine.id);text(machine.name,80,'상태 머신 이름');
+      const variable=definitions.get(machine.variable);
+      if(!variable||variable.type!=='string'||variable.typeSchema||!Array.isArray(variable.options)||!variable.options.length||variables.has(machine.variable))throw new Error('상태 머신에는 고유한 문자열 선택 변수가 필요합니다.');variables.add(machine.variable);
+      if(!Array.isArray(machine.states)||machine.states.length<2||machine.states.length>64||!Array.isArray(machine.transitions)||machine.transitions.length>128)throw new Error('상태는 2~64개, 전이는 0~128개여야 합니다.');
+      const states=new Map(),children=new Map();
+      for(const state of machine.states){
+        keys(state,'id name parentId onEnter onExit','id name parentId onEnter onExit','상태');
+        if(!fsmID(state.id)||states.has(state.id))throw new Error('상태 ID는 고유한 1~16자여야 합니다.');text(state.name,80,'상태 이름');
+        if(state.parentId!==''&&!fsmID(state.parentId))throw new Error('상태 부모 ID를 확인하세요.');
+        for(const field of ['onEnter','onExit'])if(!Array.isArray(state[field])||state[field].length>32)throw new Error('상태 진입·종료 행동은 각각 32개까지입니다.');
+        states.set(state.id,state);
+      }
+      for(const state of machine.states)if(state.parentId){
+        if(!states.has(state.parentId)||state.parentId===state.id)throw new Error('상태 부모를 찾을 수 없습니다.');
+        children.set(state.parentId,[...(children.get(state.parentId)||[]),state.id]);
+      }
+      const leaves=[];
+      for(const state of machine.states){const path=statePath(states,state.id);if(path.length>8)throw new Error('상태 계층은 8단계까지입니다.');if(!children.has(state.id))leaves.push(state.id);}
+      if(leaves.length<2||!leaves.includes(machine.initial))throw new Error('초기 상태는 자식이 없는 leaf 상태여야 합니다.');
+      if(typeof variable.initial!=='string'||variable.initial!==machine.initial||new Set(variable.options).size!==leaves.length||variable.options.some(value=>!leaves.includes(value)))throw new Error('상태 선택지·초기값은 leaf 상태 ID와 같아야 합니다.');
+      const transitionIDs=new Set(),transitions=[];
+      for(const [index,transition] of machine.transitions.entries()){
+        keys(transition,'id name from to priority event conditions actions');
+        if(!fsmID(transition.id)||transition.id==='initial'||transitionIDs.has(transition.id)||!Number.isSafeInteger(transition.priority)||transition.priority<0||transition.priority>32767)throw new Error('전이 ID·우선순위를 확인하세요.');
+        transitionIDs.add(transition.id);text(transition.name,80,'전이 이름');
+        if(!states.has(transition.from)||!states.has(transition.to)||children.has(transition.to))throw new Error('전이 from/to는 존재해야 하며 to는 leaf 상태여야 합니다.');
+        if(!Array.isArray(transition.conditions)||transition.conditions.length>16||!Array.isArray(transition.actions)||transition.actions.length>32)throw new Error('전이 조건·행동 한도를 확인하세요.');
+        transitions.push({transition,index});
+      }
+      if(machine.states.reduce((n,state)=>n+(state.onEnter?.length||0)+(state.onExit?.length||0),0)>4096)throw new Error('상태 진입·종료 행동 총량이 너무 큽니다.');
+      const initialActions=statePath(states,machine.initial).flatMap(id=>states.get(id).onEnter||[]);
+      if(initialActions.length)generated.push({id:ruleID(machine.id,'initial',machine.initial),name:machine.name,event:{type:'start'},conditions:[condition(machine.variable,machine.initial)],actions:initialActions,once:true});
+      transitions.sort((a,b)=>b.transition.priority-a.transition.priority||a.index-b.index);
+      for(const {transition} of transitions)for(const leaf of leaves){
+        if(!statePath(states,leaf).includes(transition.from))continue;
+        const fromPath=statePath(states,leaf),toPath=statePath(states,transition.to);let common=0;
+        while(common<fromPath.length&&common<toPath.length&&fromPath[common]===toPath[common])common++;
+        if(leaf===transition.to&&common)common--;
+        const actions=[];
+        for(let i=fromPath.length-1;i>=common;i--)actions.push(...(states.get(fromPath[i]).onExit||[]));
+        actions.push(...transition.actions,{type:'set',variable:machine.variable,value:{kind:'literal',value:transition.to}});
+        for(let i=common;i<toPath.length;i++)actions.push(...(states.get(toPath[i]).onEnter||[]));
+        generated.push({id:ruleID(machine.id,transition.id,leaf),name:machine.name,event:transition.event,conditions:[condition(machine.variable,leaf),...transition.conditions],actions,once:false});
+      }
+      if(generated.length>128)throw new Error('상태 머신 전개 후 규칙은 128개까지입니다.');
+    }
+    return generated;
+  }
+  function lowerStateMachines(logic){
+    if(logic?.version!==9)return logic;
+    const generated=stateMachineRules(logic.stateMachines,new Map(logic.variables.map(variable=>[ref(variable),variable])));
+    if(generated.length+(logic.rules?.length||0)>128)throw new Error('상태 머신 전개 후 규칙은 128개까지입니다.');
+    return {...logic,rules:[...generated,...logic.rules]};
+  }
   function value(v,definition) {
+    if(definition.typeSchema){
+      if(!globalThis.VibeValueTypes)throw new Error('복합 타입 검증기가 필요합니다.');
+      if(definition.typeSchema.root?.kind!==definition.type)throw new Error('변수 '+definition.name+'의 descriptor 종류가 다릅니다.');
+      return globalThis.VibeValueTypes.validate(v,definition.typeSchema);
+    }
     if(typeof v!==definition.type)throw new Error('변수 '+definition.name+'의 타입이 다릅니다.');
     if(definition.type==='number')number(v,-1e6,1e6,'변수 '+definition.name);
     if(definition.type==='string'&&[...v].length>160)throw new Error('문자열 변수는 160자까지입니다.');
@@ -61,11 +178,11 @@
   // Validation-only input witnesses carry exactly their declared capabilities.
   // They are never returned as authored objects or installed in the simulation.
   const inputCapabilities=new WeakMap();
-  const hasCollision=o=>inputCapabilities.has(o)?['collider','controller'].some(name=>inputCapabilities.get(o).has(name)):!!(o&&(o.body||o.components?.collider||o.components?.controller||o.type==='player'));
+  const hasCollision=o=>inputCapabilities.has(o)?['collider','controller'].some(name=>inputCapabilities.get(o).has(name)):!!(o&&(o.body||o.components?.collider||o.components?.controller||objectHasRole(o,'controller')));
   const actorRequirements=['body','render','collider','trigger','controller','tween'];
   const timelineActions=['wait','startTask','cancelTask','tweenMove','tweenRotate'];
   const easings=['linear','easeIn','easeOut','easeInOut'];
-  const canTween=o=>inputCapabilities.has(o)?inputCapabilities.get(o).has('tween'):!!(o&&['tree','rock','lamp','platform','gate','entity'].includes(o.type)&&!o.components?.controller&&(!o.body||o.body.kind==='static')&&(!o.components?.collider||o.components.collider.kind==='static'));
+  const canTween=o=>inputCapabilities.has(o)?inputCapabilities.get(o).has('tween'):!!(o&&actorProfile(o.type)?.tween&&!o.components?.controller&&(!o.body||o.body.kind==='static')&&(!o.components?.collider||o.components.collider.kind==='static'));
   const properties=[];
   function property(id,type='number',requires=''){properties.push(Object.freeze({id,type,requires}));}
   for(const space of ['local','world'])for(const field of ['position','rotation','scale'])for(const axis of ['x','y','z'])property('transform.'+space+'.'+field+'.'+axis);
@@ -91,7 +208,7 @@
     if(!actor)return result;
     for(const name of ['render','collider','trigger','controller'])if(actor.components?.[name])result.add(name);
     if(canTween(actor))result.add('tween');
-    if(actor.type==='player'||['tree','rock','lamp','platform'].includes(actor.type)||result.has('controller')||result.has('collider'))result.add('body');
+    if(actorProfile(actor.type)?.body||result.has('controller')||result.has('collider'))result.add('body');
     return result;
   }
   function parameterCapabilities(parameter){
@@ -124,18 +241,41 @@
     if(Array.isArray(value))return value.some(usesTimeline);
     return timelineActions.includes(value.type)||(Array.isArray(value.requires)&&value.requires.includes('tween'))||Object.values(value).some(usesTimeline);
   }
-  function expression(input,{definitions,signals,event,version=2,parameters=new Map(),actors=new Map(),project=false,runtime=false}) {
+  function expression(input,ctx) {
+    const {definitions,signals,event,version=2,parameters=new Map(),actors=new Map(),project=false,runtime=false}=ctx;
     let count=0;
+    function collectionType(node,ctx,depth=0){
+      if(depth>8||!node||typeof node!=='object')return null;
+      if(node.kind==='variable'){
+        const source=ctx.definitions.get(node.variable);
+        if(!source?.typeSchema)return null;
+        try{return globalThis.VibeValueTypes.descriptor(source.typeSchema);}catch{return null;}
+      }
+      if(node.kind==='parameter'){
+        const source=ctx.parameters.get(node.parameter);
+        if(!source?.typeSchema)return null;
+        try{return globalThis.VibeValueTypes.descriptor(source.typeSchema);}catch{return null;}
+      }
+      if(node.kind==='operation'&&node.op==='get'&&Array.isArray(node.args)&&node.args.length===2){
+        const parent=collectionType(node.args[0],ctx,depth+1);
+        if(!parent||!['array','map'].includes(parent.kind))return null;
+        const child=parent.kind==='array'?parent.items:parent.values;
+        return child&&['array','map','record'].includes(child.kind)?child:null;
+      }
+      if(node.kind==='operation'&&['sort','append','removeAt','put','delete'].includes(node.op)&&Array.isArray(node.args)&&node.args.length>0)
+        return collectionType(node.args[0],ctx,depth+1);
+      return null;
+    }
     function visit(node,depth) {
       if(depth>8)throw new Error('수식 깊이는 8까지입니다.');
       if(++count>64)throw new Error('수식 노드는 64개까지입니다.');
-      if(node===null&&version===7)return 'actor';
+      if(node===null&&version>=7)return 'actor';
       if(node===null||typeof node!=='object')return scalar(node);
       if(project&&['actor','event'].includes(node.kind))throw new Error('프로젝트 공용 함수에는 액터·이벤트 값을 인자로 전달하세요.');
       if(node.kind==='literal'){
-        keys(node,'kind value',version===7?'kind':'kind value');
+        keys(node,'kind value',version>=7?'kind':'kind value');
         if(!Object.hasOwn(node,'value'))throw new Error('수식의 값이 필요합니다.');
-        return node.value===null&&version===7?'actor':scalar(node.value);
+        return node.value===null&&version>=7?'actor':scalar(node.value);
       }
       if(node.kind==='variable'){
         keys(node,'kind variable');const v=definitions.get(node.variable);
@@ -153,7 +293,7 @@
         if(!event)throw new Error('함수에서는 이벤트 값을 인자로 전달하세요.');
         if(node.field==='type')return 'string';
         if(node.field==='actor'&&version>=3&&['enter','exit','interact','contactBegin','contactEnd'].includes(event.type))return 'actor';
-        if(node.field==='other'&&version===7&&['enter','exit','interact','contactBegin','contactEnd'].includes(event.type))return 'actor';
+        if(node.field==='other'&&version>=7&&['enter','exit','interact','contactBegin','contactEnd'].includes(event.type))return 'actor';
         if(node.field==='source'&&['enter','exit','interact','contactBegin','contactEnd'].includes(event.type))return 'string';
         if(event.type==='change'){
           if(node.field==='variable')return 'string';
@@ -166,24 +306,92 @@
         throw new Error('이 이벤트에서 사용할 수 없는 수식 필드입니다: '+node.field);
       }
       if(node.kind==='property'&&version>=5){
-        keys(node,'kind property target',version===7?'kind property':'kind property target');
+        keys(node,'kind property target',version>=7?'kind property':'kind property target');
         if(!Object.hasOwn(node,'target'))throw new Error('속성 대상이 필요합니다.');
-        const safe=version===7&&['actor.exists','actor.active'].includes(node.property);
+        const safe=version>=7&&['actor.exists','actor.active'].includes(node.property);
         const info=safe?{type:'boolean',requires:''}:propertyByID.get(node.property);
         if(!info)throw new Error('지원하지 않는 액터 속성입니다: '+node.property);
         if(visit(node.target,depth+1)!=='actor')throw new Error('속성 대상에는 actor 참조가 필요합니다.');
-        const known=version===7?runtimeActor(node.target,{actors,event}):null;
-        const available=version===7?(known?capabilities(known):!runtime&&node.target?.kind==='parameter'?parameterCapabilities(parameters.get(node.target.parameter)):null):targetCapabilities(node.target,{actors,parameters,event});
-        if(!safe&&version===7&&(node.target===null||(node.target?.kind==='literal'&&node.target.value===null)))throw new Error('일반 속성의 대상은 null일 수 없습니다.');
+        const known=version>=7?runtimeActor(node.target,{actors,event}):null;
+        const available=version>=7?(known?capabilities(known):!runtime&&node.target?.kind==='parameter'?parameterCapabilities(parameters.get(node.target.parameter)):null):targetCapabilities(node.target,{actors,parameters,event});
+        if(!safe&&version>=7&&(node.target===null||(node.target?.kind==='literal'&&node.target.value===null)))throw new Error('일반 속성의 대상은 null일 수 없습니다.');
         if(info.requires&&available&&!available.has(info.requires))throw new Error('속성 '+node.property+'의 대상에는 '+info.requires+' 기능이 필요합니다.');
         return info.type;
       }
       if(node.kind==='operation'){
-        keys(node,'kind op args');const inputs=typeof node.op==='string'&&Object.hasOwn(operators,node.op)?operators[node.op]:null;
+        keys(node,'kind op args');
+        if(node.op==='length'){
+          if(version<8&&!(runtime&&version===7))throw new Error('collection 길이 조회에는 행동 형식 8이 필요합니다.');
+          if(!Array.isArray(node.args)||node.args.length!==1)throw new Error('collection 길이 조회에는 array/map 수식 하나가 필요합니다.');
+          const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
+          if(!['array','map'].includes(type)||!root||root.kind!==type)throw new Error('길이 조회에는 descriptor가 있는 array 또는 map 수식이 필요합니다.');
+          return 'number';
+        }
+        if(node.op==='get'){
+          if(version<8&&!(runtime&&version===7))throw new Error('collection 값 조회에는 행동 형식 8이 필요합니다.');
+          if(!Array.isArray(node.args)||node.args.length!==2)throw new Error('collection 값 조회에는 array/map 수식과 인덱스/키가 필요합니다.');
+          const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
+          if(!['array','map'].includes(type)||!root||root.kind!==type)throw new Error('값 조회에는 descriptor가 있는 array 또는 map 수식이 필요합니다.');
+          const indexType=visit(node.args[1],depth+1);
+          if(indexType!==(type==='array'?'number':'string'))throw new Error(type+' 값 조회 인덱스/키 타입이 다릅니다.');
+          const element=type==='array'?root.items:root.values;
+          if(!element||!primitive(element.kind)&&element.kind!=='actor'&&!['array','map','record'].includes(element.kind))throw new Error('collection 값 descriptor를 확인하세요.');
+          return element.kind;
+        }
+        if(node.op==='contains'||node.op==='hasKey'){
+          if(version<8&&!(runtime&&version===7))throw new Error('collection 검색에는 행동 형식 8이 필요합니다.');
+          if(!Array.isArray(node.args)||node.args.length!==2)throw new Error('collection 검색에는 array/map 수식과 값/키가 필요합니다.');
+          const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
+          if(!['array','map'].includes(type)||!root||root.kind!==type)throw new Error('collection 검색에는 descriptor가 있는 array 또는 map 수식이 필요합니다.');
+          let expected;
+          if(node.op==='contains'){
+            if(type!=='array'||!root.items||!primitive(root.items.kind)&&root.items.kind!=='actor')throw new Error('contains는 기본 타입 또는 actor 원소 array만 지원합니다.');
+            expected=root.items.kind;
+          }else{
+            if(type!=='map')throw new Error('hasKey에는 map 변수가 필요합니다.');
+            expected='string';
+          }
+          if(visit(node.args[1],depth+1)!==expected)throw new Error('collection '+node.op+' 인수의 타입이 descriptor와 다릅니다.');
+          return 'boolean';
+        }
+        if(node.op==='sort'){
+          if(version<8&&!(runtime&&version===7))throw new Error('array 정렬에는 행동 형식 8이 필요합니다.');
+          if(!Array.isArray(node.args)||node.args.length!==1)throw new Error('array 정렬에는 array 수식 하나가 필요합니다.');
+          const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
+          if(type!=='array'||!root||root.kind!=='array')throw new Error('정렬에는 descriptor가 있는 array 수식이 필요합니다.');
+          if(!root.items||!primitive(root.items.kind))throw new Error('정렬은 기본 타입 원소 array만 지원합니다.');
+          return 'array';
+        }
+        if(node.op==='append'||node.op==='removeAt'){
+          if(version<8&&!(runtime&&version===7))throw new Error('array 수정에는 행동 형식 8이 필요합니다.');
+          if(!Array.isArray(node.args)||node.args.length!==2)throw new Error('array 수정에는 array 수식과 값/인덱스가 필요합니다.');
+          const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
+          if(type!=='array'||!root||root.kind!=='array')throw new Error('array 수정에는 descriptor가 있는 array 수식이 필요합니다.');
+          const element=root.items;
+          if(!element||!primitive(element.kind)&&element.kind!=='actor')throw new Error('array 수정은 기본 타입 또는 actor 원소만 지원합니다.');
+          const valueType=visit(node.args[1],depth+1),expected=node.op==='append'?element.kind:'number';
+          if(valueType!==expected)throw new Error('array '+node.op+'의 값/인덱스 타입이 다릅니다.');
+          return 'array';
+        }
+        if(node.op==='put'||node.op==='delete'){
+          if(version<8&&!(runtime&&version===7))throw new Error('map 수정에는 행동 형식 8이 필요합니다.');
+          const want=node.op==='put'?3:2;
+          if(!Array.isArray(node.args)||node.args.length!==want)throw new Error('map 수정에는 map 수식·문자열 키와 값이 필요합니다.');
+          const type=visit(node.args[0],depth+1),root=collectionType(node.args[0],ctx);
+          if(type!=='map'||!root||root.kind!=='map')throw new Error('map 수정에는 descriptor가 있는 map 수식이 필요합니다.');
+          const value=root.values;
+          if(!value||!primitive(value.kind)&&value.kind!=='actor')throw new Error('map 수정은 기본 타입 또는 actor 값만 지원합니다.');
+          if(visit(node.args[1],depth+1)!=='string')throw new Error('map 수정 키에는 문자열이 필요합니다.');
+          if(node.op==='put'&&visit(node.args[2],depth+1)!==value.kind)throw new Error('map 수정 값의 타입이 descriptor와 다릅니다.');
+          return 'map';
+        }
+        const inputs=typeof node.op==='string'&&Object.hasOwn(operators,node.op)?operators[node.op]:null;
         if(!inputs||!Array.isArray(node.args)||node.args.length!==inputs.length)throw new Error('수식 연산과 인수 개수를 확인하세요.');
         const types=Array.from(node.args,arg=>visit(arg,depth+1));
-        const actorEquality=version===7&&['eq','ne'].includes(node.op)&&types.every(type=>type==='actor');
-        for(let i=0;i<types.length;i++)if(!actorEquality&&(!primitive(types[i])||(inputs[i]!=='scalar'&&types[i]!== (inputs[i]==='same'?types[0]:inputs[i]))))throw new Error('수식 '+node.op+'의 인수 타입이 다릅니다.');
+        const actorEquality=version>=7&&['eq','ne'].includes(node.op)&&types.every(type=>type==='actor');
+        const compositeSchemas=node.args.map(argument=>collectionType(argument,ctx));
+        const compositeEquality=(version>=8||runtime&&version===7)&&['eq','ne'].includes(node.op)&&types.length===2&&['array','map','record'].includes(types[0])&&types[0]===types[1]&&!!compositeSchemas[0]&&!!compositeSchemas[1]&&globalThis.VibeValueTypes.sameType(compositeSchemas[0],compositeSchemas[1]);
+        for(let i=0;i<types.length;i++)if(!actorEquality&&!compositeEquality&&(!primitive(types[i])||(inputs[i]!=='scalar'&&types[i]!== (inputs[i]==='same'?types[0]:inputs[i]))))throw new Error('수식 '+node.op+'의 인수 타입이 다릅니다.');
         return ['not','and','or','eq','ne','lt','lte','gt','gte'].includes(node.op)?'boolean':node.op==='concat'?'string':'number';
       }
       throw new Error('지원하지 않는 수식 노드입니다.');
@@ -193,9 +401,23 @@
   // Only authoring signatures and hierarchy are needed here. Full prefab
   // object/assets/logic and destination validation remain the Go project's job.
   function authoringCatalog(options={},defaultProjectVersion=10) {
-    strictJSON(options);keys(options,'projectVersion prefabs','','작성 문맥');
+    strictJSON(options);keys(options,'projectVersion prefabs componentTypes','','작성 문맥');
     const projectVersion=Object.hasOwn(options,'projectVersion')?options.projectVersion:defaultProjectVersion;
-    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13)throw new Error('작성 프로젝트 버전을 확인하세요.');
+    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&projectVersion!==17)throw new Error('작성 프로젝트 버전을 확인하세요.');
+    const componentTypesPresent=Object.hasOwn(options,'componentTypes');
+    if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
+    const componentTypeValues=componentTypesPresent?options.componentTypes:[];
+    if(!Array.isArray(componentTypeValues)||componentTypeValues.length>32||jsonBytes(componentTypeValues)>1024*1024)throw new Error('사용자 컴포넌트 정의는 32개·1 MiB까지입니다.');
+    const componentTypes=new Map(),reserved=new Set(['render','collider','trigger','controller','custom']);
+    for(const definition of componentTypeValues){
+      keys(definition,'id name typeSchema initial','id name typeSchema initial','사용자 컴포넌트 타입');
+      if(!id(definition.id)||componentTypes.has(definition.id)||reserved.has(definition.id.toLowerCase()))throw new Error('사용자 컴포넌트 타입 ID는 고유하고 예약되지 않아야 합니다.');
+      text(definition.name,80,'사용자 컴포넌트 타입 이름');
+      const root=globalThis.VibeValueTypes.descriptor(definition.typeSchema);
+      if(root.kind!=='record'||containsActor(root))throw new Error('사용자 컴포넌트는 actor 참조가 없는 record descriptor여야 합니다.');
+      globalThis.VibeValueTypes.validateInitial(definition.initial,definition.typeSchema);
+      componentTypes.set(definition.id,definition);
+    }
     const values=Object.hasOwn(options,'prefabs')?options.prefabs:[];
     if(!Array.isArray(values)||values.length>64||jsonBytes(values)>1024*1024)throw new Error('프리팹 원본은 64개·1 MiB까지입니다.');
     if(values.length&&projectVersion<11)throw new Error('프리팹에는 프로젝트 형식 11 이상이 필요합니다.');
@@ -235,18 +457,19 @@
           if(category==='signals'&&!['none','boolean','number','string'].includes(entry.type))throw new Error('프리팹 신호 입력은 none 또는 scalar 타입입니다.');
         }
       }
-      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
+      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
+      if(prefab.logic?.version===9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
       prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size});
     }
-    return {projectVersion,prefabs};
+    return {projectVersion,prefabs,componentTypes};
   }
   function validateLogic(input,objects,projectFunctions=[],dialect={kind:'public'},programContext=null) {
     const runtime=dialect.kind==='runtime',runtimePrototypes=runtime?dialect.prototypes:null,authoring=runtime?null:dialect.authoring;
-    const modern=runtime||input?.version===7,sharedModern=runtime||authoring?.projectVersion>=12;
+    const modern=runtime||input?.version>=7,sharedVersion=runtime?8:authoring?.projectVersion>=13?8:authoring?.projectVersion>=12?7:6,sharedModern=sharedVersion>=7;
     if(!Array.isArray(projectFunctions)||projectFunctions.length>32)throw new Error('프로젝트 공용 함수는 32개까지입니다.');
     if(jsonBytes(projectFunctions)>512*1024)throw new Error('프로젝트 공용 함수는 JSON UTF-8 512 KiB까지입니다.');
-    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
-    keys(input,input.version>=3?'version variables signals functions rules':input.version===2?'version variables signals rules':'version variables rules');
+    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
+    keys(input,(input.version>=3?'version variables signals functions rules':input.version>=2?'version variables signals rules':'version variables rules')+(input.version>=9?' stateMachines':''));
     if(!Array.isArray(input.variables)||input.variables.length>128||!Array.isArray(input.rules)||input.rules.length>128)throw new Error('변수·규칙은 각각 128개까지입니다.');
     const actors=new Map(objects.map(o=>[o.id,o])), definitions=new Map(),ruleIDs=new Set(),signals=new Map(),functions=new Map(),shared=new Map();
     if(input.version>=2){
@@ -254,8 +477,14 @@
       for(const s of input.signals){keys(s,'name type');text(s.name,80,'신호');if(signals.has(s.name)||!['boolean','number','string'].includes(s.type))throw new Error('신호 이름 중복·타입을 확인하세요.');signals.set(s.name,s.type);}
     }
     const variables=input.variables.map(v=>{
-      keys(v,'id name scope type initial owner options',modern?'id name scope type':'id name scope type initial','변수');
-      if(!id(v.id)||!['game','level','entity'].includes(v.scope)||(!primitive(v.type)&&!(modern&&v.type==='actor')))throw new Error('변수 ID·범위·타입을 확인하세요.');
+      const composite=['array','map','record'].includes(v.type),schemaAllowed=runtime||input.version>=8;
+      keys(v,'id name scope type initial owner options'+(schemaAllowed?' typeSchema':''),modern?'id name scope type':'id name scope type initial','변수');
+      if(!id(v.id)||!['game','level','entity'].includes(v.scope)||(!primitive(v.type)&&!(modern&&v.type==='actor')&&!(schemaAllowed&&composite&&v.typeSchema)))throw new Error('변수 ID·범위·타입을 확인하세요.');
+      if(Object.hasOwn(v,'typeSchema')){
+        if(!schemaAllowed||!composite||!globalThis.VibeValueTypes)throw new Error('행동 버전 또는 복합 변수 descriptor를 확인하세요.');
+        globalThis.VibeValueTypes.descriptor(v.typeSchema);
+        if(v.typeSchema.root.kind!==v.type)throw new Error('복합 변수와 typeSchema 종류가 다릅니다.');
+      }else if(composite)throw new Error('복합 변수에는 typeSchema가 필요합니다.');
       text(v.name,80,'변수 이름');
       if(v.scope==='entity' ? !id(v.owner)||!actors.has(v.owner) : Object.hasOwn(v,'owner'))throw new Error('엔티티 변수의 소유자를 확인하세요.');
       if(Object.hasOwn(v,'options')&&(v.type!=='string'||!Array.isArray(v.options)||v.options.length<1||v.options.length>32||new Set(v.options).size!==v.options.length||v.options.some(x=>typeof x!=='string'||!x.trim()||[...x].length>160)))throw new Error('상태 목록을 확인하세요.');
@@ -275,6 +504,7 @@
     function initial(v){
       if(!Object.hasOwn(v,'initial'))throw new Error('변수 초기값이 필요합니다.');
       if(v.type==='actor'){if(v.initial!==null)throw new Error('actor 초기값은 null이어야 합니다.');}
+      else if(v.typeSchema)globalThis.VibeValueTypes.validateInitial(v.initial,v.typeSchema);
       else value(v.initial,v);
     }
     function target(name){const o=actors.get(name);if(!o)throw new Error('대상 액터를 찾을 수 없습니다: '+name);return o;}
@@ -282,19 +512,67 @@
     function context(event,fn,project=false){
       const all=new Map(project?[]:definitions),parameters=new Map();
       if(fn){for(const p of fn.parameters)parameters.set(p.id,p);for(const v of fn.locals)all.set('local:'+v.id,v);}
-      return {definitions:all,signals:project?new Map():signals,event,version:project?(sharedModern?7:6):input.version,runtime,parameters,actors:project?new Map():actors,fn,project};
+      return {definitions:all,signals:project?new Map():signals,event,version:project?sharedVersion:input.version,runtime,parameters,actors:project?new Map():actors,fn,project};
+    }
+    function collectionDescriptor(node,ctx,depth=0){
+      if(depth>8||!node||typeof node!=='object')return null;
+      let schema;
+      if(node.kind==='variable')schema=definition(node.variable,ctx)?.typeSchema;
+      else if(node.kind==='parameter')schema=ctx.parameters.get(node.parameter)?.typeSchema;
+      else if(node.kind==='operation'&&node.op==='get'&&Array.isArray(node.args)&&node.args.length===2){
+        const parent=collectionDescriptor(node.args[0],ctx,depth+1);
+        if(!parent||!['array','map'].includes(parent.kind))return null;
+        const child=parent.kind==='array'?parent.items:parent.values;
+        return child&&['array','map','record'].includes(child.kind)?child:null;
+      }else if(node.kind==='operation'&&['sort','append','removeAt','put','delete'].includes(node.op)&&Array.isArray(node.args)&&node.args.length>0){
+        return collectionDescriptor(node.args[0],ctx,depth+1);
+      }else return null;
+      if(!schema)return null;
+      try{return globalThis.VibeValueTypes.descriptor(schema);}catch{return null;}
     }
     function operand(node,v,ctx){
+      if(v.typeSchema){
+        if(node?.kind==='literal'){
+          keys(node,'kind value');if(!Object.hasOwn(node,'value'))throw new Error('복합 literal 값이 필요합니다.');
+          globalThis.VibeValueTypes.validate(node.value,v.typeSchema);return;
+        }
+        if(node?.kind==='variable'){
+          const source=definition(node.variable,ctx);
+          if(source.type!==v.type||JSON.stringify(source.typeSchema)!==JSON.stringify(v.typeSchema))throw new Error('복합 변수 참조의 descriptor가 다릅니다.');return;
+        }
+        if(node?.kind==='operation'&&node.op==='get'){
+          const result=collectionDescriptor(node,ctx);
+          if(expression(node,ctx)!==v.type||!result||!globalThis.VibeValueTypes.sameType(result,v.typeSchema.root))throw new Error('복합 get 결과의 descriptor가 다릅니다.');
+          return;
+        }
+        if(node?.kind==='operation'&&['append','removeAt','put','delete','sort'].includes(node.op)){
+          if(expression(node,ctx)!==v.type)throw new Error('복합 수식 결과의 타입이 다릅니다.');
+          const result=collectionDescriptor(node,ctx);
+          if(!result||!globalThis.VibeValueTypes.sameType(result,v.typeSchema.root))throw new Error('복합 수식과 변수의 descriptor가 다릅니다.');
+          return;
+        }
+        throw new Error('복합 변수에는 같은 descriptor의 literal·변수 참조 또는 지원되는 연산이 필요합니다.');
+      }
       if(ctx.version===1){value(node,v);return;}
       if(expression(node,ctx)!==v.type)throw new Error('변수 '+v.name+'와 수식의 타입이 다릅니다.');
-      if(ctx.version===7&&v.type==='actor')return;
+      if(ctx.version>=7&&v.type==='actor')return;
       if(node===null||typeof node!=='object')value(node,v);
       else if(node.kind==='literal')value(node.value,v);
+    }
+    function validateFunctionSchema(type,typeSchema,allowed){
+      const composite=['array','map','record'].includes(type);
+      if(composite){
+        if(!allowed||!typeSchema||!globalThis.VibeValueTypes)throw new Error('복합 함수 값에는 행동 형식 8의 typeSchema가 필요합니다.');
+        const root=globalThis.VibeValueTypes.descriptor(typeSchema);
+        if(root.kind!==type)throw new Error('복합 함수 값과 typeSchema 종류가 다릅니다.');
+      }else if(typeSchema!==undefined&&typeSchema!==null){
+        throw new Error('기본 함수 값에는 typeSchema를 지정하지 않습니다.');
+      }
     }
     function constant(node){return node&&typeof node==='object'?(node.kind==='literal'?{value:node.value}:null):{value:node};}
     function actorValue(node,ctx,collision=false,raw=false,requires=[],nullable=false){
       let actor;
-      if(ctx.version===7){
+      if(ctx.version>=7){
         if(raw&&typeof node==='string'){
           if(ctx.project)throw new Error('프로젝트 공용 함수에는 액터를 인자로 전달하세요.');
           actor=target(node);
@@ -328,21 +606,25 @@
       // Register signatures before inspecting bodies: recursion is a runtime budget concern.
       for(const [index,f] of list.entries()){
         try {
-          const modernFunction=scope==='project:'?sharedModern:modern;
-          keys(f,'id name parameters locals returnType actions');
+          const functionVersion=scope==='project:'?sharedVersion:input.version,modernFunction=runtime||functionVersion>=7,schemaAllowed=runtime||functionVersion>=8;
+          keys(f,'id name parameters locals returnType actions'+(schemaAllowed?' returnSchema':''),'id name parameters locals returnType actions');
           if(!id(f.id)||registry.has(f.id))throw new Error('함수 ID를 확인하세요.');text(f.name,80,'함수 이름');
           if(!Array.isArray(f.parameters)||f.parameters.length>8||!Array.isArray(f.locals)||f.locals.length>8)throw new Error('함수 인자·지역 변수는 각각 8개까지입니다.');
-          if(f.returnType!=='void'&&!primitive(f.returnType)&&!(modernFunction&&f.returnType==='actor'))throw new Error('함수 반환 타입을 확인하세요.');
+          if(f.returnType==='void'){if(Object.hasOwn(f,'returnSchema'))throw new Error('void 함수는 반환 typeSchema를 가질 수 없습니다.');}
+          else if(!primitive(f.returnType)&&!(modernFunction&&f.returnType==='actor')&&!(schemaAllowed&&['array','map','record'].includes(f.returnType)))throw new Error('함수 반환 타입을 확인하세요.');
+          if(f.returnType!=='void')validateFunctionSchema(f.returnType,f.returnSchema,schemaAllowed);
           const parameterIDs=new Set(),localIDs=new Set();
           for(const p of f.parameters){
-            keys(p,'id name type requiresCollision requires','id name type');
-            if(!id(p.id)||parameterIDs.has(p.id)||(!primitive(p.type)&&p.type!=='actor'))throw new Error('함수 인자 ID·타입을 확인하세요.');
+            keys(p,'id name type requiresCollision requires'+(schemaAllowed?' typeSchema':''),'id name type');
+            if(!id(p.id)||parameterIDs.has(p.id)||(!primitive(p.type)&&p.type!=='actor'&&!(schemaAllowed&&['array','map','record'].includes(p.type))))throw new Error('함수 인자 ID·타입을 확인하세요.');
+            validateFunctionSchema(p.type,p.typeSchema,schemaAllowed);
             text(p.name,80,'인자 이름');parameterIDs.add(p.id);
             if(Object.hasOwn(p,'requiresCollision')&&(p.type!=='actor'||typeof p.requiresCollision!=='boolean'))throw new Error('requiresCollision은 actor 인자의 불리언이어야 합니다.');
             if(Object.hasOwn(p,'requires')&&((scope!=='project:'&&input.version<5)||p.type!=='actor'||!Array.isArray(p.requires)||p.requires.length<1||p.requires.length>6||new Set(p.requires).size!==p.requires.length||p.requires.some(name=>!actorRequirements.includes(name)||(name==='tween'&&scope!=='project:'&&input.version<6))))throw new Error('requires는 actor 인자의 중복 없는 기능 목록(1~6개)이며 tween은 행동 6이 필요합니다.');
           }
           for(const v of f.locals){
-            keys(v,'id name type initial',modernFunction?'id name type':'id name type initial');if(!id(v.id)||localIDs.has(v.id)||(!primitive(v.type)&&!(modernFunction&&v.type==='actor')))throw new Error('지역 변수 ID·타입을 확인하세요.');
+            keys(v,'id name type initial'+(schemaAllowed?' typeSchema':''),modernFunction?'id name type':'id name type initial');if(!id(v.id)||localIDs.has(v.id)||(!primitive(v.type)&&!(modernFunction&&v.type==='actor')&&!(schemaAllowed&&['array','map','record'].includes(v.type))))throw new Error('지역 변수 ID·타입을 확인하세요.');
+            validateFunctionSchema(v.type,v.typeSchema,schemaAllowed);
             text(v.name,80,'지역 변수 이름');localIDs.add(v.id);initial(v);
           }
           registry.set(f.id,f);
@@ -477,7 +759,14 @@
       }else if(!id(value.levelId)||(Object.hasOwn(value,'actorId')&&!id(value.actorId)))throw new Error('포탈 목적지를 확인하세요.');
     }
     function actions(list,ctx,label){
-      let count=0;
+      let count=0;const iterationVariables=new Set();
+      function hasLoopEscapeAction(items){
+        for(const action of items||[]){
+          if(['wait','startTask','cancelTask','tweenMove','tweenRotate','call','return','portal','win','lose','destroy','active'].includes(action.type))return true;
+          if(hasLoopEscapeAction(action.then)||hasLoopEscapeAction(action.else)||hasLoopEscapeAction(action.actions))return true;
+        }
+        return false;
+      }
       function block(items,depth,path){
         if(depth>8)throw new Error('행동 블록 깊이는 8까지입니다.');
         if(!Array.isArray(items)||items.length>(32)||(!items.length&&depth===1))throw new Error('행동은 최상위 1~32개, 갈래 0~32개입니다.');
@@ -486,13 +775,14 @@
           if(++count>128)throw new Error('갈래를 포함한 행동은 128개까지입니다.');
           try {
             const fields={set:'type variable value',add:'type variable value',toggle:'type variable',visible:'type target enabled',collision:'type target enabled',move:'type target value',rotate:'type target value',emit:'type name',message:'type text',win:'type text',lose:'type text',portal:'type levelId actorId',
-              ...(ctx.version===7?{destroy:'type target',active:'type target enabled',spawn:runtime?'type nodes parent result':'type prefabId bindings parent active transform result'}:{}),
+              ...(ctx.version>=7?{destroy:'type target',active:'type target enabled',spawn:runtime?'type nodes parent result':'type prefabId bindings parent active transform result'}:{}),
               ...(runtime&&programContext?{spawnProgram:'type programId bindings parent active transform result'}:{}),
               ...(ctx.version>=6?{wait:'type seconds',startTask:'type name target function arguments scope',cancelTask:'type name target',tweenMove:'type target value seconds easing',tweenRotate:'type target value seconds easing'}:{}),
-              ...(ctx.version>=3?{call:'type function arguments result'+(ctx.version>=4?' scope':''),if:'type condition then else',return:'type value'}:{})};
+              ...(ctx.version>=3?{call:'type function arguments result'+(ctx.version>=4?' scope':''),if:'type condition then else',return:'type value'}:{}),
+              ...((ctx.version>=8||runtime&&ctx.version===7)?{forEach:'type variable itemVariable indexVariable keyVariable actions'}:{})};
             if(typeof a?.type!=='string'||!Object.hasOwn(fields,a.type))throw new Error('지원하지 않는 행동입니다.');
             if(ctx.project&&['emit','portal'].includes(a.type))throw new Error('프로젝트 공용 함수의 '+a.type+'은 호출하는 레벨에서 처리하세요.');
-            const required={portal:'type levelId',call:'type function arguments',startTask:'type name target function arguments',return:'type',spawn:runtime?'type nodes':'type prefabId bindings',spawnProgram:'type programId bindings',destroy:'type',...(ctx.version===7?{set:'type variable'}:{})}[a.type]||fields[a.type];
+            const required={portal:'type levelId',call:'type function arguments',startTask:'type name target function arguments',return:'type',spawn:runtime?'type nodes':'type prefabId bindings',spawnProgram:'type programId bindings',destroy:'type',forEach:'type variable itemVariable indexVariable actions',...(ctx.version>=7?{set:'type variable'}:{})}[a.type]||fields[a.type];
             keys(a,a.type==='emit'&&ctx.version>=2?'type name payload':fields[a.type],required);
             if(a.type==='spawn'){if(runtime)spawn(a,ctx);else publicSpawn(a,ctx);}
             if(a.type==='spawnProgram')spawnProgram(a,ctx);
@@ -506,6 +796,26 @@
               if(a.type==='set'){if(!Object.hasOwn(a,'value'))throw new Error('설정할 값이 필요합니다.');operand(a.value,v,ctx);}
               else if(a.type==='add'){if(v.type!=='number')throw new Error('더하기에는 숫자 변수가 필요합니다.');operand(a.value,v,ctx);}
               else if(v.type!=='boolean')throw new Error('반전에는 불리언 변수가 필요합니다.');
+            }
+            if(a.type==='forEach'){
+              if(ctx.version<8&&!(runtime&&ctx.version===7))throw new Error('array 순회에는 행동 형식 8이 필요합니다.');
+              const source=definition(a.variable,ctx),item=definition(a.itemVariable,ctx),indexVariable=definition(a.indexVariable,ctx);
+              if(!['array','map'].includes(source.type)||!source.typeSchema||source.typeSchema.root?.kind!==source.type)throw new Error('순회에는 descriptor가 있는 직접 array/map 변수가 필요합니다.');
+              const root=globalThis.VibeValueTypes.descriptor(source.typeSchema),element=source.type==='array'?root.items:root.values;
+              const keysToBind=[a.variable,a.itemVariable,a.indexVariable];
+              if(source.type==='map'){
+                if(typeof a.keyVariable!=='string')throw new Error('map 순회에는 string keyVariable이 필요합니다.');
+                const keyVariable=definition(a.keyVariable,ctx);
+                if(keyVariable.type!=='string')throw new Error('map 순회 keyVariable은 string이어야 합니다.');
+                keysToBind.push(a.keyVariable);
+              }else if(Object.hasOwn(a,'keyVariable'))throw new Error('array 순회에는 keyVariable을 지정하지 않습니다.');
+              const itemDescriptor=primitive(element?.kind)||element?.kind==='actor'?!item.typeSchema:!!item.typeSchema&&globalThis.VibeValueTypes.sameType(element,item.typeSchema.root);
+              if(!element||!primitive(element.kind)&&element.kind!=='actor'&&!['array','map','record'].includes(element.kind)||item.type!==element.kind||!itemDescriptor||indexVariable.type!=='number'||new Set(keysToBind).size!==keysToBind.length)throw new Error('순회 collection의 원소·key·인덱스 변수 타입을 확인하세요.');
+              if(keysToBind.some(key=>iterationVariables.has(key)))throw new Error('중첩 순회는 바깥 순회의 collection·key·값·인덱스 변수를 재사용할 수 없습니다.');
+              if(hasLoopEscapeAction(a.actions))throw new Error('컬렉션 순회 본문에는 대기·작업 제어·액터 수명 변경·함수 호출·레벨 이동·종료 행동을 넣을 수 없습니다.');
+              for(const key of keysToBind)iterationVariables.add(key);
+              try {if(block(a.actions,depth+1,path+'['+index+'].actions'))throw new Error('array 순회 본문은 함수 경로를 종료할 수 없습니다.');}
+              finally {for(const key of keysToBind)iterationVariables.delete(key);}
             }
             if(['visible','collision','move','rotate','tweenMove','tweenRotate'].includes(a.type)){
               const tween=a.type==='tweenMove'||a.type==='tweenRotate',rotating=a.type==='rotate'||a.type==='tweenRotate';
@@ -553,9 +863,9 @@
               if(a.type==='startTask'&&f.returnType!=='void')throw new Error('작업 시작에는 void 함수가 필요합니다.');
               if(!Array.isArray(a.arguments)||a.arguments.length!==f.parameters.length)throw new Error('함수 인자 개수를 확인하세요.');
               const supplied=new Map();
-              for(const arg of a.arguments){keys(arg,'parameter value',ctx.version===7?'parameter':'parameter value');if(!Object.hasOwn(arg,'value')||!id(arg.parameter)||supplied.has(arg.parameter)||!f.parameters.some(p=>p.id===arg.parameter))throw new Error('함수 인자 중복·참조를 확인하세요.');supplied.set(arg.parameter,arg.value);}
-              for(const p of f.parameters){if(!supplied.has(p.id))throw new Error('함수 인자가 누락되었습니다.');if(p.type==='actor')actorValue(supplied.get(p.id),ctx,p.requiresCollision,false,p.requires,ctx.version===7&&!p.requiresCollision&&!p.requires?.length);else operand(supplied.get(p.id),p,ctx);}
-              if(Object.hasOwn(a,'result')){if(f.returnType==='void'||definition(a.result,ctx).type!==f.returnType)throw new Error('함수 결과 변수의 타입을 확인하세요.');}
+              for(const arg of a.arguments){keys(arg,'parameter value',ctx.version>=7?'parameter':'parameter value');if(!Object.hasOwn(arg,'value')||!id(arg.parameter)||supplied.has(arg.parameter)||!f.parameters.some(p=>p.id===arg.parameter))throw new Error('함수 인자 중복·참조를 확인하세요.');supplied.set(arg.parameter,arg.value);}
+              for(const p of f.parameters){if(!supplied.has(p.id))throw new Error('함수 인자가 누락되었습니다.');if(p.type==='actor')actorValue(supplied.get(p.id),ctx,p.requiresCollision,false,p.requires,ctx.version>=7&&!p.requiresCollision&&!p.requires?.length);else operand(supplied.get(p.id),p,ctx);}
+              if(Object.hasOwn(a,'result')){const result=definition(a.result,ctx);if(f.returnType==='void'||result.type!==f.returnType||JSON.stringify(result.typeSchema??null)!==JSON.stringify(f.returnSchema??null))throw new Error('함수 결과 변수의 타입과 descriptor를 확인하세요.');}
             }
             if(a.type==='if'){
               operand(a.condition,{name:'분기',type:'boolean'},ctx);
@@ -565,7 +875,7 @@
             if(a.type==='return'){
               if(!ctx.fn)throw new Error('return은 함수 안에서만 사용할 수 있습니다.');
               if(ctx.fn.returnType==='void'){if(Object.hasOwn(a,'value'))throw new Error('void 함수는 반환값을 가질 수 없습니다.');}
-              else {if(!Object.hasOwn(a,'value'))throw new Error('함수 반환값이 필요합니다.');operand(a.value,{name:'반환값',type:ctx.fn.returnType},ctx);}
+              else {if(!Object.hasOwn(a,'value'))throw new Error('함수 반환값이 필요합니다.');operand(a.value,{name:'반환값',type:ctx.fn.returnType,typeSchema:ctx.fn.returnSchema},ctx);}
               exits=true;
             }
             if(ctx.version>=3&&['portal','win','lose'].includes(a.type))exits=true;
@@ -583,8 +893,10 @@
       const returns=actions(f.actions,context(undefined,f,true),'함수 project:'+f.id);
       if(f.returnType!=='void'&&!returns)throw new Error('함수 project:'+f.id+'의 모든 정상 경로에 반환값이 필요합니다.');
     }
-    const rules=input.rules.map(r=>{
-      keys(r,'id name event conditions actions once');if(!id(r.id)||ruleIDs.has(r.id))throw new Error('규칙 ID를 확인하세요.');ruleIDs.add(r.id);text(r.name,80,'규칙 이름');
+    const machineRules=input.version>=9?stateMachineRules(input.stateMachines,definitions):[];
+    if(machineRules.length+input.rules.length>128)throw new Error('상태 머신 전개 후 규칙은 128개까지입니다.');
+    const checkedRules=[...machineRules,...input.rules].map(r=>{
+      keys(r,'id name event conditions actions once');if(!id(r.id)||ruleIDs.has(r.id)||input.version>=9&&!machineRules.includes(r)&&r.id.startsWith('fsm_'))throw new Error('규칙 ID는 고유해야 하며 fsm_ 접두사는 예약되어 있습니다.');ruleIDs.add(r.id);text(r.name,80,'규칙 이름');
       if(typeof r.once!=='boolean'||!Array.isArray(r.conditions)||r.conditions.length>16)throw new Error('규칙의 조건·한 번 실행 값을 확인하세요.');
       const e=r.event,type=e?.type,ctx=context(e);
       const eventFields={start:'type',enter:'type source',exit:'type source',interact:'type source',contactBegin:'type source',contactEnd:'type source',timer:'type seconds',change:'type variable',signal:'type name'};
@@ -593,11 +905,12 @@
       if(['contactBegin','contactEnd'].includes(type)&&!hasCollision(target(e.source)))throw new Error('접촉 이벤트에는 충돌체가 필요합니다.');
       if(programContext?.inputs&&type==='signal'&&typeof e.name==='string'&&e.name.startsWith('binding:')&&!programContext.inputs.signals.some(s=>'binding:'+s.id===e.name))throw new Error('선언하지 않은 외부 신호입니다.');
       if(type==='timer')number(e.seconds,.05,600,'타이머');if(type==='change')definition(e.variable,ctx);if(type==='signal')text(e.name,80,'신호');
-      for(const c of r.conditions){keys(c,'variable op value',ctx.version===7?'variable op':'variable op value');if(!Object.hasOwn(c,'value'))throw new Error('조건 비교값이 필요합니다.');const v=definition(c.variable,ctx);operand(c.value,v,ctx);if(!['eq','ne','lt','lte','gt','gte'].includes(c.op)||(!['eq','ne'].includes(c.op)&&v.type!=='number'))throw new Error('조건 비교 연산을 확인하세요.');}
+      for(const c of r.conditions){keys(c,'variable op value',ctx.version>=7?'variable op':'variable op value');if(!Object.hasOwn(c,'value'))throw new Error('조건 비교값이 필요합니다.');const v=definition(c.variable,ctx);operand(c.value,v,ctx);if(!['eq','ne','lt','lte','gt','gte'].includes(c.op)||(!['eq','ne'].includes(c.op)&&(v.type!=='number'||v.typeSchema)))throw new Error('조건 비교 연산을 확인하세요.');}
       actions(r.actions,ctx,'규칙 '+r.id);
       return JSON.parse(JSON.stringify(r));
     });
-    return {version:input.version,variables,...(input.version>=2?{signals:JSON.parse(JSON.stringify(input.signals))}:{}),...(input.version>=3?{functions:JSON.parse(JSON.stringify(input.functions))}:{}),rules};
+    const rules=checkedRules.slice(machineRules.length);
+    return {version:input.version,variables,...(input.version>=2?{signals:JSON.parse(JSON.stringify(input.signals))}:{}),...(input.version>=3?{functions:JSON.parse(JSON.stringify(input.functions))}:{}),...(input.version>=9?{stateMachines:JSON.parse(JSON.stringify(input.stateMachines))}:{}),rules};
   }
   function strictJSON(value){
     const active=new Set();
@@ -622,9 +935,11 @@
     json(value);
   }
   function logic(input,objects,projectFunctions=[],options={}){
-    const authoring=authoringCatalog(options,input?.version===7?12:10);
+    const authoring=authoringCatalog(options,input?.version>=8?13:input?.version===7?12:10);
     if(input?.version===7&&authoring.projectVersion<12)throw new Error('공개 행동 7에는 작성 프로젝트 형식 12가 필요합니다.');
-    if(input?.version===7||authoring.projectVersion>=12){strictJSON(input);strictJSON(projectFunctions);input=JSON.parse(JSON.stringify(input));projectFunctions=JSON.parse(JSON.stringify(projectFunctions));}
+    if(input?.version===8&&authoring.projectVersion<13)throw new Error('복합 변수 행동 8에는 작성 프로젝트 형식 13이 필요합니다.');
+    if(input?.version===9&&authoring.projectVersion<13)throw new Error('상태 머신 행동 9에는 작성 프로젝트 형식 13이 필요합니다.');
+    if(input?.version>=7||authoring.projectVersion>=12){strictJSON(input);strictJSON(projectFunctions);input=JSON.parse(JSON.stringify(input));projectFunctions=JSON.parse(JSON.stringify(projectFunctions));}
     return validateLogic(input,objects,projectFunctions,{kind:'public',authoring});
   }
   function runtimeLogic(input,objects,projectFunctions=[],prototypes=[],programContext=null){
@@ -653,9 +968,10 @@
     return JSON.parse(JSON.stringify(list));
   }
   function walkActions(logic,visit){
-    function block(actions){for(const action of actions){visit(action);if(action.type==='if'){block(action.then);block(action.else);}}}
+    function block(actions){for(const action of actions){visit(action);if(action.type==='if'){block(action.then);block(action.else);}if(action.type==='forEach')block(action.actions);}}
     for(const rule of logic?.rules||[])block(rule.actions);
     for(const fn of logic?.functions||[])block(fn.actions);
+    for(const machine of logic?.stateMachines||[]){for(const state of machine.states||[]){block(state.onEnter||[]);block(state.onExit||[]);}for(const transition of machine.transitions||[])block(transition.actions||[]);}
   }
-  globalThis.VibeComponents={components,logic,runtimeLogic,projectFunctions,authoringCatalog,jsonBytes,ref,value,scalar,expression,hasCollision,walkActions,properties,propertyByID,actorRequirements,capabilities,parameterCapabilities,parameterCollision,usesProperties,usesTimeline,canTween,timelineActions,easings};
+  globalThis.VibeComponents={components,logic,runtimeLogic,lowerStateMachines,projectFunctions,authoringCatalog,jsonBytes,ref,value,scalar,expression,hasCollision,walkActions,properties,propertyByID,actorProfiles,actorProfile,actorProfileForRole,profileForRole,actorHasRole,objectHasRole,actorRenderShapes,actorRequirements,capabilities,parameterCapabilities,parameterCollision,usesProperties,usesTimeline,canTween,timelineActions,easings};
 })();

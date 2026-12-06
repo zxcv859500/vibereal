@@ -18,8 +18,9 @@
     function allowTransition(target, playTime) {
       const now=performance.now();
       const recent=transitionTimes.filter(time=>now-time<10000);
-      const quick=Number.isFinite(playTime)&&playTime>=.25 ? 0 : quickTransitions+1;
       const route=byID.get(current).name+' ('+current+') → '+byID.get(target).name+' ('+target+')';
+      if(!Number.isFinite(playTime)||playTime<0)throw new Error(route+': 레벨의 플레이 시간 정보를 확인할 수 없습니다.');
+      const quick=playTime>=.25 ? 0 : quickTransitions+1;
       if(quick>16)throw new Error(route+': 0.25초 미만의 레벨 전환은 연속 16회까지 허용합니다. 시작·포탈 행동의 순환을 확인하세요.');
       if(recent.length>=32)throw new Error(route+': 10초 동안 레벨 전환은 32회까지 허용합니다. 타이머·포탈 행동의 순환을 확인하세요.');
       quickTransitions=quick;transitionTimes=[...recent,now];
@@ -40,7 +41,7 @@
         catch(error){throw new Error('레벨 '+level.id+' ('+level.scene.name+'): '+error.message);}
         function destination(target){
           const next=byID.get(target.levelId);
-          if(!next||target.levelId===level.id||(target.actorId&&!next.objects.some(o=>o.id===target.actorId&&o.type==='gate')))throw new Error(level.id+'의 포탈 목적지와 도착 관문을 확인하세요.');
+          if(!next||target.levelId===level.id||(target.actorId&&!next.objects.some(o=>o.id===target.actorId&&globalThis.VibeComponents.objectHasRole(o,'exit'))))throw new Error(level.id+'의 포탈 목적지와 도착 관문을 확인하세요.');
         }
         for(const object of level.scene.objects)if(object.portal)destination(object.portal);
         globalThis.VibeComponents.walkActions(level.scene.logic,a=>{if(a.type==='portal')destination(a);});

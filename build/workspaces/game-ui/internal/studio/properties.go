@@ -85,7 +85,7 @@ func actorRequirementsCatalog() []fields {
 func objectActorType(o Object) expressionType {
 	requirements := map[string]bool{}
 	requirements["tween"] = o.tweenable()
-	if o.Type == "player" || slices.Contains([]string{"tree", "rock", "lamp", "platform"}, o.Type) {
+	if profile, ok := actorProfileFor(o.Type); ok && profile.HasBody {
 		requirements["body"] = true
 	}
 	if c := o.Components; c != nil {
@@ -103,7 +103,7 @@ func parameterActorType(p LogicParameter) expressionType {
 	}
 	collision := p.Type == "actor" && (p.RequiresCollision != nil && *p.RequiresCollision || requirements["collider"] || requirements["controller"])
 	requirements["body"] = requirements["body"] || collision
-	return expressionType{Kind: p.Type, Collision: collision, Capabilities: requirements}
+	return expressionType{Kind: p.Type, TypeSchema: p.TypeSchema, Collision: collision, Capabilities: requirements}
 }
 
 func (p LogicParameter) validateRequirements(version int) error {

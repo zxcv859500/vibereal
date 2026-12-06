@@ -1,0 +1,97 @@
+{
+  "milestone": "CORE-02A full legacy actor profiles and explicit conversion",
+  "date": "2026-12-06",
+  "result": "PASS_FOR_LINUX_PROFILE_AND_CONVERSION_SLICE; NATIVE_ACCEPTANCE_PENDING",
+  "source": {
+    "repository": "zxcv859500/vibereal",
+    "checkout": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "branch": "codex/savegame-world-candidates",
+    "path": "build/workspaces/game-ui",
+    "workingTreeDirty": true
+  },
+  "changes": [
+    "Defined Go and JavaScript profiles for all eight legacy actors with render shape, rigid-body defaults and dimensions, controller defaults, semantic sensor thresholds, and legacy movement extents.",
+    "Made the JavaScript runtime read profile collider dimensions and collectible, hazard, and exit sensor thresholds.",
+    "Added actorProfiles to the shared component catalog passed to native authoring state and AI prompts.",
+    "Added selected-actor convertActor host operation, with the old convertPlayer operation retained as a compatibility alias.",
+    "Conversion preserves actor ID, name, transform, parent, color, model, asset ID and portal; maps legacy body values to collider; maps controller or gameplay meaning to built-in components; promotes the project to format 17; and supports undo/redo.",
+    "Rejects prefab-instance members with an instruction to unlink first rather than changing prefab identity.",
+    "macOS and Windows editor menu source sends the selected actor ID to the host."
+  ],
+  "compatibility": {
+    "legacyActorJSONRewrittenAutomatically": false,
+    "sceneVersionChangedOnRead": false,
+    "projectFormatPromotedOnlyOnExplicitConversion": 17,
+    "serializedActorIDsChanged": false,
+    "portalAndLegacyPhysicsValuesPreserved": true,
+    "prefabInstanceMemberConversion": "rejected until unlinked"
+  },
+  "verification": {
+    "goNormal": {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go test ./internal/studio -count=1 -run '^(TestActorProfilesDescribeBoundedDefaults|TestConvertLegacyActorsToGenericComponentsPreservesMeaningAndData|TestConvertActorDesktopTransactionPromotesFormatAndSupportsUndo|TestConvertActorRejectsPrefabMemberWithoutChangingProject|TestTimelineGoAndRuntimeCapabilityContract|TestAuthoringLifecycleStateCatalogAndUsage)$'",
+      "result": "PASS",
+      "elapsedSeconds": 0.058,
+      "log": "go-normal.log"
+    },
+    "goRace": {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go test -race ./internal/studio -count=1 -run '^(TestActorProfilesDescribeBoundedDefaults|TestConvertLegacyActorsToGenericComponentsPreservesMeaningAndData|TestConvertActorDesktopTransactionPromotesFormatAndSupportsUndo|TestConvertActorRejectsPrefabMemberWithoutChangingProject|TestTimelineGoAndRuntimeCapabilityContract|TestAuthoringLifecycleStateCatalogAndUsage)$'",
+      "result": "PASS",
+      "elapsedSeconds": 1.310,
+      "log": "go-race.log"
+    },
+    "goVet": {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    "node": {
+      "command": "npm test",
+      "result": "PASS",
+      "passed": 523,
+      "failed": 0,
+      "skipped": 0,
+      "elapsedSeconds": 9.420,
+      "log": "node.log"
+    },
+    "nativeSourceWiring": {
+      "command": "python3 tests/native_actor_conversion.py",
+      "result": "PASS",
+      "log": "native-source.log"
+    },
+    "legacyToGenericRuntimeParity": "PASS; matched poses, hidden actors and gameplay status after 30 input-driven frames",
+    "diffCheck": "PASS",
+    "logs": {
+      "goNormal": "go-normal.log",
+      "goRace": "go-race.log",
+      "goVet": "go-vet.log",
+      "node": "node.log",
+      "nativeSource": "native-source.log",
+      "diffCheck": "diff-check.log"
+    }
+  },
+  "platformLimits": [
+    "AppKit/Xcode build, macOS native menu interaction, renderer/GPU display, and packaged-app acceptance were not run on Linux.",
+    "Win32 build, Windows native menu interaction, renderer/GPU display, and packaged-app acceptance were not run on Linux.",
+    "The native Python check inspects source wiring only; it is not a native build or GUI acceptance test.",
+    "No live OpenAI/Ollama provider request was run."
+  ],
+  "sourceFiles": {
+    "build/workspaces/game-ui/internal/studio/actor_profiles.go": "591286a85f4f5d6bb9b59c8ecc0dac353d987e7157b79740165841d37a8835d2",
+    "build/workspaces/game-ui/internal/studio/actor_profiles_test.go": "d098ad3858384ec960bfd1f89496eda34da901b3eba259a1d9063c2f013c5412",
+    "build/workspaces/game-ui/internal/studio/behavior_catalog.go": "cf79ff6883d77b6f62450a8fbc4cfce0ec03af943afbabc0d65aa466c37bfe8b",
+    "build/workspaces/game-ui/internal/studio/desktop_edits.go": "b6b09adad58180b188295fef053b23b659753614136aec302ffd6361ee715991",
+    "build/workspaces/game-ui/internal/studio/desktop_project.go": "c643d36d286e51574e27524bf683fab0fe90882e26dee0bd117471989ef6ce1c",
+    "build/workspaces/game-ui/internal/studio/desktop.go": "1d1b285f30832f65189021866831bba3f39afa390f76835e601f1bfd3ffa3d98",
+    "build/workspaces/game-ui/internal/studio/authoring_lifecycle_test.go": "23ef53fbcf5ae4b18ff94353eb9827fa9127d01f99258a29f40b7698af08f4f7",
+    "build/workspaces/game-ui/web/scene/components.js": "2752394057d41b633c3d010aed862fb026877122440c3735a79834b585a2c5f0",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "28d6e8c740abc73554b4bf183819fa653d9dedf4c58620b3150a0481ea87456c",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "5a14b6643f67e6c0c7a2ce48dee770360d93ea756b94ad38f4662e7a75ec91b8",
+    "build/workspaces/game-ui/native/desktop/macos/BehaviorEditing.m": "f38c256cd4c53dfa62514d5084a96457376ae505c625b1327325add432edea9b",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "726e43a45dc902c7f4759467c6c65978d38b12705c4715dd0b01fb1b0053076a",
+    "build/workspaces/game-ui/tests/gameplay-roles.test.cjs": "f2e6b0f51f6b1a23c4f3956fde9166253b888dd170039dcff8fe98c83da52720",
+    "build/workspaces/game-ui/tests/native_actor_conversion.py": "9bec3b4cc85f54e745adf028526fa4ec16dda9d2cea7459f08072037dd0acb5b",
+    "docs/REMAINING-WORK.ko.md": "d9d97a4c570a90fa26479dd09c53fdd360fe1058b7bb13c07ae6e63c7a1beeb9",
+    "docs/ROADMAP.ko.md": "f467483614d51cf7442bddd371854dca8606efcd402d0f0dda9423480b919174",
+    "docs/COMPONENT-TYPES-DESIGN.ko.md": "b7b5b5ffc93477972cc570e02347f696de17111c5c2d767659b249af89e14e69"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "capturedAt": "2026-12-05T01:18:30Z",
+  "repository": "zxcv859500/vibereal",
+  "source": "GitHub Actions artifacts read-only API snapshot",
+  "totalCount": 56,
+  "totalBytes": 14844392722,
+  "decimalGB": 14.844393,
+  "expiredCount": 0,
+  "groupsBytes": {
+    "native-package": 5968634829,
+    "macos-evidence": 6882530423,
+    "windows-evidence": 1986339109,
+    "linux-evidence": 6888361
+  },
+  "expiryProjection": {
+    "earliestExpiry": "2026-12-16T02:28:42Z",
+    "latestExpiry": "2027-01-02T09:27:32Z",
+    "within7Days": {
+      "count": 0,
+      "bytes": 0
+    },
+    "within14Days": {
+      "count": 14,
+      "bytes": 5968634829,
+      "decimalGB": 5.968635
+    },
+    "within21Days": {
+      "count": 14,
+      "bytes": 5968634829,
+      "decimalGB": 5.968635
+    },
+    "within30Days": {
+      "count": 56,
+      "bytes": 14844392722,
+      "decimalGB": 14.844393
+    }
+  },
+  "actions": {
+    "deleted": false,
+    "retentionChangeRetroactivelyApplied": false
+  },
+  "interpretation": "PR #12 reduces retention for future uploads. Existing artifacts remain under their original expiry dates; no artifact had expired at capture time. The storage reduction is therefore delayed unless an authorized cleanup is performed."
+}

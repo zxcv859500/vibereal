@@ -1,0 +1,50 @@
+{
+  "date_utc": "2026-12-05",
+  "milestone": "PROJECT-04 native GamePlayer savegame UI source integration",
+  "repository": "zxcv859500/vibereal",
+  "checkout": {
+    "path": "build/workspaces/game-ui",
+    "head": "a284ac5",
+    "working_tree_dirty": true
+  },
+  "environment": "Linux x86_64",
+  "implementation": [
+    "macOS GamePlayer menu now exposes new game, save slots, and return-to-menu commands and reuses VRSavegameSlotsEditor with live host state and receipt packets.",
+    "Windows GamePlayer menu now exposes the same commands and reuses the shared native slot dialog with player state and packet routing.",
+    "Both players send runtimeFrameAccepted only for the restore request's matching visit epoch and resource revision. UI-backed frames ACK after the native presented callback; UI-free frames ACK after runtime frame application.",
+    "Pending slot work blocks player shutdown on both platforms; the shared load confirmation is neutral for editor and packaged-player contexts.",
+    "Official save-enabled game export remains gated while deployment-template runtime support and platform acceptance are incomplete."
+  ],
+  "verification": [
+    {
+      "command": "go test -p 1 ./internal/studio -run 'TestPlayerSavegameStartupWaitsForNewOrLoadChoice|TestDesktopSavegameSlotControllerSavesAndRestoresViaHost/player' -count=1",
+      "result": "PASS",
+      "duration_seconds": 2.621,
+      "coverage": "Save-enabled packaged-player startup sends an idle player-scope slot snapshot; the player controller saves, loads by displayed revision, starts a fresh host, and confirms the correlated restore frame."
+    },
+    {
+      "command": "python3 tests/native_savegame_slots_model.py",
+      "result": "PASS",
+      "checks": 27
+    },
+    {
+      "command": "python3 tests/native_project_save_model.py",
+      "result": "PASS",
+      "checks": 45
+    },
+    {
+      "command": "source marker audit across GamePlayer.m, player.cpp, and both shared slot dialogs",
+      "result": "PASS",
+      "checks": 15
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "This Linux environment has no Apple xcrun toolchain or x86_64/aarch64 LLVM-MinGW compiler, so macOS and Windows native sources were not compiled here.",
+    "No macOS or Windows GUI, GPU, native frame presentation, OS save-directory behavior, or packaged-app restart was exercised.",
+    "The source integration does not remove the savegameRuntimeUnavailable export gate; supported packaged-game acceptance still requires deployment-template runtime support and Mac/Windows build/device verification."
+  ]
+}

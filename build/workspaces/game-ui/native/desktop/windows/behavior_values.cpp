@@ -20,6 +20,17 @@ std::string narrow(const std::wstring &s) {
     WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),out.data(),n,nullptr,nullptr);return out;
 }
 std::wstring text(HWND w) {std::wstring s(GetWindowTextLengthW(w)+1,0);GetWindowTextW(w,s.data(),int(s.size()));s.resize(wcslen(s.c_str()));return s;}
+Json initialOperationOperand(const std::string &type,const Context &context) {
+    if(type=="collection"||type=="array"||type=="map") {
+        for(const auto &variable:context.variables) {
+            const auto actual=variable.value("type",std::string());
+            if(((type=="collection"&&(actual=="array"||actual=="map"))||actual==type)&&collectionaction::elementDescriptor(variable))
+                return Json{{"kind","variable"},{"variable",collectionaction::variableReference(variable)}};
+        }
+        return Json{{"kind","variable"},{"variable",""}};
+    }
+    return initial(type=="scalar"?"number":type);
+}
 std::wstring describe(const Json &v,unsigned depth,const Context *context=nullptr) {
     if(depth>8)return L"…";
     if(v.is_string())return L"“"+wide(v.get<std::string>())+L"”";
@@ -61,7 +72,7 @@ class Editor {
     std::string nodeExpected() {
         if(selected.empty())return expected();
         auto parent=selected;auto index=parent.back();parent.pop_back();if(index<0)return "actor";auto &value=node(parent);
-        const auto *op=find(context.catalog.at("expressions").at("operators"),stringField(value,"op"));
+        const auto operation=stringField(value,"op");const auto *op=find(context.catalog.at("expressions").at("operators"),operation);
         if(!op||index>=op->at("inputs").size())return "scalar";
         std::string type=op->at("inputs")[index];
         if(index==0&&(stringField(value,"op")=="eq"||stringField(value,"op")=="ne"))return "comparable";
@@ -139,7 +150,8 @@ class Editor {
             for(const auto &v:properties(context))if(compatible(v.at("type"),wanted))add(v.at("id"),v.at("label"));
         } else if(sourceKind=="operation") {
             if(value.is_object())current=stringField(value,"op");
-            for(const auto &v:context.catalog.at("expressions").at("operators"))if(compatible(v.at("result"),wanted))add(v.at("id"),v.at("label"));
+            for(const auto &v:context.catalog.at("expressions").at("operators"))
+                if(compatible(v.at("result"),wanted)||(v.value("id","")=="get"&&(wanted=="array"||wanted=="map"||wanted=="record")))add(v.at("id"),v.at("label"));
         }
         if(sourceKind=="parameter") {
             if(value.is_object())current=stringField(value,"parameter");
@@ -185,7 +197,36 @@ class Editor {
                     auto op=find(context.catalog.at("expressions").at("operators"),id);Json args=Json::array();auto &old=node(selected);
                     for(size_t i=0;i<op->at("inputs").size();++i) {
                         if(old.is_object()&&old.value("kind","")=="operation"&&old.contains("args")&&old["args"].is_array()&&i<old["args"].size())args.push_back(old["args"][i]);
-                        else {std::string t=op->at("inputs")[i];if(t=="same")t=args.empty()?"number":typeOf(args[0],context);if(t=="scalar"||t.empty())t="number";args.push_back(initial(t));}
+                        else {
+                            std::string t=op->at("inputs")[i];if(t=="same")t=args.empty()?"number":typeOf(args[0],context);
+                            Json operand=initialOperationOperand(t,context);
+                            if(id=="get"&&i==0&&(nodeExpected()=="array"||nodeExpected()=="map"||nodeExpected()=="record")) {
+                                for(const auto &candidate:context.variables) {
+                                    const auto *element=collectionaction::elementDescriptor(candidate);
+                                    if(element&&element->value("kind",std::string())==nodeExpected()) {
+                                        operand={{"kind","variable"},{"variable",collectionaction::variableReference(candidate)}};break;
+                                    }
+                                }
+                            }
+                            if(id=="get"&&i==1&&args.size()==1&&args[0].is_object()) {
+                                const auto *source=collectionaction::findVariable(context.variables,args[0].value("variable",std::string()));
+                                if(source)operand=initial(source->value("type",std::string())=="array"?"number":"string");
+                            }
+                            if(id=="contains"&&i==1&&args.size()==1&&args[0].is_object()) {
+                                const auto *source=collectionaction::findVariable(context.variables,args[0].value("variable",std::string()));
+                                const auto *element=source?collectionaction::elementDescriptor(*source):nullptr;
+                                if(element&&collectionaction::scalarKind(element->value("kind","")))operand=initial(element->value("kind",""));
+                            }
+                            if(((id=="append"&&i==1&&args.size()==1)||(id=="put"&&i==2&&args.size()==2))&&args[0].is_object()) {
+                                const auto *source=collectionaction::findVariable(context.variables,args[0].value("variable",std::string()));
+                                const auto *element=source?collectionaction::elementDescriptor(*source):nullptr;
+                                if(element) {
+                                    const auto elementType=element->value("kind",std::string());
+                                    if(collectionaction::scalarKind(elementType))operand=initial(elementType);
+                                }
+                            }
+                            args.push_back(std::move(operand));
+                        }
                     }
                     next={{"kind","operation"},{"op",id},{"args",args}};
                 } else throw std::runtime_error("값 종류를 선택하세요.");

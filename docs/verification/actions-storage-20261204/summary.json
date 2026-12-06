@@ -1,0 +1,57 @@
+{
+  "retrievedAtUtc": "2026-12-04T00:59:49.525365+00:00",
+  "repository": "zxcv859500/vibereal",
+  "scope": "Read-only repository Actions artifact and cache metadata; excludes account-level allowances, other repositories, and billing GB-hours.",
+  "artifacts": {
+    "activeCount": 56,
+    "runCount": 14,
+    "activeBytes": 14844392722,
+    "decimalGB": 14.844393,
+    "GiB": 13.824918,
+    "byCategory": {
+      "native-linux-evidence": {
+        "count": 14,
+        "bytes": 6888361,
+        "decimalGB": 0.006888,
+        "retentionDays": 30,
+        "sharePercent": 0.0464
+      },
+      "native-package": {
+        "count": 14,
+        "bytes": 5968634829,
+        "decimalGB": 5.968635,
+        "retentionDays": 14,
+        "sharePercent": 40.208
+      },
+      "native-windows-evidence": {
+        "count": 14,
+        "bytes": 1986339109,
+        "decimalGB": 1.986339,
+        "retentionDays": 30,
+        "sharePercent": 13.3811
+      },
+      "native-macos-evidence": {
+        "count": 14,
+        "bytes": 6882530423,
+        "decimalGB": 6.88253,
+        "retentionDays": 30,
+        "sharePercent": 46.3645
+      }
+    },
+    "averageBytesPerRun": 1060313766
+  },
+  "caches": {
+    "activeCount": 0,
+    "bytes": 0,
+    "status": "Previous read-only snapshot; the current connector rejected the Actions cache listing endpoint."
+  },
+  "workflowRetention": {
+    "nativePackageDays": 14,
+    "nativeEvidenceDays": 30
+  },
+  "actionsTaken": [],
+  "interpretation": "Docker avoids future Actions artifact storage only when the Docker CI runs outside GitHub Actions and its results remain on that host. Running Docker in Actions still stores any artifact uploads. The existing Mac package is currently uploaded for Linux and Windows jobs in the same workflow; removing it requires a replacement for cross-job handoff.",
+  "sourceEvidence": "Read-only GitHub API artifact listing refreshed at artifactSnapshotAtUtc; cache usage came from the earlier read-only audit in /workspace/vibereal-ci-storage-20261204/cache_usage.json.",
+  "artifactSnapshotAtUtc": "2026-12-04T11:45:39.647Z",
+  "cacheSnapshotAtUtc": "2026-12-04T00:59:49.525365+00:00"
+}

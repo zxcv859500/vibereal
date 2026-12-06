@@ -1,0 +1,61 @@
+{
+  "capturedAt": "2026-12-05T12:07:21Z",
+  "milestone": "PROJECT-04 corrupt current slot recovery model and native dialog source checks",
+  "repository": "zxcv859500/vibereal",
+  "checkout": "build/workspaces/game-ui",
+  "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+  "workingTreeStatusEntries": 201,
+  "implementation": {
+    "change": "Added regression coverage for a corrupt current container with an intact previous generation. The model must display the corrupt slot, permit revision-bound recovery and deletion, and reject load and save. Updated the model fixture to include the new migrations member required by current save settings validation.",
+    "nativeSource": "Existing macOS and Windows save slot dialogs show corrupt status and enable the previous-generation recovery action; the source checks confirm both dialog files remain in their platform build lists.",
+    "scope": "Linux tests and source wiring only. Native compiler, GUI, filesystem, and GPU acceptance are not claimed."
+  },
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm/vibe-tmp python3 tests/native_savegame_slots_model.py",
+      "status": "PASS",
+      "elapsedSeconds": 4.3,
+      "result": "33 shared slot model checks; 7 native corruption recovery UI source wiring checks"
+    },
+    {
+      "command": "go test ./internal/savegame -run '^TestStoreDamagedIndexAndContainerRecovery$' -count=1",
+      "status": "PASS",
+      "elapsedSeconds": 0.507
+    },
+    {
+      "command": "go test ./internal/studio -run '^TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions$' -count=1",
+      "status": "PASS",
+      "elapsedSeconds": 0.591
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions$' -count=1",
+      "status": "PASS",
+      "elapsedSeconds": 1.93
+    },
+    {
+      "command": "go vet ./internal/savegame ./internal/studio",
+      "status": "PASS",
+      "elapsedSeconds": 0.177
+    },
+    {
+      "command": "git diff --check",
+      "status": "PASS",
+      "elapsedSeconds": 0.033
+    }
+  ],
+  "sourceSha256": {
+    "tests/native_savegame_slots_model.cpp": "09eb47b28504ee32b19abea7dfa371c3baa17db5b0452101ebae4f8fea0255ce",
+    "tests/native_savegame_slots_model.py": "98623c1d2f6658c3b8e0d6d1d37579c9528b3480ddb6357d294775e020e20057",
+    "native/desktop/shared/savegame_slots_model.hpp": "0c7cee97b489c332f0c3d11818adf6fbb17b5026faa6822144c58cb1466d728e",
+    "native/desktop/macos/SavegameSlotsEditor.mm": "8ce6a9cb70449e0287fac2c3d5337f22fb3ba2de1b2e7dc3487e8a825e2d698b",
+    "native/desktop/windows/savegame_slots_dialog.cpp": "cb43a8a3f12687ab5109406fc249e523a5a8d6751b4467e4b64c2de0fa81774c",
+    "tools/build_macos_desktop.py": "feec0e9f83b5d5e928f234cde95ff03cf42e85cae2f4d42a89f9143db2d1a2c1",
+    "tools/build_windows_desktop.py": "302201155cf30b88f735c840afde77e15ebcfe5f86080dc6684cc3f692dcfa1d"
+  },
+  "limitations": [
+    "No Xcode toolchain is available in this Linux environment; macOS dialog compilation and interaction remain unverified.",
+    "No LLVM-MinGW toolchain is available in this Linux environment; Windows dialog compilation and interaction remain unverified.",
+    "No packaged Studio/GamePlayer restart or native GPU presentation test was run; the official savegame export gate remains active."
+  ],
+  "relatedEvidence": "docs/verification/savegame-player-native-ui-source-20261205/summary.json"
+}

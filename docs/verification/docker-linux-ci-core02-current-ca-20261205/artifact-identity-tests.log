@@ -1,0 +1,8 @@
+test_accepts_a_tree_identical_artifact_commit (__main__.ArtifactIdentityTests.test_accepts_a_tree_identical_artifact_commit) ... ok
+test_rejects_a_modified_host_identity_record (__main__.ArtifactIdentityTests.test_rejects_a_modified_host_identity_record) ... ok
+test_rejects_an_artifact_from_a_different_tree (__main__.ArtifactIdentityTests.test_rejects_an_artifact_from_a_different_tree) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.078s
+
+OK

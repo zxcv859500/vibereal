@@ -1,0 +1,40 @@
+=== RUN   TestVisitHistoryRealHostRoundTripAndNextGeneration
+    authoring_runtime_test.go:68: journey +0s begin level=a run= want=true geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.204s received runtimeMesh level=a run= want=true geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.276s finished runtimeMesh level=a run= want=true geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.277s sending simulated prepared ACK level=a run= want=true geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=true frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.284s accepted simulated prepared ACK level=a run=LDF3KTGKJJD2XP35B3WDMHJULF want=false geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=false frames=0 playTime=none
+    authoring_runtime_test.go:68: journey +1.365s first frame level=a run=LDF3KTGKJJD2XP35B3WDMHJULF want=false geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=false frames=1 playTime=0
+    authoring_runtime_test.go:68: journey +1.616s received portal level=a run=LDF3KTGKJJD2XP35B3WDMHJULF want=false geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +1.616s finished portal level=a run=LDF3KTGKJJD2XP35B3WDMHJULF want=false geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +1.618s received portalCapture level=a run=LDF3KTGKJJD2XP35B3WDMHJULF want=false geometry=true epoch=RMFHEE7V6VWMGNZQBBGDW3WECY revision=1 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +1.622s finished portalCapture level=b run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +1.622s received exit level=b run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +1.622s finished exit level=b run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +2.636s received mesh level=b run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +2.641s finished mesh level=b run= want=true geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.718s received runtimeMesh level=b run= want=true geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.789s finished runtimeMesh level=b run= want=true geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=true frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.789s sending simulated prepared ACK level=b run= want=true geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=true frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.792s accepted simulated prepared ACK level=b run=BG6AZCK6MWY2JW3FXYD3UE4WLM want=false geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.866s received portal level=b run=BG6AZCK6MWY2JW3FXYD3UE4WLM want=false geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.866s finished portal level=b run=BG6AZCK6MWY2JW3FXYD3UE4WLM want=false geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.867s received portalCapture level=b run=BG6AZCK6MWY2JW3FXYD3UE4WLM want=false geometry=true epoch=C6NVIDWBJB6BCQUJ5ANGZST74J revision=2 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.869s finished portalCapture level=a run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.869s received exit level=a run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +3.869s finished exit level=a run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +4.887s received mesh level=a run= want=true geometry=false epoch= revision=0 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +4.893s finished mesh level=a run= want=true geometry=true epoch=XGGKB74ZNY5QIJ3UZHIHFOZLGC revision=3 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +5.952s received runtimeMesh level=a run= want=true geometry=true epoch=XGGKB74ZNY5QIJ3UZHIHFOZLGC revision=3 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +6.022s finished runtimeMesh level=a run= want=true geometry=true epoch=XGGKB74ZNY5QIJ3UZHIHFOZLGC revision=3 awaitingACK=true frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +6.022s sending simulated prepared ACK level=a run= want=true geometry=true epoch=XGGKB74ZNY5QIJ3UZHIHFOZLGC revision=3 awaitingACK=true frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +6.043s accepted simulated prepared ACK level=a run=ZYG5OG5HMZKFFQDBMYCIOB5AD3 want=false geometry=true epoch=XGGKB74ZNY5QIJ3UZHIHFOZLGC revision=3 awaitingACK=false frames=2 playTime=0.033333333
+    authoring_runtime_test.go:68: journey +6.129s first frame level=a run=ZYG5OG5HMZKFFQDBMYCIOB5AD3 want=false geometry=true epoch=XGGKB74ZNY5QIJ3UZHIHFOZLGC revision=3 awaitingACK=false frames=3 playTime=0
+    authoring_runtime_test.go:68: journey +6.414s accepted final assertion frame level=a run=ZYG5OG5HMZKFFQDBMYCIOB5AD3 want=false geometry=true epoch=XGGKB74ZNY5QIJ3UZHIHFOZLGC revision=3 awaitingACK=false frames=5 playTime=0.108333333
+--- PASS: TestVisitHistoryRealHostRoundTripAndNextGeneration (8.47s)
+=== RUN   TestLevelTransitionBudgets
+--- PASS: TestLevelTransitionBudgets (0.00s)
+=== RUN   TestStopResetsLevelTransitionBudget
+--- PASS: TestStopResetsLevelTransitionBudget (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	8.479s

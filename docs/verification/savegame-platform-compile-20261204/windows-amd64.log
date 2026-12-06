@@ -1,0 +1,4 @@
+$ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off GOENV=off go test -c -o /tmp/vibereal-savegame-windows-amd64.test.exe ./internal/savegame
+exit_code=0
+compiled_binary_bytes=5750784
+compiled_binary_sha256=8a4a9be8c5cd12610bda81611f066634a08ca7e7030c876bb4f607777fb7b2f5

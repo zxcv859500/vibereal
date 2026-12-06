@@ -30,9 +30,14 @@ type RigidBody struct {
 }
 
 func (b RigidBody) validate(t string) error {
-	if t != "tree" && t != "rock" && t != "platform" && t != "lamp" {
+	profile, ok := actorProfileFor(t)
+	if !ok || !profile.SupportsRigidBody {
 		return errors.New("이 오브젝트 종류는 강체를 지원하지 않습니다.")
 	}
+	return b.validateValues()
+}
+
+func (b RigidBody) validateValues() error {
 	if (b.Kind != "dynamic" && b.Kind != "static") || (b.Shape != "box" && b.Shape != "sphere") || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) {
 		return errors.New("강체의 모양·질량·마찰·반발 값을 확인하세요.")
 	}
@@ -109,7 +114,6 @@ type Object struct {
 	Color      string      `json:"color,omitempty"`
 }
 
-var objectTypes = []string{"player", "crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"}
 var idPattern = regexp.MustCompile("^[A-Za-z0-9_-]{1,64}$")
 var colorPattern = regexp.MustCompile("^#[0-9a-fA-F]{6}$")
 
@@ -144,10 +148,7 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 		return fmt.Errorf("이동 속도(1~15)와 오브젝트 수(%d~256)를 확인하세요.", minimum)
 	}
 	ids := map[string]bool{}
-	count := map[string]int{}
-	for _, t := range objectTypes {
-		count[t] = 0
-	}
+	roleCounts := map[string]int{}
 	// Unplaced assets count once toward the project geometry budget. Only
 	// additional placements contribute a second copy of the same geometry.
 	placed := make(map[string]bool)
@@ -175,7 +176,7 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 			vertices += len(o.Model.Vertices)
 			indices += len(o.Model.Indices)
 		}
-		_, ok := count[o.Type]
+		profile, ok := actorProfileFor(o.Type)
 		if !ok || ids[o.ID] || !idPattern.MatchString(o.ID) || !validName(o.Name) {
 			return fmt.Errorf("오브젝트의 종류, 이름 또는 ID를 확인하세요 (%s).", o.ID)
 		}
@@ -186,7 +187,10 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 		if !within(o.X, -64, 64) || !within(o.Y, yMin, yMax) || !within(o.Z, -64, 64) || !within(o.Scale, .2, 4) || (o.Color != "" && !colorPattern.MatchString(o.Color)) {
 			return fmt.Errorf("오브젝트 위치, 크기 또는 색상이 범위를 벗어났습니다 (%s).", o.Name)
 		}
-		count[o.Type]++
+		roleCounts[profile.Role]++
+		if o.Components != nil && o.Components.Gameplay != nil {
+			roleCounts[o.Components.Gameplay.Role]++
+		}
 		ids[o.ID] = true
 	}
 	if vertices > 60000 || indices > 60000 {
@@ -199,10 +203,10 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 		}
 	}
 	custom := s.Rules != nil && s.Rules.Mode == "custom"
-	if (controllers != 1 && !(s.Version >= 12 && custom && controllers == 0)) || (!custom && count["gate"] < 1) {
+	if (controllers != 1 && !(s.Version >= 12 && custom && controllers == 0)) || (!custom && roleCounts["exit"] < 1) {
 		return errors.New("플레이어 한 명과 출구 게이트 하나 이상이 필요합니다.")
 	}
-	if s.Goal < 0 || s.Goal > 256 || (!custom && s.Goal > count["crystal"]) {
+	if s.Goal < 0 || s.Goal > 256 || (!custom && s.Goal > roleCounts["collectible"]) {
 		return errors.New("수집 목표는 장면에 있는 수정 개수 이하여야 합니다.")
 	}
 	if err := s.validateLogic(projectFunctions...); err != nil {

@@ -1,0 +1,4 @@
+PASS: dirty checkout was refused before Docker build.
+exitCode: 1
+stderr: native QA package input requires a clean checkout
+identityTestsLogExists: True

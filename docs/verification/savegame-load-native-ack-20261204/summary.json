@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-04",
+  "scope": "Do not publish a successful editor slot-load receipt until the fresh host accepts its first frame and the native editor accepts the corresponding visit/resource frame.",
+  "implementation": [
+    "Go attaches a one-shot saveRequestId to the first host-validated frame and stores its visitEpoch/resourceRevision.",
+    "macOS acknowledges a UI frame from runtimeUIPresented after presentation; non-UI frames are acknowledged after atomic runtime frame acceptance.",
+    "Windows acknowledges a UI frame from runtimeUIDisplayed after presentation; non-UI frames are acknowledged after atomic runtime frame acceptance.",
+    "Go accepts only a strict runtimeFrameAccepted packet matching the pending request, run, visit epoch, and resource revision; stale acknowledgements are ignored.",
+    "The restore candidate is consumed only by the first fresh host and is not replayed during a portal transition while the receipt remains pending."
+  ],
+  "codeReview": {
+    "status": "PASS_LIMITED",
+    "scope": "Go request correlation and one-shot frame annotation, stale ACK rejection, UI/non-UI paths, and both native source callback routes.",
+    "openFindings": [
+      "macOS and Windows native builds/GUI acceptance are unavailable in this Linux environment."
+    ],
+    "independentReview": false
+  },
+  "verification": {
+    "status": "PASS_LIMITED",
+    "command": "go test ./internal/studio -run '^(TestRuntimeUIRestore(LoadReceiptWaitsForFirstAcceptedFrame|MalformedFrameSendsCorrelatedFailure)|TestDesktopSavegameSlotControllerSavesAndRestoresViaHost|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost)$' -count=1 -v",
+    "result": "PASS; four focused UI/controller/process-restart tests",
+    "log": {
+      "path": "docs/verification/savegame-load-native-ack-20261204/targeted.log",
+      "sha256": "1f07cdca08b5e92836f3b0cff90b7c390366f520ee7e6eade594bc82a6874694"
+    }
+  },
+  "reviewedSourceSha256": {
+    "internal/studio/desktop.go": "bbdaa18b0b6a54433f10e8b19e6f2e2c9db8b332a8c7eaaf71d079eb199f9410",
+    "internal/studio/desktop_game_ui_runtime.go": "8dfc7d414610b84183a20247ad97524cc9d9277c887f7c2aa55082e1b8514eca",
+    "internal/studio/desktop_play.go": "c2edabba9cccecd4ffaf4b6d121309ef91050ec6e36639fa831e1a2aeabc2d9a",
+    "internal/studio/desktop_runtime.go": "bdb80f0003af63c815ec97fb4901ab931a8442af1bb3f90fe3ccf824f3d323d7",
+    "internal/studio/desktop_savegame_runtime.go": "8f1f47fb139f65b72d656adf43e25fe7f44230dfb59882d4551e7e1e6fb5551e",
+    "internal/studio/desktop_game_ui_runtime_test.go": "ccea51a6b919e2018148e8449bf292740864e1ad93af89222eaff5e6ed02bc3f",
+    "internal/studio/desktop_savegame_controller_test.go": "4836787da7f143c2ae1f768c74e332e7a591d68b3b325f1b68de1c65cdeb5d53",
+    "native/desktop/macos/Studio.m": "a5d974195a643209fc54c29700693124476646e879bc16da5819e002dc39e718",
+    "native/desktop/macos/StudioInternal.h": "e531fbf4f77a8ebb83def769167d313329e9556a19e046d43bdda6eb90ca5ae0",
+    "native/desktop/windows/main.cpp": "6c838652ba24e973c4a1da5628fca01344b0763f2f51cd32b3b03e335c157c75"
+  },
+  "limitations": [
+    "The Go test binary simulates the native acknowledgement; it does not run a packaged Studio native window.",
+    "Actual macOS and Windows compilation, GPU presentation, UI behavior, and device acceptance remain unverified.",
+    "The full Go/Node/race/vet suites and remote CI were not run."
+  ]
+}

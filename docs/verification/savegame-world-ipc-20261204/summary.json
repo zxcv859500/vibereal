@@ -1,0 +1,220 @@
+{
+  "date": "2026-12-04",
+  "worktree": "build/workspaces/game-ui",
+  "change": "F3 private active-world capture IPC and enginechild restore-start preparation; F4 default store root, save-document admission, checkpoint-derived active/visited order, and read-only editor slot summaries; F4 editor slot recovery/delete commands with displayed-revision compare-and-swap",
+  "protocol": {
+    "version": 9,
+    "purpose": "world-checkpoint-v1",
+    "sections": [
+      "metadata",
+      "identity",
+      "simulation",
+      "physics",
+      "behavior",
+      "ui"
+    ],
+    "maxIdentitySidecarBytes": 4194304,
+    "maxCheckpointBytes": 16777216,
+    "maxEscapedPacketBytes": 33558528,
+    "restoreCandidateBytes": 67108864,
+    "startWithRestoreBytes": 88080681
+  },
+  "implementation": [
+    "Host derives checkpoint content/catalog hashes from the project document and compiled active level.",
+    "The host supplies complete, validated visited-level registry/history/catalog identity as a bounded private sidecar.",
+    "The child captures the active world synchronously in its owner VM after the admitted input FIFO barrier.",
+    "The result uses the existing reliable capture-result path and does not enter display frames or ordinary visit history.",
+    "The actual IPC bundle is fed to a fresh Goja CPU candidate test compiled from the same project; phase and generation counter survive candidate preparation.",
+    "A bounded helper compiles source identity/declaration bases for the checkpoint's ordered active and visited levels from one authored project.",
+    "The real host/child IPC Goja candidate test uses that multi-level helper directly instead of manually combining level bases.",
+    "A production host helper compiles the current source, checks the active catalog against its first identity/declaration basis, and packages ordered level bases, a fresh runtime session/config, resolved portal catalog, and the private checkpoint into a bounded candidate input.",
+    "The real IPC bundle is prepared by a fresh Goja CPU candidate test using the production host candidate-input helper; product desktop checkpoint save/load and restore UI wiring are still absent (read-only slot summaries and revision-bound recovery/delete maintenance commands are connected).",
+    "Protocol v9 adds a separately bounded RestoreCandidate start field (64 MiB) and a restore start envelope allowance while preserving the ordinary 16 MiB base start budget and generation-history allowance.",
+    "StartLifecycle can carry the restore candidate. Enginechild validates the start, prepares and consumes a fresh private world candidate before its first frame for UI and non-UI starts, and rebases saved jump/interact input baselines onto the new session counters.",
+    "Actual non-UI capture IPC and a compiled UI checkpoint were each sent through the production host candidate builder into a fresh enginechild Run; the first frame confirmed restored target session/state, including the captured paused UI phase.",
+    "Desktop controller does not yet call the host candidate builder or set LifecycleOptions.RestoreCandidate; checkpoint capture-to-slot commit/load wiring, live renderer/UI resource swap, and app restart/resume remain unimplemented.",
+    "A test-only supervised Go process starts the real enginechild through Host.StartLifecycle for both UI and non-UI restore candidates; host stream validation confirms the restored first frame and saved state.",
+    "A host builder validates save metadata against the current source, parses the bounded six-section checkpoint framing and 4 MiB identity codec tree, derives ordered active/visited level IDs plus identity content hash, compares both to container metadata, then builds a fresh-session source candidate. It does not restore checkpoint state; child validation remains authoritative.",
+    "savegame.DefaultRoot resolves the OS user-config root without creating files; savegame.OpenDefault creates and verifies the config root and Vibereal/Savegames/v1 components, then opens the existing store with separate editor/player scopes.",
+    "The document-based host candidate entry point derives ordered level IDs and content hash from the checkpoint instead of accepting an independent list from the caller; invalid framing, escaped codec data, duplicate/invalid IDs, wrong active level, or hash mismatch are rejected.",
+    "Editor desktop pipe command savegameSlots inspects manual-1/manual-2/manual-3/auto in the default editor scope and returns request-correlated status, index revision, current/previous container revisions and metadata, and problems in one full state packet; it does not expose checkpoint bytes or save/load slots. savegameSlotRecover and savegameSlotDelete use strict command-specific packets and displayed index revisions; recover also requires the selected previous container revision. They mutate the editor-scope index only and return commit/durability/warning receipts.",
+    "The editor pipe exposes explicit savegameSlotRecover and savegameSlotDelete maintenance commands. They use the default editor scope, validate lowercase revisions and fixed slot names, compare-and-swap the exact displayed index revision (and selected previous container revision for recovery), and return a request-correlated commit receipt plus refreshed slot summaries. A committed mutation remains reported as committed when a later refresh/flush/cleanup warning occurs; stale revisions are rejected. These commands do not save/load checkpoints or enable gameplay."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/enginewire ./internal/enginechild ./internal/enginehost -count=1",
+      "result": "PASS",
+      "log": "go-runtime-packages.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestVisitHistoryRealHostRoundTripAndNextGeneration|TestRuntimeUIRealHostResetPauseFocusAndViewport)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Actual UI and non-UI host/child IPC; UI capture verifies hasUI, basis hashes and UI section. Non-UI A/B/A carries active/visited identity through IPC, then prepares the bundle in fresh Goja CPU from the original project.",
+      "log": "studio-capture-and-prepare.log"
+    },
+    {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-capture-prepare.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Compiles ordered active/visited level bases from the same project; checks order, content hash, identity/declaration catalog pairing, input immutability, and rejects empty, duplicate, malformed, missing, and over-limit level lists.",
+      "log": "world-basis-projector.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestCompileSavegameWorldBasisInputsKeepsCheckpointLevelOrder|TestSavegameBasisInputs.*|TestSavegameRuntime.*)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Related basis/runtime regressions pass with the single-pass project parse and prefab resolution; output for each selected level matches the existing individual compile path.",
+      "log": "world-basis-regressions.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestVisitHistoryRealHostRoundTripAndNextGeneration|TestRuntimeUIRealHostResetPauseFocusAndViewport)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Re-runs the UI and non-UI real host/child integration after the compiler refactor; non-UI capture still prepares the IPC bundle in a fresh Goja test candidate.",
+      "log": "studio-capture-and-prepare-after-basis.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^TestVisitHistoryRealHostRoundTripAndNextGeneration$' -count=1 -v",
+      "result": "PASS",
+      "scope": "The non-UI real host/child IPC capture uses compileSavegameWorldBasisInputs for active/visited source bases and prepares its actual checkpoint in fresh Goja.",
+      "log": "studio-capture-and-prepare-world-helper.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-world-helper.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis|TestVisitHistoryRealHostRoundTripAndNextGeneration)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "The actual IPC candidate path uses the bounded host restore-input helper; unit coverage checks active/visited order, same-source basis, fresh session config, portal catalog, input immutability, and invalid/duplicate/missing IDs and malformed checkpoint headers.",
+      "log": "host-restore-candidate-plan.log",
+      "initialFixtureFailure": "host-restore-candidate-plan-initial-fixture-failure.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-host-restore-candidate-plan.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-world-basis.log"
+    },
+    {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-final-after-basis.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "go test ./internal/enginewire ./internal/enginechild ./internal/enginehost -count=1",
+      "result": "PASS",
+      "scope": "Full tests for wire validation, candidate budget, child startup, UI phase handoff, and host lifecycle.",
+      "log": "engine-packages-after-child-restore.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis|TestVisitHistoryRealHostRoundTripAndNextGeneration|TestSavegameWorldCheckpointActualCompiledGojaUI)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Actual non-UI capture IPC plus non-UI and UI restore starts in a fresh enginechild; checks restored target session, registry/generation or paused UI phase and state.",
+      "log": "studio-child-restore.log"
+    },
+    {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-child-restore.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestSavegameWorldCheckpointActualCompiledGoja|TestSavegameRestoreEngineSubprocess)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Actual non-UI IPC checkpoint and compiled UI checkpoint are restored by a supervised enginechild process via Host.StartLifecycle; checks target session, active level, generation/phase or paused UI state through the host stream.",
+      "log": "studio-supervised-restore.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestValidateSavegameRestoreDocumentAdmission|TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Checks a valid save document builds a fresh-session candidate only when its active level is first in the ordered basis; rejects wrong game/slot/content/data/runtime, missing level, malformed/non-ASCII checkpoint, and save-disabled/legacy projects before child preparation.",
+      "log": "studio-savegame-document-admission.log"
+    },
+    {
+      "command": "go test ./internal/savegame -count=1 -v",
+      "result": "PASS",
+      "scope": "Full store/codec regressions plus default-root create/open/write/load, editor/player scope separation, linked-directory rejection, early cancellation and invalid-identity behavior.",
+      "log": "savegame-store-full.log"
+    },
+    {
+      "command": "go vet ./internal/savegame ./internal/studio",
+      "result": "PASS",
+      "scope": "Checks the default-root/store and host candidate-builder changes.",
+      "log": "go-vet-default-root.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestSavegameCheckpointLevelIDsAreStrictAndOrdered|TestValidateSavegameRestoreDocumentAdmission|TestPrepareSavegameRestoreCandidateInputUsesOrderedHostBasis|TestSavegameWorldCheckpointActualCompiledGoja)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Extracts active/visited level order and identity content hash from a real Goja checkpoint; rejects malformed section framing/encoding, duplicate/invalid levels, mismatched active level and mismatched content hash while retaining child full-section validation.",
+      "log": "studio-checkpoint-order-admission.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "scope": "Checks the bounded checkpoint identity parser and stored-document candidate preparation.",
+      "log": "go-vet-checkpoint-order.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestProjectSaveSlotInspectionReturnsSafeSummaryAndSeparatesScopes|TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Checks four editor slot summaries, empty/valid state, index and current/previous container revisions, request correlation and strict packet admission through direct store and real desktop pipe; verifies the player store remains separate.",
+      "log": "studio-slot-inspection.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "scope": "Checks the read-only editor slot inspection integration.",
+      "log": "go-vet-slot-inspection.log"
+    },
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go test ./internal/studio -run '^(TestProjectSaveSlotMutationPacketsAreExactAndCorrelated|TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions|TestProjectSaveSlotsPacketStrictnessAndErrorCorrelation|TestProjectSaveSlotInspectionReturnsSafeSummaryAndSeparatesScopes|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale)$' -count=1 -v",
+      "result": "PASS",
+      "scope": "Strict command-specific packet shapes and request correlation; the actual desktop pipe seeds two editor-scope generations, recovers by displayed index/container revisions, deletes by displayed index revision, and returns commit receipts/summaries; direct command coverage rejects stale deletion. Existing slot inspection and save/reopen/undo pipe regressions also pass.",
+      "log": "studio-slot-recovery-delete.log"
+    },
+    {
+      "command": "GOTOOLCHAIN=local GOWORK=off GOENV=off go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet-slot-recovery-delete.log"
+    }
+  ],
+  "initialTestFixtureFailures": [
+    "After the wire version moved to 8, three enginechild start fixtures and protocol-version assertions still said 7. Updated only the protocol version; nested project/scene versions remain unchanged.",
+    "The oversized sidecar test passed padded json.RawMessage through map marshaling, which compacted whitespace. The test now injects the padded array into the original raw JSON bytes so it checks the intended byte bound.",
+    "The IPC assertion treated the private checkpoint codec's tagged JSON as plain object JSON. The integration test now decodes the sections with the production VibeCheckpointCodec before checking identity."
+  ],
+  "implementationIterationFailures": [
+    "The first compiler-refactor build of the world-basis projector still referenced the former levelID parameter. Replaced those references with the prepared source level ID; the failure is preserved in world-basis-projector-initial-build-failure.log and the targeted test plus regressions now pass.",
+    "The first host restore candidate test decoded the flat runtime config as a wrapper and failed its assertion. Corrected the test shape only; production code did not change, and the same targeted command then passed. The failure note and final log are preserved.",
+    "After the wire protocol moved to v9, direct UI start fixtures still used v8 and the full child/host package run rejected them. Updated only those protocol-version fields; the same complete package tests then passed.",
+    "The first checkpoint section-length test mutation searched for a literal '1:' that did not occur in the generated multi-digit length. The unchanged fixture was correctly accepted. The fixture now prefixes zero to the actual first length; the failure note is preserved in studio-checkpoint-order-initial-fixture-failure.md and the same targeted command passes."
+  ],
+  "dockerCiAssessment": {
+    "currentProvider": "GitHub Actions",
+    "dockerEngineObserved": "29.9.2 linux/x86_64",
+    "repositoryDockerRunnerConfig": false,
+    "conclusion": "Docker can run Linux regressions. A Linux Docker host cannot perform the Darwin-only packaging step or actual Windows process tests. Replacing Actions and GitHub artifact storage requires a persistent webhook/controller, external artifact storage, and native Mac/Windows agents for full parity.",
+    "workflowChanged": false,
+    "artifactRetentionDays": {
+      "nativePackage": 14,
+      "testEvidence": 30
+    }
+  },
+  "notCompleted": [
+    "The desktop controller does not yet call prepareSavegameRestoreCandidateInput or pass LifecycleOptions.RestoreCandidate. Child restore preparation is now available through the host start API and enginechild but is not exposed in product UI.",
+    "Product checkpoint capture-to-slot save/load wiring, native slot UI, and full disk transaction acceptance. The persistent store library implements separate editor/player scopes, cross-process locking, atomic index commits, revision comparison, recovery, deletion, and cleanup; editor read-only slot summaries and revision-bound recovery/delete maintenance commands are connected.",
+    "Atomic live world, renderer, and UI resource swap; app exit/restart/resume.",
+    "Remote Mac/Windows QA, GUI/GPU validation, full Node/race suite, or full remote CI."
+  ]
+}

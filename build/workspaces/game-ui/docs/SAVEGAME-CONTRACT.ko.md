@@ -1,5 +1,9 @@
 # 세이브게임·이어 하기 · 개발 계약
 
+### 저장 문서에서 복원 레벨 순서 도출 · 2026-12-04
+
+`prepareSavegameRestoreCandidateInputFromDocument`는 저장 `Document`에서 active/visited level 순서를 호출자가 다시 전달받지 않고 checkpoint identity section에서 추출한다. 최대16MiB bundle의 six-section framing과 4MiB codec tree를 bounded parser로 확인하고, identity의 콘텐츠 지문·고유 level IDs·첫 active level을 metadata와 대조한 뒤 현재 원본 기준 후보를 컴파일한다. parser는 level 목록과 hash만 읽으며 checkpoint를 실행하거나 복원하지 않는다. section 의미는 fresh enginechild validator가 검사한다. 대상 검사는 실제 Goja checkpoint와 손상 framing·encoding, 중복/잘못된 level, 다른 content hash를 포함한다. 제품 desktop controller의 restore/save slot loader 연결, checkpoint 쓰기, atomic live resource 교체, 앱 종료 후 재개는 남고 file15/UI13 제한은 유지한다. 별도 read-only slot summary와 표시 revision 기반 editor 복구/삭제 명령은 연결했다. [검증 로그](../../../../docs/verification/savegame-world-ipc-20261204/studio-checkpoint-order-admission.log).
+
 ### 행동 상태 캡처·새 VM 준비 v1 · 내부 컴포넌트 연결(F1)
 
 진행 중인 행동을 실제 private 상태에서 캡처하고, 같은 원본을 독립적으로 준비한 새 행동 실행기에 연결한다. 대상은 world/program 변수·once·효과 상태, 함수 인자와 지역 값, 스택·호출 프레임 공유 관계, 대기·이름 작업·보간·타이머, 실행 순서·이벤트 큐와 접촉/감지 기억이다. 프로그램 문맥의 삽입 순서, `bornAfter`, `spent`·진단 규칙을 보존하며, 큐가 가리키는 취소 흐름도 별도 ID로 기록하되 보관된 정상 흐름으로 되살리지 않는다. `snapshot()`·`executionOrigins()`의 기존 의미는 유지한다.
@@ -12,7 +16,36 @@ identity/선언의 내부 brand를 후보 속성 접근보다 먼저 확인한�
 
 `VibeCheckpointCodec`를 이 준비 경계에서 명시적으로 로드한다. codec은 문자열과 객체 키를 UTF-16 code unit별 ASCII hex로, `-0`을 별도 tag로 기록한다. 유한 숫자·bool·null·빈칸 없는 배열·순수 객체만 받고 accessor·symbol·cycle·알 수 없는 tag/필드·중복 복호화 키를 거절한다. 값 깊이64, 노드131,072개, 문자열262,144 code unit, 객체4,096필드, 배열16,384항목 한도를 실제 바이트 예산과 함께 검사한다. 행동 자료는 최대4MiB이고 `createBudget({maxBytes,usedBytes})`가 만든 같은 opaque budget을 넘기면 이미 예약한 비용을 포함해 최대16MiB를 검사한다. `prepareCheckpoint` 전체가 실패하면 decode 이후의 예약도 되돌린다. 향후 이력·물리·UI를 조립할 때도 같은 합산 예산을 사용해야 하며 각 컴포넌트에 별도16MiB를 보장하지 않는다. 큰 정상 실행 상태도 저장 예산을 넘으면 기존 플레이를 유지한 채 캡처/준비가 실패할 수 있다.
 
-실제 Go 컴파일→Goja 캡처→Go JSON 바이트 왕복→새 Goja에서 중첩 호출·삭제 actor 인자·시작 전 UI 취소 작업을 대조했다. 전체 Node495개(신규11개 포함), 관련 일반·race·gameplayer 각각140개(실패·건너뜀0), vet와 Python packaging16·release16·nativeQA20개를 통과했다. 새 Goja의 세 시나리오와 부모 검사는 각140개에 포함된다. 새 소스의 전체 원격 CI는 별도 대기다. [대상 검증과 독립 검토](../../../../docs/verification/savegame-behavior-20261203/summary.json)에 소스·실패/성공 근거를 보존한다. 이는 행동 컴포넌트의 새 VM 소비 경로다. **F2 simulation·physics·UI의 비공개 전체 후보 준비, F3 전체 checkpoint IPC, F4 슬롯·자원/표시의 원자적 교체·앱 종료 후 재개, F5 플랫폼 인수는 미완료**다. `checkpoint-v1`을 협상하거나 전체 world를 활성화하지 않으며 정상 VM 로더·현재 `visit-history-v1` 통신·파일15/UI13 실행/내보내기 제한·포함 배포물을 바꾸지 않는다. PROJECT-04와 전체103개 작업의 상태·완료 기준도 유지한다.
+실제 Go 컴파일→Goja 캡처→Go JSON 바이트 왕복→새 Goja에서 중첩 호출·삭제 actor 인자·시작 전 UI 취소 작업을 대조했다. 전체 Node495개(신규11개 포함), 관련 일반·race·gameplayer 각각140개(실패·건너뜀0), vet와 Python packaging16·release16·nativeQA20개를 통과했다. 새 Goja의 세 시나리오와 부모 검사는 각140개에 포함된다. 새 소스의 전체 원격 CI는 별도 대기다. [대상 검증과 독립 검토](../../../../docs/verification/savegame-behavior-20261203/summary.json)에 소스·실패/성공 근거를 보존한다. 이는 행동 컴포넌트의 새 VM 소비 경로다. **F2 private CPU 후보 경로는 대상 Goja/Node 검증까지 연결했지만 전체 오류 admission·네이티브 교체 인수는 남아 있다. F3 전체 checkpoint IPC, F4 슬롯·자원/표시의 원자적 교체·앱 종료 후 재개, F5 플랫폼 인수도 미완료**다. `checkpoint-v1`을 협상하거나 전체 world를 활성화하지 않으며 정상 VM 로더·현재 `visit-history-v1` 통신·파일15/UI13 실행/내보내기 제한·포함 배포물을 바꾸지 않는다. PROJECT-04와 전체103개 작업의 상태·완료 기준도 유지한다.
+
+
+### 전체 활성 방문의 private CPU 후보 준비(F2) · 2026-12-04 · F3 IPC 전 기록
+
+최신 개발본의 실제 컴파일 결과를 Goja source/control/fresh target VM에서 실행하고, 전체 Simulation·Physics/Cannon·Behavior·lifecycle·identity·UI checkpoint를 ASCII/Go JSON transport로 준비했다. 중간 fixed-step, contact/sleep/body state, accepted input edge, timer와 physics clamp, UI phase/action 및 title start 경계를 대조한다. 실제 source review와 대상 실행 결과의 범위는 분리한다.
+
+실제 Goja 세 검사는 통과했고 선택 Node 회귀101개도 통과했다. 후속 경계 검증은 UI 준비 실패가 앞서 준비된 Simulation Physics 자원과 공유 byte budget을 원복하는지, modal HUD가 gameplay input을 막으면서 세계 시간을 유지하는지, 같은 프로젝트에서 컴파일한 active/visited 두 레벨 identity가 새 VM에 함께 준비되는지 확인한다. [요약·로그·제한](../../../../docs/verification/savegame-world-20261204/summary.json), [Goja 로그](../../../../docs/verification/savegame-world-20261204/go-targeted.log), [Node 로그](../../../../docs/verification/savegame-world-20261204/node-targeted.log).
+
+이 후보는 private CPU 준비 경로다. 새 IPC wire, 슬롯 쓰기, 실행 중 네이티브 세계/표시 자원 교체를 협상하지 않으며 file15/UI13 실행·내보내기 제한을 바꾸지 않는다. 전체 Go/Node/race/vet, 새 소스의 Mac/Windows CPU·패키징과 GUI/GPU 검증, 더 넓은 오류 admission·OS focus/capture는 남아 있다. F3·F4·F5와 전체103개 작업 및 PROJECT-04 완료 기준은 계속 ACTIVE다.
+
+### 활성 세계 private capture IPC · F3 · 2026-12-04
+
+private wire Version9는 `world-checkpoint-v1` 목적과 capture 입력4MiB, checkpoint16MiB, JSON escaped packet32MiB+envelope 상한을 strict `ready` capability로 협상한다. host는 실제 제작 문서와 compiled active level에서 content/catalog hash를 얻어 `Start.checkpointBasis`에 넣는다. 선택적 `Start.restoreCandidate`는 최대64MiB이며, 별도 start envelope 상한을 사용해 일반 start16MiB 한도를 유지한다. capture 요청은 마지막 admitted input seq 뒤에 FIFO로 놓이며, child owner VM은 한 번의 synchronous owner-loop 호출에서 checkpoint를 읽는다.
+
+현재 checkpoint는 `VIBE-WORLD-CHECKPOINT/1\n` magic과 metadata·identity·simulation·physics·behavior·UI의 여섯 ASCII length-prefixed section을 가진다. identity section에는 활성 레벨과 host가 검증한 이전 방문 레벨을 모두 넣는다. 추가 identity JSON은4MiB, 최종 framed bundle은16MiB까지다. 성공 payload는 reliable pending result로 돌아오며 일반 frame/registry나 방문 history에는 checkpoint를 노출하지 않는다. UI/비UI의 실제 desktop→host→child capture, runtime 세 패키지 및 두 studio 통합 검사는 [근거](../../../../docs/verification/savegame-world-ipc-20261204/summary.json)에 기록한다.
+
+이 purpose는 internal transport이자 capture API다. 실제 비UI IPC bundle을 같은 authored project로 컴파일한 fresh Goja CPU 후보 하네스에 넣어 phase·generation 보존을 확인했다. host 쪽 `compileSavegameWorldBasisInputs`는 checkpoint의 active/visited 순서대로 원본 identity·선언 basis를 만들고 각 레벨의 catalog 대응을 검사한다. `prepareSavegameRestoreCandidateInputFromDocument`는 slot 문서 metadata·checkpoint에서 추출한 순서·현재 원본을 대조해 후보를 만든다. protocol v9의 `Host.StartLifecycle` 경로는 UI·비UI 후보를 감독되는 실제 자식 프로세스에서 소비해 host stream 첫 frame을 확인했다. enginechild는 후보가 있을 때 `VibeWorldCheckpoint.prepare/consumeCandidate`를 수행한다. desktop controller의 실제 저장·불러오기 경로와 남은 인수 범위는 아래 F4 절에 기록한다. checksum/hash의 일치만으로 원본 신뢰성을 주장하지 않으며 파일15/UI13 실행·내보내기 제한을 유지한다. 전체 Go/Node/race/remote Mac·Windows CI와 GUI/GPU 인수도 별도다.
+
+### 편집기 저장 슬롯 상태 조회 · 2026-12-04
+
+편집기 pipe의 `savegameSlots` 요청은 저장이 활성화된 프로젝트에서 host 기본 경로의 `editor` scope를 열고 `manual-1`, `manual-2`, `manual-3`, `auto` 상태를 읽는다. 응답은 request ID, game ID, slot status, index revision, 현재/이전 container revision과 metadata 요약, 문제 목록만 포함하며 checkpoint bytes를 내보내지 않는다. player scope와는 분리되어 있고 읽기 요청은 slot contents를 쓰거나 복원하지 않는다. 기본 root가 없으면 `OpenDefault`가 검증된 사용자 데이터 경로 아래 필요한 디렉터리를 만든다.
+
+실제 desktop pipe는 네 개 빈 slot과 요청 ID 상관관계를 확인했다. store 통합 회귀는 current/previous metadata 및 container revision, player/editor scope 분리를 확인한다. 이후 Mac/Windows 편집기 native slot menu/dialog를 연결해 네 슬롯 요약, 수동 저장, 불러오기, 이전본 복구와 삭제를 제공한다. 배포 플레이어의 새 게임 진입은 여전히 없으며, 지원 원본의 editor test-play와 checkpoint 저장·불러오기 source path는 아래 F4 절에 연결했다. 이 경로는 UI13 플레이·export 제한 해제나 앱 종료 후 이어 하기를 뜻하지 않는다. [slot UI·모델 검증](../../../../docs/verification/savegame-native-slot-ui-20261204/summary.json), [controller 검증](../../../../docs/verification/savegame-world-ipc-20261204/summary.json).
+
+### 편집기 슬롯 저장·복원 controller · F4 부분 연결 · 2026-12-04
+
+플레이 중 `savegameSlotSave`는 현재 capture boundary와 이전 방문 sidecar를 묶어 private checkpoint를 요청하고, 표시된 index revision으로 editor store에 CAS 저장한다. 중지 상태의 `savegameSlotLoad`는 `LoadAtRevision`으로 같은 잠금 구간에서 선택된 index revision을 확인하고, metadata·원본 지문·data/runtime version·레벨 순서를 검증해 새 세션 후보를 만든다. 이전 방문 registry/history의 session도 새 실행 세션으로 다시 결속한다. 후보는 restore를 포함한 `StartLifecycle` 경로에 전달된다.
+
+대상 회귀는 save/load packet strictness, revision-bound storage load, 실제 UI/비UI child restore 및 visited registry/history 재결속과 지원 원본의 editor fresh test-play→저장→revision-bound load→fresh host 복원 왕복을 확인했다. load 요청 ID와 index revision은 복원 후보 끝까지 유지한다. 첫 host 검증 frame을 native view가 같은 visit/resource revision으로 승인한 때에만 `savegameSlotReceipt.loaded`를 발행한다. 승인 응답이 10초 안에 도착하지 않으면 복원을 실패 처리하고 실행을 중지한다. 그 전 child 오류·취소는 correlated notice로 반환한다. [첫 frame 경계·로그](../../../../docs/verification/savegame-load-first-frame-20261204/summary.json), [controller 요약](../../../../docs/verification/savegame-controller-20261204/summary.json), [receipt 요약·로그](../../../../docs/verification/savegame-load-receipt-20261204/summary.json). 이어서 Mac/Windows 편집기 슬롯 메뉴·dialog 소스를 연결했다 ([UI 검사와 한계](../../../../docs/verification/savegame-native-slot-ui-20261204/summary.json)). 실제 플랫폼 build/GUI, 배포 플레이어의 새 게임·불러오기 메뉴, live world·renderer·UI 자원의 원자 교체, 앱 종료 후 재시작, 출시 플레이어 연결은 남아 있다. export와 지원되지 않는 원본의 플레이는 제한하며, 이 source path만으로 제품 흐름 완료를 주장하지 않는다.
 
 ### 방문 간 생성 이력 보존 · 요청형 capture 연결
 
@@ -30,9 +63,9 @@ private wire는 **Version7**이며 `ready`의 capture version1, purpose `visit-h
 
 대상 검증에서는 실제 host 왕복과 후속 생성 외에 unknown prefix·partial import·누락 지속, input barrier·UI ACK·프레임 교체, 같은 요청 재시도의 body/새 Seq, cancel·timeout·늦은 결과·fatal 경합, start/capture/전체 보관 한도와 동일 level 교체를 확인했다. 이 결과는 대상 CPU 검증이며 새 소스의 전체 원격 CI나 GUI/GPU 인수를 뜻하지 않는다. 연결 범위는 같은 플레이 세션의 방문 이력이며 전체 global/visited/active 상태와 continuation·타이머·queue·물리·UI의 일괄 checkpoint, 새 VM/resources 준비·원자적 교체, 슬롯·저장 메뉴·앱 종료 후 이어 하기는 남아 있다. 파일15/UI13 실행·내보내기 제한, HTML 등 별도 transport의 지원 범위, GUI/GPU 인수 및 PROJECT-04의 전체 완료 기준은 바꾸지 않는다.
 
-2026년 12월 3일. PROJECT-04의 목표는 **플레이 진행을 슬롯에 저장하고 실제 앱을 종료한 뒤 같은 진행을 복원하는 것**이다. 프로젝트 편집 문서의 저장·자동 저장·Undo와 구분한다. 영구 게임 ID와 세이브 컨테이너 모듈은 구현·대상 CPU 검사·독립 리뷰를 마쳤다. 콘텐츠 지문과 작성 출처 대응 기반도 추가했으며 같은 원본에서 호스트 준비 결과를 만드는 단계다. 후속 개발에서 제작 문서15·호스트 설정 명령을 연결해 검증 중이며 영속 슬롯 저장소를 구현하고 있다. 전체 엔진 체크포인트·플레이어·네이티브 메뉴 연결은 아직 없다. 이 문서의 예정된 화면이나 형식을 현재 사용 가능한 기능으로 해석하지 않는다.
+2026년 12월 3일. PROJECT-04의 목표는 **플레이 진행을 슬롯에 저장하고 실제 앱을 종료한 뒤 같은 진행을 복원하는 것**이다. 프로젝트 편집 문서의 저장·자동 저장·Undo와 구분한다. 영구 게임 ID와 세이브 컨테이너 모듈은 구현·대상 CPU 검사·독립 리뷰를 마쳤다. 콘텐츠 지문과 작성 출처 대응 기반도 추가했으며 같은 원본에서 호스트 준비 결과를 만드는 단계다. 제작 문서15·호스트 설정 명령과 영속 슬롯 저장소의 사용자 데이터 root·영역 분리·잠금·revision·원자적 index 교체·복구 기반을 구현했다. 편집기 read-only 4-slot 요약 조회도 연결했다. 실제 checkpoint 저장/불러오기와 전체 디스크 트랜잭션 인수, 전체 엔진 복원·플레이어·네이티브 메뉴 연결은 남아 있다. 이 문서의 예정된 화면이나 형식을 현재 사용 가능한 기능으로 해석하지 않는다.
 
-**현재 파일15의 제한:** ID를 포함한 제작 문서는 저장·재열기·설정 변경을 지원하는 개발 단계다. 아직 플레이·HTML·네이티브 게임 내보내기를 허용하지 않으며, 세이브를 비활성화해 ID만 보관한 문서도 같다. 기존 프로젝트1~14의 지원 범위와 UI13 제한은 유지한다. 호스트 상태의 플레이/내보내기 지원 표시와 오류 안내도 같은 경계를 따른다. 이 제한은 전체 복원·런타임 메타데이터·템플릿 협상·실제 인수를 마친 뒤 해제할 개발 경계이며, PROJECT-04의 완료 기준을 줄인 것이 아니다.
+**현재 파일15의 제한:** ID를 포함한 제작 문서는 저장·재열기·설정 변경을 지원하는 개발 단계다. 출처 컴파일이 지원되는 프로젝트는 편집기에서 새 테스트 플레이를 시작하고 Mac/Windows native slot dialog 소스에서 저장·복원할 수 있다. 배포 플레이어의 새 게임·불러오기 메뉴는 아직 없으며 HTML·네이티브 내보내기도 허용하지 않는다. 프로젝트 형식13/UI13 플레이 제한을 유지한다. 호스트 상태의 편집기 플레이와 배포 지원 표시는 각각 이 경계를 따른다. macOS/Windows 실제 compile/GUI, 전체 재시작 복구·런타임 메타데이터·템플릿 협상·실제 인수가 아직 끝나지 않았으며 PROJECT-04의 완료 기준은 그대로다.
 
 ## 제작자와 플레이어의 흐름
 
@@ -50,11 +83,11 @@ private wire는 **Version7**이며 `ready`의 capture version1, purpose `visit-h
 
 Go의 표준 JSON은 nil 포인터를 메서드 호출 없이 `null`로 처리할 수 있다. 따라서 ID 패키지의 검증만으로 상위 문서의 필수 항목을 보장하지 않는다. 상위 parser는 값 필드와 required-field 검사, 새 임시 문서 전체 검증·커밋을 사용한다. 이미 ID가 든 객체에서 필드 누락을 이전 값으로 채우는 읽기도 금지한다.
 
-제작 문서의 **저장용 파일15**는 `version:15`, 내부 프로젝트3~13인 `project`, 필수 `identity`, 선택적 `release`를 가진다. identity는 `version:1`, canonical `gameId`, 양수 uint32 `dataVersion`, bool `saveEnabled`를 모두 요구한다. 누락·null·중복·알 수 없는 필드·잘못된 문자열·중첩 저장용 파일을 거절하고 새 후보 전체 검증 뒤에만 읽기 결과를 교체한다. 전체 저장 파일 한도는32MiB다. 저장 파일14·내부 장면/프로젝트·컨테이너/체크포인트 버전은 서로 다른 계약이다.
+제작 문서의 **저장용 파일15**는 `version:15`, 내부 프로젝트3~13인 `project`, 필수 `identity`, 선택적 `release`를 가진다. identity는 `version:1` 또는 `2`, canonical `gameId`, 양수 uint32 `dataVersion`, bool `saveEnabled`를 요구한다. v2는 strict `migrations` 계획도 요구한다. 누락·null·중복·알 수 없는 필드·잘못된 문자열·중첩 저장용 파일을 거절하고 새 후보 전체 검증 뒤에만 읽기 결과를 교체한다. 전체 저장 파일 한도는32MiB다. 저장 파일14·내부 장면/프로젝트·컨테이너/체크포인트 버전은 서로 다른 계약이다.
 
 구형1/2는 ID의 최초 설정을 실제 커밋할 때 내부3으로 승격하며 열기·취소·미설정 기본값 저장으로 승격하지 않는다. identity가 없고 `saveEnabled:false`, `dataVersion:1`인 설정은 기존 문서를 유지한다. ID 없이 비활성화한 상태에서 다른 데이터 버전을 조용히 버리지 않고 활성화할 때 설정하라고 안내한다. 비활성화해도 이미 발급한 ID와 데이터 버전은 보존한다. 출시 설정의 기본값은 파일15의 release를 생략하며 기존 비기본 설정은 보존한다. 구형1~14 읽기와 기존 UI13 제한을 유지한다. 배포용 메타데이터와 새 템플릿 기능 협상은 아직 구현 전이다.
 
-현재 연결한 호스트 명령은 `projectSaveSet`과 `projectSaveFork`다. 요청 번호와 기준 프로젝트 수정 번호를 검사하고 플레이·배포 게임·오래된 요청을 먼저 거절한다. 최초 활성화와 명시적 별도 게임 분기에서만 새 ID를 후보에 부여하고, 전체 문서의 디스크 저장 성공 뒤에 상태·이력·새 수정 번호와 완료 영수증을 게시한다. 초기 활성화 이전으로 Undo하면 원래의 ID 없는 문서가 복원되고 Redo는 같은 ID를 복원한다. Undo 뒤 다시 활성화하면 새 ID가 생기므로 향후 실제 설정 화면은 이 저장 영역 변경을 설명해야 한다. 네이티브 설정 폼과 새 제작 프로젝트의 ID 자동 부여는 후속 연결이며, 현재 명령의 존재만으로 화면을 제공한다고 표시하지 않는다.
+현재 연결한 호스트 명령은 `projectSaveSet`과 `projectSaveFork`다. 요청 번호와 기준 프로젝트 수정 번호를 검사하고 플레이·배포 게임·오래된 요청을 먼저 거절한다. `projectSaveSet`은 `migrationsJSON` 원문을 포함하며 Go host가 strict schema·중복 키·1 MiB·연속 경로·현재 dataVersion을 검증한 뒤 identity v1/v2를 저장한다. 최초 활성화와 명시적 별도 게임 분기에서만 새 ID를 후보에 부여하고, 전체 문서의 디스크 저장 성공 뒤에 상태·이력·새 수정 번호와 완료 영수증을 게시한다. 양쪽 네이티브 설정 폼 소스에 migration JSON editor와 기본 경로 초안을 연결했고 Go editor pipe와 shared model을 Linux normal/race/vet로 확인했다. 실제 플랫폼 폼 빌드·GUI와 새 제작 프로젝트 ID 자동 부여는 미검증이다.
 
 이름·아이콘·출시 버전 변경과 배포 위치 이동은 같은 ID를 유지한다. 복사본을 별도 게임으로 만드는 명시 동작은 새 ID를 생성한다. 파일 복사·다른 이름 저장만으로 의도하지 않게 기존 플레이어의 슬롯을 분리하지 않는다. Mac의 기존 이름 해시 bundle ID나 실행 파일 해시를 세이브 namespace로 재사용하지 않는다.
 
@@ -116,7 +149,7 @@ metadata는 평평한 JSON 객체다. 아래 항목은 모두 필수이며 null�
 
 registry의 세대·삭제된 약한 참조·다음 생성 번호를 유지한다. 새 논리 실행 세션을 만들고 전역 변수·프로그램 bindings·task 인자/locals·모든 레벨의 저장된 참조를 일관되게 재매핑한다. 같은 ID의 새 액터에 오래된 참조를 붙이거나 삭제 참조를 무조건 null로 바꾸지 않는다. IPC 세션·프로세스 ID·visitEpoch·GPU 자원 번호·프레임/ACK·눌린 키는 재사용하지 않는다. 입력 edge는 새 기준으로 시작하되 이미 실행된 jump/interact를 중복 적용하지 않는다.
 
-초기 복원은 정확한 콘텐츠/스키마 지문 일치를 요구한다. 프로젝트 제목·배포 아이콘·출시 버전은 지문과 분리한다. `program_0`/`prototype_0` 같은 현재 컴파일 순번을 게임 업데이트의 영속 식별자로 쓰지 않는다. 레벨·작성 액터·프리팹·노드의 ID와 인스턴스 세대로 현재 컴파일 자료에 매핑한다. 콘텐츠 지문 v1과 작성 출처 대응 기반은 아래와 같이 구현하며, 배포/실행으로 원본 대응을 전달하는 연결·전체 체크포인트·전체 게임 실행 복원은 아직 없다. 행동 컴포넌트의 새 VM 준비 범위는 위 F1 절을 따른다.
+초기 복원은 정확한 콘텐츠/스키마 지문 일치를 요구한다. 프로젝트 제목·배포 아이콘·출시 버전은 지문과 분리한다. `program_0`/`prototype_0` 같은 현재 컴파일 순번을 게임 업데이트의 영속 식별자로 쓰지 않는다. 레벨·작성 액터·프리팹·노드의 ID와 인스턴스 세대로 현재 컴파일 자료에 매핑한다. 콘텐츠 지문 v1과 작성 출처 대응 기반은 아래와 같이 구현하며 F3에서 active/visited checkpoint capture IPC도 연결했다. 다만 배포/실행에서 원본 대응을 전달하고 IPC checkpoint를 새 candidate runtime에 적용하는 호스트 경로 및 전체 게임 실행 복원은 아직 없다. 행동 컴포넌트의 새 VM 준비 범위는 위 F1 절을 따른다.
 
 ### 콘텐츠 지문 v1
 
@@ -127,7 +160,7 @@ registry의 세대·삭제된 약한 참조·다음 생성 번호를 유지한�
 | 제작 데이터 | 지문 v1 정책 |
 | --- | --- |
 | 최상위 프로젝트 `name`, 편집 선택 `activeLevelId` | 제외 |
-| 파일14/15의 `release`, `identity`와 외부 저장 파일 버전 | 제외. game ID·dataVersion은 향후 별도 호환성 검사 대상 |
+| 파일14/15의 `release`, `identity`와 외부 저장 파일 버전 | 제외. game ID·dataVersion·migration 경로는 checkpoint 호환성 검사에서 별도로 대조 |
 | 내부 프로젝트 버전·`startLevelId`·레벨/장면/액터/물리/논리 | 포함 |
 | 전체 에셋·공유 함수·프리팹·인스턴스/binding/override/rule order | 미사용 자료도 포함 |
 | UI·PNG·문구·binding·버튼 행동 | 포함. 배포 아이콘과 구분 |
@@ -155,7 +188,17 @@ SHA-256 입력은 `ViberealSaveContentV1` 뒤 NUL1개와 정규형 JSON 바이�
 
 `matchesRuntime`은 **수정되지 않은 새 준비 결과**를 기준으로 콘텐츠/레벨/출력 해시와 Entries/Bodies 내용을 함께 대조한다. 반환 Project는 준비 당시 사본이며 호출자가 편집해도 지문·컴파일 결과·대응표가 자동 갱신되지 않는다. 편집 후에는 새 원본 문서로 준비 진입점을 다시 호출한다. 슬롯에서 읽은 임의 객체나 수정된 기준 객체를 신뢰하는 인증·복원 validator가 아니다. 컴파일 번호나 catalog 해시만으로 원본 대응표를 재사용하지 않는다. 출처 자료는 현재 엔진 wire·제작 파일·배포물에 추가하지 않으며, 배포본의 원본 대응 전달·전체 체크포인트·플레이어 복원·슬롯 UI·파일15/UI13 실행 허용은 후속 연결이다.
 
-게임 업데이트의 데이터 변경은 명시적인 무코드 변환표로 변수 이름·기본값·열거값·없어진 레벨의 대체 위치 등을 변환하고, 스택/행동 위치가 달라진 진행 중 작업도 정의한 정책으로 처리해야 한다. 변환은 사본에서 수행하며 성공 전에 원본 슬롯을 덮어쓰지 않는다. 미래 버전·누락된 변환·알 수 없는 필드는 자동 초기화하지 않는다. 정확한 지문에서만 복원하는 첫 단계가 업데이트 변환까지 완료한 것은 아니다.
+게임 업데이트의 데이터 변경은 명시적인 무코드 변환표로 변수 이름·기본값·열거값·없어진 레벨의 대체 위치 등을 변환하고, 스택/행동 위치가 달라진 진행 중 작업도 정의한 정책으로 처리해야 한다. 변환은 checkpoint 사본에서 수행한다. child 복원과 첫 native frame 승인이 성공한 뒤에만 현재 슬롯을 기존 index revision의 CAS로 갱신하며 이전 slot 세대는 복구용으로 유지한다. 다른 writer가 먼저 바꾸었거나 저장이 실패하면 현재 실행은 유지하고 슬롯은 덮지 않는다. 미래 버전·누락된 변환·알 수 없는 필드는 자동 초기화하지 않는다. 아래 구현은 world 변수·행동 참조와 삭제 레벨의 checkpoint 참조를 변환하는 부분 경로다. 작성 UI, packaged-player 및 실제 플랫폼 인수까지 완료된 것은 아니다.
+
+#### 프로젝트 identity v2 변환표 형식 · 저장·검증·기초 값 변환 구현
+
+기존 file15 `identity.version:1`은 그대로 읽고 쓴다. 변환표가 있는 identity는 `version:2`이며 필수 `migrations: {"steps":[...]}`를 둔다. 각 단계는 정확히 `fromVersion`, `toVersion`, `variableRenames`, `variableDefaults`, `enumMappings`, `levelFallbacks`, `continuationPolicy`를 포함한다. `toVersion`은 `fromVersion + 1`이고 단계는 끊김 없이 이어져 현재 identity의 `dataVersion`에서 끝나야 한다. 각 단계의 네 작업 배열은 비어 있어도 `[]`로 기록한다.
+
+변수 키는 `game:<name>`, `level:<name>`, `entity:<actorId>:<name>` 형식의 ASCII 식별자다. 이름 변경은 같은 scope와 entity owner 안에서만 허용한다. 기본값은 null이 아닌 JSON 값, 열거값 변환은 변수 키마다 고유한 source 문자열 목록, 삭제 레벨 대체는 서로 다른 유효 level ID 쌍으로 적는다. 실행 순서는 이름 변경→없는 값 기본 지정→열거값 매핑→레벨 대체다. `continuationPolicy`는 `preserve-compatible` 또는 `cancel-pending-actions` 중 하나를 명시한다. 후자는 진행 중인 wait/task/tween·예약 행동을 취소하고 시작 이벤트를 다시 실행하지 않는 정책이다.
+
+계획은 최대 256단계, 작업 종류별 단계당 128개, 전체 1 MiB, 기본값 하나당 64 KiB로 제한한다. 알 수 없는/중복/null 필드, 잘못된 키, 끊긴 버전 경로, 다른 scope로의 이름 이동, 중복 매핑 및 future version을 거절한다. Linux에서는 현재 더 낮은 `dataVersion`의 저장을 유효한 변환 경로가 있을 때만 받아, host가 active/visited 레벨 기준을 다시 컴파일하고 변환표를 strict restore candidate로 child에 전달한다. 새 child는 checkpoint 사본의 세계·program 변수 rename/default/enum, pending change event/action 참조, UI gameState를 변환하고 현재 content/catalog 지문으로 다시 결속한 뒤 기존 identity/source validator를 수행한다. 실제 구버전 checkpoint에서 `game:score`를 `game:points`로 옮기고 `game:lives` 기본값을 넣는 Goja·엔진 child·supervised fresh host 검사가 Linux에서 통과했다. [검증 근거](../../../../docs/verification/project04-migration-schema-linux-20261205/summary.json).
+
+`levelFallbacks`는 활성/방문 레벨의 registry/history와 simulation·physics·behavior·UI checkpoint 안의 `levelId` 참조를 새 ID로 바꾼다. actor ID와 변수 소유자 같은 안정 ID는 바꾸지 않으며 현재 source/basis 검증에 맞지 않는 checkpoint는 거절한다. 실제 compiled checkpoint의 world fallback은 Goja·engine child·supervised host에서, UI fallback의 phase와 변수 바인딩은 Goja에서 검사했다. [검증 근거](../../../../docs/verification/project04-level-fallback-linux-20261205/summary.json). 세이브 설정 폼 소스에 migration JSON editor와 기본 연속 경로 초안을 연결했고 Go host가 저장 전 이를 검증한다. Linux editor pipe·shared model 검사는 통과했으며 실제 플랫폼 빌드·GUI 인수는 미완료다. 자동 slot 갱신은 첫 native frame 승인 뒤 기존 slot revision을 CAS로 검사하며, 성공 시 구버전 slot은 이전 세대로 보관한다. 충돌 시 최신 revision을 다시 조회한다. 미래 버전·경로 누락·game ID/metadata/checkpoint identity 불일치는 계속 거절한다. Mac/Windows package·GPU와 실제 packaged 앱 종료·재실행 인수는 미완료다.
 
 ### 실행 출처와 호출 위치 · 내부 연결
 

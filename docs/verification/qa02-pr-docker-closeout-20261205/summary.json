@@ -1,0 +1,63 @@
+{
+  "capturedAt": "2026-12-05T21:32:42Z",
+  "milestone": "QA-02 live PR state and quota-free verification closeout",
+  "repository": "zxcv859500/vibereal",
+  "github": {
+    "openPullRequests": 0,
+    "pullRequest": {
+      "number": 12,
+      "state": "MERGED",
+      "headBranch": "codex/actions-retention-20261204",
+      "headSha": "8846c78eea49cc4448e1201461477ea5721e2e23",
+      "mergedAt": "2026-12-05T00:51:51Z",
+      "workflowRunId": 47356965030,
+      "checks": [
+        {"name": "Check whether this push changes native QA inputs", "status": "COMPLETED", "conclusion": "SUCCESS"},
+        {"name": "Build current native package and verify Mac CPU paths", "status": "COMPLETED", "conclusion": "FAILURE"},
+        {"name": "Linux full regression against the same native package", "status": "COMPLETED", "conclusion": "FAILURE"},
+        {"name": "Actual Windows x64 host and savegame checks", "status": "COMPLETED", "conclusion": "FAILURE"}
+      ],
+      "interpretation": "All four checks are finished. Earlier run evidence attributes the failed run to Actions artifact quota exhaustion. These failures are not represented as passing Docker checks."
+    }
+  },
+  "currentCheckout": {
+    "commit": "a284ac558a504fa9b1e3563d77aca4285ee5bb2b",
+    "workingTreeStatusEntries": 295,
+    "workingTreeStatusSha256": "9eb5d7458d87c1ef6ee35ecfa8560a351d917c8d363085eb62dfa2b1d4e80072",
+    "latestRecordedDockerRunStatusEntries": 417,
+    "latestRecordedDockerRunStatusSha256": "ef1e25d2b029b2edebbc455cefc6545494eb901168915fb96029a029b3bfcbe3",
+    "latestRecordedHostLocalRunStatusEntries": 440,
+    "latestRecordedHostLocalRunStatusSha256": "86b64a8eee5b86edd3bbdceb323c5f7e325107ee5561a37bd62279a5047e6ffa",
+    "sameDirtySnapshotAsRecordedRuns": false,
+    "interpretation": "The prior quota-free full runs are valid for their recorded source snapshots, but later work changed the dirty checkout. A final full quota-free run must be recorded against the goal's final tree."
+  },
+  "quotaFreeLinuxVerification": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "evidence": "../docker-linux-ci-qa02-20261205/summary.json",
+    "commands": 23,
+    "elapsedSeconds": 2181.878,
+    "explicitlySkipped": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "limits": [
+      "The Docker result is a Linux CPU verification and does not replace Mac/Windows package, GUI, GPU, signing, or device acceptance.",
+      "The recorded Docker run is not the same dirty working-tree snapshot as the current checkout; it is cited as historical execution evidence and is not described as a current-tree rerun."
+    ]
+  },
+  "completionTrigger": {
+    "localWatcher": "/workspace/vibereal-ci-watch/watch_ci.py",
+    "behavior": "Polls one Actions run pinned to repository, run ID, and full SHA, then emits a completion JSON record to stdout.",
+    "codexConversationWakeup": false,
+    "availableCodexAutomationTools": ["create scheduled task", "peek", "run now", "update"],
+    "githubWebhookDiscoveryOrTriggerRegistration": false,
+    "result": "No supported event path is exposed here to resume this Codex conversation when a PR or local Docker run completes."
+  },
+  "remainingExternalPreconditions": [
+    "A persistent Linux Docker host with adequate disk and a running daemon is needed for unattended PR verification.",
+    "Publishing a GitHub commit status requires a credential with repository status-write permission; no persistent worker or status-publishing credential is configured by this task environment.",
+    "A supported Codex app-server or automation webhook trigger is needed to wake this conversation from an external completion event."
+  ]
+}

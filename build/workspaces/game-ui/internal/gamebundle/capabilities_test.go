@@ -12,18 +12,18 @@ import (
 
 func validCapabilities() map[string]any {
 	return map[string]any{
-		"version": 4, "projectVersion": enginewire.ProjectVersion, "sceneVersion": enginewire.SceneVersion,
+		"version": 5, "projectVersion": enginewire.ProjectVersion, "sceneVersion": enginewire.SceneVersion,
 		"meshVersion": enginewire.MeshVersion, "desktopVersion": 1, "engineVersion": enginewire.Version,
-		"compiledBehaviorVersion": enginewire.CompiledBehaviorVersion, "runtimeUIVersion": enginewire.RuntimeUIVersion, "gameReleaseVersion": 1,
+		"compiledBehaviorVersion": enginewire.CompiledBehaviorVersion, "runtimeUIVersion": enginewire.RuntimeUIVersion, "gameReleaseVersion": 1, "savegameRuntimeVersion": 1,
 		"hashes": map[string]string{"macos-universal": strings.Repeat("a", 64), "windows-amd64": strings.Repeat("b", 64), "windows-arm64": strings.Repeat("c", 64)},
 	}
 }
 
 func TestCreateCapabilitiesUsesConsumerContract(t *testing.T) {
 	want := TemplateContract{
-		Version: 4, ProjectVersion: enginewire.ProjectVersion, SceneVersion: enginewire.SceneVersion,
+		Version: 5, ProjectVersion: enginewire.ProjectVersion, SceneVersion: enginewire.SceneVersion,
 		MeshVersion: enginewire.MeshVersion, DesktopVersion: desktopProtocolVersion, EngineVersion: enginewire.Version,
-		CompiledBehaviorVersion: enginewire.CompiledBehaviorVersion, RuntimeUIVersion: enginewire.RuntimeUIVersion, GameReleaseVersion: 1,
+		CompiledBehaviorVersion: enginewire.CompiledBehaviorVersion, RuntimeUIVersion: enginewire.RuntimeUIVersion, GameReleaseVersion: 1, SavegameRuntimeVersion: 1,
 	}
 	if CurrentContract() != want {
 		t.Fatal("producer description differs from consumer constants")
@@ -70,7 +70,7 @@ func TestTemplateCapabilitiesRejectIncompatibleAndMalformed(t *testing.T) {
 			}
 		})
 	}
-	for _, key := range []string{"version", "projectVersion", "sceneVersion", "meshVersion", "desktopVersion", "engineVersion", "compiledBehaviorVersion", "runtimeUIVersion", "gameReleaseVersion", "hashes"} {
+	for _, key := range []string{"version", "projectVersion", "sceneVersion", "meshVersion", "desktopVersion", "engineVersion", "compiledBehaviorVersion", "runtimeUIVersion", "gameReleaseVersion", "savegameRuntimeVersion", "hashes"} {
 		contract := validCapabilities()
 		delete(contract, key)
 		raw, _ := json.Marshal(contract)
@@ -90,7 +90,7 @@ func TestTemplateCapabilitiesRejectIncompatibleAndMalformed(t *testing.T) {
 	check("legacy manifest v1", raw)
 	legacy = validCapabilities()
 	legacy["version"], legacy["projectVersion"], legacy["engineVersion"] = 2, 12, 5
-	for _, key := range []string{"sceneVersion", "compiledBehaviorVersion", "runtimeUIVersion", "gameReleaseVersion"} {
+	for _, key := range []string{"sceneVersion", "compiledBehaviorVersion", "runtimeUIVersion", "gameReleaseVersion", "savegameRuntimeVersion"} {
 		delete(legacy, key)
 	}
 	raw, _ = json.Marshal(legacy)
@@ -101,9 +101,9 @@ func TestTemplateCapabilitiesRejectIncompatibleAndMalformed(t *testing.T) {
 	raw, _ = json.Marshal(legacy)
 	check("previous v3 manifest lacks authored release support", raw)
 	future := validCapabilities()
-	future["version"] = 5
+	future["version"] = 6
 	raw, _ = json.Marshal(future)
-	check("future v5 manifest", raw)
+	check("future v6 manifest", raw)
 	previous := validCapabilities()
 	previous["projectVersion"] = enginewire.ProjectVersion - 1
 	raw, _ = json.Marshal(previous)
@@ -127,10 +127,10 @@ func TestTemplateCapabilitiesRejectIncompatibleAndMalformed(t *testing.T) {
 	}
 	check("unknown field", append([]byte(`{"unknown":1,`), valid[1:]...))
 	check("wrong case", bytes.Replace(valid, []byte(`"desktopVersion"`), []byte(`"DesktopVersion"`), 1))
-	check("duplicate", append([]byte(`{"version":4,`), valid[1:]...))
+	check("duplicate", append([]byte(`{"version":5,`), valid[1:]...))
 	check("nested duplicate", bytes.Replace(valid, []byte(`"hashes":{`), []byte(`"hashes":{"macos-universal":"bad",`), 1))
 	check("trailing JSON", append(bytes.Clone(valid), []byte(`{}`)...))
-	check("fraction version spelling", bytes.Replace(valid, []byte(`"version":4`), []byte(`"version":4.0`), 1))
+	check("fraction version spelling", bytes.Replace(valid, []byte(`"version":5`), []byte(`"version":5.0`), 1))
 	check("invalid UTF-8", append(bytes.Clone(valid), 0xff))
 	check("oversized", append(bytes.Clone(valid), bytes.Repeat([]byte(" "), 4096)...))
 }
