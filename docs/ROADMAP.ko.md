@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-06 · WORLD-01 방문·저장 정책 Linux 마감:** 방문 간에는 registry/generation·삭제/활성·적용 변환·행동 변수/once·camera·collection/countdown을 보존하고, 동적 물리 운동은 레벨 초기 상태로 reset한다. 레벨 이탈은 wait/task/tween을 취소하고 적용된 변환만 남긴다. 활성 world save는 physics·behavior·UI checkpoint를 fresh host에서 복원하며, portal 취소 흐름은 재개하지 않는다. Node 87/87과 실제 host A→B→A·save-process resume 3개, Goja simulation/physics/UI checkpoint 3개가 통과했다. [근거·로그·해시·OS 선행조건](verification/world01-visit-policy-linux-20261206/summary.json). 전체 WORLD-01은 macOS·Windows native GUI/GPU 및 packaged exit/relaunch acceptance가 남아 있다. HTML persistent save는 별도 미지원이다.
+
 > **2026-12-06 · PROJECT-03 자동 및 이름 지정 복구 지점:** 자동 세대는 수정 전 SHA-256 문서를 5분 간격·최대 5개·128 MiB로 보관하고, 이름 있는 지점은 별도 저장소에 최대 10개·256 MiB로 보관한다. 두 종류 모두 복구 목록에서 형식·checksum을 검증하며, 이름 지정 지점은 80자 이름·선택 삭제·요청 ID 응답을 지원한다. Linux Go normal/race·`go vet`, portable C++ model 25개, macOS/Windows source wiring 15개가 통과했다. [자동 세대 근거](verification/project03-generations-linux-20261206/summary.json), [이름 지정 지점 근거·한계](verification/project03-checkpoints-linux-20261206/summary.json). AppKit/Win32 build·GUI와 강제 종료·전원 손실·디스크 부족·지원 OS 파일시스템 인수는 남아 있다.
 
 > **2026-12-06 · QA-03 Linux 대형 프로젝트 표적 부하:** opt-in 검사가 format 17 프로젝트 256레벨 × 256객체(총 65,536객체, 10,363,609 bytes)를 생성해 임시 파일 저장·재열기·검증·byte-stable 직렬화 3회를 통과했다. normal 8.369초/race 72.938초이고 기본 regression에서는 0.004초에 skip된다. [명령·결과·한계](verification/qa03-large-project-linux-20261206/summary.json). 세 차례 Linux 파일 왕복은 장시간 soak가 아니다. 저장 프로젝트 복구·GPU/device-loss·native GUI 및 Mac/Windows 파일시스템 인수는 남아 QA-03은 진행 중이다.
@@ -501,11 +503,11 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 
 ## 레벨과 월드
 
-현재 포탈 전환은 기존 플레이 세션을 종료하고 목적지 레벨의 메시·세션을 만드는 방식이다. 1.7은 게임 변수와 레벨 재방문의 행동 상태를 메모리에서 유지한다. 시작 이벤트는 재방문마다 발생하고 행동 타이머는 다시 0부터 시작한다. 물리 물체·NPC의 전체 상태, 타이머·대기 이벤트의 보존 정책과 앱 종료 후 이어 하기는 남아 있다. 여러 레벨이 존재하는 것과 동시에 로드하는 스트리밍 월드는 구분한다.
+현재 포탈 전환은 기존 플레이 세션을 종료하고 목적지 레벨의 메시·세션을 만드는 방식이다. WORLD-01의 Linux 정책은 방문별 actor registry/generation·적용 변환·행동 상태·camera·수집/남은 카운트다운을 유지하고, 동적 강체의 velocity/contact/sleep은 초기 상태로 돌리는 것이다. 레벨 이탈 시 진행 중 wait/task/tween은 취소하며 적용된 변환은 유지한다. 행동의 start/once 의미는 각 방문 규칙을 따르고 포탈 history capture 자체는 행동을 replay하지 않는다. 활성 월드 save는 전체 진행을 fresh host에서 복원하지만 취소된 작업을 되살리지 않는다. 실제 macOS·Windows native GUI/GPU 및 패키지 종료/재실행 인수는 남아 있다. 여러 레벨이 존재하는 것과 동시에 로드하는 스트리밍 월드는 구분한다.
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| WORLD-01 | 확장 · P1 | 레벨 생명주기·전역 상태·엔티티·타이머·대기 이벤트의 보존 정책 | 재방문 때 문·물리 물체·NPC·타이머를 보존할지 초기화할지 정하고 저장·재시작 결과가 일치한다. 재방문의 시작 이벤트와 대기 이벤트의 취소·재개로 보상·행동이 중복되지 않는지 검사한다. | 진행 중 |
+| WORLD-01 | 확장 · P1 | 레벨 생명주기·전역 상태·엔티티·타이머·대기 이벤트의 보존 정책 | 재방문 때 문·물리 물체·NPC·타이머를 보존할지 초기화할지 정하고 저장·재시작 결과가 일치한다. 재방문의 시작 이벤트와 대기 이벤트의 취소·재개로 보상·행동이 중복되지 않는지 검사한다. | Linux 구현·검증 완료 · Mac/Windows 인수 대기 |
 | WORLD-02 | 확장 · P2 | 비동기 전환·미리 읽기·로딩 UI·취소·실패 복구 | 큰 레벨을 이동해도 UI가 응답하고 실패 시 이전 상태나 명시한 복구 화면으로 돌아온다. | 대기 |
 | WORLD-03 | 신규 · P2 | 지형·높이맵·브러시·식생·스플라인·절차적 배치 | 지형을 편집하고 모델·길·식생을 배치한 뒤 렌더링·충돌·저장이 일치한다. | 대기 |
 | WORLD-04 | 확장 · P2 | 공간 인덱스·부분 로드·원거리 표현과 제작 한도 확대 | 기준 장면·장치·메모리 예산을 먼저 정하고 액터 수·좌표·모델 한도를 단계적으로 늘린다. 한도 초과를 조용히 잘라내지 않는다. | 대기 |
@@ -1043,7 +1045,7 @@ CORE-02~05와 RUN-03의 데이터 기반 행동을 일부 구현했다. [컴포�
 | --- | --- | --- |
 | CORE-02, EDIT-02 | 일반 엔티티, 네 내장 컴포넌트, UI·AI 공용 카탈로그, 사용자 정의 record 데이터 타입, prefab 저장 경로와 Mac/Windows 작성 source | 기존 8종 액터·3개 모드의 완전한 일반화, 계층 아웃라이너, JSON 기반 사용자 타입 편집기를 필드별 작성 폼으로 개선, native 빌드·GUI 인수 |
 | CORE-03~05 | 시작·진입/이탈·E키·접촉·타이머·값 변경·신호 이벤트, AND 조건, 순서 있는 행동과 once, 타입 변수·문자열 상태. 1.9에서 수식·이벤트 전달, 1.10에서 동적 행동 값·레벨 함수, 1.11에서 프로젝트 공용 함수, 1.12에서 현재 액터 속성 조회, 1.13에서 대기·이름 작업·변환 보간 추가 | 프리팹 행동 공유·복합 상태 표현 확장, QA-01의 실기기 검증 |
-| WORLD-01, PROJECT-02 | 형식 5 저장·검증·재열기, 게임 변수의 레벨 간 전달, 레벨·엔티티 변수와 문 표시/충돌 상태의 재방문 유지 | 물리 물체·NPC 등 전체 상태 정책, 앱 종료 후 이어 하기, 미확인 기기의 호환성 검증 |
+| WORLD-01, PROJECT-02 | 형식 5 저장·검증·재열기, 게임 변수의 레벨 간 전달, actor registry·적용 변환·문 표시/충돌·수집·행동 상태의 재방문 유지. 물리 운동 reset, 작업 취소, active-world save/restore 정책을 Linux에서 검증 | macOS·Windows native GUI/GPU·패키지 종료/재실행 인수, HTML persistent save(별도 미지원) |
 | PHYS-01, INPUT-01 | 상자/구 감지 영역, 컨트롤러 관련 접촉 시작/종료, 고정 E키 상호작용 | 일반 물체 쌍의 충돌 이벤트, 레이어·필터·광선/형상 질의, 입력 액션·키 재지정 |
 | RUN-03, DEBUG-01 | 틱당 2,048 처리 예산, 세션 전체의 빠른 레벨 전환 제한, 오류 시 플레이 중단·제작 원본 보존, 읽기 전용 실행 변수 창 | 제작자용 이벤트·조건 추적, 실행 중단점, 확장 코드 도입 시 권한·할당 제한·격리 설계 |
 | AI, DOC | 변환·컴포넌트·행동 변경안 스키마, 내장 한국어 명령, [열쇠와 문 예제](../examples/Key-and-Door.vibereal.json), 형식 5 계약·사용 설명서·앱 도움말 | 실제 AI 제공자 요청 검증, 완성 게임까지의 튜토리얼, 다단계 제작·자동 플레이 검사 |

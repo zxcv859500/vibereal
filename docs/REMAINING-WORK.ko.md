@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-06 · WORLD-01 방문·저장 정책 Linux 마감:** 방문 사이 동적 객체 집합·세대/참조·적용 변환·활성/삭제·행동 변수/once·카메라·수집 점수·남은 카운트다운은 유지하고, 동적 물리 운동 상태는 초기 배치로 되돌린다. 이탈 시 wait/이름 작업/tween은 취소하며 이미 적용한 값만 남긴다. 활성 월드 세이브는 물리·행동/UI 진행을 새 host에서 복원하고 방문 sidecar를 새 session에 연결하되 취소된 작업은 되살리지 않는다. Node 87/87, 실제 UI/비UI host 포탈 왕복 및 별도 프로세스 save 재개 3개, 실제 Goja simulation/physics/UI checkpoint 3개가 통과했다. [정책·명령·소스 해시·로그](verification/world01-visit-policy-linux-20261206/summary.json). macOS Xcode/xcrun과 Windows x64/ARM64 빌드·기기에서의 GUI/GPU·종료/재실행 인수는 외부 선행조건이다. HTML persistent save는 미지원이다.
+
 > **2026-12-06 · PROJECT-03 자동 및 이름 지정 복구 지점:** 자동 세대는 변경 전 SHA-256 문서를 5분 간격·최대 5개·128 MiB로 보관한다. 이름 있는 복구 지점은 자동 회전과 별도 저장소에 최대 10개·총 256 MiB까지 저장하고, 복구 전 이름 확인·요청 상관 응답을 거치며 선택 삭제할 수 있다. 두 형식 모두 복구 전에 checksum·프로젝트 형식을 다시 검사한다. 최신 Linux Go 표적 normal/race(0.268초/2.898초), `go vet`, portable C++ model 25개와 macOS/Windows source wiring 15개가 통과했다. [자동 세대 결과](verification/project03-generations-linux-20261206/summary.json), [이름 있는 지점 구현·검증·해시](verification/project03-checkpoints-linux-20261206/summary.json). AppKit/Win32 실제 빌드·창 조작, 강제 종료/전원 손실·디스크 부족·지원 OS 파일시스템 인수는 남았다. 이름 있는 지점은 최대 80자 이름이며 프로젝트 문서만 보관하고 앱 설정·자격 증명은 포함하지 않는다.
 
 > **2026-12-06 · QA-02 수정된 PR #13 소스의 quota-free 전체 실행:** PR 소스 commit `134d9d3`의 `build/workspaces/game-ui` 787개 파일(트리 SHA-256 `651e8c52a873b5892600d187379e42eb6e0c3de894d5415dcd850ee0524d2ff1`)을 host-local `/dev/shm`에서 실행해 29/29 명령이 통과했다. 총 2,088.335초: Go normal/gameplayer/race 160.357/159.462/1,583.496초, `go vet` 2.903초, Node 527/527, Python/portable 검사가 모두 통과했다. race 중 `internal/studio`는 1,219.250초였고 가장 느린 테스트는 실제 authoring host/child/actor 왕복 146.79초였다. 첫 전체 run은 현재 Go 소비자의 sceneVersion 13과 오래된 Python 기대값 12가 어긋나 실패했다. 기대값과 release 문서를 13/contract5에 맞춘 뒤 16/16 표적 Python 검사와 전체 suite가 통과했다. Mac/Windows stale template에 묶인 네 Go 테스트는 명시 제외했다. [최종 전체 결과·로그·duration profile·해시](verification/local-linux-ci-qa02-pr13-fixed-20261206/summary.json), [첫 run의 실패와 수정](verification/local-linux-ci-qa02-pr13-current-20261206/summary.json). Actions, Docker container, Mac SDK/파일은 사용하지 않았으며 macOS/Windows build·GUI/GPU·실기기 인수는 포함되지 않는다.
@@ -509,7 +511,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| WORLD-01 | P1 | 진행 중 | 문·물리 물체·NPC·타이머/대기 작업의 방문별 보존·초기화 정책, 전체 상태와 세이브 연계. 기존 이탈 시 작업 취소 정책과 구분. |
+| WORLD-01 | P1 | Linux 검증 완료 · 플랫폼 인수 대기 | 방문 상태 정책, 실제 A→B→A와 start/once 의미, 대기·작업·tween 취소, 활성 물리 세이브 복원을 Linux에서 검증했다. macOS·Windows 실제 GUI/GPU·패키지 종료/재실행 인수는 각 OS toolchain/device가 필요하다. HTML persistent save는 별도 미지원이다. |
 | WORLD-02 | P2 | 대기 | 비동기 전환·미리 읽기·로딩 UI·취소·실패 복구. |
 | WORLD-03 | P2 | 대기 | 지형·높이맵·브러시·식생·스플라인·절차적 배치 편집과 표시/충돌/저장 일치. |
 | WORLD-04 | P2 | 대기 | 공간 인덱스·부분 로드·원거리 표현, 액터/좌표/모델 한도 확대와 기준 장치의 예산 측정. 대규모 좌표 정밀도·원점 이동은 후속 검토. |
