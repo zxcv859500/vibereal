@@ -225,7 +225,7 @@ OpenAI·Ollama의 AI 변경안은 선택적 `gameUIEdits`를 사용한다. 내�
 
 ## 배포 준비와 인수 경계 · 구현 중
 
-템플릿 계약3은 `projectVersion:13`, `sceneVersion:12`, `compiledBehaviorVersion:3`, `runtimeUIVersion:1`과 기존 메시·desktop·engine 통신 버전 및 세 대상의 정확한 SHA-256을 함께 검사한다. 실제 Go 소비자의 상수를 빌드·검증 도구가 읽으며, UI 작성 형식2를 별도 복제된 숫자로 선언하지 않는다. 이는 파서/실행 자료의 호환성 계약이다. 프로젝트13의 제품 플레이·내보내기 허가나 실제 GPU 검증 완료를 의미하지 않는다. 새 기본 검사는 계약3과 일치해야 한다. 보존된 계약2는 `--contract-version 2 --project-version 12 --engine-version 5`처럼 과거 스키마·버전을 명시한 경우에만 당시 파일의 일관성으로 검사하며 최신 소비자의 지원 성공으로 표시하지 않는다.
+현재 템플릿 계약5는 `projectVersion:13`, `sceneVersion:13`, `meshVersion:2`, `desktopVersion:1`, `engineVersion:9`, `compiledBehaviorVersion:3`, `runtimeUIVersion:1`, `gameReleaseVersion:1`, `savegameRuntimeVersion:1`과 세 대상의 정확한 SHA-256을 함께 검사한다. 실제 Go 소비자의 상수를 빌드·검증 도구가 읽으며, UI 작성 형식2를 별도 복제된 숫자로 선언하지 않는다. 이는 파서/실행 자료의 호환성 계약이다. 제품 플레이·내보내기 허가나 실제 GPU 검증 완료를 의미하지 않는다. 이전 계약2·3·4의 고정 결과는 그 당시 소비자와 검증기의 과거 호환성 근거로만 보존한다.
 
 플레이어는 실제 패키지 데이터 읽기·프로젝트 검증 직후 기존 형식13 제한을 검사한다. `--player-pipe`·일반 창·화면 검사 모드 모두 임시 디렉터리·엔진·화면 구동부를 준비하기 전에 같은 설명으로 거절한다. 손상 데이터의 읽기/해석 오류는 기존 순서를 유지하고 구형 지원 프로젝트의 초기화는 유지한다. 공개 우회 플래그를 추가하지 않는다.
 

@@ -40,7 +40,7 @@ class ReleaseCapabilities(unittest.TestCase):
         text = json.dumps(self.contract)
         self.assertEqual({k: v for k, v in self.contract.items() if k != 'hashes'}, self.current)
         self.assertEqual(self.current['version'], 5)
-        self.assertEqual(self.current['sceneVersion'], 12)
+        self.assertEqual(self.current['sceneVersion'], 13)
         self.assertEqual(self.current['compiledBehaviorVersion'], 3)
         self.assertEqual(self.current['runtimeUIVersion'], 1)
         self.assertEqual(self.current['gameReleaseVersion'], 1)

@@ -1,0 +1,138 @@
+{
+  "milestone": "QA-02 current PR #13 quota-free Linux full-suite follow-up; stale release manifest expectation fixed",
+  "date": "2026-12-06",
+  "source": {
+    "commitUnderFullRun": "4d335f337bc44baa20e8c3560b123561f2e29adb",
+    "productPath": "build/workspaces/game-ui",
+    "fileCount": 787,
+    "treeSha256": "a5d8124fdf7d542955146716b764058e30f14bf864d5dd4115108c8c51b20e01",
+    "workspaceStatusEntriesAtCapture": 1,
+    "onlyUntrackedWorkspaceFile": "PORTFOLIO.ko.md (excluded from copied product source tree)"
+  },
+  "failedFullRun": {
+    "status": "FAIL",
+    "elapsedSeconds": 2072.459,
+    "commandCount": 29,
+    "passedCommands": 28,
+    "failedCommands": [
+      {
+        "name": "python-release-capabilities",
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-B",
+          "tests/release_capabilities.py"
+        ],
+        "startedAtUnix": 1796530907.5617185,
+        "status": "FAIL",
+        "log": "python-release-capabilities.log",
+        "exitCode": 1,
+        "timedOut": false,
+        "elapsedSeconds": 1.325,
+        "logBytes": 1778,
+        "logSha256": "941f72e89fbae345d30ab66b936ea21d06786c0ea0ae7af3d4e91fa2d26413e6"
+      }
+    ],
+    "go": {
+      "go-normal": 155.718,
+      "go-gameplayer": 156.642,
+      "go-race": 1576.972,
+      "go-vet": 3.244
+    },
+    "node": {
+      "name": "node",
+      "command": [
+        "node",
+        "--test",
+        "tests/actors.test.cjs",
+        "tests/authoring_lifecycle_format.test.cjs",
+        "tests/behavior-checkpoint.test.cjs",
+        "tests/behavior.test.cjs",
+        "tests/behavior_lifecycle.test.cjs",
+        "tests/captured-identity.test.cjs",
+        "tests/checkpoint-identity.test.cjs",
+        "tests/commands.test.cjs",
+        "tests/composite-behavior.test.cjs",
+        "tests/engine.test.cjs",
+        "tests/execution-origins.test.cjs",
+        "tests/expressions.test.cjs",
+        "tests/functions.test.cjs",
+        "tests/game-ui-compiled.test.cjs",
+        "tests/game-ui-execution-context.test.cjs",
+        "tests/game-ui-layout.test.cjs",
+        "tests/game-ui-runtime.test.cjs",
+        "tests/gameplay-roles.test.cjs",
+        "tests/generation-origins.test.cjs",
+        "tests/levels.test.cjs",
+        "tests/mode-presets.test.cjs",
+        "tests/physics-lifecycle.test.cjs",
+        "tests/physics.test.cjs",
+        "tests/private-bindings.test.cjs",
+        "tests/project-functions.test.cjs",
+        "tests/property-queries.test.cjs",
+        "tests/runtime_behavior_format.test.cjs",
+        "tests/runtime_mesh_catalog.test.cjs",
+        "tests/runtime_objects.test.cjs",
+        "tests/runtime_program_instances.test.cjs",
+        "tests/runtime_programs_format.test.cjs",
+        "tests/runtime_visit_mesh.test.cjs",
+        "tests/simulation.test.cjs",
+        "tests/simulation_lifecycle.test.cjs",
+        "tests/simulation_render_budget.test.cjs",
+        "tests/timeline.test.cjs",
+        "tests/transforms.test.cjs",
+        "tests/value-types.test.cjs",
+        "tests/variable-values.test.cjs",
+        "tests/visit-generation-history.test.cjs"
+      ],
+      "startedAtUnix": 1796530895.6521533,
+      "status": "PASS",
+      "log": "node.log",
+      "exitCode": 0,
+      "timedOut": false,
+      "elapsedSeconds": 9.692,
+      "logBytes": 59738,
+      "logSha256": "1794b9934cc72e7c5960beac34f773ecaf2af8673721c4267a33720583712e1b"
+    },
+    "platformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "failure": "python-release-capabilities: release_capabilities.py expected sceneVersion 12 while current Go consumer and manifest return 13.",
+    "commandsFileSha256": "4f52563cf657e5d2b777a3e24858d144eb21a9bb1468cffe70b476be5b630b99",
+    "resultFileSha256": "60b0f164147a03b870b042c7d973e09f768cb3614aaaa52cd7b418046b81e7f6",
+    "failingLog": "python-release-capabilities.log",
+    "failingLogSha256": "941f72e89fbae345d30ab66b936ea21d06786c0ea0ae7af3d4e91fa2d26413e6",
+    "durationProfile": "go-test-duration-profile.json",
+    "durationProfileSha256": "e27075f4629eee11eac238147ee699f6eedf4d7fd641a9ce0968e7bc9cc041a0"
+  },
+  "fix": {
+    "assertion": "tests/release_capabilities.py now expects sceneVersion 13.",
+    "documentation": "Updated current template contract to v5 / scene 13 in GAME-UI-CONTRACT.ko.md and GAME-RELEASE-CONTRACT.ko.md; release_contract.py docstring no longer labels the reader/runtime as v4."
+  },
+  "targetedRecheck": {
+    "command": "python3 -B tests/release_capabilities.py",
+    "status": "PASS",
+    "tests": "16/16",
+    "testElapsedSeconds": 0.586,
+    "log": "release-capabilities-after-fix.log",
+    "logSha256": "748a6fb3e0bb3d0ea2f64b49cb71975a55a61b3fd42478c4fdbf0845168c91a7"
+  },
+  "limits": [
+    "The failed full run tested the exact PR head source before the stale Python assertion was corrected; a full quota-free rerun is still required for the corrected tree.",
+    "Four stale Mac/Windows template-bound Go test functions are explicitly skipped because no same-tree native QA package is available.",
+    "This Linux run does not verify macOS/Windows native builds, GUI/GPU, signing, notarization, or real-device acceptance."
+  ],
+  "evidenceFiles": {
+    "fullRunResult": "result.json",
+    "commands": "commands.json",
+    "source": "source.json",
+    "sourceFiles": "source-files.json",
+    "goNormal": "go-normal.log",
+    "goGameplayer": "go-gameplayer.log",
+    "goRace": "go-race.log",
+    "node": "node.log",
+    "targetedPython": "release-capabilities-after-fix.log"
+  }
+}

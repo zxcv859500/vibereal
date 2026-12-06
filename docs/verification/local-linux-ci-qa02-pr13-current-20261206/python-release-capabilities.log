@@ -1,0 +1,21 @@
+PASS template contract v5/project 13/mesh 2/desktop 1/engine 9/scene 13/compiled behavior 3/runtime UI 1/game release 1/savegame runtime 1: accepted by current Go consumer
+Reader/runtime contract only; product play/export admission and native hardware acceptance are separate.
+......F.....Template consumer contract: {"version": 5, "projectVersion": 13, "sceneVersion": 13, "meshVersion": 2, "desktopVersion": 1, "engineVersion": 9, "compiledBehaviorVersion": 3, "runtimeUIVersion": 1, "gameReleaseVersion": 1, "savegameRuntimeVersion": 1}
+.Template consumer contract: {"version": 5, "projectVersion": 13, "sceneVersion": 13, "meshVersion": 2, "desktopVersion": 1, "engineVersion": 9, "compiledBehaviorVersion": 3, "runtimeUIVersion": 1, "gameReleaseVersion": 1, "savegameRuntimeVersion": 1}
+...
+======================================================================
+FAIL: test_generated_contract_and_strict_utf8 (__main__.ReleaseCapabilities.test_generated_contract_and_strict_utf8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/vibereal-local-ci-20261206T034746Z-528382/work/tests/release_capabilities.py", line 43, in test_generated_contract_and_strict_utf8
+    self.assertEqual(self.current['sceneVersion'], 12)
+AssertionError: 13 != 12
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.182s
+
+FAILED (failures=1)
+0c8e1f9d39afac54592f81361e2b39b237b64bb5a631a11269cea0cc93097258  macos-universal.zip
+33f07961105338784d3a9209ffbe38899c957b57bffcb8dfab651efbd6d6cf58  windows-amd64.exe.gz
+7d43b9092489281841a82a5f531ff21dcb769a4a6c514cced2618bccebd49e20  windows-arm64.exe.gz
+687a21047e77826cc2e6c762320f7a2c5e1357a858684c488bf2ede1d1bb17b1  capabilities.json
