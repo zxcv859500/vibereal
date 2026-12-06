@@ -61,14 +61,14 @@
     "internal/studio/state_machine_test.go": "73dadba740832392c3a1b9d3514550a6d1acfb1019193ca37b8e146f91abae06",
     "docs/BEHAVIOR-CONTRACT.ko.md": "ffc2fc54183a176a04fcee4449a538808abbf112c8e60fa7102b3df2845c7a7a",
     "web/manual.html": "7ac672a3299f451f5160282a5c3cf0a79f10e2aa4c421cf4c24637d61730833b",
-    "docs/REMAINING-WORK.ko.md": "3ea5442145e7fe763341e0c7ddde173579f6f87f2ebcc41e74c811987c81daf2",
-    "docs/ROADMAP.ko.md": "8c5d0d57bf8834b273c4d8ec857a0d9abc0e91b8cae6045fbfff3fce49a2e977"
+    "docs/REMAINING-WORK.ko.md": "3f7ab8a6e57174750619be7f90fc077729f0ecb0137a27bd485394abd9345ea7",
+    "docs/ROADMAP.ko.md": "6b3aaffc15552251ddeb4ac571c9774cc3322d6b8c990d3196b8f45614b84174"
   },
   "platform_limits": [
-    "This is quota-free local Linux verification. The local result was not published as a GitHub status check.",
-    "PR #21 remains open; the fourth review finding was fixed locally and the latest head is awaiting independent re-review. Do not merge until review reports no remaining actionable findings.",
+    "Quota-free local Linux verification passed; it was not published as a GitHub status check.",
+    "GitHub run #22 completed with failure in macOS package-release (exit 1). Artifact storage quota blocked upload of the retained raw logs, so the packaging failure cause is unknown; the workflow was not rerun.",
     "The complete Go package suite was not rerun; this slice ran the compiled Goja mesh-overlap test, the AI-instruction/schema test, and go vet.",
-    "Native macOS/Windows builds and GUI, GPU, and supported-device acceptance were not run; they need their OS toolchains and devices.",
+    "Native macOS/Windows builds and GUI, GPU, and supported-device acceptance remain unverified outside this failed packaging run; they need their OS toolchains and devices.",
     "Renderless collider/trigger viewport gizmos and parent-transform display parity remain separate work."
   ],
   "review_rounds": [
@@ -97,10 +97,43 @@
     {
       "round": 4,
       "comment_id": 7466339048,
+      "fix_comment_id": 7466394629,
       "reviewed_head": "c681c8a7008621bdfeddad0cf7ba9928f669ae7d",
       "finding": "sqrt(1 - cosine^2) rounded near-parallel plane sine to zero and pruned a real shared-vertex contact.",
-      "action": "Changed sine to the cross-product magnitude of the normalized axes and added the exact affine shallow-angle contact regression.",
-      "status": "fixed locally; next independent re-review pending"
+      "action": "Changed sine to the cross-product magnitude of the normalized axes and added the exact affine shallow-angle contact regression."
+    },
+    {
+      "round": 5,
+      "comment_id": 7466418357,
+      "reviewed_head": "0216448f697de3d49652626034ee4cb11c12b12e",
+      "finding": "No actionable findings.",
+      "coverage": "Rechecked projection bound conservativeness, all four regressions, coplanar/rotated/sparse cases, symmetry, world-state preservation, cache behavior, docs and log hashes."
     }
-  ]
+  ],
+  "merge": {
+    "pull_request": "https://github.com/zxcv859500/vibereal/pull/21",
+    "number": 21,
+    "state": "merged",
+    "head_sha": "0216448f697de3d49652626034ee4cb11c12b12e",
+    "merge_commit_sha": "bde492610d0b9e17e78bfe7216ae5e3e8c780844",
+    "merge_method": "merge"
+  },
+  "workflow": {
+    "name": "Cloud native QA",
+    "run_id": 47711848273,
+    "run_number": 22,
+    "head_sha": "0216448f697de3d49652626034ee4cb11c12b12e",
+    "status": "completed",
+    "conclusion": "failure",
+    "jobs": {
+      "change_guard": "success",
+      "macos_package": "failure",
+      "linux": "skipped",
+      "windows": "skipped"
+    },
+    "failure": "package-release exited 1; retained raw-log artifact upload failed because Actions artifact storage quota was exhausted, so the underlying packaging error is unavailable.",
+    "rerun": "not run",
+    "status_checks": [],
+    "issue_comment_id": 7466453283
+  }
 }
