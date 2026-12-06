@@ -117,9 +117,26 @@ test('browser editor runs headless playtests and stages repair candidates for re
 
 test('provider selection restores its saved model and endpoint profile', () => {
   const editor = web('editor.js');
-  assert.match(editor, /const profile = settings\.profiles\?\.\[provider\]/);
+  const html = web('index.html');
+  assert.match(editor, /const recent = settings\.profiles\?\.\[provider\]/);
   assert.match(editor, /profile\?\.model \|\| defaultModel\[provider\]/);
   assert.match(editor, /profile\?\.endpoint \|\| defaultEndpoint\[provider\]/);
+  assert.match(editor, /settings\.namedProfiles\?\.\[provider\]/);
+  assert.match(editor, /settings\.activeProfiles\?\.\[provider\]/);
+  assert.match(editor, /function selectProviderProfile\(\)/);
+  assert.match(html, /id="profile-select"/);
+  assert.match(html, /id="profile-name"[^>]*maxlength="40"/);
+  assert.match(html, /프로필에는 모델과 서버 주소만 저장됩니다/);
+});
+
+test('named provider profiles can be saved and deleted through settings API', () => {
+  const editor = web('editor.js');
+  const html = web('index.html');
+  assert.match(editor, /profileName: provider === "local" \? "" : \$\("profile-name"\)\.value\.trim\(\)/);
+  assert.match(editor, /backend\("\/api\/settings\/profile", "DELETE", \{provider, name\}\)/);
+  assert.match(editor, /window\.confirm\(`'\$\{name\}' 프로필을 삭제할까요\?`\)/);
+  assert.match(html, /id="delete-profile"[^>]*disabled/);
+  assert.match(html, /공급자마다 최대 20개까지 저장합니다/);
 });
 
 test('editor surfaces provider reported tokens and clearly labels unavailable costs', () => {

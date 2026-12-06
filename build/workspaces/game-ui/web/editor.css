@@ -172,6 +172,7 @@ h2 i { color: #515c47; }
 .dialog-heading h2 { font-size: 16px; }
 .dialog-content { padding: 17px; }
 .dialog-content .field + .field, .dialog-content #key-field { margin-top: 13px; }
+.dialog-content #provider-profile-fields + .field { margin-top: 13px; }
 .field-note, .key-meta { color: var(--muted); font-size: 12px; line-height: 1.65; margin-top: 7px; word-break: keep-all; }
 .key-meta, .dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
 .key-meta { font-size: 11px; }

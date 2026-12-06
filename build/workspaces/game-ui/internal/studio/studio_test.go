@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -128,6 +129,91 @@ func TestLegacyProviderSettingsSeedItsProfile(t *testing.T) {
 	}
 }
 
+func TestNamedProviderProfilesPersistSelectAndDelete(t *testing.T) {
+	dir := t.TempDir()
+	v := memoryVault{}
+	p, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}, ProfileName: "빠른 확인", APIKey: "shared-secret"})
+	if err != nil || openAI.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || openAI.ActiveProfiles["openai"] != "빠른 확인" {
+		t.Fatal("named OpenAI profile was not saved and selected", err, openAI)
+	}
+	_, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1-mini"}, ProfileName: "품질 확인"})
+	if err != nil {
+		t.Fatal("second named OpenAI profile was not saved", err)
+	}
+	ollama, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "로컬 14B"})
+	if err != nil || ollama.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || ollama.NamedProfiles["openai"]["품질 확인"].Model != "gpt-4.1-mini" || ollama.ActiveProfiles["ollama"] != "로컬 14B" {
+		t.Fatal("profiles were lost while switching providers", err, ollama)
+	}
+	reloaded, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := reloaded.public()
+	if state.NamedProfiles["ollama"]["로컬 14B"].Endpoint != "http://127.0.0.1:11434" || state.ActiveProfiles["ollama"] != "로컬 14B" || !state.HasKey {
+		t.Fatal("named profiles, active choice or shared credential did not persist", state)
+	}
+	publicJSON, err := json.Marshal(state)
+	if err != nil || bytes.Contains(publicJSON, []byte("shared-secret")) || bytes.Contains(publicJSON, []byte("secretRef")) {
+		t.Fatal("public profile settings exposed credential data", err, string(publicJSON))
+	}
+	state, err = reloaded.deleteProfile("ollama", "로컬 14B")
+	if err != nil || len(state.NamedProfiles["ollama"]) != 0 || state.ActiveProfiles["ollama"] != "" || !state.HasKey {
+		t.Fatal("deleting the active profile changed other settings or retained its selection", err, state)
+	}
+	if _, err = reloaded.deleteProfile("ollama", "로컬 14B"); err == nil {
+		t.Fatal("deleting a missing profile succeeded")
+	}
+	final, err := loadPreferences(dir, v)
+	if err != nil || len(final.public().NamedProfiles["ollama"]) != 0 || final.public().NamedProfiles["openai"]["품질 확인"].Model != "gpt-4.1-mini" {
+		t.Fatal("profile deletion did not persist independently", err, final.public())
+	}
+}
+
+func TestNamedProviderProfileLimitsAndStoredDataSanitization(t *testing.T) {
+	p, err := loadPreferences(t.TempDir(), memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{strings.Repeat("가", maxProviderProfileNameRunes+1), "bad\nname"} {
+		if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai"}, ProfileName: name}); err == nil {
+			t.Fatalf("invalid profile name accepted: %q", name)
+		}
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "local"}, ProfileName: "local named profile"}); err == nil {
+		t.Fatal("local provider accepted a remote model profile")
+	}
+	for index := 0; index < maxNamedProviderProfiles; index++ {
+		name := fmt.Sprintf("profile-%02d", index)
+		if _, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:7b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: name}); err != nil {
+			t.Fatal("profile limit rejected a profile before capacity", index, err)
+		}
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:7b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "profile-overflow"}); err == nil {
+		t.Fatal("profile limit accepted an extra profile")
+	}
+	dir := t.TempDir()
+	p, err = loadPreferences(dir, memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := `{"provider":"local","namedProfiles":{"openai":{"valid":{"model":"gpt/invalid","endpoint":"https://attacker.example"},"valid-good":{"model":"gpt-4.1","endpoint":"https://attacker.example"}},"unknown":{"bad":{"model":"x"}},"ollama":{"remote":{"model":"qwen2.5:7b","endpoint":"http://example.com"}}},"activeProfiles":{"openai":"valid-good","ollama":"remote","unknown":"bad"}}`
+	if err := os.WriteFile(p.file, []byte(stored), 0600); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := loadPreferences(dir, memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clean := loaded.public()
+	if len(clean.NamedProfiles["openai"]) != 1 || clean.NamedProfiles["openai"]["valid-good"].Endpoint != "https://api.openai.com/v1" || len(clean.NamedProfiles["ollama"]) != 0 || clean.ActiveProfiles["openai"] != "valid-good" || clean.ActiveProfiles["ollama"] != "" {
+		t.Fatal("invalid persisted profiles or active selections were not sanitized", clean)
+	}
+}
+
 func TestAIContextScopeSettingsDefaultPersistAndValidate(t *testing.T) {
 	dir := t.TempDir()
 	v := memoryVault{}
@@ -208,6 +294,14 @@ func TestSessionAndProject(t *testing.T) {
 	}
 	if exchange("GET", "/api/settings", nil, true, "https://external.example").Code != 403 {
 		t.Fatal("foreign origin accepted")
+	}
+	savedProfile := exchange("PUT", "/api/settings", SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "route-profile"}, true, "")
+	if savedProfile.Code != 200 || !strings.Contains(savedProfile.Body.String(), `"activeProfiles":{"ollama":"route-profile"}`) {
+		t.Fatal("authenticated settings route did not save a named profile", savedProfile.Code, savedProfile.Body.String())
+	}
+	deletedProfile := exchange("DELETE", "/api/settings/profile", map[string]string{"provider": "ollama", "name": "route-profile"}, true, "")
+	if deletedProfile.Code != 200 || strings.Contains(deletedProfile.Body.String(), `"route-profile"`) {
+		t.Fatal("authenticated profile deletion route failed", deletedProfile.Code, deletedProfile.Body.String())
 	}
 	s := sample()
 	s.Rules = &Rules{Mode: "race", Seconds: 25}

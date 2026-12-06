@@ -100,6 +100,21 @@ func (a *studio) routes() http.Handler {
 		}
 		reply(w, 200, out)
 	})
+	mux.HandleFunc("DELETE /api/settings/profile", func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Provider string `json:"provider"`
+			Name     string `json:"name"`
+		}
+		if !readBody(w, r, &request) {
+			return
+		}
+		out, err := a.settings.deleteProfile(request.Provider, request.Name)
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		reply(w, 200, out)
+	})
 	mux.HandleFunc("POST /api/test", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{}
 		if !readBody(w, r, &in) {

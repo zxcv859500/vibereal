@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"unicode"
@@ -26,19 +27,28 @@ type ProviderProfile struct {
 }
 type SavedSettings struct {
 	Settings
-	Profiles  map[string]ProviderProfile `json:"profiles,omitempty"`
-	SecretRef string                     `json:"secretRef,omitempty"`
+	Profiles       map[string]ProviderProfile            `json:"profiles,omitempty"`
+	NamedProfiles  map[string]map[string]ProviderProfile `json:"namedProfiles,omitempty"`
+	ActiveProfiles map[string]string                     `json:"activeProfiles,omitempty"`
+	SecretRef      string                                `json:"secretRef,omitempty"`
 }
 type PublicSettings struct {
 	Settings
-	HasKey   bool                       `json:"hasKey"`
-	Profiles map[string]ProviderProfile `json:"profiles,omitempty"`
+	HasKey         bool                                  `json:"hasKey"`
+	Profiles       map[string]ProviderProfile            `json:"profiles,omitempty"`
+	NamedProfiles  map[string]map[string]ProviderProfile `json:"namedProfiles,omitempty"`
+	ActiveProfiles map[string]string                     `json:"activeProfiles,omitempty"`
 }
 type SettingsChange struct {
 	Settings
-	APIKey   string `json:"apiKey"`
-	ClearKey bool   `json:"clearKey"`
+	ProfileName string `json:"profileName"`
+	APIKey      string `json:"apiKey"`
+	ClearKey    bool   `json:"clearKey"`
 }
+
+const maxNamedProviderProfiles = 20
+const maxProviderProfileNameRunes = 40
+
 type vault interface {
 	save(string) (string, error)
 	read(string) (string, error)
@@ -52,7 +62,7 @@ type preferences struct {
 }
 
 func loadPreferences(dir string, v vault) (*preferences, error) {
-	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local", ContextScope: aiContextScopeCurrent}, Profiles: map[string]ProviderProfile{}}}
+	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local", ContextScope: aiContextScopeCurrent}, Profiles: map[string]ProviderProfile{}, NamedProfiles: map[string]map[string]ProviderProfile{}, ActiveProfiles: map[string]string{}}}
 	b, err := os.ReadFile(p.file)
 	if errors.Is(err, os.ErrNotExist) {
 		return p, nil
@@ -69,6 +79,8 @@ func loadPreferences(dir string, v vault) (*preferences, error) {
 	if p.value.Profiles == nil {
 		p.value.Profiles = map[string]ProviderProfile{}
 	}
+	p.value.NamedProfiles = normalizeNamedProviderProfiles(p.value.NamedProfiles)
+	p.value.ActiveProfiles = normalizeActiveProviderProfiles(p.value.ActiveProfiles, p.value.NamedProfiles)
 	if profile, ok := profileFromSettings(p.value.Settings); ok {
 		if _, exists := p.value.Profiles[p.value.Provider]; !exists {
 			p.value.Profiles[p.value.Provider] = profile
@@ -86,7 +98,7 @@ func (p *preferences) public() PublicSettings {
 	if settings.ContextScope == "" {
 		settings.ContextScope = aiContextScopeCurrent
 	}
-	return PublicSettings{Settings: settings, HasKey: p.value.SecretRef != "", Profiles: cloneProviderProfiles(p.value.Profiles)}
+	return PublicSettings{Settings: settings, HasKey: p.value.SecretRef != "", Profiles: cloneProviderProfiles(p.value.Profiles), NamedProfiles: cloneNamedProviderProfiles(p.value.NamedProfiles), ActiveProfiles: cloneActiveProviderProfiles(p.value.ActiveProfiles)}
 }
 
 func cloneProviderProfiles(profiles map[string]ProviderProfile) map[string]ProviderProfile {
@@ -97,6 +109,90 @@ func cloneProviderProfiles(profiles map[string]ProviderProfile) map[string]Provi
 		}
 	}
 	return copy
+}
+
+func cloneNamedProviderProfiles(profiles map[string]map[string]ProviderProfile) map[string]map[string]ProviderProfile {
+	copy := make(map[string]map[string]ProviderProfile, len(profiles))
+	for provider, named := range profiles {
+		if provider != "openai" && provider != "ollama" {
+			continue
+		}
+		copy[provider] = make(map[string]ProviderProfile, len(named))
+		for name, profile := range named {
+			copy[provider][name] = profile
+		}
+	}
+	return copy
+}
+
+func cloneActiveProviderProfiles(profiles map[string]string) map[string]string {
+	copy := make(map[string]string, len(profiles))
+	for provider, name := range profiles {
+		if (provider == "openai" || provider == "ollama") && name != "" {
+			copy[provider] = name
+		}
+	}
+	return copy
+}
+
+func normalizeProfileName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", nil
+	}
+	if len([]rune(name)) > maxProviderProfileNameRunes || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+		return "", errors.New("프로필 이름은 제어 문자를 제외하고 40자 이내로 입력하세요.")
+	}
+	return name, nil
+}
+
+func normalizeNamedProviderProfiles(profiles map[string]map[string]ProviderProfile) map[string]map[string]ProviderProfile {
+	normalized := map[string]map[string]ProviderProfile{}
+	for provider, named := range profiles {
+		if provider != "openai" && provider != "ollama" {
+			continue
+		}
+		names := make([]string, 0, len(named))
+		for name := range named {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, rawName := range names {
+			name, err := normalizeProfileName(rawName)
+			if err != nil || name == "" || len(normalized[provider]) >= maxNamedProviderProfiles {
+				continue
+			}
+			settings, err := normalizeSettings(Settings{Provider: provider, Model: named[rawName].Model, Endpoint: named[rawName].Endpoint})
+			if err != nil {
+				continue
+			}
+			if normalized[provider] == nil {
+				normalized[provider] = map[string]ProviderProfile{}
+			}
+			if _, exists := normalized[provider][name]; exists {
+				continue
+			}
+			normalized[provider][name] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint}
+		}
+	}
+	return normalized
+}
+
+func normalizeActiveProviderProfiles(active map[string]string, named map[string]map[string]ProviderProfile) map[string]string {
+	normalized := map[string]string{}
+	for provider, rawName := range active {
+		if provider != "openai" && provider != "ollama" {
+			continue
+		}
+		name, err := normalizeProfileName(rawName)
+		if err != nil || name == "" {
+			continue
+		}
+		if _, ok := named[provider][name]; ok {
+			normalized[provider] = name
+		}
+	}
+	return normalized
 }
 
 func profileFromSettings(settings Settings) (ProviderProfile, bool) {
@@ -181,6 +277,18 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 	if err != nil {
 		return PublicSettings{}, err
 	}
+	profileName, err := normalizeProfileName(c.ProfileName)
+	if err != nil {
+		return PublicSettings{}, err
+	}
+	if profileName != "" && s.Provider != "openai" && s.Provider != "ollama" {
+		return PublicSettings{}, errors.New("원격 AI 공급자를 선택한 뒤 프로필을 저장하세요.")
+	}
+	if profileName != "" {
+		if _, exists := p.value.NamedProfiles[s.Provider][profileName]; !exists && len(p.value.NamedProfiles[s.Provider]) >= maxNamedProviderProfiles {
+			return PublicSettings{}, fmt.Errorf("공급자별 프로필은 최대 %d개까지 저장할 수 있습니다. 사용하지 않는 프로필을 삭제하세요.", maxNamedProviderProfiles)
+		}
+	}
 	if len(c.APIKey) > 4096 || strings.IndexFunc(c.APIKey, unicode.IsControl) >= 0 {
 		return PublicSettings{}, errors.New("API 키 형식을 확인하세요.")
 	}
@@ -205,7 +313,18 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 	if profile, ok := profileFromSettings(s); ok {
 		profiles[s.Provider] = profile
 	}
-	next := SavedSettings{Settings: s, Profiles: profiles, SecretRef: ref}
+	namedProfiles := cloneNamedProviderProfiles(p.value.NamedProfiles)
+	activeProfiles := cloneActiveProviderProfiles(p.value.ActiveProfiles)
+	if profileName != "" {
+		if namedProfiles[s.Provider] == nil {
+			namedProfiles[s.Provider] = map[string]ProviderProfile{}
+		}
+		namedProfiles[s.Provider][profileName] = ProviderProfile{Model: s.Model, Endpoint: s.Endpoint}
+		activeProfiles[s.Provider] = profileName
+	} else {
+		delete(activeProfiles, s.Provider)
+	}
+	next := SavedSettings{Settings: s, Profiles: profiles, NamedProfiles: namedProfiles, ActiveProfiles: activeProfiles, SecretRef: ref}
 	if err = writeJSONFile(p.file, next); err != nil {
 		if ref != "" && ref != old {
 			_ = p.vault.remove(ref)
@@ -218,5 +337,42 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 			return PublicSettings{}, errors.New("설정은 저장했지만 이전 자격 증명을 제거하지 못했습니다. 운영체제 키 저장소를 확인하세요.")
 		}
 	}
-	return PublicSettings{Settings: s, HasKey: ref != "", Profiles: cloneProviderProfiles(profiles)}, nil
+	return PublicSettings{Settings: s, HasKey: ref != "", Profiles: cloneProviderProfiles(profiles), NamedProfiles: cloneNamedProviderProfiles(namedProfiles), ActiveProfiles: cloneActiveProviderProfiles(activeProfiles)}, nil
+}
+
+func (p *preferences) deleteProfile(provider, rawName string) (PublicSettings, error) {
+	provider = strings.TrimSpace(provider)
+	name, err := normalizeProfileName(rawName)
+	if err != nil {
+		return PublicSettings{}, err
+	}
+	if (provider != "openai" && provider != "ollama") || name == "" {
+		return PublicSettings{}, errors.New("삭제할 공급자 프로필을 확인하세요.")
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	namedProfiles := cloneNamedProviderProfiles(p.value.NamedProfiles)
+	if _, exists := namedProfiles[provider][name]; !exists {
+		return PublicSettings{}, errors.New("저장된 프로필을 찾을 수 없습니다.")
+	}
+	delete(namedProfiles[provider], name)
+	if len(namedProfiles[provider]) == 0 {
+		delete(namedProfiles, provider)
+	}
+	activeProfiles := cloneActiveProviderProfiles(p.value.ActiveProfiles)
+	if activeProfiles[provider] == name {
+		delete(activeProfiles, provider)
+	}
+	next := p.value
+	next.NamedProfiles = namedProfiles
+	next.ActiveProfiles = activeProfiles
+	if err := writeJSONFile(p.file, next); err != nil {
+		return PublicSettings{}, errors.New("프로필을 저장소에서 삭제하지 못했습니다.")
+	}
+	p.value = next
+	settings := p.value.Settings
+	if settings.ContextScope == "" {
+		settings.ContextScope = aiContextScopeCurrent
+	}
+	return PublicSettings{Settings: settings, HasKey: p.value.SecretRef != "", Profiles: cloneProviderProfiles(p.value.Profiles), NamedProfiles: cloneNamedProviderProfiles(namedProfiles), ActiveProfiles: cloneActiveProviderProfiles(activeProfiles)}, nil
 }

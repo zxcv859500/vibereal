@@ -1,0 +1,84 @@
+{
+  "task": "AI-06 named provider profiles",
+  "date": "2026-12-06",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/linux-p0-p1-progress",
+  "source_commit_before_change": "53f908e8dadefd0b2ddc85f78417a8c9e93a8f26",
+  "source_root": "build/workspaces/game-ui",
+  "status": "implemented-and-linux-target-verified; AI-06-remains-open",
+  "implementation": [
+    "Adds up to 20 named model/endpoint profiles per remote provider (OpenAI and Ollama), with profile selection, create/update, and deletion in the web settings dialog.",
+    "Persists the selected profile per provider while retaining the existing recent-profile field for compatibility with earlier settings files.",
+    "Keeps the OpenAI credential in the operating-system credential vault. All OpenAI profiles share that credential; profile JSON and public settings contain no credential or vault reference.",
+    "Validates profile names to 40 Unicode code points without control characters. Loading saved settings discards unknown providers, invalid models/endpoints, duplicate normalized names, and stale active selections; OpenAI endpoints normalize to the fixed API URL and Ollama endpoints remain loopback-only.",
+    "Adds an authenticated DELETE /api/settings/profile route. Deleting a profile persists the change and clears that provider's active-profile selection when needed without changing other provider profiles or the shared key."
+  ],
+  "verification": {
+    "go_targeted": {
+      "command": "go test ./internal/studio -run 'Test(NamedProviderProfilesPersistSelectAndDelete|NamedProviderProfileLimitsAndStoredDataSanitization|SessionAndProject|ProviderProfilesPreserveModelAndEndpointAcrossSwitches|LegacyProviderSettingsSeedItsProfile)$' -count=1",
+      "result": "passed; five focused top-level tests, package time 0.052s",
+      "coverage": "Named profile persistence and per-provider selection, shared-key separation, deletion and reload, name/count limits, persisted-data sanitization, authenticated settings routes, provider switching, and legacy settings migration",
+      "log": "go_targeted.log"
+    },
+    "go_vet": {
+      "command": "go vet ./internal/studio",
+      "result": "passed; no diagnostics",
+      "log": "go_vet.log"
+    },
+    "node_editor": {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "passed: 12/12",
+      "coverage": "Provider profile restore, named-profile selection/save/delete API wiring, and existing editor AI-preview behaviors",
+      "log": "node_targeted.log"
+    },
+    "javascript_syntax": {
+      "command": "node --check web/editor.js",
+      "result": "passed",
+      "log": "node_syntax.log"
+    },
+    "html_parse": {
+      "command": "python3 -c 'from html.parser import HTMLParser; from pathlib import Path; HTMLParser().feed(Path(\"web/index.html\").read_text()); print(\"HTMLParser: ok\")'",
+      "result": "passed",
+      "log": "html_parse.log"
+    },
+    "format_and_diff": {
+      "commands": [
+        "gofmt -d internal/studio/settings.go internal/studio/server.go internal/studio/studio_test.go",
+        "git diff --check"
+      ],
+      "result": "passed; no formatting or whitespace output",
+      "log": "diff_check.log"
+    }
+  },
+  "review": {
+    "type": "author review of settings persistence, public response, route authentication, provider switching, and editor data flow",
+    "findings": [],
+    "remaining": [
+      "No live OpenAI or Ollama request was made. Provider behavior and connection diagnostics still need valid credentials or a local Ollama service and supported model fixtures.",
+      "Custom providers and remote Ollama/custom endpoints are not enabled. A reviewed credential destination policy is needed before sending the shared OpenAI key to any additional host.",
+      "No authoritative billing response or maintained price source is connected, so cost estimates remain unavailable even when token counts are reported.",
+      "macOS AppKit build and GUI acceptance require Xcode/xcrun and a Mac; Windows Win32 build and GUI acceptance require a Windows toolchain and device. This Linux check does not count as either platform acceptance."
+    ]
+  },
+  "file_sha256": {
+    "build/workspaces/game-ui/internal/studio/server.go": "9ed4536e26fcaa8194dd8db44ffdd38e764b19aed3939adaf9205473852abae2",
+    "build/workspaces/game-ui/internal/studio/settings.go": "9bebc76a412ca636f41e884befe4e7c28fd4c50db30435b6349df1c3a7fbf414",
+    "build/workspaces/game-ui/internal/studio/studio_test.go": "747f20caba6361e2c7ea2fc06b4ed75cbb8bbf8a8986e377c9f0f64301d9c7f3",
+    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "9ff2ac60b602a3c68778617452d376a9babbcb6cf55b52fde8fb45d797087d62",
+    "build/workspaces/game-ui/web/editor.js": "9a3e51f21c16168c880eeb6db11a4446ff2a71262ca14eecf71a8b911ded4523",
+    "build/workspaces/game-ui/web/editor.css": "d99e9e59c98428a85dc9c6e42773b09ccf48d3ed97f1d243f95e8b70e08039d4",
+    "build/workspaces/game-ui/web/index.html": "e6d76eadb34197a56e98f8adc402e47c424cf4fe9bfe6dda7db094b43526cd23"
+  },
+  "log_sha256": {
+    "go_targeted.log": "9f98156ee8c15da76f0d753e86f768b2fb0ba665de127ff9f146f489dd5cbe9f",
+    "go_vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node_targeted.log": "20ad19f02231bf8e59207db5d7b8bdbfe27ecc029b64c2895336dc029abc9a57",
+    "node_syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "html_parse.log": "b0bf851967cb322514783f433e8dd25dfe04e834334ada727b7b9ae9322c1d95",
+    "diff_check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "quota": {
+    "github_actions": "not used",
+    "docker": "not used"
+  }
+}

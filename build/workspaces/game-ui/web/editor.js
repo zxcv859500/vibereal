@@ -901,28 +901,53 @@
   const defaultEndpoint = {local:"", openai:"https://api.openai.com/v1", ollama:"http://127.0.0.1:11434"};
   function showProvider() {
     const provider = $("provider").value;
-    const current = settings.provider === provider;
-    const profile = settings.profiles?.[provider];
+    const namedProfiles = settings.namedProfiles?.[provider] || {};
+    const profileSelect = $("profile-select");
+    profileSelect.replaceChildren(new Option("최근 설정", ""));
+    Object.keys(namedProfiles).sort((a,b) => a.localeCompare(b)).forEach(name => profileSelect.add(new Option(name, name)));
+    const activeProfile = settings.activeProfiles?.[provider];
+    profileSelect.value = activeProfile && namedProfiles[activeProfile] ? activeProfile : "";
+    const selectedNamed = namedProfiles[profileSelect.value];
+    const recent = settings.profiles?.[provider];
+    const current = settings.provider === provider && !selectedNamed;
+    const profile = selectedNamed || recent;
     $("model-field").hidden = provider === "local";
     $("model").required = provider !== "local";
     $("key-field").hidden = provider !== "openai";
     $("endpoint-field").hidden = provider === "local";
     $("agent-mode-field").hidden = provider === "local";
     $("agent-mode-help").hidden = provider === "local";
+    $("provider-profile-fields").hidden = provider === "local";
     $("endpoint").readOnly = provider !== "ollama";
     $("endpoint").required = provider === "ollama";
     $("model").value = current && settings.model ? settings.model : profile?.model || defaultModel[provider];
     $("endpoint").value = current && settings.endpoint ? settings.endpoint : profile?.endpoint || defaultEndpoint[provider];
     $("agent-mode").value = current && settings.agentMode ? "agent" : "single";
+    $("profile-name").value = profileSelect.value;
+    $("delete-profile").disabled = !profileSelect.value;
     $("provider-help").textContent = ({
       local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
-      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다. 이 공급자의 모델 선택을 저장합니다.",
-      ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름을 입력하세요. 이 공급자의 모델과 주소를 저장합니다.",
+      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다. 저장된 프로필에서 모델 구성을 선택할 수 있습니다.",
+      ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름과 서버 주소를 프로필로 저장할 수 있습니다.",
     })[provider];
     $("api-key").placeholder = settings.hasKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
     $("key-status").textContent = settings.hasKey ? "API 키가 저장되어 있습니다." : "저장된 API 키가 없습니다.";
     $("clear-key-wrap").hidden = !settings.hasKey;
     $("settings-error").hidden = true;
+  }
+  function selectProviderProfile() {
+    const provider = $("provider").value;
+    const name = $("profile-select").value;
+    const profile = settings.namedProfiles?.[provider]?.[name] || settings.profiles?.[provider];
+    if (profile) {
+      $("model").value = profile.model || defaultModel[provider];
+      $("endpoint").value = profile.endpoint || defaultEndpoint[provider];
+    } else {
+      $("model").value = defaultModel[provider];
+      $("endpoint").value = defaultEndpoint[provider];
+    }
+    $("profile-name").value = name;
+    $("delete-profile").disabled = !name;
   }
   function showSettingsError(text) {
     $("settings-error").style.color = "";
@@ -944,7 +969,7 @@
   async function saveSettings(event) {
     event.preventDefault();
     const provider = $("provider").value;
-    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
+    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim(), profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
     if (provider === "openai") {
       if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
       if ($("clear-key").checked) changes.clearKey = true;
@@ -960,6 +985,21 @@
       notice("AI 연결 설정을 저장했습니다.");
     } catch (error) { showSettingsError(error.message); }
     finally { $("save-settings").disabled = false; }
+  }
+  async function deleteProviderProfile() {
+    const provider = $("provider").value;
+    const name = $("profile-select").value;
+    if (!name || !window.confirm(`'${name}' 프로필을 삭제할까요?`)) return;
+    const button = $("delete-profile");
+    button.disabled = true;
+    try {
+      settings = await backend("/api/settings/profile", "DELETE", {provider, name});
+      showProvider();
+      notice("저장된 AI 프로필을 삭제했습니다.");
+    } catch (error) {
+      showSettingsError(error.message);
+      button.disabled = false;
+    }
   }
   async function testConnection() {
     const button = $("test-connection");
@@ -1045,6 +1085,8 @@
     });
     $("settings-form").addEventListener("submit",saveSettings);
     $("provider").addEventListener("change",showProvider);
+    $("profile-select").addEventListener("change",selectProviderProfile);
+    $("delete-profile").addEventListener("click",deleteProviderProfile);
     $("settings-dialog").addEventListener("close",() => { $("api-key").value = ""; });
     $("settings-button").addEventListener("click",() => openSettings());
     $("connection-badge").addEventListener("click",() => openSettings("ai"));
