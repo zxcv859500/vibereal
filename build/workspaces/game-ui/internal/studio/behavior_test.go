@@ -632,7 +632,7 @@ func TestProjectThirteenAICompositeFunctionSchemas(t *testing.T) {
 	}
 }
 
-func TestCollectionExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
+func TestExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
 	catalog := expressionCatalog()
 	operators, ok := catalog["operators"].([]fields)
 	if !ok {
@@ -651,6 +651,7 @@ func TestCollectionExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) 
 		"removeAt": {[]string{"array", "number"}, "array"},
 		"put":      {[]string{"map", "string", "scalar"}, "map"},
 		"delete":   {[]string{"map", "string"}, "map"},
+		"raycast":  {[]string{"actor", "number", "number", "number", "number"}, "actor"},
 	}
 	for _, operator := range operators {
 		id, _ := operator["id"].(string)

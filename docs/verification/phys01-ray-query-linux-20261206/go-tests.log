@@ -1,0 +1,8 @@
+=== RUN   TestExpressionOperatorsAreAvailableToNativeEditors
+--- PASS: TestExpressionOperatorsAreAvailableToNativeEditors (0.00s)
+=== RUN   TestExpressionsRaycastRequiresVersionAndBodyOrigin
+--- PASS: TestExpressionsRaycastRequiresVersionAndBodyOrigin (0.00s)
+=== RUN   TestVersionNineRaycastRunsThroughCompiledGoja
+--- PASS: TestVersionNineRaycastRunsThroughCompiledGoja (0.08s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.091s

@@ -537,6 +537,29 @@
       s.revision++;return enabled;
     }
 
+    raycast(source,direction,distance) {
+      const s=state(this),record=owned(this,source,false);
+      if(record.status!=='attached'||source.world!==this.raw||!this.raw.bodies.includes(source))fail('광선 원점은 월드에 등록된 활성 본체여야 합니다.');
+      if(!Array.isArray(direction)||direction.length!==3||direction.some(value=>!Number.isFinite(value))||!Number.isFinite(distance)||distance<.05||distance>64)fail('광선 방향·거리는 유한한 XYZ와 0.05~64 범위여야 합니다.');
+      if(source.collisionFilterGroup!==record.metadata.spec.collisionGroup||source.collisionFilterMask!==record.expectedCollisionMask)fail('광선 원점의 충돌 필터가 제작값과 다릅니다.');
+      const length=Math.hypot(...direction);
+      if(!Number.isFinite(length)||length<1e-9)fail('광선 방향 벡터가 0입니다.');
+      if(source.collisionFilterMask===0)return null;
+      const from=source.position.clone(),to=from.clone(),scale=distance/length;
+      to.x+=direction[0]*scale;to.y+=direction[1]*scale;to.z+=direction[2]*scale;
+      const ray=new this.C.Ray(from,to),options={mode:this.C.Ray.ALL,skipBackfaces:true,collisionFilterGroup:source.collisionFilterGroup,collisionFilterMask:source.collisionFilterMask};
+      let closest=null;
+      // Cannon's normal raycast path asks the world's broadphase to sort and
+      // refresh live AABBs. Query a private candidate list so expressions do
+      // not change any simulation state merely by observing it.
+      const queryWorld={broadphase:{aabbQuery:(_world,_bounds,bodies)=>{for(const body of this.raw.bodies)bodies.push(body);return bodies;}}};
+      ray.intersectWorld(queryWorld,{...options,callback:result=>{
+        if(!result?.body||result.body===source||!Number.isFinite(result.distance)||result.distance<0||result.distance>distance)return;
+        if(!closest||result.distance<closest.distance)closest={body:result.body,distance:result.distance,point:result.hitPointWorld.toArray(),normal:result.hitNormalWorld.toArray()};
+      }});
+      return closest;
+    }
+
     reset(body, center) {
       const s=state(this);owned(this,body);xyz(center);
       body.position.set(center.x,center.y,center.z);

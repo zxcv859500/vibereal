@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const checkpointInputs=new WeakMap();
-  function create(scene,perform,projectFunctions=[],readProperty,transforms={},lifecycle=null,programs,checkpointToken) {
+  function create(scene,perform,projectFunctions=[],readProperty,transforms={},lifecycle=null,programs,checkpointToken,queryPhysics) {
     const schema=globalThis.VibeComponents, logic=schema.lowerStateMachines(scene.logic || {version:1,variables:[],rules:[]});
     const programMode=programs!==undefined, catalog=new Map((programs||[]).map(p=>{const value=JSON.parse(JSON.stringify(p));function freeze(v){if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}}freeze(value);return [value.id,value];}));
     let instances=new Map(), eventSequence=0, behaviorRevision=0;
@@ -178,7 +178,22 @@
         }catch(error){throw new Error('속성 '+node.property+' 대상 '+(id||JSON.stringify(node.target))+': '+error.message);}
       }
       else if(node.kind==='operation'){
-        const args=node.args,first=evaluate(args[0],event,frame);
+        const args=node.args;
+        if(node.op==='raycast'){
+          // Public authoring gates this operation on version 9; validated
+          // project behavior is lowered to runtime dialect 7 before execution.
+          if(version(frame)<7)throw new Error('광선 질의에는 행동 형식 9가 필요합니다.');
+          if(!Array.isArray(args)||args.length!==5||typeof queryPhysics!=='function')throw new Error('광선 질의 실행기가 없습니다.');
+          const origin=actorValue(args[0],event,frame,false,false,['body']);
+          const direction=args.slice(1,4).map(value=>evaluate(value,event,frame)),distance=evaluate(args[4],event,frame);
+          if(direction.some(value=>typeof value!=='number'||!Number.isFinite(value))||typeof distance!=='number'||!Number.isFinite(distance)||distance<.05||distance>64)throw new Error('광선 방향·거리는 유한한 숫자와 0.05~64 범위여야 합니다.');
+          if(Math.hypot(...direction)<1e-9)throw new Error('광선 방향 벡터가 0입니다.');
+          result=queryPhysics(origin.id,direction,distance);
+          if(result!==null&&(lifecycle?(!result||typeof result!=='object'):typeof result!=='string'))throw new Error('광선 질의 결과는 액터 또는 null이어야 합니다.');
+          if(lifecycle)return actorReference(result);
+          return result;
+        }
+        const first=evaluate(args[0],event,frame);
         if(node.op==='and'&&!first)return false;
         if(node.op==='or'&&first)return true;
         const second=args.length>1?evaluate(args[1],event,frame):undefined;
@@ -1145,7 +1160,7 @@
     return globalThis.VibeCheckpointCodec.transaction(options.budget,()=>{
       const data=globalThis.VibeCheckpointCodec.decode(options.checkpoint,{budget:options.budget}),token=Object.freeze(Object.create(null));
       checkpointInputs.set(token,{data,options});
-      try {const scene={...options.scene};delete scene.visit;delete scene.gameState;return create(scene,options.perform,options.projectFunctions||[],options.readProperty,options.transforms||{},options.lifecycle,options.programs,token);}
+      try {const scene={...options.scene};delete scene.visit;delete scene.gameState;return create(scene,options.perform,options.projectFunctions||[],options.readProperty,options.transforms||{},options.lifecycle,options.programs,token,options.queryPhysics);}
       finally {checkpointInputs.delete(token);}
     });
   }

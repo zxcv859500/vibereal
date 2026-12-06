@@ -1,6 +1,6 @@
 # Vibereal Studio 향후 구현 로드맵
 
-> **2026-12-06 · PHYS-01 충돌 그룹·마스크 Linux 구현:** 현재 개발본 collider에 선택적 signed 32비트 그룹·마스크를 추가했다. 실제 Cannon 접촉과 범용 trigger/contact 이벤트는 A.group∩B.mask 및 B.group∩A.mask가 모두 있을 때만 발생한다. 행동 토글은 원래 authored mask를 복구하며 저장·복원 검증과 본체 필터 권한검사를 포함한다. Node 60/60·Goja/Go 표적 6/6 및 구문/diff 검사가 통과했다. [코드·기획 리뷰, 실패 수정, 명령·로그·해시, 플랫폼 제한](verification/phys01-collision-filters-linux-20261206/summary.json). PHYS-01 잔여는 광선/형상 질의와 macOS/Windows 네이티브 인수다.
+> **2026-12-06 · PHYS-01 충돌 필터·광선 질의 Linux 구현:** collider의 signed 32비트 group/mask 필터와 행동 9 `raycast(actor,dirX,dirY,dirZ,distance)`를 현재 Linux 개발본에 연결했다. 광선은 원본을 건너뛰고 양방향으로 허용된 가장 가까운 본체를 반환하며 Cannon broadphase/월드 상태를 변경하지 않는다. Node 51/51, 실제 Go 컴파일 산출물을 사용한 Goja 실행과 Go 타입 검증이 통과했다. [명령·로그·해시·제한](verification/phys01-ray-query-linux-20261206/summary.json), [필터 근거](verification/phys01-collision-filters-linux-20261206/summary.json). 일반 형상 overlap 질의와 macOS/Windows 네이티브 폼·GPU·실기기 인수는 남아 있다.
 
 > **2026-12-06 · WORLD-01 방문·저장 정책 Linux 마감:** 방문 간에는 registry/generation·삭제/활성·적용 변환·행동 변수/once·camera·collection/countdown을 보존하고, 동적 물리 운동은 레벨 초기 상태로 reset한다. 레벨 이탈은 wait/task/tween을 취소하고 적용된 변환만 남긴다. 활성 world save는 physics·behavior·UI checkpoint를 fresh host에서 복원하며, portal 취소 흐름은 재개하지 않는다. Node 87/87과 실제 host A→B→A·save-process resume 3개, Goja simulation/physics/UI checkpoint 3개가 통과했다. [근거·로그·해시·OS 선행조건](verification/world01-visit-policy-linux-20261206/summary.json). 전체 WORLD-01은 macOS·Windows native GUI/GPU 및 packaged exit/relaunch acceptance가 남아 있다. HTML persistent save는 별도 미지원이다.
 
@@ -439,11 +439,11 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 
 ## 물리와 캐릭터 이동
 
-현재 120Hz 고정 간격 강체 계산과 약 30Hz의 플레이 상태 전달이 있다. 물리 솔버는 Cannon.js를 사용한다. 1.7에는 상자/구 감지 영역과 컨트롤러 관련 접촉 이벤트가 추가됐다. 최신 Linux 개발본은 일반 액터 쌍에 실제 콜라이더 부피 겹침·접촉 시작/종료와 양방향 collision group/mask 필터를 연결했다. 필터는 Cannon 접촉과 범용 trigger 감지에 적용하며 컨트롤러 감지는 중심점 기준을 유지한다. 광선/형상 질의는 아직 행동에 연결되지 않았다. 제작 가능한 강체는 정적·동적이며, 1.12는 현재 본체의 월드 선형/각속도와 속력을 읽는다. 키네마틱 강체와 힘·충격량·속도 쓰기 API는 없다. 현재 위치·회전 변경만으로 공 던지기나 안정적인 이동 발판을 완성한 것으로 보지 않는다. 새 솔버를 직접 만드는 것으로 방향을 확정하지 않고, 필요한 기능과 프로파일링 결과로 유지·교체·네이티브 연동을 판단한다.
+현재 120Hz 고정 간격 강체 계산과 약 30Hz의 플레이 상태 전달이 있다. 물리 솔버는 Cannon.js를 사용한다. Linux 개발본은 일반 액터 쌍에 실제 콜라이더 부피 겹침·접촉 시작/종료와 양방향 collision group/mask 필터를 연결했고, 행동 9의 `raycast(actor,dirX,dirY,dirZ,distance)`는 상호 허용된 가장 가까운 액터를 조회한다. 광선은 원본 본체를 무시하며 월드 상태를 바꾸지 않는다. 컨트롤러 감지는 기존 중심점 기준을 유지한다. 일반 형상 overlap 수식은 아직 없다. 제작 가능한 강체는 정적·동적이며, 1.12는 현재 본체의 월드 선형/각속도와 속력을 읽는다. 키네마틱 강체와 힘·충격량·속도 쓰기 API는 없다. 현재 위치·회전 변경만으로 공 던지기나 안정적인 이동 발판을 완성한 것으로 보지 않는다. 새 솔버를 직접 만드는 것으로 방향을 확정하지 않고, 필요한 기능과 프로파일링 결과로 유지·교체·네이티브 연동을 판단한다.
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| PHYS-01 | 확장 · P1 | 트리거·충돌 레이어·필터·접촉 이벤트·광선/형상 질의 | 일반 물체 쌍의 겹침·접촉, 양방향 그룹/마스크 필터를 행동 시스템에 연결하고 중복·종료 이벤트를 정의한다. 컨트롤러 중심점 감지와 범용 부피 겹침의 차이를 명시한다. Linux 개발본은 volume trigger와 필터까지 완료; 광선/형상 질의 및 macOS/Windows GUI·실기기 인수 대기. | 진행 중 |
+| PHYS-01 | 확장 · P1 | 트리거·충돌 레이어·필터·접촉 이벤트·광선/형상 질의 | 일반 물체 쌍의 겹침·접촉, 양방향 그룹/마스크 필터와 광선 질의를 행동 시스템에 연결하고 중복·종료 이벤트를 정의한다. 컨트롤러 중심점 감지와 범용 부피 겹침의 차이를 명시한다. Linux 개발본은 volume trigger·필터·가장 가까운 광선 질의까지 연결; 일반 형상 overlap 수식과 macOS/Windows GUI·GPU/실기기 인수 대기. | 진행 중 |
 | PHYS-02 | 확장 · P1 | 캡슐·복합·정적 메시 충돌체, 키네마틱 강체, 충돌체·감지 영역 편집·미리보기 | 표시 없는 엔티티도 영역의 중심·크기·부모 변환을 볼 수 있고 실제 감지·충돌 결과와 일치한다. 정적·동적·키네마틱의 역할과 지원하지 않는 메시 조합을 명시한다. | 대기 |
 | PHYS-03 | 확장 · P1 | 캐릭터 컨트롤러, 경사·계단·이동 발판·고속 충돌·보간, 현재 속도 조회 및 힘·충격량·선형/각속도 행동 | 여러 프레임 속도에서 점프·착지·발판 탑승·공 던지기가 안정적으로 동작하고 통과·떨림을 검사한다. 위치 변경과 물리 힘의 차이, 조회 좌표계·본체 중심 기준, 재시작·레벨 전환 때의 속도 정책을 설명한다. | 진행 중 |
 | PHYS-04 | 신규 · P2 | 관절·제약·래그돌과 물리 디버그 표시 | 경첩·진자·연결 물체를 편집하고 관절 한계·수면 상태·접촉을 확인한다. | 대기 |
@@ -1050,7 +1050,7 @@ CORE-02~05와 RUN-03의 데이터 기반 행동을 일부 구현했다. [컴포�
 | CORE-02, EDIT-02 | 일반 엔티티, 네 내장 컴포넌트, UI·AI 공용 카탈로그, 사용자 정의 record 데이터 타입, prefab 저장 경로와 Mac/Windows 작성 source | 기존 8종 액터·3개 모드의 완전한 일반화, 계층 아웃라이너, JSON 기반 사용자 타입 편집기를 필드별 작성 폼으로 개선, native 빌드·GUI 인수 |
 | CORE-03~05 | 시작·진입/이탈·E키·접촉·타이머·값 변경·신호 이벤트, AND 조건, 순서 있는 행동과 once, 타입 변수·문자열 상태. 1.9에서 수식·이벤트 전달, 1.10에서 동적 행동 값·레벨 함수, 1.11에서 프로젝트 공용 함수, 1.12에서 현재 액터 속성 조회, 1.13에서 대기·이름 작업·변환 보간 추가 | 프리팹 행동 공유·복합 상태 표현 확장, QA-01의 실기기 검증 |
 | WORLD-01, PROJECT-02 | 형식 5 저장·검증·재열기, 게임 변수의 레벨 간 전달, actor registry·적용 변환·문 표시/충돌·수집·행동 상태의 재방문 유지. 물리 운동 reset, 작업 취소, active-world save/restore 정책을 Linux에서 검증 | macOS·Windows native GUI/GPU·패키지 종료/재실행 인수, HTML persistent save(별도 미지원) |
-| PHYS-01, INPUT-01 | 상자/구 감지 영역, 일반 물체 쌍의 부피 트리거·접촉 이벤트와 양방향 group/mask 필터, 컨트롤러 중심점 감지, 고정 E키 상호작용 | 광선/형상 질의, 입력 액션·키 재지정, macOS/Windows PHYS-01 GUI/실기기 인수 |
+| PHYS-01, INPUT-01 | 상자/구 감지 영역, 일반 물체 쌍의 부피 트리거·접촉 이벤트, 양방향 group/mask 필터와 Linux 행동 9 광선 질의, 컨트롤러 중심점 감지, 고정 E키 상호작용 | 일반 형상 overlap 질의, 입력 액션·키 재지정, macOS/Windows PHYS-01 GUI/실기기 인수 |
 | RUN-03, DEBUG-01 | 틱당 2,048 처리 예산, 세션 전체의 빠른 레벨 전환 제한, 오류 시 플레이 중단·제작 원본 보존, 읽기 전용 실행 변수 창 | 제작자용 이벤트·조건 추적, 실행 중단점, 확장 코드 도입 시 권한·할당 제한·격리 설계 |
 | AI, DOC | 변환·컴포넌트·행동 변경안 스키마, 내장 한국어 명령, [열쇠와 문 예제](../examples/Key-and-Door.vibereal.json), 형식 5 계약·사용 설명서·앱 도움말 | 실제 AI 제공자 요청 검증, 완성 게임까지의 튜토리얼, 다단계 제작·자동 플레이 검사 |
 

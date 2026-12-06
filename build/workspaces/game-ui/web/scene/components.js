@@ -188,7 +188,8 @@
   const operators={
     add:['number','number'],subtract:['number','number'],multiply:['number','number'],divide:['number','number'],modulo:['number','number'],min:['number','number'],max:['number','number'],
     negate:['number'],abs:['number'],clamp:['number','number','number'],not:['boolean'],and:['boolean','boolean'],or:['boolean','boolean'],
-    eq:['scalar','same'],ne:['scalar','same'],lt:['number','number'],lte:['number','number'],gt:['number','number'],gte:['number','number'],concat:['string','string']
+    eq:['scalar','same'],ne:['scalar','same'],lt:['number','number'],lte:['number','number'],gt:['number','number'],gte:['number','number'],concat:['string','string'],
+    raycast:['actor','number','number','number','number']
   };
   function scalar(v) {
     const type=typeof v;
@@ -343,6 +344,21 @@
       }
       if(node.kind==='operation'){
         keys(node,'kind op args');
+        if(node.op==='raycast'){
+          if(version<9&&!(runtime&&version===7))throw new Error('광선 질의에는 행동 형식 9가 필요합니다.');
+          if(!Array.isArray(node.args)||node.args.length!==5)throw new Error('광선 질의에는 원점 액터, 방향 XYZ, 거리 값이 필요합니다.');
+          const origin=node.args[0],originType=visit(origin,depth+1);
+          if(originType!=='actor'||origin===null||origin?.kind==='literal'&&origin.value===null)throw new Error('광선 질의 원점에는 살아 있는 물리 본체 액터가 필요합니다.');
+          if(origin?.kind==='actor'){
+            const known=actors.get(origin.actor);if(!capabilities(known).has('body'))throw new Error('광선 질의 원점에는 물리 본체가 필요합니다.');
+          }else if(origin?.kind==='event'&&origin.field==='actor'){
+            const known=actors.get(event?.source);if(!capabilities(known).has('body'))throw new Error('광선 질의 원점에는 물리 본체가 필요합니다.');
+          }else if(origin?.kind==='parameter'){
+            if(!parameterCapabilities(parameters.get(origin.parameter)).has('body'))throw new Error('광선 질의 actor 인자에는 물리 본체 요구가 필요합니다.');
+          }
+          for(const argument of node.args.slice(1))if(visit(argument,depth+1)!=='number')throw new Error('광선 방향 XYZ와 거리는 숫자여야 합니다.');
+          return 'actor';
+        }
         if(node.op==='length'){
           if(version<8&&!(runtime&&version===7))throw new Error('collection 길이 조회에는 행동 형식 8이 필요합니다.');
           if(!Array.isArray(node.args)||node.args.length!==1)throw new Error('collection 길이 조회에는 array/map 수식 하나가 필요합니다.');

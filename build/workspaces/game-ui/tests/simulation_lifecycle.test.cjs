@@ -152,6 +152,21 @@ test('collision behavior toggles preserve authored masks and checkpoint state',(
   world.dispose();
 });
 
+test('version nine raycast expressions return the closest reciprocal-filter actor reference',()=>{
+  const body=(group,mask)=>({...collider(),offset:[0,0,0],collisionGroup:group,collisionMask:mask});
+  const source=entity('source',{collider:body(2,4)},-5,3,0);
+  const excluded=entity('excluded',{collider:body(8,2)},-1,3,0);
+  const allowed=entity('allowed',{collider:body(4,2)},2,3,0);
+  const farther=entity('farther',{collider:body(4,2)},5,3,0);
+  const behavior=logic([def('hit','actor',null)],[rule('scan',[
+    {type:'set',variable:'level:hit',value:{kind:'operation',op:'raycast',args:[actor('source'),1,0,0,12]}}
+  ])]);
+  behavior.version=9;behavior.stateMachines=[];
+  const s=scene([source,excluded,allowed,farther],behavior),{runtime:r,world}=start(s);
+  assert.deepEqual(r.snapshot().logic.variables['level:hit'],r.reference('allowed'));
+  world.dispose();
+});
+
 test('affine parent activation replaces static collider safely after movement while inactive',()=>{
   const parent=entity('parent'),child=entity('child',{collider:collider()});
   const behavior=logic([def('root','actor',null)],[rule('build',[

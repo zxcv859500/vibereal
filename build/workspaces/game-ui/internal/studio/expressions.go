@@ -41,6 +41,7 @@ var expressionOperators = []expressionOperator{
 	{"gt", "초과", []string{"number", "number"}, "boolean"},
 	{"gte", "이상", []string{"number", "number"}, "boolean"},
 	{"concat", "문자열 연결", []string{"string", "string"}, "string"},
+	{"raycast", "물리 광선 질의", []string{"actor", "number", "number", "number", "number"}, "actor"},
 }
 
 type expressionContext struct {
@@ -266,6 +267,34 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 			}
 			return expressionType{Kind: property.Type}, nil
 		case "operation":
+			if node.Op == "raycast" {
+				if c.Version < 9 {
+					return expressionType{}, errors.New("광선 질의에는 행동 형식 9가 필요합니다.")
+				}
+				if len(node.Args) != 5 {
+					return expressionType{}, errors.New("광선 질의에는 원점 액터, 방향 XYZ, 거리 값이 필요합니다.")
+				}
+				origin, err := walk(node.Args[0], depth+1)
+				if err != nil {
+					return expressionType{}, err
+				}
+				if origin.Kind != "actor" || bytes.Equal(bytes.TrimSpace(origin.Literal), []byte("null")) {
+					return expressionType{}, errors.New("광선 질의 원점에는 살아 있는 물리 본체 액터가 필요합니다.")
+				}
+				if !origin.Capabilities["body"] && !origin.UnknownCapabilities {
+					return expressionType{}, errors.New("광선 질의 원점에는 물리 본체가 필요합니다.")
+				}
+				for _, argument := range node.Args[1:] {
+					typ, err := walk(argument, depth+1)
+					if err != nil {
+						return expressionType{}, err
+					}
+					if typ.Kind != "number" {
+						return expressionType{}, errors.New("광선 방향 XYZ와 거리는 숫자여야 합니다.")
+					}
+				}
+				return expressionType{Kind: "actor", UnknownCapabilities: true}, nil
+			}
 			if node.Op == "length" {
 				if c.Version < 8 {
 					return expressionType{}, errors.New("collection 길이 조회에는 행동 형식 8이 필요합니다.")

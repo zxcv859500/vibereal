@@ -59,6 +59,25 @@ test('authored collision groups require reciprocal masks and survive behavior to
   w.dispose();
 });
 
+test('ray queries return the closest reciprocal-filter hit without mutating world state',()=>{
+  const w=new World({gravity:0});
+  const source=w.add({...spec,kind:'static',collisionGroup:2,collisionMask:4},at(-4,3),half);
+  const excluded=w.add({...spec,kind:'static',collisionGroup:8,collisionMask:2},at(-1,3),half);
+  const allowed=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(2,3),half);
+  const farther=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(5,3),half);
+  const before=capture(w,[source,excluded,allowed,farther]);
+  const prepared=w.prepare({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(-2,3),half);
+  const hit=w.raycast(source,[5,0,0],10);
+  assert.equal(hit.body,allowed);assert.ok(hit.distance>0&&hit.distance<10);assert.equal(hit.point.length,3);assert.equal(hit.normal.length,3);
+  unchanged(w,before);w.discard(prepared);
+  w.setCollisionEnabled(source,false);assert.equal(w.raycast(source,[1,0,0],10),null);
+  w.setCollisionEnabled(source,true);w.detach(allowed);assert.equal(w.raycast(source,[1,0,0],10).body,farther);
+  w.attach(allowed);assert.throws(()=>w.raycast(source,[0,0,0],10),/방향 벡터/);
+  assert.throws(()=>w.raycast(source,[1,0,0],.01),/0.05~64/);
+  assert.throws(()=>w.raycast(source,[1,0,0],65),/0.05~64/);
+  w.dispose();
+});
+
 test('detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute',()=>{
   const w=new World({gravity:0}),body=w.add(spec,at(),half);
   body.velocity.set(2,0,0);body.angularVelocity.set(0,.1,0);body.force.set(.5,0,0);

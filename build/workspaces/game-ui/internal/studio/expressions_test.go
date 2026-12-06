@@ -108,6 +108,33 @@ func TestExpressionsTypedValuesAndEventContext(t *testing.T) {
 	}
 }
 
+func TestExpressionsRaycastRequiresVersionAndBodyOrigin(t *testing.T) {
+	scene := behaviorScene(t)
+	ctx := expressionContext{Version: 9, Objects: map[string]Object{"player": scene.Objects[0], "key": scene.Objects[1]}}
+	valid := json.RawMessage(`{"kind":"operation","op":"raycast","args":[{"kind":"actor","actor":"player"},1,0,0,12]}`)
+	got, err := ctx.infer(valid)
+	if err != nil || got.Kind != "actor" || !got.UnknownCapabilities {
+		t.Fatalf("raycast result: type=%+v error=%v", got, err)
+	}
+	for _, bad := range []string{
+		`{"kind":"operation","op":"raycast","args":[{"kind":"actor","actor":"player"},1,0,0]}`,
+		`{"kind":"operation","op":"raycast","args":[{"kind":"actor","actor":"player"},1,0,0,"far"]}`,
+		`{"kind":"operation","op":"raycast","args":[null,1,0,0,12]}`,
+	} {
+		if _, err := ctx.infer(json.RawMessage(bad)); err == nil {
+			t.Fatalf("invalid raycast accepted: %s", bad)
+		}
+	}
+	withoutBody := json.RawMessage(`{"kind":"operation","op":"raycast","args":[{"kind":"actor","actor":"key"},1,0,0,12]}`)
+	if _, err := ctx.infer(withoutBody); err == nil {
+		t.Fatal("raycast origin without a physics body accepted")
+	}
+	ctx.Version = 8
+	if _, err := ctx.infer(valid); err == nil {
+		t.Fatal("raycast accepted before behavior version 9")
+	}
+}
+
 func TestExpressionsStrictShapesAndBudgets(t *testing.T) {
 	for _, value := range []string{
 		`null`, `[]`, `{}`, `{"kind":"literal","value":null}`, `{"kind":"literal","value":1,"value":2}`,

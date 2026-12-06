@@ -161,3 +161,58 @@ func TestVersionNineStateMachineRunsThroughCompiledGoja(t *testing.T) {
 		}
 	}
 }
+
+func TestVersionNineRaycastRunsThroughCompiledGoja(t *testing.T) {
+	project := authoringProject()
+	project.Version = 13
+	scene := &project.Levels[0].Scene
+	scene.Version = 12
+	scene.Rules = &Rules{Mode: "custom", Seconds: 60}
+	collider := func(group, mask float64) *Components {
+		return &Components{Collider: &ColliderComponent{
+			Kind: "static", Shape: "box", Mass: 1, Friction: .5, Bounce: 0,
+			Size: Vector3{1, 1, 1}, Offset: Vector3{0, 0, 0},
+			CollisionGroup: &group, CollisionMask: &mask,
+		}}
+	}
+	scene.Objects = []Object{
+		{ID: "source", Name: "Source", Type: "entity", X: -5, Y: 3, Scale: 1, Components: collider(2, 4)},
+		{ID: "excluded", Name: "Excluded", Type: "entity", X: -1, Y: 3, Scale: 1, Components: collider(8, 2)},
+		{ID: "allowed", Name: "Allowed", Type: "entity", X: 2, Y: 3, Scale: 1, Components: collider(4, 2)},
+		{ID: "farther", Name: "Farther", Type: "entity", X: 5, Y: 3, Scale: 1, Components: collider(4, 2)},
+	}
+	scene.Logic = &GameplayLogic{
+		Version: 9, Signals: []LogicSignal{}, Functions: []LogicFunction{}, StateMachines: []LogicStateMachine{},
+		Variables: []LogicVariable{{ID: "hit", Name: "Hit", Scope: "level", Type: "actor", Initial: json.RawMessage(`null`)}},
+		Rules: []LogicRule{{ID: "scan", Name: "Scan", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{}, Actions: []LogicAction{{
+			Type: "set", Variable: "level:hit", Value: json.RawMessage(`{"kind":"operation","op":"raycast","args":[{"kind":"actor","actor":"source"},1,0,0,12]}`),
+		}}}},
+	}
+	raw := contentProjectBytes(t, project)
+	compiled, err := compileSavegameRuntime(raw, "a")
+	if err != nil {
+		t.Fatal("compile raycast project:", err)
+	}
+	sceneJSON, err := json.Marshal(compiled.Compiled.Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	visit, err := seedRuntimeVisit(sceneJSON, json.RawMessage("[]"), "raycast_goja", "a", compiled.Compiled)
+	if err != nil {
+		t.Fatal("seed raycast visit:", err)
+	}
+	input, err := json.Marshal(fields{"scene": compiled.Compiled.Scene, "behavior": compiled.Compiled.Behavior, "prototypes": compiled.Compiled.Prototypes, "config": visit.config})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm := savegameWorldVM(t, string(input), true)
+	defer savegameWorldRun(t, vm, "world.dispose()")
+	encoded := savegameWorldRun(t, vm, `JSON.stringify(world.snapshot().logic.variables["level:hit"])`).String()
+	var hit map[string]any
+	if err := json.Unmarshal([]byte(encoded), &hit); err != nil {
+		t.Fatal("decode raycast result:", err)
+	}
+	if hit["actorId"] != "allowed" {
+		t.Fatalf("raycast selected %#v, want closest allowed actor", hit)
+	}
+}

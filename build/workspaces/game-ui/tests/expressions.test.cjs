@@ -57,7 +57,7 @@ test('enum comparisons reject invalid direct constants but allow dynamic strings
   }
 });
 
-test('all 20 operations use typed finite values and codepoint strings',()=>{
+test('scalar operations use typed finite values and codepoint strings',()=>{
   const cases=[['add',[3,2],5],['subtract',[3,2],1],['multiply',[3,2],6],['divide',[3,2],1.5],['modulo',[-7,3],-1],
     ['min',[3,2],2],['max',[3,2],3],['negate',[-3],3],['abs',[-3],3],['clamp',[9,2,4],4],
     ['not',[false],true],['and',[true,false],false],['or',[false,true],true],['eq',['a','a'],true],['ne',[true,false],true],
@@ -66,6 +66,21 @@ test('all 20 operations use typed finite values and codepoint strings',()=>{
     const result=values(scene([variable('x',typeof expected,initial)],[rule(name,{type:'start'},[set('x',op(name,...args))])]))['level:x'];
     assert.equal(result,expected,name);
   }
+});
+
+test('raycast authoring is gated to behavior nine and requires a physical actor origin',()=>{
+  const expression=op('raycast',{kind:'actor',actor:'hero'},1,0,0,12);
+  const source=scene([variable('hit','actor',null)],[rule('scan',{type:'start'},[set('hit',expression)])]);
+  source.version=13;source.logic.version=9;source.logic.functions=[];source.logic.stateMachines=[];
+  const validateSource=value=>VibeEngine.validate(value,[],{projectVersion:13,prefabs:[]});
+  assert.doesNotThrow(()=>validateSource(source));
+  const old=structuredClone(source);old.logic.version=8;delete old.logic.stateMachines;
+  assert.throws(()=>validateSource(old),/행동 형식 9/);
+  const withoutBody=structuredClone(source);withoutBody.objects.push({id:'marker',name:'표식',type:'entity',x:2,y:0,z:0,scale:1,components:{}});
+  withoutBody.logic.rules[0].actions[0].value=op('raycast',{kind:'actor',actor:'marker'},1,0,0,12);
+  assert.throws(()=>validateSource(withoutBody),/물리 본체/);
+  const wrongCount=structuredClone(source);wrongCount.logic.rules[0].actions[0].value=op('raycast',{kind:'actor',actor:'hero'},1,0,0);
+  assert.throws(()=>validateSource(wrongCount),/원점 액터, 방향 XYZ, 거리/);
 });
 
 test('change old/new and signal payload capture enqueue time while variable refs stay live',()=>{
