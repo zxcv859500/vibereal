@@ -1,0 +1,41 @@
+{
+  "milestone": "PROJECT-02 current and unsupported format boundaries",
+  "checked_at_utc": "2026-12-06",
+  "checkout_head_before_commit": "f4a665b7f9bf500f5052b52451ec0075642ca1e2",
+  "product_root": "build/workspaces/game-ui",
+  "source": {
+    "path": "internal/studio/project_format_boundary_test.go",
+    "sha256": "31260a0e4a7eb6ec85960c37dac5a763ea7801cfee5dd2b3fa7580ca2e76ab29"
+  },
+  "coverage": {
+    "accepted_current_project_format": 17,
+    "legacy_project_roundtrip_formats": "1-13",
+    "reserved_file_envelope_formats_rejected_as_core_projects": [14, 15, 16],
+    "unsupported_versions_rejected": [0, 18, 100],
+    "policy": "Unknown future core formats are rejected until an explicit migration and compatibility contract is added."
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^(TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestGameSaveProjectLegacyAndEnvelopeRoundTrips|TestProjectEnvelopeVersionsAreReservedFromCoreProjects)$' -count=1",
+      "result": "PASS",
+      "duration_seconds": 0.032,
+      "log": "go-normal.log",
+      "log_sha256": "43a0f681e7ced395ff8499188ee7037c27d947f3f701741425af2165937034bd"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^(TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats|TestGameSaveProjectLegacyAndEnvelopeRoundTrips|TestProjectEnvelopeVersionsAreReservedFromCoreProjects)$' -count=1",
+      "result": "PASS",
+      "duration_seconds": 1.244,
+      "log": "go-race.log",
+      "log_sha256": "c57509a62e3226e9655f2423fc7c272b67937b11caa4e489b5bd66b4cf9c7c7b"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limits": [
+    "This Linux milestone verifies model parsing, serialization, and legacy round trips; it does not claim native Mac or Windows app import/export acceptance.",
+    "A future core format requires a deliberate migration and fixture set before acceptance."
+  ]
+}
