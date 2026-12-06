@@ -79,6 +79,7 @@ func (a *studio) routes() http.Handler {
 	a.hostEngine.Register(mux)
 	mux.HandleFunc("POST /api/runtime/job", a.jobRoute)
 	mux.HandleFunc("POST /api/playtest/run", a.playtestRunRoute)
+	mux.HandleFunc("POST /api/playtest/repair", a.playtestRepairRoute)
 	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, a.settings.public()) })
 	mux.HandleFunc("PUT /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		var c SettingsChange

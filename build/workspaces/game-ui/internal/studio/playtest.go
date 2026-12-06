@@ -129,8 +129,28 @@ type playtestAssertionResult struct {
 type playtestStepResult struct {
 	Step       int                       `json:"step"`
 	Name       string                    `json:"name"`
+	Keys       []string                  `json:"keys"`
+	Jump       bool                      `json:"jump"`
+	Interact   bool                      `json:"interact"`
+	Seconds    float64                   `json:"seconds"`
 	PlayTime   float64                   `json:"playTime"`
 	Assertions []playtestAssertionResult `json:"assertions"`
+}
+
+type playtestSourceLocation struct {
+	Path       string `json:"path"`
+	Kind       string `json:"kind"`
+	ID         string `json:"id"`
+	Name       string `json:"name,omitempty"`
+	ActionType string `json:"actionType,omitempty"`
+}
+
+type playtestDiagnostic struct {
+	Step      int                      `json:"step,omitempty"`
+	Phase     string                   `json:"phase"`
+	Message   string                   `json:"message"`
+	Assertion *playtestAssertionResult `json:"assertion,omitempty"`
+	Related   []playtestSourceLocation `json:"related"`
 }
 
 type playtestReport struct {
@@ -142,8 +162,52 @@ type playtestReport struct {
 	SourceSHA256 string               `json:"sourceSHA256"`
 	StartedAt    string               `json:"startedAt"`
 	FinishedAt   string               `json:"finishedAt"`
+	Plan         *playtestPlan        `json:"plan,omitempty"`
 	Steps        []playtestStepResult `json:"steps"`
+	Diagnostics  []playtestDiagnostic `json:"diagnostics"`
 	Error        string               `json:"error,omitempty"`
+}
+
+func (s *playtestSourceLocation) UnmarshalJSON(raw []byte) error {
+	type wire playtestSourceLocation
+	return decodeRequired(raw, (*wire)(s), "path", "kind", "id")
+}
+
+func (d *playtestDiagnostic) UnmarshalJSON(raw []byte) error {
+	type wire playtestDiagnostic
+	return decodeRequired(raw, (*wire)(d), "phase", "message", "related")
+}
+
+func (r *playtestAssertionResult) UnmarshalJSON(raw []byte) error {
+	type wire playtestAssertionResult
+	return decodeRequired(raw, (*wire)(r), "assertion", "passed", "actual")
+}
+
+func (s *playtestStepResult) UnmarshalJSON(raw []byte) error {
+	type wire playtestStepResult
+	return decodeRequired(raw, (*wire)(s), "step", "name", "keys", "jump", "interact", "seconds", "playTime", "assertions")
+}
+
+func (r *playtestReport) UnmarshalJSON(raw []byte) error {
+	fields, err := objectFields(raw)
+	if err != nil {
+		return err
+	}
+	type wire playtestReport
+	if err := decodeRequired(raw, (*wire)(r), "version", "id", "status", "summary", "levelId", "sourceSHA256", "startedAt", "finishedAt", "steps"); err != nil {
+		return err
+	}
+	if r.Version >= 2 {
+		for _, name := range []string{"plan", "diagnostics"} {
+			if value, ok := fields[name]; !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+				return fmt.Errorf("playtest report %q field is required", name)
+			}
+		}
+		if r.Plan == nil || r.Diagnostics == nil {
+			return errors.New("playtest report plan/diagnostics shape is invalid")
+		}
+	}
+	return nil
 }
 
 func playtestPlanSchema() schema {
@@ -458,6 +522,135 @@ func playtestCheck(assertion playtestAssertion, frame map[string]json.RawMessage
 	return playtestAssertionResult{Assertion: assertion, Passed: passed, Actual: append(json.RawMessage(nil), actual...)}, nil
 }
 
+func playtestRelatedSources(project GameProject, levelID string, assertion playtestAssertion) []playtestSourceLocation {
+	view, err := project.view(levelID)
+	if err != nil {
+		return []playtestSourceLocation{}
+	}
+	locations := []playtestSourceLocation{}
+	if view.Logic != nil {
+		var collectActions func([]LogicAction, string, string, string)
+		collectActions = func(actions []LogicAction, base, sourceID, sourceName string) {
+			for index, action := range actions {
+				path := fmt.Sprintf("%s/%d", base, index)
+				variableChange := assertion.Kind == "variable" && action.Variable == assertion.Target
+				actorChange := (assertion.Kind == "actorActive" || assertion.Kind == "actorExists") && playtestTargetReferencesActor(action.Target, assertion.Target)
+				if variableChange || actorChange {
+					locations = append(locations, playtestSourceLocation{Path: path, Kind: "action", ID: sourceID, Name: sourceName, ActionType: action.Type})
+				}
+				collectActions(action.Then, path+"/then", sourceID, sourceName)
+				collectActions(action.Else, path+"/else", sourceID, sourceName)
+				collectActions(action.Actions, path+"/actions", sourceID, sourceName)
+			}
+		}
+		for _, rule := range view.Logic.Rules {
+			collectActions(rule.Actions, "levels/"+levelID+"/scene/logic/rules/"+rule.ID+"/actions", rule.ID, rule.Name)
+		}
+		for _, function := range view.Logic.Functions {
+			collectActions(function.Actions, "levels/"+levelID+"/scene/logic/functions/"+function.ID+"/actions", function.ID, function.Name)
+		}
+		for _, function := range project.ProjectFunctions {
+			collectActions(function.Actions, "projectFunctions/"+function.ID+"/actions", function.ID, function.Name)
+		}
+	}
+	if assertion.Kind == "actorActive" || assertion.Kind == "actorExists" {
+		for _, object := range view.Objects {
+			if object.ID == assertion.Target {
+				locations = append(locations, playtestSourceLocation{Path: "levels/" + levelID + "/resolved/objects/" + object.ID, Kind: "actor", ID: object.ID, Name: object.Name})
+			}
+		}
+	}
+	if assertion.Kind == "statusMode" && view.Rules != nil {
+		locations = append(locations, playtestSourceLocation{Path: "levels/" + levelID + "/scene/rules", Kind: "mode", ID: view.Rules.Mode, Name: view.Rules.Mode})
+	}
+	slices.SortFunc(locations, func(a, b playtestSourceLocation) int { return strings.Compare(a.Path, b.Path) })
+	if len(locations) > 32 {
+		locations = locations[:32]
+	}
+	return locations
+}
+
+func playtestTargetReferencesActor(raw json.RawMessage, target string) bool {
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return false
+	}
+	var value any
+	if json.Unmarshal(raw, &value) != nil {
+		return false
+	}
+	switch typed := value.(type) {
+	case string:
+		return typed == target
+	case map[string]any:
+		if typed["kind"] == "actor" && typed["actor"] == target {
+			return true
+		}
+		if args, ok := typed["args"].([]any); ok {
+			for _, item := range args {
+				if playtestTargetReferencesActor(mustJSON(item), target) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func addPlaytestRuntimeDiagnostic(report *playtestReport, step int, phase string, err error) {
+	if err == nil {
+		return
+	}
+	message := boundedPlaytestError(err.Error())
+	report.Diagnostics = append(report.Diagnostics, playtestDiagnostic{Step: step, Phase: phase, Message: message, Related: []playtestSourceLocation{}})
+}
+
+func boundedPlaytestError(message string) string {
+	if len([]rune(message)) > 1000 {
+		message = string([]rune(message)[:1000]) + "…"
+	}
+	return message
+}
+
+func finishPlaytestError(report playtestReport, step int, phase string, err error, project GameProject, levelID string) (playtestReport, error) {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		report.Status = "cancelled"
+		report.Error = "요청이 취소되었거나 실행 제한 시간을 초과했습니다."
+	} else {
+		report.Status = "error"
+		report.Error = boundedPlaytestError(err.Error())
+	}
+	addPlaytestRuntimeDiagnostic(&report, step, phase, err)
+	if step > 0 && len(report.Diagnostics) > 0 {
+		diagnostic := &report.Diagnostics[len(report.Diagnostics)-1]
+		if diagnostic.Step == step && diagnostic.Phase == phase {
+			for _, assertion := range report.Plan.Assertions {
+				if assertion.Step == step {
+					diagnostic.Related = append(diagnostic.Related, playtestRelatedSources(project, levelID, assertion)...)
+				}
+			}
+			slices.SortFunc(diagnostic.Related, func(a, b playtestSourceLocation) int { return strings.Compare(a.Path, b.Path) })
+			if len(diagnostic.Related) > 32 {
+				diagnostic.Related = diagnostic.Related[:32]
+			}
+		}
+	}
+	report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
+	return report, err
+}
+
+func clonePlaytestPlan(plan playtestPlan) *playtestPlan {
+	copy := plan
+	copy.Steps = append([]playtestStep(nil), plan.Steps...)
+	for i := range copy.Steps {
+		copy.Steps[i].Keys = append([]string{}, plan.Steps[i].Keys...)
+	}
+	copy.Assertions = append([]playtestAssertion(nil), plan.Assertions...)
+	for i := range copy.Assertions {
+		copy.Assertions[i].Expected = append(json.RawMessage(nil), plan.Assertions[i].Expected...)
+	}
+	return &copy
+}
+
 func (a *studio) preparePlaytestProject(request playtestRequest) (GameProject, string, []byte, error) {
 	if (request.Project == nil) == (request.Scene == nil) {
 		return GameProject{}, "", nil, errors.New("project 또는 scene 하나가 필요합니다.")
@@ -498,21 +691,25 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 	if err := validatePlaytestPlan(plan, project, levelID); err != nil {
 		return playtestReport{}, err
 	}
+	started := time.Now().UTC()
+	report := playtestReport{Version: 2, ID: rand.Text(), Status: "running", Summary: plan.Summary, LevelID: levelID, StartedAt: started.Format(time.RFC3339Nano), Plan: clonePlaytestPlan(plan), Steps: []playtestStepResult{}, Diagnostics: []playtestDiagnostic{}}
+	digest := sha256.Sum256(mustJSON(project))
+	report.SourceSHA256 = hex.EncodeToString(digest[:])
 	compiled, err := project.compileRuntimeLevel(levelID)
 	if err != nil {
-		return playtestReport{}, err
+		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
 	}
 	sceneRaw, err := json.Marshal(compiled.Scene)
 	if err != nil {
-		return playtestReport{}, err
+		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
 	}
 	library, err := json.Marshal(nonNilProjectFunctions(compiled.Shared))
 	if err != nil {
-		return playtestReport{}, err
+		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
 	}
 	visit, err := seedRuntimeVisit(sceneRaw, library, "playtest", levelID, compiled)
 	if err != nil {
-		return playtestReport{}, err
+		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
 	}
 	lifecycle := fields{"config": json.RawMessage(visit.config), "prototypes": visit.prototypes}
 	if len(visit.behavior) > 0 {
@@ -520,35 +717,27 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 	}
 	contextRaw, err := json.Marshal(lifecycle)
 	if err != nil {
-		return playtestReport{}, err
+		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
 	}
 	id, err := a.hostEngine.StartLifecycle(visit.scene, []enginehost.Collider{}, library, enginehost.LifecycleOptions{Context: contextRaw, VisitEpoch: visit.epoch, ResourceRevision: 1})
 	if err != nil {
-		return playtestReport{}, err
+		return finishPlaytestError(report, 0, "startup", err, project, levelID)
 	}
 	defer a.hostEngine.Stop(id)
 	stream, err := a.hostEngine.Subscribe(id)
 	if err != nil {
-		return playtestReport{}, err
+		return finishPlaytestError(report, 0, "startup", err, project, levelID)
 	}
 	defer stream.Close()
-	started := time.Now().UTC()
-	report := playtestReport{Version: 1, ID: rand.Text(), Status: "running", Summary: plan.Summary, LevelID: levelID, StartedAt: started.Format(time.RFC3339Nano), Steps: []playtestStepResult{}}
-	digest := sha256.Sum256(mustJSON(project))
-	report.SourceSHA256 = hex.EncodeToString(digest[:])
 	packet, frame, err := nextPlaytestFrame(ctx, stream)
 	if err != nil {
-		report.Status, report.Error = "error", err.Error()
-		report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-		return report, err
+		return finishPlaytestError(report, 0, "startup", err, project, levelID)
 	}
 	basePlayTime := playtestFrameTime(frame)
 	sequence, jumps, interacts := int64(0), int64(0), int64(0)
 	for index, step := range plan.Steps {
 		if err := ctx.Err(); err != nil {
-			report.Status, report.Error = "cancelled", "요청이 취소되었습니다."
-			report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-			return report, err
+			return finishPlaytestError(report, index+1, "input", err, project, levelID)
 		}
 		sequence++
 		if step.Jump {
@@ -560,15 +749,11 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 		keys := append([]string(nil), step.Keys...)
 		slices.Sort(keys)
 		if err := a.hostEngine.Input(id, enginehost.Input{Seq: sequence, Keys: keys, Jump: jumps, Interact: interacts}); err != nil {
-			report.Status, report.Error = "error", err.Error()
-			report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-			return report, err
+			return finishPlaytestError(report, index+1, "input", err, project, levelID)
 		}
 		boundary, err := playtestBoundary(packet.Frame)
 		if err != nil {
-			report.Status, report.Error = "error", err.Error()
-			report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-			return report, err
+			return finishPlaytestError(report, index+1, "captureBoundary", err, project, levelID)
 		}
 		ackCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		ack, err := a.hostEngine.Capture(ackCtx, id, enginewire.CapturePurpose, boundary)
@@ -577,9 +762,7 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 			if err == nil {
 				err = errors.New("입력 순서가 엔진에서 확인되지 않았습니다.")
 			}
-			report.Status, report.Error = "error", err.Error()
-			report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-			return report, err
+			return finishPlaytestError(report, index+1, "captureBarrier", err, project, levelID)
 		}
 		target := basePlayTime + step.Seconds
 		baselineSeq := packet.Seq
@@ -592,21 +775,22 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 		}
 		waitCancel()
 		if err != nil {
-			report.Status, report.Error = "error", err.Error()
-			report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-			return report, err
+			return finishPlaytestError(report, index+1, "simulate", err, project, levelID)
 		}
 		basePlayTime = playtestFrameTime(frame)
-		result := playtestStepResult{Step: index + 1, Name: step.Name, PlayTime: basePlayTime, Assertions: []playtestAssertionResult{}}
+		result := playtestStepResult{Step: index + 1, Name: step.Name, Keys: append([]string{}, keys...), Jump: step.Jump, Interact: step.Interact, Seconds: step.Seconds, PlayTime: basePlayTime, Assertions: []playtestAssertionResult{}}
 		for _, assertion := range plan.Assertions {
 			if assertion.Step == index+1 {
 				outcome, checkErr := playtestCheck(assertion, frame)
 				if checkErr != nil {
-					report.Status, report.Error = "error", checkErr.Error()
-					report.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
-					return report, checkErr
+					return finishPlaytestError(report, index+1, "assertion", checkErr, project, levelID)
 				}
 				result.Assertions = append(result.Assertions, outcome)
+				if !outcome.Passed {
+					message := fmt.Sprintf("%s 검사 %q가 실패했습니다. 기대값 %s, 실제값 %s", assertion.Kind, assertion.Target, strings.TrimSpace(string(assertion.Expected)), strings.TrimSpace(string(outcome.Actual)))
+					copy := outcome
+					report.Diagnostics = append(report.Diagnostics, playtestDiagnostic{Step: index + 1, Phase: "assertion", Message: message, Assertion: &copy, Related: playtestRelatedSources(project, levelID, assertion)})
+				}
 			}
 		}
 		report.Steps = append(report.Steps, result)

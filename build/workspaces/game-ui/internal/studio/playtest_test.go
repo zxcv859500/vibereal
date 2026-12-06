@@ -1,10 +1,14 @@
 package studioapp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -117,6 +121,110 @@ func TestPlaytestRunsIsolatedHeadlessChildAndSavesReport(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join(app.dir, "playtests", report.ID+".json"))
 	if err != nil || len(raw) > playtestMaxReportLen || strings.Contains(string(raw), "적 본체") || !json.Valid(raw) {
 		t.Fatalf("report contains unexpected source data or invalid JSON: bytes=%d err=%v", len(raw), err)
+	}
+}
+
+func TestPlaytestRepairExplainsFailureAndRetestsSamePlan(t *testing.T) {
+	project, plan := playtestFixture()
+	project.Levels[0].Scene.Logic.Rules[1].Actions[0].Value = json.RawMessage(`false`)
+	if err := project.validate(); err != nil {
+		t.Fatal("failing fixture project invalid:", err)
+	}
+	app := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir()}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	failed, err := app.runPlaytest(context.Background(), project, project.ActiveLevelID, plan)
+	if err != nil || failed.Status != "failed" || failed.Version != 2 || failed.Plan == nil || len(failed.Diagnostics) != 1 {
+		t.Fatal("expected a replayable assertion failure:", failed, err)
+	}
+	if len(failed.Diagnostics[0].Related) != 1 || !strings.Contains(failed.Diagnostics[0].Related[0].Path, "/rules/mark-ready/actions/0") {
+		t.Fatal("failed variable assertion did not point to its authored action:", failed.Diagnostics)
+	}
+	if err := app.savePlaytestReport(failed); err != nil {
+		t.Fatal("save failing report:", err)
+	}
+	loaded, err := app.loadPlaytestReport(failed.ID)
+	if err != nil || validatePlaytestReportForRepair(loaded, project) != nil {
+		t.Fatal("saved failure was not safe to replay:", err)
+	}
+	view, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view.Logic.Rules[1].Actions[0].Value = json.RawMessage(`true`)
+	proposal := Plan{Scene: view, Summary: "준비 변수를 참으로 설정합니다."}
+	result, err := app.runPlaytestRepair(context.Background(), project, loaded, proposal)
+	if err != nil || result.Status != "verified" || result.Retest.Status != "passed" || result.SourceReportID != failed.ID {
+		t.Fatal("repair candidate did not pass the same plan:", result, err)
+	}
+	if !reflect.DeepEqual(*result.Retest.Plan, plan) {
+		t.Fatal("repair did not replay the original input/assertion plan:", result.Retest.Plan)
+	}
+	if err := app.savePlaytestReport(result.Retest); err != nil {
+		t.Fatal("save retest report:", err)
+	}
+	if err := app.savePlaytestRepairResult(result); err != nil {
+		t.Fatal("save repair proposal and diagnosis:", err)
+	}
+	if string(project.Levels[0].Scene.Logic.Rules[1].Actions[0].Value) != "false" {
+		t.Fatal("repair candidate modified the source project")
+	}
+}
+
+func TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate(t *testing.T) {
+	project, plan := playtestFixture()
+	project.Levels[0].Scene.Logic.Rules[1].Actions[0].Value = json.RawMessage(`false`)
+	failedApp := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir()}
+	t.Cleanup(func() { failedApp.hostEngine.Close() })
+	failed, err := failedApp.runPlaytest(context.Background(), project, project.ActiveLevelID, plan)
+	if err != nil || failed.Status != "failed" {
+		t.Fatal("setup failure was not reproduced:", failed, err)
+	}
+	if err := failedApp.savePlaytestReport(failed); err != nil {
+		t.Fatal(err)
+	}
+	view, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logic := cloneLogic(view.Logic)
+	logic.Rules[1].Actions[0].Value = json.RawMessage(`true`)
+	modelPatch := projectFunctionAIPatch(t, logic, project.ProjectFunctions)
+	calls := 0
+	app := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: failedApp.dir,
+		settings: &preferences{value: SavedSettings{Settings: Settings{Provider: "ollama", Model: "fixture", Endpoint: "http://127.0.0.1:11434", ContextScope: aiContextScopeCurrent}}},
+		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(request *http.Request) (*http.Response, error) {
+			calls++
+			var body struct {
+				Messages []Turn `json:"messages"`
+				Format   any    `json:"format"`
+			}
+			if request.URL.Path != "/api/chat" || json.NewDecoder(request.Body).Decode(&body) != nil || len(body.Messages) != 2 || body.Format == nil {
+				t.Fatal("repair did not use the structured Ollama scene-edit request")
+			}
+			if !strings.Contains(body.Messages[1].Content, "level:ready") || !strings.Contains(body.Messages[1].Content, "/rules/mark-ready/actions/0") {
+				t.Fatal("repair prompt omitted failed value and authored source location", body.Messages[1].Content)
+			}
+			return projectFunctionAIResponse(t, "ollama", modelPatch), nil
+		})}},
+	}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	requestBody, err := json.Marshal(playtestRepairRequest{Project: &project, ReportID: failed.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/playtest/repair", bytes.NewReader(requestBody))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.playtestRepairRoute(response, request)
+	if response.Code != http.StatusOK || calls != 1 {
+		t.Fatalf("repair endpoint failed: status=%d calls=%d body=%s", response.Code, calls, response.Body.String())
+	}
+	var result playtestRepairResult
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil || result.Status != "verified" || result.Retest.Status != "passed" || result.SourceReportID != failed.ID {
+		t.Fatalf("repair endpoint did not return a verified, reviewable candidate: %+v err=%v", result, err)
+	}
+	if string(project.Levels[0].Scene.Logic.Rules[1].Actions[0].Value) != "false" {
+		t.Fatal("repair endpoint modified the source project")
 	}
 }
 
