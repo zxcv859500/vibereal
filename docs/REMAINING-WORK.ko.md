@@ -548,7 +548,7 @@ Mac Universal 앱·Windows x64/ARM64 EXE 내보내기는 공식 1.13에 있다. 
 | BUILD-02 | P1 | 진행 중 | 이름·아이콘·출시 버전·빌드는 저장/폼/새 템플릿·내보내기를 연결하고 CPU 검사를 마쳤다. 실제 설정 조작·게임 창·OS 표시 인수와 창/품질/입력/저장 위치 설정, 선택적 설치/제거·편집기 파일 연결·사용자 데이터 보존이 남아 있다. 개발 QA의 엔진 버전 정보와 게임 출시 버전은 구분한다. |
 | BUILD-03 | P0 | 대기 | 실제 게시자 자격으로 Apple 공증·외부 배포 서명·Windows 게시자 서명, 깨끗한 기기 설치/실행 확인. |
 | BUILD-04 | P2 | 대기 | 게임/편집기 업데이트·패치·이전 버전 복구·스토어 연동과 세이브 보존. |
-| BUILD-05 | P1 | 진행 중 | 분리 개발 소스를 정식 소스에 통합하고 보존용 QA·후보와 구분. 검증한 빌드를 예제·공식 배포와 동기화해 마감. 최신 개발본의 실제 Go import, vendored JS/C++·글꼴 라이선스, Python/Node 도구와 남은 미고정 도구 버전을 [인벤토리](../build/workspaces/game-ui/docs/DEPENDENCIES.ko.md)에 기록했다. Playwright 1.65.2는 선택 브라우저 검사 의존성으로 고정했고 기본 Node 회귀 496개가 통과했다. Docker 직접 APK와 GitHub Linux Node 버전은 고정했으며 Alpine 전이 APK 의존성·LLVM-MinGW·SDK, 구현한 명령행 일괄 내보내기의 실제 Windows 셸·지원 기기 인수는 남아 있다. |
+| BUILD-05 | P1 | 진행 중 | 분리 개발 소스를 정식 소스에 통합하고 보존용 QA·후보와 구분. 검증한 빌드를 예제·공식 배포와 동기화해 마감. 최신 개발본의 실제 Go import, vendored JS/C++·글꼴 라이선스, Python/Node 도구와 남은 미고정 도구 버전을 [인벤토리](../build/workspaces/game-ui/docs/DEPENDENCIES.ko.md)에 기록했다. Playwright 1.65.2는 선택 브라우저 검사 의존성으로 고정했고 기본 Node 회귀 496개가 통과했다. Docker 직접 APK와 GitHub Linux Node 버전은 고정했으며 Alpine 전이 APK 의존성·LLVM-MinGW·SDK, 구현한 명령행 일괄 내보내기의 실제 Windows 셸·지원 기기 인수는 남아 있다. 2026-12-06 current-source Linux 검사에서는 표적 CLI 10개가 normal/race 및 vet를 통과했다. 전체 대상 패키지 검사는 내장 Mac ZIP에 현재 필수 `Contents/Resources/engine.json`이 없어 실패했다. [명령·해시·외부 선행조건](verification/build05-linux-cli-20261206/summary.json). 최신 Mac 템플릿 재생성은 Xcode/xcrun이, Windows GUI 앱의 실제 PowerShell·기기 인수는 Windows 환경이 필요하다. |
 
 ### 출시 설정의 남은 연결
 

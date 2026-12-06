@@ -1,0 +1,75 @@
+{
+  "task": "BUILD-05 current-source headless native export CLI verification",
+  "date": "2026-12-06",
+  "status": "in_progress",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/linux-p0-p1-progress",
+  "product_commit": "47365a1941c5aa02be5664bb07220f2a5935bafe",
+  "environment": {
+    "os": "Linux",
+    "arch": "amd64",
+    "go": "go1.26.11",
+    "temporary_files": "/dev/shm/build05-tmp",
+    "go_build_cache": "/dev/shm/build05-gocache",
+    "root_overlay_free_before_tests": "74 MiB",
+    "shared_memory_free_before_tests": "1.3 GiB"
+  },
+  "commands": [
+    {
+      "command": "TMPDIR=/dev/shm/build05-tmp GOCACHE=/dev/shm/build05-gocache go test ./internal/studio -run '^(TestEditorExportCLI|TestNativeExportCLI)' -skip '^TestNativeExportCLIRealExporterAllTargets$' -count=1",
+      "result": "PASS",
+      "selected_test_functions": 10,
+      "package_elapsed_seconds": 0.048,
+      "wall_clock_seconds_including_build": 1.497,
+      "coverage": [
+        "strict CLI flags, help, and confirmation export does not start editor/settings/credentials/engine/windows",
+        "input and format admission before output reservation",
+        "current embedded template boundary reports incompatibility without bypassing the guard",
+        "existing output and parent preservation",
+        "partial export failure, cancellation, durable progress/final report, stdout/report write errors",
+        "one stable project snapshot across batch targets"
+      ]
+    },
+    {
+      "command": "TMPDIR=/dev/shm/build05-tmp GOCACHE=/dev/shm/build05-gocache go test -race ./internal/studio -run '^(TestEditorExportCLI|TestNativeExportCLI)' -skip '^TestNativeExportCLIRealExporterAllTargets$' -count=1",
+      "result": "PASS",
+      "selected_test_functions": 10,
+      "package_elapsed_seconds": 1.231,
+      "wall_clock_seconds_including_build": 2.621
+    },
+    {
+      "command": "TMPDIR=/dev/shm/build05-tmp GOCACHE=/dev/shm/build05-gocache go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/build05-tmp GOCACHE=/dev/shm/build05-gocache go test ./internal/studio -run '^(TestEditorExportCLI|TestNativeExportCLI)' -count=1",
+      "result": "FAIL: TestNativeExportCLIRealExporterAllTargets could not package target all because the embedded macOS template is missing Contents/Resources/engine.json",
+      "details": {
+        "embedded_archive": "build/workspaces/game-ui/internal/gamebundle/assets/macos-universal.zip",
+        "archive_members": [
+          "Contents/MacOS/Game",
+          "Contents/MacOS/GameUI",
+          "Contents/Resources/Game.icns",
+          "Contents/Resources/licenses.txt"
+        ],
+        "attempted_in_normal_and_race": true,
+        "classification": "The current embedded macOS template is missing a file required by the current exporter. The exporter rejected the stale artifact; refreshing it requires a current supported Mac build."
+      }
+    }
+  ],
+  "artifact_sha256": {
+    "build/workspaces/game-ui/internal/studio/export_cli.go": "aaf90a11804cd8b54e60b428a79e6fc40a37fa9dcc405ce87b033d5b88a5d10f",
+    "build/workspaces/game-ui/internal/studio/export_native.go": "731f1831aea4555f07c0f2549f4c14e91e1372b07afea746cdc7186662609d7e",
+    "build/workspaces/game-ui/internal/studio/export_cli_test.go": "70af8e196dba9705054a1875d1e626dbce417a8f2fbe6b71afe2610815b21ecb",
+    "build/workspaces/game-ui/internal/gamebundle/assets/macos-universal.zip": "5dff9b1daff5845ba3d957dc7dd74a0bef6b189d7b030b7b6861602e8109721a",
+    "build/workspaces/game-ui/internal/gamebundle/assets/windows-amd64.exe.gz": "7093bc8a5cf7a415ca8675401d7925deb51f32acb06fe3c8a15ba997a2c0a740",
+    "build/workspaces/game-ui/internal/gamebundle/assets/windows-arm64.exe.gz": "7e84335ded3924b744d500b00c3d763367d7cf8328f7a1fd6e15bed68aa0b000"
+  },
+  "known_limitations": [
+    "The current-source CLI tests do not run a compiled native Studio application or the actual Windows PowerShell process and stdout/stderr behavior.",
+    "The all-target packaging test requires a current Mac template with Contents/Resources/engine.json. This embedded Mac archive lacks that required file.",
+    "Regenerating current Mac packaging assets requires Xcode/xcrun and a supported Mac build environment; these tools are unavailable here.",
+    "The Windows x64/ARM64 test payloads are archive fixtures, not proof that the game executes on Windows devices. Windows shell and actual target acceptance remain required.",
+    "The full QA-02 29-command suite was not rerun on this commit; the prior full suite applies to product snapshot 134d9d3."
+  ]
+}
