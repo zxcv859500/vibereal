@@ -75,6 +75,37 @@ func TestSettingsLifecycle(t *testing.T) {
 		t.Fatal("missing credential accepted")
 	}
 }
+
+func TestAIContextScopeSettingsDefaultPersistAndValidate(t *testing.T) {
+	dir := t.TempDir()
+	v := memoryVault{}
+	p, err := loadPreferences(dir, v)
+	if err != nil || p.public().ContextScope != aiContextScopeCurrent {
+		t.Fatal("legacy settings did not default to current-level context", err, p)
+	}
+	state, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", ContextScope: aiContextScopeProject}, APIKey: "scope-key"})
+	if err != nil || state.ContextScope != aiContextScopeProject {
+		t.Fatal("project scope was not accepted", err, state)
+	}
+	reloaded, err := loadPreferences(dir, v)
+	if err != nil || reloaded.public().ContextScope != aiContextScopeProject {
+		t.Fatal("project scope was not persisted", err)
+	}
+	requestSettings, key, err := reloaded.forRequest()
+	if err != nil || requestSettings.ContextScope != aiContextScopeProject || key != "scope-key" {
+		t.Fatal("request settings lost scope or credential", err, requestSettings)
+	}
+	if _, err := normalizeSettings(Settings{Provider: "openai", ContextScope: "everything"}); err == nil {
+		t.Fatal("unknown project context scope accepted")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"provider":"openai","contextScope":"everything"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadPreferences(dir, v); err == nil {
+		t.Fatal("invalid persisted project context scope accepted")
+	}
+}
+
 func TestCredentialWriteRollback(t *testing.T) {
 	p, err := loadPreferences(t.TempDir(), memoryVault{})
 	if err != nil {
@@ -206,7 +237,7 @@ func TestResponsesTransport(t *testing.T) {
 	s := sample()
 	s.Objects[0].Model = &Mesh{Name: "별", Vertices: []float64{0, 0, 0, 0, 1, 0, 1, 0, 0}, Indices: []int{0, 1, 2}}
 	s.Assets = []Asset{{ID: "bench", Name: "정원 의자", Model: *s.Objects[0].Model}}
-	p, err := a.plan(context.Background(), Settings{"openai", "test-model", fixture.URL}, "fixture", PlanRequest{Prompt: "노을 레이스로 바꿔 줘", Scene: s})
+	p, err := a.plan(context.Background(), Settings{Provider: "openai", Model: "test-model", Endpoint: fixture.URL}, "fixture", PlanRequest{Prompt: "노을 레이스로 바꿔 줘", Scene: s})
 	if err != nil || p.Scene.Theme != "dusk" || p.Scene.Rules.Mode != "race" {
 		t.Fatal("upstream patch failed", err)
 	}
@@ -226,7 +257,7 @@ func TestProviderErrorsHideBody(t *testing.T) {
 		_, _ = io.WriteString(w, "private upstream error")
 	}))
 	defer fixture.Close()
-	err := newRemote().test(context.Background(), Settings{"openai", "a", fixture.URL}, "fixture")
+	err := newRemote().test(context.Background(), Settings{Provider: "openai", Model: "a", Endpoint: fixture.URL}, "fixture")
 	if err == nil || !strings.Contains(err.Error(), "401") || strings.Contains(err.Error(), "private") {
 		t.Fatal(err)
 	}
@@ -264,7 +295,7 @@ func TestInstalledOllama(t *testing.T) {
 		t.Skip("requires local model")
 	}
 	model := os.Getenv("VIBEREAL_TEST_MODEL")
-	s := Settings{"ollama", model, endpoint}
+	s := Settings{Provider: "ollama", Model: model, Endpoint: endpoint}
 	a := newRemote()
 	if err := a.test(context.Background(), s, ""); err != nil {
 		t.Fatal(err)

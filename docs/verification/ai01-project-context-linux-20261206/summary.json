@@ -1,0 +1,81 @@
+{
+  "milestone": "AI-01",
+  "date_utc": "2026-12-06",
+  "base_head": "0fe39b831bec861ccd0871ab459dcc5ce38ce403",
+  "result": "Linux implementation and targeted verification passed; native and real-provider acceptance pending.",
+  "behavior": {
+    "default_scope": "current",
+    "default_scope_description": "Preserves the existing active scene, shared project functions and usage, UI context, and cross-level action-selector summaries.",
+    "project_scope": "Explicit opt-in adds resolved scenes and rules for every level, project assets with per-level/object usage, prefab definitions/instances, and prefab rule order.",
+    "write_scope": "AI patches still target only the active editing level and the shared project-function library; other levels in the full context are read-only.",
+    "maximum_project_context_bytes": 524288,
+    "overflow": "Request is rejected with a message to use current-level scope or reduce project size; no context is truncated.",
+    "excluded_payload": [
+      "model mesh vertices and indices from scene objects, project assets, and prefab objects",
+      "PNG image bytes",
+      "Studio API keys and local graphics settings"
+    ],
+    "credential_handling": "OpenAI authorization is sent in the HTTP authorization header; a fixture key was verified absent from the request body. No real credential was used."
+  },
+  "quota_free": {
+    "github_actions": "not run; commits to the existing PR use the repository skip-ci convention",
+    "docker": "not used; host-local Linux Go tests used TMPDIR=/dev/shm",
+    "network": "no real provider call; request path was exercised with mock HTTP transport"
+  },
+  "verification": [
+    {
+      "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
+      "result": "PASS",
+      "elapsed_seconds": 7.426,
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
+      "result": "PASS",
+      "elapsed_seconds": 18.868,
+      "log": "go-race-targeted.log"
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS",
+      "elapsed_seconds": 1.257,
+      "log": "go-vet.log"
+    },
+    {
+      "command": "python3 build/workspaces/game-ui/tests/ai_context_scope_native.py",
+      "result": "PASS 11 persistence and macOS/Windows source-wiring checks",
+      "log": "native-source.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "platform_and_provider_limits": {
+    "not_available_in_linux_environment": [
+      "xcrun",
+      "clang++",
+      "x86_64-w64-mingw32-g++",
+      "aarch64-w64-mingw32-g++"
+    ],
+    "pending": [
+      "macOS AppKit build and Settings UI interaction",
+      "Windows Win32 build and Settings UI interaction on x64 and ARM64",
+      "real OpenAI/Ollama generation using authorized provider credentials or a configured local model"
+    ],
+    "evidence": "native-toolchain.log records the missing toolchains."
+  },
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/studio/ai_project_context.go": "51cb049990c4136c0d45a37af1af20dcaedaf8bb30ab17826681973537c86da8",
+    "build/workspaces/game-ui/internal/studio/ai_project_context_test.go": "ab360e0d96311b1214caf343adf2d9e277e026c1899ae7ee5b3cd4405121a972",
+    "build/workspaces/game-ui/internal/studio/ai.go": "5d9462ee8f8950a132d954058fd9b429290d3b0081ff270b212deca494066676",
+    "build/workspaces/game-ui/internal/studio/settings.go": "4ad812b008a28daaada79c430b4c68998eca696d6519433c453518a923f6baf0",
+    "build/workspaces/game-ui/internal/studio/studio_test.go": "03050a07fe0bb40acea9db6cf61d44345e6d1022ba72ebb7bc6c76f900d58eba",
+    "build/workspaces/game-ui/native/desktop/macos/Studio.m": "fe235b42885bd5419b5436a463d54b18934a1a6ea4b2ed14bc09336530cead75",
+    "build/workspaces/game-ui/native/desktop/windows/main.cpp": "f9080e36ee88a2e1b4df2e353d86d5ee7a74a364fae08795457e3755d37e3c00",
+    "build/workspaces/game-ui/tests/ai_context_scope_native.py": "343b98e135494bdc5f48edf7394307750279b57fdcd61eac13b42e5a2943d13d",
+    "docs/REMAINING-WORK.ko.md": "2b3e67d1cbb348b8a5c9fe32a4d7a06e2103ba56ec3a4463b28845041a18cfbe",
+    "docs/ROADMAP.ko.md": "d220491e4fb4f909d3eca3c7e564ac86f3f88cc8cce0601546cde399424fcb2a"
+  }
+}

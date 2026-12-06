@@ -1286,7 +1286,7 @@ static NSString *choiceTitle(NSString *key) {
     NSAlert *alert = [NSAlert new];
     alert.messageText = @"스튜디오 설정";
     alert.informativeText =
-        @"OpenAI 키는 macOS 키체인에 저장됩니다. 키 입력란을 비워 두면 저장된 키를 사용합니다.";
+        @"OpenAI 키는 macOS 키체인에 저장됩니다. 키 입력란을 비워 두면 저장된 키를 사용합니다. 전체 프로젝트 범위는 모든 레벨의 규칙·오브젝트·에셋 연결과 프리팹 구성을 전송합니다. 모델 정점·면과 PNG 원본은 제외하며, 변경안은 현재 레벨에만 적용됩니다.";
     NSPopUpButton *provider = [self popup:@[ @"로컬 명령", @"OpenAI", @"Ollama" ]
                                      keys:@[ @"local", @"openai", @"ollama" ]
                                     value:VRString(_settings[@"provider"])];
@@ -1294,6 +1294,10 @@ static NSString *choiceTitle(NSString *key) {
     model.placeholderString = @"예: gpt-4.1-mini 또는 llama3.2";
     NSTextField *endpoint = [NSTextField textFieldWithString:VRString(_settings[@"endpoint"])];
     endpoint.placeholderString = @"http://localhost:11434";
+    NSPopUpButton *contextScope = [self popup:@[ @"현재 레벨 + 요약", @"전체 프로젝트" ]
+                                         keys:@[ @"current", @"project" ]
+                                        value:VRString(_settings[@"contextScope"]) ?: @"current"];
+    contextScope.toolTip = @"전체 프로젝트를 선택하면 모든 레벨의 장면·규칙과 에셋 사용 위치를 추가로 보냅니다. 추가 프로젝트 문맥은 512 KiB까지이며 모델 정점·면과 PNG 원본은 보내지 않습니다.";
     NSSecureTextField *secret = [NSSecureTextField new];
     secret.placeholderString = [_settings[@"hasKey"] boolValue] ? @"저장된 키 있음" : @"새 OpenAI API 키";
     NSButton *clear = [NSButton checkboxWithTitle:@"저장된 키 삭제" target:nil action:nil];
@@ -1312,6 +1316,7 @@ static NSString *choiceTitle(NSString *key) {
         @"provider" : provider,
         @"model" : model,
         @"endpoint" : endpoint,
+        @"contextScope" : contextScope,
         @"secret" : secret,
         @"clear" : clear,
         @"gpu" : gpu
@@ -1323,13 +1328,14 @@ static NSString *choiceTitle(NSString *key) {
         @[ VRLabel(@"AI 제공자", 12, NSFontWeightMedium), provider ],
         @[ VRLabel(@"모델", 12, NSFontWeightMedium), model ],
         @[ VRLabel(@"Ollama 주소", 12, NSFontWeightMedium), endpoint ],
+        @[ VRLabel(@"AI 전송 범위", 12, NSFontWeightMedium), contextScope ],
         @[ VRLabel(@"API 키", 12, NSFontWeightMedium), secret ], @[ [NSGridCell emptyContentView], clear ],
         @[ VRLabel(@"그래픽 API", 12, NSFontWeightMedium), gpu ], @[ [NSGridCell emptyContentView], test ],
         @[ [NSGridCell emptyContentView], _prefStatus ]
     ]];
     grid.rowSpacing = 8;
     grid.columnSpacing = 12;
-    grid.frame = NSMakeRect(0, 0, 415, 242);
+    grid.frame = NSMakeRect(0, 0, 415, 270);
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
     alert.accessoryView = grid;
     [alert addButtonWithTitle:@"저장"];
@@ -1342,6 +1348,7 @@ static NSString *choiceTitle(NSString *key) {
                             @"provider" : provider.selectedItem.representedObject,
                             @"model" : model.stringValue,
                             @"endpoint" : endpoint.stringValue,
+                            @"contextScope" : contextScope.selectedItem.representedObject,
                             @"apiKey" : secret.stringValue,
                             @"clearKey" : @(clear.state == NSControlStateValueOn),
                             @"backend" : gpu.selectedItem.representedObject
@@ -1356,9 +1363,11 @@ static NSString *choiceTitle(NSString *key) {
     BOOL cloud = [provider isEqual:@"openai"], local = [provider isEqual:@"local"];
     NSTextField *model = _prefControls[@"model"], *endpoint = _prefControls[@"endpoint"],
                 *secret = _prefControls[@"secret"];
+    NSPopUpButton *contextScope = _prefControls[@"contextScope"];
     NSButton *clear = _prefControls[@"clear"];
     model.enabled = !local;
     endpoint.enabled = [provider isEqual:@"ollama"];
+    contextScope.enabled = !local;
     secret.enabled = clear.enabled = cloud;
     if (sender) {
         BOOL same = [provider isEqual:_settings[@"provider"]];

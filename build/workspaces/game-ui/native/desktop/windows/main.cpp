@@ -882,6 +882,7 @@ void providerChanged(bool defaults) {
     bool local = provider == "local", cloud = provider == "openai";
     EnableWindow(field("model"), !local);
     EnableWindow(field("endpoint"), provider == "ollama");
+    EnableWindow(field("contextScope"), !local);
     EnableWindow(field("apiKey"), cloud);
     EnableWindow(field("clearKey"), cloud);
     if (!defaults)
@@ -918,6 +919,7 @@ void saveForm(bool test = false) {
                           {"provider", value("provider")},
                           {"model", value("model")},
                           {"endpoint", value("endpoint")},
+                          {"contextScope", value("contextScope")},
                           {"apiKey", value("apiKey")},
                           {"clearKey", SendMessageW(field("clearKey"), BM_GETCHECK, 0, 0) == BST_CHECKED},
                           {"backend", value("backend")}});
@@ -1096,6 +1098,8 @@ void showForm(Form which) {
                  {"local", "openai", "ollama"}, {L"로컬 명령", L"OpenAI", L"Ollama"});
         addField("model", L"모델", wide(prefs.value("model", "")));
         addField("endpoint", L"서버 주소", wide(prefs.value("endpoint", "")));
+        addField("contextScope", L"AI 전송 범위", wide(prefs.value("contextScope", "current")),
+                 {"current", "project"}, {L"현재 레벨 + 요약", L"전체 프로젝트"});
         addField("apiKey", L"API 키", L"", {}, {}, true);
         SendMessageW(
             field("apiKey"), EM_SETCUEBANNER, FALSE,
@@ -1193,13 +1197,15 @@ void showForm(Form which) {
     }
     int y = 18 + static_cast<int>(fields.size()) * 42;
     auto feedback = widget(form, L"STATIC", L"", SS_NOPREFIX, 900);
-    const int feedbackHeight = which == Form::Transform ? 96 : 40;
+    const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 58 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
+    if (which == Form::Settings)
+        SetWindowTextW(feedback, L"전체 프로젝트는 모든 레벨의 규칙·오브젝트·에셋 연결을 추가로 보냅니다(추가 문맥 512 KiB 한도).\n모델 정점·면과 이미지 원본은 제외하며 변경안은 현재 레벨에만 적용됩니다.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");
     if (which == Form::Settings)
-        place(button(form, L"저장된 설정 연결 확인", FormTest), 16, y + 45, 154, 31);
+        place(button(form, L"저장된 설정 연결 확인", FormTest), 16, y + feedbackHeight + 5, 154, 31);
     if (which == Form::Transform)
         SetWindowTextW(feedback, L"위치·회전은 부모 기준이며 축 배율은 기존 배율에 곱합니다. 부모를 바꾸면 월드 배치가 바뀔 수 있습니다.\n회전·축별 크기·부모가 있는 장면은 형식 4로 저장하며 강체 물리로 실행합니다. 설정한 중력이 없으면 9.81을 사용합니다.");
     place(button(form, L"취소", FormCancel), 242, y + feedbackHeight + 5, 85, 31);

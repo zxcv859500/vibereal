@@ -418,6 +418,10 @@ func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 	return nil
 }
 func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	contextScope, err := normalizeAIContextScope(s.ContextScope)
+	if err != nil {
+		return Plan{}, err
+	}
 	if r.Project != nil {
 		if err := r.Project.validate(); err != nil {
 			return Plan{}, err
@@ -488,6 +492,17 @@ func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanReque
 	}
 	if themeOnly {
 		inputText = fmt.Sprintf("현재 테마 %s. 현재 요청: %s", original.Theme, r.Prompt)
+	} else if contextScope == aiContextScopeProject {
+		projectContext, err := aiProjectContext(r.Project)
+		if err != nil {
+			return Plan{}, err
+		}
+		projectData, err := json.Marshal(projectContext)
+		if err != nil {
+			return Plan{}, fmt.Errorf("전체 프로젝트 AI 문맥을 직렬화하지 못했습니다: %w", err)
+		}
+		inputText += fmt.Sprintf("\n사용자가 허용한 읽기 전용 전체 프로젝트 문맥(레벨 ID로 같은 이름을 구별, 에셋 사용 위치 포함; 모델 정점·면 제외)\n%s", projectData)
+		instruction += "\n전체 프로젝트 문맥은 읽기 전용입니다. 레벨 ID로 대상의 범위를 확인하고, 변경안은 현재 편집 중인 레벨과 기존 공용 라이브러리에만 적용하세요. 다른 레벨의 내용은 변경하지 마세요."
 	}
 	applyResult := func(raw string) (Plan, error) {
 		if themeOnly {

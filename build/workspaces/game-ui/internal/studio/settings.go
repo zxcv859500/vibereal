@@ -14,9 +14,10 @@ import (
 )
 
 type Settings struct {
-	Provider string `json:"provider"`
-	Model    string `json:"model"`
-	Endpoint string `json:"endpoint"`
+	Provider     string `json:"provider"`
+	Model        string `json:"model"`
+	Endpoint     string `json:"endpoint"`
+	ContextScope string `json:"contextScope"`
 }
 type SavedSettings struct {
 	Settings
@@ -44,7 +45,7 @@ type preferences struct {
 }
 
 func loadPreferences(dir string, v vault) (*preferences, error) {
-	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local"}}}
+	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local", ContextScope: aiContextScopeCurrent}}}
 	b, err := os.ReadFile(p.file)
 	if errors.Is(err, os.ErrNotExist) {
 		return p, nil
@@ -55,18 +56,34 @@ func loadPreferences(dir string, v vault) (*preferences, error) {
 	if err = json.Unmarshal(b, &p.value); err != nil {
 		return nil, fmt.Errorf("설정 파일을 읽을 수 없습니다: %w", err)
 	}
+	if p.value.ContextScope == "" {
+		p.value.ContextScope = aiContextScopeCurrent
+	}
+	if _, err := normalizeAIContextScope(p.value.ContextScope); err != nil {
+		return nil, fmt.Errorf("설정 파일의 AI 전송 범위를 확인하세요: %w", err)
+	}
 	return p, nil
 }
 func (p *preferences) public() PublicSettings {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return PublicSettings{p.value.Settings, p.value.SecretRef != ""}
+	settings := p.value.Settings
+	if settings.ContextScope == "" {
+		settings.ContextScope = aiContextScopeCurrent
+	}
+	return PublicSettings{settings, p.value.SecretRef != ""}
 }
 func (p *preferences) forRequest() (Settings, string, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	scope, err := normalizeAIContextScope(p.value.ContextScope)
+	if err != nil {
+		return Settings{}, "", err
+	}
+	settings := p.value.Settings
+	settings.ContextScope = scope
 	if p.value.Provider != "openai" {
-		return p.value.Settings, "", nil
+		return settings, "", nil
 	}
 	if p.value.SecretRef == "" {
 		return Settings{}, "", errors.New("설정에서 OpenAI API 키를 입력해 주세요.")
@@ -75,13 +92,18 @@ func (p *preferences) forRequest() (Settings, string, error) {
 	if err != nil {
 		return Settings{}, "", errors.New("저장된 키를 열 수 없습니다. 설정에서 키를 다시 저장하세요.")
 	}
-	return p.value.Settings, key, nil
+	return settings, key, nil
 }
 func normalizeSettings(s Settings) (Settings, error) {
+	scope, err := normalizeAIContextScope(s.ContextScope)
+	if err != nil {
+		return Settings{}, err
+	}
+	s.ContextScope = scope
 	s.Model = strings.TrimSpace(s.Model)
 	switch s.Provider {
 	case "local":
-		return Settings{Provider: "local"}, nil
+		return Settings{Provider: "local", ContextScope: s.ContextScope}, nil
 	case "openai":
 		s.Endpoint = "https://api.openai.com/v1"
 		if s.Model == "" {
@@ -109,6 +131,16 @@ func normalizeSettings(s Settings) (Settings, error) {
 		return Settings{}, errors.New("모델 ID를 확인하세요.")
 	}
 	return s, nil
+}
+
+func normalizeAIContextScope(scope string) (string, error) {
+	if scope == "" {
+		return aiContextScopeCurrent, nil
+	}
+	if scope != aiContextScopeCurrent && scope != aiContextScopeProject {
+		return "", errors.New("현재 레벨 또는 전체 프로젝트를 선택하세요.")
+	}
+	return scope, nil
 }
 func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 	p.mu.Lock()

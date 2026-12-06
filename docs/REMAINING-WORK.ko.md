@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-06 · AI-01 Linux 전체 프로젝트 문맥:** 설정 기본값은 기존 전송 동작을 유지하고, 사용자가 전체 프로젝트 범위를 선택하면 모든 레벨의 장면·규칙·프리팹·에셋 사용 위치를 추가한다. 레벨 ID로 같은 이름의 대상을 구분하며 제안은 현재 편집 레벨과 공용 함수에만 적용한다. 추가 전체 프로젝트 문맥 JSON이 512 KiB를 넘으면 보내지 않고 거부한다. Go normal/race 표적 검사, `go vet`, macOS/Windows 설정 연결 source check 11개가 통과했다. AppKit/Win32 실제 빌드·GUI와 OpenAI/Ollama 실요청·사용자 인수는 해당 툴체인/기기/API 자격 증명에서 남는다. [구현 범위·명령·해시·플랫폼 제한](verification/ai01-project-context-linux-20261206/summary.json).
+
 > **2026-12-06 · WORLD-01 방문·저장 정책 Linux 마감:** 방문 사이 동적 객체 집합·세대/참조·적용 변환·활성/삭제·행동 변수/once·카메라·수집 점수·남은 카운트다운은 유지하고, 동적 물리 운동 상태는 초기 배치로 되돌린다. 이탈 시 wait/이름 작업/tween은 취소하며 이미 적용한 값만 남긴다. 활성 월드 세이브는 물리·행동/UI 진행을 새 host에서 복원하고 방문 sidecar를 새 session에 연결하되 취소된 작업은 되살리지 않는다. Node 87/87, 실제 UI/비UI host 포탈 왕복 및 별도 프로세스 save 재개 3개, 실제 Goja simulation/physics/UI checkpoint 3개가 통과했다. [정책·명령·소스 해시·로그](verification/world01-visit-policy-linux-20261206/summary.json). macOS Xcode/xcrun과 Windows x64/ARM64 빌드·기기에서의 GUI/GPU·종료/재실행 인수는 외부 선행조건이다. HTML persistent save는 미지원이다.
 
 > **2026-12-06 · CORE-06 Linux 동적 객체 수명 마감:** 최신 개발 소스의 실제 Goja child/world/behavior/UI visit와 host A→B→A/save process restore 6개, Node의 physics spawn/contact/destroy/deactivate/rollback·revisit 검사 87/87이 통과했다. 생성·접촉·삭제와 참조/충돌체 정리, 방문 상태 정책 및 fresh-host 저장 경계를 Linux CPU로 확인했다. [현재 명령·소스 해시·결과](verification/core06-linux-lifecycle-20261206/summary.json). 같은 소스 Mac Universal·Windows x64/ARM64 player 템플릿 재생성, 실제 native GUI/GPU와 지원 기기 반복 왕복/재시작은 각 OS toolchain/device가 필요하다.
@@ -275,7 +277,7 @@ CPU 검사에서 준비 응답을 대신 보내거나 다른 OS용 실행 파일
 2. **PROJECT-04 — Linux source 경로 마감, 플랫폼 인수 대기:** 슬롯 저장/복원·migration·revision CAS·첫 accepted frame과 별도 OS process fresh-host 재개를 검증했다. 최신 full-run source snapshot과 현 head 표적 확인을 분리한다. 남은 것은 Mac Universal 및 Windows x64/ARM64 player·manifest v5 재생성, 실제 GUI/GPU·파일시스템·패키지 종료/재실행 인수다. [Linux closeout·외부 선행조건](verification/project04-linux-closeout-latest-20261206/summary.json).
 3. **WORLD-01 — Linux 방문/저장 경계 마감, 플랫폼 인수 대기:** 동적 물체 방문 상태·물리 reset·작업 취소·active save 복원 정책과 실제 A→B→A를 검사했다. [current-source 근거](verification/world01-visit-policy-linux-20261206/summary.json).
 4. **CORE-06 — Linux 동적 객체 lifecycle 마감, 플랫폼 인수 대기:** Goja child/world/UI/host와 Node physics lifecycle 회귀에서 생성·접촉·삭제·참조/물리 정리를 확인했다. same-source Mac/Windows player·native GUI/GPU·실기기 검증은 외부 선행조건이다. [근거](verification/core06-linux-lifecycle-20261206/summary.json).
-5. **다음: AI-01 — 프로젝트 전체 문맥과 전송 범위:** 기반 CORE-01~05를 전제로 검색·의존관계·전송 데이터 표시의 Linux 구현 상태를 조사하고, 구현 가능한 범위는 저장/실행 경계와 함께 진행한다. 이후 AI-02 계획/검증 반복과 AI-04 실제 게임 입력 검사가 의존한다.
+5. **AI-01 — Linux 전체 프로젝트 문맥 구현 완료, native/실제 제공자 인수 대기:** 현재 레벨 기본 범위를 보존하고 전체 레벨 문맥은 설정에서 opt-in 하도록 구현·검증했다. 이후 AI-02 계획/검증 반복과 AI-04 실제 게임 입력 검사가 의존한다. [표적 증거](verification/ai01-project-context-linux-20261206/summary.json).
 
 목표 종료 조건은 표의 모든 Linux 실행 가능 P0/P1이 근거와 함께 완료되거나, 남은 각 항목이 필요한 Mac/Windows/GPU/서명/자격 증명 등과 현재 증거로 구체적으로 분류된 상태다. Linux 결과를 다른 OS의 인수로 올려 쓰지 않는다.
 
@@ -330,7 +332,7 @@ CPU 검사에서 준비 응답을 대신 보내거나 다른 OS용 실행 파일
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| AI-01 | P1 | 대기 | 여러 레벨·에셋·컴포넌트·규칙의 검색과 의존 관계를 포함한 프로젝트 전체 문맥. 원격 전송 범위 표시. |
+| AI-01 | P1 | Linux 구현·검증 완료 · 플랫폼 인수 대기 | 설정 기본값은 현재 레벨과 기존 프로젝트 참조 요약을 보내고, 전체 프로젝트 opt-in은 모든 레벨 scene/rules, component, prefab과 에셋 사용 위치를 ID 포함해 추가한다. 사용자 모델 정점·면과 UI PNG 바이트는 제외하며 추가 프로젝트 문맥 JSON은 512 KiB까지다. 변경안은 현재 레벨과 공용 함수만 바꾼다. Go normal/race·vet 및 native UI source wiring 11개 통과. AppKit/Win32 build·GUI와 OpenAI/Ollama 실제 요청은 Mac/Windows 툴체인·기기와 실제 로컬 제공자 또는 API 자격 증명으로 인수해야 한다. [근거](verification/ai01-project-context-linux-20261206/summary.json). |
 | AI-02 | P1 | 대기 | 계획→도구 실행→검증→수정을 반복하는 제작 에이전트와 실패 시 취소·복구. |
 | AI-03 | P1 | 대기 | 의미 있는 변경 전후 비교, 여러 작업을 묶은 되돌리기, 최신 수동 편집과 AI 응답의 충돌 해결. |
 | AI-04 | P1 | 대기 | 자연어 조건을 실제 게임 입력으로 검사하는 자동 플레이와 결과 저장. |
