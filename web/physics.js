@@ -507,21 +507,39 @@
       if(!nondegenerateTriangle(points))continue;
       const key=triangleSurfaceKey(points);if(seen.has(key))continue;seen.add(key);
       const lower=[0,1,2].map(axis=>Math.min(...points.map(point=>point[axis]))),upper=[0,1,2].map(axis=>Math.max(...points.map(point=>point[axis])));
-      triangles.push({index,lower,upper,center:lower.map((value,axis)=>(value+upper[axis])/2)});
+      const edgeA=points[1].map((value,axis)=>value-points[0][axis]),edgeB=points[2].map((value,axis)=>value-points[0][axis]);
+      const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],normalLength=Math.hypot(...normal);
+      triangles.push({index,lower,upper,center:lower.map((value,axis)=>(value+upper[axis])/2),points,normal:normal.map(value=>value/normalLength)});
     }
     const build=items=>{
       const lower=[0,1,2].map(axis=>Math.min(...items.map(item=>item.lower[axis]))),upper=[0,1,2].map(axis=>Math.max(...items.map(item=>item.upper[axis])));
-      if(items.length<=8)return {lower,upper,items};
+      const surfaceAxis=items[0].normal,surfaceOrigin=items[0].points[0];let surfaceLower=Infinity,surfaceUpper=-Infinity,surfaceRadius=0;
+      for(const item of items)for(const point of item.points){
+        const delta=point.map((value,axis)=>value-surfaceOrigin[axis]),projection=delta[0]*surfaceAxis[0]+delta[1]*surfaceAxis[1]+delta[2]*surfaceAxis[2];
+        surfaceLower=Math.min(surfaceLower,projection);surfaceUpper=Math.max(surfaceUpper,projection);surfaceRadius=Math.max(surfaceRadius,Math.hypot(...delta));
+      }
+      const surface={axis:surfaceAxis,origin:surfaceOrigin,lower:surfaceLower,upper:surfaceUpper,radius:surfaceRadius};
+      if(items.length<=8)return {lower,upper,items,surface};
       const axis=[0,1,2].reduce((best,value)=>upper[value]-lower[value]>upper[best]-lower[best]?value:best,0);
       items.sort((a,b)=>a.center[axis]-b.center[axis]);const middle=items.length>>1;
-      return {lower,upper,left:build(items.slice(0,middle)),right:build(items.slice(middle))};
+      return {lower,upper,left:build(items.slice(0,middle)),right:build(items.slice(middle)),surface};
     };
     root=triangles.length?build(triangles):null;trimeshOverlapIndices.set(mesh,root);return root;
   }
-  function queryTrimeshOverlapIndex(node,lower,upper,result) {
+  function queryTrimeshOverlapIndex(node,lower,upper,result,planeAxis,planeLower,planeUpper) {
     if(!node||[0,1,2].some(axis=>node.upper[axis]<lower[axis]||upper[axis]<node.lower[axis]))return;
+    // A triangle intersection must touch the source triangle's plane. Project
+    // the node's actual vertex slab onto that plane, with a radius correction
+    // for differing plane normals, so broad triangle AABBs cannot defeat pruning.
+    const surface=node.surface,cosine=Math.max(-1,Math.min(1,planeAxis[0]*surface.axis[0]+planeAxis[1]*surface.axis[1]+planeAxis[2]*surface.axis[2]));
+    const sine=Math.sqrt(Math.max(0,1-cosine*cosine)),originProjection=planeAxis[0]*surface.origin[0]+planeAxis[1]*surface.origin[1]+planeAxis[2]*surface.origin[2];
+    const projectedLower=originProjection+(cosine<0?cosine*surface.upper:cosine*surface.lower)-sine*surface.radius;
+    const projectedUpper=originProjection+(cosine<0?cosine*surface.lower:cosine*surface.upper)+sine*surface.radius;
+    const magnitude=Math.max(1,...surface.origin.map(Math.abs),surface.radius,Math.abs(projectedLower),Math.abs(projectedUpper),Math.abs(planeLower),Math.abs(planeUpper));
+    const tolerance=1e-8+64*Number.EPSILON*magnitude;
+    if(projectedUpper<planeLower-tolerance||projectedLower>planeUpper+tolerance)return;
     if(node.items){for(const item of node.items)if([0,1,2].every(axis=>item.upper[axis]>=lower[axis]&&upper[axis]>=item.lower[axis]))result.push(item.index);return;}
-    queryTrimeshOverlapIndex(node.left,lower,upper,result);queryTrimeshOverlapIndex(node.right,lower,upper,result);
+    queryTrimeshOverlapIndex(node.left,lower,upper,result,planeAxis,planeLower,planeUpper);queryTrimeshOverlapIndex(node.right,lower,upper,result,planeAxis,planeLower,planeUpper);
   }
 
   function nondegenerateTriangle(points) {
@@ -569,9 +587,13 @@
       const sourcePoints=verticesA.map(vertex=>vertex.toArray());if(!nondegenerateTriangle(sourcePoints))continue;
       const key=triangleSurfaceKey(sourcePoints);if(seenA.has(key))continue;seenA.add(key);
       const localA=verticesA.map(vertex=>{const world=new C.Vec3();worldPoint(vertex,poseA.orientation,world);const local=new C.Vec3();toMeshB(world,local);return local.toArray();});
+      const edgeA=localA[1].map((value,axis)=>value-localA[0][axis]),edgeB=localA[2].map((value,axis)=>value-localA[0][axis]);
+      const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]],normalLength=Math.hypot(...normal);
+      if(normalLength<1e-18)continue;
+      const planeAxis=normal.map(value=>value/normalLength),planeProjections=localA.map(point=>point[0]*planeAxis[0]+point[1]*planeAxis[1]+point[2]*planeAxis[2]);
       const points=localA.flat(),magnitude=Math.max(1,...points.map(Math.abs)),padding=1e-8+8*Number.EPSILON*magnitude;
       const lower=[0,1,2].map(axis=>Math.min(localA[0][axis],localA[1][axis],localA[2][axis])-padding),upper=[0,1,2].map(axis=>Math.max(localA[0][axis],localA[1][axis],localA[2][axis])+padding);
-      candidates.length=0;queryTrimeshOverlapIndex(triangleIndexB,lower,upper,candidates);
+      candidates.length=0;queryTrimeshOverlapIndex(triangleIndexB,lower,upper,candidates,planeAxis,Math.min(...planeProjections),Math.max(...planeProjections));
       for(const triangleB of candidates){
         meshB.getTriangleVertices(triangleB,...verticesB);
         if(trianglesOverlap(localA,verticesB.map(vertex=>vertex.toArray())))return true;

@@ -13,61 +13,86 @@
     "go_temp_and_cache": "/dev/shm tmpfs (overlay storage was full during verification)"
   },
   "implementation": {
-    "runtime": "World.overlaps keeps the Cannon narrowphase path for primitive and mesh-to-primitive pairs, and tests each Trimesh pair by querying a cached local-space triangle AABB tree with transformed triangle bounds followed by a 3D separating-axis intersection test. Area-zero triangles and duplicate triangle surfaces (independent of winding/vertex order) are filtered before candidate pairs are visited; empty BVHs are cached. The query observes body and compound-shape transforms without changing world contacts, body poses, broadphase state, or authored mesh data.",
+    "runtime": "World.overlaps keeps the Cannon narrowphase path for primitive and mesh-to-primitive pairs, and tests each Trimesh pair by querying a cached local-space triangle AABB tree with transformed triangle bounds, conservative actual-vertex projection bounds per tree node, and a 3D separating-axis intersection test. Area-zero triangles and duplicate triangle surfaces (independent of winding/vertex order) are filtered before candidate pairs are visited; empty BVHs are cached. The query observes body and compound-shape transforms without changing world contacts, body poses, broadphase state, or authored mesh data.",
     "behavior": "Format-10 overlaps now documents box, sphere, capsule, and static mesh support. Mesh-to-mesh results are based on triangle surface intersection, including coplanar contact; overlapping triangle AABBs alone are not treated as a hit.",
-    "coverage": "Added direct Cannon checks for coplanar intersections, rotated intersections in both argument orders, separated meshes, overlapping triangle bounds without surface intersection, sparse later triangles, and query state preservation. Regressions with 8,192 accepted degenerate triangles and 8,192 repeated nondegenerate triangles with alternating winding both stayed below the 2-second synchronous-query budget (about 119 ms in the concurrent target run). The compiled Goja runtime test evaluates a real mesh-to-mesh overlaps expression.",
+    "coverage": "Added direct Cannon checks for coplanar intersections, rotated intersections in both argument orders, separated meshes, overlapping triangle bounds without surface intersection, sparse later triangles, and query state preservation. Regressions with 8,192 accepted degenerate triangles, 8,192 repeated nondegenerate triangles with alternating winding, and 8,192 unique nondegenerate faces per mesh whose bounds overlap but parallel surfaces are separated all stayed below the 2-second synchronous-query budget (about 32 ms, 111 ms, and 197 ms respectively in the full Node run). The compiled Goja runtime test evaluates a real mesh-to-mesh overlaps expression.",
     "documentation": "Updated the behavior contract, manual, AI authoring instructions, roadmap, and remaining-work matrix with static mesh surface-query semantics and the remaining platform/UI boundaries."
   },
   "verification": [
     {
       "command": "npm test",
       "status": "passed",
-      "result": "564 passed, 0 failed, 0 skipped",
+      "result": "565 passed, 0 failed, 0 skipped",
       "log": "node-full.log",
-      "log_sha256": "45634b0f389c88eec358c219dccb029fb4cc7cfb42a23d2371cfbe4fd5d07e21"
+      "log_sha256": "687909c7d6076ff89177d4e064ea942170362b9cf94109a5f8419a27b4d9b81b"
     },
     {
       "command": "node --test tests/physics.test.cjs tests/physics-lifecycle.test.cjs tests/expressions.test.cjs",
       "status": "passed",
-      "result": "48 passed, 0 failed",
+      "result": "49 passed, 0 failed",
       "log": "node-targeted.log",
-      "log_sha256": "325c886f71cb2c191f2200a077ff2ad91eba6de59f38256d64c6866b23dd520b"
+      "log_sha256": "6a290eb33b0ee8cb43f70c6f3dc8650779697b7a2473ff51d03957ff39da9c49"
     },
     {
       "command": "go test ./internal/studio -run '^TestVersionTenShapeOverlapRunsThroughCompiledGoja$|^TestProjectThirteenAICompositeFunctionSchemas$' -count=1",
       "status": "passed",
       "result": "2 targeted integration/schema tests passed",
       "log": "go-targeted.log",
-      "log_sha256": "05069fb17673df95f13e8f06aadafb9dc070461622a1d5dc508d693f42fcfbdb"
+      "log_sha256": "efe2f8578656ac72367c709667eac6bd6de135d34af61cb2a3266a2f72819474"
     },
     {
       "command": "go vet ./internal/studio",
       "status": "passed",
       "log": "go-vet.log",
-      "log_sha256": "45ab7c87b90c91b5ac538f8acdd252c885fe7c177c75358396acce2d855947b2"
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "command": "node --check web/physics.js; gofmt changed Go tests; git diff --check",
+      "command": "node --check web/physics.js; git diff --check (gofmt not applicable; no Go files changed in this iteration)",
       "status": "passed",
       "log": "syntax-and-diff.log",
-      "log_sha256": "1bdbb46d757e0b9bb8fff6a2279748def4552703354551700e359ddbf9051b5f"
+      "log_sha256": "6fd90ea4d6ed7546fcdf674a803dd695e33e1b09a9d1b493ae3b078028032736"
     }
   ],
   "source_sha256": {
-    "web/physics.js": "4ee3a7e8150a96c154b1dc7a582d1769671884e84481c3856ecd0082ac6a82df",
-    "tests/physics.test.cjs": "272b98a203e4e38ddc985560160be0582cb182aa9c2adb19f9d32e7650c4b14c",
+    "web/physics.js": "6789869d8b7fe7e144a206c4f81a9fde19b1f1455cb1ee1cf416aee0b0a97a41",
+    "tests/physics.test.cjs": "86cd70929358a990b09aa56a87d01cfcb405a08024e5e1d2896cdffc2162daec",
     "internal/studio/ai.go": "20d07a4d0fa5c43efacfe42bea011cd83361ab4aea3be4820f06e023899dc8f5",
     "internal/studio/behavior_test.go": "5d84ce62ba9e7dd5a265816b89e06decea42ebaed17da92fb3fa98d1fd81d5d0",
     "internal/studio/state_machine_test.go": "73dadba740832392c3a1b9d3514550a6d1acfb1019193ca37b8e146f91abae06",
     "docs/BEHAVIOR-CONTRACT.ko.md": "ffc2fc54183a176a04fcee4449a538808abbf112c8e60fa7102b3df2845c7a7a",
     "web/manual.html": "7ac672a3299f451f5160282a5c3cf0a79f10e2aa4c421cf4c24637d61730833b",
-    "docs/REMAINING-WORK.ko.md": "be7cf20ceac1009ed6497a5046a22c897274510311d7d937e665fc9fd87b3882",
-    "docs/ROADMAP.ko.md": "93b0b8eb2b277fd563243d32b40dc25611837f07ae5b0d41202d39f24b99e03d"
+    "docs/REMAINING-WORK.ko.md": "f74f9203b930d038939a91617172149a0af4476216c41e889bbadd75dd1c51a8",
+    "docs/ROADMAP.ko.md": "fa61c285e334a2cf6b0b50a97aeab8a5a0833fa28dc4a146f649a187dd403763"
   },
   "platform_limits": [
     "This is quota-free local Linux verification. The local result was not published as a GitHub status check.",
+    "PR #21 remains open; the third review finding was fixed and the latest head is awaiting independent re-review. Do not merge until review reports no remaining actionable findings.",
     "The complete Go package suite was not rerun; this slice ran the compiled Goja mesh-overlap test, the AI-instruction/schema test, and go vet.",
     "Native macOS/Windows builds and GUI, GPU, and supported-device acceptance were not run; they need their OS toolchains and devices.",
     "Renderless collider/trigger viewport gizmos and parent-transform display parity remain separate work."
+  ],
+  "review_rounds": [
+    {
+      "round": 1,
+      "comment_id": 7465828729,
+      "reviewed_head": "f5f3e5751c7581a3be25904a770f6244156e4e97",
+      "finding": "8,192 degenerate faces caused a quadratic candidate scan.",
+      "action": "Filter zero-area faces before building/querying the BVH; covered by the 8,192-degenerate regression."
+    },
+    {
+      "round": 2,
+      "comment_id": 7465953461,
+      "reviewed_head": "95e528b22e860d1addc4389bb6550ac4e2719ab2",
+      "finding": "Repeated valid surfaces caused a quadratic candidate scan.",
+      "action": "Deduplicate exact triangle surfaces independent of winding and vertex order; covered by the repeated-surface regression."
+    },
+    {
+      "round": 3,
+      "comment_id": 7466091943,
+      "reviewed_head": "249e593562dd7d6491d523418ae5b8f6ac0cb112",
+      "finding": "8,192 distinct triangles per mesh with overlapping AABBs took 19.02 seconds synchronously.",
+      "action": "Added conservative per-node actual-vertex projection bounds and an 8,192-unique-face regression; full Node measured 196.5 ms.",
+      "status": "fixed locally; independent re-review pending"
+    }
   ]
 }

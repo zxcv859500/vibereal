@@ -237,3 +237,18 @@ test('static mesh overlaps deduplicate repeated nondegenerate surfaces before ca
   assert.ok(performance.now()-started<2000,'8192 repeated nondegenerate faces must not trigger a quadratic synchronous query');
   world.dispose();
 });
+
+test('static mesh overlaps prune separated unique faces whose AABBs all overlap',()=>{
+  const world=new World({gravity:0}),vertices=[],indices=[];
+  const centers=[[-1,-1,1],[1,-1,-1],[-1,1,-1]];
+  for(const [cx,cy,cz] of centers)for(let i=0;i<64;i++){
+    const x=(i%8-3.5)*.001,y=(Math.floor(i/8)-3.5)*.001;
+    vertices.push(cx+x,cy+y,cz-x-y);
+  }
+  for(let i=0;i<8192;i++)indices.push(i%64,64+(Math.floor(i/64)%64),128+Math.floor(i/4096));
+  const spec={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{vertices,indices}};
+  const first=world.add(spec,at(0,3),half),second=world.add(spec,at(.1,3.1,.1),half),started=performance.now();
+  assert.equal(world.overlaps(first,second),false,'parallel unique surfaces remain separated despite overlapping triangle bounds');
+  assert.ok(performance.now()-started<2000,'8192 unique nondegenerate faces must be pruned by their separating planes');
+  world.dispose();
+});
