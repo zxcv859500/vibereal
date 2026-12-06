@@ -1,5 +1,7 @@
 #include "behavior_values.hpp"
+#include "behavior_value_core.inc"
 #include "chrome.hpp"
+#include "property_value_policy.hpp"
 #include <commctrl.h>
 #include <algorithm>
 #include <cmath>
@@ -18,82 +20,23 @@ std::string narrow(const std::wstring &s) {
     WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),out.data(),n,nullptr,nullptr);return out;
 }
 std::wstring text(HWND w) {std::wstring s(GetWindowTextLengthW(w)+1,0);GetWindowTextW(w,s.data(),int(s.size()));s.resize(wcslen(s.c_str()));return s;}
-const Json *find(const Json &items,const std::string &id,const char *key="id") {
-    for(const auto &item:items)if(item.value(key,"")==id)return &item;return nullptr;
-}
-std::string reference(const Json &v) {
-    auto scope=v.value("scope","level");return scope+":"+(scope=="entity"?v.value("owner","")+":":"")+v.at("id").get<std::string>();
-}
-const Json *variable(const Context &c,const std::string &ref) {for(const auto &v:c.variables)if(reference(v)==ref)return &v;return nullptr;}
-std::string stringField(const Json &v,const char *key){return v.is_object()&&v.contains(key)&&v.at(key).is_string()?v.at(key).get<std::string>():"";}
-std::string propertyID(const Json &v){return stringField(v,"property");}
-std::string scalar(const Json &v) {return v.is_boolean()?"boolean":v.is_number()?"number":v.is_string()?"string":"";}
-Json initial(const std::string &type) {return type=="boolean"?Json(false):type=="number"?Json(0):Json("");}
-bool compatible(const std::string &actual,const std::string &expected) {return !actual.empty()&&((expected=="scalar"&&(actual=="number"||actual=="string"||actual=="boolean"))||actual==expected);}
-std::string eventType(const Context &c,const std::string &id) {
-    if(c.function)return "";
-    const auto &definitions=c.catalog.at("expressions").at("eventFields");
-    const auto *f=find(definitions,id);if(!f)return "";
-    const auto event=c.event.value("type","");
-    if(std::find(f->at("events").begin(),f->at("events").end(),event)==f->at("events").end())return "";
-    auto type=f->at("type").get<std::string>();
-    if(type=="changedVariable") {auto v=variable(c,c.event.value("variable",""));return v?v->value("type",""):"";}
-    if(type=="signalPayload") {auto s=find(c.signals,c.event.value("name",""),"name");return s&&s->value("type","")!="none"?s->value("type",""):"";}
-    return type;
-}
-size_t codepoints(const std::string &value) {return std::count_if(value.begin(),value.end(),[](unsigned char c){return (c&0xc0)!=0x80;});}
-void exact(const Json &v,std::initializer_list<const char*> fields) {
-    if(!v.is_object()||v.size()!=fields.size())throw std::runtime_error("지원하지 않는 값 필드가 있습니다.");
-    for(auto key:fields)if(!v.contains(key))throw std::runtime_error("값 필드가 빠졌습니다.");
-}
-std::string inspect(const Json &v,const Context &c,unsigned depth,unsigned &nodes,const std::string &path) {
-    const auto &limits=c.catalog.at("expressions");
-    if(depth>limits.value("maxDepth",8u)||++nodes>limits.value("maxNodes",64u))throw std::runtime_error(path+": 수식 깊이 또는 노드 수 한도를 넘었습니다.");
-    auto type=scalar(v);
-    if(!type.empty()) {
-        if(type=="number"&&(!std::isfinite(v.get<double>())||std::abs(v.get<double>())>1e6))throw std::runtime_error(path+": 숫자는 -1000000~1000000이어야 합니다.");
-        if(type=="string"&&codepoints(v.get<std::string>())>160)throw std::runtime_error(path+": 문자열은 160자 이하여야 합니다.");
-        return type;
+Json initialOperationOperand(const std::string &type,const Context &context) {
+    if(type=="collection"||type=="array"||type=="map") {
+        for(const auto &variable:context.variables) {
+            const auto actual=variable.value("type",std::string());
+            if(((type=="collection"&&(actual=="array"||actual=="map"))||actual==type)&&collectionaction::elementDescriptor(variable))
+                return Json{{"kind","variable"},{"variable",collectionaction::variableReference(variable)}};
+        }
+        return Json{{"kind","variable"},{"variable",""}};
     }
-    if(!v.is_object())throw std::runtime_error(path+": 참/거짓·숫자·문자열 값만 사용할 수 있습니다.");
-    const auto kind=v.value("kind","");
-    if(kind=="literal") {
-        exact(v,{"kind","value"});auto t=scalar(v.at("value"));
-        if(t.empty())throw std::runtime_error(path+": 직접 입력 값이 올바르지 않습니다.");
-        // A literal object's scalar field belongs to the same AST node.
-        unsigned ignored=0;return inspect(v.at("value"),c,1,ignored,path);
-    }
-    if(kind=="variable") {exact(v,{"kind","variable"});if(c.projectFunction && v.at("variable").get<std::string>().rfind("local:",0)!=0)throw std::runtime_error("공용 함수의 값은 인자·지역 변수로 전달하세요.");auto p=variable(c,v.at("variable"));if(!p)throw std::runtime_error(path+": 변수가 없거나 범위가 바뀌었습니다.");return p->at("type");}
-    if(kind=="parameter") {exact(v,{"kind","parameter"});if(!c.function)throw std::runtime_error("함수 밖에서는 인자를 사용할 수 없습니다.");auto p=find(c.parameters,v.at("parameter"));if(!p)throw std::runtime_error("함수 인자를 찾을 수 없습니다.");return p->at("type");}
-    if(kind=="actor") {exact(v,{"kind","actor"});if(c.projectFunction)throw std::runtime_error("공용 함수의 액터는 인자로 전달하세요.");if(!find(c.objects,v.at("actor")))throw std::runtime_error("대상 액터를 찾을 수 없습니다.");return "actor";}
-    if(kind=="event") {exact(v,{"kind","field"});auto t=eventType(c,v.at("field"));if(t.empty())throw std::runtime_error(path+": 현재 이벤트에서 사용할 수 없는 이벤트 값입니다.");return t;}
-    if(kind=="property") {
-        exact(v,{"kind","property","target"});
-        const auto *property=find(c.catalog.at("expressions").at("properties"),v.at("property"));
-        if(!property)throw std::runtime_error(path+": 지원하지 않는 액터 속성입니다.");
-        const auto &target=v.at("target");
-        if(!target.is_object()||inspect(target,c,depth+1,nodes,path+" → 대상 액터")!="actor")throw std::runtime_error(path+": 대상 액터를 명시적으로 선택하세요.");
-        auto required=Json::array();const auto capability=property->value("requires","");if(!capability.empty())required.push_back(capability);
-        auto error=validateActor(target,c,false,required);if(!error.empty())throw std::runtime_error(path+" → "+property->value("label",v.at("property").get<std::string>())+": "+error);
-        return property->at("type");
-    }
-    if(kind!="operation")throw std::runtime_error(path+": 지원하지 않는 값 종류입니다.");
-    exact(v,{"kind","op","args"});const auto *op=find(c.catalog.at("expressions").at("operators"),v.at("op"));
-    if(!op||!v.at("args").is_array()||v.at("args").size()!=op->at("inputs").size())throw std::runtime_error(path+": 연산이나 피연산자 개수가 맞지 않습니다.");
-    std::string first;
-    for(size_t i=0;i<v.at("args").size();++i) {
-        auto actual=inspect(v.at("args")[i],c,depth+1,nodes,path+" → 피연산자 "+std::to_string(i+1));
-        auto expected=op->at("inputs")[i].get<std::string>();if(expected=="same")expected=first;
-        if(!compatible(actual,expected))throw std::runtime_error(path+": 피연산자의 값 종류가 맞지 않습니다.");
-        if(!i)first=actual;
-    }
-    return op->at("result");
+    return initial(type=="scalar"?"number":type);
 }
 std::wstring describe(const Json &v,unsigned depth,const Context *context=nullptr) {
     if(depth>8)return L"…";
     if(v.is_string())return L"“"+wide(v.get<std::string>())+L"”";
     if(v.is_boolean())return v.get<bool>()?L"예":L"아니오";
     if(v.is_number())return wide(v.dump());
+    if(v.is_null())return L"없음 (액터)";
     if(!v.is_object())return L"확인 필요한 값";
     auto kind=stringField(v,"kind");
     if(kind=="literal")return L"직접 입력 "+describe(v.value("value",Json()),depth+1,context);
@@ -101,7 +44,7 @@ std::wstring describe(const Json &v,unsigned depth,const Context *context=nullpt
     if(kind=="parameter")return L"함수 인자 "+wide(stringField(v,"parameter"));
     if(kind=="actor")return L"액터 "+wide(stringField(v,"actor"));
     if(kind=="event")return L"이벤트 값 "+wide(stringField(v,"field"));
-    if(kind=="property"){auto id=propertyID(v);const Json *p=context?find(context->catalog.at("expressions").at("properties"),id):nullptr;return L"액터 속성 "+wide(p?p->value("label",id):id)+L" ← "+describe(v.value("target",Json()),depth+1,context);}
+    if(kind=="property"){auto id=propertyID(v);const Json *p=context?property(*context,id):nullptr;return L"액터 속성 "+wide(p?p->value("label",id):id)+L" ← "+describe(v.value("target",Json()),depth+1,context);}
     if(kind=="operation") {
         auto result=wide(stringField(v,"op"))+L"(";bool first=true;
         if(v.contains("args")&&v["args"].is_array())for(const auto &a:v["args"]) {if(!first)result+=L", ";first=false;result+=describe(a,depth+1,context);}
@@ -113,50 +56,6 @@ std::wstring describe(const Json &v,unsigned depth,const Context *context=nullpt
 
 std::wstring summary(const Json &value) {return describe(value,1);}
 std::wstring summary(const Json &value,const Context &context) {return describe(value,1,&context);}
-std::string typeOf(const Json &value,const Context &context) {try {unsigned count=0;return inspect(value,context,1,count,"값");}catch(...){return "";}}
-std::string validate(const Json &value,const std::string &expected,const Context &context,const Json &options) {
-    try {
-        unsigned count=0;auto type=inspect(value,context,1,count,"값");
-        if(!compatible(type,expected))return "값 종류가 목적지와 다릅니다. 기존 값은 보존했습니다.";
-        const Json *literal=value.is_primitive()?&value:value.is_object()&&stringField(value,"kind")=="literal"?&value.at("value"):nullptr;
-        if(literal&&!options.empty()&&std::find(options.begin(),options.end(),*literal)==options.end())return "허용 상태 목록에 없는 직접 입력 값입니다.";
-        return "";
-    }catch(const std::exception &e){return e.what();}
-}
-std::string validateRule(const Json &rule,const Context &context) {
-    try {
-        Context c=context;c.event=rule.at("event");
-        for(const auto &condition:rule.at("conditions")) {
-            auto v=variable(c,condition.at("variable"));if(!v)return "조건의 변수가 없습니다.";
-            auto err=validate(condition.at("value"),v->at("type"),c,v->value("options",Json::array()));if(!err.empty())return "조건: "+err;
-            if(v->at("type")!="number"&&condition.at("op")!="eq"&&condition.at("op")!="ne")return "숫자만 크기 비교를 사용할 수 있습니다.";
-        }
-        for(const auto &a:rule.at("actions")) {
-            auto type=a.value("type","");
-            if(type=="set"||type=="add") {
-                auto v=variable(c,a.at("variable"));if(!v)return "행동의 변수가 없습니다.";
-                auto err=validate(a.at("value"),type=="add"?"number":v->at("type").get<std::string>(),c,type=="set"?v->value("options",Json::array()):Json::array());
-                if(!err.empty())return "행동: "+err;
-            } else if(type=="emit") {
-                auto s=find(c.signals,a.at("name").get<std::string>(),"name");
-                if(s&&s->value("type","")=="none")s=nullptr;
-                if(!s&&a.contains("payload"))return "선언하지 않은 신호의 데이터는 명시적으로 제거하세요.";
-                if(s&&!a.contains("payload"))return "타입 있는 신호에는 데이터를 지정하세요.";
-                if(s) {auto err=validate(a.at("payload"),s->at("type"),c);if(!err.empty())return "신호 데이터: "+err;}
-            }
-        }
-        return "";
-    }catch(const std::exception &e){return e.what();}
-}
-std::string validateRule(const Json &rule,const Json &variables,const Json &signals,const Json &catalog) {return validateRule(rule,Context{catalog,variables,signals,rule.at("event")});}
-bool requiresV2(const Json &logic) {
-    if(logic.value("version",1)>=2||!logic.value("signals",Json::array()).empty())return true;
-    for(const auto &rule:logic.at("rules")) {
-        for(const auto &c:rule.at("conditions"))if(c.at("value").is_object())return true;
-        for(const auto &a:rule.at("actions"))if(a.contains("payload")||((a.value("type","")=="set"||a.value("type","")=="add")&&a.at("value").is_object()))return true;
-    }
-    return false;
-}
 
 namespace {
 class Editor {
@@ -166,16 +65,17 @@ class Editor {
     std::vector<std::vector<int>> paths;
     std::vector<int> selected;
     std::vector<std::string> choices, sources;
-    bool accepted=false,closed=false,building=false,dirty=false;
+    bool accepted=false,closed=false,building=false,dirty=false,escapedNul=false;
     int px(int value)const{return MulDiv(value,dpi,96);}
     std::string expected()const {auto type=field.value("type","string");return type=="enum"?"string":type;}
     Json &node(const std::vector<int> &path) {Json *n=&draft;for(auto index:path)n=index<0?&n->at("target"):&n->at("args").at(index);return *n;}
     std::string nodeExpected() {
         if(selected.empty())return expected();
         auto parent=selected;auto index=parent.back();parent.pop_back();if(index<0)return "actor";auto &value=node(parent);
-        const auto *op=find(context.catalog.at("expressions").at("operators"),stringField(value,"op"));
+        const auto operation=stringField(value,"op");const auto *op=find(context.catalog.at("expressions").at("operators"),operation);
         if(!op||index>=op->at("inputs").size())return "scalar";
         std::string type=op->at("inputs")[index];
+        if(index==0&&(stringField(value,"op")=="eq"||stringField(value,"op")=="ne"))return "comparable";
         if(type=="same") {type=typeOf(value.at("args")[0],context);if(type.empty())type="scalar";}
         return type;
     }
@@ -213,9 +113,10 @@ class Editor {
         if(selected.empty()&&expected()=="actor"&&value.is_string())nodeKind="actor";
         auto found=std::find(sources.begin(),sources.end(),nodeKind);SendMessageW(source,CB_SETCURSEL,found==sources.end()?-1:found-sources.begin(),0);
         auto literal=value.is_object()&&nodeKind=="literal"?value.value("value",Json()):value;
-        auto type=scalar(literal);if(type.empty())type=nodeExpected();if(type=="scalar"||type.empty())type="number";
-        SendMessageW(kind,CB_SETCURSEL,type=="boolean"?0:type=="number"?1:2,0);
-        SetWindowTextW(input,literal.is_string()?wide(literal.get<std::string>()).c_str():literal.is_number()?wide(literal.dump()).c_str():L"");
+        auto type=scalar(literal);if(type.empty())type=nodeExpected();if(type=="scalar"||type=="comparable"||type.empty())type="number";
+        SendMessageW(kind,CB_SETCURSEL,type=="boolean"?0:type=="number"?1:type=="actor"?3:2,0);
+        escapedNul=context.uiAction&&literal.is_string()&&literal.get_ref<const std::string&>().find('\0')!=std::string::npos;
+        SetWindowTextW(input,literal.is_string()?wide(escapedNul?propertyvalue::showNul(literal.get<std::string>()):literal.get<std::string>()).c_str():literal.is_number()?wide(literal.dump()).c_str():L"");
         SendMessageW(check,BM_SETCHECK,literal.is_boolean()&&literal.get<bool>()?BST_CHECKED:BST_UNCHECKED,0);
         refreshChoices();dirty=false;building=false;
         error(validateField(draft,field,context));
@@ -224,18 +125,18 @@ class Editor {
         if(selected.empty())return field.value("requires",Json::array());
         if(selected.back()!=-1)return Json::array();
         auto parent=selected;parent.pop_back();auto &value=node(parent);
-        if(auto p=find(context.catalog.at("expressions").at("properties"),propertyID(value))){auto key=p->value("requires","");if(!key.empty())return Json::array({key});}
+        if(auto p=property(context,propertyID(value))){auto key=p->value("requires","");if(!key.empty())return Json::array({key});}
         return Json::array();
     }
     void refreshChoices() {
         const auto sourceKind=mode();auto wanted=nodeExpected();auto &value=node(selected);
         ShowWindow(GetDlgItem(window,212),sourceKind=="property"&&value.is_object()&&!value.contains("target")?SW_SHOW:SW_HIDE);
-        if(details){std::wstring hint=L"대상 액터는 왼쪽 트리에서 선택합니다. 현재 실행 값을 읽습니다. 회전은 기울어짐을 제외한 표시 방향이며 크기는 행렬 축 길이입니다. 속도는 물리 본체 중심의 월드 속도입니다.\r\n문자열 상태 대입은 허용 목록을 따릅니다.";if(sourceKind=="property"&&value.is_object())if(auto p=find(context.catalog.at("expressions").at("properties"),propertyID(value)))hint=wide(p->value("description",""))+L"\r\n단위: "+wide(p->value("unit",""))+L" · 필요한 기능: "+wide(p->value("requires","").empty()?"없음":p->value("requires",""))+L"\r\n"+hint;SetWindowTextW(details,hint.c_str());}
-        ShowWindow(kind,sourceKind=="literal"?SW_SHOW:SW_HIDE);ShowWindow(input,sourceKind=="literal"&&selection(kind)!=0?SW_SHOW:SW_HIDE);
+        if(details){std::wstring hint=L"대상 액터는 왼쪽 트리에서 선택합니다. 현재 실행 값을 읽습니다. 회전은 기울어짐을 제외한 표시 방향이며 크기는 행렬 축 길이입니다. 속도는 물리 본체 중심의 월드 속도입니다.\r\n문자열 상태 대입은 허용 목록을 따릅니다.";if(sourceKind=="property"&&value.is_object())if(auto p=property(context,propertyID(value)))hint=wide(p->value("description",""))+L"\r\n단위: "+wide(p->value("unit",""))+L" · 필요한 기능: "+wide(p->value("requires","").empty()?"없음":p->value("requires",""))+L"\r\n"+hint;if(escapedNul)hint+=L"\r\nNUL은 \\0, 역슬래시는 \\\\로 표시합니다. 이 표기를 편집하면 원래 문자로 저장합니다.";SetWindowTextW(details,hint.c_str());}
+        ShowWindow(kind,sourceKind=="literal"?SW_SHOW:SW_HIDE);ShowWindow(input,sourceKind=="literal"&&selection(kind)!=0&&selection(kind)!=3?SW_SHOW:SW_HIDE);
         ShowWindow(check,sourceKind=="literal"&&selection(kind)==0?SW_SHOW:SW_HIDE);ShowWindow(choice,sourceKind!="literal"?SW_SHOW:SW_HIDE);
-        EnableWindow(kind,wanted=="scalar");
-        if(sourceKind=="literal"&&wanted!="scalar")SendMessageW(kind,CB_SETCURSEL,wanted=="boolean"?0:wanted=="number"?1:2,0);
-        if(sourceKind=="literal") {ShowWindow(input,selection(kind)!=0?SW_SHOW:SW_HIDE);ShowWindow(check,selection(kind)==0?SW_SHOW:SW_HIDE);return;}
+        EnableWindow(kind,wanted=="scalar"||wanted=="comparable");
+        if(sourceKind=="literal"&&wanted!="scalar"&&wanted!="comparable")SendMessageW(kind,CB_SETCURSEL,wanted=="boolean"?0:wanted=="number"?1:wanted=="actor"?3:2,0);
+        if(sourceKind=="literal") {ShowWindow(input,selection(kind)!=0&&selection(kind)!=3?SW_SHOW:SW_HIDE);ShowWindow(check,selection(kind)==0?SW_SHOW:SW_HIDE);return;}
         choices.clear();SendMessageW(choice,CB_RESETCONTENT,0,0);std::string current;
         auto add=[&](const std::string &id,const std::string &label){choices.push_back(id);option(choice,wide(label));};
         if(sourceKind=="variable") {
@@ -246,10 +147,11 @@ class Editor {
             for(const auto &v:context.catalog.at("expressions").at("eventFields"))if(compatible(eventType(context,v.at("id")),wanted)) {Json ref={{"kind","event"},{"field",v.at("id")}};if(wanted!="actor"||validateActor(ref,context,selected.empty()&&field.value("requiresCollision",false),actorRequirements()).empty())add(v.at("id"),v.at("label"));}
         } else if(sourceKind=="property") {
             if(value.is_object())current=propertyID(value);
-            for(const auto &v:context.catalog.at("expressions").at("properties"))if(compatible(v.at("type"),wanted))add(v.at("id"),v.at("label"));
+            for(const auto &v:properties(context))if(compatible(v.at("type"),wanted))add(v.at("id"),v.at("label"));
         } else if(sourceKind=="operation") {
             if(value.is_object())current=stringField(value,"op");
-            for(const auto &v:context.catalog.at("expressions").at("operators"))if(compatible(v.at("result"),wanted))add(v.at("id"),v.at("label"));
+            for(const auto &v:context.catalog.at("expressions").at("operators"))
+                if(compatible(v.at("result"),wanted)||(v.value("id","")=="get"&&(wanted=="array"||wanted=="map"||wanted=="record")))add(v.at("id"),v.at("label"));
         }
         if(sourceKind=="parameter") {
             if(value.is_object())current=stringField(value,"parameter");
@@ -259,7 +161,7 @@ class Editor {
             }
         } else if(sourceKind=="actor") {
             current=value.is_string()?value.get<std::string>():value.is_object()?stringField(value,"actor"):"";
-            if(wanted=="actor")for(const auto &o:context.objects) {
+            if(wanted=="actor"||wanted=="comparable")for(const auto &o:context.objects) {
                 Json ref={{"kind","actor"},{"actor",o.at("id")}};
                 if(validateActor(ref,context,selected.empty()&&field.value("requiresCollision",false),actorRequirements()).empty())add(o.at("id"),o.value("name",o.at("id").get<std::string>()));
             }
@@ -275,9 +177,10 @@ class Editor {
             Json next;const auto sourceKind=mode();
             if(sourceKind=="literal") {
                 auto t=selection(kind);
-                if(t==0)next=SendMessageW(check,BM_GETCHECK,0,0)==BST_CHECKED;
+                if(t==3)next=nullptr;
+                else if(t==0)next=SendMessageW(check,BM_GETCHECK,0,0)==BST_CHECKED;
                 else if(t==1) {auto s=text(input);size_t end=0;double value=std::stod(s,&end);while(end<s.size()&&iswspace(s[end]))++end;if(end!=s.size())throw std::runtime_error("숫자 형식을 확인하세요.");next=value;}
-                else next=narrow(text(input));
+                else {auto value=text(input);if(context.uiAction&&!value.empty()&&!WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value.data(),int(value.size()),nullptr,0,nullptr,nullptr))throw std::runtime_error("완성되지 않은 Unicode 문자를 확인하세요.");auto utf8=narrow(value);next=escapedNul?propertyvalue::readNul(utf8):utf8;}
                 if(node(selected).is_object()&&node(selected).value("kind","")=="literal")next=Json{{"kind","literal"},{"value",next}};
             } else {
                 const auto index=selection(choice);if(index<0||size_t(index)>=choices.size())throw std::runtime_error("목록에서 유효한 값을 선택하세요.");
@@ -294,7 +197,36 @@ class Editor {
                     auto op=find(context.catalog.at("expressions").at("operators"),id);Json args=Json::array();auto &old=node(selected);
                     for(size_t i=0;i<op->at("inputs").size();++i) {
                         if(old.is_object()&&old.value("kind","")=="operation"&&old.contains("args")&&old["args"].is_array()&&i<old["args"].size())args.push_back(old["args"][i]);
-                        else {std::string t=op->at("inputs")[i];if(t=="same")t=args.empty()?"number":typeOf(args[0],context);if(t=="scalar"||t.empty())t="number";args.push_back(initial(t));}
+                        else {
+                            std::string t=op->at("inputs")[i];if(t=="same")t=args.empty()?"number":typeOf(args[0],context);
+                            Json operand=initialOperationOperand(t,context);
+                            if(id=="get"&&i==0&&(nodeExpected()=="array"||nodeExpected()=="map"||nodeExpected()=="record")) {
+                                for(const auto &candidate:context.variables) {
+                                    const auto *element=collectionaction::elementDescriptor(candidate);
+                                    if(element&&element->value("kind",std::string())==nodeExpected()) {
+                                        operand={{"kind","variable"},{"variable",collectionaction::variableReference(candidate)}};break;
+                                    }
+                                }
+                            }
+                            if(id=="get"&&i==1&&args.size()==1&&args[0].is_object()) {
+                                const auto *source=collectionaction::findVariable(context.variables,args[0].value("variable",std::string()));
+                                if(source)operand=initial(source->value("type",std::string())=="array"?"number":"string");
+                            }
+                            if(id=="contains"&&i==1&&args.size()==1&&args[0].is_object()) {
+                                const auto *source=collectionaction::findVariable(context.variables,args[0].value("variable",std::string()));
+                                const auto *element=source?collectionaction::elementDescriptor(*source):nullptr;
+                                if(element&&collectionaction::scalarKind(element->value("kind","")))operand=initial(element->value("kind",""));
+                            }
+                            if(((id=="append"&&i==1&&args.size()==1)||(id=="put"&&i==2&&args.size()==2))&&args[0].is_object()) {
+                                const auto *source=collectionaction::findVariable(context.variables,args[0].value("variable",std::string()));
+                                const auto *element=source?collectionaction::elementDescriptor(*source):nullptr;
+                                if(element) {
+                                    const auto elementType=element->value("kind",std::string());
+                                    if(collectionaction::scalarKind(elementType))operand=initial(elementType);
+                                }
+                            }
+                            args.push_back(std::move(operand));
+                        }
                     }
                     next={{"kind","operation"},{"op",id},{"args",args}};
                 } else throw std::runtime_error("값 종류를 선택하세요.");
@@ -354,14 +286,14 @@ public:
         sources={"literal"};option(source,L"직접 입력");
         if(!field.value("literalOnly",false)) {
             sources.push_back("variable");option(source,L"변수");
-            if(!context.function){sources.push_back("event");option(source,L"이벤트 값");}
+            if(!context.function&&!context.uiAction){sources.push_back("event");option(source,L"이벤트 값");}
             sources.push_back("operation");option(source,L"계산");
             sources.push_back("property");option(source,L"액터 속성");
             if(context.function){sources.push_back("parameter");option(source,L"함수 인자");}
             if(!context.projectFunction){sources.push_back("actor");option(source,L"액터");}
         }
         kind=control(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST,202,366,142,450,160);
-        for(auto label:{L"참/거짓",L"숫자",L"문자열"})option(kind,label);
+        for(auto label:{L"참/거짓",L"숫자",L"문자열",L"없음 (액터)"})option(kind,label);
         choice=control(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,203,366,142,450,300);
         input=control(L"EDIT",L"",WS_TABSTOP|WS_BORDER|ES_AUTOHSCROLL,204,366,192,450,28);SendMessageW(input,EM_SETLIMITTEXT,std::max(320,field.value("maxLength",160)*2),0);
         check=control(L"BUTTON",L"사용 / 예",WS_TABSTOP|BS_AUTOCHECKBOX,205,366,192,450,28);

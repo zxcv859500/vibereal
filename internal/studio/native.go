@@ -36,6 +36,13 @@ func (a *studio) launchNative(ctx context.Context, smoke bool) error {
 	args := []string{"--backend", readDesktopGPU(a.dir)}
 	if a.game != nil {
 		args = []string{"--game", "--backend", a.gameBackend}
+		if a.gameExecutable != "" {
+			iconSource := a.gameExecutable
+			if runtime.GOOS == "darwin" {
+				iconSource = filepath.Join(filepath.Dir(a.gameExecutable), "..", "Resources", "Game.icns")
+			}
+			args = append(args, "--game-icon-source", iconSource)
+		}
 	}
 	if smoke {
 		flag := "--smoke-session"

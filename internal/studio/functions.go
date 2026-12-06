@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 )
 
@@ -19,25 +20,28 @@ const (
 )
 
 type LogicFunction struct {
-	ID         string           `json:"id"`
-	Name       string           `json:"name"`
-	Parameters []LogicParameter `json:"parameters"`
-	Locals     []LogicLocal     `json:"locals"`
-	ReturnType string           `json:"returnType"`
-	Actions    []LogicAction    `json:"actions"`
+	ID           string               `json:"id"`
+	Name         string               `json:"name"`
+	Parameters   []LogicParameter     `json:"parameters"`
+	Locals       []LogicLocal         `json:"locals"`
+	ReturnType   string               `json:"returnType"`
+	ReturnSchema *LogicTypeDescriptor `json:"returnSchema,omitempty"`
+	Actions      []LogicAction        `json:"actions"`
 }
 type LogicParameter struct {
-	ID                string   `json:"id"`
-	Name              string   `json:"name"`
-	Type              string   `json:"type"`
-	RequiresCollision *bool    `json:"requiresCollision,omitempty"`
-	Requires          []string `json:"requires,omitempty"`
+	ID                string               `json:"id"`
+	Name              string               `json:"name"`
+	Type              string               `json:"type"`
+	TypeSchema        *LogicTypeDescriptor `json:"typeSchema,omitempty"`
+	RequiresCollision *bool                `json:"requiresCollision,omitempty"`
+	Requires          []string             `json:"requires,omitempty"`
 }
 type LogicLocal struct {
-	ID      string          `json:"id"`
-	Name    string          `json:"name"`
-	Type    string          `json:"type"`
-	Initial json.RawMessage `json:"initial"`
+	ID         string               `json:"id"`
+	Name       string               `json:"name"`
+	Type       string               `json:"type"`
+	TypeSchema *LogicTypeDescriptor `json:"typeSchema,omitempty"`
+	Initial    json.RawMessage      `json:"initial"`
 }
 type LogicArgument struct {
 	Parameter string          `json:"parameter"`
@@ -46,22 +50,28 @@ type LogicArgument struct {
 
 func (v *LogicFunction) UnmarshalJSON(b []byte) error {
 	type wire LogicFunction
+	if err := rejectNullFields(b, "returnSchema"); err != nil {
+		return err
+	}
 	return decodeRequired(b, (*wire)(v), "id", "name", "parameters", "locals", "returnType", "actions")
 }
 func (v *LogicParameter) UnmarshalJSON(b []byte) error {
 	type wire LogicParameter
-	if err := rejectNullFields(b, "requiresCollision", "requires"); err != nil {
+	if err := rejectNullFields(b, "typeSchema", "requiresCollision", "requires"); err != nil {
 		return err
 	}
 	return decodeRequired(b, (*wire)(v), "id", "name", "type")
 }
 func (v *LogicLocal) UnmarshalJSON(b []byte) error {
 	type wire LogicLocal
-	return decodeRequired(b, (*wire)(v), "id", "name", "type", "initial")
+	if err := rejectNullFields(b, "typeSchema"); err != nil {
+		return err
+	}
+	return decodeNullableRequired(b, (*wire)(v), "initial", "id", "name", "type", "initial")
 }
 func (v *LogicArgument) UnmarshalJSON(b []byte) error {
 	type wire LogicArgument
-	return decodeRequired(b, (*wire)(v), "parameter", "value")
+	return decodeNullableRequired(b, (*wire)(v), "value", "parameter", "value")
 }
 func (v LogicAction) MarshalJSON() ([]byte, error) {
 	type wire LogicAction
@@ -97,10 +107,19 @@ func checkActionWireBudget(raw json.RawMessage) error {
 			return err
 		}
 		var kind string
-		if json.Unmarshal(props["type"], &kind) != nil || kind != "if" {
+		if json.Unmarshal(props["type"], &kind) != nil {
 			return nil
 		}
-		for _, name := range []string{"then", "else"} {
+		blocks := []string(nil)
+		switch kind {
+		case "if":
+			blocks = []string{"then", "else"}
+		case "forEach":
+			blocks = []string{"actions"}
+		default:
+			return nil
+		}
+		for _, name := range blocks {
 			var block []json.RawMessage
 			if json.Unmarshal(props[name], &block) != nil || block == nil || len(block) > 32 {
 				return errors.New("분기 갈래에는 0~32개의 행동 배열이 필요합니다.")
@@ -122,6 +141,19 @@ func scalarLogicType(kind string) bool {
 	return slices.Contains([]string{"boolean", "number", "string"}, kind)
 }
 
+func validateFunctionValueSchema(kind string, descriptor *LogicTypeDescriptor, version int) error {
+	if logicCompositeType(kind) {
+		if version < 8 || descriptor == nil || descriptor.Root.Kind != kind {
+			return errors.New("복합 함수 값에는 행동 형식 8의 같은 종류 typeSchema가 필요합니다.")
+		}
+		return descriptor.Validate()
+	}
+	if descriptor != nil {
+		return errors.New("typeSchema는 array·map·record 함수 값에만 지정합니다.")
+	}
+	return nil
+}
+
 // Register every signature before examining bodies: self and mutual calls are
 // data references, never validator recursion. Locals belong to one invocation.
 func validateFunctionDefinitions(logic *GameplayLogic, base expressionContext, project map[string]LogicFunction) (map[string]LogicFunction, error) {
@@ -136,12 +168,15 @@ func validateFunctionDefinitions(logic *GameplayLogic, base expressionContext, p
 		return nil, errors.New("함수는 32개 이하의 배열입니다.")
 	}
 	for _, f := range logic.Functions {
-		if !idPattern.MatchString(f.ID) || !validName(f.Name) || functions[f.ID].ID != "" || f.Parameters == nil || len(f.Parameters) > logicMaxParameters || f.Locals == nil || len(f.Locals) > logicMaxLocals || (!scalarLogicType(f.ReturnType) && f.ReturnType != "void") {
+		if !idPattern.MatchString(f.ID) || !validName(f.Name) || functions[f.ID].ID != "" || f.Parameters == nil || len(f.Parameters) > logicMaxParameters || f.Locals == nil || len(f.Locals) > logicMaxLocals || (!publicValueType(f.ReturnType, logic.Version) && !logicCompositeType(f.ReturnType) && f.ReturnType != "void") {
 			return nil, errors.New("함수 ID·이름·인자(0~8)·지역 변수(0~8)·반환 타입을 확인하세요.")
+		}
+		if f.ReturnType == "void" && f.ReturnSchema != nil || f.ReturnType != "void" && validateFunctionValueSchema(f.ReturnType, f.ReturnSchema, logic.Version) != nil {
+			return nil, errors.New("함수 반환 typeSchema와 자료형을 확인하세요.")
 		}
 		parameters, locals := map[string]bool{}, map[string]bool{}
 		for _, p := range f.Parameters {
-			if !idPattern.MatchString(p.ID) || !validName(p.Name) || parameters[p.ID] || (!scalarLogicType(p.Type) && p.Type != "actor") || p.Type != "actor" && p.RequiresCollision != nil {
+			if !idPattern.MatchString(p.ID) || !validName(p.Name) || parameters[p.ID] || (!scalarLogicType(p.Type) && p.Type != "actor" && !logicCompositeType(p.Type)) || p.Type != "actor" && (p.RequiresCollision != nil || len(p.Requires) > 0) || validateFunctionValueSchema(p.Type, p.TypeSchema, logic.Version) != nil {
 				return nil, fmt.Errorf("함수 %s의 인자 ID·타입·충돌체 조건을 확인하세요.", f.ID)
 			}
 			parameters[p.ID] = true
@@ -150,10 +185,10 @@ func validateFunctionDefinitions(logic *GameplayLogic, base expressionContext, p
 			}
 		}
 		for _, v := range f.Locals {
-			if !idPattern.MatchString(v.ID) || !validName(v.Name) || locals[v.ID] || !scalarLogicType(v.Type) {
+			if !idPattern.MatchString(v.ID) || !validName(v.Name) || locals[v.ID] || (!publicValueType(v.Type, logic.Version) && !logicCompositeType(v.Type)) || validateFunctionValueSchema(v.Type, v.TypeSchema, logic.Version) != nil {
 				return nil, fmt.Errorf("함수 %s의 지역 변수 ID·타입을 확인하세요.", f.ID)
 			}
-			if err := (LogicVariable{Name: v.Name, Type: v.Type}).checkValue(v.Initial, false); err != nil {
+			if err := (LogicVariable{Name: v.Name, Type: v.Type, TypeSchema: v.TypeSchema}).checkInitialValue(v.Initial, false); err != nil {
 				return nil, fmt.Errorf("함수 %s: %w", f.ID, err)
 			}
 			locals[v.ID] = true
@@ -173,7 +208,7 @@ func validateFunctionDefinitions(logic *GameplayLogic, base expressionContext, p
 			values.Parameters[p.ID] = p
 		}
 		for _, v := range f.Locals {
-			values.Variables["local:"+v.ID] = LogicVariable{ID: v.ID, Name: v.Name, Scope: "local", Type: v.Type, Initial: v.Initial}
+			values.Variables["local:"+v.ID] = LogicVariable{ID: v.ID, Name: v.Name, Scope: "local", Type: v.Type, TypeSchema: v.TypeSchema, Initial: v.Initial}
 		}
 		terminates, err := validateBehaviorActions(f.Actions, behaviorValidationContext{Values: values, Functions: functions, ProjectFunctions: project, Function: &f}, false)
 		if err != nil {
@@ -187,10 +222,11 @@ func validateFunctionDefinitions(logic *GameplayLogic, base expressionContext, p
 }
 
 type behaviorValidationContext struct {
-	Values           expressionContext
-	Functions        map[string]LogicFunction
-	ProjectFunctions map[string]LogicFunction
-	Function         *LogicFunction
+	Values             expressionContext
+	Functions          map[string]LogicFunction
+	ProjectFunctions   map[string]LogicFunction
+	Function           *LogicFunction
+	IterationVariables map[string]bool
 }
 
 func (c behaviorValidationContext) variable(key string) (LogicVariable, error) {
@@ -203,12 +239,12 @@ func (c behaviorValidationContext) variable(key string) (LogicVariable, error) {
 func (c behaviorValidationContext) actor(raw json.RawMessage, collision bool, requirements ...string) (*Object, error) {
 	var id string
 	var typ expressionType
-	if json.Unmarshal(raw, &id) == nil {
+	if len(raw) > 0 && bytes.TrimSpace(raw)[0] == '"' && json.Unmarshal(raw, &id) == nil {
 		o, ok := c.Values.Objects[id]
 		if !ok {
 			return nil, fmt.Errorf("행동 대상 %q를 찾을 수 없습니다.", id)
 		}
-		typ = objectActorType(o)
+		typ = c.Values.actorType(o)
 	} else {
 		if c.Values.Version < 3 {
 			return nil, errors.New("동적 행동 대상에는 행동 형식 3이 필요합니다.")
@@ -221,12 +257,15 @@ func (c behaviorValidationContext) actor(raw json.RawMessage, collision bool, re
 		if typ.Kind != "actor" {
 			return nil, errors.New("대상에는 액터 참조가 필요합니다.")
 		}
+		if bytes.Equal(bytes.TrimSpace(typ.Literal), []byte("null")) {
+			return nil, errors.New("이 조작에는 살아 있는 액터 대상이 필요합니다.")
+		}
 	}
-	if collision && !typ.Collision {
+	if collision && !typ.Collision && !typ.UnknownCapabilities {
 		return nil, errors.New("충돌 전환에는 충돌체가 있는 액터 또는 충돌체 필요 인자가 필요합니다.")
 	}
 	for _, name := range requirements {
-		if !typ.Capabilities[name] {
+		if !typ.Capabilities[name] && !typ.UnknownCapabilities {
 			return nil, fmt.Errorf("행동 대상에는 %s 기능이 필요합니다. 변환 보간은 조작·동적 본체가 없는 정적/시각 액터를 선택하세요.", name)
 		}
 	}
@@ -290,8 +329,87 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 					}
 				}
 				switch a.Type {
+				case "spawn":
+					return false, c.validatePublicSpawn(a)
+				case "destroy", "active":
+					if c.Values.Version < 7 {
+						return false, errors.New("생성·삭제·활성 행동에는 행동 7이 필요합니다.")
+					}
+					t, err := c.Values.infer(a.Target)
+					if err != nil {
+						return false, err
+					}
+					if t.Kind != "actor" {
+						return false, errors.New("삭제·활성에는 typed actor 수식이 필요합니다.")
+					}
+					if a.Type == "active" && bytes.Equal(bytes.TrimSpace(t.Literal), []byte("null")) {
+						return false, errors.New("활성 설정에는 살아 있는 액터 대상이 필요합니다.")
+					}
+					if a.Type == "active" {
+						return false, c.boundValue(a.Enabled, "boolean", 0, 0)
+					}
+					return false, nil
 				case "wait":
 					return false, c.boundValue(a.Seconds, "number", 0, logicMaxWaitSeconds)
+				case "forEach":
+					if c.Values.Version < 8 {
+						return false, errors.New("컬렉션 순회에는 행동 형식 8이 필요합니다.")
+					}
+					source, err := c.variable(a.Variable)
+					if err != nil {
+						return false, err
+					}
+					if source.TypeSchema == nil || source.TypeSchema.Validate() != nil || source.TypeSchema.Root.Kind != source.Type || source.Type != "array" && source.Type != "map" {
+						return false, errors.New("순회에는 descriptor가 있는 직접 array 또는 map 변수가 필요합니다.")
+					}
+					var element *LogicValueType
+					if source.Type == "array" {
+						element = source.TypeSchema.Root.Items
+						if a.KeyVariable != "" {
+							return false, errors.New("array 순회에는 keyVariable을 지정하지 않습니다.")
+						}
+					} else {
+						element = source.TypeSchema.Root.Values
+						if a.KeyVariable == "" {
+							return false, errors.New("map 순회에는 string keyVariable이 필요합니다.")
+						}
+					}
+					if element == nil || !scalarLogicType(element.Kind) && element.Kind != "actor" && !logicCompositeType(element.Kind) {
+						return false, errors.New("순회 collection 원소 descriptor를 확인하세요.")
+					}
+					item, err := c.variable(a.ItemVariable)
+					if err != nil {
+						return false, err
+					}
+					index, err := c.variable(a.IndexVariable)
+					if err != nil {
+						return false, err
+					}
+					if item.Type != element.Kind || logicCompositeType(element.Kind) && (item.TypeSchema == nil || !reflect.DeepEqual(item.TypeSchema, &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: *element})) || !logicCompositeType(element.Kind) && item.TypeSchema != nil || index.Type != "number" || a.ItemVariable == a.IndexVariable || a.Variable == a.ItemVariable || a.Variable == a.IndexVariable {
+						return false, errors.New("순회의 값·인덱스 변수 타입 또는 참조를 확인하세요.")
+					}
+					keys := []string{a.Variable, a.ItemVariable, a.IndexVariable}
+					if a.KeyVariable != "" {
+						keyVariable, err := c.variable(a.KeyVariable)
+						if err != nil {
+							return false, err
+						}
+						if keyVariable.Type != "string" {
+							return false, errors.New("map 순회 keyVariable은 string이어야 합니다.")
+						}
+						keys = append(keys, a.KeyVariable)
+					}
+					for index, key := range keys {
+						for _, other := range keys[index+1:] {
+							if key == other {
+								return false, errors.New("순회 collection·key·값·인덱스 변수는 서로 달라야 합니다.")
+							}
+						}
+						if c.IterationVariables[key] {
+							return false, errors.New("중첩 순회는 바깥 순회의 변수를 재사용할 수 없습니다.")
+						}
+					}
+					break
 				case "cancelTask":
 					return false, nil
 				case "set", "add", "toggle":
@@ -399,6 +517,27 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						return false, fmt.Errorf("거짓 갈래: %w", err)
 					}
 					return left && right, nil
+				case "forEach":
+					previous := c.IterationVariables
+					c.IterationVariables = maps.Clone(previous)
+					if c.IterationVariables == nil {
+						c.IterationVariables = map[string]bool{}
+					}
+					c.IterationVariables[a.Variable] = true
+					c.IterationVariables[a.ItemVariable] = true
+					c.IterationVariables[a.IndexVariable] = true
+					if a.KeyVariable != "" {
+						c.IterationVariables[a.KeyVariable] = true
+					}
+					bodyTerminates, err := visit(a.Actions, depth+1, true)
+					c.IterationVariables = previous
+					if err != nil {
+						return false, fmt.Errorf("반복 본문: %w", err)
+					}
+					if bodyTerminates || containsLoopEscapeAction(a.Actions) {
+						return false, errors.New("컬렉션 순회 본문에는 대기·작업 제어·액터 수명 변경·함수 호출·레벨 이동·종료 행동을 넣을 수 없습니다.")
+					}
+					return false, nil
 				case "return":
 					if c.Function == nil {
 						return false, errors.New("반환은 함수 안에서만 사용합니다.")
@@ -409,7 +548,7 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						}
 						return true, nil
 					}
-					return true, c.Values.check(a.Value, LogicVariable{Name: "함수 반환", Type: c.Function.ReturnType}, false)
+					return true, c.Values.check(a.Value, LogicVariable{Name: "함수 반환", Type: c.Function.ReturnType, TypeSchema: c.Function.ReturnSchema}, false)
 				case "call", "startTask":
 					lookup := c.Functions
 					scope := "level"
@@ -444,14 +583,20 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						if err != nil {
 							return false, err
 						}
+						if p.TypeSchema != nil {
+							if err := c.Values.check(raw, LogicVariable{Name: p.Name, Type: p.Type, TypeSchema: p.TypeSchema}, false); err != nil {
+								return false, err
+							}
+							continue
+						}
 						if value.Kind != p.Type {
 							return false, fmt.Errorf("호출 인자 %s에는 %s 값이 필요합니다.", p.ID, p.Type)
 						}
-						if p.Type == "actor" && p.RequiresCollision != nil && *p.RequiresCollision && !value.Collision {
+						if p.Type == "actor" && p.RequiresCollision != nil && *p.RequiresCollision && !value.Collision && !value.UnknownCapabilities {
 							return false, fmt.Errorf("호출 인자 %s에는 충돌체가 필요합니다.", p.ID)
 						}
 						for _, name := range p.Requires {
-							if !value.Capabilities[name] {
+							if !value.Capabilities[name] && !value.UnknownCapabilities {
 								return false, fmt.Errorf("호출 인자 %s에는 %s 기능이 필요합니다.", p.ID, name)
 							}
 						}
@@ -461,7 +606,7 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						if err != nil {
 							return false, err
 						}
-						if f.ReturnType == "void" || v.Type != f.ReturnType {
+						if f.ReturnType == "void" || v.Type != f.ReturnType || !reflect.DeepEqual(v.TypeSchema, f.ReturnSchema) {
 							return false, errors.New("함수 반환 타입과 결과를 저장할 변수 타입이 다릅니다.")
 						}
 					}
@@ -479,6 +624,19 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 	return visit(actions, 1, allowEmpty)
 }
 
+func containsLoopEscapeAction(actions []LogicAction) bool {
+	for _, action := range actions {
+		switch action.Type {
+		case "wait", "startTask", "cancelTask", "tweenMove", "tweenRotate", "call", "return", "portal", "win", "lose", "destroy", "active":
+			return true
+		}
+		if containsLoopEscapeAction(action.Then) || containsLoopEscapeAction(action.Else) || containsLoopEscapeAction(action.Actions) {
+			return true
+		}
+	}
+	return false
+}
+
 func walkLogicActions(logic *GameplayLogic, visit func(LogicAction) error) error {
 	var walk func([]LogicAction) error
 	walk = func(actions []LogicAction) error {
@@ -494,6 +652,11 @@ func walkLogicActions(logic *GameplayLogic, visit func(LogicAction) error) error
 					return err
 				}
 			}
+			if a.Type == "forEach" {
+				if err := walk(a.Actions); err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	}
@@ -505,6 +668,21 @@ func walkLogicActions(logic *GameplayLogic, visit func(LogicAction) error) error
 	for _, f := range logic.Functions {
 		if err := walk(f.Actions); err != nil {
 			return err
+		}
+	}
+	for _, machine := range logic.StateMachines {
+		for _, state := range machine.States {
+			if err := walk(state.OnEnter); err != nil {
+				return err
+			}
+			if err := walk(state.OnExit); err != nil {
+				return err
+			}
+		}
+		for _, transition := range machine.Transitions {
+			if err := walk(transition.Actions); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

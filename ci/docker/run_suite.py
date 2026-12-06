@@ -27,6 +27,17 @@ NATIVE_ARTIFACTS = Path("/artifacts")
 PACKAGE_ROOT = Path("/tmp/vibereal-native-qa/package")
 WORK = Path(os.environ.get("VIBEREAL_DOCKER_WORK_ROOT", "/tmp/vibereal-game-ui"))
 
+# Keep evidence, old QA packages, and unrelated repository documents out of
+# the isolated source copy. These are the product tree and its test inputs.
+SOURCE_FILES = (
+    "go.mod", "go.sum", "main.go", "studio_main.go", "game_main.go", "signals_unix.go",
+    "icon_windows_amd64.syso", "icon_windows_arm64.syso", "package.json", "package-lock.json",
+)
+SOURCE_DIRS = (
+    ".github/scripts", "examples", "internal", "native", "packaging", "testdata", "tests", "tools", "web",
+    "build/qa-prefab-workshop",
+)
+
 
 def digest(path: Path) -> str:
     value = hashlib.sha256()
@@ -38,6 +49,30 @@ def digest(path: Path) -> str:
 
 def write_json(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def copy_product_source(destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=False)
+    for relative in SOURCE_FILES:
+        source = SOURCE / relative
+        if source.is_symlink() or not source.is_file():
+            raise ValueError(f"product source file is missing or linked: {relative}")
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    for relative in SOURCE_DIRS:
+        source = SOURCE / relative
+        if source.is_symlink() or not source.is_dir():
+            raise ValueError(f"product source directory is missing or linked: {relative}")
+        for path in source.rglob("*"):
+            parts = path.relative_to(source).parts
+            if "__pycache__" in parts or "node_modules" in parts or path.suffix == ".pyc":
+                continue
+            if path.is_symlink():
+                raise ValueError(f"refusing linked source path: {path.relative_to(SOURCE)}")
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "node_modules"))
 
 
 def prepare_workspace() -> dict[str, object]:
@@ -76,10 +111,7 @@ def prepare_workspace() -> dict[str, object]:
             "source": "verified macOS native QA package with identical Git tree",
         }
     else:
-        for path in source.rglob("*"):
-            if path.is_symlink():
-                raise ValueError(f"refusing linked source path: {path.relative_to(SOURCE)}")
-        shutil.copytree(source, WORK)
+        copy_product_source(WORK)
 
     source_files: list[dict[str, object]] = []
     tree_hash = hashlib.sha256()
@@ -246,7 +278,7 @@ def main() -> int:
     RESULTS.mkdir(parents=True, exist_ok=True)
     result: dict[str, object] = {
         "commit": os.environ.get("SOURCE_COMMIT", "unknown"),
-        "source": "build/workspaces/game-ui",
+        "source": ".",
         "executionEnvironment": "host-local" if os.environ.get("VIBEREAL_DOCKER_SOURCE_ROOT") else "docker-linux",
         "scope": "Linux Go normal/gameplayer/race/vet, Node tests, and Python fixture/contract tests",
         "goTestPackageParallelism": go_test_package_parallelism(),

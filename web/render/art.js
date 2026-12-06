@@ -372,9 +372,9 @@
       b.taper('#856e50',bridgeX+dx,0.21,bridgeZ+dz,0.074,0.42,6,0.92);
     }
 
-    const player=scene.objects.find(o=>o.type==='player'||o.components?.controller);
-    const gate=scene.objects.find(o=>o.type==='gate');
-    const waypoints=[player,...scene.objects.filter(o=>o.type==='crystal').slice(0,10),gate].filter(Boolean);
+    const player=scene.objects.find(o=>globalThis.VibeComponents.objectHasRole(o,'controller')||o.components?.controller);
+    const gate=scene.objects.find(o=>globalThis.VibeComponents.objectHasRole(o,'exit'));
+    const waypoints=[player,...scene.objects.filter(o=>globalThis.VibeComponents.objectHasRole(o,'collectible')).slice(0,10),gate].filter(Boolean);
     for(let k=0;k<waypoints.length-1;k++){
       const a=waypoints[k], c=waypoints[k+1];
       const length=Math.hypot(c.x-a.x,c.z-a.z);

@@ -1,6 +1,6 @@
 # Vibereal Studio
 
-> 소스와 과거 검증 자료를 [GitHub 비공개 저장소](https://github.com/zxcv859500/vibereal)로 이전했다. 최신 개발은 `build/workspaces/game-ui`이며, 캐시와 원격 보관이 확인된 과거 검증 사본을 로컬에서 정리했다. Cloud에서 개발을 재개하는 방법, 과거 QA 링크의 복원 방법과 미확인 환경은 [클라우드 이전 안내](docs/CLOUD-MIGRATION.ko.md)를 따른다.
+> 최신 제품 소스는 이 저장소 루트에 있다. 과거 QA 자료는 `docs/verification/`과 보관 안내에 남겨 두며 제품 코드는 `internal/`, `native/`, `web/`, `tests/`, `tools/`에서 관리한다. 새 환경의 패키지·도구·라이선스 목록은 [의존성 인벤토리](docs/DEPENDENCIES.ko.md)를 따른다. 로컬 Mac 파일 없이 Cloud에서 개발을 재개하는 방법과 과거 QA 링크 복원 방법은 [클라우드 이전 안내](docs/CLOUD-MIGRATION.ko.md)를 따른다.
 
 한국어로 장면과 게임 규칙을 설명하고 곧바로 플레이하는 데스크톱 3D 게임 제작 도구다. 한 게임 프로젝트에 여러 레벨을 만들고 관문으로 연결할 수 있다. 레벨마다 수집·레이스·생존 규칙과 물리를 설정하고, 프로젝트에 가져온 OBJ 모델은 모든 레벨에서 공유한다.
 
@@ -32,7 +32,7 @@
 
 실제 작성 화면·GPU·지원 실기기와 공개 배포 마감은 남아 있다. 개발 소스 원본의 포함 파일 20개는 보존 상태이며, 그 엔진 3 템플릿은 엔진 5·프로젝트 12 소스와 호환되지 않는다. 새 helper·템플릿·편집기는 별도 개발 패키지에서 함께 만들고 아래 실제 게임 CPU 인수까지 통과했다. 공식 배포와 프리팹 후보는 보존했다.
 
-[네이티브 패키징 연결](docs/LIFECYCLE-CONTRACT.ko.md#일곱-번째-구현-빌드-입력과-네이티브-게임-배포의-일치)의 도구 구현과 수정본 빌드·정적 검사를 마쳤다. [개발 패키징 명령과 제약](build/workspaces/lifecycle/README.md#격리된-네이티브-패키지-만들기--개발용)에서 새 출력 경로·명시 버전/빌드 번호·실패 보존을 확인할 수 있다.
+[네이티브 패키징 연결](docs/LIFECYCLE-CONTRACT.ko.md#일곱-번째-구현-빌드-입력과-네이티브-게임-배포의-일치)의 도구 구현과 수정본 빌드·정적 검사를 마쳤다. [개발 패키징 명령과 제약](tools/package_release.py)에서 새 출력 경로·명시 버전/빌드 번호·실패 보존을 확인할 수 있다.
 
 첫 패키지에서 발견한 레벨 재방문 검증 오류를 수정하고 새 `package-v2`를 만들었다. [실제 편집기의 세 대상 내보내기와 Mac 게임 CPU 실행](build/qa-lifecycle-packaging/exports-cpu-v3/report.json), [독립 인수 리뷰](build/qa-lifecycle-packaging/export-player-independent-review-20261125-v1/report.json)가 통과했다. 두 번의 레벨 왕복과 재시작, 생성·삭제·상태 복원·읽기 전용 게임·정상 종료를 확인했다. 첫 실패 기록은 보존했다.
 

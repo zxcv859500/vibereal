@@ -122,6 +122,9 @@ LRESULT CALLBACK proc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 PostMessageW(window,WM_SYSCOMMAND,SC_CLOSE,0);
             } else if(type=="notice" && packet.data.value("message","")=="close") {
                 report({{"type","received"},{"packet",packet.data}});PostMessageW(window,WM_CLOSE,0,0);
+            } else if(type=="runtimePrepare") {
+                Json resources=Json::array();for(const auto &part:packet.parts)resources.push_back({{"id",part.id},{"vertices",part.vertices.size()/6}});
+                report({{"type","received"},{"packet",packet.data},{"resources",std::move(resources)}});
             } else report({{"type","received"},{"packet",packet.data.contains("payload")?Json{{"type",type}}:packet.data}});
         }
         if(mode==L"hold-batch" && !held && !errors && !batch.packets.empty())held=std::make_unique<PacketBatch>(std::move(batch));

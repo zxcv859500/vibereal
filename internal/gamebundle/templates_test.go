@@ -7,7 +7,6 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"io"
 	"strings"
 	"testing"
@@ -18,7 +17,6 @@ func templateFixture(t *testing.T) (fstest.MapFS, map[string][]byte) {
 	t.Helper()
 	files := fstest.MapFS{}
 	payloads := make(map[string][]byte)
-	contract := validCapabilities()
 	hashes := make(map[string]string)
 	for _, target := range []string{"macos-universal", "windows-amd64", "windows-arm64"} {
 		data := []byte("fixture runtime for " + target)
@@ -40,8 +38,10 @@ func templateFixture(t *testing.T) (fstest.MapFS, map[string][]byte) {
 		hash := sha256.Sum256(data)
 		hashes[target] = hex.EncodeToString(hash[:])
 	}
-	contract["hashes"] = hashes
-	manifest, _ := json.Marshal(contract)
+	manifest, err := CreateCapabilities(hashes)
+	if err != nil {
+		t.Fatal(err)
+	}
 	files["assets/capabilities.json"] = &fstest.MapFile{Data: manifest}
 	return files, payloads
 }
@@ -82,5 +82,33 @@ func TestTemplateSourceContractAndChecksum(t *testing.T) {
 				t.Fatal("incompatible or corrupt template opened", fault)
 			}
 		})
+	}
+}
+
+func TestSavegameRuntimeRequiresCurrentEmbeddedContract(t *testing.T) {
+	current, _ := templateFixture(t)
+	if !supportsSavegameRuntime(current) {
+		t.Fatal("current producer contract did not advertise savegame runtime support")
+	}
+	corrupt, _ := templateFixture(t)
+	corrupt["assets/windows-arm64.exe.gz"].Data = []byte("corrupt artifact")
+	if supportsSavegameRuntime(corrupt) {
+		t.Fatal("incorrectly hashed player binary was treated as savegame-capable")
+	}
+	old, _ := templateFixture(t)
+	oldManifest, err := CreateCapabilities(map[string]string{
+		"macos-universal": strings.Repeat("a", 64),
+		"windows-amd64":   strings.Repeat("b", 64),
+		"windows-arm64":   strings.Repeat("c", 64),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldManifest = bytes.Replace(oldManifest, []byte(`"version": 5`), []byte(`"version": 4`), 1)
+	oldManifest = bytes.Replace(oldManifest, []byte(`,
+  "savegameRuntimeVersion": 1`), nil, 1)
+	old["assets/capabilities.json"].Data = oldManifest
+	if supportsSavegameRuntime(old) {
+		t.Fatal("previous template contract was treated as savegame-capable")
 	}
 }

@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-07 · 제품 소스 위치 통합:** 최신 개발본 `build/workspaces/game-ui`의 제품 소스·테스트·도구·포함 리소스를 저장소 루트로 승격하고 기존 중복 트리를 제거한다. 루트 전용 예제와 855개 진행·검증 문서, 과거 QA 입력은 보존한다. 이제 제품 변경과 quota-free QA는 같은 저장소 루트에서 수행한다. 작업·검증·리뷰 근거는 별도 마이그레이션 PR에 연결한다.
+
 > **2026-12-07 · QA-02/PR #13 병합 마감:** PR #13은 42개 커밋·1,009개 파일이 포함된 누적 PR이었고, 최종 head `1413d990382b6a18914e159160e8d7aaab12cb31`에서 main merge commit `df86c295d90be58b20e3127ccc84077d04200b4f`로 병합됐다. 제출 리뷰·인라인 리뷰 스레드·대화 코멘트와 해당 head의 `pull_request` workflow run·combined status는 없었다. quota-free 전체 Linux 검증은 제품 소스 `44f5346ba4dabd244903b2cdff4ef937c30e6d9b`에서 29/29 명령 통과(2,169.714초, Node 554/554)했으며 Mac/Windows artifact 의존 테스트 4개를 명시 제외했다. Actions quota, Docker 컨테이너, 사용자 Mac 파일은 사용하지 않았다. 로컬 결과를 GitHub status check로 게시하지 않았다. [전체 실행](verification/local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json) · [병합·상태 확인](verification/qa02-pr13-merge-closeout-20261206/summary.json). 이후 작업은 한 단위당 별도 PR, 서브에이전트 리뷰, 수정·재리뷰 반복, 병합 상태 확인 후 다음 단위 순서로 진행한다. 절차는 루트와 최신 개발본 `AGENTS.md`에 기록했다.
 
 > **2026-12-06 · 당시 QA-02 작업 단위 PR·병합 게이트 감사:** PR #13은 `56fcf90a2704277ff13018e82b343947e1523b59` 기준 open/unmerged이며 39개 커밋·948개 파일(+398,609/-1,208)을 포함한다. 여러 구현 단위를 누적한 상태라 작업 단위별 PR이 아니며, 제출 리뷰·현재 head workflow run/status check도 없다. 29개 명령 전체 quota-free 실행은 과거 `134d9d3` snapshot 근거이고 현 head 전체 재실행은 없다. 최신 head에서 새 작업을 시작하지 않도록 시간당 condition watch의 지시를 병합 게이트로 갱신했다. 새 작업은 단위별 PR로 분리하고 병합 뒤에만 다음으로 간다. [현재 PR 범위·검증 경계·자동화 상태](verification/qa02-pr-work-unit-gate-20261206/summary.json).
@@ -255,7 +257,7 @@ Unreal·Unity는 에셋 가져오기·재질/조명·애니메이션·게임 UI�
 | 별도 객체 수명 개발본 | 공개 행동 7·프로젝트/장면 12의 생성·삭제·활성·액터 참조·프리팹 컴파일·양쪽 작성 폼·AI/저장 연결 구현. 동결 소스 462개를 기준으로 만든 수정 패키지에서 실제 Mac 게임 CPU 인수·전체 CPU 회귀와 코드 리뷰 통과 | 실제 작성 UI·GPU·지원 실기기 인수, 예제·버전 정보·공식 배포 마감. 공식 배포 기능이 아니다. |
 | 미배포 1.15.0 build 16 첫 개발 패키지 | 정적 검사·세 대상 내보내기는 통과했지만 Mac 게임 레벨 재방문 실행은 실패. 이 시도는 보존 | 이후 수정본은 아래 새 패키지에서 검사했다. 첫 실패 결과를 성공으로 바꾸지 않는다. |
 | 객체 수명 1.15 미배포 수정 패키지 `package-v2` | 수정 소스로 helper·템플릿·편집기를 다시 빌드. 세 대상 내보내기와 Mac 게임의 두 차례 왕복·재시작, 전체 CPU 회귀 통과 | 실제 UI/GPU·Windows/Intel Mac 게임 실행, 게시자 서명·공증·공개 배포. Windows 파일 속성의 버전 정보는 기존 값이며 동기화 필요. |
-| 별도 게임 UI 개발본 `build/workspaces/game-ui` | 화면·공용 PNG·초안·직접 조작·버튼 폼·AI 변경·실행 통신과 Metal/OpenGL/D3D11 합성/입력을 소스에 연결. CPU 검사·독립 리뷰 후 별도 QA 사본에서 편집기·화면 구동부·게임 템플릿을 함께 빌드 | 실제 네이티브 조작·GPU 표시/입력·제공자·지원 기기와 UI 게임 배포 인수. 개발 원본의 포함 실행 파일은 그대로이며, QA 패키지가 공식 배포나 UI 게임 지원을 뜻하지 않음. |
+| 프로젝트 루트 게임 UI | 화면·공용 PNG·초안·직접 조작·버튼 폼·AI 변경·실행 통신과 Metal/OpenGL/D3D11 합성/입력을 소스에 연결. CPU 검사·독립 리뷰 후 별도 QA 사본에서 편집기·화면 구동부·게임 템플릿을 함께 빌드 | 실제 네이티브 조작·GPU 표시/입력·제공자·지원 기기와 UI 게임 배포 인수. 포함 실행 파일은 그대로이며, QA 패키지가 공식 배포나 UI 게임 지원을 뜻하지 않음. |
 
 근거: [배포 및 환경별 검증](VERIFICATION.ko.md), [프리팹 진행 기록](ROADMAP.ko.md#114-프리팹--개발-중미배포), [객체 수명 진행 기록](ROADMAP.ko.md#실행-중-객체-수명--기반-구현-중미배포), [네이티브 자원 연결 계약](LIFECYCLE-CONTRACT.ko.md#네-번째-구현-네이티브-자원-준비와-표시).
 
@@ -512,13 +514,13 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 | UI 실행 통신과 호환성 | 추가한 파이프6과 game.ui.runtime.v1 협상·입력/처리 확인·자원 연결을 최종 회귀 및 지원 기기에서 인수. 구버전 조합 거절과 기존 공개 프로젝트의 동작 보존을 검증 | UI-02, RUN-01, PROJECT-02 |
 | 편집기와 배포 게임 일치 | 소스에 연결한 UI 전용 함수·프리팹·에셋 수집과 배포 사본을 실제 패키징·실행 경로에 연결하고 레벨 이동까지 검증. 같은 화면·버튼·레벨 이동·재시작을 Mac Universal·Windows x64/ARM64 편집기/내보낸 게임에서 인수 | UI-01·02, BUILD-01·05, QA-01 |
 
-**2026년 12월 1일 실행 기반 후속:** UI2에는 버튼 행동 필드와 저장 검증을 추가했고, 공통 시뮬레이션의 명시적 시작 지연과 별도 UI dispatch를 구현했다. 공통 방문 모듈의 순차 입력·처리 응답, 여러 화면 합성 계획, 네이티브 공용 GPU 예산/borrowed pass도 추가했다. 후속으로 UI 전용 컴파일·종속성/배포 사본 수집과 기존 세계 규칙을 보존하는 별도 UI7 문맥도 구현하고 실제 Go 산출의 Goja/Cannon 실행·방문 복원을 검사했다. 후속 파이프6에서는 실제 host/child FIFO·ACK, native 뷰포트의 세계/UI 합성·표시 token·입력과 공용 준비 scheduler를 소스에 연결하고 CPU 검사·대상별 전체 helper 빌드·코드 리뷰를 마쳤다. 실제 GPU 표시·클릭·장치 오류, 후속 작성 폼/AI의 실제 제작 경험과 완성 앱/게임 배포 인수는 남아 있다. 위 작업은 기존 103개 ID의 세부 범위이며 새 완료 기능이나 별도 작업 수로 집계하지 않는다. 근거는 개발본의 [UI 데이터](../build/workspaces/game-ui/internal/studio/game_ui.go), [플레이·내보내기 제한](../build/workspaces/game-ui/internal/studio/game_ui_desktop.go), [시뮬레이션 생성](../build/workspaces/game-ui/web/runtime/simulation.js), [공통 그리기 준비](../build/workspaces/game-ui/native/desktop/shared/game_ui_paint.cpp)다.
+**2026년 12월 1일 실행 기반 후속:** UI2에는 버튼 행동 필드와 저장 검증을 추가했고, 공통 시뮬레이션의 명시적 시작 지연과 별도 UI dispatch를 구현했다. 공통 방문 모듈의 순차 입력·처리 응답, 여러 화면 합성 계획, 네이티브 공용 GPU 예산/borrowed pass도 추가했다. 후속으로 UI 전용 컴파일·종속성/배포 사본 수집과 기존 세계 규칙을 보존하는 별도 UI7 문맥도 구현하고 실제 Go 산출의 Goja/Cannon 실행·방문 복원을 검사했다. 후속 파이프6에서는 실제 host/child FIFO·ACK, native 뷰포트의 세계/UI 합성·표시 token·입력과 공용 준비 scheduler를 소스에 연결하고 CPU 검사·대상별 전체 helper 빌드·코드 리뷰를 마쳤다. 실제 GPU 표시·클릭·장치 오류, 후속 작성 폼/AI의 실제 제작 경험과 완성 앱/게임 배포 인수는 남아 있다. 위 작업은 기존 103개 ID의 세부 범위이며 새 완료 기능이나 별도 작업 수로 집계하지 않는다. 근거는 개발본의 [UI 데이터](../internal/studio/game_ui.go), [플레이·내보내기 제한](../internal/studio/game_ui_desktop.go), [시뮬레이션 생성](../web/runtime/simulation.js), [공통 그리기 준비](../native/desktop/shared/game_ui_paint.cpp)다.
 
 프로젝트 13 제한을 해제하는 완료 조건에는 위 실행 경로·저장 호환·배포 자원 수집·지원 플랫폼의 실제 게임 검증이 포함된다. 미리보기의 컴파일 성공이나 제한 검사 제거만으로 플레이·내보내기 지원을 완료 처리하지 않는다.
 
 선택적 HTML 내보내기는 네이티브 게임과 별도 지원 경로다. 기존 객체 수명 형식의 HTML 제한과 브라우저 실행 조건도 따로 검증해야 하며, 네이티브 UI 실행 연결만으로 HTML 제한까지 해제하지 않는다.
 
-캔버스는 현재 편집기가 실제로 쓰는 그래픽 API를 따른다. PNG 색 프로파일 보정 미적용, 패딩 포함 이미지·텍스트 GPU 자원 합계 32 MiB, 준비 작업 메모리 128 MiB, 최종 글자 크기 4096픽셀 한도가 있다. Windows OpenGL은 추가로 2048픽셀 텍스처·clamp-to-edge·sync/fence가 필요하다. 한도/기능 부족은 초안을 보존한 오류로 안내하는 소스를 구현했으며 실제 장치 인수가 남아 있다. 이 제약을 없애거나 확장하는 요구는 UI-01·03/RENDER-01·06에서 추적한다. [계약](GAME-UI-CONTRACT.ko.md#네이티브-gpu-미리보기--구현-계약)과 [개발 설명서](../build/workspaces/game-ui/web/manual.html#game-ui)에 자세히 적었다.
+캔버스는 현재 편집기가 실제로 쓰는 그래픽 API를 따른다. PNG 색 프로파일 보정 미적용, 패딩 포함 이미지·텍스트 GPU 자원 합계 32 MiB, 준비 작업 메모리 128 MiB, 최종 글자 크기 4096픽셀 한도가 있다. Windows OpenGL은 추가로 2048픽셀 텍스처·clamp-to-edge·sync/fence가 필요하다. 한도/기능 부족은 초안을 보존한 오류로 안내하는 소스를 구현했으며 실제 장치 인수가 남아 있다. 이 제약을 없애거나 확장하는 요구는 UI-01·03/RENDER-01·06에서 추적한다. [계약](GAME-UI-CONTRACT.ko.md#네이티브-gpu-미리보기--구현-계약)과 [개발 설명서](../web/manual.html#game-ui)에 자세히 적었다.
 
 현재 PNG 데이터 계약은 이미지당/전체 압축 원본 4 MiB, 전체 디코딩 RGBA 32 MiB다. UI 전체 교체 IPC의 요청 한도 3 MiB는 유지하며, 실제 작성 명령은 파일 경로 기반 PNG 가져오기와 화면 단위 변경으로 연결했다. 원본 파일·심볼릭 링크·특수 파일·크기·참조 보호의 CPU 검사와 실제 파일 선택창/GPU 인수는 구분한다.
 
@@ -588,7 +590,7 @@ Mac Universal 앱·Windows x64/ARM64 EXE 내보내기는 공식 1.13에 있다. 
 | BUILD-02 | P1 | 진행 중 | 이름·아이콘·출시 버전·빌드는 저장/폼/새 템플릿·내보내기를 연결하고 CPU 검사를 마쳤다. 실제 설정 조작·게임 창·OS 표시 인수와 창/품질/입력/저장 위치 설정, 선택적 설치/제거·편집기 파일 연결·사용자 데이터 보존이 남아 있다. 개발 QA의 엔진 버전 정보와 게임 출시 버전은 구분한다. |
 | BUILD-03 | P0 | 대기 | 실제 게시자 자격으로 Apple 공증·외부 배포 서명·Windows 게시자 서명, 깨끗한 기기 설치/실행 확인. |
 | BUILD-04 | P2 | 대기 | 게임/편집기 업데이트·패치·이전 버전 복구·스토어 연동과 세이브 보존. |
-| BUILD-05 | P1 | 진행 중 | 분리 개발 소스를 정식 소스에 통합하고 보존용 QA·후보와 구분. 검증한 빌드를 예제·공식 배포와 동기화해 마감. 최신 개발본의 실제 Go import, vendored JS/C++·글꼴 라이선스, Python/Node 도구와 남은 미고정 도구 버전을 [인벤토리](../build/workspaces/game-ui/docs/DEPENDENCIES.ko.md)에 기록했다. Playwright 1.65.2는 선택 브라우저 검사 의존성으로 고정했고 기본 Node 회귀 496개가 통과했다. Docker 직접 APK와 GitHub Linux Node 버전은 고정했으며 Alpine 전이 APK 의존성·LLVM-MinGW·SDK, 구현한 명령행 일괄 내보내기의 실제 Windows 셸·지원 기기 인수는 남아 있다. 2026-12-06 current-source Linux 검사에서는 표적 CLI 10개가 normal/race 및 vet를 통과했다. 전체 대상 패키지 검사는 내장 Mac ZIP에 현재 필수 `Contents/Resources/engine.json`이 없어 실패했다. [명령·해시·외부 선행조건](verification/build05-linux-cli-20261206/summary.json). 최신 Mac 템플릿 재생성은 Xcode/xcrun이, Windows GUI 앱의 실제 PowerShell·기기 인수는 Windows 환경이 필요하다. |
+| BUILD-05 | P1 | 진행 중 | 최신 개발 소스를 프로젝트 루트로 통합했다. 이제 검증한 빌드를 예제·공식 배포와 동기화해 마감한다. Go import, vendored JS/C++·글꼴 라이선스, Python/Node 도구와 남은 미고정 도구 버전을 [인벤토리](DEPENDENCIES.ko.md)에 기록했다. Playwright 1.65.2는 선택 브라우저 검사 의존성으로 고정했고 기본 Node 회귀 496개가 통과했다. Docker 직접 APK와 GitHub Linux Node 버전은 고정했으며 Alpine 전이 APK 의존성·LLVM-MinGW·SDK, 구현한 명령행 일괄 내보내기의 실제 Windows 셸·지원 기기 인수는 남아 있다. 2026-12-06 current-source Linux 검사에서는 표적 CLI 10개가 normal/race 및 vet를 통과했다. 전체 대상 패키지 검사는 내장 Mac ZIP에 현재 필수 `Contents/Resources/engine.json`이 없어 실패했다. [명령·해시·외부 선행조건](verification/build05-linux-cli-20261206/summary.json). 최신 Mac 템플릿 재생성은 Xcode/xcrun이, Windows GUI 앱의 실제 PowerShell·기기 인수는 Windows 환경이 필요하다. |
 
 ### 출시 설정의 남은 연결
 

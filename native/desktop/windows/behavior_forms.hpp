@@ -3,6 +3,7 @@
 #include "behavior_editor.hpp"
 #include "behavior_values.hpp"
 #include "chrome.hpp"
+#include "property_value_policy.hpp"
 #include <commctrl.h>
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,12 @@ inline std::string narrow(const std::wstring &s) {
     std::string result(n, 0);
     WideCharToMultiByte(CP_UTF8, 0, s.data(), int(s.size()), result.data(), n, nullptr, nullptr);
     return result;
+}
+inline std::string narrowStrict(const std::wstring &s) {
+    if(s.empty())return {};
+    int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,s.data(),int(s.size()),nullptr,0,nullptr,nullptr);
+    if(!n)throw std::runtime_error("완성되지 않은 Unicode 문자가 있습니다. 입력한 내용을 확인하세요.");
+    std::string result(n,0);WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,s.data(),int(s.size()),result.data(),n,nullptr,nullptr);return result;
 }
 inline std::wstring text(HWND w) {
     std::wstring s(GetWindowTextLengthW(w) + 1, 0);
@@ -69,9 +76,18 @@ struct Environment {
     int dpi;
     Json state, catalog, objects;
     Send send;
+    bool preserveUnchanged = false;
     int px(int value) const { return MulDiv(value, dpi, 96); }
 };
+inline values::Context authoredContext(values::Context c,const Environment &e) {
+    if(c.uiAction)return c;
+    c.prefabs=e.state.value("prefabs",Json::array());c.levels=e.state.value("levels",Json::array());
+    c.levelId=e.state.value("editLevelId",e.state.value("activeLevelId",""));if(!c.projectFunction)c.prefabInputs=e.state.value("prefabInputs",Json::object());return c;
+}
 inline std::wstring typeLabel(const Environment &e,const std::string &type) {
+    if(type=="array")return L"배열";
+    if(type=="map")return L"맵";
+    if(type=="record")return L"레코드";
     for(auto key:{"variableTypes","parameterTypes","returnTypes"})if(e.catalog.contains(key))if(auto entry=find(e.catalog.at(key),type,"value"))return wide(entry->value("label",type));
     return wide(type);
 }
@@ -156,6 +172,8 @@ public:
 struct Input {
     Json field; std::vector<HWND> controls; Json options = Json::array();
     Json saved; HWND preview=nullptr; bool stored=false, omitted=false, invalidLiteral=false;
+    bool touched=false, escapedNul=false;
+    HWND caption=nullptr;std::wstring captionText;
 };
 class Properties : public Modal {
     std::vector<Input> inputs;
@@ -170,6 +188,8 @@ class Properties : public Modal {
         }
     }
     void setLiteral(Input &input,const Json &value) {
+        input.escapedNul=input.field.value("preserveUnchanged",false)&&value.is_string()&&value.get_ref<const std::string&>().find('\0')!=std::string::npos;
+        if(input.caption)SetWindowTextW(input.caption,(input.captionText+(input.escapedNul?L"\nNUL: \\0 / 역슬래시: \\\\":L"")).c_str());
         if(!input.options.empty()) {
             int selected=-1;
             for(size_t i=0;i<input.options.size();++i) {
@@ -177,10 +197,11 @@ class Properties : public Modal {
             }
             SendMessageW(input.controls[0],CB_SETCURSEL,selected,0);
         } else if(input.field.value("type","")=="boolean")SendMessageW(input.controls[0],BM_SETCHECK,value.is_boolean()&&value.get<bool>()?BST_CHECKED:BST_UNCHECKED,0);
-        else SetWindowTextW(input.controls[0],value.is_string()?wide(value.get<std::string>()).c_str():display(value).c_str());
+        else SetWindowTextW(input.controls[0],value.is_string()?wide(input.escapedNul?propertyvalue::showNul(value.get<std::string>()):value.get<std::string>()).c_str():display(value).c_str());
     }
     Json readInput(const Input &input) {
         const auto &f=input.field;const auto type=f.value("type","string");Json value;
+        if(propertyvalue::preserve(f,input.touched,result.contains(f.at("key").get<std::string>())))return input.saved;
         if(input.invalidLiteral)throw std::runtime_error(f.value("label","값")+"은 문자열 상수여야 합니다. 기존 값을 확인하고 직접 다시 입력하세요.");
         if(input.stored)value=input.saved;
         else if(!input.options.empty()) {
@@ -194,7 +215,8 @@ class Properties : public Modal {
         else {
             auto s=text(input.controls[0]);
             if(!f.value("optional",false)&&!f.value("allowEmpty",false)&&s.find_first_not_of(L" \r\n\t")==std::wstring::npos)throw std::runtime_error(f.value("label","값")+"을 입력하세요.");
-            auto utf8=narrow(s);
+            auto utf8=f.value("preserveUnchanged",false)?narrowStrict(s):narrow(s);
+            if(input.escapedNul)utf8=propertyvalue::readNul(utf8);
             if(f.contains("maxLength")&&std::count_if(utf8.begin(),utf8.end(),[](unsigned char ch){return(ch&0xc0)!=0x80;})>f.at("maxLength").get<size_t>())throw std::runtime_error(f.value("label","값")+"의 글자 수를 줄이세요.");
             value=std::move(utf8);
         }
@@ -209,6 +231,7 @@ public:
     std::function<std::string(const Json &)> verify;
     Properties(Environment &e,HWND owner,const std::wstring &title,Json fields,Json initial,
                const std::wstring &hint=L"",const wchar_t *apply=L"적용",const values::Context *context=nullptr,int moreHintHeight=0):Modal(e),result(std::move(initial)) {
+        if(e.preserveUnchanged)for(auto &f:fields)f["preserveUnchanged"]=true;
         expressionContext=context?*context:values::Context{e.catalog,Json::array(),Json::array(),Json{{"type","start"}}};
         int rows=0;bool expressions=false;
         for(const auto &f:fields){rows+=f.value("multiline",false)?3:1;expressions|=f.value("expression",false);}
@@ -223,10 +246,13 @@ public:
             auto caption=wide(field.value("label",key));
             if(field.contains("min")&&field.contains("max"))caption+=L"\n("+display(field["min"])+L" ~ "+display(field["max"])+L")";
             else if(field.contains("maxLength")&&!field.value("multiline",false))caption+=L" ("+display(field["maxLength"])+L"자)";
-            label(caption,16,y+1,165,36);
             Input input{field,{}};input.saved=value;input.omitted=expression&&optional&&!result.contains(key);
+            input.captionText=caption;
+            input.escapedNul=field.value("preserveUnchanged",false)&&value.is_string()&&value.get_ref<const std::string&>().find('\0')!=std::string::npos;
+            if(input.escapedNul)caption+=L"\nNUL: \\0 / 역슬래시: \\\\";
+            input.caption=label(caption,16,y+1,165,36);
             input.invalidLiteral=field.value("literalString",false)&&result.contains(key)&&!value.is_string();
-            input.stored=expression&&(value.is_object()||!values::validateField(value,field,expressionContext).empty());
+            input.stored=expression&&(value.is_object()||value.is_null()||!values::validateField(value,field,expressionContext).empty());
             int id=1000+int(inputs.size())*3;
             if(type=="enum"||type=="actor"||type=="variable"||type=="level") {
                 input.options=field.value("options",Json::array());
@@ -234,7 +260,7 @@ public:
                 int selected=result.contains(key)?-1:0,index=0;
                 for(const auto &o:input.options) {
                     const auto optionValue=o.is_object()?o.at("value"):o;
-                    auto name=o.is_object()?wide(o.value("label",optionValue.get<std::string>())):display(o);
+                    auto name=o.is_object()?(o.contains("label")?wide(o.at("label").get<std::string>()):display(optionValue)):display(o);
                     SendMessageW(w,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name.c_str()));if(optionValue==value)selected=index;++index;
                 }
                 SendMessageW(w,CB_SETCURSEL,selected,0);input.controls.push_back(w);
@@ -249,7 +275,8 @@ public:
                 }
             } else {
                 bool multiline=field.value("multiline",false);
-                auto w=control(L"EDIT",value.is_null()||input.stored?L"":display(value),WS_BORDER|WS_TABSTOP|(multiline?ES_MULTILINE|ES_AUTOVSCROLL|WS_VSCROLL:ES_AUTOHSCROLL),id,183,y,width,multiline?107:27);
+                auto shown=input.escapedNul?wide(propertyvalue::showNul(value.get<std::string>())):display(value);
+                auto w=control(L"EDIT",value.is_null()||input.stored?L"":shown,WS_BORDER|WS_TABSTOP|(multiline?ES_MULTILINE|ES_AUTOVSCROLL|WS_VSCROLL:ES_AUTOHSCROLL),id,183,y,width,multiline?107:27);
                 SendMessageW(w,EM_SETLIMITTEXT,field.value("maxLength",multiline?6000:240)*2,0);input.controls.push_back(w);
             }
             if(expression) {
@@ -267,16 +294,19 @@ public:
         button(L"취소",2,340,80+rows*40+extra+moreHintHeight);button(apply,1,445,80+rows*40+extra+moreHintHeight);
     }
     static double number(HWND w,const Json &f) {
+        if(f.value("fullFiniteRange",false))return propertyvalue::finiteNumber(text(w));
         auto s=text(w);size_t end=0;double value;
         try {value=std::stod(s,&end);}catch(...){throw std::runtime_error("숫자 형식을 확인하세요.");}
         while(end<s.size()&&iswspace(s[end]))++end;
-        if(end!=s.size()||!std::isfinite(value)||value<f.value("min",-1e6)||value>f.value("max",1e6))throw std::runtime_error(f.value("label","값")+"의 허용 숫자 범위를 확인하세요.");
+        if(end!=s.size()||!std::isfinite(value)||(f.value("integer",false)&&std::trunc(value)!=value)||value<f.value("min",-1e6)||value>f.value("max",1e6))throw std::runtime_error(f.value("label","값")+"의 허용 정수/숫자 범위를 확인하세요.");
         return value;
     }
     void command(int id,int notice)override {
         if(id==2){close();return;}
         if(id>=1000) {
             auto index=size_t((id-1000)/3);auto action=(id-1000)%3;
+            if(index<inputs.size()&&(notice==EN_CHANGE||notice==CBN_SELCHANGE||notice==BN_CLICKED)&&
+               (!inputs[index].field.value("expression",false)||action==0||action==2))inputs[index].touched=true;
             if(index<inputs.size()&&action==0&&notice==EN_CHANGE&&inputs[index].field.value("literalString",false))inputs[index].invalidLiteral=false;
             if(index>=inputs.size()||!inputs[index].field.value("expression",false))return;
             auto &input=inputs[index];
@@ -286,7 +316,8 @@ public:
             if(input.omitted)value=input.field.value("default",Json(""));
             else if(!input.stored){try{value=readInput(input);}catch(...){/* The picker can repair an invalid text value. */}}
             if(values::edit(window,env.instance,env.font,env.dpi,expressionContext,input.field,value)) {
-                input.saved=value;input.omitted=false;input.stored=value.is_object();
+                input.touched=true;
+                input.saved=value;input.omitted=false;input.stored=value.is_object()||value.is_null();
                 if(!input.stored)setLiteral(input,value);present(input);
             }
             return;
@@ -309,7 +340,7 @@ inline Json actorOptions(Environment &e, const std::string &component = "", bool
     if (optional) options.push_back(option("", "시작점 / 없음"));
     for (const auto &o : e.objects) {
         const auto components = o.value("components",Json::object());
-        if(o.value("_prefabInput",false)){auto requirements=o.value("requires",Json::array());if(!component.empty()&&std::find(requirements.begin(),requirements.end(),component)==requirements.end()&&!(component=="collider"&&std::find(requirements.begin(),requirements.end(),"controller")!=requirements.end()))continue;options.push_back(option(o.at("id"),o.at("name")));continue;}
+        if(o.value("_prefabInput",false)){auto requirements=o.value("requires",Json::array());if(!component.empty()&&std::find(requirements.begin(),requirements.end(),component)==requirements.end()&&!(component=="collider"&&(o.value("_uiCollision",false)||std::find(requirements.begin(),requirements.end(),"controller")!=requirements.end())))continue;options.push_back(option(o.at("id"),o.at("name")));continue;}
         if (!component.empty() && !components.contains(component) &&
             !(component == "collider" && (o.contains("body") || o.value("type","") == "player" || components.contains("controller")))) continue;
         options.push_back(option(o.at("id"), o.value("name", o.at("id").get<std::string>()) + " (" + o.at("id").get<std::string>() + ")"));
@@ -333,6 +364,7 @@ inline const Json *variable(const Json &variables, const std::string &ref) {
 inline Json typedValue(const Json &v, const char *key = "value", const char *label = "값") {
     const auto type = v.value("type", "string");
     Json f = spec(key,label,type.c_str(),v.at("initial"));
+    if(type=="actor"){f["default"]=nullptr;f["nullable"]=true;f["expression"]=true;f["strictActor"]=true;}
     if (v.contains("options")) { f["type"] = "enum"; f["options"] = v.at("options"); }
     if (type == "number") { f["min"] = -1e6; f["max"] = 1e6; }
     if (type == "string") { f["maxLength"] = 160; f["allowEmpty"] = true; }

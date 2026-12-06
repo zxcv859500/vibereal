@@ -42,6 +42,10 @@ func firstProjectFunctions(lists [][]LogicFunction) []LogicFunction {
 // Registering all signatures before bodies allows recursion without recursing
 // in the validator. Runtime calls still share the level's depth/tick budget.
 func validateProjectFunctions(functions []LogicFunction) (map[string]LogicFunction, error) {
+	return validateProjectFunctionsWith(functions, nil)
+}
+
+func validateProjectFunctionsWith(functions []LogicFunction, authoring *AuthoringContext) (map[string]LogicFunction, error) {
 	if functions == nil {
 		return map[string]LogicFunction{}, nil
 	}
@@ -52,16 +56,38 @@ func validateProjectFunctions(functions []LogicFunction) (map[string]LogicFuncti
 	if len(raw) > maxProjectFunctionsBytes {
 		return nil, errors.New("프로젝트 공용 함수는 512 KiB까지입니다.")
 	}
-	logic := &GameplayLogic{Version: 6, Functions: functions}
-	result, err := validateFunctionDefinitions(logic, expressionContext{Version: 6, Project: true, Variables: map[string]LogicVariable{}, Objects: map[string]Object{}, Signals: map[string]string{}}, nil)
+	version := 6
+	if authoring != nil && authoring.ProjectVersion >= 12 {
+		version = 7
+	}
+	if authoring != nil && authoring.ProjectVersion >= 13 {
+		version = 8
+	}
+	logic := &GameplayLogic{Version: version, Functions: functions}
+	result, err := validateFunctionDefinitions(logic, expressionContext{Version: version, Project: true, Variables: map[string]LogicVariable{}, Objects: map[string]Object{}, Signals: map[string]string{}, Authoring: authoring}, nil)
 	if err != nil {
 		return nil, fmt.Errorf("프로젝트 공용 %w", err)
 	}
 	return result, nil
 }
 
-func (p GameProject) MarshalJSON() ([]byte, error) {
+// marshalProjectCore keeps runtime/authoring versions and their required
+// arrays independent from the optional saved-file release envelope.
+func (p GameProject) marshalProjectCore() ([]byte, error) {
 	type wire GameProject
+	if !validGameProjectCoreVersion(p.Version) {
+		return nil, errors.New("프로젝트 파일 버전을 확인하세요.")
+	}
+	if p.Version >= gameProjectFormatVersion {
+		return json.Marshal(struct {
+			wire
+			ProjectFunctions []LogicFunction             `json:"projectFunctions"`
+			Prefabs          []PrefabDefinition          `json:"prefabs"`
+			PrefabInstances  []PrefabInstance            `json:"prefabInstances"`
+			PrefabRuleOrders map[string][]PrefabRuleSlot `json:"prefabRuleOrders"`
+			ComponentTypes   []ComponentTypeDefinition   `json:"componentTypes"`
+		}{wire(p), p.ProjectFunctions, p.Prefabs, p.PrefabInstances, p.PrefabRuleOrders, p.ComponentTypes})
+	}
 	if p.Version >= 11 {
 		return json.Marshal(struct {
 			wire
@@ -142,10 +168,19 @@ func (d *desktop) setProjectLogic(op desktopInput) error {
 }
 
 func (p GameProject) validatePlan(plan Plan) error {
+	_, err := p.projectForPlan(plan)
+	return err
+}
+
+// Provider retry validation and the desktop commit use the same complete
+// candidate. UI references are checked only after scene, library and UI edits
+// are assembled; a button and its new declaration may be added or removed in
+// the same transaction.
+func (p GameProject) projectForPlan(plan Plan) (GameProject, error) {
 	scene := plan.Scene
 	next, err := p.reconcilePrefabLevelEdit(p.ActiveLevelID, scene)
 	if err != nil {
-		return err
+		return GameProject{}, err
 	}
 	if plan.ProjectFunctions != nil {
 		next.ProjectFunctions = cloneFunctions(*plan.ProjectFunctions)
@@ -154,11 +189,20 @@ func (p GameProject) validatePlan(plan Plan) error {
 		}
 	}
 	next.syncGameDefinitions(scene.Logic)
+	if next.Version < 3 {
+		next.Name = scene.Name
+	}
+	if err := applyGameUIEditPatch(&next, plan.GameUIEdits); err != nil {
+		return GameProject{}, err
+	}
 	if err := next.repairDestinationsFrom(&p); err != nil {
-		return err
+		return GameProject{}, err
 	}
 	next.promoteVersion()
-	return next.validate()
+	if err := next.validate(); err != nil {
+		return GameProject{}, err
+	}
+	return next, nil
 }
 
 func cloneActions(actions []LogicAction) []LogicAction {
@@ -168,11 +212,35 @@ func cloneActions(actions []LogicAction) []LogicAction {
 		a.Value, a.Target, a.Enabled = bytes.Clone(a.Value), bytes.Clone(a.Target), bytes.Clone(a.Enabled)
 		a.Payload, a.Text, a.Condition = bytes.Clone(a.Payload), bytes.Clone(a.Text), bytes.Clone(a.Condition)
 		a.Seconds = bytes.Clone(a.Seconds)
+		a.Parent, a.Active = bytes.Clone(a.Parent), bytes.Clone(a.Active)
+		if a.Bindings != nil {
+			b := *a.Bindings
+			if b.Actors != nil {
+				b.Actors = map[string]json.RawMessage{}
+			}
+			for k, v := range a.Bindings.Actors {
+				b.Actors[k] = bytes.Clone(v)
+			}
+			b.Variables = clonePrefabMap(a.Bindings.Variables)
+			b.Signals = clonePrefabMap(a.Bindings.Signals)
+			if b.Portals != nil {
+				b.Portals = make(map[string]Portal, len(a.Bindings.Portals))
+			}
+			for k, v := range a.Bindings.Portals {
+				b.Portals[k] = v
+			}
+			a.Bindings = &b
+		}
+		if a.Transform != nil {
+			t := *a.Transform
+			t.Position, t.Rotation, t.Scale, t.Scale3 = bytes.Clone(t.Position), bytes.Clone(t.Rotation), bytes.Clone(t.Scale), bytes.Clone(t.Scale3)
+			a.Transform = &t
+		}
 		a.Arguments = slices.Clone(a.Arguments)
 		for j := range a.Arguments {
 			a.Arguments[j].Value = bytes.Clone(a.Arguments[j].Value)
 		}
-		a.Then, a.Else = cloneActions(a.Then), cloneActions(a.Else)
+		a.Then, a.Else, a.Actions = cloneActions(a.Then), cloneActions(a.Else), cloneActions(a.Actions)
 	}
 	return copy
 }
@@ -203,6 +271,7 @@ func cloneLogic(logic *GameplayLogic) *GameplayLogic {
 	}
 	copy := *logic
 	copy.Variables, copy.Signals, copy.Rules = slices.Clone(logic.Variables), slices.Clone(logic.Signals), slices.Clone(logic.Rules)
+	copy.StateMachines = slices.Clone(logic.StateMachines)
 	for i := range copy.Variables {
 		copy.Variables[i].Initial = bytes.Clone(copy.Variables[i].Initial)
 		copy.Variables[i].Options = slices.Clone(copy.Variables[i].Options)
@@ -215,6 +284,23 @@ func cloneLogic(logic *GameplayLogic) *GameplayLogic {
 			r.Conditions[j].Value = bytes.Clone(r.Conditions[j].Value)
 		}
 		r.Actions = cloneActions(r.Actions)
+	}
+	for i := range copy.StateMachines {
+		machine := &copy.StateMachines[i]
+		machine.States = slices.Clone(machine.States)
+		for j := range machine.States {
+			machine.States[j].OnEnter = cloneActions(machine.States[j].OnEnter)
+			machine.States[j].OnExit = cloneActions(machine.States[j].OnExit)
+		}
+		machine.Transitions = slices.Clone(machine.Transitions)
+		for j := range machine.Transitions {
+			transition := &machine.Transitions[j]
+			transition.Conditions = slices.Clone(transition.Conditions)
+			for k := range transition.Conditions {
+				transition.Conditions[k].Value = bytes.Clone(transition.Conditions[k].Value)
+			}
+			transition.Actions = cloneActions(transition.Actions)
+		}
 	}
 	return &copy
 }
@@ -229,6 +315,8 @@ type projectFunctionReference struct {
 	Path       string `json:"path"`
 	PrefabID   string `json:"prefabId,omitempty"`
 	PrefabName string `json:"prefabName,omitempty"`
+	ScreenID   string `json:"screenId,omitempty"`
+	NodeID     string `json:"nodeId,omitempty"`
 }
 type projectFunctionLevel struct {
 	ID   string `json:"id"`
@@ -278,9 +366,22 @@ func (p GameProject) functionUsageFromLevels(levels []Level) []projectFunctionUs
 				walk(a.Then, at+".then", owner)
 				walk(a.Else, at+".else", owner)
 			}
+			if a.Type == "forEach" {
+				walk(a.Actions, at+".actions", owner)
+			}
 		}
 	}
 	for _, level := range levels {
+		for _, root := range p.runtimeUIActionRoots(level.ID) {
+			owner := projectFunctionReference{Scope: "ui", LevelID: level.ID, LevelName: level.Scene.Name,
+				OwnerKind: "uiButton", OwnerID: root.NodeID, OwnerName: "게임 UI · " + root.ScreenName + " / " + root.NodeName,
+				ScreenID: root.ScreenID, NodeID: root.NodeID}
+			walk(root.Actions, root.Path, owner)
+		}
+		// The visible use level must also follow UI -> spawned prefab -> shared
+		// function and UI -> shared function -> spawned prefab chains. Definitions
+		// keep their existing authored reference rows; only the level roots grow.
+		roots[level.ID] = append(roots[level.ID], p.uiProjectFunctionRoots(level.ID, level.Scene.Logic)...)
 		logic := level.Scene.Logic
 		if logic == nil {
 			continue
@@ -332,4 +433,51 @@ func (p GameProject) functionUsageFromLevels(levels []Level) []projectFunctionUs
 		}
 	}
 	return result
+}
+
+func (p GameProject) uiProjectFunctionRoots(levelID string, logic *GameplayLogic) []string {
+	var roots []string
+	shared, local := map[string]LogicFunction{}, map[string]LogicFunction{}
+	definitions := map[string]PrefabDefinition{}
+	for _, f := range p.ProjectFunctions {
+		shared[f.ID] = f
+	}
+	if logic != nil {
+		for _, f := range logic.Functions {
+			local[f.ID] = f
+		}
+	}
+	for _, d := range p.Prefabs {
+		definitions[d.ID] = d
+	}
+	seenShared, seenLocal, seenPrefab := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	var visit func(*GameplayLogic, bool)
+	visit = func(source *GameplayLogic, levelContext bool) {
+		if source == nil {
+			return
+		}
+		_ = walkLogicActions(source, func(action LogicAction) error {
+			switch action.Type {
+			case "spawn":
+				if !seenPrefab[action.PrefabID] {
+					seenPrefab[action.PrefabID] = true
+					visit(definitions[action.PrefabID].Logic, false)
+				}
+			case "call", "startTask":
+				if action.Scope == "project" && !seenShared[action.Function] {
+					seenShared[action.Function] = true
+					roots = append(roots, action.Function)
+					visit(&GameplayLogic{Functions: []LogicFunction{shared[action.Function]}}, false)
+				} else if action.Scope == "" && levelContext && !seenLocal[action.Function] {
+					seenLocal[action.Function] = true
+					visit(&GameplayLogic{Functions: []LogicFunction{local[action.Function]}}, true)
+				}
+			}
+			return nil
+		})
+	}
+	for _, root := range p.runtimeUIActionRoots(levelID) {
+		visit(&GameplayLogic{Rules: []LogicRule{{Actions: root.Actions}}}, true)
+	}
+	return roots
 }

@@ -1,0 +1,300 @@
+{
+  "date": "2026-12-07",
+  "scope": "Promote the latest product source to the repository root and make quota-free Linux QA consume the root source tree.",
+  "source": {
+    "repositoryBase": "c5b41ba66a988edc61d80bad5da9c6e500afc571",
+    "previousProductSource": "44f5346ba4dabd244903b2cdff4ef937c30e6d9b",
+    "promotedFileCountByteIdenticalToNestedSnapshot": 782,
+    "isolatedProductSourceFileCount": 789,
+    "isolatedProductSourceTreeSha256": "d244d9fc3ed413eef4a23cbe434cc7de3dcd312198b2549818cf73f3cea9e46e",
+    "isolatedCopyExcludes": [
+      "docs/",
+      "historical build QA archives",
+      "the removed nested workspace"
+    ]
+  },
+  "checks": [
+    {
+      "name": "product-source-copy",
+      "command": "run_suite.copy_product_source() to a fresh /dev/shm directory; assert cache, docs, VCS, and nested workspace paths are excluded",
+      "status": "PASS"
+    },
+    {
+      "name": "qa-change-guard",
+      "command": "python3 -B .github/scripts/test_qa_change_guard.py",
+      "status": "PASS"
+    },
+    {
+      "name": "runner-duration-profile",
+      "command": "python3 -B ci/docker/test_duration_profile.py",
+      "status": "PASS"
+    },
+    {
+      "name": "go-mod-verify",
+      "command": "go mod verify",
+      "status": "PASS"
+    },
+    {
+      "name": "go-build",
+      "command": "go build -o /dev/shm/<run>/vibereal-editor .",
+      "status": "PASS"
+    },
+    {
+      "name": "go-normal",
+      "command": "go test -count=1 -p=2 -timeout=45m -skip <four stale platform artifact tests> ./...",
+      "status": "PASS"
+    },
+    {
+      "name": "go-gameplayer",
+      "command": "go test -tags=gameplayer -count=1 -p=2 -timeout=45m -skip <four stale platform artifact tests> ./...",
+      "status": "PASS"
+    },
+    {
+      "name": "go-vet",
+      "command": "go vet ./...",
+      "status": "PASS"
+    },
+    {
+      "name": "node",
+      "command": "node --test tests/*.test.cjs",
+      "status": "PASS"
+    },
+    {
+      "name": "python-packaging-workflow",
+      "command": "python3 -B tests/packaging_workflow.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-windows-version-resources",
+      "command": "python3 -B tests/windows_version_resources.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-game-ui-package-fixture",
+      "command": "python3 -B tests/game_ui_package_fixture.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-export-cli-fixture",
+      "command": "python3 -B tests/native_export_cli_fixture.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-release-export-fixture",
+      "command": "python3 -B tests/native_release_export_fixture.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-pipe-fixture",
+      "command": "python3 -B tests/native_pipe_fixture.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-pipe-runtime-fixture",
+      "command": "python3 -B tests/native_pipe_runtime_fixture.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-release-capabilities",
+      "command": "python3 -B tests/release_capabilities.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-project-save-model",
+      "command": "python3 -B tests/native_project_save_model.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-savegame-slots-model",
+      "command": "python3 -B tests/native_savegame_slots_model.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-collection-action-model",
+      "command": "python3 -B tests/native_collection_action_model.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-state-machine-version",
+      "command": "python3 -B tests/native_state_machine_version.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-state-machine-validation",
+      "command": "python3 -B tests/native_state_machine_validation.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-state-machine-model",
+      "command": "python3 -B tests/native_state_machine_model.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-state-machine-editor",
+      "command": "python3 -B tests/native_state_machine_editor.py",
+      "status": "PASS"
+    },
+    {
+      "name": "python-native-prefab-capture-state-machine",
+      "command": "python3 -B tests/native_prefab_capture_state_machine.py",
+      "status": "PASS"
+    },
+    {
+      "name": "README packaging link review fix",
+      "command": "Resolve README.md packaging guide to tools/package_release.py; rerun QA change guard (7), runner duration/source-copy unit tests (5), and git diff --check",
+      "status": "PASS"
+    }
+  ],
+  "nodeTestSummary": "554/554 passed (from retained node --test output)",
+  "explicitlySkippedGoTests": [
+    "TestBrandWindowsPlayerActualTemplates",
+    "TestNativeExportCLIRealExporterAllTargets",
+    "TestNativeReleaseAllTargetsSettingsAndPayload",
+    "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+  ],
+  "raceSuite": {
+    "status": "NOT_RERUN",
+    "reason": "The promoted product files match the source from the prior quota-free 29/29 run; that run already included race. This layout change only changes paths and the QA source-copy selection.",
+    "priorFullRun": "local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json",
+    "sourceDiffSincePriorRun": "Only the nested AGENTS.md changed between the recorded product commit and this base; no product source files changed."
+  },
+  "limitations": [
+    "The four skipped tests depend on stale checked-in Mac/Windows package artifacts.",
+    "No macOS or Windows native build, GUI/GPU, signing, or device acceptance was run.",
+    "Results are local Linux verification, not GitHub status checks."
+  ],
+  "logs": [
+    {
+      "path": "go-build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "go-gameplayer.log",
+      "bytes": 662,
+      "sha256": "9052454f397f288a43b74eb15af8f26532ee98e059fba6d0535dc4f4118cb99b"
+    },
+    {
+      "path": "go-mod-verify.log",
+      "bytes": 21,
+      "sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+    },
+    {
+      "path": "go-normal.log",
+      "bytes": 662,
+      "sha256": "9603a2f5cd2a68fdbc336fdb01efab1526ca5428b869dd9204666722b1691a96"
+    },
+    {
+      "path": "go-vet.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "node.log",
+      "bytes": 62311,
+      "sha256": "571fc0ed1f030aa22ccdf088957cf715e4e2aeaff7e36da78bc8c9e6c8778480"
+    },
+    {
+      "path": "python-game-ui-package-fixture.log",
+      "bytes": 100,
+      "sha256": "24adda79e21044fef19cdc7f0606a9cd7770fc9a99c705a8622ee923c13bce5d"
+    },
+    {
+      "path": "python-native-collection-action-model.log",
+      "bytes": 178,
+      "sha256": "854ef4dfd94aaf4b9aa366d23917ce9e3b9576f375db5d638d88025ae1eb4ae2"
+    },
+    {
+      "path": "python-native-export-cli-fixture.log",
+      "bytes": 105,
+      "sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8"
+    },
+    {
+      "path": "python-native-pipe-fixture.log",
+      "bytes": 102,
+      "sha256": "5d0799d56785efac65afcf026954d283091e767d572dade745b5326e1d7e33b9"
+    },
+    {
+      "path": "python-native-pipe-runtime-fixture.log",
+      "bytes": 102,
+      "sha256": "46af08e9f7e8fe6aa3bb150815636f524cf5e58d3bc38babbea0b5e631d6b0be"
+    },
+    {
+      "path": "python-native-prefab-capture-state-machine.log",
+      "bytes": 69,
+      "sha256": "74a7e1e540eee807bf66d245137053aa13e7ce641f948a1a82ce112a11e67f73"
+    },
+    {
+      "path": "python-native-project-save-model.log",
+      "bytes": 87,
+      "sha256": "a1952e7bb0c034bb2bd22bb398e5fa020f2bdc9f9ee60b275d7db5b05edebd1c"
+    },
+    {
+      "path": "python-native-release-export-fixture.log",
+      "bytes": 109,
+      "sha256": "dd84c3b3c136c09115f3d5027be4787b97bdd5b88e77f1d768587775c86f3c59"
+    },
+    {
+      "path": "python-native-savegame-slots-model.log",
+      "bytes": 100,
+      "sha256": "88a1d08eb226ad4d88764b6841511fb197d28f71ba96b5e2bfa3cfa4a7d4bde2"
+    },
+    {
+      "path": "python-native-state-machine-editor.log",
+      "bytes": 50,
+      "sha256": "eaa82006f83b0f40ef45986c7037cae811cc561e835f1030b6c34390393560fb"
+    },
+    {
+      "path": "python-native-state-machine-model.log",
+      "bytes": 81,
+      "sha256": "e47528a7aba4523b198637c13fecebc225fa9092ff0e58bb5b3e5ed9fa1ebecd"
+    },
+    {
+      "path": "python-native-state-machine-validation.log",
+      "bytes": 119,
+      "sha256": "a9184f3f1f78b08387d4fed393ee20c9935632bb5107d72f8c2022348a415a73"
+    },
+    {
+      "path": "python-native-state-machine-version.log",
+      "bytes": 195,
+      "sha256": "c2c26811fb63070bbcee2b749275c350d9d488f618c7ea5169af5487c7bd4f09"
+    },
+    {
+      "path": "python-packaging-workflow.log",
+      "bytes": 2271,
+      "sha256": "63cd290cdc747207e57df7e692894b311cde72c9b17a720c46993e2c52cde1b2"
+    },
+    {
+      "path": "python-release-capabilities.log",
+      "bytes": 1238,
+      "sha256": "519b9d7ace3930d9d812707192b5c05b0bb3ad0afd2a4f7c67c4123c4d0f0e6a"
+    },
+    {
+      "path": "python-windows-version-resources.log",
+      "bytes": 1391,
+      "sha256": "a39129506a76e0b7ede3993abdff8d2dd06aff2a6a2b1bd06c3e25a408facc6d"
+    },
+    {
+      "path": "qa-change-guard.log",
+      "bytes": 105,
+      "sha256": "fe836cbecd3b6b4f70bec51b58d30c3e45ad72ae7fb3cb63421a0f7337e651ae"
+    },
+    {
+      "path": "review-fix-round1.log",
+      "bytes": 272,
+      "sha256": "3292b5ed94fdab17262aba4eb8fa023f41ba2c01a8f3ecac38c1c206bd56bc7f"
+    },
+    {
+      "path": "runner-duration-profile.log",
+      "bytes": 103,
+      "sha256": "38bf320bde0206302c1e57a1b42621b895232f0c74ebfec8c7b81ec6681fa5a0"
+    },
+    {
+      "path": "source-copy-smoke.log",
+      "bytes": 184,
+      "sha256": "0e8efcdce39e7159790ab64f4a18da4873504113e7de8c30e8d854581ec3c5b4"
+    }
+  ],
+  "runnerDurationProfileTests": 5,
+  "qaChangeGuardTests": 7
+}

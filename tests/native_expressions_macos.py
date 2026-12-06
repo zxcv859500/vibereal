@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='vibereal-expression-ui-') as temp:
         state = studio.expect('state', lambda p: p['scene'].get('logic') == legacy)
         fixture, output, binary = [temp / name for name in ('state.json', 'edited.json', 'expressions-ui')]
         fixture.write_text(json.dumps(state, ensure_ascii=False))
-        sources = ['BehaviorForms.m', 'ComponentEditor.m', 'LogicEditor.m', 'ExpressionEditor.m', 'ActorRequirements.m', 'BehaviorValidation.m', 'ActionTree.m', 'FunctionEditor.m', 'WorkspaceChrome.m']
+        sources = ['BehaviorForms.m', 'ComponentEditor.m', 'LogicEditor.m', 'ExpressionEditor.m', 'ActorRequirements.m', 'BehaviorValidation.m', 'ActionTree.m', 'SpawnForm.m', 'FunctionEditor.m', 'WorkspaceChrome.m']
         subprocess.run(['xcrun', 'clang', '-fobjc-arc', '-mmacosx-version-min=12.0',
                         str(ROOT / 'tests/native_expressions_macos.m'),
                         *[str(ROOT / 'native/desktop/macos' / name) for name in sources],

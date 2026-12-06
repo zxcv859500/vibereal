@@ -74,7 +74,8 @@ test('all unused timeline syntax, target capabilities and transitive parameter r
 test('every supported static target is tween-capable without implying body or render',()=>{
   for(const type of ['tree','rock','lamp','platform','gate','entity'])assert.ok(VibeComponents.capabilities({type}).has('tween'),type);
   for(const type of ['player','crystal','hazard'])assert.ok(!VibeComponents.capabilities({type}).has('tween'),type);
-  for(const extra of [{body:{kind:'dynamic'}},{components:{collider:{kind:'dynamic'}}},{components:{controller:{}}}])assert.ok(!VibeComponents.canTween({type:'entity',...extra}));
+  for(const extra of [{body:{kind:'dynamic'}},{body:{kind:'kinematic'}},{components:{collider:{kind:'dynamic'}}},{components:{controller:{}}}])assert.ok(!VibeComponents.canTween({type:'entity',...extra}));
+  assert.ok(VibeComponents.canTween({type:'entity',components:{collider:{kind:'kinematic'}}}));
   assert.deepEqual([...VibeComponents.capabilities({type:'entity'})],['tween']);
   assert.deepEqual([...VibeComponents.parameterCapabilities({requires:['tween']})],['tween']);
 });

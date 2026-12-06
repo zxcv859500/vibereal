@@ -3,11 +3,24 @@
 Run on macOS after tools/release.py:
   python3 tools/verify_release.py
 
-Expected versions default to release 1.14.0/build 15, template contract 2,
-project 11/mesh 2 and desktop 1/engine 3. This
+App versions default to release 1.14.0/build 15. Template versions default to
+the actual Go consumer in this verifier's source tree. --root selects artifact
+inputs only, so historical copies do not need to contain a Go toolchain source.
+Explicit old format overrides verify only
+historical artifact consistency, not support by the current Go consumer. This
+includes v2 contracts only with --contract-version 2 and explicit older project
+and engine versions, and v4 contracts only with explicit matching project and
+engine versions. A default verification always requires exact current v5
+capabilities. Reader/runtime capability does not lift project-13 product guards.
+Current artifacts require Windows VERSIONINFO. Only explicitly selected historical
+v2 may omit it; metadata that exists must still match the requested identity/role.
+Earlier v3 packages are preserved under their original frozen verifier/evidence.
+This
 checks artifact consistency and local signatures, not source reproducibility,
 notarization, publisher identity, GUI behavior or execution on other hardware.
 --root permits verification of an isolated copy with the same directory layout.
+That artifact layout includes native/bin, internal/gamebundle/assets, release,
+and the expected web/licenses.txt; Go sources come from this verifier's tree.
 """
 
 import argparse
@@ -22,6 +35,9 @@ import struct
 import subprocess
 import sys
 import zipfile
+
+import release_contract
+import windows_resources
 
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCTS = {'Vibereal-Studio-macOS-Universal.zip', 'Vibereal-Studio-Windows-x64.exe',
@@ -48,14 +64,89 @@ def unique_keys(pairs):
     return result
 
 
-def validate_capabilities(raw, hashes, project_version=11, mesh_version=2, desktop_version=1, engine_version=3):
+def validate_capabilities(raw, hashes, project_version=None, mesh_version=None,
+                          desktop_version=None, engine_version=None, *, consumer_root=ROOT,
+                          contract_version=None):
     require(len(raw) <= 4096, 'capabilities.json: contract exceeds 4096 bytes')
     contract = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_keys)
-    expected = {'version': 2, 'projectVersion': project_version, 'meshVersion': mesh_version,
-                'desktopVersion': desktop_version, 'engineVersion': engine_version,
-                'hashes': {target: hashes[name] for target, name in TEMPLATES.items()}}
+    require(isinstance(contract, dict), 'capabilities.json: expected an object')
+    current = release_contract.describe(consumer_root)
+    expected = dict(current)
+    if contract_version is not None:
+        require(type(contract_version) is int and contract_version in (2, 4, current['version']),
+                'contractVersion: only current or explicitly historical v2/v4 is supported')
+    if contract_version == 2:
+        require(type(project_version) is int and 0 < project_version <= min(12, current['projectVersion'] - 1) and
+                type(engine_version) is int and 0 < engine_version <= min(5, current['engineVersion'] - 1),
+                'historical v2 requires explicit older project (at most12) and engine (at most5) overrides')
+        expected['version'] = 2
+        for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion',
+                      'savegameRuntimeVersion'):
+            del expected[field]
+    elif contract_version == 4:
+        require(type(project_version) is int and project_version == current['projectVersion'] and
+                type(engine_version) is int and engine_version == current['engineVersion'],
+                'historical v4 requires explicit matching project and engine overrides')
+        expected['version'] = 4
+        del expected['savegameRuntimeVersion']
+    for field, override in [('projectVersion', project_version), ('meshVersion', mesh_version),
+                            ('desktopVersion', desktop_version), ('engineVersion', engine_version)]:
+        if override is not None:
+            require(type(override) is int and override > 0, f'{field}: expected a positive integer override')
+            expected[field] = override
+    supported = expected == current
+    expected['hashes'] = {target: hashes[name] for target, name in TEMPLATES.items()}
+    require(all(isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value)
+                for value in expected['hashes'].values()), 'capabilities.json: invalid expected SHA-256')
     require(contract == expected and all(type(contract.get(k)) is int for k in expected if k != 'hashes'),
-            f'capabilities.json: expected version=2/project={project_version}/mesh={mesh_version}/desktop={desktop_version}/engine={engine_version} and exact template hashes')
+            f'capabilities.json: expected {expected} and exact template hashes')
+    if supported:
+        release_contract.validate(raw, consumer_root)
+    return supported
+
+
+def verify_embedded_files(images, payloads):
+    """Check actual compiled bytes, independently of manifest/checksum claims."""
+    for name, payload in payloads.items():
+        require(payload, f'{name}: expected nonempty payload')
+        for label, data in images.items():
+            require(payload in data, f'{label}: current embedded {name} is missing')
+
+
+def verify_template_license(archive, expected):
+    require(expected and archive.read('Contents/Resources/licenses.txt') == expected,
+            'macOS template: licenses.txt differs from artifact source web/licenses.txt')
+
+
+def verify_template_engine(archive, version, build, *, historical_v2=False):
+    """Check the v4 five-file carrier and bounded engine identity, without execution."""
+    windows_resources.identity(version, build)
+    expected = {'Contents/MacOS/Game': 0o755, 'Contents/MacOS/GameUI': 0o755,
+                'Contents/Resources/Game.icns': 0o644, 'Contents/Resources/licenses.txt': 0o644,
+                'Contents/Resources/engine.json': 0o644}
+    names = archive.namelist()
+    # Historical v2 never promised this fifth file. Preserve that explicit
+    # compatibility path; it still cannot count as current consumer support.
+    if historical_v2 and 'Contents/Resources/engine.json' not in names:
+        return False
+    if not historical_v2:
+        require(len(names) == len(expected) and set(names) == set(expected),
+                'macOS template: unexpected/duplicate release resource entries')
+        for name, permissions in expected.items():
+            entry = archive.getinfo(name)
+            mode = entry.external_attr >> 16
+            require(entry.create_system == 3 and mode == (0o100000 | permissions),
+                    f'macOS template: {name} must be a regular file with mode {permissions:o}')
+    require(names.count('Contents/Resources/engine.json') == 1,
+            'macOS template: duplicate engine identity')
+    entry = archive.getinfo('Contents/Resources/engine.json')
+    require(0 < entry.file_size <= 4096, 'macOS template: engine identity size exceeds limit')
+    engine = json.loads(archive.read(entry).decode('utf-8'), object_pairs_hook=unique_keys)
+    require(isinstance(engine, dict) and
+            engine == {'format': 1, 'engineVersion': version, 'engineBuild': int(build)} and
+            type(engine['format']) is int and type(engine['engineBuild']) is int,
+            'macOS template: engine identity differs from requested build')
+    return not historical_v2
 
 
 def checksums(directory, expected):
@@ -143,6 +234,13 @@ def pe_machine(data, machine, label):
     require(struct.unpack_from('<H', data, offset + 4)[0] == machine, f'{label}: wrong PE architecture')
 
 
+def verify_windows_version(data, version, build, role, arch, *, historical_v2=False):
+    if historical_v2 and not any(key[0] == 16 for key in windows_resources.pe_resources(data)):
+        return False  # Explicit historical absence, never current support.
+    windows_resources.verify(data, version, build, role, arch)
+    return True
+
+
 def verify_app_zip(archive_path, app):
     files = {app.name + '/' + str(path.relative_to(app)): path for path in app.rglob('*') if path.is_file()}
     with zipfile.ZipFile(archive_path) as archive:
@@ -176,13 +274,26 @@ def verify_app_zip(archive_path, app):
     print(f'PASS macOS ZIP matches all {len(files)} app files and permissions ({metadata} verified AppleDouble entries)', flush=True)
 
 
-def verify(root, version, build, project_version, mesh_version, desktop_version=1, engine_version=3):
+def verify(root, version, build, project_version=None, mesh_version=None,
+           desktop_version=None, engine_version=None, *, contract_version=None):
+    windows_resources.identity(version, build)
     release, assets = root / 'release', root / 'internal/gamebundle/assets'
     checksums(release, PRODUCTS)
     hashes = checksums(assets, {*TEMPLATES.values(), 'capabilities.json'})
     contract_bytes = (assets / 'capabilities.json').read_bytes()
-    validate_capabilities(contract_bytes, hashes, project_version, mesh_version, desktop_version, engine_version)
-    print(f'PASS template contract v2/project {project_version}/mesh {mesh_version}/desktop {desktop_version}/engine {engine_version}', flush=True)
+    supported = validate_capabilities(contract_bytes, hashes, project_version, mesh_version,
+                                      desktop_version, engine_version, contract_version=contract_version)
+    versions = json.loads(contract_bytes)
+    contract_label = ('accepted by current Go consumer' if supported else
+                      'historical overrides only; NOT accepted by current Go consumer')
+    ui_contract = (f'/scene {versions["sceneVersion"]}/compiled behavior {versions["compiledBehaviorVersion"]}'
+                   f'/runtime UI {versions["runtimeUIVersion"]}/game release {versions["gameReleaseVersion"]}'
+                   + (f'/savegame runtime {versions["savegameRuntimeVersion"]}' if versions['version'] >= 5 else '')
+                   if versions['version'] >= 4 else '/UI capabilities unspecified (historical v2)')
+    print(f'PASS template contract v{versions["version"]}/project {versions["projectVersion"]}'
+          f'/mesh {versions["meshVersion"]}/desktop {versions["desktopVersion"]}'
+          f'/engine {versions["engineVersion"]}{ui_contract}: {contract_label}', flush=True)
+    print('Reader/runtime contract only; product play/export admission and native hardware acceptance are separate.', flush=True)
     template_bytes = {name: (assets / name).read_bytes() for name in TEMPLATES.values()}
     template_bytes['capabilities.json'] = contract_bytes
     app = release / 'Vibereal Studio.app'
@@ -204,44 +315,69 @@ def verify(root, version, build, project_version, mesh_version, desktop_version=
     with zipfile.ZipFile(io.BytesIO(template_bytes['macos-universal.zip'])) as archive:
         game_ui = archive.read('Contents/MacOS/GameUI')
         game = archive.read('Contents/MacOS/Game')
+        license_bytes = (root / 'web/licenses.txt').read_bytes()
+        verify_template_license(archive, license_bytes)
+        verify_template_engine(archive, version, build, historical_v2=contract_version == 2 and not supported)
     require(macho_sections(game_ui, 'template GameUI') == expected_sections,
             'template GameUI: code/data sections differ from native/bin/macos/studio')
-    for label, part in {**hosts, **{f'player {CPUS[cpu]}': part for cpu, part in macho_slices(game, 'macOS player').items()}}.items():
-        require(native_ui in part, f'{label}: current embedded macOS native UI is missing')
-    print('PASS Universal host/UI/player and macOS UI code/constants/data match across signing variants', flush=True)
+    mac_images = {**hosts, **{f'player {CPUS[cpu]}': part for cpu, part in macho_slices(game, 'macOS player').items()}}
+    mac_native = {}
+    for name in ('studio', 'metal', 'opengl'):
+        data = (root / 'native/bin/macos' / name).read_bytes()
+        macho_slices(data, 'macOS native ' + name)
+        mac_native['macOS native ' + name] = data
+    verify_embedded_files(mac_images, {**mac_native, 'licenses.txt': license_bytes})
+    print('PASS Universal host/player/helper/viewers, embedded bytes and macOS UI signing variants', flush=True)
     for arch, label, machine in [('amd64', 'x64', 0x8664), ('arm64', 'ARM64', 0xaa64)]:
+        versioned = []
         host = (release / f'Vibereal-Studio-Windows-{label}.exe').read_bytes()
-        ui = (root / f'native/bin/windows-{arch}/studio.exe').read_bytes()
         player = gzip.decompress(template_bytes[f'windows-{arch}.exe.gz'])
-        for name, data in [('host', host), ('native UI', ui), ('player', player)]:
+        for name, data in [('host', host), ('player', player)]:
             pe_machine(data, machine, f'Windows {label} {name}')
-        require(ui in host and ui in player, f'Windows {label}: current native UI bytes missing from host/player')
+            versioned.append(verify_windows_version(data, version, build, 'editor' if name == 'host' else 'player', arch,
+                              historical_v2=contract_version == 2 and not supported))
+        windows_native = {}
+        for name in ('studio', 'd3d11', 'opengl'):
+            data = (root / f'native/bin/windows-{arch}/{name}.exe').read_bytes()
+            pe_machine(data, machine, f'Windows {label} native {name}')
+            versioned.append(verify_windows_version(data, version, build, 'helper' if name == 'studio' else name, arch,
+                              historical_v2=contract_version == 2 and not supported))
+            windows_native[f'Windows {label} native {name}'] = data
+        verify_embedded_files({f'Windows {label} host': host, f'Windows {label} player': player},
+                              {**windows_native, 'licenses.txt': license_bytes})
         hosts[f'Windows {label}'] = host
-        print(f'PASS Windows {label} PE architecture and current embedded native UI', flush=True)
+        metadata = (f'engine VERSIONINFO {version} build {build} and roles' if all(versioned) else
+                    f'historical v2 VERSIONINFO absent in {versioned.count(False)} images; NOT current metadata support')
+        print(f'PASS Windows {label} host/player/helper/viewers PE architecture, {metadata}, embedded bytes', flush=True)
+    print('PASS current license text in Mac template and all host/player binaries', flush=True)
     for label, host in hosts.items():
         for name, data in template_bytes.items():
             require(data in host, f'{label}: embedded {name} differs from current template asset')
         print(f'PASS {label} embeds all three current player templates and their contract', flush=True)
-    print('PASS release consistency. Hardware/GPU execution, publisher signing and notarization are separate checks.')
+    print(f'PASS release consistency ({contract_label}). '
+          'Hardware/GPU execution, publisher signing and notarization are separate checks.')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--root', type=Path, default=ROOT)
+    parser.add_argument('--root', type=Path, default=ROOT,
+                        help='artifact source layout (contract consumer comes from this verifier source tree)')
     parser.add_argument('--version', default='1.14.0')
     parser.add_argument('--build', default='15')
-    parser.add_argument('--project-version', type=int, default=11)
-    parser.add_argument('--mesh-version', type=int, default=2)
-    parser.add_argument('--desktop-version', type=int, default=1)
-    parser.add_argument('--engine-version', type=int, default=3)
+    parser.add_argument('--project-version', type=int)
+    parser.add_argument('--mesh-version', type=int)
+    parser.add_argument('--desktop-version', type=int)
+    parser.add_argument('--engine-version', type=int)
+    parser.add_argument('--contract-version', type=int,
+                        help='2 or 4 only for historical artifacts; v2 needs older explicit project/engine versions, v4 needs explicit matching versions; default requires current v5')
     args = parser.parse_args()
     if sys.platform != 'darwin':
         parser.error('Run on macOS so strict codesign verification is available.')
     try:
         verify(args.root.resolve(strict=True), args.version, args.build, args.project_version, args.mesh_version,
-               args.desktop_version, args.engine_version)
+               args.desktop_version, args.engine_version, contract_version=args.contract_version)
     except (ValueError, OSError, KeyError, EOFError, struct.error, plistlib.InvalidFileException,
-            zipfile.BadZipFile, subprocess.CalledProcessError) as error:
+            zipfile.BadZipFile, subprocess.SubprocessError) as error:
         detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
         print('FAIL ' + detail, file=sys.stderr)
         return 1

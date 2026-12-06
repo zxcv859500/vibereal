@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix='vibereal-properties-') as temporary:
         fixture, output, binary = [OUT / n for n in ('state.json', 'edited.json', 'properties-ui')]
         fixture.write_text(json.dumps(state, ensure_ascii=False))
         sources = ['BehaviorForms.m', 'LogicEditor.m', 'ExpressionEditor.m', 'ActorRequirements.m',
-                   'BehaviorValidation.m', 'ActionTree.m', 'FunctionEditor.m', 'WorkspaceChrome.m']
+                   'BehaviorValidation.m', 'ActionTree.m', 'SpawnForm.m', 'FunctionEditor.m', 'WorkspaceChrome.m']
         subprocess.run(['xcrun', 'clang', '-fobjc-arc', '-mmacosx-version-min=12.0',
                         str(ROOT / 'tests/native_properties_macos.m'),
                         *[str(ROOT / 'native/desktop/macos' / n) for n in sources],

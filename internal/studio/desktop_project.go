@@ -1,12 +1,15 @@
 package studioapp
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 func (d *desktop) load() error {
@@ -17,6 +20,7 @@ func (d *desktop) load() error {
 	if err != nil {
 		return err
 	}
+	d.storedRevision = file.Revision
 	switch {
 	case file.Game != nil:
 		d.project = *file.Game
@@ -76,7 +80,7 @@ func (d *desktop) change(raw json.RawMessage, msg, kind string) error {
 	return d.changeWithFunctions(raw, msg, kind, nil)
 }
 
-func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, functions *[]LogicFunction) error {
+func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, functions *[]LogicFunction, uiEdits ...*GameUIEditPatch) error {
 	switch kind {
 	case "undo", "redo", "open", "new":
 		p, err := parseProject(raw)
@@ -88,6 +92,26 @@ func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, fun
 	var updated Scene
 	if err := json.Unmarshal(raw, &updated); err != nil {
 		return err
+	}
+	if kind == "plan" {
+		var ui *GameUIEditPatch
+		if len(uiEdits) != 0 {
+			ui = uiEdits[0]
+		}
+		updated.syncMovementSpeed()
+		p, err := d.project.projectForPlan(Plan{Scene: updated, ProjectFunctions: functions, GameUIEdits: ui})
+		if err != nil {
+			return err
+		}
+		doc, err := p.portable()
+		if err != nil {
+			return err
+		}
+		if bytes.Equal(doc, d.document) {
+			d.state(msg)
+			return nil
+		}
+		return d.commit(p, msg, kind)
 	}
 	base := d.project.editable()
 	// Asset deletion preserves the displayed model in every source definition
@@ -106,6 +130,12 @@ func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, fun
 	p, err := base.reconcilePrefabLevelEdit(base.ActiveLevelID, updated)
 	if err != nil {
 		return err
+	}
+	if kind == "convertActor" || kind == "convertPlayer" {
+		p.Version = max(p.Version, gameProjectFormatVersion)
+		if p.ComponentTypes == nil {
+			p.ComponentTypes = []ComponentTypeDefinition{}
+		}
 	}
 	if functions != nil {
 		p.ProjectFunctions = cloneFunctions(*functions)
@@ -142,6 +172,22 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	if len(doc) > maxGameFileBytes {
 		return errors.New("프로젝트 파일은 32 MiB까지 지원합니다. 모델이나 레벨 수를 줄이세요.")
 	}
+	// A generated starter may exist only in memory before the first commit. A
+	// missing project file is a conflict only when this host had a stored revision.
+	if len(d.document) != 0 {
+		current, err := d.app.readProject()
+		if err != nil && kind != "projectGenerationRestore" {
+			return fmt.Errorf("현재 저장된 프로젝트를 확인하지 못해 변경을 저장하지 않았습니다: %w", err)
+		}
+		if err == nil && current.Game == nil && current.Scene == nil && kind != "projectGenerationRestore" {
+			if d.storedRevision != "" {
+				return errors.New("저장된 프로젝트가 없어 변경을 저장하지 않았습니다. 프로젝트를 다시 연 뒤 변경하세요.")
+			}
+		}
+		if err == nil && (current.Game != nil || current.Scene != nil) && current.Revision != d.storedRevision {
+			return errors.New("다른 창에서 프로젝트가 변경되었습니다. 최신 프로젝트를 다시 연 뒤 변경하세요.")
+		}
+	}
 	scene, err := p.view(p.ActiveLevelID)
 	if err != nil {
 		return err
@@ -156,8 +202,17 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	} else {
 		saved.Scene = &scene
 	}
+	if len(d.document) != 0 && d.storedRevision != "" {
+		if err := archiveProjectGeneration(d.app.dir, d.document, time.Now().UTC(), kind == "projectGenerationRestore"); err != nil {
+			return fmt.Errorf("이전 자동 저장 세대를 보존하지 못해 변경을 저장하지 않았습니다: %w", err)
+		}
+	}
 	if err = writeJSONFile(filepath.Join(d.app.dir, "project.json"), saved); err != nil {
 		return err
+	}
+	if d.pendingPlan != nil {
+		d.pendingPlan = nil
+		d.notice("프로젝트 변경이 저장되어 대기 중인 AI 변경안을 폐기했습니다.")
 	}
 	switch kind {
 	case "undo":
@@ -178,11 +233,21 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	if p.ActiveLevelID != d.project.ActiveLevelID || kind == "new" || kind == "open" {
 		d.history = nil
 	}
+	if kind == "projectGenerationRestore" {
+		d.undo, d.redo = nil, nil
+		d.history = nil
+	}
 	d.document, d.project, d.scene = doc, p, current
 	d.projectRevision = saved.Revision
+	d.storedRevision = saved.Revision
+	if d.cancelUIPreview != nil {
+		d.cancelUIPreview()
+		d.cancelUIPreview = nil
+	}
+	d.uiPreviewPending = nil
 	d.version++
 	d.state(msg)
-	libraryOnly := kind == "assetImport" || kind == "assetRename" || kind == "assetDelete" || kind == "levelStart" || kind == "projectRename" || kind == "levelRename"
+	libraryOnly := kind == "gameUISet" || kind == "componentTypesSet" || isGameUIAuthoringCommand(kind) || isGameReleaseCommand(kind) || isProjectSaveCommand(kind) || kind == "assetImport" || kind == "assetRename" || kind == "assetDelete" || kind == "levelStart" || kind == "projectRename" || kind == "levelRename"
 	if !libraryOnly || d.geometry == nil {
 		d.bake()
 	}
@@ -208,7 +273,7 @@ func (d *desktop) changeLevel(op desktopInput) error {
 		}
 		found := false
 		for i, o := range scene.Objects {
-			if o.ID == op.Selection && o.Type == "gate" {
+			if o.ID == op.Selection && o.hasRole("exit") {
 				found = true
 				if op.Type == "portalClear" {
 					scene.Objects[i].Portal = nil

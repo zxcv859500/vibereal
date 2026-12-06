@@ -23,13 +23,13 @@ class ChangeGuardTests(unittest.TestCase):
         return run, calls
 
     def test_verified_docs_only_push_skips(self):
-        run, calls = self.execute(b"docs/CLOUD-HANDOFF.ko.md\0build/workspaces/game-ui/docs/ROADMAP.ko.md\0")
+        run, calls = self.execute(b"docs/CLOUD-HANDOFF.ko.md\0docs/ROADMAP.ko.md\0")
         self.assertFalse(guard.decide("pull_request", self.event(), self.head, run)["run_native"])
         self.assertEqual(calls[-1], ("diff", "--name-only", "-z", "--no-renames", self.before, self.head, "--"))
 
     def test_product_ci_and_resource_changes_always_run(self):
-        for path in ("build/workspaces/game-ui/internal/studio/jobs.go", ".github/workflows/cloud-native-qa.yml",
-                     "build/workspaces/game-ui/web/native-help.ko.txt", "build/workspaces/game-ui/native/bin/macos/studio"):
+        for path in ("internal/studio/jobs.go", ".github/workflows/cloud-native-qa.yml",
+                     "web/native-help.ko.txt", "native/bin/macos/studio"):
             with self.subTest(path=path):
                 run, _ = self.execute(b"docs/report.json\0" + path.encode() + b"\0")
                 self.assertTrue(guard.decide("pull_request", self.event(), self.head, run)["run_native"])

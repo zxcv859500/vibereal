@@ -332,14 +332,14 @@ func (p *GameProject) prefabInstance(id string) *PrefabInstance {
 // Include removed members too: their IDs remain reserved until unpack/removal.
 func (p GameProject) prefabOwnership(levelID string) map[string]map[string]PrefabOrigin {
 	result := map[string]map[string]PrefabOrigin{}
-	for _, kind := range []string{"object", "variable", "rule", "function", "signal"} {
+	for _, kind := range []string{"object", "variable", "rule", "function", "signal", "stateMachine"} {
 		result[kind] = map[string]PrefabOrigin{}
 	}
 	for _, instance := range p.PrefabInstances {
 		if instance.LevelID != levelID {
 			continue
 		}
-		for kind, ids := range map[string]map[string]string{"object": instance.IDs.Objects, "variable": instance.IDs.Variables, "rule": instance.IDs.Rules, "function": instance.IDs.Functions, "signal": instance.IDs.Signals} {
+		for kind, ids := range map[string]map[string]string{"object": instance.IDs.Objects, "variable": instance.IDs.Variables, "rule": instance.IDs.Rules, "function": instance.IDs.Functions, "signal": instance.IDs.Signals, "stateMachine": instance.IDs.StateMachines} {
 			for local, effective := range ids {
 				result[kind][effective] = PrefabOrigin{InstanceID: instance.ID, Kind: kind, SourceID: local}
 			}
@@ -361,7 +361,7 @@ func prefabIdentityFields(kind string) []string {
 
 func prefabSceneGroups(scene Scene) (map[string]map[string]json.RawMessage, error) {
 	groups := map[string]map[string]json.RawMessage{}
-	for _, kind := range []string{"object", "variable", "rule", "function", "signal"} {
+	for _, kind := range []string{"object", "variable", "rule", "function", "signal", "stateMachine"} {
 		groups[kind] = map[string]json.RawMessage{}
 	}
 	put := func(kind, id string, value any) error {
@@ -400,6 +400,11 @@ func prefabSceneGroups(scene Scene) (map[string]map[string]json.RawMessage, erro
 				return nil, err
 			}
 		}
+		for _, value := range scene.Logic.StateMachines {
+			if err := put("stateMachine", value.ID, value); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return groups, nil
 }
@@ -413,16 +418,17 @@ func prefabLevelOwnedLogic(logic *GameplayLogic, owners map[string]map[string]Pr
 	copy.Rules = slices.DeleteFunc(copy.Rules, func(v LogicRule) bool { _, ok := owners["rule"][v.ID]; return ok })
 	copy.Functions = slices.DeleteFunc(copy.Functions, func(v LogicFunction) bool { _, ok := owners["function"][v.ID]; return ok })
 	copy.Signals = slices.DeleteFunc(copy.Signals, func(v LogicSignal) bool { _, ok := owners["signal"][v.Name]; return ok })
+	copy.StateMachines = slices.DeleteFunc(copy.StateMachines, func(v LogicStateMachine) bool { _, ok := owners["stateMachine"][v.ID]; return ok })
 	return copy
 }
 
 func prefabLogicContentsEqual(a, b *GameplayLogic) bool {
 	normalize := func(logic *GameplayLogic) any {
-		if logic == nil || len(logic.Variables)+len(logic.Rules)+len(logic.Signals)+len(logic.Functions) == 0 {
+		if logic == nil || len(logic.Variables)+len(logic.Rules)+len(logic.Signals)+len(logic.Functions)+len(logic.StateMachines) == 0 {
 			return nil
 		}
 		copy := cloneLogic(logic)
-		copy.Version = 6
+		copy.Version = max(copy.Version, 6)
 		if copy.Variables == nil {
 			copy.Variables = []LogicVariable{}
 		}

@@ -43,14 +43,19 @@ static void screenshot(NSWindow *window,NSString *path){[window display];pump();
 - (void)run {
     NSDictionary *catalog=self.state[@"componentCatalog"],*scene=self.state[@"scene"];NSArray *levels=self.state[@"levels"];
     check([catalog[@"version"] integerValue]>=2,"current catalog expressions supported");
-    NSArray *variables=scene[@"logic"][@"variables"];
+    NSMutableArray *variables=[scene[@"logic"][@"variables"] mutableCopy];
+    [variables addObject:@{@"id":@"target",@"name":@"대상 액터",@"scope":@"level",@"type":@"actor",@"initial":NSNull.null}];
+    [variables addObjectsFromArray:@[
+        @{@"id":@"array",@"name":@"배열",@"scope":@"level",@"type":@"array",@"typeSchema":@{@"version":@1,@"root":@{@"kind":@"array",@"items":@{@"kind":@"number"}}},@"initial":@[@2]},
+        @{@"id":@"map",@"name":@"맵",@"scope":@"level",@"type":@"map",@"typeSchema":@{@"version":@1,@"root":@{@"kind":@"map",@"values":@{@"kind":@"number"}}},@"initial":@{@"key":@2}}
+    ]];
     NSDictionary *context=@{@"catalog":catalog,@"variables":variables,@"signals":@[@{@"name":@"damage",@"type":@"number"}],@"event":@{@"type":@"change",@"variable":@"level:health"}};
     NSString *error;
     for(NSDictionary *descriptor in catalog[@"expressions"][@"operators"]) {
-        NSMutableArray *args=[NSMutableArray array];for(NSString *type in descriptor[@"inputs"])[args addObject:[type isEqual:@"boolean"]?@YES:[type isEqual:@"string"]?@"a":@2];
+        NSMutableArray *args=[NSMutableArray array];for(NSString *type in descriptor[@"inputs"])[args addObject:[type isEqual:@"actor"]?ref(@"level:target"):[type isEqual:@"collection"]||[type isEqual:@"array"]?ref(@"level:array"):[type isEqual:@"map"]?ref(@"level:map"):[type isEqual:@"collectionKey"]?@0:[type isEqual:@"boolean"]?@YES:[type isEqual:@"string"]?@"a":@2];
         check([VRExpressionType(op(descriptor[@"id"],args),context,&error) isEqual:descriptor[@"result"]],"all catalog operation signatures accepted");
     }
-    check([catalog[@"expressions"][@"operators"] count]==20,"twenty operations");
+    check([catalog[@"expressions"][@"operators"] count]==30,"thirty operations");
     check(VRExpressionType(event(@"payload"),context,&error)==nil,"unavailable event field rejected");
     id depth=@1;for(int i=0;i<8;i++)depth=op(@"negate",@[depth]);check(VRExpressionType(depth,context,&error)==nil,"depth nine rejected");
     id nodes=@1;for(int i=0;i<6;i++)nodes=op(@"add",@[nodes,nodes]);check(VRExpressionType(nodes,context,&error)==nil,"node count above 64 rejected");

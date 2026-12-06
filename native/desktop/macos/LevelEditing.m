@@ -42,7 +42,7 @@ static NSMenuItem *addChoice(NSPopUpButton *menu, NSString *title, NSString *ide
 - (void)newLevel:(id)sender { [self manageLevel:@"levelCreate" levelID:nil]; }
 - (void)renameProject:(id)sender { [self manageLevel:@"projectRename" levelID:nil]; }
 - (void)playGame:(id)sender {
-    if (!_playing && _levels.count) [_host send:@{@"type":@"playGame"}];
+    if (!_playing && _levels.count) [self send:@"playGame"];
 }
 - (void)manageLevel:(NSString *)command levelID:(NSString *)levelID {
     if (_playing || !_levels.count || _window.attachedSheet) return;

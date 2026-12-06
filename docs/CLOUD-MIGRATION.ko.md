@@ -28,7 +28,7 @@
 
 ## 현재 개발 원본
 
-- 최신 제품: `build/workspaces/game-ui`. 루트의 제품 소스는 이전 기준본이다. 두 트리를 합치거나 최신 개발본을 루트 기준본으로 덮어쓰지 않는다.
+- 최신 제품 소스는 저장소 루트다. 이전 `build/workspaces/game-ui`는 2026-12-07 루트 전환 전에 사용한 개발 경로이며 새 작업용 복사본으로 유지하지 않는다. 전환은 최신 제품 디렉터리와 종속 파일을 루트로 승격하고, 루트에만 있던 예제와 문서·과거 QA 기록은 보존한다.
 - 전체 기획·진행·리뷰: 루트 `docs/ROADMAP.ko.md`, `REMAINING-WORK.ko.md`, `CODE-REVIEW.ko.md`, `PLAN-REVIEW.ko.md`.
 - 최신 개발은 세이브게임이다. 프로젝트 식별자·파일15·호스트 설정 및 저장/재열기·Undo 연결은 대상 일반/race 검사 각각 295개와 vet를 통과했다.
 - 최초 로컬 이전 당시에는 영속 슬롯 저장소 수정 후 전체 성공 검증을 아직 실행하지 않았다. `build/qa-savegame-storage-20261202-v1/store/findings-red-v1`의 실패 근거를 보존한다. 당시 `store/run-v1`은 준비만 했고 `run-v2` 성공 보고서는 없다. 이후 사용자가 전달한 Cloud 일반/race 각175개 통과는 [별도 인계 기록](CLOUD-HANDOFF.ko.md)으로 구분하며 과거 실패 기록을 덮어쓰지 않는다.
@@ -36,7 +36,7 @@
 
 ## 원격 보관과 개발 환경
 
-Git에는 제품 소스, 문서, 테스트, 예제 프로젝트, 빌드에 필요한 포함 리소스를 보관한다. 루트 `build` 전체를 제외하면 최신 개발본까지 누락되므로 `.gitignore`에서 `build/workspaces/game-ui`를 명시적으로 포함한다.
+Git에는 루트 제품 소스, 문서, 테스트, 예제 프로젝트와 빌드에 필요한 포함 리소스를 보관한다. 루트 `build`는 과거 QA 자료를 보존하며 `.gitignore`에서 기본 제외한다. 제품 테스트가 쓰는 `build/qa-prefab-workshop` fixture만 명시적으로 포함한다.
 
 과거 QA 원본·로그·빌드 결과·공식 배포물은 별도 비공개 보관본으로 이전했다. 원래 파일·상대경로·권한을 표준 tar로 보존하고 zstd 장거리 압축으로 반복 자료의 크기를 줄였다. 내부 파일 SHA-256과 업로드 파일 SHA-256을 각각 확인했다. [비공개 Releases 목록](https://github.com/zxcv859500/vibereal/releases)의 **Workspace preservation archive — 2026-12-02** 초안이며, release ID는 `465639751`, 설정한 tag는 `workspace-archive-20261202`다. 초안의 웹 주소는 편집 때 바뀔 수 있으므로 목록 또는 ID로 찾는다. 제품 출시가 아닌 자료 보관본이다.
 
@@ -53,7 +53,7 @@ cat vibereal-local-archive.tar.zst.part000 vibereal-local-archive.tar.zst.part00
 
 이 대화는 로컬 정리 담당이며 Cloud 실행 도구를 제공하지 않는다. 사용자는 별도 Linux Cloud 작업에서 `main@e68d8e8` 체크아웃과 공통 코드 개발·검사 재개가 가능하다고 보고했다. [Cloud 인계 기록](CLOUD-HANDOFF.ko.md)에 통과 범위와 남은 실패를 구분한다. 원격 소스·보관본 및 보충 감사 자료를 최종 검증한 뒤 로컬 프로젝트 파일을 제거한다. 실제 삭제 완료 여부는 비공개 보관 release ID `465639751`의 후속 제거 기록을 따른다.
 
-새 환경에서는 이 파일과 루트 AGENTS.md를 읽고 `build/workspaces/game-ui`에서 개발한다. 기존 QA 기록의 `/Users/...` 절대경로는 과거 실행 근거이므로 고치지 않는다. 새 검증 스크립트에 원격 작업 경로를 적용한다.
+새 환경에서는 루트 `AGENTS.md`와 이 파일을 읽고 저장소 루트에서 의존성·테스트를 확인하며 개발한다. 기존 QA 기록의 `/Users/...` 절대경로와 이전 개발 경로는 과거 실행 근거이므로 고치지 않는다. 새 검증 스크립트와 결과 메타데이터에는 저장소 루트를 사용한다.
 
 macOS AppKit·Metal·Apple SDK 작업에는 macOS 빌드 환경이 필요하다. Windows 네이티브 창과 DirectX의 실제 실행 검증에는 Windows 환경이 필요하다. 사용자가 보고한 현재 Cloud는 Linux이고 네이티브 편집기 화면을 지원하지 않는다. 공통 코드 검사와 Windows 교차 컴파일을 이 두 플랫폼의 실제 GUI/GPU 검증 완료로 취급하지 않는다.
 
@@ -63,7 +63,7 @@ Codex Cloud의 실행 파일 보존은 영구 저장소를 대신하지 않는�
 
 1. 새 대화의 **Work in / This computer → Cloud → Default environment**를 선택한다.
 2. `https://github.com/zxcv859500/vibereal`을 가져오고 루트 `AGENTS.md`와 이 문서를 읽도록 요청한다. GitHub 접근이 거절되면 연결에서 새 비공개 저장소 접근을 허용한다.
-3. 최신 제품 디렉터리에서 Go 1.26 이상과 모듈 의존성을 확인하고, [최신 Cloud 인계 기록](CLOUD-HANDOFF.ko.md)의 직접 검증 범위와 남은 작업에서 이어간다. 최초 store·일반/race·네이티브 검사 결과와 후속 수정 검증을 구분하며, 전체 엔진 체크포인트·네이티브 슬롯 화면은 별도 구현 과제다.
+3. 저장소 루트에서 Go 1.26 이상과 모듈 의존성을 확인하고, [최신 Cloud 인계 기록](CLOUD-HANDOFF.ko.md)의 직접 검증 범위와 남은 작업에서 이어간다. 최초 store·일반/race·네이티브 검사 결과와 후속 수정 검증을 구분하며, 전체 엔진 체크포인트·네이티브 슬롯 화면은 별도 구현 과제다.
 4. 재사용 환경은 **Settings → Codex Cloud → Environments → Create environment**에서 같은 저장소를 선택하고 설정 검증 후 Publish한다.
 
 [공식 환경 설정 안내](https://learn.chatgpt.com/docs/environments/cloud-environments). 현재 대화의 파일이 새 Cloud 작업에 자동 복사되는 것으로 간주하지 않는다. 저장소 및 이 보관본이 인계 원본이다.

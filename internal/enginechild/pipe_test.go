@@ -65,7 +65,8 @@ func TestChildReadyFramesInputErrorAndEOF(t *testing.T) {
 				t.Fatal(string(line), err)
 			}
 			if invalid {
-				_, _ = io.WriteString(send, `{"version":3,"type":"input","seq":1,"keys":["bad"],"jump":0,"interact":0,"paused":false}`+"\n")
+				bad, _ := json.Marshal(enginewire.Input{Version: Version, Type: "input", InputState: enginewire.InputState{Seq: 1, Keys: []string{"bad"}}})
+				_, _ = send.Write(append(bad, '\n'))
 				for {
 					line, err = enginewire.ReadLine(reader, enginewire.MaxFrameBytes)
 					if err != nil {

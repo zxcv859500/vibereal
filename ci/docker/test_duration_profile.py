@@ -68,7 +68,7 @@ class GoTestPackageParallelismTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("VIBEREAL_DOCKER_GO_TEST_PACKAGE_PARALLELISM", None)
             self.assertEqual(run_suite.go_test_package_parallelism(), 2)
-            run_suite.WORK = REPOSITORY / "build/workspaces/game-ui"
+            run_suite.WORK = REPOSITORY
             commands = dict(run_suite.command_plan())
             for name in ("go-normal", "go-gameplayer", "go-race"):
                 self.assertEqual(commands[name][commands[name].index("-p") + 1], "2")
@@ -80,6 +80,42 @@ class GoTestPackageParallelismTests(unittest.TestCase):
             with self.subTest(invalid=invalid), patch.dict(os.environ, {"VIBEREAL_DOCKER_GO_TEST_PACKAGE_PARALLELISM": invalid}):
                 with self.assertRaises(ValueError):
                     run_suite.go_test_package_parallelism()
+
+
+class ProductSourceCopyTests(unittest.TestCase):
+    def test_copies_root_product_inputs_without_archives_or_caches(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repository"
+            root.mkdir()
+            for relative in run_suite.SOURCE_FILES:
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture\n", encoding="utf-8")
+            for relative in run_suite.SOURCE_DIRS:
+                path = root / relative
+                path.mkdir(parents=True, exist_ok=True)
+                (path / "product-input.txt").write_text("fixture\n", encoding="utf-8")
+            for relative in (
+                ".github/scripts/__pycache__/native_qa.cpython-312.pyc",
+                "tests/node_modules/dependency/index.js",
+                "tests/compiled.pyc",
+                "docs/verification/old-run.json",
+                "build/workspaces/game-ui/internal/stale.go",
+            ):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("must stay out\n", encoding="utf-8")
+
+            destination = Path(temporary) / "source-copy"
+            with patch.object(run_suite, "SOURCE", root):
+                run_suite.copy_product_source(destination)
+
+            self.assertTrue((destination / "internal/product-input.txt").is_file())
+            self.assertTrue((destination / "build/qa-prefab-workshop/product-input.txt").is_file())
+            self.assertFalse((destination / "docs").exists())
+            self.assertFalse((destination / "build/workspaces/game-ui").exists())
+            self.assertFalse(any("__pycache__" in path.parts or path.suffix == ".pyc" or "node_modules" in path.parts
+                                 for path in destination.rglob("*")))
 
 
 if __name__ == "__main__":

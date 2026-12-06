@@ -29,7 +29,7 @@ const values=runtime=>runtime.snapshot().logic.variables;
 const near=(actual,expected,epsilon=1e-8)=>assert.ok(Math.abs(actual-expected)<epsilon,`${actual} ≈ ${expected}`);
 function capturedSimulation(s,f=[]){
   const Original=VibePhysics.World,bodies=[];let world;
-  VibePhysics.World=class extends Original{constructor(...args){super(...args);world=this;}add(spec,center,...args){const body=super.add(spec,center,...args);bodies.push({body,center:{...center},spec});return body;}};
+  VibePhysics.World=class extends Original{constructor(...args){super(...args);world=this;}prepare(spec,center,...args){const body=super.prepare(spec,center,...args);bodies.push({body,center:{...center},spec});return body;}};
   try{return {runtime:simulate(s,f),bodies,get world(){return world;}};}finally{VibePhysics.World=Original;}
 }
 

@@ -2,8 +2,8 @@
 (() => {
   'use strict';
 
-  function bake(scene,projectFunctions=[]) {
-    scene=globalThis.VibeEngine.validate(scene,projectFunctions);
+  function bake(scene,projectFunctions=[],environmentOnly=false,authoring={}) {
+    scene=globalThis.VibeEngine.validate(scene,projectFunctions,authoring);
     const T = globalThis.THREE;
     const {palettes, makeArt, background, terrain, asset} = globalThis.VibeArt;
     const extent = globalThis.VibeEngine.bounds(scene);
@@ -61,6 +61,7 @@
     const outcrops = background(art, palette, extent);
     outcrops.userData.distant = true;
     part('', [outcrops, terrain(art, palette, extent, scene)]);
+    if(environmentOnly){art.dispose();return {parts,colliders,extent};}
     const models = new Map((scene.assets || []).map(a => [a.id, a.model]));
     for (const obj of scene.objects) {
       if(obj.type==='entity'&&!obj.components?.render)continue;
@@ -78,5 +79,99 @@
     return {parts, colliders, extent};
   }
 
-  globalThis.VibeMesh = {bake};
+  // Prepares immutable, unit-local geometry resources separately from live actor
+  // identities. Lighting is baked in the prototype's local basis, not recomputed
+  // by a shader after a pose changes. Only byte-identical vertex colors/geometry
+  // share a resource; this is not material instancing or dynamic lighting.
+  function bakeRuntimeCatalog(input) {
+    function keys(value, allowed, required, label) {
+      if(!value || typeof value!=='object' || Array.isArray(value))throw new Error(label+' 형식을 확인하세요.');
+      for(const key of Object.keys(value))if(!allowed.includes(key))throw new Error(label+'의 알 수 없는 속성: '+key);
+      for(const key of required)if(!Object.hasOwn(value,key))throw new Error(label+'의 필수 속성: '+key);
+    }
+    keys(input,['prototypes','assets','theme'],['prototypes','theme'],'실행 메시 카탈로그');
+    const {prototypes,theme}=input, assets=input.assets===undefined?[]:input.assets;
+    if(!Array.isArray(prototypes)||prototypes.length>4352)throw new Error('실행 원본은 4,352개 이하의 배열이어야 합니다.');
+    const {palettes,makeArt,asset}=globalThis.VibeArt;
+    if(typeof theme!=='string'||!Object.hasOwn(palettes,theme))throw new Error('실행 메시 테마를 확인하세요.');
+    if(globalThis.VibeComponents.jsonBytes(input)>3*1024*1024)throw new Error('실행 메시 카탈로그는 JSON UTF-8 합계 3 MiB까지입니다.');
+    const ids=new Set(), items=Array.from(prototypes,prototype=>{
+      keys(prototype,['id','object'],['id','object'],'실행 원본');
+      if(typeof prototype.id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(prototype.id)||ids.has(prototype.id))throw new Error('실행 원본 ID가 중복되었거나 올바르지 않습니다.');
+      ids.add(prototype.id);return prototype.object;
+    });
+    const objects=globalThis.VibeEngine.validateRuntimeObjects(items,assets,{parented:true});
+    const models=new Map(assets.map(entry=>[entry.id,entry.model]));
+    const parts=[],prototypeMeshes=[],colliders=[],prepared=new Map(),encodedResources=new Map();
+    const T=globalThis.THREE, palette=palettes[theme], art=makeArt(T);
+    const light=new T.Vector3(-0.9,1.75,0.65).normalize(),sunlight=new T.Color(palette.sun),pigment=new T.Color();
+    let residentVertices=0;
+    try {
+      for(let index=0;index<objects.length;index++){
+        const obj=objects[index],prototypeId=prototypes[index].id;
+        if(obj.type==='entity'&&!obj.components.render){
+          prototypeMeshes.push({prototypeId,meshKey:null});continue;
+        }
+        // Procedural shapes use the authored object ID as their random seed.
+        // Placement, parents and body settings do not change local geometry.
+        // JSON normally collapses -0 to 0; preserve that bit in the preparation
+        // cache too, so it never aliases two different Float32 vertex buffers.
+        const signature=JSON.stringify([obj.id,obj.type,obj.color,obj.components?.render?.shape,!!obj.portal,obj.assetId,obj.model],(_key,value)=>Object.is(value,-0)?{negativeZero:true}:value);
+        let resource=prepared.get(signature);
+        if(!resource){
+          const mesh=asset(art,{...obj,scale:1},palette,theme,models.get(obj.assetId));
+          const geometry=mesh.geometry;
+          try {
+            const {position,normal,color}=geometry.attributes,count=position.count;
+            if(!Number.isSafeInteger(count)||count<3||count%3)throw new Error('실행 메시의 삼각형을 확인하세요.');
+            const values=new Float32Array(count*6);
+            let next=0;
+            for(let i=0;i<count;i++){
+              values[next++]=position.getX(i);values[next++]=position.getY(i);values[next++]=position.getZ(i);
+              let nx=normal.getX(i),ny=normal.getY(i),nz=normal.getZ(i);
+              const normalLength=Math.hypot(nx,ny,nz)||1;nx/=normalLength;ny/=normalLength;nz/=normalLength;
+              const sun=Math.max(0,nx*light.x+ny*light.y+nz*light.z)*1.05,sky=0.47+0.15*ny;
+              pigment.setRGB(color.getX(i)*(sky+sunlight.r*sun),color.getY(i)*(sky+sunlight.g*sun),color.getZ(i)*(sky+sunlight.b*sun));
+              pigment.convertLinearToSRGB();
+              values[next++]=Math.min(1,pigment.r);values[next++]=Math.min(1,pigment.g);values[next++]=Math.min(1,pigment.b);
+            }
+            if(!values.every(Number.isFinite))throw new Error('실행 메시 좌표와 색상은 유한한 숫자여야 합니다.');
+            const vertices=globalThis.encodeVertices(values);
+            // Production encodeVertices returns lossless Float32 little-endian
+            // base64. The array fallback also supports existing mesh test hooks.
+            const encoded=typeof vertices==='string'?vertices:JSON.stringify(Array.from(new Uint32Array(values.buffer)));
+            let meshKey=encodedResources.get(encoded);
+            if(meshKey===undefined){
+              if(residentVertices+count>600000)throw new Error('실행 메시 카탈로그에는 삼각형 200,000개까지 준비할 수 있습니다.');
+              residentVertices+=count;meshKey='mesh_'+parts.length;
+              encodedResources.set(encoded,meshKey);parts.push({id:meshKey,vertices});
+            }
+            geometry.computeBoundingBox();
+            const box=geometry.boundingBox;
+            resource={meshKey,half:box.getSize(new T.Vector3()).multiplyScalar(0.5).toArray(),offset:box.getCenter(new T.Vector3()).toArray()};
+            prepared.set(signature,resource);
+          } finally {geometry.dispose();}
+        }
+        prototypeMeshes.push({prototypeId,meshKey:resource.meshKey});
+        // Legacy bodies derive their shape from visual bounds. Component
+        // colliders already declare local size/offset, including renderless ones.
+        if(obj.body)colliders.push({prototypeId,half:[...resource.half],offset:[...resource.offset]});
+      }
+      // The host must add the separate terrain/environment resource when checking
+      // the complete visit's resident budget before installing any GPU resources.
+      return {parts,prototypeMeshes,colliders};
+    } finally {art.dispose();}
+  }
+
+  function bakeRuntimeVisit(input){
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['scene','prototypes','projectFunctions'].includes(k)))throw new Error('실행 화면 준비 입력을 확인하세요.');
+    const scene=globalThis.VibeEngine.validate(input.scene,input.projectFunctions||[]);
+    const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:scene.assets||[],prototypes:input.prototypes});
+    const environment=bake(scene,input.projectFunctions||[],true).parts[0];
+    environment.id='environment';
+    const vertices=part=>typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/24:part.vertices.length/6;
+    if([environment,...catalog.parts].reduce((sum,part)=>sum+vertices(part),0)>600000)throw new Error('환경과 실행 메시 카탈로그는 합계 정점 600,000개까지 준비할 수 있습니다.');
+    return {...catalog,parts:[environment,...catalog.parts],environmentMeshKey:environment.id};
+  }
+  globalThis.VibeMesh = {bake:(scene,projectFunctions,authoring)=>bake(scene,projectFunctions,false,authoring),bakeRuntimeCatalog,bakeRuntimeVisit};
 })();

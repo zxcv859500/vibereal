@@ -4,16 +4,18 @@ Compiles the product bridge to a temporary fixture. Real OS pipes, native main-l
 callbacks/timers, fixed production deadlines. Does not replace native/bin/release.
 """
 from pathlib import Path
+import base64
 import concurrent.futures
 import json
 import queue
 import subprocess
+import struct
 import tempfile
 import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = ['scene.v10','mesh.v2','behavior.v6','input.edges.v1','heartbeat.v1','prefabs.v1']
+FEATURES = ['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1']
 LIMITS = dict(requestBytes=3145728,messageBytes=67108864,pendingMessages=64,pendingBytes=100663296,
               sendPendingBytes=16777216,heartbeatMs=2000,timeoutMs=10000,handshakeMs=5000,writeTimeoutMs=5000)
 SESSION = '0123456789ABCDEFGHIJKLMNOP'
@@ -100,6 +102,38 @@ def check(binary,name):
             assert peer.next()['type']=='quit'
             peer.p.stdin.close();events=peer.finish(error=False,min_ticks=100)
             assert any(e.get('type')=='mesh' and e['parts']==1 for e in events)
+        elif name=='runtimeUI':
+            peer.send({'type':'notice','action':'runtimeUI'})
+            packets=[peer.next() for _ in range(3)]
+            assert [p['type'] for p in packets]==['runtimePrepared','runtimeUIViewport','runtimeUICommand'],packets
+            assert packets[0]['uiViewport']==dict(width=200,height=100,revision=1)
+            assert packets[1]['viewportRevision']==2 and packets[1]['width']==400
+            assert packets[2]['command']==dict(seq=1,visitEpoch='ui_visit',resourceRevision=3,frame=9,viewportRevision=2,kind='activate',screenId='hud',nodeId='button',x=12.5,y=20)
+            ack=dict(type='runtimeUIAck',visitEpoch='ui_visit',resourceRevision=3,ack=dict(seq=1,visitEpoch='ui_visit',status='applied',phase='playing'))
+            peer.send({'type':'notice','action':'sleep'})
+            peer.send({'type':'frame','frame':{'index':1}})
+            peer.send(ack)
+            peer.send({'type':'frame','frame':{'index':2}})
+            peer.send({'type':'frame','frame':{'index':3}})
+            time.sleep(1);peer.send({'type':'notice','action':'quit'});assert peer.next()['type']=='quit';peer.p.stdin.close()
+            events=peer.finish(error=False)
+            ordered=[e for e in events if e.get('type') in ('frame','runtimeUIAck')]
+            assert ordered==[dict(type='frame',frame=dict(index=1)),ack,dict(type='frame',frame=dict(index=3))],ordered
+        elif name=='gameUIResponses':
+            packets=[
+                {'type':'gameUIPreview','uiRequestId':'ui-preview-1','projectRevision':'revision-1',
+                 'draftRevision':'draft-1','screenId':'title','viewport':{'width':1280,'height':720},
+                 'nodes':[{'id':'label','text':'게임 시작\u0000끝','visible':True}]},
+                {'type':'gameUIImage','uiRequestId':'ui-image-1','projectRevision':'revision-1',
+                 'imageId':'logo','name':'공유 이미지','png':'iVBORw0KGgo=',
+                 'width':1,'height':1,'sha256':'0'*64},
+            ]
+            for packet in packets:peer.send(packet)
+            peer.send({'type':'notice','action':'quit'})
+            assert peer.next()['type']=='quit'
+            peer.p.stdin.close();events=peer.finish(error=False)
+            delivered=[e for e in events if e.get('type') in ('gameUIPreview','gameUIImage')]
+            assert delivered==packets,(delivered,packets)
         elif name=='wrongSession':peer.raw(b'{"type":"notice","ipc":{"session":"bad","seq":1}}\n');peer.finish()
         elif name=='duplicateSeq':
             peer.send({'type':'notice'});peer.seq=0;peer.send({'type':'notice'});peer.finish()
@@ -137,6 +171,41 @@ def check(binary,name):
             except BrokenPipeError:pass
             events=peer.finish();assert '메모리 한도' in next(e['message'] for e in events if e.get('type')=='connectionError'),events
         elif name=='invalidMesh':peer.send({'type':'mesh','parts':[{'id':'bad','vertices':'%%%='}]});peer.finish()
+        elif name.startswith('runtime:'):
+            # Product bridge decoding/queue checks only: no GPU or semantic stage is faked.
+            triangle=struct.pack('<18f',-1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0,0,1)
+            packet={'type':'runtimePrepare','visitEpoch':'visit_1','resourceRevision':1,
+                    'registryConfig':{'session':'session','levelId':'level','catalog':[],'actors':[]},
+                    'theme':'grove','environmentMeshKey':'env','prototypeMeshes':[],
+                    'parts':[{'id':'env','vertices':base64.b64encode(triangle).decode()}]}
+            what=name.split(':')[1]
+            if what=='tooManyParts':packet['parts']*=4354
+            elif what=='unknownPartKey':packet['parts'][0]['extra']=True
+            elif what=='invalidBase64':packet['parts'][0]['vertices']='%%%='
+            elif what=='nonfinite':packet['parts'][0]['vertices']=base64.b64encode(struct.pack('<f',float('nan'))+triangle[4:]).decode()
+            elif what=='boundary':packet['parts'][0]['vertices']=base64.b64encode(triangle*200000).decode()
+            elif what=='overBudget':packet['parts'][0]['vertices']=base64.b64encode(triangle*200001).decode()
+            elif what=='barrier':
+                peer.send({'type':'notice','action':'sleep'});time.sleep(.1)
+                peer.send({'type':'frame','frame':{'index':1}})
+            peer.send(packet)
+            if what in ('valid','boundary','barrier'):
+                if what=='barrier':
+                    peer.send({'type':'frame','frame':{'index':2}})
+                    peer.send({'type':'frame','frame':{'index':3}})
+                time.sleep(1 if what=='barrier' else .1)
+                peer.send({'type':'notice','action':'quit'});assert peer.next()['type']=='quit';peer.p.stdin.close()
+                events=peer.finish(error=False)
+                prepares=[p for p in events if p.get('type')=='runtimePrepare']
+                assert len(prepares)==1 and prepares[0]['parts']==1,events
+                assert prepares[0]['bytes']==(14400000 if what=='boundary' else 72),prepares
+                if what=='barrier':
+                    ordered=[p for p in events if p.get('type') in ('frame','runtimePrepare')]
+                    assert [p['type'] for p in ordered]==['frame','runtimePrepare','frame'],ordered
+                    assert ordered[0]['frame']['index']==1 and ordered[-1]['frame']['index']==3,ordered
+            else:
+                events=peer.finish()
+                assert not any(p.get('type')=='runtimePrepare' for p in events),events
         elif name=='receiveOverflow':
             peer.send({'type':'notice','action':'sleep'});time.sleep(.1)
             for _ in range(70):
@@ -157,10 +226,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix='vibereal-transport-mac-') as directory:
         binary=Path(directory)/'transport-test'
         subprocess.run(['xcrun','clang','-fobjc-arc','-O1','-mmacosx-version-min=12.0',str(ROOT/'tests/native_transport_macos.m'),str(ROOT/'native/desktop/macos/HostBridge.m'),str(ROOT/'native/desktop/macos/HostBridgeJSON.m'),'-framework','Foundation','-o',str(binary)],check=True)
-        names=['normal','player','bareError','emptyError','unknownType','boundary','duplicateKey','handshakeTimeout','wrongSession','duplicateSeq','fractionSeq','floatSeq','floatPong','alias','booleanSeq','missingIPC','wrongPong','trailing','invalidUTF8','partialEOF','partialTimeout','heartbeatTimeout','oversized','writeTimeout','queueOverflow','invalidMesh','receiveOverflow','frameCoalescing']
+        names=['normal','player','gameUIResponses','runtimeUI','bareError','emptyError','unknownType','boundary','duplicateKey','handshakeTimeout','wrongSession','duplicateSeq','fractionSeq','floatSeq','floatPong','alias','booleanSeq','missingIPC','wrongPong','trailing','invalidUTF8','partialEOF','partialTimeout','heartbeatTimeout','oversized','writeTimeout','queueOverflow','invalidMesh','receiveOverflow','frameCoalescing']
         names+=['welcome:'+x for x in ['version','boolean','floatVersion','floatLimit','role','missingFeature','duplicateFeature','unicodeFeature','emptyFeature','limit','case','null','session']]
+        names+=['runtime:'+x for x in ['valid','tooManyParts','unknownPartKey','invalidBase64','nonfinite','barrier']]
         with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
             list(pool.map(lambda name:check(binary,name),names))
-        for name in ('wireOversize','decodedMeshOverflow'):check(binary,name)
-        print(f'PASS {len(names)+2} native transport cases')
+        for name in ('wireOversize','decodedMeshOverflow','runtime:boundary','runtime:overBudget'):check(binary,name)
+        print(f'PASS {len(names)+4} native transport cases')
 if __name__=='__main__':main()

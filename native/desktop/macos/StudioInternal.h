@@ -7,6 +7,13 @@
 #import "BehaviorForms.h"
 #import "ProjectPrefabs.h"
 #import "PrefabEditor.h"
+#import "GameUISupport.h"
+#import "GameUIDesigner.h"
+#import "GraphicsRecovery.h"
+#import "ProjectReleaseEditor.h"
+#import "ProjectSaveEditor.h"
+#import "SavegameSlotsEditor.h"
+#import "ProjectGenerationsEditor.h"
 
 @interface Studio () {
     NSWindow *_window, *_documentWindow;
@@ -14,6 +21,7 @@
     NSDictionary *_prefControls;
     HostBridge *_host;
     VRViewport *_viewport;
+    VRGraphicsRecovery *_graphicsRecovery;
     NSTableView *_tree;
     NSSearchField *_filter;
     NSArray *_visibleObjects;
@@ -24,7 +32,7 @@
     VRProjectAssets *_projectAssets;
     VRProjectLevels *_levelList;
     VRProjectPrefabs *_prefabList;
-    NSArray *_prefabs,*_prefabInstances,*_prefabUsage;NSDictionary *_prefabOwners,*_prefabBindingOptions;
+    NSArray *_prefabs,*_prefabInstances,*_prefabUsage,*_prefabSpawnUsage;NSDictionary *_prefabOwners,*_prefabBindingOptions;
     VRBehaviorWindow *_prefabEditor;
     NSString *_prefabRevision,*_prefabLevel;NSDictionary *_prefabRequest,*_prefabSnapshot;
     NSPopUpButton *_levelSwitch;
@@ -32,7 +40,19 @@
     NSArray *_levels;
     NSDictionary *_assetUsage;
     NSString *_activeLevel, *_editLevel, *_startLevel, *_projectName, *_savedEditingLevel, *_savedSelection;
+    NSInteger _projectFormat;
     BOOL _selectAddedGate;
+    NSDictionary *_gameUIAvailability;
+    NSDictionary *_gameUIState;
+    VRGameUIDesigner *_gameUIDesigner;
+    VRProjectReleaseEditor *_releaseEditor;
+    NSDictionary *_releaseState;
+    VRProjectSaveEditor *_saveEditor;
+    NSDictionary *_saveState;
+    VRSavegameSlotsEditor *_savegameSlotsEditor;
+    NSDictionary *_savegameSlotsState;
+    VRProjectGenerationsEditor *_projectGenerationsEditor;
+    NSDictionary *_projectGenerationsState;
     NSView *_builtinAssets;
     NSButton *_importAsset;
     NSString *_placingAssetID;
@@ -48,22 +68,53 @@
     NSDictionary *_scene, *_settings, *_current;
     NSMutableDictionary *_fields;
     NSString *_selection, *_backend, *_desiredBackend, *_gpuError;
-    BOOL _smoke, _playing, _reloading, _connectionFailed, _terminating;
+    NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
+    NSNumber *_savegameFrameAckResourceRevision;
+    BOOL _smoke, _playing, _reloading, _connectionFailed, _terminating, _recoveryHostReady;
     NSInteger _qa, _beforeCount;
     NSString *_qaAssetPath;
     NSDictionary *_componentCatalog, *_behaviorSource, *_runtimeLogic;
     VRBehaviorWindow *_behaviorEditor;
     NSString *_behaviorMode, *_behaviorTarget, *_behaviorLevel,*_projectRevision,*_behaviorRevision;
-    NSArray *_projectFunctions,*_projectFunctionUsage,*_behaviorSubmittedFunctions;
+    NSArray *_projectFunctions,*_projectFunctionUsage,*_behaviorSubmittedFunctions,*_componentTypes;
     NSWindow *_runtimeLogicWindow;
     NSTextView *_runtimeLogicText;
 }
 - (void)showDock:(NSInteger)mode;
 - (void)status:(NSString *)text;
+- (void)reviewAIPlan:(NSDictionary *)packet;
+- (BOOL)allowGameAction:(NSString *)type;
+- (void)send:(NSString *)type;
+- (void)acknowledgeSavegameFrameIfNeeded:(NSDictionary *)frame;
 - (void)select:(NSString *)key;
 - (void)changeAssetSource:(id)sender;
 - (void)sendAssetCommand:(NSDictionary *)command;
 - (NSPopUpButton *)popup:(NSArray *)labels keys:(NSArray *)keys value:(NSString *)value;
+@end
+
+@interface Studio (ReleaseEditing)
+- (void)showReleaseSettings:(id)sender;
+- (void)receiveReleasePacket:(NSDictionary *)packet;
+@end
+
+@interface Studio (SaveEditing)
+- (void)showSaveSettings:(id)sender;
+- (void)receiveSavePacket:(NSDictionary *)packet;
+@end
+
+@interface Studio (SavegameSlotsEditing)
+- (void)showSavegameSlots:(id)sender;
+- (void)receiveSavegameSlotsPacket:(NSDictionary *)packet;
+@end
+
+@interface Studio (ProjectGenerationsEditing)
+- (void)showProjectGenerations:(id)sender;
+- (void)receiveProjectGenerationsPacket:(NSDictionary *)packet;
+@end
+
+@interface Studio (GameUIEditing)
+- (void)showGameUI:(id)sender;
+- (void)receiveGameUIPacket:(NSDictionary *)packet;
 @end
 
 @interface Studio (BehaviorEditing)

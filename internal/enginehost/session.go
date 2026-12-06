@@ -32,18 +32,25 @@ type session struct {
 	config Config
 	expiry *time.Timer // guarded by Host.mu
 
-	mu           sync.Mutex
-	started      time.Time
-	lastFrame    time.Time
-	disconnected time.Time
-	stream       *subscription
-	finished     bool
-	seq          int64
-	latest       []byte
-	input        inputMessage
-	inputReady   chan struct{}
-	ready        bool
-	actorIDs     map[string]bool
+	mu              sync.Mutex
+	started         time.Time
+	lastFrame       time.Time
+	disconnected    time.Time
+	stream          *subscription
+	finished        bool
+	terminalErr     error
+	seq             int64
+	latest          []byte
+	latestSeq       int64
+	input           inputMessage
+	inputReady      chan struct{}
+	ready           bool
+	frames          *enginewire.FrameValidator
+	gameUI          bool
+	inputs          []queuedInput
+	receipts        []reliablePacket
+	pendingCapture  *pendingCapture
+	retiredCaptures []*captureRecord
 }
 
 func notify(ch chan struct{}) {
@@ -64,8 +71,16 @@ func (s *session) finishLocked(message string) {
 		return
 	}
 	s.finished = true
+	s.terminalErr = errClosed
+	if message != "" {
+		s.terminalErr = errors.New(message)
+	}
+	if s.pendingCapture != nil {
+		s.claimCaptureLocked(s.pendingCapture, captureOutcome{err: s.terminalErr})
+	}
 	s.seq++
 	s.latest = nil
+	s.latestSeq = s.seq
 	if message != "" {
 		s.latest, _ = json.Marshal(packet{Version: wireVersion, Type: "error", Seq: s.seq, Message: message})
 	}
@@ -76,7 +91,6 @@ func (s *session) finishLocked(message string) {
 }
 
 func (s *session) run(initial startMessage) {
-	s.actorIDs, _ = enginewire.SceneIDs(initial.Scene)
 	go s.watch()
 	cmd, err := s.config.Command(s.ctx)
 	if err != nil {
@@ -107,7 +121,7 @@ func (s *session) run(initial startMessage) {
 	}()
 	reader := bufio.NewReaderSize(stdout, 32<<10)
 	for {
-		line, err := enginewire.ReadLine(reader, enginewire.MaxFrameBytes)
+		line, err := enginewire.ReadLine(reader, enginewire.MaxRuntimePacketBytes)
 		if err != nil {
 			if !errors.Is(err, io.EOF) {
 				s.finish("엔진 출력 읽기 실패 · " + enginewire.Message(err))
@@ -126,31 +140,48 @@ func (s *session) run(initial startMessage) {
 }
 
 func (s *session) writeInput(stdin io.Writer, initial startMessage) {
-	if err := enginewire.Write(stdin, initial, enginewire.MaxStartBytes); err != nil {
+	maxStart := enginewire.MaxStartWithHistoryBytes
+	if initial.RestoreCandidate != nil {
+		maxStart = enginewire.MaxStartWithRestoreBytes
+	}
+	if err := enginewire.Write(stdin, initial, maxStart); err != nil {
 		s.finish("엔진에 장면을 전송하지 못했습니다.")
 		return
 	}
-	var sent int64
 	for {
 		select {
 		case <-s.ctx.Done():
 			return
 		case <-s.inputReady:
-			s.mu.Lock()
-			input := s.input
-			s.mu.Unlock()
-			if input.Seq > sent {
-				if err := enginewire.Write(stdin, input, enginewire.MaxInputBytes); err != nil {
+			for {
+				s.mu.Lock()
+				if len(s.inputs) == 0 || s.finished {
+					s.mu.Unlock()
+					break
+				}
+				input := s.inputs[0]
+				s.inputs[0] = queuedInput{}
+				s.inputs = s.inputs[1:]
+				s.mu.Unlock()
+				limit := enginewire.MaxInputBytes
+				if input.kind == "capture" {
+					limit = enginewire.MaxCaptureInputBytes
+				}
+				if err := enginewire.Write(stdin, input.raw, limit); err != nil {
 					s.finish("엔진 입력 연결이 끊겼습니다.")
 					return
 				}
-				sent = input.Seq
 			}
 		}
 	}
 }
 
 func (s *session) accept(line []byte) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.finished {
+		return false
+	}
 	if !s.ready {
 		if enginewire.ValidateReady(line) == nil {
 			s.ready = true
@@ -158,45 +189,53 @@ func (s *session) accept(line []byte) bool {
 		}
 		// Startup failures can precede the capability acknowledgement.
 		if p, err := enginewire.ParsePacket(line); err == nil && p.Type == "error" {
-			s.finish(p.Message)
+			s.finishLocked(p.Message)
 		} else {
-			s.finish("엔진 시작 협상에 실패했습니다. 버전·기능·메시지 한도를 확인하세요.")
+			s.finishLocked("엔진 시작 협상에 실패했습니다. 버전·기능·메시지 한도를 확인하세요.")
 		}
 		return false
 	}
 	out, err := enginewire.ParsePacket(line)
 	if err != nil {
-		s.finish("엔진 통신 규격 오류 · " + enginewire.Message(err))
-		return false
-	}
-	if out.Type == "frame" {
-		if err := enginewire.ValidateFrame(out.Frame, s.actorIDs); err != nil {
-			s.finish(enginewire.Message(err))
-			return false
-		}
-	}
-	s.mu.Lock()
-	if s.finished {
-		s.mu.Unlock()
+		s.finishLocked("엔진 통신 규격 오류 · " + enginewire.Message(err))
 		return false
 	}
 	if out.Seq <= s.seq {
-		s.mu.Unlock()
-		s.finish("엔진 프레임 순서가 올바르지 않습니다.")
+		s.finishLocked("엔진 프레임 순서가 올바르지 않습니다.")
 		return false
 	}
 	if out.Type == "error" {
 		s.finishLocked(out.Message)
-		s.mu.Unlock()
+		return false
+	}
+	// Registration and acceptance share this lock. In particular a viewport or
+	// command admitted by the writer cannot race frame/ACK validation.
+	if out.Type == "frame" {
+		err = s.frames.Validate(out.Frame)
+	} else if out.Type == "uiAck" {
+		if !s.gameUI || len(s.receipts) >= maxUIQueue {
+			err = errors.New("UI 처리 확인 대기 한도를 초과했습니다.")
+		} else {
+			err = s.frames.ValidateUIAck(out.Ack)
+		}
+	} else if out.Type == "captureResult" {
+		err = s.acceptCaptureLocked(out.Result)
+	}
+	if err != nil {
+		s.finishLocked(enginewire.Message(err))
 		return false
 	}
 	s.lastFrame = time.Now()
 	s.seq = out.Seq
-	s.latest = bytes.Clone(line) // immutable; an SSE writer may still hold the previous frame
+	if out.Type == "uiAck" {
+		s.receipts = append(s.receipts, reliablePacket{seq: out.Seq, raw: bytes.Clone(line)})
+	} else if out.Type != "captureResult" {
+		s.latest = bytes.Clone(line) // immutable; a reader may still hold the previous frame
+		s.latestSeq = out.Seq
+	}
 	if s.stream != nil {
 		notify(s.stream.ready)
 	}
-	s.mu.Unlock()
 	return true
 }
 

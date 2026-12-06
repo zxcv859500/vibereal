@@ -150,22 +150,22 @@ test('reports unsupported or unselected operations and preserves original state'
 
 test('creates timed race and survival rules without rebuilding the current level on mode change', () => {
   const race = run('30초 안에 출구에 도착하는 레이스로 바꿔 줘');
-  assert.deepEqual(race.rules, { mode: 'race', seconds: 30 });
+  assert.deepEqual(race.rules, { mode: 'race', seconds: 30, presetVersion: 1 });
   assert.deepEqual(race.objects, seed().objects);
   const survival = run('20초 동안 가시를 피하는 생존 게임을 만들어 줘');
-  assert.deepEqual(survival.rules, { mode: 'survive', seconds: 20 });
+  assert.deepEqual(survival.rules, { mode: 'survive', seconds: 20, presetVersion: 1 });
   assert.equal(ofType(survival, 'hazard').length, 3);
   const collection = run('수집 모드로 바꿔 줘', null, survival);
-  assert.deepEqual(collection.rules, { mode: 'collect', seconds: 20 });
+  assert.deepEqual(collection.rules, { mode: 'collect', seconds: 20, presetVersion: 1 });
   assert.deepEqual(collection.objects, survival.objects);
 });
 
 test('timer changes preserve active mode and reject values outside engine bounds', () => {
   const scene = run('switch to survival mode');
-  assert.deepEqual(scene.rules, { mode: 'survive', seconds: 60 });
+  assert.deepEqual(scene.rules, { mode: 'survive', seconds: 60, presetVersion: 1 });
   assert.equal(ofType(scene, 'hazard').length, 3);
-  assert.deepEqual(run('제한 시간을 45초로 바꿔 줘', null, scene).rules, { mode: 'survive', seconds: 45 });
-  assert.deepEqual(run('set timer to 1 minute 15 seconds', null, scene).rules, { mode: 'survive', seconds: 75 });
+  assert.deepEqual(run('제한 시간을 45초로 바꿔 줘', null, scene).rules, { mode: 'survive', seconds: 45, presetVersion: 1 });
+  assert.deepEqual(run('set timer to 1 minute 15 seconds', null, scene).rules, { mode: 'survive', seconds: 75, presetVersion: 1 });
   assert.throws(() => run('제한 시간을 4초로 설정해 줘'), /5 ~ 600/);
   assert.throws(() => run('switch to a 601 second race'), /5 ~ 600/);
 });

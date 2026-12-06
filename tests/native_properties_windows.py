@@ -10,7 +10,7 @@ from native_behavior_windows import fixture
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/qa-properties-windows'
 class PropertyStudio(Studio):
-    features=['scene.v10','mesh.v2','behavior.v6','input.edges.v1','heartbeat.v1','prefabs.v1']
+    features=['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1']
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('host','wine','wine-prefix','compiler'):p.add_argument('--'+key,type=Path,required=True)
@@ -27,7 +27,7 @@ def main():
             host.send('ready');host.expect('state');host.expect('mesh')
             scene=fixture();scene['name']='속성 조회 폼 검증';source=stage/'scene.json';source.write_text(json.dumps(scene,ensure_ascii=False),encoding='utf-8')
             host.send('open',path=hostpath(source));state=host.expect('state',lambda s:s['scene']['name']==scene['name']);host.expect('mesh')
-            assert state['componentCatalog']['version']==6 and len(state['componentCatalog']['expressions']['properties'])==58
+            assert state['componentCatalog']['version']==9 and len(state['componentCatalog']['expressions']['properties'])==58
             statefile=OUT/'state.json';statefile.write_text(json.dumps(state,ensure_ascii=False),encoding='utf-8');(OUT/'catalog.json').write_text(json.dumps(state['componentCatalog'],ensure_ascii=False),encoding='utf-8')
             output=OUT/'edited.json';output.unlink(missing_ok=True)
             log=OUT/'native_properties_windows.log'

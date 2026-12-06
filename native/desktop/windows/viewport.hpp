@@ -2,11 +2,13 @@
 #include <windows.h>
 #include <array>
 #include <memory>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
 #include <unordered_map>
 #include "../shared/viewport_camera.hpp"
+#include "../shared/runtime_catalog.hpp"
 
 struct Part {
     std::string id;
@@ -24,7 +26,35 @@ class Viewport {
     explicit Viewport(HWND);
     ~Viewport();
     bool backend(const std::string &requested, std::wstring &error);
-    bool mesh(std::vector<Part>, std::wstring &error);
+    bool mesh(std::vector<Part>, std::wstring &error); // Initial diagnostic mesh only.
+    void meshAsync(std::vector<Part>, std::function<void(bool,std::wstring)> completion);
+    static constexpr UINT_PTR RuntimePollTimer = 0x7652;
+    static constexpr UINT_PTR RuntimeUIPollTimer = 0x7653;
+    void runtimePrepare(const nlohmann::json &, std::vector<Part>, std::function<void(bool,std::wstring)> completion);
+    void pollRuntime();
+    bool runtimeFrame(const nlohmann::json &, bool &applied, std::wstring &error);
+    void runtimeCancel(const std::string &epoch, uint64_t revision);
+    void stopRuntime();
+    nlohmann::json runtimeToken() const;
+    bool runtimeDisplay() const;
+    bool runtimeBusy() const;
+    bool needsGraphicsRecovery() const;
+    void runtimeUISender(std::function<void(nlohmann::json)>);
+    void runtimeUIDisplayed(std::function<void(const nlohmann::json &)>);
+    // Smoke only; no readback cost when unset. Success requires this actual
+    // solid-UI pixel and the same pair's confirmed completion/presentation.
+    void runtimeUIProbe(std::function<void(bool,const nlohmann::json &)>);
+    bool runtimeUIEnabled() const;
+    bool runtimeUIBlocked() const;
+    bool runtimeUISuspended() const;
+    std::string runtimeUIPhase() const;
+    nlohmann::json runtimeUIViewportACK() const;
+    void runtimeUIResize();
+    void runtimeUIAck(const nlohmann::json &);
+    bool runtimeUIPointerDown(double,double);
+    void runtimeUIPointerUp(double,double);
+    void runtimeUICancelPointer();
+    void runtimeUIIntent(const std::string &);
     void transform(std::unordered_map<std::string, Pose> values);
     void setProjectionMode(const std::string &mode);
     void setWireframeEnabled(bool enabled);
@@ -43,6 +73,7 @@ class Viewport {
     const std::string &driver() const;
 
   private:
+    bool runtimeWorldFrame(const nlohmann::json &, bool &, std::wstring &);
     struct State;
     std::unique_ptr<State> s;
 };

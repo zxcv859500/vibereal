@@ -1,0 +1,14 @@
+test_fixed_metadata_and_duplicate_strings_rejected (__main__.WindowsResources.test_fixed_metadata_and_duplicate_strings_rejected) ... ok
+test_generation_is_explicit_atomic_and_preserves_extra_resources (__main__.WindowsResources.test_generation_is_explicit_atomic_and_preserves_extra_resources) ... ok
+test_go_builds_select_the_right_role_before_link (__main__.WindowsResources.test_go_builds_select_the_right_role_before_link) ... ok
+test_historical_absence_is_explicit_and_present_metadata_stays_strict (__main__.WindowsResources.test_historical_absence_is_explicit_and_present_metadata_stays_strict) ... ok
+test_invalid_metadata_precedes_writes_and_processes (__main__.WindowsResources.test_invalid_metadata_precedes_writes_and_processes) ... ok
+test_role_and_numeric_string_fixture (__main__.WindowsResources.test_role_and_numeric_string_fixture) ... ok
+test_stale_missing_wrong_role_and_numeric_string_disagreement (__main__.WindowsResources.test_stale_missing_wrong_role_and_numeric_string_disagreement) ... ok
+test_truncation_cycles_and_invalid_rva_do_not_scan_bytes (__main__.WindowsResources.test_truncation_cycles_and_invalid_rva_do_not_scan_bytes) ... ok
+test_word_identity_boundaries_and_no_coercion (__main__.WindowsResources.test_word_identity_boundaries_and_no_coercion) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.008s
+
+OK

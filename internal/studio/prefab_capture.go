@@ -50,6 +50,16 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 		}
 		wantedRules[id] = true
 	}
+	wantedStateMachines := map[string]bool{}
+	for _, id := range req.StateMachineIDs {
+		if wantedStateMachines[id] {
+			return GameProject{}, "", errors.New("저장할 상태 머신을 중복 선택했습니다.")
+		}
+		if _, owned := view.StateMachines[id]; owned {
+			return GameProject{}, "", errors.New("다른 프리팹이 소유한 상태 머신은 먼저 연결을 해제하세요.")
+		}
+		wantedStateMachines[id] = true
+	}
 	definition := PrefabDefinition{ID: newPrefabID("prefab"), Name: name, RootID: root.ID, Objects: []Object{}, Inputs: PrefabInputs{Actors: []PrefabActorInput{}, Variables: []PrefabVariableInput{}, Signals: []PrefabSignalInput{}, Portals: []PrefabPortalInput{}}}
 	for _, o := range view.Scene.Objects {
 		if !selected[o.ID] {
@@ -65,9 +75,18 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 	logic := &GameplayLogic{Version: 6, Variables: []LogicVariable{}, Signals: []LogicSignal{}, Functions: []LogicFunction{}, Rules: []LogicRule{}}
 	functions := map[string]LogicFunction{}
 	if view.Scene.Logic != nil {
+		logic.Version = max(logic.Version, view.Scene.Logic.Version)
+		if logic.Version >= 9 {
+			logic.StateMachines = []LogicStateMachine{}
+		}
 		for _, r := range view.Scene.Logic.Rules {
 			if wantedRules[r.ID] {
 				logic.Rules = append(logic.Rules, r)
+			}
+		}
+		for _, machine := range view.Scene.Logic.StateMachines {
+			if wantedStateMachines[machine.ID] {
+				logic.StateMachines = append(logic.StateMachines, machine)
 			}
 		}
 		for _, f := range view.Scene.Logic.Functions {
@@ -76,6 +95,9 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 	}
 	if len(logic.Rules) != len(wantedRules) {
 		return GameProject{}, "", errors.New("저장할 규칙을 현재 레벨에서 찾을 수 없습니다.")
+	}
+	if len(logic.StateMachines) != len(wantedStateMachines) {
+		return GameProject{}, "", errors.New("저장할 상태 머신을 현재 레벨에서 찾을 수 없습니다.")
 	}
 	needed, err := prefabFunctionClosure(logic, functions)
 	if err != nil {
@@ -93,6 +115,7 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 	outside := cloneLogic(view.Scene.Logic)
 	if outside != nil {
 		outside.Rules = slices.DeleteFunc(outside.Rules, func(r LogicRule) bool { return wantedRules[r.ID] })
+		outside.StateMachines = slices.DeleteFunc(outside.StateMachines, func(machine LogicStateMachine) bool { return wantedStateMachines[machine.ID] })
 		outside.Functions = slices.DeleteFunc(outside.Functions, func(f LogicFunction) bool { return needed[f.ID] })
 	}
 	shared, err := prefabFunctionClosure(outside, functions)
@@ -127,9 +150,17 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 		for _, v := range view.Scene.Logic.Variables {
 			variables[v.key()] = v
 			_, foreign := view.Variables[v.key()]
+			if v.Scope == "entity" && selected[v.Owner] && outsideRefs.Variables[v.key()] {
+				return GameProject{}, "", fmt.Errorf("선택 액터의 엔티티 변수 %s를 선택하지 않은 행동이나 상태 머신이 사용 중입니다. 참조를 정리한 뒤 프리팹으로 저장하세요.", v.Name)
+			}
 			if !foreign && (v.Scope == "entity" && selected[v.Owner] || v.Scope == "level" && insideRefs.Variables[v.key()] && !outsideRefs.Variables[v.key()]) {
 				internalVars[v.key()] = true
 				logic.Variables = append(logic.Variables, v)
+			}
+		}
+		for _, machine := range logic.StateMachines {
+			if !internalVars[machine.Variable] {
+				return GameProject{}, "", fmt.Errorf("상태 머신 %s는 프리팹 내부의 독립 상태 변수가 필요합니다.", machine.Name)
 			}
 		}
 		for _, s := range view.Scene.Logic.Signals {
@@ -231,7 +262,7 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 	if err != nil {
 		return GameProject{}, "", err
 	}
-	if len(logic.Variables)+len(logic.Rules)+len(logic.Functions)+len(logic.Signals) == 0 {
+	if len(logic.Variables)+len(logic.Rules)+len(logic.Functions)+len(logic.Signals)+len(logic.StateMachines) == 0 {
 		definition.Logic = nil
 	}
 	// Derive only capabilities actually required by the captured behavior. Each
@@ -240,7 +271,7 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 	if err != nil {
 		return GameProject{}, "", err
 	}
-	if err = validatePrefabDefinition(definition, catalog, p.ProjectFunctions); err != nil {
+	if err = validatePrefabDefinition(definition, catalog, p.ProjectFunctions, p.authoringContext()); err != nil {
 		return GameProject{}, "", err
 	}
 	for i := range definition.Inputs.Actors {
@@ -251,7 +282,7 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 				candidate = nil
 			}
 			definition.Inputs.Actors[i].Requires = candidate
-			if validatePrefabDefinition(definition, catalog, p.ProjectFunctions) != nil {
+			if validatePrefabDefinition(definition, catalog, p.ProjectFunctions, p.authoringContext()) != nil {
 				definition.Inputs.Actors[i].Requires = previous
 			}
 		}
@@ -269,6 +300,7 @@ func (p GameProject) capturePrefab(req PrefabCommand) (GameProject, string, erro
 		level.Scene.Logic.Rules = slices.DeleteFunc(level.Scene.Logic.Rules, func(r LogicRule) bool { return wantedRules[r.ID] })
 		level.Scene.Logic.Functions = slices.DeleteFunc(level.Scene.Logic.Functions, func(f LogicFunction) bool { return needed[f.ID] && !shared[f.ID] })
 		level.Scene.Logic.Signals = slices.DeleteFunc(level.Scene.Logic.Signals, func(s LogicSignal) bool { return internalSignals[s.Name] })
+		level.Scene.Logic.StateMachines = slices.DeleteFunc(level.Scene.Logic.StateMachines, func(machine LogicStateMachine) bool { return wantedStateMachines[machine.ID] })
 	}
 	ids, err := prefabIdentityIDs(definition)
 	if err != nil {

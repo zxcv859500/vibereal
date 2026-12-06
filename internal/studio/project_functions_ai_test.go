@@ -127,8 +127,8 @@ func projectFunctionAIRequest(t *testing.T, r *http.Request, provider string, p 
 		t.Fatal("shared library schema missing or nullable", shared)
 	}
 	sharedActions := shared["items"].(map[string]any)["properties"].(map[string]any)["actions"].(map[string]any)
-	if sharedActions["items"].(map[string]any)["$ref"] != "#/$defs/action6" || defs["action6"] == nil {
-		t.Fatal("shared body schema is not latest action6")
+	if sharedActions["items"].(map[string]any)["$ref"] != "#/$defs/action7" || defs["action7"] == nil {
+		t.Fatal("shared body schema is not latest action7")
 	}
 	found4 := false
 	for _, variant := range props["logic"].(map[string]any)["anyOf"].([]any) {

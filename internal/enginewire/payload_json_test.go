@@ -67,7 +67,11 @@ func TestSharedContextBudgetAndProtocolVersion(t *testing.T) {
 	if _, err := ValidateStart(raw); err != nil {
 		t.Fatal(err)
 	}
-	old := bytes.Replace(raw, []byte(`"version":3`), []byte(`"version":2`), 1)
+	start.Version = 3
+	old, err := Marshal(start, MaxStartBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := ValidateStart(old); err == nil {
 		t.Fatal("old engine protocol accepted")
 	}

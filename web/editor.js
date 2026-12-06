@@ -5,7 +5,7 @@
     player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",
     gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불",
   };
-  const bodyTypes = new Set(["tree","rock","platform","lamp"]);
+  const bodyTypes = new Set(window.VibeComponents.actorProfiles.filter(profile=>profile.rigidBody).map(profile=>profile.type));
   const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};
   const themeNames = {grove: "숲", dusk: "황혼", frost: "설원"};
   const iconPaths = {
@@ -70,7 +70,7 @@
   let conversation = [], modelTarget = null, bodyTarget = null;
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
-  let pending = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
+  let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false;
   const undoStack = [], redoStack = [];
   const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -87,6 +87,7 @@
     if (!response.ok) {
       const error = new Error(json.error || "프로그램 서버에 연결할 수 없습니다.");
       error.status = response.status;
+      error.usage = json.usage;
       throw error;
     }
     return json;
@@ -199,10 +200,14 @@
   function snapshot() {
     return {scene, selectedId};
   }
-  function apply(next, selection = selectedId, record = true) {
+  function validateCandidate(next) {
     const checked = window.VibeEngine.validate(next);
     if (new Blob([JSON.stringify({scene:checked,baseRevision:diskRevision || ""})]).size > 2 * 1024 * 1024)
       throw new Error("장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
+    return checked;
+  }
+  function apply(next, selection = selectedId, record = true) {
+    const checked = validateCandidate(next);
     if (record) {
       undoStack.push(snapshot());
       if (undoStack.length > 80) undoStack.shift();
@@ -214,6 +219,7 @@
     engine?.setScene(scene);
     engine?.select(selectedId);
     render();
+    updatePromptState();
     queueSave();
   }
   function change(step, selection = selectedId) {
@@ -280,7 +286,11 @@
         const item = selectedId ? next.objects.find((object) => object.id === selectedId) : next;
         if (config.rule) {
           next.rules = {...{mode:"collect",seconds:60}, ...next.rules, [key]:updated};
-          if (key === "mode" && updated === "survive" && !next.objects.some(obj => obj.type === "hazard"))
+          if (key === "mode") {
+            if (updated === "custom") delete next.rules.presetVersion;
+            else next.rules.presetVersion = 1;
+          }
+          if (key === "mode" && updated === "survive" && !next.objects.some(obj => window.VibeComponents.objectHasRole(obj,"hazard")))
             notice("위험 지대를 추가하면 생존 모드에서 플레이어를 추적합니다.");
         } else if (key === "gravity" && !selectedId) {
           next.physics = {gravity:updated};
@@ -300,14 +310,14 @@
     return button;
   }
   function canDelete(item) {
-    return item && item.type !== "player" && !(item.type === "gate" && scene.objects.filter((object) => object.type === "gate").length < 2);
+    return item && !window.VibeComponents.objectHasRole(item,"controller") && !(window.VibeComponents.objectHasRole(item,"exit") && scene.objects.filter((object) => window.VibeComponents.objectHasRole(object,"exit")).length < 2);
   }
   function removeObject() {
     const item = currentObject();
     if (mode !== "edit" || !canDelete(item)) return;
     change((next) => {
       next.objects = next.objects.filter((object) => object.id !== item.id);
-      next.goal = Math.min(next.goal, next.objects.filter((object) => object.type === "crystal").length);
+      next.goal = Math.min(next.goal, next.objects.filter((object) => window.VibeComponents.objectHasRole(object,"collectible")).length);
     }, null);
     notice(item.name + " 삭제됨");
   }
@@ -317,7 +327,7 @@
     const fields = [], actions = $("inspector-actions");
     actions.replaceChildren();
     if (!item) {
-      const crystals = scene.objects.filter((object) => object.type === "crystal").length;
+      const crystals = scene.objects.filter((object) => window.VibeComponents.objectHasRole(object,"collectible")).length;
       fields.push(field("장면 이름","name",scene.name,{wide:true,maxLength:80}), field("환경","theme",scene.theme,{choices:themeNames}),
         field("강체 중력 (m/s²)","gravity",scene.physics?.gravity ?? 9.81,{type:"number",min:0,max:30,step:"any"}),
         field("게임 규칙","mode",scene.rules?.mode || "collect",{rule:true,wide:true,choices:ruleNames}),
@@ -445,22 +455,211 @@
   }
   function updatePromptState() {
     const disabled = pending || mode !== "edit";
+    const toggle = $("prompt-mode-toggle");
+    toggle.disabled = disabled;
+    toggle.setAttribute("aria-pressed",String(playtestMode));
+    toggle.textContent = playtestMode ? "장면 변경" : "자동 플레이 검사";
+    toggle.classList.toggle("active",playtestMode);
+    $("context-label").lastElementChild.textContent = playtestMode ? "게임 조건 검사" : "현재 장면";
+    $("prompt").setAttribute("aria-label",playtestMode ? "자동 플레이 검사 조건" : "장면 변경 요청");
+    $("prompt-hint").textContent = playtestMode ? "OpenAI 또는 Ollama로 실제 입력을 검사합니다" : "Enter로 적용 · Shift+Enter 줄바꿈";
     const send = $("send-prompt");
     const cancellable = pending && Boolean(planController);
     send.disabled = !cancellable && (disabled || !$("prompt").value.trim());
-    const nextIcon = cancellable ? "stop" : "arrow-up";
+    const nextIcon = cancellable ? "stop" : playtestMode ? "play" : "arrow-up";
     if (send.firstElementChild.dataset.icon !== nextIcon) paintIcon(send.firstElementChild,nextIcon);
-    send.title = cancellable ? "진행 중인 요청 취소" : "명령 적용";
+    send.title = cancellable ? "진행 중인 요청 취소" : playtestMode ? "자동 플레이 검사 실행" : "명령 적용";
     send.setAttribute("aria-label",send.title);
     $("prompt").disabled = disabled;
-    $("prompt").placeholder = mode !== "edit" ? "편집 모드에서 장면을 바꿀 수 있어요." : "만들고 싶은 장면을 설명하세요…";
+    $("prompt").placeholder = mode !== "edit" ? "편집 모드에서 사용할 수 있어요." : playtestMode ? "예: 열쇠가 없으면 관문이 닫히고, 열쇠를 얻으면 열리는지 확인" : "만들고 싶은 장면을 설명하세요…";
     for (const example of document.querySelectorAll(".suggestion")) example.disabled = disabled;
+    for (const button of document.querySelectorAll("[data-playtest-repair]"))
+      button.disabled = disabled || conflict || Number(button.dataset.revision) !== revision;
+  }
+  function togglePromptMode() {
+    if (pending || mode !== "edit") return;
+    if (!playtestMode && settings.provider === "local") {
+      notice("자동 플레이 검사 계획에는 OpenAI 또는 Ollama 연결이 필요합니다.");
+      openSettings("ai");
+      return;
+    }
+    playtestMode = !playtestMode;
+    updatePromptState();
+    $("prompt").focus();
+  }
+  async function requestPlaytest(context, prompt, signal) {
+    const response = await fetch("/api/playtest/run", {
+      method:"POST", cache:"no-store", signal,
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({scene:context,prompt}),
+    });
+    const report = await response.json().catch(() => ({}));
+    if (!response.ok && !report.id) {
+      const error = new Error(report.error || "자동 플레이 검사를 실행하지 못했습니다.");
+      error.usage = report.usage;
+      throw error;
+    }
+    if (!report.id || !report.status)
+      throw new Error("자동 플레이 결과 형식이 올바르지 않습니다.");
+    return report;
+  }
+  function aiUsageText(usage) {
+    if (!usage) return "";
+    const label = [usage.provider, usage.model].filter(Boolean).join(" · ");
+    const lines = [`AI 사용량${label ? ` (${label})` : ""} · ${usage.calls || 0}회 요청`];
+    if (usage.tokenStatus === "reported" || usage.tokenStatus === "partial") {
+      const tokens = [];
+      if (Number.isSafeInteger(usage.inputTokens)) tokens.push(`입력 ${usage.inputTokens}`);
+      if (Number.isSafeInteger(usage.outputTokens)) tokens.push(`출력 ${usage.outputTokens}`);
+      if (Number.isSafeInteger(usage.totalTokens)) tokens.push(`합계 ${usage.totalTokens}`);
+      lines.push(`${usage.tokenStatus === "partial" ? "일부 응답의" : "공급자 보고"} 토큰${tokens.length ? ` · ${tokens.join(" / ")}` : " 수치 없음"}`);
+    } else {
+      lines.push("공급자가 토큰 수를 보고하지 않았습니다.");
+    }
+    if (usage.costStatus === "not_reported") lines.push("비용은 공급자 응답에 없어 표시하지 않습니다.");
+    return lines.join("\n");
+  }
+  function playtestReportText(report) {
+    const labels = {passed:"자동 플레이 검사를 통과했습니다.",failed:"자동 플레이 검사에서 조건을 확인하지 못했습니다.",error:"자동 플레이 중 런타임 오류가 발생했습니다.",cancelled:"자동 플레이 검사가 취소되었습니다."};
+    const lines = [labels[report.status] || "자동 플레이 검사가 끝났습니다."];
+    if (report.summary) lines.push(String(report.summary));
+    if (report.steps?.length) lines.push(`실행 단계 ${report.steps.length}개`);
+    for (const diagnostic of (report.diagnostics || []).slice(0,8)) {
+      const location = diagnostic.step ? `단계 ${diagnostic.step} · ${diagnostic.phase}` : `준비 · ${diagnostic.phase}`;
+      lines.push(`${location}: ${diagnostic.message}`);
+      for (const related of (diagnostic.related || []).slice(0,4))
+        lines.push(`  출처: ${related.path}${related.name ? ` · ${related.name}` : ""}`);
+    }
+    if (report.error && !report.diagnostics?.length) lines.push(String(report.error));
+    const usage = aiUsageText(report.usage);
+    if (usage) lines.push(usage);
+    return lines.join("\n").slice(0,4000);
+  }
+  function addPlaytestRepairAction(message, report, context, baseRevision) {
+    if (!report.id || !["failed","error"].includes(report.status)) return;
+    const actions = el("div",null,"message-actions");
+    const button = el("button","원인 분석 후 수정 후보 만들기","inline-action");
+    button.type = "button";
+    button.dataset.playtestRepair = report.id;
+    button.dataset.revision = String(baseRevision);
+    button.prepend(icon("spark"));
+    button.addEventListener("click",() => repairPlaytest(report.id,context,baseRevision,message));
+    actions.append(button);
+    message.append(actions);
+    updatePromptState();
+  }
+  async function submitPlaytest(prompt) {
+    if (settings.provider === "local") {
+      notice("자동 플레이 검사 계획에는 OpenAI 또는 Ollama 연결이 필요합니다.");
+      openSettings("ai");
+      return;
+    }
+    const baseRevision = revision;
+    const context = copy(scene);
+    pending = true;
+    planController = new AbortController();
+    $("prompt").value = "";
+    updatePromptState();
+    chatMessage("user",prompt);
+    const waiting = chatMessage("assistant","자동 플레이 계획을 만들고 격리된 게임에서 검사하고 있습니다…");
+    try {
+      const report = await requestPlaytest(context,prompt,planController.signal);
+      assertPlanIsCurrent(baseRevision);
+      waiting.querySelector(".message-body").textContent = playtestReportText(report);
+      waiting.classList.toggle("error",["failed","error"].includes(report.status));
+      addPlaytestRepairAction(waiting,report,context,baseRevision);
+    } catch (error) {
+      waiting.classList.add("error");
+      const message = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "자동 플레이 검사를 실행할 수 없습니다.");
+      const usage = aiUsageText(error.usage);
+      waiting.querySelector(".message-body").textContent = usage ? `${message}\n${usage}` : message;
+      if (revision === baseRevision && !$("prompt").value) $("prompt").value = prompt;
+    } finally {
+      pending = false;
+      planController = null;
+      updatePromptState();
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+      if (!document.querySelector("dialog[open]") && mode === "edit") $("prompt").focus();
+    }
+  }
+  async function repairPlaytest(reportId, context, baseRevision, message) {
+    try { assertPlanIsCurrent(baseRevision); }
+    catch (error) { notice(error.message); return; }
+    pending = true;
+    planController = new AbortController();
+    updatePromptState();
+    const actions = message.querySelector(".message-actions");
+    if (actions) actions.hidden = true;
+    const waiting = chatMessage("assistant","실패 원인을 연결하고 같은 계획으로 수정 후보를 다시 검사하고 있습니다…");
+    try {
+      const result = await backend("/api/playtest/repair","POST",{scene:context,reportId},planController.signal);
+      assertPlanIsCurrent(baseRevision);
+      if (!result?.proposal?.scene) throw new Error("재검증된 장면 변경안을 받지 못했습니다.");
+      const candidate = validateCandidate(result.proposal.scene);
+      const retest = result.retest?.status === "passed" ? "같은 검사 통과" : "같은 검사에서 아직 조건을 통과하지 못함";
+      const summary = `${String(result.proposal.summary || "자동 수정 후보").slice(0,400)} · ${retest}`;
+      const usage = aiUsageText(result.proposal.usage);
+      const withUsage = text => usage ? `${text}\n${usage}` : text;
+      const changes = window.VibeAIPlanPreview.diff(context,candidate);
+      if (!changes.length) {
+        waiting.querySelector(".message-body").textContent = withUsage(`${summary}\n장면 변경이 없어 적용할 후보가 없습니다.`);
+        return;
+      }
+      planController = null;
+      updatePromptState();
+      const accepted = await reviewPlan(summary,changes);
+      if (!accepted) {
+        waiting.querySelector(".message-body").textContent = withUsage(`${summary}\n후보를 검토했지만 적용하지 않았습니다.`);
+        return;
+      }
+      assertPlanIsCurrent(baseRevision);
+      apply(candidate,selectedId);
+      waiting.querySelector(".message-body").textContent = withUsage(`${summary}\n검토 후 장면에 적용했습니다.`);
+    } catch (error) {
+      waiting.classList.add("error");
+      const message = error.name === "AbortError" ? "수정 검사를 취소했습니다." : (error.message || "수정 후보를 검증할 수 없습니다.");
+      const usage = aiUsageText(error.usage);
+      waiting.querySelector(".message-body").textContent = usage ? `${message}\n${usage}` : message;
+      if (actions) actions.hidden = false;
+    } finally {
+      pending = false;
+      planController = null;
+      updatePromptState();
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+    }
+  }
+  function reviewPlan(summary, changes) {
+    const dialog = $("ai-preview-dialog");
+    const list = $("ai-preview-list");
+    list.replaceChildren();
+    $("ai-preview-summary").textContent = summary || "제안된 장면 변경 내용을 확인하세요.";
+    $("ai-preview-count").textContent = `${changes.length}개 변경`;
+    for (const change of changes) {
+      const row = el("article", null, "ai-change");
+      row.append(el("span", change.group, "ai-change-group"), el("strong", change.name, "ai-change-name"));
+      const values = el("dl", null, "ai-change-values");
+      values.append(el("dt", "이전"), el("dd", change.before || "없음"), el("dt", "제안"), el("dd", change.after || "없음"));
+      row.append(values);
+      list.append(row);
+    }
+    return new Promise((resolve) => {
+      const finish = () => resolve(dialog.returnValue === "apply");
+      dialog.addEventListener("close", finish, {once:true});
+      dialog.showModal();
+    });
+  }
+  function assertPlanIsCurrent(baseRevision) {
+    if (baseRevision !== revision || mode !== "edit")
+      throw new Error("요청하는 동안 장면이 변경되었습니다. 현재 장면에서 다시 요청하세요.");
+    if (conflict)
+      throw new Error("다른 창에서 프로젝트가 변경되었습니다. 최신 프로젝트를 다시 연 뒤 요청하세요.");
   }
   async function submitPrompt(event) {
     event.preventDefault();
     if (pending) { planController?.abort(); return; }
     const prompt = $("prompt").value.trim();
     if (!prompt || mode !== "edit") return;
+    if (playtestMode) { await submitPlaytest(prompt); return; }
     const baseRevision = revision;
     const context = copy(scene);
     const selection = selectedId;
@@ -477,16 +676,38 @@
       const result = provider === "local"
         ? await backend("/api/runtime/job","POST",{kind:"plan",prompt,scene:context,selection},planController.signal)
         : await backend("/api/plan","POST",request,planController.signal);
-      if (baseRevision !== revision || mode !== "edit") throw new Error("요청하는 동안 장면이 변경되었습니다. 현재 장면에서 다시 요청하세요.");
+      assertPlanIsCurrent(baseRevision);
       if (!result || !result.scene) throw new Error("변경할 장면 데이터를 받지 못했습니다.");
-      apply(result.scene,selection);
-      const summary = String(result.summary || "변경을 적용했습니다.");
-      waiting.querySelector(".message-body").textContent = summary;
+      const candidate = validateCandidate(result.scene);
+      const summary = String(result.summary || "변경을 적용했습니다.").slice(0, 500);
+      const usage = aiUsageText(result.usage);
+      const withUsage = text => usage ? `${text}\n${usage}` : text;
+      const changes = window.VibeAIPlanPreview.diff(context,candidate);
+      if (!changes.length) {
+        waiting.querySelector(".message-body").textContent = withUsage("변경할 내용이 없습니다.");
+        conversation.push({role:"user",content:prompt},{role:"assistant",content:"변경할 내용이 없습니다."});
+        conversation = conversation.slice(-10);
+        return;
+      }
+      planController = null;
+      updatePromptState();
+      const accepted = await reviewPlan(summary,changes);
+      if (!accepted) {
+        waiting.querySelector(".message-body").textContent = withUsage("변경안을 적용하지 않았습니다.");
+        conversation.push({role:"user",content:prompt},{role:"assistant",content:"변경안을 검토했지만 적용하지 않았습니다."});
+        conversation = conversation.slice(-10);
+        return;
+      }
+      assertPlanIsCurrent(baseRevision);
+      apply(candidate,selection);
+      waiting.querySelector(".message-body").textContent = withUsage(summary);
       conversation.push({role:"user",content:prompt},{role:"assistant",content:summary});
       conversation = conversation.slice(-10);
     } catch (error) {
       waiting.classList.add("error");
-      waiting.querySelector(".message-body").textContent = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "요청을 적용할 수 없습니다.");
+      const message = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "요청을 적용할 수 없습니다.");
+      const usage = aiUsageText(error.usage);
+      waiting.querySelector(".message-body").textContent = usage ? `${message}\n${usage}` : message;
       if (revision === baseRevision && !$("prompt").value) $("prompt").value = prompt;
     } finally {
       pending = false;
@@ -514,7 +735,7 @@
     bodyTarget = {id:item.id, revision};
     $("body-object").textContent = item.name + " · " + types[item.type];
     $("body-kind").value = item.body?.kind || "none";
-    $("body-shape").value = item.body?.shape || (item.type === "rock" ? "sphere" : "box");
+    $("body-shape").value = item.body?.shape || window.VibeComponents.actorProfile(item.type)?.defaultBodyShape || "box";
     $("body-mass").value = item.body?.mass ?? 1;
     $("body-friction").value = item.body?.friction ?? .5;
     $("body-bounce").value = item.body?.bounce ?? .2;
@@ -680,24 +901,53 @@
   const defaultEndpoint = {local:"", openai:"https://api.openai.com/v1", ollama:"http://127.0.0.1:11434"};
   function showProvider() {
     const provider = $("provider").value;
-    const current = settings.provider === provider;
+    const namedProfiles = settings.namedProfiles?.[provider] || {};
+    const profileSelect = $("profile-select");
+    profileSelect.replaceChildren(new Option("최근 설정", ""));
+    Object.keys(namedProfiles).sort((a,b) => a.localeCompare(b)).forEach(name => profileSelect.add(new Option(name, name)));
+    const activeProfile = settings.activeProfiles?.[provider];
+    profileSelect.value = activeProfile && namedProfiles[activeProfile] ? activeProfile : "";
+    const selectedNamed = namedProfiles[profileSelect.value];
+    const recent = settings.profiles?.[provider];
+    const current = settings.provider === provider && !selectedNamed;
+    const profile = selectedNamed || recent;
     $("model-field").hidden = provider === "local";
     $("model").required = provider !== "local";
     $("key-field").hidden = provider !== "openai";
     $("endpoint-field").hidden = provider === "local";
+    $("agent-mode-field").hidden = provider === "local";
+    $("agent-mode-help").hidden = provider === "local";
+    $("provider-profile-fields").hidden = provider === "local";
     $("endpoint").readOnly = provider !== "ollama";
     $("endpoint").required = provider === "ollama";
-    $("model").value = current && settings.model ? settings.model : defaultModel[provider];
-    $("endpoint").value = current && settings.endpoint ? settings.endpoint : defaultEndpoint[provider];
+    $("model").value = current && settings.model ? settings.model : profile?.model || defaultModel[provider];
+    $("endpoint").value = current && settings.endpoint ? settings.endpoint : profile?.endpoint || defaultEndpoint[provider];
+    $("agent-mode").value = current && settings.agentMode ? "agent" : "single";
+    $("profile-name").value = profileSelect.value;
+    $("delete-profile").disabled = !profileSelect.value;
     $("provider-help").textContent = ({
       local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
-      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다.",
-      ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름을 입력하세요.",
+      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다. 저장된 프로필에서 모델 구성을 선택할 수 있습니다.",
+      ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름과 서버 주소를 프로필로 저장할 수 있습니다.",
     })[provider];
     $("api-key").placeholder = settings.hasKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
     $("key-status").textContent = settings.hasKey ? "API 키가 저장되어 있습니다." : "저장된 API 키가 없습니다.";
     $("clear-key-wrap").hidden = !settings.hasKey;
     $("settings-error").hidden = true;
+  }
+  function selectProviderProfile() {
+    const provider = $("provider").value;
+    const name = $("profile-select").value;
+    const profile = settings.namedProfiles?.[provider]?.[name] || settings.profiles?.[provider];
+    if (profile) {
+      $("model").value = profile.model || defaultModel[provider];
+      $("endpoint").value = profile.endpoint || defaultEndpoint[provider];
+    } else {
+      $("model").value = defaultModel[provider];
+      $("endpoint").value = defaultEndpoint[provider];
+    }
+    $("profile-name").value = name;
+    $("delete-profile").disabled = !name;
   }
   function showSettingsError(text) {
     $("settings-error").style.color = "";
@@ -719,7 +969,7 @@
   async function saveSettings(event) {
     event.preventDefault();
     const provider = $("provider").value;
-    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim()};
+    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim(), profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
     if (provider === "openai") {
       if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
       if ($("clear-key").checked) changes.clearKey = true;
@@ -728,11 +978,28 @@
     $("save-settings").disabled = true;
     try {
       settings = await backend("/api/settings","PUT",changes);
+      if (settings.provider === "local") playtestMode = false;
       renderProviderBadge();
+      updatePromptState();
       $("settings-dialog").close();
       notice("AI 연결 설정을 저장했습니다.");
     } catch (error) { showSettingsError(error.message); }
     finally { $("save-settings").disabled = false; }
+  }
+  async function deleteProviderProfile() {
+    const provider = $("provider").value;
+    const name = $("profile-select").value;
+    if (!name || !window.confirm(`'${name}' 프로필을 삭제할까요?`)) return;
+    const button = $("delete-profile");
+    button.disabled = true;
+    try {
+      settings = await backend("/api/settings/profile", "DELETE", {provider, name});
+      showProvider();
+      notice("저장된 AI 프로필을 삭제했습니다.");
+    } catch (error) {
+      showSettingsError(error.message);
+      button.disabled = false;
+    }
   }
   async function testConnection() {
     const button = $("test-connection");
@@ -808,6 +1075,7 @@
   }
   function bind() {
     $("prompt-form").addEventListener("submit",submitPrompt);
+    $("prompt-mode-toggle").addEventListener("click",togglePromptMode);
     $("prompt").addEventListener("input",updatePromptState);
     $("prompt").addEventListener("keydown",(event) => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
@@ -817,6 +1085,8 @@
     });
     $("settings-form").addEventListener("submit",saveSettings);
     $("provider").addEventListener("change",showProvider);
+    $("profile-select").addEventListener("change",selectProviderProfile);
+    $("delete-profile").addEventListener("click",deleteProviderProfile);
     $("settings-dialog").addEventListener("close",() => { $("api-key").value = ""; });
     $("settings-button").addEventListener("click",() => openSettings());
     $("connection-badge").addEventListener("click",() => openSettings("ai"));

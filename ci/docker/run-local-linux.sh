@@ -62,7 +62,7 @@ status = subprocess.run(
             "workingTreeClean": not status,
             "workingTreeStatusSha256": hashlib.sha256(status.encode()).hexdigest(),
             "workingTreeStatusEntries": sum(bool(line) for line in status.splitlines()),
-            "source": "build/workspaces/game-ui",
+            "source": ".",
             "executionEnvironment": "host-local; source copied to tmpfs",
         },
         indent=2,

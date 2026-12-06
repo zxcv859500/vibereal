@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"vibereal.studio/editor/internal/enginehost"
+	"vibereal.studio/editor/internal/enginewire"
 )
 
 type fields = map[string]any
@@ -21,29 +22,68 @@ type desktopInput struct {
 	Type string
 	SettingsChange
 	Backend, Path, Selection, Prompt, Template, Kind string
+	PlanToken                                        string `json:"planToken"`
+	Preview                                          bool   `json:"preview"`
 	AssetID                                          string `json:"assetId"`
+	GenerationID                                     string `json:"generationId"`
+	GenerationKind                                   string `json:"generationKind"`
+	GenerationName                                   string `json:"generationName"`
+	GenerationRequestID                              string `json:"generationRequestId"`
 	Target                                           string `json:"target"`
 	LevelID                                          string `json:"levelId"`
 	TargetLevelID                                    string `json:"targetLevelId"`
 	TargetActorID                                    string `json:"targetActorId"`
 	Object                                           *Object
-	Logic                                            *GameplayLogic           `json:"logic"`
-	ProjectFunctions                                 json.RawMessage          `json:"projectFunctions"`
-	BaseProjectRevision                              string                   `json:"baseProjectRevision"`
-	PrefabRequestID                                  string                   `json:"prefabRequestId"`
-	PrefabID                                         string                   `json:"prefabId"`
-	InstanceID                                       string                   `json:"instanceId"`
-	PrefabDefinition                                 *PrefabDefinition        `json:"prefabDefinition"`
-	PrefabPlacement                                  *PrefabPlacement         `json:"prefabPlacement"`
-	PrefabBindings                                   *PrefabBindings          `json:"prefabBindings"`
-	PrefabRuleIDs                                    []string                 `json:"prefabRuleIds"`
-	PrefabOverrideIndices                            []int                    `json:"prefabOverrideIndices"`
-	PrefabInstanceBindings                           []PrefabInstanceBindings `json:"prefabInstanceBindings"`
-	UpgradeLegacyLevels                              []string                 `json:"upgradeLegacyLevels"`
-	UnpackInstances                                  bool                     `json:"unpackInstances"`
+	Logic                                            *GameplayLogic             `json:"logic"`
+	ProjectFunctions                                 json.RawMessage            `json:"projectFunctions"`
+	GameUI                                           json.RawMessage            `json:"gameUI"`
+	ComponentTypesJSON                               string                     `json:"componentTypesJSON"`
+	ComponentsJSON                                   string                     `json:"componentsJSON"`
+	UIRequestID                                      string                     `json:"uiRequestId"`
+	ScreenID                                         string                     `json:"screenId"`
+	UIWidth                                          float64                    `json:"width"`
+	UIHeight                                         float64                    `json:"height"`
+	UIVariables                                      map[string]json.RawMessage `json:"variables"`
+	UIScreen                                         *GameUIScreen              `json:"screen"`
+	UIVersion                                        *int                       `json:"uiVersion"`
+	UIViewport                                       *enginewire.GameUIViewport `json:"uiViewport"`
+	UIReferenceSize                                  *GameUIReferenceSize       `json:"referenceSize"`
+	UIImageID                                        string                     `json:"imageId"`
+	UIDraftRevision                                  string                     `json:"draftRevision"`
+	BaseProjectRevision                              string                     `json:"baseProjectRevision"`
+	SaveRequestID                                    string                     `json:"saveRequestId"`
+	SaveSlot                                         string                     `json:"slot"`
+	SaveLabel                                        string                     `json:"label"`
+	SaveExpectedRevision                             string                     `json:"expectedRevision"`
+	SaveBackupRevision                               string                     `json:"backupRevision"`
+	SaveEnabled                                      *bool                      `json:"saveEnabled"`
+	SaveDataVersion                                  *uint32                    `json:"dataVersion"`
+	SaveMigrationsJSON                               string                     `json:"migrationsJSON"`
+	ReleaseRequestID                                 string                     `json:"releaseRequestId"`
+	ReleaseTitle                                     string                     `json:"title"`
+	ReleaseVersionString                             string                     `json:"versionString"`
+	ReleaseBuild                                     *int                       `json:"build"`
+	ReleaseIconAction                                string                     `json:"iconAction"`
+	ReleaseIconPath                                  string                     `json:"iconPath"`
+	PrefabRequestID                                  string                     `json:"prefabRequestId"`
+	PrefabID                                         string                     `json:"prefabId"`
+	InstanceID                                       string                     `json:"instanceId"`
+	PrefabDefinition                                 *PrefabDefinition          `json:"prefabDefinition"`
+	PrefabPlacement                                  *PrefabPlacement           `json:"prefabPlacement"`
+	PrefabBindings                                   *PrefabBindings            `json:"prefabBindings"`
+	PrefabRuleIDs                                    []string                   `json:"prefabRuleIds"`
+	PrefabStateMachineIDs                            []string                   `json:"prefabStateMachineIds"`
+	PrefabOverrideIndices                            []int                      `json:"prefabOverrideIndices"`
+	PrefabInstanceBindings                           []PrefabInstanceBindings   `json:"prefabInstanceBindings"`
+	UpgradeLegacyLevels                              []string                   `json:"upgradeLegacyLevels"`
+	UnpackInstances                                  bool                       `json:"unpackInstances"`
 	Keys                                             []string
 	Jump                                             int64
 	Paused                                           bool
+	VisitEpoch                                       string `json:"visitEpoch"`
+	ResourceRevision                                 uint64 `json:"resourceRevision"`
+	OK                                               bool   `json:"ok"`
+	Message                                          string `json:"message"`
 	Name, Theme, Mode                                string
 	Seconds, Goal                                    *int
 	Speed, Gravity                                   *float64
@@ -58,47 +98,86 @@ type taskResult struct {
 	version              uint64
 	run, message, prompt string
 	raw                  json.RawMessage
+	visitEpoch           string
+	resourceRevision     uint64
+	captureBoundary      *enginewire.CaptureBoundary
 	projectFunctions     *[]LogicFunction
+	gameUIEdits          *GameUIEditPatch
+	usage                *aiUsageSummary
 	name                 string
+	preview              bool
 	portal               *Portal
 	visit                json.RawMessage
 	playTime             float64
 	mesh                 *meshResult
+	runtimeMesh          *runtimeMeshResult
+	uiPreview            *gameUIPreviewResult
+	portalCapture        *desktopPortalCapture
+	captureResult        *enginewire.CaptureResult
+	savegameSlotWork     *desktopSavegameSlotWork
 	err                  error
 }
 
 type desktop struct {
-	loading                bool
-	meshFailed             bool
-	exporting              bool
-	exports                sync.WaitGroup
-	app                    *studio
-	ctx                    context.Context
-	wire                   *desktopWriter
-	writeErr               error
-	scene                  json.RawMessage
-	project                GameProject
-	document               json.RawMessage
-	projectRevision        string
-	playLevel, playOrigin  string
-	arrival                *string
-	visits                 map[string]json.RawMessage
-	held                   enginehost.Input
-	jumpBase               int64
-	interactBase           int64
-	gameState              map[string]json.RawMessage
-	transitions            levelTransitionBudget
-	undo, redo             []json.RawMessage
-	version                uint64
-	run                    string
-	seq                    int64
-	wantPlay               bool
-	geometry               *meshResult
-	cancelMesh, cancelEdit context.CancelFunc
-	results                chan taskResult
-	frames                 chan taskResult
-	history                []Turn
-	prefabReceipt          *prefabReceipt
+	loading                 bool
+	meshFailed              bool
+	exporting               bool
+	exports                 sync.WaitGroup
+	app                     *studio
+	ctx                     context.Context
+	wire                    *desktopWriter
+	writeErr                error
+	scene                   json.RawMessage
+	project                 GameProject
+	document                json.RawMessage
+	projectRevision         string
+	storedRevision          string
+	releaseReceipt          *gameReleaseReceipt
+	saveReceipt             *projectSaveReceipt
+	saveSlotsSnapshot       *projectSaveSlotsSnapshot
+	saveSlotsReceipt        *projectSaveSlotReceipt
+	restoreRequestID        string
+	savegameSlotBusy        bool
+	savegameSlotCancel      context.CancelFunc
+	savegameSlotGeneration  uint64
+	savegameSlotType        string
+	savegameSlotRequestID   string
+	pendingSavegameRestore  *desktopSavegameRestore
+	activeSavegameRestore   *desktopSavegameRestore
+	playLevel, playOrigin   string
+	playSessionStartedAt    time.Time
+	playSessionBaseMS       uint64
+	arrival                 *string
+	visits                  map[string]json.RawMessage
+	visitHistories          map[string]desktopVisitHistory
+	pendingPortal           *desktopPortalCapture
+	pendingPlan             *desktopPlanPreview
+	held                    enginehost.Input
+	jumpBase                int64
+	interactBase            int64
+	gameState               map[string]json.RawMessage
+	transitions             levelTransitionBudget
+	undo, redo              []json.RawMessage
+	version                 uint64
+	run                     string
+	seq                     int64
+	wantPlay                bool
+	geometry                *meshResult
+	logicalSession          string
+	runtimeVisit            *desktopRuntimeVisit
+	runtimeResourceRevision uint64
+	runtimeUIPhase          string
+	cancelMesh, cancelEdit  context.CancelFunc
+	results                 chan taskResult
+	frames                  chan taskResult
+	history                 []Turn
+	prefabReceipt           *prefabReceipt
+	uiReceipt               *gameUIReceipt
+	uiPreviewGeneration     uint64
+	cancelUIPreview         context.CancelFunc
+	uiPreviewActive         *gameUIPreviewWork
+	uiPreviewPending        *gameUIPreviewWork
+	uiPreviewWorkers        sync.WaitGroup
 }
 
 func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (result error) {
@@ -106,12 +185,16 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 	defer cancel()
 	wire := newDesktopWriter(out)
 	d := &desktop{app: a, ctx: ctx, wire: wire, results: make(chan taskResult, 16)}
+	if a.game != nil {
+		d.document = append(json.RawMessage(nil), a.gameDocument...)
+	}
 	defer func() {
 		wasCanceled := ctx.Err() != nil
 		if result == nil {
 			wire.stopPending()
 		}
 		cancel()
+		d.uiPreviewWorkers.Wait()
 		d.endRun()
 		if a.hostEngine != nil {
 			a.hostEngine.Close()
@@ -149,6 +232,14 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 		case err := <-wire.failed:
 			return err
 		case now := <-watch.C:
+			if pending := d.runtimeVisit; pending != nil && !pending.ackDeadline.IsZero() && now.After(pending.ackDeadline) {
+				d.failRuntimeStart("GPU 자원 준비 확인 시간이 초과되었습니다. 다시 플레이하세요.")
+			}
+			if d.savegameRestoreFrameAckExpired(now) {
+				if restore := d.activeSavegameRestore; restore != nil && d.failSavegameRestoreRun(restore.RunID, "화면에서 복원된 첫 프레임을 수용하지 못했습니다.") {
+					continue
+				}
+			}
 			if session == "" && now.Sub(started) > desktopHandshakeTimeout {
 				return errors.New("편집기의 통신 연결 확인 시간이 초과되었습니다. 같은 버전의 앱을 다시 실행하세요.")
 			}
@@ -167,7 +258,22 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 			d.finish(r)
 		case r := <-d.frames:
 			if r.run == d.run && d.run != "" {
-				d.send(r.raw)
+				if d.runtimeVisit != nil && r.captureBoundary != nil {
+					boundary := *r.captureBoundary
+					d.runtimeVisit.lastBoundary = &boundary
+				}
+				frame := r.raw
+				if requestID := d.noteSavegameRestoreHostFrame(r.run, r.visitEpoch, r.resourceRevision); requestID != "" {
+					annotated, err := savegameRestoreFramePacket(frame, requestID)
+					if err != nil {
+						if d.failSavegameRestoreRun(r.run, err.Error()) {
+							continue
+						}
+					} else {
+						frame = annotated
+					}
+				}
+				d.send(frame)
 			}
 		case packet, ok := <-reader.packets:
 			if !ok || errors.Is(packet.err, io.EOF) {
@@ -215,30 +321,95 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 				d.send(fields{"type": "pong", "nonce": ping.Nonce})
 				continue
 			}
+			if kind == "runtimePrepared" {
+				var ack desktopInput
+				if err := enginewire.Decode(packet.raw, &ack, "type visitEpoch resourceRevision ok message uiViewport ipc", "type visitEpoch resourceRevision ok ipc"); err != nil || len(ack.Message) > enginewire.MaxMessageBytes || !enginewire.ValidID(ack.VisitEpoch) || ack.ResourceRevision == 0 || ack.ResourceRevision > enginewire.ActorRegistryMaxSafeInteger {
+					return errors.New("GPU 자원 준비 응답의 형식이 잘못되었습니다.")
+				}
+				var source map[string]json.RawMessage
+				_ = json.Unmarshal(packet.raw, &source)
+				if raw, exists := source["uiViewport"]; exists {
+					viewport, err := enginewire.ValidateGameUIViewport(raw)
+					if err != nil {
+						return err
+					}
+					ack.UIViewport = &viewport
+				}
+				if err := d.runtimePrepared(ack); err != nil {
+					d.failRuntimeStart("플레이 준비 실패 · " + err.Error())
+				}
+				continue
+			}
+			if kind == "runtimeFrameAccepted" {
+				if err := d.receiveRuntimeFrameAccepted(packet.raw); err != nil {
+					return err
+				}
+				continue
+			}
+			if kind == "runtimeUICommand" || kind == "runtimeUIViewport" {
+				if err := d.receiveRuntimeUI(packet.raw, kind); err != nil {
+					message := "게임 UI 입력 오류 · " + err.Error()
+					if d.failSavegameRestoreRun(d.run, message) {
+						continue
+					}
+					d.stop()
+					d.state(message)
+				}
+				continue
+			}
 			var op desktopInput
+			if err := validateProjectSaveCommandPacket(packet.raw, kind); err != nil {
+				d.projectSaveNotice(packet.raw, err.Error())
+				continue
+			}
+			if err := validateProjectSaveSlotsCommandPacket(packet.raw, kind); err != nil {
+				d.projectSaveNotice(packet.raw, err.Error())
+				continue
+			}
+			if err := validateGameReleaseCommandPacket(packet.raw, kind); err != nil {
+				d.gameReleaseNotice(packet.raw, err.Error())
+				continue
+			}
 			if isPrefabCommand(kind) {
 				if err := validatePrefabCommandPacket(packet.raw, kind); err != nil {
 					d.prefabNotice(packet.raw, err.Error())
 					continue
 				}
 			}
+			if err := validateGameUICommandPacket(packet.raw, kind); err != nil {
+				d.gameUINotice(packet.raw, err.Error())
+				continue
+			}
+			if err := validateComponentTypeCommandPacket(packet.raw, kind); err != nil {
+				d.componentTypeNotice(packet.raw, err.Error())
+				continue
+			}
 			if err := json.Unmarshal(packet.raw, &op); err != nil {
-				d.prefabNotice(packet.raw, "입력 값을 확인하세요. 수집 목표와 제한 시간에는 정수를 입력합니다.")
+				d.commandNotice(packet.raw, "입력 값을 확인하세요. 수집 목표와 제한 시간에는 정수를 입력합니다.")
 				continue
 			}
 			if op.Type == "quit" {
 				return nil
 			}
-			if len(d.scene) == 0 && op.Type != "ready" && op.Type != "help" && op.Type != "licenses" {
-				d.prefabNotice(packet.raw, "프로젝트를 준비하고 있습니다. 준비된 뒤 다시 시도하세요.")
+			if len(d.scene) == 0 && desktopInputRequiresProject(op.Type) {
+				d.commandNotice(packet.raw, "프로젝트를 준비하고 있습니다. 준비된 뒤 다시 시도하세요.")
 				continue
 			}
 			if err := d.handle(op); err != nil {
-				d.prefabNotice(packet.raw, err.Error())
+				d.commandNotice(packet.raw, err.Error())
 			}
 		}
 	}
 	return d.writeErr
+}
+
+func desktopInputRequiresProject(kind string) bool {
+	switch kind {
+	case "ready", "help", "licenses", "projectGenerationsList", "projectGenerationRestore", "projectGenerationDelete":
+		return false
+	default:
+		return true
+	}
 }
 
 func (d *desktop) send(v any) {
@@ -256,7 +427,24 @@ func (d *desktop) visibleLevelID() string {
 func (d *desktop) state(msg string) {
 	transforms := displayTransforms(d.scene)
 	if d.app.game != nil {
-		d.send(fields{"type": "state", "player": true, "scene": d.scene, "transforms": transforms, "activeLevelId": d.visibleLevelID(), "projectName": d.project.Name, "playing": d.run != "" || d.wantPlay, "backend": d.app.gameBackend, "message": msg})
+		state := fields{"type": "state", "player": true, "scene": d.scene, "transforms": transforms, "activeLevelId": d.visibleLevelID(), "projectName": d.project.Name, "playing": d.run != "" || d.wantPlay, "backend": d.app.gameBackend, "message": msg}
+		if d.project.Identity != nil {
+			state["projectSave"] = d.project.projectSaveState()
+		}
+		if d.saveSlotsSnapshot != nil {
+			state["savegameSlotsRequestId"] = d.saveSlotsSnapshot.RequestID
+			state["savegameSlotsGameId"] = d.saveSlotsSnapshot.GameID
+			state["savegameSlots"] = d.saveSlotsSnapshot.Slots
+			if len(d.saveSlotsSnapshot.Warnings) != 0 {
+				state["savegameSlotsWarnings"] = d.saveSlotsSnapshot.Warnings
+			}
+		}
+		if d.saveSlotsReceipt != nil {
+			state["savegameSlotReceipt"] = *d.saveSlotsReceipt
+		}
+		d.send(state)
+		d.saveSlotsSnapshot = nil
+		d.saveSlotsReceipt = nil
 		return
 	}
 	compiled, views, err := d.project.resolvePrefabProject()
@@ -265,9 +453,59 @@ func (d *desktop) state(msg string) {
 		return
 	}
 	levels, usage := compiled.summary()
-	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
+	componentTypes := d.project.ComponentTypes
+	if componentTypes == nil {
+		componentTypes = []ComponentTypeDefinition{}
+	}
+	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "componentTypes": componentTypes, "projectFormat": d.project.Version, "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
+	if generations, err := summarizeProjectGenerations(d.app.dir); err == nil {
+		state["projectGenerations"] = generations
+	}
 	for key, value := range d.project.prefabState(d.visibleLevelID(), views) {
 		state[key] = value
+	}
+	state["htmlExportSupported"] = d.project.Version < 12 && d.project.Identity == nil
+	state["projectSave"] = d.project.projectSaveState()
+	if d.saveReceipt != nil {
+		receipt := *d.saveReceipt
+		receipt.ProjectRevision = d.projectRevision
+		state["projectSaveReceipt"] = receipt
+	}
+	if d.saveSlotsSnapshot != nil {
+		state["savegameSlotsRequestId"] = d.saveSlotsSnapshot.RequestID
+		state["savegameSlotsGameId"] = d.saveSlotsSnapshot.GameID
+		state["savegameSlots"] = d.saveSlotsSnapshot.Slots
+		if len(d.saveSlotsSnapshot.Warnings) != 0 {
+			state["savegameSlotsWarnings"] = d.saveSlotsSnapshot.Warnings
+		}
+	}
+	if d.saveSlotsReceipt != nil {
+		state["savegameSlotReceipt"] = *d.saveSlotsReceipt
+	}
+	state["gameRelease"] = d.project.gameReleaseState()
+	if d.releaseReceipt != nil {
+		receipt := *d.releaseReceipt
+		receipt.ProjectRevision = d.projectRevision
+		state["gameReleaseReceipt"] = receipt
+	}
+	for key, value := range d.project.gameUIState() {
+		state[key] = value
+	}
+	state["playSupported"] = d.project.checkGameUIRuntime() == nil &&
+		d.project.checkSavegameEditorPlayRuntime(d.document, d.project.ActiveLevelID) == nil &&
+		d.project.checkSavegameEditorPlayRuntime(d.document, d.project.StartLevelID) == nil
+	if d.project.Version >= 13 {
+		state["message"] = msg + " · " + gameUIRuntimeUnavailable
+	}
+	if err := d.project.checkSavegameTemplateRuntime(); err != nil {
+		state["message"] = state["message"].(string) + " · " + err.Error()
+	}
+	state["gameUIBindingOptions"] = d.project.gameUIBindingOptions()
+	state["gameUIActionContext"] = d.project.gameUIActionContext(d.projectRevision)
+	if d.uiReceipt != nil {
+		receipt := *d.uiReceipt
+		receipt.ProjectRevision = d.projectRevision
+		state["gameUIReceipt"] = receipt
 	}
 	if d.prefabReceipt != nil {
 		receipt := *d.prefabReceipt
@@ -277,7 +515,13 @@ func (d *desktop) state(msg string) {
 			state["selection"] = receipt.Selection
 		}
 	}
+	if d.restoreRequestID != "" {
+		state["projectGenerationRestoreRequestId"] = d.restoreRequestID
+		d.restoreRequestID = ""
+	}
 	d.send(state)
+	d.saveSlotsSnapshot = nil
+	d.saveSlotsReceipt = nil
 }
 func (d *desktop) post(r taskResult) {
 	select {
@@ -304,9 +548,10 @@ func (d *desktop) bake() {
 		return
 	}
 	library := cloneFunctions(nonNilProjectFunctions(d.project.ProjectFunctions))
+	authoring := d.project.authoringContext()
 	go func() {
 		var mesh meshResult
-		err := d.app.job(ctx, fields{"kind": "mesh", "scene": scene.forPlayback(), "projectFunctions": library}, &mesh)
+		err := d.app.job(ctx, fields{"kind": "mesh", "scene": scene.forPlayback(), "projectFunctions": library, "authoring": authoring}, &mesh)
 		if ctx.Err() == nil {
 			d.post(taskResult{kind: "mesh", version: version, mesh: &mesh, err: err})
 		}
@@ -315,6 +560,12 @@ func (d *desktop) bake() {
 
 func (d *desktop) finish(r taskResult) {
 	switch r.kind {
+	case "savegameSlotSave", "savegameSlotLoad":
+		d.finishSavegameSlotWork(r.savegameSlotWork)
+	case "runtimeUI":
+		d.finishRuntimeUI(r)
+	case "gameUIPreview":
+		d.finishGameUIPreview(r.uiPreview)
 	case "loadStarter":
 		if !d.loading || r.version != d.version {
 			return
@@ -340,23 +591,14 @@ func (d *desktop) finish(r taskResult) {
 			d.notice("네이티브 게임을 내보냈습니다. " + r.name)
 		}
 	case "portal":
-		if r.run != d.run {
-			return
-		}
-		if err := d.transitions.allow(time.Now(), r.playTime); err != nil {
-			message := fmt.Sprintf("레벨 전환 중단 · %s → %s: %s", d.playLevel, r.portal.LevelID, err)
-			d.stop()
-			d.state(message)
-			return
-		}
-		d.visits[d.playLevel] = r.visit
-		d.captureGameState(r.visit)
-		if err := d.enterLevel(r.portal.LevelID, &r.portal.ActorID); err != nil {
-			d.stop()
-			d.state("레벨 전환 실패 · " + err.Error())
-		}
+		d.beginPortalCapture(r)
+	case "portalCapture":
+		d.finishPortalCapture(r)
 	case "exit":
 		if r.run == d.run {
+			if d.failSavegameRestoreRun(r.run, r.message) {
+				return
+			}
 			d.stop()
 			d.state(r.message)
 		}
@@ -366,29 +608,43 @@ func (d *desktop) finish(r taskResult) {
 		}
 		if r.err != nil {
 			d.meshFailed = true
-			d.stop()
-			d.state("장면 생성 실패 · " + r.err.Error())
+			d.failRuntimeStart("장면 생성 실패 · " + r.err.Error())
 			return
 		}
 		d.geometry = r.mesh
-		d.send(fields{"type": "mesh", "parts": r.mesh.Parts})
+		if !d.wantRuntime() {
+			d.send(fields{"type": "mesh", "parts": r.mesh.Parts})
+		}
 		if d.wantPlay {
 			if err := d.launchLevel(); err != nil {
-				d.stop()
-				d.state(err.Error())
+				d.failRuntimeStart(err.Error())
 			}
 		}
+	case "runtimeMesh":
+		d.finishRuntimeMesh(r)
 	case "new", "levelCreate", "plan", "obj", "assetImport", "assetReimport":
 		if r.version != d.version {
 			return
 		}
 		d.cancelEdit = nil
 		if r.err != nil {
-			d.notice(r.err.Error())
+			message := r.err.Error()
+			if r.kind == "plan" {
+				if usage := aiUsageSummaryText(r.usage); usage != "" {
+					message += "\n" + usage
+				}
+			}
+			d.notice(message)
 			return
 		}
 		if d.run != "" || d.wantPlay {
 			d.notice("편집 모드에서 변경을 다시 적용하세요.")
+			return
+		}
+		if r.kind == "plan" && r.preview {
+			if err := d.stagePlanPreview(r); err != nil {
+				d.notice(err.Error())
+			}
 			return
 		}
 		var err error
@@ -402,7 +658,7 @@ func (d *desktop) finish(r taskResult) {
 				err = d.commit(p, "새 레벨을 만들었습니다.", r.kind)
 			}
 		} else {
-			err = d.changeWithFunctions(r.raw, r.message, r.kind, r.projectFunctions)
+			err = d.changeWithFunctions(r.raw, r.message, r.kind, r.projectFunctions, r.gameUIEdits)
 		}
 		if err != nil {
 			d.notice(err.Error())
@@ -437,13 +693,81 @@ func (d *desktop) handle(op desktopInput) error {
 		return nil
 	case "ready":
 		if len(d.scene) == 0 {
-			return d.load()
+			if err := d.load(); err != nil {
+				// A corrupt current project must still surface recoverable
+				// generations to native clients before the error notice arrives.
+				if generations, listErr := listProjectGenerations(d.app.dir); listErr == nil && len(generations) != 0 {
+					d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": true})
+				}
+				return err
+			}
+			return nil
 		}
 		d.state("준비")
+		d.restoreReadyGeometry()
 		return nil
+	case "projectGenerationsList":
+		// An explicit recovery list only exposes verified project documents.
+		// The state packet keeps a stat-only summary so normal edits do not
+		// repeatedly parse up to five full project files.
+		generations, err := listProjectGenerations(d.app.dir)
+		if err != nil {
+			return err
+		}
+		d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": len(d.scene) == 0})
+		return nil
+	case "projectGenerationCreate":
+		if d.run != "" || d.wantPlay || d.savegameSlotBusy {
+			return errors.New("현재 실행이나 저장 작업을 마친 뒤 복구 지점을 저장하세요.")
+		}
+		if !enginewire.ValidID(op.GenerationRequestID) {
+			return errors.New("복구 지점 요청 번호를 확인하세요.")
+		}
+		if len(d.document) == 0 {
+			return errors.New("복구할 프로젝트가 준비되지 않았습니다.")
+		}
+		if _, err := createProjectCheckpoint(d.app.dir, d.document, op.GenerationName, time.Now().UTC()); err != nil {
+			return err
+		}
+		generations, err := listProjectGenerations(d.app.dir)
+		if err != nil {
+			return err
+		}
+		d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": false, "projectGenerationRequestId": op.GenerationRequestID})
+		return nil
+	case "projectGenerationDelete":
+		if !enginewire.ValidID(op.GenerationRequestID) {
+			return errors.New("복구 지점 요청 번호를 확인하세요.")
+		}
+		if op.GenerationKind != "checkpoint" {
+			return errors.New("자동 저장 세대는 삭제할 수 없습니다.")
+		}
+		if err := deleteProjectCheckpoint(d.app.dir, op.GenerationID); err != nil {
+			return err
+		}
+		generations, err := listProjectGenerations(d.app.dir)
+		if err != nil {
+			return err
+		}
+		d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": len(d.scene) == 0, "projectGenerationRequestId": op.GenerationRequestID})
+		return nil
+	case "projectGenerationRestore":
+		if d.run != "" || d.wantPlay || d.savegameSlotBusy {
+			return errors.New("현재 실행이나 저장 작업을 마친 뒤 자동 저장 세대를 복구하세요.")
+		}
+		return d.restoreProjectGeneration(op.GenerationID, op.GenerationRequestID, op.GenerationKind)
 	case "stop":
+		requestID := ""
+		if d.savegameSlotBusy && d.savegameSlotType == "savegameSlotLoad" {
+			requestID = d.savegameSlotRequestID
+		} else if restore := d.activeSavegameRestore; restore != nil && !restore.Loaded {
+			requestID = restore.RequestID
+		}
 		d.stop()
 		d.state("편집 모드")
+		if requestID != "" {
+			d.savegameSlotNotice(requestID, "저장 슬롯 불러오기를 취소했습니다.")
+		}
 		return nil
 	case "settings":
 		if op.Backend == "" {
@@ -451,6 +775,9 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		if !supportsGPUForDesktop(op.Backend) {
 			return errors.New("이 플랫폼에서 사용할 수 없는 그래픽 API입니다.")
+		}
+		if (d.run != "" || d.wantPlay) && op.Backend != readDesktopGPU(d.app.dir) {
+			return errors.New("플레이를 중지한 뒤 그래픽 API를 변경하세요.")
 		}
 		if _, err := d.app.settings.update(op.SettingsChange); err != nil {
 			return err
@@ -477,8 +804,17 @@ func (d *desktop) handle(op desktopInput) error {
 	if len(d.scene) == 0 {
 		return errors.New("장면을 먼저 열어 주세요.")
 	}
+	if d.savegameSlotBusy && op.Type != "input" && op.Type != "stop" {
+		return errors.New("저장 슬롯 작업이 끝날 때까지 플레이·프로젝트 변경을 기다려 주세요.")
+	}
 	switch op.Type {
 	case "exportNative":
+		if err := d.project.checkGameUIRuntime(); err != nil {
+			return err
+		}
+		if err := d.project.checkSavegameTemplateRuntime(); err != nil {
+			return err
+		}
 		if op.Path == "" {
 			return nil
 		}
@@ -542,12 +878,68 @@ func (d *desktop) handle(op desktopInput) error {
 	if isPrefabCommand(op.Type) {
 		return d.handlePrefab(op)
 	}
+	if isGameUIAuthoringCommand(op.Type) {
+		return d.handleGameUIAuthoring(op)
+	}
+	if isGameReleaseCommand(op.Type) {
+		return d.setGameRelease(op)
+	}
+	if isProjectSaveCommand(op.Type) {
+		return d.setProjectSave(op)
+	}
+	if op.Type == "savegameSlots" {
+		if !enginewire.ValidID(op.SaveRequestID) {
+			return errors.New("저장 슬롯 조회 번호가 잘못되었습니다.")
+		}
+		snapshot, err := inspectProjectSaveSlots(d.ctx, d.project, op.SaveRequestID)
+		if err != nil {
+			return err
+		}
+		d.saveSlotsSnapshot = &snapshot
+		d.state("저장 슬롯 정보를 확인했습니다.")
+		return nil
+	}
+	if op.Type == "savegameSlotRecover" || op.Type == "savegameSlotDelete" {
+		snapshot, receipt, err := mutateProjectSaveSlot(d.ctx, d.project, op)
+		if err != nil {
+			return err
+		}
+		d.saveSlotsSnapshot = &snapshot
+		d.saveSlotsReceipt = &receipt
+		message := "저장 슬롯 복구를 완료했습니다."
+		if op.Type == "savegameSlotDelete" {
+			message = "저장 슬롯 삭제를 완료했습니다."
+		}
+		if len(receipt.Warnings) != 0 || len(snapshot.Warnings) != 0 {
+			message += " 저장소 상태에서 확인이 필요한 경고가 있습니다."
+		}
+		d.state(message)
+		return nil
+	}
+	if op.Type == "savegameSlotSave" {
+		return d.beginSavegameSlotSave(op)
+	}
+	if op.Type == "savegameSlotLoad" {
+		return d.beginSavegameSlotLoad(op)
+	}
 	switch op.Type {
+	case "componentTypesSet":
+		return d.setComponentTypes(op)
+	case "componentsSet":
+		return d.setComponents(op)
+	case "gameUISet":
+		return d.setGameUI(op)
+	case "gameUIPreview":
+		return d.previewGameUI(op)
 	case "undo":
 		if len(d.undo) > 0 {
 			return d.change(d.undo[len(d.undo)-1], "실행 취소", "undo")
 		}
 		return nil
+	case "applyPlan":
+		return d.applyPlanPreview(op)
+	case "discardPlan":
+		return d.discardPlanPreview(op)
 	case "redo":
 		if len(d.redo) > 0 {
 			return d.change(d.redo[len(d.redo)-1], "다시 실행", "redo")
@@ -562,6 +954,9 @@ func (d *desktop) handle(op desktopInput) error {
 	case "levelSelect", "levelDuplicate", "levelRename", "levelStart", "levelDelete", "projectRename", "portalSet", "portalClear":
 		return d.changeLevel(op)
 	case "plan":
+		if d.pendingPlan != nil {
+			return errors.New("먼저 열려 있는 AI 변경안을 적용하거나 폐기하세요.")
+		}
 		intent, matched, err := d.project.prefabCommand(op.Prompt, op.Selection)
 		if err != nil {
 			return err
@@ -584,7 +979,7 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(cmd)
 	case "new", "levelCreate", "obj", "assetImport", "assetReimport":
 		return d.editJob(op)
-	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "logicSet", "convertPlayer":
+	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "logicSet", "convertPlayer", "convertActor":
 		return d.editObject(op)
 	default:
 		return errors.New("지원하지 않는 편집기 작업입니다.")
