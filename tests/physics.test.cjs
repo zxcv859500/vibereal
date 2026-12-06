@@ -215,3 +215,13 @@ test('static mesh overlaps use triangle intersections across coplanar and transf
   assert.deepEqual(world.raw.bodies,before.bodies);assert.equal(world.raw.broadphase.dirty,before.broadphaseDirty);
   world.dispose();
 });
+
+test('static mesh overlaps skip accepted degenerate faces before BVH candidate work',()=>{
+  const world=new World({gravity:0}),mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{
+    vertices:[-1,-1,-1,1,1,1,0,0,0],indices:Array(8192*3).fill(0)
+  }};
+  const first=world.add(mesh,at(0,3),half),second=world.add(mesh,at(0,3),half),started=performance.now();
+  assert.equal(world.overlaps(first,second),false);
+  assert.ok(performance.now()-started<2000,'8192 degenerate faces must not stall the synchronous query');
+  world.dispose();
+});

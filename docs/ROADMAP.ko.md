@@ -1,6 +1,6 @@
 # Vibereal Studio 향후 구현 로드맵
 
-> **2026-12-06 · PHYS-02 mesh-to-mesh overlaps Linux 구현:** 행동 형식 10 `overlaps`에서 static mesh 삼각형 표면 교차를 검사한다. 상대 Trimesh의 캐시된 triangle AABB BVH를 transformed triangle bounds로 조회하고 3D SAT로 coplanar·회전 교차와 분리 표면을 판별한다. 실제 컴파일 Goja 행동식 실행, collision/query 회귀, 전체 Node 562/562, Goja·AI schema target 2/2, `go vet`이 통과했다. [구현·검증 로그와 범위](verification/phys02-mesh-overlaps-linux-20261206/summary.json). renderless gizmo와 부모 변환 결과 대조, native Mac/Windows 빌드·GUI/GPU·지원 기기 인수는 별도 환경에서 남아 있다.
+> **2026-12-06 · PHYS-02 mesh-to-mesh overlaps Linux 구현:** 행동 형식 10 `overlaps`에서 static mesh 삼각형 표면 교차를 검사한다. 상대 Trimesh의 캐시된 triangle AABB BVH를 transformed triangle bounds로 조회하고 면적 0 triangle을 후보 계산 전에 건너뛰며 3D SAT로 coplanar·회전 교차와 분리 표면을 판별한다. 실제 컴파일 Goja 행동식 실행, collision/query 회귀, 전체 Node 563/563, Goja·AI schema target 2/2, `go vet`이 통과했다. [구현·검증 로그와 범위](verification/phys02-mesh-overlaps-linux-20261206/summary.json). renderless gizmo와 부모 변환 결과 대조, native Mac/Windows 빌드·GUI/GPU·지원 기기 인수는 별도 환경에서 남아 있다.
 
 > **2026-12-07 · 최신 제품 소스를 프로젝트 루트로 승격:** 종전 `build/workspaces/game-ui`의 최신 제품 코드와 테스트·도구·포함 리소스를 루트로 옮겨 단일 개발 트리로 정리했다. 루트에만 있던 예제, 진행·리뷰 기록, 과거 검증 자료는 보존한다. QA runner의 입력과 결과 출처도 루트로 바꿨다. 이전 경로를 명시한 아래 기록은 당시 실행 위치를 나타내는 역사적 근거다. PR #16은 두 차례 별도 대화 리뷰와 첫 라운드의 README 링크 수정을 거쳐 head `5a110c88771cff29b81d1699ad1df9536f51c226`에서 merge commit `7765219fd72f5802fe4e82ed0bc262c9a20e93d5`로 병합됐다. [마이그레이션 검증·리뷰 로그](verification/project-root-layout-20261207/summary.json).
 

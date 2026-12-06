@@ -493,12 +493,14 @@
 
   const trimeshOverlapIndices=new WeakMap();
   function trimeshOverlapIndex(C,mesh) {
-    let root=trimeshOverlapIndices.get(mesh);if(root)return root;
+    if(trimeshOverlapIndices.has(mesh))return trimeshOverlapIndices.get(mesh);
+    let root;
     // Index every triangle so a flat or sparse mesh cannot disappear from a
     // query when Cannon's contact octree omits one of its small bounds.
     const vertices=[new C.Vec3(),new C.Vec3(),new C.Vec3()],triangles=[];
     for(let index=0;index<mesh.indices.length/3;index++){
       mesh.getTriangleVertices(index,...vertices);const points=vertices.map(vertex=>vertex.toArray());
+      if(!nondegenerateTriangle(points))continue;
       const lower=[0,1,2].map(axis=>Math.min(...points.map(point=>point[axis]))),upper=[0,1,2].map(axis=>Math.max(...points.map(point=>point[axis])));
       triangles.push({index,lower,upper,center:lower.map((value,axis)=>(value+upper[axis])/2)});
     }
@@ -515,6 +517,12 @@
     if(!node||[0,1,2].some(axis=>node.upper[axis]<lower[axis]||upper[axis]<node.lower[axis]))return;
     if(node.items){for(const item of node.items)if([0,1,2].every(axis=>item.upper[axis]>=lower[axis]&&upper[axis]>=item.lower[axis]))result.push(item.index);return;}
     queryTrimeshOverlapIndex(node.left,lower,upper,result);queryTrimeshOverlapIndex(node.right,lower,upper,result);
+  }
+
+  function nondegenerateTriangle(points) {
+    const edgeA=[points[1][0]-points[0][0],points[1][1]-points[0][1],points[1][2]-points[0][2]],edgeB=[points[2][0]-points[0][0],points[2][1]-points[0][1],points[2][2]-points[0][2]];
+    const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]];
+    return Math.hypot(...normal)>=1e-18;
   }
 
   function trianglesOverlap(a,b) {
@@ -550,9 +558,10 @@
     const poseA=pose(bodyA,indexA),poseB=pose(bodyB,indexB),verticesA=[new C.Vec3(),new C.Vec3(),new C.Vec3()],verticesB=[new C.Vec3(),new C.Vec3(),new C.Vec3()];
     const worldPoint=(point,source,target)=>{source.vmult(point,target);poseA.position.vadd(target,target);};
     const toMeshB=(point,target)=>{point.vsub(poseB.position,target);poseB.inverse.vmult(target,target);};
-    const candidates=[],triangleIndexB=trimeshOverlapIndex(C,meshB);
+    const candidates=[],triangleIndexB=trimeshOverlapIndex(C,meshB);if(!triangleIndexB)return false;
     for(let triangleA=0;triangleA<meshA.indices.length/3;triangleA++){
       meshA.getTriangleVertices(triangleA,...verticesA);
+      if(!nondegenerateTriangle(verticesA.map(vertex=>vertex.toArray())))continue;
       const localA=verticesA.map(vertex=>{const world=new C.Vec3();worldPoint(vertex,poseA.orientation,world);const local=new C.Vec3();toMeshB(world,local);return local.toArray();});
       const points=localA.flat(),magnitude=Math.max(1,...points.map(Math.abs)),padding=1e-8+8*Number.EPSILON*magnitude;
       const lower=[0,1,2].map(axis=>Math.min(localA[0][axis],localA[1][axis],localA[2][axis])-padding),upper=[0,1,2].map(axis=>Math.max(localA[0][axis],localA[1][axis],localA[2][axis])+padding);
