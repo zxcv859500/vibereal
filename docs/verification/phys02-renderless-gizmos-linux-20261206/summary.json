@@ -51,8 +51,8 @@
     "tests/engine.test.cjs": "9a93e7ddf361dbbef91ceaaedbf8622981a86f38e7f4c9ea533c18346d46cb55",
     "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4",
     "docs/BEHAVIOR-CONTRACT.ko.md": "509091e94b1189cdc76ec32334051f43648550023ca7d755c965630e5e0fb150",
-    "docs/REMAINING-WORK.ko.md": "ee300c2a0ce81dc784badcee7bd94a408cc4715cea5ea6997ca06f7a67c2d7d0",
-    "docs/ROADMAP.ko.md": "338aab20e30cecb592b63137aaa3e4cf4cf259fd38a16636235003f08059c7f0"
+    "docs/REMAINING-WORK.ko.md": "58a6ab71f32dfe2fddc5a9214507f9fda0edb64a751a284725ac7ed9465e7a8a",
+    "docs/ROADMAP.ko.md": "54c3ba0a7481e1a496ea3ff20a3da56d681d7b08e57287b61e238577261156db"
   },
   "platform_limits": [
     "Quota-free Linux Node verification was local and was not published as a GitHub status check.",
@@ -129,6 +129,7 @@
       "https://github.com/zxcv859500/vibereal/pull/23#issuecomment-7466946912",
       "https://github.com/zxcv859500/vibereal/pull/23#issuecomment-7467104686",
       "https://github.com/zxcv859500/vibereal/pull/23#issuecomment-7467283699"
-    ]
+    ],
+    "evidence_hashes_refer_to": "The exact PR #23 reviewed/tested head e8a8346184673b668a964d435c2a08585ef6eaaa; post-merge closeout documentation changes are not treated as test inputs."
   }
 }
