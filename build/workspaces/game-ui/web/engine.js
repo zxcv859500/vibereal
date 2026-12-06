@@ -58,7 +58,8 @@
     let width=1, height=1, drag=null;
     const held=new Set();
     const portalMaterial=new T.MeshBasicMaterial({color:0x9af7dd,transparent:true,opacity:0.42,depthWrite:false,side:T.DoubleSide});
-    const gameMode=()=>scene.rules?.mode || 'collect';
+    const modePreset=()=>VibeComponents.modePresetFor(scene.rules);
+    const gameMode=()=>modePreset().mode;
     const ringMat=new T.MeshBasicMaterial({color:0xffdf88,transparent:true,opacity:0.92,depthWrite:false,side:T.DoubleSide});
     const ring=new T.Mesh(new T.RingGeometry(0.90,1.0,48),ringMat);
     ring.rotation.x=-Math.PI/2; ring.visible=false;
@@ -250,7 +251,7 @@
       for (const key of heldKeys) held.add(key);
       const run=generation;
       if(mode==='edit') savedView={target:target.clone(),yaw,pitch,zoom};
-      mode='play'; score=0; remaining=['collect','custom'].includes(gameMode()) ? null : scene.rules.seconds;
+      mode='play'; score=0; remaining=modePreset().countdown ? scene.rules.seconds : null;
       ring.visible=false;
       resetMeshes();
       if (entry) {
@@ -386,8 +387,9 @@
       const dt=Math.min(elapsed,0.10);
       portalMaterial.color.set(palettes[scene.theme].gem);
       portalMaterial.opacity=0.37+Math.sin(time*0.002)*0.08;
+      const gatePolicy=modePreset().gatePolicy;
       for(const {o,mesh,portal} of records.values()){
-        if(portal) portal.visible=!!o.portal || mode==='edit' || gameMode()==='race' || (gameMode()==='collect' && score>=scene.goal);
+        if(portal) portal.visible=!!o.portal || mode==='edit' || gatePolicy==='always' || (gatePolicy==='afterGoal' && score>=scene.goal);
         if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible) {
           const phase=time*0.002+o.x;
           mesh.position.y=o.y+0.11+Math.sin(phase)*0.08*o.scale;

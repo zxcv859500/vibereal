@@ -218,11 +218,11 @@
 
   function validate(value,projectFunctions=[],authoring={}) {
     checkedKeys(value,'version name theme goal speed objects assets physics rules logic','장면');
-    if (!value || ![1,2,4,5,6,7,8,9,10,12].includes(value.version)) throw new Error('지원하는 장면 파일 버전은 1, 2, 4, 5, 6, 7, 8, 9, 10, 12입니다.');
+    if (!value || ![1,2,4,5,6,7,8,9,10,12,13].includes(value.version)) throw new Error('지원하는 장면 파일 버전은 1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13입니다.');
     if(globalThis.VibeComponents.jsonBytes(value)+globalThis.VibeComponents.jsonBytes(projectFunctions)>3*1024*1024)throw new Error('장면과 프로젝트 공용 함수는 JSON UTF-8 합계 3 MiB까지입니다.');
-    if(value.logic?.version>=7&&value.logic?.version<=8&&value.version!==12)throw new Error('공개 행동 7~8에는 장면 형식 12가 필요합니다.');
-    const componentCatalog=globalThis.VibeComponents.authoringCatalog(authoring,value.version===12?12:10);
-    const context={projectVersion:value.version===12?12:10,...authoring};
+    if(value.logic?.version>=7&&value.logic?.version<=8&&value.version<12)throw new Error('공개 행동 7~8에는 장면 형식 12 이상이 필요합니다.');
+    const componentCatalog=globalThis.VibeComponents.authoringCatalog(authoring,value.version>=12?12:10);
+    const context={projectVersion:value.version>=12?12:10,...authoring};
     const objectAuthoring={projectVersion:context.projectVersion,componentTypes:componentCatalog.componentTypes};
     if(value.version===12&&context.projectVersion<12)throw new Error('장면 형식 12에는 작성 프로젝트 형식 12가 필요합니다.');
     if(value.logic===undefined)globalThis.VibeComponents.projectFunctions(projectFunctions,context.projectVersion,context);
@@ -257,8 +257,8 @@
     if(totalVertices>60000 || totalIndices>60000) throw new Error('장면 전체의 가져온 모델은 정점 20,000개와 삼각형 20,000개까지 지원합니다.');
     const custom=value.rules?.mode==='custom';
     const controllers=objects.filter(o => globalThis.VibeComponents.objectHasRole(o,'controller')||o.components?.controller).length;
-    if ((value.version===12&&custom?controllers>1:controllers!==1) || (!custom&&!objects.some(o => globalThis.VibeComponents.objectHasRole(o,'exit')))) {
-      throw new Error('장면에는 컨트롤러 또는 플레이어 한 명과, 기본 모드에서 관문이 필요합니다. 형식 12 사용자 모드는 컨트롤러 없이 시작할 수 있습니다.');
+    if ((value.version>=12&&custom?controllers>1:controllers!==1) || (!custom&&!objects.some(o => globalThis.VibeComponents.objectHasRole(o,'exit')))) {
+      throw new Error('장면에는 컨트롤러 또는 플레이어 한 명과, 기본 모드에서 관문이 필요합니다. 형식 12 이상 사용자 모드는 컨트롤러 없이 시작할 수 있습니다.');
     }
     if (!Number.isInteger(value.goal)) throw new Error('수집 목표는 정수여야 합니다.');
     let physics;
@@ -266,17 +266,18 @@
     let rules;
     if (value.rules !== undefined) {
       const r=value.rules;
-      checkedKeys(r,'mode seconds','게임 규칙');
+      checkedKeys(r,'mode seconds presetVersion','게임 규칙');
       if (!r || !['collect','race','survive','custom'].includes(r.mode) || !Number.isInteger(r.seconds)) {
         throw new Error('게임 규칙과 정수 제한 시간을 확인하세요.');
       }
-      rules={mode:r.mode,seconds:checkedNumber(r.seconds,5,600,'제한 시간')};
+      globalThis.VibeComponents.modePresetFor(r);
+      rules={mode:r.mode,seconds:checkedNumber(r.seconds,5,600,'제한 시간'),...(Object.hasOwn(r,'presetVersion')?{presetVersion:checkedNumber(r.presetVersion,1,1,'기본 모드 프리셋 버전')}: {})};
     }
     const logic=value.logic!==undefined?globalThis.VibeComponents.logic(value.logic,objects,projectFunctions,context):undefined;
     return {
       ...(logic?{logic}:{}),
       ...(rules ? {rules} : {}), ...(physics ? {physics} : {}), ...(assets.length ? {assets} : {}),
-      version: value.version===12 || logic?.version===7 || logic?.version===8 || logic?.version===9 ? 12 : logic?.version===6 || value.version===10 ? 10 : logic?.version===5 || value.version===9 ? 9 : logic?.version===4 || value.version===8 ? 8 : logic?.version===3 || value.version===7 ? 7 : logic?.version===2 || value.version===6 ? 6 : logic || custom || value.version===5 || objects.some(o=>o.type==='entity'||o.components) ? 5 : objects.some(o=>o.rotation || o.scale3 || o.parentId) || value.version===4 ? 4 : assets.length ? 2 : value.version, name: checkedName(value.name, '장면 이름'), theme: value.theme,
+      version: rules?.presetVersion!==undefined || value.version===13 ? 13 : value.version===12 || logic?.version===7 || logic?.version===8 || logic?.version===9 ? 12 : logic?.version===6 || value.version===10 ? 10 : logic?.version===5 || value.version===9 ? 9 : logic?.version===4 || value.version===8 ? 8 : logic?.version===3 || value.version===7 ? 7 : logic?.version===2 || value.version===6 ? 6 : logic || custom || value.version===5 || objects.some(o=>o.type==='entity'||o.components) ? 5 : objects.some(o=>o.rotation || o.scale3 || o.parentId) || value.version===4 ? 4 : assets.length ? 2 : value.version, name: checkedName(value.name, '장면 이름'), theme: value.theme,
       goal: checkedNumber(value.goal, 0, custom?256:objects.filter(o => globalThis.VibeComponents.objectHasRole(o,'collectible')).length, '수집 목표'),
       speed: checkedNumber(value.speed, 1, 15, '이동 속도'), objects
     };

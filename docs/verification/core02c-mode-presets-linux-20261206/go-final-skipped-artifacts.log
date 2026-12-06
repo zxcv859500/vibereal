@@ -1,0 +1,21 @@
+?   	vibereal.studio/editor	[no test files]
+ok  	vibereal.studio/editor/internal/enginechild	20.126s
+ok  	vibereal.studio/editor/internal/enginehost	9.345s
+ok  	vibereal.studio/editor/internal/enginewire	14.993s
+--- FAIL: TestExecutableProjectOverlay (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestExecutableProjectOverlay718027987: no space left on device
+--- FAIL: TestFinalizeWindowsChecksumPayload (0.00s)
+    --- FAIL: TestFinalizeWindowsChecksumPayload/windows-amd64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestFinalizeWindowsChecksumPayloadwindows-amd641362983100: no space left on device
+    --- FAIL: TestFinalizeWindowsChecksumPayload/windows-arm64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestFinalizeWindowsChecksumPayloadwindows-arm642147702606: no space left on device
+FAIL
+FAIL	vibereal.studio/editor/internal/gamebundle	0.090s
+ok  	vibereal.studio/editor/internal/gameidentity	0.034s
+ok  	vibereal.studio/editor/internal/gamerelease	0.065s
+?   	vibereal.studio/editor/internal/gameuipng	[no test files]
+ok  	vibereal.studio/editor/internal/savegame	0.601s
+ok  	vibereal.studio/editor/internal/studio	114.424s
+?   	vibereal.studio/editor/native/bin	[no test files]
+ok  	vibereal.studio/editor/tools/release_contract	0.005s
+FAIL

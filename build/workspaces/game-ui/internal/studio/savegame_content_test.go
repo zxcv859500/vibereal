@@ -72,6 +72,24 @@ func TestSavegameContentGoldenAndJSONNormalization(t *testing.T) {
 	}
 }
 
+func TestSavegameContentProjectionAcceptsVersionedModeSceneFormat13(t *testing.T) {
+	project := gameUITestProject(t)
+	project.UI = nil
+	scene := sample()
+	scene.Version = 13
+	version := 1
+	scene.Rules = &Rules{Mode: "race", Seconds: 30, PresetVersion: &version}
+	project.Levels[0].Scene = scene
+	raw := contentProjectBytes(t, project)
+	projection, err := savegameContentProjection(raw)
+	if err != nil {
+		t.Fatal("versioned mode scene was rejected by savegame fingerprinting:", err)
+	}
+	if !bytes.Contains(projection, []byte(`"sceneVersion":13`)) {
+		t.Fatalf("fingerprint source schema omitted format13: %s", projection)
+	}
+}
+
 func TestSavegameContentMetadataAndRuntimeBoundary(t *testing.T) {
 	p := gameUITestProject(t)
 	want := contentHashForTest(t, contentProjectBytes(t, p))

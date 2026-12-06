@@ -107,7 +107,7 @@ func savegameContentSourceSchema(raw json.RawMessage) (map[string]any, error) {
 	}
 	levels := make([]map[string]any, len(source.Levels))
 	for i, level := range source.Levels {
-		if !slices.Contains([]int{1, 2, 4, 5, 6, 7, 8, 9, 10, 12}, level.Scene.Version) {
+		if !slices.Contains([]int{1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13}, level.Scene.Version) {
 			return nil, errors.New("콘텐츠 지문의 원본 장면 형식을 확인하세요.")
 		}
 		levels[i] = map[string]any{"levelId": level.ID, "sceneVersion": level.Scene.Version}

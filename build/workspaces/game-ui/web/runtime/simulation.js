@@ -104,7 +104,7 @@
     let actor = scene.objects.find(o => controlled(o)&&active(o.id));
     let props = scene.objects.filter(o => !controlled(o)&&(defaultProps.has(o.type)||o.components?.collider));
     if (!actor&&!lifecycle) throw new Error('플레이어가 필요합니다.');
-    const rule = scene.rules?.mode || 'collect';
+    const modePreset = globalThis.VibeComponents.modePresetFor(scene.rules);
     let triggers = scene.objects.filter(o => ['collectible','hazard','exit'].some(role=>globalThis.VibeComponents.objectHasRole(o,role)));
     if(lifecycle&&source.visit&&(!Array.isArray(source.visit.hidden)||new Set(source.visit.hidden).size!==source.visit.hidden.length))throw new Error('방문 숨김 목록을 확인하세요.');
     const collected = new Set(scene.visit?.hidden || []);
@@ -141,13 +141,15 @@
     let facing = modern ? initialFacing : 0.65, stepTime = 0;
     let player = actor?addPose(actor, facing):null, pos = player?player.p:[0,0,0];
     [pos[0],pos[1],pos[2]] = [arrival.x,arrival.y,arrival.z];
-    if (rule === 'survive') {
+    if (modePreset.hazardMotion === 'pursue') {
       for (const o of triggers) if (globalThis.VibeComponents.objectHasRole(o,'hazard')) addPose(o);
     }
     let timer = scene.rules?.seconds || 60, playTime = 0, visitTime = 0;
     if (Number.isFinite(scene.visit?.remaining)) timer = Math.max(0, Math.min(timer,scene.visit.remaining));
     let mode = 'play', gateHint = false;
-    let message = rule==='custom' ? 'E키로 상호작용하세요.' : rule === 'race' ? '시간 안에 관문에 도착하세요.' : rule === 'survive' ? '시간이 끝날 때까지 가시 덤불을 피하세요.' :
+    let message = modePreset.objective === 'logic' ? 'E키로 상호작용하세요.' :
+      modePreset.objective === 'reachExit' ? '시간 안에 관문에 도착하세요.' :
+      modePreset.objective === 'surviveTimer' ? '시간이 끝날 때까지 가시 덤불을 피하세요.' :
       scene.goal === 0 ? '관문으로 이동하세요.' : '수정을 모아 관문에 도착하세요.';
     let keys = new Set(), lastJump = 0,lastInteract=0, jumpPending = false, paused = false, interactions=0;
     let airSpeed = 0, grounded = arrival.y === 0;
@@ -258,14 +260,14 @@
       for(const o of objects)if(!candidate.isActive(candidate.reference(o.id)))hiddenIDs.add(o.id);
       const camera={controller:controller?candidate.reference(controller.id):null,focus:controller?H.position(matrices.get(controller.id)):cameraFocus.slice()};
       const frame={visitEpoch:'x'.repeat(64),resourceRevision:9007199254740991,
-        playTime:Math.round(visitTime*1e9)/1e9,status:{mode,collected:collectedCount,goal:scene.goal,remaining:['collect','custom'].includes(rule)?null:Math.ceil(timer),message},
+        playTime:Math.round(visitTime*1e9)/1e9,status:{mode,collected:collectedCount,goal:scene.goal,remaining:modePreset.countdown?Math.ceil(timer):null,message},
         registry:registration,camera,hidden:[...hiddenIDs],logic,
         poses:objects.map(o=>{const matrix=matrices.get(o.id),pose=positions.get(o.id);return {id:o.id,p:H.position(matrix),q:pose?pose.q.slice():H.orientation(matrix),matrix:matrix.slice()};})};
       // A portal can follow spawn in this same tick. Reserve both duplicated
       // visit snapshots and worst legal wire identity/sequence spellings.
       frame.status.message='<'.repeat(240);
       frame.portal={levelId:'x'.repeat(64),actorId:'x'.repeat(64)};
-      frame.visit={hidden:[...hidden].filter(id=>objects.some(o=>o.id===id)),remaining:['collect','custom'].includes(rule)?null:timer,logic,lifecycle:{registry:registration,placements:lifecycle.placements(objects),camera,collected:collectedCount}};
+      frame.visit={hidden:[...hidden].filter(id=>objects.some(o=>o.id===id)),remaining:modePreset.countdown?timer:null,logic,lifecycle:{registry:registration,placements:lifecycle.placements(objects),camera,collected:collectedCount}};
       const packet={version:5,type:'frame',seq:9007199254740990,frame};
       // Go's JSON writer escapes HTML and line separators, including RawMessage.
       const json=JSON.stringify(packet).replace(/[<>&\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
@@ -341,7 +343,7 @@
             if(made.rigid)nextRigid.push(made.rigid);
             if(made.attached)nextAttached.push(made.info);
           }
-          if(globalThis.VibeComponents.objectHasRole(object,'hazard')&&rule==='survive'&&!nextPoses.has(record.id))nextPoses.set(record.id,{id:record.id,p:H.position(matrix),q:[0,0,0,1]});
+          if(globalThis.VibeComponents.objectHasRole(object,'hazard')&&modePreset.hazardMotion==='pursue'&&!nextPoses.has(record.id))nextPoses.set(record.id,{id:record.id,p:H.position(matrix),q:[0,0,0,1]});
         }
         const replacedBodies=[];
         for(const ref of preview.activated){
@@ -654,16 +656,16 @@
     function interact(dt){try{return interactStep(dt);}finally{invalidateMatrices();}}
     function interactStep(dt) {
       const current=syncObjects();
-      if(rule==='custom'||!actor){playTime+=dt;return;}
+      if(modePreset.objective==='logic'||!actor){playTime+=dt;return;}
       let atGate = false;
       for (const o of triggers) {
         if(!active(o.id))continue;
         let x = o.x, y = o.y, z = o.z;
-        if (globalThis.VibeComponents.objectHasRole(o,'hazard') && rule === 'survive') {
+        if (globalThis.VibeComponents.objectHasRole(o,'hazard') && modePreset.hazardMotion === 'pursue') {
           const hazard = poses.get(o.id);
           const dx = pos[0] - hazard.p[0], dz = pos[2] - hazard.p[2];
           const distance = Math.hypot(dx, dz);
-          const step = Math.min(distance, dt * Math.min(2, Math.max(0.45, scene.speed * 0.46)));
+          const step = Math.min(distance, dt * Math.min(modePreset.hazardMaxSpeed, Math.max(modePreset.hazardMinSpeed, scene.speed * modePreset.hazardSpeedScale)));
           if (distance > 0.001) { hazard.p[0] += dx / distance * step; hazard.p[2] += dz / distance * step; }
           hazard.q = quaternion(playTime + dt);
           [x, y, z] = hazard.p;
@@ -682,7 +684,7 @@
             distance < hazardSensor.objectRadius * objectScale + hazardSensor.actorRadius * actorScale &&
             altitude < hazardSensor.maxAltitudeObjectScale * objectScale + hazardSensor.maxAltitudeOffset &&
             altitude > hazardSensor.minAltitudeActorScale * actorScale) {
-          if (rule === 'survive') { mode = 'lost'; message = '가시에 닿았습니다. R로 다시 시작하세요.'; return; }
+          if (modePreset.hazardContact === 'lost') { mode = 'lost'; message = '가시에 닿았습니다. R로 다시 시작하세요.'; return; }
           respawn(); atGate = false; message = '가시에 닿아 출발점으로 돌아왔습니다.'; break;
         }
         const collectibleSensor=globalThis.VibeComponents.profileForRole(o,'collectible')?.sensor;
@@ -692,7 +694,7 @@
             altitude > collectibleSensor.minAltitudeActorScale * actorScale) {
           hidden.add(o.id);
           if(lifecycle)collectedCount=Math.min(256,collectedCount+1);
-          if (rule === 'collect') message = (lifecycle?collectedCount:hidden.size) >= scene.goal ? '관문이 열렸습니다.' : '수정을 모았습니다.';
+          if (modePreset.gatePolicy === 'afterGoal') message = (lifecycle?collectedCount:hidden.size) >= scene.goal ? '관문이 열렸습니다.' : '수정을 모았습니다.';
         }
         if (globalThis.VibeComponents.objectHasRole(o,'exit')) {
           if (!insideGate(o,...pos,current.get(o.id))) {
@@ -707,9 +709,9 @@
           }
         }
       }
-      if (atGate && (rule === 'race' || (rule === 'collect' && (lifecycle?collectedCount:hidden.size) >= scene.goal))) {
+      if (atGate && (modePreset.gatePolicy === 'always' || (modePreset.gatePolicy === 'afterGoal' && (lifecycle?collectedCount:hidden.size) >= scene.goal))) {
         mode = 'won'; message = '관문에 도착했습니다!';
-      } else if (rule === 'collect') {
+      } else if (modePreset.gatePolicy === 'afterGoal') {
         if (atGate && !gateHint) message = '수정 ' + (scene.goal - (lifecycle?collectedCount:hidden.size)) + '개를 더 모으세요.';
         gateHint = atGate;
       }
@@ -794,11 +796,11 @@
 
     function advance(elapsed) {
       if (disposed || !started || paused || mode !== 'play' || portal || !Number.isFinite(elapsed) || elapsed <= 0) return;
-      if (rule !== 'collect'&&rule!=='custom') {
+      if (modePreset.countdown) {
         timer = Math.max(0, timer - elapsed);
         if (timer <= 0) {
-          mode = rule === 'survive' ? 'won' : 'lost';
-          message = rule === 'survive' ? '끝까지 살아남았습니다!' : '시간이 끝났습니다. R로 다시 시작하세요.';
+          mode = modePreset.timeoutOutcome;
+          message = modePreset.timeoutOutcome === 'won' ? '끝까지 살아남았습니다!' : '시간이 끝났습니다. R로 다시 시작하세요.';
           behavior?.cancelAll();return;
         }
       }
@@ -822,7 +824,7 @@
       if(!pure&&actor)cameraFocus=focus;
       const camera=lifecycle?{controller:actor?registry.reference(actor.id):null,focus:focus.slice()}:null;
       const runtimeVisit=lifecycle?{registry:registry.snapshot(),placements:lifecycle.placements(authored),camera,collected:collectedCount}:null;
-      const remaining=['collect','custom'].includes(rule)?null:Math.ceil(timer);
+      const remaining=modePreset.countdown?Math.ceil(timer):null;
       return {
         playTime:Math.round(visitTime*1e9)/1e9,
         status:{mode, collected:lifecycle?collectedCount:hidden.size, goal:scene.goal, remaining, message},
@@ -833,7 +835,7 @@
         hidden:Array.from(hiddenIDs),
         ...(lifecycle?{registry:runtimeVisit.registry,camera}:{}),
         ...(logic?{logic}:{}),
-        ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:remaining===null?null:timer,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
+        ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:modePreset.countdown?timer:null,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
       };
     }
     function dispose(){if(disposed)return;behavior?.cancelAll();world?.dispose();disposed=true;ready=false;}
@@ -924,7 +926,7 @@
       const cached=entries(value.sceneCache,['id','position','scale'],'id',true);for(const entry of cached.values()){cpVector(entry.position);cpNumber(entry.scale,Number.MIN_VALUE);}
       const savedBases=entries(value.bases,['id','matrix']);bases=new Map([...savedBases].map(([id,entry])=>[id,cpMatrix(entry.matrix)]));
       const descriptors=new Map();for(const record of current.actors){const descriptor=bodyDescriptor(originalByID.get(record.id),record);if(descriptor)descriptors.set(record.id,descriptor);}
-      const poseIDs=actorIDs.filter(id=>{const d=descriptors.get(id),o=originalByID.get(id);return d&&(d.isController||d.spec.kind==='dynamic')||rule==='survive'&&globalThis.VibeComponents.objectHasRole(o,'hazard');});
+      const poseIDs=actorIDs.filter(id=>{const d=descriptors.get(id),o=originalByID.get(id);return d&&(d.isController||d.spec.kind==='dynamic')||modePreset.hazardMotion==='pursue'&&globalThis.VibeComponents.objectHasRole(o,'hazard');});
       const savedPoses=entries(value.poses,['id','p','q'],'id',false,poseIDs);poses.clear();for(const [id,entry]of savedPoses)poses.set(id,{id,p:cpVector(entry.p),q:cpQuaternion(entry.q)});
       scene.objects=authored.map(o=>{const entry=cached.get(o.id);return {...o,x:entry.position[0],y:entry.position[1],z:entry.position[2],scale:entry.scale};});
       props=scene.objects.filter(o=>!controlled(o)&&(defaultProps.has(o.type)||o.components?.collider));triggers=scene.objects.filter(o=>['collectible','hazard','exit'].some(role=>globalThis.VibeComponents.objectHasRole(o,role)));actor=scene.objects.find(o=>controlled(o)&&active(o.id));
@@ -989,7 +991,7 @@
     const api={input:guard(input),advance:guard(advance),snapshot:guard(snapshot),preview,start:guard(start),isStarted:()=>started,dispatch:guard(dispatch),validateActions,bindUIActions:guard(bindUIActions),executionOrigins,dispose:guard(dispose),captureCheckpoint,checkCheckpointInput,checkpointInputBaseline:()=>({jump:lastJump,interact:lastInteract}),...(lifecycle?{
       spawn:guard(spawn),destroy:guard(destroy),setActive:guard(setActive),generationOrigins,reference:adapter.reference,exists:adapter.exists,isActive:adapter.isActive,resolve:adapter.resolve,
       readProperty:guard(function(property,ref){const record=adapter.resolve(ref);if(!record)throw new Error('속성 대상을 찾을 수 없습니다.');return readProperty(property,record.id);}),
-      visitSnapshot:guard(function(){const frame=snapshot();return {hidden:[...hidden],remaining:['collect','custom'].includes(rule)?null:timer,...(frame.logic?{logic:frame.logic}:{}),lifecycle:{registry:frame.registry,placements:lifecycle.placements(authored),camera:frame.camera,collected:collectedCount}};})
+      visitSnapshot:guard(function(){const frame=snapshot();return {hidden:[...hidden],remaining:modePreset.countdown?timer:null,...(frame.logic?{logic:frame.logic}:{}),lifecycle:{registry:frame.registry,placements:lifecycle.placements(authored),camera:frame.camera,collected:collectedCount}};})
     }:{})};
     checkpointWorlds.set(api,{live:()=>!disposed,private:()=>privateReady,activate:()=>{if(disposed||!privateReady)cpFail('활성화할 비공개 세계가 없습니다.');privateReady=false;},dispose});
     return api;

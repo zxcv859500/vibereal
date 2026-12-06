@@ -70,6 +70,10 @@ func determinant3(m matrix4) float64 {
 }
 
 func (s *Scene) promoteVersion() {
+	if s.Version >= 1 && s.Version < 13 && s.Rules != nil && s.Rules.PresetVersion != nil {
+		s.Version = 13
+		return
+	}
 	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9) {
 		s.Version = 12
 		return

@@ -37,8 +37,8 @@ CORE-02의 일반 엔티티는 `render`·`collider`·`trigger`·`controller` 내
 | --- | --- | --- |
 | CORE-02A | 내장 actor preset | `player`, `crystal`, `tree`, `rock`, `gate`, `platform`, `hazard`, `lamp` 각각의 기본 표시·물리·감지·조작 값을 bounded profile로 정의한다. Go·JavaScript·AI·네이티브 작성 catalog가 같은 profile을 사용한다. 옛 JSON은 기존 의미로 읽고, 명시적 변환만 ID·변환·물리값·포탈 연결을 보존하며 `entity`+components로 만든다. |
 | CORE-02B | actor 의미 component | project format 17의 닫힌 `gameplay.role` enum을 generic entity에 저장하고 scene/mode/portal/savegame/prefab/AI 경로가 Go와 JS의 같은 역할 helper를 사용한다. 네이티브 편집기는 17에서만 이 컴포넌트를 노출한다. 기존 actor type은 저장 형식 그대로 읽고 같은 role adapter로 기존 동작을 재현한다. |
-| CORE-02C | 세 built-in mode | `collect`·`race`·`survive`를 공통 rules/behavior 실행 경로가 소비하는 versioned preset으로 정의한다. 점수·시간·문 열림·승패·hazard 이동의 기존 동작을 골든 시나리오에서 대조하고 `custom` 장면과 같은 엔진 경계를 사용한다. |
-| CORE-02D | 제작·마이그레이션 | 사용자에게 preset 구성과 generic component 편집을 노출하고 AI schema, prefab, savegame, project fingerprint, Mac/Windows authoring 경로를 연결한다. 새 필드의 strict validation·한도·format migration을 확정한 뒤에만 저장 형식 버전을 올린다. |
+| CORE-02C | 세 built-in mode | `collect`·`race`·`survive`의 기존 의미를 Go/JS 공용 preset v1로 고정한다. 새 저장은 `rules.presetVersion:1`과 scene format 13을 사용하고, 이 속성이 없는 legacy mode는 v1 alias로 읽는다. `custom`에는 preset version을 허용하지 않는다. |
+| CORE-02D | 제작·플랫폼 인수 | goal/time 편집과 내장 mode 선택을 포함한 작성 흐름, AI/native catalog, prefab·savegame·fingerprint 호환을 확인한다. 실제 Mac/Windows authoring build·GUI/GPU 인수는 각 OS에서 수행한다. 다음 preset version을 추가할 때 strict validation·한도·migration을 함께 정한다. |
 
 ### 현재 CORE-02A 구현 진척
 
@@ -46,13 +46,21 @@ CORE-02A의 Linux 구현은 여덟 내장 actor 각각에 render shape, 실제 c
 
 선택한 legacy actor는 명시적 `convertActor` 명령으로 개별 변환한다. host transaction은 ID·이름·좌표·회전·크기·부모·색·모델·에셋·포탈을 유지하고 강체값은 `collider`, controller·수집·위험·출구 의미는 해당 built-in component로 옮긴 뒤 project format 17로 저장한다. undo/redo를 지원하며 prefab instance member는 연결 해제 뒤 변환하도록 거절한다. Go normal/race 표적 검사, `go vet`, Node 523/523과 legacy/generic runtime parity가 통과했다. [최신 CORE-02A 검증·해시·한계](verification/core02a-full-profile-conversion-linux-20261206/summary.json).
 
-이 Linux 검증은 AppKit/Win32 native build, 메뉴 실제 조작, GPU 및 packaged app 수용을 완료 처리하지 않는다. 이 환경에 Xcode/AppKit과 Windows GUI toolchain이 없으므로 실제 macOS/Windows build·GUI/GPU 인수가 남아 있다. versioned `collect`·`race`·`survive` mode preset과 제품 내 preset 편집·마이그레이션 흐름은 CORE-02C/D 후속이다.
+이 Linux 검증은 AppKit/Win32 native build, 메뉴 실제 조작, GPU 및 packaged app 수용을 완료 처리하지 않는다. 이 환경에 Xcode/AppKit과 Windows GUI toolchain이 없으므로 실제 macOS/Windows build·GUI/GPU 인수가 남아 있다. CORE-02C는 세 built-in mode의 v1 정책을 고정하고 legacy와 versioned 저장의 parity를 검사했다. 제품 내 goal/time 편집, v1 선택, AI/native catalog 연결은 source 수준으로 이어져 있으며 preset 정책 편집과 OS별 실제 조작은 CORE-02D 인수에 남는다.
 
 ### CORE-02B gameplay role adapter 진척
 
 `components.gameplay.role`은 `collectible`, `hazard`, `exit`만 받으며 프로젝트 형식 17에 저장한다. Go와 JavaScript validation·mode 목표/출구 계산·시뮬레이션·체크포인트·교차 레벨 및 prefab portal 검증·브라우저 편집/자연어 명령에서 generic entity 역할을 처리한다. Go project promotion은 역할 데이터가 있으면 format 17과 빈 `componentTypes` 배열을 만든다. AI와 Mac/Windows native forms는 shared component catalog를 사용하고, native forms는 format 17에서만 역할 편집을 보여 준다. legacy actor ID와 JSON은 바꾸지 않았다. Linux에서 Node 521/521, Go 표적 normal/race, `go vet`가 통과했다. [CORE-02B 증거](verification/core02b-gameplay-roles-linux-20261206/summary.json).
 
-CORE-02B는 기존 `collect`·`race`·`survive`의 내장 동작을 generic 역할에도 연결한 단계다. 새로운 사용자 정의 이벤트나 행동 권한은 추가하지 않았다. CORE-02C의 versioned mode preset, CORE-02D의 제작 흐름, Xcode/AppKit·Win32 빌드와 GUI/GPU 인수는 남아 있다.
+CORE-02B는 기존 `collect`·`race`·`survive`의 내장 동작을 generic 역할에도 연결한 단계다. 새로운 사용자 정의 이벤트나 행동 권한은 추가하지 않았다. CORE-02C는 preset version 1을 추가했으며 CORE-02D 제작 인수와 Xcode/AppKit·Win32 빌드, GUI/GPU 인수는 남아 있다.
+
+### CORE-02C versioned mode preset 진척
+
+`rules.presetVersion`은 built-in `collect`, `race`, `survive`에만 허용하며 현재 저장 가능한 값은 1이다. 새 mode 선택은 이를 명시하고 장면 형식 13으로 승격한다. 기존 규칙은 필드를 추가하지 않은 채 v1 의미를 따른다. `custom`은 `presetVersion`을 가질 수 없으며 알 수 없는 버전은 Go와 JavaScript strict validation에서 거절한다. Go preset table과 JavaScript runtime/catalog를 구조 비교하고 같은 표를 AI/native authoring catalog에 제공한다.
+
+collect v1은 카운트다운이 없고 목표 수집 뒤 출구가 승리시킨다. race v1은 카운트다운이 있고 출구 도착은 승리, 시간 종료는 패배다. survive v1은 카운트다운이 있고 위험물이 장면 속도의 0.46배(0.45~2.0 clamp)로 추적하며 접촉 시 패배, 시간 종료 시 승리한다. survive의 일반 출구는 자동 승리를 만들지 않지만 연결된 portal은 레벨 이동 경로로 동작한다. 해당 정책은 브라우저 runtime과 timer/portal 표시가 사용한다. format 13은 장면 형식 변경이며 프로젝트 본문 형식 17에 새로운 필드를 추가하지 않는다. savegame content fingerprint는 scene version 13을 허용한다.
+
+Linux에서 legacy↔v1 골든 parity와 format13 savegame projection을 검사한다. [CORE-02C 검증 요약](verification/core02c-mode-presets-linux-20261206/summary.json)은 전체 Node/Go/vet/race 실행, 현재 native template에 필요한 리소스가 빠져 생긴 artifact-bound test 제한, 실제 플랫폼 인수 범위를 기록한다. 새 Mac/Windows 템플릿 리소스 재생성과 실제 AppKit/Win32 build·GUI/GPU 인수는 해당 OS에서 해야 한다.
 
 각 단계에서 이전 프로젝트의 open/save 왕복과 현재 내보내기 제한을 회귀한다. 프로필이나 component 값을 단순히 새 필드에 복사한 결과는 동작 일반화로 보지 않는다. AppKit/Win32 실제 GUI와 GPU/package 인수는 Linux 검증과 별도로 처리한다.
 

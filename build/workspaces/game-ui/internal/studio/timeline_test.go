@@ -178,6 +178,14 @@ func TestTimelineGoAndRuntimeCapabilityContract(t *testing.T) {
 	if err := json.Unmarshal([]byte(profileJSON.String()), &runtimeProfiles); err != nil || !reflect.DeepEqual(runtimeProfiles, actorProfiles) {
 		t.Fatalf("Go/runtime actor profile mismatch: Go=%+v JS=%+v err=%v", actorProfiles, runtimeProfiles, err)
 	}
+	modePresetJSON, err := vm.RunString("JSON.stringify(VibeComponents.builtinModePresets)")
+	if err != nil {
+		t.Fatal("runtime mode presets:", err)
+	}
+	var runtimeModePresets []BuiltinModePreset
+	if err := json.Unmarshal([]byte(modePresetJSON.String()), &runtimeModePresets); err != nil || !reflect.DeepEqual(runtimeModePresets, builtinModePresets) {
+		t.Fatalf("Go/runtime mode preset mismatch: Go=%+v JS=%+v err=%v", builtinModePresets, runtimeModePresets, err)
+	}
 	for _, kind := range objectTypes {
 		for _, body := range []string{"absent", "static", "dynamic"} {
 			for _, collider := range []string{"absent", "static", "dynamic"} {

@@ -1,0 +1,130 @@
+{
+  "milestone": "CORE-02C versioned built-in mode presets",
+  "date_utc": "2026-12-06",
+  "checkout": {
+    "tested_base_head": "f12775bbb3601dccf68e4f4359a3d20961b8847c",
+    "branch": "codex/linux-p0-p1-progress",
+    "tested_tree": "The source hashes below identify the implementation snapshot recorded by this verification evidence."
+  },
+  "environment": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "go_cache": "/dev/shm/vibereal-go-cache",
+    "go_tmpdir": "/dev/shm/vibereal-core02c-tmp"
+  },
+  "scope": "Built-in collect/race/survive v1 policy table shared by Go validation, JS format/runtime, engine timer/portal affordances and authoring catalogs; explicit preset writes promote scene format 13; legacy versionless modes retain v1 wire semantics; savegame content fingerprint accepts scene format 13.",
+  "source_sha256": {
+    "build/workspaces/game-ui/internal/enginewire/game_ui_job_test.go": "522c0f468c27681498d1939e16a427fc4756927b0afae8cd54285ff4968cf184",
+    "build/workspaces/game-ui/internal/enginewire/game_ui_runtime_test.go": "00c8ed80a800fea0ddf4df820f51b829f15981a9787c50e5744cd1169af9eeb0",
+    "build/workspaces/game-ui/internal/enginewire/lifecycle_test.go": "006a8a689c098b5e36094d199043c9d8539a470da240d42f93bd4bb2eb637f59",
+    "build/workspaces/game-ui/internal/enginewire/protocol.go": "a0479c1779d3f743f95b6df2318e2f1d3bb22754998594b43872ddde1236ed1d",
+    "build/workspaces/game-ui/internal/studio/ai.go": "4302bb41a1b7bb1c1914909c52536a780ce8eaafb7c12eece516acee576bf148",
+    "build/workspaces/game-ui/internal/studio/authoring_lifecycle_test.go": "151a7eaccec2348036d701753e7fc3a236789de984f74ef846334948b1e34663",
+    "build/workspaces/game-ui/internal/studio/behavior.go": "8a06330bcd5a42ead6d64b6262c6c587706abe6a3445d13abdd7acb69f241860",
+    "build/workspaces/game-ui/internal/studio/behavior_catalog.go": "e3f07377b219cf7e49f581d595547a55709085890c589990bf712c5809da160c",
+    "build/workspaces/game-ui/internal/studio/desktop_edits.go": "130fbcf5ed4b0d8bbd8bba7208362f61fc512928093b934d863b75d5f078095f",
+    "build/workspaces/game-ui/internal/studio/mode_presets.go": "0dd83ff497c0f8a6a025647aeb4032f76c67aff0f6f51f473ec41c59cba20fed",
+    "build/workspaces/game-ui/internal/studio/mode_presets_test.go": "5a176b2fd18aba050d0435862cf973a726646883a64ad5729fc143837e60b007",
+    "build/workspaces/game-ui/internal/studio/public_lifecycle.go": "86cab97287b58ab5903913996626c56cbee66bbd3a8e76fcae1f27573ea10050",
+    "build/workspaces/game-ui/internal/studio/savegame_content.go": "579f340a3fe04eb63e1fd770edf6117fc3f019748726c46450de59d1623401b0",
+    "build/workspaces/game-ui/internal/studio/savegame_content_test.go": "b9a8d597906f8fa022c86bfc6f9d153ae4771266d4747a16e9d5d9b06d0d1126",
+    "build/workspaces/game-ui/internal/studio/scene.go": "4fa61c4429e3fd186bff1b19d3ac91ecb55bcdc99a0f1cf54ea864832fe3ee9a",
+    "build/workspaces/game-ui/internal/studio/studio_test.go": "061d6aedcae4755662bc082db63db1edb2bd154807df2fae2684ae79a212aeee",
+    "build/workspaces/game-ui/internal/studio/timeline_test.go": "7a6e6506710b9a75632c90317a0079d97bb919c076de5dc72eb6ea83e671d0ea",
+    "build/workspaces/game-ui/internal/studio/transforms.go": "62a202bfd42c962128b9beda4498d04a57bde1e16e270eb0f27c35bd2d3349c1",
+    "build/workspaces/game-ui/tests/authoring_lifecycle_format.test.cjs": "13a725b8425568582c3e7e4a6d410753f92ee8c96b31b3c50ecf0e9dcbdfe5ae",
+    "build/workspaces/game-ui/tests/commands.test.cjs": "92007b87b87d807d9ce1ec1051c3015244912285a846141bc7f5bd99c0bb72a5",
+    "build/workspaces/game-ui/tests/mode-presets.test.cjs": "7845c1424776251788704ec699656e9cb413d2c03acf8e5a5d8e31408c5bcd18",
+    "build/workspaces/game-ui/web/commands.js": "2beeff64bbff1050a67fd58aaedbaadc39b1bfee1f20b1e75d160b8f17a4444c",
+    "build/workspaces/game-ui/web/editor.js": "65962156e0b08d9e7fda58ced4303dab5a99f15313e83181d44c10aca030143a",
+    "build/workspaces/game-ui/web/engine.js": "4f18dead98203d3f62e12e93c313d91bb5a2b038304b98e666a84720caa66588",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "dc5eb810d3f3d23ea9eabd5484a508ea8ecf398a4e99ea41567e2bedf40a656b",
+    "build/workspaces/game-ui/web/scene/components.js": "1bdde9b37451adce1dca983f6c6998793630987d45c01bed9b8f768766baa791",
+    "build/workspaces/game-ui/web/scene/format.js": "08bf23d26fb5339c539ee514e63943d45f06840da0dff7f8f63b51e37bb595c4"
+  },
+  "source_tree_sha256": "1e128d2c61fab57a8066e15887c615b08eb320e76ef53ecfb7054cf5551a5f45",
+  "progress_docs_sha256": {
+    "docs/REMAINING-WORK.ko.md": "d84da41ac1789b01ff98fd5f3d0e3d0384248fc2c96ffa229a99de9878aeabc7",
+    "docs/ROADMAP.ko.md": "92ded20cf615501b774bca14abfb57e9919372a0f0fa53a74c3dc55766129478"
+  },
+  "verification": [
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go test ./internal/studio -count=1 -run '^(TestBuiltinModePresetCatalogPinsLegacySemantics|TestModePresetVersionPromotesAndRoundTripsSceneFormat13|TestModePresetVersionValidationRejectsUnknownAndCustomVersions|TestTimelineGoAndRuntimeCapabilityContract|TestAuthoringLifecycleStateCatalogAndUsage|TestSavegameContentProjectionAcceptsVersionedModeSceneFormat13)$'",
+      "result": "PASS; 0.045s",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-core02c-tmp GOCACHE=/dev/shm/vibereal-go-cache GOWORK=off GOENV=off GOTOOLCHAIN=local go test ./... -count=1 -skip 'TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource'",
+      "result": "PASS; all Go packages passed; internal/studio 114.295s",
+      "log": "go-final-skipped-artifacts-tmpfs.log"
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go test -race ./internal/studio -run '^(TestBuiltinModePresetCatalogPinsLegacySemantics|TestModePresetVersionPromotesAndRoundTripsSceneFormat13|TestModePresetVersionValidationRejectsUnknownAndCustomVersions|TestSavegameContentProjectionAcceptsVersionedModeSceneFormat13|TestTimelineGoAndRuntimeCapabilityContract)$' -count=1",
+      "result": "PASS; internal/studio 1.212s",
+      "log": "go-race.log"
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go vet ./internal/studio ./internal/enginewire",
+      "result": "PASS",
+      "log": null
+    },
+    {
+      "command": "npm test",
+      "result": "PASS; 527/527, 0 failed/skipped, 9.796s",
+      "log": "node-final.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": null
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local go test ./... -count=1",
+      "result": "FAIL only in three native-template-bound groups: macOS template lacks required files and Windows templates lack the engine-version resource",
+      "log": "go-normal.log"
+    },
+    {
+      "command": "go test ./... -count=1 -skip the three native-template-bound groups with default overlay /tmp",
+      "result": "FAIL because overlay storage was full and two gamebundle TempDir calls could not allocate; the same suite passed after moving Go temp/cache to tmpfs",
+      "log": "go-final-skipped-artifacts.log"
+    }
+  ],
+  "native_template_bound_test_groups": [
+    "TestNativeExportCLIRealExporterAllTargets",
+    "TestNativeReleaseAllTargetsSettingsAndPayload",
+    "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+  ],
+  "review": {
+    "code": "self-review followed scene decode/validation, serialization/promotion, AI/native/web edits, runtime/engine, savegame fingerprint, and legacy compatibility; one missing format13 savegame allowlist was found and fixed. No independent reviewer was available.",
+    "planning": "goal/time/mode selection and custom-mode boundary reviewed against contract and route coverage; dedicated preset-policy authoring UI and actual native OS acceptance remain."
+  },
+  "limits": [
+    "The full unfiltered Go suite cannot pass against the current checked-in macOS/Windows native runtime templates: the Mac bundle is missing required files and Windows PE templates are missing the engine version resource. Rebuild current templates on their supported platforms before rerunning those three groups.",
+    "No Xcode/AppKit build or actual macOS GUI/GPU/device acceptance was performed.",
+    "No Win32 build or actual Windows GUI/GPU/device acceptance was performed.",
+    "No live AI provider generation was performed because provider credentials are not available in this Linux task.",
+    "GitHub Actions was not used; the PR head will retain [skip ci] to conserve the Actions quota."
+  ],
+  "next": "CORE-02D authoring/preset UX and platform acceptance; continue the remaining P0/P1 dependency list after that milestone.",
+  "attempt_history": [
+    {
+      "result": "Unfiltered full Go run. Blocked only by current native templates: required macOS bundle files and Windows engine-version resources are absent.",
+      "log": "go-normal.log"
+    },
+    {
+      "result": "Filtered full Go run passed on the prior source snapshot before the final savegame format13 check was added; superseded by the final run.",
+      "log": "go-skipped-artifacts.log"
+    },
+    {
+      "result": "Final-source filtered suite initially hit the workspace overlay /tmp space limit; rerun used the shared tmpfs cache and TMPDIR.",
+      "log": "go-final-skipped-artifacts.log"
+    },
+    {
+      "result": "Node 527/527 on the prior snapshot before the runtime intro-message policy cleanup; superseded by final Node run.",
+      "log": "node.log"
+    }
+  ]
+}

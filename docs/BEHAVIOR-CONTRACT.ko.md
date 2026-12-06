@@ -42,6 +42,16 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 
 Scene에 `logic:{version:1,variables:[],rules:[]}`를 추가한다. 사용하면 장면·프로젝트는 형식 5다. 변수·규칙은 각각 최대 128개이며 프로젝트 전체의 고유 게임 변수도 최대 128개다. 범용 게임은 `rules:{mode:"custom",seconds:60}`을 사용하고 출구·수정 개수 제약과 기존 자동 승패를 적용하지 않는다. custom의 goal은 0~256이며 기본 승패에는 쓰지 않는다. custom은 기존 수정 수집·가시 반응·gate.portal 이동도 실행하지 않으므로 필요한 상호작용과 이동을 행동으로 지정한다. 기존 collect/race/survive를 유지하면서 추가 행동을 사용하는 것도 허용한다.
 
+### Versioned 내장 모드
+
+장면 형식 13은 `rules.presetVersion`을 지원한다. 새 `collect`·`race`·`survive` 선택은 `presetVersion:1`을 저장하고, 기존 파일처럼 이 속성이 없으면 v1과 같은 의미로 읽는다. 현재 값은 1만 허용하며 `null`, 0, 미래 버전은 거절한다. `custom`은 이 속성을 사용할 수 없다. explicit preset을 쓰는 장면은 형식 13으로 승격하고 legacy 장면의 wire JSON은 바꾸지 않는다.
+
+- `collect` v1: 카운트다운 없음. 목표 수를 모은 뒤 출구에 도착하면 승리한다. hazard 접촉은 시작 위치로 돌려보낸다.
+- `race` v1: 제한 시간 카운트다운. 출구 도착은 승리, 시간 종료는 패배다. hazard 접촉은 시작 위치로 돌려보낸다.
+- `survive` v1: 제한 시간 카운트다운. hazard는 장면 속도의 0.46배로 추적하고 속도는 0.45~2.0으로 제한한다. 접촉은 패배, 시간 종료는 승리다. 출구만으로 자동 승리하지 않지만 연결된 portal은 레벨 이동을 수행한다.
+
+Go validation, JavaScript scene/runtime validation, AI/native authoring catalog가 같은 정책 표를 사용한다. scene format 13을 사용하는 프로젝트는 scene version이 들어간 savegame content fingerprint를 만든다. format13 저장·복원과 새 플랫폼 템플릿은 별도 인수 근거를 요구한다.
+
 변수는 `{id,name,scope,type,initial,owner?,options?}`다. scope는 game/level/entity, type은 boolean/number/string이다. entity 범위에만 owner(해당 레벨의 액터 ID)가 필요하다. number는 −1e6~1e6, string은 160자 이하다. options는 string에만 선택적으로 쓰며 1~32개의 고유 문자열과 initial을 포함한다. 제한된 문자열 상태와 조건·set 행동으로 상태 전환을 표현한다. 같은 게임 변수 ID는 모든 레벨에서 type·initial·options가 같아야 한다.
 
 변수 참조는 `game:id`, `level:id`, `entity:owner:id`다. 게임 변수는 레벨 전환에 유지하고, 레벨·엔티티 변수는 레벨 재방문까지 유지한다. 게임 전체 재시작은 초기값으로 되돌린다. 앱 종료 후 세이브는 PROJECT-04의 별도 범위다.

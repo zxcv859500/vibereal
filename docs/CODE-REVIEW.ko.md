@@ -1,5 +1,11 @@
 # 코드 리뷰 기록
 
+## CORE-02C versioned mode preset · 2026년 12월 6일
+
+변경 경로를 Go scene `Rules` validation/promotion/portable serialization, AI와 native mode-edit transaction, shared AI/native catalog, JavaScript scene-format/runtime/editor/command path, engine timer/portal 표시, project savegame content fingerprint까지 따라갔다. `presetVersion`은 built-in mode에서만 strict하게 허용하고, 누락은 legacy wire shape를 유지한 채 v1로 해석하며 explicit v1은 scene format13으로 승격한다. Go와 JS의 preset catalog를 구조 비교하고 collect/race/survive의 legacy↔v1 golden run을 snapshot마다 비교한다.
+
+검토 중 savegame content projection의 scene-version allowlist가 13을 거부하는 누락을 찾았다. 13 허용과 regression을 추가했고 targeted test가 통과했다. 무제외 Go full run은 현재 Mac bundle 필수 파일과 Windows engine-version resource가 누락된 native export 3개 그룹에서만 실패했다. overlay `/tmp`가 가득 찬 상태의 첫 필터 실행은 gamebundle 임시 폴더 생성도 실패했으나, 같은 필터를 `TMPDIR=/dev/shm/vibereal-core02c-tmp`와 공용 Go cache로 재실행해 모든 Go 패키지가 통과했다(Studio 114.295초). targeted race, Go vet, Node 527/527도 통과했다. 명령·로그·해시는 [verification summary](verification/core02c-mode-presets-linux-20261206/summary.json)에 기록한다. self-review; 독립 코드 리뷰는 없다.
+
 ## CORE-02B gameplay role component · 2026년 12월 6일
 
 `Components` strict decode에 nullable 검사를 포함한 `gameplay`를 더하고 role을 `collectible`·`hazard`·`exit`로 제한했다. Generic portal은 출구 역할에만 허용하고 project promotion/validation이 역할 데이터의 형식 17 요구를 강제한다. Go/JS scene·project·prefab·portal·savegame checkpoint·runtime·editor semantic reads를 `hasRole/objectHasRole`로 통일했다. Native Mac/Windows component forms는 shared descriptor를 사용하며 project format 17 전에는 역할 선택을 숨긴다. Offline command의 역할 단어가 object-type targeting과 충돌하던 경우도 분리했다. Go role/project/prefab 테스트 normal/race, `go vet`, Node 521/521, `git diff --check`가 통과했다. Linux는 AppKit/Win32 build와 GUI/GPU 수용을 증명하지 않는다. [소스 해시·검증·제한](verification/core02b-gameplay-roles-linux-20261206/summary.json). 작성자 self-review이며 독립 검토는 없다.

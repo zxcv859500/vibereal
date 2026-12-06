@@ -18,7 +18,7 @@ import (
 const (
 	Version                  = 9
 	ProjectVersion           = 13
-	SceneVersion             = 12
+	SceneVersion             = 13
 	RuntimeUIVersion         = 1
 	MeshVersion              = 2
 	MaxSceneBytes            = 3 << 20

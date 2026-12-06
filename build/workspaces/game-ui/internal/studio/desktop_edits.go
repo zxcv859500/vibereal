@@ -138,7 +138,10 @@ func (d *desktop) editObject(op desktopInput) error {
 			if op.Seconds != nil {
 				seconds = *op.Seconds
 			}
-			s.Rules = &Rules{Mode: op.Mode, Seconds: seconds}
+			s.Rules = rulesForMode(op.Mode, seconds)
+			if s.Rules.PresetVersion != nil && s.Version < 13 {
+				s.Version = 13
+			}
 		}
 		if op.Gravity != nil {
 			s.Physics = &Physics{*op.Gravity}

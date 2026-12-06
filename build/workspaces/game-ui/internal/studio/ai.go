@@ -216,17 +216,26 @@ func applyPatchAuthoring(s Scene, p Patch, library []LogicFunction, authoring *A
 		s.Physics = &Physics{*p.Gravity}
 	}
 	if p.Mode != nil || p.Seconds != nil {
-		rules := Rules{Mode: "collect", Seconds: 60}
+		rules := *rulesForMode("collect", 60)
 		if s.Rules != nil {
 			rules = *s.Rules
 		}
 		if p.Mode != nil {
 			rules.Mode = *p.Mode
+			version := currentModePresetVersion(*p.Mode)
+			if version == 0 {
+				rules.PresetVersion = nil
+			} else {
+				rules.PresetVersion = &version
+			}
 		}
 		if p.Seconds != nil {
 			rules.Seconds = *p.Seconds
 		}
 		s.Rules = &rules
+		if rules.PresetVersion != nil && s.Version < 13 {
+			s.Version = 13
+		}
 	}
 	if p.Name != nil {
 		s.Name = *p.Name

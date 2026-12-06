@@ -14,8 +14,9 @@ import (
 )
 
 type Rules struct {
-	Mode    string `json:"mode"`
-	Seconds int    `json:"seconds"`
+	Mode          string `json:"mode"`
+	Seconds       int    `json:"seconds"`
+	PresetVersion *int   `json:"presetVersion,omitempty"`
 }
 
 type Physics struct {
@@ -128,14 +129,36 @@ func (s Scene) validate(projectFunctions ...[]LogicFunction) error {
 }
 
 func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFunction) error {
-	if (s.Version != 1 && s.Version != 2 && s.Version != 4 && s.Version != 5 && s.Version != 6 && s.Version != 7 && s.Version != 8 && s.Version != 9 && s.Version != 10 && s.Version != 12) || !validName(s.Name) {
+	if (s.Version != 1 && s.Version != 2 && s.Version != 4 && s.Version != 5 && s.Version != 6 && s.Version != 7 && s.Version != 8 && s.Version != 9 && s.Version != 10 && s.Version != 12 && s.Version != 13) || !validName(s.Name) {
 		return errors.New("프로젝트 형식 또는 장면 이름을 확인하세요.")
 	}
 	if s.Physics != nil && !within(s.Physics.Gravity, 0, 30) {
 		return errors.New("중력은 0~30 사이여야 합니다.")
 	}
-	if r := s.Rules; r != nil && ((r.Mode != "collect" && r.Mode != "race" && r.Mode != "survive" && r.Mode != "custom") || r.Seconds < 5 || r.Seconds > 600) {
-		return errors.New("게임 모드나 제한 시간(5~600초)을 확인하세요.")
+	if r := s.Rules; r != nil {
+		if (r.Mode != "collect" && r.Mode != "race" && r.Mode != "survive" && r.Mode != "custom") || r.Seconds < 5 || r.Seconds > 600 {
+			return errors.New("게임 모드나 제한 시간(5~600초)을 확인하세요.")
+		}
+		if r.PresetVersion != nil {
+			if r.Mode == "custom" || *r.PresetVersion < 1 {
+				return errors.New("사용자 모드에는 기본 모드 프리셋 버전을 지정할 수 없습니다.")
+			}
+			if _, ok := modePresetFor(r.Mode, *r.PresetVersion); !ok {
+				return errors.New("지원하지 않는 기본 모드 프리셋 버전입니다.")
+			}
+		}
+		if r.Mode != "custom" {
+			version := 0
+			if r.PresetVersion != nil {
+				version = *r.PresetVersion
+			}
+			if _, ok := modePresetFor(r.Mode, version); !ok {
+				return errors.New("지원하지 않는 기본 모드 프리셋 버전입니다.")
+			}
+		}
+		if r.PresetVersion != nil && s.Version < 13 {
+			return errors.New("버전이 지정된 기본 모드 프리셋에는 장면 형식 13이 필요합니다.")
+		}
 	}
 	if s.Theme != "grove" && s.Theme != "dusk" && s.Theme != "frost" {
 		return errors.New("지원하지 않는 테마입니다.")
@@ -315,6 +338,13 @@ func (m *Mesh) UnmarshalJSON(data []byte) error {
 
 func (r *Rules) UnmarshalJSON(data []byte) error {
 	type wire Rules
+	fields, err := objectFields(data)
+	if err != nil {
+		return err
+	}
+	if value, ok := fields["presetVersion"]; ok && bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+		return errors.New("기본 모드 프리셋 버전은 null일 수 없습니다. 레거시 규칙은 속성을 생략하세요.")
+	}
 	return decodeRequired(data, (*wire)(r), "mode", "seconds")
 }
 func (p *Physics) UnmarshalJSON(data []byte) error {

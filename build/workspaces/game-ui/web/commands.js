@@ -394,6 +394,7 @@
 
   function changeRules(scene, text, mode, summary) {
     const rules = { mode: 'collect', seconds: 60, ...scene.rules };
+    if (!scene.rules) rules.presetVersion = 1;
     const minutes = text.match(/(-?\d+(?:\.\d+)?)\s*(?:분|minutes?\b|mins?\b)/i);
     const seconds = text.match(/(-?\d+(?:\.\d+)?)\s*(?:초|seconds?\b|secs?\b)/i);
     const bare = timeWords.test(text) && !(minutes || seconds) ? text.match(new RegExp(numberToken)) : null;
@@ -402,6 +403,8 @@
     } else if (!mode) error('제한 시간을 초 단위로 입력해 주세요. 예: 제한 시간을 45초로 바꿔 줘.');
     if (mode) {
       rules.mode = mode.id;
+      if (mode.id === 'custom') delete rules.presetVersion;
+      else rules.presetVersion = 1;
       summary.push(mode.label + ' 모드 적용');
       if (mode.id === 'survive' && !scene.objects.some(object => objectHasRole(object,'hazard'))) {
         const gate = scene.objects.find(object => objectHasRole(object,'exit'));

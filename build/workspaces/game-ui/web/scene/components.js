@@ -29,6 +29,25 @@
     const direct=actorProfile(object.type);
     return direct?.role===role?direct:object.components?.gameplay?.role===role?actorProfileForRole(role):null;
   };
+  const builtinModePresets=Object.freeze([
+    Object.freeze({mode:'collect',version:1,objective:'collectThenExit',countdown:false,gatePolicy:'afterGoal',hazardMotion:'static',hazardContact:'respawn',timeoutOutcome:'none',hazardSpeedScale:0,hazardMinSpeed:0,hazardMaxSpeed:0}),
+    Object.freeze({mode:'race',version:1,objective:'reachExit',countdown:true,gatePolicy:'always',hazardMotion:'static',hazardContact:'respawn',timeoutOutcome:'lost',hazardSpeedScale:0,hazardMinSpeed:0,hazardMaxSpeed:0}),
+    Object.freeze({mode:'survive',version:1,objective:'surviveTimer',countdown:true,gatePolicy:'editOnly',hazardMotion:'pursue',hazardContact:'lost',timeoutOutcome:'won',hazardSpeedScale:.46,hazardMinSpeed:.45,hazardMaxSpeed:2}),
+  ]);
+  const builtinModePresetsByKey=new Map(builtinModePresets.map(preset=>[preset.mode+':'+preset.version,preset]));
+  const customModePreset=Object.freeze({mode:'custom',version:null,objective:'logic',countdown:false,gatePolicy:'logic',hazardMotion:'none',hazardContact:'none',timeoutOutcome:'none',hazardSpeedScale:0,hazardMinSpeed:0,hazardMaxSpeed:0});
+  function modePresetFor(rules){
+    const mode=rules?.mode||'collect';
+    if(mode==='custom'){
+      if(rules&&Object.hasOwn(rules,'presetVersion'))throw new Error('사용자 모드에는 기본 모드 프리셋 버전을 지정할 수 없습니다.');
+      return customModePreset;
+    }
+    const version=rules?.presetVersion===undefined?1:rules.presetVersion;
+    if(!Number.isInteger(version)||version<1)throw new Error('기본 모드 프리셋 버전을 확인하세요.');
+    const preset=builtinModePresetsByKey.get(mode+':'+version);
+    if(!preset)throw new Error('지원하지 않는 기본 모드 프리셋 버전입니다.');
+    return preset;
+  }
   function keys(value,allowed,required=allowed,label='속성') {
     if(!value || typeof value!=='object' || Array.isArray(value))throw new Error(label+'은 객체여야 합니다.');
     for(const key of Object.keys(value))if(!allowed.split(' ').includes(key))throw new Error(label+'의 알 수 없는 속성: '+key);
@@ -461,7 +480,7 @@
       if(prefab.logic?.version===9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
       prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size});
     }
-    return {projectVersion,prefabs,componentTypes};
+    return {projectVersion,prefabs,componentTypes,modePresets:builtinModePresets};
   }
   function validateLogic(input,objects,projectFunctions=[],dialect={kind:'public'},programContext=null) {
     const runtime=dialect.kind==='runtime',runtimePrototypes=runtime?dialect.prototypes:null,authoring=runtime?null:dialect.authoring;
@@ -973,5 +992,5 @@
     for(const fn of logic?.functions||[])block(fn.actions);
     for(const machine of logic?.stateMachines||[]){for(const state of machine.states||[]){block(state.onEnter||[]);block(state.onExit||[]);}for(const transition of machine.transitions||[])block(transition.actions||[]);}
   }
-  globalThis.VibeComponents={components,logic,runtimeLogic,lowerStateMachines,projectFunctions,authoringCatalog,jsonBytes,ref,value,scalar,expression,hasCollision,walkActions,properties,propertyByID,actorProfiles,actorProfile,actorProfileForRole,profileForRole,actorHasRole,objectHasRole,actorRenderShapes,actorRequirements,capabilities,parameterCapabilities,parameterCollision,usesProperties,usesTimeline,canTween,timelineActions,easings};
+  globalThis.VibeComponents={components,logic,runtimeLogic,lowerStateMachines,projectFunctions,authoringCatalog,jsonBytes,ref,value,scalar,expression,hasCollision,walkActions,properties,propertyByID,actorProfiles,actorProfile,actorProfileForRole,profileForRole,actorHasRole,objectHasRole,actorRenderShapes,actorRequirements,builtinModePresets,modePresetFor,capabilities,parameterCapabilities,parameterCollision,usesProperties,usesTimeline,canTween,timelineActions,easings};
 })();

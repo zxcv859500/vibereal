@@ -328,7 +328,7 @@ func projectUsesLifecycle(p GameProject) bool {
 		return true
 	}
 	for _, l := range p.Levels {
-		if l.Scene.Version == 12 || l.Scene.Logic != nil && (l.Scene.Logic.Version == 7 || l.Scene.Logic.Version == 8 || l.Scene.Logic.Version == 9) {
+		if l.Scene.Version >= 12 || l.Scene.Logic != nil && (l.Scene.Logic.Version == 7 || l.Scene.Logic.Version == 8 || l.Scene.Logic.Version == 9) {
 			return true
 		}
 	}

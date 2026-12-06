@@ -280,6 +280,10 @@
         const item = selectedId ? next.objects.find((object) => object.id === selectedId) : next;
         if (config.rule) {
           next.rules = {...{mode:"collect",seconds:60}, ...next.rules, [key]:updated};
+          if (key === "mode") {
+            if (updated === "custom") delete next.rules.presetVersion;
+            else next.rules.presetVersion = 1;
+          }
           if (key === "mode" && updated === "survive" && !next.objects.some(obj => window.VibeComponents.objectHasRole(obj,"hazard")))
             notice("위험 지대를 추가하면 생존 모드에서 플레이어를 추적합니다.");
         } else if (key === "gravity" && !selectedId) {

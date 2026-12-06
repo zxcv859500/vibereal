@@ -67,6 +67,7 @@ func componentCatalog() fields {
 	return fields{
 		"version":       7,
 		"actorProfiles": actorProfiles,
+		"modePresets":   builtinModePresetCatalog(),
 		"expressions":   expressionCatalog(),
 		"components": []fields{
 			item("render", "표시", shape(true)),

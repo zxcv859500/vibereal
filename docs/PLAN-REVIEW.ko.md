@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## CORE-02C versioned mode preset 범위 · 2026년 12월 6일
+
+기존 제작자는 내장 mode를 고를 때 같은 수집·시간·출구·위험 동작을 얻고, 이미 저장된 mode는 속성 추가나 format 변경 없이 그 동작을 유지한다. 새 저장은 scene format13에 preset v1을 명시해 향후 버전과 구분한다. browser command/editor와 host의 AI/native catalog에 같은 contract가 보이며 `custom`은 별도 behavior 경로를 사용한다. 골든 parity는 collect의 goal/gate/win, race의 gate/timeout, survive의 chase/contact/timeout을 검사한다.
+
+Linux에서 full Go suite는 현재 OS template resource에 의존하는 세 native export test group을 제외하고 통과했다. 새 format13을 savegame fingerprint가 허용하도록 누락 allowlist도 고쳐 검사했다. 제품 내 preset 정책을 편집/추가하는 전용 UX와 actual AppKit/Win32 build·GUI/GPU acceptance는 완료하지 않는다. native template failure와 정확한 범위는 [CORE-02C evidence](verification/core02c-mode-presets-linux-20261206/summary.json)에 기록한다. 작성자 기획 self-review이며 독립 리뷰는 없다.
+
 ## CORE-02B gameplay role adapter 범위 · 2026년 12월 6일
 
 project format 17에서만 허용하는 닫힌 role component로 generic entity가 built-in collect/survive/exit 경로를 이용한다. 이는 CORE-02B의 역할 adapter를 충족하지만 CORE-02 전체 완료는 아니다. 사용자 지정 trigger/action이나 공통 versioned mode contract는 추가하지 않았으므로 CORE-02C가 계속 필요하며, 02A의 전체 actor profile과 명시적 마이그레이션도 남아 있다. Linux evidence는 Go normal/race, vet 및 Node 520개를 포함하고 native OS build·GUI/GPU는 수용하지 않는다. [계획·검증 증거](verification/core02b-gameplay-roles-linux-20261206/summary.json). 작성자 기획 검토이며 독립 검토는 없다.

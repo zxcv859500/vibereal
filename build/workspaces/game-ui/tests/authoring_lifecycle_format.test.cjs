@@ -127,12 +127,13 @@ test('authoring catalog rejects malformed signatures hierarchy and internal desc
   for(const context of [null,new Map(),{projectVersion:null},{projectVersion:14},{projectVersion:15},{projectVersion:16},{projectVersion:12,prefabs:null},options([prefab(),prefab()]),{projectVersion:12,prefabs:[],programs:[]}])assert.throws(()=>valid(logic(),context));
 });
 
-test('UI project13 authoring preserves scene12 and rejects future or invented scene versions',()=>{
+test('UI project13 authoring preserves scene12, accepts scene13 and rejects future scene versions',()=>{
   const value=scene(logic([spawn()])),context=options([prefab()],13),before=copy({value,context});
   assert.equal(VibeComponents.authoringCatalog(context).projectVersion,13);
   assert.deepEqual(VibeEngine.validate(value,[],context),VibeEngine.validate(value,[],options([prefab()],12)));
   assert.equal(VibeEngine.validate(value,[],context).version,12);
-  assert.throws(()=>VibeEngine.validate({...value,version:13},[],context));
+  assert.equal(VibeEngine.validate({...value,version:13},[],context).version,13);
+  assert.throws(()=>VibeEngine.validate({...value,version:14},[],context));
   assert.throws(()=>VibeEngine.validate(value,[],options([prefab()],14)));
   assert.deepEqual({value,context},before);
 });

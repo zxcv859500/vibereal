@@ -123,7 +123,7 @@ func TestSessionAndProject(t *testing.T) {
 		t.Fatal("foreign origin accepted")
 	}
 	s := sample()
-	s.Rules = &Rules{"race", 25}
+	s.Rules = &Rules{Mode: "race", Seconds: 25}
 	if w := exchange("PUT", "/api/project", map[string]any{"scene": s, "baseRevision": ""}, true, ""); w.Code != 200 {
 		t.Fatal(w.Body.String())
 	}
@@ -233,7 +233,7 @@ func TestProviderErrorsHideBody(t *testing.T) {
 }
 func TestRulePatchDoesNotMutateInput(t *testing.T) {
 	s := sample()
-	s.Rules = &Rules{"race", 23}
+	s.Rules = &Rules{Mode: "race", Seconds: 23}
 	sec := 77
 	p, err := applyPatch(s, Patch{Summary: "시간 변경", Seconds: &sec})
 	if err != nil || s.Rules.Seconds != 23 || p.Scene.Rules.Seconds != 77 {
