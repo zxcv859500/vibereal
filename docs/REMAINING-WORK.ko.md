@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-06 · AI-03 Linux 웹 변경 검토:** AI 계획 적용 전에 검증된 장면의 의미 있는 변경 목록을 보여 주고, 사용자가 적용할 때만 한 번의 undo 기록으로 저장한다. API 요청 중 장면이 바뀌었거나 미리보기 열린 동안 장면 revision·다른 창 저장 충돌이 바뀌면 적용하지 않는다. diff는 장면·규칙·중력·오브젝트·컴포넌트·강체·포탈·모델 크기/면 수·에셋·행동을 포함하고 대용량 geometry 원문은 표시하지 않는다. 최신 개발 위치 표적 Node 검사 6개와 JS 구문/공백 검사가 통과했다. macOS/Windows 네이티브 편집기는 현재 계획 결과를 즉시 적용해 이 확인 흐름이 없으므로 AI-03 전체는 미완료다. [명령·로그·해시·정확한 미구현 범위](verification/ai03-web-preview-linux-20261206/summary.json).
+>
 > **2026-12-06 · AI-01 Linux 전체 프로젝트 문맥:** 설정 기본값은 기존 전송 동작을 유지하고, 사용자가 전체 프로젝트 범위를 선택하면 모든 레벨의 장면·규칙·프리팹·에셋 사용 위치를 추가한다. 레벨 ID로 같은 이름의 대상을 구분하며 제안은 현재 편집 레벨과 공용 함수에만 적용한다. 추가 전체 프로젝트 문맥 JSON이 512 KiB를 넘으면 보내지 않고 거부한다. Go normal/race 표적 검사, `go vet`, macOS/Windows 설정 연결 source check 11개가 통과했다. AppKit/Win32 실제 빌드·GUI와 OpenAI/Ollama 실요청·사용자 인수는 해당 툴체인/기기/API 자격 증명에서 남는다. [구현 범위·명령·해시·플랫폼 제한](verification/ai01-project-context-linux-20261206/summary.json).
 
 > **2026-12-06 · WORLD-01 방문·저장 정책 Linux 마감:** 방문 사이 동적 객체 집합·세대/참조·적용 변환·활성/삭제·행동 변수/once·카메라·수집 점수·남은 카운트다운은 유지하고, 동적 물리 운동 상태는 초기 배치로 되돌린다. 이탈 시 wait/이름 작업/tween은 취소하며 이미 적용한 값만 남긴다. 활성 월드 세이브는 물리·행동/UI 진행을 새 host에서 복원하고 방문 sidecar를 새 session에 연결하되 취소된 작업은 되살리지 않는다. Node 87/87, 실제 UI/비UI host 포탈 왕복 및 별도 프로세스 save 재개 3개, 실제 Goja simulation/physics/UI checkpoint 3개가 통과했다. [정책·명령·소스 해시·로그](verification/world01-visit-policy-linux-20261206/summary.json). macOS Xcode/xcrun과 Windows x64/ARM64 빌드·기기에서의 GUI/GPU·종료/재실행 인수는 외부 선행조건이다. HTML persistent save는 미지원이다.
@@ -335,7 +337,7 @@ CPU 검사에서 준비 응답을 대신 보내거나 다른 OS용 실행 파일
 | --- | --- | --- | --- |
 | AI-01 | P1 | Linux 구현·검증 완료 · 플랫폼 인수 대기 | 설정 기본값은 현재 레벨과 기존 프로젝트 참조 요약을 보내고, 전체 프로젝트 opt-in은 모든 레벨 scene/rules, component, prefab과 에셋 사용 위치를 ID 포함해 추가한다. 사용자 모델 정점·면과 UI PNG 바이트는 제외하며 추가 프로젝트 문맥 JSON은 512 KiB까지다. 변경안은 현재 레벨과 공용 함수만 바꾼다. Go normal/race·vet 및 native UI source wiring 11개 통과. AppKit/Win32 build·GUI와 OpenAI/Ollama 실제 요청은 Mac/Windows 툴체인·기기와 실제 로컬 제공자 또는 API 자격 증명으로 인수해야 한다. [근거](verification/ai01-project-context-linux-20261206/summary.json). |
 | AI-02 | P1 | Linux 구현·표적 검증 완료 · native/실제 제공자 인수 대기 | OpenAI/Ollama opt-in 에이전트가 요청을 최대 4단계로 나누고 각 단계의 기존 편집안을 임시 프로젝트에 적용·검증한 뒤 한 변경안으로 반환한다. OpenAI의 잘못된 단계는 1회 재작성하고, 오류·취소 시 부분 변경을 저장하지 않는다. 브라우저 편집기는 현재 장면만 다루고 공용 함수·게임 UI 변경은 거부한다. 표적 normal/race, vet, 20개 설정 UI 연결 검사와 JS 문법 검사가 통과했다. 실제 OpenAI/Ollama 생성과 AppKit/Win32 빌드·GUI 인수는 자격 증명/제공자 및 Mac·Windows 툴체인이 필요하다. 자동 플레이 검사는 AI-04 범위다. [근거](verification/ai02-agent-linux-20261206/summary.json). |
-| AI-03 | P1 | 대기 | 의미 있는 변경 전후 비교, 여러 작업을 묶은 되돌리기, 최신 수동 편집과 AI 응답의 충돌 해결. |
+| AI-03 | P1 | Linux 웹 구현·검증 완료 · 네이티브 구현 남음 | 브라우저 편집기는 적용 전 의미 있는 비교, 검증된 한 번의 적용과 한 번의 undo, 오래된 장면 revision 및 저장 충돌 거부를 구현했다. Mac/Windows 네이티브 편집기의 AI 결과는 아직 바로 적용되므로 호스트 staging/confirm 메시지와 양쪽 UI 검토가 남았다. [Linux 웹 근거](verification/ai03-web-preview-linux-20261206/summary.json). |
 | AI-04 | P1 | 대기 | 자연어 조건을 실제 게임 입력으로 검사하는 자동 플레이와 결과 저장. |
 | AI-05 | P1 | 대기 | 실패한 조건·런타임 오류의 위치와 원인 설명, 수정 후 같은 상황 재검사. |
 | AI-06 | P1 | 대기 | 기존 키·모델 설정과 연결 시험을 유지하며 제공자/모델별 프로필·기능 진단·취소·사용량/비용 안내로 확장. 추가 제공자·사용자 지정 주소와 자격 증명 전송 정책. |

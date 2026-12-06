@@ -1,0 +1,14 @@
+✔ semantic preview covers scene, object, model, component, body and portal edits (2.913966ms)
+✔ preview reports object and shared asset additions, deletions and geometry changes (4.950931ms)
+✔ logic diffs identify new keyed entries once and an unchanged scene is empty (0.520308ms)
+✔ object key order alone does not produce a semantic change (0.318636ms)
+✔ preview limits long plans and labels the omitted change count (0.792945ms)
+✔ editor loads the preview before use and rechecks revision and storage conflict after review (1.26432ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106.134487

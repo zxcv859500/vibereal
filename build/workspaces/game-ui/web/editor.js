@@ -199,10 +199,14 @@
   function snapshot() {
     return {scene, selectedId};
   }
-  function apply(next, selection = selectedId, record = true) {
+  function validateCandidate(next) {
     const checked = window.VibeEngine.validate(next);
     if (new Blob([JSON.stringify({scene:checked,baseRevision:diskRevision || ""})]).size > 2 * 1024 * 1024)
       throw new Error("장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
+    return checked;
+  }
+  function apply(next, selection = selectedId, record = true) {
+    const checked = validateCandidate(next);
     if (record) {
       undoStack.push(snapshot());
       if (undoStack.length > 80) undoStack.shift();
@@ -460,6 +464,32 @@
     $("prompt").placeholder = mode !== "edit" ? "편집 모드에서 장면을 바꿀 수 있어요." : "만들고 싶은 장면을 설명하세요…";
     for (const example of document.querySelectorAll(".suggestion")) example.disabled = disabled;
   }
+  function reviewPlan(summary, changes) {
+    const dialog = $("ai-preview-dialog");
+    const list = $("ai-preview-list");
+    list.replaceChildren();
+    $("ai-preview-summary").textContent = summary || "제안된 장면 변경 내용을 확인하세요.";
+    $("ai-preview-count").textContent = `${changes.length}개 변경`;
+    for (const change of changes) {
+      const row = el("article", null, "ai-change");
+      row.append(el("span", change.group, "ai-change-group"), el("strong", change.name, "ai-change-name"));
+      const values = el("dl", null, "ai-change-values");
+      values.append(el("dt", "이전"), el("dd", change.before || "없음"), el("dt", "제안"), el("dd", change.after || "없음"));
+      row.append(values);
+      list.append(row);
+    }
+    return new Promise((resolve) => {
+      const finish = () => resolve(dialog.returnValue === "apply");
+      dialog.addEventListener("close", finish, {once:true});
+      dialog.showModal();
+    });
+  }
+  function assertPlanIsCurrent(baseRevision) {
+    if (baseRevision !== revision || mode !== "edit")
+      throw new Error("요청하는 동안 장면이 변경되었습니다. 현재 장면에서 다시 요청하세요.");
+    if (conflict)
+      throw new Error("다른 창에서 프로젝트가 변경되었습니다. 최신 프로젝트를 다시 연 뒤 요청하세요.");
+  }
   async function submitPrompt(event) {
     event.preventDefault();
     if (pending) { planController?.abort(); return; }
@@ -481,10 +511,28 @@
       const result = provider === "local"
         ? await backend("/api/runtime/job","POST",{kind:"plan",prompt,scene:context,selection},planController.signal)
         : await backend("/api/plan","POST",request,planController.signal);
-      if (baseRevision !== revision || mode !== "edit") throw new Error("요청하는 동안 장면이 변경되었습니다. 현재 장면에서 다시 요청하세요.");
+      assertPlanIsCurrent(baseRevision);
       if (!result || !result.scene) throw new Error("변경할 장면 데이터를 받지 못했습니다.");
-      apply(result.scene,selection);
-      const summary = String(result.summary || "변경을 적용했습니다.");
+      const candidate = validateCandidate(result.scene);
+      const summary = String(result.summary || "변경을 적용했습니다.").slice(0, 500);
+      const changes = window.VibeAIPlanPreview.diff(context,candidate);
+      if (!changes.length) {
+        waiting.querySelector(".message-body").textContent = "변경할 내용이 없습니다.";
+        conversation.push({role:"user",content:prompt},{role:"assistant",content:"변경할 내용이 없습니다."});
+        conversation = conversation.slice(-10);
+        return;
+      }
+      planController = null;
+      updatePromptState();
+      const accepted = await reviewPlan(summary,changes);
+      if (!accepted) {
+        waiting.querySelector(".message-body").textContent = "변경안을 적용하지 않았습니다.";
+        conversation.push({role:"user",content:prompt},{role:"assistant",content:"변경안을 검토했지만 적용하지 않았습니다."});
+        conversation = conversation.slice(-10);
+        return;
+      }
+      assertPlanIsCurrent(baseRevision);
+      apply(candidate,selection);
       waiting.querySelector(".message-body").textContent = summary;
       conversation.push({role:"user",content:prompt},{role:"assistant",content:summary});
       conversation = conversation.slice(-10);
