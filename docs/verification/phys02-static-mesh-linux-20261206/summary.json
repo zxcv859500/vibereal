@@ -110,5 +110,22 @@
       }
     ],
     "source_sha256_file_sha256": "1b3a62a5b883bb764784dec185d109c94f72c37b5fb14e54ca5cd17fce87d96c"
+  },
+  "pull_request": {
+    "number": 17,
+    "url": "https://github.com/zxcv859500/vibereal/pull/17",
+    "head_sha": "2e3aac60aa2ea0cbe6d5ba2eaff71747cad69817",
+    "merge_commit": "51ea1cb1becd18977e1d9177bdc8b4c08c9ddc7f",
+    "review_rounds": 2,
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/17#issuecomment-7464262143",
+      "https://github.com/zxcv859500/vibereal/pull/17#issuecomment-7464306597"
+    ],
+    "final_review": "The first review found the collapsed-axis size contract unclear. Documentation and a regression assertion now state that collapsed axes stay flat. The second review confirmed the fix and found no other actionable issues."
+  },
+  "github": {
+    "workflow_runs_for_final_head": [],
+    "combined_statuses_for_final_head": [],
+    "local_results_posted_as_status_checks": false
   }
 }
