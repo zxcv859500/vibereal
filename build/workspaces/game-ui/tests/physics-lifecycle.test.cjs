@@ -95,6 +95,33 @@ test('shape overlap queries check live Cannon shapes and reciprocal filters with
   w.dispose();
 });
 
+test('capsule collider uses the same bounded convex shape for contact and checkpoints',()=>{
+  const w=new World(),ground=w.add({...spec,kind:'static'},at(0,.5),{x:5,y:.5,z:5});
+  const capsule=w.add({...spec,shape:'capsule',size:[1,2,1]},at(0,3),{x:.5,y:1,z:.5});
+  let contactSteps=0;
+  for(let i=0;i<360;i++){
+    w.advance(fixedStep);
+    if(w.raw.contacts.some(c=>c.bi===capsule&&c.bj===ground||c.bi===ground&&c.bj===capsule))contactSteps++;
+  }
+  assert.ok(capsule.shapes[0] instanceof C.ConvexPolyhedron);
+  assert.equal(capsule.shapes[0].vertices.length,50);
+  assert.equal(capsule.shapes[0].faces.length,60);
+  const roundCapsule=w.capsuleShape([1,1,1]);
+  assert.equal(roundCapsule.vertices.length,38);
+  assert.equal(roundCapsule.faces.length,48);
+  assert.ok(contactSteps>0,'capsule generated real Cannon contacts with the floor');
+  assert.ok(Math.abs(capsule.position.y-2)<.05,'capsule settles on top of the floor without passing through it');
+  const sphere=w.add({...spec,kind:'static',shape:'sphere',size:[.5,.5,.5]},at(.6,2),{x:.25,y:.25,z:.25});
+  assert.equal(w.overlaps(capsule,sphere),true,'capsule and sphere overlap query uses their live convex/sphere shapes');
+  const saved=w.captureCheckpoint({bodies:[
+    {body:ground,ref:{session:'session',levelId:'room',actorId:'ground',generation:0}},
+    {body:capsule,ref:{session:'session',levelId:'room',actorId:'capsule',generation:0}},
+    {body:sphere,ref:{session:'session',levelId:'room',actorId:'sphere',generation:0}}
+  ]});
+  assert.equal(VibeCheckpointCodec.decode(saved).bodies.length,4);
+  w.dispose();
+});
+
 test('detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute',()=>{
   const w=new World({gravity:0}),body=w.add(spec,at(),half);
   body.velocity.set(2,0,0);body.angularVelocity.set(0,.1,0);body.force.set(.5,0,0);

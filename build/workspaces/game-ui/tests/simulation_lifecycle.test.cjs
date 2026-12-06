@@ -111,6 +111,17 @@ test('generic triggers use physical volume overlap while controller sensing stay
   const sphereRun=start(sphereScene,context(sphereScene,[sphereSensor,ball]));spawn(sphereRun.runtime,'sphereSensor');spawn(sphereRun.runtime,'ball',[1.3,0,0]);advance(sphereRun.runtime,.02);
   assert.equal(sphereRun.runtime.snapshot().logic.variables['level:enters'],1);sphereRun.world.dispose();
 
+  const capsuleSensor=entity('capsuleSensor',{trigger:{shape:'capsule',size:[2,4,2],offset:[0,2,0]}}),capsuleTarget=entity('capsuleTarget',{collider:collider('static',[1,1,1])});
+  const capsuleScene=scene([],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]));
+  const capsuleRun=start(capsuleScene,context(capsuleScene,[capsuleSensor,capsuleTarget]));
+  spawn(capsuleRun.runtime,'capsuleSensor');spawn(capsuleRun.runtime,'capsuleTarget',[1.2,1,0]);advance(capsuleRun.runtime,.02);
+  assert.equal(capsuleRun.runtime.snapshot().logic.variables['level:enters'],1);capsuleRun.world.dispose();
+
+  const capsuleController=hero(),capsuleAtController=entity('capsuleAtController',{trigger:{shape:'capsule',size:[2,4,2],offset:[0,2,0]}},-5,0,0);
+  const controllerCapsuleScene=scene([capsuleController,capsuleAtController],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'capsuleAtController'})]));
+  const controllerCapsuleRun=start(controllerCapsuleScene);advance(controllerCapsuleRun.runtime,.02);
+  assert.equal(controllerCapsuleRun.runtime.snapshot().logic.variables['level:enters'],1);controllerCapsuleRun.world.dispose();
+
   const heroObject=hero(),nearby=entity('nearby',{trigger:{shape:'box',size:[.5,1,1],offset:[0,.6,0]}},-4.55,0,0);
   const controllerScene=scene([heroObject,nearby],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'nearby'})]));
   const controllerRun=start(controllerScene);advance(controllerRun.runtime,.02);

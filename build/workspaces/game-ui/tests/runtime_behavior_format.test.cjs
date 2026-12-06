@@ -46,6 +46,14 @@ test('collider groups and masks normalize signed 32-bit integer bitsets',()=>{
   }
 });
 
+test('capsule collider and trigger shapes use validated Y-axis dimensions',()=>{
+  const capsule={kind:'static',shape:'capsule',mass:1,friction:.5,bounce:0,size:[1,2,1],offset:[0,1,0]};
+  assert.deepEqual(VibeComponents.components({collider:capsule,trigger:{shape:'capsule',size:[1,2,1],offset:[0,1,0]}},{type:'entity'}),
+    {collider:capsule,trigger:{shape:'capsule',size:[1,2,1],offset:[0,1,0]}});
+  for(const size of [[1,2,1.2],[1,0.9,1]])assert.throws(()=>VibeComponents.components({collider:{...capsule,size}},{type:'entity'}),/캡슐/);
+  assert.throws(()=>VibeComponents.components({trigger:{shape:'capsule',size:[1,2,1.2],offset:[0,1,0]}},{type:'entity'}),/캡슐/);
+});
+
 test('nullable actor variables, locals, arguments, returns and eq/ne normalize as owned copies',()=>{
   const input=logic([variable('held'),variable('same','boolean',false)],[rule([
     set('level:held',actor('door')),call('identity',{who:ref('level:held')},{result:'level:held'}),

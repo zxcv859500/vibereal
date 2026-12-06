@@ -1,5 +1,11 @@
 # 코드 리뷰 기록
 
+## PHYS-02 Linux 캡슐 collider/trigger slice · 2026년 12월 6일
+
+컴포넌트 Go/JavaScript validator와 AI/native catalog에서 `physics.js` shape cooker, Cannon convex contact/query, `simulation.js`의 trigger volume과 controller point 감지, checkpoint geometry capture까지 경로를 따라갔다. X/Z가 같은 원형 단면이고 Y가 지름 이상인 현재 capsule contract를 검사하고, [Node·Go·vet·selector 확인](verification/phys02-capsule-linux-20261206/summary.json)을 기록했다. 첫 구현의 cap face winding이 안쪽을 향하는 것을 생성 normal 출력과 contact 부재로 발견해 winding을 뒤집었다. 최종 회귀는 실제 Cannon contact, 바닥 안착, sphere overlap, convex checkpoint capture를 검사한다.
+
+12 radial segment geometry는 checkpoint bounds 안에 들어가며 trigger body와 controller point test가 같은 polygon face를 사용한다. checkpoint의 fresh-world restore는 이번 검사 범위에 넣지 않았다. Mac/Windows native 소스 선택자는 확인했지만 AppKit/Win32 compile·GUI·GPU를 실행하지 않았다. 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
 ## PHYS-01 행동 10 형상 겹침 질의 · 2026년 12월 6일
 
 `web/scene/components.js` 공개 저장 검증과 프로젝트/장면 버전 승격부터 Go 표현식 타입 검사·실제 compiler→Goja 실행, `web/runtime/behavior.js`의 body actor 준비, `simulation.js` query callback, `physics.js`의 Cannon `Narrowphase.getContacts`까지 데이터 경로를 따라갔다. 좁은 phase query는 별도 scratch 결과·pool을 사용하고 충돌 필터·body ownership·attached 상태를 확인하며 broadphase·월드 접촉 기록을 건드리지 않는다. Checkpoint 준비는 실행 함수를 새 후보에 다시 주입한다.

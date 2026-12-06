@@ -250,16 +250,46 @@
   }
   function validateSpec(spec, center, half, fixedRotation) {
     xyz(center);xyz(half,true);
-    if(!spec||!['static','dynamic'].includes(spec.kind)||!['box','sphere'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
+    if(!spec||!['static','dynamic'].includes(spec.kind)||!['box','sphere','capsule'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
        !Number.isFinite(spec.mass)||(spec.kind==='dynamic'?spec.mass<=0:spec.mass<0)||
        !Number.isFinite(spec.friction)||spec.friction<0||!Number.isFinite(spec.bounce)||spec.bounce<0)fail('강체 재질·모양·질량을 확인하세요.');
     for(const value of [spec.collisionGroup??1,spec.collisionMask??-1])if(!Number.isInteger(value)||value< -2147483648||value>2147483647)fail('충돌 그룹·마스크는 32비트 정수여야 합니다.');
+  }
+  function capsuleShape(C,half){
+    const [rx,hy,rz]=half,cap=Math.min(rx,hy,rz),center=Math.max(0,hy-cap),segments=12;
+    const angles=center>0?[3*Math.PI/4,Math.PI/2,Math.PI/2,Math.PI/4]:[3*Math.PI/4,Math.PI/2,Math.PI/4];
+    const centers=center>0?[-center,-center,center,center]:[0,0,0];
+    const vertices=[new C.Vec3(0,-hy,0)];
+    for(let ring=0;ring<angles.length;ring++){
+      const angle=angles[ring],y=centers[ring]+cap*Math.cos(angle),radial=Math.sin(angle);
+      for(let i=0;i<segments;i++){
+        const theta=2*Math.PI*i/segments;
+        vertices.push(new C.Vec3(rx*radial*Math.cos(theta),y,rz*radial*Math.sin(theta)));
+      }
+    }
+    const top=vertices.length;vertices.push(new C.Vec3(0,hy,0));
+    const faces=[];
+    for(let i=0;i<segments;i++)faces.push([0,1+i,1+(i+1)%segments]);
+    for(let ring=0;ring<angles.length-1;ring++){
+      const lower=1+ring*segments,upper=lower+segments;
+      for(let i=0;i<segments;i++){
+        const next=(i+1)%segments;
+        faces.push([lower+i,upper+i,upper+next,lower+next]);
+      }
+    }
+    const last=1+(angles.length-1)*segments;
+    for(let i=0;i<segments;i++)faces.push([top,last+(i+1)%segments,last+i]);
+    return new C.ConvexPolyhedron(vertices,faces);
   }
   function shape(world,spec,half,matrix) {
     xyz(half,true);
     const C=world.C,sized=[half.x,half.y,half.z].map(n=>spec.size?n:Math.max(.035,n));
     if(sized.some(n=>n<=0||!Number.isFinite(n*n)))fail('충돌체 크기는 유한한 양수여야 합니다.');
-    if(!matrix)return spec.shape==='sphere'?new C.Sphere(Math.max(...sized)):new C.Box(new C.Vec3(...sized));
+    if(!matrix){
+      if(spec.shape==='sphere')return new C.Sphere(Math.max(...sized));
+      if(spec.shape==='capsule')return capsuleShape(C,sized);
+      return new C.Box(new C.Vec3(...sized));
+    }
     if(!Array.isArray(matrix)||matrix.length!==16||!Array.from(matrix).every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6)||!globalThis.VibeTransforms)fail('유효한 affine 변환이 필요합니다.');
     const m=matrix,det=m[0]*(m[5]*m[10]-m[9]*m[6])-m[4]*(m[1]*m[10]-m[9]*m[2])+m[8]*(m[1]*m[6]-m[5]*m[2]);
     if(!Number.isFinite(det)||det<1e-12||m[3]!==0||m[7]!==0||m[11]!==0||m[15]!==1)fail('퇴화하지 않은 affine 변환이 필요합니다.');
@@ -270,8 +300,8 @@
       if(!Number.isFinite(radius*radius))fail('변환한 충돌체가 너무 큽니다.');
       return new C.Sphere(radius);
     }
-    if(spec.shape!=='box')fail('지원하지 않는 충돌체 모양입니다.');
-    const source=new C.Box(new C.Vec3(...sized)).convexPolyhedronRepresentation;
+    if(!['box','capsule'].includes(spec.shape))fail('지원하지 않는 충돌체 모양입니다.');
+    const source=spec.shape==='capsule'?capsuleShape(C,sized):new C.Box(new C.Vec3(...sized)).convexPolyhedronRepresentation;
     const vertices=source.vertices.map(p=>new C.Vec3(...globalThis.VibeTransforms.vector(m,p.toArray())));
     if(vertices.some(p=>!Number.isFinite(p.norm2())))fail('변환한 충돌체가 너무 큽니다.');
     return new C.ConvexPolyhedron(vertices,source.faces.map(face=>face.slice()));
@@ -420,6 +450,12 @@
     addAffine(spec, center, half, matrix, fixedRotation=false) {
       const body=this.prepareAffine(spec,center,half,matrix,fixedRotation);
       try{this.attach(body);return body;}catch(error){this.discard(body);throw error;}
+    }
+
+    capsuleShape(size) {
+      state(this,false);
+      if(!Array.isArray(size)||size.length!==3||!size.every(n=>Number.isFinite(n)&&n>=.05&&n<=20))fail('캡슐 크기는 0.05~20입니다.');
+      return capsuleShape(this.C,size.map(n=>n/2));
     }
 
     prepareChange(request={}) {

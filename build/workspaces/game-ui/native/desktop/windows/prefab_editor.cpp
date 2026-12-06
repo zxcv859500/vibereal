@@ -686,7 +686,7 @@ void editBody(Environment &env, HWND parent, Json &object) {
     auto kind = spec("kind", "강체 동작", "enum");
     kind["options"] = Json::array({option("none", "물리 없음"), option("static", "정적"), option("dynamic", "동적")});
     auto shape = spec("shape", "충돌 모양", "enum");
-    shape["options"] = Json::array({option("box", "상자"), option("sphere", "구")});
+    shape["options"] = Json::array({option("box", "상자"), option("sphere", "구"), option("capsule", "캡슐")});
     auto before =
         object.value("body", Json{{"kind", "none"}, {"shape", "box"}, {"mass", 1}, {"friction", 0.5}, {"bounce", 0.2}});
     Properties form(env, parent, L"프리팹 원본 강체",

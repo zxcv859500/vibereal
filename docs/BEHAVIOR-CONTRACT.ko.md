@@ -8,7 +8,7 @@ Studio 1.9의 형식 6은 아래 행동 1의 의미를 유지하며 변수 참�
 
 Studio 1.10의 형식 7·행동 3은 동적 행동 속성·타입 액터 인자·지역값·분기·호출·반환을 추가한다. 행동 1·2의 의미는 유지하며 행동 3의 포탈·승패가 현재 틱 전체를 끝내는 차이는 [함수 계약](FUNCTION-CONTRACT.ko.md)에 명시한다.
 
-행동 형식 10은 두 물리 본체의 실제 상자/구 형상을 검사하는 `overlaps(actorA, actorB) → boolean` 수식을 제공한다. 프로젝트 형식 13과 장면 형식 12 이상이 필요하며 두 액터에 collider 또는 controller 본체가 있어야 한다. 양쪽 collision group/mask가 허용하지 않거나 대상이 inactive·분리 상태면 `false`다. 충돌이 켜진 같은 본체를 두 번 전달하면 `true`다. 이 수식은 trigger 이벤트를 발생시키지 않고 물리 월드 상태를 바꾸지 않는다. controller 중심점 trigger와 일반 충돌체 부피 검사는 별도 동작이다.
+행동 형식 10은 두 물리 본체의 실제 상자/구/캡슐 형상을 검사하는 `overlaps(actorA, actorB) → boolean` 수식을 제공한다. 프로젝트 형식 13과 장면 형식 12 이상이 필요하며 두 액터에 collider 또는 controller 본체가 있어야 한다. 양쪽 collision group/mask가 허용하지 않거나 대상이 inactive·분리 상태면 `false`다. 충돌이 켜진 같은 본체를 두 번 전달하면 `true`다. 이 수식은 trigger 이벤트를 발생시키지 않고 물리 월드 상태를 바꾸지 않는다. controller 중심점 trigger와 일반 충돌체 부피 검사는 별도 동작이다.
 
 ## 네이티브 편집 진입점
 
@@ -23,12 +23,12 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 | 키 | 필드와 기본값 | 검증 |
 | --- | --- | --- |
 | render | `shape:"box"` | box, sphere, model 및 기존 8종 액터 외형. model은 기존 model 또는 assetId가 필요하다. |
-| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0]` | 기존 강체 범위, size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. |
-| trigger | `shape:"box",size:[2,2,2],offset:[0,1,0]` | box 또는 sphere, collider와 같은 벡터 범위. sphere는 size의 최대 축을 지름으로 사용한다. |
+| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0]` | box, sphere, Y축 capsule. size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. capsule은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 한다. |
+| trigger | `shape:"box",size:[2,2,2],offset:[0,1,0]` | box, sphere 또는 Y축 capsule; collider와 같은 벡터 범위와 capsule 크기 조건. sphere는 size의 최대 축을 지름으로 사용한다. |
 | controller | `speed:4,jump:7.35` | speed 1~15, jump 0~20. 기존 플레이어와 합해 장면당 정확히 한 개. collider와 함께 쓰면 collider.kind는 dynamic이어야 한다. |
 | gameplay | `role:"collectible"` | 프로젝트 형식 17 전용. `collectible`, `hazard`, `exit` 중 하나이며 기존 수집·위험·출구 런타임 경로에 연결한다. |
 
-컴포넌트를 저장할 때 위 필드는 모두 명시한다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body를 혼용하지 않는다. `portal`은 출구 역할의 엔티티에만 허용한다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다. trigger는 컨트롤러의 물리 중심점을 감지 영역의 로컬 좌표로 변환해 포함 여부를 검사하며, 모든 물체 쌍의 접촉 이벤트를 대신하지 않는다. 일반 본체 둘의 일회성 부피 질문은 행동 형식 10 `overlaps`를 사용한다. 기존 actor ID는 그대로 읽으며 generic `gameplay` 역할은 프로젝트 형식 17에서만 저장한다.
+컴포넌트를 저장할 때 위 필드는 모두 명시한다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body를 혼용하지 않는다. `portal`은 출구 역할의 엔티티에만 허용한다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다. trigger는 컨트롤러의 물리 중심점을 감지 영역의 로컬 좌표로 변환해 포함 여부를 검사하며, 모든 물체 쌍의 접촉 이벤트를 대신하지 않는다. capsule 감지·충돌은 Y축 캡슐 형상을 만들며 controller 점 검사와 본체 접촉 모두 같은 12면 단면 다각형 근사를 쓴다. 복합·정적 메시·키네마틱 강체와 영역 뷰포트 미리보기는 PHYS-02 후속 범위다. 일반 본체 둘의 일회성 부피 질문은 행동 형식 10 `overlaps`를 사용한다. 기존 actor ID는 그대로 읽으며 generic `gameplay` 역할은 프로젝트 형식 17에서만 저장한다.
 
 ## 사용자 정의 데이터 컴포넌트
 

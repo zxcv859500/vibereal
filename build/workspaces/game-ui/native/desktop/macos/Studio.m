@@ -6,7 +6,7 @@ static NSArray *choices(NSString *key) {
         @"theme" : @[ @"grove", @"dusk", @"frost" ],
         @"mode" : @[ @"collect", @"race", @"survive", @"custom" ],
         @"kind" : @[ @"none", @"static", @"dynamic" ],
-        @"shape" : @[ @"box", @"sphere" ]
+        @"shape" : @[ @"box", @"sphere", @"capsule" ]
     }[key];
 }
 static NSString *choiceTitle(NSString *key) {
@@ -22,6 +22,7 @@ static NSString *choiceTitle(NSString *key) {
         @"dynamic" : @"동적",
         @"static" : @"고정",
         @"box" : @"상자",
+        @"capsule" : @"캡슐",
         @"sphere" : @"구"
     }[key]
                ?: key;

@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## PHYS-02 캡슐 영역 제작 slice와 남은 미리보기 · 2026년 12월 6일
+
+현재 제작자는 collider와 trigger에 Y축 capsule을 선택하고 X/Z 지름·Y 전체 길이를 검증받으며, 플레이 중에는 동일 Cannon convex 근사로 접촉·trigger 결과를 얻는다. 기존 component editor의 크기/offset fields를 사용하고 웹·Mac·Windows·prefab 선택자를 추가했다. Linux 결과와 실제 플랫폼 인수의 구분은 [검증 근거](verification/phys02-capsule-linux-20261206/summary.json)에 둔다.
+
+이 slice는 복합·정적 메시·키네마틱 body를 제공하지 않고, renderless entity의 충돌·감지 영역 중심/크기/부모 변환 뷰포트 preview도 아직 없다. 따라서 PHYS-02 전체 상태는 진행 중이며 source-selector 확인을 native GUI 수용으로 계산하지 않는다. 작성자 기획 self-review이며 독립 리뷰어는 참여하지 않았다.
+
 ## PHYS-01 행동 10 겹침 질의 범위 · 2026년 12월 6일
 
 제작자는 두 기존 물리 액터의 현재 box/sphere 형상이 겹치는지를 식·규칙·상태 머신 행동에서 읽을 수 있다. 기능은 프로젝트 형식 13, 장면 형식 12, 행동 형식 10에서 사용하고 두 대상에 collider/controller body가 필요하다. 양방향 group/mask 거부, 꺼진 충돌, inactive·detached 대상은 false이며, 충돌이 켜진 동일 본체 두 번은 true다. 질의는 단발 boolean 읽기라 trigger/contact 이벤트나 형상 편집을 대신하지 않는다.

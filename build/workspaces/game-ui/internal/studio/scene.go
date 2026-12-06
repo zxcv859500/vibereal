@@ -39,7 +39,7 @@ func (b RigidBody) validate(t string) error {
 }
 
 func (b RigidBody) validateValues() error {
-	if (b.Kind != "dynamic" && b.Kind != "static") || (b.Shape != "box" && b.Shape != "sphere") || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) {
+	if (b.Kind != "dynamic" && b.Kind != "static") || (b.Shape != "box" && b.Shape != "sphere" && b.Shape != "capsule") || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) {
 		return errors.New("강체의 모양·질량·마찰·반발 값을 확인하세요.")
 	}
 	return nil

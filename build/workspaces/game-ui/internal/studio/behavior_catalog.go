@@ -35,6 +35,8 @@ func componentCatalog() fields {
 					options = append(options, choice(profile.Shape, profile.Label)...)
 				}
 			}
+		} else {
+			options = append(options, choice("capsule", "캡슐")...)
 		}
 		return field("shape", "모양", "enum", "box", fields{"options": options})
 	}

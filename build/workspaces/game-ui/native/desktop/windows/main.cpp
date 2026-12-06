@@ -1222,8 +1222,8 @@ void showForm(Form which) {
         auto body = object()->value("body", Json::object());
         addField("kind", L"강체", wide(body.value("kind", "none")), {"none", "static", "dynamic"},
                  {L"기본", L"고정", L"동적"});
-        addField("shape", L"충돌 모양", wide(body.value("shape", "box")), {"box", "sphere"},
-                 {L"상자", L"구"});
+        addField("shape", L"충돌 모양", wide(body.value("shape", "box")), {"box", "sphere", "capsule"},
+                 {L"상자", L"구", L"캡슐"});
         addField("mass", L"질량", number(body.value("mass", 1.0)));
         addField("friction", L"마찰 계수", number(body.value("friction", 0.5)));
         addField("bounce", L"반발 계수", number(body.value("bounce", 0.0)));

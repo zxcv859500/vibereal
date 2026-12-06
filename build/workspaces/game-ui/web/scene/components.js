@@ -7,6 +7,7 @@
   // removes FEFF and omits 0085, so it would change the accepted wire grammar.
   const taskName=v=>{if(typeof v!=='string'||!/[^\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/u.test(v)||[...v].length>80)throw new Error('작업 이름을 확인하세요.');return v;};
   const number=(v,min,max,label)=>{if(!Number.isFinite(v)||v<min||v>max)throw new Error(label+' 범위를 확인하세요.');return v;};
+  const capsuleDimensions=(shape,size)=>shape!=='capsule'||Math.abs(size[0]-size[2])<=1e-6&&size[1]+1e-6>=size[0];
   const actorProfiles=Object.freeze([
     Object.freeze({type:'player',label:'탐험가',shape:'player',role:'controller',legacy:true,body:true,defaultBodyShape:'box',tween:false,rigidBody:false,defaultCollider:{kind:'dynamic',shape:'box',mass:7,friction:0,bounce:0,size:[.5,1.2,.5],offset:[0,.6,0]},defaultController:{speed:4,jump:7.35},sensor:null,legacyBlockRadius:0,legacyFloorRadius:0,legacyFloorTop:0}),
     Object.freeze({type:'crystal',label:'수정',shape:'crystal',role:'collectible',legacy:true,body:false,defaultBodyShape:'',tween:false,rigidBody:false,defaultCollider:null,defaultController:null,sensor:{kind:'collectible',objectRadius:.55,actorRadius:.37,maxAltitudeObjectScale:1.04,maxAltitudeOffset:.38,minAltitudeActorScale:-1.42},legacyBlockRadius:0,legacyFloorRadius:0,legacyFloorTop:0}),
@@ -90,8 +91,10 @@
         out.custom=custom;
       } else {
         keys(c,kind==='collider'?'kind shape mass friction bounce size offset collisionGroup collisionMask':'shape size offset',kind==='collider'?'kind shape mass friction bounce size offset':'shape size offset');
-        if(!['box','sphere'].includes(c.shape))throw new Error('충돌·감지 모양은 box 또는 sphere입니다.');
-        out[kind]={shape:c.shape,size:vector(c.size,.05,20,'크기'),offset:vector(c.offset,-20,20,'중심')};
+        if(!['box','sphere','capsule'].includes(c.shape))throw new Error('충돌·감지 모양을 확인하세요.');
+        const size=vector(c.size,.05,20,'크기');
+        if(!capsuleDimensions(c.shape,size))throw new Error('캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.');
+        out[kind]={shape:c.shape,size,offset:vector(c.offset,-20,20,'중심')};
         if(kind==='collider') {
           if(!['static','dynamic'].includes(c.kind))throw new Error('강체 종류를 확인하세요.');
           Object.assign(out[kind],{kind:c.kind,mass:number(c.mass,.1,100,'질량'),friction:number(c.friction,0,1,'마찰'),bounce:number(c.bounce,0,1,'반발')});

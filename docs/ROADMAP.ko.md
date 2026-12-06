@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-06 · PHYS-02 Linux 캡슐 경로 slice:** 현재 개발본에 Y축 capsule collider와 trigger를 연결했다. bounded convex polyhedron을 contact, point trigger, volume trigger, overlap query와 checkpoint geometry에 사용하며 Go/JavaScript validator, AI/native 선택지를 갱신했다. Node 표적 54/54, Go capsule/component catalog 검사, JS syntax와 Mac/Windows source 선택자 검사가 통과했다. [명령·로그·소스 해시·한계](verification/phys02-capsule-linux-20261206/summary.json). 복합·정적 메시·키네마틱, renderless collider/trigger의 부모 변환 편집·뷰포트 미리보기와 실제 결과 대조, AppKit/Win32 build·GPU·실기기 인수는 남는다.
+
 > **2026-12-06 · PHYS-01 충돌 필터·광선 질의 Linux 구현:** collider의 signed 32비트 group/mask 필터와 행동 9 `raycast(actor,dirX,dirY,dirZ,distance)`를 현재 Linux 개발본에 연결했다. 광선은 원본을 건너뛰고 양방향으로 허용된 가장 가까운 본체를 반환하며 Cannon broadphase/월드 상태를 변경하지 않는다. Node 51/51, 실제 Go 컴파일 산출물을 사용한 Goja 실행과 Go 타입 검증이 통과했다. [명령·로그·해시·제한](verification/phys01-ray-query-linux-20261206/summary.json), [필터 근거](verification/phys01-collision-filters-linux-20261206/summary.json). 이 기록 시점 뒤의 진행 항목에서 일반 형상 overlap을 Linux에 구현했다. macOS/Windows 네이티브 폼·GPU·실기기 인수는 남아 있다.
 
 > **2026-12-06 · PHYS-01 일반 형상 겹침 질의 Linux 구현:** 행동 형식 10 `overlaps(actorA,actorB) → boolean`을 실제 Cannon narrowphase에 연결했다. collider/controller box·sphere 형상을 쌍으로 검사하고 양방향 group/mask·active/attached 경계를 적용한다. scratch narrowphase를 물리 월드 것과 분리해 broadphase·접촉 목록·본체 상태를 바꾸지 않는다. Node 34/34, 실제 컴파일 Goja 경로, Go 표적 테스트 4개, `go vet`, Windows CPU 동작 형식 승격 및 macOS 소스 승격 계약 검사가 통과했다. [검증 명령·로그·소스 해시·리뷰·한계](verification/phys01-shape-overlap-linux-20261206/summary.json). AppKit/Xcode·Windows native GUI/GPU·실기기 인수는 각 OS 환경에서 남아 있다.
@@ -448,7 +450,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
 | PHYS-01 | 확장 · P1 | 트리거·충돌 레이어·필터·접촉 이벤트·광선/형상 질의 | 일반 물체 쌍의 겹침·접촉, 양방향 그룹/마스크 필터와 광선·형상 질의를 행동 시스템에 연결하고 중복·종료 이벤트를 정의한다. 컨트롤러 중심점 감지와 범용 부피 겹침의 차이를 명시한다. Linux 개발본의 volume trigger·양방향 필터·controller-ground source 이벤트·가장 가까운 raycast·행동 10 형상 overlap 질의가 표적 검증됐다. macOS/Windows GUI·GPU/실기기 인수 대기. [겹침](verification/phys01-shape-overlap-linux-20261206/summary.json), [ground 접촉](verification/phys01-controller-ground-contact-linux-20261206/summary.json). | 진행 중 |
-| PHYS-02 | 확장 · P1 | 캡슐·복합·정적 메시 충돌체, 키네마틱 강체, 충돌체·감지 영역 편집·미리보기 | 표시 없는 엔티티도 영역의 중심·크기·부모 변환을 볼 수 있고 실제 감지·충돌 결과와 일치한다. 정적·동적·키네마틱의 역할과 지원하지 않는 메시 조합을 명시한다. | 대기 |
+| PHYS-02 | 확장 · P1 | 캡슐·복합·정적 메시 충돌체, 키네마틱 강체, 충돌체·감지 영역 편집·미리보기 | 표시 없는 엔티티도 영역의 중심·크기·부모 변환을 볼 수 있고 실제 감지·충돌 결과와 일치한다. 정적·동적·키네마틱의 역할과 지원하지 않는 메시 조합을 명시한다. | Linux에서 Y축 capsule collider/trigger authoring과 actual convex collision·controller point trigger·volume trigger·checkpoint geometry capture를 구현했다. Node 54/54, Go validator/catalog, JS syntax 및 native selector source check 통과. 남음: compound/static mesh, kinematic, renderless area gizmo/parent-transform parity, Mac/Windows GUI/GPU/device acceptance. [근거](verification/phys02-capsule-linux-20261206/summary.json). |
 | PHYS-03 | 확장 · P1 | 캐릭터 컨트롤러, 경사·계단·이동 발판·고속 충돌·보간, 현재 속도 조회 및 힘·충격량·선형/각속도 행동 | 여러 프레임 속도에서 점프·착지·발판 탑승·공 던지기가 안정적으로 동작하고 통과·떨림을 검사한다. 위치 변경과 물리 힘의 차이, 조회 좌표계·본체 중심 기준, 재시작·레벨 전환 때의 속도 정책을 설명한다. | 진행 중 |
 | PHYS-04 | 신규 · P2 | 관절·제약·래그돌과 물리 디버그 표시 | 경첩·진자·연결 물체를 편집하고 관절 한계·수면 상태·접촉을 확인한다. | 대기 |
 

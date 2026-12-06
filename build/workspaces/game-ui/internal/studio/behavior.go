@@ -50,6 +50,11 @@ type ControllerComponent struct {
 type GameplayComponent struct {
 	Role string `json:"role"`
 }
+
+func capsuleDimensions(shape string, size Vector3) bool {
+	return shape != "capsule" || math.Abs(size[0]-size[2]) <= 1e-6 && size[1]+1e-6 >= size[0]
+}
+
 type GameplayLogic struct {
 	Version       int                 `json:"version"`
 	Variables     []LogicVariable     `json:"variables"`
@@ -437,6 +442,9 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		if !vectorRange(b.Size, .05, 20) || !vectorRange(b.Offset, -20, 20) {
 			return errors.New("충돌체 크기는 0.05~20, 중심은 -20~20입니다.")
 		}
+		if !capsuleDimensions(b.Shape, b.Size) {
+			return errors.New("캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
+		}
 		for _, value := range []*float64{b.CollisionGroup, b.CollisionMask} {
 			if value != nil && (math.IsNaN(*value) || math.IsInf(*value, 0) || math.Trunc(*value) != *value || *value < -2147483648 || *value > 2147483647) {
 				return errors.New("충돌 그룹·마스크는 32비트 정수여야 합니다.")
@@ -444,8 +452,11 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		}
 	}
 	if t := c.Trigger; t != nil {
-		if (t.Shape != "box" && t.Shape != "sphere") || !vectorRange(t.Size, .05, 20) || !vectorRange(t.Offset, -20, 20) {
+		if (t.Shape != "box" && t.Shape != "sphere" && t.Shape != "capsule") || !vectorRange(t.Size, .05, 20) || !vectorRange(t.Offset, -20, 20) {
 			return errors.New("감지 영역 모양·크기·중심을 확인하세요.")
+		}
+		if !capsuleDimensions(t.Shape, t.Size) {
+			return errors.New("캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
 		}
 	}
 	if p := c.Controller; p != nil {

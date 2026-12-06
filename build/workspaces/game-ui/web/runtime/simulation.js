@@ -588,6 +588,13 @@
     }
     function pointInTrigger(trigger,matrix,point){
       const local=H.point(H.inverse(matrix),point).map((v,i)=>v-trigger.offset[i]);
+      if(trigger.shape==='capsule'){
+        const shape=world.capsuleShape(trigger.size),sample=new world.C.Vec3(...local);
+        return shape.faces.every((face,index)=>{
+          const delta=sample.vsub(shape.vertices[face[0]]);
+          return shape.faceNormals[index].dot(delta)<=1e-8;
+        });
+      }
       return trigger.shape==='sphere'?Math.hypot(...local)<=Math.max(...trigger.size)/2:local.every((v,i)=>Math.abs(v)<=trigger.size[i]/2);
     }
     let triggerNarrowphase,triggerContacts=[],triggerFriction=[];
@@ -598,6 +605,9 @@
         const columns=[0,4,8].map(k=>matrix.slice(k,k+3));
         const scale=Math.sqrt(Math.max(...columns.map(a=>columns.reduce((sum,b)=>sum+Math.abs(a.reduce((dot,v,k)=>dot+v*b[k],0)),0))));
         body.addShape(new C.Sphere(Math.max(...trigger.size)*scale/2));
+      }else if(trigger.shape==='capsule'){
+        const source=world.capsuleShape(trigger.size),vertices=source.vertices.map(vertex=>new C.Vec3(...H.vector(matrix,vertex.toArray())));
+        body.addShape(new C.ConvexPolyhedron(vertices,source.faces.map(face=>face.slice())));
       }else{
         const box=new C.Box(new C.Vec3(...trigger.size.map(n=>n/2))).convexPolyhedronRepresentation;
         const vertices=box.vertices.map(vertex=>new C.Vec3(...H.vector(matrix,vertex.toArray())));
