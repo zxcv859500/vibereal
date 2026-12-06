@@ -28,7 +28,7 @@ def digest(path):
 
 
 def forms(state, out):
-    assert state['componentCatalog']['version'] == 9
+    assert state['componentCatalog']['version'] == 10
     assert state['componentCatalog']['expressions']['version'] == 5
     fixture, edited, binary = [out / name for name in ('state.json', 'edited.json', 'timeline-ui')]
     edited.unlink(missing_ok=True)

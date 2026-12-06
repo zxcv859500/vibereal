@@ -1,0 +1,84 @@
+{
+  "objective": "PHYS-02 compound collider authoring, Cannon runtime, and checkpoint continuity",
+  "date_utc": "2026-12-06",
+  "repository": {
+    "root": "/workspace/vibereal-phys02-compound",
+    "branch": "codex/phys02-compound-colliders-root",
+    "base_commit": "736777dbc9b8e78332797f469922da875b4a0f9a",
+    "platform": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3"
+  },
+  "implementation": {
+    "schema": "Collider parts are an optional collider-local array of at most 7 extra box/sphere/capsule primitives; the primary primitive plus parts gives at most 8 Cannon shapes per body. Each part has full size, local offset and optional XYZ Euler rotation in degrees. Parts share the parent body mass, friction, restitution and collision filters. Static mesh plus parts is rejected.",
+    "runtime": "Parts are cooked through the entity/parent affine transform. Checkpoint authority records each shape geometry, local offset and orientation; contact equations retain child shape ordinals and validate them against the restored collider source before fresh-world reconstruction.",
+    "authoring": "Go and JavaScript validators, component catalog v10 and strict AI JSON schema are updated. macOS and Windows native component forms serialize the parts array as editable JSON text. Contract documentation and the web manual describe bounds and unsupported combinations."
+  },
+  "verification": [
+    {
+      "command": "npm test",
+      "status": "passed",
+      "result": "561 passed, 0 failed, 0 skipped",
+      "log": "node-full.log",
+      "log_sha256": "dc54c0222c2ab938eca7324cce04a1f6914180f9c50b5f1d908f7e5984ccfa11"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "status": "passed",
+      "result": "24 passed, 0 failed",
+      "log": "node-targeted.log",
+      "log_sha256": "405afc4475331936e895fd1f193822d161d0fdaa9e1928aa84fa253ea2649264"
+    },
+    {
+      "command": "go test ./internal/studio -run 'Test(CompoundColliderPartsAreBoundedValidatedAndCatalogued|CompoundColliderPartsReachBothNativeComponentForms|BehaviorAIPatchAndSchema|ProjectThirteenAICompositeVariableSchemasAndInitialJSON|GameUIAISchemaClosedTypedOpsAndNoCarriers|LifecycleAISchemaClosedReferencesAndTypedTargets)$' -count=1",
+      "status": "passed",
+      "result": "all 6 targeted tests passed",
+      "log": "go-targeted.log",
+      "log_sha256": "f67596cab6b01c4ad9665db02116c0197fe4a25d326c1845c9fbf123d695e143"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "status": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "go test ./internal/studio -count=1",
+      "status": "failed_on_platform_artifacts",
+      "exit_code": 1,
+      "duration_seconds": 123.007,
+      "result": "No compound collider or AI-schema test failed after the strict schema fix. Three existing native export test groups require packaged artifacts absent from this Linux checkout: the macOS template lacks Contents/Resources/engine.json; Windows x64/ARM64 templates lack the engine VERSIONINFO resource.",
+      "failing_test_groups": [
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ],
+      "log": "go-studio-full.log",
+      "log_sha256": "8747ff4d3b00c61a5b892529dc03d80bea02d9ada5bffc7315c66c9b35b99495"
+    },
+    {
+      "command": "node --check for changed JavaScript; Python AST parse for changed cross-platform test sources; gofmt -d for changed Go sources; git diff --check",
+      "status": "passed",
+      "log": "syntax-and-diff.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_sha256": {
+    "internal/studio/behavior.go": "3f6f9f51837b9e68298e68c537ae8b85e7c2b6b94179a2451df1d05a4a13a2f9",
+    "internal/studio/behavior_ai.go": "efa314c7db0e0b20e4c32b1f66556dd7c3275ddf580329a5dbd18d760d8d148d",
+    "internal/studio/behavior_catalog.go": "da0ce4ffcad8470414d2157b55db2835a3c907f1797ae0649fcaf76902417d41",
+    "internal/studio/collider_shapes_test.go": "4ba1cff0a35e5bddc502bcea1866db55e9f02345f1012994420772f3d20b3f8b",
+    "web/physics.js": "7a5d13be701cc1ce7edb6b06419cb53011b8ce54a3b9a9bd4b1edca6a1ec45b8",
+    "web/scene/components.js": "549713d5f05bfbbf9220d8c0b17e5f2e59bb3def17876cf173162586730751cf",
+    "native/desktop/macos/ComponentEditor.m": "983af1b7138be84ac92f6deb7e1637beabdadd5b1eb3fbc2ee7ebc9d121eec53",
+    "native/desktop/windows/behavior_editor.cpp": "33c2ef2889f641f03d506dd76a41209408e70449d68c8f1ef3f62f58234fac4b",
+    "docs/BEHAVIOR-CONTRACT.ko.md": "069174f064df941056c4b6d08e822140772d06e9a068c159b18dac896ef8a763",
+    "web/manual.html": "76d5219be02abc4fb4b32a122a403f9ccf708f7c0182d92d1611eefcff6d5206"
+  },
+  "platform_limits": [
+    "macOS AppKit form and Windows Win32 form were checked through Linux source-contract tests only; native builds and GUI acceptance require their platform toolchains.",
+    "GPU rendering, supported-device acceptance and renderless collider/trigger viewport gizmos were not tested or implemented in this work unit.",
+    "Mesh-to-mesh overlaps remain unsupported.",
+    "Local Linux verification did not run or publish GitHub Actions/status checks and used no local Mac files."
+  ]
+}

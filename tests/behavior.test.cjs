@@ -31,6 +31,23 @@ test('v5 components and typed logic round-trip without a compulsory gate',()=>{
   }
 });
 
+test('compound collider parts validate as bounded collider-local primitive shapes',()=>{
+  const parts=[{shape:'sphere',size:[.5,.5,.5],offset:[1,0,0]},{shape:'capsule',size:[.4,1,.4],offset:[-1,0,0],rotation:[0,30,0]}];
+  const source=scene([controller(),entity('compound',{collider:{...collider,parts}})]);
+  const normalized=valid(source).objects[1].components.collider.parts;
+  assert.deepEqual(normalized,[{...parts[0],rotation:[0,0,0]},parts[1]]);
+  const mutations=[
+    c=>c.parts=Array.from({length:8},()=>parts[0]),
+    c=>c.parts[0].shape='mesh',
+    c=>c.parts[0].size=[.5,null,.5],
+    c=>c.parts[1].size=[.4,.3,.4],
+    c=>c.parts[0].future=true,
+    c=>c.parts[0].rotation=[0,361,0],
+    c=>{c.shape='mesh';c.parts=[parts[0]];}
+  ];
+  for(const mutate of mutations){const bad=structuredClone(source);mutate(bad.objects[1].components.collider);assert.throws(()=>valid(bad));}
+});
+
 test('FIFO events and rule order are deterministic and once is consumed before recursive emit',()=>{
   const s=scene([controller()],[variable('count')],[
     rule('first',{type:'start'},[{type:'set',variable:'level:count',value:1},{type:'emit',name:'go'},{type:'message',text:'first'}]),

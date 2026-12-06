@@ -104,26 +104,39 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 
 func behaviorFieldSchema(field fields) schema {
 	var result schema
-	switch field["type"] {
-	case "number":
-		result = schema{"type": "number"}
-	case "boolean":
-		result = schema{"type": "boolean"}
-	case "vector":
-		result = schema{"type": "array", "items": schema{"type": "number"}, "minItems": 3, "maxItems": 3}
-	case "value":
-		result = schema{"type": []string{"boolean", "number", "string"}}
-		if field["expression"] == true {
-			result = schema{"$ref": "#/$defs/valueExpression"}
+	if field["jsonArray"] == true {
+		vector := func(min, max float64) schema {
+			return schema{"type": "array", "items": schema{"type": "number", "minimum": min, "maximum": max}, "minItems": 3, "maxItems": 3}
 		}
-	case "enum":
-		values := []any{}
-		for _, o := range field["options"].([]fields) {
-			values = append(values, o["value"])
+		part := requiredObject(schema{
+			"shape":    schema{"type": "string", "enum": []string{"box", "sphere", "capsule"}},
+			"size":     vector(.05, 20),
+			"offset":   vector(-20, 20),
+			"rotation": vector(-360, 360),
+		}, "shape", "size", "offset", "rotation")
+		result = schema{"type": "array", "items": part, "maxItems": 7}
+	} else {
+		switch field["type"] {
+		case "number":
+			result = schema{"type": "number"}
+		case "boolean":
+			result = schema{"type": "boolean"}
+		case "vector":
+			result = schema{"type": "array", "items": schema{"type": "number"}, "minItems": 3, "maxItems": 3}
+		case "value":
+			result = schema{"type": []string{"boolean", "number", "string"}}
+			if field["expression"] == true {
+				result = schema{"$ref": "#/$defs/valueExpression"}
+			}
+		case "enum":
+			values := []any{}
+			for _, o := range field["options"].([]fields) {
+				values = append(values, o["value"])
+			}
+			result = schema{"type": "string", "enum": values}
+		default:
+			result = schema{"type": "string"}
 		}
-		result = schema{"type": "string", "enum": values}
-	default:
-		result = schema{"type": "string"}
 	}
 	if field["type"] == "number" {
 		if v, ok := field["min"]; ok {
@@ -133,7 +146,7 @@ func behaviorFieldSchema(field fields) schema {
 			result["maximum"] = v
 		}
 	}
-	if v, ok := field["maxLength"]; ok {
+	if v, ok := field["maxLength"]; ok && field["jsonArray"] != true {
 		result["maxLength"] = v
 	}
 	return result

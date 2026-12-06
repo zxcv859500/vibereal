@@ -1,6 +1,12 @@
 package studioapp
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+)
 
 func TestCapsuleColliderAndTriggerDimensions(t *testing.T) {
 	capsule := &ColliderComponent{
@@ -122,6 +128,97 @@ func TestStaticMeshColliderRequiresModelAndCatalogsOnlyForCollider(t *testing.T)
 		}
 		if found != (id == "collider") {
 			t.Fatalf("mesh option availability for %s is %v, want %v", id, found, id == "collider")
+		}
+	}
+}
+
+func TestCompoundColliderPartsAreBoundedValidatedAndCatalogued(t *testing.T) {
+	base := ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 2, Friction: .4, Bounce: .1, Size: Vector3{1, 2, 1}, Offset: Vector3{0, 1, 0}, Parts: []ColliderPartComponent{
+		{Shape: "sphere", Size: Vector3{.5, .5, .5}, Offset: Vector3{1, 0, 0}},
+		{Shape: "capsule", Size: Vector3{.4, 1, .4}, Offset: Vector3{-1, 0, 0}, Rotation: Vector3{0, 30, 0}},
+	}}
+	object := Object{Type: "entity", Components: &Components{Collider: &base}}
+	if err := object.validateComponents(nil, 17); err != nil {
+		t.Fatalf("valid compound collider was rejected: %v", err)
+	}
+
+	for name, mutate := range map[string]func(*ColliderComponent){
+		"more than seven parts":      func(v *ColliderComponent) { v.Parts = make([]ColliderPartComponent, 8) },
+		"mesh child":                 func(v *ColliderComponent) { v.Parts[0].Shape = "mesh" },
+		"invalid capsule dimensions": func(v *ColliderComponent) { v.Parts[1].Size = Vector3{.4, .3, .4} },
+		"rotation out of range":      func(v *ColliderComponent) { v.Parts[0].Rotation = Vector3{0, 361, 0} },
+	} {
+		bad := base
+		bad.Parts = slices.Clone(base.Parts)
+		mutate(&bad)
+		if err := (Object{Type: "entity", Components: &Components{Collider: &bad}}).validateComponents(nil, 17); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+
+	mesh := base
+	mesh.Shape = "mesh"
+	mesh.Parts = base.Parts[:1]
+	meshObject := Object{Type: "entity", Components: &Components{Collider: &mesh}, Model: &Mesh{Name: "triangle", Vertices: []float64{-1, 0, -1, 1, 0, -1, 0, 0, 1}, Indices: []int{0, 2, 1}}}
+	if err := meshObject.validateComponents(nil, 17); err == nil {
+		t.Fatal("compound static mesh collider was accepted")
+	}
+
+	var decoded ColliderComponent
+	if err := json.Unmarshal([]byte(`{"kind":"dynamic","shape":"box","mass":1,"friction":0.5,"bounce":0,"size":[1,1,1],"offset":[0,0,0],"parts":[{"shape":"sphere","size":[0.5,0.5,0.5],"offset":[1,0,0]}]}`), &decoded); err != nil {
+		t.Fatalf("compound collider JSON failed to decode: %v", err)
+	}
+	if len(decoded.Parts) != 1 || decoded.Parts[0].Rotation != (Vector3{}) {
+		t.Fatalf("optional part rotation was not defaulted: %#v", decoded.Parts)
+	}
+
+	var partsField fields
+	for _, component := range componentCatalog()["components"].([]fields) {
+		if component["id"] != "collider" {
+			continue
+		}
+		for _, field := range component["fields"].([]fields) {
+			if field["key"] == "parts" {
+				partsField = field
+			}
+		}
+	}
+	if partsField["type"] != "lines" || partsField["jsonArray"] != true || componentCatalog()["version"] != 10 {
+		t.Fatalf("compound parts authoring field is missing from catalog v10: %#v", partsField)
+	}
+	fieldSchema := behaviorFieldSchema(partsField)
+	items, ok := fieldSchema["items"].(schema)
+	if fieldSchema["type"] != "array" || fieldSchema["maxItems"] != 7 || !ok || items["type"] != "object" {
+		t.Fatalf("AI schema does not describe bounded compound parts: %#v", fieldSchema)
+	}
+	required, ok := items["required"].([]string)
+	if !ok || len(required) != 4 || !slices.Contains(required, "rotation") {
+		t.Fatalf("AI schema does not require every strict structured-output field: %#v", items)
+	}
+}
+
+func TestCompoundColliderPartsReachBothNativeComponentForms(t *testing.T) {
+	for path, required := range map[string][]string{
+		"../../native/desktop/macos/ComponentEditor.m": {
+			`[_selected isEqual:@"collider"]`,
+			`NSJSONSerialization JSONObjectWithData:data`,
+			`removeObjectForKey:@"parts"`,
+		},
+		"../../native/desktop/windows/behavior_editor.cpp": {
+			`if(id=="collider")`,
+			`Json::parse(raw)`,
+			`value.erase("parts")`,
+			`catalog.value("version",0) != 10`,
+		},
+	} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read native component form %s: %v", path, err)
+		}
+		for _, needle := range required {
+			if !strings.Contains(string(data), needle) {
+				t.Errorf("native form %s does not contain required compound parts wiring %q", path, needle)
+			}
 		}
 	}
 }

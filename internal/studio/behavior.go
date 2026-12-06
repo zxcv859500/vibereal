@@ -24,15 +24,25 @@ type RenderComponent struct {
 	Shape string `json:"shape"`
 }
 type ColliderComponent struct {
-	Kind           string   `json:"kind"`
-	Shape          string   `json:"shape"`
-	Mass           float64  `json:"mass"`
-	Friction       float64  `json:"friction"`
-	Bounce         float64  `json:"bounce"`
-	Size           Vector3  `json:"size"`
-	Offset         Vector3  `json:"offset"`
-	CollisionGroup *float64 `json:"collisionGroup,omitempty"`
-	CollisionMask  *float64 `json:"collisionMask,omitempty"`
+	Kind           string                  `json:"kind"`
+	Shape          string                  `json:"shape"`
+	Mass           float64                 `json:"mass"`
+	Friction       float64                 `json:"friction"`
+	Bounce         float64                 `json:"bounce"`
+	Size           Vector3                 `json:"size"`
+	Offset         Vector3                 `json:"offset"`
+	Parts          []ColliderPartComponent `json:"parts,omitempty"`
+	CollisionGroup *float64                `json:"collisionGroup,omitempty"`
+	CollisionMask  *float64                `json:"collisionMask,omitempty"`
+}
+
+// ColliderPartComponent adds one primitive shape at a collider-local pose.
+// Material and filter properties are shared with the owning collider body.
+type ColliderPartComponent struct {
+	Shape    string  `json:"shape"`
+	Size     Vector3 `json:"size"`
+	Offset   Vector3 `json:"offset"`
+	Rotation Vector3 `json:"rotation,omitempty"`
 }
 type TriggerComponent struct {
 	Shape  string  `json:"shape"`
@@ -150,7 +160,17 @@ func (v *RenderComponent) UnmarshalJSON(b []byte) error {
 }
 func (v *ColliderComponent) UnmarshalJSON(b []byte) error {
 	type wire ColliderComponent
+	if e := rejectNullFields(b, "parts"); e != nil {
+		return e
+	}
 	return decodeRequired(b, (*wire)(v), "kind", "shape", "mass", "friction", "bounce", "size", "offset")
+}
+func (v *ColliderPartComponent) UnmarshalJSON(b []byte) error {
+	type wire ColliderPartComponent
+	if e := rejectNullFields(b, "rotation"); e != nil {
+		return e
+	}
+	return decodeRequired(b, (*wire)(v), "shape", "size", "offset")
 }
 func (v *TriggerComponent) UnmarshalJSON(b []byte) error {
 	type wire TriggerComponent
@@ -176,6 +196,7 @@ func cloneComponents(components *Components) *Components {
 	}
 	if components.Collider != nil {
 		value := *components.Collider
+		value.Parts = slices.Clone(value.Parts)
 		clone.Collider = &value
 	}
 	if components.Trigger != nil {
@@ -437,7 +458,7 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 	}
 	if b := c.Collider; b != nil {
 		if b.Shape == "mesh" {
-			if b.Kind != "static" || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) || o.Model == nil && o.AssetID == "" {
+			if len(b.Parts) > 0 || b.Kind != "static" || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) || o.Model == nil && o.AssetID == "" {
 				return errors.New("메시 충돌체에는 모델이 있는 정적 엔티티가 필요합니다.")
 			}
 		} else if e := (RigidBody{b.Kind, b.Shape, b.Mass, b.Friction, b.Bounce}).validateValues(); e != nil {
@@ -448,6 +469,17 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		}
 		if !capsuleDimensions(b.Shape, b.Size) {
 			return errors.New("캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
+		}
+		if len(b.Parts) > 7 {
+			return errors.New("추가 충돌 형상은 7개까지 지정할 수 있습니다.")
+		}
+		for _, part := range b.Parts {
+			if !slices.Contains([]string{"box", "sphere", "capsule"}, part.Shape) || !vectorRange(part.Size, .05, 20) || !vectorRange(part.Offset, -20, 20) || !vectorRange(part.Rotation, -360, 360) {
+				return errors.New("추가 충돌 형상의 모양·크기·중심·회전을 확인하세요.")
+			}
+			if !capsuleDimensions(part.Shape, part.Size) {
+				return errors.New("추가 캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.")
+			}
 		}
 		for _, value := range []*float64{b.CollisionGroup, b.CollisionMask} {
 			if value != nil && (math.IsNaN(*value) || math.IsInf(*value, 0) || math.Trunc(*value) != *value || *value < -2147483648 || *value > 2147483647) {
