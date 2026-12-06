@@ -1,0 +1,71 @@
+{
+  "objective": "PHYS-02 static mesh-to-mesh overlaps query",
+  "date_utc": "2026-12-06",
+  "repository": {
+    "root": "/workspace/vibereal-phys02-compound",
+    "branch": "codex/phys02-mesh-overlaps",
+    "base_commit": "6692d4e6e8b4c53e56ce97bc26d0525a4f21b0f8",
+    "platform": "Linux x86_64"
+  },
+  "verification_environment": {
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "go_temp_and_cache": "/dev/shm tmpfs (overlay storage was full during verification)"
+  },
+  "implementation": {
+    "runtime": "World.overlaps keeps the Cannon narrowphase path for primitive and mesh-to-primitive pairs, and tests each Trimesh pair by querying a cached local-space triangle AABB tree with transformed triangle bounds followed by a 3D separating-axis intersection test. The query observes body and compound-shape transforms without changing world contacts, body poses, broadphase state, or authored mesh data.",
+    "behavior": "Format-10 overlaps now documents box, sphere, capsule, and static mesh support. Mesh-to-mesh results are based on triangle surface intersection, including coplanar contact; overlapping triangle AABBs alone are not treated as a hit.",
+    "coverage": "Added direct Cannon checks for coplanar intersections, rotated intersections in both argument orders, separated meshes, overlapping triangle bounds without surface intersection, sparse later triangles, and query state preservation. The compiled Goja runtime test evaluates a real mesh-to-mesh overlaps expression.",
+    "documentation": "Updated the behavior contract, manual, AI authoring instructions, roadmap, and remaining-work matrix with static mesh surface-query semantics and the remaining platform/UI boundaries."
+  },
+  "verification": [
+    {
+      "command": "npm test",
+      "status": "passed",
+      "result": "562 passed, 0 failed, 0 skipped",
+      "log": "node-full.log",
+      "log_sha256": "07a20ae53b5d94f7dae53748e011432f76ecaeb329413918fb5a38263f7e4827"
+    },
+    {
+      "command": "node --test tests/physics.test.cjs tests/physics-lifecycle.test.cjs tests/expressions.test.cjs",
+      "status": "passed",
+      "result": "46 passed, 0 failed",
+      "log": "node-targeted.log",
+      "log_sha256": "91de2d9da3b7d821d714854e8a1d617558ca6fab6c5a83084c121edfe31cd427"
+    },
+    {
+      "command": "go test ./internal/studio -run '^TestVersionTenShapeOverlapRunsThroughCompiledGoja$|^TestProjectThirteenAICompositeFunctionSchemas$' -count=1",
+      "status": "passed",
+      "result": "2 targeted integration/schema tests passed",
+      "log": "go-targeted.log",
+      "log_sha256": "c67b326867048ec450efe8632324515163ec0532fb99b6d140cf749dbb400691"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "status": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "45ab7c87b90c91b5ac538f8acdd252c885fe7c177c75358396acce2d855947b2"
+    },
+    {
+      "command": "node --check web/physics.js; gofmt changed Go tests; git diff --check",
+      "status": "passed",
+      "log": "syntax-and-diff.log",
+      "log_sha256": "1bdbb46d757e0b9bb8fff6a2279748def4552703354551700e359ddbf9051b5f"
+    }
+  ],
+  "source_sha256": {
+    "web/physics.js": "69cd2f63c9b3044dc54de3ec02a00597ed777a87176b0e260efdcfd5e74f83bd",
+    "tests/physics.test.cjs": "29fb4170b3eefc9a4dd0638caa42fbbf853f51945fe79899dfc26093f5285dc8",
+    "internal/studio/ai.go": "20d07a4d0fa5c43efacfe42bea011cd83361ab4aea3be4820f06e023899dc8f5",
+    "internal/studio/behavior_test.go": "5d84ce62ba9e7dd5a265816b89e06decea42ebaed17da92fb3fa98d1fd81d5d0",
+    "internal/studio/state_machine_test.go": "73dadba740832392c3a1b9d3514550a6d1acfb1019193ca37b8e146f91abae06",
+    "docs/BEHAVIOR-CONTRACT.ko.md": "ffc2fc54183a176a04fcee4449a538808abbf112c8e60fa7102b3df2845c7a7a",
+    "web/manual.html": "7ac672a3299f451f5160282a5c3cf0a79f10e2aa4c421cf4c24637d61730833b"
+  },
+  "platform_limits": [
+    "This is quota-free local Linux verification. The local result was not published as a GitHub status check.",
+    "The complete Go package suite was not rerun; this slice ran the compiled Goja mesh-overlap test, the AI-instruction/schema test, and go vet.",
+    "Native macOS/Windows builds and GUI, GPU, and supported-device acceptance were not run; they need their OS toolchains and devices.",
+    "Renderless collider/trigger viewport gizmos and parent-transform display parity remain separate work."
+  ]
+}

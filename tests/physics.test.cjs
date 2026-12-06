@@ -188,3 +188,30 @@ test('static mesh checkpoint cooks the same source model in a fresh physics worl
   for(const field of ['position','velocity','angularVelocity'])box[field].toArray().forEach((value,index)=>assert.ok(Math.abs(value-restoredBox[field].toArray()[index])<1e-7,`box ${field}[${index}] differs after restore`));
   restored.dispose();sourceWorld.dispose();
 });
+
+test('static mesh overlaps use triangle intersections across coplanar and transformed meshes',()=>{
+  const world=new World({gravity:0});
+  const horizontal={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,2,2],mesh:{
+    vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]
+  }};
+  const base=world.add(horizontal,at(0,3),half),coplanar=world.add(horizontal,at(0,3),half),crossing=world.add(horizontal,at(0,3),half),separate=world.add(horizontal,at(3,3),half);
+  const lower=world.add({...horizontal,mesh:{vertices:[-1,0,-1,1,0,-1,-1,0,1],indices:[0,1,2]}},at(8,3),half);
+  const upper=world.add({...horizontal,mesh:{vertices:[-1,0,-1,1,0,1,.6,0,.6,1,0,.6,.6,0,1],indices:[2,3,4]}},at(8,3),half);
+  const laterTriangle={vertices:[-.9,0,-.9,-.8,0,-.9,-.9,0,-.8,.5,0,.5,.9,0,.5,.5,0,.9,-1,0,-1,1,0,1],indices:[0,1,2,3,4,5]};
+  const laterA=world.add({...horizontal,mesh:laterTriangle},at(12,3),half),laterB=world.add({...horizontal,mesh:{...laterTriangle,indices:[3,4,5]}},at(12,3),half);
+  crossing.quaternion.setFromAxisAngle(new window.CANNON.Vec3(1,0,0),Math.PI/2);crossing.aabbNeedsUpdate=true;
+  const bodies=[base,coplanar,crossing,separate,lower,upper,laterA,laterB];
+  const before={positions:bodies.map(body=>body.position.toArray()),rotations:bodies.map(body=>body.quaternion.toArray()),
+    contacts:world.raw.contacts.slice(),friction:world.raw.frictionEquations.slice(),broadphaseDirty:world.raw.broadphase.dirty,bodies:world.raw.bodies.slice()};
+  assert.equal(world.overlaps(base,coplanar),true,'coplanar triangle surfaces intersect');
+  assert.equal(world.overlaps(base,crossing),true,'rotated triangle surfaces intersect in world space');
+  assert.equal(world.overlaps(crossing,base),true,'the mesh surface query is independent of argument order');
+  assert.equal(world.overlaps(base,separate),false,'separated surfaces do not overlap');
+  assert.equal(world.overlaps(lower,upper),false,'overlapping triangle bounds do not count as a surface intersection');
+  assert.equal(world.overlaps(laterA,laterB),true,'a later source triangle remains queryable after earlier nonmatching bounds');
+  assert.deepEqual(bodies.map(body=>body.position.toArray()),before.positions);
+  assert.deepEqual(bodies.map(body=>body.quaternion.toArray()),before.rotations);
+  assert.deepEqual(world.raw.contacts,before.contacts);assert.deepEqual(world.raw.frictionEquations,before.friction);
+  assert.deepEqual(world.raw.bodies,before.bodies);assert.equal(world.raw.broadphase.dirty,before.broadphaseDirty);
+  world.dispose();
+});
