@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-06",
+  "milestone": "CORE-06 Linux runtime lifecycle closeout",
+  "verificationHead": "43b97ce1fd8f88515bf2327195142c17d6127e07",
+  "productSourceHeadForNodeRun": "f2ed88e3254c76be35d3eab33312efc8d3c95047",
+  "productFilesUnchangedAfterNodeRun": true,
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "localMacFilesOrSDKUsed": false
+  },
+  "verification": [
+    {
+      "command": "node --test tests/simulation_lifecycle.test.cjs tests/timeline.test.cjs tests/levels.test.cjs tests/visit-generation-history.test.cjs tests/runtime_program_instances.test.cjs",
+      "result": "PASS",
+      "tests": 87,
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 2186.897,
+      "log": "../world01-visit-policy-linux-20261206/node-targeted.log",
+      "covers": [
+        "runtime prefab spawn allocates real physics/render/frame membership transactionally",
+        "projectile/enemy contact and event.other cleanup, followed by independent drop spawn",
+        "destroy/deactivate cancel retained owner tasks/tweens, preserve weak references, and remove real physics bodies",
+        "revisit restores active/deleted membership and actor identity while resetting dynamic body motion",
+        "physics prepare/commit failures roll back actor registry and real body membership"
+      ]
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go test ./internal/enginechild ./internal/studio -run 'TestLifecycleChildCompiledStartContactAndRestore|TestLifecycleWorldEngineVM|TestLifecycleBehaviorEngineVM|TestGameUICompiledGojaVisit|TestVisitHistoryRealHostRoundTripAndNextGeneration|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost' -count=1",
+      "result": "PASS",
+      "tests": 6,
+      "packages": {
+        "internal/enginechild": "PASS, 3.970s",
+        "internal/studio": "PASS, 16.107s"
+      },
+      "wallSeconds": 17.183,
+      "log": "go-targeted.log",
+      "covers": [
+        "compiled child lifecycle and physics contact/restore",
+        "actual Goja world, behavior and UI visit paths",
+        "desktop host portal round trip and fresh-host save restore after a separate test process"
+      ]
+    }
+  ],
+  "relevantSourceSha256": {
+    "build/workspaces/game-ui/web/runtime/simulation_lifecycle.js": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "dc5eb810d3f3d23ea9eabd5484a508ea8ecf398a4e99ea41567e2bedf40a656b",
+    "build/workspaces/game-ui/tests/simulation_lifecycle.test.cjs": "f7e77c45c9ab38e8740e0a4eb04bc2520cfaf2d005a0342acc2391b1eb5b4dbd"
+  },
+  "externalPreconditions": [
+    "Rebuild and execute same-source Mac Universal and Windows x64/ARM64 players with their supported native GUI/GPU stacks",
+    "Inspect actual native rendering/physics resource reclamation and repeated level travel/restart on supported devices",
+    "Recreate the stale Mac/Windows embedded player templates and update their manifests before native export acceptance"
+  ],
+  "status": "Current Linux runtime/Goja lifecycle paths pass. CORE-06 remains open for same-source packaged-player, native GUI/GPU, and supported-device acceptance."
+}
