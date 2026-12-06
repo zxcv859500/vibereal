@@ -2,6 +2,8 @@
 
 > **2026-12-06 · PHYS-01 충돌 필터·광선 질의 Linux 구현:** collider의 signed 32비트 group/mask 필터와 행동 9 `raycast(actor,dirX,dirY,dirZ,distance)`를 현재 Linux 개발본에 연결했다. 광선은 원본을 건너뛰고 양방향으로 허용된 가장 가까운 본체를 반환하며 Cannon broadphase/월드 상태를 변경하지 않는다. Node 51/51, 실제 Go 컴파일 산출물을 사용한 Goja 실행과 Go 타입 검증이 통과했다. [명령·로그·해시·제한](verification/phys01-ray-query-linux-20261206/summary.json), [필터 근거](verification/phys01-collision-filters-linux-20261206/summary.json). 일반 형상 overlap 질의와 macOS/Windows 네이티브 폼·GPU·실기기 인수는 남아 있다.
 
+> **2026-12-06 · PHYS-01 controller-ground 접촉 이벤트:** 예약 ground body를 controller source contactBegin/contactEnd에 포함하고 양방향 collision filter를 적용했다. 원인·해결·Linux Node 544/544 결과는 [검증 기록](verification/phys01-controller-ground-contact-linux-20261206/summary.json)에 있다. macOS/Windows native build·GUI/GPU·실기기 인수는 남는다.
+
 > **2026-12-06 · WORLD-01 방문·저장 정책 Linux 마감:** 방문 간에는 registry/generation·삭제/활성·적용 변환·행동 변수/once·camera·collection/countdown을 보존하고, 동적 물리 운동은 레벨 초기 상태로 reset한다. 레벨 이탈은 wait/task/tween을 취소하고 적용된 변환만 남긴다. 활성 world save는 physics·behavior·UI checkpoint를 fresh host에서 복원하며, portal 취소 흐름은 재개하지 않는다. Node 87/87과 실제 host A→B→A·save-process resume 3개, Goja simulation/physics/UI checkpoint 3개가 통과했다. [근거·로그·해시·OS 선행조건](verification/world01-visit-policy-linux-20261206/summary.json). 전체 WORLD-01은 macOS·Windows native GUI/GPU 및 packaged exit/relaunch acceptance가 남아 있다. HTML persistent save는 별도 미지원이다.
 
 > **2026-12-06 · CORE-06 Linux runtime lifecycle 마감:** current-source Linux Node 87/87과 실제 enginechild Goja/studio host 6개가 통과했다. prefab/entity 생성 후 실제 contact, 삭제·비활성 전환의 task/tween·registry·physics 정리, 재방문과 새 host save restore를 확인했다. [검증 명령·해시·로그](verification/core06-linux-lifecycle-20261206/summary.json). CORE-06 전체는 같은 소스 Mac Universal/Windows x64·ARM64 player 재생성 및 native GUI/GPU·실기기 반복 왕복/재시작 인수까지 기다린다.
@@ -439,11 +441,11 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 
 ## 물리와 캐릭터 이동
 
-현재 120Hz 고정 간격 강체 계산과 약 30Hz의 플레이 상태 전달이 있다. 물리 솔버는 Cannon.js를 사용한다. Linux 개발본은 일반 액터 쌍에 실제 콜라이더 부피 겹침·접촉 시작/종료와 양방향 collision group/mask 필터를 연결했고, 행동 9의 `raycast(actor,dirX,dirY,dirZ,distance)`는 상호 허용된 가장 가까운 액터를 조회한다. 광선은 원본 본체를 무시하며 월드 상태를 바꾸지 않는다. 컨트롤러 감지는 기존 중심점 기준을 유지한다. 일반 형상 overlap 수식은 아직 없다. 제작 가능한 강체는 정적·동적이며, 1.12는 현재 본체의 월드 선형/각속도와 속력을 읽는다. 키네마틱 강체와 힘·충격량·속도 쓰기 API는 없다. 현재 위치·회전 변경만으로 공 던지기나 안정적인 이동 발판을 완성한 것으로 보지 않는다. 새 솔버를 직접 만드는 것으로 방향을 확정하지 않고, 필요한 기능과 프로파일링 결과로 유지·교체·네이티브 연동을 판단한다.
+현재 120Hz 고정 간격 강체 계산과 약 30Hz의 플레이 상태 전달이 있다. 물리 솔버는 Cannon.js를 사용한다. Linux 개발본은 일반 액터 쌍에 실제 콜라이더 부피 겹침·접촉 시작/종료와 양방향 collision group/mask 필터를 연결했고 controller-ground 접촉도 같은 필터를 적용해 controller source contactBegin/contactEnd에 반영하며, 행동 9의 `raycast(actor,dirX,dirY,dirZ,distance)`는 상호 허용된 가장 가까운 액터를 조회한다. 광선은 원본 본체를 무시하며 월드 상태를 바꾸지 않는다. 컨트롤러 감지는 기존 중심점 기준을 유지한다. 일반 형상 overlap 수식은 아직 없다. 제작 가능한 강체는 정적·동적이며, 1.12는 현재 본체의 월드 선형/각속도와 속력을 읽는다. 키네마틱 강체와 힘·충격량·속도 쓰기 API는 없다. 현재 위치·회전 변경만으로 공 던지기나 안정적인 이동 발판을 완성한 것으로 보지 않는다. 새 솔버를 직접 만드는 것으로 방향을 확정하지 않고, 필요한 기능과 프로파일링 결과로 유지·교체·네이티브 연동을 판단한다.
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| PHYS-01 | 확장 · P1 | 트리거·충돌 레이어·필터·접촉 이벤트·광선/형상 질의 | 일반 물체 쌍의 겹침·접촉, 양방향 그룹/마스크 필터와 광선 질의를 행동 시스템에 연결하고 중복·종료 이벤트를 정의한다. 컨트롤러 중심점 감지와 범용 부피 겹침의 차이를 명시한다. Linux 개발본은 volume trigger·필터·가장 가까운 광선 질의까지 연결; 일반 형상 overlap 수식과 macOS/Windows GUI·GPU/실기기 인수 대기. | 진행 중 |
+| PHYS-01 | 확장 · P1 | 트리거·충돌 레이어·필터·접촉 이벤트·광선/형상 질의 | 일반 물체 쌍의 겹침·접촉, 양방향 그룹/마스크 필터와 광선 질의를 행동 시스템에 연결하고 중복·종료 이벤트를 정의한다. 컨트롤러 중심점 감지와 범용 부피 겹침의 차이를 명시한다. Linux 개발본에 volume trigger·양방향 필터·controller-ground source 이벤트·가장 가까운 광선 질의까지 연결; 일반 형상 overlap 수식과 macOS/Windows GUI·GPU/실기기 인수 대기. [ground 접촉 검증](verification/phys01-controller-ground-contact-linux-20261206/summary.json). | 진행 중 |
 | PHYS-02 | 확장 · P1 | 캡슐·복합·정적 메시 충돌체, 키네마틱 강체, 충돌체·감지 영역 편집·미리보기 | 표시 없는 엔티티도 영역의 중심·크기·부모 변환을 볼 수 있고 실제 감지·충돌 결과와 일치한다. 정적·동적·키네마틱의 역할과 지원하지 않는 메시 조합을 명시한다. | 대기 |
 | PHYS-03 | 확장 · P1 | 캐릭터 컨트롤러, 경사·계단·이동 발판·고속 충돌·보간, 현재 속도 조회 및 힘·충격량·선형/각속도 행동 | 여러 프레임 속도에서 점프·착지·발판 탑승·공 던지기가 안정적으로 동작하고 통과·떨림을 검사한다. 위치 변경과 물리 힘의 차이, 조회 좌표계·본체 중심 기준, 재시작·레벨 전환 때의 속도 정책을 설명한다. | 진행 중 |
 | PHYS-04 | 신규 · P2 | 관절·제약·래그돌과 물리 디버그 표시 | 경첩·진자·연결 물체를 편집하고 관절 한계·수면 상태·접촉을 확인한다. | 대기 |

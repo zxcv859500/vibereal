@@ -41,6 +41,16 @@
       "command": "git diff --check",
       "exit_code": 0,
       "result": "PASS before commit."
+    },
+    {
+      "command": "node --test --test-name-pattern='controller contact source includes ground and emits end when jumping away' tests/behavior.test.cjs",
+      "exit_code": 0,
+      "result": "PASS after the PHYS-01 follow-up fix; 1/1."
+    },
+    {
+      "command": "npm test",
+      "exit_code": 0,
+      "result": "PASS after the PHYS-01 follow-up fix; 544/544, 9.954s."
     }
   ],
   "source_sha256": {
@@ -51,15 +61,20 @@
     "build/workspaces/game-ui/web/editor.js": "ffd70b7d7a49f83f7ce8d27bc0fb237513d9d81d7b1efc055ce3e3d7484de998",
     "build/workspaces/game-ui/web/editor.css": "3f74685e0d883fb8013a04a971c1e25410806cb396f56fbd661f7d8f064466e3",
     "build/workspaces/game-ui/web/index.html": "feabd847ad43f15802613bd3ee1cfaac93b15a2fd2386565249fa65e6d5abfb9",
-    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "e464a9a5551ebf33df61df6460d5ae495688fde5b2a3f17948788518137d9110"
+    "build/workspaces/game-ui/tests/ai-preview.test.cjs": "e464a9a5551ebf33df61df6460d5ae495688fde5b2a3f17948788518137d9110",
+    "build/workspaces/game-ui/web/runtime/simulation.js": "04970856ae79bf03b8ed999b630ab48dfc49b64384f9735b22af761348dfe175"
   },
   "limitations": [
     "The browser editor sends the current scene only; the API rejects UI-bearing projects that need additional project-level context.",
     "Provider behavior used a mocked Ollama transport; no live OpenAI/Ollama request or credential was used.",
-    "macOS AppKit and Windows Win32 builds/GUI, packaged player and GPU/device acceptance require those platform toolchains and devices.",
-    "The full Node suite has one reproducible controller-ground contact failure outside the files changed by this milestone."
+    "macOS AppKit and Windows Win32 builds/GUI, packaged player and GPU/device acceptance require those platform toolchains and devices."
   ],
   "ci": "GitHub Actions and Docker were not used; the branch has [skip ci], so it has no Actions check result.",
   "user_data": "Untracked PORTFOLIO.ko.md was left untouched and excluded.",
-  "backend_commit": "f9781b4558bb7578adb12a8b725ce11c9cea8e76"
+  "backend_commit": "f9781b4558bb7578adb12a8b725ce11c9cea8e76",
+  "follow_up": {
+    "issue": "The first full Node run found a controller-ground contact event failure because the reserved ground body has no authored actor ID.",
+    "resolution": "Added ground contact handling with reciprocal collision group/mask checks; the controller source now receives contactBegin/contactEnd.",
+    "evidence": "verification/phys01-controller-ground-contact-linux-20261206/summary.json"
+  }
 }

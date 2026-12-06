@@ -653,6 +653,12 @@
         const bodyIDs=new Map([...bodyInfo].map(([id,info])=>[info.body,id]));
         if(world)for(const contact of world.raw.contacts){
           const other=contact.bi===playerBody?contact.bj:contact.bj===playerBody?contact.bi:null;
+          if(other===world.raw.bodies[0]){
+            const info=bodyInfo.get(actor.id),ground=world.raw.bodies[0];
+            const group=info?.spec.collisionGroup??1,mask=info?.body.collisionFilterMask??info?.spec.collisionMask??-1;
+            if((group&(ground.collisionFilterMask??-1))!==0&&((ground.collisionFilterGroup??1)&mask)!==0)contacts.add(actor.id);
+            continue;
+          }
           const otherID=bodyIDs.get(other);
           if(otherID&&filterAllows(actor.id,otherID)){contacts.add(actor.id);if(active(otherID))contacts.add(otherID);}
         }
