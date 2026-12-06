@@ -1,5 +1,9 @@
 # 제품 기획 리뷰 기록
 
+## QA-02 작업 단위 PR과 병합 게이트 · 2026년 12월 6일
+
+PR #13의 실제 범위와 GitHub 상태를 확인했다. 39개 커밋·948개 파일을 포함하고 첫 변경 커밋도 695개 파일을 바꾼 대량 커밋이라, 현재 PR은 작업 단위별 검토물이 아니다. `mergeable=true`는 충돌이 없다는 뜻이며 제출 리뷰나 검증 승인을 뜻하지 않는다. 현 head `56fcf90`에는 GitHub 리뷰·workflow/status가 없고, 전체 quota-free suite는 더 이른 `134d9d3` snapshot에서 통과했다. 그래서 다음 제품 단위는 PR #13이 병합되거나 범위가 별도 단위 PR들로 정리되기 전까지 시작하지 않는다. 이후에는 작업 단위별 PR 하나씩 검증·리뷰·병합 후 진행한다. [상태·범위·근거](verification/qa02-pr-work-unit-gate-20261206/summary.json). 이 기획 검토는 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
 ## PHYS-02 키네마틱 component collider 제작 slice · 2026년 12월 6일
 
 제작자는 컴포넌트 collider의 종류에서 키네마틱을 선택해 authored move/rotate와 timeline 보간을 동적 접촉 발판으로 사용할 수 있다. 질량은 0으로 동작하고 controller는 계속 dynamic collider를 요구한다. AI schema, component catalog, 속성·timeline 계약, 웹 설명서를 맞췄다. 비균일 부모 아래 비강체 변형은 실제 운동 발판처럼 밀지 않고 collider를 재구성해 authored pose를 따라간다. 이 한계는 설명서와 코드 주석에서 드러낸다.
