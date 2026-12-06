@@ -1,0 +1,32 @@
+{
+  "milestone": "QA-02 current PR head condition-watch snapshot",
+  "checked_at_utc": "2026-12-06T09:30:06Z",
+  "repository": "zxcv859500/vibereal",
+  "pull_request": {
+    "number": 13,
+    "url": "https://github.com/zxcv859500/vibereal/pull/13",
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "head_branch": "codex/linux-p0-p1-progress",
+    "head_sha": "4e8b428855a2ab7d79d7468ce46faa6bff2b5f66"
+  },
+  "current_pull_request_workflow_runs": [],
+  "combined_status_checks": [],
+  "automation": {
+    "title": "Vibereal PR 검사 완료",
+    "enabled": true,
+    "schedule": "hourly condition watch",
+    "thread_mode": "existing_chat",
+    "last_run_time": null,
+    "next_run_time_utc": "2026-12-06T10:31:17Z",
+    "behavior": "Checks the latest PR head; stays quiet if no pull_request workflow run exists or any run is queued/in progress; reports conclusions only after at least one matching run completes.",
+    "starts_or_retries_actions": false
+  },
+  "interpretation": [
+    "The pushed head used [skip ci], so GitHub has no pull_request workflow run or combined status check for this revision.",
+    "The hourly condition watch is enabled and monitors the latest PR head; it does not post a GitHub check status or launch a run.",
+    "A persistent external Linux runner plus a GitHub checks:write identity would be required to publish quota-free local/Docker results as PR status. The current Cloud session does not provide an always-on runner or such a status-publisher integration."
+  ],
+  "source": "GitHub PR metadata, workflow runs filtered to event=pull_request at head SHA, combined commit status, and Codex automation lookup."
+}
