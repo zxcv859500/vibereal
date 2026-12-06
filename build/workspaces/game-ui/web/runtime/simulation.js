@@ -565,21 +565,55 @@
       if(!actor)return inside;
       const controllerCenter=playerBody?playerBody.position.toArray():[pos[0],pos[1]+height,pos[2]];
       for(const o of authored){const trigger=o.components?.trigger;if(!trigger||!active(o.id))continue;
-        const local=H.point(H.inverse(values.get(o.id)),controllerCenter).map((v,i)=>v-trigger.offset[i]);
-        if(trigger.shape==='sphere'?Math.hypot(...local)<=Math.max(...trigger.size)/2:local.every((v,i)=>Math.abs(v)<=trigger.size[i]/2))inside.add(o.id);
+        if(pointInTrigger(trigger,values.get(o.id),controllerCenter))inside.add(o.id);
       }
       return inside;
+    }
+    function pointInTrigger(trigger,matrix,point){
+      const local=H.point(H.inverse(matrix),point).map((v,i)=>v-trigger.offset[i]);
+      return trigger.shape==='sphere'?Math.hypot(...local)<=Math.max(...trigger.size)/2:local.every((v,i)=>Math.abs(v)<=trigger.size[i]/2);
+    }
+    let triggerNarrowphase,triggerContacts=[],triggerFriction=[];
+    function triggerBody(trigger,matrix){
+      const C=world.C,body=new C.Body({mass:0}),position=H.point(matrix,trigger.offset);
+      body.position.set(...position);body.collisionResponse=false;
+      if(trigger.shape==='sphere'){
+        const columns=[0,4,8].map(k=>matrix.slice(k,k+3));
+        const scale=Math.sqrt(Math.max(...columns.map(a=>columns.reduce((sum,b)=>sum+Math.abs(a.reduce((dot,v,k)=>dot+v*b[k],0)),0))));
+        body.addShape(new C.Sphere(Math.max(...trigger.size)*scale/2));
+      }else{
+        const box=new C.Box(new C.Vec3(...trigger.size.map(n=>n/2))).convexPolyhedronRepresentation;
+        const vertices=box.vertices.map(vertex=>new C.Vec3(...H.vector(matrix,vertex.toArray())));
+        body.addShape(new C.ConvexPolyhedron(vertices,box.faces.map(face=>face.slice())));
+      }
+      return body;
+    }
+    function volumeOverlaps(sensor,target){
+      if(sensor.position.distanceTo(target.position)>sensor.boundingRadius+target.boundingRadius)return false;
+      if(!triggerNarrowphase)triggerNarrowphase=new world.C.Narrowphase(world.raw);
+      try{
+        triggerNarrowphase.getContacts([sensor],[target],world.raw,triggerContacts,[],triggerFriction,[]);
+        return triggerContacts.length>0;
+      }finally{
+        triggerContacts.length=0;triggerFriction.length=0;
+        triggerNarrowphase.result=triggerContacts;triggerNarrowphase.frictionResult=triggerFriction;
+        triggerNarrowphase.contactPointPool=[];triggerNarrowphase.frictionEquationPool=[];triggerNarrowphase.currentContactMaterial=null;
+      }
     }
     function sensedPairs(){
       const values=matrices(),triggerPairs=[],contactPairs=[],seen=new Set();
       for(const source of authored){
         const trigger=source.components?.trigger;if(!trigger||!active(source.id))continue;
-        const inverse=H.inverse(values.get(source.id));
+        const matrix=values.get(source.id),sensor=world?triggerBody(trigger,matrix):null;
         for(const other of authored){
           if(other.id===source.id||!active(other.id))continue;
-          const body=bodyInfo.get(other.id)?.body,point=body?body.position.toArray():H.position(values.get(other.id));
-          const local=H.point(inverse,point).map((n,i)=>n-trigger.offset[i]);
-          if(trigger.shape==='sphere'?Math.hypot(...local)<=Math.max(...trigger.size)/2:local.every((n,i)=>Math.abs(n)<=trigger.size[i]/2))triggerPairs.push({source:registry.reference(source.id),other:registry.reference(other.id)});
+          const body=bodyInfo.get(other.id)?.body;
+          // Controller behavior deliberately keeps its historical center-point
+          // rule. Other physical actors use their full Cannon collision volume;
+          // render-only actors retain point sensing because they have no body.
+          const point=other.id===actor?.id||!body;
+          const overlaps=point?pointInTrigger(trigger,matrix,other.id===actor?.id&&body?body.position.toArray():H.position(values.get(other.id))):volumeOverlaps(sensor,body);
+          if(overlaps)triggerPairs.push({source:registry.reference(source.id),other:registry.reference(other.id)});
         }
       }
       const byBody=new Map([...bodyInfo].map(([id,value])=>[value.body,id]));

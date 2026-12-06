@@ -100,6 +100,23 @@ test('renderless point-in-trigger pairs work without a player and preserve event
   assert.equal(r.snapshot().logic.variables['level:enters'],2);world.dispose();
 });
 
+test('generic triggers use physical volume overlap while controller sensing stays center-point based',()=>{
+  const sensor=entity('sensor',{trigger:{shape:'box',size:[2,1,1],offset:[0,.5,0]}}),box=entity('box',{collider:collider('static',[1,1,1])});
+  const behavior=logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]);
+  const s=scene([],behavior),{runtime:r,world}=start(s,context(s,[sensor,box]));spawn(r,'sensor');spawn(r,'box',[1.3,0,0]);advance(r,.02);
+  assert.equal(r.snapshot().logic.variables['level:enters'],1);world.dispose();
+
+  const sphereSensor=entity('sphereSensor',{trigger:{shape:'sphere',size:[2,2,2],offset:[0,.5,0]}}),ball=entity('ball',{collider:{...collider('static',[1,1,1]),shape:'sphere'}});
+  const sphereScene=scene([],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]));
+  const sphereRun=start(sphereScene,context(sphereScene,[sphereSensor,ball]));spawn(sphereRun.runtime,'sphereSensor');spawn(sphereRun.runtime,'ball',[1.3,0,0]);advance(sphereRun.runtime,.02);
+  assert.equal(sphereRun.runtime.snapshot().logic.variables['level:enters'],1);sphereRun.world.dispose();
+
+  const heroObject=hero(),nearby=entity('nearby',{trigger:{shape:'box',size:[.5,1,1],offset:[0,.6,0]}},-4.55,0,0);
+  const controllerScene=scene([heroObject,nearby],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'nearby'})]));
+  const controllerRun=start(controllerScene);advance(controllerRun.runtime,.02);
+  assert.equal(controllerRun.runtime.snapshot().logic.variables['level:enters'],0);controllerRun.world.dispose();
+});
+
 test('affine parent activation replaces static collider safely after movement while inactive',()=>{
   const parent=entity('parent'),child=entity('child',{collider:collider()});
   const behavior=logic([def('root','actor',null)],[rule('build',[
