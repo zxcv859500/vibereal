@@ -20,13 +20,19 @@ type Settings struct {
 	ContextScope string `json:"contextScope"`
 	AgentMode    bool   `json:"agentMode"`
 }
+type ProviderProfile struct {
+	Model    string `json:"model"`
+	Endpoint string `json:"endpoint"`
+}
 type SavedSettings struct {
 	Settings
-	SecretRef string `json:"secretRef,omitempty"`
+	Profiles  map[string]ProviderProfile `json:"profiles,omitempty"`
+	SecretRef string                     `json:"secretRef,omitempty"`
 }
 type PublicSettings struct {
 	Settings
-	HasKey bool `json:"hasKey"`
+	HasKey   bool                       `json:"hasKey"`
+	Profiles map[string]ProviderProfile `json:"profiles,omitempty"`
 }
 type SettingsChange struct {
 	Settings
@@ -46,7 +52,7 @@ type preferences struct {
 }
 
 func loadPreferences(dir string, v vault) (*preferences, error) {
-	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local", ContextScope: aiContextScopeCurrent}}}
+	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local", ContextScope: aiContextScopeCurrent}, Profiles: map[string]ProviderProfile{}}}
 	b, err := os.ReadFile(p.file)
 	if errors.Is(err, os.ErrNotExist) {
 		return p, nil
@@ -60,6 +66,14 @@ func loadPreferences(dir string, v vault) (*preferences, error) {
 	if p.value.ContextScope == "" {
 		p.value.ContextScope = aiContextScopeCurrent
 	}
+	if p.value.Profiles == nil {
+		p.value.Profiles = map[string]ProviderProfile{}
+	}
+	if profile, ok := profileFromSettings(p.value.Settings); ok {
+		if _, exists := p.value.Profiles[p.value.Provider]; !exists {
+			p.value.Profiles[p.value.Provider] = profile
+		}
+	}
 	if _, err := normalizeAIContextScope(p.value.ContextScope); err != nil {
 		return nil, fmt.Errorf("설정 파일의 AI 전송 범위를 확인하세요: %w", err)
 	}
@@ -72,7 +86,24 @@ func (p *preferences) public() PublicSettings {
 	if settings.ContextScope == "" {
 		settings.ContextScope = aiContextScopeCurrent
 	}
-	return PublicSettings{settings, p.value.SecretRef != ""}
+	return PublicSettings{Settings: settings, HasKey: p.value.SecretRef != "", Profiles: cloneProviderProfiles(p.value.Profiles)}
+}
+
+func cloneProviderProfiles(profiles map[string]ProviderProfile) map[string]ProviderProfile {
+	copy := make(map[string]ProviderProfile, len(profiles))
+	for provider, profile := range profiles {
+		if provider == "openai" || provider == "ollama" {
+			copy[provider] = profile
+		}
+	}
+	return copy
+}
+
+func profileFromSettings(settings Settings) (ProviderProfile, bool) {
+	if settings.Provider != "openai" && settings.Provider != "ollama" {
+		return ProviderProfile{}, false
+	}
+	return ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint}, true
 }
 func (p *preferences) forRequest() (Settings, string, error) {
 	p.mu.Lock()
@@ -167,7 +198,14 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 			return PublicSettings{}, errors.New("운영체제의 자격 증명 저장소에 키를 저장하지 못했습니다.")
 		}
 	}
-	next := SavedSettings{Settings: s, SecretRef: ref}
+	profiles := cloneProviderProfiles(p.value.Profiles)
+	if profile, ok := profileFromSettings(p.value.Settings); ok {
+		profiles[p.value.Provider] = profile
+	}
+	if profile, ok := profileFromSettings(s); ok {
+		profiles[s.Provider] = profile
+	}
+	next := SavedSettings{Settings: s, Profiles: profiles, SecretRef: ref}
 	if err = writeJSONFile(p.file, next); err != nil {
 		if ref != "" && ref != old {
 			_ = p.vault.remove(ref)
@@ -180,5 +218,5 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 			return PublicSettings{}, errors.New("설정은 저장했지만 이전 자격 증명을 제거하지 못했습니다. 운영체제 키 저장소를 확인하세요.")
 		}
 	}
-	return PublicSettings{s, ref != ""}, nil
+	return PublicSettings{Settings: s, HasKey: ref != "", Profiles: cloneProviderProfiles(profiles)}, nil
 }

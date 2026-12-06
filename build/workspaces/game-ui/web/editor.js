@@ -870,6 +870,7 @@
   function showProvider() {
     const provider = $("provider").value;
     const current = settings.provider === provider;
+    const profile = settings.profiles?.[provider];
     $("model-field").hidden = provider === "local";
     $("model").required = provider !== "local";
     $("key-field").hidden = provider !== "openai";
@@ -878,13 +879,13 @@
     $("agent-mode-help").hidden = provider === "local";
     $("endpoint").readOnly = provider !== "ollama";
     $("endpoint").required = provider === "ollama";
-    $("model").value = current && settings.model ? settings.model : defaultModel[provider];
-    $("endpoint").value = current && settings.endpoint ? settings.endpoint : defaultEndpoint[provider];
+    $("model").value = current && settings.model ? settings.model : profile?.model || defaultModel[provider];
+    $("endpoint").value = current && settings.endpoint ? settings.endpoint : profile?.endpoint || defaultEndpoint[provider];
     $("agent-mode").value = current && settings.agentMode ? "agent" : "single";
     $("provider-help").textContent = ({
       local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
-      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다.",
-      ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름을 입력하세요.",
+      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다. 이 공급자의 모델 선택을 저장합니다.",
+      ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름을 입력하세요. 이 공급자의 모델과 주소를 저장합니다.",
     })[provider];
     $("api-key").placeholder = settings.hasKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
     $("key-status").textContent = settings.hasKey ? "API 키가 저장되어 있습니다." : "저장된 API 키가 없습니다.";

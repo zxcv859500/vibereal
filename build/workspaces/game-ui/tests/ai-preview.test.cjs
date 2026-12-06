@@ -115,6 +115,13 @@ test('browser editor runs headless playtests and stages repair candidates for re
   assert.match(editor, /await reviewPlan\(summary,changes\);[\s\S]*?apply\(candidate,selectedId\);/);
 });
 
+test('provider selection restores its saved model and endpoint profile', () => {
+  const editor = web('editor.js');
+  assert.match(editor, /const profile = settings\.profiles\?\.\[provider\]/);
+  assert.match(editor, /profile\?\.model \|\| defaultModel\[provider\]/);
+  assert.match(editor, /profile\?\.endpoint \|\| defaultEndpoint\[provider\]/);
+});
+
 test('native clients use the staged preview protocol and explicit confirmation packets', () => {
   const mac = fs.readFileSync(require.resolve('../native/desktop/macos/Studio.m'), 'utf8');
   const windows = fs.readFileSync(require.resolve('../native/desktop/windows/main.cpp'), 'utf8');

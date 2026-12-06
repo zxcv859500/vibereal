@@ -76,6 +76,58 @@ func TestSettingsLifecycle(t *testing.T) {
 	}
 }
 
+func TestProviderProfilesPreserveModelAndEndpointAcrossSwitches(t *testing.T) {
+	dir := t.TempDir()
+	v := memoryVault{}
+	p, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}, APIKey: "profile-key"})
+	if err != nil || openAI.Profiles["openai"].Model != "gpt-4.1" || openAI.Profiles["openai"].Endpoint != "https://api.openai.com/v1" {
+		t.Fatal("OpenAI profile was not saved", err, openAI)
+	}
+	ollama, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}})
+	if err != nil || ollama.Profiles["openai"].Model != "gpt-4.1" || ollama.Profiles["ollama"].Model != "qwen2.5:14b" {
+		t.Fatal("switching provider discarded a profile", err, ollama)
+	}
+	if !ollama.HasKey || len(v) != 1 {
+		t.Fatal("provider switch changed the OpenAI credential", ollama, v)
+	}
+	openAI, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}})
+	if err != nil || !openAI.HasKey || openAI.Profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
+		t.Fatal("switching back did not retain profiles and credential", err, openAI)
+	}
+	reloaded, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profiles := reloaded.public().Profiles
+	if profiles["openai"].Model != "gpt-4.1" || profiles["ollama"].Model != "qwen2.5:14b" || profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
+		t.Fatal("provider profiles did not persist", profiles)
+	}
+	publicJSON, err := json.Marshal(reloaded.public())
+	if err != nil || bytes.Contains(publicJSON, []byte("profile-key")) || bytes.Contains(publicJSON, []byte("secretRef")) {
+		t.Fatal("provider profile response exposed credential data", err, string(publicJSON))
+	}
+}
+
+func TestLegacyProviderSettingsSeedItsProfile(t *testing.T) {
+	dir := t.TempDir()
+	legacy := `{"provider":"ollama","model":"legacy-model:7b","endpoint":"http://127.0.0.1:11434"}`
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(legacy), 0600); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := loadPreferences(dir, memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := loaded.public().Profiles["ollama"]
+	if profile.Model != "legacy-model:7b" || profile.Endpoint != "http://127.0.0.1:11434" {
+		t.Fatal("legacy active provider settings were not exposed as its profile", profile)
+	}
+}
+
 func TestAIContextScopeSettingsDefaultPersistAndValidate(t *testing.T) {
 	dir := t.TempDir()
 	v := memoryVault{}
