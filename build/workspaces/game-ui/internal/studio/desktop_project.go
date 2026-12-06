@@ -172,15 +172,19 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	if len(doc) > maxGameFileBytes {
 		return errors.New("프로젝트 파일은 32 MiB까지 지원합니다. 모델이나 레벨 수를 줄이세요.")
 	}
+	// A generated starter may exist only in memory before the first commit. A
+	// missing project file is a conflict only when this host had a stored revision.
 	if len(d.document) != 0 {
 		current, err := d.app.readProject()
 		if err != nil && kind != "projectGenerationRestore" {
 			return fmt.Errorf("현재 저장된 프로젝트를 확인하지 못해 변경을 저장하지 않았습니다: %w", err)
 		}
 		if err == nil && current.Game == nil && current.Scene == nil && kind != "projectGenerationRestore" {
-			return errors.New("저장된 프로젝트가 없어 변경을 저장하지 않았습니다. 프로젝트를 다시 연 뒤 변경하세요.")
+			if d.storedRevision != "" {
+				return errors.New("저장된 프로젝트가 없어 변경을 저장하지 않았습니다. 프로젝트를 다시 연 뒤 변경하세요.")
+			}
 		}
-		if err == nil && current.Revision != d.storedRevision {
+		if err == nil && (current.Game != nil || current.Scene != nil) && current.Revision != d.storedRevision {
 			return errors.New("다른 창에서 프로젝트가 변경되었습니다. 최신 프로젝트를 다시 연 뒤 변경하세요.")
 		}
 	}
@@ -198,7 +202,7 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	} else {
 		saved.Scene = &scene
 	}
-	if len(d.document) != 0 {
+	if len(d.document) != 0 && d.storedRevision != "" {
 		if err := archiveProjectGeneration(d.app.dir, d.document, time.Now().UTC(), kind == "projectGenerationRestore"); err != nil {
 			return fmt.Errorf("이전 자동 저장 세대를 보존하지 못해 변경을 저장하지 않았습니다: %w", err)
 		}
