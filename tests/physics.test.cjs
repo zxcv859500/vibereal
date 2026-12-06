@@ -252,3 +252,13 @@ test('static mesh overlaps prune separated unique faces whose AABBs all overlap'
   assert.ok(performance.now()-started<2000,'8192 unique nondegenerate faces must be pruned by their separating planes');
   world.dispose();
 });
+
+test('static mesh overlaps retain near-parallel surfaces that share a contact line',()=>{
+  const world=new World({gravity:0}),half={x:10,y:10,z:.025},matrix=[1000,0,0,0,0,1,0,0,0,0,.001,0,0,0,0,1];
+  const base={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[20,20,.05]};
+  const first=world.addAffine({...base,mesh:{vertices:[-1,-1,-1,1,-1,1,0,1,0],indices:[0,1,2]}},at(0,3),half,matrix);
+  const second=world.addAffine({...base,mesh:{vertices:[-1,-1,0,1,-1,0,0,1,0],indices:[0,1,2]}},at(0,3),half,matrix);
+  assert.equal(world.overlaps(first,second),true,'planes z=2.5e-9*x and z=0 share a real contact line');
+  assert.equal(world.overlaps(second,first),true,'near-parallel contact detection is symmetric');
+  world.dispose();
+});

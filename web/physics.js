@@ -532,7 +532,8 @@
     // the node's actual vertex slab onto that plane, with a radius correction
     // for differing plane normals, so broad triangle AABBs cannot defeat pruning.
     const surface=node.surface,cosine=Math.max(-1,Math.min(1,planeAxis[0]*surface.axis[0]+planeAxis[1]*surface.axis[1]+planeAxis[2]*surface.axis[2]));
-    const sine=Math.sqrt(Math.max(0,1-cosine*cosine)),originProjection=planeAxis[0]*surface.origin[0]+planeAxis[1]*surface.origin[1]+planeAxis[2]*surface.origin[2];
+    const normalCross=[planeAxis[1]*surface.axis[2]-planeAxis[2]*surface.axis[1],planeAxis[2]*surface.axis[0]-planeAxis[0]*surface.axis[2],planeAxis[0]*surface.axis[1]-planeAxis[1]*surface.axis[0]];
+    const sine=Math.min(1,Math.hypot(...normalCross)),originProjection=planeAxis[0]*surface.origin[0]+planeAxis[1]*surface.origin[1]+planeAxis[2]*surface.origin[2];
     const projectedLower=originProjection+(cosine<0?cosine*surface.upper:cosine*surface.lower)-sine*surface.radius;
     const projectedUpper=originProjection+(cosine<0?cosine*surface.lower:cosine*surface.upper)+sine*surface.radius;
     const magnitude=Math.max(1,...surface.origin.map(Math.abs),surface.radius,Math.abs(projectedLower),Math.abs(projectedUpper),Math.abs(planeLower),Math.abs(planeUpper));
