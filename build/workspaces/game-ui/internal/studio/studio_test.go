@@ -80,20 +80,24 @@ func TestAIContextScopeSettingsDefaultPersistAndValidate(t *testing.T) {
 	dir := t.TempDir()
 	v := memoryVault{}
 	p, err := loadPreferences(dir, v)
-	if err != nil || p.public().ContextScope != aiContextScopeCurrent {
+	if err != nil || p.public().ContextScope != aiContextScopeCurrent || p.public().AgentMode {
 		t.Fatal("legacy settings did not default to current-level context", err, p)
 	}
-	state, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", ContextScope: aiContextScopeProject}, APIKey: "scope-key"})
-	if err != nil || state.ContextScope != aiContextScopeProject {
-		t.Fatal("project scope was not accepted", err, state)
+	state, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", ContextScope: aiContextScopeProject, AgentMode: true}, APIKey: "scope-key"})
+	if err != nil || state.ContextScope != aiContextScopeProject || !state.AgentMode {
+		t.Fatal("project scope and agent mode were not accepted", err, state)
 	}
 	reloaded, err := loadPreferences(dir, v)
-	if err != nil || reloaded.public().ContextScope != aiContextScopeProject {
-		t.Fatal("project scope was not persisted", err)
+	if err != nil || reloaded.public().ContextScope != aiContextScopeProject || !reloaded.public().AgentMode {
+		t.Fatal("project scope or agent mode was not persisted", err)
 	}
 	requestSettings, key, err := reloaded.forRequest()
-	if err != nil || requestSettings.ContextScope != aiContextScopeProject || key != "scope-key" {
-		t.Fatal("request settings lost scope or credential", err, requestSettings)
+	if err != nil || requestSettings.ContextScope != aiContextScopeProject || !requestSettings.AgentMode || key != "scope-key" {
+		t.Fatal("request settings lost scope, agent mode or credential", err, requestSettings)
+	}
+	local, err := normalizeSettings(Settings{Provider: "local", AgentMode: true})
+	if err != nil || local.AgentMode {
+		t.Fatal("local provider must not keep remote agent mode", err, local)
 	}
 	if _, err := normalizeSettings(Settings{Provider: "openai", ContextScope: "everything"}); err == nil {
 		t.Fatal("unknown project context scope accepted")

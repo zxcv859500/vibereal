@@ -18,6 +18,7 @@ type Settings struct {
 	Model        string `json:"model"`
 	Endpoint     string `json:"endpoint"`
 	ContextScope string `json:"contextScope"`
+	AgentMode    bool   `json:"agentMode"`
 }
 type SavedSettings struct {
 	Settings

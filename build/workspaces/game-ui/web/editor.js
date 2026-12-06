@@ -689,10 +689,13 @@
     $("model").required = provider !== "local";
     $("key-field").hidden = provider !== "openai";
     $("endpoint-field").hidden = provider === "local";
+    $("agent-mode-field").hidden = provider === "local";
+    $("agent-mode-help").hidden = provider === "local";
     $("endpoint").readOnly = provider !== "ollama";
     $("endpoint").required = provider === "ollama";
     $("model").value = current && settings.model ? settings.model : defaultModel[provider];
     $("endpoint").value = current && settings.endpoint ? settings.endpoint : defaultEndpoint[provider];
+    $("agent-mode").value = current && settings.agentMode ? "agent" : "single";
     $("provider-help").textContent = ({
       local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
       openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다.",
@@ -723,7 +726,7 @@
   async function saveSettings(event) {
     event.preventDefault();
     const provider = $("provider").value;
-    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim()};
+    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
     if (provider === "openai") {
       if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
       if ($("clear-key").checked) changes.clearKey = true;

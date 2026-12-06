@@ -883,6 +883,7 @@ void providerChanged(bool defaults) {
     EnableWindow(field("model"), !local);
     EnableWindow(field("endpoint"), provider == "ollama");
     EnableWindow(field("contextScope"), !local);
+    EnableWindow(field("agentMode"), !local);
     EnableWindow(field("apiKey"), cloud);
     EnableWindow(field("clearKey"), cloud);
     if (!defaults)
@@ -920,6 +921,7 @@ void saveForm(bool test = false) {
                           {"model", value("model")},
                           {"endpoint", value("endpoint")},
                           {"contextScope", value("contextScope")},
+                          {"agentMode", value("agentMode") == "agent"},
                           {"apiKey", value("apiKey")},
                           {"clearKey", SendMessageW(field("clearKey"), BM_GETCHECK, 0, 0) == BST_CHECKED},
                           {"backend", value("backend")}});
@@ -1100,6 +1102,8 @@ void showForm(Form which) {
         addField("endpoint", L"서버 주소", wide(prefs.value("endpoint", "")));
         addField("contextScope", L"AI 전송 범위", wide(prefs.value("contextScope", "current")),
                  {"current", "project"}, {L"현재 레벨 + 요약", L"전체 프로젝트"});
+        addField("agentMode", L"AI 실행 방식", prefs.value("agentMode", false) ? L"agent" : L"single",
+                 {"single", "agent"}, {L"한 번에 변경", L"단계 나눠 검증"});
         addField("apiKey", L"API 키", L"", {}, {}, true);
         SendMessageW(
             field("apiKey"), EM_SETCUEBANNER, FALSE,

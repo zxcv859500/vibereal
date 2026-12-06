@@ -273,11 +273,12 @@ CPU 검사에서 준비 응답을 대신 보내거나 다른 OS용 실행 파일
 
 현재 목표는 quota-free 검증을 유지하면서 의존 순서대로 Linux에서 끝낼 수 있는 P0/P1을 구현하는 것이다. 각 범위는 코드 변경 또는 이미 구현된 current-source 경로의 표적 확인, 실행 가능한 Go/Node/Python/native shared-model 검사, 두 진행 문서의 상태·증거 갱신으로 마감한다.
 
-1. **QA-02 — Linux quota-free 경로 마감:** 29개 명령 전체는 제품 snapshot `134d9d3`에서 통과했고 이후 PR #13의 신규 변경은 별도 표적 검사로 기록했다. 현 PR head `43b97ce`에는 `[skip ci]`가 붙어 Actions run이 없다. 기존 시간당 condition watch는 새 workflow run 종료를 확인하지만 event/webhook이 대화를 즉시 깨우거나 GitHub status를 게시하지 않는다. [전체 실행·이후 표적 결과·감시 제한](verification/local-linux-ci-qa02-pr13-fixed-20261206/summary.json), [watch 상태](verification/qa02-pr-watch-20261206/summary.json).
+1. **QA-02 — Linux quota-free 경로 마감:** 29개 명령 전체는 제품 snapshot `134d9d3`에서 통과했고 이후 PR #13의 신규 변경은 별도 표적 검사로 기록했다. quota-free 업데이트는 `[skip ci]`를 사용해 Actions run을 만들지 않는다. 기존 시간당 condition watch는 새 workflow run 종료를 확인하지만 event/webhook이 대화를 즉시 깨우거나 GitHub status를 게시하지 않는다. [전체 실행·이후 표적 결과·감시 제한](verification/local-linux-ci-qa02-pr13-fixed-20261206/summary.json), [watch 상태](verification/qa02-pr-watch-20261206/summary.json).
 2. **PROJECT-04 — Linux source 경로 마감, 플랫폼 인수 대기:** 슬롯 저장/복원·migration·revision CAS·첫 accepted frame과 별도 OS process fresh-host 재개를 검증했다. 최신 full-run source snapshot과 현 head 표적 확인을 분리한다. 남은 것은 Mac Universal 및 Windows x64/ARM64 player·manifest v5 재생성, 실제 GUI/GPU·파일시스템·패키지 종료/재실행 인수다. [Linux closeout·외부 선행조건](verification/project04-linux-closeout-latest-20261206/summary.json).
 3. **WORLD-01 — Linux 방문/저장 경계 마감, 플랫폼 인수 대기:** 동적 물체 방문 상태·물리 reset·작업 취소·active save 복원 정책과 실제 A→B→A를 검사했다. [current-source 근거](verification/world01-visit-policy-linux-20261206/summary.json).
 4. **CORE-06 — Linux 동적 객체 lifecycle 마감, 플랫폼 인수 대기:** Goja child/world/UI/host와 Node physics lifecycle 회귀에서 생성·접촉·삭제·참조/물리 정리를 확인했다. same-source Mac/Windows player·native GUI/GPU·실기기 검증은 외부 선행조건이다. [근거](verification/core06-linux-lifecycle-20261206/summary.json).
 5. **AI-01 — Linux 전체 프로젝트 문맥 구현 완료, native/실제 제공자 인수 대기:** 현재 레벨 기본 범위를 보존하고 전체 레벨 문맥은 설정에서 opt-in 하도록 구현·검증했다. 이후 AI-02 계획/검증 반복과 AI-04 실제 게임 입력 검사가 의존한다. [표적 증거](verification/ai01-project-context-linux-20261206/summary.json).
+6. **AI-02 — Linux 제작 에이전트 구현·표적 검증 완료, native/실제 제공자 인수 대기:** opt-in 에이전트가 최대 4단계로 나누고 기존 편집 도구를 임시 프로젝트에 적용·검증한 다음 한 번의 undo 가능한 변경으로 반환한다. 한 단계 오류의 제한된 재작성, 취소·실패 시 원본 보존을 구현했다. [표적 증거](verification/ai02-agent-linux-20261206/summary.json).
 
 목표 종료 조건은 표의 모든 Linux 실행 가능 P0/P1이 근거와 함께 완료되거나, 남은 각 항목이 필요한 Mac/Windows/GPU/서명/자격 증명 등과 현재 증거로 구체적으로 분류된 상태다. Linux 결과를 다른 OS의 인수로 올려 쓰지 않는다.
 
@@ -333,7 +334,7 @@ CPU 검사에서 준비 응답을 대신 보내거나 다른 OS용 실행 파일
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | AI-01 | P1 | Linux 구현·검증 완료 · 플랫폼 인수 대기 | 설정 기본값은 현재 레벨과 기존 프로젝트 참조 요약을 보내고, 전체 프로젝트 opt-in은 모든 레벨 scene/rules, component, prefab과 에셋 사용 위치를 ID 포함해 추가한다. 사용자 모델 정점·면과 UI PNG 바이트는 제외하며 추가 프로젝트 문맥 JSON은 512 KiB까지다. 변경안은 현재 레벨과 공용 함수만 바꾼다. Go normal/race·vet 및 native UI source wiring 11개 통과. AppKit/Win32 build·GUI와 OpenAI/Ollama 실제 요청은 Mac/Windows 툴체인·기기와 실제 로컬 제공자 또는 API 자격 증명으로 인수해야 한다. [근거](verification/ai01-project-context-linux-20261206/summary.json). |
-| AI-02 | P1 | 대기 | 계획→도구 실행→검증→수정을 반복하는 제작 에이전트와 실패 시 취소·복구. |
+| AI-02 | P1 | Linux 구현·표적 검증 완료 · native/실제 제공자 인수 대기 | OpenAI/Ollama opt-in 에이전트가 요청을 최대 4단계로 나누고 각 단계의 기존 편집안을 임시 프로젝트에 적용·검증한 뒤 한 변경안으로 반환한다. OpenAI의 잘못된 단계는 1회 재작성하고, 오류·취소 시 부분 변경을 저장하지 않는다. 브라우저 편집기는 현재 장면만 다루고 공용 함수·게임 UI 변경은 거부한다. 표적 normal/race, vet, 20개 설정 UI 연결 검사와 JS 문법 검사가 통과했다. 실제 OpenAI/Ollama 생성과 AppKit/Win32 빌드·GUI 인수는 자격 증명/제공자 및 Mac·Windows 툴체인이 필요하다. 자동 플레이 검사는 AI-04 범위다. [근거](verification/ai02-agent-linux-20261206/summary.json). |
 | AI-03 | P1 | 대기 | 의미 있는 변경 전후 비교, 여러 작업을 묶은 되돌리기, 최신 수동 편집과 AI 응답의 충돌 해결. |
 | AI-04 | P1 | 대기 | 자연어 조건을 실제 게임 입력으로 검사하는 자동 플레이와 결과 저장. |
 | AI-05 | P1 | 대기 | 실패한 조건·런타임 오류의 위치와 원인 설명, 수정 후 같은 상황 재검사. |

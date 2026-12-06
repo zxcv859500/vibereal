@@ -1298,6 +1298,10 @@ static NSString *choiceTitle(NSString *key) {
                                          keys:@[ @"current", @"project" ]
                                         value:VRString(_settings[@"contextScope"]) ?: @"current"];
     contextScope.toolTip = @"전체 프로젝트를 선택하면 모든 레벨의 장면·규칙과 에셋 사용 위치를 추가로 보냅니다. 추가 프로젝트 문맥은 512 KiB까지이며 모델 정점·면과 PNG 원본은 보내지 않습니다.";
+    NSPopUpButton *agentMode = [self popup:@[ @"한 번에 변경", @"단계 나눠 검증" ]
+                                       keys:@[ @"single", @"agent" ]
+                                      value:[_settings[@"agentMode"] boolValue] ? @"agent" : @"single"];
+    agentMode.toolTip = @"요청을 최대 4단계로 나누고 매 단계마다 임시 프로젝트에서 검증합니다. 모든 단계가 성공하면 한 번에 저장합니다. 실제 플레이 검사는 포함하지 않으며 선택한 전송 범위의 문맥이 단계마다 전송되어 요청 횟수와 비용이 늘 수 있습니다.";
     NSSecureTextField *secret = [NSSecureTextField new];
     secret.placeholderString = [_settings[@"hasKey"] boolValue] ? @"저장된 키 있음" : @"새 OpenAI API 키";
     NSButton *clear = [NSButton checkboxWithTitle:@"저장된 키 삭제" target:nil action:nil];
@@ -1317,6 +1321,7 @@ static NSString *choiceTitle(NSString *key) {
         @"model" : model,
         @"endpoint" : endpoint,
         @"contextScope" : contextScope,
+        @"agentMode" : agentMode,
         @"secret" : secret,
         @"clear" : clear,
         @"gpu" : gpu
@@ -1329,13 +1334,14 @@ static NSString *choiceTitle(NSString *key) {
         @[ VRLabel(@"모델", 12, NSFontWeightMedium), model ],
         @[ VRLabel(@"Ollama 주소", 12, NSFontWeightMedium), endpoint ],
         @[ VRLabel(@"AI 전송 범위", 12, NSFontWeightMedium), contextScope ],
+        @[ VRLabel(@"AI 실행 방식", 12, NSFontWeightMedium), agentMode ],
         @[ VRLabel(@"API 키", 12, NSFontWeightMedium), secret ], @[ [NSGridCell emptyContentView], clear ],
         @[ VRLabel(@"그래픽 API", 12, NSFontWeightMedium), gpu ], @[ [NSGridCell emptyContentView], test ],
         @[ [NSGridCell emptyContentView], _prefStatus ]
     ]];
     grid.rowSpacing = 8;
     grid.columnSpacing = 12;
-    grid.frame = NSMakeRect(0, 0, 415, 270);
+    grid.frame = NSMakeRect(0, 0, 415, 306);
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
     alert.accessoryView = grid;
     [alert addButtonWithTitle:@"저장"];
@@ -1349,6 +1355,7 @@ static NSString *choiceTitle(NSString *key) {
                             @"model" : model.stringValue,
                             @"endpoint" : endpoint.stringValue,
                             @"contextScope" : contextScope.selectedItem.representedObject,
+                            @"agentMode" : @([agentMode.selectedItem.representedObject isEqual:@"agent"]),
                             @"apiKey" : secret.stringValue,
                             @"clearKey" : @(clear.state == NSControlStateValueOn),
                             @"backend" : gpu.selectedItem.representedObject
@@ -1364,10 +1371,12 @@ static NSString *choiceTitle(NSString *key) {
     NSTextField *model = _prefControls[@"model"], *endpoint = _prefControls[@"endpoint"],
                 *secret = _prefControls[@"secret"];
     NSPopUpButton *contextScope = _prefControls[@"contextScope"];
+    NSPopUpButton *agentMode = _prefControls[@"agentMode"];
     NSButton *clear = _prefControls[@"clear"];
     model.enabled = !local;
     endpoint.enabled = [provider isEqual:@"ollama"];
     contextScope.enabled = !local;
+    agentMode.enabled = !local;
     secret.enabled = clear.enabled = cloud;
     if (sender) {
         BOOL same = [provider isEqual:_settings[@"provider"]];

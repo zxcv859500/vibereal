@@ -77,6 +77,8 @@
     <p id="provider-help" class="field-note"></p>
     <label id="model-field" class="field">모델<input id="model" type="text" autocomplete="off" maxlength="120"></label>
     <label id="endpoint-field" class="field">서버 주소<input id="endpoint" type="url" autocomplete="off"></label>
+    <label id="agent-mode-field" class="field">AI 실행 방식<select id="agent-mode"><option value="single">한 번에 변경</option><option value="agent">단계 나눠 검증</option></select></label>
+    <p id="agent-mode-help" class="field-note">최대 4단계로 나누고 임시 상태에서 단계별 검증을 합니다. 모두 성공하면 한 번에 저장합니다. 선택한 전송 문맥이 단계마다 전송될 수 있으며 실제 플레이 검사는 포함하지 않습니다. 브라우저 편집기는 현재 장면만 지원합니다.</p>
     <div id="key-field"><label class="field">API 키<input id="api-key" type="password" autocomplete="new-password" spellcheck="false"></label><div class="key-meta"><span id="key-status"></span><label id="clear-key-wrap"><input type="checkbox" id="clear-key">저장된 키 삭제</label></div></div>
     <p id="settings-error" class="error-note" role="alert" hidden></p></div>
     <div class="dialog-foot"><button id="test-connection" type="button" class="inline-action">저장된 연결 확인</button><button type="button" class="button neutral" data-close>취소</button><button id="save-settings" class="button play-button" type="submit">설정 저장</button></div>

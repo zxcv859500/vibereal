@@ -54,6 +54,11 @@ type Plan struct {
 	Summary          string           `json:"summary"`
 }
 
+type invalidAIPlanError struct{ err error }
+
+func (e invalidAIPlanError) Error() string { return e.err.Error() }
+func (e invalidAIPlanError) Unwrap() error { return e.err }
+
 func (p *Patch) UnmarshalJSON(b []byte) error {
 	type wire Patch
 	if err := rejectNullFields(b, "projectFunctions"); err != nil {
@@ -418,6 +423,13 @@ func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 	return nil
 }
 func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	if s.AgentMode {
+		return a.agentPlan(ctx, s, key, r)
+	}
+	return a.planSingle(ctx, s, key, r)
+}
+
+func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
 	contextScope, err := normalizeAIContextScope(s.ContextScope)
 	if err != nil {
 		return Plan{}, err
@@ -555,8 +567,11 @@ func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanReque
 				return Plan{}, err
 			}
 			plan, err := applyResult(raw.Message.Content)
-			if err == nil || attempt == 1 {
+			if err == nil {
 				return plan, err
+			}
+			if attempt == 1 {
+				return Plan{}, invalidAIPlanError{err: err}
 			}
 			messages = append(messages, Turn{"assistant", raw.Message.Content}, Turn{"user", "방금 만든 변경안은 적용되지 않았습니다. 검증 오류는 " + err.Error() + " 원래 장면에서 마지막 요청에 필요한 부분만 수정해서 다시 작성하세요."})
 		}
@@ -564,7 +579,11 @@ func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanReque
 	default:
 		return Plan{}, errors.New("AI 연결을 선택하세요.")
 	}
-	return applyResult(result)
+	plan, err := applyResult(result)
+	if err != nil {
+		return Plan{}, invalidAIPlanError{err: err}
+	}
+	return plan, nil
 }
 func decodePlan(original Scene, result string, libraries ...[]LogicFunction) (Plan, error) {
 	return decodePlanAuthoring(original, result, firstProjectFunctions(libraries), original.authoring)
