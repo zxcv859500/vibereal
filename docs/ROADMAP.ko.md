@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-06 · PROJECT-03 로컬 복구 저장소 첫 구현:** 현재 프로젝트 문서를 수정 전에 SHA-256 자동 저장 세대로 보관하고 5분 간격·최대 5개·총 128 MiB 정책으로 정리한다. 복구 목록은 checksum과 프로젝트 형식 검증을 통과한 세대만 제공하며, 손상된 `project.json`을 열지 못한 상태에서도 명시적 복구 명령으로 세대를 선택해 덮어쓸 수 있다. 저장소 기록 실패는 현재 자동 저장과 편집 상태를 보존한다. 선택 Go normal/race·기존 autosave 회귀와 `go vet`를 통과했다. [명령·해시·한계](verification/project03-generations-linux-20261206/summary.json). 이름 있는 checkpoint와 Mac/Windows 네이티브 복구 UI는 아직 미구현이며, AppKit/Win32 GUI·강제 종료·실제 디스크 부족 인수도 별도다.
+
 > **2026-12-06 · QA-03 Linux 대형 프로젝트 표적 부하:** opt-in 검사가 format 17 프로젝트 256레벨 × 256객체(총 65,536객체, 10,363,609 bytes)를 생성해 임시 파일 저장·재열기·검증·byte-stable 직렬화 3회를 통과했다. normal 8.369초/race 72.938초이고 기본 regression에서는 0.004초에 skip된다. [명령·결과·한계](verification/qa03-large-project-linux-20261206/summary.json). 세 차례 Linux 파일 왕복은 장시간 soak가 아니다. 저장 프로젝트 복구·GPU/device-loss·native GUI 및 Mac/Windows 파일시스템 인수는 남아 QA-03은 진행 중이다.
 
 > **2026-12-06 · QA-03 손상 OBJ 거부:** enginechild Goja job 경계에서 정상 삼각형 파일은 mesh를 만들고 빈 OBJ, NaN 좌표, 범위 밖 면 인덱스, 지원하지 않는 선 primitive, 2 MiB 초과 파일은 모두 거부했다. normal 0.997초/race 10.260초, 기본 회귀에서는 0.003초 skip이다. [명령·결과·범위](verification/qa03-corrupt-obj-linux-20261206/summary.json). 이 검사는 별도 프로세스 IPC·저장 프로젝트 복구를 포함하지 않는다.
@@ -153,7 +155,7 @@
 
 아래 항목은 **구현과 검증을 추적하는 작업 목록**이다. 이미 제공하는 기능은 각 영역의 현재 상태에 따로 적었다. 현재 제공 범위는 공식 1.13 기준이며 버전별 과거 결과는 구현 기록에 구분한다. 우선순위는 개발 순서 제안이며, 일정·인력·성능 수치나 모든 고급 기능의 출시를 확정한 것은 아니다. 새로운 요구가 생기면 항목과 인수 기준을 추가한다.
 
-**읽는 순서:** 아래 요약으로 부족한 영역을 확인하고, 각 영역의 작업 ID에서 구현 범위·우선순위·완료 기준·진행 상태를 확인한다. 이미 있는 기능의 안정성 보완은 별도 표에 모았다. `신규·확장·검증`은 작업의 종류이고 실제 구현 상태는 마지막 `진행` 열이다. 현재 103개 작업 중 **82개는 대기, 18개는 진행 중, 3개는 구현 후 검증 중**이며, 행의 전체 완료 기준을 충족한 것으로 표시한 작업은 없다. UI-01·02는 작성·직접 조작·버튼 폼·AI 일괄 변경·파이프6·합성/입력 소스와 QA 패키지까지 연결했으며, 실제 제작·GPU·지원 기기·UI 게임 배포 인수가 남아 진행 중이다. 개별 기능의 완료·배포 결과는 아래 진행 기록에 따로 남긴다.
+**읽는 순서:** 아래 요약으로 부족한 영역을 확인하고, 각 영역의 작업 ID에서 구현 범위·우선순위·완료 기준·진행 상태를 확인한다. 이미 있는 기능의 안정성 보완은 별도 표에 모았다. `신규·확장·검증`은 작업의 종류이고 실제 구현 상태는 마지막 `진행` 열이다. 현재 103개 작업 중 **81개는 대기, 19개는 진행 중, 3개는 구현 후 검증 중**이며, 행의 전체 완료 기준을 충족한 것으로 표시한 작업은 없다. UI-01·02는 작성·직접 조작·버튼 폼·AI 일괄 변경·파이프6·합성/입력 소스와 QA 패키지까지 연결했으며, 실제 제작·GPU·지원 기기·UI 게임 배포 인수가 남아 진행 중이다. 개별 기능의 완료·배포 결과는 아래 진행 기록에 따로 남긴다.
 
 바로가기: [부족한 부분 요약](#부족한-부분-한눈에-보기) · [Unreal·Unity 비교](#unrealunity와-비교해서-읽기) · [사용자 요구와 연결](#사용자-요구와-남은-작업-연결) · [기존 구현 보완](#기존-구현에서-먼저-보완할-부분) · [상세 작업 목차](#상세-작업-목차) · [개발 순서](#권장-개발-순서와-선행-관계) · [완료 시나리오](#통합-인수-시나리오) · [구현·검증 기록](#구현-진행-기록).
 
@@ -370,7 +372,7 @@ CORE-05의 현재 상태는 1.13의 공용 호출·속성 조회·대기/취소/
 | --- | --- | --- | --- | --- |
 | PROJECT-01 | 확장 · P1 | 큰 게임 프로젝트용 디렉터리 구조·에셋 데이터베이스·휴대용 묶음. 원본·가져온 리소스·재생성 가능한 캐시·배포 산출물 구분 | 레벨·에셋을 분리 보관하고 이동·누락·손상 시 원인을 표시한다. 캐시를 지워도 제작 원본을 잃지 않으며 기존 단일 파일의 가져오기와 전달 경로를 유지한다. | 대기 |
 | PROJECT-02 | 확장 · P0 | 형식 마이그레이션과 기능 호환성 검사 | 형식 1–13·17 roundtrip, 14–16 reserved envelope 경계, 18+ future-format rejection, unknown/duplicate field·저장 실패 원본 보존을 Linux Go CPU에서 검사했다. [최신 형식 경계·로그](verification/project02-format-boundary-linux-20261206/summary.json), [기존 migration 회귀](verification/project-format-migration-20261204/summary.json). 미지원 미래 형식은 migration 명세와 fixture를 추가하기 전까지 거부한다. 실제 지원 플랫폼 앱에서 과거/현재 프로젝트 가져오기·저장 인수는 Mac/Windows toolchain과 기기가 필요하다. | 진행 중 |
-| PROJECT-03 | 확장 · P1 | 자동 저장 세대, 백업·복구, 이름 있는 체크포인트 | 작업 중 종료·디스크 부족·충돌을 재현한 뒤 정상 세대를 선택해 복구한다. API 키는 포함하지 않는다. | 대기 |
+| PROJECT-03 | 확장 · P1 | 자동 저장 세대, 백업·복구, 이름 있는 체크포인트 | 작업 중 종료·디스크 부족·충돌을 재현한 뒤 정상 세대를 선택해 복구한다. API 키는 포함하지 않는다. | 진행 중 |
 | PROJECT-04 | 신규 · P1 | 세이브 슬롯·이어 하기·게임 전역 상태, 세이브 버전 변환 | Current-source Linux implementation/verification is complete: editor/player slots, migrations, recovery, revision CAS, fresh host after a separate process, and first accepted-frame receipt passed in the quota-free full run. [Latest Linux closeout, source hashes and platform prerequisites](verification/project04-linux-closeout-latest-20261206/summary.json), [full QA result](verification/local-linux-ci-qa02-final-20261206/summary.json). Remaining acceptance needs Xcode/xcrun to rebuild Mac Universal player and manifest v5; LLVM-MinGW/native Windows tools for x64/ARM64 players and manifest v5; then actual Mac/Windows GUI/GPU, filesystem lock/ACL and packaged exit/relaunch tests. HTML persistent save is a separate unsupported contract. | 외부 조건 대기 |
 | PROJECT-05 | 확장 · P2 | 프로젝트 생성·템플릿·최근 항목·복제·보관, OS에서 프로젝트 파일 열기 | Finder·탐색기의 더블클릭과 최근 항목으로 프로젝트를 연다. 앱 실행 중 열기 요청·한글 경로·누락 파일을 처리하고 여러 프로젝트의 이름·에셋·설정·저장 위치가 섞이지 않는다. 파일 연결 등록은 BUILD-02와 함께 검증한다. | 대기 |
 

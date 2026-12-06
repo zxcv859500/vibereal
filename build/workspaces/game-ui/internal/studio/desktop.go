@@ -23,6 +23,7 @@ type desktopInput struct {
 	SettingsChange
 	Backend, Path, Selection, Prompt, Template, Kind string
 	AssetID                                          string `json:"assetId"`
+	GenerationID                                     string `json:"generationId"`
 	Target                                           string `json:"target"`
 	LevelID                                          string `json:"levelId"`
 	TargetLevelID                                    string `json:"targetLevelId"`
@@ -438,6 +439,9 @@ func (d *desktop) state(msg string) {
 		componentTypes = []ComponentTypeDefinition{}
 	}
 	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "componentTypes": componentTypes, "projectFormat": d.project.Version, "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
+	if generations, err := summarizeProjectGenerations(d.app.dir); err == nil {
+		state["projectGenerations"] = generations
+	}
 	for key, value := range d.project.prefabState(d.visibleLevelID(), views) {
 		state[key] = value
 	}
@@ -659,6 +663,21 @@ func (d *desktop) handle(op desktopInput) error {
 		d.state("준비")
 		d.restoreReadyGeometry()
 		return nil
+	case "projectGenerationsList":
+		// An explicit recovery list only exposes verified project documents.
+		// The state packet keeps a stat-only summary so normal edits do not
+		// repeatedly parse up to five full project files.
+		generations, err := listProjectGenerations(d.app.dir)
+		if err != nil {
+			return err
+		}
+		d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": len(d.scene) == 0})
+		return nil
+	case "projectGenerationRestore":
+		if d.run != "" || d.wantPlay || d.savegameSlotBusy {
+			return errors.New("현재 실행이나 저장 작업을 마친 뒤 자동 저장 세대를 복구하세요.")
+		}
+		return d.restoreProjectGeneration(op.GenerationID)
 	case "stop":
 		requestID := ""
 		if d.savegameSlotBusy && d.savegameSlotType == "savegameSlotLoad" {

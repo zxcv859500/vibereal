@@ -1,0 +1,61 @@
+{
+  "task": "PROJECT-03 automatic project generations and recovery backend",
+  "date": "2026-12-06",
+  "status": "in_progress",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "8262e2dc740c872679b849d5a8ef1cf4c1a9a6be",
+  "environment": {
+    "os": "Linux",
+    "arch": "amd64",
+    "go": "go1.26.11",
+    "cache": "/dev/shm/vibereal-gocache-qa02-current",
+    "module_cache": "/home/agent/go/pkg/mod",
+    "temporary_files": "/dev/shm"
+  },
+  "policy": {
+    "snapshot": "portable project document bytes only; app preferences and provider credentials are not included",
+    "identity": "SHA-256 of the complete portable project document",
+    "interval": "one automatic snapshot per five-minute interval; restore preserves the current project as a forced generation",
+    "retention": {
+      "generations": 5,
+      "total_bytes": 134217728,
+      "per_project_document_bytes": 33554432
+    },
+    "recovery": "projectGenerationsList returns checksum- and format-validated candidates; projectGenerationRestore verifies again before atomic project.json replacement",
+    "corrupt_startup": "candidate listing and explicit restore work when the current project.json cannot be loaded",
+    "failure_behavior": "failure to archive the old document prevents the edit from publishing; project.json, in-memory document, project and revision remain unchanged"
+  },
+  "commands": [
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run '^(TestProjectGeneration|TestProjectFunctionsAtomicApplyStaleUndoAndAutosave|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale|TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity|TestBehaviorAutosaveReloadAndSharedDefinitionHistory)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.139
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run '^(TestProjectGeneration|TestProjectFunctionsAtomicApplyStaleUndoAndAutosave|TestProjectSaveDesktopRejectionAndWriteFailurePreserveState|TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale|TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity|TestBehaviorAutosaveReloadAndSharedDefinitionHistory)$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.984
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS",
+      "wall_seconds": 0.913
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "code_sha256": {
+    "build/workspaces/game-ui/internal/studio/desktop.go": "ed834a6c6d6f9affb9e686e66fc559c7b70edc276cbd8aff75ee2d85b81a9fb8",
+    "build/workspaces/game-ui/internal/studio/desktop_project.go": "a879c63c5d9bff35194e140242c95f76da84cb66b083a3a16a00314107d65c87",
+    "build/workspaces/game-ui/internal/studio/project_generations.go": "f0f6b1283dc73c1c5a99b8e51afde4ca5d1d6c41d2a89156da411f11faa049ea",
+    "build/workspaces/game-ui/internal/studio/project_generations_test.go": "050808e5542a3507b8a2d0f69f76ef0fd72335052da51a25373c5e042b9043f7"
+  },
+  "known_limitations": [
+    "Named checkpoints and macOS/Windows native recovery list, confirmation and restore UI are not implemented yet.",
+    "This target run does not inject abrupt process or power loss or real filesystem exhaustion; the test verifies atomic behavior when generation storage is unavailable.",
+    "AppKit/Win32 builds and GUI acceptance require their respective platform toolchains and devices.",
+    "The earlier QA-02 full suite at product snapshot 134d9d3 was not rerun on this PROJECT-03 patch."
+  ]
+}

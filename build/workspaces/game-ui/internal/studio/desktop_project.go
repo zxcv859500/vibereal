@@ -5,9 +5,11 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 func (d *desktop) load() error {
@@ -183,6 +185,11 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	} else {
 		saved.Scene = &scene
 	}
+	if len(d.document) != 0 {
+		if err := archiveProjectGeneration(d.app.dir, d.document, time.Now().UTC(), kind == "projectGenerationRestore"); err != nil {
+			return fmt.Errorf("이전 자동 저장 세대를 보존하지 못해 변경을 저장하지 않았습니다: %w", err)
+		}
+	}
 	if err = writeJSONFile(filepath.Join(d.app.dir, "project.json"), saved); err != nil {
 		return err
 	}
@@ -203,6 +210,10 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 		d.cancelEdit = nil
 	}
 	if p.ActiveLevelID != d.project.ActiveLevelID || kind == "new" || kind == "open" {
+		d.history = nil
+	}
+	if kind == "projectGenerationRestore" {
+		d.undo, d.redo = nil, nil
 		d.history = nil
 	}
 	d.document, d.project, d.scene = doc, p, current
