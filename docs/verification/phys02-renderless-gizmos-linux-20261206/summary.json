@@ -1,0 +1,105 @@
+{
+  "milestone": "PHYS-02 renderless collider/trigger viewport preview",
+  "date_utc": "2026-12-06",
+  "repository": {
+    "root": "/workspace/vibereal",
+    "branch": "codex/phys02-collider-gizmos",
+    "base_commit": "d985c7091e7673f0af358de65bf6b67d208d2881",
+    "platform": "Linux x86_64"
+  },
+  "verification_environment": {
+    "node": "v24.22.3"
+  },
+  "implementation": {
+    "viewport": "In edit mode, selecting a generic entity draws its collider in cyan and trigger in orange; overlays are removed on deselection, hidden while playing, and restored when play stops. WebGL uses a translucent surface and outline; the canvas fallback draws projected outline edges.",
+    "geometry": "Box, sphere, Y-up capsule, static model mesh, and compound collider parts use authored size and offset. Parent affine matrices (including non-uniform scale and shear) position the preview; sphere radius uses the same conservative transform bound as physics.",
+    "parity": "Engine tests compare world-space box, capsule, and mesh vertices plus compound sphere center/radius against VibePhysics Cannon shapes under rotated non-uniform parent/child transforms.",
+    "documentation": "Updated the manual, behavior contract, roadmap, and remaining-work matrix. The UI is a preview; shape-drag handles and native Mac/Windows GUI/GPU/device acceptance remain separate."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/engine.test.cjs",
+      "status": "passed",
+      "result": "13 passed, 0 failed, 0 skipped",
+      "log": {
+        "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/engine-test.log",
+        "sha256": "fe5cb18c8900bcf221643f6f9d1a825d030e6fa659eafe6364a7fe71e03110b7"
+      },
+      "duration_ms": 1574.33
+    },
+    {
+      "command": "npm test",
+      "status": "passed",
+      "result": "567 passed, 0 failed, 0 skipped",
+      "log": {
+        "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/npm-test.log",
+        "sha256": "ccec62b386d3491bed6031dc212f261bbc2c1b3601f7a4ef2b4de54ccde6a11e"
+      },
+      "duration_ms": 10159.22
+    },
+    {
+      "command": "node --check web/engine.js && node --check tests/engine.test.cjs && git diff --check",
+      "status": "passed",
+      "log": {
+        "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/syntax-diff.log",
+        "sha256": "84cd00ab2c92a7854e7f3d7f09daf823b1f2aede62a8a000ff44a81d1659e84c"
+      }
+    }
+  ],
+  "source_sha256": {
+    "docs/BEHAVIOR-CONTRACT.ko.md": "509091e94b1189cdc76ec32334051f43648550023ca7d755c965630e5e0fb150",
+    "docs/REMAINING-WORK.ko.md": "58a6ab71f32dfe2fddc5a9214507f9fda0edb64a751a284725ac7ed9465e7a8a",
+    "docs/ROADMAP.ko.md": "54c3ba0a7481e1a496ea3ff20a3da56d681d7b08e57287b61e238577261156db",
+    "tests/engine.test.cjs": "9a93e7ddf361dbbef91ceaaedbf8622981a86f38e7f4c9ea533c18346d46cb55",
+    "web/engine.js": "f6fec08a9f52883e4bce4ff49a9e3b5c8e221366c5e1cb10d8416992072f7589",
+    "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4"
+  },
+  "platform_limits": [
+    "Quota-free Linux Node verification was local and was not published as a GitHub status check.",
+    "This change does not modify Go sources; Go tests and native packaging checks were not run for this UI-only slice.",
+    "macOS/Windows native builds and GUI, GPU, and supported-device acceptance still require those OS toolchains and devices."
+  ],
+  "pull_request": {
+    "number": 23,
+    "url": "https://github.com/zxcv859500/vibereal/pull/23",
+    "initial_reviewed_head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
+    "status": "open; round-2 findings fixed; round-3 independent review pending",
+    "review_rounds": [
+      {
+        "round": 1,
+        "comment_id": 7466946912,
+        "reviewed_head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
+        "finding": "P2: nativeFrame omitted LineSegments outlines and serialized only low-opacity surfaces.",
+        "action": "Added native outline geometry and a regression that isolates outline vertices. Round 2 verified this finding resolved."
+      },
+      {
+        "round": 2,
+        "comment_id": 7467104686,
+        "reviewed_head": "53af7887661fc1eacc2544c4267ce1da7a6b095d",
+        "findings": [
+          "P2: capture-camera-facing ribbons become foreshortened or edge-on when the native viewer camera orbits.",
+          "P3: exact-head Actions run #47716263180 was missing from the summary."
+        ],
+        "action": "Replaced camera-facing ribbons with camera-independent three-sided 3D prisms; regression checks expected vertex count and non-planar geometry. Added exact-head run #47716263180 beside run #47715300594. Round 3 pending."
+      }
+    ],
+    "actions_runs": [
+      {
+        "id": 47715300594,
+        "head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/47715300594",
+        "details": "Native QA change guard passed; macOS package-release exited 1; artifact upload failed because Actions storage quota was exhausted; raw package logs unavailable; Linux package regression and Windows x64 checks skipped; no manual rerun."
+      },
+      {
+        "id": 47716263180,
+        "head": "53af7887661fc1eacc2544c4267ce1da7a6b095d",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/47716263180",
+        "details": "Native QA change guard passed; macOS package-release exited 1; artifact upload failed because Actions storage quota was exhausted; raw package logs unavailable; Linux package regression and Windows x64 checks skipped; no manual rerun."
+      }
+    ]
+  }
+}

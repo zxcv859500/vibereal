@@ -49,7 +49,7 @@
     sun.shadow.bias=-0.00035;
     sun.shadow.normalBias=0.035;
     world.add(ambient,sun,sun.target);
-    let content=null, records=new Map(), extent=bounds(scene), selected=null;
+    let content=null, records=new Map(), extent=bounds(scene), selected=null, selectionGizmo=null;
     const lookAt=new T.Vector3(), ray=new T.Raycaster(), ndc=new T.Vector2();
     let target=new T.Vector3(0,0,0), yaw=0.56, pitch=0.53, zoom=1;
     let mode='edit', actor=null, score=0, remaining=null;
@@ -162,13 +162,129 @@
     function select(id) {
       selected=records.has(id) ? id : null;
       ring.visible=Boolean(selected) && mode==='edit';
-      if(!ring.visible) return;
-      const o=records.get(selected).o;
-      let radius=0.83;
-      if(VibeComponents.objectHasRole(o,'exit')) radius=1.62;
-      if(o.type==='platform') radius=1.25;
-      ring.scale.setScalar(radius*o.scale);
-      ring.position.copy(records.get(selected).mesh.position);ring.position.y+=.055;
+      if(ring.visible){
+        const o=records.get(selected).o;
+        let radius=0.83;
+        if(VibeComponents.objectHasRole(o,'exit')) radius=1.62;
+        if(o.type==='platform') radius=1.25;
+        ring.scale.setScalar(radius*o.scale);
+        ring.position.copy(records.get(selected).mesh.position);ring.position.y+=.055;
+      }
+      updateSelectionGizmo();
+    }
+
+    function clearSelectionGizmo(){
+      if(!selectionGizmo)return;
+      world.remove(selectionGizmo);
+      selectionGizmo.traverse(node=>node.geometry?.dispose());
+      for(const material of selectionGizmo.userData.materials||[])material.dispose();
+      selectionGizmo=null;
+    }
+
+    function translation(offset){
+      const matrix=H.identity();
+      matrix[12]=offset[0];matrix[13]=offset[1];matrix[14]=offset[2];
+      return matrix;
+    }
+
+    function sphereScale(matrix,size){
+      const columns=[0,4,8].map(k=>matrix.slice(k,k+3));
+      const bound=Math.sqrt(Math.max(...columns.map(a=>columns.reduce((sum,b)=>sum+Math.abs(a.reduce((dot,v,k)=>dot+v*b[k],0)),0))));
+      return Math.max(...size)/2*bound;
+    }
+
+    function capsuleGeometry(size){
+      const half=size.map(n=>n/2),[rx,hy,rz]=half,cap=Math.min(rx,hy,rz),center=Math.max(0,hy-cap),segments=12;
+      const angles=center>0?[3*Math.PI/4,Math.PI/2,Math.PI/2,Math.PI/4]:[3*Math.PI/4,Math.PI/2,Math.PI/4];
+      const centers=center>0?[-center,-center,center,center]:[0,0,0],vertices=[[0,-hy,0]];
+      for(let ringIndex=0;ringIndex<angles.length;ringIndex++){
+        const angle=angles[ringIndex],y=centers[ringIndex]+cap*Math.cos(angle),radial=Math.sin(angle);
+        for(let i=0;i<segments;i++){
+          const theta=2*Math.PI*i/segments;
+          vertices.push([rx*radial*Math.cos(theta),y,rz*radial*Math.sin(theta)]);
+        }
+      }
+      const top=vertices.length;vertices.push([0,hy,0]);
+      const faces=[];
+      for(let i=0;i<segments;i++)faces.push([0,1+i,1+(i+1)%segments]);
+      for(let ringIndex=0;ringIndex<angles.length-1;ringIndex++){
+        const lower=1+ringIndex*segments,upper=lower+segments;
+        for(let i=0;i<segments;i++)faces.push([lower+i,upper+i,upper+(i+1)%segments,lower+(i+1)%segments]);
+      }
+      const last=1+(angles.length-1)*segments;
+      for(let i=0;i<segments;i++)faces.push([top,last+(i+1)%segments,last+i]);
+      const indices=[];
+      for(const face of faces)for(let i=1;i<face.length-1;i++)indices.push(face[0],face[i],face[i+1]);
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
+      geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+      return geometry;
+    }
+
+    function meshColliderGeometry(model,size){
+      if(!model?.vertices?.length||!model?.indices?.length)return null;
+      const lower=[Infinity,Infinity,Infinity],upper=[-Infinity,-Infinity,-Infinity];
+      for(let i=0;i<model.vertices.length;i+=3)for(let axis=0;axis<3;axis++){
+        const value=model.vertices[i+axis];lower[axis]=Math.min(lower[axis],value);upper[axis]=Math.max(upper[axis],value);
+      }
+      const center=lower.map((value,i)=>(value+upper[i])/2),extent=lower.map((value,i)=>upper[i]-value),vertices=[];
+      for(let i=0;i<model.vertices.length;i+=3)for(let axis=0;axis<3;axis++)
+        vertices.push(extent[axis]>1e-12?(model.vertices[i+axis]-center[axis])*size[axis]/extent[axis]:0);
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.setIndex(model.indices);
+      geometry.computeVertexNormals();geometry.computeBoundingSphere();
+      return geometry;
+    }
+
+    function updateSelectionGizmo(){
+      clearSelectionGizmo();
+      if(!selected||mode!=='edit')return;
+      const object=records.get(selected)?.o;
+      if(!object||object.type!=='entity')return;
+      const collider=object.components?.collider,trigger=object.components?.trigger;
+      if(!collider&&!trigger)return;
+      const base=authoredMatrices().get(object.id),gizmo=new T.Group();
+      gizmo.name='vibe-collider-gizmos';gizmo.userData.materials=[];gizmo.userData.shapeCount=0;
+      const models=new Map((scene.assets||[]).map(asset=>[asset.id,asset.model]));
+      const model=object.model||models.get(object.assetId);
+      const materials={
+        collider:{fill:new T.MeshBasicMaterial({color:0x39a9e8,transparent:true,opacity:0.16,depthWrite:false,side:T.DoubleSide}),line:new T.LineBasicMaterial({color:0x53d3ff,transparent:true,opacity:0.96,depthTest:false,depthWrite:false})},
+        trigger:{fill:new T.MeshBasicMaterial({color:0xff9c3b,transparent:true,opacity:0.16,depthWrite:false,side:T.DoubleSide}),line:new T.LineBasicMaterial({color:0xffc06a,transparent:true,opacity:0.96,depthTest:false,depthWrite:false})}
+      };
+      gizmo.userData.materials.push(...Object.values(materials).flatMap(pair=>[pair.fill,pair.line]));
+      function addShape(role,shape,size,offset,rotation=[0,0,0],source=null){
+        let geometry,matrix,radiusMatrix;
+        const rotate=H.rotation(H.quaternion(...rotation.map(value=>value*Math.PI/180)));
+        radiusMatrix=H.multiply(base,rotate);
+        if(shape==='sphere'){
+          const center=H.point(base,offset);
+          geometry=new T.SphereGeometry(sphereScale(radiusMatrix,size),16,12);
+          matrix=H.identity();matrix[12]=center[0];matrix[13]=center[1];matrix[14]=center[2];
+        }else{
+          if(shape==='box')geometry=new T.BoxGeometry(...size);
+          else if(shape==='capsule')geometry=capsuleGeometry(size);
+          else if(shape==='mesh')geometry=meshColliderGeometry(source,size);
+          if(!geometry)return;
+          matrix=H.multiply(H.multiply(base,translation(offset)),rotate);
+        }
+        geometry.computeBoundingSphere?.();
+        const group=new T.Group();group.name='vibe-'+role+'-'+gizmo.userData.shapeCount;
+        group.userData.gizmoShape=role+':'+gizmo.userData.shapeCount++;
+        setMatrix(group,matrix);
+        const pair=materials[role],surface=new T.Mesh(geometry,pair.fill);
+        surface.userData.gizmoRole=role;surface.renderOrder=4;
+        const edges=new T.LineSegments(new T.EdgesGeometry(geometry,1),pair.line);
+        edges.userData.gizmoRole=role;edges.renderOrder=5;
+        group.add(surface,edges);gizmo.add(group);
+      }
+      if(collider){
+        addShape('collider',collider.shape,collider.size,collider.offset,[0,0,0],model);
+        for(const part of collider.parts||[])
+          addShape('collider',part.shape,part.size,collider.offset.map((value,i)=>value+part.offset[i]),part.rotation||[0,0,0]);
+      }
+      if(trigger)addShape('trigger',trigger.shape,trigger.size,trigger.offset);
+      if(!gizmo.userData.shapeCount){for(const material of gizmo.userData.materials)material.dispose();return;}
+      selectionGizmo=gizmo;world.add(selectionGizmo);
     }
 
     function colliderBounds() {
@@ -253,6 +369,7 @@
       if(mode==='edit') savedView={target:target.clone(),yaw,pitch,zoom};
       mode='play'; score=0; remaining=modePreset().countdown ? scene.rules.seconds : null;
       ring.visible=false;
+      clearSelectionGizmo();
       resetMeshes();
       if (entry) {
         const arrival=records.get(entry.actorId)?.o;
@@ -377,6 +494,22 @@
         const shade=o.color || colors[shape] || p.cliff[1];
         polygon((mapSymbols[shape]||mapSymbols.rock).map(([dx,dy])=>[px+dx*r,py+dy*r]),shade,selected===o.id && mode==='edit'?'#ffe48e':'#34443e');
       }
+      if(selectionGizmo&&mode==='edit'){
+        world.updateMatrixWorld(true);
+        const from=new T.Vector3(),to=new T.Vector3();
+        selectionGizmo.traverse(node=>{
+          if(!node.isLineSegments)return;
+          const positions=node.geometry.attributes.position;
+          map.strokeStyle=node.material.color.getStyle();map.globalAlpha=node.material.opacity||1;map.lineWidth=1.5;
+          for(let i=0;i+1<positions.count;i+=2){
+            from.fromBufferAttribute(positions,i).applyMatrix4(node.matrixWorld);
+            to.fromBufferAttribute(positions,i+1).applyMatrix4(node.matrixWorld);
+            const a=project(from.x,from.y,from.z),b=project(to.x,to.y,to.z);
+            map.beginPath();map.moveTo(a[0],a[1]);map.lineTo(b[0],b[1]);map.stroke();
+          }
+        });
+        map.globalAlpha=1;
+      }
     }
 
     function render(time) {
@@ -478,7 +611,7 @@
       world.updateMatrixWorld(true);camera.updateMatrixWorld(true);
       const viewProjection=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       const matrix=new Float32Array(viewProjection.elements);
-      const draws=[];
+      const draws=[],nativeLines=[];
       let count=0;
       world.traverseVisible(mesh=>{
         const mat=mesh.material;
@@ -490,11 +623,45 @@
         if(count+length>600000) throw new Error('네이티브 미리보기는 한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
         if(length>0){draws.push({mesh,geom,mat,start,length}); count+=length;}
       });
+      if(selectionGizmo&&mode==='edit'){
+        const radius=(camera.right-camera.left)/width*0.9;
+        const from=new T.Vector3(),to=new T.Vector3(),direction=new T.Vector3(),side=new T.Vector3(),radial=new T.Vector3(),axis=new T.Vector3();
+        selectionGizmo.traverse(line=>{
+          if(!line.isLineSegments||!line.visible||!line.material?.visible)return;
+          const positions=line.geometry.attributes.position;
+          for(let i=0;i+1<positions.count;i+=2){
+            from.fromBufferAttribute(positions,i).applyMatrix4(line.matrixWorld);
+            to.fromBufferAttribute(positions,i+1).applyMatrix4(line.matrixWorld);
+            direction.subVectors(to,from);
+            if(direction.lengthSq()<1e-12)continue;
+            direction.normalize();
+            if(Math.abs(direction.x)<=Math.abs(direction.y)&&Math.abs(direction.x)<=Math.abs(direction.z))axis.set(1,0,0);
+            else if(Math.abs(direction.y)<=Math.abs(direction.z))axis.set(0,1,0);
+            else axis.set(0,0,1);
+            side.crossVectors(direction,axis).normalize().multiplyScalar(radius);
+            radial.crossVectors(direction,side).normalize().multiplyScalar(radius);
+            const rings=Array.from({length:3},(_,ring)=>{
+              const angle=ring*2*Math.PI/3;
+              return side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(radial,Math.sin(angle));
+            });
+            const points=[];
+            for(let ring=0;ring<3;ring++){
+              const next=(ring+1)%3,a0=from.clone().add(rings[ring]),a1=from.clone().add(rings[next]);
+              const b0=to.clone().add(rings[ring]),b1=to.clone().add(rings[next]);
+              points.push(a0,a1,b1,a0,b1,b0);
+            }
+            if(count+points.length>600000)throw new Error('네이티브 미리보기는 한 장면에 삼각형 200,000개까지 표시할 수 있습니다.');
+            nativeLines.push({points,color:line.material.color.clone(),opacity:line.material.opacity,transparent:line.material.transparent});
+            count+=points.length;
+          }
+        });
+      }
       const vertices=new Float32Array(count*6);
       const position=new T.Vector3(),normal=new T.Vector3(),pigment=new T.Color();
       const normalMatrix=new T.Matrix3();
       const light=sun.position.clone().sub(sun.target.position).normalize();
       const tint=world.fog.color;
+      const view=camera.matrixWorldInverse.elements;
       let cursor=0;
       for(const {mesh,geom,mat,start,length} of draws){
         normalMatrix.getNormalMatrix(mesh.matrixWorld);
@@ -515,7 +682,6 @@
             pigment.g*=sky+sun.color.g*directional;
             pigment.b*=sky+sun.color.b*directional;
           }
-          const view=camera.matrixWorldInverse.elements;
           const depth=-(view[2]*position.x+view[6]*position.y+view[10]*position.z+view[14]);
           const fog=T.MathUtils.smoothstep(depth,world.fog.near,world.fog.far);
           pigment.lerp(tint,Math.max(fog,mat.transparent ? 1-mat.opacity : 0));
@@ -525,12 +691,21 @@
           vertices[cursor++]=clamp(pigment.b,0,1);
         }
       }
+      for(const line of nativeLines)for(const point of line.points){
+        vertices[cursor++]=point.x;vertices[cursor++]=point.y;vertices[cursor++]=point.z;
+        pigment.copy(line.color);
+        const depth=-(view[2]*point.x+view[6]*point.y+view[10]*point.z+view[14]);
+        const fog=T.MathUtils.smoothstep(depth,world.fog.near,world.fog.far);
+        pigment.lerp(tint,Math.max(fog,line.transparent?1-line.opacity:0));
+        pigment.convertLinearToSRGB();
+        vertices[cursor++]=clamp(pigment.r,0,1);vertices[cursor++]=clamp(pigment.g,0,1);vertices[cursor++]=clamp(pigment.b,0,1);
+      }
       return {vertices,matrix,pivot:new Float32Array([target.x,target.y,target.z])};
     }
 
     function dispose(){
       disposed=true;cancelAnimationFrame(frame);observer.disconnect();
-      for(const remove of listeners) remove();
+      for(const remove of listeners) remove();clearSelectionGizmo();
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }

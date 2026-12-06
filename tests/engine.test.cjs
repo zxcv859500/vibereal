@@ -150,7 +150,7 @@ function gameHarness(blockWebGL=false, overrideTransport) {
     for (const control of ['KeyD','KeyA','KeyS','KeyW']) key(control, false);
     assert.ok(steps<1500, 'reachable waypoint '+[x,z]);
   }
-  return {game, start, mesh, tick, key, walk, status:() => status};
+  return {game, start, mesh, tick, key, walk, world:() => world, status:() => status};
 }
 
 test('arriving viewport shows the destination and visit before the worker posts its first frame', () => {
@@ -238,6 +238,101 @@ test('physics preview synchronizes mesh poses, native GPU geometry and restores 
     invalid.objects[0].body=undefined; invalid.physics.gravity=-1;
     assert.throws(()=>engine.validate(invalid));
   } finally { h.game.dispose(); }
+});
+
+test('selected renderless collider and trigger gizmos match affine physics shapes', () => {
+  const scene=engine.starter('physics');
+  const parent=scene.objects.find(object=>object.type==='tree');
+  parent.rotation=[21,-17,13];parent.scale3=[1.8,.65,1.25];
+  const collider={kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[2,3,4],offset:[.3,.45,-.2],parts:[
+    {shape:'sphere',size:[1.2,.8,1],offset:[1.1,-.4,.7],rotation:[19,37,-11]}
+  ]};
+  const trigger={shape:'capsule',size:[1,3,1],offset:[-.6,1.2,.35]};
+  const object={id:'hidden-sensor',type:'entity',name:'숨은 센서',x:1.4,y:2.1,z:-.8,scale:1.1,rotation:[-12,24,9],scale3:[.8,1.25,.7],parentId:parent.id,
+    components:{collider,trigger}};
+  const meshModel=engine.importOBJ(concaveObj,'숨은 mesh.obj');
+  const meshCollider={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2.2,1.4,1.8],offset:[.2,.8,-.45]};
+  const meshObject={id:'hidden-mesh',type:'entity',name:'숨은 메시',x:-1,y:.6,z:1.4,scale:.9,rotation:[18,-9,14],scale3:[1.1,.75,1.35],parentId:parent.id,model:meshModel,components:{collider:meshCollider}};
+  scene.objects.push(object,meshObject);
+  const checked=engine.validate(scene),h=gameHarness(),physicsWorld=new window.VibePhysics.World({gravity:9.81,extent:null});
+  const close=(a,b,tolerance=1e-5)=>assert.ok(Math.abs(a-b)<=tolerance,`${a} differs from ${b}`);
+  function previewVertices(group){
+    h.world().updateMatrixWorld(true);
+    const surface=group.children.find(node=>node.isMesh),position=surface.geometry.attributes.position;
+    return Array.from({length:position.count},(_,index)=>new three.Vector3().fromBufferAttribute(position,index).applyMatrix4(surface.matrixWorld).toArray());
+  }
+  function physicsVertices(body,ordinal=0){
+    const shape=body.shapes[ordinal],offset=body.shapeOffsets[ordinal];
+    return shape.vertices.map(vertex=>[vertex.x+offset.x+body.position.x,vertex.y+offset.y+body.position.y,vertex.z+offset.z+body.position.z]);
+  }
+  function assertSamePointSet(actual,expected){
+    const unique=points=>points.filter((point,index)=>points.findIndex(candidate=>Math.hypot(point[0]-candidate[0],point[1]-candidate[1],point[2]-candidate[2])<1e-6)===index);
+    const preview=unique(actual),physics=unique(expected);
+    assert.equal(preview.length,physics.length);
+    for(const point of preview){
+      const nearest=Math.min(...physics.map(candidate=>Math.hypot(point[0]-candidate[0],point[1]-candidate[1],point[2]-candidate[2])));
+      assert.ok(nearest<2e-5,`preview vertex ${point} differs from physics by ${nearest}`);
+    }
+  }
+  try{
+    h.game.setScene(checked);
+    h.tick();
+    assert.equal(h.world().children.some(node=>node.name==='vibe-collider-gizmos'),false);
+    const noGizmoVertices=h.game.nativeFrame().vertices.length;
+    h.game.select(object.id);
+    const gizmo=h.world().children.find(node=>node.name==='vibe-collider-gizmos');
+    assert.ok(gizmo,'selecting a renderless actor shows its regions');
+    assert.equal(gizmo.userData.shapeCount,3);
+    assert.deepEqual(gizmo.children.map(node=>node.userData.gizmoShape),['collider:0','collider:1','trigger:2']);
+    assert.ok(h.game.nativeFrame().vertices.length>noGizmoVertices,'native viewport snapshots include the selected region surfaces');
+    const outlines=gizmo.children.flatMap(group=>group.children.filter(node=>node.isLineSegments));
+    const expectedOutlineValues=outlines.reduce((sum,line)=>sum+line.geometry.attributes.position.count/2*18*6,0);
+    outlines.forEach(line=>{line.visible=false;});
+    const withoutFrame=h.game.nativeFrame(),outlineStart=withoutFrame.vertices.length;
+    outlines.forEach(line=>{line.visible=true;});
+    const withFrame=h.game.nativeFrame();
+    assert.equal(withFrame.vertices.length-outlineStart,expectedOutlineValues,'native snapshots encode each outline edge as a three-sided 3D prism');
+    const firstPrism=Array.from({length:18},(_,vertex)=>Array.from(withFrame.vertices.slice(outlineStart+vertex*6,outlineStart+vertex*6+3)));
+    const edgeA=firstPrism[1].map((value,index)=>value-firstPrism[0][index]);
+    const edgeB=firstPrism[2].map((value,index)=>value-firstPrism[0][index]);
+    const normal=[edgeA[1]*edgeB[2]-edgeA[2]*edgeB[1],edgeA[2]*edgeB[0]-edgeA[0]*edgeB[2],edgeA[0]*edgeB[1]-edgeA[1]*edgeB[0]];
+    const nonPlanarDistance=Math.max(...firstPrism.slice(3).map(point=>Math.abs(normal.reduce((sum,value,index)=>sum+value*(point[index]-firstPrism[0][index]),0))));
+    assert.ok(nonPlanarDistance>1e-7,'native outline geometry has depth independent of the capture camera');
+    const base=window.VibeTransforms.world(checked.objects).get(object.id);
+    const center=window.VibeTransforms.point(base,collider.offset);
+    const body=physicsWorld.prepareAffine(collider,{x:center[0],y:center[1],z:center[2]},
+      {x:collider.size[0]/2,y:collider.size[1]/2,z:collider.size[2]/2},base);
+    assertSamePointSet(previewVertices(gizmo.children[0]),physicsVertices(body,0));
+    const sphere=gizmo.children[1].children.find(node=>node.isMesh),sphereCenter=gizmo.children[1].matrixWorld.elements.slice(12,15);
+    close(sphere.geometry.boundingSphere.radius,body.shapes[1].radius);
+    close(sphereCenter[0],body.position.x+body.shapeOffsets[1].x);
+    close(sphereCenter[1],body.position.y+body.shapeOffsets[1].y);
+    close(sphereCenter[2],body.position.z+body.shapeOffsets[1].z);
+    const triggerCenter=window.VibeTransforms.point(base,trigger.offset);
+    const triggerBody=physicsWorld.prepareAffine({...trigger,kind:'static',mass:1,friction:.5,bounce:0},
+      {x:triggerCenter[0],y:triggerCenter[1],z:triggerCenter[2]},
+      {x:trigger.size[0]/2,y:trigger.size[1]/2,z:trigger.size[2]/2},base);
+    assertSamePointSet(previewVertices(gizmo.children[2]),physicsVertices(triggerBody));
+    h.game.select(meshObject.id);
+    const meshGizmo=h.world().children.find(node=>node.name==='vibe-collider-gizmos');
+    assert.equal(meshGizmo.userData.shapeCount,1);
+    const meshBase=window.VibeTransforms.world(checked.objects).get(meshObject.id),meshCenter=window.VibeTransforms.point(meshBase,meshCollider.offset);
+    const meshBody=physicsWorld.prepareAffine({...meshCollider,mesh:meshModel},{x:meshCenter[0],y:meshCenter[1],z:meshCenter[2]},
+      {x:meshCollider.size[0]/2,y:meshCollider.size[1]/2,z:meshCollider.size[2]/2},meshBase);
+    const meshShape=meshBody.shapes[0],meshOffset=meshBody.shapeOffsets[0];
+    const meshPhysicsVertices=Array.from({length:meshShape.vertices.length/3},(_,index)=>[
+      meshShape.vertices[index*3]+meshOffset.x+meshBody.position.x,
+      meshShape.vertices[index*3+1]+meshOffset.y+meshBody.position.y,
+      meshShape.vertices[index*3+2]+meshOffset.z+meshBody.position.z
+    ]);
+    assertSamePointSet(previewVertices(meshGizmo.children[0]),meshPhysicsVertices);
+    h.game.select(object.id);h.game.play();
+    assert.equal(h.world().children.some(node=>node.name==='vibe-collider-gizmos'),false,'region gizmos are hidden during play');
+    h.game.stop();
+    assert.equal(h.world().children.some(node=>node.name==='vibe-collider-gizmos'),true,'stopping play restores the selected region gizmo');
+    h.game.select(null);
+    assert.equal(h.world().children.some(node=>node.name==='vibe-collider-gizmos'),false,'clearing selection removes the overlay');
+  }finally{physicsWorld.dispose();h.game.dispose();}
 });
 
 test('native preview rejects a complete draw list over its budget before returning partial geometry', () => {

@@ -1,0 +1,22 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ OBJ normalizes coordinates and triangulates a concave negative-index face (4.832088ms)
+✔ OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data (19.782391ms)
+✔ old scenes round-trip and model geometry has independent storage and budgets (10.485464ms)
+✔ project asset references round-trip, render imported topology and account for every placed copy (83.085964ms)
+✔ arriving viewport shows the destination and visit before the worker posts its first frame (49.784289ms)
+✔ all starter worlds can be won by moving; timers, hazards, jump and model overrides survive restart (293.010486ms)
+✔ physics preview synchronizes mesh poses, native GPU geometry and restores the editable scene (289.998852ms)
+✔ selected renderless collider and trigger gizmos match affine physics shapes (200.58565ms)
+✔ native preview rejects a complete draw list over its budget before returning partial geometry (68.570097ms)
+✔ blocking WebGL keeps scene editing, native snapshots and physical simulation available (239.379578ms)
+✔ stopping a stalled runtime restores the scene and ignores late frames from an old run (17.98218ms)
+✔ browser and native preview retain authored shear through play and stop (115.202632ms)
+✔ browser custom controller renders component meshes and restores visibility in both directions (32.099731ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1574.325844
