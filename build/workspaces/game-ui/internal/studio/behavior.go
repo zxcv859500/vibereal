@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"reflect"
 	"slices"
 	"strings"
@@ -23,13 +24,15 @@ type RenderComponent struct {
 	Shape string `json:"shape"`
 }
 type ColliderComponent struct {
-	Kind     string  `json:"kind"`
-	Shape    string  `json:"shape"`
-	Mass     float64 `json:"mass"`
-	Friction float64 `json:"friction"`
-	Bounce   float64 `json:"bounce"`
-	Size     Vector3 `json:"size"`
-	Offset   Vector3 `json:"offset"`
+	Kind           string   `json:"kind"`
+	Shape          string   `json:"shape"`
+	Mass           float64  `json:"mass"`
+	Friction       float64  `json:"friction"`
+	Bounce         float64  `json:"bounce"`
+	Size           Vector3  `json:"size"`
+	Offset         Vector3  `json:"offset"`
+	CollisionGroup *float64 `json:"collisionGroup,omitempty"`
+	CollisionMask  *float64 `json:"collisionMask,omitempty"`
 }
 type TriggerComponent struct {
 	Shape  string  `json:"shape"`
@@ -433,6 +436,11 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		}
 		if !vectorRange(b.Size, .05, 20) || !vectorRange(b.Offset, -20, 20) {
 			return errors.New("충돌체 크기는 0.05~20, 중심은 -20~20입니다.")
+		}
+		for _, value := range []*float64{b.CollisionGroup, b.CollisionMask} {
+			if value != nil && (math.IsNaN(*value) || math.IsInf(*value, 0) || math.Trunc(*value) != *value || *value < -2147483648 || *value > 2147483647) {
+				return errors.New("충돌 그룹·마스크는 32비트 정수여야 합니다.")
+			}
 		}
 	}
 	if t := c.Trigger; t != nil {

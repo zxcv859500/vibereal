@@ -2,7 +2,7 @@
 // Internal compiled-context integration, not authoring-schema or native GPU tests.
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/components','scene/format','runtime/checkpoint_codec','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
 const clone=structuredClone,H=VibeTransforms;
 const collider=(kind='static',size=[1,1,1])=>({kind,shape:'box',mass:1,friction:.5,bounce:0,size,offset:[0,size[1]/2,0]});
 const entity=(id,components={},x=0,y=0,z=0)=>({id,name:id,type:'entity',x,y,z,scale:1,components});
@@ -115,6 +115,41 @@ test('generic triggers use physical volume overlap while controller sensing stay
   const controllerScene=scene([heroObject,nearby],logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'nearby'})]));
   const controllerRun=start(controllerScene);advance(controllerRun.runtime,.02);
   assert.equal(controllerRun.runtime.snapshot().logic.variables['level:enters'],0);controllerRun.world.dispose();
+});
+
+test('generic trigger volume pairs obey reciprocal authored collision masks',()=>{
+  const sensor=entity('sensor',{trigger:{shape:'box',size:[2,1,1],offset:[0,.5,0]},collider:{...collider(),collisionGroup:2,collisionMask:4}});
+  const blocked=entity('blocked',{collider:{...collider(),collisionGroup:4,collisionMask:8}});
+  const behavior=logic([def('enters')],[rule('enter',[{type:'add',variable:'level:enters',value:1}],{type:'enter',source:'rt_1_0'})]);
+  const blockedScene=scene([],behavior),blockedRun=start(blockedScene,context(blockedScene,[sensor,blocked]));
+  spawn(blockedRun.runtime,'sensor');spawn(blockedRun.runtime,'blocked',[1.3,0,0]);advance(blockedRun.runtime,.02);
+  assert.equal(blockedRun.runtime.snapshot().logic.variables['level:enters'],0);blockedRun.world.dispose();
+
+  const allowed=entity('allowed',{collider:{...collider(),collisionGroup:4,collisionMask:2}});
+  const allowedScene=scene([],behavior),allowedRun=start(allowedScene,context(allowedScene,[sensor,allowed]));
+  spawn(allowedRun.runtime,'sensor');spawn(allowedRun.runtime,'allowed',[1.3,0,0]);advance(allowedRun.runtime,.02);
+  assert.equal(allowedRun.runtime.snapshot().logic.variables['level:enters'],1);allowedRun.world.dispose();
+});
+
+test('collision behavior toggles preserve authored masks and checkpoint state',()=>{
+  const off=entity('off',{collider:{...collider(),collisionGroup:2,collisionMask:4}},0,0,0);
+  const restored=entity('restored',{collider:{...collider(),collisionGroup:4,collisionMask:2}},3,0,0);
+  const behavior=logic([], [rule('filters',[
+    {type:'collision',target:'off',enabled:false},
+    {type:'collision',target:'restored',enabled:false},
+    {type:'collision',target:'restored',enabled:true}
+  ])]);
+  const s=scene([off,restored],behavior),{runtime:r,world}=start(s);
+  const masks=new Map(world.raw.bodies.slice(1).map(body=>[body.position.x,body.collisionFilterMask]));
+  assert.equal(masks.get(0),0);assert.equal(masks.get(3),2);
+  assert.equal(r.readProperty('collision.enabled',r.reference('off')),false);
+  assert.equal(r.readProperty('collision.enabled',r.reference('restored')),true);
+  assert.deepEqual(r.snapshot().logic.collision,{off:false,restored:true});
+  const saved=r.captureCheckpoint({contentHash:'a'.repeat(64),catalogHash:'b'.repeat(64)});
+  const physics=VibeCheckpointCodec.decode(saved.physics);
+  assert.equal(physics.bodies.find(body=>body.key.ref?.actorId==='off').state.collisionFilterMask,0);
+  assert.equal(physics.bodies.find(body=>body.key.ref?.actorId==='restored').state.collisionFilterMask,2);
+  world.dispose();
 });
 
 test('affine parent activation replaces static collider safely after movement while inactive',()=>{

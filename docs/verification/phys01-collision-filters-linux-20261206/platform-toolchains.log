@@ -1,0 +1,4 @@
+xcodebuild=unavailable
+xcrun=unavailable
+clang++=unavailable
+cl.exe=unavailable

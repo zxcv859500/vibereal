@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 global.window=globalThis;
 global.CANNON=require('../web/vendor/cannon.min.js');
 require('../web/scene/transforms.js');
+require('../web/runtime/checkpoint_codec.js');
 require('../web/physics.js');
 const {World,fixedStep,limits}=VibePhysics,C=CANNON;
 const half={x:.5,y:.5,z:.5},spec={kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0};
@@ -33,6 +34,29 @@ test('prepared affine bodies do not enter the world, ray queries or broadphase u
   w.rollbackChange(receipt);unchanged(w,committedBefore);assert.equal(body.world,null);assert.equal(ray(w),null);
   assert.throws(()=>w.commitChange(plan));assert.throws(()=>w.rollbackChange(receipt));
   w.discard(body);assert.equal(body.shapes.length,0);assert.throws(()=>w.attach(body));w.dispose();
+});
+
+test('authored collision groups require reciprocal masks and survive behavior toggles in checkpoints',()=>{
+  const w=new World({gravity:0});
+  const stand=w.add({...spec,kind:'static',collisionGroup:4,collisionMask:2},at(0,3),half);
+  const allowed=w.add({...spec,collisionGroup:2,collisionMask:4},at(0,3),half);
+  const excluded=w.add({...spec,kind:'static',collisionGroup:8,collisionMask:2},at(5,3),half);
+  const oneWay=w.add({...spec,collisionGroup:2,collisionMask:4},at(5,3),half);
+  tick(w,2);
+  const pair=(a,b)=>w.raw.contacts.some(c=>c.bi===a&&c.bj===b||c.bi===b&&c.bj===a);
+  assert.equal(pair(stand,allowed),true);assert.equal(pair(excluded,oneWay),false);
+  w.setCollisionEnabled(allowed,false);assert.equal(allowed.collisionFilterMask,0);
+  const bodies=[stand,allowed,excluded,oneWay],refs=['stand','allowed','excluded','oneWay'];
+  const checkpointInput=()=>bodies.map((body,i)=>({body,ref:{session:'session',levelId:'room',actorId:refs[i],generation:0}}));
+  const checkpoint=VibeCheckpointCodec.decode(w.captureCheckpoint({bodies:checkpointInput()}));
+  assert.equal(checkpoint.bodies.find(b=>b.key.ref?.actorId==='allowed').state.collisionFilterMask,0);
+  w.setCollisionEnabled(allowed,true);assert.equal(allowed.collisionFilterMask,4);
+  w.restoreBody(allowed,{...w.snapshotBody(allowed),collisionFilterMask:0});
+  assert.equal(allowed.collisionFilterMask,0);
+  const invalid={...w.snapshotBody(allowed),collisionFilterGroup:8};
+  assert.throws(()=>w.restoreBody(allowed,invalid),/충돌 플래그/);
+  assert.doesNotThrow(()=>w.captureCheckpoint({bodies:checkpointInput()}));
+  w.dispose();
 });
 
 test('detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute',()=>{
@@ -136,7 +160,7 @@ test('plans and receipts reject foreign, forged, stale and reused values and blo
   const stale=w.prepareChange({attach:[body]});w.advance(fixedStep);assert.throws(()=>w.commitChange(stale));
   const plan=w.prepareChange({attach:[body]});assert.throws(()=>other.commitChange(plan));
   const receipt=w.commitChange(plan);
-  for(const mutate of [()=>w.advance(0),()=>w.prepare(spec,at(),half),()=>w.prepareChange({}),()=>w.commitChange(plan),()=>w.detach(body),()=>w.reset(body,at()),()=>w.drive(body,1,0,.01),()=>w.restoreBody(body,w.snapshotBody(body)),()=>w.reshapeAffine(body,spec,half,VibeTransforms.identity()),()=>w.dispose()])assert.throws(mutate);
+  for(const mutate of [()=>w.advance(0),()=>w.prepare(spec,at(),half),()=>w.prepareChange({}),()=>w.commitChange(plan),()=>w.detach(body),()=>w.reset(body,at()),()=>w.drive(body,1,0,.01),()=>w.restoreBody(body,w.snapshotBody(body)),()=>w.reshapeAffine(body,spec,half,VibeTransforms.identity()),()=>w.setCollisionEnabled(body,false),()=>w.dispose()])assert.throws(mutate);
   assert.throws(()=>other.rollbackChange(receipt));assert.throws(()=>w.finalizeChange({}));
   w.finalizeChange(receipt);assert.throws(()=>w.commitChange(plan));assert.throws(()=>w.finalizeChange(receipt));
   const ground=w.raw.bodies[0];for(const mutate of [()=>w.destroy(ground),()=>w.detach(ground),()=>w.reset(ground,at()),()=>w.reshapeAffine(ground,spec,half,VibeTransforms.identity())])assert.throws(mutate);

@@ -21,11 +21,13 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 | 키 | 필드와 기본값 | 검증 |
 | --- | --- | --- |
 | render | `shape:"box"` | box, sphere, model 및 기존 8종 액터 외형. model은 기존 model 또는 assetId가 필요하다. |
-| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0]` | 기존 강체 범위, size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. |
+| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0],collisionGroup:1,collisionMask:-1` | 기존 강체 범위, size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. 그룹·마스크는 선택적 signed 32비트 정수 비트셋이며 0도 허용한다. |
 | trigger | `shape:"box",size:[2,2,2],offset:[0,1,0]` | box 또는 sphere, collider와 같은 벡터 범위. sphere는 size의 최대 축을 지름으로 사용한다. |
 | controller | `speed:4,jump:7.35` | speed 1~15, jump 0~20. 기존 플레이어와 합해 장면당 정확히 한 개. collider와 함께 쓰면 collider.kind는 dynamic이어야 한다. |
 
-컴포넌트를 저장할 때 위 필드는 모두 명시한다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body·portal을 혼용하지 않는다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다. trigger는 컨트롤러의 물리 중심점을 감지 영역의 로컬 좌표로 변환해 포함 여부를 검사하며, 모든 물체 쌍의 부피 겹침을 계산하는 기능은 아니다.
+새 컴포넌트 폼은 표의 기본값을 저장한다. 예전 collider에 그룹·마스크가 없으면 그룹 1·마스크 −1로 실행하며 다시 저장하기 전에는 원본 JSON에 새 키를 강제로 추가하지 않는다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body·portal을 혼용하지 않는다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다.
+
+충돌 가능한 두 본체 A·B는 `(A.group & B.mask) != 0`과 `(B.group & A.mask) != 0`을 모두 만족할 때만 접촉한다. 기본 group 1·mask −1은 모든 그룹과 접촉한다. trigger의 enter/exit도 이 상호 필터를 적용한다. collider가 없는 감지원이나 표시 전용 대상에는 기본 group 1·mask −1을 사용한다. 컨트롤러 enter/exit와 E 상호작용은 호환성을 위해 물리 중심점 기준으로 유지한다. 일반 강체 쌍은 상자·구의 실제 부피 겹침으로 감지한다.
 
 일반 엔티티 추가의 초기 구성은 render.box다. `convertPlayer`는 기존 플레이어의 ID·배치·외형을 유지하면서 render와 controller를 붙이며, 속도는 현재 장면 속도, 점프는 7.35로 시작한다. controller가 있으면 실제 이동 속도는 controller.speed이며 장면 속도 편집과 컴포넌트 속도 편집은 호스트가 서로 동기화한다. 형식 5는 형식 4와 같은 강체 경로를 사용하고 중력 미설정 시 9.81이다.
 
@@ -46,8 +48,8 @@ Scene에 `logic:{version:1,variables:[],rules:[]}`를 추가한다. 사용하면
 | event.type | 추가 필드 | 의미 |
 | --- | --- | --- |
 | start | 없음 | 레벨 방문마다 한 번 |
-| enter, exit, interact | source: 액터 ID | source의 trigger 안으로 컨트롤러 진입·이탈·E키 새 입력. interact는 같은 입력에 한 번씩. |
-| contactBegin, contactEnd | source: 액터 ID | 충돌 가능한 source와 컨트롤러의 접촉 시작·종료. source가 컨트롤러 자신이면 어느 물체와든 접촉 중인지 합산한다. |
+| enter, exit, interact | source: 액터 ID | enter/exit는 source의 trigger와 대상의 필터가 맞을 때 실행한다. 일반 강체 대상은 실제 부피 겹침, 컨트롤러는 물리 중심점, 본체 없는 대상은 점 위치를 사용한다. interact는 컨트롤러 중심점이 source 안에 있을 때 새 E 입력마다 한 번 실행한다. |
+| contactBegin, contactEnd | source: 액터 ID | 필터를 통과한 실제 본체 쌍의 접촉 시작·종료. `event.other`로 상대 액터를 받는다. 컨트롤러 source를 사용할 때도 상대별 쌍을 전달한다. |
 | timer | seconds: 0.05~600 | 플레이 시간마다 반복; once로 한 번만 실행 가능 |
 | change | variable: 변수 참조 | 해당 변수 값이 실제 달라졌을 때 |
 | signal | name: 1~80자 | emit으로 발생한 이름 있는 이벤트 |

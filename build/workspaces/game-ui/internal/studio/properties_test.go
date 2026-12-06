@@ -109,7 +109,7 @@ func TestPropertiesCatalogMatchesRuntimeAndTypedReads(t *testing.T) {
 	}
 	catalog := componentCatalog()
 	expressions := catalog["expressions"].(fields)
-	if catalog["version"] != 7 || expressions["version"] != 5 || len(expressions["properties"].([]fields)) != 58 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
+	if catalog["version"] != 8 || expressions["version"] != 5 || len(expressions["properties"].([]fields)) != 58 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
 		t.Fatal("catalog negotiation metadata")
 	}
 }
@@ -168,6 +168,20 @@ func TestComponentCatalogDefaultsAreAcceptedByRuntime(t *testing.T) {
 		if !reflect.DeepEqual(expected, normalized[id]) {
 			t.Fatalf("runtime changed %s catalog defaults: got %#v, want %#v", id, normalized[id], expected)
 		}
+		if id == "collider" {
+			for key, want := range map[string]int{"collisionGroup": 1, "collisionMask": -1} {
+				var descriptor fields
+				for _, field := range fieldList {
+					if field["key"] == key {
+						descriptor = field
+						break
+					}
+				}
+				if descriptor["default"] != want || descriptor["integer"] != true || descriptor["min"] != -2147483648 || descriptor["max"] != 2147483647 {
+					t.Fatalf("invalid %s bit-mask metadata: %#v", key, descriptor)
+				}
+			}
+		}
 	}
 }
 
@@ -176,9 +190,10 @@ func TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime(t *testing
 	// Replace the seeded player actor with a generic entity. The scene still
 	// has exactly one controller, now supplied by its custom component set.
 	s.Objects[0].Type = "entity"
+	group, mask := 4.0, 2.0
 	s.Objects[0].Components = &Components{
 		Render:     &RenderComponent{Shape: "sphere"},
-		Collider:   &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 2.5, Friction: .25, Bounce: .6, Size: Vector3{2.4, .6, 1.1}, Offset: Vector3{.2, .7, -.3}},
+		Collider:   &ColliderComponent{Kind: "dynamic", Shape: "box", Mass: 2.5, Friction: .25, Bounce: .6, Size: Vector3{2.4, .6, 1.1}, Offset: Vector3{.2, .7, -.3}, CollisionGroup: &group, CollisionMask: &mask},
 		Trigger:    &TriggerComponent{Shape: "sphere", Size: Vector3{1.5, 2, .75}, Offset: Vector3{0, .8, 0}},
 		Controller: &ControllerComponent{Speed: 6.25, Jump: 9.5},
 	}
@@ -204,6 +219,7 @@ func TestGenericEntityComponentCompositionRoundTripsAndMatchesRuntime(t *testing
 	components := loaded.Levels[0].Scene.Objects[0].Components
 	if components == nil || components.Render == nil || components.Collider == nil || components.Trigger == nil || components.Controller == nil ||
 		components.Render.Shape != "sphere" || components.Collider.Kind != "dynamic" || components.Collider.Size != (Vector3{2.4, .6, 1.1}) ||
+		components.Collider.CollisionGroup == nil || *components.Collider.CollisionGroup != 4 || components.Collider.CollisionMask == nil || *components.Collider.CollisionMask != 2 ||
 		components.Trigger.Shape != "sphere" || components.Trigger.Offset != (Vector3{0, .8, 0}) || components.Controller.Speed != 6.25 || components.Controller.Jump != 9.5 {
 		t.Fatalf("saved component composition changed: %#v", components)
 	}

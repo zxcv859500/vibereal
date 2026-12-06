@@ -298,7 +298,7 @@ public:
         auto s=text(w);size_t end=0;double value;
         try {value=std::stod(s,&end);}catch(...){throw std::runtime_error("숫자 형식을 확인하세요.");}
         while(end<s.size()&&iswspace(s[end]))++end;
-        if(end!=s.size()||!std::isfinite(value)||value<f.value("min",-1e6)||value>f.value("max",1e6))throw std::runtime_error(f.value("label","값")+"의 허용 숫자 범위를 확인하세요.");
+        if(end!=s.size()||!std::isfinite(value)||(f.value("integer",false)&&std::trunc(value)!=value)||value<f.value("min",-1e6)||value>f.value("max",1e6))throw std::runtime_error(f.value("label","값")+"의 허용 정수/숫자 범위를 확인하세요.");
         return value;
     }
     void command(int id,int notice)override {

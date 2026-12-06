@@ -350,7 +350,7 @@
           const old=bodyInfo.get(ref.actorId);
           if(!old||controlled(nextByID.get(ref.actorId))||old.spec?.kind==='dynamic')continue;
           const made=prepareBody(nextByID.get(ref.actorId),nextMatrices.get(ref.actorId),candidateRegistry.resolve(ref));
-          made.info.body.collisionFilterMask=old.body.collisionFilterMask;
+          world.setCollisionEnabled(made.info.body,behavior?.state.collision[ref.actorId]!==false);
           created.push(made.info.body);replacedBodies.push(old.body);nextBodies.set(ref.actorId,made.info);
           nextAttached=nextAttached.filter(info=>info.id!==ref.actorId);nextAttached.push(made.info);
         }
@@ -466,7 +466,7 @@
       }else if(parts[0]==='actor')result=o[parts[1]];
       else if(property==='visible')result=active(id)&&(o.type!=='entity'||!!o.components?.render)&&!hidden.has(id)&&behavior?.state.visible[id]!==false;
       else if(parts[0]==='has')result=parts[1]==='body'?!!body:!!o.components?.[parts[1]];
-      else if(property==='collision.enabled')result=active(id)&&body.collisionFilterMask!==0;
+      else if(property==='collision.enabled')result=active(id)&&behavior?.state.collision[id]!==false;
       else if(parts[0]==='physics'){
         if(parts[1]==='velocity')result=body.velocity[parts[2]];
         else if(parts[1]==='angularVelocity')result=body.angularVelocity[parts[2]]*180/Math.PI;
@@ -531,9 +531,9 @@
         return;
       }
       if(action.type==='collision'){
-        const body=bodyInfo.get(action.target)?.body;
+        const info=bodyInfo.get(action.target),body=info?.body;
         if(!body)throw new Error('행동의 충돌체를 찾을 수 없습니다: '+action.target);
-        body.collisionFilterMask=action.enabled?-1:0;body.wakeUp();world.raw.broadphase.dirty=true;return;
+        world.setCollisionEnabled(body,action.enabled);return;
       }
       if(action.type==='move'||action.type==='rotate'){
         const {o,before,candidate,matrix}=validateTransform(action);
@@ -600,13 +600,19 @@
         triggerNarrowphase.contactPointPool=[];triggerNarrowphase.frictionEquationPool=[];triggerNarrowphase.currentContactMaterial=null;
       }
     }
+    function filterAllows(source,target){
+      const a=bodyInfo.get(source),b=bodyInfo.get(target);
+      const groupA=a?.spec.collisionGroup??1,maskA=a?.body.collisionFilterMask??a?.spec.collisionMask??-1;
+      const groupB=b?.spec.collisionGroup??1,maskB=b?.body.collisionFilterMask??b?.spec.collisionMask??-1;
+      return (groupA&maskB)!==0&&(groupB&maskA)!==0;
+    }
     function sensedPairs(){
       const values=matrices(),triggerPairs=[],contactPairs=[],seen=new Set();
       for(const source of authored){
         const trigger=source.components?.trigger;if(!trigger||!active(source.id))continue;
         const matrix=values.get(source.id),sensor=world?triggerBody(trigger,matrix):null;
         for(const other of authored){
-          if(other.id===source.id||!active(other.id))continue;
+          if(other.id===source.id||!active(other.id)||!filterAllows(source.id,other.id))continue;
           const body=bodyInfo.get(other.id)?.body;
           // Controller behavior deliberately keeps its historical center-point
           // rule. Other physical actors use their full Cannon collision volume;
@@ -619,7 +625,7 @@
       const byBody=new Map([...bodyInfo].map(([id,value])=>[value.body,id]));
       if(world)for(const contact of world.raw.contacts){
         const a=byBody.get(contact.bi),b=byBody.get(contact.bj);
-        if(!a||!b||!active(a)||!active(b)||!contact.bi.collisionFilterMask||!contact.bj.collisionFilterMask)continue;
+        if(!a||!b||!active(a)||!active(b)||!filterAllows(a,b))continue;
         const ids=[a,b].sort(),key=JSON.stringify(ids);if(seen.has(key))continue;seen.add(key);
         const source=registry.reference(ids[0]),other=registry.reference(ids[1]);
         contactPairs.push({source,other},{source:other,other:source});
@@ -633,9 +639,11 @@
       if(mode!=='play'||portal){behavior.cancelAll();return;}
       behavior.tick(dt,()=>{
         const inside=sensedTriggers(),contacts=new Set();
+        const bodyIDs=new Map([...bodyInfo].map(([id,info])=>[info.body,id]));
         if(world)for(const contact of world.raw.contacts){
           const other=contact.bi===playerBody?contact.bj:contact.bj===playerBody?contact.bi:null;
-          if(other?.collisionFilterMask&&playerBody?.collisionFilterMask){contacts.add(actor.id);for(const [id,info] of bodyInfo)if(info.body===other&&active(id))contacts.add(id);}
+          const otherID=bodyIDs.get(other);
+          if(otherID&&filterAllows(actor.id,otherID)){contacts.add(actor.id);if(active(otherID))contacts.add(otherID);}
         }
         const count=interactions;interactions=0;
         return {triggers:inside,contacts,interactions:count,...(lifecycle?sensedPairs():{})};
@@ -988,7 +996,9 @@
       globalThis.VibeSimulationLifecycle.finishCheckpoint(lifecycle,{history,instances:behavior.snapshot().instances||[]});generationHistory=lifecycle.generationHistory;
       const finished=new Map(lifecycle.objects.map(o=>[o.id,o]));for(const list of [authored,scene.objects])for(const object of list){const next=finished.get(object.id);if(Object.hasOwn(next,'portal'))object.portal=cpCopy(next.portal);else delete object.portal;}
       for(const [id,values]of Object.entries(behavior.state.transforms)){const object=originalByID.get(id);if(!object||values.position&&!cpSame(values.position,[object.x,object.y,object.z])||values.rotation&&!cpSame(values.rotation,object.rotation||[0,0,0]))cpFail('행동과 실제 배치 변환이 다릅니다.');}
-      for(const [id,enabled]of Object.entries(behavior.state.collision)){const info=bodyInfo.get(id);if(!info||info.body.collisionFilterMask!==(enabled?-1:0))cpFail('행동과 실제 충돌 상태가 다릅니다.');}
+      for(const id of Object.keys(behavior.state.collision))if(!bodyInfo.has(id))cpFail('행동 충돌 대상에 물리 본체가 없습니다.');
+      for(const [id,info]of bodyInfo){const enabled=behavior.state.collision[id],expectedMask=enabled===false?0:info.spec.collisionMask??-1;
+        if(info.body.collisionFilterGroup!==(info.spec.collisionGroup??1)||info.body.collisionFilterMask!==expectedMask)cpFail('행동과 실제 충돌 그룹·마스크가 다릅니다.');}
       lifecycle.checkDraw(registry,hidden,behavior.state.visible);checkPlannedFrame(behavior.snapshot(),current,authored,calculateMatrices(),poses,actor?registry.resolve(registry.reference(actor.id)):null);
     }
     function prepareExtentBasis(input,identity){

@@ -40,7 +40,7 @@
     const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&cpEqual(a[k],b[k]));
   }
   function cpFreeze(value){if(value&&typeof value==='object'){for(const item of Object.values(value))cpFreeze(item);Object.freeze(value);}return value;}
-  function cpSpec(spec){return {kind:spec.kind,shape:spec.shape,mass:spec.mass,friction:spec.friction,bounce:spec.bounce,explicitSize:!!spec.size};}
+  function cpSpec(spec){return {kind:spec.kind,shape:spec.shape,mass:spec.mass,friction:spec.friction,bounce:spec.bounce,collisionGroup:spec.collisionGroup??1,collisionMask:spec.collisionMask??-1,explicitSize:!!spec.size};}
   function cpGeometry(shape,C){
     const types=C.Shape.types;
     if(shape.type===types.CONVEXPOLYHEDRON&&(shape.vertices.length>64||shape.faces.length>66||shape.faceNormals.length>66||shape.uniqueEdges.length>192))cpFail('source shape bounds');
@@ -79,7 +79,7 @@
     if(raw.allowSleep!==true||!Object.is(raw.quatNormalizeSkip,0)||raw.quatNormalizeFast!==false||raw.default_dt!==1/60||raw.solver.iterations!==14||raw.solver.tolerance!==1e-5)cpFail('wrapper configuration changed');
     if(raw.bodies.length>MAX_BODIES+1||s.owned.size>MAX_OWNED||new Set(raw.bodies).size!==raw.bodies.length||raw.bodies.filter(body=>body===s.ground).length!==1)cpFail('body inventory');
     for(let i=0;i<raw.bodies.length;i++){const body=raw.bodies[i];if(body.world!==raw||body.index!==i||body!==s.ground&&!s.owned.has(body))cpFail('foreign attached body');}
-    for(const body of s.owned){const record=s.records.get(body);if(!record||!['prepared','detached','attached'].includes(record.status)||(record.status==='attached')!==raw.bodies.includes(body)||body.world&&body.world!==raw||s.shapeOwners.get(body.shapes[0])!==body)cpFail('owned body membership');cpBodyAuthority(body,record.metadata.authority,C);}
+    for(const body of s.owned){const record=s.records.get(body);if(!record||!['prepared','detached','attached'].includes(record.status)||(record.status==='attached')!==raw.bodies.includes(body)||body.world&&body.world!==raw||s.shapeOwners.get(body.shapes[0])!==body)cpFail('owned body membership');if(body.collisionFilterGroup!==record.metadata.spec.collisionGroup||body.collisionFilterMask!==record.expectedCollisionMask)cpFail('authored collision filter changed');cpBodyAuthority(body,record.metadata.authority,C);}
     if(s.shapeOwners.get(s.ground.shapes[0])!==s.ground||!cpEqual({position:s.ground.position.toArray(),quaternion:s.ground.quaternion.toArray()},s.groundPlacement))cpFail('reserved ground source shape/placement');cpBodyAuthority(s.ground,s.groundAuthority,C);
     if(b.axisList.length!==raw.bodies.length||new Set(b.axisList).size!==raw.bodies.length||b.axisList.some(body=>!raw.bodies.includes(body)))cpFail('SAP membership');
     if(n.result!==raw.contacts&&n.result.length||n.frictionResult!==raw.frictionEquations&&n.frictionResult.length||n.currentContactMaterial!==null&&n.currentContactMaterial!==raw.defaultContactMaterial)cpFail('narrowphase state');
@@ -204,7 +204,9 @@
         for(const saved of data.bodies){
           const id=cpKey(saved.key),body=bodies.get(id),attached=inventory.attached.includes(id);body.world=attached?raw:null;
           if(saved.state.index===null)delete body.index;else body.index=saved.state.index;
-          if(id!==checkpointGround)s.records.set(body,{...s.records.get(body),status:saved.membership});
+          if(id!==checkpointGround){const record=s.records.get(body),spec=record.metadata.spec;
+            if(saved.state.collisionFilterGroup!==spec.collisionGroup||![0,spec.collisionMask].includes(saved.state.collisionFilterMask))cpFail('saved collision filters differ from their authored source');
+            s.records.set(body,{...record,status:saved.membership,expectedCollisionMask:saved.state.collisionFilterMask});}
           for(const [key,value] of Object.entries(saved.vectors))body[key].set(...value);
           for(const [key,value] of Object.entries(saved.quaternions))body[key].set(...value);
           for(const [key,value] of Object.entries(saved.matrices))body[key].elements.splice(0,9,...value);
@@ -251,6 +253,7 @@
     if(!spec||!['static','dynamic'].includes(spec.kind)||!['box','sphere'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
        !Number.isFinite(spec.mass)||(spec.kind==='dynamic'?spec.mass<=0:spec.mass<0)||
        !Number.isFinite(spec.friction)||spec.friction<0||!Number.isFinite(spec.bounce)||spec.bounce<0)fail('강체 재질·모양·질량을 확인하세요.');
+    for(const value of [spec.collisionGroup??1,spec.collisionMask??-1])if(!Number.isInteger(value)||value< -2147483648||value>2147483647)fail('충돌 그룹·마스크는 32비트 정수여야 합니다.');
   }
   function shape(world,spec,half,matrix) {
     xyz(half,true);
@@ -395,9 +398,10 @@
         fixedRotation, allowSleep:!fixedRotation,
         linearDamping:0.025, angularDamping:0.08
       });
+      body.collisionFilterGroup=spec.collisionGroup??1;body.collisionFilterMask=spec.collisionMask??-1;
       body.addShape(shape(this,spec,half));
       const metadata=cpMetadata(body,C,spec,half,fixedRotation,null);
-      s.owned.add(body);s.records.set(body,{status:'prepared',metadata});cpRegisterShape(s,body,body.shapes[0],C);s.revision++;
+      s.owned.add(body);s.records.set(body,{status:'prepared',metadata,expectedCollisionMask:body.collisionFilterMask});cpRegisterShape(s,body,body.shapes[0],C);s.revision++;
       return body;
     }
 
@@ -501,13 +505,14 @@
     }
 
     restoreBody(body,value) {
-      const s=state(this);owned(this,body);
+      const s=state(this),record=owned(this,body);
       const keys=['position','quaternion','velocity','angularVelocity','force','torque','sleepState','collisionFilterGroup','collisionFilterMask','collisionResponse'];
       if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||keys.some(k=>!Object.hasOwn(value,k)))fail('물리 상태 형식을 확인하세요.');
       for(const k of keys.slice(0,6))if(!Array.isArray(value[k])||value[k].length!==(k==='quaternion'?4:3)||!Array.from(value[k]).every(Number.isFinite))fail('물리 상태 좌표를 확인하세요.');
-      if(Math.abs(Math.hypot(...value.quaternion)-1)>1e-6||![0,1,2].includes(value.sleepState)||!['collisionFilterGroup','collisionFilterMask'].every(k=>Number.isInteger(value[k])&&value[k]>=-2147483648&&value[k]<=2147483647)||typeof value.collisionResponse!=='boolean')fail('물리 상태 회전·수면·충돌 플래그를 확인하세요.');
+      if(Math.abs(Math.hypot(...value.quaternion)-1)>1e-6||![0,1,2].includes(value.sleepState)||!['collisionFilterGroup','collisionFilterMask'].every(k=>Number.isInteger(value[k])&&value[k]>=-2147483648&&value[k]<=2147483647)||value.collisionFilterGroup!==record.metadata.spec.collisionGroup||![0,record.metadata.spec.collisionMask].includes(value.collisionFilterMask)||typeof value.collisionResponse!=='boolean')fail('물리 상태 회전·수면·충돌 플래그를 확인하세요.');
       for(const k of keys.slice(0,6))body[k].set(...value[k]);
       for(const k of keys.slice(6))body[k]=value[k];
+      s.records.set(body,{...record,expectedCollisionMask:value.collisionFilterMask});
       body.previousPosition.copy(body.position);body.interpolatedPosition.copy(body.position);body.interpolatedQuaternion.copy(body.quaternion);
       body.timeLastSleepy=this.raw.time;body.aabbNeedsUpdate=true;body.updateInertiaWorld(true);this.raw.broadphase.dirty=true;s.revision++;
     }
@@ -520,6 +525,16 @@
       catch(error){restoreCheckpoint(body,before);throw error;}
       if(body.world===this.raw)this.raw.broadphase.dirty=true;
       s.revision++;
+    }
+
+    setCollisionEnabled(body,enabled) {
+      const s=state(this),record=owned(this,body);
+      if(typeof enabled!=='boolean')fail('충돌 사용 여부는 참/거짓이어야 합니다.');
+      if(body.collisionFilterGroup!==record.metadata.spec.collisionGroup||body.collisionFilterMask!==record.expectedCollisionMask)fail('외부에서 변경된 충돌 필터입니다.');
+      const mask=enabled?record.metadata.spec.collisionMask:0;
+      body.collisionFilterMask=mask;s.records.set(body,{...record,expectedCollisionMask:mask});body.wakeUp();
+      if(body.world===this.raw)this.raw.broadphase.dirty=true;
+      s.revision++;return enabled;
     }
 
     reset(body, center) {

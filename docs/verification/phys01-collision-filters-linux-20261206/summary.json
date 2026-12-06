@@ -1,0 +1,120 @@
+{
+  "milestone": "PHYS-01 Linux collision groups and masks",
+  "date": "2026-12-06",
+  "branch": "codex/linux-p0-p1-progress",
+  "base_head": "2891f79dfa286561e72c547971327614dd6f7e00",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/13",
+  "implementation": {
+    "fields": "Collider collisionGroup/collisionMask are optional signed 32-bit integer bitsets; defaults are 1/-1 and zero is allowed.",
+    "pair_rule": "Cannon contact and generic trigger sensing require (A.group & B.mask) != 0 and (B.group & A.mask) != 0.",
+    "behavior": "collision.enabled writes mask 0 when false and restores the authored mask when true; the current enabled bit is saved in behavior state.",
+    "persistence": "Physics checkpoint captures group/mask and validates them against the authored collider and behavior enabled state on restore.",
+    "compatibility": "Older collider JSON without these fields retains its source JSON and runs with Cannon defaults."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/physics-lifecycle.test.cjs tests/simulation_lifecycle.test.cjs tests/runtime_behavior_format.test.cjs tests/behavior-checkpoint.test.cjs",
+      "result": "PASS 60/60",
+      "duration_ms": 881,
+      "log": "node-tests.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-ai03-tmp GOMAXPROCS=2 go test -p=1 ./internal/studio -run targeted collider/component catalog tests",
+      "result": "PASS 6 targeted test functions; final rerun was cache hit",
+      "log": "go-tests.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js && node --check web/physics.js && node --check web/scene/components.js",
+      "result": "PASS",
+      "log": "syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    },
+    {
+      "command": "source-level catalog negotiation check: Windows editor and current native fixtures accept catalog 8",
+      "result": "PASS",
+      "log": "native-catalog-guard.log"
+    }
+  ],
+  "review": {
+    "code_scope": [
+      "web/scene/components.js",
+      "web/physics.js",
+      "web/runtime/simulation.js",
+      "internal/studio/behavior.go",
+      "internal/studio/behavior_catalog.go",
+      "native/desktop/macos/BehaviorForms.m",
+      "native/desktop/windows/behavior_forms.hpp",
+      "native/desktop/windows/behavior_editor.cpp",
+      "tests"
+    ],
+    "plan_scope": [
+      "collider form entry and defaults",
+      "pair matching contract for physical contacts and generic trigger volumes",
+      "legacy component loading and save behavior",
+      "collision.enabled read/write semantics",
+      "checkpoint capture/restore",
+      "protocol version negotiation and user documentation"
+    ],
+    "findings_and_fixes": [
+      "First targeted run exposed that optional filter keys were incorrectly required in JS normalization; changed the schema required-key set and reran the same 60 tests successfully.",
+      "Review found the Windows component editor still rejected catalog version 8; updated its guard and verified current source/native fixture wiring."
+    ],
+    "reviewer": "single-agent code and plan review; no independent reviewer available in this execution"
+  },
+  "platform_limits": {
+    "toolchain_inventory": "platform-toolchains.log",
+    "not_verified": [
+      "macOS AppKit build or GUI",
+      "Windows Win32 build or GUI",
+      "GPU behavior",
+      "Mac/Windows player export and real-device acceptance"
+    ],
+    "reason": "xcodebuild, xcrun, clang++, and cl.exe are unavailable in this Linux Cloud environment.",
+    "ci": "GitHub Actions and Docker CI were not run; quota-free local Linux CPU verification was used."
+  },
+  "recordkeeping": {
+    "node_log": "node-tests.log",
+    "go_log": "go-tests.log",
+    "syntax_log": "syntax.log",
+    "diff_log": "diff-check.log",
+    "tracked_diff_sha256": "7a37e18ad8cf27149f93f5ed82023e7b5bdee3a13a85f866beed3c3d97da0b46",
+    "changed_file_sha256": {
+      "build/workspaces/game-ui/README.md": "39753d487706e9ece50618b50d587c03e35f0007cc43bb420a47dae194ae4612",
+      "build/workspaces/game-ui/docs/BEHAVIOR-CONTRACT.ko.md": "c63a09c0f78c714fe748c818afebf5fcb048d742f3a2373168a08da0c6eb209a",
+      "build/workspaces/game-ui/docs/IPC.ko.md": "ac0c78e09ca4a4d8a5c0820ee169f59012c3426d1e7aa4009c38f4bdf4608744",
+      "build/workspaces/game-ui/internal/studio/behavior.go": "faa77bf2aa8108951916644dc9fa373218faf119082bd1c290aa233f5c13e249",
+      "build/workspaces/game-ui/internal/studio/behavior_catalog.go": "9abc5c9c3dbe70e8dc29936bc51db2beaadc1d95f2dce03054e66ff055e994cc",
+      "build/workspaces/game-ui/internal/studio/behavior_test.go": "be802888a546e9b46b692600dc3d3e2e788dfe0a9f9986b5106c4d87d9cb6b29",
+      "build/workspaces/game-ui/internal/studio/properties_test.go": "f406e9fc31e0b1cf7ec0a588853d698f30aa24d76b388ce63b7337a84ac2881f",
+      "build/workspaces/game-ui/native/desktop/macos/BehaviorForms.m": "869e4f7aed5c3eacc0fc4287c986d99ba2ebee8acdff5e9f6b964aa4fc1d7bfb",
+      "build/workspaces/game-ui/native/desktop/windows/behavior_editor.cpp": "e5f1b8ca986469618fec25b32d2b8d1616ffee785aaefb330b25d2eaca6a284e",
+      "build/workspaces/game-ui/native/desktop/windows/behavior_forms.hpp": "f2df07695fd5429551bb3f4e4c4c131a7a73bf7f16f580ffad8a905f5f085711",
+      "build/workspaces/game-ui/tests/behavior_pipe.py": "fa886b0035e590fa9e65cfec04e6b7d63f9a9f2271576f44e829c891eec0e227",
+      "build/workspaces/game-ui/tests/native_behavior_windows.py": "beea42442b5a6d52ba07a6b9b66438ecb64fcd07945835ca9c9068a7f1bfb3c2",
+      "build/workspaces/game-ui/tests/native_expression_windows.cpp": "9ec5befdcf415ee08cda1a1c20c08581f365385ea061da12b7a56dfe2f4580dd",
+      "build/workspaces/game-ui/tests/native_prefab_windows.py": "2664c7864c524bc0cbf00d2b51b7ef321c79ee6fcd3da2824ff4a436e337f2f2",
+      "build/workspaces/game-ui/tests/native_project_functions_windows.cpp": "e0ea62aaef719dbc9c3910523c53bd866379f098096fd9c7367a651a5b1e83be",
+      "build/workspaces/game-ui/tests/native_project_functions_windows.py": "dc81415e148b6ffd40edf95835469d499c442599e8bd498b182696bd7f238dda",
+      "build/workspaces/game-ui/tests/native_properties_windows.cpp": "18eca297dbdc2d424de4c360213a82d0f1006efd2c8de71380ca0a24b5905898",
+      "build/workspaces/game-ui/tests/native_properties_windows.py": "42118ad1c3234f27b6492d46db4bfb42061b3dd2748f5fcf97169ff0e2a2ad63",
+      "build/workspaces/game-ui/tests/native_timeline_macos.m": "dc00764b4a925dc451143b508a33ca0c1bd1e4b7b3ce15584a0fe9ce499f0398",
+      "build/workspaces/game-ui/tests/native_timeline_macos.py": "46b1ad4d7b435135fd9b6d1bf3797e2fbe163f0d5296ce58f53a528b840c1c7e",
+      "build/workspaces/game-ui/tests/native_timeline_windows.cpp": "461eccb4aa5a53da1844995009552cb9fec168ffd6262f21b47f758102684671",
+      "build/workspaces/game-ui/tests/native_timeline_windows.py": "d03cb90c9d89488235ace721b6c51723c609be548fe6f0e06bbb6991427fcc8f",
+      "build/workspaces/game-ui/tests/physics-lifecycle.test.cjs": "53b79ac130a0aadf5d48cc1c1f530d70b89be635e4f863198bd87e8a39e174bd",
+      "build/workspaces/game-ui/tests/runtime_behavior_format.test.cjs": "d7d5ec5985e9dec1de309f9a6ed22b704fa250ed94d3ca0e27aaab08d33efe0d",
+      "build/workspaces/game-ui/tests/simulation_lifecycle.test.cjs": "9b8c6fd7311ab501b2a1b5fe91ec6075e8934e1232162bc415b74aa7992148c0",
+      "build/workspaces/game-ui/web/manual.html": "f7840bed22e094714eb8b6243e575f7c5e98bd9dfa7e73ae913a9e306b20665b",
+      "build/workspaces/game-ui/web/physics.js": "a266a14940f814c33ea10d9dce7bb804d663f46b08218edc610a29db008433bf",
+      "build/workspaces/game-ui/web/runtime/simulation.js": "366ab02904e30ff034fcd9ae9263ae4f27f251bd64f8158dc9d58948125c9c56",
+      "build/workspaces/game-ui/web/scene/components.js": "c7599c493d261ef32c623f7165fdb3cfb61f821f4b691c4ac8b0220dac481c1f",
+      "docs/REMAINING-WORK.ko.md": "4217175aeb2e7a869a1346e8260eeb703f70257935d59cd040a7c7dcf2539d4a",
+      "docs/ROADMAP.ko.md": "9d38a1b28061337d77745083b4d5446e98f450afdba1093e64e96af7f4e324b3"
+    },
+    "preserved_unrelated_untracked": "PORTFOLIO.ko.md"
+  }
+}

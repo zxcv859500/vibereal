@@ -300,6 +300,7 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
     scanner.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     double number;
     if (![scanner scanDouble:&number] || !scanner.isAtEnd || !isfinite(number) ||
+        ([field[@"integer"] boolValue] && trunc(number) != number) ||
         (field[@"min"] && number < [field[@"min"] doubleValue]) ||
         (field[@"max"] && number > [field[@"max"] doubleValue])) {
         if (error) *error = [NSString stringWithFormat:@"%@에 허용 범위의 숫자를 입력하세요.",field[@"label"] ?: field[@"key"]];

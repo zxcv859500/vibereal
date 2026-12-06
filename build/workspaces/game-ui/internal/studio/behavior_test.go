@@ -88,6 +88,37 @@ func TestBehaviorStrictJSONAndSourcePreservation(t *testing.T) {
 		}
 	}
 }
+
+func TestColliderCollisionFiltersAreOptionalSignedIntegers(t *testing.T) {
+	base := `{"kind":"static","shape":"box","mass":1,"friction":0.5,"bounce":0,"size":[1,1,1],"offset":[0,0.5,0]}`
+	for _, test := range []struct {
+		name  string
+		json  string
+		valid bool
+	}{
+		{name: "legacy without filters", json: base, valid: true},
+		{name: "zero group and signed mask", json: strings.Replace(base, `"bounce":0`, `"bounce":0,"collisionGroup":0,"collisionMask":-2147483648`, 1), valid: true},
+		{name: "fractional", json: strings.Replace(base, `"bounce":0`, `"bounce":0,"collisionGroup":1.5`, 1)},
+		{name: "above int32", json: strings.Replace(base, `"bounce":0`, `"bounce":0,"collisionMask":2147483648`, 1)},
+		{name: "below int32", json: strings.Replace(base, `"bounce":0`, `"bounce":0,"collisionGroup":-2147483649`, 1)},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var collider ColliderComponent
+			if err := json.Unmarshal([]byte(test.json), &collider); err != nil {
+				t.Fatalf("decode filter values: %v", err)
+			}
+			o := Object{ID: "body", Type: "entity", Components: &Components{Collider: &collider}}
+			err := o.validateComponents(nil, 17)
+			if (err == nil) != test.valid {
+				t.Fatalf("validation result=%v; want valid=%v", err, test.valid)
+			}
+			if test.name == "legacy without filters" && (collider.CollisionGroup != nil || collider.CollisionMask != nil) {
+				t.Fatal("legacy collider acquired explicit filters")
+			}
+		})
+	}
+}
+
 func TestBehaviorGameDefinitionsAndRuntimeState(t *testing.T) {
 	s := behaviorScene(t)
 	p := singleLevel(s)
