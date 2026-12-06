@@ -47,12 +47,12 @@
     }
   ],
   "source_sha256": {
+    "web/engine.js": "f6fec08a9f52883e4bce4ff49a9e3b5c8e221366c5e1cb10d8416992072f7589",
+    "tests/engine.test.cjs": "9a93e7ddf361dbbef91ceaaedbf8622981a86f38e7f4c9ea533c18346d46cb55",
+    "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4",
     "docs/BEHAVIOR-CONTRACT.ko.md": "509091e94b1189cdc76ec32334051f43648550023ca7d755c965630e5e0fb150",
     "docs/REMAINING-WORK.ko.md": "58a6ab71f32dfe2fddc5a9214507f9fda0edb64a751a284725ac7ed9465e7a8a",
-    "docs/ROADMAP.ko.md": "54c3ba0a7481e1a496ea3ff20a3da56d681d7b08e57287b61e238577261156db",
-    "tests/engine.test.cjs": "9a93e7ddf361dbbef91ceaaedbf8622981a86f38e7f4c9ea533c18346d46cb55",
-    "web/engine.js": "f6fec08a9f52883e4bce4ff49a9e3b5c8e221366c5e1cb10d8416992072f7589",
-    "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4"
+    "docs/ROADMAP.ko.md": "54c3ba0a7481e1a496ea3ff20a3da56d681d7b08e57287b61e238577261156db"
   },
   "platform_limits": [
     "Quota-free Linux Node verification was local and was not published as a GitHub status check.",
@@ -63,7 +63,7 @@
     "number": 23,
     "url": "https://github.com/zxcv859500/vibereal/pull/23",
     "initial_reviewed_head": "cf8806c7f3ca5f0ec4c97cb6a34dabaa98a62b98",
-    "status": "open; round-2 findings fixed; round-3 independent review pending",
+    "status": "merged; no actionable findings after three independent review rounds",
     "review_rounds": [
       {
         "round": 1,
@@ -80,7 +80,14 @@
           "P2: capture-camera-facing ribbons become foreshortened or edge-on when the native viewer camera orbits.",
           "P3: exact-head Actions run #47716263180 was missing from the summary."
         ],
-        "action": "Replaced camera-facing ribbons with camera-independent three-sided 3D prisms; regression checks expected vertex count and non-planar geometry. Added exact-head run #47716263180 beside run #47715300594. Round 3 pending."
+        "action": "Replaced camera-facing ribbons with camera-independent three-sided 3D prisms; regression checks vertex count and non-planar geometry. Added exact-head run #47716263180 beside #47715300594. Round 3 found no actionable findings."
+      },
+      {
+        "round": 3,
+        "comment_id": 7467283699,
+        "reviewed_head": "e8a8346184673b668a964d435c2a08585ef6eaaa",
+        "findings": [],
+        "action": "Confirmed round-2 orbit fix, per-edge geometry, budget, regression, evidence and prior runs; no actionable findings."
       }
     ],
     "actions_runs": [
@@ -99,7 +106,30 @@
         "conclusion": "failure",
         "url": "https://github.com/zxcv859500/vibereal/actions/runs/47716263180",
         "details": "Native QA change guard passed; macOS package-release exited 1; artifact upload failed because Actions storage quota was exhausted; raw package logs unavailable; Linux package regression and Windows x64 checks skipped; no manual rerun."
+      },
+      {
+        "id": 47717869275,
+        "head": "e8a8346184673b668a964d435c2a08585ef6eaaa",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/47717869275",
+        "details": "Native QA change guard passed; macOS package-release exited 1; evidence upload failed because Actions artifact storage quota was exhausted, leaving raw package logs unavailable; package-based Linux regression and Windows x64 checks skipped; no manual rerun."
       }
-    ]
+    ],
+    "final_head": "e8a8346184673b668a964d435c2a08585ef6eaaa",
+    "merge_commit": "445fca24aad5ad74194194131d2b78d9f548ff9d",
+    "merged_at": "2026-12-06T23:46:44Z",
+    "result_comment_id": 7467303207,
+    "review_comment_ids": [
+      7466946912,
+      7467104686,
+      7467283699
+    ],
+    "review_comment_urls": [
+      "https://github.com/zxcv859500/vibereal/pull/23#issuecomment-7466946912",
+      "https://github.com/zxcv859500/vibereal/pull/23#issuecomment-7467104686",
+      "https://github.com/zxcv859500/vibereal/pull/23#issuecomment-7467283699"
+    ],
+    "evidence_hashes_refer_to": "The exact PR #23 reviewed/tested head e8a8346184673b668a964d435c2a08585ef6eaaa; post-merge closeout documentation changes are not treated as test inputs."
   }
 }
