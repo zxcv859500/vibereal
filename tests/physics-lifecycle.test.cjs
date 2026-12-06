@@ -122,6 +122,51 @@ test('capsule collider uses the same bounded convex shape for contact and checkp
   w.dispose();
 });
 
+test('static model mesh colliders generate Cannon contacts and remain source-guarded',()=>{
+  const model={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
+  const meshSpec={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[10,.1,10],mesh:model};
+  const w=new World(),ground=w.add(meshSpec,at(0,.5),{x:5,y:.05,z:5});
+  const ball=w.add({...spec,shape:'sphere',size:[.5,.5,.5]},at(0,2),{x:.25,y:.25,z:.25});
+  const box=w.add(spec,at(3,2),{x:.25,y:.25,z:.25});
+  let contactSteps=0,boxContactSteps=0;
+  for(let i=0;i<360;i++){
+    w.advance(fixedStep);
+    if(w.raw.contacts.some(c=>c.bi===ground&&c.bj===ball||c.bi===ball&&c.bj===ground))contactSteps++;
+    if(w.raw.contacts.some(c=>c.bi===ground&&c.bj===box||c.bi===box&&c.bj===ground))boxContactSteps++;
+  }
+  assert.ok(ground.shapes[0] instanceof C.Trimesh);
+  const cookedY=Array.from(ground.shapes[0].vertices).filter((_,index)=>index%3===1);
+  assert.equal(Math.max(...cookedY)-Math.min(...cookedY),0,'a planar source axis stays flat; authored size does not invent thickness');
+  assert.ok(contactSteps>0,'sphere generated real Cannon contacts with the imported mesh');
+  assert.ok(Math.abs(ball.position.y-.75)<.06,'sphere settles on the top side of the mesh');
+  assert.ok(boxContactSteps>0,'box generated real Cannon contacts with the imported mesh');
+  assert.ok(Math.abs(box.position.y-.76)<.06,'box settles on the top side of the mesh');
+  const saved=w.captureCheckpoint({bodies:[
+    {body:ground,ref:{session:'session',levelId:'room',actorId:'ground',generation:0}},
+    {body:ball,ref:{session:'session',levelId:'room',actorId:'ball',generation:0}},
+    {body:box,ref:{session:'session',levelId:'room',actorId:'box',generation:0}}
+  ]});
+  assert.equal(VibeCheckpointCodec.decode(saved).bodies.length,4);
+  const tree=ground.shapes[0].tree,original=tree.data.slice();tree.data.push(999);
+  assert.throws(()=>w.captureCheckpoint({bodies:[
+    {body:ground,ref:{session:'session',levelId:'room',actorId:'ground',generation:0}},
+    {body:ball,ref:{session:'session',levelId:'room',actorId:'ball',generation:0}},
+    {body:box,ref:{session:'session',levelId:'room',actorId:'box',generation:0}}
+  ]}),/Trimesh octree|changed externally/);
+  tree.data.splice(0,tree.data.length,...original);w.dispose();
+});
+
+test('static mesh cooking applies the full authored affine parent transform',()=>{
+  const model={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
+  const mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[4,2,6],mesh:model};
+  const matrix=VibeTransforms.local({x:0,y:0,z:0,scale:1,rotation:[0,35,0],scale3:[2,1,.5]}),w=new World({gravity:0});
+  const body=w.addAffine(mesh,at(3,2,-4),{x:2,y:1,z:3},matrix),actual=new C.Vec3();
+  body.shapes[0].getVertex(0,actual);
+  const expected=VibeTransforms.vector(matrix,[-2,0,-3]);
+  actual.toArray().forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-6,`affine mesh vertex ${index} differs`));
+  assert.deepEqual(body.position.toArray(),[3,2,-4]);w.dispose();
+});
+
 test('detach freezes real dynamics and ray presence; attach resumes saved velocity without a collision-mask substitute',()=>{
   const w=new World({gravity:0}),body=w.add(spec,at(),half);
   body.velocity.set(2,0,0);body.angularVelocity.set(0,.1,0);body.force.set(.5,0,0);

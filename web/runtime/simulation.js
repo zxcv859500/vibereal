@@ -83,6 +83,13 @@
     let generationHistory=lifecycle?(lifecycle.generationHistory||{initialNextGeneration:registry.snapshot().nextGeneration,
       rawNodeCount:0,omittedFromGeneration:null,generations:Object.freeze([])}):null;
     if(lifecycle)source={...source,objects:lifecycle.objects};
+    const physicsModels=new Map((source.assets||[]).map(asset=>[asset.id,asset.model]));
+    function physicsSpec(o,spec){
+      if(spec.shape!=='mesh')return spec;
+      const model=o.model||physicsModels.get(o.assetId);
+      if(!model)throw new Error('정적 메시 충돌체의 모델을 찾을 수 없습니다: '+o.id);
+      return {...spec,mesh:{vertices:model.vertices,indices:model.indices}};
+    }
     let authored=source.objects.map(o=>({...o,rotation:o.rotation?.slice(),scale3:o.scale3?.slice()}));
     let originalByID=new Map(authored.map(o=>[o.id,o]));
     const active=id=>!registry||registry.isActive(registry.reference(id));
@@ -215,7 +222,7 @@
         const [radius, h] = defaultProps.get(o.type)||[.5,1];
         let half = [radius * o.scale, h * o.scale / 2, radius * o.scale];
         let offset = [0, half[1], 0];
-        const component=o.components?.collider,specification=component||o.body||profileCollider||defaultBody;
+        const component=o.components?.collider,specification=component?physicsSpec(o,component):o.body||profileCollider||defaultBody;
         if (component) {half=component.size.map(n=>n/2);offset=component.offset.slice();}
         else if (o.body) {
           const spec = byId.get(o.id);
@@ -250,7 +257,7 @@
       if(!isController&&!defaultProps.has(o.type)&&!o.components?.collider)return null;
       const prototype=lifecycle.prototype(record.prototypeId),component=o.components?.collider;
       let spec,half,localOffset;
-      if(component){spec=component;half=component.size.map(n=>n/2);localOffset=component.offset.slice();}
+      if(component){spec=physicsSpec(o,component);half=component.size.map(n=>n/2);localOffset=component.offset.slice();}
       else if(isController){spec=globalThis.VibeComponents.actorProfile(o.type)?.defaultCollider||defaultController;half=spec.size.map(n=>n/2);localOffset=spec.offset.slice();}
       else if(o.body){spec=o.body;half=prototype.collider.half.slice();localOffset=prototype.collider.offset.slice();}
       else {spec=globalThis.VibeComponents.actorProfile(o.type)?.defaultCollider;half=spec.size.map(n=>n/2);localOffset=spec.offset.slice();}

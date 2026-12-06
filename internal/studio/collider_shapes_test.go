@@ -80,3 +80,48 @@ func TestCapsuleColliderAndTriggerDimensions(t *testing.T) {
 		}
 	}
 }
+
+func TestStaticMeshColliderRequiresModelAndCatalogsOnlyForCollider(t *testing.T) {
+	mesh := &ColliderComponent{Kind: "static", Shape: "mesh", Mass: 1, Friction: .5, Bounce: 0, Size: Vector3{2, 1, 2}}
+	model := &Mesh{Name: "triangle", Vertices: []float64{-1, 0, -1, 1, 0, -1, 0, 0, 1}, Indices: []int{0, 2, 1}}
+	if err := (Object{Type: "entity", Components: &Components{Collider: mesh}, Model: model}).validateComponents(nil, 17); err != nil {
+		t.Fatalf("valid static mesh collider was rejected: %v", err)
+	}
+	if err := (Object{Type: "entity", Components: &Components{Collider: mesh}, AssetID: "ground"}).validateComponents(nil, 17); err != nil {
+		t.Fatalf("static mesh collider with an asset reference was rejected: %v", err)
+	}
+	if err := (Object{Type: "entity", Components: &Components{Collider: mesh}}).validateComponents(nil, 17); err == nil {
+		t.Fatal("mesh collider without a model was accepted")
+	}
+	dynamic := *mesh
+	dynamic.Kind = "dynamic"
+	if err := (Object{Type: "entity", Components: &Components{Collider: &dynamic}, Model: model}).validateComponents(nil, 17); err == nil {
+		t.Fatal("dynamic mesh collider was accepted")
+	}
+	if err := (Object{Type: "entity", Components: &Components{Trigger: &TriggerComponent{Shape: "mesh", Size: Vector3{2, 1, 2}}}, Model: model}).validateComponents(nil, 17); err == nil {
+		t.Fatal("mesh trigger was accepted")
+	}
+
+	components := componentCatalog()["components"].([]fields)
+	for _, id := range []string{"collider", "trigger"} {
+		var found bool
+		for _, component := range components {
+			if component["id"] != id {
+				continue
+			}
+			for _, field := range component["fields"].([]fields) {
+				if field["key"] != "shape" {
+					continue
+				}
+				for _, option := range field["options"].([]fields) {
+					if option["value"] == "mesh" {
+						found = true
+					}
+				}
+			}
+		}
+		if found != (id == "collider") {
+			t.Fatalf("mesh option availability for %s is %v, want %v", id, found, id == "collider")
+		}
+	}
+}

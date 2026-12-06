@@ -122,3 +122,32 @@ test('kinematic collider checkpoint restores into a fresh physics world',()=>{
   }
   restored.dispose();sourceWorld.dispose();
 });
+
+test('static mesh checkpoint cooks the same source model in a fresh physics world',()=>{
+  const sourceWorld=new World(),model={vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
+  const mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[4,.1,4],mesh:model};
+  const ball={kind:'dynamic',shape:'sphere',mass:1,friction:.5,bounce:0,size:[.5,.5,.5]};
+  const ground=sourceWorld.add(mesh,at(0,.5),{x:2,y:.05,z:2}),crate=sourceWorld.add(ball,at(0,2),{x:.25,y:.25,z:.25}),box=sourceWorld.add(dynamic,at(1,2),{x:.25,y:.25,z:.25});
+  simulate(sourceWorld,240,1/120);
+  assert.ok(Math.abs(crate.position.y-.75)<.06);assert.ok(Math.abs(box.position.y-.76)<.06);
+  const sourceRefs=new Map([
+    ['ground',{session:'source',levelId:'room',actorId:'ground',generation:0}],
+    ['crate',{session:'source',levelId:'room',actorId:'crate',generation:0}],
+    ['box',{session:'source',levelId:'room',actorId:'box',generation:0}]
+  ]),targetRefs=new Map([...sourceRefs].map(([id,ref])=>[id,{...ref,session:'target'}]));
+  const checkpoint=sourceWorld.captureCheckpoint({bodies:[{body:ground,ref:sourceRefs.get('ground')},{body:crate,ref:sourceRefs.get('crate')},{body:box,ref:sourceRefs.get('box')}]});
+  const actors={exists:ref=>[...targetRefs.values()].some(value=>value.actorId===ref.actorId&&value.session===ref.session),reference:id=>targetRefs.get(id),isActive:()=>true};
+  const identity={sourceSession:'source',classifyReference:ref=>sourceRefs.has(ref.actorId)&&ref.session==='source'?'live':'foreign',remapReference:ref=>targetRefs.get(ref.actorId)};
+  const bindings=[
+    {ref:targetRefs.get('ground'),spec:mesh,half:{x:2,y:.05,z:2},shapeMatrix:null,fixedRotation:false,attachedExpected:true},
+    {ref:targetRefs.get('crate'),spec:ball,half:{x:.25,y:.25,z:.25},shapeMatrix:null,fixedRotation:false,attachedExpected:true},
+    {ref:targetRefs.get('box'),spec:dynamic,half:{x:.25,y:.25,z:.25},shapeMatrix:null,fixedRotation:false,attachedExpected:true}
+  ];
+  const prepared=window.VibePhysics.prepareCheckpoint({checkpoint,gravity:9.81,extent:null,bindings,actors,identity});
+  const restored=prepared.world,restoredGround=prepared.bodyByActorID.get('ground'),restoredCrate=prepared.bodyByActorID.get('crate'),restoredBox=prepared.bodyByActorID.get('box');
+  assert.ok(restoredGround.shapes[0] instanceof window.CANNON.Trimesh);
+  sourceWorld.advance(1/120);restored.advance(1/120);
+  for(const field of ['position','velocity','angularVelocity'])crate[field].toArray().forEach((value,index)=>assert.ok(Math.abs(value-restoredCrate[field].toArray()[index])<1e-7,`${field}[${index}] differs after restore`));
+  for(const field of ['position','velocity','angularVelocity'])box[field].toArray().forEach((value,index)=>assert.ok(Math.abs(value-restoredBox[field].toArray()[index])<1e-7,`box ${field}[${index}] differs after restore`));
+  restored.dispose();sourceWorld.dispose();
+});

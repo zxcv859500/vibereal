@@ -1,0 +1,7 @@
+Linux f7087921435b 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux
+go version go1.26.11 linux/amd64
+Node v24.22.3
+npm 11.19.1
+xcrun: unavailable
+clang++: unavailable
+x86_64-w64-mingw32-g++: unavailable

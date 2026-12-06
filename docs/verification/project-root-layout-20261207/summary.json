@@ -296,5 +296,17 @@
     }
   ],
   "runnerDurationProfileTests": 5,
-  "qaChangeGuardTests": 7
+  "qaChangeGuardTests": 7,
+  "pullRequest": {
+    "number": 16,
+    "url": "https://github.com/zxcv859500/vibereal/pull/16",
+    "headSha": "5a110c88771cff29b81d1699ad1df9536f51c226",
+    "mergeCommit": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
+    "reviewRounds": 2,
+    "reviewComments": [
+      "https://github.com/zxcv859500/vibereal/pull/16#issuecomment-7463424453",
+      "https://github.com/zxcv859500/vibereal/pull/16#issuecomment-7463454365"
+    ],
+    "finalReview": "No actionable findings"
+  }
 }

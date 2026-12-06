@@ -128,6 +128,30 @@ test('generic triggers use physical volume overlap while controller sensing stay
   assert.equal(controllerRun.runtime.snapshot().logic.variables['level:enters'],0);controllerRun.world.dispose();
 });
 
+test('static mesh colliders use inline and project asset models in the live simulation',()=>{
+  const model={name:'plane',vertices:[-1,0,-1,1,0,-1,1,0,1,-1,0,1],indices:[0,2,1,0,3,2]};
+  const collider={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[8,.1,8],offset:[0,0,0]};
+  const inline=entity('inline',{collider},0,0,0);inline.model=model;
+  const asset=entity('asset',{collider},10,0,0);asset.assetId='plane';
+  const sensor=entity('sensor',{trigger:{shape:'box',size:[10,1,10],offset:[0,0,0]}});
+  const ball=entity('ball',{collider:{kind:'dynamic',shape:'sphere',mass:1,friction:.5,bounce:0,size:[.5,.5,.5],offset:[0,.25,0]}});
+  const source=scene([inline,asset,sensor],logic([def('meshEnters')],[rule('enter',[{type:'add',variable:'level:meshEnters',value:1}],{type:'enter',source:'sensor'})]));
+  source.assets=[{id:'plane',name:'plane',model:clone(model)}];
+  const {runtime:r,world}=start(source,context(source,[ball]));
+  const inlineBody=world.raw.bodies.find(body=>body.shapes[0] instanceof CANNON.Trimesh&&body.position.x===0);
+  const assetBody=world.raw.bodies.find(body=>body.shapes[0] instanceof CANNON.Trimesh&&body.position.x===10);
+  assert.ok(inlineBody);assert.ok(assetBody);
+  advance(r,.02);assert.equal(r.snapshot().logic.variables['level:meshEnters'],1,'trigger volume detects the nearby mesh without seeing the distant mesh');
+  const first=spawn(r,'ball',[0,2,0]),second=spawn(r,'ball',[10,2,0]);
+  advance(r,1);
+  const bodies=[...world.raw.bodies].filter(body=>body.shapes[0] instanceof CANNON.Sphere);
+  assert.equal(bodies.length,2);
+  assert.ok(world.raw.contacts.some(c=>c.bi===inlineBody&&bodies.includes(c.bj)||c.bj===inlineBody&&bodies.includes(c.bi)));
+  assert.ok(world.raw.contacts.some(c=>c.bi===assetBody&&bodies.includes(c.bj)||c.bj===assetBody&&bodies.includes(c.bi)));
+  assert.ok(pose(r,first.rootRef.actorId).p[1]<2);assert.ok(pose(r,second.rootRef.actorId).p[1]<2);
+  world.dispose();
+});
+
 test('generic trigger volume pairs obey reciprocal authored collision masks',()=>{
   const sensor=entity('sensor',{trigger:{shape:'box',size:[2,1,1],offset:[0,.5,0]},collider:{...collider(),collisionGroup:2,collisionMask:4}});
   const blocked=entity('blocked',{collider:{...collider(),collisionGroup:4,collisionMask:8}});

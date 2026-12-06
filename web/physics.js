@@ -6,6 +6,8 @@
   const MAX_FRAME_TIME = 0.15;
   const MAX_BODIES = 256, MAX_OWNED = 512;
   const worlds = new WeakMap();
+  const patchedNarrowphases = new WeakSet();
+  const trimeshPrisms = new WeakMap();
   const vectors = ['position','previousPosition','initPosition','interpolatedPosition','velocity','initVelocity','angularVelocity','initAngularVelocity','force','torque','vlambda','wlambda','inertia','invInertia','invInertiaSolve'];
   const quaternions = ['quaternion','initQuaternion','interpolatedQuaternion'];
   const scalars = ['index','mass','invMass','invMassSolve','type','fixedRotation','allowSleep','sleepState','timeLastSleepy','_wakeUpAfterNarrowphase','aabbNeedsUpdate','boundingRadius','collisionFilterGroup','collisionFilterMask','collisionResponse'];
@@ -41,6 +43,11 @@
   }
   function cpFreeze(value){if(value&&typeof value==='object'){for(const item of Object.values(value))cpFreeze(item);Object.freeze(value);}return value;}
   function cpSpec(spec){return {kind:spec.kind,shape:spec.shape,mass:spec.mass,friction:spec.friction,bounce:spec.bounce,collisionGroup:spec.collisionGroup??1,collisionMask:spec.collisionMask??-1,explicitSize:!!spec.size};}
+  function cpOctreeNode(node,root,depth,budget){
+    if(!node||depth>8||++budget.nodes>65536||!Array.isArray(node.data)||node.data.length>8192||!Array.isArray(node.children)||node.children.length>8)cpFail('Trimesh octree bounds');
+    if(node!==root&&node.root!==root||node===root&&node.root!==null)cpFail('Trimesh octree links');
+    return {aabb:[node.aabb.lowerBound.toArray(),node.aabb.upperBound.toArray()],data:node.data.slice(),children:node.children.map(child=>cpOctreeNode(child,root,depth+1,budget))};
+  }
   function cpGeometry(shape,C){
     const types=C.Shape.types;
     if(shape.type===types.CONVEXPOLYHEDRON&&(shape.vertices.length>64||shape.faces.length>66||shape.faceNormals.length>66||shape.uniqueEdges.length>192))cpFail('source shape bounds');
@@ -48,6 +55,11 @@
     if(shape.type===types.SPHERE)value.radius=shape.radius;
     else if(shape.type===types.BOX){value.half=shape.halfExtents.toArray();value.convex=cpGeometry(shape.convexPolyhedronRepresentation,C);}
     else if(shape.type===types.CONVEXPOLYHEDRON){value.vertices=shape.vertices.map(v=>v.toArray());value.faces=shape.faces.map(f=>f.slice());value.normals=shape.faceNormals.map(v=>v.toArray());value.edges=shape.uniqueEdges.map(v=>v.toArray());value.axes=shape.uniqueAxes?.map(v=>v.toArray())??null;}
+    else if(shape.type===types.TRIMESH){
+      if(shape.vertices.length>4096*3||shape.indices.length>8192*3||shape.normals.length!==shape.indices.length||shape.edges.length>8192*6)cpFail('Trimesh geometry bounds');
+      value.vertices=Array.from(shape.vertices);value.indices=Array.from(shape.indices);value.normals=Array.from(shape.normals);value.edges=Array.from(shape.edges);value.scale=shape.scale.toArray();
+      value.tree={maxDepth:shape.tree.maxDepth,node:cpOctreeNode(shape.tree,shape.tree,0,{nodes:0})};
+    }
     else if(shape.type!==types.PLANE)cpFail('unsupported shape authority');
     return value;
   }
@@ -250,9 +262,10 @@
   }
   function validateSpec(spec, center, half, fixedRotation) {
     xyz(center);xyz(half,true);
-    if(!spec||!['static','dynamic','kinematic'].includes(spec.kind)||!['box','sphere','capsule'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
+    if(!spec||!['static','dynamic','kinematic'].includes(spec.kind)||!['box','sphere','capsule','mesh'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
        !Number.isFinite(spec.mass)||(spec.kind==='dynamic'?spec.mass<=0:spec.mass<0)||
        !Number.isFinite(spec.friction)||spec.friction<0||!Number.isFinite(spec.bounce)||spec.bounce<0)fail('강체 재질·모양·질량을 확인하세요.');
+    if(spec.shape==='mesh'&&(spec.kind!=='static'||!spec.mesh||!Array.isArray(spec.mesh.vertices)||!Array.isArray(spec.mesh.indices)||spec.mesh.vertices.length<9||spec.mesh.vertices.length>4096*3||spec.mesh.vertices.length%3||spec.mesh.indices.length<3||spec.mesh.indices.length>8192*3||spec.mesh.indices.length%3))fail('정적 메시 충돌체의 원본 형상을 확인하세요.');
     for(const value of [spec.collisionGroup??1,spec.collisionMask??-1])if(!Number.isInteger(value)||value< -2147483648||value>2147483647)fail('충돌 그룹·마스크는 32비트 정수여야 합니다.');
   }
   function capsuleShape(C,half){
@@ -281,11 +294,29 @@
     for(let i=0;i<segments;i++)faces.push([top,last+(i+1)%segments,last+i]);
     return new C.ConvexPolyhedron(vertices,faces);
   }
+  function meshShape(C,spec,size,matrix){
+    const {vertices:source,indices}=spec.mesh,lower=[Infinity,Infinity,Infinity],upper=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<source.length;i+=3)for(let axis=0;axis<3;axis++){
+      const n=source[i+axis];if(!Number.isFinite(n)||Math.abs(n)>4)fail('메시 충돌 정점은 -4~4 범위의 유한한 좌표여야 합니다.');
+      lower[axis]=Math.min(lower[axis],n);upper[axis]=Math.max(upper[axis],n);
+    }
+    const center=lower.map((n,i)=>(n+upper[i])/2),extent=lower.map((n,i)=>upper[i]-n),cooked=[];
+    for(let i=0;i<source.length;i+=3){
+      const point=[0,1,2].map(axis=>extent[axis]>1e-12?(source[i+axis]-center[axis])*size[axis]/extent[axis]:0);
+      const transformed=matrix?globalThis.VibeTransforms.vector(matrix,point):point;
+      if(transformed.some(n=>!Number.isFinite(n)||Math.abs(n)>2e7))fail('변환한 메시 충돌체가 너무 큽니다.');
+      cooked.push(...transformed);
+    }
+    const triangles=Array.from(indices);
+    if(triangles.some(index=>!Number.isInteger(index)||index<0||index>=source.length/3))fail('메시 충돌 면 인덱스를 확인하세요.');
+    return new C.Trimesh(cooked,triangles);
+  }
   function shape(world,spec,half,matrix) {
     xyz(half,true);
     const C=world.C,sized=[half.x,half.y,half.z].map(n=>spec.size?n:Math.max(.035,n));
     if(sized.some(n=>n<=0||!Number.isFinite(n*n)))fail('충돌체 크기는 유한한 양수여야 합니다.');
     if(!matrix){
+      if(spec.shape==='mesh')return meshShape(C,spec,sized.map(n=>n*2),null);
       if(spec.shape==='sphere')return new C.Sphere(Math.max(...sized));
       if(spec.shape==='capsule')return capsuleShape(C,sized);
       return new C.Box(new C.Vec3(...sized));
@@ -300,6 +331,7 @@
       if(!Number.isFinite(radius*radius))fail('변환한 충돌체가 너무 큽니다.');
       return new C.Sphere(radius);
     }
+    if(spec.shape==='mesh')return meshShape(C,spec,sized.map(n=>n*2),matrix);
     if(!['box','capsule'].includes(spec.shape))fail('지원하지 않는 충돌체 모양입니다.');
     const source=spec.shape==='capsule'?capsuleShape(C,sized):new C.Box(new C.Vec3(...sized)).convexPolyhedronRepresentation;
     const vertices=source.vertices.map(p=>new C.Vec3(...globalThis.VibeTransforms.vector(m,p.toArray())));
@@ -387,10 +419,56 @@
     return new C.ConvexPolyhedron(points,faces);
   }
 
+  function installTrimeshContacts(C) {
+    if(patchedNarrowphases.has(C.Narrowphase))return;
+    const prototype=C.Narrowphase.prototype;
+    function convexTrimesh(convex,mesh,convexPosition,meshPosition,convexQuaternion,meshQuaternion,convexBody,meshBody,sourceConvex,sourceMesh) {
+      const localCenter=new C.Vec3(),localAABB=new C.AABB();
+      const inverseMeshQuaternion=new C.Quaternion();
+      convexPosition.vsub(meshPosition,localCenter);meshQuaternion.conjugate(inverseMeshQuaternion);inverseMeshQuaternion.vmult(localCenter,localCenter);
+      const radius=convex.boundingSphereRadius+.01;
+      localAABB.lowerBound.set(localCenter.x-radius,localCenter.y-radius,localCenter.z-radius);
+      localAABB.upperBound.set(localCenter.x+radius,localCenter.y+radius,localCenter.z+radius);
+      const candidates=mesh.getTrianglesInAABB(localAABB,[]);
+      let cache=trimeshPrisms.get(mesh);
+      if(!cache){cache=new Map();trimeshPrisms.set(mesh,cache);}
+      for(const triangle of candidates){
+        let prism=cache.get(triangle);
+        if(!prism){
+          const a=new C.Vec3(),b=new C.Vec3(),c=new C.Vec3(),normal=new C.Vec3();
+          mesh.getTriangleVertices(triangle,a,b,c);
+          C.Trimesh.computeNormal(a,b,c,normal);
+          if(normal.isZero())continue;
+          const thickness=.01,vertices=[a,b,c].map(point=>new C.Vec3(point.x+normal.x*thickness,point.y+normal.y*thickness,point.z+normal.z*thickness));
+          vertices.push(...[a,b,c].map(point=>new C.Vec3(point.x-normal.x*thickness,point.y-normal.y*thickness,point.z-normal.z*thickness)));
+          const center=new C.Vec3();for(const point of vertices)center.vadd(point,center);center.scale(1/vertices.length,center);
+          const faces=[[0,1,2],[3,5,4],[0,3,4,1],[1,4,5,2],[2,5,3,0]].map(face=>{
+            const first=vertices[face[0]],second=vertices[face[1]],third=vertices[face[2]],faceNormal=new C.Vec3(),edgeA=new C.Vec3(),edgeB=new C.Vec3();
+            second.vsub(first,edgeA);third.vsub(second,edgeB);edgeA.cross(edgeB,faceNormal);
+            const faceCenter=new C.Vec3();for(const index of face)faceCenter.vadd(vertices[index],faceCenter);faceCenter.scale(1/face.length,faceCenter);
+            faceCenter.vsub(center,edgeA);
+            return faceNormal.dot(edgeA)<0?face.slice().reverse():face;
+          });
+          prism=new C.ConvexPolyhedron(vertices,faces);
+          cache.set(triangle,prism);
+        }
+        this.convexConvex(convex,prism,convexPosition,meshPosition,convexQuaternion,meshQuaternion,convexBody,meshBody,sourceConvex,sourceMesh);
+      }
+    }
+    prototype[16|256]=convexTrimesh;
+    prototype[4|256]=function(box,mesh,boxPosition,meshPosition,boxQuaternion,meshQuaternion,boxBody,meshBody,sourceBox,sourceMesh){
+      const convex=box.convexPolyhedronRepresentation;
+      convex.material=box.material;convex.collisionResponse=box.collisionResponse;
+      convexTrimesh.call(this,convex,mesh,boxPosition,meshPosition,boxQuaternion,meshQuaternion,boxBody,meshBody,sourceBox,sourceMesh);
+    };
+    patchedNarrowphases.add(C.Narrowphase);
+  }
+
   class World {
     constructor({gravity=9.81, extent=null}={}) {
       const C = window.CANNON;
       if (!C) throw new Error('물리 라이브러리를 불러올 수 없습니다.');
+      installTrimeshContacts(C);
       this.C = C;
       this.raw = new C.World();
       this.raw.gravity.set(0,-gravity,0);
