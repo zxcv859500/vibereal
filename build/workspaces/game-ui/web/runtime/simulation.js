@@ -512,11 +512,20 @@
       for(const entry of attached) {
         if(!active(entry.id))continue;
         const m=values.get(entry.id), p=H.point(m,entry.localOffset);
-        entry.body.position.set(...p);
         const change=H.multiply(m,H.inverse(entry.base)), q=H.orientation(change), rotation=H.rotation(q);
         // A rotating child below nonuniform scale can change shear/scale each tick.
         // Reuse the collision shape only when the change is a rigid rotation.
         const rigid=[0,1,2,4,5,6,8,9,10].every(i=>Math.abs(change[i]-rotation[i])<1e-8);
+        if(entry.spec.kind==='kinematic'){
+          if(rigid){world.driveKinematic(entry.body,p,q);continue;}
+          // A changing affine shape is rebuilt at its authored transform. Deformation
+          // is not converted into an angular motor, so only rigid motion pushes bodies.
+          world.reshapeAffine(entry.body,entry.spec,entry.half,m);
+          entry.base=m.slice();entry.body.position.set(...p);entry.body.quaternion.set(0,0,0,1);
+          entry.body.velocity.setZero();entry.body.angularVelocity.setZero();entry.body.aabbNeedsUpdate=true;entry.body.updateInertiaWorld(true);
+          continue;
+        }
+        entry.body.position.set(...p);
         if(rigid) entry.body.quaternion.set(...q);
         else {
           world.reshapeAffine(entry.body,entry.spec,entry.half,m);

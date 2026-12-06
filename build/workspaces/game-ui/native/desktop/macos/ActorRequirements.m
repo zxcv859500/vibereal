@@ -56,7 +56,7 @@ NSString *VRActorRequirementError(id target, NSDictionary *context, NSString *re
         collision = [object[@"type"] isEqual:@"player"] || object[@"body"] || components[@"collider"] || components[@"controller"];
         BOOL allowedKind=[@[@"tree",@"rock",@"lamp",@"platform",@"gate",@"entity"] containsObject:object[@"type"]];
         BOOL staticBody=!object[@"body"] || ([object[@"body"] isKindOfClass:NSDictionary.class] && [object[@"body"][@"kind"] isEqual:@"static"]);
-        BOOL staticCollider=!components[@"collider"] || ([components[@"collider"] isKindOfClass:NSDictionary.class] && [components[@"collider"][@"kind"] isEqual:@"static"]);
+        BOOL staticCollider=!components[@"collider"] || ([components[@"collider"] isKindOfClass:NSDictionary.class] && ([components[@"collider"][@"kind"] isEqual:@"static"]||[components[@"collider"][@"kind"] isEqual:@"kinematic"]));
         if(allowedKind && !components[@"controller"] && staticBody && staticCollider)[available addObject:@"tween"];
     }
     if (legacyCollision && !collision)

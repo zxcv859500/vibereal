@@ -14,6 +14,17 @@ func TestCapsuleColliderAndTriggerDimensions(t *testing.T) {
 	if err := (RigidBody{Kind: "static", Shape: "capsule", Mass: 1, Friction: .5}).validateValues(); err != nil {
 		t.Fatalf("valid legacy capsule body was rejected: %v", err)
 	}
+	kinematic := *capsule
+	kinematic.Kind = "kinematic"
+	if err := (Object{Type: "entity", Components: &Components{Collider: &kinematic}}).validateComponents(nil, 17); err != nil {
+		t.Fatalf("valid kinematic collider was rejected: %v", err)
+	}
+	if err := (Object{Type: "player", Components: &Components{Collider: &kinematic, Controller: &ControllerComponent{Speed: 4, Jump: 7}}}).validateComponents(nil, 17); err == nil {
+		t.Fatal("controller accepted a kinematic collider")
+	}
+	if err := (RigidBody{Kind: "kinematic", Shape: "box", Mass: 1, Friction: .5}).validate("tree"); err == nil {
+		t.Fatal("legacy body accepted kinematic mode")
+	}
 
 	catalog := componentCatalog()["components"].([]fields)
 	for _, id := range []string{"collider", "trigger"} {
@@ -36,6 +47,24 @@ func TestCapsuleColliderAndTriggerDimensions(t *testing.T) {
 		if !ok || !found {
 			t.Fatalf("%s native/AI catalog omitted capsule shape: %#v", id, shape)
 		}
+	}
+	var kind fields
+	for _, component := range catalog {
+		if component["id"] != "collider" {
+			continue
+		}
+		for _, field := range component["fields"].([]fields) {
+			if field["key"] == "kind" {
+				kind = field
+			}
+		}
+	}
+	foundKinematic := false
+	for _, option := range kind["options"].([]fields) {
+		foundKinematic = foundKinematic || option["value"] == "kinematic"
+	}
+	if !foundKinematic {
+		t.Fatalf("native/AI collider catalog omitted kinematic mode: %#v", kind)
 	}
 
 	for _, size := range []Vector3{{1, 2, 1.2}, {1, .9, 1}} {

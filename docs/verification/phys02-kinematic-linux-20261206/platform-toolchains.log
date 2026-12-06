@@ -1,0 +1,12 @@
+OS: Linux-6.18.64-x86_64-with-glibc2.41
+go: /home/agent/.local/bin/go
+node: /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node
+python3: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3
+xcrun: unavailable
+clang++: unavailable
+x86_64-w64-mingw32-g++: unavailable
+aarch64-w64-mingw32-g++: unavailable
+go version: go version go1.26.11 linux/amd64
+node version: v24.22.3
+python3 version: Python 3.12.14
+Actions: not run ([skip ci] planned for commit). Docker: not used.

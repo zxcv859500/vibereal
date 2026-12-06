@@ -35,11 +35,14 @@ func (b RigidBody) validate(t string) error {
 	if !ok || !profile.SupportsRigidBody {
 		return errors.New("이 오브젝트 종류는 강체를 지원하지 않습니다.")
 	}
+	if b.Kind != "static" && b.Kind != "dynamic" {
+		return errors.New("구형 body 형식은 static 또는 dynamic만 지원합니다.")
+	}
 	return b.validateValues()
 }
 
 func (b RigidBody) validateValues() error {
-	if (b.Kind != "dynamic" && b.Kind != "static") || (b.Shape != "box" && b.Shape != "sphere" && b.Shape != "capsule") || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) {
+	if (b.Kind != "dynamic" && b.Kind != "static" && b.Kind != "kinematic") || (b.Shape != "box" && b.Shape != "sphere" && b.Shape != "capsule") || !within(b.Mass, .1, 100) || !within(b.Friction, 0, 1) || !within(b.Bounce, 0, 1) {
 		return errors.New("강체의 모양·질량·마찰·반발 값을 확인하세요.")
 	}
 	return nil

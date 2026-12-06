@@ -26,7 +26,7 @@ static void screenshot(NSWindow *window,NSString *path){[window display];pump();
 - (void)applicationDidFinishLaunching:(NSNotification *)note {self.parent=[[NSWindow alloc] initWithContentRect:NSMakeRect(50,40,880,850) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];[self.parent makeKeyAndOrderFront:nil];dispatch_async(dispatch_get_main_queue(),^{[self run];});}
 - (void)run {
  NSDictionary *catalog=self.state[@"componentCatalog"],*scene=self.state[@"scene"],*base=scene[@"logic"];NSArray *levels=self.state[@"levels"];NSString *target=self.state[@"qaActor"],*error;
- check([catalog[@"version"] isEqual:@8] && [catalog[@"expressions"][@"version"] isEqual:@5],"catalog8 expressions5");
+ check([catalog[@"version"] isEqual:@9] && [catalog[@"expressions"][@"version"] isEqual:@5],"catalog9 expressions5");
  check([catalog[@"expressions"][@"actorRequirements"] count]==6,"six actor conditions");
  NSMutableDictionary *motion=VRBehaviorCopy(@{@"id":@"motion",@"name":@"문 움직임",@"parameters":@[@{@"id":@"door",@"name":@"문",@"type":@"actor",@"requires":@[@"tween"]}],@"locals":@[],@"returnType":@"void",@"actions":@[tween(@"tweenRotate",parameter(@"door"),@.08),waiting(@.03)]});
  motion[@"actions"][0][@"value"]=@[@0,@30,@0];
@@ -45,6 +45,8 @@ static void screenshot(NSWindow *window,NSString *path){[window display];pump();
   NSMutableDictionary *s=VRBehaviorCopy(scene);NSMutableDictionary *o=[@{@"id":@"candidate",@"name":@"후보",@"type":kind,@"components":@{}} mutableCopy];[s[@"objects"] addObject:o];BOOL valid=[@[@"tree",@"rock",@"lamp",@"platform",@"gate",@"entity"] containsObject:kind];
   check((VRActorRequirementError(actor(@"candidate"),VRBehaviorContext(logic,s,catalog,nil,nil),@"tween",NO)==nil)==valid,"static allowed-kind table");
   for(NSString *field in @[@"body",@"collider",@"controller"]){NSMutableDictionary *copy=VRBehaviorCopy(s);NSMutableDictionary *last=[copy[@"objects"] lastObject];if([field isEqual:@"body"])last[@"body"]=@{@"kind":@"dynamic"};else last[@"components"][field]=[@"collider" isEqual:field]?@{@"kind":@"dynamic"}:@{};check(VRActorRequirementError(actor(@"candidate"),VRBehaviorContext(logic,copy,catalog,nil,nil),@"tween",NO)!=nil,"dynamic/controller never tweenable");}
+  NSMutableDictionary *kinematic=VRBehaviorCopy(s);[kinematic[@"objects"] lastObject][@"components"][@"collider"]=@{@"kind":@"kinematic"};
+  check(VRActorRequirementError(actor(@"candidate"),VRBehaviorContext(logic,kinematic,catalog,nil,nil),@"tween",NO)==nil,"kinematic collider can follow timeline");
  }
  NSDictionary *fc=VRBehaviorContext(logic,scene,catalog,motion,nil);
  check(!VRBehaviorFunctionError(motion,fc),"void tween function valid");

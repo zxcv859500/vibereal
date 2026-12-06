@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = {CANNON:require('../web/vendor/cannon.min.js')};
+require('../web/runtime/checkpoint_codec.js');
 require('../web/physics.js');
 const {World} = window.VibePhysics;
 const half = {x:.5,y:.5,z:.5};
@@ -72,4 +73,52 @@ test('different render cadences produce equal checkpoints, and a player motor pu
     return obstacle.position.x;
   }
   assert.ok(Math.abs(run(30)-run(120))<1e-5);
+});
+
+test('kinematic colliders follow authored fixed-step transforms and push dynamic bodies',()=>{
+  const w=new World({gravity:0});
+  const rail=w.add({...dynamic,kind:'kinematic'},at(-1.2,1),half);
+  const crate=w.add(dynamic,at(-.05,1),half);
+  assert.equal(rail.type,window.CANNON.Body.KINEMATIC);assert.equal(rail.mass,0);assert.equal(rail.allowSleep,false);
+  for(let i=0;i<120;i++)w.advance(1/120,()=>w.driveKinematic(rail,[rail.position.x+2/120,1,0],[0,0,0,1]));
+  assert.ok(crate.position.x>.5,'kinematic collider velocity transfers contact impulse to the dynamic body');
+  assert.ok(rail.position.x>.7);
+  const angle=.12,target=[0,Math.sin(angle/2),0,Math.cos(angle/2)];
+  w.advance(1/120,()=>w.driveKinematic(rail,rail.position.toArray(),target));
+  assert.ok(Math.abs(rail.quaternion.w-Math.cos(angle/2))<1e-5,'kinematic angular velocity follows the authored shortest-arc rotation');
+  assert.throws(()=>w.driveKinematic(crate,[0,1,0],[0,0,0,1]),/키네마틱/);
+  w.dispose();
+});
+
+test('kinematic collider checkpoint restores into a fresh physics world',()=>{
+  const sourceWorld=new World({gravity:0});
+  const rail=sourceWorld.add({...dynamic,kind:'kinematic'},at(-1,1),half);
+  const crate=sourceWorld.add(dynamic,at(-.05,1),half);
+  sourceWorld.advance(1/120,()=>sourceWorld.driveKinematic(rail,[-.8,1,0],[0,0,0,1]));
+  const sourceRefs=new Map([
+    ['rail',{session:'source',levelId:'room',actorId:'rail',generation:0}],
+    ['crate',{session:'source',levelId:'room',actorId:'crate',generation:0}]
+  ]);
+  const targetRefs=new Map([...sourceRefs].map(([id,ref])=>[id,{...ref,session:'target'}]));
+  const checkpoint=sourceWorld.captureCheckpoint({bodies:[{body:rail,ref:sourceRefs.get('rail')},{body:crate,ref:sourceRefs.get('crate')}]});
+  const actors={
+    exists:ref=>[...targetRefs.values()].some(value=>value.actorId===ref.actorId&&value.session===ref.session&&value.levelId===ref.levelId&&value.generation===ref.generation),
+    reference:id=>targetRefs.get(id),isActive:()=>true
+  };
+  const identity={sourceSession:'source',classifyReference:ref=>sourceRefs.has(ref.actorId)&&ref.session==='source'?'live':'foreign',remapReference:ref=>targetRefs.get(ref.actorId)};
+  const bindings=[
+    {ref:targetRefs.get('rail'),spec:{...dynamic,kind:'kinematic'},half,shapeMatrix:null,fixedRotation:false,attachedExpected:true},
+    {ref:targetRefs.get('crate'),spec:dynamic,half,shapeMatrix:null,fixedRotation:false,attachedExpected:true}
+  ];
+  const prepared=window.VibePhysics.prepareCheckpoint({checkpoint,gravity:0,extent:null,bindings,actors,identity});
+  const restored=prepared.world,restoredRail=prepared.bodyByActorID.get('rail');
+  assert.ok(restoredRail);assert.equal(restoredRail.type,window.CANNON.Body.KINEMATIC);
+  const restoredCrate=prepared.bodyByActorID.get('crate');
+  sourceWorld.advance(1/120);restored.advance(1/120);
+  for(const [left,right] of [[rail,restoredRail],[crate,restoredCrate]]){
+    for(const field of ['position','velocity','angularVelocity']){
+      left[field].toArray().forEach((value,index)=>assert.ok(Math.abs(value-right[field].toArray()[index])<1e-7,`${field}[${index}] differs after restore`));
+    }
+  }
+  restored.dispose();sourceWorld.dispose();
 });

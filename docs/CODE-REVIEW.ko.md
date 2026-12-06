@@ -1,5 +1,13 @@
 # 코드 리뷰 기록
 
+## PHYS-02 Linux component kinematic slice · 2026년 12월 6일
+
+Go authoring/component validation과 JS authoring을 따라가며 `static|dynamic|kinematic`이 component collider에만 허용되고 기존 `object.body`는 static/dynamic으로 유지되는지 확인했다. Cannon 준비 단계는 kinematic의 실제 mass를 0으로 만들고 `Body.KINEMATIC`으로 설정하며, `driveKinematic`은 등록된 kinematic만 고정 간격 목표 위치·최단 호 quaternion 회전 속도로 구동한다. 정적·동적 접촉, timeline 적용, 고정 간격 물리 전후 `syncAttached`, type 4 checkpoint 직렬화와 fresh physics world 재구성까지 추적했다.
+
+발견 사항: 첫 draft의 native Windows 회귀 assertion 설명이 반대 의미를 담고 있어 assertion은 성공하지만 실패 설명이 틀렸다. 문구를 바로잡았다. 하위 계층의 비강체 affine 변화는 모양을 재생성하고 collider를 목표 위치에 고정하므로 dynamic actor를 밀지 않는다. 이 동작은 코드 주석·제품 설명에 제한으로 남기고 rigid transform의 timeline/contact 경로와 섞지 않았다. 표적 Node 75/75, Go component validator/catalog, `go vet`, JS/Python syntax 및 6개 native source-contract assertion 통과. 전체 범위와 로그는 [근거](verification/phys02-kinematic-linux-20261206/summary.json)에 있다.
+
+AppKit/Win32 compile·GUI/GPU, Mac/Windows 실기기와 배포 player는 이 Linux 검사 범위가 아니다. xcrun/clang++/MinGW가 없으며 native source assertion을 플랫폼 acceptance로 계산하지 않았다. 작성자 self-review이며 독립 리뷰어는 참여하지 않았다.
+
 ## PHYS-02 Linux 캡슐 collider/trigger slice · 2026년 12월 6일
 
 컴포넌트 Go/JavaScript validator와 AI/native catalog에서 `physics.js` shape cooker, Cannon convex contact/query, `simulation.js`의 trigger volume과 controller point 감지, checkpoint geometry capture까지 경로를 따라갔다. X/Z가 같은 원형 단면이고 Y가 지름 이상인 현재 capsule contract를 검사하고, [Node·Go·vet·selector 확인](verification/phys02-capsule-linux-20261206/summary.json)을 기록했다. 첫 구현의 cap face winding이 안쪽을 향하는 것을 생성 normal 출력과 contact 부재로 발견해 winding을 뒤집었다. 최종 회귀는 실제 Cannon contact, 바닥 안착, sphere overlap, convex checkpoint capture를 검사한다.

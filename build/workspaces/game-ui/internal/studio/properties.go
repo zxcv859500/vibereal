@@ -45,7 +45,7 @@ var actorProperties = func() []actorProperty {
 	add("collision.enabled", "현재 충돌 활성", "boolean", "", "body", "물리 본체의 현재 충돌 마스크가 0이 아닌지 읽습니다.")
 	add("controller.speed", "조작 이동 속도 설정", "number", "m/s", "controller", "controller의 제작 설정이며 현재 실제 속도와 다릅니다.")
 	add("controller.jump", "조작 점프 속도 설정", "number", "m/s", "controller", "controller의 제작 설정입니다.")
-	add("collider.kind", "충돌체 동작 설정", "string", "", "collider", "제작 설정의 static 또는 dynamic입니다.")
+	add("collider.kind", "충돌체 동작 설정", "string", "", "collider", "제작 설정의 static, dynamic 또는 kinematic입니다.")
 	add("collider.shape", "충돌체 모양 설정", "string", "", "collider", "제작 설정의 충돌 모양입니다.")
 	add("collider.mass", "충돌체 질량 설정", "number", "kg", "collider", "제작 설정의 질량입니다. 정적 본체의 실제 질량 0과 구별합니다.")
 	add("collider.friction", "충돌체 마찰 설정", "number", "", "collider", "제작 설정의 마찰입니다.")
@@ -78,7 +78,7 @@ func actorRequirementsCatalog() []fields {
 		{"id": "collider", "label": "충돌체 컴포넌트", "description": "명시적 collider 설정이 필요하며 본체와 충돌 전환도 보장합니다."},
 		{"id": "trigger", "label": "감지 영역 컴포넌트", "description": "명시적 trigger 설정이 필요합니다."},
 		{"id": "controller", "label": "플레이어 조작 컴포넌트", "description": "명시적 controller 설정이 필요하며 본체와 충돌 전환도 보장합니다."},
-		{"id": "tween", "label": "변환 보간 가능", "description": "조작·동적 본체가 없는 tree/rock/lamp/platform/gate/entity입니다. 물리 본체나 표시 컴포넌트를 보장하지 않습니다."},
+		{"id": "tween", "label": "변환 보간 가능", "description": "조작·동적 본체가 없는 tree/rock/lamp/platform/gate/entity입니다. kinematic 본체는 authored 변환을 따라갑니다. 물리 본체나 표시 컴포넌트를 보장하지 않습니다."},
 	}
 }
 

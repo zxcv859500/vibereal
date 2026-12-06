@@ -163,6 +163,22 @@ test('collision behavior toggles preserve authored masks and checkpoint state',(
   world.dispose();
 });
 
+test('kinematic collider follows timeline motion, pushes a dynamic body and captures its physical kind',()=>{
+  const platform=entity('platform',{collider:collider('kinematic')},-1.2,.5,0);
+  const crate=entity('crate',{collider:collider('dynamic')},-.05,.5,0);
+  const behavior=logic([], [rule('start',[{type:'tweenMove',target:actor('platform'),value:[1,.5,0],seconds:1,easing:'linear'}])]);
+  const s=scene([platform,crate],behavior);s.physics={gravity:0};
+  const {runtime:r,world}=start(s);
+  const body=world.raw.bodies.find(value=>value!==world.raw.bodies[0]&&value.type===CANNON.Body.KINEMATIC);
+  assert.ok(body);assert.equal(body.mass,0);
+  advance(r,.5);
+  assert.ok(pose(r,'crate').p[0]>.25,'moving kinematic contact pushes the dynamic crate');
+  assert.ok(r.snapshot().logic.transforms.platform.position[0]>-.2);
+  const saved=VibeCheckpointCodec.decode(r.captureCheckpoint({contentHash:'c'.repeat(64),catalogHash:'d'.repeat(64)}).physics);
+  assert.equal(saved.bodies.find(value=>value.key.ref?.actorId==='platform').state.type,CANNON.Body.KINEMATIC);
+  world.dispose();
+});
+
 test('version nine raycast expressions return the closest reciprocal-filter actor reference',()=>{
   const body=(group,mask)=>({...collider(),offset:[0,0,0],collisionGroup:group,collisionMask:mask});
   const source=entity('source',{collider:body(2,4)},-5,3,0);

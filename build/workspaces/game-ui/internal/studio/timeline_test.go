@@ -188,7 +188,7 @@ func TestTimelineGoAndRuntimeCapabilityContract(t *testing.T) {
 	}
 	for _, kind := range objectTypes {
 		for _, body := range []string{"absent", "static", "dynamic"} {
-			for _, collider := range []string{"absent", "static", "dynamic"} {
+			for _, collider := range []string{"absent", "static", "dynamic", "kinematic"} {
 				for _, controller := range []bool{false, true} {
 					o := Object{ID: "test", Type: kind, Components: &Components{}}
 					if body != "absent" {

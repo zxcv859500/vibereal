@@ -1,5 +1,11 @@
 # 제품 기획 리뷰 기록
 
+## PHYS-02 키네마틱 component collider 제작 slice · 2026년 12월 6일
+
+제작자는 컴포넌트 collider의 종류에서 키네마틱을 선택해 authored move/rotate와 timeline 보간을 동적 접촉 발판으로 사용할 수 있다. 질량은 0으로 동작하고 controller는 계속 dynamic collider를 요구한다. AI schema, component catalog, 속성·timeline 계약, 웹 설명서를 맞췄다. 비균일 부모 아래 비강체 변형은 실제 운동 발판처럼 밀지 않고 collider를 재구성해 authored pose를 따라간다. 이 한계는 설명서와 코드 주석에서 드러낸다.
+
+Linux 검증은 새 접촉·checkpoint restore 경로와 native source contract까지만 포함한다. 현재 환경에는 xcrun/clang++/MinGW가 없어 Mac/Windows editor에서 선택 UI와 GPU 표시를 조작하지 않았고 native acceptance로 표시하지 않는다. PHYS-02에는 compound/static mesh authoring, renderless 영역의 중심/크기/부모 변환 gizmo와 실제 충돌·감지 결과 대조가 남는다. [근거와 제한](verification/phys02-kinematic-linux-20261206/summary.json). 작성자 기획 self-review이며 독립 리뷰어는 참여하지 않았다.
+
 ## PHYS-02 캡슐 영역 제작 slice와 남은 미리보기 · 2026년 12월 6일
 
 현재 제작자는 collider와 trigger에 Y축 capsule을 선택하고 X/Z 지름·Y 전체 길이를 검증받으며, 플레이 중에는 동일 Cannon convex 근사로 접촉·trigger 결과를 얻는다. 기존 component editor의 크기/offset fields를 사용하고 웹·Mac·Windows·prefab 선택자를 추가했다. Linux 결과와 실제 플랫폼 인수의 구분은 [검증 근거](verification/phys02-capsule-linux-20261206/summary.json)에 둔다.

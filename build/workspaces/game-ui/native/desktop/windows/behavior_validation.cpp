@@ -36,7 +36,7 @@ bool tweenable(const Json &o) {
     if(type!="tree"&&type!="rock"&&type!="lamp"&&type!="platform"&&type!="gate"&&type!="entity")return false;
     const auto c=o.value("components",Json::object());
     return !c.contains("controller")&&(!o.contains("body")||o.at("body").value("kind","")=="static")&&
-        (!c.contains("collider")||c.at("collider").value("kind","")=="static");
+        (!c.contains("collider")||c.at("collider").value("kind","")=="static"||c.at("collider").value("kind","")=="kinematic");
 }
 std::set<std::string> requirements(const Json &p) {
     std::set<std::string> out;

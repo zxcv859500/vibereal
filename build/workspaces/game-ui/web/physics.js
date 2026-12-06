@@ -133,7 +133,7 @@
       for(const k of ['fixedRotation','allowSleep','wakeAfterNarrowphase','aabbNeedsUpdate','collisionResponse'])cpBoolean(s[k]);
       for(const k of ['mass','invMass','invMassSolve','linearDamping','angularDamping','sleepSpeedLimit','sleepTimeLimit','timeLastSleepy','boundingRadius','friction','restitution'])cpNumber(s[k],0);
       if(!ground){for(const n of body.vectors.inertia)cpNumber(n,0);if(!body.vectors.invInertia.every((n,i)=>Object.is(n,body.vectors.inertia[i]>0&&!s.fixedRotation?1/body.vectors.inertia[i]:0)))cpFail('inverse inertia association');}
-      cpInteger(s.sleepState,0,2);if(![1,2].includes(s.type))cpFail('body type');for(const k of ['collisionFilterGroup','collisionFilterMask'])cpInteger(s[k],-2147483648,2147483647);
+      cpInteger(s.sleepState,0,2);if(![1,2,4].includes(s.type))cpFail('body type');for(const k of ['collisionFilterGroup','collisionFilterMask'])cpInteger(s[k],-2147483648,2147483647);
     }
     if(cpKey(data.bodies[0].key)!==checkpointGround||[...bodies.values()].filter(b=>b.key.kind==='ground').length!==1)cpFail('reserved ground');
     const key=value=>{const id=cpKey(value),body=bodies.get(id);if(!body||!cpEqual(body.key,value))cpFail('unknown body key');return id;};
@@ -250,7 +250,7 @@
   }
   function validateSpec(spec, center, half, fixedRotation) {
     xyz(center);xyz(half,true);
-    if(!spec||!['static','dynamic'].includes(spec.kind)||!['box','sphere','capsule'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
+    if(!spec||!['static','dynamic','kinematic'].includes(spec.kind)||!['box','sphere','capsule'].includes(spec.shape)||typeof fixedRotation!=='boolean'||
        !Number.isFinite(spec.mass)||(spec.kind==='dynamic'?spec.mass<=0:spec.mass<0)||
        !Number.isFinite(spec.friction)||spec.friction<0||!Number.isFinite(spec.bounce)||spec.bounce<0)fail('강체 재질·모양·질량을 확인하세요.');
     for(const value of [spec.collisionGroup??1,spec.collisionMask??-1])if(!Number.isInteger(value)||value< -2147483648||value>2147483647)fail('충돌 그룹·마스크는 32비트 정수여야 합니다.');
@@ -423,12 +423,13 @@
       const {kind,mass,friction,bounce}=spec;
       const C = this.C;
       const body = new C.Body({
-        mass:kind === 'static' ? 0 : mass,
+        mass:kind === 'dynamic' ? mass : 0,
         position:new C.Vec3(center.x,center.y,center.z),
         material:new C.Material({friction,restitution:bounce}),
-        fixedRotation, allowSleep:!fixedRotation,
-        linearDamping:0.025, angularDamping:0.08
+        fixedRotation, allowSleep:kind==='dynamic'&&!fixedRotation,
+        linearDamping:kind==='kinematic'?0:0.025, angularDamping:kind==='kinematic'?0:0.08
       });
+      if(kind==='kinematic')body.type=C.Body.KINEMATIC;
       body.collisionFilterGroup=spec.collisionGroup??1;body.collisionFilterMask=spec.collisionMask??-1;
       body.addShape(shape(this,spec,half));
       const metadata=cpMetadata(body,C,spec,half,fixedRotation,null);
@@ -649,6 +650,26 @@
       const delta = Math.min(1, 40*dt/(Math.hypot(dx,dz) || 1));
       body.velocity.x += dx*delta;
       body.velocity.z += dz*delta;
+      s.revision++;
+    }
+
+    driveKinematic(body, position, quaternion) {
+      const s=state(this),record=owned(this,body,false);
+      if(record.metadata.spec.kind!=='kinematic'||body.type!==this.C.Body.KINEMATIC||body.world!==this.raw||!this.raw.bodies.includes(body))fail('등록된 키네마틱 본체만 이동할 수 있습니다.');
+      if(!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite)||position.some(value=>Math.abs(value)>1e6)||
+         !Array.isArray(quaternion)||quaternion.length!==4||!quaternion.every(Number.isFinite)||Math.abs(Math.hypot(...quaternion)-1)>1e-6)fail('키네마틱 목표 변환을 확인하세요.');
+      const dt=STEP, target=quaternion, current=body.quaternion, px=body.position.x,py=body.position.y,pz=body.position.z;
+      body.velocity.set((position[0]-px)/dt,(position[1]-py)/dt,(position[2]-pz)/dt);
+      // World-space shortest-arc angular velocity from the current to target orientation.
+      let x=-target[3]*current.x+target[0]*current.w-target[1]*current.z+target[2]*current.y;
+      let y=-target[3]*current.y+target[1]*current.w-target[2]*current.x+target[0]*current.z;
+      let z=-target[3]*current.z+target[2]*current.w-target[0]*current.y+target[1]*current.x;
+      let w=target[3]*current.w+target[0]*current.x+target[1]*current.y+target[2]*current.z;
+      if(w<0){x=-x;y=-y;z=-z;w=-w;}
+      const angle=2*Math.acos(Math.max(-1,Math.min(1,w))),sin=Math.sqrt(Math.max(0,1-w*w));
+      if(angle<1e-9||sin<1e-9)body.angularVelocity.setZero();
+      else body.angularVelocity.set(x/sin*angle/dt,y/sin*angle/dt,z/sin*angle/dt);
+      if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
       s.revision++;
     }
 

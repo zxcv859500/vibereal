@@ -21,7 +21,7 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 | 키 | 필드와 기본값 | 검증 |
 | --- | --- | --- |
 | render | `shape:"box"` | box, sphere, model 및 기존 8종 액터 외형. model은 기존 model 또는 assetId가 필요하다. |
-| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0],collisionGroup:1,collisionMask:-1` | 기존 강체 범위, size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. 그룹·마스크는 선택적 signed 32비트 정수 비트셋이며 0도 허용한다. |
+| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0],collisionGroup:1,collisionMask:-1` | kind는 static/dynamic/kinematic이다. kinematic은 중력·힘 없이 제작 변환/보간을 따라가며 실제 질량은 0이다. 동적 본체와 접촉해 밀 수 있다. size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. 그룹·마스크는 선택적 signed 32비트 정수 비트셋이며 0도 허용한다. |
 | trigger | `shape:"box",size:[2,2,2],offset:[0,1,0]` | box 또는 sphere, collider와 같은 벡터 범위. sphere는 size의 최대 축을 지름으로 사용한다. |
 | controller | `speed:4,jump:7.35` | speed 1~15, jump 0~20. 기존 플레이어와 합해 장면당 정확히 한 개. collider와 함께 쓰면 collider.kind는 dynamic이어야 한다. |
 
@@ -29,7 +29,7 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 
 충돌 가능한 두 본체 A·B는 `(A.group & B.mask) != 0`과 `(B.group & A.mask) != 0`을 모두 만족할 때만 접촉한다. 기본 group 1·mask −1은 모든 그룹과 접촉한다. trigger의 enter/exit도 이 상호 필터를 적용한다. collider가 없는 감지원이나 표시 전용 대상에는 기본 group 1·mask −1을 사용한다. 컨트롤러 enter/exit와 E 상호작용은 호환성을 위해 물리 중심점 기준으로 유지한다. 일반 강체 쌍은 상자·구의 실제 부피 겹침으로 감지한다.
 
-일반 엔티티 추가의 초기 구성은 render.box다. `convertPlayer`는 기존 플레이어의 ID·배치·외형을 유지하면서 render와 controller를 붙이며, 속도는 현재 장면 속도, 점프는 7.35로 시작한다. controller가 있으면 실제 이동 속도는 controller.speed이며 장면 속도 편집과 컴포넌트 속도 편집은 호스트가 서로 동기화한다. 형식 5는 형식 4와 같은 강체 경로를 사용하고 중력 미설정 시 9.81이다.
+일반 엔티티 추가의 초기 구성은 render.box다. `convertPlayer`는 기존 플레이어의 ID·배치·외형을 유지하면서 render와 controller를 붙이며, 속도는 현재 장면 속도, 점프는 7.35로 시작한다. controller가 있으면 실제 이동 속도는 controller.speed이며 장면 속도 편집과 컴포넌트 속도 편집은 호스트가 서로 동기화한다. controller collider는 dynamic이어야 한다. 형식 5는 형식 4와 같은 강체 경로를 사용하고 중력 미설정 시 9.81이다.
 
 선택한 엔티티에 직접 OBJ를 교체하면 render가 없을 때 추가하고 shape=model로 설정한다. 공용 에셋 재가져오기는 기존 render 선택을 유지한다. 모델 복원은 model·assetId를 제거하고 shape=model인 경우만 box로 바꾸며 다른 shape나 render 없음은 유지한다.
 
