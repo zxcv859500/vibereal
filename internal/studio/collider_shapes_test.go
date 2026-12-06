@@ -210,6 +210,18 @@ func TestCompoundColliderPartsReachBothNativeComponentForms(t *testing.T) {
 			`value.erase("parts")`,
 			`catalog.value("version",0) != 10`,
 		},
+		"../../tests/native_properties_windows.cpp": {
+			`catalog.at("version")==10`,
+		},
+		"../../tests/native_expression_windows.cpp": {
+			`catalog.at("version")==10`,
+		},
+		"../../tests/native_timeline_windows.cpp": {
+			`catalog.at("version")==10`,
+		},
+		"../../tests/native_timeline_macos.m": {
+			`catalog[@"version"] isEqual:@10`,
+		},
 	} {
 		data, err := os.ReadFile(path)
 		if err != nil {

@@ -27,14 +27,14 @@
       "status": "passed",
       "result": "24 passed, 0 failed",
       "log": "node-targeted.log",
-      "log_sha256": "405afc4475331936e895fd1f193822d161d0fdaa9e1928aa84fa253ea2649264"
+      "log_sha256": "f6ef62aab092194f14cced781e95d797f464858b5dd82dc841abcf77fc1876b8"
     },
     {
       "command": "go test ./internal/studio -run 'Test(CompoundColliderPartsAreBoundedValidatedAndCatalogued|CompoundColliderPartsReachBothNativeComponentForms|BehaviorAIPatchAndSchema|ProjectThirteenAICompositeVariableSchemasAndInitialJSON|GameUIAISchemaClosedTypedOpsAndNoCarriers|LifecycleAISchemaClosedReferencesAndTypedTargets)$' -count=1",
       "status": "passed",
       "result": "all 6 targeted tests passed",
       "log": "go-targeted.log",
-      "log_sha256": "f67596cab6b01c4ad9665db02116c0197fe4a25d326c1845c9fbf123d695e143"
+      "log_sha256": "5199cb88277fc2818e3be37ee1a679a3cf437c1368408ecf56f1162e03fb68ab"
     },
     {
       "command": "go vet ./internal/studio",
@@ -67,13 +67,17 @@
     "internal/studio/behavior.go": "3f6f9f51837b9e68298e68c537ae8b85e7c2b6b94179a2451df1d05a4a13a2f9",
     "internal/studio/behavior_ai.go": "efa314c7db0e0b20e4c32b1f66556dd7c3275ddf580329a5dbd18d760d8d148d",
     "internal/studio/behavior_catalog.go": "da0ce4ffcad8470414d2157b55db2835a3c907f1797ae0649fcaf76902417d41",
-    "internal/studio/collider_shapes_test.go": "4ba1cff0a35e5bddc502bcea1866db55e9f02345f1012994420772f3d20b3f8b",
+    "internal/studio/collider_shapes_test.go": "19687b729b225fb2158681c264b8c13a3edc739aca1b91246d0e993ebfb43b76",
     "web/physics.js": "7a5d13be701cc1ce7edb6b06419cb53011b8ce54a3b9a9bd4b1edca6a1ec45b8",
     "web/scene/components.js": "549713d5f05bfbbf9220d8c0b17e5f2e59bb3def17876cf173162586730751cf",
     "native/desktop/macos/ComponentEditor.m": "983af1b7138be84ac92f6deb7e1637beabdadd5b1eb3fbc2ee7ebc9d121eec53",
     "native/desktop/windows/behavior_editor.cpp": "33c2ef2889f641f03d506dd76a41209408e70449d68c8f1ef3f62f58234fac4b",
     "docs/BEHAVIOR-CONTRACT.ko.md": "069174f064df941056c4b6d08e822140772d06e9a068c159b18dac896ef8a763",
-    "web/manual.html": "76d5219be02abc4fb4b32a122a403f9ccf708f7c0182d92d1611eefcff6d5206"
+    "web/manual.html": "76d5219be02abc4fb4b32a122a403f9ccf708f7c0182d92d1611eefcff6d5206",
+    "tests/native_properties_windows.cpp": "ae3d855f80b6b54668f82cfdff6f1d7b457afa18a80715d559d9fa6026df4b44",
+    "tests/native_expression_windows.cpp": "97172333f0e99c2bef246fad4792c2039a4fbc4b6bc07ffb9668fe10ab050442",
+    "tests/native_timeline_windows.cpp": "562989fae49532dce3e6459d1f767fb7e4d66340f945fbb4ea22567da31d781c",
+    "tests/native_timeline_macos.m": "143b1e0818bde5494703166a7594c9cc6f92cfae2dd739d45a907e79668aa6a5"
   },
   "platform_limits": [
     "macOS AppKit form and Windows Win32 form were checked through Linux source-contract tests only; native builds and GUI acceptance require their platform toolchains.",

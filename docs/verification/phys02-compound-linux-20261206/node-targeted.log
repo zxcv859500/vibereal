@@ -1,28 +1,28 @@
 Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
-✔ v5 components and typed logic round-trip without a compulsory gate (12.604799ms)
-✔ compound collider parts validate as bounded collider-local primitive shapes (1.350911ms)
-✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (3.88954ms)
-✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (52.232213ms)
-✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (27.944823ms)
-✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (7.092657ms)
-✔ component render meshes are unit-local and logical entities emit no native geometry (119.778655ms)
-✔ component collider contact events follow the real physics contacts (14.646064ms)
-✔ controller contact source includes ground and emits end when jumping away (3.240359ms)
-✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (23.456166ms)
-✔ natural-language variables, rules and component edits validate atomically (12.213135ms)
-✔ portal actions capture typed state and win/lose actions terminate custom gameplay (1.842107ms)
-✔ explicit small component boxes keep their requested physical size (0.60192ms)
-✔ rotating a falling dynamic component preserves its current position and velocity (10.010889ms)
-✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (11.443833ms)
-✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (3.463222ms)
-✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (64.392387ms)
-✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (31.772536ms)
-✔ friction slows a sliding box and restitution changes rebound height (52.241382ms)
-✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (40.730033ms)
-✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (2.485649ms)
-✔ kinematic collider checkpoint restores into a fresh physics world (28.052379ms)
-✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (12.161516ms)
-✔ static mesh checkpoint cooks the same source model in a fresh physics world (27.867858ms)
+✔ v5 components and typed logic round-trip without a compulsory gate (41.979718ms)
+✔ compound collider parts validate as bounded collider-local primitive shapes (2.249211ms)
+✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (8.828099ms)
+✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (68.518942ms)
+✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (27.66451ms)
+✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (9.180298ms)
+✔ component render meshes are unit-local and logical entities emit no native geometry (88.797656ms)
+✔ component collider contact events follow the real physics contacts (25.40907ms)
+✔ controller contact source includes ground and emits end when jumping away (3.187071ms)
+✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (31.312483ms)
+✔ natural-language variables, rules and component edits validate atomically (13.285117ms)
+✔ portal actions capture typed state and win/lose actions terminate custom gameplay (1.731012ms)
+✔ explicit small component boxes keep their requested physical size (0.575415ms)
+✔ rotating a falling dynamic component preserves its current position and velocity (12.276352ms)
+✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (12.223442ms)
+✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (3.808735ms)
+✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (74.804655ms)
+✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (22.65474ms)
+✔ friction slows a sliding box and restitution changes rebound height (48.516362ms)
+✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (36.370296ms)
+✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (1.995038ms)
+✔ kinematic collider checkpoint restores into a fresh physics world (43.527394ms)
+✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (28.012073ms)
+✔ static mesh checkpoint cooks the same source model in a fresh physics world (43.213992ms)
 ℹ tests 24
 ℹ suites 0
 ℹ pass 24
@@ -30,4 +30,4 @@ Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 476.020658
+ℹ duration_ms 568.053088
