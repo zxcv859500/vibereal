@@ -23,12 +23,12 @@ macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴�
 | 키 | 필드와 기본값 | 검증 |
 | --- | --- | --- |
 | render | `shape:"box"` | box, sphere, model 및 기존 8종 액터 외형. model은 기존 model 또는 assetId가 필요하다. |
-| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0]` | box, sphere, Y축 capsule. size 각 0.05~20, offset 각 −20~20. size는 전체 길이다. capsule은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 한다. |
+| collider | `kind:"static",shape:"box",mass:1,friction:0.5,bounce:0,size:[1,1,1],offset:[0,0.5,0]` | box, sphere, Y축 capsule, 정적 model mesh. mesh는 `model` 또는 `assetId`가 있는 일반 엔티티의 `static` collider에서만 쓴다. 원본 모델의 경계 상자를 지정한 전체 `size`에 맞춰 정규화하고 `offset` 위치에 둔다. size 각 0.05~20, offset 각 −20~20. capsule은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 한다. |
 | trigger | `shape:"box",size:[2,2,2],offset:[0,1,0]` | box, sphere 또는 Y축 capsule; collider와 같은 벡터 범위와 capsule 크기 조건. sphere는 size의 최대 축을 지름으로 사용한다. |
 | controller | `speed:4,jump:7.35` | speed 1~15, jump 0~20. 기존 플레이어와 합해 장면당 정확히 한 개. collider와 함께 쓰면 collider.kind는 dynamic이어야 한다. |
 | gameplay | `role:"collectible"` | 프로젝트 형식 17 전용. `collectible`, `hazard`, `exit` 중 하나이며 기존 수집·위험·출구 런타임 경로에 연결한다. |
 
-컴포넌트를 저장할 때 위 필드는 모두 명시한다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body를 혼용하지 않는다. `portal`은 출구 역할의 엔티티에만 허용한다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다. trigger는 컨트롤러의 물리 중심점을 감지 영역의 로컬 좌표로 변환해 포함 여부를 검사하며, 모든 물체 쌍의 접촉 이벤트를 대신하지 않는다. capsule 감지·충돌은 Y축 캡슐 형상을 만들며 controller 점 검사와 본체 접촉 모두 같은 12면 단면 다각형 근사를 쓴다. 복합·정적 메시·키네마틱 강체와 영역 뷰포트 미리보기는 PHYS-02 후속 범위다. 일반 본체 둘의 일회성 부피 질문은 행동 형식 10 `overlaps`를 사용한다. 기존 actor ID는 그대로 읽으며 generic `gameplay` 역할은 프로젝트 형식 17에서만 저장한다.
+컴포넌트를 저장할 때 위 필드는 모두 명시한다. 알 수 없는 컴포넌트·속성·null은 거부한다. 일반 엔티티에는 기존 body를 혼용하지 않는다. `portal`은 출구 역할의 엔티티에만 허용한다. 상자/구 기본 외형의 원점은 바닥 중심이다. render가 없는 엔티티는 model 또는 assetId가 있어도 보이지 않는다. 컨트롤러는 기존 플레이어 이동·카메라의 주체를 대신한다. trigger는 컨트롤러의 물리 중심점을 감지 영역의 로컬 좌표로 변환해 포함 여부를 검사하며, 모든 물체 쌍의 접촉 이벤트를 대신하지 않는다. capsule 감지·충돌은 Y축 캡슐 형상을 만들며 controller 점 검사와 본체 접촉 모두 같은 12면 단면 다각형 근사를 쓴다. 정적 mesh collider는 모델을 최대 4,096 정점·8,192 삼각형까지 사용한다. 구 collider는 Cannon 삼각형 접촉을 사용하고, box·capsule convex collider와 trigger는 각 삼각형을 두께 0.02인 접촉용 prism으로 검사한다. mesh collider는 static body에서만 만들 수 있다. 복합 collider와 renderless 영역 뷰포트 미리보기는 PHYS-02 후속 범위다. 일반 본체 둘의 일회성 부피 질문은 행동 형식 10 `overlaps`를 사용한다. 기존 actor ID는 그대로 읽으며 generic `gameplay` 역할은 프로젝트 형식 17에서만 저장한다.
 
 ## 사용자 정의 데이터 컴포넌트
 

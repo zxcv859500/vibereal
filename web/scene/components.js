@@ -91,12 +91,13 @@
         out.custom=custom;
       } else {
         keys(c,kind==='collider'?'kind shape mass friction bounce size offset collisionGroup collisionMask':'shape size offset',kind==='collider'?'kind shape mass friction bounce size offset':'shape size offset');
-        if(!['box','sphere','capsule'].includes(c.shape))throw new Error('충돌·감지 모양을 확인하세요.');
+        if(!(kind==='collider'?['box','sphere','capsule','mesh']:['box','sphere','capsule']).includes(c.shape))throw new Error('충돌·감지 모양을 확인하세요.');
         const size=vector(c.size,.05,20,'크기');
         if(!capsuleDimensions(c.shape,size))throw new Error('캡슐은 X/Z 지름이 같고 Y 전체 크기가 그 지름 이상이어야 합니다.');
         out[kind]={shape:c.shape,size,offset:vector(c.offset,-20,20,'중심')};
         if(kind==='collider') {
           if(!['static','dynamic','kinematic'].includes(c.kind))throw new Error('강체 종류를 확인하세요.');
+          if(c.shape==='mesh'&&(c.kind!=='static'||!o.model&&!o.assetId))throw new Error('메시 충돌체에는 모델이 있는 정적 엔티티가 필요합니다.');
           Object.assign(out[kind],{kind:c.kind,mass:number(c.mass,.1,100,'질량'),friction:number(c.friction,0,1,'마찰'),bounce:number(c.bounce,0,1,'반발')});
           for(const key of ['collisionGroup','collisionMask'])if(Object.hasOwn(c,key)){
             const bits=c[key];if(!Number.isInteger(bits)||bits< -2147483648||bits>2147483647)throw new Error('충돌 그룹·마스크는 32비트 정수여야 합니다.');

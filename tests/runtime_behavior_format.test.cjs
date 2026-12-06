@@ -54,6 +54,16 @@ test('capsule collider and trigger shapes use validated Y-axis dimensions',()=>{
   assert.throws(()=>VibeComponents.components({trigger:{shape:'capsule',size:[1,2,1.2],offset:[0,1,0]}},{type:'entity'}),/캡슐/);
 });
 
+test('static mesh colliders require a source model and cannot be triggers or moving bodies',()=>{
+  const model={name:'triangle',vertices:[-1,0,-1,1,0,-1,0,0,1],indices:[0,2,1]};
+  const mesh={kind:'static',shape:'mesh',mass:1,friction:.5,bounce:0,size:[2,1,2],offset:[0,0,0]};
+  assert.deepEqual(VibeComponents.components({collider:mesh},{type:'entity',model}),{collider:mesh});
+  assert.deepEqual(VibeComponents.components({collider:mesh},{type:'entity',assetId:'ground'}),{collider:mesh});
+  assert.throws(()=>VibeComponents.components({collider:mesh},{type:'entity'}),/모델이 있는 정적 엔티티/);
+  assert.throws(()=>VibeComponents.components({collider:{...mesh,kind:'dynamic'}},{type:'entity',model}),/모델이 있는 정적 엔티티/);
+  assert.throws(()=>VibeComponents.components({trigger:{shape:'mesh',size:mesh.size,offset:mesh.offset}},{type:'entity',model}),/모양/);
+});
+
 test('nullable actor variables, locals, arguments, returns and eq/ne normalize as owned copies',()=>{
   const input=logic([variable('held'),variable('same','boolean',false)],[rule([
     set('level:held',actor('door')),call('identity',{who:ref('level:held')},{result:'level:held'}),

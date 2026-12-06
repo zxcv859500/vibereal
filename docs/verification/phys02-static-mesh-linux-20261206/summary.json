@@ -1,0 +1,113 @@
+{
+  "milestone": "PHYS-02 static model mesh collider Linux slice",
+  "date": "2026-12-06",
+  "workspace": "/workspace/vibereal-phys02-compound",
+  "branch": "codex/phys02-compound-collider-root",
+  "base_head": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
+  "project_root": {
+    "canonical": true,
+    "source_directories": [
+      "internal",
+      "web",
+      "tests",
+      "tools",
+      "packaging",
+      "examples",
+      "testdata"
+    ],
+    "nested_development_copy": "build/workspaces/game-ui is absent; historical references remain in archived QA and handoff records",
+    "verification": "root-layout-check.log"
+  },
+  "implementation": {
+    "authoring": "Component colliders accept shape mesh only for static generic entities that have an inline model or project asset. Go and JavaScript validators, component catalog, runtime model lookup, manual, behavior contract and progress documents are updated. Legacy actor body shapes and trigger shapes do not gain mesh.",
+    "geometry": "Model bounds are normalized to authored full size, centered, offset through the existing collider transform, then cooked to Cannon Trimesh with bounded source geometry (4,096 vertices and 8,192 triangles). Full object/parent affine transforms are applied.",
+    "narrowphase": "Sphere contacts use Cannon sphereTrimesh. Box and other convex contacts use Trimesh octree candidate triangles and cached, outward-wound 0.02-unit triangular prisms through Narrowphase dispatch keys 260 and 272. This also enables convex trigger-volume overlap.",
+    "checkpoint": "Trimesh vertices, indices, normals, edges, scale and bounded octree state are included in source authority. Fresh-world restoration cooks the source mesh again. Tests cover sphere and box contacts, checkpoint restoration, octree tamper rejection, inline/asset lookup and affine vertices."
+  },
+  "verification": [
+    {
+      "command": "npm test",
+      "result": "PASS 559/559; 0 failed, 0 skipped.",
+      "duration_ms": 10311.818,
+      "log": "node-full.log"
+    },
+    {
+      "command": "node --test tests/physics.test.cjs tests/physics-lifecycle.test.cjs tests/runtime_behavior_format.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "PASS 66/66; includes box/mesh contact and trigger overlap.",
+      "duration_ms": 778.21,
+      "log": "node-targeted.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'Test(StaticMeshColliderRequiresModelAndCatalogsOnlyForCollider|CapsuleColliderAndTriggerDimensions)$' -count=1",
+      "result": "PASS; static mesh model/static checks and catalog exposure.",
+      "log": "go-focused.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && git diff --check",
+      "result": "PASS",
+      "log": "syntax-diff-check.log"
+    },
+    {
+      "command": "Python root source assertion",
+      "result": "PASS; root source exists and build/workspaces/game-ui is absent.",
+      "log": "root-layout-check.log"
+    }
+  ],
+  "platform_limits": {
+    "environment": "Cloud Linux x86_64; Go 1.26.11; Node v24.22.3; npm 11.19.1.",
+    "unavailable": "xcrun, clang++, and x86_64-w64-mingw32-g++ are unavailable.",
+    "not_verified": [
+      "macOS AppKit/Xcode build and GUI interaction",
+      "Windows native GUI build and interaction",
+      "Metal/OpenGL/Direct3D GPU behavior",
+      "Mac/Windows packaged player and supported-device acceptance",
+      "mesh-to-mesh overlap/contact"
+    ],
+    "constraints": "No user Mac files or development copy were used. No GitHub Actions run or Docker container was used. Local results are not GitHub status checks. Mesh is not allowed on dynamic/kinematic bodies, legacy actor body, or triggers."
+  },
+  "recordkeeping": {
+    "source_sha256_file": "source-sha256.txt",
+    "logs": [
+      {
+        "path": "node-full.log",
+        "bytes": 62885,
+        "sha256": "e5c662f494e80cada9d9a2345fc5d11f605235fe67f0f376938e3bdadea529dd"
+      },
+      {
+        "path": "node-targeted.log",
+        "bytes": 7300,
+        "sha256": "548fc93d41f53c57d3ab376dbba3e620d4d3b48861e5dfbf31bc5d61bc99d8f1"
+      },
+      {
+        "path": "go-focused.log",
+        "bytes": 51,
+        "sha256": "6047694cc5d644043361696d67918321bb36a01843f4012e7734d18b32aa93d6"
+      },
+      {
+        "path": "go-vet.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "syntax-diff-check.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "platform-toolchains.log",
+        "bytes": 215,
+        "sha256": "4ef75e94a1541f9c6738e69c59d8175d8727a0034135965d30ce216c977fe65a"
+      },
+      {
+        "path": "root-layout-check.log",
+        "bytes": 61,
+        "sha256": "c72dbfe408f0ee474fae5ce0c3087d4809d79d4225ffdfc2fd6068955818a1fc"
+      }
+    ]
+  }
+}

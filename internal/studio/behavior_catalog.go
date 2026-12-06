@@ -26,7 +26,7 @@ func componentCatalog() fields {
 		}
 		return fields{"id": id, "label": label, "fields": f}
 	}
-	shape := func(extended bool) fields {
+	shape := func(extended, staticMesh bool) fields {
 		options := choice("box", "상자", "sphere", "구")
 		if extended {
 			options = append(options, choice("model", "가져온 모델")...)
@@ -37,6 +37,9 @@ func componentCatalog() fields {
 			}
 		} else {
 			options = append(options, choice("capsule", "캡슐")...)
+		}
+		if staticMesh {
+			options = append(options, choice("mesh", "정적 메시")...)
 		}
 		return field("shape", "모양", "enum", "box", fields{"options": options})
 	}
@@ -72,9 +75,9 @@ func componentCatalog() fields {
 		"modePresets":   builtinModePresetCatalog(),
 		"expressions":   expressionCatalog(),
 		"components": []fields{
-			item("render", "표시", shape(true)),
-			item("collider", "충돌체", field("kind", "동작", "enum", "static", fields{"options": choice("static", "정적", "dynamic", "동적", "kinematic", "키네마틱")}), shape(false), field("mass", "질량", "number", 1, fields{"min": .1, "max": 100}), field("friction", "마찰", "number", .5, fields{"min": 0, "max": 1}), field("bounce", "반발", "number", 0, fields{"min": 0, "max": 1}), size(Vector3{1, 1, 1}), offset(Vector3{0, .5, 0}), field("collisionGroup", "충돌 그룹 비트 마스크", "number", 1, fields{"min": -2147483648, "max": 2147483647, "integer": true}), field("collisionMask", "접촉 허용 그룹 비트 마스크", "number", -1, fields{"min": -2147483648, "max": 2147483647, "integer": true})),
-			item("trigger", "감지 영역", shape(false), size(Vector3{2, 2, 2}), offset(Vector3{0, 1, 0})),
+			item("render", "표시", shape(true, false)),
+			item("collider", "충돌체", field("kind", "동작", "enum", "static", fields{"options": choice("static", "정적", "dynamic", "동적", "kinematic", "키네마틱")}), shape(false, true), field("mass", "질량", "number", 1, fields{"min": .1, "max": 100}), field("friction", "마찰", "number", .5, fields{"min": 0, "max": 1}), field("bounce", "반발", "number", 0, fields{"min": 0, "max": 1}), size(Vector3{1, 1, 1}), offset(Vector3{0, .5, 0}), field("collisionGroup", "충돌 그룹 비트 마스크", "number", 1, fields{"min": -2147483648, "max": 2147483647, "integer": true}), field("collisionMask", "접촉 허용 그룹 비트 마스크", "number", -1, fields{"min": -2147483648, "max": 2147483647, "integer": true})),
+			item("trigger", "감지 영역", shape(false, false), size(Vector3{2, 2, 2}), offset(Vector3{0, 1, 0})),
 			item("controller", "플레이어 조작", field("speed", "이동 속도", "number", 4, fields{"min": 1, "max": 15}), field("jump", "점프 속도", "number", 7.35, fields{"min": 0, "max": 20})),
 			item("gameplay", "게임 역할", field("role", "역할", "enum", "collectible", fields{"options": choice("collectible", "수집 대상", "hazard", "위험 요소", "exit", "출구")})),
 		},
