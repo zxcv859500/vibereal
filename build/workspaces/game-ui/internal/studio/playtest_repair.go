@@ -346,9 +346,11 @@ func (a *studio) playtestRepairRoute(w http.ResponseWriter, r *http.Request) {
 	settings.AgentMode = false
 	ctx, cancel := context.WithTimeout(r.Context(), 120*time.Second)
 	defer cancel()
+	ctx, usageTracker := withAIUsage(ctx, settings)
 	proposal, err := a.ai.planSingle(ctx, settings, key, PlanRequest{Prompt: playtestRepairPrompt(report), Scene: view, Project: &project, ProjectFunctions: cloneFunctions(project.ProjectFunctions)})
+	proposal.Usage = usageTracker.snapshot()
 	if err != nil {
-		failure(w, http.StatusUnprocessableEntity, err)
+		failureWithUsage(w, http.StatusUnprocessableEntity, err, proposal.Usage)
 		return
 	}
 	result, err := a.runPlaytestRepair(ctx, project, report, proposal)

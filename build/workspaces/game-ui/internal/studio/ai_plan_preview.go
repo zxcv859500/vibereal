@@ -58,9 +58,13 @@ func (d *desktop) stagePlanPreview(result taskResult) error {
 	if summary == "" {
 		summary = "AI가 제안한 변경 내용을 검토하세요."
 	}
+	displaySummary := summary
+	if usage := aiUsageSummaryText(result.usage); usage != "" {
+		displaySummary += "\n\n" + usage
+	}
 	token := rand.Text()
 	d.pendingPlan = &desktopPlanPreview{Token: token, BaseProjectRevision: d.projectRevision, Project: project, Prompt: result.prompt, Summary: summary}
-	d.send(fields{"type": "planPreview", "planToken": token, "baseProjectRevision": d.projectRevision, "summary": summary, "changes": changes})
+	d.send(fields{"type": "planPreview", "planToken": token, "baseProjectRevision": d.projectRevision, "summary": displaySummary, "changes": changes})
 	return nil
 }
 

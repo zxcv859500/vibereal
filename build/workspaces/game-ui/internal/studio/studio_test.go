@@ -287,7 +287,7 @@ func TestResponsesTransport(t *testing.T) {
 		if !strings.Contains(req["input"].(string), "정원 의자") {
 			t.Error("asset label missing from provider context")
 		}
-		reply(w, 200, map[string]any{"output": []any{map[string]any{"content": []any{map[string]any{"type": "output_text", "text": `{"summary":"노을로 바꾸고 의자를 배치했습니다.","theme":"dusk","mode":"race","seconds":30,"upsert":[{"id":"chair","type":"rock","name":"의자","x":0,"y":0,"z":1,"scale":1,"assetId":"bench"}],"removeIds":[]}`}}}}})
+		reply(w, 200, map[string]any{"output": []any{map[string]any{"content": []any{map[string]any{"type": "output_text", "text": `{"summary":"노을로 바꾸고 의자를 배치했습니다.","theme":"dusk","mode":"race","seconds":30,"upsert":[{"id":"chair","type":"rock","name":"의자","x":0,"y":0,"z":1,"scale":1,"assetId":"bench"}],"removeIds":[]}`}}}}, "usage": map[string]any{"input_tokens": 40, "output_tokens": 8, "total_tokens": 48}})
 	}))
 	defer fixture.Close()
 	s := sample()
@@ -296,6 +296,9 @@ func TestResponsesTransport(t *testing.T) {
 	p, err := a.plan(context.Background(), Settings{Provider: "openai", Model: "test-model", Endpoint: fixture.URL}, "fixture", PlanRequest{Prompt: "노을 레이스로 바꿔 줘", Scene: s})
 	if err != nil || p.Scene.Theme != "dusk" || p.Scene.Rules.Mode != "race" {
 		t.Fatal("upstream patch failed", err)
+	}
+	if p.Usage == nil || p.Usage.TokenStatus != "reported" || p.Usage.InputTokens == nil || *p.Usage.InputTokens != 40 || p.Usage.OutputTokens == nil || *p.Usage.OutputTokens != 8 || p.Usage.TotalTokens == nil || *p.Usage.TotalTokens != 48 || p.Usage.CostStatus != "not_reported" {
+		t.Fatalf("response omitted provider usage or invented cost: %+v", p.Usage)
 	}
 	chair := p.Scene.Objects[len(p.Scene.Objects)-1]
 	if chair.AssetID != "bench" || len(s.Assets[0].Model.Indices) != 3 {

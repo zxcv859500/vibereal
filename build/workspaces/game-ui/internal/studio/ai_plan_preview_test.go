@@ -68,13 +68,17 @@ func TestDesktopPlanPreviewStagesAppliesAsOneUndoAndDiscards(t *testing.T) {
 	var previewOutput bytes.Buffer
 	previewWire := newDesktopWriter(&previewOutput)
 	d.wire = previewWire
-	d.finish(taskResult{kind: "plan", version: d.version, raw: raw, message: "테마를 노을로 바꿉니다.", prompt: "노을로 바꿔", preview: true})
+	inputTokens, outputTokens, totalTokens := int64(24), int64(6), int64(30)
+	d.finish(taskResult{kind: "plan", version: d.version, raw: raw, message: "테마를 노을로 바꿉니다.", prompt: "노을로 바꿔", preview: true, usage: &aiUsageSummary{Provider: "openai", Model: "fixture", Calls: 1, ReportedCalls: 1, TokenStatus: "reported", InputTokens: &inputTokens, OutputTokens: &outputTokens, TotalTokens: &totalTokens, CostStatus: "not_reported"}})
 	if err := previewWire.finish(time.Second); err != nil {
 		t.Fatal(err)
 	}
 	var packet map[string]any
 	if err := json.Unmarshal(bytes.TrimSpace(previewOutput.Bytes()), &packet); err != nil || packet["type"] != "planPreview" {
 		t.Fatal("missing staged preview packet", packet, err)
+	}
+	if summary, ok := packet["summary"].(string); !ok || !strings.Contains(summary, "입력 24") || !strings.Contains(summary, "비용은 공급자 응답에 없어 표시하지 않습니다") || strings.Contains(d.pendingPlan.Summary, "입력 24") {
+		t.Fatal("native preview did not show usage separately from conversation summary", packet["summary"], d.pendingPlan.Summary)
 	}
 	if d.pendingPlan == nil || d.projectRevision != originalRevision || !bytes.Equal(d.document, originalDocument) || !bytes.Equal(d.scene, originalScene) || len(d.undo) != 0 {
 		t.Fatal("preview mutated persisted project or undo history")

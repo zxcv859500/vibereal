@@ -51,7 +51,7 @@ func TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate(t *testing.T)
 			if format["name"] != "agent_plan" || !strings.Contains(body["instructions"].(string), "실제 플레이 검사") {
 				t.Fatal("agent did not request a bounded, tool-safe outline")
 			}
-			return projectFunctionAIResponse(t, "openai", aiAgentText(t, aiAgentOutline{Summary: "환경과 속도를 정리합니다.", Steps: []string{"테마를 노을로 바꾸기", "이동 속도를 8로 바꾸기"}})), nil
+			return aiUsageResponse(t, "openai", aiAgentText(t, aiAgentOutline{Summary: "환경과 속도를 정리합니다.", Steps: []string{"테마를 노을로 바꾸기", "이동 속도를 8로 바꾸기"}}), 10, 2), nil
 		}
 		if format["name"] != "scene_edit" {
 			t.Fatal("agent step was not sent to the existing scene-edit tool", format["name"])
@@ -65,12 +65,12 @@ func TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate(t *testing.T)
 			if !strings.Contains(input, `"theme":"grove"`) {
 				t.Fatal("first tool did not use the original staged scene")
 			}
-			return projectFunctionAIResponse(t, "openai", aiAgentEdit("테마를 노을로 변경했습니다.", "dusk", nil)), nil
+			return aiUsageResponse(t, "openai", aiAgentEdit("테마를 노을로 변경했습니다.", "dusk", nil), 10, 2), nil
 		case 3:
 			if !strings.Contains(input, `"theme":"dusk"`) {
 				t.Fatal("second tool did not receive the first validated candidate")
 			}
-			return projectFunctionAIResponse(t, "openai", aiAgentEdit("이동 속도를 변경했습니다.", nil, 8)), nil
+			return aiUsageResponse(t, "openai", aiAgentEdit("이동 속도를 변경했습니다.", nil, 8), 10, 2), nil
 		default:
 			t.Fatalf("unexpected provider call %d", calls)
 			return nil, nil
@@ -85,6 +85,9 @@ func TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate(t *testing.T)
 	}
 	if calls != 3 || plan.Scene.Theme != "dusk" || plan.Scene.Speed != 8 || !strings.Contains(plan.Summary, "2단계 완료") {
 		t.Fatal("agent did not integrate both staged edits", calls, plan.Scene.Theme, plan.Scene.Speed, plan.Summary)
+	}
+	if plan.Usage == nil || plan.Usage.Calls != 3 || plan.Usage.TokenStatus != "reported" || plan.Usage.InputTokens == nil || *plan.Usage.InputTokens != 30 || plan.Usage.OutputTokens == nil || *plan.Usage.OutputTokens != 6 {
+		t.Fatalf("agent did not aggregate the outline and staged tool usage: %+v", plan.Usage)
 	}
 	if err := p.validatePlan(plan); err != nil {
 		t.Fatal("integrated candidate failed final project validation", err)

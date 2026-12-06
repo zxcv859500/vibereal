@@ -87,6 +87,7 @@
     if (!response.ok) {
       const error = new Error(json.error || "프로그램 서버에 연결할 수 없습니다.");
       error.status = response.status;
+      error.usage = json.usage;
       throw error;
     }
     return json;
@@ -493,11 +494,30 @@
       body:JSON.stringify({scene:context,prompt}),
     });
     const report = await response.json().catch(() => ({}));
-    if (!response.ok && !report.id)
-      throw new Error(report.error || "자동 플레이 검사를 실행하지 못했습니다.");
+    if (!response.ok && !report.id) {
+      const error = new Error(report.error || "자동 플레이 검사를 실행하지 못했습니다.");
+      error.usage = report.usage;
+      throw error;
+    }
     if (!report.id || !report.status)
       throw new Error("자동 플레이 결과 형식이 올바르지 않습니다.");
     return report;
+  }
+  function aiUsageText(usage) {
+    if (!usage) return "";
+    const label = [usage.provider, usage.model].filter(Boolean).join(" · ");
+    const lines = [`AI 사용량${label ? ` (${label})` : ""} · ${usage.calls || 0}회 요청`];
+    if (usage.tokenStatus === "reported" || usage.tokenStatus === "partial") {
+      const tokens = [];
+      if (Number.isSafeInteger(usage.inputTokens)) tokens.push(`입력 ${usage.inputTokens}`);
+      if (Number.isSafeInteger(usage.outputTokens)) tokens.push(`출력 ${usage.outputTokens}`);
+      if (Number.isSafeInteger(usage.totalTokens)) tokens.push(`합계 ${usage.totalTokens}`);
+      lines.push(`${usage.tokenStatus === "partial" ? "일부 응답의" : "공급자 보고"} 토큰${tokens.length ? ` · ${tokens.join(" / ")}` : " 수치 없음"}`);
+    } else {
+      lines.push("공급자가 토큰 수를 보고하지 않았습니다.");
+    }
+    if (usage.costStatus === "not_reported") lines.push("비용은 공급자 응답에 없어 표시하지 않습니다.");
+    return lines.join("\n");
   }
   function playtestReportText(report) {
     const labels = {passed:"자동 플레이 검사를 통과했습니다.",failed:"자동 플레이 검사에서 조건을 확인하지 못했습니다.",error:"자동 플레이 중 런타임 오류가 발생했습니다.",cancelled:"자동 플레이 검사가 취소되었습니다."};
@@ -511,6 +531,8 @@
         lines.push(`  출처: ${related.path}${related.name ? ` · ${related.name}` : ""}`);
     }
     if (report.error && !report.diagnostics?.length) lines.push(String(report.error));
+    const usage = aiUsageText(report.usage);
+    if (usage) lines.push(usage);
     return lines.join("\n").slice(0,4000);
   }
   function addPlaytestRepairAction(message, report, context, baseRevision) {
@@ -548,7 +570,9 @@
       addPlaytestRepairAction(waiting,report,context,baseRevision);
     } catch (error) {
       waiting.classList.add("error");
-      waiting.querySelector(".message-body").textContent = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "자동 플레이 검사를 실행할 수 없습니다.");
+      const message = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "자동 플레이 검사를 실행할 수 없습니다.");
+      const usage = aiUsageText(error.usage);
+      waiting.querySelector(".message-body").textContent = usage ? `${message}\n${usage}` : message;
       if (revision === baseRevision && !$("prompt").value) $("prompt").value = prompt;
     } finally {
       pending = false;
@@ -574,24 +598,28 @@
       const candidate = validateCandidate(result.proposal.scene);
       const retest = result.retest?.status === "passed" ? "같은 검사 통과" : "같은 검사에서 아직 조건을 통과하지 못함";
       const summary = `${String(result.proposal.summary || "자동 수정 후보").slice(0,400)} · ${retest}`;
+      const usage = aiUsageText(result.proposal.usage);
+      const withUsage = text => usage ? `${text}\n${usage}` : text;
       const changes = window.VibeAIPlanPreview.diff(context,candidate);
       if (!changes.length) {
-        waiting.querySelector(".message-body").textContent = `${summary}\n장면 변경이 없어 적용할 후보가 없습니다.`;
+        waiting.querySelector(".message-body").textContent = withUsage(`${summary}\n장면 변경이 없어 적용할 후보가 없습니다.`);
         return;
       }
       planController = null;
       updatePromptState();
       const accepted = await reviewPlan(summary,changes);
       if (!accepted) {
-        waiting.querySelector(".message-body").textContent = `${summary}\n후보를 검토했지만 적용하지 않았습니다.`;
+        waiting.querySelector(".message-body").textContent = withUsage(`${summary}\n후보를 검토했지만 적용하지 않았습니다.`);
         return;
       }
       assertPlanIsCurrent(baseRevision);
       apply(candidate,selectedId);
-      waiting.querySelector(".message-body").textContent = `${summary}\n검토 후 장면에 적용했습니다.`;
+      waiting.querySelector(".message-body").textContent = withUsage(`${summary}\n검토 후 장면에 적용했습니다.`);
     } catch (error) {
       waiting.classList.add("error");
-      waiting.querySelector(".message-body").textContent = error.name === "AbortError" ? "수정 검사를 취소했습니다." : (error.message || "수정 후보를 검증할 수 없습니다.");
+      const message = error.name === "AbortError" ? "수정 검사를 취소했습니다." : (error.message || "수정 후보를 검증할 수 없습니다.");
+      const usage = aiUsageText(error.usage);
+      waiting.querySelector(".message-body").textContent = usage ? `${message}\n${usage}` : message;
       if (actions) actions.hidden = false;
     } finally {
       pending = false;
@@ -652,9 +680,11 @@
       if (!result || !result.scene) throw new Error("변경할 장면 데이터를 받지 못했습니다.");
       const candidate = validateCandidate(result.scene);
       const summary = String(result.summary || "변경을 적용했습니다.").slice(0, 500);
+      const usage = aiUsageText(result.usage);
+      const withUsage = text => usage ? `${text}\n${usage}` : text;
       const changes = window.VibeAIPlanPreview.diff(context,candidate);
       if (!changes.length) {
-        waiting.querySelector(".message-body").textContent = "변경할 내용이 없습니다.";
+        waiting.querySelector(".message-body").textContent = withUsage("변경할 내용이 없습니다.");
         conversation.push({role:"user",content:prompt},{role:"assistant",content:"변경할 내용이 없습니다."});
         conversation = conversation.slice(-10);
         return;
@@ -663,19 +693,21 @@
       updatePromptState();
       const accepted = await reviewPlan(summary,changes);
       if (!accepted) {
-        waiting.querySelector(".message-body").textContent = "변경안을 적용하지 않았습니다.";
+        waiting.querySelector(".message-body").textContent = withUsage("변경안을 적용하지 않았습니다.");
         conversation.push({role:"user",content:prompt},{role:"assistant",content:"변경안을 검토했지만 적용하지 않았습니다."});
         conversation = conversation.slice(-10);
         return;
       }
       assertPlanIsCurrent(baseRevision);
       apply(candidate,selection);
-      waiting.querySelector(".message-body").textContent = summary;
+      waiting.querySelector(".message-body").textContent = withUsage(summary);
       conversation.push({role:"user",content:prompt},{role:"assistant",content:summary});
       conversation = conversation.slice(-10);
     } catch (error) {
       waiting.classList.add("error");
-      waiting.querySelector(".message-body").textContent = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "요청을 적용할 수 없습니다.");
+      const message = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "요청을 적용할 수 없습니다.");
+      const usage = aiUsageText(error.usage);
+      waiting.querySelector(".message-body").textContent = usage ? `${message}\n${usage}` : message;
       if (revision === baseRevision && !$("prompt").value) $("prompt").value = prompt;
     } finally {
       pending = false;

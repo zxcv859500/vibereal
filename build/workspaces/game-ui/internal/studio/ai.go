@@ -52,6 +52,7 @@ type Plan struct {
 	ProjectFunctions *[]LogicFunction `json:"projectFunctions,omitempty"`
 	Scene            Scene            `json:"scene"`
 	Summary          string           `json:"summary"`
+	Usage            *aiUsageSummary  `json:"usage,omitempty"`
 }
 
 type invalidAIPlanError struct{ err error }
@@ -401,9 +402,14 @@ func (a *remoteAI) call(ctx context.Context, method, endpoint, key string, paylo
 		hint := map[int]string{401: "API 키를 확인하세요.", 403: "키의 프로젝트 권한을 확인하세요.", 404: "모델 ID와 설치 상태를 확인하세요.", 429: "API 사용 한도와 결제 상태를 확인한 후 다시 시도하세요.", 400: "이 모델이 구조화 출력을 지원하는지 확인하세요."}[resp.StatusCode]
 		return fmt.Errorf("AI 서버가 요청을 처리하지 못했습니다 (HTTP %d). %s", resp.StatusCode, hint)
 	}
-	if err = json.NewDecoder(io.LimitReader(resp.Body, 3<<20)).Decode(out); err != nil {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, (3<<20)+1))
+	if err != nil || len(raw) > 3<<20 {
 		return errors.New("AI 서버의 응답 형식을 읽지 못했습니다.")
 	}
+	if err = json.Unmarshal(raw, out); err != nil {
+		return errors.New("AI 서버의 응답 형식을 읽지 못했습니다.")
+	}
+	aiUsageFromContext(ctx).record(raw)
 	return nil
 }
 func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
@@ -423,10 +429,16 @@ func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 	return nil
 }
 func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
+	ctx, usage := withAIUsage(ctx, s)
+	var plan Plan
+	var err error
 	if s.AgentMode {
-		return a.agentPlan(ctx, s, key, r)
+		plan, err = a.agentPlan(ctx, s, key, r)
+	} else {
+		plan, err = a.planSingle(ctx, s, key, r)
 	}
-	return a.planSingle(ctx, s, key, r)
+	plan.Usage = usage.snapshot()
+	return plan, err
 }
 
 func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {

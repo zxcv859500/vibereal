@@ -57,6 +57,13 @@ func reply(w http.ResponseWriter, status int, v any) {
 func failure(w http.ResponseWriter, status int, err error) {
 	reply(w, status, map[string]string{"error": err.Error()})
 }
+func failureWithUsage(w http.ResponseWriter, status int, err error, usage *aiUsageSummary) {
+	response := map[string]any{"error": err.Error()}
+	if usage != nil {
+		response["usage"] = usage
+	}
+	reply(w, status, response)
+}
 func readBody(w http.ResponseWriter, r *http.Request, to any) bool {
 	return readSizedBody(w, r, to, maxProjectFileBytes)
 }
@@ -126,7 +133,7 @@ func (a *studio) routes() http.Handler {
 		}
 		plan, err := a.ai.plan(r.Context(), s, key, req)
 		if err != nil {
-			failure(w, 422, err)
+			failureWithUsage(w, 422, err, plan.Usage)
 			return
 		}
 		reply(w, 200, plan)

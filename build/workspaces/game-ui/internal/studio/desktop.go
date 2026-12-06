@@ -103,6 +103,7 @@ type taskResult struct {
 	captureBoundary      *enginewire.CaptureBoundary
 	projectFunctions     *[]LogicFunction
 	gameUIEdits          *GameUIEditPatch
+	usage                *aiUsageSummary
 	name                 string
 	preview              bool
 	portal               *Portal
@@ -627,7 +628,13 @@ func (d *desktop) finish(r taskResult) {
 		}
 		d.cancelEdit = nil
 		if r.err != nil {
-			d.notice(r.err.Error())
+			message := r.err.Error()
+			if r.kind == "plan" {
+				if usage := aiUsageSummaryText(r.usage); usage != "" {
+					message += "\n" + usage
+				}
+			}
+			d.notice(message)
 			return
 		}
 		if d.run != "" || d.wantPlay {

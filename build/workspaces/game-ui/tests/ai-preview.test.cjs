@@ -99,7 +99,7 @@ test('editor loads the preview before use and rechecks revision and storage conf
   assert.match(html, /src="\/ai_preview\.js"><\/script><script src="\/editor\.js"/);
   assert.match(editor, /assertPlanIsCurrent\(baseRevision\);[\s\S]*?await reviewPlan\(summary,changes\);[\s\S]*?assertPlanIsCurrent\(baseRevision\);[\s\S]*?apply\(candidate,selection\);/);
   assert.match(editor, /\$\("ai-preview-summary"\)\.textContent = summary/);
-  assert.match(editor, /waiting\.querySelector\("\.message-body"\)\.textContent = summary/);
+  assert.match(editor, /waiting\.querySelector\("\.message-body"\)\.textContent = withUsage\(summary\)/);
   assert.match(editor, /list\.append\(row\)/);
   assert.match(editor, /el\("dd", change\.before/);
 });
@@ -120,6 +120,20 @@ test('provider selection restores its saved model and endpoint profile', () => {
   assert.match(editor, /const profile = settings\.profiles\?\.\[provider\]/);
   assert.match(editor, /profile\?\.model \|\| defaultModel\[provider\]/);
   assert.match(editor, /profile\?\.endpoint \|\| defaultEndpoint\[provider\]/);
+});
+
+test('editor surfaces provider reported tokens and clearly labels unavailable costs', () => {
+  const editor = web('editor.js');
+  assert.match(editor, /function aiUsageText\(usage\)/);
+  assert.match(editor, /usage\.inputTokens/);
+  assert.match(editor, /usage\.outputTokens/);
+  assert.match(editor, /공급자가 토큰 수를 보고하지 않았습니다/);
+  assert.match(editor, /비용은 공급자 응답에 없어 표시하지 않습니다/);
+  assert.match(editor, /aiUsageText\(report\.usage\)/);
+  assert.match(editor, /aiUsageText\(result\.proposal\.usage\)/);
+  assert.match(editor, /aiUsageText\(result\.usage\)/);
+  assert.match(editor, /error\.usage = json\.usage/);
+  assert.match(editor, /aiUsageText\(error\.usage\)/);
 });
 
 test('native clients use the staged preview protocol and explicit confirmation packets', () => {

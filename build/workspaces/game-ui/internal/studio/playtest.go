@@ -165,6 +165,7 @@ type playtestReport struct {
 	Plan         *playtestPlan        `json:"plan,omitempty"`
 	Steps        []playtestStepResult `json:"steps"`
 	Diagnostics  []playtestDiagnostic `json:"diagnostics"`
+	Usage        *aiUsageSummary      `json:"usage,omitempty"`
 	Error        string               `json:"error,omitempty"`
 }
 
@@ -883,6 +884,7 @@ func (a *studio) playtestRunRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	plan := request.Plan
+	var usage *aiUsageSummary
 	if plan == nil {
 		settings, key, settingsErr := a.settings.forRequest()
 		if settingsErr != nil {
@@ -891,20 +893,23 @@ func (a *studio) playtestRunRoute(w http.ResponseWriter, r *http.Request) {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 		defer cancel()
+		ctx, usageTracker := withAIUsage(ctx, settings)
 		generated, generateErr := a.ai.playtestPlan(ctx, settings, key, request.Prompt, project, levelID)
 		if generateErr != nil {
-			failure(w, 422, generateErr)
+			failureWithUsage(w, 422, generateErr, usageTracker.snapshot())
 			return
 		}
+		usage = usageTracker.snapshot()
 		plan = &generated
 	}
 	if err := validatePlaytestPlan(*plan, project, levelID); err != nil {
-		failure(w, 422, err)
+		failureWithUsage(w, 422, err, usage)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 75*time.Second)
 	defer cancel()
 	report, runErr := a.runPlaytest(ctx, project, levelID, *plan)
+	report.Usage = usage
 	if runErr != nil && report.ID == "" {
 		failure(w, 422, runErr)
 		return

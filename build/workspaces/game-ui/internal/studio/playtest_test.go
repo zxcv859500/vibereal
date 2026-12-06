@@ -124,6 +124,67 @@ func TestPlaytestRunsIsolatedHeadlessChildAndSavesReport(t *testing.T) {
 	}
 }
 
+func TestPlaytestRunRouteReportsProviderTokenUsage(t *testing.T) {
+	project, plan := playtestFixture()
+	planJSON, err := json.Marshal(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &studio{
+		hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir(),
+		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
+		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(*http.Request) (*http.Response, error) {
+			return aiUsageResponse(t, "openai", string(planJSON), 23, 8), nil
+		})}},
+	}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	requestBody, err := json.Marshal(playtestRequest{Project: &project, Prompt: "게임 시작 조건을 확인해 줘"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/playtest/run", bytes.NewReader(requestBody))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.playtestRunRoute(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("playtest route failed: %d %s", response.Code, response.Body.String())
+	}
+	var report playtestReport
+	if err := json.Unmarshal(response.Body.Bytes(), &report); err != nil || report.Status != "passed" || report.Usage == nil || report.Usage.Provider != "openai" || report.Usage.TokenStatus != "reported" || report.Usage.InputTokens == nil || *report.Usage.InputTokens != 23 || report.Usage.OutputTokens == nil || *report.Usage.OutputTokens != 8 {
+		t.Fatalf("playtest response omitted provider usage: report=%+v err=%v", report, err)
+	}
+	loaded, err := app.loadPlaytestReport(report.ID)
+	if err != nil || loaded.Usage == nil || loaded.Usage.TotalTokens == nil || *loaded.Usage.TotalTokens != 31 {
+		t.Fatalf("saved playtest report omitted provider usage: report=%+v err=%v", loaded.Usage, err)
+	}
+}
+
+func TestPlaytestRunRouteReturnsUsageWhenGeneratedPlanIsRejected(t *testing.T) {
+	project, _ := playtestFixture()
+	app := &studio{
+		dir:      t.TempDir(),
+		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
+		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(*http.Request) (*http.Response, error) {
+			return aiUsageResponse(t, "openai", `{"summary":"invalid playtest plan"}`, 16, 3), nil
+		})}},
+	}
+	requestBody, err := json.Marshal(playtestRequest{Project: &project, Prompt: "게임 시작 조건을 확인해 줘"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/playtest/run", bytes.NewReader(requestBody))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.playtestRunRoute(response, request)
+	var result struct {
+		Error string          `json:"error"`
+		Usage *aiUsageSummary `json:"usage"`
+	}
+	if response.Code != http.StatusUnprocessableEntity || json.Unmarshal(response.Body.Bytes(), &result) != nil || result.Error == "" || result.Usage == nil || result.Usage.TokenStatus != "reported" || result.Usage.InputTokens == nil || *result.Usage.InputTokens != 16 || result.Usage.OutputTokens == nil || *result.Usage.OutputTokens != 3 {
+		t.Fatalf("rejected generated plan lost its token usage: status=%d result=%+v body=%s", response.Code, result, response.Body.String())
+	}
+}
+
 func TestPlaytestRepairExplainsFailureAndRetestsSamePlan(t *testing.T) {
 	project, plan := playtestFixture()
 	project.Levels[0].Scene.Logic.Rules[1].Actions[0].Value = json.RawMessage(`false`)
@@ -204,7 +265,7 @@ func TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate(t *testing.T) {
 			if !strings.Contains(body.Messages[1].Content, "level:ready") || !strings.Contains(body.Messages[1].Content, "/rules/mark-ready/actions/0") {
 				t.Fatal("repair prompt omitted failed value and authored source location", body.Messages[1].Content)
 			}
-			return projectFunctionAIResponse(t, "ollama", modelPatch), nil
+			return aiUsageResponse(t, "ollama", modelPatch, 31, 7), nil
 		})}},
 	}
 	t.Cleanup(func() { app.hostEngine.Close() })
@@ -222,6 +283,9 @@ func TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate(t *testing.T) {
 	var result playtestRepairResult
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil || result.Status != "verified" || result.Retest.Status != "passed" || result.SourceReportID != failed.ID {
 		t.Fatalf("repair endpoint did not return a verified, reviewable candidate: %+v err=%v", result, err)
+	}
+	if result.Proposal.Usage == nil || result.Proposal.Usage.Provider != "ollama" || result.Proposal.Usage.TokenStatus != "reported" || result.Proposal.Usage.InputTokens == nil || *result.Proposal.Usage.InputTokens != 31 || result.Proposal.Usage.OutputTokens == nil || *result.Proposal.Usage.OutputTokens != 7 {
+		t.Fatalf("repair result omitted local provider usage: %+v", result.Proposal.Usage)
 	}
 	if string(project.Levels[0].Scene.Logic.Rules[1].Actions[0].Value) != "false" {
 		t.Fatal("repair endpoint modified the source project")
