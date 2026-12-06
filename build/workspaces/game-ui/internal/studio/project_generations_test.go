@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -22,13 +24,203 @@ func projectGenerationScene(t *testing.T, name string) []byte {
 }
 
 func TestProjectGenerationCommandsAreAvailableBeforeProjectLoad(t *testing.T) {
-	for _, kind := range []string{"projectGenerationsList", "projectGenerationRestore"} {
+	for _, kind := range []string{"projectGenerationsList", "projectGenerationRestore", "projectGenerationDelete"} {
 		if desktopInputRequiresProject(kind) {
 			t.Errorf("%s is blocked before the current project loads", kind)
 		}
 	}
 	if !desktopInputRequiresProject("projectRename") {
 		t.Fatal("project edits must still require a loaded project")
+	}
+	if !desktopInputRequiresProject("projectGenerationCreate") {
+		t.Fatal("named checkpoints must require a loaded project")
+	}
+}
+
+func TestProjectCheckpointCreateListRestoreAndDelete(t *testing.T) {
+	dir := t.TempDir()
+	start := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
+	document := projectGenerationScene(t, "checkpoint source")
+	retentionDir := t.TempDir()
+	if _, err := createProjectCheckpoint(retentionDir, document, "고정 지점", start); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < maxProjectGenerations+2; i++ {
+		if err := archiveProjectGeneration(retentionDir, projectGenerationScene(t, fmt.Sprintf("자동 %d", i)), start.Add(time.Duration(i)*projectGenerationInterval), true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	retained, err := listProjectGenerations(retentionDir)
+	if err != nil || len(retained) != maxProjectGenerations+1 {
+		t.Fatalf("automatic rotation removed or over-retained named checkpoints: entries=%+v err=%v", retained, err)
+	}
+	var retainedCheckpoint bool
+	for _, entry := range retained {
+		if entry.Kind == "checkpoint" && entry.Label == "고정 지점" {
+			retainedCheckpoint = true
+		}
+	}
+	if !retainedCheckpoint {
+		t.Fatal("named checkpoint did not survive automatic generation rotation")
+	}
+	created, err := createProjectCheckpoint(dir, document, "  첫 배포 전  ", start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created.Kind != "checkpoint" || created.Label != "첫 배포 전" || created.Name != "checkpoint source" {
+		t.Fatalf("checkpoint metadata mismatch: %+v", created)
+	}
+	entries, err := listProjectGenerations(dir)
+	if err != nil || len(entries) != 1 || entries[0].Kind != "checkpoint" || entries[0].Label != created.Label {
+		t.Fatalf("named checkpoint missing from recovery list: entries=%+v err=%v", entries, err)
+	}
+	automaticPath, err := projectGenerationPath(dir, created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(automaticPath); !os.IsNotExist(err) {
+		t.Fatalf("manual checkpoint was stored in the automatic rotation: err=%v", err)
+	}
+	checkpoint, err := readProjectRecoveryPoint(dir, created.Kind, created.ID)
+	if err != nil || !bytes.Equal(checkpoint, document) {
+		t.Fatalf("named checkpoint failed integrity-checked read: err=%v", err)
+	}
+
+	// Re-saving byte-identical project state renames the same content-addressed
+	// checkpoint instead of consuming a second retention slot.
+	renamed, err := createProjectCheckpoint(dir, document, "이름 변경", start.Add(time.Minute))
+	if err != nil || renamed.ID != created.ID || renamed.Label != "이름 변경" {
+		t.Fatalf("same-content checkpoint did not update its label: %+v err=%v", renamed, err)
+	}
+	if _, err := normalizeProjectCheckpointName("줄\n바꿈"); err == nil {
+		t.Fatal("control character in checkpoint name was accepted")
+	}
+	if _, err := normalizeProjectCheckpointName(strings.Repeat("가", maxProjectCheckpointName+1)); err == nil {
+		t.Fatal("overlong checkpoint name was accepted")
+	}
+
+	for i := 0; i < maxProjectCheckpoints-1; i++ {
+		if _, err := createProjectCheckpoint(dir, projectGenerationScene(t, fmt.Sprintf("checkpoint %d", i)), fmt.Sprintf("지점 %d", i), start.Add(time.Duration(i+2)*time.Minute)); err != nil {
+			t.Fatalf("create checkpoint %d: %v", i, err)
+		}
+	}
+	if _, err := createProjectCheckpoint(dir, projectGenerationScene(t, "over limit"), "한도 초과", start.Add(time.Hour)); err == nil {
+		t.Fatal("checkpoint count limit was not enforced")
+	}
+	entries, err = listProjectGenerations(dir)
+	if err != nil || len(entries) != maxProjectCheckpoints {
+		t.Fatalf("named checkpoint count mismatch: entries=%d err=%v", len(entries), err)
+	}
+	if err := deleteProjectCheckpoint(dir, created.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readProjectCheckpoint(dir, created.ID); err == nil {
+		t.Fatal("deleted checkpoint remained readable")
+	}
+	entries, err = listProjectGenerations(dir)
+	if err != nil || len(entries) != maxProjectCheckpoints-1 {
+		t.Fatalf("checkpoint delete did not update the list: entries=%d err=%v", len(entries), err)
+	}
+	if err := deleteProjectCheckpoint(dir, "../project.json"); err == nil {
+		t.Fatal("checkpoint delete accepted path traversal")
+	}
+	byteBudgetDir := t.TempDir()
+	first, second, third := projectGenerationScene(t, "byte A"), projectGenerationScene(t, "byte B"), projectGenerationScene(t, "byte C")
+	budget := int64(len(first) + len(second))
+	if _, err := createProjectCheckpointWithLimits(byteBudgetDir, first, "byte A", start, 10, budget); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := createProjectCheckpointWithLimits(byteBudgetDir, second, "byte B", start.Add(time.Minute), 10, budget); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := createProjectCheckpointWithLimits(byteBudgetDir, third, "byte C", start.Add(2*time.Minute), 10, budget); err == nil {
+		t.Fatal("checkpoint total byte limit was not enforced")
+	}
+}
+
+func TestProjectCheckpointCommandsUseCorrelatedPackets(t *testing.T) {
+	d := projectFunctionDesktop(t, sharedFunctionProject(t))
+	var output bytes.Buffer
+	d.wire = newDesktopWriter(&output)
+	if err := d.handle(desktopInput{Type: "projectGenerationCreate", GenerationName: "변경 전", GenerationRequestID: "checkpoint_save_1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var packet struct {
+		Type        string                  `json:"type"`
+		Items       []projectGenerationInfo `json:"generations"`
+		RequestID   string                  `json:"projectGenerationRequestId"`
+		Unavailable bool                    `json:"currentProjectUnavailable"`
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(output.Bytes()), &packet); err != nil || packet.Type != "projectGenerations" || packet.RequestID != "checkpoint_save_1" || packet.Unavailable || len(packet.Items) != 1 || packet.Items[0].Kind != "checkpoint" {
+		t.Fatalf("create response missing correlated checkpoint: packet=%+v err=%v", packet, err)
+	}
+	checkpointID := packet.Items[0].ID
+	originalName := d.project.Name
+	changed := d.project.editable()
+	changed.Name = "checkpoint 후 변경"
+	var changeOutput bytes.Buffer
+	d.wire = newDesktopWriter(&changeOutput)
+	if err := d.commit(changed, "현재 프로젝트 변경", "projectRename"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	d.wire = newDesktopWriter(&output)
+	if err := d.handle(desktopInput{Type: "projectGenerationRestore", GenerationID: checkpointID, GenerationKind: "checkpoint", GenerationRequestID: "checkpoint_restore_1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if d.project.Name != originalName {
+		t.Fatalf("named checkpoint restored %q, want %q", d.project.Name, originalName)
+	}
+	var restoreAcknowledged bool
+	for _, raw := range bytes.Split(bytes.TrimSpace(output.Bytes()), []byte{'\n'}) {
+		var state struct {
+			Type      string `json:"type"`
+			RequestID string `json:"projectGenerationRestoreRequestId"`
+		}
+		if err := json.Unmarshal(raw, &state); err == nil && state.Type == "state" && state.RequestID == "checkpoint_restore_1" {
+			restoreAcknowledged = true
+		}
+	}
+	if !restoreAcknowledged {
+		t.Fatal("named checkpoint restore did not return its matching request ID")
+	}
+
+	var deleteOutput bytes.Buffer
+	d.wire = newDesktopWriter(&deleteOutput)
+	if err := d.handle(desktopInput{Type: "projectGenerationDelete", GenerationID: checkpointID, GenerationKind: "checkpoint", GenerationRequestID: "checkpoint_delete_1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var afterDelete struct {
+		RequestID string                  `json:"projectGenerationRequestId"`
+		Items     []projectGenerationInfo `json:"generations"`
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(deleteOutput.Bytes()), &afterDelete); err != nil || afterDelete.RequestID != "checkpoint_delete_1" || len(afterDelete.Items) != 2 {
+		t.Fatalf("delete response missing correlation or expected auto generations: response=%+v err=%v", afterDelete, err)
+	}
+
+	var failedOutput bytes.Buffer
+	d.wire = newDesktopWriter(&failedOutput)
+	d.commandNotice([]byte(`{"type":"projectGenerationDelete","generationRequestId":"checkpoint_delete_1"}`), "복구 지점 오류")
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var notice struct {
+		Type      string `json:"type"`
+		RequestID string `json:"projectGenerationRequestId"`
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(failedOutput.Bytes()), &notice); err != nil || notice.Type != "notice" || notice.RequestID != "checkpoint_delete_1" {
+		t.Fatalf("checkpoint error notice lost request correlation: packet=%+v err=%v", notice, err)
 	}
 }
 

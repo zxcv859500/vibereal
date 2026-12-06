@@ -24,6 +24,8 @@ type desktopInput struct {
 	Backend, Path, Selection, Prompt, Template, Kind string
 	AssetID                                          string `json:"assetId"`
 	GenerationID                                     string `json:"generationId"`
+	GenerationKind                                   string `json:"generationKind"`
+	GenerationName                                   string `json:"generationName"`
 	GenerationRequestID                              string `json:"generationRequestId"`
 	Target                                           string `json:"target"`
 	LevelID                                          string `json:"levelId"`
@@ -397,7 +399,7 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 
 func desktopInputRequiresProject(kind string) bool {
 	switch kind {
-	case "ready", "help", "licenses", "projectGenerationsList", "projectGenerationRestore":
+	case "ready", "help", "licenses", "projectGenerationsList", "projectGenerationRestore", "projectGenerationDelete":
 		return false
 	default:
 		return true
@@ -696,11 +698,46 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": len(d.scene) == 0})
 		return nil
+	case "projectGenerationCreate":
+		if d.run != "" || d.wantPlay || d.savegameSlotBusy {
+			return errors.New("현재 실행이나 저장 작업을 마친 뒤 복구 지점을 저장하세요.")
+		}
+		if !enginewire.ValidID(op.GenerationRequestID) {
+			return errors.New("복구 지점 요청 번호를 확인하세요.")
+		}
+		if len(d.document) == 0 {
+			return errors.New("복구할 프로젝트가 준비되지 않았습니다.")
+		}
+		if _, err := createProjectCheckpoint(d.app.dir, d.document, op.GenerationName, time.Now().UTC()); err != nil {
+			return err
+		}
+		generations, err := listProjectGenerations(d.app.dir)
+		if err != nil {
+			return err
+		}
+		d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": false, "projectGenerationRequestId": op.GenerationRequestID})
+		return nil
+	case "projectGenerationDelete":
+		if !enginewire.ValidID(op.GenerationRequestID) {
+			return errors.New("복구 지점 요청 번호를 확인하세요.")
+		}
+		if op.GenerationKind != "checkpoint" {
+			return errors.New("자동 저장 세대는 삭제할 수 없습니다.")
+		}
+		if err := deleteProjectCheckpoint(d.app.dir, op.GenerationID); err != nil {
+			return err
+		}
+		generations, err := listProjectGenerations(d.app.dir)
+		if err != nil {
+			return err
+		}
+		d.send(fields{"type": "projectGenerations", "generations": generations, "currentProjectUnavailable": len(d.scene) == 0, "projectGenerationRequestId": op.GenerationRequestID})
+		return nil
 	case "projectGenerationRestore":
 		if d.run != "" || d.wantPlay || d.savegameSlotBusy {
 			return errors.New("현재 실행이나 저장 작업을 마친 뒤 자동 저장 세대를 복구하세요.")
 		}
-		return d.restoreProjectGeneration(op.GenerationID, op.GenerationRequestID)
+		return d.restoreProjectGeneration(op.GenerationID, op.GenerationRequestID, op.GenerationKind)
 	case "stop":
 		requestID := ""
 		if d.savegameSlotBusy && d.savegameSlotType == "savegameSlotLoad" {

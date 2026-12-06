@@ -177,7 +177,7 @@ static NSString *choiceTitle(NSString *key) {
             @[ @"게임 배포 설정…", @"showReleaseSettings:", @"" ],
             @[ @"세이브게임 설정…", @"showSaveSettings:", @"" ],
             @[ @"세이브 슬롯…", @"showSavegameSlots:", @"" ],
-            @[ @"프로젝트 자동 복구…", @"showProjectGenerations:", @"" ],
+            @[ @"프로젝트 복구 지점…", @"showProjectGenerations:", @"" ],
             @[ @"네이티브 게임 내보내기…", @"exportNative:", @"e" ],
             @[ @"웹 게임 HTML 내보내기…", @"exportGame:", @"" ],
             @[ @"프로젝트 에셋 가져오기…", @"importAsset:", @"" ], @[ @"게임 UI…", @"showGameUI:", @"" ],
@@ -257,7 +257,7 @@ static NSString *choiceTitle(NSString *key) {
     if(item.action==@selector(showSavegameSlots:))return _savegameSlotsEditor || (!_window.attachedSheet && [_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue]);
     if(item.action==@selector(showProjectGenerations:)){
         NSArray *candidates=[_projectGenerationsState[@"generations"] isKindOfClass:NSArray.class] ? _projectGenerationsState[@"generations"] : _projectGenerationsState[@"projectGenerations"];
-        return !_playing && (_projectGenerationsEditor || (!_window.attachedSheet && candidates.count > 0));
+        return !_playing && (_projectGenerationsEditor || (!_window.attachedSheet && (_projectGenerationsState[@"projectRevision"] != nil || candidates.count > 0)));
     }
     if(item.action==@selector(showGameUI:))return !_playing && !_window.attachedSheet && _gameUIState[@"projectRevision"]!=nil;
     if(item.action==@selector(showComponentTypes:))return !_playing && !_window.attachedSheet && _projectRevision.length>0;

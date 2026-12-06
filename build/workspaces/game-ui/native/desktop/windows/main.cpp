@@ -1484,7 +1484,7 @@ void makeMenu() {
     menuItem(file, releaseui::Open, L"게임 배포 설정…");
     menuItem(file, saveui::Open, L"세이브게임 설정…");
     menuItem(file, slotui::Open, L"세이브 슬롯…");
-    menuItem(file, generationui::Open, L"프로젝트 자동 복구…");
+    menuItem(file, generationui::Open, L"프로젝트 복구 지점…");
     auto nativeExport = CreatePopupMenu();
     menuItem(nativeExport, ExportMac, L"macOS Universal 앱 (.zip)…");
     menuItem(nativeExport, ExportWin64, L"Windows x64 게임 (.exe)…");

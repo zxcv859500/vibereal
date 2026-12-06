@@ -7,28 +7,31 @@
 namespace generationui { namespace {
 using namespace behaviorui::forms;
 constexpr wchar_t ClassName[] = L"Vibereal.ProjectGenerations";
-enum Control { Rows = 1, Refresh = 2, Restore = 3, Close = 4, Feedback = 5 };
+enum Control { Rows = 1, Refresh = 2, Restore = 3, Close = 4, Feedback = 5, CheckpointName = 6, CreateCheckpoint = 7, DeleteCheckpoint = 8 };
 Json startupPacket = Json::object();
 bool startupPresented = false;
 uint64_t requestSerial = 0;
 
 std::wstring rowText(const projectgenerations::Generation &item) {
-    const std::string name = item.name.empty() ? "이름 없는 세대" : item.name;
+    const std::string name = item.kind == "checkpoint"
+        ? "이름 지점 · " + (item.label.empty() ? (item.name.empty() ? "이름 확인 필요" : item.name) : item.label)
+        : "자동 저장 · " + (item.name.empty() ? "이름 없는 프로젝트" : item.name);
     return wide(name + "  ·  " + item.createdAt + "  ·  " + std::to_string(item.sizeBytes / 1024) + " KiB");
 }
 
 class Dialog {
-    HWND owner{}, rows{}, feedback{}, restore{}, refresh{};
+    HWND owner{}, rows{}, feedback{}, restore{}, refresh{}, checkpointName{}, createCheckpoint{}, deleteCheckpoint{};
     HINSTANCE instance; HFONT font; int dpi; behaviorui::Send send;
-    projectgenerations::Model model; bool restoring = false, childModal = false;
-    std::string pendingRequestID;
+    projectgenerations::Model model; bool restoring = false, childModal = false, operationPending = false;
+    std::string pendingRequestID, pendingOperationID;
     int px(int n) const { return MulDiv(n, dpi, 96); }
     HWND widget(const wchar_t *kind, const wchar_t *caption, DWORD style, int id, int x, int y, int w, int h) {
         HWND control = CreateWindowExW(0, kind, caption, WS_CHILD | WS_VISIBLE | style,
             px(x), px(y), px(w), px(h), window, (HMENU)(INT_PTR)id, instance, nullptr);
         if (!control) throw std::runtime_error("프로젝트 복구 창을 만들지 못했습니다.");
         SendMessageW(control, WM_SETFONT, (WPARAM)font, TRUE);
-        if (!_wcsicmp(kind, L"BUTTON")) chrome::styleButton(control, chrome::Button::Plain);
+        if (!_wcsicmp(kind, L"EDIT")) { chrome::styleText(control, chrome::Surface::Field); chrome::decorateEdit(control, dpi); }
+        else if (!_wcsicmp(kind, L"BUTTON")) chrome::styleButton(control, chrome::Button::Plain);
         else chrome::styleText(control, chrome::Surface::Panel);
         return control;
     }
@@ -47,8 +50,12 @@ class Dialog {
         const int old = ListBox_GetCurSel(rows); ListBox_ResetContent(rows);
         for (const auto &item : model.generations()) ListBox_AddString(rows, rowText(item).c_str());
         if (!model.generations().empty()) ListBox_SetCurSel(rows, old >= 0 && size_t(old) < model.generations().size() ? old : 0);
-        EnableWindow(rows, !restoring && !model.generations().empty());
-        EnableWindow(refresh, !restoring); EnableWindow(restore, !restoring && selected());
+        const auto *item = selected();
+        EnableWindow(rows, !restoring && !operationPending && !model.generations().empty());
+        EnableWindow(refresh, !restoring && !operationPending); EnableWindow(restore, !restoring && !operationPending && item);
+        EnableWindow(createCheckpoint, !restoring && !operationPending && model.canCreateCheckpoint());
+        EnableWindow(deleteCheckpoint, !restoring && !operationPending && item && item->kind == "checkpoint");
+        EnableWindow(checkpointName, !restoring && !operationPending && model.canCreateCheckpoint());
         if (!model.message().empty()) message(model.message());
     }
     void request(Json value) {
@@ -59,17 +66,38 @@ class Dialog {
     bool confirm() {
         childModal = true;
         const int answer = MessageBoxW(window, L"선택한 세대로 현재 프로젝트를 바꾸고 다시 여시겠습니까?",
-            L"프로젝트 자동 복구", MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING);
+            L"프로젝트 복구 지점", MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING);
         childModal = false; return answer == IDYES;
     }
     void perform(int id) {
         if (id == Close) { close(); return; }
-        if (id == Refresh) { if (!restoring) request(model.listRequest()); return; }
-        if (id != Restore || restoring) return;
+        if (id == Refresh) { if (!restoring && !operationPending) request(model.listRequest()); return; }
+        if (id == CreateCheckpoint) {
+            if (restoring || operationPending || !model.canCreateCheckpoint()) return;
+            try {
+                pendingOperationID = requestID();
+                Json command = model.createRequest(narrowStrict(text(checkpointName)), pendingOperationID);
+                send(std::move(command)); operationPending = true; render(); message("이름 있는 복구 지점을 저장하고 있습니다…");
+            } catch (const std::exception &error) { pendingOperationID.clear(); message(error.what()); render(); }
+            return;
+        }
+        if (id == DeleteCheckpoint) {
+            const auto *item = selected(); if (!item || item->kind != "checkpoint" || operationPending) return;
+            childModal = true;
+            const int answer = MessageBoxW(window, L"선택한 이름 있는 복구 지점을 삭제할까요?", L"프로젝트 복구 지점", MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION);
+            childModal = false; if (answer != IDYES) return;
+            try {
+                pendingOperationID = requestID();
+                Json command = model.deleteRequest(item->id, item->kind, pendingOperationID);
+                send(std::move(command)); operationPending = true; render(); message("복구 지점을 삭제하고 있습니다…");
+            } catch (const std::exception &error) { pendingOperationID.clear(); message(error.what()); render(); }
+            return;
+        }
+        if (id != Restore || restoring || operationPending) return;
         const auto *item = selected(); if (!item || !confirm()) return;
         try {
             pendingRequestID = requestID();
-            Json command = model.restoreRequest(item->id, pendingRequestID);
+            Json command = model.restoreRequest(item->id, item->kind, pendingRequestID);
             try { send(std::move(command)); restoring = true; }
             catch (const std::exception &error) { pendingRequestID.clear(); message(error.what()); }
             render(); if (restoring) message("프로젝트를 복구하고 있습니다…");
@@ -77,7 +105,7 @@ class Dialog {
     }
     bool discard() {
         if (childModal) return false;
-        if (restoring) { message("복구 결과를 확인하는 동안에는 닫을 수 없습니다."); return false; }
+        if (restoring || operationPending) { message("복구 작업 결과를 확인하는 동안에는 닫을 수 없습니다."); return false; }
         return true;
     }
 public:
@@ -88,18 +116,22 @@ public:
         WNDCLASSEXW cls{sizeof(cls)}; cls.hInstance = app; cls.lpfnWndProc = proc; cls.lpszClassName = ClassName;
         cls.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassExW(&cls);
         RECT rect; GetWindowRect(parent, &rect);
-        window = CreateWindowExW(WS_EX_CONTROLPARENT, ClassName, L"프로젝트 자동 복구",
-            WS_POPUP | WS_CAPTION | WS_SYSMENU, rect.left + px(45), rect.top + px(45), px(690), px(390), parent, nullptr, app, this);
+        window = CreateWindowExW(WS_EX_CONTROLPARENT, ClassName, L"프로젝트 복구 지점",
+            WS_POPUP | WS_CAPTION | WS_SYSMENU, rect.left + px(45), rect.top + px(45), px(690), px(460), parent, nullptr, app, this);
         if (!window) throw std::runtime_error("프로젝트 복구 창을 만들지 못했습니다.");
         try {
             chrome::darkTitle(window);
-            widget(L"STATIC", L"복구할 프로젝트 세대를 선택하세요. 복구 전에 현재 프로젝트도 자동 보관합니다.", 0, 0, 20, 18, 640, 36);
+            widget(L"STATIC", L"자동 저장 세대와 이름 있는 복구 지점을 관리합니다. 복구 전에 현재 프로젝트도 자동 보관합니다.", 0, 0, 20, 18, 640, 36);
             rows = widget(L"LISTBOX", L"", WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_HASSTRINGS,
-                Rows, 20, 65, 640, 225);
-            feedback = widget(L"STATIC", L"", 0, Feedback, 20, 300, 640, 38);
-            refresh = button(L"새로고침", Refresh, 20, 345, 100);
-            restore = button(L"선택 세대 복구…", Restore, 470, 345, 120);
-            button(L"닫기", Close, 600, 345, 60);
+                Rows, 20, 65, 640, 210);
+            feedback = widget(L"STATIC", L"", 0, Feedback, 20, 280, 640, 38);
+            widget(L"STATIC", L"이름", 0, 0, 20, 328, 90, 27);
+            checkpointName = widget(L"EDIT", L"", WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL, CheckpointName, 115, 325, 270, 29);
+            createCheckpoint = button(L"현재 상태 이름 저장", CreateCheckpoint, 400, 324, 160);
+            refresh = button(L"새로고침", Refresh, 20, 375, 100);
+            deleteCheckpoint = button(L"이름 지점 삭제", DeleteCheckpoint, 225, 375, 120);
+            restore = button(L"선택 지점 복구…", Restore, 410, 375, 140);
+            button(L"닫기", Close, 570, 375, 90);
             render(); EnableWindow(owner, FALSE); ShowWindow(window, SW_SHOW); SetFocus(rows);
             if (!model.hasCandidates()) request(model.listRequest());
         } catch (...) { DestroyWindow(window); throw; }
@@ -109,11 +141,18 @@ public:
     void receive(const Json &packet) {
         if (!window) return;
         const auto type = packet.value("type", std::string());
-        if (type == "projectGenerations") { model.receive(packet); render(); return; }
+        if (type == "projectGenerations") {
+            model.receive(packet);
+            if (operationPending && model.responseRequestID() == pendingOperationID) { operationPending = false; pendingOperationID.clear(); }
+            render(); return;
+        }
         if (type == "state" && restoring && packet.value("projectGenerationRestoreRequestId", std::string()) == pendingRequestID) { DestroyWindow(window); return; }
         if ((type == "notice" || type == "connectionError") && packet.contains("message") && packet["message"].is_string()) {
             if (restoring && packet.value("projectGenerationRestoreRequestId", std::string()) == pendingRequestID) {
                 restoring = false; pendingRequestID.clear();
+            }
+            if (operationPending && packet.value("projectGenerationRequestId", std::string()) == pendingOperationID) {
+                operationPending = false; pendingOperationID.clear();
             }
             message(packet["message"].get<std::string>());
             render();
@@ -139,6 +178,7 @@ std::unique_ptr<Dialog> active;
 
 bool available(const Json &state) {
     const auto summary = state.value("projectGenerations", Json::array());
+    if (state.value("projectRevision", std::string()).size() > 0) return true;
     const bool startupAvailable = startupPacket.value("type", std::string()) == "projectGenerations" &&
         startupPacket.value("generations", Json::array()).is_array() && startupPacket.value("generations", Json::array()).size() > 0;
     return (summary.is_array() && summary.size() > 0) || startupAvailable;

@@ -65,6 +65,10 @@ func (d *desktop) commandNotice(raw []byte, message string) {
 		d.send(fields{"type": "notice", "projectGenerationRestoreRequestId": request.GenerationRequestID, "message": message})
 		return
 	}
+	if request.Type == "projectGenerationCreate" || request.Type == "projectGenerationDelete" {
+		d.send(fields{"type": "notice", "projectGenerationRequestId": request.GenerationRequestID, "message": message})
+		return
+	}
 	if isProjectSaveCommand(request.Type) {
 		d.projectSaveNotice(raw, message)
 		return

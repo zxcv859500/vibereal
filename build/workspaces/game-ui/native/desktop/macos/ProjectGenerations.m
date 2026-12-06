@@ -24,11 +24,11 @@
             if (packet[key]) filtered[key] = packet[key];
         _projectGenerationsState = filtered;
     } else if ([type isEqual:@"projectGenerations"]) {
-        for (NSString *key in @[@"generations", @"currentProjectUnavailable"])
+        for (NSString *key in @[@"generations", @"currentProjectUnavailable", @"projectGenerationRequestId"])
             if (packet[key]) filtered[key] = packet[key];
         _projectGenerationsState = filtered;
     } else {
-        for (NSString *key in @[@"message", @"projectGenerationRestoreRequestId"])
+        for (NSString *key in @[@"message", @"projectGenerationRestoreRequestId", @"projectGenerationRequestId"])
             if (packet[key]) filtered[key] = packet[key];
     }
     [_projectGenerationsEditor receive:filtered];
