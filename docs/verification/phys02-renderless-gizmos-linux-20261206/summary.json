@@ -1,0 +1,62 @@
+{
+  "milestone": "PHYS-02 renderless collider/trigger viewport preview",
+  "date_utc": "2026-12-06",
+  "repository": {
+    "root": "/workspace/vibereal",
+    "branch": "codex/phys02-collider-gizmos",
+    "base_commit": "d985c7091e7673f0af358de65bf6b67d208d2881",
+    "platform": "Linux x86_64"
+  },
+  "verification_environment": {
+    "node": "v24.22.3"
+  },
+  "implementation": {
+    "viewport": "In edit mode, selecting a generic entity draws its collider in cyan and trigger in orange; overlays are removed on deselection, hidden while playing, and restored when play stops. WebGL uses a translucent surface and outline; the canvas fallback draws projected outline edges.",
+    "geometry": "Box, sphere, Y-up capsule, static model mesh, and compound collider parts use authored size and offset. Parent affine matrices (including non-uniform scale and shear) position the preview; sphere radius uses the same conservative transform bound as physics.",
+    "parity": "Engine tests compare world-space box, capsule, and mesh vertices plus compound sphere center/radius against VibePhysics Cannon shapes under rotated non-uniform parent/child transforms.",
+    "documentation": "Updated the manual, behavior contract, roadmap, and remaining-work matrix. The UI is a preview; shape-drag handles and native Mac/Windows GUI/GPU/device acceptance remain separate."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/engine.test.cjs",
+      "status": "passed",
+      "result": "13 passed, 0 failed, 0 skipped",
+      "log": {
+        "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/engine-test.log",
+        "sha256": "7087cc28ece5e86d5c992515081e7c78764f76819f8ce94a0d2db621aba699fc"
+      },
+      "duration_ms": 1118.615
+    },
+    {
+      "command": "npm test",
+      "status": "passed",
+      "result": "567 passed, 0 failed, 0 skipped",
+      "log": {
+        "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/npm-test.log",
+        "sha256": "be7a01632342df92c71aa10163a44c4ab053ff321e7dd29f1fe03c7e8523160d"
+      },
+      "duration_ms": 9447.375
+    },
+    {
+      "command": "node --check web/engine.js && node --check tests/engine.test.cjs && git diff --check",
+      "status": "passed",
+      "log": {
+        "path": "docs/verification/phys02-renderless-gizmos-linux-20261206/syntax-diff.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "source_sha256": {
+    "web/engine.js": "30b529d3a207d8e7b0cf153c7b2cbe3e83015b23ace277f66fe0844b6e3747f7",
+    "tests/engine.test.cjs": "e8f5676548ee28c877256e15fa66039e9f5cff79d0e99d367fdbc2123ddf4d92",
+    "web/manual.html": "6b3ab5a924491c913fbcfe2f5c761cf9aa7b3869d4fac9dfdbc3947f4aaa3fd4",
+    "docs/BEHAVIOR-CONTRACT.ko.md": "509091e94b1189cdc76ec32334051f43648550023ca7d755c965630e5e0fb150",
+    "docs/REMAINING-WORK.ko.md": "efedfa7ed18a36e5075c1b14839a8740786a37aeeab035ce7f8a927a0bd318b3",
+    "docs/ROADMAP.ko.md": "a88daefcb6095aa650283bdeba029f4baa1d0285e80d99c51a5a98fb3011009e"
+  },
+  "platform_limits": [
+    "Quota-free Linux Node verification was local and was not published as a GitHub status check.",
+    "This change does not modify Go sources; Go tests and native packaging checks were not run for this UI-only slice.",
+    "macOS/Windows native builds and GUI, GPU, and supported-device acceptance still require those OS toolchains and devices."
+  ]
+}
