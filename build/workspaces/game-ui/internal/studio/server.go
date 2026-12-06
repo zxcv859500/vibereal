@@ -33,6 +33,7 @@ type studio struct {
 	ai               *remoteAI
 	files            fs.FS
 	projectMu        sync.Mutex
+	playtestMu       sync.Mutex
 	graphicsMu       sync.Mutex
 	previewSlots     chan struct{}
 }
@@ -77,6 +78,7 @@ func (a *studio) routes() http.Handler {
 	a.graphicsRoutes(mux)
 	a.hostEngine.Register(mux)
 	mux.HandleFunc("POST /api/runtime/job", a.jobRoute)
+	mux.HandleFunc("POST /api/playtest/run", a.playtestRunRoute)
 	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, a.settings.public()) })
 	mux.HandleFunc("PUT /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		var c SettingsChange

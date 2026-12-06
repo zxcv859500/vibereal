@@ -1,0 +1,43 @@
+{
+  "milestone": "AI-04",
+  "date": "2026-12-06",
+  "status": "linux-headless-slice-implemented-and-targeted-verified",
+  "scope": {
+    "endpoint": "POST /api/playtest/run",
+    "planGeneration": "OpenAI Responses API or Ollama; a validated plan can also be supplied directly for repeatable local/CI runs",
+    "runtime": "isolated enginehost/enginechild lifecycle with sequenced keyboard, jump and interact input",
+    "assertions": ["typed scalar variable eq/ne", "actor active/exists", "game mode", "collected count"],
+    "limits": {
+      "steps": 32,
+      "assertions": 32,
+      "totalSimulatedSeconds": 30,
+      "stepSeconds": [0.1, 5.0],
+      "savedReports": 100,
+      "reportBytes": 1048576
+    },
+    "reportPath": "<studio-data-dir>/playtests/<random-id>.json",
+    "isolation": "Plans contain only allowlisted input and typed assertions; they cannot run commands, read files, call the network or edit the source project."
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./internal/studio -run '^TestPlaytest|^TestPreparePlaytestSceneKeepsEmptyProjectFunctionLibrary$' -count=1",
+      "result": "passed",
+      "duration": "0.357s",
+      "coverage": "strict duplicate/unknown/null JSON rejection; bounds and type validation; scene-only shared-function preservation; actual isolated child input and runtime assertions; report persistence and source immutability"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "sourceSha256": {
+    "build/workspaces/game-ui/internal/studio/playtest.go": "f21e58329cd51dde672f8b4a9faea4f08e4de2e1bdd45aa06784fd06d5da5e45",
+    "build/workspaces/game-ui/internal/studio/playtest_test.go": "5f3dab9129a9e0c038d7b31e4a0ac60f5b16bfbc322884f0b647613953fc832c",
+    "build/workspaces/game-ui/internal/studio/server.go": "dfbe9a7f0ad8c9575104b3b9d7a1473fff741e4388fd3085dd0d5447bf44585b"
+  },
+  "limitations": [
+    "This Linux check exercises a headless project with no game UI; UI-bearing projects are rejected.",
+    "No live OpenAI/Ollama generation was run because provider credentials or a local provider were not available; no Actions or Docker run was needed for this targeted check.",
+    "macOS/Windows native UI, packaged player and GPU acceptance remain platform work."
+  ]
+}
