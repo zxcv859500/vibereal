@@ -26,7 +26,7 @@ const (
 	desktopWriteTimeout     = 5 * time.Second
 )
 
-var desktopFeatures = []string{"scene.v10", "mesh.v2", "behavior.v6", "input.edges.v1", "heartbeat.v1", "prefabs.v1"}
+var desktopFeatures = []string{"scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1"}
 var desktopClock = time.Now()
 
 func desktopElapsed() int64 { return time.Since(desktopClock).Nanoseconds() }

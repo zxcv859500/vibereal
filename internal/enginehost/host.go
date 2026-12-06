@@ -9,16 +9,22 @@ import (
 	"os/exec"
 	"sync"
 	"time"
+
+	"vibereal.studio/editor/internal/enginewire"
 )
 
 type Config struct {
 	ValidateScene   func(json.RawMessage) error
 	ValidateContext func(json.RawMessage, json.RawMessage) error
-	Command         func(context.Context) (*exec.Cmd, error)
-	MaxSessions     int
-	StartupTimeout  time.Duration
-	FrameTimeout    time.Duration
-	ReconnectGrace  time.Duration
+	// ValidateLifecycle receives the complete canonical Start after wire checks.
+	// It replaces the legacy scene callback only for StartLifecycle; when nil,
+	// that path retains ValidateContext/ValidateScene for existing callers.
+	ValidateLifecycle func(json.RawMessage) error
+	Command           func(context.Context) (*exec.Cmd, error)
+	MaxSessions       int
+	StartupTimeout    time.Duration
+	FrameTimeout      time.Duration
+	ReconnectGrace    time.Duration
 }
 
 type Host struct {
@@ -56,6 +62,12 @@ func New(config Config) *Host {
 }
 
 func (h *Host) start(initial startMessage) (*session, error) {
+	// Register input, UI and capture against one validator before publishing
+	// the run ID. Its accepted state is subsequently owned by session.mu.
+	frames, err := enginewire.NewFrameValidator(initial)
+	if err != nil {
+		return nil, err
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed || h.active >= h.config.MaxSessions {
@@ -78,6 +90,7 @@ func (h *Host) start(initial startMessage) (*session, error) {
 	s := &session{
 		id: rand.Text(), ctx: ctx, cancel: cancel, config: h.config,
 		inputReady: make(chan struct{}, 1), started: time.Now(),
+		gameUI: initial.UI != nil, frames: frames,
 	}
 	h.runs[s.id] = s
 	h.active++

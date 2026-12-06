@@ -50,12 +50,17 @@ func function(vm *goja.Runtime, code string) (goja.Callable, error) {
 }
 
 func runJob(ctx context.Context, files fs.FS, raw json.RawMessage, kind string) (json.RawMessage, error) {
-	scripts := []string{"scene/transforms.js", "scene/components.js", "scene/format.js"}
+	scripts := []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js"}
 	var expr string
 	switch kind {
+	case "gameUIProjection":
+		// This job has no game world, DOM, renderer or user script. The studio
+		// has already validated project declarations and actual PNG bytes.
+		scripts = []string{"game-ui/layout.js"}
+		expr = `r => VibeGameUI.projectScreen(r.ui,r.screenId,r.width,r.height,r.variables,r.imageSizes)`
 	case "plan":
 		scripts = append(scripts, "commands.js")
-		expr = `r => VibeCommands.plan(r.prompt,r.scene,r.selection,r.projectFunctions)`
+		expr = `r => VibeCommands.plan(r.prompt,r.scene,r.selection,r.projectFunctions,r.authoring)`
 	case "obj":
 		scripts = append(scripts, "vendor/three.min.js")
 		expr = `r => VibeEngine.importOBJ(r.text,r.name)`
@@ -63,7 +68,10 @@ func runJob(ctx context.Context, files fs.FS, raw json.RawMessage, kind string) 
 		expr = `r => VibeEngine.starter(r.template)`
 	case "mesh":
 		scripts = append(scripts, "vendor/three.min.js", "render/art.js", "runtime/mesh.js")
-		expr = `r => VibeMesh.bake(r.scene,r.projectFunctions)`
+		expr = `r => VibeMesh.bake(r.scene,r.projectFunctions,r.authoring)`
+	case "runtimeMesh":
+		scripts = append(scripts, "vendor/three.min.js", "render/art.js", "runtime/mesh.js")
+		expr = `r => VibeMesh.bakeRuntimeVisit({scene:r.scene,prototypes:r.prototypes,projectFunctions:r.projectFunctions})`
 	default:
 		return nil, errors.New("지원하지 않는 엔진 작업입니다.")
 	}

@@ -15,6 +15,7 @@ type PrefabCommand struct {
 	Placement                                            *PrefabPlacement
 	Bindings                                             *PrefabBindings
 	RuleIDs                                              []string
+	StateMachineIDs                                      []string
 	OverrideIndices                                      []int
 	InstanceBindings                                     []PrefabInstanceBindings
 	UpgradeLegacyLevels                                  []string
@@ -52,7 +53,7 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 	out := prefabEmptyIDs()
 	used := map[string]bool{}
 	reserve := func(ids PrefabIDs) {
-		for _, group := range []map[string]string{ids.Objects, ids.Variables, ids.Rules, ids.Functions, ids.Signals} {
+		for _, group := range []map[string]string{ids.Objects, ids.Variables, ids.Rules, ids.Functions, ids.Signals, ids.StateMachines} {
 			for _, value := range group {
 				used[value] = true
 			}
@@ -70,6 +71,9 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 		}
 		for _, f := range logic.Functions {
 			used[f.ID] = true
+		}
+		for _, machine := range logic.StateMachines {
+			used[machine.ID] = true
 		}
 		refs, e := collectPrefabReferences(nil, logic)
 		if e != nil {
@@ -103,7 +107,7 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 	for _, g := range []struct {
 		kind            string
 		want, old, next map[string]string
-	}{{"actor", expected.Objects, existing.Objects, out.Objects}, {"rule", expected.Rules, existing.Rules, out.Rules}, {"function", expected.Functions, existing.Functions, out.Functions}, {"signal", expected.Signals, existing.Signals, out.Signals}} {
+	}{{"actor", expected.Objects, existing.Objects, out.Objects}, {"rule", expected.Rules, existing.Rules, out.Rules}, {"function", expected.Functions, existing.Functions, out.Functions}, {"signal", expected.Signals, existing.Signals, out.Signals}, {"state machine", expected.StateMachines, existing.StateMachines, out.StateMachines}} {
 		keys := make([]string, 0, len(g.want))
 		for key := range g.want {
 			keys = append(keys, key)
@@ -112,6 +116,20 @@ func (p GameProject) allocatePrefabIDs(d PrefabDefinition, levelID string, exist
 		for _, key := range keys {
 			if value := g.old[key]; value != "" {
 				g.next[key] = value
+			} else if g.kind == "state machine" {
+				for {
+					candidate := newPrefabID("f")
+					candidate = strings.TrimPrefix(candidate, "f_")
+					if len(candidate) > 15 {
+						candidate = candidate[:15]
+					}
+					candidate = "f" + candidate
+					if !used[candidate] {
+						used[candidate] = true
+						g.next[key] = candidate
+						break
+					}
+				}
 			} else {
 				g.next[key] = fresh(g.kind, nil)
 			}
@@ -319,7 +337,7 @@ func (p *GameProject) updatePrefabDefinition(definition PrefabDefinition, update
 	if err != nil {
 		return err
 	}
-	members := map[string]map[string]string{"object": ids.Objects, "variable": ids.Variables, "rule": ids.Rules, "function": ids.Functions, "signal": ids.Signals}
+	members := map[string]map[string]string{"object": ids.Objects, "variable": ids.Variables, "rule": ids.Rules, "function": ids.Functions, "signal": ids.Signals, "stateMachine": ids.StateMachines}
 	for i := range p.PrefabInstances {
 		in := &p.PrefabInstances[i]
 		if in.PrefabID != definition.ID {
@@ -400,7 +418,7 @@ func (p *GameProject) unpackPrefabInstance(instanceID string) error {
 			level.Scene.Logic = &GameplayLogic{Version: 6, Variables: []LogicVariable{}, Signals: []LogicSignal{}, Functions: []LogicFunction{}, Rules: []LogicRule{}}
 		}
 		base := level.Scene.Logic
-		base.Version = 6
+		base.Version = max(base.Version, view.Scene.Logic.Version, 6)
 		if base.Signals == nil {
 			base.Signals = []LogicSignal{}
 		}
@@ -445,6 +463,9 @@ func (p *GameProject) deletePrefabDefinition(prefabID string, unpack bool) error
 	if p.prefabDefinition(prefabID) == nil {
 		return fmt.Errorf("삭제할 프리팹 원본을 찾을 수 없습니다.")
 	}
+	for _, owner := range p.spawnReferenceOwners(prefabID) {
+		return fmt.Errorf("프리팹 생성 행동이 %s에서 이 원본을 사용합니다. 먼저 생성 사용처를 수정하세요.", owner)
+	}
 	instances := []string{}
 	for _, in := range p.PrefabInstances {
 		if in.PrefabID == prefabID {
@@ -486,7 +507,7 @@ func prefabInverseMapper(in PrefabInstance) PrefabReferenceMapper {
 			return "binding:!프리팹_미연결_또는_모호한_참조!", nil
 		}
 	}
-	return PrefabReferenceMapper{Actor: reverse(in.IDs.Objects, in.Bindings.Actors), Variable: reverse(in.IDs.Variables, in.Bindings.Variables), Signal: reverse(in.IDs.Signals, in.Bindings.Signals), Function: reverse(in.IDs.Functions, nil), Portal: func(portal Portal) (Portal, error) {
+	return PrefabReferenceMapper{Actor: reverse(in.IDs.Objects, in.Bindings.Actors), Variable: reverse(in.IDs.Variables, in.Bindings.Variables), Signal: reverse(in.IDs.Signals, in.Bindings.Signals), Function: reverse(in.IDs.Functions, nil), StateMachine: reverse(in.IDs.StateMachines, nil), Portal: func(portal Portal) (Portal, error) {
 		matches := []string{}
 		for id, value := range in.Bindings.Portals {
 			if value == portal {
@@ -516,6 +537,9 @@ func (p *GameProject) applyPrefabInstance(instanceID string, upgrades []string) 
 	// a removed inherited rule becomes a real source-member deletion.
 	appliedSlots := p.materializePrefabRuleSlots(*in, view, false)
 	definition := clonePrefabs([]PrefabDefinition{*p.prefabDefinition(in.PrefabID)})[0]
+	// The effective level validates new typed override values. Promote the source
+	// only if the applied behavior actually requires 7, not for an object edit.
+	authoring7 := p.Version >= 12 && view.Scene.Logic != nil && view.Scene.Logic.Version >= 7
 	objects, logic, err := remapPrefabReferences(definition.Objects, definition.Logic, prefabReferenceMapper(in.IDs, in.Bindings))
 	if err != nil {
 		return err
@@ -539,7 +563,7 @@ func (p *GameProject) applyPrefabInstance(instanceID string, upgrades []string) 
 			logic.Signals[i].Name = in.IDs.Signals[definition.Logic.Signals[i].Name]
 		}
 	}
-	_, err = applyPrefabOverrides(definition, *in, &objects, logic)
+	_, err = applyPrefabOverrides(definition, *in, &objects, logic, authoring7)
 	if err != nil {
 		return err
 	}
@@ -590,7 +614,7 @@ func (p *GameProject) applyPrefabInstance(instanceID string, upgrades []string) 
 		localOverrides = append(localOverrides, next)
 	}
 	local := PrefabInstance{Overrides: localOverrides}
-	removed, err := applyPrefabOverrides(definition, local, &definition.Objects, definition.Logic)
+	removed, err := applyPrefabOverrides(definition, local, &definition.Objects, definition.Logic, authoring7)
 	if err != nil {
 		return err
 	}
@@ -613,6 +637,9 @@ func (p *GameProject) applyPrefabInstance(instanceID string, upgrades []string) 
 				}
 			}
 		}
+	}
+	if authoring7 && logicUsesLifecycle(definition.Logic) {
+		definition.Logic.Version = 7
 	}
 	levelID := in.LevelID
 	in.Overrides = []PrefabOverride{}

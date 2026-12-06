@@ -176,7 +176,7 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
         }
         expressionType=type;
         if (variable[@"options"]) { type = @"enum"; options = variable[@"options"]; }
-        if (!value || value == NSNull.null) value = variable[@"initial"];
+        if (!value) value = variable[@"initial"];
     }
     if ([type isEqual:@"actor"]) options = VRBehaviorActorChoices(_scene);
     if ([type isEqual:@"level"]) {
@@ -204,6 +204,13 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
     NSTextField *label = VRLabel(field[@"label"] ?: key,12,NSFontWeightMedium);
     [label.widthAnchor constraintEqualToConstant:120].active = YES;
     [row addArrangedSubview:label];
+    if ([type isEqual:@"actorInitial"]) {
+        // Authoring actor storage always begins empty; runtime handles are never
+        // serialized as initial values. Keep malformed imported values visible.
+        BOOL empty=value==NSNull.null;
+        [row addArrangedSubview:[NSTextField wrappingLabelWithString:empty?@"없음 (null) · 플레이 중 생성 결과나 액터를 저장합니다.":@"확인 필요 · 초기값은 없음(null)이어야 합니다."]];
+        _controls[key]=value ?: @""; return;
+    }
     if([field[@"expression"] boolValue] && _expressionContext) {
         NSMutableDictionary *context=[_expressionContext mutableCopy];context[@"scene"]=_scene ?: @{};
         if([type isEqual:@"string"] && field[@"maxLength"])context[@"directTextMaxLength"]=field[@"maxLength"];
@@ -244,7 +251,7 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
         control = check;
     } else if ([type isEqual:@"lines"]) {
         NSTextView *text = [[NSTextView alloc] initWithFrame:NSMakeRect(0,0,300,80)];
-        text.richText = NO; text.font = [NSFont systemFontOfSize:12]; text.string = value ?: @"";
+        text.richText = NO; text.font = [NSFont systemFontOfSize:12]; text.string = value ?: @""; text.editable = ![field[@"readOnly"] boolValue];
         text.identifier = key; [text setAccessibilityLabel:label.stringValue];
         NSScrollView *scroll = [NSScrollView new]; scroll.hasVerticalScroller = YES; scroll.documentView = text;
         text.autoresizingMask = NSViewWidthSizable;
@@ -273,6 +280,7 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
     }
     control.identifier = key;
     control.target = self; control.action = @selector(fieldChanged:);
+    if ([field[@"readOnly"] boolValue]) control.enabled=NO;
     [control setAccessibilityLabel:label.stringValue];
     _controls[key] = control;
     [row addArrangedSubview:control];
@@ -292,6 +300,7 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
     scanner.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     double number;
     if (![scanner scanDouble:&number] || !scanner.isAtEnd || !isfinite(number) ||
+        ([field[@"integer"] boolValue] && trunc(number) != number) ||
         (field[@"min"] && number < [field[@"min"] doubleValue]) ||
         (field[@"max"] && number > [field[@"max"] doubleValue])) {
         if (error) *error = [NSString stringWithFormat:@"%@에 허용 범위의 숫자를 입력하세요.",field[@"label"] ?: field[@"key"]];
@@ -306,6 +315,10 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
     for (NSDictionary *field in _definitions) {
         NSString *key = field[@"key"], *type = _types[key]; id control = _controls[key], value;
         if([type isEqual:@"omitted"])continue;
+        if([type isEqual:@"actorInitial"]) {
+            if(control!=NSNull.null){if(error)*error=@"액터 변수의 초기값은 없음(null)이어야 합니다.";return nil;}
+            out[key]=NSNull.null;continue;
+        }
         if([type isEqual:@"expression"]) {
             value=validate?[(VRExpressionInput *)control valueWithError:error]:[(VRExpressionInput *)control draftValueWithError:error];
             if(!value)return nil;

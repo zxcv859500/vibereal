@@ -5,7 +5,7 @@
 @end
 @implementation VRProjectPrefabs {
     NSSearchField *_search; NSTableView *_list; NSTextField *_detail;
-    NSArray *_prefabs,*_visible,*_usage; NSString *_selectedID;
+    NSArray *_prefabs,*_visible,*_usage,*_spawnUsage; NSString *_selectedID;
     NSButton *_edit,*_remove; BOOL _editing,_reloading;
 }
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -28,7 +28,8 @@
     _detail.font=[NSFont systemFontOfSize:11];_detail.textColor=VRMuted();[root addArrangedSubview:_detail];VRFullWidth(_detail,root);
     return self;
 }
-- (void)displayPrefabs:(NSArray *)prefabs usage:(NSArray *)usage editing:(BOOL)editing {_prefabs=prefabs ?: @[];_usage=usage ?: @[];_editing=editing;[self refresh];}
+- (void)displayPrefabs:(NSArray *)prefabs usage:(NSArray *)usage editing:(BOOL)editing {[self displayPrefabs:prefabs usage:usage spawnUsage:@[] editing:editing];}
+- (void)displayPrefabs:(NSArray *)prefabs usage:(NSArray *)usage spawnUsage:(NSArray *)spawnUsage editing:(BOOL)editing {_prefabs=prefabs ?: @[];_usage=usage ?: @[];_spawnUsage=spawnUsage ?: @[];_editing=editing;[self refresh];}
 - (void)revealPrefab:(NSString *)prefabID {_selectedID=prefabID;_search.stringValue=@"";[self refresh];}
 - (void)refresh {
     NSString *query=[_search.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -43,13 +44,16 @@
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)view{return _visible.count;}
 - (NSView *)tableView:(NSTableView *)view viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
     NSDictionary *p=_visible[row];NSUInteger count=0;for(NSDictionary *u in _usage)if([u[@"prefabId"] isEqual:p[@"id"]])count++;
-    return VRLabel([NSString stringWithFormat:@"%@   ·   객체 %lu   ·   배치 %lu",VRString(p[@"name"]),(unsigned long)[p[@"objects"] count],(unsigned long)count],12,NSFontWeightRegular);
+    NSUInteger generated=0;for(NSDictionary *u in _spawnUsage)if([u[@"prefabId"] isEqual:p[@"id"]])generated++;
+    return VRLabel([NSString stringWithFormat:@"%@   ·   객체 %lu   ·   배치 %lu   ·   생성 행동 %lu",VRString(p[@"name"]),(unsigned long)[p[@"objects"] count],(unsigned long)count,(unsigned long)generated],12,NSFontWeightRegular);
 }
 - (void)selection {
     NSDictionary *p=self.selectedPrefab;BOOL ready=_editing && p!=nil;_edit.enabled=_remove.enabled=ready;if(self.selectionChanged)self.selectionChanged(ready);
     if(!p){_detail.stringValue=_prefabs.count?@"검색 결과에서 프리팹을 선택하세요.":@"선택한 액터의 디테일에서 ‘선택 계층을 프리팹으로 저장’을 사용하세요.";return;}
     NSMutableOrderedSet *levels=[NSMutableOrderedSet orderedSet];for(NSDictionary *u in _usage)if([u[@"prefabId"] isEqual:p[@"id"]])[levels addObject:u[@"levelName"] ?: u[@"levelId"] ?: @""];
     _detail.stringValue=levels.count?[NSString stringWithFormat:@"사용 레벨: %@ · 원본 수정은 모든 배치에 반영되며 재정의는 유지됩니다.",[[levels array] componentsJoinedByString:@", "]]:@"아직 배치하지 않은 원본입니다. ‘레벨에 배치’에서 필요한 연결을 지정하세요.";
+    NSUInteger generated=0;for(NSDictionary *u in _spawnUsage)if([u[@"prefabId"] isEqual:p[@"id"]])generated++;
+    if(generated)_detail.stringValue=[_detail.stringValue stringByAppendingFormat:@" 생성 행동 %lu곳에서도 참조합니다. 원본 편집의 ‘사용처·연결’에서 위치를 확인하세요. 다른 원본·레벨·공용 함수의 생성 참조가 남으면 삭제할 수 없습니다.",(unsigned long)generated];
 }
 - (void)controlTextDidChange:(NSNotification *)note{[self refresh];}
 - (void)tableViewSelectionDidChange:(NSNotification *)note{if(!_reloading){_selectedID=self.selectedPrefab[@"id"];[self selection];}}

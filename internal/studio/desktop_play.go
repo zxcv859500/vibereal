@@ -1,15 +1,28 @@
 package studioapp
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"slices"
-	"strings"
+	"time"
 
 	"vibereal.studio/editor/internal/enginehost"
+	"vibereal.studio/editor/internal/enginewire"
 )
 
 func (d *desktop) endRun() {
+	if pending := d.pendingPortal; pending != nil {
+		pending.cancel()
+		d.pendingPortal = nil
+	}
+	if pending := d.runtimeVisit; pending != nil {
+		if pending.cancel != nil {
+			pending.cancel()
+		}
+		d.send(fields{"type": "runtimeCancel", "visitEpoch": pending.epoch, "resourceRevision": pending.revision})
+		d.runtimeVisit = nil
+	}
 	d.wantPlay = false
 	d.frames = nil
 	if d.run != "" {
@@ -20,12 +33,20 @@ func (d *desktop) endRun() {
 
 // A play visit never changes the authoring level or its on-disk scene.
 func (d *desktop) stop() {
+	d.cancelSavegameSlotWork()
+	hadRuntime := d.runtimeVisit != nil
 	d.endRun()
 	restore := d.playLevel != "" && d.playLevel != d.project.ActiveLevelID
 	d.playLevel, d.playOrigin, d.arrival, d.visits, d.held = "", "", nil, nil, enginehost.Input{}
+	d.playSessionStartedAt, d.playSessionBaseMS = time.Time{}, 0
+	d.visitHistories = nil
+	d.pendingSavegameRestore = nil
+	d.activeSavegameRestore = nil
 	d.jumpBase = 0
 	d.interactBase = 0
 	d.gameState = nil
+	d.logicalSession = ""
+	d.runtimeUIPhase = ""
 	d.transitions = levelTransitionBudget{}
 	if restore {
 		view, err := d.project.view(d.project.ActiveLevelID)
@@ -40,10 +61,27 @@ func (d *desktop) stop() {
 		}
 		d.version++
 		d.bake()
+	} else if hadRuntime && d.geometry != nil {
+		d.send(fields{"type": "mesh", "parts": d.geometry.Parts})
 	}
 }
 
 func (d *desktop) startPlay(id string) error {
+	if err := d.project.checkGameUIRuntime(); err != nil {
+		return err
+	}
+	restore := d.pendingSavegameRestore
+	if restore == nil {
+		if err := d.project.checkSavegameEditorPlayRuntime(d.document, id); err != nil {
+			return err
+		}
+	} else if err := d.project.checkSavegamePlayRuntime(d.document, restore.LevelID); err != nil {
+		return err
+	}
+	if restore != nil {
+		id = restore.LevelID
+		d.pendingSavegameRestore = nil
+	}
 	wasPlaying := d.run != "" || d.wantPlay
 	d.stop()
 	if d.cancelEdit != nil {
@@ -58,7 +96,17 @@ func (d *desktop) startPlay(id string) error {
 		d.state("다시 시작합니다.")
 	}
 	d.playOrigin = id
+	d.activeSavegameRestore = restore
+	d.logicalSession = rand.Text()
 	d.visits = make(map[string]json.RawMessage)
+	d.visitHistories = make(map[string]desktopVisitHistory)
+	d.playSessionStartedAt = time.Now()
+	if restore != nil {
+		d.logicalSession = restore.TargetSession
+		d.visits = cloneRawMessageMap(restore.Visits)
+		d.visitHistories = cloneDesktopVisitHistoryMap(restore.Histories)
+		d.playSessionBaseMS = restore.PlayTimeMS
+	}
 	return d.enterLevel(id, nil)
 }
 func (d *desktop) enterLevel(id string, arrival *string) error {
@@ -93,15 +141,20 @@ func (d *desktop) enterLevel(id string, arrival *string) error {
 	return d.launchLevel()
 }
 func (d *desktop) launchLevel() error {
-	view, err := d.project.view(d.playLevel)
+	compiled, err := d.project.compileRuntimeLevel(d.playLevel)
 	if err != nil {
 		return err
 	}
-	scene, err := json.Marshal(view.forPlayback())
+	view := compiled.Scene
+	gameState, err := d.gameStateForLevel(d.playLevel)
 	if err != nil {
 		return err
 	}
-	if d.arrival != nil || len(d.gameState) > 0 {
+	scene, err := json.Marshal(view)
+	if err != nil {
+		return err
+	}
+	if d.arrival != nil || len(gameState) > 0 || len(d.visits[d.playLevel]) > 0 {
 		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(scene, &fields); err != nil {
 			return err
@@ -112,19 +165,26 @@ func (d *desktop) launchLevel() error {
 		if visit := d.visits[d.playLevel]; len(visit) > 0 {
 			fields["visit"] = visit
 		}
-		if len(d.gameState) > 0 {
-			fields["gameState"], _ = json.Marshal(d.gameState)
+		if len(gameState) > 0 {
+			fields["gameState"], _ = json.Marshal(gameState)
 		}
 		scene, _ = json.Marshal(fields)
 	}
-	library, err := json.Marshal(nonNilProjectFunctions(d.project.ProjectFunctions))
+	library, err := json.Marshal(nonNilProjectFunctions(compiled.Shared))
 	if err != nil {
 		return err
+	}
+	if view.Version >= 4 || d.project.UI != nil || d.project.Identity != nil && d.project.Identity.SaveEnabled {
+		return d.prepareRuntime(scene, library, compiled)
 	}
 	id, err := d.app.hostEngine.Start(scene, d.geometry.Colliders, library)
 	if err != nil {
 		return err
 	}
+	return d.attachRun(id)
+}
+
+func (d *desktop) attachRun(id string) error {
 	stream, err := d.app.hostEngine.Subscribe(id)
 	if err != nil {
 		d.app.hostEngine.Stop(id)
@@ -140,10 +200,19 @@ func (d *desktop) launchLevel() error {
 		}
 	}
 	d.state("플레이")
+	if d.runtimeVisit != nil && d.runtimeVisit.ui != nil {
+		// One ordered path for both reliable ACKs and frames. Separate frame
+		// and result channels could retire a portal before delivering its ACK.
+		d.frames = nil
+		go d.readRuntimeUI(id, stream)
+		return nil
+	}
 	frames := make(chan taskResult, 1)
 	d.frames = frames
+	visit := d.runtimeVisit
 	go func() {
 		defer stream.Close()
+		portalPending := false
 		for {
 			raw, err := stream.Next(d.ctx)
 			if err != nil {
@@ -153,9 +222,12 @@ func (d *desktop) launchLevel() error {
 			var head struct {
 				Type, Message string
 				Frame         struct {
-					Portal   *Portal
-					Visit    json.RawMessage
-					PlayTime float64
+					Portal           *Portal
+					Visit            json.RawMessage
+					PlayTime         float64
+					Registry         *enginewire.ActorRegistrySnapshot
+					VisitEpoch       string
+					ResourceRevision uint64
 				}
 			}
 			if json.Unmarshal(raw, &head) != nil {
@@ -166,10 +238,20 @@ func (d *desktop) launchLevel() error {
 				return
 			}
 			if head.Frame.Portal != nil {
-				d.post(taskResult{kind: "portal", run: id, portal: head.Frame.Portal, visit: head.Frame.Visit, playTime: head.Frame.PlayTime})
-				return
+				if !portalPending {
+					portalPending = true
+					d.post(taskResult{kind: "portal", run: id, portal: head.Frame.Portal, visit: head.Frame.Visit, playTime: head.Frame.PlayTime})
+				}
+				// Keep the subscription alive while history is captured. A
+				// protocol/process failure must still reach the owner loop.
+				continue
 			}
-			r := taskResult{run: id, raw: raw}
+			r := taskResult{run: id, raw: raw, visitEpoch: head.Frame.VisitEpoch, resourceRevision: head.Frame.ResourceRevision}
+			if visit != nil && head.Frame.Registry != nil {
+				registry := head.Frame.Registry
+				boundary := enginewire.CaptureBoundary{VisitEpoch: visit.epoch, ResourceRevision: visit.revision, Session: registry.Session, LevelID: registry.LevelID, Revision: registry.Revision, NextGeneration: registry.NextGeneration}
+				r.captureBoundary = &boundary
+			}
 			select {
 			case <-frames:
 			default:
@@ -202,21 +284,4 @@ func (d *desktop) receiveInput(op desktopInput) {
 		interact++
 	}
 	d.held = enginehost.Input{Keys: op.Keys, Jump: op.Jump, Interact: interact, Paused: op.Paused}
-}
-
-func (d *desktop) captureGameState(visit json.RawMessage) {
-	var value struct {
-		Logic *BehaviorState `json:"logic"`
-	}
-	if json.Unmarshal(visit, &value) != nil || value.Logic == nil {
-		return
-	}
-	if d.gameState == nil {
-		d.gameState = map[string]json.RawMessage{}
-	}
-	for key, v := range value.Logic.Variables {
-		if strings.HasPrefix(key, "game:") {
-			d.gameState[key] = append(json.RawMessage(nil), v...)
-		}
-	}
 }

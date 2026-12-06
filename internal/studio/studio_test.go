@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -75,6 +76,178 @@ func TestSettingsLifecycle(t *testing.T) {
 		t.Fatal("missing credential accepted")
 	}
 }
+
+func TestProviderProfilesPreserveModelAndEndpointAcrossSwitches(t *testing.T) {
+	dir := t.TempDir()
+	v := memoryVault{}
+	p, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}, APIKey: "profile-key"})
+	if err != nil || openAI.Profiles["openai"].Model != "gpt-4.1" || openAI.Profiles["openai"].Endpoint != "https://api.openai.com/v1" {
+		t.Fatal("OpenAI profile was not saved", err, openAI)
+	}
+	ollama, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}})
+	if err != nil || ollama.Profiles["openai"].Model != "gpt-4.1" || ollama.Profiles["ollama"].Model != "qwen2.5:14b" {
+		t.Fatal("switching provider discarded a profile", err, ollama)
+	}
+	if !ollama.HasKey || len(v) != 1 {
+		t.Fatal("provider switch changed the OpenAI credential", ollama, v)
+	}
+	openAI, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}})
+	if err != nil || !openAI.HasKey || openAI.Profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
+		t.Fatal("switching back did not retain profiles and credential", err, openAI)
+	}
+	reloaded, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profiles := reloaded.public().Profiles
+	if profiles["openai"].Model != "gpt-4.1" || profiles["ollama"].Model != "qwen2.5:14b" || profiles["ollama"].Endpoint != "http://127.0.0.1:11434" {
+		t.Fatal("provider profiles did not persist", profiles)
+	}
+	publicJSON, err := json.Marshal(reloaded.public())
+	if err != nil || bytes.Contains(publicJSON, []byte("profile-key")) || bytes.Contains(publicJSON, []byte("secretRef")) {
+		t.Fatal("provider profile response exposed credential data", err, string(publicJSON))
+	}
+}
+
+func TestLegacyProviderSettingsSeedItsProfile(t *testing.T) {
+	dir := t.TempDir()
+	legacy := `{"provider":"ollama","model":"legacy-model:7b","endpoint":"http://127.0.0.1:11434"}`
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(legacy), 0600); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := loadPreferences(dir, memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := loaded.public().Profiles["ollama"]
+	if profile.Model != "legacy-model:7b" || profile.Endpoint != "http://127.0.0.1:11434" {
+		t.Fatal("legacy active provider settings were not exposed as its profile", profile)
+	}
+}
+
+func TestNamedProviderProfilesPersistSelectAndDelete(t *testing.T) {
+	dir := t.TempDir()
+	v := memoryVault{}
+	p, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	openAI, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1"}, ProfileName: "빠른 확인", APIKey: "shared-secret"})
+	if err != nil || openAI.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || openAI.ActiveProfiles["openai"] != "빠른 확인" {
+		t.Fatal("named OpenAI profile was not saved and selected", err, openAI)
+	}
+	_, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "gpt-4.1-mini"}, ProfileName: "품질 확인"})
+	if err != nil {
+		t.Fatal("second named OpenAI profile was not saved", err)
+	}
+	ollama, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "로컬 14B"})
+	if err != nil || ollama.NamedProfiles["openai"]["빠른 확인"].Model != "gpt-4.1" || ollama.NamedProfiles["openai"]["품질 확인"].Model != "gpt-4.1-mini" || ollama.ActiveProfiles["ollama"] != "로컬 14B" {
+		t.Fatal("profiles were lost while switching providers", err, ollama)
+	}
+	reloaded, err := loadPreferences(dir, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := reloaded.public()
+	if state.NamedProfiles["ollama"]["로컬 14B"].Endpoint != "http://127.0.0.1:11434" || state.ActiveProfiles["ollama"] != "로컬 14B" || !state.HasKey {
+		t.Fatal("named profiles, active choice or shared credential did not persist", state)
+	}
+	publicJSON, err := json.Marshal(state)
+	if err != nil || bytes.Contains(publicJSON, []byte("shared-secret")) || bytes.Contains(publicJSON, []byte("secretRef")) {
+		t.Fatal("public profile settings exposed credential data", err, string(publicJSON))
+	}
+	state, err = reloaded.deleteProfile("ollama", "로컬 14B")
+	if err != nil || len(state.NamedProfiles["ollama"]) != 0 || state.ActiveProfiles["ollama"] != "" || !state.HasKey {
+		t.Fatal("deleting the active profile changed other settings or retained its selection", err, state)
+	}
+	if _, err = reloaded.deleteProfile("ollama", "로컬 14B"); err == nil {
+		t.Fatal("deleting a missing profile succeeded")
+	}
+	final, err := loadPreferences(dir, v)
+	if err != nil || len(final.public().NamedProfiles["ollama"]) != 0 || final.public().NamedProfiles["openai"]["품질 확인"].Model != "gpt-4.1-mini" {
+		t.Fatal("profile deletion did not persist independently", err, final.public())
+	}
+}
+
+func TestNamedProviderProfileLimitsAndStoredDataSanitization(t *testing.T) {
+	p, err := loadPreferences(t.TempDir(), memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{strings.Repeat("가", maxProviderProfileNameRunes+1), "bad\nname"} {
+		if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai"}, ProfileName: name}); err == nil {
+			t.Fatalf("invalid profile name accepted: %q", name)
+		}
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "local"}, ProfileName: "local named profile"}); err == nil {
+		t.Fatal("local provider accepted a remote model profile")
+	}
+	for index := 0; index < maxNamedProviderProfiles; index++ {
+		name := fmt.Sprintf("profile-%02d", index)
+		if _, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:7b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: name}); err != nil {
+			t.Fatal("profile limit rejected a profile before capacity", index, err)
+		}
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:7b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "profile-overflow"}); err == nil {
+		t.Fatal("profile limit accepted an extra profile")
+	}
+	dir := t.TempDir()
+	p, err = loadPreferences(dir, memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := `{"provider":"local","namedProfiles":{"openai":{"valid":{"model":"gpt/invalid","endpoint":"https://attacker.example"},"valid-good":{"model":"gpt-4.1","endpoint":"https://attacker.example"}},"unknown":{"bad":{"model":"x"}},"ollama":{"remote":{"model":"qwen2.5:7b","endpoint":"http://example.com"}}},"activeProfiles":{"openai":"valid-good","ollama":"remote","unknown":"bad"}}`
+	if err := os.WriteFile(p.file, []byte(stored), 0600); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := loadPreferences(dir, memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clean := loaded.public()
+	if len(clean.NamedProfiles["openai"]) != 1 || clean.NamedProfiles["openai"]["valid-good"].Endpoint != "https://api.openai.com/v1" || len(clean.NamedProfiles["ollama"]) != 0 || clean.ActiveProfiles["openai"] != "valid-good" || clean.ActiveProfiles["ollama"] != "" {
+		t.Fatal("invalid persisted profiles or active selections were not sanitized", clean)
+	}
+}
+
+func TestAIContextScopeSettingsDefaultPersistAndValidate(t *testing.T) {
+	dir := t.TempDir()
+	v := memoryVault{}
+	p, err := loadPreferences(dir, v)
+	if err != nil || p.public().ContextScope != aiContextScopeCurrent || p.public().AgentMode {
+		t.Fatal("legacy settings did not default to current-level context", err, p)
+	}
+	state, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", ContextScope: aiContextScopeProject, AgentMode: true}, APIKey: "scope-key"})
+	if err != nil || state.ContextScope != aiContextScopeProject || !state.AgentMode {
+		t.Fatal("project scope and agent mode were not accepted", err, state)
+	}
+	reloaded, err := loadPreferences(dir, v)
+	if err != nil || reloaded.public().ContextScope != aiContextScopeProject || !reloaded.public().AgentMode {
+		t.Fatal("project scope or agent mode was not persisted", err)
+	}
+	requestSettings, key, err := reloaded.forRequest()
+	if err != nil || requestSettings.ContextScope != aiContextScopeProject || !requestSettings.AgentMode || key != "scope-key" {
+		t.Fatal("request settings lost scope, agent mode or credential", err, requestSettings)
+	}
+	local, err := normalizeSettings(Settings{Provider: "local", AgentMode: true})
+	if err != nil || local.AgentMode {
+		t.Fatal("local provider must not keep remote agent mode", err, local)
+	}
+	if _, err := normalizeSettings(Settings{Provider: "openai", ContextScope: "everything"}); err == nil {
+		t.Fatal("unknown project context scope accepted")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"provider":"openai","contextScope":"everything"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadPreferences(dir, v); err == nil {
+		t.Fatal("invalid persisted project context scope accepted")
+	}
+}
+
 func TestCredentialWriteRollback(t *testing.T) {
 	p, err := loadPreferences(t.TempDir(), memoryVault{})
 	if err != nil {
@@ -122,8 +295,16 @@ func TestSessionAndProject(t *testing.T) {
 	if exchange("GET", "/api/settings", nil, true, "https://external.example").Code != 403 {
 		t.Fatal("foreign origin accepted")
 	}
+	savedProfile := exchange("PUT", "/api/settings", SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "route-profile"}, true, "")
+	if savedProfile.Code != 200 || !strings.Contains(savedProfile.Body.String(), `"activeProfiles":{"ollama":"route-profile"}`) {
+		t.Fatal("authenticated settings route did not save a named profile", savedProfile.Code, savedProfile.Body.String())
+	}
+	deletedProfile := exchange("DELETE", "/api/settings/profile", map[string]string{"provider": "ollama", "name": "route-profile"}, true, "")
+	if deletedProfile.Code != 200 || strings.Contains(deletedProfile.Body.String(), `"route-profile"`) {
+		t.Fatal("authenticated profile deletion route failed", deletedProfile.Code, deletedProfile.Body.String())
+	}
 	s := sample()
-	s.Rules = &Rules{"race", 25}
+	s.Rules = &Rules{Mode: "race", Seconds: 25}
 	if w := exchange("PUT", "/api/project", map[string]any{"scene": s, "baseRevision": ""}, true, ""); w.Code != 200 {
 		t.Fatal(w.Body.String())
 	}
@@ -200,15 +381,18 @@ func TestResponsesTransport(t *testing.T) {
 		if !strings.Contains(req["input"].(string), "정원 의자") {
 			t.Error("asset label missing from provider context")
 		}
-		reply(w, 200, map[string]any{"output": []any{map[string]any{"content": []any{map[string]any{"type": "output_text", "text": `{"summary":"노을로 바꾸고 의자를 배치했습니다.","theme":"dusk","mode":"race","seconds":30,"upsert":[{"id":"chair","type":"rock","name":"의자","x":0,"y":0,"z":1,"scale":1,"assetId":"bench"}],"removeIds":[]}`}}}}})
+		reply(w, 200, map[string]any{"output": []any{map[string]any{"content": []any{map[string]any{"type": "output_text", "text": `{"summary":"노을로 바꾸고 의자를 배치했습니다.","theme":"dusk","mode":"race","seconds":30,"upsert":[{"id":"chair","type":"rock","name":"의자","x":0,"y":0,"z":1,"scale":1,"assetId":"bench"}],"removeIds":[]}`}}}}, "usage": map[string]any{"input_tokens": 40, "output_tokens": 8, "total_tokens": 48}})
 	}))
 	defer fixture.Close()
 	s := sample()
 	s.Objects[0].Model = &Mesh{Name: "별", Vertices: []float64{0, 0, 0, 0, 1, 0, 1, 0, 0}, Indices: []int{0, 1, 2}}
 	s.Assets = []Asset{{ID: "bench", Name: "정원 의자", Model: *s.Objects[0].Model}}
-	p, err := a.plan(context.Background(), Settings{"openai", "test-model", fixture.URL}, "fixture", PlanRequest{Prompt: "노을 레이스로 바꿔 줘", Scene: s})
+	p, err := a.plan(context.Background(), Settings{Provider: "openai", Model: "test-model", Endpoint: fixture.URL}, "fixture", PlanRequest{Prompt: "노을 레이스로 바꿔 줘", Scene: s})
 	if err != nil || p.Scene.Theme != "dusk" || p.Scene.Rules.Mode != "race" {
 		t.Fatal("upstream patch failed", err)
+	}
+	if p.Usage == nil || p.Usage.TokenStatus != "reported" || p.Usage.InputTokens == nil || *p.Usage.InputTokens != 40 || p.Usage.OutputTokens == nil || *p.Usage.OutputTokens != 8 || p.Usage.TotalTokens == nil || *p.Usage.TotalTokens != 48 || p.Usage.CostStatus != "not_reported" {
+		t.Fatalf("response omitted provider usage or invented cost: %+v", p.Usage)
 	}
 	chair := p.Scene.Objects[len(p.Scene.Objects)-1]
 	if chair.AssetID != "bench" || len(s.Assets[0].Model.Indices) != 3 {
@@ -226,14 +410,78 @@ func TestProviderErrorsHideBody(t *testing.T) {
 		_, _ = io.WriteString(w, "private upstream error")
 	}))
 	defer fixture.Close()
-	err := newRemote().test(context.Background(), Settings{"openai", "a", fixture.URL}, "fixture")
+	err := newRemote().test(context.Background(), Settings{Provider: "openai", Model: "a", Endpoint: fixture.URL}, "fixture")
 	if err == nil || !strings.Contains(err.Error(), "401") || strings.Contains(err.Error(), "private") {
 		t.Fatal(err)
 	}
 }
+
+func TestProviderErrorHintsDistinguishStructuredOutput(t *testing.T) {
+	connectionHint := providerStatusHint("/v1/models/test-model", 400)
+	if strings.Contains(connectionHint, "구조화 출력") || !strings.Contains(connectionHint, "조회 요청") {
+		t.Fatalf("model metadata failure was mislabeled as a generation capability failure: %q", connectionHint)
+	}
+	for _, path := range []string{"/v1/responses", "/api/chat"} {
+		hint := providerStatusHint(path, 400)
+		if !strings.Contains(hint, "구조화 출력") {
+			t.Fatalf("generation feature failure did not identify structured output: path=%q hint=%q", path, hint)
+		}
+	}
+	if !strings.Contains(providerStatusHint("/v1/models/test-model", 401), "API 키") || !strings.Contains(providerStatusHint("/v1/models/test-model", 403), "프로젝트 권한") {
+		t.Fatal("authentication and permission errors were not distinguished")
+	}
+}
+
+func TestConnectionRouteReportsMetadataOnlyCheckWithoutGeneration(t *testing.T) {
+	fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/api/show" || r.Header.Get("Authorization") != "" {
+			t.Errorf("connection check used an unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		var request map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request["model"] != "qwen2.5:7b" {
+			t.Errorf("connection check did not query the configured model: request=%v err=%v", request, err)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"capabilities": []string{"completion"}})
+	}))
+	defer fixture.Close()
+	a, err := newStudio("127.0.0.1:8123", t.TempDir(), os.DirFS("../../web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.settings.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:7b", Endpoint: fixture.URL}}); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest("POST", "http://"+a.host+"/api/test", strings.NewReader("{}"))
+	request.Header.Set("Content-Type", "application/json")
+	request.AddCookie(&http.Cookie{Name: a.cookieName(), Value: a.token})
+	response := httptest.NewRecorder()
+	a.routes().ServeHTTP(response, request)
+	var result struct {
+		Message     string            `json:"message"`
+		Diagnostics map[string]string `json:"diagnostics"`
+	}
+	if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &result) != nil {
+		t.Fatalf("metadata-only connection test failed: status=%d body=%s", response.Code, response.Body.String())
+	}
+	if !strings.Contains(result.Message, "토큰은 사용하지 않았으며") || result.Diagnostics["connection"] != "verified" || result.Diagnostics["model"] != "verified" || result.Diagnostics["generation"] != "not_tested" || result.Diagnostics["structuredOutput"] != "not_tested" || result.Diagnostics["tokenUsage"] != "not_used" {
+		t.Fatalf("connection result overstated generation compatibility or token usage: %+v", result)
+	}
+}
+
+func TestOllamaConnectionRequiresModelMetadata(t *testing.T) {
+	fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{}`)
+	}))
+	defer fixture.Close()
+	err := newRemote().test(context.Background(), Settings{Provider: "ollama", Model: "missing-model", Endpoint: fixture.URL}, "")
+	if err == nil || !strings.Contains(err.Error(), "모델 정보가 없습니다") {
+		t.Fatalf("empty Ollama metadata was accepted: %v", err)
+	}
+}
 func TestRulePatchDoesNotMutateInput(t *testing.T) {
 	s := sample()
-	s.Rules = &Rules{"race", 23}
+	s.Rules = &Rules{Mode: "race", Seconds: 23}
 	sec := 77
 	p, err := applyPatch(s, Patch{Summary: "시간 변경", Seconds: &sec})
 	if err != nil || s.Rules.Seconds != 23 || p.Scene.Rules.Seconds != 77 {
@@ -264,7 +512,7 @@ func TestInstalledOllama(t *testing.T) {
 		t.Skip("requires local model")
 	}
 	model := os.Getenv("VIBEREAL_TEST_MODEL")
-	s := Settings{"ollama", model, endpoint}
+	s := Settings{Provider: "ollama", Model: model, Endpoint: endpoint}
 	a := newRemote()
 	if err := a.test(context.Background(), s, ""); err != nil {
 		t.Fatal(err)

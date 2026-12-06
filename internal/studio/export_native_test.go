@@ -24,7 +24,7 @@ func macTemplate(t *testing.T, extra string) []byte {
 	t.Helper()
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
-	for _, name := range []string{"Contents/MacOS/Game", "Contents/MacOS/GameUI", "Contents/Resources/Game.icns", "Contents/Resources/licenses.txt", extra} {
+	for _, name := range []string{"Contents/MacOS/Game", "Contents/MacOS/GameUI", "Contents/Resources/Game.icns", "Contents/Resources/licenses.txt", "Contents/Resources/engine.json", extra} {
 		if name == "" {
 			continue
 		}
@@ -68,7 +68,7 @@ func TestNativeMacArchiveNamesAndContents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(z.File) != 7 {
+	if len(z.File) != 8 {
 		t.Fatal("unexpected app resources", len(z.File))
 	}
 	for _, f := range z.File {

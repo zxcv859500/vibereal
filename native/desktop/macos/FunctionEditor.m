@@ -1,8 +1,14 @@
 #import "FunctionEditor.h"
 #import "ActorRequirements.h"
 #import "WorkspaceChrome.h"
+#import "BehaviorValidation.h"
 static NSDictionary *field(NSString *key,NSString *label,NSString *type){return @{@"key":key,@"label":label,@"type":type};}
 static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){return @{@"key":key,@"label":label,@"type":@"enum",@"options":options ?: @[]};}
+static BOOL compositeType(NSString *type){return [@[@"array",@"map",@"record"] containsObject:type];}
+static id compositeDefaultValue(NSDictionary *type){NSString *kind=type[@"kind"];if([kind isEqual:@"boolean"])return @NO;if([kind isEqual:@"number"])return @0;if([kind isEqual:@"string"])return @"";if([kind isEqual:@"array"])return @[];if([kind isEqual:@"map"])return @{};if([kind isEqual:@"record"]){NSMutableDictionary *value=[NSMutableDictionary dictionary];for(NSDictionary *field in type[@"fields"])value[field[@"name"]]=compositeDefaultValue(field[@"type"]);return value;}return NSNull.null;}
+static NSDictionary *defaultCompositeSchema(NSString *type){NSDictionary *root=[type isEqual:@"array"]?@{@"kind":type,@"items":@{@"kind":@"number"}}:[type isEqual:@"map"]?@{@"kind":type,@"values":@{@"kind":@"number"}}:@{@"kind":@"record",@"fields":@[@{@"name":@"value",@"type":@{@"kind":@"number"}}]};return @{@"version":@1,@"root":root};}
+static NSString *jsonText(id value){NSData *data=value?[NSJSONSerialization dataWithJSONObject:value options:NSJSONWritingPrettyPrinted error:nil]:nil;return data?[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]:@"";}
+static id parseJSONText(NSString *text){NSData *data=[text dataUsingEncoding:NSUTF8StringEncoding];return data?[NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:nil]:nil;}
 @interface VRFunctionMember:VRBehaviorWindow
 - (instancetype)initWithValue:(NSDictionary *)value parameter:(BOOL)parameter catalog:(NSDictionary *)catalog;
 @end
@@ -16,9 +22,15 @@ static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){retu
     for(NSView *v in self.body.arrangedSubviews.copy)[v removeFromSuperview];_initial=nil;_requirements=[NSMutableArray array];_requiresChanged=NO;
     [self.body addArrangedSubview:[NSTextField wrappingLabelWithString:_parameter?@"인자는 호출 시 복사한 읽기 전용 값입니다. 액터 속성을 읽으려면 필요한 기능을 요구하세요. 액터는 ID를 전달하므로 함수 안의 조회도 실행 시 현재 값을 읽습니다.":@"지역 변수는 호출마다 초기화됩니다. 외부에 저장하려면 일반 변수에 명시적으로 복사하세요."]];
     NSMutableArray *fields=[@[field(@"name",@"이름",@"string"),choice(@"type",@"자료형",_parameter?_catalog[@"parameterTypes"]:_catalog[@"variableTypes"])] mutableCopy];
+    NSMutableDictionary *formValues=VRBehaviorCopy(_value);NSString *type=_value[@"type"];
+    if(compositeType(type)){
+        NSDictionary *schema=[_value[@"typeSchema"] isKindOfClass:NSDictionary.class]?_value[@"typeSchema"]:defaultCompositeSchema(type);
+        NSMutableDictionary *schemaField=[field(@"typeSchemaText",@"typeSchema (JSON · nested/record)",@"lines") mutableCopy];schemaField[@"maxLength"]=@(16*1024);[fields addObject:schemaField];formValues[@"typeSchemaText"]=jsonText(schema);
+        if(!_parameter){NSMutableDictionary *initialField=[field(@"initialJSON",@"초기값(JSON)",@"lines") mutableCopy];initialField[@"maxLength"]=@(256*1024);[fields addObject:initialField];formValues[@"initialJSON"]=jsonText(_value[@"initial"] ?: compositeDefaultValue(schema[@"root"]));}
+    }
     if(_parameter && ([_value[@"type"] isEqual:@"actor"] || _value[@"requiresCollision"]))[fields addObject:field(@"requiresCollision",@"충돌체 필요",@"boolean")];
-    _form=[[VRBehaviorForm alloc] initWithFields:fields values:_value scene:nil levels:nil variables:nil];__weak VRFunctionMember *weak=self;_form.changed=^(NSString *key){if([key isEqual:@"type"])[weak changedType];};[self.body addArrangedSubview:_form];VRFullWidth(_form,self.body);
-    if(!_parameter){_initial=[[VRExpressionInput alloc] initWithValue:_value[@"initial"] expectedType:_value[@"type"] options:nil context:@{@"catalog":_catalog,@"literalOnly":@YES} nodeMode:NO];[self.body addArrangedSubview:VRLabel(@"초기값 · 직접 입력",12,NSFontWeightMedium)];[self.body addArrangedSubview:_initial];VRFullWidth(_initial,self.body);}
+    _form=[[VRBehaviorForm alloc] initWithFields:fields values:formValues scene:nil levels:nil variables:nil];__weak VRFunctionMember *weak=self;_form.changed=^(NSString *key){if([key isEqual:@"type"])[weak changedType];};[self.body addArrangedSubview:_form];VRFullWidth(_form,self.body);
+    if(!_parameter&&!compositeType(type)){_initial=[[VRExpressionInput alloc] initWithValue:_value[@"initial"] expectedType:type options:nil context:@{@"catalog":_catalog,@"literalOnly":@YES} nodeMode:NO];[self.body addArrangedSubview:VRLabel(@"초기값 · 직접 입력",12,NSFontWeightMedium)];[self.body addArrangedSubview:_initial];VRFullWidth(_initial,self.body);}
     if(_parameter && [_value[@"type"] isEqual:@"actor"]) {
         [self.body addArrangedSubview:VRLabel(@"필요한 기능 · 기본값은 요구 없음",12,NSFontWeightMedium)];
         id previous=_value[@"requires"];
@@ -39,7 +51,12 @@ static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){retu
     // Showing the optional checkbox must not add a false field to an untouched
     // parameter, including when changing from actor to a scalar type.
     if(!_value[@"requiresCollision"] && ![fields[@"requiresCollision"] boolValue])[out removeObjectForKey:@"requiresCollision"];
-    if(_initial){id v=[_initial draftValueWithError:error];if(!v)return nil;out[@"initial"]=v;}
+    NSString *type=out[@"type"];
+    if(compositeType(type)){
+        BOOL changedType=![_value[@"type"] isEqual:type];id schema=fields[@"typeSchemaText"]?parseJSONText(fields[@"typeSchemaText"]):(changedType?defaultCompositeSchema(type):nil);if(![schema isKindOfClass:NSDictionary.class]){if(error)*error=@"함수 typeSchema JSON을 확인하세요.";return nil;}out[@"typeSchema"]=schema;
+        if(!_parameter){id initial=fields[@"initialJSON"]?parseJSONText(fields[@"initialJSON"]):(changedType?compositeDefaultValue(schema[@"root"]):nil);if(!initial){if(error)*error=@"지역 변수 초기값 JSON을 확인하세요.";return nil;}out[@"initial"]=initial;}
+    }else{[out removeObjectForKey:@"typeSchema"];if(_initial){id v=[_initial draftValueWithError:error];if(!v)return nil;out[@"initial"]=v;}}
+    [out removeObjectForKey:@"typeSchemaText"];[out removeObjectForKey:@"initialJSON"];
     if(_requiresChanged) {
         NSMutableArray *requirements=[NSMutableArray array];for(NSButton *check in _requirements)if(check.state==NSControlStateValueOn)[requirements addObject:[check.identifier substringFromIndex:@"actor-requires:".length]];
         if(requirements.count)out[@"requires"]=requirements;else[out removeObjectForKey:@"requires"];
@@ -48,7 +65,7 @@ static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){retu
 }
 - (void)requirementsChanged:(id)sender {_requiresChanged=YES;}
 - (void)removeRequirements:(id)sender {NSString *error;NSDictionary *out=[self capture:&error];if(!out){[self showError:error];return;}_value=VRBehaviorCopy(out);[_value removeObjectForKey:@"requires"];[self rebuild];}
-- (void)changedType {NSString *error;NSDictionary *out=[self capture:&error];if(!out){[self showError:error];return;}_value=VRBehaviorCopy(out);[self rebuild];}
+- (void)changedType {NSString *error;NSDictionary *out=[self capture:&error];if(!out){[self showError:error];return;}NSString *previous=_value[@"type"];_value=VRBehaviorCopy(out);if(![previous isEqual:_value[@"type"]]){NSString *next=_value[@"type"];if(compositeType(next)){_value[@"typeSchema"]=defaultCompositeSchema(next);if(!_parameter)_value[@"initial"]=compositeDefaultValue(_value[@"typeSchema"][@"root"]);}else{[_value removeObjectForKey:@"typeSchema"];if(!_parameter)_value[@"initial"]=[next isEqual:@"actor"]?NSNull.null:[next isEqual:@"number"]?@0:[next isEqual:@"boolean"]?@NO:@""];}}[self rebuild];}
 - (void)removeCollision:(id)sender {NSString *error;NSDictionary *out=[self capture:&error];if(!out){[self showError:error];return;}_value=VRBehaviorCopy(out);[_value removeObjectForKey:@"requiresCollision"];[self rebuild];}
 - (NSDictionary *)draftWithError:(NSString **)error {
     NSDictionary *out=[self capture:error];if(!out)return nil;
@@ -58,7 +75,7 @@ static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){retu
         NSString *issue=VRActorRequirementsError(out[@"requires"]);if(issue){if(error)*error=issue;return nil;}
     }
     if(out[@"requiresCollision"] && ![out[@"type"] isEqual:@"actor"]){if(error)*error=@"액터가 아닌 인자의 충돌 조건을 명시적으로 제거하세요.";return nil;}
-    if(!_parameter){NSString *actual=VRExpressionType(out[@"initial"],@{@"catalog":_catalog},error);if(!actual)return nil;if([out[@"initial"] isKindOfClass:NSDictionary.class] || ![actual isEqual:out[@"type"]]){if(error)*error=@"초기값은 지역 변수 자료형과 같은 직접 입력 상수여야 합니다.";return nil;}}
+    if(!_parameter){if(compositeType(out[@"type"])){NSString *issue=VRBehaviorCompositeVariableError(out);if(issue){if(error)*error=issue;return nil;}}else{NSString *actual=VRExpressionType(out[@"initial"],@{@"catalog":_catalog},error);if(!actual)return nil;if([out[@"initial"] isKindOfClass:NSDictionary.class] || ![actual isEqual:out[@"type"]]){if(error)*error=@"초기값은 지역 변수 자료형과 같은 직접 입력 상수여야 합니다.";return nil;}}}
     return out;
 }
 @end
@@ -66,6 +83,26 @@ static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){retu
 @implementation VRFunctionEditor {
     NSMutableDictionary *_function;NSDictionary *_logic,*_scene,*_catalog;NSArray *_levels,*_projectFunctions;BOOL _projectScope;VRBehaviorForm *_identity;
     NSSegmentedControl *_tabs;NSPopUpButton *_members;VRActionTree *_actions;VRFunctionMember *_child;
+}
+- (void)rebuildIdentity {
+    if(_identity)[_identity removeFromSuperview];
+    NSString *type=_function[@"returnType"] ?: @"void";
+    NSMutableArray *fields=[NSMutableArray arrayWithObjects:@{@"key":@"name",@"label":@"함수 이름",@"type":@"string",@"maxLength":@80},choice(@"returnType",@"반환 자료형",_catalog[@"returnTypes"]),nil];
+    NSMutableDictionary *values=VRBehaviorCopy(_function);
+    if(compositeType(type)){
+        NSDictionary *schema=[_function[@"returnSchema"] isKindOfClass:NSDictionary.class]?_function[@"returnSchema"]:defaultCompositeSchema(type);
+        NSMutableDictionary *schemaField=[field(@"returnSchemaText",@"반환 typeSchema (JSON)",@"lines") mutableCopy];schemaField[@"maxLength"]=@(16*1024);[fields addObject:schemaField];values[@"returnSchemaText"]=jsonText(schema);
+    }
+    _identity=[[VRBehaviorForm alloc] initWithFields:fields values:values scene:_scene levels:_levels variables:_logic[@"variables"]];
+    __weak VRFunctionEditor *weak=self;_identity.changed=^(NSString *key){if([key isEqual:@"returnType"])[weak changedReturnType];};
+    NSUInteger index=[self.body.arrangedSubviews indexOfObjectIdenticalTo:_tabs];if(index==NSNotFound)index=1;[self.body insertArrangedSubview:_identity atIndex:index];VRFullWidth(_identity,self.body);
+}
+- (void)changedReturnType {
+    NSString *error;NSDictionary *identity=[_identity valuesWithError:&error];if(!identity){[self showError:error];return;}
+    NSString *previous=_function[@"returnType"],*next=identity[@"returnType"] ?: @"void";
+    _function[@"name"]=identity[@"name"] ?: _function[@"name"];
+    if(![previous isEqual:next]){_function[@"returnType"]=next;if(compositeType(next))_function[@"returnSchema"]=defaultCompositeSchema(next);else[_function removeObjectForKey:@"returnSchema"];}
+    [self rebuildIdentity];
 }
 - (instancetype)initWithFunction:(NSDictionary *)function logic:(NSDictionary *)logic scene:(NSDictionary *)scene levels:(NSArray *)levels catalog:(NSDictionary *)catalog {
     return [self initWithFunction:function logic:logic scene:scene levels:levels catalog:catalog projectFunctions:@[] projectScope:NO];
@@ -75,8 +112,8 @@ static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){retu
         _projectFunctions=projectFunctions ?: @[];_projectScope=projectScope;
         _function=VRBehaviorCopy(function);_logic=logic;_scene=scene;_catalog=catalog;_levels=levels;
         [self.body addArrangedSubview:[NSTextField wrappingLabelWithString:projectScope?@"공용 본문 수정은 모든 사용 레벨에 반영됩니다. 인자·지역값·공용 호출과 인자로 받은 액터의 속성을 사용합니다. 고정 액터·이벤트·일반 변수는 호출자가 인자로 전달하세요. 신호·포탈은 호출자가 수행합니다. 인자·지역값과 호출 깊이는 8입니다. 대기·보간은 호출자까지 기다리며 작업 시작은 독립 실행입니다. 승리·실패와 레벨 이탈은 대기/작업을 모두 취소합니다.":@"함수는 이 레벨에서 재사용합니다. 액터 속성은 실행 시 현재 값을 읽고 필요한 기능은 액터 인자에서 요구합니다. 인자·지역 변수는 각각 8개, 호출 깊이는 8입니다. 이벤트 값은 호출자가 인자로 전달하세요. 대기·보간은 호출자까지 기다리며 결과 있는 함수도 사용할 수 있습니다. 작업 시작은 결과 없는 함수를 독립 실행합니다. 행동 3 이상의 포탈·승패는 틱 전체와 대기/작업을 끝냅니다."]];
-        _identity=[[VRBehaviorForm alloc] initWithFields:@[@{@"key":@"name",@"label":@"함수 이름",@"type":@"string",@"maxLength":@80},choice(@"returnType",@"반환 자료형",catalog[@"returnTypes"])] values:function scene:scene levels:levels variables:logic[@"variables"]];[self.body addArrangedSubview:_identity];VRFullWidth(_identity,self.body);
         _tabs=[NSSegmentedControl segmentedControlWithLabels:@[@"인자",@"지역 변수"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(refresh:)];_tabs.selectedSegment=0;[self.body addArrangedSubview:_tabs];
+        [self rebuildIdentity];
         _members=[NSPopUpButton new];_members.identifier=@"function-members";[self.body addArrangedSubview:_members];VRFullWidth(_members,self.body);
         NSStackView *buttons=VRStack(NSUserInterfaceLayoutOrientationHorizontal,6);NSArray *names=@[@"추가",@"편집",@"삭제",@"위로",@"아래로"],*selectors=@[@"add:",@"edit:",@"remove:",@"up:",@"down:"];for(NSUInteger i=0;i<names.count;i++)[buttons addArrangedSubview:VRBehaviorButton(names[i],self,NSSelectorFromString(selectors[i]))];[self.body addArrangedSubview:buttons];
         _actions=[[VRActionTree alloc] initWithActions:function[@"actions"] levels:levels];__weak VRFunctionEditor *weak=self;
@@ -86,6 +123,9 @@ static NSDictionary *choice(NSString *key,NSString *label,NSArray *options){retu
 - (NSString *)key{return _tabs.selectedSegment==0?@"parameters":@"locals";}
 - (NSDictionary *)context:(NSString **)error {
     NSDictionary *identity=[_identity valuesWithError:error];if(!identity)return nil;[_function addEntriesFromDictionary:identity];
+    NSString *returnType=_function[@"returnType"];
+    if(compositeType(returnType)){id schema=parseJSONText(identity[@"returnSchemaText"]);if(![schema isKindOfClass:NSDictionary.class]){if(error)*error=@"반환 typeSchema JSON을 확인하세요.";return nil;}_function[@"returnSchema"]=schema;}else[_function removeObjectForKey:@"returnSchema"];
+    [_function removeObjectForKey:@"returnSchemaText"];
     NSMutableDictionary *logic=VRBehaviorCopy(_logic);NSMutableArray *functions=[NSMutableArray array];BOOL found=NO;
     for(NSDictionary *f in (_projectScope?_projectFunctions:logic[@"functions"])) {if([f[@"id"] isEqual:_function[@"id"]]){[functions addObject:_function];found=YES;}else[functions addObject:f];}if(!found)[functions addObject:_function];if(!_projectScope)logic[@"functions"]=functions;
     return VRBehaviorProjectContext(logic,_scene,_catalog,_function,nil,_projectScope?functions:_projectFunctions,_projectScope);

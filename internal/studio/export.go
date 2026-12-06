@@ -2,13 +2,26 @@ package studioapp
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"html"
 	"io/fs"
 	"strings"
+
+	"vibereal.studio/editor/internal/gamerelease"
 )
 
 func (a *studio) exportGame(p GameProject) (string, error) {
-	if p.Version >= 3 {
+	if err := p.checkGameUIRuntime(); err != nil {
+		return "", err
+	}
+	if err := p.checkHTMLSavegameRuntime(); err != nil {
+		return "", err
+	}
+	if p.Version >= 12 || projectUsesLifecycle(p) {
+		return "", errors.New("프로젝트 12의 생성·actor 기능은 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
+	}
+	if p.Version >= 3 || !gamerelease.IsDefault(p.Release) {
 		return a.gameProjectHTML(p)
 	}
 	scene, err := p.view(p.ActiveLevelID)
@@ -19,12 +32,29 @@ func (a *studio) exportGame(p GameProject) (string, error) {
 }
 
 func (a *studio) gameHTML(s Scene) (string, error) {
+	if s.Version >= 12 || s.Logic != nil && s.Logic.Version >= 7 {
+		return "", errors.New("장면 12는 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
+	}
 	return a.playerHTML(s.Name, s.forPlayback())
 }
 
 func (a *studio) gameProjectHTML(p GameProject) (string, error) {
+	if err := p.checkGameUIRuntime(); err != nil {
+		return "", err
+	}
+	if err := p.checkHTMLSavegameRuntime(); err != nil {
+		return "", err
+	}
+	if p.Version >= 12 || projectUsesLifecycle(p) {
+		return "", errors.New("프로젝트 12는 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
+	}
+	p.promoteReleaseVersion()
 	if err := p.validate(); err != nil {
 		return "", err
+	}
+	release := gamerelease.Effective(p.Release, p.Name)
+	if err := gamerelease.Validate(&release); err != nil {
+		return "", fmt.Errorf("게임 배포 설정을 확인하세요. 프로젝트 이름을 그대로 사용할 수 없다면 별도 출시 이름을 입력하세요. %w", err)
 	}
 	compiled, _, err := p.resolvePrefabProject()
 	if err != nil {
@@ -36,10 +66,17 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		usedInLevel(used, level.Scene)
 	}
 	p.Assets = referencedAssets(p.Assets, used)
-	return a.playerHTML(p.Name, p)
+	// File format 14 is an authoring envelope, not a browser runtime format.
+	// Keep branding out of the simulation data and retain the compiled core.
+	p.Name, p.Release = release.Title, nil
+	return a.playerHTMLWithIcon(p.Name, p, release.Icon)
 }
 
 func (a *studio) playerHTML(name string, payload any) (string, error) {
+	return a.playerHTMLWithIcon(name, payload, nil)
+}
+
+func (a *studio) playerHTMLWithIcon(name string, payload any, icon *gamerelease.Icon) (string, error) {
 	tmpl, err := fs.ReadFile(a.files, "player.tmpl")
 	if err != nil {
 		return "", err
@@ -48,9 +85,15 @@ func (a *studio) playerHTML(name string, payload any) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", string(data)}
+	favicon := ""
+	if icon != nil {
+		// The release profile was validated before this point. Escape the
+		// attribute as well so this rendering boundary never emits markup.
+		favicon = `<link rel="icon" type="image/png" href="data:image/png;base64,` + html.EscapeString(icon.PNG) + `">`
+	}
+	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", string(data), "@@GAME_ICON@@", favicon}
 	for _, pair := range [][2]string{
-		{"@@TRANSFORMS@@", "scene/transforms.js"},
+		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
 		{"@@THREE@@", "vendor/three.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},
 		{"@@SIMULATION@@", "runtime/simulation.js"}, {"@@RUNTIME_CLIENT@@", "runtime/client.js"}, {"@@RUNTIME_WORKER@@", "runtime/worker.js"},

@@ -12,11 +12,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"vibereal.studio/editor/internal/gamebundle"
+	"vibereal.studio/editor/internal/gamerelease"
 )
 
 const maxRuntimeTemplateBytes = 128 << 20
@@ -26,24 +28,34 @@ func exportNativeGame(ctx context.Context, p GameProject, target, destination st
 }
 
 func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, destination string, openTemplate func(string) (io.ReadCloser, error)) error {
+	if err := p.checkGameUIRuntime(); err != nil {
+		return err
+	}
+	if err := p.checkSavegameRuntime(); err != nil {
+		return err
+	}
 	p = p.editable()
 	p.promoteVersion()
 	if err := p.validate(); err != nil {
 		return err
 	}
-	compiled, _, err := p.resolvePrefabProject()
+	projectName := p.Name
+	release := gamerelease.Effective(p.Release, projectName)
+	if err := gamerelease.Validate(&release); err != nil {
+		return fmt.Errorf("게임 배포 설정의 출시 이름·버전·아이콘을 확인하세요. 프로젝트 이름을 그대로 사용할 수 없다면 별도 출시 이름을 입력하세요. %w", err)
+	}
+	icons, err := gamerelease.BuildIcons(release.Icon)
+	if err != nil {
+		return err
+	}
+	compiled, err := p.nativeDeploymentProject()
 	if err != nil {
 		return err
 	}
 	p = compiled
-	used := make(map[string]bool)
-	for _, level := range p.Levels {
-		usedInLevel(used, level.Scene)
-	}
-	p.Assets = referencedAssets(p.Assets, used)
 	p.Version = max(p.Version, 3)
 	p.ActiveLevelID = p.StartLevelID
-	payload, err := json.Marshal(p)
+	payload, err := marshalNativeGamePayload(p)
 	if err != nil {
 		return err
 	}
@@ -64,17 +76,60 @@ func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, de
 			if len(data) > maxRuntimeTemplateBytes {
 				return errors.New("게임 실행 파일 템플릿이 너무 큽니다.")
 			}
-			return writeMacGame(ctx, out, p.Name, payload, data)
+			return writeMacGameRelease(ctx, out, projectName, release, icons.ICNS, payload, data)
 		}
-		n, err := io.Copy(out, io.LimitReader(contextReader{ctx, template}, maxRuntimeTemplateBytes+1))
+		data, err := io.ReadAll(io.LimitReader(contextReader{ctx, template}, maxRuntimeTemplateBytes+1))
 		if err != nil {
 			return err
 		}
-		if n > maxRuntimeTemplateBytes {
+		if len(data) > maxRuntimeTemplateBytes {
 			return errors.New("게임 실행 파일 템플릿이 너무 큽니다.")
 		}
-		return gamebundle.AppendProject(out, payload)
+		data, err = gamebundle.BrandWindowsPlayer(data, target, release.Title, release.VersionString, release.Build, icons.ICO)
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if _, err := out.Write(data); err != nil {
+			return err
+		}
+		if err := gamebundle.AppendProject(out, payload); err != nil {
+			return err
+		}
+		file, ok := out.(io.ReadWriteSeeker)
+		if !ok {
+			return errors.New("게임 내보내기 임시 파일의 체크섬을 갱신할 수 없습니다.")
+		}
+		return gamebundle.FinalizeWindowsChecksum(contextReadWriteSeeker{ctx, file})
 	})
+}
+
+func marshalNativeGamePayload(project GameProject) ([]byte, error) {
+	if project.Identity != nil {
+		return marshalGameRuntimeProject(project)
+	}
+	return json.Marshal(project)
+}
+
+type contextReadWriteSeeker struct {
+	ctx context.Context
+	io.ReadWriteSeeker
+}
+
+func (r contextReadWriteSeeker) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.ReadWriteSeeker.Read(p)
+}
+
+func (r contextReadWriteSeeker) Write(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.ReadWriteSeeker.Write(p)
 }
 
 // Work in the destination directory, then replace the finished file in one step.
@@ -145,6 +200,10 @@ func gameFileName(name string) string {
 }
 
 func writeMacGame(ctx context.Context, out io.Writer, name string, payload, template []byte) error {
+	return writeMacGameRelease(ctx, out, name, gamerelease.Effective(nil, name), nil, payload, template)
+}
+
+func writeMacGameRelease(ctx context.Context, out io.Writer, projectName string, release gamerelease.Settings, icon, payload, template []byte) error {
 	reader, err := zip.NewReader(bytes.NewReader(template), int64(len(template)))
 	if err != nil {
 		return err
@@ -152,6 +211,7 @@ func writeMacGame(ctx context.Context, out io.Writer, name string, payload, temp
 	required := map[string]bool{
 		"Contents/MacOS/Game": false, "Contents/MacOS/GameUI": false,
 		"Contents/Resources/Game.icns": false, "Contents/Resources/licenses.txt": false,
+		"Contents/Resources/engine.json": false,
 	}
 	var expanded uint64
 	for _, f := range reader.File {
@@ -183,17 +243,25 @@ func writeMacGame(ctx context.Context, out io.Writer, name string, payload, temp
 		}
 		contents[f.Name] = data
 	}
-	info := gameInfo(name)
+	engine, err := gamebundle.ReadEngineIdentity(contents["Contents/Resources/engine.json"])
+	if err != nil {
+		return err
+	}
+	if len(icon) != 0 {
+		contents["Contents/Resources/Game.icns"] = icon
+	}
+	info := gameReleaseInfo(projectName, release, engine)
 	signed, seal, err := gamebundle.SignMacApp(contents["Contents/MacOS/Game"], info, contents["Contents/MacOS/GameUI"], map[string][]byte{
 		"Resources/game.json":    payload,
 		"Resources/Game.icns":    contents["Contents/Resources/Game.icns"],
 		"Resources/licenses.txt": contents["Contents/Resources/licenses.txt"],
+		"Resources/engine.json":  contents["Contents/Resources/engine.json"],
 	})
 	if err != nil {
 		return err
 	}
 	archive := zip.NewWriter(out)
-	prefix := gameFileName(name) + ".app/"
+	prefix := gameFileName(release.Title) + ".app/"
 	for _, f := range reader.File {
 		header := f.FileHeader
 		header.Name = prefix + f.Name
@@ -205,6 +273,20 @@ func writeMacGame(ctx context.Context, out io.Writer, name string, payload, temp
 				return err
 			}
 			if _, err = file.Write(signed); err != nil {
+				return err
+			}
+			continue
+		}
+		if f.Name == "Contents/Resources/Game.icns" && len(icon) != 0 {
+			// CreateHeader replaces sizes/CRC for the authored icon; the template
+			// header's compressed bytes and checksum no longer describe this file.
+			header.CRC32, header.CompressedSize64, header.UncompressedSize64 = 0, 0, 0
+			header.CompressedSize, header.UncompressedSize = 0, 0
+			file, err := archive.CreateHeader(&header)
+			if err != nil {
+				return err
+			}
+			if _, err := file.Write(icon); err != nil {
 				return err
 			}
 			continue
@@ -244,9 +326,21 @@ func writeMacGame(ctx context.Context, out io.Writer, name string, payload, temp
 }
 
 func gameInfo(name string) []byte {
+	return gameReleaseInfo(name, gamerelease.Effective(nil, name), gamebundle.EngineIdentity{})
+}
+
+func gameReleaseInfo(projectName string, release gamerelease.Settings, engine gamebundle.EngineIdentity) []byte {
 	var escaped bytes.Buffer
-	_ = xml.EscapeText(&escaped, []byte(name))
-	id := sha256.Sum256([]byte(name))
+	_ = xml.EscapeText(&escaped, []byte(release.Title))
+	id := sha256.Sum256([]byte(projectName))
+	var version bytes.Buffer
+	_ = xml.EscapeText(&version, []byte(release.VersionString))
+	var engineInfo string
+	if engine.Format == 1 {
+		var escapedEngine bytes.Buffer
+		_ = xml.EscapeText(&escapedEngine, []byte(engine.EngineVersion))
+		engineInfo = "<key>ViberealEngineVersion</key><string>" + escapedEngine.String() + "</string>\n<key>ViberealEngineBuild</key><string>" + strconv.Itoa(engine.EngineBuild) + "</string>\n"
+	}
 	return []byte(fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -256,11 +350,11 @@ func gameInfo(name string) []byte {
 <key>CFBundleExecutable</key><string>Game</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Game.icns</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>LSMinimumSystemVersion</key><string>12.0</string>
+<key>CFBundleVersion</key><string>%d</string>
+<key>CFBundleShortVersionString</key><string>%s</string>
+%s<key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
-`, id[:8], escaped.String(), escaped.String()))
+`, id[:8], escaped.String(), escaped.String(), release.Build, version.String(), engineInfo))
 }

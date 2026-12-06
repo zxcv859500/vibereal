@@ -69,7 +69,24 @@ func (o *output) frame(frame json.RawMessage) error {
 		return errors.New("엔진 프레임 순서 한도를 초과했습니다.")
 	}
 	o.seq++
-	return enginewire.Write(o.writer, enginewire.Packet{Version: Version, Type: "frame", Seq: o.seq, Frame: frame}, enginewire.MaxFrameBytes)
+	limit := enginewire.MaxFrameBytes
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(frame, &fields) == nil && fields["ui"] != nil {
+		limit = enginewire.MaxPacketBytes
+	}
+	return enginewire.Write(o.writer, enginewire.Packet{Version: Version, Type: "frame", Seq: o.seq, Frame: frame}, limit)
+}
+func (o *output) uiAck(ack json.RawMessage) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.terminal {
+		return context.Canceled
+	}
+	if o.seq >= enginewire.MaxSequence {
+		return errors.New("엔진 출력 순서 한도를 초과했습니다.")
+	}
+	o.seq++
+	return enginewire.Write(o.writer, enginewire.Packet{Version: Version, Type: "uiAck", Seq: o.seq, Ack: ack}, enginewire.MaxUIAckBytes)
 }
 func (o *output) fail(err error) {
 	o.mu.Lock()
@@ -93,7 +110,7 @@ func Run(files fs.FS, in io.Reader, out io.Writer) error {
 	}
 	reader := bufio.NewReaderSize(in, 8192)
 	wire := &output{writer: out}
-	first, err := enginewire.ReadLine(reader, enginewire.MaxStartBytes)
+	first, err := enginewire.ReadLine(reader, enginewire.MaxStartWithRestoreBytes)
 	if err != nil {
 		if !errors.Is(err, io.EOF) {
 			wire.fail(err)
@@ -105,38 +122,14 @@ func Run(files fs.FS, in io.Reader, out io.Writer) error {
 		wire.fail(err)
 		return err
 	}
-	input := make(chan []byte, 1)
+	if start.UI != nil {
+		return runUI(ctx, cancel, files, start, reader, wire)
+	}
+	queue := &runtimeInputQueue{ready: make(chan struct{}, 1)}
 	end := make(chan error, 1)
-	go func() {
-		var last enginewire.InputState
-		for {
-			raw, err := enginewire.ReadLine(reader, enginewire.MaxInputBytes)
-			if err != nil {
-				end <- err
-				return
-			}
-			value, err := enginewire.ParseInput(raw, last)
-			if err != nil {
-				end <- err
-				return
-			}
-			if value.Seq <= last.Seq {
-				continue
-			}
-			last = value.InputState
-			select {
-			case <-input:
-			default:
-			}
-			select {
-			case input <- raw:
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
+	go func() { end <- readRuntimeInputs(ctx, reader, queue, false) }()
 	result := make(chan error, 1)
-	go func() { result <- simulate(ctx, files, start, input, wire) }()
+	go func() { result <- simulate(ctx, files, start, queue, wire) }()
 	select {
 	case err := <-result:
 		cancel()
@@ -154,35 +147,92 @@ func Run(files fs.FS, in io.Reader, out io.Writer) error {
 	}
 }
 
-func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-chan []byte, out *output) error {
-	vm, err := newVM(ctx, files, "scene/transforms.js", "scene/components.js", "scene/format.js", "vendor/cannon.min.js", "physics.js", "runtime/behavior.js", "runtime/simulation.js")
+func simulate(ctx context.Context, files fs.FS, start enginewire.Start, queue *runtimeInputQueue, out *output) error {
+	validator, err := enginewire.NewFrameValidator(start)
+	if err != nil {
+		return err
+	}
+	scripts := []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js"}
+	if len(start.Lifecycle) > 0 {
+		scripts = append(scripts, "scene/runtime_programs.js", "runtime/actors.js", "runtime/simulation_lifecycle.js")
+	}
+	scripts = append(scripts, "vendor/cannon.min.js", "physics.js", "runtime/behavior.js", "runtime/simulation.js")
+	if start.CheckpointBasis != nil {
+		scripts = append(scripts, "runtime/checkpoint_codec.js", "runtime/checkpoint_identity.js", "runtime/checkpoint_bundle.js")
+	}
+	vm, err := newVM(ctx, files, scripts...)
 	if err != nil {
 		return err
 	}
 	init, err := function(vm, `s=>{const r=JSON.parse(s),{arrivalGateId,visit,gameState,...authored}=r.scene;
+		// Authoring validation always runs before the separately validated compiled program.
 		const scene=VibeEngine.validate(authored,r.projectFunctions);
+		let projectFunctions=r.projectFunctions,lifecycle=r.lifecycle;
+		if(lifecycle&&Object.hasOwn(lifecycle,'behavior')){
+			const program=lifecycle.behavior.version===2
+				?VibeRuntimePrograms.validate(lifecycle.behavior,scene.objects,lifecycle.prototypes)
+				:VibeComponents.runtimeLogic(lifecycle.behavior.logic,scene.objects,lifecycle.behavior.projectFunctions,lifecycle.prototypes);
+			scene.logic=program.logic;projectFunctions=program.projectFunctions;
+			const {behavior,...context}=lifecycle;lifecycle={...context,...(behavior.version===2?{programs:program.programs}:{})};
+		}
+		const restoreSource={...scene};delete restoreSource.arrivalGateId;delete restoreSource.visit;delete restoreSource.gameState;
 		if(Object.hasOwn(r.scene,'arrivalGateId'))scene.arrivalGateId=arrivalGateId;
 		if(Object.hasOwn(r.scene,'visit'))scene.visit=visit;
 		if(Object.hasOwn(r.scene,'gameState'))scene.gameState=gameState;
-		return VibeSimulation.create(scene,r.colliders,r.projectFunctions)}`)
+		if(r.restoreCandidate){
+			const restore=r.restoreCandidate;
+			if(!r.checkpointBasis||restore.targetSession!==lifecycle.config.session||restore.basis?.identity?.contentHash!==r.checkpointBasis.contentHash||
+				restore.basis?.declarations?.contentHash!==r.checkpointBasis.contentHash||restore.basis.identity.levels?.[0]?.catalogHash!==r.checkpointBasis.catalogHash)
+				throw new Error('전체 복원 후보와 새 실행 기준이 다릅니다.');
+			const basis=VibeCheckpointIdentity.createBasis(restore.basis.identity);
+			const declarations=VibeCheckpointIdentity.createBindingBasis(basis,restore.basis.declarations);
+			const context={config:lifecycle.config,prototypes:lifecycle.prototypes,programs:lifecycle.programs,...(lifecycle.renderBudget?{renderBudget:lifecycle.renderBudget}:{})};
+			const token=VibeWorldCheckpoint.prepare({checkpoint:restore.checkpoint,source:restoreSource,context,basis,declarations,
+				targetSession:restore.targetSession,portalCatalog:restore.portalCatalog,projectFunctions,
+				...(restore.migrationPlan?{migrationPlan:restore.migrationPlan,fromDataVersion:restore.fromDataVersion,toDataVersion:restore.toDataVersion}:{})});
+			try{const candidate=VibeWorldCheckpoint.consumeCandidate(token);return {world:candidate.world,inputBaseline:candidate.inputBaseline};}
+			catch(error){VibeWorldCheckpoint.disposeCandidate(token);throw error;}
+		}
+		return VibeSimulation.create(scene,r.colliders,projectFunctions,lifecycle)}`)
 	if err != nil {
 		return err
 	}
-	raw, _ := json.Marshal(start)
-	sim, err := init(goja.Undefined(), vm.ToValue(string(raw)))
+	maxStart := enginewire.MaxStartWithHistoryBytes
+	if start.RestoreCandidate != nil {
+		maxStart = enginewire.MaxStartWithRestoreBytes
+	}
+	raw, err := enginewire.Marshal(start, maxStart-1)
 	if err != nil {
 		return err
+	}
+	initialized, err := init(goja.Undefined(), vm.ToValue(string(raw)))
+	if err != nil {
+		return err
+	}
+	sim := initialized
+	inputBaseline := vm.ToValue(nil)
+	if start.RestoreCandidate != nil {
+		candidate := initialized.ToObject(vm)
+		sim = candidate.Get("world")
+		inputBaseline = candidate.Get("inputBaseline")
 	}
 	vm.Set("simulation", sim)
-	setInput, err := function(vm, `s=>simulation.input(JSON.parse(s))`)
+	vm.Set("restoreInputBaseline", inputBaseline)
+	capture, err := newCaptureProcessor(vm, sim, start)
 	if err != nil {
 		return err
 	}
-	tick, err := function(vm, `dt=>{simulation.advance(dt);return JSON.stringify(simulation.snapshot())}`)
+	var processedInputSeq int64
+	setInput, err := function(vm, `s=>{const input=JSON.parse(s),baseline=restoreInputBaseline;if(baseline){input.jump+=baseline.jump;input.interact+=baseline.interact;}simulation.input(input)}`)
 	if err != nil {
 		return err
 	}
-	ids, _ := enginewire.SceneIDs(start.Scene)
+	tick, err := function(vm, `(dt,visitEpoch,resourceRevision)=>{simulation.advance(dt);const frame=simulation.snapshot();
+		if(visitEpoch){frame.visitEpoch=visitEpoch;frame.resourceRevision=resourceRevision;}
+		return JSON.stringify(frame)}`)
+	if err != nil {
+		return err
+	}
 	if err = out.ready(); err != nil {
 		return err
 	}
@@ -191,7 +241,7 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-
 	last := time.Now()
 	for {
 		now := time.Now()
-		snap, err := tick(goja.Undefined(), vm.ToValue(now.Sub(last).Seconds()))
+		snap, err := tick(goja.Undefined(), vm.ToValue(now.Sub(last).Seconds()), vm.ToValue(start.VisitEpoch), vm.ToValue(start.ResourceRevision))
 		last = now
 		if err != nil {
 			return err
@@ -200,7 +250,7 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-
 		if len(frame) > enginewire.MaxFrameBytes {
 			return errors.New("엔진 프레임 크기 한도를 초과했습니다.")
 		}
-		if err = enginewire.ValidateFrame(frame, ids); err != nil {
+		if err = validator.Validate(frame); err != nil {
 			return err
 		}
 		if err = out.frame(frame); err != nil {
@@ -211,9 +261,27 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, input <-
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case raw := <-input:
-				if _, err = setInput(goja.Undefined(), vm.ToValue(string(raw))); err != nil {
-					return err
+			case <-queue.ready:
+				for count := 0; count < 64; count++ {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					item, ok := queue.pop()
+					if !ok {
+						break
+					}
+					switch item.kind {
+					case "input":
+						_, err = setInput(goja.Undefined(), vm.ToValue(string(item.raw)))
+						if err == nil {
+							processedInputSeq = processedInputSequence(item.raw)
+						}
+					case "capture":
+						err = capture.process(ctx, item.raw, processedInputSeq, out)
+					}
+					if err != nil {
+						return err
+					}
 				}
 			case <-clock.C:
 				break wait

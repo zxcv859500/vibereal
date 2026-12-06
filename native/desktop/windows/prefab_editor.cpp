@@ -58,8 +58,17 @@ std::wstring usageText(const Json &s, const std::string &id) {
         if (u.at("prefabId") == id)
             out += wide(u.value("levelName", "")) + L" / " + wide(u.value("rootName", "")) + L" · 재정의 " +
                    std::to_wstring(u.value("overrideCount", 0)) + L"개\r\n";
-    return out.empty() ? L"아직 배치하지 않은 원본" : out;
+    for (const auto &u : s.value("prefabSpawnUsage", Json::array())) if(u.at("prefabId")==id) {
+        const auto scope=u.value("scope","");std::wstring owner=L"프로젝트 공용";
+        if(scope=="level"){auto level=find(array(s,"levels"),u.value("levelId",""));owner=L"레벨 · "+wide(level?level->value("name",u.value("levelId","")):u.value("levelId",""));}
+        else if(scope=="prefab"){auto prefab=find(array(s,"prefabs"),u.value("ownerPrefabId",""));owner=L"원본 · "+wide(prefab?prefab->value("name",u.value("ownerPrefabId","")):u.value("ownerPrefabId",""));}
+        std::wstring path;const auto raw=u.value("path","");
+        for(size_t i=0;i<raw.size();++i){if(raw.compare(i,5,".then")==0){path+=L" → 참";i+=4;}else if(raw.compare(i,5,".else")==0){path+=L" → 거짓";i+=4;}else if(raw[i]=='['){size_t end=raw.find(']',i);if(end!=std::string::npos){path+=L" → 행동 "+std::to_wstring(std::stoul(raw.substr(i+1,end-i-1))+1);i=end;}}}
+        out+=L"[플레이 중 생성] "+owner+L" / "+(u.value("ownerKind","")=="rule"?L"규칙 · ":L"함수 · ")+wide(u.value("ownerName",u.value("ownerId","")))+path+L"\r\n";
+    }
+    return out.empty() ? L"아직 배치하거나 생성 행동에 연결하지 않은 원본" : out;
 }
+bool hasSpawnUsage(const Json &s,const std::string &id){for(const auto &u:s.value("prefabSpawnUsage",Json::array()))if(u.at("prefabId")==id && !(u.value("scope","")=="prefab" && u.value("ownerPrefabId","")==id))return true;return false;}
 std::wstring valueLabel(const Json &v) {
     if (v.is_null())
         return L"없음";
@@ -429,7 +438,7 @@ void editInput(Environment &env, HWND owner, Json &inputs, const std::string &ki
     Json fields = Json::array({nameField()});
     if (kind == "variables" || kind == "signals") {
         auto type = spec("type", "값 종류", "enum");
-        type["options"] = env.catalog.at("variableTypes");
+        type["options"] = env.catalog.at(kind == "signals" ? "signalTypes" : "variableTypes");
         if (kind == "signals")
             type["options"].push_back(option("none", "데이터 없는 신호"));
         fields.push_back(type);
@@ -677,7 +686,7 @@ void editBody(Environment &env, HWND parent, Json &object) {
     auto kind = spec("kind", "강체 동작", "enum");
     kind["options"] = Json::array({option("none", "물리 없음"), option("static", "정적"), option("dynamic", "동적")});
     auto shape = spec("shape", "충돌 모양", "enum");
-    shape["options"] = Json::array({option("box", "상자"), option("sphere", "구")});
+    shape["options"] = Json::array({option("box", "상자"), option("sphere", "구"), option("capsule", "캡슐")});
     auto before =
         object.value("body", Json{{"kind", "none"}, {"shape", "box"}, {"mass", 1}, {"friction", 0.5}, {"bounce", 0.2}});
     Properties form(env, parent, L"프리팹 원본 강체",
@@ -715,6 +724,7 @@ class Definition : public Transaction {
         s["scene"]["logic"] = draft.value("logic", emptyLogic());
         s["prefabInputs"] = draft.at("inputs");
         s["prefabRootId"] = draft.at("rootId");
+        bool found=false;for(auto &p:s["prefabs"])if(p.at("id")==draft.at("id")){p=draft;found=true;}if(!found)s["prefabs"].push_back(draft);
         return s;
     }
     void usageBindings() {
@@ -948,8 +958,8 @@ class Placement : public Transaction {
 };
 class CaptureEditor : public Transaction {
     std::string selection;
-    HWND name, rules;
-    std::vector<std::string> ruleIDs;
+    HWND name, rules, stateMachines;
+    std::vector<std::string> ruleIDs, stateMachineIDs;
     Json legacy = Json::array();
 
   public:
@@ -971,16 +981,20 @@ class CaptureEditor : public Transaction {
         if (linked)
             throw std::runtime_error(
                 "이미 프리팹에 연결된 계층입니다. 인스턴스를 연결 해제한 뒤 새 원본으로 저장하세요.");
-        create(parent, L"선택 계층을 프리팹으로 저장", 740, 600, L"Vibereal.PrefabCapture");
-        label(L"원본 이름", 16, 16, 700);
+        create(parent, L"선택 계층을 프리팹으로 저장", 800, 720, L"Vibereal.PrefabCapture");
+        label(L"원본 이름", 16, 16, 770);
         name = control(L"EDIT", initialName.empty() ? wide(find(e.objects, actor)->at("name")) : wide(initialName),
-                       WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 10, 16, 45, 690, 28);
+                       WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 10, 16, 45, 760, 28);
         SendMessageW(name, EM_SETLIMITTEXT, 80, 0);
-        label(L"함께 저장할 레벨 소유 규칙을 선택하세요. 다른 프리팹 소유 규칙은 연결 해제 후 저장합니다.", 16, 90, 690,
+        label(L"포함할 레벨 소유 규칙과 상태 머신을 선택하세요. 다른 프리팹 소유 항목은 연결 해제 후 저장합니다.", 16, 90, 760,
               42);
-        rules = control(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_EXTENDEDSEL | LBS_NOINTEGRALHEIGHT,
-                        20, 16, 135, 690, 250);
         const auto logic = e.state.at("scene").value("logic", emptyLogic());
+        label(L"규칙", 16, 135, 365);
+        label(L"상태 머신", 405, 135, 375);
+        rules = control(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_EXTENDEDSEL | LBS_NOINTEGRALHEIGHT,
+                        20, 16, 160, 365, 280);
+        stateMachines = control(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_EXTENDEDSEL | LBS_NOINTEGRALHEIGHT,
+                                21, 405, 160, 375, 280);
         for (const auto &rule : logic.at("rules")) {
             if (e.state.value("prefabOwners", Json::object()).value("rules", Json::object()).contains(rule.at("id")))
                 continue;
@@ -988,12 +1002,19 @@ class CaptureEditor : public Transaction {
             auto text = wide(rule.at("name"));
             SendMessageW(rules, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text.c_str()));
         }
-        button(L"구형 레벨 전환…", 30, 16, 400, 185);
-        feedback = label(L"자손 계층과 기존 ID를 유지합니다. 선택하지 않은 규칙은 원본으로 옮기지 않습니다.\r\n행동 "
+        for (const auto &machine : logic.value("stateMachines", Json::array())) {
+            if (e.state.value("prefabOwners", Json::object()).value("stateMachines", Json::object()).contains(machine.at("id")))
+                continue;
+            stateMachineIDs.push_back(machine.at("id"));
+            auto text = wide(machine.value("name", machine.at("id").get<std::string>()));
+            SendMessageW(stateMachines, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text.c_str()));
+        }
+        button(L"구형 레벨 전환…", 30, 16, 455, 185);
+        feedback = label(L"자손 계층과 기존 ID를 유지합니다. 선택하지 않은 규칙·상태 머신은 원본 레벨에 둡니다.\r\n행동 "
                          L"1·2 전환은 별도로 동의해야 하며, 실패하면 이 이름과 규칙 선택을 보존합니다.",
-                         16, 445, 690, 65);
-        button(L"취소", 2, 500, 515);
-        button(L"계층 저장", 1, 605, 515, 100);
+                         16, 505, 760, 65);
+        button(L"취소", 2, 620, 620);
+        button(L"계층 저장", 1, 715, 620, 100);
     }
     void command(int id, int) override {
         if (pending)
@@ -1015,8 +1036,12 @@ class CaptureEditor : public Transaction {
         for (size_t i = 0; i < ruleIDs.size(); ++i)
             if (SendMessageW(rules, LB_GETSEL, i, 0) > 0)
                 selectedRules.push_back(ruleIDs[i]);
-        Json request = {
-            {"type", "prefabCreate"}, {"selection", selection}, {"name", title}, {"prefabRuleIds", selectedRules}};
+        Json selectedStateMachines = Json::array();
+        for (size_t i = 0; i < stateMachineIDs.size(); ++i)
+            if (SendMessageW(stateMachines, LB_GETSEL, i, 0) > 0)
+                selectedStateMachines.push_back(stateMachineIDs[i]);
+        Json request = {{"type", "prefabCreate"}, {"selection", selection}, {"name", title},
+                        {"prefabRuleIds", selectedRules}, {"prefabStateMachineIds", selectedStateMachines}};
         addLegacy(request, legacy);
         auto root = selection;
         std::set<std::string> before;
@@ -1158,12 +1183,13 @@ class Delete : public Transaction {
         auto usage = control(L"EDIT", usageText(e.state, definition.at("id")),
                              ES_MULTILINE | ES_READONLY | WS_VSCROLL | WS_BORDER, 20, 16, 50, 650, 190);
         (void)usage;
-        unpack = control(L"BUTTON", L"모든 사용처를 현재 값으로 연결 해제한 다음 원본 삭제",
+        unpack = control(L"BUTTON", L"배치 인스턴스를 현재 값으로 연결 해제한 다음 원본 삭제",
                          BS_AUTOCHECKBOX | WS_TABSTOP, 30, 16, 255, 650, 30);
-        feedback = label(L"사용 중이면 위 선택이 필수입니다. 모든 사용처와 원본을 한 번에 변경하고 실행 취소합니다.",
+        feedback = label(L"배치는 위 선택으로 연결 해제합니다. 다른 원본·레벨·공용 함수의 생성 참조는 먼저 수정하세요. 이 원본 안의 자기 생성 참조는 함께 삭제됩니다.",
                          16, 305, 650, 50);
         button(L"취소", 2, 460, 355);
         button(L"원본 삭제", 1, 565, 355, 100);
+        if(hasSpawnUsage(e.state,definition.at("id")))EnableWindow(GetDlgItem(window,1),FALSE);
     }
     void command(int id, int) override {
         if (pending)
@@ -1174,6 +1200,7 @@ class Delete : public Transaction {
         }
         if (id != 1)
             return;
+        if(hasSpawnUsage(env.state,definition.at("id")))throw std::runtime_error("생성 행동이 이 원본을 사용합니다. 표시된 규칙·함수에서 생성 참조를 먼저 변경하세요.");
         bool selected = SendMessageW(unpack, BM_GETCHECK, 0, 0) == BST_CHECKED;
         Json request = {{"type", "prefabDelete"}, {"prefabId", definition.at("id")}};
         if (selected)

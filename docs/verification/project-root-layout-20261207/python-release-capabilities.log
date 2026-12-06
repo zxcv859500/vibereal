@@ -1,0 +1,13 @@
+PASS template contract v5/project 13/mesh 2/desktop 1/engine 9/scene 13/compiled behavior 3/runtime UI 1/game release 1/savegame runtime 1: accepted by current Go consumer
+Reader/runtime contract only; product play/export admission and native hardware acceptance are separate.
+............Template consumer contract: {"version": 5, "projectVersion": 13, "sceneVersion": 13, "meshVersion": 2, "desktopVersion": 1, "engineVersion": 9, "compiledBehaviorVersion": 3, "runtimeUIVersion": 1, "gameReleaseVersion": 1, "savegameRuntimeVersion": 1}
+.Template consumer contract: {"version": 5, "projectVersion": 13, "sceneVersion": 13, "meshVersion": 2, "desktopVersion": 1, "engineVersion": 9, "compiledBehaviorVersion": 3, "runtimeUIVersion": 1, "gameReleaseVersion": 1, "savegameRuntimeVersion": 1}
+...
+----------------------------------------------------------------------
+Ran 16 tests in 5.446s
+
+OK
+af3ecc841801f091997859b11e0e71d59791683351f456a6b43d21015ff932e5  macos-universal.zip
+33f07961105338784d3a9209ffbe38899c957b57bffcb8dfab651efbd6d6cf58  windows-amd64.exe.gz
+7d43b9092489281841a82a5f531ff21dcb769a4a6c514cced2618bccebd49e20  windows-arm64.exe.gz
+8cd71eceebd256d333bb0b24f9d68d0f9465b3a15f03c9524270c71221bd8c3b  capabilities.json

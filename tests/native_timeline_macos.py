@@ -15,11 +15,12 @@ from native_pipe import Studio
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ['BehaviorForms.m', 'LogicEditor.m', 'ExpressionEditor.m', 'ActorRequirements.m',
-           'BehaviorValidation.m', 'ActionTree.m', 'FunctionEditor.m', 'WorkspaceChrome.m']
+           'BehaviorValidation.m', 'ActionTree.m', 'SpawnForm.m', 'FunctionEditor.m', 'WorkspaceChrome.m']
 
 
 class TimelineStudio(Studio):
-    features = ['scene.v10', 'mesh.v2', 'behavior.v6', 'input.edges.v1', 'heartbeat.v1','prefabs.v1']
+    features = ['scene.v12', 'mesh.v2', 'behavior.v7', 'input.edges.v1', 'heartbeat.v1','prefabs.v1',
+                'runtime.registry.v1', 'mesh.catalog.v1']
 
 
 def digest(path):
@@ -27,8 +28,8 @@ def digest(path):
 
 
 def forms(state, out):
-    assert state['componentCatalog']['version'] == 6
-    assert state['componentCatalog']['expressions']['version'] == 4
+    assert state['componentCatalog']['version'] == 9
+    assert state['componentCatalog']['expressions']['version'] == 5
     fixture, edited, binary = [out / name for name in ('state.json', 'edited.json', 'timeline-ui')]
     edited.unlink(missing_ok=True)
     fixture.write_text(json.dumps(state, ensure_ascii=False))

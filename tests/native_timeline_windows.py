@@ -11,7 +11,7 @@ from native_behavior_windows import fixture
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/qa-timeline-windows'
 class TimelineStudio(Studio):
-    features=['scene.v10','mesh.v2','behavior.v6','input.edges.v1','heartbeat.v1','prefabs.v1']
+    features=['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1']
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__);source=p.add_mutually_exclusive_group(required=True)
@@ -27,7 +27,7 @@ def main():
     snapshot=sorted(set(sources+[ROOT/'tests/native_project_functions_windows.cpp',ROOT/'tests/native_timeline_windows.py']+[x for x in (ROOT/'native/desktop/windows').iterdir() if x.suffix in ('.cpp','.hpp')]))
     report=dict(environment='Windows x64 Win32 under Wine on macOS; no physical Windows/ARM64/D3D11',binarySHA256=digest(binary),sourceHashScope='Windows source/header snapshot and direct/included fixture sources; does not claim all compiler or SDK inputs',sourceSHA256={str(x.relative_to(ROOT)):digest(x) for x in snapshot})
     def forms(state):
-        assert state['componentCatalog']['version']==6 and state['componentCatalog']['expressions']['version']==4
+        assert state['componentCatalog']['version']==9 and state['componentCatalog']['expressions']['version']==5
         statefile=OUT/'state.json';statefile.write_text(json.dumps(state,ensure_ascii=False),encoding='utf-8')
         output=OUT/'edited.json';output.unlink(missing_ok=True);log=OUT/'native_timeline_windows.log'
         with log.open('w',encoding='utf-8') as stream:run=subprocess.run([str(a.wine.resolve()),str(binary),win(statefile),win(output)],env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=160)

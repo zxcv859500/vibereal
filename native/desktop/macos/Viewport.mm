@@ -1,4 +1,9 @@
 #import "Viewport.h"
+#import "RuntimeRender.h"
+#import "GameUIRuntime.h"
+#import "GameUIRenderPass.h"
+#import "GameUIRaster.h"
+#import "GraphicsRecovery.h"
 #import <MetalKit/MetalKit.h>
 #import <OpenGL/gl3.h>
 #import <simd/simd.h>
@@ -6,6 +11,7 @@
 #include <cstdint>
 #include <cstring>
 #include "../shared/viewport_guides.hpp"
+#include "../shared/game_ui_smoke.hpp"
 
 using V3 = simd_float3;
 using V4 = simd_float4;
@@ -92,7 +98,47 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
 @implementation DrawPart
 @end
 
+// This completion owns its pass/context independently of the NSView. Closing a
+// window cannot refund textures still used by a submitted combined frame.
+struct VRUIFence {
+    VRGameUIRenderPass *__strong pass;
+    CGLContextObj context;
+    GLsync fence;
+    uint64_t serial,generation;
+    double deadline;
+    void (^done)(BOOL,NSString *);
+    ~VRUIFence(){CGLReleaseContext(context);}
+};
+static void pollUIFence(std::shared_ptr<VRUIFence> ticket) {
+    CGLContextObj previous=CGLGetCurrentContext();if(previous)CGLRetainContext(previous);
+    BOOL known=NO,failed=CGLSetCurrentContext(ticket->context)!=kCGLNoError;
+    GLenum state=failed?GL_WAIT_FAILED:glClientWaitSync(ticket->fence,0,0);
+    if(state==GL_ALREADY_SIGNALED||state==GL_CONDITION_SATISFIED){glDeleteSync(ticket->fence);ticket->fence=nullptr;known=glGetError()==GL_NO_ERROR;failed=!known;}
+    else if(state==GL_WAIT_FAILED||NSProcessInfo.processInfo.systemUptime>=ticket->deadline)failed=YES;
+    if(CGLSetCurrentContext(previous)!=kCGLNoError){failed=YES;known=NO;}if(previous)CGLReleaseContext(previous);
+    if(!known&&!failed){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,16*NSEC_PER_MSEC),dispatch_get_main_queue(),^{pollUIFence(ticket);});return;}
+    NSString *error=nil;
+    // completedThrough performs GL deletion in the borrowed context as well.
+    previous=CGLGetCurrentContext();if(previous)CGLRetainContext(previous);
+    if(CGLSetCurrentContext(ticket->context)!=kCGLNoError)known=NO;
+    BOOL ok=known&&ticket->pass.lastSubmittedSerial>ticket->serial ? YES : [ticket->pass completedThrough:ticket->serial generation:ticket->generation known:known error:&error];
+    if(CGLSetCurrentContext(previous)!=kCGLNoError){gameuibudget::processLedger().poison();ok=NO;error=@"OpenGL UI context 복원 실패";}if(previous)CGLReleaseContext(previous);
+    if(ticket->done)ticket->done(ok,error?:(!known?@"OpenGL UI 완료를 확인하지 못했습니다.":nil));
+}
+static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fence,uint64_t serial,uint64_t generation,void (^done)(BOOL,NSString *)) {
+    if(!fence){NSString *error=nil;[pass completedThrough:serial generation:generation known:NO error:&error];if(done)done(NO,error);return;}
+    auto value=std::make_shared<VRUIFence>();value->pass=pass;value->context=CGLRetainContext(context);value->fence=fence;value->serial=serial;value->generation=generation;value->deadline=NSProcessInfo.processInfo.systemUptime+9;value->done=[done copy];
+    dispatch_async(dispatch_get_main_queue(),^{pollUIFence(value);});
+}
+
 @interface VRViewport () <MTKViewDelegate>
+- (NSArray *)uploadParts:(NSArray *)parts error:(NSString **)error;
+- (void)releaseParts:(NSArray *)parts;
+- (void)afterRetiredResources:(void (^)(BOOL, NSString *))ready;
+- (void)retireCurrentResources;
+- (void)checkRetirement;
+- (void)reportRuntimeGPUFailure:(NSString *)message;
+- (void)markGPUFailure:(NSString *)message;
 @end
 @implementation VRViewport {
     MTKView *_metal;
@@ -107,6 +153,29 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     NSSet *_hidden;
     NSArray<DrawPart *> *_draws;
     NSArray *_parts;
+    VRRuntimeRender *_runtime;
+    VRGameUIRuntime *_ui;
+    VRGameUIRenderPass *_uiPass;
+    std::shared_ptr<VRGameUIPrepared> _uiReady;
+    gameuiruntime::FramePtr _uiReadyFrame,_uiFrame;
+    std::optional<gameuismoke::Sample> _uiSmokeSample;
+    gameuibudget::Owner _uiOwner;
+    uint64_t _uiSerial,_uiFlight;
+    BOOL _uiDrawBlocked,_uiInstallRetry,_uiSuspendedInput;
+    NSTimeInterval _uiInstallDeadline;
+
+    id<MTLCommandBuffer> _lastGPUCommand, _retiredGPUCommand;
+    id<MTLCommandBuffer> _observedMetalCommand;
+    GLsync _lastGLFence, _retiredGLFence;
+    BOOL _unfencedGLFailure;
+    NSTimer *_retirementTimer;
+    NSTimeInterval _retirementDeadline;
+    NSString *_retirementError;
+    NSString *_recoveryBackend;
+    NSDictionary *_reportedFailureToken;
+    BOOL _failureNotified;
+    void (^_retirementReady)(BOOL, NSString *);
+    NSUInteger _backendGeneration;
     NSMutableSet *_keys;
     int _jumps;
     BOOL _playing, _dragged;
@@ -119,6 +188,18 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     if ((self = [super initWithFrame:frame])) {
         _keys = [NSMutableSet set];
         _projectionMode = @"perspective";
+        __weak VRViewport *weak = self;
+        _runtime = [[VRRuntimeRender alloc]
+            initWithUpload:^id(NSArray *parts, NSString **error) { return [weak uploadParts:parts error:error]; }
+            release:^(id parts) { [weak releaseParts:parts]; }
+            wait:^(void (^ready)(BOOL, NSString *)) { [weak afterRetiredResources:ready]; }
+            publish:^{ [weak retireCurrentResources]; }];
+        _ui=[VRGameUIRuntime new];
+        _ui.send=^(NSDictionary *packet){VRViewport *view=weak;if(view.runtimeUISend)view.runtimeUISend(packet);};
+        _ui.failed=^(NSString *message){[weak reportRuntimeGPUFailure:message];};
+        _ui.prepared=^(gameuiruntime::FramePtr frame,std::shared_ptr<VRGameUIPrepared> bundle){
+            VRViewport *view=weak;if(!view)return;view->_uiReady=bundle;view->_uiReadyFrame=frame;[view installRuntimeUI];
+        };
         [self resetCamera];
     }
     return self;
@@ -183,6 +264,10 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     if (!_gl)
         return;
     [_gl.openGLContext makeCurrentContext];
+    if (_lastGLFence && _lastGLFence != _retiredGLFence) glDeleteSync(_lastGLFence);
+    if (_retiredGLFence) glDeleteSync(_retiredGLFence);
+    _lastGLFence = _retiredGLFence = nullptr;
+    _unfencedGLFailure = NO;
     for (DrawPart *p in _draws)
         if (p.gl) {
             GLuint name = p.gl;
@@ -201,9 +286,18 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
 }
 - (BOOL)useBackend:(NSString *)requested error:(NSString **)error {
     NSString *name = [requested.lowercaseString isEqual:@"opengl"] ? @"opengl" : @"metal";
+    if (_retirementError) {
+        if (error) *error = @"그래픽 장치를 복구한 뒤 그래픽 API를 바꿀 수 있습니다.";
+        return NO;
+    }
     if ([name isEqual:_backend])
         return YES;
+    if (_runtime.hasCatalog) {
+        if (error) *error = @"플레이와 메시 준비를 마친 뒤 그래픽 API를 바꿀 수 있습니다.";
+        return NO;
+    }
     NSString *old = _backend;
+    ++_backendGeneration;
     [self destroyGL];
     [_metal removeFromSuperview];
     _metal = nil;
@@ -212,6 +306,9 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     _pipeline = nil;
     _queue = nil;
     _depth = nil;
+    _lastGPUCommand = _retiredGPUCommand = _observedMetalCommand = nil;
+    [_retirementTimer invalidate]; _retirementTimer = nil;
+    _retirementReady = nil; _retirementError = nil;
     if ([name isEqual:@"metal"]) {
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
         NSError *err = nil;
@@ -303,6 +400,55 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     [self setParts:_parts ?: @[]];
     return YES;
 }
+- (BOOL)needsBackendRecovery { return _retirementError != nil; }
+- (void)recordBackendFailure:(NSString *)message requestedBackend:(NSString *)backend {
+    _recoveryBackend = backend.length ? backend : @"auto";
+    [self markGPUFailure:message ?: @"그래픽 장치를 시작하지 못했습니다."];
+}
+- (BOOL)recoverBackend:(NSString **)error {
+    if (!_retirementError) return YES;
+    // A timeout is not proof that the old GPU has released its buffers. Keep
+    // polling nonblockingly rather than allocating a third resident bundle.
+    id<MTLCommandBuffer> commands[] = {_lastGPUCommand, _retiredGPUCommand};
+    for (id<MTLCommandBuffer> command : commands) {
+        if (!command) continue;
+        if (command.status != MTLCommandBufferStatusCompleted && command.status != MTLCommandBufferStatusError) {
+            if (error) *error = @"이전 Metal 작업의 종료를 기다리고 있습니다.";
+            return NO;
+        }
+    }
+    if (_gl && _unfencedGLFailure) {
+        if (error) *error = @"OpenGL 완료 표시를 만들지 못했습니다. 앱을 다시 실행하세요.";
+        return NO;
+    }
+    if (_gl && (_lastGLFence || _retiredGLFence)) {
+        [_gl.openGLContext makeCurrentContext];
+        GLsync fences[] = {_lastGLFence, _retiredGLFence};
+        for (GLsync fence : fences) {
+            if (!fence) continue;
+            GLenum state = glClientWaitSync(fence, 0, 0);
+            if (!VRGraphicsFenceAllowsRecreation(state)) {
+                if (error) *error = state == GL_TIMEOUT_EXPIRED ? @"이전 OpenGL 작업의 종료를 기다리고 있습니다." :
+                    @"이전 OpenGL 작업의 종료를 확인할 수 없습니다. 앱을 다시 실행하세요.";
+                return NO;
+            }
+        }
+    }
+    NSString *requested = _recoveryBackend ?: _backend ?: @"auto";
+    [self closeRuntime];
+    [_runtime clear]; // Clears catalogs but preserves this bridge's high-water mark.
+    [self releaseParts:_draws]; _draws = nil; _parts = nil;
+    _retirementError = nil; _reportedFailureToken = nil; _failureNotified = NO;
+    _backend = nil; // Force recreation even for the same API; no fallback to a failed context.
+    NSString *failure = nil;
+    if (![self useBackend:requested error:&failure] || _retirementError) {
+        [self markGPUFailure:failure ?: @"그래픽 장치를 다시 만들지 못했습니다."];
+        if (error) *error = _retirementError;
+        return NO;
+    }
+    _recoveryBackend = nil;
+    return YES;
+}
 - (void)setScene:(NSDictionary *)scene playing:(BOOL)playing {
     _scene = scene;
     NSMutableDictionary *entries = [NSMutableDictionary dictionary];
@@ -312,6 +458,7 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
         if (pose[@"id"] && readMatrix(pose[@"matrix"], &matrix)) transforms[pose[@"id"]] = pose;
     }
     _transforms = transforms;
+    _actor = nil;
     float reach = 10;
     for (NSDictionary *o in scene[@"objects"]) {
         NSString *key = o[@"id"];
@@ -337,41 +484,281 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     }
     [self redraw];
 }
-- (void)setParts:(NSArray *)parts {
-    _parts = parts;
+- (void)releaseParts:(NSArray *)parts {
+    if (!_gl) return;
+    [_gl.openGLContext makeCurrentContext];
+    for (DrawPart *part in parts) if (part.gl) {
+        GLuint name = part.gl; glDeleteBuffers(1, &name); part.gl = 0;
+    }
+}
+- (NSArray *)uploadParts:(NSArray *)parts error:(NSString **)error {
+    if (!_metal && !_gl) {
+        if (error) *error = @"GPU가 준비되지 않았습니다.";
+        [self markGPUFailure:@"GPU가 준비되지 않았습니다."];
+        return nil;
+    }
     if (_gl) {
         [_gl.openGLContext makeCurrentContext];
-        for (DrawPart *d in _draws)
-            if (d.gl) {
-                GLuint n = d.gl;
-                glDeleteBuffers(1, &n);
-            }
+        GLenum pending = GL_NO_ERROR;
+        for (NSUInteger i = 0; i < 16; ++i) { pending = glGetError(); if (pending == GL_NO_ERROR) break; }
+        if (pending != GL_NO_ERROR) {
+            if (error) *error = @"OpenGL 상태를 초기화하지 못했습니다.";
+            [self markGPUFailure:@"OpenGL 상태를 초기화하지 못했습니다."]; return nil;
+        }
     }
     NSMutableArray *draws = [NSMutableArray array];
     for (NSDictionary *entry in parts) {
         NSData *data = entry[@"bytes"];
-        if (!data.length || data.length % (6 * sizeof(float)))
-            continue;
+        if (![data isKindOfClass:NSData.class] || data.length % (6 * sizeof(float))) {
+            if (error) *error = @"메시 정점 자료의 크기가 잘못되었습니다.";
+            [self releaseParts:draws]; return nil;
+        }
         DrawPart *d = [DrawPart new];
         d.key = entry[@"id"] ?: @"";
         d.count = data.length / (6 * sizeof(float));
         d.bytes = data;
         d->bounds = editorview::Bounds((const float *)data.bytes, d.count);
-        if (_metal)
+        [draws addObject:d];
+        if (_metal && data.length) {
             d.metal = [_metal.device newBufferWithBytes:data.bytes
                                                  length:data.length
                                                 options:MTLResourceStorageModeShared];
-        if (_gl) {
-            GLuint n;
+            if (!d.metal) {
+                if (error) *error = @"Metal 메시 메모리를 할당하지 못했습니다.";
+                [self markGPUFailure:@"Metal 메시 메모리를 할당하지 못했습니다."];
+                [self releaseParts:draws]; return nil;
+            }
+        }
+        if (_gl && data.length) {
+            GLuint n = 0;
             glGenBuffers(1, &n);
             glBindBuffer(GL_ARRAY_BUFFER, n);
             glBufferData(GL_ARRAY_BUFFER, data.length, data.bytes, GL_STATIC_DRAW);
             d.gl = n;
+            if (!n || glGetError() != GL_NO_ERROR) {
+                if (error) *error = @"OpenGL 메시 메모리를 할당하지 못했습니다.";
+                [self markGPUFailure:@"OpenGL 메시 메모리를 할당하지 못했습니다."];
+                [self releaseParts:draws]; return nil;
+            }
         }
-        [draws addObject:d];
     }
-    _draws = draws;
-    [self redraw];
+    return draws;
+}
+- (void)retireCurrentResources {
+    if (_lastGPUCommand) _retiredGPUCommand = _lastGPUCommand;
+    if (_lastGLFence) _retiredGLFence = _lastGLFence;
+    [self checkRetirement];
+}
+- (void)finishRetirement:(BOOL)ok error:(NSString *)error {
+    [_retirementTimer invalidate]; _retirementTimer = nil;
+    _retirementDeadline = 0;
+    if (!ok) [self markGPUFailure:error ?: @"이전 GPU 작업을 완료하지 못했습니다."];
+    void (^ready)(BOOL, NSString *) = _retirementReady; _retirementReady = nil;
+    if (ready) ready(ok, error);
+}
+- (void)checkRetirement {
+    if (_retirementError) { [self finishRetirement:NO error:_retirementError]; return; }
+    if (_retiredGPUCommand) {
+        if (_retiredGPUCommand.status == MTLCommandBufferStatusError) {
+            [self finishRetirement:NO error:_retiredGPUCommand.error.localizedDescription ?: @"Metal 작업이 실패했습니다."];
+            return;
+        }
+        if (_retiredGPUCommand.status == MTLCommandBufferStatusCompleted) {
+            if (_lastGPUCommand == _retiredGPUCommand) _lastGPUCommand = nil;
+            _retiredGPUCommand = _observedMetalCommand = nil;
+        } else if (_observedMetalCommand != _retiredGPUCommand) {
+            _observedMetalCommand = _retiredGPUCommand;
+            __weak VRViewport *weak = self;
+            [_retiredGPUCommand addCompletedHandler:^(id<MTLCommandBuffer> completed) {
+                dispatch_async(dispatch_get_main_queue(), ^{ [weak checkRetirement]; });
+            }];
+        }
+    }
+    if (_retiredGLFence) {
+        [_gl.openGLContext makeCurrentContext];
+        const GLenum status = glClientWaitSync(_retiredGLFence, 0, 0);
+        if (status == GL_WAIT_FAILED) { [self finishRetirement:NO error:@"OpenGL 작업 완료를 확인하지 못했습니다."]; return; }
+        if (status == GL_ALREADY_SIGNALED || status == GL_CONDITION_SATISFIED) {
+            if (_lastGLFence == _retiredGLFence) _lastGLFence = nullptr;
+            glDeleteSync(_retiredGLFence); _retiredGLFence = nullptr;
+        }
+    }
+    if (!_retiredGPUCommand && !_retiredGLFence) { [self finishRetirement:YES error:nil]; return; }
+    const NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    if (_retirementDeadline && now >= _retirementDeadline) {
+        [self finishRetirement:NO error:@"이전 GPU 작업이 9초 안에 완료되지 않았습니다."]; return;
+    }
+    if (!_retirementDeadline) _retirementDeadline = now + 9;
+    if (!_retirementTimer) {
+        __weak VRViewport *weak = self;
+        _retirementTimer = [NSTimer timerWithTimeInterval:.016 repeats:YES block:^(NSTimer *timer) {
+            VRViewport *view = weak;
+            if (view) [view checkRetirement]; else [timer invalidate];
+        }];
+        [NSRunLoop.mainRunLoop addTimer:_retirementTimer forMode:NSRunLoopCommonModes];
+    }
+}
+- (void)afterRetiredResources:(void (^)(BOOL, NSString *))ready {
+    // Only the newest geometry request owns a stage. Replacing this callback
+    // does not retain obsolete packet bytes while a device is slow or stalled.
+    _retirementReady = [ready copy];
+    [self checkRetirement];
+}
+- (void)setParts:(NSArray *)parts { [self installLegacyParts:parts completion:nil]; }
+- (void)installLegacyParts:(NSArray *)parts completion:(void (^)(BOOL, NSString *))completion {
+    __weak VRViewport *weak = self;
+    [_runtime installLegacyParts:parts completion:^(id resources, NSString *error) {
+        VRViewport *view = weak;
+        if (!view) return;
+        if (!resources) { if (completion) completion(NO, error); return; }
+        [view releaseParts:view->_draws];
+        view->_draws = resources; view->_parts = parts;
+        [view redraw];
+        if (completion) completion(YES, nil);
+    }];
+}
+- (BOOL)hasRuntimeCatalog { return _runtime.hasCatalog; }
+- (NSDictionary *)runtimeToken { return _runtime.currentToken; }
+- (BOOL)hasRuntimeUI{return _ui.enabled;}
+- (NSString *)runtimeUIPhase{return _ui.phase;}
+- (NSDictionary *)runtimeUIViewport{return _ui.initialViewportACK;}
+- (BOOL)runtimeUIAck:(NSDictionary *)packet error:(NSString **)error {
+    BOOL ok=[_ui ack:packet error:error];if(_ui.blocksGameplay||![_ui.phase isEqual:@"playing"])[self clearKeys:!self.window.keyWindow||self.window.miniaturized||self.window.attachedSheet!=nil];return ok;
+}
+- (void)runtimeUIIntent:(NSString *)intent{[_ui intent:intent];}
+- (BOOL)presentedRuntimeUI:(gameuiruntime::FramePtr)frame owner:(gameuibudget::Owner)owner {
+    // A submitted old pair can become visible while the next pair is preparing.
+    // Its actual surface token still advances; only visit/viewport changes or a
+    // newer completed surface invalidate it. Budget barriers live in _ui.
+    if(_retirementError||![_ui current:frame owner:owner]||![_ui display:frame])return NO;
+    if(_uiSuspendedInput||_ui.blocksGameplay){if(_ui.ready)_uiSuspendedInput=NO;[self clearKeys:!self.window.keyWindow||self.window.miniaturized||self.window.attachedSheet!=nil];}
+    if(self.runtimeUIPresented){auto flat=frame->world;flat["ui"]=frame->ui;self.runtimeUIPresented(VRGameUINativeJSON(flat));}
+    return YES;
+}
+- (NSSize)runtimeUIPixels {NSRect bounds=_metal?NSMakeRect(0,0,_metal.drawableSize.width,_metal.drawableSize.height):[_gl convertRectToBacking:_gl.bounds];return NSMakeSize(floor(bounds.size.width),floor(bounds.size.height));}
+- (void)resizeRuntimeUI:(NSSize)pixels {
+    if(!_ui.enabled)return;
+    NSDictionary *before=_ui.viewportACK;
+    if([before[@"width"] doubleValue]==pixels.width&&[before[@"height"] doubleValue]==pixels.height)return;
+    _uiDrawBlocked=YES;_uiSuspendedInput=YES;_uiFlight=0;_uiInstallDeadline=0;_uiReady.reset();_uiReadyFrame.reset();_uiFrame.reset();
+    [_ui resizeWidth:(uint32_t)fmax(0,pixels.width) height:(uint32_t)fmax(0,pixels.height)];[self retireRuntimeUIPass];[self clearKeys:YES];
+}
+- (NSPoint)runtimeUIPointer:(NSEvent *)event {
+    NSPoint p=[self convertPoint:event.locationInWindow fromView:nil];NSSize size=[self runtimeUIPixels];
+    return NSMakePoint(p.x*size.width/fmax(1,self.bounds.size.width),(self.bounds.size.height-p.y)*size.height/fmax(1,self.bounds.size.height));
+}
+- (VRGameUIRenderPass *)newRuntimeUIPass:(gameuibudget::Owner)owner error:(NSString **)error {
+    if(_metal)return [[VRGameUIRenderPass alloc] initWithMetalDevice:_metal.device colorFormat:_metal.colorPixelFormat depthFormat:_metal.depthStencilPixelFormat sampleCount:_metal.sampleCount owner:owner error:error];
+    CGLContextObj previous=CGLGetCurrentContext();if(previous)CGLRetainContext(previous);
+    CGLContextObj context=_gl.openGLContext.CGLContextObj;
+    VRGameUIRenderPass *pass=nil;
+    if(context&&CGLSetCurrentContext(context)==kCGLNoError)pass=[[VRGameUIRenderPass alloc] initWithGLContext:context owner:owner error:error];
+    if(CGLSetCurrentContext(previous)!=kCGLNoError){gameuibudget::processLedger().poison();pass=nil;if(error)*error=@"OpenGL UI context 복원 실패";}if(previous)CGLReleaseContext(previous);return pass;
+}
+- (void)retireRuntimeUIPass {
+    if(!_uiPass)return;
+    CGLContextObj previous=CGLGetCurrentContext();if(previous)CGLRetainContext(previous);
+    BOOL ok=!_gl||CGLSetCurrentContext(_gl.openGLContext.CGLContextObj)==kCGLNoError;
+    if(ok)[_uiPass retire];else gameuibudget::processLedger().poison();
+    if(CGLSetCurrentContext(previous)!=kCGLNoError)gameuibudget::processLedger().poison();if(previous)CGLReleaseContext(previous);
+}
+- (void)stopRuntimeUI {
+    [_ui stop];_uiReady.reset();_uiReadyFrame.reset();_uiFrame.reset();_uiDrawBlocked=YES;_uiFlight=0;_uiInstallDeadline=0;[self retireRuntimeUIPass];_uiPass=nil;
+}
+- (void)prepareRuntime:(NSDictionary *)packet completion:(void (^)(BOOL, NSString *))completion {
+    NSString *error=nil;NSSize pixels=[self runtimeUIPixels];const auto before=[_ui owner];const BOOL wasEnabled=_ui.enabled;
+    if(![_ui prepare:packet width:(uint32_t)pixels.width height:(uint32_t)pixels.height error:&error]){completion(NO,error);return;}
+    const auto after=[_ui owner];const BOOL duplicate=wasEnabled&&_ui.enabled&&before.id==after.id&&before.generation==after.generation;
+    if(_ui.enabled&&!duplicate){
+        VRGameUIRenderPass *probe=[self newRuntimeUIPass:[_ui owner] error:&error];
+        if(!probe){[self stopRuntimeUI];completion(NO,error?:@"게임 UI GPU를 준비하지 못했습니다.");return;}
+        _uiDrawBlocked=YES;_uiSuspendedInput=YES;_uiInstallDeadline=0;_uiReady.reset();_uiReadyFrame.reset();_uiFrame.reset();[self retireRuntimeUIPass];[_ui block];[self clearKeys:YES];
+    }else if(!_ui.enabled){[self retireRuntimeUIPass];_uiPass=nil;_uiFrame.reset();_uiReady.reset();_uiDrawBlocked=NO;}
+    NSMutableDictionary *world=[packet mutableCopy];[world removeObjectForKey:@"ui"];
+    [_runtime prepare:world completion:completion];
+}
+- (NSInteger)applyRuntimeFrame:(NSDictionary *)frame error:(NSString **)error {
+    if(_ui.enabled){
+        try {
+            NSDictionary *world=VRGameUINativeJSON(gameuiruntime::stripWorld(VRGameUIJSON(frame)));
+            NSInteger checked=[_runtime validateFrame:world error:error];if(checked<=0)return checked;
+            NSInteger accepted=[_ui offer:frame error:error];return accepted<0?-1:0;
+        }catch(const std::exception &failure){if(error)*error=[NSString stringWithUTF8String:failure.what()];return -1;}
+    }
+    const NSInteger result = [_runtime applyFrame:frame error:error];
+    if (result == 1) {[self releaseParts:_draws];_draws=nil;_parts=nil;[self redraw];}
+    return result;
+}
+- (void)installRuntimeUI {
+    if(!_uiReady||!_uiReady->renderResources)return;
+    const auto owner=_uiReady->renderResources->owner();
+    if(![_ui current:_uiReadyFrame owner:owner]){_uiReady.reset();_uiReadyFrame.reset();return;}
+    if(gameuibudget::processLedger().snapshot().poisoned){_uiReady.reset();[self reportRuntimeGPUFailure:@"게임 UI GPU 완료를 확인할 수 없습니다. 앱을 다시 실행하세요."];return;}
+    const auto bytes=_uiReady->renderResources->plan->textureBytes;
+    if(gameuibudget::processLedger().snapshot().gpuBytes+bytes>gameuibudget::MaxGPUBytes){[_ui blockUntilFrame:_uiReadyFrame->identity.frame];[self clearKeys:!self.window.keyWindow||self.window.miniaturized||self.window.attachedSheet!=nil];}
+    _uiDrawBlocked=YES;[self retireRuntimeUIPass];
+    if((_uiPass&&!_uiPass.retired)||gameuibudget::processLedger().snapshot().gpuBytes+bytes>gameuibudget::MaxGPUBytes){
+        if(!_uiInstallDeadline)_uiInstallDeadline=NSProcessInfo.processInfo.systemUptime+9;
+        if(NSProcessInfo.processInfo.systemUptime>=_uiInstallDeadline){[self reportRuntimeGPUFailure:@"게임 UI GPU 자원 해제를 확인하지 못했습니다. 앱을 다시 실행하세요."];return;}
+        if(!_uiInstallRetry){_uiInstallRetry=YES;__weak VRViewport *weak=self;dispatch_after(dispatch_time(DISPATCH_TIME_NOW,16*NSEC_PER_MSEC),dispatch_get_main_queue(),^{VRViewport *view=weak;if(view){view->_uiInstallRetry=NO;[view installRuntimeUI];}});}return;
+    }
+    _uiInstallDeadline=0;_uiPass=nil;NSString *error=nil;VRGameUIRenderPass *pass=[self newRuntimeUIPass:owner error:&error];
+    if(!pass){_uiReady.reset();[self reportRuntimeGPUFailure:error?:@"게임 UI GPU 준비 실패"];return;}
+    _uiSmokeSample=self.runtimeUIProbe?gameuismoke::select(*_uiReady->renderResources->plan):std::nullopt;
+    CGLContextObj previous=CGLGetCurrentContext();if(previous)CGLRetainContext(previous);
+    BOOL current=!_gl||CGLSetCurrentContext(_gl.openGLContext.CGLContextObj)==kCGLNoError;
+    const uint64_t uploadSerial=_gl?++_uiSerial:0;
+    BOOL ok=current&&[pass upload:std::move(_uiReady->renderResources) generation:owner.generation uploadSerial:uploadSerial error:&error];
+    _uiReady.reset();
+    if(_gl&&pass.lastSubmittedSerial){GLsync fence=glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE,0);glFlush();waitUIFence(pass,_gl.openGLContext.CGLContextObj,fence,uploadSerial,owner.generation,^(BOOL done,NSString *failure){if(!done){gameuibudget::processLedger().poison();}});}
+    if(CGLSetCurrentContext(previous)!=kCGLNoError){gameuibudget::processLedger().poison();ok=NO;error=@"OpenGL UI context 복원 실패";}if(previous)CGLReleaseContext(previous);
+    if(!ok){[pass retire];[self reportRuntimeGPUFailure:error?:@"게임 UI 업로드 실패"];return;}
+    NSDictionary *world=VRGameUINativeJSON(_uiReadyFrame->world);
+    if([_runtime applyFrame:world error:&error]!=1){[pass retire];[self reportRuntimeGPUFailure:error?:@"세계/UI 프레임 확정 실패"];return;}
+    _uiPass=pass;_uiOwner=owner;_uiFrame=std::move(_uiReadyFrame);_uiDrawBlocked=NO;_uiFlight=0;
+    [self releaseParts:_draws];_draws=nil;_parts=nil;[self redraw];
+}
+- (BOOL)cancelRuntime:(NSDictionary *)packet error:(NSString **)error {
+    NSDictionary *token=_runtime.currentToken;BOOL matches=[packet[@"visitEpoch"] isEqual:token[@"visitEpoch"]]&&[packet[@"resourceRevision"] isEqual:token[@"resourceRevision"]];
+    BOOL ok=[_runtime cancel:packet error:error];if(ok&&matches)[self stopRuntimeUI];return ok;
+}
+- (void)invalidateRuntime {
+    [self stopRuntimeUI];
+    [_runtime invalidate];
+}
+- (void)closeRuntime {
+    [self stopRuntimeUI];
+    [_runtime invalidateAll];
+    ++_backendGeneration;
+    _retirementReady = nil;
+    [_retirementTimer invalidate]; _retirementTimer = nil;
+    _retirementDeadline = 0;
+}
+- (void)markGPUFailure:(NSString *)message {
+    _retirementError = message;
+    if (!_recoveryBackend) _recoveryBackend = _backend;
+    if (_failureNotified) return;
+    _failureNotified = YES;
+    const NSUInteger generation = _backendGeneration;
+    __weak VRViewport *weak = self;
+    // Upload and publication hooks must return before invalidating their
+    // transaction. The queued notification also covers hidden/zero-actor views.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        VRViewport *view = weak;
+        if (!view || view->_backendGeneration != generation || !view->_retirementError) return;
+        [view reportRuntimeGPUFailure:view->_retirementError];
+        if (view.graphicsFailed) view.graphicsFailed(view->_retirementError);
+    });
+}
+- (void)reportRuntimeGPUFailure:(NSString *)message {
+    [self markGPUFailure:message];
+    [self stopRuntimeUI];[self clearKeys:YES];
+    NSDictionary *token = _runtime.currentToken;
+    [_runtime invalidate];
+    if (token && ![_reportedFailureToken isEqual:token]) {
+        _reportedFailureToken = token;
+        if (self.runtimeFailed) self.runtimeFailed(token, message);
+    }
 }
 - (void)applyFrame:(NSDictionary *)frame {
     NSMutableDictionary *poses = [NSMutableDictionary dictionary];
@@ -391,9 +778,9 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
 }
 - (editorview::Camera)currentCamera {
     auto camera = _editCamera;
-    if (_playing) {
+    if (_playing || _runtime.hasPublishedFrame) {
         camera.game = true;
-        V3 p = [self model:_actor].columns[3].xyz;
+        V3 p = _runtime.hasPublishedFrame ? xyz(_runtime.cameraFocus) : [self model:_actor].columns[3].xyz;
         camera.pivot = {p.x * .78f, .6f + p.y * .34f, p.z * .78f};
     }
     return camera;
@@ -402,7 +789,7 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     return nativeMatrix([self currentCamera].matrix(self.aspect));
 }
 - (std::string_view)theme {
-    return [_scene[@"theme"] UTF8String] ?: "grove";
+    return [(_runtime.hasPublishedFrame ? _runtime.theme : _scene[@"theme"]) UTF8String] ?: "grove";
 }
 - (Mat)model:(NSString *)key {
     if (!key.length)
@@ -433,7 +820,23 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
 - (BOOL)visible:(DrawPart *)p {
     return !p.key.length || (_objects[p.key] && ![_hidden containsObject:p.key]);
 }
+- (void)eachDraw:(void (^)(DrawPart *, Mat, float))draw {
+    if (_runtime.hasPublishedFrame) {
+        NSArray<DrawPart *> *resources = _runtime.resources;
+        for (NSDictionary *item in _runtime.draws) {
+            const NSUInteger index = [item[@"resource"] unsignedIntegerValue];
+            DrawPart *part = resources[index];
+            if (!part.count) continue;
+            Mat matrix; memcpy(&matrix, [item[@"matrix"] bytes], sizeof(matrix));
+            draw(part, matrix, 0);
+        }
+    } else {
+        for (DrawPart *part in _draws) if ([self visible:part])
+            draw(part, [self model:part.key], float(!_playing && [part.key isEqual:_selected]));
+    }
+}
 - (void)mtkView:(MTKView *)view drawableSizeWillChange:(CGSize)size {
+    [self resizeRuntimeUI:NSMakeSize(floor(size.width),floor(size.height))];
 }
 - (void)drawGuide:(const editorview::Vertices &)vertices
             metal:(id<MTLRenderCommandEncoder>)encoder
@@ -469,12 +872,17 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     return nil;
 }
 - (void)drawInMTKView:(MTKView *)view {
+    if (_retirementError || (_ui.enabled&&(_uiDrawBlocked||!_uiFrame||_uiFlight))) return;
     MTLRenderPassDescriptor *pass = view.currentRenderPassDescriptor;
     id<CAMetalDrawable> drawable = view.currentDrawable;
     if (!pass || !drawable)
         return;
     id<MTLCommandBuffer> cmd = [_queue commandBuffer];
     id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:pass];
+    if (!cmd || !enc) {
+        [self reportRuntimeGPUFailure:@"Metal 그리기 작업을 만들지 못했습니다."];
+        return;
+    }
     [enc setRenderPipelineState:_pipeline];
     [enc setDepthStencilState:nil];
     Mat camera = [self camera];
@@ -483,16 +891,17 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
           primitive:MTLPrimitiveTypeTriangle
              matrix:matrix_identity_float4x4];
     [enc setDepthStencilState:_depth];
-    if (_wireframeEnabled && !_playing)
+    if (_wireframeEnabled && !_playing && !_runtime.hasPublishedFrame)
         [enc setTriangleFillMode:MTLTriangleFillModeLines];
-    for (DrawPart *p in _draws)
-        if (p.metal && [self visible:p]) {
-            Uniform u = {simd_mul(camera, [self model:p.key]), float(!_playing && [p.key isEqual:_selected])};
+    [self eachDraw:^(DrawPart *p, Mat model, float selected) {
+        if (p.metal) {
+            Uniform u = {simd_mul(camera, model), selected};
             [enc setVertexBuffer:p.metal offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:p.count];
         }
-    if (!_playing) {
+    }];
+    if (!_playing && !_runtime.hasPublishedFrame) {
         DrawPart *p = [self selectedPart];
         if (p)
             [self drawGuide:editorview::selectionCorners(p->bounds)
@@ -504,9 +913,27 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
               primitive:MTLPrimitiveTypeLine
                  matrix:matrix_identity_float4x4];
     }
+    VRGameUIRenderPass *uiPass=_ui.enabled?_uiPass:nil;
+    auto uiFrame=_uiFrame;auto uiOwner=_uiOwner;
+    const uint64_t uiSerial=uiPass?++_uiSerial:0;
+    NSString *uiError=nil;BOOL uiOK=!uiPass||[uiPass encodeMetal:enc generation:uiOwner.generation serial:uiSerial error:&uiError];
+    if(uiPass)_uiFlight=uiSerial;
     [enc endEncoding];
+    // This separate diagnostic samples the authored UI pass, never the world
+    // centre pixel. Missing safe targets stay failures instead of false PASS.
+    auto uiEvidence=uiPass&&self.runtimeUIProbe?std::make_shared<gameuismoke::Evidence>(uiFrame->identity):nullptr;
+    const auto uiSample=_uiSmokeSample;
+    id<MTLBuffer> uiPixel=nil;BOOL uiCopy=NO;
+    if(uiEvidence&&uiSample&&uiOK){
+        uiPixel=[view.device newBufferWithLength:256 options:MTLResourceStorageModeShared];
+        if(uiPixel){id<MTLBlitCommandEncoder> copy=[cmd blitCommandEncoder];if(copy){
+            [copy copyFromTexture:drawable.texture sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(uiSample->x,uiSample->y,0)
+                sourceSize:MTLSizeMake(1,1,1) toBuffer:uiPixel destinationOffset:0 destinationBytesPerRow:256 destinationBytesPerImage:256];
+            [copy endEncoding];uiCopy=YES;
+        }}
+    }
     void (^probe)(BOOL) = self.probe;
-    if (probe && _draws.count) {
+    if (probe && (_draws.count || _runtime.hasPublishedFrame)) {
         self.probe = nil;
         BOOL sceneProbe = self.probeScene;
         auto bg = editorview::horizonColor([self theme]);
@@ -534,11 +961,43 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
           });
         }];
     }
-    [cmd presentDrawable:drawable];
+    if(uiPass){
+        auto completed=std::make_shared<std::array<bool,2>>(std::array<bool,2>{false,false});
+        __weak VRViewport *weakUI=self;
+        void (^publish)(void)=^{VRViewport *viewport=weakUI;if(viewport&&(*completed)[0]&&(*completed)[1]&&uiOK&&[viewport presentedRuntimeUI:uiFrame owner:uiOwner]){
+            if(uiEvidence&&viewport.runtimeUIProbe){uiEvidence->presented(uiFrame->identity);auto flat=uiFrame->world;flat["ui"]=uiFrame->ui;
+                viewport.runtimeUIProbe(uiEvidence->result()==gameuismoke::Result::Passed,VRGameUINativeJSON(flat));}
+        }};
+        [drawable addPresentedHandler:^(id<MTLDrawable> shown){BOOL displayed=shown.presentedTime>0;dispatch_async(dispatch_get_main_queue(),^{(*completed)[1]=displayed;publish();});}];
+        const BOOL uiBGRA=view.colorPixelFormat==MTLPixelFormatBGRA8Unorm;
+        [cmd addCompletedHandler:^(id<MTLCommandBuffer> finished){BOOL known=finished.status==MTLCommandBufferStatusCompleted;
+            BOOL sampled=NO;if(known&&uiCopy&&uiPixel&&uiSample){const uint8_t *p=(const uint8_t *)uiPixel.contents;
+                sampled=p&&gameuismoke::matches(*uiSample,{p[uiBGRA?2:0],p[1],p[uiBGRA?0:2],p[3]});}
+            dispatch_async(dispatch_get_main_queue(),^{
+            if(uiEvidence)uiEvidence->readback(uiFrame->identity,sampled);
+            NSString *error=nil;BOOL ok=[uiPass completedThrough:uiSerial generation:uiOwner.generation known:known error:&error];
+            VRViewport *viewport=weakUI;if(viewport&&viewport->_uiFlight==uiSerial)viewport->_uiFlight=0;
+            (*completed)[0]=ok;if(!ok&&viewport)[viewport reportRuntimeGPUFailure:error?:@"게임 UI Metal 작업 실패"];publish();[viewport installRuntimeUI];
+        });}];
+    }
+    if(uiOK)[cmd presentDrawable:drawable];
+    _lastGPUCommand = cmd;
+    const NSUInteger generation = _backendGeneration;
+    __weak VRViewport *weak = self;
+    [cmd addCompletedHandler:^(id<MTLCommandBuffer> completed) {
+        if (completed.status != MTLCommandBufferStatusError) return;
+        NSString *failure = completed.error.localizedDescription ?: @"Metal 그리기 작업이 실패했습니다.";
+        dispatch_async(dispatch_get_main_queue(), ^{
+            VRViewport *viewport = weak;
+            if (viewport && viewport->_backendGeneration == generation)
+                [viewport reportRuntimeGPUFailure:failure];
+        });
+    }];
     [cmd commit];
+    if(!uiOK)[self reportRuntimeGPUFailure:uiError?:@"게임 UI Metal 그리기 실패"];
 }
 - (void)drawGL {
-    if (!_gl.window || !_program)
+    if (!_gl.window || !_program || _retirementError || (_ui.enabled&&(_uiDrawBlocked||!_uiFrame||_uiFlight)))
         return;
     if (_gl.openGLContext.view != _gl)
         [_gl.openGLContext setView:_gl];
@@ -558,13 +1017,13 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     [self drawGuide:editorview::sky([self theme]) gl:GL_TRIANGLES matrix:matrix_identity_float4x4];
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
-    if (_wireframeEnabled && !_playing)
+    if (_wireframeEnabled && !_playing && !_runtime.hasPublishedFrame)
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-    for (DrawPart *p in _draws)
-        if (p.gl && [self visible:p]) {
-            Mat transform = simd_mul(camera, [self model:p.key]);
+    [self eachDraw:^(DrawPart *p, Mat model, float selected) {
+        if (p.gl) {
+            Mat transform = simd_mul(camera, model);
             glUniformMatrix4fv(_mvp, 1, GL_FALSE, (float *)&transform);
-            glUniform1f(_tint, !_playing && [p.key isEqual:_selected]);
+            glUniform1f(_tint, selected);
             glBindBuffer(GL_ARRAY_BUFFER, p.gl);
             glEnableVertexAttribArray(0);
             glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, (void *)0);
@@ -572,8 +1031,9 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
             glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, (void *)12);
             glDrawArrays(GL_TRIANGLES, 0, (GLsizei)p.count);
         }
+    }];
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    if (!_playing) {
+    if (!_playing && !_runtime.hasPublishedFrame) {
         DrawPart *p = [self selectedPart];
         if (p)
             [self drawGuide:editorview::selectionCorners(p->bounds)
@@ -583,7 +1043,22 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
                      gl:GL_LINES
                  matrix:matrix_identity_float4x4];
     }
-    if (self.probe && _draws.count) {
+    VRGameUIRenderPass *uiPass=_ui.enabled?_uiPass:nil;auto uiFrame=_uiFrame;auto uiOwner=_uiOwner;
+    uint64_t uiSerial=uiPass?++_uiSerial:0;NSString *uiError=nil;
+    BOOL uiOK=!uiPass||[uiPass drawGLGeneration:uiOwner.generation serial:uiSerial error:&uiError];
+    if(uiPass)_uiFlight=uiSerial;
+    auto uiEvidence=uiPass&&self.runtimeUIProbe?std::make_shared<gameuismoke::Evidence>(uiFrame->identity):nullptr;
+    if(uiEvidence){BOOL sampled=NO;if(_uiSmokeSample&&uiOK){
+        GLint buffer=0,alignment=0,row=0,skipRows=0,skipPixels=0;
+        glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING,&buffer);glGetIntegerv(GL_PACK_ALIGNMENT,&alignment);glGetIntegerv(GL_PACK_ROW_LENGTH,&row);glGetIntegerv(GL_PACK_SKIP_ROWS,&skipRows);glGetIntegerv(GL_PACK_SKIP_PIXELS,&skipPixels);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER,0);glPixelStorei(GL_PACK_ALIGNMENT,1);glPixelStorei(GL_PACK_ROW_LENGTH,0);glPixelStorei(GL_PACK_SKIP_ROWS,0);glPixelStorei(GL_PACK_SKIP_PIXELS,0);
+        std::array<uint8_t,4> rgba{};glReadPixels(_uiSmokeSample->x,(GLint)bounds.size.height-1-_uiSmokeSample->y,1,1,GL_RGBA,GL_UNSIGNED_BYTE,rgba.data());
+        const BOOL readOK=glGetError()==GL_NO_ERROR;
+        sampled=readOK&&gameuismoke::matches(*_uiSmokeSample,rgba);uiOK=uiOK&&readOK;
+        glBindBuffer(GL_PIXEL_PACK_BUFFER,buffer);glPixelStorei(GL_PACK_ALIGNMENT,alignment);glPixelStorei(GL_PACK_ROW_LENGTH,row);glPixelStorei(GL_PACK_SKIP_ROWS,skipRows);glPixelStorei(GL_PACK_SKIP_PIXELS,skipPixels);
+        const BOOL restored=glGetError()==GL_NO_ERROR;sampled=sampled&&restored;uiOK=uiOK&&restored;
+    }uiEvidence->readback(uiFrame->identity,sampled);}
+    if (self.probe && (_draws.count || _runtime.hasPublishedFrame)) {
         unsigned char rgba[4] = {};
         glReadPixels(bounds.size.width / 2, bounds.size.height / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
         BOOL sceneProbe = self.probeScene;
@@ -598,16 +1073,42 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
           probe(passed);
         });
     }
-    [_gl.openGLContext flushBuffer];
+    // Deleting a VBO does not prove that queued draws released its storage.
+    // Keep the publication fence until a later nonblocking retirement poll.
+    if (_lastGLFence && _lastGLFence != _retiredGLFence) glDeleteSync(_lastGLFence);
+    _lastGLFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!_lastGLFence) _unfencedGLFailure = YES;
+    const GLenum drawError = glGetError();
+    GLsync uiFence=uiPass?glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE,0):nullptr;
+    glFlush();
+    if(uiOK)[_gl.openGLContext flushBuffer];
+    const BOOL swapped=uiOK&&glGetError()==GL_NO_ERROR;
+    if(uiPass){__weak VRViewport *weak=self;waitUIFence(uiPass,_gl.openGLContext.CGLContextObj,uiFence,uiSerial,uiOwner.generation,^(BOOL ok,NSString *error){
+        VRViewport *viewport=weak;if(!viewport)return;if(viewport->_uiFlight==uiSerial)viewport->_uiFlight=0;
+        if(ok&&swapped){if([viewport presentedRuntimeUI:uiFrame owner:uiOwner]&&uiEvidence&&viewport.runtimeUIProbe){
+            uiEvidence->presented(uiFrame->identity);auto flat=uiFrame->world;flat["ui"]=uiFrame->ui;
+            viewport.runtimeUIProbe(uiEvidence->result()==gameuismoke::Result::Passed,VRGameUINativeJSON(flat));
+        }}else [viewport reportRuntimeGPUFailure:error?:uiError?:@"게임 UI OpenGL 게시 실패"];
+        [viewport installRuntimeUI];
+    });}
+    if (!_lastGLFence || drawError != GL_NO_ERROR)
+        [self reportRuntimeGPUFailure:@"OpenGL 그리기 작업을 완료하지 못했습니다."];
 }
 - (void)resizeSubviewsWithOldSize:(NSSize)old {
     [super resizeSubviewsWithOldSize:old];
+    [self resizeRuntimeUI:[self runtimeUIPixels]];
+    [self redraw];
+}
+- (void)viewDidChangeBackingProperties {
+    [super viewDidChangeBackingProperties];
+    if(_gl){[_gl.openGLContext update];[self resizeRuntimeUI:[self runtimeUIPixels]];}
     [self redraw];
 }
 - (void)mouseDown:(NSEvent *)e {
     [self.window makeFirstResponder:self];
     _mouse = e.locationInWindow;
     _dragged = NO;
+    if(_ui.enabled){if(self.window.keyWindow){NSPoint p=[self runtimeUIPointer:e];[_ui pointerDownX:p.x y:p.y];}return;}
 }
 - (void)mouseDragged:(NSEvent *)e {
     if (_playing)
@@ -623,7 +1124,8 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
     [self redraw];
 }
 - (void)mouseUp:(NSEvent *)e {
-    if (_dragged || _playing || !self.pick)
+    if(_ui.enabled){if(self.window.keyWindow){NSPoint p=[self runtimeUIPointer:e];[_ui pointerUpX:p.x y:p.y];}else [_ui cancelPointer];return;}
+    if (_dragged || _playing || _runtime.hasPublishedFrame || !self.pick)
         return;
     NSPoint point = [self convertPoint:e.locationInWindow fromView:nil];
     const auto ray = _editCamera.ray(2 * point.x / self.bounds.size.width - 1,
@@ -699,15 +1201,18 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
         return;
     }
     if (e.keyCode == 53) {
+        if(_ui.enabled){if(!e.isARepeat&&([_ui.phase isEqual:@"playing"]||[_ui.phase isEqual:@"paused"]))[_ui intent:[_ui.phase isEqual:@"paused"]?@"resume":@"pause"];return;}
         if (!e.isARepeat && self.stop)
             self.stop();
         return;
     }
     if (e.keyCode == 15) {
+        if(_ui.enabled){if(!e.isARepeat)[_ui intent:@"restart"];return;}
         if (!e.isARepeat && self.replay)
             self.replay();
         return;
     }
+    if(_ui.enabled&&_ui.blocksGameplay){[self clearKeys:NO];return;}
     if (e.keyCode == 49) {
         if (e.isARepeat)
             return;
@@ -722,22 +1227,24 @@ in vec3 pigment;out vec4 fragColor;void main(){fragColor=vec4(pigment,1.0);})";
             return;
         [_keys addObject:code];
     }
-    if (self.inputChanged)
-        self.inputChanged(_keys.allObjects, _jumps, NO);
+    [self sendInputPaused:NO];
 }
 - (void)keyUp:(NSEvent *)e {
     NSString *code = [self key:e];
     if (code && [_keys containsObject:code]) {
         [_keys removeObject:code];
-        if (self.inputChanged)
-            self.inputChanged(_keys.allObjects, _jumps, NO);
+        [self sendInputPaused:NO];
     } else
         [super keyUp:e];
 }
+- (void)sendInputPaused:(BOOL)paused {
+    paused=[_ui inputPausedForFocus:paused];
+    if(_playing&&self.inputChanged)self.inputChanged(paused||(_ui.enabled&&_ui.blocksGameplay)?@[]:_keys.allObjects,_jumps,paused);
+}
 - (void)clearKeys:(BOOL)paused {
+    if(paused||(_ui.enabled&&!_ui.ready))[_ui cancelPointer];
     [_keys removeAllObjects];
-    if (_playing && self.inputChanged)
-        self.inputChanged(@[], _jumps, paused);
+    [self sendInputPaused:paused];
 }
 - (BOOL)resignFirstResponder {
     [self clearKeys:!self.window.isKeyWindow || self.window.miniaturized || self.window.attachedSheet != nil];

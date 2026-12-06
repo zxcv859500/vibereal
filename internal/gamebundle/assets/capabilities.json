@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "projectVersion": 10,
+  "projectVersion": 12,
   "meshVersion": 2,
   "desktopVersion": 1,
-  "engineVersion": 3,
+  "engineVersion": 5,
   "hashes": {
-    "macos-universal": "c07c878eb6efb217075a1064ca7e94aecfda4a35bb46c3102b0e885f202fd90d",
-    "windows-amd64": "7aacbe21d5c72f7b98282fa716218f61d4eb9ebd9c25cbad0c79715828a5c8ec",
-    "windows-arm64": "1b1adb34967f4a168b1c40e104377ec6a826dc7bdfd3b1c9b5acbc72256f215b"
+    "macos-universal": "5dff9b1daff5845ba3d957dc7dd74a0bef6b189d7b030b7b6861602e8109721a",
+    "windows-amd64": "7093bc8a5cf7a415ca8675401d7925deb51f32acb06fe3c8a15ba997a2c0a740",
+    "windows-arm64": "7e84335ded3924b744d500b00c3d763367d7cf8328f7a1fd6e15bed68aa0b000"
   }
 }

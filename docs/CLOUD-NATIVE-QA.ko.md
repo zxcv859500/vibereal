@@ -1,10 +1,10 @@
 # Cloud 네이티브 QA
 
-이 경로는 사용자 Mac에 소스나 캐시를 만들지 않고 최신 개발본의 실제 helper·게임 템플릿·편집기를 검증한다. 공식 배포를 바꾸거나 게시하지 않는다. 개발 원본은 계속 `build/workspaces/game-ui`이며, 포함된 구형 바이너리를 새 버전으로 표시하는 방식은 사용하지 않는다.
+이 경로는 사용자 Mac에 소스나 캐시를 만들지 않고 저장소 루트의 최신 소스로 실제 helper·게임 템플릿·편집기를 검증한다. 공식 배포를 바꾸거나 게시하지 않는다. 포함된 구형 바이너리를 새 버전으로 표시하는 방식은 사용하지 않는다.
 
 ## 입력과 실행 위치
 
-`.github/workflows/cloud-native-qa.yml`은 PR의 정확한 head commit을 체크아웃한다. 빌드·검사 드라이버는 `.github/scripts/native_qa.py`다. 새 워크플로의 첫 실행은 PR 이벤트로 시작하며, 기본 브랜치에 등록된 뒤에는 `workflow_dispatch`도 사용할 수 있다. PR의 문서 후속 커밋은 가벼운 변경 검사에서 직전 head와 새 head를 직접 비교한다. 변경이 루트 `docs/` 또는 최신 개발본 `docs/`에만 있다는 사실을 확인한 경우에만 긴 네이티브 작업을 생략한다. 최초 PR·수동 실행·제품/QA/리소스 변경·비교 실패는 검사하며 명시적인 실행 취소는 존중한다. 문서만 바뀐 경우 마지막 제품 변경 commit의 실행 결과와 해시를 참조한다.
+`.github/workflows/cloud-native-qa.yml`은 PR의 정확한 head commit을 체크아웃한다. 빌드·검사 드라이버는 `.github/scripts/native_qa.py`다. 새 워크플로의 첫 실행은 PR 이벤트로 시작하며, 기본 브랜치에 등록된 뒤에는 `workflow_dispatch`도 사용할 수 있다. PR의 문서 후속 커밋은 가벼운 변경 검사에서 직전 head와 새 head를 직접 비교한다. 변경이 루트 `docs/`에만 있다는 사실을 확인한 경우에만 긴 네이티브 작업을 생략한다. 최초 PR·수동 실행·제품/QA/리소스 변경·비교 실패는 검사하며 명시적인 실행 취소는 존중한다. 문서만 바뀐 경우 마지막 제품 변경 commit의 실행 결과와 해시를 참조한다.
 
 - GitHub-hosted `macos-15`: Xcode 16.4와 해당 macOS SDK 15.5, Go 1.26.11, SHA-256으로 고정한 LLVM-MinGW 20261117을 사용한다. 실제 도구 경로·버전은 패키징 로그에 남긴다.
 - `ubuntu-24.04`: 같은 패키지를 검증한 뒤 일반·gameplayer·race·vet, Node 전체와 Python 계약 검사를 실행한다.

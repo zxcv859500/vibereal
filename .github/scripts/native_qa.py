@@ -31,7 +31,7 @@ GO_VERSION = "go1.26.11"
 MINGW_NAME = "llvm-mingw-20261117-ucrt-macos-universal.tar.xz"
 MINGW_URL = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/" + MINGW_NAME
 MINGW_SHA256 = "98d340bbb8d46b09ad6886ffba88bd9d5415e131c316de48e6bd7647377446aa"
-DEVELOPMENT = Path("build/workspaces/game-ui")
+DEVELOPMENT = Path(".")
 GENERATED = frozenset(
     ["native/bin/macos/" + name for name in ("studio", "metal", "opengl")]
     + [f"native/bin/windows-{arch}/{name}.exe"

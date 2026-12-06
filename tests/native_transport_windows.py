@@ -5,7 +5,10 @@ Build native_transport_windows.cpp with transport.cpp and pass --controller.
 or user project is modified. The mock peer uses actual inherited OS pipes.
 """
 import argparse
+import base64
+import struct
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -184,6 +187,35 @@ def main():
     case("normal editor handshake, FIFO E taps, jump, heartbeat, quit",normal)
     case("normal player role",normal,mode="player")
 
+    def game_ui_responses(peer):
+        peer.ready()
+        # These are reliable replies, not replaceable world-frame snapshots.
+        # Hold delivery so consecutive replies of each new type share a queue.
+        preview=dict(type="gameUIPreview",uiRequestId="preview-1",projectRevision="revision-1",
+                     screenId="hud",draftRevision="draft-1",
+                     projection=dict(screenId="hud",modal=False,width=1280,height=720,scale=1.0,
+                                     nodes=[dict(id="score",type="text",text="점수\u0000표시",
+                                                 rect=dict(x=12.5,y=4.25,width=240,height=64),
+                                                 clip=dict(x=0,y=0,width=1280,height=720))]))
+        preview_error=dict(type="gameUIPreview",uiRequestId="preview-2",projectRevision="revision-1",
+                           screenId="hud",draftRevision="draft-2",error="변수 연결을 확인하세요.")
+        png="iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4nyLyX6TifwMAFGYEgqm7UaIAAAAASUVORK5CYII="
+        image=dict(type="gameUIImage",uiRequestId="image-1",projectRevision="revision-1",
+                   imageId="logo",name="공용 로고",png=png,width=2,height=1,
+                   sha256=hashlib.sha256(base64.b64decode(png)).hexdigest())
+        second_image=dict(image,uiRequestId="image-2",name="다음 응답")
+        expected=[preview,preview_error,image,second_image,dict(type="notice",message="close")]
+        for packet in expected:peer.send(packet)
+        peer.expect("quit");peer.wait(False,ticks=100)
+        received=[d["packet"] for d in peer.diagnostics if d.get("type")=="received"]
+        canonical=lambda packets:json.dumps(packets,ensure_ascii=False,sort_keys=True,separators=(",",":"))
+        assert canonical(received)==canonical(expected),(received,expected)
+    case("game UI preview/image reliable FIFO preserves full bodies",game_ui_responses,mode="hold")
+
+    def unknown_host_message(peer):
+        peer.ready();peer.send(dict(type="gameUIFuture",uiRequestId="unknown"));peer.wait()
+    case("game UI extension still rejects unknown host message",unknown_host_message)
+
     mutations={
         "protocol":lambda x:x.update(protocol="old"),"version":lambda x:x.update(version=2),
         "role":lambda x:x.update(role="player"),"missing feature":lambda x:x["features"].pop(),
@@ -307,6 +339,58 @@ def main():
         frames=[p["packet"]["frame"]["index"] for p in peer.diagnostics if p.get("type")=="received" and p.get("packet",{}).get("type")=="frame"]
         assert frames==[199],frames
     case("adjacent frames coalesce in order",coalesced,mode="hold")
+    # Transport-only fixtures: the shared C++ catalog test owns semantic GPU
+    # plans. These exercise real decoding/queue boundaries when Windows exists.
+    triangle=base64.b64encode(struct.pack('<18f',*[0.0]*18)).decode()
+    def runtime_packet():
+        return dict(type="runtimePrepare",visitEpoch="visit_1",resourceRevision=1,
+                    parts=[dict(id="env",vertices=triangle)])
+    def runtime_prepare(peer):
+        peer.ready();packet=runtime_packet();packet["parts"] += [dict(id=f"m{i}",vertices=triangle) for i in range(300)]
+        peer.send(packet);peer.send(dict(type="runtimeCancel",visitEpoch="visit_1",resourceRevision=1))
+        peer.send(dict(type="notice",message="close"));peer.wait(False)
+        received=[d for d in peer.diagnostics if d.get("type")=="received"]
+        decoded=next(d for d in received if d["packet"]["type"]=="runtimePrepare")
+        assert len(decoded["resources"])==301 and all(r["vertices"]==3 for r in decoded["resources"]),decoded
+        assert "parts" not in decoded["packet"] and any(d["packet"]["type"]=="runtimeCancel" for d in received)
+    case("runtime catalog decoding exceeds legacy part count",runtime_prepare)
+    def runtime_boundary(peer):
+        peer.ready()
+        for i in (1,2):peer.send(dict(type="frame",frame=dict(index=i)))
+        peer.send(runtime_packet())
+        for i in (3,4):peer.send(dict(type="frame",frame=dict(index=i)))
+        peer.send(dict(type="runtimeCancel",visitEpoch="visit_1",resourceRevision=1))
+        for i in (5,6):peer.send(dict(type="frame",frame=dict(index=i)))
+        peer.send(dict(type="notice",message="close"));peer.wait(False,ticks=100)
+        sequence=[d["packet"]["frame"]["index"] if d["packet"]["type"]=="frame" else d["packet"]["type"] for d in peer.diagnostics if d.get("type")=="received"]
+        assert sequence==[2,"runtimePrepare",4,"runtimeCancel",6,"notice"],sequence
+    case("reliable runtime prepare cancel separate coalesced frames",runtime_boundary,mode="hold")
+    def ui_ack_boundary(peer):
+        peer.ready()
+        for i in (1,2):peer.send(dict(type="frame",frame=dict(index=i)))
+        ack=dict(type="runtimeUIAck",visitEpoch="visit_1",resourceRevision=1,
+                 ack=dict(seq=1,visitEpoch="visit_1",status="applied",phase="paused"))
+        peer.send(ack)
+        for i in (3,4):peer.send(dict(type="frame",frame=dict(index=i)))
+        peer.send(dict(type="notice",message="close"));peer.wait(False,ticks=100)
+        packets=[d["packet"] for d in peer.diagnostics if d.get("type")=="received"]
+        assert [p["type"] for p in packets]==["frame","runtimeUIAck","frame","notice"],packets
+        assert packets[0]["frame"]["index"]==2 and packets[2]["frame"]["index"]==4,packets
+        assert packets[1]==ack,packets
+    case("UI reliable ACK body and frame barrier",ui_ack_boundary,mode="hold")
+    for title,mutate in [
+        ("empty geometry",lambda p:p["parts"][0].update(vertices="")),
+        ("unknown part field",lambda p:p["parts"][0].update(extra=True)),
+        ("noncanonical base64",lambda p:p["parts"][0].update(vertices=triangle+"\n")),
+        ("nonfinite geometry",lambda p:p["parts"][0].update(vertices=base64.b64encode(struct.pack('<18f',float('nan'),*[0.0]*17)).decode())),
+        ("catalog part count",lambda p:p.update(parts=[dict(id=f"m{i}",vertices=triangle) for i in range(4354)])),
+    ]:
+        def reject_runtime(peer,mutate=mutate):
+            peer.ready();packet=runtime_packet();mutate(packet);peer.send(packet);peer.wait()
+        case("reject runtime "+title,reject_runtime)
+    for feature in ("runtime.registry.v1","mesh.catalog.v1","game.ui.runtime.v1"):
+        def reject_feature(peer,feature=feature):peer.welcome(lambda welcome:welcome["features"].remove(feature));peer.wait()
+        case("require "+feature,reject_feature)
     def oversized(peer):
         peer.ready()
         try:peer.raw(b"x"*((64<<20)+1))

@@ -1,6 +1,6 @@
 # Vibereal Studio
 
-> 소스와 과거 검증 자료를 [GitHub 비공개 저장소](https://github.com/zxcv859500/vibereal)로 이전했다. 최신 개발은 `build/workspaces/game-ui`이며, 캐시와 원격 보관이 확인된 과거 검증 사본을 로컬에서 정리했다. Cloud에서 개발을 재개하는 방법, 과거 QA 링크의 복원 방법과 미확인 환경은 [클라우드 이전 안내](docs/CLOUD-MIGRATION.ko.md)를 따른다.
+> 최신 제품 소스는 이 저장소 루트에 있다. 과거 QA 자료는 `docs/verification/`과 보관 안내에 남겨 두며 제품 코드는 `internal/`, `native/`, `web/`, `tests/`, `tools/`에서 관리한다. 새 환경의 패키지·도구·라이선스 목록은 [의존성 인벤토리](docs/DEPENDENCIES.ko.md)를 따른다. 로컬 Mac 파일 없이 Cloud에서 개발을 재개하는 방법과 과거 QA 링크 복원 방법은 [클라우드 이전 안내](docs/CLOUD-MIGRATION.ko.md)를 따른다.
 
 한국어로 장면과 게임 규칙을 설명하고 곧바로 플레이하는 데스크톱 3D 게임 제작 도구다. 한 게임 프로젝트에 여러 레벨을 만들고 관문으로 연결할 수 있다. 레벨마다 수집·레이스·생존 규칙과 물리를 설정하고, 프로젝트에 가져온 OBJ 모델은 모든 레벨에서 공유한다.
 

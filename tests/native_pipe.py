@@ -6,6 +6,7 @@ The test creates its own project directory and targets only this host's children
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import queue
@@ -17,9 +18,20 @@ import time
 
 
 class Studio:
-    features = ["scene.v10", "mesh.v2", "behavior.v6", "input.edges.v1", "heartbeat.v1","prefabs.v1"]
+    features = ["scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1","prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1"]
 
-    def __init__(self, binary, directory, arguments=None):
+    def __init__(self, binary, directory, arguments=None, *, auto_runtime_ack=True,
+                 ui_viewport=(1280, 720)):
+        # This headless peer acknowledges CPU resource delivery only. It does
+        # not allocate GPU buffers or constitute native rendering verification.
+        # A synthetic physical viewport is explicit and independent of authored
+        # reference size. Production native peers report actual drawable pixels.
+        if (not isinstance(ui_viewport, (tuple, list)) or len(ui_viewport) != 2 or
+                any(type(value) not in (int, float) or not math.isfinite(value) or
+                    not 1 <= value <= 16384 for value in ui_viewport)):
+            raise ValueError("CPU UI viewport needs two finite dimensions in 1..16384")
+        self.ui_viewport = tuple(ui_viewport)
+        self.auto_runtime_ack = auto_runtime_ack
         self.process = subprocess.Popen(
             # The diagnostic listener would fail to bind this port. A stdio session
             # must start without opening an HTTP listener.
@@ -76,6 +88,13 @@ class Studio:
                 if packet["type"] == "pong":
                     assert 0 < packet["nonce"] <= self.nonce
                     continue
+                if packet["type"] == "runtimePrepare" and self.auto_runtime_ack:
+                    extra = {}
+                    if packet.get("ui") is not None:
+                        extra["uiViewport"] = dict(width=self.ui_viewport[0],
+                                                   height=self.ui_viewport[1], revision=1)
+                    self.send("runtimePrepared", visitEpoch=packet["visitEpoch"],
+                              resourceRevision=packet["resourceRevision"], ok=True, **extra)
                 self.packets.put(packet)
         except BaseException as error:
             self.packets.put(error)

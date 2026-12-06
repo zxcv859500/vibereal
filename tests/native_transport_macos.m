@@ -27,6 +27,12 @@ int main(int argc, char **argv) {
                   errors++;
               if ([p[@"type"] isEqual:@"notice"] && p[@"action"]) {
                   NSString *action = p[@"action"];
+                  if([action isEqual:@"runtimeUI"]){
+                      NSDictionary *token=@{@"visitEpoch":@"ui_visit",@"resourceRevision":@3};
+                      [bridge runtimePreparedFor:token ok:YES message:nil uiViewport:@{@"width":@200,@"height":@100,@"revision":@1}];
+                      [bridge send:@{@"type":@"runtimeUIViewport",@"visitEpoch":@"ui_visit",@"resourceRevision":@3,@"viewportRevision":@2,@"width":@400,@"height":@200}];
+                      [bridge send:@{@"type":@"runtimeUICommand",@"command":@{@"seq":@1,@"visitEpoch":@"ui_visit",@"resourceRevision":@3,@"frame":@9,@"viewportRevision":@2,@"kind":@"activate",@"screenId":@"hud",@"nodeId":@"button",@"x":@12.5,@"y":@20}}];
+                  }
                   if ([action isEqual:@"edges"])
                       for (NSUInteger i = 0; i < 20; i++)
                           [bridge send:@{
@@ -71,10 +77,11 @@ int main(int argc, char **argv) {
                   if ([action isEqual:@"quit"])
                       [bridge send:@{@"type" : @"quit"}];
               }
-              if ([p[@"type"] isEqual:@"mesh"]) {
+              if ([p[@"type"] isEqual:@"mesh"] || [p[@"type"] isEqual:@"runtimePrepare"]) {
+                  NSUInteger bytes = 0;
                   for (NSDictionary *part in p[@"parts"])
-                      NSCAssert([part[@"bytes"] isKindOfClass:NSData.class], @"decoded mesh");
-                  logEvent(@{@"type" : @"mesh", @"parts" : @([p[@"parts"] count])});
+                      { NSCAssert([part[@"bytes"] isKindOfClass:NSData.class], @"decoded mesh"); bytes += [part[@"bytes"] length]; }
+                  logEvent(@{@"type" : p[@"type"], @"parts" : @([p[@"parts"] count]), @"bytes" : @(bytes)});
               } else
                   logEvent(p);
             }

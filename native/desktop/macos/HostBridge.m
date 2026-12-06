@@ -16,7 +16,8 @@ static double now(void) {
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 static NSArray *features(void) {
-    return @[ @"scene.v10", @"mesh.v2", @"behavior.v6", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1" ];
+    return @[ @"scene.v12", @"mesh.v2", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
+              @"runtime.registry.v1", @"mesh.catalog.v1", @"game.ui.runtime.v1" ];
 }
 static NSDictionary *limits(void) {
     return @{
@@ -101,6 +102,20 @@ static NSData *encode(id packet) {
       self->_closed();
     });
     [self scheduleFinish];
+}
+- (void)rejectMessage:(NSString *)message {
+    [self fail:message.length ? message : @"실행 화면의 수신 자료가 잘못되었습니다."];
+}
+- (void)runtimePreparedFor:(NSDictionary *)token ok:(BOOL)ok message:(NSString *)message {
+    [self runtimePreparedFor:token ok:ok message:message uiViewport:nil];
+}
+- (void)runtimePreparedFor:(NSDictionary *)token ok:(BOOL)ok message:(NSString *)message uiViewport:(NSDictionary *)viewport {
+    if (!token[@"visitEpoch"] || !token[@"resourceRevision"]) { [self rejectMessage:message]; return; }
+    NSMutableDictionary *reply = [@{@"type":@"runtimePrepared", @"visitEpoch":token[@"visitEpoch"],
+        @"resourceRevision":token[@"resourceRevision"], @"ok":ok ? @YES : @NO} mutableCopy];
+    if (!ok) reply[@"message"] = message.length ? message : @"실행 메시를 준비하지 못했습니다.";
+    if(ok&&viewport)reply[@"uiViewport"]=viewport;
+    [self send:reply];
 }
 - (void)scheduleFinish {
     // AppKit may enter its termination modal loop from a main-dispatch callback.
@@ -337,25 +352,46 @@ static NSData *encode(id packet) {
                        : @"호스트 연결이 실패했습니다."];
         return NO;
     }
-    if (![@[ @"state", @"mesh", @"frame", @"notice", @"document", @"prefabPrompt" ] containsObject:type]) {
+    if (![@[ @"state", @"mesh", @"runtimePrepare", @"runtimeCancel", @"frame", @"notice", @"document", @"prefabPrompt",
+             @"gameUIPreview", @"gameUIImage", @"runtimeUIAck" ] containsObject:type]) {
         [self fail:@"알 수 없는 호스트 메시지 종류입니다."];
         return NO;
     }
     NSUInteger cost = data.length + 1;
-    if ([type isEqual:@"mesh"]) {
-        if (![p[@"parts"] isKindOfClass:NSArray.class] || [p[@"parts"] count] > 257) {
+    BOOL runtimeCatalog = [type isEqual:@"runtimePrepare"];
+    if (runtimeCatalog || [type isEqual:@"runtimeCancel"]) {
+        NSString *epoch = p[@"visitEpoch"];
+        uint64_t revision;
+        BOOL token = [epoch isKindOfClass:NSString.class] && epoch.length > 0 && epoch.length <= 64 &&
+                     integer(p[@"resourceRevision"], &revision);
+        if (token) for (NSUInteger i = 0; i < epoch.length; ++i) {
+            const unichar c = [epoch characterAtIndex:i];
+            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) token = NO;
+        }
+        if (!token) { [self fail:@"실행 메시의 방문 식별자나 자원 번호가 잘못되었습니다."]; return NO; }
+    }
+    if ([type isEqual:@"mesh"] || runtimeCatalog) {
+        if (![p[@"parts"] isKindOfClass:NSArray.class] || [p[@"parts"] count] > (runtimeCatalog ? 4353 : 257)) {
             [self fail:@"메시 데이터 형식이 잘못되었습니다."];
             return NO;
         }
         NSMutableArray *parts = [NSMutableArray array];
+        NSUInteger geometryBytes = 0;
         for (id part in p[@"parts"]) {
             if (![part isKindOfClass:NSDictionary.class] || ![part[@"id"] isKindOfClass:NSString.class] ||
-                ![part[@"vertices"] isKindOfClass:NSString.class]) {
+                ![part[@"vertices"] isKindOfClass:NSString.class] ||
+                (runtimeCatalog && !keys(part, @[@"id", @"vertices"]))) {
                 [self fail:@"메시 데이터 형식이 잘못되었습니다."];
                 return NO;
             }
             NSString *text = part[@"vertices"];
             NSUInteger bound = (text.length / 4) * 3;
+            // Six float32 values per non-indexed vertex, including environment.
+            // Check before allocation as well as the exact decoded byte count.
+            if (runtimeCatalog && bound > 600000 * 24 - geometryBytes + 2) {
+                [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
+                return NO;
+            }
             @synchronized(self) {
                 if (bound > PendingBytes - cost || cost + bound > PendingBytes - _inBytes) {
                     [self fail:@"디코딩한 메시가 통신 메모리 한도를 넘었습니다."];
@@ -371,6 +407,17 @@ static NSData *encode(id packet) {
                 [self fail:@"메시 삼각형 데이터의 크기가 잘못되었습니다."];
                 return NO;
             }
+            // Triangle resources decode to a multiple of three bytes, so their
+            // canonical Base64 never has padding or ignored extra characters.
+            if (runtimeCatalog && (!bytes.length || text.length != bytes.length / 3 * 4)) {
+                [self fail:@"실행 메시의 Base64 자료가 비어 있거나 정규 형식이 아닙니다."];
+                return NO;
+            }
+            if (runtimeCatalog && bytes.length > 600000 * 24 - geometryBytes) {
+                [self fail:@"실행 메시 카탈로그가 600,000개 정점 한도를 넘었습니다."];
+                return NO;
+            }
+            geometryBytes += bytes.length;
             for (NSUInteger i = 0; i < bytes.length; i += sizeof(float)) {
                 float number;
                 memcpy(&number, (const char *)bytes.bytes + i, sizeof(float));
@@ -380,7 +427,7 @@ static NSData *encode(id packet) {
                 }
             }
             cost += bytes.length;
-            if (!bytes.length)
+            if (!bytes.length && !runtimeCatalog)
                 continue;
             [parts addObject:@{@"id" : part[@"id"], @"bytes" : bytes}];
         }

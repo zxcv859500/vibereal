@@ -100,3 +100,34 @@ func TestPrefabBindingChoicesPreserveOrdinarySignalNames(t *testing.T) {
 		t.Fatal("binding transaction changed input project")
 	}
 }
+
+func TestPrefabCreateCommandAcceptsStateMachineSelection(t *testing.T) {
+	base := fields{"type": "prefabCreate", "ipc": desktopMetadata{Session: "test", Seq: 1}, "baseProjectRevision": "rev1", "levelId": "a", "prefabRequestId": "capture-test", "selection": "player", "name": "플레이어", "prefabRuleIds": json.RawMessage(`[]`)}
+	legacy, err := json.Marshal(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = validatePrefabCommandPacket(legacy, "prefabCreate"); err != nil {
+		t.Fatal("legacy capture packet should remain valid", err)
+	}
+	base["prefabStateMachineIds"] = json.RawMessage(` ["player-fsm"] `)
+	raw, err := json.Marshal(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = validatePrefabCommandPacket(raw, "prefabCreate"); err != nil {
+		t.Fatalf("state-machine selection packet rejected: %v", err)
+	}
+	var request desktopInput
+	if err = json.Unmarshal(raw, &request); err != nil || len(request.PrefabStateMachineIDs) != 1 || request.PrefabStateMachineIDs[0] != "player-fsm" {
+		t.Fatalf("state-machine selection did not reach the desktop request: %#v (%v)", request.PrefabStateMachineIDs, err)
+	}
+	base["prefabStateMachineIds"] = json.RawMessage(`[null]`)
+	raw, err = json.Marshal(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = validatePrefabCommandPacket(raw, "prefabCreate"); err == nil {
+		t.Fatal("invalid state-machine selection packet accepted")
+	}
+}

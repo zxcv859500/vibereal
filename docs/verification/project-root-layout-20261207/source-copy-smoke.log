@@ -1,0 +1,2 @@
+PASS clean source copy files=789 tree=d244d9fc3ed413eef4a23cbe434cc7de3dcd312198b2549818cf73f3cea9e46e
+PASS fixture build/qa-prefab-workshop/Prefabs-Workshop.vibereal.json exists=True

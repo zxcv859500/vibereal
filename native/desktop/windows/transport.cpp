@@ -25,7 +25,7 @@ constexpr size_t RequestBytes = 3u << 20, MessageBytes = 64u << 20;
 constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 16u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;
-const Json Features = {"scene.v10", "mesh.v2", "behavior.v6", "input.edges.v1", "heartbeat.v1", "prefabs.v1"};
+const Json Features = {"scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1"};
 const Json Limits = {{"requestBytes", RequestBytes}, {"messageBytes", MessageBytes},
     {"pendingMessages", PendingMessages}, {"pendingBytes", PendingBytes}, {"sendPendingBytes", SendBytes},
     {"heartbeatMs", HeartbeatMs}, {"timeoutMs", TimeoutMs}, {"handshakeMs", HandshakeMs}, {"writeTimeoutMs", WriteTimeoutMs}};
@@ -94,15 +94,26 @@ size_t wireSize(const Json &value, size_t limit, unsigned depth = 0) {
 Packet decode(Json data, size_t &decoded, const std::function<void(size_t)> &checkBudget) {
     checkBudget(0);
     Packet packet{std::move(data), {}};
-    if (packet.data.at("type") != "mesh") return packet;
+    const bool runtime=packet.data.at("type")=="runtimePrepare";
+    if (packet.data.at("type") != "mesh" && !runtime) return packet;
     const auto &parts = packet.data.at("parts");
-    if (!parts.is_array() || parts.size() > 257) throw std::runtime_error("mesh parts");
+    if (!parts.is_array() || parts.size() > (runtime ? 4353u : 257u)) throw std::runtime_error("mesh parts");
     for (const auto &entry : parts) {
+        if(runtime) keys(entry,{"id","vertices"});
         const auto &encoded = entry.at("vertices").get_ref<const std::string &>();
-        if (encoded.empty()) continue;
+        if (runtime) {
+            if(encoded.size()%4)throw std::runtime_error("runtime base64 length");
+            size_t padding=0;
+            for(size_t i=0;i<encoded.size();++i){
+                const unsigned char c=encoded[i];
+                if(c=='='){if(++padding>2 || i<encoded.size()-2)throw std::runtime_error("runtime base64 padding");}
+                else if(padding || !((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='+'||c=='/'))throw std::runtime_error("runtime base64 character");
+            }
+        }
+        if (encoded.empty()) {if(runtime)throw std::runtime_error("runtime empty resource");continue;}
         DWORD bytes = 0;
         if (!CryptStringToBinaryA(encoded.data(), DWORD(encoded.size()), CRYPT_STRING_BASE64, nullptr, &bytes, nullptr, nullptr) ||
-            !bytes || bytes % 72 || (decoded += bytes) > MessageBytes)
+            !bytes || bytes % 72 || (decoded += bytes) > (runtime ? runtimecatalog::MaxVertices*24 : MessageBytes))
             throw std::runtime_error("mesh size");
         checkBudget(decoded);
         Part part{entry.at("id").get<std::string>(), std::vector<float>(bytes / sizeof(float))};
@@ -265,7 +276,7 @@ struct Transport::State : std::enable_shared_from_this<Transport::State> {
             lastPong = value;
             lastReceive = GetTickCount64(); return;
         }
-        if (type != "state" && type != "mesh" && type != "frame" && type != "notice" && type != "document" && type != "prefabPrompt")
+        if (type != "state" && type != "mesh" && type != "frame" && type != "notice" && type != "document" && type != "prefabPrompt" && type != "runtimePrepare" && type != "runtimeCancel" && type != "gameUIPreview" && type != "gameUIImage" && type != "runtimeUIAck")
             throw std::runtime_error("unknown host message");
         size_t decoded = 0;
         auto packet = decode(std::move(data), decoded, [&](size_t extra) {

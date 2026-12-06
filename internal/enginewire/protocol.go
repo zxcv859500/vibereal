@@ -16,14 +16,21 @@ import (
 )
 
 const (
-	Version                  = 3
-	ProjectVersion           = 11
+	Version                  = 9
+	ProjectVersion           = 13
+	SceneVersion             = 13
+	RuntimeUIVersion         = 1
 	MeshVersion              = 2
 	MaxSceneBytes            = 3 << 20
 	MaxProjectFunctionsBytes = 512 << 10
-	MaxStartBytes            = 4 << 20
+	MaxWorldStartBytes       = 8 << 20
+	MaxUIStartBytes          = 8 << 20
+	MaxStartBytes            = 16 << 20
 	MaxInputBytes            = 2 << 10
 	MaxFrameBytes            = 512 << 10
+	MaxUIFrameBytes          = 512 << 10
+	MaxPacketBytes           = (1 << 20) + 4096
+	MaxUIAckBytes            = 8 << 10
 	MaxJobRequestBytes       = 14 << 20
 	MaxJobResponseBytes      = 32 << 20
 	MaxMessageBytes          = 4096
@@ -31,26 +38,44 @@ const (
 )
 
 type Limits struct {
-	Scene       int `json:"scene"`
-	Start       int `json:"start"`
-	Input       int `json:"input"`
-	Frame       int `json:"frame"`
-	JobRequest  int `json:"jobRequest"`
-	JobResponse int `json:"jobResponse"`
+	Scene            int `json:"scene"`
+	Start            int `json:"start"`
+	Input            int `json:"input"`
+	Frame            int `json:"frame"`
+	UIFrame          int `json:"uiFrame"`
+	Packet           int `json:"packet"`
+	UIAck            int `json:"uiAck"`
+	WorldStart       int `json:"worldStart"`
+	UIStart          int `json:"uiStart"`
+	JobRequest       int `json:"jobRequest"`
+	JobResponse      int `json:"jobResponse"`
+	CaptureHistory   int `json:"captureHistory"`
+	CapturePacket    int `json:"capturePacket"`
+	CaptureInput     int `json:"captureInput"`
+	WorldCheckpoint  int `json:"worldCheckpoint"`
+	WorldPacket      int `json:"worldPacket"`
+	StartWithHistory int `json:"startWithHistory"`
+	RestoreCandidate int `json:"restoreCandidate"`
+	StartWithRestore int `json:"startWithRestore"`
 }
 
-var ContractLimits = Limits{MaxSceneBytes, MaxStartBytes, MaxInputBytes, MaxFrameBytes, MaxJobRequestBytes, MaxJobResponseBytes}
+var ContractLimits = Limits{Scene: MaxSceneBytes, Start: MaxStartBytes, Input: MaxInputBytes, Frame: MaxFrameBytes, UIFrame: MaxUIFrameBytes, Packet: MaxPacketBytes, UIAck: MaxUIAckBytes, WorldStart: MaxWorldStartBytes, UIStart: MaxUIStartBytes, JobRequest: MaxJobRequestBytes, JobResponse: MaxJobResponseBytes, CaptureHistory: MaxGenerationHistoryBytes, CapturePacket: MaxCapturePacketBytes, CaptureInput: MaxCaptureInputBytes, WorldCheckpoint: MaxWorldCheckpointBytes, WorldPacket: MaxWorldCheckpointPacketBytes, StartWithHistory: MaxStartWithHistoryBytes, RestoreCandidate: MaxRestoreCandidateBytes, StartWithRestore: MaxStartWithRestoreBytes}
 
 type Ready struct {
-	Version        int    `json:"version"`
-	Type           string `json:"type"`
-	ProjectVersion int    `json:"projectVersion"`
-	MeshVersion    int    `json:"meshVersion"`
-	Limits         Limits `json:"limits"`
+	Version          int    `json:"version"`
+	Type             string `json:"type"`
+	ProjectVersion   int    `json:"projectVersion"`
+	MeshVersion      int    `json:"meshVersion"`
+	SceneVersion     int    `json:"sceneVersion"`
+	RuntimeUIVersion int    `json:"runtimeUIVersion"`
+	CaptureVersion   int    `json:"captureVersion"`
+	CapturePurpose   string `json:"capturePurpose"`
+	WorldPurpose     string `json:"worldPurpose"`
+	Limits           Limits `json:"limits"`
 }
 
 func ReadyMessage() Ready {
-	return Ready{Version, "ready", ProjectVersion, MeshVersion, ContractLimits}
+	return Ready{Version: Version, Type: "ready", ProjectVersion: ProjectVersion, MeshVersion: MeshVersion, SceneVersion: SceneVersion, RuntimeUIVersion: RuntimeUIVersion, CaptureVersion: CaptureVersion, CapturePurpose: CapturePurpose, WorldPurpose: WorldCheckpointPurpose, Limits: ContractLimits}
 }
 
 type Collider struct {
@@ -59,11 +84,39 @@ type Collider struct {
 	Offset []float64 `json:"offset"`
 }
 type Start struct {
-	Version          int             `json:"version"`
-	Type             string          `json:"type"`
-	Scene            json.RawMessage `json:"scene"`
-	Colliders        []Collider      `json:"colliders"`
-	ProjectFunctions json.RawMessage `json:"projectFunctions,omitempty"`
+	Version          int               `json:"version"`
+	Type             string            `json:"type"`
+	Scene            json.RawMessage   `json:"scene"`
+	Colliders        []Collider        `json:"colliders"`
+	ProjectFunctions json.RawMessage   `json:"projectFunctions,omitempty"`
+	Lifecycle        json.RawMessage   `json:"lifecycle,omitempty"`
+	VisitEpoch       string            `json:"visitEpoch,omitempty"`
+	ResourceRevision uint64            `json:"resourceRevision,omitempty"`
+	UI               *GameUIStart      `json:"ui,omitempty"`
+	CheckpointBasis  *CheckpointBasis  `json:"checkpointBasis,omitempty"`
+	RestoreCandidate *RestoreCandidate `json:"restoreCandidate,omitempty"`
+}
+
+// RestoreCandidate is a bounded host-derived input to prepare a fresh private
+// checkpoint world inside the child. It does not commit a slot or swap a live
+// renderer/runtime.
+type RestoreCandidate struct {
+	Version         int             `json:"version"`
+	Checkpoint      string          `json:"checkpoint"`
+	Basis           json.RawMessage `json:"basis"`
+	PortalCatalog   json.RawMessage `json:"portalCatalog"`
+	TargetSession   string          `json:"targetSession"`
+	MigrationPlan   json.RawMessage `json:"migrationPlan,omitempty"`
+	FromDataVersion uint32          `json:"fromDataVersion,omitempty"`
+	ToDataVersion   uint32          `json:"toDataVersion,omitempty"`
+}
+
+// CheckpointBasis is host-derived source metadata for private active-world
+// capture. It is not a durable save format or authority to restore a world.
+type CheckpointBasis struct {
+	Version     int    `json:"version"`
+	ContentHash string `json:"contentHash"`
+	CatalogHash string `json:"catalogHash"`
 }
 type InputState struct {
 	Seq      int64    `json:"seq"`
@@ -83,6 +136,8 @@ type Packet struct {
 	Seq     int64           `json:"seq"`
 	Frame   json.RawMessage `json:"frame,omitempty"`
 	Message string          `json:"message,omitempty"`
+	Ack     json.RawMessage `json:"ack,omitempty"`
+	Result  json.RawMessage `json:"result,omitempty"`
 }
 type JobRequest struct {
 	Version int             `json:"version"`
@@ -190,15 +245,39 @@ func ReadDocument(in io.Reader, limit int) ([]byte, error) {
 }
 func Marshal(value any, limit int) ([]byte, error) {
 	data, err := json.Marshal(value)
-	switch value.(type) {
+	switch packet := value.(type) {
 	case Start, JobRequest:
 		data, err = PayloadJSON(value)
+	case Packet:
+		if isUIFramePacket(packet) {
+			data, err = PayloadJSON(value)
+		}
+	case *Packet:
+		if packet != nil && isUIFramePacket(*packet) {
+			data, err = PayloadJSON(value)
+		}
 	}
 	if err == nil && len(data) > limit {
 		err = errors.New("엔진 메시지 크기 한도를 초과했습니다.")
 	}
 	return data, err
 }
+
+// The JS runtime budgets complete UI frames as compact UTF-8 JSON. Encoding
+// their raw strings again with HTML/script escapes can exceed that budget on
+// the pipe. Keep the legacy packet encoding for every other output shape.
+func isUIFramePacket(packet Packet) bool {
+	if packet.Version != Version || packet.Type != "frame" {
+		return false
+	}
+	var frame map[string]json.RawMessage
+	if json.Unmarshal(packet.Frame, &frame) != nil {
+		return false
+	}
+	_, present := frame["ui"]
+	return present
+}
+
 func Write(out io.Writer, value any, limit int) error {
 	data, err := Marshal(value, limit-1)
 	if err != nil {

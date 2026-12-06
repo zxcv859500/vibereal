@@ -12,13 +12,16 @@ import (
 // names, parameter/local IDs and project function IDs are never rewritten.
 // A nil callback preserves that category. Item identities are handled separately.
 type PrefabReferenceMapper struct {
-	Actor    func(string) (string, error)
-	Variable func(string) (string, error)
-	Signal   func(string) (string, error)
-	Function func(string) (string, error)
-	Portal   func(Portal) (Portal, error)
+	Prefab       func(string) (string, error)
+	Actor        func(string) (string, error)
+	Variable     func(string) (string, error)
+	Signal       func(string) (string, error)
+	Function     func(string) (string, error)
+	StateMachine func(string) (string, error)
+	Portal       func(Portal) (Portal, error)
 }
 type PrefabReferenceSet struct {
+	Prefabs   map[string]bool
 	Actors    map[string]bool
 	Variables map[string]bool
 	Signals   map[string]bool
@@ -60,6 +63,20 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 	var expression func(json.RawMessage, int) (json.RawMessage, error)
 	expression = func(raw json.RawMessage, depth int) (json.RawMessage, error) {
 		data := bytes.TrimSpace(raw)
+		if len(data) > 0 && data[0] == '[' {
+			var values []json.RawMessage
+			if err := json.Unmarshal(data, &values); err != nil {
+				return nil, err
+			}
+			for i := range values {
+				var err error
+				values[i], err = expression(values[i], depth)
+				if err != nil {
+					return nil, err
+				}
+			}
+			return json.Marshal(values)
+		}
 		if len(data) == 0 || data[0] != '{' {
 			return raw, nil
 		}
@@ -68,7 +85,7 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 		}
 		fields, e := objectFields(data)
 		if e != nil {
-			return nil, e
+			return nil, fmt.Errorf("프리팹 수식 객체: %w", e)
 		}
 		var kind string
 		if e = json.Unmarshal(fields["kind"], &kind); e != nil {
@@ -126,6 +143,9 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 		}
 		for i := range values {
 			a := &values[i]
+			if a.PrefabID, err = prefabMapRef(a.PrefabID, m.Prefab); err != nil {
+				return err
+			}
 			variable := func(v string) (string, error) {
 				if strings.HasPrefix(v, "local:") {
 					return v, nil
@@ -157,7 +177,7 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 			}
 			if len(a.Target) > 0 {
 				var target string
-				if json.Unmarshal(a.Target, &target) == nil {
+				if bytes.TrimSpace(a.Target)[0] == '"' && json.Unmarshal(a.Target, &target) == nil {
 					target, err = prefabMapRef(target, m.Actor)
 					if err != nil {
 						return err
@@ -170,10 +190,46 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 					}
 				}
 			}
-			for _, raw := range []*json.RawMessage{&a.Value, &a.Enabled, &a.Seconds, &a.Payload, &a.Text, &a.Condition} {
+			for _, raw := range []*json.RawMessage{&a.Value, &a.Enabled, &a.Seconds, &a.Payload, &a.Text, &a.Condition, &a.Parent, &a.Active} {
 				*raw, err = expression(*raw, 1)
 				if err != nil {
 					return err
+				}
+			}
+			if a.Transform != nil {
+				for _, raw := range []*json.RawMessage{&a.Transform.Position, &a.Transform.Rotation, &a.Transform.Scale, &a.Transform.Scale3} {
+					*raw, err = expression(*raw, 1)
+					if err != nil {
+						return err
+					}
+				}
+			}
+			if a.Bindings != nil {
+				for key, raw := range a.Bindings.Actors {
+					a.Bindings.Actors[key], err = expression(raw, 1)
+					if err != nil {
+						return err
+					}
+				}
+				for key, value := range a.Bindings.Variables {
+					a.Bindings.Variables[key], err = prefabMapRef(value, variable)
+					if err != nil {
+						return err
+					}
+				}
+				for key, value := range a.Bindings.Signals {
+					a.Bindings.Signals[key], err = prefabMapRef(value, m.Signal)
+					if err != nil {
+						return err
+					}
+				}
+				if m.Portal != nil {
+					for key, value := range a.Bindings.Portals {
+						a.Bindings.Portals[key], err = m.Portal(value)
+						if err != nil {
+							return err
+						}
+					}
 				}
 			}
 			for j := range a.Arguments {
@@ -189,6 +245,11 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 			}
 			if a.Else != nil {
 				if err = actions(a.Else, depth+1); err != nil {
+					return err
+				}
+			}
+			if a.Actions != nil {
+				if err = actions(a.Actions, depth+1); err != nil {
 					return err
 				}
 			}
@@ -226,14 +287,57 @@ func remapPrefabReferences(objects []Object, logic *GameplayLogic, m PrefabRefer
 			return nil, nil, err
 		}
 	}
+	for i := range s.Logic.StateMachines {
+		machine := &s.Logic.StateMachines[i]
+		if machine.ID, err = prefabMapRef(machine.ID, m.StateMachine); err != nil {
+			return nil, nil, err
+		}
+		if machine.Variable, err = prefabMapRef(machine.Variable, m.Variable); err != nil {
+			return nil, nil, err
+		}
+		for j := range machine.States {
+			if err = actions(machine.States[j].OnEnter, 1); err != nil {
+				return nil, nil, err
+			}
+			if err = actions(machine.States[j].OnExit, 1); err != nil {
+				return nil, nil, err
+			}
+		}
+		for j := range machine.Transitions {
+			transition := &machine.Transitions[j]
+			if transition.Event.Source, err = prefabMapRef(transition.Event.Source, m.Actor); err != nil {
+				return nil, nil, err
+			}
+			if transition.Event.Variable, err = prefabMapRef(transition.Event.Variable, m.Variable); err != nil {
+				return nil, nil, err
+			}
+			if transition.Event.Type == "signal" {
+				if transition.Event.Name, err = prefabMapRef(transition.Event.Name, m.Signal); err != nil {
+					return nil, nil, err
+				}
+			}
+			for k := range transition.Conditions {
+				condition := &transition.Conditions[k]
+				if condition.Variable, err = prefabMapRef(condition.Variable, m.Variable); err != nil {
+					return nil, nil, err
+				}
+				if condition.Value, err = expression(condition.Value, 1); err != nil {
+					return nil, nil, err
+				}
+			}
+			if err = actions(transition.Actions, 1); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
 	return s.Objects, s.Logic, nil
 }
 func collectPrefabReferences(objects []Object, logic *GameplayLogic) (PrefabReferenceSet, error) {
-	refs := PrefabReferenceSet{Actors: map[string]bool{}, Variables: map[string]bool{}, Signals: map[string]bool{}, Functions: map[string]bool{}, Portals: []Portal{}}
+	refs := PrefabReferenceSet{Prefabs: map[string]bool{}, Actors: map[string]bool{}, Variables: map[string]bool{}, Signals: map[string]bool{}, Functions: map[string]bool{}, Portals: []Portal{}}
 	collect := func(dst map[string]bool) func(string) (string, error) {
 		return func(v string) (string, error) { dst[v] = true; return v, nil }
 	}
-	_, _, err := remapPrefabReferences(objects, logic, PrefabReferenceMapper{Actor: collect(refs.Actors), Variable: collect(refs.Variables), Signal: collect(refs.Signals), Function: collect(refs.Functions), Portal: func(p Portal) (Portal, error) { refs.Portals = append(refs.Portals, p); return p, nil }})
+	_, _, err := remapPrefabReferences(objects, logic, PrefabReferenceMapper{Prefab: collect(refs.Prefabs), Actor: collect(refs.Actors), Variable: collect(refs.Variables), Signal: collect(refs.Signals), Function: collect(refs.Functions), Portal: func(p Portal) (Portal, error) { refs.Portals = append(refs.Portals, p); return p, nil }})
 	return refs, err
 }
 
@@ -270,7 +374,7 @@ func prefabReferenceMapper(ids PrefabIDs, bindings PrefabBindings) PrefabReferen
 			return "", fmt.Errorf("프리팹 %s 참조 %q에 내부 ID 또는 입력 연결이 없습니다.", kind, value)
 		}
 	}
-	return PrefabReferenceMapper{Actor: lookup("액터", ids.Objects, bindings.Actors), Variable: lookup("변수", ids.Variables, bindings.Variables), Signal: lookup("신호", ids.Signals, bindings.Signals), Function: lookup("함수", ids.Functions, nil), Portal: func(p Portal) (Portal, error) {
+	return PrefabReferenceMapper{Actor: lookup("액터", ids.Objects, bindings.Actors), Variable: lookup("변수", ids.Variables, bindings.Variables), Signal: lookup("신호", ids.Signals, bindings.Signals), Function: lookup("함수", ids.Functions, nil), StateMachine: lookup("상태 머신", ids.StateMachines, nil), Portal: func(p Portal) (Portal, error) {
 		if !strings.HasPrefix(p.LevelID, "binding:") || p.ActorID != "" {
 			return Portal{}, fmt.Errorf("프리팹의 외부 포탈에는 binding:<입력 ID>와 생략한 actorId가 필요합니다.")
 		}

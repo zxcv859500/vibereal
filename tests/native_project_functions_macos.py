@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='vibereal-project-function-ui-') as tmp:
             state=json.loads(Path(args.state).read_text());state['componentCatalog']['version']=4
         fixture=OUT/'state.json';fixture.write_text(json.dumps(state,ensure_ascii=False))
         binary=OUT/'project-functions-ui';output=OUT/'edited.json'
-        sources=['BehaviorForms.m','LogicEditor.m','ExpressionEditor.m', 'ActorRequirements.m','BehaviorValidation.m','ActionTree.m',
+        sources=['BehaviorForms.m','LogicEditor.m','ExpressionEditor.m', 'ActorRequirements.m','BehaviorValidation.m','ActionTree.m', 'SpawnForm.m',
                  'FunctionEditor.m','WorkspaceChrome.m','BehaviorEditing.m','ComponentEditor.m']
         subprocess.run(['xcrun','clang','-fobjc-arc','-mmacosx-version-min=12.0',str(ROOT/'tests/native_project_functions_macos.m'),
                         *[str(ROOT/'native/desktop/macos'/n) for n in sources],'-framework','AppKit','-framework','QuartzCore','-o',str(binary)],check=True)

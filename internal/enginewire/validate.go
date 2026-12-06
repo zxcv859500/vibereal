@@ -1,6 +1,7 @@
 package enginewire
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"math"
@@ -10,11 +11,11 @@ import (
 
 func ValidateReady(data []byte) error {
 	var ready Ready
-	fields, err := Object(data, "version type projectVersion meshVersion limits", "version type projectVersion meshVersion limits")
+	fields, err := Object(data, "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose worldPurpose limits", "version type projectVersion sceneVersion runtimeUIVersion meshVersion captureVersion capturePurpose worldPurpose limits")
 	if err != nil {
 		return err
 	}
-	if _, err = Object(fields["limits"], "scene start input frame jobRequest jobResponse", "scene start input frame jobRequest jobResponse"); err != nil {
+	if _, err = Object(fields["limits"], "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket captureInput worldCheckpoint worldPacket startWithHistory restoreCandidate startWithRestore", "scene start input frame uiFrame packet uiAck worldStart uiStart jobRequest jobResponse captureHistory capturePacket captureInput worldCheckpoint worldPacket startWithHistory restoreCandidate startWithRestore"); err != nil {
 		return err
 	}
 	if json.Unmarshal(data, &ready) != nil || ready != ReadyMessage() {
@@ -24,12 +25,16 @@ func ValidateReady(data []byte) error {
 }
 
 func SceneIDs(scene json.RawMessage) (map[string]bool, error) {
+	return sceneIDs(scene, false)
+}
+
+func sceneIDs(scene json.RawMessage, empty bool) (map[string]bool, error) {
 	var value struct {
 		Objects []struct {
 			ID string `json:"id"`
 		} `json:"objects"`
 	}
-	if len(scene) > MaxSceneBytes || json.Unmarshal(scene, &value) != nil || len(value.Objects) < 1 || len(value.Objects) > 256 {
+	if len(scene) > MaxSceneBytes || json.Unmarshal(scene, &value) != nil || value.Objects == nil || (!empty && len(value.Objects) < 1) || len(value.Objects) > 256 {
 		return nil, errors.New("플레이 장면의 크기와 액터 수를 확인하세요.")
 	}
 	ids := make(map[string]bool)
@@ -42,31 +47,89 @@ func SceneIDs(scene json.RawMessage) (map[string]bool, error) {
 	return ids, nil
 }
 
+func parseCheckpointBasis(raw json.RawMessage) (*CheckpointBasis, error) {
+	f, err := Object(raw, "version contentHash catalogHash", "version contentHash catalogHash")
+	if err != nil {
+		return nil, err
+	}
+	var value CheckpointBasis
+	if json.Unmarshal(raw, &value) != nil || value.Version != 1 {
+		return nil, errors.New("활성 세계 캡처 기준 자료의 버전을 확인하세요.")
+	}
+	for _, key := range []string{"contentHash", "catalogHash"} {
+		var hash string
+		if json.Unmarshal(f[key], &hash) != nil || len(hash) != 64 {
+			return nil, errors.New("활성 세계 캡처 지문을 확인하세요.")
+		}
+		decoded, err := hex.DecodeString(hash)
+		if err != nil || hex.EncodeToString(decoded) != hash {
+			return nil, errors.New("활성 세계 캡처 지문은 소문자 SHA-256이어야 합니다.")
+		}
+	}
+	return &value, nil
+}
+
 func ValidateStart(data []byte) (Start, error) {
 	var start Start
-	if len(data) > MaxStartBytes {
+	if len(data) > MaxStartWithRestoreBytes {
 		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
 	}
-	if err := Decode(data, &start, "version type scene colliders projectFunctions", "version type scene colliders"); err != nil {
+	fields, err := Object(data, "version type scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui checkpointBasis restoreCandidate", "version type scene colliders")
+	if err != nil {
+		return start, err
+	}
+	if _, hasRestore := fields["restoreCandidate"]; !hasRestore && len(data) > MaxStartWithHistoryBytes {
+		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
+	}
+	if err := json.Unmarshal(data, &start); err != nil {
 		return start, err
 	}
 	if start.Version != Version || start.Type != "start" {
 		return start, errors.New("엔진 시작 메시지의 버전이나 형식이 잘못되었습니다.")
 	}
-	if _, err := SceneIDs(start.Scene); err != nil {
+	baseData, baseFields, err := startBudgetBase(data, fields)
+	if err != nil {
+		return start, err
+	}
+	if len(baseData) > MaxStartBytes {
+		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
+	}
+	if rawUI, exists := baseFields["ui"]; exists {
+		if len(fields["ui"]) > MaxUIStartBytes || len(rawUI) > MaxUIStartBytes || len(baseData)-len(rawUI) > MaxWorldStartBytes+6 {
+			return start, uiRuntimeError()
+		}
+		if _, err := PayloadJSON(baseData); err != nil {
+			return start, err
+		}
+		world := make(map[string]json.RawMessage, len(baseFields)-1)
+		for key, raw := range baseFields {
+			if key != "ui" {
+				world[key] = raw
+			}
+		}
+		worldBytes, err := json.Marshal(world)
+		if err != nil || len(worldBytes) > MaxWorldStartBytes {
+			return start, uiRuntimeError()
+		}
+	} else if len(baseData) > MaxWorldStartBytes {
+		return start, errors.New("기존 세계 시작 자료는 8 MiB까지입니다.")
+	}
+	if _, err := sceneIDs(start.Scene, len(start.Lifecycle) > 0); err != nil {
 		return start, err
 	}
 	if err := ValidateSceneContext(start.Scene, start.ProjectFunctions); err != nil {
 		return start, err
 	}
-	if err := ValidateColliders(start.Scene, start.Colliders); err != nil {
-		return start, err
+	if len(start.Lifecycle) == 0 {
+		if err := ValidateColliders(start.Scene, start.Colliders); err != nil {
+			return start, err
+		}
 	}
-	var fields struct {
+	var colliderFields struct {
 		Colliders []json.RawMessage `json:"colliders"`
 	}
-	_ = json.Unmarshal(data, &fields)
-	for _, raw := range fields.Colliders {
+	_ = json.Unmarshal(data, &colliderFields)
+	for _, raw := range colliderFields.Colliders {
 		c, err := Object(raw, "id half offset", "id half offset")
 		if err != nil {
 			return start, err
@@ -74,6 +137,30 @@ func ValidateStart(data []byte) (Start, error) {
 		if !vector(c["half"], 3, 256) || !vector(c["offset"], 3, 256) {
 			return start, errors.New("충돌 영역 벡터를 확인하세요.")
 		}
+	}
+	lifecycle, err := validateLifecycleStart(start, fields)
+	if err != nil {
+		return start, err
+	}
+	if rawBasis, exists := fields["checkpointBasis"]; exists {
+		basis, err := parseCheckpointBasis(rawBasis)
+		if err != nil || lifecycle == nil || lifecycle.programs == nil {
+			return start, errors.New("활성 세계 캡처에는 검증된 프로그램 실행 기준이 필요합니다.")
+		}
+		start.CheckpointBasis = basis
+	}
+	if rawCandidate, exists := fields["restoreCandidate"]; exists {
+		candidate, err := validateRestoreCandidate(rawCandidate, start)
+		if err != nil {
+			return start, err
+		}
+		if lifecycle == nil || lifecycle.programs == nil || start.CheckpointBasis == nil {
+			return start, errors.New("전체 복원 후보에는 검증된 프로그램·캡처 기준이 필요합니다.")
+		}
+		start.RestoreCandidate = candidate
+	}
+	if _, err := parseGameUIStart(fields["ui"], start, lifecycle); err != nil {
+		return start, err
 	}
 	return start, nil
 }
@@ -119,13 +206,17 @@ func ValidateSceneContext(scene, library json.RawMessage) error {
 }
 
 func ValidateColliders(scene json.RawMessage, colliders []Collider) error {
+	return validateColliders(scene, colliders, false)
+}
+
+func validateColliders(scene json.RawMessage, colliders []Collider, empty bool) error {
 	var projection struct {
 		Objects []struct {
 			ID   string          `json:"id"`
 			Body json.RawMessage `json:"body"`
 		} `json:"objects"`
 	}
-	if _, err := SceneIDs(scene); err != nil {
+	if _, err := sceneIDs(scene, empty); err != nil {
 		return err
 	}
 	_ = json.Unmarshal(scene, &projection)
@@ -184,22 +275,58 @@ func ParseInput(data []byte, previous InputState) (Input, error) {
 
 func ParsePacket(data []byte) (Packet, error) {
 	var packet Packet
-	if len(data) > MaxFrameBytes {
+	if len(data) >= MaxRuntimePacketBytes {
 		return packet, errors.New("엔진 프레임 크기 한도를 초과했습니다.")
 	}
-	fields, err := Object(data, "version type seq frame message", "version type seq")
+	fields, err := Object(data, "version type seq frame message ack result", "version type seq")
 	if err != nil {
 		return packet, err
 	}
 	if json.Unmarshal(data, &packet) != nil || packet.Version != Version || packet.Seq <= 0 || packet.Seq > MaxSequence+1 {
 		return packet, errors.New("엔진 출력 버전·순서를 확인하세요.")
 	}
-	if packet.Type == "error" {
-		if len(fields) != 4 || packet.Message == "" || len(packet.Message) > MaxMessageBytes {
+	if packet.Type == "captureResult" {
+		if len(fields) != 4 || packet.Seq > MaxSequence || fields["result"] == nil {
+			return packet, captureError()
+		}
+		result, err := ParseCaptureResult(packet.Result)
+		if err != nil {
+			return packet, err
+		}
+		payloadBytes := 0
+		if result.Payload != nil {
+			payloadBytes = len(result.Payload.History)
+			if result.Payload.Checkpoint != "" {
+				encoded, _ := json.Marshal(result.Payload.Checkpoint)
+				payloadBytes = len(encoded)
+			}
+		}
+		if len(data)+1-payloadBytes > MaxCaptureEnvelopeBytes {
+			return packet, captureError()
+		}
+	} else if len(data) > MaxPacketBytes {
+		return packet, errors.New("엔진 프레임 크기 한도를 초과했습니다.")
+	} else if packet.Type == "error" {
+		if len(data) > MaxFrameBytes || len(fields) != 4 || packet.Message == "" || len(packet.Message) > MaxMessageBytes {
 			return packet, errors.New("엔진 오류 패킷을 확인하세요.")
+		}
+	} else if packet.Type == "uiAck" {
+		if len(data) > MaxUIAckBytes || packet.Seq > MaxSequence || len(fields) != 4 {
+			return packet, uiRuntimeError()
+		}
+		if _, err := parseUIAck(packet.Ack); err != nil {
+			return packet, err
 		}
 	} else if packet.Type != "frame" || len(fields) != 4 || packet.Seq > MaxSequence || len(packet.Frame) == 0 || packet.Frame[0] != '{' {
 		return packet, errors.New("엔진 화면 패킷을 확인하세요.")
+	} else {
+		frame, err := Object(packet.Frame, "", "")
+		if err != nil {
+			return packet, err
+		}
+		if _, hasUI := frame["ui"]; !hasUI && len(data) > MaxFrameBytes {
+			return packet, errors.New("기존 세계 패킷은 512 KiB까지입니다.")
+		}
 	}
 	return packet, nil
 }
@@ -234,11 +361,15 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	bad := errors.New("엔진 프레임의 상태·액터·좌표가 올바르지 않습니다.")
 	f, err := Object(raw, "status poses hidden playTime logic portal visit", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
+	return validateFrameFields(f, ids, nil, nil)
+}
+
+func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, registry *ActorRegistry, programs *runtimeProgramLibrary) error {
+	bad := errors.New("엔진 프레임의 상태·액터·좌표가 올바르지 않습니다.")
 	var elapsed float64
 	if json.Unmarshal(f["playTime"], &elapsed) != nil || !finite(elapsed, 1e12) || elapsed < 0 {
 		return bad
@@ -260,7 +391,7 @@ func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
 		return bad
 	}
 	var poses []json.RawMessage
-	if json.Unmarshal(f["poses"], &poses) != nil || len(poses) != len(ids) {
+	if json.Unmarshal(f["poses"], &poses) != nil || poses == nil || len(poses) != len(ids) {
 		return bad
 	}
 	seen := make(map[string]bool)
@@ -279,7 +410,7 @@ func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
 		return bad
 	}
 	if logic, ok := f["logic"]; ok {
-		if err := validateState(logic, ids); err != nil {
+		if err := validateRuntimeState(logic, ids, registry, programs); err != nil {
 			return err
 		}
 	}
@@ -301,7 +432,12 @@ func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
 				}
 			}
 		}
-		v, err := Object(visit, "hidden remaining logic", "hidden")
+		allowed, required := "hidden remaining logic", "hidden"
+		if registry != nil {
+			allowed += " lifecycle"
+			required += " lifecycle"
+		}
+		v, err := Object(visit, allowed, required)
 		if err != nil {
 			return err
 		}
@@ -313,7 +449,7 @@ func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
 			return bad
 		}
 		if logic, ok := v["logic"]; ok {
-			if err := validateState(logic, ids); err != nil {
+			if err := validateRuntimeState(logic, ids, registry, programs); err != nil {
 				return err
 			}
 		}
@@ -322,41 +458,17 @@ func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
 }
 
 func validateState(raw json.RawMessage, ids map[string]bool) error {
+	return validateStateMode(raw, ids, false)
+}
+
+func validateStateMode(raw json.RawMessage, ids map[string]bool, weak bool) error {
 	bad := errors.New("엔진 행동 상태를 확인하세요.")
 	f, err := Object(raw, "variables once visible collision transforms", "variables once visible collision transforms")
 	if err != nil {
 		return err
 	}
-	variables, err := Object(f["variables"], "", "")
-	if err != nil || len(variables) > 256 {
-		return bad
-	}
-	for key, rawValue := range variables {
-		parts := strings.Split(key, ":")
-		if len(parts) == 2 {
-			if (parts[0] != "game" && parts[0] != "level") || !ValidID(parts[1]) {
-				return bad
-			}
-		} else if len(parts) != 3 || parts[0] != "entity" || !ids[parts[1]] || !ValidID(parts[2]) {
-			return bad
-		}
-		var value any
-		if json.Unmarshal(rawValue, &value) != nil {
-			return bad
-		}
-		switch v := value.(type) {
-		case bool:
-		case float64:
-			if !finite(v, 1e6) {
-				return bad
-			}
-		case string:
-			if len([]rune(v)) > 160 {
-				return bad
-			}
-		default:
-			return bad
-		}
+	if err := validateStateVariables(f["variables"], ids, weak, false); err != nil {
+		return err
 	}
 	if !idList(f["once"], nil, 128) {
 		return bad
@@ -395,6 +507,48 @@ func validateState(raw json.RawMessage, ids map[string]bool) error {
 	return nil
 }
 
+func validateStateVariables(raw json.RawMessage, ids map[string]bool, weak, gameOnly bool) error {
+	bad := errors.New("엔진 행동 변수 상태를 확인하세요.")
+	variables, err := Object(raw, "", "")
+	if err != nil || len(variables) > 256 {
+		return bad
+	}
+	for key, rawValue := range variables {
+		parts := strings.Split(key, ":")
+		if gameOnly && (len(parts) != 2 || parts[0] != "game") {
+			return bad
+		}
+		if len(parts) == 2 {
+			if (parts[0] != "game" && parts[0] != "level") || !ValidID(parts[1]) {
+				return bad
+			}
+		} else if len(parts) != 3 || parts[0] != "entity" || !ids[parts[1]] || !ValidID(parts[2]) {
+			return bad
+		}
+		if weak && weakStateValue(rawValue) {
+			continue
+		}
+		var value any
+		if json.Unmarshal(rawValue, &value) != nil {
+			return bad
+		}
+		switch v := value.(type) {
+		case bool:
+		case float64:
+			if !finite(v, 1e6) {
+				return bad
+			}
+		case string:
+			if len([]rune(v)) > 160 {
+				return bad
+			}
+		default:
+			return bad
+		}
+	}
+	return nil
+}
+
 func ParseJob(data []byte) (JobRequest, error) {
 	var request JobRequest
 	if len(data) > MaxJobRequestBytes {
@@ -412,9 +566,36 @@ func ParseJob(data []byte) (JobRequest, error) {
 	}
 	var kind string
 	_ = json.Unmarshal(props["kind"], &kind)
-	if kind == "mesh" || kind == "plan" {
+	if kind == "gameUIProjection" {
+		_, err := ParseGameUIProjectionJob(request.Request)
+		return request, err
+	}
+	if authoring, present := props["authoring"]; present {
+		if kind != "mesh" && kind != "plan" {
+			return request, errors.New("이 작업은 공개 제작 문맥을 사용하지 않습니다.")
+		}
+		fields, err := Object(authoring, "projectVersion prefabs", "projectVersion prefabs")
+		if err != nil {
+			return request, err
+		}
+		if _, err = registryInteger(fields["projectVersion"], 1, uint64(AuthoringProjectVersion)); err != nil {
+			return request, err
+		}
+		if _, err = lifecycleArray(fields["prefabs"], 64); err != nil || len(fields["prefabs"]) > MaxProgramLibraryBytes {
+			return request, errors.New("제작 문맥의 프리팹 목록은 64개·1 MiB까지입니다.")
+		}
+	}
+	if kind == "mesh" || kind == "plan" || kind == "runtimeMesh" {
 		if err := ValidateSceneContext(props["scene"], props["projectFunctions"]); err != nil {
 			return request, err
+		}
+		if kind == "runtimeMesh" {
+			if _, err := Object(request.Request, "kind scene prototypes projectFunctions", "kind scene prototypes"); err != nil {
+				return request, err
+			}
+			if _, err := lifecycleArray(props["prototypes"], ActorRegistryMaxPrototypes); err != nil || len(props["prototypes"]) > MaxPrototypeBytes {
+				return request, errors.New("실행 메시 원본 목록의 크기와 형식을 확인하세요.")
+			}
 		}
 	} else if _, present := props["projectFunctions"]; present {
 		return request, errors.New("이 작업은 공용 함수 문맥을 사용하지 않습니다.")

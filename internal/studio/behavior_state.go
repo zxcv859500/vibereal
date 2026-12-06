@@ -61,7 +61,7 @@ func validateGameState(values map[string]json.RawMessage, s Scene) error {
 			return errors.New("플레이 게임 변수 참조를 확인하세요.")
 		}
 		if v, ok := defs[key]; ok {
-			if err := v.checkValue(raw, true); err != nil {
+			if err := validateRuntimeVariable(v, raw); err != nil {
 				return err
 			}
 		} else {

@@ -3,8 +3,8 @@ package studioapp
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"syscall"
 	"time"
 )
 
@@ -83,26 +84,56 @@ func run(files fs.FS, serve bool, dataDir string, port int, desktopPipe, smoke b
 }
 
 func Main(files fs.FS) {
-	serve := flag.Bool("serve", false, "serve the optional local web editor for diagnostics")
-	pipe := flag.Bool("desktop-pipe", false, "drive the native desktop protocol over standard streams")
-	dir := flag.String("data-dir", "", "folder for local projects and settings")
-	port := flag.Int("port", 0, "diagnostic loopback port (0 selects a free port)")
-	smoke := flag.Bool("native-smoke", false, "verify the native window, GPU and live play session in an isolated project")
-	flag.Parse()
-	if *smoke {
+	if code := runEditorCommand(context.Background(), files, os.Args[1:], os.Stdout, os.Stderr); code != 0 {
+		os.Exit(code)
+	}
+}
+
+// Parse and dispatch before run can create settings, locks, engines or windows.
+// Returning an exit code also lets CPU tests exercise the real entry boundary.
+func runEditorCommand(ctx context.Context, files fs.FS, args []string, stdout, stderr io.Writer) int {
+	return runEditorCommandWithStartup(ctx, files, args, stdout, stderr, run)
+}
+
+func runEditorCommandWithStartup(ctx context.Context, files fs.FS, args []string, stdout, stderr io.Writer,
+	startup func(fs.FS, bool, string, int, bool, bool) error) int {
+	options, err := parseEditorOptions(args)
+	if errors.Is(err, errEditorHelp) {
+		if _, err := io.WriteString(stdout, editorCommandHelp); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return 0
+	}
+	if err != nil {
+		if hasExportOptions(args) {
+			report := newNativeExportReport(options)
+			return finishNativeExport(stdout, stderr, &report, false, err, 2)
+		}
+		fmt.Fprintln(stderr, err)
+		fmt.Fprint(stderr, editorCommandHelp)
+		return 2
+	}
+	if options.exportNative {
+		ctx, cancel := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer cancel()
+		return runNativeExportCLI(ctx, options, stdout, stderr, exportNativeGame)
+	}
+	if options.smoke {
 		temp, err := os.MkdirTemp("", "vibereal-native-check-*")
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
+			fmt.Fprintln(stderr, err)
+			return 1
 		}
 		defer os.RemoveAll(temp)
-		*dir = temp
+		options.dataDir = temp
 	}
-	if err := run(files, *serve, *dir, *port, *pipe, *smoke); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		if !*serve && !*pipe && !*smoke {
+	if err := startup(files, options.serve, options.dataDir, options.port, options.pipe, options.smoke); err != nil {
+		fmt.Fprintln(stderr, err)
+		if !options.serve && !options.pipe && !options.smoke {
 			showError(err.Error())
 		}
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }

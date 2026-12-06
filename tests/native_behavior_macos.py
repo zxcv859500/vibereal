@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="vibereal-behavior-ui-") as folder:
         state = state_matching(lambda state: any(o["type"] == "entity" for o in state["scene"]["objects"]))
         fixture, output, binary = folder / "state.json", folder / "edited.json", folder / "native-behavior-test"
         fixture.write_text(json.dumps(state, ensure_ascii=False))
-        files = ["BehaviorForms.m", "ComponentEditor.m", "LogicEditor.m", "ExpressionEditor.m", "ActorRequirements.m", "BehaviorValidation.m", "ActionTree.m", "FunctionEditor.m", "WorkspaceChrome.m"]
+        files = ["BehaviorForms.m", "ComponentEditor.m", "LogicEditor.m", "ExpressionEditor.m", "ActorRequirements.m", "BehaviorValidation.m", "ActionTree.m", "SpawnForm.m", "FunctionEditor.m", "WorkspaceChrome.m"]
         subprocess.run(["xcrun", "clang", "-isysroot", str(sdk), "-fobjc-arc", "-mmacosx-version-min=12.0",
                         str(root / "tests/native_behavior_macos.m"),
                         *[str(root / "native/desktop/macos" / name) for name in files],

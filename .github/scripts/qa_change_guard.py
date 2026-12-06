@@ -20,7 +20,7 @@ def documentation_only(raw):
     return bool(paths) and all(
         path and not path.startswith("/") and "\\" not in path
         and all(part not in ("", ".", "..") for part in path.split("/"))
-        and path.startswith(("docs/", "build/workspaces/game-ui/docs/"))
+        and path.startswith("docs/")
         for path in paths)
 
 

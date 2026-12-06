@@ -4,7 +4,72 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+
+	"vibereal.studio/editor/internal/enginehost"
+	"vibereal.studio/editor/internal/enginewire"
 )
+
+// All production entrypoints and real-child host tests share both validators.
+func playbackEngineConfig() enginehost.Config {
+	return enginehost.Config{ValidateContext: validatePlaybackContext, ValidateLifecycle: validatePlaybackLifecycle}
+}
+
+// Compiled visit state belongs to its program/registry, not to Scene.Logic.
+// The full wire check validates private instances, ownership, typed visit state,
+// weak references, restore pairs and budgets. The host additionally validates
+// the strict authored scene, arrival gate and the declared game-variable overlay.
+// Ordinary Start and lifecycle worlds without compiled behavior retain the
+// legacy validator below; recognizing an "instances" field never grants a bypass.
+func validatePlaybackLifecycle(raw json.RawMessage) error {
+	start, err := enginewire.ValidateStart(raw)
+	if err != nil {
+		return err
+	}
+	if len(start.Lifecycle) == 0 {
+		return errors.New("수명 시작 문맥이 필요합니다.")
+	}
+	var lifecycle struct{ Behavior json.RawMessage }
+	if err := json.Unmarshal(start.Lifecycle, &lifecycle); err != nil {
+		return err
+	}
+	if len(lifecycle.Behavior) == 0 {
+		return validatePlaybackContext(start.Scene, start.ProjectFunctions)
+	}
+	var scene map[string]json.RawMessage
+	if err := json.Unmarshal(start.Scene, &scene); err != nil {
+		return err
+	}
+	var game map[string]json.RawMessage
+	if raw, exists := scene["gameState"]; exists {
+		if err := json.Unmarshal(raw, &game); err != nil {
+			return err
+		}
+	}
+	delete(scene, "visit")
+	delete(scene, "gameState")
+	clean, err := json.Marshal(scene)
+	if err != nil {
+		return err
+	}
+	if err := validatePlaybackContext(clean, start.ProjectFunctions); err != nil {
+		return err
+	}
+	// Decode declarations only: internal actions such as spawnProgram are not
+	// public authoring syntax. Full compiled semantics are checked in the child.
+	var behavior struct {
+		Logic struct{ Variables []LogicVariable }
+	}
+	if err := json.Unmarshal(lifecycle.Behavior, &behavior); err != nil {
+		return err
+	}
+	definitions := map[string]LogicVariable{}
+	for _, variable := range behavior.Logic.Variables {
+		if variable.Scope == "game" {
+			definitions[variable.key()] = variable
+		}
+	}
+	return validateProjectGameState(game, definitions)
+}
 
 // Playback metadata is host-owned and never a saved Scene property. Validate
 // and remove only these fields before strict authoring schema validation.
@@ -76,7 +141,7 @@ func validatePlaybackContext(raw, library json.RawMessage) error {
 	if arrival != nil && *arrival != "" {
 		found := false
 		for _, o := range s.Objects {
-			if o.ID == *arrival && o.Type == "gate" {
+			if o.ID == *arrival && o.hasRole("exit") {
 				found = true
 			}
 		}

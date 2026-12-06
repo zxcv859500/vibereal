@@ -1,4 +1,5 @@
 #import "ActorRequirements.h"
+#import "ExpressionEditor.h"
 
 NSArray<NSString *> *VRActorRequirementIDs(void) {
     return @[@"body", @"render", @"collider", @"trigger", @"controller", @"tween"];
@@ -23,6 +24,12 @@ NSString *VRActorRequirementError(id target, NSDictionary *context, NSString *re
         if ([kind isEqual:@"actor"]) identifier = target[@"actor"];
         else if ([kind isEqual:@"event"] && [target[@"field"] isEqual:@"actor"]) identifier = context[@"event"][@"source"];
         else if ([kind isEqual:@"parameter"]) parameter = VRBehaviorDescriptor(context[@"function"][@"parameters"], target[@"parameter"]);
+        // These values have no static identity. The public expression validator
+        // checks their actor type; the runtime checks liveness and capabilities.
+        else if ([kind isEqual:@"variable"] || ([kind isEqual:@"event"] && ![target[@"field"] isEqual:@"actor"])) {
+            NSString *type=VRExpressionType(target,context,nil);
+            if([type isEqual:@"actor"])return nil;
+        }
     }
     NSMutableSet *available = [NSMutableSet set]; BOOL collision = NO;
     if (parameter) {
@@ -49,7 +56,7 @@ NSString *VRActorRequirementError(id target, NSDictionary *context, NSString *re
         collision = [object[@"type"] isEqual:@"player"] || object[@"body"] || components[@"collider"] || components[@"controller"];
         BOOL allowedKind=[@[@"tree",@"rock",@"lamp",@"platform",@"gate",@"entity"] containsObject:object[@"type"]];
         BOOL staticBody=!object[@"body"] || ([object[@"body"] isKindOfClass:NSDictionary.class] && [object[@"body"][@"kind"] isEqual:@"static"]);
-        BOOL staticCollider=!components[@"collider"] || ([components[@"collider"] isKindOfClass:NSDictionary.class] && [components[@"collider"][@"kind"] isEqual:@"static"]);
+        BOOL staticCollider=!components[@"collider"] || ([components[@"collider"] isKindOfClass:NSDictionary.class] && ([components[@"collider"][@"kind"] isEqual:@"static"]||[components[@"collider"][@"kind"] isEqual:@"kinematic"]));
         if(allowedKind && !components[@"controller"] && staticBody && staticCollider)[available addObject:@"tween"];
     }
     if (legacyCollision && !collision)

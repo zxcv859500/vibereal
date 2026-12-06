@@ -13,8 +13,8 @@ import (
 	"vibereal.studio/editor/internal/gamebundle"
 )
 
-// This checks the export data boundary. The injected Windows template is a
-// payload carrier, not a runnable PE; native game execution is separate QA.
+// This checks the export data boundary with actual player PE fixture bytes.
+// Artifact branding is exercised, but native game execution is separate QA.
 func TestPrefabExportsCompileAuthoringWithoutChangingSource(t *testing.T) {
 	p := prefabCoreProject(t)
 	p.ActiveLevelID = "b"
@@ -72,7 +72,7 @@ func TestPrefabExportsCompileAuthoringWithoutChangingSource(t *testing.T) {
 				if got != target {
 					t.Fatal("wrong export target", got)
 				}
-				return io.NopCloser(strings.NewReader("payload-only-template")), nil
+				return nativeExportRawTemplate(got)
 			})
 			if err != nil {
 				t.Fatal(err)

@@ -22,7 +22,9 @@ import (
 
 type studio struct {
 	game             *GameProject
+	gameDocument     json.RawMessage
 	gameBackend      string
+	gameExecutable   string
 	hostEngine       *enginehost.Host
 	jobSlots         chan struct{}
 	jobs             jobGroup
@@ -31,6 +33,7 @@ type studio struct {
 	ai               *remoteAI
 	files            fs.FS
 	projectMu        sync.Mutex
+	playtestMu       sync.Mutex
 	graphicsMu       sync.Mutex
 	previewSlots     chan struct{}
 }
@@ -43,7 +46,7 @@ func newStudio(host, dir string, files fs.FS) (*studio, error) {
 	if files == nil {
 		return nil, errors.New("편집기 리소스를 찾을 수 없습니다.")
 	}
-	engine := enginehost.New(enginehost.Config{ValidateContext: validatePlaybackContext})
+	engine := enginehost.New(playbackEngineConfig())
 	return &studio{hostEngine: engine, jobSlots: make(chan struct{}, 4), previewSlots: make(chan struct{}, 4), host: host, dir: dir, token: rand.Text(), settings: p, ai: newRemote(), files: files}, nil
 }
 func reply(w http.ResponseWriter, status int, v any) {
@@ -53,6 +56,13 @@ func reply(w http.ResponseWriter, status int, v any) {
 }
 func failure(w http.ResponseWriter, status int, err error) {
 	reply(w, status, map[string]string{"error": err.Error()})
+}
+func failureWithUsage(w http.ResponseWriter, status int, err error, usage *aiUsageSummary) {
+	response := map[string]any{"error": err.Error()}
+	if usage != nil {
+		response["usage"] = usage
+	}
+	reply(w, status, response)
 }
 func readBody(w http.ResponseWriter, r *http.Request, to any) bool {
 	return readSizedBody(w, r, to, maxProjectFileBytes)
@@ -75,6 +85,8 @@ func (a *studio) routes() http.Handler {
 	a.graphicsRoutes(mux)
 	a.hostEngine.Register(mux)
 	mux.HandleFunc("POST /api/runtime/job", a.jobRoute)
+	mux.HandleFunc("POST /api/playtest/run", a.playtestRunRoute)
+	mux.HandleFunc("POST /api/playtest/repair", a.playtestRepairRoute)
 	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, a.settings.public()) })
 	mux.HandleFunc("PUT /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		var c SettingsChange
@@ -82,6 +94,21 @@ func (a *studio) routes() http.Handler {
 			return
 		}
 		out, err := a.settings.update(c)
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		reply(w, 200, out)
+	})
+	mux.HandleFunc("DELETE /api/settings/profile", func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Provider string `json:"provider"`
+			Name     string `json:"name"`
+		}
+		if !readBody(w, r, &request) {
+			return
+		}
+		out, err := a.settings.deleteProfile(request.Provider, request.Name)
 		if err != nil {
 			failure(w, 400, err)
 			return
@@ -104,10 +131,14 @@ func (a *studio) routes() http.Handler {
 			return
 		}
 		message := "기본 명령 모드를 사용할 수 있습니다."
+		diagnostics := map[string]string{"connection": "verified", "model": "not_applicable", "generation": "not_applicable", "structuredOutput": "not_applicable", "tokenUsage": "not_used"}
 		if s.Provider != "local" {
-			message = s.Model + " 모델 연결을 확인했습니다."
+			diagnostics["model"] = "verified"
+			diagnostics["generation"] = "not_tested"
+			diagnostics["structuredOutput"] = "not_tested"
+			message = s.Model + " 모델 조회를 확인했습니다. 토큰은 사용하지 않았으며 구조화 출력 지원은 첫 생성 요청에서 확인합니다."
 		}
-		reply(w, 200, map[string]string{"message": message})
+		reply(w, 200, map[string]any{"message": message, "diagnostics": diagnostics})
 	})
 	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
 		var req PlanRequest
@@ -121,7 +152,7 @@ func (a *studio) routes() http.Handler {
 		}
 		plan, err := a.ai.plan(r.Context(), s, key, req)
 		if err != nil {
-			failure(w, 422, err)
+			failureWithUsage(w, 422, err, plan.Usage)
 			return
 		}
 		reply(w, 200, plan)
@@ -259,7 +290,7 @@ func (a *studio) readProject() (projectFile, error) {
 		return p, err
 	}
 	if p.Game != nil {
-		if p.Game.Version < 3 || p.Game.Version > 11 {
+		if !validStoredGameProjectCoreVersion(p.Game.Version) {
 			return p, errors.New("저장된 게임 프로젝트 형식을 확인하세요.")
 		}
 		if err := p.Game.validate(); err != nil {
