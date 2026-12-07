@@ -875,7 +875,7 @@
         playerBody.velocity.y = actor.components?.controller?.jump ?? (g > 0 ? Math.sqrt(2 * g * 1.7) : 3);
         grounded = false;
       }
-      if(grounded&&(dx!==0||dz!==0))world.tryStepUp(playerBody,[playerBody.velocity.x*dt,playerBody.velocity.z*dt],[dx,dz]);
+      if(grounded&&(dx!==0||dz!==0))world.tryStepUp(playerBody,[dx*speed*dt,dz*speed*dt],[dx,dz]);
       jumpPending = false;
       behavior?.prePhysicsTick();
       return mode==='play'&&!portal;

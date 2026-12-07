@@ -12,6 +12,23 @@ function simulate(world, frames=120, dt=1/60, before) {
   for(let i=0;i<frames;i++) world.advance(dt,before);
 }
 
+test('controller stair probing commits only vertical rise before fixed-step horizontal movement',()=>{
+  const world=new World();
+  world.add({...dynamic,kind:'static'},at(.75,.15),{x:.25,y:.15,z:2});
+  const body=world.add({...dynamic,mass:7,friction:0},at(0,.6),{x:.25,y:.6,z:.25},true);
+  body.velocity.set(4,0,0);
+  simulate(world,9,window.VibePhysics.fixedStep);
+  world.drive(body,4,0,window.VibePhysics.fixedStep);
+  const before=body.position.clone(),velocity=body.velocity.x;
+  assert.equal(world.tryStepUp(body,[4*window.VibePhysics.fixedStep,0],[1,0]),true);
+  assert.ok(Math.abs(body.position.x-before.x)<1e-9,'the probe does not consume horizontal movement');
+  assert.ok(body.position.y>before.y,'the probe commits the vertical rise');
+  world.advance(window.VibePhysics.fixedStep);
+  const actual=body.position.x-before.x,expected=velocity*window.VibePhysics.fixedStep;
+  assert.ok(Math.abs(actual-expected)<1e-6,'horizontal displacement is integrated once: '+actual+' vs '+expected);
+  world.dispose();
+});
+
 test('world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);

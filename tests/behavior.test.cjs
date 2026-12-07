@@ -119,7 +119,7 @@ test('controller climbs stairs up to 0.30 m with a supported landing and stops a
   assert.ok(climbed[0]>2.7,'controller crossed the stairs: '+climbed);
   assert.ok(climbed[1]>.65,'controller reached the supported top landing: '+climbed);
 
-  const wall=entity('wall',{render:{shape:'box'},collider:{...collider,size:[.5,.31,4],offset:[0,.155,0]}},{x:.75});
+  const wall=entity('wall',{render:{shape:'box'},collider:{...collider,size:[.5,.304,4],offset:[0,.152,0]}},{x:.75});
   const blocked=sim(scene([controller(),wall]));blocked.input({keys:['KeyD'],jump:0});step(blocked,.9);
   const stopped=blocked.snapshot().poses.find(pose=>pose.id==='hero').p;
   assert.ok(stopped[0]<.3,'controller did not auto-step over a wall taller than 0.3 m: '+stopped);

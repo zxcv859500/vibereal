@@ -7,7 +7,8 @@
   const CONTROLLER_STEP_HEIGHT = 0.3;
   const CONTROLLER_STEP_RESOLUTION = 0.02;
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
-  const CONTROLLER_STEP_PENETRATION_TOLERANCE = 0.005;
+  const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
+  const CONTROLLER_STEP_HEIGHT_EPSILON = 1e-5;
   const MAX_BODIES = 256, MAX_OWNED = 512, MAX_COLLIDER_SHAPES = 8;
   const worlds = new WeakMap();
   const patchedNarrowphases = new WeakSet();
@@ -960,9 +961,10 @@
           finally{body.position.copy(candidate);}
           if(!hit||hit.body.type===this.C.Body.DYNAMIC||hit.normal[1]<0.5)continue;
           const originalFoot=original.y-halfHeight,stepRise=hit.point[1]-originalFoot;
-          if(stepRise>CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_PENETRATION_TOLERANCE)continue;
+          if(stepRise>CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_HEIGHT_EPSILON)continue;
           const supportGap=body.position.y-halfHeight-hit.point[1];
-          if(supportGap< -CONTROLLER_STEP_PENETRATION_TOLERANCE||supportGap>CONTROLLER_STEP_SUPPORT_TOLERANCE)continue;
+          if(supportGap< -CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE||supportGap>CONTROLLER_STEP_SUPPORT_TOLERANCE)continue;
+          body.position.set(original.x,original.y+lift,original.z);
           body.aabbNeedsUpdate=true;s.revision++;accepted=true;
           return true;
         }
