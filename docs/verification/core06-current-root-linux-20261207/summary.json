@@ -111,5 +111,159 @@
     "The corrected Objective-C file has not been compiled with AppKit because Xcode/xcrun is unavailable in this environment.",
     "Local Linux results are not GitHub status checks."
   ],
-  "status": "Current-root Linux CORE-06 lifecycle, visit/reset, physics cleanup and fresh-host restore targets pass. Mac/Windows build, native GUI/GPU and supported-device acceptance remain external prerequisites."
+  "status": "CORE-06 focused current-root Linux checks pass (Node 94/94, Go lifecycle/visit/save targets 6/6, source guard 1/1). The later canonical-root full suite passed 29/29 commands with Node 594/594, and all six named CORE-06 Go tests pass in both normal and race logs. Current main product paths match the full-run source. Mac/Windows player/package, GUI/GPU, filesystem and supported-device acceptance remains external.",
+  "latestCanonicalRootFullRegression": {
+    "sourceCommit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
+    "sourcePath": ".",
+    "productFileCount": 794,
+    "productTreeSha256": "35fd42014822354ccbd7139e9aa6d0503a1945ce966b5da585c08ad3e9874aed",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": 29,
+    "commandsFailed": 0,
+    "elapsedSeconds": 1942.931,
+    "nodeTests": "594 passed, 0 failed, 0 skipped",
+    "core06GoTestsInFullRun": {
+      "go-normal": [
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "test": "TestLifecycleBehaviorEngineVM",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "test": "TestLifecycleChildCompiledStartContactAndRestore",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "test": "TestLifecycleWorldEngineVM",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestGameUICompiledGojaVisit",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "action": "pass"
+        }
+      ],
+      "go-race": [
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "test": "TestLifecycleBehaviorEngineVM",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "test": "TestLifecycleChildCompiledStartContactAndRestore",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/enginechild",
+          "test": "TestLifecycleWorldEngineVM",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestGameUICompiledGojaVisit",
+          "action": "pass"
+        },
+        {
+          "package": "vibereal.studio/editor/internal/studio",
+          "test": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+          "action": "pass"
+        }
+      ]
+    },
+    "allSixCore06GoTestsPassedInNormalAndRace": true,
+    "nodeTestFilesInSourceManifest": [
+      {
+        "path": "web/runtime/simulation_lifecycle.js",
+        "bytes": 37109,
+        "sha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c"
+      },
+      {
+        "path": "web/runtime/simulation.js",
+        "bytes": 87099,
+        "sha256": "e1d4ecdd4602fdb991c2fcdd9d5dca609f3b4426d044cbb45b15cdc67b0d6989"
+      },
+      {
+        "path": "tests/simulation_lifecycle.test.cjs",
+        "bytes": 28899,
+        "sha256": "4b95b9a728bd2e04a2207db3abcbc4a1af4729f3fbe1dac2a6de59c184637c5d"
+      },
+      {
+        "path": "tests/timeline.test.cjs",
+        "bytes": 28238,
+        "sha256": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47"
+      },
+      {
+        "path": "tests/levels.test.cjs",
+        "bytes": 13486,
+        "sha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2"
+      },
+      {
+        "path": "tests/visit-generation-history.test.cjs",
+        "bytes": 17657,
+        "sha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829"
+      },
+      {
+        "path": "tests/runtime_program_instances.test.cjs",
+        "bytes": 27750,
+        "sha256": "ec90560555c84d0e99bc581d6ec8526053811ddea62d569b03e182bddf1104e1"
+      },
+      {
+        "path": "tests/runtime_objects.test.cjs",
+        "bytes": 3942,
+        "sha256": "d279fab4ae7b18cbedb4c9423daef9c5f2102143fba402bf889e8f79abc314cc"
+      },
+      {
+        "path": "tests/physics-lifecycle.test.cjs",
+        "bytes": 25121,
+        "sha256": "a478e5836fb4e9ff79672eeda3236e3484b5274aab50b412225356319889598e"
+      },
+      {
+        "path": "native/desktop/macos/ComponentTypesEditor.m",
+        "bytes": 2195,
+        "sha256": "8e833820007e028310c00b5cc1c525ebcc22928f2c94d1d2c3b3d97b241c6461"
+      },
+      {
+        "path": "tests/native-component-types-editor.test.cjs",
+        "bytes": 693,
+        "sha256": "843bb4f588efa89729fd5762bc670c3cfc72dda8ea92dcdae9aa890ad1dedbd0"
+      }
+    ],
+    "sameProductPathsAsCurrentMain": true,
+    "identityEvidence": "Local product-path diff from the full-run source commit to current main is empty; PR #55 reviewer independently confirmed product source paths unchanged between commit 3af504d and its main base, and subsequent PRs #56/#57 were documentation-only.",
+    "explicitPlatformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "actionsQuotaUsed": false,
+    "dockerContainerUsed": false,
+    "githubStatusPublished": false,
+    "evidence": "../qa02-current-root-linux-20261207/summary.json"
+  },
+  "corrections": [
+    {
+      "date": "2026-12-07",
+      "reason": "The focused CORE-06 verification record predates the later canonical-root full regression and therefore stated that no full repository regression had been established for its current-root lifecycle paths.",
+      "correction": "Added the exact full-run source manifest hashes, confirmed all six named CORE-06 Go tests pass in normal and race logs, linked the 594-test Node suite, and retained explicit Mac/Windows fixture skips and platform acceptance limits."
+    }
+  ]
 }
