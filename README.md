@@ -1,11 +1,6 @@
 # Vibereal Studio
 
-Vibereal Studio is a desktop editor and engine for building, play-testing, and packaging 3D single-player games.
+Create, play-test, and package 3D single-player games with Vibereal Studio's desktop editor, component-based scenes, and game logic.
 
-## Run
-
-Requires Go 1.26+. Start the editor with `go run .`.
-
-## Docs
-
-[Manual](web/manual.html) · [Design](docs/DESIGN.ko.md) · [Dependencies](docs/DEPENDENCIES.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
+**Run:** Go 1.26+ · `go run .`
+**Docs:** [Manual](web/manual.html) · [Design](docs/DESIGN.ko.md) · [Dependencies](docs/DEPENDENCIES.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
