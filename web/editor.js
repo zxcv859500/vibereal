@@ -1101,8 +1101,7 @@
       const next = copy(scene);
       const item = next.objects.find(object => object.id === componentTarget.id);
       if (!item) throw new Error("선택한 엔티티를 찾을 수 없습니다.");
-      if (Object.keys(componentDraft).length) item.components = copy(componentDraft);
-      else delete item.components;
+      item.components = copy(componentDraft);
       if (JSON.stringify(item.components || {}) !== JSON.stringify(currentObject().components || {})) apply(next, item.id);
       $("component-dialog").close();
     } catch (error) {

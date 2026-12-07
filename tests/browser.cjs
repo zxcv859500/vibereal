@@ -79,6 +79,20 @@ async function run() {
     await page.waitForFunction(async () => Object.keys((await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='sensor').components||{}).length===0);
     await page.locator('#redo').click();
     await page.waitForFunction(async () => (await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='sensor').components?.trigger?.shape==='sphere');
+    await page.getByRole('button',{name:'컴포넌트 설정',exact:true}).click();
+    while (await page.locator('#component-remove').isEnabled()) await page.locator('#component-remove').click();
+    await page.locator('#component-form button[type="submit"]').click();
+    await page.waitForFunction(async () => {
+      const components=(await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='sensor').components;
+      return components&&Object.keys(components).length===0;
+    });
+    await page.locator('#undo').click();
+    await page.waitForFunction(async () => (await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='sensor').components?.render?.shape==='sphere');
+    await page.locator('#redo').click();
+    await page.waitForFunction(async () => {
+      const components=(await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='sensor').components;
+      return components&&Object.keys(components).length===0;
+    });
     await page.locator('.object-row[data-id="player-1"]').click();
     await page.getByRole('button',{name:'컴포넌트 설정',exact:true}).click();
     await page.locator('#component-fields [data-component-key="speed"]').fill('6.5');
@@ -87,7 +101,7 @@ async function run() {
     await loadScene(starter);
     if (process.env.VIBEREAL_BROWSER_COMPONENTS_ONLY) {
       assert.deepEqual(errors,[]);
-      console.log('PASS browser component add/edit/cancel, single undo/redo, and controller settings');
+      console.log('PASS browser component add/edit/cancel/remove-last, single undo/redo, and controller settings');
       return;
     }
     const projectDownload = async (button,filename) => {
