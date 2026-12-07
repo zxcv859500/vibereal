@@ -1,0 +1,20 @@
+{
+  "milestone": "QA-02 rootless Docker feasibility",
+  "attempted": true,
+  "daemon": "rootless Docker with VFS storage driver",
+  "attempts": [
+    {
+      "result": "failed during Alpine package index download",
+      "cause": "container did not trust the host CA chain",
+      "resolution": "retried with VIBEREAL_DOCKER_CA=/etc/ssl/certs/ca-certificates.crt"
+    },
+    {
+      "result": "host-Go Docker image built; container creation failed",
+      "imageSizeReported": "392.7 MB",
+      "cause": "VFS could not clone /usr/libexec/gcc into a new container layer: no space left on device",
+      "containerTestsRun": false
+    }
+  ],
+  "cleanup": "The generated image/build cache and regenerable Go/npm caches were pruned; no historical workspaces or evidence were removed.",
+  "conclusion": "The image build path works after passing the host CA bundle, but this runner has insufficient writable VFS space to create a container. The current-root suite was therefore completed host-locally from an isolated tmpfs source copy."
+}

@@ -274,21 +274,26 @@ def command_plan(package_parallelism: int | None = None) -> list[tuple[str, list
     ]
 
 
-def main() -> int:
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    result: dict[str, object] = {
+def initial_result(execution_environment: str) -> dict[str, object]:
+    return {
         "commit": os.environ.get("SOURCE_COMMIT", "unknown"),
         "source": ".",
-        "executionEnvironment": "host-local" if os.environ.get("VIBEREAL_DOCKER_SOURCE_ROOT") else "docker-linux",
+        "executionEnvironment": execution_environment,
         "scope": "Linux Go normal/gameplayer/race/vet, Node tests, and Python fixture/contract tests",
         "goTestPackageParallelism": go_test_package_parallelism(),
         "status": "RUNNING",
         "limitations": [
             "Does not build or run the macOS app, Windows app, GUI, GPU, signing, or notarization.",
             "Does not perform native macOS packaging; artifact mode consumes the same-commit package built by the native QA workflow.",
-            "Docker is the Linux execution environment; a separate service or host must schedule PR jobs and publish status.",
+            "This runner executes the provided source copy but does not schedule PR jobs or publish GitHub status checks; a separate service or host must do so.",
         ],
     }
+
+
+def main() -> int:
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    execution_environment = "host-local" if os.environ.get("VIBEREAL_DOCKER_SOURCE_ROOT") else "docker-linux"
+    result = initial_result(execution_environment)
     if os.environ.get("VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES") == "1":
         result["platformTemplateFixtureMode"] = {
             "status": "EXPLICITLY_SKIPPED",

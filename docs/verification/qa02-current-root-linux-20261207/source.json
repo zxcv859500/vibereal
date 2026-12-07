@@ -1,0 +1,9 @@
+{
+  "capturedAt": "2026-12-07T10:18:08.846243+00:00",
+  "commit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
+  "workingTreeClean": false,
+  "workingTreeStatusSha256": "3957909d7c8809993d1aa066cf8293b55a2771b75fde390a1aea74221d6030c6",
+  "workingTreeStatusEntries": 1,
+  "source": ".",
+  "executionEnvironment": "host-local; source copied to tmpfs"
+}
