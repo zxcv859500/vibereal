@@ -29,7 +29,9 @@
     const map=renderer ? null : canvas.getContext('2d');
     const fallbackNote=renderer ? null : document.createElement('small');
     canvas.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:none;user-select:none;';
-    canvas.setAttribute('aria-label','3D 게임 장면. 편집 중 드래그하여 회전하고 휠로 확대합니다.');
+    canvas.setAttribute('aria-label',options.onGeometryEdit&&renderer
+      ? '3D 게임 장면. 선택한 collider·trigger 핸들로 중심과 크기를 조정하고 빈 곳을 드래그해 회전합니다.'
+      : '3D 게임 장면. 편집 중 드래그하여 회전하고 휠로 확대합니다.');
     canvas.tabIndex=0;
     if(getComputedStyle(container).position==='static') container.style.position='relative';
     container.appendChild(canvas);
@@ -49,13 +51,13 @@
     sun.shadow.bias=-0.00035;
     sun.shadow.normalBias=0.035;
     world.add(ambient,sun,sun.target);
-    let content=null, records=new Map(), extent=bounds(scene), selected=null, selectionGizmo=null;
+    let content=null, records=new Map(), extent=bounds(scene), selected=null, selectionGizmo=null, selectionHandles=null;
     const lookAt=new T.Vector3(), ray=new T.Raycaster(), ndc=new T.Vector2();
     let target=new T.Vector3(0,0,0), yaw=0.56, pitch=0.53, zoom=1;
     let mode='edit', actor=null, score=0, remaining=null;
     let runtime=null, generation=0, jumps=0;
     let savedView=null, message='', lastTime=0, frame=0, disposed=false;
-    let width=1, height=1, drag=null;
+    let width=1, height=1, drag=null, shapeDrag=null;
     const held=new Set();
     const portalMaterial=new T.MeshBasicMaterial({color:0x9af7dd,transparent:true,opacity:0.42,depthWrite:false,side:T.DoubleSide});
     const modePreset=()=>VibeComponents.modePresetFor(scene.rules);
@@ -75,6 +77,7 @@
       if(renderer) renderer.setSize(width,height,false);
       else {canvas.width=width;canvas.height=height;}
       updateCamera(0,true);
+      updateSelectionGizmo();
     }
 
     function updateCamera(delta, instant=false) {
@@ -160,7 +163,9 @@
     }
 
     function select(id) {
-      selected=records.has(id) ? id : null;
+      const next=records.has(id) ? id : null;
+      if(shapeDrag&&shapeDrag.objectId!==next)finishShapeDrag(false);
+      selected=next;
       ring.visible=Boolean(selected) && mode==='edit';
       if(ring.visible){
         const o=records.get(selected).o;
@@ -179,6 +184,14 @@
       selectionGizmo.traverse(node=>node.geometry?.dispose());
       for(const material of selectionGizmo.userData.materials||[])material.dispose();
       selectionGizmo=null;
+    }
+
+    function clearSelectionHandles(){
+      if(!selectionHandles)return;
+      world.remove(selectionHandles);
+      selectionHandles.traverse(node=>node.geometry?.dispose());
+      for(const material of selectionHandles.userData.materials||[])material.dispose();
+      selectionHandles=null;
     }
 
     function translation(offset){
@@ -236,8 +249,9 @@
       return geometry;
     }
 
-    function updateSelectionGizmo(){
+    function updateSelectionGizmo(previewEdit=null){
       clearSelectionGizmo();
+      clearSelectionHandles();
       if(!selected||mode!=='edit')return;
       const object=records.get(selected)?.o;
       if(!object||object.type!=='entity')return;
@@ -245,19 +259,46 @@
       if(!collider&&!trigger)return;
       const base=authoredMatrices().get(object.id),gizmo=new T.Group();
       gizmo.name='vibe-collider-gizmos';gizmo.userData.materials=[];gizmo.userData.shapeCount=0;
+      const handles=options.onGeometryEdit&&renderer?new T.Group():null;
+      if(handles){handles.name='vibe-collider-edit-handles';handles.userData.materials=[];handles.userData.targets=[];}
       const models=new Map((scene.assets||[]).map(asset=>[asset.id,asset.model]));
       const model=object.model||models.get(object.assetId);
+      const shapeSlots=(collider?1+(collider.parts?.length||0):0)+(trigger?1:0);
+      const axisColors=[0xff5d65,0x65d68a,0x6a9bff];
+      const handleScale=(camera.right-camera.left)/width;
+      const hitRadius=handleScale*8, handleGap=handleScale*15;
+      const cameraRight=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion).normalize();
+      function editValue(role,partIndex,field,value){
+        if(previewEdit?.role===role&&previewEdit.partIndex===partIndex&&previewEdit.field===field)return previewEdit.value;
+        return value;
+      }
+      function addHandle(position,color,edit){
+        if(!handles)return;
+        const geometry=new T.SphereGeometry(hitRadius,12,8),material=new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false});
+        handles.userData.materials.push(material);
+        const target=new T.Mesh(geometry,material);target.position.fromArray(position);target.renderOrder=20;target.userData.editorHandle=true;
+        target.userData.editHandle=edit;handles.userData.targets.push(target);handles.add(target);
+      }
+      function addAxisLine(start,end,color){
+        if(!handles)return;
+        const geometry=new T.BufferGeometry().setFromPoints([new T.Vector3(...start),new T.Vector3(...end)]);
+        const material=new T.LineBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true,opacity:.95});
+        handles.userData.materials.push(material);const line=new T.Line(geometry,material);line.renderOrder=19;line.userData.editorHandle=true;handles.add(line);
+      }
       const materials={
         collider:{fill:new T.MeshBasicMaterial({color:0x39a9e8,transparent:true,opacity:0.16,depthWrite:false,side:T.DoubleSide}),line:new T.LineBasicMaterial({color:0x53d3ff,transparent:true,opacity:0.96,depthTest:false,depthWrite:false})},
         trigger:{fill:new T.MeshBasicMaterial({color:0xff9c3b,transparent:true,opacity:0.16,depthWrite:false,side:T.DoubleSide}),line:new T.LineBasicMaterial({color:0xffc06a,transparent:true,opacity:0.96,depthTest:false,depthWrite:false})}
       };
       gizmo.userData.materials.push(...Object.values(materials).flatMap(pair=>[pair.fill,pair.line]));
-      function addShape(role,shape,size,offset,rotation=[0,0,0],source=null){
+      function addShape(role,shape,authoredSize,offset,rotation=[0,0,0],source=null,partIndex=null,authoredHandleOffset=offset){
+        const shapeOrdinal=gizmo.userData.shapeCount;
+        const size=editValue(role,partIndex,'size',authoredSize);
         let geometry,matrix,radiusMatrix;
         const rotate=H.rotation(H.quaternion(...rotation.map(value=>value*Math.PI/180)));
         radiusMatrix=H.multiply(base,rotate);
+        const targetOffset=offset,handleOffset=editValue(role,partIndex,'offset',authoredHandleOffset);
         if(shape==='sphere'){
-          const center=H.point(base,offset);
+          const center=H.point(base,targetOffset);
           geometry=new T.SphereGeometry(sphereScale(radiusMatrix,size),16,12);
           matrix=H.identity();matrix[12]=center[0];matrix[13]=center[1];matrix[14]=center[2];
         }else{
@@ -265,7 +306,7 @@
           else if(shape==='capsule')geometry=capsuleGeometry(size);
           else if(shape==='mesh')geometry=meshColliderGeometry(source,size);
           if(!geometry)return;
-          matrix=H.multiply(H.multiply(base,translation(offset)),rotate);
+          matrix=H.multiply(H.multiply(base,translation(targetOffset)),rotate);
         }
         geometry.computeBoundingSphere?.();
         const group=new T.Group();group.name='vibe-'+role+'-'+gizmo.userData.shapeCount;
@@ -276,15 +317,39 @@
         const edges=new T.LineSegments(new T.EdgesGeometry(geometry,1),pair.line);
         edges.userData.gizmoRole=role;edges.renderOrder=5;
         group.add(surface,edges);gizmo.add(group);
+        if(!handles)return;
+        const center=H.point(base,targetOffset),centerColor=role==='collider'?0x9feaff:0xffd5a5;
+        const markerOffset=cameraRight.clone().multiplyScalar((shapeOrdinal-(shapeSlots-1)/2)*handleGap*1.45);
+        const centerMarker=center.map((value,index)=>value+markerOffset.toArray()[index]);
+        const edit={role,partIndex,kind:'offset',shape,base,center,startValue:handleOffset.slice()};
+        addHandle(centerMarker,centerColor,edit);
+        addAxisLine(center,centerMarker,centerColor);
+        const axes=shape==='sphere'?[0]:shape==='capsule'?[0,1]:[0,1,2];
+        for(const axis of axes){
+          const index=shape==='sphere'?0:axis,unit=[0,0,0];unit[index]=1;
+          const dimension=shape==='sphere'?sphereScale(radiusMatrix,[1,1,1]):null;
+          const worldAxis=shape==='sphere'?cameraRight.clone().multiplyScalar(dimension):new T.Vector3(...H.vector(radiusMatrix,unit));
+          const end=center.map((value,i)=>value+worldAxis.toArray()[i]*(shape==='sphere'?Math.max(...size):size[index]/2)+cameraRight.toArray()[i]*handleGap+markerOffset.toArray()[i]);
+          addAxisLine(center,end,axisColors[shape==='sphere'?0:axis]);
+          const fieldBasis=shape==='sphere'?cameraRight.clone().multiplyScalar(dimension):worldAxis.clone().multiplyScalar(.5);
+          addHandle(end,axisColors[shape==='sphere'?0:axis],{
+            role,partIndex,kind:'size',shape,axis:shape==='sphere'?'uniform':axis,center,base,size:size.slice(),basis:fieldBasis.toArray(),
+            startValue:size.slice()
+          });
+        }
       }
       if(collider){
-        addShape('collider',collider.shape,collider.size,collider.offset,[0,0,0],model);
-        for(const part of collider.parts||[])
-          addShape('collider',part.shape,part.size,collider.offset.map((value,i)=>value+part.offset[i]),part.rotation||[0,0,0]);
+        const rootOffset=editValue('collider',null,'offset',collider.offset);
+        addShape('collider',collider.shape,collider.size,rootOffset,[0,0,0],model,null,collider.offset);
+        for(const [partIndex,part] of (collider.parts||[]).entries()){
+          const partOffset=editValue('collider',partIndex,'offset',part.offset);
+          addShape('collider',part.shape,part.size,rootOffset.map((value,i)=>value+partOffset[i]),part.rotation||[0,0,0],null,partIndex,part.offset);
+        }
       }
-      if(trigger)addShape('trigger',trigger.shape,trigger.size,trigger.offset);
+      if(trigger)addShape('trigger',trigger.shape,trigger.size,editValue('trigger',null,'offset',trigger.offset),[0,0,0],null,null,trigger.offset);
       if(!gizmo.userData.shapeCount){for(const material of gizmo.userData.materials)material.dispose();return;}
       selectionGizmo=gizmo;world.add(selectionGizmo);
+      if(handles){selectionHandles=handles;world.add(selectionHandles);}
     }
 
     function colliderBounds() {
@@ -369,7 +434,7 @@
       if(mode==='edit') savedView={target:target.clone(),yaw,pitch,zoom};
       mode='play'; score=0; remaining=modePreset().countdown ? scene.rules.seconds : null;
       ring.visible=false;
-      clearSelectionGizmo();
+      finishShapeDrag(false);clearSelectionGizmo();clearSelectionHandles();
       resetMeshes();
       if (entry) {
         const arrival=records.get(entry.actorId)?.o;
@@ -418,6 +483,7 @@
     }
 
     function setScene(next) {
+      finishShapeDrag(false);
       const confirmed=validate(next,projectFunctions);
       stop(false);
       const largeChange=scene.theme!==confirmed.theme || scene.name!==confirmed.name;
@@ -438,6 +504,7 @@
       else if(view==='front') {pitch=0.22; yaw=0;}
       else resetView();
       updateCamera(0,true);
+      updateSelectionGizmo();
     }
     function focus(id){
       const entry=records.get(id);
@@ -445,6 +512,7 @@
       target.copy(entry.mesh.position); target.y+=0.55*entry.o.scale;
       zoom=clamp(Math.max(extent.rx,extent.rz)/7,1.25,5);
       updateCamera(0,true);
+      updateSelectionGizmo();
     }
 
     const mapSymbols={
@@ -548,33 +616,99 @@
       const id=hits.length ? hits[0].object.userData.objectId : null;
       select(id);options.onSelect?.(id);
     }
+    function rayFromEvent(event){
+      const rect=canvas.getBoundingClientRect();
+      ndc.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
+      world.updateMatrixWorld(true);ray.setFromCamera(ndc,camera);
+    }
+    function screenPoint(point,rect){
+      const projected=new T.Vector3(...point).project(camera);
+      return [rect.left+(projected.x+1)*rect.width/2,rect.top+(1-projected.y)*rect.height/2];
+    }
+    function previewShapeDrag(event){
+      if(!shapeDrag||shapeDrag.pointerId!==event.pointerId)return;
+      const state=shapeDrag,rect=canvas.getBoundingClientRect();
+      if(state.kind==='offset'){
+        rayFromEvent(event);
+        const hit=ray.ray.intersectPlane(state.plane,new T.Vector3());
+        if(!hit)return;
+        const delta=H.vector(state.inverseBase,[hit.x-state.startHit.x,hit.y-state.startHit.y,hit.z-state.startHit.z]);
+        state.value=state.startValue.map((value,index)=>clamp(value+delta[index],-20,20));
+      }else{
+        const origin=screenPoint(state.center,rect),end=screenPoint(state.center.map((value,index)=>value+state.basis[index]),rect);
+        const axis=[end[0]-origin[0],end[1]-origin[1]],lengthSq=axis[0]*axis[0]+axis[1]*axis[1];
+        if(lengthSq<1e-6)return;
+        const amount=((event.clientX-state.startX)*axis[0]+(event.clientY-state.startY)*axis[1])/lengthSq;
+        const value=state.startValue.slice();
+        if(state.shape==='sphere'){
+          const delta=clamp(amount,.05-Math.min(...value),20-Math.max(...value));
+          state.value=value.map(size=>size+delta);
+        }else if(state.shape==='capsule'&&state.axis===0){
+          const radius=clamp(value[0]+amount,.05,Math.min(20,value[1]));state.value=[radius,value[1],radius];
+        }else if(state.shape==='capsule'&&state.axis===1){
+          state.value=[value[0],clamp(value[1]+amount,Math.max(.05,value[0]),20),value[2]];
+        }else{
+          const axisIndex=Number(state.axis);value[axisIndex]=clamp(value[axisIndex]+amount,.05,20);state.value=value;
+        }
+      }
+      updateSelectionGizmo({role:state.role,partIndex:state.partIndex,field:state.kind,value:state.value});
+    }
+    function finishShapeDrag(commit){
+      if(!shapeDrag)return;
+      const state=shapeDrag;shapeDrag=null;
+      if(commit&&state.value.some((value,index)=>Math.abs(value-state.startValue[index])>1e-9)){
+        options.onGeometryEdit?.({id:state.objectId,role:state.role,partIndex:state.partIndex,field:state.kind,value:state.value});
+      }
+      updateSelectionGizmo();
+    }
     listen(canvas,'pointerdown',event=>{
       if(mode!=='edit' || (event.button!==0 && event.button!==2)) return;
-      canvas.focus({preventScroll:true}); canvas.setPointerCapture(event.pointerId);
+      canvas.focus({preventScroll:true});
+      if(event.button===0&&selectionHandles?.userData.targets.length){
+        rayFromEvent(event);
+        const hits=ray.intersectObjects(selectionHandles.userData.targets,false);
+        if(hits.length){
+          const handle=hits[0].object.userData.editHandle,center=new T.Vector3(...handle.center);
+          const state={...handle,objectId:selected,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,value:handle.startValue.slice()};
+          if(handle.kind==='offset'){
+            const normal=camera.getWorldDirection(new T.Vector3());
+            state.plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,center);
+            state.startHit=ray.ray.intersectPlane(state.plane,new T.Vector3());
+            state.inverseBase=H.inverse(handle.base);
+            if(!state.startHit)return;
+          }
+          shapeDrag=state;canvas.setPointerCapture(event.pointerId);event.preventDefault();return;
+        }
+      }
+      canvas.setPointerCapture(event.pointerId);
       drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,moved:false};
     });
     listen(canvas,'pointermove',event=>{
+      if(shapeDrag&&event.pointerId===shapeDrag.pointerId){previewShapeDrag(event);return;}
       if(!drag || event.pointerId!==drag.id) return;
       const x=event.clientX,y=event.clientY;
       drag.moved ||= Math.hypot(x-drag.x,y-drag.y)>4;
       if(drag.moved){
-        yaw-=(x-drag.lastX)*0.008; pitch=clamp(pitch+(y-drag.lastY)*0.006,0.12,1.54); updateCamera(0,true);
+        yaw-=(x-drag.lastX)*0.008; pitch=clamp(pitch+(y-drag.lastY)*0.006,0.12,1.54); updateCamera(0,true);updateSelectionGizmo();
       }
       drag.lastX=x;drag.lastY=y;
     });
     listen(canvas,'pointerup',event=>{
+      if(shapeDrag&&shapeDrag.pointerId===event.pointerId){finishShapeDrag(true);return;}
       if(!drag || drag.id!==event.pointerId) return;
       if(!drag.moved && event.button===0) picked(event);
       drag=null;
     });
-    listen(canvas,'lostpointercapture',()=>{drag=null;});
+    listen(canvas,'pointercancel',event=>{if(shapeDrag?.pointerId===event.pointerId)finishShapeDrag(false);if(drag?.id===event.pointerId)drag=null;});
+    listen(canvas,'lostpointercapture',event=>{if(shapeDrag?.pointerId===event.pointerId)finishShapeDrag(false);if(drag?.id===event.pointerId)drag=null;});
     listen(canvas,'contextmenu',e=>e.preventDefault());
     listen(canvas,'wheel',event=>{
       if(mode!=='edit') return;
-      event.preventDefault(); zoom=clamp(zoom*Math.exp(-clamp(event.deltaY,-120,120)*0.0018),0.45,6);updateCamera(0,true);
+      event.preventDefault(); zoom=clamp(zoom*Math.exp(-clamp(event.deltaY,-120,120)*0.0018),0.45,6);updateCamera(0,true);updateSelectionGizmo();
     },{passive:false});
     const gameKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR']);
     listen(window,'keydown',e=>{
+      if(e.code==='Escape'&&shapeDrag){e.preventDefault();finishShapeDrag(false);return;}
       if(mode==='edit' || !gameKeys.has(e.code) || e.altKey || e.metaKey || e.ctrlKey ||
          e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable="true"],dialog')) return;
       e.preventDefault();
@@ -615,7 +749,7 @@
       let count=0;
       world.traverseVisible(mesh=>{
         const mat=mesh.material;
-        if(!mesh.isMesh || !mat?.visible || mat.opacity<0.15) return;
+        if(!mesh.isMesh || mesh.userData.editorHandle || !mat?.visible || mat.opacity<0.15) return;
         const geom=mesh.geometry;
         const available=geom.index ? geom.index.count : geom.attributes.position.count;
         const start=geom.drawRange.start;
@@ -705,7 +839,7 @@
 
     function dispose(){
       disposed=true;cancelAnimationFrame(frame);observer.disconnect();
-      for(const remove of listeners) remove();clearSelectionGizmo();
+      for(const remove of listeners) remove();clearSelectionGizmo();clearSelectionHandles();
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }

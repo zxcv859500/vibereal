@@ -96,18 +96,18 @@ test('project asset references round-trip, render imported topology and account 
 });
 
 // Drive a test simulation independently from the display's requestAnimationFrame.
-function gameHarness(blockWebGL=false, overrideTransport) {
+function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit) {
   const listeners = new Map();
   const events = {
     addEventListener(name, fn) { listeners.set(name, fn); },
     removeEventListener(name, fn) { if (listeners.get(name) === fn) listeners.delete(name); }
   };
-  const canvas = {...events, style:{}, setAttribute(){}, focus(){}, remove(){}};
-  let callback, world, status, time = performance.now();
+  const canvas = {...events, style:{}, setAttribute(){}, focus(){}, setPointerCapture(){}, getBoundingClientRect(){return {left:0,top:0,width:840,height:520};}, remove(){}};
+  let callback, world, view, status, time = performance.now();
   three.WebGLRenderer = class {
     constructor() { if(blockWebGL) throw new Error('WebGL unavailable'); this.domElement = canvas; this.shadowMap = {}; }
     setPixelRatio() {} setSize() {} setClearColor() {} dispose() {}
-    render(value) { world = value; }
+    render(value,camera) { world = value; view=camera; }
   };
   Object.assign(window, events);
   global.document = {...events,createElement:() => ({...canvas,style:{},getContext:() => null})};
@@ -125,8 +125,13 @@ function gameHarness(blockWebGL=false, overrideTransport) {
     return {input:sim.input, close() { simTick=null; }};
   }
   const game = engine.mount(host, engine.starter(), {
-    onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime
+    onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit
   });
+  function pointer(name,props={}) { listeners.get(name)?.({pointerId:1,button:0,clientX:0,clientY:0,preventDefault(){},...props}); }
+  function screen(point) {
+    const projected=new three.Vector3(...point).project(view);
+    return [(projected.x+1)*420,(1-projected.y)*260];
+  }
   function key(code, down) { listeners.get(down ? 'keydown' : 'keyup')({code, preventDefault(){}}); }
   function tick(count = 1) {
     for (let i=0; i<count; i++) { time += 1000/60; simTick?.(); callback(time); }
@@ -150,7 +155,7 @@ function gameHarness(blockWebGL=false, overrideTransport) {
     for (const control of ['KeyD','KeyA','KeyS','KeyW']) key(control, false);
     assert.ok(steps<1500, 'reachable waypoint '+[x,z]);
   }
-  return {game, start, mesh, tick, key, walk, world:() => world, status:() => status};
+  return {game, start, mesh, tick, key, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status};
 }
 
 test('arriving viewport shows the destination and visit before the worker posts its first frame', () => {
@@ -333,6 +338,125 @@ test('selected renderless collider and trigger gizmos match affine physics shape
     h.game.select(null);
     assert.equal(h.world().children.some(node=>node.name==='vibe-collider-gizmos'),false,'clearing selection removes the overlay');
   }finally{physicsWorld.dispose();h.game.dispose();}
+});
+
+test('renderless collider handles preview drags, commit once, and cancel without a commit',()=>{
+  const edits=[],h=gameHarness(false,undefined,edit=>edits.push(edit));
+  const scene=engine.starter('physics'),object={id:'editable-sensor',type:'entity',name:'편집 센서',x:0,y:1,z:0,scale:1,
+    components:{collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[2,2,2],offset:[0,0,0],parts:[
+      {shape:'capsule',size:[1,3,1],offset:[3,0,0],rotation:[0,0,0]}
+    ]},trigger:{shape:'sphere',size:[1.4,1.8,1.4],offset:[0,4,0]}}};
+  scene.objects.push(object);
+  try{
+    h.game.setScene(scene);h.game.select(object.id);h.tick();
+    const handleGroup=()=>h.world().children.find(node=>node.name==='vibe-collider-edit-handles');
+    const targets=()=>handleGroup().userData.targets;
+    const withHandles=h.game.nativeFrame().vertices.length;handleGroup().visible=false;
+    assert.equal(h.game.nativeFrame().vertices.length,withHandles,'editing handles stay out of native viewport snapshots');handleGroup().visible=true;
+    const center=targets().find(target=>target.userData.editHandle.kind==='offset'&&target.userData.editHandle.role==='collider');
+    h.world().updateMatrixWorld(true);
+    let point=h.screen(center.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
+    h.pointer('pointermove',{clientX:point[0]+32,clientY:point[1]+8});
+    assert.ok(h.world().children.find(node=>node.name==='vibe-collider-gizmos'),'offset drag keeps the preview visible');
+    h.pointer('pointerup',{clientX:point[0]+32,clientY:point[1]+8});
+    assert.equal(edits.length,1);assert.equal(edits[0].field,'offset');assert.equal(edits[0].role,'collider');
+    assert.ok(edits[0].value.some(value=>Math.abs(value)>1e-4),'the center handle changes a local offset');
+
+    const sizeHandle=targets().find(target=>target.userData.editHandle.kind==='size'&&target.userData.editHandle.axis===0);
+    const handle=sizeHandle.userData.editHandle,origin=h.screen(handle.center),end=h.screen(handle.center.map((value,index)=>value+handle.basis[index]));
+    const dx=end[0]-origin[0],dy=end[1]-origin[1],length=Math.hypot(dx,dy),start=h.screen(sizeHandle.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:start[0],clientY:start[1]});
+    h.pointer('pointermove',{clientX:start[0]+dx/length*24,clientY:start[1]+dy/length*24});
+    h.pointer('pointerup',{clientX:start[0]+dx/length*24,clientY:start[1]+dy/length*24});
+    assert.equal(edits.length,2);assert.equal(edits[1].field,'size');assert.ok(edits[1].value[0]>2);
+
+    const partCenter=targets().find(target=>target.userData.editHandle.kind==='offset'&&target.userData.editHandle.partIndex===0);
+    h.world().updateMatrixWorld(true);point=h.screen(partCenter.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
+    h.pointer('pointermove',{clientX:point[0]+20,clientY:point[1]+4});
+    h.pointer('pointerup',{clientX:point[0]+20,clientY:point[1]+4});
+    assert.equal(edits.length,3);assert.equal(edits[2].partIndex,0);assert.equal(edits[2].field,'offset');
+
+    const capsuleRadius=targets().find(target=>target.userData.editHandle.kind==='size'&&target.userData.editHandle.partIndex===0&&target.userData.editHandle.axis===0);
+    const capsule=capsuleRadius.userData.editHandle,capsuleOrigin=h.screen(capsule.center),capsuleEnd=h.screen(capsule.center.map((value,index)=>value+capsule.basis[index]));
+    const capsuleDx=capsuleEnd[0]-capsuleOrigin[0],capsuleDy=capsuleEnd[1]-capsuleOrigin[1],capsuleLength=Math.hypot(capsuleDx,capsuleDy);
+    h.world().updateMatrixWorld(true);point=h.screen(capsuleRadius.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
+    h.pointer('pointermove',{clientX:point[0]+capsuleDx/capsuleLength*1200,clientY:point[1]+capsuleDy/capsuleLength*1200});
+    h.pointer('pointerup',{clientX:point[0]+capsuleDx/capsuleLength*1200,clientY:point[1]+capsuleDy/capsuleLength*1200});
+    assert.equal(edits.length,4);assert.equal(edits[3].partIndex,0);assert.equal(edits[3].value[0],3);assert.equal(edits[3].value[0],edits[3].value[2]);
+
+    const sphereSize=targets().find(target=>target.userData.editHandle.kind==='size'&&target.userData.editHandle.role==='trigger');
+    const sphere=sphereSize.userData.editHandle,sphereOrigin=h.screen(sphere.center),sphereEnd=h.screen(sphere.center.map((value,index)=>value+sphere.basis[index]));
+    const sphereDx=sphereEnd[0]-sphereOrigin[0],sphereDy=sphereEnd[1]-sphereOrigin[1],sphereLength=Math.hypot(sphereDx,sphereDy);
+    h.world().updateMatrixWorld(true);point=h.screen(sphereSize.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
+    h.pointer('pointermove',{clientX:point[0]+sphereDx/sphereLength*24,clientY:point[1]+sphereDy/sphereLength*24});
+    h.pointer('pointerup',{clientX:point[0]+sphereDx/sphereLength*24,clientY:point[1]+sphereDy/sphereLength*24});
+    assert.equal(edits.length,5);assert.equal(edits[4].role,'trigger');assert.ok(edits[4].value.every(value=>value>1.4));
+    assert.ok(Math.abs((edits[4].value[0]-1.4)-(edits[4].value[1]-1.8))<1e-6,'sphere dimensions move together from their authored values');
+
+    const cancelHandle=targets().find(target=>target.userData.editHandle.kind==='offset'&&target.userData.editHandle.role==='collider');
+    h.world().updateMatrixWorld(true);point=h.screen(cancelHandle.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
+    h.pointer('pointermove',{clientX:point[0]+24,clientY:point[1]});
+    h.pointer('pointercancel');
+    assert.equal(edits.length,5,'cancel restores the authored shape and records no edit');
+  }finally{h.game.dispose();}
+});
+
+test('coincident collider and trigger handles stay independently targetable',()=>{
+  const edits=[],h=gameHarness(false,undefined,edit=>edits.push(edit)),scene=engine.starter('physics');
+  const object={id:'coincident-regions',type:'entity',name:'겹친 영역',x:0,y:1,z:0,scale:1,components:{
+    collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,0,0]},
+    trigger:{shape:'box',size:[1,1,1],offset:[0,0,0]}
+  }};
+  scene.objects.push(object);
+  try{
+    h.game.setScene(scene);h.game.select(object.id);h.tick();h.world().updateMatrixWorld(true);
+    const targets=h.world().children.find(node=>node.name==='vibe-collider-edit-handles').userData.targets;
+    for(const kind of ['offset','size']){
+      const collider=targets.find(target=>target.userData.editHandle.kind===kind&&target.userData.editHandle.role==='collider'&&target.userData.editHandle.axis!==1);
+      const trigger=targets.find(target=>target.userData.editHandle.kind===kind&&target.userData.editHandle.role==='trigger'&&target.userData.editHandle.axis!==1);
+      const a=h.screen(collider.getWorldPosition(new three.Vector3()).toArray()),b=h.screen(trigger.getWorldPosition(new three.Vector3()).toArray());
+      assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>16,kind+' handles have separate hit targets');
+    }
+    const trigger=targets.find(target=>target.userData.editHandle.kind==='size'&&target.userData.editHandle.role==='trigger'&&target.userData.editHandle.axis===0);
+    const edit=trigger.userData.editHandle,origin=h.screen(edit.center),end=h.screen(edit.center.map((value,index)=>value+edit.basis[index]));
+    const dx=end[0]-origin[0],dy=end[1]-origin[1],length=Math.hypot(dx,dy),start=h.screen(trigger.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:start[0],clientY:start[1]});
+    h.pointer('pointermove',{clientX:start[0]+dx/length*20,clientY:start[1]+dy/length*20});
+    h.pointer('pointerup',{clientX:start[0]+dx/length*20,clientY:start[1]+dy/length*20});
+    assert.equal(edits.length,1);assert.equal(edits[0].role,'trigger');assert.equal(edits[0].field,'size');
+  }finally{h.game.dispose();}
+});
+
+test('sphere size handle clamps one shared radius delta at both component bounds',()=>{
+  const edits=[],h=gameHarness(false,undefined,edit=>edits.push(edit)),scene=engine.starter('physics');
+  const object={id:'bounded-sphere',type:'entity',name:'경계 구',x:0,y:1,z:0,scale:1,
+    components:{trigger:{shape:'sphere',size:[20,1,1],offset:[0,0,0]}}};
+  scene.objects.push(object);
+  function drag(distance){
+    h.world().updateMatrixWorld(true);
+    const target=h.world().children.find(node=>node.name==='vibe-collider-edit-handles').userData.targets
+      .find(item=>item.userData.editHandle.kind==='size');
+    const edit=target.userData.editHandle,origin=h.screen(edit.center),end=h.screen(edit.center.map((value,index)=>value+edit.basis[index]));
+    const dx=end[0]-origin[0],dy=end[1]-origin[1],length=Math.hypot(dx,dy),start=h.screen(target.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:start[0],clientY:start[1]});
+    h.pointer('pointermove',{clientX:start[0]+dx/length*distance,clientY:start[1]+dy/length*distance});
+    h.pointer('pointerup',{clientX:start[0]+dx/length*distance,clientY:start[1]+dy/length*distance});
+  }
+  try{
+    h.game.setScene(scene);h.game.select(object.id);h.tick();
+    drag(100);
+    assert.equal(edits.length,0,'growing a sphere already at its maximum is a no-op');
+    drag(-100);
+    assert.equal(edits.length,1);
+    assert.ok(edits[0].value.every(value=>value>=.05&&value<=20));
+    assert.ok(edits[0].value[0]<20);
+    assert.ok(Math.abs((20-edits[0].value[0])-(1-edits[0].value[1]))<1e-6,'the effective radius changes by one shared delta');
+  }finally{h.game.dispose();}
 });
 
 test('native preview rejects a complete draw list over its budget before returning partial geometry', () => {
