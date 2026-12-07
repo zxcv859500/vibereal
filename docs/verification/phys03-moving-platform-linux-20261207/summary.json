@@ -1,6 +1,6 @@
 {
   "milestone": "PHYS-03 kinematic moving-platform controller support",
-  "status": "implemented and focused Linux verified; evidence consistency fixes awaiting independent re-review",
+  "status": "merged; focused Linux verification passed; native-platform acceptance remains external",
   "source_commit": "0252f90aff679c7de68ab8590603f07026be1e3a",
   "change": [
     "Physics reports accepted support-body velocity at the contact point, including angular velocity.",
@@ -69,18 +69,31 @@
       "The baseline command did not describe a runnable source substitution procedure."
     ],
     "fix_commit": "0252f90aff679c7de68ab8590603f07026be1e3a",
-    "re_review": "pending for the pushed evidence-fix head",
+    "re_review": "complete",
     "round_2_comment": "https://github.com/zxcv859500/vibereal/pull/88#issuecomment-7492134181",
     "round_2_findings_fixed": [
       "Baseline failure logs contained trailing whitespace that made git diff --check fail; the reproducer now strips it before saving.",
       "PR body verification count was stale at 46/46; it is being corrected to 47/47."
-    ]
+    ],
+    "round_3_comment": "https://github.com/zxcv859500/vibereal/pull/88#issuecomment-7492215583",
+    "round_3_result": "No additional actionable findings; prior code and evidence findings resolved."
   },
   "github_actions": {
     "run_id": 47888622553,
     "head_sha": "2b824ebe76c03a923a2ded765f4bfdfbdc530ef2",
     "name": "Cloud native QA",
     "conclusion": "failure",
-    "failure": "package-release exited 1 on this earlier PR head; this is not a result for the current fix commit."
+    "failure": "package-release exited 1 on this earlier PR head; this is not a result for the current fix commit.",
+    "linux_windows_jobs": "skipped",
+    "current_head_sha": "8bad43838f0f3b7908341171468b09fc8f40c557",
+    "current_head_run": "none; the documentation-fix head used [skip ci]",
+    "current_head_status_checks": "none; local Linux results were not published as GitHub status checks"
+  },
+  "pull_request": {
+    "number": 88,
+    "url": "https://github.com/zxcv859500/vibereal/pull/88",
+    "head_sha": "8bad43838f0f3b7908341171468b09fc8f40c557",
+    "merge_commit": "bbcc7c9f7247260b5d3733514b65a65c924fa6cd",
+    "merged_at": "2026-12-07T18:36:41Z"
   }
 }
