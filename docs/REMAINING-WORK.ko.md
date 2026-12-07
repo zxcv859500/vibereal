@@ -1,6 +1,6 @@
 # Vibereal Studio 남은 구현과 검증
 
-> **2026-12-07 · EDIT-02 웹 장면 계층 아웃라이너 Linux 구현:** 저장된 `parentId`를 따라 브라우저 장면 목록을 중첩하고, 형제 순서를 보존하며 검색 결과의 조상 경로를 유지한다. 누락된 부모와 잘못된 순환 입력도 트리를 숨기지 않도록 처리했다. 계층 helper·검색·순서·편집기 연결 표적 검사와 기존 AI 미리보기 검사 16/16, JavaScript 구문 검사, diff 검사가 통과했다. [명령·로그·해시](verification/edit02-hierarchy-tree-linux-20261207/summary.json). 이 검사는 브라우저 화면/GPU 조작, Mac/Windows native 편집기 인수를 포함하지 않는다. 컴포넌트 상세, 참조 선택·검색, 표시 없는 엔티티 작성/뷰포트 선택은 EDIT-02에 남는다.
+> **2026-12-07 · EDIT-02 웹 장면 계층 아웃라이너 Linux 구현·PR #69 병합:** 저장된 `parentId`를 따라 브라우저 장면 목록을 중첩하고, 형제 순서를 보존하며 검색 결과의 조상 경로를 유지한다. 누락된 부모와 잘못된 순환 입력도 트리를 숨기지 않도록 처리했다. 전체 Node 601/601, 계층 helper/editor 집중 검사 16/16, JavaScript 구문 검사와 diff 검사가 통과했다. 별도 서브에이전트는 최종 head `19ff903c256aaa94385d65043805c8ead9e0c93a`를 PR Conversation 코멘트 #7483705552에서 무발견 리뷰했다. PR #69는 2026-12-07 13:35:22Z에 merge commit `e2e5f67caef271ca67fcb31915a0271f0f9e2907`로 병합됐다. exact head의 Actions workflow run은 없고 로컬 결과를 GitHub status check로 게시하지 않았다. 이 단위는 부모 관계를 보여 주는 계층 표시만 제공한다. 행 드래그·부모 선택 폼을 통한 UI 재부모 지정과 자식 이동은 남아 있다(자연어 부모 변경 명령은 별도 경로로 이미 제공된다). [명령·로그·해시·PR 리뷰·병합 근거](verification/edit02-hierarchy-tree-linux-20261207/summary.json). 이 검사는 브라우저 화면/GPU 조작, Mac/Windows native 편집기 인수를 포함하지 않는다. 컴포넌트 상세, 참조 선택·검색, 표시 없는 엔티티 작성/뷰포트 선택도 EDIT-02에 남는다.
 
 > **2026-12-07 · EDIT-02 collider/trigger 형상 드래그 핸들 Linux 구현·PR #67 병합:** 선택된 collider·trigger의 중심과 크기를 WebGL 뷰포트에서 드래그해 조정한다. 상자·정적 메시 축별 크기, 구의 최대 반지름 축을 따른 균일 크기 조절, 캡슐 제약, compound 부품별 중심을 연결했다. 겹치는 영역 핸들은 분리했고, drag preview는 release 한 번에 undo·자동 저장 경로로 커밋되며 취소는 원래 형상을 복원한다. Node 표적 36/36, 구문 검사 3/3, diff 검사가 통과했다. PR #67 최종 head `62402fa3ce7779dc3eaa0cac787617b94596eec0`는 별도 Conversation 무발견 리뷰 코멘트 #7483224436 뒤 2026-12-07 13:17:28Z에 merge commit `972425e8ceb9df90801055431cf6afd491efeda2`로 병합됐다. 이 head에는 Actions workflow와 GitHub status check가 없다; 로컬 결과를 status로 게시하지 않았다. [명령·파일 해시·로그·리뷰·병합·범위](verification/edit02-shape-handles-linux-20261207/summary.json). 실제 브라우저 GPU 입력과 macOS/Windows native GUI/GPU/패키지 인수는 미실행이며 계층 아웃라이너·컴포넌트 상세·참조 검색은 EDIT-02에 남는다.
 
@@ -455,7 +455,7 @@ Unreal에 익숙한 뷰포트·아웃라이너·디테일·콘텐츠 드로어�
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | EDIT-01 | P1 | 대기 | 이동/회전/크기 기즈모, 다중 선택·스냅·피벗·로컬/월드 좌표, 계층 복제·복사/붙여넣기와 참조 재연결. |
-| EDIT-02 | P1 | 진행 중 | 브라우저 Linux 부모자식 아웃라이너와 collider/trigger 중심·크기 드래그 핸들은 표적 검증 완료. 컴포넌트 디테일·참조 검색과 남은 표시 없는 논리 엔티티 작성/뷰포트 선택, 실제 브라우저 GPU 입력, Mac/Windows native GUI/GPU 인수. |
+| EDIT-02 | P1 | 진행 중 | 브라우저 Linux 부모자식 아웃라이너(PR #69)는 계층 표시만 구현·병합했다. UI 행 드래그/부모 선택을 통한 재부모 지정과 자식 이동, 컴포넌트 디테일·참조 검색, 남은 표시 없는 논리 엔티티 작성/뷰포트 선택, 실제 브라우저 GPU 입력, Mac/Windows native GUI/GPU 인수가 남는다. 자연어 부모 지정 명령은 별도 제공 경로다. Collider/trigger 중심·크기 드래그 핸들은 표적 검증·병합 완료. |
 | EDIT-03 | P1 | 진행 중 | 개발 중인 계층·행동 프리팹의 최종 인수와 배포. 여러 레벨 전파·외부 연결·재정의·원본 적용·복원·연결 해제를 같은 저장/플레이 결과로 마감. |
 | EDIT-04 | P2 | 대기 | 도킹·패널 크기·레이아웃 저장/초기화, 다중 모니터·고해상도·Windows 모니터별 DPI 대응. |
 | EDIT-05 | P1 | 대기 | 여러 레벨·에셋·행동의 복합 편집 미리보기와 원자적 적용·되돌리기, 세션을 넘는 이력. |

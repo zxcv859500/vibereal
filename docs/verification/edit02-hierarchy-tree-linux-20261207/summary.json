@@ -52,6 +52,17 @@
   "limitations": [
     "No live browser or GPU interaction was performed in this Linux source test.",
     "macOS and Windows native editor build, GUI, GPU, and device acceptance are not covered.",
-    "Component detail forms, reference picking/search, and invisible logical entity view selection remain in EDIT-02."
-  ]
+    "Component detail forms, reference picking/search, and invisible logical entity view selection remain in EDIT-02.",
+    "This PR renders existing parentId relationships; the browser UI still cannot reparent or move a child by dragging/selecting a parent. Natural-language parent changes are a separate existing path."
+  ],
+  "pull_request": {
+    "number": 69,
+    "url": "https://github.com/zxcv859500/vibereal/pull/69",
+    "final_head_sha": "19ff903c256aaa94385d65043805c8ead9e0c93a",
+    "review_comment_id": 7483705552,
+    "review_result": "No actionable findings",
+    "merged_at_utc": "2026-12-07T13:35:22Z",
+    "merge_commit_sha": "e2e5f67caef271ca67fcb31915a0271f0f9e2907",
+    "pull_request_workflow_runs": []
+  }
 }
