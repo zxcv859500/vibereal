@@ -59,5 +59,28 @@
     "This is a Go CPU/child-process integration check, not native GUI, packaged-app, GPU, or device acceptance.",
     "Long-duration soak, GPU/device-loss, macOS/Windows GUI and supported-filesystem behavior remain outside this test.",
     "Local Linux results were not published as GitHub status checks."
-  ]
+  ],
+  "pull_request": {
+    "number": 100,
+    "url": "https://github.com/zxcv859500/vibereal/pull/100",
+    "head_sha": "5876bd7e403eb81223eb0ddab2c82e2ff6b52cba",
+    "base_branch": "main",
+    "base_sha": "dea8ca971b909d546473aa10aca63414d1496ebf2",
+    "initial_review": {
+      "result": "one P2 evidence-path finding; fixed by rerunning focused checks with TMPDIR on tmpfs and refreshing logs/metadata",
+      "comment_id": 7494652865,
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/100#issuecomment-7494652865",
+      "reviewed_head_sha": "53c90d9151075ea42d4433889bc711c787a16dc0",
+      "reviewed_at_utc": "2026-12-07T20:10:15Z"
+    },
+    "final_review": {
+      "result": "no actionable findings",
+      "comment_id": 7494740283,
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/100#issuecomment-7494740283",
+      "reviewed_head_sha": "5876bd7e403eb81223eb0ddab2c82e2ff6b52cba",
+      "reviewed_at_utc": "2026-12-07T20:13:13Z"
+    },
+    "merged_at_utc": "2026-12-07T20:13:31Z",
+    "merge_commit_sha": "dfae33dcc5ec4eac92d4ac81eca52e1b7741f25c"
+  }
 }
