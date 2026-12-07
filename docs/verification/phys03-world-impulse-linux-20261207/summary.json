@@ -157,7 +157,26 @@
         "conclusion": "success",
         "scope": "Documentation guard only; native QA jobs skipped."
       }
-    ]
+    ],
+    "closeout_pr_run": {
+      "head_sha": "d93d49db221b5ac78fa5b4c1548e94c4b86fcb51",
+      "run_id": 47732395701,
+      "run_number": 37,
+      "conclusion": "failure",
+      "documentation_guard_job": {
+        "job_id": 146344550636,
+        "conclusion": "success"
+      },
+      "mac_build_job": {
+        "job_id": 146344592800,
+        "conclusion": "failure",
+        "artifact_id": 16021689461,
+        "artifact_sha256": "3b5b5123376028d7a9d74bda6e769d4b07b82f99353540508a3a2b9c68566c91",
+        "failure": "The existing native/desktop/macos/ComponentTypesEditor.m:12,14 references undeclared _body while building the Mac package helper. This is the same pre-existing base-source failure as run #33; PR #26 changes documentation only and does not modify the file."
+      },
+      "linux_job": "skipped",
+      "windows_job": "skipped"
+    }
   },
   "not_run": [
     "Mac AppKit prefab impulse-input harness",
