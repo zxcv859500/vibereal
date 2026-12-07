@@ -1,7 +1,6 @@
 {
   "milestone": "PHYS-02 current-root Linux verification and closeout",
   "verifiedAtUtc": "2026-12-07T12:28:11Z",
-  "currentMainCommit": "92c2161805a01efea7140868946a901f98b50bc0",
   "platform": "Linux x86_64",
   "canonicalRootFullRegression": {
     "sourceCommit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
@@ -101,5 +100,16 @@
     }
   ],
   "actionsQuotaUsed": false,
-  "localResultsPublishedAsGitHubStatus": false
+  "localResultsPublishedAsGitHubStatus": false,
+  "verifiedMainCommitAtRun": "92c2161805a01efea7140868946a901f98b50bc0",
+  "pullRequestMerge": {
+    "number": 65,
+    "url": "https://github.com/zxcv859500/vibereal/pull/65",
+    "headSha": "8e2a27a724340e008dc64f9d52f30811e845246e",
+    "reviewCommentId": 7482221960,
+    "reviewCommentUrl": "https://github.com/zxcv859500/vibereal/pull/65#issuecomment-7482221960",
+    "reviewOutcome": "no actionable findings",
+    "mergedAt": "2026-12-07T12:36:54Z",
+    "mergeCommitSha": "e2d492760aae07ce2a38b3d0a36980979df87065"
+  }
 }
