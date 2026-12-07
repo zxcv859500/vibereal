@@ -1,0 +1,5 @@
+=== RUN   TestQA03ProjectGenerationPersistenceSoak
+    qa03_project_generation_soak_test.go:18: set VIBEREAL_QA03_PROJECT_GENERATION_SOAK=1 for the five-minute Linux persistence soak
+--- SKIP: TestQA03ProjectGenerationPersistenceSoak (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.004s
