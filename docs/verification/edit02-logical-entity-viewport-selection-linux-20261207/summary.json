@@ -68,7 +68,14 @@
     "merge_commit_sha": "009789a4a70d44750701e19fc21f695b6f2756ad"
   },
   "actions": {
-    "checks_state": "No GitHub status checks were reported for this branch.",
-    "action": "Local Linux results were not posted as GitHub status checks."
+    "checks_state": "`gh pr checks` reported no GitHub status checks for the branch; this is distinct from the Actions workflow run below.",
+    "run_id": 47872177400,
+    "run_number": 60,
+    "workflow": "Cloud native QA",
+    "event": "pull_request",
+    "head_sha": "f5dc62b7b49c9724a3c8cdac1b309b2f6807e8d3",
+    "state_at_last_observation": "pending",
+    "jobs_at_last_observation": [],
+    "action": "The exact-head run was not awaited or rerun. Local Linux results were not posted as GitHub status checks."
   }
 }
