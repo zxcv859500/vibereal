@@ -99,16 +99,34 @@
         "conclusion": "failure",
         "artifact_id": 16020152551,
         "artifact_sha256": "603eac0094048bd2260397dda2b658c141c32650f15403cfd411096813ac12a5"
+      },
+      {
+        "head_sha": "3323e3e455c32475a77c789dc1131150944d5e22",
+        "run_id": 47730865844,
+        "run_number": 33,
+        "job_id": 146339778311,
+        "conclusion": "failure",
+        "artifact_id": 16021956113,
+        "artifact_sha256": "e3ba1727036a9fc764edbf8f94c2adde2cbabca18822e13f604aa726edac28fe",
+        "failure": "Mac package helper build stopped at ComponentTypesEditor.m:12,14 because _body is undeclared."
       }
     ],
-    "failure": "Both Mac helper package builds stopped compiling native/desktop/macos/ComponentTypesEditor.m because _body is undeclared at lines 12 and 14.",
-    "scope": "This source file is absent from PR #25 and was introduced in the former nested product tree before PR #16 promoted the identical product snapshot to the root. The failure is recorded as an existing base-source blocker, not as a PHYS-03 regression.",
+    "failure": "Mac helper package builds in runs #29, #30, and #33 stopped at the existing native/desktop/macos/ComponentTypesEditor.m _body undeclared errors on lines 12 and 14.",
+    "scope": "ComponentTypesEditor.m is unchanged in PR #25 and existed in the former nested product tree before PR #16 promoted the identical product snapshot to the root. The Mac build failure is a pre-existing base-source blocker, not a PHYS-03 regression.",
     "docs_only_head_observed_with_run": {
       "head_sha": "ab67f191fdf47f79717f9c322de0d8501aa39ff2",
       "run_id": 47727938569,
       "run_number": 32,
       "conclusion": "success",
       "scope": "Documentation guard only; macOS, Linux, and Windows native QA jobs were skipped."
+    },
+    "latest_docs_only_run": {
+      "head_sha": "4c8b7dccf67cd9d7992aaaa85c32106ddc8f8bb5",
+      "run_id": 47731066594,
+      "run_number": 34,
+      "conclusion": "success",
+      "native_qa_jobs": "skipped",
+      "scope": "Documentation-only guard; no platform QA ran."
     }
   },
   "not_run": [
@@ -136,12 +154,16 @@
     ],
     "implementation_commit_sha": "259db895d555a636f7e6872b62c49552b6dbefa7",
     "pr_conversation_comment_id": 7469149057,
-    "remediation_comment_head_sha": "3323e3e455c32475a77c789dc1131150944d5e22"
+    "remediation_comment_head_sha": "3323e3e455c32475a77c789dc1131150944d5e22",
+    "final_reviewed_head_sha": "4c8b7dccf67cd9d7992aaaa85c32106ddc8f8bb5",
+    "final_review_comment_id": 7469198473
   },
   "review_round_2_resolution": {
     "implementation_commit_sha": "259db895d555a636f7e6872b62c49552b6dbefa7",
-    "status": "implemented and Linux-verified; exact-head independent re-review in progress",
+    "status": "completed: no actionable findings on the implementation head; reviewer comment #7469198473",
     "validation": "Node 81/81; targeted Go 4 test functions; go vet; Windows behavior-validation C++ translation unit compile/version check; JS syntax and diff checks passed.",
-    "local_results_are_github_checks": false
+    "local_results_are_github_checks": false,
+    "reviewed_head_sha": "4c8b7dccf67cd9d7992aaaa85c32106ddc8f8bb5",
+    "pr_conversation_comment_id": 7469198473
   }
 }
