@@ -119,27 +119,53 @@
     "run_number": 45,
     "workflow": "Cloud native QA",
     "head_sha": "5538e4de927daa951c60d300f2ba864197286470",
-    "status_at_recording": "in_progress",
-    "jobs_at_recording": {
+    "first_observed_status": "in_progress",
+    "status": "completed",
+    "conclusion": "failure",
+    "jobs": {
       "documentation_change_guard": "success",
-      "mac_native_package_and_cpu_acceptance": "in_progress"
+      "mac_native_package_and_cpu_acceptance": "failure",
+      "linux_full_regression": "skipped",
+      "windows_x64_host_and_savegame": "skipped"
     },
-    "reason": "Local Linux checks were run independently because Actions quota is constrained. Pushing commit 5538e4d automatically triggered this workflow; we did not dispatch or rerun it. Its result is not treated as local verification."
+    "failure": {
+      "step": "package-release",
+      "command": "tools/build_windows_desktop.py --version 1.18.1 --build 20",
+      "reason": "Windows x64/ARM64 cross-compilation failed: ListBox_GetCurSel, ListBox_ResetContent, ListBox_AddString, and ListBox_SetCurSel are undeclared in native/desktop/windows/savegame_slots_dialog.cpp and native/desktop/windows/project_generations_dialog.cpp.",
+      "base_sha": "1d18cbce45deb2003481b51430c5ce58f53dc31e",
+      "affected_files_unchanged_from_base": true
+    },
+    "artifact": {
+      "id": 16035244454,
+      "name": "native-macos-evidence-5538e4de927daa951c60d300f2ba864197286470",
+      "path": "actions-run-47765003602-native-macos-evidence.zip",
+      "size_bytes": 94319,
+      "sha256": "f717fb9ef6280334a4c26f58b7b3f3d171dee7dddb2c1961ec32775dc9c5b754",
+      "github_upload_digest_matches_local_download": true
+    },
+    "current_pr_head": {
+      "sha": "b08561f1a641ce8bc9fb3b1d4ecc2a36d60363c5",
+      "workflow_runs": [],
+      "combined_statuses": []
+    },
+    "reason": "Local Linux checks were run independently because Actions quota is constrained. Push 5538e4d automatically triggered run #45; we did not dispatch or rerun it. This failed prior-head workflow is separate from local Linux evidence and did not run the downstream Linux or Windows host jobs."
   },
   "platform_limitations": [
-    "This Cloud machine is Linux and has no Xcode, xcrun, or Apple SDK; macOS build, AppKit UI, packaged player/manifest, GPU, and device acceptance were not run.",
-    "Windows GUI/toolchain, packaged player/manifest, GPU, and physical-device acceptance were not run. The portable production CPU validator ran on Linux only.",
+    "This Cloud machine is Linux and has no Xcode, xcrun, or Apple SDK; macOS AppKit UI, packaged-player acceptance, GPU, and device acceptance were not run locally.",
+    "Run #45 performed the macOS-hosted package attempt but failed in Windows x64/ARM64 cross-compilation on ListBox_* declarations in two files unchanged from the PR base. Mac native CPU acceptance and downstream Linux/Windows host jobs were skipped.",
+    "Windows GUI/toolchain host acceptance, packaged-player/manifest acceptance, GPU, and physical-device acceptance were not run.",
     "A broader Go selection could not complete two Windows prefab export tests because the checkout lacks the Windows engine-version resource; the remaining selected tests passed.",
-    "The checks above are local Linux evidence, not GitHub status checks."
+    "The local checks above are Linux evidence, not GitHub status checks."
   ],
   "pull_request": {
     "number": 41,
     "url": "https://github.com/zxcv859500/vibereal/pull/41",
     "implementation_commit": "3732d341d887db54290a4cb2b9607c40b2b8c57b",
-    "state": "OPEN"
+    "state": "OPEN",
+    "latest_pushed_head": "b08561f1a641ce8bc9fb3b1d4ecc2a36d60363c5"
   },
   "review": {
-    "state": "REVIEW_FIX_PENDING",
+    "state": "ROUND4_REVIEW_PENDING",
     "round_1_reviewed_head": "0ed483e8c09886f06438ee8f0019b4438e04e381",
     "round_1_findings": [
       {
@@ -168,9 +194,7 @@
       }
     ],
     "re_review_head": null,
-    "results_are_recorded_in_pr_conversation_comments": true,
-    "round_1_comments_posted": false,
-    "note": "Review results will be posted as separate top-level PR Conversation comments after re-review; they are not part of the PR body.",
+    "results_are_recorded_in_pr_conversation_comments": false,
     "round_2_reviewed_head": "5538e4de927daa951c60d300f2ba864197286470",
     "round_2_results": {
       "code_review": "No actionable findings. P1 checkpoint fix, fresh-VM regression and full PR code diff verified.",
@@ -186,6 +210,18 @@
           "resolution": "Updated the verification summary and PR body to record run #45 and its in-progress state at head 5538e4de."
         }
       ]
+    },
+    "round_3_reviewed_head": "b08561f1a641ce8bc9fb3b1d4ecc2a36d60363c5",
+    "round_3_results": {
+      "code_review": "No actionable findings; product code unchanged since the clean review at 5538e4d.",
+      "documentation_review": "No findings at the time of review; run #45 was still in_progress then, but it subsequently reached failure and the recorded status became stale."
+    },
+    "round_4_reviewed_head": null,
+    "round_4_finding": {
+      "severity": "P2",
+      "area": "verification evidence",
+      "finding": "summary.json still showed run #45 as in_progress after GitHub marked it completed with failure.",
+      "resolution": "Updated the summary and both progress documents with the terminal failure; PR body now identifies the prior-head run and skips. Downloaded artifact 16035244454, verified SHA-256 f717fb9ef6280334a4c26f58b7b3f3d171dee7dddb2c1961ec32775dc9c5b754, and preserved it in the verification directory."
     }
   }
 }
