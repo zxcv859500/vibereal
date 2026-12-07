@@ -800,6 +800,30 @@ func (d *desktop) handle(op desktopInput) error {
 			d.post(taskResult{kind: "notice", message: msg})
 		}()
 		return nil
+	case "probeSettings":
+		go func() {
+			s, key, err := d.app.settings.forRequest()
+			message := ""
+			if err != nil {
+				message = err.Error()
+			} else if s.Provider == "local" {
+				message = "로컬 명령은 생성·구조화 출력 시험이 필요하지 않습니다."
+			} else {
+				ctx, cancel := context.WithTimeout(d.ctx, 20*time.Second)
+				usage, probeErr := d.app.ai.probeStructuredOutput(ctx, s, key)
+				cancel()
+				if probeErr != nil {
+					message = probeErr.Error()
+					if summary := aiUsageSummaryText(usage); summary != "" {
+						message += "\n" + summary
+					}
+				} else {
+					message = structuredOutputProbeMessage(usage)
+				}
+			}
+			d.post(taskResult{kind: "notice", message: message})
+		}()
+		return nil
 	}
 	if len(d.scene) == 0 {
 		return errors.New("장면을 먼저 열어 주세요.")

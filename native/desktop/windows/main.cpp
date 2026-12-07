@@ -91,6 +91,7 @@ enum ID {
     FormSave = 250,
     FormCancel,
     FormTest,
+    FormProbe,
     ProviderChoice,
     ExportMac = 265,
     ExportWin64,
@@ -915,6 +916,7 @@ void providerChanged(bool defaults) {
     EnableWindow(field("agentMode"), !local);
     EnableWindow(field("apiKey"), cloud);
     EnableWindow(field("clearKey"), cloud);
+    EnableWindow(GetDlgItem(form, FormProbe), !local);
     if (!defaults)
         return;
     auto saved = state.value("settings", Json::object());
@@ -1064,6 +1066,9 @@ LRESULT CALLBACK formProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case FormTest:
             saveForm(true);
+            return 0;
+        case FormProbe:
+            tx("probeSettings");
             return 0;
         case FormCancel:
             closeForm();
@@ -1230,19 +1235,25 @@ void showForm(Form which) {
     }
     int y = 18 + static_cast<int>(fields.size()) * 42;
     auto feedback = widget(form, L"STATIC", L"", SS_NOPREFIX, 900);
-    const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 58 : 40;
+    const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 120 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
     if (which == Form::Settings)
-        SetWindowTextW(feedback, L"전체 프로젝트는 모든 레벨의 규칙·오브젝트·에셋 연결을 추가로 보냅니다(추가 문맥 512 KiB 한도).\n모델 정점·면과 이미지 원본은 제외하며 변경안은 현재 레벨에만 적용됩니다.");
+        SetWindowTextW(feedback, L"전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");
-    if (which == Form::Settings)
+    int actionY = y + feedbackHeight + 5;
+    if (which == Form::Settings) {
         place(button(form, L"저장된 설정 연결 확인", FormTest), 16, y + feedbackHeight + 5, 154, 31);
+        HWND probe = button(form, L"구조화 출력 시험 · 토큰 사용", FormProbe);
+        place(probe, 178, y + feedbackHeight + 5, 248, 31);
+        EnableWindow(probe, value("provider") != "local");
+        actionY += 36;
+    }
     if (which == Form::Transform)
         SetWindowTextW(feedback, L"위치·회전은 부모 기준이며 축 배율은 기존 배율에 곱합니다. 부모를 바꾸면 월드 배치가 바뀔 수 있습니다.\n회전·축별 크기·부모가 있는 장면은 형식 4로 저장하며 강체 물리로 실행합니다. 설정한 중력이 없으면 9.81을 사용합니다.");
-    place(button(form, L"취소", FormCancel), 242, y + feedbackHeight + 5, 85, 31);
-    place(button(form, L"적용", FormSave), 336, y + feedbackHeight + 5, 90, 31);
+    place(button(form, L"취소", FormCancel), 242, actionY, 85, 31);
+    place(button(form, L"적용", FormSave), 336, actionY, 90, 31);
     SetWindowPos(form, nullptr, 0, 0, px(462), px(y + feedbackHeight + 88), SWP_NOMOVE | SWP_NOZORDER);
     releaseKeys(true);
     EnableWindow(mainWindow, FALSE);

@@ -1325,7 +1325,7 @@ static NSString *choiceTitle(NSString *key) {
     NSAlert *alert = [NSAlert new];
     alert.messageText = @"스튜디오 설정";
     alert.informativeText =
-        @"OpenAI 키는 macOS 키체인에 저장됩니다. 키 입력란을 비워 두면 저장된 키를 사용합니다. 전체 프로젝트 범위는 모든 레벨의 규칙·오브젝트·에셋 연결과 프리팹 구성을 전송합니다. 모델 정점·면과 PNG 원본은 제외하며, 변경안은 현재 레벨에만 적용됩니다.";
+        @"OpenAI 키는 macOS 키체인에 저장됩니다. 키 입력란을 비워 두면 저장된 키를 사용합니다. 전체 프로젝트 범위는 선택한 경우에만 전송하며 모델 정점·면과 PNG 원본은 제외합니다. 장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.";
     NSPopUpButton *provider = [self popup:@[ @"로컬 명령", @"OpenAI", @"Ollama" ]
                                      keys:@[ @"local", @"openai", @"ollama" ]
                                     value:VRString(_settings[@"provider"])];
@@ -1352,6 +1352,11 @@ static NSString *choiceTitle(NSString *key) {
     if (!gpu.enabled) alert.informativeText = [alert.informativeText stringByAppendingString:
         @"\n그래픽 API는 플레이와 메시 준비를 마친 뒤 바꿀 수 있습니다."];
     NSButton *test = [self button:@"저장된 연결 확인" action:@selector(testSettings:)];
+    NSButton *probe = [self button:@"구조화 출력 시험 · 토큰 사용" action:@selector(probeSettings:)];
+    probe.toolTip = @"저장된 AI 설정으로 짧은 시험 요청 하나를 보냅니다. 프로젝트·장면·편집 상태는 보내지 않으며 제공자 요금이 발생할 수 있습니다. 설정을 바꿨다면 저장 후 다시 열어 시험하세요.";
+    NSStackView *connectionButtons = [NSStackView stackViewWithViews:@[ test, probe ]];
+    connectionButtons.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    connectionButtons.spacing = 8;
     _prefStatus = VRLabel(@"", 11, NSFontWeightRegular);
     _prefStatus.maximumNumberOfLines = 2;
     _prefStatus.lineBreakMode = NSLineBreakByWordWrapping;
@@ -1363,7 +1368,8 @@ static NSString *choiceTitle(NSString *key) {
         @"agentMode" : agentMode,
         @"secret" : secret,
         @"clear" : clear,
-        @"gpu" : gpu
+        @"gpu" : gpu,
+        @"probe" : probe
     };
     provider.target = self;
     provider.action = @selector(providerChanged:);
@@ -1375,7 +1381,7 @@ static NSString *choiceTitle(NSString *key) {
         @[ VRLabel(@"AI 전송 범위", 12, NSFontWeightMedium), contextScope ],
         @[ VRLabel(@"AI 실행 방식", 12, NSFontWeightMedium), agentMode ],
         @[ VRLabel(@"API 키", 12, NSFontWeightMedium), secret ], @[ [NSGridCell emptyContentView], clear ],
-        @[ VRLabel(@"그래픽 API", 12, NSFontWeightMedium), gpu ], @[ [NSGridCell emptyContentView], test ],
+        @[ VRLabel(@"그래픽 API", 12, NSFontWeightMedium), gpu ], @[ [NSGridCell emptyContentView], connectionButtons ],
         @[ [NSGridCell emptyContentView], _prefStatus ]
     ]];
     grid.rowSpacing = 8;
@@ -1412,11 +1418,13 @@ static NSString *choiceTitle(NSString *key) {
     NSPopUpButton *contextScope = _prefControls[@"contextScope"];
     NSPopUpButton *agentMode = _prefControls[@"agentMode"];
     NSButton *clear = _prefControls[@"clear"];
+    NSButton *probe = _prefControls[@"probe"];
     model.enabled = !local;
     endpoint.enabled = [provider isEqual:@"ollama"];
     contextScope.enabled = !local;
     agentMode.enabled = !local;
     secret.enabled = clear.enabled = cloud;
+    probe.enabled = !local;
     if (sender) {
         BOOL same = [provider isEqual:_settings[@"provider"]];
         model.stringValue = same    ? VRString(_settings[@"model"])
@@ -1474,6 +1482,10 @@ static NSString *choiceTitle(NSString *key) {
 - (void)testSettings:(id)sender {
     [self send:@"testSettings"];
     [self status:@"저장된 연결을 확인하고 있습니다."];
+}
+- (void)probeSettings:(id)sender {
+    [self send:@"probeSettings"];
+    [self status:@"짧은 구조화 출력 시험을 보냅니다. 프로젝트 내용은 포함되지 않습니다."];
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
     return YES;

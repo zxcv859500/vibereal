@@ -457,6 +457,94 @@ func (a *remoteAI) test(ctx context.Context, s Settings, key string) error {
 	}
 	return nil
 }
+
+func structuredOutputProbeSchema() schema {
+	return schema{
+		"type":                 "object",
+		"properties":           schema{"ok": schema{"type": "boolean"}},
+		"required":             []string{"ok"},
+		"additionalProperties": false,
+	}
+}
+
+func validateStructuredOutputProbe(raw string) error {
+	decoder := json.NewDecoder(strings.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	var result struct {
+		OK *bool `json:"ok"`
+	}
+	if err := decoder.Decode(&result); err != nil || result.OK == nil || !*result.OK {
+		return errors.New("모델 응답이 시험용 구조화 출력 형식과 일치하지 않습니다.")
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		return errors.New("모델 응답에 시험 JSON 외의 내용이 있습니다.")
+	}
+	return nil
+}
+
+// probeStructuredOutput sends fixed synthetic text and a tiny strict schema.
+// It never receives or serializes a project, scene, prompt, or editor state.
+func (a *remoteAI) probeStructuredOutput(ctx context.Context, s Settings, key string) (*aiUsageSummary, error) {
+	ctx, usage := withAIUsage(ctx, s)
+	format := structuredOutputProbeSchema()
+	var result string
+	switch s.Provider {
+	case "openai":
+		input := map[string]any{
+			"model": s.Model, "instructions": "Return only the JSON object required by the output schema.",
+			"input": "Return {\"ok\":true}.", "store": false, "max_output_tokens": 32,
+			"text": schema{"format": schema{"type": "json_schema", "strict": true, "name": "capability_probe", "schema": format}},
+		}
+		var response struct {
+			Output []struct {
+				Content []struct {
+					Type string `json:"type"`
+					Text string `json:"text"`
+				}
+			} `json:"output"`
+		}
+		if err := a.call(ctx, "POST", s.Endpoint+"/responses", key, input, &response); err != nil {
+			return nil, err
+		}
+		for _, item := range response.Output {
+			for _, content := range item.Content {
+				if content.Type == "output_text" {
+					result += content.Text
+				}
+			}
+		}
+	case "ollama":
+		input := map[string]any{
+			"model":    s.Model,
+			"messages": []Turn{{Role: "system", Content: "Return only the JSON object required by the output schema."}, {Role: "user", Content: "Return {\"ok\":true}."}},
+			"format":   format, "stream": false,
+			"options": map[string]any{"temperature": 0, "num_ctx": 1024, "num_predict": 16},
+		}
+		var response struct {
+			Message Turn `json:"message"`
+		}
+		if err := a.call(ctx, "POST", s.Endpoint+"/api/chat", "", input, &response); err != nil {
+			return nil, err
+		}
+		result = response.Message.Content
+	default:
+		return nil, errors.New("구조화 출력 시험은 OpenAI 또는 Ollama 연결에서 사용할 수 있습니다.")
+	}
+	if err := validateStructuredOutputProbe(result); err != nil {
+		return usage.snapshot(), err
+	}
+	return usage.snapshot(), nil
+}
+
+func structuredOutputProbeMessage(usage *aiUsageSummary) string {
+	message := "생성·구조화 출력 응답을 확인했습니다. 프로젝트 내용은 보내지 않았습니다. 제공자 요금이 발생할 수 있습니다."
+	if summary := aiUsageSummaryText(usage); summary != "" {
+		message += "\n" + summary
+	}
+	return message
+}
+
 func (a *remoteAI) plan(ctx context.Context, s Settings, key string, r PlanRequest) (Plan, error) {
 	ctx, usage := withAIUsage(ctx, s)
 	var plan Plan

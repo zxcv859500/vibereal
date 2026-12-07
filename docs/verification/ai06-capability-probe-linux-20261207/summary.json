@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-07",
+  "work_item": "AI-06 explicit structured-output capability probe",
+  "source_root": ".",
+  "base_commit": "f47a5fd459a2a528acfa617bb2ab583a65887d49",
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64"
+  },
+  "provider_probe_contract": {
+    "prompt": "fixed synthetic request: Return {\"ok\":true}.",
+    "schema": "strict JSON object with exactly one true boolean property: ok",
+    "openai_max_output_tokens": 32,
+    "ollama_num_predict": 16,
+    "request_timeout_seconds": 20,
+    "project_scene_editor_data_sent": false,
+    "token_bearing_probe_requires_explicit_action": true,
+    "metadata_connection_test_remains_token_free": true,
+    "provider_reported_usage_shown_when_available": true,
+    "billing_cost": "not reported by generation responses; displayed as unreported",
+    "local_provider": "probe hidden/disabled in UI and skipped by API/desktop handler",
+    "uses_saved_settings": true
+  },
+  "verification": {
+    "go_targeted": {
+      "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'Test(OpenAIStructuredOutputProbeIsSyntheticAndBounded|OllamaStructuredOutputProbeIsSyntheticAndBounded|StructuredOutputProbeRejectsMalformedProviderResult|CapabilityProbeRouteReportsSuccessfulGenerationAndUsage|CapabilityProbeRouteSkipsLocalProvider)' -count=1",
+      "result": "PASS, 5 targeted tests",
+      "log": "go-targeted.log"
+    },
+    "go_race_targeted": {
+      "command": "env TMPDIR=/dev/shm go test -race ./internal/studio -run 'Test(OpenAIStructuredOutputProbeIsSyntheticAndBounded|OllamaStructuredOutputProbeIsSyntheticAndBounded|StructuredOutputProbeRejectsMalformedProviderResult|CapabilityProbeRouteReportsSuccessfulGenerationAndUsage|CapabilityProbeRouteSkipsLocalProvider)' -count=1",
+      "result": "PASS, 5 targeted tests",
+      "log": "go-race-targeted.log"
+    },
+    "go_vet": {
+      "command": "env TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    "gofmt": {
+      "command": "gofmt -d internal/studio/ai.go internal/studio/server.go internal/studio/desktop.go internal/studio/ai_capability_probe_test.go",
+      "result": "PASS, no output",
+      "log": "gofmt-check.log"
+    },
+    "native_source_wiring": {
+      "command": "python3 tests/ai_capability_probe_native.py",
+      "result": "PASS, 11 source-contract checks",
+      "log": "native-source-checks.log"
+    },
+    "web_javascript_syntax": {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "node-syntax.log"
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    },
+    "html_parse_and_unique_ids": {
+      "command": "Python html.parser over web/index.html; check unique IDs and capability probe controls",
+      "result": "PASS, 109 unique IDs",
+      "log": "html-parse.log"
+    }
+  },
+  "not_verified": [
+    "Real OpenAI or Ollama endpoints, credentials, provider billing, and live token reports; tests use httptest fixtures.",
+    "macOS AppKit build or device/UI acceptance; xcodebuild is unavailable in this Linux environment.",
+    "Windows Win32 build or device/UI acceptance; MinGW cross compiler is unavailable in this Linux environment.",
+    "GitHub Actions status; this quota-free verification is local and was not posted as a GitHub check."
+  ],
+  "source_sha256": {
+    "internal/studio/ai.go": "6f20857ee0043d81a9428b29a41cb1115fe21badd3197df3447e6743228d588c",
+    "internal/studio/desktop.go": "b98af9ce6e01efc98e9d009fc0d57b1f2b27352a0250c0d258cd8317939c38cc",
+    "internal/studio/server.go": "2e73fa82850be81e981ed59ecac9bc73388d74c2add3f3ed7ac88c6b68fd854c",
+    "internal/studio/ai_capability_probe_test.go": "e1ee7e88b3c6984d7906700780ee97a07835a59ecb7cd878fe556029f0644c0e",
+    "native/desktop/macos/Studio.m": "73e116a5722c1c19bf8c214822e67fa276edd4eca1177fc3a154b63c905cd50c",
+    "native/desktop/windows/main.cpp": "1438b61be952a1919a915ade275d0f639330c432b1eb7e7f532d2deefc007a6f",
+    "web/editor.css": "48c755ed53ac05e31c5d4a6de2937c29c4bae3da9c8e6bedb10e629e85d6b54a",
+    "web/editor.js": "1bc42c9b10124884b1658b40611269e6fe7ce38bf3e230dd4188e927aae940de",
+    "web/index.html": "449da5507a7521a8c380f870059b6f90f84378dd0789b3a0f4f6aab26793ecbc",
+    "tests/ai_capability_probe_native.py": "39007209a24deae00d97c2cb3b77bd922cdf37f5b7cfa5ef3839a72c88c9be88"
+  },
+  "source_tree": {
+    "canonical_source_root": ".",
+    "tracked_files_under_build/workspaces/game-ui": 0,
+    "basis": "git ls-files build/workspaces/game-ui on the f47a5fd base"
+  }
+}
