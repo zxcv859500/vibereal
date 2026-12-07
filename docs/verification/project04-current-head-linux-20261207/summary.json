@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-07",
+  "milestone": "PROJECT-04 current-root Linux closeout revalidation; Mac/Windows acceptance pending",
+  "repository": "zxcv859500/vibereal",
+  "currentCheckout": {
+    "head": "392d6ce97331df8a99e329239704af1f2cf4e1af",
+    "canonicalProductRoot": ".",
+    "legacyNestedPath": "build/workspaces/game-ui",
+    "legacyNestedTrackedProductFileCount": 0,
+    "productSourceFileCount": 789,
+    "productSourceTreeSha256": "9cd165eb08f1369bbf1e8e63699943e15e1f0c6f51e447eb68b7072ba688e4ed",
+    "trackedWorkingTreeClean": true,
+    "productTreeRecipe": "ci/docker/run_suite.py SOURCE_FILES/SOURCE_DIRS; sorted relative path, byte length, and per-file SHA-256"
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "localMacFilesOrSDKUsed": false,
+    "xcrunAvailable": false,
+    "xcodeAvailable": false,
+    "llvmMinGWAvailable": false
+  },
+  "currentRootRelevantProject04Sources": {
+    "internal/savegame/codec.go": {
+      "sha256": "32e477a3564baf4a4cb1d09d6ff73a548afb991307f771122875fd1fde529959",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "32e477a3564baf4a4cb1d09d6ff73a548afb991307f771122875fd1fde529959",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "32e477a3564baf4a4cb1d09d6ff73a548afb991307f771122875fd1fde529959"
+    },
+    "internal/savegame/store.go": {
+      "sha256": "16ad88e4ff713267fd3b9c681e5de8d1fc2b0ba075c9fe0b2fac0c07f6f24ed8",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "16ad88e4ff713267fd3b9c681e5de8d1fc2b0ba075c9fe0b2fac0c07f6f24ed8",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "16ad88e4ff713267fd3b9c681e5de8d1fc2b0ba075c9fe0b2fac0c07f6f24ed8"
+    },
+    "internal/savegame/store_test.go": {
+      "sha256": "758eb32cc22d55dcb45867f166bec4225be039bdf6b21d95949d569b9be267ce",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "758eb32cc22d55dcb45867f166bec4225be039bdf6b21d95949d569b9be267ce",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "758eb32cc22d55dcb45867f166bec4225be039bdf6b21d95949d569b9be267ce"
+    },
+    "internal/studio/desktop_savegame.go": {
+      "sha256": "53ec787e549993332bd7217fb425765d251b7d42f3bcd361289363cec87e3983",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "53ec787e549993332bd7217fb425765d251b7d42f3bcd361289363cec87e3983",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "53ec787e549993332bd7217fb425765d251b7d42f3bcd361289363cec87e3983"
+    },
+    "internal/studio/desktop_savegame_pipe_test.go": {
+      "sha256": "1e714241242e4a944df6e3b7a40b3e107db09ba96b6ce35f009969920dc30212",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "1e714241242e4a944df6e3b7a40b3e107db09ba96b6ce35f009969920dc30212",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "1e714241242e4a944df6e3b7a40b3e107db09ba96b6ce35f009969920dc30212"
+    },
+    "internal/studio/desktop_savegame_test.go": {
+      "sha256": "d6bb8bfeec2837c77024ba236b75d04b31fb39e8123a844b4cf3892a647cba75",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "d6bb8bfeec2837c77024ba236b75d04b31fb39e8123a844b4cf3892a647cba75",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "d6bb8bfeec2837c77024ba236b75d04b31fb39e8123a844b4cf3892a647cba75"
+    },
+    "internal/studio/savegame_basis_inputs.go": {
+      "sha256": "385b016e3c696c0badcf6ae10c21ee9bf443ee637f6f63542b3a8cc197d55fa1",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "385b016e3c696c0badcf6ae10c21ee9bf443ee637f6f63542b3a8cc197d55fa1",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "385b016e3c696c0badcf6ae10c21ee9bf443ee637f6f63542b3a8cc197d55fa1"
+    },
+    "internal/studio/savegame_basis_inputs_test.go": {
+      "sha256": "6ea9f8a021aff95d541abdc996c292f5323955d0701d79f9866963d3689f1df5",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "6ea9f8a021aff95d541abdc996c292f5323955d0701d79f9866963d3689f1df5",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "6ea9f8a021aff95d541abdc996c292f5323955d0701d79f9866963d3689f1df5"
+    },
+    "internal/studio/savegame_content.go": {
+      "sha256": "579f340a3fe04eb63e1fd770edf6117fc3f019748726c46450de59d1623401b0",
+      "matchesPreviousProject04Evidence": false,
+      "previousSha256": "6f40c41f42d385c2d9d2cc4541f0cd652c1c5485bdd4c5f75ba5105803266b32",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "579f340a3fe04eb63e1fd770edf6117fc3f019748726c46450de59d1623401b0"
+    },
+    "internal/studio/savegame_content_test.go": {
+      "sha256": "b9a8d597906f8fa022c86bfc6f9d153ae4771266d4747a16e9d5d9b06d0d1126",
+      "matchesPreviousProject04Evidence": false,
+      "previousSha256": "0fa7244b6c7441a6a8ea7ded019a2416e3564e48afd02471136ad588bc0a6004",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "b9a8d597906f8fa022c86bfc6f9d153ae4771266d4747a16e9d5d9b06d0d1126"
+    },
+    "internal/studio/savegame_runtime.go": {
+      "sha256": "03f38becab5e343aca181a3b4b70411e511553d861552dfe84ca7d36df21aa9e",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "03f38becab5e343aca181a3b4b70411e511553d861552dfe84ca7d36df21aa9e",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "03f38becab5e343aca181a3b4b70411e511553d861552dfe84ca7d36df21aa9e"
+    },
+    "internal/studio/savegame_runtime_test.go": {
+      "sha256": "e39d33ce2fb4ae16000a1ed14c720c67f6f2cfe3b325ae181889256bc963e6cc",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "e39d33ce2fb4ae16000a1ed14c720c67f6f2cfe3b325ae181889256bc963e6cc",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "e39d33ce2fb4ae16000a1ed14c720c67f6f2cfe3b325ae181889256bc963e6cc"
+    },
+    "native/desktop/macos/GamePlayer.m": {
+      "sha256": "0204ad8e878f9adea299a799b1e34fdb4c7841964d1d3d7e07dc6f75a5d59f1e",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "0204ad8e878f9adea299a799b1e34fdb4c7841964d1d3d7e07dc6f75a5d59f1e",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "0204ad8e878f9adea299a799b1e34fdb4c7841964d1d3d7e07dc6f75a5d59f1e"
+    },
+    "web/player.tmpl": {
+      "sha256": "7fd9546055a054dab9f794351c28a10a0460bd04cd74ccfbdcb43cb292b184e0",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "7fd9546055a054dab9f794351c28a10a0460bd04cd74ccfbdcb43cb292b184e0",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "7fd9546055a054dab9f794351c28a10a0460bd04cd74ccfbdcb43cb292b184e0"
+    },
+    "web/runtime/checkpoint_identity.js": {
+      "sha256": "aade6e2aad9a542237dcce75f9379705f753b820c7ae63a6c8013fae0ae0f304",
+      "matchesPreviousProject04Evidence": true,
+      "previousSha256": "aade6e2aad9a542237dcce75f9379705f753b820c7ae63a6c8013fae0ae0f304",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "aade6e2aad9a542237dcce75f9379705f753b820c7ae63a6c8013fae0ae0f304"
+    }
+  },
+  "previousFullRegression": {
+    "evidence": "../local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json",
+    "sourceCommit": "44f5346ba4dabd244903b2cdff4ef937c30e6d9b",
+    "sourcePathAtRun": "build/workspaces/game-ui",
+    "sourceFileCount": 825,
+    "sourceTreeSha256": "c6615c553d09b1e112d947769bbc6bd3ef99ae1170ee75ae24b4a95b41462e84",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": 29,
+    "elapsedSeconds": 2169.714,
+    "goNormalSeconds": 168.98,
+    "goGameplayerSeconds": 163.81,
+    "goRaceSeconds": 1646.066,
+    "goVetSeconds": 2.79,
+    "nodeTests": 554,
+    "explicitlySkippedPlatformTests": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "scopeNote": "All 15 PROJECT-04 relevant source files listed above are byte-identical to this 29-command full-run source snapshot. The full run used the historical nested path before PR #16; that source was promoted to the repository root, and current focused tests were run from the root checkout."
+  },
+  "currentRootTargetedVerification": {
+    "sourceTreeSha256": "9cd165eb08f1369bbf1e8e63699943e15e1f0c6f51e447eb68b7072ba688e4ed",
+    "results": [
+      {
+        "command": "go test -count=1 -p=2 -timeout=30m ./internal/savegame ./internal/studio -run 'Savegame|ProjectSave|GameSaveProject'",
+        "status": "passed",
+        "studioElapsedSeconds": 38.182,
+        "scope": "Current-root savegame, project-save, migration, scope, restore, host-process restart, and compiled checkpoint tests; internal/savegame has no tests matching this name filter."
+      },
+      {
+        "command": "go test -tags=gameplayer -count=1 -p=2 -timeout=30m ./internal/studio -run 'Savegame|ProjectSave|GameSaveProject'",
+        "status": "passed",
+        "elapsedSeconds": 39.085
+      },
+      {
+        "command": "go test -count=1 -p=2 -timeout=30m ./internal/savegame",
+        "status": "passed",
+        "elapsedSeconds": 0.644
+      },
+      {
+        "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm/vibereal-gotmp go test -race -count=1 -p=2 -timeout=30m ./internal/savegame ./internal/studio -run 'Savegame|ProjectSave|GameSaveProject'",
+        "status": "passed",
+        "elapsedSeconds": 408.493
+      },
+      {
+        "command": "go vet ./internal/savegame ./internal/studio",
+        "status": "passed"
+      }
+    ],
+    "environmentRetry": {
+      "initialRaceAttempt": "Failed to create Go test TempDir because /tmp had no space left; no test assertion failed.",
+      "tmpFilesystemAtFailure": {
+        "overlaySize": "32G",
+        "overlayUsed": "30G",
+        "overlayAvailable": "244M",
+        "devShmAvailable": "3.1G"
+      },
+      "resolution": "Reran the same race command with TMPDIR and GOTMPDIR on /dev/shm; all selected tests passed."
+    }
+  },
+  "externalPreconditions": [
+    {
+      "item": "Mac Universal packaged player and template manifest v5",
+      "requires": "macOS with Xcode/xcrun to rebuild the current-source player and regenerate the manifest, then actual macOS GUI/GPU and packaged app exit/relaunch acceptance."
+    },
+    {
+      "item": "Windows x64 and ARM64 packaged players",
+      "requires": "LLVM-MinGW or native Windows build tools to rebuild both current-source players and regenerate manifest v5, followed by actual Windows GUI/GPU, file lock/ACL, and packaged app exit/relaunch acceptance."
+    },
+    {
+      "item": "HTML persistent save",
+      "requires": "a separate browser storage contract and implementation; it is outside the PROJECT-04 claim."
+    }
+  ],
+  "notClaimed": [
+    "Linux OS-process test is not packaged Studio/GamePlayer exit-relaunch GUI acceptance.",
+    "No macOS/Windows build, native GPU/resource swap, device filesystem locking/ACL, signing, notarization, or real-device run was performed.",
+    "The official export gate remains active until same-tree platform templates and manifest v5 are produced and accepted."
+  ],
+  "status": "All current-root Linux-runnable PROJECT-04 savegame tests touched by the recent source delta pass in normal, gameplayer, and race modes plus vet. A same-tree full repository run was not repeated; Mac/Windows package, GUI/GPU, file-system, and device acceptance still require those platforms.",
+  "rootPromotionEvidence": {
+    "commit": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
+    "promotedFileCountByteIdenticalToNestedSnapshot": 782,
+    "evidence": "../project-root-layout-20261207/summary.json",
+    "currentCheckoutNestedTrackedProductFileCount": 0
+  }
+}
