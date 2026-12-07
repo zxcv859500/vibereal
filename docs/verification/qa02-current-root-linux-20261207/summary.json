@@ -1,0 +1,54 @@
+{
+  "milestone": "QA-02 current canonical-root quota-free Linux suite",
+  "captured_at_utc": "2026-12-07T10:50:00Z",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "commit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
+    "path": ".",
+    "file_count": 794,
+    "tree_sha256": "35fd42014822354ccbd7139e9aa6d0503a1945ce966b5da585c08ad3e9874aed",
+    "source_copy": "Product paths copied from the repository root into tmpfs; docs and unrelated untracked files are excluded.",
+    "workspace_status_note": "source.json reports one unrelated pre-existing untracked file, PORTFOLIO.ko.md; it was not included by the runner product-path allowlist or modified."
+  },
+  "execution": {
+    "environment": "host-local Linux; isolated source copy in tmpfs",
+    "command": "VIBEREAL_LOCAL_CI_GOCACHE=/dev/shm/vibereal-go-cache VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ./ci/docker/run-local-linux.sh /dev/shm/vibereal-qa02-host-current-20261207-run2",
+    "docker_container_used": false,
+    "github_actions_quota_used": false,
+    "go_test_package_parallelism": 2,
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "elapsed_seconds": 1942.931,
+    "command_count": 29,
+    "passed_commands": 29,
+    "failed_commands": 0,
+    "go_normal_seconds": 143.022,
+    "go_gameplayer_seconds": 139.543,
+    "go_race_seconds": 1473.546,
+    "go_vet_seconds": 2.749,
+    "node_tests": "594 passed, 0 failed, 0 skipped",
+    "explicit_platform_fixture_skips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "commands": "commands.json",
+    "result": "result.json",
+    "source_manifest": "source-files.json",
+    "go_test_duration_profile": "go-test-duration-profile.json",
+    "logs_archive": "logs.tar.gz",
+    "logs_archive_bytes": 591212
+  },
+  "docker_attempt": "docker-attempts.json",
+  "pull_request_completion_trigger": {
+    "webhook_schema_discovery_tool_available": false,
+    "automation_trigger_parameter_available": false,
+    "persistent_github_status_publisher_or_codex_wakeup_available": false,
+    "result": "The enabled automation connector exposes scheduled condition watches but no callable webhook schema discovery or trigger argument. Local verification is not published as a GitHub status."
+  },
+  "limits": [
+    "Four Mac/Windows artifact-bound Go test functions were explicitly skipped because the checked-in package blobs do not match this source tree and no same-tree native QA package is available.",
+    "No macOS or Windows native build, GUI, GPU, signing, notarization, packaged-app restart, filesystem, or supported-device acceptance was performed.",
+    "A persistent GitHub status publisher and event-driven Codex wakeup need an external runner/service and credentials not available in this environment."
+  ]
+}
