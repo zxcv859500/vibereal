@@ -80,6 +80,16 @@
       "Evidence JSON parses with python -m json.tool"
     ]
   },
+  "review": {
+    "round1": {
+      "pullRequest": 29,
+      "head": "c26492526a168f35c7ab00b43f37277d2ce2030d",
+      "commentId": 7470390237,
+      "commentUrl": "https://github.com/zxcv859500/vibereal/pull/29#issuecomment-7470390237",
+      "finding": "P2: current PROJECT-04 status text and the dated WORLD-01 entry still described the now-corrected _body issue as an active blocker.",
+      "resolution": "Mark the run #39/#41 blocker as historical and state that Xcode compile, player/manifest rebuild, and device acceptance remain pending."
+    }
+  },
   "notClaimed": [
     "The modified Objective-C file has not yet been compiled with the macOS SDK; Xcode/xcrun is unavailable in this Linux environment.",
     "No Mac player or manifest v5 was rebuilt after this source correction.",
