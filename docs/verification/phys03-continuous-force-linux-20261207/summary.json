@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-07",
+  "task": "PHYS-03 behavior format 14 update event and central force",
+  "base_commit": "8d6a3b69d79c9718ac98226e80b743b5d3bd478f",
+  "source_commit": "a37d61c517a74e5579190415541d5ebc1564dd9b",
+  "branch": "codex/phys03-continuous-force",
+  "contract": {
+    "update": "Runs once per active rule context immediately before each 120 Hz fixed physics integration step.",
+    "applyForce": "Applies bounded world XYZ force in newtons (-100 to 100 per axis) at the center of an attached active dynamic body for one physics step; it wakes sleeping bodies and adds no torque.",
+    "continuous_force": "Use applyForce in an update rule with once disabled. Other event types apply force for the next physics step only.",
+    "compatibility": "Requires project format 13+, scene format 12+, and behavior format 14. Project shared functions reject applyForce. Static, kinematic, controller, detached, and non-dynamic targets are rejected.",
+    "integrations": [
+      "Ordinary rules and state-machine update transitions",
+      "Prefab behavior compile and runtime lowering",
+      "AI schema and instructions",
+      "macOS and Windows validation/editor catalog version promotion",
+      "Checkpoint event/frame validation and fresh-VM restore"
+    ]
+  },
+  "validation": [
+    {
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/runtime_behavior_format.test.cjs tests/behavior-checkpoint.test.cjs",
+      "result": "passed",
+      "count": "69/69",
+      "log": "node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestBehaviorApplyForceRequiresVersionFourteenAndUpdateEvent|TestBehaviorAIVersionFourteenIncludesUpdateAndApplyForce|TestPrefabBehaviorFourteenCompilesUpdateForce|TestBehaviorSetAngularVelocityRequiresVersionThirteenAndDynamicBody|TestBehaviorAIVersionThirteenIncludesSetAngularVelocity' -count=1",
+      "result": "passed",
+      "count": "5 targeted tests",
+      "log": "go-tests.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "python3 -B tests/native_state_machine_version.py",
+      "result": "passed; compiled and ran the Windows production CPU validator; checked macOS source wiring",
+      "log": "native-validation.log"
+    },
+    {
+      "command": "node --check web/physics.js; node --check web/runtime/behavior.js; node --check web/runtime/simulation.js; node --check web/scene/components.js; node --check web/scene/format.js",
+      "result": "passed",
+      "log": "js-syntax.log"
+    },
+    {
+      "command": "gofmt -d on modified Go files; git diff --check",
+      "result": "passed",
+      "logs": ["gofmt.log", "diff-check.log"]
+    }
+  ],
+  "limitations": [
+    "These are quota-free local Linux results, not GitHub status checks.",
+    "The full regression suite was not run.",
+    "No macOS/Xcode or Windows native GUI build was run; macOS validation was source wiring only and Windows validation was the production CPU validator.",
+    "GPU and physical-device acceptance were not run."
+  ],
+  "pull_request": null
+}
