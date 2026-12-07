@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-07",
+  "milestone": "AI-01 current-root project-context revalidation; native/provider acceptance pending",
+  "repository": "zxcv859500/vibereal",
+  "currentCheckout": {
+    "head": "290fca636f22bf45d1231577bdad31f3be813b16",
+    "canonicalProductRoot": ".",
+    "legacyNestedPath": "build/workspaces/game-ui",
+    "legacyNestedTrackedProductFileCount": 0,
+    "productSourceFileCount": 790,
+    "productSourceTreeSha256": "e7c64b9d6992343719084b39c451d2c66469e3804bd4e7119e6ee697a58b02cb",
+    "productTreeRecipe": "ci/docker/run_suite.py SOURCE_FILES/SOURCE_DIRS; sorted relative path, byte length, and per-file SHA-256"
+  },
+  "mergedPreviousUnit": {
+    "pullRequest": 30,
+    "mergeCommit": "290fca636f22bf45d1231577bdad31f3be813b16",
+    "scope": "CORE-06 current-root lifecycle targeted verification",
+    "reviewComment": "https://github.com/zxcv859500/vibereal/pull/30#issuecomment-7470587670"
+  },
+  "policy": {
+    "defaultScope": "current",
+    "defaultScopeDescription": "Preserves the active scene, shared project functions and usage, UI context, and cross-level action-selector summaries.",
+    "projectScope": "Explicit opt-in adds resolved scenes and rules for every level, project assets with per-level/object usage, prefab definitions/instances, and prefab rule order.",
+    "writeScope": "AI patches still target only the active editing level and the shared project-function library; other levels in full-project context are read-only.",
+    "maximumProjectContextBytes": 524288,
+    "overflow": "Reject the request with guidance to use current-level scope or reduce project size; context is never silently truncated.",
+    "excludedPayload": [
+      "Model mesh vertices and indices from scene objects, project assets, and prefab objects",
+      "PNG image bytes",
+      "Studio API keys and local graphics settings"
+    ],
+    "credentialHandling": "OpenAI authorization is sent in the HTTP authorization header; the fixture-key test verifies it is absent from the request body. No real credential was used."
+  },
+  "previousEvidence": {
+    "path": "verification/ai01-project-context-linux-20261206/summary.json",
+    "baseHead": "0fe39b831bec861ccd0871ab459dcc5ce38ce403",
+    "sourcePathAtRun": "build/workspaces/game-ui",
+    "sourceDifferences": {
+      "internal/studio/ai_project_context.go": "matches previous AI-01 evidence",
+      "internal/studio/ai_project_context_test.go": "matches previous AI-01 evidence",
+      "internal/studio/ai.go": "later changes are included in current focused tests",
+      "internal/studio/settings.go": "later changes are included in current focused tests",
+      "internal/studio/studio_test.go": "later changes are included in current focused tests",
+      "native/desktop/macos/Studio.m": "later source differs",
+      "native/desktop/windows/main.cpp": "later source differs",
+      "tests/ai_context_scope_native.py": "later source differs; current script runs 20 checks"
+    }
+  },
+  "currentSourceSha256": {
+    "internal/studio/ai_project_context.go": "51cb049990c4136c0d45a37af1af20dcaedaf8bb30ab17826681973537c86da8",
+    "internal/studio/ai_project_context_test.go": "ab360e0d96311b1214caf343adf2d9e277e026c1899ae7ee5b3cd4405121a972",
+    "internal/studio/ai.go": "2cbbd8afa1a2f6f2d7b3c01544f8d0e4bcf120e8ba083183539b4f165fd24a56",
+    "internal/studio/settings.go": "9bebc76a412ca636f41e884befe4e7c28fd4c50db30435b6349df1c3a7fbf414",
+    "internal/studio/studio_test.go": "8bfa9ade5b061fe9f8483a75c70d4e33f43538018847d7a244b4d60e7d418c7b",
+    "native/desktop/macos/Studio.m": "cfde91413dd20c4a233b5386d09c806bb087c29e9404eea9fd5b79c19880aa75",
+    "native/desktop/windows/main.cpp": "16a51b4a673e4b3f4be968059d0a29eba944fa29e19bc8b74f86a1554216ab73",
+    "tests/ai_context_scope_native.py": "21a5fb391d36abcad49ce4681decc4d34cb0d953c29867de050f85ebebaac718"
+  },
+  "verification": [
+    {
+      "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
+      "status": "passed",
+      "packageElapsedSeconds": 1.226,
+      "coverage": [
+        "Default/current versus explicit full-project context, including all levels and usage summaries",
+        "512 KiB cap rejects rather than truncates project context",
+        "Only active editing level and shared project-function library are writable",
+        "Mock HTTP request path and credential exclusion from body",
+        "Settings lifecycle, retry/context, first-spawn and project-function provider context"
+      ]
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
+      "status": "passed",
+      "packageElapsedSeconds": 9.018
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go vet ./internal/studio",
+      "status": "passed"
+    },
+    {
+      "command": "python3 tests/ai_context_scope_native.py",
+      "status": "passed",
+      "checks": 20,
+      "scope": "AI context, agent persistence, and macOS/Windows source wiring"
+    },
+    {
+      "command": "git diff --check",
+      "status": "passed"
+    }
+  ],
+  "limits": {
+    "realProviderCall": "Not run; the mock HTTP transport exercised the request path.",
+    "macOS": "AppKit build and Settings UI interaction require Xcode/xcrun and a Mac.",
+    "windows": "Win32 build and Settings UI interaction on x64/ARM64 require Windows toolchains/devices.",
+    "localResults": "Linux results are local evidence, not GitHub status checks."
+  },
+  "status": "AI-01 project-context scope and request boundaries pass current-root Linux Go/race/vet and native source-wiring checks. Real provider and Mac/Windows UI acceptance remain external prerequisites."
+}
