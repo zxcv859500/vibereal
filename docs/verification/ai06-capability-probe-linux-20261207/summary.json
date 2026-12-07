@@ -66,7 +66,7 @@
   "not_verified": [
     "Real OpenAI or Ollama endpoints, credentials, provider billing, and live token reports; tests use httptest fixtures.",
     "macOS AppKit device/UI acceptance and Windows Win32 device/UI acceptance are not covered by local Linux tests.",
-    "The automatic PR Actions run failed during package-release on its prior head and was not rerun; it is not treated as a successful platform acceptance result."
+    "The automatic PR Actions run failed compiling existing macOS helper source native/desktop/macos/BehaviorValidation.m:147 (compositeType undeclared); that file is unchanged by this PR, dependent platform jobs were skipped, and the run was not rerun."
   ],
   "source_sha256": {
     "internal/studio/ai.go": "19c47b35d1fb11740a20e43fe36d20d0462ae3171f275c7b30e9b48994b478e9",
@@ -91,7 +91,7 @@
     "head_sha": "fc8a498ec8a6e19a1112c941504e6f27aa940ee4",
     "conclusion": "failure",
     "failed_job": "Build current native package and verify Mac CPU paths",
-    "failed_step": "package-release inside .github/scripts/native_qa.py",
+    "failed_step": "helper-macos compilation while package_release.py invokes build_macos_desktop.py",
     "skipped_jobs": [
       "Native exports, signatures and actual Mac CPU acceptance",
       "Actual Windows x64 host and savegame checks",
@@ -99,8 +99,15 @@
     ],
     "artifact_id": 16028433299,
     "rerun": false,
-    "scope_note": "The run failed before its dependent Mac, Windows, and Linux acceptance jobs. Its outcome is separate from the local targeted verification; the step summary does not establish the package-release root cause.",
-    "url": "https://github.com/zxcv859500/vibereal/actions/runs/47746970377"
+    "scope_note": "Run #42 failed while compiling the existing helper source before dependent Mac, Windows, and Linux acceptance jobs. The failure is not caused by the AI probe changes. It is separate from local targeted verification and was not rerun.",
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/47746970377",
+    "failure": {
+      "file": "native/desktop/macos/BehaviorValidation.m",
+      "location": "147:12",
+      "diagnostic": "use of undeclared identifier/function compositeType",
+      "source_changed_in_pr": false,
+      "assessment": "existing source blocker unrelated to PR #33; file diff from base f47a5fd to failed head fc8a498 is empty"
+    }
   },
   "review_rounds": [
     {
@@ -112,6 +119,15 @@
       ],
       "separate_pr_conversation_comment_id": 7471527607,
       "status": "both findings fixed; re-review pending"
+    },
+    {
+      "head_sha": "f2ecccd15dfaacf2e1a62a46c3cca2a10d4e6923",
+      "reviewer": "independent subagent",
+      "findings": [
+        "P2: recorded Actions package-release root cause did not cite the retained artifact compile error."
+      ],
+      "separate_pr_conversation_comment_id": 7471703544,
+      "status": "evidence and progress note updated; re-review pending"
     }
   ]
 }
