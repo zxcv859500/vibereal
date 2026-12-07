@@ -1,0 +1,53 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "PHYS-03 controller carry from rotating kinematic support",
+  "status": "focused Linux verification passed; independent PR review pending",
+  "base_commit": "179c3bc792cf374b7da84a84283832a724aaa3b9",
+  "change": "Test-only integration coverage; no product source changed.",
+  "scenario": {
+    "support": "kinematic box platform, 6 x 0.2 x 6, centered under the controller",
+    "motion": "tweenRotate yaw from 0 to 90 degrees over 1 second",
+    "controller_start": [
+      2,
+      0.4,
+      0
+    ],
+    "measurement": "Compare controller z after 0.5 seconds with the same stationary-platform scenario; rotating support must carry it by at least 0.2 units tangentially."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "PASS 50/50; no skips; includes rotating-support tangential carry, 60-degree slope jump/no-jump comparison, and 60/61-degree support boundary.",
+      "duration_ms": 706
+    },
+    {
+      "command": "node --test --test-name-pattern=\"controller follows the contact-point velocity of a rotating kinematic platform\" tests/behavior.test.cjs",
+      "result": "PASS 1/1."
+    },
+    {
+      "command": "node --check tests/behavior.test.cjs && node --check tests/physics.test.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/phys03-rotating-platform-linux-20261207/node-targeted.log": "c78f6b9226b0d11304c007192c2a38cc4f22cacd8b7410fe3bf173e00a93b005"
+  },
+  "file_sha256": {
+    "tests/behavior.test.cjs": "196075c16b27ee17fa32a8062bcb4aaf35d70588e332b4e1e1a3477040e8887e",
+    "tests/physics.test.cjs": "15d641285568aa1832380af6c5a572cacb7de0b6d5512b0e9e1dd3aaf87354a2"
+  },
+  "scope_limits": [
+    "The integration scenario covers yaw rotation of one square kinematic platform and horizontal tangential carry only.",
+    "Jump inheritance from a rotating support, pitch/roll rotation, multiple rotating contacts, slopes, high-speed collision, and interpolation are not covered by this unit.",
+    "Full repository regression and macOS/Windows native build, GUI/GPU, and device acceptance were not run.",
+    "Local Linux results were not published as GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}
