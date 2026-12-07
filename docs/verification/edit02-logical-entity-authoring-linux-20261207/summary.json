@@ -44,12 +44,58 @@
     "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "github_status_check_published": false,
+  "local_results_published_as_github_status_check": false,
   "limitations": [
     "Local checks verify the authoring model and editor source wiring but do not exercise live browser pointer input or GPU rendering.",
     "Viewport selection of a renderless logical entity is not implemented by this unit.",
-    "macOS and Windows native builds, GUI/GPU, and device acceptance were not performed."
+    "The pull_request workflow attempted the package build: the macOS helper build completed, but the overall package-release command failed during Windows x64/ARM64 helper compilation. No immutable QA package was published, so the Mac CPU acceptance step, Linux full regression, and Windows host/savegame checks were skipped.",
+    "macOS and Windows GUI/GPU/device acceptance were not performed."
   ],
+  "automated_workflow_run": {
+    "workflow_name": "Cloud native QA",
+    "run_number": 49,
+    "run_id": 47854388018,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/47854388018",
+    "event": "pull_request",
+    "head_sha": "440ee4ca6bd03882b64bd69c80691b254d15d789",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "Build current native package and verify Mac CPU paths",
+        "conclusion": "failure",
+        "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+        "details": "package-release failed while build_windows_desktop.py compiled the Windows x64/ARM64 helpers. The macOS helper build had completed earlier in the package-release command.",
+        "skipped_steps": [
+          "Publish immutable QA package for dependent checks",
+          "Native exports, signatures and actual Mac CPU acceptance"
+        ]
+      },
+      {
+        "name": "Linux full regression against the same native package",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Actual Windows x64 host and savegame checks",
+        "conclusion": "skipped"
+      }
+    ],
+    "windows_helper_errors": [
+      "Clang in C++17 mode rejects std::string::starts_with in native/desktop/windows/behavior_editor.cpp at lines 99, 198, and 679.",
+      "native/desktop/windows/project_save_dialog.cpp has unresolved behaviorui::forms, text, and wide symbols.",
+      "ListBox_* functions are undeclared in native/desktop/windows/savegame_slots_dialog.cpp and project_generations_dialog.cpp."
+    ],
+    "artifact": {
+      "id": 16074498309,
+      "name": "native-macos-evidence-440ee4ca6bd03882b64bd69c80691b254d15d789",
+      "digest": "sha256:3da10e06505a8dee87a9b53dc9a1beb24275db1098f4f4a230b6252c92a42148",
+      "size_in_bytes": 94521,
+      "expired": false
+    }
+  },
   "review_rounds": [
     {
       "head_sha": "440ee4ca6bd03882b64bd69c80691b254d15d789",
