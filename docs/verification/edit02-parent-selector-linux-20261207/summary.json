@@ -53,5 +53,15 @@
     "macOS and Windows native editor builds, GUI, GPU, and device acceptance are not covered.",
     "Parent changes preserve local coordinates, so reparenting can change the child world pose.",
     "Hierarchy-row drag/reorder, component detail forms, reference picking/search, and invisible logical-entity authoring/viewport selection remain separate EDIT-02 work."
-  ]
+  ],
+  "pull_request": {
+    "number": 71,
+    "url": "https://github.com/zxcv859500/vibereal/pull/71",
+    "final_head_sha": "3c44774c793c9723248d3b715f57e79cc8102cec",
+    "review_comment_id": 7484091542,
+    "review_result": "No actionable findings",
+    "merged_at_utc": "2026-12-07T13:50:09Z",
+    "merge_commit_sha": "cd7525a6bf61a376e9a3a88ef4e72bf784cb8090",
+    "pull_request_workflow_runs": []
+  }
 }
