@@ -17,6 +17,18 @@
     "scope": "CORE-06 current-root lifecycle targeted verification",
     "reviewComment": "https://github.com/zxcv859500/vibereal/pull/30#issuecomment-7470587670"
   },
+  "currentPullRequest": {
+    "number": 31,
+    "headSha": "b296916d231d552bd495de1b27032e12614c5c95",
+    "mergeCommit": "b6277991ce2b7760b1b554db9de9f30a7544a382",
+    "reviewRounds": [
+      "https://github.com/zxcv859500/vibereal/pull/31#issuecomment-7470729888",
+      "https://github.com/zxcv859500/vibereal/pull/31#issuecomment-7470828975",
+      "https://github.com/zxcv859500/vibereal/pull/31#issuecomment-7470861394"
+    ],
+    "exactHeadActionsRuns": [],
+    "exactHeadCombinedStatuses": []
+  },
   "policy": {
     "defaultScope": "current",
     "defaultScopeDescription": "Preserves the active scene, shared project functions and usage, UI context, and cross-level action-selector summaries.",
