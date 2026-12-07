@@ -10,10 +10,13 @@ Requires Go 1.26 or newer. Node.js 20 or newer is needed to run the JavaScript t
 
 ```sh
 go run .
+go test ./...
+node --test tests/*.test.cjs
 ```
 
 ## Docs
 
 - [User manual](web/manual.html)
 - [Design overview](docs/DESIGN.ko.md)
+- [Dependencies and platform requirements](docs/DEPENDENCIES.ko.md)
 - [Remaining work](docs/REMAINING-WORK.ko.md)
