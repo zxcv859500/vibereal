@@ -155,7 +155,7 @@ test('browser editor loads the hierarchy helper before wiring nested scene lists
   assert.match(editor, /window\.VibeHierarchy\.build\(scene\.objects, query, types\)/);
   assert.match(editor, /window\.VibeHierarchy\.parentChoices\(scene\.objects, item\.id, types\)/);
   assert.match(editor, /searchable:true, listId:"parent-options"/);
-  assert.match(editor, /option\.value = id;\s*option\.label = label;/);
+  assert.match(editor, /option\.value = label;/);
   assert.match(editor, /window\.VibeHierarchy\.choiceKey\(config\.choices, input\.value\)/);
   assert.match(editor, /config\.onChoice\(updated\)/);
   assert.match(editor, /window\.VibeHierarchy\.isLogicalEntity\(object\)/);
