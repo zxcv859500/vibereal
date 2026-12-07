@@ -165,7 +165,7 @@
     "historicalOnly": true,
     "sourceFindingFixedBy": {
       "pullRequest": 29,
-      "mergeCommit": "425c66b577502bf75d6576fc926919e529e4deca",
+      "mergeCommit": "50ae704bda5fbb80a1605b96e388de8007b41eda",
       "reviewComment": "https://github.com/zxcv859500/vibereal/pull/29#issuecomment-7470464801",
       "fix": "Replaced private _body accesses with VRBehaviorWindow.body; source-level regression guard was added."
     }
@@ -252,6 +252,11 @@
       "date": "2026-12-07",
       "reason": "The earlier focused WORLD-01 record predates the current-root full run and incorrectly described the historical PR #28 _body failure as an active Mac blocker.",
       "correction": "Added the later canonical-root full-run identity and results; recorded PR #29 as fixing _body and kept only actual Mac/Windows toolchain and device acceptance as external prerequisites."
+    },
+    {
+      "date": "2026-12-07",
+      "reason": "The initial closeout draft cited PR #28 merge commit 425c66b for the PR #29 _body fix.",
+      "correction": "Verified PR #29 is merged with merge commit 50ae704bda5fbb80a1605b96e388de8007b41eda; PR #28 has the separate 425c66b docs commit."
     }
   ]
 }
