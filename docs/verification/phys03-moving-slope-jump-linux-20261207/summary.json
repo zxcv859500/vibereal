@@ -1,7 +1,7 @@
 {
   "date_utc": "2026-12-07",
   "milestone": "PHYS-03 controller support and jump on a vertically moving slope",
-  "status": "focused Linux verification passed; independent PR review and merge pending",
+  "status": "merged; focused Linux verification passed; other slopes/colliders and native-platform acceptance remain separate",
   "base_commit": "320be7a98a4815c19df74c3cbc9ba32c1a13d5df",
   "runtime": "Linux x86_64; Node.js v24.22.3",
   "change": "Test-only integration coverage; no product source changed.",
@@ -49,5 +49,19 @@
   "github_actions": {
     "run": "none; commits use [skip ci]",
     "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "review": {
+    "reviewed_head_sha": "a1bae7744a9a07291fe12b3841d32257f6de7c74",
+    "comment_url": "https://github.com/zxcv859500/vibereal/pull/109#issuecomment-7496862133",
+    "result": "no actionable findings"
+  },
+  "pull_request": {
+    "number": 109,
+    "url": "https://github.com/zxcv859500/vibereal/pull/109",
+    "head_sha": "a1bae7744a9a07291fe12b3841d32257f6de7c74",
+    "base_branch": "main",
+    "base_sha": "320be7a98a4815c19df74c3cbc9ba32c1a13d5df",
+    "merge_commit_sha": "7356e0f6cdc1628daae706a795e85056a8039a50",
+    "merged_at_utc": "2026-12-07T21:35:41Z"
   }
 }
