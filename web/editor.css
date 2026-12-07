@@ -91,6 +91,8 @@ h2 i { color: #515c47; }
 .object-row i[data-icon="gate"], .object-row i[data-icon="lamp"] { color: #a78646; }
 .object-row i[data-icon="hazard"] { color: #b97558; }
 .object-row i[data-icon="player"] { color: #537b83; }
+.object-row i[data-icon="logical"] { color: #7c748d; }
+.logical-entity-badge { margin-left: auto; color: #746c82; font-size: 9px; font-weight: 600; }
 .scene-children { margin-left: 13px; padding-left: 2px; border-left: 1px solid #d9ddcf; }
 .object-row[draggable="true"] { cursor: grab; }
 .object-row.dragging { opacity: .45; cursor: grabbing; }

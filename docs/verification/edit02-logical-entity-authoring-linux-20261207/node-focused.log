@@ -1,0 +1,34 @@
+✔ scene hierarchy nests children and grandchildren while preserving scene order (2.00302ms)
+✔ renderless general entities are identified as logical entities (0.26818ms)
+✔ search keeps matching objects and their full ancestor path, but drops unrelated branches (1.709622ms)
+✔ missing parents are shown at the scene root and malformed cycles do not hide nodes (0.265547ms)
+✔ parent selector offers scene root, excludes self and descendants, and disambiguates duplicate names (0.330102ms)
+✔ drag reparenting allows ancestors or scene root but rejects self and every descendant (0.379917ms)
+✔ sibling reordering changes only scene array order and keeps hierarchy ownership and object data (0.622039ms)
+✔ keyboard sibling moves resolve only the adjacent direct sibling in scene order (0.304996ms)
+✔ browser editor loads the hierarchy helper before wiring nested scene lists (1.744835ms)
+✔ renderless general entities keep an empty, valid component object (2.238872ms)
+✔ compiled version7 is explicit while all public versions and the 58-property catalogue remain unchanged (2.636336ms)
+✔ collider groups and masks normalize signed 32-bit integer bitsets (0.414108ms)
+✔ capsule collider and trigger shapes use validated Y-axis dimensions (0.349892ms)
+✔ static mesh colliders require a source model and cannot be triggers or moving bodies (0.418364ms)
+✔ nullable actor variables, locals, arguments, returns and eq/ne normalize as owned copies (3.078046ms)
+✔ raw weak-reference literals, mixed actor operations and missing nullable fields are rejected (2.380103ms)
+✔ safe exists/active handle nullable references without adding public properties (1.263607ms)
+✔ event.other is typed only for contact and trigger events and cannot escape a shared function scope (1.82208ms)
+✔ shared compiled functions can create and return nullable actors using only local state and explicit actor inputs (2.248607ms)
+✔ static capabilities fail early while dynamic actor values are checked at their runtime dereference (1.77574ms)
+✔ spawn defaults parent to null, evaluates typed transforms, accepts forward parents and preserves frozen input (0.500437ms)
+✔ spawn rejects unknown prototypes, forests, cycles, malformed keys, count and depth overflow (5.375735ms)
+✔ spawn transform constants share legal local ranges and defer unknown parent placement until runtime (2.329448ms)
+✔ strict compiled input rejects sparse/non-JSON values and every missing top-level array (0.814266ms)
+✔ existing function, expression, declaration and byte budgets include unused compiled branches (56.720454ms)
+✔ the shared Start fixture validates before actual Cannon contact, self-deletion and drop generation (38.827493ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 244.515979
