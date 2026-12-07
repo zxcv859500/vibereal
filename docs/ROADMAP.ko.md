@@ -58,6 +58,8 @@
 
 > **2026-12-06 · WORLD-01 방문·저장 정책 Linux 마감:** 방문 간에는 registry/generation·삭제/활성·적용 변환·행동 변수/once·camera·collection/countdown을 보존하고, 동적 물리 운동은 레벨 초기 상태로 reset한다. 레벨 이탈은 wait/task/tween을 취소하고 적용된 변환만 남긴다. 활성 world save는 physics·behavior·UI checkpoint를 fresh host에서 복원하며, portal 취소 흐름은 재개하지 않는다. Node 87/87과 실제 host A→B→A·save-process resume 3개, Goja simulation/physics/UI checkpoint 3개가 통과했다. [근거·로그·해시·OS 선행조건](verification/world01-visit-policy-linux-20261206/summary.json). 전체 WORLD-01은 macOS·Windows native GUI/GPU 및 packaged exit/relaunch acceptance가 남아 있다. HTML persistent save는 별도 미지원이다.
 
+> **2026-12-07 · WORLD-01 canonical-root 전체 회귀 closeout:** 이후 canonical-root source commit `3af504de0335ed6bb54a1e37244d563d923abbfb`에서 quota-free Linux 전체 29/29 명령과 Node 594/594가 통과했고, WORLD-01의 lifecycle/visit-history 소스와 테스트가 그 source manifest에 포함됐다. 표적 실행은 Node 94/94, 실제 host/save-process 3개, compiled-Goja checkpoint 3개 통과다. 현재 main product paths는 검증 source와 동일하다. 이전 Mac helper run #39의 `_body` 소스 오류는 PR #29 merge commit `50ae704bda5fbb80a1605b96e388de8007b41eda`에서 수정됐다. Xcode/xcrun으로 최신 Mac player/manifest build 및 Mac·Windows GUI/GPU·filesystem·device·packaged restart acceptance는 아직 외부 조건이다. [WORLD-01 source/hash·과거 오류 정정](verification/world01-current-root-linux-20261207/summary.json) · [전체 run·명령·로그](verification/qa02-current-root-linux-20261207/summary.json). HTML persistent save는 별도 미지원이다.
+
 > **2026-12-06 · CORE-06 당시 개발 경로 Linux lifecycle 마감:** 당시 개발본의 Node 87/87과 실제 enginechild Goja/studio host 6개가 통과했다. prefab/entity 생성 후 실제 contact, 삭제·비활성 전환의 task/tween·registry·physics 정리, 재방문과 새 host save restore를 확인했다. 최신 canonical-root 재실행은 위 2026-12-07 결과에 기록했다. [당시 검증 명령·해시](verification/core06-linux-lifecycle-20261206/summary.json). CORE-06 전체는 Mac Universal/Windows x64·ARM64 player 재생성 및 native GUI/GPU·실기기 반복 왕복/재시작 인수까지 남아 있다.
 
 > **2026-12-06 · PROJECT-03 자동 및 이름 지정 복구 지점:** 자동 세대는 수정 전 SHA-256 문서를 5분 간격·최대 5개·128 MiB로 보관하고, 이름 있는 지점은 별도 저장소에 최대 10개·256 MiB로 보관한다. 두 종류 모두 복구 목록에서 형식·checksum을 검증하며, 이름 지정 지점은 80자 이름·선택 삭제·요청 ID 응답을 지원한다. Linux Go normal/race·`go vet`, portable C++ model 25개, macOS/Windows source wiring 15개가 통과했다. [자동 세대 근거](verification/project03-generations-linux-20261206/summary.json), [이름 지정 지점 근거·한계](verification/project03-checkpoints-linux-20261206/summary.json). AppKit/Win32 build·GUI와 강제 종료·전원 손실·디스크 부족·지원 OS 파일시스템 인수는 남아 있다.
@@ -565,7 +567,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| WORLD-01 | 확장 · P1 | 레벨 생명주기·전역 상태·엔티티·타이머·대기 이벤트의 보존 정책 | 재방문 때 문·물리 물체·NPC·타이머를 보존할지 초기화할지 정하고 저장·재시작 결과가 일치한다. 재방문의 시작 이벤트와 대기 이벤트의 취소·재개로 보상·행동이 중복되지 않는지 검사한다. | 현재 루트 Linux 표적 검사 완료 · Mac/Windows 인수 대기 ([근거](verification/world01-current-root-linux-20261207/summary.json)) |
+| WORLD-01 | 확장 · P1 | 레벨 생명주기·전역 상태·엔티티·타이머·대기 이벤트의 보존 정책 | 재방문 때 문·물리 물체·NPC·타이머를 보존할지 초기화할지 정하고 저장·재시작 결과가 일치한다. 재방문의 시작 이벤트와 대기 이벤트의 취소·재개로 보상·행동이 중복되지 않는지 검사한다. | canonical-root Linux 표적·전체 회귀 완료 · Mac/Windows native package·GUI/GPU·파일시스템·기기 인수 대기 ([현재 근거](verification/world01-current-root-linux-20261207/summary.json), [29/29 전체 실행](verification/qa02-current-root-linux-20261207/summary.json)) |
 | WORLD-02 | 확장 · P2 | 비동기 전환·미리 읽기·로딩 UI·취소·실패 복구 | 큰 레벨을 이동해도 UI가 응답하고 실패 시 이전 상태나 명시한 복구 화면으로 돌아온다. | 대기 |
 | WORLD-03 | 신규 · P2 | 지형·높이맵·브러시·식생·스플라인·절차적 배치 | 지형을 편집하고 모델·길·식생을 배치한 뒤 렌더링·충돌·저장이 일치한다. | 대기 |
 | WORLD-04 | 확장 · P2 | 공간 인덱스·부분 로드·원거리 표현과 제작 한도 확대 | 기준 장면·장치·메모리 예산을 먼저 정하고 액터 수·좌표·모델 한도를 단계적으로 늘린다. 한도 초과를 조용히 잘라내지 않는다. | 대기 |

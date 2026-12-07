@@ -56,50 +56,50 @@
       "sha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
       "matchesPreviousWorld01Evidence": true,
       "previousSha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
-      "matchesLatestFullRunSource": true,
-      "latestFullRunSourceSha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c"
+      "matchesPreviousFullRegressionSource": true,
+      "previousFullRegressionSourceSha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c"
     },
     "web/runtime/simulation.js": {
       "sha256": "a453e80d9b291b74ae204f15806cc7310ca04e3b70d03cd1d6d829ec52515b28",
       "matchesPreviousWorld01Evidence": false,
       "previousSha256": "dc5eb810d3f3d23ea9eabd5484a508ea8ecf398a4e99ea41567e2bedf40a656b",
-      "matchesLatestFullRunSource": false,
-      "latestFullRunSourceSha256": "c17c43ab6bfe09e27e59ec0373b0cf238bf6f7b55283d3d25dd25ab3c18dffe4"
+      "matchesPreviousFullRegressionSource": false,
+      "previousFullRegressionSourceSha256": "c17c43ab6bfe09e27e59ec0373b0cf238bf6f7b55283d3d25dd25ab3c18dffe4"
     },
     "tests/simulation_lifecycle.test.cjs": {
       "sha256": "4b95b9a728bd2e04a2207db3abcbc4a1af4729f3fbe1dac2a6de59c184637c5d",
       "matchesPreviousWorld01Evidence": false,
       "previousSha256": "f7e77c45c9ab38e8740e0a4eb04bc2520cfaf2d005a0342acc2391b1eb5b4dbd",
-      "matchesLatestFullRunSource": false,
-      "latestFullRunSourceSha256": "7c3d02d33cc0fdc0fa5e07e4aeda252a4a2970eff1570852b302c8e06f750dad"
+      "matchesPreviousFullRegressionSource": false,
+      "previousFullRegressionSourceSha256": "7c3d02d33cc0fdc0fa5e07e4aeda252a4a2970eff1570852b302c8e06f750dad"
     },
     "tests/timeline.test.cjs": {
       "sha256": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47",
       "matchesPreviousWorld01Evidence": false,
       "previousSha256": "03d985af1bb61d27f63595c0ebde5ee92d40931baa2572d644c3328a1e6fc206",
-      "matchesLatestFullRunSource": true,
-      "latestFullRunSourceSha256": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47"
+      "matchesPreviousFullRegressionSource": true,
+      "previousFullRegressionSourceSha256": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47"
     },
     "tests/levels.test.cjs": {
       "sha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
       "matchesPreviousWorld01Evidence": true,
       "previousSha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
-      "matchesLatestFullRunSource": true,
-      "latestFullRunSourceSha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2"
+      "matchesPreviousFullRegressionSource": true,
+      "previousFullRegressionSourceSha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2"
     },
     "tests/visit-generation-history.test.cjs": {
       "sha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829",
       "matchesPreviousWorld01Evidence": true,
       "previousSha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829",
-      "matchesLatestFullRunSource": true,
-      "latestFullRunSourceSha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829"
+      "matchesPreviousFullRegressionSource": true,
+      "previousFullRegressionSourceSha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829"
     },
     "tests/runtime_program_instances.test.cjs": {
       "sha256": "4e675d7dfafd7e78b896a4da1af9f98a1e23fdba48da48aeda845749bf61f396",
       "matchesPreviousWorld01Evidence": false,
       "previousSha256": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2",
-      "matchesLatestFullRunSource": false,
-      "latestFullRunSourceSha256": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2"
+      "matchesPreviousFullRegressionSource": false,
+      "previousFullRegressionSourceSha256": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2"
     }
   },
   "previousFullRegression": {
@@ -161,11 +161,18 @@
     "failure": "native/desktop/macos/ComponentTypesEditor.m:12,14 references undeclared _body during Mac helper compilation.",
     "linuxJob": "skipped",
     "windowsJob": "skipped",
-    "scope": "The run was on a documentation-only PR; the product tree is byte-identical to the current main product tree. This failure blocks Mac package acceptance until the source error is fixed."
+    "scope": "Historical failure on PR #28 documentation-only head. The _body source finding was fixed by PR #29 and is not a current blocker. This historical run still does not establish a successful Mac package build or platform acceptance.",
+    "historicalOnly": true,
+    "sourceFindingFixedBy": {
+      "pullRequest": 29,
+      "mergeCommit": "50ae704bda5fbb80a1605b96e388de8007b41eda",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/29#issuecomment-7470464801",
+      "fix": "Replaced private _body accesses with VRBehaviorWindow.body; source-level regression guard was added."
+    }
   },
   "externalPreconditions": [
-    "Mac: fix the existing native/desktop/macos/ComponentTypesEditor.m:12,14 undeclared _body source error, then Xcode/xcrun rebuild and actual GUI/GPU, device, and packaged exit/relaunch acceptance.",
-    "Windows: x64/ARM64 build tools and supported devices for player rebuild, GUI/GPU, persistence, and packaged exit/relaunch acceptance.",
+    "Mac: Xcode/xcrun and a supported Mac are required for a current-source Universal player/manifest v5 build and actual GUI/GPU, filesystem, device, and packaged exit/relaunch acceptance. Historical helper source errors were fixed by PRs #29, #34, and #38; no successful Mac package build after the final source fixes is recorded.",
+    "Windows: native x64/ARM64 build tools and supported devices are required for player/manifest v5 generation and GUI/GPU, filesystem, device, and packaged exit/relaunch acceptance.",
     "HTML persistent saves require a separate browser-storage contract and remain unsupported."
   ],
   "rootPromotionEvidence": {
@@ -179,5 +186,77 @@
     "No successful Mac/Windows package, GUI/GPU, filesystem, signing, notarization, or real-device acceptance was completed.",
     "Run #39 attempted Mac helper compilation and failed before platform acceptance; the official export gate remains active."
   ],
-  "status": "Current-root Linux WORLD-01 visit, reset/cancel, and active-save paths pass targeted Node and Go tests. Native acceptance remains blocked by the Mac source compile error and Windows toolchain/device preconditions."
+  "status": "Current-root Linux WORLD-01 targeted Node 94/94 plus host/save-process 3/3 and compiled-Goja checkpoint 3/3 pass; the later canonical-root full suite also passed 29/29 commands with 594 Node tests and included the WORLD-01 source paths. Current main product paths match that tested source. Mac/Windows native package, GUI/GPU, filesystem, and packaged restart acceptance remain external; the historical Mac helper _body source error was fixed by PR #29.",
+  "latestCanonicalRootFullRegression": {
+    "sourceCommit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
+    "sourcePath": ".",
+    "productFileCount": 794,
+    "productTreeSha256": "35fd42014822354ccbd7139e9aa6d0503a1945ce966b5da585c08ad3e9874aed",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": 29,
+    "commandsFailed": 0,
+    "elapsedSeconds": 1942.931,
+    "nodeTests": "594 passed, 0 failed, 0 skipped",
+    "world01RelevantFilesInSourceManifest": [
+      {
+        "path": "web/runtime/simulation_lifecycle.js",
+        "bytes": 37109,
+        "sha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c"
+      },
+      {
+        "path": "web/runtime/simulation.js",
+        "bytes": 87099,
+        "sha256": "e1d4ecdd4602fdb991c2fcdd9d5dca609f3b4426d044cbb45b15cdc67b0d6989"
+      },
+      {
+        "path": "tests/simulation_lifecycle.test.cjs",
+        "bytes": 28899,
+        "sha256": "4b95b9a728bd2e04a2207db3abcbc4a1af4729f3fbe1dac2a6de59c184637c5d"
+      },
+      {
+        "path": "tests/timeline.test.cjs",
+        "bytes": 28238,
+        "sha256": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47"
+      },
+      {
+        "path": "tests/levels.test.cjs",
+        "bytes": 13486,
+        "sha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2"
+      },
+      {
+        "path": "tests/visit-generation-history.test.cjs",
+        "bytes": 17657,
+        "sha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829"
+      },
+      {
+        "path": "tests/runtime_program_instances.test.cjs",
+        "bytes": 27750,
+        "sha256": "ec90560555c84d0e99bc581d6ec8526053811ddea62d569b03e182bddf1104e1"
+      }
+    ],
+    "sameProductPathsAsCurrentMain": true,
+    "identityEvidence": "PR #55 reviewer confirmed only README, CI runner metadata/test, and docs changed between tested source commit 3af504de0335ed6bb54a1e37244d563d923abbfb and its main base; local product-path diff to current main is also empty.",
+    "explicitPlatformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "actionsQuotaUsed": false,
+    "dockerContainerUsed": false,
+    "githubStatusPublished": false,
+    "evidence": "../qa02-current-root-linux-20261207/summary.json"
+  },
+  "corrections": [
+    {
+      "date": "2026-12-07",
+      "reason": "The earlier focused WORLD-01 record predates the current-root full run and incorrectly described the historical PR #28 _body failure as an active Mac blocker.",
+      "correction": "Added the later canonical-root full-run identity and results; recorded PR #29 as fixing _body and kept only actual Mac/Windows toolchain and device acceptance as external prerequisites."
+    },
+    {
+      "date": "2026-12-07",
+      "reason": "The initial closeout draft cited PR #28 merge commit 425c66b for the PR #29 _body fix.",
+      "correction": "Verified PR #29 is merged with merge commit 50ae704bda5fbb80a1605b96e388de8007b41eda; PR #28 has the separate 425c66b docs commit."
+    }
+  ]
 }
