@@ -44,7 +44,7 @@ def main():
     if args.wine:
         assert args.wine_prefix;env.update(WINEPREFIX=str(args.wine_prefix.resolve()),WINEDEBUG='-all',MVK_CONFIG_LOG_LEVEL='0');launch=[str(args.wine.resolve())]
     if 'prefabs.v1' not in transport.StudioFeatures:transport.StudioFeatures.append('prefabs.v1')
-    baseline=json.loads(args.state.read_text());assert baseline['componentCatalog']['version']==11
+    baseline=json.loads(args.state.read_text());assert baseline['componentCatalog']['version']==12
     with tempfile.TemporaryDirectory(prefix='vibereal-prefab-windows-') as tmp:
         stage=Path(tmp);helper=stage/'owned-prefab-helper.exe';shutil.copy2(args.helper,helper)
         image='Z:'+str(helper.resolve()).replace('/','\\') if args.wine else str(helper.resolve())

@@ -516,6 +516,79 @@ func TestBehaviorAIVersionElevenIncludesImpulseAction(t *testing.T) {
 	t.Fatal("project 13 AI schema lacks behavior format eleven")
 }
 
+func TestBehaviorSetVelocityRequiresVersionTwelveAndDynamicCollider(t *testing.T) {
+	newScene := func(version int, kind string, value string) Scene {
+		s := behaviorScene(t)
+		s.Version = 12
+		s.authoring = &AuthoringContext{ProjectVersion: 13}
+		s.Objects[2].Components.Collider.Kind = kind
+		s.Logic.Version = version
+		s.Logic.Signals = []LogicSignal{}
+		s.Logic.Functions = []LogicFunction{}
+		s.Logic.StateMachines = []LogicStateMachine{}
+		s.Logic.Rules[0].Actions = []LogicAction{{
+			Type: "setVelocity", Target: json.RawMessage(`{"kind":"actor","actor":"door"}`), Value: json.RawMessage(value),
+		}}
+		return s
+	}
+	if err := newScene(12, "dynamic", "[3,0,-2]").validate(); err != nil {
+		t.Fatalf("valid world velocity rejected: %v", err)
+	}
+	if err := newScene(11, "dynamic", "[3,0,-2]").validate(); err == nil {
+		t.Fatal("behavior version eleven accepted setVelocity")
+	}
+	if err := newScene(12, "static", "[3,0,-2]").validate(); err == nil {
+		t.Fatal("static body accepted setVelocity")
+	}
+	if err := newScene(12, "dynamic", "[101,0,0]").validate(); err == nil {
+		t.Fatal("out-of-range velocity accepted")
+	}
+	controller := newScene(12, "dynamic", "[3,0,-2]")
+	controller.Objects[2].Components.Controller = &ControllerComponent{Speed: 4, Jump: 7}
+	if err := controller.validate(); err == nil {
+		t.Fatal("controller body accepted setVelocity")
+	}
+	requiresCollision := true
+	shared := LogicFunction{
+		ID: "drive", Name: "속도 설정", Parameters: []LogicParameter{{ID: "target", Name: "대상", Type: "actor", RequiresCollision: &requiresCollision}},
+		Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{
+			Type: "setVelocity", Target: json.RawMessage(`{"kind":"parameter","parameter":"target"}`), Value: json.RawMessage(`[1,0,0]`),
+		}},
+	}
+	if _, err := validateProjectFunctionsWith([]LogicFunction{shared}, &AuthoringContext{ProjectVersion: 13}); err == nil {
+		t.Fatal("project function accepted setVelocity")
+	}
+}
+
+func TestBehaviorAIVersionTwelveIncludesSetVelocityAction(t *testing.T) {
+	format, instructions, _ := editFormatForProject("openai", "동적 상자 선속도를 설정해 줘", 13)
+	defs := format["$defs"].(schema)
+	actions := defs["action12"].(schema)["anyOf"].([]schema)
+	var velocity, recursive bool
+	for _, action := range actions {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		values, _ := props["type"].(schema)["enum"].([]any)
+		if len(values) != 1 {
+			continue
+		}
+		if values[0] == "setVelocity" {
+			velocity = props["target"] != nil && props["value"] != nil
+		}
+		if values[0] == "forEach" {
+			recursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action12"
+		}
+	}
+	if !velocity || !recursive || !strings.Contains(instructions, "행동 형식 12의 setVelocity") {
+		t.Fatalf("action12 schema setVelocity=%v recursive forEach=%v; instructions=%v", velocity, recursive, strings.Contains(instructions, "행동 형식 12의 setVelocity"))
+	}
+	if functionActionRef(12) != "#/$defs/action12" {
+		t.Fatal("behavior 12 local functions do not use action12")
+	}
+}
+
 func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
 	var checkStrict func(any)

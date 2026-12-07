@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-07",
+  "scope": "PHYS-03 behavior 12 setVelocity: set world-space linear velocity on active dynamic rigid bodies.",
+  "repository": {
+    "canonicalSourceRoot": true,
+    "baseCommit": "199efe307e05c695f2c3178b7ad87f5ee76f68b2",
+    "formerNestedProductPath": "build/workspaces/game-ui",
+    "trackedProductFilesAtFormerPath": 0
+  },
+  "contract": {
+    "projectFormat": 13,
+    "minimumSceneFormat": 12,
+    "behaviorFormat": 12,
+    "velocityUnits": "world-space m/s",
+    "axisRange": [
+      -100,
+      100
+    ],
+    "target": "active, attached dynamic body without a controller",
+    "sleepingBody": "woken before setting velocity",
+    "angularVelocity": "preserved",
+    "projectFunctions": "rejected"
+  },
+  "checks": [
+    {
+      "name": "Go behavior, AI schema, and prefab lowering",
+      "command": "go test -count=1 ./internal/studio -run 'TestBehavior(SetVelocityRequiresVersionTwelveAndDynamicCollider|AIVersionTwelveIncludesSetVelocityAction)|TestPrefabBehaviorTwelveCompilesWorldLinearVelocity'",
+      "status": "PASS"
+    },
+    {
+      "name": "Go race behavior, AI schema, and prefab lowering",
+      "command": "go test -race -count=1 ./internal/studio -run 'TestBehavior(SetVelocityRequiresVersionTwelveAndDynamicCollider|AIVersionTwelveIncludesSetVelocityAction)|TestPrefabBehaviorTwelveCompilesWorldLinearVelocity'",
+      "status": "PASS"
+    },
+    {
+      "name": "Go vet",
+      "command": "go vet ./internal/studio",
+      "status": "PASS"
+    },
+    {
+      "name": "Linux Node runtime, public format, compiled program, and prefab authoring regressions",
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/runtime_program_instances.test.cjs tests/authoring_lifecycle_format.test.cjs",
+      "status": "PASS",
+      "passed": 76,
+      "failed": 0
+    },
+    {
+      "name": "Windows production CPU validator and macOS source promotion check",
+      "command": "python3 -B tests/native_state_machine_version.py",
+      "status": "PASS",
+      "details": "Compiled and ran the Windows behavior_validation.cpp CPU validator through behavior format 12; checked macOS action-version promotion source and all seven native/pipe QA wrappers expecting component catalog version 12."
+    },
+    {
+      "name": "JavaScript syntax",
+      "commands": [
+        "node --check web/physics.js",
+        "node --check web/runtime/behavior.js",
+        "node --check web/runtime/simulation.js",
+        "node --check web/scene/components.js",
+        "node --check web/scene/format.js"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "Patch whitespace",
+      "command": "git diff --check",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "This Cloud Linux environment has no Xcode or xcrun; Objective-C/macOS SDK compilation, Mac native UI, player and manifest rebuilds, GPU rendering, and device acceptance were not run.",
+    "The portable Windows CPU validator ran on Linux; Win32 UI/toolchain builds, packaged player/manifest, GPU rendering, and device acceptance were not run.",
+    "All results are quota-free local Linux checks, not GitHub Actions runs or GitHub status checks."
+  ],
+  "implementationCommit": "7d82d0d9b77692701df0da19d98eb6124127c285"
+}

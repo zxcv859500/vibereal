@@ -34,6 +34,10 @@ int main() {
     Json impulse = {{"type", "impulse"}, {"target", Json{{"kind", "actor"}, {"actor", "ball"}}}, {"value", Json::array({1, 0, 0})}};
     logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({impulse})}}});
     if (minimumVersion(logic, context) != 11) return 10;
-    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10 and impulse to 11\n";
+    Json velocity = {{"type", "setVelocity"}, {"target", Json{{"kind", "actor"}, {"actor", "ball"}}}, {"value", Json::array({3, 0, 0})}};
+    logic["version"] = 11;
+    logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({velocity})}}});
+    if (minimumVersion(logic, context) != 12) return 11;
+    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, and setVelocity to 12\n";
     return 0;
 }

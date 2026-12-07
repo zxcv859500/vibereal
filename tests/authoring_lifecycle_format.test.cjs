@@ -51,6 +51,12 @@ test('version two signals remain valid and prefab state machines fail explicitly
   assert.throws(()=>valid(logic(),options([definition],13)),/상태 머신은 프리팹/);
 });
 
+test('project13 prefab signatures accept behavior12 while project12 rejects it',()=>{
+  const definition=prefab();definition.logic={version:12,variables:[],signals:[],functions:[],rules:[],stateMachines:[]};
+  assert.doesNotThrow(()=>valid(logic(),options([definition],13)));
+  assert.throws(()=>valid(logic(),options([definition],12)),/행동 버전/);
+});
+
 test('scene validation does not erase an invalid authoring context while adding defaults',()=>{
   for(const context of [null,[],new Map(),{projectVersion:null},{prefabs:null}])assert.throws(()=>VibeEngine.validate(scene(logic()),[],context));
 });

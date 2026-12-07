@@ -224,7 +224,9 @@ func behaviorSchema(version int) schema {
 	catalog := componentCatalog()
 	str := schema{"type": "string"}
 	actionRef := "#/$defs/action8"
-	if version >= 11 {
+	if version >= 12 {
+		actionRef = "#/$defs/action12"
+	} else if version >= 11 {
 		actionRef = "#/$defs/action11"
 	} else if version >= 10 {
 		actionRef = "#/$defs/action10"
@@ -559,7 +561,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 		functionVersion = 8
 	}
 	props["projectFunctions"] = schema{"type": "array", "maxItems": logicMaxFunctions, "items": functionDefinitionSchema(functionVersion)}
-	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), {"type": "null"}}}
+	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), {"type": "null"}}}
 	componentDefinitions := componentCatalog()["components"].([]fields)
 	if projectVersion < gameProjectFormatVersion {
 		filtered := make([]fields, 0, len(componentDefinitions))
