@@ -29,9 +29,10 @@
     const map=renderer ? null : canvas.getContext('2d');
     const fallbackNote=renderer ? null : document.createElement('small');
     canvas.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:none;user-select:none;';
-    canvas.setAttribute('aria-label',options.onGeometryEdit&&renderer
-      ? '3D 게임 장면. 선택한 collider·trigger 핸들로 중심과 크기를 조정하고 빈 곳을 드래그해 회전합니다.'
-      : '3D 게임 장면. 편집 중 드래그하여 회전하고 휠로 확대합니다.');
+    const canvasDescription=['3D 게임 장면. 편집 중 드래그하여 회전하고 휠로 확대합니다.'];
+    if(options.onGeometryEdit&&renderer)canvasDescription.push('선택한 collider·trigger 핸들로 중심과 크기를 조정할 수 있습니다.');
+    if(typeof options.onSelect==='function')canvasDescription.push('보라색 표시는 렌더 없는 논리 엔티티이며, 눌러 선택하고 초점 버튼으로 카메라를 이동합니다.');
+    canvas.setAttribute('aria-label',canvasDescription.join(' '));
     canvas.tabIndex=0;
     if(getComputedStyle(container).position==='static') container.style.position='relative';
     container.appendChild(canvas);
@@ -99,6 +100,7 @@
         target.z+Math.cos(yaw)*Math.cos(pitch)*distance
       );
       camera.lookAt(target); camera.updateMatrixWorld();
+      updateLogicalEntityMarkers();
       // Fog begins behind the main island and affects the distant islands first.
       world.fog.near=distance+Math.min(extent.rx,extent.rz)*0.8;
       world.fog.far=distance+Math.max(36,extent.rx*1.8);
@@ -111,7 +113,11 @@
     function clearContent() {
       if(!content) return;
       world.remove(content);
-      content.traverse(o=>{if(o.isMesh) o.geometry.dispose();});
+      content.traverse(o=>{
+        if(!o.isMesh)return;
+        o.geometry.dispose();
+        if(o.userData.editorLogicalEntityMarker)o.material.dispose();
+      });
       records.clear(); actor=null;
     }
 
@@ -147,6 +153,12 @@
         setMatrix(mesh,matrices.get(o.id));
         content.add(mesh);
         const entry={o,mesh};
+        if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
+          const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
+          marker.name='vibe-logical-entity-marker';marker.userData={objectId:o.id,editorLogicalEntityMarker:true};
+          marker.renderOrder=20;marker.position.copy(mesh.position);marker.scale.setScalar(.08);
+          content.add(marker);entry.marker=marker;
+        }
         if(VibeComponents.objectHasRole(o,'exit') && !o.model && !o.assetId){
           const opening=new T.Shape();
           opening.moveTo(-0.83,0.14); opening.lineTo(0.83,0.14);
@@ -175,7 +187,20 @@
         ring.scale.setScalar(radius*o.scale);
         ring.position.copy(records.get(selected).mesh.position);ring.position.y+=.055;
       }
+      updateLogicalEntityMarkers();
       updateSelectionGizmo();
+    }
+
+    function updateLogicalEntityMarkers(){
+      const visible=typeof options.onSelect==='function'&&mode==='edit';
+      const size=Math.max(0.008,(camera.right-camera.left)/width*5);
+      for(const entry of records.values()){
+        const marker=entry.marker;
+        if(!marker)continue;
+        marker.visible=visible;
+        marker.scale.setScalar(size);
+        marker.material.color.set(entry.o.id===selected?0xffe48e:0xa98df0);
+      }
     }
 
     function clearSelectionGizmo(){
@@ -424,6 +449,7 @@
       const status=snapshot.status;
       if (status.mode===mode && status.collected===score && status.remaining===remaining && status.message===message) return;
       mode=status.mode; score=status.collected; remaining=status.remaining;
+      updateLogicalEntityMarkers();
       tell(status.message);
     }
 
@@ -433,6 +459,7 @@
       const run=generation;
       if(mode==='edit') savedView={target:target.clone(),yaw,pitch,zoom};
       mode='play'; score=0; remaining=modePreset().countdown ? scene.rules.seconds : null;
+      updateLogicalEntityMarkers();
       ring.visible=false;
       finishShapeDrag(false);clearSelectionGizmo();clearSelectionHandles();
       resetMeshes();
@@ -516,6 +543,7 @@
     }
 
     const mapSymbols={
+          entity:[[0,-0.78],[0.72,0],[0,0.78],[-0.72,0]],
           tree:[[-1,0],[-0.7,-0.85],[-0.96,-0.75],[0,-3.1],[0.96,-0.75],[0.7,-0.85],[1,0]],
           crystal:[[0,-1.95],[0.68,-1.04],[0,-0.22],[-0.68,-1.04]],
           rock:[[-1.2,-0.1],[-0.82,-1.15],[0.36,-1.35],[1.12,-0.7],[0.99,0.06]],
@@ -549,17 +577,17 @@
       }
       polygon(base,p.cliff[0]);polygon(top,p.grass[2],p.cliff[1]);
       const pixels=width/(camera.right-camera.left);
-      const visible=[...records.values()].filter(e=>e.mesh.visible&&(e.o.type!=='entity'||e.o.components?.render));
+      const visible=[...records.values()].filter(e=>e.mesh.visible&&(e.o.type!=='entity'||e.o.components?.render||e.marker?.visible));
       visible.sort((a,b)=>b.mesh.position.distanceToSquared(camera.position)-a.mesh.position.distanceToSquared(camera.position));
-      const colors={tree:p.needle[2],rock:p.cliff[2],platform:p.cliff[1],lamp:p.flame,gate:p.gem,crystal:p.gem,player:'#bf6841',hazard:'#ba6257'};
-      for(const {o,mesh} of visible){
-        const {x,y,z}=mesh.position;
+      const colors={entity:'#a98df0',tree:p.needle[2],rock:p.cliff[2],platform:p.cliff[1],lamp:p.flame,gate:p.gem,crystal:p.gem,player:'#bf6841',hazard:'#ba6257'};
+      for(const {o,mesh,marker} of visible){
+        const point=marker||mesh,{x,y,z}=point.position;
         const [px,py]=project(x,y,z), [gx,gy]=project(x,0,z);
-        const r=Math.max(2,pixels*o.scale*0.50);
+        const r=marker?Math.max(4,pixels*marker.scale.x):Math.max(2,pixels*o.scale*0.50);
         map.fillStyle='#31433140';
         map.beginPath();map.ellipse(gx,gy,r*0.92,r*0.36,0,0,tau);map.fill();
-        const shape=o.type==='entity'?o.components.render.shape:o.type;
-        const shade=o.color || colors[shape] || p.cliff[1];
+        const shape=marker?'entity':o.type==='entity'?o.components.render.shape:o.type;
+        const shade=marker?(selected===o.id?'#ffe48e':'#a98df0'):o.color || colors[shape] || p.cliff[1];
         polygon((mapSymbols[shape]||mapSymbols.rock).map(([dx,dy])=>[px+dx*r,py+dy*r]),shade,selected===o.id && mode==='edit'?'#ffe48e':'#34443e');
       }
       if(selectionGizmo&&mode==='edit'){
@@ -612,7 +640,7 @@
       const rect=canvas.getBoundingClientRect();
       ndc.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
       world.updateMatrixWorld(true);ray.setFromCamera(ndc,camera);
-      const hits=ray.intersectObjects([...records.values()].map(entry=>entry.mesh),false);
+      const hits=ray.intersectObjects([...records.values()].map(entry=>entry.marker||entry.mesh),false);
       const id=hits.length ? hits[0].object.userData.objectId : null;
       select(id);options.onSelect?.(id);
     }
@@ -749,7 +777,7 @@
       let count=0;
       world.traverseVisible(mesh=>{
         const mat=mesh.material;
-        if(!mesh.isMesh || mesh.userData.editorHandle || !mat?.visible || mat.opacity<0.15) return;
+        if(!mesh.isMesh || mesh.userData.editorHandle || mesh.userData.editorLogicalEntityMarker || !mat?.visible || mat.opacity<0.15) return;
         const geom=mesh.geometry;
         const available=geom.index ? geom.index.count : geom.attributes.position.count;
         const start=geom.drawRange.start;
