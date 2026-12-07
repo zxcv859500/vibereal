@@ -68,7 +68,8 @@
   document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));
   let scene, engine, selectedId = null, mode = "edit", revision = 0;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false};
-  let conversation = [], modelTarget = null, bodyTarget = null;
+  let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null;
+  let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
@@ -548,6 +549,11 @@
           modelActions.append(bodyButton);
           if (item.body) modelActions.append(el("small",item.body.kind === "dynamic" ? "동적 강체" : "고정 강체","body-state"));
         }
+        if (item.type === "entity" && componentCatalog.length) {
+          modelActions.append(actionButton("컴포넌트 설정","sliders",() => openComponentDialog(item)));
+          const installed = Object.keys(item.components || {}).filter(id => componentCatalog.some(component => component.id === id));
+          modelActions.append(el("small",installed.length ? installed.map(id => componentCatalog.find(component => component.id === id).label).join(" · ") : "컴포넌트 없음","component-state"));
+        }
         fields.push(modelActions);
         if (item.color) actions.append(actionButton("기본색","undo",() => change((next) => { delete next.objects.find((object) => object.id === item.id).color; })));
         actions.append(actionButton("초점","focus",() => engine?.focus(item.id)));
@@ -948,6 +954,162 @@
       $("body-error").hidden = false;
     }
   }
+  function componentDefinition(id) { return componentCatalog.find(component => component.id === id); }
+  function componentDefaults(definition) {
+    return Object.fromEntries(definition.fields.map(field => [field.key, copy(field.default)]));
+  }
+  function rememberComponentField(owner, descriptor, controls) {
+    componentRawFields[owner] ||= {};
+    componentRawFields[owner][descriptor.key] = descriptor.type === "vector" ? controls.map(input => input.value) : controls[0].value;
+  }
+  function renderComponentFields() {
+    const current = $("component-current"), add = $("component-add-select"), fields = $("component-fields");
+    const installed = componentCatalog.filter(component => Object.hasOwn(componentDraft || {}, component.id));
+    if (!installed.some(component => component.id === componentType)) componentType = installed[0]?.id || "";
+    current.replaceChildren();
+    if (!installed.length) {
+      const empty = el("option", "설치된 컴포넌트 없음");
+      empty.value = ""; current.append(empty);
+    }
+    for (const component of installed) {
+      const option = el("option", component.label); option.value = component.id; current.append(option);
+    }
+    current.value = componentType;
+    current.disabled = !installed.length;
+    $("component-remove").disabled = !componentType;
+    const available = componentCatalog.filter(component => !Object.hasOwn(componentDraft || {}, component.id));
+    add.replaceChildren();
+    if (!available.length) {
+      const empty = el("option", "추가할 컴포넌트 없음"); empty.value = ""; add.append(empty);
+    }
+    for (const component of available) {
+      const option = el("option", component.label); option.value = component.id; add.append(option);
+    }
+    add.value = available[0]?.id || "";
+    $("component-add").disabled = !available.length;
+    fields.replaceChildren();
+    const definition = componentDefinition(componentType);
+    if (!definition) {
+      fields.append(el("p", "컴포넌트를 추가하면 외형·충돌·감지·조작 속성을 편집할 수 있습니다.", "field-note"));
+      return;
+    }
+    const value = componentDraft[componentType];
+    for (const descriptor of definition.fields) {
+      const wrapper = el("label", null, "field" + (descriptor.type === "vector" || descriptor.type === "lines" ? " span-two" : ""));
+      wrapper.append(el("span", descriptor.label));
+      if (descriptor.type === "enum") {
+        const select = el("select");
+        for (const choice of descriptor.options || []) {
+          const option = el("option", choice.label); option.value = choice.value; select.append(option);
+        }
+        select.value = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
+        select.dataset.componentKey = descriptor.key; wrapper.append(select);
+      } else if (descriptor.type === "number") {
+        const input = el("input"); input.type = "number";
+        if (descriptor.min != null) input.min = descriptor.min;
+        if (descriptor.max != null) input.max = descriptor.max;
+        input.step = descriptor.integer ? "1" : "any"; input.value = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
+        input.required = true; input.dataset.componentKey = descriptor.key; wrapper.append(input);
+      } else if (descriptor.type === "vector") {
+        const vector = el("span", null, "component-vector"); vector.setAttribute("role", "group"); vector.setAttribute("aria-label", descriptor.label);
+        const vectorValue = componentRawFields[componentType]?.[descriptor.key] ?? value[descriptor.key] ?? descriptor.default;
+        for (const [index, axis] of ["X", "Y", "Z"].entries()) {
+          const input = el("input"); input.type = "number"; input.step = "any";
+          if (descriptor.min != null) input.min = descriptor.min;
+          if (descriptor.max != null) input.max = descriptor.max;
+          input.value = vectorValue[index]; input.required = true;
+          input.dataset.componentKey = descriptor.key; input.dataset.componentAxis = String(index); input.setAttribute("aria-label", descriptor.label + " " + axis);
+          vector.append(input);
+        }
+        wrapper.append(vector);
+      } else if (descriptor.type === "lines") {
+        const textarea = el("textarea"); textarea.rows = 5; textarea.maxLength = descriptor.maxLength || 12000;
+        const raw = componentRawFields[componentType]?.[descriptor.key];
+        textarea.value = typeof raw === "string" ? raw : JSON.stringify(value[descriptor.key] ?? descriptor.default ?? [], null, 2);
+        textarea.setAttribute("aria-label", descriptor.label); wrapper.append(textarea);
+        textarea.dataset.componentKey = descriptor.key;
+      }
+      const owner = componentType, controls = [...wrapper.querySelectorAll("[data-component-key]")];
+      for (const input of controls) for (const eventName of ["input", "change"])
+        input.addEventListener(eventName, () => rememberComponentField(owner, descriptor, controls));
+      fields.append(wrapper);
+    }
+  }
+  function openComponentDialog(item) {
+    if (mode !== "edit" || item.type !== "entity" || !componentCatalog.length) return;
+    componentTarget = {id:item.id, revision};
+    componentDraft = copy(item.components || {});
+    componentRawFields = {};
+    componentType = componentCatalog.find(component => Object.hasOwn(componentDraft, component.id))?.id || "";
+    $("component-object").textContent = item.name + " · 엔티티";
+    $("component-error").hidden = true;
+    renderComponentFields();
+    $("component-dialog").showModal();
+  }
+  function addComponent() {
+    const definition = componentDefinition($("component-add-select").value);
+    if (!definition || !componentDraft || Object.hasOwn(componentDraft, definition.id)) return;
+    componentDraft[definition.id] = componentDefaults(definition);
+    componentType = definition.id;
+    $("component-error").hidden = true;
+    renderComponentFields();
+  }
+  function removeComponent() {
+    if (!componentDraft || !componentType) return;
+    delete componentDraft[componentType];
+    delete componentRawFields[componentType];
+    componentType = componentCatalog.find(component => Object.hasOwn(componentDraft, component.id))?.id || "";
+    $("component-error").hidden = true;
+    renderComponentFields();
+  }
+  function saveComponents(event) {
+    event.preventDefault();
+    try {
+      if (!componentTarget || componentTarget.id !== selectedId || componentTarget.revision !== revision || mode !== "edit") {
+        throw new Error("장면이 변경되었습니다. 컴포넌트 설정을 닫고 다시 선택하세요.");
+      }
+      for (const definition of componentCatalog) {
+        if (!Object.hasOwn(componentDraft, definition.id) || !componentRawFields[definition.id]) continue;
+        const edited = copy(componentDraft[definition.id]);
+        for (const descriptor of definition.fields) {
+          if (!Object.hasOwn(componentRawFields[definition.id], descriptor.key)) continue;
+          const raw = componentRawFields[definition.id][descriptor.key];
+          const numberValue = input => {
+            if (String(input).trim() === "") throw new Error(descriptor.label + " 값을 확인하세요.");
+            const value = Number(input);
+            if (!Number.isFinite(value) || descriptor.min != null && value < descriptor.min || descriptor.max != null && value > descriptor.max || descriptor.integer && !Number.isInteger(value))
+              throw new Error(descriptor.label + " 범위를 확인하세요.");
+            return value;
+          };
+          let value;
+          if (descriptor.type === "vector") {
+            if (!Array.isArray(raw) || raw.length !== 3) throw new Error(descriptor.label + " 값을 확인하세요.");
+            value = raw.map(numberValue);
+          } else if (descriptor.type === "number") value = numberValue(raw);
+          else if (descriptor.type === "lines") {
+            try { value = JSON.parse(raw); } catch { throw new Error(descriptor.label + "은 JSON 배열이어야 합니다."); }
+            if (!Array.isArray(value)) throw new Error(descriptor.label + "은 JSON 배열이어야 합니다.");
+          } else if (descriptor.type === "enum") {
+            value = raw;
+            if (!(descriptor.options || []).some(option => option.value === value)) throw new Error(descriptor.label + "을 선택하세요.");
+          } else continue;
+          if (!Object.hasOwn(componentDraft[definition.id], descriptor.key) && JSON.stringify(descriptor.default) === JSON.stringify(value)) delete edited[descriptor.key];
+          else edited[descriptor.key] = value;
+        }
+        componentDraft[definition.id] = edited;
+      }
+      const next = copy(scene);
+      const item = next.objects.find(object => object.id === componentTarget.id);
+      if (!item) throw new Error("선택한 엔티티를 찾을 수 없습니다.");
+      if (Object.keys(componentDraft).length) item.components = copy(componentDraft);
+      else delete item.components;
+      if (JSON.stringify(item.components || {}) !== JSON.stringify(currentObject().components || {})) apply(next, item.id);
+      $("component-dialog").close();
+    } catch (error) {
+      $("component-error").textContent = error.message;
+      $("component-error").hidden = false;
+    }
+  }
   function setSettingsTab(tab) {
     settingsTab = tab;
     for (const key of ["ai","graphics"]) {
@@ -1308,6 +1470,10 @@
     $("settings-native-preview").addEventListener("click",() => openNativePreview($("graphics-backend").value));
     $("body-kind").addEventListener("change",updateBodyFields);
     $("body-form").addEventListener("submit",saveBody);
+    $("component-current").addEventListener("change",() => { componentType = $("component-current").value; renderComponentFields(); });
+    $("component-add").addEventListener("click",addComponent);
+    $("component-remove").addEventListener("click",removeComponent);
+    $("component-form").addEventListener("submit",saveComponents);
     $("test-connection").addEventListener("click",testConnection);
     $("test-capabilities").addEventListener("click",testStructuredOutput);
     $("export").addEventListener("click",exportGame);
@@ -1384,8 +1550,10 @@
     document.querySelector(".app-header").inert = true;
     document.querySelector(".studio").inert = true;
     try {
-      const [projectResult, settingsResult] = await Promise.allSettled([backend("/api/project"),backend("/api/settings")]);
+      const [projectResult, settingsResult, componentResult] = await Promise.allSettled([backend("/api/project"),backend("/api/settings"),backend("/api/components")]);
       if (settingsResult.status === "fulfilled") settings = settingsResult.value;
+      if (componentResult.status === "fulfilled" && Array.isArray(componentResult.value.components))
+        componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller"].includes(component.id));
       renderProviderBadge();
       const game = projectResult.status === "fulfilled" && projectResult.value.game;
       if (game) {

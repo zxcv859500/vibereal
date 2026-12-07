@@ -48,6 +48,48 @@ async function run() {
     };
     await loadScene(starter);
     await page.screenshot({path:path.join(output,'studio.png')});
+    const componentScene=structuredClone(starter), player=componentScene.objects.find(object=>object.type==='player');
+    componentScene.name='컴포넌트 편집 검사';
+    player.type='entity'; player.components={controller:{speed:4,jump:7.35}};
+    componentScene.objects.push({id:'sensor',name:'시험 엔티티',type:'entity',x:0,y:1,z:1,scale:1,components:{}});
+    await loadScene(componentScene);
+    await page.locator('.object-row[data-id="sensor"]').click();
+    await page.getByRole('button',{name:'컴포넌트 설정',exact:true}).click();
+    await page.locator('#component-add-select').selectOption('render');
+    await page.locator('#component-add').click();
+    await page.locator('#component-fields [data-component-key="shape"]').selectOption('sphere');
+    await page.locator('#component-dialog .dialog-foot [data-close]').click();
+    assert.deepEqual((await saved()).objects.find(object=>object.id==='sensor').components,{});
+    await page.getByRole('button',{name:'컴포넌트 설정',exact:true}).click();
+    await page.locator('#component-add-select').selectOption('render');
+    await page.locator('#component-add').click();
+    await page.locator('#component-fields [data-component-key="shape"]').selectOption('sphere');
+    await page.locator('#component-add-select').selectOption('collider');
+    await page.locator('#component-add').click();
+    await page.locator('#component-fields [data-component-key="mass"]').fill('2');
+    await page.locator('#component-add-select').selectOption('trigger');
+    await page.locator('#component-add').click();
+    await page.locator('#component-fields [data-component-key="shape"]').selectOption('sphere');
+    await page.locator('#component-form button[type="submit"]').click();
+    await page.waitForFunction(async () => {
+      const scene=(await (await fetch('/api/project')).json()).scene, components=scene.objects.find(object=>object.id==='sensor').components;
+      return components?.render?.shape==='sphere'&&components?.collider?.mass===2&&components?.trigger?.shape==='sphere';
+    });
+    await page.locator('#undo').click();
+    await page.waitForFunction(async () => Object.keys((await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='sensor').components||{}).length===0);
+    await page.locator('#redo').click();
+    await page.waitForFunction(async () => (await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='sensor').components?.trigger?.shape==='sphere');
+    await page.locator('.object-row[data-id="player-1"]').click();
+    await page.getByRole('button',{name:'컴포넌트 설정',exact:true}).click();
+    await page.locator('#component-fields [data-component-key="speed"]').fill('6.5');
+    await page.locator('#component-form button[type="submit"]').click();
+    await page.waitForFunction(async () => (await (await fetch('/api/project')).json()).scene.objects.find(object=>object.id==='player-1').components?.controller?.speed===6.5);
+    await loadScene(starter);
+    if (process.env.VIBEREAL_BROWSER_COMPONENTS_ONLY) {
+      assert.deepEqual(errors,[]);
+      console.log('PASS browser component add/edit/cancel, single undo/redo, and controller settings');
+      return;
+    }
     const projectDownload = async (button,filename) => {
       const nextFile = page.waitForEvent('download');
       await page.locator(button).click();

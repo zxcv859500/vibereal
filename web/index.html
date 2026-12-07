@@ -129,11 +129,23 @@
     <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="submit" class="button play-button">적용</button></div>
   </form>
 </dialog>
+<dialog id="component-dialog" class="dialog component-dialog" aria-labelledby="component-title">
+  <form id="component-form"><div class="dialog-heading"><h2 id="component-title"><i data-icon="sliders"></i>엔티티 컴포넌트</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
+    <div class="dialog-content"><p id="component-object" class="body-object"></p>
+      <div class="component-toolbar"><label class="field"><span>설치된 컴포넌트</span><select id="component-current"></select></label><button type="button" id="component-remove" class="button neutral">삭제</button></div>
+      <div class="component-toolbar"><label class="field"><span>추가할 컴포넌트</span><select id="component-add-select"></select></label><button type="button" id="component-add" class="button neutral">추가</button></div>
+      <div id="component-fields" class="component-fields"></div>
+      <p class="field-note">적용하면 한 번에 실행 취소할 수 있고 장면에 자동 저장됩니다. 충돌 형상 JSON은 배열로 입력하세요.</p>
+      <p id="component-error" class="error-note" role="alert" hidden></p>
+    </div>
+    <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="submit" class="button play-button">적용</button></div>
+  </form>
+</dialog>
 <dialog id="new-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="scene"></i>새 프로젝트</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content"><label class="field">시작 장면<select id="template"><option value="grove">솔바람 섬 · 숲</option><option value="dusk">노을 고개 · 황혼</option><option value="frost">서리 등대 · 설원</option><option value="physics">물리 놀이터 · 강체 실험</option></select></label><p class="field-note">현재 프로젝트를 보관하려면 프로젝트 메뉴에서 파일로 저장하세요.</p></div><div class="dialog-foot"><button class="button neutral" data-close>취소</button><button id="create-project" class="button play-button">프로젝트 만들기</button></div></dialog>
 <dialog id="add-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="plus"></i>오브젝트 추가</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content add-options" id="object-types"></div></dialog>
 <dialog id="help-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="help"></i>스튜디오 사용법</h2><button data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content help-content">
   <h3>장면 만들기</h3><p>바이브 콘솔에 “수정 3개를 원형으로 배치해 줘”라고 입력하고 Enter를 누르세요. 오브젝트를 선택하면 요청에 선택 항목이 함께 전달됩니다.</p>
-  <h3>속성 편집하기</h3><p>계층이나 뷰포트에서 오브젝트를 선택하고 이름, 위치, 크기를 바꾸세요. 모델 가져오기로 선택한 오브젝트의 외형을 OBJ 파일로 교체할 수 있습니다. 게임 동작은 기존 유형을 따르며, 강체 설정에서 충돌 형태를 지정할 수 있습니다. 계층의 현재 장면을 선택하면 수집 목표와 이동 속도를 편집할 수 있습니다.</p>
+  <h3>속성 편집하기</h3><p>계층이나 뷰포트에서 오브젝트를 선택하고 이름, 위치, 크기를 바꾸세요. 모델 가져오기로 외형을 OBJ 파일로 교체하고, 엔티티의 컴포넌트 설정에서 표시·충돌·감지·플레이어 조작 속성을 추가하거나 편집할 수 있습니다. 지원하는 기본 오브젝트의 강체 설정에서 충돌 형태를 지정할 수 있습니다. 계층의 현재 장면을 선택하면 수집 목표와 이동 속도를 편집할 수 있습니다.</p>
   <h3>물리 실험</h3><p>새 프로젝트에서 물리 놀이터를 선택하세요. 장면 속성에서 중력을 바꾸고, 바위나 발판을 선택한 뒤 강체 설정에서 질량과 반발을 조절하세요. 플레이를 누르면 물리 시뮬레이션이 시작됩니다.</p>
   <h3>게임 플레이</h3><p>WASD 또는 방향키로 이동하고 Space로 점프하세요. 수집 모드에서는 목표 개수만큼 수정을 모아 관문에 들어가세요. 레이스는 제한 시간 안에 관문에 도착하고, 생존은 가시를 피해 시간이 끝날 때까지 살아남는 모드입니다. R로 재시작하고 Esc로 편집기에 돌아옵니다.</p>
   <h3>그래픽 백엔드</h3><p>스튜디오 설정의 그래픽 탭에서 이 기기의 백엔드를 선택하세요. 새 창을 열고 같은 탭의 드라이버 보고값으로 실제 렌더러를 확인할 수 있습니다.</p>

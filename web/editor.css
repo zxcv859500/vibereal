@@ -242,4 +242,18 @@ h2 i { color: #515c47; }
 .ai-change-values { grid-column: 2; display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 4px 8px; margin: 3px 0 0; line-height: 1.5; }
 .ai-change-values dt { color: var(--muted); }
 .ai-change-values dd { min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.component-dialog { width: min(620px,calc(100vw - 30px)); }
+.component-dialog .dialog-content { max-height: min(68dvh,650px); overflow-y: auto; }
+.component-toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 9px; }
+.component-toolbar + .component-toolbar { margin-top: 12px; }
+.component-toolbar .field { min-width: 0; margin: 0; }
+.component-toolbar .button { min-height: 32px; }
+.component-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 10px; margin-top: 16px; }
+.component-fields .field { min-width: 0; margin: 0; }
+.component-fields .span-two { grid-column: 1 / -1; }
+.component-vector { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.component-vector input { min-width: 0; width: 100%; }
+.component-fields textarea { min-height: 100px; font-family: ui-monospace,SFMono-Regular,Consolas,monospace; font-size: 11px; }
+.component-state { flex-basis: 100%; color: var(--muted); font-size: 10px; }
+@media (max-width: 520px) { .component-fields { grid-template-columns: 1fr; } .component-fields .span-two { grid-column: 1; } }
 @media (max-width: 520px) { .ai-preview-meta { align-items: flex-start; flex-direction: column; gap: 3px; } .ai-change { grid-template-columns: 1fr; gap: 3px; } .ai-change-values { grid-column: 1; } }
