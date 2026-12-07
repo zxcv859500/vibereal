@@ -1,6 +1,6 @@
 # Vibereal Studio 남은 구현과 검증
 
-> **2026-12-07 · PHYS-03 플레이어 계단 오르기 Linux 구현:** 컨트롤러가 이동 방향으로 최대 0.30m 계단을 오르고, 정적·키네마틱 지지면이 확인될 때만 위치를 보정한다. 0.304m 턱에서는 멈춘다. `tests/behavior.test.cjs`와 `tests/physics.test.cjs`의 검증 결과 및 로컬 출력은 아래 근거에 보존한다. 전체 회귀와 macOS/Windows native·GUI/GPU·실기기 인수는 실행하지 않았다. PR 리뷰 수정·재검증 중이며 로컬 결과는 GitHub status check가 아니다. [검증 근거](verification/phys03-controller-stairs-linux-20261207/summary.json).
+> **2026-12-07 · PHYS-03 플레이어 계단 오르기 Linux 구현·PR #47 병합:** 컨트롤러가 이동 방향으로 최대 0.30m 계단을 오르고, 정적·키네마틱 지지면이 확인될 때만 위치를 보정한다. 0.304m 턱에서는 멈추며 수평 이동은 물리 틱에서 한 번만 적분한다. `tests/behavior.test.cjs`와 `tests/physics.test.cjs` 42/42, 구문 검사와 diff 검사가 통과했다. 별도 PR Conversation 리뷰 3회에서 세 P2를 수정했고 최종 코멘트 #7477324127은 추가 finding이 없음을 확인했다. 최종 head `72bbc9592681071e15fff2da12c925820d6fe962`는 merge commit `3122670bb0b78354a4e23254e622b13be446a200`으로 병합됐다. Actions run과 GitHub status check는 없다. 전체 회귀와 macOS/Windows native·GUI/GPU·실기기 인수는 실행하지 않았다. 로컬 출력은 [검증 근거](verification/phys03-controller-stairs-linux-20261207/summary.json)에 보존한다.
 
 > **2026-12-07 · PHYS-03 행동 14 업데이트 이벤트·힘 적용 Linux 구현:** 매 120Hz 물리 고정 틱 적분 전에 활성 규칙 문맥별 `update` 이벤트를 실행하고, `applyForce`는 활성 동적 강체 중심에 월드 힘(N, 축별 -100~100)을 한 물리 틱 적용한다. 반복 힘은 once를 끈 update 규칙으로 설정한다. 일반 규칙·상태 머신 전이·프리팹 컴파일과 AI/native 버전 승격·체크포인트 복원을 연결했다. 표적 Node 94/94, Go 5개, vet, Windows production CPU validator 및 macOS source wiring을 통과했다. 전체 회귀와 Mac/Windows 빌드·GUI/GPU·기기 인수는 실행하지 않았다. 로컬 결과는 GitHub status check가 아니다. [검증 근거](verification/phys03-continuous-force-linux-20261207/summary.json).
 
