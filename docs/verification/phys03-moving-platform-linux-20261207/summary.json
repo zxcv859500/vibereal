@@ -1,16 +1,17 @@
 {
   "milestone": "PHYS-03 kinematic moving-platform controller support",
-  "status": "implemented and focused Linux verified",
-  "source_commit": "4415ec2d2e72932097fdfe7300847f1566026a94",
+  "status": "implemented and focused Linux verified; PR review fixes awaiting independent re-review",
+  "source_commit": "0252f90aff679c7de68ab8590603f07026be1e3a",
   "change": [
-    "Physics reports the supporting body velocity at the accepted contact point, including angular velocity.",
+    "Physics reports accepted support-body velocity at the contact point, including angular velocity.",
+    "When multiple accepted contacts exist, non-static moving supports take precedence over static ground; the fastest moving accepted support is selected deterministically.",
     "Grounded controller motion follows horizontal support velocity; jump takeoff adds vertical support velocity.",
     "Static-ground movement and support detection retain their previous behavior."
   ],
   "verification": [
     {
       "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
-      "result": "PASS 46/46; no skips"
+      "result": "PASS 47/47; no skips; includes static-floor-first plus moving-support contact regression."
     },
     {
       "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs",
@@ -21,24 +22,60 @@
       "result": "PASS"
     },
     {
-      "command": "node --test --test-name-pattern=\"controller (inherits|follows)\" tests/behavior.test.cjs using the previous simulation.js",
-      "result": "Expected regression reproduction: both new tests fail without the controller integration."
+      "command": "python3 docs/verification/phys03-moving-platform-linux-20261207/reproduce-baseline.py",
+      "result": "PASS: reproduced 2 expected controller failures against pre-feature commit ede99a75bd88570e63e31a25b9f033125d125499 and 1 expected mixed-support failure against first implementation commit 4415ec2d2e72932097fdfe7300847f1566026a94."
     }
   ],
   "logs": {
-    "docs/verification/phys03-moving-platform-linux-20261207/node-targeted.log": "8894711b9e23ebfd6c6652752a1ef96d6d4f77d36c76b2c9c5b587106da0a5c0",
-    "docs/verification/phys03-moving-platform-linux-20261207/baseline-failures.log": "1e3d12d8c62366fa22f6ab373d4d6837a1b1c5a98f9d5d8d40ca188686e749d8"
+    "docs/verification/phys03-moving-platform-linux-20261207/node-targeted.log": "de6d3c34d7a718a82c817f2ee3daee4e3f331fb5e6df3b2ca3c0282f687e2834",
+    "docs/verification/phys03-moving-platform-linux-20261207/baseline-failures.log": "c851486b222d0e749422c7539311071e4a8725ba84a059a31d9bfde5cb760a88",
+    "docs/verification/phys03-moving-platform-linux-20261207/mixed-support-baseline.log": "c8023671518c8c2966531a7f9b4713deb94a188130a94799a781b44df6af6c4f"
   },
   "file_sha256": {
-    "web/physics.js": "0e837501dc9ded0e448c164d7fd401db3c5d7f32b83b8728a6c2c49ddad3bbbc",
+    "web/physics.js": "122f461e4247f6d9270acaecb443d16e1c05111967e359eb6af7c33153756cd7",
     "web/runtime/simulation.js": "0038d94fa559a53a8bfb1378f88df203747306e73d3bfa10452be2767c25a477",
-    "tests/physics.test.cjs": "2969dc7e1ed167b07a0eba0799e5a7dc1dcd0e5f37fbbb111d66b16d8eafe715",
-    "tests/behavior.test.cjs": "e5811237bb96ec773ee6cd1c1e62c2f1929de30fcc7facfc18a3360ca787fc4c"
+    "tests/physics.test.cjs": "f39efb2c61e6441428984bbdd3e996f080ae92866c937cba6c2e29f9f9a760f3",
+    "tests/behavior.test.cjs": "e5811237bb96ec773ee6cd1c1e62c2f1929de30fcc7facfc18a3360ca787fc4c",
+    "docs/verification/phys03-moving-platform-linux-20261207/reproduce-baseline.py": "d9de0453ac82a7f3e27131a36c078c4ec689aa6f983df50494652db92a7f1e7c"
   },
   "scope_limits": [
     "The full Node suite and full regression were not run.",
     "Results are local Linux evidence and were not published as a GitHub status check.",
     "macOS/Windows native builds, GUI/GPU, and device acceptance remain external.",
     "Rotating-platform gameplay, broader slope/support cases, high-speed collision, interpolation, and remaining character movement stability are not completed by this unit."
-  ]
+  ],
+  "baseline_procedure": {
+    "command": "python3 docs/verification/phys03-moving-platform-linux-20261207/reproduce-baseline.py",
+    "method": "Copies web/ and the two focused test files into a temporary /dev/shm fixture, replaces one source file with git show from the listed commit, runs the focused node:test name pattern, stores output under this evidence directory, and deletes the temporary fixture automatically.",
+    "expected_results": [
+      {
+        "commit": "ede99a75bd88570e63e31a25b9f033125d125499",
+        "source": "web/runtime/simulation.js",
+        "failures": 2,
+        "log": "docs/verification/phys03-moving-platform-linux-20261207/baseline-failures.log"
+      },
+      {
+        "commit": "4415ec2d2e72932097fdfe7300847f1566026a94",
+        "source": "web/physics.js",
+        "failures": 1,
+        "log": "docs/verification/phys03-moving-platform-linux-20261207/mixed-support-baseline.log"
+      }
+    ]
+  },
+  "review": {
+    "round_1_comment": "https://github.com/zxcv859500/vibereal/pull/88#issuecomment-7491803508",
+    "findings_fixed": [
+      "Static ground contact could mask a moving support when both were accepted.",
+      "The baseline command did not describe a runnable source substitution procedure."
+    ],
+    "fix_commit": "0252f90aff679c7de68ab8590603f07026be1e3a",
+    "re_review": "pending for the pushed head"
+  },
+  "github_actions": {
+    "run_id": 47888622553,
+    "head_sha": "2b824ebe76c03a923a2ded765f4bfdfbdc530ef2",
+    "name": "Cloud native QA",
+    "conclusion": "failure",
+    "failure": "package-release exited 1 on this earlier PR head; this is not a result for the current fix commit."
+  }
 }
