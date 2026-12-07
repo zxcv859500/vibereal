@@ -193,7 +193,7 @@
   "externalPreconditions": [
     {
       "item": "Mac Universal packaged player and template manifest v5",
-      "requires": "First fix the existing native/desktop/macos/ComponentTypesEditor.m:12,14 compile error (`_body` undeclared) confirmed by exact-head run #39, then use macOS with Xcode/xcrun to rebuild the current-source player and manifest v5 and complete actual macOS GUI/GPU and packaged app exit/relaunch acceptance."
+      "requires": "The ComponentTypesEditor.m _body, BehaviorValidation.m compositeType, and FunctionEditor.m syntax failures from prior hosted runs were corrected in PRs #29, #34, and #38. No Mac package build has run after the last fix. Use macOS with Xcode/xcrun to compile the current source, rebuild the Universal player and manifest v5, then complete actual macOS GUI/GPU and packaged app exit/relaunch acceptance."
     },
     {
       "item": "Windows x64 and ARM64 packaged players",
@@ -206,10 +206,10 @@
   ],
   "notClaimed": [
     "Linux OS-process test is not packaged Studio/GamePlayer exit-relaunch GUI acceptance.",
-    "No successful Mac/Windows packaged-player build, native GPU/resource swap, device filesystem locking/ACL, signing, notarization, or real-device acceptance was completed. Exact-head GitHub run #39 attempted the Mac helper build and failed on the existing ComponentTypesEditor.m `_body` compile error before platform acceptance.",
+    "No successful post-PR38 Mac/Windows packaged-player build, native GPU/resource swap, device filesystem locking/ACL, signing, notarization, or real-device acceptance was completed. The latest Mac build failure was run #47755658084 on pre-fix head 6618852...; its FunctionEditor.m error was corrected in PR #38, but no build after that correction exists.",
     "The official export gate remains active until same-tree platform templates and manifest v5 are produced and accepted."
   ],
-  "status": "All current-root Linux-runnable PROJECT-04 savegame tests pass in normal, gameplayer, and race modes plus vet. Mac acceptance additionally requires fixing the existing ComponentTypesEditor.m compile error before the Xcode/player-manifest rebuild; Windows still requires its x64/ARM64 toolchain and device acceptance.",
+  "status": "All current-root Linux-runnable PROJECT-04 savegame tests recorded in this evidence pass in normal, gameplayer, and race modes plus vet; all 15 relevant source files still match current origin/main commit d71a902. Mac source errors found by prior hosted builds were corrected in PRs #29/#34/#38, but no Mac package build after PR #38 is recorded. Mac acceptance still requires Xcode/xcrun; Windows requires x64/ARM64 toolchains and device acceptance.",
   "rootPromotionEvidence": {
     "commit": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
     "promotedFileCountByteIdenticalToNestedSnapshot": 782,
@@ -240,5 +240,40 @@
       "jobId": 146356934143,
       "conclusion": "skipped"
     }
+  },
+  "latestMainAudit": {
+    "commit": "d71a90219ce050404eee6b653b2bc25892b4860c",
+    "auditType": "byte-hash comparison only; no savegame tests rerun",
+    "relevantProject04SourceFiles": 15,
+    "matchesRecordedLinuxTestSource": 15,
+    "mismatches": [],
+    "macOSSourceCorrections": [
+      {
+        "pr": 29,
+        "mergeCommit": "50ae704bda5fbb80a1605b96e388de8007b41eda",
+        "issue": "ComponentTypesEditor.m private _body access"
+      },
+      {
+        "pr": 34,
+        "mergeCommit": "e57a2111c873f216fd0e00f28726e8d73c66d107",
+        "issue": "BehaviorValidation.m compositeType declaration"
+      },
+      {
+        "pr": 38,
+        "mergeCommit": "7bd22c68a678cbe6ad40aaf2b872b51172ad4f7f",
+        "issue": "FunctionEditor.m unmatched closing bracket"
+      }
+    ],
+    "postPR38MacPackageBuild": "not run; the PR used [skip ci] and Cloud Linux has no Xcode/xcrun"
+  },
+  "latestMacBuildObservation": {
+    "runId": 47755658084,
+    "testedHead": "661885226fafd9f7074813d2f5fd780992c32591",
+    "macOSPackageBuild": "failure before platform acceptance",
+    "diagnostic": "native/desktop/macos/FunctionEditor.m:68 unmatched closing bracket; corrected in PR #38",
+    "artifactId": 16032375438,
+    "artifactSHA256": "0009f3e5b228b3f56f5ef4e3177e31b22282878352ebeaf6469ae231ada040b3",
+    "linuxAndWindowsDownstream": "skipped",
+    "postFixRun": "none"
   }
 }
