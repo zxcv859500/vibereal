@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-07",
+  "milestone": "macOS component-types editor helper source compile blocker correction",
+  "repository": "zxcv859500/vibereal",
+  "base": {
+    "mainHead": "425c66b577502bf75d6576fc926919e529e4deca",
+    "mergedPreviousUnit": {
+      "pullRequest": 28,
+      "mergeCommit": "425c66b577502bf75d6576fc926919e529e4deca",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/28#issuecomment-7470233533",
+      "reviewResult": "No actionable findings at exact head cca40fb17c824f1de34e8ac3e05ce0830cc66e37"
+    }
+  },
+  "currentRoot": {
+    "canonicalProductRoot": ".",
+    "legacyNestedPath": "build/workspaces/game-ui",
+    "legacyNestedTrackedProductFileCount": 0,
+    "productSourceFileCount": 790,
+    "productSourceTreeSha256": "e7c64b9d6992343719084b39c451d2c66469e3804bd4e7119e6ee697a58b02cb",
+    "productTreeRecipe": "ci/docker/run_suite.py SOURCE_FILES/SOURCE_DIRS; sorted relative path, byte length, and per-file SHA-256",
+    "changedSource": {
+      "path": "native/desktop/macos/ComponentTypesEditor.m",
+      "sha256": "8e833820007e028310c00b5cc1c525ebcc22928f2c94d1d2c3b3d97b241c6461"
+    },
+    "addedRegressionTest": {
+      "path": "tests/native-component-types-editor.test.cjs",
+      "sha256": "843bb4f588efa89729fd5762bc670c3cfc72dda8ea92dcdae9aa890ad1dedbd0"
+    }
+  },
+  "finding": {
+    "file": "native/desktop/macos/ComponentTypesEditor.m",
+    "linesBeforeChange": [12, 14],
+    "detail": "VRComponentTypesEditor subclass referenced _body, an implementation ivar owned by VRBehaviorWindow. The public readonly body property is declared in BehaviorForms.h and is the supported subclass access path.",
+    "correction": "Use self.body for both arranged-subview insertions."
+  },
+  "priorGitHubEvidence": [
+    {
+      "pullRequest": 27,
+      "runNumber": 39,
+      "head": "af53002c72a6868f6d0174e054202ddb5d2d818c",
+      "job": "Mac helper build failed",
+      "artifactId": 16024470523,
+      "artifactSha256": "a4b8386f55606142e6ffef2c9ef57071d55116db990614d781b553dafcd18e58",
+      "confirmedFailure": "ComponentTypesEditor.m lines 12 and 14 referenced undeclared _body."
+    },
+    {
+      "pullRequest": 28,
+      "runNumber": 41,
+      "head": "cca40fb17c824f1de34e8ac3e05ce0830cc66e37",
+      "job": "Build current native package and verify Mac CPU paths",
+      "jobConclusion": "failure",
+      "packageReleaseExitCode": 1,
+      "artifactId": 16023993218,
+      "artifactSha256": "ee781031c48a47351eef32e2d95ee877e101e06fbdacbe4b16a53d67b32ec12f",
+      "relationship": "PR #28 changed documentation only; its product-source tree was identical to the source tree in which run #39 reported the undeclared _body references."
+    }
+  ],
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "node": "v24.22.3",
+    "xcodeAvailable": false,
+    "xcrunAvailable": false,
+    "localMacFilesOrSDKUsed": false
+  },
+  "verification": {
+    "command": "node --test tests/native-component-types-editor.test.cjs",
+    "status": "passed",
+    "tests": 1,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 89.870334,
+    "assertions": [
+      "VRBehaviorWindow declares a readonly public body property.",
+      "VRComponentTypesEditor inserts both views using self.body.",
+      "VRComponentTypesEditor no longer references the private _body ivar."
+    ],
+    "additionalChecks": [
+      "git diff --check",
+      "Evidence JSON parses with python -m json.tool"
+    ]
+  },
+  "notClaimed": [
+    "The modified Objective-C file has not yet been compiled with the macOS SDK; Xcode/xcrun is unavailable in this Linux environment.",
+    "No Mac player or manifest v5 was rebuilt after this source correction.",
+    "No Mac/Windows GUI, GPU, device, filesystem, signing, or packaged exit/relaunch acceptance was completed.",
+    "Local Linux test results are not GitHub status checks."
+  ],
+  "status": "The private-ivar source error is corrected and a Linux regression guard passes. macOS SDK compilation and packaged/device acceptance remain pending."
+}
