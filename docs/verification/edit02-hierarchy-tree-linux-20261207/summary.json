@@ -52,7 +52,8 @@
   "limitations": [
     "No live browser or GPU interaction was performed in this Linux source test.",
     "macOS and Windows native editor build, GUI, GPU, and device acceptance are not covered.",
-    "Component detail forms, reference picking/search, and invisible logical entity view selection remain in EDIT-02."
+    "Component detail forms, reference picking/search, and invisible logical entity view selection remain in EDIT-02.",
+    "This PR renders existing parentId relationships; the browser UI still cannot reparent or move a child by dragging/selecting a parent. Natural-language parent changes are a separate existing path."
   ],
   "pull_request": {
     "number": 69,
