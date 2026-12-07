@@ -2,6 +2,18 @@
   "task": "PHYS-03 adaptive collision substeps",
   "verification_date": "2026-12-07",
   "base_commit": "dc50d81b1fc7109e305d6af9247a706e0eda0103",
+  "pull_request": {
+    "number": 112,
+    "url": "https://github.com/zxcv859500/vibereal/pull/112",
+    "reviewed_head_sha": "91183ea0484039f2d4ce5e57b3071057313e2ffb",
+    "merge_commit_sha": "222f0304cb984322b18965db36c0b0b66db319ba",
+    "merged_at_utc": "2026-12-07T22:39:02Z",
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/112#issuecomment-7498210999",
+      "https://github.com/zxcv859500/vibereal/pull/112#issuecomment-7498373213"
+    ],
+    "final_review_findings": "none; first-round P2 was fixed and re-reviewed"
+  },
   "environment": {
     "platform": "Linux x86_64",
     "node": "v24.22.3",
@@ -64,8 +76,8 @@
     "web/runtime/simulation.js": "13b2651a9008fe7c34959bee311d1a0ca7affe79995d8fcb112d37b3bb149507",
     "tests/physics.test.cjs": "edd5e1ee0a3af56780c346e268c604c93df922f717baec6f1991c87c8e2ab64d",
     "tests/behavior.test.cjs": "7c89888ac3059128c2bd8ba7785a13cf3304ce2a4c51a61c00b4b1239887d69e",
-    "docs/REMAINING-WORK.ko.md": "b00b29cb2339eacebf0ab4cba4ce26c8d1786061326f6e29da04ded6e8abac61",
-    "docs/ROADMAP.ko.md": "64190d1b133aecfa81aff2828c7d8ed0a4aa0983802969214c262c88e04b38e5",
+    "docs/REMAINING-WORK.ko.md": "1c0e0213a28fa699af99d6ddbfe86d575a5d0f95d1ce8ee77a0632ec4877b741",
+    "docs/ROADMAP.ko.md": "f62ee2d403d3596f386a78e01d384e844c7a2f9be5f82b2542682a857696909b",
     "docs/verification/phys03-high-speed-collision-linux-20261207/run.log": "4d8ab94ed858df71ad6853831be2be645111077e59cf1fe2b93485409fccbd80"
   }
 }
