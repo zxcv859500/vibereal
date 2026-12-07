@@ -1,6 +1,6 @@
 # Vibereal Studio 향후 구현 로드맵
 
-> **2026-12-07 · PHYS-03 경사면 오르막 점프 Linux 구현:** 경사면을 따라 오르는 중에도 접촉면 법선과 접촉점에서의 지지체 상대 속도로 접지 상태를 판정해 점프 입력을 허용한다. 점프해 지지면에서 멀어지면 접지로 되돌아오지 않는다. 15° 경사 오르막 점프와 회전 지지체 상대 속도 회귀를 포함해 `tests/behavior.test.cjs` 및 `tests/physics.test.cjs` 44/44, JavaScript 구문 검사와 diff 검사가 통과했다. [명령·로그·범위](verification/phys03-slope-jump-linux-20261207/summary.json). 일반 경사각 전 범위와 macOS/Windows native·GUI/GPU·실기기 인수는 미검증이다.
+> **2026-12-07 · PHYS-03 경사면 오르막 점프·PR #50 병합:** 경사면을 따라 오르는 중에도 접촉면 법선과 접촉점에서의 지지체 상대 속도로 접지 상태를 판정해 점프 입력을 허용한다. 점프해 지지면에서 멀어지면 접지로 되돌아오지 않는다. 15° 경사 오르막 점프와 회전 지지체 상대 속도 회귀를 포함해 `tests/behavior.test.cjs` 및 `tests/physics.test.cjs` 44/44, JavaScript 구문 검사와 diff 검사가 통과했다. PR #50 최종 head `48f5a3e7ea03968b82da5ceb06e48e2924165d22`는 별도 PR Conversation 리뷰 코멘트 #7478070982에서 추가 finding이 없음을 확인하고 merge commit `d26d371d4c432f15784181ae2082edf5f35ccf64`로 병합됐다. [명령·로그·범위](verification/phys03-slope-jump-linux-20261207/summary.json). 일반 경사각 전 범위와 macOS/Windows native·GUI/GPU·실기기 인수는 미검증이다.
 
 > **2026-12-07 · PHYS-03 행동 14 업데이트 이벤트·힘 적용 Linux 구현:** `update`는 매 120Hz 물리 고정 틱에서 적분 전에 활성 규칙 문맥별로 실행하고, `applyForce`는 활성 동적 강체 중심에 월드 힘(N, 축별 -100~100)을 한 물리 틱 동안 적용한다. 지속 힘은 once를 끈 update 규칙으로 만든다. 일반 규칙·상태 머신 전이·프리팹 런타임과 AI/native 버전 승격·체크포인트 경로를 연결했다. 표적 Node 94/94, Go 5개, `go vet ./internal/studio`, Windows production CPU validator 및 macOS 소스 검사, 문법·gofmt·diff 검사를 통과했다. 로컬 Linux 결과는 GitHub status check가 아니며 Mac/Windows 실제 빌드·GUI/GPU·기기 인수는 미실행이다. [구현·검증 근거](verification/phys03-continuous-force-linux-20261207/summary.json).
 

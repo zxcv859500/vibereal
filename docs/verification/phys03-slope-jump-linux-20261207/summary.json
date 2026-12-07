@@ -1,9 +1,12 @@
 {
   "date": "2026-12-07",
   "task": "PHYS-03 controller slope jumping while moving uphill",
-  "status": "Linux implementation and targeted verification complete; PR review pending",
+  "status": "PR #50 merged; independent review found no actionable findings",
   "branch": "codex/phys03-slope-traversal",
   "base_commit": "525f1b9a274046211f550859ab644b9c9fd40172",
+  "implementation_commits": [
+    "48f5a3e7ea03968b82da5ceb06e48e2924165d22"
+  ],
   "behavior": {
     "support_normal_minimum_y": 0.5,
     "support_relative_separating_speed_max_mps": 0.15,
@@ -51,7 +54,18 @@
     "note": "Local Linux results are not GitHub status checks."
   },
   "source_sha256_file": "source-sha256.txt",
-  "pull_request": null,
-  "review": null,
-  "merge_commit": null
+  "pull_request": {
+    "number": 50,
+    "url": "https://github.com/zxcv859500/vibereal/pull/50",
+    "state": "merged",
+    "head_commit": "48f5a3e7ea03968b82da5ceb06e48e2924165d22",
+    "merged_at": "2026-12-07T09:45:52Z"
+  },
+  "review": {
+    "comment_id": 7478070982,
+    "url": "https://github.com/zxcv859500/vibereal/pull/50#issuecomment-7478070982",
+    "head": "48f5a3e7ea03968b82da5ceb06e48e2924165d22",
+    "findings": []
+  },
+  "merge_commit": "d26d371d4c432f15784181ae2082edf5f35ccf64"
 }
