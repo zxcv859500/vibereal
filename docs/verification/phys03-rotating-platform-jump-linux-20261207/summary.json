@@ -1,7 +1,7 @@
 {
   "date_utc": "2026-12-07",
   "milestone": "PHYS-03 jump inheritance from rotating kinematic support",
-  "status": "focused Linux verification passed; independent PR review and merge pending",
+  "status": "merged; focused Linux verification passed; pitch/roll and native-platform acceptance remain separate",
   "base_commit": "099836fce9532c419cfa3a38a5d043e28120f75c",
   "runtime": "Linux x86_64; Node.js v24.22.3",
   "change": "Test-only integration coverage; no product source changed.",
@@ -56,7 +56,21 @@
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/105#issuecomment-7496052075",
       "finding": "Tangential movement accumulated while riding could make the post-input displacement pass even without a distinct takeoff contribution.",
       "correction": "Zero prior horizontal velocity immediately before the jump-tick drive call; capture and compare that tick's target and resulting velocity against a stationary control.",
-      "re_review": "pending"
+      "result": "fixed and re-reviewed"
+    },
+    "round_2": {
+      "reviewed_head_sha": "4c9cae8ab49eb9e3fa44231964ea05486682d10c",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/105#issuecomment-7496247081",
+      "result": "no actionable findings"
     }
+  },
+  "pull_request": {
+    "number": 105,
+    "url": "https://github.com/zxcv859500/vibereal/pull/105",
+    "head_sha": "4c9cae8ab49eb9e3fa44231964ea05486682d10c",
+    "base_branch": "main",
+    "base_sha": "099836fce9532c419cfa3a38a5d043e28120f75c",
+    "merge_commit_sha": "289c7b2320eb38dd795127c90b30f0934a7c910b",
+    "merged_at_utc": "2026-12-07T21:11:30Z"
   }
 }
