@@ -58,5 +58,259 @@
     "build/workspaces/game-ui/tests/ai_context_scope_native.py": "21a5fb391d36abcad49ce4681decc4d34cb0d953c29867de050f85ebebaac718",
     "docs/REMAINING-WORK.ko.md": "e0c37bd790dbdb6511acd7c645c57e42403fb477d5450b0d2b381f83251add29",
     "docs/ROADMAP.ko.md": "5e100f1b7495eda0388edde634e237977228e95e905a24f70d9776addb7da729"
-  }
+  },
+  "latestCanonicalRootFullRegression": {
+    "sourceCommit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
+    "sourcePath": ".",
+    "productFileCount": 794,
+    "productTreeSha256": "35fd42014822354ccbd7139e9aa6d0503a1945ce966b5da585c08ad3e9874aed",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": 29,
+    "commandsFailed": 0,
+    "elapsedSeconds": 1942.931,
+    "nodeTests": "594 passed, 0 failed, 0 skipped",
+    "ai02GoTestsInFullRun": [
+      {
+        "log": "go-normal.log",
+        "tests": [
+          {
+            "test": "TestAIAgentOutlineAndGameUIDiffBounds",
+            "action": "pass",
+            "elapsedSeconds": 0
+          },
+          {
+            "test": "TestAIContextScopeSettingsDefaultPersistAndValidate",
+            "action": "pass",
+            "elapsedSeconds": 0
+          },
+          {
+            "test": "TestExpressionsProviderRequestAndValidatedRetry",
+            "action": "pass",
+            "elapsedSeconds": 0.09
+          },
+          {
+            "test": "TestFunctionsProviderSchemaAndValidatedRetry",
+            "action": "pass",
+            "elapsedSeconds": 0.09
+          },
+          {
+            "test": "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+            "action": "pass",
+            "elapsedSeconds": 0.16
+          },
+          {
+            "test": "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+            "action": "pass",
+            "elapsedSeconds": 0.37
+          },
+          {
+            "test": "TestProjectFunctionsProviderInvalidPlanNeverCommits",
+            "action": "pass",
+            "elapsedSeconds": 0.15
+          },
+          {
+            "test": "TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits",
+            "action": "pass",
+            "elapsedSeconds": 0.11
+          },
+          {
+            "test": "TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork",
+            "action": "pass",
+            "elapsedSeconds": 0.02
+          },
+          {
+            "test": "TestRemoteAIAgentRepairsOneInvalidOpenAIStage",
+            "action": "pass",
+            "elapsedSeconds": 0.1
+          },
+          {
+            "test": "TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate",
+            "action": "pass",
+            "elapsedSeconds": 0.15
+          },
+          {
+            "test": "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+            "action": "pass",
+            "elapsedSeconds": 0.14
+          }
+        ]
+      },
+      {
+        "log": "go-race.log",
+        "tests": [
+          {
+            "test": "TestAIAgentOutlineAndGameUIDiffBounds",
+            "action": "pass",
+            "elapsedSeconds": 0.04
+          },
+          {
+            "test": "TestAIContextScopeSettingsDefaultPersistAndValidate",
+            "action": "pass",
+            "elapsedSeconds": 0
+          },
+          {
+            "test": "TestExpressionsProviderRequestAndValidatedRetry",
+            "action": "pass",
+            "elapsedSeconds": 0.69
+          },
+          {
+            "test": "TestFunctionsProviderSchemaAndValidatedRetry",
+            "action": "pass",
+            "elapsedSeconds": 0.68
+          },
+          {
+            "test": "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+            "action": "pass",
+            "elapsedSeconds": 1.49
+          },
+          {
+            "test": "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+            "action": "pass",
+            "elapsedSeconds": 2.55
+          },
+          {
+            "test": "TestProjectFunctionsProviderInvalidPlanNeverCommits",
+            "action": "pass",
+            "elapsedSeconds": 1.09
+          },
+          {
+            "test": "TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits",
+            "action": "pass",
+            "elapsedSeconds": 0.77
+          },
+          {
+            "test": "TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork",
+            "action": "pass",
+            "elapsedSeconds": 0.12
+          },
+          {
+            "test": "TestRemoteAIAgentRepairsOneInvalidOpenAIStage",
+            "action": "pass",
+            "elapsedSeconds": 0.82
+          },
+          {
+            "test": "TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate",
+            "action": "pass",
+            "elapsedSeconds": 1.24
+          },
+          {
+            "test": "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+            "action": "pass",
+            "elapsedSeconds": 0.94
+          }
+        ]
+      }
+    ],
+    "allTwelveFocusedTestsPassedInNormalAndRace": true,
+    "sourceManifestEntries": [
+      {
+        "path": "internal/studio/ai.go",
+        "bytes": 39035,
+        "sha256": "d28ca98354791c721b00187b4e7a90f21d9efdb5093b6a24d2ffdb207c49347b"
+      },
+      {
+        "path": "internal/studio/ai_agent.go",
+        "bytes": 12722,
+        "sha256": "6ca1ac10251d7091293a0be26fdf372c415692de5cfa9687e81e0c74675fb6c7"
+      },
+      {
+        "path": "internal/studio/ai_agent_test.go",
+        "bytes": 10757,
+        "sha256": "3074ba0a2bac55e0c112438dcf86002a895898dcc0d5cc33e356ea874070a6e4"
+      },
+      {
+        "path": "internal/studio/settings.go",
+        "bytes": 13548,
+        "sha256": "9bebc76a412ca636f41e884befe4e7c28fd4c50db30435b6349df1c3a7fbf414"
+      },
+      {
+        "path": "internal/studio/studio_test.go",
+        "bytes": 24915,
+        "sha256": "8bfa9ade5b061fe9f8483a75c70d4e33f43538018847d7a244b4d60e7d418c7b"
+      },
+      {
+        "path": "native/desktop/macos/Studio.m",
+        "bytes": 75905,
+        "sha256": "73e116a5722c1c19bf8c214822e67fa276edd4eca1177fc3a154b63c905cd50c"
+      },
+      {
+        "path": "native/desktop/windows/main.cpp",
+        "bytes": 124690,
+        "sha256": "1438b61be952a1919a915ade275d0f639330c432b1eb7e7f532d2deefc007a6f"
+      },
+      {
+        "path": "web/editor.js",
+        "bytes": 65211,
+        "sha256": "66f7b1a18e47e38b9193d679f190168774a3843bbacf0ec125dd284d00117030"
+      },
+      {
+        "path": "web/index.html",
+        "bytes": 18886,
+        "sha256": "449da5507a7521a8c380f870059b6f90f84378dd0789b3a0f4f6aab26793ecbc"
+      }
+    ],
+    "sameImplementationPathsAsCurrentMain": true,
+    "currentMainCommit": "174a80d8152642c954d6bf3d2a42373f7ac1eb6a",
+    "implementationIdentityEvidence": "The full-run source matches current main in Go/native/web implementation paths. Since the run, the only AI-related product-tree edit was the Windows native source-wiring assertion in tests/ai_context_scope_native.py; that updated 20-check script was re-run successfully on current root.",
+    "explicitPlatformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "actionsQuotaUsed": false,
+    "dockerContainerUsed": false,
+    "githubStatusPublished": false,
+    "evidence": "../qa02-current-root-linux-20261207/summary.json"
+  },
+  "currentRootRevalidation": {
+    "verifiedAgainstMainCommit": "174a80d8152642c954d6bf3d2a42373f7ac1eb6a",
+    "commands": [
+      {
+        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -p=2 ./internal/studio -run '^(TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits|TestRemoteAIAgentRepairsOneInvalidOpenAIStage|TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork|TestAIAgentOutlineAndGameUIDiffBounds|TestAIContextScopeSettingsDefaultPersistAndValidate|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels|TestFunctionsProviderSchemaAndValidatedRetry|TestExpressionsProviderRequestAndValidatedRetry|TestProjectFunctionsProviderContextRetryAndAtomicCommit|TestProjectFunctionsProviderInvalidPlanNeverCommits|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen)$' -count=1",
+        "status": "passed",
+        "elapsedSeconds": 1.499,
+        "outputLog": "current-root-linux-20261207/go-normal.log",
+        "outputSha256": "49818c3596294416cd77bd6745ba732df59233eed237b57ab8cbcdf9fd625a55"
+      },
+      {
+        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -race -p=2 ./internal/studio -run '^(TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits|TestRemoteAIAgentRepairsOneInvalidOpenAIStage|TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork|TestAIAgentOutlineAndGameUIDiffBounds|TestAIContextScopeSettingsDefaultPersistAndValidate|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels|TestFunctionsProviderSchemaAndValidatedRetry|TestExpressionsProviderRequestAndValidatedRetry|TestProjectFunctionsProviderContextRetryAndAtomicCommit|TestProjectFunctionsProviderInvalidPlanNeverCommits|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen)$' -count=1",
+        "status": "passed",
+        "elapsedSeconds": 11.202,
+        "outputLog": "current-root-linux-20261207/go-race.log",
+        "outputSha256": "05209af4eedccc784f8f4bf2043899eaf731054a23a0dae2344ef5e0dc560068"
+      },
+      {
+        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go vet ./internal/studio",
+        "status": "passed",
+        "outputLog": "current-root-linux-20261207/go-vet.log",
+        "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": "python3 tests/ai_context_scope_native.py",
+        "status": "passed",
+        "checks": 20,
+        "outputLog": "current-root-linux-20261207/native-guard.log",
+        "outputSha256": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6"
+      },
+      {
+        "command": "node --check web/editor.js",
+        "status": "passed",
+        "outputLog": "current-root-linux-20261207/editor-syntax.log",
+        "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "liveProviderCall": "Not run; mocked HTTP only. No provider credentials/Ollama server are configured.",
+    "nativeBuilds": "Not run; Mac Xcode/xcrun and Windows x64/ARM64 build tools are unavailable.",
+    "gitDiffCheck": "passed",
+    "logDirectory": "current-root-linux-20261207/"
+  },
+  "status": "AI-02 staged authoring is verified on current root: the 12 focused Go tests pass normal/race in the canonical-root full run and current-root targeted normal/race runs; vet, 20 native/web wiring checks and JavaScript syntax pass. The agent validates up to four stages, returns one atomic undoable candidate, and discards partial work on failure/cancel. Real OpenAI/Ollama execution and Mac/Windows native UI/build acceptance remain external prerequisites; agent mode does not perform gameplay tests.",
+  "corrections": [
+    {
+      "date": "2026-12-07",
+      "reason": "The previous AI-02 evidence was collected on the nested development path at an earlier commit; current main changed shared AI, settings and native UI source after that snapshot.",
+      "correction": "Linked the later canonical-root suite and source manifest, verified all 12 AI-02 focused tests pass in normal/race logs, and reran current-root focused Go normal/race/vet, 20 source-wiring checks and JavaScript syntax."
+    }
+  ]
 }
