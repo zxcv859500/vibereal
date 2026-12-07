@@ -183,6 +183,39 @@ test('controller follows the contact-point velocity of a rotating kinematic plat
   assert.ok(rotating<stationary-.2,'controller follows the rotating platform tangentially: '+stationary+' vs '+rotating);
 });
 
+test('controller inherits tangential contact velocity when jumping from a rotating kinematic platform',()=>{
+  function jump(rotating){
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:2,y:.4});
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[6,.2,6],offset:[0,0,0]}},{y:.3});
+    const rules=rotating?[rule('turn',{type:'start'},[{type:'tweenRotate',target:'platform',value:[0,90,0],seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,platform],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const originalDrive=VibePhysics.World.prototype.drive;let isolateTakeoff=false,takeoff=null,runtime;
+    VibePhysics.World.prototype.drive=function(body,vx,vz,dt){
+      if(isolateTakeoff){
+        isolateTakeoff=false;body.velocity.x=0;body.velocity.z=0;
+        takeoff={before:[body.velocity.x,body.velocity.z],command:[vx,vz]};
+        originalDrive.call(this,body,vx,vz,dt);takeoff.after=[body.velocity.x,body.velocity.z];return;
+      }
+      return originalDrive.call(this,body,vx,vz,dt);
+    };
+    try{
+      runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.4);
+      const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      runtime.input({keys:[],jump:1});isolateTakeoff=true;step(runtime,.1);
+      const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      return {beforeVelocity:takeoff.before,command:takeoff.command,afterVelocity:takeoff.after,rise:after[1]-before[1]};
+    }finally{
+      runtime?.dispose();VibePhysics.World.prototype.drive=originalDrive;
+    }
+  }
+  const stationary=jump(false),rotating=jump(true);
+  assert.ok(stationary.rise>.5&&rotating.rise>.5,'both controllers jumped from their platforms: '+stationary.rise+' vs '+rotating.rise);
+  assert.deepEqual(stationary.beforeVelocity,[0,0]);assert.deepEqual(rotating.beforeVelocity,[0,0],'remove any pre-jump carry before observing takeoff');
+  assert.ok(Math.abs(stationary.command[0])+Math.abs(stationary.command[1])<1e-9,'stationary support adds no takeoff motion: '+stationary.command);
+  assert.ok(rotating.command[1]<stationary.command[1]-.05,'jump tick applies the rotating support tangent: '+stationary.command+' vs '+rotating.command);
+  assert.ok(rotating.afterVelocity[1]<stationary.afterVelocity[1]-.05,'the takeoff drive transfers tangential velocity from rest: '+stationary.afterVelocity+' vs '+rotating.afterVelocity);
+});
+
 test('controller climbs stairs up to 0.30 m with a supported landing and stops above its limit',()=>{
   const stair=(id,index,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x:.75+index*.5});
   const steps=[.3,.45,.6,.75].map((height,index)=>stair('step'+index,index,height));
