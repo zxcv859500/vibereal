@@ -686,7 +686,7 @@
         }
       }
       const byBody=new Map([...bodyInfo].map(([id,value])=>[value.body,id]));
-      if(world)for(const contact of world.raw.contacts){
+      if(world)for(const contact of world.contactsForStep()){
         const a=byBody.get(contact.bi),b=byBody.get(contact.bj);
         if(!a||!b||!active(a)||!active(b)||!filterAllows(a,b))continue;
         const ids=[a,b].sort(),key=JSON.stringify(ids);if(seen.has(key))continue;seen.add(key);
@@ -703,7 +703,7 @@
       behavior.tick(dt,()=>{
         const inside=sensedTriggers(),contacts=new Set();
         const bodyIDs=new Map([...bodyInfo].map(([id,info])=>[info.body,id]));
-        if(world)for(const contact of world.raw.contacts){
+        if(world)for(const contact of world.contactsForStep()){
           const other=contact.bi===playerBody?contact.bj:contact.bj===playerBody?contact.bi:null;
           if(other===world.raw.bodies[0]){
             const info=bodyInfo.get(actor.id),ground=world.raw.bodies[0];

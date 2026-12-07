@@ -9,6 +9,7 @@
   const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
   const CONTROLLER_STEP_HEIGHT_EPSILON = 1e-5;
+  const MAX_COLLISION_SUBSTEPS = 128;
   const MAX_BODIES = 256, MAX_OWNED = 512, MAX_COLLIDER_SHAPES = 8;
   const worlds = new WeakMap();
   const patchedNarrowphases = new WeakSet();
@@ -135,11 +136,16 @@
     else result.tangent=e.t.toArray();
     return result;
   }
+  function supportedSolverInterval(value){
+    if(value===-1)return true;
+    for(let steps=1;steps<=MAX_COLLISION_SUBSTEPS;steps++)if(Object.is(value,STEP/steps))return true;
+    return false;
+  }
   function cpValidate(data){
     cpObject(data,['version','abi','configuration','clocks','bodies','attached','sap','collisions','contacts','friction','narrowphase','events']);if(data.version!==1||data.abi!==checkpointABI)cpFail('version/ABI mismatch');
     const c=data.configuration;cpObject(c,['gravity','extent','fixedStep','allowSleep','quatNormalizeSkip','quatNormalizeFast','defaultDT','solverIterations','solverTolerance']);cpNumber(c.gravity,0);if(c.extent!==null){cpObject(c.extent,['rx','rz']);cpNumber(c.extent.rx,Number.MIN_VALUE);cpNumber(c.extent.rz,Number.MIN_VALUE);}
     if(c.fixedStep!==STEP||c.allowSleep!==true||!Object.is(c.quatNormalizeSkip,0)||c.quatNormalizeFast!==false||c.defaultDT!==1/60||c.solverIterations!==14||c.solverTolerance!==1e-5)cpFail('configuration mismatch');
-    const clock=data.clocks;cpObject(clock,['accumulator','time','stepnumber','dt']);cpNumber(clock.accumulator,0,STEP);if(clock.accumulator>=STEP)cpFail('uncommitted accumulator');cpNumber(clock.time,0);cpInteger(clock.stepnumber);if(clock.dt!==-1&&clock.dt!==STEP)cpFail('step interval');
+    const clock=data.clocks;cpObject(clock,['accumulator','time','stepnumber','dt']);cpNumber(clock.accumulator,0,STEP);if(clock.accumulator>=STEP)cpFail('uncommitted accumulator');cpNumber(clock.time,0);cpInteger(clock.stepnumber);cpNumber(clock.dt,-1,STEP);if(!supportedSolverInterval(clock.dt))cpFail('step interval');
     const bodies=new Map();
     for(const body of cpList(data.bodies,MAX_OWNED+1,1)){
       cpObject(body,['key','membership','shapeMatrix','inertiaBasis','vectors','quaternions','matrices','aabb','state']);const id=cpKey(body.key),ground=body.key.kind==='ground';if(bodies.has(id))cpFail('duplicate body');bodies.set(id,body);
@@ -283,6 +289,51 @@
     for(const part of parts)if(!part||!['box','sphere','capsule'].includes(part.shape)||!Array.isArray(part.size)||part.size.length!==3||!part.size.every(n=>Number.isFinite(n)&&n>=.05&&n<=20)||!Array.isArray(part.offset)||part.offset.length!==3||!part.offset.every(n=>Number.isFinite(n)&&Math.abs(n)<=20)||!Array.isArray(part.rotation??[0,0,0])||(part.rotation??[0,0,0]).length!==3||!(part.rotation??[0,0,0]).every(n=>Number.isFinite(n)&&Math.abs(n)<=360)||part.shape==='capsule'&&(Math.abs(part.size[0]-part.size[2])>1e-6||part.size[1]+1e-6<part.size[0]))fail('추가 충돌 형상의 모양·크기·중심·회전을 확인하세요.');
     for(const value of [spec.collisionGroup??1,spec.collisionMask??-1])if(!Number.isInteger(value)||value< -2147483648||value>2147483647)fail('충돌 그룹·마스크는 32비트 정수여야 합니다.');
   }
+  function minimumColliderFeature(metadata) {
+    const half=metadata.half,dimensions=half.map(value=>metadata.spec.explicitSize?value:Math.max(.035,value));
+    let feature=metadata.spec.shape==='sphere'?Math.max(...dimensions)*2:Math.min(...dimensions)*2;
+    for(const part of metadata.spec.parts)feature=Math.min(feature,...part.size);
+    const matrix=metadata.shapeMatrix;
+    if(matrix){
+      const columns=[[matrix[0],matrix[1],matrix[2]],[matrix[4],matrix[5],matrix[6]],[matrix[8],matrix[9],matrix[10]]];
+      const lengths=columns.map(column=>Math.hypot(...column));
+      const dots=[columns[0][0]*columns[1][0]+columns[0][1]*columns[1][1]+columns[0][2]*columns[1][2],
+        columns[0][0]*columns[2][0]+columns[0][1]*columns[2][1]+columns[0][2]*columns[2][2],
+        columns[1][0]*columns[2][0]+columns[1][1]*columns[2][1]+columns[1][2]*columns[2][2]];
+      const pairs=[[0,1],[0,2],[1,2]];
+      const orthogonal=dots.every((dot,index)=>Math.abs(dot)<=1e-9*lengths[pairs[index][0]]*lengths[pairs[index][1]]);
+      let minimumScale;
+      if(orthogonal)minimumScale=Math.min(...lengths);
+      else{
+        const [a,b,c,d,e,f,g,h,i]=[matrix[0],matrix[4],matrix[8],matrix[1],matrix[5],matrix[9],matrix[2],matrix[6],matrix[10]];
+        const determinant=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);
+        const inverse=[e*i-f*h,c*h-b*i,b*f-c*e,f*g-d*i,a*i-c*g,c*d-a*f,d*h-e*g,b*g-a*h,a*e-b*d].map(value=>value/determinant);
+        const norm=Math.hypot(...inverse);
+        minimumScale=norm>0?1/norm:0;
+      }
+      feature*=minimumScale;
+    }
+    return Math.max(Number.MIN_VALUE,feature);
+  }
+
+  function collisionSubsteps(world, step, s) {
+    let count=1;
+    for(const body of world.raw.bodies){
+      if(body.type===world.C.Body.STATIC||body.sleepState===world.C.Body.SLEEPING)continue;
+      const record=s.records.get(body);if(!record)continue;
+      let surfaceSpeed=body.velocity.length()+body.angularVelocity.length()*body.boundingRadius;
+      if(body.type===world.C.Body.DYNAMIC&&body.mass>0){
+        surfaceSpeed+=(body.force.length()/body.mass+world.raw.gravity.length())*step;
+        const angularAcceleration=new world.C.Vec3();body.invInertiaWorld.vmult(body.torque,angularAcceleration);
+        surfaceSpeed+=angularAcceleration.length()*step*body.boundingRadius;
+      }
+      const feature=minimumColliderFeature(record.metadata);
+      count=Math.max(count,Math.min(MAX_COLLISION_SUBSTEPS,Math.ceil(4*surfaceSpeed*step/feature)));
+      if(count===MAX_COLLISION_SUBSTEPS)break;
+    }
+    return count;
+  }
+
   function capsuleShape(C,half){
     const [rx,hy,rz]=half,cap=Math.min(rx,hy,rz),center=Math.max(0,hy-cap),segments=12;
     const angles=center>0?[3*Math.PI/4,Math.PI/2,Math.PI/2,Math.PI/4]:[3*Math.PI/4,Math.PI/2,Math.PI/4];
@@ -622,7 +673,7 @@
       this.raw.solver.tolerance = 1e-5;
       this.raw.defaultContactMaterial.contactEquationStiffness = 1e7;
       this.accumulator = 0;
-      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,
+      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
         overlapNarrowphase:null,overlapContacts:[],overlapFriction:[],
         configuration:cpFreeze({gravity,extent:extent?{rx:extent.rx,rz:extent.rz}:null}),ground:null,groundAuthority:null,groundPlacement:null,
         defaultMaterial:cpFreeze(cpMaterial(this.raw.defaultMaterial)),defaultContact:cpFreeze(cpDefaultContact(this.raw.defaultContactMaterial))});
@@ -931,6 +982,11 @@
       return this.supportVelocity(body)!==null;
     }
 
+    contactsForStep() {
+      const s=state(this,false),contacts=s.stepContacts??this.raw.contacts;
+      return contacts.map(pair=>({bi:pair.bi,bj:pair.bj}));
+    }
+
     drive(body, vx, vz, dt) {
       const s=state(this);owned(this,body);
       if(!Number.isFinite(vx)||!Number.isFinite(vz)||!Number.isFinite(dt)||dt<0)fail('유효한 이동 입력이 필요합니다.');
@@ -1030,8 +1086,20 @@
           const proceed=before?.(STEP);
           state(this); // A before-step callback must finish its transaction.
           if (proceed===false) { this.accumulator=0; break; }
+          const substeps=collisionSubsteps(this,STEP,s),substep=STEP/substeps;
+          const forces=this.raw.bodies.map(body=>({body,force:body.force.clone(),torque:body.torque.clone()})),contacts=new Map();
           s.stepping=true;
-          try{this.raw.step(STEP);}finally{s.stepping=false;s.revision++;}
+          try{
+            for(let index=0;index<substeps;index++){
+              if(index)for(const entry of forces){entry.body.force.copy(entry.force);entry.body.torque.copy(entry.torque);}
+              this.raw.step(substep);
+              for(const contact of this.raw.contacts){
+                const first=contact.bi.index<=contact.bj.index?contact.bi:contact.bj,second=first===contact.bi?contact.bj:contact.bi;
+                contacts.set(first.index+':'+second.index,{bi:first,bj:second});
+              }
+            }
+            s.stepContacts=[...contacts.values()];
+          }finally{s.stepping=false;s.revision++;}
           after?.(STEP);
         }
       }finally{s.advancing=false;}
