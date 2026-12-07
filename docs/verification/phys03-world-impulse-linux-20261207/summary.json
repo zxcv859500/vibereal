@@ -5,7 +5,7 @@
   "worktree": "/workspace/vibereal",
   "base_sha": "c416d7968e2fa88731b043c41ed0f89d981164b0",
   "implementation_commit_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a",
-  "tracked_source_diff_sha256": "2d6bc89e264a85c4a8565b54e5bd8756d22f0acedd816432a068e70bfce39879",
+  "tracked_source_diff_sha256": "d5d736b6821ed2f42316fc3bded4d13e8c574dbe082e5b4c438f356cf9ec7386",
   "review_round_1": {
     "head_sha": "07c14b7dec9946c50698573d00f1a2d7edfb891b",
     "finding": "Sleeping dynamic bodies received velocity from impulse but remained asleep in vendored Cannon.",
@@ -72,14 +72,26 @@
     }
   ],
   "github_workflow_observation": {
-    "head_sha": "07c14b7dec9946c50698573d00f1a2d7edfb891b",
-    "run_id": 47724739995,
-    "job_id": 146320314088,
-    "name": "Cloud native QA / Build current native package and verify Mac CPU paths",
-    "conclusion": "failure",
-    "artifact_id": 16019267495,
-    "artifact_sha256": "f32f82aeec808f823690ec5c7ce09fa45052860b9291738a46530df4c2ed8460",
-    "failure": "Mac helper package build stopped compiling native/desktop/macos/ComponentTypesEditor.m because _body is undeclared at lines 12 and 14.",
+    "runs": [
+      {
+        "head_sha": "07c14b7dec9946c50698573d00f1a2d7edfb891b",
+        "run_id": 47724739995,
+        "job_id": 146320314088,
+        "conclusion": "failure",
+        "artifact_id": 16019267495,
+        "artifact_sha256": "f32f82aeec808f823690ec5c7ce09fa45052860b9291738a46530df4c2ed8460"
+      },
+      {
+        "head_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a",
+        "run_id": 47727074421,
+        "job_id": 146327802376,
+        "conclusion": "failure",
+        "artifact_id": 16020152551,
+        "artifact_sha256": "603eac0094048bd2260397dda2b658c141c32650f15403cfd411096813ac12a5"
+      }
+    ],
+    "docs_only_head_observed_without_a_new_run": "78b890bf4e3cd6c10f0582659871b47ac5d3e560",
+    "failure": "Both Mac helper package builds stopped compiling native/desktop/macos/ComponentTypesEditor.m because _body is undeclared at lines 12 and 14.",
     "scope": "This source file is absent from PR #25 and was introduced in the former nested product tree before PR #16 promoted the identical product snapshot to the root. The failure is recorded as an existing base-source blocker, not as a PHYS-03 regression."
   },
   "not_run": [
