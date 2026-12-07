@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -289,11 +290,34 @@ func TestSessionAndProject(t *testing.T) {
 	if exchange("GET", "/api/settings", nil, false, "").Code != 403 {
 		t.Fatal("missing session accepted")
 	}
+	if exchange("GET", "/api/components", nil, false, "").Code != 403 {
+		t.Fatal("missing session accepted for browser component catalog")
+	}
 	if exchange("GET", "/launch/"+a.token, nil, false, "").Code != 303 {
 		t.Fatal("launch failed")
 	}
 	if exchange("GET", "/api/settings", nil, true, "https://external.example").Code != 403 {
 		t.Fatal("foreign origin accepted")
+	}
+	catalogResponse := exchange("GET", "/api/components", nil, true, "")
+	var browserCatalog struct {
+		Components []struct {
+			ID     string `json:"id"`
+			Fields []any  `json:"fields"`
+		} `json:"components"`
+	}
+	if catalogResponse.Code != 200 || json.Unmarshal(catalogResponse.Body.Bytes(), &browserCatalog) != nil {
+		t.Fatal("authenticated browser component catalog failed", catalogResponse.Code, catalogResponse.Body.String())
+	}
+	ids := make([]string, 0, len(browserCatalog.Components))
+	for _, component := range browserCatalog.Components {
+		ids = append(ids, component.ID)
+		if component.ID == "" || len(component.Fields) == 0 {
+			t.Fatal("browser component descriptor is incomplete", component)
+		}
+	}
+	if !reflect.DeepEqual(ids, []string{"render", "collider", "trigger", "controller"}) {
+		t.Fatal("browser catalog must expose supported built-ins only", ids)
 	}
 	savedProfile := exchange("PUT", "/api/settings", SettingsChange{Settings: Settings{Provider: "ollama", Model: "qwen2.5:14b", Endpoint: "http://127.0.0.1:11434"}, ProfileName: "route-profile"}, true, "")
 	if savedProfile.Code != 200 || !strings.Contains(savedProfile.Body.String(), `"activeProfiles":{"ollama":"route-profile"}`) {

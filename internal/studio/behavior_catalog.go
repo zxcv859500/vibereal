@@ -127,6 +127,21 @@ func componentCatalog() fields {
 	}
 }
 
+// browserComponentCatalog exposes only the built-in components supported by
+// the single-scene browser editor. Project-only gameplay and custom
+// components remain available to the desktop authoring tools.
+func browserComponentCatalog() []fields {
+	supported := map[string]bool{"render": true, "collider": true, "trigger": true, "controller": true}
+	components, _ := componentCatalog()["components"].([]fields)
+	result := make([]fields, 0, len(supported))
+	for _, component := range components {
+		if id, _ := component["id"].(string); supported[id] {
+			result = append(result, component)
+		}
+	}
+	return result
+}
+
 func introducedAction(version int, action fields) fields {
 	action["minimumVersion"] = version
 	return action
