@@ -58,6 +58,31 @@
         "Filtered tree rows could reorder hidden siblings without a visible change; fixed by rejecting reorder drops and keyboard moves while search is active, with a clear-search notice.",
         "Sibling reordering lacked a keyboard action; fixed with Alt+ArrowUp/Alt+ArrowDown, focus retention, ARIA shortcut metadata, and a status announcement."
       ]
+    },
+    {
+      "head_sha": "d70c2f4c973b8a893d98b86be0c75c4000d6426d",
+      "comment_id": 7486230289,
+      "result": "No actionable findings",
+      "scope_confirmed": [
+        "Search-filtered reorder is blocked with a clear-search notice.",
+        "Alt+ArrowUp/Alt+ArrowDown moves only an adjacent direct sibling, retains focus, and announces success.",
+        "Center-row reparenting and scene-root detach behavior remain intact.",
+        "Focused verification, documentation, platform limits, and PR body are accurate."
+      ]
     }
-  ]
+  ],
+  "pull_request": {
+    "number": 75,
+    "url": "https://github.com/zxcv859500/vibereal/pull/75",
+    "final_head_sha": "d70c2f4c973b8a893d98b86be0c75c4000d6426d",
+    "review_round_1_comment_id": 7485945465,
+    "review_comment_id": 7486230289,
+    "review_result": "No actionable findings",
+    "merged_at_utc": "2026-12-07T15:05:58Z",
+    "merged_at_source": "GitHub pull request metadata",
+    "merge_commit_timestamp_utc": "2026-12-07T15:05:58Z",
+    "merge_commit_timestamp_source": "git commit committer timestamp (2026-12-08T00:05:58+09:00)",
+    "merge_commit_sha": "95cb100af826c03d3a8966b18a98bdd6b58407d4",
+    "pull_request_workflow_runs": []
+  }
 }
