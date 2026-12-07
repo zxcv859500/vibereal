@@ -85,7 +85,7 @@
     ],
     "windows_helper_errors": [
       "Clang in C++17 mode rejects std::string::starts_with in native/desktop/windows/behavior_editor.cpp at lines 99, 198, and 679.",
-      "native/desktop/windows/project_save_dialog.cpp has unresolved behaviorui::forms, text, and wide symbols.",
+      "native/desktop/windows/project_save_dialog.cpp has unresolved behaviorui::forms, text, wide, and migration symbols.",
       "ListBox_* functions are undeclared in native/desktop/windows/savegame_slots_dialog.cpp and project_generations_dialog.cpp."
     ],
     "artifact": {
