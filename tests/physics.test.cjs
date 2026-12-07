@@ -26,6 +26,18 @@ test('world impulse changes dynamic linear velocity at its center and rejects in
   world.dispose();
 });
 
+test('world impulse wakes a sleeping dynamic rigid body so the impulse takes effect',()=>{
+  const world=new World({gravity:0});
+  const body=world.add(dynamic,at(0,2),half);
+  body.sleep();
+  assert.equal(body.sleepState,window.CANNON.Body.SLEEPING);
+  world.applyImpulse(body,[4,0,0]);
+  simulate(world,30);
+  assert.equal(body.sleepState,window.CANNON.Body.AWAKE);
+  assert.ok(body.position.x>.1,'sleeping body moved to x='+body.position.x);
+  world.dispose();
+});
+
 test('fixed-step simulation stacks boxes onto an elevated static body and the island is finite', () => {
   const world = new World({extent:{rx:10,rz:8}});
   const stand = world.add({...dynamic,kind:'static'},at(0,.5),half);

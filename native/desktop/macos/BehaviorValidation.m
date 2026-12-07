@@ -377,12 +377,13 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
     }
     if(tween || [@[@"move",@"rotate",@"visible",@"collision",@"impulse"] containsObject:kind]) {
         if((error=actorError(a[@"target"],c,[kind isEqual:@"collision"]||[kind isEqual:@"impulse"])))return error;
+        if([kind isEqual:@"impulse"] && (error=actorValueError(a[@"target"],c,NO,@[@"collider"],NO)))return error;
         if([@[@"visible",@"collision"] containsObject:kind])return typed(a[@"enabled"],@"boolean",c);
         NSArray *v=a[@"value"];if(![v isKindOfClass:NSArray.class] || v.count!=3)return @"X·Y·Z 세 값이 필요합니다.";
         for(id axis in v)if((error=typed(axis,@"number",c)))return error;
         NSString *idValue=[a[@"target"] isKindOfClass:NSString.class]?a[@"target"]:([a[@"target"][@"kind"] isEqual:@"actor"]?a[@"target"][@"actor"]:nil);
         NSDictionary *object=VRBehaviorDescriptor(c[@"scene"][@"objects"],idValue);
-        if([kind isEqual:@"impulse"] && object) {
+        if([kind isEqual:@"impulse"] && object && !c[@"scene"][@"prefabActorRequirements"][idValue ?: @""]) {
             NSDictionary *body=object[@"components"][@"collider"] ?: object[@"body"];
             if(![body[@"kind"] isEqual:@"dynamic"] || object[@"components"][@"controller"] || [object[@"type"] isEqual:@"player"])
                 return @"충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.";

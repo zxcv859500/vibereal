@@ -220,6 +220,23 @@ test('required-capability actor input may become dead and restore without losing
   const again=start(data,saved);assert.deepEqual(again.runtime.snapshot().logic.instances[0].bindings.actors.target,ref);again.runtime.dispose();first.runtime.dispose();
 });
 
+test('compiled impulse rechecks an opaque collider input against the concrete bound body',()=>{
+  const make=(kind)=>{
+    const target=entity('target',{render:{shape:'box'},collider:collider(kind)});
+    const p=program('push',logic([],[rule('start',[{type:'impulse',target:actor('binding:target'),value:[2,0,0]}])]));
+    p.inputs.actors=[{id:'target',name:'Target',requires:['collider']}];
+    const data=fixture([p],[spawn('push',undefined,{bindings:{...bindings(),actors:{target:actor('target')}}})],[],[target]);
+    data.source.objects=[target];data.source.physics={gravity:0};data.context.config.actors=[{id:'target',prototypeId:'target',active:true}];
+    return data;
+  };
+  const dynamic=start(make('dynamic'));advance(dynamic.runtime,.1);
+  assert.ok(dynamic.runtime.snapshot().poses.find(p=>p.id==='target').p[0]>.1);dynamic.runtime.dispose();
+  assert.throws(()=>{
+    const {runtime}=start(make('static'));
+    try{advance(runtime,.1);}finally{runtime.dispose();}
+  },/동적 강체/);
+});
+
 test('nullable input permits depth32 and an actual depth1 parent rejects depth33 before generation commit',()=>{
   const chain=program('chain');chain.nodes=Array.from({length:32},(_,i)=>({id:'n'+i,prototypeId:'plain',...(i?{parentIndex:i-1}:{})}));
   const spawner=program('spawner',logic([],[rule('later',[spawn('chain',undefined,{parent:actor('binding:parent')})],{type:'timer',seconds:.05},true)]));spawner.inputs.actors=[{id:'parent',name:'Parent'}];

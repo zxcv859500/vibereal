@@ -4,7 +4,19 @@
   "repository": "zxcv859500/vibereal",
   "worktree": "/workspace/vibereal",
   "base_sha": "c416d7968e2fa88731b043c41ed0f89d981164b0",
-  "tracked_source_diff_sha256": "ed1dec91b0d516d2abc29d9f8dabbd26d100ff7e49a605b72fc1a388cf063a9b",
+  "tracked_source_diff_sha256": "2d6bc89e264a85c4a8565b54e5bd8756d22f0acedd816432a068e70bfce39879",
+  "review_round_1": {
+    "head_sha": "07c14b7dec9946c50698573d00f1a2d7edfb891b",
+    "finding": "Sleeping dynamic bodies received velocity from impulse but remained asleep in vendored Cannon.",
+    "fix": "Wake the body before applying impulse and verify that a sleeping body moves during fixed-step simulation.",
+    "pr_conversation_comment_id": 7468295716,
+    "additional_finding": {
+      "severity": "P2",
+      "finding": "Prefab and compiled-program collider actor inputs were rejected by JavaScript, macOS, and Windows validation because an opaque witness has no concrete dynamic collider kind.",
+      "fix": "Require the declared collider capability, defer the concrete dynamic/non-controller check for opaque inputs, and retain the check after runtime binding. Add compiled format, execution, and native source harness regressions.",
+      "pr_conversation_comment_id": 7468410080
+    }
+  },
   "contract": {
     "action": "impulse",
     "behavior_version": 11,
@@ -12,24 +24,24 @@
     "scene_format_minimum": 12,
     "runtime_internal_behavior_version": 7,
     "semantics": "One world-space linear impulse at the center of mass of an active attached dynamic rigid body; each axis is bounded to -100..100 kg*m/s.",
-    "supported_scopes": ["level rules and functions", "prefab rules and functions"],
+    "supported_scopes": ["level rules and functions", "prefab rules and functions", "compiled private program behavior after actor input binding"],
     "rejected_scopes_or_targets": ["project shared functions", "static bodies", "kinematic bodies", "controller actors"]
   },
   "results": [
     {
-      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/project-functions.test.cjs",
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/project-functions.test.cjs tests/runtime_programs_format.test.cjs tests/runtime_program_instances.test.cjs",
       "status": "passed",
-      "tests": 42,
-      "passed": 42,
+      "tests": 80,
+      "passed": 80,
       "failed": 0,
       "log": "node-targeted.log",
-      "log_sha256": "850796e2b17cf9c95ee8dc193a47297bc9497c38d9697b4fca6b078eb6659323"
+      "log_sha256": "daf543fc9b4d93e562f2eb2087ed31edb4c6461ea9a35683b4b61f29a86235d4"
     },
     {
       "command": "go test -count=1 ./internal/studio -run 'TestBehaviorImpulse|TestBehaviorAIVersionElevenIncludesImpulseAction|TestPrefabBehaviorElevenCompilesWorldImpulse'",
       "status": "passed",
       "log": "go-targeted.log",
-      "log_sha256": "f3811eafa703a92019d1af5e489330e84b6fa8ae7f15af04e965a4e5f0654e5d"
+      "log_sha256": "efa7d1f853981d9e3320d72f870a5d33593f7670723d58a7a871094d1ff23f4c"
     },
     {
       "command": "go vet ./internal/studio",
@@ -40,7 +52,7 @@
     {
       "command": "python3 tests/native_state_machine_version.py",
       "status": "passed",
-      "scope": "Windows behavior-version C++ CPU validation compiled and run on Linux; macOS version-promotion source assertions.",
+      "scope": "Windows behavior validation C++ translation unit compiled and the version-promotion CPU check ran on Linux; Mac source assertions. The Windows prefab-input action harness is not executable in this Linux environment.",
       "log": "native-promotion.log",
       "log_sha256": "877ee24b49a4fab2f41d375922c127fe4e2b0aa3511ff81247b3470e6dcb4be7"
     },
@@ -51,9 +63,22 @@
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
+  "github_workflow_observation": {
+    "head_sha": "07c14b7dec9946c50698573d00f1a2d7edfb891b",
+    "run_id": 47724739995,
+    "job_id": 146320314088,
+    "name": "Cloud native QA / Build current native package and verify Mac CPU paths",
+    "conclusion": "failure",
+    "artifact_id": 16019267495,
+    "artifact_sha256": "f32f82aeec808f823690ec5c7ce09fa45052860b9291738a46530df4c2ed8460",
+    "failure": "Mac helper package build stopped compiling native/desktop/macos/ComponentTypesEditor.m because _body is undeclared at lines 12 and 14.",
+    "scope": "This source file is absent from PR #25 and was introduced in the former nested product tree before PR #16 promoted the identical product snapshot to the root. The failure is recorded as an existing base-source blocker, not as a PHYS-03 regression."
+  },
   "not_run": [
-    "macOS native application build and GUI/GPU acceptance",
-    "Windows native application build and GUI/GPU acceptance",
+    "Mac AppKit prefab impulse-input harness",
+    "Windows prefab-input action UI harness",
+    "Local macOS native build and GUI/GPU acceptance; GitHub run 47724739995 attempted the Mac build and failed on the pre-existing ComponentTypesEditor.m compile error.",
+    "Local Windows native application build and GUI/GPU acceptance",
     "physical Mac/Windows device and multi-frame-rate physics acceptance",
     "full repository regression suite"
   ],

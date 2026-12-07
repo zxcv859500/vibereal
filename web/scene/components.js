@@ -887,8 +887,9 @@
             if(['visible','collision','move','rotate','tweenMove','tweenRotate','impulse'].includes(a.type)){
               const tween=a.type==='tweenMove'||a.type==='tweenRotate',rotating=a.type==='rotate'||a.type==='tweenRotate';
               const collision=a.type==='collision'||a.type==='impulse';
-              const o=ctx.version>=3?actorValue(a.target,ctx,collision,true,tween?['tween']:[]):target(a.target);
-              if(a.type==='impulse'&&o){
+              const requirements=a.type==='impulse'?['collider']:tween?['tween']:[];
+              const o=ctx.version>=3?actorValue(a.target,ctx,collision,true,requirements):target(a.target);
+              if(a.type==='impulse'&&o&&!inputCapabilities.has(o)){
                 const collider=o.components?.collider||o.body;
                 if(!collider||collider.kind!=='dynamic'||o.components?.controller||objectHasRole(o,'controller'))throw new Error('충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
               }
