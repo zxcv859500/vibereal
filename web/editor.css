@@ -91,6 +91,7 @@ h2 i { color: #515c47; }
 .object-row i[data-icon="gate"], .object-row i[data-icon="lamp"] { color: #a78646; }
 .object-row i[data-icon="hazard"] { color: #b97558; }
 .object-row i[data-icon="player"] { color: #537b83; }
+.scene-children { margin-left: 13px; padding-left: 2px; border-left: 1px solid #d9ddcf; }
 .object-row:hover, .scene-root:hover { background: #f2f4ea; }
 .object-row[aria-pressed="true"], .scene-root[aria-pressed="true"] { background: #e9f3d7; color: #2c4122; }
 .empty-tree { color: var(--muted); font-size: 12px; padding: 14px; }
