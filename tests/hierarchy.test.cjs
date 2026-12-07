@@ -1,0 +1,61 @@
+'use strict';
+
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const hierarchy = require('../web/scene/hierarchy.js');
+
+const object = (id, name, type = 'rock', parentId) => ({id, name, type, ...(parentId ? {parentId} : {})});
+const shape = nodes => nodes.map(node => ({id:node.object.id, children:shape(node.children)}));
+
+test('scene hierarchy nests children and grandchildren while preserving scene order', () => {
+  const objects = [
+    object('child', '문짝', 'gate', 'door'),
+    object('door', '문', 'platform'),
+    object('sibling', '열쇠', 'crystal', 'door'),
+    object('root', '바닥', 'platform'),
+    object('grandchild', '경첩', 'rock', 'child'),
+  ];
+  assert.deepEqual(shape(hierarchy.build(objects)), [
+    {id:'door', children:[{id:'child', children:[{id:'grandchild', children:[]}]}, {id:'sibling', children:[]}]},
+    {id:'root', children:[]},
+  ]);
+  assert.equal(objects[0].parentId, 'door');
+});
+
+test('search keeps matching objects and their full ancestor path, but drops unrelated branches', () => {
+  const objects = [
+    object('world', '월드', 'rock'),
+    object('room', '북쪽 방', 'rock', 'world'),
+    object('key', '황금 열쇠', 'crystal', 'room'),
+    object('stone', '돌', 'rock', 'room'),
+    object('other', '남쪽 방', 'rock', 'world'),
+    object('loose', '수정', 'crystal'),
+  ];
+  const filtered = hierarchy.build(objects, '황금', {crystal:'수정'});
+  assert.deepEqual(shape(filtered), [{id:'world', children:[{id:'room', children:[{id:'key', children:[]}]}]}]);
+  assert.deepEqual(shape(hierarchy.build(objects, '수정', {crystal:'수정'})), [
+    {id:'world', children:[{id:'room', children:[{id:'key', children:[]}]}]},
+    {id:'loose', children:[]},
+  ]);
+  assert.deepEqual(shape(hierarchy.build(objects, '')), [
+    {id:'world', children:[{id:'room', children:[{id:'key', children:[]}, {id:'stone', children:[]}]}, {id:'other', children:[]}]},
+    {id:'loose', children:[]},
+  ]);
+});
+
+test('missing parents are shown at the scene root and malformed cycles do not hide nodes', () => {
+  const objects = [object('orphan', '고아', 'rock', 'deleted'), object('a', 'A', 'rock', 'b'), object('b', 'B', 'rock', 'a')];
+  assert.deepEqual(shape(hierarchy.build(objects)), [
+    {id:'orphan', children:[]},
+    {id:'a', children:[{id:'b', children:[]}]},
+  ]);
+});
+
+test('browser editor loads the hierarchy helper before wiring nested scene lists', () => {
+  const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
+  const editor = fs.readFileSync(require.resolve('../web/editor.js'), 'utf8');
+  assert.match(html, /src="\/scene\/hierarchy\.js"><\/script>[\s\S]*?src="\/editor\.js"/);
+  assert.match(editor, /window\.VibeHierarchy\.build\(scene\.objects, query, types\)/);
+  assert.match(editor, /querySelectorAll\("\.object-row\[data-id\]"\)/);
+});

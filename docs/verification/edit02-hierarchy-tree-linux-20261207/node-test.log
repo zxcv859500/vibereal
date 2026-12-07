@@ -1,0 +1,24 @@
+✔ semantic preview covers scene, object, model, component, body and portal edits (7.352274ms)
+✔ preview reports object and shared asset additions, deletions and geometry changes (0.487222ms)
+✔ logic diffs identify new keyed entries once and an unchanged scene is empty (0.735024ms)
+✔ object key order alone does not produce a semantic change (0.379691ms)
+✔ keyed action order changes are visible because priority can affect behavior (1.35852ms)
+✔ preview limits long plans and labels the omitted change count (0.898419ms)
+✔ editor loads the preview before use and rechecks revision and storage conflict after review (1.410488ms)
+✔ browser editor runs headless playtests and stages repair candidates for review (1.925893ms)
+✔ provider selection restores its saved model and endpoint profile (0.637748ms)
+✔ named provider profiles can be saved and deleted through settings API (0.658108ms)
+✔ editor surfaces provider reported tokens and clearly labels unavailable costs (0.928905ms)
+✔ native clients use the staged preview protocol and explicit confirmation packets (3.368659ms)
+✔ scene hierarchy nests children and grandchildren while preserving scene order (1.399492ms)
+✔ search keeps matching objects and their full ancestor path, but drops unrelated branches (0.41309ms)
+✔ missing parents are shown at the scene root and malformed cycles do not hide nodes (0.195353ms)
+✔ browser editor loads the hierarchy helper before wiring nested scene lists (2.624442ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 94.69413

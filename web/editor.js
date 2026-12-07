@@ -251,25 +251,38 @@
   }
   function renderTree() {
     const query = $("object-search").value.trim().toLocaleLowerCase();
-    const matches = scene.objects.filter((object) => (object.name + " " + types[object.type]).toLocaleLowerCase().includes(query));
+    const tree = window.VibeHierarchy.build(scene.objects, query, types);
     const fragment = document.createDocumentFragment();
-    for (const object of matches) {
-      const row = el("button", null, "object-row");
-      row.dataset.id = object.id;
-      row.title = object.name + " · " + types[object.type];
-      row.setAttribute("aria-pressed", String(selectedId === object.id));
-      row.append(icon(object.type), el("span", object.name));
-      row.addEventListener("click", () => selectObject(object.id));
-      row.addEventListener("dblclick", () => { selectObject(object.id, true); $("hierarchy").classList.remove("revealed"); });
-      fragment.append(row);
-    }
-    if (!matches.length) fragment.append(el("p", "검색 결과가 없습니다.", "empty-tree"));
+    const appendNodes = (nodes, container) => {
+      for (const node of nodes) {
+        const object = node.object;
+        const wrapper = el("div", null, "scene-node");
+        wrapper.setAttribute("role", "listitem");
+        const row = el("button", null, "object-row");
+        row.dataset.id = object.id;
+        row.title = object.name + " · " + (types[object.type] || object.type);
+        row.setAttribute("aria-pressed", String(selectedId === object.id));
+        row.append(icon(object.type), el("span", object.name));
+        row.addEventListener("click", () => selectObject(object.id));
+        row.addEventListener("dblclick", () => { selectObject(object.id, true); $("hierarchy").classList.remove("revealed"); });
+        wrapper.append(row);
+        if (node.children.length) {
+          const children = el("div", null, "scene-children");
+          children.setAttribute("role", "list");
+          appendNodes(node.children, children);
+          wrapper.append(children);
+        }
+        container.append(wrapper);
+      }
+    };
+    appendNodes(tree, fragment);
+    if (!tree.length) fragment.append(el("p", "검색 결과가 없습니다.", "empty-tree"));
     $("objects").replaceChildren(fragment);
     $("object-count").textContent = String(scene.objects.length);
   }
   function renderSelection() {
     $("scene-root").setAttribute("aria-pressed", String(!selectedId));
-    for (const row of $("objects").children) if (row.dataset.id) row.setAttribute("aria-pressed", String(row.dataset.id === selectedId));
+    for (const row of $("objects").querySelectorAll(".object-row[data-id]")) row.setAttribute("aria-pressed", String(row.dataset.id === selectedId));
     $("context-label").lastElementChild.textContent = currentObject() ? "선택 · " + currentObject().name : "현재 장면";
     renderInspector();
   }

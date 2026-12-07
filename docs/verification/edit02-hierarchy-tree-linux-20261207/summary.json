@@ -1,0 +1,57 @@
+{
+  "task": "EDIT-02 browser parent-child hierarchy outline",
+  "base_commit": "98c8f3c1b0e791b5f28063639cd9a20785a25892",
+  "scope": [
+    "Render scene objects as nested lists following parentId while preserving scene sibling order.",
+    "Keep matching objects and their ancestors during hierarchy search.",
+    "Treat missing parents as roots and break malformed cycles defensively.",
+    "Update recursive selection state for nested object rows."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/hierarchy.test.cjs tests/ai-preview.test.cjs",
+      "result": "PASS 16/16; failures 0; skipped 0",
+      "log": "node-test.log"
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS 601/601; failures 0; skipped 0",
+      "log": "node-full.log"
+    },
+    {
+      "command": "node --check web/scene/hierarchy.js",
+      "result": "PASS",
+      "log": "syntax-hierarchy.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "syntax-editor.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    "web/scene/hierarchy.js": "31745b155bd72cab8ca6ef3f055f880dae5e5db85f21f7b6fa70763017ba808d",
+    "web/editor.js": "4654572e04cfe0bf072b54b11730d4890d83a9398e6502229d13919cc631fb7c",
+    "web/editor.css": "5dd4f31cca61e620c72e459b381776394363924a9ae48d6a97def9f420342110",
+    "web/index.html": "969e1692bebefe6d31171798edbfe72ca561cf00ad57ce7546a3b3285464abe1",
+    "tests/hierarchy.test.cjs": "c8ddc4de9cff036eec60846a0a740a1142367a1256b12d9e68c5e04967bbe7aa"
+  },
+  "log_sha256": {
+    "node-test.log": "d4713d00c0ca2e486dadee74e8673051f06b26db1b75709ab3864c61576fa340",
+    "syntax-hierarchy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-full.log": "6523ea2fdea972147509f074fab1ded3d68681ee2e337cc6d3754e2f243323e0"
+  },
+  "github_status_check_published": false,
+  "limitations": [
+    "No live browser or GPU interaction was performed in this Linux source test.",
+    "macOS and Windows native editor build, GUI, GPU, and device acceptance are not covered.",
+    "Component detail forms, reference picking/search, and invisible logical entity view selection remain in EDIT-02."
+  ]
+}
