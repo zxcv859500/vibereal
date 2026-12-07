@@ -903,9 +903,22 @@
 
     isSupported(body) {
       if(!body||body.world!==this.raw)return false;
-      return this.raw.contacts.some(contact =>
-        (contact.bi===body && contact.ni.y < -0.5) ||
-        (contact.bj===body && contact.ni.y > 0.5));
+      return this.raw.contacts.some(contact=>{
+        const isFirst=contact.bi===body;
+        if(!isFirst&&contact.bj!==body)return false;
+        const other=isFirst?contact.bj:contact.bi,sign=isFirst?-1:1;
+        const nx=contact.ni.x*sign,ny=contact.ni.y*sign,nz=contact.ni.z*sign;
+        if(ny<0.5)return false;
+        const bodyArm=isFirst?contact.ri:contact.rj,otherArm=isFirst?contact.rj:contact.ri;
+        const bodyX=body.velocity.x+body.angularVelocity.y*bodyArm.z-body.angularVelocity.z*bodyArm.y;
+        const bodyY=body.velocity.y+body.angularVelocity.z*bodyArm.x-body.angularVelocity.x*bodyArm.z;
+        const bodyZ=body.velocity.z+body.angularVelocity.x*bodyArm.y-body.angularVelocity.y*bodyArm.x;
+        const otherX=other.velocity.x+other.angularVelocity.y*otherArm.z-other.angularVelocity.z*otherArm.y;
+        const otherY=other.velocity.y+other.angularVelocity.z*otherArm.x-other.angularVelocity.x*otherArm.z;
+        const otherZ=other.velocity.z+other.angularVelocity.x*otherArm.y-other.angularVelocity.y*otherArm.x;
+        const separatingSpeed=(bodyX-otherX)*nx+(bodyY-otherY)*ny+(bodyZ-otherZ)*nz;
+        return separatingSpeed<0.15;
+      });
     }
 
     drive(body, vx, vz, dt) {

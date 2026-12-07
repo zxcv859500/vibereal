@@ -29,6 +29,19 @@ test('controller stair probing commits only vertical rise before fixed-step hori
   world.dispose();
 });
 
+test('support detection compares velocity at contact points on rotating supports',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),half,true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,0),half);
+  body.velocity.y=2;
+  const contact={bi:body,bj:support,ni:at(0,-1),ri:at(0,0),rj:at(1,0)};
+  world.raw.contacts=[contact];
+  assert.equal(world.isSupported(body),false,'upward separation from a stationary support is airborne');
+  support.angularVelocity.z=2;
+  assert.equal(world.isSupported(body),true,'matching upward velocity at a rotating support contact remains supported');
+  world.dispose();
+});
+
 test('world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);

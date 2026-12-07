@@ -110,6 +110,18 @@ test('controller contact source includes ground and emits end when jumping away'
   assert.ok(runtime.snapshot().logic.variables['level:begin']>=1);assert.ok(runtime.snapshot().logic.variables['level:end']>=1);
 });
 
+test('controller can jump while moving uphill on a supported slope',()=>{
+  const angle=15*Math.PI/180,rampY=4*Math.sin(angle)-.1*Math.cos(angle);
+  const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:-5});
+  const ramp=entity('ramp',{render:{shape:'box'},collider:{...collider,size:[8,.2,16],offset:[0,0,0]}},{y:rampY,rotation:[0,0,15]});
+  const runtime=sim(scene([hero,ramp]));runtime.input({keys:['KeyD'],jump:0});step(runtime,1);
+  const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+  runtime.input({keys:['KeyD'],jump:1});step(runtime,.2);
+  const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+  assert.ok(before[0]>-2&&after[0]>before[0],'controller continued uphill: '+before+' -> '+after);
+  assert.ok(after[1]-before[1]>.5,'jump took off from the slope instead of following its incline: '+before+' -> '+after);
+});
+
 test('controller climbs stairs up to 0.30 m with a supported landing and stops above its limit',()=>{
   const stair=(id,index,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x:.75+index*.5});
   const steps=[.3,.45,.6,.75].map((height,index)=>stair('step'+index,index,height));
