@@ -235,13 +235,14 @@ test('play viewport interpolates poses and sheared affine transforms at 30, 60, 
           frame.poses.find(entry=>entry.id===child.id).matrix=shearedMatrix(index).toArray();
           return frame;
         };
-        const interval=1000/30,first=now+interval,steps=renderHz/30;
+        const interval=1000/30,first=now+interval,steps=renderHz/30,phase=renderHz===30?.5:0;
         for(let sampleIndex=1;sampleIndex<=4;sampleIndex++){
           const receivedAt=first+(sampleIndex-1)*interval;
           now=receivedAt;emit(sample(sampleIndex));
           for(let substep=0;substep<steps;substep++){
-            const timestamp=receivedAt+interval*substep/steps;now=timestamp;h.renderAt(timestamp);
-            const expected=sampleIndex-1+substep/steps;
+            const alpha=phase+substep/steps;
+            const timestamp=receivedAt+interval*alpha;now=timestamp;h.renderAt(timestamp);
+            const expected=sampleIndex-1+alpha;
             assert.ok(Math.abs(actor.position.x-(basePosition.x+expected))<1e-6,
               renderHz+'Hz position at sample '+sampleIndex+'/'+substep+': '+actor.position.x+' vs '+(basePosition.x+expected));
             const expectedScale=baseScale.clone().multiplyScalar(1+expected*.2);
@@ -252,8 +253,12 @@ test('play viewport interpolates poses and sheared affine transforms at 30, 60, 
             const expectedForward=new three.Vector3(0,0,1).applyQuaternion(expectedQuaternion);
             assert.ok(forward.distanceTo(expectedForward)<1e-6,
               renderHz+'Hz rotation at sample '+sampleIndex+'/'+substep);
+            const expectedPosition=basePosition.clone().add(new three.Vector3(expected,0,0));
+            const expectedActorMatrix=new three.Matrix4().compose(expectedPosition,expectedQuaternion,expectedScale);
+            expectedActorMatrix.elements.forEach((value,index)=>assert.ok(Math.abs(actor.matrix.elements[index]-value)<1e-8,
+              renderHz+'Hz rendered pose matrix entry '+index+' at '+sampleIndex+'/'+substep+': '+actor.matrix.elements[index]+' vs '+value));
             const previousShear=shearedMatrix(sampleIndex-1),currentShear=shearedMatrix(sampleIndex);
-            const expectedChildMatrix=expectedAffine(previousShear.elements,currentShear.elements,substep/steps).elements;
+            const expectedChildMatrix=expectedAffine(previousShear.elements,currentShear.elements,alpha).elements;
             expectedChildMatrix.forEach((value,index)=>assert.ok(Math.abs(h.mesh(child.id).matrix.elements[index]-value)<1e-8,
               renderHz+'Hz affine matrix entry '+index+' at '+sampleIndex+'/'+substep+': '+h.mesh(child.id).matrix.elements[index]+' vs '+value));
           }

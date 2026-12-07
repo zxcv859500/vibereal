@@ -19,7 +19,7 @@
     {
       "case": "deterministic runtime snapshots delivered at 30 fps to the actual VibeEngine play viewport",
       "display_cadences_hz": [30, 60, 120],
-      "assertions": "per-render-frame expected actor position, quaternion orientation, and changing scale; changing endpoint matrices of a parented object with affine shear are checked against the interpolated full matrix at each render timestamp"
+      "assertions": "per-render-frame expected actor position, quaternion orientation, and the rendered pose matrix including changing scale; the 30 Hz cadence is phase-offset to render between snapshots, and changing endpoint matrices of a parented object with affine shear are checked against the interpolated full matrix at each render timestamp"
     },
     {
       "case": "runtime stop/restart and first snapshot handling",
@@ -33,7 +33,7 @@
     },
     {
       "command": "node --test tests/engine.test.cjs tests/physics.test.cjs tests/behavior.test.cjs",
-      "result": "75 passed, 0 failed, 0 skipped; Node duration 1755.03ms"
+      "result": "75 passed, 0 failed, 0 skipped; Node duration 1768.70ms"
     },
     {
       "command": "git diff --check",
@@ -49,9 +49,9 @@
   ],
   "sha256": {
     "web/engine.js": "ed6b7410f699f66c1f5e6d8cb88bc27d3ef3426f1d7c671408c02125c4c49042",
-    "tests/engine.test.cjs": "a296d98dae21083cc4358ae2fae714db74a6d0d81b7c942e971886731ca6b9e2",
-    "docs/REMAINING-WORK.ko.md": "372a7e70799a0c57a01b931722a00353f9fdc3a1626d77829c7a9876707ef9ef",
-    "docs/ROADMAP.ko.md": "c0f71e9a9e252c874928a34d6423eb670e2edf11728e0a8dd1fec127360737ce",
-    "docs/verification/phys03-frame-interpolation-linux-20261207/run.log": "37ecb8a3080958467f49eb8535ed780a4070bfa1a51a03e275e2bb73164c4943"
+    "tests/engine.test.cjs": "3adaaf77452394411628528e2d921ed8a8de33899520959840aa634b7b1326f7",
+    "docs/REMAINING-WORK.ko.md": "9807578e67eb25de3ee01f6cc48656077f8879f631f8c9cf81eb0b8e3899c5f3",
+    "docs/ROADMAP.ko.md": "155b531415408769fdde70cdb7f20a511bf51706c817a4db27c4239fcdc27c8e",
+    "docs/verification/phys03-frame-interpolation-linux-20261207/run.log": "8c870933747a31a4d485fcb4b9b143176fa6eb08babce7cdbd3bab09888e59e2"
   }
 }
