@@ -48,7 +48,10 @@
     {
       "command": "gofmt -d on modified Go files; git diff --check",
       "result": "passed",
-      "logs": ["gofmt.log", "diff-check.log"]
+      "logs": [
+        "gofmt.log",
+        "diff-check.log"
+      ]
     }
   ],
   "limitations": [
@@ -57,5 +60,11 @@
     "No macOS/Xcode or Windows native GUI build was run; macOS validation was source wiring only and Windows validation was the production CPU validator.",
     "GPU and physical-device acceptance were not run."
   ],
-  "pull_request": null
+  "pull_request": {
+    "number": 46,
+    "url": "https://github.com/zxcv859500/vibereal/pull/46",
+    "base_commit": "8d6a3b69d79c9718ac98226e80b743b5d3bd478f",
+    "submitted_head": "8b1c7b8e57e3a21aa52d6d37260aed40507d8cbd",
+    "review_rounds": []
+  }
 }
