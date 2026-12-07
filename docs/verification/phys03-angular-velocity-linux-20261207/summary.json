@@ -131,9 +131,15 @@
     "failure": {
       "step": "package-release",
       "command": "tools/build_windows_desktop.py --version 1.18.1 --build 20",
-      "reason": "Windows x64/ARM64 cross-compilation failed: ListBox_GetCurSel, ListBox_ResetContent, ListBox_AddString, and ListBox_SetCurSel are undeclared in native/desktop/windows/savegame_slots_dialog.cpp and native/desktop/windows/project_generations_dialog.cpp.",
+      "reason": "Windows x64/ARM64 cross-compilation emitted three groups of diagnostics: behavior_editor.cpp:99,198,679 use std::string::starts_with unavailable under the configured C++17; project_save_dialog.cpp has unresolved behaviorui::forms, text, wide, and migration names; savegame_slots_dialog.cpp and project_generations_dialog.cpp have undeclared ListBox_* functions.",
       "base_sha": "1d18cbce45deb2003481b51430c5ce58f53dc31e",
-      "affected_files_unchanged_from_base": true
+      "failure_locations_unchanged_from_base": true,
+      "base_comparison": {
+        "behavior_editor.cpp": "The PR changes only the catalog version check at line 690 (12 to 13); all three failing lines are unchanged from base.",
+        "project_save_dialog.cpp": "Unchanged from base.",
+        "savegame_slots_dialog.cpp": "Unchanged from base.",
+        "project_generations_dialog.cpp": "Unchanged from base."
+      }
     },
     "artifact": {
       "id": 16035244454,
@@ -211,6 +217,10 @@
     "round_4_resolution": {
       "finding": "The run #45 evidence summary still said in_progress after GitHub completed the run with failure.",
       "resolution": "Updated both progress documents, PR description, and verification JSON with the terminal failure and skipped dependent jobs. Preserved and SHA-256 verified the exact workflow artifact."
+    },
+    "round_5_resolution": {
+      "finding": "The evidence narrative named only the ListBox_* diagnostics and incorrectly said the entire behavior_editor.cpp file was unchanged.",
+      "resolution": "Expanded the failure narrative to all three compiler diagnostic groups and narrowed the base comparison to unchanged failing lines; recorded the separate catalog version change at behavior_editor.cpp:690."
     }
   }
 }
