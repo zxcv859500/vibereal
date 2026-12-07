@@ -109,7 +109,7 @@ func TestPropertiesCatalogMatchesRuntimeAndTypedReads(t *testing.T) {
 	}
 	catalog := componentCatalog()
 	expressions := catalog["expressions"].(fields)
-	if catalog["version"] != 10 || expressions["version"] != 5 || len(expressions["properties"].([]fields)) != 58 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
+	if catalog["version"] != 11 || expressions["version"] != 5 || len(expressions["properties"].([]fields)) != 58 || len(expressions["safeProperties"].([]fields)) != 2 || len(expressions["actorRequirements"].([]fields)) != 6 {
 		t.Fatal("catalog negotiation metadata")
 	}
 }

@@ -428,6 +428,94 @@ func TestBehaviorAIVersionTenPhysicsActionSchema(t *testing.T) {
 	}
 }
 
+func TestBehaviorImpulseRequiresVersionElevenAndDynamicCollider(t *testing.T) {
+	newScene := func(version int, kind string, value string) Scene {
+		s := behaviorScene(t)
+		s.Version = 12
+		s.authoring = &AuthoringContext{ProjectVersion: 13}
+		s.Objects[2].Components.Collider.Kind = kind
+		s.Logic.Version = version
+		s.Logic.Signals = []LogicSignal{}
+		s.Logic.Functions = []LogicFunction{}
+		s.Logic.StateMachines = []LogicStateMachine{}
+		s.Logic.Rules[0].Actions = []LogicAction{{
+			Type: "impulse", Target: json.RawMessage("{\"kind\":\"actor\",\"actor\":\"door\"}"), Value: json.RawMessage(value),
+		}}
+		return s
+	}
+	if err := newScene(11, "dynamic", "[0,10,0]").validate(); err != nil {
+		t.Fatalf("valid world impulse rejected: %v", err)
+	}
+	legacy := newScene(11, "dynamic", "[0,10,0]")
+	legacy.Objects[2].Type = "rock"
+	legacy.Objects[2].Components = nil
+	legacy.Objects[2].Body = &RigidBody{Kind: "dynamic", Shape: "sphere", Mass: 1, Friction: .5}
+	legacy.Logic.Rules[0].Actions[0].Target = json.RawMessage(`"door"`)
+	if err := legacy.validate(); err != nil {
+		t.Fatalf("legacy Object.Body impulse target rejected: %v", err)
+	}
+	if err := newScene(10, "dynamic", "[0,10,0]").validate(); err == nil {
+		t.Fatal("behavior version ten accepted impulse")
+	}
+	if err := newScene(11, "static", "[0,10,0]").validate(); err == nil {
+		t.Fatal("static body accepted impulse")
+	}
+	if err := newScene(11, "dynamic", "[0,101,0]").validate(); err == nil {
+		t.Fatal("out-of-range impulse accepted")
+	}
+	requiresCollision := true
+	shared := LogicFunction{
+		ID: "throw", Name: "충격량", Parameters: []LogicParameter{{ID: "target", Name: "대상", Type: "actor", RequiresCollision: &requiresCollision}},
+		Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{
+			Type: "impulse", Target: json.RawMessage(`{"kind":"parameter","parameter":"target"}`), Value: json.RawMessage(`[1,0,0]`),
+		}},
+	}
+	if _, err := validateProjectFunctionsWith([]LogicFunction{shared}, &AuthoringContext{ProjectVersion: 13}); err == nil {
+		t.Fatal("project function accepted impulse")
+	}
+}
+
+func TestBehaviorAIVersionElevenIncludesImpulseAction(t *testing.T) {
+	format, _, _ := editFormatForProject("openai", "동적 상자에 충격량을 적용해 줘", 13)
+	defs := format["$defs"].(schema)
+	actions := defs["action11"].(schema)["anyOf"].([]schema)
+	var impulse, recursive bool
+	for _, action := range actions {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		values, _ := props["type"].(schema)["enum"].([]any)
+		if len(values) != 1 {
+			continue
+		}
+		if values[0] == "impulse" {
+			impulse = props["target"] != nil && props["value"] != nil
+		}
+		if values[0] == "forEach" {
+			recursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action11"
+		}
+	}
+	if !impulse || !recursive {
+		t.Fatalf("action11 schema impulse=%v recursive forEach=%v", impulse, recursive)
+	}
+	if functionActionRef(11) != "#/$defs/action11" {
+		t.Fatal("behavior 11 local functions do not use action11")
+	}
+	for _, candidate := range format["properties"].(schema)["logic"].(schema)["anyOf"].([]schema) {
+		props, ok := candidate["properties"].(schema)
+		if !ok || props["version"].(schema)["enum"].([]int)[0] != 11 {
+			continue
+		}
+		ref := props["rules"].(schema)["items"].(schema)["properties"].(schema)["actions"].(schema)["items"].(schema)["$ref"]
+		if ref != "#/$defs/action11" {
+			t.Fatalf("behavior 11 rules reference %v", ref)
+		}
+		return
+	}
+	t.Fatal("project 13 AI schema lacks behavior format eleven")
+}
+
 func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
 	var checkStrict func(any)

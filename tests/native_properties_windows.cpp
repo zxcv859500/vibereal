@@ -18,7 +18,7 @@ void validate(const Json &catalog){
  auto treeActor=Json{{"id","tree"},{"type","tree"},{"name","나무"}};
  auto plain=Json{{"id","plain"},{"type","entity"},{"name","빈 액터"},{"components",Json::object()}};
  values::Context c{catalog,Json::array({{{"id","out"},{"name","결과"},{"scope","level"},{"type","number"},{"initial",0}}}),Json::array(),{{"type","interact"},{"source","all"}}};c.objects=Json::array({all,treeActor,plain});
- qa::check(catalog.at("version")==10&&catalog.at("expressions").at("version")==5&&catalog.at("expressions").at("properties").size()==58,"catalog10/expressions5/58 mismatch");
+ qa::check(catalog.at("version")==11&&catalog.at("expressions").at("version")==5&&catalog.at("expressions").at("properties").size()==58,"catalog11/expressions5/58 mismatch");
  for(const auto &p:catalog.at("expressions").at("properties")){auto v=property(p.at("id"),actor("all"));qa::check(values::validate(v,p.at("type"),c).empty(),"known property rejected");qa::check(!values::validate(v,p.at("type")=="number"?"boolean":"number",c).empty(),"property result type ignored");v["target"]={{"kind","event"},{"field","actor"}};qa::check(values::validate(v,p.at("type"),c).empty(),"event actor property rejected");}
  qa::check(values::validate(property("physics.mass",actor("tree")),"number",c).empty(),"implicit legacy body rejected");
  qa::check(!values::validate(property("collider.mass",actor("tree")),"number",c).empty(),"legacy body mistaken for explicit collider");

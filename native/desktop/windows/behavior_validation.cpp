@@ -143,14 +143,25 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
             auto signal=lookup(c.signals,a.at("name"),"name");check(signal||!a.contains("payload"),"선언하지 않은 신호의 데이터를 명시적으로 제거하세요.");
             if(signal&&signal->value("type","")=="none"){check(!a.contains("payload"),"무타입 신호에는 데이터를 붙일 수 없습니다.");signal=nullptr;}
             if(signal){check(a.contains("payload"),"타입 있는 신호에는 데이터를 지정하세요.");valid(validate(a.at("payload"),signal->at("type"),c));}
-        } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate") {
+        } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate"||type=="impulse") {
+            check(!c.projectFunction||type!="impulse","물리 충격량은 프로젝트 공용 함수에서 사용할 수 없습니다.");
             const auto target=actorValue(a.at("target"));valid(validateActor(target,c,type=="collision"));
+            if(type=="impulse") {
+                const Json *opaque=nullptr;
+                if(target.value("kind","")=="parameter")opaque=lookup(c.parameters,target.value("parameter",""));
+                else if(target.value("kind","")=="actor")opaque=lookup(c.objects,target.value("actor",""));
+                if(opaque&&(target.value("kind","")=="parameter"||opaque->value("_prefabInput",false))) {
+                    valid(validateActor(target,c,false,Json::array({"body"})));
+                    check(!capabilities(*opaque,true).count("controller"),"충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.");
+                }
+            }
+            if(type=="impulse"&&target.value("kind","")=="actor")if(auto o=lookup(c.objects,target.at("actor"));o&&!o->value("_prefabInput",false)){const auto components=o->value("components",Json::object());auto body=components.value("collider",o->value("body",Json::object()));check(body.value("kind","")=="dynamic"&&!components.contains("controller")&&o->value("type","")!="player","충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.");}
             const bool tween=type=="tweenMove"||type=="tweenRotate",move=type=="move"||type=="tweenMove";
             if(tween){valid(validateActor(target,c,false,Json::array({"tween"})));valid(validateField(a.at("seconds"),Json{{"type","number"},{"min",0},{"max",600}},c));check(a.at("easing").is_string()&&(a.at("easing")=="linear"||a.at("easing")=="easeIn"||a.at("easing")=="easeOut"||a.at("easing")=="easeInOut"),"보간 방식은 linear/easeIn/easeOut/easeInOut 중 하나입니다.");}
             if(type=="visible"||type=="collision")valid(validate(a.at("enabled"),"boolean",c));
             else {
                 check(a.at("value").is_array()&&a.at("value").size()==3,"XYZ 세 값을 지정하세요.");
-                for(size_t axis=0;axis<3;++axis){const auto &value=a.at("value")[axis];valid(validate(value,"number",c));auto n=literal(value);double low=move?-64:-360,high=move?64:360;
+                for(size_t axis=0;axis<3;++axis){const auto &value=a.at("value")[axis];valid(validate(value,"number",c));auto n=literal(value);double low=type=="impulse"?-100:move?-64:-360,high=type=="impulse"?100:move?64:360;
                     if(move&&axis==1&&target.value("kind","")=="actor"){auto o=lookup(c.objects,target.at("actor"));if(o&&!o->value("_prefabInput",false)&&!o->value("_prefabRoot",false)&&o->value("parentId","").empty()){low=0;high=12;}}
                     if(n)check(n->is_number()&&n->get<double>()>=low&&n->get<double>()<=high,"직접 입력한 축 값의 허용 범위를 확인하세요.");}
             }
@@ -183,7 +194,7 @@ int expressionVersion(const Json &v,const Context &c) {
     return version;
 }
 int actionVersion(const Json &a,const Context &c) {
-    const auto type=a.value("type","");int version=type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
+    const auto type=a.value("type","");int version=type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
     for(const char *key:{"target","enabled","text","condition","value","payload","seconds"})if(a.contains(key)) {
         const auto &value=a.at(key);int required=1;
         if(value.is_array())for(const auto &axis:value)required=std::max(required,expressionVersion(axis,c));else required=expressionVersion(value,c);

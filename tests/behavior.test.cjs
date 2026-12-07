@@ -176,3 +176,41 @@ test('playTime counts simulation in this visit and excludes loading, paused time
   const start=sim(scene([controller()],[],[rule('travel',{type:'start'},[{type:'portal',levelId:'next'}])]));
   assert.equal(start.snapshot().playTime,0);start.advance(120);assert.equal(start.snapshot().playTime,0);
 });
+
+test('behavior 11 applies one bounded world impulse to an active dynamic rigid body',()=>{
+  const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}})],[],[]);
+  s.version=13;s.physics={gravity:0};
+  s.logic={version:11,variables:[],signals:[],functions:[],stateMachines:[],rules:[
+    rule('throw',{type:'start'},[{type:'impulse',target:{kind:'actor',actor:'ball'},value:[10,0,0]}],{once:true})
+  ]};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));step(runtime,.1);
+  const ball=runtime.snapshot().poses.find(p=>p.id==='ball');
+  assert.ok(ball.p[0]>.5,'impulse moved the dynamic body to x='+ball.p[0]);
+  const stationary=structuredClone(s);stationary.objects[1].components.collider.kind='static';
+  assert.throws(()=>VibeEngine.validate(stationary,[],{projectVersion:13}),/동적 강체/);
+  const unbounded=structuredClone(s);unbounded.logic.rules[0].actions[0].value=[101,0,0];
+  assert.throws(()=>VibeEngine.validate(unbounded,[],{projectVersion:13}),/XYZ/);
+  const oldVersion=structuredClone(s);oldVersion.logic.version=10;
+  assert.throws(()=>VibeEngine.validate(oldVersion,[],{projectVersion:13}),/행동/);
+});
+
+test('impulse preserves legacy bodies and accepts collision-guaranteed function parameters',()=>{
+  const body={kind:'dynamic',shape:'sphere',mass:1,friction:.5,bounce:0};
+  const legacyRock={id:'rock',name:'rock',type:'rock',x:0,y:0,z:0,scale:1,body};
+  const s=scene([controller(),legacyRock],[],[]);
+  s.version=13;s.physics={gravity:0};s.logic={version:11,variables:[],signals:[],stateMachines:[],rules:[
+    rule('throw',{type:'start'},[{type:'impulse',target:{kind:'actor',actor:'rock'},value:[10,0,0]}],{once:true})
+  ],functions:[]};
+  const validate13=()=>VibeEngine.validate(s,[],{projectVersion:13});
+  assert.doesNotThrow(validate13);
+
+  const parameter={id:'target',name:'Target',type:'actor',requiresCollision:true};
+  s.logic.functions=[{id:'push',name:'Push',parameters:[parameter],locals:[],returnType:'void',actions:[
+    {type:'impulse',target:{kind:'parameter',parameter:'target'},value:[10,0,0]}
+  ]}];
+  s.logic.rules=[rule('throw',{type:'start'},[{type:'call',function:'push',arguments:[{parameter:'target',value:{kind:'actor',actor:'rock'}}]}],{once:true})];
+  assert.doesNotThrow(validate13);
+
+  s.logic.functions[0].parameters[0]={id:'target',name:'Target',type:'actor',requires:['controller']};
+  assert.throws(validate13,/조작 컴포넌트/);
+});

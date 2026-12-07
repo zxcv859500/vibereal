@@ -10,6 +10,8 @@ Studio 1.10의 형식 7·행동 3은 동적 행동 속성·타입 액터 인자�
 
 행동 형식 10은 두 물리 본체의 실제 상자/구/캡슐 형상과 정적 메시 표면을 검사하는 `overlaps(actorA, actorB) → boolean` 수식을 제공한다. 메시 쌍은 삼각형 표면의 교차·접촉을 검사하며, 둘러싸인 부피만 겹치는 경우는 판정하지 않는다. 프로젝트 형식 13과 장면 형식 12 이상이 필요하며 두 액터에 collider 또는 controller 본체가 있어야 한다. 양쪽 collision group/mask가 허용하지 않거나 대상이 inactive·분리 상태면 `false`다. 충돌이 켜진 같은 본체를 두 번 전달하면 `true`다. 이 수식은 trigger 이벤트를 발생시키지 않고 물리 월드 상태를 바꾸지 않는다. controller 중심점 trigger와 일반 충돌체 부피 검사는 별도 동작이다.
 
+행동 형식 11의 `impulse`는 활성·부착된 동적 강체의 중심에 월드 좌표계 선형 충격량 XYZ(kg·m/s)를 한 번 적용한다. 각 축은 -100~100이며 중심 적용이라 각속도는 직접 바꾸지 않는다. 정적·키네마틱 강체와 controller가 있는 대상은 거부한다. 대상과 숫자 값은 표현식으로 만들 수 있지만 실행 시에도 실제 강체와 범위를 확인한다. 레벨·프리팹 규칙과 함수에서 사용할 수 있고 프로젝트 공용 함수에는 넣지 않는다. 프로젝트 형식 13 이상·장면 형식 12 이상에서 `logic.version:11`을 사용한다.
+
 ## 네이티브 편집 진입점
 
 macOS는 **레벨 → 일반 엔티티 추가**, 선택 후 **디테일 → 컴포넌트 편집**, **레벨 → 레벨 행동·변수**를 사용한다. Windows는 **추가 → 일반 엔티티**, 선택 후 **디테일 → 컴포넌트**, **편집 → 게임 행동**을 사용한다. 행동 창은 두 OS 모두 현재 레벨의 변수·규칙을 편집한다. 기존 플레이어 전환은 macOS의 레벨 메뉴, Windows의 편집 메뉴에 있다. 실행 변수 보기는 같은 메뉴의 읽기 전용 창이다.
@@ -82,6 +84,7 @@ Go validation, JavaScript scene/runtime validation, AI/native authoring catalog�
 | toggle | variable | boolean 반전 |
 | visible, collision | target: 액터 ID, enabled: bool | 표시/충돌 켜기·끄기. 부모의 표시가 자식의 독립 표시 값을 덮어쓰지 않는다. |
 | move, rotate | target, value: XYZ 배열 | 로컬 위치 또는 XYZ 도 회전의 절대값. 기존 제작 좌표·회전 범위를 적용한다. |
+| impulse | target, value: 월드 XYZ 배열 | 행동 11, 형식 13+ 프로젝트. 활성 동적 강체 중심에 한 번 적용하는 선형 충격량(kg·m/s), 축별 -100~100. controller 강체와 공용 함수에서는 사용할 수 없다. |
 | emit | name: 1~80자 | 이벤트 큐에 signal 추가 |
 | message | text: 1~240자 | 게임 상태 안내 |
 | win, lose | text: 1~240자 | 게임 승리·실패와 안내 |

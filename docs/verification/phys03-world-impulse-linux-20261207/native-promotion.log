@@ -1,0 +1,2 @@
+PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10 and impulse to 11
+PASS: native source wiring, Windows CPU promotion, and macOS format-10 preservation

@@ -841,6 +841,16 @@
       }
     }
 
+    applyImpulse(body, impulse) {
+      const record=owned(this,body,false),s=worlds.get(this);
+      if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body))fail('충격량 대상은 이 월드에 연결된 본체여야 합니다.');
+      if(record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC||!(body.mass>0))fail('충격량은 동적 강체에만 적용할 수 있습니다.');
+      if(!Array.isArray(impulse)||impulse.length!==3||!impulse.every(value=>Number.isFinite(value)&&value>=-100&&value<=100))fail('월드 충격량 XYZ는 각각 -100~100 범위의 유한한 숫자여야 합니다.');
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
+      if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
+      body.applyImpulse(new this.C.Vec3(impulse[0],impulse[1],impulse[2]),body.position.clone());
+    }
+
     reset(body, center) {
       const s=state(this);owned(this,body);xyz(center);
       body.position.set(center.x,center.y,center.z);

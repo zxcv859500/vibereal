@@ -83,6 +83,20 @@ test('actor input witnesses require only declared capabilities and preserve null
   p.inputs.actors[0].requires=['collider'];assert.equal(valid(value).programs.length,1);
 });
 
+test('compiled impulse defers dynamic-body checks for body inputs and rejects forced controllers',()=>{
+  const value=withSpawn(),p=value.programs[0];value.logic.rules[0].actions=[{type:'message',text:'ready'}];
+  p.inputs.actors=[{id:'target',name:'Target',requires:['collider']}];
+  p.logic.rules=[rule([{type:'impulse',target:{kind:'actor',actor:'binding:target'},value:[1,0,0]}])];
+  assert.equal(valid(value).programs.length,1);
+  p.inputs.actors[0].requires=['body'];assert.equal(valid(value).programs.length,1);
+  p.inputs.actors[0].requires=['controller'];
+  assert.throws(()=>valid(value),/조작 컴포넌트/,'controller-only input must not receive an impulse');
+  p.inputs.actors[0].requires=['collider','controller'];
+  assert.throws(()=>valid(value),/조작 컴포넌트/,'a collider guarantee must not hide a forced controller');
+  delete p.inputs.actors[0].requires;
+  assert.throws(()=>valid(value),/body|collider/,'unconstrained actor input cannot be an impulse target');
+});
+
 test('private state cannot own game variables or borrow undeclared actors/functions',()=>{
   const value=wrapper(),p=value.programs[0];p.logic.variables=[variable('bad','number',0,{scope:'game'})];assert.throws(()=>valid(value),/게임 변수/);
   p.logic.variables=[];p.logic.rules=[rule([{type:'destroy',target:{kind:'actor',actor:'hero'}}])];assert.throws(()=>valid(value),/액터/);

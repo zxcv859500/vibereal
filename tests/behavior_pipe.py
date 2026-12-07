@@ -65,7 +65,7 @@ def run(binary, legacy=None):
         try:
             studio.send('ready')
             initial = studio.expect('state'); studio.expect('mesh')
-            assert initial['componentCatalog']['version'] == 10
+            assert initial['componentCatalog']['version'] == 11
             assert next(e for e in initial['componentCatalog']['events'] if e['id'] == 'start')['fields'] == []
             state = open_project(studio, source, '열쇠와 문')
             authored = save(studio, base/'authored.json')
