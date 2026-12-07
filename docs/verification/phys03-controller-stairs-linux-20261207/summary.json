@@ -1,7 +1,7 @@
 {
   "date": "2026-12-07",
   "task": "PHYS-03 controller low stair traversal",
-  "status": "code review findings fixed; final evidence label corrected and third review pending",
+  "status": "PR #47 merged; final review found no actionable findings",
   "branch": "codex/phys03-slopes-stairs",
   "base_commit": "181182032805120d404eaf223064057b81f9d7d7",
   "implementation_commits": [
@@ -57,7 +57,10 @@
       "severity": "P2",
       "finding": "the JSON parse command label in the retained log was not executable as written",
       "resolution": "reran the parse with the exact command now recorded in local-checks.log; JSON parsing passed"
-    }
+    },
+    "round_3_comment_id": 7477324127,
+    "round_3_head": "72bbc9592681071e15fff2da12c925820d6fe962",
+    "round_3_findings": []
   },
   "not_run": [
     "full repository regression suite",
@@ -69,6 +72,12 @@
     "github_status_check_published": false,
     "note": "Local Linux results are not GitHub status checks."
   },
-  "pull_request": {"number": 47, "url": "https://github.com/zxcv859500/vibereal/pull/47", "state": "open", "implementation_commit": "0116aa6857443facc0fd06f045e79ab00c4a9cc0"},
-  "merge_commit": null
+  "pull_request": {
+    "number": 47,
+    "url": "https://github.com/zxcv859500/vibereal/pull/47",
+    "state": "merged",
+    "head_commit": "72bbc9592681071e15fff2da12c925820d6fe962",
+    "merged_at": "2026-12-07T09:15:34Z"
+  },
+  "merge_commit": "3122670bb0b78354a4e23254e622b13be446a200"
 }

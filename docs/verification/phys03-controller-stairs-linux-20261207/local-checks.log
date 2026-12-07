@@ -61,3 +61,7 @@ $ node -e 'JSON.parse(require("fs").readFileSync("docs/verification/phys03-contr
 summary.json parse: passed
 $ git diff --check
 git diff --check: passed (exit 0)
+$ node -e 'JSON.parse(require("fs").readFileSync("docs/verification/phys03-controller-stairs-linux-20261207/summary.json", "utf8"))'
+post-merge summary.json parse: passed
+$ git diff --check
+post-merge git diff --check: passed (exit 0)
