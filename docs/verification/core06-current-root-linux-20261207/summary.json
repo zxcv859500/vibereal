@@ -1,0 +1,115 @@
+{
+  "date": "2026-12-07",
+  "milestone": "CORE-06 current-root Linux lifecycle revalidation; native acceptance pending",
+  "repository": "zxcv859500/vibereal",
+  "currentCheckout": {
+    "head": "50ae704bda5fbb80a1605b96e388de8007b41eda",
+    "canonicalProductRoot": ".",
+    "legacyNestedPath": "build/workspaces/game-ui",
+    "legacyNestedTrackedProductFileCount": 0,
+    "productSourceFileCount": 790,
+    "productSourceTreeSha256": "e7c64b9d6992343719084b39c451d2c66469e3804bd4e7119e6ee697a58b02cb",
+    "productTreeRecipe": "ci/docker/run_suite.py SOURCE_FILES/SOURCE_DIRS; sorted relative path, byte length, and per-file SHA-256"
+  },
+  "mergedPrecedingUnits": [
+    {
+      "pullRequest": 28,
+      "mergeCommit": "425c66b577502bf75d6576fc926919e529e4deca",
+      "scope": "WORLD-01 current-root targeted verification and root-path clarification",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/28#issuecomment-7470233533"
+    },
+    {
+      "pullRequest": 29,
+      "mergeCommit": "50ae704bda5fbb80a1605b96e388de8007b41eda",
+      "scope": "Replace private _body accesses with VRBehaviorWindow.body and add Linux source guard",
+      "reviewComments": [
+        "https://github.com/zxcv859500/vibereal/pull/29#issuecomment-7470390237",
+        "https://github.com/zxcv859500/vibereal/pull/29#issuecomment-7470444893",
+        "https://github.com/zxcv859500/vibereal/pull/29#issuecomment-7470464801"
+      ],
+      "finalReview": "No actionable findings at b20dc0c12c6c82c2c836ccacdab8d2c69a206065"
+    }
+  ],
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "node": "v24.22.3",
+    "go": "go1.26.11 linux/amd64",
+    "localMacFilesOrSDKUsed": false,
+    "xcodeAvailable": false,
+    "xcrunAvailable": false,
+    "llvmMinGWAvailable": false
+  },
+  "previousEvidence": {
+    "path": "verification/core06-linux-lifecycle-20261206/summary.json",
+    "verificationHead": "43b97ce1fd8f88515bf2327195142c17d6127e07",
+    "productSourceHeadForNodeRun": "f2ed88e3254c76be35d3eab33312efc8d3c95047",
+    "nodeTests": 87,
+    "goTargetTests": 6,
+    "sourcePathAtRun": "build/workspaces/game-ui"
+  },
+  "currentRelevantSourceSha256": {
+    "web/runtime/simulation_lifecycle.js": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
+    "web/runtime/simulation.js": "a453e80d9b291b74ae204f15806cc7310ca04e3b70d03cd1d6d829ec52515b28",
+    "tests/simulation_lifecycle.test.cjs": "4b95b9a728bd2e04a2207db3abcbc4a1af4729f3fbe1dac2a6de59c184637c5d",
+    "tests/timeline.test.cjs": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47",
+    "tests/levels.test.cjs": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
+    "tests/visit-generation-history.test.cjs": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829",
+    "tests/runtime_program_instances.test.cjs": "4e675d7dfafd7e78b896a4da1af9f98a1e23fdba48da48aeda845749bf61f396",
+    "native/desktop/macos/ComponentTypesEditor.m": "8e833820007e028310c00b5cc1c525ebcc22928f2c94d1d2c3b3d97b241c6461",
+    "tests/native-component-types-editor.test.cjs": "843bb4f588efa89729fd5762bc670c3cfc72dda8ea92dcdae9aa890ad1dedbd0"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/simulation_lifecycle.test.cjs tests/timeline.test.cjs tests/levels.test.cjs tests/visit-generation-history.test.cjs tests/runtime_program_instances.test.cjs",
+      "status": "passed",
+      "tests": 94,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 2940.190975,
+      "coverage": [
+        "Runtime prefab spawn transaction, actor membership and physics/render/frame registration",
+        "Real projectile/enemy contact cleanup followed by independent item spawn",
+        "Destroy/deactivate cancellation, weak identity retention and real physics body cleanup",
+        "A-to-B-to-A visit identity/state restoration and dynamic physics reset",
+        "Physics prepare/commit failure rollback without registry/body divergence",
+        "Compiled impulse and concrete bound-body capability recheck"
+      ]
+    },
+    {
+      "command": "env TMPDIR=/dev/shm go test ./internal/enginechild ./internal/studio -run 'TestLifecycleChildCompiledStartContactAndRestore|TestLifecycleWorldEngineVM|TestLifecycleBehaviorEngineVM|TestGameUICompiledGojaVisit|TestVisitHistoryRealHostRoundTripAndNextGeneration|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost' -count=1",
+      "status": "passed",
+      "tests": 6,
+      "packages": {
+        "internal/enginechild": "PASS, 4.221s",
+        "internal/studio": "PASS, 16.404s"
+      },
+      "coverage": [
+        "Compiled child lifecycle, real contact and restore",
+        "Actual Goja world, behavior and UI visit paths",
+        "Desktop A-to-B-to-A and fresh-host save restore after a separate OS test process"
+      ]
+    },
+    {
+      "command": "node --test tests/native-component-types-editor.test.cjs",
+      "status": "passed",
+      "tests": 1,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 100.485672,
+      "scope": "Mac source guard from the preceding source-correction unit"
+    }
+  ],
+  "externalPreconditions": [
+    "macOS: Xcode/xcrun compile the corrected native source, rebuild Mac Universal player and manifest v5, then accept GUI/GPU, supported devices, filesystem behavior and packaged exit/relaunch",
+    "Windows: native/LLVM-MinGW toolchains for x64/ARM64 player and manifest rebuild, then GUI/GPU, supported-device repeated travel/restart acceptance",
+    "No same-source Mac or Windows player was produced or executed in Linux"
+  ],
+  "notClaimed": [
+    "These targeted tests do not replace a full repository regression suite.",
+    "Linux host/process restart does not establish packaged Studio/GamePlayer GUI exit/relaunch acceptance.",
+    "The corrected Objective-C file has not been compiled with AppKit because Xcode/xcrun is unavailable in this environment.",
+    "Local Linux results are not GitHub status checks."
+  ],
+  "status": "Current-root Linux CORE-06 lifecycle, visit/reset, physics cleanup and fresh-host restore targets pass. Mac/Windows build, native GUI/GPU and supported-device acceptance remain external prerequisites."
+}
