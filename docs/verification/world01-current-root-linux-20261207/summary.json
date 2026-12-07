@@ -258,5 +258,15 @@
       "reason": "The initial closeout draft cited PR #28 merge commit 425c66b for the PR #29 _body fix.",
       "correction": "Verified PR #29 is merged with merge commit 50ae704bda5fbb80a1605b96e388de8007b41eda; PR #28 has the separate 425c66b docs commit."
     }
-  ]
+  ],
+  "pullRequestCloseout": {
+    "pullRequest": 56,
+    "url": "https://github.com/zxcv859500/vibereal/pull/56",
+    "headSha": "e1f8bd83f88eb9d5544f0befd2a62de872f3ccb6",
+    "reviewComment": "https://github.com/zxcv859500/vibereal/pull/56#issuecomment-7480670881",
+    "reviewedHeadSha": "e1f8bd83f88eb9d5544f0befd2a62de872f3ccb6",
+    "reviewResult": "No actionable findings; no further re-review needed.",
+    "mergeCommitSha": "7fbf5d6c9bd013dec88ef4e388463afdf0d65c57",
+    "merged": true
+  }
 }
