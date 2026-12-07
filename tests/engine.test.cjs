@@ -161,7 +161,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
   return {game, start, mesh, tick, renderAt, key, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
 }
 
-test('play viewport interpolates runtime positions and rotations at 30, 60, and 120 Hz',()=>{
+test('play viewport interpolates poses and sheared affine transforms at 30, 60, and 120 Hz',()=>{
   const originalNow=performance.now;
   let now=1000;
   performance.now=()=>now;
@@ -173,6 +173,46 @@ test('play viewport interpolates runtime positions and rotations at 30, 60, and 
       parent.rotation=[10,35,0];parent.scale3=[2,.7,1.4];
       child.parentId=parent.id;child.x=1;child.y=2;child.rotation=[0,0,45];child.scale3=[1,2,.5];
       const expectedShear=VibeTransforms.world(scene.objects).get(child.id);
+      const shearedMatrix=(index)=>{
+        const matrix=new three.Matrix4().fromArray(expectedShear),elements=matrix.elements;
+        elements[4]+=index*.11;elements[8]-=index*.035;elements[12]+=index*.25;
+        return matrix;
+      };
+      const expectedAffine=(previousValues,currentValues,alpha)=>{
+        const previousMatrix=new three.Matrix4().fromArray(previousValues),currentMatrix=new three.Matrix4().fromArray(currentValues);
+        if(alpha<=0)return previousMatrix;
+        if(alpha>=1)return currentMatrix;
+        const previousPosition=new three.Vector3(),currentPosition=new three.Vector3();
+        const previousQuaternion=new three.Quaternion(),currentQuaternion=new three.Quaternion();
+        const previousScale=new three.Vector3(),currentScale=new three.Vector3();
+        previousMatrix.decompose(previousPosition,previousQuaternion,previousScale);
+        currentMatrix.decompose(currentPosition,currentQuaternion,currentScale);
+        previousQuaternion.normalize();currentQuaternion.normalize();
+        const previousRotation=new three.Matrix4().makeRotationFromQuaternion(previousQuaternion).elements;
+        const currentRotation=new three.Matrix4().makeRotationFromQuaternion(currentQuaternion).elements;
+        const previousElements=previousMatrix.elements,currentElements=currentMatrix.elements;
+        const basis=new Float64Array(9);
+        for(let column=0;column<3;column++)for(let row=0;row<3;row++){
+          let a=0,b=0;
+          for(let axis=0;axis<3;axis++){
+            a+=previousRotation[row*4+axis]*previousElements[column*4+axis];
+            b+=currentRotation[row*4+axis]*currentElements[column*4+axis];
+          }
+          basis[column*3+row]=a+(b-a)*alpha;
+        }
+        const position=previousPosition.clone().lerp(currentPosition,alpha);
+        const quaternion=previousQuaternion.clone().slerp(currentQuaternion,alpha);
+        const rotation=new three.Matrix4().makeRotationFromQuaternion(quaternion).elements;
+        const matrix=new three.Matrix4(),elements=matrix.elements;
+        for(let column=0;column<3;column++)for(let row=0;row<3;row++){
+          let value=0;
+          for(let axis=0;axis<3;axis++)value+=rotation[axis*4+row]*basis[column*3+axis];
+          elements[column*4+row]=value;
+        }
+        elements[3]=elements[7]=elements[11]=0;
+        elements[12]=position.x;elements[13]=position.y;elements[14]=position.z;elements[15]=1;
+        return matrix;
+      };
       const connect=({scene:playScene,colliders},onFrame)=>{
         const runtime=VibeSimulation.create(playScene,colliders);base=runtime.snapshot();runtime.dispose();
         emit=onFrame;onFrame(base);
@@ -189,8 +229,10 @@ test('play viewport interpolates runtime positions and rotations at 30, 60, and 
           const frame=structuredClone(base),pose=frame.poses.find(entry=>entry.id===actorID);
           const position=basePosition.clone().add(new three.Vector3(index,0,0));
           const quaternion=baseQuaternion.clone().multiply(new three.Quaternion().setFromAxisAngle(new three.Vector3(0,1,0),index*Math.PI/2));
+          const scale=baseScale.clone().multiplyScalar(1+index*.2);
           pose.p=position.toArray();pose.q=quaternion.toArray();
-          pose.matrix=new three.Matrix4().compose(position,quaternion,baseScale).toArray();
+          pose.matrix=new three.Matrix4().compose(position,quaternion,scale).toArray();
+          frame.poses.find(entry=>entry.id===child.id).matrix=shearedMatrix(index).toArray();
           return frame;
         };
         const interval=1000/30,first=now+interval,steps=renderHz/30;
@@ -202,12 +244,17 @@ test('play viewport interpolates runtime positions and rotations at 30, 60, and 
             const expected=sampleIndex-1+substep/steps;
             assert.ok(Math.abs(actor.position.x-(basePosition.x+expected))<1e-6,
               renderHz+'Hz position at sample '+sampleIndex+'/'+substep+': '+actor.position.x+' vs '+(basePosition.x+expected));
+            const expectedScale=baseScale.clone().multiplyScalar(1+expected*.2);
+            assert.ok(actor.scale.distanceTo(expectedScale)<1e-6,
+              renderHz+'Hz scale at sample '+sampleIndex+'/'+substep+': '+actor.scale.toArray()+' vs '+expectedScale.toArray());
             const forward=new three.Vector3(0,0,1).applyQuaternion(actor.quaternion);
             const expectedQuaternion=baseQuaternion.clone().multiply(new three.Quaternion().setFromAxisAngle(new three.Vector3(0,1,0),expected*Math.PI/2));
             const expectedForward=new three.Vector3(0,0,1).applyQuaternion(expectedQuaternion);
             assert.ok(forward.distanceTo(expectedForward)<1e-6,
               renderHz+'Hz rotation at sample '+sampleIndex+'/'+substep);
-            expectedShear.forEach((value,index)=>assert.ok(Math.abs(h.mesh(child.id).matrix.elements[index]-value)<1e-8,
+            const previousShear=shearedMatrix(sampleIndex-1),currentShear=shearedMatrix(sampleIndex);
+            const expectedChildMatrix=expectedAffine(previousShear.elements,currentShear.elements,substep/steps).elements;
+            expectedChildMatrix.forEach((value,index)=>assert.ok(Math.abs(h.mesh(child.id).matrix.elements[index]-value)<1e-8,
               renderHz+'Hz affine matrix entry '+index+' at '+sampleIndex+'/'+substep+': '+h.mesh(child.id).matrix.elements[index]+' vs '+value));
           }
         }

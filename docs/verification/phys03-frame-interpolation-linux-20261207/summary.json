@@ -19,7 +19,7 @@
     {
       "case": "deterministic runtime snapshots delivered at 30 fps to the actual VibeEngine play viewport",
       "display_cadences_hz": [30, 60, 120],
-      "assertions": "per-render-frame expected actor position and quaternion orientation; a parented sheared static object retains its full matrix during intermediate frames"
+      "assertions": "per-render-frame expected actor position, quaternion orientation, and changing scale; changing endpoint matrices of a parented object with affine shear are checked against the interpolated full matrix at each render timestamp"
     },
     {
       "case": "runtime stop/restart and first snapshot handling",
@@ -33,7 +33,7 @@
     },
     {
       "command": "node --test tests/engine.test.cjs tests/physics.test.cjs tests/behavior.test.cjs",
-      "result": "75 passed, 0 failed, 0 skipped; Node duration 1732.27ms"
+      "result": "75 passed, 0 failed, 0 skipped; Node duration 1755.03ms"
     },
     {
       "command": "git diff --check",
@@ -49,9 +49,9 @@
   ],
   "sha256": {
     "web/engine.js": "ed6b7410f699f66c1f5e6d8cb88bc27d3ef3426f1d7c671408c02125c4c49042",
-    "tests/engine.test.cjs": "1452a6ff560a145ac66a166f768b826bb82245a86e9e2ee7edef6221c9f9cac6",
-    "docs/REMAINING-WORK.ko.md": "b0ebdfff3a3b69397a1c0507be7de65e0ae7d14796347174fa492d051eabc416",
-    "docs/ROADMAP.ko.md": "35364470af1e6e586d61688b62543b28370e76dc7aa5a3b6e7fbc8a106722742",
-    "docs/verification/phys03-frame-interpolation-linux-20261207/run.log": "8a88f7c017b71ff35be5f913f984954600ee55e1a8b96368fc02909a7d79185a"
+    "tests/engine.test.cjs": "a296d98dae21083cc4358ae2fae714db74a6d0d81b7c942e971886731ca6b9e2",
+    "docs/REMAINING-WORK.ko.md": "372a7e70799a0c57a01b931722a00353f9fdc3a1626d77829c7a9876707ef9ef",
+    "docs/ROADMAP.ko.md": "c0f71e9a9e252c874928a34d6423eb670e2edf11728e0a8dd1fec127360737ce",
+    "docs/verification/phys03-frame-interpolation-linux-20261207/run.log": "37ecb8a3080958467f49eb8535ed780a4070bfa1a51a03e275e2bb73164c4943"
   }
 }
