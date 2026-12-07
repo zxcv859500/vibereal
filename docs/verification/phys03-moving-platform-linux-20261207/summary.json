@@ -1,0 +1,44 @@
+{
+  "milestone": "PHYS-03 kinematic moving-platform controller support",
+  "status": "implemented and focused Linux verified",
+  "source_commit": "4415ec2d2e72932097fdfe7300847f1566026a94",
+  "change": [
+    "Physics reports the supporting body velocity at the accepted contact point, including angular velocity.",
+    "Grounded controller motion follows horizontal support velocity; jump takeoff adds vertical support velocity.",
+    "Static-ground movement and support detection retain their previous behavior."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "PASS 46/46; no skips"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/simulation.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test --test-name-pattern=\"controller (inherits|follows)\" tests/behavior.test.cjs using the previous simulation.js",
+      "result": "Expected regression reproduction: both new tests fail without the controller integration."
+    }
+  ],
+  "logs": {
+    "docs/verification/phys03-moving-platform-linux-20261207/node-targeted.log": "8894711b9e23ebfd6c6652752a1ef96d6d4f77d36c76b2c9c5b587106da0a5c0",
+    "docs/verification/phys03-moving-platform-linux-20261207/baseline-failures.log": "1e3d12d8c62366fa22f6ab373d4d6837a1b1c5a98f9d5d8d40ca188686e749d8"
+  },
+  "file_sha256": {
+    "web/physics.js": "0e837501dc9ded0e448c164d7fd401db3c5d7f32b83b8728a6c2c49ddad3bbbc",
+    "web/runtime/simulation.js": "0038d94fa559a53a8bfb1378f88df203747306e73d3bfa10452be2767c25a477",
+    "tests/physics.test.cjs": "2969dc7e1ed167b07a0eba0799e5a7dc1dcd0e5f37fbbb111d66b16d8eafe715",
+    "tests/behavior.test.cjs": "e5811237bb96ec773ee6cd1c1e62c2f1929de30fcc7facfc18a3360ca787fc4c"
+  },
+  "scope_limits": [
+    "The full Node suite and full regression were not run.",
+    "Results are local Linux evidence and were not published as a GitHub status check.",
+    "macOS/Windows native builds, GUI/GPU, and device acceptance remain external.",
+    "Rotating-platform gameplay, broader slope/support cases, high-speed collision, interpolation, and remaining character movement stability are not completed by this unit."
+  ]
+}
