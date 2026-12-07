@@ -1,0 +1,56 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "PHYS-03 jump velocity inheritance from pitching and rolling kinematic supports",
+  "status": "focused Linux verification passed; independent PR review and merge pending",
+  "base_commit": "cae16b26c5c2fdab970d6e3ba266105a3601098e",
+  "runtime": "Linux x86_64; Node.js v24.22.3",
+  "change": "Test-only integration coverage; no product source changed.",
+  "scenario": {
+    "support": "kinematic box platform, 6 x 0.2 x 6, centered under the controller",
+    "motion": [
+      "Pitch: tweenRotate X from 0 to -20 degrees over 1 second; controller starts at z=2.5.",
+      "Roll: tweenRotate Z from 0 to +20 degrees over 1 second; controller starts at x=2.5.",
+      "Stationary control uses the same support and controller offsets without rotation."
+    ],
+    "measurement": "At 0.4 seconds, capture supportVelocity on the jump tick, zero accumulated controller velocity before drive, and compare 0.1-second vertical rise. Both rotating supports must report support.y > 0.5 and exceed the stationary control's rise by at least 0.05 units."
+  },
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern='inherits vertical contact velocity when jumping from pitching and rolling' tests/behavior.test.cjs",
+      "result": "PASS 1/1; no skips.",
+      "duration_ms": 186
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "PASS 52/52; no skips.",
+      "duration_ms": 791
+    },
+    {
+      "command": "node --check tests/behavior.test.cjs && node --check tests/physics.test.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/phys03-pitch-roll-jump-linux-20261207/focused.log": "31e01c8f34fe9c33aa746b2d6ee760035c516f05d4d80510438b84f734701e16",
+    "docs/verification/phys03-pitch-roll-jump-linux-20261207/targeted-suite.log": "36d5cb6f8a729c9087e1a8fbd23cb2a4c5634f7b92e7ecfc25440ac82de99a8c",
+    "docs/verification/phys03-pitch-roll-jump-linux-20261207/syntax.log": "016496cab3a604e5ffa5684548da764e12549ee766fd427c15ba639f5483701a",
+    "docs/verification/phys03-pitch-roll-jump-linux-20261207/diff-check.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca"
+  },
+  "file_sha256": {
+    "tests/behavior.test.cjs": "f733c294ca4f37abd0c6808f65055418284aff80e364550cb394bd7ebdf2da16"
+  },
+  "scope_limits": [
+    "The integration covers a 20-degree pitch and roll rotation of one square kinematic platform; it does not cover other collider shapes or moving sloped supports.",
+    "High-speed collision, interpolation, remaining character movement stability, and full repository regression were not covered by this unit.",
+    "macOS/Windows native build, GUI/GPU, and device acceptance were not run.",
+    "Local Linux results were not published as GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}

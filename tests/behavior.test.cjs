@@ -216,6 +216,42 @@ test('controller inherits tangential contact velocity when jumping from a rotati
   assert.ok(rotating.afterVelocity[1]<stationary.afterVelocity[1]-.05,'the takeoff drive transfers tangential velocity from rest: '+stationary.afterVelocity+' vs '+rotating.afterVelocity);
 });
 
+test('controller inherits vertical contact velocity when jumping from pitching and rolling kinematic platforms',()=>{
+  function jump(axis,angle,offset){
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:.4,...offset});
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[6,.2,6],offset:[0,0,0]}},{y:.3});
+    const rotation=axis==='x'?[angle,0,0]:[0,0,angle];
+    const rules=angle?[rule('turn',{type:'start'},[{type:'tweenRotate',target:'platform',value:rotation,seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,platform],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const originalDrive=VibePhysics.World.prototype.drive,originalSupport=VibePhysics.World.prototype.supportVelocity;
+    let captureTakeoff=false,zeroTakeoff=false,takeoffSupport,clearedAtTakeoff=false,runtime;
+    VibePhysics.World.prototype.supportVelocity=function(body){
+      const value=originalSupport.call(this,body);
+      if(captureTakeoff){captureTakeoff=false;takeoffSupport=value;}
+      return value;
+    };
+    VibePhysics.World.prototype.drive=function(body,vx,vz,dt){
+      if(zeroTakeoff){zeroTakeoff=false;body.velocity.set(0,0,0);clearedAtTakeoff=true;}
+      return originalDrive.call(this,body,vx,vz,dt);
+    };
+    try{
+      runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.4);
+      const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      runtime.input({keys:[],jump:1});captureTakeoff=true;zeroTakeoff=true;step(runtime,.1);
+      const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      return {support:takeoffSupport,rise:after[1]-before[1],clearedAtTakeoff};
+    }finally{
+      runtime?.dispose();VibePhysics.World.prototype.drive=originalDrive;VibePhysics.World.prototype.supportVelocity=originalSupport;
+    }
+  }
+  const stationary=jump('x',0,{z:2.5}),pitching=jump('x',-20,{z:2.5}),rolling=jump('z',20,{x:2.5});
+  assert.ok(stationary.clearedAtTakeoff&&pitching.clearedAtTakeoff&&rolling.clearedAtTakeoff,'takeoff begins with no accumulated linear velocity');
+  assert.ok(Math.abs(stationary.support.y)<1e-9,'stationary control has no vertical support velocity: '+stationary.support);
+  assert.ok(pitching.support.y>.5&&rolling.support.y>.5,'pitch and roll have upward contact-point velocity: '+pitching.support+' vs '+rolling.support);
+  assert.ok(pitching.rise>stationary.rise+.05,'pitch velocity increases takeoff height from zero: '+stationary.rise+' vs '+pitching.rise);
+  assert.ok(rolling.rise>stationary.rise+.05,'roll velocity increases takeoff height from zero: '+stationary.rise+' vs '+rolling.rise);
+});
+
 test('controller climbs stairs up to 0.30 m with a supported landing and stops above its limit',()=>{
   const stair=(id,index,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x:.75+index*.5});
   const steps=[.3,.45,.6,.75].map((height,index)=>stair('step'+index,index,height));
