@@ -37,7 +37,15 @@
     "source_manifest": "source-files.json",
     "go_test_duration_profile": "go-test-duration-profile.json",
     "logs_archive": "logs.tar.gz",
-    "logs_archive_bytes": 591212
+    "logs_archive_bytes": 591212,
+    "post_run_runner_metadata_test": {
+      "command": "python3 -B ci/docker/test_duration_profile.py",
+      "status": "PASS",
+      "test_count": 6,
+      "log": "runner-metadata-test.log"
+    },
+    "corrected_runner_record": "result.json",
+    "original_runner_record": "runner-result-original.json"
   },
   "docker_attempt": "docker-attempts.json",
   "pull_request_completion_trigger": {

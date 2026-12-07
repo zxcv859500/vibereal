@@ -8,7 +8,7 @@
   "limitations": [
     "Does not build or run the macOS app, Windows app, GUI, GPU, signing, or notarization.",
     "Does not perform native macOS packaging; artifact mode consumes the same-commit package built by the native QA workflow.",
-    "Docker is the Linux execution environment; a separate service or host must schedule PR jobs and publish status."
+    "This runner executes the provided source copy but does not schedule PR jobs or publish GitHub status checks; a separate service or host must do so."
   ],
   "platformTemplateFixtureMode": {
     "status": "EXPLICITLY_SKIPPED",
@@ -69,5 +69,6 @@
   "failedCommands": [],
   "commandCount": 29,
   "commands": "commands.json",
-  "goTestDurationProfile": "go-test-duration-profile.json"
+  "goTestDurationProfile": "go-test-duration-profile.json",
+  "postRunCorrection": "The original runner output used a fixed Docker-environment description even in host-local mode. See runner-result-original.json for the original record; the runner generator and its test were corrected in the follow-up PR head."
 }

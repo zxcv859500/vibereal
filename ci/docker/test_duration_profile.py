@@ -82,6 +82,17 @@ class GoTestPackageParallelismTests(unittest.TestCase):
                     run_suite.go_test_package_parallelism()
 
 
+class RunnerMetadataTests(unittest.TestCase):
+    def test_limits_do_not_claim_all_runs_use_docker_or_publish_status(self) -> None:
+        for environment in ("host-local", "docker-linux"):
+            with self.subTest(environment=environment):
+                result = run_suite.initial_result(environment)
+                self.assertEqual(result["executionEnvironment"], environment)
+                limitations = " ".join(result["limitations"])
+                self.assertNotIn("Docker is the Linux execution environment", limitations)
+                self.assertIn("does not schedule PR jobs or publish GitHub status checks", limitations)
+
+
 class ProductSourceCopyTests(unittest.TestCase):
     def test_copies_root_product_inputs_without_archives_or_caches(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
