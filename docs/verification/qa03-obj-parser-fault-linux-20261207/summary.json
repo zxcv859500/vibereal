@@ -8,7 +8,7 @@
     "go": "go1.26.11",
     "temporary_directory": "/dev/shm/vibereal-qa03-parser-tmp",
     "build_cache": "/dev/shm/vibereal-gocache-qa02-current",
-    "note": "The overlay root filesystem had 434 MiB free; test temporary files and Go build cache used tmpfs."
+    "note": "The overlay root filesystem had 434 MiB free; the Go build cache, Go temporary directory, and test t.TempDir() location were explicitly set to tmpfs."
   },
   "test": "internal/studio/TestQA03DesktopOBJImportRecoversAfterParserInternalFault",
   "scenario": [
@@ -20,19 +20,19 @@
   ],
   "verification": [
     {
-      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp TMPDIR=/dev/shm/vibereal-qa03-parser-tmp VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1",
       "result": "PASS",
-      "package_elapsed_seconds": 0.32
+      "package_elapsed_seconds": 0.414
     },
     {
-      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test -race ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp TMPDIR=/dev/shm/vibereal-qa03-parser-tmp VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test -race ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1",
       "result": "PASS",
-      "package_elapsed_seconds": 5.968
+      "package_elapsed_seconds": 6.07
     },
     {
-      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1 -v",
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp TMPDIR=/dev/shm/vibereal-qa03-parser-tmp go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1 -v",
       "result": "PASS; focused test skipped by default",
-      "package_elapsed_seconds": 0.004
+      "package_elapsed_seconds": 0.005
     },
     {
       "command": "git diff --check",
@@ -40,9 +40,9 @@
     }
   ],
   "logs": {
-    "docs/verification/qa03-obj-parser-fault-linux-20261207/normal.log": "cd30cf2c4e21c14c2b47b9415ff46e317c04c3c71e81b905e7605e8b0c0644e6",
-    "docs/verification/qa03-obj-parser-fault-linux-20261207/race.log": "738ca9345645a6561b9f78f39341c77c0e7aa4c26bba5141859f8c93919cb7d2",
-    "docs/verification/qa03-obj-parser-fault-linux-20261207/default-skip.log": "4df8853ac477368a0fb5007199534b9b1d9b3d0f1ca900d10a12073463a078c8"
+    "docs/verification/qa03-obj-parser-fault-linux-20261207/normal.log": "326f2a81ee02160dec5b6924c5fe23fca1a525df196a339040d1f54a029156df",
+    "docs/verification/qa03-obj-parser-fault-linux-20261207/race.log": "186b192b41fccf26a5127bbc37770a31b6cb7da7e89e3d56e3ecbc7f9dc19d49",
+    "docs/verification/qa03-obj-parser-fault-linux-20261207/default-skip.log": "dcd1cd6cd5e1705a296f3581df20866c5d8730ed5dd0e8e1c1c911745b755b1c"
   },
   "file_sha256": {
     "internal/studio/authoring_lifecycle_test.go": "7839169e4c1dd4d60badeac4b9094d63d3c68f1133eea02320448e1bc1bf2b2e",
