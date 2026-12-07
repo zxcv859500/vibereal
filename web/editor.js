@@ -271,29 +271,56 @@
   function clearDropHints() {
     document.querySelectorAll(".drop-target, .drop-forbidden, .drop-before, .drop-after").forEach((target) => target.classList.remove("drop-target", "drop-forbidden", "drop-before", "drop-after"));
   }
-  function siblingDropPosition(event, target, childId) {
+  function hierarchySearchActive() {
+    return Boolean($("object-search").value.trim());
+  }
+  function siblingDropIntent(event, target, childId) {
     if (!target.matches(".object-row[data-id]") || !window.VibeHierarchy.canReorderSiblings(scene.objects, childId, target.dataset.id)) return null;
     const rect = target.getBoundingClientRect();
     if (rect.height <= 0) return null;
-    if (event.clientY <= rect.top + rect.height * 0.25) return "before";
-    if (event.clientY >= rect.bottom - rect.height * 0.25) return "after";
-    return null;
+    const position = event.clientY <= rect.top + rect.height * 0.25 ? "before" : event.clientY >= rect.bottom - rect.height * 0.25 ? "after" : null;
+    return position ? {position, allowed:!hierarchySearchActive()} : null;
   }
-  function reorderSibling(childId, targetId, position) {
-    if (!window.VibeHierarchy.reorderSiblings(scene.objects, childId, targetId, position)) return;
+  function reorderSibling(childId, targetId, position, restoreFocus = false) {
+    const filterQuery = $("object-search").value;
+    if (filterQuery.trim()) {
+      notice("형제 순서를 바꾸려면 먼저 계층 검색을 지우세요.");
+      return false;
+    }
+    if (!window.VibeHierarchy.reorderSiblings(scene.objects, childId, targetId, position, filterQuery)) return false;
     draggedObjectId = null;
-    change((next) => { next.objects = window.VibeHierarchy.reorderSiblings(next.objects, childId, targetId, position); });
+    change((next) => { next.objects = window.VibeHierarchy.reorderSiblings(next.objects, childId, targetId, position, filterQuery); });
+    if (restoreFocus) {
+      [...$("objects").querySelectorAll(".object-row[data-id]")].find(row => row.dataset.id === childId)?.focus();
+    }
+    return true;
+  }
+  function moveSiblingByKeyboard(objectId, direction) {
+    if (mode !== "edit") return;
+    if (hierarchySearchActive()) {
+      notice("형제 순서를 바꾸려면 먼저 계층 검색을 지우세요.");
+      return;
+    }
+    const targetId = window.VibeHierarchy.adjacentSibling(scene.objects, objectId, direction);
+    if (!targetId) {
+      notice(direction < 0 ? "이 오브젝트 위에 형제 행이 없습니다." : "이 오브젝트 아래에 형제 행이 없습니다.");
+      return;
+    }
+    if (reorderSibling(objectId, targetId, direction < 0 ? "before" : "after", true)) {
+      notice("형제 순서를 변경했습니다.");
+    }
   }
   function bindParentDropTarget(target, parentId) {
     target.addEventListener("dragover", (event) => {
       const childId = event.dataTransfer?.getData(objectDragType) || draggedObjectId;
       if (!childId || mode !== "edit") return;
       event.preventDefault();
-      const position = siblingDropPosition(event, target, childId);
-      const allowed = position !== null || window.VibeHierarchy.canSetParent(scene.objects, childId, parentId);
-      target.classList.toggle("drop-target", allowed && position === null);
-      target.classList.toggle("drop-before", allowed && position === "before");
-      target.classList.toggle("drop-after", allowed && position === "after");
+      const intent = siblingDropIntent(event, target, childId);
+      const blockedReorder = Boolean(intent && !intent.allowed);
+      const allowed = !blockedReorder && (Boolean(intent) || window.VibeHierarchy.canSetParent(scene.objects, childId, parentId));
+      target.classList.toggle("drop-target", allowed && !intent);
+      target.classList.toggle("drop-before", allowed && intent?.position === "before");
+      target.classList.toggle("drop-after", allowed && intent?.position === "after");
       target.classList.toggle("drop-forbidden", !allowed);
       if (event.dataTransfer) event.dataTransfer.dropEffect = allowed ? "move" : "none";
     });
@@ -305,9 +332,13 @@
       if (!childId || mode !== "edit") return;
       event.preventDefault();
       target.classList.remove("drop-target", "drop-forbidden", "drop-before", "drop-after");
-      const position = siblingDropPosition(event, target, childId);
-      if (position !== null) {
-        reorderSibling(childId, target.dataset.id, position);
+      const intent = siblingDropIntent(event, target, childId);
+      if (intent) {
+        if (!intent.allowed) {
+          notice("형제 순서를 바꾸려면 먼저 계층 검색을 지우세요.");
+          return;
+        }
+        reorderSibling(childId, target.dataset.id, intent.position);
         return;
       }
       if (!window.VibeHierarchy.canSetParent(scene.objects, childId, parentId)) {
@@ -330,10 +361,17 @@
         row.dataset.id = object.id;
         row.draggable = mode === "edit";
         row.title = object.name + " · " + (types[object.type] || object.type);
-        row.setAttribute("aria-label", object.name + " · " + (types[object.type] || object.type) + " · 같은 부모의 행 위/아래로 끌어 순서를 바꾸고, 다른 행으로 끌어 부모를 지정합니다.");
+        row.setAttribute("aria-label", object.name + " · " + (types[object.type] || object.type) + " · Alt+위/아래 화살표로 형제 순서를 바꾸고, 행 위/아래로 끌어 순서를 바꿉니다. 검색 중에는 먼저 검색을 지우세요. 다른 행 가운데로 끌면 부모를 지정합니다.");
+        row.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown");
         row.setAttribute("aria-pressed", String(selectedId === object.id));
         row.append(icon(object.type), el("span", object.name));
         row.addEventListener("click", () => selectObject(object.id));
+        row.addEventListener("keydown", (event) => {
+          const direction = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+          if (!event.altKey || !direction) return;
+          event.preventDefault();
+          moveSiblingByKeyboard(object.id, direction);
+        });
         row.addEventListener("dblclick", () => { selectObject(object.id, true); $("hierarchy").classList.remove("revealed"); });
         row.addEventListener("dragstart", (event) => {
           if (mode !== "edit") { event.preventDefault(); return; }

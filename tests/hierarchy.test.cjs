@@ -110,6 +110,23 @@ test('sibling reordering changes only scene array order and keeps hierarchy owne
   assert.equal(hierarchy.reorderSiblings(objects, 'a', 'b', 'before'), null);
   assert.equal(hierarchy.reorderSiblings(objects, 'b', 'a', 'after'), null);
   assert.equal(hierarchy.reorderSiblings(objects, 'a', 'b', 'sideways'), null);
+  assert.equal(hierarchy.reorderSiblings(objects, 'c', 'a', 'before', '검색어'), null);
+});
+
+test('keyboard sibling moves resolve only the adjacent direct sibling in scene order', () => {
+  const objects = [
+    object('world', '월드'),
+    object('a', 'A', 'rock', 'world'),
+    object('child', '자식', 'rock', 'a'),
+    object('b', 'B', 'rock', 'world'),
+    object('outside', '바깥'),
+  ];
+  assert.equal(hierarchy.adjacentSibling(objects, 'b', -1), 'a');
+  assert.equal(hierarchy.adjacentSibling(objects, 'a', 1), 'b');
+  assert.equal(hierarchy.adjacentSibling(objects, 'a', -1), null);
+  assert.equal(hierarchy.adjacentSibling(objects, 'child', 1), null);
+  assert.equal(hierarchy.adjacentSibling(objects, 'missing', 1), null);
+  assert.equal(hierarchy.adjacentSibling(objects, 'a', 0), null);
 });
 
 test('browser editor loads the hierarchy helper before wiring nested scene lists', () => {
@@ -123,9 +140,20 @@ test('browser editor loads the hierarchy helper before wiring nested scene lists
   assert.match(editor, /row\.draggable = mode === "edit"/);
   assert.match(editor, /event\.dataTransfer\.setData\(objectDragType, object\.id\)/);
   assert.match(editor, /target\.addEventListener\("drop"/);
-  assert.match(editor, /siblingDropPosition\(event, target, childId\)/);
-  assert.match(editor, /reorderSibling\(childId, target\.dataset\.id, position\)/);
+  assert.match(editor, /siblingDropIntent\(event, target, childId\)/);
+  assert.match(editor, /reorderSibling\(childId, target\.dataset\.id, intent\.position\)/);
   assert.match(editor, /next\.objects = window\.VibeHierarchy\.reorderSiblings/);
+  assert.match(editor, /function hierarchySearchActive\(\)/);
+  assert.match(editor, /return position \? \{position, allowed:!hierarchySearchActive\(\)\} : null/);
+  assert.match(editor, /if \(!intent\.allowed\)/);
+  assert.match(editor, /row\.setAttribute\("aria-keyshortcuts", "Alt\+ArrowUp Alt\+ArrowDown"\)/);
+  assert.match(editor, /row\.addEventListener\("keydown"/);
+  assert.match(editor, /window\.VibeHierarchy\.adjacentSibling\(scene\.objects, objectId, direction\)/);
+  assert.match(editor, /moveSiblingByKeyboard\(object\.id, direction\)/);
+  assert.match(editor, /notice\("형제 순서를 변경했습니다\."\)/);
+  assert.match(editor, /const blockedReorder = Boolean\(intent && !intent\.allowed\)/);
+  assert.match(editor, /형제 순서를 바꾸려면 먼저 계층 검색을 지우세요/);
+  assert.match(editor, /if \(!event\.altKey \|\| !direction\) return/);
   assert.match(editor, /deleteWhenEmpty:true/);
   assert.match(editor, /querySelectorAll\("\.object-row\[data-id\]"\)/);
 });

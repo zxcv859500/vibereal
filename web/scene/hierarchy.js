@@ -77,8 +77,8 @@
     return Boolean(dragged && target && (dragged.parentId || "") === (target.parentId || ""));
   }
 
-  function reorderSiblings(objects, draggedId, targetId, position) {
-    if (!canReorderSiblings(objects, draggedId, targetId) || !["before", "after"].includes(position)) return null;
+  function reorderSiblings(objects, draggedId, targetId, position, filterQuery = "") {
+    if (String(filterQuery).trim() || !canReorderSiblings(objects, draggedId, targetId) || !["before", "after"].includes(position)) return null;
     const target = objects.find(object => object.id === targetId);
     const parentId = target.parentId || "";
     const indices = [];
@@ -102,7 +102,17 @@
     return reordered;
   }
 
-  const api = {build, parentChoices, canSetParent, canReorderSiblings, reorderSiblings};
+  function adjacentSibling(objects, objectId, direction) {
+    if (direction !== -1 && direction !== 1) return null;
+    const object = objects.find(item => item.id === objectId);
+    if (!object) return null;
+    const parentId = object.parentId || "";
+    const siblings = objects.filter(item => (item.parentId || "") === parentId);
+    const index = siblings.findIndex(item => item.id === objectId);
+    return siblings[index + direction]?.id || null;
+  }
+
+  const api = {build, parentChoices, canSetParent, canReorderSiblings, reorderSiblings, adjacentSibling};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.VibeHierarchy = api;
 })();
