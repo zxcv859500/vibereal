@@ -5,6 +5,7 @@
   "implementation": [
     "Renderless logical entities receive a small purple editor marker in the browser viewport; the marker can be clicked to select the entity, and the existing focus action moves the camera to it.",
     "Markers are hidden during play, restored when editing resumes, and included in the 2D fallback map while editing.",
+    "Picking prioritizes visible marker hits before scene meshes, matching the marker overlay draw order even when foreground geometry is nearer.",
     "Editor markers are excluded from native scene snapshots so editor-only UI does not enter the game preview geometry.",
     "Viewport accessibility text describes both logical entity markers and collider/trigger handles; the manual explains selection, focus, and play visibility."
   ],
@@ -41,5 +42,40 @@
   "limits": [
     "The Node harness verifies selection, focus, edit/play visibility, native snapshot exclusion, and accessibility text, but does not exercise a live browser or physical GPU.",
     "macOS and Windows native editor UI/GPU acceptance was not run in this Linux environment."
-  ]
+  ],
+  "pull_request": {
+    "number": 82,
+    "url": "https://github.com/zxcv859500/vibereal/pull/82",
+    "head_sha": "f5dc62b7b49c9724a3c8cdac1b309b2f6807e8d3",
+    "state": "merged"
+  },
+  "review": {
+    "round_1": {
+      "reviewed_head_sha": "d95c2e5e301d969c15288f05390d67eafa4a7fa8",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/82#issuecomment-7489359159",
+      "finding": "P2: the marker draws over foreground geometry, but a combined nearest-hit raycast could select the foreground object instead of the visible marker.",
+      "resolution": "Prioritized visible marker hits before scene mesh hits and added a regression with a nearer foreground sphere on the marker ray; re-ran focused and full Node suites."
+    },
+    "round_2": {
+      "reviewed_head_sha": "f5dc62b7b49c9724a3c8cdac1b309b2f6807e8d3",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/82#issuecomment-7489453807",
+      "result": "No remaining actionable findings; no further review needed unless the head changes."
+    }
+  },
+  "merge": {
+    "merged_at": "2026-12-07T16:56:03Z",
+    "head_sha": "f5dc62b7b49c9724a3c8cdac1b309b2f6807e8d3",
+    "merge_commit_sha": "009789a4a70d44750701e19fc21f695b6f2756ad"
+  },
+  "actions": {
+    "checks_state": "`gh pr checks` reported no GitHub status checks for the branch; this is distinct from the Actions workflow run below.",
+    "run_id": 47872177400,
+    "run_number": 60,
+    "workflow": "Cloud native QA",
+    "event": "pull_request",
+    "head_sha": "f5dc62b7b49c9724a3c8cdac1b309b2f6807e8d3",
+    "state_at_last_observation": "pending",
+    "jobs_at_last_observation": [],
+    "action": "The exact-head run was not awaited or rerun. Local Linux results were not posted as GitHub status checks."
+  }
 }
