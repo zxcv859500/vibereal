@@ -1,24 +1,30 @@
 {
   "date": "2026-12-07",
   "task": "PHYS-03 controller low stair traversal",
-  "status": "implemented and locally verified; PR review and merge pending",
+  "status": "review findings fixed and locally reverified; second review and merge pending",
   "branch": "codex/phys03-slopes-stairs",
   "base_commit": "181182032805120d404eaf223064057b81f9d7d7",
-  "implementation_commit": "d35b1daa660b580aef964aa0de9ae6fbe39b783a",
+  "implementation_commits": [
+    "d35b1daa660b580aef964aa0de9ae6fbe39b783a",
+    "0116aa6857443facc0fd06f045e79ab00c4a9cc0"
+  ],
   "behavior": {
     "maximum_step_rise_m": 0.3,
     "support_required": ["static", "kinematic"],
     "movement_input_heading_used_for_blocker_detection": true,
     "landing_checked_at_controller_leading_edge": true,
-    "taller_step_rejected": true
+    "taller_step_rejected": true,
+    "candidate_horizontal_probe_is_not_committed": true,
+    "rise_epsilon_m": 0.00001
   },
   "verification": [
     {
-      "command": "node --test tests/behavior.test.cjs",
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
       "result": "passed",
-      "passed": 23,
+      "passed": 42,
       "failed": 0,
-      "duration_ms": 463
+      "duration_ms": 915,
+      "log": "local-checks.log"
     },
     {
       "command": "node --check web/physics.js && node --check web/runtime/simulation.js",
@@ -30,8 +36,21 @@
     }
   ],
   "regression_test": {
-    "case": "controller climbs a 0.30 m first riser, continues over supported stairs, and stops at a 0.31 m wall",
+    "cases": [
+      "controller climbs a 0.30 m first riser and continues over supported stairs",
+      "controller stops at a 0.304 m wall",
+      "accepted stair probe changes only vertical position before fixed-step integration; horizontal displacement is integrated once"
+    ],
     "result": "passed"
+  },
+  "review": {
+    "round_1_comment_id": 7477047087,
+    "head": "a0e8f1eefbf83af5db71dd0cea85c228a155b186",
+    "findings": [
+      {"severity": "P2", "finding": "accepted stair step double-integrated horizontal movement", "resolution": "candidate is used for probing, then only vertical rise is committed; a physics regression checks the following fixed-step displacement"},
+      {"severity": "P2", "finding": "0.304 m riser could exceed documented 0.30 m cap", "resolution": "actual rise is capped at 0.30 m with 0.00001 m numeric epsilon; behavior regression rejects 0.304 m"},
+      {"severity": "P2", "finding": "local verification output was not retained", "resolution": "retained full targeted test, syntax and diff output in local-checks.log"}
+    ]
   },
   "not_run": [
     "full repository regression suite",
@@ -43,7 +62,6 @@
     "github_status_check_published": false,
     "note": "Local Linux results are not GitHub status checks."
   },
-  "pull_request": null,
-  "review": null,
+  "pull_request": {"number": 47, "url": "https://github.com/zxcv859500/vibereal/pull/47", "state": "open", "head_commit": "0116aa6857443facc0fd06f045e79ab00c4a9cc0"},
   "merge_commit": null
 }
