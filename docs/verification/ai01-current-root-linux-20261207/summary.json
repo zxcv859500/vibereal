@@ -62,7 +62,7 @@
     {
       "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
       "status": "passed",
-      "packageElapsedSeconds": 1.190,
+      "packageElapsedSeconds": 1.180,
       "coverage": [
         "Default/current versus explicit full-project context, including all levels and usage summaries",
         "512 KiB cap rejects rather than truncates project context",
@@ -105,6 +105,14 @@
       "finding": "P2: the write-scope statement omitted the separately writable project Game UI target (GameUIEdits).",
       "resolution": "Clarified that scene/logic patches are limited to the active level and shared functions, GameUIEdits separately writes project UI in the same atomic undoable change, and other levels' scene content stays read-only. Updated the evidence policy and roadmap rows.",
       "verification": "Re-ran the documented targeted Go tests (passed, 1.190s) including TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen, the 20-check native source-wiring script, JSON parsing, and git diff --check. The reviewed product source is unchanged; prior exact-source race and vet runs remain applicable."
+    },
+    {
+      "round": 2,
+      "reviewedHead": "d1806db84d77214ad29df600fd28f8456ee732df",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/31#issuecomment-7470828975",
+      "finding": "P2: the current AI overview in docs/ROADMAP.ko.md still omitted GameUIEdits as a writable target.",
+      "resolution": "Updated the undated AI overview to distinguish read-only scene data in other levels, active-level/shared-function scene and logic patches, and the separate atomic, undoable project Game UI target.",
+      "verification": "Re-ran the documented targeted Go tests (passed, 1.180s) including TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen, the 20-check native source-wiring script, JSON parsing, and git diff --check. Product source is unchanged; prior exact-source race and vet runs remain applicable."
     }
   ],
   "status": "AI-01 project-context scope and request boundaries pass current-root Linux Go/race/vet and native source-wiring checks. Scene/logic patch scope is distinct from the project Game UI write target. Real provider and Mac/Windows UI acceptance remain external prerequisites."
