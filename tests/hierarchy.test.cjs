@@ -87,6 +87,18 @@ test('searchable parent choices resolve exact labels and reject unlisted text', 
   assert.equal(hierarchy.choiceKey(choices,'없는 항목'),null);
 });
 
+test('searchable parent choices disambiguate names that differ only by case', () => {
+  const choices=hierarchy.parentChoices([
+    object('selected','선택','rock'),
+    object('door-upper','Door','rock'),
+    object('door-lower','door','rock'),
+  ],'selected',{rock:'바위'});
+  assert.equal(choices['door-upper'],'Door · 바위 (door-upper)');
+  assert.equal(choices['door-lower'],'door · 바위 (door-lower)');
+  assert.equal(hierarchy.choiceKey(choices,choices['door-upper']),'door-upper');
+  assert.equal(hierarchy.choiceKey(choices,choices['door-lower']),'door-lower');
+});
+
 test('drag reparenting allows ancestors or scene root but rejects self and every descendant', () => {
   const objects = [
     object('world', '월드', 'rock'),

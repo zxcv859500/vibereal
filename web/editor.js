@@ -514,7 +514,7 @@
         wide:true, required:false, searchable:true, listId:"parent-options", placeholder:"부모 이름·종류 검색 또는 ID 입력",
         invalidChoiceMessage:"검색 결과에서 부모를 선택하세요.", onChoice:parentId=>setParent(item.id,parentId),
       });
-      parentField.append(el("small", "‘없음’을 선택하면 부모 연결을 해제합니다. 이름·종류로 검색하고 중복 이름은 ID로 구분합니다. ID를 알면 전체 ID를 입력할 수도 있습니다. 기존 로컬 좌표는 유지하며 자기 자신과 자손은 지정할 수 없습니다.", "parent-field-hint"));
+      parentField.append(el("small", "‘없음’을 선택하면 부모 연결을 해제합니다. 이름·종류로 검색하고 이름이 같거나 대소문자만 다른 항목은 ID로 구분합니다. ID를 알면 전체 ID를 입력할 수도 있습니다. 기존 로컬 좌표는 유지하며 자기 자신과 자손은 지정할 수 없습니다.", "parent-field-hint"));
       fields.push(parentField);
       const colorWrap = el("div",null,"field");
       const colorLabel = el("label",item.color ? "색상" : "색상 지정");

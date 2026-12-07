@@ -58,12 +58,16 @@
     }
 
     const nameCounts = new Map();
-    for (const object of objects) nameCounts.set(object.name, (nameCounts.get(object.name) || 0) + 1);
+    for (const object of objects) {
+      const name = String(object.name ?? "").toLowerCase();
+      nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+    }
     const entries = [["", "없음"]];
     for (const object of objects) {
       if (excluded.has(object.id)) continue;
       const type = typeNames[object.type] || object.type || "오브젝트";
-      const suffix = nameCounts.get(object.name) > 1 ? ` (${object.id})` : "";
+      const name = String(object.name ?? "").toLowerCase();
+      const suffix = nameCounts.get(name) > 1 ? ` (${object.id})` : "";
       entries.push([object.id, `${object.name} · ${type}${suffix}`]);
     }
     return Object.fromEntries(entries);
@@ -72,8 +76,8 @@
   function choiceKey(choices, label) {
     const entries = Object.entries(choices || {});
     const query = String(label).trim();
-    const normalized = query.toLocaleLowerCase();
-    const matches = entries.filter(([, value]) => String(value).trim().toLocaleLowerCase() === normalized);
+    const normalized = query.toLowerCase();
+    const matches = entries.filter(([, value]) => String(value).trim().toLowerCase() === normalized);
     if (matches.length === 1) return matches[0][0];
     if (matches.length > 1) return null;
     return entries.some(([id]) => id === query) ? query : null;
