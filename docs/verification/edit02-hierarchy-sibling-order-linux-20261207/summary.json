@@ -1,0 +1,63 @@
+{
+  "task": "EDIT-02 browser hierarchy sibling row reordering",
+  "base_commit": "a268c09d9b73285e7718bd68fd891769ae59fcc7",
+  "scope": [
+    "Dropping a row on the top or bottom quarter of a direct sibling row reorders those siblings; the row center keeps the existing reparent behavior and the scene root still detaches.",
+    "Reorder only direct-sibling slots in scene.objects, preserving parentId and descendant object slots/data.",
+    "Disable sibling reordering while a hierarchy search filter is active and tell the user to clear it.",
+    "Alt+ArrowUp/Alt+ArrowDown move a focused row among direct siblings, keep focus on the moved row, and announce the update through the status region.",
+    "Use the existing candidate validation, undo, revision, render, and autosave transaction."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/hierarchy.test.cjs tests/commands.test.cjs tests/transforms.test.cjs tests/engine.test.cjs",
+      "result": "PASS 61/61; failures 0; skipped 0",
+      "log": "node-focused.log"
+    },
+    {
+      "command": "node --check web/scene/hierarchy.js",
+      "result": "PASS",
+      "log": "syntax-hierarchy.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "syntax-editor.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    "web/scene/hierarchy.js": "4b4b70ae7b235e7df232363d27894c287d6f28e8ddda27f3e64612d475def49b",
+    "web/editor.js": "37108b368245434ee45a3e7717e43efabed3999d9ca20bf8956cf3311e905c61",
+    "web/editor.css": "5ea32a3c92a39279be1bee728833cd411a9ad9a078f9518bc03d0f0c77770a34",
+    "web/index.html": "f374f638791228f2c36b60a78780939c2ed72f8556c4317126a9e1908d040840",
+    "tests/hierarchy.test.cjs": "61d18cc56e0ec597d9b081b44ff579785c5585d9513672dde92ddc6d025a7330"
+  },
+  "log_sha256": {
+    "node-focused.log": "cd0db572d43211e5282c07054f8e767efc9fd2999e44edf77b5b614bbb8c05d9",
+    "syntax-hierarchy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "github_status_check_published": false,
+  "limitations": [
+    "Reordering updates only the selected direct siblings' positions in the persisted scene.objects array; runtime scene iteration therefore follows the new sibling order.",
+    "Live browser drag event and GPU-rendered visual acceptance were not performed.",
+    "macOS and Windows native builds, GUI/GPU, and device acceptance were not performed.",
+    "Component details, reference search, and invisible logical-entity authoring/viewport selection remain separate EDIT-02 scope."
+  ],
+  "review_rounds": [
+    {
+      "head_sha": "9ca47f302a6fa777d6ea5176ff3400ea2405459e",
+      "comment_id": 7485945465,
+      "findings": [
+        "Filtered tree rows could reorder hidden siblings without a visible change; fixed by rejecting reorder drops and keyboard moves while search is active, with a clear-search notice.",
+        "Sibling reordering lacked a keyboard action; fixed with Alt+ArrowUp/Alt+ArrowDown, focus retention, ARIA shortcut metadata, and a status announcement."
+      ]
+    }
+  ]
+}
