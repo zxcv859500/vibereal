@@ -1,0 +1,46 @@
+{
+  "task": "EDIT-02 searchable parent reference selection",
+  "platform": "Linux source and focused test validation",
+  "base_commit": "44e5005ed9f9a7d6a2f5eb94c8dc45092aa03a82",
+  "implementation": [
+    "The browser inspector parent field now uses a searchable datalist for scene parent candidates.",
+    "Candidates can be chosen by their display label or entered by exact object ID; duplicate names retain an ID suffix.",
+    "Unlisted or ambiguous text is rejected. Valid selections use the existing setParent validation, undo, and save path and preserve local coordinates.",
+    "The manual documents browser parent search and duplicate-name disambiguation."
+  ],
+  "verification": {
+    "tests": {
+      "command": "node --test tests/hierarchy.test.cjs",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "log": "hierarchy.test.log"
+    },
+    "syntax": {
+      "commands": [
+        "node --check web/editor.js",
+        "node --check web/scene/hierarchy.js"
+      ],
+      "result": "passed",
+      "log": "javascript-syntax.log"
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    },
+    "source_sha256": {
+      "web/editor.js": "10ff7f7346d312e0839732578fc7b2c0de326f55b9e8f68aa5796093374730ab",
+      "web/scene/hierarchy.js": "720ba4396293b64a084538da1d98f47fa3da2ad2354e6c8c1467c6e14e5f9240",
+      "web/manual.html": "ebcecc76b3401055d99f8e513f18aab0b0efd82be4401b038148d4e477ffa39d",
+      "tests/hierarchy.test.cjs": "24eb6705368d04ecf28a5677d721796b0662fff15f3ac6f0dc3c98b6dc9af21f"
+    }
+  },
+  "limits": [
+    "The focused Node suite does not exercise a live browser or GPU interaction.",
+    "macOS and Windows native editor UI acceptance was not run in this Linux environment."
+  ],
+  "pull_request": null,
+  "review": null,
+  "merge": null
+}

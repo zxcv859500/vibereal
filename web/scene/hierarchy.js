@@ -69,6 +69,16 @@
     return Object.fromEntries(entries);
   }
 
+  function choiceKey(choices, label) {
+    const entries = Object.entries(choices || {});
+    const query = String(label).trim();
+    const normalized = query.toLocaleLowerCase();
+    const matches = entries.filter(([, value]) => String(value).trim().toLocaleLowerCase() === normalized);
+    if (matches.length === 1) return matches[0][0];
+    if (matches.length > 1) return null;
+    return entries.some(([id]) => id === query) ? query : null;
+  }
+
   function canSetParent(objects, selectedId, parentId) {
     if (parentId == null || parentId === "") return true;
     return Object.prototype.hasOwnProperty.call(parentChoices(objects, selectedId), parentId);
@@ -116,7 +126,7 @@
     return siblings[index + direction]?.id || null;
   }
 
-  const api = {build, isLogicalEntity, parentChoices, canSetParent, canReorderSiblings, reorderSiblings, adjacentSibling};
+  const api = {build, isLogicalEntity, parentChoices, choiceKey, canSetParent, canReorderSiblings, reorderSiblings, adjacentSibling};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.VibeHierarchy = api;
 })();

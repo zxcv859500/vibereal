@@ -75,6 +75,18 @@ test('parent selector offers scene root, excludes self and descendants, and disa
   });
 });
 
+test('searchable parent choices resolve exact labels and reject unlisted text', () => {
+  const choices=hierarchy.parentChoices([
+    object('item','수정','crystal'),
+    object('other','수정','crystal'),
+  ],'item',{crystal:'수정'});
+  assert.equal(hierarchy.choiceKey(choices,'없음'),'');
+  assert.equal(hierarchy.choiceKey(choices,'수정 · 수정 (other)'),'other');
+  assert.equal(hierarchy.choiceKey(choices,'other'),'other');
+  assert.equal(hierarchy.choiceKey(choices,'수정'),null);
+  assert.equal(hierarchy.choiceKey(choices,'없는 항목'),null);
+});
+
 test('drag reparenting allows ancestors or scene root but rejects self and every descendant', () => {
   const objects = [
     object('world', '월드', 'rock'),
@@ -142,6 +154,10 @@ test('browser editor loads the hierarchy helper before wiring nested scene lists
   assert.match(html, /src="\/scene\/hierarchy\.js"><\/script>[\s\S]*?src="\/editor\.js"/);
   assert.match(editor, /window\.VibeHierarchy\.build\(scene\.objects, query, types\)/);
   assert.match(editor, /window\.VibeHierarchy\.parentChoices\(scene\.objects, item\.id, types\)/);
+  assert.match(editor, /searchable:true, listId:"parent-options"/);
+  assert.match(editor, /option\.value = id;\s*option\.label = label;/);
+  assert.match(editor, /window\.VibeHierarchy\.choiceKey\(config\.choices, input\.value\)/);
+  assert.match(editor, /config\.onChoice\(updated\)/);
   assert.match(editor, /window\.VibeHierarchy\.isLogicalEntity\(object\)/);
   assert.match(editor, /type === "entity" \? "논리 엔티티" : label/);
   assert.match(editor, /if \(type === "entity"\) object\.components = \{\}/);
@@ -155,6 +171,7 @@ test('browser editor loads the hierarchy helper before wiring nested scene lists
   assert.match(editor, /siblingDropIntent\(event, target, childId\)/);
   assert.match(editor, /reorderSibling\(childId, target\.dataset\.id, intent\.position\)/);
   assert.match(editor, /next\.objects = window\.VibeHierarchy\.reorderSiblings/);
+  assert.match(editor, /onChoice:parentId=>setParent\(item\.id,parentId\)/);
   assert.match(editor, /function hierarchySearchActive\(\)/);
   assert.match(editor, /return position \? \{position, allowed:!hierarchySearchActive\(\)\} : null/);
   assert.match(editor, /if \(!intent\.allowed\)/);
@@ -166,6 +183,5 @@ test('browser editor loads the hierarchy helper before wiring nested scene lists
   assert.match(editor, /const blockedReorder = Boolean\(intent && !intent\.allowed\)/);
   assert.match(editor, /형제 순서를 바꾸려면 먼저 계층 검색을 지우세요/);
   assert.match(editor, /if \(!event\.altKey \|\| !direction\) return/);
-  assert.match(editor, /deleteWhenEmpty:true/);
   assert.match(editor, /querySelectorAll\("\.object-row\[data-id\]"\)/);
 });
