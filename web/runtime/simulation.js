@@ -869,10 +869,11 @@
       physicsStepping=true;
       if(!actor){jumpPending=false;interactions=0;behavior?.prePhysicsTick();return mode==='play'&&!portal;}
       const [dx, dz] = movement(dt);
-      world.drive(playerBody, dx * speed, dz * speed, dt);
+      const support=grounded?world.supportVelocity(playerBody):null;
+      world.drive(playerBody, dx * speed + (support?.x ?? 0), dz * speed + (support?.z ?? 0), dt);
       if (jumpPending && grounded) {
         const g = scene.physics?.gravity ?? 9.81;
-        playerBody.velocity.y = actor.components?.controller?.jump ?? (g > 0 ? Math.sqrt(2 * g * 1.7) : 3);
+        playerBody.velocity.y = (actor.components?.controller?.jump ?? (g > 0 ? Math.sqrt(2 * g * 1.7) : 3)) + (support?.y ?? 0);
         grounded = false;
       }
       if(grounded&&(dx!==0||dz!==0))world.tryStepUp(playerBody,[dx*speed*dt,dz*speed*dt],[dx,dz]);
