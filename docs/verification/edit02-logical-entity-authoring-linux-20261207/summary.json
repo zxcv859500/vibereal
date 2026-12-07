@@ -1,0 +1,77 @@
+{
+  "task": "EDIT-02 logical entity authoring and hierarchy identification",
+  "base_commit": "a0e13b11f457ea6b0358e6c97638c156e46c5a4a",
+  "implementation_commit": "440ee4ca6bd03882b64bd69c80691b254d15d789",
+  "scope": [
+    "Add a renderless logical entity from the browser scene object's Add menu.",
+    "Initialize the required components object as an empty object and use the existing candidate validation, undo, revision, render, and autosave transaction.",
+    "Identify renderless entities in the scene hierarchy with a distinct icon, badge, title, and screen-reader label.",
+    "Document the browser authoring path in the manual."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/hierarchy.test.cjs tests/runtime_behavior_format.test.cjs",
+      "result": "PASS 26/26; failures 0; skipped 0",
+      "log": "node-focused.log"
+    },
+    {
+      "command": "node --check web/scene/hierarchy.js",
+      "result": "PASS",
+      "log": "syntax-hierarchy.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "syntax-editor.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    "web/scene/hierarchy.js": "dee5e23fbc7206d08368631019a5158c7dc54a2173ee25c35853101d4cc3aa88",
+    "web/editor.js": "64564ff40ab14d75f9b6925848cd5fa2097d521b579a6d9fe3a6cc37c7bffab6",
+    "web/editor.css": "4f3fdf32707354a536ef5cca531bb254edeb306c3bafb1a1165d839f59a77d06",
+    "web/manual.html": "e5ac1f0496f3030ecdf00104d13a511c8e80df1653c4b39273add28f43a0de38",
+    "tests/hierarchy.test.cjs": "7535fb09bc9b7e729654c8a37222ae37ca26eb7e205e491d7516f007c625e5aa",
+    "tests/runtime_behavior_format.test.cjs": "6d30fc780d0ce4c5ea142b5c361547c0708c9575dd57bef90639ec5f347eba3d"
+  },
+  "log_sha256": {
+    "node-focused.log": "bbf838f0830e55c3cdff4361cfb48cca10fe1136d678aa5be216c678dbaa506a",
+    "syntax-hierarchy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "github_status_check_published": false,
+  "limitations": [
+    "Local checks verify the authoring model and editor source wiring but do not exercise live browser pointer input or GPU rendering.",
+    "Viewport selection of a renderless logical entity is not implemented by this unit.",
+    "macOS and Windows native builds, GUI/GPU, and device acceptance were not performed."
+  ],
+  "review_rounds": [
+    {
+      "head_sha": "440ee4ca6bd03882b64bd69c80691b254d15d789",
+      "comment_id": 7486989047,
+      "result": "No actionable findings",
+      "scope_confirmed": [
+        "Empty component data satisfies the authored object validator.",
+        "Creation uses the ordinary candidate validation, undo, and save path.",
+        "Hierarchy icon, badge, accessible label, and manual instructions match the implementation."
+      ]
+    }
+  ],
+  "pull_request": {
+    "number": 78,
+    "url": "https://github.com/zxcv859500/vibereal/pull/78",
+    "final_head_sha": "440ee4ca6bd03882b64bd69c80691b254d15d789",
+    "review_comment_id": 7486989047,
+    "review_result": "No actionable findings",
+    "merged_at_utc": "2026-12-07T15:30:51Z",
+    "merged_at_source": "GitHub pull request metadata",
+    "merge_commit_timestamp_utc": "2026-12-07T15:30:50Z",
+    "merge_commit_timestamp_source": "git commit committer timestamp (2026-12-08T00:30:50+09:00)",
+    "merge_commit_sha": "bbc6f066d112a2f973f6b4102c9256d4e37395ae"
+  }
+}
