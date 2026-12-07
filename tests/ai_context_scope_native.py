@@ -21,7 +21,7 @@ checks = {
     "Windows offers both choices": '{"current", "project"}, {L"현재 레벨 + 요약", L"전체 프로젝트"}' in windows,
     "Windows saves selection": '{"contextScope", value("contextScope")}' in windows,
     "Windows disables remote scope for local AI": 'EnableWindow(field("contextScope"), !local);' in windows,
-    "Windows explains scope and limit": "512 KiB 한도" in windows and "모델 정점·면과 이미지 원본은 제외" in windows,
+    "Windows explains scope and limit": "512 KiB 한도" in windows and "모델 정점·면과 PNG 원본은 제외" in windows,
     "agent mode is persisted": 'json:"agentMode"' in settings,
     "agent outline has four-step bound": '"maxItems": aiAgentMaxSteps' in agent and re.search(r"aiAgentMaxSteps\s+= 4", agent) is not None,
     "agent stages and validates before returning": "staged.projectForPlan(plan)" in agent and "original.validatePlan(final)" in agent,
