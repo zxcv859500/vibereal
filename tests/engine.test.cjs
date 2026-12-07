@@ -177,6 +177,15 @@ test('logical entities have selectable viewport markers and can be focused',()=>
     assert.match(h.ariaLabel(),/collider·trigger 핸들/);
     assert.match(h.ariaLabel(),/보라색 표시는 렌더 없는 논리 엔티티/);
     const point=h.screen(marker.getWorldPosition(new three.Vector3()).toArray());
+    assert.equal(marker.material.depthTest,false,'the editor marker is drawn over foreground geometry');
+    const blocker=h.mesh('player-1'),markerPosition=marker.getWorldPosition(new three.Vector3());
+    const towardCamera=h.camera().position.clone().sub(markerPosition).normalize();
+    blocker.geometry.dispose();blocker.geometry=new three.SphereGeometry(.3,16,12);
+    blocker.matrixAutoUpdate=true;blocker.position.copy(markerPosition).addScaledVector(towardCamera,.55);blocker.quaternion.identity();blocker.scale.setScalar(1);blocker.updateMatrix();
+    h.world().updateMatrixWorld(true);h.camera().updateMatrixWorld(true);
+    const raycaster=new three.Raycaster(),ndc=new three.Vector2(2*point[0]/840-1,1-2*point[1]/520);
+    raycaster.setFromCamera(ndc,h.camera());
+    assert.equal(raycaster.intersectObjects([blocker,marker],false)[0].object,blocker,'foreground geometry is nearer on the marker ray');
     h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
     h.pointer('pointerup',{clientX:point[0],clientY:point[1]});
     assert.equal(h.selected(),object.id);

@@ -640,8 +640,11 @@
       const rect=canvas.getBoundingClientRect();
       ndc.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
       world.updateMatrixWorld(true);ray.setFromCamera(ndc,camera);
-      const hits=ray.intersectObjects([...records.values()].map(entry=>entry.marker||entry.mesh),false);
-      const id=hits.length ? hits[0].object.userData.objectId : null;
+      const entries=[...records.values()];
+      const markers=entries.map(entry=>entry.marker).filter(marker=>marker?.visible);
+      const markerHit=ray.intersectObjects(markers,false)[0];
+      const sceneHit=markerHit ? null : ray.intersectObjects(entries.map(entry=>entry.mesh),false)[0];
+      const id=(markerHit||sceneHit)?.object.userData.objectId || null;
       select(id);options.onSelect?.(id);
     }
     function rayFromEvent(event){

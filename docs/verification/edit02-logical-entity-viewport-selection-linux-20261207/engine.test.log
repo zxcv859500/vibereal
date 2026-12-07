@@ -1,21 +1,21 @@
 Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
-✔ OBJ normalizes coordinates and triangulates a concave negative-index face (3.022574ms)
-✔ OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data (22.145545ms)
-✔ old scenes round-trip and model geometry has independent storage and budgets (10.923919ms)
-✔ project asset references round-trip, render imported topology and account for every placed copy (87.72048ms)
-✔ logical entities have selectable viewport markers and can be focused (131.629454ms)
-✔ arriving viewport shows the destination and visit before the worker posts its first frame (35.459702ms)
-✔ all starter worlds can be won by moving; timers, hazards, jump and model overrides survive restart (269.043628ms)
-✔ physics preview synchronizes mesh poses, native GPU geometry and restores the editable scene (215.620257ms)
-✔ selected renderless collider and trigger gizmos match affine physics shapes (129.674782ms)
-✔ renderless collider handles preview drags, commit once, and cancel without a commit (64.693321ms)
-✔ coincident collider and trigger handles stay independently targetable (18.936058ms)
-✔ sphere size handle clamps one shared radius delta at both component bounds (22.542854ms)
-✔ native preview rejects a complete draw list over its budget before returning partial geometry (32.09973ms)
-✔ blocking WebGL keeps scene editing, native snapshots and physical simulation available (159.248016ms)
-✔ stopping a stalled runtime restores the scene and ignores late frames from an old run (42.872296ms)
-✔ browser and native preview retain authored shear through play and stop (54.87495ms)
-✔ browser custom controller renders component meshes and restores visibility in both directions (32.202926ms)
+✔ OBJ normalizes coordinates and triangulates a concave negative-index face (2.662804ms)
+✔ OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data (9.520718ms)
+✔ old scenes round-trip and model geometry has independent storage and budgets (7.439172ms)
+✔ project asset references round-trip, render imported topology and account for every placed copy (56.715501ms)
+✔ logical entities have selectable viewport markers and can be focused (129.071655ms)
+✔ arriving viewport shows the destination and visit before the worker posts its first frame (55.509812ms)
+✔ all starter worlds can be won by moving; timers, hazards, jump and model overrides survive restart (224.344847ms)
+✔ physics preview synchronizes mesh poses, native GPU geometry and restores the editable scene (246.131045ms)
+✔ selected renderless collider and trigger gizmos match affine physics shapes (161.095806ms)
+✔ renderless collider handles preview drags, commit once, and cancel without a commit (105.942787ms)
+✔ coincident collider and trigger handles stay independently targetable (19.402596ms)
+✔ sphere size handle clamps one shared radius delta at both component bounds (23.804395ms)
+✔ native preview rejects a complete draw list over its budget before returning partial geometry (64.627288ms)
+✔ blocking WebGL keeps scene editing, native snapshots and physical simulation available (117.398303ms)
+✔ stopping a stalled runtime restores the scene and ignores late frames from an old run (17.037297ms)
+✔ browser and native preview retain authored shear through play and stop (42.59003ms)
+✔ browser custom controller renders component meshes and restores visibility in both directions (28.330901ms)
 ℹ tests 17
 ℹ suites 0
 ℹ pass 17
@@ -23,4 +23,4 @@ Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1478.054131
+ℹ duration_ms 1461.775898
