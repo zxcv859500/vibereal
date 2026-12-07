@@ -54,5 +54,17 @@
     "macOS and Windows native editor builds, GUI, GPU, and device acceptance are not covered.",
     "Reparenting preserves local transforms, so a child world pose may change.",
     "Sibling ordering/reordering, component details, reference search, and invisible logical-entity authoring/viewport selection remain separate EDIT-02 scope."
-  ]
+  ],
+  "pull_request": {
+    "number": 73,
+    "url": "https://github.com/zxcv859500/vibereal/pull/73",
+    "final_head_sha": "08a9010bec02fac1873410859023a0e1b5576db2",
+    "review_comment_id": 7485264734,
+    "review_result": "No actionable findings",
+    "merged_at_utc": "2026-12-07T14:32:29Z",
+    "merged_at_source": "GitHub pull request metadata",
+    "merge_commit_timestamp_utc": "2026-12-07T14:32:28Z",
+    "merge_commit_sha": "176570024ff7caf6f6cc400d3c400cf13e2b827e",
+    "pull_request_workflow_runs": []
+  }
 }
