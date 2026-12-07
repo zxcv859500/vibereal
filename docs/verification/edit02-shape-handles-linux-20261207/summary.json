@@ -51,5 +51,16 @@
     "Tests use the local Three.js scene and pointer harness; no physical GPU/browser acceptance was run.",
     "macOS and Windows native editor builds, GUI input, GPU rendering, packaged-app save/reopen, and device acceptance remain platform-specific external checks.",
     "EDIT-02 remains in progress: hierarchy authoring, component detail UX, and reference selection/search are not completed by this milestone."
-  ]
+  ],
+  "pull_request": {
+    "number": 67,
+    "url": "https://github.com/zxcv859500/vibereal/pull/67",
+    "final_head_sha": "62402fa3ce7779dc3eaa0cac787617b94596eec0",
+    "review_comment_id": 7483224436,
+    "review_comment_url": "https://github.com/zxcv859500/vibereal/pull/67#issuecomment-7483224436",
+    "merged_at": "2026-12-07T13:17:28Z",
+    "merge_commit_sha": "972425e8ceb9df90801055431cf6afd491efeda2",
+    "pull_request_workflow_runs": [],
+    "commit_status_checks": []
+  }
 }
