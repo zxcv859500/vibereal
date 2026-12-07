@@ -1,6 +1,7 @@
 """Check behavior-version promotion in the Windows CPU validator and macOS source."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 
@@ -33,6 +34,19 @@ def main():
         raise AssertionError("macOS logic normalization does not promote setVelocity to behavior 12")
     if 'type=="setVelocity"?12:type=="impulse"?11:' not in windows:
         raise AssertionError("Windows logic normalization does not promote setVelocity to behavior 12")
+    catalog_wrappers = (
+        "tests/behavior_pipe.py",
+        "tests/native_timeline_macos.py",
+        "tests/native_project_functions_windows.py",
+        "tests/native_properties_windows.py",
+        "tests/native_behavior_windows.py",
+        "tests/native_prefab_windows.py",
+        "tests/native_timeline_windows.py",
+    )
+    for name in catalog_wrappers:
+        source = (ROOT / name).read_text()
+        if not re.search(r"componentCatalog['\"]\]\s*\[\s*['\"]version['\"]\]\s*==\s*12", source):
+            raise AssertionError(f"{name} does not expect component catalog version 12")
     if 'for(NSDictionary *machine in logic[@"stateMachines"])' not in macos or 'actionVersion(state[@"onEnter"],context)' not in macos or 'valueVersion(condition[@"value"],context)' not in macos:
         raise AssertionError("macOS logic normalization does not inspect state-machine actions and transition conditions")
     if macos.index('if(logic[@"stateMachines"])version=MAX(version,9);') < macos.index("for(NSDictionary *v in logic[@\"variables\"])"):

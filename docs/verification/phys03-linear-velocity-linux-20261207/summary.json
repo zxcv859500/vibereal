@@ -48,7 +48,7 @@
       "name": "Windows production CPU validator and macOS source promotion check",
       "command": "python3 -B tests/native_state_machine_version.py",
       "status": "PASS",
-      "details": "Compiled and ran the Windows behavior_validation.cpp CPU validator through behavior format 12; checked macOS action-version promotion source."
+      "details": "Compiled and ran the Windows behavior_validation.cpp CPU validator through behavior format 12; checked macOS action-version promotion source and all seven native/pipe QA wrappers expecting component catalog version 12."
     },
     {
       "name": "JavaScript syntax",
