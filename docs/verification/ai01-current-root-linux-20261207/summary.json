@@ -21,7 +21,9 @@
     "defaultScope": "current",
     "defaultScopeDescription": "Preserves the active scene, shared project functions and usage, UI context, and cross-level action-selector summaries.",
     "projectScope": "Explicit opt-in adds resolved scenes and rules for every level, project assets with per-level/object usage, prefab definitions/instances, and prefab rule order.",
-    "writeScope": "AI patches still target only the active editing level and the shared project-function library; other levels in full-project context are read-only.",
+    "writeScope": "Scene and logic patches target only the active editing level and the shared project-function library.",
+    "separateUIWriteScope": "Project-level GameUIEdits can update Game UI as a separate writable target and are committed atomically with one undo; the tested provider path can produce them with default current context scope.",
+    "otherLevelWrites": "Other levels' scene content remains read-only, including when full-project context is enabled.",
     "maximumProjectContextBytes": 524288,
     "overflow": "Reject the request with guidance to use current-level scope or reduce project size; context is never silently truncated.",
     "excludedPayload": [
@@ -60,11 +62,11 @@
     {
       "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
       "status": "passed",
-      "packageElapsedSeconds": 1.226,
+      "packageElapsedSeconds": 1.190,
       "coverage": [
         "Default/current versus explicit full-project context, including all levels and usage summaries",
         "512 KiB cap rejects rather than truncates project context",
-        "Only active editing level and shared project-function library are writable",
+        "Scene/logic patches are limited to active editing level and shared project-function library; project Game UI is a separate writable target; other levels remain read-only",
         "Mock HTTP request path and credential exclusion from body",
         "Settings lifecycle, retry/context, first-spawn and project-function provider context"
       ]
@@ -95,5 +97,15 @@
     "windows": "Win32 build and Settings UI interaction on x64/ARM64 require Windows toolchains/devices.",
     "localResults": "Linux results are local evidence, not GitHub status checks."
   },
-  "status": "AI-01 project-context scope and request boundaries pass current-root Linux Go/race/vet and native source-wiring checks. Real provider and Mac/Windows UI acceptance remain external prerequisites."
+  "reviewRounds": [
+    {
+      "round": 1,
+      "reviewedHead": "bd345aaf4a9dec1cd4f51862f79db5be54ea1ebf",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/31#issuecomment-7470729888",
+      "finding": "P2: the write-scope statement omitted the separately writable project Game UI target (GameUIEdits).",
+      "resolution": "Clarified that scene/logic patches are limited to the active level and shared functions, GameUIEdits separately writes project UI in the same atomic undoable change, and other levels' scene content stays read-only. Updated the evidence policy and roadmap rows.",
+      "verification": "Re-ran the documented targeted Go tests (passed, 1.190s) including TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen, the 20-check native source-wiring script, JSON parsing, and git diff --check. The reviewed product source is unchanged; prior exact-source race and vet runs remain applicable."
+    }
+  ],
+  "status": "AI-01 project-context scope and request boundaries pass current-root Linux Go/race/vet and native source-wiring checks. Scene/logic patch scope is distinct from the project Game UI write target. Real provider and Mac/Windows UI acceptance remain external prerequisites."
 }
