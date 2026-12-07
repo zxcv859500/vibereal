@@ -446,6 +446,14 @@ func TestBehaviorImpulseRequiresVersionElevenAndDynamicCollider(t *testing.T) {
 	if err := newScene(11, "dynamic", "[0,10,0]").validate(); err != nil {
 		t.Fatalf("valid world impulse rejected: %v", err)
 	}
+	legacy := newScene(11, "dynamic", "[0,10,0]")
+	legacy.Objects[2].Type = "rock"
+	legacy.Objects[2].Components = nil
+	legacy.Objects[2].Body = &RigidBody{Kind: "dynamic", Shape: "sphere", Mass: 1, Friction: .5}
+	legacy.Logic.Rules[0].Actions[0].Target = json.RawMessage(`"door"`)
+	if err := legacy.validate(); err != nil {
+		t.Fatalf("legacy Object.Body impulse target rejected: %v", err)
+	}
 	if err := newScene(10, "dynamic", "[0,10,0]").validate(); err == nil {
 		t.Fatal("behavior version ten accepted impulse")
 	}

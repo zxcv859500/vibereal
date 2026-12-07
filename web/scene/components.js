@@ -886,12 +886,23 @@
             }
             if(['visible','collision','move','rotate','tweenMove','tweenRotate','impulse'].includes(a.type)){
               const tween=a.type==='tweenMove'||a.type==='tweenRotate',rotating=a.type==='rotate'||a.type==='tweenRotate';
-              const collision=a.type==='collision'||a.type==='impulse';
-              const requirements=a.type==='impulse'?['collider']:tween?['tween']:[];
+              const collision=a.type==='collision';
+              const requirements=tween?['tween']:[];
               const o=ctx.version>=3?actorValue(a.target,ctx,collision,true,requirements):target(a.target);
-              if(a.type==='impulse'&&o&&!inputCapabilities.has(o)){
-                const collider=o.components?.collider||o.body;
-                if(!collider||collider.kind!=='dynamic'||o.components?.controller||objectHasRole(o,'controller'))throw new Error('충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
+              if(a.type==='impulse'){
+                const inputRequirements=inputCapabilities.get(o);
+                const parameter=a.target?.kind==='parameter'?ctx.parameters.get(a.target.parameter):null;
+                const guaranteed=parameter?parameterCapabilities(parameter):null;
+                if(inputRequirements){
+                  if(!inputRequirements.has('body')&&!inputRequirements.has('collider'))throw new Error('충격량 입력에는 body 또는 collider 기능 요구가 필요합니다.');
+                  if(inputRequirements.has('controller'))throw new Error('충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
+                }else if(parameter){
+                  if(!guaranteed.has('body')&&!guaranteed.has('collider'))throw new Error('충격량 인자에는 body 또는 collider 기능 요구가 필요합니다.');
+                  if(guaranteed.has('controller'))throw new Error('충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
+                }else if(o){
+                  const collider=o.components?.collider||o.body;
+                  if(!collider||collider.kind!=='dynamic'||o.components?.controller||objectHasRole(o,'controller'))throw new Error('충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
+                }
               }
               if(['visible','collision'].includes(a.type)){
                 if(ctx.version>=3)operand(a.enabled,{name:'켜기',type:'boolean'},ctx);

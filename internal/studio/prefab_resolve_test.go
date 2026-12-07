@@ -170,6 +170,33 @@ func TestPrefabBehaviorElevenCompilesWorldImpulse(t *testing.T) {
 		t.Fatalf("runtime prefab lost impulse action (version %d, found %t)", logic.Version, found)
 	}
 }
+
+func TestPrefabImpulseInputsRequireBodyAndRejectControllers(t *testing.T) {
+	p := prefabCoreProject(t)
+	d := p.Prefabs[0]
+	d.Logic.Version = 11
+	d.Logic.StateMachines = []LogicStateMachine{}
+	d.Logic.Rules[0].Actions = []LogicAction{{
+		Type: "impulse", Target: json.RawMessage(`"binding:hero"`), Value: json.RawMessage(`[1,0,0]`),
+	}}
+	context := &AuthoringContext{ProjectVersion: 13}
+	catalog := assetCatalog{byID: map[string]*Asset{}}
+	d.Inputs.Actors[0].Requires = []string{"body"}
+	if err := validatePrefabDefinition(d, catalog, p.ProjectFunctions, context); err != nil {
+		t.Fatalf("body-only impulse input rejected: %v", err)
+	}
+	d.Inputs.Actors[0].Requires = []string{"collider"}
+	if err := validatePrefabDefinition(d, catalog, p.ProjectFunctions, context); err != nil {
+		t.Fatalf("collider impulse input rejected: %v", err)
+	}
+	for _, requirements := range [][]string{nil, {"controller"}, {"collider", "controller"}} {
+		d.Inputs.Actors[0].Requires = requirements
+		if err := validatePrefabDefinition(d, catalog, p.ProjectFunctions, context); err == nil {
+			t.Fatalf("impulse input with requirements %v was accepted", requirements)
+		}
+	}
+}
+
 func TestPrefabCoreLeafOverridesInheritAndRemainLocal(t *testing.T) {
 	p := prefabCoreProject(t)
 	p.PrefabInstances[0].Overrides = []PrefabOverride{{Kind: "object", SourceID: "door", Path: []string{"color"}, Value: json.RawMessage(`"#00ff00"`)}, {Kind: "object", SourceID: "sensor", Path: []string{"components", "render", "shape"}, Value: json.RawMessage(`"sphere"`)}, {Kind: "variable", SourceID: "level:count", Path: []string{"initial"}, Value: json.RawMessage(`9`)}, {Kind: "rule", SourceID: "pulse", Path: []string{"actions"}, Value: json.RawMessage(`[{"type":"message","text":"local"}]`)}}

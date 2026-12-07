@@ -145,8 +145,16 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
             if(signal){check(a.contains("payload"),"타입 있는 신호에는 데이터를 지정하세요.");valid(validate(a.at("payload"),signal->at("type"),c));}
         } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate"||type=="impulse") {
             check(!c.projectFunction||type!="impulse","물리 충격량은 프로젝트 공용 함수에서 사용할 수 없습니다.");
-            const auto target=actorValue(a.at("target"));valid(validateActor(target,c,type=="collision"||type=="impulse"));
-            if(type=="impulse")valid(validateActor(target,c,false,Json::array({"collider"})));
+            const auto target=actorValue(a.at("target"));valid(validateActor(target,c,type=="collision"));
+            if(type=="impulse") {
+                const Json *opaque=nullptr;
+                if(target.value("kind","")=="parameter")opaque=lookup(c.parameters,target.value("parameter",""));
+                else if(target.value("kind","")=="actor")opaque=lookup(c.objects,target.value("actor",""));
+                if(opaque&&(target.value("kind","")=="parameter"||opaque->value("_prefabInput",false))) {
+                    valid(validateActor(target,c,false,Json::array({"body"})));
+                    check(!capabilities(*opaque,true).count("controller"),"충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.");
+                }
+            }
             if(type=="impulse"&&target.value("kind","")=="actor")if(auto o=lookup(c.objects,target.at("actor"));o&&!o->value("_prefabInput",false)){const auto components=o->value("components",Json::object());auto body=components.value("collider",o->value("body",Json::object()));check(body.value("kind","")=="dynamic"&&!components.contains("controller")&&o->value("type","")!="player","충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.");}
             const bool tween=type=="tweenMove"||type=="tweenRotate",move=type=="move"||type=="tweenMove";
             if(tween){valid(validateActor(target,c,false,Json::array({"tween"})));valid(validateField(a.at("seconds"),Json{{"type","number"},{"min",0},{"max",600}},c));check(a.at("easing").is_string()&&(a.at("easing")=="linear"||a.at("easing")=="easeIn"||a.at("easing")=="easeOut"||a.at("easing")=="easeInOut"),"보간 방식은 linear/easeIn/easeOut/easeInOut 중 하나입니다.");}

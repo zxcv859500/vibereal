@@ -376,14 +376,21 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
         return signal && ![signal[@"type"] isEqual:@"none"]?typed(a[@"payload"],signal[@"type"],c):(a[@"payload"]?@"선언하지 않은 신호에는 전달값을 넣을 수 없습니다.":nil);
     }
     if(tween || [@[@"move",@"rotate",@"visible",@"collision",@"impulse"] containsObject:kind]) {
-        if((error=actorError(a[@"target"],c,[kind isEqual:@"collision"]||[kind isEqual:@"impulse"])))return error;
-        if([kind isEqual:@"impulse"] && (error=actorValueError(a[@"target"],c,NO,@[@"collider"],NO)))return error;
+        if((error=actorError(a[@"target"],c,[kind isEqual:@"collision"])))return error;
         if([@[@"visible",@"collision"] containsObject:kind])return typed(a[@"enabled"],@"boolean",c);
         NSArray *v=a[@"value"];if(![v isKindOfClass:NSArray.class] || v.count!=3)return @"X·Y·Z 세 값이 필요합니다.";
         for(id axis in v)if((error=typed(axis,@"number",c)))return error;
         NSString *idValue=[a[@"target"] isKindOfClass:NSString.class]?a[@"target"]:([a[@"target"][@"kind"] isEqual:@"actor"]?a[@"target"][@"actor"]:nil);
         NSDictionary *object=VRBehaviorDescriptor(c[@"scene"][@"objects"],idValue);
-        if([kind isEqual:@"impulse"] && object && !c[@"scene"][@"prefabActorRequirements"][idValue ?: @""]) {
+        NSDictionary *targetNode=[a[@"target"] isKindOfClass:NSDictionary.class]?a[@"target"]:nil;
+        NSDictionary *functionParameter=[targetNode[@"kind"] isEqual:@"parameter"]?VRBehaviorDescriptor(c[@"function"][@"parameters"],targetNode[@"parameter"]):nil;
+        id inputRequirements=c[@"scene"][@"prefabActorRequirements"][idValue ?: @""];
+        BOOL opaqueActor=functionParameter!=nil || inputRequirements!=nil;
+        if([kind isEqual:@"impulse"] && opaqueActor) {
+            if((error=actorValueError(a[@"target"],c,NO,@[@"body"],NO)))return error;
+            if(VRActorRequirementError(a[@"target"],c,@"controller",NO)==nil)return @"충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.";
+        }
+        if([kind isEqual:@"impulse"] && object && !inputRequirements) {
             NSDictionary *body=object[@"components"][@"collider"] ?: object[@"body"];
             if(![body[@"kind"] isEqual:@"dynamic"] || object[@"components"][@"controller"] || [object[@"type"] isEqual:@"player"])
                 return @"충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.";

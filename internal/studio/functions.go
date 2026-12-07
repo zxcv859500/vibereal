@@ -468,7 +468,32 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 					}
 					return false, nil
 				case "impulse":
-					o, err := c.actor(a.Target, true)
+					var typ expressionType
+					rawTarget := bytes.TrimSpace(a.Target)
+					if len(rawTarget) > 0 && rawTarget[0] == '"' {
+						var id string
+						if err := json.Unmarshal(rawTarget, &id); err != nil {
+							return false, err
+						}
+						o, ok := c.Values.Objects[id]
+						if !ok {
+							return false, fmt.Errorf("행동 대상 %q를 찾을 수 없습니다.", id)
+						}
+						typ = c.Values.actorType(o)
+					} else {
+						var err error
+						typ, err = c.Values.infer(a.Target)
+						if err != nil {
+							return false, err
+						}
+					}
+					if typ.Capabilities["controller"] {
+						return false, errors.New("충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.")
+					}
+					if typ.ActorID == "" && !typ.UnknownCapabilities && !typ.Capabilities["body"] && !typ.Capabilities["collider"] {
+						return false, errors.New("충격량 입력·인자에는 body 또는 collider 기능 요구가 필요합니다.")
+					}
+					o, err := c.actor(a.Target, false)
 					if err != nil {
 						return false, err
 					}

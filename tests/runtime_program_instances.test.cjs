@@ -220,11 +220,11 @@ test('required-capability actor input may become dead and restore without losing
   const again=start(data,saved);assert.deepEqual(again.runtime.snapshot().logic.instances[0].bindings.actors.target,ref);again.runtime.dispose();first.runtime.dispose();
 });
 
-test('compiled impulse rechecks an opaque collider input against the concrete bound body',()=>{
+test('compiled impulse rechecks a body input against the concrete bound body',()=>{
   const make=(kind)=>{
     const target=entity('target',{render:{shape:'box'},collider:collider(kind)});
     const p=program('push',logic([],[rule('start',[{type:'impulse',target:actor('binding:target'),value:[2,0,0]}])]));
-    p.inputs.actors=[{id:'target',name:'Target',requires:['collider']}];
+    p.inputs.actors=[{id:'target',name:'Target',requires:['body']}];
     const data=fixture([p],[spawn('push',undefined,{bindings:{...bindings(),actors:{target:actor('target')}}})],[],[target]);
     data.source.objects=[target];data.source.physics={gravity:0};data.context.config.actors=[{id:'target',prototypeId:'target',active:true}];
     return data;
