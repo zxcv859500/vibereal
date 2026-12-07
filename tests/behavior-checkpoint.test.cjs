@@ -37,8 +37,15 @@ function setup(input,saved){
   const sensor=objects.find(o=>o.id==='sensor');
   sensor.components={...sensor.components,trigger:{shape:'box',size:[3,3,3],offset:[0,1,0]},collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,.5,0]}};
   const prototypes=[{id:'plain',object:plain},{id:'sensor',object:clone(sensor)}];
-  const scene={version:10,name:'F1 component',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects};
-  const checked=VibeRuntimePrograms.validate({version:2,logic:input.logic,projectFunctions:input.shared,programs:input.programs},objects,prototypes);
+  if(input.logic.version>=13){
+    const collider={kind:'dynamic',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,0,0]};
+    objects.find(o=>o.id==='a').components.collider=clone(collider);
+    prototypes.find(p=>p.id==='plain').object.components.collider=clone(collider);
+  }
+  const scene={version:input.logic.version>=13?12:10,name:'F1 component',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects};
+  const checked=input.logic.version>=13
+    ?{logic:VibeComponents.logic(input.logic,objects,input.shared,{projectVersion:13}),projectFunctions:input.shared,programs:[]}
+    :VibeRuntimePrograms.validate({version:2,logic:input.logic,projectFunctions:input.shared,programs:input.programs},objects,prototypes);
   scene.logic=checked.logic;
   function declarations(source){
     const names=new Set();
@@ -147,6 +154,16 @@ test('fresh VM preserves nested caller-local aliases, chosen branches and indepe
   const p=fork(s,'env.tick(0);env.tick(.05)');
   sameStep(p,'env.tick(.05)');assert.equal(p.fresh.run('env.value("level:a")'),10);assert.equal(p.fresh.run('env.value("level:b")'),18);
   sameStep(p,'env.tick(.5)');assert.equal(p.fresh.run('env.value("level:starts")'),1);
+});
+
+test('a suspended behavior 13 angular action restores in a fresh VM',()=>{
+  const world=logic([variable('resumed')],[rule('start',[
+    {type:'setAngularVelocity',target:actor('a'),value:[0,90,0]},wait(.1),add('level:resumed')
+  ])]);world.version=13;world.stateMachines=[];
+  const p=fork(spec(world),'env.tick(0)');
+  assert.deepEqual(p.source.json('VibeCheckpointCodec.decode(env.checkpoint()).frames.map(frame=>frame.actionVersion)'),[13]);
+  sameStep(p,'env.tick(.1)');
+  assert.equal(p.fresh.run('env.value("level:resumed")'),1);
 });
 
 test('zero wait advances only on the next explicit tick while tied timers and resumes retain FIFO',()=>{

@@ -1,0 +1,20 @@
+✔ fresh VM preserves nested caller-local aliases, chosen branches and independent returns without replaying starts (54.290882ms)
+✔ a suspended behavior 13 angular action restores in a fresh VM (23.591674ms)
+✔ zero wait advances only on the next explicit tick while tied timers and resumes retain FIFO (21.390306ms)
+✔ deferred UI tasks preserve cancelled queue reachability and distinct screen roots without early world start (96.49964ms)
+✔ program creation order, bornAfter horizon and shared captured dead actor parameter continue in fresh VM (52.750857ms)
+✔ mid-tween easing and channel cancellation preserve endpoints and suppress cancelled continuation (41.001003ms)
+✔ typed sensor pair memory remaps without duplicate edges and captured event values survive waiting (21.703403ms)
+✔ durable bytes preserve computed negative zero and lone UTF16 in persistent and suspended local values (19.367524ms)
+✔ capture busy and budget failures leave ongoing work intact and no preparation failure consumes shared budget (100.393704ms)
+✔ codec rejects hostile data without accessors or partial reservations and owns successful decoded values (52.228622ms)
+✔ bad source locations and frame links reject before publication while a valid continuation still returns once (139.39399ms)
+✔ legal 128-flow scheduler captures intact and preserves the existing 129th-flow gameplay failure (131.455395ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 835.753862

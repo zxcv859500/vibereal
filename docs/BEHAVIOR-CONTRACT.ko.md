@@ -88,7 +88,7 @@ Go validation, JavaScript scene/runtime validation, AI/native authoring catalog�
 | move, rotate | target, value: XYZ 배열 | 로컬 위치 또는 XYZ 도 회전의 절대값. 기존 제작 좌표·회전 범위를 적용한다. |
 | impulse | target, value: 월드 XYZ 배열 | 행동 11, 형식 13+ 프로젝트. 활성 동적 강체 중심에 한 번 적용하는 선형 충격량(kg·m/s), 축별 -100~100. controller 강체와 공용 함수에서는 사용할 수 없다. |
 | setVelocity | target, value: 월드 XYZ 배열 | 행동 12, 형식 13+ 프로젝트. 활성 동적 강체의 선속도(m/s)를 축별 -100~100으로 직접 지정한다. 잠든 강체를 깨우며 각속도를 유지한다. controller 강체와 공용 함수에서는 사용할 수 없다. |
-| setAngularVelocity | target, value: 월드 XYZ 배열 | 행동 13, 형식 13+ 프로젝트. 활성 동적 강체의 월드 각속도(도/초)를 축별 -720~720으로 지정한다. 잠든 강체를 깨우며 선속도를 유지한다. 정적·키네마틱·controller 본체와 프로젝트 공용 함수에서는 사용할 수 없다. |
+| setAngularVelocity | target, value: 월드 XYZ 배열 | 행동 13은 형식 13+ 프로젝트·형식 12+ 장면의 `logic.version: 13`에서 사용한다. 활성 동적 강체의 월드 각속도(도/초)를 축별 -720~720으로 지정한다. 잠든 강체를 깨우며 선속도를 유지한다. 정적·키네마틱·controller 본체와 프로젝트 공용 함수에서는 사용할 수 없다. |
 | emit | name: 1~80자 | 이벤트 큐에 signal 추가 |
 | message | text: 1~240자 | 게임 상태 안내 |
 | win, lose | text: 1~240자 | 게임 승리·실패와 안내 |

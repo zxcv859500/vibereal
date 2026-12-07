@@ -10,7 +10,7 @@
     "root_migration_merge": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
     "former_nested_path": "build/workspaces/game-ui",
     "tracked_product_files_at_former_path": 0,
-    "tracked_implementation_diff_sha256": "133af7bb970a75e17b257e6fd64b339732dd7e4468428619a3b660e57f889553",
+    "tracked_implementation_diff_sha256": "e69ef6e1a72c8313b1b47b972924614903b7218d5d02c97dc7f729107c1add24",
     "changed_source_sha256_manifest": "source-sha256.txt"
   },
   "contract": {
@@ -20,7 +20,10 @@
     "scene_format_minimum": 12,
     "runtime_internal_behavior_version": 7,
     "units": "world-space degrees per second; converted to radians per second for Cannon",
-    "axis_range": [-720, 720],
+    "axis_range": [
+      -720,
+      720
+    ],
     "target": "active, attached dynamic rigid body without a controller",
     "sleeping_body": "woken before setting angular velocity",
     "linear_velocity": "preserved",
@@ -41,24 +44,34 @@
       "name": "Full Linux Node suite",
       "command": "node --test tests/*.test.cjs",
       "status": "PASS",
-      "passed": 584,
+      "passed": 585,
       "failed": 0,
       "duration_ms": 11432.916648,
-      "log": "node-full.log",
-      "log_sha256": "0f6bd4525a69723910132d969e9fcc1a7c877717b08705737701300af1c87d0d"
+      "log": "node-full-post-review-fix.log",
+      "log_sha256": "44ca22b4a658b30bab456046cc4c51f2c9ddf7a9a2d1a70ed8d4a7be1d50cd5f"
+    },
+    {
+      "name": "Behavior 13 checkpoint capture and fresh-VM restoration regression",
+      "command": "node --test tests/behavior-checkpoint.test.cjs",
+      "status": "PASS",
+      "passed": 12,
+      "failed": 0,
+      "log": "checkpoint-v13-fixed2.log",
+      "log_sha256": "9ae1b2c29dcbaad85aef217443c50b54f412582f446aef2fb8c0288c5a9d84e7",
+      "details": "A suspended setAngularVelocity behavior 13 frame is captured with actionVersion 13, then restored and resumed in a fresh VM."
     },
     {
       "name": "Go behavior, AI schema, prefab lowering and related compatibility tests",
       "command": "go test ./internal/studio -run 'TestBehavior|TestPrefabBehavior|TestPrefabImpulse|TestPropertiesExampleProjectAndCallerVersions|TestCompoundCollider' -count=1",
       "status": "PASS",
-      "log": "go-targeted.log",
-      "log_sha256": "e2c67ddeaa546c59d7a3214f8301b8a1207fcd312263f6b269cd12eb53091242"
+      "log": "go-targeted-post-review-fix.log",
+      "log_sha256": "9f856940ec4f9325eac7baf8a5871571d74d1299c9ea81f41a8c0114f30ba01e"
     },
     {
       "name": "Go vet",
       "command": "go vet ./internal/studio",
       "status": "PASS",
-      "log": "go-vet.log",
+      "log": "go-vet-post-review-fix.log",
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -66,28 +79,28 @@
       "command": "python3 -B tests/native_state_machine_version.py",
       "status": "PASS",
       "details": "Compiled and ran Windows behavior_validation.cpp on Linux through action version 13; checked macOS action-version promotion source and seven native/pipe wrappers expecting catalog version 13.",
-      "log": "native-windows-cpu.log",
+      "log": "native-windows-cpu-post-review-fix.log",
       "log_sha256": "f485b17e3cac3aa3fcda934fab45560d1e54a1afa59b3217cf07478ad721caf2"
     },
     {
       "name": "JavaScript syntax",
       "command": "node --check each changed runtime, scene, and test JavaScript file",
       "status": "PASS",
-      "log": "javascript-syntax.log",
+      "log": "javascript-syntax-post-review-fix.log",
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "name": "Go formatting",
       "command": "gofmt -d on changed Go files",
       "status": "PASS",
-      "log": "gofmt-check.log",
+      "log": "gofmt-check-post-review-fix.log",
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "name": "Patch whitespace",
       "command": "git diff --check",
       "status": "PASS",
-      "log": "diff-check.log",
+      "log": "diff-check-post-review-fix.log",
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -116,8 +129,37 @@
     "state": "OPEN"
   },
   "review": {
-    "state": "PENDING",
-    "reviewed_head": null,
-    "results_are_recorded_in_pr_conversation_comments": true
+    "state": "RE_REVIEW_PENDING",
+    "round_1_reviewed_head": "0ed483e8c09886f06438ee8f0019b4438e04e381",
+    "round_1_findings": [
+      {
+        "severity": "P1",
+        "area": "checkpoint hydration",
+        "finding": "Hydration capped saved actionVersion at 12 although capture emitted 13 for behavior 13; a suspended behavior 13 flow could not restore.",
+        "resolution": "Raised accepted cap to 13 and added a fresh-VM suspension/resume regression; checkpoint suite 12/12 and full Node suite 585/585 pass."
+      },
+      {
+        "severity": "P2",
+        "area": "verification documentation",
+        "finding": "Relative verification link incorrectly included docs/ from inside docs/REMAINING-WORK.ko.md.",
+        "resolution": "Corrected link to verification/phys03-angular-velocity-linux-20261207/summary.json."
+      },
+      {
+        "severity": "P2",
+        "area": "roadmap",
+        "finding": "Physics overview claimed linear/angular velocity writes and kinematic bodies were absent.",
+        "resolution": "Updated overview to describe merged setVelocity, reviewed setAngularVelocity, and existing kinematic support."
+      },
+      {
+        "severity": "P2/P3",
+        "area": "behavior contract",
+        "finding": "setAngularVelocity row omitted logic.version 13 and scene format 12 minimums.",
+        "resolution": "Documented logic.version: 13 and project/scene format floors."
+      }
+    ],
+    "re_review_head": null,
+    "results_are_recorded_in_pr_conversation_comments": true,
+    "round_1_comments_posted": false,
+    "note": "Review results will be posted as separate top-level PR Conversation comments after re-review; they are not part of the PR body."
   }
 }
