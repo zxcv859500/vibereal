@@ -37,8 +37,10 @@ test('support detection compares velocity at contact points on rotating supports
   const contact={bi:body,bj:support,ni:at(0,-1),ri:at(0,0),rj:at(1,0)};
   world.raw.contacts=[contact];
   assert.equal(world.isSupported(body),false,'upward separation from a stationary support is airborne');
+  assert.equal(world.supportVelocity(body),null,'an upward-separating contact has no support motion');
   support.angularVelocity.z=2;
   assert.equal(world.isSupported(body),true,'matching upward velocity at a rotating support contact remains supported');
+  assert.deepEqual(world.supportVelocity(body),{x:0,y:2,z:0},'support motion includes angular velocity at the contact point');
   world.dispose();
 });
 

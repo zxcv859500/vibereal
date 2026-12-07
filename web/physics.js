@@ -901,14 +901,14 @@
       this.raw.broadphase.dirty=true;s.revision++;
     }
 
-    isSupported(body) {
-      if(!body||body.world!==this.raw)return false;
-      return this.raw.contacts.some(contact=>{
+    supportVelocity(body) {
+      if(!body||body.world!==this.raw)return null;
+      for(const contact of this.raw.contacts){
         const isFirst=contact.bi===body;
-        if(!isFirst&&contact.bj!==body)return false;
+        if(!isFirst&&contact.bj!==body)continue;
         const other=isFirst?contact.bj:contact.bi,sign=isFirst?-1:1;
         const nx=contact.ni.x*sign,ny=contact.ni.y*sign,nz=contact.ni.z*sign;
-        if(ny<0.5)return false;
+        if(ny<0.5)continue;
         const bodyArm=isFirst?contact.ri:contact.rj,otherArm=isFirst?contact.rj:contact.ri;
         const bodyX=body.velocity.x+body.angularVelocity.y*bodyArm.z-body.angularVelocity.z*bodyArm.y;
         const bodyY=body.velocity.y+body.angularVelocity.z*bodyArm.x-body.angularVelocity.x*bodyArm.z;
@@ -917,8 +917,13 @@
         const otherY=other.velocity.y+other.angularVelocity.z*otherArm.x-other.angularVelocity.x*otherArm.z;
         const otherZ=other.velocity.z+other.angularVelocity.x*otherArm.y-other.angularVelocity.y*otherArm.x;
         const separatingSpeed=(bodyX-otherX)*nx+(bodyY-otherY)*ny+(bodyZ-otherZ)*nz;
-        return separatingSpeed<0.15;
-      });
+        if(separatingSpeed<0.15)return {x:otherX,y:otherY,z:otherZ};
+      }
+      return null;
+    }
+
+    isSupported(body) {
+      return this.supportVelocity(body)!==null;
     }
 
     drive(body, vx, vz, dt) {

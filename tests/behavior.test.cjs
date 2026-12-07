@@ -122,6 +122,38 @@ test('controller can jump while moving uphill on a supported slope',()=>{
   assert.ok(after[1]-before[1]>.5,'jump took off from the slope instead of following its incline: '+before+' -> '+after);
 });
 
+test('controller inherits vertical velocity from a moving kinematic platform when jumping',()=>{
+  function jumpRise(moving){
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:.4});
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[6,.2,6],offset:[0,0,0]}},{y:.3});
+    const rules=moving?[rule('rise',{type:'start'},[{type:'tweenMove',target:'platform',value:[0,.8,0],seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,platform],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.4);
+    const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    runtime.input({keys:[],jump:1});step(runtime,.1);
+    const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    runtime.dispose();return after[1]-before[1];
+  }
+  const stationary=jumpRise(false),moving=jumpRise(true);
+  assert.ok(moving>stationary+.025,'jump inherits the platform\'s upward velocity: '+stationary+' vs '+moving);
+});
+
+test('controller follows a moving kinematic platform while grounded',()=>{
+  function carriedDistance(moving){
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:.4});
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[6,.2,6],offset:[0,0,0]}},{y:.3});
+    const rules=moving?[rule('slide',{type:'start'},[{type:'tweenMove',target:'platform',value:[1,0,0],seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,platform],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.5);
+    const heroX=runtime.snapshot().poses.find(pose=>pose.id==='hero').p[0];
+    const platformX=runtime.snapshot().poses.find(pose=>pose.id==='platform').p[0];
+    runtime.dispose();return {heroX,platformX};
+  }
+  const stationary=carriedDistance(false),moving=carriedDistance(true);
+  assert.ok(moving.platformX>.45,'platform moved during the grounded test: '+moving.platformX);
+  assert.ok(moving.heroX>stationary.heroX+.2,'controller is carried by the platform: '+stationary.heroX+' vs '+moving.heroX);
+});
+
 test('controller climbs stairs up to 0.30 m with a supported landing and stops above its limit',()=>{
   const stair=(id,index,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x:.75+index*.5});
   const steps=[.3,.45,.6,.75].map((height,index)=>stair('step'+index,index,height));

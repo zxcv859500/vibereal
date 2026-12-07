@@ -1,0 +1,49 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✖ controller inherits vertical velocity from a moving kinematic platform when jumping (42.011384ms)
+✖ controller follows a moving kinematic platform while grounded (12.694888ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 151.801466
+
+✖ failing tests:
+
+test at tests/behavior.test.cjs:125:1
+✖ controller inherits vertical velocity from a moving kinematic platform when jumping (42.011384ms)
+  AssertionError [ERR_ASSERTION]: jump inherits the platform's upward velocity: 0.680896501427339 vs 0.680896501427339
+      at TestContext.<anonymous> (/workspace/vibereal/tests/behavior.test.cjs:138:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/behavior.test.cjs:141:1
+✖ controller follows a moving kinematic platform while grounded (12.694888ms)
+  AssertionError [ERR_ASSERTION]: controller is carried by the platform: 0 vs 0
+      at TestContext.<anonymous> (/workspace/vibereal/tests/behavior.test.cjs:154:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
