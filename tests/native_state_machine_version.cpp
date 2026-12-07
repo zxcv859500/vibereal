@@ -29,6 +29,11 @@ int main() {
     Json transition = {{"event", Json{{"type", "start"}}}, {"conditions", Json::array({Json{{"variable", "level:touching"}, {"op", "eq"}, {"value", overlap}}})}, {"actions", Json::array()}};
     logic["stateMachines"] = Json::array({Json{{"states", Json::array()}, {"transitions", Json::array({transition})}}});
     if (minimumVersion(logic, context) != 10) return 9;
-    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes rule/state-machine overlaps to format 10\n";
+    logic["version"] = 10;
+    logic["stateMachines"] = Json::array();
+    Json impulse = {{"type", "impulse"}, {"target", Json{{"kind", "actor"}, {"actor", "ball"}}}, {"value", Json::array({1, 0, 0})}};
+    logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({impulse})}}});
+    if (minimumVersion(logic, context) != 11) return 10;
+    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10 and impulse to 11\n";
     return 0;
 }

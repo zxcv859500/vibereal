@@ -15,6 +15,8 @@ def main():
         raise AssertionError("Windows logic normalization does not promote explicit stateMachines to format 9")
     if 'kind=="operation"&&op=="overlaps"?10' not in windows:
         raise AssertionError("Windows logic normalization does not promote overlaps to behavior 10")
+    if 'type=="impulse"?11:' not in windows:
+        raise AssertionError("Windows logic normalization does not promote impulse to behavior 11")
     if 'for(const auto &machine:logic.value("stateMachines",Json::array()))' not in windows:
         raise AssertionError("Windows logic normalization does not inspect state-machine actions and conditions")
     if windows.index('if(logic.contains("stateMachines"))version=std::max(version,9);') < windows.index("for(const auto &v:c.variables)"):
@@ -25,6 +27,8 @@ def main():
         raise AssertionError("macOS logic normalization does not promote explicit stateMachines to format 9")
     if '[value[@"op"] isEqual:@"overlaps"])version=10;' not in macos:
         raise AssertionError("macOS logic normalization does not promote overlaps to behavior 10")
+    if 'if([type isEqual:@"impulse"])version=11;' not in macos:
+        raise AssertionError("macOS logic normalization does not promote impulse to behavior 11")
     if 'for(NSDictionary *machine in logic[@"stateMachines"])' not in macos or 'actionVersion(state[@"onEnter"],context)' not in macos or 'valueVersion(condition[@"value"],context)' not in macos:
         raise AssertionError("macOS logic normalization does not inspect state-machine actions and transition conditions")
     if macos.index('if(logic[@"stateMachines"])version=MAX(version,9);') < macos.index("for(NSDictionary *v in logic[@\"variables\"])"):

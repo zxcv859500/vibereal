@@ -176,3 +176,20 @@ test('playTime counts simulation in this visit and excludes loading, paused time
   const start=sim(scene([controller()],[],[rule('travel',{type:'start'},[{type:'portal',levelId:'next'}])]));
   assert.equal(start.snapshot().playTime,0);start.advance(120);assert.equal(start.snapshot().playTime,0);
 });
+
+test('behavior 11 applies one bounded world impulse to an active dynamic rigid body',()=>{
+  const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}})],[],[]);
+  s.version=13;s.physics={gravity:0};
+  s.logic={version:11,variables:[],signals:[],functions:[],stateMachines:[],rules:[
+    rule('throw',{type:'start'},[{type:'impulse',target:{kind:'actor',actor:'ball'},value:[10,0,0]}],{once:true})
+  ]};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));step(runtime,.1);
+  const ball=runtime.snapshot().poses.find(p=>p.id==='ball');
+  assert.ok(ball.p[0]>.5,'impulse moved the dynamic body to x='+ball.p[0]);
+  const stationary=structuredClone(s);stationary.objects[1].components.collider.kind='static';
+  assert.throws(()=>VibeEngine.validate(stationary,[],{projectVersion:13}),/동적 강체/);
+  const unbounded=structuredClone(s);unbounded.logic.rules[0].actions[0].value=[101,0,0];
+  assert.throws(()=>VibeEngine.validate(unbounded,[],{projectVersion:13}),/XYZ/);
+  const oldVersion=structuredClone(s);oldVersion.logic.version=10;
+  assert.throws(()=>VibeEngine.validate(oldVersion,[],{projectVersion:13}),/행동/);
+});

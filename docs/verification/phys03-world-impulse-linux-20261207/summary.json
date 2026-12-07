@@ -1,0 +1,61 @@
+{
+  "task": "PHYS-03 behavior 11 world-space impulse",
+  "date": "2026-12-07",
+  "repository": "zxcv859500/vibereal",
+  "worktree": "/workspace/vibereal",
+  "base_sha": "c416d7968e2fa88731b043c41ed0f89d981164b0",
+  "tracked_source_diff_sha256": "ed1dec91b0d516d2abc29d9f8dabbd26d100ff7e49a605b72fc1a388cf063a9b",
+  "contract": {
+    "action": "impulse",
+    "behavior_version": 11,
+    "project_format_minimum": 13,
+    "scene_format_minimum": 12,
+    "runtime_internal_behavior_version": 7,
+    "semantics": "One world-space linear impulse at the center of mass of an active attached dynamic rigid body; each axis is bounded to -100..100 kg*m/s.",
+    "supported_scopes": ["level rules and functions", "prefab rules and functions"],
+    "rejected_scopes_or_targets": ["project shared functions", "static bodies", "kinematic bodies", "controller actors"]
+  },
+  "results": [
+    {
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/project-functions.test.cjs",
+      "status": "passed",
+      "tests": 42,
+      "passed": 42,
+      "failed": 0,
+      "log": "node-targeted.log",
+      "log_sha256": "850796e2b17cf9c95ee8dc193a47297bc9497c38d9697b4fca6b078eb6659323"
+    },
+    {
+      "command": "go test -count=1 ./internal/studio -run 'TestBehaviorImpulse|TestBehaviorAIVersionElevenIncludesImpulseAction|TestPrefabBehaviorElevenCompilesWorldImpulse'",
+      "status": "passed",
+      "log": "go-targeted.log",
+      "log_sha256": "f3811eafa703a92019d1af5e489330e84b6fa8ae7f15af04e965a4e5f0654e5d"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "status": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python3 tests/native_state_machine_version.py",
+      "status": "passed",
+      "scope": "Windows behavior-version C++ CPU validation compiled and run on Linux; macOS version-promotion source assertions.",
+      "log": "native-promotion.log",
+      "log_sha256": "877ee24b49a4fab2f41d375922c127fe4e2b0aa3511ff81247b3470e6dcb4be7"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && node --check web/scene/format.js && git diff --check",
+      "status": "passed",
+      "log": "syntax-diff.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "not_run": [
+    "macOS native application build and GUI/GPU acceptance",
+    "Windows native application build and GUI/GPU acceptance",
+    "physical Mac/Windows device and multi-frame-rate physics acceptance",
+    "full repository regression suite"
+  ],
+  "remaining_scope": "PHYS-03 remains in progress: continuous force and linear/angular velocity writes, controller stability, slopes, stairs, moving platforms, high-speed collisions, native platform acceptance, and device physics acceptance remain open. A center impulse alone does not complete ball throwing or moving-platform behavior."
+}

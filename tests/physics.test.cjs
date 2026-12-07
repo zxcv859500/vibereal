@@ -12,6 +12,20 @@ function simulate(world, frames=120, dt=1/60, before) {
   for(let i=0;i<frames;i++) world.advance(dt,before);
 }
 
+test('world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:2},at(0,2),half);
+  world.applyImpulse(body,[4,0,0]);
+  assert.ok(Math.abs(body.velocity.x-2)<1e-9);
+  assert.ok(Math.abs(body.angularVelocity.length())<1e-9,'center impulse adds no angular velocity');
+  const staticBody=world.add({...dynamic,kind:'static'},at(4,2),half);
+  assert.throws(()=>world.applyImpulse(staticBody,[1,0,0]),/동적 강체/);
+  assert.throws(()=>world.applyImpulse(body,[101,0,0]),/-100~100/);
+  assert.throws(()=>world.applyImpulse(body,[0,NaN,0]),/-100~100/);
+  assert.ok(Math.abs(body.velocity.x-2)<1e-9,'rejected impulse leaves velocity unchanged');
+  world.dispose();
+});
+
 test('fixed-step simulation stacks boxes onto an elevated static body and the island is finite', () => {
   const world = new World({extent:{rx:10,rz:8}});
   const stand = world.add({...dynamic,kind:'static'},at(0,.5),half);

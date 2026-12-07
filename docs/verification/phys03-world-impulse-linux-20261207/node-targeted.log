@@ -1,0 +1,52 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ v5 components and typed logic round-trip without a compulsory gate (20.884622ms)
+✔ compound collider parts validate as bounded collider-local primitive shapes (10.254955ms)
+✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (7.094838ms)
+✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (84.884436ms)
+✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (29.267197ms)
+✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (6.101111ms)
+✔ component render meshes are unit-local and logical entities emit no native geometry (111.540556ms)
+✔ component collider contact events follow the real physics contacts (24.392352ms)
+✔ controller contact source includes ground and emits end when jumping away (3.225827ms)
+✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (43.109942ms)
+✔ natural-language variables, rules and component edits validate atomically (14.77384ms)
+✔ portal actions capture typed state and win/lose actions terminate custom gameplay (8.644005ms)
+✔ explicit small component boxes keep their requested physical size (0.670183ms)
+✔ rotating a falling dynamic component preserves its current position and velocity (26.579155ms)
+✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (12.361478ms)
+✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (3.613537ms)
+✔ behavior 11 applies one bounded world impulse to an active dynamic rigid body (14.386003ms)
+✔ world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values (10.589687ms)
+✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (104.672529ms)
+✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (41.943527ms)
+✔ friction slows a sliding box and restitution changes rebound height (53.111779ms)
+✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (67.421905ms)
+✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (21.443329ms)
+✔ kinematic collider checkpoint restores into a fresh physics world (56.284308ms)
+✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (31.42762ms)
+✔ static mesh checkpoint cooks the same source model in a fresh physics world (61.275717ms)
+✔ static mesh overlaps use triangle intersections across coplanar and transformed meshes (4.33034ms)
+✔ static mesh overlaps skip accepted degenerate faces before BVH candidate work (33.990696ms)
+✔ static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work (193.765453ms)
+✔ static mesh overlaps prune separated unique faces whose AABBs all overlap (293.503628ms)
+✔ static mesh overlaps retain near-parallel surfaces that share a contact line (1.65059ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ logic 4 promotes only its scene, old scenes and local commands retain their versions and never store context (148.558453ms)
+✔ same IDs stay in separate namespaces, named arguments survive reordering and shared locals start fresh (8.519159ms)
+✔ shared actor parameters affect real geometry/collision and capability forwarding is checked in every unused body (250.358508ms)
+✔ shared contexts reject level state, event capture, fixed actor IDs, local calls, emit and portal even when never called (16.155146ms)
+✔ shared functions cannot apply physics impulses (0.413839ms)
+✔ event data is explicitly captured by callers, shared results enqueue ordinary FIFO changes and omit call frames (21.750368ms)
+✔ mixed local/shared recursion shares depth 8 and tick budget 2048 without resetting at scope changes (4.882997ms)
+✔ shared win/lose unwind all callers, skip result storage and discard queued changes while return is local (1.786653ms)
+✔ each scope permits 32 functions; central UTF-8 512 KiB and combined scene/context 3 MiB are exact boundaries (139.389891ms)
+✔ HTML rejects old-envelope libraries, invalid offscreen calls and unused shared bodies before mounting (3.36158ms)
+✔ desktop HTTP and standalone worker transports send separate scene/library contexts (13.214476ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1220.186631

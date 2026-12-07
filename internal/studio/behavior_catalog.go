@@ -70,7 +70,7 @@ func componentCatalog() fields {
 		return field("easing", "보간 방식", "enum", "linear", fields{"options": choice("linear", "일정하게", "easeIn", "점점 빠르게", "easeOut", "점점 느리게", "easeInOut", "천천히 시작·끝")})
 	}
 	return fields{
-		"version":       10,
+		"version":       11,
 		"actorProfiles": actorProfiles,
 		"modePresets":   builtinModePresetCatalog(),
 		"expressions":   expressionCatalog(),
@@ -94,6 +94,9 @@ func componentCatalog() fields {
 			item("cancelTask", "작업 취소", taskName(), actor("target", "작업 소유 액터")),
 			item("tweenMove", "위치 보간", actor("target", "보간 대상 액터"), field("value", "목표 로컬 XYZ", "vector", Vector3{}, fields{"min": -64, "max": 64, "expression": true}), seconds(), easing()),
 			item("tweenRotate", "회전 보간", actor("target", "보간 대상 액터"), field("value", "목표 로컬 회전 XYZ(도)", "vector", Vector3{}, fields{"min": -360, "max": 360, "expression": true}), seconds(), easing()),
+			introducedAction(11, item("impulse", "동적 강체에 충격량 적용",
+				field("target", "조작 컴포넌트가 없는 동적 강체", "actor", nil, fields{"expression": true, "requiresCollision": true}),
+				field("value", "월드 충격량 XYZ (kg·m/s)", "vector", Vector3{}, fields{"min": -100, "max": 100, "expression": true}))),
 			introducedAction(7, item("spawn", "프리팹 생성",
 				field("prefabId", "생성할 프리팹", "prefab", nil, nil),
 				field("bindings", "외부 입력 연결", "spawnBindings", nil, nil),

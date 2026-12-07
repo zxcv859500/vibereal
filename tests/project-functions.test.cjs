@@ -97,6 +97,13 @@ test('shared contexts reject level state, event capture, fixed actor IDs, local 
   assert.deepEqual(VibeComponents.projectFunctions([allowed]),[allowed]);
 });
 
+test('shared functions cannot apply physics impulses',()=>{
+  const apply=fn('apply',[parameter('target','actor',{requiresCollision:true})],[
+    {type:'impulse',target:param('target'),value:[1,0,0]}
+  ]);
+  assert.throws(()=>VibeComponents.projectFunctions([apply],13),/지원하지 않는 행동|프로젝트 공용 함수/);
+});
+
 test('event data is explicitly captured by callers, shared results enqueue ordinary FIFO changes and omit call frames',()=>{
   const lib=[fn('delta',[parameter('before'),parameter('after')],[ret(op('subtract',param('after'),param('before')))],'number'),
     fn('hide',[parameter('who','actor')],[{type:'visible',target:param('who'),enabled:false},ret()])];

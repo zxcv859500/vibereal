@@ -27,7 +27,7 @@ def main():
             host.send('ready');host.expect('state');host.expect('mesh')
             scene=fixture();scene['name']='속성 조회 폼 검증';source=stage/'scene.json';source.write_text(json.dumps(scene,ensure_ascii=False),encoding='utf-8')
             host.send('open',path=hostpath(source));state=host.expect('state',lambda s:s['scene']['name']==scene['name']);host.expect('mesh')
-            assert state['componentCatalog']['version']==10 and len(state['componentCatalog']['expressions']['properties'])==58
+            assert state['componentCatalog']['version']==11 and len(state['componentCatalog']['expressions']['properties'])==58
             statefile=OUT/'state.json';statefile.write_text(json.dumps(state,ensure_ascii=False),encoding='utf-8');(OUT/'catalog.json').write_text(json.dumps(state['componentCatalog'],ensure_ascii=False),encoding='utf-8')
             output=OUT/'edited.json';output.unlink(missing_ok=True)
             log=OUT/'native_properties_windows.log'
