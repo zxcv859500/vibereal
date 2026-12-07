@@ -254,6 +254,24 @@ test('compiled setVelocity rechecks a body input against the concrete bound body
   },/동적 강체/);
 });
 
+test('compiled setAngularVelocity rechecks a body input against the concrete bound body',()=>{
+  const make=(kind)=>{
+    const target=entity('target',{render:{shape:'box'},collider:collider(kind)});
+    const p=program('spin',logic([],[rule('start',[{type:'setAngularVelocity',target:actor('binding:target'),value:[0,90,0]}])]));
+    p.inputs.actors=[{id:'target',name:'Target',requires:['body']}];
+    const data=fixture([p],[spawn('spin',undefined,{bindings:{...bindings(),actors:{target:actor('target')}}})],[],[target]);
+    data.source.objects=[target];data.source.physics={gravity:0};data.context.config.actors=[{id:'target',prototypeId:'target',active:true}];
+    return data;
+  };
+  const dynamic=start(make('dynamic'));advance(dynamic.runtime,.1);
+  const q=dynamic.runtime.snapshot().poses.find(p=>p.id==='target').q;
+  assert.ok(Math.abs(q[1])>.05,'compiled angular action rotated the bound body');dynamic.runtime.dispose();
+  assert.throws(()=>{
+    const {runtime}=start(make('static'));
+    try{advance(runtime,.1);}finally{runtime.dispose();}
+  },/동적 강체/);
+});
+
 test('nullable input permits depth32 and an actual depth1 parent rejects depth33 before generation commit',()=>{
   const chain=program('chain');chain.nodes=Array.from({length:32},(_,i)=>({id:'n'+i,prototypeId:'plain',...(i?{parentIndex:i-1}:{})}));
   const spawner=program('spawner',logic([],[rule('later',[spawn('chain',undefined,{parent:actor('binding:parent')})],{type:'timer',seconds:.05},true)]));spawner.inputs.actors=[{id:'parent',name:'Parent'}];

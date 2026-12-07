@@ -578,6 +578,11 @@
         if(!body)throw new Error('선속도의 물리 본체를 찾을 수 없습니다: '+action.target);
         world.setLinearVelocity(body,action.value);return;
       }
+      if(action.type==='setAngularVelocity'){
+        const info=bodyInfo.get(action.target),body=info?.body;
+        if(!body)throw new Error('각속도의 물리 본체를 찾을 수 없습니다: '+action.target);
+        world.setAngularVelocity(body,action.value);return;
+      }
       if(action.type==='move'||action.type==='rotate'){
         const {o,before,candidate,matrix}=validateTransform(action);
         Object.assign(o,candidate);

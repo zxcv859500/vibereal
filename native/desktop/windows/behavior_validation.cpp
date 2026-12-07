@@ -143,8 +143,8 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
             auto signal=lookup(c.signals,a.at("name"),"name");check(signal||!a.contains("payload"),"선언하지 않은 신호의 데이터를 명시적으로 제거하세요.");
             if(signal&&signal->value("type","")=="none"){check(!a.contains("payload"),"무타입 신호에는 데이터를 붙일 수 없습니다.");signal=nullptr;}
             if(signal){check(a.contains("payload"),"타입 있는 신호에는 데이터를 지정하세요.");valid(validate(a.at("payload"),signal->at("type"),c));}
-        } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate"||type=="impulse"||type=="setVelocity") {
-            const bool physical=type=="impulse"||type=="setVelocity";const auto physicalName=type=="impulse"?"충격량":"선속도 설정";
+        } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate"||type=="impulse"||type=="setVelocity"||type=="setAngularVelocity") {
+            const bool physical=type=="impulse"||type=="setVelocity"||type=="setAngularVelocity";const auto physicalName=type=="impulse"?"충격량":type=="setVelocity"?"선속도 설정":"각속도 설정";
             check(!c.projectFunction||!physical,"물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.");
             const auto target=actorValue(a.at("target"));valid(validateActor(target,c,type=="collision"));
             if(physical) {
@@ -162,7 +162,7 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
             if(type=="visible"||type=="collision")valid(validate(a.at("enabled"),"boolean",c));
             else {
                 check(a.at("value").is_array()&&a.at("value").size()==3,"XYZ 세 값을 지정하세요.");
-                for(size_t axis=0;axis<3;++axis){const auto &value=a.at("value")[axis];valid(validate(value,"number",c));auto n=literal(value);double low=physical?-100:move?-64:-360,high=physical?100:move?64:360;
+                for(size_t axis=0;axis<3;++axis){const auto &value=a.at("value")[axis];valid(validate(value,"number",c));auto n=literal(value);double low=type=="setAngularVelocity"?-720:physical?-100:move?-64:-360,high=type=="setAngularVelocity"?720:physical?100:move?64:360;
                     if(move&&axis==1&&target.value("kind","")=="actor"){auto o=lookup(c.objects,target.at("actor"));if(o&&!o->value("_prefabInput",false)&&!o->value("_prefabRoot",false)&&o->value("parentId","").empty()){low=0;high=12;}}
                     if(n)check(n->is_number()&&n->get<double>()>=low&&n->get<double>()<=high,"직접 입력한 축 값의 허용 범위를 확인하세요.");}
             }
@@ -195,7 +195,7 @@ int expressionVersion(const Json &v,const Context &c) {
     return version;
 }
 int actionVersion(const Json &a,const Context &c) {
-    const auto type=a.value("type","");int version=type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
+    const auto type=a.value("type","");int version=type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
     for(const char *key:{"target","enabled","text","condition","value","payload","seconds"})if(a.contains(key)) {
         const auto &value=a.at(key);int required=1;
         if(value.is_array())for(const auto &axis:value)required=std::max(required,expressionVersion(axis,c));else required=expressionVersion(value,c);

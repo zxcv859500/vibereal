@@ -70,7 +70,7 @@ func componentCatalog() fields {
 		return field("easing", "보간 방식", "enum", "linear", fields{"options": choice("linear", "일정하게", "easeIn", "점점 빠르게", "easeOut", "점점 느리게", "easeInOut", "천천히 시작·끝")})
 	}
 	return fields{
-		"version":       12,
+		"version":       13,
 		"actorProfiles": actorProfiles,
 		"modePresets":   builtinModePresetCatalog(),
 		"expressions":   expressionCatalog(),
@@ -100,6 +100,9 @@ func componentCatalog() fields {
 			introducedAction(12, item("setVelocity", "동적 강체의 월드 선속도 설정",
 				field("target", "조작 컴포넌트가 없는 동적 강체", "actor", nil, fields{"expression": true, "requiresCollision": true}),
 				field("value", "월드 선속도 XYZ (m/s)", "vector", Vector3{}, fields{"min": -100, "max": 100, "expression": true}))),
+			introducedAction(13, item("setAngularVelocity", "동적 강체의 월드 각속도 설정",
+				field("target", "조작 컴포넌트가 없는 동적 강체", "actor", nil, fields{"expression": true, "requiresCollision": true}),
+				field("value", "월드 각속도 XYZ (도/초)", "vector", Vector3{}, fields{"min": -720, "max": 720, "expression": true}))),
 			introducedAction(7, item("spawn", "프리팹 생성",
 				field("prefabId", "생성할 프리팹", "prefab", nil, nil),
 				field("bindings", "외부 입력 연결", "spawnBindings", nil, nil),

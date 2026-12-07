@@ -211,6 +211,46 @@ func TestPrefabBehaviorTwelveCompilesWorldLinearVelocity(t *testing.T) {
 	}
 }
 
+func TestPrefabBehaviorThirteenCompilesWorldAngularVelocity(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = gameProjectFormatVersion
+	p.Prefabs[0].Logic.Version = 13
+	p.Prefabs[0].Logic.StateMachines = []LogicStateMachine{}
+	p.Prefabs[0].Objects = append(p.Prefabs[0].Objects, Object{ID: "ball", Name: "공", Type: "entity", Scale: 1, ParentID: "door", Components: &Components{
+		Render:   &RenderComponent{Shape: "sphere"},
+		Collider: &ColliderComponent{Kind: "dynamic", Shape: "sphere", Mass: 1, Friction: .5, Bounce: 0, Size: Vector3{1, 1, 1}},
+	}})
+	for i := range p.PrefabInstances {
+		p.PrefabInstances[i].IDs.Objects["ball"] = p.PrefabInstances[i].ID + "_ball"
+	}
+	p.Prefabs[0].Logic.Rules[0].Actions = append(p.Prefabs[0].Logic.Rules[0].Actions,
+		LogicAction{Type: "setAngularVelocity", Target: json.RawMessage(`{"kind":"actor","actor":"ball"}`), Value: json.RawMessage(`[0,90,0]`)})
+	compiled, err := p.compileRuntimeLevel("a")
+	if err != nil {
+		t.Fatalf("compile v13 prefab setAngularVelocity: %v", err)
+	}
+	var envelope struct {
+		Logic json.RawMessage `json:"logic"`
+	}
+	if err := json.Unmarshal(compiled.Behavior, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	var logic GameplayLogic
+	if err := json.Unmarshal(envelope.Logic, &logic); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	if err := walkLogicActions(&logic, func(action LogicAction) error {
+		found = found || action.Type == "setAngularVelocity"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if logic.Version != 7 || !found {
+		t.Fatalf("runtime prefab lost setAngularVelocity action (version %d, found %t)", logic.Version, found)
+	}
+}
+
 func TestPrefabImpulseInputsRequireBodyAndRejectControllers(t *testing.T) {
 	p := prefabCoreProject(t)
 	d := p.Prefabs[0]

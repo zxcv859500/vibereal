@@ -1,0 +1,118 @@
+{
+  "task": "PHYS-03 behavior 13 setAngularVelocity",
+  "date": "2026-12-07",
+  "repository": "zxcv859500/vibereal",
+  "worktree": "/workspace/vibereal",
+  "base_sha": "1d18cbce45deb2003481b51430c5ce58f53dc31e",
+  "repository_layout": {
+    "canonical_source_root": true,
+    "root_migration_pr": 16,
+    "root_migration_merge": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
+    "former_nested_path": "build/workspaces/game-ui",
+    "tracked_product_files_at_former_path": 0,
+    "tracked_implementation_diff_sha256": "133af7bb970a75e17b257e6fd64b339732dd7e4468428619a3b660e57f889553",
+    "changed_source_sha256_manifest": "source-sha256.txt"
+  },
+  "contract": {
+    "action": "setAngularVelocity",
+    "behavior_version": 13,
+    "project_format_minimum": 13,
+    "scene_format_minimum": 12,
+    "runtime_internal_behavior_version": 7,
+    "units": "world-space degrees per second; converted to radians per second for Cannon",
+    "axis_range": [-720, 720],
+    "target": "active, attached dynamic rigid body without a controller",
+    "sleeping_body": "woken before setting angular velocity",
+    "linear_velocity": "preserved",
+    "supported_scopes": [
+      "level rules and functions",
+      "prefab rules and functions",
+      "compiled private program behavior after actor input binding"
+    ],
+    "rejected_scopes_or_targets": [
+      "project shared functions",
+      "static bodies",
+      "kinematic bodies",
+      "controller actors"
+    ]
+  },
+  "checks": [
+    {
+      "name": "Full Linux Node suite",
+      "command": "node --test tests/*.test.cjs",
+      "status": "PASS",
+      "passed": 584,
+      "failed": 0,
+      "duration_ms": 11432.916648,
+      "log": "node-full.log",
+      "log_sha256": "0f6bd4525a69723910132d969e9fcc1a7c877717b08705737701300af1c87d0d"
+    },
+    {
+      "name": "Go behavior, AI schema, prefab lowering and related compatibility tests",
+      "command": "go test ./internal/studio -run 'TestBehavior|TestPrefabBehavior|TestPrefabImpulse|TestPropertiesExampleProjectAndCallerVersions|TestCompoundCollider' -count=1",
+      "status": "PASS",
+      "log": "go-targeted.log",
+      "log_sha256": "e2c67ddeaa546c59d7a3214f8301b8a1207fcd312263f6b269cd12eb53091242"
+    },
+    {
+      "name": "Go vet",
+      "command": "go vet ./internal/studio",
+      "status": "PASS",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Windows production behavior validator CPU promotion and macOS source wiring",
+      "command": "python3 -B tests/native_state_machine_version.py",
+      "status": "PASS",
+      "details": "Compiled and ran Windows behavior_validation.cpp on Linux through action version 13; checked macOS action-version promotion source and seven native/pipe wrappers expecting catalog version 13.",
+      "log": "native-windows-cpu.log",
+      "log_sha256": "f485b17e3cac3aa3fcda934fab45560d1e54a1afa59b3217cf07478ad721caf2"
+    },
+    {
+      "name": "JavaScript syntax",
+      "command": "node --check each changed runtime, scene, and test JavaScript file",
+      "status": "PASS",
+      "log": "javascript-syntax.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Go formatting",
+      "command": "gofmt -d on changed Go files",
+      "status": "PASS",
+      "log": "gofmt-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Patch whitespace",
+      "command": "git diff --check",
+      "status": "PASS",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Broader Go selection",
+      "command": "go test ./internal/studio -run 'TestBehavior|TestPrefab|TestPropertiesExampleProjectAndCallerVersions|TestCompoundCollider|TestProjectFunctions' -count=1",
+      "status": "BLOCKED_BY_MISSING_PLATFORM_ARTIFACT",
+      "details": "Only TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 and windows-arm64 failed because the Windows engine-version resource is absent; the other tests in this selection passed.",
+      "log": "go-broader-artifact-limited.log",
+      "log_sha256": "c175de7ae369aee2fa5fd66bfb787b3e563883e4e54fc8cdbf296b9732c77e9d"
+    }
+  ],
+  "github_actions": {
+    "started": false,
+    "reason": "Quota-free Linux verification requested; local results are not GitHub status checks."
+  },
+  "platform_limitations": [
+    "This Cloud machine is Linux and has no Xcode, xcrun, or Apple SDK; macOS build, AppKit UI, packaged player/manifest, GPU, and device acceptance were not run.",
+    "Windows GUI/toolchain, packaged player/manifest, GPU, and physical-device acceptance were not run. The portable production CPU validator ran on Linux only.",
+    "A broader Go selection could not complete two Windows prefab export tests because the checkout lacks the Windows engine-version resource; the remaining selected tests passed.",
+    "The checks above are local Linux evidence, not GitHub status checks."
+  ],
+  "pull_request": {
+    "state": "NOT_CREATED"
+  },
+  "review": {
+    "state": "PENDING"
+  }
+}

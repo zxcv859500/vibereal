@@ -861,6 +861,17 @@
       body.velocity.set(velocity[0],velocity[1],velocity[2]);
     }
 
+    setAngularVelocity(body, velocityDegrees) {
+      const record=owned(this,body,false),s=worlds.get(this);
+      if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body))fail('각속도 대상은 이 월드에 연결된 본체여야 합니다.');
+      if(record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC||!(body.mass>0))fail('각속도는 동적 강체에만 설정할 수 있습니다.');
+      if(!Array.isArray(velocityDegrees)||velocityDegrees.length!==3||!velocityDegrees.every(value=>Number.isFinite(value)&&value>=-720&&value<=720))fail('월드 각속도 XYZ는 각각 -720~720 도/초 범위의 유한한 숫자여야 합니다.');
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
+      if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
+      const radians=Math.PI/180;
+      body.angularVelocity.set(velocityDegrees[0]*radians,velocityDegrees[1]*radians,velocityDegrees[2]*radians);
+    }
+
     reset(body, center) {
       const s=state(this);owned(this,body);xyz(center);
       body.position.set(center.x,center.y,center.z);

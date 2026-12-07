@@ -343,12 +343,13 @@
     }
     function concrete(a,event,frame,resolvedActor){
       if(version(frame)<3)return a;
-      if(['visible','collision','move','rotate','impulse','setVelocity'].includes(a.type)){
-        const physical=a.type==='impulse'||a.type==='setVelocity';
+      if(['visible','collision','move','rotate','impulse','setVelocity','setAngularVelocity'].includes(a.type)){
+        const physical=a.type==='impulse'||a.type==='setVelocity'||a.type==='setAngularVelocity';
         const actor=resolvedActor||actorValue(a.target,event,frame,true,a.type==='collision'||physical);
         if(physical){
           const collider=actor.components?.collider||actor.body;
-          if(!collider||collider.kind!=='dynamic'||actor.components?.controller||schema.objectHasRole(actor,'controller'))throw new Error((a.type==='impulse'?'충격량':'선속도 설정')+' 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
+          const label=a.type==='impulse'?'충격량':a.type==='setVelocity'?'선속도 설정':'각속도 설정';
+          if(!collider||collider.kind!=='dynamic'||actor.components?.controller||schema.objectHasRole(actor,'controller'))throw new Error(label+' 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
         }
         if(a.type==='visible'||a.type==='collision'){
           const enabled=evaluate(a.enabled,event,frame);if(typeof enabled!=='boolean')throw new Error('켜기는 불리언이어야 합니다.');
@@ -357,9 +358,10 @@
         // All axes are calculated before one transform is submitted to the simulation.
         const value=a.value.map(node=>evaluate(node,event,frame));
         for(const [axis,n] of value.entries()){
-          const physical=a.type==='impulse'||a.type==='setVelocity';
-          const min=physical?-100:a.type==='rotate'?-360:a.type==='move'&&axis===1&&!actor.parentId?0:-64;
-          const max=physical?100:a.type==='rotate'?360:a.type==='move'&&axis===1&&!actor.parentId?12:64;
+          const physical=a.type==='impulse'||a.type==='setVelocity'||a.type==='setAngularVelocity';
+          const angular=a.type==='setAngularVelocity';
+          const min=angular?-720:physical?-100:a.type==='rotate'?-360:a.type==='move'&&axis===1&&!actor.parentId?0:-64;
+          const max=angular?720:physical?100:a.type==='rotate'?360:a.type==='move'&&axis===1&&!actor.parentId?12:64;
           if(!Number.isFinite(n)||n<min||n>max)throw new Error(a.type+' 축 '+axis+' 값은 '+min+'~'+max+' 범위여야 합니다.');
         }
         return {...a,target:actor.id,value};

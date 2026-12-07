@@ -122,7 +122,14 @@ func behaviorFieldSchema(field fields) schema {
 		case "boolean":
 			result = schema{"type": "boolean"}
 		case "vector":
-			result = schema{"type": "array", "items": schema{"type": "number"}, "minItems": 3, "maxItems": 3}
+			axis := schema{"type": "number"}
+			if v, ok := field["min"]; ok {
+				axis["minimum"] = v
+			}
+			if v, ok := field["max"]; ok {
+				axis["maximum"] = v
+			}
+			result = schema{"type": "array", "items": axis, "minItems": 3, "maxItems": 3}
 		case "value":
 			result = schema{"type": []string{"boolean", "number", "string"}}
 			if field["expression"] == true {
@@ -224,7 +231,9 @@ func behaviorSchema(version int) schema {
 	catalog := componentCatalog()
 	str := schema{"type": "string"}
 	actionRef := "#/$defs/action8"
-	if version >= 12 {
+	if version >= 13 {
+		actionRef = "#/$defs/action13"
+	} else if version >= 12 {
 		actionRef = "#/$defs/action12"
 	} else if version >= 11 {
 		actionRef = "#/$defs/action11"
@@ -561,7 +570,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 		functionVersion = 8
 	}
 	props["projectFunctions"] = schema{"type": "array", "maxItems": logicMaxFunctions, "items": functionDefinitionSchema(functionVersion)}
-	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), {"type": "null"}}}
+	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), behaviorSchema(13), {"type": "null"}}}
 	componentDefinitions := componentCatalog()["components"].([]fields)
 	if projectVersion < gameProjectFormatVersion {
 		filtered := make([]fields, 0, len(componentDefinitions))
