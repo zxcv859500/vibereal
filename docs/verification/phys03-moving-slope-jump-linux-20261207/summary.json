@@ -1,0 +1,53 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "PHYS-03 controller support and jump on a vertically moving slope",
+  "status": "focused Linux verification passed; independent PR review and merge pending",
+  "base_commit": "320be7a98a4815c19df74c3cbc9ba32c1a13d5df",
+  "runtime": "Linux x86_64; Node.js v24.22.3",
+  "change": "Test-only integration coverage; no product source changed.",
+  "scenario": {
+    "ramp": "15-degree box ramp, size 8 x 0.2 x 16, same geometry in the stationary and kinematic cases",
+    "motion": "Kinematic case tweens ramp local y from rampY to rampY + 0.3 over 1 second; stationary control does not move.",
+    "controller": "Starts at x=-5 and moves uphill with KeyD for 1 second in both cases.",
+    "measurement": "Capture supportVelocity on the jump tick and clear accumulated linear controller velocity before drive. Both cases must traverse uphill and rise more than 0.5 units; stationary support.y must be zero, moving support.y must exceed 0.25, and moving-ramp jump rise must exceed stationary by 0.02 units."
+  },
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern='climbs and jumps from a vertically moving 15-degree kinematic slope' tests/behavior.test.cjs",
+      "result": "PASS 1/1; no skips.",
+      "duration_ms": 200
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "PASS 53/53; no skips.",
+      "duration_ms": 760
+    },
+    {
+      "command": "node --check tests/behavior.test.cjs && node --check tests/physics.test.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/phys03-moving-slope-jump-linux-20261207/focused.log": "8c59f5954c750baeaf8788368459001adc6c62b37fc3aa9118e9f85fccd0a3ba",
+    "docs/verification/phys03-moving-slope-jump-linux-20261207/targeted-suite.log": "891ee0c1f4d9e06fc3584b940883f19618fee1c2109f4dc4217afda7314061f3",
+    "docs/verification/phys03-moving-slope-jump-linux-20261207/syntax.log": "016496cab3a604e5ffa5684548da764e12549ee766fd427c15ba639f5483701a",
+    "docs/verification/phys03-moving-slope-jump-linux-20261207/diff-check.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca"
+  },
+  "file_sha256": {
+    "tests/behavior.test.cjs": "68ed1e334b66b5583695d1fb888592af2fce2ba2476be8e8f25119e7365788da"
+  },
+  "scope_limits": [
+    "The integration covers one 15-degree box ramp with vertical translation. It does not cover other slope angles, collider shapes, or rotating/moving slope combinations.",
+    "High-speed collision, interpolation, remaining character movement stability, and full repository regression were not covered by this unit.",
+    "macOS/Windows native build, GUI/GPU, and device acceptance were not run.",
+    "Local Linux results were not published as GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}
