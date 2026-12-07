@@ -891,7 +891,7 @@
         center.x *= 0.926 / edge; center.z *= 0.926 / edge; playerBody.aabbNeedsUpdate = true;
       }
       pos[0] = center.x-playerOffset[0]; pos[1] = center.y-playerOffset[1]; pos[2] = center.z-playerOffset[2];
-      grounded = world.isSupported(playerBody) && playerBody.velocity.y < 0.15;
+      grounded = world.isSupported(playerBody);
       if (center.y < -15) respawn();
       cameraFocus=pos.slice();
       }

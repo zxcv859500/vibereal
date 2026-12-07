@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-07",
+  "task": "PHYS-03 controller slope jumping while moving uphill",
+  "status": "Linux implementation and targeted verification complete; PR review pending",
+  "branch": "codex/phys03-slope-traversal",
+  "base_commit": "525f1b9a274046211f550859ab644b9c9fd40172",
+  "behavior": {
+    "support_normal_minimum_y": 0.5,
+    "support_relative_separating_speed_max_mps": 0.15,
+    "uphill_tangent_motion_remains_grounded": true,
+    "jumping_away_clears_grounded": true,
+    "moving_support_velocity_accounted_for": true
+  },
+  "verification": [
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "passed",
+      "passed": 44,
+      "failed": 0,
+      "duration_ms": 829,
+      "log": "node-tests.log"
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/simulation.js",
+      "result": "passed",
+      "log": "js-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    }
+  ],
+  "regression_test": {
+    "cases": [
+      "15-degree static slope: controller walks uphill and jumps while supported",
+      "flat-ground controller jump continues to emit contact end when leaving support",
+      "relative velocity at rotating support contact point separates airborne from supported movement"
+    ],
+    "result": "passed"
+  },
+  "not_run": [
+    "full repository regression suite",
+    "slope traversal across the full supported angle range",
+    "macOS native build, GUI, GPU, and device acceptance",
+    "Windows native build, GUI, GPU, and device acceptance"
+  ],
+  "github_actions": {
+    "run_started": false,
+    "github_status_check_published": false,
+    "note": "Local Linux results are not GitHub status checks."
+  },
+  "source_sha256_file": "source-sha256.txt",
+  "pull_request": null,
+  "review": null,
+  "merge_commit": null
+}
