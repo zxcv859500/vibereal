@@ -220,7 +220,7 @@
     checkedKeys(value,'version name theme goal speed objects assets physics rules logic','장면');
     if (!value || ![1,2,4,5,6,7,8,9,10,12,13].includes(value.version)) throw new Error('지원하는 장면 파일 버전은 1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13입니다.');
     if(globalThis.VibeComponents.jsonBytes(value)+globalThis.VibeComponents.jsonBytes(projectFunctions)>3*1024*1024)throw new Error('장면과 프로젝트 공용 함수는 JSON UTF-8 합계 3 MiB까지입니다.');
-    if(value.logic?.version>=7&&value.logic?.version<=12&&value.version<12)throw new Error('공개 행동 7~12에는 장면 형식 12 이상이 필요합니다.');
+    if(value.logic?.version>=7&&value.logic?.version<=13&&value.version<12)throw new Error('공개 행동 7~13에는 장면 형식 12 이상이 필요합니다.');
     const componentCatalog=globalThis.VibeComponents.authoringCatalog(authoring,value.version>=12?12:10);
     const context={projectVersion:value.version>=12?12:10,...authoring};
     const objectAuthoring={projectVersion:context.projectVersion,componentTypes:componentCatalog.componentTypes};

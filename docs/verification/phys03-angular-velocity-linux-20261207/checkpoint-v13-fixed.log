@@ -1,0 +1,40 @@
+✔ fresh VM preserves nested caller-local aliases, chosen branches and independent returns without replaying starts (42.506141ms)
+✖ a suspended behavior 13 angular action restores in a fresh VM (8.203558ms)
+✔ zero wait advances only on the next explicit tick while tied timers and resumes retain FIFO (17.531367ms)
+✔ deferred UI tasks preserve cancelled queue reachability and distinct screen roots without early world start (94.832361ms)
+✔ program creation order, bornAfter horizon and shared captured dead actor parameter continue in fresh VM (34.79847ms)
+✔ mid-tween easing and channel cancellation preserve endpoints and suppress cancelled continuation (48.383723ms)
+✔ typed sensor pair memory remaps without duplicate edges and captured event values survive waiting (16.430561ms)
+✔ durable bytes preserve computed negative zero and lone UTF16 in persistent and suspended local values (20.916026ms)
+✔ capture busy and budget failures leave ongoing work intact and no preparation failure consumes shared budget (85.907482ms)
+✔ codec rejects hostile data without accessors or partial reservations and owns successful decoded values (50.161865ms)
+✔ bad source locations and frame links reject before publication while a valid continuation still returns once (129.541398ms)
+✔ legal 128-flow scheduler captures intact and preserves the existing 129th-flow gameplay failure (111.003181ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 736.821062
+
+✖ failing tests:
+
+test at tests/behavior-checkpoint.test.cjs:155:1
+✖ a suspended behavior 13 angular action restores in a fresh VM (8.203558ms)
+  /workspace/vibereal/web/runtime/behavior.js:947
+      function tick(...args){operationDepth++;try{return processTick(...args);}catch(error){cancelAll();throw new Error('규칙 '+(activeRule||'이벤트')+': '+error.message);}finally{operationDepth--;}}
+                                                                                                        ^
+
+  Error: 규칙 start: 규칙 start.actions[0]: 대상 액터에 충돌체가 없습니다: a
+      at Object.tick (/workspace/vibereal/web/runtime/behavior.js:947:109)
+      at Object.tick (evalmachine.<anonymous>:62:33)
+      at evalmachine.<anonymous>:1:5
+      at Script.runInContext (node:vm:149:12)
+      at Object.runInContext (node:vm:301:6)
+      at Object.run (/workspace/vibereal/tests/behavior-checkpoint.test.cjs:129:24)
+      at fork (/workspace/vibereal/tests/behavior-checkpoint.test.cjs:132:58)
+      at TestContext.<anonymous> (/workspace/vibereal/tests/behavior-checkpoint.test.cjs:159:11)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)

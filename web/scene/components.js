@@ -522,7 +522,7 @@
           if(category==='signals'&&!['none','boolean','number','string'].includes(entry.type))throw new Error('프리팹 신호 입력은 none 또는 scalar 타입입니다.');
         }
       }
-      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
+      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12,13]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
       if(prefab.logic?.version>=9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
       prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size});
     }
@@ -533,7 +533,7 @@
     const modern=runtime||input?.version>=7,sharedVersion=runtime?8:authoring?.projectVersion>=13?8:authoring?.projectVersion>=12?7:6,sharedModern=sharedVersion>=7;
     if(!Array.isArray(projectFunctions)||projectFunctions.length>32)throw new Error('프로젝트 공용 함수는 32개까지입니다.');
     if(jsonBytes(projectFunctions)>512*1024)throw new Error('프로젝트 공용 함수는 JSON UTF-8 512 KiB까지입니다.');
-    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9,10,11,12]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
+    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9,10,11,12,13]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
     keys(input,(input.version>=3?'version variables signals functions rules':input.version>=2?'version variables signals rules':'version variables rules')+(input.version>=9?' stateMachines':''));
     if(!Array.isArray(input.variables)||input.variables.length>128||!Array.isArray(input.rules)||input.rules.length>128)throw new Error('변수·규칙은 각각 128개까지입니다.');
     const actors=new Map(objects.map(o=>[o.id,o])), definitions=new Map(),ruleIDs=new Set(),signals=new Map(),functions=new Map(),shared=new Map();
@@ -842,6 +842,7 @@
             const fields={set:'type variable value',add:'type variable value',toggle:'type variable',visible:'type target enabled',collision:'type target enabled',move:'type target value',rotate:'type target value',emit:'type name',message:'type text',win:'type text',lose:'type text',portal:'type levelId actorId',
               ...(ctx.version>=11||runtime&&ctx.version===7?{impulse:'type target value'}:{}),
               ...(ctx.version>=12||runtime&&ctx.version===7?{setVelocity:'type target value'}:{}),
+              ...(ctx.version>=13||runtime&&ctx.version===7?{setAngularVelocity:'type target value'}:{}),
               ...(ctx.version>=7?{destroy:'type target',active:'type target enabled',spawn:runtime?'type nodes parent result':'type prefabId bindings parent active transform result'}:{}),
               ...(runtime&&programContext?{spawnProgram:'type programId bindings parent active transform result'}:{}),
               ...(ctx.version>=6?{wait:'type seconds',startTask:'type name target function arguments scope',cancelTask:'type name target',tweenMove:'type target value seconds easing',tweenRotate:'type target value seconds easing'}:{}),
@@ -849,7 +850,7 @@
               ...((ctx.version>=8||runtime&&ctx.version===7)?{forEach:'type variable itemVariable indexVariable keyVariable actions'}:{})};
             if(typeof a?.type!=='string'||!Object.hasOwn(fields,a.type))throw new Error('지원하지 않는 행동입니다.');
             if(ctx.project&&['emit','portal'].includes(a.type))throw new Error('프로젝트 공용 함수의 '+a.type+'은 호출하는 레벨에서 처리하세요.');
-            if(ctx.project&&['impulse','setVelocity'].includes(a.type))throw new Error('물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.');
+            if(ctx.project&&['impulse','setVelocity','setAngularVelocity'].includes(a.type))throw new Error('물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.');
             const required={portal:'type levelId',call:'type function arguments',startTask:'type name target function arguments',return:'type',spawn:runtime?'type nodes':'type prefabId bindings',spawnProgram:'type programId bindings',destroy:'type',forEach:'type variable itemVariable indexVariable actions',...(ctx.version>=7?{set:'type variable'}:{})}[a.type]||fields[a.type];
             keys(a,a.type==='emit'&&ctx.version>=2?'type name payload':fields[a.type],required);
             if(a.type==='spawn'){if(runtime)spawn(a,ctx);else publicSpawn(a,ctx);}
@@ -885,14 +886,14 @@
               try {if(block(a.actions,depth+1,path+'['+index+'].actions'))throw new Error('array 순회 본문은 함수 경로를 종료할 수 없습니다.');}
               finally {for(const key of keysToBind)iterationVariables.delete(key);}
             }
-            if(['visible','collision','move','rotate','tweenMove','tweenRotate','impulse','setVelocity'].includes(a.type)){
+            if(['visible','collision','move','rotate','tweenMove','tweenRotate','impulse','setVelocity','setAngularVelocity'].includes(a.type)){
               const tween=a.type==='tweenMove'||a.type==='tweenRotate',rotating=a.type==='rotate'||a.type==='tweenRotate';
-              const physical=a.type==='impulse'||a.type==='setVelocity';
+              const physical=a.type==='impulse'||a.type==='setVelocity'||a.type==='setAngularVelocity';
               const collision=a.type==='collision';
               const requirements=tween?['tween']:[];
               const o=ctx.version>=3?actorValue(a.target,ctx,collision,true,requirements):target(a.target);
               if(physical){
-                const label=a.type==='impulse'?'충격량':'선속도 설정';
+                const label=a.type==='impulse'?'충격량':a.type==='setVelocity'?'선속도 설정':'각속도 설정';
                 const inputRequirements=inputCapabilities.get(o);
                 const parameter=a.target?.kind==='parameter'?ctx.parameters.get(a.target.parameter):null;
                 const guaranteed=parameter?parameterCapabilities(parameter):null;
@@ -912,12 +913,14 @@
                 else if(typeof a.enabled!=='boolean')throw new Error('켜기는 불리언이어야 합니다.');
                 if(collision&&o&&!hasCollision(o))throw new Error('충돌 행동에는 충돌체가 필요합니다.');
               }else{
-                const min=physical?-100:rotating?-360:-64,max=physical?100:rotating?360:64;
+                const angular=a.type==='setAngularVelocity';
+                const min=angular?-720:physical?-100:rotating?-360:-64,max=angular?720:physical?100:rotating?360:64;
                 if(ctx.version>=3){
                   if(!Array.isArray(a.value)||a.value.length!==3)throw new Error('XYZ에는 숫자 값 세 개가 필요합니다.');
                   for(const [axis,node] of a.value.entries()){
                     operand(node,{name:'XYZ',type:'number'},ctx);const c=constant(node);
-                    if(c)number(c.value,!rotating&&axis===1&&o&&!o.parentId?0:min,!rotating&&axis===1&&o&&!o.parentId?12:max,'XYZ');
+                    const rootHeight=['move','tweenMove'].includes(a.type)&&axis===1&&o&&!o.parentId;
+                    if(c)number(c.value,rootHeight?0:min,rootHeight?12:max,'XYZ');
                   }
                 }else {vector(a.value,min,max,a.type);if(a.type==='move'&&!o.parentId)number(a.value[1],0,12,'루트 높이');}
               }
@@ -1028,6 +1031,7 @@
     if(input?.version===10&&authoring.projectVersion<13)throw new Error('형상 겹침 행동 10에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version===11&&authoring.projectVersion<13)throw new Error('물리 충격량 행동 11에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version===12&&authoring.projectVersion<13)throw new Error('월드 선속도 설정 행동 12에는 작성 프로젝트 형식 13이 필요합니다.');
+    if(input?.version===13&&authoring.projectVersion<13)throw new Error('월드 각속도 설정 행동 13에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version>=7||authoring.projectVersion>=12){strictJSON(input);strictJSON(projectFunctions);input=JSON.parse(JSON.stringify(input));projectFunctions=JSON.parse(JSON.stringify(projectFunctions));}
     return validateLogic(input,objects,projectFunctions,{kind:'public',authoring});
   }

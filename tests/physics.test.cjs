@@ -57,6 +57,23 @@ test('world linear velocity sets a bounded dynamic velocity, wakes sleepers, and
   world.dispose();
 });
 
+test('world angular velocity converts bounded degrees per second, wakes sleepers, and preserves linear velocity',()=>{
+  const world=new World({gravity:0});
+  const body=world.add(dynamic,at(0,2),half);
+  const fixed=world.add({...dynamic,kind:'static'},at(4,2),half);
+  const kinematic=world.add({...dynamic,kind:'kinematic'},at(8,2),half);
+  body.sleep();body.velocity.set(3,0,-2);
+  world.setAngularVelocity(body,[0,90,-180]);
+  assert.equal(body.sleepState,window.CANNON.Body.AWAKE);
+  assert.deepEqual(body.angularVelocity.toArray(),[0,Math.PI/2,-Math.PI]);
+  assert.deepEqual(body.velocity.toArray(),[3,0,-2]);
+  assert.throws(()=>world.setAngularVelocity(fixed,[1,0,0]),/동적 강체/);
+  assert.throws(()=>world.setAngularVelocity(kinematic,[1,0,0]),/동적 강체/);
+  for(const value of [[721,0,0],[0,NaN,0],[0,0,Infinity]])assert.throws(()=>world.setAngularVelocity(body,value),/-720~720/);
+  assert.deepEqual(body.angularVelocity.toArray(),[0,Math.PI/2,-Math.PI],'rejected values leave angular velocity unchanged');
+  world.dispose();
+});
+
 test('fixed-step simulation stacks boxes onto an elevated static body and the island is finite', () => {
   const world = new World({extent:{rx:10,rz:8}});
   const stand = world.add({...dynamic,kind:'static'},at(0,.5),half);

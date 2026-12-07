@@ -46,7 +46,7 @@ static NSArray *variableChoices(NSArray *variables,BOOL(^matches)(NSDictionary *
 - (instancetype)initWithAction:(NSDictionary *)action context:(NSDictionary *)context levels:(NSArray *)levels {
     if((self=[super initWithTitle:@"행동 속성" size:NSMakeSize(720,650)])) {
         _value=VRBehaviorCopy(action);_context=context;_levels=levels;
-        NSMutableArray *types=[NSMutableArray array];for(NSDictionary *d in context[@"catalog"][@"actions"])if((![d[@"functionOnly"] boolValue] || context[@"function"]) && !([context[@"projectFunction"] boolValue] && [@[@"emit",@"portal",@"impulse",@"setVelocity"] containsObject:d[@"id"]]))[types addObject:d];
+        NSMutableArray *types=[NSMutableArray array];for(NSDictionary *d in context[@"catalog"][@"actions"])if((![d[@"functionOnly"] boolValue] || context[@"function"]) && !([context[@"projectFunction"] boolValue] && [@[@"emit",@"portal",@"impulse",@"setVelocity",@"setAngularVelocity"] containsObject:d[@"id"]]))[types addObject:d];
         _kind=preservedChoices(choices(types),action[@"type"]);_kind.target=self;_kind.action=@selector(kindChanged:);_kind.identifier=@"action-type";
         [self.body addArrangedSubview:_kind];VRFullWidth(_kind,self.body);
         _fields=VRStack(NSUserInterfaceLayoutOrientationVertical,10);NSScrollView *scroll=VRBehaviorScroll(_fields);[scroll.heightAnchor constraintEqualToConstant:470].active=YES;[self.body addArrangedSubview:scroll];VRFullWidth(scroll,self.body);[self rebuild];

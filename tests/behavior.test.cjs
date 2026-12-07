@@ -207,6 +207,25 @@ test('behavior 12 sets world linear velocity on dynamic bodies and rejects old v
   }
 });
 
+test('behavior 13 sets bounded world angular velocity in degrees per second and keeps linear velocity',()=>{
+  const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}})],[variable('observed')],[]);
+  s.version=13;s.physics={gravity:0};
+  const angular={kind:'property',property:'physics.angularVelocity.y',target:{kind:'actor',actor:'ball'}};
+  s.logic={version:13,variables:[variable('observed')],signals:[],functions:[],stateMachines:[],rules:[
+    rule('spin',{type:'start'},[
+      {type:'setVelocity',target:{kind:'actor',actor:'ball'},value:[3,0,0]},
+      {type:'setAngularVelocity',target:{kind:'actor',actor:'ball'},value:[0,90,-180]},
+      {type:'set',variable:'level:observed',value:angular}
+    ],{once:true})
+  ]};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));step(runtime,.1);
+  assert.equal(runtime.snapshot().logic.variables['level:observed'],90,'runtime reports public angular velocity in degrees per second');
+  assert.ok(runtime.snapshot().poses.find(p=>p.id==='ball').p[0]>.1,'angular velocity action preserved linear movement');
+  for(const mutate of [value=>{value.logic.version=12;},value=>{value.objects[1].components.collider.kind='static';},value=>{value.objects[1].components.controller={speed:4,jump:7};},value=>{value.logic.rules[0].actions[1].value=[0,721,0];}]){
+    const invalid=structuredClone(s);mutate(invalid);assert.throws(()=>VibeEngine.validate(invalid,[],{projectVersion:13}));
+  }
+});
+
 test('impulse preserves legacy bodies and accepts collision-guaranteed function parameters',()=>{
   const body={kind:'dynamic',shape:'sphere',mass:1,friction:.5,bounce:0};
   const legacyRock={id:'rock',name:'rock',type:'rock',x:0,y:0,z:0,scale:1,body};

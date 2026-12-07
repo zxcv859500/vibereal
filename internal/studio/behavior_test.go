@@ -589,6 +589,86 @@ func TestBehaviorAIVersionTwelveIncludesSetVelocityAction(t *testing.T) {
 	}
 }
 
+func TestBehaviorSetAngularVelocityRequiresVersionThirteenAndDynamicBody(t *testing.T) {
+	newScene := func(version int, kind string, value string) Scene {
+		s := behaviorScene(t)
+		s.Version = 12
+		s.authoring = &AuthoringContext{ProjectVersion: 13}
+		s.Objects[2].Components.Collider.Kind = kind
+		s.Logic.Version = version
+		s.Logic.Signals = []LogicSignal{}
+		s.Logic.Functions = []LogicFunction{}
+		s.Logic.StateMachines = []LogicStateMachine{}
+		s.Logic.Rules[0].Actions = []LogicAction{{
+			Type: "setAngularVelocity", Target: json.RawMessage(`{"kind":"actor","actor":"door"}`), Value: json.RawMessage(value),
+		}}
+		return s
+	}
+	if err := newScene(13, "dynamic", "[0,90,-180]").validate(); err != nil {
+		t.Fatalf("valid world angular velocity rejected: %v", err)
+	}
+	underVersioned := newScene(13, "dynamic", "[0,90,-180]")
+	underVersioned.Version = 11
+	underVersioned.promoteVersion()
+	if underVersioned.Version != 12 {
+		t.Fatalf("behavior 13 did not promote the public scene format to 12: %d", underVersioned.Version)
+	}
+	if err := newScene(12, "dynamic", "[0,90,-180]").validate(); err == nil {
+		t.Fatal("behavior version twelve accepted setAngularVelocity")
+	}
+	if err := newScene(13, "static", "[0,90,-180]").validate(); err == nil {
+		t.Fatal("static body accepted setAngularVelocity")
+	}
+	if err := newScene(13, "dynamic", "[0,721,0]").validate(); err == nil {
+		t.Fatal("out-of-range angular velocity accepted")
+	}
+	controller := newScene(13, "dynamic", "[0,90,0]")
+	controller.Objects[2].Components.Controller = &ControllerComponent{Speed: 4, Jump: 7}
+	if err := controller.validate(); err == nil {
+		t.Fatal("controller body accepted setAngularVelocity")
+	}
+	requiresCollision := true
+	shared := LogicFunction{
+		ID: "spin", Name: "각속도 설정", Parameters: []LogicParameter{{ID: "target", Name: "대상", Type: "actor", RequiresCollision: &requiresCollision}}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{
+			Type: "setAngularVelocity", Target: json.RawMessage(`{"kind":"parameter","parameter":"target"}`), Value: json.RawMessage(`[0,90,0]`),
+		}},
+	}
+	if _, err := validateProjectFunctionsWith([]LogicFunction{shared}, &AuthoringContext{ProjectVersion: 13}); err == nil {
+		t.Fatal("project function accepted setAngularVelocity")
+	}
+}
+
+func TestBehaviorAIVersionThirteenIncludesSetAngularVelocity(t *testing.T) {
+	format, instructions, _ := editFormatForProject("openai", "동적 상자의 각속도를 설정해 줘", 13)
+	defs := format["$defs"].(schema)
+	actions := defs["action13"].(schema)["anyOf"].([]schema)
+	var angular, recursive bool
+	for _, action := range actions {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		values, _ := props["type"].(schema)["enum"].([]any)
+		if len(values) != 1 {
+			continue
+		}
+		if values[0] == "setAngularVelocity" {
+			value := props["value"].(schema)
+			axis := value["items"].(schema)["anyOf"].([]schema)[0]
+			angular = props["target"] != nil && value != nil && axis["minimum"] == -720 && axis["maximum"] == 720
+		}
+		if values[0] == "forEach" {
+			recursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action13"
+		}
+	}
+	if !angular || !recursive {
+		t.Fatalf("action13 schema setAngularVelocity=%v recursive forEach=%v", angular, recursive)
+	}
+	if functionActionRef(13) != "#/$defs/action13" || !strings.Contains(instructions, "행동 형식 13의 setAngularVelocity") {
+		t.Fatal("behavior 13 function schema or instructions omit setAngularVelocity")
+	}
+}
+
 func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
 	var checkStrict func(any)
