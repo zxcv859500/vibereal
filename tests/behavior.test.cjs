@@ -138,6 +138,43 @@ test('controller can traverse and jump from a supported 60-degree slope',()=>{
   assert.ok(jumped.rise>noJump.rise+.5,'jump adds vertical takeoff beyond released-input slope motion: '+noJump.rise+' vs '+jumped.rise);
 });
 
+test('controller climbs and jumps from a vertically moving 15-degree kinematic slope',()=>{
+  function climb(moving){
+    const angle=15*Math.PI/180,rampY=4*Math.sin(angle)-.1*Math.cos(angle);
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:-5});
+    const ramp=entity('ramp',{render:{shape:'box'},collider:{...collider,kind:moving?'kinematic':'static',size:[8,.2,16],offset:[0,0,0]}},{y:rampY,rotation:[0,0,15]});
+    const rules=moving?[rule('rise',{type:'start'},[{type:'tweenMove',target:'ramp',value:[0,rampY+.3,0],seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,ramp],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const originalDrive=VibePhysics.World.prototype.drive,originalSupport=VibePhysics.World.prototype.supportVelocity;
+    let captureTakeoff=false,zeroTakeoff=false,takeoffSupport,clearedAtTakeoff=false,runtime;
+    VibePhysics.World.prototype.supportVelocity=function(body){
+      const value=originalSupport.call(this,body);
+      if(captureTakeoff){captureTakeoff=false;takeoffSupport=value;}
+      return value;
+    };
+    VibePhysics.World.prototype.drive=function(body,vx,vz,dt){
+      if(zeroTakeoff){zeroTakeoff=false;body.velocity.set(0,0,0);clearedAtTakeoff=true;}
+      return originalDrive.call(this,body,vx,vz,dt);
+    };
+    try{
+      runtime=sim(project);runtime.input({keys:['KeyD'],jump:0});step(runtime,1);
+      const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      runtime.input({keys:['KeyD'],jump:1});captureTakeoff=true;zeroTakeoff=true;step(runtime,.1);
+      const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      return {before,support:takeoffSupport,rise:after[1]-before[1],clearedAtTakeoff};
+    }finally{
+      runtime?.dispose();VibePhysics.World.prototype.drive=originalDrive;VibePhysics.World.prototype.supportVelocity=originalSupport;
+    }
+  }
+  const stationary=climb(false),moving=climb(true);
+  assert.ok(stationary.before[0]>-2.5&&moving.before[0]>-2.5,'controller moved uphill on both ramps: '+stationary.before+' vs '+moving.before);
+  assert.ok(stationary.clearedAtTakeoff&&moving.clearedAtTakeoff,'both takeoffs start with no accumulated linear velocity');
+  assert.ok(Math.abs(stationary.support.y)<1e-9,'static slope has no vertical support velocity: '+stationary.support);
+  assert.ok(moving.support.y>.25,'kinematic slope reports upward contact velocity: '+moving.support);
+  assert.ok(stationary.rise>.5&&moving.rise>.5,'both jumps left the slope: '+stationary.rise+' vs '+moving.rise);
+  assert.ok(moving.rise>stationary.rise+.02,'jump inherits the kinematic slope velocity from rest: '+stationary.rise+' vs '+moving.rise);
+});
+
 test('controller inherits vertical velocity from a moving kinematic platform when jumping',()=>{
   function jumpRise(moving){
     const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:.4});
