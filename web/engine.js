@@ -57,9 +57,16 @@
     let target=new T.Vector3(0,0,0), yaw=0.56, pitch=0.53, zoom=1;
     let mode='edit', actor=null, score=0, remaining=null;
     let runtime=null, generation=0, jumps=0;
+    let previousRenderPoses=null,currentRenderPoses=null,previousRenderAt=0,currentRenderAt=0;
     let savedView=null, message='', lastTime=0, frame=0, disposed=false;
     let width=1, height=1, drag=null, shapeDrag=null;
     const held=new Set();
+    const previousMatrix=new T.Matrix4(),currentMatrix=new T.Matrix4();
+    const previousRotationMatrix=new T.Matrix4(),currentRotationMatrix=new T.Matrix4(),interpolatedRotationMatrix=new T.Matrix4();
+    const interpolatedBasis=new Float64Array(9);
+    const previousPosition=new T.Vector3(),currentPosition=new T.Vector3();
+    const previousQuaternion=new T.Quaternion(),currentQuaternion=new T.Quaternion();
+    const previousScale=new T.Vector3(),currentScale=new T.Vector3();
     const portalMaterial=new T.MeshBasicMaterial({color:0x9af7dd,transparent:true,opacity:0.42,depthWrite:false,side:T.DoubleSide});
     const modePreset=()=>VibeComponents.modePresetFor(scene.rules);
     const gameMode=()=>modePreset().mode;
@@ -126,6 +133,11 @@
       mesh.matrix.fromArray(m);
       mesh.matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
       mesh.matrixWorldNeedsUpdate=true;
+    }
+    function sameMatrix(a,b){
+      if(!a||!b||a.length!==16||b.length!==16)return false;
+      for(let index=0;index<16;index++)if(a[index]!==b[index])return false;
+      return true;
     }
     function authoredMatrices() {
       const matrices=H.world(scene.objects);
@@ -403,6 +415,7 @@
       generation++;
       runtime?.close();
       runtime=null;
+      previousRenderPoses=currentRenderPoses=null;previousRenderAt=currentRenderAt=0;
       held.clear();
       jumps=0;
       interactions=0;interactHeld=false;
@@ -429,15 +442,11 @@
     }
 
     function applyFrame(snapshot) {
-      for (const {id,p,q,matrix} of snapshot.poses) {
-        const mesh=records.get(id)?.mesh;
-        if (!mesh) continue;
-        if(matrix) setMatrix(mesh,matrix);
-        else {
-          mesh.position.fromArray(p);mesh.quaternion.fromArray(q);
-          mesh.matrix.compose(mesh.position,mesh.quaternion,mesh.scale);mesh.matrixWorldNeedsUpdate=true;
-        }
-      }
+      const receivedAt=performance.now(),firstFrame=!currentRenderPoses,nextPoses=new Map(snapshot.poses.map(pose=>[pose.id,pose]));
+      if(currentRenderPoses){previousRenderPoses=currentRenderPoses;previousRenderAt=currentRenderAt;}
+      else{previousRenderPoses=nextPoses;previousRenderAt=receivedAt;}
+      currentRenderPoses=nextPoses;currentRenderAt=receivedAt;
+      if(firstFrame)applyInterpolatedFrame(receivedAt);
       // Collection only grows during one run. Every packet contains its full
       // set, so dropped intermediate frames cannot make a crystal reappear.
       const hidden=new Set(snapshot.hidden);
@@ -451,6 +460,68 @@
       mode=status.mode; score=status.collected; remaining=status.remaining;
       updateLogicalEntityMarkers();
       tell(status.message);
+    }
+
+    function applyInterpolatedPose(mesh,previous,current,alpha) {
+      if(previous?.matrix?.length===16&&current?.matrix?.length===16&&sameMatrix(previous.matrix,current.matrix)){
+        if(!sameMatrix(current.matrix,mesh.matrix.elements))setMatrix(mesh,current.matrix);
+        return;
+      }
+      if(alpha<=0&&previous?.matrix){setMatrix(mesh,previous.matrix);return;}
+      if(alpha>=1&&current?.matrix){setMatrix(mesh,current.matrix);return;}
+      if(previous?.matrix?.length===16&&current?.matrix?.length===16){
+        previousMatrix.fromArray(previous.matrix).decompose(previousPosition,previousQuaternion,previousScale);
+        currentMatrix.fromArray(current.matrix).decompose(currentPosition,currentQuaternion,currentScale);
+        previousQuaternion.normalize();currentQuaternion.normalize();
+        previousRotationMatrix.makeRotationFromQuaternion(previousQuaternion);
+        currentRotationMatrix.makeRotationFromQuaternion(currentQuaternion);
+        const previousElements=previousMatrix.elements,currentElements=currentMatrix.elements;
+        const previousRotation=previousRotationMatrix.elements,currentRotation=currentRotationMatrix.elements;
+        for(let column=0;column<3;column++)for(let row=0;row<3;row++){
+          let previousValue=0,currentValue=0;
+          for(let axis=0;axis<3;axis++){
+            previousValue+=previousRotation[row*4+axis]*previousElements[column*4+axis];
+            currentValue+=currentRotation[row*4+axis]*currentElements[column*4+axis];
+          }
+          interpolatedBasis[column*3+row]=previousValue+(currentValue-previousValue)*alpha;
+        }
+        mesh.position.lerpVectors(previousPosition,currentPosition,alpha);
+        mesh.quaternion.copy(previousQuaternion).slerp(currentQuaternion,alpha);
+        mesh.scale.lerpVectors(previousScale,currentScale,alpha);
+        interpolatedRotationMatrix.makeRotationFromQuaternion(mesh.quaternion);
+        const rotation=interpolatedRotationMatrix.elements,elements=mesh.matrix.elements;
+        for(let column=0;column<3;column++)for(let row=0;row<3;row++){
+          let value=0;
+          for(let axis=0;axis<3;axis++)value+=rotation[axis*4+row]*interpolatedBasis[column*3+axis];
+          elements[column*4+row]=value;
+        }
+        elements[3]=elements[7]=elements[11]=0;
+        elements[12]=mesh.position.x;elements[13]=mesh.position.y;elements[14]=mesh.position.z;elements[15]=1;
+        mesh.matrixAutoUpdate=false;mesh.matrixWorldNeedsUpdate=true;
+        return;
+      }else{
+        previousPosition.fromArray(previous?.p||current.p);
+        previousQuaternion.fromArray(previous?.q||current.q);
+        previousScale.copy(mesh.scale);
+        currentPosition.fromArray(current.p);
+        currentQuaternion.fromArray(current.q);
+        currentScale.copy(mesh.scale);
+      }
+      mesh.position.lerpVectors(previousPosition,currentPosition,alpha);
+      mesh.quaternion.copy(previousQuaternion).slerp(currentQuaternion,alpha);
+      mesh.scale.lerpVectors(previousScale,currentScale,alpha);
+      mesh.matrix.compose(mesh.position,mesh.quaternion,mesh.scale);
+      mesh.matrixWorldNeedsUpdate=true;
+    }
+
+    function applyInterpolatedFrame(time) {
+      if(mode==='edit'||!currentRenderPoses)return;
+      const interval=currentRenderAt-previousRenderAt;
+      const alpha=interval>0?clamp((time-currentRenderAt)/interval,0,1):1;
+      for(const [id,current] of currentRenderPoses){
+        const mesh=records.get(id)?.mesh;
+        if(mesh)applyInterpolatedPose(mesh,previousRenderPoses?.get(id)||current,current,alpha);
+      }
     }
 
     function play(entry, heldKeys = []) {
@@ -626,6 +697,7 @@
           mesh.matrix.compose(mesh.position,mesh.quaternion,mesh.scale);mesh.matrixWorldNeedsUpdate=true;
         }
       }
+      applyInterpolatedFrame(time);
       updateCamera(dt);
       if(renderer) renderer.render(world,camera);
       else drawMap();

@@ -138,6 +138,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
   function tick(count = 1) {
     for (let i=0; i<count; i++) { time += 1000/60; simTick?.(); callback(time); }
   }
+  function renderAt(timestamp){time=timestamp;callback(timestamp);}
   function start(scene) {
     game.setScene(scene); game.play(); time = performance.now(); tick();
   }
@@ -157,8 +158,63 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     for (const control of ['KeyD','KeyA','KeyS','KeyW']) key(control, false);
     assert.ok(steps<1500, 'reachable waypoint '+[x,z]);
   }
-  return {game, start, mesh, tick, key, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
+  return {game, start, mesh, tick, renderAt, key, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
 }
+
+test('play viewport interpolates runtime positions and rotations at 30, 60, and 120 Hz',()=>{
+  const originalNow=performance.now;
+  let now=1000;
+  performance.now=()=>now;
+  try{
+    for(const renderHz of [30,60,120]){
+      let emit,base;
+      const scene=engine.starter('physics');
+      const parent=scene.objects.find(o=>o.type==='rock'),child=scene.objects.find(o=>o.type==='lamp');
+      parent.rotation=[10,35,0];parent.scale3=[2,.7,1.4];
+      child.parentId=parent.id;child.x=1;child.y=2;child.rotation=[0,0,45];child.scale3=[1,2,.5];
+      const expectedShear=VibeTransforms.world(scene.objects).get(child.id);
+      const connect=({scene:playScene,colliders},onFrame)=>{
+        const runtime=VibeSimulation.create(playScene,colliders);base=runtime.snapshot();runtime.dispose();
+        emit=onFrame;onFrame(base);
+        return {input(){},close(){}};
+      };
+      const h=gameHarness(false,connect);
+      try{
+        h.start(scene);
+        const actorID=scene.objects.find(o=>VibeComponents.objectHasRole(o,'controller')).id;
+        const actor=h.mesh(actorID),initial=base.poses.find(pose=>pose.id===actorID);
+        const baseMatrix=new three.Matrix4().fromArray(initial.matrix),basePosition=new three.Vector3(),baseQuaternion=new three.Quaternion(),baseScale=new three.Vector3();
+        baseMatrix.decompose(basePosition,baseQuaternion,baseScale);
+        const sample=(index)=>{
+          const frame=structuredClone(base),pose=frame.poses.find(entry=>entry.id===actorID);
+          const position=basePosition.clone().add(new three.Vector3(index,0,0));
+          const quaternion=baseQuaternion.clone().multiply(new three.Quaternion().setFromAxisAngle(new three.Vector3(0,1,0),index*Math.PI/2));
+          pose.p=position.toArray();pose.q=quaternion.toArray();
+          pose.matrix=new three.Matrix4().compose(position,quaternion,baseScale).toArray();
+          return frame;
+        };
+        const interval=1000/30,first=now+interval,steps=renderHz/30;
+        for(let sampleIndex=1;sampleIndex<=4;sampleIndex++){
+          const receivedAt=first+(sampleIndex-1)*interval;
+          now=receivedAt;emit(sample(sampleIndex));
+          for(let substep=0;substep<steps;substep++){
+            const timestamp=receivedAt+interval*substep/steps;now=timestamp;h.renderAt(timestamp);
+            const expected=sampleIndex-1+substep/steps;
+            assert.ok(Math.abs(actor.position.x-(basePosition.x+expected))<1e-6,
+              renderHz+'Hz position at sample '+sampleIndex+'/'+substep+': '+actor.position.x+' vs '+(basePosition.x+expected));
+            const forward=new three.Vector3(0,0,1).applyQuaternion(actor.quaternion);
+            const expectedQuaternion=baseQuaternion.clone().multiply(new three.Quaternion().setFromAxisAngle(new three.Vector3(0,1,0),expected*Math.PI/2));
+            const expectedForward=new three.Vector3(0,0,1).applyQuaternion(expectedQuaternion);
+            assert.ok(forward.distanceTo(expectedForward)<1e-6,
+              renderHz+'Hz rotation at sample '+sampleIndex+'/'+substep);
+            expectedShear.forEach((value,index)=>assert.ok(Math.abs(h.mesh(child.id).matrix.elements[index]-value)<1e-8,
+              renderHz+'Hz affine matrix entry '+index+' at '+sampleIndex+'/'+substep+': '+h.mesh(child.id).matrix.elements[index]+' vs '+value));
+          }
+        }
+      }finally{h.game.dispose();}
+    }
+  }finally{performance.now=originalNow;}
+});
 
 test('logical entities have selectable viewport markers and can be focused',()=>{
   const scene=engine.starter('physics'),baseline=gameHarness();

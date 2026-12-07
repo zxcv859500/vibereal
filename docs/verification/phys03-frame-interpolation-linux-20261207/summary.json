@@ -1,0 +1,57 @@
+{
+  "task": "PHYS-03 player render-frame interpolation",
+  "verification_date": "2026-12-07",
+  "base_commit": "422e7a41c114d9c19e00e07059307ec36363120f",
+  "environment": {
+    "platform": "Linux x86_64",
+    "kernel": "6.18.64",
+    "node": "v24.22.3",
+    "quota_free": true
+  },
+  "implementation": {
+    "render_path": "VibeEngine play viewport between runtime snapshot receipt and requestAnimationFrame",
+    "snapshot_buffer": "previous/current pose maps with local performance timestamps; first frame applies immediately; interpolation resets on runtime close",
+    "interpolation": "position and scale linear interpolation; quaternion slerp for orientation; alpha clamped over the prior/current snapshot receipt interval",
+    "affine_shear": "decompose endpoint rotation, interpolate residual affine basis, then apply interpolated rotation so shear survives intermediate frames",
+    "endpoint_matrices": "exact prior/current matrices applied at alpha endpoints"
+  },
+  "scenarios": [
+    {
+      "case": "deterministic runtime snapshots delivered at 30 fps to the actual VibeEngine play viewport",
+      "display_cadences_hz": [30, 60, 120],
+      "assertions": "per-render-frame expected actor position and quaternion orientation; a parented sheared static object retains its full matrix during intermediate frames"
+    },
+    {
+      "case": "runtime stop/restart and first snapshot handling",
+      "assertions": "first pose applies immediately, late frames from a stopped runtime are ignored, and stop restores authored transforms"
+    }
+  ],
+  "checks": [
+    {
+      "command": "node --check web/engine.js",
+      "result": "pass"
+    },
+    {
+      "command": "node --test tests/engine.test.cjs tests/physics.test.cjs tests/behavior.test.cjs",
+      "result": "75 passed, 0 failed, 0 skipped; Node duration 1732.27ms"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "log": "run.log",
+  "github_actions": "not run; local results are not GitHub status checks",
+  "not_verified": [
+    "full project regression",
+    "real macOS/Windows GUI or GPU rendering and native display cadence",
+    "physical device acceptance"
+  ],
+  "sha256": {
+    "web/engine.js": "ed6b7410f699f66c1f5e6d8cb88bc27d3ef3426f1d7c671408c02125c4c49042",
+    "tests/engine.test.cjs": "1452a6ff560a145ac66a166f768b826bb82245a86e9e2ee7edef6221c9f9cac6",
+    "docs/REMAINING-WORK.ko.md": "b0ebdfff3a3b69397a1c0507be7de65e0ae7d14796347174fa492d051eabc416",
+    "docs/ROADMAP.ko.md": "35364470af1e6e586d61688b62543b28370e76dc7aa5a3b6e7fbc8a106722742",
+    "docs/verification/phys03-frame-interpolation-linux-20261207/run.log": "8a88f7c017b71ff35be5f913f984954600ee55e1a8b96368fc02909a7d79185a"
+  }
+}
