@@ -110,6 +110,21 @@ test('controller contact source includes ground and emits end when jumping away'
   assert.ok(runtime.snapshot().logic.variables['level:begin']>=1);assert.ok(runtime.snapshot().logic.variables['level:end']>=1);
 });
 
+test('controller climbs stairs up to 0.30 m with a supported landing and stops above its limit',()=>{
+  const stair=(id,index,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x:.75+index*.5});
+  const steps=[.3,.45,.6,.75].map((height,index)=>stair('step'+index,index,height));
+  steps.push(entity('landing',{render:{shape:'box'},collider:{...collider,size:[2,.2,4],offset:[0,.1,0]}},{x:3,y:.55}));
+  const climb=sim(scene([controller(),...steps]));climb.input({keys:['KeyD'],jump:0});step(climb,1.2);
+  const climbed=climb.snapshot().poses.find(pose=>pose.id==='hero').p;
+  assert.ok(climbed[0]>2.7,'controller crossed the stairs: '+climbed);
+  assert.ok(climbed[1]>.65,'controller reached the supported top landing: '+climbed);
+
+  const wall=entity('wall',{render:{shape:'box'},collider:{...collider,size:[.5,.304,4],offset:[0,.152,0]}},{x:.75});
+  const blocked=sim(scene([controller(),wall]));blocked.input({keys:['KeyD'],jump:0});step(blocked,.9);
+  const stopped=blocked.snapshot().poses.find(pose=>pose.id==='hero').p;
+  assert.ok(stopped[0]<.3,'controller did not auto-step over a wall taller than 0.3 m: '+stopped);
+});
+
 test('natural-language key and door recipe is playable with movement and E and leaves authored data unchanged',()=>{
   const initial={version:1,name:'기본',theme:'grove',goal:0,speed:4,objects:[{id:'hero',type:'player',name:'주인공',x:0,y:0,z:0,scale:1},{id:'exit',type:'gate',name:'출구',x:10,y:0,z:5,scale:1}]};
   const s=VibeCommands.plan('열쇠와 문을 만들어 줘',initial).scene,before=JSON.stringify(s);

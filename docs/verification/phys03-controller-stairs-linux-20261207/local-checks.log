@@ -1,0 +1,63 @@
+$ node --test tests/behavior.test.cjs tests/physics.test.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ v5 components and typed logic round-trip without a compulsory gate (19.622091ms)
+✔ compound collider parts validate as bounded collider-local primitive shapes (2.96526ms)
+✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (4.675164ms)
+✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (61.053432ms)
+✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (15.226927ms)
+✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (5.738302ms)
+✔ component render meshes are unit-local and logical entities emit no native geometry (93.095917ms)
+✔ component collider contact events follow the real physics contacts (13.595839ms)
+✔ controller contact source includes ground and emits end when jumping away (7.088328ms)
+✔ controller climbs stairs up to 0.30 m with a supported landing and stops above its limit (55.990198ms)
+✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (23.216271ms)
+✔ natural-language variables, rules and component edits validate atomically (12.403218ms)
+✔ portal actions capture typed state and win/lose actions terminate custom gameplay (1.669233ms)
+✔ explicit small component boxes keep their requested physical size (0.634818ms)
+✔ rotating a falling dynamic component preserves its current position and velocity (8.52839ms)
+✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (10.558612ms)
+✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (3.483414ms)
+✔ behavior 11 applies one bounded world impulse to an active dynamic rigid body (5.110915ms)
+✔ behavior 12 sets world linear velocity on dynamic bodies and rejects old versions or controllers (3.955199ms)
+✔ behavior 13 sets bounded world angular velocity in degrees per second and keeps linear velocity (3.643773ms)
+✔ behavior 14 update events reapply bounded force before each fixed physics step (13.580497ms)
+✔ behavior 14 update transitions in state machines run before physics integration (9.208125ms)
+✔ impulse preserves legacy bodies and accepts collision-guaranteed function parameters (1.12459ms)
+✔ controller stair probing commits only vertical rise before fixed-step horizontal movement (18.494968ms)
+✔ world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values (2.372334ms)
+✔ world impulse wakes a sleeping dynamic rigid body so the impulse takes effect (2.803898ms)
+✔ world force is central, bounded, wakes sleepers, and acts for one fixed step (3.5545ms)
+✔ world linear velocity sets a bounded dynamic velocity, wakes sleepers, and preserves angular velocity (3.101273ms)
+✔ world angular velocity converts bounded degrees per second, wakes sleepers, and preserves linear velocity (1.514443ms)
+✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (40.164648ms)
+✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (13.062503ms)
+✔ friction slows a sliding box and restitution changes rebound height (25.773871ms)
+✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (45.142564ms)
+✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (2.188119ms)
+✔ kinematic collider checkpoint restores into a fresh physics world (15.513243ms)
+✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (15.415959ms)
+✔ static mesh checkpoint cooks the same source model in a fresh physics world (31.746944ms)
+✔ static mesh overlaps use triangle intersections across coplanar and transformed meshes (4.320694ms)
+✔ static mesh overlaps skip accepted degenerate faces before BVH candidate work (29.66931ms)
+✔ static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work (97.075542ms)
+✔ static mesh overlaps prune separated unique faces whose AABBs all overlap (312.446905ms)
+✔ static mesh overlaps retain near-parallel surfaces that share a contact line (3.524225ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 757.674378
+
+$ node --check web/physics.js
+$ node --check web/runtime/simulation.js
+$ node -e 'JSON.parse(require("fs").readFileSync("docs/verification/phys03-controller-stairs-linux-20261207/summary.json", "utf8"))'
+summary.json parse: passed
+$ git diff --check
+git diff --check: passed (exit 0)
+$ node -e 'JSON.parse(require("fs").readFileSync("docs/verification/phys03-controller-stairs-linux-20261207/summary.json", "utf8"))'
+summary.json parse: passed
+$ git diff --check
+git diff --check: passed (exit 0)

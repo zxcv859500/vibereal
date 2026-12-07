@@ -4,6 +4,11 @@
 
   const STEP = 1 / 120;
   const MAX_FRAME_TIME = 0.15;
+  const CONTROLLER_STEP_HEIGHT = 0.3;
+  const CONTROLLER_STEP_RESOLUTION = 0.02;
+  const CONTROLLER_STEP_SUPPORT_TOLERANCE = 0.04;
+  const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
+  const CONTROLLER_STEP_HEIGHT_EPSILON = 1e-5;
   const MAX_BODIES = 256, MAX_OWNED = 512, MAX_COLLIDER_SHAPES = 8;
   const worlds = new WeakMap();
   const patchedNarrowphases = new WeakSet();
@@ -914,6 +919,61 @@
       s.revision++;
     }
 
+    tryStepUp(body, displacement, heading) {
+      const s=state(this),record=owned(this,body,false);
+      if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body)||record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC||!body.fixedRotation)fail('계단 이동 대상은 연결된 고정 회전 동적 강체여야 합니다.');
+      if(!Array.isArray(displacement)||displacement.length!==2||!displacement.every(Number.isFinite))fail('계단 이동에는 유한한 수평 이동량이 필요합니다.');
+      if(!Array.isArray(heading)||heading.length!==2||!heading.every(Number.isFinite))fail('계단 이동에는 유한한 입력 방향이 필요합니다.');
+      if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
+      const length=Math.hypot(...displacement),headingLength=Math.hypot(...heading);if(length<1e-9||headingLength<1e-9)return false;
+      const direction=[heading[0]/headingLength,heading[1]/headingLength];
+      const blocking=this.raw.contacts.some(contact=>{
+        if(contact.bi!==body&&contact.bj!==body)return false;
+        const other=contact.bi===body?contact.bj:contact.bi;
+        if(other.type===this.C.Body.DYNAMIC)return false;
+        const normal=contact.bi===body?contact.ni:contact.ni.negate(new this.C.Vec3());
+        return Math.abs(normal.y)<0.5&&normal.x*direction[0]+normal.z*direction[1]>0.2;
+      });
+      if(!blocking)return false;
+
+      const original=body.position.clone(),dirty=body.aabbNeedsUpdate;
+      const halfHeight=original.y-body.aabb.lowerBound.y;
+      const halfWidth=body.aabb.upperBound.x-original.x,halfDepth=body.aabb.upperBound.z-original.z;
+      const forwardRadius=Math.abs(direction[0])*halfWidth+Math.abs(direction[1])*halfDepth;
+      const attempts=Math.ceil((CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE)/CONTROLLER_STEP_RESOLUTION);
+      let accepted=false;
+      try{
+        for(let index=1;index<=attempts;index++){
+          const lift=index*CONTROLLER_STEP_RESOLUTION;
+          body.position.set(original.x+displacement[0],original.y+lift,original.z+displacement[1]);
+          let blocked=false;
+          for(const other of s.owned){
+            if(other===body||other.world!==this.raw||!this.raw.bodies.includes(other))continue;
+            if((body.collisionFilterGroup&other.collisionFilterMask)===0||(other.collisionFilterGroup&body.collisionFilterMask)===0)continue;
+            if(body.position.distanceTo(other.position)>body.boundingRadius+other.boundingRadius)continue;
+            if(this.overlaps(body,other)){blocked=true;break;}
+          }
+          if(blocked)continue;
+          const candidate=body.position.clone();
+          body.position.x+=direction[0]*forwardRadius;body.position.z+=direction[1]*forwardRadius;
+          let hit;
+          try{hit=this.raycast(body,[0,-1,0],Math.min(64,halfHeight+CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_SUPPORT_TOLERANCE));}
+          finally{body.position.copy(candidate);}
+          if(!hit||hit.body.type===this.C.Body.DYNAMIC||hit.normal[1]<0.5)continue;
+          const originalFoot=original.y-halfHeight,stepRise=hit.point[1]-originalFoot;
+          if(stepRise>CONTROLLER_STEP_HEIGHT+CONTROLLER_STEP_HEIGHT_EPSILON)continue;
+          const supportGap=body.position.y-halfHeight-hit.point[1];
+          if(supportGap< -CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE||supportGap>CONTROLLER_STEP_SUPPORT_TOLERANCE)continue;
+          body.position.set(original.x,original.y+lift,original.z);
+          body.aabbNeedsUpdate=true;s.revision++;accepted=true;
+          return true;
+        }
+      }finally{
+        if(!accepted){body.position.copy(original);body.aabbNeedsUpdate=dirty;}
+      }
+      return false;
+    }
+
     driveKinematic(body, position, quaternion) {
       const s=state(this),record=owned(this,body,false);
       if(record.metadata.spec.kind!=='kinematic'||body.type!==this.C.Body.KINEMATIC||body.world!==this.raw||!this.raw.bodies.includes(body))fail('등록된 키네마틱 본체만 이동할 수 있습니다.');
@@ -970,5 +1030,5 @@
     }
   }
 
-  window.VibePhysics = {World, prepareCheckpoint, fixedStep:STEP, limits:Object.freeze({activeBodies:MAX_BODIES,ownedBodies:MAX_OWNED})};
+  window.VibePhysics = {World, prepareCheckpoint, fixedStep:STEP, limits:Object.freeze({activeBodies:MAX_BODIES,ownedBodies:MAX_OWNED,controllerStepHeight:CONTROLLER_STEP_HEIGHT})};
 })();
