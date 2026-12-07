@@ -345,7 +345,7 @@ test('renderless collider handles preview drags, commit once, and cancel without
   const scene=engine.starter('physics'),object={id:'editable-sensor',type:'entity',name:'편집 센서',x:0,y:1,z:0,scale:1,
     components:{collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[2,2,2],offset:[0,0,0],parts:[
       {shape:'capsule',size:[1,3,1],offset:[3,0,0],rotation:[0,0,0]}
-    ]},trigger:{shape:'sphere',size:[1.4,1.4,1.4],offset:[0,4,0]}}};
+    ]},trigger:{shape:'sphere',size:[1.4,1.8,1.4],offset:[0,4,0]}}};
   scene.objects.push(object);
   try{
     h.game.setScene(scene);h.game.select(object.id);h.tick();
@@ -395,6 +395,7 @@ test('renderless collider handles preview drags, commit once, and cancel without
     h.pointer('pointermove',{clientX:point[0]+sphereDx/sphereLength*24,clientY:point[1]+sphereDy/sphereLength*24});
     h.pointer('pointerup',{clientX:point[0]+sphereDx/sphereLength*24,clientY:point[1]+sphereDy/sphereLength*24});
     assert.equal(edits.length,5);assert.equal(edits[4].role,'trigger');assert.ok(edits[4].value.every(value=>value>1.4));
+    assert.ok(Math.abs((edits[4].value[0]-1.4)-(edits[4].value[1]-1.8))<1e-6,'sphere dimensions move together from their authored values');
 
     const cancelHandle=targets().find(target=>target.userData.editHandle.kind==='offset'&&target.userData.editHandle.role==='collider');
     h.world().updateMatrixWorld(true);point=h.screen(cancelHandle.getWorldPosition(new three.Vector3()).toArray());
@@ -402,6 +403,32 @@ test('renderless collider handles preview drags, commit once, and cancel without
     h.pointer('pointermove',{clientX:point[0]+24,clientY:point[1]});
     h.pointer('pointercancel');
     assert.equal(edits.length,5,'cancel restores the authored shape and records no edit');
+  }finally{h.game.dispose();}
+});
+
+test('coincident collider and trigger handles stay independently targetable',()=>{
+  const edits=[],h=gameHarness(false,undefined,edit=>edits.push(edit)),scene=engine.starter('physics');
+  const object={id:'coincident-regions',type:'entity',name:'겹친 영역',x:0,y:1,z:0,scale:1,components:{
+    collider:{kind:'static',shape:'box',mass:1,friction:.5,bounce:0,size:[1,1,1],offset:[0,0,0]},
+    trigger:{shape:'box',size:[1,1,1],offset:[0,0,0]}
+  }};
+  scene.objects.push(object);
+  try{
+    h.game.setScene(scene);h.game.select(object.id);h.tick();h.world().updateMatrixWorld(true);
+    const targets=h.world().children.find(node=>node.name==='vibe-collider-edit-handles').userData.targets;
+    for(const kind of ['offset','size']){
+      const collider=targets.find(target=>target.userData.editHandle.kind===kind&&target.userData.editHandle.role==='collider'&&target.userData.editHandle.axis!==1);
+      const trigger=targets.find(target=>target.userData.editHandle.kind===kind&&target.userData.editHandle.role==='trigger'&&target.userData.editHandle.axis!==1);
+      const a=h.screen(collider.getWorldPosition(new three.Vector3()).toArray()),b=h.screen(trigger.getWorldPosition(new three.Vector3()).toArray());
+      assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>16,kind+' handles have separate hit targets');
+    }
+    const trigger=targets.find(target=>target.userData.editHandle.kind==='size'&&target.userData.editHandle.role==='trigger'&&target.userData.editHandle.axis===0);
+    const edit=trigger.userData.editHandle,origin=h.screen(edit.center),end=h.screen(edit.center.map((value,index)=>value+edit.basis[index]));
+    const dx=end[0]-origin[0],dy=end[1]-origin[1],length=Math.hypot(dx,dy),start=h.screen(trigger.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:start[0],clientY:start[1]});
+    h.pointer('pointermove',{clientX:start[0]+dx/length*20,clientY:start[1]+dy/length*20});
+    h.pointer('pointerup',{clientX:start[0]+dx/length*20,clientY:start[1]+dy/length*20});
+    assert.equal(edits.length,1);assert.equal(edits[0].role,'trigger');assert.equal(edits[0].field,'size');
   }finally{h.game.dispose();}
 });
 

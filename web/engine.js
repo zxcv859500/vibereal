@@ -263,6 +263,7 @@
       if(handles){handles.name='vibe-collider-edit-handles';handles.userData.materials=[];handles.userData.targets=[];}
       const models=new Map((scene.assets||[]).map(asset=>[asset.id,asset.model]));
       const model=object.model||models.get(object.assetId);
+      const shapeSlots=(collider?1+(collider.parts?.length||0):0)+(trigger?1:0);
       const axisColors=[0xff5d65,0x65d68a,0x6a9bff];
       const handleScale=(camera.right-camera.left)/width;
       const hitRadius=handleScale*8, handleGap=handleScale*15;
@@ -290,6 +291,7 @@
       };
       gizmo.userData.materials.push(...Object.values(materials).flatMap(pair=>[pair.fill,pair.line]));
       function addShape(role,shape,authoredSize,offset,rotation=[0,0,0],source=null,partIndex=null,authoredHandleOffset=offset){
+        const shapeOrdinal=gizmo.userData.shapeCount;
         const size=editValue(role,partIndex,'size',authoredSize);
         let geometry,matrix,radiusMatrix;
         const rotate=H.rotation(H.quaternion(...rotation.map(value=>value*Math.PI/180)));
@@ -317,16 +319,17 @@
         group.add(surface,edges);gizmo.add(group);
         if(!handles)return;
         const center=H.point(base,targetOffset),centerColor=role==='collider'?0x9feaff:0xffd5a5;
+        const markerOffset=cameraRight.clone().multiplyScalar((shapeOrdinal-(shapeSlots-1)/2)*handleGap*1.45);
+        const centerMarker=center.map((value,index)=>value+markerOffset.toArray()[index]);
         const edit={role,partIndex,kind:'offset',shape,base,center,startValue:handleOffset.slice()};
-        addHandle(center,centerColor,edit);
-        const centerTip=center.map((value,index)=>value+cameraRight.toArray()[index]*handleGap);
-        addAxisLine(center,centerTip,centerColor);
+        addHandle(centerMarker,centerColor,edit);
+        addAxisLine(center,centerMarker,centerColor);
         const axes=shape==='sphere'?[0]:shape==='capsule'?[0,1]:[0,1,2];
         for(const axis of axes){
           const index=shape==='sphere'?0:axis,unit=[0,0,0];unit[index]=1;
           const dimension=shape==='sphere'?sphereScale(radiusMatrix,[1,1,1]):null;
           const worldAxis=shape==='sphere'?cameraRight.clone().multiplyScalar(dimension):new T.Vector3(...H.vector(radiusMatrix,unit));
-          const end=center.map((value,i)=>value+worldAxis.toArray()[i]*(shape==='sphere'?size[0]:size[index]/2)+cameraRight.toArray()[i]*handleGap);
+          const end=center.map((value,i)=>value+worldAxis.toArray()[i]*(shape==='sphere'?Math.max(...size):size[index]/2)+cameraRight.toArray()[i]*handleGap+markerOffset.toArray()[i]);
           addAxisLine(center,end,axisColors[shape==='sphere'?0:axis]);
           const fieldBasis=shape==='sphere'?cameraRight.clone().multiplyScalar(dimension):worldAxis.clone().multiplyScalar(.5);
           addHandle(end,axisColors[shape==='sphere'?0:axis],{

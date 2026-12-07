@@ -8,9 +8,9 @@
   },
   "implementation": {
     "files": {
-      "web/engine.js": "4f644cf2d0cf832b1fd8a3537817c613a1fa03bb3720ce1ac182ba2661348cc1",
+      "web/engine.js": "b28e4f289cb4e2caf1604d70bc29fd00b2bca3126d870aac64a5d3964a5e2ac1",
       "web/editor.js": "3307c0e1d5b652a1c80e7ce8c6b206c395785d4aed3871fd787753ee9e985036",
-      "tests/engine.test.cjs": "0d7490d32be59491485a34dff3c908a5aeb5822a85f8552dc63e5e6544b53021"
+      "tests/engine.test.cjs": "0fbe794151ca380cde226f65ae9783a67d2851b3081e9ac3404a209e7ad319b5"
     },
     "behavior": [
       "Selected collider/trigger shapes expose center offset handles and size handles in the WebGL editor viewport.",
@@ -29,12 +29,12 @@
       "git diff --check"
     ],
     "results": {
-      "engine_and_physics_node_tests": "34/34 passed",
+      "engine_and_physics_node_tests": "35/35 passed",
       "syntax_checks": "3/3 passed",
       "diff_check": "passed"
     },
     "logs": {
-      "node-tests.log": "831c385da2412526fd87fd02037846741ca220e908a115406384fbd326c70928",
+      "node-tests.log": "246055c2e91b24d000fcd083299b0b28f283b04e214b1e6487b840bb9634ce5c",
       "syntax-engine.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "syntax-test.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -42,7 +42,8 @@
     },
     "coverage": [
       "Pointer drag preview, one release commit, cancel without commit, and restored gizmos.",
-      "Root box center and size edits, compound capsule child offset, capsule radius constraints, and uniform trigger sphere size."
+      "Root box center and size edits, compound capsule child offset, capsule radius constraints, and uniform trigger sphere size.",
+      "Coincident collider/trigger center and size handles remain independently targetable; anisotropic sphere sizes use the largest dimension as radius."
     ]
   },
   "limits": [
