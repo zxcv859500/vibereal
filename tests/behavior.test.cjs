@@ -183,6 +183,23 @@ test('controller follows the contact-point velocity of a rotating kinematic plat
   assert.ok(rotating<stationary-.2,'controller follows the rotating platform tangentially: '+stationary+' vs '+rotating);
 });
 
+test('controller inherits tangential contact velocity when jumping from a rotating kinematic platform',()=>{
+  function jump(rotating){
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:2,y:.4});
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[6,.2,6],offset:[0,0,0]}},{y:.3});
+    const rules=rotating?[rule('turn',{type:'start'},[{type:'tweenRotate',target:'platform',value:[0,90,0],seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,platform],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.4);
+    const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    runtime.input({keys:[],jump:1});step(runtime,.1);
+    const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    runtime.dispose();return {tangent:after[2]-before[2],rise:after[1]-before[1]};
+  }
+  const stationary=jump(false),rotating=jump(true);
+  assert.ok(stationary.rise>.5&&rotating.rise>.5,'both controllers jumped from their platforms: '+stationary.rise+' vs '+rotating.rise);
+  assert.ok(rotating.tangent<stationary.tangent-.05,'jump inherits the rotating platform contact-point velocity: '+stationary.tangent+' vs '+rotating.tangent);
+});
+
 test('controller climbs stairs up to 0.30 m with a supported landing and stops above its limit',()=>{
   const stair=(id,index,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x:.75+index*.5});
   const steps=[.3,.45,.6,.75].map((height,index)=>stair('step'+index,index,height));

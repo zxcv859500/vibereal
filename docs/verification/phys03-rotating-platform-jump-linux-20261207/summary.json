@@ -1,0 +1,51 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "PHYS-03 jump inheritance from rotating kinematic support",
+  "status": "focused Linux verification passed; independent PR review and merge pending",
+  "base_commit": "099836fce9532c419cfa3a38a5d043e28120f75c",
+  "runtime": "Linux x86_64; Node.js v24.22.3",
+  "change": "Test-only integration coverage; no product source changed.",
+  "scenario": {
+    "support": "kinematic box platform, 6 x 0.2 x 6, centered under the controller",
+    "motion": "tweenRotate yaw from 0 to 90 degrees over 1 second",
+    "controller_start": [2, 0.4, 0],
+    "measurement": "At 0.4 seconds compare the controller's z displacement over the next 0.1 seconds after a jump with an otherwise identical stationary-platform control. Both must rise more than 0.5 units; rotating-support displacement must be at least 0.05 units more negative along z than the control."
+  },
+  "verification": [
+    {
+      "command": "node --test --test-name-pattern='inherits tangential contact velocity' tests/behavior.test.cjs",
+      "result": "PASS 1/1; no skips.",
+      "duration_ms": 181
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
+      "result": "PASS 51/51; no skips.",
+      "duration_ms": 743
+    },
+    {
+      "command": "node --check tests/behavior.test.cjs && node --check tests/physics.test.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/phys03-rotating-platform-jump-linux-20261207/focused.log": "d338ddc6718367af11f07d0e76783f1ad2fd41b79cbf52e185049f0bd466cd9f",
+    "docs/verification/phys03-rotating-platform-jump-linux-20261207/targeted-suite.log": "67b49431ad7c435b4f48d12a4a630bafd7e240d98358dba6109a441ee630569b"
+  },
+  "file_sha256": {
+    "tests/behavior.test.cjs": "bfa799dd5fc11219054919e451058f1edfca29fd5187df9e9b81b3808941b3fd"
+  },
+  "scope_limits": [
+    "The integration scenario covers one centered square kinematic platform rotating around yaw; it does not cover pitch/roll, other collider shapes, or sloped moving supports.",
+    "High-speed collision, interpolation, the remaining character movement stability work, and full repository regression were not covered by this unit.",
+    "macOS/Windows native build, GUI/GPU, and device acceptance were not run.",
+    "Local Linux results were not published as GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}
