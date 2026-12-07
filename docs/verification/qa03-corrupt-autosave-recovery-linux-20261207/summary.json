@@ -1,0 +1,52 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "QA-03 recovery of a corrupt startup autosave from a verified project generation",
+  "base_commit": "c91f5cd945218c2c60134379329133730baa498b",
+  "change": "Focused verification of existing recovery behavior; no product source changed.",
+  "environment": {
+    "os": "Linux amd64",
+    "go": "go1.26.11",
+    "temporary_directory": "/dev/shm/vibereal-qa03-recovery-tmp",
+    "build_cache": "/dev/shm/vibereal-qa03-recovery-cache",
+    "note": "The overlay root filesystem was full; temporary files and the test build cache were placed on tmpfs."
+  },
+  "test": "internal/studio/TestProjectGenerationCanRecoverCorruptStartupAutosave",
+  "scenario": [
+    "Create a verified automatic generation from a valid project and corrupt the current project.json autosave.",
+    "Startup refuses to load the corrupt current project but exposes the verified generation with currentProjectUnavailable=true.",
+    "Restore the selected generation, verify the editor prepares an editable project, atomically replaces the corrupt file, and emits the matching restore request ID.",
+    "Reopen the saved project from disk and verify the restored project is valid."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-qa03-recovery-cache GOTMPDIR=/dev/shm/vibereal-qa03-recovery-tmp TMPDIR=/dev/shm/vibereal-qa03-recovery-tmp go test ./internal/studio -run '^TestProjectGenerationCanRecoverCorruptStartupAutosave$' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.067
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-qa03-recovery-cache GOTMPDIR=/dev/shm/vibereal-qa03-recovery-tmp TMPDIR=/dev/shm/vibereal-qa03-recovery-tmp go test -race ./internal/studio -run '^TestProjectGenerationCanRecoverCorruptStartupAutosave$' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 1.449
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/qa03-corrupt-autosave-recovery-linux-20261207/normal.log": "29de18ad459a72ede709fc0e0d8e33e27aa3668f2ac745c0918b55ecf07bdb1c",
+    "docs/verification/qa03-corrupt-autosave-recovery-linux-20261207/race.log": "52d3e9f17cfb7c200c11e5105435513b7e00028924ad2c8b452103466b38c095"
+  },
+  "file_sha256": {
+    "internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0"
+  },
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "scope_limits": [
+    "This is a Go CPU recovery test, not native GUI, packaged-app, GPU, or device acceptance.",
+    "It does not simulate power loss during the write, filesystem exhaustion, long-duration operation, or macOS/Windows filesystems.",
+    "Local Linux results were not published as GitHub status checks."
+  ]
+}
