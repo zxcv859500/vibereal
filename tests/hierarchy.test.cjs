@@ -52,10 +52,28 @@ test('missing parents are shown at the scene root and malformed cycles do not hi
   ]);
 });
 
+test('parent selector offers scene root, excludes self and descendants, and disambiguates duplicate names', () => {
+  const objects = [
+    object('world', '월드', 'rock'),
+    object('item', '수정', 'crystal', 'world'),
+    object('child', '문짝', 'gate', 'item'),
+    object('other', '수정', 'crystal'),
+    object('sibling', '방', 'rock', 'world'),
+  ];
+  assert.deepEqual(hierarchy.parentChoices(objects, 'item', {rock:'바위', crystal:'수정', gate:'관문'}), {
+    '':'없음',
+    world:'월드 · 바위',
+    other:'수정 · 수정 (other)',
+    sibling:'방 · 바위',
+  });
+});
+
 test('browser editor loads the hierarchy helper before wiring nested scene lists', () => {
   const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
   const editor = fs.readFileSync(require.resolve('../web/editor.js'), 'utf8');
   assert.match(html, /src="\/scene\/hierarchy\.js"><\/script>[\s\S]*?src="\/editor\.js"/);
   assert.match(editor, /window\.VibeHierarchy\.build\(scene\.objects, query, types\)/);
+  assert.match(editor, /window\.VibeHierarchy\.parentChoices\(scene\.objects, item\.id, types\)/);
+  assert.match(editor, /deleteWhenEmpty:true/);
   assert.match(editor, /querySelectorAll\("\.object-row\[data-id\]"\)/);
 });

@@ -296,7 +296,7 @@
       for (const prop of ["min","max","step","maxLength"]) if (config[prop] != null) input[prop] = config[prop];
     }
     input.value = String(value);
-    input.required = true;
+    input.required = config.required !== false;
     input.disabled = mode !== "edit";
     input.addEventListener("change", () => {
       if (!input.checkValidity()) { input.reportValidity(); input.value = String(value); return; }
@@ -315,7 +315,8 @@
         } else if (key === "gravity" && !selectedId) {
           next.physics = {gravity:updated};
         } else {
-          item[key] = updated;
+          if (config.deleteWhenEmpty && updated === "") delete item[key];
+          else item[key] = updated;
         }
       });
     });
@@ -358,6 +359,12 @@
     } else {
       fields.push(field("이름 · " + types[item.type],"name",item.name,{wide:true,maxLength:80}),
         field("크기","scale",item.scale,{type:"number",min:0.2,max:4,step:"any"}));
+      const parentField = field("부모", "parentId", item.parentId || "", {
+        choices:window.VibeHierarchy.parentChoices(scene.objects, item.id, types),
+        wide:true, required:false, deleteWhenEmpty:true,
+      });
+      parentField.append(el("small", "부모를 바꾸면 기존 로컬 좌표를 유지합니다. 자기 자신과 자손은 지정할 수 없습니다.", "parent-field-hint"));
+      fields.push(parentField);
       const colorWrap = el("div",null,"field");
       const colorLabel = el("label",item.color ? "색상" : "색상 지정");
       const swatch = el("input");

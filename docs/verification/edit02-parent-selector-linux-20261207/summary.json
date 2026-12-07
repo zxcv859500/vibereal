@@ -1,0 +1,57 @@
+{
+  "task": "EDIT-02 browser parent selection and reparenting field",
+  "base_commit": "8f356736669fbf78a81b20c5fc0a43029cf89615",
+  "scope": [
+    "Add a parent selector to the selected-object inspector, including a scene-root option to detach.",
+    "Exclude the selected object and all descendants as parent candidates to prevent cycles.",
+    "Disambiguate duplicate object names with stable IDs.",
+    "Commit changes through the existing editor validation, undo and autosave transaction while retaining local transforms."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/hierarchy.test.cjs tests/commands.test.cjs tests/transforms.test.cjs tests/engine.test.cjs",
+      "result": "PASS 58/58; failures 0; skipped 0",
+      "log": "node-focused.log"
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS 602/602; failures 0; skipped 0",
+      "log": "node-full.log"
+    },
+    {
+      "command": "node --check web/scene/hierarchy.js",
+      "result": "PASS",
+      "log": "syntax-hierarchy.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "syntax-editor.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    "web/scene/hierarchy.js": "c1036ce9fac6cf26e6a536ff7919d14844b1d96aa37c74f75bd8dc8ea0b6f13e",
+    "web/editor.js": "b77ec55a4119bb786060b25ff1813e0bfbf9bafeb4153479d2877b8a93858b7a",
+    "web/editor.css": "148037bcd14bb29b85184663892bcd945d01bf57b46e2f1bc1b6838261f37191",
+    "tests/hierarchy.test.cjs": "87d8a394a8f9b69a7cb545f3611021a8672075c856fc7124139bd618989ed5ce"
+  },
+  "log_sha256": {
+    "node-focused.log": "c2f0e5d11155c49a56759b712fe8c217b6ba9b554933e755dddc0c0a114d09f7",
+    "node-full.log": "0bb90d089183e7f6e9bb3eb0c29f1134b9bd1542830315207aa919aaa8bd9481",
+    "syntax-hierarchy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "github_status_check_published": false,
+  "limitations": [
+    "No live browser interaction or GPU rendering acceptance was performed.",
+    "macOS and Windows native editor builds, GUI, GPU, and device acceptance are not covered.",
+    "Parent changes preserve local coordinates, so reparenting can change the child world pose.",
+    "Hierarchy-row drag/reorder, component detail forms, reference picking/search, and invisible logical-entity authoring/viewport selection remain separate EDIT-02 work."
+  ]
+}
