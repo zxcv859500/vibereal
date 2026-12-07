@@ -143,11 +143,6 @@
       "sha256": "f717fb9ef6280334a4c26f58b7b3f3d171dee7dddb2c1961ec32775dc9c5b754",
       "github_upload_digest_matches_local_download": true
     },
-    "current_pr_head": {
-      "sha": "b08561f1a641ce8bc9fb3b1d4ecc2a36d60363c5",
-      "workflow_runs": [],
-      "combined_statuses": []
-    },
     "reason": "Local Linux checks were run independently because Actions quota is constrained. Push 5538e4d automatically triggered run #45; we did not dispatch or rerun it. This failed prior-head workflow is separate from local Linux evidence and did not run the downstream Linux or Windows host jobs."
   },
   "platform_limitations": [
@@ -161,11 +156,9 @@
     "number": 41,
     "url": "https://github.com/zxcv859500/vibereal/pull/41",
     "implementation_commit": "3732d341d887db54290a4cb2b9607c40b2b8c57b",
-    "state": "OPEN",
-    "latest_pushed_head": "b08561f1a641ce8bc9fb3b1d4ecc2a36d60363c5"
+    "state": "OPEN"
   },
   "review": {
-    "state": "ROUND4_REVIEW_PENDING",
     "round_1_reviewed_head": "0ed483e8c09886f06438ee8f0019b4438e04e381",
     "round_1_findings": [
       {
@@ -194,7 +187,6 @@
       }
     ],
     "re_review_head": null,
-    "results_are_recorded_in_pr_conversation_comments": false,
     "round_2_reviewed_head": "5538e4de927daa951c60d300f2ba864197286470",
     "round_2_results": {
       "code_review": "No actionable findings. P1 checkpoint fix, fresh-VM regression and full PR code diff verified.",
@@ -216,12 +208,9 @@
       "code_review": "No actionable findings; product code unchanged since the clean review at 5538e4d.",
       "documentation_review": "No findings at the time of review; run #45 was still in_progress then, but it subsequently reached failure and the recorded status became stale."
     },
-    "round_4_reviewed_head": null,
-    "round_4_finding": {
-      "severity": "P2",
-      "area": "verification evidence",
-      "finding": "summary.json still showed run #45 as in_progress after GitHub marked it completed with failure.",
-      "resolution": "Updated the summary and both progress documents with the terminal failure; PR body now identifies the prior-head run and skips. Downloaded artifact 16035244454, verified SHA-256 f717fb9ef6280334a4c26f58b7b3f3d171dee7dddb2c1961ec32775dc9c5b754, and preserved it in the verification directory."
+    "round_4_resolution": {
+      "finding": "The run #45 evidence summary still said in_progress after GitHub completed the run with failure.",
+      "resolution": "Updated both progress documents, PR description, and verification JSON with the terminal failure and skipped dependent jobs. Preserved and SHA-256 verified the exact workflow artifact."
     }
   }
 }
