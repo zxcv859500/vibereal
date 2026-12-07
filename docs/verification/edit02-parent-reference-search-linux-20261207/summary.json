@@ -43,7 +43,8 @@
   "pull_request": {
     "number": 80,
     "url": "https://github.com/zxcv859500/vibereal/pull/80",
-    "state": "open"
+    "head_sha": "49f9be9b812aeb0c2422963dac7a97ced3f22807",
+    "state": "merged"
   },
   "review": {
     "round_1": {
@@ -56,8 +57,23 @@
       "reviewed_head_sha": "0f612fbc145a1fbb58dcc1dd498cd4746ce054f0",
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/80#issuecomment-7488507313",
       "finding": "P2: case-insensitive label resolution conflicts with case-sensitive duplicate-name counting, making names such as Door and door ambiguous.",
-      "resolution": "Updated duplicate-name counting to lowercase consistently with label resolution, added a regression test for case-only variants, updated user guidance, and reran focused validation; re-review pending."
+      "resolution": "Updated duplicate-name counting to lowercase consistently with label resolution, added a regression test for case-only variants, and updated user guidance. Round 3 confirmed the fix."
+    },
+    "round_3": {
+      "reviewed_head_sha": "49f9be9b812aeb0c2422963dac7a97ced3f22807",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/80#issuecomment-7488581881",
+      "result": "No actionable findings; no further review needed unless the head changes."
     }
   },
-  "merge": null
+  "merge": {
+    "merged_at": "2026-12-07T16:25:28Z",
+    "head_sha": "49f9be9b812aeb0c2422963dac7a97ced3f22807",
+    "merge_commit_sha": "e71a0ab022ceb282c73765eb2865d17af6ce6480"
+  },
+  "actions": {
+    "run_id": 47865909513,
+    "run_number": 57,
+    "state_at_last_observation": "pending",
+    "action": "The automatically triggered run was not awaited or rerun; local validation was used and was not posted as a GitHub status check."
+  }
 }
