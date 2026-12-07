@@ -110,9 +110,14 @@
     "The checks above are local Linux evidence, not GitHub status checks."
   ],
   "pull_request": {
-    "state": "NOT_CREATED"
+    "number": 41,
+    "url": "https://github.com/zxcv859500/vibereal/pull/41",
+    "implementation_commit": "3732d341d887db54290a4cb2b9607c40b2b8c57b",
+    "state": "OPEN"
   },
   "review": {
-    "state": "PENDING"
+    "state": "PENDING",
+    "reviewed_head": null,
+    "results_are_recorded_in_pr_conversation_comments": true
   }
 }
