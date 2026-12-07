@@ -68,9 +68,50 @@
     }
   ],
   "limitations": [
-    "This Cloud Linux environment has no Xcode or xcrun; Objective-C/macOS SDK compilation, Mac native UI, player and manifest rebuilds, GPU rendering, and device acceptance were not run.",
+    "This Cloud Linux environment has no Xcode or xcrun. GitHub macOS run #47755658084 attempted package build and failed before completing native acceptance on the pre-existing native/desktop/macos/FunctionEditor.m:68 extraneous ] syntax error, unchanged in this PR; Linux/Windows downstream workflow jobs were skipped. Mac native UI, player/manifest, GPU, and device acceptance remain unverified.",
     "The portable Windows CPU validator ran on Linux; Win32 UI/toolchain builds, packaged player/manifest, GPU rendering, and device acceptance were not run.",
-    "All results are quota-free local Linux checks, not GitHub Actions runs or GitHub status checks."
+    "The listed implementation checks are quota-free local Linux checks, not GitHub status checks; GitHub Actions run #47755658084 and its failure are recorded separately above."
   ],
-  "implementationCommit": "7d82d0d9b77692701df0da19d98eb6124127c285"
+  "implementationCommit": "7d82d0d9b77692701df0da19d98eb6124127c285",
+  "pullRequest": {
+    "number": 36,
+    "url": "https://github.com/zxcv859500/vibereal/pull/36",
+    "reviewedHead": "661885226fafd9f7074813d2f5fd780992c32591",
+    "state": "MERGED",
+    "mergedAt": "2026-12-07T05:23:59Z",
+    "mergeCommit": "7eee25d06520c3126d4f34545fb129a9641ccddd"
+  },
+  "review": {
+    "conversationComment": 7472671340,
+    "rounds": [
+      {
+        "head": "b62f85bc3e12616c1e66ab1cf5d4175640261b6a",
+        "result": "P1: seven native/pipe QA wrappers still expected component catalog version 11 after catalog promotion to 12.",
+        "fixedInHead": "661885226fafd9f7074813d2f5fd780992c32591",
+        "resolution": "All seven expectations updated to 12; native_state_machine_version.py now guards all seven wrappers."
+      },
+      {
+        "head": "661885226fafd9f7074813d2f5fd780992c32591",
+        "result": "No remaining actionable findings.",
+        "scopeLimit": "Review was Linux-only; macOS SDK/UI and Windows Win32 UI/toolchain were not executable here."
+      }
+    ]
+  },
+  "githubActionsRun": {
+    "runId": 47755658084,
+    "head": "661885226fafd9f7074813d2f5fd780992c32591",
+    "changeGuard": "SUCCESS",
+    "macOSPackageAndCPUPaths": "FAILURE",
+    "linuxFullRegression": "SKIPPED",
+    "windowsHostAndSavegame": "SKIPPED",
+    "artifactId": 16032375438,
+    "artifactSHA256": "0009f3e5b228b3f56f5ef4e3177e31b22282878352ebeaf6469ae231ada040b3",
+    "failure": {
+      "source": "native/desktop/macos/FunctionEditor.m:68",
+      "diagnostic": "extraneous ']' before ';'",
+      "changedByThisPR": false,
+      "verifiedAgainstBase": "199efe307e05c695f2c3178b7ad87f5ee76f68b2",
+      "followUp": "Fix in a separate source work unit; no rerun was started."
+    }
+  }
 }
