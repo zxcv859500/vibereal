@@ -469,11 +469,25 @@ func structuredOutputProbeSchema() schema {
 
 func validateStructuredOutputProbe(raw string) error {
 	decoder := json.NewDecoder(strings.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	var result struct {
-		OK *bool `json:"ok"`
+	opening, err := decoder.Token()
+	if err != nil || opening != json.Delim('{') {
+		return errors.New("모델 응답이 시험용 구조화 출력 형식과 일치하지 않습니다.")
 	}
-	if err := decoder.Decode(&result); err != nil || result.OK == nil || !*result.OK {
+	seenOK := false
+	for decoder.More() {
+		key, err := decoder.Token()
+		name, isString := key.(string)
+		if err != nil || !isString || name != "ok" || seenOK {
+			return errors.New("모델 응답이 시험용 구조화 출력 형식과 일치하지 않습니다.")
+		}
+		seenOK = true
+		var ok bool
+		if err := decoder.Decode(&ok); err != nil || !ok {
+			return errors.New("모델 응답이 시험용 구조화 출력 형식과 일치하지 않습니다.")
+		}
+	}
+	closing, err := decoder.Token()
+	if err != nil || closing != json.Delim('}') || !seenOK {
 		return errors.New("모델 응답이 시험용 구조화 출력 형식과 일치하지 않습니다.")
 	}
 	var trailing any

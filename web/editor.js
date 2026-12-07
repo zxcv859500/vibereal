@@ -1028,7 +1028,10 @@
       $("settings-error").textContent = result.message || "구조화 출력 응답을 확인했습니다.";
       $("settings-error").style.color = "#48663b";
       $("settings-error").hidden = false;
-    } catch (error) { showSettingsError(error.message); }
+    } catch (error) {
+      const usage = aiUsageText(error.usage);
+      showSettingsError([error.message,usage].filter(Boolean).join("\n"));
+    }
     finally { button.textContent = label; button.disabled = false; }
   }
   function newObject(type) {

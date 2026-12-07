@@ -70,7 +70,7 @@ func TestOllamaStructuredOutputProbeIsSyntheticAndBounded(t *testing.T) {
 }
 
 func TestStructuredOutputProbeRejectsMalformedProviderResult(t *testing.T) {
-	for _, result := range []string{`{"ok":false}`, `{"ok":true,"extra":1}`, `not json`, `{"ok":true} trailing`} {
+	for _, result := range []string{`{"ok":false}`, `{"ok":true,"extra":1}`, `{"ok":false,"ok":true}`, `{"ok":true,"ok":true}`, `not json`, `{"ok":true} trailing`} {
 		t.Run(result, func(t *testing.T) {
 			if err := validateStructuredOutputProbe(result); err == nil {
 				t.Fatalf("malformed structured probe result accepted: %q", result)
@@ -135,5 +135,35 @@ func TestCapabilityProbeRouteSkipsLocalProvider(t *testing.T) {
 	}
 	if result.Diagnostics["generation"] != "not_applicable" || result.Diagnostics["structuredOutput"] != "not_applicable" || result.Diagnostics["tokenUsage"] != "not_used" || !strings.Contains(result.Message, "필요하지 않습니다") {
 		t.Fatalf("local provider incorrectly entered the remote probe path: %+v", result)
+	}
+}
+
+func TestCapabilityProbeRouteReturnsUsageWhenStructuredOutputFails(t *testing.T) {
+	fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"message":{"role":"assistant","content":"{\"ok\":false}"},"prompt_eval_count":6,"eval_count":2}`)
+	}))
+	defer fixture.Close()
+	a, err := newStudio("127.0.0.1:8123", t.TempDir(), os.DirFS("../../web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.settings.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "fixture-model", Endpoint: fixture.URL}}); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "http://"+a.host+"/api/test-capabilities", strings.NewReader("{}"))
+	request.Header.Set("Content-Type", "application/json")
+	request.AddCookie(&http.Cookie{Name: a.cookieName(), Value: a.token})
+	response := httptest.NewRecorder()
+	a.routes().ServeHTTP(response, request)
+	var result struct {
+		Error string         `json:"error"`
+		Usage aiUsageSummary `json:"usage"`
+	}
+	if response.Code != http.StatusUnprocessableEntity || json.Unmarshal(response.Body.Bytes(), &result) != nil {
+		t.Fatalf("failed probe route did not return a structured error: status=%d body=%s", response.Code, response.Body.String())
+	}
+	if !strings.Contains(result.Error, "형식과 일치하지 않습니다") || result.Usage.TokenStatus != "reported" || result.Usage.TotalTokens == nil || *result.Usage.TotalTokens != 8 {
+		t.Fatalf("failed probe route omitted error or reported usage: %+v", result)
 	}
 }
