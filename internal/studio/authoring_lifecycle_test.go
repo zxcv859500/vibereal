@@ -3,6 +3,7 @@ package studioapp
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -17,6 +18,19 @@ import (
 // This test binary never opens a native window or executes a GPU backend.
 func TestMain(m *testing.M) {
 	if len(os.Args) == 2 {
+		if os.Args[1] == "--engine-job" {
+			switch os.Getenv("VIBEREAL_QA03_ENGINE_JOB_FIXTURE") {
+			case "crash", "hang":
+				_, _ = io.Copy(io.Discard, os.Stdin)
+				if started := os.Getenv("VIBEREAL_QA03_ENGINE_JOB_STARTED_FILE"); started != "" {
+					_ = os.WriteFile(started, []byte("started"), 0600)
+				}
+				if os.Getenv("VIBEREAL_QA03_ENGINE_JOB_FIXTURE") == "crash" {
+					os.Exit(23)
+				}
+				time.Sleep(time.Hour)
+			}
+		}
 		var err error
 		switch os.Args[1] {
 		case "--engine-job":

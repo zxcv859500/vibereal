@@ -3,10 +3,12 @@ package studioapp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestQA03DesktopOBJImportRejectsCorruptFiles(t *testing.T) {
@@ -58,5 +60,85 @@ func TestQA03DesktopOBJImportRejectsCorruptFiles(t *testing.T) {
 				t.Fatalf("failed import returned a partial scene (%d bytes)", len(result))
 			}
 		})
+	}
+}
+
+func TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation(t *testing.T) {
+	if os.Getenv("VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION") != "1" {
+		t.Skip("set VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION=1 to run the QA-03 desktop OBJ interruption check")
+	}
+
+	app := &studio{jobSlots: make(chan struct{}, 1)}
+	t.Cleanup(app.closeJobs)
+	desktop := &desktop{app: app}
+	sceneRaw, err := json.Marshal(sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "valid.obj")
+	if err := os.WriteFile(path, []byte("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, mode := range []string{"crash", "cancel"} {
+		t.Run(mode, func(t *testing.T) {
+			startedPath := filepath.Join(t.TempDir(), "worker-started")
+			fixture := "crash"
+			if mode == "cancel" {
+				fixture = "hang"
+			}
+			t.Setenv("VIBEREAL_QA03_ENGINE_JOB_FIXTURE", fixture)
+			t.Setenv("VIBEREAL_QA03_ENGINE_JOB_STARTED_FILE", startedPath)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			type importResult struct {
+				scene json.RawMessage
+				err   error
+			}
+			done := make(chan importResult, 1)
+			go func() {
+				result, _, err := desktop.importOBJ(ctx, sceneRaw, desktopInput{Type: "assetImport", Path: path})
+				done <- importResult{scene: result, err: err}
+			}()
+			deadline := time.Now().Add(2 * time.Second)
+			for {
+				if _, err := os.Stat(startedPath); err == nil {
+					if mode == "cancel" {
+						cancel()
+					}
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatal("OBJ worker did not start before interruption")
+				}
+				time.Sleep(5 * time.Millisecond)
+			}
+			outcome := <-done
+			result, err := outcome.scene, outcome.err
+			if err == nil {
+				t.Fatal("interrupted import did not return an error")
+			}
+			if mode == "crash" && !strings.Contains(err.Error(), "엔진 작업이 종료되었습니다") {
+				t.Fatalf("child exit was not returned as a recoverable import error: %v", err)
+			}
+			if mode == "cancel" && !errors.Is(err, context.Canceled) {
+				t.Fatalf("cancellation returned the wrong error: %v", err)
+			}
+			if len(result) != 0 {
+				t.Fatalf("interrupted import returned a partial scene (%d bytes)", len(result))
+			}
+		})
+	}
+
+	// A later import must get a fresh worker and still apply normally.
+	t.Setenv("VIBEREAL_QA03_ENGINE_JOB_FIXTURE", "")
+	t.Setenv("VIBEREAL_QA03_ENGINE_JOB_STARTED_FILE", "")
+	result, _, err := desktop.importOBJ(context.Background(), sceneRaw, desktopInput{Type: "assetImport", Path: path})
+	if err != nil {
+		t.Fatalf("valid OBJ import did not recover after child exit: %v", err)
+	}
+	var imported Scene
+	if err := json.Unmarshal(result, &imported); err != nil || len(imported.Assets) != 1 || imported.validate() != nil {
+		t.Fatalf("recovered import did not return a valid asset library: assets=%d err=%v", len(imported.Assets), err)
 	}
 }

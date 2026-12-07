@@ -1,0 +1,5 @@
+=== RUN   TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation
+    qa03_corrupt_obj_desktop_test.go:68: set VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION=1 to run the QA-03 desktop OBJ interruption check
+--- SKIP: TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.005s
