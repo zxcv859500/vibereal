@@ -40,7 +40,32 @@
     return roots.map(filter).filter(Boolean);
   }
 
-  const api = {build};
+  function parentChoices(objects, selectedId, typeNames = {}) {
+    const excluded = new Set([selectedId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const object of objects) {
+        if (!excluded.has(object.id) && excluded.has(object.parentId)) {
+          excluded.add(object.id);
+          changed = true;
+        }
+      }
+    }
+
+    const nameCounts = new Map();
+    for (const object of objects) nameCounts.set(object.name, (nameCounts.get(object.name) || 0) + 1);
+    const entries = [["", "없음"]];
+    for (const object of objects) {
+      if (excluded.has(object.id)) continue;
+      const type = typeNames[object.type] || object.type || "오브젝트";
+      const suffix = nameCounts.get(object.name) > 1 ? ` (${object.id})` : "";
+      entries.push([object.id, `${object.name} · ${type}${suffix}`]);
+    }
+    return Object.fromEntries(entries);
+  }
+
+  const api = {build, parentChoices};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.VibeHierarchy = api;
 })();
