@@ -269,30 +269,41 @@
       {
         "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -p=2 ./internal/studio -run '^(TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits|TestRemoteAIAgentRepairsOneInvalidOpenAIStage|TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork|TestAIAgentOutlineAndGameUIDiffBounds|TestAIContextScopeSettingsDefaultPersistAndValidate|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels|TestFunctionsProviderSchemaAndValidatedRetry|TestExpressionsProviderRequestAndValidatedRetry|TestProjectFunctionsProviderContextRetryAndAtomicCommit|TestProjectFunctionsProviderInvalidPlanNeverCommits|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen)$' -count=1",
         "status": "passed",
-        "elapsedSeconds": 1.408
+        "elapsedSeconds": 1.499,
+        "outputLog": "current-root-linux-20261207/go-normal.log",
+        "outputSha256": "49818c3596294416cd77bd6745ba732df59233eed237b57ab8cbcdf9fd625a55"
       },
       {
-        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -race -p=2 ./internal/studio -run '^(TestRemoteAIAgent|TestAIAgentOutline|TestAIContextScopeSettings)' -count=1",
+        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -race -p=2 ./internal/studio -run '^(TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits|TestRemoteAIAgentRepairsOneInvalidOpenAIStage|TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork|TestAIAgentOutlineAndGameUIDiffBounds|TestAIContextScopeSettingsDefaultPersistAndValidate|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels|TestFunctionsProviderSchemaAndValidatedRetry|TestExpressionsProviderRequestAndValidatedRetry|TestProjectFunctionsProviderContextRetryAndAtomicCommit|TestProjectFunctionsProviderInvalidPlanNeverCommits|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen)$' -count=1",
         "status": "passed",
-        "elapsedSeconds": 3.795
+        "elapsedSeconds": 11.202,
+        "outputLog": "current-root-linux-20261207/go-race.log",
+        "outputSha256": "05209af4eedccc784f8f4bf2043899eaf731054a23a0dae2344ef5e0dc560068"
       },
       {
         "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go vet ./internal/studio",
-        "status": "passed"
+        "status": "passed",
+        "outputLog": "current-root-linux-20261207/go-vet.log",
+        "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       {
         "command": "python3 tests/ai_context_scope_native.py",
         "status": "passed",
-        "checks": 20
+        "checks": 20,
+        "outputLog": "current-root-linux-20261207/native-guard.log",
+        "outputSha256": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6"
       },
       {
         "command": "node --check web/editor.js",
-        "status": "passed"
+        "status": "passed",
+        "outputLog": "current-root-linux-20261207/editor-syntax.log",
+        "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     ],
     "liveProviderCall": "Not run; mocked HTTP only. No provider credentials/Ollama server are configured.",
     "nativeBuilds": "Not run; Mac Xcode/xcrun and Windows x64/ARM64 build tools are unavailable.",
-    "gitDiffCheck": "passed"
+    "gitDiffCheck": "passed",
+    "logDirectory": "current-root-linux-20261207/"
   },
   "status": "AI-02 staged authoring is verified on current root: the 12 focused Go tests pass normal/race in the canonical-root full run and current-root targeted normal/race runs; vet, 20 native/web wiring checks and JavaScript syntax pass. The agent validates up to four stages, returns one atomic undoable candidate, and discards partial work on failure/cancel. Real OpenAI/Ollama execution and Mac/Windows native UI/build acceptance remain external prerequisites; agent mode does not perform gameplay tests.",
   "corrections": [
