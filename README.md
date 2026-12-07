@@ -4,4 +4,4 @@
 
 **실행:** Go 1.26+ · 저장소 루트에서 `go run .`
 **소스:** `internal/`, `native/`, `web/`, `tests/`, `tools/`, `packaging/`을 저장소 루트에서 관리합니다.
-**문서:** [사용 설명서](web/manual.html) · [설계](docs/DESIGN.ko.md) · [로드맵·검증 현황](docs/REMAINING-WORK.ko.md) · [의존성](docs/DEPENDENCIES.ko.md)
+**문서:** [사용 설명서](web/manual.html) · [설계](docs/DESIGN.ko.md) · [로드맵](docs/ROADMAP.ko.md) · [남은 작업·검증 현황](docs/REMAINING-WORK.ko.md) · [의존성](docs/DEPENDENCIES.ko.md)
