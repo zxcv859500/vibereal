@@ -991,7 +991,7 @@
       const e=r.event,type=e?.type,ctx=context(e);
       const eventFields={start:'type',update:'type',enter:'type source',exit:'type source',interact:'type source',contactBegin:'type source',contactEnd:'type source',timer:'type seconds',change:'type variable',signal:'type name'};
       if(typeof type!=='string'||!Object.hasOwn(eventFields,type))throw new Error('지원하지 않는 이벤트입니다.');keys(e,eventFields[type]);
-      if(type==='update'&&ctx.version<14)throw new Error('물리 업데이트 이벤트에는 행동 형식 14가 필요합니다.');
+      if(type==='update'&&ctx.version<14&&!(runtime&&ctx.version===7))throw new Error('물리 업데이트 이벤트에는 행동 형식 14가 필요합니다.');
       if(['enter','exit','interact'].includes(type)&&!target(e.source).components?.trigger)throw new Error('감지 이벤트에는 trigger 컴포넌트가 필요합니다.');
       if(['contactBegin','contactEnd'].includes(type)&&!hasCollision(target(e.source)))throw new Error('접촉 이벤트에는 충돌체가 필요합니다.');
       if(programContext?.inputs&&type==='signal'&&typeof e.name==='string'&&e.name.startsWith('binding:')&&!programContext.inputs.signals.some(s=>'binding:'+s.id===e.name))throw new Error('선언하지 않은 외부 신호입니다.');
