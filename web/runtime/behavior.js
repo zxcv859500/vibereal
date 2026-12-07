@@ -144,6 +144,7 @@
       const own=r.event,ctx=frameContext(frame);
       if(own.type!==e.type)return false;
       if(own.type==='start')return e.context===ctx;
+      if(own.type==='update')return e.context===ctx;
       if(own.type==='timer')return e.context===ctx&&e.rule===r.id;
       if(own.source){const ref=actorNamed(own.source,frame);if(lifecycle?!same(ref,e.sourceRef||lifecycle.reference(e.source)):own.source!==e.source)return false;}
       if(own.variable&&!sameAddress(address(own.variable,frame),e.address||{instance:null,key:e.variable},'key'))return false;
@@ -343,12 +344,12 @@
     }
     function concrete(a,event,frame,resolvedActor){
       if(version(frame)<3)return a;
-      if(['visible','collision','move','rotate','impulse','setVelocity','setAngularVelocity'].includes(a.type)){
-        const physical=a.type==='impulse'||a.type==='setVelocity'||a.type==='setAngularVelocity';
+      if(['visible','collision','move','rotate','impulse','applyForce','setVelocity','setAngularVelocity'].includes(a.type)){
+        const physical=a.type==='impulse'||a.type==='applyForce'||a.type==='setVelocity'||a.type==='setAngularVelocity';
         const actor=resolvedActor||actorValue(a.target,event,frame,true,a.type==='collision'||physical);
         if(physical){
           const collider=actor.components?.collider||actor.body;
-          const label=a.type==='impulse'?'충격량':a.type==='setVelocity'?'선속도 설정':'각속도 설정';
+          const label=a.type==='impulse'?'충격량':a.type==='applyForce'?'힘 적용':a.type==='setVelocity'?'선속도 설정':'각속도 설정';
           if(!collider||collider.kind!=='dynamic'||actor.components?.controller||schema.objectHasRole(actor,'controller'))throw new Error(label+' 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.');
         }
         if(a.type==='visible'||a.type==='collision'){
@@ -358,7 +359,7 @@
         // All axes are calculated before one transform is submitted to the simulation.
         const value=a.value.map(node=>evaluate(node,event,frame));
         for(const [axis,n] of value.entries()){
-          const physical=a.type==='impulse'||a.type==='setVelocity'||a.type==='setAngularVelocity';
+          const physical=a.type==='impulse'||a.type==='applyForce'||a.type==='setVelocity'||a.type==='setAngularVelocity';
           const angular=a.type==='setAngularVelocity';
           const min=angular?-720:physical?-100:a.type==='rotate'?-360:a.type==='move'&&axis===1&&!actor.parentId?0:-64;
           const max=angular?720:physical?100:a.type==='rotate'?360:a.type==='move'&&axis===1&&!actor.parentId?12:64;
@@ -856,8 +857,9 @@
       receipts.delete(receipt);pendingReceipt=null;
       reconcileActors(entry.plan.change);
     }
+    let physicsBudget=false;
     function processTick(dt,sensors={}) {
-      spent=0;activeRule='';clock+=dt;tickID++;
+      if(physicsBudget)physicsBudget=false;else{spent=0;tickID++;}activeRule='';clock+=dt;
       const ready=[];
       for(const flow of records){
         activeRule=flow.rule;use();
@@ -895,22 +897,40 @@
       }
       previousTriggers=new Set(triggers);previousContacts=new Set(contacts);
       const contexts=[{context:null,source:logic,once,times:timerTimes},...[...instances].filter(([,i])=>lifecycle.isActive(i.root)).map(([key,i])=>({context:key,source:i.program.logic,once:i.once,times:i.timerTimes}))];
-      for(const context of contexts)for(const r of context.source.rules)if(r.event.type==='timer'&&!context.once.has(r.id)){
-        let time=context.times.get(r.id)+dt;while(time+1e-12>=r.event.seconds){time-=r.event.seconds;enqueue({type:'timer',rule:r.id,context:context.context});}context.times.set(r.id,time);
+      for(const context of contexts){
+        for(const r of context.source.rules)if(r.event.type==='timer'&&!context.once.has(r.id)){
+          let time=context.times.get(r.id)+dt;while(time+1e-12>=r.event.seconds){time-=r.event.seconds;enqueue({type:'timer',rule:r.id,context:context.context});}context.times.set(r.id,time);
+        }
       }
       ready.sort((a,b)=>a.wake-b.wake||a.order-b.order);
       for(const flow of ready)enqueue({resume:flow});
-      drainEvents(true);
+      drainEvents(true,true,event=>event.type!=='update');
     }
-    function drainEvents(allowStart,allowResume=true) {
+    function prePhysicsTick() {
+      operationDepth++;
+      try {
+        spent=0;activeRule='';tickID++;
+        const contexts=[{context:null,source:logic,once},...[...instances].filter(([,i])=>lifecycle.isActive(i.root)&&i.started).map(([key,i])=>({context:key,source:i.program.logic,once:i.once}))];
+        for(const context of contexts){
+          const queued=queue.some(event=>event.type==='update'&&event.context===context.context);
+          if(!queued&&context.source.rules.some(r=>r.event.type==='update'&&!context.once.has(r.id)))enqueue({type:'update',context:context.context});
+        }
+        physicsBudget=true;
+        drainEvents(true,true,event=>event.type==='update');
+      }catch(error){physicsBudget=false;cancelAll();throw new Error('규칙 '+(activeRule||'물리 업데이트')+': '+error.message);}
+      finally{operationDepth--;}
+    }
+    function drainEvents(allowStart,allowResume=true,accept) {
       const deferred=[];
       for(let cursor=0;cursor<queue.length;cursor++){
         const event=queue[cursor];
         if(!liveEvent(event))continue;
+        if(accept&&!accept(event)){deferred.push(event);continue;}
         if(event.resume&&(event.resume.cancelled||!flowAlive(event.resume))){cancel(event.resume);continue;}
         if(event.type==='start'&&event.context!==null){
           const item=instances.get(event.context);if(!item||item.started||!lifecycle.isActive(item.root))continue;
         }
+        if(event.type==='update'&&event.context!==null){const item=instances.get(event.context);if(!item||!item.started||!lifecycle.isActive(item.root)){deferred.push(event);continue;}}
         use();
         // UI actions can run before New Game without consuming the world's
         // initial start subscriptions (including installed prefab programs).
@@ -1090,7 +1110,7 @@
       cpShape(data.state.transforms,[],Object.keys(data.state.transforms));state.transforms=Object.create(null);for(const [id,fields]of Object.entries(data.state.transforms)){effectTarget(id);cpShape(fields,[],['position','rotation']);if(!Object.keys(fields).length)cpFail('빈 변환 상태입니다.');const next={};for(const [name,vector]of Object.entries(fields)){cpList(vector,3,3);for(const n of vector)cpNumber(n,name==='position'?-64:-360,name==='position'?64:360);if(name==='position'&&!object(id).parentId&&(vector[1]<0||vector[1]>12))cpFail('부모 없는 위치 범위를 확인하세요.');next[name]=vector.slice();checkTransform({type:name==='position'?'move':'rotate',target:id,value:next[name]});}state.transforms[id]=next;}
       const frames=new Map(),events=new Map(),flows=new Map();
       for(const saved of cpList(data.frames,cpLimits.frames)){
-        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,13,1);
+        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,14,1);
         let frame={context:ctx,actionVersion};
         if(saved.kind==='function'){
           cpShape(saved,['id','kind','context','actionVersion','body','parameters','values']);const resolved=cpBody(saved.body),fn=resolved.fn;if(!fn)cpFail('함수 frame 원본이 없습니다.');const project=saved.body.container==='project';
@@ -1106,15 +1126,16 @@
         cpShape(saved,['id','serial'],['type','context','rule','source','sourceRef','otherRef','variable','address','old','new','name','payload','resume']);const id=cpInt(saved.id,cpLimits.events,1);if(events.has(id))cpFail('중복 event ID입니다.');const event={serial:cpInt(saved.serial,eventSequence,1)};
         if(own(saved,'resume')){cpShape(saved,['id','serial','resume']);event.resume=flowAt(saved.resume);}
         else {
-          const type=saved.type;if(!['start','timer','enter','exit','interact','contactBegin','contactEnd','change','signal'].includes(type))cpFail('이벤트 종류를 확인하세요.');event.type=type;
+          const type=saved.type;if(!['start','update','timer','enter','exit','interact','contactBegin','contactEnd','change','signal'].includes(type))cpFail('이벤트 종류를 확인하세요.');event.type=type;
           const common=['id','serial','type'],sensor=['source','sourceRef','otherRef'];
           if(type==='start')cpShape(saved,[...common,'context']);
+          else if(type==='update')cpShape(saved,[...common,'context']);
           else if(type==='timer')cpShape(saved,[...common,'context','rule']);
           else if(type==='change')cpShape(saved,[...common,'variable','address','old','new'],['source','sourceRef']);
           else if(type==='signal')cpShape(saved,[...common,'name','address'],['payload']);
           else cpShape(saved,[...common,'source'],sensor.slice(1));
           if(own(saved,'context'))event.context=context(saved.context,true);
-          if(type==='start'||type==='timer'){if(!own(saved,'context'))cpFail('이벤트 문맥이 없습니다.');if(type==='timer'){const source=originalForOwner(saved.context);if(!source.rules.some(r=>r.id===saved.rule&&r.event.type==='timer'))cpFail('타이머 이벤트 원본이 없습니다.');event.rule=saved.rule;}}
+          if(type==='start'||type==='update'||type==='timer'){if(!own(saved,'context'))cpFail('이벤트 문맥이 없습니다.');if(type==='update'){const source=originalForOwner(saved.context);if(!source.rules.some(r=>r.event.type==='update'))cpFail('업데이트 이벤트 원본이 없습니다.');}if(type==='timer'){const source=originalForOwner(saved.context);if(!source.rules.some(r=>r.id===saved.rule&&r.event.type==='timer'))cpFail('타이머 이벤트 원본이 없습니다.');event.rule=saved.rule;}}
           if(own(saved,'source'))event.source=cpID(saved.source);
           for(const key of ['sourceRef','otherRef'])if(own(saved,key))event[key]=remap(saved[key]);
           if(event.sourceRef&&event.source!==undefined&&event.source!==event.sourceRef.actorId)cpFail('이벤트 액터 표기가 다릅니다.');
@@ -1172,7 +1193,7 @@
     function gameState(){return Object.fromEntries(Object.entries(state.variables).filter(([key])=>key.startsWith('game:')));}
     initializePrograms();
     if(checkpointToken!==undefined){const input=checkpointInputs.get(checkpointToken);if(!input)cpFail('내부 후보 준비 token이 필요합니다.');if(input.options.uiActions)bindUIActions(input.options.uiActions.levelId,input.options.uiActions.entries);hydrateCheckpoint(input.data,input.options);}
-    return {captureCheckpoint,tick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
   function prepareCheckpoint(options){
     if(!options||typeof options!=='object'||!globalThis.VibeCheckpointCodec||!options.lifecycle)throw new Error('행동 체크포인트: 후보 준비 입력이 필요합니다.');

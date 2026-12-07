@@ -231,7 +231,9 @@ func behaviorSchema(version int) schema {
 	catalog := componentCatalog()
 	str := schema{"type": "string"}
 	actionRef := "#/$defs/action8"
-	if version >= 13 {
+	if version >= 14 {
+		actionRef = "#/$defs/action14"
+	} else if version >= 13 {
 		actionRef = "#/$defs/action13"
 	} else if version >= 12 {
 		actionRef = "#/$defs/action12"
@@ -347,7 +349,7 @@ func behaviorSchema(version int) schema {
 		}
 	}
 	condition := requiredObject(schema{"variable": str, "op": schema{"type": "string", "enum": []string{"eq", "ne", "lt", "lte", "gt", "gte"}}, "value": scalar}, "variable", "op", "value")
-	rule := requiredObject(schema{"id": str, "name": str, "event": behaviorVariants(catalog["events"].([]fields)), "conditions": schema{"type": "array", "items": condition, "maxItems": 16}, "actions": schema{"type": "array", "items": behaviorVariantsForVersion(catalog["actions"].([]fields), version), "minItems": 1, "maxItems": 32}, "once": schema{"type": "boolean"}}, "id", "name", "event", "conditions", "actions", "once")
+	rule := requiredObject(schema{"id": str, "name": str, "event": behaviorVariantsForVersion(catalog["events"].([]fields), version), "conditions": schema{"type": "array", "items": condition, "maxItems": 16}, "actions": schema{"type": "array", "items": behaviorVariantsForVersion(catalog["actions"].([]fields), version), "minItems": 1, "maxItems": 32}, "once": schema{"type": "boolean"}}, "id", "name", "event", "conditions", "actions", "once")
 	if version >= 8 {
 		rule["properties"].(schema)["actions"].(schema)["items"] = schema{"$ref": actionRef}
 	} else if version >= 7 {
@@ -374,7 +376,7 @@ func behaviorSchema(version int) schema {
 		transition := requiredObject(schema{
 			"id": id, "name": schema{"type": "string", "minLength": 1, "maxLength": 80},
 			"from": id, "to": id, "priority": schema{"type": "integer", "minimum": 0, "maximum": 32767},
-			"event":      behaviorVariants(catalog["events"].([]fields)),
+			"event":      behaviorVariantsForVersion(catalog["events"].([]fields), version),
 			"conditions": schema{"type": "array", "items": condition, "maxItems": 16}, "actions": actions,
 		}, "id", "name", "from", "to", "priority", "event", "conditions", "actions")
 		machine := requiredObject(schema{
@@ -558,7 +560,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 	vector := schema{"type": "array", "items": schema{"type": "number"}, "minItems": 3, "maxItems": 3}
 	props := base["properties"].(schema)
 	logicValueType, logicTypeDescriptor := logicTypeDescriptorAISchema()
-	defs := schema{"valueExpression": expressionSchema(), "functionValue": expressionSchemaVersion(3, false), "functionNode": expressionSchemaVersion(3, true), "propertyValue": expressionSchemaVersion(5, false), "propertyNode": expressionSchemaVersion(5, true), "collectionValue": expressionSchemaVersion(8, false), "collectionNode": expressionSchemaVersion(8, true), "physicsValue": expressionSchemaVersion(10, false), "physicsNode": expressionSchemaVersion(10, true), "logicValueType": logicValueType, "logicTypeDescriptor": logicTypeDescriptor, "action3": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 3), "action4": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 4), "action5": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 5), "action6": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 6)}
+	defs := schema{"valueExpression": expressionSchema(), "functionValue": expressionSchemaVersion(3, false), "functionNode": expressionSchemaVersion(3, true), "propertyValue": expressionSchemaVersion(5, false), "propertyNode": expressionSchemaVersion(5, true), "collectionValue": expressionSchemaVersion(8, false), "collectionNode": expressionSchemaVersion(8, true), "physicsValue": expressionSchemaVersion(10, false), "physicsNode": expressionSchemaVersion(10, true), "logicValueType": logicValueType, "logicTypeDescriptor": logicTypeDescriptor, "action3": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 3), "action4": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 4), "action5": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 5), "action6": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 6), "action14": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 14)}
 	for _, kind := range []string{"array", "map", "record"} {
 		name := "logic" + strings.ToUpper(kind[:1]) + kind[1:] + "TypeDescriptor"
 		defs[name] = logicTypeDescriptorForRootAISchema(kind)
@@ -570,7 +572,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 		functionVersion = 8
 	}
 	props["projectFunctions"] = schema{"type": "array", "maxItems": logicMaxFunctions, "items": functionDefinitionSchema(functionVersion)}
-	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), behaviorSchema(13), {"type": "null"}}}
+	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), behaviorSchema(13), behaviorSchema(14), {"type": "null"}}}
 	componentDefinitions := componentCatalog()["components"].([]fields)
 	if projectVersion < gameProjectFormatVersion {
 		filtered := make([]fields, 0, len(componentDefinitions))

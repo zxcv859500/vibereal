@@ -93,7 +93,7 @@ function setup(input,saved){
   });
   const options={scene,perform,projectFunctions:checked.projectFunctions,readProperty,transforms,lifecycle,programs:checked.programs,uiActions:{levelId:LEVEL,entries:uiEntries},identity,declarations:declarationToken,contentHash:HASH,catalogHash:CAT};
   const env={registry,lifecycle,trace,observed,positions,options,input,checked,history,behavior:null,
-    tick:(dt,sensors)=>behavior.tick(dt,sensors),
+    tick:(dt,sensors)=>{behavior.prePhysicsTick();return behavior.tick(dt,sensors);},
     dispatch:screen=>{const entry=uiEntries.find(e=>e.screenId===screen);behavior.dispatch(entry.actions,{levelId:LEVEL,screenId:entry.screenId,nodeId:entry.nodeId});},
     save:budget=>JSON.stringify({checkpoint:behavior.captureCheckpoint({contentHash:HASH,catalogHash:CAT,...(budget?{budget}:{})}),projection:{version:2,sourceSession:config.session,contentHash:HASH,levels:[{levelId:LEVEL,catalogHash:CAT,registry:registry.snapshot(),generations:history}]},positions:[...positions]}),
     checkpoint:budget=>behavior.captureCheckpoint({contentHash:HASH,catalogHash:CAT,...(budget?{budget}:{})}),
@@ -162,6 +162,16 @@ test('a suspended behavior 13 angular action restores in a fresh VM',()=>{
   ])]);world.version=13;world.stateMachines=[];
   const p=fork(spec(world),'env.tick(0)');
   assert.deepEqual(p.source.json('VibeCheckpointCodec.decode(env.checkpoint()).frames.map(frame=>frame.actionVersion)'),[13]);
+  sameStep(p,'env.tick(.1)');
+  assert.equal(p.fresh.run('env.value("level:resumed")'),1);
+});
+
+test('a suspended behavior 14 update force restores in a fresh VM',()=>{
+  const world=logic([variable('resumed')],[rule('continuous',[
+    {type:'applyForce',target:actor('a'),value:[4,0,0]},wait(.1),add('level:resumed')
+  ],{type:'update'})]);world.version=14;world.stateMachines=[];
+  const p=fork(spec(world),'env.tick(0)');
+  assert.deepEqual(p.source.json('VibeCheckpointCodec.decode(env.checkpoint()).frames.map(frame=>frame.actionVersion)'),[14]);
   sameStep(p,'env.tick(.1)');
   assert.equal(p.fresh.run('env.value("level:resumed")'),1);
 });

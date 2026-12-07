@@ -251,6 +251,51 @@ func TestPrefabBehaviorThirteenCompilesWorldAngularVelocity(t *testing.T) {
 	}
 }
 
+func TestPrefabBehaviorFourteenCompilesUpdateForce(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = gameProjectFormatVersion
+	p.Prefabs[0].Logic.Version = 14
+	p.Prefabs[0].Logic.StateMachines = []LogicStateMachine{}
+	p.Prefabs[0].Logic.Rules[0].Event = LogicEvent{Type: "update"}
+	p.Prefabs[0].Objects = append(p.Prefabs[0].Objects, Object{ID: "ball", Name: "공", Type: "entity", Scale: 1, ParentID: "door", Components: &Components{
+		Render:   &RenderComponent{Shape: "sphere"},
+		Collider: &ColliderComponent{Kind: "dynamic", Shape: "sphere", Mass: 1, Friction: .5, Bounce: 0, Size: Vector3{1, 1, 1}},
+	}})
+	for i := range p.PrefabInstances {
+		p.PrefabInstances[i].IDs.Objects["ball"] = p.PrefabInstances[i].ID + "_ball"
+	}
+	p.Prefabs[0].Logic.Rules[0].Actions = append(p.Prefabs[0].Logic.Rules[0].Actions,
+		LogicAction{Type: "applyForce", Target: json.RawMessage(`{"kind":"actor","actor":"ball"}`), Value: json.RawMessage(`[4,0,0]`)})
+	compiled, err := p.compileRuntimeLevel("a")
+	if err != nil {
+		t.Fatalf("compile v14 prefab update force: %v", err)
+	}
+	var envelope struct {
+		Logic json.RawMessage `json:"logic"`
+	}
+	if err := json.Unmarshal(compiled.Behavior, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	var logic GameplayLogic
+	if err := json.Unmarshal(envelope.Logic, &logic); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	if err := walkLogicActions(&logic, func(action LogicAction) error {
+		found = found || action.Type == "applyForce"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	eventType := ""
+	if len(logic.Rules) > 0 {
+		eventType = logic.Rules[0].Event.Type
+	}
+	if logic.Version != 7 || !found || eventType != "update" {
+		t.Fatalf("runtime prefab lost update/applyForce (version %d, event %q, found %t)", logic.Version, eventType, found)
+	}
+}
+
 func TestPrefabImpulseInputsRequireBodyAndRejectControllers(t *testing.T) {
 	p := prefabCoreProject(t)
 	d := p.Prefabs[0]

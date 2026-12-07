@@ -42,6 +42,15 @@ int main() {
     logic["version"] = 12;
     logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({angular})}}});
     if (minimumVersion(logic, context) != 13) return 12;
-    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, and setAngularVelocity to 13\n";
+    Json force = {{"type", "applyForce"}, {"target", Json{{"kind", "actor"}, {"actor", "ball"}}}, {"value", Json::array({4, 0, 0})}};
+    logic["version"] = 13;
+    logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({force})}}});
+    if (minimumVersion(logic, context) != 14) return 13;
+    logic["rules"] = Json::array({Json{{"event", Json{{"type", "update"}}}, {"conditions", Json::array()}, {"actions", Json::array({force})}}});
+    if (minimumVersion(logic, context) != 14) return 14;
+    logic["rules"] = Json::array();
+    logic["stateMachines"] = Json::array({Json{{"states", Json::array()}, {"transitions", Json::array({Json{{"event", Json{{"type", "update"}}}, {"conditions", Json::array()}, {"actions", Json::array()}}})}}});
+    if (minimumVersion(logic, context) != 14) return 15;
+    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, and applyForce/update to 14\n";
     return 0;
 }

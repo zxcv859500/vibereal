@@ -69,6 +69,7 @@ Go validation, JavaScript scene/runtime validation, AI/native authoring catalog�
 | event.type | 추가 필드 | 의미 |
 | --- | --- | --- |
 | start | 없음 | 레벨 방문마다 한 번 |
+| update | 없음 | 행동 14. 규칙 문맥이 활성일 때 매 물리 고정 틱, 물리 적분 전에 발생. once 규칙은 한 번만 실행 |
 | enter, exit, interact | source: 액터 ID | source의 trigger 안으로 컨트롤러 진입·이탈·E키 새 입력. interact는 같은 입력에 한 번씩. |
 | contactBegin, contactEnd | source: 액터 ID | 충돌 가능한 source와 컨트롤러의 접촉 시작·종료. source가 컨트롤러 자신이면 어느 물체와든 접촉 중인지 합산한다. |
 | timer | seconds: 0.05~600 | 플레이 시간마다 반복; once로 한 번만 실행 가능 |
@@ -87,12 +88,15 @@ Go validation, JavaScript scene/runtime validation, AI/native authoring catalog�
 | visible, collision | target: 액터 ID, enabled: bool | 표시/충돌 켜기·끄기. 부모의 표시가 자식의 독립 표시 값을 덮어쓰지 않는다. |
 | move, rotate | target, value: XYZ 배열 | 로컬 위치 또는 XYZ 도 회전의 절대값. 기존 제작 좌표·회전 범위를 적용한다. |
 | impulse | target, value: 월드 XYZ 배열 | 행동 11, 형식 13+ 프로젝트. 활성 동적 강체 중심에 한 번 적용하는 선형 충격량(kg·m/s), 축별 -100~100. controller 강체와 공용 함수에서는 사용할 수 없다. |
+| applyForce | target, value: 월드 XYZ 배열 | 행동 14, 형식 13+ 프로젝트·형식 12+ 장면. 활성 동적 강체 중심에 적용하는 힘(N), 축별 -100~100. controller 강체와 프로젝트 공용 함수에서는 사용할 수 없다. |
 | setVelocity | target, value: 월드 XYZ 배열 | 행동 12, 형식 13+ 프로젝트. 활성 동적 강체의 선속도(m/s)를 축별 -100~100으로 직접 지정한다. 잠든 강체를 깨우며 각속도를 유지한다. controller 강체와 공용 함수에서는 사용할 수 없다. |
 | setAngularVelocity | target, value: 월드 XYZ 배열 | 행동 13은 형식 13+ 프로젝트·형식 12+ 장면의 `logic.version: 13`에서 사용한다. 활성 동적 강체의 월드 각속도(도/초)를 축별 -720~720으로 지정한다. 잠든 강체를 깨우며 선속도를 유지한다. 정적·키네마틱·controller 본체와 프로젝트 공용 함수에서는 사용할 수 없다. |
 | emit | name: 1~80자 | 이벤트 큐에 signal 추가 |
 | message | text: 1~240자 | 게임 상태 안내 |
 | win, lose | text: 1~240자 | 게임 승리·실패와 안내 |
 | portal | levelId, actorId? | 기존 포탈과 동일한 레벨 이동; 도착 액터는 대상 관문 또는 생략한 시작점 |
+
+매 틱 지속해서 힘을 주려면 `event:{type:"update"}` 규칙에서 `applyForce`를 실행한다. 다른 이벤트에서 실행하면 그 이벤트가 발생한 한 물리 틱에만 힘이 적용된다. 힘은 본체 중심에 적용하므로 직접 토크를 만들지 않으며 물리 솔버가 해당 틱 뒤에 힘을 지운다. 지속 힘에는 once를 사용하지 않는다. 충격량(kg·m/s)과 힘(N)은 서로 다른 입력이다.
 
 move·rotate는 합성 변환과 충돌체를 함께 갱신한다. 동적으로 움직이는 대상의 rotate는 현재 월드 위치·선속도·각속도를 보존하며, 초기 배치로 되돌리지 않는다. visible은 표시만 바꾸며 충돌·감지·규칙 실행은 별도다. render가 없는 엔티티에 visible=true를 적용해도 외형을 새로 만들지는 않는다.
 

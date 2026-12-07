@@ -38,6 +38,25 @@ test('world impulse wakes a sleeping dynamic rigid body so the impulse takes eff
   world.dispose();
 });
 
+test('world force is central, bounded, wakes sleepers, and acts for one fixed step',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:2},at(0,2),half);
+  const fixed=world.add({...dynamic,kind:'static'},at(4,2),half);
+  const kinematic=world.add({...dynamic,kind:'kinematic'},at(8,2),half);
+  body.sleep();
+  world.applyForce(body,[4,0,0]);
+  assert.equal(body.sleepState,window.CANNON.Body.AWAKE);
+  assert.deepEqual(body.force.toArray(),[4,0,0]);
+  assert.deepEqual(body.torque.toArray(),[0,0,0],'center force adds no torque');
+  world.advance(window.VibePhysics.fixedStep);
+  assert.ok(Math.abs(body.velocity.x-4/2*window.VibePhysics.fixedStep)<1e-9);
+  assert.deepEqual(body.force.toArray(),[0,0,0],'the solver clears a force after the step');
+  assert.throws(()=>world.applyForce(fixed,[1,0,0]),/동적 강체/);
+  assert.throws(()=>world.applyForce(kinematic,[1,0,0]),/동적 강체/);
+  for(const value of [[101,0,0],[0,NaN,0],[0,0,Infinity]])assert.throws(()=>world.applyForce(body,value),/-100~100 N/);
+  world.dispose();
+});
+
 test('world linear velocity sets a bounded dynamic velocity, wakes sleepers, and preserves angular velocity',()=>{
   const world=new World({gravity:0});
   const body=world.add(dynamic,at(0,2),half);

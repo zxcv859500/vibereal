@@ -74,7 +74,7 @@ func (s *Scene) promoteVersion() {
 		s.Version = 13
 		return
 	}
-	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9 || s.Logic.Version == 10 || s.Logic.Version == 11 || s.Logic.Version == 12 || s.Logic.Version == 13) {
+	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9 || s.Logic.Version == 10 || s.Logic.Version == 11 || s.Logic.Version == 12 || s.Logic.Version == 13 || s.Logic.Version == 14) {
 		s.Version = 12
 		return
 	}

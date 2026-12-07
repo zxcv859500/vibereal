@@ -573,6 +573,11 @@
         if(!body)throw new Error('충격량의 물리 본체를 찾을 수 없습니다: '+action.target);
         world.applyImpulse(body,action.value);return;
       }
+      if(action.type==='applyForce'){
+        const info=bodyInfo.get(action.target),body=info?.body;
+        if(!body)throw new Error('힘의 물리 본체를 찾을 수 없습니다: '+action.target);
+        world.applyForce(body,action.value);return;
+      }
       if(action.type==='setVelocity'){
         const info=bodyInfo.get(action.target),body=info?.body;
         if(!body)throw new Error('선속도의 물리 본체를 찾을 수 없습니다: '+action.target);
@@ -862,7 +867,7 @@
       if (mode !== 'play' || portal) return false;
       syncAttached();
       physicsStepping=true;
-      if(!actor){jumpPending=false;interactions=0;return;}
+      if(!actor){jumpPending=false;interactions=0;behavior?.prePhysicsTick();return mode==='play'&&!portal;}
       const [dx, dz] = movement(dt);
       world.drive(playerBody, dx * speed, dz * speed, dt);
       if (jumpPending && grounded) {
@@ -871,6 +876,8 @@
         grounded = false;
       }
       jumpPending = false;
+      behavior?.prePhysicsTick();
+      return mode==='play'&&!portal;
     }
 
     function afterPhysics(dt) {

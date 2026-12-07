@@ -70,7 +70,7 @@ func componentCatalog() fields {
 		return field("easing", "보간 방식", "enum", "linear", fields{"options": choice("linear", "일정하게", "easeIn", "점점 빠르게", "easeOut", "점점 느리게", "easeInOut", "천천히 시작·끝")})
 	}
 	return fields{
-		"version":       13,
+		"version":       14,
 		"actorProfiles": actorProfiles,
 		"modePresets":   builtinModePresetCatalog(),
 		"expressions":   expressionCatalog(),
@@ -82,7 +82,7 @@ func componentCatalog() fields {
 			item("gameplay", "게임 역할", field("role", "역할", "enum", "collectible", fields{"options": choice("collectible", "수집 대상", "hazard", "위험 요소", "exit", "출구")})),
 		},
 		"events": []fields{
-			item("start", "레벨 시작"), item("enter", "영역 진입", actor("source", "감지 액터")), item("exit", "영역 이탈", actor("source", "감지 액터")), item("interact", "상호작용 E", actor("source", "감지 액터")), item("contactBegin", "접촉 시작", actor("source", "충돌 액터")), item("contactEnd", "접촉 종료", actor("source", "충돌 액터")), item("timer", "타이머", field("seconds", "반복 간격(초)", "number", 1, fields{"min": .05, "max": 600})), item("change", "변수 변경", variable()), item("signal", "신호 받기", name()),
+			item("start", "레벨 시작"), introducedEvent(14, item("update", "물리 업데이트 · 매 고정 틱")), item("enter", "영역 진입", actor("source", "감지 액터")), item("exit", "영역 이탈", actor("source", "감지 액터")), item("interact", "상호작용 E", actor("source", "감지 액터")), item("contactBegin", "접촉 시작", actor("source", "충돌 액터")), item("contactEnd", "접촉 종료", actor("source", "충돌 액터")), item("timer", "타이머", field("seconds", "반복 간격(초)", "number", 1, fields{"min": .05, "max": 600})), item("change", "변수 변경", variable()), item("signal", "신호 받기", name()),
 		},
 		"actions": []fields{
 			item("set", "변수 설정", variable(), value()), item("add", "변수 더하기", variable(), value()), item("toggle", "불리언 반전", variable()), item("visible", "표시 전환", actor("target", "대상 액터"), field("enabled", "표시", "boolean", true, fields{"expression": true})), item("collision", "충돌 전환", actor("target", "대상 액터"), field("enabled", "충돌", "boolean", true, fields{"expression": true})), item("move", "위치 설정", actor("target", "대상 액터"), field("value", "로컬 XYZ", "vector", Vector3{}, fields{"min": -64, "max": 64, "expression": true})), item("rotate", "회전 설정", actor("target", "대상 액터"), field("value", "회전 XYZ(도)", "vector", Vector3{}, fields{"min": -360, "max": 360, "expression": true})), item("emit", "신호 보내기", name(), field("payload", "전달 값", "value", nil, fields{"optional": true, "expression": true})), item("message", "안내 표시", text()), item("win", "승리", text()), item("lose", "실패", text()), item("portal", "레벨 이동", field("levelId", "목적지 레벨", "level", nil, nil), field("actorId", "도착 관문 ID(생략: 시작점)", "string", nil, fields{"optional": true, "maxLength": 64})),
@@ -103,6 +103,9 @@ func componentCatalog() fields {
 			introducedAction(13, item("setAngularVelocity", "동적 강체의 월드 각속도 설정",
 				field("target", "조작 컴포넌트가 없는 동적 강체", "actor", nil, fields{"expression": true, "requiresCollision": true}),
 				field("value", "월드 각속도 XYZ (도/초)", "vector", Vector3{}, fields{"min": -720, "max": 720, "expression": true}))),
+			introducedAction(14, item("applyForce", "동적 강체에 지속 힘 적용",
+				field("target", "조작 컴포넌트가 없는 동적 강체", "actor", nil, fields{"expression": true, "requiresCollision": true}),
+				field("value", "월드 힘 XYZ (N)", "vector", Vector3{}, fields{"min": -100, "max": 100, "expression": true}))),
 			introducedAction(7, item("spawn", "프리팹 생성",
 				field("prefabId", "생성할 프리팹", "prefab", nil, nil),
 				field("bindings", "외부 입력 연결", "spawnBindings", nil, nil),
@@ -127,4 +130,9 @@ func componentCatalog() fields {
 func introducedAction(version int, action fields) fields {
 	action["minimumVersion"] = version
 	return action
+}
+
+func introducedEvent(version int, event fields) fields {
+	event["minimumVersion"] = version
+	return event
 }

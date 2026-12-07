@@ -143,8 +143,8 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
             auto signal=lookup(c.signals,a.at("name"),"name");check(signal||!a.contains("payload"),"선언하지 않은 신호의 데이터를 명시적으로 제거하세요.");
             if(signal&&signal->value("type","")=="none"){check(!a.contains("payload"),"무타입 신호에는 데이터를 붙일 수 없습니다.");signal=nullptr;}
             if(signal){check(a.contains("payload"),"타입 있는 신호에는 데이터를 지정하세요.");valid(validate(a.at("payload"),signal->at("type"),c));}
-        } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate"||type=="impulse"||type=="setVelocity"||type=="setAngularVelocity") {
-            const bool physical=type=="impulse"||type=="setVelocity"||type=="setAngularVelocity";const auto physicalName=type=="impulse"?"충격량":type=="setVelocity"?"선속도 설정":"각속도 설정";
+        } else if(type=="visible"||type=="collision"||type=="move"||type=="rotate"||type=="tweenMove"||type=="tweenRotate"||type=="impulse"||type=="applyForce"||type=="setVelocity"||type=="setAngularVelocity") {
+            const bool physical=type=="impulse"||type=="applyForce"||type=="setVelocity"||type=="setAngularVelocity";const auto physicalName=type=="impulse"?"충격량":type=="applyForce"?"힘 적용":type=="setVelocity"?"선속도 설정":"각속도 설정";
             check(!c.projectFunction||!physical,"물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.");
             const auto target=actorValue(a.at("target"));valid(validateActor(target,c,type=="collision"));
             if(physical) {
@@ -195,7 +195,7 @@ int expressionVersion(const Json &v,const Context &c) {
     return version;
 }
 int actionVersion(const Json &a,const Context &c) {
-    const auto type=a.value("type","");int version=type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
+    const auto type=a.value("type","");int version=type=="applyForce"?14:type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
     for(const char *key:{"target","enabled","text","condition","value","payload","seconds"})if(a.contains(key)) {
         const auto &value=a.at(key);int required=1;
         if(value.is_array())for(const auto &axis:value)required=std::max(required,expressionVersion(axis,c));else required=expressionVersion(value,c);
@@ -412,7 +412,7 @@ int minimumVersion(const Json &logic,const Context &base) {
         for(const auto &p:f.at("parameters"))if(p.contains("requires"))version=std::max(version,std::find(p.at("requires").begin(),p.at("requires").end(),"tween")!=p.at("requires").end()?6:5);
         for(const auto &a:f.at("actions"))version=std::max(version,actionVersion(a,fc));
     }
-    for(const auto &r:logic.at("rules")) {c.event=r.at("event");
+    for(const auto &r:logic.at("rules")) {c.event=r.at("event");if(c.event.value("type","")=="update")version=std::max(version,14);
         for(const auto &condition:r.at("conditions")){auto v=variable(c,condition.at("variable"));if(v&&v->at("type")=="actor")version=7;version=std::max(version,expressionVersion(condition.at("value"),c));}
         for(const auto &a:r.at("actions"))version=std::max(version,actionVersion(a,c));
     }
@@ -422,7 +422,7 @@ int minimumVersion(const Json &logic,const Context &base) {
             for(const char *key:{"onEnter","onExit"})for(const auto &a:state.value(key,Json::array()))version=std::max(version,actionVersion(a,c));
         }
         for(const auto &transition:machine.value("transitions",Json::array())) {
-            c.event=transition.value("event",Json::object());
+            c.event=transition.value("event",Json::object());if(c.event.value("type","")=="update")version=std::max(version,14);
             for(const auto &condition:transition.value("conditions",Json::array()))version=std::max(version,expressionVersion(condition.at("value"),c));
             for(const auto &a:transition.value("actions",Json::array()))version=std::max(version,actionVersion(a,c));
         }

@@ -272,6 +272,21 @@ test('compiled setAngularVelocity rechecks a body input against the concrete bou
   },/동적 강체/);
 });
 
+test('compiled prefab update events apply force before every physics step',()=>{
+  const target=entity('target',{render:{shape:'box'},collider:collider('dynamic')});
+  const p=program('push',logic([], [
+    rule('start',[{type:'message',text:'ready'}],{type:'start'},true),
+    rule('continuous',[{type:'applyForce',target:actor('binding:target'),value:[4,0,0]}],{type:'update'})
+  ]));
+  p.inputs.actors=[{id:'target',name:'Target',requires:['body']}];
+  const data=fixture([p],[spawn('push',undefined,{bindings:{...bindings(),actors:{target:actor('target')}}})],[],[target]);
+  data.source.objects=[target];data.source.physics={gravity:0};data.context.config.actors=[{id:'target',prototypeId:'target',active:true}];
+  const {runtime}=start(data);
+  advance(runtime,.5);
+  assert.ok(runtime.snapshot().poses.find(pose=>pose.id==='target').p[0]>.3,'runtime behavior 7 preserved the compiled behavior 14 update rule');
+  runtime.dispose();
+});
+
 test('nullable input permits depth32 and an actual depth1 parent rejects depth33 before generation commit',()=>{
   const chain=program('chain');chain.nodes=Array.from({length:32},(_,i)=>({id:'n'+i,prototypeId:'plain',...(i?{parentIndex:i-1}:{})}));
   const spawner=program('spawner',logic([],[rule('later',[spawn('chain',undefined,{parent:actor('binding:parent')})],{type:'timer',seconds:.05},true)]));spawner.inputs.actors=[{id:'parent',name:'Parent'}];
