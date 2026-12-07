@@ -44,6 +44,22 @@
     "run": "none; commits use [skip ci]",
     "status_checks": "none; local Linux results are not GitHub status checks"
   },
+  "pull_request": {
+    "number": 97,
+    "url": "https://github.com/zxcv859500/vibereal/pull/97",
+    "head_sha": "4d5cfbef2f75ffc2370a0a0ba46cb87df1ca8b91",
+    "base_branch": "main",
+    "base_sha": "c91f5cd945218c2c60134379329133730baa498b",
+    "review": {
+      "result": "no actionable findings",
+      "comment_id": 7494048152,
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/97#issuecomment-7494048152",
+      "reviewed_head_sha": "4d5cfbef2f75ffc2370a0a0ba46cb87df1ca8b91",
+      "reviewed_at_utc": "2026-12-07T19:47:47Z"
+    },
+    "merged_at_utc": "2026-12-07T19:48:14Z",
+    "merge_commit_sha": "22e7828bb6e3b11191ce6ad3c02433cfb9e5273f"
+  },
   "scope_limits": [
     "This is a Go CPU recovery test, not native GUI, packaged-app, GPU, or device acceptance.",
     "It does not simulate power loss during the write, filesystem exhaustion, long-duration operation, or macOS/Windows filesystems.",
