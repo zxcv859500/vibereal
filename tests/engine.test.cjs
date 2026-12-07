@@ -96,13 +96,14 @@ test('project asset references round-trip, render imported topology and account 
 });
 
 // Drive a test simulation independently from the display's requestAnimationFrame.
-function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit) {
+function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSelect) {
   const listeners = new Map();
   const events = {
     addEventListener(name, fn) { listeners.set(name, fn); },
     removeEventListener(name, fn) { if (listeners.get(name) === fn) listeners.delete(name); }
   };
-  const canvas = {...events, style:{}, setAttribute(){}, focus(){}, setPointerCapture(){}, getBoundingClientRect(){return {left:0,top:0,width:840,height:520};}, remove(){}};
+  const attributes={};
+  const canvas = {...events, style:{}, setAttribute(name,value){attributes[name]=value;}, focus(){}, setPointerCapture(){}, getBoundingClientRect(){return {left:0,top:0,width:840,height:520};}, remove(){}};
   let callback, world, view, status, time = performance.now();
   three.WebGLRenderer = class {
     constructor() { if(blockWebGL) throw new Error('WebGL unavailable'); this.domElement = canvas; this.shadowMap = {}; }
@@ -118,15 +119,16 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit) {
   global.getComputedStyle = () => ({position:'relative'});
   const host = {clientWidth:840,clientHeight:520,appendChild(){}};
   let simTick;
+  let selectedId=null;
   function connectRuntime({scene,colliders}, emit) {
     const sim = globalThis.VibeSimulation.create(scene,colliders);
     simTick = () => { sim.advance(1/60); emit(sim.snapshot()); };
     emit(sim.snapshot());
     return {input:sim.input, close() { simTick=null; }};
   }
-  const game = engine.mount(host, engine.starter(), {
-    onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit
-  });
+  const mountOptions={onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit};
+  if(onSelect)mountOptions.onSelect=id=>{selectedId=id;onSelect(id);};
+  const game = engine.mount(host, engine.starter(), mountOptions);
   function pointer(name,props={}) { listeners.get(name)?.({pointerId:1,button:0,clientX:0,clientY:0,preventDefault(){},...props}); }
   function screen(point) {
     const projected=new three.Vector3(...point).project(view);
@@ -155,8 +157,47 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit) {
     for (const control of ['KeyD','KeyA','KeyS','KeyW']) key(control, false);
     assert.ok(steps<1500, 'reachable waypoint '+[x,z]);
   }
-  return {game, start, mesh, tick, key, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status};
+  return {game, start, mesh, tick, key, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
 }
+
+test('logical entities have selectable viewport markers and can be focused',()=>{
+  const scene=engine.starter('physics'),baseline=gameHarness();
+  const object={id:'logical-sensor',type:'entity',name:'논리 센서',x:3,y:1,z:-2,scale:1,
+    components:{trigger:{shape:'box',size:[1,1,1],offset:[0,0,0]}}};
+  let ordinaryVertexCount;
+  try{baseline.game.setScene(scene);ordinaryVertexCount=baseline.game.nativeFrame().vertices.length;}finally{baseline.game.dispose();}
+  scene.objects.push(object);
+  const picked=[],h=gameHarness(false,undefined,()=>{},id=>picked.push(id));
+  try{
+    h.game.setScene(scene);h.tick();h.world().updateMatrixWorld(true);
+    const group=h.world().children.find(node=>node.isGroup),marker=group.children.find(node=>node.userData.editorLogicalEntityMarker&&node.userData.objectId===object.id);
+    assert.ok(marker,'a renderless logical entity gets an editor-only viewport marker');
+    assert.equal(marker.visible,true);
+    assert.equal(h.game.nativeFrame().vertices.length,ordinaryVertexCount,'editor markers stay out of native scene snapshots');
+    assert.match(h.ariaLabel(),/collider·trigger 핸들/);
+    assert.match(h.ariaLabel(),/보라색 표시는 렌더 없는 논리 엔티티/);
+    const point=h.screen(marker.getWorldPosition(new three.Vector3()).toArray());
+    assert.equal(marker.material.depthTest,false,'the editor marker is drawn over foreground geometry');
+    const blocker=h.mesh('player-1'),markerPosition=marker.getWorldPosition(new three.Vector3());
+    const towardCamera=h.camera().position.clone().sub(markerPosition).normalize();
+    blocker.geometry.dispose();blocker.geometry=new three.SphereGeometry(.3,16,12);
+    blocker.matrixAutoUpdate=true;blocker.position.copy(markerPosition).addScaledVector(towardCamera,.55);blocker.quaternion.identity();blocker.scale.setScalar(1);blocker.updateMatrix();
+    h.world().updateMatrixWorld(true);h.camera().updateMatrixWorld(true);
+    const raycaster=new three.Raycaster(),ndc=new three.Vector2(2*point[0]/840-1,1-2*point[1]/520);
+    raycaster.setFromCamera(ndc,h.camera());
+    assert.equal(raycaster.intersectObjects([blocker,marker],false)[0].object,blocker,'foreground geometry is nearer on the marker ray');
+    h.pointer('pointerdown',{clientX:point[0],clientY:point[1]});
+    h.pointer('pointerup',{clientX:point[0],clientY:point[1]});
+    assert.equal(h.selected(),object.id);
+    assert.deepEqual(picked,[object.id]);
+    h.game.focus(object.id);
+    const pivot=h.game.nativeFrame().pivot,position=h.mesh(object.id).position;
+    assert.ok(Math.abs(pivot[0]-position.x)<1e-5&&Math.abs(pivot[2]-position.z)<1e-5);
+    assert.ok(Math.abs(pivot[1]-(position.y+0.55*object.scale))<1e-5);
+    h.game.play();assert.equal(marker.visible,false,'editor marker is hidden during play');
+    h.game.stop();assert.equal(marker.visible,true,'stopping play restores the marker');
+  }finally{h.game.dispose();}
+});
 
 test('arriving viewport shows the destination and visit before the worker posts its first frame', () => {
   const h=gameHarness(false, () => ({input(){}, close(){}}));

@@ -1,0 +1,45 @@
+{
+  "task": "EDIT-02 logical entity viewport selection and focus",
+  "platform": "Linux source and Node test validation",
+  "base_commit": "326bcf8004becdc91af61488093ae9741797100b",
+  "implementation": [
+    "Renderless logical entities receive a small purple editor marker in the browser viewport; the marker can be clicked to select the entity, and the existing focus action moves the camera to it.",
+    "Markers are hidden during play, restored when editing resumes, and included in the 2D fallback map while editing.",
+    "Editor markers are excluded from native scene snapshots so editor-only UI does not enter the game preview geometry.",
+    "Viewport accessibility text describes both logical entity markers and collider/trigger handles; the manual explains selection, focus, and play visibility."
+  ],
+  "verification": {
+    "focused_tests": {
+      "command": "node --test tests/engine.test.cjs",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "log": "engine.test.log"
+    },
+    "full_node_suite": {
+      "command": "npm test",
+      "passed": 610,
+      "failed": 0,
+      "skipped": 0,
+      "log": "node.test.log"
+    },
+    "syntax": {
+      "commands": [
+        "node --check web/engine.js",
+        "node --check tests/engine.test.cjs"
+      ],
+      "result": "passed",
+      "log": "javascript-syntax.log"
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    },
+    "source_sha256": "source.sha256"
+  },
+  "limits": [
+    "The Node harness verifies selection, focus, edit/play visibility, native snapshot exclusion, and accessibility text, but does not exercise a live browser or physical GPU.",
+    "macOS and Windows native editor UI/GPU acceptance was not run in this Linux environment."
+  ]
+}
