@@ -193,7 +193,7 @@
   "externalPreconditions": [
     {
       "item": "Mac Universal packaged player and template manifest v5",
-      "requires": "macOS with Xcode/xcrun to rebuild the current-source player and regenerate the manifest, then actual macOS GUI/GPU and packaged app exit/relaunch acceptance."
+      "requires": "First fix the existing native/desktop/macos/ComponentTypesEditor.m:12,14 compile error (`_body` undeclared) confirmed by exact-head run #39, then use macOS with Xcode/xcrun to rebuild the current-source player and manifest v5 and complete actual macOS GUI/GPU and packaged app exit/relaunch acceptance."
     },
     {
       "item": "Windows x64 and ARM64 packaged players",
@@ -206,14 +206,39 @@
   ],
   "notClaimed": [
     "Linux OS-process test is not packaged Studio/GamePlayer exit-relaunch GUI acceptance.",
-    "No macOS/Windows build, native GPU/resource swap, device filesystem locking/ACL, signing, notarization, or real-device run was performed.",
+    "No successful Mac/Windows packaged-player build, native GPU/resource swap, device filesystem locking/ACL, signing, notarization, or real-device acceptance was completed. Exact-head GitHub run #39 attempted the Mac helper build and failed on the existing ComponentTypesEditor.m `_body` compile error before platform acceptance.",
     "The official export gate remains active until same-tree platform templates and manifest v5 are produced and accepted."
   ],
-  "status": "All current-root Linux-runnable PROJECT-04 savegame tests touched by the recent source delta pass in normal, gameplayer, and race modes plus vet. A same-tree full repository run was not repeated; Mac/Windows package, GUI/GPU, file-system, and device acceptance still require those platforms.",
+  "status": "All current-root Linux-runnable PROJECT-04 savegame tests pass in normal, gameplayer, and race modes plus vet. Mac acceptance additionally requires fixing the existing ComponentTypesEditor.m compile error before the Xcode/player-manifest rebuild; Windows still requires its x64/ARM64 toolchain and device acceptance.",
   "rootPromotionEvidence": {
     "commit": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
     "promotedFileCountByteIdenticalToNestedSnapshot": 782,
     "evidence": "../project-root-layout-20261207/summary.json",
     "currentCheckoutNestedTrackedProductFileCount": 0
+  },
+  "currentGitHubWorkflowObservation": {
+    "head": "af53002c72a6868f6d0174e054202ddb5d2d818c",
+    "runId": 47736054197,
+    "runNumber": 39,
+    "conclusion": "failure",
+    "documentationGuardJob": {
+      "jobId": 146356260020,
+      "conclusion": "success"
+    },
+    "macBuildJob": {
+      "jobId": 146356330889,
+      "conclusion": "failure",
+      "artifactId": 16024470523,
+      "artifactSha256": "a4b8386f55606142e6ffef2c9ef57071d55116db990614d781b553dafcd18e58",
+      "failure": "native/desktop/macos/ComponentTypesEditor.m:12,14 references undeclared _body during Mac helper compilation. This is a pre-existing source failure outside the documentation-only PR #27 diff."
+    },
+    "linuxJob": {
+      "jobId": 146356934329,
+      "conclusion": "skipped"
+    },
+    "windowsJob": {
+      "jobId": 146356934143,
+      "conclusion": "skipped"
+    }
   }
 }
