@@ -58,5 +58,22 @@
     "Four Mac/Windows artifact-bound Go test functions were explicitly skipped because the checked-in package blobs do not match this source tree and no same-tree native QA package is available.",
     "No macOS or Windows native build, GUI, GPU, signing, notarization, packaged-app restart, filesystem, or supported-device acceptance was performed.",
     "A persistent GitHub status publisher and event-driven Codex wakeup need an external runner/service and credentials not available in this environment."
-  ]
+  ],
+  "pull_request": {
+    "number": 52,
+    "url": "https://github.com/zxcv859500/vibereal/pull/52",
+    "base_branch": "main",
+    "head_branch": "codex/qa02-current-root-catalog-test",
+    "head_sha": "8d6a26c3664da2897d2d781852329cf3bce2f2c5",
+    "state": "closed",
+    "merged": true,
+    "merged_at_utc": "2026-12-07T11:06:15Z",
+    "merge_commit_sha": "f27564d510ce5609683513b7f5e002573b87d24d",
+    "review_comment_url": "https://github.com/zxcv859500/vibereal/pull/52#issuecomment-7480019872",
+    "reviewed_head_sha": "8d6a26c3664da2897d2d781852329cf3bce2f2c5",
+    "review_result": "No actionable findings; no further re-review needed.",
+    "workflow_runs_at_head": [],
+    "combined_statuses_at_head": [],
+    "local_verification_published_as_github_status": false
+  }
 }
