@@ -226,6 +226,41 @@ test('behavior 13 sets bounded world angular velocity in degrees per second and 
   }
 });
 
+test('behavior 14 update events reapply bounded force before each fixed physics step',()=>{
+  const make=once=>{
+    const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}},{x:4,y:2})],[],[]);
+    s.version=13;s.physics={gravity:0};
+    s.logic={version:14,variables:[],signals:[],functions:[],stateMachines:[],rules:[
+      rule('push',{type:'update'},[{type:'applyForce',target:{kind:'actor',actor:'ball'},value:[4,0,0]}],{once})
+    ]};
+    return s;
+  };
+  const run=s=>VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));
+  const continuous=run(make(false)),singleTick=run(make(true));step(continuous,.5);step(singleTick,.5);
+  const displacement=r=>r.snapshot().poses.find(p=>p.id==='ball').p[0]-4;
+  assert.ok(displacement(continuous)>.3,'fixed-tick force moved the ball '+displacement(continuous));
+  assert.ok(displacement(singleTick)<.03,'once update applied force for only one tick: '+displacement(singleTick));
+  const firstStep=run(make(false));firstStep.advance(window.VibePhysics.fixedStep);
+  assert.ok(displacement(firstStep)>0,'update force was applied before the first physics integration');
+  for(const mutate of [value=>{value.logic.version=13;},value=>{value.objects[1].components.collider.kind='static';},value=>{value.objects[1].components.controller={speed:4,jump:7};},value=>{value.logic.rules[0].actions[0].value=[101,0,0];}]){
+    const invalid=make(false);mutate(invalid);assert.throws(()=>VibeEngine.validate(invalid,[],{projectVersion:13}));
+  }
+});
+
+test('behavior 14 update transitions in state machines run before physics integration',()=>{
+  const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}},{x:4,y:2})],[],[]);
+  s.version=13;s.physics={gravity:0};
+  s.logic={version:14,variables:[variable('state','string','idle','level',{options:['idle','active']})],signals:[],functions:[],rules:[],stateMachines:[{
+    id:'force',name:'지속 힘',variable:'level:state',initial:'idle',
+    states:[{id:'idle',name:'대기',parentId:'',onEnter:[],onExit:[]},{id:'active',name:'활성',parentId:'',onEnter:[],onExit:[]}],
+    transitions:[{id:'apply',name:'힘 적용',from:'idle',to:'idle',priority:1,event:{type:'update'},conditions:[],actions:[{type:'applyForce',target:{kind:'actor',actor:'ball'},value:[4,0,0]}]}]
+  }]};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));
+  step(runtime,.5);
+  const displacement=runtime.snapshot().poses.find(p=>p.id==='ball').p[0]-4;
+  assert.ok(displacement>.3,'state machine update force moved the ball '+displacement);
+});
+
 test('impulse preserves legacy bodies and accepts collision-guaranteed function parameters',()=>{
   const body={kind:'dynamic',shape:'sphere',mass:1,friction:.5,bounce:0};
   const legacyRock={id:'rock',name:'rock',type:'rock',x:0,y:0,z:0,scale:1,body};

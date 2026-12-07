@@ -39,6 +39,9 @@ func functionValueRef(version int) string {
 	return "#/$defs/functionValue"
 }
 func functionActionRef(version int) string {
+	if version >= 14 {
+		return "#/$defs/action14"
+	}
 	if version >= 13 {
 		return "#/$defs/action13"
 	}

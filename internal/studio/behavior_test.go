@@ -669,6 +669,133 @@ func TestBehaviorAIVersionThirteenIncludesSetAngularVelocity(t *testing.T) {
 	}
 }
 
+func TestBehaviorApplyForceRequiresVersionFourteenAndUpdateEvent(t *testing.T) {
+	newScene := func(version int, eventType, kind, value string) Scene {
+		s := behaviorScene(t)
+		s.Version = 12
+		s.authoring = &AuthoringContext{ProjectVersion: 13}
+		s.Objects[2].Components.Collider.Kind = kind
+		s.Logic.Version = version
+		s.Logic.Signals = []LogicSignal{}
+		s.Logic.Functions = []LogicFunction{}
+		s.Logic.StateMachines = []LogicStateMachine{}
+		s.Logic.Rules[0].Event = LogicEvent{Type: eventType}
+		s.Logic.Rules[0].Actions = []LogicAction{{
+			Type: "applyForce", Target: json.RawMessage(`{"kind":"actor","actor":"door"}`), Value: json.RawMessage(value),
+		}}
+		return s
+	}
+	if err := newScene(14, "update", "dynamic", "[4,0,-2]").validate(); err != nil {
+		t.Fatalf("valid update force rejected: %v", err)
+	}
+	stateMachine := newScene(14, "start", "dynamic", "[4,0,0]")
+	stateMachine.Logic.Rules = []LogicRule{}
+	stateMachine.Logic.Variables = append(stateMachine.Logic.Variables, LogicVariable{
+		ID: "state", Name: "상태", Scope: "level", Type: "string", Initial: json.RawMessage(`"idle"`), Options: []string{"idle", "active"},
+	})
+	stateMachine.Logic.StateMachines = []LogicStateMachine{{
+		ID: "force", Name: "지속 힘", Variable: "level:state", Initial: "idle",
+		States: []LogicState{
+			{ID: "idle", Name: "대기", OnEnter: []LogicAction{}, OnExit: []LogicAction{}},
+			{ID: "active", Name: "활성", OnEnter: []LogicAction{}, OnExit: []LogicAction{}},
+		},
+		Transitions: []LogicStateTransition{{
+			ID: "apply", Name: "힘 적용", From: "idle", To: "idle", Priority: 1,
+			Event: LogicEvent{Type: "update"}, Conditions: []LogicCondition{},
+			Actions: []LogicAction{{Type: "applyForce", Target: json.RawMessage(`{"kind":"actor","actor":"door"}`), Value: json.RawMessage(`[4,0,0]`)}},
+		}},
+	}}
+	if err := stateMachine.validate(); err != nil {
+		t.Fatalf("valid state-machine update force rejected: %v", err)
+	}
+
+	underVersionedEvent := newScene(13, "update", "dynamic", "[4,0,-2]")
+	underVersionedEvent.Logic.Rules[0].Actions = []LogicAction{{Type: "message", Text: json.RawMessage(`"tick"`)}}
+	if err := underVersionedEvent.validate(); err == nil {
+		t.Fatal("behavior version thirteen accepted update event")
+	}
+	if err := newScene(13, "start", "dynamic", "[4,0,-2]").validate(); err == nil {
+		t.Fatal("behavior version thirteen accepted applyForce")
+	}
+	if err := newScene(14, "start", "static", "[4,0,-2]").validate(); err == nil {
+		t.Fatal("static body accepted applyForce")
+	}
+	if err := newScene(14, "start", "dynamic", "[101,0,0]").validate(); err == nil {
+		t.Fatal("out-of-range force accepted")
+	}
+	controller := newScene(14, "start", "dynamic", "[4,0,-2]")
+	controller.Objects[2].Components.Controller = &ControllerComponent{Speed: 4, Jump: 7}
+	if err := controller.validate(); err == nil {
+		t.Fatal("controller body accepted applyForce")
+	}
+	oldProject := newScene(14, "update", "dynamic", "[4,0,-2]")
+	oldProject.authoring = &AuthoringContext{ProjectVersion: 12}
+	if err := oldProject.validate(); err == nil {
+		t.Fatal("project version twelve accepted behavior fourteen")
+	}
+	underVersionedScene := newScene(14, "update", "dynamic", "[4,0,-2]")
+	underVersionedScene.Version = 11
+	underVersionedScene.promoteVersion()
+	if underVersionedScene.Version != 12 {
+		t.Fatalf("behavior fourteen did not promote scene to format 12: %d", underVersionedScene.Version)
+	}
+
+	requiresCollision := true
+	shared := LogicFunction{
+		ID: "push", Name: "힘 적용", Parameters: []LogicParameter{{ID: "target", Name: "대상", Type: "actor", RequiresCollision: &requiresCollision}}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{
+			Type: "applyForce", Target: json.RawMessage(`{"kind":"parameter","parameter":"target"}`), Value: json.RawMessage(`[4,0,0]`),
+		}},
+	}
+	if _, err := validateProjectFunctionsWith([]LogicFunction{shared}, &AuthoringContext{ProjectVersion: 13}); err == nil {
+		t.Fatal("project function accepted applyForce")
+	}
+}
+
+func TestBehaviorAIVersionFourteenIncludesUpdateAndApplyForce(t *testing.T) {
+	format, instructions, _ := editFormatForProject("openai", "매 틱 동적 상자에 힘을 적용해 줘", 13)
+	defs := format["$defs"].(schema)
+	actions := defs["action14"].(schema)["anyOf"].([]schema)
+	var force, recursive bool
+	for _, action := range actions {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		values, _ := props["type"].(schema)["enum"].([]any)
+		if len(values) != 1 {
+			continue
+		}
+		if values[0] == "applyForce" {
+			value := props["value"].(schema)
+			axis := value["items"].(schema)["anyOf"].([]schema)[0]
+			force = props["target"] != nil && axis["minimum"] == -100 && axis["maximum"] == 100
+		}
+		if values[0] == "forEach" {
+			recursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action14"
+		}
+	}
+	hasEvent := func(version int, expected string) bool {
+		variants := behaviorVariantsForVersion(componentCatalog()["events"].([]fields), version)["anyOf"].([]schema)
+		for _, event := range variants {
+			props, ok := event["properties"].(schema)
+			if !ok {
+				continue
+			}
+			values, _ := props["type"].(schema)["enum"].([]any)
+			if len(values) == 1 && values[0] == expected {
+				return true
+			}
+		}
+		return false
+	}
+	if !force || !recursive || hasEvent(13, "update") || !hasEvent(14, "update") {
+		t.Fatalf("action14 applyForce=%v recursive forEach=%v, event13=%v event14=%v", force, recursive, hasEvent(13, "update"), hasEvent(14, "update"))
+	}
+	if functionActionRef(14) != "#/$defs/action14" || !strings.Contains(instructions, "행동 형식 14의 update") || !strings.Contains(instructions, "applyForce") {
+		t.Fatal("behavior 14 function schema or instructions omit update/applyForce")
+	}
+}
+
 func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
 	var checkStrict func(any)

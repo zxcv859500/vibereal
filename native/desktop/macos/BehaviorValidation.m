@@ -369,15 +369,15 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
         }
     }
     if([c[@"projectFunction"] boolValue] && [@[@"emit",@"portal"] containsObject:kind])return @"공용 함수에서 신호·레벨 이동은 사용할 수 없습니다. 호출자가 반환값을 받은 뒤 수행하세요.";
-    if([c[@"projectFunction"] boolValue] && [@[@"impulse",@"setVelocity",@"setAngularVelocity"] containsObject:kind])return @"물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.";
+    if([c[@"projectFunction"] boolValue] && [@[@"impulse",@"applyForce",@"setVelocity",@"setAngularVelocity"] containsObject:kind])return @"물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.";
     if([@[@"set",@"add",@"toggle"] containsObject:kind])return variableValue(a,c,NO);
     if([kind isEqual:@"emit"]) {
         NSDictionary *signal;for(NSDictionary *s in c[@"signals"])if([s[@"name"] isEqual:a[@"name"]])signal=s;
         if([c[@"uiAction"] boolValue] && (!signal || ![c[@"uiExplicitLevels"] boolValue]))return @"적용 레벨을 명시하고 모든 레벨에 선언한 공개 신호를 선택하세요.";
         return signal && ![signal[@"type"] isEqual:@"none"]?typed(a[@"payload"],signal[@"type"],c):(a[@"payload"]?@"선언하지 않은 신호에는 전달값을 넣을 수 없습니다.":nil);
     }
-    if(tween || [@[@"move",@"rotate",@"visible",@"collision",@"impulse",@"setVelocity",@"setAngularVelocity"] containsObject:kind]) {
-        BOOL physical=[@[@"impulse",@"setVelocity",@"setAngularVelocity"] containsObject:kind];NSString *physicalName=[kind isEqual:@"impulse"]?@"충격량":[kind isEqual:@"setVelocity"]?@"선속도 설정":@"각속도 설정";
+    if(tween || [@[@"move",@"rotate",@"visible",@"collision",@"impulse",@"applyForce",@"setVelocity",@"setAngularVelocity"] containsObject:kind]) {
+        BOOL physical=[@[@"impulse",@"applyForce",@"setVelocity",@"setAngularVelocity"] containsObject:kind];NSString *physicalName=[kind isEqual:@"impulse"]?@"충격량":[kind isEqual:@"applyForce"]?@"힘 적용":[kind isEqual:@"setVelocity"]?@"선속도 설정":@"각속도 설정";
         if((error=actorError(a[@"target"],c,[kind isEqual:@"collision"])))return error;
         if([@[@"visible",@"collision"] containsObject:kind])return typed(a[@"enabled"],@"boolean",c);
         NSArray *v=a[@"value"];if(![v isKindOfClass:NSArray.class] || v.count!=3)return @"X·Y·Z 세 값이 필요합니다.";
@@ -648,6 +648,7 @@ static NSInteger actionVersion(NSArray *actions,NSDictionary *context) {
         if([type isEqual:@"impulse"])version=11;
         if([type isEqual:@"setVelocity"])version=12;
         if([type isEqual:@"setAngularVelocity"])version=13;
+        if([type isEqual:@"applyForce"])version=14;
         if([type isEqual:@"call"] && [a[@"scope"] isEqual:@"project"])version=MAX(version,4);
         if(a[@"payload"])version=MAX(version,2);
         for(NSString *key in @[@"value",@"payload",@"condition",@"target",@"enabled",@"text",@"seconds"])
@@ -675,7 +676,7 @@ NSDictionary *VRBehaviorPromoteLogicInScene(NSDictionary *logic,NSDictionary *sc
         for(NSDictionary *parameter in f[@"parameters"])if(parameter[@"typeSchema"])version=8;
         for(NSDictionary *parameter in f[@"parameters"])if(parameter[@"requires"])version=MAX(version,[parameter[@"requires"] containsObject:@"tween"]?6:5);
     }
-    for(NSDictionary *r in logic[@"rules"]) {NSDictionary *context=VRBehaviorContext(logic,scene,nil,nil,r[@"event"]);version=MAX(version,actionVersion(r[@"actions"],context));for(NSDictionary *c in r[@"conditions"])version=MAX(version,valueVersion(c[@"value"],context));}
+    for(NSDictionary *r in logic[@"rules"]) {NSDictionary *event=r[@"event"];if([event[@"type"] isEqual:@"update"])version=MAX(version,14);NSDictionary *context=VRBehaviorContext(logic,scene,nil,nil,event);version=MAX(version,actionVersion(r[@"actions"],context));for(NSDictionary *c in r[@"conditions"])version=MAX(version,valueVersion(c[@"value"],context));}
     for(NSDictionary *machine in logic[@"stateMachines"]) {
         for(NSDictionary *state in machine[@"states"]) {
             NSDictionary *context=VRBehaviorContext(logic,scene,nil,nil,nil);
@@ -683,6 +684,7 @@ NSDictionary *VRBehaviorPromoteLogicInScene(NSDictionary *logic,NSDictionary *sc
             version=MAX(version,actionVersion(state[@"onExit"],context));
         }
         for(NSDictionary *transition in machine[@"transitions"]) {
+            if([transition[@"event"] isKindOfClass:NSDictionary.class] && [transition[@"event"][@"type"] isEqual:@"update"])version=MAX(version,14);
             NSDictionary *context=VRBehaviorContext(logic,scene,nil,nil,transition[@"event"]);
             version=MAX(version,actionVersion(transition[@"actions"],context));
             for(NSDictionary *condition in transition[@"conditions"])version=MAX(version,valueVersion(condition[@"value"],context));

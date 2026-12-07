@@ -317,7 +317,7 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if c.Values.Project && (a.Type == "portal" || a.Type == "emit") {
 					return false, errors.New("공용 함수의 신호·레벨 이동은 반환 뒤 호출자가 수행하세요.")
 				}
-				if c.Values.Project && (a.Type == "impulse" || a.Type == "setVelocity" || a.Type == "setAngularVelocity") {
+				if c.Values.Project && (a.Type == "impulse" || a.Type == "applyForce" || a.Type == "setVelocity" || a.Type == "setAngularVelocity") {
 					return false, errors.New("물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.")
 				}
 				if timelineAction(a.Type) && c.Values.Version < 6 {
@@ -331,6 +331,9 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				}
 				if a.Type == "setAngularVelocity" && c.Values.Version < 13 {
 					return false, errors.New("월드 각속도 설정에는 행동 형식 13이 필요합니다.")
+				}
+				if a.Type == "applyForce" && c.Values.Version < 14 {
+					return false, errors.New("월드 힘 적용에는 행동 형식 14가 필요합니다.")
 				}
 				if a.Type == "startTask" || a.Type == "cancelTask" {
 					if !validName(a.Name) {
@@ -473,9 +476,11 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						}
 					}
 					return false, nil
-				case "impulse", "setVelocity", "setAngularVelocity":
+				case "impulse", "applyForce", "setVelocity", "setAngularVelocity":
 					physicsAction := "충격량"
-					if a.Type == "setVelocity" {
+					if a.Type == "applyForce" {
+						physicsAction = "힘 적용"
+					} else if a.Type == "setVelocity" {
 						physicsAction = "선속도 설정"
 					} else if a.Type == "setAngularVelocity" {
 						physicsAction = "각속도 설정"
