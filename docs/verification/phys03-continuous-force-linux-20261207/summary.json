@@ -2,7 +2,7 @@
   "date": "2026-12-07",
   "task": "PHYS-03 behavior format 14 update event and central force",
   "base_commit": "8d6a3b69d79c9718ac98226e80b743b5d3bd478f",
-  "source_commit": "1f37d36e0da416196853a5da5b6c06f8daf56724",
+  "source_commit": "1f37d36448a86f3ffd3949eb05ae2694e7996725",
   "branch": "codex/phys03-continuous-force",
   "contract": {
     "update": "Runs once per active rule context immediately before each 120 Hz fixed physics integration step.",
@@ -70,13 +70,13 @@
         "head": "c58212a48c018fd92f7df1e43c16c09e12e89eb0",
         "finding": "P1: compiled prefab behaviors are lowered to runtime behavior version 7, so the authoring-only version-14 update gate rejected a compiled update event before execution.",
         "comment_url": "https://github.com/zxcv859500/vibereal/pull/46#issuecomment-7476254322",
-        "resolution_commit": "1f37d36e0da416196853a5da5b6c06f8daf56724",
-        "resolution": "Allow update in the trusted runtime version-7 dialect and add a compiled prefab simulation regression test; re-review pending."
+        "resolution_commit": "1f37d36448a86f3ffd3949eb05ae2694e7996725",
+        "resolution": "Allow update in the trusted runtime version-7 dialect and add a compiled prefab simulation regression test."
       }
     ]
   },
   "source_commits": [
     "a37d61c517a74e5579190415541d5ebc1564dd9b",
-    "1f37d36e0da416196853a5da5b6c06f8daf56724"
+    "1f37d36448a86f3ffd3949eb05ae2694e7996725"
   ]
 }
