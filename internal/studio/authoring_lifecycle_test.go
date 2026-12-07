@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"vibereal.studio/editor/internal/enginechild"
@@ -31,12 +33,21 @@ func TestMain(m *testing.M) {
 				time.Sleep(time.Hour)
 			}
 		}
+		files := fs.FS(os.DirFS("../../web"))
+		if os.Args[1] == "--engine-job" && os.Getenv("VIBEREAL_QA03_ENGINE_JOB_FIXTURE") == "obj-parser-fault" {
+			var err error
+			files, err = qa03OBJParserFaultFiles()
+			if err != nil {
+				_, _ = os.Stderr.WriteString(err.Error())
+				os.Exit(2)
+			}
+		}
 		var err error
 		switch os.Args[1] {
 		case "--engine-job":
-			err = enginechild.Job(os.DirFS("../../web"), os.Stdin, os.Stdout)
+			err = enginechild.Job(files, os.Stdin, os.Stdout)
 		case "--engine-child":
-			err = enginechild.Run(os.DirFS("../../web"), os.Stdin, os.Stdout)
+			err = enginechild.Run(files, os.Stdin, os.Stdout)
 		default:
 			os.Exit(m.Run())
 		}
@@ -46,6 +57,23 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
+}
+
+func qa03OBJParserFaultFiles() (fs.FS, error) {
+	base := os.DirFS("../../web")
+	files := fstest.MapFS{}
+	for _, name := range []string{"scene/transforms.js", "scene/value_types.js", "scene/components.js", "scene/format.js", "vendor/three.min.js"} {
+		data, err := fs.ReadFile(base, name)
+		if err != nil {
+			return nil, err
+		}
+		if name == "vendor/three.min.js" {
+			data = append(data, []byte(`
+window.THREE.ShapeUtils.triangulateShape=function(){throw new Error("QA-03 injected OBJ parser fault")};`)...)
+		}
+		files[name] = &fstest.MapFile{Data: data}
+	}
+	return files, nil
 }
 
 func authoringInputs() PrefabInputs {

@@ -1,0 +1,63 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "QA-03 desktop OBJ triangulation exception propagation and retry",
+  "base_commit": "dea8ca971b909d546473aa10aca63414d1496ebf2",
+  "change": "Test-only deterministic parser exception injection; no product source changed.",
+  "environment": {
+    "os": "Linux amd64",
+    "go": "go1.26.11",
+    "temporary_directory": "/dev/shm/vibereal-qa03-parser-tmp",
+    "build_cache": "/dev/shm/vibereal-gocache-qa02-current",
+    "note": "The overlay root filesystem had 434 MiB free; the Go build cache, Go temporary directory, and test t.TempDir() location were explicitly set to tmpfs."
+  },
+  "test": "internal/studio/TestQA03DesktopOBJImportRecoversAfterParserInternalFault",
+  "scenario": [
+    "Use a valid four-vertex OBJ polygon so the child engine job calls THREE.ShapeUtils.triangulateShape.",
+    "In the test child process only, append a deterministic exception to the triangulation function and run the real desktop.importOBJ path.",
+    "Verify the desktop call returns the parser error and no partial scene bytes.",
+    "Remove the test fault and import a valid triangle through a fresh child; verify the returned project scene contains one valid asset.",
+    "Without the opt-in environment flag, verify this focused fault-injection test skips."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp TMPDIR=/dev/shm/vibereal-qa03-parser-tmp VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 0.414
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp TMPDIR=/dev/shm/vibereal-qa03-parser-tmp VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test -race ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1",
+      "result": "PASS",
+      "package_elapsed_seconds": 6.07
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-qa03-parser-tmp TMPDIR=/dev/shm/vibereal-qa03-parser-tmp go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$' -count=1 -v",
+      "result": "PASS; focused test skipped by default",
+      "package_elapsed_seconds": 0.005
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/qa03-obj-parser-fault-linux-20261207/normal.log": "326f2a81ee02160dec5b6924c5fe23fca1a525df196a339040d1f54a029156df",
+    "docs/verification/qa03-obj-parser-fault-linux-20261207/race.log": "186b192b41fccf26a5127bbc37770a31b6cb7da7e89e3d56e3ecbc7f9dc19d49",
+    "docs/verification/qa03-obj-parser-fault-linux-20261207/default-skip.log": "dcd1cd6cd5e1705a296f3581df20866c5d8730ed5dd0e8e1c1c911745b755b1c"
+  },
+  "file_sha256": {
+    "internal/studio/authoring_lifecycle_test.go": "7839169e4c1dd4d60badeac4b9094d63d3c68f1133eea02320448e1bc1bf2b2e",
+    "internal/studio/qa03_corrupt_obj_desktop_test.go": "f150f300f018d5c48af15239486ffbccd925aeb8c5354e1d51eaab623f49db65",
+    "web/scene/format.js": "f61719df0c8696dcba164a142590407ba35f8a197131bbb6b79e270e55e9d179",
+    "web/vendor/three.min.js": "7b1c5d75b28d9de15042e2b374f83566d8c7146697af8fdeb4558b0fb528a585"
+  },
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "scope_limits": [
+    "The exception is injected into a test-process copy of THREE.ShapeUtils.triangulateShape; this does not reproduce or claim a production Three.js parser defect.",
+    "This is a Go CPU/child-process integration check, not native GUI, packaged-app, GPU, or device acceptance.",
+    "Long-duration soak, GPU/device-loss, macOS/Windows GUI and supported-filesystem behavior remain outside this test.",
+    "Local Linux results were not published as GitHub status checks."
+  ]
+}
