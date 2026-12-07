@@ -59,6 +59,18 @@ test('support motion prefers a moving support when a static floor shares the con
   world.dispose();
 });
 
+test('support detection accepts the 60-degree limit and rejects steeper contacts',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),half,true);
+  const ground=world.raw.bodies[0];
+  const contactAt=degrees=>({bi:body,bj:ground,ni:at(-Math.sin(degrees*Math.PI/180),-Math.cos(degrees*Math.PI/180),0),ri:at(0,0),rj:at(0,0)});
+  world.raw.contacts=[contactAt(60)];
+  assert.equal(world.isSupported(body),true,'60-degree contact is at the supported-normal boundary');
+  world.raw.contacts=[contactAt(61)];
+  assert.equal(world.isSupported(body),false,'a contact steeper than 60 degrees is not support');
+  world.dispose();
+});
+
 test('world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);

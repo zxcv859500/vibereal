@@ -122,6 +122,22 @@ test('controller can jump while moving uphill on a supported slope',()=>{
   assert.ok(after[1]-before[1]>.5,'jump took off from the slope instead of following its incline: '+before+' -> '+after);
 });
 
+test('controller can traverse and jump from a supported 60-degree slope',()=>{
+  const degrees=60,angle=degrees*Math.PI/180,rampY=8*Math.sin(angle)-.1*Math.cos(angle);
+  const run=jump=>{
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:-9});
+    const ramp=entity('ramp',{render:{shape:'box'},collider:{...collider,size:[16,.2,16],offset:[0,0,0]}},{y:rampY,rotation:[0,0,degrees]});
+    const runtime=sim(scene([hero,ramp]));runtime.input({keys:['KeyD'],jump:0});step(runtime,1.2);
+    const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    runtime.input({keys:[],jump:jump?1:0});step(runtime,.2);
+    const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+    runtime.dispose();return {before,rise:after[1]-before[1]};
+  };
+  const noJump=run(false),jumped=run(true);
+  assert.ok(jumped.before[0]>-5,'controller traversed the steep slope: '+jumped.before);
+  assert.ok(jumped.rise>noJump.rise+.5,'jump adds vertical takeoff beyond released-input slope motion: '+noJump.rise+' vs '+jumped.rise);
+});
+
 test('controller inherits vertical velocity from a moving kinematic platform when jumping',()=>{
   function jumpRise(moving){
     const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{y:.4});
