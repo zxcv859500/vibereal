@@ -1,6 +1,6 @@
 Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
-✖ controller inherits vertical velocity from a moving kinematic platform when jumping (65.230332ms)
-✖ controller follows a moving kinematic platform while grounded (13.978589ms)
+✖ controller inherits vertical velocity from a moving kinematic platform when jumping (65.181553ms)
+✖ controller follows a moving kinematic platform while grounded (15.963292ms)
 ℹ tests 2
 ℹ suites 0
 ℹ pass 0
@@ -8,14 +8,14 @@ Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 228.016117
+ℹ duration_ms 266.350941
 
 ✖ failing tests:
 
 test at tests/behavior.test.cjs:125:1
-✖ controller inherits vertical velocity from a moving kinematic platform when jumping (65.230332ms)
+✖ controller inherits vertical velocity from a moving kinematic platform when jumping (65.181553ms)
   AssertionError [ERR_ASSERTION]: jump inherits the platform's upward velocity: 0.680896501427339 vs 0.680896501427339
-      at TestContext.<anonymous> (/dev/shm/vibereal-phys03-pre-feature-fvdvinfi/tests/behavior.test.cjs:138:10)
+      at TestContext.<anonymous> (/dev/shm/vibereal-phys03-pre-feature-plmcz5eg/tests/behavior.test.cjs:138:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.start (node:internal/test_runner/test:1262:17)
@@ -30,9 +30,9 @@ test at tests/behavior.test.cjs:125:1
   }
 
 test at tests/behavior.test.cjs:141:1
-✖ controller follows a moving kinematic platform while grounded (13.978589ms)
+✖ controller follows a moving kinematic platform while grounded (15.963292ms)
   AssertionError [ERR_ASSERTION]: controller is carried by the platform: 0 vs 0
-      at TestContext.<anonymous> (/dev/shm/vibereal-phys03-pre-feature-fvdvinfi/tests/behavior.test.cjs:154:10)
+      at TestContext.<anonymous> (/dev/shm/vibereal-phys03-pre-feature-plmcz5eg/tests/behavior.test.cjs:154:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)

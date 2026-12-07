@@ -47,6 +47,7 @@ def run_case(name, commit, pattern, test_file, expected_failures, log_name):
             text=True,
         )
         output = result.stdout + result.stderr
+        output = "\n".join(line.rstrip() for line in output.splitlines()) + "\n"
         (EVIDENCE / log_name).write_text(output)
         marker = f"fail {expected_failures}"
         if result.returncode == 0 or marker not in output:

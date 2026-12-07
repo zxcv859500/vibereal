@@ -1,6 +1,6 @@
 {
   "milestone": "PHYS-03 kinematic moving-platform controller support",
-  "status": "implemented and focused Linux verified; PR review fixes awaiting independent re-review",
+  "status": "implemented and focused Linux verified; evidence consistency fixes awaiting independent re-review",
   "source_commit": "0252f90aff679c7de68ab8590603f07026be1e3a",
   "change": [
     "Physics reports accepted support-body velocity at the contact point, including angular velocity.",
@@ -28,15 +28,15 @@
   ],
   "logs": {
     "docs/verification/phys03-moving-platform-linux-20261207/node-targeted.log": "de6d3c34d7a718a82c817f2ee3daee4e3f331fb5e6df3b2ca3c0282f687e2834",
-    "docs/verification/phys03-moving-platform-linux-20261207/baseline-failures.log": "c851486b222d0e749422c7539311071e4a8725ba84a059a31d9bfde5cb760a88",
-    "docs/verification/phys03-moving-platform-linux-20261207/mixed-support-baseline.log": "c8023671518c8c2966531a7f9b4713deb94a188130a94799a781b44df6af6c4f"
+    "docs/verification/phys03-moving-platform-linux-20261207/baseline-failures.log": "3bf643eabc1f6d42630c9db60da98542fd60371b13d013c671b6ec9c5cb9a6e2",
+    "docs/verification/phys03-moving-platform-linux-20261207/mixed-support-baseline.log": "2f773da497b0da9dcc4cd5b02744c13d3483a663571383230c557459ac41fede"
   },
   "file_sha256": {
     "web/physics.js": "122f461e4247f6d9270acaecb443d16e1c05111967e359eb6af7c33153756cd7",
     "web/runtime/simulation.js": "0038d94fa559a53a8bfb1378f88df203747306e73d3bfa10452be2767c25a477",
     "tests/physics.test.cjs": "f39efb2c61e6441428984bbdd3e996f080ae92866c937cba6c2e29f9f9a760f3",
     "tests/behavior.test.cjs": "e5811237bb96ec773ee6cd1c1e62c2f1929de30fcc7facfc18a3360ca787fc4c",
-    "docs/verification/phys03-moving-platform-linux-20261207/reproduce-baseline.py": "d9de0453ac82a7f3e27131a36c078c4ec689aa6f983df50494652db92a7f1e7c"
+    "docs/verification/phys03-moving-platform-linux-20261207/reproduce-baseline.py": "b10e5661767a9f4a3377e240add7b2d1579656e572ff7b165a3b5916114568c6"
   },
   "scope_limits": [
     "The full Node suite and full regression were not run.",
@@ -46,7 +46,7 @@
   ],
   "baseline_procedure": {
     "command": "python3 docs/verification/phys03-moving-platform-linux-20261207/reproduce-baseline.py",
-    "method": "Copies web/ and the two focused test files into a temporary /dev/shm fixture, replaces one source file with git show from the listed commit, runs the focused node:test name pattern, stores output under this evidence directory, and deletes the temporary fixture automatically.",
+    "method": "Copies web/ and the two focused test files into a temporary /dev/shm fixture, replaces one source file with git show from the listed commit, runs the focused node:test name pattern, strips trailing whitespace from captured output, stores logs under this evidence directory, and deletes the temporary fixture automatically.",
     "expected_results": [
       {
         "commit": "ede99a75bd88570e63e31a25b9f033125d125499",
@@ -69,7 +69,12 @@
       "The baseline command did not describe a runnable source substitution procedure."
     ],
     "fix_commit": "0252f90aff679c7de68ab8590603f07026be1e3a",
-    "re_review": "pending for the pushed head"
+    "re_review": "pending for the pushed evidence-fix head",
+    "round_2_comment": "https://github.com/zxcv859500/vibereal/pull/88#issuecomment-7492134181",
+    "round_2_findings_fixed": [
+      "Baseline failure logs contained trailing whitespace that made git diff --check fail; the reproducer now strips it before saving.",
+      "PR body verification count was stale at 46/46; it is being corrected to 47/47."
+    ]
   },
   "github_actions": {
     "run_id": 47888622553,
