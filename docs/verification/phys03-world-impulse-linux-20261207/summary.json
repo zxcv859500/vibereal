@@ -4,6 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "worktree": "/workspace/vibereal",
   "base_sha": "c416d7968e2fa88731b043c41ed0f89d981164b0",
+  "implementation_commit_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a",
   "tracked_source_diff_sha256": "2d6bc89e264a85c4a8565b54e5bd8756d22f0acedd816432a068e70bfce39879",
   "review_round_1": {
     "head_sha": "07c14b7dec9946c50698573d00f1a2d7edfb891b",
@@ -14,8 +15,15 @@
       "severity": "P2",
       "finding": "Prefab and compiled-program collider actor inputs were rejected by JavaScript, macOS, and Windows validation because an opaque witness has no concrete dynamic collider kind.",
       "fix": "Require the declared collider capability, defer the concrete dynamic/non-controller check for opaque inputs, and retain the check after runtime binding. Add compiled format, execution, and native source harness regressions.",
-      "pr_conversation_comment_id": 7468410080
+      "pr_conversation_comment_id": 7468410080,
+      "fixed_head_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a"
     }
+  },
+  "review_round_1_resolution": {
+    "implementation_commit_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a",
+    "status": "both actionable findings fixed; exact-head re-review requested",
+    "validation": "Node 80/80, targeted Go 3 tests, go vet, Windows behavior-validation C++ compile/version check, JS syntax and diff checks passed.",
+    "local_results_are_github_checks": false
   },
   "contract": {
     "action": "impulse",
