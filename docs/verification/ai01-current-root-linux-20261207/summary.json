@@ -74,7 +74,7 @@
     {
       "command": "env TMPDIR=/dev/shm go test ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
       "status": "passed",
-      "packageElapsedSeconds": 1.180,
+      "packageElapsedSeconds": 1.18,
       "coverage": [
         "Default/current versus explicit full-project context, including all levels and usage summaries",
         "512 KiB cap rejects rather than truncates project context",
@@ -127,5 +127,210 @@
       "verification": "Re-ran the documented targeted Go tests (passed, 1.180s) including TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen, the 20-check native source-wiring script, JSON parsing, and git diff --check. Product source is unchanged; prior exact-source race and vet runs remain applicable."
     }
   ],
-  "status": "AI-01 project-context scope and request boundaries pass current-root Linux Go/race/vet and native source-wiring checks. Scene/logic patch scope is distinct from the project Game UI write target. Real provider and Mac/Windows UI acceptance remain external prerequisites."
+  "status": "AI-01 implementation and request-boundary tests pass in the canonical-root full Linux run (29/29 commands, Node 594/594; seven focused AI Go tests pass in normal and race logs; repository vet passes). A fresh current-root recheck after later native source changes passed seven targeted Go tests in normal/race, vet and all 20 source-wiring checks after correcting a stale assertion to match the actual PNG-exclusion wording. Current main product paths match the full-run source. Real OpenAI/Ollama requests and Mac/Windows UI/build acceptance remain external.",
+  "latestCanonicalRootFullRegression": {
+    "sourceCommit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
+    "sourcePath": ".",
+    "productFileCount": 794,
+    "productTreeSha256": "35fd42014822354ccbd7139e9aa6d0503a1945ce966b5da585c08ad3e9874aed",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": 29,
+    "commandsFailed": 0,
+    "elapsedSeconds": 1942.931,
+    "nodeTests": "594 passed, 0 failed, 0 skipped",
+    "ai01FocusedGoTestsInFullRun": [
+      {
+        "log": "go-normal.log",
+        "tests": [
+          {
+            "test": "TestAIContextScopeSettingsDefaultPersistAndValidate",
+            "action": "pass",
+            "elapsedSeconds": 0
+          },
+          {
+            "test": "TestAIProjectContextDistinguishesLevelsIndexesAssetsAndStripsGeometry",
+            "action": "pass",
+            "elapsedSeconds": 0.34
+          },
+          {
+            "test": "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+            "action": "pass",
+            "elapsedSeconds": 0.16
+          },
+          {
+            "test": "TestLifecycleAIProject11FirstSpawnUsesRealRequestAndStrictValidation",
+            "action": "pass",
+            "elapsedSeconds": 0.26
+          },
+          {
+            "test": "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+            "action": "pass",
+            "elapsedSeconds": 0.37
+          },
+          {
+            "test": "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+            "action": "pass",
+            "elapsedSeconds": 0.14
+          },
+          {
+            "test": "TestSettingsLifecycle",
+            "action": "pass",
+            "elapsedSeconds": 0
+          }
+        ]
+      },
+      {
+        "log": "go-race.log",
+        "tests": [
+          {
+            "test": "TestAIContextScopeSettingsDefaultPersistAndValidate",
+            "action": "pass",
+            "elapsedSeconds": 0
+          },
+          {
+            "test": "TestAIProjectContextDistinguishesLevelsIndexesAssetsAndStripsGeometry",
+            "action": "pass",
+            "elapsedSeconds": 2.03
+          },
+          {
+            "test": "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+            "action": "pass",
+            "elapsedSeconds": 1.49
+          },
+          {
+            "test": "TestLifecycleAIProject11FirstSpawnUsesRealRequestAndStrictValidation",
+            "action": "pass",
+            "elapsedSeconds": 1.86
+          },
+          {
+            "test": "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+            "action": "pass",
+            "elapsedSeconds": 2.55
+          },
+          {
+            "test": "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+            "action": "pass",
+            "elapsedSeconds": 0.94
+          },
+          {
+            "test": "TestSettingsLifecycle",
+            "action": "pass",
+            "elapsedSeconds": 0
+          }
+        ]
+      }
+    ],
+    "allSevenFocusedTestsPassedInNormalAndRace": true,
+    "sourceManifestEntries": [
+      {
+        "path": "internal/studio/ai_project_context.go",
+        "bytes": 4014,
+        "sha256": "51cb049990c4136c0d45a37af1af20dcaedaf8bb30ab17826681973537c86da8"
+      },
+      {
+        "path": "internal/studio/ai_project_context_test.go",
+        "bytes": 6631,
+        "sha256": "ab360e0d96311b1214caf343adf2d9e277e026c1899ae7ee5b3cd4405121a972"
+      },
+      {
+        "path": "internal/studio/ai.go",
+        "bytes": 39035,
+        "sha256": "d28ca98354791c721b00187b4e7a90f21d9efdb5093b6a24d2ffdb207c49347b"
+      },
+      {
+        "path": "internal/studio/ai_agent.go",
+        "bytes": 12722,
+        "sha256": "6ca1ac10251d7091293a0be26fdf372c415692de5cfa9687e81e0c74675fb6c7"
+      },
+      {
+        "path": "internal/studio/settings.go",
+        "bytes": 13548,
+        "sha256": "9bebc76a412ca636f41e884befe4e7c28fd4c50db30435b6349df1c3a7fbf414"
+      },
+      {
+        "path": "internal/studio/studio_test.go",
+        "bytes": 24915,
+        "sha256": "8bfa9ade5b061fe9f8483a75c70d4e33f43538018847d7a244b4d60e7d418c7b"
+      },
+      {
+        "path": "native/desktop/macos/Studio.m",
+        "bytes": 75905,
+        "sha256": "73e116a5722c1c19bf8c214822e67fa276edd4eca1177fc3a154b63c905cd50c"
+      },
+      {
+        "path": "native/desktop/windows/main.cpp",
+        "bytes": 124690,
+        "sha256": "1438b61be952a1919a915ade275d0f639330c432b1eb7e7f532d2deefc007a6f"
+      },
+      {
+        "path": "web/editor.js",
+        "bytes": 65211,
+        "sha256": "66f7b1a18e47e38b9193d679f190168774a3843bbacf0ec125dd284d00117030"
+      },
+      {
+        "path": "web/index.html",
+        "bytes": 18886,
+        "sha256": "449da5507a7521a8c380f870059b6f90f84378dd0789b3a0f4f6aab26793ecbc"
+      }
+    ],
+    "sameProductPathsAsMainBase": true,
+    "mainBaseCommit": "900065d54650745295403c8559e7539e09fc0df6",
+    "identityEvidence": "Local git diff between full-run source 3af504d and main base 900065d is empty across go.mod, Go, internal, native, packaging, tests, tools, web, examples, and testdata product paths. The current PR changes only tests/ai_context_scope_native.py.",
+    "explicitPlatformFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "actionsQuotaUsed": false,
+    "dockerContainerUsed": false,
+    "githubStatusPublished": false,
+    "evidence": "../qa02-current-root-linux-20261207/summary.json"
+  },
+  "postFullRunCurrentRootRevalidation": {
+    "verifiedAgainstMainCommit": "900065d54650745295403c8559e7539e09fc0df6",
+    "commands": [
+      {
+        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -p=2 ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
+        "status": "passed",
+        "elapsedSeconds": 1.324
+      },
+      {
+        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go test -race -p=2 ./internal/studio -run 'TestAIContextScope|TestAIProjectContext|TestRemoteAIProjectScope|TestSettingsLifecycle|TestLifecycleAIProject11FirstSpawn|TestGameUIAIProviderContextRetry|TestProjectFunctionsProviderContext' -count=1",
+        "status": "passed",
+        "elapsedSeconds": 10.233
+      },
+      {
+        "command": "env GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOTMPDIR=/dev/shm/vibereal-gotmp TMPDIR=/dev/shm go vet ./internal/studio",
+        "status": "passed"
+      },
+      {
+        "command": "python3 tests/ai_context_scope_native.py",
+        "status": "passed",
+        "checks": 20,
+        "sha256AfterCorrection": "1fb7ace539ee1f3a838dc26a4dcae56511d10af704a0aa247de51c15570ebff7"
+      }
+    ],
+    "sourceWiringExpectationCorrection": {
+      "before": "Windows source guard expected “모델 정점·면과 이미지 원본은 제외”.",
+      "after": "It now checks the actual Windows UI wording “모델 정점·면과 PNG 원본은 제외”.",
+      "reason": "The product explicitly excludes PNG originals; the older assertion used generic image wording and failed against the correct UI copy.",
+      "priorAssertionSha256": "21a5fb391d36abcad49ce4681decc4d34cb0d953c29867de050f85ebebaac718",
+      "correctedAssertionSha256": "1fb7ace539ee1f3a838dc26a4dcae56511d10af704a0aa247de51c15570ebff7"
+    },
+    "initialResourceFailure": {
+      "attempt": "Three Go commands launched concurrently with default /tmp build temporary paths.",
+      "result": "All failed during package build with no space left on device; tests did not start.",
+      "availableOverlaySpaceAtFailure": "276 MB",
+      "recovery": "Re-ran sequentially using the existing shared Go cache and /dev/shm GOTMPDIR/TMPDIR; focused normal, race, vet and 20 source checks passed."
+    },
+    "gitDiffCheck": "passed"
+  },
+  "corrections": [
+    {
+      "date": "2026-12-07",
+      "reason": "The previous AI-01 evidence was focused at PR #30 merge source and did not reference the later canonical-root full suite; its 20-check native source guard was not run by that full-suite command list and had an outdated Windows UI-copy expectation.",
+      "correction": "Linked the 3af504d full-run manifest/logs, verified all seven AI-focused Go tests in normal and race logs, reran current-root normal/race/vet and the 20 source-wiring checks, and changed the stale guard text from generic image wording to the actual PNG-original wording."
+    }
+  ]
 }
