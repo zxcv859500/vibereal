@@ -72,6 +72,23 @@
     "The opt-in test uses forced 100 ms snapshots and does not verify normal autosave scheduler timing.",
     "This exercises the Linux tmpfs storage path, not physical-disk durability, power loss, or macOS/Windows filesystems.",
     "This is a Go CPU/storage test, not native GUI, packaged-app, GPU, device-loss, or platform acceptance.",
-    "Local Linux results were not published as GitHub status checks."
-  ]
+    "Local Linux results were not published as GitHub status checks.",
+    "The small test documents verify the 128 MiB byte cap is not exceeded but do not approach its threshold; existing store tests exercise pruning with a reduced budget."
+  ],
+  "pull_request": {
+    "number": 102,
+    "url": "https://github.com/zxcv859500/vibereal/pull/102",
+    "head_sha": "1ee30109d487ab160cbb768c6f7849a5f0c53a0f",
+    "base_branch": "main",
+    "base_sha": "ce620e8e0ca4efbcadcb8281834341f9fd2e11ed",
+    "review": {
+      "result": "no actionable findings",
+      "comment_id": 7495550767,
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/102#issuecomment-7495550767",
+      "reviewed_head_sha": "1ee30109d487ab160cbb768c6f7849a5f0c53a0f",
+      "reviewed_at_utc": "2026-12-07T20:43:36Z"
+    },
+    "merged_at_utc": "2026-12-07T20:44:04Z",
+    "merge_commit_sha": "9290500830674a4faacea28be8e522b2f9d25ffd"
+  }
 }
