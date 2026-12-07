@@ -1,7 +1,7 @@
 {
   "date_utc": "2026-12-07",
   "milestone": "PHYS-03 static slope support limit verification",
-  "status": "slope-jump assertion corrected after independent review; re-review pending",
+  "status": "slope-jump assertion compares jump against no-jump control; independent re-review pending",
   "base_commit": "2c08caa09184fed0bfe3e44dba0db781f4c693a7",
   "change": "Test-only coverage; no product source changed.",
   "contract": {
@@ -16,8 +16,8 @@
   "verification": [
     {
       "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
-      "result": "PASS 49/49; no skips; the 60-degree slope jump test releases movement input during jump, and a physics test covers 60/61-degree support boundary.",
-      "duration_ms": 772
+      "result": "PASS 49/49; no skips; 60-degree slope jump is compared against an otherwise identical no-jump run after movement keys are released; physics test covers 60/61-degree support boundary.",
+      "duration_ms": 682
     },
     {
       "command": "node --test --test-name-pattern=\"controller can traverse and jump from a supported 60-degree slope\" tests/behavior.test.cjs",
@@ -37,10 +37,10 @@
     }
   ],
   "logs": {
-    "docs/verification/phys03-slope-range-linux-20261207/node-targeted.log": "cc9266ebf1453855f4946af7a44a59e27a4fc80139bd082a5ceddffce9851619"
+    "docs/verification/phys03-slope-range-linux-20261207/node-targeted.log": "53027a2615ba6afa5bf6bdef1e62cf9c51c3df056abcd1623b879f287933bc91"
   },
   "file_sha256": {
-    "tests/behavior.test.cjs": "5a28cbc827acab8d1fa57421775c5f5c2aee0892515379ff12467eceaeac5275",
+    "tests/behavior.test.cjs": "7c8ca4936bc969e4eb8c92b9a358fec752533880caa1fee349cbe7275e311494",
     "tests/physics.test.cjs": "15d641285568aa1832380af6c5a572cacb7de0b6d5512b0e9e1dd3aaf87354a2"
   },
   "scope_limits": [
@@ -51,7 +51,7 @@
   ],
   "review": {
     "round_1_comment": "https://github.com/zxcv859500/vibereal/pull/90#issuecomment-7492755225",
-    "finding_fixed": "The 60-degree slope test now releases movement input before jumping, so rising from uphill movement alone cannot satisfy the jump assertion.",
+    "finding_fixed": "The 60-degree slope regression compares jump against an identical no-jump run after releasing movement input, so residual braking or uphill momentum cannot satisfy the jump assertion.",
     "re_review": "pending for the pushed fix head"
   }
 }
