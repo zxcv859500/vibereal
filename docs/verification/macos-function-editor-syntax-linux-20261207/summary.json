@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-07",
+  "scope": "Fix the existing macOS Objective-C parser error preventing native package creation.",
+  "sourceRoot": true,
+  "baseCommit": "519b6b1350ae4f4b60c317e70ade85ae4b712306",
+  "diagnosis": {
+    "workflowRun": 47755658084,
+    "workflowHead": "661885226fafd9f7074813d2f5fd780992c32591",
+    "artifactId": 16032375438,
+    "artifactSHA256": "0009f3e5b228b3f56f5ef4e3177e31b22282878352ebeaf6469ae231ada040b3",
+    "source": "native/desktop/macos/FunctionEditor.m:68",
+    "compilerDiagnostic": "extraneous ']' before ';'",
+    "fileSHA256BeforeFix": "e8cc420447ac2a650966b57bcc5e8e35eaf2b22f243b74902243db68d77fd26e",
+    "baseAndFailedHeadFileHashesMatch": true,
+    "failurePrecedesMacNativeAcceptance": true,
+    "downstreamLinuxAndWindowsWorkflowJobs": "skipped"
+  },
+  "change": {
+    "file": "native/desktop/macos/FunctionEditor.m",
+    "description": "Remove the unmatched closing bracket after the string fallback in changedType's initial-value expression.",
+    "behaviorChange": false,
+    "regressionTest": "tests/native-function-editor-source.test.cjs",
+    "fileSHA256AfterFix": "b39a2b64906df12d626d7adb07f87a20972e05860f65d15fb0e602aad776f941"
+  },
+  "checks": [
+    {
+      "name": "changedType Objective-C fallback source guard",
+      "command": "node --test tests/native-function-editor-source.test.cjs",
+      "status": "PASS",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "name": "Patch whitespace",
+      "command": "git diff --check",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Linux has no Xcode, xcrun, or Objective-C Apple SDK; the corrected FunctionEditor.m was not compiled on macOS locally.",
+    "The source guard checks the exact changedType fallback expression but does not replace a macOS package build or GUI test.",
+    "No GitHub Actions run was started for this patch; the previous hosted Mac failure and its artifact are diagnosis inputs, not results for the fix."
+  ]
+}
