@@ -312,5 +312,15 @@
       "reason": "The previous AI-02 evidence was collected on the nested development path at an earlier commit; current main changed shared AI, settings and native UI source after that snapshot.",
       "correction": "Linked the later canonical-root suite and source manifest, verified all 12 AI-02 focused tests pass in normal/race logs, and reran current-root focused Go normal/race/vet, 20 source-wiring checks and JavaScript syntax."
     }
-  ]
+  ],
+  "pullRequestMerge": {
+    "number": 62,
+    "url": "https://github.com/zxcv859500/vibereal/pull/62",
+    "headSha": "35dc4ff758caa0c57524348de5c69f6234b3697b",
+    "reviewCommentId": 7481704370,
+    "reviewCommentUrl": "https://github.com/zxcv859500/vibereal/pull/62#issuecomment-7481704370",
+    "reviewOutcome": "no actionable findings",
+    "mergedAt": "2026-12-07T12:16:13Z",
+    "mergeCommitSha": "00b5cc05df419b33c108a2f5a36e073d559bc4c7"
+  }
 }
