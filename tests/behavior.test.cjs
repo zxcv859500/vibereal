@@ -103,8 +103,8 @@ test('component collider contact events follow the real physics contacts',()=>{
 });
 
 test('fast collision begin event survives separation within one fixed physics tick',()=>{
-  const ballCollider={...collider,kind:'dynamic',shape:'sphere',size:[.4,.4,.4],offset:[0,0,0],friction:0};
-  const wallCollider={...collider,size:[.1,2,2],offset:[0,0,0],friction:0};
+  const ballCollider={...collider,kind:'dynamic',shape:'sphere',size:[.4,.4,.4],offset:[0,0,0],friction:0,bounce:1};
+  const wallCollider={...collider,size:[.1,2,2],offset:[0,0,0],friction:0,bounce:1};
   const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:ballCollider},{x:-.5,y:2}),entity('wall',{render:{shape:'box'},collider:wallCollider},{x:0,y:2})],
     [variable('begin')],[]);
   s.version=13;s.physics={gravity:0};
@@ -112,9 +112,21 @@ test('fast collision begin event survives separation within one fixed physics ti
     rule('launch',{type:'start'},[{type:'setVelocity',target:{kind:'actor',actor:'ball'},value:[100,0,0]}],{once:true}),
     rule('begin',{type:'contactBegin',source:'wall'},[{type:'add',variable:'level:begin',value:1}])
   ]};
-  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));
-  runtime.advance(1/120);
-  const values=runtime.snapshot().logic.variables;
+  const original=VibePhysics.World.prototype.contactsForStep;
+  const pairKey=pair=>[pair.bi.index,pair.bj.index].sort((a,b)=>a-b).join(':');
+  const ballWall=pair=>pair.bi.shapes.some(shape=>shape instanceof CANNON.Sphere)||pair.bj.shapes.some(shape=>shape instanceof CANNON.Sphere);
+  let transientContact=false,runtime,values;
+  VibePhysics.World.prototype.contactsForStep=function(){
+    const contacts=original.call(this),finalPairs=new Set(this.raw.contacts.map(pairKey));
+    if(contacts.some(pair=>ballWall(pair)&&!finalPairs.has(pairKey(pair))))transientContact=true;
+    return contacts;
+  };
+  try{
+    runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));
+    runtime.advance(1/120);
+    values=runtime.snapshot().logic.variables;
+  }finally{VibePhysics.World.prototype.contactsForStep=original;runtime?.dispose();}
+  assert.equal(transientContact,true,'the ball-wall pair is present in the logical-tick contact union but absent from final raw contacts');
   assert.equal(values['level:begin'],1,'transient physical contact emits contactBegin');
 });
 

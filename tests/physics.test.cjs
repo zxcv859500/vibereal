@@ -188,17 +188,21 @@ test('fast dynamic and controller collisions retain contacts across render caden
     const controllerWall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0},at(10,2),{x:.05,y:1,z:1});
     const player=world.add({kind:'dynamic',shape:'box',mass:7,friction:0,bounce:0},at(9.5,2),{x:.25,y:.6,z:.25},true);
     world.setLinearVelocity(ball,[100,0,0]);world.setLinearVelocity(player,[100,0,0]);
-    let hit=false,controllerHit=false;
+    let hit=false,controllerHit=false,transientHit=false;
     for(let frame=0;frame<renderHz/30;frame++)world.advance(1/renderHz,undefined,()=>{
-      hit||=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
-      controllerHit||=world.contactsForStep().some(contact=>contact.bi===controllerWall&&contact.bj===player||contact.bi===player&&contact.bj===controllerWall);
+      const contacts=world.contactsForStep();
+      const ballHit=contacts.some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
+      const playerHit=contacts.some(contact=>contact.bi===controllerWall&&contact.bj===player||contact.bi===player&&contact.bj===controllerWall);
+      hit||=ballHit;controllerHit||=playerHit;
+      if(ballHit&&!world.raw.contacts.some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall))transientHit=true;
     });
-    const result={x:ball.position.x,vx:ball.velocity.x,hit,rawContacts:world.raw.contacts.length,playerX:player.position.x,playerVx:player.velocity.x,controllerHit};
+    const result={x:ball.position.x,vx:ball.velocity.x,hit,transientHit,rawContacts:world.raw.contacts.length,playerX:player.position.x,playerVx:player.velocity.x,controllerHit};
     world.dispose();return result;
   }
   const at30=run(30),at60=run(60),at120=run(120);
   for(const result of [at30,at60,at120]){
     assert.ok(result.hit,'the impact is retained even when the final solver substep has separated');
+    assert.ok(result.transientHit,'the target contact appears in the same logical-tick union while absent from final raw contacts');
     assert.ok(result.controllerHit,'the fixed-rotation controller body also retains transient collision contacts');
     assert.ok(result.x<.25,'the sphere did not tunnel through the wall: x='+result.x);
     assert.ok(result.playerX<10.3,'the controller did not tunnel through the wall: x='+result.playerX);

@@ -20,7 +20,7 @@
       "case": "dynamic sphere and fixed-rotation controller against thin static walls",
       "velocity_mps": [100, 0, 0],
       "render_cadences_hz": [30, 60, 120],
-      "result": "no tunneling; identical position and velocity across cadences; transient contact preserved"
+      "result": "no tunneling; identical position and velocity across cadences; a ball-wall contact is recorded in the logical-tick union and absent from final raw contacts, while behavior still emits contactBegin"
     },
     {
       "case": "minimum-size dynamic sphere with maximum per-axis configured velocity",
@@ -44,7 +44,7 @@
     },
     {
       "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
-      "result": "57 passed, 0 failed, 0 skipped; Node duration 967.36ms"
+      "result": "57 passed, 0 failed, 0 skipped; Node duration 832.19ms"
     },
     {
       "command": "git diff --check",
@@ -62,10 +62,10 @@
   "sha256": {
     "web/physics.js": "1022ed6eb7c47113c56bc876862c9a139812f7b85564b70f47082fd7ebcefa16",
     "web/runtime/simulation.js": "13b2651a9008fe7c34959bee311d1a0ca7affe79995d8fcb112d37b3bb149507",
-    "tests/physics.test.cjs": "aaa1a54289b31e80cef51ff7d55bb14a4ccbd8883563d80c9ac5ba48b39605ca",
-    "tests/behavior.test.cjs": "91be2a1c50009a87c5ba7d9caa4ee084ea3ed4e8f059a6be63d912d443b31e9a",
+    "tests/physics.test.cjs": "edd5e1ee0a3af56780c346e268c604c93df922f717baec6f1991c87c8e2ab64d",
+    "tests/behavior.test.cjs": "7c89888ac3059128c2bd8ba7785a13cf3304ce2a4c51a61c00b4b1239887d69e",
     "docs/REMAINING-WORK.ko.md": "b00b29cb2339eacebf0ab4cba4ce26c8d1786061326f6e29da04ded6e8abac61",
     "docs/ROADMAP.ko.md": "64190d1b133aecfa81aff2828c7d8ed0a4aa0983802969214c262c88e04b38e5",
-    "docs/verification/phys03-high-speed-collision-linux-20261207/run.log": "d7f56deeff25e0e8c1bf01f303c2349c72e22386465d1b5f470bd283a3d91a0a"
+    "docs/verification/phys03-high-speed-collision-linux-20261207/run.log": "4d8ab94ed858df71ad6853831be2be645111077e59cf1fe2b93485409fccbd80"
   }
 }
