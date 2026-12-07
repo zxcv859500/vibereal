@@ -1,0 +1,53 @@
+{
+  "milestone": "EDIT-02 collider/trigger viewport center and size handles",
+  "date": "2026-12-07",
+  "base_commit": "d037d439d2ef89740ff60af3d3ce1cc3ef0320ac",
+  "environment": {
+    "os": "Linux",
+    "verification": "local quota-free Node.js tests; no GitHub Actions status was published"
+  },
+  "implementation": {
+    "files": {
+      "web/engine.js": "4f644cf2d0cf832b1fd8a3537817c613a1fa03bb3720ce1ac182ba2661348cc1",
+      "web/editor.js": "3307c0e1d5b652a1c80e7ce8c6b206c395785d4aed3871fd787753ee9e985036",
+      "tests/engine.test.cjs": "0d7490d32be59491485a34dff3c908a5aeb5822a85f8552dc63e5e6544b53021"
+    },
+    "behavior": [
+      "Selected collider/trigger shapes expose center offset handles and size handles in the WebGL editor viewport.",
+      "Box and static mesh dimensions are adjustable per axis; sphere dimensions change together; capsule radius and height preserve X/Z equality and Y >= radius.",
+      "Compound collider parts edit their own local offset and size, independently of the root collider offset.",
+      "Pointer movement previews without changing the authored scene; pointer release commits one normal editor change for undo/autosave; Escape, pointercancel, or lost pointer capture restore the authored geometry.",
+      "Editing handles are omitted from native preview snapshots and are not created when no geometry edit callback or WebGL renderer is available."
+    ]
+  },
+  "verification": {
+    "commands": [
+      "node --check web/engine.js",
+      "node --check web/editor.js",
+      "node --check tests/engine.test.cjs",
+      "node --test tests/engine.test.cjs tests/physics.test.cjs",
+      "git diff --check"
+    ],
+    "results": {
+      "engine_and_physics_node_tests": "34/34 passed",
+      "syntax_checks": "3/3 passed",
+      "diff_check": "passed"
+    },
+    "logs": {
+      "node-tests.log": "831c385da2412526fd87fd02037846741ca220e908a115406384fbd326c70928",
+      "syntax-engine.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "syntax-test.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "coverage": [
+      "Pointer drag preview, one release commit, cancel without commit, and restored gizmos.",
+      "Root box center and size edits, compound capsule child offset, capsule radius constraints, and uniform trigger sphere size."
+    ]
+  },
+  "limits": [
+    "Tests use the local Three.js scene and pointer harness; no physical GPU/browser acceptance was run.",
+    "macOS and Windows native editor builds, GUI input, GPU rendering, packaged-app save/reopen, and device acceptance remain platform-specific external checks.",
+    "EDIT-02 remains in progress: hierarchy authoring, component detail UX, and reference selection/search are not completed by this milestone."
+  ]
+}

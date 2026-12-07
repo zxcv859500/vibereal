@@ -1,5 +1,7 @@
 # Vibereal Studio 향후 구현 로드맵
 
+> **2026-12-07 · EDIT-02 collider/trigger 형상 드래그 핸들 Linux 구현:** 선택한 shape의 중심 핸들은 root/compound-part 로컬 offset을 편집하고 크기 핸들은 상자·메시 축별 크기, sphere uniform 크기, capsule X/Z 반지름과 Y 높이를 제약 안에서 편집한다. 포인터 이동 중 authored scene을 바꾸지 않고 pointer release에서 editor의 단일 change 경로로 undo·자동 저장에 연결한다. cancel·Escape·lost capture는 미리보기를 버린다. engine/physics 표적 Node 34/34, JS 구문 검사 3/3, diff 검사가 통과했다. [검증 근거와 플랫폼 한계](verification/edit02-shape-handles-linux-20261207/summary.json). 실제 GPU/browser 입력과 macOS·Windows native 빌드·GUI/GPU·패키지 저장/재열기는 외부 인수다. 계층 아웃라이너·컴포넌트 상세·참조 검색은 EDIT-02에 남는다.
+
 > **2026-12-07 · PHYS-03 경사면 오르막 점프·PR #50 병합:** 경사면을 따라 오르는 중에도 접촉면 법선과 접촉점에서의 지지체 상대 속도로 접지 상태를 판정해 점프 입력을 허용한다. 점프해 지지면에서 멀어지면 접지로 되돌아오지 않는다. 15° 경사 오르막 점프와 회전 지지체 상대 속도 회귀를 포함해 `tests/behavior.test.cjs` 및 `tests/physics.test.cjs` 44/44, JavaScript 구문 검사와 diff 검사가 통과했다. PR #50 최종 head `48f5a3e7ea03968b82da5ceb06e48e2924165d22`는 별도 PR Conversation 리뷰 코멘트 #7478070982에서 추가 finding이 없음을 확인하고 merge commit `d26d371d4c432f15784181ae2082edf5f35ccf64`로 병합됐다. [명령·로그·범위](verification/phys03-slope-jump-linux-20261207/summary.json). 일반 경사각 전 범위와 macOS/Windows native·GUI/GPU·실기기 인수는 미검증이다.
 
 > **2026-12-07 · PHYS-03 행동 14 업데이트 이벤트·힘 적용 Linux 구현:** `update`는 매 120Hz 물리 고정 틱에서 적분 전에 활성 규칙 문맥별로 실행하고, `applyForce`는 활성 동적 강체 중심에 월드 힘(N, 축별 -100~100)을 한 물리 틱 동안 적용한다. 지속 힘은 once를 끈 update 규칙으로 만든다. 일반 규칙·상태 머신 전이·프리팹 런타임과 AI/native 버전 승격·체크포인트 경로를 연결했다. 표적 Node 94/94, Go 5개, `go vet ./internal/studio`, Windows production CPU validator 및 macOS 소스 검사, 문법·gofmt·diff 검사를 통과했다. 로컬 Linux 결과는 GitHub status check가 아니며 Mac/Windows 실제 빌드·GUI/GPU·기기 인수는 미실행이다. [구현·검증 근거](verification/phys03-continuous-force-linux-20261207/summary.json).
@@ -452,7 +454,7 @@ CORE-05의 현재 상태는 1.13의 공용 호출·속성 조회·대기/취소/
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
 | EDIT-01 | 확장 · P1 | 이동·회전·크기 기즈모, 다중 선택, 스냅, 피벗·로컬/월드 좌표, 액터·계층 복제와 복사·붙여넣기 | 여러 액터를 정확히 배치하고 취소·되돌리기·저장·복원한다. 복제 시 ID를 새로 만들고 내부 부모·행동 참조를 재연결하며 외부 참조 처리 정책을 명시한다. | 대기 |
-| EDIT-02 | 확장 · P1 | 부모자식 아웃라이너, 컴포넌트 디테일, 참조 선택·검색, 표시 없는 엔티티 표식과 collider/trigger 형상 드래그 handles | 자식 이동·참조 변경·컴포넌트 추가를 UI와 자연어로 수행하고 잘못된 관계를 설명한다. 감지·논리 엔티티를 뷰포트에서 선택·초점 이동하고 collider/trigger 중심·크기를 핸들로 조정해 저장·재열기·실행 결과가 일치하는지 확인한다. | 진행 중 |
+| EDIT-02 | 확장 · P1 | 부모자식 아웃라이너, 컴포넌트 디테일, 참조 선택·검색, 표시 없는 엔티티 표식, collider/trigger 형상 드래그 handles | 자식 이동·참조 변경·컴포넌트 추가를 UI와 자연어로 수행하고 잘못된 관계를 설명한다. 감지·논리 엔티티를 뷰포트에서 선택·초점 이동하고 collider/trigger 중심·크기를 핸들로 조정해 저장·재열기·실행 결과가 일치하는지 확인한다. 핸들 구현은 Linux 테스트 하네스에서 완료했으며 실제 브라우저 GPU·Mac/Windows native 인수는 외부 조건이다. | 진행 중 |
 | EDIT-03 | 신규 · P1 | 동작·계층을 포함하는 프리팹, 외부 연결과 인스턴스 재정의·원본 적용·복원·연결 해제 | 문 프리팹 수정이 여러 레벨에 반영되고 인스턴스별 값·실행 순서·외부 연결을 보존한다. 실패한 수정은 일부만 저장되지 않으며, 저장·재열기·실행 취소·플레이·내보내기의 결과가 같다. | 진행 중 |
 | EDIT-04 | 확장 · P2 | 도킹·패널 크기·레이아웃 저장, 다중 모니터·고해상도 화면 | 모니터 제거·배율 변경·작은 창에서도 필수 조작을 잃지 않고 레이아웃을 초기화할 수 있다. Windows에서 서로 다른 DPI의 모니터로 이동할 때 레이아웃·폰트·입력 좌표를 갱신한다. | 대기 |
 | EDIT-05 | 확장 · P1 | 여러 레벨·에셋·행동을 묶는 편집 이력과 미리보기 | 복합 작업이 일부만 적용되지 않으며 수동 편집과 AI 편집을 같은 이력에서 되돌린다. 세션을 넘는 기록은 PROJECT-03과 연결한다. | 대기 |

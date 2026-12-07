@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-07 · EDIT-02 collider/trigger 형상 드래그 핸들 Linux 구현:** 선택된 collider·trigger의 중심과 크기를 WebGL 뷰포트에서 드래그해 조정한다. 상자·정적 메시 축별 크기, 구의 균일 크기, 캡슐의 반지름·높이 제약, 복합 충돌체 부품별 중심을 연결했다. 드래그 중에는 임시 미리보기만 갱신하고 놓을 때 한 번의 편집 이력·자동 저장 변경으로 적용하며, 취소는 원래 형상을 복원한다. engine/physics 표적 Node 34/34, 구문 검사 3/3, diff 검사가 통과했다. [명령·파일 해시·로그·범위](verification/edit02-shape-handles-linux-20261207/summary.json). 실제 GPU/browser 입력, macOS·Windows native 빌드·GUI/GPU·패키지 저장/재열기 인수는 미실행이며 EDIT-02의 계층 아웃라이너·컴포넌트 상세·참조 검색은 남아 있다.
+
 > **2026-12-07 · PHYS-03 경사면 오르막 점프·PR #50 병합:** 경사면을 따라 오르는 중에도 접촉면 법선과 접촉점에서의 지지체 상대 속도로 접지 상태를 판정해 점프 입력을 허용한다. 점프해 지지면에서 멀어지면 접지로 되돌아오지 않는다. 15° 경사 오르막 점프와 회전 지지체 상대 속도 회귀를 포함해 `tests/behavior.test.cjs` 및 `tests/physics.test.cjs` 44/44, JavaScript 구문 검사와 diff 검사가 통과했다. PR #50 최종 head `48f5a3e7ea03968b82da5ceb06e48e2924165d22`는 별도 PR Conversation 리뷰 코멘트 #7478070982에서 추가 finding이 없음을 확인하고 merge commit `d26d371d4c432f15784181ae2082edf5f35ccf64`로 병합됐다. [명령·로그·범위](verification/phys03-slope-jump-linux-20261207/summary.json). 일반 경사각 전 범위와 macOS/Windows native·GUI/GPU·실기기 인수는 미검증이다.
 
 > **2026-12-07 · PHYS-03 플레이어 계단 오르기 Linux 구현·PR #47 병합:** 컨트롤러가 이동 방향으로 최대 0.30m 계단을 오르고, 정적·키네마틱 지지면이 확인될 때만 위치를 보정한다. 0.304m 턱에서는 멈추며 수평 이동은 물리 틱에서 한 번만 적분한다. `tests/behavior.test.cjs`와 `tests/physics.test.cjs` 42/42, 구문 검사와 diff 검사가 통과했다. 별도 PR Conversation 리뷰 3회에서 세 P2를 수정했고 최종 코멘트 #7477324127은 추가 finding이 없음을 확인했다. 최종 head `72bbc9592681071e15fff2da12c925820d6fe962`는 merge commit `3122670bb0b78354a4e23254e622b13be446a200`으로 병합됐다. Actions run과 GitHub status check는 없다. 전체 회귀와 macOS/Windows native·GUI/GPU·실기기 인수는 실행하지 않았다. 로컬 출력은 [검증 근거](verification/phys03-controller-stairs-linux-20261207/summary.json)에 보존한다.
@@ -451,7 +453,7 @@ Unreal에 익숙한 뷰포트·아웃라이너·디테일·콘텐츠 드로어�
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | EDIT-01 | P1 | 대기 | 이동/회전/크기 기즈모, 다중 선택·스냅·피벗·로컬/월드 좌표, 계층 복제·복사/붙여넣기와 참조 재연결. |
-| EDIT-02 | P1 | 진행 중 | 부모자식 아웃라이너·컴포넌트 디테일·참조 검색, 표시 없는 논리/감지 엔티티의 표식·선택·영역 표시. |
+| EDIT-02 | P1 | 진행 중 | collider/trigger 중심·크기 드래그 핸들은 Linux 구현·표적 검증 완료. 부모자식 아웃라이너·컴포넌트 디테일·참조 검색과 남은 표시 없는 논리 엔티티 작성 경로, Mac/Windows native GUI/GPU 인수. |
 | EDIT-03 | P1 | 진행 중 | 개발 중인 계층·행동 프리팹의 최종 인수와 배포. 여러 레벨 전파·외부 연결·재정의·원본 적용·복원·연결 해제를 같은 저장/플레이 결과로 마감. |
 | EDIT-04 | P2 | 대기 | 도킹·패널 크기·레이아웃 저장/초기화, 다중 모니터·고해상도·Windows 모니터별 DPI 대응. |
 | EDIT-05 | P1 | 대기 | 여러 레벨·에셋·행동의 복합 편집 미리보기와 원자적 적용·되돌리기, 세션을 넘는 이력. |

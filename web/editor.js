@@ -240,7 +240,14 @@
     selectedId = scene.objects.some((item) => item.id === id) ? id : null;
     engine?.select(selectedId);
     if (focus && selectedId) engine?.focus(selectedId);
+    updateViewportHint();
     renderSelection();
+  }
+  function updateViewportHint() {
+    const object=scene?.objects.find(item=>item.id===selectedId);
+    let handles=Boolean(mode==="edit"&&engine&&object?.type==="entity"&&(object.components?.collider||object.components?.trigger));
+    if(handles){try{handles=!engine.graphicsInfo().unavailable;}catch{handles=false;}}
+    $("stage-hint").textContent=mode!=="edit" ? "방향키 이동 · Space 점프 · Esc 종료" : handles ? "중심·크기 핸들 드래그 · 빈 곳 회전 · 휠 확대" : "드래그 회전 · 휠 확대";
   }
   function renderTree() {
     const query = $("object-search").value.trim().toLocaleLowerCase();
@@ -406,7 +413,7 @@
     $("game-count").textContent = timed ? info.remaining + "초" : info.collected + " / " + info.goal;
     $("game-message").textContent = info.message || "";
     $("mode-indicator").lastElementChild.textContent = editing ? "편집 모드" : "플레이 모드";
-    $("stage-hint").textContent = editing ? "드래그 회전 · 휠 확대" : "방향키 이동 · Space 점프 · Esc 종료";
+    updateViewportHint();
     paintIcon($("play").firstElementChild,editing ? "play" : "stop");
     $("play").lastElementChild.textContent = editing ? "플레이" : "플레이 종료";
     $("add-object").disabled = !editing;
@@ -1231,11 +1238,20 @@
       welcome();
       render();
       updatePromptState();
-      try { engine = window.VibeEngine.mount($("stage"),scene,{onSelect:selectObject,onStatus,onRuntimeError:notice}); }
+      try { engine = window.VibeEngine.mount($("stage"),scene,{
+        onSelect:selectObject,onStatus,onRuntimeError:notice,
+        onGeometryEdit:edit=>change(next=>{
+          const object=next.objects.find(item=>item.id===edit.id),component=object?.components?.[edit.role];
+          const target=edit.partIndex===null ? component : component?.parts?.[edit.partIndex];
+          if(!target)throw new Error("수정할 충돌체 또는 감지 영역을 찾을 수 없습니다.");
+          target[edit.field]=edit.value.slice();
+        })
+      }); }
       catch (error) {
         $("stage").replaceChildren(el("p","뷰포트를 열 수 없습니다. 브라우저의 그래픽 가속을 확인하세요. " + error.message,"stage-failure"));
         $("play").disabled = true;
       }
+      updateViewportHint();
       updateGraphicsButtons();
       if (projectResult.status === "rejected") showSave("앱 저장소 연결 실패",true);
     } catch (error) {
