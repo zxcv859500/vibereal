@@ -10,6 +10,7 @@
   const CONTROLLER_STEP_SUPPORT_PENETRATION_TOLERANCE = 0.005;
   const CONTROLLER_STEP_HEIGHT_EPSILON = 1e-5;
   const MAX_COLLISION_SUBSTEPS = 128;
+  const MAX_LINEAR_VELOCITY = 100;
   const MAX_BODIES = 256, MAX_OWNED = 512, MAX_COLLIDER_SHAPES = 8;
   const worlds = new WeakMap();
   const patchedNarrowphases = new WeakSet();
@@ -332,6 +333,24 @@
       if(count===MAX_COLLISION_SUBSTEPS)break;
     }
     return count;
+  }
+
+  function limitImpulseVelocity(world, body, metadata) {
+    body.velocity.x=Math.max(-MAX_LINEAR_VELOCITY,Math.min(MAX_LINEAR_VELOCITY,body.velocity.x));
+    body.velocity.y=Math.max(-MAX_LINEAR_VELOCITY,Math.min(MAX_LINEAR_VELOCITY,body.velocity.y));
+    body.velocity.z=Math.max(-MAX_LINEAR_VELOCITY,Math.min(MAX_LINEAR_VELOCITY,body.velocity.z));
+    const angularAcceleration=new world.C.Vec3();
+    body.invInertiaWorld.vmult(body.torque,angularAcceleration);
+    const otherSurfaceSpeed=body.angularVelocity.length()*body.boundingRadius+
+      (body.force.length()/body.mass+world.raw.gravity.length())*STEP+
+      angularAcceleration.length()*STEP*body.boundingRadius;
+    const feature=minimumColliderFeature(metadata);
+    const maximumLinearSpeed=Math.max(0,(MAX_COLLISION_SUBSTEPS-1)*feature/(4*STEP)-otherSurfaceSpeed);
+    const speed=body.velocity.length();
+    if(speed>maximumLinearSpeed&&speed>0){
+      const ratio=maximumLinearSpeed/speed;
+      body.velocity.x*=ratio;body.velocity.y*=ratio;body.velocity.z*=ratio;
+    }
   }
 
   function capsuleShape(C,half){
@@ -905,6 +924,7 @@
       if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
       if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
       body.applyImpulse(new this.C.Vec3(impulse[0],impulse[1],impulse[2]),body.position.clone());
+      limitImpulseVelocity(this,body,record.metadata);
     }
 
     applyForce(body, force) {
@@ -921,7 +941,7 @@
       const record=owned(this,body,false),s=worlds.get(this);
       if(record.status!=='attached'||body.world!==this.raw||!this.raw.bodies.includes(body))fail('선속도 대상은 이 월드에 연결된 본체여야 합니다.');
       if(record.metadata.spec.kind!=='dynamic'||body.type!==this.C.Body.DYNAMIC||!(body.mass>0))fail('선속도는 동적 강체에만 설정할 수 있습니다.');
-      if(!Array.isArray(velocity)||velocity.length!==3||!velocity.every(value=>Number.isFinite(value)&&value>=-100&&value<=100))fail('월드 선속도 XYZ는 각각 -100~100 m/s 범위의 유한한 숫자여야 합니다.');
+      if(!Array.isArray(velocity)||velocity.length!==3||!velocity.every(value=>Number.isFinite(value)&&value>=-MAX_LINEAR_VELOCITY&&value<=MAX_LINEAR_VELOCITY))fail('월드 선속도 XYZ는 각각 -100~100 m/s 범위의 유한한 숫자여야 합니다.');
       if(s.busy||s.stepping||s.pending)fail('진행 중인 물리 변경을 먼저 완료하세요.');
       if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
       body.velocity.set(velocity[0],velocity[1],velocity[2]);

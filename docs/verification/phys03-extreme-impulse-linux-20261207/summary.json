@@ -1,0 +1,59 @@
+{
+  "task": "PHYS-03 extreme impulse collision budget",
+  "verification_date": "2026-12-07",
+  "base_commit": "f75e4ede2676573d80681c6fccc69a0b8e78a151",
+  "environment": {
+    "platform": "Linux x86_64",
+    "kernel": "6.18.64",
+    "node": "v24.22.3",
+    "quota_free": true
+  },
+  "policy": {
+    "impulse_input": "finite world XYZ components in [-100,100] kg m/s",
+    "resulting_linear_velocity": "after impulse, clamp each world component to [-100,100] m/s, then reduce vector magnitude if needed to leave one solver-substep of safety margin under the 128-substep collision budget; calculate remaining allowance from the minimum collider feature, current angular velocity, force, gravity, and torque",
+    "compatibility": "the action remains a center-applied linear impulse; ordinary impacts below the bound retain their computed velocity"
+  },
+  "scenario": {
+    "body": "dynamic sphere, mass 0.1 kg, diameter 0.05 m",
+    "wall": "static 0.02 m thick wall",
+    "impulse_kg_m_per_s": [100, 100, 100],
+    "unbounded_velocity_m_per_s": [1000, 1000, 1000],
+    "unbounded_required_substeps": "greater than 128",
+    "bounded_initial_velocity_m_per_s": [100, 100, 100],
+    "actual_substeps": 116,
+    "result": "contact was retained during the logical tick and the sphere did not tunnel through the wall"
+  },
+  "checks": [
+    {
+      "command": "node --check web/physics.js",
+      "result": "pass"
+    },
+    {
+      "command": "node --check tests/physics.test.cjs",
+      "result": "pass"
+    },
+    {
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+      "result": "58 passed, 0 failed, 0 skipped; Node duration 857.53ms"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "log": "run.log",
+  "github_actions": "not run; local results are not GitHub status checks",
+  "not_verified": [
+    "full project regression",
+    "other collider geometry and combined slope/support rotation scenarios",
+    "native macOS/Windows GUI or GPU rendering and physical device acceptance"
+  ],
+  "sha256": {
+    "web/physics.js": "153545b0f04dd224632b1da497e793fa72681eaa4519649b8ad59a681493ac19",
+    "tests/physics.test.cjs": "96e51b3b68595cfb4189e65464df283c85a5319a31a6d1f592869f3a33aad954",
+    "docs/REMAINING-WORK.ko.md": "9f8dfa8cbab795d34e6b43968a7d47c37a525dfcb61608a16f748192006a80dd",
+    "docs/ROADMAP.ko.md": "0b2cf1cebccd038d0225150aad2ad19fadad178fe26a6bd932efe50e38c58c39",
+    "web/manual.html": "a3ccda1f01e988f62df67fc843605ad33a83caaf73b1976f7369f2012eaea08e",
+    "docs/verification/phys03-extreme-impulse-linux-20261207/run.log": "253476298ca813d289b37624b6c76cb76c1d9453020c1b710ea80417ba17c84b"
+  }
+}

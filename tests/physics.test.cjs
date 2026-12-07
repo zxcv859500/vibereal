@@ -97,6 +97,31 @@ test('world impulse wakes a sleeping dynamic rigid body so the impulse takes eff
   world.dispose();
 });
 
+test('minimum-mass maximum impulse stays within the collision substep budget and does not tunnel',()=>{
+  const world=new World({gravity:0});
+  const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,10,10]},at(0,5),{x:.01,y:5,z:5});
+  const ball=world.add({kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]},at(-.2,5),{x:.025,y:.025,z:.025});
+  const unconstrainedSpeed=Math.hypot(100/.1,100/.1,100/.1);
+  const unconstrainedSubsteps=Math.ceil(4*unconstrainedSpeed*window.VibePhysics.fixedStep/.05);
+  assert.ok(unconstrainedSubsteps>128,'the raw impulse would exceed the microstep budget: '+unconstrainedSubsteps);
+
+  world.applyImpulse(ball,[100,100,100]);
+  assert.deepEqual(ball.velocity.toArray(),[100,100,100],
+    'the unbounded 1000 m/s per-axis launch is capped at the public movement bound');
+  assert.ok([ball.velocity.x,ball.velocity.y,ball.velocity.z].every(value=>Math.abs(value)<=100),
+    'the resulting velocity is clamped to the existing per-axis movement bound: '+ball.velocity.toArray());
+  let hit=false;
+  world.advance(window.VibePhysics.fixedStep,undefined,()=>{
+    hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
+  });
+  const substeps=Math.round(window.VibePhysics.fixedStep/world.raw.dt);
+  assert.ok(substeps>1&&substeps<=128,'the bounded impulse fits the collision microstep budget: '+substeps);
+  assert.equal(substeps,116,'the maximum per-axis launch stays below the 128-step cap with the minimum-size sphere');
+  assert.ok(hit,'the minimum-size sphere retained contact while crossing the thin wall');
+  assert.ok(ball.position.x<wall.position.x+.035,'the sphere did not tunnel through the wall: x='+ball.position.x);
+  world.dispose();
+});
+
 test('world force is central, bounded, wakes sleepers, and acts for one fixed step',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);
