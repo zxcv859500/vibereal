@@ -21,7 +21,7 @@
   },
   "review_round_1_resolution": {
     "implementation_commit_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a",
-    "status": "Round 1 findings fixed. Exact-head round 2 found two additional P2 compatibility issues; the changes are implemented and Linux-verified, with exact-head re-review pending.",
+    "status": "Round 1 P1/P2 findings fixed; round 2 compatibility findings also fixed and independently re-reviewed with no actionable findings on head 4c8b7dcc.",
     "validation": "Before round 2 compatibility changes: Node 80/80, targeted Go 3 tests, go vet, Windows behavior-validation C++ compile/version check, JS syntax and diff checks passed.",
     "local_results_are_github_checks": false
   },
@@ -156,7 +156,9 @@
     "pr_conversation_comment_id": 7469149057,
     "remediation_comment_head_sha": "3323e3e455c32475a77c789dc1131150944d5e22",
     "final_reviewed_head_sha": "4c8b7dccf67cd9d7992aaaa85c32106ddc8f8bb5",
-    "final_review_comment_id": 7469198473
+    "final_review_comment_id": 7469198473,
+    "documentation_consistency_comment_id": 7469277399,
+    "documentation_followup_fix": "Corrected stale pending-review text in both progress banners and updated the Mac failure artifact count from two to three."
   },
   "review_round_2_resolution": {
     "implementation_commit_sha": "259db895d555a636f7e6872b62c49552b6dbefa7",
@@ -164,6 +166,8 @@
     "validation": "Node 81/81; targeted Go 4 test functions; go vet; Windows behavior-validation C++ translation unit compile/version check; JS syntax and diff checks passed.",
     "local_results_are_github_checks": false,
     "reviewed_head_sha": "4c8b7dccf67cd9d7992aaaa85c32106ddc8f8bb5",
-    "pr_conversation_comment_id": 7469198473
+    "pr_conversation_comment_id": 7469198473,
+    "documentation_followup_comment_id": 7469277399,
+    "documentation_followup_fix": "The follow-up caught only stale review-status wording and the artifact count; both are corrected in the current documentation revision."
   }
 }
