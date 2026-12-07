@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-07",
+  "milestone": "Fix the macOS BehaviorValidation compositeType compile blocker",
+  "repository": "zxcv859500/vibereal",
+  "canonicalRoot": {
+    "currentCheckout": "/workspace/vibereal",
+    "baselineMainHead": "bc736909c9e3777021e6c8b6a6234fd2b957064c",
+    "rootLayoutPullRequest": 16,
+    "rootLayoutMergeCommit": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
+    "rootTrackedGoModule": "go.mod",
+    "rootTrackedProductFile": "internal/studio/desktop.go",
+    "legacyNestedProductTrackedFileCount": 0,
+    "legacyNestedGoModuleLookup": "404"
+  },
+  "priorGitHubRun": {
+    "runNumber": 42,
+    "runId": 47746970377,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/47746970377",
+    "headSha": "fc8a498ec8a6e19a1112c941504e6f27aa940ee4",
+    "conclusion": "failure",
+    "failingJobId": 146390934133,
+    "failingStep": "Build genuine helpers, templates and editors in an isolated copy",
+    "artifactId": 16028433299,
+    "compilerError": "native/desktop/macos/BehaviorValidation.m:147:12: use of undeclared identifier 'compositeType'",
+    "relationship": "The failing run predates this source fix; no workflow was rerun."
+  },
+  "change": {
+    "source": "native/desktop/macos/BehaviorValidation.m",
+    "regressionGuard": "tests/native-behavior-validation-helper.test.cjs",
+    "implementation": "Define a local static compositeType(id) helper that accepts only NSString values equal to array, map, or record before the existing call site."
+  },
+  "verification": {
+    "environment": {
+      "os": "Linux",
+      "architecture": "x86_64",
+      "xcodebuildAvailable": false,
+      "xcrunAvailable": false
+    },
+    "commands": [
+      {
+        "command": "node --test tests/native-behavior-validation-helper.test.cjs",
+        "status": "passed",
+        "tests": 1,
+        "failed": 0
+      },
+      {
+        "command": "node --check tests/native-behavior-validation-helper.test.cjs",
+        "status": "passed"
+      },
+      {
+        "command": "Python source-order and input-type assertions for compositeType",
+        "status": "passed"
+      },
+      {
+        "command": "git diff --check",
+        "status": "passed"
+      }
+    ],
+    "actionsRerun": false,
+    "localResultsAreGitHubStatusChecks": false
+  },
+  "notVerified": [
+    "Objective-C compilation with the macOS SDK; xcodebuild and xcrun are unavailable on this Linux host.",
+    "Mac Universal player or manifest v5 rebuild.",
+    "macOS/Windows GUI, GPU, device, filesystem, packaging, or exit/relaunch acceptance."
+  ],
+  "status": "The root source now defines the missing helper and the Linux source guard passes. Mac SDK compilation and packaged/device acceptance remain external prerequisites."
+}

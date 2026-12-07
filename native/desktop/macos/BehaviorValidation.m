@@ -3,6 +3,7 @@
 #include <math.h>
 
 static BOOL scalar(NSString *type) { return [@[@"boolean",@"number",@"string"] containsObject:type]; }
+static BOOL compositeType(id type) { return [type isKindOfClass:NSString.class] && [@[@"array",@"map",@"record"] containsObject:type]; }
 static BOOL plain(id value) {return [value isKindOfClass:NSString.class] || [value isKindOfClass:NSNumber.class];}
 static id literal(id value) {return plain(value) || value==NSNull.null?value:([value isKindOfClass:NSDictionary.class] && [value[@"kind"] isEqual:@"literal"]?value[@"value"]:nil);}
 static BOOL taskNameValid(id name) {
