@@ -1,5 +1,9 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-07 · EDIT-02 부모 참조 검색 Linux 구현·PR #80 병합:** 브라우저 속성 패널에서 부모 이름·종류를 검색해 후보를 선택한다. ‘없음’이 목록에 표시되어 연결을 해제할 수 있고, 같은 이름이나 대소문자만 다른 이름은 ID로 구분한다. 알고 있는 ID 전체를 직접 입력할 수도 있으며 미등록·모호한 입력은 거부한다. 기존 `setParent` 검증·undo·자동 저장 경로를 사용하고 로컬 좌표를 보존한다. 사용 설명서를 갱신했고 계층 표적 11/11, JavaScript 구문 검사, diff 검사와 파일 해시 대조가 통과했다. 독립 리뷰의 첫 두 회차에서 발견한 두 P2를 수정했고, 최신 head `49f9be9b812aeb0c2422963dac7a97ced3f22807`는 PR 대화 코멘트 #7488581881에서 추가 finding 없음과 재리뷰 불필요를 확인했다. PR #80은 GitHub `merged_at` 기준 2026-12-07 16:25:28Z에 merge commit `e71a0ab022ceb282c73765eb2865d17af6ce6480`로 병합됐다. [명령·로그·해시·리뷰·병합·제한](verification/edit02-parent-reference-search-linux-20261207/summary.json).
+>
+> PR #80 exact-head Actions run #57 (`47865909513`)은 관찰 당시 pending이었다. 실행을 기다리거나 재실행하지 않았고 로컬 검증을 GitHub status check로 게시하지 않았다. 실제 브라우저/GPU 상호작용과 macOS/Windows native GUI/GPU 인수는 이 Linux 검증 범위에 포함하지 않는다. 컴포넌트 상세와 논리 엔티티 뷰포트 선택도 EDIT-02에 남는다.
+
 > **2026-12-07 · EDIT-02 표시 없는 논리 엔티티 작성·계층 표식 Linux 구현·PR #78 병합:** 오브젝트 추가 메뉴에서 렌더 없는 논리 엔티티를 만들고, 필수 `components: {}`를 기존 후보 검증·undo·저장 경로로 연결했다. 계층에서 별도 아이콘·‘논리’ 배지·스크린리더 설명으로 구분한다. 사용 설명서를 갱신했다. 계층·형식 표적 26/26, JavaScript 구문 검사와 diff 검사가 통과했다. 독립 리뷰는 PR Conversation 코멘트 #7486989047에서 무발견을 확인했다. PR #78 최종 head `440ee4ca6bd03882b64bd69c80691b254d15d789`는 GitHub `merged_at` 기준 2026-12-07 15:30:51Z에 merge commit `bbc6f066d112a2f973f6b4102c9256d4e37395ae`로 병합됐다. 로컬 결과는 GitHub status check로 게시하지 않았다. [명령·로그·해시·리뷰·병합·제한](verification/edit02-logical-entity-authoring-linux-20261207/summary.json).
 >
 > PR #78의 pull_request run #49 (`47854388018`)에서는 변경 가드가 통과했다. `build_macos_desktop.py`도 실행됐지만, 뒤이은 `package-release`가 Windows x64/ARM64 helper 컴파일에서 실패해 불변 QA 패키지를 만들지 못했다. 그 결과 Mac CPU 경로·Linux 전체 회귀·Windows host 검증은 건너뛰었다. 실패 원인과 보존 artifact `16074498309`의 SHA-256은 위 summary에 기록했다. 뷰포트에서 표시 없는 엔티티를 직접 선택하는 상호작용, 실제 브라우저/GPU와 Mac/Windows native GUI/GPU 인수는 포함하지 않는다.
