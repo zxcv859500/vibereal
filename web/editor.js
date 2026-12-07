@@ -415,19 +415,43 @@
   function field(label, key, value, config = {}) {
     const wrapper = el("label", null, "field" + (config.wide ? " span-two" : ""));
     wrapper.append(el("span", label));
-    const input = el(config.choices ? "select" : "input");
-    if (config.choices) options(input, config.choices);
+    const input = el(config.searchable ? "input" : config.choices ? "select" : "input");
+    let datalist = null;
+    if (config.searchable) {
+      input.type = "search";
+      input.autocomplete = "off";
+      input.placeholder = config.placeholder || "입력해 검색";
+      input.setAttribute("list", config.listId);
+      datalist = el("datalist");
+      datalist.id = config.listId;
+      for (const label of Object.values(config.choices)) {
+        const option = el("option");
+        option.value = label;
+        datalist.append(option);
+      }
+    } else if (config.choices) options(input, config.choices);
     else {
       input.type = config.type || "text";
       for (const prop of ["min","max","step","maxLength"]) if (config[prop] != null) input[prop] = config[prop];
     }
-    input.value = String(value);
+    input.value = config.searchable ? (config.choices[value] ?? "") : String(value);
     input.required = config.required !== false;
     input.disabled = mode !== "edit";
     input.addEventListener("change", () => {
-      if (!input.checkValidity()) { input.reportValidity(); input.value = String(value); return; }
-      const updated = input.type === "number" ? input.valueAsNumber : input.value.trim();
+      let updated;
+      if (config.searchable) {
+        updated = window.VibeHierarchy.choiceKey(config.choices, input.value);
+        if (updated === null) {
+          input.value = config.choices[value] ?? "";
+          notice(config.invalidChoiceMessage || "검색 결과에서 항목을 선택하세요.");
+          return;
+        }
+      } else {
+        if (!input.checkValidity()) { input.reportValidity(); input.value = String(value); return; }
+        updated = input.type === "number" ? input.valueAsNumber : input.value.trim();
+      }
       if (updated === value) return;
+      if (config.onChoice) { config.onChoice(updated); return; }
       change((next) => {
         const item = selectedId ? next.objects.find((object) => object.id === selectedId) : next;
         if (config.rule) {
@@ -441,12 +465,12 @@
         } else if (key === "gravity" && !selectedId) {
           next.physics = {gravity:updated};
         } else {
-          if (config.deleteWhenEmpty && updated === "") delete item[key];
-          else item[key] = updated;
+          item[key] = updated;
         }
       });
     });
     wrapper.append(input);
+    if (datalist) wrapper.append(datalist);
     return wrapper;
   }
   function actionButton(name, glyph, handler) {
@@ -487,9 +511,10 @@
         field("크기","scale",item.scale,{type:"number",min:0.2,max:4,step:"any"}));
       const parentField = field("부모", "parentId", item.parentId || "", {
         choices:window.VibeHierarchy.parentChoices(scene.objects, item.id, types),
-        wide:true, required:false, deleteWhenEmpty:true,
+        wide:true, required:false, searchable:true, listId:"parent-options", placeholder:"부모 이름·종류 검색 또는 ID 입력",
+        invalidChoiceMessage:"검색 결과에서 부모를 선택하세요.", onChoice:parentId=>setParent(item.id,parentId),
       });
-      parentField.append(el("small", "부모를 바꾸면 기존 로컬 좌표를 유지합니다. 자기 자신과 자손은 지정할 수 없습니다.", "parent-field-hint"));
+      parentField.append(el("small", "‘없음’을 선택하면 부모 연결을 해제합니다. 이름·종류로 검색하고 이름이 같거나 대소문자만 다른 항목은 ID로 구분합니다. ID를 알면 전체 ID를 입력할 수도 있습니다. 기존 로컬 좌표는 유지하며 자기 자신과 자손은 지정할 수 없습니다.", "parent-field-hint"));
       fields.push(parentField);
       const colorWrap = el("div",null,"field");
       const colorLabel = el("label",item.color ? "색상" : "색상 지정");

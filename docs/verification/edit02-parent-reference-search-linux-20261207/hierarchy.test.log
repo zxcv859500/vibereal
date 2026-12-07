@@ -1,0 +1,19 @@
+✔ scene hierarchy nests children and grandchildren while preserving scene order (2.2096ms)
+✔ renderless general entities are identified as logical entities (0.225248ms)
+✔ search keeps matching objects and their full ancestor path, but drops unrelated branches (1.851464ms)
+✔ missing parents are shown at the scene root and malformed cycles do not hide nodes (0.253489ms)
+✔ parent selector offers scene root, excludes self and descendants, and disambiguates duplicate names (0.384296ms)
+✔ searchable parent choices resolve exact labels and reject unlisted text (0.337907ms)
+✔ searchable parent choices disambiguate names that differ only by case (0.279739ms)
+✔ drag reparenting allows ancestors or scene root but rejects self and every descendant (0.325979ms)
+✔ sibling reordering changes only scene array order and keeps hierarchy ownership and object data (0.726979ms)
+✔ keyboard sibling moves resolve only the adjacent direct sibling in scene order (0.491667ms)
+✔ browser editor loads the hierarchy helper before wiring nested scene lists (1.875981ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.837772

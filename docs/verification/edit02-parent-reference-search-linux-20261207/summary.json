@@ -1,0 +1,63 @@
+{
+  "task": "EDIT-02 searchable parent reference selection",
+  "platform": "Linux source and focused test validation",
+  "base_commit": "44e5005ed9f9a7d6a2f5eb94c8dc45092aa03a82",
+  "implementation": [
+    "The browser inspector parent field now uses a searchable datalist with nonempty display-label values, including the explicit '없음' root choice.",
+    "Search by parent name or type; duplicate names, including names differing only by case, retain an ID suffix. An exact object ID can also be entered directly.",
+    "Unlisted or ambiguous text is rejected. Valid selections use the existing setParent validation, undo, and save path and preserve local coordinates.",
+    "The manual documents browser parent search and duplicate-name disambiguation."
+  ],
+  "verification": {
+    "tests": {
+      "command": "node --test tests/hierarchy.test.cjs",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "log": "hierarchy.test.log"
+    },
+    "syntax": {
+      "commands": [
+        "node --check web/editor.js",
+        "node --check web/scene/hierarchy.js"
+      ],
+      "result": "passed",
+      "log": "javascript-syntax.log"
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    },
+    "source_sha256": {
+      "web/editor.js": "eb4e4e681ea058918df70473d4c0851958925d7513deb5ad3da2552a723a403b",
+      "web/scene/hierarchy.js": "7387dfe5fbf4b3e1869e8f687901bf828b041ef20a4e51ac7a3fbe3b0ccebdfd",
+      "web/manual.html": "2acd66af358397f7666e110774555f8cf3acb1cd2cb709c6cd42c44d52834b48",
+      "tests/hierarchy.test.cjs": "50d3668d4664cd10392376090735bc6e4cde8378beded0689b613bcd86013ce0"
+    }
+  },
+  "limits": [
+    "The focused Node suite does not exercise a live browser or GPU interaction.",
+    "macOS and Windows native editor UI acceptance was not run in this Linux environment."
+  ],
+  "pull_request": {
+    "number": 80,
+    "url": "https://github.com/zxcv859500/vibereal/pull/80",
+    "state": "open"
+  },
+  "review": {
+    "round_1": {
+      "reviewed_head_sha": "ac5dd0d8f659b60221eb1d16348396b93ba87a8a",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/80#issuecomment-7488373594",
+      "finding": "P2: empty datalist values omit the explicit scene-root ('없음') choice from suggestions.",
+      "resolution": "Changed candidate input values to nonempty display labels, updated the field hint and manual, and reran focused validation; confirmed fixed in round 2."
+    },
+    "round_2": {
+      "reviewed_head_sha": "0f612fbc145a1fbb58dcc1dd498cd4746ce054f0",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/80#issuecomment-7488507313",
+      "finding": "P2: case-insensitive label resolution conflicts with case-sensitive duplicate-name counting, making names such as Door and door ambiguous.",
+      "resolution": "Updated duplicate-name counting to lowercase consistently with label resolution, added a regression test for case-only variants, updated user guidance, and reran focused validation; re-review pending."
+    }
+  },
+  "merge": null
+}
