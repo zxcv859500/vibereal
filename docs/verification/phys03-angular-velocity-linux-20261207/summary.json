@@ -113,8 +113,18 @@
     }
   ],
   "github_actions": {
-    "started": false,
-    "reason": "Quota-free Linux verification requested; local results are not GitHub status checks."
+    "manually_started_by_us": false,
+    "automatic_run_present": true,
+    "run_id": 47765003602,
+    "run_number": 45,
+    "workflow": "Cloud native QA",
+    "head_sha": "5538e4de927daa951c60d300f2ba864197286470",
+    "status_at_recording": "in_progress",
+    "jobs_at_recording": {
+      "documentation_change_guard": "success",
+      "mac_native_package_and_cpu_acceptance": "in_progress"
+    },
+    "reason": "Local Linux checks were run independently because Actions quota is constrained. Pushing commit 5538e4d automatically triggered this workflow; we did not dispatch or rerun it. Its result is not treated as local verification."
   },
   "platform_limitations": [
     "This Cloud machine is Linux and has no Xcode, xcrun, or Apple SDK; macOS build, AppKit UI, packaged player/manifest, GPU, and device acceptance were not run.",
@@ -129,7 +139,7 @@
     "state": "OPEN"
   },
   "review": {
-    "state": "RE_REVIEW_PENDING",
+    "state": "REVIEW_FIX_PENDING",
     "round_1_reviewed_head": "0ed483e8c09886f06438ee8f0019b4438e04e381",
     "round_1_findings": [
       {
@@ -160,6 +170,22 @@
     "re_review_head": null,
     "results_are_recorded_in_pr_conversation_comments": true,
     "round_1_comments_posted": false,
-    "note": "Review results will be posted as separate top-level PR Conversation comments after re-review; they are not part of the PR body."
+    "note": "Review results will be posted as separate top-level PR Conversation comments after re-review; they are not part of the PR body.",
+    "round_2_reviewed_head": "5538e4de927daa951c60d300f2ba864197286470",
+    "round_2_results": {
+      "code_review": "No actionable findings. P1 checkpoint fix, fresh-VM regression and full PR code diff verified.",
+      "documentation_review": [
+        {
+          "severity": "P2",
+          "finding": "ROADMAP.ko.md banner still reported 584/584 rather than 585/585 plus checkpoint 12/12.",
+          "resolution": "Updated banner."
+        },
+        {
+          "severity": "P2",
+          "finding": "summary.json and PR description did not report automatically triggered Actions run #45.",
+          "resolution": "Updated the verification summary and PR body to record run #45 and its in-progress state at head 5538e4de."
+        }
+      ]
+    }
   }
 }
