@@ -63,7 +63,34 @@
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/85#issuecomment-7490649159",
       "finding": "P2: removing the final installed component deleted components, but the single-scene validator requires components to remain an object.",
       "resolution": "Keep an empty components object on removal and cover final removal, apply, undo, and redo in the focused browser test.",
-      "re_review": "pending"
+      "re_review": "resolved by round 2"
+    },
+    "round_2": {
+      "reviewed_head_sha": "1f80f6acf4d53c395239a6ec17b2130fb2f94c89",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/85#issuecomment-7490777411",
+      "result": "No remaining actionable findings; no further re-review needed."
     }
+  },
+  "pull_request": {
+    "number": 85,
+    "url": "https://github.com/zxcv859500/vibereal/pull/85",
+    "head_sha": "1f80f6acf4d53c395239a6ec17b2130fb2f94c89",
+    "state": "merged"
+  },
+  "merge": {
+    "merged_at": "2026-12-07T17:43:07Z",
+    "head_sha": "1f80f6acf4d53c395239a6ec17b2130fb2f94c89",
+    "merge_commit_sha": "384410b30bce052d127a6c4bdeee821357b56690"
+  },
+  "actions": {
+    "checks_state": "gh pr checks reported no status checks for PR #85's final head.",
+    "run_id": 47881852905,
+    "run_number": 65,
+    "workflow": "Cloud native QA",
+    "event": "pull_request",
+    "head_sha": "1f80f6acf4d53c395239a6ec17b2130fb2f94c89",
+    "state_at_last_observation": "pending",
+    "jobs_at_last_observation": [],
+    "action": "The exact-head run was not awaited or rerun. Local Linux results were not posted as GitHub status checks."
   }
 }
