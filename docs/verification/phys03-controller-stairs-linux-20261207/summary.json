@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-07",
+  "task": "PHYS-03 controller low stair traversal",
+  "status": "implemented and locally verified; PR review and merge pending",
+  "branch": "codex/phys03-slopes-stairs",
+  "base_commit": "181182032805120d404eaf223064057b81f9d7d7",
+  "implementation_commit": "d35b1daa660b580aef964aa0de9ae6fbe39b783a",
+  "behavior": {
+    "maximum_step_rise_m": 0.3,
+    "support_required": ["static", "kinematic"],
+    "movement_input_heading_used_for_blocker_detection": true,
+    "landing_checked_at_controller_leading_edge": true,
+    "taller_step_rejected": true
+  },
+  "verification": [
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "passed",
+      "passed": 23,
+      "failed": 0,
+      "duration_ms": 463
+    },
+    {
+      "command": "node --check web/physics.js && node --check web/runtime/simulation.js",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "regression_test": {
+    "case": "controller climbs a 0.30 m first riser, continues over supported stairs, and stops at a 0.31 m wall",
+    "result": "passed"
+  },
+  "not_run": [
+    "full repository regression suite",
+    "macOS native build, GUI, GPU, and device acceptance",
+    "Windows native build, GUI, GPU, and device acceptance"
+  ],
+  "github_actions": {
+    "run_started": false,
+    "github_status_check_published": false,
+    "note": "Local Linux results are not GitHub status checks."
+  },
+  "pull_request": null,
+  "review": null,
+  "merge_commit": null
+}
