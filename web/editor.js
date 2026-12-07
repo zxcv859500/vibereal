@@ -269,26 +269,47 @@
     });
   }
   function clearDropHints() {
-    document.querySelectorAll(".drop-target, .drop-forbidden").forEach((target) => target.classList.remove("drop-target", "drop-forbidden"));
+    document.querySelectorAll(".drop-target, .drop-forbidden, .drop-before, .drop-after").forEach((target) => target.classList.remove("drop-target", "drop-forbidden", "drop-before", "drop-after"));
+  }
+  function siblingDropPosition(event, target, childId) {
+    if (!target.matches(".object-row[data-id]") || !window.VibeHierarchy.canReorderSiblings(scene.objects, childId, target.dataset.id)) return null;
+    const rect = target.getBoundingClientRect();
+    if (rect.height <= 0) return null;
+    if (event.clientY <= rect.top + rect.height * 0.25) return "before";
+    if (event.clientY >= rect.bottom - rect.height * 0.25) return "after";
+    return null;
+  }
+  function reorderSibling(childId, targetId, position) {
+    if (!window.VibeHierarchy.reorderSiblings(scene.objects, childId, targetId, position)) return;
+    draggedObjectId = null;
+    change((next) => { next.objects = window.VibeHierarchy.reorderSiblings(next.objects, childId, targetId, position); });
   }
   function bindParentDropTarget(target, parentId) {
     target.addEventListener("dragover", (event) => {
       const childId = event.dataTransfer?.getData(objectDragType) || draggedObjectId;
       if (!childId || mode !== "edit") return;
       event.preventDefault();
-      const allowed = window.VibeHierarchy.canSetParent(scene.objects, childId, parentId);
-      target.classList.toggle("drop-target", allowed);
+      const position = siblingDropPosition(event, target, childId);
+      const allowed = position !== null || window.VibeHierarchy.canSetParent(scene.objects, childId, parentId);
+      target.classList.toggle("drop-target", allowed && position === null);
+      target.classList.toggle("drop-before", allowed && position === "before");
+      target.classList.toggle("drop-after", allowed && position === "after");
       target.classList.toggle("drop-forbidden", !allowed);
       if (event.dataTransfer) event.dataTransfer.dropEffect = allowed ? "move" : "none";
     });
     target.addEventListener("dragleave", (event) => {
-      if (!target.contains(event.relatedTarget)) target.classList.remove("drop-target", "drop-forbidden");
+      if (!target.contains(event.relatedTarget)) target.classList.remove("drop-target", "drop-forbidden", "drop-before", "drop-after");
     });
     target.addEventListener("drop", (event) => {
       const childId = event.dataTransfer?.getData(objectDragType) || draggedObjectId;
       if (!childId || mode !== "edit") return;
       event.preventDefault();
-      target.classList.remove("drop-target", "drop-forbidden");
+      target.classList.remove("drop-target", "drop-forbidden", "drop-before", "drop-after");
+      const position = siblingDropPosition(event, target, childId);
+      if (position !== null) {
+        reorderSibling(childId, target.dataset.id, position);
+        return;
+      }
       if (!window.VibeHierarchy.canSetParent(scene.objects, childId, parentId)) {
         notice("자기 자신이나 하위 오브젝트는 부모로 지정할 수 없습니다.");
         return;
@@ -309,6 +330,7 @@
         row.dataset.id = object.id;
         row.draggable = mode === "edit";
         row.title = object.name + " · " + (types[object.type] || object.type);
+        row.setAttribute("aria-label", object.name + " · " + (types[object.type] || object.type) + " · 같은 부모의 행 위/아래로 끌어 순서를 바꾸고, 다른 행으로 끌어 부모를 지정합니다.");
         row.setAttribute("aria-pressed", String(selectedId === object.id));
         row.append(icon(object.type), el("span", object.name));
         row.addEventListener("click", () => selectObject(object.id));

@@ -84,6 +84,34 @@ test('drag reparenting allows ancestors or scene root but rejects self and every
   assert.equal(hierarchy.canSetParent(objects, 'item', 'missing'), false);
 });
 
+test('sibling reordering changes only scene array order and keeps hierarchy ownership and object data', () => {
+  const objects = [
+    object('world', '월드'),
+    {...object('a', 'A', 'rock', 'world'), color:'#aabbcc'},
+    object('a-child', 'A 자식', 'rock', 'a'),
+    object('b', 'B', 'rock', 'world'),
+    object('outside', '바깥'),
+    object('c', 'C', 'rock', 'world'),
+  ];
+  const reordered = hierarchy.reorderSiblings(objects, 'c', 'a', 'before');
+  assert.deepEqual(reordered.map(item=>item.id), ['world','c','a-child','a','outside','b']);
+  assert.deepEqual(shape(hierarchy.build(reordered)), [
+    {id:'world',children:[{id:'c',children:[]},{id:'a',children:[{id:'a-child',children:[]}]},{id:'b',children:[]}]},
+    {id:'outside',children:[]},
+  ]);
+  assert.deepEqual(hierarchy.reorderSiblings(objects, 'a', 'b', 'after').map(item=>item.id), ['world','b','a-child','a','outside','c']);
+  assert.equal(reordered.find(item=>item.id==='a').color, '#aabbcc');
+  assert.equal(reordered[2], objects[2]);
+  assert.equal(objects[1].id, 'a');
+  assert.equal(objects[1].parentId, 'world');
+  assert.equal(hierarchy.canReorderSiblings(objects, 'a', 'b'), true);
+  assert.equal(hierarchy.canReorderSiblings(objects, 'a', 'a-child'), false);
+  assert.equal(hierarchy.canReorderSiblings(objects, 'a', 'outside'), false);
+  assert.equal(hierarchy.reorderSiblings(objects, 'a', 'b', 'before'), null);
+  assert.equal(hierarchy.reorderSiblings(objects, 'b', 'a', 'after'), null);
+  assert.equal(hierarchy.reorderSiblings(objects, 'a', 'b', 'sideways'), null);
+});
+
 test('browser editor loads the hierarchy helper before wiring nested scene lists', () => {
   const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
   const editor = fs.readFileSync(require.resolve('../web/editor.js'), 'utf8');
@@ -95,6 +123,9 @@ test('browser editor loads the hierarchy helper before wiring nested scene lists
   assert.match(editor, /row\.draggable = mode === "edit"/);
   assert.match(editor, /event\.dataTransfer\.setData\(objectDragType, object\.id\)/);
   assert.match(editor, /target\.addEventListener\("drop"/);
+  assert.match(editor, /siblingDropPosition\(event, target, childId\)/);
+  assert.match(editor, /reorderSibling\(childId, target\.dataset\.id, position\)/);
+  assert.match(editor, /next\.objects = window\.VibeHierarchy\.reorderSiblings/);
   assert.match(editor, /deleteWhenEmpty:true/);
   assert.match(editor, /querySelectorAll\("\.object-row\[data-id\]"\)/);
 });

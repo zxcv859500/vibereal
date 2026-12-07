@@ -1,0 +1,51 @@
+{
+  "task": "EDIT-02 browser hierarchy sibling row reordering",
+  "base_commit": "a268c09d9b73285e7718bd68fd891769ae59fcc7",
+  "scope": [
+    "Dropping a row on the top or bottom quarter of a direct sibling row reorders those siblings; the row center keeps the existing reparent behavior and the scene root still detaches.",
+    "Reorder only direct-sibling slots in scene.objects, preserving parentId and descendant object slots/data.",
+    "Use the existing candidate validation, undo, revision, render, and autosave transaction."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/hierarchy.test.cjs tests/commands.test.cjs tests/transforms.test.cjs tests/engine.test.cjs",
+      "result": "PASS 60/60; failures 0; skipped 0",
+      "log": "node-focused.log"
+    },
+    {
+      "command": "node --check web/scene/hierarchy.js",
+      "result": "PASS",
+      "log": "syntax-hierarchy.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "syntax-editor.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    "web/scene/hierarchy.js": "489ced40fe9ebb132e188463c37832d7fcc3275753e61585842b41842dbd9d43",
+    "web/editor.js": "5bb8a694adfca719e862b45d86621331a7a4d19b80ee65e440dea2e8d306efe3",
+    "web/editor.css": "5ea32a3c92a39279be1bee728833cd411a9ad9a078f9518bc03d0f0c77770a34",
+    "web/index.html": "83d2475a83729940d0e0a161359420ec02cfa4d4df52c4de7abfcb2a0cdaf814",
+    "tests/hierarchy.test.cjs": "d4fb801b30f9929c598069c85e568f70f4fc3da20a93acc6a44a110e5db4b2da"
+  },
+  "log_sha256": {
+    "node-focused.log": "4edeeb3cfde5007ec9a5b7fb2ee5a2c6976c37c53b7d9dd26c19f4e9a7afefb8",
+    "syntax-hierarchy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "github_status_check_published": false,
+  "limitations": [
+    "Reordering updates only the selected direct siblings' positions in the persisted scene.objects array; runtime scene iteration therefore follows the new sibling order.",
+    "Live browser drag event and GPU-rendered visual acceptance were not performed.",
+    "macOS and Windows native builds, GUI/GPU, and device acceptance were not performed.",
+    "Component details, reference search, and invisible logical-entity authoring/viewport selection remain separate EDIT-02 scope."
+  ]
+}
