@@ -1,0 +1,58 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "QA-03 desktop OBJ import child exit and cancellation recovery",
+  "base_commit": "06ca7a729ff2ba85f6a56a06d61eade069d329e4",
+  "change": "Test-only opt-in regression; no product source changed.",
+  "environment": {
+    "os": "Linux amd64",
+    "go": "go1.26.11",
+    "temporary_directory": "/dev/shm/vibereal-qa03-tmp",
+    "build_cache": "/dev/shm/vibereal-qa03-gocache",
+    "note": "The overlay root filesystem was full; temporary files and the test build cache were placed on tmpfs."
+  },
+  "scenario": {
+    "entrypoint": "desktop.importOBJ -> studio.job -> isolated engine-job child process",
+    "valid_input": "A triangle OBJ consumed by the desktop import operation.",
+    "interruptions": [
+      "Child consumes the complete job request and exits with code 23 before returning a result.",
+      "Child consumes the complete job request and waits; the desktop request context is cancelled after the child signals it started."
+    ],
+    "failure_invariant": "Both interrupted imports return an error and zero scene bytes; a later valid import starts a fresh child and returns one valid asset."
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-qa03-gocache TMPDIR=/dev/shm/vibereal-qa03-tmp GOTMPDIR=/dev/shm/vibereal-qa03-tmp VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION=1 go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation$' -count=1",
+      "result": "PASS: child exit, context cancellation, no partial scene, and successful fresh-worker retry.",
+      "package_elapsed_seconds": 0.167
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-qa03-gocache TMPDIR=/dev/shm/vibereal-qa03-tmp GOTMPDIR=/dev/shm/vibereal-qa03-tmp VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION=1 go test -race ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation$' -count=1",
+      "result": "PASS: child exit, context cancellation, no partial scene, and successful fresh-worker retry.",
+      "package_elapsed_seconds": 3.561
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-qa03-gocache TMPDIR=/dev/shm/vibereal-qa03-tmp GOTMPDIR=/dev/shm/vibereal-qa03-tmp go test ./internal/studio -run '^TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation$' -count=1 -v",
+      "result": "PASS: opt-in test skips by default.",
+      "package_elapsed_seconds": 0.005
+    },
+    {
+      "command": "gofmt -w internal/studio/authoring_lifecycle_test.go internal/studio/qa03_corrupt_obj_desktop_test.go && git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/qa03-obj-child-crash-linux-20261207/normal.log": "a7696f1119db82e733ccf30159cc2d43ab6dad5d0dcc405cab0b47319fab6ca6",
+    "docs/verification/qa03-obj-child-crash-linux-20261207/race.log": "610eedd4763e15f5c2822586a86dc3efb58964e179be7f01294d1180578821fd",
+    "docs/verification/qa03-obj-child-crash-linux-20261207/default-skip.log": "c27c02aaf4003bed07b9fa35a26c0c0cb51c19f47ac0e435812bfdb00b78acfa"
+  },
+  "file_sha256": {
+    "internal/studio/authoring_lifecycle_test.go": "30021529ef0739d49ca2173d82d3902122feef2997f6c2237eae915386a41e28",
+    "internal/studio/qa03_corrupt_obj_desktop_test.go": "d997d089614e2b5a2753cd71285fd6dafbf8384697cc2262f6bdf9136d9dc73d"
+  },
+  "scope_limits": [
+    "The child is a Linux test-binary fixture that exits or waits after consuming the full request; it does not force a fault inside the OBJ parser.",
+    "This checks the isolated desktop-to-child import path, not native GUI interaction or a packaged application.",
+    "Saved-project recovery, long-duration soak, GPU/device-loss, macOS/Windows filesystems, and supported-device acceptance remain outside this unit.",
+    "Local Linux results were not published as GitHub status checks."
+  ]
+}
