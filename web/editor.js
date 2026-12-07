@@ -72,7 +72,9 @@
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false;
+  let draggedObjectId = null;
   const undoStack = [], redoStack = [];
+  const objectDragType = "application/x-vibereal-object-id";
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const currentObject = () => scene?.objects.find((object) => object.id === selectedId);
   const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";
@@ -249,6 +251,51 @@
     if(handles){try{handles=!engine.graphicsInfo().unavailable;}catch{handles=false;}}
     $("stage-hint").textContent=mode!=="edit" ? "방향키 이동 · Space 점프 · Esc 종료" : handles ? "중심·크기 핸들 드래그 · 빈 곳 회전 · 휠 확대" : "드래그 회전 · 휠 확대";
   }
+  function setParent(childId, parentId) {
+    if (mode !== "edit") return;
+    const child = scene.objects.find((object) => object.id === childId);
+    if (!child) return;
+    if (!window.VibeHierarchy.canSetParent(scene.objects, childId, parentId)) {
+      notice("자기 자신이나 하위 오브젝트는 부모로 지정할 수 없습니다.");
+      return;
+    }
+    const nextParent = parentId || "";
+    if ((child.parentId || "") === nextParent) return;
+    draggedObjectId = null;
+    change((next) => {
+      const target = next.objects.find((object) => object.id === childId);
+      if (nextParent) target.parentId = nextParent;
+      else delete target.parentId;
+    });
+  }
+  function clearDropHints() {
+    document.querySelectorAll(".drop-target, .drop-forbidden").forEach((target) => target.classList.remove("drop-target", "drop-forbidden"));
+  }
+  function bindParentDropTarget(target, parentId) {
+    target.addEventListener("dragover", (event) => {
+      const childId = event.dataTransfer?.getData(objectDragType) || draggedObjectId;
+      if (!childId || mode !== "edit") return;
+      event.preventDefault();
+      const allowed = window.VibeHierarchy.canSetParent(scene.objects, childId, parentId);
+      target.classList.toggle("drop-target", allowed);
+      target.classList.toggle("drop-forbidden", !allowed);
+      if (event.dataTransfer) event.dataTransfer.dropEffect = allowed ? "move" : "none";
+    });
+    target.addEventListener("dragleave", (event) => {
+      if (!target.contains(event.relatedTarget)) target.classList.remove("drop-target", "drop-forbidden");
+    });
+    target.addEventListener("drop", (event) => {
+      const childId = event.dataTransfer?.getData(objectDragType) || draggedObjectId;
+      if (!childId || mode !== "edit") return;
+      event.preventDefault();
+      target.classList.remove("drop-target", "drop-forbidden");
+      if (!window.VibeHierarchy.canSetParent(scene.objects, childId, parentId)) {
+        notice("자기 자신이나 하위 오브젝트는 부모로 지정할 수 없습니다.");
+        return;
+      }
+      setParent(childId, parentId);
+    });
+  }
   function renderTree() {
     const query = $("object-search").value.trim().toLocaleLowerCase();
     const tree = window.VibeHierarchy.build(scene.objects, query, types);
@@ -260,11 +307,27 @@
         wrapper.setAttribute("role", "listitem");
         const row = el("button", null, "object-row");
         row.dataset.id = object.id;
+        row.draggable = mode === "edit";
         row.title = object.name + " · " + (types[object.type] || object.type);
         row.setAttribute("aria-pressed", String(selectedId === object.id));
         row.append(icon(object.type), el("span", object.name));
         row.addEventListener("click", () => selectObject(object.id));
         row.addEventListener("dblclick", () => { selectObject(object.id, true); $("hierarchy").classList.remove("revealed"); });
+        row.addEventListener("dragstart", (event) => {
+          if (mode !== "edit") { event.preventDefault(); return; }
+          draggedObjectId = object.id;
+          row.classList.add("dragging");
+          if (event.dataTransfer) {
+            event.dataTransfer.setData(objectDragType, object.id);
+            event.dataTransfer.effectAllowed = "move";
+          }
+        });
+        row.addEventListener("dragend", () => {
+          draggedObjectId = null;
+          row.classList.remove("dragging");
+          clearDropHints();
+        });
+        bindParentDropTarget(row, object.id);
         wrapper.append(row);
         if (node.children.length) {
           const children = el("div", null, "scene-children");
@@ -1158,6 +1221,7 @@
     $("export").addEventListener("click",exportGame);
     $("help-button").addEventListener("click",() => $("help-dialog").showModal());
     $("scene-root").addEventListener("click",() => selectObject(null));
+    bindParentDropTarget($("scene-root"), null);
     $("object-search").addEventListener("input",renderTree);
     $("undo").addEventListener("click",() => travel(undoStack,redoStack));
     $("redo").addEventListener("click",() => travel(redoStack,undoStack));

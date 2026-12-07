@@ -68,12 +68,33 @@ test('parent selector offers scene root, excludes self and descendants, and disa
   });
 });
 
+test('drag reparenting allows ancestors or scene root but rejects self and every descendant', () => {
+  const objects = [
+    object('world', '월드', 'rock'),
+    object('room', '방', 'rock', 'world'),
+    object('item', '수정', 'crystal', 'room'),
+    object('child', '문짝', 'gate', 'item'),
+    object('outside', '야외', 'rock'),
+  ];
+  assert.equal(hierarchy.canSetParent(objects, 'item', 'world'), true);
+  assert.equal(hierarchy.canSetParent(objects, 'item', 'outside'), true);
+  assert.equal(hierarchy.canSetParent(objects, 'item', null), true);
+  assert.equal(hierarchy.canSetParent(objects, 'item', 'item'), false);
+  assert.equal(hierarchy.canSetParent(objects, 'item', 'child'), false);
+  assert.equal(hierarchy.canSetParent(objects, 'item', 'missing'), false);
+});
+
 test('browser editor loads the hierarchy helper before wiring nested scene lists', () => {
   const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
   const editor = fs.readFileSync(require.resolve('../web/editor.js'), 'utf8');
   assert.match(html, /src="\/scene\/hierarchy\.js"><\/script>[\s\S]*?src="\/editor\.js"/);
   assert.match(editor, /window\.VibeHierarchy\.build\(scene\.objects, query, types\)/);
   assert.match(editor, /window\.VibeHierarchy\.parentChoices\(scene\.objects, item\.id, types\)/);
+  assert.match(editor, /bindParentDropTarget\(row, object\.id\)/);
+  assert.match(editor, /bindParentDropTarget\(\$\("scene-root"\), null\)/);
+  assert.match(editor, /row\.draggable = mode === "edit"/);
+  assert.match(editor, /event\.dataTransfer\.setData\(objectDragType, object\.id\)/);
+  assert.match(editor, /target\.addEventListener\("drop"/);
   assert.match(editor, /deleteWhenEmpty:true/);
   assert.match(editor, /querySelectorAll\("\.object-row\[data-id\]"\)/);
 });

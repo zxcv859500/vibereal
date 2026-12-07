@@ -65,7 +65,12 @@
     return Object.fromEntries(entries);
   }
 
-  const api = {build, parentChoices};
+  function canSetParent(objects, selectedId, parentId) {
+    if (parentId == null || parentId === "") return true;
+    return Object.prototype.hasOwnProperty.call(parentChoices(objects, selectedId), parentId);
+  }
+
+  const api = {build, parentChoices, canSetParent};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.VibeHierarchy = api;
 })();
