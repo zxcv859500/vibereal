@@ -179,7 +179,7 @@ test('playTime counts simulation in this visit and excludes loading, paused time
 
 test('behavior 11 applies one bounded world impulse to an active dynamic rigid body',()=>{
   const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}})],[],[]);
-  s.version=13;s.physics={gravity:0};
+  s.version=12;s.physics={gravity:0};
   s.logic={version:11,variables:[],signals:[],functions:[],stateMachines:[],rules:[
     rule('throw',{type:'start'},[{type:'impulse',target:{kind:'actor',actor:'ball'},value:[10,0,0]}],{once:true})
   ]};
@@ -192,6 +192,19 @@ test('behavior 11 applies one bounded world impulse to an active dynamic rigid b
   assert.throws(()=>VibeEngine.validate(unbounded,[],{projectVersion:13}),/XYZ/);
   const oldVersion=structuredClone(s);oldVersion.logic.version=10;
   assert.throws(()=>VibeEngine.validate(oldVersion,[],{projectVersion:13}),/행동/);
+});
+
+test('behavior 12 sets world linear velocity on dynamic bodies and rejects old versions or controllers',()=>{
+  const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}})],[],[]);
+  s.version=13;s.physics={gravity:0};
+  s.logic={version:12,variables:[],signals:[],functions:[],stateMachines:[],rules:[
+    rule('drive',{type:'start'},[{type:'setVelocity',target:{kind:'actor',actor:'ball'},value:[3,0,0]}],{once:true})
+  ]};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));step(runtime,.5);
+  assert.ok(runtime.snapshot().poses.find(p=>p.id==='ball').p[0]>1,'configured world velocity moved the dynamic body');
+  for(const mutate of [value=>{value.logic.version=11;},value=>{value.objects[1].components.collider.kind='static';},value=>{value.objects[1].components.controller={speed:4,jump:7};},value=>{value.logic.rules[0].actions[0].value=[0,101,0];}]){
+    const invalid=structuredClone(s);mutate(invalid);assert.throws(()=>VibeEngine.validate(invalid,[],{projectVersion:13}));
+  }
 });
 
 test('impulse preserves legacy bodies and accepts collision-guaranteed function parameters',()=>{

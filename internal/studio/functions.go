@@ -317,14 +317,17 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if c.Values.Project && (a.Type == "portal" || a.Type == "emit") {
 					return false, errors.New("공용 함수의 신호·레벨 이동은 반환 뒤 호출자가 수행하세요.")
 				}
-				if c.Values.Project && a.Type == "impulse" {
-					return false, errors.New("물리 충격량은 프로젝트 공용 함수에서 사용할 수 없습니다.")
+				if c.Values.Project && (a.Type == "impulse" || a.Type == "setVelocity") {
+					return false, errors.New("물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.")
 				}
 				if timelineAction(a.Type) && c.Values.Version < 6 {
 					return false, errors.New("대기·작업 시작/취소·변환 보간에는 행동 형식 6이 필요합니다.")
 				}
 				if a.Type == "impulse" && c.Values.Version < 11 {
 					return false, errors.New("물리 충격량 적용에는 행동 형식 11이 필요합니다.")
+				}
+				if a.Type == "setVelocity" && c.Values.Version < 12 {
+					return false, errors.New("월드 선속도 설정에는 행동 형식 12가 필요합니다.")
 				}
 				if a.Type == "startTask" || a.Type == "cancelTask" {
 					if !validName(a.Name) {
@@ -467,7 +470,11 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						}
 					}
 					return false, nil
-				case "impulse":
+				case "impulse", "setVelocity":
+					physicsAction := "충격량"
+					if a.Type == "setVelocity" {
+						physicsAction = "선속도 설정"
+					}
 					var typ expressionType
 					rawTarget := bytes.TrimSpace(a.Target)
 					if len(rawTarget) > 0 && rawTarget[0] == '"' {
@@ -488,10 +495,10 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 						}
 					}
 					if typ.Capabilities["controller"] {
-						return false, errors.New("충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.")
+						return false, fmt.Errorf("%s 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.", physicsAction)
 					}
 					if typ.ActorID == "" && !typ.UnknownCapabilities && !typ.Capabilities["body"] && !typ.Capabilities["collider"] {
-						return false, errors.New("충격량 입력·인자에는 body 또는 collider 기능 요구가 필요합니다.")
+						return false, fmt.Errorf("%s 입력·인자에는 body 또는 collider 기능 요구가 필요합니다.", physicsAction)
 					}
 					o, err := c.actor(a.Target, false)
 					if err != nil {
@@ -506,16 +513,16 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 							dynamic = o.Body.Kind == "dynamic"
 						}
 						if !dynamic || o.controlled() {
-							return false, errors.New("충격량 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.")
+							return false, fmt.Errorf("%s 대상은 조작 컴포넌트가 없는 동적 강체여야 합니다.", physicsAction)
 						}
 					}
 					var axes []json.RawMessage
 					if json.Unmarshal(a.Value, &axes) != nil || len(axes) != 3 {
-						return false, errors.New("충격량에는 월드 XYZ 세 값이 필요합니다.")
+						return false, fmt.Errorf("%s에는 월드 XYZ 세 값이 필요합니다.", physicsAction)
 					}
 					for axis, value := range axes {
 						if err := c.boundValue(value, "number", -100, 100); err != nil {
-							return false, fmt.Errorf("충격량 축 %d: %w", axis+1, err)
+							return false, fmt.Errorf("%s 축 %d: %w", physicsAction, axis+1, err)
 						}
 					}
 					return false, nil

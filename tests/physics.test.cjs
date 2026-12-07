@@ -38,6 +38,25 @@ test('world impulse wakes a sleeping dynamic rigid body so the impulse takes eff
   world.dispose();
 });
 
+test('world linear velocity sets a bounded dynamic velocity, wakes sleepers, and preserves angular velocity',()=>{
+  const world=new World({gravity:0});
+  const body=world.add(dynamic,at(0,2),half);
+  const fixed=world.add({...dynamic,kind:'static'},at(4,2),half);
+  const kinematic=world.add({...dynamic,kind:'kinematic'},at(8,2),half);
+  body.sleep();body.angularVelocity.set(0,0,2);
+  world.setLinearVelocity(body,[3,0,-2]);
+  assert.equal(body.sleepState,window.CANNON.Body.AWAKE);
+  assert.deepEqual(body.velocity.toArray(),[3,0,-2]);
+  assert.deepEqual(body.angularVelocity.toArray(),[0,0,2]);
+  assert.throws(()=>world.setLinearVelocity(fixed,[1,0,0]),/동적 강체/);
+  assert.throws(()=>world.setLinearVelocity(kinematic,[1,0,0]),/동적 강체/);
+  for(const value of [[101,0,0],[0,NaN,0],[0,0,Infinity]])assert.throws(()=>world.setLinearVelocity(body,value),/-100~100/);
+  assert.deepEqual(body.velocity.toArray(),[3,0,-2],'rejected velocity leaves the body unchanged');
+  simulate(world,30);
+  assert.ok(body.position.x>.1&&body.position.z<-.1,'set linear velocity moved the sleeping body');
+  world.dispose();
+});
+
 test('fixed-step simulation stacks boxes onto an elevated static body and the island is finite', () => {
   const world = new World({extent:{rx:10,rz:8}});
   const stand = world.add({...dynamic,kind:'static'},at(0,.5),half);

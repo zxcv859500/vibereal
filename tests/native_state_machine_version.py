@@ -29,6 +29,10 @@ def main():
         raise AssertionError("macOS logic normalization does not promote overlaps to behavior 10")
     if 'if([type isEqual:@"impulse"])version=11;' not in macos:
         raise AssertionError("macOS logic normalization does not promote impulse to behavior 11")
+    if 'if([type isEqual:@"setVelocity"])version=12;' not in macos:
+        raise AssertionError("macOS logic normalization does not promote setVelocity to behavior 12")
+    if 'type=="setVelocity"?12:type=="impulse"?11:' not in windows:
+        raise AssertionError("Windows logic normalization does not promote setVelocity to behavior 12")
     if 'for(NSDictionary *machine in logic[@"stateMachines"])' not in macos or 'actionVersion(state[@"onEnter"],context)' not in macos or 'valueVersion(condition[@"value"],context)' not in macos:
         raise AssertionError("macOS logic normalization does not inspect state-machine actions and transition conditions")
     if macos.index('if(logic[@"stateMachines"])version=MAX(version,9);') < macos.index("for(NSDictionary *v in logic[@\"variables\"])"):
@@ -54,7 +58,7 @@ def main():
             "-Wl,--gc-sections", "-o", str(binary),
         ], cwd=ROOT, env=env, check=True)
         subprocess.run([str(binary)], cwd=ROOT, env=env, check=True)
-    print("PASS: native source wiring, Windows CPU promotion, and macOS format-10 preservation")
+    print("PASS: native source wiring, Windows CPU promotion through behavior 12, and macOS format preservation")
 
 
 if __name__ == "__main__":
