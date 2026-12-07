@@ -1,0 +1,71 @@
+{
+  "task": "PHYS-03 adaptive collision substeps",
+  "verification_date": "2026-12-07",
+  "base_commit": "dc50d81b1fc7109e305d6af9247a706e0eda0103",
+  "environment": {
+    "platform": "Linux x86_64",
+    "node": "v24.22.3",
+    "quota_free": true
+  },
+  "implementation": {
+    "logical_step_hz": 120,
+    "max_solver_substeps_per_logical_step": 128,
+    "substep_basis": "moving collider minimum feature size and linear/angular surface speed",
+    "transient_contacts": "collected across internal substeps for behavior contact events; final raw contacts remain authoritative for support",
+    "force_duration": "external force and torque are restored between solver substeps so they act for one logical tick",
+    "checkpoint": "serialized solver dt accepts exact 1..128 divisors of the 120Hz logical step"
+  },
+  "scenarios": [
+    {
+      "case": "dynamic sphere and fixed-rotation controller against thin static walls",
+      "velocity_mps": [100, 0, 0],
+      "render_cadences_hz": [30, 60, 120],
+      "result": "no tunneling; identical position and velocity across cadences; transient contact preserved"
+    },
+    {
+      "case": "minimum-size dynamic sphere with maximum per-axis configured velocity",
+      "collider_full_size_m": [0.05, 0.05, 0.05],
+      "velocity_mps": [100, 100, 100],
+      "result": "wall contact preserved within the 128-substep cap"
+    },
+    {
+      "case": "logical force duration and save/restore",
+      "result": "one-tick force magnitude is preserved; checkpoint round-trip restores solver interval and deterministic next-step state"
+    }
+  ],
+  "checks": [
+    {
+      "command": "node --check web/physics.js",
+      "result": "pass"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "result": "pass"
+    },
+    {
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
+      "result": "57 passed, 0 failed, 0 skipped; Node duration 967.36ms"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "log": "run.log",
+  "github_actions": "not run; local results are not GitHub status checks",
+  "not_verified": [
+    "impulse/mass combinations that require more than 128 solver substeps",
+    "render-frame interpolation; tracked as the next PHYS-03 unit",
+    "full project regression",
+    "macOS/Windows native build, GUI, GPU, or device acceptance"
+  ],
+  "sha256": {
+    "web/physics.js": "1022ed6eb7c47113c56bc876862c9a139812f7b85564b70f47082fd7ebcefa16",
+    "web/runtime/simulation.js": "13b2651a9008fe7c34959bee311d1a0ca7affe79995d8fcb112d37b3bb149507",
+    "tests/physics.test.cjs": "aaa1a54289b31e80cef51ff7d55bb14a4ccbd8883563d80c9ac5ba48b39605ca",
+    "tests/behavior.test.cjs": "91be2a1c50009a87c5ba7d9caa4ee084ea3ed4e8f059a6be63d912d443b31e9a",
+    "docs/REMAINING-WORK.ko.md": "b00b29cb2339eacebf0ab4cba4ce26c8d1786061326f6e29da04ded6e8abac61",
+    "docs/ROADMAP.ko.md": "64190d1b133aecfa81aff2828c7d8ed0a4aa0983802969214c262c88e04b38e5",
+    "docs/verification/phys03-high-speed-collision-linux-20261207/run.log": "d7f56deeff25e0e8c1bf01f303c2349c72e22386465d1b5f470bd283a3d91a0a"
+  }
+}

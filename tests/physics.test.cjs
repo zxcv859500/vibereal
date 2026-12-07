@@ -180,6 +180,84 @@ test('a sphere transfers momentum to another dynamic sphere and finite mass chan
   assert.ok(impact(20)<impact(1)*.35);
 });
 
+test('fast dynamic and controller collisions retain contacts across render cadences',()=>{
+  function run(renderHz){
+    const world=new World({gravity:0});
+    const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0},at(0,2),{x:.05,y:1,z:1});
+    const ball=world.add({kind:'dynamic',shape:'sphere',mass:1,friction:0,bounce:0},at(-.5,2),{x:.2,y:.2,z:.2});
+    const controllerWall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0},at(10,2),{x:.05,y:1,z:1});
+    const player=world.add({kind:'dynamic',shape:'box',mass:7,friction:0,bounce:0},at(9.5,2),{x:.25,y:.6,z:.25},true);
+    world.setLinearVelocity(ball,[100,0,0]);world.setLinearVelocity(player,[100,0,0]);
+    let hit=false,controllerHit=false;
+    for(let frame=0;frame<renderHz/30;frame++)world.advance(1/renderHz,undefined,()=>{
+      hit||=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
+      controllerHit||=world.contactsForStep().some(contact=>contact.bi===controllerWall&&contact.bj===player||contact.bi===player&&contact.bj===controllerWall);
+    });
+    const result={x:ball.position.x,vx:ball.velocity.x,hit,rawContacts:world.raw.contacts.length,playerX:player.position.x,playerVx:player.velocity.x,controllerHit};
+    world.dispose();return result;
+  }
+  const at30=run(30),at60=run(60),at120=run(120);
+  for(const result of [at30,at60,at120]){
+    assert.ok(result.hit,'the impact is retained even when the final solver substep has separated');
+    assert.ok(result.controllerHit,'the fixed-rotation controller body also retains transient collision contacts');
+    assert.ok(result.x<.25,'the sphere did not tunnel through the wall: x='+result.x);
+    assert.ok(result.playerX<10.3,'the controller did not tunnel through the wall: x='+result.playerX);
+    assert.equal(result.rawContacts,0,'transient event contacts do not replace final support contacts');
+  }
+  for(const result of [at60,at120]){
+    assert.ok(Math.abs(result.x-at30.x)<1e-9,'position is independent of render cadence');
+    assert.ok(Math.abs(result.vx-at30.vx)<1e-9,'velocity is independent of render cadence');
+    assert.ok(Math.abs(result.playerX-at30.playerX)<1e-9,'controller position is independent of render cadence');
+    assert.ok(Math.abs(result.playerVx-at30.playerVx)<1e-9,'controller velocity is independent of render cadence');
+  }
+});
+
+test('maximum bounded velocity at minimum collider size stays within the collision substep budget',()=>{
+  const world=new World({gravity:0});
+  const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,4,4]},at(0,2),{x:.01,y:2,z:2});
+  const ball=world.add({kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]},at(-.2,2),{x:.025,y:.025,z:.025});
+  world.setLinearVelocity(ball,[100,100,100]);
+  let hit=false;world.advance(window.VibePhysics.fixedStep,undefined,()=>{hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);});
+  const substeps=Math.round(window.VibePhysics.fixedStep/world.raw.dt);
+  assert.ok(substeps>1&&substeps<=128,'bounded velocity and minimum collider fit the solver budget: '+substeps);
+  assert.ok(hit,'the minimum-size sphere retained contact during its solver microsteps');
+  assert.ok(ball.position.x<.035,'the sphere did not tunnel through the thin wall: x='+ball.position.x);
+  world.dispose();
+});
+
+test('collision microsteps preserve one-tick forces and checkpoint restoration',()=>{
+  const wallSpec={kind:'static',shape:'box',mass:1,friction:0,bounce:0},wallHalf={x:.05,y:1,z:1};
+  const ballSpec={kind:'dynamic',shape:'sphere',mass:1,friction:0,bounce:0},ballHalf={x:.2,y:.2,z:.2};
+  const pusherSpec={kind:'dynamic',shape:'box',mass:2,friction:0,bounce:0},pusherHalf={x:.2,y:.2,z:.2};
+  const world=new World({gravity:0});
+  const wall=world.add(wallSpec,at(0,2),wallHalf),ball=world.add(ballSpec,at(-.5,2),ballHalf),pusher=world.add(pusherSpec,at(10,2),pusherHalf);
+  world.setLinearVelocity(ball,[100,0,0]);world.applyForce(pusher,[100,0,0]);
+  let hit=false;
+  world.advance(window.VibePhysics.fixedStep,undefined,()=>{hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);});
+  assert.ok(hit);assert.ok(ball.position.x<.25,'the high-speed ball stopped at the wall');
+  assert.ok(pusher.velocity.x>.4&&pusher.velocity.x<.43,'force acts for one logical 120Hz tick across all solver substeps: '+pusher.velocity.x);
+
+  const ids=['wall','ball','pusher'],bodies=[wall,ball,pusher],specs=[wallSpec,ballSpec,pusherSpec],halves=[wallHalf,ballHalf,pusherHalf];
+  const sourceRefs=new Map(ids.map(actorId=>[actorId,{session:'source',levelId:'room',actorId,generation:0}]));
+  const targetRefs=new Map([...sourceRefs].map(([id,ref])=>[id,{...ref,session:'target'}]));
+  const checkpoint=world.captureCheckpoint({bodies:bodies.map((body,index)=>({body,ref:sourceRefs.get(ids[index])}))});
+  const clock=globalThis.VibeCheckpointCodec.decode(checkpoint).clocks;
+  assert.ok(clock.dt>0&&clock.dt<window.VibePhysics.fixedStep,'checkpoint records the solver interval used for the collision');
+  const actors={
+    exists:ref=>[...targetRefs.values()].some(value=>value.actorId===ref.actorId&&value.session===ref.session&&value.levelId===ref.levelId&&value.generation===ref.generation),
+    reference:id=>targetRefs.get(id),isActive:()=>true
+  };
+  const identity={sourceSession:'source',classifyReference:ref=>sourceRefs.has(ref.actorId)&&ref.session==='source'?'live':'foreign',remapReference:ref=>targetRefs.get(ref.actorId)};
+  const bindings=bodies.map((body,index)=>({ref:targetRefs.get(ids[index]),spec:specs[index],half:halves[index],shapeMatrix:null,fixedRotation:false,attachedExpected:true}));
+  const restored=window.VibePhysics.prepareCheckpoint({checkpoint,gravity:0,extent:null,bindings,actors,identity});
+  assert.equal(restored.world.raw.dt,world.raw.dt);
+  world.advance(window.VibePhysics.fixedStep);restored.world.advance(window.VibePhysics.fixedStep);
+  for(const [left,right] of [[wall,restored.bodyByActorID.get('wall')],[ball,restored.bodyByActorID.get('ball')],[pusher,restored.bodyByActorID.get('pusher')]]){
+    for(const field of ['position','velocity'])left[field].toArray().forEach((value,index)=>assert.ok(Math.abs(value-right[field].toArray()[index])<1e-9,field+' differs after checkpoint restore'));
+  }
+  restored.world.dispose();world.dispose();
+});
+
 test('friction slows a sliding box and restitution changes rebound height', () => {
   function slide(friction) {
     const w = new World();
