@@ -142,3 +142,44 @@ func TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation(t *testing.T) 
 		t.Fatalf("recovered import did not return a valid asset library: assets=%d err=%v", len(imported.Assets), err)
 	}
 }
+
+func TestQA03DesktopOBJImportRecoversAfterParserInternalFault(t *testing.T) {
+	if os.Getenv("VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT") != "1" {
+		t.Skip("set VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 to run the QA-03 OBJ parser fault check")
+	}
+
+	app := &studio{jobSlots: make(chan struct{}, 1)}
+	t.Cleanup(app.closeJobs)
+	desktop := &desktop{app: app}
+	sceneRaw, err := json.Marshal(sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "quad.obj")
+	if err := os.WriteFile(path, []byte("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("VIBEREAL_QA03_ENGINE_JOB_FIXTURE", "obj-parser-fault")
+	result, _, err := desktop.importOBJ(context.Background(), sceneRaw, desktopInput{Type: "assetImport", Path: path})
+	if err == nil || !strings.Contains(err.Error(), "QA-03 injected OBJ parser fault") {
+		t.Fatalf("internal parser fault was not returned through the desktop import path: result=%s err=%v", result, err)
+	}
+	if len(result) != 0 {
+		t.Fatalf("failed parser job returned a partial scene (%d bytes)", len(result))
+	}
+
+	t.Setenv("VIBEREAL_QA03_ENGINE_JOB_FIXTURE", "")
+	validPath := filepath.Join(t.TempDir(), "valid.obj")
+	if err := os.WriteFile(validPath, []byte("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result, _, err = desktop.importOBJ(context.Background(), sceneRaw, desktopInput{Type: "assetImport", Path: validPath})
+	if err != nil {
+		t.Fatalf("valid OBJ import did not recover after the parser fault: %v", err)
+	}
+	var imported Scene
+	if err := json.Unmarshal(result, &imported); err != nil || len(imported.Assets) != 1 || imported.validate() != nil {
+		t.Fatalf("recovered import did not return a valid asset library: assets=%d err=%v", len(imported.Assets), err)
+	}
+}
