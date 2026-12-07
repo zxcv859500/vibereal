@@ -2,7 +2,7 @@
   "date": "2026-12-07",
   "task": "PHYS-03 behavior format 14 update event and central force",
   "base_commit": "8d6a3b69d79c9718ac98226e80b743b5d3bd478f",
-  "source_commit": "a37d61c517a74e5579190415541d5ebc1564dd9b",
+  "source_commit": "1f37d36e0da416196853a5da5b6c06f8daf56724",
   "branch": "codex/phys03-continuous-force",
   "contract": {
     "update": "Runs once per active rule context immediately before each 120 Hz fixed physics integration step.",
@@ -19,9 +19,9 @@
   },
   "validation": [
     {
-      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/runtime_behavior_format.test.cjs tests/behavior-checkpoint.test.cjs",
+      "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/runtime_behavior_format.test.cjs tests/behavior-checkpoint.test.cjs tests/runtime_program_instances.test.cjs",
       "result": "passed",
-      "count": "69/69",
+      "count": "94/94",
       "log": "node-tests.log"
     },
     {
@@ -65,6 +65,18 @@
     "url": "https://github.com/zxcv859500/vibereal/pull/46",
     "base_commit": "8d6a3b69d79c9718ac98226e80b743b5d3bd478f",
     "submitted_head": "8b1c7b8e57e3a21aa52d6d37260aed40507d8cbd",
-    "review_rounds": []
-  }
+    "review_rounds": [
+      {
+        "head": "c58212a48c018fd92f7df1e43c16c09e12e89eb0",
+        "finding": "P1: compiled prefab behaviors are lowered to runtime behavior version 7, so the authoring-only version-14 update gate rejected a compiled update event before execution.",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/46#issuecomment-7476254322",
+        "resolution_commit": "1f37d36e0da416196853a5da5b6c06f8daf56724",
+        "resolution": "Allow update in the trusted runtime version-7 dialect and add a compiled prefab simulation regression test; re-review pending."
+      }
+    ]
+  },
+  "source_commits": [
+    "a37d61c517a74e5579190415541d5ebc1564dd9b",
+    "1f37d36e0da416196853a5da5b6c06f8daf56724"
+  ]
 }
