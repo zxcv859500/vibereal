@@ -911,6 +911,8 @@
     const recent = settings.profiles?.[provider];
     const current = settings.provider === provider && !selectedNamed;
     const profile = selectedNamed || recent;
+    $("test-capabilities").hidden = provider === "local";
+    $("capability-probe-help").hidden = provider === "local";
     $("model-field").hidden = provider === "local";
     $("model").required = provider !== "local";
     $("key-field").hidden = provider !== "openai";
@@ -1015,6 +1017,23 @@
     } catch (error) { showSettingsError(error.message); }
     finally { button.textContent = label; button.disabled = false; }
   }
+  async function testStructuredOutput() {
+    const button = $("test-capabilities");
+    button.disabled = true;
+    $("settings-error").hidden = true;
+    const label = button.textContent;
+    button.textContent = "생성 지원 확인 중…";
+    try {
+      const result = await backend("/api/test-capabilities", "POST", {});
+      $("settings-error").textContent = result.message || "구조화 출력 응답을 확인했습니다.";
+      $("settings-error").style.color = "#48663b";
+      $("settings-error").hidden = false;
+    } catch (error) {
+      const usage = aiUsageText(error.usage);
+      showSettingsError([error.message,usage].filter(Boolean).join("\n"));
+    }
+    finally { button.textContent = label; button.disabled = false; }
+  }
   function newObject(type) {
     if (scene.objects.length >= 256) { notice("장면당 오브젝트는 최대 256개입니다."); return; }
     const existing = scene.objects.filter((item) => item.type === type).length;
@@ -1108,6 +1127,7 @@
     $("body-kind").addEventListener("change",updateBodyFields);
     $("body-form").addEventListener("submit",saveBody);
     $("test-connection").addEventListener("click",testConnection);
+    $("test-capabilities").addEventListener("click",testStructuredOutput);
     $("export").addEventListener("click",exportGame);
     $("help-button").addEventListener("click",() => $("help-dialog").showModal());
     $("scene-root").addEventListener("click",() => selectObject(null));

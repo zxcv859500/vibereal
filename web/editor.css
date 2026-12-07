@@ -179,9 +179,11 @@ h2 i { color: #515c47; }
 .key-meta label { display: inline-flex; align-items: center; }
 .field input[readonly] { background: #f1f2ea; color: #6a7161; }
 .dialog-foot { justify-content: flex-end; padding: 11px 16px; border-top: 1px solid var(--line); }
+#settings-form .dialog-foot { flex-wrap: wrap; }
 .neutral { border: 1px solid #d5dccc; background: #fbfcf7; }
 .neutral:hover { background: #eef2e5; }
 .error-note { color: #a74831; margin-top: 10px; font-size: 12px; line-height: 1.5; }
+#settings-error { white-space: pre-line; }
 .add-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .add-option { justify-content: flex-start; border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: #f5f7ef; font-size: 13px; }
 .help-content h3 { font-size: 13px; margin-bottom: 4px; }

@@ -140,6 +140,36 @@ func (a *studio) routes() http.Handler {
 		}
 		reply(w, 200, map[string]any{"message": message, "diagnostics": diagnostics})
 	})
+	mux.HandleFunc("POST /api/test-capabilities", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{}
+		if !readBody(w, r, &in) {
+			return
+		}
+		s, key, err := a.settings.forRequest()
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		if s.Provider == "local" {
+			reply(w, 200, map[string]any{
+				"message":     "로컬 명령은 생성·구조화 출력 시험이 필요하지 않습니다.",
+				"diagnostics": map[string]string{"connection": "not_applicable", "generation": "not_applicable", "structuredOutput": "not_applicable", "tokenUsage": "not_used"},
+			})
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
+		usage, err := a.ai.probeStructuredOutput(ctx, s, key)
+		if err != nil {
+			failureWithUsage(w, 422, err, usage)
+			return
+		}
+		reply(w, 200, map[string]any{
+			"message":     structuredOutputProbeMessage(usage),
+			"diagnostics": map[string]string{"connection": "verified", "generation": "verified", "structuredOutput": "verified", "tokenUsage": usage.TokenStatus},
+			"usage":       usage,
+		})
+	})
 	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
 		var req PlanRequest
 		if !readBody(w, r, &req) {
