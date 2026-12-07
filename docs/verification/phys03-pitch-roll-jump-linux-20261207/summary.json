@@ -1,7 +1,7 @@
 {
   "date_utc": "2026-12-07",
   "milestone": "PHYS-03 jump velocity inheritance from pitching and rolling kinematic supports",
-  "status": "focused Linux verification passed; independent PR review and merge pending",
+  "status": "merged; focused Linux verification passed; other collider/slope combinations and native-platform acceptance remain separate",
   "base_commit": "cae16b26c5c2fdab970d6e3ba266105a3601098e",
   "runtime": "Linux x86_64; Node.js v24.22.3",
   "change": "Test-only integration coverage; no product source changed.",
@@ -52,5 +52,19 @@
   "github_actions": {
     "run": "none; commits use [skip ci]",
     "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "review": {
+    "reviewed_head_sha": "45f1e390770ececd797fd7aade6740103efd3902",
+    "comment_url": "https://github.com/zxcv859500/vibereal/pull/107#issuecomment-7496574016",
+    "result": "no actionable findings"
+  },
+  "pull_request": {
+    "number": 107,
+    "url": "https://github.com/zxcv859500/vibereal/pull/107",
+    "head_sha": "45f1e390770ececd797fd7aade6740103efd3902",
+    "base_branch": "main",
+    "base_sha": "cae16b26c5c2fdab970d6e3ba266105a3601098e",
+    "merge_commit_sha": "5bbf3466ee61cecf0a5733f57175734857c5a12d",
+    "merged_at_utc": "2026-12-07T21:24:17Z"
   }
 }
