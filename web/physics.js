@@ -692,7 +692,7 @@
       this.raw.solver.tolerance = 1e-5;
       this.raw.defaultContactMaterial.contactEquationStiffness = 1e7;
       this.accumulator = 0;
-      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
+      worlds.set(this,{owned:new Set(),records:new WeakMap(),shapeOwners:new WeakMap(),plans:new WeakMap(),receipts:new WeakMap(),impulseLimits:new Set(),revision:0,busy:false,stepping:false,advancing:false,pending:null,disposed:false,stepContacts:null,
         overlapNarrowphase:null,overlapContacts:[],overlapFriction:[],
         configuration:cpFreeze({gravity,extent:extent?{rx:extent.rx,rz:extent.rz}:null}),ground:null,groundAuthority:null,groundPlacement:null,
         defaultMaterial:cpFreeze(cpMaterial(this.raw.defaultMaterial)),defaultContact:cpFreeze(cpDefaultContact(this.raw.defaultContactMaterial))});
@@ -925,6 +925,7 @@
       if(body.sleepState!==this.C.Body.AWAKE)body.wakeUp();
       body.applyImpulse(new this.C.Vec3(impulse[0],impulse[1],impulse[2]),body.position.clone());
       limitImpulseVelocity(this,body,record.metadata);
+      s.impulseLimits.add(body);
     }
 
     applyForce(body, force) {
@@ -1105,7 +1106,12 @@
           this.accumulator = Math.max(0,this.accumulator-STEP);
           const proceed=before?.(STEP);
           state(this); // A before-step callback must finish its transaction.
-          if (proceed===false) { this.accumulator=0; break; }
+          if (proceed===false) { s.impulseLimits.clear();this.accumulator=0; break; }
+          for(const body of s.impulseLimits){
+            const record=s.records.get(body);
+            if(record?.status==='attached'&&body.world===this.raw&&this.raw.bodies.includes(body))limitImpulseVelocity(this,body,record.metadata);
+          }
+          s.impulseLimits.clear();
           const substeps=collisionSubsteps(this,STEP,s),substep=STEP/substeps;
           const forces=this.raw.bodies.map(body=>({body,force:body.force.clone(),torque:body.torque.clone()})),contacts=new Map();
           s.stepping=true;

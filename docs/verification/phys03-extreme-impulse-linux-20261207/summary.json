@@ -10,7 +10,7 @@
   },
   "policy": {
     "impulse_input": "finite world XYZ components in [-100,100] kg m/s",
-    "resulting_linear_velocity": "after impulse, clamp each world component to [-100,100] m/s, then reduce vector magnitude if needed to leave one solver-substep of safety margin under the 128-substep collision budget; calculate remaining allowance from the minimum collider feature, current angular velocity, force, gravity, and torque",
+    "resulting_linear_velocity": "immediately after impulse, clamp each world component to [-100,100] m/s; immediately before the solver, re-evaluate bodies that received an impulse after all later same-tick linear/angular velocity and force changes, then reduce vector magnitude as needed to leave one solver-substep of safety margin under the 128-substep budget; calculate remaining allowance from minimum collider feature, angular velocity, force, gravity, and torque",
     "compatibility": "the action remains a center-applied linear impulse; ordinary impacts below the bound retain their computed velocity"
   },
   "scenario": {
@@ -21,7 +21,14 @@
     "unbounded_required_substeps": "greater than 128",
     "bounded_initial_velocity_m_per_s": [100, 100, 100],
     "actual_substeps": 116,
-    "result": "contact was retained during the logical tick and the sphere did not tunnel through the wall"
+    "result": "contact was retained during the logical tick and the sphere did not tunnel through the wall",
+    "ordered_same_tick_actions": [
+      "applyImpulse([100,100,100])",
+      "setLinearVelocity([100,100,100])",
+      "setAngularVelocity([720,720,720])",
+      "applyForce([100,100,100])"
+    ],
+    "ordered_case_result": "after final pre-solver re-evaluation, the substep count stayed within 128, wall contact was retained, and the sphere did not tunnel"
   },
   "checks": [
     {
@@ -34,7 +41,7 @@
     },
     {
       "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
-      "result": "58 passed, 0 failed, 0 skipped; Node duration 857.53ms"
+      "result": "59 passed, 0 failed, 0 skipped; Node duration 877.30ms"
     },
     {
       "command": "git diff --check",
@@ -49,11 +56,11 @@
     "native macOS/Windows GUI or GPU rendering and physical device acceptance"
   ],
   "sha256": {
-    "web/physics.js": "153545b0f04dd224632b1da497e793fa72681eaa4519649b8ad59a681493ac19",
-    "tests/physics.test.cjs": "96e51b3b68595cfb4189e65464df283c85a5319a31a6d1f592869f3a33aad954",
-    "docs/REMAINING-WORK.ko.md": "9f8dfa8cbab795d34e6b43968a7d47c37a525dfcb61608a16f748192006a80dd",
-    "docs/ROADMAP.ko.md": "0b2cf1cebccd038d0225150aad2ad19fadad178fe26a6bd932efe50e38c58c39",
-    "web/manual.html": "a3ccda1f01e988f62df67fc843605ad33a83caaf73b1976f7369f2012eaea08e",
-    "docs/verification/phys03-extreme-impulse-linux-20261207/run.log": "253476298ca813d289b37624b6c76cb76c1d9453020c1b710ea80417ba17c84b"
+    "web/physics.js": "74c69bf2c3e90360fc2b6f1bd183f8ff05e25273bd9e11994398803e4d826c25",
+    "tests/physics.test.cjs": "b75d4227f33444949554b3ab84cbf436ea0a0fc11a6b4645a90c139fda9146b0",
+    "docs/REMAINING-WORK.ko.md": "9862225c6a0afe759fbde287721248654abecee6e0ceef757310bfada7f7b58c",
+    "docs/ROADMAP.ko.md": "a2499cad38940f3f7a8a95a27c496fb9d846da0f1bc480510f8444f34323a77e",
+    "web/manual.html": "88c6f2d82dc809bff7f79d18488419ee07c42aae696f31838e1f649d06a1cb74",
+    "docs/verification/phys03-extreme-impulse-linux-20261207/run.log": "5bc09e71e70780513b15480a281aef038e7ccc5a5ba36742608b0c708b526412"
   }
 }

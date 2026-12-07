@@ -122,6 +122,32 @@ test('minimum-mass maximum impulse stays within the collision substep budget and
   world.dispose();
 });
 
+test('impulse budget is rechecked after later same-tick velocity, spin, and force actions',()=>{
+  const world=new World({gravity:2000});
+  const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,10,10]},at(0,5),{x:.01,y:5,z:5});
+  const ball=world.add({kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]},at(-.2,5),{x:.025,y:.025,z:.025});
+  const fixedStep=window.VibePhysics.fixedStep;
+  const unboundedSpeed=Math.hypot(100,100,100)+Math.hypot(720,720,720)*Math.PI/180*ball.boundingRadius+
+    (Math.hypot(100,100,100)/ball.mass+2000)*fixedStep;
+  const unboundedSubsteps=Math.ceil(4*unboundedSpeed*fixedStep/.05);
+  assert.ok(unboundedSubsteps>128,'later same-tick actions would exceed the microstep budget: '+unboundedSubsteps);
+
+  let hit=false;
+  world.advance(fixedStep,()=>{
+    world.applyImpulse(ball,[100,100,100]);
+    world.setLinearVelocity(ball,[100,100,100]);
+    world.setAngularVelocity(ball,[720,720,720]);
+    world.applyForce(ball,[100,100,100]);
+  },()=>{
+    hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
+  });
+  const substeps=Math.round(fixedStep/world.raw.dt);
+  assert.ok(substeps>1&&substeps<=128,'the final pre-solver state is brought inside the collision budget: '+substeps);
+  assert.ok(hit,'the thin-wall contact survives the ordered update actions');
+  assert.ok(ball.position.x<wall.position.x+.035,'later same-tick actions do not make the sphere tunnel: x='+ball.position.x);
+  world.dispose();
+});
+
 test('world force is central, bounded, wakes sleepers, and acts for one fixed step',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);
