@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const types = {
     player: "플레이어", crystal: "수정", tree: "나무", rock: "바위",
-    gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불",
+    gate: "관문", platform: "발판", hazard: "위험 지대", lamp: "등불", entity: "엔티티",
   };
   const bodyTypes = new Set(window.VibeComponents.actorProfiles.filter(profile=>profile.rigidBody).map(profile=>profile.type));
   const ruleNames = {collect:"수정 수집", race:"시간제 레이스", survive:"생존"};
@@ -29,6 +29,7 @@
     search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
     mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v5"/>',
     box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',
+    logical: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7"/>',
     view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
     shrink: '<path d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>',
@@ -355,16 +356,18 @@
     const appendNodes = (nodes, container) => {
       for (const node of nodes) {
         const object = node.object;
+        const logicalEntity = window.VibeHierarchy.isLogicalEntity(object);
         const wrapper = el("div", null, "scene-node");
         wrapper.setAttribute("role", "listitem");
         const row = el("button", null, "object-row");
         row.dataset.id = object.id;
         row.draggable = mode === "edit";
-        row.title = object.name + " · " + (types[object.type] || object.type);
-        row.setAttribute("aria-label", object.name + " · " + (types[object.type] || object.type) + " · Alt+위/아래 화살표로 형제 순서를 바꾸고, 행 위/아래로 끌어 순서를 바꿉니다. 검색 중에는 먼저 검색을 지우세요. 다른 행 가운데로 끌면 부모를 지정합니다.");
+        row.title = object.name + " · " + (logicalEntity ? "표시 없는 논리 엔티티" : (types[object.type] || object.type));
+        row.setAttribute("aria-label", object.name + " · " + (logicalEntity ? "표시 없는 논리 엔티티" : (types[object.type] || object.type)) + " · Alt+위/아래 화살표로 형제 순서를 바꾸고, 행 위/아래로 끌어 순서를 바꿉니다. 검색 중에는 먼저 검색을 지우세요. 다른 행 가운데로 끌면 부모를 지정합니다.");
         row.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown");
         row.setAttribute("aria-pressed", String(selectedId === object.id));
-        row.append(icon(object.type), el("span", object.name));
+        row.append(icon(logicalEntity ? "logical" : object.type), el("span", object.name));
+        if (logicalEntity) row.append(el("small", "논리", "logical-entity-badge"));
         row.addEventListener("click", () => selectObject(object.id));
         row.addEventListener("keydown", (event) => {
           const direction = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
@@ -1197,7 +1200,11 @@
       z = Math.round(Math.sin(step * 2.4) * radius * 10) / 10;
       if (scene.objects.every((item) => Math.hypot(item.x-x,item.z-z) > 1.1 * item.scale)) break;
     }
-    change((next) => { next.objects.push({id,type,name:types[type] + " " + (existing+1),x,y:0,z,scale:1}); }, id);
+    change((next) => {
+      const object = {id,type,name:(type === "entity" ? "논리 엔티티" : types[type]) + " " + (existing+1),x,y:0,z,scale:1};
+      if (type === "entity") object.components = {};
+      next.objects.push(object);
+    }, id);
     $("add-dialog").close();
   }
   async function importModel(file) {
@@ -1296,7 +1303,7 @@
     $("add-object").addEventListener("click",() => $("add-dialog").showModal());
     for (const [type,label] of Object.entries(types).filter(([type]) => type !== "player")) {
       const button = el("button",null,"add-option");
-      button.append(icon(type),el("span",label));
+      button.append(icon(type === "entity" ? "logical" : type),el("span",type === "entity" ? "논리 엔티티" : label));
       button.addEventListener("click",() => newObject(type));
       $("object-types").append(button);
     }

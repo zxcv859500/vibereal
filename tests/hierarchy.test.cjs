@@ -23,6 +23,13 @@ test('scene hierarchy nests children and grandchildren while preserving scene or
   assert.equal(objects[0].parentId, 'door');
 });
 
+test('renderless general entities are identified as logical entities', () => {
+  assert.equal(hierarchy.isLogicalEntity({type:'entity',components:{}}), true);
+  assert.equal(hierarchy.isLogicalEntity({type:'entity',components:{trigger:{shape:'box'}}}), true);
+  assert.equal(hierarchy.isLogicalEntity({type:'entity',components:{render:{shape:'box'}}}), false);
+  assert.equal(hierarchy.isLogicalEntity({type:'rock'}), false);
+});
+
 test('search keeps matching objects and their full ancestor path, but drops unrelated branches', () => {
   const objects = [
     object('world', '월드', 'rock'),
@@ -135,6 +142,11 @@ test('browser editor loads the hierarchy helper before wiring nested scene lists
   assert.match(html, /src="\/scene\/hierarchy\.js"><\/script>[\s\S]*?src="\/editor\.js"/);
   assert.match(editor, /window\.VibeHierarchy\.build\(scene\.objects, query, types\)/);
   assert.match(editor, /window\.VibeHierarchy\.parentChoices\(scene\.objects, item\.id, types\)/);
+  assert.match(editor, /window\.VibeHierarchy\.isLogicalEntity\(object\)/);
+  assert.match(editor, /type === "entity" \? "논리 엔티티" : label/);
+  assert.match(editor, /if \(type === "entity"\) object\.components = \{\}/);
+  assert.match(editor, /표시 없는 논리 엔티티/);
+  assert.match(editor, /logical-entity-badge/);
   assert.match(editor, /bindParentDropTarget\(row, object\.id\)/);
   assert.match(editor, /bindParentDropTarget\(\$\("scene-root"\), null\)/);
   assert.match(editor, /row\.draggable = mode === "edit"/);

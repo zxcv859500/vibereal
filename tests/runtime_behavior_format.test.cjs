@@ -21,6 +21,11 @@ const call=(name,args={},extra={})=>({type:'call',function:name,arguments:Object
 const valid=(input,library=[],catalog=prototypes,actors=objects)=>VibeComponents.runtimeLogic(input,actors,library,catalog);
 const error=(action,pattern)=>assert.throws(()=>valid(logic([variable('made'),variable('n','number',0)],[rule([action])])),pattern);
 
+test('renderless general entities keep an empty, valid component object',()=>{
+  const object=VibeEngine.validateRuntimeObject({id:'logical',name:'논리 엔티티',type:'entity',x:0,y:0,z:0,scale:1,components:{}});
+  assert.deepEqual(object.components,{});
+});
+
 test('compiled version7 is explicit while all public versions and the 58-property catalogue remain unchanged',()=>{
   for(let version=1;version<=6;version++){
     const source={version,variables:[],rules:[],...(version>=2?{signals:[]}:{}),...(version>=3?{functions:[]}:{})};

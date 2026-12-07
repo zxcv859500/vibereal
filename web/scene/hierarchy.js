@@ -40,6 +40,10 @@
     return roots.map(filter).filter(Boolean);
   }
 
+  function isLogicalEntity(object) {
+    return object?.type === "entity" && !object.components?.render;
+  }
+
   function parentChoices(objects, selectedId, typeNames = {}) {
     const excluded = new Set([selectedId]);
     let changed = true;
@@ -112,7 +116,7 @@
     return siblings[index + direction]?.id || null;
   }
 
-  const api = {build, parentChoices, canSetParent, canReorderSiblings, reorderSiblings, adjacentSibling};
+  const api = {build, isLogicalEntity, parentChoices, canSetParent, canReorderSiblings, reorderSiblings, adjacentSibling};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.VibeHierarchy = api;
 })();
