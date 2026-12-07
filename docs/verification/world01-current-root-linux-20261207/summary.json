@@ -1,0 +1,183 @@
+{
+  "date": "2026-12-07",
+  "milestone": "WORLD-01 current-root visit/save policy revalidation; native acceptance pending",
+  "repository": "zxcv859500/vibereal",
+  "currentCheckout": {
+    "head": "922550784e7b5c9d6831fea64b342f5189a02b1d",
+    "canonicalProductRoot": ".",
+    "legacyNestedPath": "build/workspaces/game-ui",
+    "legacyNestedTrackedProductFileCount": 0,
+    "productSourceFileCount": 789,
+    "productSourceTreeSha256": "9cd165eb08f1369bbf1e8e63699943e15e1f0c6f51e447eb68b7072ba688e4ed",
+    "trackedWorkingTreeClean": true,
+    "productTreeRecipe": "ci/docker/run_suite.py SOURCE_FILES/SOURCE_DIRS; sorted relative path, byte length, and per-file SHA-256"
+  },
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "localMacFilesOrSDKUsed": false,
+    "xcodeAvailable": false,
+    "xcrunAvailable": false,
+    "llvmMinGWAvailable": false
+  },
+  "world01Policy": {
+    "preservedBetweenVisits": [
+      "Dynamic actor membership, generation/reference history, deletion and activation state",
+      "Applied authored/local transforms, level and game behavior values, once flags, visibility/collision state, camera/controller state, collection progress and countdown remaining time",
+      "Existing per-visit start semantics; capture and revisit-history transport do not themselves replay a start event"
+    ],
+    "resetBetweenVisits": [
+      "Dynamic physics velocity/angular velocity and contact/sleep simulation state return to the level's initial body placement/state",
+      "Pending waits, named tasks and tweens are cancelled on level exit; already-applied changes remain, cancelled continuations do not resume"
+    ],
+    "preservedByActiveSavegame": [
+      "The active world's simulation, physics, behavior and UI checkpoint is restored in a fresh host/session",
+      "Visited-level sidecars and generation history are rebound to the fresh session; portal-cancelled work is not revived"
+    ]
+  },
+  "previousWorld01Evidence": {
+    "sourceHead": "f2ed88e3254c76be35d3eab33312efc8d3c95047",
+    "sourcePath": "build/workspaces/game-ui",
+    "relevantSourceSha256": {
+      "build/workspaces/game-ui/web/runtime/simulation_lifecycle.js": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
+      "build/workspaces/game-ui/web/runtime/simulation.js": "dc5eb810d3f3d23ea9eabd5484a508ea8ecf398a4e99ea41567e2bedf40a656b",
+      "build/workspaces/game-ui/tests/simulation_lifecycle.test.cjs": "f7e77c45c9ab38e8740e0a4eb04bc2520cfaf2d005a0342acc2391b1eb5b4dbd",
+      "build/workspaces/game-ui/tests/timeline.test.cjs": "03d985af1bb61d27f63595c0ebde5ee92d40931baa2572d644c3328a1e6fc206",
+      "build/workspaces/game-ui/tests/levels.test.cjs": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
+      "build/workspaces/game-ui/tests/visit-generation-history.test.cjs": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829",
+      "build/workspaces/game-ui/tests/runtime_program_instances.test.cjs": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2"
+    },
+    "sourceFileCountCompared": 7
+  },
+  "currentRootRelevantWorld01Sources": {
+    "web/runtime/simulation_lifecycle.js": {
+      "sha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
+      "matchesPreviousWorld01Evidence": true,
+      "previousSha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "0e8af2def1d5f3122813d074b013d1a0a4ce02e13ee65519bcea0ea1dcabb96c"
+    },
+    "web/runtime/simulation.js": {
+      "sha256": "a453e80d9b291b74ae204f15806cc7310ca04e3b70d03cd1d6d829ec52515b28",
+      "matchesPreviousWorld01Evidence": false,
+      "previousSha256": "dc5eb810d3f3d23ea9eabd5484a508ea8ecf398a4e99ea41567e2bedf40a656b",
+      "matchesLatestFullRunSource": false,
+      "latestFullRunSourceSha256": "c17c43ab6bfe09e27e59ec0373b0cf238bf6f7b55283d3d25dd25ab3c18dffe4"
+    },
+    "tests/simulation_lifecycle.test.cjs": {
+      "sha256": "4b95b9a728bd2e04a2207db3abcbc4a1af4729f3fbe1dac2a6de59c184637c5d",
+      "matchesPreviousWorld01Evidence": false,
+      "previousSha256": "f7e77c45c9ab38e8740e0a4eb04bc2520cfaf2d005a0342acc2391b1eb5b4dbd",
+      "matchesLatestFullRunSource": false,
+      "latestFullRunSourceSha256": "7c3d02d33cc0fdc0fa5e07e4aeda252a4a2970eff1570852b302c8e06f750dad"
+    },
+    "tests/timeline.test.cjs": {
+      "sha256": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47",
+      "matchesPreviousWorld01Evidence": false,
+      "previousSha256": "03d985af1bb61d27f63595c0ebde5ee92d40931baa2572d644c3328a1e6fc206",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "7d73958726e538c8a658a631f80ab3ba9fe3f5f4f3098d55b424c631d18e6c47"
+    },
+    "tests/levels.test.cjs": {
+      "sha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
+      "matchesPreviousWorld01Evidence": true,
+      "previousSha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "0a29fd32e1e9806921f00dbacb790cdeb58e1682fd25b1f1d9a81d0fdbee1be2"
+    },
+    "tests/visit-generation-history.test.cjs": {
+      "sha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829",
+      "matchesPreviousWorld01Evidence": true,
+      "previousSha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829",
+      "matchesLatestFullRunSource": true,
+      "latestFullRunSourceSha256": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829"
+    },
+    "tests/runtime_program_instances.test.cjs": {
+      "sha256": "4e675d7dfafd7e78b896a4da1af9f98a1e23fdba48da48aeda845749bf61f396",
+      "matchesPreviousWorld01Evidence": false,
+      "previousSha256": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2",
+      "matchesLatestFullRunSource": false,
+      "latestFullRunSourceSha256": "d2a98af5745828458d582268584793cf6b881eeaaf9af10b5d3dd494ba818ee2"
+    }
+  },
+  "previousFullRegression": {
+    "evidence": "../local-linux-ci-qa02-pr13-fixed-current-20261207/summary.json",
+    "sourceCommit": "44f5346ba4dabd244903b2cdff4ef937c30e6d9b",
+    "sourcePathAtRun": "build/workspaces/game-ui",
+    "sourceFileCount": 825,
+    "sourceTreeSha256": "c6615c553d09b1e112d947769bbc6bd3ef99ae1170ee75ae24b4a95b41462e84",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": 29,
+    "elapsedSeconds": 2169.714,
+    "goNormalSeconds": 168.98,
+    "goGameplayerSeconds": 163.81,
+    "goRaceSeconds": 1646.066,
+    "goVetSeconds": 2.79,
+    "nodeTests": 554,
+    "scopeNote": "Historical whole-repository run used the nested source before PR #16. Current root revalidation below covers WORLD-01 targeted source and tests; later physics/impulse changes mean this older full run is not reported as current-root full regression."
+  },
+  "currentRootTargetedVerification": {
+    "sourceTreeSha256": "9cd165eb08f1369bbf1e8e63699943e15e1f0c6f51e447eb68b7072ba688e4ed",
+    "results": [
+      {
+        "command": "node --test tests/simulation_lifecycle.test.cjs tests/timeline.test.cjs tests/levels.test.cjs tests/visit-generation-history.test.cjs tests/runtime_program_instances.test.cjs",
+        "status": "passed",
+        "tests": 94,
+        "failed": 0,
+        "skipped": 0,
+        "durationMs": 3134.571
+      },
+      {
+        "command": "env TMPDIR=/dev/shm go test -p=2 ./internal/studio -run 'TestVisitHistoryRealHostRoundTripAndNextGeneration|TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost' -count=1",
+        "status": "passed",
+        "tests": 3,
+        "elapsedSeconds": 23.255
+      },
+      {
+        "command": "env TMPDIR=/dev/shm go test -p=2 ./internal/studio -run 'TestSavegameWorldCheckpointActualCompiledGoja$|TestSavegameWorldCheckpointActualCompiledGojaUI$|TestSavegamePhysicsCheckpointPlaneBoxProxyActualCompiledGoja$' -count=1",
+        "status": "passed",
+        "tests": 3,
+        "elapsedSeconds": 10.952
+      }
+    ],
+    "coverage": [
+      "A-to-B-to-A host/UI visit history and generation continuity",
+      "portal cancellation and no replay of start events",
+      "fresh host resume with visit sidecar rebinding",
+      "active simulation, physics, behavior and UI checkpoint restoration in compiled Goja"
+    ]
+  },
+  "currentGitHubWorkflowObservation": {
+    "head": "af53002c72a6868f6d0174e054202ddb5d2d818c",
+    "runId": 47736054197,
+    "runNumber": 39,
+    "conclusion": "failure",
+    "macBuildJobId": 146356330889,
+    "macBuildConclusion": "failure",
+    "artifactId": 16024470523,
+    "artifactSha256": "a4b8386f55606142e6ffef2c9ef57071d55116db990614d781b553dafcd18e58",
+    "failure": "native/desktop/macos/ComponentTypesEditor.m:12,14 references undeclared _body during Mac helper compilation.",
+    "linuxJob": "skipped",
+    "windowsJob": "skipped",
+    "scope": "The run was on a documentation-only PR; the product tree is byte-identical to the current main product tree. This failure blocks Mac package acceptance until the source error is fixed."
+  },
+  "externalPreconditions": [
+    "Mac: fix the existing native/desktop/macos/ComponentTypesEditor.m:12,14 undeclared _body source error, then Xcode/xcrun rebuild and actual GUI/GPU, device, and packaged exit/relaunch acceptance.",
+    "Windows: x64/ARM64 build tools and supported devices for player rebuild, GUI/GPU, persistence, and packaged exit/relaunch acceptance.",
+    "HTML persistent saves require a separate browser-storage contract and remain unsupported."
+  ],
+  "rootPromotionEvidence": {
+    "commit": "7765219fd72f5802fe4e82ed0bc262c9a20e93d5",
+    "promotedFileCountByteIdenticalToNestedSnapshot": 782,
+    "evidence": "../project-root-layout-20261207/summary.json",
+    "currentCheckoutNestedTrackedProductFileCount": 0
+  },
+  "notClaimed": [
+    "Linux test-process restart is not packaged Studio/GamePlayer GUI exit/relaunch acceptance.",
+    "No successful Mac/Windows package, GUI/GPU, filesystem, signing, notarization, or real-device acceptance was completed.",
+    "Run #39 attempted Mac helper compilation and failed before platform acceptance; the official export gate remains active."
+  ],
+  "status": "Current-root Linux WORLD-01 visit, reset/cancel, and active-save paths pass targeted Node and Go tests. Native acceptance remains blocked by the Mac source compile error and Windows toolchain/device preconditions."
+}
