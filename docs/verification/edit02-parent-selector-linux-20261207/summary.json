@@ -60,8 +60,10 @@
     "final_head_sha": "3c44774c793c9723248d3b715f57e79cc8102cec",
     "review_comment_id": 7484091542,
     "review_result": "No actionable findings",
-    "merged_at_utc": "2026-12-07T13:50:09Z",
+    "merged_at_utc": "2026-12-07T13:50:10Z",
     "merge_commit_sha": "cd7525a6bf61a376e9a3a88ef4e72bf784cb8090",
-    "pull_request_workflow_runs": []
+    "pull_request_workflow_runs": [],
+    "merged_at_source": "GitHub pull request metadata",
+    "merge_commit_timestamp_utc": "2026-12-07T13:50:09Z"
   }
 }
