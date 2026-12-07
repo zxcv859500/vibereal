@@ -1,0 +1,5 @@
+=== RUN   TestQA03ProjectGenerationPersistenceSoak
+    qa03_project_generation_soak_test.go:103: project-generation soak passed: elapsed=5m0.003s cycles=3000 write_interval=100ms retained=5 newest=soak-003000
+--- PASS: TestQA03ProjectGenerationPersistenceSoak (300.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	300.011s

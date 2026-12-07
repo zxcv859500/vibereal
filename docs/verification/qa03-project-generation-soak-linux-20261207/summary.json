@@ -1,0 +1,77 @@
+{
+  "date_utc": "2026-12-07",
+  "milestone": "QA-03 five-minute project-generation persistence soak",
+  "base_commit": "ce620e8e0ca4efbcadcb8281834341f9fd2e11ed",
+  "change": "Adds an opt-in Linux test only; no product source changed.",
+  "environment": {
+    "os": "Linux amd64",
+    "go": "go1.26.11",
+    "temporary_directory": "/dev/shm/vibereal-qa03-soak-tmp",
+    "build_cache": "/dev/shm/vibereal-gocache-qa02-current",
+    "module_cache": "/home/agent/go/pkg/mod",
+    "note": "TMPDIR and GOTMPDIR were both set to tmpfs for t.TempDir() and Go build temporary files."
+  },
+  "test": "internal/studio/TestQA03ProjectGenerationPersistenceSoak",
+  "workload": {
+    "wall_duration": "5 minutes per mode",
+    "write_interval": "100 milliseconds",
+    "archive_cycles": 3000,
+    "retention_limit": 5,
+    "checks_each_cycle": [
+      "Force archive a new unique, valid project generation using the production atomic-write path.",
+      "List generations and verify checksums, parsing, newest generation identity, and retention count.",
+      "Read the newest generation and compare bytes to the submitted project document.",
+      "Verify the generation directory contains only retained .vibe files and stays within the byte budget."
+    ],
+    "final_checks": "All five retained generations reopen and pass checksum/project validation.",
+    "autosave_timer_note": "The test forces snapshots to churn every 100 ms; it does not wait for or verify the production five-minute autosave scheduler."
+  },
+  "verification": [
+    {
+      "mode": "normal, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm/vibereal-qa03-soak-tmp TMPDIR=/dev/shm/vibereal-qa03-soak-tmp VIBEREAL_QA03_PROJECT_GENERATION_SOAK=1 go test ./internal/studio -run '^TestQA03ProjectGenerationPersistenceSoak$' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 300.011,
+      "test_logged_elapsed_seconds": 300.003,
+      "cycles": 3000
+    },
+    {
+      "mode": "race, opt-in",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm/vibereal-qa03-soak-tmp TMPDIR=/dev/shm/vibereal-qa03-soak-tmp VIBEREAL_QA03_PROJECT_GENERATION_SOAK=1 go test -race ./internal/studio -run '^TestQA03ProjectGenerationPersistenceSoak$' -count=1 -v",
+      "result": "PASS",
+      "package_elapsed_seconds": 301.033,
+      "test_logged_elapsed_seconds": 300.008,
+      "cycles": 3000
+    },
+    {
+      "mode": "default regression path",
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOFLAGS= GOCACHE=/dev/shm/vibereal-gocache-qa02-current GOMODCACHE=/home/agent/go/pkg/mod GOTMPDIR=/dev/shm/vibereal-qa03-soak-tmp TMPDIR=/dev/shm/vibereal-qa03-soak-tmp go test ./internal/studio -run '^TestQA03ProjectGenerationPersistenceSoak$' -count=1 -v",
+      "result": "PASS; focused test skipped by default",
+      "package_elapsed_seconds": 0.004
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "logs": {
+    "docs/verification/qa03-project-generation-soak-linux-20261207/normal.log": "bd8037b8876a4fcb5211e717dc677359c86fbb964ef48db65a9c426aee695421",
+    "docs/verification/qa03-project-generation-soak-linux-20261207/race.log": "2a68dbb78f81381d616626fb1f15e6b592e39bc1613ff2275144cbf480e96b72",
+    "docs/verification/qa03-project-generation-soak-linux-20261207/default-skip.log": "67bc017dd8ca85aa51962cd0471c4b7fc4b61d4519028da746bdd30f1f4b3335"
+  },
+  "file_sha256": {
+    "internal/studio/qa03_project_generation_soak_test.go": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
+    "internal/studio/project_generations.go": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+    "internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0"
+  },
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "scope_limits": [
+    "The opt-in test uses forced 100 ms snapshots and does not verify normal autosave scheduler timing.",
+    "This exercises the Linux tmpfs storage path, not physical-disk durability, power loss, or macOS/Windows filesystems.",
+    "This is a Go CPU/storage test, not native GUI, packaged-app, GPU, device-loss, or platform acceptance.",
+    "Local Linux results were not published as GitHub status checks."
+  ]
+}
