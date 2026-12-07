@@ -40,5 +40,23 @@
     "Linux has no Xcode, xcrun, or Objective-C Apple SDK; the corrected FunctionEditor.m was not compiled on macOS locally.",
     "The source guard checks the exact changedType fallback expression but does not replace a macOS package build or GUI test.",
     "No GitHub Actions run was started for this patch; the previous hosted Mac failure and its artifact are diagnosis inputs, not results for the fix."
-  ]
+  ],
+  "pullRequest": {
+    "number": 38,
+    "url": "https://github.com/zxcv859500/vibereal/pull/38",
+    "reviewedHead": "a03767ccf7667f42f0d6a72133a1c2b92fb674af",
+    "state": "MERGED",
+    "mergedAt": "2026-12-07T05:38:21Z",
+    "mergeCommit": "7bd22c68a678cbe6ad40aaf2b872b51172ad4f7f"
+  },
+  "review": {
+    "conversationComment": 7472939636,
+    "result": "No actionable findings.",
+    "scopeLimit": "Linux source and guard review only; no macOS SDK compile or GUI test."
+  },
+  "githubActionsRun": {
+    "exactHead": "a03767ccf7667f42f0d6a72133a1c2b92fb674af",
+    "status": "NONE",
+    "reason": "Commit used [skip ci]; GitHub reports no checks or workflow runs for this head."
+  }
 }
