@@ -9,18 +9,18 @@
     "support": "kinematic box platform, 6 x 0.2 x 6, centered under the controller",
     "motion": "tweenRotate yaw from 0 to 90 degrees over 1 second",
     "controller_start": [2, 0.4, 0],
-    "measurement": "At 0.4 seconds compare the controller's z displacement over the next 0.1 seconds after a jump with an otherwise identical stationary-platform control. Both must rise more than 0.5 units; rotating-support displacement must be at least 0.05 units more negative along z than the control."
+    "measurement": "At 0.4 seconds after riding, inject jump input and zero the controller's accumulated horizontal velocity immediately before the first drive call. Capture that jump-tick drive target and resulting horizontal velocity, then compare against an otherwise identical stationary-platform control. Both must rise more than 0.5 units; the rotating support must produce a z drive target and resulting velocity at least 0.05 units more negative than the control."
   },
   "verification": [
     {
       "command": "node --test --test-name-pattern='inherits tangential contact velocity' tests/behavior.test.cjs",
       "result": "PASS 1/1; no skips.",
-      "duration_ms": 181
+      "duration_ms": 214
     },
     {
       "command": "node --test tests/behavior.test.cjs tests/physics.test.cjs",
       "result": "PASS 51/51; no skips.",
-      "duration_ms": 743
+      "duration_ms": 759
     },
     {
       "command": "node --check tests/behavior.test.cjs && node --check tests/physics.test.cjs",
@@ -32,14 +32,16 @@
     }
   ],
   "logs": {
-    "docs/verification/phys03-rotating-platform-jump-linux-20261207/focused.log": "d338ddc6718367af11f07d0e76783f1ad2fd41b79cbf52e185049f0bd466cd9f",
-    "docs/verification/phys03-rotating-platform-jump-linux-20261207/targeted-suite.log": "67b49431ad7c435b4f48d12a4a630bafd7e240d98358dba6109a441ee630569b"
+    "docs/verification/phys03-rotating-platform-jump-linux-20261207/focused.log": "3ccb3021ec416db6684ae7843e82bd22a9a734a04aae5bd955389157ebb9cd3a",
+    "docs/verification/phys03-rotating-platform-jump-linux-20261207/targeted-suite.log": "11660ae8cfb1eb0a665047bbaa3c5148b1ed3d8f89b04cf448aed66727d19b2a",
+    "docs/verification/phys03-rotating-platform-jump-linux-20261207/syntax.log": "016496cab3a604e5ffa5684548da764e12549ee766fd427c15ba639f5483701a",
+    "docs/verification/phys03-rotating-platform-jump-linux-20261207/diff-check.log": "9783e98677846f3b2ab0556b2a173bf205249612fcbab028769b45cf911538ca"
   },
   "file_sha256": {
-    "tests/behavior.test.cjs": "bfa799dd5fc11219054919e451058f1edfca29fd5187df9e9b81b3808941b3fd"
+    "tests/behavior.test.cjs": "e409b5a535147a5a844c06444636970d6552e61ecf63b9a4b073fb3945034ccb"
   },
   "scope_limits": [
-    "The integration scenario covers one centered square kinematic platform rotating around yaw; it does not cover pitch/roll, other collider shapes, or sloped moving supports.",
+    "The integration scenario covers one centered square kinematic platform rotating around yaw. A test hook clears prior horizontal controller velocity immediately before the takeoff drive call to isolate the support contribution on that jump tick; it does not cover pitch/roll, other collider shapes, or sloped moving supports.",
     "High-speed collision, interpolation, the remaining character movement stability work, and full repository regression were not covered by this unit.",
     "macOS/Windows native build, GUI/GPU, and device acceptance were not run.",
     "Local Linux results were not published as GitHub status checks."
@@ -47,5 +49,14 @@
   "github_actions": {
     "run": "none; commits use [skip ci]",
     "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "review": {
+    "round_1": {
+      "reviewed_head_sha": "ca41d69b2d69d941c0d7679d7335f47a1681a97b",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/105#issuecomment-7496052075",
+      "finding": "Tangential movement accumulated while riding could make the post-input displacement pass even without a distinct takeoff contribution.",
+      "correction": "Zero prior horizontal velocity immediately before the jump-tick drive call; capture and compare that tick's target and resulting velocity against a stationary control.",
+      "re_review": "pending"
+    }
   }
 }

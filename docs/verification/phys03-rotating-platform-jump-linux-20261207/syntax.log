@@ -1,0 +1,2 @@
+PASS node --check tests/behavior.test.cjs
+PASS node --check tests/physics.test.cjs
