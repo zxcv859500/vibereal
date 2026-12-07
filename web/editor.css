@@ -92,7 +92,11 @@ h2 i { color: #515c47; }
 .object-row i[data-icon="hazard"] { color: #b97558; }
 .object-row i[data-icon="player"] { color: #537b83; }
 .scene-children { margin-left: 13px; padding-left: 2px; border-left: 1px solid #d9ddcf; }
-.object-row:hover, .scene-root:hover { background: #f2f4ea; }
+.object-row[draggable="true"] { cursor: grab; }
+.object-row.dragging { opacity: .45; cursor: grabbing; }
+.object-row.drop-target, .scene-root.drop-target { outline: 2px solid #80a65c; background: #edf5df; }
+.object-row.drop-forbidden, .scene-root.drop-forbidden { outline: 2px solid #c77b68; background: #fbede9; }
+.object-row:hover:not(.drop-target):not(.drop-forbidden), .scene-root:hover:not(.drop-target):not(.drop-forbidden) { background: #f2f4ea; }
 .object-row[aria-pressed="true"], .scene-root[aria-pressed="true"] { background: #e9f3d7; color: #2c4122; }
 .empty-tree { color: var(--muted); font-size: 12px; padding: 14px; }
 .hierarchy-footer, .viewport-footer { display: flex; align-items: center; gap: 6px; padding: 0 12px; height: 33px; border-top: 1px solid var(--line); color: #6c7465; font-size: 10px; flex: none; }

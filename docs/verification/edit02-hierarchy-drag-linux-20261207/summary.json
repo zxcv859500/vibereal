@@ -1,0 +1,58 @@
+{
+  "task": "EDIT-02 browser hierarchy drag-and-drop parent assignment",
+  "base_commit": "818b7c3013282deae7c25c3d23803cea147fdf8e",
+  "scope": [
+    "Dragging an object row onto another object changes parentId; dropping onto the scene root detaches it.",
+    "Reject self-parenting and descendant-parent cycles, while keeping the inspector selector as a keyboard-accessible alternative.",
+    "Change only parentId and preserve the scene.objects order.",
+    "Use the existing validation, undo, revision, render, and autosave transaction."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/hierarchy.test.cjs tests/commands.test.cjs tests/transforms.test.cjs tests/engine.test.cjs",
+      "result": "PASS 59/59; failures 0; skipped 0",
+      "log": "node-focused.log"
+    },
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS 603/603; failures 0; skipped 0",
+      "log": "node-full.log"
+    },
+    {
+      "command": "node --check web/scene/hierarchy.js",
+      "result": "PASS",
+      "log": "syntax-hierarchy.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "PASS",
+      "log": "syntax-editor.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    "web/scene/hierarchy.js": "8ebe5af5c9905bdd10e7d2d4100a323a8c614676a537aa1fdb759c194fbdc8dc",
+    "web/editor.js": "3f8af0fcc6ae96d03b96001155aa476030dce7b0996ab1089b350ca9060ed4d7",
+    "web/editor.css": "d00e6d58d4db16639062aa95d9a08aaa266e533efeea83eed197146193517122",
+    "web/index.html": "3a04984f09d5771b742ff7024679529d6635be445887ff89cfe04c296d8e5a14",
+    "tests/hierarchy.test.cjs": "c8496666fa5fe86d5315d47fd871f97c2d0e258d4f5356b8d43d31dbd79f88fb"
+  },
+  "log_sha256": {
+    "node-focused.log": "b7c2e1f72d5e07cc9a04b693d6662e7d1ac0866af8e0aa36cf41b4f4af46fe10",
+    "node-full.log": "8a4f1923bfa283dbf2cd634cdc4ebfeb8eff13a520719a7a83044d5f789c0ed0",
+    "syntax-hierarchy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "github_status_check_published": false,
+  "limitations": [
+    "No live browser drag-and-drop interaction or GPU-rendered visual acceptance was performed.",
+    "macOS and Windows native editor builds, GUI, GPU, and device acceptance are not covered.",
+    "Reparenting preserves local transforms, so a child world pose may change.",
+    "Sibling ordering/reordering, component details, reference search, and invisible logical-entity authoring/viewport selection remain separate EDIT-02 scope."
+  ]
+}
