@@ -49,6 +49,26 @@
     "internal/studio/authoring_lifecycle_test.go": "30021529ef0739d49ca2173d82d3902122feef2997f6c2237eae915386a41e28",
     "internal/studio/qa03_corrupt_obj_desktop_test.go": "d997d089614e2b5a2753cd71285fd6dafbf8384697cc2262f6bdf9136d9dc73d"
   },
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "pull_request": {
+    "number": 95,
+    "url": "https://github.com/zxcv859500/vibereal/pull/95",
+    "head_sha": "76a2bbe54bb8bfd641238ead819c0733ec473123",
+    "base_branch": "main",
+    "base_sha": "06ca7a729ff2ba85f6a56a06d61eade069d329e4",
+    "review": {
+      "result": "no actionable findings",
+      "comment_id": 7493820300,
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/95#issuecomment-7493820300",
+      "reviewed_head_sha": "76a2bbe54bb8bfd641238ead819c0733ec473123",
+      "reviewed_at_utc": "2026-12-07T19:38:36Z"
+    },
+    "merged_at_utc": "2026-12-07T19:39:12Z",
+    "merge_commit_sha": "d260532c7032fba9f13aeb426fc28354fc59d441"
+  },
   "scope_limits": [
     "The child is a Linux test-binary fixture that exits or waits after consuming the full request; it does not force a fault inside the OBJ parser.",
     "This checks the isolated desktop-to-child import path, not native GUI interaction or a packaged application.",
