@@ -170,6 +170,19 @@ test('controller follows a moving kinematic platform while grounded',()=>{
   assert.ok(moving.heroX>stationary.heroX+.2,'controller is carried by the platform: '+stationary.heroX+' vs '+moving.heroX);
 });
 
+test('controller follows the contact-point velocity of a rotating kinematic platform',()=>{
+  function carriedZ(rotating){
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:2,y:.4});
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[6,.2,6],offset:[0,0,0]}},{y:.3});
+    const rules=rotating?[rule('turn',{type:'start'},[{type:'tweenRotate',target:'platform',value:[0,90,0],seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,platform],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.5);
+    const z=runtime.snapshot().poses.find(pose=>pose.id==='hero').p[2];runtime.dispose();return z;
+  }
+  const stationary=carriedZ(false),rotating=carriedZ(true);
+  assert.ok(rotating<stationary-.2,'controller follows the rotating platform tangentially: '+stationary+' vs '+rotating);
+});
+
 test('controller climbs stairs up to 0.30 m with a supported landing and stops above its limit',()=>{
   const stair=(id,index,height)=>entity(id,{render:{shape:'box'},collider:{...collider,size:[.5,height,4],offset:[0,height/2,0]}},{x:.75+index*.5});
   const steps=[.3,.45,.6,.75].map((height,index)=>stair('step'+index,index,height));
