@@ -1,7 +1,7 @@
 {
   "date_utc": "2026-12-07",
   "milestone": "PHYS-03 static slope support limit verification",
-  "status": "slope-jump assertion compares jump against no-jump control; independent re-review pending",
+  "status": "merged; focused Linux verification passed; broader physics and native-platform acceptance remain",
   "base_commit": "2c08caa09184fed0bfe3e44dba0db781f4c693a7",
   "change": "Test-only coverage; no product source changed.",
   "contract": {
@@ -52,6 +52,20 @@
   "review": {
     "round_1_comment": "https://github.com/zxcv859500/vibereal/pull/90#issuecomment-7492755225",
     "finding_fixed": "The 60-degree slope regression compares jump against an identical no-jump run after releasing movement input, so residual braking or uphill momentum cannot satisfy the jump assertion.",
-    "re_review": "pending for the pushed fix head"
+    "re_review": "complete",
+    "round_2_comment": "https://github.com/zxcv859500/vibereal/pull/90#issuecomment-7492902389",
+    "round_2_result": "No additional actionable findings; jump assertion compares the jump run with a same-input no-jump control."
+  },
+  "pull_request": {
+    "number": 90,
+    "url": "https://github.com/zxcv859500/vibereal/pull/90",
+    "head_sha": "533b3a292840d97992e329c4bc5fa1f5989f3034",
+    "merge_commit": "30cb29fadefc5465272919a28cccb47fe97b0a19",
+    "merged_at": "2026-12-07T18:59:03Z"
+  },
+  "github_actions": {
+    "current_head_sha": "533b3a292840d97992e329c4bc5fa1f5989f3034",
+    "current_head_run": "none; commits used [skip ci]",
+    "current_head_status_checks": "none; local Linux results were not published as GitHub status checks"
   }
 }
