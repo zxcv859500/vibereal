@@ -44,6 +44,21 @@ test('support detection compares velocity at contact points on rotating supports
   world.dispose();
 });
 
+test('support motion prefers a moving support when a static floor shares the contact set',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),half,true);
+  const platform=world.add({...dynamic,kind:'kinematic'},at(0,0),half);
+  platform.velocity.x=1.25;
+  const ground=world.raw.bodies[0];
+  world.raw.contacts=[
+    {bi:body,bj:ground,ni:at(0,-1),ri:at(0,0),rj:at(0,0)},
+    {bi:body,bj:platform,ni:at(0,-1),ri:at(0,0),rj:at(0,0)}
+  ];
+  assert.equal(world.isSupported(body),true);
+  assert.deepEqual(world.supportVelocity(body),{x:1.25,y:0,z:0});
+  world.dispose();
+});
+
 test('world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);

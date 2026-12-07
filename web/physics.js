@@ -903,6 +903,7 @@
 
     supportVelocity(body) {
       if(!body||body.world!==this.raw)return null;
+      let fallback=null,moving=null,movingSpeed=1e-12;
       for(const contact of this.raw.contacts){
         const isFirst=contact.bi===body;
         if(!isFirst&&contact.bj!==body)continue;
@@ -917,9 +918,13 @@
         const otherY=other.velocity.y+other.angularVelocity.z*otherArm.x-other.angularVelocity.x*otherArm.z;
         const otherZ=other.velocity.z+other.angularVelocity.x*otherArm.y-other.angularVelocity.y*otherArm.x;
         const separatingSpeed=(bodyX-otherX)*nx+(bodyY-otherY)*ny+(bodyZ-otherZ)*nz;
-        if(separatingSpeed<0.15)return {x:otherX,y:otherY,z:otherZ};
+        if(separatingSpeed>=0.15)continue;
+        const candidate={x:otherX,y:otherY,z:otherZ};
+        if(!fallback)fallback=candidate;
+        const speed=otherX*otherX+otherY*otherY+otherZ*otherZ;
+        if(other.type!==this.C.Body.STATIC&&speed>movingSpeed){moving=candidate;movingSpeed=speed;}
       }
-      return null;
+      return moving||fallback;
     }
 
     isSupported(body) {
