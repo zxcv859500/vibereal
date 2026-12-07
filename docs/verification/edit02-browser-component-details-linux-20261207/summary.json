@@ -1,0 +1,58 @@
+{
+  "task": "EDIT-02 browser built-in entity component details",
+  "platform": "Linux source and browser validation",
+  "base_commit": "88c08155b0b2a4b53945625dc51fe7520d4a451d",
+  "implementation_commit": "6db0099efe433e6ca3023b47e66b6db9d24a3df0",
+  "implementation": [
+    "The browser editor fetches the authoritative component descriptors from authenticated GET /api/components and exposes only render, collider, trigger, and controller components supported by its single-scene format.",
+    "Selected entities can add, edit, and remove supported components. Fields are generated from the shared catalog, including enum and numeric controls, XYZ vectors, and a JSON array editor for compound collider parts.",
+    "Changes are validated through the existing VibeEngine scene validator and applied as one editor change, so undo, redo, and autosave use the existing transaction path. Cancel discards the draft; stale selection or revision is rejected.",
+    "Existing omitted optional collider defaults remain omitted unless changed. Field drafts survive switching between installed components. The user manual and in-app help describe the browser flow."
+  ],
+  "verification": {
+    "full_node_suite": {
+      "command": "npm test",
+      "passed": 610,
+      "failed": 0,
+      "skipped": 0,
+      "log": "node.test.log"
+    },
+    "go_catalog_and_route": {
+      "command": "go test ./internal/studio -run '^(TestSessionAndProject|TestComponentCatalogDefaultsAreAcceptedByRuntime)$' -count=1",
+      "result": "passed",
+      "log": "go.test.log"
+    },
+    "browser_components": {
+      "command": "VIBEREAL_BROWSER_COMPONENTS_ONLY=1 npm run test:browser",
+      "result": "passed",
+      "coverage": [
+        "add render, collider, and trigger components; edit values across component selection changes",
+        "cancel leaves the persisted scene unchanged",
+        "apply persists all component changes; one undo and redo restore the whole edit",
+        "edit and persist controller speed"
+      ],
+      "browser": "Chromium 156.0.8078.79 with Playwright 1.65.2 and SwiftShader",
+      "log": "browser.test.log"
+    },
+    "go_vet": {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go.vet.log"
+    },
+    "syntax_and_diff": {
+      "commands": [
+        "node --check web/editor.js",
+        "node --check tests/browser.cjs",
+        "git diff --check"
+      ],
+      "result": "passed"
+    },
+    "source_sha256": "source.sha256"
+  },
+  "limits": [
+    "The optional full browser suite was not completed; the focused browser component scenario above is the browser result claimed here.",
+    "Gameplay and custom project components are outside this single-scene browser editor's supported format and are not offered by its catalog route.",
+    "Chromium used SwiftShader; this does not establish physical GPU behavior. macOS and Windows native GUI, GPU, packaging, and device acceptance were not run in Linux.",
+    "Local Linux results are not GitHub status checks."
+  ]
+}

@@ -1,0 +1,5 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser
+> node tests/browser.cjs
+
+PASS browser component add/edit/cancel, single undo/redo, and controller settings
