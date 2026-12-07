@@ -24,6 +24,21 @@
     "compilerError": "native/desktop/macos/BehaviorValidation.m:147:12: use of undeclared identifier 'compositeType'",
     "relationship": "The failing run predates this source fix; no workflow was rerun."
   },
+  "pullRequest": {
+    "number": 34,
+    "url": "https://github.com/zxcv859500/vibereal/pull/34",
+    "headSha": "20b3ceed854da848c557742b170668e9858e4271",
+    "merged": true,
+    "mergedAt": "2026-12-07T04:41:02Z",
+    "mergeCommit": "e57a2111c873f216fd0e00f28726e8d73c66d107",
+    "review": {
+      "result": "No actionable findings",
+      "conversationCommentId": 7471970670,
+      "conversationCommentUrl": "https://github.com/zxcv859500/vibereal/pull/34#issuecomment-7471970670"
+    },
+    "exactHeadWorkflowRuns": 0,
+    "exactHeadCombinedStatus": "pending with zero statuses"
+  },
   "change": {
     "source": "native/desktop/macos/BehaviorValidation.m",
     "regressionGuard": "tests/native-behavior-validation-helper.test.cjs",
@@ -64,5 +79,5 @@
     "Mac Universal player or manifest v5 rebuild.",
     "macOS/Windows GUI, GPU, device, filesystem, packaging, or exit/relaunch acceptance."
   ],
-  "status": "The root source now defines the missing helper and the Linux source guard passes. Mac SDK compilation and packaged/device acceptance remain external prerequisites."
+  "status": "PR #34 merged the root source correction after an independent no-finding review. The Linux source guard passes. Mac SDK compilation and packaged/device acceptance remain external prerequisites."
 }
