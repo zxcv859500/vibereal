@@ -1,8 +1,6 @@
 # Vibereal Studio
 
-A desktop editor for 3D games: build scenes, add physics and interactive rules with Korean prompts or visual tools, play-test, and export desktop games.
-
-Source and tests live at the repository root; `build/` holds archived QA records and fixtures.
+Vibereal Studio is a desktop editor and engine for making 3D single-player games. Build multi-level projects with Korean prompts or visual controls, add physics and gameplay rules, play-test in the editor, then package a standalone desktop game.
 
 ## Run
 
