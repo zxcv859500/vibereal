@@ -4,8 +4,8 @@
   "repository": "zxcv859500/vibereal",
   "worktree": "/workspace/vibereal",
   "base_sha": "c416d7968e2fa88731b043c41ed0f89d981164b0",
-  "implementation_commit_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a",
-  "tracked_source_diff_sha256": "d5d736b6821ed2f42316fc3bded4d13e8c574dbe082e5b4c438f356cf9ec7386",
+  "implementation_commit_sha": "259db895d555a636f7e6872b62c49552b6dbefa7",
+  "tracked_source_diff_sha256": "724d33fa362edc3bd9ce95e91cfddaf4858044d4caf1adbeb7419342785d0dea",
   "review_round_1": {
     "head_sha": "07c14b7dec9946c50698573d00f1a2d7edfb891b",
     "finding": "Sleeping dynamic bodies received velocity from impulse but remained asleep in vendored Cannon.",
@@ -21,8 +21,8 @@
   },
   "review_round_1_resolution": {
     "implementation_commit_sha": "6b4c3121a9e1fb61504d9e4fbd52b7d52572b54a",
-    "status": "both actionable findings fixed; exact-head re-review requested",
-    "validation": "Node 80/80, targeted Go 3 tests, go vet, Windows behavior-validation C++ compile/version check, JS syntax and diff checks passed.",
+    "status": "Round 1 findings fixed. Exact-head round 2 found two additional P2 compatibility issues; the changes are implemented and Linux-verified, with exact-head re-review pending.",
+    "validation": "Before round 2 compatibility changes: Node 80/80, targeted Go 3 tests, go vet, Windows behavior-validation C++ compile/version check, JS syntax and diff checks passed.",
     "local_results_are_github_checks": false
   },
   "contract": {
@@ -32,24 +32,35 @@
     "scene_format_minimum": 12,
     "runtime_internal_behavior_version": 7,
     "semantics": "One world-space linear impulse at the center of mass of an active attached dynamic rigid body; each axis is bounded to -100..100 kg*m/s.",
-    "supported_scopes": ["level rules and functions", "prefab rules and functions", "compiled private program behavior after actor input binding"],
-    "rejected_scopes_or_targets": ["project shared functions", "static bodies", "kinematic bodies", "controller actors"]
+    "supported_scopes": [
+      "level rules and functions",
+      "prefab rules and functions",
+      "compiled private program behavior after actor input binding"
+    ],
+    "rejected_scopes_or_targets": [
+      "project shared functions",
+      "static bodies",
+      "kinematic bodies",
+      "controller actors"
+    ],
+    "opaque_actor_input_requirements": "Opaque actor input and function parameter targets must guarantee body or collider; explicit controller guarantees are rejected. Direct known targets are checked as concrete dynamic non-controller bodies, including legacy Object.Body. Opaque dynamic kind is rechecked against the concrete actor after runtime binding."
   },
   "results": [
     {
       "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs tests/project-functions.test.cjs tests/runtime_programs_format.test.cjs tests/runtime_program_instances.test.cjs",
       "status": "passed",
-      "tests": 80,
-      "passed": 80,
+      "tests": 81,
+      "passed": 81,
       "failed": 0,
       "log": "node-targeted.log",
-      "log_sha256": "daf543fc9b4d93e562f2eb2087ed31edb4c6461ea9a35683b4b61f29a86235d4"
+      "log_sha256": "19e2698f5ca7c8c2aa8f7001ca3780c66c3ace8ddf787ce2c890fa3caef3c77f4"
     },
     {
-      "command": "go test -count=1 ./internal/studio -run 'TestBehaviorImpulse|TestBehaviorAIVersionElevenIncludesImpulseAction|TestPrefabBehaviorElevenCompilesWorldImpulse'",
+      "command": "go test -count=1 ./internal/studio -run 'TestBehaviorImpulse|TestBehaviorAIVersionElevenIncludesImpulseAction|TestPrefabBehaviorElevenCompilesWorldImpulse|TestPrefabImpulseInputsRequireBodyAndRejectControllers'",
       "status": "passed",
       "log": "go-targeted.log",
-      "log_sha256": "efa7d1f853981d9e3320d72f870a5d33593f7670723d58a7a871094d1ff23f4c"
+      "log_sha256": "efa7d1f853981d9e3320d72f870a5d33593f7670723d58a7a871094d1ff23f4c",
+      "tests": 4
     },
     {
       "command": "go vet ./internal/studio",
@@ -65,7 +76,7 @@
       "log_sha256": "877ee24b49a4fab2f41d375922c127fe4e2b0aa3511ff81247b3470e6dcb4be7"
     },
     {
-      "command": "node --check web/physics.js && node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && node --check web/scene/format.js && git diff --check",
+      "command": "node --check web/physics.js && node --check web/runtime/behavior.js && node --check web/runtime/simulation.js && node --check web/scene/components.js && node --check web/scene/format.js && node --check tests/behavior.test.cjs && node --check tests/runtime_programs_format.test.cjs && node --check tests/runtime_program_instances.test.cjs && git diff --check",
       "status": "passed",
       "log": "syntax-diff.log",
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -90,9 +101,15 @@
         "artifact_sha256": "603eac0094048bd2260397dda2b658c141c32650f15403cfd411096813ac12a5"
       }
     ],
-    "docs_only_head_observed_without_a_new_run": "78b890bf4e3cd6c10f0582659871b47ac5d3e560",
     "failure": "Both Mac helper package builds stopped compiling native/desktop/macos/ComponentTypesEditor.m because _body is undeclared at lines 12 and 14.",
-    "scope": "This source file is absent from PR #25 and was introduced in the former nested product tree before PR #16 promoted the identical product snapshot to the root. The failure is recorded as an existing base-source blocker, not as a PHYS-03 regression."
+    "scope": "This source file is absent from PR #25 and was introduced in the former nested product tree before PR #16 promoted the identical product snapshot to the root. The failure is recorded as an existing base-source blocker, not as a PHYS-03 regression.",
+    "docs_only_head_observed_with_run": {
+      "head_sha": "ab67f191fdf47f79717f9c322de0d8501aa39ff2",
+      "run_id": 47727938569,
+      "run_number": 32,
+      "conclusion": "success",
+      "scope": "Documentation guard only; macOS, Linux, and Windows native QA jobs were skipped."
+    }
   },
   "not_run": [
     "Mac AppKit prefab impulse-input harness",
@@ -102,5 +119,28 @@
     "physical Mac/Windows device and multi-frame-rate physics acceptance",
     "full repository regression suite"
   ],
-  "remaining_scope": "PHYS-03 remains in progress: continuous force and linear/angular velocity writes, controller stability, slopes, stairs, moving platforms, high-speed collisions, native platform acceptance, and device physics acceptance remain open. A center impulse alone does not complete ball throwing or moving-platform behavior."
+  "remaining_scope": "PHYS-03 remains in progress: continuous force and linear/angular velocity writes, controller stability, slopes, stairs, moving platforms, high-speed collisions, native platform acceptance, and device physics acceptance remain open. A center impulse alone does not complete ball throwing or moving-platform behavior.",
+  "review_round_2": {
+    "review_head_sha": "ab67f191fdf47f79717f9c322de0d8501aa39ff2",
+    "findings": [
+      {
+        "severity": "P2",
+        "finding": "An unconditional collider requirement for impulse targets rejected legacy Object.Body dynamic actors and actor function parameters that declared only requiresCollision:true, despite runtime support for both.",
+        "fix": "Limit static body/collider guarantees to opaque actor inputs and actor parameters. Preserve direct concrete dynamic checks for legacy Object.Body and allow requiresCollision:true through its body guarantee."
+      },
+      {
+        "severity": "P2",
+        "finding": "Opaque actor inputs declaring both collider and controller passed compiled validation even though the binding contract forced a controller and runtime impulse rejects controllers.",
+        "fix": "Require body or collider on opaque inputs and reject any explicit controller capability, including collider plus controller. Match the contract in JavaScript, Go, macOS, and Windows validators."
+      }
+    ],
+    "implementation_commit_sha": "259db895d555a636f7e6872b62c49552b6dbefa7",
+    "pr_conversation_comment_id": null
+  },
+  "review_round_2_resolution": {
+    "implementation_commit_sha": "259db895d555a636f7e6872b62c49552b6dbefa7",
+    "status": "implemented and Linux-verified; exact-head independent re-review pending",
+    "validation": "Node 81/81; targeted Go 4 test functions; go vet; Windows behavior-validation C++ translation unit compile/version check; JS syntax and diff checks passed.",
+    "local_results_are_github_checks": false
+  }
 }
