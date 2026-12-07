@@ -1,0 +1,105 @@
+{
+  "milestone": "PHYS-02 current-root Linux verification and closeout",
+  "verifiedAtUtc": "2026-12-07T12:28:11Z",
+  "currentMainCommit": "92c2161805a01efea7140868946a901f98b50bc0",
+  "platform": "Linux x86_64",
+  "canonicalRootFullRegression": {
+    "sourceCommit": "3af504de0335ed6bb54a1e37244d563d923abbfb",
+    "sourcePath": ".",
+    "productFileCount": 794,
+    "productTreeSha256": "35fd42014822354ccbd7139e9aa6d0503a1945ce966b5da585c08ad3e9874aed",
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": 29,
+    "commandsFailed": 0,
+    "nodeTests": "594 passed, 0 failed, 0 skipped",
+    "evidence": "../qa02-current-root-linux-20261207/summary.json"
+  },
+  "sourceManifestComparison": {
+    "manifest": "../qa02-current-root-linux-20261207/source-files.json",
+    "entries": 794,
+    "unchangedEntries": 793,
+    "differences": [
+      {
+        "path": "tests/ai_context_scope_native.py",
+        "status": "changed"
+      }
+    ],
+    "differenceScope": "The sole post-run source difference is the AI-01 native UI assertion wording in tests/ai_context_scope_native.py; it is unrelated to PHYS-02.",
+    "phys02Paths": [
+      {
+        "path": "web/engine.js",
+        "bytes": 35496,
+        "sha256": "f6fec08a9f52883e4bce4ff49a9e3b5c8e221366c5e1cb10d8416992072f7589",
+        "matchesCanonicalRunManifest": true
+      },
+      {
+        "path": "web/physics.js",
+        "bytes": 88586,
+        "sha256": "713512e0e776d6a33f7956445ebaf3acbb3cec8dd11f5aa94b46f267a3782345",
+        "matchesCanonicalRunManifest": true
+      },
+      {
+        "path": "tests/engine.test.cjs",
+        "bytes": 23522,
+        "sha256": "9a93e7ddf361dbbef91ceaaedbf8622981a86f38e7f4c9ea533c18346d46cb55",
+        "matchesCanonicalRunManifest": true
+      },
+      {
+        "path": "tests/physics.test.cjs",
+        "bytes": 24163,
+        "sha256": "63812ddb1a01a5ac2b3c3a207543a83001913d3d1b3b7bc4fa7763a2b6f2ebad",
+        "matchesCanonicalRunManifest": true
+      }
+    ]
+  },
+  "currentRootTargetedTests": [
+    {
+      "command": "node --test tests/engine.test.cjs",
+      "status": "passed",
+      "tests": 13,
+      "passed": 13,
+      "failed": 0,
+      "durationMs": 1351.634953,
+      "log": {
+        "path": "engine-test.log",
+        "sha256": "0169c83ccaa9e6c116a66dd5aba961221c3210d86132dad54e2598b94447e4c6"
+      }
+    },
+    {
+      "command": "node --test tests/physics.test.cjs",
+      "status": "passed",
+      "tests": 20,
+      "passed": 20,
+      "failed": 0,
+      "durationMs": 552.319781,
+      "log": {
+        "path": "physics-test.log",
+        "sha256": "4e886b5a9b0c845a614329e553d6cdd25a28157515b4aec1f844302e3cdc43c5"
+      }
+    }
+  ],
+  "scope": {
+    "verified": "Renderless entity collider/trigger preview displays box, sphere, Y-up capsule, static mesh and compound parts under parent affine/shear transforms; the editor geometry agrees with Cannon physics shapes in focused tests.",
+    "notIncluded": "Shape-drag authoring handles are editor authoring work tracked under EDIT-02.",
+    "platformLimits": [
+      "macOS and Windows native builds, GUI, GPU, filesystem and supported-device acceptance require those OS toolchains/devices."
+    ]
+  },
+  "priorImplementationPRs": [
+    {
+      "number": 19,
+      "mergeCommit": "cd6afd703e0e340bab9ac880427bf25da17a25df"
+    },
+    {
+      "number": 21,
+      "mergeCommit": "bde492610d0b9e17e78bfe7216ae5e3e8c780844"
+    },
+    {
+      "number": 23,
+      "head": "e8a8346184673b668a964d435c2a08585ef6eaaa",
+      "mergeCommit": "445fca24aad5ad74194194131d2b78d9f548ff9d"
+    }
+  ],
+  "actionsQuotaUsed": false,
+  "localResultsPublishedAsGitHubStatus": false
+}
