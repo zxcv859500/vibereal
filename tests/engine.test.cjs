@@ -432,6 +432,33 @@ test('coincident collider and trigger handles stay independently targetable',()=
   }finally{h.game.dispose();}
 });
 
+test('sphere size handle clamps one shared radius delta at both component bounds',()=>{
+  const edits=[],h=gameHarness(false,undefined,edit=>edits.push(edit)),scene=engine.starter('physics');
+  const object={id:'bounded-sphere',type:'entity',name:'경계 구',x:0,y:1,z:0,scale:1,
+    components:{trigger:{shape:'sphere',size:[20,1,1],offset:[0,0,0]}}};
+  scene.objects.push(object);
+  function drag(distance){
+    h.world().updateMatrixWorld(true);
+    const target=h.world().children.find(node=>node.name==='vibe-collider-edit-handles').userData.targets
+      .find(item=>item.userData.editHandle.kind==='size');
+    const edit=target.userData.editHandle,origin=h.screen(edit.center),end=h.screen(edit.center.map((value,index)=>value+edit.basis[index]));
+    const dx=end[0]-origin[0],dy=end[1]-origin[1],length=Math.hypot(dx,dy),start=h.screen(target.getWorldPosition(new three.Vector3()).toArray());
+    h.pointer('pointerdown',{clientX:start[0],clientY:start[1]});
+    h.pointer('pointermove',{clientX:start[0]+dx/length*distance,clientY:start[1]+dy/length*distance});
+    h.pointer('pointerup',{clientX:start[0]+dx/length*distance,clientY:start[1]+dy/length*distance});
+  }
+  try{
+    h.game.setScene(scene);h.game.select(object.id);h.tick();
+    drag(100);
+    assert.equal(edits.length,0,'growing a sphere already at its maximum is a no-op');
+    drag(-100);
+    assert.equal(edits.length,1);
+    assert.ok(edits[0].value.every(value=>value>=.05&&value<=20));
+    assert.ok(edits[0].value[0]<20);
+    assert.ok(Math.abs((20-edits[0].value[0])-(1-edits[0].value[1]))<1e-6,'the effective radius changes by one shared delta');
+  }finally{h.game.dispose();}
+});
+
 test('native preview rejects a complete draw list over its budget before returning partial geometry', () => {
   const h = gameHarness();
   try {

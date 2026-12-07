@@ -641,7 +641,8 @@
         const amount=((event.clientX-state.startX)*axis[0]+(event.clientY-state.startY)*axis[1])/lengthSq;
         const value=state.startValue.slice();
         if(state.shape==='sphere'){
-          state.value=value.map(size=>clamp(size+amount,.05,20));
+          const delta=clamp(amount,.05-Math.min(...value),20-Math.max(...value));
+          state.value=value.map(size=>size+delta);
         }else if(state.shape==='capsule'&&state.axis===0){
           const radius=clamp(value[0]+amount,.05,Math.min(20,value[1]));state.value=[radius,value[1],radius];
         }else if(state.shape==='capsule'&&state.axis===1){

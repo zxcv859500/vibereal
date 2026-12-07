@@ -8,9 +8,9 @@
   },
   "implementation": {
     "files": {
-      "web/engine.js": "b28e4f289cb4e2caf1604d70bc29fd00b2bca3126d870aac64a5d3964a5e2ac1",
+      "web/engine.js": "5f8f38b0232cafc4cdb1329157783c69242a93e89ae8dbd0d91454c95778a3df",
       "web/editor.js": "3307c0e1d5b652a1c80e7ce8c6b206c395785d4aed3871fd787753ee9e985036",
-      "tests/engine.test.cjs": "0fbe794151ca380cde226f65ae9783a67d2851b3081e9ac3404a209e7ad319b5"
+      "tests/engine.test.cjs": "45b6d6951829f932a4789d57094ed600901037f574217fc75b9fa54059d15c9a"
     },
     "behavior": [
       "Selected collider/trigger shapes expose center offset handles and size handles in the WebGL editor viewport.",
@@ -29,12 +29,12 @@
       "git diff --check"
     ],
     "results": {
-      "engine_and_physics_node_tests": "35/35 passed",
+      "engine_and_physics_node_tests": "36/36 passed",
       "syntax_checks": "3/3 passed",
       "diff_check": "passed"
     },
     "logs": {
-      "node-tests.log": "246055c2e91b24d000fcd083299b0b28f283b04e214b1e6487b840bb9634ce5c",
+      "node-tests.log": "601c5a1419f61378a25ad60882de206b7cd53c9f3c016ffb8de98eaedc17abc2",
       "syntax-engine.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "syntax-editor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "syntax-test.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -43,7 +43,8 @@
     "coverage": [
       "Pointer drag preview, one release commit, cancel without commit, and restored gizmos.",
       "Root box center and size edits, compound capsule child offset, capsule radius constraints, and uniform trigger sphere size.",
-      "Coincident collider/trigger center and size handles remain independently targetable; anisotropic sphere sizes use the largest dimension as radius."
+      "Coincident collider/trigger center and size handles remain independently targetable; anisotropic sphere sizes use the largest dimension as radius.",
+      "Sphere size edits apply one shared bounded delta so the effective max-dimension radius changes without committing visually ineffective edits at the 0.05 and 20 limits."
     ]
   },
   "limits": [
