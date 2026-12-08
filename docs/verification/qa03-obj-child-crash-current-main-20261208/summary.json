@@ -1,0 +1,93 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 desktop OBJ import child exit and cancellation recovery current-main verification",
+  "current_main_commit": "50c4056ff79ff5669e8a3dadad38ca5f96784d5a",
+  "previous_evidence": {
+    "pr": 95,
+    "merge_commit_sha": "d260532c7032fba9f13aeb426fc28354fc59d441",
+    "verification_commit": "06ca7a729ff2ba85f6a56a06d61eade069d329e4"
+  },
+  "latest_full_run_source": {
+    "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+    "manifest": "docs/verification/docker-linux-ci-qa02-host-tools-review-fixes-20261208/source-files.json",
+    "manifest_sha256": "0a865a204be2648419f02a64d8c7c6a57fbeeb9cc9113bb0c40f5ca8c2ca6327",
+    "matched_product_files": 797,
+    "total_product_files": 797
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "shared_go_cache": "/home/agent/.cache/go-build",
+    "tmpdir": "/dev/shm",
+    "note": "Used the existing shared Go build cache; temporary build files were directed to tmpfs.",
+    "opt_in_variable": "VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION=1"
+  },
+  "scenario": {
+    "entrypoint": "desktop.importOBJ -> studio.job -> isolated engine-job child process",
+    "interruptions": [
+      "Child consumes the complete request and exits with code 23 before returning a result.",
+      "Child consumes the complete request, waits, then the desktop request context is cancelled after child start."
+    ],
+    "invariant": "Both interrupted imports return an error and zero scene bytes; a later valid import starts a fresh child and returns one valid asset."
+  },
+  "verification": {
+    "normal": {
+      "command": "VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION=1 go test -json ./internal/studio -run ^TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation$ -count=1",
+      "returncode": 0,
+      "elapsed_seconds": 20.211,
+      "log": "docs/verification/qa03-obj-child-crash-current-main-20261208/normal.log",
+      "test_events": [
+        {
+          "action": "pass",
+          "test": "TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation",
+          "elapsed": 0.16
+        }
+      ],
+      "package_action": [
+        "pass"
+      ]
+    },
+    "race": {
+      "command": "VIBEREAL_QA03_DESKTOP_OBJ_INTERRUPTION=1 go test -race -json ./internal/studio -run ^TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation$ -count=1",
+      "returncode": 0,
+      "elapsed_seconds": 32.452,
+      "log": "docs/verification/qa03-obj-child-crash-current-main-20261208/race.log",
+      "test_events": [
+        {
+          "action": "pass",
+          "test": "TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation",
+          "elapsed": 2.48
+        }
+      ],
+      "package_action": [
+        "pass"
+      ]
+    },
+    "default-skip": {
+      "command": "go test ./internal/studio -run ^TestQA03DesktopOBJImportRecoversAfterChildExitOrCancellation$ -count=1 -v",
+      "returncode": 0,
+      "elapsed_seconds": 0.611,
+      "log": "docs/verification/qa03-obj-child-crash-current-main-20261208/default-skip.log",
+      "skipped_by_default": true
+    }
+  },
+  "source_files": {
+    "internal/studio/authoring_lifecycle_test.go": "7839169e4c1dd4d60badeac4b9094d63d3c68f1133eea02320448e1bc1bf2b2e",
+    "internal/studio/qa03_corrupt_obj_desktop_test.go": "f150f300f018d5c48af15239486ffbccd925aeb8c5354e1d51eaab623f49db65"
+  },
+  "scope_limits": [
+    "The child is a Linux test-binary fixture that exits or waits after consuming the full request; this does not inject a fault inside the OBJ parser.",
+    "This checks the isolated desktop-to-child import path, not native GUI interaction or a packaged application.",
+    "Saved-project recovery, long-duration soak, GPU/device-loss, macOS/Windows filesystems, and supported-device acceptance remain outside this unit.",
+    "Local Linux results are not GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "log_sha256": {
+    "normal.log": "1c64ebfd69831583d1ba947c8cb2d69441d0fc6b37fc1e5ec5220b6fd763276b",
+    "race.log": "ae52ae8890f4be28e0e32dac2d1673399d5cc0b984cba0f9775a026cb8f84cb7",
+    "default-skip.log": "2a7a7b224ec6b4fb012f7a744148e19bdede521086d0e21e6f52e63aa46bd269"
+  }
+}
