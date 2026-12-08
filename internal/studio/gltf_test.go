@@ -233,6 +233,18 @@ func TestGLBRejectsInvalidLengthAndFormat19ProtectsMeshAttributes(t *testing.T) 
 	}
 }
 
+func TestMeshRejectsNullOptionalAttributes(t *testing.T) {
+	for _, field := range []string{"normals", "texcoords"} {
+		t.Run(field, func(t *testing.T) {
+			raw := []byte(`{"name":"mesh","vertices":[0,0,0,1,0,0,0,1,0],"indices":[0,1,2],"` + field + `":null}`)
+			var mesh Mesh
+			if err := json.Unmarshal(raw, &mesh); err == nil {
+				t.Fatalf("explicit null %s was accepted as an omitted attribute array", field)
+			}
+		})
+	}
+}
+
 func TestDesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource(t *testing.T) {
 	path := writeGLTFFixture(t, ".gltf", "external", 4)
 	project := sharedFunctionProject(t)

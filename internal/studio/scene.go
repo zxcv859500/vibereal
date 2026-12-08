@@ -331,6 +331,15 @@ func objectFields(data []byte) (map[string]json.RawMessage, error) {
 }
 
 func (m *Mesh) UnmarshalJSON(data []byte) error {
+	fields, err := objectFields(data)
+	if err != nil {
+		return err
+	}
+	for _, name := range []string{"normals", "texcoords"} {
+		if value, exists := fields[name]; exists && bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return fmt.Errorf("모델 %s에는 null 대신 배열이 필요합니다.", name)
+		}
+	}
 	var checked struct {
 		Name      string     `json:"name"`
 		Vertices  []*float64 `json:"vertices"`
