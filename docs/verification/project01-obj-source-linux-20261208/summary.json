@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-08",
+  "task": "PROJECT-01 shared OBJ source preservation",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/project01-obj-source-preservation-20261208",
+  "base_commit": "4f5e1241659ce99d37adb848574f23d3bbdcf7f9",
+  "status": "implementation_and_targeted_linux_verification_complete",
+  "scope": {
+    "project_format": "Format 18 stores optional UTF-8 OBJ source text keyed by shared asset ID; format 17 custom component projects remain supported. Source is limited to 2 MiB per asset and 32 MiB total.",
+    "desktop_edits": "Shared asset import and reimport commit mesh and original source together. Rename retains source; delete prunes it; undo/redo restores both. Direct per-object OBJ replacement remains outside the shared asset source library.",
+    "portable_bundle": "Optional sources/<asset-id>.obj records carry size and SHA-256 in the bundle manifest. Older bundles without source records remain readable.",
+    "runtime_and_savegames": "OBJ source text is excluded from runtime and native deployment payloads. Source-only changes do not alter the savegame content fingerprint."
+  },
+  "environment": {
+    "os": "Linux",
+    "arch": "amd64",
+    "go": "go1.26.11",
+    "node": "v24.22.3",
+    "go_build_cache": "/dev/shm/vibereal-go-cache",
+    "temporary_files": "/dev/shm/vibereal-tmp",
+    "available_space_after_checks": {
+      "workspace_overlay": "385 MiB",
+      "shared_memory": "571 MiB"
+    }
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run 'TestProject(OBJSource|CoreVersionBoundary|Bundle|AssetOBJSource)|TestSavegameContentProjection' -count=1 -v",
+      "result": "PASS",
+      "log": "go-targeted.log",
+      "coverage": "Atomic import/reimport persistence, undo/redo/delete restoration, format 17/18 and reserved/future format boundaries, source validation, bundle round-trip and legacy source-free compatibility, hash corruption rejection, runtime exclusion and savegame fingerprint stability."
+    },
+    {
+      "command": "VIBEREAL_QA03_DESKTOP_OBJ=1 GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run '^TestQA03DesktopOBJImportRejectsCorruptFiles$' -count=1 -v",
+      "result": "PASS",
+      "log": "go-desktop-import.log",
+      "coverage": "Actual desktop child-process import/reimport source capture and corrupt OBJ rejection cases."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test -race ./internal/studio -run 'TestProject(OBJSource|CoreVersionBoundary|Bundle|AssetOBJSource)|TestSavegameContentProjection' -count=1 -v",
+      "result": "PASS",
+      "log": "go-race-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run 'Test(UserComponent|SavegameContentFingerprintIncludesUserComponent|ProjectEnvelopeVersionsAreReserved|ActorProfiles|ConvertActor|GameplayRole|GameplayRoles|GameplayExit|ComponentType|PrefabCore)' -count=1 -v",
+      "result": "PASS",
+      "log": "go-format17-regressions.log",
+      "coverage": "Existing user component, gameplay role, actor profile, prefab, and envelope behavior after separating format 17 semantics from current format 18."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test -race ./internal/studio -run 'Test(UserComponent|SavegameContentFingerprintIncludesUserComponent|ProjectEnvelopeVersionsAreReserved|ActorProfiles|ConvertActor|GameplayRole|GameplayRoles|GameplayExit|ComponentType|PrefabCore)' -count=1",
+      "result": "PASS",
+      "log": "go-format17-regressions-race.log"
+    },
+    {
+      "command": "node --test tests/gameplay-roles.test.cjs",
+      "result": "PASS (7/7)",
+      "log": "node-gameplay-roles.log",
+      "coverage": "Browser authoring catalog accepts format 18 while retaining reserved and future-format rejection."
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/scene/components.js && git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "platform_limits": [
+    "macOS and Windows native file-picker and project-location GUI acceptance were not run; this environment is Linux.",
+    "xcodebuild, xcrun, x86_64-w64-mingw32-g++, and aarch64-w64-mingw32-g++ are unavailable.",
+    "GitHub Actions and hosted status checks were not used or claimed.",
+    "The full 29-command Docker regression suite was not rerun for this feature; verification was targeted to OBJ source, bundle, format boundaries, existing component compatibility, race, Node, and vet paths."
+  ],
+  "source_sha256": {
+    "internal/studio/actor_profiles_test.go": "7d23c50b3f338f9d6b8505de5e663cbedfd19aaf13368be4786b681f5e17a065",
+    "internal/studio/ai.go": "c3ad824f732e7ac573482951fabfbdb85d24962697182650a60ab6a07791b0bf",
+    "internal/studio/assets.go": "f7fa7983141dceff4533ac8c3214d0fce8be923d3821b82a1a37070378345336",
+    "internal/studio/behavior.go": "c44a0ef8067fc063675f7f88c932680d3616aada9f89e301bd717f7d7e6283b7",
+    "internal/studio/behavior_ai.go": "e03c0eac40179ae744125592937e1b35fe30cdbffe02a07ac3be9370807bbb3f",
+    "internal/studio/component_types_integration_test.go": "8ff49da0d01b5a83d099a598aaa83e06ed587aac61366acd4e28366ec67c135f",
+    "internal/studio/desktop.go": "233f8730fb705581afdbc8d6b3731f5fdb146e823b5a1be177d1333b0e533fbc",
+    "internal/studio/desktop_component_types.go": "75bde54906a19173f9a66a6ad51192203a3fd260b22b6c2d1536d5d4969d344f",
+    "internal/studio/desktop_component_types_test.go": "543aece3b36aa42c312812f1e37a05879b7b15683e221985f5ab0e99d554233f",
+    "internal/studio/desktop_edits.go": "3390c32b5f5cebf6830680f8a0b0a3e47fd7c5d4775aeb228aa14529281273c7",
+    "internal/studio/desktop_project.go": "53c04b97b9cc2f3a111ea6752c4a278d2a223ed3aaf0f148de3cdda8e4745385",
+    "internal/studio/export.go": "fa854b7a9bf08db560895e679fd9a342b361b3ba8926557c9fdd20b53329df2b",
+    "internal/studio/game_release_project.go": "2dd5db0f5ed2471edc227f9fde27988d4127522b970e71534a1c9776a535cfaf",
+    "internal/studio/game_runtime_project.go": "29b20ca320b03933337dff932e9be6997aebfe73b48dc7db862a8b1511e05877",
+    "internal/studio/game_ui.go": "1d147336e3ef2df20e6e534e564a8d1da999724e84bf8a459d8d310362209bc4",
+    "internal/studio/levels.go": "db6663f16e08baabbc52dda2b85f8271e530cc7087f7f3ace326989edf1ca372",
+    "internal/studio/lifecycle_ai.go": "c89403a2b96bca43815e16d8ea1e0c1a4bca6fa58f62ffb02cb776bd07d45c98",
+    "internal/studio/prefab_resolve.go": "f4af714f731f8750af9d2ab9c1678ddd375027f851b11f9953e8e672b7644b7d",
+    "internal/studio/project_asset_source_test.go": "623b97ca34c62c66940916f5c8a7b968d80217f2f0669b39e2f8aeefc2e24fe2",
+    "internal/studio/project_bundle.go": "427a7f1504b4df3ecf4e6f915b51de84025ee13cee06fb07dc46ced0ee1c0610",
+    "internal/studio/project_bundle_test.go": "69d6366c460e9ea6f5a326560ba91783d7ff1462159e5c693a79afce9aa6067b",
+    "internal/studio/project_format_boundary_test.go": "700b67e6ac28cc36f7d9b0b983b73bd6ece623d1ea9a8dca05fd4f75756877e4",
+    "internal/studio/project_functions.go": "ea8f66ca6fa39ff777b81ab4535b28f6b03815c05c4b20fde1eb4a2cb1ef52c9",
+    "internal/studio/public_lifecycle.go": "ac5ecf9a1799439257480f9c9977bcf877c1c6a63ff52f95c0dd2548baf95215",
+    "internal/studio/qa03_corrupt_obj_desktop_test.go": "b8585fd2304c374c31608204b4b6e9800174b9881f9a672f92d053f6ab0dde3a",
+    "internal/studio/runtime_compile.go": "6accf00f0554de0a023e83026c7d6c77b6252603c3f8c72e0012813207c5c473",
+    "internal/studio/savegame_content.go": "d7a1deec2a38c552ad1b8a651a4cbc08b1f3b39d916f2d161edcab3caecc3daf",
+    "internal/studio/transforms.go": "971d3bab27033b8b8843d8d75fee8db79f18c58c64864e608220112b0096e07f",
+    "tests/gameplay-roles.test.cjs": "c1f23853d48c2aaa42539e9f69864d3f4850be3d429587f06f8427a6a04c1ea5",
+    "web/scene/components.js": "400d28c45c9c3d6d27bea7b9808dca3099a606ddb94d1bf9114bf72d74bfdcd1"
+  }
+}

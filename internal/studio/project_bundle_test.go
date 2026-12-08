@@ -26,6 +26,7 @@ func projectBundleFixture(t *testing.T) json.RawMessage {
 		StartLevelID:     "level-start",
 		ActiveLevelID:    "level-ice",
 		Assets:           []Asset{{ID: "asset-mesh", Name: "돌기둥", Model: triangleAsset()}},
+		AssetSources:     map[string]string{"asset-mesh": "# 원본 메시\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"},
 		Levels:           []Level{{ID: "level-start", Scene: first}, {ID: "level-ice", Scene: second}},
 		Identity:         saveIdentityFixture(t),
 		Release:          releaseSettingsFixture(),
@@ -59,7 +60,7 @@ func TestProjectBundleSeparatesAndRestoresPortableProjectData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantFiles := map[string]bool{"manifest.json": false, "assets/asset-mesh.json": false, "levels/level-start.json": false, "levels/level-ice.json": false}
+	wantFiles := map[string]bool{"manifest.json": false, "assets/asset-mesh.json": false, "sources/asset-mesh.obj": false, "levels/level-start.json": false, "levels/level-ice.json": false}
 	for _, file := range reader.File {
 		if _, ok := wantFiles[file.Name]; !ok {
 			t.Fatalf("unexpected archive member %q", file.Name)
@@ -82,6 +83,31 @@ func TestProjectBundleSeparatesAndRestoresPortableProjectData(t *testing.T) {
 	got, err := parseProject(reopened)
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("portable data changed after archive round trip: %v", err)
+	}
+}
+
+func TestProjectBundleOpensWithoutOriginalSourceRecords(t *testing.T) {
+	project, err := parseProject(projectBundleFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	project.Version = gameComponentTypesVersion
+	project.AssetSources = nil
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := encodeProjectBundle(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := decodeProjectBundle(archive)
+	if err != nil {
+		t.Fatal("bundle without optional OBJ sources was rejected:", err)
+	}
+	loaded, err := parseProject(reopened)
+	if err != nil || loaded.Version != gameComponentTypesVersion || len(loaded.AssetSources) != 0 {
+		t.Fatalf("source-free bundle changed: version=%d sources=%d err=%v", loaded.Version, len(loaded.AssetSources), err)
 	}
 }
 
@@ -151,6 +177,11 @@ func TestProjectBundleRejectsCorruptAndUnlistedFiles(t *testing.T) {
 	corrupt["levels/level-ice.json"][0] = ' '
 	if _, err := decodeProjectBundle(writeZip(t, corrupt)); err == nil || !strings.Contains(err.Error(), "손상") {
 		t.Fatal("edited level file did not fail its hash check", err)
+	}
+	corruptSource := readZip(t)
+	corruptSource["sources/asset-mesh.obj"][0] ^= 1
+	if _, err := decodeProjectBundle(writeZip(t, corruptSource)); err == nil || !strings.Contains(err.Error(), "손상") {
+		t.Fatal("edited OBJ source did not fail its hash check", err)
 	}
 	unlisted := readZip(t)
 	unlisted["../outside.json"] = []byte(`{}`)

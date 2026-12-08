@@ -224,7 +224,7 @@ func lifecycleAIContext(authoring *AuthoringContext, project *GameProject) field
 	result := fields{"prefabs": []fields{}}
 	if authoring != nil {
 		result["projectVersion"] = authoring.ProjectVersion
-		if authoring.ProjectVersion >= gameProjectFormatVersion {
+		if authoring.ProjectVersion >= gameComponentTypesVersion {
 			result["componentTypes"] = authoring.ComponentTypes
 		}
 		signatures := []fields{}

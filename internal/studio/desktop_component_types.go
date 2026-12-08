@@ -55,7 +55,7 @@ func (d *desktop) setComponentTypes(op desktopInput) error {
 		return err
 	}
 	next := d.project.editable()
-	next.Version = max(next.Version, gameProjectFormatVersion)
+	next.Version = max(next.Version, gameComponentTypesVersion)
 	next.ComponentTypes = cloneComponentTypes(definitions)
 	next.promoteVersion()
 	if err := next.validate(); err != nil {

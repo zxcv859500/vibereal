@@ -1,0 +1,218 @@
+=== RUN   TestActorProfilesDescribeBoundedDefaults
+--- PASS: TestActorProfilesDescribeBoundedDefaults (0.00s)
+=== RUN   TestConvertActorDesktopTransactionPromotesFormatAndSupportsUndo
+--- PASS: TestConvertActorDesktopTransactionPromotesFormatAndSupportsUndo (0.02s)
+=== RUN   TestConvertActorRejectsPrefabMemberWithoutChangingProject
+--- PASS: TestConvertActorRejectsPrefabMemberWithoutChangingProject (0.01s)
+=== RUN   TestUserComponentTypesPersistInProjectAndPrefabInstances
+--- PASS: TestUserComponentTypesPersistInProjectAndPrefabInstances (0.00s)
+=== RUN   TestUserComponentTypesPersistThroughProjectEnvelopes
+--- PASS: TestUserComponentTypesPersistThroughProjectEnvelopes (0.01s)
+=== RUN   TestSavegameContentFingerprintIncludesUserComponentContracts
+=== RUN   TestSavegameContentFingerprintIncludesUserComponentContracts/definition_initial
+=== RUN   TestSavegameContentFingerprintIncludesUserComponentContracts/entity_value
+=== RUN   TestSavegameContentFingerprintIncludesUserComponentContracts/prefab_value
+--- PASS: TestSavegameContentFingerprintIncludesUserComponentContracts (0.01s)
+    --- PASS: TestSavegameContentFingerprintIncludesUserComponentContracts/definition_initial (0.00s)
+    --- PASS: TestSavegameContentFingerprintIncludesUserComponentContracts/entity_value (0.00s)
+    --- PASS: TestSavegameContentFingerprintIncludesUserComponentContracts/prefab_value (0.00s)
+=== RUN   TestUserComponentTypesEnforceFormatRegistryAndValues
+=== RUN   TestUserComponentTypesEnforceFormatRegistryAndValues/unknown_type
+=== RUN   TestUserComponentTypesEnforceFormatRegistryAndValues/mismatched_record
+=== RUN   TestUserComponentTypesEnforceFormatRegistryAndValues/old_project_with_registry
+=== RUN   TestUserComponentTypesEnforceFormatRegistryAndValues/old_project_with_instance
+--- PASS: TestUserComponentTypesEnforceFormatRegistryAndValues (0.00s)
+    --- PASS: TestUserComponentTypesEnforceFormatRegistryAndValues/unknown_type (0.00s)
+    --- PASS: TestUserComponentTypesEnforceFormatRegistryAndValues/mismatched_record (0.00s)
+    --- PASS: TestUserComponentTypesEnforceFormatRegistryAndValues/old_project_with_registry (0.00s)
+    --- PASS: TestUserComponentTypesEnforceFormatRegistryAndValues/old_project_with_instance (0.00s)
+=== RUN   TestProjectEnvelopeVersionsAreReservedFromCoreProjects
+=== RUN   TestProjectEnvelopeVersionsAreReservedFromCoreProjects/version_14
+=== RUN   TestProjectEnvelopeVersionsAreReservedFromCoreProjects/version_15
+=== RUN   TestProjectEnvelopeVersionsAreReservedFromCoreProjects/version_16
+--- PASS: TestProjectEnvelopeVersionsAreReservedFromCoreProjects (0.00s)
+    --- PASS: TestProjectEnvelopeVersionsAreReservedFromCoreProjects/version_14 (0.00s)
+    --- PASS: TestProjectEnvelopeVersionsAreReservedFromCoreProjects/version_15 (0.00s)
+    --- PASS: TestProjectEnvelopeVersionsAreReservedFromCoreProjects/version_16 (0.00s)
+=== RUN   TestUserComponentDataDeepClonesWithEditableProjects
+--- PASS: TestUserComponentDataDeepClonesWithEditableProjects (0.00s)
+=== RUN   TestUserComponentTypesMatchJavaScriptRuntimeValidator
+--- PASS: TestUserComponentTypesMatchJavaScriptRuntimeValidator (0.01s)
+=== RUN   TestUserComponentTypesHaveConstrainedAIEditPath
+--- PASS: TestUserComponentTypesHaveConstrainedAIEditPath (0.02s)
+=== RUN   TestComponentTypeDefinitionsValidateBoundedDataRecords
+=== RUN   TestComponentTypeDefinitionsValidateBoundedDataRecords/reserved_ID
+=== RUN   TestComponentTypeDefinitionsValidateBoundedDataRecords/gameplay_component_ID
+=== RUN   TestComponentTypeDefinitionsValidateBoundedDataRecords/bad_default
+=== RUN   TestComponentTypeDefinitionsValidateBoundedDataRecords/missing_record_field
+=== RUN   TestComponentTypeDefinitionsValidateBoundedDataRecords/actor_leaf
+=== RUN   TestComponentTypeDefinitionsValidateBoundedDataRecords/non-record_root
+--- PASS: TestComponentTypeDefinitionsValidateBoundedDataRecords (0.00s)
+    --- PASS: TestComponentTypeDefinitionsValidateBoundedDataRecords/reserved_ID (0.00s)
+    --- PASS: TestComponentTypeDefinitionsValidateBoundedDataRecords/gameplay_component_ID (0.00s)
+    --- PASS: TestComponentTypeDefinitionsValidateBoundedDataRecords/bad_default (0.00s)
+    --- PASS: TestComponentTypeDefinitionsValidateBoundedDataRecords/missing_record_field (0.00s)
+    --- PASS: TestComponentTypeDefinitionsValidateBoundedDataRecords/actor_leaf (0.00s)
+    --- PASS: TestComponentTypeDefinitionsValidateBoundedDataRecords/non-record_root (0.00s)
+=== RUN   TestComponentTypeDefinitionsRejectDuplicateIDsAndExcessCount
+--- PASS: TestComponentTypeDefinitionsRejectDuplicateIDsAndExcessCount (0.00s)
+=== RUN   TestComponentTypeDefinitionJSONIsStrict
+--- PASS: TestComponentTypeDefinitionJSONIsStrict (0.00s)
+=== RUN   TestComponentTypeDesktopCommandIsStrict
+=== RUN   TestComponentTypeDesktopCommandIsStrict/unknown_field
+=== RUN   TestComponentTypeDesktopCommandIsStrict/duplicate_revision
+=== RUN   TestComponentTypeDesktopCommandIsStrict/missing_registry
+--- PASS: TestComponentTypeDesktopCommandIsStrict (0.00s)
+    --- PASS: TestComponentTypeDesktopCommandIsStrict/unknown_field (0.00s)
+    --- PASS: TestComponentTypeDesktopCommandIsStrict/duplicate_revision (0.00s)
+    --- PASS: TestComponentTypeDesktopCommandIsStrict/missing_registry (0.00s)
+=== RUN   TestComponentTypeDesktopCommitInstanceAndAtomicRejection
+=== RUN   TestComponentTypeDesktopCommitInstanceAndAtomicRejection/duplicate_value_key
+=== RUN   TestComponentTypeDesktopCommitInstanceAndAtomicRejection/wrong_descriptor_value
+=== RUN   TestComponentTypeDesktopCommitInstanceAndAtomicRejection/unknown_component
+=== RUN   TestComponentTypeDesktopCommitInstanceAndAtomicRejection/stale_revision
+--- PASS: TestComponentTypeDesktopCommitInstanceAndAtomicRejection (0.02s)
+    --- PASS: TestComponentTypeDesktopCommitInstanceAndAtomicRejection/duplicate_value_key (0.00s)
+    --- PASS: TestComponentTypeDesktopCommitInstanceAndAtomicRejection/wrong_descriptor_value (0.00s)
+    --- PASS: TestComponentTypeDesktopCommitInstanceAndAtomicRejection/unknown_component (0.00s)
+    --- PASS: TestComponentTypeDesktopCommitInstanceAndAtomicRejection/stale_revision (0.00s)
+=== RUN   TestGameplayRoleComponentsRequireFormat17AndReuseLegacyRoles
+--- PASS: TestGameplayRoleComponentsRequireFormat17AndReuseLegacyRoles (0.00s)
+=== RUN   TestGameplayRolesPromoteProjectAndRejectLegacyProjectEncoding
+--- PASS: TestGameplayRolesPromoteProjectAndRejectLegacyProjectEncoding (0.00s)
+=== RUN   TestGameplayExitPortalWorksInProjectsAndPrefabDefinitions
+--- PASS: TestGameplayExitPortalWorksInProjectsAndPrefabDefinitions (0.00s)
+=== RUN   TestPrefabCoreStrictSourceDecoding
+=== RUN   TestPrefabCoreStrictSourceDecoding/null_input_array
+=== RUN   TestPrefabCoreStrictSourceDecoding/unknown
+=== RUN   TestPrefabCoreStrictSourceDecoding/case_alias
+=== RUN   TestPrefabCoreStrictSourceDecoding/duplicate_field
+=== RUN   TestPrefabCoreStrictSourceDecoding/missing_inputs
+=== RUN   TestPrefabCoreStrictSourceDecoding/null_logic
+=== RUN   TestPrefabCoreStrictSourceDecoding/duplicate_object_map_key
+=== RUN   TestPrefabCoreStrictSourceDecoding/duplicate_binding_map_key
+=== RUN   TestPrefabCoreStrictSourceDecoding/null_IDs
+=== RUN   TestPrefabCoreStrictSourceDecoding/null_map_value
+=== RUN   TestPrefabCoreStrictSourceDecoding/null_overrides
+=== RUN   TestPrefabCoreStrictSourceDecoding/null_rule_order
+=== RUN   TestPrefabCoreStrictSourceDecoding/placement_omitted_zero
+--- PASS: TestPrefabCoreStrictSourceDecoding (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/null_input_array (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/unknown (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/case_alias (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/duplicate_field (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/missing_inputs (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/null_logic (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/duplicate_object_map_key (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/duplicate_binding_map_key (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/null_IDs (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/null_map_value (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/null_overrides (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/null_rule_order (0.00s)
+    --- PASS: TestPrefabCoreStrictSourceDecoding/placement_omitted_zero (0.00s)
+=== RUN   TestPrefabCoreRuleOrderInheritsSourceAndPreservesInterleaving
+--- PASS: TestPrefabCoreRuleOrderInheritsSourceAndPreservesInterleaving (0.02s)
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/foreign_instance
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/owned_rule_as_ordinary
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/missing_level
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/null_slots
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/duplicate_local_order
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/missing_local_order
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/unknown_local_order
+=== RUN   TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/missing_instance
+--- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots (0.01s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/foreign_instance (0.00s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/owned_rule_as_ordinary (0.00s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/missing_level (0.00s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/null_slots (0.00s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/duplicate_local_order (0.00s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/missing_local_order (0.00s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/unknown_local_order (0.00s)
+    --- PASS: TestPrefabCoreRuleOrderRejectsMissingDuplicateAndForeignSlots/missing_instance (0.00s)
+=== RUN   TestPrefabCoreReferenceWalkerRewritesOnlyTypedReferences
+--- PASS: TestPrefabCoreReferenceWalkerRewritesOnlyTypedReferences (0.00s)
+=== RUN   TestPrefabCoreResolveSharedDefinitionsAndReferences
+--- PASS: TestPrefabCoreResolveSharedDefinitionsAndReferences (0.01s)
+=== RUN   TestPrefabCoreLeafOverridesInheritAndRemainLocal
+--- PASS: TestPrefabCoreLeafOverridesInheritAndRemainLocal (0.01s)
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/variable_scope_edit
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/missing_object_map
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/duplicate_effective_IDs
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/missing_binding
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_variable_type
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/array_index
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/root_remove
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/overlapping_paths_reverse
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/invalid_source_union
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/untyped_signal_collision
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/extra_binding
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/legacy_semantics
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/root_placement_edit
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/dangling_child_remove
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/stale_override_source
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/ordinary_reference_not_binding
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_signal_type
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/missing_destination
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/nested_null
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/id_edit
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/extra_map
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_variable_owner
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_actor_capability
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/destination_nongate
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/unknown_field
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/null_value
+=== RUN   TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/duplicate_field
+--- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy (0.07s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/variable_scope_edit (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/missing_object_map (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/duplicate_effective_IDs (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/missing_binding (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_variable_type (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/array_index (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/root_remove (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/overlapping_paths_reverse (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/invalid_source_union (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/untyped_signal_collision (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/extra_binding (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/legacy_semantics (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/root_placement_edit (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/dangling_child_remove (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/stale_override_source (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/ordinary_reference_not_binding (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_signal_type (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/missing_destination (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/nested_null (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/id_edit (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/extra_map (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_variable_owner (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/wrong_actor_capability (0.01s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/destination_nongate (0.01s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/unknown_field (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/null_value (0.00s)
+    --- PASS: TestPrefabCoreRejectsInvalidIDsBindingsOverridesAndLegacy/duplicate_field (0.00s)
+=== RUN   TestPrefabCorePreservesOldFormatsAndCloneIsolation
+--- PASS: TestPrefabCorePreservesOldFormatsAndCloneIsolation (0.01s)
+=== RUN   TestPrefabCoreDefinitionReorderKeepsEffectiveIDs
+--- PASS: TestPrefabCoreDefinitionReorderKeepsEffectiveIDs (0.01s)
+=== RUN   TestPrefabCoreRoundTripPortable
+--- PASS: TestPrefabCoreRoundTripPortable (0.02s)
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences/input_count
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences/override_count
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences/expanded_object_count
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences/source_embeds_level_assets
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences/definition_count
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences/instance_count
+=== RUN   TestPrefabCoreLimitsAndExternalPrivateReferences/definition_object_count
+--- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences (0.02s)
+    --- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences/input_count (0.00s)
+    --- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences/override_count (0.00s)
+    --- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences/expanded_object_count (0.00s)
+    --- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences/source_embeds_level_assets (0.00s)
+    --- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences/definition_count (0.00s)
+    --- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences/instance_count (0.00s)
+    --- PASS: TestPrefabCoreLimitsAndExternalPrivateReferences/definition_object_count (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.286s

@@ -13,29 +13,31 @@ import (
 )
 
 const (
-	gameUIProjectVersion     = 13
-	gameProjectFormatVersion = 17
-	gameUIVersion            = 1
-	gameUIActionsVersion     = 2
-	gameUIMaxClickActions    = 16
-	gameUIMaxScreens         = 16
-	gameUIMaxNodes           = 512
-	gameUIMaxScreenNodes     = 256
-	gameUIMaxDepth           = 16
-	gameUIMaxBindings        = 256
-	gameUIMaxImages          = 64
-	gameUIMaxImageBytes      = 4 << 20
-	gameUIMaxRGBABytes       = 32 << 20
+	gameUIProjectVersion          = 13
+	gameComponentTypesVersion     = 17
+	gameProjectAssetSourceVersion = 18
+	gameProjectFormatVersion      = gameProjectAssetSourceVersion
+	gameUIVersion                 = 1
+	gameUIActionsVersion          = 2
+	gameUIMaxClickActions         = 16
+	gameUIMaxScreens              = 16
+	gameUIMaxNodes                = 512
+	gameUIMaxScreenNodes          = 256
+	gameUIMaxDepth                = 16
+	gameUIMaxBindings             = 256
+	gameUIMaxImages               = 64
+	gameUIMaxImageBytes           = 4 << 20
+	gameUIMaxRGBABytes            = 32 << 20
 )
 
-// Project file envelopes use versions 14–16. Those numbers are never valid
-// authoring/runtime project versions; custom component types resume at 17.
+// Project file envelopes use versions 14–16. Format 17 adds component types;
+// format 18 adds optional authoring-only OBJ source retention.
 func validGameProjectCoreVersion(version int) bool {
-	return version >= 1 && version <= gameUIProjectVersion || version == gameProjectFormatVersion
+	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }
 
 func validStoredGameProjectCoreVersion(version int) bool {
-	return version >= 3 && version <= gameUIProjectVersion || version == gameProjectFormatVersion
+	return version >= 3 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }
 
 // GameUI is authored project data. Runtime focus, activation and input state

@@ -1,0 +1,40 @@
+=== RUN   TestProjectAssetOBJSourceCommitUndoDeleteAndRedo
+--- PASS: TestProjectAssetOBJSourceCommitUndoDeleteAndRedo (0.40s)
+=== RUN   TestProjectAssetOBJSourceIsExcludedFromRuntimeAndSaveFingerprint
+--- PASS: TestProjectAssetOBJSourceIsExcludedFromRuntimeAndSaveFingerprint (0.00s)
+=== RUN   TestProjectBundleSeparatesAndRestoresPortableProjectData
+--- PASS: TestProjectBundleSeparatesAndRestoresPortableProjectData (0.00s)
+=== RUN   TestProjectBundleOpensWithoutOriginalSourceRecords
+--- PASS: TestProjectBundleOpensWithoutOriginalSourceRecords (0.00s)
+=== RUN   TestProjectBundleKeepsLegacyJSONReadable
+--- PASS: TestProjectBundleKeepsLegacyJSONReadable (0.00s)
+=== RUN   TestProjectBundleKeepsLegacyJSONSizeLimit
+--- PASS: TestProjectBundleKeepsLegacyJSONSizeLimit (0.00s)
+=== RUN   TestProjectBundleRejectsCorruptAndUnlistedFiles
+--- PASS: TestProjectBundleRejectsCorruptAndUnlistedFiles (0.00s)
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_0
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_14
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_15
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_16
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_19
+=== RUN   TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_100
+--- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats (0.01s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_0 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_14 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_15 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_16 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_19 (0.00s)
+    --- PASS: TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats/version_100 (0.00s)
+=== RUN   TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip
+=== RUN   TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip/unknown_asset
+=== RUN   TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip/nul
+=== RUN   TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip/invalid_utf8
+--- PASS: TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip (0.00s)
+    --- PASS: TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip/unknown_asset (0.00s)
+    --- PASS: TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip/nul (0.00s)
+    --- PASS: TestProjectOBJSourceRequiresFormat18AndSurvivesCoreRoundTrip/invalid_utf8 (0.00s)
+=== RUN   TestSavegameContentProjectionAcceptsVersionedModeSceneFormat13
+--- PASS: TestSavegameContentProjectionAcceptsVersionedModeSceneFormat13 (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.429s

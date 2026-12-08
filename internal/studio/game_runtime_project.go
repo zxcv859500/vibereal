@@ -24,6 +24,9 @@ func marshalGameRuntimeProject(project GameProject) ([]byte, error) {
 	if project.Identity == nil {
 		return nil, errors.New("게임 실행 데이터에는 게임 식별 정보가 필요합니다.")
 	}
+	// The runtime payload needs compiled meshes, not their editor source files.
+	project = project.editable()
+	project.AssetSources = nil
 	if err := project.validate(); err != nil {
 		return nil, err
 	}

@@ -56,7 +56,7 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 			}
 			delete(props, "type")
 			if kind == "custom" {
-				if authoring == nil || authoring.ProjectVersion < gameProjectFormatVersion || authoring.ComponentTypes == nil || len(props) != 1 || props["values"] == nil {
+				if authoring == nil || authoring.ProjectVersion < gameComponentTypesVersion || authoring.ComponentTypes == nil || len(props) != 1 || props["values"] == nil {
 					return errors.New("AI 사용자 컴포넌트 편집에는 프로젝트 형식 17의 선언과 values가 필요합니다.")
 				}
 				if _, err := objectFields(props["values"]); err != nil {
@@ -65,7 +65,7 @@ func applyBehaviorPatch(s *Scene, p Patch, index map[string]int, authoring *Auth
 				components[kind] = props["values"]
 				continue
 			}
-			if kind == "gameplay" && (authoring == nil || authoring.ProjectVersion < gameProjectFormatVersion) {
+			if kind == "gameplay" && (authoring == nil || authoring.ProjectVersion < gameComponentTypesVersion) {
 				return errors.New("AI 게임 역할 컴포넌트에는 프로젝트 형식 17이 필요합니다.")
 			}
 			value, err := json.Marshal(props)
@@ -574,7 +574,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 	props["projectFunctions"] = schema{"type": "array", "maxItems": logicMaxFunctions, "items": functionDefinitionSchema(functionVersion)}
 	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), behaviorSchema(13), behaviorSchema(14), {"type": "null"}}}
 	componentDefinitions := componentCatalog()["components"].([]fields)
-	if projectVersion < gameProjectFormatVersion {
+	if projectVersion < gameComponentTypesVersion {
 		filtered := make([]fields, 0, len(componentDefinitions))
 		for _, definition := range componentDefinitions {
 			if definition["id"] != "gameplay" {

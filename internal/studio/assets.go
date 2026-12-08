@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -20,27 +21,64 @@ type Asset struct {
 	Model Mesh   `json:"model"`
 }
 
+func validateProjectAssetSources(version int, assets []Asset, sources map[string]string) error {
+	if len(sources) != 0 && version < gameProjectAssetSourceVersion {
+		return errors.New("OBJ 원본 보존에는 프로젝트 형식 18이 필요합니다.")
+	}
+	if len(sources) == 0 {
+		return nil
+	}
+	assetIDs := make(map[string]bool, len(assets))
+	for _, asset := range assets {
+		assetIDs[asset.ID] = true
+	}
+	var total int
+	for id, source := range sources {
+		if !idPattern.MatchString(id) || !assetIDs[id] {
+			return errors.New("OBJ 원본은 프로젝트의 에셋 ID를 참조해야 합니다.")
+		}
+		if len(source) == 0 || len(source) > maxProjectFileBytes || !utf8.ValidString(source) || strings.ContainsRune(source, '\x00') {
+			return errors.New("OBJ 원본은 UTF-8 텍스트 1~2 MiB여야 합니다.")
+		}
+		total += len(source)
+		if total > maxGameFileBytes {
+			return errors.New("프로젝트 OBJ 원본은 총 32 MiB까지 저장할 수 있습니다.")
+		}
+	}
+	return nil
+}
+
 func (a *Asset) UnmarshalJSON(data []byte) error {
 	type wire Asset
 	return decodeRequired(data, (*wire)(a), "id", "name", "model")
 }
 
 func (d *desktop) importOBJ(ctx context.Context, raw json.RawMessage, op desktopInput) (json.RawMessage, string, error) {
+	next, msg, _, err := d.importOBJWithSource(ctx, raw, op)
+	return next, msg, err
+}
+
+type assetSourceUpdate struct {
+	AssetID string
+	Text    string
+}
+
+func (d *desktop) importOBJWithSource(ctx context.Context, raw json.RawMessage, op desktopInput) (json.RawMessage, string, *assetSourceUpdate, error) {
 	var scene Scene
 	if err := json.Unmarshal(raw, &scene); err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	var replacing *Asset
 	if op.Type == "assetReimport" {
 		i := scene.assetPosition(op.AssetID)
 		if i < 0 {
-			return nil, "", errors.New("다시 가져올 프로젝트 에셋을 선택하세요.")
+			return nil, "", nil, errors.New("다시 가져올 프로젝트 에셋을 선택하세요.")
 		}
 		replacing = &scene.Assets[i]
 	}
 	text, err := readAsset(op.Path)
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	name := []rune(norm.NFC.String(filepath.Base(op.Path)))
 	if len(name) > 80 {
@@ -52,14 +90,18 @@ func (d *desktop) importOBJ(ctx context.Context, raw json.RawMessage, op desktop
 	}
 	var mesh Mesh
 	if err := d.app.job(ctx, fields{"kind": "obj", "text": string(text), "name": string(name)}, &mesh); err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	msg := "프로젝트에 에셋을 가져왔습니다."
+	var sourceUpdate *assetSourceUpdate
 	switch op.Type {
 	case "assetImport":
 		scene.addAsset(mesh)
+		asset := scene.Assets[len(scene.Assets)-1]
+		sourceUpdate = &assetSourceUpdate{AssetID: asset.ID, Text: string(text)}
 	case "assetReimport":
 		replacing.Model = mesh
+		sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Text: string(text)}
 		msg = "에셋과 이 에셋을 사용하는 레벨 액터를 갱신했습니다."
 	case "obj":
 		var target *Object
@@ -70,7 +112,7 @@ func (d *desktop) importOBJ(ctx context.Context, raw json.RawMessage, op desktop
 			}
 		}
 		if target == nil {
-			return nil, "", errors.New("모델을 적용할 오브젝트를 선택하세요.")
+			return nil, "", nil, errors.New("모델을 적용할 오브젝트를 선택하세요.")
 		}
 		target.Model, target.AssetID = &mesh, ""
 		// Replacing the selected actor's appearance explicitly enables the
@@ -83,7 +125,7 @@ func (d *desktop) importOBJ(ctx context.Context, raw json.RawMessage, op desktop
 		msg = "모델 외형을 교체했습니다."
 	}
 	next, err := json.Marshal(scene)
-	return next, msg, err
+	return next, msg, sourceUpdate, err
 }
 
 func (s *Scene) assetPosition(id string) int {

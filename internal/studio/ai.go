@@ -644,7 +644,7 @@ func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r Pla
 		projectVersion = r.Authoring.ProjectVersion
 	}
 	format, instruction, themeOnly := editFormatForProject(s.Provider, r.Prompt, projectVersion, prefabs)
-	if !themeOnly && r.Authoring != nil && r.Authoring.ProjectVersion >= gameProjectFormatVersion && len(r.Authoring.ComponentTypes) > 0 {
+	if !themeOnly && r.Authoring != nil && r.Authoring.ProjectVersion >= gameComponentTypesVersion && len(r.Authoring.ComponentTypes) > 0 {
 		extendComponentTypesAISchema(format, r.Authoring.ComponentTypes)
 		instruction += "\n일반 entity의 사용자 데이터 컴포넌트는 이미 선언된 componentTypes의 ID만 사용할 수 있습니다. componentEdits에 {type:custom,values:{타입ID:전체 record 값}} 하나를 넣어 필요한 값만 설정하세요. 정의를 새로 만들거나 타입·필드를 바꾸지 말고, record의 모든 필드를 올바른 타입으로 제공하세요. 사용자 컴포넌트는 데이터만 저장하며 실행 권한을 주지 않습니다."
 	}

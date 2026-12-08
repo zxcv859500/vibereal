@@ -22,6 +22,7 @@ type GameProject struct {
 	StartLevelID     string                      `json:"startLevelId"`
 	ActiveLevelID    string                      `json:"activeLevelId"`
 	Assets           []Asset                     `json:"assets,omitempty"`
+	AssetSources     map[string]string           `json:"assetSources,omitempty"`
 	Levels           []Level                     `json:"levels"`
 	ProjectFunctions []LogicFunction             `json:"projectFunctions,omitempty"`
 	Prefabs          []PrefabDefinition          `json:"prefabs,omitempty"`
@@ -80,7 +81,7 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("프리팹 규칙 순서: %w", err)
 		}
 	}
-	if err := rejectNullFields(data, "assets", "projectFunctions", "prefabs", "prefabInstances", "prefabRuleOrders", "componentTypes", "ui"); err != nil {
+	if err := rejectNullFields(data, "assets", "assetSources", "projectFunctions", "prefabs", "prefabInstances", "prefabRuleOrders", "componentTypes", "ui"); err != nil {
 		return err
 	}
 	var decoded wire
@@ -100,14 +101,22 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 		}
 	}
 	_, componentTypesPresent := props["componentTypes"]
-	if next.Version >= gameProjectFormatVersion && (!componentTypesPresent || next.ComponentTypes == nil) {
+	if next.Version >= gameComponentTypesVersion && (!componentTypesPresent || next.ComponentTypes == nil) {
 		return errors.New("프로젝트 형식 17에는 componentTypes 배열이 필요합니다.")
 	}
-	if next.Version < gameProjectFormatVersion && componentTypesPresent {
+	if next.Version < gameComponentTypesVersion && componentTypesPresent {
 		return errors.New("사용자 컴포넌트에는 프로젝트 형식 17이 필요합니다.")
 	}
-	if next.Version < gameProjectFormatVersion && (projectUsesCustomComponents(next) || projectUsesGameplayComponents(next)) {
+	if next.Version < gameComponentTypesVersion && (projectUsesCustomComponents(next) || projectUsesGameplayComponents(next)) {
 		return errors.New("사용자 컴포넌트 값에는 프로젝트 형식 17과 선언이 필요합니다.")
+	}
+	if rawSources, present := props["assetSources"]; present {
+		if next.Version < gameProjectAssetSourceVersion {
+			return errors.New("OBJ 원본 보존에는 프로젝트 형식 18이 필요합니다.")
+		}
+		if _, err := objectFields(rawSources); err != nil {
+			return fmt.Errorf("에셋 원본 인덱스: %w", err)
+		}
 	}
 	if next.Version < 12 && projectUsesLifecycle(next) {
 		return errors.New("공개 생성·nullable actor 기능에는 프로젝트 형식 12가 필요합니다.")
@@ -151,7 +160,7 @@ func singleLevel(s Scene) GameProject {
 		p.PrefabInstances = []PrefabInstance{}
 		p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
 	}
-	if p.Version >= gameProjectFormatVersion {
+	if p.Version >= gameComponentTypesVersion {
 		p.ComponentTypes = []ComponentTypeDefinition{}
 	}
 	return p
@@ -176,6 +185,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		return nil, err
 	}
 	if p.Identity != nil || (p.Release != nil && !gamerelease.IsDefault(p.Release)) {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
+	if len(p.AssetSources) > 0 && p.Version < gameProjectAssetSourceVersion {
 		next := p.editable()
 		next.promoteVersion()
 		return json.Marshal(next)
@@ -222,7 +236,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 		p = singleLevel(s)
-	case gameProjectFormatVersion:
+	case gameComponentTypesVersion, gameProjectFormatVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -258,8 +272,11 @@ func (p *GameProject) validate() error {
 	if !validGameProjectCoreVersion(p.Version) || !validName(p.Name) || len(p.Levels) == 0 {
 		return errors.New("프로젝트의 형식, 이름 또는 레벨 목록을 확인하세요.")
 	}
-	if p.Version >= gameProjectFormatVersion && p.ComponentTypes == nil || p.Version < gameProjectFormatVersion && (p.ComponentTypes != nil || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p)) {
+	if p.Version >= gameComponentTypesVersion && p.ComponentTypes == nil || p.Version < gameComponentTypesVersion && (p.ComponentTypes != nil || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p)) {
 		return errors.New("사용자 컴포넌트 선언과 프로젝트 형식 17이 일치하지 않습니다.")
+	}
+	if err := validateProjectAssetSources(p.Version, p.Assets, p.AssetSources); err != nil {
+		return err
 	}
 	if err := validateComponentTypeDefinitions(p.ComponentTypes); err != nil {
 		return err
@@ -371,6 +388,13 @@ func (p GameProject) editable() GameProject {
 		p.Levels[i].Scene.Objects = slices.Clone(p.Levels[i].Scene.Objects)
 	}
 	p.Assets = slices.Clone(p.Assets)
+	if p.AssetSources != nil {
+		sources := make(map[string]string, len(p.AssetSources))
+		for id, source := range p.AssetSources {
+			sources[id] = source
+		}
+		p.AssetSources = sources
+	}
 	p.UI = cloneGameUI(p.UI)
 	p.ProjectFunctions = cloneFunctions(p.ProjectFunctions)
 	p.Prefabs = clonePrefabs(p.Prefabs)

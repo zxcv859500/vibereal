@@ -27,7 +27,7 @@ func (v AuthoringContext) MarshalJSON() ([]byte, error) {
 		ComponentTypes *[]ComponentTypeDefinition `json:"componentTypes,omitempty"`
 	}
 	var componentTypes *[]ComponentTypeDefinition
-	if v.ProjectVersion >= gameProjectFormatVersion {
+	if v.ProjectVersion >= gameComponentTypesVersion {
 		componentTypes = &v.ComponentTypes
 	}
 	return json.Marshal(encoded{wire: (*wire)(&v), ComponentTypes: componentTypes})
@@ -43,7 +43,7 @@ func (v *AuthoringContext) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	_, componentTypesPresent := props["componentTypes"]
-	if v.ProjectVersion >= gameProjectFormatVersion && (!componentTypesPresent || v.ComponentTypes == nil) || v.ProjectVersion < gameProjectFormatVersion && componentTypesPresent {
+	if v.ProjectVersion >= gameComponentTypesVersion && (!componentTypesPresent || v.ComponentTypes == nil) || v.ProjectVersion < gameComponentTypesVersion && componentTypesPresent {
 		return errors.New("사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.")
 	}
 	if !validGameProjectCoreVersion(v.ProjectVersion) || v.Prefabs == nil || len(v.Prefabs) > 64 {
