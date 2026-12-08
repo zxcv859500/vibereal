@@ -364,22 +364,41 @@ func TestSessionAndProject(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"startLevelId":"level-1"`) || !strings.Contains(w.Body.String(), `"name":"Moon Gate"`) || !strings.Contains(w.Body.String(), `"actorId":"exit"`) {
 		t.Fatal("multi-level export lost game configuration or portal")
 	}
-	file := projectFile{Game: &game, Revision: "project-fixture"}
-	if err := writeJSONFile(filepath.Join(a.dir, "project.json"), file); err != nil {
-		t.Fatal(err)
+	var current struct {
+		Revision string `json:"revision"`
+	}
+	w = exchange("GET", "/api/project", nil, true, "")
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &current) != nil || current.Revision == "" {
+		t.Fatal("could not read project revision before multi-level save", w.Body.String())
+	}
+	w = exchange("PUT", "/api/project", map[string]any{"game": game, "baseRevision": current.Revision}, true, "")
+	if w.Code != 200 {
+		t.Fatal("browser could not save a supported multi-level project", w.Code, w.Body.String())
 	}
 	var read projectFile
 	w = exchange("GET", "/api/project", nil, true, "")
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &read) != nil || read.Game == nil || read.Scene == nil || read.Scene.Name != "Moon Gate" {
 		t.Fatal("diagnostic reader lost game or active level")
 	}
+	file := projectFile{Game: &game, Revision: read.Revision}
 	w = exchange("PUT", "/api/project", map[string]any{"scene": s, "baseRevision": file.Revision}, true, "")
 	if w.Code != 409 {
-		t.Fatal("single-level writer replaced multi-level game")
+		t.Fatal("single-level writer replaced multi-level game without an explicit project replacement")
 	}
 	saved, err := a.readProject()
-	if err != nil || saved.Game == nil || saved.Revision != file.Revision {
+	if err != nil || saved.Game == nil || saved.Revision != read.Revision || len(saved.Game.Levels) != 2 {
 		t.Fatal("conflicting write changed the stored document", err)
+	}
+	w = exchange("PUT", "/api/project", map[string]any{"scene": s, "baseRevision": read.Revision, "replaceProject": true}, true, "")
+	if w.Code != 200 {
+		t.Fatal("explicitly opened single scene could not replace the multi-level project", w.Code, w.Body.String())
+	}
+	replaced, err := a.readProject()
+	if err != nil || replaced.Game != nil || replaced.Scene == nil || replaced.Scene.Name != s.Name {
+		t.Fatal("explicit project replacement did not save the single scene", err)
+	}
+	if err := writeJSONFile(filepath.Join(a.dir, "project.json"), file); err != nil {
+		t.Fatal(err)
 	}
 	game.Levels[0].Scene.Objects[1].Portal.ActorID = "absent"
 	if exchange("POST", "/api/export", game, true, "").Code != 400 {

@@ -337,14 +337,29 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 		t.Fatalf("browser archive round trip changed the scene: %v", err)
 	}
 
+	multiLevelProject := browserMultiLevelFixture(t)
+	multiLevelRaw, err := json.Marshal(multiLevelProject)
+	if err != nil {
+		t.Fatal(err)
+	}
+	multiLevelArchive := request(http.MethodPost, "/api/project/bundle", "application/json", multiLevelRaw)
+	if multiLevelArchive.Code != http.StatusOK || multiLevelArchive.Header().Get("Content-Type") != "application/zip" {
+		t.Fatalf("multi-level bundle endpoint returned %d: %s", multiLevelArchive.Code, multiLevelArchive.Body.String())
+	}
+	multiLevelDecoded := request(http.MethodPost, "/api/project/unbundle", "application/zip", multiLevelArchive.Body.Bytes())
+	var multiLevelGot GameProject
+	if multiLevelDecoded.Code != http.StatusOK || json.Unmarshal(multiLevelDecoded.Body.Bytes(), &multiLevelGot) != nil || !reflect.DeepEqual(multiLevelGot, multiLevelProject) {
+		t.Fatalf("browser archive round trip changed multi-level project: code=%d body=%s", multiLevelDecoded.Code, multiLevelDecoded.Body.String())
+	}
+
 	fullProject := projectBundleFixture(t)
 	fullArchive, err := encodeProjectBundle(fullProject)
 	if err != nil {
 		t.Fatal(err)
 	}
 	rejected := request(http.MethodPost, "/api/project/unbundle", "application/zip", fullArchive)
-	if rejected.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("browser editor accepted a multi-level project it cannot represent: %d", rejected.Code)
+	if rejected.Code != http.StatusUnprocessableEntity || !strings.Contains(rejected.Body.String(), "OBJ 원본") {
+		t.Fatalf("browser editor did not explain why advanced multi-level project is unsupported: %d %s", rejected.Code, rejected.Body.String())
 	}
 
 	sourceProject := singleLevel(sample())

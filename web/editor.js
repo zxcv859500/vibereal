@@ -66,19 +66,55 @@
   }
   const icon = (name) => paintIcon(el("i"), name);
   document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));
-  let scene, engine, selectedId = null, mode = "edit", revision = 0;
+  let scene, engine, browserProject = null, selectedId = null, mode = "edit", revision = 0;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false};
   let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
-  let needsSave = false, diskRevision = null, conflict = false;
+  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false;
   let draggedObjectId = null;
   const undoStack = [], redoStack = [];
   const objectDragType = "application/x-vibereal-object-id";
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const currentObject = () => scene?.objects.find((object) => object.id === selectedId);
+  function projectLevel(project, levelId = project?.activeLevelId) {
+    return project?.levels?.find((level) => level.id === levelId) || null;
+  }
+  function sceneFromProject(project, levelId = project?.activeLevelId) {
+    const level = projectLevel(project, levelId);
+    if (!level) throw new Error("편집할 레벨을 찾을 수 없습니다.");
+    const value = copy(level.scene);
+    if (project.assets?.length) value.assets = copy(project.assets);
+    return value;
+  }
+  function storeProjectScene(project, sceneValue, levelId = project?.activeLevelId) {
+    const level = projectLevel(project, levelId);
+    if (!level) throw new Error("저장할 레벨을 찾을 수 없습니다.");
+    const value = copy(sceneValue);
+    delete value.assets;
+    level.scene = value;
+  }
+  function projectSnapshot(sceneValue = scene) {
+    if (!browserProject) return null;
+    const project = copy(browserProject);
+    storeProjectScene(project, sceneValue);
+    return project;
+  }
+  function currentProjectDocument(sceneValue = scene) {
+    return projectSnapshot(sceneValue) || sceneValue;
+  }
+  function browserProjectSupported(project) {
+    return Boolean(project && Array.isArray(project.levels) && project.levels.length > 0
+      && (!project.assetSources || Object.keys(project.assetSources).length === 0)
+      && (!project.projectFunctions || project.projectFunctions.length === 0)
+      && (!project.prefabs || project.prefabs.length === 0)
+      && (!project.prefabInstances || project.prefabInstances.length === 0)
+      && (!project.prefabRuleOrders || Object.keys(project.prefabRuleOrders).length === 0)
+      && (!project.componentTypes || project.componentTypes.length === 0)
+      && !project.ui && !project.identity && !project.release);
+  }
   const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";
   const backend = async (path, method = "GET", body, signal) => {
     const options = {method, cache: "no-store", signal};
@@ -107,10 +143,10 @@
     $("save-state").dataset.error = String(error);
   }
   function queueSave() {
-    const snapshot = {scene, revision};
+    const snapshot = {scene, game: projectSnapshot(), replaceProject: replaceProjectOnSave, revision};
     queuedScene = snapshot;
     needsSave = true;
-    try { localStorage.setItem("vibereal.project.v1", JSON.stringify(scene)); } catch { /* Disk save remains available. */ }
+    try { localStorage.setItem("vibereal.project.v1", JSON.stringify(snapshot.game || scene)); } catch { /* Disk save remains available. */ }
     if (conflict) {
       queuedScene = null;
       showSave("다른 창에서 변경됨", true);
@@ -121,6 +157,8 @@
     saveTimer = setTimeout(flushSave, 150);
   }
   function flushSave() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
     if (saveActive) return saveActive;
     if (!queuedScene) return Promise.resolve();
     saveActive = writeQueuedScenes().finally(() => {
@@ -136,16 +174,19 @@
       try {
         if (diskRevision === null) {
           const disk = await backend("/api/project");
-          if (disk.scene) {
-            const error = new Error("디스크에 다른 장면이 있습니다. 현재 장면을 파일로 저장한 뒤 편집기를 새로고침하세요.");
+          if ((disk.scene || disk.game) && !snapshot.replaceProject) {
+            const error = new Error("앱 저장소에 다른 프로젝트가 있습니다. 현재 프로젝트를 파일로 저장한 뒤 편집기를 새로고침하세요.");
             error.status = 409;
             throw error;
           }
           diskRevision = disk.revision || "";
         }
-        const saved = await backend("/api/project", "PUT", {scene: snapshot.scene, baseRevision: diskRevision});
+        const body = snapshot.game ? {game: snapshot.game, baseRevision: diskRevision}
+          : {scene: snapshot.scene, baseRevision: diskRevision, ...(snapshot.replaceProject ? {replaceProject:true} : {})};
+        const saved = await backend("/api/project", "PUT", body);
         diskRevision = saved.revision || "";
         if (snapshot.revision === revision) {
+          replaceProjectOnSave = false;
           needsSave = false;
           showSave("자동 저장됨");
         }
@@ -182,10 +223,10 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
-  const fileName = () => scene.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim().replace(/[. ]+$/, "") || "Vibereal";
+  const fileName = () => (browserProject?.name || scene.name).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim().replace(/[. ]+$/, "") || "Vibereal";
   async function saveFile() {
     try {
-      const response = await fetch("/api/project/bundle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(scene)});
+      const response = await fetch("/api/project/bundle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(currentProjectDocument())});
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "휴대용 프로젝트를 저장하지 못했습니다.");
       download(await response.blob(), fileName() + ".vibereal");
       if ($("save-state").dataset.error === "true") needsSave = false;
@@ -196,7 +237,7 @@
     const button = $("export");
     button.disabled = true;
     try {
-      const response = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(scene)});
+      const response = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(currentProjectDocument())});
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "게임 내보내기에 실패했습니다.");
       download(await response.blob(), fileName() + ".html");
       notice("내보낸 HTML 파일을 열면 게임을 플레이할 수 있습니다.");
@@ -208,8 +249,10 @@
   }
   function validateCandidate(next) {
     const checked = window.VibeEngine.validate(next);
-    if (new Blob([JSON.stringify({scene:checked,baseRevision:diskRevision || ""})]).size > 2 * 1024 * 1024)
-      throw new Error("장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
+    const document = browserProject ? projectSnapshot(checked) : checked;
+    const limit = browserProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
+    if (new Blob([JSON.stringify(browserProject ? {game:document,baseRevision:diskRevision || ""} : {scene:document,baseRevision:diskRevision || ""})]).size > limit)
+      throw new Error(browserProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
     return checked;
   }
   function apply(next, selection = selectedId, record = true) {
@@ -219,6 +262,7 @@
       if (undoStack.length > 80) undoStack.shift();
       redoStack.length = 0;
     }
+    if (browserProject) storeProjectScene(browserProject, checked);
     scene = checked;
     selectedId = scene.objects.some((item) => item.id === selection) ? selection : null;
     revision++;
@@ -568,12 +612,84 @@
     $("inspector-content").replaceChildren(...fields);
   }
   function render() {
-    document.title = scene.name + " · Vibereal Studio";
-    $("project-title").textContent = scene.name;
+    const projectName = browserProject?.name || scene.name;
+    document.title = browserProject ? projectName + " · " + scene.name + " · Vibereal Studio" : scene.name + " · Vibereal Studio";
+    $("project-title").textContent = projectName;
     $("undo").disabled = !undoStack.length || mode !== "edit";
     $("redo").disabled = !redoStack.length || mode !== "edit";
+    renderLevelControl();
     renderTree();
     renderSelection();
+  }
+  function renderLevelControl() {
+    const control = $("level-control"), select = $("level-select");
+    const levels = browserProject?.levels || [];
+    control.hidden = levels.length < 2;
+    if (levels.length < 2) return;
+    const signature = levels.map(level => level.id + "\u0000" + level.scene.name).join("\u0001");
+    if (select.dataset.signature !== signature) {
+      select.replaceChildren();
+      for (const level of levels) {
+        const option = el("option", level.scene.name);
+        option.value = level.id;
+        select.append(option);
+      }
+      select.dataset.signature = signature;
+    }
+    select.value = browserProject.activeLevelId;
+    select.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || conflict;
+  }
+  function openBrowserProject(project, persist = true) {
+    if (!browserProjectSupported(project)) throw new Error("이 프로젝트에는 브라우저에서 아직 편집할 수 없는 데이터가 있습니다. 데스크톱 앱에서 여세요.");
+    const nextProject = copy(project);
+    const nextScene = window.VibeEngine.validate(sceneFromProject(nextProject));
+    browserProject = nextProject;
+    replaceProjectOnSave = true;
+    scene = nextScene;
+    selectedId = null;
+    undoStack.length = 0;
+    redoStack.length = 0;
+    conversation = [];
+    revision++;
+    engine?.setScene(scene);
+    engine?.select(null);
+    welcome();
+    render();
+    updatePromptState();
+    updateViewportHint();
+    if (persist) queueSave();
+  }
+  async function switchBrowserLevel(levelId) {
+    if (!browserProject || mode !== "edit" || pending || previewBusy || graphicsSaving) {
+      renderLevelControl();
+      return;
+    }
+    if (!projectLevel(browserProject, levelId) || levelId === browserProject.activeLevelId) return;
+    clearTimeout(saveTimer);
+    await flushSave();
+    if (conflict) {
+      renderLevelControl();
+      return;
+    }
+    storeProjectScene(browserProject, scene);
+    const nextScene = window.VibeEngine.validate(sceneFromProject(browserProject, levelId));
+    browserProject.activeLevelId = levelId;
+    scene = nextScene;
+    selectedId = null;
+    undoStack.length = 0;
+    redoStack.length = 0;
+    conversation = [];
+    revision++;
+    engine?.setScene(scene);
+    engine?.select(null);
+    engine?.setView("reset");
+    $("object-search").value = "";
+    welcome();
+    render();
+    updatePromptState();
+    updateViewportHint();
+    queueSave();
+    notice("편집 레벨을 바꿨습니다.");
   }
   function onStatus(info) {
     if (!info?.mode) return;
@@ -640,6 +756,7 @@
     return message;
   }
   function updatePromptState() {
+    renderLevelControl();
     const disabled = pending || mode !== "edit";
     const toggle = $("prompt-mode-toggle");
     toggle.disabled = disabled;
@@ -1426,7 +1543,16 @@
         if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 기존 JSON 프로젝트 파일을 선택하세요.");
         data = JSON.parse(await file.text());
       }
-      apply(data,null);
+      if (data && Array.isArray(data.levels)) {
+        if (!file.name.toLowerCase().endsWith(".vibereal")) throw new Error("여러 레벨 JSON은 브라우저에서 직접 열 수 없습니다. 휴대용 .vibereal 파일을 사용하세요.");
+        openBrowserProject(data);
+      } else {
+        browserProject = null;
+        replaceProjectOnSave = true;
+        undoStack.length = 0;
+        redoStack.length = 0;
+        apply(data,null,false);
+      }
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();
       notice("프로젝트를 열었습니다.");
@@ -1521,8 +1647,18 @@
       const direction = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
       if (direction) { event.preventDefault(); buttons[(buttons.indexOf(document.activeElement)+buttons.length+direction)%buttons.length].focus(); }
     });
+    $("level-select").addEventListener("change",() => {
+      switchBrowserLevel($("level-select").value).catch(error => {
+        renderLevelControl();
+        notice("레벨을 열 수 없습니다. " + error.message);
+      });
+    });
     $("create-project").addEventListener("click",() => {
       try {
+        browserProject = null;
+        replaceProjectOnSave = true;
+        undoStack.length = 0;
+        redoStack.length = 0;
         apply(window.VibeEngine.starter($("template").value),null);
         engine?.setView("reset"); $("camera-view").value = "iso";
         conversation = []; welcome();
@@ -1564,11 +1700,12 @@
       if (componentResult.status === "fulfilled" && Array.isArray(componentResult.value.components))
         componentCatalog = componentResult.value.components.filter(component => ["render","collider","trigger","controller"].includes(component.id));
       renderProviderBadge();
-      const game = projectResult.status === "fulfilled" && projectResult.value.game;
-      if (game) {
+      const projectData = projectResult.status === "fulfilled" ? projectResult.value : null;
+      const game = projectData?.game;
+      if (game && (projectData.browserUnsupportedReason || !browserProjectSupported(game))) {
         scene = game;
         const panel = el("section", null, "diagnostic-project");
-        panel.append(el("h1", game.name), el("p", "레벨과 포탈을 편집하려면 Vibereal Studio 데스크톱 앱에서 이 프로젝트를 여세요."));
+        panel.append(el("h1", game.name), el("p", projectData.browserUnsupportedReason || "이 프로젝트 형식은 브라우저에서 편집할 수 없습니다. Vibereal Studio 데스크톱 앱에서 여세요."));
         const list = el("ul");
         for (const level of game.levels) list.append(el("li", level.scene.name + (level.id === game.startLevelId ? " · 시작 레벨" : "")));
         panel.append(list);
@@ -1580,13 +1717,27 @@
         $("export").onclick = exportGame;
         return;
       }
-      let saved = projectResult.status === "fulfilled" ? projectResult.value.scene : null;
-      if (projectResult.status === "fulfilled") diskRevision = projectResult.value.revision || "";
+      let saved = projectData?.scene || null;
+      if (projectResult.status === "fulfilled") diskRevision = projectData.revision || "";
       if (projectResult.status === "rejected") {
         try { saved = JSON.parse(localStorage.getItem("vibereal.project.v1") || "null"); } catch { /* A fresh project is available. */ }
       }
-      try { scene = saved ? window.VibeEngine.validate(saved) : window.VibeEngine.starter("grove"); }
-      catch { scene = window.VibeEngine.starter("grove"); notice("저장한 장면을 읽을 수 없어 시작 장면을 열었습니다."); }
+      try {
+        if (game) {
+          browserProject = copy(game);
+          scene = window.VibeEngine.validate(sceneFromProject(browserProject));
+        } else if (saved?.levels && browserProjectSupported(saved)) {
+          browserProject = copy(saved);
+          scene = window.VibeEngine.validate(sceneFromProject(browserProject));
+        } else {
+          browserProject = null;
+          scene = saved ? window.VibeEngine.validate(saved) : window.VibeEngine.starter("grove");
+        }
+      } catch {
+        browserProject = null;
+        scene = window.VibeEngine.starter("grove");
+        notice("저장한 프로젝트를 읽을 수 없어 시작 장면을 열었습니다.");
+      }
       bind();
       welcome();
       render();
