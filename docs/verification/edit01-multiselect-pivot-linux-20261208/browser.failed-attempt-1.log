@@ -1,0 +1,22 @@
+> vibereal-studio-dev-tests@0.0.0 test:browser
+> node tests/browser.cjs
+
+AssertionError [ERR_ASSERTION]: saved group transform survives reload for crystal-1
++ actual - expected
+
+  {
+-   id: 'crystal-1',
+    rotation: [
+      0,
+      90,
+      0
+    ],
+
+    at run (/workspace/vibereal/tests/browser.cjs:180:16) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Object],
+    expected: [Object],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+}

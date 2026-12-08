@@ -1,0 +1,5 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser
+> node tests/browser.cjs
+
+PASS browser move/rotate/scale gizmos, Ctrl multi-selection, shared/active pivot, group undo/redo, hierarchy copy/paste/duplicate, internal parent and behavior reference remapping, autosave and reload

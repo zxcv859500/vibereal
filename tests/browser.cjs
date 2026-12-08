@@ -50,6 +50,15 @@ async function run() {
       const transformFixture=structuredClone(starter);
       transformFixture.name='변환 도구 검사';
       transformFixture.objects.find(object=>object.id==='crystal-1').rotation=[0,45,0];
+      transformFixture.objects.push(
+        {id:'group-root',name:'계층 복사 그룹',type:'entity',x:4,y:1,z:0,scale:1,components:{trigger:{shape:'box',size:[1,1,1],offset:[0,0,0]}}},
+        {id:'group-child',name:'계층 자식',type:'entity',x:0,y:1,z:1,scale:1,parentId:'group-root',components:{}}
+      );
+      transformFixture.logic={version:6,variables:[],signals:[],functions:[],rules:[
+        {id:'group-enter',name:'그룹 진입',event:{type:'enter',source:'group-root'},conditions:[],once:false,actions:[
+          {type:'visible',target:{kind:'actor',actor:'group-child'},enabled:{kind:'literal',value:false}}
+        ]}
+      ]};
       await loadScene(transformFixture);
       const selected = page.locator('.object-row[data-id="crystal-1"]');
       assert.equal(await page.locator('#transform-tools').isHidden(),true);
@@ -128,20 +137,94 @@ async function run() {
       await waitForSave(scene=>rotationChanged(scene.objects.find(object=>object.id==='crystal-1')));
       transformed=(await saved()).objects.find(object=>object.id==='crystal-1');
       assert(transformed.rotation.every(value=>Math.abs(value/15-Math.round(value/15))<1e-6),'rotation snap is 15 degrees');
-      const finalTransform={x:transformed.x,y:transformed.y,z:transformed.z,rotation:transformed.rotation.slice(),scale3:transformed.scale3.slice()};
+      let finalTransform={x:transformed.x,y:transformed.y,z:transformed.z,rotation:transformed.rotation.slice(),scale3:transformed.scale3.slice()};
       await page.locator('#undo').click();
       await waitForSave(scene=>scene.objects.find(object=>object.id==='crystal-1').rotation?.every((value,index)=>Math.abs(value-originalRotation[index])<1e-9));
       await page.locator('#redo').click();
       await waitForSave(scene=>rotationChanged(scene.objects.find(object=>object.id==='crystal-1')));
       assert.equal(await page.locator('#transform-tools').isVisible(),true);
+      const second=page.locator('.object-row[data-id="crystal-2"]');
+      await selected.click();
+      await second.click({modifiers:['Control']});
+      assert.equal(await selected.getAttribute('aria-pressed'),'true','the original object stays selected');
+      assert.equal(await second.getAttribute('aria-pressed'),'true','Ctrl-click adds another selected object');
+      assert.equal(await page.locator('#transform-pivot').isDisabled(),false);
+      await page.locator('#transform-pivot').selectOption('active');
+      assert.equal(await page.locator('#transform-pivot').inputValue(),'active','the active-object pivot is selectable');
+      assert.match(await page.locator('#stage-hint').textContent(),/활성 오브젝트/);
+      await page.locator('#transform-pivot').selectOption('shared');
+      assert.match(await page.locator('#stage-hint').textContent(),/공유 중심/);
+      await page.locator('#transform-space').selectOption('world');
+      await page.locator('#transform-tools [data-transform-mode="translate"]').click();
+      const beforeGroup=await saved(),beforeGroupObjects=['crystal-1','crystal-2'].map(id=>beforeGroup.objects.find(object=>object.id===id));
+      await dragAxis('translate-x');
+      await waitForSave(scene=>{
+        const moved=['crystal-1','crystal-2'].map(id=>scene.objects.find(object=>object.id===id));
+        return moved.every((object,index)=>Math.abs(object.x-beforeGroupObjects[index].x)>0.1)&&Math.abs((moved[0].x-beforeGroupObjects[0].x)-(moved[1].x-beforeGroupObjects[1].x))<1e-6;
+      });
+      let grouped=await saved();
+      const finalGroupTransforms=['crystal-1','crystal-2'].map(id=>{
+        const object=grouped.objects.find(item=>item.id===id);
+        return {id,x:object.x,y:object.y,z:object.z,rotation:object.rotation||[0,0,0],scale3:object.scale3||[1,1,1]};
+      });
+      await page.locator('#undo').click();
+      await waitForSave(scene=>['crystal-1','crystal-2'].every(id=>{
+        const actual=scene.objects.find(object=>object.id===id),beforeObject=beforeGroupObjects.find(object=>object.id===id);
+        return Math.abs(actual.x-beforeObject.x)<1e-9;
+      }));
+      await page.locator('#redo').click();
+      await waitForSave(scene=>['crystal-1','crystal-2'].every(id=>{
+        const actual=scene.objects.find(object=>object.id===id),expected=grouped.objects.find(object=>object.id===id);
+        return Math.abs(actual.x-expected.x)<1e-9;
+      }));
+      transformed=(await saved()).objects.find(object=>object.id==='crystal-1');
+      finalTransform={x:transformed.x,y:transformed.y,z:transformed.z,rotation:transformed.rotation.slice(),scale3:transformed.scale3.slice()};
       await page.screenshot({path:path.join(output,'transform-tools.png')});
       await page.reload({waitUntil:'domcontentloaded'});
       await page.locator('#stage canvas').waitFor();
       await page.waitForFunction(() => !document.querySelector('.studio').inert);
       transformed=(await saved()).objects.find(object=>object.id==='crystal-1');
       assert.deepEqual({x:transformed.x,y:transformed.y,z:transformed.z,rotation:transformed.rotation,scale3:transformed.scale3},finalTransform,'saved transform survives reload: '+JSON.stringify({actual:transformed,expected:finalTransform}));
+      const reloadedGroup=(await saved()).objects;
+      for(const {id,...expected} of finalGroupTransforms){
+        const actual=reloadedGroup.find(object=>object.id===id);
+        assert.deepEqual({x:actual.x,y:actual.y,z:actual.z,rotation:actual.rotation||[0,0,0],scale3:actual.scale3||[1,1,1]},expected,`saved group transform survives reload for ${id}`);
+      }
+      const originalGroup=await saved();
+      await page.locator('.object-row[data-id="group-root"]').click();
+      await page.locator('.object-row[data-id="group-child"]').click({modifiers:['Control']});
+      await page.locator('#copy-selection').click();
+      assert.equal(await page.locator('#paste-selection').isDisabled(),false,'copy enables the editor paste action');
+      await page.locator('#paste-selection').click();
+      await waitForSave(scene=>scene.objects.some(object=>object.id!=='group-child'&&object.parentId!=='group-root'&&object.name==='계층 자식 (복사본)'));
+      let afterPaste=await saved();
+      let copiedRoot=afterPaste.objects.find(object=>object.name==='계층 복사 그룹 (복사본)');
+      let copiedChild=afterPaste.objects.find(object=>object.name==='계층 자식 (복사본)');
+      assert(copiedRoot&&copiedChild,'paste creates a fresh hierarchy');
+      assert.notEqual(copiedRoot.id,'group-root');
+      assert.equal(copiedChild.parentId,copiedRoot.id,'paste reconnects the copied child to the copied parent');
+      assert.equal(copiedRoot.x,5,'paste offsets the copied root so it is visible beside the source');
+      let copiedRule=afterPaste.logic.rules.find(rule=>rule.event.source===copiedRoot.id);
+      assert(copiedRule,'paste copies rules attached to a copied event source');
+      assert.equal(copiedRule.actions[0].target.actor,copiedChild.id,'copied rule actor references point to copied actors');
+      const pasteCount=afterPaste.objects.length;
+      await page.locator('#duplicate-selection').click();
+      await waitForSave(scene=>scene.objects.length===pasteCount+2);
+      let duplicated=await saved();
+      const duplicateRoot=duplicated.objects.find(object=>object.name==='계층 복사 그룹 (복사본) (복사본)');
+      const duplicateChild=duplicated.objects.find(object=>object.parentId===duplicateRoot?.id);
+      assert(duplicateRoot&&duplicateChild,'duplicate works on the active multi-selection');
+      assert(duplicated.logic.rules.some(rule=>rule.event.source===duplicateRoot.id&&rule.actions[0].target.actor===duplicateChild.id),'duplicate remaps behavior source and internal actor references');
+      await page.locator('#undo').click();
+      await waitForSave(scene=>scene.objects.length===pasteCount);
+      await page.locator('#redo').click();
+      await waitForSave(scene=>scene.objects.length===pasteCount+2);
+      duplicated=await saved();
+      const copiedObjects=duplicated.objects.filter(object=>object.id.startsWith('copy_actor_'));
+      assert.equal(copiedObjects.length,4,'paste and duplicate each preserve both members of the copied hierarchy');
+      assert.equal(originalGroup.objects.filter(object=>object.id.startsWith('copy_actor_')).length,0,'the source snapshot stays unchanged');
       assert.deepEqual(errors,[]);
-      console.log('PASS browser move/rotate/scale gizmos, world/local controls, snapping, Escape cancel, undo/redo, autosave and reload');
+      console.log('PASS browser move/rotate/scale gizmos, Ctrl multi-selection, shared/active pivot, group undo/redo, hierarchy copy/paste/duplicate, internal parent and behavior reference remapping, autosave and reload');
       return;
     }
     await loadScene(starter);

@@ -82,6 +82,10 @@ h2 i { color: #515c47; }
 .filter-box i { width: 14px; color: #848c7c; }
 .filter-box input { min-width: 0; width: 100%; border: 0; background: transparent; font-size: 12px; outline: none; }
 .filter-box:focus-within { outline: 2px solid #97b474; }
+.hierarchy-actions { display: flex; gap: 6px; padding: 0 10px 9px; flex: none; }
+.hierarchy-actions button { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); font-size: 11px; }
+.hierarchy-actions button:hover:not(:disabled) { background: #eef0e6; }
+.hierarchy-actions button:disabled { opacity: .45; }
 .scene-tree { overflow: auto; flex: 1; min-height: 0; padding: 0 8px 16px; scrollbar-width: thin; }
 .scene-root, .object-row { width: 100%; justify-content: flex-start; color: #404839; border-radius: 5px; background: transparent; font-size: 12px; text-align: left; }
 .scene-root { height: 34px; font-weight: 700; padding: 0 8px; }
@@ -124,8 +128,9 @@ h2 i { color: #515c47; }
 .transform-tools button[aria-pressed="true"] { border-color: #829d69; background: #e7efdc; color: #294024; font-weight: 700; }
 .transform-tools button:disabled, .transform-tools select:disabled, .transform-tools input:disabled { opacity: .55; cursor: default; }
 .transform-divider { width: 1px; height: 20px; margin: 0 2px; background: #d9dfd0; }
-.transform-space, .transform-snap { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; white-space: nowrap; }
+.transform-space, .transform-pivot, .transform-snap { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; white-space: nowrap; }
 .transform-space select { height: 27px; padding: 0 4px; border: 1px solid #d9dfd0; border-radius: 4px; background: #fbfcf7; color: inherit; font: inherit; }
+.transform-pivot select { height: 27px; padding: 0 4px; border: 1px solid #d9dfd0; border-radius: 4px; background: #fbfcf7; color: inherit; font: inherit; }
 .transform-snap input { margin: 0; accent-color: #66834e; }
 .transform-overlay { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .transform-overlay [data-transform-axis] { pointer-events: all; cursor: grab; touch-action: none; }
@@ -135,7 +140,7 @@ h2 i { color: #515c47; }
 .transform-overlay .transform-axis-knob { stroke: #fff; stroke-width: 2; }
 .transform-overlay .transform-ring { fill: none; stroke-width: 3; opacity: .84; }
 .transform-overlay .transform-ring-hit { fill: none; stroke: transparent; stroke-width: 16; }
-@media (max-width: 650px) { .transform-tools { gap: 2px; padding: 3px; } .transform-tools button { min-width: 37px; padding: 0 5px; } .transform-space, .transform-snap { padding: 0 2px; } }
+@media (max-width: 650px) { .transform-tools { gap: 2px; padding: 3px; } .transform-tools button { min-width: 37px; padding: 0 5px; } .transform-space, .transform-pivot, .transform-snap { padding: 0 2px; } }
 #game-hud { position: absolute; pointer-events: none; top: 14px; left: 14px; right: 14px; width: fit-content; display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 7px; background: #222c24ed; color: white; font-size: 12px; }
 #game-hud i { color: #d9f6a0; }
 #game-count { font-weight: 700; white-space: nowrap; }

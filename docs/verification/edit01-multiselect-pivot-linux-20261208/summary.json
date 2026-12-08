@@ -1,0 +1,75 @@
+{
+  "feature": "EDIT-01 browser editing workflow: group transforms, hierarchy copy/paste and duplication",
+  "date_utc": "2026-12-08",
+  "base_commit": "2c2e8e3b1ca888280d74bd808cfb8b10f58e6221",
+  "branch": "feat/edit01-multiselect-pivot-20261208",
+  "environment": {
+    "workspace": "/workspace/vibereal",
+    "os": "Linux cloud workspace",
+    "node": "v24.22.3",
+    "browser": "Chromium 156.0.8078.79 via Playwright 1.65.2",
+    "graphics": "SwiftShader WebGL",
+    "temporary_app_data": "/dev/shm/vibereal-edit01-feature-20261208"
+  },
+  "feature_scope": {
+    "implemented": [
+      "Single-object move, rotate and scale tools from merged predecessor PR #149, including world/local axes, snapping, undo/redo and autosave",
+      "Ctrl/Command-click multi-selection and shared-bounds or active-object pivot for group translate, rotate and scale",
+      "Hierarchy copy, paste and duplicate include selected roots and descendants, issue fresh object IDs, and offset copied roots by one local unit",
+      "Copied parent links and actor literals within copied source-bound event rules reconnect to new IDs; copied event rules receive fresh IDs",
+      "External parent, action target, cross-level portal and shared project asset references retain their original targets; level/global logic is not copied"
+    ],
+    "platform_acceptance_remaining": [
+      "macOS native GUI/GPU/device acceptance",
+      "Windows native GUI/GPU/device acceptance"
+    ]
+  },
+  "verification": [
+    {
+      "command": "npm test",
+      "result": "passed",
+      "tests": 640,
+      "passed": 640,
+      "failed": 0,
+      "skipped": 0,
+      "duration_ms": 10799.629485,
+      "log": "node.test.log",
+      "log_sha256": "656eef53a8357464ab29835a918513081f3b1f603a814219c32cbc2b5151ed8c",
+      "coverage": [
+        "Group translate/rotate/scale and single parent-child transform roots",
+        "Shared/active pivot and viewport modifier forwarding",
+        "Hierarchy copy/paste/duplicate helper with internal parent, behavior actor and external reference policies"
+      ]
+    },
+    {
+      "command": "VIBEREAL_BROWSER_TRANSFORMS_ONLY=1 VIBEREAL_INSTANCE=<temporary Linux app instance> VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser",
+      "startup_command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go run . --serve --data-dir=/dev/shm/vibereal-edit01-feature-20261208 --port=0",
+      "result": "passed",
+      "coverage": [
+        "Single and group move/rotate/scale gestures, snapping, world/local axes and one group undo/redo",
+        "Ctrl multi-selection and shared/active pivot controls",
+        "Hierarchy copy/paste and duplicate with regenerated IDs, parent remapping, source-bound behavior cloning and internal actor reference remapping",
+        "Autosave and reload persistence for transforms, copied objects and duplicated behavior"
+      ],
+      "log": "browser.test.log",
+      "log_sha256": "72b182a6e17f57c173fcad9a285a0744d0e10b20b0fa986b25bc692182839915",
+      "screenshot": "browser-artifacts/transform-tools.png",
+      "screenshot_sha256": "b756fb65e21fd67ecee9d3b4c723ac787b4d29421f5ceb6bfffb6db9c053bb0d"
+    },
+    {
+      "command": "node --check web/scene/clipboard.js && node --check web/engine.js && node --check web/editor.js && node --check tests/clipboard.test.cjs && node --check tests/browser.cjs && git diff --check",
+      "result": "passed"
+    }
+  ],
+  "attempt_notes": [
+    "The first clipboard unit run failed because its test fixture represented a root parent as an empty parentId; the helper now uses the normalized project shape, and the final suite passes 640/640.",
+    "The first clipboard browser assertion expected a copied child to keep the original parent; it was corrected to assert the remapped copied parent.",
+    "The next browser assertion expected six copied actors instead of four; it was corrected to count the two copies of the selected two-object hierarchy.",
+    "Earlier transform-tool browser assertion failure from the predecessor summary is retained in browser.failed-attempt-1.log; clipboard failures are retained in node.failed-attempt-1.log, browser.failed-attempt-2.log and browser.failed-attempt-3.log."
+  ],
+  "limits": {
+    "github_actions": "No workflow was manually started or rerun. Local Linux results are not GitHub status checks; PR automation may run after opening/updating the PR.",
+    "graphics": "Chromium SwiftShader is software WebGL, not physical GPU acceptance.",
+    "platforms": "macOS and Windows native GUI/GPU/device acceptance was not run in this Linux environment."
+  }
+}
