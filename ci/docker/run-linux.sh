@@ -9,9 +9,16 @@ docker_context="$script_dir"
 docker_context_tmp=""
 host_go_root=""
 host_python_path=""
+host_python_prefix=""
 host_node_path=""
+host_node_prefix=""
+host_gcc_path=""
+host_gxx_path=""
+host_cxx_path=""
+host_git_path=""
 host_tool_path=""
 host_git_exec_path=""
+host_opt_prefixes=()
 host_python_version=""
 host_node_version=""
 host_gcc_version=""
@@ -88,18 +95,33 @@ case "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" in
       exit 2
     fi
     host_python_path="$(python3 -c 'import os,sys; print(os.path.realpath(sys.executable))')"
+    host_python_prefix="$(python3 -c 'import os,sys; print(os.path.realpath(sys.prefix))')"
     host_node_path="$(readlink -f -- "$(command -v node)")"
-    for host_tool_path_check in "$host_python_path" "$host_node_path"; do
+    host_node_prefix="$(dirname -- "$(dirname -- "$host_node_path")")"
+    host_gcc_path="$(readlink -f -- "$(command -v gcc)")"
+    host_gxx_path="$(readlink -f -- "$(command -v g++)")"
+    host_cxx_path="$(readlink -f -- "$(command -v c++)")"
+    host_git_path="$(readlink -f -- "$(command -v git)")"
+    host_git_exec_path="$(cd -- "$(git --exec-path)" && pwd -P)"
+    for host_tool_path_check in "$host_python_path" "$host_python_prefix" "$host_node_path" "$host_node_prefix"; do
       case "$host_tool_path_check" in
         /usr/*|/opt/*) ;;
         *)
-          printf 'host Python and Node must be installed under /usr or /opt for read-only toolchain mounts: %s\n' "$host_tool_path_check" >&2
+          printf 'host Python/Node runtimes must be under /usr or /opt for scoped read-only mounts: %s\n' "$host_tool_path_check" >&2
           exit 2
           ;;
       esac
     done
-    host_tool_path="/host-tools/go/bin:$(dirname -- "$host_python_path"):$(dirname -- "$host_node_path"):/usr/local/bin:/usr/bin:/bin"
-    host_git_exec_path="$(git --exec-path)"
+    for host_tool_path_check in "$host_gcc_path" "$host_gxx_path" "$host_cxx_path" "$host_git_path" "$host_git_exec_path"; do
+      case "$host_tool_path_check" in
+        /usr/*|/bin/*) ;;
+        *)
+          printf 'host gcc/g++/c++/Git and Git exec files must be under mounted /usr or /bin: %s\n' "$host_tool_path_check" >&2
+          exit 2
+          ;;
+      esac
+    done
+    host_tool_path="/host-tools/go/bin:$(dirname -- "$host_python_path"):$(dirname -- "$host_node_path"):$(dirname -- "$host_gcc_path"):$(dirname -- "$host_gxx_path"):$(dirname -- "$host_cxx_path"):$(dirname -- "$host_git_path"):/usr/local/bin:/usr/bin:/bin"
     dockerfile="$script_dir/Dockerfile.host-tools"
     docker_go_mode="host-mounted"
     docker_go_version="$host_go_version"
@@ -132,6 +154,30 @@ if [[ "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" == "1" ]]; then
   for directory in bin etc/alternatives etc/ssl/certs host-cache/go-build host-tools/go input lib lib64 opt proc results run tmp usr; do
     mkdir -p -- "$rootfs/$directory"
     : > "$rootfs/$directory/.mountpoint"
+  done
+  for runtime_prefix in "$host_python_prefix" "$host_node_prefix"; do
+    case "$runtime_prefix" in
+      /opt/*)
+        prefix_seen=0
+        for existing_prefix in "${host_opt_prefixes[@]}"; do
+          if [[ "$existing_prefix" == "$runtime_prefix" ]]; then
+            prefix_seen=1
+            break
+          fi
+        done
+        if [[ "$prefix_seen" == "0" ]]; then
+          host_opt_prefixes+=("$runtime_prefix")
+          runtime_mountpoint="$rootfs/${runtime_prefix#/}"
+          mkdir -p -- "$(dirname -- "$runtime_mountpoint")" "$runtime_mountpoint"
+          : > "$runtime_mountpoint/.mountpoint"
+        fi
+        ;;
+      /usr/*) ;;
+      *)
+        printf 'host runtime prefix is outside the supported read-only mount roots: %s\n' "$runtime_prefix" >&2
+        exit 2
+        ;;
+    esac
   done
   mkdir -p -- "$rootfs/etc"
   : > "$rootfs/etc/passwd"
@@ -169,7 +215,7 @@ if [[ -n "$(find "$evidence_dir" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   exit 2
 fi
 
-python3 - "$repo_root" "$evidence_dir" "$docker_go_mode" "$docker_go_version" "$docker_runtime_mode" "$host_python_version" "$host_node_version" "$host_gcc_version" "$host_gxx_version" "$host_cxx_version" "$host_git_version" <<'PY'
+python3 - "$repo_root" "$evidence_dir" "$docker_go_mode" "$docker_go_version" "$docker_runtime_mode" "$host_python_version" "$host_node_version" "$host_gcc_version" "$host_gxx_version" "$host_cxx_version" "$host_git_version" "$host_python_path" "$host_python_prefix" "$host_node_path" "$host_node_prefix" "$host_gcc_path" "$host_gxx_path" "$host_cxx_path" "$host_git_path" "$host_git_exec_path" <<'PY'
 import hashlib
 import json
 import pathlib
@@ -214,6 +260,18 @@ status = subprocess.run(
                     "g++": sys.argv[9] or None,
                     "c++": sys.argv[10] or None,
                     "git": sys.argv[11] or None,
+                },
+                "hostToolPaths": {
+                    "go": "/host-tools/go/bin/go" if sys.argv[5] == "scratch-host-tools" else None,
+                    "python3": sys.argv[12] or None,
+                    "pythonPrefix": sys.argv[13] or None,
+                    "node": sys.argv[14] or None,
+                    "nodePrefix": sys.argv[15] or None,
+                    "gcc": sys.argv[16] or None,
+                    "g++": sys.argv[17] or None,
+                    "c++": sys.argv[18] or None,
+                    "git": sys.argv[19] or None,
+                    "gitExec": sys.argv[20] or None,
                 },
             },
         },
@@ -283,7 +341,7 @@ import sys
 root = pathlib.Path(sys.argv[1])
 dockerfile = root / pathlib.Path(sys.argv[2]).name
 value = hashlib.sha256()
-for name in (dockerfile.name, "run-linux.sh", "run_suite.py", "duration_profile.py", "artifact_identity.py"):
+for name in (dockerfile.name, "run-linux.sh", "run_suite.py", "duration_profile.py", "artifact_identity.py", "host_tools_smoke.py"):
     value.update(name.encode() + b"\0")
     value.update((root / name).read_bytes())
 print(value.hexdigest()[:16])
@@ -332,9 +390,9 @@ if [[ "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" == "1" ]]; then
   if [[ -d /etc/alternatives ]]; then
     runtime_args+=(--volume "/etc/alternatives:/etc/alternatives:ro")
   fi
-  if [[ "$host_python_path" == /opt/* || "$host_node_path" == /opt/* ]]; then
-    runtime_args+=(--volume "/opt:/opt:ro")
-  fi
+  for runtime_prefix in "${host_opt_prefixes[@]}"; do
+    runtime_args+=(--volume "$runtime_prefix:$runtime_prefix:ro")
+  done
   if [[ -n "$host_gocache" ]]; then
     runtime_args+=(--volume "$host_gocache:/host-cache/go-build:rw")
     docker_gocache_path="/host-cache/go-build"
@@ -371,6 +429,20 @@ if [[ -n "${VIBEREAL_DOCKER_CA:-}" ]]; then
     --env REQUESTS_CA_BUNDLE=/tmp/vibereal-host-ca.pem
     --env NODE_EXTRA_CA_CERTS=/tmp/vibereal-host-ca.pem
   )
+fi
+
+if [[ "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" == "1" ]]; then
+  docker run --rm --init \
+    "${runtime_security_args[@]}" \
+    --user "$container_user" \
+    --volume "$repo_root:/input:ro" \
+    --volume "$evidence_dir:/results:rw" \
+    "${runtime_args[@]}" \
+    "${runtime_env_args[@]}" \
+    --entrypoint python3 \
+    "$image_tag" -B /input/ci/docker/host_tools_smoke.py \
+    > "$evidence_dir/host-tools-runtime-smoke.log" 2>&1
+  cat "$evidence_dir/host-tools-runtime-smoke.log"
 fi
 
 docker run --rm --init \
