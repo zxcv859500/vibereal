@@ -10,9 +10,14 @@
     "execution": "Codex Cloud workspace",
     "temporary_files": "/dev/shm/vibereal-edit-history-tmp",
     "go_build_cache": "/dev/shm/vibereal-shared-gocache",
-    "github_actions_started": false,
     "github_status_check_published": false,
-    "local_mac_files_used": false
+    "local_mac_files_used": false,
+    "github_actions_manually_started": false,
+    "github_pull_request_run": {
+      "run_number": 93,
+      "event": "pull_request",
+      "status": "automatically queued when PR #152 was created, then cancelled before execution to conserve quota"
+    }
   },
   "policy": {
     "history_storage": "editor-private project-edit-history directory; content-addressed snapshots using SHA-256",
