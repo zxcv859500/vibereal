@@ -121,7 +121,7 @@ case "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" in
           ;;
       esac
     done
-    host_tool_path="/host-tools/go/bin:$(dirname -- "$host_python_path"):$(dirname -- "$host_node_path"):$(dirname -- "$host_gcc_path"):$(dirname -- "$host_gxx_path"):$(dirname -- "$host_cxx_path"):$(dirname -- "$host_git_path"):/usr/local/bin:/usr/bin:/bin"
+    host_tool_path="/host-tools/go/bin:$(dirname -- "$host_python_path"):$(dirname -- "$host_node_path"):$(dirname -- "$host_git_path"):$(dirname -- "$host_gcc_path"):$(dirname -- "$host_gxx_path"):$(dirname -- "$host_cxx_path"):/usr/local/bin:/usr/bin:/bin"
     dockerfile="$script_dir/Dockerfile.host-tools"
     docker_go_mode="host-mounted"
     docker_go_version="$host_go_version"
