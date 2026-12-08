@@ -1,0 +1,71 @@
+{
+  "milestone": "WORLD-01 current-main Linux source closeout after QA-02 Docker merge",
+  "currentMainCommit": "97ca5b35dc5cefa598d9229dc04ff82f71416c9e",
+  "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+  "productSourceIdentity": {
+    "fullRunManifestFiles": 797,
+    "exactCurrentMainMatches": 797,
+    "treeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "procedure": "Compare every path, byte length, and SHA-256 in the full-run source-files.json against git show HEAD:<path>."
+  },
+  "world01SourceIdentity": {
+    "focusedPathCount": 7,
+    "exactCurrentMainToFullRunMatches": 7,
+    "paths": [
+      "tests/levels.test.cjs",
+      "tests/runtime_program_instances.test.cjs",
+      "tests/simulation_lifecycle.test.cjs",
+      "tests/timeline.test.cjs",
+      "tests/visit-generation-history.test.cjs",
+      "web/runtime/simulation.js",
+      "web/runtime/simulation_lifecycle.js"
+    ],
+    "changedSincePreviousFocusedSnapshot": [
+      "web/runtime/simulation.js",
+      "tests/runtime_program_instances.test.cjs"
+    ],
+    "note": "Two relevant paths differ from the older 2026-12-07 focused snapshot; the later full run includes their current versions and the full product manifest matches current main."
+  },
+  "linuxVerification": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": "29/29",
+    "elapsedSeconds": 1972.42,
+    "goNormalSeconds": 148.071,
+    "goGameplayerSeconds": 140.292,
+    "goRaceSeconds": 1481.403,
+    "goVetSeconds": 3.954,
+    "nodeTests": "629 passed, 0 failed, 0 skipped",
+    "worldPolicy": "Visit-history capture/restore, dynamic actor generation and identities, physics reset across visits, named task/tween cancellation on exit, and active-save fresh-host restore remain covered by the current full-run suite.",
+    "explicitArtifactFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "actionsQuotaUsed": false,
+    "githubStatusPublished": false,
+    "localMacFilesOrSDKUsed": false
+  },
+  "externalPreconditions": {
+    "macos": {
+      "xcodebuildAvailable": false,
+      "xcrunAvailable": false,
+      "needed": [
+        "Mac Universal player/manifest v5 build",
+        "AppKit/GUI/GPU and filesystem/restart acceptance"
+      ]
+    },
+    "windows": {
+      "llvmMingwAvailable": false,
+      "x86_64W64MingwGxxAvailable": false,
+      "aarch64W64MingwGxxAvailable": false,
+      "needed": [
+        "Windows x64/ARM64 player/manifest v5 build",
+        "GUI/GPU, ACL, packaged exit/relaunch acceptance"
+      ]
+    },
+    "notClaimed": "Linux verification does not establish Mac/Windows native acceptance; HTML persistent save remains unsupported."
+  },
+  "priorCloseout": "WORLD-01 PR #56 merged at 7fbf5d6c9bd013dec88ef4e388463afdf0d65c57 after no-findings comment #7480670881."
+}
