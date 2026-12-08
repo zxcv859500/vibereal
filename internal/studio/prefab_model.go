@@ -287,6 +287,8 @@ func clonePrefabObject(o Object) Object {
 		v := *o.Model
 		v.Vertices = append([]float64(nil), v.Vertices...)
 		v.Indices = append([]int(nil), v.Indices...)
+		v.Normals = append([]float64(nil), v.Normals...)
+		v.Texcoords = append([]float64(nil), v.Texcoords...)
 		o.Model = &v
 	}
 	if o.Components != nil {
@@ -427,6 +429,8 @@ func clonePrefabAssets(values []Asset) []Asset {
 	for i := range result {
 		result[i].Model.Vertices = append([]float64(nil), result[i].Model.Vertices...)
 		result[i].Model.Indices = append([]int(nil), result[i].Model.Indices...)
+		result[i].Model.Normals = append([]float64(nil), result[i].Model.Normals...)
+		result[i].Model.Texcoords = append([]float64(nil), result[i].Model.Texcoords...)
 	}
 	return result
 }

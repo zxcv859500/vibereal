@@ -28,7 +28,7 @@
   }
 
   function checkedModel(model) {
-    checkedKeys(model,'name vertices indices','모델');
+    checkedKeys(model,'name vertices indices normals texcoords','모델');
     if (!model || !Array.isArray(model.vertices) || !Array.isArray(model.indices)) {
       throw new Error('모델에는 정점과 면 배열이 필요합니다.');
     }
@@ -45,7 +45,16 @@
     if (Array.from(indices).some(i=>!Number.isInteger(i) || i<0 || i>=vertices.length/3)) {
       throw new Error('모델의 면이 존재하지 않는 정점을 참조합니다.');
     }
-    return {name:checkedName(model.name,'모델 이름'),vertices:[...vertices],indices:[...indices]};
+    const result={name:checkedName(model.name,'모델 이름'),vertices:[...vertices],indices:[...indices]};
+    if(model.normals!==undefined){
+      if(!Array.isArray(model.normals)||model.normals.length!==vertices.length||Array.from(model.normals).some(n=>!Number.isFinite(n)||n< -1.001||n>1.001))throw new Error('모델 법선 수와 값은 정점에 맞아야 합니다.');
+      result.normals=[...model.normals];
+    }
+    if(model.texcoords!==undefined){
+      if(!Array.isArray(model.texcoords)||model.texcoords.length!==vertices.length/3*2||Array.from(model.texcoords).some(n=>!Number.isFinite(n)||Math.abs(n)>1e6))throw new Error('모델 UV 수와 값을 확인하세요.');
+      result.texcoords=[...model.texcoords];
+    }
+    return result;
   }
 
   function importOBJ(text,name) {
@@ -53,9 +62,9 @@
     if (text.length>2*1024*1024 || new TextEncoder().encode(text).length>2*1024*1024) {
       throw new Error('OBJ 파일은 2 MiB 이하로 선택하세요.');
     }
-    const positions=[], polygons=[];
+    const positions=[], texcoords=[], normals=[], polygons=[];
     let triangleCount=0, peak=0;
-    const ignored=new Set(['vn','vt','vp','g','o','s','usemtl','mtllib']);
+    const ignored=new Set(['vp','g','o','s','usemtl','mtllib']);
     const lines=text.replace(/^\uFEFF/,'').replace(/\\[ \t]*\r?\n/g,' ').split(/\r\n|\n|\r/);
     for(const [index,line] of lines.entries()){
       const tokens=line.split('#',1)[0].trim().split(/\s+/);
@@ -74,18 +83,39 @@
         }
         peak=Math.max(peak,...xyz.map(Math.abs));
         positions.push(xyz);
+      } else if(tag==='vt'){
+        if(texcoords.length>=16384) fail('UV 좌표는 최대 16,384개입니다.');
+        const uv=tokens.slice(0,2).map(Number);
+        if(uv.length<1 || uv.length>2 || !uv.every(Number.isFinite)) fail('vt에는 유한한 UV 좌표가 필요합니다.');
+        texcoords.push([uv[0],uv[1]||0]);
+      } else if(tag==='vn'){
+        if(normals.length>=16384) fail('법선은 최대 16,384개입니다.');
+        const normal=tokens.slice(0,3).map(Number);
+        if(normal.length!==3 || !normal.every(Number.isFinite)) fail('vn에는 유한한 좌표 세 개가 필요합니다.');
+        const length=Math.hypot(...normal);
+        if(!length) fail('vn 법선 길이는 0일 수 없습니다.');
+        normals.push(normal.map(value=>value/length));
       } else if(tag==='f'){
         const face=[];
         for(const token of tokens){
           if(!/^[+-]?\d+(?:\/(?:[+-]?\d+)?(?:\/[+-]?\d+)?)?$/.test(token)) fail('지원하지 않는 면 인덱스입니다.');
-          const value=Number(token.split('/')[0]);
-          if(!Number.isSafeInteger(value) || value===0) fail('OBJ 면 인덱스는 1부터 시작하며 음수도 사용할 수 있습니다.');
-          const i=value>0 ? value-1 : positions.length+value;
-          if(i<0) fail('정점 인덱스가 범위를 벗어났습니다.');
-          if(face.at(-1)!==i) face.push(i);
+          const parts=token.split('/');
+          if((parts.length===2&&!parts[1])||(parts.length===3&&!parts[2])) fail('면의 UV·법선 인덱스가 비어 있습니다.');
+          const resolve=(raw,count,label)=>{
+            if(!raw) return -1;
+            const value=Number(raw);
+            if(!Number.isSafeInteger(value)||value===0) fail(label+' 인덱스는 1부터 시작하며 음수도 사용할 수 있습니다.');
+            const resolved=value>0?value-1:count+value;
+            if(resolved<0) fail(label+' 인덱스가 범위를 벗어났습니다.');
+            return resolved;
+          };
+          const ref={v:resolve(parts[0],positions.length,'정점'),vt:resolve(parts[1],texcoords.length,'UV'),vn:resolve(parts[2],normals.length,'법선')};
+          const previous=face.at(-1);
+          if(!previous||previous.v!==ref.v||previous.vt!==ref.vt||previous.vn!==ref.vn) face.push(ref);
         }
-        if(face.length>1 && face.at(-1)===face[0]) face.pop();
-        if(face.length<3 || new Set(face).size!==face.length) fail('면에는 중복 없는 정점 세 개 이상이 필요합니다.');
+        const same=(a,b)=>a.v===b.v&&a.vt===b.vt&&a.vn===b.vn;
+        if(face.length>1 && same(face.at(-1),face[0])) face.pop();
+        if(face.length<3 || new Set(face.map(ref=>ref.v)).size!==face.length) fail('면에는 중복 없는 정점 세 개 이상이 필요합니다.');
         triangleCount+=face.length-2;
         if(triangleCount>8192) fail('삼각형으로 나눈 결과가 8,192개를 초과합니다.');
         polygons.push({face,line:index+1});
@@ -101,35 +131,58 @@
     const span=Math.max(...max.map((n,k)=>n-min[k]));
     if(!span) throw new Error('모든 정점이 같은 위치에 있습니다.');
     const origin=[(max[0]+min[0])/2,min[1],(max[2]+min[2])/2];
-    const vertices=positions.flatMap(xyz=>xyz.map((n,k)=>Math.round((n-origin[k])/span*2e6)/1e6 || 0));
-    const indices=[];
-    function addTriangle(a,b,c){
-      const dx=vertices[b*3]-vertices[a*3],dy=vertices[b*3+1]-vertices[a*3+1],dz=vertices[b*3+2]-vertices[a*3+2];
-      const ex=vertices[c*3]-vertices[a*3],ey=vertices[c*3+1]-vertices[a*3+1],ez=vertices[c*3+2]-vertices[a*3+2];
-      if(Math.hypot(dy*ez-dz*ey,dz*ex-dx*ez,dx*ey-dy*ex)>1e-14) indices.push(a,b,c);
+    const vertices=[],indices=[],outNormals=[],outUV=[],remap=new Map();
+    const hasNormals=polygons.some(({face})=>face.some(ref=>ref.vn>=0));
+    const hasUV=polygons.some(({face})=>face.some(ref=>ref.vt>=0));
+    const sourceVertices=positions.map(xyz=>xyz.map((n,k)=>Math.round((n-origin[k])/span*2e6)/1e6 || 0));
+    const firstRefs=Array(positions.length).fill(null);
+    for(const {face} of polygons) for(const ref of face) if(!firstRefs[ref.v]) firstRefs[ref.v]=ref;
+    for(let position=0;position<positions.length;position++){
+      const ref=firstRefs[position]||{v:position,vt:-1,vn:-1},key=ref.v+'/'+ref.vt+'/'+ref.vn;
+      remap.set(key,position);vertices.push(...sourceVertices[position]);
+      if(hasNormals) outNormals.push(...(ref.vn>=0?normals[ref.vn]:[0,0,0]));
+      if(hasUV) outUV.push(...(ref.vt>=0?texcoords[ref.vt]:[0,0]));
+    }
+    function addTriangle(a,b,c,line){
+      const points=[a,b,c].map(ref=>sourceVertices[ref.v]);
+      const dx=points[1][0]-points[0][0],dy=points[1][1]-points[0][1],dz=points[1][2]-points[0][2];
+      const ex=points[2][0]-points[0][0],ey=points[2][1]-points[0][1],ez=points[2][2]-points[0][2];
+      if(Math.hypot(dy*ez-dz*ey,dz*ex-dx*ez,dx*ey-dy*ex)<=1e-14) return;
+      for(const ref of [a,b,c]){
+        if(ref.v>=positions.length||ref.vt>=texcoords.length&&ref.vt>=0||ref.vn>=normals.length&&ref.vn>=0) throw new Error('OBJ '+line+'행 · 존재하지 않는 정점·UV·법선 인덱스입니다.');
+        const key=ref.v+'/'+ref.vt+'/'+ref.vn;
+        let index=remap.get(key);
+        if(index===undefined){
+          if(vertices.length/3>=4096) throw new Error('OBJ '+line+'행 · 속성 경계 분리 후 정점은 최대 4,096개입니다.');
+          index=vertices.length/3;remap.set(key,index);vertices.push(...sourceVertices[ref.v]);
+          if(hasNormals) outNormals.push(...(ref.vn>=0?normals[ref.vn]:[0,0,0]));
+          if(hasUV) outUV.push(...(ref.vt>=0?texcoords[ref.vt]:[0,0]));
+        }
+        indices.push(index);
+      }
     }
     for(const {face,line} of polygons){
-      if(face.some(i=>i>=positions.length)) throw new Error('OBJ '+line+'행 · 존재하지 않는 정점 인덱스입니다.');
-      if(face.length===3){addTriangle(...face);continue;}
+      if(face.some(ref=>ref.v>=positions.length||ref.vt>=texcoords.length&&ref.vt>=0||ref.vn>=normals.length&&ref.vn>=0)) throw new Error('OBJ '+line+'행 · 존재하지 않는 정점·UV·법선 인덱스입니다.');
+      if(face.length===3){addTriangle(...face,line);continue;}
       // Project onto the dominant plane to tessellate convex and concave faces.
       const normal=[0,0,0];
-      face.forEach((index,j)=>{
-        const a=positions[index],b=positions[face[(j+1)%face.length]];
+      face.forEach((ref,j)=>{
+        const a=positions[ref.v],b=positions[face[(j+1)%face.length].v];
         normal[0]+=(a[1]-b[1])*(a[2]+b[2]);
         normal[1]+=(a[2]-b[2])*(a[0]+b[0]);
         normal[2]+=(a[0]-b[0])*(a[1]+b[1]);
       });
       const abs=normal.map(Math.abs), axis=abs.indexOf(Math.max(...abs));
       const u=(axis+1)%3,v=(axis+2)%3;
-      const outline=face.map(i=>new window.THREE.Vector2(positions[i][u],positions[i][v]));
+      const outline=face.map(ref=>new window.THREE.Vector2(positions[ref.v][u],positions[ref.v][v]));
       for(const [a,b,c] of window.THREE.ShapeUtils.triangulateShape(outline,[])){
         const orientation=(outline[b].x-outline[a].x)*(outline[c].y-outline[a].y)-(outline[b].y-outline[a].y)*(outline[c].x-outline[a].x);
-        if(orientation*normal[axis]>=0) addTriangle(face[a],face[b],face[c]);
-        else addTriangle(face[a],face[c],face[b]);
+        if(orientation*normal[axis]>=0) addTriangle(face[a],face[b],face[c],line);
+        else addTriangle(face[a],face[c],face[b],line);
       }
     }
     if(!indices.length) throw new Error('면적이 있는 삼각형을 찾을 수 없습니다.');
-    return checkedModel({name,vertices,indices});
+    return checkedModel({name,vertices,indices,...(hasNormals?{normals:outNormals}:{}),...(hasUV?{texcoords:outUV}:{})});
   }
 
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);

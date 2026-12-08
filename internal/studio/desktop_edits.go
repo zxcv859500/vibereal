@@ -98,7 +98,7 @@ func (d *desktop) editJob(op desktopInput) error {
 				projectCandidate = plan.projectCandidate
 			}
 		case "obj", "assetImport", "assetReimport":
-			next, msg, sourceUpdate, err = d.importOBJWithSource(ctx, raw, op)
+			next, msg, sourceUpdate, err = d.importModelWithSource(ctx, raw, op)
 		case "assetSourceEdit":
 			var scene Scene
 			err = json.Unmarshal(raw, &scene)

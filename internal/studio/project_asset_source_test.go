@@ -98,6 +98,31 @@ func TestProjectAssetOBJSourceIsExcludedFromRuntimeAndSaveFingerprint(t *testing
 
 }
 
+func TestProjectMeshAttributesAffectSaveFingerprint(t *testing.T) {
+	project := releaseProjectFixture(t, gameUIProjectVersion)
+	project.Version = gameComponentTypesVersion
+	project.ComponentTypes = []ComponentTypeDefinition{}
+	project.Version = gameProjectMeshAttributesVersion
+	mesh := triangleAsset()
+	mesh.Normals = []float64{0, 0, 1, 0, 0, 1, 0, 0, 1}
+	mesh.Texcoords = []float64{0, 0, 1, 0, 0, 1}
+	project.Assets = []Asset{{ID: "asset-mesh", Name: "메시", Model: mesh}}
+	project.promoteVersion()
+	baseline := contentHashForTest(t, contentProjectBytes(t, project))
+
+	withoutNormals := project.editable()
+	withoutNormals.Assets[0].Model.Normals = nil
+	if got := contentHashForTest(t, contentProjectBytes(t, withoutNormals)); got == baseline {
+		t.Fatal("mesh normals were omitted from the game-content fingerprint")
+	}
+
+	withoutUV := project.editable()
+	withoutUV.Assets[0].Model.Texcoords = nil
+	if got := contentHashForTest(t, contentProjectBytes(t, withoutUV)); got == baseline {
+		t.Fatal("mesh UV coordinates were omitted from the game-content fingerprint")
+	}
+}
+
 func TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker(t *testing.T) {
 	project := sharedFunctionProject(t)
 	project.Version = gameProjectAssetSourceVersion

@@ -818,7 +818,11 @@ void chooseFile(const std::string &action) {
                            (save ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST));
     COMDLG_FILTERSPEC filter{L"Vibereal 프로젝트 (*.vibereal, *.json)", L"*.vibereal;*.json"};
     LPCWSTR ext = action == "save" ? L"vibereal" : L"json";
-    if (action == "obj" || action == "assetImport" || action == "assetReimport") {
+    if (action == "assetImport" || action == "assetReimport") {
+        filter = {L"정적 모델 (*.obj; *.gltf; *.glb)", L"*.obj;*.gltf;*.glb"};
+        ext = nullptr;
+    }
+    if (action == "obj") {
         filter = {L"Wavefront 모델 (*.obj)", L"*.obj"};
         ext = L"obj";
     }
@@ -827,9 +831,9 @@ void chooseFile(const std::string &action) {
         ext = L"html";
     }
     picker->SetFileTypes(1, &filter);
-    picker->SetDefaultExtension(ext);
+    if (ext) picker->SetDefaultExtension(ext);
     picker->SetTitle(action == "assetReimport" ? L"프로젝트 에셋의 모델 교체"
-                     : action == "assetImport" ? L"프로젝트 에셋으로 OBJ 가져오기"
+                     : action == "assetImport" ? L"프로젝트 에셋으로 모델 가져오기"
                      : action == "obj"      ? L"선택한 오브젝트의 OBJ 가져오기"
                      : action == "export" ? L"게임 내보내기"
                      : save               ? L"프로젝트 저장"
@@ -1813,7 +1817,7 @@ void createUI() {
     prefabSourceTab = command(L"프리팹", prefabui::Source, Button::Tab, Icon::Drawer);
     prefabs.create(mainWindow,instance,font);
     gameUIButton = command(L"게임 UI…", gameui::Open, Button::Choice, Icon::Layers);
-    importAsset = command(L"OBJ 가져오기", LibraryImport, Button::Choice, Icon::Add);
+    importAsset = command(L"모델 가져오기", LibraryImport, Button::Choice, Icon::Add);
     library.search = widget(mainWindow, L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL | WS_BORDER, LibrarySearch);
     chrome::decorateEdit(library.search, dpi);
     SendMessageW(library.search, EM_SETCUEBANNER, TRUE, (LPARAM)L"에셋 이름 검색");
@@ -1827,7 +1831,7 @@ void createUI() {
     library.replace = command(L"모델 교체…", LibraryReimport, Button::Choice);
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
     library.remove = command(L"삭제", LibraryRemove, Button::Choice);
-    library.empty = panelLabel(L"OBJ 파일을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
+    library.empty = panelLabel(L"OBJ, glTF 또는 GLB 파일을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
     addAsset = command(L"레벨에 추가", AddAsset, Button::Apply, Icon::Add);
     for (size_t i = 0; i < kinds.size(); i++)
         assetButtons.push_back(

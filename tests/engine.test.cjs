@@ -36,7 +36,28 @@ test('OBJ normalizes coordinates and triangulates a concave negative-index face'
   assert.equal(area, 3);
   assert.deepEqual(model.vertices.slice(0, 3), [-1,0,0]);
   assert.deepEqual(model.vertices.slice(6, 9), [1,2,0]);
-  assert.equal(engine.importOBJ('f 1/1 2/2 3/3\r\nv 0 0 0\nv 1 0 0\nv 0 1 0', 'Forward').indices.length, 3);
+  assert.equal(engine.importOBJ('f 1/1 2/2 3/3\r\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1', 'Forward').indices.length, 3);
+});
+
+test('OBJ preserves UV and normal seams as per-vertex mesh attributes', () => {
+  const source=[
+    'v 0 0 0','v 1 0 0','v 0 1 0',
+    'vt 0 0','vt 1 0','vt 0 1','vt .5 .5',
+    'vn 0 0 2',
+    'f 1/1/1 2/2/1 3/3/1',
+    'f 1/4/1 3/3/1 2/2/1'
+  ].join('\n');
+  const model=engine.importOBJ(source,'seams.obj');
+  assert.equal(model.vertices.length/3,4,'a texture seam duplicates its position');
+  assert.equal(model.indices.length,6);
+  assert.equal(model.normals.length,model.vertices.length);
+  assert.deepEqual(model.normals,[0,0,1,0,0,1,0,0,1,0,0,1]);
+  assert.equal(model.texcoords.length,8);
+  assert.deepEqual(model.texcoords,[0,0,1,0,0,1,.5,.5]);
+  const restored=engine.validate({...engine.starter(),objects:engine.starter().objects.map((o,i)=>i?o:{...o,model})});
+  assert.deepEqual(restored.objects[0].model.normals,model.normals);
+  assert.deepEqual(restored.objects[0].model.texcoords,model.texcoords);
+  assert.throws(()=>engine.validate({...engine.starter(),objects:engine.starter().objects.map((o,i)=>i?o:{...o,model:{...model,normals:[0,1]}})}));
 });
 
 test('OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data', () => {
@@ -45,6 +66,7 @@ test('OBJ rejects invalid coordinates, out-of-range references, wireframes and o
     'v 0 0 0\nv 1 0 0\nv 0 0 1\nf 1 2 4',
     'v 0 0 0\nv 1 1 1\nv 2 2 2\nf 1 2 3',
     'v 0 0 0\nv 1 0 0\nv 0 0 1\nf 0 1 2',
+    'v 0 0 0\nv 1 0 0\nv 0 0 1\nf 1/ 2/ 3/',
     'v 0 0 0\n'.repeat(4097), '#'.repeat(2*1024*1024+1)
   ]) assert.throws(() => engine.importOBJ(obj, 'QA'));
 });
@@ -64,6 +86,8 @@ test('old scenes round-trip and model geometry has independent storage and budge
   scene.objects[0].model = {...valid, indices:[0,1,20]};
   assert.throws(() => engine.validate(scene));
   const full = {...valid, vertices: Array(4096*3).fill(0)};
+  delete full.normals;
+  delete full.texcoords;
   scene.objects.slice(0,5).forEach(o => { o.model = full; });
   assert.throws(() => engine.validate(scene), /전체/);
 });
@@ -91,6 +115,8 @@ test('project asset references round-trip, render imported topology and account 
   copies[0].assetId = 'missing';
   assert.throws(() => engine.validate(scene), /참조/);
   scene.objects.filter(o => o.type === 'rock').forEach(o => { o.assetId = asset.id; });
+  delete asset.model.normals;
+  delete asset.model.texcoords;
   asset.model.vertices = Array(4096 * 3).fill(0);
   assert.throws(() => engine.validate(scene), /전체/);
 });

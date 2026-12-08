@@ -125,6 +125,9 @@ func (s *Scene) promoteVersion() {
 func (p *GameProject) promoteVersion() {
 	p.promoteIdentityVersion()
 	p.promoteReleaseVersion()
+	if projectHasMeshAttributes(*p) {
+		p.Version = max(p.Version, gameProjectMeshAttributesVersion)
+	}
 	if len(p.ComponentTypes) > 0 || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p) {
 		p.Version = max(p.Version, gameComponentTypesVersion)
 	}

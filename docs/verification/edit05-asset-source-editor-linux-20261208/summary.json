@@ -3,7 +3,7 @@
   "date_utc": "2026-12-08",
   "branch": "feat/edit05-asset-source-editing-20261208",
   "base_commit": "48ff228a5cc44dbc5c62d9cdada132c6982b81e7",
-  "state": "feature implementation and Linux scoped verification complete; independent PR review and merge pending",
+  "state": "merged; Linux implementation and scoped verification complete; AppKit/Win32/GPU/device and live provider acceptance remain external",
   "scope": [
     "macOS and Windows project asset drawers expose editing only for assets with retained OBJ source",
     "the selected OBJ source opens in a multiline editor; ordinary project state does not broadcast source text",
@@ -66,5 +66,21 @@
     "AppKit/Win32 editor interaction, GPU rendering, and Mac/Windows device acceptance remain unverified.",
     "This work does not exercise real OpenAI/Ollama providers or credentials."
   ],
-  "ci_note": "These are local Linux results, not GitHub status checks; no GitHub Actions run was started or represented as passed."
+  "ci_note": "These are local Linux results, not GitHub status checks; no GitHub Actions run was started or represented as passed.",
+  "pull_request": {
+    "number": 154,
+    "url": "https://github.com/zxcv859500/vibereal/pull/154",
+    "final_head": "0136d14598ee71ec594f464bf4449762f05228e0",
+    "merge_method": "squash",
+    "merge_commit": "046fe1221de28123b0d432f04ce518ca31ffb943",
+    "merged_at_utc": "2026-12-08T18:02:12Z",
+    "independent_review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/154#issuecomment-7526120279",
+      "https://github.com/zxcv859500/vibereal/pull/154#issuecomment-7526122448",
+      "https://github.com/zxcv859500/vibereal/pull/154#issuecomment-7526155851"
+    ],
+    "final_review": "no remaining actionable findings",
+    "pull_request_workflow_runs": 0,
+    "combined_status_checks": 0
+  }
 }

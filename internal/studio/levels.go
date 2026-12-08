@@ -194,6 +194,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		next.promoteVersion()
 		return json.Marshal(next)
 	}
+	if projectHasMeshAttributes(*p) && p.Version < gameProjectMeshAttributesVersion {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
 	if p.UI != nil && p.Version >= 1 && p.Version < gameUIProjectVersion {
 		// Import never repairs an under-versioned UI. A new authored library
 		// promotes only the writer's copy, preserving the prior undo document.
@@ -236,7 +241,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectFormatVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -271,6 +276,9 @@ func (p *GameProject) validate() error {
 	}
 	if !validGameProjectCoreVersion(p.Version) || !validName(p.Name) || len(p.Levels) == 0 {
 		return errors.New("프로젝트의 형식, 이름 또는 레벨 목록을 확인하세요.")
+	}
+	if projectHasMeshAttributes(*p) && p.Version < gameProjectMeshAttributesVersion {
+		return errors.New("UV와 법선 보존에는 프로젝트 형식 19가 필요합니다.")
 	}
 	if p.Version >= gameComponentTypesVersion && p.ComponentTypes == nil || p.Version < gameComponentTypesVersion && (p.ComponentTypes != nil || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p)) {
 		return errors.New("사용자 컴포넌트 선언과 프로젝트 형식 17이 일치하지 않습니다.")

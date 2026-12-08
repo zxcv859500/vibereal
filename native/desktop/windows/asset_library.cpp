@@ -72,7 +72,7 @@ void AssetLibrary::refresh(const Json &scene) {
     SendMessageW(list, LB_SETCURSEL, row, 0);
     SendMessageW(list, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(list, nullptr, TRUE);
-    SetWindowTextW(empty, previousIDs.empty() ? L"OBJ 파일을 가져와 프로젝트에 추가하세요."
+    SetWindowTextW(empty, previousIDs.empty() ? L"OBJ, glTF 또는 GLB 파일을 가져와 프로젝트에 추가하세요."
                                               : L"검색 결과가 없습니다.");
     details(scene);
 }
