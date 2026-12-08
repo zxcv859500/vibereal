@@ -182,7 +182,7 @@ func agentStepFailure(index, total int, err error) error {
 
 func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt string, project *GameProject, allowedLevelIDs []string, contextScope string, sceneOnly bool) (aiAgentOutline, error) {
 	levelIDs := append([]string(nil), allowedLevelIDs...)
-	instruction := "제작자의 요청을 현재 앱에서 지원하는 편집 단계 1~4개로 나누세요. 각 단계에는 허용된 levelId 중 하나와 그 레벨만 바꾸는 instruction을 넣으세요. 한 번의 요청에서 여러 레벨을 바꿀 수 있지만, 각 변경은 해당 step의 levelId 레벨에만 적용하세요. 앞 단계 결과가 다음 단계의 전제라면 순서대로 배치하세요. 사용자 코드, 파일·네트워크 접근, 명령 실행, 실제 플레이 검사, 배포는 계획하지 마세요. 지원 범위를 넘으면 그 한계를 summary에 적고 무해한 단일 단계로 답하세요. 모든 단계는 현재 요청만 반영하고 한국어 명령으로 작성하세요. JSON의 summary와 steps 외 필드는 쓰지 마세요."
+	instruction := "제작자의 요청을 현재 앱에서 지원하는 편집 단계 1~4개로 나누세요. 각 단계에는 허용된 levelId 중 하나를 장면 편집 대상으로 지정하고 instruction을 넣으세요. 한 번의 요청에서 여러 레벨의 장면을 바꿀 수 있으며 각 장면 변경은 해당 step의 levelId 레벨에만 적용하세요. 요청이 공용 함수나 Game UI 변경도 명시하면 해당 프로젝트 공용 변경을 같은 후보에 포함할 수 있습니다. 이 project-wide 변경은 지정된 레벨만의 변경인 것처럼 설명하지 말고 요약에서 밝혀 주세요. 앞 단계 결과가 다음 단계의 전제라면 순서대로 배치하세요. 사용자 코드, 파일·네트워크 접근, 명령 실행, 실제 플레이 검사, 배포는 계획하지 마세요. 지원 범위를 넘으면 그 한계를 summary에 적고 무해한 단일 단계로 답하세요. 모든 단계는 현재 요청만 반영하고 한국어 명령으로 작성하세요. JSON의 summary와 steps 외 필드는 쓰지 마세요."
 	if sceneOnly {
 		instruction += " 이 요청 경로는 현재 장면만 저장할 수 있으므로 공용 함수, 다른 레벨, 게임 UI를 수정하는 단계를 만들지 마세요."
 	} else if contextScope != aiContextScopeProject {

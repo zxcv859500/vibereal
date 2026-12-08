@@ -29,6 +29,13 @@ func aiAgentEdit(summary string, theme any, speed any) string {
 	})
 }
 
+func aiAgentEditWithProjectFunctions(summary string, theme any, speed any, functions []LogicFunction) string {
+	var edit map[string]any
+	_ = json.Unmarshal([]byte(aiAgentEdit(summary, theme, speed)), &edit)
+	edit["projectFunctions"] = functions
+	return aiAgentTextNoFail(edit)
+}
+
 func aiAgentTextNoFail(v any) string {
 	raw, _ := json.Marshal(v)
 	return string(raw)
@@ -142,7 +149,7 @@ func TestRemoteAIAgentStagesCrossLevelChangesIntoOnePreviewAndUndo(t *testing.T)
 			if !strings.Contains(input, "지상") || !strings.Contains(input, "지하") || !strings.Contains(input, activeID) || !strings.Contains(input, otherID) {
 				t.Fatal("project-scoped outline lacked level names and stable IDs", input)
 			}
-			outline := aiAgentOutline{Summary: "두 레벨 색을 변경합니다.", Steps: []aiAgentStep{{LevelID: otherID, Instruction: "테마를 숲으로 바꾸기"}, {LevelID: activeID, Instruction: "이동 속도를 8로 바꾸기"}}}
+			outline := aiAgentOutline{Summary: "두 레벨과 공용 함수를 변경합니다.", Steps: []aiAgentStep{{LevelID: otherID, Instruction: "테마를 숲으로 바꾸기"}, {LevelID: activeID, Instruction: "이동 속도를 8로 바꾸고 요청된 공용 함수 이름도 변경하기"}}}
 			return projectFunctionAIResponse(t, "openai", aiAgentText(t, outline)), nil
 		}
 		if body["text"].(map[string]any)["format"].(map[string]any)["name"] != "scene_edit" {
@@ -172,19 +179,21 @@ func TestRemoteAIAgentStagesCrossLevelChangesIntoOnePreviewAndUndo(t *testing.T)
 			if scene.Name != "지상" || scene.Theme != "dusk" {
 				t.Fatal("second step did not return to the original active level", scene.Name, scene.Theme)
 			}
-			return projectFunctionAIResponse(t, "openai", aiAgentEdit("지상 속도를 변경했습니다.", nil, 8)), nil
+			functions := cloneFunctions(p.ProjectFunctions)
+			functions[0].Name = "함께 변경한 공용 함수"
+			return projectFunctionAIResponse(t, "openai", aiAgentEditWithProjectFunctions("지상 속도와 공용 함수를 변경했습니다.", nil, 8, functions)), nil
 		default:
 			t.Fatalf("unexpected provider call %d", calls)
 			return nil, nil
 		}
 	})}}
 	plan, err := remote.plan(context.Background(), Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid", AgentMode: true, ContextScope: aiContextScopeProject}, "", PlanRequest{
-		Prompt: "지하 테마는 숲으로, 지상 속도는 8로 바꿔 줘", Scene: mustProjectView(t, p, activeID), ProjectFunctions: p.ProjectFunctions, Project: &p,
+		Prompt: "지하 테마를 숲으로, 지상 속도를 8로 바꾸고 공용 함수 이름을 함께 바꿔 줘", Scene: mustProjectView(t, p, activeID), ProjectFunctions: p.ProjectFunctions, Project: &p,
 	})
 	if err != nil || calls != 3 || plan.projectCandidate == nil {
 		t.Fatal("agent did not stage one full project candidate", calls, err)
 	}
-	if plan.projectCandidate.ActiveLevelID != activeID || plan.projectCandidate.Levels[0].Scene.Speed != 8 || plan.projectCandidate.Levels[0].Scene.Theme != "dusk" || plan.projectCandidate.Levels[1].Scene.Theme != "grove" {
+	if plan.projectCandidate.ActiveLevelID != activeID || plan.projectCandidate.Levels[0].Scene.Speed != 8 || plan.projectCandidate.Levels[0].Scene.Theme != "dusk" || plan.projectCandidate.Levels[1].Scene.Theme != "grove" || plan.projectCandidate.ProjectFunctions[0].Name != "함께 변경한 공용 함수" {
 		t.Fatal("agent candidate did not preserve targeted edits and the original active level", plan.projectCandidate.Levels)
 	}
 	if err := p.validatePlan(plan); err != nil {
@@ -211,13 +220,17 @@ func TestRemoteAIAgentStagesCrossLevelChangesIntoOnePreviewAndUndo(t *testing.T)
 		t.Fatal("multi-level review did not stage a single project preview", packet, err)
 	}
 	levelGroups := map[string]bool{}
+	var sharedFunctionGroup bool
 	for _, change := range packet.Changes {
 		if strings.Contains(change.Name, "테마") || strings.Contains(change.Name, "이동 속도") {
 			levelGroups[change.Group] = true
 		}
+		if change.Group == "공용 함수" {
+			sharedFunctionGroup = true
+		}
 	}
-	if !levelGroups["레벨 · 지하"] || !levelGroups["레벨 · 지상"] || d.project.Levels[1].Scene.Theme != "frost" || len(d.undo) != 0 {
-		t.Fatal("preview did not identify both levels while keeping the saved project untouched", packet.Changes)
+	if !levelGroups["레벨 · 지하"] || !levelGroups["레벨 · 지상"] || !sharedFunctionGroup || d.project.Levels[1].Scene.Theme != "frost" || d.project.ProjectFunctions[0].Name == "함께 변경한 공용 함수" || len(d.undo) != 0 {
+		t.Fatal("preview did not distinguish both levels and the shared function while keeping the saved project untouched", packet.Changes)
 	}
 
 	var applyOutput bytes.Buffer
@@ -228,25 +241,25 @@ func TestRemoteAIAgentStagesCrossLevelChangesIntoOnePreviewAndUndo(t *testing.T)
 	if err := d.wire.finish(time.Second); err != nil {
 		t.Fatal(err)
 	}
-	if len(d.undo) != 1 || d.project.Levels[0].Scene.Speed != 8 || d.project.Levels[1].Scene.Theme != "grove" {
+	if len(d.undo) != 1 || d.project.Levels[0].Scene.Speed != 8 || d.project.Levels[1].Scene.Theme != "grove" || d.project.ProjectFunctions[0].Name != "함께 변경한 공용 함수" {
 		t.Fatal("approval did not atomically commit all level changes as one undo item", len(d.undo), d.project.Levels)
 	}
 	saved, err := d.app.readProject()
-	if err != nil || saved.Game == nil || saved.Game.Levels[1].Scene.Theme != "grove" || saved.Game.Levels[0].Scene.Speed != 8 {
+	if err != nil || saved.Game == nil || saved.Game.Levels[1].Scene.Theme != "grove" || saved.Game.Levels[0].Scene.Speed != 8 || saved.Game.ProjectFunctions[0].Name != "함께 변경한 공용 함수" {
 		t.Fatal("restart source did not contain the complete multi-level transaction", err)
 	}
 	var undoOutput bytes.Buffer
 	d.wire = newDesktopWriter(&undoOutput)
-	if err := d.handle(desktopInput{Type: "undo"}); err != nil || d.project.Levels[0].Scene.Speed != p.Levels[0].Scene.Speed || d.project.Levels[1].Scene.Theme != "frost" {
-		t.Fatal("one undo did not restore every level in the transaction", err)
+	if err := d.handle(desktopInput{Type: "undo"}); err != nil || d.project.Levels[0].Scene.Speed != p.Levels[0].Scene.Speed || d.project.Levels[1].Scene.Theme != "frost" || d.project.ProjectFunctions[0].Name != p.ProjectFunctions[0].Name {
+		t.Fatal("one undo did not restore every level and the shared function", err)
 	}
 	if err := d.wire.finish(time.Second); err != nil {
 		t.Fatal(err)
 	}
 	var redoOutput bytes.Buffer
 	d.wire = newDesktopWriter(&redoOutput)
-	if err := d.handle(desktopInput{Type: "redo"}); err != nil || d.project.Levels[0].Scene.Speed != 8 || d.project.Levels[1].Scene.Theme != "grove" {
-		t.Fatal("one redo did not restore every level in the transaction", err)
+	if err := d.handle(desktopInput{Type: "redo"}); err != nil || d.project.Levels[0].Scene.Speed != 8 || d.project.Levels[1].Scene.Theme != "grove" || d.project.ProjectFunctions[0].Name != "함께 변경한 공용 함수" {
+		t.Fatal("one redo did not restore every level and the shared function", err)
 	}
 	if err := d.wire.finish(time.Second); err != nil {
 		t.Fatal(err)

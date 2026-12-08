@@ -1366,7 +1366,7 @@ static NSString *choiceTitle(NSString *key) {
     NSPopUpButton *agentMode = [self popup:@[ @"한 번에 변경", @"단계 나눠 검증" ]
                                        keys:@[ @"single", @"agent" ]
                                       value:[_settings[@"agentMode"] boolValue] ? @"agent" : @"single"];
-    agentMode.toolTip = @"요청을 최대 4단계로 나누고 매 단계마다 임시 프로젝트에서 검증합니다. 전체 프로젝트 범위에서는 여러 레벨의 변경을 레벨별로 미리 보고, 제작자가 승인하면 한 번에 저장해 한 번에 되돌릴 수 있습니다. 실제 플레이 검사는 포함하지 않으며 선택한 전송 범위의 문맥이 단계마다 전송되어 요청 횟수와 비용이 늘 수 있습니다.";
+    agentMode.toolTip = @"요청을 최대 4단계로 나누고 매 단계마다 임시 프로젝트에서 검증합니다. 전체 프로젝트 범위에서는 여러 레벨의 장면 변경과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 제작자가 승인하면 한 번에 저장해 한 번에 되돌릴 수 있습니다. 실제 플레이 검사는 포함하지 않으며 선택한 전송 범위의 문맥이 단계마다 전송되어 요청 횟수와 비용이 늘 수 있습니다.";
     NSSecureTextField *secret = [NSSecureTextField new];
     secret.placeholderString = [_settings[@"hasKey"] boolValue] ? @"저장된 키 있음" : @"새 OpenAI API 키";
     NSButton *clear = [NSButton checkboxWithTitle:@"저장된 키 삭제" target:nil action:nil];
