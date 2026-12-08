@@ -1,0 +1,28 @@
+{
+  "feature": "DOC-01 concise root README overview",
+  "date": "2026-12-08",
+  "base_commit": "0e9920d38b1e797397a108a8293340a7fb8b1336",
+  "result": "passed",
+  "scope": [
+    "Summarize the product and its core authoring workflow near the top of README.md",
+    "Keep source start instructions and links to user, design, cloud, status, and roadmap documentation easy to find"
+  ],
+  "verification": [
+    {
+      "check": "README section, length, and relative link assertion",
+      "result": "passed",
+      "details": "25 lines; every linked local documentation target exists"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -m json.tool docs/verification/doc01-readme-overview-linux-20261208/summary.json",
+      "result": "passed"
+    }
+  ],
+  "limitations": [
+    "This is an overview and entry point, not the complete tutorial for finishing and publishing a sample game; DOC-01 remains in progress."
+  ]
+}
