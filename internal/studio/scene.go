@@ -205,7 +205,7 @@ func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFun
 		}
 		if o.AssetID != "" {
 			a := catalog.byID[o.AssetID]
-			if a == nil || o.Model != nil {
+			if a == nil || a.assetKind() != "mesh" || o.Model != nil {
 				return fmt.Errorf("오브젝트의 에셋 참조가 올바르지 않습니다 (%s).", o.Name)
 			}
 			if placed[o.AssetID] {

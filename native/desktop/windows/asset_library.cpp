@@ -2,9 +2,15 @@
 #include "chrome.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <cwctype>
 #include <limits>
+#include <objidl.h>
+#include <vector>
+#include <wincodec.h>
+#include <wrl/client.h>
 
+using Microsoft::WRL::ComPtr;
 using Json = nlohmann::json;
 namespace {
 std::wstring wide(const std::string &v) {
@@ -19,6 +25,33 @@ std::wstring wide(const std::string &v) {
 std::wstring fold(std::wstring text) {
     std::transform(text.begin(), text.end(), text.begin(), std::towlower);
     return text;
+}
+bool decodeBase64(const std::string &encoded, std::vector<uint8_t> &decoded) {
+    if (encoded.empty() || encoded.size() % 4 != 0)
+        return false;
+    auto value = [](unsigned char c) -> int {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+        if (c >= '0' && c <= '9') return c - '0' + 52;
+        if (c == '+') return 62;
+        if (c == '/') return 63;
+        return -1;
+    };
+    decoded.clear();
+    decoded.reserve(encoded.size() / 4 * 3);
+    for (size_t i = 0; i < encoded.size(); i += 4) {
+        const bool last = i + 4 == encoded.size();
+        int a = value((unsigned char)encoded[i]), b = value((unsigned char)encoded[i + 1]);
+        int c = encoded[i + 2] == '=' ? -2 : value((unsigned char)encoded[i + 2]);
+        int d = encoded[i + 3] == '=' ? -2 : value((unsigned char)encoded[i + 3]);
+        if (a < 0 || b < 0 || c == -1 || d == -1 || (!last && (c < 0 || d < 0)) ||
+            (c == -2 && d != -2) || (c == -2 && (b & 15)) || (d == -2 && c >= 0 && (c & 3)))
+            return false;
+        decoded.push_back((uint8_t)((a << 2) | (b >> 4)));
+        if (c >= 0) decoded.push_back((uint8_t)((b << 4) | (c >> 2)));
+        if (d >= 0) decoded.push_back((uint8_t)((c << 6) | d));
+    }
+    return true;
 }
 } // namespace
 const Json *AssetLibrary::find(const Json &scene, const std::string &id) {
@@ -72,7 +105,7 @@ void AssetLibrary::refresh(const Json &scene) {
     SendMessageW(list, LB_SETCURSEL, row, 0);
     SendMessageW(list, WM_SETREDRAW, TRUE, 0);
     InvalidateRect(list, nullptr, TRUE);
-    SetWindowTextW(empty, previousIDs.empty() ? L"OBJ, glTF 또는 GLB 파일을 가져와 프로젝트에 추가하세요."
+    SetWindowTextW(empty, previousIDs.empty() ? L"PNG 이미지나 OBJ, glTF, GLB 모델을 가져와 프로젝트에 추가하세요."
                                               : L"검색 결과가 없습니다.");
     details(scene);
 }
@@ -84,6 +117,7 @@ void AssetLibrary::selectRow(const Json &scene) {
 void AssetLibrary::details(const Json &scene) {
     const auto *asset = find(scene, selectedID);
     if (!asset) {
+        placeable = false;
         if (previewModel)
             requestPreview(nullptr);
         SetWindowTextW(title, L"");
@@ -91,13 +125,22 @@ void AssetLibrary::details(const Json &scene) {
         return;
     }
     SetWindowTextW(title, wide(asset->at("name").get<std::string>()).c_str());
+    const bool image = asset->value("kind", std::string{}) == "image";
+    placeable = !image;
+    SetWindowTextW(replace, image ? L"이미지 교체…" : L"모델 교체…");
+    if (image) {
+        SetWindowTextW(summary, L"PNG 이미지 · 라이브러리 미리보기");
+        if (!previewModel || *previewModel != *asset)
+            requestPreview(std::make_shared<const Json>(*asset));
+        return;
+    }
     const auto &model = asset->at("model");
     size_t count = usage.value(selectedID,size_t(0));
     auto stats = L"삼각형 " + std::to_wstring(model.at("indices").size() / 3) + L"   ·   게임 내 배치 " +
                  std::to_wstring(count);
     SetWindowTextW(summary, stats.c_str());
-    if (!previewModel || *previewModel != model)
-        requestPreview(std::make_shared<const Json>(model));
+    if (!previewModel || *previewModel != *asset)
+        requestPreview(std::make_shared<const Json>(*asset));
 }
 void AssetLibrary::requestPreview(std::shared_ptr<const Json> model) {
     previewModel = model;
@@ -113,11 +156,16 @@ void AssetLibrary::requestPreview(std::shared_ptr<const Json> model) {
     InvalidateRect(preview, nullptr, FALSE);
 }
 void AssetLibrary::previewLoop() {
+    const HRESULT comStatus = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const bool uninitialize = SUCCEEDED(comStatus);
     for (;;) {
         std::unique_lock lock(mutex);
         changed.wait(lock, [&] { return stopping || pending; });
-        if (stopping)
+        if (stopping) {
+            lock.unlock();
+            if (uninitialize) CoUninitialize();
             return;
+        }
         auto model = std::move(pending);
         auto generation = revision.load();
         lock.unlock();
@@ -148,10 +196,75 @@ void AssetLibrary::stopPreview() {
     if (worker.joinable())
         worker.join();
 }
-void AssetLibrary::bakePreview(const Json &model, Image &output, uint64_t generation) const {
+void AssetLibrary::bakePreview(const Json &asset, Image &output, uint64_t generation) const {
+    output.fill(0x1b2026);
+    if (asset.value("kind", std::string{}) == "image") {
+        std::vector<uint8_t> png;
+        if (!decodeBase64(asset.at("png").get<std::string>(), png) || png.empty())
+            return;
+        HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, png.size());
+        if (!memory)
+            return;
+        void *target = GlobalLock(memory);
+        if (!target) {
+            GlobalFree(memory);
+            return;
+        }
+        std::memcpy(target, png.data(), png.size());
+        GlobalUnlock(memory);
+        ComPtr<IStream> stream;
+        if (FAILED(CreateStreamOnHGlobal(memory, TRUE, stream.GetAddressOf()))) {
+            GlobalFree(memory);
+            return;
+        }
+        ComPtr<IWICImagingFactory> factory;
+        if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                    IID_PPV_ARGS(factory.GetAddressOf()))))
+            return;
+        ComPtr<IWICBitmapDecoder> decoder;
+        if (FAILED(factory->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnLoad,
+                                                   decoder.GetAddressOf())))
+            return;
+        ComPtr<IWICBitmapFrameDecode> frame;
+        if (FAILED(decoder->GetFrame(0, frame.GetAddressOf())))
+            return;
+        UINT width = 0, height = 0;
+        if (FAILED(frame->GetSize(&width, &height)) || width == 0 || height == 0)
+            return;
+        const double factor = std::min(double(side - 8) / width, double(side - 8) / height);
+        const UINT scaledWidth = std::max<UINT>(1, UINT(std::round(width * factor)));
+        const UINT scaledHeight = std::max<UINT>(1, UINT(std::round(height * factor)));
+        ComPtr<IWICBitmapScaler> scaler;
+        if (FAILED(factory->CreateBitmapScaler(scaler.GetAddressOf())) ||
+            FAILED(scaler->Initialize(frame.Get(), scaledWidth, scaledHeight, WICBitmapInterpolationModeFant)))
+            return;
+        ComPtr<IWICFormatConverter> converter;
+        if (FAILED(factory->CreateFormatConverter(converter.GetAddressOf())) ||
+            FAILED(converter->Initialize(scaler.Get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone,
+                                         nullptr, 0, WICBitmapPaletteTypeCustom)))
+            return;
+        std::vector<uint8_t> pixels(size_t(scaledWidth) * scaledHeight * 4);
+        if (FAILED(converter->CopyPixels(nullptr, scaledWidth * 4, UINT(pixels.size()), pixels.data())))
+            return;
+        const UINT left = (side - scaledWidth) / 2, top = (side - scaledHeight) / 2;
+        for (UINT y = 0; y < scaledHeight; ++y) {
+            if (generation != revision.load(std::memory_order_relaxed))
+                return;
+            for (UINT x = 0; x < scaledWidth; ++x) {
+                const size_t src = (size_t(y) * scaledWidth + x) * 4;
+                const unsigned alpha = pixels[src + 3], inverse = 255 - alpha;
+                const unsigned b = pixels[src] + 38 * inverse / 255;
+                const unsigned g = pixels[src + 1] + 32 * inverse / 255;
+                const unsigned r = pixels[src + 2] + 27 * inverse / 255;
+                output[size_t(top + y) * side + left + x] = (r << 16) | (g << 8) | b;
+            }
+        }
+        return;
+    }
     // Rasterize only when the selected mesh changes. Existing actors and library copies
     // share these normalized source coordinates, including vertical and flat shapes.
     using P = std::array<double, 3>;
+    const auto &model = asset.at("model");
     const auto &v = model.at("vertices"), &indices = model.at("indices");
     std::vector<P> points;
     P low{1e9, 1e9, 1e9}, high{-1e9, -1e9, -1e9};
@@ -171,7 +284,6 @@ void AssetLibrary::bakePreview(const Json &model, Image &output, uint64_t genera
         p[1] = side * .5 - (p[1] - (high[1] + low[1]) * .5) * scale;
         p[2] *= scale;
     }
-    output.fill(0x1b2026);
     std::array<double, side * side> depths;
     depths.fill(-std::numeric_limits<double>::infinity());
     for (size_t i = 0; i + 2 < indices.size(); i += 3) {

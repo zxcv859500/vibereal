@@ -18,12 +18,12 @@ gltf = read("internal/studio/gltf.go")
 browser = read("web/editor.js")
 
 assert '[type isEqual:@"assetImport"]' in mac_studio
-assert '@[ @"obj", @"gltf", @"glb" ]' in mac_studio
+assert '@[ @"png", @"obj", @"gltf", @"glb" ]' in mac_studio
 assert '@[ @"obj", @"gltf", @"glb" ]' in mac_assets
-assert '"모델 가져오기…"' in mac_workspace
+assert '"에셋 가져오기…"' in mac_workspace
 assert 'L"*.obj;*.gltf;*.glb"' in windows
-assert 'L"모델 가져오기"' in windows
-assert 'OBJ, glTF 또는 GLB 파일을 가져와 프로젝트에 추가하세요.' in windows_library
+assert 'L"에셋 가져오기"' in windows
+assert 'PNG 이미지나 OBJ, glTF, GLB 모델을 가져와 프로젝트에 추가하세요.' in windows_library
 
 assert 'func (d *desktop) importModelWithSource' in desktop
 assert 'case ".gltf", ".glb":' in desktop

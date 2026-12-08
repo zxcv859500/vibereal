@@ -17,6 +17,7 @@ struct AssetLibrary {
     nlohmann::json usage = nlohmann::json::object();
     std::string selectedID;
     std::vector<std::string> visibleIDs;
+    bool placeable{};
     bool revealImport = false;
     void refresh(const nlohmann::json &scene);
     void selectRow(const nlohmann::json &scene);

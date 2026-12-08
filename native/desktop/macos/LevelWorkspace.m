@@ -327,7 +327,7 @@
     [head addArrangedSubview:_assetSource];
     [head addArrangedSubview:[self action:@"게임 UI…" symbol:@"rectangle.3.group" style:VRSubtleButton target:@selector(showGameUI:) hint:@"게임 화면·위젯·공용 PNG 이미지 편집"]];
     [head addArrangedSubview:VRSpacer()];
-    _importAsset = [self action:@"모델 가져오기…" symbol:@"square.and.arrow.down" style:VRSubtleButton
+    _importAsset = [self action:@"에셋 가져오기…" symbol:@"square.and.arrow.down" style:VRSubtleButton
                          target:@selector(importAsset:) hint:@"OBJ, glTF 또는 GLB 모델을 프로젝트 에셋에 추가"];
     _importAsset.identifier = @"library-import";
     [_importAsset.heightAnchor constraintEqualToConstant:25].active = YES;

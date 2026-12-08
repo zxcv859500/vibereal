@@ -532,7 +532,7 @@ OBJ 형상 가져오기·재가져오기·검색·레벨 간 공유·배치는 �
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | ASSET-01 | P1 | Linux 기능 구현·표적 검증 완료 · Mac/Windows native acceptance 대기 | 콘텐츠 드로어에서 OBJ/glTF 2.0/GLB 2.0 정적 메시 가져오기·재가져오기, 공용 ID와 모든 레벨 사용처 유지. glTF의 node 변환·Y-up·미터 크기·법선·TEXCOORD_0, OBJ의 `vn`·`vt` seam 보존을 프로젝트 형식 19에 저장한다. 상대 buffer URI 폴더 경계를 검사한다. Linux parser/저장·undo/redo와 두 native 선택기 wiring을 표적 확인했다. 재질·이미지·텍스처 표시·스켈레톤·애니메이션·morph target·필수 확장은 미지원이며 RENDER-01/ASSET-02 후속이다. macOS/Windows의 동일 표준 자료 UI·GPU 표시·패키지 수용은 각 지원 OS에서 확인한다. OBJ는 기존 정규화 크기 규칙을 유지한다. FBX는 의존성과 배포 조건을 별도 검토한다. [Linux 근거](verification/asset01-static-mesh-import-linux-20261208/summary.json) |
-| ASSET-02 | P1 | 대기 | 이미지·텍스처·재질·스켈레톤·애니메이션 클립·오디오의 형식·참조·저장·미리보기·배포. UI 개발본의 제한된 공용 PNG 자료는 UI-01에서 추적하며 범용 에셋 파이프라인 완성으로 세지 않는다. |
+| ASSET-02 | P1 | PNG 이미지 라이브러리 Linux 구현·표적 검증 완료 · native OS 빌드/GUI 인수 대기 | macOS/Windows 드로어의 PNG 가져오기·미리보기·이름 변경·동일 ID 교체·삭제, 프로젝트 형식 20 저장, 휴대용 묶음 왕복과 브라우저의 안전한 거부를 한 기능으로 연결했다. PNG 크기·형식·합계 한도를 적용하며 선택 경로를 저장하지 않는다. Linux normal/race, `go vet ./internal/studio`, macOS/Windows source wiring 검사를 통과했다. [검증 근거](verification/asset02-png-image-library-linux-20261208/summary.json). 이번 범위는 텍스처/재질 적용이나 게임 실행물 배포를 포함하지 않는다. 스켈레톤·클립·오디오도 별도다. 재질 표시·렌더링·배포는 RENDER-01 및 유형별 애니메이션/오디오 작업과 이어서 완성한다. Xcode·MinGW가 없는 환경이라 native 빌드와 Mac/Windows GUI·GPU 실기기 인수는 남는다. [계약](PROJECT-ASSET-CONTRACT.ko.md) |
 | ASSET-03 | P1 | 대기 | 안정적인 ID·해시·종속 관계·사용처 조회, 파일 이동/삭제·중복 정리·참조 복구. |
 | ASSET-04 | P2 | 대기 | 비동기 가져오기·취소·변환 캐시·변경 감지·플랫폼별 변환과 재가져오기 설정 보존. |
 | ASSET-05 | P2 | 대기 | 폴더·태그·필터·메타데이터·라이선스·원본 추적과 외부 제작 도구 왕복. |

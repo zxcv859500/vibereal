@@ -69,7 +69,11 @@ func aiProjectContext(project *GameProject) (fields, error) {
 		if uses == nil {
 			uses = []aiProjectAssetUse{}
 		}
-		assets = append(assets, aiProjectAsset{ID: asset.ID, Name: asset.Name, Model: asset.Model.Name, UsedBy: uses})
+		modelName := asset.Model.Name
+		if asset.assetKind() == "image" {
+			modelName = "PNG 이미지"
+		}
+		assets = append(assets, aiProjectAsset{ID: asset.ID, Name: asset.Name, Model: modelName, UsedBy: uses})
 	}
 	prefabs := append([]PrefabDefinition(nil), project.Prefabs...)
 	for i := range prefabs {

@@ -964,7 +964,7 @@ static NSString *choiceTitle(NSString *key) {
         panel.prompt = save ? @"폴더에 저장" : @"프로젝트 열기";
     } else {
         panel.allowedFileTypes = [type isEqual:@"assetImport"]
-                                     ? @[ @"obj", @"gltf", @"glb" ]
+                                     ? @[ @"png", @"obj", @"gltf", @"glb" ]
                                      : [type isEqual:@"obj"] ? @[ @"obj" ]
                                      : [type isEqual:@"export"] ? @[ @"html" ] : @[ @"vibereal", @"json" ];
     }
