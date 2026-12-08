@@ -1,0 +1,71 @@
+{
+  "feature": "EDIT-05 persistent native Studio undo and redo for shared manual and AI edits",
+  "date": "2026-12-08",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/edit05-persistent-undo-20261208",
+  "source_commit": "272022de0ca95521a2911df850983342c0465878",
+  "base_commit": "33b838e5cdb18669046575b029bb39ceb145453f",
+  "environment": {
+    "os": "Linux",
+    "execution": "Codex Cloud workspace",
+    "temporary_files": "/dev/shm/vibereal-edit-history-tmp",
+    "go_build_cache": "/dev/shm/vibereal-shared-gocache",
+    "github_status_check_published": false,
+    "local_mac_files_used": false,
+    "github_actions_manually_started": false,
+    "github_pull_request_run": {
+      "run_number": 93,
+      "event": "pull_request",
+      "status": "automatically queued when PR #152 was created, then cancelled before execution to conserve quota"
+    }
+  },
+  "policy": {
+    "history_storage": "editor-private project-edit-history directory; content-addressed snapshots using SHA-256",
+    "per_direction_max_history": 40,
+    "per_direction_max_snapshot_bytes": 67108864,
+    "portable_project_or_game_export": "history metadata and snapshots are excluded",
+    "corruption": "unavailable, malformed, or corrupt individual history entries are skipped without blocking project open",
+    "write_failure": "the project edit is not committed if its history persistence fails"
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -p=1 ./internal/studio -run 'Test(RemoteAIAgent|PlanPreview|DesktopPlanPreview|ManualCommitInvalidatesPendingAIPlan|ProjectFunctionsAtomicApplyStaleUndoAndAutosave|GameUIDesktopCommitNoopUndoRedoAndReopen|DesktopUndo)' -count=1",
+      "result": "passed",
+      "package_seconds": 0.884
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -race -p=1 ./internal/studio -run 'Test(RemoteAIAgent|PlanPreview|DesktopPlanPreview|ManualCommitInvalidatesPendingAIPlan|ProjectFunctionsAtomicApplyStaleUndoAndAutosave|GameUIDesktopCommitNoopUndoRedoAndReopen|DesktopUndo)' -count=1",
+      "result": "passed",
+      "package_seconds": 7.214
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "verified_behavior": [
+    "Manual project edits and approved AI edits use the same native Studio undo and redo history.",
+    "Recent history restores after restarting the desktop project host; undo and redo continue to work across that restart.",
+    "History snapshots are stored separately from the portable project and are not included in a portable .vibereal project or deployed game.",
+    "Missing or corrupt history snapshots and malformed history metadata do not prevent opening the project; invalid entries are discarded.",
+    "A failed history write does not commit the project edit.",
+    "A symlink at the history-store path is rejected safely.",
+    "History is bounded to 40 snapshots and 64 MiB per direction."
+  ],
+  "platform_and_scope_limits": [
+    "Tests use deterministic provider transports; no live OpenAI credentials or Ollama service were exercised.",
+    "macOS native build and GUI/GPU acceptance remain pending because Xcode and a Mac device are unavailable in this Linux workspace.",
+    "Windows native build and GUI/GPU acceptance remain pending because MinGW toolchains and a Windows device are unavailable in this Linux workspace.",
+    "This feature persists the shared manual and AI edit history. Grouping multiple AI requests and editing asset-library source data remain separate EDIT-05 work."
+  ],
+  "pull_request": {
+    "number": 152,
+    "url": "https://github.com/zxcv859500/vibereal/pull/152",
+    "head_at_creation": "47140812bf3f9ddef57833c61f7ac9098eafe609",
+    "status": "open; independent review in progress"
+  }
+}
