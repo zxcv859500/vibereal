@@ -175,6 +175,7 @@ static NSString *choiceTitle(NSString *key) {
         @[
             @"프로젝트", @[ @"새 프로젝트…", @"newProject:", @"n" ],
             @[ @"프로젝트 이름 변경…", @"renameProject:", @"" ], @[ @"프로젝트 열기…", @"openProject:", @"o" ], @[ @"프로젝트 파일 저장…", @"saveProject:", @"s" ],
+            @[ @"프로젝트 폴더 열기…", @"openProjectDirectory:", @"" ], @[ @"프로젝트 폴더로 저장…", @"saveProjectDirectory:", @"" ],
             @[ @"게임 배포 설정…", @"showReleaseSettings:", @"" ],
             @[ @"세이브게임 설정…", @"showSaveSettings:", @"" ],
             @[ @"세이브 슬롯…", @"showSavegameSlots:", @"" ],
@@ -281,7 +282,7 @@ static NSString *choiceTitle(NSString *key) {
     if (item.action == @selector(editComponents:)) return !_playing && [_current[@"type"] isEqual:@"entity"];
     if (item.action == @selector(editLogic:) || item.action == @selector(addEntity:) || item.action == @selector(convertPlayer:))
         return !_playing && !_window.attachedSheet && _componentCatalog != nil;
-    if (item.action == @selector(newProject:) || item.action == @selector(openProject:) || item.action == @selector(importAsset:) ||
+    if (item.action == @selector(newProject:) || item.action == @selector(openProject:) || item.action == @selector(openProjectDirectory:) || item.action == @selector(importAsset:) ||
         item.action == @selector(renameProject:) || item.action == @selector(newLevel:) || item.action == @selector(playGame:))
         return !_playing;
     return YES;
@@ -918,24 +919,43 @@ static NSString *choiceTitle(NSString *key) {
 }
 - (void)picker:(NSString *)type save:(BOOL)save {
     if (![self allowGameAction:type]) return;
-    if (([type isEqual:@"obj"] || [type isEqual:@"open"] || [type isEqual:@"assetImport"]) && _playing)
+    if (([type isEqual:@"obj"] || [type isEqual:@"open"] || [type isEqual:@"openDirectory"] || [type isEqual:@"assetImport"]) && _playing)
         return;
     if ([type isEqual:@"obj"] && !_selection.length) {
         [self status:@"모델을 교체할 오브젝트를 선택하세요."];
         return;
     }
     NSString *target = [_selection copy];
-    NSSavePanel *panel = save ? [NSSavePanel savePanel] : [NSOpenPanel openPanel];
-    panel.allowedFileTypes = ([type isEqual:@"obj"] || [type isEqual:@"assetImport"])
-                                 ? @[ @"obj" ]
-                                 : [type isEqual:@"export"] ? @[ @"html" ] : @[ @"vibereal", @"json" ];
-    if (save)
+    BOOL folder = [type isEqual:@"openDirectory"] || [type isEqual:@"saveDirectory"];
+    NSSavePanel *panel = folder ? [NSOpenPanel openPanel] : save ? [NSSavePanel savePanel] : [NSOpenPanel openPanel];
+    if (folder) {
+        NSOpenPanel *directoryPanel = (NSOpenPanel *)panel;
+        directoryPanel.canChooseFiles = NO;
+        directoryPanel.canChooseDirectories = YES;
+        directoryPanel.allowsMultipleSelection = NO;
+        panel.canCreateDirectories = YES;
+        panel.prompt = save ? @"폴더에 저장" : @"프로젝트 열기";
+    } else {
+        panel.allowedFileTypes = ([type isEqual:@"obj"] || [type isEqual:@"assetImport"])
+                                     ? @[ @"obj" ]
+                                     : [type isEqual:@"export"] ? @[ @"html" ] : @[ @"vibereal", @"json" ];
+    }
+    if (save && !folder)
         panel.nameFieldStringValue =
             [NSString stringWithFormat:@"%@.%@", _projectName.length ? _projectName : @"Vibereal",
                                        [type isEqual:@"export"] ? @"html" : @"vibereal"];
     [panel beginSheetModalForWindow:_window
                   completionHandler:^(NSModalResponse result) {
                     if (result != NSModalResponseOK || !panel.URL || ![self allowGameAction:type]) return;
+                    if ([type isEqual:@"saveDirectory"]) {
+                        NSAlert *alert = [NSAlert new];
+                        alert.alertStyle = NSAlertStyleWarning;
+                        alert.messageText = @"현재 프로젝트를 선택한 폴더에 저장할까요?";
+                        alert.informativeText = @"폴더에 기존 Vibereal 프로젝트가 있으면 그 프로젝트 폴더 전체를 교체합니다. 다른 파일이 있는 폴더는 저장되지 않습니다.";
+                        [alert addButtonWithTitle:@"폴더에 저장"];
+                        [alert addButtonWithTitle:@"취소"];
+                        if ([alert runModal] != NSAlertFirstButtonReturn) return;
+                    }
                     if ([type isEqual:@"assetImport"]) {
                         [self acceptImportPath:panel.URL.path];
                     } else {
@@ -946,8 +966,14 @@ static NSString *choiceTitle(NSString *key) {
 - (void)openProject:(id)sender {
     [self picker:@"open" save:NO];
 }
+- (void)openProjectDirectory:(id)sender {
+    [self picker:@"openDirectory" save:NO];
+}
 - (void)saveProject:(id)sender {
     [self picker:@"save" save:YES];
+}
+- (void)saveProjectDirectory:(id)sender {
+    [self picker:@"saveDirectory" save:YES];
 }
 - (void)exportGame:(id)sender {
     [self picker:@"export" save:YES];

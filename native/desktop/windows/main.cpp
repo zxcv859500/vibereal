@@ -102,7 +102,9 @@ enum ID {
     GameLogic,
     ConvertPlayer,
     RuntimeVariables,
-    ProjectComponentTypes
+    ProjectComponentTypes,
+    OpenProjectFolder,
+    SaveProjectFolder
 };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
@@ -799,6 +801,32 @@ void chooseFile(const std::string &action) {
         else
             channel.send({{"type", action}, {"path", utf8(name)}, {"selection", selected}});
         CoTaskMemFree(name);
+    }
+}
+void chooseProjectFolder(bool save) {
+    ComPtr<IFileOpenDialog> picker;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(picker.GetAddressOf())))) {
+        notice(L"Windows 프로젝트 폴더 선택기를 열 수 없습니다.");
+        return;
+    }
+    FILEOPENDIALOGOPTIONS options;
+    if (SUCCEEDED(picker->GetOptions(&options)))
+        picker->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+    picker->SetTitle(save ? L"프로젝트 폴더에 저장" : L"프로젝트 폴더 열기");
+    picker->SetOkButtonLabel(save ? L"폴더에 저장" : L"프로젝트 열기");
+    if (FAILED(picker->Show(mainWindow))) return;
+    ComPtr<IShellItem> folder;
+    PWSTR path = nullptr;
+    if (SUCCEEDED(picker->GetResult(&folder)) && SUCCEEDED(folder->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+        if (save && MessageBoxW(mainWindow,
+                                L"현재 프로젝트를 이 폴더에 저장할까요?\n\n기존 Vibereal 프로젝트가 있으면 폴더 전체를 교체합니다. 다른 파일이 있는 폴더는 저장되지 않습니다.",
+                                L"프로젝트 폴더 저장", MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
+            CoTaskMemFree(path);
+            return;
+        }
+        channel.send({{"type", save ? "saveDirectory" : "openDirectory"}, {"path", utf8(path)}});
+        CoTaskMemFree(path);
     }
 }
 
@@ -1531,6 +1559,8 @@ void makeMenu() {
     menuItem(file, levelui::Manager, L"레벨 관리…");
     menuItem(file, Open, L"프로젝트 열기…\tCtrl+O");
     menuItem(file, Save, L"프로젝트 저장…\tCtrl+S");
+    menuItem(file, OpenProjectFolder, L"프로젝트 폴더 열기…");
+    menuItem(file, SaveProjectFolder, L"프로젝트 폴더로 저장…");
     menuItem(file, releaseui::Open, L"게임 배포 설정…");
     menuItem(file, saveui::Open, L"세이브게임 설정…");
     menuItem(file, slotui::Open, L"세이브 슬롯…");
@@ -1915,6 +1945,12 @@ void handleCommand(int id, int notification) {
         break;
     case Save:
         chooseFile("save");
+        break;
+    case OpenProjectFolder:
+        chooseProjectFolder(false);
+        break;
+    case SaveProjectFolder:
+        chooseProjectFolder(true);
         break;
     case releaseui::Open:
         if (!isPlaying && !form && !connectionFailed) {
