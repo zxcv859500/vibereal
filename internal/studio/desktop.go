@@ -1167,7 +1167,7 @@ func (d *desktop) handle(op desktopInput) error {
 const maxProjectFileBytes = 2 << 20
 const maxGameFileBytes = 32 << 20
 
-func readAsset(path string) ([]byte, error) { return readSizedFile(path, maxProjectFileBytes) }
+func readAsset(path string) ([]byte, error) { return readSizedFile(path, maxGameFileBytes) }
 func readSizedFile(path string, maximum int) ([]byte, error) {
 	f, err := os.Open(path)
 	if err != nil {

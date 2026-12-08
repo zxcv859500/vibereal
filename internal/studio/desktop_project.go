@@ -189,10 +189,14 @@ func (d *desktop) changeWithAssetSource(raw json.RawMessage, msg, kind string, f
 		if updated.assetPosition(sourceUpdate.AssetID) < 0 {
 			return errors.New("OBJ 원본을 연결할 프로젝트 에셋을 찾을 수 없습니다.")
 		}
-		if p.AssetSources == nil {
-			p.AssetSources = make(map[string]string)
+		if sourceUpdate.Remove {
+			delete(p.AssetSources, sourceUpdate.AssetID)
+		} else {
+			if p.AssetSources == nil {
+				p.AssetSources = make(map[string]string)
+			}
+			p.AssetSources[sourceUpdate.AssetID] = sourceUpdate.Text
 		}
-		p.AssetSources[sourceUpdate.AssetID] = sourceUpdate.Text
 	}
 	p.syncGameDefinitions(updated.Logic)
 	if p.Version < 3 {

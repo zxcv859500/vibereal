@@ -76,9 +76,11 @@ func (s Scene) MarshalJSON() ([]byte, error) {
 }
 
 type Mesh struct {
-	Name     string    `json:"name"`
-	Vertices []float64 `json:"vertices,omitempty"`
-	Indices  []int     `json:"indices,omitempty"`
+	Name      string    `json:"name"`
+	Vertices  []float64 `json:"vertices,omitempty"`
+	Indices   []int     `json:"indices,omitempty"`
+	Normals   []float64 `json:"normals,omitempty"`
+	Texcoords []float64 `json:"texcoords,omitempty"`
 }
 
 func (m Mesh) validate() error {
@@ -94,6 +96,22 @@ func (m Mesh) validate() error {
 	for _, i := range m.Indices {
 		if i < 0 || i >= n {
 			return errors.New("모델의 면에 잘못된 정점 번호가 있습니다.")
+		}
+	}
+	if len(m.Normals) != 0 && len(m.Normals) != n*3 {
+		return errors.New("모델 법선 수가 정점 수와 일치하지 않습니다.")
+	}
+	for _, v := range m.Normals {
+		if !within(v, -1.001, 1.001) {
+			return errors.New("모델 법선 값이 허용 범위를 벗어났습니다.")
+		}
+	}
+	if len(m.Texcoords) != 0 && len(m.Texcoords) != n*2 {
+		return errors.New("모델 UV 수가 정점 수와 일치하지 않습니다.")
+	}
+	for _, v := range m.Texcoords {
+		if !within(v, -1e6, 1e6) {
+			return errors.New("모델 UV 값이 허용 범위를 벗어났습니다.")
 		}
 	}
 	return nil
@@ -314,9 +332,11 @@ func objectFields(data []byte) (map[string]json.RawMessage, error) {
 
 func (m *Mesh) UnmarshalJSON(data []byte) error {
 	var checked struct {
-		Name     string     `json:"name"`
-		Vertices []*float64 `json:"vertices"`
-		Indices  []*int     `json:"indices"`
+		Name      string     `json:"name"`
+		Vertices  []*float64 `json:"vertices"`
+		Indices   []*int     `json:"indices"`
+		Normals   []*float64 `json:"normals,omitempty"`
+		Texcoords []*float64 `json:"texcoords,omitempty"`
 	}
 	if err := decodeRequired(data, &checked, "name", "vertices", "indices"); err != nil {
 		return err
@@ -335,6 +355,24 @@ func (m *Mesh) UnmarshalJSON(data []byte) error {
 			return errors.New("모델 면에는 null 대신 정수 인덱스가 필요합니다.")
 		}
 		m.Indices[i] = *value
+	}
+	if checked.Normals != nil {
+		m.Normals = make([]float64, len(checked.Normals))
+		for i, value := range checked.Normals {
+			if value == nil {
+				return errors.New("모델 법선에는 null 대신 숫자가 필요합니다.")
+			}
+			m.Normals[i] = *value
+		}
+	}
+	if checked.Texcoords != nil {
+		m.Texcoords = make([]float64, len(checked.Texcoords))
+		for i, value := range checked.Texcoords {
+			if value == nil {
+				return errors.New("모델 UV에는 null 대신 숫자가 필요합니다.")
+			}
+			m.Texcoords[i] = *value
+		}
 	}
 	return nil
 }

@@ -21,6 +21,33 @@ type Asset struct {
 	Model Mesh   `json:"model"`
 }
 
+func meshHasAuthoringAttributes(mesh Mesh) bool {
+	return len(mesh.Normals) != 0 || len(mesh.Texcoords) != 0
+}
+
+func projectHasMeshAttributes(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if meshHasAuthoringAttributes(asset.Model) {
+			return true
+		}
+	}
+	for _, level := range project.Levels {
+		for _, object := range level.Scene.Objects {
+			if object.Model != nil && meshHasAuthoringAttributes(*object.Model) {
+				return true
+			}
+		}
+	}
+	for _, prefab := range project.Prefabs {
+		for _, object := range prefab.Objects {
+			if object.Model != nil && meshHasAuthoringAttributes(*object.Model) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func validateProjectAssetSources(version int, assets []Asset, sources map[string]string) error {
 	if len(sources) != 0 && version < gameProjectAssetSourceVersion {
 		return errors.New("OBJ 원본 보존에는 프로젝트 형식 18이 필요합니다.")
@@ -61,9 +88,14 @@ func (d *desktop) importOBJ(ctx context.Context, raw json.RawMessage, op desktop
 type assetSourceUpdate struct {
 	AssetID string
 	Text    string
+	Remove  bool
 }
 
 func (d *desktop) importOBJWithSource(ctx context.Context, raw json.RawMessage, op desktopInput) (json.RawMessage, string, *assetSourceUpdate, error) {
+	return d.importModelWithSource(ctx, raw, op)
+}
+
+func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage, op desktopInput) (json.RawMessage, string, *assetSourceUpdate, error) {
 	var scene Scene
 	if err := json.Unmarshal(raw, &scene); err != nil {
 		return nil, "", nil, err
@@ -76,21 +108,37 @@ func (d *desktop) importOBJWithSource(ctx context.Context, raw json.RawMessage, 
 		}
 		replacing = &scene.Assets[i]
 	}
-	text, err := readAsset(op.Path)
-	if err != nil {
-		return nil, "", nil, err
-	}
 	name := []rune(norm.NFC.String(filepath.Base(op.Path)))
 	if len(name) > 80 {
 		ext := filepath.Ext(op.Path)
 		name = name[:80]
-		if strings.EqualFold(ext, ".obj") {
+		if strings.EqualFold(ext, ".obj") || strings.EqualFold(ext, ".gltf") || strings.EqualFold(ext, ".glb") {
 			copy(name[76:], []rune(ext))
 		}
 	}
 	var mesh Mesh
-	if err := d.app.job(ctx, fields{"kind": "obj", "text": string(text), "name": string(name)}, &mesh); err != nil {
-		return nil, "", nil, err
+	var sourceText string
+	switch strings.ToLower(filepath.Ext(op.Path)) {
+	case ".obj":
+		text, err := readAsset(op.Path)
+		if err != nil {
+			return nil, "", nil, err
+		}
+		if len(text) == 0 || len(text) > maxProjectFileBytes || !utf8.Valid(text) || strings.ContainsRune(string(text), '\x00') {
+			return nil, "", nil, errors.New("OBJ 원본은 NUL이 없는 UTF-8 텍스트 2 MiB 이하여야 합니다.")
+		}
+		if err := d.app.job(ctx, fields{"kind": "obj", "text": string(text), "name": string(name)}, &mesh); err != nil {
+			return nil, "", nil, err
+		}
+		sourceText = string(text)
+	case ".gltf", ".glb":
+		var err error
+		mesh, err = importGLTFAsset(ctx, op.Path, string(name))
+		if err != nil {
+			return nil, "", nil, err
+		}
+	default:
+		return nil, "", nil, errors.New("OBJ, glTF 또는 GLB 모델을 선택하세요.")
 	}
 	msg := "프로젝트에 에셋을 가져왔습니다."
 	var sourceUpdate *assetSourceUpdate
@@ -98,10 +146,16 @@ func (d *desktop) importOBJWithSource(ctx context.Context, raw json.RawMessage, 
 	case "assetImport":
 		scene.addAsset(mesh)
 		asset := scene.Assets[len(scene.Assets)-1]
-		sourceUpdate = &assetSourceUpdate{AssetID: asset.ID, Text: string(text)}
+		if sourceText != "" {
+			sourceUpdate = &assetSourceUpdate{AssetID: asset.ID, Text: sourceText}
+		}
 	case "assetReimport":
 		replacing.Model = mesh
-		sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Text: string(text)}
+		if sourceText != "" {
+			sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Text: sourceText}
+		} else if _, hasSource := d.project.AssetSources[replacing.ID]; hasSource {
+			sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Remove: true}
+		}
 		msg = "에셋과 이 에셋을 사용하는 레벨 액터를 갱신했습니다."
 	case "obj":
 		var target *Object

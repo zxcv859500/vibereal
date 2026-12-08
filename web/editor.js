@@ -1604,6 +1604,10 @@
       if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 OBJ 파일을 선택하세요.");
       const name = [...file.name.trim()].slice(0,80).join("") || "가져온 모델";
       const model = await backend("/api/runtime/job","POST",{kind:"obj",text:await file.text(),name});
+      // Browser single-scene files do not yet have the project-level format 19
+      // envelope that protects optional per-vertex attributes from old readers.
+      delete model.normals;
+      delete model.texcoords;
       if (revision !== target.revision || selectedId !== target.id || mode !== "edit") throw new Error("장면이 바뀌었습니다. 오브젝트를 선택하고 다시 가져오세요.");
       const next = copy(scene);
       const object = next.objects.find(object => object.id === target.id);

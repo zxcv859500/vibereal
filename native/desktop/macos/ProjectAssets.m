@@ -46,7 +46,7 @@
                                target:self
                                action:@selector(replaceSelected:)];
     _replace.identifier = @"library-reimport";
-    _replace.toolTip = @"다른 OBJ로 교체하여 이 에셋을 사용한 모든 액터에 적용";
+    _replace.toolTip = @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
     _sourceEdit = [VRActionButton button:@"OBJ 원본 편집…"
                                   symbol:@"chevron.left.forwardslash.chevron.right"
                                    style:VRSubtleButton
@@ -188,7 +188,7 @@
     _empty.hidden = _visible.count > 0;
     _emptyTitle.stringValue = _assets.count ? @"검색 결과가 없습니다" : @"아직 프로젝트 에셋이 없습니다";
     _emptyHint.stringValue =
-        _assets.count ? @"다른 이름으로 검색하세요." : @"OBJ 가져오기로 모델을 추가하세요.";
+        _assets.count ? @"다른 이름으로 검색하세요." : @"모델 가져오기로 에셋을 추가하세요.";
     [self updateSelection];
 }
 - (void)controlTextDidChange:(NSNotification *)note {
@@ -265,10 +265,10 @@
     if (!_editing || !asset)
         return;
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    panel.allowedFileTypes = @[ @"obj" ];
+    panel.allowedFileTypes = @[ @"obj", @"gltf", @"glb" ];
     panel.prompt = @"모델 교체";
     panel.message =
-        [NSString stringWithFormat:@"‘%@’의 새 OBJ를 선택하세요. 이미 배치한 액터에도 적용됩니다.",
+        [NSString stringWithFormat:@"‘%@’의 새 OBJ, glTF 또는 GLB를 선택하세요. 이미 배치한 액터에도 적용됩니다.",
                                    VRString(asset[@"name"])];
     [panel beginSheetModalForWindow:self.window
                   completionHandler:^(NSModalResponse result) {
