@@ -1,0 +1,35 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 project-generation persistence soak current-main source verification merge closeout",
+  "source_verification": {
+    "pr": 140,
+    "head_sha": "819be4d6e8d98c45ccae86a0a41e323a561ff719",
+    "review_comment_id": 7507554777,
+    "review_url": "https://github.com/zxcv859500/vibereal/pull/140#issuecomment-7507554777",
+    "review_result": "No actionable findings after fixing the missing shared sample() fixture hash.",
+    "summary": "docs/verification/qa03-project-generation-soak-current-main-20261208/summary.json",
+    "verification_rerun_by_reviewer": false
+  },
+  "merge": {
+    "merged_at": "2026-12-08T05:55:02Z",
+    "merge_commit_sha": "8790cbf39db8f4a6e43ab238a158e294135df8a1",
+    "method": "squash",
+    "mainline_product_source_changed": false
+  },
+  "review_scope": [
+    "Current-main product manifest matches the latest Docker full-run manifest at 797/797.",
+    "PR #102 head matches the full-run manifest at 788/797; the nine changed paths are all non-Go.",
+    "All four Go files in the soak test dependency surface, including internal/studio/studio_test.go sample(), are byte-identical across PR #102, the full-run source, and current main.",
+    "Prior 3,000-cycle normal/race logs and current default-skip log hashes match the recorded values.",
+    "The existing opt-in ten-minute soak was not repeated; this closeout did not rerun tests."
+  ],
+  "scope_limits": [
+    "The 100 ms forced snapshot soak ran on tmpfs; physical-disk durability and power-loss behavior remain unverified.",
+    "GPU/device-loss, native GUI and packaged-app restart, and macOS/Windows filesystem/device acceptance remain outside the Linux evidence.",
+    "Local Linux checks are not GitHub Actions status checks."
+  ],
+  "github_actions": {
+    "run": "none; documentation commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}
