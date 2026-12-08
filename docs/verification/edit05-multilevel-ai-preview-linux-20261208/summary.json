@@ -43,5 +43,11 @@
     "macOS native build and GUI acceptance remain pending because xcodebuild and xcrun are unavailable in this Linux environment.",
     "Windows native build and GUI acceptance remain pending because x86_64 and ARM64 MinGW C++ toolchains are unavailable; GPU/device acceptance also requires Windows hardware.",
     "This milestone covers one AI agent request editing scene data across levels. Shared manual-edit history, grouping multiple requests, session-persistent undo, and editing asset-library source data remain open under EDIT-05."
-  ]
+  ],
+  "pull_request": {
+    "number": 151,
+    "url": "https://github.com/zxcv859500/vibereal/pull/151",
+    "head_at_creation": "5adaae83b43926c96290eab373b90b353dc68bfe",
+    "status": "open; independent review in progress"
+  }
 }
