@@ -1,0 +1,4 @@
+planned_commands=31
+native-graphics-recovery-build=['c++', '-std=c++17', '-O0', 'tests/native_graphics_recovery.cpp', '-o', '/workspace/vibereal/native-graphics-recovery']
+native-graphics-recovery=['/workspace/vibereal/native-graphics-recovery']
+build_before_run=PASS

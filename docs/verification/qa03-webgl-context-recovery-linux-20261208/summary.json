@@ -1,0 +1,93 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 Linux WebGL context loss/restoration browser and harness verification",
+  "base_main_commit": "16e91e351de63b5cbc43669dda3e2632f0adf3a2",
+  "changed_product_code": false,
+  "verification": {
+    "environment": "Linux Node.js v24.22.3 test harness with mocked Three.js WebGLRenderer",
+    "command": "node --test tests/engine.test.cjs",
+    "result": "pass",
+    "tests": 19,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "duration_ms": 1585.367672,
+    "log": "docs/verification/qa03-webgl-context-recovery-linux-20261208/test.log",
+    "log_sha256": "3859cbd38a013b6be95cf668b6354f8c4032a52e1ec6d9445c1a357a0d936064",
+    "browser_app": {
+      "command": "VIBEREAL_BROWSER_COMPONENTS_ONLY=1 VIBEREAL_INSTANCE=/dev/shm/vibereal-qa03-webgl-instance/instance.json VIBEREAL_CHROME=/usr/bin/chromium VIBEREAL_QA_OUTPUT=docs/verification/qa03-webgl-context-recovery-linux-20261208/browser-artifacts npm run test:browser",
+      "startup_command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go run . --serve --data-dir=/dev/shm/vibereal-qa03-webgl-instance --port=0",
+      "result": "pass",
+      "browser": "Chromium 156.0.8078.79 with Playwright 1.65.2 and SwiftShader",
+      "context_loss_extension": "WEBGL_lose_context",
+      "coverage": [
+        "Chromium triggers a real webglcontextlost event through WEBGL_lose_context; the product handler prevents default teardown and reports recovery-in-progress while in editor mode.",
+        "Chromium receives webglcontextrestored and verifies gl.isContextLost() is false; editor-mode status is cleared after restoration.",
+        "The Node mock harness separately verifies held play input is cleared and play-mode lost/restored status messages are sent.",
+        "Existing focused browser component add/edit/cancel/undo/redo checks also pass."
+      ],
+      "log": "docs/verification/qa03-webgl-context-recovery-linux-20261208/browser.test.log",
+      "screenshot": "docs/verification/qa03-webgl-context-recovery-linux-20261208/browser-artifacts/studio.png",
+      "log_sha256": "86d08af198a66199d2dc09b119a34e3b6d6241a7a842d5e3cca5fd0033e71ac7",
+      "elapsed_seconds": 8.616,
+      "screenshot_sha256": "e2df28e70b750b9993c775c8a6bca60c803e161a458026cbbf619f2690686da7"
+    },
+    "portable_native_recovery_model": {
+      "compile": "c++ -std=c++17 -O0 tests/native_graphics_recovery.cpp -o /dev/shm/vibereal_qa03_graphics_recovery_20261208",
+      "run": "/dev/shm/vibereal_qa03_graphics_recovery_20261208",
+      "result": "pass",
+      "checks": 243,
+      "scenarios": 22,
+      "log": "docs/verification/qa03-webgl-context-recovery-linux-20261208/native-recovery.log",
+      "log_sha256": "a4d9f12e1f6ac76598520950249d4177ebebdff9ab30061c7258e19d479235c0",
+      "scope": "Injected editor/player RecoveryGate stage/rebuild failures and shared runtime catalog; no Win32 or GPU execution.",
+      "compiler": "c++ (Debian 14.2.0-19) 14.2.0"
+    },
+    "quota_free_runner_plan": {
+      "file": "ci/docker/run_suite.py",
+      "new_commands": [
+        "native-graphics-recovery-build",
+        "native-graphics-recovery"
+      ],
+      "planned_command_count": 31,
+      "plan_check": "command_plan() inspection verified both commands appear in build-then-run order; Python AST parse passed.",
+      "full_runner_executed_after_change": false,
+      "log": "docs/verification/qa03-webgl-context-recovery-linux-20261208/runner-plan.log",
+      "log_sha256": "bc9d5f843f356e7cb9459c8c89a677bb9f4144a1b51fbdb587cd3bf25877185b"
+    }
+  },
+  "covered_behavior": [
+    "The Node mock harness dispatches webglcontextlost, checks preventDefault(), clears held KeyW input, and verifies the play-mode recovery messages.",
+    "Headless Chromium with SwiftShader triggers actual WebGL context loss/restoration through WEBGL_lose_context and verifies the restored context is available.",
+    "The browser editor reports recovery-in-progress during loss and clears the message after restoration in edit mode.",
+    "The portable native RecoveryGate test injects stage/rebuild failures across 22 editor/player scenarios."
+  ],
+  "scope_limits": [
+    "The Node unit harness uses a mocked renderer; the browser check triggers real Chromium WebGL context loss/restoration through WEBGL_lose_context on SwiftShader software rendering.",
+    "The portable native test checks CPU recovery state machines only. SwiftShader and injected C++ model faults do not establish physical GPU, Metal, OpenGL, or D3D behavior.",
+    "Packaged-app restart and macOS/Windows GUI, filesystem, and device acceptance remain unverified.",
+    "These focused local Linux results are not GitHub Actions status checks.",
+    "The full 31-command quota-free runner was not rerun after adding the two native recovery commands; the newly added compile/run pair was executed directly and passed."
+  ],
+  "github_actions": {
+    "run": "none",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "changed_tests": [
+    "tests/engine.test.cjs",
+    "tests/browser.cjs"
+  ],
+  "changed_paths": [
+    "ci/docker/run_suite.py",
+    "tests/engine.test.cjs",
+    "tests/browser.cjs",
+    "docs/REMAINING-WORK.ko.md",
+    "docs/ROADMAP.ko.md",
+    "docs/verification/qa03-webgl-context-recovery-linux-20261208/summary.json",
+    "docs/verification/qa03-webgl-context-recovery-linux-20261208/test.log",
+    "docs/verification/qa03-webgl-context-recovery-linux-20261208/browser.test.log",
+    "docs/verification/qa03-webgl-context-recovery-linux-20261208/native-recovery.log",
+    "docs/verification/qa03-webgl-context-recovery-linux-20261208/runner-plan.log",
+    "docs/verification/qa03-webgl-context-recovery-linux-20261208/browser-artifacts/studio.png"
+  ]
+}

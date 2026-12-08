@@ -135,6 +135,11 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     return [(projected.x+1)*420,(1-projected.y)*260];
   }
   function key(code, down) { listeners.get(down ? 'keydown' : 'keyup')({code, preventDefault(){}}); }
+  function canvasEvent(name, props={}) {
+    const event={...props,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
+    listeners.get(name)?.(event);
+    return event;
+  }
   function tick(count = 1) {
     for (let i=0; i<count; i++) { time += 1000/60; simTick?.(); callback(time); }
   }
@@ -158,7 +163,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     for (const control of ['KeyD','KeyA','KeyS','KeyW']) key(control, false);
     assert.ok(steps<1500, 'reachable waypoint '+[x,z]);
   }
-  return {game, start, mesh, tick, renderAt, key, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
+  return {game, start, mesh, tick, renderAt, key, canvasEvent, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
 }
 
 test('play viewport interpolates poses and sheared affine transforms at 30, 60, and 120 Hz',()=>{
@@ -635,6 +640,26 @@ test('blocking WebGL keeps scene editing, native snapshots and physical simulati
     const pivot=h.game.nativeFrame().pivot;
     const tree=scene.objects.find(o=>o.id==='tree-1');
     assert.ok(Math.abs(pivot[0]-tree.x)<1e-5 && Math.abs(pivot[2]-tree.z)<1e-5);
+  } finally { h.game.dispose(); }
+});
+
+test('WebGL context loss clears held play input and reports restoration', () => {
+  const inputs=[];
+  const h=gameHarness(false,()=>({input:value=>inputs.push(structuredClone(value)),close(){}}));
+  try {
+    h.start(engine.starter());
+    h.key('KeyW',true);
+    assert.deepEqual(inputs.at(-1).keys,['KeyW']);
+
+    const lost=h.canvasEvent('webglcontextlost');
+    assert.equal(lost.defaultPrevented,true);
+    assert.deepEqual(inputs.at(-1).keys,[]);
+    assert.equal(h.status().mode,'play');
+    assert.equal(h.status().message,'그래픽 연결을 복구하는 중입니다.');
+
+    h.canvasEvent('webglcontextrestored');
+    assert.equal(h.status().mode,'play');
+    assert.equal(h.status().message,'그래픽 연결을 복구했습니다.');
   } finally { h.game.dispose(); }
 });
 

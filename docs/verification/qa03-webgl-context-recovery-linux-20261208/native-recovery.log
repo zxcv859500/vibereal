@@ -1,0 +1,1 @@
+{"checks":243,"result":"PASS","scenarios":22,"scope":"actual editor/player RecoveryGate with injected stage/rebuild failures and shared catalog; no Win32/GPU execution"}

@@ -47,6 +47,40 @@ async function run() {
       throw new Error('Disk state did not update: ' + await page.locator('#save-state').textContent());
     };
     await loadScene(starter);
+    const webglRecovery=await page.evaluate(async()=>{
+      const canvas=document.querySelector('#stage canvas');
+      const gl=canvas?.getContext('webgl2')||canvas?.getContext('webgl');
+      const extension=gl?.getExtension('WEBGL_lose_context');
+      if(!extension)return {supported:false};
+      const result={supported:true,lost:false,prevented:false,restored:false,contextAvailable:false,lostMessage:'',restoredMessage:''};
+      let markLost,markRestored;
+      const lost=new Promise(resolve=>markLost=resolve),restored=new Promise(resolve=>markRestored=resolve);
+      const wait=promise=>new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('WebGL context event timed out')),5000);
+        promise.then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)});
+      });
+      canvas.addEventListener('webglcontextlost',event=>{
+        result.lost=true;result.prevented=event.defaultPrevented;
+        result.lostMessage=document.querySelector('#game-message').textContent;
+        markLost();
+      },{once:true});
+      canvas.addEventListener('webglcontextrestored',()=>{
+        result.restored=true;
+        result.contextAvailable=!gl.isContextLost();
+        result.restoredMessage=document.querySelector('#game-message').textContent;
+        markRestored();
+      },{once:true});
+      extension.loseContext();
+      await wait(lost);
+      await new Promise(resolve=>setTimeout(resolve,50));
+      extension.restoreContext();
+      await wait(restored);
+      return result;
+    });
+    assert.deepEqual(webglRecovery,{
+      supported:true,lost:true,prevented:true,restored:true,contextAvailable:true,
+      lostMessage:'그래픽 연결을 복구하는 중입니다.',restoredMessage:''
+    });
     await page.screenshot({path:path.join(output,'studio.png')});
     const componentScene=structuredClone(starter), player=componentScene.objects.find(object=>object.type==='player');
     componentScene.name='컴포넌트 편집 검사';
@@ -101,7 +135,7 @@ async function run() {
     await loadScene(starter);
     if (process.env.VIBEREAL_BROWSER_COMPONENTS_ONLY) {
       assert.deepEqual(errors,[]);
-      console.log('PASS browser component add/edit/cancel/remove-last, single undo/redo, and controller settings');
+      console.log('PASS browser WebGL context loss/restoration, component add/edit/cancel/remove-last, single undo/redo, and controller settings');
       return;
     }
     const projectDownload = async (button,filename) => {
