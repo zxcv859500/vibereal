@@ -1,0 +1,206 @@
+package studioapp
+
+import (
+	"archive/zip"
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func projectBundleFixture(t *testing.T) json.RawMessage {
+	t.Helper()
+	first := sample()
+	first.Name = "바람섬"
+	second := sample()
+	second.Name = "서리 유적"
+	second.Theme = "frost"
+	p := GameProject{
+		Version:          gameProjectFormatVersion,
+		Name:             "이어지는 세계",
+		StartLevelID:     "level-start",
+		ActiveLevelID:    "level-ice",
+		Assets:           []Asset{{ID: "asset-mesh", Name: "돌기둥", Model: triangleAsset()}},
+		Levels:           []Level{{ID: "level-start", Scene: first}, {ID: "level-ice", Scene: second}},
+		Identity:         saveIdentityFixture(t),
+		Release:          releaseSettingsFixture(),
+		ProjectFunctions: []LogicFunction{},
+		Prefabs:          []PrefabDefinition{},
+		PrefabInstances:  []PrefabInstance{},
+		PrefabRuleOrders: map[string][]PrefabRuleSlot{},
+		ComponentTypes:   []ComponentTypeDefinition{},
+	}
+	if err := p.validate(); err != nil {
+		t.Fatal("invalid bundle fixture", err)
+	}
+	raw, err := p.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestProjectBundleSeparatesAndRestoresPortableProjectData(t *testing.T) {
+	raw := projectBundleFixture(t)
+	first, err := encodeProjectBundle(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := encodeProjectBundle(raw)
+	if err != nil || !bytes.Equal(first, second) {
+		t.Fatal("project archive is not deterministic", err)
+	}
+	reader, err := zip.NewReader(bytes.NewReader(first), int64(len(first)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantFiles := map[string]bool{"manifest.json": false, "assets/asset-mesh.json": false, "levels/level-start.json": false, "levels/level-ice.json": false}
+	for _, file := range reader.File {
+		if _, ok := wantFiles[file.Name]; !ok {
+			t.Fatalf("unexpected archive member %q", file.Name)
+		}
+		wantFiles[file.Name] = true
+	}
+	for name, present := range wantFiles {
+		if !present {
+			t.Fatalf("archive member %q missing", name)
+		}
+	}
+	reopened, err := decodeProjectBundle(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := parseProject(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := parseProject(reopened)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("portable data changed after archive round trip: %v", err)
+	}
+}
+
+func TestProjectBundleKeepsLegacyJSONReadable(t *testing.T) {
+	raw, err := json.Marshal(sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := decodeProjectBundle(raw)
+	if err != nil || !bytes.Equal(got, raw) {
+		t.Fatal("legacy JSON was modified while opening", err)
+	}
+}
+
+func TestProjectBundleKeepsLegacyJSONSizeLimit(t *testing.T) {
+	legacy := make([]byte, maxGameFileBytes+1)
+	if _, err := decodeProjectBundle(legacy); err == nil || !strings.Contains(err.Error(), "32 MiB") {
+		t.Fatal("legacy JSON larger than the existing limit was accepted", err)
+	}
+}
+
+func TestProjectBundleRejectsCorruptAndUnlistedFiles(t *testing.T) {
+	archive, err := encodeProjectBundle(projectBundleFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	readZip := func(t *testing.T) map[string][]byte {
+		t.Helper()
+		reader, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := map[string][]byte{}
+		for _, file := range reader.File {
+			opened, err := file.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, readErr := io.ReadAll(opened)
+			closeErr := opened.Close()
+			if readErr != nil || closeErr != nil {
+				t.Fatal(readErr, closeErr)
+			}
+			result[file.Name] = data
+		}
+		return result
+	}
+	writeZip := func(t *testing.T, files map[string][]byte) []byte {
+		t.Helper()
+		var buffer bytes.Buffer
+		writer := zip.NewWriter(&buffer)
+		for name, data := range files {
+			entry, err := writer.Create(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := entry.Write(data); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return buffer.Bytes()
+	}
+	corrupt := readZip(t)
+	corrupt["levels/level-ice.json"][0] = ' '
+	if _, err := decodeProjectBundle(writeZip(t, corrupt)); err == nil || !strings.Contains(err.Error(), "손상") {
+		t.Fatal("edited level file did not fail its hash check", err)
+	}
+	unlisted := readZip(t)
+	unlisted["../outside.json"] = []byte(`{}`)
+	if _, err := decodeProjectBundle(writeZip(t, unlisted)); err == nil || !strings.Contains(err.Error(), "경로") {
+		t.Fatal("archive traversal path was accepted", err)
+	}
+}
+
+func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
+	a, err := newStudio("127.0.0.1:8123", t.TempDir(), os.DirFS("../../web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.hostEngine.Close()
+	defer a.closeJobs()
+	handler := a.routes()
+	request := func(method, path, contentType string, body []byte) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, "http://"+a.host+path, bytes.NewReader(body))
+		req.Host = a.host
+		req.Header.Set("Content-Type", contentType)
+		req.AddCookie(&http.Cookie{Name: a.cookieName(), Value: a.token})
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, req)
+		return response
+	}
+	scene, err := json.Marshal(sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded := request(http.MethodPost, "/api/project/bundle", "application/json", scene)
+	if encoded.Code != http.StatusOK || encoded.Header().Get("Content-Type") != "application/zip" {
+		t.Fatalf("bundle endpoint returned %d: %s", encoded.Code, encoded.Body.String())
+	}
+	decoded := request(http.MethodPost, "/api/project/unbundle", "application/zip", encoded.Body.Bytes())
+	if decoded.Code != http.StatusOK {
+		t.Fatalf("unbundle endpoint returned %d: %s", decoded.Code, decoded.Body.String())
+	}
+	var got Scene
+	if err := json.Unmarshal(decoded.Body.Bytes(), &got); err != nil || !reflect.DeepEqual(got, sample()) {
+		t.Fatalf("browser archive round trip changed the scene: %v", err)
+	}
+
+	fullProject := projectBundleFixture(t)
+	fullArchive, err := encodeProjectBundle(fullProject)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rejected := request(http.MethodPost, "/api/project/unbundle", "application/zip", fullArchive)
+	if rejected.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("browser editor accepted a multi-level project it cannot represent: %d", rejected.Code)
+	}
+}

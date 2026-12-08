@@ -926,13 +926,13 @@ static NSString *choiceTitle(NSString *key) {
     }
     NSString *target = [_selection copy];
     NSSavePanel *panel = save ? [NSSavePanel savePanel] : [NSOpenPanel openPanel];
-    panel.allowedFileTypes = @[ ([type isEqual:@"obj"] || [type isEqual:@"assetImport"]) ? @"obj"
-                                : [type isEqual:@"export"] ? @"html"
-                                                           : @"json" ];
+    panel.allowedFileTypes = ([type isEqual:@"obj"] || [type isEqual:@"assetImport"])
+                                 ? @[ @"obj" ]
+                                 : [type isEqual:@"export"] ? @[ @"html" ] : @[ @"vibereal", @"json" ];
     if (save)
         panel.nameFieldStringValue =
             [NSString stringWithFormat:@"%@.%@", _projectName.length ? _projectName : @"Vibereal",
-                                       [type isEqual:@"export"] ? @"html" : @"vibereal.json"];
+                                       [type isEqual:@"export"] ? @"html" : @"vibereal"];
     [panel beginSheetModalForWindow:_window
                   completionHandler:^(NSModalResponse result) {
                     if (result != NSModalResponseOK || !panel.URL || ![self allowGameAction:type]) return;

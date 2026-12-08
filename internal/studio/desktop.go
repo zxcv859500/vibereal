@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -860,10 +861,22 @@ func (d *desktop) handle(op desktopInput) error {
 			return nil
 		}
 		if op.Type == "save" {
-			if err := writeAtomicFile(op.Path, d.document); err != nil {
+			data := d.document
+			if strings.EqualFold(filepath.Ext(op.Path), ".vibereal") {
+				bundle, err := encodeProjectBundle(d.document)
+				if err != nil {
+					return err
+				}
+				data = bundle
+			}
+			if err := writeAtomicFile(op.Path, data); err != nil {
 				return err
 			}
-			d.notice("프로젝트를 저장했습니다.")
+			if strings.EqualFold(filepath.Ext(op.Path), ".vibereal") {
+				d.notice("레벨과 에셋을 분리한 휴대용 프로젝트를 저장했습니다.")
+			} else {
+				d.notice("프로젝트를 저장했습니다.")
+			}
 			return nil
 		}
 		html, err := d.app.exportGame(d.project)
@@ -970,7 +983,11 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		return nil
 	case "open":
-		raw, err := readSizedFile(op.Path, maxGameFileBytes)
+		data, err := readSizedFile(op.Path, projectBundleMaxBytes)
+		if err != nil {
+			return err
+		}
+		raw, err := decodeProjectBundle(data)
 		if err != nil {
 			return err
 		}
