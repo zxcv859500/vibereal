@@ -1,6 +1,6 @@
 {
   "milestone": "CORE-06 current-main Linux source closeout after QA-02 Docker merge",
-  "currentMainCommit": "b1770b295e2d92f8753186888434e730020fc7c9",
+  "currentMainCommit": "0a39d33d6550b1b8bb3c3b64b73367f79d34107a",
   "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
   "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
   "productSourceIdentity": {
@@ -64,5 +64,17 @@
       ]
     }
   },
-  "priorCloseout": "CORE-06 PR #58 merged at 2d55aec8df5bf15e369aa8c0cce87cf3ccacac4e after no-findings comment #7480888120."
+  "priorCloseout": "CORE-06 PR #58 merged at 2d55aec8df5bf15e369aa8c0cce87cf3ccacac4e after no-findings comment #7480888120.",
+  "closeoutPR": {
+    "number": 125,
+    "url": "https://github.com/zxcv859500/vibereal/pull/125",
+    "headCommit": "d8752accd67dfb1b9d33d5c47ec3a5668e6291a1",
+    "mergeCommit": "0a39d33d6550b1b8bb3c3b64b73367f79d34107a",
+    "mergedAt": "2026-12-08T04:16:35Z",
+    "review": {
+      "findingComment": "https://github.com/zxcv859500/vibereal/pull/125#issuecomment-7505678814",
+      "finding": "P2 extra CORE-06 ROADMAP table cell fixed before final review.",
+      "noFindingsComment": "https://github.com/zxcv859500/vibereal/pull/125#issuecomment-7505700324"
+    }
+  }
 }
