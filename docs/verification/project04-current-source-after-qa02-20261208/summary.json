@@ -1,0 +1,80 @@
+{
+  "milestone": "PROJECT-04 Linux source closeout after QA-02 Docker merge",
+  "currentMainCommit": "61917f598ad953c57b821a12e79148b41d75416d",
+  "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+  "productSourceIdentity": {
+    "runManifestFileCount": 797,
+    "exactCurrentMainMatches": 797,
+    "treeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "procedure": "Compare path, byte length, and SHA-256 of every file listed by the full-run source-files.json against git show HEAD:<path>."
+  },
+  "project04SourceIdentity": {
+    "focusedRelevantPathCount": 15,
+    "exactCurrentMainToFullRunMatches": 15,
+    "paths": [
+      "internal/savegame/codec.go",
+      "internal/savegame/store.go",
+      "internal/savegame/store_test.go",
+      "internal/studio/desktop_savegame.go",
+      "internal/studio/desktop_savegame_pipe_test.go",
+      "internal/studio/desktop_savegame_test.go",
+      "internal/studio/savegame_basis_inputs.go",
+      "internal/studio/savegame_basis_inputs_test.go",
+      "internal/studio/savegame_content.go",
+      "internal/studio/savegame_content_test.go",
+      "internal/studio/savegame_runtime.go",
+      "internal/studio/savegame_runtime_test.go",
+      "native/desktop/macos/GamePlayer.m",
+      "web/player.tmpl",
+      "web/runtime/checkpoint_identity.js"
+    ],
+    "procedure": "Compare current main and the latest full-run source manifest, also cross-checking project04-current-head-linux-20261207/summary.json."
+  },
+  "linuxVerification": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": "29/29",
+    "elapsedSeconds": 1972.42,
+    "goNormalSeconds": 148.071,
+    "goGameplayerSeconds": 140.292,
+    "goRaceSeconds": 1481.403,
+    "goVetSeconds": 3.954,
+    "nodeTests": "629 passed, 0 failed",
+    "project04Scope": "The complete Linux full run includes savegame slot storage, restore/recovery/deletion, editor/player scope separation, migrations, revision compare-and-swap, accepted-frame receipt, and fresh-host process restart tests.",
+    "explicitArtifactFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "actionsQuotaUsed": false,
+    "githubStatusPublished": false,
+    "localMacFilesOrSDKUsed": false
+  },
+  "externalPrerequisites": {
+    "macos": {
+      "xcodebuildAvailable": false,
+      "xcrunAvailable": false,
+      "needed": [
+        "Rebuild Mac Universal player and manifest v5",
+        "AppKit compilation",
+        "GUI/GPU, filesystem lock, packaged exit/relaunch acceptance"
+      ]
+    },
+    "windows": {
+      "x86_64_w64_mingw32_gxxAvailable": false,
+      "aarch64_w64_mingw32_gxxAvailable": false,
+      "llvmMingwAvailable": false,
+      "needed": [
+        "Build x64/ARM64 player and manifest v5",
+        "Windows GUI/GPU, ACL and packaged exit/relaunch acceptance"
+      ]
+    },
+    "unsupportedContract": "HTML persistent save remains a separate unsupported contract."
+  },
+  "priorMacSourceFixes": {
+    "behaviorValidation": "PR #34 merge e57a2111c873f216fd0e00f28726e8d73c66d107",
+    "functionEditorSyntax": "PR #38 merge 7bd22c68a678cbe6ad40aaf2b872b51172ad4f7f",
+    "MacBuildAfterFinalFix": "not run; requires Xcode/xcrun"
+  }
+}
