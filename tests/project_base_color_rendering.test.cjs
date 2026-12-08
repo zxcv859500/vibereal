@@ -1,0 +1,63 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const THREE=require('../web/vendor/three.min.js');
+global.window={THREE};global.THREE=THREE;
+for(const name of ['scene/transforms','scene/components','scene/format','render/art'])require('../web/'+name+'.js');
+global.VibeEngine=window.VibeEngine;global.VibeArt=window.VibeArt;
+
+const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z4QAAAAASUVORK5CYII=';
+const mesh={name:'triangle',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
+
+test('project validation preserves image assets and checks texture references and UVs',()=>{
+  const scene=VibeEngine.starter();
+  const rock=scene.objects.find(item=>item.type==='rock');
+  scene.assets=[{id:'image',name:'tile',kind:'image',png},{id:'mesh',name:'textured mesh',model:mesh,baseColorImageId:'image',uvOrigin:'top-left'}];
+  rock.assetId='mesh';
+  const result=VibeEngine.validate(scene);
+  assert.deepEqual(result.assets,scene.assets);
+  const invalidOrigin=structuredClone(scene);invalidOrigin.assets[1].uvOrigin='sideways';
+  assert.throws(()=>VibeEngine.validate(invalidOrigin),/UV/);
+  const withoutUV=structuredClone(scene);withoutUV.assets[1].model.texcoords=undefined;
+  assert.throws(()=>VibeEngine.validate(withoutUV),/UV/);
+  const missing=structuredClone(scene);missing.assets[1].baseColorImageId='missing';
+  assert.throws(()=>VibeEngine.validate(missing),/UV/);
+  const placedImage=structuredClone(scene);placedImage.objects.find(item=>item.type==='rock').assetId='image';
+  assert.throws(()=>VibeEngine.validate(placedImage),/프로젝트 에셋/);
+  const badPNG=structuredClone(scene);badPNG.assets[0].png='SGVsbG8=';
+  assert.throws(()=>VibeEngine.validate(badPNG),/PNG/);
+  const tooMany=structuredClone(scene);tooMany.assets=Array.from({length:65},(_,index)=>({id:'image_'+index,name:'image '+index,kind:'image',png}));
+  assert.throws(()=>VibeEngine.validate(tooMany),/한도/);
+});
+
+test('project PNG bytes do not consume the existing 3 MiB scene and runtime-object JSON budget',()=>{
+  const scene=VibeEngine.starter();
+  const payload='iVBORw0KGgo'+'A'.repeat(4*1024*1024-11);
+  scene.assets=[{id:'large_image',name:'large image',kind:'image',png:payload}];
+  assert.ok(JSON.stringify(scene).length>3*1024*1024);
+  assert.equal(VibeEngine.validate(scene).assets[0].png.length,payload.length);
+  assert.equal(VibeEngine.validateRuntimeObjects([],scene.assets).length,0);
+});
+
+test('imported mesh geometry samples its assigned project PNG through UV coordinates',()=>{
+  const originalLoader=THREE.TextureLoader;
+  THREE.TextureLoader=class { load(url){const texture=new THREE.Texture();texture.image={src:url};return texture;} };
+  const art=VibeArt.makeArt(THREE);
+  try {
+    const material=art.importedImageMaterial('image',png);
+    const gltfMaterial=art.importedImageMaterial('gltf-image',png,'top-left');
+    const objMaterial=art.importedImageMaterial('obj-image',png,'bottom-left');
+    assert.equal(gltfMaterial.map.flipY,false,'glTF uses an upper-left texture origin');
+    assert.equal(objMaterial.map.flipY,true,'OBJ uses a lower-left texture origin');
+    assert.notEqual(gltfMaterial.map,objMaterial.map,'different UV origins need separate texture objects');
+    const object={id:'textured',type:'rock',x:0,y:0,z:0,scale:1,color:'#ffffff'};
+    const rendered=VibeArt.asset(art,object,VibeArt.palettes.grove,'grove',mesh,material);
+    assert.equal(rendered.material.map.image.src,'data:image/png;base64,'+png);
+    assert.equal(rendered.geometry.getAttribute('position').count,3);
+    assert.deepEqual(Array.from(rendered.geometry.index.array),[0,1,2]);
+    assert.deepEqual(Array.from(rendered.geometry.getAttribute('uv').array),mesh.texcoords);
+    assert.equal(rendered.material.vertexColors,true);
+  } finally {
+    art.dispose();
+    THREE.TextureLoader=originalLoader;
+  }
+});

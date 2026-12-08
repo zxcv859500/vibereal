@@ -186,6 +186,59 @@
   }
 
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
+  function checkedAsset(item, library) {
+    checkedKeys(item,'id name kind model png baseColorImageId uvOrigin','에셋');
+    if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
+    const name=checkedName(item.name,'에셋 이름');
+    if(item.kind==='image'){
+      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined)
+        throw new Error('PNG 이미지 에셋의 형식을 확인하세요.');
+      const asset={id:item.id,name,kind:'image',png:item.png};
+      library.set(item.id,{model:null,uses:0,asset});
+      return asset;
+    }
+    if(item.kind!==undefined&&item.kind!=='mesh') throw new Error('지원하지 않는 에셋 종류입니다.');
+    if(item.png!==undefined) throw new Error('메시 에셋에는 PNG 이미지를 저장할 수 없습니다.');
+    const model=checkedModel(item.model),asset={id:item.id,name,model};
+    if(item.uvOrigin!==undefined){
+      if(!['top-left','bottom-left'].includes(item.uvOrigin)||!model.texcoords)throw new Error('메시 UV 원점과 UV 좌표를 확인하세요.');
+      asset.uvOrigin=item.uvOrigin;
+    }
+    if(item.baseColorImageId!==undefined){
+      if(!validId(item.baseColorImageId))throw new Error('기본색 이미지 ID를 확인하세요.');
+      asset.baseColorImageId=item.baseColorImageId;
+    }
+    library.set(item.id,{model,uses:0,asset});
+    return asset;
+  }
+  function validateAssetLinks(assets, library) {
+    for(const asset of assets){
+      if(!asset.baseColorImageId)continue;
+      const image=library.get(asset.baseColorImageId);
+      if(!image||image.asset.kind!=='image'||!asset.model.texcoords)
+        throw new Error('기본색 이미지를 사용하려면 UV가 있는 메시와 프로젝트 PNG 이미지가 필요합니다.');
+    }
+  }
+  function checkedAssets(items, library) {
+    const assets=items.map(item=>checkedAsset(item,library));
+    const images=assets.filter(asset=>asset.kind==='image');
+    if(images.length>64||images.reduce((total,asset)=>total+asset.png.length,0)>16*1024*1024)
+      throw new Error('프로젝트 PNG 이미지 한도(64개·base64 16 MiB)를 초과했습니다.');
+    validateAssetLinks(assets,library);
+    return assets;
+  }
+  function sceneBudgetValue(value) {
+    if(!Array.isArray(value.assets))return value;
+    let images=0,imageBytes=0;
+    const assets=value.assets.map(item=>{
+      if(!item||item.kind!=='image')return item;
+      images++;
+      if(typeof item.png==='string')imageBytes+=item.png.length;
+      return {...item,png:''};
+    });
+    if(images>64||imageBytes>16*1024*1024)throw new Error('프로젝트 PNG 이미지 한도(64개·base64 16 MiB)를 초과했습니다.');
+    return {...value,assets};
+  }
   function objectValue(item, library, parented=false, authoring={}) {
     checkedKeys(item,'id type name x y z scale color model assetId body portal rotation scale3 parentId components','오브젝트');
     if (!item || !validId(item.id)) {
@@ -227,7 +280,7 @@
     }
     if (item.assetId !== undefined) {
       const entry = library.get(item.assetId);
-      if (!entry || item.model !== undefined) throw new Error('액터가 참조하는 프로젝트 에셋을 확인하세요.');
+      if (!entry?.model || item.model !== undefined) throw new Error('액터가 참조하는 프로젝트 에셋을 확인하세요.');
       obj.assetId = item.assetId;
     } else if(item.model!==undefined){
       obj.model=checkedModel(item.model);
@@ -251,13 +304,9 @@
     if(Object.hasOwn(options,'parented')&&typeof options.parented!=='boolean')throw new Error('parented는 불리언이어야 합니다.');
     if(!Array.isArray(items)||items.length>4352)throw new Error('실행 원본은 4,352개 이하의 배열이어야 합니다.');
     if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
-    if(globalThis.VibeComponents.jsonBytes({objects:items,assets})>3*1024*1024)throw new Error('오브젝트와 에셋은 JSON UTF-8 합계 3 MiB까지입니다.');
+    if(globalThis.VibeComponents.jsonBytes(sceneBudgetValue({objects:items,assets}))>3*1024*1024)throw new Error('오브젝트와 에셋은 JSON UTF-8 합계 3 MiB까지입니다.');
     const library=new Map();
-    for(const asset of assets){
-      checkedKeys(asset,'id name model','에셋');
-      if(!validId(asset.id)||library.has(asset.id))throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
-      library.set(asset.id,{model:checkedModel(asset.model),name:checkedName(asset.name,'에셋 이름')});
-    }
+    checkedAssets(assets,library);
     const authoringOptions={};
     if(Object.hasOwn(options,'projectVersion'))authoringOptions.projectVersion=options.projectVersion;
     if(Object.hasOwn(options,'componentTypes'))authoringOptions.componentTypes=options.componentTypes;
@@ -272,7 +321,7 @@
   function validate(value,projectFunctions=[],authoring={}) {
     checkedKeys(value,'version name theme goal speed objects assets physics rules logic','장면');
     if (!value || ![1,2,4,5,6,7,8,9,10,12,13].includes(value.version)) throw new Error('지원하는 장면 파일 버전은 1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13입니다.');
-    if(globalThis.VibeComponents.jsonBytes(value)+globalThis.VibeComponents.jsonBytes(projectFunctions)>3*1024*1024)throw new Error('장면과 프로젝트 공용 함수는 JSON UTF-8 합계 3 MiB까지입니다.');
+    if(globalThis.VibeComponents.jsonBytes(sceneBudgetValue(value))+globalThis.VibeComponents.jsonBytes(projectFunctions)>3*1024*1024)throw new Error('장면과 프로젝트 공용 함수는 JSON UTF-8 합계 3 MiB까지입니다.');
     if(value.logic?.version>=7&&value.logic?.version<=14&&value.version<12)throw new Error('공개 행동 7~14에는 장면 형식 12 이상이 필요합니다.');
     const componentCatalog=globalThis.VibeComponents.authoringCatalog(authoring,value.version>=12?12:10);
     const context={projectVersion:value.version>=12?12:10,...authoring};
@@ -286,13 +335,7 @@
     const ids = new Set();
     const library = new Map();
     if (value.assets !== undefined && !Array.isArray(value.assets)) throw new Error('프로젝트 에셋 목록을 확인하세요.');
-    const assets = (value.assets || []).map(item => {
-      checkedKeys(item,'id name model','에셋');
-      if (!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
-      const asset = {id:item.id, name:checkedName(item.name,'에셋 이름'), model:checkedModel(item.model)};
-      library.set(item.id, {model:asset.model, uses:0});
-      return asset;
-    });
+    const assets = checkedAssets(value.assets || [],library);
     let totalVertices=0,totalIndices=0;
     const objects = value.objects.map(item => {
       const obj=objectValue(item,library,false,objectAuthoring);
@@ -304,6 +347,7 @@
     });
     globalThis.VibeTransforms.world(objects);
     for (const {model, uses} of library.values()) {
+      if(!model)continue;
       totalVertices += model.vertices.length * Math.max(1, uses);
       totalIndices += model.indices.length * Math.max(1, uses);
     }

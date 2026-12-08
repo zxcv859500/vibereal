@@ -118,6 +118,7 @@ void AssetLibrary::details(const Json &scene) {
     const auto *asset = find(scene, selectedID);
     if (!asset) {
         placeable = false;
+        baseColorEligible = false;
         if (previewModel)
             requestPreview(nullptr);
         SetWindowTextW(title, L"");
@@ -129,15 +130,19 @@ void AssetLibrary::details(const Json &scene) {
     placeable = !image;
     SetWindowTextW(replace, image ? L"이미지 교체…" : L"모델 교체…");
     if (image) {
+        baseColorEligible = false;
         SetWindowTextW(summary, L"PNG 이미지 · 라이브러리 미리보기");
         if (!previewModel || *previewModel != *asset)
             requestPreview(std::make_shared<const Json>(*asset));
         return;
     }
     const auto &model = asset->at("model");
+    baseColorEligible = model.contains("texcoords") && model.at("texcoords").is_array() && !model.at("texcoords").empty();
     size_t count = usage.value(selectedID,size_t(0));
-    auto stats = L"삼각형 " + std::to_wstring(model.at("indices").size() / 3) + L"   ·   게임 내 배치 " +
-                 std::to_wstring(count);
+    auto stats = L"삼각형 " + std::to_wstring(model.at("indices").size() / 3) + L"   ·   게임 내 배치 " + std::to_wstring(count);
+    const auto imageID = asset->value("baseColorImageId", std::string{});
+    const auto *baseColor = find(scene,imageID);
+    stats += !baseColorEligible ? L"   ·   UV 없음" : baseColor ? L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · 브라우저 WebGL 미리보기만" : L"   ·   기본색 PNG 없음";
     SetWindowTextW(summary, stats.c_str());
     if (!previewModel || *previewModel != *asset)
         requestPreview(std::make_shared<const Json>(*asset));

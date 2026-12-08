@@ -256,7 +256,7 @@ func (a *studio) routes() http.Handler {
 			failure(w, 422, err)
 			return
 		}
-		if len(project.Levels) > 1 {
+		if len(project.Levels) > 1 || len(project.Assets) > 0 {
 			reply(w, 200, project)
 			return
 		}

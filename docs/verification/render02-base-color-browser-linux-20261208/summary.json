@@ -1,0 +1,54 @@
+{
+  "status": "in_progress",
+  "date": "2026-12-08",
+  "scope": "Assign a project PNG as the base color of a UV static mesh, save the reference, and preview the saved project in the browser WebGL editor.",
+  "verified_changes": [
+    "Project format 21 stores a mesh baseColorImageId only when it refers to a project PNG and the mesh has UV coordinates.",
+    "Project asset dependencies retain the referenced image and prevent deleting it while assigned.",
+    "The browser project path preserves PNG and material references, validates their limits separately from the existing 3 MiB scene JSON budget, and binds sRGB repeat textures to indexed UV geometry.",
+    "Scene rebuild disposes imported browser textures. Native runtime mesh preparation rejects assigned base-color images instead of silently rendering them as flat vertex color.",
+    "Project format 21 records glTF/GLB top-left versus OBJ bottom-left UV origin; browser upload flip matches each source, and savegame content fingerprints include the rendering origin.",
+    "Single-level portable bundles with project assets retain their GameProject envelope, so format 20/21 PNG materials and UV origins survive browser autosave."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs tests/engine.test.cjs tests/runtime_mesh_catalog.test.cjs tests/runtime_visit_mesh.test.cjs",
+      "result": "passed, 40 tests"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'Test(ProjectBaseColorImage|ProjectUVOrigin|BrowserProjectPreservesPNGBaseColorAssets|BrowserProjectCompatibility|BrowserPortableProjectBundleEndpoints|DesktopImportWithoutUVDoesNotPersistUVOrigin|DesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource|SavegameContentIncludesAuthoredDataAndOrder)' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "passed; added this cross-host contract check to the quota-free Python regression list"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'Test(ProjectBaseColorImage|ProjectUVOrigin|BrowserProjectPreservesPNGBaseColorAssets|BrowserProjectCompatibility|BrowserPortableProjectBundleEndpoints|DesktopImportWithoutUVDoesNotPersistUVOrigin|DesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource|SavegameContentIncludesAuthoredDataAndOrder)' -count=1",
+      "result": "passed"
+    }
+  ],
+  "limitations": [
+    "The Three.js integration test checks texture binding, UV geometry, and disposal with a loader stub; it does not verify physical-GPU pixel output.",
+    "Native runtime texture sampling, PBR, transparency, normal/metallic/roughness maps, and HTML export for project formats 12 or later remain unsupported.",
+    "The WebGL regression checks UV-origin texture settings with a loader stub; physical GPU pixels were not inspected.",
+    "A Docker container could not start because the managed daemon reported no space left while creating its writable layer. No local MinGW compiler is installed, so the corrected Windows native source could not be recompiled here."
+  ],
+  "ci": {
+    "local": "Quota-free Linux tests and source checks were run locally; these results are not GitHub status checks. No Actions run was manually started.",
+    "automatic_run": {
+      "run": 48172920269,
+      "head": "dbb3fcb7560789cd410b23ec6650a9f277d7d6df",
+      "conclusion": "failure",
+      "failing_step": "package-release: Windows cross-build failed before a native package was produced. The log included errors in the then-current feature changes to native/desktop/windows/main.cpp and asset_library.cpp; those errors are fixed in this PR update. It also included errors in unchanged Windows files project_save_dialog.cpp, behavior_editor.cpp, savegame_slots_dialog.cpp, and project_generations_dialog.cpp. The dependent Linux and Windows jobs were skipped; no rerun was started."
+    }
+  }
+}

@@ -92,6 +92,8 @@
     keys(input,['prototypes','assets','theme'],['prototypes','theme'],'실행 메시 카탈로그');
     const {prototypes,theme}=input, assets=input.assets===undefined?[]:input.assets;
     if(!Array.isArray(prototypes)||prototypes.length>4352)throw new Error('실행 원본은 4,352개 이하의 배열이어야 합니다.');
+    if(!Array.isArray(assets))throw new Error('프로젝트 에셋 목록을 확인하세요.');
+    if(assets.some(entry=>entry?.baseColorImageId))throw new Error('실행 메시 준비에는 기본색 이미지가 아직 지원되지 않습니다.');
     const {palettes,makeArt,asset}=globalThis.VibeArt;
     if(typeof theme!=='string'||!Object.hasOwn(palettes,theme))throw new Error('실행 메시 테마를 확인하세요.');
     if(globalThis.VibeComponents.jsonBytes(input)>3*1024*1024)throw new Error('실행 메시 카탈로그는 JSON UTF-8 합계 3 MiB까지입니다.');
@@ -166,7 +168,7 @@
   function bakeRuntimeVisit(input){
     if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['scene','prototypes','projectFunctions'].includes(k)))throw new Error('실행 화면 준비 입력을 확인하세요.');
     const scene=globalThis.VibeEngine.validate(input.scene,input.projectFunctions||[]);
-    const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:scene.assets||[],prototypes:input.prototypes});
+    const catalog=bakeRuntimeCatalog({theme:scene.theme,assets:(scene.assets||[]).filter(asset=>asset.kind!=='image'),prototypes:input.prototypes});
     const environment=bake(scene,input.projectFunctions||[],true).parts[0];
     environment.id='environment';
     const vertices=part=>typeof part.vertices==='string'?(part.vertices.length*3/4-(part.vertices.endsWith('==')?2:part.vertices.endsWith('=')?1:0))/24:part.vertices.length/6;

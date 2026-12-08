@@ -81,6 +81,8 @@ enum ID {
     LibraryRename,
     LibraryRemove,
     LibraryPreview,
+    LibraryBaseColor = 242,
+    BaseColorFirst = 4000,
     ProjFirst = 170,
     SolidMode = 175,
     WireMode,
@@ -1249,7 +1251,7 @@ void showForm(Form which) {
     const int formHeight = which == Form::AssetSource ? 640 : 436;
     const int formX = owner.left + (owner.right - owner.left - px(formWidth)) / 2;
     const int formY = which == Form::AssetSource
-                          ? owner.top + std::max(0, (owner.bottom - owner.top - px(formHeight)) / 2)
+                          ? owner.top + std::max<LONG>(0, (owner.bottom - owner.top - px(formHeight)) / 2)
                           : owner.top + px(65);
     form = CreateWindowExW(WS_EX_CONTROLPARENT, FormClass, title, WS_POPUP | WS_CAPTION | WS_SYSMENU,
                            formX, formY, px(formWidth), px(formHeight), mainWindow, nullptr, instance, nullptr);
@@ -1523,6 +1525,7 @@ void layout() {
     levels.layout(dock==Dock::Levels,left,dockY,lw,dockHeight);
     place(driverLabel, w - 125, h - rail + 2, 111, 25);
     bool console = dock == Dock::Console, content = dock == Dock::Content;
+    const bool hasAsset = AssetLibrary::find(scene, library.selectedID) != nullptr;
     for (HWND ctrl : {promptLabel, prompt, sendButton, example, modeLabel})
         visible(ctrl, console);
     for (HWND ctrl : {builtinSourceTab, projectSourceTab, prefabSourceTab, gameUIButton})
@@ -1543,6 +1546,7 @@ void layout() {
     for (HWND ctrl : {library.rename, library.replace, library.remove})
         EnableWindow(ctrl, !isPlaying && hasAsset);
     EnableWindow(library.source, !isPlaying && hasAsset && hasAssetSource(library.selectedID));
+    EnableWindow(library.summary, !isPlaying && hasAsset && library.baseColorEligible);
     visible(library.empty, libraryOpen && !hasAsset);
     if (console) {
         place(promptLabel, left + 15, dockY + 9, 183, 23);
@@ -1833,7 +1837,7 @@ void createUI() {
     library.preview = widget(mainWindow, L"STATIC", L"", SS_OWNERDRAW, LibraryPreview);
     library.title = widget(mainWindow, L"STATIC", L"", SS_NOPREFIX | SS_CENTERIMAGE | SS_ENDELLIPSIS);
     SendMessageW(library.title, WM_SETFONT, (WPARAM)heading, FALSE);
-    library.summary = panelLabel(L"", Surface::Panel, chrome::muted);
+    library.summary = command(L"", LibraryBaseColor, Button::Choice);
     library.rename = command(L"이름 변경", LibraryRename, Button::Choice);
     library.replace = command(L"모델 교체…", LibraryReimport, Button::Choice);
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
@@ -1987,6 +1991,32 @@ void handleCommand(int id, int notification) {
             notice(L"OBJ 원본을 여는 중입니다.");
         }
         break;
+    case LibraryBaseColor: {
+        if (isPlaying || !library.baseColorEligible) break;
+        const Json *mesh = AssetLibrary::find(scene,library.selectedID);
+        if (!mesh) break;
+        HMENU choices = CreatePopupMenu();
+        if (!choices) break;
+        std::vector<std::string> imageIDs{std::string{}};
+        const auto current = mesh->value("baseColorImageId",std::string{});
+        AppendMenuW(choices,MF_STRING | (current.empty()?MF_CHECKED:0),BaseColorFirst,L"기본색 연결 해제");
+        if (scene.contains("assets")) for (const auto &candidate : scene.at("assets")) {
+            if (candidate.value("kind",std::string{})!="image") continue;
+            const int itemID=BaseColorFirst+int(imageIDs.size());
+            imageIDs.push_back(candidate.at("id").get<std::string>());
+            const auto label=wide(candidate.at("name").get<std::string>());
+            AppendMenuW(choices,MF_STRING | (current==imageIDs.back()?MF_CHECKED:0),itemID,label.c_str());
+        }
+        POINT point{};GetCursorPos(&point);
+        const UINT selectedItem=TrackPopupMenu(choices,TPM_RETURNCMD|TPM_LEFTALIGN|TPM_TOPALIGN,point.x,point.y,0,mainWindow,nullptr);
+        DestroyMenu(choices);
+        if(selectedItem>=BaseColorFirst && size_t(selectedItem-BaseColorFirst)<imageIDs.size()) {
+            const auto imageID=imageIDs[selectedItem-BaseColorFirst];
+            if(imageID!=current)channel.send({{"type","assetBaseColorSet"},{"assetId",library.selectedID},
+                                               {"baseColorImageId",imageID}});
+        }
+        break;
+    }
     case LibraryRename:
         showForm(Form::AssetName);
         break;

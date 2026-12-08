@@ -337,6 +337,45 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 		t.Fatalf("browser archive round trip changed the scene: %v", err)
 	}
 
+	texturedMesh, image := texturedMeshAssetFixture(t)
+	texturedProject := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
+	texturedProject.Assets = []Asset{texturedMesh, image}
+	texturedProject.Levels[0].Scene.Objects = append(texturedProject.Levels[0].Scene.Objects, Object{
+		ID: "textured_rock", Name: "바위", Type: "rock", Scale: 1, AssetID: texturedMesh.ID,
+	})
+	texturedProject.promoteVersion()
+	texturedRaw, err := json.Marshal(texturedProject)
+	if err != nil {
+		t.Fatal("marshal single-level textured project:", err)
+	}
+	texturedArchive := request(http.MethodPost, "/api/project/bundle", "application/json", texturedRaw)
+	if texturedArchive.Code != http.StatusOK {
+		t.Fatalf("single-level textured project bundle returned %d: %s", texturedArchive.Code, texturedArchive.Body.String())
+	}
+	texturedDecoded := request(http.MethodPost, "/api/project/unbundle", "application/zip", texturedArchive.Body.Bytes())
+	var reopenedTextureProject GameProject
+	if texturedDecoded.Code != http.StatusOK {
+		t.Fatalf("single-level textured bundle unbundle returned %d: %s", texturedDecoded.Code, texturedDecoded.Body.String())
+	}
+	if err := json.Unmarshal(texturedDecoded.Body.Bytes(), &reopenedTextureProject); err != nil {
+		t.Fatal("unmarshal single-level textured project envelope:", err)
+	}
+	if len(reopenedTextureProject.Levels) != 1 || len(reopenedTextureProject.Assets) != 2 || reopenedTextureProject.Assets[0].BaseColorImageID != image.ID || reopenedTextureProject.Assets[0].UVOrigin != "top-left" {
+		t.Fatalf("single-level textured bundle did not preserve the project envelope: project=%+v", reopenedTextureProject)
+	}
+	current, err := a.readProject()
+	if err != nil {
+		t.Fatal("read initial autosave project:", err)
+	}
+	projectSave, err := json.Marshal(map[string]any{"game": reopenedTextureProject, "baseRevision": current.Revision})
+	if err != nil {
+		t.Fatal("marshal browser project autosave:", err)
+	}
+	autosaved := request(http.MethodPut, "/api/project", "application/json", projectSave)
+	if autosaved.Code != http.StatusOK {
+		t.Fatalf("single-level textured browser project autosave returned %d: %s", autosaved.Code, autosaved.Body.String())
+	}
+
 	multiLevelProject := browserMultiLevelFixture(t)
 	multiLevelRaw, err := json.Marshal(multiLevelProject)
 	if err != nil {

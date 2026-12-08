@@ -153,6 +153,7 @@
     function build() {
       const p=palettes[scene.theme];
       clearContent();
+      art.disposeImportedImages();
       extent=bounds(scene);
       const reach=Math.max(extent.rx,extent.rz)*1.55;
       world.fog=new T.Fog(p.haze,50,100);
@@ -163,10 +164,13 @@
       sun.shadow.camera.updateProjectionMatrix();
       content=new T.Group(); world.add(content);
       content.add(background(art,p,extent),terrain(art,p,extent,scene));
-      const models=new Map((scene.assets || []).map(a=>[a.id,a.model]));
+      const assetsByID=new Map((scene.assets || []).map(a=>[a.id,a]));
       const matrices=authoredMatrices();
       for(const o of scene.objects){
-        const mesh=asset(art,{...o,scale:1},p,scene.theme,models.get(o.assetId));
+        const libraryAsset=assetsByID.get(o.assetId),image=libraryAsset?.baseColorImageId ? assetsByID.get(libraryAsset.baseColorImageId) : null;
+        const uvOrigin=libraryAsset?.uvOrigin || (/\.(?:gltf|glb)$/i.test(libraryAsset?.model?.name || '') ? 'top-left' : 'bottom-left');
+        const imageMaterial=image?.kind==='image'&&renderer ? art.importedImageMaterial(image.id,image.png,uvOrigin) : null;
+        const mesh=asset(art,{...o,scale:1},p,scene.theme,libraryAsset?.model,imageMaterial);
         setMatrix(mesh,matrices.get(o.id));
         content.add(mesh);
         const entry={o,mesh};

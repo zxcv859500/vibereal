@@ -95,6 +95,12 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasTypedAssets(next) && next.Version < gameProjectTypedAssetsVersion {
 		return errors.New("에셋 종류와 PNG 이미지에는 프로젝트 형식 20이 필요합니다.")
 	}
+	if projectHasBaseColorTextures(next) && next.Version < gameProjectBaseColorAssetsVersion {
+		return errors.New("메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.")
+	}
+	if projectHasUVOrigins(next) && next.Version < gameProjectBaseColorAssetsVersion {
+		return errors.New("메시 UV 원점에는 프로젝트 형식 21이 필요합니다.")
+	}
 	if _, exists := props["ui"]; exists && next.Version < gameUIProjectVersion {
 		return errors.New("게임 UI에는 프로젝트 형식 13이 필요합니다.")
 	}
@@ -207,6 +213,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		next.promoteVersion()
 		return json.Marshal(next)
 	}
+	if projectHasBaseColorTextures(*p) && p.Version < gameProjectBaseColorAssetsVersion {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
 	if p.UI != nil && p.Version >= 1 && p.Version < gameUIProjectVersion {
 		// Import never repairs an under-versioned UI. A new authored library
 		// promotes only the writer's copy, preserving the prior undo document.
@@ -249,7 +260,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -290,6 +301,12 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasTypedAssets(*p) && p.Version < gameProjectTypedAssetsVersion {
 		return errors.New("에셋 종류와 PNG 이미지 저장에는 프로젝트 형식 20이 필요합니다.")
+	}
+	if projectHasBaseColorTextures(*p) && p.Version < gameProjectBaseColorAssetsVersion {
+		return errors.New("메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.")
+	}
+	if projectHasUVOrigins(*p) && p.Version < gameProjectBaseColorAssetsVersion {
+		return errors.New("메시 UV 원점에는 프로젝트 형식 21이 필요합니다.")
 	}
 	if _, err := indexAssets(p.Assets); err != nil {
 		return err

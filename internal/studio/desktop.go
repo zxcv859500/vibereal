@@ -28,6 +28,7 @@ type desktopInput struct {
 	PlanToken                                        string `json:"planToken"`
 	Preview                                          bool   `json:"preview"`
 	AssetID                                          string `json:"assetId"`
+	BaseColorImageID                                 string `json:"baseColorImageId"`
 	SourceText                                       string `json:"sourceText"`
 	GenerationID                                     string `json:"generationId"`
 	GenerationKind                                   string `json:"generationKind"`
@@ -1157,7 +1158,7 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(cmd)
 	case "new", "levelCreate", "obj", "assetImport", "assetReimport":
 		return d.editJob(op)
-	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "logicSet", "convertPlayer", "convertActor":
+	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "logicSet", "convertPlayer", "convertActor":
 		return d.editObject(op)
 	default:
 		return errors.New("지원하지 않는 편집기 작업입니다.")

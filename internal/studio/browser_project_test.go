@@ -97,10 +97,13 @@ func TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve(t *testin
 	}
 }
 
-func TestBrowserProjectRejectsPNGAssetInProjectAndSingleScene(t *testing.T) {
-	image := imageAssetFixture(t, "아이콘", "image_icon", gameUITestPNG(t, 2, 2))
+func TestBrowserProjectPreservesPNGBaseColorAssets(t *testing.T) {
+	model, image := texturedMeshAssetFixture(t)
 	project := browserMultiLevelFixture(t)
-	project.Assets = []Asset{image}
+	project.Assets = []Asset{model, image}
+	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects, Object{
+		ID: "textured_rock", Name: "텍스처 바위", Type: "rock", Scale: 1, AssetID: model.ID,
+	})
 	project.promoteVersion()
 	if err := project.validate(); err != nil {
 		t.Fatal("valid PNG asset fixture rejected:", err)
@@ -109,18 +112,24 @@ func TestBrowserProjectRejectsPNGAssetInProjectAndSingleScene(t *testing.T) {
 	if err != nil {
 		t.Fatal("marshal PNG project:", err)
 	}
-	if _, err := parseBrowserProjectDocument(raw); err == nil || !strings.Contains(err.Error(), "PNG 프로젝트 에셋") {
-		t.Fatalf("browser editor accepted image project: %v", err)
+	loaded, err := parseBrowserProjectDocument(raw)
+	if err != nil {
+		t.Fatal("browser editor rejected a preservable texture project:", err)
+	}
+	active, err := browserProjectScene(&loaded, loaded.ActiveLevelID)
+	if err != nil || len(active.Assets) != 2 || active.Assets[0].BaseColorImageID != image.ID || active.Assets[0].UVOrigin != "top-left" || active.Assets[1].PNG != image.PNG {
+		t.Fatalf("browser editor lost the material or PNG bytes: assets=%+v err=%v", active.Assets, err)
 	}
 
 	scene := sample()
-	scene.Assets = []Asset{image}
+	scene.Assets = []Asset{model, image}
+	scene.Objects = append(scene.Objects, Object{ID: "textured_rock", Name: "텍스처 바위", Type: "rock", Scale: 1, AssetID: model.ID})
 	scene.Version = 2
 	raw, err = json.Marshal(scene)
 	if err != nil {
 		t.Fatal("marshal single-scene image fixture:", err)
 	}
-	if _, err := parseBrowserProjectDocument(raw); err == nil || !strings.Contains(err.Error(), "PNG 프로젝트 에셋") {
-		t.Fatalf("browser editor accepted image scene: %v", err)
+	if _, err := parseBrowserProjectDocument(raw); err != nil {
+		t.Fatalf("browser editor rejected a preservable image scene: %v", err)
 	}
 }
