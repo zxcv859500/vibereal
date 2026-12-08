@@ -98,7 +98,7 @@ func (m Mesh) validate() error {
 			return errors.New("모델의 면에 잘못된 정점 번호가 있습니다.")
 		}
 	}
-	if len(m.Normals) != 0 && len(m.Normals) != n*3 {
+	if m.Normals != nil && len(m.Normals) != n*3 {
 		return errors.New("모델 법선 수가 정점 수와 일치하지 않습니다.")
 	}
 	for _, v := range m.Normals {
@@ -106,7 +106,7 @@ func (m Mesh) validate() error {
 			return errors.New("모델 법선 값이 허용 범위를 벗어났습니다.")
 		}
 	}
-	if len(m.Texcoords) != 0 && len(m.Texcoords) != n*2 {
+	if m.Texcoords != nil && len(m.Texcoords) != n*2 {
 		return errors.New("모델 UV 수가 정점 수와 일치하지 않습니다.")
 	}
 	for _, v := range m.Texcoords {
@@ -383,7 +383,7 @@ func (m *Mesh) UnmarshalJSON(data []byte) error {
 			m.Texcoords[i] = *value
 		}
 	}
-	return nil
+	return m.validate()
 }
 
 func (r *Rules) UnmarshalJSON(data []byte) error {

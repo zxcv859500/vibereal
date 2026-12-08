@@ -155,10 +155,11 @@ func TestGLTFRejectsEscapingBuffersUnsupportedFeaturesAndBadRanges(t *testing.T)
 		t.Fatal(err)
 	}
 	for name, input := range map[string]string{
-		"outside folder":     strings.Replace(string(raw), "mesh.bin", "../outside.bin", 1),
-		"required extension": string(gltfFixtureDocument("mesh.bin", 4, []string{"KHR_draco_mesh_compression"})),
-		"bad accessor range": strings.Replace(string(raw), `"byteLength":36`, `"byteLength":8`, 1),
-		"wrong format":       strings.Replace(string(raw), `"version":"2.0"`, `"version":"1.0"`, 1),
+		"outside folder":              strings.Replace(string(raw), "mesh.bin", "../outside.bin", 1),
+		"required extension":          string(gltfFixtureDocument("mesh.bin", 4, []string{"KHR_draco_mesh_compression"})),
+		"bad accessor range":          strings.Replace(string(raw), `"byteLength":36`, `"byteLength":8`, 1),
+		"wrong format":                strings.Replace(string(raw), `"version":"2.0"`, `"version":"1.0"`, 1),
+		"unsupported minimum version": strings.Replace(string(raw), `"version":"2.0"`, `"version":"2.0","minVersion":"2.1"`, 1),
 	} {
 		t.Run(name, func(t *testing.T) {
 			candidate := filepath.Join(t.TempDir(), "invalid.gltf")
@@ -233,15 +234,89 @@ func TestGLBRejectsInvalidLengthAndFormat19ProtectsMeshAttributes(t *testing.T) 
 	}
 }
 
-func TestMeshRejectsNullOptionalAttributes(t *testing.T) {
+func TestMeshRejectsNullOrEmptyOptionalAttributes(t *testing.T) {
 	for _, field := range []string{"normals", "texcoords"} {
-		t.Run(field, func(t *testing.T) {
-			raw := []byte(`{"name":"mesh","vertices":[0,0,0,1,0,0,0,1,0],"indices":[0,1,2],"` + field + `":null}`)
-			var mesh Mesh
-			if err := json.Unmarshal(raw, &mesh); err == nil {
-				t.Fatalf("explicit null %s was accepted as an omitted attribute array", field)
+		for _, value := range []string{"null", "[]"} {
+			t.Run(field+"/"+value, func(t *testing.T) {
+				raw := []byte(`{"name":"mesh","vertices":[0,0,0,1,0,0,0,1,0],"indices":[0,1,2],"` + field + `":` + value + `}`)
+				var mesh Mesh
+				if err := json.Unmarshal(raw, &mesh); err == nil {
+					t.Fatalf("explicit %s %s was accepted as an omitted attribute array", value, field)
+				}
+			})
+		}
+	}
+}
+
+func TestPrefabMeshAttributeOverridesRequireFormat19(t *testing.T) {
+	mesh := triangleAsset()
+	mesh.Normals = []float64{0, 0, 1, 0, 0, 1, 0, 0, 1}
+	mesh.Texcoords = []float64{0, 0, 1, 0, 0, 1}
+	fullModel, err := json.Marshal(mesh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	texcoords, err := json.Marshal(mesh.Texcoords)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, override := range map[string]PrefabOverride{
+		"whole model": {Kind: "object", SourceID: "door", Path: []string{"model"}, Value: fullModel},
+		"nested UV":   {Kind: "object", SourceID: "door", Path: []string{"model", "texcoords"}, Value: texcoords},
+	} {
+		t.Run(name, func(t *testing.T) {
+			project := prefabCoreProject(t)
+			project.Version = gameProjectAssetSourceVersion
+			project.ComponentTypes = []ComponentTypeDefinition{}
+			if name == "nested UV" {
+				baseModel := triangleAsset()
+				project.Prefabs[0].Objects[0].Model = &baseModel
+			}
+			project.PrefabInstances[0].Overrides = []PrefabOverride{override}
+			if !projectHasMeshAttributes(project) {
+				t.Fatal("prefab model override attributes were not detected")
+			}
+			if err := project.validate(); err == nil {
+				t.Fatal("format-18 project accepted mesh attributes in a prefab override")
+			}
+			portable, err := project.portable()
+			if err != nil {
+				t.Fatal("portable serialization did not promote the project:", err)
+			}
+			loaded, err := parseProject(portable)
+			if err != nil || loaded.Version != gameProjectMeshAttributesVersion {
+				t.Fatalf("portable project did not retain format 19: version=%d err=%v", loaded.Version, err)
 			}
 		})
+	}
+}
+
+func TestBrowserProjectPreservesFormat19MeshAttributes(t *testing.T) {
+	project := releaseProjectFixture(t, gameUIProjectVersion)
+	project.Version = gameProjectMeshAttributesVersion
+	project.ComponentTypes = []ComponentTypeDefinition{}
+	mesh := triangleAsset()
+	mesh.Normals = []float64{0, 0, 1, 0, 0, 1, 0, 0, 1}
+	mesh.Texcoords = []float64{0, 0, 1, 0, 0, 1}
+	project.Assets = []Asset{{ID: "browser-mesh", Name: "브라우저 메시", Model: mesh}}
+	if err := project.validate(); err != nil {
+		t.Fatal("format-19 fixture is invalid:", err)
+	}
+	if err := browserProjectCompatibilityError(project); err != nil {
+		t.Fatal("browser compatibility gate rejected a supported format-19 project:", err)
+	}
+
+	raw, err := json.Marshal(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := parseBrowserProjectDocument(raw)
+	if err != nil {
+		t.Fatal("browser project parser rejected format 19:", err)
+	}
+	scene, err := browserProjectScene(&loaded, loaded.ActiveLevelID)
+	if err != nil || !reflect.DeepEqual(scene.Assets[0].Model.Normals, mesh.Normals) || !reflect.DeepEqual(scene.Assets[0].Model.Texcoords, mesh.Texcoords) {
+		t.Fatalf("browser editor project path did not preserve mesh attributes: err=%v scene=%#v", err, scene.Assets)
 	}
 }
 

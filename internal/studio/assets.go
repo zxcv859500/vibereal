@@ -45,6 +45,26 @@ func projectHasMeshAttributes(project GameProject) bool {
 			}
 		}
 	}
+	for _, instance := range project.PrefabInstances {
+		for _, override := range instance.Overrides {
+			if override.Kind != "object" || override.Remove || len(override.Path) == 0 || override.Path[0] != "model" {
+				continue
+			}
+			if len(override.Path) == 1 {
+				var model Mesh
+				if json.Unmarshal(override.Value, &model) == nil && meshHasAuthoringAttributes(model) {
+					return true
+				}
+				continue
+			}
+			if len(override.Path) == 2 && (override.Path[1] == "normals" || override.Path[1] == "texcoords") {
+				var values []float64
+				if json.Unmarshal(override.Value, &values) == nil && len(values) != 0 {
+					return true
+				}
+			}
+		}
+	}
 	return false
 }
 
