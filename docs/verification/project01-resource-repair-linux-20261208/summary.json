@@ -5,7 +5,14 @@
   "branch": "feat/project01-resource-repair-20261208",
   "base_commit": "65607fd234fbbc9e6b83ba6a6c53ec7b1ffa36d9",
   "source_commit": "e8ae9fe73c8dfd2213e77ac0c03b1b846e5f1aae",
-  "status": "implemented_and_targeted_linux_verified",
+  "status": "implementation_verified_pr_open_review_pending",
+  "pull_request": {
+    "number": 147,
+    "url": "https://github.com/zxcv859500/vibereal/pull/147",
+    "state": "open",
+    "head_commit_at_open": "dee0d62123c8f9fd952009f41ded66543285ecb4",
+    "workflow_skipped": true
+  },
   "scope": {
     "repair": "When an imported asset JSON file is missing, hash-invalid, or semantically invalid, reopen rebuilds its mesh from the matching validated sources/<asset-id>.obj using the isolated OBJ engine job.",
     "identity": "New bundle manifests preserve the asset display name and mesh name so recovered records retain both. Older manifests remain supported with an asset-ID fallback when the asset file itself is gone.",
