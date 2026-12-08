@@ -73,7 +73,7 @@
     "Independent re-review found the prior browser coverage did not reload after hierarchy paste/duplicate. The focused browser regression now reloads after all three copies, verifies all six copied actors and each behavior source/internal actor link, then separately verifies clipboard reset on standalone import and new project replacement."
   ],
   "limits": {
-    "github_actions": "Automatic runs #85 and #86 failed at macOS package-release on earlier heads; run #87 was in progress on head 35430e25058f6535cdb832cbe5a3410c4c70e896 when checked. No workflow was manually dispatched or rerun. Local Linux results are not GitHub status checks.",
+    "github_actions": "Automatic runs #85–#88 failed at macOS package-release and skipped downstream Linux/Windows jobs. The exact package-release root cause is unavailable in the job logs; run #86 artifact retrieval was forbidden. No workflow was manually dispatched or rerun. Local Linux results are not GitHub status checks.",
     "graphics": "Chromium SwiftShader is software WebGL, not physical GPU acceptance.",
     "platforms": "macOS and Windows native GUI/GPU/device acceptance was not run in this Linux environment."
   },
@@ -87,12 +87,16 @@
       "keep UI active selection and the engine final selected ID aligned",
       "clear selection and clipboard when opening a standalone scene or creating a project"
     ],
-    "status": "First-round four code findings fixed; second-round evidence gaps closed with browser assertions; exact final head rereview pending",
+    "status": "Independent review completed on exact final head with no actionable findings; PR merged",
     "second_round_findings_fixed": [
       "directly assert the editor clipboard is cleared immediately after importing standalone JSON",
       "reload after repeated paste and duplication, then verify all six copied actors and cloned behavior references persist",
       "populate the clipboard again before new-project replacement so its reset assertion is independent"
-    ]
+    ],
+    "final_review_head": "c8e88d5bdf2329b16d5a16df74b43c9fcb21af57",
+    "final_review_comment_id": 7519149499,
+    "merge_commit_sha": "7f4e7a1e95acefe08afb992257bdf6268ffa8af3",
+    "merged_at_utc": "2026-12-08T13:54:42Z"
   },
   "pull_request_workflow": {
     "automatic_runs": [
@@ -116,11 +120,21 @@
         "head_sha": "35430e25058f6535cdb832cbe5a3410c4c70e896",
         "status": "in_progress",
         "conclusion": null
+      },
+      {
+        "run_number": 88,
+        "run_id": 48074493962,
+        "head_sha": "c8e88d5bdf2329b16d5a16df74b43c9fcb21af57",
+        "status": "completed",
+        "conclusion": "failure"
       }
     ],
     "trigger": "Runs started automatically for pull_request events; none was manually dispatched or rerun",
-    "failure": "Runs #85 and #86 failed in the macOS native package build at package-release (exit 1); downstream Linux regression and Windows host/savegame jobs were skipped",
-    "available_detail": "GitHub job logs expose only the package-release wrapper RuntimeError; downloading the retained run #86 evidence artifact returned Forbidden",
-    "local_results_are_status_checks": false
+    "failure": "Automatic runs #85–#88 failed in the macOS native package build at package-release (exit 1); downstream Linux regression and Windows host/savegame jobs were skipped",
+    "available_detail": "GitHub job logs expose only the package-release wrapper RuntimeError; downloading the retained run #86 evidence artifact returned Forbidden, so raw package-release logs were unavailable",
+    "local_results_are_status_checks": false,
+    "pr_state": "merged",
+    "merge_commit_sha": "7f4e7a1e95acefe08afb992257bdf6268ffa8af3",
+    "merged_at_utc": "2026-12-08T13:54:42Z"
   }
 }
