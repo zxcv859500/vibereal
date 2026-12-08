@@ -1,0 +1,95 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 desktop OBJ parser internal exception propagation current-main verification",
+  "current_main_commit": "3b54d9a184d18c5d2ca9fbae7f2a13437f3f77fc",
+  "previous_evidence": {
+    "pr": 100,
+    "merge_commit_sha": "dfae33dcc5ec4eac92d4ac81eca52e1b7741f25c",
+    "review_comment_id": 7494740283,
+    "review_comment_url": "https://github.com/zxcv859500/vibereal/pull/100#issuecomment-7494740283",
+    "verification_commit": "dea8ca971b909d546473aa10aca63414d1496ebf2"
+  },
+  "latest_full_run_source": {
+    "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+    "manifest": "docs/verification/docker-linux-ci-qa02-host-tools-review-fixes-20261208/source-files.json",
+    "manifest_sha256": "0a865a204be2648419f02a64d8c7c6a57fbeeb9cc9113bb0c40f5ca8c2ca6327",
+    "matched_product_files": 797,
+    "total_product_files": 797
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "shared_go_cache": "/dev/shm/vibereal-shared-gocache",
+    "tmpdir": "/dev/shm",
+    "opt_in_variable": "VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1"
+  },
+  "scenario": [
+    "Inject a deterministic exception into a test-process copy of THREE.ShapeUtils.triangulateShape while importing a valid quad OBJ through desktop.importOBJ.",
+    "Verify the child returns an error with no partial scene, then import a valid OBJ successfully through a fresh child."
+  ],
+  "verification": {
+    "normal": {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test -json ./internal/studio -run ^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$ -count=1",
+      "returncode": 0,
+      "elapsed_seconds": 1.633,
+      "log": "docs/verification/qa03-obj-parser-fault-current-main-20261208/normal.log",
+      "test_events": [
+        {
+          "action": "pass",
+          "test": "TestQA03DesktopOBJImportRecoversAfterParserInternalFault",
+          "elapsed": 0.41
+        }
+      ],
+      "package_action": [
+        "pass"
+      ]
+    },
+    "race": {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 go test -race -json ./internal/studio -run ^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$ -count=1",
+      "returncode": 0,
+      "elapsed_seconds": 7.462,
+      "log": "docs/verification/qa03-obj-parser-fault-current-main-20261208/race.log",
+      "test_events": [
+        {
+          "action": "pass",
+          "test": "TestQA03DesktopOBJImportRecoversAfterParserInternalFault",
+          "elapsed": 5.1
+        }
+      ],
+      "package_action": [
+        "pass"
+      ]
+    },
+    "default-skip": {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run ^TestQA03DesktopOBJImportRecoversAfterParserInternalFault$ -count=1 -v",
+      "returncode": 0,
+      "elapsed_seconds": 0.712,
+      "log": "docs/verification/qa03-obj-parser-fault-current-main-20261208/default-skip.log",
+      "test_events": [],
+      "package_action": [],
+      "skipped_by_default": true,
+      "result": "PASS; opt-in test skips by default"
+    }
+  },
+  "focus_source_sha256": {
+    "internal/studio/authoring_lifecycle_test.go": "7839169e4c1dd4d60badeac4b9094d63d3c68f1133eea02320448e1bc1bf2b2e",
+    "internal/studio/qa03_corrupt_obj_desktop_test.go": "f150f300f018d5c48af15239486ffbccd925aeb8c5354e1d51eaab623f49db65",
+    "web/scene/format.js": "f61719df0c8696dcba164a142590407ba35f8a197131bbb6b79e270e55e9d179",
+    "web/vendor/three.min.js": "7b1c5d75b28d9de15042e2b374f83566d8c7146697af8fdeb4558b0fb528a585"
+  },
+  "scope_limits": [
+    "The exception is injected into a test-process copy of THREE.ShapeUtils.triangulateShape; it is not a production Three.js parser defect.",
+    "This is a Go CPU/child-process integration test, not native GUI, packaged-app, GPU, or device acceptance.",
+    "Long soak, GPU/device-loss, native GUI and supported Mac/Windows filesystems remain outside this unit.",
+    "Local Linux results are not GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "log_sha256": {
+    "normal.log": "402d5308ce7a19fb29b8961d5248fb7c1c0f922d8fe844d64321b7a06c536fc9",
+    "race.log": "5ca54bc491e08e43883736c6885ec04baf568ebf5c1f0537eda332c95addefb5",
+    "default-skip.log": "ddd26188b77c5c4eeebecab3389918444f63933fd771e021c352455f217ce578"
+  }
+}
