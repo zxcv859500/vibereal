@@ -1,0 +1,107 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 project-generation persistence soak current-main source verification",
+  "current_main_commit": "6e3207f013ecfb5e3e06511a645cd47efbc90a30",
+  "latest_full_run_source": {
+    "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+    "manifest": "docs/verification/docker-linux-ci-qa02-host-tools-review-fixes-20261208/source-files.json",
+    "manifest_sha256": "0a865a204be2648419f02a64d8c7c6a57fbeeb9cc9113bb0c40f5ca8c2ca6327",
+    "matched_product_files": 797,
+    "total_product_files": 797
+  },
+  "previous_opt_in_soak": {
+    "summary": "docs/verification/qa03-project-generation-soak-linux-20261207/summary.json",
+    "pr": 102,
+    "merge_commit_sha": "9290500830674a4faacea28be8e522b2f9d25ffd",
+    "review_comment_id": 7495550767,
+    "normal_and_race_cycles": 3000,
+    "normal_and_race_seconds": [
+      300.011,
+      301.033
+    ],
+    "log_sha256": {
+      "docs/verification/qa03-project-generation-soak-linux-20261207/normal.log": "bd8037b8876a4fcb5211e717dc677359c86fbb964ef48db65a9c426aee695421",
+      "docs/verification/qa03-project-generation-soak-linux-20261207/race.log": "2a68dbb78f81381d616626fb1f15e6b592e39bc1613ff2275144cbf480e96b72",
+      "docs/verification/qa03-project-generation-soak-linux-20261207/default-skip.log": "67bc017dd8ca85aa51962cd0471c4b7fc4b61d4519028da746bdd30f1f4b3335"
+    }
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "shared_go_cache": "/dev/shm/vibereal-shared-gocache",
+    "tmpdir": "/dev/shm"
+  },
+  "focused_source_sha256": {
+    "internal/studio/qa03_project_generation_soak_test.go": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
+    "internal/studio/project_generations.go": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+    "internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+    "internal/studio/studio_test.go": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21"
+  },
+  "verification": {
+    "mode": "current-main default regression path only; opt-in 5-minute normal/race soak not rerun",
+    "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run ^TestQA03ProjectGenerationPersistenceSoak$ -count=1 -v",
+    "returncode": 0,
+    "elapsed_seconds": 0.934,
+    "skipped_by_default": true,
+    "log": "docs/verification/qa03-project-generation-soak-current-main-20261208/default-skip.log",
+    "log_sha256": "67bc017dd8ca85aa51962cd0471c4b7fc4b61d4519028da746bdd30f1f4b3335"
+  },
+  "basis_for_reuse": "Current main matches the latest Docker full-run product manifest 797/797. PR #102 head matches that manifest 788/797; the nine changed paths are listed in comparison_to_pr102_head and none is Go source. The four Go files in the focused test/dependency surface—soak test, generation implementation, generation tests, and shared studio_test.go sample() fixture—are byte-identical at PR #102, latest full-run source, and current main. Prior normal/race 3,000-cycle logs are SHA-256 verified. This supports reusing the existing opt-in Go soak evidence; the current-main run here checks only source identity and default skip and does not rerun the ten-minute opt-in soak.",
+  "scope_limits": [
+    "The existing soak forces snapshots every 100 ms for 3,000 cycles on tmpfs; it does not test scheduler timing, physical-disk durability, or power loss.",
+    "The current-main check verifies source identity and default skip only; it does not rerun the ten-minute opt-in soak.",
+    "Native GUI, packaged-app, GPU/device-loss, and macOS/Windows filesystem/device acceptance remain outside this unit.",
+    "Local Linux results are not GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "comparison_to_pr102_head": {
+    "pr102_head_sha": "1ee30109d487ab160cbb768c6f7849a5f0c53a0f",
+    "matching_manifest_files": 788,
+    "total_manifest_files": 797,
+    "changed_paths": [
+      "tests/behavior.test.cjs",
+      "tests/engine.test.cjs",
+      "tests/native_collection_action_model.py",
+      "tests/physics.test.cjs",
+      "web/engine.js",
+      "web/manual.html",
+      "web/physics.js",
+      "web/runtime/checkpoint_bundle.js",
+      "web/runtime/simulation.js"
+    ],
+    "changed_paths_are_go_files": false
+  },
+  "focused_source_comparison": {
+    "sources": {
+      "pr102_head": "1ee30109d487ab160cbb768c6f7849a5f0c53a0f",
+      "latest_full_run_source": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+      "current_main": "6e3207f013ecfb5e3e06511a645cd47efbc90a30"
+    },
+    "files": {
+      "internal/studio/qa03_project_generation_soak_test.go": {
+        "pr102_head": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
+        "latest_full_run_source": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
+        "current_main": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900"
+      },
+      "internal/studio/project_generations.go": {
+        "pr102_head": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+        "latest_full_run_source": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+        "current_main": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f"
+      },
+      "internal/studio/project_generations_test.go": {
+        "pr102_head": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+        "latest_full_run_source": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+        "current_main": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0"
+      },
+      "internal/studio/studio_test.go": {
+        "pr102_head": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21",
+        "latest_full_run_source": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21",
+        "current_main": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21"
+      }
+    },
+    "all_four_files_byte_identical": true
+  }
+}
