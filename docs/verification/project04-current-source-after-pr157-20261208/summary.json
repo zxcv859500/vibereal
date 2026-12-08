@@ -1,0 +1,47 @@
+{
+  "milestone": "PROJECT-04 source delta on current main after PR #157",
+  "currentMainCommit": "0e9920d38b1e797397a108a8293340a7fb8b1336",
+  "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "priorCurrentMainComparison": "61917f598ad953c57b821a12e79148b41d75416d",
+  "priorFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+  "focusedProject04PathCount": 15,
+  "unchangedFromFullRun": 13,
+  "changedPaths": [
+    {
+      "path": "internal/studio/savegame_content.go",
+      "change": "PR #145 excludes authoring-only OBJ source text from the savegame content fingerprint and normalizes the source-only format 18 increment.",
+      "evidence": "../project01-obj-source-linux-20261208/summary.json"
+    },
+    {
+      "path": "internal/studio/savegame_content_test.go",
+      "change": "PR #157 adds coverage that a mesh UV-origin change affects the savegame content fingerprint.",
+      "evidence": "../render02-base-color-browser-linux-20261208/summary.json"
+    }
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run '^TestSavegameContentIncludesAuthoredDataAndOrder$' -count=1",
+      "result": "passed on current main"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run '^TestSavegameContentIncludesAuthoredDataAndOrder$' -count=1",
+      "result": "passed on the exact merged tree as part of PR #157 targeted race verification"
+    },
+    {
+      "command": "Post-merge repeat of the same race test",
+      "result": "could not link the test binary because /dev/shm had no free space; overlay filesystem also had 0 bytes available"
+    }
+  ],
+  "previousFullRun": {
+    "commands": "29/29 passed",
+    "elapsedSeconds": 1972.42,
+    "scope": "Save/restore/recover/delete, editor/player scope separation, migrations, level fallback, revision CAS, accepted-frame receipt, and separate-process fresh-host resume"
+  },
+  "externalPrerequisites": [
+    "macOS Xcode/xcrun for Universal player and manifest v5, AppKit build, GUI/GPU, filesystem, and packaged restart acceptance",
+    "Windows x64/ARM64 LLVM-MinGW for player and manifest v5 plus GUI/GPU, ACL, and packaged restart acceptance",
+    "HTML persistent save remains a separate unsupported contract"
+  ],
+  "actionsQuotaUsed": false,
+  "githubStatusPublished": false
+}

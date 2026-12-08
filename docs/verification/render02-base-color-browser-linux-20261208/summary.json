@@ -50,5 +50,13 @@
       "conclusion": "failure",
       "failing_step": "package-release: Windows cross-build failed before a native package was produced. The log included errors in the then-current feature changes to native/desktop/windows/main.cpp and asset_library.cpp; those errors are fixed in this PR update. It also included errors in unchanged Windows files project_save_dialog.cpp, behavior_editor.cpp, savegame_slots_dialog.cpp, and project_generations_dialog.cpp. The dependent Linux and Windows jobs were skipped; no rerun was started."
     }
+  },
+  "pull_request": {
+    "number": 157,
+    "url": "https://github.com/zxcv859500/vibereal/pull/157",
+    "head_commit": "28f61787651895e93f392bcabc730137afed1511",
+    "merge_commit": "0e9920d38b1e797397a108a8293340a7fb8b1336",
+    "state": "merged",
+    "final_independent_review": "no actionable findings"
   }
 }
