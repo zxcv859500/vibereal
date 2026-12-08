@@ -229,7 +229,24 @@ async function run() {
       const copiedObjects=duplicated.objects.filter(object=>object.id.startsWith('copy_actor_'));
       assert.equal(copiedObjects.length,6,'repeated paste and duplicate each preserve both members of the copied hierarchy');
       assert.equal(originalGroup.objects.filter(object=>object.id.startsWith('copy_actor_')).length,0,'the source snapshot stays unchanged');
+      const copiedRuleIds=duplicated.logic.rules.filter(rule=>rule.event.source!=='group-root').map(rule=>rule.id);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('#stage canvas').waitFor();
+      await page.waitForFunction(() => !document.querySelector('.studio').inert);
+      const reloadedCopies=await saved();
+      assert.equal(reloadedCopies.objects.filter(object=>object.id.startsWith('copy_actor_')).length,6,'pasted and duplicated hierarchies survive reload');
+      for(const ruleId of copiedRuleIds){
+        const rule=reloadedCopies.logic.rules.find(item=>item.id===ruleId);
+        const source=reloadedCopies.objects.find(object=>object.id===rule?.event.source);
+        const target=reloadedCopies.objects.find(object=>object.id===rule?.actions[0]?.target?.actor);
+        assert(source&&target&&target.parentId===source.id,`copied behavior ${ruleId} and its internal actor link survive reload`);
+      }
+      await page.locator('.object-row[data-id="group-root"]').click();
+      await page.locator('.object-row[data-id="group-child"]').click({modifiers:['Control']});
+      await page.locator('#copy-selection').click();
       const staleSelectedId=(await page.locator('.object-row[aria-pressed="true"]').evaluateAll(rows=>rows.map(row=>row.dataset.id))).at(-1);
+      assert(staleSelectedId,'the import regression starts with a real selected object');
+      assert.equal(await page.locator('#paste-selection').isDisabled(),false,'copy enables paste before standalone import');
       const replacement=structuredClone(starter);
       replacement.name='단독 장면 선택 초기화 검사';
       replacement.objects.find(object=>object.id==='crystal-1').id=staleSelectedId;
@@ -238,6 +255,8 @@ async function run() {
       assert.equal(await page.locator('#transform-tools').isHidden(),true,'the imported scene starts with no active gizmo');
       assert.equal(await page.locator('#paste-selection').isDisabled(),true,'opening standalone JSON clears the prior editor clipboard');
       await page.locator('.object-row[data-id="crystal-2"]').click();
+      await page.locator('#copy-selection').click();
+      assert.equal(await page.locator('#paste-selection').isDisabled(),false,'copy enables paste before creating a project');
       await page.locator('#project-menu-button').click();
       await page.locator('#project-menu [data-action="new"]').click();
       await page.locator('#create-project').click();

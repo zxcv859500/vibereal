@@ -69,10 +69,11 @@
     "An early browser assertion expected a copied child to keep its original parent; it was corrected to assert remapping to the copied root.",
     "The expanded browser regression pastes the hierarchy twice and duplicates it once, confirming six copied actors and preservation of earlier behavior rules.",
     "A standalone JSON import with a colliding stale ID and creation of a new project both verify selection, gizmo, and clipboard reset.",
-    "Earlier failed attempts remain in browser.failed-attempt-1.log, node.failed-attempt-1.log, browser.failed-attempt-2.log, and browser.failed-attempt-3.log."
+    "Earlier failed attempts remain in browser.failed-attempt-1.log, node.failed-attempt-1.log, browser.failed-attempt-2.log, and browser.failed-attempt-3.log.",
+    "Independent re-review found the prior browser coverage did not reload after hierarchy paste/duplicate. The focused browser regression now reloads after all three copies, verifies all six copied actors and each behavior source/internal actor link, then separately verifies clipboard reset on standalone import and new project replacement."
   ],
   "limits": {
-    "github_actions": "No workflow was manually started or rerun. Automatic run #85 on the initial PR head failed in the macOS package-release step; downstream Linux and Windows jobs were skipped. Local Linux results are not GitHub status checks.",
+    "github_actions": "Automatic runs #85 and #86 failed at macOS package-release on earlier heads; run #87 was in progress on head 35430e25058f6535cdb832cbe5a3410c4c70e896 when checked. No workflow was manually dispatched or rerun. Local Linux results are not GitHub status checks.",
     "graphics": "Chromium SwiftShader is software WebGL, not physical GPU acceptance.",
     "platforms": "macOS and Windows native GUI/GPU/device acceptance was not run in this Linux environment."
   },
@@ -86,15 +87,40 @@
       "keep UI active selection and the engine final selected ID aligned",
       "clear selection and clipboard when opening a standalone scene or creating a project"
     ],
-    "status": "Fixes and local reruns complete; exact pushed head rereview pending"
+    "status": "First-round four code findings fixed; second-round evidence gaps closed with browser assertions; exact final head rereview pending",
+    "second_round_findings_fixed": [
+      "directly assert the editor clipboard is cleared immediately after importing standalone JSON",
+      "reload after repeated paste and duplication, then verify all six copied actors and cloned behavior references persist",
+      "populate the clipboard again before new-project replacement so its reset assertion is independent"
+    ]
   },
   "pull_request_workflow": {
-    "run_id": 48067706335,
-    "run_number": 85,
-    "trigger": "Automatic pull_request workflow on initial PR head; not manually dispatched or rerun",
-    "result": "failed",
-    "failure": "macOS native package build step package-release exited 1; Linux regression and Windows host/savegame jobs were skipped",
-    "scope": "Failure log exposes only the runner RuntimeError wrapper; detailed underlying package-release cause was not available in job log",
+    "automatic_runs": [
+      {
+        "run_number": 85,
+        "run_id": 48067706335,
+        "head_sha": "4616365e62df5c154e47c4cfea85c89e27551f4d",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "run_number": 86,
+        "run_id": 48072262732,
+        "head_sha": "de1ce83ce732b44a9a0d56b1f8b3af0dd720d209",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "run_number": 87,
+        "run_id": 48073412707,
+        "head_sha": "35430e25058f6535cdb832cbe5a3410c4c70e896",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "trigger": "Runs started automatically for pull_request events; none was manually dispatched or rerun",
+    "failure": "Runs #85 and #86 failed in the macOS native package build at package-release (exit 1); downstream Linux regression and Windows host/savegame jobs were skipped",
+    "available_detail": "GitHub job logs expose only the package-release wrapper RuntimeError; downloading the retained run #86 evidence artifact returned Forbidden",
     "local_results_are_status_checks": false
   }
 }
