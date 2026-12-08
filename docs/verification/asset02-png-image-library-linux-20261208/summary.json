@@ -61,23 +61,45 @@
     "ASSET-02 still includes texture/material, skeleton/animation clip, and audio asset work"
   ],
   "github_actions_manually_started": false,
-  "github_automatic_pull_request_run": {
-    "run_id": 48151281010,
-    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48151281010",
-    "head_sha": "f1b6a3af1eebc6ba7b4184634e98466a622db873",
-    "event": "pull_request",
-    "conclusion": "failure",
-    "jobs": {
-      "documentation guard": "passed",
-      "macOS package-release": "failed with exit 1",
-      "Windows": "skipped because the prerequisite job failed",
-      "Linux": "skipped because the prerequisite job failed"
-    },
-    "root_cause": "not established from the available job output; run was automatic and was not manually rerun"
-  },
   "local_github_status_check_posted": false,
   "verification_adjustments": [
     "The first Go test attempt could not create a temporary directory because the workspace overlay had no free space; the same targeted normal and race commands passed with TMPDIR on /dev/shm and the shared cache reused.",
-    "The PNG native wiring assertion initially assumed a one-line limit declaration; it was updated to check the encoded-size, image-count, and decoded-pixel limits and then passed."
+    "The PNG native wiring assertion initially assumed a one-line limit declaration; it was updated to check the encoded-size, image-count, and decoded-pixel limits and then passed.",
+    "Both PR runs were automatic. The current-head failure was traced through its retained artifact to Windows helper compile errors in files unchanged by this PR; dependent Windows and Linux jobs were skipped."
+  ],
+  "github_automatic_pull_request_runs": [
+    {
+      "run_id": 48151281010,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48151281010",
+      "head_sha": "f1b6a3af1eebc6ba7b4184634e98466a622db873",
+      "event": "pull_request",
+      "conclusion": "failure",
+      "jobs": {
+        "documentation guard": "passed",
+        "macOS package-release": "failed with exit 1",
+        "Windows": "skipped after the prerequisite failure",
+        "Linux": "skipped after the prerequisite failure"
+      },
+      "manual_rerun": false,
+      "root_cause": "not inspected from the retained artifact"
+    },
+    {
+      "run_id": 48156373871,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48156373871",
+      "head_sha": "ef32db92c959c200d12ef228c9ce62169c6afc02",
+      "event": "pull_request",
+      "conclusion": "failure",
+      "completed_at": "2026-12-08T20:45:29Z",
+      "jobs": {
+        "documentation guard": "passed",
+        "macOS package-release": "failed with exit 1",
+        "Windows": "skipped after the prerequisite failure",
+        "Linux": "skipped after the prerequisite failure"
+      },
+      "manual_rerun": false,
+      "artifact_id": 16213446286,
+      "artifact_url": "https://github.com/zxcv859500/vibereal/actions/runs/48156373871/artifacts/16213446286",
+      "failure_detail": "The Mac-hosted package build failed while cross-compiling Windows helpers. The retained log reports undeclared wide in unchanged native/desktop/windows/project_save_dialog.cpp and undeclared ListBox_* macros in unchanged native/desktop/windows/savegame_slots_dialog.cpp and project_generations_dialog.cpp."
+    }
   ]
 }
