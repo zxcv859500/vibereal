@@ -310,6 +310,7 @@ void reviewAIPlan(const Json &packet) {
     const auto token = packet.value("planToken", std::string{});
     const auto revision = packet.value("baseProjectRevision", std::string{});
     const auto currentRevision = state.value("projectRevision", std::string{});
+    const bool canRefine = packet.value("canRefine", false);
     if (connectionFailed || isPlaying || token.empty() || revision.empty() || revision != currentRevision) {
         if (!token.empty()) channel.send({{"type", "discardPlan"}, {"planToken", token}});
         notice(L"프로젝트가 변경되어 AI 변경안을 폐기했습니다. 최신 장면에서 다시 요청하세요.");
@@ -324,11 +325,20 @@ void reviewAIPlan(const Json &packet) {
                        L"\n  제안: " + wide(change.value("after", std::string("없음"))) + L"\n\n";
         }
     }
-    const int response = MessageBoxW(mainWindow, details.c_str(), L"AI 변경안 검토", MB_ICONINFORMATION | MB_YESNO | MB_DEFBUTTON2);
+    UINT dialogFlags = MB_ICONINFORMATION | MB_YESNO | MB_DEFBUTTON2;
+    if (canRefine) {
+        details += L"\n추가 요청을 선택하면 지시를 더 입력해 이 변경안에 묶을 수 있습니다. 최대 6개 요청을 한 번에 적용합니다.\n\n예: 변경안 적용 · 아니오: 추가 요청 · 취소: 전체 폐기";
+        dialogFlags = MB_ICONINFORMATION | MB_YESNOCANCEL | MB_DEFBUTTON3;
+    }
+    const int response = MessageBoxW(mainWindow, details.c_str(), L"AI 변경안 검토", dialogFlags);
     const bool current = !isPlaying && state.value("projectRevision", std::string{}) == revision;
     if (response == IDYES && current) {
         channel.send({{"type", "applyPlan"}, {"planToken", token}, {"baseProjectRevision", revision}});
         notice(L"AI 변경안을 저장하고 있습니다.");
+    } else if (canRefine && response == IDNO && current) {
+        channel.send({{"type", "refinePlanReady"}, {"planToken", token}, {"baseProjectRevision", revision}});
+        notice(L"추가 요청을 입력하세요. 다음 미리보기에 기존 변경이 함께 표시됩니다.");
+        if (prompt) SetFocus(prompt);
     } else {
         channel.send({{"type", "discardPlan"}, {"planToken", token}});
         notice(current ? L"AI 변경안을 적용하지 않았습니다." : L"프로젝트가 변경되어 오래된 AI 변경안을 적용하지 않았습니다.");

@@ -105,6 +105,7 @@ type taskResult struct {
 	projectFunctions     *[]LogicFunction
 	gameUIEdits          *GameUIEditPatch
 	projectCandidate     *GameProject
+	planBaseProject      *GameProject
 	assetSource          *assetSourceUpdate
 	usage                *aiUsageSummary
 	name                 string
@@ -157,6 +158,7 @@ type desktop struct {
 	visitHistories          map[string]desktopVisitHistory
 	pendingPortal           *desktopPortalCapture
 	pendingPlan             *desktopPlanPreview
+	planRefineReady         bool
 	held                    enginehost.Input
 	jumpBase                int64
 	interactBase            int64
@@ -627,28 +629,38 @@ func (d *desktop) finish(r taskResult) {
 		}
 	case "runtimeMesh":
 		d.finishRuntimeMesh(r)
-	case "new", "levelCreate", "plan", "obj", "assetImport", "assetReimport":
+	case "new", "levelCreate", "plan", "planRefine", "obj", "assetImport", "assetReimport":
 		if r.version != d.version {
 			return
 		}
 		d.cancelEdit = nil
 		if r.err != nil {
 			message := r.err.Error()
-			if r.kind == "plan" {
+			if r.kind == "plan" || r.kind == "planRefine" {
 				if usage := aiUsageSummaryText(r.usage); usage != "" {
 					message += "\n" + usage
 				}
 			}
 			d.notice(message)
+			if r.kind == "planRefine" && d.pendingPlan != nil {
+				if err := d.sendPlanPreview(d.pendingPlan, nil); err != nil {
+					d.notice("AI 변경안을 다시 표시하지 못했습니다: " + err.Error())
+				}
+			}
 			return
 		}
 		if d.run != "" || d.wantPlay {
 			d.notice("편집 모드에서 변경을 다시 적용하세요.")
 			return
 		}
-		if r.kind == "plan" && r.preview {
+		if (r.kind == "plan" || r.kind == "planRefine") && r.preview {
 			if err := d.stagePlanPreview(r); err != nil {
 				d.notice(err.Error())
+				if r.kind == "planRefine" && d.pendingPlan != nil {
+					if previewErr := d.sendPlanPreview(d.pendingPlan, nil); previewErr != nil {
+						d.notice("기존 AI 변경안을 다시 표시하지 못했습니다: " + previewErr.Error())
+					}
+				}
 			}
 			return
 		}
@@ -1006,6 +1018,8 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.applyPlanPreview(op)
 	case "discardPlan":
 		return d.discardPlanPreview(op)
+	case "refinePlanReady":
+		return d.armPlanRefinement(op)
 	case "redo":
 		if len(d.redo) > 0 {
 			return d.change(d.redo[len(d.redo)-1], "다시 실행", "redo")
@@ -1047,7 +1061,28 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(op)
 	case "plan":
 		if d.pendingPlan != nil {
-			return errors.New("먼저 열려 있는 AI 변경안을 적용하거나 폐기하세요.")
+			if !d.planRefineReady {
+				return errors.New("AI 미리보기에서 ‘추가 요청’을 선택한 뒤 다음 지시를 입력하세요.")
+			}
+			if strings.TrimSpace(op.Prompt) == "" || len([]rune(op.Prompt)) > 4000 {
+				return errors.New("추가 요청을 1~4,000자로 입력하세요.")
+			}
+			if d.pendingPlan.BaseProjectRevision != d.projectRevision {
+				d.pendingPlan = nil
+				d.planRefineReady = false
+				return errors.New("프로젝트가 변경되어 대기 중인 AI 변경안을 폐기했습니다.")
+			}
+			if d.pendingPlan.RequestCount >= maxAIPlanBatchRequests {
+				d.planRefineReady = false
+				return errors.New("한 묶음에는 AI 요청을 최대 6개까지 넣을 수 있습니다.")
+			}
+			d.planRefineReady = false
+			op.Type = "planRefine"
+			if err := d.editJob(op); err != nil {
+				d.planRefineReady = true
+				return err
+			}
+			return nil
 		}
 		intent, matched, err := d.project.prefabCommand(op.Prompt, op.Selection)
 		if err != nil {

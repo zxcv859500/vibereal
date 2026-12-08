@@ -269,6 +269,7 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	}
 	if d.pendingPlan != nil {
 		d.pendingPlan = nil
+		d.planRefineReady = false
 		d.notice("프로젝트 변경이 저장되어 대기 중인 AI 변경안을 폐기했습니다.")
 	}
 	d.undo, d.redo = nextUndo, nextRedo

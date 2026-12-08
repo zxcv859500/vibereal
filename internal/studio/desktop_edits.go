@@ -28,12 +28,33 @@ func (d *desktop) editJob(op desktopInput) error {
 	if d.cancelEdit != nil {
 		return errors.New("이전 편집 요청이 진행 중입니다.")
 	}
+	if op.Type == "planRefine" && d.pendingPlan == nil {
+		return errors.New("추가 요청을 반영할 AI 변경안이 없습니다.")
+	}
 	ctx, cancel := context.WithCancel(d.ctx)
 	d.cancelEdit = cancel
 	version, raw := d.version, d.scene
 	project := d.project.editable()
-	library := nonNilProjectFunctions(project.ProjectFunctions)
 	history := append([]Turn(nil), d.history...)
+	if op.Type == "planRefine" {
+		project = d.pendingPlan.Project.editable()
+		history = append([]Turn(nil), d.pendingPlan.History...)
+		if view, err := project.view(project.ActiveLevelID); err != nil {
+			cancel()
+			d.cancelEdit = nil
+			return err
+		} else if raw, err = json.Marshal(view); err != nil {
+			cancel()
+			d.cancelEdit = nil
+			return err
+		}
+	}
+	var planBaseProject *GameProject
+	if op.Type == "plan" || op.Type == "planRefine" {
+		base := project.editable()
+		planBaseProject = &base
+	}
+	library := nonNilProjectFunctions(project.ProjectFunctions)
 	d.send(fields{"type": "notice", "message": "장면 변경을 준비하고 있습니다…", "pending": true})
 	go func() {
 		defer cancel()
@@ -48,7 +69,7 @@ func (d *desktop) editJob(op desktopInput) error {
 		switch op.Type {
 		case "new", "levelCreate":
 			err = d.app.job(ctx, fields{"kind": "starter", "template": op.Template}, &next)
-		case "plan":
+		case "plan", "planRefine":
 			var scene Scene
 			err = json.Unmarshal(raw, &scene)
 			var plan Plan
@@ -80,7 +101,7 @@ func (d *desktop) editJob(op desktopInput) error {
 			next, msg, sourceUpdate, err = d.importOBJWithSource(ctx, raw, op)
 		}
 		if ctx.Err() == nil {
-			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, gameUIEdits: nextGameUI, projectCandidate: projectCandidate, assetSource: sourceUpdate, usage: aiUsage, message: msg, err: err, prompt: op.Prompt, name: op.Name, preview: op.Preview})
+			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, gameUIEdits: nextGameUI, projectCandidate: projectCandidate, planBaseProject: planBaseProject, assetSource: sourceUpdate, usage: aiUsage, message: msg, err: err, prompt: op.Prompt, name: op.Name, preview: op.Preview || op.Type == "planRefine"})
 		}
 	}()
 	return nil
