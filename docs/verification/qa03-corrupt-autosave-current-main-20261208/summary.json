@@ -1,0 +1,83 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 corrupt startup autosave recovery current-main verification",
+  "current_main_commit": "3fdd2b2dbc9b47bbd53a2cb6372086da682c50ea",
+  "previous_evidence": {
+    "pr": 97,
+    "merge_commit_sha": "22e7828bb6e3b11191ce6ad3c02433cfb9e5273f",
+    "verification_commit": "c91f5cd945218c2c60134379329133730baa498b"
+  },
+  "latest_full_run_source": {
+    "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+    "manifest": "docs/verification/docker-linux-ci-qa02-host-tools-review-fixes-20261208/source-files.json",
+    "manifest_sha256": "0a865a204be2648419f02a64d8c7c6a57fbeeb9cc9113bb0c40f5ca8c2ca6327",
+    "matched_product_files": 797,
+    "total_product_files": 797
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "shared_go_cache": "/dev/shm/vibereal-shared-gocache",
+    "tmpdir": "/dev/shm",
+    "note": "One shared Go cache on tmpfs is reused across quota-free focused checks; temporary build files also use tmpfs."
+  },
+  "scenario": [
+    "Create a valid automatic generation and corrupt the current project.json autosave.",
+    "Startup rejects the corrupt current project and lists the verified generation with currentProjectUnavailable=true.",
+    "Restore the selected generation, prepare an editable project, atomically replace the corrupt file, and return the matching restore request ID.",
+    "Reopen project.json from disk and verify the restored project."
+  ],
+  "verification": {
+    "normal": {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -json ./internal/studio -run ^TestProjectGenerationCanRecoverCorruptStartupAutosave$ -count=1",
+      "returncode": 0,
+      "elapsed_seconds": 20.177,
+      "log": "docs/verification/qa03-corrupt-autosave-current-main-20261208/normal.log",
+      "test_events": [
+        {
+          "action": "pass",
+          "test": "TestProjectGenerationCanRecoverCorruptStartupAutosave",
+          "elapsed": 0.06
+        }
+      ],
+      "package_action": [
+        "pass"
+      ]
+    },
+    "race": {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race -json ./internal/studio -run ^TestProjectGenerationCanRecoverCorruptStartupAutosave$ -count=1",
+      "returncode": 0,
+      "elapsed_seconds": 30.94,
+      "log": "docs/verification/qa03-corrupt-autosave-current-main-20261208/race.log",
+      "test_events": [
+        {
+          "action": "pass",
+          "test": "TestProjectGenerationCanRecoverCorruptStartupAutosave",
+          "elapsed": 0.42
+        }
+      ],
+      "package_action": [
+        "pass"
+      ]
+    }
+  },
+  "focus_source_sha256": {
+    "internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+    "internal/studio/project_generations.go": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+    "internal/studio/desktop_project.go": "6fdd3b65f888aa8d457bd57e47d2f3ea1b32de66b70fe4fb093cbc9b50794971",
+    "internal/studio/desktop.go": "b98af9ce6e01efc98e9d009fc0d57b1f2b27352a0250c0d258cd8317939c38cc"
+  },
+  "scope_limits": [
+    "This is a Go CPU recovery test, not native GUI, packaged-app, GPU, or device acceptance.",
+    "It does not simulate power loss during write, filesystem exhaustion, long-duration operation, or macOS/Windows filesystems.",
+    "Local Linux results are not GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  },
+  "log_sha256": {
+    "normal.log": "4b3c174c0a93fdb26c3a73887587ed18f0aa55926688deea225bd45a6eaedadc",
+    "race.log": "fba2efb8917313213230d8fd1c99ad507eb6332735179f3cd40f56821542829b"
+  }
+}
