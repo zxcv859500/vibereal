@@ -1,0 +1,23 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 desktop OBJ child exit and cancellation current-main verification PR closeout",
+  "pull_request": {
+    "number": 134,
+    "url": "https://github.com/zxcv859500/vibereal/pull/134",
+    "state": "merged",
+    "head_sha": "66d2a77214319cd962b1a68867b4803a6d3667a0",
+    "merge_commit_sha": "dd2c39ecd43d3a0c8ac7d0ada985960e2d7545f7",
+    "merged_at_utc": "2026-12-08T05:16:03Z"
+  },
+  "review": {
+    "result": "no actionable findings",
+    "comment_id": 7506818082,
+    "comment_url": "https://github.com/zxcv859500/vibereal/pull/134#issuecomment-7506818082",
+    "reviewed_head_sha": "66d2a77214319cd962b1a68867b4803a6d3667a0"
+  },
+  "verification_summary": "docs/verification/qa03-obj-child-crash-current-main-20261208/summary.json",
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}
