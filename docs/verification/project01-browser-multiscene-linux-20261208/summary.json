@@ -43,7 +43,7 @@
     "supported": "Existing .vibereal projects without OBJ source text, project functions, prefabs, custom component definitions, Game UI, identity settings, or release settings. Existing levels can be selected, edited, saved, and exported while the full project is retained.",
     "not_supported": "Level creation, deletion, renaming, and start-level management remain desktop-only. Projects containing browser-unsupported data are rejected with a desktop-editor message.",
     "platform_limits": "This evidence is Linux Chromium/SwiftShader and Go CPU validation. macOS/Windows AppKit/Win32, native file dialogs, APFS/NTFS behavior, and real GPU acceptance were not run.",
-    "ci": "No GitHub Actions workflow was started. These local results are not GitHub status checks. The full regression suite was not run."
+    "ci": "Creating PR #148 automatically triggered Cloud native QA run #78 on head e50d402c1b731c4fdf5667b292b9108148162aa3; it was in_progress when first checked. No workflow was manually started or re-run. These local results are not GitHub status checks, and the workflow was not awaited. The full regression suite was not run."
   },
   "environment_notes": [
     "The first race-test build attempt could not create compiler output under /tmp because the overlay had only 61 MiB free; no tests ran in that attempt. The same command passed when GOTMPDIR and TMPDIR were redirected to the available /dev/shm space."
