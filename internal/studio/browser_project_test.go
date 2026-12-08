@@ -1,0 +1,98 @@
+package studioapp
+
+import (
+	"encoding/json"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func browserMultiLevelFixture(t *testing.T) GameProject {
+	t.Helper()
+	first, second := sample(), sample()
+	first.Name = "바람섬"
+	second.Name = "서리 유적"
+	second.Theme = "frost"
+	second.Objects[1].Portal = &Portal{LevelID: "level-start", ActorID: "exit"}
+	project := GameProject{
+		Version:          gameProjectFormatVersion,
+		Name:             "이어지는 세계",
+		StartLevelID:     "level-start",
+		ActiveLevelID:    "level-start",
+		Assets:           []Asset{{ID: "shared-rock", Name: "공용 바위", Model: triangleAsset()}},
+		Levels:           []Level{{ID: "level-start", Scene: first}, {ID: "level-ice", Scene: second}},
+		ProjectFunctions: []LogicFunction{},
+		Prefabs:          []PrefabDefinition{},
+		PrefabInstances:  []PrefabInstance{},
+		PrefabRuleOrders: map[string][]PrefabRuleSlot{},
+		ComponentTypes:   []ComponentTypeDefinition{},
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("invalid browser multi-level fixture:", err)
+	}
+	return project
+}
+
+func TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects(t *testing.T) {
+	want := browserMultiLevelFixture(t)
+	raw, err := want.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := parseBrowserProjectDocument(raw)
+	if err != nil {
+		t.Fatal("supported multi-level project was rejected:", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("browser project parse changed project data:\n got: %#v\nwant: %#v", got, want)
+	}
+	active, err := browserProjectScene(&got, got.ActiveLevelID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if active.Name != "바람섬" || len(active.Assets) != 1 || active.Assets[0].ID != "shared-rock" {
+		t.Fatalf("active level view lost its name or project assets: %#v", active)
+	}
+	if got.Levels[1].Scene.Objects[1].Portal == nil || got.Levels[1].Scene.Objects[1].Portal.LevelID != "level-start" || got.Levels[1].Scene.Objects[1].Portal.ActorID != "exit" {
+		t.Fatal("other level portal was changed while opening the active level")
+	}
+}
+
+func TestBrowserProjectDocumentKeepsSingleSceneCompatibility(t *testing.T) {
+	want := sample()
+	raw, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := parseBrowserProjectDocument(raw)
+	if err != nil || len(got.Levels) != 1 || got.Levels[0].Scene.Name != want.Name {
+		t.Fatalf("legacy scene did not convert to a single-level project: %#v %v", got, err)
+	}
+}
+
+func TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(*GameProject)
+		want string
+	}{
+		{"OBJ source", func(p *GameProject) { p.AssetSources = map[string]string{"shared-rock": "v 0 0 0"} }, "OBJ 원본"},
+		{"project function", func(p *GameProject) { p.ProjectFunctions = []LogicFunction{{ID: "shared"}} }, "공용 함수"},
+		{"prefab", func(p *GameProject) { p.Prefabs = []PrefabDefinition{{ID: "shared"}} }, "프리팹"},
+		{"prefab instance", func(p *GameProject) { p.PrefabInstances = []PrefabInstance{{ID: "instance"}} }, "프리팹"},
+		{"prefab rule order", func(p *GameProject) { p.PrefabRuleOrders["level-start"] = []PrefabRuleSlot{} }, "프리팹"},
+		{"custom component", func(p *GameProject) { p.ComponentTypes = []ComponentTypeDefinition{{ID: "custom"}} }, "사용자 컴포넌트"},
+		{"game UI", func(p *GameProject) { p.UI = &GameUI{} }, "게임 UI"},
+		{"identity", func(p *GameProject) { p.Identity = saveIdentityFixture(t) }, "식별"},
+		{"release settings", func(p *GameProject) { p.Release = releaseSettingsFixture() }, "출시 설정"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			project := browserMultiLevelFixture(t)
+			test.edit(&project)
+			if err := browserProjectCompatibilityError(project); err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("unsupported project data was not explained: %v", err)
+			}
+		})
+	}
+}

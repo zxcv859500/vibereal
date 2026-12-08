@@ -195,24 +195,34 @@ func (a *studio) routes() http.Handler {
 			failure(w, 500, errors.New("자동 저장 장면을 읽지 못했습니다."))
 			return
 		}
-		reply(w, 200, project)
+		response := map[string]any{"revision": project.Revision}
+		if project.Game != nil {
+			response["game"] = project.Game
+			if err := browserProjectCompatibilityError(*project.Game); err != nil {
+				response["browserUnsupportedReason"] = err.Error()
+			}
+		}
+		if project.Scene != nil {
+			response["scene"] = project.Scene
+		}
+		reply(w, 200, response)
 	})
 	mux.HandleFunc("POST /api/project/bundle", func(w http.ResponseWriter, r *http.Request) {
-		var scene Scene
-		if !readBody(w, r, &scene) {
+		var raw json.RawMessage
+		if !readSizedBody(w, r, &raw, maxGameFileBytes) {
 			return
 		}
-		if err := scene.validate(); err != nil {
-			failure(w, 400, err)
-			return
-		}
-		project := singleLevel(scene)
-		raw, err := project.portable()
+		project, err := parseBrowserProjectDocument(raw)
 		if err != nil {
 			failure(w, 400, err)
 			return
 		}
-		bundle, err := encodeProjectBundle(raw)
+		document, err := project.portable()
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		bundle, err := encodeProjectBundle(document)
 		if err != nil {
 			failure(w, 422, err)
 			return
@@ -242,11 +252,15 @@ func (a *studio) routes() http.Handler {
 			failure(w, 422, err)
 			return
 		}
-		if len(project.Levels) != 1 || len(project.ProjectFunctions) != 0 || len(project.Prefabs) != 0 || len(project.PrefabInstances) != 0 || len(project.ComponentTypes) != 0 || len(project.AssetSources) != 0 || project.UI != nil || project.Identity != nil || project.Release != nil {
-			failure(w, 422, errors.New("브라우저 편집기는 OBJ 원본이나 프로젝트 공용 기능이 없는 단일 레벨 프로젝트만 엽니다. 원본 보존이 필요한 파일은 데스크톱 앱에서 여세요."))
+		if err := browserProjectCompatibilityError(project); err != nil {
+			failure(w, 422, err)
 			return
 		}
-		scene, err := project.view(project.ActiveLevelID)
+		if len(project.Levels) > 1 {
+			reply(w, 200, project)
+			return
+		}
+		scene, err := browserProjectScene(&project, project.ActiveLevelID)
 		if err != nil {
 			failure(w, 422, err)
 			return
@@ -258,16 +272,49 @@ func (a *studio) routes() http.Handler {
 	})
 	mux.HandleFunc("PUT /api/project", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			Scene        Scene   `json:"scene"`
-			BaseRevision *string `json:"baseRevision"`
+			Scene          *Scene       `json:"scene"`
+			Game           *GameProject `json:"game"`
+			BaseRevision   *string      `json:"baseRevision"`
+			ReplaceProject bool         `json:"replaceProject"`
 		}
-		if !readBody(w, r, &in) {
+		var raw json.RawMessage
+		if !readSizedBody(w, r, &raw, projectBundleMaxBytes) {
 			return
 		}
-		legacy := singleLevel(in.Scene)
-		if err := legacy.validate(); err != nil {
-			failure(w, 400, err)
+		if err := json.Unmarshal(raw, &in); err != nil || (in.Scene == nil) == (in.Game == nil) {
+			failure(w, 400, errors.New("장면 또는 편집 가능한 게임 프로젝트를 하나 지정하세요."))
 			return
+		}
+		if in.Scene != nil && len(raw) > maxProjectFileBytes {
+			failure(w, 400, errors.New("단일 장면 요청은 2 MiB까지 지원합니다."))
+			return
+		}
+		var next projectFile
+		if in.Scene != nil {
+			legacy := singleLevel(*in.Scene)
+			if err := legacy.validate(); err != nil {
+				failure(w, 400, err)
+				return
+			}
+			next.Scene = in.Scene
+		} else {
+			if err := browserProjectCompatibilityError(*in.Game); err != nil {
+				failure(w, 400, err)
+				return
+			}
+			if active := in.Game.level(in.Game.ActiveLevelID); active != nil {
+				in.Game.syncGameDefinitions(active.Scene.Logic)
+			}
+			if err := in.Game.validate(); err != nil {
+				failure(w, 400, err)
+				return
+			}
+			encoded, err := json.Marshal(in.Game)
+			if err != nil || len(encoded) > maxGameFileBytes {
+				failure(w, 400, errors.New("게임 프로젝트 파일은 32 MiB까지 지원합니다."))
+				return
+			}
+			next.Game = in.Game
 		}
 		a.projectMu.Lock()
 		defer a.projectMu.Unlock()
@@ -280,11 +327,11 @@ func (a *studio) routes() http.Handler {
 			failure(w, 409, errors.New("다른 창에서 저장한 장면이 있습니다. 이 창의 프로젝트를 파일로 저장한 뒤 다시 여세요."))
 			return
 		}
-		if old.Game != nil {
-			failure(w, 409, errors.New("여러 레벨이 있는 프로젝트는 데스크톱 편집기에서 저장하세요."))
+		if old.Game != nil && in.Scene != nil && !in.ReplaceProject {
+			failure(w, 409, errors.New("기존 멀티레벨 프로젝트를 단일 장면으로 덮어쓰지 않았습니다. 새 프로젝트를 명시적으로 열어 주세요."))
 			return
 		}
-		next := projectFile{Scene: &in.Scene, Revision: rand.Text()}
+		next.Revision = rand.Text()
 		if err := writeJSONFile(filepath.Join(a.dir, "project.json"), next); err != nil {
 			failure(w, 500, errors.New("프로젝트를 저장하지 못했습니다."))
 			return

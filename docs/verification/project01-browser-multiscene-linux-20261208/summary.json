@@ -1,0 +1,53 @@
+{
+  "feature": "PROJECT-01 browser multi-level project editing",
+  "date": "2026-12-08",
+  "environment": {
+    "os": "Linux cloud workspace",
+    "browser": "Chromium via Playwright 1.65.2",
+    "graphics": "SwiftShader"
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestSessionAndProject' -count=1",
+      "result": "passed",
+      "log": "go-targeted-normal.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestSessionAndProject' -count=1",
+      "result": "passed",
+      "log": "go-targeted-race.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./...",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check tests/browser.cjs",
+      "result": "passed"
+    },
+    {
+      "command": "VIBEREAL_BROWSER_MULTISCENE_ONLY=1 VIBEREAL_INSTANCE=<temporary Linux app instance> VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser",
+      "result": "passed",
+      "coverage": [
+        "Open a portable project with two levels",
+        "Switch levels and edit one level",
+        "Reject an invalid single-scene file without losing the current multi-level project, then continue editing and saving",
+        "Preserve other-level objects and both portal destinations",
+        "Save and reload the project",
+        "Explicitly replace the stored project by opening a single-scene file"
+      ],
+      "log": "browser-multiscene.log"
+    }
+  ],
+  "scope": {
+    "supported": "Existing .vibereal projects without OBJ source text, project functions, prefabs, custom component definitions, Game UI, identity settings, or release settings. Existing levels can be selected, edited, saved, and exported while the full project is retained.",
+    "not_supported": "Level creation, deletion, renaming, and start-level management remain desktop-only. Projects containing browser-unsupported data are rejected with a desktop-editor message.",
+    "platform_limits": "This evidence is Linux Chromium/SwiftShader and Go CPU validation. macOS/Windows AppKit/Win32, native file dialogs, APFS/NTFS behavior, and real GPU acceptance were not run.",
+    "ci": "Creating PR #148 automatically triggered Cloud native QA run #78 on head e50d402c1b731c4fdf5667b292b9108148162aa3; it was in_progress when first checked. No workflow was manually started or re-run. These local results are not GitHub status checks, and the workflow was not awaited. The full regression suite was not run."
+  },
+  "environment_notes": [
+    "The first race-test build attempt could not create compiler output under /tmp because the overlay had only 61 MiB free; no tests ran in that attempt. The same command passed when GOTMPDIR and TMPDIR were redirected to the available /dev/shm space."
+  ],
+  "attempt_notes": "attempt-notes.log"
+}

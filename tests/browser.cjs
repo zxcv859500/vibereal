@@ -47,6 +47,73 @@ async function run() {
       throw new Error('Disk state did not update: ' + await page.locator('#save-state').textContent());
     };
     await loadScene(starter);
+    if (!process.env.VIBEREAL_BROWSER_COMPONENTS_ONLY) {
+    const readProject = () => page.evaluate(async () => (await (await fetch('/api/project')).json()));
+    const multiLevelProject = await page.evaluate(scene => {
+      const start = structuredClone(scene), ice = structuredClone(scene);
+      start.name = '바람섬'; ice.name = '서리 유적'; ice.theme = 'frost';
+      for (const level of [start, ice]) delete level.assets;
+      const startGate = start.objects.find(object => object.type === 'gate');
+      const iceGate = ice.objects.find(object => object.type === 'gate');
+      startGate.portal = {levelId:'level-ice',actorId:iceGate.id};
+      iceGate.portal = {levelId:'level-start',actorId:startGate.id};
+      return {
+        version:18,name:'이어지는 세계',startLevelId:'level-start',activeLevelId:'level-start',
+        levels:[{id:'level-start',scene:start},{id:'level-ice',scene:ice}],
+        projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]
+      };
+    }, starter);
+    const originalIceRockCount = multiLevelProject.levels[1].scene.objects.filter(object=>object.type==='rock').length;
+    const originalIceLampCount = multiLevelProject.levels[1].scene.objects.filter(object=>object.type==='lamp').length;
+    const bundleResponse = await context.request.post(new URL('/api/project/bundle',url).href, {
+      data:multiLevelProject,headers:{'content-type':'application/json'}
+    });
+    assert.equal(bundleResponse.status(),200,await bundleResponse.text());
+    await page.locator('#project-file').setInputFiles({name:'multi-level.vibereal',mimeType:'application/zip',buffer:await bundleResponse.body()});
+    await page.waitForFunction(() => document.querySelector('#project-title').textContent === '이어지는 세계');
+    await page.waitForFunction(() => document.querySelector('#save-state').textContent.includes('자동 저장됨'));
+    await page.locator('#level-select').selectOption('level-ice');
+    await page.waitForFunction(async () => (await (await fetch('/api/project')).json()).game?.activeLevelId === 'level-ice');
+    await page.locator('#add-object').click();
+    await page.locator('#object-types button').filter({hasText:'바위'}).click();
+    await page.waitForFunction(async originalCount => {
+      const game=(await (await fetch('/api/project')).json()).game;
+      return game?.levels.find(level=>level.id==='level-ice').scene.objects.filter(object=>object.type==='rock').length > originalCount;
+    },originalIceRockCount);
+    await page.locator('#project-file').setInputFiles({name:'invalid-scene.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+    await page.waitForFunction(() => {
+      const toast=document.querySelector('#toast');
+      return !toast.hidden&&toast.textContent.startsWith('프로젝트를 열 수 없습니다.');
+    });
+    assert.equal(await page.locator('#project-title').textContent(),'이어지는 세계');
+    assert.equal(await page.locator('#level-select').inputValue(),'level-ice');
+    await page.locator('#add-object').click();
+    await page.locator('#object-types button').filter({hasText:'등불'}).click();
+    await page.waitForFunction(async originalCount => {
+      const game=(await (await fetch('/api/project')).json()).game;
+      return game?.levels.find(level=>level.id==='level-ice').scene.objects.filter(object=>object.type==='lamp').length > originalCount;
+    },originalIceLampCount);
+    let savedProject = await readProject();
+    assert.equal(savedProject.game.levels.find(level=>level.id==='level-start').scene.objects.length,multiLevelProject.levels[0].scene.objects.length);
+    assert.deepEqual(savedProject.game.levels.find(level=>level.id==='level-start').scene.objects.find(object=>object.type==='gate').portal,{levelId:'level-ice',actorId:multiLevelProject.levels[1].scene.objects.find(object=>object.type==='gate').id});
+    assert.deepEqual(savedProject.game.levels.find(level=>level.id==='level-ice').scene.objects.find(object=>object.type==='gate').portal,{levelId:'level-start',actorId:multiLevelProject.levels[0].scene.objects.find(object=>object.type==='gate').id});
+    await page.locator('#level-select').selectOption('level-start');
+    await page.waitForFunction(async () => (await (await fetch('/api/project')).json()).game?.activeLevelId === 'level-start');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#stage canvas').waitFor();
+    await page.waitForFunction(() => !document.querySelector('.studio').inert);
+    assert.equal(await page.locator('#project-title').textContent(),'이어지는 세계');
+    savedProject = await readProject();
+    assert.equal(savedProject.game.levels.find(level=>level.id==='level-ice').scene.objects.filter(object=>object.type==='rock').length,originalIceRockCount+1);
+    assert.equal(savedProject.game.levels.find(level=>level.id==='level-ice').scene.objects.filter(object=>object.type==='lamp').length,originalIceLampCount+1);
+    assert.equal(savedProject.game.levels.find(level=>level.id==='level-start').scene.objects.length,multiLevelProject.levels[0].scene.objects.length);
+    await loadScene(starter);
+    if (process.env.VIBEREAL_BROWSER_MULTISCENE_ONLY) {
+      assert.deepEqual(errors,[]);
+      console.log('PASS browser multi-level open/switch/edit, failed-open recovery, cross-level portal preservation, reload, and explicit single-scene replacement');
+      return;
+    }
+    }
     const webglRecovery=await page.evaluate(async()=>{
       const canvas=document.querySelector('#stage canvas');
       const gl=canvas?.getContext('webgl2')||canvas?.getContext('webgl');
