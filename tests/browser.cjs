@@ -236,6 +236,7 @@ async function run() {
       await loadScene(replacement);
       assert.equal(await page.locator(`.object-row[data-id="${staleSelectedId}"]`).getAttribute('aria-pressed'),'false','opening standalone JSON clears a coincident old selection');
       assert.equal(await page.locator('#transform-tools').isHidden(),true,'the imported scene starts with no active gizmo');
+      assert.equal(await page.locator('#paste-selection').isDisabled(),true,'opening standalone JSON clears the prior editor clipboard');
       await page.locator('.object-row[data-id="crystal-2"]').click();
       await page.locator('#project-menu-button').click();
       await page.locator('#project-menu [data-action="new"]').click();
