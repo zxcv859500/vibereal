@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "feature": "ASSET-02 PNG project image library",
+  "verified_at": "2026-12-08",
+  "source_commit": "dd77022a00b8bc0bcbf0d4253be0d8ba4d00261e",
+  "base_commit": "1233012d0d21f638cd2490f8ec2b2e11ca33215a",
+  "environment": "Linux cloud workspace; shared Go module/cache paths under /home/agent and /dev/shm",
+  "result": "passed",
+  "feature_scope": [
+    "Import validated PNGs into the native project asset library without retaining source paths",
+    "Preview, rename, replace while retaining asset ID, and delete image assets",
+    "Persist typed assets in project format 20 and round-trip portable project bundles",
+    "Reject image assets as placeable meshes and prevent unsupported browser edits"
+  ],
+  "checks": [
+    {
+      "command": "go test ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 0.053
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 1.380
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_mesh_import_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_asset_source_editor_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_png_asset_library_wiring.py tests/native_mesh_import_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "full_suite_run": false,
+  "github_actions_run_started": false,
+  "github_status_check_posted": false,
+  "platform_limitations": [
+    "xcodebuild and xcrun are unavailable; macOS native compilation and GUI acceptance were not run",
+    "clang++ and x86_64-w64-mingw32 cross compilers are unavailable; Windows native compilation and GUI acceptance were not run",
+    "Native wiring tests inspect source integration and do not establish platform compilation, GPU rendering, or device acceptance"
+  ],
+  "follow_up_scope": [
+    "PNG assets are library data only; applying them to mesh materials or rendering them in packaged games is not implemented",
+    "ASSET-02 still includes texture/material, skeleton/animation clip, and audio asset work"
+  ]
+}
