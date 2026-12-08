@@ -1,0 +1,67 @@
+{
+  "feature": "EDIT-05 native Studio cumulative AI follow-up requests",
+  "date": "2026-12-08",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/edit05-multi-request-edit-batch-20261208",
+  "source_commit": "22ce991c7c46fe91d78df9f746658ef5c556e1a1",
+  "base_commit": "9bf92977c371eb92c38d2ea9c1c421a08f9d7aeb",
+  "environment": {
+    "os": "Linux",
+    "execution": "Codex Cloud workspace",
+    "temporary_files": "/dev/shm/vibereal-edit-history-tmp",
+    "go_build_cache": "/dev/shm/vibereal-shared-gocache",
+    "github_status_check_published": false,
+    "local_mac_files_used": false,
+    "github_actions_started": false
+  },
+  "feature_contract": [
+    "From the native AI review window, the author may choose Add Request and submit a follow-up prompt against the pending candidate.",
+    "The next preview compares the complete cumulative candidate with the unchanged saved project; up to six requests fit in one batch.",
+    "Applying saves the whole candidate as one project edit and one undo item; discarding leaves the saved project unchanged.",
+    "A follow-up requires an explicit current review token and unchanged project revision. Concurrent edits, playing, stale revisions, and a seventh request are rejected.",
+    "A failed or no-op refinement retains and re-displays the previous candidate."
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -p=1 ./internal/studio -run 'Test(DesktopPlanPreview|DesktopPlanRefinement|ManualCommitInvalidatesPendingAIPlan|AIPlanApply)' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -race -p=1 ./internal/studio -run 'Test(DesktopPlanPreview|DesktopPlanRefinement|ManualCommitInvalidatesPendingAIPlan|AIPlanApply)' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "passed",
+      "tests_passed": 12,
+      "tests_failed": 0
+    },
+    {
+      "command": "gofmt -d internal/studio/ai_plan_preview.go internal/studio/ai_plan_preview_test.go internal/studio/desktop.go internal/studio/desktop_edits.go internal/studio/desktop_project.go",
+      "result": "passed with no formatting diff"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "verified_behavior": [
+    "Two synthetic follow-up plans appear together in the preview while saved project bytes and undo history remain unchanged until approval.",
+    "Applying a two-request candidate creates one undo entry, and one undo restores the original project.",
+    "Follow-up dispatch requires an explicit current preview token; stale tokens and a seventh prompt are rejected.",
+    "Both macOS and Windows native source paths expose Add Request and return the explicit refinement packet; source wiring checks pass."
+  ],
+  "limits": [
+    "This is focused Linux verification, not a full repository regression run.",
+    "macOS AppKit and Windows Win32 native binaries and GUI/GPU acceptance were not run in this Linux workspace.",
+    "No live OpenAI credentials or Ollama service were exercised; tests use deterministic provider-independent inputs.",
+    "No GitHub Actions workflow was manually started; these local results are not GitHub status checks."
+  ],
+  "review": {
+    "status": "pending PR creation and independent review"
+  }
+}
