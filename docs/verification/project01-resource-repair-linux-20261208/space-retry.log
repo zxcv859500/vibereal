@@ -1,0 +1,4 @@
+Attempt 1 (targeted Go test): failed while linking the package test binary.
+Observed error: /workspace/.tools/go1.26.11/go/pkg/tool/linux_amd64/link: mapping output file failed: no space left on device
+
+No test process remained. The execution environment had 80 MiB free in /dev/shm and 189 MiB free in the workspace overlay. The completed, idle cache /dev/shm/vibereal-gocache-qa02-current (4.1 GiB) was removed; the active shared cache /dev/shm/vibereal-go-cache was retained. The same targeted test then passed.

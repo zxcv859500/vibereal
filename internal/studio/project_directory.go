@@ -1,14 +1,25 @@
 package studioapp
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 )
 
 func decodeProjectDirectory(directory string) ([]byte, error) {
+	files, err := readProjectDirectoryFiles(directory)
+	if err != nil {
+		return nil, err
+	}
+	return decodeProjectBundleFiles(files)
+}
+
+func readProjectDirectoryFiles(directory string) (map[string][]byte, error) {
 	absolute, err := filepath.Abs(directory)
 	if err != nil {
 		return nil, err
@@ -99,10 +110,34 @@ func decodeProjectDirectory(directory string) ([]byte, error) {
 			return nil, fmt.Errorf("프로젝트 폴더의 설명되지 않은 파일 또는 디렉터리 %q를 확인하세요.", name)
 		}
 	}
-	return decodeProjectBundleFiles(files)
+	return files, nil
+}
+
+func projectDirectoryFingerprint(files map[string][]byte) [32]byte {
+	hasher := sha256.New()
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var size [8]byte
+	for _, name := range names {
+		_, _ = hasher.Write([]byte(name))
+		_, _ = hasher.Write([]byte{0})
+		binary.BigEndian.PutUint64(size[:], uint64(len(files[name])))
+		_, _ = hasher.Write(size[:])
+		_, _ = hasher.Write(files[name])
+	}
+	var fingerprint [32]byte
+	copy(fingerprint[:], hasher.Sum(nil))
+	return fingerprint
 }
 
 func writeProjectDirectory(directory string, raw []byte) error {
+	return writeProjectDirectoryWithSnapshot(directory, raw, [32]byte{})
+}
+
+func writeProjectDirectoryWithSnapshot(directory string, raw []byte, expectedSnapshot [32]byte) error {
 	files, err := encodeProjectBundleFiles(raw)
 	if err != nil {
 		return err
@@ -132,7 +167,12 @@ func writeProjectDirectory(directory string, raw []byte) error {
 			return readErr
 		}
 		if len(entries) != 0 {
-			if _, readErr := decodeProjectDirectory(absolute); readErr != nil {
+			if expectedSnapshot != [32]byte{} {
+				existingFiles, snapshotErr := readProjectDirectoryFiles(absolute)
+				if snapshotErr != nil || projectDirectoryFingerprint(existingFiles) != expectedSnapshot {
+					return errors.New("기존 프로젝트 폴더가 열 때와 달라 덮어쓰지 않았습니다. 다시 열어 최신 파일을 확인하세요.")
+				}
+			} else if _, readErr := decodeProjectDirectory(absolute); readErr != nil {
 				return errors.New("기존 폴더가 비어 있거나 유효한 Vibereal 프로젝트인지 확인하세요. 다른 파일은 덮어쓰지 않았습니다.")
 			}
 		}

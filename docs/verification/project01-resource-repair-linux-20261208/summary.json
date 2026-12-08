@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-08",
+  "feature": "PROJECT-01 imported mesh diagnosis and OBJ-source repair",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/project01-resource-repair-20261208",
+  "base_commit": "65607fd234fbbc9e6b83ba6a6c53ec7b1ffa36d9",
+  "status": "implemented_and_targeted_linux_verified",
+  "scope": {
+    "repair": "When an imported asset JSON file is missing, hash-invalid, or semantically invalid, reopen rebuilds its mesh from the matching validated sources/<asset-id>.obj using the isolated OBJ engine job.",
+    "identity": "New bundle manifests preserve the asset display name and mesh name so recovered records retain both. Older manifests remain supported with an asset-ID fallback when the asset file itself is gone.",
+    "diagnosis": "Missing or corrupt levels, source OBJ files, and source-less damaged assets report their paths. A failed open leaves the current project unchanged.",
+    "persistence": "Repair is in memory only. The original folder can be replaced with the repair only when its file fingerprint still matches what was read at open; a changed folder is preserved and the user is asked to reopen it. Opening does not modify source files."
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp GOMAXPROCS=2 go test ./internal/studio -run 'TestProject(Bundle|Directory|AssetRepair)|TestDesktop(OpenDirectoryRepairsAssetThroughOBJWorker|OpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRepaired|SaveDirectoryPreservesChangesMadeAfterOpening)' -count=1 -v",
+      "result": "PASS",
+      "log": "go-targeted.log",
+      "coverage": "Missing and hash-invalid asset recovery, archive and folder inputs, original labels, legacy fallback, missing source/level diagnostics, unchanged current project after failed repair, the actual isolated OBJ worker through desktop open, safe same-folder repair save, and refusal to overwrite an externally changed folder."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp GOMAXPROCS=2 go test -race ./internal/studio -run 'TestProject(Bundle|Directory|AssetRepair)|TestDesktop(OpenDirectoryRepairsAssetThroughOBJWorker|OpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRepaired|SaveDirectoryPreservesChangesMadeAfterOpening)' -count=1 -v",
+      "result": "PASS",
+      "log": "go-race-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp GOMAXPROCS=2 go vet -p=1 ./internal/studio",
+      "result": "PASS",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "environment": {
+    "os": "Linux",
+    "arch": "amd64",
+    "go": "go1.26.11",
+    "node": "v24.22.3",
+    "actions_used": false,
+    "github_status_check_posted": false
+  },
+  "attempts": [
+    {
+      "result": "initial targeted test link failed because the shared-memory filesystem had 80 MiB free",
+      "action": "confirmed no test process remained, removed the idle completed QA-02 cache /dev/shm/vibereal-gocache-qa02-current (4.1 GiB), retained the shared active cache, and reran successfully",
+      "log": "space-retry.log"
+    }
+  ],
+  "not_verified": [
+    "Full Linux regression suite was not run for this feature; the focused normal/race tests exercise the affected project bundle and folder paths.",
+    "AppKit/Win32 builds, native file pickers, APFS/NTFS behavior, and macOS/Windows device acceptance require those toolchains and devices."
+  ],
+  "limitations": [
+    "A missing or corrupt OBJ source cannot reconstruct its mesh; open reports the damaged asset and source paths and preserves the currently open project.",
+    "Recovered files remain only in memory until the user explicitly saves the folder or bundle.",
+    "No GitHub Actions run or status check represents this local Linux result."
+  ]
+}

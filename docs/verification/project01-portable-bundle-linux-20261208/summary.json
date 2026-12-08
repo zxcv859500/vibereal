@@ -40,6 +40,47 @@
     "finding": "The browser file picker advertised generic application/zip, while the open handler routes bundles by the .vibereal extension.",
     "resolution": "Removed generic application/zip from the file picker filter; .vibereal and legacy JSON remain available. Targeted Go tests, go vet, JS syntax check, and diff check were rerun."
   },
+  "merge": {
+    "pull_request": 144,
+    "head_sha": "7e9df30b783d388a7fda2262a8e9876ed9b19896",
+    "merge_commit": "4f5e1241659ce99d37adb848574f23d3bbdcf7f9",
+    "merged_at_utc": "2026-12-08T07:40:30Z",
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/144#issuecomment-7509769612",
+      "https://github.com/zxcv859500/vibereal/pull/144#issuecomment-7509828792"
+    ]
+  },
+  "latest_full_run_source_comparison_after_merge": {
+    "full_run_source_manifest": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/source-files.json",
+    "manifest_path_count": 797,
+    "current_main_product_path_count": 799,
+    "exact_matches": 787,
+    "changed_manifest_paths": [
+      "internal/studio/desktop.go",
+      "internal/studio/server.go",
+      "native/desktop/macos/Studio.m",
+      "native/desktop/windows/main.cpp",
+      "tests/behavior.test.cjs",
+      "tests/browser.cjs",
+      "tests/engine.test.cjs",
+      "tests/physics.test.cjs",
+      "web/editor.js",
+      "web/physics.js"
+    ],
+    "new_product_paths_not_in_full_run_manifest": [
+      "internal/studio/project_bundle.go",
+      "internal/studio/project_bundle_test.go"
+    ],
+    "project04_focused_paths_exactly_matching": 15,
+    "interpretation": "The latest Docker full run predates PR #144. Five changed manifest paths and two new Go paths belong to PROJECT-01; five changed manifest paths belong to PHYS-03. The 15 PROJECT-04 source paths remain byte-identical. This comparison does not make the old full run a verification of the merged PROJECT-01 code."
+  },
+  "github_actions_snapshot": {
+    "checked_at_utc": "2026-12-08T07:43:18Z",
+    "pull_request_run_id": 48012404364,
+    "pull_request_run_number": 74,
+    "status": "in_progress",
+    "combined_statuses": []
+  },
   "platform_limits": [
     "Linux Go tests exercise the desktop host and browser HTTP endpoints, but do not build or run AppKit/Win32 GUI code.",
     "xcodebuild, xcrun, x86_64-w64-mingw32-g++, and aarch64-w64-mingw32-g++ are unavailable; macOS and Windows native file-picker builds and device acceptance remain open.",

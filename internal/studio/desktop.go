@@ -133,6 +133,8 @@ type desktop struct {
 	project                 GameProject
 	document                json.RawMessage
 	projectRevision         string
+	folderPath              string
+	folderSnapshot          [32]byte
 	storedRevision          string
 	releaseReceipt          *gameReleaseReceipt
 	saveReceipt             *projectSaveReceipt
@@ -893,8 +895,22 @@ func (d *desktop) handle(op desktopInput) error {
 		if op.Path == "" {
 			return nil
 		}
-		if err := writeProjectDirectory(op.Path, d.document); err != nil {
+		absolute, err := filepath.Abs(op.Path)
+		if err != nil {
 			return err
+		}
+		var expectedSnapshot [32]byte
+		if d.folderPath == filepath.Clean(absolute) {
+			expectedSnapshot = d.folderSnapshot
+		}
+		if err := writeProjectDirectoryWithSnapshot(op.Path, d.document, expectedSnapshot); err != nil {
+			return err
+		}
+		d.folderPath = filepath.Clean(absolute)
+		if files, err := readProjectDirectoryFiles(d.folderPath); err == nil {
+			d.folderSnapshot = projectDirectoryFingerprint(files)
+		} else {
+			d.folderSnapshot = [32]byte{}
 		}
 		d.notice("레벨과 에셋을 분리한 프로젝트 폴더에 저장했습니다.")
 		return nil
@@ -997,17 +1013,33 @@ func (d *desktop) handle(op desktopInput) error {
 		if err != nil {
 			return err
 		}
-		raw, err := decodeProjectBundle(data)
+		raw, repaired, err := decodeProjectBundleWithRepair(data, d.rebuildProjectOBJ)
 		if err != nil {
 			return err
 		}
-		return d.change(raw, "프로젝트를 열었습니다.", "open")
+		if err := d.change(raw, projectOpenedMessage("프로젝트", repaired), "open"); err != nil {
+			return err
+		}
+		return nil
 	case "openDirectory":
-		raw, err := decodeProjectDirectory(op.Path)
+		files, err := readProjectDirectoryFiles(op.Path)
 		if err != nil {
 			return err
 		}
-		return d.change(raw, "프로젝트 폴더를 열었습니다.", "open")
+		raw, repaired, err := decodeProjectBundleFilesWithRepair(files, d.rebuildProjectOBJ)
+		if err != nil {
+			return err
+		}
+		absolute, err := filepath.Abs(op.Path)
+		if err != nil {
+			return err
+		}
+		if err := d.change(raw, projectOpenedMessage("프로젝트 폴더", repaired), "open"); err != nil {
+			return err
+		}
+		d.folderPath = filepath.Clean(absolute)
+		d.folderSnapshot = projectDirectoryFingerprint(files)
+		return nil
 	case "levelSelect", "levelDuplicate", "levelRename", "levelStart", "levelDelete", "projectRename", "portalSet", "portalClear":
 		return d.changeLevel(op)
 	case "plan":
