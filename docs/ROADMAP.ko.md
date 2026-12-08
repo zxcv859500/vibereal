@@ -319,7 +319,7 @@
 | 프로젝트 공용 에셋과 여러 레벨·포탈 | 프로젝트 아래 레벨 생성·복제·삭제·시작 지정, 공용 OBJ·포탈 왕복 | 다양한 에셋·종속 리소스, 전체 상태 보존·이어 하기·로딩·월드 확장: ASSET-01~05, PROJECT-01~04, WORLD-01~04 |
 | Mac·Windows 네이티브 게임 배포 | 1.13에서 Mac Universal 앱·Windows x64/ARM64 EXE 내보내기, 프로젝트 10·같은 통신 계약의 템플릿 포함 | 재현 가능한 패키징·의존성 목록, 실기기 검증·공증·게시자 서명·배포 설정·업데이트: BUILD-01~05, QA-01~04 |
 
-이 표는 요구와 작업 ID의 연결이며 상세 작업을 중복해서 추가한 것은 아니다. 코드 디렉터리는 현재 `native/desktop`, `internal/studio`, `internal/enginehost`, `internal/enginechild`, `internal/gamebundle`, `web/runtime`, `tests`, `tools` 등으로 나뉘어 있다. 세부 역할은 [README의 실행 구조와 소스](../README.md#실행-구조와-소스)를 따른다. PROJECT-01은 이 소스 폴더 정리가 아니라 **사용자가 만드는 게임 프로젝트의 저장 구조**를 확장하는 작업이다.
+이 표는 요구와 작업 ID의 연결이며 상세 작업을 중복해서 추가한 것은 아니다. 코드 디렉터리는 현재 `native/desktop`, `internal/studio`, `internal/enginehost`, `internal/enginechild`, `internal/gamebundle`, `web/runtime`, `tests`, `tools` 등으로 나뉘어 있다. 세부 역할은 [데스크톱 실행 구조](DESIGN.ko.md#데스크톱-실행-구조)를 따른다. PROJECT-01은 이 소스 폴더 정리가 아니라 **사용자가 만드는 게임 프로젝트의 저장 구조**를 확장하는 작업이다.
 
 ## 기존 구현에서 먼저 보완할 부분
 
