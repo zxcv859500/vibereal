@@ -267,6 +267,12 @@ def command_plan(package_parallelism: int | None = None) -> list[tuple[str, list
         ("go-race", ["go", "test", "-race", *go_test_flags, "./..."]),
         ("go-vet", ["go", "vet", "./..."]),
         ("node", ["node", "--test", *tests]),
+        # Exercise the portable recovery state machine, not a platform GPU API.
+        (
+            "native-graphics-recovery-build",
+            ["c++", "-std=c++17", "-O0", "tests/native_graphics_recovery.cpp", "-o", str(WORK / "native-graphics-recovery")],
+        ),
+        ("native-graphics-recovery", [str(WORK / "native-graphics-recovery")]),
         *(
             (f"python-{name.replace('_', '-')}", [sys.executable, "-B", f"tests/{name}.py"])
             for name in python_suites
