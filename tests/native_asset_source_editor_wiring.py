@@ -23,12 +23,14 @@ assert '"kind": "obj", "text": op.SourceText' in worker
 assert '"assetSourceEdit"' in project
 
 assert 'sourceIDs:_assetSourceIDs' in mac_studio
-assert '"assetSourceGet"' in mac_studio and '"assetSourceEdit"' in mac_studio
+assert 'if ([command[@"type"] isEqual:@"assetSourceGet"])' in mac_studio
+assert '"assetSourceEdit"' not in mac_studio.split('if ([command[@"type"] isEqual:@"assetSourceGet"])', 1)[1].split('} else {', 1)[0]
 assert 'receiveSourceEditorPacket:' in mac_studio
 assert 'receiveSourceSavedPacket:' in mac_studio
 assert 'receiveSourceNotice:' in mac_studio
 assert 'OBJ 원본 편집…' in mac_assets and '검증 후 적용' in mac_assets
 assert '_sourceTextView.editable = NO' in mac_assets
+assert '@"baseProjectRevision" : _sourceRevision' in mac_assets
 
 assert 'source{},' in windows_library
 assert 'OBJ 원본 편집…' in windows

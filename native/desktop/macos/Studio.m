@@ -339,7 +339,7 @@ static NSString *choiceTitle(NSString *key) {
 - (void)sendAssetCommand:(NSDictionary *)command {
     if (_playing || !_scene) return;
     if ([command[@"type"] isEqual:@"assetPlace"]) _placingAssetID = command[@"assetId"];
-    if ([command[@"type"] isEqual:@"assetSourceGet"] || [command[@"type"] isEqual:@"assetSourceEdit"]) {
+    if ([command[@"type"] isEqual:@"assetSourceGet"]) {
         NSMutableDictionary *request = [command mutableCopy];
         request[@"baseProjectRevision"] = _projectRevision ?: @"";
         [_host send:request];
