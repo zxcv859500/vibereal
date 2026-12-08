@@ -35,6 +35,11 @@
       "log": "diff-check.log"
     }
   ],
+  "independent_review": {
+    "reviewed_head": "829a4323c58ffdf4c94e6b4f994e82496e3dca45",
+    "finding": "The browser file picker advertised generic application/zip, while the open handler routes bundles by the .vibereal extension.",
+    "resolution": "Removed generic application/zip from the file picker filter; .vibereal and legacy JSON remain available. Targeted Go tests, go vet, JS syntax check, and diff check were rerun."
+  },
   "platform_limits": [
     "Linux Go tests exercise the desktop host and browser HTTP endpoints, but do not build or run AppKit/Win32 GUI code.",
     "xcodebuild, xcrun, x86_64-w64-mingw32-g++, and aarch64-w64-mingw32-g++ are unavailable; macOS and Windows native file-picker builds and device acceptance remain open.",
@@ -52,7 +57,7 @@
     "internal/studio/desktop.go": "d552bdc414c5ce3758bd2ea5b5544df19073126df8efece0d59f3d98c864f620",
     "internal/studio/server.go": "1c0b4b16feea95ebb24777e280aa8ad4b86746834320088f5b07e0d22681f794",
     "web/editor.js": "a433d00dc0fc68e6d227846acb019bb77777fc92c895de07feb4d094fc392a09",
-    "web/index.html": "1eef76d46b174ebe5f03bffb01b3f3e1091deeeb99dc2174ff3a2c79e35d33d8",
+    "web/index.html": "b7c7d16836f6daf4aef9d3a83c7c3857e55df2a591a30fe42206664127500a8a",
     "native/desktop/macos/Studio.m": "84076421e717d8af86ea608b66f3a32f63125945a175121d1fcea9d247315f62",
     "native/desktop/windows/main.cpp": "b350317ca16897679defe4c0638c5e40baa04aba4c36ff24afa3478aae54b088"
   }
