@@ -4,7 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "feat/project01-resource-repair-20261208",
   "base_commit": "65607fd234fbbc9e6b83ba6a6c53ec7b1ffa36d9",
-  "source_commit": "e8ae9fe73c8dfd2213e77ac0c03b1b846e5f1aae",
+  "source_commit": "d998069b8a2ecf61493e97875d12ca4e150aaf35",
   "status": "implementation_verified_pr_open_rereview_pending",
   "pull_request": {
     "number": 147,
@@ -96,7 +96,8 @@
       "finding": "An external folder edit during stage creation could be moved into the backup and deleted without a second fingerprint check.",
       "pr_comment": "https://github.com/zxcv859500/vibereal/pull/147#issuecomment-7513449563",
       "resolution": "Capture the destination snapshot before staging, re-read and compare the moved backup before installing the staged folder, and restore the original path if it changed. Added a deterministic regression that inserts an external file during replacement.",
-      "rereview": "pending after the fix commit is pushed"
+      "rereview": "pending after the fix commit is pushed",
+      "fix_commit": "d998069b8a2ecf61493e97875d12ca4e150aaf35"
     }
   ]
 }
