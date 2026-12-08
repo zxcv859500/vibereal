@@ -67,6 +67,7 @@
   const icon = (name) => paintIcon(el("i"), name);
   document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));
   let scene, engine, browserProject = null, selectedId = null, mode = "edit", revision = 0;
+  let transformTool = "translate", transformSpace = "world", transformSnap = false;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false};
   let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
@@ -293,11 +294,29 @@
     updateViewportHint();
     renderSelection();
   }
+  function updateTransformToolbar() {
+    const toolbar = $("transform-tools"), object = scene?.objects.find(item => item.id === selectedId);
+    let available = Boolean(mode === "edit" && engine && object);
+    if (available) {
+      try { available = !engine.graphicsInfo().unavailable; }
+      catch { available = false; }
+    }
+    toolbar.hidden = !available;
+    for (const button of toolbar.querySelectorAll("[data-transform-mode]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.transformMode === transformTool));
+    }
+    $("transform-space").value = transformSpace;
+    $("transform-space").disabled = !available || transformTool === "scale";
+    $("transform-snap").checked = transformSnap;
+    $("transform-snap").disabled = !available;
+    return available;
+  }
   function updateViewportHint() {
     const object=scene?.objects.find(item=>item.id===selectedId);
     let handles=Boolean(mode==="edit"&&engine&&object?.type==="entity"&&(object.components?.collider||object.components?.trigger));
     if(handles){try{handles=!engine.graphicsInfo().unavailable;}catch{handles=false;}}
-    $("stage-hint").textContent=mode!=="edit" ? "방향키 이동 · Space 점프 · Esc 종료" : handles ? "중심·크기 핸들 드래그 · 빈 곳 회전 · 휠 확대" : "드래그 회전 · 휠 확대";
+    const transformAvailable=updateTransformToolbar();
+    $("stage-hint").textContent=mode!=="edit" ? "방향키 이동 · Space 점프 · Esc 종료" : object ? !transformAvailable ? "WebGL이 필요합니다 · 속성에서 위치·회전을 편집하세요" : handles ? "변환 도구로 위치·회전·크기 조절 · 충돌·감지 핸들 드래그 · 빈 곳 회전" : "이동·회전·크기 핸들 드래그 · 빈 곳 회전 · 휠 확대" : "드래그 회전 · 휠 확대";
   }
   function setParent(childId, parentId) {
     if (mode !== "edit") return;
@@ -620,6 +639,7 @@
     renderLevelControl();
     renderTree();
     renderSelection();
+    updateTransformToolbar();
   }
   function renderLevelControl() {
     const control = $("level-control"), select = $("level-select");
@@ -1623,6 +1643,19 @@
     $("replay").addEventListener("click",() => { engine?.play(); $("stage").focus(); });
     $("leave-game").addEventListener("click",() => engine?.stop());
     $("camera-view").addEventListener("change",() => engine?.setView($("camera-view").value));
+    $("transform-tools").querySelectorAll("[data-transform-mode]").forEach(button => button.addEventListener("click",() => {
+      transformTool = button.dataset.transformMode;
+      engine?.setTransformTool(transformTool);
+      updateTransformToolbar();
+    }));
+    $("transform-space").addEventListener("change",() => {
+      transformSpace = $("transform-space").value;
+      engine?.setTransformSpace(transformSpace);
+    });
+    $("transform-snap").addEventListener("change",() => {
+      transformSnap = $("transform-snap").checked;
+      engine?.setTransformSnap(transformSnap);
+    });
     $("expand").addEventListener("click",expandView);
     $("hierarchy-toggle").addEventListener("click",() => $("hierarchy").classList.toggle("revealed"));
     $("model-file").addEventListener("change",() => importModel($("model-file").files[0]));
@@ -1745,6 +1778,15 @@
       updatePromptState();
       try { engine = window.VibeEngine.mount($("stage"),scene,{
         onSelect:selectObject,onStatus,onRuntimeError:notice,
+        onTransformEdit:edit=>change(next=>{
+          const object=next.objects.find(item=>item.id===edit.id);
+          if(!object)throw new Error("수정할 오브젝트를 찾을 수 없습니다.");
+          for(const axis of ["x","y","z"])object[axis]=edit.transform[axis];
+          if(edit.transform.hasRotation||edit.transform.rotation.some(value=>Math.abs(value)>1e-9))object.rotation=edit.transform.rotation.slice();
+          else delete object.rotation;
+          if(edit.transform.hasScale3||edit.transform.scale3.some(value=>Math.abs(value-1)>1e-9))object.scale3=edit.transform.scale3.slice();
+          else delete object.scale3;
+        },edit.id),
         onGeometryEdit:edit=>change(next=>{
           const object=next.objects.find(item=>item.id===edit.id),component=object?.components?.[edit.role];
           const target=edit.partIndex===null ? component : component?.parts?.[edit.partIndex];

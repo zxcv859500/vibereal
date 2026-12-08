@@ -1,0 +1,72 @@
+{
+  "feature": "EDIT-01 browser viewport transform tools",
+  "date_utc": "2026-12-08",
+  "base_commit": "889fa96d9e9c9912f4d4b1e98bd416f7bfcf11d4",
+  "branch": "feat/edit01-viewport-transform-tools-20261208",
+  "environment": {
+    "workspace": "/workspace/vibereal",
+    "os": "Linux cloud workspace",
+    "node": "v24.22.3",
+    "browser": "Chromium 156.0.8078.79 via Playwright 1.65.2",
+    "graphics": "SwiftShader WebGL"
+  },
+  "feature_scope": {
+    "implemented": [
+      "Single selected object translate, rotate, and per-axis scale viewport gizmos",
+      "World and local coordinate axes for translate and rotate; scale uses local axes",
+      "Optional snapping at 0.25 translation units, 15 degree rotation increments, and 0.1 scale increments",
+      "One undo/redo entry per committed drag, automatic save, and Escape cancellation without applying a partial drag"
+    ],
+    "remaining_edit01": [
+      "Multi-selection and shared pivot editing",
+      "Hierarchy duplication and copy/paste with regenerated IDs and reference reconnection policy",
+      "macOS and Windows native GUI/GPU/device acceptance"
+    ]
+  },
+  "verification": [
+    {
+      "command": "npm test",
+      "result": "passed",
+      "tests": 634,
+      "failed": 0,
+      "skipped": 0,
+      "duration_ms": 12208.895431,
+      "log": "node.test.log",
+      "log_sha256": "de4fdb1ccd18b1dc92a9735dc8bf6b02f8fccd0571b0a90156c7e09e5332f672",
+      "coverage": [
+        "Legacy pre-v4 collectible keeps its authored rotation preview while a drag is active, before commit migrates the scene format"
+      ]
+    },
+    {
+      "command": "VIBEREAL_BROWSER_TRANSFORMS_ONLY=1 VIBEREAL_INSTANCE=<temporary Linux app instance> VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser",
+      "startup_command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go run . --serve --data-dir=<temporary Linux app instance> --port=0",
+      "result": "passed",
+      "coverage": [
+        "Local-axis translation follows the selected object's authored rotation and snaps to 0.25 units",
+        "World-axis translation changes only the selected world coordinate",
+        "Scale and rotation handles update authored transforms and honor their snap steps",
+        "A rotation drag starts on its selected visible axis ring",
+        "Escape cancels the live drag without saving it",
+        "Undo and redo restore a complete transform as one edit and saved values survive reload"
+      ],
+      "log": "browser.test.log",
+      "log_sha256": "50cc89f75ec50e62d0e81f3894b80e1f66d8ed1a3c1b712e3b1c0519f30e3d04",
+      "screenshot": "browser-artifacts/transform-tools.png",
+      "screenshot_sha256": "4a82f28a2f3b436417b63569ad8841a3b8767abd87c24f353e7a6568520a2432"
+    },
+    {
+      "command": "node --check web/engine.js && node --check web/editor.js && node --check tests/browser.cjs && node --check tests/engine.test.cjs && node --check tests/levels.test.cjs && git diff --check",
+      "result": "passed"
+    }
+  ],
+  "attempt_notes": [
+    "The first full Node run exposed that the mocked DOM in engine and level tests did not provide createElementNS; the test harness now supplies a minimal SVG element, and the final full run passes 634/634.",
+    "An early browser run exposed a viewport-to-overlay offset and SVG hit-testing issue. The overlay projection and SVG pointer target behavior were corrected before the passing run.",
+    "Independent review found that the pre-v4 collectible spin overwrote a live rotation preview and that the EDIT-01 progress row lagged PR #149. The renderer now leaves the dragged collectible transform intact until commit; a legacy-scene regression exercises the Y-axis ring and checks the rendered rotation before pointer release. The progress row now reports PR #149 review. Rereview also found stale 633/633 totals in both opening progress notes; they now match the 634/634 final log."
+  ],
+  "limits": {
+    "github_actions": "No GitHub Actions workflow was started or rerun. Local Linux results are not GitHub status checks.",
+    "graphics": "Chromium SwiftShader is software WebGL, not a physical GPU acceptance test.",
+    "platforms": "macOS AppKit/Metal/OpenGL and Windows Win32/D3D/OpenGL GUI, device, packaging, and filesystem acceptance were not run in this Linux environment."
+  }
+}

@@ -96,13 +96,27 @@ test('project asset references round-trip, render imported topology and account 
 });
 
 // Drive a test simulation independently from the display's requestAnimationFrame.
-function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSelect) {
+function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSelect, onTransformEdit) {
   const listeners = new Map();
   const events = {
     addEventListener(name, fn) { listeners.set(name, fn); },
     removeEventListener(name, fn) { if (listeners.get(name) === fn) listeners.delete(name); }
   };
   const attributes={};
+  let transformOverlay;
+  const svgElement=(name)=>{
+    const attrs={},handlers=new Map(),children=[];
+    const node={name,style:{},children,classList:{add(){}},
+      addEventListener(event,handler){handlers.set(event,handler);},
+      removeEventListener(event,handler){if(handlers.get(event)===handler)handlers.delete(event);},
+      setAttribute(key,value){attrs[key]=String(value);},getAttribute(key){return attrs[key]??null;},
+      replaceChildren(...nodes){children.splice(0,children.length,...nodes);},append(...nodes){children.push(...nodes);},
+      setPointerCapture(){},remove(){},closest(selector){return selector==='[data-transform-axis]'&&attrs['data-transform-axis']?this:null;},
+      dispatch(event,detail){handlers.get(event)?.(detail);}
+    };
+    if(!transformOverlay)transformOverlay=node;
+    return node;
+  };
   const canvas = {...events, style:{}, setAttribute(name,value){attributes[name]=value;}, focus(){}, setPointerCapture(){}, getBoundingClientRect(){return {left:0,top:0,width:840,height:520};}, remove(){}};
   let callback, world, view, status, time = performance.now();
   three.WebGLRenderer = class {
@@ -111,7 +125,10 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     render(value,camera) { world = value; view=camera; }
   };
   Object.assign(window, events);
-  global.document = {...events,createElement:() => ({...canvas,style:{},getContext:() => null})};
+  global.document = {...events,
+    createElement:() => ({...canvas,style:{},getContext:() => null}),
+    createElementNS:(_namespace,name) => svgElement(name)
+  };
   global.Element = class {};
   global.ResizeObserver = class { observe() {} disconnect() {} };
   global.requestAnimationFrame = fn => { callback = fn; return 1; };
@@ -126,7 +143,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     emit(sim.snapshot());
     return {input:sim.input, close() { simTick=null; }};
   }
-  const mountOptions={onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit};
+  const mountOptions={onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit,onTransformEdit};
   if(onSelect)mountOptions.onSelect=id=>{selectedId=id;onSelect(id);};
   const game = engine.mount(host, engine.starter(), mountOptions);
   function pointer(name,props={}) { listeners.get(name)?.({pointerId:1,button:0,clientX:0,clientY:0,preventDefault(){},...props}); }
@@ -139,6 +156,12 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     const event={...props,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
     listeners.get(name)?.(event);
     return event;
+  }
+  function svgPointer(name,target,props={}) {
+    transformOverlay?.dispatch(name,{pointerId:1,button:0,target,clientX:0,clientY:0,preventDefault(){},stopPropagation(){},...props});
+  }
+  function transformHandle(mode,axis) {
+    return transformOverlay?.children.find(node=>node.getAttribute('data-transform-mode')===mode&&node.getAttribute('data-transform-axis')===axis);
   }
   function tick(count = 1) {
     for (let i=0; i<count; i++) { time += 1000/60; simTick?.(); callback(time); }
@@ -163,8 +186,29 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     for (const control of ['KeyD','KeyA','KeyS','KeyW']) key(control, false);
     assert.ok(steps<1500, 'reachable waypoint '+[x,z]);
   }
-  return {game, start, mesh, tick, renderAt, key, canvasEvent, walk, pointer, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
+  return {game, start, mesh, tick, renderAt, key, canvasEvent, walk, pointer, svgPointer, transformHandle, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
 }
+
+test('legacy collectible keeps live rotation preview until its drag is committed',()=>{
+  const edits=[],scene=engine.starter('grove'),crystal=scene.objects.find(object=>object.type==='crystal');
+  const h=gameHarness(false,undefined,undefined,undefined,edit=>edits.push(edit));
+  try{
+    h.game.setScene(scene);h.game.select(crystal.id);h.tick();
+    const initialRotation=h.mesh(crystal.id).rotation.y;
+    h.game.setTransformTool('rotate');
+    const handle=h.transformHandle('rotate','y'),points=[...handle.getAttribute('d').matchAll(/[ML]([+-]?(?:\d+\.?\d*|\.\d+))\s+([+-]?(?:\d+\.?\d*|\.\d+))/g)].map(match=>[Number(match[1]),Number(match[2])]);
+    assert.ok(points.length>24,'legacy scene has a visible Y rotation ring');
+    const index=24,start=points[index],tangent=[points[index+1][0]-points[index-1][0],points[index+1][1]-points[index-1][1]],length=Math.hypot(...tangent);
+    h.svgPointer('pointerdown',handle,{clientX:start[0],clientY:start[1]});
+    h.svgPointer('pointermove',handle,{clientX:start[0]+tangent[0]/length*36,clientY:start[1]+tangent[1]/length*36});
+    h.tick();
+    assert.ok(Math.abs(h.mesh(crystal.id).rotation.y-initialRotation)>.05,'legacy spin does not overwrite the in-progress authored rotation preview');
+    assert.equal(scene.version,1,'a live drag does not migrate the legacy scene before commit');
+    h.svgPointer('pointerup',handle,{clientX:start[0]+tangent[0]/length*36,clientY:start[1]+tangent[1]/length*36});
+    assert.equal(edits.length,1);
+    assert.equal(edits[0].id,crystal.id);
+  }finally{h.game.dispose();}
+});
 
 test('play viewport interpolates poses and sheared affine transforms at 30, 60, and 120 Hz',()=>{
   const originalNow=performance.now;

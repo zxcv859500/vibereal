@@ -29,7 +29,7 @@
     const map=renderer ? null : canvas.getContext('2d');
     const fallbackNote=renderer ? null : document.createElement('small');
     canvas.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:none;user-select:none;';
-    const canvasDescription=['3D 게임 장면. 편집 중 드래그하여 회전하고 휠로 확대합니다.'];
+    const canvasDescription=[renderer ? '3D 게임 장면. 선택한 오브젝트는 이동·회전·크기 도구로 조정하고, 빈 곳을 드래그해 시점을 회전하며 휠로 확대합니다.' : '간이 지도 화면입니다. 변환 도구를 사용하려면 WebGL 그래픽을 켜세요.'];
     if(options.onGeometryEdit&&renderer)canvasDescription.push('선택한 collider·trigger 핸들로 중심과 크기를 조정할 수 있습니다.');
     if(typeof options.onSelect==='function')canvasDescription.push('보라색 표시는 렌더 없는 논리 엔티티이며, 눌러 선택하고 초점 버튼으로 카메라를 이동합니다.');
     canvas.setAttribute('aria-label',canvasDescription.join(' '));
@@ -53,6 +53,10 @@
     sun.shadow.normalBias=0.035;
     world.add(ambient,sun,sun.target);
     let content=null, records=new Map(), extent=bounds(scene), selected=null, selectionGizmo=null, selectionHandles=null;
+    let transformTool='translate',transformSpace='world',transformSnap=false,transformDrag=null;
+    const transformOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    transformOverlay.classList.add('transform-overlay');transformOverlay.setAttribute('aria-hidden','true');
+    container.appendChild(transformOverlay);
     const lookAt=new T.Vector3(), ray=new T.Raycaster(), ndc=new T.Vector2();
     let target=new T.Vector3(0,0,0), yaw=0.56, pitch=0.53, zoom=1;
     let mode='edit', actor=null, score=0, remaining=null;
@@ -86,6 +90,7 @@
       else {canvas.width=width;canvas.height=height;}
       updateCamera(0,true);
       updateSelectionGizmo();
+      updateTransformGizmo();
     }
 
     function updateCamera(delta, instant=false) {
@@ -188,6 +193,7 @@
 
     function select(id) {
       const next=records.has(id) ? id : null;
+      if(transformDrag&&transformDrag.objectId!==next)finishTransformDrag(false);
       if(shapeDrag&&shapeDrag.objectId!==next)finishShapeDrag(false);
       selected=next;
       ring.visible=Boolean(selected) && mode==='edit';
@@ -201,6 +207,7 @@
       }
       updateLogicalEntityMarkers();
       updateSelectionGizmo();
+      updateTransformGizmo();
     }
 
     function updateLogicalEntityMarkers(){
@@ -230,6 +237,8 @@
       for(const material of selectionHandles.userData.materials||[])material.dispose();
       selectionHandles=null;
     }
+
+    function clearTransformGizmo(){transformOverlay.replaceChildren();transformOverlay.style.display='none';}
 
     function translation(offset){
       const matrix=H.identity();
@@ -389,6 +398,143 @@
       if(handles){selectionHandles=handles;world.add(selectionHandles);}
     }
 
+    function svgNode(name,attributes={}){
+      const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+      for(const [key,value] of Object.entries(attributes))node.setAttribute(key,String(value));
+      return node;
+    }
+    function transformAxis(index,space,orientation){
+      const axis=new T.Vector3(index===0?1:0,index===1?1:0,index===2?1:0);
+      if(space==='local')axis.applyQuaternion(orientation);
+      return axis.normalize();
+    }
+    function updateTransformGizmo(){
+      clearTransformGizmo();
+      if(!selected||mode!=='edit'||!renderer||typeof options.onTransformEdit!=='function')return;
+      const entry=records.get(selected);if(!entry)return;
+      const matrices=authoredMatrices(),matrix=matrices.get(selected);if(!matrix)return;
+      const center=H.position(matrix),orientation=new T.Quaternion(...H.orientation(matrix)).normalize();
+      const rect=canvas.getBoundingClientRect();
+      const overlayPoint=point=>{const projected=screenPoint(point,rect);return [projected[0]-rect.left,projected[1]-rect.top];};
+      transformOverlay.setAttribute('viewBox',`0 0 ${Math.max(1,rect.width)} ${Math.max(1,rect.height)}`);
+      transformOverlay.style.display='block';
+      const centerScreen=overlayPoint(center),pixelScale=(camera.right-camera.left)/width;
+      const length=pixelScale*82,radius=pixelScale*72;
+      const colors=['#f05d68','#43b776','#5785ed'];
+      const labels=['X','Y','Z'];
+      for(let index=0;index<3;index++){
+        const axis=transformAxis(index,transformTool==='scale'?'local':transformSpace,orientation);
+        const key=labels[index].toLowerCase();
+        if(transformTool==='rotate'){
+          const normal=axis,seed=Math.abs(normal.y)<.88?new T.Vector3(0,1,0):new T.Vector3(1,0,0);
+          const u=new T.Vector3().crossVectors(normal,seed).normalize(),v=new T.Vector3().crossVectors(normal,u).normalize();
+          let d='';
+          for(let segment=0;segment<=72;segment++){
+            const angle=segment/72*tau;
+            const point=center.map((value,axisIndex)=>value+radius*(u.toArray()[axisIndex]*Math.cos(angle)+v.toArray()[axisIndex]*Math.sin(angle)));
+            const projected=overlayPoint(point),command=segment===0?'M':'L';
+            d+=`${command}${projected[0].toFixed(2)} ${projected[1].toFixed(2)} `;
+          }
+          const hit=svgNode('path',{d,class:'transform-ring-hit','data-transform-axis':key,'data-transform-mode':'rotate','data-transform-handle':`rotate-${key}`,'aria-label':`${labels[index]}축 회전 핸들`});
+          const visible=svgNode('path',{d,class:'transform-ring','stroke':colors[index]});
+          transformOverlay.append(visible,hit);
+          continue;
+        }
+        const endpoint=center.map((value,axisIndex)=>value+axis.toArray()[axisIndex]*length);
+        const endScreen=overlayPoint(endpoint),dx=endScreen[0]-centerScreen[0],dy=endScreen[1]-centerScreen[1];
+        const visible=svgNode('line',{x1:centerScreen[0],y1:centerScreen[1],x2:endScreen[0],y2:endScreen[1],class:'transform-axis-line',stroke:colors[index]});
+        const hit=svgNode('line',{x1:centerScreen[0],y1:centerScreen[1],x2:endScreen[0],y2:endScreen[1],class:'transform-axis-hit','data-transform-axis':key,'data-transform-mode':transformTool,'data-transform-handle':`${transformTool}-${key}`,'data-axis-dx':dx,'data-axis-dy':dy,'aria-label':`${labels[index]}축 ${transformTool==='translate'?'이동':'크기'} 핸들`});
+        const knob=transformTool==='scale'
+          ?svgNode('rect',{x:endScreen[0]-6,y:endScreen[1]-6,width:12,height:12,rx:2,class:'transform-axis-knob','data-transform-axis':key,'data-transform-mode':transformTool,'data-transform-handle':`${transformTool}-${key}`,'data-axis-dx':dx,'data-axis-dy':dy,'fill':colors[index],'aria-label':`${labels[index]}축 크기 핸들`})
+          :svgNode('circle',{cx:endScreen[0],cy:endScreen[1],r:7,class:'transform-axis-knob','data-transform-axis':key,'data-transform-mode':transformTool,'data-transform-handle':`${transformTool}-${key}`,'data-axis-dx':dx,'data-axis-dy':dy,'fill':colors[index],'aria-label':`${labels[index]}축 이동 핸들`});
+        transformOverlay.append(visible,hit,knob);
+      }
+    }
+
+    function transformSnapshot(object){
+      return {x:object.x,y:object.y,z:object.z,rotation:(object.rotation||[0,0,0]).slice(),scale3:(object.scale3||[1,1,1]).slice(),hasRotation:Array.isArray(object.rotation),hasScale3:Array.isArray(object.scale3)};
+    }
+    function setTransformSnapshot(object,value){
+      object.x=value.x;object.y=value.y;object.z=value.z;
+      if(value.hasRotation||value.rotation.some(part=>Math.abs(part)>1e-9))object.rotation=value.rotation.slice();else delete object.rotation;
+      if(value.hasScale3||value.scale3.some(part=>Math.abs(part-1)>1e-9))object.scale3=value.scale3.slice();else delete object.scale3;
+    }
+    function transformChanged(a,b){
+      return ['x','y','z'].some(key=>Math.abs(a[key]-b[key])>1e-9)||
+        a.rotation.some((value,index)=>Math.abs(value-b.rotation[index])>1e-9)||
+        a.scale3.some((value,index)=>Math.abs(value-b.scale3[index])>1e-9);
+    }
+    function rebuildTransformPreview(){
+      const matrices=authoredMatrices();
+      for(const [id,item] of records){const matrix=matrices.get(id);if(matrix)setMatrix(item.mesh,matrix);if(item.marker)item.marker.position.copy(item.mesh.position);}
+      if(ring.visible&&selected){const item=records.get(selected),object=item?.o;if(item&&object){ring.scale.setScalar((VibeComponents.objectHasRole(object,'exit')?1.62:object.type==='platform'?1.25:.83)*object.scale);ring.position.copy(item.mesh.position);ring.position.y+=.055;}}
+      updateSelectionGizmo();updateTransformGizmo();
+    }
+    function previewTransformDrag(event){
+      const state=transformDrag;if(!state||state.pointerId!==event.pointerId)return;
+      let next={...state.original,rotation:state.original.rotation.slice(),scale3:state.original.scale3.slice()};
+      if(state.kind==='rotate'){
+        rayFromEvent(event);
+        const hit=ray.ray.intersectPlane(state.plane,new T.Vector3());if(!hit)return;
+        const current=new T.Vector3().subVectors(hit,state.center).normalize();
+        const cross=new T.Vector3().crossVectors(state.startVector,current);
+        let angle=Math.atan2(state.axisWorld.dot(cross),state.startVector.dot(current));
+        let degrees=angle*180/Math.PI;if(transformSnap)degrees=Math.round(degrees/15)*15;angle=degrees*Math.PI/180;
+        const old=new T.Quaternion().setFromEuler(new T.Euler(...state.original.rotation.map(value=>value*Math.PI/180),'XYZ'));
+        const delta=new T.Quaternion();
+        if(state.space==='local'){
+          const localAxis=new T.Vector3(state.axisIndex===0?1:0,state.axisIndex===1?1:0,state.axisIndex===2?1:0);
+          delta.setFromAxisAngle(localAxis,angle);old.multiply(delta);
+        }else{
+          const parentRotation=new T.Quaternion(...H.orientation(state.parentMatrix)).normalize();
+          delta.setFromAxisAngle(state.axisWorld,angle);
+          old.premultiply(parentRotation).premultiply(delta).premultiply(parentRotation.clone().invert());
+        }
+        const euler=new T.Euler().setFromQuaternion(old,'XYZ');
+        next.rotation=[euler.x,euler.y,euler.z].map(value=>clamp(value*180/Math.PI,-360,360));
+      }else{
+        const rect=canvas.getBoundingClientRect(),origin=screenPoint(state.center.toArray(),rect);
+        const axisEnd=screenPoint(state.center.clone().add(state.axisWorld).toArray(),rect);
+        const projected=[axisEnd[0]-origin[0],axisEnd[1]-origin[1]],lengthSq=projected[0]*projected[0]+projected[1]*projected[1];
+        if(lengthSq<1e-6)return;
+        const raw=((event.clientX-state.startX)*projected[0]+(event.clientY-state.startY)*projected[1])/lengthSq;
+        if(state.kind==='translate'){
+          const amount=transformSnap?Math.round(raw/.25)*.25:raw;
+          const worldDelta=state.axisWorld.clone().multiplyScalar(amount),localDelta=H.vector(state.inverseParent,worldDelta.toArray());
+          next.x=clamp(state.original.x+localDelta[0],-64,64);
+          next.y=clamp(state.original.y+localDelta[1],state.object.parentId?-64:0,state.object.parentId?64:12);
+          next.z=clamp(state.original.z+localDelta[2],-64,64);
+        }else{
+          const amount=transformSnap?Math.round(raw/.1)*.1:raw;
+          next.scale3[state.axisIndex]=clamp(state.original.scale3[state.axisIndex]+amount,.05,20);
+        }
+      }
+      state.preview=next;setTransformSnapshot(state.object,next);rebuildTransformPreview();
+    }
+    function finishTransformDrag(commit){
+      if(!transformDrag)return;
+      const state=transformDrag,preview=transformSnapshot(state.object);transformDrag=null;
+      setTransformSnapshot(state.object,state.original);rebuildTransformPreview();
+      if(commit&&transformChanged(state.original,preview))options.onTransformEdit?.({id:state.objectId,transform:preview});
+    }
+    function beginTransformDrag(event,node){
+      const modeName=node.getAttribute('data-transform-mode');if(modeName!==transformTool||!selected)return false;
+      const item=records.get(selected);if(!item)return false;
+      const axisIndex=['x','y','z'].indexOf(node.getAttribute('data-transform-axis'));if(axisIndex<0)return false;
+      const matrices=authoredMatrices(),matrix=matrices.get(selected),parentMatrix=item.o.parentId?matrices.get(item.o.parentId):H.identity();
+      if(!matrix||!parentMatrix)return false;
+      const orientation=new T.Quaternion(...H.orientation(matrix)).normalize();
+      const space=modeName==='scale'?'local':transformSpace;
+      const axisWorld=transformAxis(axisIndex,space,orientation);
+      const center=new T.Vector3(...H.position(matrix)),state={kind:modeName==='translate'?'translate':modeName,object:item.o,objectId:selected,axisIndex,axisWorld,space,center,parentMatrix,inverseParent:H.inverse(parentMatrix),original:transformSnapshot(item.o),pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,preview:null};
+      if(modeName==='rotate'){
+        rayFromEvent(event);state.plane=new T.Plane().setFromNormalAndCoplanarPoint(axisWorld,center);
+        const hit=ray.ray.intersectPlane(state.plane,new T.Vector3());if(!hit)return false;
+        state.startVector=new T.Vector3().subVectors(hit,center).normalize();
+      }
+      transformDrag=state;transformOverlay.setPointerCapture(event.pointerId);event.preventDefault();event.stopPropagation();return true;
+    }
+
     function colliderBounds() {
       const colliders=[];
       for (const {o,mesh} of records.values()) {
@@ -430,6 +576,7 @@
     }
 
     function stop(report=true) {
+      finishTransformDrag(false);
       clearRuntime();
       mode='edit'; score=0; remaining=null;
       if(savedView) {
@@ -525,6 +672,7 @@
     }
 
     function play(entry, heldKeys = []) {
+      finishTransformDrag(false);clearTransformGizmo();
       clearRuntime();
       for (const key of heldKeys) held.add(key);
       const run=generation;
@@ -581,6 +729,7 @@
     }
 
     function setScene(next) {
+      finishTransformDrag(false);
       finishShapeDrag(false);
       const confirmed=validate(next,projectFunctions);
       stop(false);
@@ -603,6 +752,7 @@
       else resetView();
       updateCamera(0,true);
       updateSelectionGizmo();
+      updateTransformGizmo();
     }
     function focus(id){
       const entry=records.get(id);
@@ -611,7 +761,18 @@
       zoom=clamp(Math.max(extent.rx,extent.rz)/7,1.25,5);
       updateCamera(0,true);
       updateSelectionGizmo();
+      updateTransformGizmo();
     }
+
+    function setTransformTool(tool){
+      if(!['translate','rotate','scale'].includes(tool)||mode!=='edit')return;
+      finishTransformDrag(false);transformTool=tool;updateTransformGizmo();
+    }
+    function setTransformSpace(space){
+      if(!['world','local'].includes(space)||mode!=='edit')return;
+      finishTransformDrag(false);transformSpace=space;updateTransformGizmo();
+    }
+    function setTransformSnap(enabled){transformSnap=Boolean(enabled);}
 
     const mapSymbols={
           entity:[[0,-0.78],[0.72,0],[0,0.78],[-0.72,0]],
@@ -690,7 +851,7 @@
       const gatePolicy=modePreset().gatePolicy;
       for(const {o,mesh,portal} of records.values()){
         if(portal) portal.visible=!!o.portal || mode==='edit' || gatePolicy==='always' || (gatePolicy==='afterGoal' && score>=scene.goal);
-        if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible) {
+        if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible && transformDrag?.objectId!==o.id) {
           const phase=time*0.002+o.x;
           mesh.position.y=o.y+0.11+Math.sin(phase)*0.08*o.scale;
           mesh.rotation.y=time*0.00048+o.z;
@@ -708,6 +869,15 @@
       node.addEventListener(name,fn,config);
       listeners.push(()=>node.removeEventListener(name,fn,config));
     }
+    listen(transformOverlay,'pointerdown',event=>{
+      if(event.button!==0)return;
+      const node=event.target.closest?.('[data-transform-axis]');
+      if(node)beginTransformDrag(event,node);
+    });
+    listen(transformOverlay,'pointermove',event=>{if(transformDrag?.pointerId===event.pointerId)previewTransformDrag(event);});
+    listen(transformOverlay,'pointerup',event=>{if(transformDrag?.pointerId===event.pointerId)finishTransformDrag(true);});
+    listen(transformOverlay,'pointercancel',event=>{if(transformDrag?.pointerId===event.pointerId)finishTransformDrag(false);});
+    listen(transformOverlay,'lostpointercapture',event=>{if(transformDrag?.pointerId===event.pointerId)finishTransformDrag(false);});
     function picked(event) {
       const rect=canvas.getBoundingClientRect();
       ndc.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
@@ -792,7 +962,7 @@
       const x=event.clientX,y=event.clientY;
       drag.moved ||= Math.hypot(x-drag.x,y-drag.y)>4;
       if(drag.moved){
-        yaw-=(x-drag.lastX)*0.008; pitch=clamp(pitch+(y-drag.lastY)*0.006,0.12,1.54); updateCamera(0,true);updateSelectionGizmo();
+        yaw-=(x-drag.lastX)*0.008; pitch=clamp(pitch+(y-drag.lastY)*0.006,0.12,1.54); updateCamera(0,true);updateSelectionGizmo();updateTransformGizmo();
       }
       drag.lastX=x;drag.lastY=y;
     });
@@ -807,10 +977,11 @@
     listen(canvas,'contextmenu',e=>e.preventDefault());
     listen(canvas,'wheel',event=>{
       if(mode!=='edit') return;
-      event.preventDefault(); zoom=clamp(zoom*Math.exp(-clamp(event.deltaY,-120,120)*0.0018),0.45,6);updateCamera(0,true);updateSelectionGizmo();
+      event.preventDefault(); zoom=clamp(zoom*Math.exp(-clamp(event.deltaY,-120,120)*0.0018),0.45,6);updateCamera(0,true);updateSelectionGizmo();updateTransformGizmo();
     },{passive:false});
     const gameKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR']);
     listen(window,'keydown',e=>{
+      if(e.code==='Escape'&&transformDrag){e.preventDefault();finishTransformDrag(false);return;}
       if(e.code==='Escape'&&shapeDrag){e.preventDefault();finishShapeDrag(false);return;}
       if(mode==='edit' || !gameKeys.has(e.code) || e.altKey || e.metaKey || e.ctrlKey ||
          e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable="true"],dialog')) return;
@@ -942,11 +1113,11 @@
 
     function dispose(){
       disposed=true;cancelAnimationFrame(frame);observer.disconnect();
-      for(const remove of listeners) remove();clearSelectionGizmo();clearSelectionHandles();
+      finishTransformDrag(false);for(const remove of listeners) remove();clearSelectionGizmo();clearSelectionHandles();clearTransformGizmo();transformOverlay.remove();
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformSnap};
   }
   window.VibeEngine.mount=mount;
 })();
