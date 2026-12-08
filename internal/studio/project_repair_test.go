@@ -206,6 +206,35 @@ func TestDesktopSaveDirectoryPreservesChangesMadeAfterOpening(t *testing.T) {
 	}
 }
 
+func TestProjectDirectorySavePreservesChangesDuringReplacement(t *testing.T) {
+	directory := filepath.Join(t.TempDir(), "Project")
+	raw := projectBundleFixture(t)
+	if err := writeProjectDirectory(directory, raw); err != nil {
+		t.Fatal(err)
+	}
+	originalFiles, err := readProjectDirectoryFiles(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := projectDirectoryFingerprint(originalFiles)
+	const externalContents = "written while save was staging"
+	err = writeProjectDirectoryWithSnapshotAfterBackupRename(directory, raw, snapshot, func(backup string) error {
+		return os.WriteFile(filepath.Join(backup, "notes.txt"), []byte(externalContents), 0o600)
+	})
+	if err == nil || !strings.Contains(err.Error(), "열 때와 달라") || !strings.Contains(err.Error(), "복구했습니다") {
+		t.Fatalf("save did not reject and restore a folder changed during replacement: %v", err)
+	}
+	if contents, err := os.ReadFile(filepath.Join(directory, "notes.txt")); err != nil || string(contents) != externalContents {
+		t.Fatalf("external file was lost or changed after rejected save: %q %v", contents, err)
+	}
+	for name, expected := range originalFiles {
+		contents, err := os.ReadFile(filepath.Join(directory, filepath.FromSlash(name)))
+		if err != nil || !bytes.Equal(contents, expected) {
+			t.Fatalf("original project file %q was not restored: %v", name, err)
+		}
+	}
+}
+
 func TestProjectAssetRepairReportsUnrecoverablePaths(t *testing.T) {
 	files := projectBundleFileMap(t, projectBundleFixture(t))
 	delete(files, "assets/asset-mesh.json")

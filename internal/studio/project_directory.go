@@ -138,6 +138,10 @@ func writeProjectDirectory(directory string, raw []byte) error {
 }
 
 func writeProjectDirectoryWithSnapshot(directory string, raw []byte, expectedSnapshot [32]byte) error {
+	return writeProjectDirectoryWithSnapshotAfterBackupRename(directory, raw, expectedSnapshot, nil)
+}
+
+func writeProjectDirectoryWithSnapshotAfterBackupRename(directory string, raw []byte, expectedSnapshot [32]byte, afterBackupRename func(string) error) error {
 	files, err := encodeProjectBundleFiles(raw)
 	if err != nil {
 		return err
@@ -158,6 +162,8 @@ func writeProjectDirectoryWithSnapshot(directory string, raw []byte, expectedSna
 	}
 
 	var replaceExisting bool
+	var replacementSnapshot [32]byte
+	var hasReplacementSnapshot bool
 	if existing, err := os.Lstat(absolute); err == nil {
 		if existing.Mode()&os.ModeSymlink != 0 || !existing.IsDir() {
 			return errors.New("저장 위치가 프로젝트 폴더가 아닙니다.")
@@ -166,16 +172,24 @@ func writeProjectDirectoryWithSnapshot(directory string, raw []byte, expectedSna
 		if readErr != nil {
 			return readErr
 		}
-		if len(entries) != 0 {
+		existingFiles, snapshotErr := readProjectDirectoryFiles(absolute)
+		if snapshotErr != nil {
 			if expectedSnapshot != [32]byte{} {
-				existingFiles, snapshotErr := readProjectDirectoryFiles(absolute)
-				if snapshotErr != nil || projectDirectoryFingerprint(existingFiles) != expectedSnapshot {
-					return errors.New("기존 프로젝트 폴더가 열 때와 달라 덮어쓰지 않았습니다. 다시 열어 최신 파일을 확인하세요.")
-				}
-			} else if _, readErr := decodeProjectDirectory(absolute); readErr != nil {
+				return errors.New("기존 프로젝트 폴더가 열 때와 달라 덮어쓰지 않았습니다. 다시 열어 최신 파일을 확인하세요.")
+			}
+			return errors.New("기존 폴더가 비어 있거나 유효한 Vibereal 프로젝트인지 확인하세요. 다른 파일은 덮어쓰지 않았습니다.")
+		}
+		if expectedSnapshot != [32]byte{} {
+			if projectDirectoryFingerprint(existingFiles) != expectedSnapshot {
+				return errors.New("기존 프로젝트 폴더가 열 때와 달라 덮어쓰지 않았습니다. 다시 열어 최신 파일을 확인하세요.")
+			}
+		} else if len(entries) != 0 {
+			if _, readErr := decodeProjectBundleFiles(existingFiles); readErr != nil {
 				return errors.New("기존 폴더가 비어 있거나 유효한 Vibereal 프로젝트인지 확인하세요. 다른 파일은 덮어쓰지 않았습니다.")
 			}
 		}
+		replacementSnapshot = projectDirectoryFingerprint(existingFiles)
+		hasReplacementSnapshot = true
 		replaceExisting = true
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
@@ -225,6 +239,18 @@ func writeProjectDirectoryWithSnapshot(directory string, raw []byte, expectedSna
 		if err = os.Rename(absolute, backup); err != nil {
 			return err
 		}
+		if afterBackupRename != nil {
+			if hookErr := afterBackupRename(backup); hookErr != nil {
+				return restoreProjectDirectoryAfterAbort(backup, absolute, hookErr)
+			}
+		}
+		if hasReplacementSnapshot {
+			backupFiles, snapshotErr := readProjectDirectoryFiles(backup)
+			if snapshotErr != nil || projectDirectoryFingerprint(backupFiles) != replacementSnapshot {
+				cause := errors.New("기존 프로젝트 폴더가 열 때와 달라 덮어쓰지 않았습니다. 다시 열어 최신 파일을 확인하세요.")
+				return restoreProjectDirectoryAfterAbort(backup, absolute, cause)
+			}
+		}
 	}
 	if err = os.Rename(stage, absolute); err != nil {
 		if backup != "" {
@@ -241,4 +267,15 @@ func writeProjectDirectoryWithSnapshot(directory string, raw []byte, expectedSna
 		}
 	}
 	return nil
+}
+
+func restoreProjectDirectoryAfterAbort(backup, absolute string, cause error) error {
+	if _, err := os.Lstat(absolute); errors.Is(err, os.ErrNotExist) {
+		if restoreErr := os.Rename(backup, absolute); restoreErr == nil {
+			return fmt.Errorf("%w 기존 폴더를 원래 위치에 복구했습니다.", cause)
+		} else {
+			return fmt.Errorf("%w 기존 폴더는 %s에 보존했지만 원래 위치로 복구하지 못했습니다: %v", cause, backup, restoreErr)
+		}
+	}
+	return fmt.Errorf("%w 기존 폴더는 %s에 보존했습니다. 원래 위치가 다시 만들어져 자동 복구하지 못했습니다.", cause, backup)
 }
