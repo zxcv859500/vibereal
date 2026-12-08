@@ -18,7 +18,8 @@
         "run_number": 96,
         "head_sha": "ee61e7dfa107c829e3a01798e63528f6983d7b91",
         "event": "pull_request",
-        "status": "automatically triggered by PR creation; cancellation requested while in progress to conserve quota"
+        "status": "automatically triggered by PR creation and cancelled to conserve quota",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/48107510597"
       }
     ]
   },
