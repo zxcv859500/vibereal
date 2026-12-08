@@ -8,7 +8,8 @@
   "previousMilestoneCloseout": {
     "milestone": "AI-01 current-main source closeout record",
     "pullRequest": 128,
-    "mergeCommit": "2f508d1aa96621862388accffe470ab529208d8b"
+    "mergeCommit": "2f508d1aa96621862388accffe470ab529208d8b",
+    "mergedAt": "2026-12-08T04:36:23Z"
   },
   "productSourceIdentity": {
     "fullRunManifestFiles": 797,
