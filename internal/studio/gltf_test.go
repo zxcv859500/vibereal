@@ -148,6 +148,23 @@ func TestGLTFAndGLBImportPreservesMetersAxesUVAndNormals(t *testing.T) {
 	}
 }
 
+func TestGLTFRejectsAxisExtentOverEightMeters(t *testing.T) {
+	path := writeGLTFFixture(t, ".gltf", "external", 4)
+	bufferPath := filepath.Join(filepath.Dir(path), "mesh.bin")
+	data, err := os.ReadFile(bufferPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	binary.LittleEndian.PutUint32(data[12:16], math.Float32bits(10))
+	binary.LittleEndian.PutUint32(data[28:32], math.Float32bits(10))
+	if err := os.WriteFile(bufferPath, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := importGLTFAsset(context.Background(), path, "large.gltf"); err == nil || !strings.Contains(err.Error(), "8 m") {
+		t.Fatalf("oversized meter-scale glTF should state its per-axis 8 m limit: %v", err)
+	}
+}
+
 func TestGLTFRejectsEscapingBuffersUnsupportedFeaturesAndBadRanges(t *testing.T) {
 	path := writeGLTFFixture(t, ".gltf", "external", 4)
 	raw, err := os.ReadFile(path)

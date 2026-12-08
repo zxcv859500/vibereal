@@ -180,6 +180,9 @@ func importGLTFAsset(ctx context.Context, sourcePath, name string) (Mesh, error)
 		}
 	}
 	for axis := range 3 {
+		if maximum[axis]-minimum[axis] > 8 {
+			return Mesh{}, errors.New("glTF 모델은 중심 기준 각 축의 크기가 8 m 이하여야 합니다.")
+		}
 		origin := (minimum[axis] + maximum[axis]) / 2
 		for i := axis; i < len(loader.vertices); i += 3 {
 			loader.vertices[i] -= origin
