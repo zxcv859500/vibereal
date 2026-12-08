@@ -4,6 +4,8 @@
   "branch": "feat/asset01-gltf-glb-import-20261208",
   "base_commit": "046fe1221de28123b0d432f04ce518ca31ffb943",
   "feature_commit": "c25a1d582de7c04b6e95e53f2ec5345a05e43132",
+  "verification_followup_commit": "1775eeeb387b2c32a4bc50b796025ed9e7a66b4f",
+  "verification_followup": "An additional parser validation fix rejects explicit null for optional mesh attribute arrays; normal/race tests and go vet passed on the PR follow-up commit.",
   "state": "Linux implementation and scoped verification complete; macOS/Windows acceptance remains external",
   "scope": [
     "Import OBJ, glTF 2.0 and GLB 2.0 static meshes from the native project asset drawer, preserving shared asset IDs and replacing all existing uses on reimport.",
@@ -36,6 +38,14 @@
     {
       "command": "go vet ./internal/studio ./internal/enginechild",
       "result": "PASS"
+    },
+    {
+      "command": "go test ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectAssetOBJSource|ProjectMeshAttributes|MeshRejectsNull)' -count=1",
+      "result": "PASS; 0.398s"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectAssetOBJSource|ProjectMeshAttributes|MeshRejectsNull)' -count=1",
+      "result": "PASS; 4.007s"
     },
     {
       "command": "python3 tests/native_mesh_import_wiring.py",
