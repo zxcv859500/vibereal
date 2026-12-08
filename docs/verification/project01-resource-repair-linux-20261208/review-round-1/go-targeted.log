@@ -1,0 +1,40 @@
+=== RUN   TestProjectBundleSeparatesAndRestoresPortableProjectData
+--- PASS: TestProjectBundleSeparatesAndRestoresPortableProjectData (0.00s)
+=== RUN   TestProjectBundleOpensWithoutOriginalSourceRecords
+--- PASS: TestProjectBundleOpensWithoutOriginalSourceRecords (0.00s)
+=== RUN   TestProjectBundleKeepsLegacyJSONReadable
+--- PASS: TestProjectBundleKeepsLegacyJSONReadable (0.00s)
+=== RUN   TestProjectBundleKeepsLegacyJSONSizeLimit
+--- PASS: TestProjectBundleKeepsLegacyJSONSizeLimit (0.00s)
+=== RUN   TestProjectDirectoryRoundTripAndOverwrite
+--- PASS: TestProjectDirectoryRoundTripAndOverwrite (0.00s)
+=== RUN   TestProjectDirectoryDesktopCommands
+--- PASS: TestProjectDirectoryDesktopCommands (0.00s)
+=== RUN   TestProjectDirectoryRejectsUnexpectedOrCorruptFilesWithoutOverwriting
+--- PASS: TestProjectDirectoryRejectsUnexpectedOrCorruptFilesWithoutOverwriting (0.00s)
+=== RUN   TestProjectDirectoryRejectsSymbolicLinks
+--- PASS: TestProjectDirectoryRejectsSymbolicLinks (0.00s)
+=== RUN   TestProjectBundleRejectsCorruptAndUnlistedFiles
+--- PASS: TestProjectBundleRejectsCorruptAndUnlistedFiles (0.00s)
+=== RUN   TestProjectBundleRepairsMissingOrCorruptImportedAssets
+=== RUN   TestProjectBundleRepairsMissingOrCorruptImportedAssets/missing_asset_file
+=== RUN   TestProjectBundleRepairsMissingOrCorruptImportedAssets/hash_mismatch
+--- PASS: TestProjectBundleRepairsMissingOrCorruptImportedAssets (0.00s)
+    --- PASS: TestProjectBundleRepairsMissingOrCorruptImportedAssets/missing_asset_file (0.00s)
+    --- PASS: TestProjectBundleRepairsMissingOrCorruptImportedAssets/hash_mismatch (0.00s)
+=== RUN   TestProjectBundleAssetRepairWorksForArchiveAndDirectoryInputs
+--- PASS: TestProjectBundleAssetRepairWorksForArchiveAndDirectoryInputs (0.00s)
+=== RUN   TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker
+--- PASS: TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker (0.20s)
+=== RUN   TestDesktopOpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRepaired
+--- PASS: TestDesktopOpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRepaired (0.00s)
+=== RUN   TestDesktopSaveDirectoryPreservesChangesMadeAfterOpening
+--- PASS: TestDesktopSaveDirectoryPreservesChangesMadeAfterOpening (0.01s)
+=== RUN   TestProjectDirectorySavePreservesChangesDuringReplacement
+--- PASS: TestProjectDirectorySavePreservesChangesDuringReplacement (0.00s)
+=== RUN   TestProjectAssetRepairReportsUnrecoverablePaths
+--- PASS: TestProjectAssetRepairReportsUnrecoverablePaths (0.00s)
+=== RUN   TestProjectBundleRepairUsesLegacyNameFallback
+--- PASS: TestProjectBundleRepairUsesLegacyNameFallback (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.254s

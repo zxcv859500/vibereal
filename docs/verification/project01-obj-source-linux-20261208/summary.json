@@ -4,7 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "feat/project01-obj-source-preservation-20261208",
   "base_commit": "4f5e1241659ce99d37adb848574f23d3bbdcf7f9",
-  "status": "implementation_and_targeted_linux_verification_complete",
+  "status": "merged_after_independent_review",
   "scope": {
     "project_format": "Format 18 stores optional UTF-8 OBJ source text keyed by shared asset ID; format 17 custom component projects remain supported. Source is limited to 2 MiB per asset and 32 MiB total.",
     "desktop_edits": "Shared asset import and reimport commit mesh and original source together. Rename retains source; delete prunes it; undo/redo restores both. Direct per-object OBJ replacement remains outside the shared asset source library.",
@@ -123,12 +123,32 @@
     "comment": "https://github.com/zxcv859500/vibereal/pull/145#issuecomment-7511129558",
     "finding": "The browser single-scene import converted source-bearing projects to Scene and discarded AssetSources, so a later save could silently omit the OBJ originals.",
     "severity": "P1",
-    "resolution": "The browser /api/project/unbundle endpoint now rejects any bundle containing OBJ sources with an explicit direction to open it in the desktop app. A regression test covers a single-scene source-bearing bundle."
+    "resolution": "The browser /api/project/unbundle endpoint now rejects any bundle containing OBJ sources with an explicit direction to open it in the desktop app. A regression test covers a single-scene source-bearing bundle.",
+    "re_reviewed_head": "0583e8ddc3682893bfbfc9636cd908f0c27398b7",
+    "re_review_comment": "https://github.com/zxcv859500/vibereal/pull/145#issuecomment-7511214396",
+    "re_review_result": "The prior P1 was verified fixed; no additional actionable findings remained."
   },
   "github_actions_observation": {
     "workflow_run_id": 48019631306,
     "trigger": "Automatically started when PR #145 was created.",
     "outcome": "Cancelled while package build was running to avoid Actions quota use; its result is not counted as verification.",
     "preflight": "The native QA input-change preflight completed successfully; native package, Linux dependent regression, and Windows jobs were cancelled."
-  }
+  },
+  "merge": {
+    "pull_request": 145,
+    "url": "https://github.com/zxcv859500/vibereal/pull/145",
+    "reviewed_head_sha": "0583e8ddc3682893bfbfc9636cd908f0c27398b7",
+    "merge_commit": "a7f15d2b5660bb7cf323b8fcc0496a6ebcbb4225",
+    "merged_at_utc": "2026-12-08T08:41:16Z",
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/145#issuecomment-7511129558",
+      "https://github.com/zxcv859500/vibereal/pull/145#issuecomment-7511214396"
+    ]
+  },
+  "remaining_project01_scope": [
+    "Directory-backed editable project storage.",
+    "Separate source assets, imported resources, regenerable caches, and release outputs.",
+    "Diagnose missing resources and support repair.",
+    "Extend browser editing beyond a single scene."
+  ]
 }

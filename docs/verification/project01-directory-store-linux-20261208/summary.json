@@ -5,7 +5,13 @@
     "os": "Linux",
     "branch": "feat/project01-directory-store-20261208",
     "base": "a7f15d2b5660bb7cf323b8fcc0496a6ebcbb4225",
-    "github_actions_used": false
+    "github_actions_for_verification": false,
+    "automatic_pull_request_workflow": {
+      "run_id": 48028013109,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "reason": "cancelled after PR creation to preserve Actions quota; local Linux evidence is recorded separately"
+    }
   },
   "implemented": [
     "Read and write a project folder using the existing portable manifest, levels/<id>.json, assets/<id>.json, and sources/<asset-id>.obj layout.",
@@ -49,5 +55,15 @@
     "Linux verification does not substitute for macOS or Windows native acceptance.",
     "A process or system interruption during directory replacement can leave a hidden staging or backup folder; the old project is retained in the backup path if the replacement rename fails.",
     "No GitHub status check was posted."
-  ]
+  ],
+  "merge": {
+    "pull_request": 146,
+    "url": "https://github.com/zxcv859500/vibereal/pull/146",
+    "head_sha": "1dbf55f4a9340e1c55cf7aa127d6a70fe710a605",
+    "review_comment": "https://github.com/zxcv859500/vibereal/pull/146#issuecomment-7512192170",
+    "review_result": "independent review found no actionable findings",
+    "merged_at": "2026-12-08T09:20:36Z",
+    "merge_method": "squash",
+    "merge_commit": "65607fd234fbbc9e6b83ba6a6c53ec7b1ffa36d9"
+  }
 }

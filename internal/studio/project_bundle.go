@@ -26,10 +26,12 @@ const (
 )
 
 type projectBundleEntry struct {
-	ID     string `json:"id"`
-	Path   string `json:"path"`
-	Bytes  int64  `json:"bytes"`
-	SHA256 string `json:"sha256"`
+	ID         string `json:"id"`
+	Path       string `json:"path"`
+	Bytes      int64  `json:"bytes"`
+	SHA256     string `json:"sha256"`
+	Name       string `json:"name,omitempty"`
+	SourceName string `json:"sourceName,omitempty"`
 }
 
 type projectBundleManifest struct {
@@ -131,7 +133,10 @@ func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) 
 			return nil, err
 		}
 		name := "assets/" + asset.ID + ".json"
-		manifest.Assets = append(manifest.Assets, projectBundleRecord(asset.ID, name, data))
+		record := projectBundleRecord(asset.ID, name, data)
+		record.Name = asset.Name
+		record.SourceName = asset.Model.Name
+		manifest.Assets = append(manifest.Assets, record)
 		files = append(files, projectBundleFile{name: name, data: data})
 	}
 	sourceIDs := make([]string, 0, len(project.AssetSources))
@@ -178,6 +183,14 @@ func decodeProjectBundle(data []byte) (json.RawMessage, error) {
 		}
 		return json.RawMessage(bytes.Clone(data)), nil
 	}
+	files, err := readProjectBundleArchive(data)
+	if err != nil {
+		return nil, err
+	}
+	return decodeProjectBundleFiles(files)
+}
+
+func readProjectBundleArchive(data []byte) (map[string][]byte, error) {
 	if len(data) > projectBundleMaxBytes {
 		return nil, fmt.Errorf("휴대용 프로젝트는 %d MiB까지 지원합니다.", projectBundleMaxBytes>>20)
 	}
@@ -209,11 +222,11 @@ func decodeProjectBundle(data []byte) (json.RawMessage, error) {
 		content, readErr := io.ReadAll(io.LimitReader(opened, int64(maxGameFileBytes)+1))
 		closeErr := opened.Close()
 		if readErr != nil || closeErr != nil || len(content) > maxGameFileBytes || uint64(len(content)) != file.UncompressedSize64 {
-			return nil, errors.New("휴대용 프로젝트 파일이 손상되었거나 크기가 너무 큽니다.")
+			return nil, fmt.Errorf("휴대용 프로젝트의 %s 파일이 손상되었거나 크기가 너무 큽니다.", name)
 		}
 		files[name] = content
 	}
-	return decodeProjectBundleFiles(files)
+	return files, nil
 }
 
 func decodeProjectBundleFiles(files map[string][]byte) (json.RawMessage, error) {
@@ -336,68 +349,99 @@ func parseProjectBundleManifest(data []byte) (projectBundleManifest, error) {
 }
 
 func readProjectBundleEntries(files map[string][]byte, entries []projectBundleEntry, folder string) ([]json.RawMessage, error) {
+	if err := validateProjectBundleEntries(entries, folder); err != nil {
+		return nil, err
+	}
 	result := make([]json.RawMessage, 0, len(entries))
-	ids := make(map[string]bool, len(entries))
-	paths := make(map[string]bool, len(entries))
 	for _, entry := range entries {
-		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || entry.Path != folder+"/"+entry.ID+".json" || entry.Bytes < 1 || len(entry.SHA256) != sha256.Size*2 {
-			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 인덱스를 확인하세요.")
-		}
-		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
-			return nil, errors.New("휴대용 프로젝트의 파일 해시를 확인하세요.")
-		}
-		ids[entry.ID], paths[entry.Path] = true, true
 		content, ok := files[entry.Path]
 		if !ok {
-			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 파일이 없습니다.")
+			return nil, fmt.Errorf("휴대용 프로젝트의 %s 파일이 없습니다.", entry.Path)
 		}
 		if int64(len(content)) != entry.Bytes {
-			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 파일 크기가 달라 손상되었습니다.")
+			return nil, fmt.Errorf("휴대용 프로젝트의 %s 파일 크기가 달라 손상되었습니다.", entry.Path)
 		}
 		digest := sha256.Sum256(content)
 		if hex.EncodeToString(digest[:]) != entry.SHA256 {
-			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 파일이 손상되었습니다.")
+			return nil, fmt.Errorf("휴대용 프로젝트의 %s 파일이 손상되었습니다.", entry.Path)
 		}
 		var value any
 		if err := json.Unmarshal(content, &value); err != nil {
-			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 JSON을 읽지 못했습니다.")
+			return nil, fmt.Errorf("휴대용 프로젝트의 %s JSON을 읽지 못했습니다.", entry.Path)
 		}
 		result = append(result, json.RawMessage(bytes.Clone(content)))
 	}
 	return result, nil
 }
 
-func readProjectBundleSources(files map[string][]byte, entries []projectBundleEntry) (map[string]string, error) {
-	result := make(map[string]string, len(entries))
+func validateProjectBundleEntries(entries []projectBundleEntry, folder string) error {
+	ids := make(map[string]bool, len(entries))
 	paths := make(map[string]bool, len(entries))
-	var total int
 	for _, entry := range entries {
-		if !idPattern.MatchString(entry.ID) || paths[entry.Path] || entry.Path != "sources/"+entry.ID+".obj" || entry.Bytes < 1 || entry.Bytes > maxProjectFileBytes || len(entry.SHA256) != sha256.Size*2 {
-			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 인덱스를 확인하세요.")
+		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || entry.Path != folder+"/"+entry.ID+".json" || entry.Bytes < 1 || len(entry.SHA256) != sha256.Size*2 || (entry.Name != "" && !validName(entry.Name)) || (entry.SourceName != "" && !validName(entry.SourceName)) {
+			return errors.New("휴대용 프로젝트의 레벨·에셋 인덱스를 확인하세요.")
 		}
 		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
-			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 해시를 확인하세요.")
+			return errors.New("휴대용 프로젝트의 파일 해시를 확인하세요.")
 		}
-		paths[entry.Path] = true
+		ids[entry.ID], paths[entry.Path] = true, true
+	}
+	return nil
+}
+
+func readProjectBundleSources(files map[string][]byte, entries []projectBundleEntry) (map[string]string, error) {
+	result, issues := readProjectBundleSourcesDetailed(files, entries)
+	if len(issues) != 0 {
+		return nil, errors.New(issues[0].message)
+	}
+	return result, nil
+}
+
+type projectBundleSourceIssue struct {
+	id      string
+	message string
+}
+
+func readProjectBundleSourcesDetailed(files map[string][]byte, entries []projectBundleEntry) (map[string]string, []projectBundleSourceIssue) {
+	result := make(map[string]string, len(entries))
+	issues := make([]projectBundleSourceIssue, 0)
+	paths := make(map[string]bool, len(entries))
+	ids := make(map[string]bool, len(entries))
+	var total int
+	for _, entry := range entries {
+		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || entry.Path != "sources/"+entry.ID+".obj" || entry.Bytes < 1 || entry.Bytes > maxProjectFileBytes || len(entry.SHA256) != sha256.Size*2 {
+			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본 인덱스를 확인하세요.", entry.Path)})
+			continue
+		}
+		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
+			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본 해시를 확인하세요.", entry.Path)})
+			continue
+		}
+		ids[entry.ID], paths[entry.Path] = true, true
 		content, ok := files[entry.Path]
 		if !ok {
-			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 파일이 없습니다.")
+			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본 파일이 없습니다.", entry.Path)})
+			continue
 		}
 		if int64(len(content)) != entry.Bytes {
-			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 크기가 달라 손상되었습니다.")
+			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본 크기가 달라 손상되었습니다.", entry.Path)})
+			continue
 		}
 		digest := sha256.Sum256(content)
 		if hex.EncodeToString(digest[:]) != entry.SHA256 {
-			return nil, errors.New("휴대용 프로젝트의 OBJ 원본이 손상되었습니다.")
+			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본이 손상되었습니다.", entry.Path)})
+			continue
 		}
 		if !utf8.Valid(content) || bytes.ContainsRune(content, '\x00') {
-			return nil, errors.New("휴대용 프로젝트의 OBJ 원본이 UTF-8 텍스트가 아닙니다.")
+			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본이 UTF-8 텍스트가 아닙니다.", entry.Path)})
+			continue
 		}
 		total += len(content)
 		if total > maxGameFileBytes {
-			return nil, errors.New("휴대용 프로젝트의 OBJ 원본은 총 32 MiB까지 저장할 수 있습니다.")
+			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본으로 인해 전체 32 MiB 제한을 넘습니다.", entry.Path)})
+			continue
 		}
 		result[entry.ID] = string(content)
 	}
-	return result, nil
+	return result, issues
 }
