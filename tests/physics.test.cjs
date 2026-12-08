@@ -142,7 +142,7 @@ test('impulse budget is rechecked after later same-tick velocity, spin, and forc
     hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
   });
   const substeps=Math.round(fixedStep/world.raw.dt);
-  assert.ok(substeps>1&&substeps<=128,'the final pre-solver state is brought inside the collision budget: '+substeps);
+  assert.equal(substeps,127,'the final pre-solver state uses the reserved one-step margin: '+substeps);
   assert.ok(hit,'the thin-wall contact survives the ordered update actions');
   assert.ok(ball.position.x<wall.position.x+.035,'later same-tick actions do not make the sphere tunnel: x='+ball.position.x);
   world.dispose();
@@ -201,7 +201,8 @@ test('checkpoint preserves an impulse budget queued by post-physics actions',()=
   const originalResult=step(world,wall,ball),restoredResult=step(restored.world,restoredWall,restoredBall),legacyResult=step(legacyRestored.world,legacyWall,legacyBall);
   assert.equal(originalResult.substeps,restoredResult.substeps,'restoration keeps the queued final pre-solver limiter');
   assert.equal(originalResult.substeps,legacyResult.substeps,'legacy checkpoints receive a safe first restored solver step');
-  assert.ok(originalResult.substeps<=128&&restoredResult.substeps<=128&&legacyResult.substeps<=128);
+  assert.equal(originalResult.substeps,127,'the solver hard cap is not hiding an unapplied impulse limiter');
+  assert.ok(originalResult.substeps<128&&restoredResult.substeps<128&&legacyResult.substeps<128);
   assert.equal(originalResult.hit,true,'the original thin-wall contact survives');
   assert.equal(restoredResult.hit,true,'the restored thin-wall contact survives');
   assert.equal(legacyResult.hit,true,'the legacy-restored thin-wall contact survives');

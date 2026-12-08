@@ -43,8 +43,9 @@
     "ordered_case_result": "after final pre-solver re-evaluation, the substep count stayed within 128, wall contact was retained, and the sphere did not tunnel",
     "checkpoint_round_trip": {
       "capture_point": "after post-physics impulse, linear/angular velocity, and force actions, between rendered frames",
-      "result": "current ABI 2 and converted legacy ABI 1 restores retained the same solver substep count, thin-wall contact, and no-tunneling result"
-    }
+      "result": "current ABI 2, and legacy ABI 1 after compatibility migration, restore at 127 substeps with thin-wall contact and no tunneling"
+    },
+    "ordered_case_actual_substeps": 127
   },
   "checks": [
     {
@@ -61,7 +62,7 @@
     },
     {
       "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
-      "result": "60 passed, 0 failed, 0 skipped; Node duration 903.64ms"
+      "result": "60 passed, 0 failed, 0 skipped; Node duration 846.91ms"
     },
     {
       "command": "git diff --check",
@@ -78,11 +79,11 @@
   "sha256": {
     "web/physics.js": "0421c944fb21806d7e2b3792aecf64fe46cf7009079c488a480f53ee35a4f7ef",
     "web/runtime/checkpoint_bundle.js": "ef43f71394f3ee2b218965b771f9475c8fd8094a3277d9a66468e45c308eddd2",
-    "tests/physics.test.cjs": "a7b05da9a5a2fd7f94d74f2c07cb403a08f5652c6546b91568134d6f97e7a897",
+    "tests/physics.test.cjs": "7c9e80f08716ffd002a8a65cab2f628c3ec1b6e6c9c8e3168105435d1ceca1d7",
     "docs/REMAINING-WORK.ko.md": "103e6d6629534ce02458af5ffdeece012ec8c7756953b898d1160de55ccd920c",
     "docs/ROADMAP.ko.md": "97f9bbefe9af6ab175bc237b8e6dea042e35b9fb814ca1ba66bec117f1fd84e5",
     "web/manual.html": "88c6f2d82dc809bff7f79d18488419ee07c42aae696f31838e1f649d06a1cb74",
-    "docs/verification/phys03-extreme-impulse-linux-20261207/run.log": "7b84cdd8b328723a250769de8543dc37cd03e6fc7d7d119eebd774ef44c2ae50"
+    "docs/verification/phys03-extreme-impulse-linux-20261207/run.log": "2e475d9b5a79ada203a3a78710255d16f14dc161996d80dbc24e3d37eaed4c0d"
   },
   "checkpoint": {
     "current_physics_abi": 2,
