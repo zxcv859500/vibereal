@@ -118,6 +118,24 @@ h2 i { color: #515c47; }
 .stage-frame { flex: 1; position: relative; min-height: 0; overflow: hidden; background: #d6decd; }
 #stage { position: absolute; inset: 0; outline: none; }
 #stage canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.transform-tools { position: absolute; z-index: 3; top: 10px; left: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: calc(100% - 20px); padding: 5px; border: 1px solid #d5dccb; border-radius: 8px; background: #fbfcf7ee; box-shadow: 0 2px 8px #24322222; color: #394638; font-size: 11px; user-select: none; }
+.transform-tools[hidden] { display: none; }
+.transform-tools button { height: 28px; min-width: 42px; padding: 0 8px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.transform-tools button[aria-pressed="true"] { border-color: #829d69; background: #e7efdc; color: #294024; font-weight: 700; }
+.transform-tools button:disabled, .transform-tools select:disabled, .transform-tools input:disabled { opacity: .55; cursor: default; }
+.transform-divider { width: 1px; height: 20px; margin: 0 2px; background: #d9dfd0; }
+.transform-space, .transform-snap { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; white-space: nowrap; }
+.transform-space select { height: 27px; padding: 0 4px; border: 1px solid #d9dfd0; border-radius: 4px; background: #fbfcf7; color: inherit; font: inherit; }
+.transform-snap input { margin: 0; accent-color: #66834e; }
+.transform-overlay { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.transform-overlay [data-transform-axis] { pointer-events: all; cursor: grab; touch-action: none; }
+.transform-overlay [data-transform-axis]:active { cursor: grabbing; }
+.transform-overlay .transform-axis-line { stroke-width: 3; stroke-linecap: round; opacity: .92; }
+.transform-overlay .transform-axis-hit { fill: transparent; stroke: transparent; stroke-width: 17; }
+.transform-overlay .transform-axis-knob { stroke: #fff; stroke-width: 2; }
+.transform-overlay .transform-ring { fill: none; stroke-width: 3; opacity: .84; }
+.transform-overlay .transform-ring-hit { fill: none; stroke: transparent; stroke-width: 16; }
+@media (max-width: 650px) { .transform-tools { gap: 2px; padding: 3px; } .transform-tools button { min-width: 37px; padding: 0 5px; } .transform-space, .transform-snap { padding: 0 2px; } }
 #game-hud { position: absolute; pointer-events: none; top: 14px; left: 14px; right: 14px; width: fit-content; display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 7px; background: #222c24ed; color: white; font-size: 12px; }
 #game-hud i { color: #d9f6a0; }
 #game-count { font-weight: 700; white-space: nowrap; }

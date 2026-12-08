@@ -32,7 +32,10 @@ function mount(data,{loadDelay=0}={}) {
     setPixelRatio(){}setSize(){}setClearColor(){}dispose(){}render(){}
   };
   Object.assign(window,events);
-  global.document={...events,createElement:()=>({...canvas,style:{},getContext:()=>null})};
+  global.document={...events,
+    createElement:()=>({...canvas,style:{},getContext:()=>null}),
+    createElementNS:()=>({...events,style:{},classList:{add(){}},setAttribute(){},replaceChildren(){},append(){},setPointerCapture(){},remove(){}})
+  };
   global.Element=class {};
   global.ResizeObserver=class {observe(){}disconnect(){}};
   global.requestAnimationFrame=()=>1;
