@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -145,5 +147,67 @@ func TestProjectPNGAssetRejectsInvalidContracts(t *testing.T) {
 	}
 	if _, err := parseProject(underVersionedRaw); err == nil {
 		t.Fatal("format 19 JSON with a typed image asset was accepted")
+	}
+}
+
+func TestProjectPNGAssetAggregateBudgets(t *testing.T) {
+	pixel := gameUITestPNG(t, 1, 1)
+	tooMany := make([]Asset, 0, maxProjectAssetImageCount+1)
+	for i := range maxProjectAssetImageCount + 1 {
+		tooMany = append(tooMany, imageAssetFixture(t, "pixel", fmt.Sprintf("image_pixel_%d", i), pixel))
+	}
+	if _, err := indexAssets(tooMany); err == nil {
+		t.Fatal("too many image assets were accepted")
+	}
+
+	large := gameUITestPNG(t, 2048, 2048)
+	largeAssets := make([]Asset, 0, 3)
+	var encodedBytes int
+	for i := range 3 {
+		asset := imageAssetFixture(t, "large", fmt.Sprintf("image_large_%d", i), large)
+		encodedBytes += len(asset.PNG)
+		largeAssets = append(largeAssets, asset)
+	}
+	if encodedBytes >= maxProjectAssetPNGBytes {
+		t.Fatalf("fixture should remain below encoded-byte cap: %d", encodedBytes)
+	}
+	if _, err := indexAssets(largeAssets); err == nil || !strings.Contains(err.Error(), "디코딩된 픽셀 합계") {
+		t.Fatal("aggregate decoded PNG pixel budget was not enforced:", err)
+	}
+}
+
+func TestProjectPNGAssetAggregateBudgetOnBundleOpen(t *testing.T) {
+	project := singleLevel(sample())
+	project.Version = gameProjectTypedAssetsVersion
+	project.promoteVersion()
+	raw, err := project.marshalProjectCore()
+	if err != nil {
+		t.Fatal("marshal bundle fixture:", err)
+	}
+	files := projectBundleFileMap(t, raw)
+	var manifest projectBundleManifest
+	if err := json.Unmarshal(files["manifest.json"], &manifest); err != nil {
+		t.Fatal("decode bundle manifest fixture:", err)
+	}
+
+	large := gameUITestPNG(t, 2048, 2048)
+	for i := range 3 {
+		asset := imageAssetFixture(t, "large", fmt.Sprintf("image_large_%d", i), large)
+		data, err := json.Marshal(asset)
+		if err != nil {
+			t.Fatal("marshal bundle image fixture:", err)
+		}
+		record := projectBundleRecord(asset.ID, "assets/"+asset.ID+".json", data)
+		record.Name = asset.Name
+		manifest.Assets = append(manifest.Assets, record)
+		files[record.Path] = data
+	}
+	files["manifest.json"], err = json.Marshal(manifest)
+	if err != nil {
+		t.Fatal("marshal bundle manifest fixture:", err)
+	}
+
+	if _, _, err := decodeProjectBundleFilesWithRepair(files, nil); err == nil || !strings.Contains(err.Error(), "디코딩된 픽셀 합계") {
+		t.Fatal("portable bundle bypassed aggregate decoded PNG pixel budget:", err)
 	}
 }

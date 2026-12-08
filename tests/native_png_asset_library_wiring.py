@@ -1,4 +1,5 @@
 """Keep the portable PNG project asset feature wired across both native hosts."""
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +21,13 @@ windows_build = read("tools/build_windows_desktop.py")
 
 assert 'case ".png":' in studio and 'case "assetReimport":' in studio
 assert 'replacing.PNG = imagePNG' in studio and 'scene.assetPosition(op.AssetID)' in studio
-assert 'maxProjectAssetPNGBytes = 16 << 20' in studio
+for limit in (
+    r'maxProjectAssetPNGBytes\s*=\s*16\s*<<\s*20',
+    r'maxProjectAssetImageCount\s*=\s*64',
+    r'maxProjectAssetImageRGBABytes\s*=\s*32\s*<<\s*20',
+):
+    assert re.search(limit, studio), f"missing PNG project budget: {limit}"
+assert 'validateStructure()' in read("internal/studio/project_repair.go")
 assert 'gameProjectTypedAssetsVersion    = 20' in read("internal/studio/game_ui.go")
 assert '에셋 종류와 PNG 이미지에는 프로젝트 형식 20이 필요합니다.' in project
 assert 'inspectGameUIPNG(a.PNG)' in studio

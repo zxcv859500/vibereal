@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,7 +25,11 @@ type Asset struct {
 	PNG   string `json:"png,omitempty"`
 }
 
-const maxProjectAssetPNGBytes = 16 << 20
+const (
+	maxProjectAssetPNGBytes       = 16 << 20
+	maxProjectAssetImageCount     = 64
+	maxProjectAssetImageRGBABytes = 32 << 20
+)
 
 func (a Asset) assetKind() string {
 	if a.Kind == "" {
@@ -54,6 +59,14 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 }
 
 func (a Asset) validate() error {
+	_, err := a.validateWithImageInfo()
+	return err
+}
+
+// validateStructure checks the asset record without inflating image pixels.
+// Project validation uses validateWithImageInfo through indexAssets so all
+// images share the same aggregate count, byte and decoded-pixel budgets.
+func (a Asset) validateStructure() error {
 	if !idPattern.MatchString(a.ID) || !validName(a.Name) {
 		return errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
 	}
@@ -64,14 +77,23 @@ func (a Asset) validate() error {
 		}
 		return a.Model.validate()
 	case "image":
-		if a.Kind != "image" || a.PNG == "" || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "image" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
 		}
-		_, err := inspectGameUIPNG(a.PNG)
-		return err
+		return nil
 	default:
 		return errors.New("지원하지 않는 에셋 종류입니다.")
 	}
+}
+
+func (a Asset) validateWithImageInfo() (gameUIImageInfo, error) {
+	if err := a.validateStructure(); err != nil {
+		return gameUIImageInfo{}, err
+	}
+	if a.assetKind() == "image" {
+		return inspectGameUIPNG(a.PNG)
+	}
+	return gameUIImageInfo{}, nil
 }
 
 func meshHasAuthoringAttributes(mesh Mesh) bool {
@@ -355,13 +377,25 @@ type assetCatalog struct {
 
 func indexAssets(library []Asset) (assetCatalog, error) {
 	catalog := assetCatalog{byID: make(map[string]*Asset, len(library))}
-	var imageBytes int
+	var imageBytes, imageRGBABytes int64
+	imageCount := 0
 	for i := range library {
 		a := &library[i]
 		if catalog.byID[a.ID] != nil {
 			return assetCatalog{}, errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
 		}
-		if err := a.validate(); err != nil {
+		if a.assetKind() == "image" {
+			imageCount++
+			imageBytes += int64(len(a.PNG))
+			if imageCount > maxProjectAssetImageCount {
+				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 이미지는 %d개까지 저장할 수 있습니다.", maxProjectAssetImageCount)
+			}
+			if imageBytes > maxProjectAssetPNGBytes {
+				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 에셋은 합계 %d MiB까지 저장할 수 있습니다.", maxProjectAssetPNGBytes>>20)
+			}
+		}
+		imageInfo, err := a.validateWithImageInfo()
+		if err != nil {
 			return assetCatalog{}, fmt.Errorf("에셋 %s: %w", a.Name, err)
 		}
 		if !idPattern.MatchString(a.ID) || !validName(a.Name) {
@@ -372,9 +406,9 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 			catalog.vertices += len(a.Model.Vertices)
 			catalog.indices += len(a.Model.Indices)
 		} else {
-			imageBytes += len(a.PNG)
-			if imageBytes > maxProjectAssetPNGBytes {
-				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 에셋은 합계 %d MiB까지 저장할 수 있습니다.", maxProjectAssetPNGBytes>>20)
+			imageRGBABytes += imageInfo.RGBABytes
+			if imageRGBABytes > maxProjectAssetImageRGBABytes {
+				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 이미지의 디코딩된 픽셀 합계는 %d MiB까지입니다.", maxProjectAssetImageRGBABytes>>20)
 			}
 		}
 	}

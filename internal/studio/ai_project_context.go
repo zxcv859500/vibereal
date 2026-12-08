@@ -27,9 +27,23 @@ type aiProjectAsset struct {
 }
 
 type aiProjectLevel struct {
+	ID    string          `json:"id"`
+	Name  string          `json:"name"`
+	Scene json.RawMessage `json:"scene"`
+}
+
+type aiSceneAsset struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
-	Scene Scene  `json:"scene"`
+	Kind  string `json:"kind,omitempty"`
+	Model *Mesh  `json:"model,omitempty"`
+}
+
+type aiSceneWire Scene
+
+type aiScenePayload struct {
+	aiSceneWire
+	Assets []aiSceneAsset `json:"assets,omitempty"`
 }
 
 type aiProjectPrefabInstance struct {
@@ -61,7 +75,11 @@ func aiProjectContext(project *GameProject) (fields, error) {
 			}
 		}
 		stripAIMeshGeometry(&scene)
-		levels = append(levels, aiProjectLevel{ID: level.ID, Name: scene.Name, Scene: scene})
+		sceneData, err := marshalAIScene(scene)
+		if err != nil {
+			return nil, fmt.Errorf("%s 레벨의 AI 문맥을 직렬화하지 못했습니다: %w", level.ID, err)
+		}
+		levels = append(levels, aiProjectLevel{ID: level.ID, Name: scene.Name, Scene: sceneData})
 	}
 	assets := make([]aiProjectAsset, 0, len(project.Assets))
 	for _, asset := range project.Assets {
@@ -103,6 +121,24 @@ func aiProjectContext(project *GameProject) (fields, error) {
 		return nil, fmt.Errorf("전체 프로젝트 AI 문맥이 %d KiB를 넘습니다. 현재 레벨 범위를 선택하거나 프로젝트를 줄여 주세요.", maxAIProjectContextBytes>>10)
 	}
 	return context, nil
+}
+
+func marshalAIScene(scene Scene) (json.RawMessage, error) {
+	assets := make([]aiSceneAsset, 0, len(scene.Assets))
+	for _, asset := range scene.Assets {
+		item := aiSceneAsset{ID: asset.ID, Name: asset.Name, Kind: asset.Kind}
+		if asset.assetKind() == "mesh" {
+			item.Model = &Mesh{Name: asset.Model.Name}
+		}
+		assets = append(assets, item)
+	}
+	scene.promoteVersion()
+	if scene.Version == 1 && len(scene.Assets) > 0 {
+		scene.Version = 2
+	}
+	scene.Assets = nil
+	encoded, err := json.Marshal(aiScenePayload{aiSceneWire: aiSceneWire(scene), Assets: assets})
+	return json.RawMessage(encoded), err
 }
 
 func stripAIMeshGeometry(scene *Scene) {

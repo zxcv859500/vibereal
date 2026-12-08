@@ -3,6 +3,7 @@ package studioapp
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -96,6 +97,13 @@ func TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels(t *testing.T) {
 	for _, scope := range []string{aiContextScopeCurrent, aiContextScopeProject} {
 		t.Run(scope, func(t *testing.T) {
 			p := aiProjectContextFixture(t)
+			pngBytes := gameUITestPNG(t, 2, 2)
+			pngPayload := base64.StdEncoding.EncodeToString(pngBytes)
+			p.Assets = append(p.Assets, imageAssetFixture(t, "비공개 이미지", "image_private", pngBytes))
+			p.promoteVersion()
+			if err := p.validate(); err != nil {
+				t.Fatal("AI image context fixture", err)
+			}
 			logic := cloneLogic(mustProjectView(t, p, p.ActiveLevelID).Logic)
 			logic.Rules[0].Name = "AI current-level edit"
 			response := projectFunctionAIPatch(t, logic, p.ProjectFunctions)
@@ -121,6 +129,9 @@ func TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels(t *testing.T) {
 				}
 				if strings.Contains(requestText, "scope-key") || strings.Contains(requestText, `0,0,0,1,0,0,0,1,0`) {
 					t.Fatal("provider credential or model geometry entered request body")
+				}
+				if strings.Contains(requestText, pngPayload) {
+					t.Fatal("provider request included project image PNG bytes")
 				}
 				return projectFunctionAIResponse(t, "openai", response), nil
 			})}}
