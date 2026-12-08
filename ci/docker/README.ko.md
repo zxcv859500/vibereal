@@ -44,7 +44,7 @@ VIBEREAL_DOCKER_GOCACHE=/dev/shm/vibereal-docker-go-cache \
 
 `VIBEREAL_DOCKER_GOCACHE`는 보존되는 공유 빌드 캐시다. 다른 테스트 프로세스와 동시에 써도 Go 캐시 자체는 동시 접근을 지원하지만, 공간을 고려해 보관하고 작업이 끝났다는 이유만으로 지우지 않는다. 이 모드는 이미지의 OS 사용자 공간을 제공하지 않으므로, 호스트 툴체인 경로만 컨테이너 안에서 실행된다. 로컬 Mac 파일·SDK는 사용하지 않는다.
 
-이 저공간 모드는 rootless Docker에서 컨테이너 UID 0으로 실행한다. rootless user namespace의 UID 0은 Docker를 시작한 호스트 사용자에 매핑되어 개인 툴체인 경로를 읽을 수 있다. 컨테이너 루트 파일시스템은 읽기 전용이고, 제품 소스와 툴체인도 읽기 전용으로 연결한다. 결과 디렉터리와 지정한 Go 캐시만 쓰기 가능하다. 실행 출처 기록에는 Go·Python·Node·gcc·g++·Git 버전을 남긴다.
+이 저공간 모드는 rootless Docker에서 컨테이너 UID 0으로 실행한다. rootless user namespace의 UID 0은 Docker를 시작한 호스트 사용자에 매핑되어 개인 툴체인 경로를 읽을 수 있다. 컨테이너 루트 파일시스템은 읽기 전용이고, 제품 소스와 툴체인도 읽기 전용으로 연결한다. C++ alias가 `/etc/alternatives`를 사용하는 호스트에서는 그 디렉터리도 읽기 전용으로 연결한다. 결과 디렉터리와 지정한 Go 캐시만 쓰기 가능하다. 실행 출처 기록에는 Go·Python·Node·gcc·g++·c++·Git 버전을 남긴다.
 
 테스트는 Linux CPU 검사이며 Mac 앱 패키징·서명·GUI/GPU와 실제 Windows 실행을 검사하지 않는다. 테스트하지 않은 패키지의 Mac 산출물 provenance도 확인하지 않는다.
 

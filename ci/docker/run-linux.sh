@@ -16,6 +16,7 @@ host_python_version=""
 host_node_version=""
 host_gcc_version=""
 host_gxx_version=""
+host_cxx_version=""
 host_git_version=""
 host_gocache=""
 docker_go_mode="image-pinned"
@@ -72,14 +73,15 @@ case "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" in
       printf 'host Go toolchain is incomplete: %s\n' "$host_go_root" >&2
       exit 2
     fi
-    if ! command -v python3 >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1 || ! command -v gcc >/dev/null 2>&1 || ! command -v g++ >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
-      printf 'VIBEREAL_DOCKER_HOST_TOOLS=1 requires host Python 3.12, Node 24.22.3, gcc, g++, and Git.\n' >&2
+    if ! command -v python3 >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1 || ! command -v gcc >/dev/null 2>&1 || ! command -v g++ >/dev/null 2>&1 || ! command -v c++ >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
+      printf 'VIBEREAL_DOCKER_HOST_TOOLS=1 requires host Python 3.12, Node 24.22.3, gcc, g++, c++, and Git.\n' >&2
       exit 2
     fi
     host_python_version="$(python3 --version 2>&1)"
     host_node_version="$(node --version)"
     host_gcc_version="$(gcc --version | sed -n '1p')"
     host_gxx_version="$(g++ --version | sed -n '1p')"
+    host_cxx_version="$(c++ --version | sed -n '1p')"
     host_git_version="$(git --version)"
     if [[ "$host_python_version" != "Python 3.12."* || "$host_node_version" != "v24.22.3" ]]; then
       printf 'VIBEREAL_DOCKER_HOST_TOOLS=1 requires Python 3.12 and Node 24.22.3; found %s and %s.\n' "$host_python_version" "$host_node_version" >&2
@@ -127,7 +129,7 @@ if [[ "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" == "1" ]]; then
   docker_context_tmp="$(mktemp -d /dev/shm/vibereal-docker-host-tools.XXXXXX)"
   trap 'if [[ -n "$docker_context_tmp" ]]; then rm -rf -- "$docker_context_tmp"; fi' EXIT
   rootfs="$docker_context_tmp/rootfs"
-  for directory in bin etc/ssl/certs host-cache/go-build host-tools/go input lib lib64 opt proc results run tmp usr; do
+  for directory in bin etc/alternatives etc/ssl/certs host-cache/go-build host-tools/go input lib lib64 opt proc results run tmp usr; do
     mkdir -p -- "$rootfs/$directory"
     : > "$rootfs/$directory/.mountpoint"
   done
@@ -167,7 +169,7 @@ if [[ -n "$(find "$evidence_dir" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   exit 2
 fi
 
-python3 - "$repo_root" "$evidence_dir" "$docker_go_mode" "$docker_go_version" "$docker_runtime_mode" "$host_python_version" "$host_node_version" "$host_gcc_version" "$host_gxx_version" "$host_git_version" <<'PY'
+python3 - "$repo_root" "$evidence_dir" "$docker_go_mode" "$docker_go_version" "$docker_runtime_mode" "$host_python_version" "$host_node_version" "$host_gcc_version" "$host_gxx_version" "$host_cxx_version" "$host_git_version" <<'PY'
 import hashlib
 import json
 import pathlib
@@ -210,7 +212,8 @@ status = subprocess.run(
                 "hostToolVersions": {
                     "gcc": sys.argv[8] or None,
                     "g++": sys.argv[9] or None,
-                    "git": sys.argv[10] or None,
+                    "c++": sys.argv[10] or None,
+                    "git": sys.argv[11] or None,
                 },
             },
         },
@@ -326,6 +329,9 @@ if [[ "${VIBEREAL_DOCKER_HOST_TOOLS:-0}" == "1" ]]; then
     --volume "/etc/ssl/certs:/etc/ssl/certs:ro"
     --volume "$host_go_root:/host-tools/go:ro"
   )
+  if [[ -d /etc/alternatives ]]; then
+    runtime_args+=(--volume "/etc/alternatives:/etc/alternatives:ro")
+  fi
   if [[ "$host_python_path" == /opt/* || "$host_node_path" == /opt/* ]]; then
     runtime_args+=(--volume "/opt:/opt:ro")
   fi
