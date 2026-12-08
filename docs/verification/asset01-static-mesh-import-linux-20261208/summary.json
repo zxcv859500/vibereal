@@ -4,28 +4,33 @@
   "branch": "feat/asset01-gltf-glb-import-20261208",
   "base_commit": "046fe1221de28123b0d432f04ce518ca31ffb943",
   "feature_commit": "c25a1d582de7c04b6e95e53f2ec5345a05e43132",
-  "verification_followup_commit": "1775eeeb387b2c32a4bc50b796025ed9e7a66b4f",
-  "verification_followup": "An additional parser validation fix rejects explicit null for optional mesh attribute arrays; normal/race tests and go vet passed on the PR follow-up commit.",
+  "verification_followup_commits": [
+    "1775eeeb387b2c32a4bc50b796025ed9e7a66b4f",
+    "c0c6c7e0c987bdb76c8c0d091004c55ae687c084"
+  ],
+  "verification_followup": "Review fixes reject null/empty mesh attribute arrays, upgrade projects with prefab model overrides to format 19, reject unsupported glTF minVersion values, and verify the browser editor preserves valid format-19 arrays.",
   "state": "Linux implementation and scoped verification complete; macOS/Windows acceptance remains external",
   "scope": [
     "Import OBJ, glTF 2.0 and GLB 2.0 static meshes from the native project asset drawer, preserving shared asset IDs and replacing all existing uses on reimport.",
     "Store OBJ vertex normals and texture coordinates, split vertices where OBJ attribute indices differ, and retain the existing OBJ size normalization.",
     "Read glTF data URIs, same-folder relative buffers and GLB BIN chunks; apply selected-scene node transforms while retaining meter units and Y-up coordinates.",
     "Persist optional normals and TEXCOORD_0 values in project format 19; preserve import, reimport, undo and stale OBJ-source cleanup behavior.",
+    "Upgrade projects when mesh attributes are stored in prefab instance overrides and reject unsupported glTF minimum-version declarations.",
+    "Validate that the browser project path preserves valid format-19 mesh arrays while native-only glTF/GLB asset import remains clearly scoped.",
     "Expose format support and current limits in both native asset drawers, help and project/IPC/roadmap documentation."
   ],
   "checks": [
     {
-      "command": "go test ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectCoreVersionBoundary|ProjectOBJSource|ProjectAsset|AssetScene|ProjectAssetValidation|LibraryGeometryBudget|QA03DesktopOBJImport|ProjectMeshAttributes)' -count=1",
-      "result": "PASS; 0.378s"
+      "command": "go test ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectCoreVersionBoundary|ProjectOBJSource|ProjectAsset|AssetScene|ProjectAssetValidation|LibraryGeometryBudget|QA03DesktopOBJImport|ProjectMeshAttributes|MeshRejectsNullOrEmpty|PrefabMeshAttribute|BrowserProjectPreserves)' -count=1",
+      "result": "PASS; 0.415s"
     },
     {
       "command": "go test ./internal/enginechild -run 'TestOBJ' -count=1",
       "result": "PASS; 0.003s"
     },
     {
-      "command": "go test -race ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectAssetOBJSource|ProjectMeshAttributes)' -count=1",
-      "result": "PASS; 5.964s"
+      "command": "go test -race ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectAssetOBJSource|ProjectMeshAttributes|MeshRejectsNullOrEmpty|PrefabMeshAttribute|BrowserProjectPreserves)' -count=1",
+      "result": "PASS; 4.114s"
     },
     {
       "command": "go test -race ./internal/enginechild -run 'TestOBJ' -count=1",
@@ -38,14 +43,6 @@
     {
       "command": "go vet ./internal/studio ./internal/enginechild",
       "result": "PASS"
-    },
-    {
-      "command": "go test ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectAssetOBJSource|ProjectMeshAttributes|MeshRejectsNull)' -count=1",
-      "result": "PASS; 0.398s"
-    },
-    {
-      "command": "go test -race ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectAssetOBJSource|ProjectMeshAttributes|MeshRejectsNull)' -count=1",
-      "result": "PASS; 4.007s"
     },
     {
       "command": "python3 tests/native_mesh_import_wiring.py",
