@@ -234,4 +234,21 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 	if rejected.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("browser editor accepted a multi-level project it cannot represent: %d", rejected.Code)
 	}
+
+	sourceProject := singleLevel(sample())
+	sourceProject.Assets = []Asset{{ID: "asset-mesh", Name: "메시", Model: triangleAsset()}}
+	sourceProject.AssetSources = map[string]string{"asset-mesh": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"}
+	sourceProject.Version = gameProjectAssetSourceVersion
+	sourceRaw, err := sourceProject.portable()
+	if err != nil {
+		t.Fatal("source-bearing single-scene project failed to serialize:", err)
+	}
+	sourceArchive, err := encodeProjectBundle(sourceRaw)
+	if err != nil {
+		t.Fatal("source-bearing single-scene bundle failed to encode:", err)
+	}
+	sourceRejected := request(http.MethodPost, "/api/project/unbundle", "application/zip", sourceArchive)
+	if sourceRejected.Code != http.StatusUnprocessableEntity || !strings.Contains(sourceRejected.Body.String(), "OBJ 원본") {
+		t.Fatalf("browser editor silently discarded source OBJ data: code=%d body=%s", sourceRejected.Code, sourceRejected.Body.String())
+	}
 }

@@ -66,6 +66,17 @@
     {
       "command": "node --check web/scene/components.js && git diff --check",
       "result": "PASS"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run 'TestBrowserPortableProjectBundleEndpoints|TestProjectBundle' -count=1 -v",
+      "result": "PASS",
+      "log": "go-browser-source-reject.log",
+      "coverage": "Browser single-scene upload preserves source-free bundle behavior and explicitly rejects a single-scene bundle containing original OBJ sources."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test -race ./internal/studio -run '^TestBrowserPortableProjectBundleEndpoints$' -count=1 -v",
+      "result": "PASS",
+      "log": "go-browser-source-reject-race.log"
     }
   ],
   "platform_limits": [
@@ -95,15 +106,29 @@
     "internal/studio/prefab_resolve.go": "f4af714f731f8750af9d2ab9c1678ddd375027f851b11f9953e8e672b7644b7d",
     "internal/studio/project_asset_source_test.go": "623b97ca34c62c66940916f5c8a7b968d80217f2f0669b39e2f8aeefc2e24fe2",
     "internal/studio/project_bundle.go": "427a7f1504b4df3ecf4e6f915b51de84025ee13cee06fb07dc46ced0ee1c0610",
-    "internal/studio/project_bundle_test.go": "69d6366c460e9ea6f5a326560ba91783d7ff1462159e5c693a79afce9aa6067b",
+    "internal/studio/project_bundle_test.go": "463c4e987cb6919f8bcd86f299816f80a31bceab680c0be47ec9d0fedaf3c155",
     "internal/studio/project_format_boundary_test.go": "700b67e6ac28cc36f7d9b0b983b73bd6ece623d1ea9a8dca05fd4f75756877e4",
     "internal/studio/project_functions.go": "ea8f66ca6fa39ff777b81ab4535b28f6b03815c05c4b20fde1eb4a2cb1ef52c9",
     "internal/studio/public_lifecycle.go": "ac5ecf9a1799439257480f9c9977bcf877c1c6a63ff52f95c0dd2548baf95215",
     "internal/studio/qa03_corrupt_obj_desktop_test.go": "b8585fd2304c374c31608204b4b6e9800174b9881f9a672f92d053f6ab0dde3a",
     "internal/studio/runtime_compile.go": "6accf00f0554de0a023e83026c7d6c77b6252603c3f8c72e0012813207c5c473",
     "internal/studio/savegame_content.go": "d7a1deec2a38c552ad1b8a651a4cbc08b1f3b39d916f2d161edcab3caecc3daf",
+    "internal/studio/server.go": "485bd1a73714b55e416168064bbb19aec72de940a914473a96aa1ebca35df8a8",
     "internal/studio/transforms.go": "971d3bab27033b8b8843d8d75fee8db79f18c58c64864e608220112b0096e07f",
     "tests/gameplay-roles.test.cjs": "c1f23853d48c2aaa42539e9f69864d3f4850be3d429587f06f8427a6a04c1ea5",
     "web/scene/components.js": "400d28c45c9c3d6d27bea7b9808dca3099a606ddb94d1bf9114bf72d74bfdcd1"
+  },
+  "independent_review": {
+    "reviewed_head": "da67c5ae0056a227b34881ce4a5e5cfb3b8453a6",
+    "comment": "https://github.com/zxcv859500/vibereal/pull/145#issuecomment-7511129558",
+    "finding": "The browser single-scene import converted source-bearing projects to Scene and discarded AssetSources, so a later save could silently omit the OBJ originals.",
+    "severity": "P1",
+    "resolution": "The browser /api/project/unbundle endpoint now rejects any bundle containing OBJ sources with an explicit direction to open it in the desktop app. A regression test covers a single-scene source-bearing bundle."
+  },
+  "github_actions_observation": {
+    "workflow_run_id": 48019631306,
+    "trigger": "Automatically started when PR #145 was created.",
+    "outcome": "Cancelled while package build was running to avoid Actions quota use; its result is not counted as verification.",
+    "preflight": "The native QA input-change preflight completed successfully; native package, Linux dependent regression, and Windows jobs were cancelled."
   }
 }

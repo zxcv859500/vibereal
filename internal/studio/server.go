@@ -242,8 +242,8 @@ func (a *studio) routes() http.Handler {
 			failure(w, 422, err)
 			return
 		}
-		if len(project.Levels) != 1 || len(project.ProjectFunctions) != 0 || len(project.Prefabs) != 0 || len(project.PrefabInstances) != 0 || len(project.ComponentTypes) != 0 || project.UI != nil || project.Identity != nil || project.Release != nil {
-			failure(w, 422, errors.New("브라우저 편집기는 레벨 하나와 프로젝트 공용 기능이 없는 프로젝트만 엽니다. 전체 프로젝트는 데스크톱 앱에서 여세요."))
+		if len(project.Levels) != 1 || len(project.ProjectFunctions) != 0 || len(project.Prefabs) != 0 || len(project.PrefabInstances) != 0 || len(project.ComponentTypes) != 0 || len(project.AssetSources) != 0 || project.UI != nil || project.Identity != nil || project.Release != nil {
+			failure(w, 422, errors.New("브라우저 편집기는 OBJ 원본이나 프로젝트 공용 기능이 없는 단일 레벨 프로젝트만 엽니다. 원본 보존이 필요한 파일은 데스크톱 앱에서 여세요."))
 			return
 		}
 		scene, err := project.view(project.ActiveLevelID)
