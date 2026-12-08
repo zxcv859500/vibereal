@@ -4,6 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "feat/project01-resource-repair-20261208",
   "base_commit": "65607fd234fbbc9e6b83ba6a6c53ec7b1ffa36d9",
+  "source_commit": "e8ae9fe73c8dfd2213e77ac0c03b1b846e5f1aae",
   "status": "implemented_and_targeted_linux_verified",
   "scope": {
     "repair": "When an imported asset JSON file is missing, hash-invalid, or semantically invalid, reopen rebuilds its mesh from the matching validated sources/<asset-id>.obj using the isolated OBJ engine job.",
