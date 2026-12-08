@@ -6,9 +6,11 @@
   "feature_commit": "c25a1d582de7c04b6e95e53f2ec5345a05e43132",
   "verification_followup_commits": [
     "1775eeeb387b2c32a4bc50b796025ed9e7a66b4f",
-    "c0c6c7e0c987bdb76c8c0d091004c55ae687c084"
+    "c0c6c7e0c987bdb76c8c0d091004c55ae687c084",
+    "7c86498f7641f5484929957c4123fc868a466bdf",
+    "24e35785b5d3dd23d2eee4afc2be824292c78a4c"
   ],
-  "verification_followup": "Review fixes reject null/empty mesh attribute arrays, upgrade projects with prefab model overrides to format 19, reject unsupported glTF minVersion values, and verify the browser editor preserves valid format-19 arrays.",
+  "verification_followup": "Review fixes reject null/empty mesh attribute arrays, upgrade projects with prefab model overrides to format 19, accept only omitted or valid glTF minVersion 2.0 declarations, enforce the centered 8 m per-axis glTF mesh limit, document unsupported sparse accessors, and verify browser preservation of valid format-19 arrays.",
   "state": "Linux implementation and scoped verification complete; macOS/Windows acceptance remains external",
   "scope": [
     "Import OBJ, glTF 2.0 and GLB 2.0 static meshes from the native project asset drawer, preserving shared asset IDs and replacing all existing uses on reimport.",
@@ -16,13 +18,14 @@
     "Read glTF data URIs, same-folder relative buffers and GLB BIN chunks; apply selected-scene node transforms while retaining meter units and Y-up coordinates.",
     "Persist optional normals and TEXCOORD_0 values in project format 19; preserve import, reimport, undo and stale OBJ-source cleanup behavior.",
     "Upgrade projects when mesh attributes are stored in prefab instance overrides and reject unsupported glTF minimum-version declarations.",
+    "Enforce and document the centered 8 m per-axis glTF geometry limit and the unsupported sparse-accessor subset.",
     "Validate that the browser project path preserves valid format-19 mesh arrays while native-only glTF/GLB asset import remains clearly scoped.",
     "Expose format support and current limits in both native asset drawers, help and project/IPC/roadmap documentation."
   ],
   "checks": [
     {
       "command": "go test ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectCoreVersionBoundary|ProjectOBJSource|ProjectAsset|AssetScene|ProjectAssetValidation|LibraryGeometryBudget|QA03DesktopOBJImport|ProjectMeshAttributes|MeshRejectsNullOrEmpty|PrefabMeshAttribute|BrowserProjectPreserves)' -count=1",
-      "result": "PASS; 0.415s"
+      "result": "PASS; 0.422s"
     },
     {
       "command": "go test ./internal/enginechild -run 'TestOBJ' -count=1",
@@ -30,7 +33,7 @@
     },
     {
       "command": "go test -race ./internal/studio -run 'Test(GLTF|GLB|DesktopGLTF|ProjectAssetOBJSource|ProjectMeshAttributes|MeshRejectsNullOrEmpty|PrefabMeshAttribute|BrowserProjectPreserves)' -count=1",
-      "result": "PASS; 4.114s"
+      "result": "PASS; 4.023s"
     },
     {
       "command": "go test -race ./internal/enginechild -run 'TestOBJ' -count=1",
