@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/tmp/vibereal-game-ui/tests/native_collection_action_model.py", line 8, in <module>
+    REPO_ROOT = Path(os.environ.get("VIBEREAL_REPO_ROOT", ROOT.parents[2])).resolve()
+                                                          ~~~~~~~~~~~~^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 282, in __getitem__
+    raise IndexError(idx)
+IndexError: 2

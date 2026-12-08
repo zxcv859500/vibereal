@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-12-08T02:47:01.403682+00:00",
+  "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "workingTreeClean": false,
+  "workingTreeStatusSha256": "6f98afdd03522fea9a265755b88daea11827241dc64f6fd996ef77986e865eda",
+  "workingTreeStatusEntries": 4,
+  "source": ".",
+  "dockerGoToolchain": {
+    "mode": "host-mounted",
+    "version": "go version go1.26.11 linux/amd64",
+    "mountTarget": "/host-tools/go"
+  },
+  "dockerRuntime": {
+    "mode": "scratch-host-tools",
+    "hostPythonVersion": "Python 3.12.14",
+    "hostNodeVersion": "v24.22.3",
+    "hostToolVersions": {
+      "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+      "g++": "g++ (Debian 14.2.0-19) 14.2.0",
+      "c++": "c++ (Debian 14.2.0-19) 14.2.0",
+      "git": "git version 2.56.1"
+    },
+    "hostToolPaths": {
+      "go": "/host-tools/go/bin/go",
+      "python3": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "pythonPrefix": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python",
+      "node": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "nodePrefix": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node",
+      "gcc": "/usr/bin/x86_64-linux-gnu-gcc-14",
+      "g++": "/usr/bin/x86_64-linux-gnu-g++-14",
+      "c++": "/usr/bin/x86_64-linux-gnu-g++-14",
+      "git": "/usr/local/bin/git",
+      "gitExec": "/usr/local/libexec/git-core"
+    }
+  }
+}

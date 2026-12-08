@@ -1,0 +1,2 @@
+PASS_CPU_STATE_MACHINE_MODEL checks=8
+PASS: portable state graph authoring model

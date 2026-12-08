@@ -1,0 +1,73 @@
+{
+  "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "source": ".",
+  "executionEnvironment": "docker-linux",
+  "scope": "Linux Go normal/gameplayer/race/vet, Node tests, and Python fixture/contract tests",
+  "goTestPackageParallelism": 2,
+  "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+  "limitations": [
+    "Does not build or run the macOS app, Windows app, GUI, GPU, signing, or notarization.",
+    "Does not perform native macOS packaging; artifact mode consumes the same-commit package built by the native QA workflow.",
+    "This runner executes the provided source copy but does not schedule PR jobs or publish GitHub status checks; a separate service or host must do so."
+  ],
+  "platformTemplateFixtureMode": {
+    "status": "EXPLICITLY_SKIPPED",
+    "reason": "The checked-in Mac/Windows package blobs do not match the current source tree; no same-tree native QA package is available.",
+    "goTestsSkipped": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "limitation": "Mac/Windows export artifact tests require a same-tree native QA package and are not verified by this Linux-only run."
+  },
+  "fixtures": [
+    {
+      "source": "internal/gamebundle/assets/macos-universal.zip",
+      "sourceSha256": "5dff9b1daff5845ba3d957dc7dd74a0bef6b189d7b030b7b6861602e8109721a",
+      "target": "internal/studio/testdata/native-release/macos-universal.zip",
+      "targetSha256": "5dff9b1daff5845ba3d957dc7dd74a0bef6b189d7b030b7b6861602e8109721a",
+      "transform": "copy"
+    },
+    {
+      "source": "internal/gamebundle/assets/windows-amd64.exe.gz",
+      "sourceSha256": "7093bc8a5cf7a415ca8675401d7925deb51f32acb06fe3c8a15ba997a2c0a740",
+      "target": "internal/studio/testdata/native-release/windows-amd64.exe",
+      "targetSha256": "b9a244862759e9bf8965fefb1e545f0f7f03fda51194ad29c013abd0a286f09c",
+      "transform": "gzip-decompress"
+    },
+    {
+      "source": "internal/gamebundle/assets/windows-amd64.exe.gz",
+      "sourceSha256": "7093bc8a5cf7a415ca8675401d7925deb51f32acb06fe3c8a15ba997a2c0a740",
+      "target": "internal/gamebundle/testdata/windows-resources/windows-amd64.exe",
+      "targetSha256": "b9a244862759e9bf8965fefb1e545f0f7f03fda51194ad29c013abd0a286f09c",
+      "transform": "gzip-decompress"
+    },
+    {
+      "source": "internal/gamebundle/assets/windows-arm64.exe.gz",
+      "sourceSha256": "7e84335ded3924b744d500b00c3d763367d7cf8328f7a1fd6e15bed68aa0b000",
+      "target": "internal/studio/testdata/native-release/windows-arm64.exe",
+      "targetSha256": "768d6c5b75cc0af0d084f26187378524b27dc34585762cea9e7f4464939fb55c",
+      "transform": "gzip-decompress"
+    },
+    {
+      "source": "internal/gamebundle/assets/windows-arm64.exe.gz",
+      "sourceSha256": "7e84335ded3924b744d500b00c3d763367d7cf8328f7a1fd6e15bed68aa0b000",
+      "target": "internal/gamebundle/testdata/windows-resources/windows-arm64.exe",
+      "targetSha256": "768d6c5b75cc0af0d084f26187378524b27dc34585762cea9e7f4464939fb55c",
+      "transform": "gzip-decompress"
+    }
+  ],
+  "sourceFileCount": 797,
+  "sourceTreeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+  "toolchain": {
+    "goExpected": "go1.26.11",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "executionEnvironment": "docker-linux"
+  },
+  "elapsedSeconds": 1972.42,
+  "failedCommands": [],
+  "commandCount": 29,
+  "commands": "commands.json",
+  "goTestDurationProfile": "go-test-duration-profile.json"
+}

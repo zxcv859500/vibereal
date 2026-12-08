@@ -1,0 +1,24 @@
+{
+  "capturedAt": "2026-12-08T01:53:24.548315+00:00",
+  "commit": "f9f1a351f0aa0f27073dc34c96b384e66faab271",
+  "workingTreeClean": false,
+  "workingTreeStatusSha256": "96e607de470d92e10f746dd4a6d8ec668b379fc15437d2b58a068f4f1924d76f",
+  "workingTreeStatusEntries": 38,
+  "source": ".",
+  "dockerGoToolchain": {
+    "mode": "host-mounted",
+    "version": "go version go1.26.11 linux/amd64",
+    "mountTarget": "/host-tools/go"
+  },
+  "dockerRuntime": {
+    "mode": "scratch-host-tools",
+    "hostPythonVersion": "Python 3.12.14",
+    "hostNodeVersion": "v24.22.3",
+    "hostToolVersions": {
+      "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+      "g++": "g++ (Debian 14.2.0-19) 14.2.0",
+      "c++": "c++ (Debian 14.2.0-19) 14.2.0",
+      "git": "git version 2.56.1"
+    }
+  }
+}

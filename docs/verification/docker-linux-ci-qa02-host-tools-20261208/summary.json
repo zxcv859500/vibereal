@@ -1,0 +1,46 @@
+{
+  "capturedAt": "2026-12-08T02:26:49Z",
+  "milestone": "QA-02 low-space Docker host-tools first attempt and repair",
+  "repository": "zxcv859500/vibereal",
+  "initialAttempt": {
+    "commit": "45922760c5339d180c30a88f1e7325bee5adacac",
+    "status": "FAIL",
+    "elapsedSeconds": 1911.216,
+    "commandCount": 29,
+    "failedCommands": [
+      "python-native-project-save-model",
+      "python-native-savegame-slots-model",
+      "python-native-collection-action-model",
+      "python-native-state-machine-version",
+      "python-native-state-machine-validation",
+      "python-native-state-machine-model"
+    ],
+    "diagnosis": {
+      "pythonCppTests": "Five model checks could not find c++; /usr/bin/c++ resolves through /etc/alternatives, which the initial scratch mounts did not include.",
+      "collectionActionModel": "A default expression evaluated ROOT.parents[2] eagerly even when VIBEREAL_REPO_ROOT was set; shallow /tmp source path raised IndexError."
+    }
+  },
+  "fix": {
+    "commit": "f9f1a351f0aa0f27073dc34c96b384e66faab271",
+    "changes": [
+      "Mount /etc/alternatives read-only when present and require c++ during preflight.",
+      "Record c++ version in source.json.",
+      "Use an explicit VIBEREAL_REPO_ROOT-or-ROOT fallback without eager parent indexing."
+    ],
+    "targetedRerun": {
+      "log": "host-tools-targeted-python-rerun2.log",
+      "dockerExitCode": 0,
+      "checks": 6,
+      "status": "PASS"
+    }
+  },
+  "finalFullRun": "../docker-linux-ci-qa02-host-tools-final-20261208/summary.json",
+  "preservedFailureLogs": [
+    "python-native-project-save-model.log",
+    "python-native-savegame-slots-model.log",
+    "python-native-collection-action-model.log",
+    "python-native-state-machine-version.log",
+    "python-native-state-machine-validation.log",
+    "python-native-state-machine-model.log"
+  ]
+}

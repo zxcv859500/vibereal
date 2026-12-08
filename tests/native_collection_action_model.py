@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = Path(os.environ.get("VIBEREAL_REPO_ROOT", ROOT.parents[2])).resolve()
+REPO_ROOT = Path(os.environ.get("VIBEREAL_REPO_ROOT") or ROOT).resolve()
 
 
 def check_editor_wiring():

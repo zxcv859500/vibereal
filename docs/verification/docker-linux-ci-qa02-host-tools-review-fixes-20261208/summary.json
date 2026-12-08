@@ -1,0 +1,114 @@
+{
+  "title": "QA-02 scoped host-tools scratch Docker review rerun",
+  "pullRequest": 120,
+  "pullRequestStateAtCapture": "open; independent review round 2 pending",
+  "verifiedCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "source": {
+    "productFiles": 797,
+    "productTreeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "workingTreeClean": false,
+    "workingTreeStatusEntries": 4,
+    "workingTreeStatusNote": "At evidence capture HEAD was this verified commit and tracked files had no local modifications. Status also contained preserved untracked PORTFOLIO.ko.md and files from the prior smoke-only attempt; workingTreeStatusEntries records all four entries."
+  },
+  "runner": {
+    "environment": "rootless Docker, VFS storage driver, scratch image",
+    "imageTag": "vibereal-linux-ci:935b588495d465c6",
+    "imageId": "sha256:ad58a579f03399ca13f060eb80204a42e7c145e25cce63bbfc4b464f32ca24ec",
+    "imageSizeBytes": 0,
+    "runtimeSmoke": "PASS: recorded tool paths and versions, C/C++ compile/run, Git source identity, / and /input read-only mounts",
+    "commandCount": 29,
+    "passedCommands": 29,
+    "failedCommands": [],
+    "elapsedSeconds": 1972.42,
+    "goNormalSeconds": 148.071,
+    "goGameplayerSeconds": 140.292,
+    "goRaceSeconds": 1481.403,
+    "nodeTests": 629,
+    "nodeFailures": 0,
+    "goRaceSlowestTests": [
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+        "action": "pass",
+        "elapsedSeconds": 148.48
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+        "action": "pass",
+        "elapsedSeconds": 91.36
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+        "action": "pass",
+        "elapsedSeconds": 87.07
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+        "action": "pass",
+        "elapsedSeconds": 86.05
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+        "action": "pass",
+        "elapsedSeconds": 78.05
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+        "action": "pass",
+        "elapsedSeconds": 74.69
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+        "action": "pass",
+        "elapsedSeconds": 69.21
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+        "action": "pass",
+        "elapsedSeconds": 62.46
+      }
+    ]
+  },
+  "reviewFixes": [
+    "Removed the broad /opt read-only mount; mount only the Python runtime prefix and Node installation prefix at their original paths.",
+    "Resolve and validate host gcc/g++/c++/Git/Git-exec paths against mounted roots and place those exact tool directories ahead of generic system paths.",
+    "Add a scratch-container smoke before the full suite to verify runtime-resolved executable paths and versions, C/C++ compilation, Git source commit identity, and read-only mounts.",
+    "The first smoke attempt caught PATH selecting /usr/bin/git before the recorded /usr/local/bin/git. Reordered PATH, then the final smoke and complete regression passed."
+  ],
+  "initialSmokeAttempt": {
+    "status": "FAILED_PREFLIGHT_ONLY",
+    "failure": "The container selected /usr/bin/git while source evidence recorded /usr/local/bin/git. The smoke exited before starting any regression command.",
+    "summary": "docker-linux-ci-qa02-host-tools-review-attempt1-20261208/summary.json"
+  },
+  "explicitPlatformFixtureSkips": [
+    "TestBrandWindowsPlayerActualTemplates",
+    "TestNativeExportCLIRealExporterAllTargets",
+    "TestNativeReleaseAllTargetsSettingsAndPayload",
+    "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+  ],
+  "limits": [
+    "Linux CPU only; does not validate macOS/Windows apps, native packaging, signing, notarization, GUI/GPU, or physical devices.",
+    "The four same-tree Mac/Windows package artifact tests were explicitly skipped because matching native artifacts were unavailable.",
+    "Local Docker output is not a GitHub status check; no Actions quota was used and no status was published."
+  ],
+  "evidenceFiles": [
+    "result.json",
+    "source.json",
+    "source-files.json",
+    "commands.json",
+    "host-tools-runtime-smoke.log",
+    "go-normal.log",
+    "go-gameplayer.log",
+    "go-race.log",
+    "go-vet.log",
+    "node.log",
+    "go-test-duration-profile.json"
+  ]
+}

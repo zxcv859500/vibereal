@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/input/ci/docker/host_tools_smoke.py", line 83, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/input/ci/docker/host_tools_smoke.py", line 42, in main
+    raise RuntimeError(f"{name} resolved to {actual_path!r}, expected {expected_path!r}")
+RuntimeError: git resolved to '/usr/bin/git', expected '/usr/local/bin/git'
