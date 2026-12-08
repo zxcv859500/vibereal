@@ -1251,7 +1251,7 @@ void showForm(Form which) {
     const int formHeight = which == Form::AssetSource ? 640 : 436;
     const int formX = owner.left + (owner.right - owner.left - px(formWidth)) / 2;
     const int formY = which == Form::AssetSource
-                          ? owner.top + std::max(0, (owner.bottom - owner.top - px(formHeight)) / 2)
+                          ? owner.top + std::max<LONG>(0, (owner.bottom - owner.top - px(formHeight)) / 2)
                           : owner.top + px(65);
     form = CreateWindowExW(WS_EX_CONTROLPARENT, FormClass, title, WS_POPUP | WS_CAPTION | WS_SYSMENU,
                            formX, formY, px(formWidth), px(formHeight), mainWindow, nullptr, instance, nullptr);
@@ -1525,6 +1525,7 @@ void layout() {
     levels.layout(dock==Dock::Levels,left,dockY,lw,dockHeight);
     place(driverLabel, w - 125, h - rail + 2, 111, 25);
     bool console = dock == Dock::Console, content = dock == Dock::Content;
+    const bool hasAsset = AssetLibrary::find(scene, library.selectedID) != nullptr;
     for (HWND ctrl : {promptLabel, prompt, sendButton, example, modeLabel})
         visible(ctrl, console);
     for (HWND ctrl : {builtinSourceTab, projectSourceTab, prefabSourceTab, gameUIButton})

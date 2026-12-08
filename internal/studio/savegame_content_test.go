@@ -144,6 +144,12 @@ func TestSavegameContentIncludesAuthoredDataAndOrder(t *testing.T) {
 			p.UI.Version = gameUIActionsVersion
 			p.UI.Screens[0].Nodes[3].OnClick = &GameUIOnClick{Kind: "intent", Intent: "newGame"}
 		},
+		"mesh UV origin": func(p *GameProject) {
+			mesh := triangleAsset()
+			mesh.Texcoords = []float64{0, 0, 1, 0, 0, 1}
+			p.Assets = []Asset{{ID: "mesh", Name: "fixture.glb", Model: mesh, UVOrigin: "top-left"}}
+			p.promoteVersion()
+		},
 		"unplaced asset": func(p *GameProject) {
 			p.Assets = []Asset{{ID: "mesh", Name: "미배치 모델", Model: Mesh{Name: "Triangle", Vertices: []float64{0, 0, 0, 1, 0, 0, 0, 1, 0}, Indices: []int{0, 1, 2}}}}
 		},

@@ -24,6 +24,7 @@ type Asset struct {
 	Model            Mesh   `json:"model,omitempty"`
 	PNG              string `json:"png,omitempty"`
 	BaseColorImageID string `json:"baseColorImageId,omitempty"`
+	UVOrigin         string `json:"uvOrigin,omitempty"`
 }
 
 const (
@@ -47,12 +48,14 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		Model            *Mesh  `json:"model,omitempty"`
 		PNG              string `json:"png,omitempty"`
 		BaseColorImageID string `json:"baseColorImageId,omitempty"`
+		UVOrigin         string `json:"uvOrigin,omitempty"`
 	}
 	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind}
 	switch a.assetKind() {
 	case "mesh":
 		result.Model = &a.Model
 		result.BaseColorImageID = a.BaseColorImageID
+		result.UVOrigin = a.UVOrigin
 	case "image":
 		if a.BaseColorImageID != "" {
 			return nil, errors.New("PNG 이미지 에셋에는 재질 참조를 저장할 수 없습니다.")
@@ -81,12 +84,15 @@ func (a Asset) validateStructure() error {
 		if a.PNG != "" {
 			return errors.New("메시 에셋에는 PNG 이미지를 저장할 수 없습니다.")
 		}
+		if a.UVOrigin != "" && (a.UVOrigin != "top-left" && a.UVOrigin != "bottom-left" || len(a.Model.Texcoords) == 0) {
+			return errors.New("메시 UV 원점은 UV가 있는 top-left 또는 bottom-left 에셋이어야 합니다.")
+		}
 		if a.BaseColorImageID != "" && !idPattern.MatchString(a.BaseColorImageID) {
 			return errors.New("기본색 이미지 에셋 ID를 확인하세요.")
 		}
 		return a.Model.validate()
 	case "image":
-		if a.Kind != "image" || a.BaseColorImageID != "" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "image" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
 		}
 		return nil
@@ -170,6 +176,15 @@ func projectHasBaseColorTextures(project GameProject) bool {
 	return false
 }
 
+func projectHasUVOrigins(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.UVOrigin != "" {
+			return true
+		}
+	}
+	return false
+}
+
 func validateProjectAssetSources(version int, assets []Asset, sources map[string]string) error {
 	if len(sources) != 0 && version < gameProjectAssetSourceVersion {
 		return errors.New("OBJ 원본 보존에는 프로젝트 형식 18이 필요합니다.")
@@ -211,14 +226,19 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		Model            json.RawMessage `json:"model,omitempty"`
 		PNG              string          `json:"png,omitempty"`
 		BaseColorImageID string          `json:"baseColorImageId,omitempty"`
+		UVOrigin         string          `json:"uvOrigin,omitempty"`
 	}
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, BaseColorImageID: wire.BaseColorImageID}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, BaseColorImageID: wire.BaseColorImageID, UVOrigin: wire.UVOrigin}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, imageIDPresent := fields["baseColorImageId"]
+	_, uvOriginPresent := fields["uvOrigin"]
+	if uvOriginPresent && wire.UVOrigin == "" {
+		return errors.New("메시 UV 원점에는 빈 문자열을 사용할 수 없습니다.")
+	}
 	if _, kindPresent := fields["kind"]; kindPresent && wire.Kind == "" {
 		return errors.New("에셋 종류에는 빈 문자열을 사용할 수 없습니다.")
 	}
@@ -231,7 +251,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 			return err
 		}
 	case "image":
-		if wire.Kind != "image" || !pngPresent || modelPresent || imageIDPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
+		if wire.Kind != "image" || !pngPresent || modelPresent || imageIDPresent || uvOriginPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
 			return errors.New("PNG 이미지 에셋에는 png 문자열만 저장해야 합니다.")
 		}
 	default:
@@ -280,6 +300,7 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 	var mesh Mesh
 	var imagePNG string
 	var sourceText string
+	var uvOrigin string
 	switch strings.ToLower(filepath.Ext(op.Path)) {
 	case ".png":
 		if op.Type == "obj" {
@@ -291,6 +312,7 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 		}
 		imagePNG = pngData
 	case ".obj":
+		uvOrigin = "bottom-left"
 		if replacing != nil && replacing.assetKind() != "mesh" {
 			return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
 		}
@@ -306,6 +328,7 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 		}
 		sourceText = string(text)
 	case ".gltf", ".glb":
+		uvOrigin = "top-left"
 		if replacing != nil && replacing.assetKind() != "mesh" {
 			return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
 		}
@@ -317,6 +340,9 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 	default:
 		return nil, "", nil, errors.New("PNG 이미지 또는 OBJ, glTF, GLB 모델을 선택하세요.")
 	}
+	if len(mesh.Texcoords) == 0 {
+		uvOrigin = ""
+	}
 	msg := "프로젝트에 에셋을 가져왔습니다."
 	var sourceUpdate *assetSourceUpdate
 	switch op.Type {
@@ -325,6 +351,7 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 			scene.addImageAsset(string(name), imagePNG)
 		} else {
 			scene.addAsset(mesh)
+			scene.Assets[len(scene.Assets)-1].UVOrigin = uvOrigin
 		}
 		asset := scene.Assets[len(scene.Assets)-1]
 		if sourceText != "" {
@@ -341,6 +368,7 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 				return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
 			}
 			replacing.Model = mesh
+			replacing.UVOrigin = uvOrigin
 		}
 		if sourceText != "" {
 			sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Text: sourceText}

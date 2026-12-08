@@ -28,10 +28,15 @@ for limit in (
 ):
     assert re.search(limit, studio), f"missing PNG project budget: {limit}"
 assert 'validateStructure()' in read("internal/studio/project_repair.go")
-assert 'gameProjectTypedAssetsVersion    = 20' in read("internal/studio/game_ui.go")
+game_ui = read("internal/studio/game_ui.go")
+assert re.search(r'gameProjectTypedAssetsVersion\s*=\s*20', game_ui)
+assert re.search(r'gameProjectBaseColorAssetsVersion\s*=\s*21', game_ui)
 assert '에셋 종류와 PNG 이미지에는 프로젝트 형식 20이 필요합니다.' in project
+assert '메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.' in project
+assert 'projectHasUVOrigins' in studio
 assert 'inspectGameUIPNG(a.PNG)' in studio
-assert 'projectHasImageAssets' in browser and '브라우저' in browser
+assert 'scene.Assets = append([]Asset(nil), project.Assets...)' in browser
+assert 'projectHasImageAssets' not in browser
 
 assert '@[ @"png", @"obj", @"gltf", @"glb" ]' in mac_studio
 assert '@[ @"png" ]' in mac_assets

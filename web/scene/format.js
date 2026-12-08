@@ -187,11 +187,11 @@
 
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
   function checkedAsset(item, library) {
-    checkedKeys(item,'id name kind model png baseColorImageId','에셋');
+    checkedKeys(item,'id name kind model png baseColorImageId uvOrigin','에셋');
     if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
     const name=checkedName(item.name,'에셋 이름');
     if(item.kind==='image'){
-      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.baseColorImageId!==undefined)
+      if(typeof item.png!=='string'||!item.png.startsWith('iVBORw0KGgo')||item.png.length>5592408||item.png.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.png)||item.model!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined)
         throw new Error('PNG 이미지 에셋의 형식을 확인하세요.');
       const asset={id:item.id,name,kind:'image',png:item.png};
       library.set(item.id,{model:null,uses:0,asset});
@@ -200,6 +200,10 @@
     if(item.kind!==undefined&&item.kind!=='mesh') throw new Error('지원하지 않는 에셋 종류입니다.');
     if(item.png!==undefined) throw new Error('메시 에셋에는 PNG 이미지를 저장할 수 없습니다.');
     const model=checkedModel(item.model),asset={id:item.id,name,model};
+    if(item.uvOrigin!==undefined){
+      if(!['top-left','bottom-left'].includes(item.uvOrigin)||!model.texcoords)throw new Error('메시 UV 원점과 UV 좌표를 확인하세요.');
+      asset.uvOrigin=item.uvOrigin;
+    }
     if(item.baseColorImageId!==undefined){
       if(!validId(item.baseColorImageId))throw new Error('기본색 이미지 ID를 확인하세요.');
       asset.baseColorImageId=item.baseColorImageId;

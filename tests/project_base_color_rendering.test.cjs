@@ -11,10 +11,12 @@ const mesh={name:'triangle',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoo
 test('project validation preserves image assets and checks texture references and UVs',()=>{
   const scene=VibeEngine.starter();
   const rock=scene.objects.find(item=>item.type==='rock');
-  scene.assets=[{id:'image',name:'tile',kind:'image',png},{id:'mesh',name:'textured mesh',model:mesh,baseColorImageId:'image'}];
+  scene.assets=[{id:'image',name:'tile',kind:'image',png},{id:'mesh',name:'textured mesh',model:mesh,baseColorImageId:'image',uvOrigin:'top-left'}];
   rock.assetId='mesh';
   const result=VibeEngine.validate(scene);
   assert.deepEqual(result.assets,scene.assets);
+  const invalidOrigin=structuredClone(scene);invalidOrigin.assets[1].uvOrigin='sideways';
+  assert.throws(()=>VibeEngine.validate(invalidOrigin),/UV/);
   const withoutUV=structuredClone(scene);withoutUV.assets[1].model.texcoords=undefined;
   assert.throws(()=>VibeEngine.validate(withoutUV),/UV/);
   const missing=structuredClone(scene);missing.assets[1].baseColorImageId='missing';
@@ -42,6 +44,11 @@ test('imported mesh geometry samples its assigned project PNG through UV coordin
   const art=VibeArt.makeArt(THREE);
   try {
     const material=art.importedImageMaterial('image',png);
+    const gltfMaterial=art.importedImageMaterial('gltf-image',png,'top-left');
+    const objMaterial=art.importedImageMaterial('obj-image',png,'bottom-left');
+    assert.equal(gltfMaterial.map.flipY,false,'glTF uses an upper-left texture origin');
+    assert.equal(objMaterial.map.flipY,true,'OBJ uses a lower-left texture origin');
+    assert.notEqual(gltfMaterial.map,objMaterial.map,'different UV origins need separate texture objects');
     const object={id:'textured',type:'rock',x:0,y:0,z:0,scale:1,color:'#ffffff'};
     const rendered=VibeArt.asset(art,object,VibeArt.palettes.grove,'grove',mesh,material);
     assert.equal(rendered.material.map.image.src,'data:image/png;base64,'+png);

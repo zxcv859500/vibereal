@@ -111,6 +111,7 @@ func (d *desktop) editJob(op desktopInput) error {
 					err = d.app.job(ctx, fields{"kind": "obj", "text": op.SourceText, "name": scene.Assets[index].Name}, &mesh)
 					if err == nil {
 						scene.Assets[index].Model = mesh
+						scene.Assets[index].UVOrigin = "bottom-left"
 						next, err = json.Marshal(scene)
 						sourceUpdate = &assetSourceUpdate{AssetID: op.AssetID, Text: op.SourceText}
 						msg = "OBJ 원본과 이 에셋을 사용하는 모든 레벨 액터를 갱신했습니다."

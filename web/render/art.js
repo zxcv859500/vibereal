@@ -52,16 +52,18 @@
     const shared = new T.MeshStandardMaterial({vertexColors:true, roughness:0.96, metalness:0});
     const imported=shared.clone(); imported.side=T.DoubleSide;
     const importedImageMaterials = new Map();
-    function importedImageMaterial(id, png) {
+    function importedImageMaterial(id, png, uvOrigin='bottom-left') {
       if (!id || typeof png !== 'string' || !png) return null;
-      if (importedImageMaterials.has(id)) return importedImageMaterials.get(id).material;
+      const key = id + ':' + uvOrigin;
+      if (importedImageMaterials.has(key)) return importedImageMaterials.get(key).material;
       const texture = new T.TextureLoader().load('data:image/png;base64,' + png);
+      texture.flipY = uvOrigin !== 'top-left';
       texture.colorSpace = T.SRGBColorSpace;
       texture.wrapS = texture.wrapT = T.RepeatWrapping;
       const material = imported.clone();
       material.map = texture;
       material.needsUpdate = true;
-      importedImageMaterials.set(id, {texture, material});
+      importedImageMaterials.set(key, {texture, material});
       return material;
     }
     function disposeImportedImages() {

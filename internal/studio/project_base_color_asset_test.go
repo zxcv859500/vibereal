@@ -9,7 +9,7 @@ func texturedMeshAssetFixture(t *testing.T) (Asset, Asset) {
 	mesh := triangleAsset()
 	mesh.Texcoords = []float64{0, 0, 1, 0, 0, 1}
 	image := imageAssetFixture(t, "base color", "image_base", gameUITestPNG(t, 1, 1))
-	model := Asset{ID: "mesh_base", Name: "textured mesh", Kind: "mesh", Model: mesh, BaseColorImageID: image.ID}
+	model := Asset{ID: "mesh_base", Name: "textured mesh", Kind: "mesh", Model: mesh, BaseColorImageID: image.ID, UVOrigin: "top-left"}
 	return model, image
 }
 
@@ -44,7 +44,7 @@ func TestProjectBaseColorImagePersistsAndShipsWithMesh(t *testing.T) {
 		t.Fatal("marshal textured project:", err)
 	}
 	loaded, err := parseProject(raw)
-	if err != nil || loaded.Version != gameProjectBaseColorAssetsVersion || loaded.Assets[0].BaseColorImageID != image.ID || loaded.Assets[1].PNG != image.PNG {
+	if err != nil || loaded.Version != gameProjectBaseColorAssetsVersion || loaded.Assets[0].BaseColorImageID != image.ID || loaded.Assets[0].UVOrigin != "top-left" || loaded.Assets[1].PNG != image.PNG {
 		t.Fatalf("project round trip lost material or image dependency: version=%d assets=%+v err=%v", loaded.Version, loaded.Assets, err)
 	}
 
@@ -63,6 +63,28 @@ func TestProjectBaseColorImagePersistsAndShipsWithMesh(t *testing.T) {
 	playback := view.forPlayback()
 	if len(playback.Assets) != 2 || playback.Assets[1].ID != image.ID {
 		t.Fatalf("per-level runtime omitted the base-color image: %+v", playback.Assets)
+	}
+}
+
+func TestProjectUVOriginUsesFormat21AndSurvivesRoundTrip(t *testing.T) {
+	mesh := triangleAsset()
+	mesh.Texcoords = []float64{0, 0, 1, 0, 0, 1}
+	project := baseColorProjectFixture(t, gameProjectMeshAttributesVersion)
+	project.Assets = []Asset{{ID: "gltf-mesh", Name: "model.glb", Model: mesh, UVOrigin: "top-left"}}
+	if err := project.validate(); err == nil {
+		t.Fatal("format-19 project accepted UV origin metadata")
+	}
+	project.promoteVersion()
+	if project.Version != gameProjectBaseColorAssetsVersion {
+		t.Fatalf("UV origin metadata did not promote format 21: %d", project.Version)
+	}
+	raw, err := project.marshalProjectCore()
+	if err != nil {
+		t.Fatal("marshal UV origin project:", err)
+	}
+	loaded, err := parseProject(raw)
+	if err != nil || loaded.Assets[0].UVOrigin != "top-left" {
+		t.Fatalf("UV origin did not survive project round-trip: assets=%+v err=%v", loaded.Assets, err)
 	}
 }
 

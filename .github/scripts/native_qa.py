@@ -48,6 +48,7 @@ PYTHON_SUITES = (
     "native_project_save_model", "native_savegame_slots_model", "native_collection_action_model",
     "native_state_machine_version", "native_state_machine_validation", "native_state_machine_model",
     "native_state_machine_editor", "native_prefab_capture_state_machine",
+    "native_png_asset_library_wiring",
 )
 # These CPU paths use the native test executable for engine child/jobs; they
 # need neither a desktop window nor a GPU. Run on the current host architecture

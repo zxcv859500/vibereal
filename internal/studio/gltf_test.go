@@ -347,6 +347,48 @@ func TestBrowserProjectPreservesFormat19MeshAttributes(t *testing.T) {
 	}
 }
 
+func TestDesktopImportWithoutUVDoesNotPersistUVOrigin(t *testing.T) {
+	path := writeGLTFFixture(t, ".gltf", "external", 4)
+	document := gltfFixtureDocument("mesh.bin", 4, nil)
+	var parsed map[string]any
+	if err := json.Unmarshal(document, &parsed); err != nil {
+		t.Fatal(err)
+	}
+	primitive := parsed["meshes"].([]any)[0].(map[string]any)["primitives"].([]any)[0].(map[string]any)
+	delete(primitive["attributes"].(map[string]any), "TEXCOORD_0")
+	document, err := json.Marshal(parsed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, document, 0600); err != nil {
+		t.Fatal(err)
+	}
+	d := projectFunctionDesktop(t, sharedFunctionProject(t))
+	scene, err := d.project.view(d.project.ActiveLevelID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, _, _, err := d.importModelWithSource(context.Background(), raw, desktopInput{Type: "assetImport", Path: path})
+	if err != nil {
+		t.Fatal("import UV-less glTF:", err)
+	}
+	var imported Scene
+	if err := json.Unmarshal(updated, &imported); err != nil {
+		t.Fatal(err)
+	}
+	asset := imported.Assets[len(imported.Assets)-1]
+	if len(asset.Model.Texcoords) != 0 || asset.UVOrigin != "" {
+		t.Fatalf("UV-less model stored a texture origin: %+v", asset)
+	}
+	if err := asset.validateStructure(); err != nil {
+		t.Fatal("UV-less model could not be validated:", err)
+	}
+}
+
 func TestDesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource(t *testing.T) {
 	path := writeGLTFFixture(t, ".gltf", "external", 4)
 	project := sharedFunctionProject(t)
@@ -367,7 +409,7 @@ func TestDesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource(t *testin
 	if err := d.changeWithAssetSource(updated, message, "assetReimport", nil, source); err != nil {
 		t.Fatal("commit glTF reimport:", err)
 	}
-	if d.project.Version != gameProjectMeshAttributesVersion || d.project.Assets[0].ID != "shared-mesh" || len(d.project.AssetSources) != 0 || len(d.project.Assets[0].Model.Texcoords) != 6 {
+	if d.project.Version != gameProjectBaseColorAssetsVersion || d.project.Assets[0].ID != "shared-mesh" || d.project.Assets[0].UVOrigin != "top-left" || len(d.project.AssetSources) != 0 || len(d.project.Assets[0].Model.Texcoords) != 6 {
 		t.Fatalf("glTF reimport lost project identity, attributes or stale source removal: %#v", d.project)
 	}
 	if err := d.change(d.undo[len(d.undo)-1], "undo", "undo"); err != nil || d.project.AssetSources["shared-mesh"] == "" {

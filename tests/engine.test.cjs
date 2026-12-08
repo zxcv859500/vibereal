@@ -124,7 +124,7 @@ test('project asset references round-trip, render imported topology and account 
 test('browser scene build binds assigned project PNGs to imported UV meshes and releases them on rebuild',()=>{
   const scene=engine.starter(),rock=scene.objects.find(object=>object.type==='rock');
   const image='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z4QAAAAASUVORK5CYII=';
-  const model={name:'textured',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
+  const model={name:'textured.glb',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
   scene.assets=[{id:'mesh',name:'textured mesh',model,baseColorImageId:'image'},{id:'image',name:'tile',kind:'image',png:image}];
   rock.assetId='mesh';
   const OriginalLoader=three.TextureLoader,loaded=[];
@@ -134,6 +134,7 @@ test('browser scene build binds assigned project PNGs to imported UV meshes and 
     h.tick();
     const rendered=h.mesh(rock.id);
     assert.equal(rendered.material.map.image.src,'data:image/png;base64,'+image);
+    assert.equal(rendered.material.map.flipY,false,'legacy glTF assets infer the source texture origin from their retained filename');
     assert.deepEqual(Array.from(rendered.geometry.getAttribute('uv').array),model.texcoords);
     assert.deepEqual(Array.from(rendered.geometry.getAttribute('color').array),Array(9).fill(1),'the authored PNG is not darkened by the procedural rock palette');
     h.game.setScene(engine.starter());

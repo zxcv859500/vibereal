@@ -98,6 +98,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasBaseColorTextures(next) && next.Version < gameProjectBaseColorAssetsVersion {
 		return errors.New("메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.")
 	}
+	if projectHasUVOrigins(next) && next.Version < gameProjectBaseColorAssetsVersion {
+		return errors.New("메시 UV 원점에는 프로젝트 형식 21이 필요합니다.")
+	}
 	if _, exists := props["ui"]; exists && next.Version < gameUIProjectVersion {
 		return errors.New("게임 UI에는 프로젝트 형식 13이 필요합니다.")
 	}
@@ -301,6 +304,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasBaseColorTextures(*p) && p.Version < gameProjectBaseColorAssetsVersion {
 		return errors.New("메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.")
+	}
+	if projectHasUVOrigins(*p) && p.Version < gameProjectBaseColorAssetsVersion {
+		return errors.New("메시 UV 원점에는 프로젝트 형식 21이 필요합니다.")
 	}
 	if _, err := indexAssets(p.Assets); err != nil {
 		return err

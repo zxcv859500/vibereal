@@ -125,7 +125,7 @@ func (s *Scene) promoteVersion() {
 func (p *GameProject) promoteVersion() {
 	p.promoteIdentityVersion()
 	p.promoteReleaseVersion()
-	if projectHasBaseColorTextures(*p) {
+	if projectHasBaseColorTextures(*p) || projectHasUVOrigins(*p) {
 		p.Version = max(p.Version, gameProjectBaseColorAssetsVersion)
 	}
 	if projectHasTypedAssets(*p) {

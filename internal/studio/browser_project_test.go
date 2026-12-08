@@ -117,7 +117,7 @@ func TestBrowserProjectPreservesPNGBaseColorAssets(t *testing.T) {
 		t.Fatal("browser editor rejected a preservable texture project:", err)
 	}
 	active, err := browserProjectScene(&loaded, loaded.ActiveLevelID)
-	if err != nil || len(active.Assets) != 2 || active.Assets[0].BaseColorImageID != image.ID || active.Assets[1].PNG != image.PNG {
+	if err != nil || len(active.Assets) != 2 || active.Assets[0].BaseColorImageID != image.ID || active.Assets[0].UVOrigin != "top-left" || active.Assets[1].PNG != image.PNG {
 		t.Fatalf("browser editor lost the material or PNG bytes: assets=%+v err=%v", active.Assets, err)
 	}
 

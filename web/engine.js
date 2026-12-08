@@ -168,7 +168,8 @@
       const matrices=authoredMatrices();
       for(const o of scene.objects){
         const libraryAsset=assetsByID.get(o.assetId),image=libraryAsset?.baseColorImageId ? assetsByID.get(libraryAsset.baseColorImageId) : null;
-        const imageMaterial=image?.kind==='image'&&renderer ? art.importedImageMaterial(image.id,image.png) : null;
+        const uvOrigin=libraryAsset?.uvOrigin || (/\.(?:gltf|glb)$/i.test(libraryAsset?.model?.name || '') ? 'top-left' : 'bottom-left');
+        const imageMaterial=image?.kind==='image'&&renderer ? art.importedImageMaterial(image.id,image.png,uvOrigin) : null;
         const mesh=asset(art,{...o,scale:1},p,scene.theme,libraryAsset?.model,imageMaterial);
         setMatrix(mesh,matrices.get(o.id));
         content.add(mesh);

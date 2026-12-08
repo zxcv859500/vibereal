@@ -141,8 +141,8 @@ void AssetLibrary::details(const Json &scene) {
     size_t count = usage.value(selectedID,size_t(0));
     auto stats = L"삼각형 " + std::to_wstring(model.at("indices").size() / 3) + L"   ·   게임 내 배치 " + std::to_wstring(count);
     const auto imageID = asset->value("baseColorImageId", std::string{});
-    const auto *image = find(scene,imageID);
-    stats += !baseColorEligible ? L"   ·   UV 없음" : image ? L"   ·   기본색 " + wide(image->at("name").get<std::string>()) + L" · 브라우저 WebGL 미리보기만" : L"   ·   기본색 PNG 없음";
+    const auto *baseColor = find(scene,imageID);
+    stats += !baseColorEligible ? L"   ·   UV 없음" : baseColor ? L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · 브라우저 WebGL 미리보기만" : L"   ·   기본색 PNG 없음";
     SetWindowTextW(summary, stats.c_str());
     if (!previewModel || *previewModel != *asset)
         requestPreview(std::make_shared<const Json>(*asset));
