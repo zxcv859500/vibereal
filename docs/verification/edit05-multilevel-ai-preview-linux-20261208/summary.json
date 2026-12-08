@@ -1,0 +1,47 @@
+{
+  "feature": "EDIT-05 initial native Studio multi-level AI preview and atomic apply",
+  "date": "2026-12-08",
+  "branch": "feat/edit05-multilevel-ai-preview-20261208",
+  "source_commit": "16597e83c2b9234719dc66d0bd2e3cdb89205cd0",
+  "base_commit": "0c45674b4df629fb3b9dba722745d3a88b3a91bc",
+  "environment": {
+    "os": "Linux",
+    "execution": "Codex Cloud workspace",
+    "github_actions_started": false,
+    "github_status_check_published": false,
+    "local_mac_files_used": false
+  },
+  "verification": [
+    {
+      "command": "GOMAXPROCS=2 GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test -p=1 ./internal/studio -run 'Test(RemoteAIAgent|AIAgentOutline|PlanPreview|DesktopPlanPreview|ManualCommitInvalidatesPendingAIPlan|AIPlanApplyRejects)' -count=1",
+      "result": "passed",
+      "package_seconds": 0.648
+    },
+    {
+      "command": "GOMAXPROCS=2 GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test -race -p=1 ./internal/studio -run 'Test(RemoteAIAgent|AIAgentOutline|PlanPreview|DesktopPlanPreview|ManualCommitInvalidatesPendingAIPlan|AIPlanApplyRejects)' -count=1",
+      "result": "passed",
+      "package_seconds": 6.806
+    },
+    {
+      "command": "GOMAXPROCS=2 GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "verified_behavior": [
+    "With full-project context enabled in native Studio, an agent plan selects targets only from the project's valid level IDs.",
+    "Each scene edit uses the existing validated edit path against the complete staged project; earlier steps are visible to later steps.",
+    "A single preview groups changed fields under each level's name and leaves the saved project untouched until approval.",
+    "Approval persists the whole candidate as one project transaction; one undo and redo restore every changed level.",
+    "Current-level context cannot disclose or target another level. A later cross-level step failure discards earlier staged work; cancellation also leaves the source project unchanged."
+  ],
+  "platform_and_scope_limits": [
+    "Provider calls used deterministic test transports. No OpenAI credential or running Ollama service was available or exercised.",
+    "macOS native build and GUI acceptance remain pending because xcodebuild and xcrun are unavailable in this Linux environment.",
+    "Windows native build and GUI acceptance remain pending because x86_64 and ARM64 MinGW C++ toolchains are unavailable; GPU/device acceptance also requires Windows hardware.",
+    "This milestone covers one AI agent request editing scene data across levels. Shared manual-edit history, grouping multiple requests, session-persistent undo, and editing asset-library source data remain open under EDIT-05."
+  ]
+}
