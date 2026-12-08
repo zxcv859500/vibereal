@@ -990,7 +990,8 @@
 
     supportVelocity(body) {
       if(!body||body.world!==this.raw)return null;
-      let fallback=null,moving=null,movingSpeed=1e-12;
+      let fallback=null,movingFallback=null;
+      const movingSupports=new Map();
       for(const contact of this.raw.contacts){
         const isFirst=contact.bi===body;
         if(!isFirst&&contact.bj!==body)continue;
@@ -1008,10 +1009,20 @@
         if(separatingSpeed>=0.15)continue;
         const candidate={x:otherX,y:otherY,z:otherZ};
         if(!fallback)fallback=candidate;
-        const speed=otherX*otherX+otherY*otherY+otherZ*otherZ;
-        if(other.type!==this.C.Body.STATIC&&speed>movingSpeed){moving=candidate;movingSpeed=speed;}
+        if(other.type!==this.C.Body.STATIC){
+          let aggregate=movingSupports.get(other);
+          if(!aggregate){aggregate={x:0,y:0,z:0,count:0};movingSupports.set(other,aggregate);}
+          aggregate.x+=otherX;aggregate.y+=otherY;aggregate.z+=otherZ;aggregate.count++;
+        }
       }
-      return moving||fallback;
+      let moving=null,movingSpeed=1e-12;
+      for(const aggregate of movingSupports.values()){
+        const candidate={x:aggregate.x/aggregate.count,y:aggregate.y/aggregate.count,z:aggregate.z/aggregate.count};
+        if(!movingFallback)movingFallback=candidate;
+        const speed=candidate.x*candidate.x+candidate.y*candidate.y+candidate.z*candidate.z;
+        if(speed>movingSpeed){moving=candidate;movingSpeed=speed;}
+      }
+      return moving||movingFallback||fallback;
     }
 
     isSupported(body) {

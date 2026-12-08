@@ -44,6 +44,24 @@ test('support detection compares velocity at contact points on rotating supports
   world.dispose();
 });
 
+test('support motion averages contact-point velocity across contacts on one moving body',()=>{
+  const world=new World({gravity:0});
+  const body=world.add({...dynamic,mass:7},at(0,2),half,true);
+  const support=world.add({...dynamic,kind:'kinematic'},at(0,0),half);
+  support.angularVelocity.y=2;
+  world.raw.contacts=[
+    {bi:body,bj:support,ni:at(0,-1),ri:at(0,0),rj:at(0,0,.5)},
+    {bi:body,bj:support,ni:at(0,-1),ri:at(0,0),rj:at(0,0,1.5)}
+  ];
+  assert.deepEqual(world.supportVelocity(body),{x:2,y:0,z:0},'use the mean contact-patch velocity instead of selecting the fastest point');
+  world.raw.contacts=[
+    {bi:body,bj:support,ni:at(0,-1),ri:at(0,0),rj:at(0,0,-1)},
+    {bi:body,bj:support,ni:at(0,-1),ri:at(0,0),rj:at(0,0,1)}
+  ];
+  assert.deepEqual(world.supportVelocity(body),{x:0,y:0,z:0},'a symmetric patch keeps its zero mean instead of falling back to one rotating point');
+  world.dispose();
+});
+
 test('support motion prefers a moving support when a static floor shares the contact set',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:7},at(0,2),half,true);

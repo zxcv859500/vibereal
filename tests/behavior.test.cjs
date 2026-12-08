@@ -248,6 +248,43 @@ test('controller follows the contact-point velocity of a rotating kinematic plat
   assert.ok(rotating<stationary-.2,'controller follows the rotating platform tangentially: '+stationary+' vs '+rotating);
 });
 
+test('controller inherits averaged contact velocity from a compound rotating platform',()=>{
+  function jump(rotating){
+    const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:1,y:.4});
+    const platform=entity('platform',{render:{shape:'box'},collider:{...collider,kind:'kinematic',size:[2,.2,6],offset:[0,0,0],parts:[{shape:'box',size:[2,.2,6],offset:[2,0,0]}]}},{y:.3});
+    const rules=rotating?[rule('turn',{type:'start'},[{type:'tweenRotate',target:'platform',value:[0,90,0],seconds:1,easing:'linear'}])]:[];
+    const project=scene([hero,platform],[],rules);project.version=10;project.logic.version=6;project.logic.signals=[];project.logic.functions=[];
+    const originalDrive=VibePhysics.World.prototype.drive,originalSupport=VibePhysics.World.prototype.supportVelocity;
+    let captureTakeoff=false,isolateTakeoff=false,takeoffSupport=null,takeoffCommand=null,runtime;
+    VibePhysics.World.prototype.supportVelocity=function(body){
+      const value=originalSupport.call(this,body);
+      if(captureTakeoff){captureTakeoff=false;takeoffSupport=value;}
+      return value;
+    };
+    VibePhysics.World.prototype.drive=function(body,vx,vz,dt){
+      if(isolateTakeoff){
+        isolateTakeoff=false;body.velocity.x=0;body.velocity.z=0;takeoffCommand=[vx,vz];
+        return originalDrive.call(this,body,vx,vz,dt);
+      }
+      return originalDrive.call(this,body,vx,vz,dt);
+    };
+    try{
+      runtime=sim(project);runtime.input({keys:[],jump:0});step(runtime,.4);
+      const before=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      runtime.input({keys:[],jump:1});captureTakeoff=true;isolateTakeoff=true;step(runtime,.1);
+      const after=runtime.snapshot().poses.find(pose=>pose.id==='hero').p;
+      return {support:takeoffSupport,command:takeoffCommand,rise:after[1]-before[1]};
+    }finally{
+      runtime?.dispose();VibePhysics.World.prototype.drive=originalDrive;VibePhysics.World.prototype.supportVelocity=originalSupport;
+    }
+  }
+  const stationary=jump(false),rotating=jump(true);
+  assert.ok(stationary.rise>.5&&rotating.rise>.5,'both controllers leave the compound support: '+stationary.rise+' vs '+rotating.rise);
+  assert.ok(Math.abs(stationary.command[0])+Math.abs(stationary.command[1])<1e-9,'a stationary compound support adds no tangential takeoff velocity: '+stationary.command);
+  assert.ok(rotating.support&&Math.hypot(rotating.support.x,rotating.support.z)>.05,'the rotating compound support has contact-point motion: '+rotating.support);
+  assert.ok(Math.hypot(rotating.command[0],rotating.command[1])>.05,'jump inherits the compound support contact velocity: '+rotating.command);
+});
+
 test('controller inherits tangential contact velocity when jumping from a rotating kinematic platform',()=>{
   function jump(rotating){
     const hero=entity('hero',{render:{shape:'player'},controller:{speed:4,jump:7.35}},{x:2,y:.4});
