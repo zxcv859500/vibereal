@@ -63,6 +63,9 @@
     "This feature persists the shared manual and AI edit history. Grouping multiple AI requests and editing asset-library source data remain separate EDIT-05 work."
   ],
   "pull_request": {
-    "status": "not created yet"
+    "number": 152,
+    "url": "https://github.com/zxcv859500/vibereal/pull/152",
+    "head_at_creation": "47140812bf3f9ddef57833c61f7ac9098eafe609",
+    "status": "open; independent review in progress"
   }
 }
