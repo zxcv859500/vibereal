@@ -16,7 +16,7 @@
       "Single-object move, rotate and scale tools from merged predecessor PR #149, including world/local axes, snapping, undo/redo and autosave",
       "Ctrl/Command-click multi-selection and shared-bounds or active-object pivot for group translate, rotate and scale",
       "Hierarchy copy, paste and duplicate include selected roots and descendants, issue fresh object IDs, and offset copied roots by one local unit",
-      "Copied parent links and actor literals within copied source-bound event rules reconnect to new IDs; copied event rules receive fresh IDs",
+      "Copied parent links and actor references in copied source-bound event rules reconnect to new IDs; logic v1/v2 string action targets are covered and current logic keeps rules edited after copy",
       "External parent, action target, cross-level portal and shared project asset references retain their original targets; level/global logic is not copied"
     ],
     "platform_acceptance_remaining": [
@@ -28,17 +28,18 @@
     {
       "command": "npm test",
       "result": "passed",
-      "tests": 640,
-      "passed": 640,
+      "tests": 642,
+      "passed": 642,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 10799.629485,
+      "duration_ms": 12296.461989,
       "log": "node.test.log",
-      "log_sha256": "656eef53a8357464ab29835a918513081f3b1f603a814219c32cbc2b5151ed8c",
+      "log_sha256": "ff70b49859496f0c30f4c727b0c3413ebe8d4938210341cf73a1debb9c9df457",
       "coverage": [
         "Group translate/rotate/scale and single parent-child transform roots",
         "Shared/active pivot and viewport modifier forwarding",
-        "Hierarchy copy/paste/duplicate helper with internal parent, behavior actor and external reference policies"
+        "Hierarchy copy/paste/duplicate helper with internal parent, modern and legacy behavior actor references, external reference policies",
+        "Copied active object remains the engine’s final selected ID"
       ]
     },
     {
@@ -49,12 +50,14 @@
         "Single and group move/rotate/scale gestures, snapping, world/local axes and one group undo/redo",
         "Ctrl multi-selection and shared/active pivot controls",
         "Hierarchy copy/paste and duplicate with regenerated IDs, parent remapping, source-bound behavior cloning and internal actor reference remapping",
+        "Repeated paste preserves earlier copied behavior rules",
+        "Standalone JSON open and new project clear stale selection, gizmo and editor clipboard",
         "Autosave and reload persistence for transforms, copied objects and duplicated behavior"
       ],
       "log": "browser.test.log",
       "log_sha256": "72b182a6e17f57c173fcad9a285a0744d0e10b20b0fa986b25bc692182839915",
       "screenshot": "browser-artifacts/transform-tools.png",
-      "screenshot_sha256": "b756fb65e21fd67ecee9d3b4c723ac787b4d29421f5ceb6bfffb6db9c053bb0d"
+      "screenshot_sha256": "ffc865c15634fe851b1193cc18a8ed60a3b3f8b94a821838a99efbe9135576ff"
     },
     {
       "command": "node --check web/scene/clipboard.js && node --check web/engine.js && node --check web/editor.js && node --check tests/clipboard.test.cjs && node --check tests/browser.cjs && git diff --check",
@@ -62,14 +65,36 @@
     }
   ],
   "attempt_notes": [
-    "The first clipboard unit run failed because its test fixture represented a root parent as an empty parentId; the helper now uses the normalized project shape, and the final suite passes 640/640.",
-    "The first clipboard browser assertion expected a copied child to keep the original parent; it was corrected to assert the remapped copied parent.",
-    "The next browser assertion expected six copied actors instead of four; it was corrected to count the two copies of the selected two-object hierarchy.",
-    "Earlier transform-tool browser assertion failure from the predecessor summary is retained in browser.failed-attempt-1.log; clipboard failures are retained in node.failed-attempt-1.log, browser.failed-attempt-2.log and browser.failed-attempt-3.log."
+    "The initial clipboard unit fixture used an empty parentId root; the helper regression now uses the normalized project shape and the current full suite passes 642/642.",
+    "An early browser assertion expected a copied child to keep its original parent; it was corrected to assert remapping to the copied root.",
+    "The expanded browser regression pastes the hierarchy twice and duplicates it once, confirming six copied actors and preservation of earlier behavior rules.",
+    "A standalone JSON import with a colliding stale ID and creation of a new project both verify selection, gizmo, and clipboard reset.",
+    "Earlier failed attempts remain in browser.failed-attempt-1.log, node.failed-attempt-1.log, browser.failed-attempt-2.log, and browser.failed-attempt-3.log."
   ],
   "limits": {
-    "github_actions": "No workflow was manually started or rerun. Local Linux results are not GitHub status checks; PR automation may run after opening/updating the PR.",
+    "github_actions": "No workflow was manually started or rerun. Automatic run #85 on the initial PR head failed in the macOS package-release step; downstream Linux and Windows jobs were skipped. Local Linux results are not GitHub status checks.",
     "graphics": "Chromium SwiftShader is software WebGL, not physical GPU acceptance.",
     "platforms": "macOS and Windows native GUI/GPU/device acceptance was not run in this Linux environment."
+  },
+  "review": {
+    "pull_request": "https://github.com/zxcv859500/vibereal/pull/150",
+    "initial_review_comment_id": 7518375416,
+    "initial_review_head": "4616365e62df5c154e47c4cfea85c89e27551f4d",
+    "findings_fixed": [
+      "merge newly copied behavior rules into current logic instead of restoring a copy-time logic snapshot",
+      "remap selected actor IDs in legacy logic v1/v2 string action targets",
+      "keep UI active selection and the engine final selected ID aligned",
+      "clear selection and clipboard when opening a standalone scene or creating a project"
+    ],
+    "status": "Fixes and local reruns complete; exact pushed head rereview pending"
+  },
+  "pull_request_workflow": {
+    "run_id": 48067706335,
+    "run_number": 85,
+    "trigger": "Automatic pull_request workflow on initial PR head; not manually dispatched or rerun",
+    "result": "failed",
+    "failure": "macOS native package build step package-release exited 1; Linux regression and Windows host/savegame jobs were skipped",
+    "scope": "Failure log exposes only the runner RuntimeError wrapper; detailed underlying package-release cause was not available in job log",
+    "local_results_are_status_checks": false
   }
 }

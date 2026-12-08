@@ -20,7 +20,7 @@
     });
   }
 
-  function cloneSelection(scene, selectedIds, idFactory, activeId = selectedIds?.at(-1)) {
+  function cloneSelection(scene, selectedIds, idFactory, activeId = selectedIds?.at(-1), currentLogic = scene?.logic) {
     if (!scene || !Array.isArray(scene.objects) || typeof idFactory !== "function")
       throw new Error("복제할 장면 또는 ID 생성기가 올바르지 않습니다.");
     const source = scene.objects;
@@ -62,10 +62,10 @@
       return next;
     });
 
-    let clonedLogic;
+    let clonedRules = [];
     if (scene.logic) {
       const rules = scene.logic.rules || [];
-      const ruleIds = new Set(rules.map(rule => rule.id));
+      const ruleIds = new Set((currentLogic?.rules || []).map(rule => rule.id));
       const copies = new Map();
       for (const rule of rules) {
         if (!idMap.has(rule.event?.source)) continue;
@@ -78,23 +78,27 @@
         next.event.source = idMap.get(rule.event.source);
         copies.set(rule.id, next);
       }
-      const remapActorOperands = value => {
+      const remapActorReferences = value => {
         if (!value || typeof value !== "object") return;
         if (value.kind === "actor" && typeof value.actor === "string" && idMap.has(value.actor))
           value.actor = idMap.get(value.actor);
-        for (const child of Object.values(value)) remapActorOperands(child);
+        if (scene.logic.version <= 2 && ["visible", "collision", "move", "rotate"].includes(value.type)
+          && typeof value.target === "string" && idMap.has(value.target))
+          value.target = idMap.get(value.target);
+        for (const child of Object.values(value)) remapActorReferences(child);
       };
-      for (const rule of copies.values()) remapActorOperands(rule);
-      if (copies.size)
-        clonedLogic = {...clone(scene.logic), rules: rules.flatMap(rule => [rule, ...(copies.has(rule.id) ? [copies.get(rule.id)] : [])])};
+      for (const rule of copies.values()) remapActorReferences(rule);
+      if (copies.size) clonedRules = [...copies.values()];
     }
 
+    const clonedIDs = included.map(object => idMap.get(object.id));
+    const clonedActiveId = idMap.get(activeId) || idMap.get(roots.at(-1).id);
     return {
       objects: clonedObjects,
-      selectedIds: included.map(object => idMap.get(object.id)),
-      activeId: idMap.get(activeId) || idMap.get(roots.at(-1).id),
+      selectedIds: [...clonedIDs.filter(id => id !== clonedActiveId), clonedActiveId],
+      activeId: clonedActiveId,
       idMap,
-      ...(clonedLogic ? {logic: clonedLogic} : {}),
+      rules: clonedRules,
     };
   }
 

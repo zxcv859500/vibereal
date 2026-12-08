@@ -268,7 +268,7 @@
     scene = checked;
     selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
     selectedId = scene.objects.some((item) => item.id === selection) ? selection : selectedIds.at(-1) || null;
-    if (selectedId && !selectedIds.includes(selectedId)) selectedIds.push(selectedId);
+    if (selectedId) selectedIds = [...selectedIds.filter(id => id !== selectedId), selectedId];
     revision++;
     engine?.setScene(scene);
     engine?.select(selectedIds);
@@ -308,15 +308,19 @@
     if (!source || !source.selectedIds.length || (!duplicate && source.levelKey !== currentLevelKey())) return;
     try {
       const result = window.VibeClipboard.cloneSelection(source.scene, source.selectedIds,
-        (kind, _originalId, used) => makeCopyId(kind, used), source.activeId);
+        (kind, _originalId, used) => makeCopyId(kind, used), source.activeId, scene.logic);
       const applied = change(next => {
+        if (result.rules.length) {
+          if (!next.logic || next.logic.version !== source.scene.logic?.version)
+            throw new Error("복사한 뒤 행동 형식이 변경되었습니다. 현재 오브젝트를 다시 복사하세요.");
+          next.logic = {...next.logic, rules:[...(next.logic.rules || []), ...result.rules]};
+        }
         const existing = new Set(next.objects.map(object => object.id));
         for (const object of result.objects) {
           if (object.parentId && !existing.has(object.parentId) && !result.selectedIds.includes(object.parentId)) delete object.parentId;
           next.objects.push(object);
           existing.add(object.id);
         }
-        if (result.logic) next.logic = result.logic;
       }, result.activeId, result.selectedIds);
       if (applied) notice(duplicate ? "선택한 오브젝트 계층을 복제했습니다." : "복사한 오브젝트 계층을 붙여넣었습니다.");
     } catch (error) { notice(error.message); }
@@ -1630,9 +1634,12 @@
         const checked = validateCandidate(data, null);
         browserProject = null;
         replaceProjectOnSave = true;
+        objectClipboard = null;
         undoStack.length = 0;
         redoStack.length = 0;
-        apply(checked,null,false);
+        selectedId = null;
+        selectedIds = [];
+        apply(checked,null,false,[]);
       }
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();
@@ -1762,6 +1769,8 @@
         replaceProjectOnSave = true;
         undoStack.length = 0;
         redoStack.length = 0;
+        selectedId = null;
+        selectedIds = [];
         apply(window.VibeEngine.starter($("template").value),null);
         engine?.setView("reset"); $("camera-view").value = "iso";
         conversation = []; welcome();

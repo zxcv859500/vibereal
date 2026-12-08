@@ -21,6 +21,13 @@ test('copy selection clones the selected hierarchy with fresh IDs and reconnects
   assert.equal(scene.objects[1].parentId,'root');
 });
 
+test('the copied active object is the last selected ID in engine order',()=>{
+  const scene={objects:[object('root','',0),object('child','root',1),object('other','',2)]};
+  const result=VibeClipboard.cloneSelection(scene,['child','root'],idFactory(),'root');
+  assert.equal(result.activeId,result.idMap.get('root'));
+  assert.equal(result.selectedIds.at(-1),result.activeId);
+});
+
 test('only top selected ancestors define roots, while external parents and outgoing references retain their meaning',()=>{
   const scene={objects:[
     object('parent','',0),
@@ -48,11 +55,26 @@ test('copy duplicates source-bound behavior rules and remaps internal actor oper
     ]},
   };
   const result=VibeClipboard.cloneSelection(scene,['sensor'],idFactory());
-  assert.equal(result.logic.rules.length,3);
-  const duplicated=result.logic.rules[1];
+  assert.equal(result.rules.length,1);
+  const duplicated=result.rules[0];
   assert.equal(duplicated.event.source,result.objects[0].id);
   assert.equal(duplicated.actions[0].target.actor,result.objects[1].id);
   assert.equal(duplicated.actions[1].target.actor,'other','external actor references remain attached to their original actor');
-  assert.equal(result.logic.rules[2].id,'other_rule');
   assert.equal(scene.logic.rules.length,2,'copying does not mutate authored behavior');
+});
+
+test('legacy v1/v2 behavior actor string targets reconnect inside copied source-bound rules',()=>{
+  const scene={
+    objects:[object('sensor','',0),object('door','sensor',1),object('other','',0)],
+    logic:{version:2,rules:[
+      {id:'sensor_rule',name:'Sensor rule',event:{type:'enter',source:'sensor'},conditions:[],once:false,actions:[
+        {type:'visible',target:'door',enabled:false},
+        {type:'move',target:'other',value:[1,0,0]},
+      ]},
+    ]},
+  };
+  const result=VibeClipboard.cloneSelection(scene,['sensor'],idFactory());
+  assert.equal(result.rules.length,1);
+  assert.equal(result.rules[0].actions[0].target,result.objects[1].id,'the selected descendant target follows the copied tree');
+  assert.equal(result.rules[0].actions[1].target,'other','external legacy targets stay attached to the original actor');
 });
