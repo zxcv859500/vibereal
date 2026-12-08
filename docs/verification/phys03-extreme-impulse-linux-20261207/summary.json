@@ -11,15 +11,27 @@
   "policy": {
     "impulse_input": "finite world XYZ components in [-100,100] kg m/s",
     "resulting_linear_velocity": "immediately after impulse, clamp each world component to [-100,100] m/s; immediately before the solver, re-evaluate bodies that received an impulse after all later same-tick linear/angular velocity and force changes, then reduce vector magnitude as needed to leave one solver-substep of safety margin under the 128-substep budget; calculate remaining allowance from minimum collider feature, angular velocity, force, gravity, and torque",
-    "compatibility": "the action remains a center-applied linear impulse; ordinary impacts below the bound retain their computed velocity"
+    "compatibility": "center-applied linear impulse; ordinary impacts below the bound retain their computed velocity; legacy physics checkpoint ABI 1 remains readable and queues dynamic bodies for a safe first restored solver step"
   },
   "scenario": {
     "body": "dynamic sphere, mass 0.1 kg, diameter 0.05 m",
     "wall": "static 0.02 m thick wall",
-    "impulse_kg_m_per_s": [100, 100, 100],
-    "unbounded_velocity_m_per_s": [1000, 1000, 1000],
+    "impulse_kg_m_per_s": [
+      100,
+      100,
+      100
+    ],
+    "unbounded_velocity_m_per_s": [
+      1000,
+      1000,
+      1000
+    ],
     "unbounded_required_substeps": "greater than 128",
-    "bounded_initial_velocity_m_per_s": [100, 100, 100],
+    "bounded_initial_velocity_m_per_s": [
+      100,
+      100,
+      100
+    ],
     "actual_substeps": 116,
     "result": "contact was retained during the logical tick and the sphere did not tunnel through the wall",
     "ordered_same_tick_actions": [
@@ -28,7 +40,11 @@
       "setAngularVelocity([720,720,720])",
       "applyForce([100,100,100])"
     ],
-    "ordered_case_result": "after final pre-solver re-evaluation, the substep count stayed within 128, wall contact was retained, and the sphere did not tunnel"
+    "ordered_case_result": "after final pre-solver re-evaluation, the substep count stayed within 128, wall contact was retained, and the sphere did not tunnel",
+    "checkpoint_round_trip": {
+      "capture_point": "after post-physics impulse, linear/angular velocity, and force actions, between rendered frames",
+      "result": "current ABI 2 and converted legacy ABI 1 restores retained the same solver substep count, thin-wall contact, and no-tunneling result"
+    }
   },
   "checks": [
     {
@@ -40,8 +56,12 @@
       "result": "pass"
     },
     {
+      "command": "node --check web/runtime/checkpoint_bundle.js",
+      "result": "pass"
+    },
+    {
       "command": "node --test tests/physics.test.cjs tests/behavior.test.cjs",
-      "result": "59 passed, 0 failed, 0 skipped; Node duration 877.30ms"
+      "result": "60 passed, 0 failed, 0 skipped; Node duration 903.64ms"
     },
     {
       "command": "git diff --check",
@@ -56,11 +76,18 @@
     "native macOS/Windows GUI or GPU rendering and physical device acceptance"
   ],
   "sha256": {
-    "web/physics.js": "74c69bf2c3e90360fc2b6f1bd183f8ff05e25273bd9e11994398803e4d826c25",
-    "tests/physics.test.cjs": "b75d4227f33444949554b3ab84cbf436ea0a0fc11a6b4645a90c139fda9146b0",
-    "docs/REMAINING-WORK.ko.md": "9862225c6a0afe759fbde287721248654abecee6e0ceef757310bfada7f7b58c",
-    "docs/ROADMAP.ko.md": "a2499cad38940f3f7a8a95a27c496fb9d846da0f1bc480510f8444f34323a77e",
+    "web/physics.js": "0421c944fb21806d7e2b3792aecf64fe46cf7009079c488a480f53ee35a4f7ef",
+    "web/runtime/checkpoint_bundle.js": "ef43f71394f3ee2b218965b771f9475c8fd8094a3277d9a66468e45c308eddd2",
+    "tests/physics.test.cjs": "a7b05da9a5a2fd7f94d74f2c07cb403a08f5652c6546b91568134d6f97e7a897",
+    "docs/REMAINING-WORK.ko.md": "103e6d6629534ce02458af5ffdeece012ec8c7756953b898d1160de55ccd920c",
+    "docs/ROADMAP.ko.md": "97f9bbefe9af6ab175bc237b8e6dea042e35b9fb814ca1ba66bec117f1fd84e5",
     "web/manual.html": "88c6f2d82dc809bff7f79d18488419ee07c42aae696f31838e1f649d06a1cb74",
-    "docs/verification/phys03-extreme-impulse-linux-20261207/run.log": "5bc09e71e70780513b15480a281aef038e7ccc5a5ba36742608b0c708b526412"
+    "docs/verification/phys03-extreme-impulse-linux-20261207/run.log": "7b84cdd8b328723a250769de8543dc37cd03e6fc7d7d119eebd774ef44c2ae50"
+  },
+  "checkpoint": {
+    "current_physics_abi": 2,
+    "pending_impulse_state": "serialized per body and restored before the next pre-solver budget pass",
+    "legacy_physics_abi": 1,
+    "legacy_restore": "queues dynamic bodies for a budget recheck before their first restored solver step"
   }
 }

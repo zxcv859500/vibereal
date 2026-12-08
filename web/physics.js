@@ -18,7 +18,8 @@
   const vectors = ['position','previousPosition','initPosition','interpolatedPosition','velocity','initVelocity','angularVelocity','initAngularVelocity','force','torque','vlambda','wlambda','inertia','invInertia','invInertiaSolve'];
   const quaternions = ['quaternion','initQuaternion','interpolatedQuaternion'];
   const scalars = ['index','mass','invMass','invMassSolve','type','fixedRotation','allowSleep','sleepState','timeLastSleepy','_wakeUpAfterNarrowphase','aabbNeedsUpdate','boundingRadius','collisionFilterGroup','collisionFilterMask','collisionResponse'];
-  const checkpointABI='vibe-physics-checkpoint-1/cannon-54e8b646e97daef2cff3c7af99fcd0fe768dc74e7d46498f68a869c7dc9dc906';
+  const checkpointABI='vibe-physics-checkpoint-2/cannon-54e8b646e97daef2cff3c7af99fcd0fe768dc74e7d46498f68a869c7dc9dc906';
+  const legacyCheckpointABI='vibe-physics-checkpoint-1/cannon-54e8b646e97daef2cff3c7af99fcd0fe768dc74e7d46498f68a869c7dc9dc906';
   const checkpointState=['index','mass','invMass','invMassSolve','type','fixedRotation','allowSleep','linearDamping','angularDamping','sleepSpeedLimit','sleepTimeLimit','sleepState','timeLastSleepy','wakeAfterNarrowphase','aabbNeedsUpdate','boundingRadius','collisionFilterGroup','collisionFilterMask','collisionResponse','friction','restitution'];
   const checkpointConstants=['mass','invMass','type','fixedRotation','allowSleep','linearDamping','angularDamping','sleepSpeedLimit','sleepTimeLimit','boundingRadius','friction','restitution'];
   const checkpointMatrices=['invInertiaWorld','invInertiaWorldSolve'];
@@ -104,6 +105,7 @@
     if(raw.bodies.length>MAX_BODIES+1||s.owned.size>MAX_OWNED||new Set(raw.bodies).size!==raw.bodies.length||raw.bodies.filter(body=>body===s.ground).length!==1)cpFail('body inventory');
     for(let i=0;i<raw.bodies.length;i++){const body=raw.bodies[i];if(body.world!==raw||body.index!==i||body!==s.ground&&!s.owned.has(body))cpFail('foreign attached body');}
     for(const body of s.owned){const record=s.records.get(body);if(!record||!['prepared','detached','attached'].includes(record.status)||(record.status==='attached')!==raw.bodies.includes(body)||body.world&&body.world!==raw||!cpShapeOwnership(s,body))cpFail('owned body membership');if(body.collisionFilterGroup!==record.metadata.spec.collisionGroup||body.collisionFilterMask!==record.expectedCollisionMask)cpFail('authored collision filter changed');cpBodyAuthority(body,record.metadata.authority,C);}
+    for(const body of s.impulseLimits){const record=s.records.get(body);if(!s.owned.has(body)||!record||record.metadata.spec.kind!=='dynamic'||body.type!==C.Body.DYNAMIC)cpFail('pending impulse limiter body');}
     if(!cpShapeOwnership(s,s.ground)||!cpEqual({position:s.ground.position.toArray(),quaternion:s.ground.quaternion.toArray()},s.groundPlacement))cpFail('reserved ground source shape/placement');cpBodyAuthority(s.ground,s.groundAuthority,C);
     if(b.axisList.length!==raw.bodies.length||new Set(b.axisList).size!==raw.bodies.length||b.axisList.some(body=>!raw.bodies.includes(body)))cpFail('SAP membership');
     if(n.result!==raw.contacts&&n.result.length||n.frictionResult!==raw.frictionEquations&&n.frictionResult.length||n.currentContactMaterial!==null&&n.currentContactMaterial!==raw.defaultContactMaterial)cpFail('narrowphase state');
@@ -115,13 +117,13 @@
   function cpPairs(matrix,bodies){let digits='',nibble=0,bit=0;for(let i=1;i<bodies.length;i++)for(let j=0;j<i;j++){if(matrix.get(bodies[i],bodies[j]))nibble|=1<<bit;if(++bit===4){digits+=nibble.toString(16);nibble=0;bit=0;}}return digits+(bit?nibble.toString(16):'');}
   function cpPairBits(value,count){const bits=count*(count-1)/2,length=Math.ceil(bits/4);if(typeof value!=='string'||value.length!==length||!/^[0-9a-f]*(?![\s\S])/.test(value)||bits%4&&parseInt(value[value.length-1],16)>=(1<<(bits%4)))cpFail('collision bitset length/padding');return value;}
   function cpInstallPairs(matrix,bodies,value){matrix.setNumObjects(bodies.length);matrix.reset();let bit=0;for(let i=1;i<bodies.length;i++)for(let j=0;j<i;j++,bit++)matrix.set(bodies[i],bodies[j],!!(parseInt(value[Math.floor(bit/4)],16)&(1<<(bit%4))));}
-  function cpBody(body,key,membership,matrix,inertiaBasis=null){
+  function cpBody(body,key,membership,matrix,inertiaBasis=null,pendingImpulseLimit=false){
     const v={},q={},m={},state={};
     for(const k of vectors)if(k!=='inertia'||key.kind!=='ground')v[k]=body[k].toArray();
     for(const k of quaternions)q[k]=body[k].toArray();
     for(const k of checkpointMatrices)m[k]=body[k].elements.slice();
     for(const k of checkpointState)state[k]=k==='index'?body.index??null:k==='wakeAfterNarrowphase'?body._wakeUpAfterNarrowphase:k==='friction'?body.material.friction:k==='restitution'?body.material.restitution:body[k];
-    return {key,membership,shapeMatrix:matrix,inertiaBasis,vectors:v,quaternions:q,matrices:m,aabb:[body.aabb.lowerBound.toArray(),body.aabb.upperBound.toArray()],state};
+    return {key,membership,shapeMatrix:matrix,inertiaBasis,pendingImpulseLimit,vectors:v,quaternions:q,matrices:m,aabb:[body.aabb.lowerBound.toArray(),body.aabb.upperBound.toArray()],state};
   }
   function cpEquation(e,key,contact,C,shapeOwners){
     if(Object.getPrototypeOf(e)!==(contact?C.ContactEquation:C.FrictionEquation).prototype||Object.values(e).some(v=>typeof v==='function'))cpFail('actual unmodified equation instance required');
@@ -143,13 +145,13 @@
     return false;
   }
   function cpValidate(data){
-    cpObject(data,['version','abi','configuration','clocks','bodies','attached','sap','collisions','contacts','friction','narrowphase','events']);if(data.version!==1||data.abi!==checkpointABI)cpFail('version/ABI mismatch');
+    cpObject(data,['version','abi','configuration','clocks','bodies','attached','sap','collisions','contacts','friction','narrowphase','events']);if(data.version!==1||![checkpointABI,legacyCheckpointABI].includes(data.abi))cpFail('version/ABI mismatch');const hasPendingImpulseState=data.abi===checkpointABI;
     const c=data.configuration;cpObject(c,['gravity','extent','fixedStep','allowSleep','quatNormalizeSkip','quatNormalizeFast','defaultDT','solverIterations','solverTolerance']);cpNumber(c.gravity,0);if(c.extent!==null){cpObject(c.extent,['rx','rz']);cpNumber(c.extent.rx,Number.MIN_VALUE);cpNumber(c.extent.rz,Number.MIN_VALUE);}
     if(c.fixedStep!==STEP||c.allowSleep!==true||!Object.is(c.quatNormalizeSkip,0)||c.quatNormalizeFast!==false||c.defaultDT!==1/60||c.solverIterations!==14||c.solverTolerance!==1e-5)cpFail('configuration mismatch');
     const clock=data.clocks;cpObject(clock,['accumulator','time','stepnumber','dt']);cpNumber(clock.accumulator,0,STEP);if(clock.accumulator>=STEP)cpFail('uncommitted accumulator');cpNumber(clock.time,0);cpInteger(clock.stepnumber);cpNumber(clock.dt,-1,STEP);if(!supportedSolverInterval(clock.dt))cpFail('step interval');
     const bodies=new Map();
     for(const body of cpList(data.bodies,MAX_OWNED+1,1)){
-      cpObject(body,['key','membership','shapeMatrix','inertiaBasis','vectors','quaternions','matrices','aabb','state']);const id=cpKey(body.key),ground=body.key.kind==='ground';if(bodies.has(id))cpFail('duplicate body');bodies.set(id,body);
+      cpObject(body,['key','membership','shapeMatrix','inertiaBasis',...(hasPendingImpulseState?['pendingImpulseLimit']:[]),'vectors','quaternions','matrices','aabb','state']);const id=cpKey(body.key),ground=body.key.kind==='ground';const pendingImpulseLimit=hasPendingImpulseState?cpBoolean(body.pendingImpulseLimit):false;if(bodies.has(id))cpFail('duplicate body');bodies.set(id,body);
       if(ground?body.membership!=='ground':!['attached','detached','prepared'].includes(body.membership))cpFail('membership enum');
       if(body.shapeMatrix!==null){cpVector(body.shapeMatrix,16);if(ground)cpFail('ground shape basis');const m=body.shapeMatrix,det=m[0]*(m[5]*m[10]-m[9]*m[6])-m[4]*(m[1]*m[10]-m[9]*m[2])+m[8]*(m[1]*m[6]-m[5]*m[2]);if(m.some(n=>Math.abs(n)>1e6)||m[3]!==0||m[7]!==0||m[11]!==0||m[15]!==1||det<1e-12)cpFail('shape affine basis');}
       if(ground){if(body.inertiaBasis!==null)cpFail('ground inertia is source-derived');}
@@ -159,6 +161,7 @@
       cpObject(body.matrices,checkpointMatrices);for(const m of Object.values(body.matrices))cpVector(m,9);
       cpList(body.aabb,2,2);for(const a of body.aabb)cpVector(a,3);if(body.aabb[0].some((n,i)=>n>body.aabb[1][i]))cpFail('AABB bounds');
       const s=body.state;cpObject(s,checkpointState);if(s.index!==null)cpInteger(s.index,-1,MAX_BODIES);
+      if(ground&&pendingImpulseLimit||!ground&&pendingImpulseLimit&&s.type!==1)cpFail('pending impulse limiter association');
       for(const k of ['fixedRotation','allowSleep','wakeAfterNarrowphase','aabbNeedsUpdate','collisionResponse'])cpBoolean(s[k]);
       for(const k of ['mass','invMass','invMassSolve','linearDamping','angularDamping','sleepSpeedLimit','sleepTimeLimit','timeLastSleepy','boundingRadius','friction','restitution'])cpNumber(s[k],0);
       if(!ground){for(const n of body.vectors.inertia)cpNumber(n,0);if(!body.vectors.invInertia.every((n,i)=>Object.is(n,body.vectors.inertia[i]>0&&!s.fixedRotation?1/body.vectors.inertia[i]:0)))cpFail('inverse inertia association');}
@@ -189,7 +192,7 @@
       if(keys.size!==s.owned.size+1)cpFail('missing owned body binding');
       const key=body=>{const result=keys.get(body);if(!result)cpFail('foreign body reference');return result;};
       const data={version:1,abi:checkpointABI,configuration:cpConfiguration(world),clocks:{accumulator:world.accumulator,time:raw.time,stepnumber:raw.stepnumber,dt:raw.dt},
-        bodies:[cpBody(s.ground,key(s.ground),'ground',null),...[...s.owned].map(body=>{const record=s.records.get(body);return cpBody(body,key(body),record.status,record.metadata.shapeMatrix,record.metadata.inertiaBasis);})],
+        bodies:[cpBody(s.ground,key(s.ground),'ground',null),...[...s.owned].map(body=>{const record=s.records.get(body);return cpBody(body,key(body),record.status,record.metadata.shapeMatrix,record.metadata.inertiaBasis,s.impulseLimits.has(body));})],
         attached:raw.bodies.map(key),sap:{order:raw.broadphase.axisList.map(key),axisIndex:raw.broadphase.axisIndex,dirty:raw.broadphase.dirty,useBoundingBoxes:raw.broadphase.useBoundingBoxes},
         collisions:{current:cpPairs(raw.collisionMatrix,raw.bodies),previous:cpPairs(raw.collisionMatrixPrevious,raw.bodies)},
         contacts:raw.contacts.map(e=>cpEquation(e,key,true,world.C,s.shapeOwners)),friction:raw.frictionEquations.map(e=>cpEquation(e,key,false,world.C,s.shapeOwners)),
@@ -201,7 +204,7 @@
   function prepareCheckpoint(input){
     cpObject(input,['checkpoint','gravity','extent','bindings','actors','identity'],['budget']);const codec=globalThis.VibeCheckpointCodec;if(!codec)cpFail('codec required');
     return codec.transaction(input.budget,()=>{
-      const data=codec.decode(input.checkpoint,{budget:input.budget}),inventory=cpValidate(data),bindings=new Map(),identity=input.identity,actors=input.actors;
+      const data=codec.decode(input.checkpoint,{budget:input.budget}),inventory=cpValidate(data),bindings=new Map(),identity=input.identity,actors=input.actors,legacyCheckpoint=data.abi===legacyCheckpointABI;
       // These capabilities are made and branded by the private bundle coordinator,
       // not deserialized or accepted from the durable payload.
       if(!Object.is(data.configuration.gravity,input.gravity)||!cpEqual(data.configuration.extent,input.extent))cpFail('independent world source');
@@ -243,6 +246,7 @@
           for(const [key,value] of Object.entries(saved.matrices))body[key].elements.splice(0,9,...value);
           body.aabb.lowerBound.set(...saved.aabb[0]);body.aabb.upperBound.set(...saved.aabb[1]);
           for(const k of checkpointState)if(k!=='index'&&k!=='friction'&&k!=='restitution')body[k==='wakeAfterNarrowphase'?'_wakeUpAfterNarrowphase':k]=saved.state[k];
+          if(saved.pendingImpulseLimit||legacyCheckpoint&&body.type===C.Body.DYNAMIC)s.impulseLimits.add(body);
           if(id===checkpointGround){for(const k of checkpointConstants)if(!Object.is(s.groundAuthority.constants[k],saved.state[k]))cpFail('ground source configuration');}
         }
         const key=value=>bodies.get(inventory.key(value)),sap=raw.broadphase;
