@@ -62,7 +62,7 @@
   "attempt_notes": [
     "The first full Node run exposed that the mocked DOM in engine and level tests did not provide createElementNS; the test harness now supplies a minimal SVG element, and the final full run passes 634/634.",
     "An early browser run exposed a viewport-to-overlay offset and SVG hit-testing issue. The overlay projection and SVG pointer target behavior were corrected before the passing run.",
-    "Independent review found that the pre-v4 collectible spin overwrote a live rotation preview and that the EDIT-01 progress row lagged PR #149. The renderer now leaves the dragged collectible transform intact until commit; a legacy-scene regression exercises the Y-axis ring and checks the rendered rotation before pointer release. The progress row now reports PR #149 review."
+    "Independent review found that the pre-v4 collectible spin overwrote a live rotation preview and that the EDIT-01 progress row lagged PR #149. The renderer now leaves the dragged collectible transform intact until commit; a legacy-scene regression exercises the Y-axis ring and checks the rendered rotation before pointer release. The progress row now reports PR #149 review. Rereview also found stale 633/633 totals in both opening progress notes; they now match the 634/634 final log."
   ],
   "limits": {
     "github_actions": "No GitHub Actions workflow was started or rerun. Local Linux results are not GitHub status checks.",
