@@ -40,7 +40,10 @@
     "native_source_wiring": {
       "command": "python3 tests/native_asset_source_editor_wiring.py",
       "result": "passed",
-      "summary": "checks source read/edit/apply/error wiring across Go host, macOS Studio, and Windows Studio"
+      "summary": "checks source read/edit/apply/error wiring across Go host, macOS Studio, and Windows Studio",
+      "source_commit": "d05ca3ca636ece108ac37601a771d58d30701b25",
+      "execution_head": "d05ca3ca636ece108ac37601a771d58d30701b25",
+      "execution_timing": "rerun after the revision-preservation fix was committed"
     },
     "full_internal_studio_package": {
       "command": "go test -p=1 ./internal/studio -count=1",
