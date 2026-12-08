@@ -34,7 +34,8 @@
   "focused_source_sha256": {
     "internal/studio/qa03_project_generation_soak_test.go": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
     "internal/studio/project_generations.go": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
-    "internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0"
+    "internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+    "internal/studio/studio_test.go": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21"
   },
   "verification": {
     "mode": "current-main default regression path only; opt-in 5-minute normal/race soak not rerun",
@@ -45,7 +46,7 @@
     "log": "docs/verification/qa03-project-generation-soak-current-main-20261208/default-skip.log",
     "log_sha256": "67bc017dd8ca85aa51962cd0471c4b7fc4b61d4519028da746bdd30f1f4b3335"
   },
-  "basis_for_reuse": "Current main matches the latest Docker full-run product manifest 797/797. PR #102 head matches that manifest 788/797; the nine changed paths are listed in comparison_to_pr102_head and none is Go source. The three Go files used by the storage soak are byte-identical at PR #102, the latest full-run source, and current main. The prior normal/race 3,000-cycle logs are SHA-256 verified. This supports reusing the existing opt-in Go soak evidence; the current-main run here checks only source identity and default skip, and does not rerun the ten-minute opt-in soak.",
+  "basis_for_reuse": "Current main matches the latest Docker full-run product manifest 797/797. PR #102 head matches that manifest 788/797; the nine changed paths are listed in comparison_to_pr102_head and none is Go source. The four Go files in the focused test/dependency surface—soak test, generation implementation, generation tests, and shared studio_test.go sample() fixture—are byte-identical at PR #102, latest full-run source, and current main. Prior normal/race 3,000-cycle logs are SHA-256 verified. This supports reusing the existing opt-in Go soak evidence; the current-main run here checks only source identity and default skip and does not rerun the ten-minute opt-in soak.",
   "scope_limits": [
     "The existing soak forces snapshots every 100 ms for 3,000 cycles on tmpfs; it does not test scheduler timing, physical-disk durability, or power loss.",
     "The current-main check verifies source identity and default skip only; it does not rerun the ten-minute opt-in soak.",
@@ -72,5 +73,35 @@
       "web/runtime/simulation.js"
     ],
     "changed_paths_are_go_files": false
+  },
+  "focused_source_comparison": {
+    "sources": {
+      "pr102_head": "1ee30109d487ab160cbb768c6f7849a5f0c53a0f",
+      "latest_full_run_source": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+      "current_main": "6e3207f013ecfb5e3e06511a645cd47efbc90a30"
+    },
+    "files": {
+      "internal/studio/qa03_project_generation_soak_test.go": {
+        "pr102_head": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
+        "latest_full_run_source": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
+        "current_main": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900"
+      },
+      "internal/studio/project_generations.go": {
+        "pr102_head": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+        "latest_full_run_source": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+        "current_main": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f"
+      },
+      "internal/studio/project_generations_test.go": {
+        "pr102_head": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+        "latest_full_run_source": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0",
+        "current_main": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0"
+      },
+      "internal/studio/studio_test.go": {
+        "pr102_head": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21",
+        "latest_full_run_source": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21",
+        "current_main": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21"
+      }
+    },
+    "all_four_files_byte_identical": true
   }
 }
