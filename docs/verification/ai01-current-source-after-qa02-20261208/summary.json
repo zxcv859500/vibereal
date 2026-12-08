@@ -1,0 +1,172 @@
+{
+  "date": "2026-12-08",
+  "milestone": "AI-01 current-main project-context Linux closeout after QA-02 Docker merge",
+  "currentMainCommit": "d84ad1452a3881a0ae39215b8659a71722896665",
+  "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+  "previousMilestoneCloseout": {
+    "milestone": "CORE-06 current-main source closeout",
+    "pullRequest": 126,
+    "mergeCommit": "d84ad1452a3881a0ae39215b8659a71722896665"
+  },
+  "productSourceIdentity": {
+    "fullRunManifestFiles": 797,
+    "exactCurrentMainMatches": 797,
+    "treeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "procedure": "Compared every product path, byte length, and SHA-256 in the latest Docker full-run source-files.json with git show HEAD:<path> at currentMainCommit."
+  },
+  "ai01SourceIdentity": {
+    "focusedPathCount": 8,
+    "exactCurrentMainToFullRunMatches": 8,
+    "files": [
+      {
+        "path": "internal/studio/ai_project_context.go",
+        "bytes": 4014,
+        "sha256": "51cb049990c4136c0d45a37af1af20dcaedaf8bb30ab17826681973537c86da8",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/ai_project_context_test.go",
+        "bytes": 6631,
+        "sha256": "ab360e0d96311b1214caf343adf2d9e277e026c1899ae7ee5b3cd4405121a972",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/ai.go",
+        "bytes": 39035,
+        "sha256": "d28ca98354791c721b00187b4e7a90f21d9efdb5093b6a24d2ffdb207c49347b",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/settings.go",
+        "bytes": 13548,
+        "sha256": "9bebc76a412ca636f41e884befe4e7c28fd4c50db30435b6349df1c3a7fbf414",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/studio_test.go",
+        "bytes": 25939,
+        "sha256": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21",
+        "matchesFullRun": true
+      },
+      {
+        "path": "native/desktop/macos/Studio.m",
+        "bytes": 75905,
+        "sha256": "73e116a5722c1c19bf8c214822e67fa276edd4eca1177fc3a154b63c905cd50c",
+        "matchesFullRun": true
+      },
+      {
+        "path": "native/desktop/windows/main.cpp",
+        "bytes": 124690,
+        "sha256": "1438b61be952a1919a915ade275d0f639330c432b1eb7e7f532d2deefc007a6f",
+        "matchesFullRun": true
+      },
+      {
+        "path": "tests/ai_context_scope_native.py",
+        "bytes": 2907,
+        "sha256": "1fb7ace539ee1f3a838dc26a4dcae56511d10af704a0aa247de51c15570ebff7",
+        "matchesFullRun": true
+      }
+    ]
+  },
+  "linuxVerification": {
+    "latestFullRun": {
+      "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+      "commandCount": 29,
+      "passedCommands": 29,
+      "elapsedSeconds": 1972.42,
+      "nodeTests": 629,
+      "goNormalSeconds": 148.071,
+      "goGameplayerSeconds": 140.292,
+      "goRaceSeconds": 1481.403,
+      "explicitArtifactFixtureSkips": [
+        "TestBrandWindowsPlayerActualTemplates",
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ]
+    },
+    "focusedAI01": {
+      "topLevelTestsExpected": 7,
+      "normal": {
+        "passedTopLevelTestCount": 7,
+        "passedTopLevelTests": [
+          "TestAIProjectContextDistinguishesLevelsIndexesAssetsAndStripsGeometry",
+          "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+          "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+          "TestLifecycleAIProject11FirstSpawnUsesRealRequestAndStrictValidation",
+          "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+          "TestSettingsLifecycle",
+          "TestAIContextScopeSettingsDefaultPersistAndValidate"
+        ],
+        "packageElapsedSeconds": 1.362,
+        "log": "go-ai01-normal.jsonl",
+        "logSha256": "e0b14e54e137619a4ca3c8a412783435c74b97bba05884473e50c6cdc31df919",
+        "status": "passed"
+      },
+      "race": {
+        "passedTopLevelTestCount": 7,
+        "passedTopLevelTests": [
+          "TestAIProjectContextDistinguishesLevelsIndexesAssetsAndStripsGeometry",
+          "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+          "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+          "TestLifecycleAIProject11FirstSpawnUsesRealRequestAndStrictValidation",
+          "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+          "TestSettingsLifecycle",
+          "TestAIContextScopeSettingsDefaultPersistAndValidate"
+        ],
+        "packageElapsedSeconds": 9.736,
+        "log": "go-ai01-race.jsonl",
+        "logSha256": "c2ab1c590f42ba6032e6a86701120d0747a45f901aa422430738c24b4ea42e02",
+        "status": "passed"
+      },
+      "goVet": {
+        "status": "passed",
+        "command": "go vet ./internal/studio",
+        "log": "go-vet.log",
+        "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "nativeSourceWiring": {
+        "status": "passed",
+        "checks": 20,
+        "command": "python3 tests/ai_context_scope_native.py",
+        "log": "native-source-wiring.log",
+        "logSha256": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6"
+      }
+    },
+    "coverage": [
+      "Current-level context is the default; full-project context is explicit opt-in and rejects more than 512 KiB rather than truncating.",
+      "Scene/logic writes are limited to the active level and shared project-function library; project Game UI is a separate atomic writable target; other-level scene content remains read-only.",
+      "Mock provider request tests verify context routing and ensure the authorization key is not placed in the request body."
+    ],
+    "actionsQuotaUsed": false,
+    "githubStatusPublished": false,
+    "realProviderCredentialsUsed": false
+  },
+  "externalPreconditions": {
+    "liveOpenAIOrOllamaGeneration": "Requires provider credentials and, for Ollama, an available server; live generation was not exercised by mock HTTP tests.",
+    "macOS": {
+      "xcodebuildAvailable": false,
+      "xcrunAvailable": false,
+      "needed": [
+        "AppKit build and native GUI/device acceptance"
+      ]
+    },
+    "windows": {
+      "llvmMingwAvailable": false,
+      "needed": [
+        "Win32 build and native GUI/device acceptance"
+      ]
+    }
+  },
+  "priorImplementationCloseout": {
+    "pullRequest": 60,
+    "url": "https://github.com/zxcv859500/vibereal/pull/60",
+    "headSha": "3c6d7c69543985ba122abf9a6b72edb054b2b953",
+    "reviewComment": "https://github.com/zxcv859500/vibereal/pull/60#issuecomment-7481220940",
+    "reviewedHeadSha": "3c6d7c69543985ba122abf9a6b72edb054b2b953",
+    "reviewResult": "No actionable findings; no further re-review needed.",
+    "mergeCommitSha": "b36c2625d61d8178fe6c6e9c22115dfdf4aabde1",
+    "merged": true
+  }
+}
