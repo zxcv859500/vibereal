@@ -104,6 +104,7 @@ type taskResult struct {
 	captureBoundary      *enginewire.CaptureBoundary
 	projectFunctions     *[]LogicFunction
 	gameUIEdits          *GameUIEditPatch
+	projectCandidate     *GameProject
 	assetSource          *assetSourceUpdate
 	usage                *aiUsageSummary
 	name                 string
@@ -661,6 +662,8 @@ func (d *desktop) finish(r taskResult) {
 			if err == nil {
 				err = d.commit(p, "새 레벨을 만들었습니다.", r.kind)
 			}
+		} else if r.kind == "plan" && r.projectCandidate != nil {
+			err = d.commit(*r.projectCandidate, r.message, r.kind)
 		} else {
 			err = d.changeWithAssetSource(r.raw, r.message, r.kind, r.projectFunctions, r.assetSource, r.gameUIEdits)
 		}

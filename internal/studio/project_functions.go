@@ -171,6 +171,12 @@ func (d *desktop) setProjectLogic(op desktopInput) error {
 }
 
 func (p GameProject) validatePlan(plan Plan) error {
+	if plan.projectCandidate != nil {
+		if plan.projectCandidate.ActiveLevelID != p.ActiveLevelID {
+			return errors.New("AI 변경안이 현재 편집 레벨을 바꾸려고 합니다.")
+		}
+		return plan.projectCandidate.validate()
+	}
 	_, err := p.projectForPlan(plan)
 	return err
 }

@@ -34,9 +34,21 @@ func (d *desktop) stagePlanPreview(result taskResult) error {
 	if err := json.Unmarshal(result.raw, &scene); err != nil {
 		return fmt.Errorf("AI 변경안을 읽지 못했습니다: %w", err)
 	}
-	project, err := d.project.projectForPlan(Plan{Scene: scene, ProjectFunctions: result.projectFunctions, GameUIEdits: result.gameUIEdits})
-	if err != nil {
-		return err
+	project := GameProject{}
+	if result.projectCandidate != nil {
+		project = *result.projectCandidate
+		if project.ActiveLevelID != d.project.ActiveLevelID {
+			return errors.New("AI 변경안이 현재 편집 레벨을 바꾸려고 합니다.")
+		}
+		if err := project.validate(); err != nil {
+			return err
+		}
+	} else {
+		candidate, err := d.project.projectForPlan(Plan{Scene: scene, ProjectFunctions: result.projectFunctions, GameUIEdits: result.gameUIEdits})
+		if err != nil {
+			return err
+		}
+		project = candidate
 	}
 	before, err := d.project.portable()
 	if err != nil {
@@ -129,6 +141,7 @@ func planPreviewChanges(before, after []byte) ([]planPreviewChange, error) {
 	if err != nil {
 		return nil, err
 	}
+	levelNames := planPreviewLevelNames(old, next)
 	changes := make([]planPreviewChange, 0, 12)
 	omitted := 0
 	add := func(path string, a, b any) {
@@ -136,7 +149,11 @@ func planPreviewChanges(before, after []byte) ([]planPreviewChange, error) {
 			omitted++
 			return
 		}
-		changes = append(changes, planPreviewChange{Group: planChangeGroup(path), Name: planChangeName(path), Before: planChangeBrief(path, a), After: planChangeBrief(path, b)})
+		group := planChangeGroup(path)
+		if levelID := planPreviewLevelID(path); levelID != "" && levelNames[levelID] != "" {
+			group = "레벨 · " + levelNames[levelID]
+		}
+		changes = append(changes, planPreviewChange{Group: group, Name: planChangeName(path), Before: planChangeBrief(path, a), After: planChangeBrief(path, b)})
 	}
 	var walk func(string, any, any, int)
 	walk = func(path string, a, b any, depth int) {
@@ -255,6 +272,42 @@ func planPreviewChanges(before, after []byte) ([]planPreviewChange, error) {
 		changes = append(changes, planPreviewChange{Group: "기타", Name: "나머지 변경", After: fmt.Sprintf("%d개 변경은 이 미리보기에서 접었습니다.", omitted)})
 	}
 	return changes, nil
+}
+
+func planPreviewLevelNames(values ...any) map[string]string {
+	result := make(map[string]string)
+	for _, value := range values {
+		root, ok := value.(map[string]any)
+		if !ok {
+			continue
+		}
+		levels, _ := root["levels"].([]any)
+		for _, item := range levels {
+			level, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			id, _ := level["id"].(string)
+			scene, _ := level["scene"].(map[string]any)
+			name, _ := scene["name"].(string)
+			if id != "" && name != "" {
+				result[id] = name
+			}
+		}
+	}
+	return result
+}
+
+func planPreviewLevelID(path string) string {
+	const prefix = "project.levels["
+	if !strings.HasPrefix(path, prefix) {
+		return ""
+	}
+	end := strings.IndexByte(path[len(prefix):], ']')
+	if end <= 0 {
+		return ""
+	}
+	return path[len(prefix) : len(prefix)+end]
 }
 
 func planHasIDs(a, b []any) bool {
