@@ -97,6 +97,170 @@ test('world impulse wakes a sleeping dynamic rigid body so the impulse takes eff
   world.dispose();
 });
 
+test('minimum-mass maximum impulse stays within the collision substep budget and does not tunnel',()=>{
+  const world=new World({gravity:0});
+  const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,10,10]},at(0,5),{x:.01,y:5,z:5});
+  const ball=world.add({kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]},at(-.2,5),{x:.025,y:.025,z:.025});
+  const unconstrainedSpeed=Math.hypot(100/.1,100/.1,100/.1);
+  const unconstrainedSubsteps=Math.ceil(4*unconstrainedSpeed*window.VibePhysics.fixedStep/.05);
+  assert.ok(unconstrainedSubsteps>128,'the raw impulse would exceed the microstep budget: '+unconstrainedSubsteps);
+
+  world.applyImpulse(ball,[100,100,100]);
+  assert.deepEqual(ball.velocity.toArray(),[100,100,100],
+    'the unbounded 1000 m/s per-axis launch is capped at the public movement bound');
+  assert.ok([ball.velocity.x,ball.velocity.y,ball.velocity.z].every(value=>Math.abs(value)<=100),
+    'the resulting velocity is clamped to the existing per-axis movement bound: '+ball.velocity.toArray());
+  let hit=false;
+  world.advance(window.VibePhysics.fixedStep,undefined,()=>{
+    hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
+  });
+  const substeps=Math.round(window.VibePhysics.fixedStep/world.raw.dt);
+  assert.ok(substeps>1&&substeps<=128,'the bounded impulse fits the collision microstep budget: '+substeps);
+  assert.equal(substeps,116,'the maximum per-axis launch stays below the 128-step cap with the minimum-size sphere');
+  assert.ok(hit,'the minimum-size sphere retained contact while crossing the thin wall');
+  assert.ok(ball.position.x<wall.position.x+.035,'the sphere did not tunnel through the wall: x='+ball.position.x);
+  world.dispose();
+});
+
+test('impulse budget is rechecked after later same-tick velocity, spin, and force actions',()=>{
+  const world=new World({gravity:2000});
+  const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,10,10]},at(0,5),{x:.01,y:5,z:5});
+  const ball=world.add({kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]},at(-.2,5),{x:.025,y:.025,z:.025});
+  const fixedStep=window.VibePhysics.fixedStep;
+  const unboundedSpeed=Math.hypot(100,100,100)+Math.hypot(720,720,720)*Math.PI/180*ball.boundingRadius+
+    (Math.hypot(100,100,100)/ball.mass+2000)*fixedStep;
+  const unboundedSubsteps=Math.ceil(4*unboundedSpeed*fixedStep/.05);
+  assert.ok(unboundedSubsteps>128,'later same-tick actions would exceed the microstep budget: '+unboundedSubsteps);
+
+  let hit=false;
+  world.advance(fixedStep,()=>{
+    world.applyImpulse(ball,[100,100,100]);
+    world.setLinearVelocity(ball,[100,100,100]);
+    world.setAngularVelocity(ball,[720,720,720]);
+    world.applyForce(ball,[100,100,100]);
+  },()=>{
+    hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);
+  });
+  const substeps=Math.round(fixedStep/world.raw.dt);
+  assert.equal(substeps,127,'the final pre-solver state uses the reserved one-step margin: '+substeps);
+  assert.ok(hit,'the thin-wall contact survives the ordered update actions');
+  assert.ok(ball.position.x<wall.position.x+.035,'later same-tick actions do not make the sphere tunnel: x='+ball.position.x);
+  world.dispose();
+});
+
+test('checkpoint preserves an impulse budget queued by post-physics actions',()=>{
+  const world=new World({gravity:2000});
+  const wallSpec={kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,10,10]};
+  const ballSpec={kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]};
+  const wall=world.add(wallSpec,at(0,5),{x:.01,y:5,z:5});
+  const ball=world.add(ballSpec,at(-.2,5),{x:.025,y:.025,z:.025});
+  const fixedStep=window.VibePhysics.fixedStep;
+  world.advance(fixedStep,undefined,()=>{
+    world.applyImpulse(ball,[100,100,100]);
+    world.setLinearVelocity(ball,[100,100,100]);
+    world.setAngularVelocity(ball,[720,720,720]);
+    world.applyForce(ball,[100,100,100]);
+  });
+
+  const ids=['wall','ball'];
+  const bodies=[wall,ball],specs=[wallSpec,ballSpec],halves=[{x:.01,y:5,z:5},{x:.025,y:.025,z:.025}];
+  const sourceRefs=new Map(ids.map(actorId=>[actorId,{session:'source',levelId:'room',actorId,generation:0}]));
+  const targetRefs=new Map([...sourceRefs].map(([id,ref])=>[id,{...ref,session:'target'}]));
+  const checkpoint=world.captureCheckpoint({bodies:bodies.map((body,index)=>({body,ref:sourceRefs.get(ids[index])}))});
+  const saved=globalThis.VibeCheckpointCodec.decode(checkpoint);
+  assert.equal(saved.bodies.find(body=>body.key.kind==='actor'&&body.key.ref.actorId==='ball').pendingImpulseLimit,true,
+    'a post-physics impulse remains queued when the world is captured between frames');
+  const actors={
+    exists:ref=>[...targetRefs.values()].some(value=>value.actorId===ref.actorId&&value.session===ref.session&&value.levelId===ref.levelId&&value.generation===ref.generation),
+    reference:id=>targetRefs.get(id),isActive:()=>true
+  };
+  const identity={sourceSession:'source',classifyReference:ref=>sourceRefs.has(ref.actorId)&&ref.session==='source'?'live':'foreign',remapReference:ref=>targetRefs.get(ref.actorId)};
+  const bindings=bodies.map((body,index)=>({ref:targetRefs.get(ids[index]),spec:specs[index],half:halves[index],shapeMatrix:null,fixedRotation:false,attachedExpected:true}));
+  const restored=window.VibePhysics.prepareCheckpoint({checkpoint,gravity:2000,extent:null,bindings,actors,identity});
+  const restoredWall=restored.bodyByActorID.get('wall');
+  const restoredBall=restored.bodyByActorID.get('ball');
+  assert.ok(restoredWall&&restoredBall);
+  const legacySaved=globalThis.VibeCheckpointCodec.decode(checkpoint);
+  legacySaved.abi=legacySaved.abi.replace('checkpoint-2/','checkpoint-1/');
+  for(const body of legacySaved.bodies)delete body.pendingImpulseLimit;
+  const legacyCheckpoint=globalThis.VibeCheckpointCodec.encode(legacySaved);
+  const legacyRestored=window.VibePhysics.prepareCheckpoint({checkpoint:legacyCheckpoint,gravity:2000,extent:null,bindings,actors,identity});
+  const legacyWall=legacyRestored.bodyByActorID.get('wall');
+  const legacyBall=legacyRestored.bodyByActorID.get('ball');
+  assert.ok(legacyWall&&legacyBall,'a version-1 physics checkpoint remains readable');
+
+  const step=(target,targetWall,body)=>{
+    let hit=false;
+    target.advance(fixedStep,()=>{
+      target.setLinearVelocity(body,[100,100,100]);
+      target.setAngularVelocity(body,[720,720,720]);
+      target.applyForce(body,[100,100,100]);
+    },()=>{hit=target.contactsForStep().some(contact=>contact.bi===targetWall&&contact.bj===body||contact.bi===body&&contact.bj===targetWall);});
+    return {substeps:Math.round(fixedStep/target.raw.dt),hit};
+  };
+  const originalResult=step(world,wall,ball),restoredResult=step(restored.world,restoredWall,restoredBall),legacyResult=step(legacyRestored.world,legacyWall,legacyBall);
+  assert.equal(originalResult.substeps,restoredResult.substeps,'restoration keeps the queued final pre-solver limiter');
+  assert.equal(originalResult.substeps,legacyResult.substeps,'legacy checkpoints receive a safe first restored solver step');
+  assert.equal(originalResult.substeps,127,'the solver hard cap is not hiding an unapplied impulse limiter');
+  assert.ok(originalResult.substeps<128&&restoredResult.substeps<128&&legacyResult.substeps<128);
+  assert.equal(originalResult.hit,true,'the original thin-wall contact survives');
+  assert.equal(restoredResult.hit,true,'the restored thin-wall contact survives');
+  assert.equal(legacyResult.hit,true,'the legacy-restored thin-wall contact survives');
+  assert.ok(ball.position.x<wall.position.x+.035,'the original sphere does not tunnel');
+  assert.ok(restoredBall.position.x<restoredWall.position.x+.035,'the restored sphere does not tunnel');
+  assert.ok(legacyBall.position.x<legacyWall.position.x+.035,'the legacy-restored sphere does not tunnel');
+  legacyRestored.world.dispose();restored.world.dispose();world.dispose();
+});
+
+test('pending impulse budget survives a detached solver tick and reactivation',()=>{
+  const world=new World({gravity:2000});
+  const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,10,10]},at(0,5),{x:.01,y:5,z:5});
+  const ball=world.add({kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]},at(-.2,5),{x:.025,y:.025,z:.025});
+  const fixedStep=window.VibePhysics.fixedStep;
+  world.applyImpulse(ball,[100,100,100]);
+  world.setLinearVelocity(ball,[100,100,100]);
+  world.setAngularVelocity(ball,[720,720,720]);
+  world.applyForce(ball,[100,100,100]);
+  world.detach(ball);
+  world.advance(fixedStep);
+  const refs={wall:{session:'source',levelId:'room',actorId:'wall',generation:0},ball:{session:'source',levelId:'room',actorId:'ball',generation:0}};
+  const betweenFrames=world.captureCheckpoint({bodies:[{body:wall,ref:refs.wall},{body:ball,ref:refs.ball}]});
+  const saved=globalThis.VibeCheckpointCodec.decode(betweenFrames);
+  assert.equal(saved.bodies.find(body=>body.key.kind==='actor'&&body.key.ref.actorId==='ball').pendingImpulseLimit,true,
+    'a detached dynamic body retains its queued recheck');
+
+  let hit=false;
+  world.advance(fixedStep,()=>{
+    world.attach(ball);
+    world.setLinearVelocity(ball,[100,100,100]);
+    world.setAngularVelocity(ball,[720,720,720]);
+    world.applyForce(ball,[100,100,100]);
+  },()=>{hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);});
+  const substeps=Math.round(fixedStep/world.raw.dt);
+  assert.equal(substeps,127,'the retained limiter runs after reactivation and later actions');
+  assert.ok(hit,'reactivation preserves thin-wall contact');
+  assert.ok(ball.position.x<wall.position.x+.035,'reactivation does not lose the collision budget and tunnel');
+  world.dispose();
+});
+
+test('destroy and discard remove pending impulse markers without breaking rollback',()=>{
+  const world=new World({gravity:0});
+  const first=world.add(dynamic,at(0,2),half),firstRef={session:'source',levelId:'room',actorId:'first',generation:0};
+  world.applyImpulse(first,[100,0,0]);
+  const receipt=world.commitChange(world.prepareChange({destroy:[first]}));
+  world.rollbackChange(receipt);
+  const restored=world.captureCheckpoint({bodies:[{body:first,ref:firstRef}]});
+  assert.equal(globalThis.VibeCheckpointCodec.decode(restored).bodies.find(body=>body.key.kind==='actor').pendingImpulseLimit,true,
+    'rollback restores the pending limiter with the body');
+  world.destroy(first);
+  assert.doesNotThrow(()=>world.captureCheckpoint({bodies:[]}),'destroy clears the pending limiter marker');
+
+  const second=world.add(dynamic,at(4,2),half);
+  world.applyImpulse(second,[100,0,0]);world.detach(second);world.discard(second);
+  assert.doesNotThrow(()=>world.captureCheckpoint({bodies:[]}),'discard clears the pending limiter marker');
+  world.dispose();
+});
+
 test('world force is central, bounded, wakes sleepers, and acts for one fixed step',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);

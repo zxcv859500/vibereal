@@ -18,7 +18,7 @@
   function budgetFor(value){const c=codec();return value===undefined?c.createBudget():value;}
   function header(value){
     fields(value,['version','contentHash','catalogHash','levelId','sourceSession','simulationABI','physicsABI','behaviorABI','uiABI','cannonSHA256','hasUI']);
-    if(value.version!==1||value.simulationABI!==1||value.physicsABI!==1||value.behaviorABI!==1||value.uiABI!==1||value.cannonSHA256!==CANNON_SHA||typeof value.hasUI!=='boolean')fail('지원하지 않는 실행 ABI입니다.');
+    if(value.version!==1||value.simulationABI!==1||![1,2].includes(value.physicsABI)||value.behaviorABI!==1||value.uiABI!==1||value.cannonSHA256!==CANNON_SHA||typeof value.hasUI!=='boolean')fail('지원하지 않는 실행 ABI입니다.');
     hash(value.contentHash);hash(value.catalogHash);id(value.levelId);id(value.sourceSession);return value;
   }
   function assemble(parts,budget){
@@ -167,7 +167,7 @@
         fields(level,['levelId','catalogHash','registry','history']);id(level.levelId);hash(level.catalogHash);if(seen.has(level.levelId))fail('활성/추가 레벨이 중복되었습니다.');seen.add(level.levelId);
         if(level.registry?.session!==active.registry.session||level.registry?.levelId!==level.levelId||level.history?.session!==active.registry.session||level.history?.levelId!==level.levelId||level.history?.nextGeneration!==level.registry.nextGeneration||level.history?.version!==1||level.history?.initialNextGeneration!==1||level.history?.complete!==true||level.history?.omittedFromGeneration!==null)fail('모든 생성 이력은 같은 실행의 완전한 등록부와 짝이어야 합니다.');
       }
-      const meta=header({version:1,contentHash:options.contentHash,catalogHash:options.catalogHash,levelId:active.levelId,sourceSession:active.registry.session,simulationABI:1,physicsABI:1,behaviorABI:1,uiABI:1,cannonSHA256:CANNON_SHA,hasUI:runtime!==null});
+      const meta=header({version:1,contentHash:options.contentHash,catalogHash:options.catalogHash,levelId:active.levelId,sourceSession:active.registry.session,simulationABI:1,physicsABI:2,behaviorABI:1,uiABI:1,cannonSHA256:CANNON_SHA,hasUI:runtime!==null});
       return assemble({metadata:c.encode(meta,{budget,maxBytes:limits.metadata}),identity:c.encode({version:1,contentHash:meta.contentHash,levels},{budget,maxBytes:limits.identity}),simulation:saved.simulation,physics:saved.physics,behavior:saved.behavior,ui:runtime?runtime.captureCheckpoint({budget}):''},budget);
     });
   }
