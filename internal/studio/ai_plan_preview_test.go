@@ -226,6 +226,111 @@ func TestDesktopPlanPreviewRefinesMultipleRequestsAsOneUndo(t *testing.T) {
 	}
 }
 
+func TestDesktopPlanRefinementNoOpKeepsCandidateButRevertingBatchClearsIt(t *testing.T) {
+	d := projectFunctionDesktop(t, singleLevel(sample()))
+	original := d.project.editable()
+	originalDocument := bytes.Clone(d.document)
+
+	first := original.Levels[0].Scene
+	first.Theme = "dusk"
+	firstRaw, err := json.Marshal(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.stagePlanPreview(taskResult{kind: "plan", raw: firstRaw, prompt: "저녁 분위기로 바꿔", message: "테마를 저녁으로 변경", preview: true}); err != nil {
+		t.Fatal(err)
+	}
+	initialToken := d.pendingPlan.Token
+
+	unchangedBase := d.pendingPlan.Project.editable()
+	unchangedScene := unchangedBase.Levels[0].Scene
+	unchangedRaw, err := json.Marshal(unchangedScene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var unchangedOutput bytes.Buffer
+	d.wire = newDesktopWriter(&unchangedOutput)
+	d.finish(taskResult{
+		kind: "planRefine", version: d.version, raw: unchangedRaw,
+		message: "추가 변경 없음", prompt: "하늘색 별 표시를 추가해",
+		preview: true, planBaseProject: &unchangedBase,
+	})
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var unchangedPreview map[string]any
+	unchangedPackets := bytes.Split(bytes.TrimSpace(unchangedOutput.Bytes()), []byte("\n"))
+	if err := json.Unmarshal(unchangedPackets[len(unchangedPackets)-1], &unchangedPreview); err != nil {
+		t.Fatal("unchanged follow-up did not re-display the prior candidate", err)
+	}
+	if d.pendingPlan == nil || d.pendingPlan.Token != initialToken || d.pendingPlan.RequestCount != 1 || unchangedPreview["type"] != "planPreview" {
+		t.Fatal("a no-op refinement replaced or counted the existing candidate", d.pendingPlan, unchangedPreview)
+	}
+
+	revertBase := d.pendingPlan.Project.editable()
+	revertRaw, err := json.Marshal(original.Levels[0].Scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var revertOutput bytes.Buffer
+	d.wire = newDesktopWriter(&revertOutput)
+	d.finish(taskResult{
+		kind: "planRefine", version: d.version, raw: revertRaw,
+		message: "기존 상태로 되돌렸습니다.", prompt: "테마 변경을 취소해",
+		preview: true, planBaseProject: &revertBase,
+	})
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if d.pendingPlan != nil || d.planRefineReady || d.project.Levels[0].Scene.Theme != original.Levels[0].Scene.Theme || !bytes.Equal(originalDocument, d.document) || len(d.undo) != 0 {
+		t.Fatal("a batch reverted to the saved project left an earlier candidate available", d.pendingPlan, d.project, d.undo)
+	}
+}
+
+func TestStartPlayKeepsPendingPlanReviewAvailable(t *testing.T) {
+	d := projectFunctionDesktop(t, singleLevel(sample()))
+	candidate := sample()
+	candidate.Theme = "dusk"
+	raw, err := json.Marshal(candidate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.stagePlanPreview(taskResult{kind: "plan", raw: raw, prompt: "저녁 분위기로 바꿔", message: "테마 변경", preview: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.armPlanRefinement(desktopInput{Type: "refinePlanReady", PlanToken: d.pendingPlan.Token, BaseProjectRevision: d.pendingPlan.BaseProjectRevision}); err != nil {
+		t.Fatal(err)
+	}
+
+	var previewOutput bytes.Buffer
+	d.wire = newDesktopWriter(&previewOutput)
+	if err := d.startPlay("a"); err == nil || !strings.Contains(err.Error(), "적용하거나 폐기") {
+		t.Fatalf("play should wait for an explicit pending-plan decision: %v", err)
+	}
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var preview map[string]any
+	if err := json.Unmarshal(bytes.TrimSpace(previewOutput.Bytes()), &preview); err != nil || preview["type"] != "planPreview" {
+		t.Fatalf("play did not restore the pending review window: %v %v", preview, err)
+	}
+	if d.pendingPlan == nil || d.planRefineReady || d.run != "" || d.wantPlay {
+		t.Fatal("play invalidated the pending review or started a game", d.pendingPlan, d.run, d.wantPlay)
+	}
+
+	if err := d.armPlanRefinement(desktopInput{Type: "refinePlanReady", PlanToken: d.pendingPlan.Token, BaseProjectRevision: d.pendingPlan.BaseProjectRevision}); err != nil {
+		t.Fatal(err)
+	}
+	cancelCalled := false
+	d.cancelEdit = func() { cancelCalled = true }
+	if err := d.startPlay("a"); err == nil || !strings.Contains(err.Error(), "추가 AI 요청") {
+		t.Fatalf("play should wait for an in-flight follow-up request: %v", err)
+	}
+	if cancelCalled || d.cancelEdit == nil || d.pendingPlan == nil || d.run != "" || d.wantPlay {
+		t.Fatal("play cancelled refinement and stranded the pending review", cancelCalled, d.pendingPlan, d.run, d.wantPlay)
+	}
+}
+
 func TestDesktopPlanRefinementRequiresExplicitCurrentReview(t *testing.T) {
 	d := projectFunctionDesktop(t, singleLevel(sample()))
 	updated := sample()

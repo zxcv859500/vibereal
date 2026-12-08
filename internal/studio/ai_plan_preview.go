@@ -91,11 +91,24 @@ func (d *desktop) stagePlanPreview(result taskResult) error {
 	if err != nil {
 		return err
 	}
-	if len(changes) == 0 {
-		d.notice("제안된 변경이 없습니다.")
-		if previous != nil {
+	if previous != nil {
+		previousBytes, err := previous.Project.portable()
+		if err != nil {
+			return err
+		}
+		if bytes.Equal(after, previousBytes) {
+			d.notice("추가 요청으로 변경된 내용이 없어 기존 AI 변경안을 유지했습니다.")
 			return d.sendPlanPreview(previous, nil)
 		}
+	}
+	if len(changes) == 0 {
+		if previous != nil {
+			d.pendingPlan = nil
+			d.planRefineReady = false
+			d.notice("추가 요청으로 누적 변경이 모두 취소되어 적용할 변경이 없습니다.")
+			return nil
+		}
+		d.notice("제안된 변경이 없습니다.")
 		return nil
 	}
 	summary := truncatePlanPreview(strings.TrimSpace(result.message), 500)
