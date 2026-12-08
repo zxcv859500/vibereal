@@ -1,0 +1,31 @@
+{
+  "title": "QA-02 Docker PR #120 merge closeout",
+  "pullRequest": 120,
+  "state": "closed and merged",
+  "head": "19eecd36bf87110b1c418c02cc2fa1f7b80189a7",
+  "mergeMethod": "squash",
+  "mergeCommit": "f8365a5cdda0662759fc3ef7e61e730e80cee9f8",
+  "mergedAt": "2026-12-08T03:30:06Z",
+  "independentReview": {
+    "result": "no actionable findings",
+    "reviewedHead": "19eecd36bf87110b1c418c02cc2fa1f7b80189a7",
+    "conversationCommentId": 7504791639
+  },
+  "reviewResolutionCommentId": 7504694625,
+  "firstFindingsCommentId": 7503713203,
+  "latestVerification": {
+    "codeCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+    "summary": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+    "result": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "passedCommands": "29/29",
+    "elapsedSeconds": 1972.42,
+    "githubStatusPublished": false,
+    "actionsQuotaUsed": false
+  },
+  "pullRequestBodyChanged": false,
+  "notes": [
+    "The latest verification details and re-review were added as separate PR conversation comments; the PR description was left unchanged.",
+    "Four native Mac/Windows package artifact tests are explicitly skipped and remain platform-dependent.",
+    "The merged PR completes QA-02 Docker runner work. The separate status/event delivery and Mac/Windows acceptance limits remain open."
+  ]
+}
