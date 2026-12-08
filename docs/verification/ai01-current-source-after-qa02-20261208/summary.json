@@ -1,7 +1,7 @@
 {
   "date": "2026-12-08",
   "milestone": "AI-01 current-main project-context Linux closeout after QA-02 Docker merge",
-  "currentMainCommit": "d84ad1452a3881a0ae39215b8659a71722896665",
+  "currentMainCommit": "81ad6115d79872fc2ad167dd73cb4ece008fad23",
   "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
   "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
   "previousMilestoneCloseout": {
@@ -168,5 +168,14 @@
     "reviewResult": "No actionable findings; no further re-review needed.",
     "mergeCommitSha": "b36c2625d61d8178fe6c6e9c22115dfdf4aabde1",
     "merged": true
+  },
+  "focusedVerificationCommit": "d84ad1452a3881a0ae39215b8659a71722896665",
+  "ai01CloseoutPR": {
+    "number": 127,
+    "url": "https://github.com/zxcv859500/vibereal/pull/127",
+    "headCommit": "214473cee7cb6a2e43860d94a5faf3610986381f",
+    "mergeCommit": "81ad6115d79872fc2ad167dd73cb4ece008fad23",
+    "mergedAt": "2026-12-08T04:32:26Z",
+    "noFindingsComment": "https://github.com/zxcv859500/vibereal/pull/127#issuecomment-7506000493"
   }
 }
