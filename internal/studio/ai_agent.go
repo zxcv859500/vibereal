@@ -213,7 +213,7 @@ func (a *remoteAI) planAgentOutline(ctx context.Context, s Settings, key, prompt
 	} else if level := project.level(project.ActiveLevelID); level != nil {
 		scene := level.Scene
 		stripAIMeshGeometry(&scene)
-		data, err := json.Marshal(scene)
+		data, err := marshalAIScene(scene)
 		if err != nil {
 			return aiAgentOutline{}, fmt.Errorf("현재 레벨 AI 문맥을 직렬화하지 못했습니다: %w", err)
 		}

@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "feature": "ASSET-02 PNG project image library",
+  "verified_at": "2026-12-08",
+  "source_commit": "9a47985d87d43cf1bd6743a5d11eb7e34e8f562a",
+  "base_commit": "1233012d0d21f638cd2490f8ec2b2e11ca33215a",
+  "environment": "Linux cloud workspace; Go cache reused from /dev/shm; temporary test files redirected to /dev/shm because the workspace overlay had no free space",
+  "result": "passed",
+  "feature_scope": [
+    "Import validated PNGs into the native project asset library without retaining source paths",
+    "Preview, rename, replace while retaining asset ID, and delete image assets",
+    "Persist typed assets in project format 20 and round-trip portable project bundles",
+    "Reject image assets as placeable meshes and prevent unsupported browser edits",
+    "Keep PNG image payload bytes out of current-level and full-project AI provider requests",
+    "Bound project image resources to 64 files, 16 MiB encoded data, and 32 MiB decoded RGBA, including portable bundle opening"
+  ],
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-pr156-review-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle|TestAIProjectContext|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 0.748
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-pr156-review-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle|TestAIProjectContext|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 12.593
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-pr156-review-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_mesh_import_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_asset_source_editor_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_png_asset_library_wiring.py tests/native_mesh_import_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "full_suite_run": false,
+  "platform_limitations": [
+    "xcodebuild and xcrun are unavailable; macOS native compilation and GUI acceptance were not run",
+    "clang++ and x86_64-w64-mingw32 cross compilers are unavailable; Windows native compilation and GUI acceptance were not run",
+    "Native wiring tests inspect source integration and do not establish platform compilation, GPU rendering, or device acceptance"
+  ],
+  "follow_up_scope": [
+    "PNG assets are library data only; applying them to mesh materials or rendering them in packaged games is not implemented",
+    "ASSET-02 still includes texture/material, skeleton/animation clip, and audio asset work"
+  ],
+  "github_actions_manually_started": false,
+  "local_github_status_check_posted": false,
+  "verification_adjustments": [
+    "The first Go test attempt could not create a temporary directory because the workspace overlay had no free space; the same targeted normal and race commands passed with TMPDIR on /dev/shm and the shared cache reused.",
+    "The PNG native wiring assertion initially assumed a one-line limit declaration; it was updated to check the encoded-size, image-count, and decoded-pixel limits and then passed.",
+    "Both PR runs were automatic. The current-head failure was traced through its retained artifact to Windows helper compile errors in files unchanged by this PR; dependent Windows and Linux jobs were skipped."
+  ],
+  "github_automatic_pull_request_runs": [
+    {
+      "run_id": 48151281010,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48151281010",
+      "head_sha": "f1b6a3af1eebc6ba7b4184634e98466a622db873",
+      "event": "pull_request",
+      "conclusion": "failure",
+      "jobs": {
+        "documentation guard": "passed",
+        "macOS package-release": "failed with exit 1",
+        "Windows": "skipped after the prerequisite failure",
+        "Linux": "skipped after the prerequisite failure"
+      },
+      "manual_rerun": false,
+      "root_cause": "not inspected from the retained artifact"
+    },
+    {
+      "run_id": 48156373871,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48156373871",
+      "head_sha": "ef32db92c959c200d12ef228c9ce62169c6afc02",
+      "event": "pull_request",
+      "conclusion": "failure",
+      "completed_at": "2026-12-08T20:45:29Z",
+      "jobs": {
+        "documentation guard": "passed",
+        "macOS package-release": "failed with exit 1",
+        "Windows": "skipped after the prerequisite failure",
+        "Linux": "skipped after the prerequisite failure"
+      },
+      "manual_rerun": false,
+      "artifact_id": 16213446286,
+      "artifact_url": "https://github.com/zxcv859500/vibereal/actions/runs/48156373871/artifacts/16213446286",
+      "failure_detail": "The Mac-hosted package build failed while cross-compiling Windows helpers. The retained log reports undeclared wide in unchanged native/desktop/windows/project_save_dialog.cpp and undeclared ListBox_* macros in unchanged native/desktop/windows/savegame_slots_dialog.cpp and project_generations_dialog.cpp."
+    }
+  ]
+}

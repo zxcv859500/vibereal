@@ -125,6 +125,16 @@ func (s *Scene) promoteVersion() {
 func (p *GameProject) promoteVersion() {
 	p.promoteIdentityVersion()
 	p.promoteReleaseVersion()
+	if projectHasTypedAssets(*p) {
+		p.Version = max(p.Version, gameProjectTypedAssetsVersion)
+	}
+	if p.Version >= gameProjectTypedAssetsVersion && projectHasTypedAssets(*p) {
+		for i := range p.Assets {
+			if p.Assets[i].Kind == "" {
+				p.Assets[i].Kind = p.Assets[i].assetKind()
+			}
+		}
+	}
 	if projectHasMeshAttributes(*p) {
 		p.Version = max(p.Version, gameProjectMeshAttributesVersion)
 	}

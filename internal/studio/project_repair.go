@@ -165,7 +165,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 		}
 
 		name := entry.SourceName
-		if name == "" && validName(asset.Model.Name) {
+		if name == "" && asset.assetKind() == "mesh" && validName(asset.Model.Name) {
 			name = asset.Model.Name
 		}
 		if name == "" {
@@ -227,17 +227,18 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 }
 
 func validProjectBundleAsset(asset Asset, entry projectBundleEntry) bool {
-	if asset.ID != entry.ID || !validName(asset.Name) || asset.Model.validate() != nil {
+	if asset.ID != entry.ID || asset.validateStructure() != nil {
 		return false
 	}
 	if entry.Name != "" && asset.Name != entry.Name {
 		return false
 	}
-	if entry.SourceName != "" && asset.Model.Name != entry.SourceName {
+	if entry.SourceName != "" && (asset.assetKind() != "mesh" || asset.Model.Name != entry.SourceName) {
 		return false
 	}
-	_, err := indexAssets([]Asset{asset})
-	return err == nil
+	// Project validation decodes the complete image library with aggregate
+	// limits after all bundle records have been assembled.
+	return true
 }
 
 func projectResourceRepairError(items []string) error {

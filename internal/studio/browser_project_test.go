@@ -96,3 +96,31 @@ func TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve(t *testin
 		})
 	}
 }
+
+func TestBrowserProjectRejectsPNGAssetInProjectAndSingleScene(t *testing.T) {
+	image := imageAssetFixture(t, "아이콘", "image_icon", gameUITestPNG(t, 2, 2))
+	project := browserMultiLevelFixture(t)
+	project.Assets = []Asset{image}
+	project.promoteVersion()
+	if err := project.validate(); err != nil {
+		t.Fatal("valid PNG asset fixture rejected:", err)
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal("marshal PNG project:", err)
+	}
+	if _, err := parseBrowserProjectDocument(raw); err == nil || !strings.Contains(err.Error(), "PNG 프로젝트 에셋") {
+		t.Fatalf("browser editor accepted image project: %v", err)
+	}
+
+	scene := sample()
+	scene.Assets = []Asset{image}
+	scene.Version = 2
+	raw, err = json.Marshal(scene)
+	if err != nil {
+		t.Fatal("marshal single-scene image fixture:", err)
+	}
+	if _, err := parseBrowserProjectDocument(raw); err == nil || !strings.Contains(err.Error(), "PNG 프로젝트 에셋") {
+		t.Fatalf("browser editor accepted image scene: %v", err)
+	}
+}

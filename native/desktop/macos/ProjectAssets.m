@@ -15,6 +15,7 @@
     NSButton *_replace, *_rename, *_sourceEdit, *_remove;
     NSArray *_assets, *_visible, *_sourceIDs;
     NSDictionary *_usage, *_previewMesh;
+    NSString *_previewPNG;
     NSString *_selectedID;
     NSWindow *_sourceWindow;
     NSTextView *_sourceTextView;
@@ -188,7 +189,7 @@
     _empty.hidden = _visible.count > 0;
     _emptyTitle.stringValue = _assets.count ? @"검색 결과가 없습니다" : @"아직 프로젝트 에셋이 없습니다";
     _emptyHint.stringValue =
-        _assets.count ? @"다른 이름으로 검색하세요." : @"모델 가져오기로 에셋을 추가하세요.";
+        _assets.count ? @"다른 이름으로 검색하세요." : @"에셋 가져오기로 PNG 이미지나 정적 모델을 추가하세요.";
     [self updateSelection];
 }
 - (void)controlTextDidChange:(NSNotification *)note {
@@ -202,7 +203,7 @@
     NSTableCellView *cell = [NSTableCellView new];
     NSStackView *line = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 7);
     VRFill(line, cell, NSEdgeInsetsMake(0, 9, 0, 9));
-    [line addArrangedSubview:VRIconView(@"cube", 12, VRBlue(), 16)];
+    [line addArrangedSubview:VRIconView([asset[@"kind"] isEqual:@"image"] ? @"photo" : @"cube", 12, VRBlue(), 16)];
     NSTextField *name = VRLabel(VRString(asset[@"name"]), 12, NSFontWeightMedium);
     [name setContentCompressionResistancePriority:350 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [line addArrangedSubview:name];
@@ -212,7 +213,7 @@
     uses.textColor = VRMuted();
     [line addArrangedSubview:uses];
     cell.textField = name;
-    cell.toolTip = name.stringValue;
+    cell.toolTip = [asset[@"kind"] isEqual:@"image"] ? [NSString stringWithFormat:@"%@ · PNG 이미지", name.stringValue] : name.stringValue;
     return cell;
 }
 - (void)tableViewSelectionDidChange:(NSNotification *)note {
@@ -228,18 +229,44 @@
 - (void)updateSelection {
     NSDictionary *asset = self.selectedAsset, *mesh = asset[@"model"];
     BOOL enabled = asset && _editing;
+    BOOL image = [asset[@"kind"] isEqual:@"image"];
     _replace.enabled = _rename.enabled = _remove.enabled = enabled;
+    _replace.title = image ? @"이미지 교체…" : @"모델 교체…";
+    _replace.toolTip = image ? @"PNG 이미지로 바꾸며 프로젝트 에셋 ID를 유지합니다." : @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
     _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
     if (self.selectionChanged)
-        self.selectionChanged(enabled);
-    _meshInfo.stringValue =
-        mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)]
-             : @"";
-    if (_previewMesh == mesh || [_previewMesh isEqual:mesh])
-        return;
-    _previewMesh = mesh;
+        self.selectionChanged(enabled && !image);
+    _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)] : @"";
+    _preview.toolTip = image ? @"PNG 이미지 미리보기. 현재 재질·게임 화면에 적용하는 기능은 지원하지 않습니다." : @"정적 메시 미리보기";
+    if (image) {
+        NSString *png = asset[@"png"];
+        if ([_previewPNG isEqualToString:png] && !_previewMesh)
+            return;
+        _previewPNG = [png copy];
+        _previewMesh = nil;
+    } else {
+        if (!_previewPNG && (_previewMesh == mesh || [_previewMesh isEqual:mesh]))
+            return;
+        _previewPNG = nil;
+        _previewMesh = mesh;
+    }
     [_renderQueue cancelAllOperations];
     _preview.image = nil;
+    if (image) {
+        NSString *png = _previewPNG;
+        __weak VRProjectAssets *weakSelf = self;
+        [_renderQueue addOperationWithBlock:^{
+            NSData *data = [[NSData alloc] initWithBase64EncodedString:png options:0];
+            NSImage *image = data ? [[NSImage alloc] initWithData:data] : nil;
+            [[NSOperationQueue mainQueue] addOperationWithBlock:^{
+                VRProjectAssets *library = weakSelf;
+                if (!library || ![library->_previewPNG isEqualToString:png] || !image)
+                    return;
+                library->_preview.image = image;
+            }];
+        }];
+        return;
+    }
     if (!mesh)
         return;
     __weak VRProjectAssets *weakSelf = self;
@@ -257,7 +284,7 @@
 }
 - (void)placeSelected:(id)sender {
     NSDictionary *asset = self.selectedAsset;
-    if (_editing && asset && self.performCommand)
+    if (_editing && asset && ![asset[@"kind"] isEqual:@"image"] && self.performCommand)
         self.performCommand(@{@"type" : @"assetPlace", @"assetId" : asset[@"id"]});
 }
 - (void)replaceSelected:(id)sender {
@@ -265,11 +292,12 @@
     if (!_editing || !asset)
         return;
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    panel.allowedFileTypes = @[ @"obj", @"gltf", @"glb" ];
-    panel.prompt = @"모델 교체";
+    BOOL image = [asset[@"kind"] isEqual:@"image"];
+    panel.allowedFileTypes = image ? @[ @"png" ] : @[ @"obj", @"gltf", @"glb" ];
+    panel.prompt = image ? @"이미지 교체" : @"모델 교체";
     panel.message =
-        [NSString stringWithFormat:@"‘%@’의 새 OBJ, glTF 또는 GLB를 선택하세요. 이미 배치한 액터에도 적용됩니다.",
-                                   VRString(asset[@"name"])];
+        [NSString stringWithFormat:@"‘%@’의 새 %@ 파일을 선택하세요. 프로젝트 에셋 ID를 유지합니다.",
+                                   VRString(asset[@"name"]), image ? @"PNG 이미지" : @"OBJ, glTF 또는 GLB 모델"];
     [panel beginSheetModalForWindow:self.window
                   completionHandler:^(NSModalResponse result) {
                       if (result == NSModalResponseOK && panel.URL && self.performCommand)

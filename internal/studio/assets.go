@@ -1,8 +1,10 @@
 package studioapp
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,7 +20,80 @@ import (
 type Asset struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
-	Model Mesh   `json:"model"`
+	Kind  string `json:"kind,omitempty"`
+	Model Mesh   `json:"model,omitempty"`
+	PNG   string `json:"png,omitempty"`
+}
+
+const (
+	maxProjectAssetPNGBytes       = 16 << 20
+	maxProjectAssetImageCount     = 64
+	maxProjectAssetImageRGBABytes = 32 << 20
+)
+
+func (a Asset) assetKind() string {
+	if a.Kind == "" {
+		return "mesh"
+	}
+	return a.Kind
+}
+
+func (a Asset) MarshalJSON() ([]byte, error) {
+	type wire struct {
+		ID    string `json:"id"`
+		Name  string `json:"name"`
+		Kind  string `json:"kind,omitempty"`
+		Model *Mesh  `json:"model,omitempty"`
+		PNG   string `json:"png,omitempty"`
+	}
+	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind}
+	switch a.assetKind() {
+	case "mesh":
+		result.Model = &a.Model
+	case "image":
+		result.PNG = a.PNG
+	default:
+		return nil, errors.New("에셋 종류를 확인하세요.")
+	}
+	return json.Marshal(result)
+}
+
+func (a Asset) validate() error {
+	_, err := a.validateWithImageInfo()
+	return err
+}
+
+// validateStructure checks the asset record without inflating image pixels.
+// Project validation uses validateWithImageInfo through indexAssets so all
+// images share the same aggregate count, byte and decoded-pixel budgets.
+func (a Asset) validateStructure() error {
+	if !idPattern.MatchString(a.ID) || !validName(a.Name) {
+		return errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
+	}
+	switch a.assetKind() {
+	case "mesh":
+		if a.PNG != "" {
+			return errors.New("메시 에셋에는 PNG 이미지를 저장할 수 없습니다.")
+		}
+		return a.Model.validate()
+	case "image":
+		if a.Kind != "image" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
+		}
+		return nil
+	default:
+		return errors.New("지원하지 않는 에셋 종류입니다.")
+	}
+}
+
+func (a Asset) validateWithImageInfo() (gameUIImageInfo, error) {
+	if err := a.validateStructure(); err != nil {
+		return gameUIImageInfo{}, err
+	}
+	if a.assetKind() == "image" {
+		return inspectGameUIPNG(a.PNG)
+	}
+	return gameUIImageInfo{}, nil
 }
 
 func meshHasAuthoringAttributes(mesh Mesh) bool {
@@ -68,6 +143,24 @@ func projectHasMeshAttributes(project GameProject) bool {
 	return false
 }
 
+func projectHasTypedAssets(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.Kind != "" || asset.assetKind() == "image" {
+			return true
+		}
+	}
+	return false
+}
+
+func projectHasImageAssets(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.assetKind() == "image" {
+			return true
+		}
+	}
+	return false
+}
+
 func validateProjectAssetSources(version int, assets []Asset, sources map[string]string) error {
 	if len(sources) != 0 && version < gameProjectAssetSourceVersion {
 		return errors.New("OBJ 원본 보존에는 프로젝트 형식 18이 필요합니다.")
@@ -77,7 +170,9 @@ func validateProjectAssetSources(version int, assets []Asset, sources map[string
 	}
 	assetIDs := make(map[string]bool, len(assets))
 	for _, asset := range assets {
-		assetIDs[asset.ID] = true
+		if asset.assetKind() == "mesh" {
+			assetIDs[asset.ID] = true
+		}
 	}
 	var total int
 	for id, source := range sources {
@@ -96,8 +191,43 @@ func validateProjectAssetSources(version int, assets []Asset, sources map[string
 }
 
 func (a *Asset) UnmarshalJSON(data []byte) error {
-	type wire Asset
-	return decodeRequired(data, (*wire)(a), "id", "name", "model")
+	fields, err := objectFields(data)
+	if err != nil {
+		return err
+	}
+	var wire struct {
+		ID    string          `json:"id"`
+		Name  string          `json:"name"`
+		Kind  string          `json:"kind,omitempty"`
+		Model json.RawMessage `json:"model,omitempty"`
+		PNG   string          `json:"png,omitempty"`
+	}
+	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
+		return err
+	}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG}
+	_, modelPresent := fields["model"]
+	_, pngPresent := fields["png"]
+	if _, kindPresent := fields["kind"]; kindPresent && wire.Kind == "" {
+		return errors.New("에셋 종류에는 빈 문자열을 사용할 수 없습니다.")
+	}
+	switch next.assetKind() {
+	case "mesh":
+		if !modelPresent || pngPresent || bytes.Equal(bytes.TrimSpace(wire.Model), []byte("null")) {
+			return errors.New("메시 에셋에는 model 속성이 필요하며 PNG 속성은 허용되지 않습니다.")
+		}
+		if err := json.Unmarshal(wire.Model, &next.Model); err != nil {
+			return err
+		}
+	case "image":
+		if wire.Kind != "image" || !pngPresent || modelPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
+			return errors.New("PNG 이미지 에셋에는 png 문자열만 저장해야 합니다.")
+		}
+	default:
+		return errors.New("지원하지 않는 에셋 종류입니다.")
+	}
+	*a = next
+	return nil
 }
 
 func (d *desktop) importOBJ(ctx context.Context, raw json.RawMessage, op desktopInput) (json.RawMessage, string, error) {
@@ -132,14 +262,27 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 	if len(name) > 80 {
 		ext := filepath.Ext(op.Path)
 		name = name[:80]
-		if strings.EqualFold(ext, ".obj") || strings.EqualFold(ext, ".gltf") || strings.EqualFold(ext, ".glb") {
+		if strings.EqualFold(ext, ".png") || strings.EqualFold(ext, ".obj") || strings.EqualFold(ext, ".gltf") || strings.EqualFold(ext, ".glb") {
 			copy(name[76:], []rune(ext))
 		}
 	}
 	var mesh Mesh
+	var imagePNG string
 	var sourceText string
 	switch strings.ToLower(filepath.Ext(op.Path)) {
+	case ".png":
+		if op.Type == "obj" {
+			return nil, "", nil, errors.New("PNG 이미지는 오브젝트 모델로 직접 적용할 수 없습니다.")
+		}
+		pngData, err := readGameUIImage(op.Path)
+		if err != nil {
+			return nil, "", nil, err
+		}
+		imagePNG = pngData
 	case ".obj":
+		if replacing != nil && replacing.assetKind() != "mesh" {
+			return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
+		}
 		text, err := readAsset(op.Path)
 		if err != nil {
 			return nil, "", nil, err
@@ -152,31 +295,48 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 		}
 		sourceText = string(text)
 	case ".gltf", ".glb":
+		if replacing != nil && replacing.assetKind() != "mesh" {
+			return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
+		}
 		var err error
 		mesh, err = importGLTFAsset(ctx, op.Path, string(name))
 		if err != nil {
 			return nil, "", nil, err
 		}
 	default:
-		return nil, "", nil, errors.New("OBJ, glTF 또는 GLB 모델을 선택하세요.")
+		return nil, "", nil, errors.New("PNG 이미지 또는 OBJ, glTF, GLB 모델을 선택하세요.")
 	}
 	msg := "프로젝트에 에셋을 가져왔습니다."
 	var sourceUpdate *assetSourceUpdate
 	switch op.Type {
 	case "assetImport":
-		scene.addAsset(mesh)
+		if imagePNG != "" {
+			scene.addImageAsset(string(name), imagePNG)
+		} else {
+			scene.addAsset(mesh)
+		}
 		asset := scene.Assets[len(scene.Assets)-1]
 		if sourceText != "" {
 			sourceUpdate = &assetSourceUpdate{AssetID: asset.ID, Text: sourceText}
 		}
 	case "assetReimport":
-		replacing.Model = mesh
+		if imagePNG != "" {
+			if replacing.assetKind() != "image" {
+				return nil, "", nil, errors.New("메시 에셋은 OBJ, glTF 또는 GLB 파일로 다시 가져오세요.")
+			}
+			replacing.PNG = imagePNG
+		} else {
+			if replacing.assetKind() != "mesh" {
+				return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
+			}
+			replacing.Model = mesh
+		}
 		if sourceText != "" {
 			sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Text: sourceText}
 		} else if _, hasSource := d.project.AssetSources[replacing.ID]; hasSource {
 			sourceUpdate = &assetSourceUpdate{AssetID: replacing.ID, Remove: true}
 		}
-		msg = "에셋과 이 에셋을 사용하는 레벨 액터를 갱신했습니다."
+		msg = "에셋과 이 에셋을 사용하는 프로젝트를 갱신했습니다."
 	case "obj":
 		var target *Object
 		for i := range scene.Objects {
@@ -217,17 +377,40 @@ type assetCatalog struct {
 
 func indexAssets(library []Asset) (assetCatalog, error) {
 	catalog := assetCatalog{byID: make(map[string]*Asset, len(library))}
+	var imageBytes, imageRGBABytes int64
+	imageCount := 0
 	for i := range library {
 		a := &library[i]
-		if !idPattern.MatchString(a.ID) || catalog.byID[a.ID] != nil || !validName(a.Name) {
+		if catalog.byID[a.ID] != nil {
 			return assetCatalog{}, errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
 		}
-		if err := a.Model.validate(); err != nil {
+		if a.assetKind() == "image" {
+			imageCount++
+			imageBytes += int64(len(a.PNG))
+			if imageCount > maxProjectAssetImageCount {
+				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 이미지는 %d개까지 저장할 수 있습니다.", maxProjectAssetImageCount)
+			}
+			if imageBytes > maxProjectAssetPNGBytes {
+				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 에셋은 합계 %d MiB까지 저장할 수 있습니다.", maxProjectAssetPNGBytes>>20)
+			}
+		}
+		imageInfo, err := a.validateWithImageInfo()
+		if err != nil {
 			return assetCatalog{}, fmt.Errorf("에셋 %s: %w", a.Name, err)
 		}
+		if !idPattern.MatchString(a.ID) || !validName(a.Name) {
+			return assetCatalog{}, errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
+		}
 		catalog.byID[a.ID] = a
-		catalog.vertices += len(a.Model.Vertices)
-		catalog.indices += len(a.Model.Indices)
+		if a.assetKind() == "mesh" {
+			catalog.vertices += len(a.Model.Vertices)
+			catalog.indices += len(a.Model.Indices)
+		} else {
+			imageRGBABytes += imageInfo.RGBABytes
+			if imageRGBABytes > maxProjectAssetImageRGBABytes {
+				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 이미지의 디코딩된 픽셀 합계는 %d MiB까지입니다.", maxProjectAssetImageRGBABytes>>20)
+			}
+		}
 	}
 	return catalog, nil
 }
@@ -245,6 +428,23 @@ func (s *Scene) addAsset(mesh Mesh) {
 	s.Assets = append(s.Assets, Asset{ID: "asset_" + rand.Text(), Name: name, Model: mesh})
 }
 
+func (s *Scene) addImageAsset(filename, png string) {
+	name := norm.NFC.String(strings.TrimSpace(strings.TrimSuffix(filename, filepath.Ext(filename))))
+	if name == "" {
+		name = "이미지"
+	}
+	used := make(map[string]bool, len(s.Assets))
+	for _, asset := range s.Assets {
+		used[strings.ToLower(norm.NFC.String(asset.Name))] = true
+	}
+	name = availableAssetName(name, used)
+	id := "image_" + rand.Text()
+	for s.assetPosition(id) >= 0 {
+		id = "image_" + rand.Text()
+	}
+	s.Assets = append(s.Assets, Asset{ID: id, Name: name, Kind: "image", PNG: png})
+}
+
 func availableAssetName(name string, used map[string]bool) string {
 	base := []rune(name)
 	for i := 2; used[strings.ToLower(name)]; i++ {
@@ -260,6 +460,9 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 		a := &s.Assets[i]
 		switch op.Type {
 		case "assetPlace":
+			if a.assetKind() != "mesh" {
+				return "", errors.New("PNG 이미지 에셋은 레벨에 모델로 배치할 수 없습니다.")
+			}
 			used := make(map[string]bool, len(s.Objects))
 			for _, obj := range s.Objects {
 				used[strings.ToLower(norm.NFC.String(obj.Name))] = true
@@ -277,6 +480,7 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 		case "assetDelete":
 			// Take a value copy before removing the array element. Removing a
 			// middle entry may reuse the slot occupied by the original asset.
+			imageAsset := a.assetKind() == "image"
 			model := a.Model
 			for j := range s.Objects {
 				o := &s.Objects[j]
@@ -285,6 +489,9 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 				}
 			}
 			s.Assets = append(s.Assets[:i], s.Assets[i+1:]...)
+			if imageAsset {
+				return "프로젝트 이미지 라이브러리에서 에셋을 삭제했습니다.", nil
+			}
 			return "라이브러리에서 에셋을 삭제했습니다. 배치한 모델은 유지됩니다.", nil
 		}
 	}

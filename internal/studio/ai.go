@@ -618,7 +618,10 @@ func (a *remoteAI) planSingle(ctx context.Context, s Settings, key string, r Pla
 			inputScene.Objects[i].Model = &Mesh{Name: m.Name}
 		}
 	}
-	sceneData, _ := json.Marshal(inputScene)
+	sceneData, err := marshalAIScene(inputScene)
+	if err != nil {
+		return Plan{}, fmt.Errorf("AI 문맥 장면을 직렬화하지 못했습니다: %w", err)
+	}
 	historyData, _ := json.Marshal(r.History)
 	catalogData, _ := json.Marshal(componentCatalog())
 	inputText := fmt.Sprintf("이미 처리된 과거 대화\n%s\n현재 장면 데이터\n%s\n공유 속성 카탈로그\n%s\n선택 ID %q\n지금 적용할 요청\n%s", historyData, sceneData, catalogData, r.SelectedID, r.Prompt)

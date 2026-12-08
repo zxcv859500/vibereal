@@ -1,0 +1,48 @@
+"""Keep the portable PNG project asset feature wired across both native hosts."""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+studio = read("internal/studio/assets.go")
+project = read("internal/studio/levels.go")
+browser = read("internal/studio/browser_project.go")
+mac_studio = read("native/desktop/macos/Studio.m")
+mac_assets = read("native/desktop/macos/ProjectAssets.m")
+windows = read("native/desktop/windows/main.cpp")
+windows_assets = read("native/desktop/windows/asset_library.cpp")
+windows_header = read("native/desktop/windows/asset_library.hpp")
+windows_build = read("tools/build_windows_desktop.py")
+
+assert 'case ".png":' in studio and 'case "assetReimport":' in studio
+assert 'replacing.PNG = imagePNG' in studio and 'scene.assetPosition(op.AssetID)' in studio
+for limit in (
+    r'maxProjectAssetPNGBytes\s*=\s*16\s*<<\s*20',
+    r'maxProjectAssetImageCount\s*=\s*64',
+    r'maxProjectAssetImageRGBABytes\s*=\s*32\s*<<\s*20',
+):
+    assert re.search(limit, studio), f"missing PNG project budget: {limit}"
+assert 'validateStructure()' in read("internal/studio/project_repair.go")
+assert 'gameProjectTypedAssetsVersion    = 20' in read("internal/studio/game_ui.go")
+assert '에셋 종류와 PNG 이미지에는 프로젝트 형식 20이 필요합니다.' in project
+assert 'inspectGameUIPNG(a.PNG)' in studio
+assert 'projectHasImageAssets' in browser and '브라우저' in browser
+
+assert '@[ @"png", @"obj", @"gltf", @"glb" ]' in mac_studio
+assert '@[ @"png" ]' in mac_assets
+assert 'initWithBase64EncodedString:png' in mac_assets
+assert 'enabled && !image' in mac_assets
+
+assert 'L"*.png;*.obj;*.gltf;*.glb"' in windows
+assert 'CreateDecoderFromStream' in windows_assets
+assert 'CLSID_WICImagingFactory' in windows_assets
+assert 'bool placeable{}' in windows_header
+assert 'library.placeable' in windows
+assert '-lwindowscodecs' in windows_build
+
+print("PASS: PNG project assets are portable in storage and handled by both native libraries")

@@ -50,7 +50,7 @@ type projectBundleFile struct {
 }
 
 // encodeProjectBundle writes a portable project archive with independent level,
-// imported-mesh and optional original OBJ source records. The archive excludes editor caches.
+// imported asset and optional original OBJ source records. The archive excludes editor caches.
 func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
 	files, err := encodeProjectBundleFiles(raw)
 	if err != nil {
@@ -135,7 +135,9 @@ func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) 
 		name := "assets/" + asset.ID + ".json"
 		record := projectBundleRecord(asset.ID, name, data)
 		record.Name = asset.Name
-		record.SourceName = asset.Model.Name
+		if asset.assetKind() == "mesh" {
+			record.SourceName = asset.Model.Name
+		}
 		manifest.Assets = append(manifest.Assets, record)
 		files = append(files, projectBundleFile{name: name, data: data})
 	}

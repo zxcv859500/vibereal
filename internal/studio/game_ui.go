@@ -17,7 +17,8 @@ const (
 	gameComponentTypesVersion        = 17
 	gameProjectAssetSourceVersion    = 18
 	gameProjectMeshAttributesVersion = 19
-	gameProjectFormatVersion         = gameProjectMeshAttributesVersion
+	gameProjectTypedAssetsVersion    = 20
+	gameProjectFormatVersion         = gameProjectTypedAssetsVersion
 	gameUIVersion                    = 1
 	gameUIActionsVersion             = 2
 	gameUIMaxClickActions            = 16
@@ -33,7 +34,8 @@ const (
 
 // Project file envelopes use versions 14–16. Format 17 adds component types;
 // format 18 adds optional authoring-only OBJ source retention; format 19 adds
-// optional mesh normals and texture coordinates.
+// optional mesh normals and texture coordinates; format 20 adds typed project
+// assets, starting with portable PNG image assets.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }
