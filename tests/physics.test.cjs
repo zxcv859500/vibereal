@@ -212,6 +212,55 @@ test('checkpoint preserves an impulse budget queued by post-physics actions',()=
   legacyRestored.world.dispose();restored.world.dispose();world.dispose();
 });
 
+test('pending impulse budget survives a detached solver tick and reactivation',()=>{
+  const world=new World({gravity:2000});
+  const wall=world.add({kind:'static',shape:'box',mass:1,friction:0,bounce:0,size:[.02,10,10]},at(0,5),{x:.01,y:5,z:5});
+  const ball=world.add({kind:'dynamic',shape:'sphere',mass:.1,friction:0,bounce:0,size:[.05,.05,.05]},at(-.2,5),{x:.025,y:.025,z:.025});
+  const fixedStep=window.VibePhysics.fixedStep;
+  world.applyImpulse(ball,[100,100,100]);
+  world.setLinearVelocity(ball,[100,100,100]);
+  world.setAngularVelocity(ball,[720,720,720]);
+  world.applyForce(ball,[100,100,100]);
+  world.detach(ball);
+  world.advance(fixedStep);
+  const refs={wall:{session:'source',levelId:'room',actorId:'wall',generation:0},ball:{session:'source',levelId:'room',actorId:'ball',generation:0}};
+  const betweenFrames=world.captureCheckpoint({bodies:[{body:wall,ref:refs.wall},{body:ball,ref:refs.ball}]});
+  const saved=globalThis.VibeCheckpointCodec.decode(betweenFrames);
+  assert.equal(saved.bodies.find(body=>body.key.kind==='actor'&&body.key.ref.actorId==='ball').pendingImpulseLimit,true,
+    'a detached dynamic body retains its queued recheck');
+
+  let hit=false;
+  world.advance(fixedStep,()=>{
+    world.attach(ball);
+    world.setLinearVelocity(ball,[100,100,100]);
+    world.setAngularVelocity(ball,[720,720,720]);
+    world.applyForce(ball,[100,100,100]);
+  },()=>{hit=world.contactsForStep().some(contact=>contact.bi===wall&&contact.bj===ball||contact.bi===ball&&contact.bj===wall);});
+  const substeps=Math.round(fixedStep/world.raw.dt);
+  assert.equal(substeps,127,'the retained limiter runs after reactivation and later actions');
+  assert.ok(hit,'reactivation preserves thin-wall contact');
+  assert.ok(ball.position.x<wall.position.x+.035,'reactivation does not lose the collision budget and tunnel');
+  world.dispose();
+});
+
+test('destroy and discard remove pending impulse markers without breaking rollback',()=>{
+  const world=new World({gravity:0});
+  const first=world.add(dynamic,at(0,2),half),firstRef={session:'source',levelId:'room',actorId:'first',generation:0};
+  world.applyImpulse(first,[100,0,0]);
+  const receipt=world.commitChange(world.prepareChange({destroy:[first]}));
+  world.rollbackChange(receipt);
+  const restored=world.captureCheckpoint({bodies:[{body:first,ref:firstRef}]});
+  assert.equal(globalThis.VibeCheckpointCodec.decode(restored).bodies.find(body=>body.key.kind==='actor').pendingImpulseLimit,true,
+    'rollback restores the pending limiter with the body');
+  world.destroy(first);
+  assert.doesNotThrow(()=>world.captureCheckpoint({bodies:[]}),'destroy clears the pending limiter marker');
+
+  const second=world.add(dynamic,at(4,2),half);
+  world.applyImpulse(second,[100,0,0]);world.detach(second);world.discard(second);
+  assert.doesNotThrow(()=>world.captureCheckpoint({bodies:[]}),'discard clears the pending limiter marker');
+  world.dispose();
+});
+
 test('world force is central, bounded, wakes sleepers, and acts for one fixed step',()=>{
   const world=new World({gravity:0});
   const body=world.add({...dynamic,mass:2},at(0,2),half);

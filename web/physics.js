@@ -356,6 +356,16 @@
       body.velocity.x*=ratio;body.velocity.y*=ratio;body.velocity.z*=ratio;
     }
   }
+  function finalizePendingImpulseLimits(world, s) {
+    for(const body of [...s.impulseLimits]){
+      const record=s.records.get(body);
+      if(!s.owned.has(body)||!record||record.status==='destroyed'){s.impulseLimits.delete(body);continue;}
+      if(record.status==='attached'&&body.world===world.raw&&world.raw.bodies.includes(body)){
+        limitImpulseVelocity(world,body,record.metadata);
+        s.impulseLimits.delete(body);
+      }
+    }
+  }
 
   function capsuleShape(C,half){
     const [rx,hy,rz]=half,cap=Math.min(rx,hy,rz),center=Math.max(0,hy-cap),segments=12;
@@ -467,7 +477,7 @@
     const arrays=new Map();
     for(const [o,k] of slots)if(Array.isArray(o[k])&&!arrays.has(o[k]))arrays.set(o[k],o[k].slice());
     return {slots:slots.map(([o,k])=>[o,k,o[k]]),arrays,bodies:new Map([...new Set([...s.owned,...raw.bodies])].map(b=>[b,bodyCheckpoint(b)])),
-      owned:new Set(s.owned),records:new Map([...s.owned].map(b=>[b,{...s.records.get(b)}])),dirty:raw.broadphase.dirty,addEvent:raw.addBodyEvent.body,removeEvent:raw.removeBodyEvent.body};
+      owned:new Set(s.owned),records:new Map([...s.owned].map(b=>[b,{...s.records.get(b)}])),impulseLimits:new Set(s.impulseLimits),dirty:raw.broadphase.dirty,addEvent:raw.addBodyEvent.body,removeEvent:raw.removeBodyEvent.body};
   }
   function restoreWorld(world,saved) {
     const s=worlds.get(world),raw=world.raw;
@@ -476,6 +486,7 @@
     for(const [array,value] of saved.arrays){array.length=value.length;for(let i=0;i<value.length;i++)array[i]=value[i];}
     for(const [body,value] of saved.bodies)restoreCheckpoint(body,value);
     s.owned=new Set(saved.owned);
+    s.impulseLimits=new Set(saved.impulseLimits);
     for(const [body,record] of saved.records)s.records.set(body,{...record});
     raw.broadphase.dirty=saved.dirty;raw.addBodyEvent.body=saved.addEvent;raw.removeBodyEvent.body=saved.removeEvent;
   }
@@ -799,7 +810,7 @@
         // support must still wake nearby dynamics; an attached sleeper must
         // recheck supports that could have disappeared during suspension.
         wakeNeighbors(this,[...removed,...plan.attach],new Set(plan.attach));
-        for(const body of plan.destroy){release(body);s.owned.delete(body);s.records.set(body,{status:'destroyed'});}
+        for(const body of plan.destroy){s.impulseLimits.delete(body);release(body);s.owned.delete(body);s.records.set(body,{status:'destroyed'});}
         s.revision++;
         const receipt=Object.freeze(Object.create(null));
         s.receipts.set(receipt,{saved,revision:s.revision,step:this.raw.stepnumber});s.pending=receipt;
@@ -826,7 +837,7 @@
     discard(body) {
       const s=state(this),record=owned(this,body);
       if(record.status==='attached'||body.world)fail('등록된 본체는 삭제 변경으로 제거하세요.');
-      release(body);s.owned.delete(body);s.records.set(body,{status:'destroyed'});s.revision++;
+      s.impulseLimits.delete(body);release(body);s.owned.delete(body);s.records.set(body,{status:'destroyed'});s.revision++;
     }
 
     isAttached(body) { return owned(this,body,false).status==='attached'&&body.world===this.raw; }
@@ -1110,12 +1121,8 @@
           this.accumulator = Math.max(0,this.accumulator-STEP);
           const proceed=before?.(STEP);
           state(this); // A before-step callback must finish its transaction.
-          if (proceed===false) { s.impulseLimits.clear();this.accumulator=0; break; }
-          for(const body of s.impulseLimits){
-            const record=s.records.get(body);
-            if(record?.status==='attached'&&body.world===this.raw&&this.raw.bodies.includes(body))limitImpulseVelocity(this,body,record.metadata);
-          }
-          s.impulseLimits.clear();
+          if (proceed===false) { this.accumulator=0; break; }
+          finalizePendingImpulseLimits(this,s);
           const substeps=collisionSubsteps(this,STEP,s),substep=STEP/substeps;
           const forces=this.raw.bodies.map(body=>({body,force:body.force.clone(),torque:body.torque.clone()})),contacts=new Map();
           s.stepping=true;
@@ -1145,7 +1152,7 @@
         for(const body of this.raw.bodies.slice())this.raw.removeBody(body);
         cleanMembership(this,bodies,[]);
         for(const body of bodies)release(body);
-        s.owned.clear();s.disposed=true;this.accumulator=0;s.revision++;
+        s.owned.clear();s.impulseLimits.clear();s.disposed=true;this.accumulator=0;s.revision++;
       }catch(error){restoreWorld(this,saved);throw error;}
       finally{s.busy=false;}
     }
