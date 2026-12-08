@@ -1,0 +1,23 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 OBJ parser exception current-main verification PR closeout",
+  "pull_request": {
+    "number": 138,
+    "url": "https://github.com/zxcv859500/vibereal/pull/138",
+    "state": "merged",
+    "head_sha": "8817ffc6fa88cbd4f75e636deb6f2f2e6a09ddd5",
+    "merge_commit_sha": "f961abb303e97f5e8d9ac26713202f304c80740d",
+    "merged_at_utc": "2026-12-08T05:34:09Z"
+  },
+  "review": {
+    "result": "no actionable findings",
+    "comment_id": 7507162238,
+    "comment_url": "https://github.com/zxcv859500/vibereal/pull/138#issuecomment-7507162238",
+    "reviewed_head_sha": "8817ffc6fa88cbd4f75e636deb6f2f2e6a09ddd5"
+  },
+  "verification_summary": "docs/verification/qa03-obj-parser-fault-current-main-20261208/summary.json",
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}
