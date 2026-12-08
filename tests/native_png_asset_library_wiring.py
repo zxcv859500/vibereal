@@ -58,6 +58,6 @@ assert 'PrefabInstances' in usage and 'BaseColorImageID == assetID' in usage
 assert 'case "assetUsageGet":' in desktop and '"type": "document"' in desktop
 assert '@"type" : @"assetUsageGet"' in mac_assets and '@"library-usage"' in mac_assets
 assert 'LibraryUsage = 243' in windows and '"type", "assetUsageGet"' in windows
-assert 'usage{}' in windows_header and 'library.usage' in windows
+assert 'usageDetails{}' in windows_header and 'library.usageDetails' in windows
 
 print("PASS: PNG project assets are portable in storage and handled by both native libraries")
