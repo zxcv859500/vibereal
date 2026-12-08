@@ -183,12 +183,14 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   const fileName = () => scene.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim().replace(/[. ]+$/, "") || "Vibereal";
-  function saveFile() {
-    const pretty = new Blob([JSON.stringify(scene,null,2)],{type:"application/json"});
-    const blob = pretty.size <= 2 * 1024 * 1024 ? pretty : new Blob([JSON.stringify(scene)],{type:"application/json"});
-    download(blob, fileName() + ".vibereal.json");
-    if ($("save-state").dataset.error === "true") needsSave = false;
-    notice("프로젝트 파일을 저장합니다.");
+  async function saveFile() {
+    try {
+      const response = await fetch("/api/project/bundle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(scene)});
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "휴대용 프로젝트를 저장하지 못했습니다.");
+      download(await response.blob(), fileName() + ".vibereal");
+      if ($("save-state").dataset.error === "true") needsSave = false;
+      notice("레벨과 에셋을 분리한 휴대용 프로젝트를 저장했습니다.");
+    } catch (error) { notice(error.message); }
   }
   async function exportGame() {
     const button = $("export");
@@ -1414,8 +1416,16 @@
   async function openProject(file) {
     if (!file) return;
     try {
-      if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 Vibereal 프로젝트 파일을 선택하세요.");
-      const data = JSON.parse(await file.text());
+      let data;
+      if (file.name.toLowerCase().endsWith(".vibereal")) {
+        if (file.size > 34 * 1024 * 1024) throw new Error("34MB 이하의 휴대용 프로젝트를 선택하세요.");
+        const response = await fetch("/api/project/unbundle",{method:"POST",headers:{"Content-Type":"application/zip"},body:file});
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "휴대용 프로젝트를 열지 못했습니다.");
+        data = await response.json();
+      } else {
+        if (file.size > 2 * 1024 * 1024) throw new Error("2MB 이하의 기존 JSON 프로젝트 파일을 선택하세요.");
+        data = JSON.parse(await file.text());
+      }
       apply(data,null);
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();

@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-08",
+  "feature": "PROJECT-01 portable project bundle v1",
+  "repository": "zxcv859500/vibereal",
+  "branch": "feat/project01-portable-project-layout-20261208",
+  "base_commit": "4b54c568069c8791c134797fe726c6789ecb1142",
+  "scope": {
+    "desktop": "Save and open multi-level .vibereal ZIP bundles; continue to open legacy JSON project files.",
+    "browser": "Save and open a single-scene .vibereal bundle; reject projects the browser editor cannot represent.",
+    "archive": "Separate manifest/project metadata, levels, and imported mesh records; validate member paths, byte limits, SHA-256 digests, and reject unlisted or corrupted members."
+  },
+  "verification": [
+    {
+      "command": "GOMAXPROCS=2 GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test -p=1 ./internal/studio -run 'ProjectBundle|BrowserPortableProjectBundle' -count=1",
+      "exit_code": 0,
+      "result": "Portable archive determinism, split records, round-trip, legacy JSON compatibility and size limit, tamper/path rejection, and browser bundle endpoints passed.",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "GOMAXPROCS=2 GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go vet -p=1 ./internal/studio",
+      "exit_code": 0,
+      "result": "No vet findings.",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "exit_code": 0,
+      "result": "Editor JavaScript syntax is valid.",
+      "log": "node-check.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "No whitespace errors.",
+      "log": "diff-check.log"
+    }
+  ],
+  "independent_review": {
+    "reviewed_head": "829a4323c58ffdf4c94e6b4f994e82496e3dca45",
+    "finding": "The browser file picker advertised generic application/zip, while the open handler routes bundles by the .vibereal extension.",
+    "resolution": "Removed generic application/zip from the file picker filter; .vibereal and legacy JSON remain available. Targeted Go tests, go vet, JS syntax check, and diff check were rerun."
+  },
+  "platform_limits": [
+    "Linux Go tests exercise the desktop host and browser HTTP endpoints, but do not build or run AppKit/Win32 GUI code.",
+    "xcodebuild, xcrun, x86_64-w64-mingw32-g++, and aarch64-w64-mingw32-g++ are unavailable; macOS and Windows native file-picker builds and device acceptance remain open.",
+    "GitHub Actions/status checks were not run or claimed."
+  ],
+  "remaining_project01_scope": [
+    "Retain original imported OBJ bytes and support source-based reimport.",
+    "Use a directory-backed editable project store and distinguish source, imported resources, regenerable cache, and release outputs.",
+    "Report missing resources and support repair.",
+    "Extend browser project editing beyond a single scene."
+  ],
+  "source_sha256": {
+    "internal/studio/project_bundle.go": "f3c6288492aa48298ea37690fc8b63428cec1e47821546b705706a79569de391",
+    "internal/studio/project_bundle_test.go": "642ef7d002615f76e5bf1f9c6ed2ba5aece89901f3dc257eb3b40b099d9734dd",
+    "internal/studio/desktop.go": "d552bdc414c5ce3758bd2ea5b5544df19073126df8efece0d59f3d98c864f620",
+    "internal/studio/server.go": "1c0b4b16feea95ebb24777e280aa8ad4b86746834320088f5b07e0d22681f794",
+    "web/editor.js": "a433d00dc0fc68e6d227846acb019bb77777fc92c895de07feb4d094fc392a09",
+    "web/index.html": "b7c7d16836f6daf4aef9d3a83c7c3857e55df2a591a30fe42206664127500a8a",
+    "native/desktop/macos/Studio.m": "84076421e717d8af86ea608b66f3a32f63125945a175121d1fcea9d247315f62",
+    "native/desktop/windows/main.cpp": "b350317ca16897679defe4c0638c5e40baa04aba4c36ff24afa3478aae54b088"
+  }
+}

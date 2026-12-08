@@ -761,7 +761,7 @@ void chooseFile(const std::string &action) {
         picker->SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
                            (save ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST));
     COMDLG_FILTERSPEC filter{L"Vibereal 프로젝트 (*.vibereal, *.json)", L"*.vibereal;*.json"};
-    LPCWSTR ext = L"json";
+    LPCWSTR ext = action == "save" ? L"vibereal" : L"json";
     if (action == "obj" || action == "assetImport" || action == "assetReimport") {
         filter = {L"Wavefront 모델 (*.obj)", L"*.obj"};
         ext = L"obj";
@@ -780,7 +780,7 @@ void chooseFile(const std::string &action) {
                                           : L"프로젝트 열기");
     if (save)
         picker->SetFileName(
-            (wide(state.value("projectName",scene.value("name", "Vibereal"))) + (action == "save" ? L".vibereal.json" : L".html"))
+            (wide(state.value("projectName",scene.value("name", "Vibereal"))) + (action == "save" ? L".vibereal" : L".html"))
                 .c_str());
     if (FAILED(picker->Show(mainWindow))) return;
     const auto currentIssue = gameuisupport::actionIssue(state, action);

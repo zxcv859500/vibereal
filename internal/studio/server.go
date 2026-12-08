@@ -197,6 +197,62 @@ func (a *studio) routes() http.Handler {
 		}
 		reply(w, 200, project)
 	})
+	mux.HandleFunc("POST /api/project/bundle", func(w http.ResponseWriter, r *http.Request) {
+		var scene Scene
+		if !readBody(w, r, &scene) {
+			return
+		}
+		if err := scene.validate(); err != nil {
+			failure(w, 400, err)
+			return
+		}
+		project := singleLevel(scene)
+		raw, err := project.portable()
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		bundle, err := encodeProjectBundle(raw)
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", `attachment; filename="project.vibereal"`)
+		_, _ = w.Write(bundle)
+	})
+	mux.HandleFunc("POST /api/project/unbundle", func(w http.ResponseWriter, r *http.Request) {
+		mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if mediaType != "application/zip" && mediaType != "application/octet-stream" {
+			failure(w, 415, errors.New("휴대용 프로젝트 압축 파일이 필요합니다."))
+			return
+		}
+		data, err := io.ReadAll(io.LimitReader(http.MaxBytesReader(w, r.Body, projectBundleMaxBytes), projectBundleMaxBytes+1))
+		if err != nil || len(data) == 0 || len(data) > projectBundleMaxBytes {
+			failure(w, 400, errors.New("휴대용 프로젝트 크기 또는 내용을 확인하세요."))
+			return
+		}
+		raw, err := decodeProjectBundle(data)
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		project, err := parseProject(raw)
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		if len(project.Levels) != 1 || len(project.ProjectFunctions) != 0 || len(project.Prefabs) != 0 || len(project.PrefabInstances) != 0 || len(project.ComponentTypes) != 0 || project.UI != nil || project.Identity != nil || project.Release != nil {
+			failure(w, 422, errors.New("브라우저 편집기는 레벨 하나와 프로젝트 공용 기능이 없는 프로젝트만 엽니다. 전체 프로젝트는 데스크톱 앱에서 여세요."))
+			return
+		}
+		scene, err := project.view(project.ActiveLevelID)
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		reply(w, 200, scene)
+	})
 	mux.HandleFunc("GET /api/components", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]any{"components": browserComponentCatalog()})
 	})

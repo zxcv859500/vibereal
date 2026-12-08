@@ -1,0 +1,306 @@
+package studioapp
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"path"
+	"sort"
+	"strings"
+	"time"
+
+	"vibereal.studio/editor/internal/gameidentity"
+	"vibereal.studio/editor/internal/gamerelease"
+)
+
+const (
+	projectBundleFormatVersion = 1
+	projectBundleMaxBytes      = maxGameFileBytes + (2 << 20)
+	projectBundleMaxFiles      = 4096
+)
+
+type projectBundleEntry struct {
+	ID     string `json:"id"`
+	Path   string `json:"path"`
+	Bytes  int64  `json:"bytes"`
+	SHA256 string `json:"sha256"`
+}
+
+type projectBundleManifest struct {
+	FormatVersion int                    `json:"formatVersion"`
+	Project       json.RawMessage        `json:"project"`
+	Identity      *gameidentity.Settings `json:"identity,omitempty"`
+	Release       *gamerelease.Settings  `json:"release,omitempty"`
+	Levels        []projectBundleEntry   `json:"levels"`
+	Assets        []projectBundleEntry   `json:"assets"`
+}
+
+type projectBundleFile struct {
+	name string
+	data []byte
+}
+
+// encodeProjectBundle writes a portable project archive with independent level
+// and imported-mesh records. The archive deliberately excludes editor caches.
+func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
+	if len(raw) == 0 || len(raw) > maxGameFileBytes {
+		return nil, errors.New("프로젝트 파일은 32 MiB까지 지원합니다.")
+	}
+	project, err := parseProject(raw)
+	if err != nil {
+		return nil, err
+	}
+	project = project.editable()
+	project.Version = max(project.Version, 3)
+	project.promoteVersion()
+	if err := project.validate(); err != nil {
+		return nil, err
+	}
+	core, err := project.marshalProjectCore()
+	if err != nil {
+		return nil, err
+	}
+	fields, err := objectFields(core)
+	if err != nil {
+		return nil, err
+	}
+	delete(fields, "levels")
+	delete(fields, "assets")
+	metadata, err := json.Marshal(fields)
+	if err != nil {
+		return nil, err
+	}
+	manifest := projectBundleManifest{
+		FormatVersion: projectBundleFormatVersion,
+		Project:       metadata,
+		Identity:      gameidentity.CloneSettings(project.Identity),
+		Release:       gamerelease.Clone(project.Release),
+		Levels:        make([]projectBundleEntry, 0, len(project.Levels)),
+		Assets:        make([]projectBundleEntry, 0, len(project.Assets)),
+	}
+	files := make([]projectBundleFile, 0, len(project.Levels)+len(project.Assets)+1)
+	for _, level := range project.Levels {
+		data, err := json.Marshal(level)
+		if err != nil {
+			return nil, err
+		}
+		name := "levels/" + level.ID + ".json"
+		manifest.Levels = append(manifest.Levels, projectBundleRecord(level.ID, name, data))
+		files = append(files, projectBundleFile{name: name, data: data})
+	}
+	for _, asset := range project.Assets {
+		data, err := json.Marshal(asset)
+		if err != nil {
+			return nil, err
+		}
+		name := "assets/" + asset.ID + ".json"
+		manifest.Assets = append(manifest.Assets, projectBundleRecord(asset.ID, name, data))
+		files = append(files, projectBundleFile{name: name, data: data})
+	}
+	if len(files)+1 > projectBundleMaxFiles {
+		return nil, errors.New("프로젝트 폴더에 레벨과 에셋 파일이 너무 많습니다.")
+	}
+	manifestData, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	files = append(files, projectBundleFile{name: "manifest.json", data: manifestData})
+	sort.Slice(files, func(i, j int) bool { return files[i].name < files[j].name })
+
+	var archive bytes.Buffer
+	writer := zip.NewWriter(&archive)
+	for _, file := range files {
+		header := &zip.FileHeader{Name: file.name, Method: zip.Deflate, Modified: time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)}
+		entry, err := writer.CreateHeader(header)
+		if err != nil {
+			_ = writer.Close()
+			return nil, err
+		}
+		if _, err := entry.Write(file.data); err != nil {
+			_ = writer.Close()
+			return nil, err
+		}
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	if archive.Len() > projectBundleMaxBytes {
+		return nil, fmt.Errorf("휴대용 프로젝트는 %d MiB까지 지원합니다.", projectBundleMaxBytes>>20)
+	}
+	return archive.Bytes(), nil
+}
+
+func projectBundleRecord(id, name string, data []byte) projectBundleEntry {
+	digest := sha256.Sum256(data)
+	return projectBundleEntry{ID: id, Path: name, Bytes: int64(len(data)), SHA256: hex.EncodeToString(digest[:])}
+}
+
+// decodeProjectBundle accepts the new archive format and leaves existing JSON
+// projects untouched for backward-compatible opening.
+func decodeProjectBundle(data []byte) (json.RawMessage, error) {
+	if !isProjectBundle(data) {
+		if len(data) > maxGameFileBytes {
+			return nil, errors.New("프로젝트 파일은 32 MiB까지 지원합니다.")
+		}
+		return json.RawMessage(bytes.Clone(data)), nil
+	}
+	if len(data) > projectBundleMaxBytes {
+		return nil, fmt.Errorf("휴대용 프로젝트는 %d MiB까지 지원합니다.", projectBundleMaxBytes>>20)
+	}
+	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return nil, errors.New("휴대용 프로젝트 압축 파일을 읽지 못했습니다.")
+	}
+	if len(reader.File) == 0 || len(reader.File) > projectBundleMaxFiles {
+		return nil, errors.New("휴대용 프로젝트 파일 목록을 확인하세요.")
+	}
+	files := make(map[string][]byte, len(reader.File))
+	var total uint64
+	for _, file := range reader.File {
+		name := file.Name
+		if name == "" || name == "." || name == ".." || strings.Contains(name, "\\") || path.Clean(name) != name || strings.HasPrefix(name, "/") || strings.HasPrefix(name, "../") || strings.HasSuffix(name, "/") {
+			return nil, errors.New("휴대용 프로젝트에 잘못된 경로가 있습니다.")
+		}
+		if _, exists := files[name]; exists {
+			return nil, errors.New("휴대용 프로젝트에 중복 파일이 있습니다.")
+		}
+		if file.UncompressedSize64 > uint64(maxGameFileBytes) || total+file.UncompressedSize64 > uint64(projectBundleMaxBytes) {
+			return nil, errors.New("휴대용 프로젝트의 압축 해제 크기가 한도를 넘습니다.")
+		}
+		total += file.UncompressedSize64
+		opened, err := file.Open()
+		if err != nil {
+			return nil, errors.New("휴대용 프로젝트 파일을 열지 못했습니다.")
+		}
+		content, readErr := io.ReadAll(io.LimitReader(opened, int64(maxGameFileBytes)+1))
+		closeErr := opened.Close()
+		if readErr != nil || closeErr != nil || len(content) > maxGameFileBytes || uint64(len(content)) != file.UncompressedSize64 {
+			return nil, errors.New("휴대용 프로젝트 파일이 손상되었거나 크기가 너무 큽니다.")
+		}
+		files[name] = content
+	}
+	manifestData, ok := files["manifest.json"]
+	if !ok {
+		return nil, errors.New("휴대용 프로젝트 manifest.json이 없습니다.")
+	}
+	manifest, err := parseProjectBundleManifest(manifestData)
+	if err != nil {
+		return nil, err
+	}
+	coreFields, err := objectFields(manifest.Project)
+	if err != nil {
+		return nil, errors.New("휴대용 프로젝트의 프로젝트 설명을 읽지 못했습니다.")
+	}
+	if _, ok := coreFields["levels"]; ok {
+		return nil, errors.New("휴대용 프로젝트 설명에 분리된 레벨이 중복되어 있습니다.")
+	}
+	if _, ok := coreFields["assets"]; ok {
+		return nil, errors.New("휴대용 프로젝트 설명에 분리된 에셋이 중복되어 있습니다.")
+	}
+	levels, err := readProjectBundleEntries(files, manifest.Levels, "levels")
+	if err != nil {
+		return nil, err
+	}
+	assets, err := readProjectBundleEntries(files, manifest.Assets, "assets")
+	if err != nil {
+		return nil, err
+	}
+	expected := map[string]bool{"manifest.json": true}
+	for _, entry := range manifest.Levels {
+		expected[entry.Path] = true
+	}
+	for _, entry := range manifest.Assets {
+		expected[entry.Path] = true
+	}
+	if len(expected) != len(files) {
+		return nil, errors.New("휴대용 프로젝트에 설명되지 않은 파일이 있습니다.")
+	}
+	for name := range files {
+		if !expected[name] {
+			return nil, errors.New("휴대용 프로젝트에 설명되지 않은 파일이 있습니다.")
+		}
+	}
+	coreFields["levels"], _ = json.Marshal(levels)
+	coreFields["assets"], _ = json.Marshal(assets)
+	core, err := json.Marshal(coreFields)
+	if err != nil {
+		return nil, err
+	}
+	project := GameProject{}
+	if err := json.Unmarshal(core, &project); err != nil {
+		return nil, err
+	}
+	project.Identity = gameidentity.CloneSettings(manifest.Identity)
+	project.Release = gamerelease.Clone(manifest.Release)
+	if err := project.validate(); err != nil {
+		return nil, err
+	}
+	portable, err := project.portable()
+	if err != nil {
+		return nil, err
+	}
+	return portable, nil
+}
+
+func isProjectBundle(data []byte) bool {
+	return len(data) >= 4 && data[0] == 'P' && data[1] == 'K' && (data[2] == 3 || data[2] == 5 || data[2] == 7)
+}
+
+func parseProjectBundleManifest(data []byte) (projectBundleManifest, error) {
+	var manifest projectBundleManifest
+	fields, err := objectFields(data)
+	if err != nil {
+		return manifest, errors.New("휴대용 프로젝트 manifest.json을 읽지 못했습니다.")
+	}
+	for name := range fields {
+		switch name {
+		case "formatVersion", "project", "identity", "release", "levels", "assets":
+		default:
+			return manifest, fmt.Errorf("manifest.json의 알 수 없는 속성 %q를 제거하세요.", name)
+		}
+	}
+	if err := decodeRequired(data, &manifest, "formatVersion", "project", "levels", "assets"); err != nil {
+		return manifest, errors.New("휴대용 프로젝트 manifest.json 속성을 확인하세요.")
+	}
+	if manifest.FormatVersion != projectBundleFormatVersion || len(manifest.Project) == 0 || len(manifest.Levels) == 0 {
+		return manifest, errors.New("휴대용 프로젝트 형식 또는 레벨 목록을 확인하세요.")
+	}
+	if len(manifest.Levels)+len(manifest.Assets)+1 > projectBundleMaxFiles {
+		return manifest, errors.New("휴대용 프로젝트 파일 목록이 너무 큽니다.")
+	}
+	return manifest, nil
+}
+
+func readProjectBundleEntries(files map[string][]byte, entries []projectBundleEntry, folder string) ([]json.RawMessage, error) {
+	result := make([]json.RawMessage, 0, len(entries))
+	ids := make(map[string]bool, len(entries))
+	paths := make(map[string]bool, len(entries))
+	for _, entry := range entries {
+		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || entry.Path != folder+"/"+entry.ID+".json" || entry.Bytes < 1 || len(entry.SHA256) != sha256.Size*2 {
+			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 인덱스를 확인하세요.")
+		}
+		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
+			return nil, errors.New("휴대용 프로젝트의 파일 해시를 확인하세요.")
+		}
+		ids[entry.ID], paths[entry.Path] = true, true
+		content, ok := files[entry.Path]
+		if !ok || int64(len(content)) != entry.Bytes {
+			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 파일이 없습니다.")
+		}
+		digest := sha256.Sum256(content)
+		if hex.EncodeToString(digest[:]) != entry.SHA256 {
+			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 파일이 손상되었습니다.")
+		}
+		var value any
+		if err := json.Unmarshal(content, &value); err != nil {
+			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 JSON을 읽지 못했습니다.")
+		}
+		result = append(result, json.RawMessage(bytes.Clone(content)))
+	}
+	return result, nil
+}
