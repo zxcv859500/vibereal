@@ -9,9 +9,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"vibereal.studio/editor/internal/enginehost"
 	"vibereal.studio/editor/internal/enginewire"
@@ -26,6 +28,7 @@ type desktopInput struct {
 	PlanToken                                        string `json:"planToken"`
 	Preview                                          bool   `json:"preview"`
 	AssetID                                          string `json:"assetId"`
+	SourceText                                       string `json:"sourceText"`
 	GenerationID                                     string `json:"generationId"`
 	GenerationKind                                   string `json:"generationKind"`
 	GenerationName                                   string `json:"generationName"`
@@ -465,6 +468,16 @@ func (d *desktop) state(msg string) {
 		componentTypes = []ComponentTypeDefinition{}
 	}
 	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "componentTypes": componentTypes, "projectFormat": d.project.Version, "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
+	if len(d.project.AssetSources) != 0 {
+		sourceIDs := make([]string, 0, len(d.project.AssetSources))
+		for id := range d.project.AssetSources {
+			sourceIDs = append(sourceIDs, id)
+		}
+		sort.Strings(sourceIDs)
+		state["assetSourceIds"] = sourceIDs
+	} else {
+		state["assetSourceIds"] = []string{}
+	}
 	if generations, err := summarizeProjectGenerations(d.app.dir); err == nil {
 		state["projectGenerations"] = generations
 	}
@@ -629,7 +642,7 @@ func (d *desktop) finish(r taskResult) {
 		}
 	case "runtimeMesh":
 		d.finishRuntimeMesh(r)
-	case "new", "levelCreate", "plan", "planRefine", "obj", "assetImport", "assetReimport":
+	case "new", "levelCreate", "plan", "planRefine", "obj", "assetImport", "assetReimport", "assetSourceEdit":
 		if r.version != d.version {
 			return
 		}
@@ -681,6 +694,8 @@ func (d *desktop) finish(r taskResult) {
 		}
 		if err != nil {
 			d.notice(err.Error())
+		} else if r.kind == "assetSourceEdit" && r.assetSource != nil {
+			d.send(fields{"type": "assetSourceSaved", "assetId": r.assetSource.AssetID, "projectRevision": d.projectRevision})
 		} else if r.prompt != "" {
 			d.history = append(d.history, Turn{"user", r.prompt}, Turn{"assistant", r.message})
 			if len(d.history) > 6 {
@@ -952,6 +967,42 @@ func (d *desktop) handle(op desktopInput) error {
 	}
 	if d.run != "" || d.wantPlay {
 		return errors.New("플레이를 중지하면 장면을 편집할 수 있습니다.")
+	}
+	if op.Type == "assetSourceGet" {
+		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
+			return errors.New("프로젝트가 변경되었습니다. 최신 에셋을 다시 선택하세요.")
+		}
+		index := d.project.assetPosition(op.AssetID)
+		if index < 0 {
+			return errors.New("원본을 편집할 프로젝트 에셋을 선택하세요.")
+		}
+		source, ok := d.project.AssetSources[op.AssetID]
+		if !ok {
+			return errors.New("이 에셋에는 저장된 OBJ 원본이 없습니다. OBJ 파일을 다시 가져오면 원본 편집을 사용할 수 있습니다.")
+		}
+		d.send(fields{"type": "assetSourceEditor", "assetId": op.AssetID, "name": d.project.Assets[index].Name, "sourceText": source, "baseProjectRevision": d.projectRevision})
+		return nil
+	}
+	if op.Type == "assetSourceEdit" {
+		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
+			return errors.New("프로젝트가 변경되었습니다. 초안은 유지했으니 최신 프로젝트에서 다시 적용하세요.")
+		}
+		if d.project.assetPosition(op.AssetID) < 0 {
+			return errors.New("원본을 편집할 프로젝트 에셋을 찾을 수 없습니다.")
+		}
+		if _, ok := d.project.AssetSources[op.AssetID]; !ok {
+			return errors.New("이 에셋에는 저장된 OBJ 원본이 없습니다.")
+		}
+		if len(op.SourceText) == 0 || len(op.SourceText) > maxProjectFileBytes || !utf8.ValidString(op.SourceText) || strings.ContainsRune(op.SourceText, '\x00') {
+			return errors.New("OBJ 원본은 UTF-8 텍스트 1~2 MiB여야 합니다.")
+		}
+		if op.SourceText == d.project.AssetSources[op.AssetID] {
+			d.state("OBJ 원본에 변경 사항이 없습니다.")
+			d.send(fields{"type": "assetSourceSaved", "assetId": op.AssetID, "projectRevision": d.projectRevision})
+			return nil
+		}
+		op.Type = "assetSourceEdit"
+		return d.editJob(op)
 	}
 	if isPrefabCommand(op.Type) {
 		return d.handlePrefab(op)

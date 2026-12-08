@@ -99,6 +99,24 @@ func (d *desktop) editJob(op desktopInput) error {
 			}
 		case "obj", "assetImport", "assetReimport":
 			next, msg, sourceUpdate, err = d.importOBJWithSource(ctx, raw, op)
+		case "assetSourceEdit":
+			var scene Scene
+			err = json.Unmarshal(raw, &scene)
+			if err == nil {
+				index := scene.assetPosition(op.AssetID)
+				if index < 0 {
+					err = errors.New("편집할 프로젝트 에셋을 찾을 수 없습니다.")
+				} else {
+					var mesh Mesh
+					err = d.app.job(ctx, fields{"kind": "obj", "text": op.SourceText, "name": scene.Assets[index].Name}, &mesh)
+					if err == nil {
+						scene.Assets[index].Model = mesh
+						next, err = json.Marshal(scene)
+						sourceUpdate = &assetSourceUpdate{AssetID: op.AssetID, Text: op.SourceText}
+						msg = "OBJ 원본과 이 에셋을 사용하는 모든 레벨 액터를 갱신했습니다."
+					}
+				}
+			}
 		}
 		if ctx.Err() == nil {
 			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, gameUIEdits: nextGameUI, projectCandidate: projectCandidate, planBaseProject: planBaseProject, assetSource: sourceUpdate, usage: aiUsage, message: msg, err: err, prompt: op.Prompt, name: op.Name, preview: op.Preview || op.Type == "planRefine"})

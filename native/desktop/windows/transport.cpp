@@ -21,7 +21,7 @@ void pauseBeforeIO(int kind) {
     }
 }
 #endif
-constexpr size_t RequestBytes = 3u << 20, MessageBytes = 64u << 20;
+constexpr size_t RequestBytes = 14u << 20, MessageBytes = 64u << 20;
 constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 16u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;

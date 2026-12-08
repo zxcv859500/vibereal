@@ -2,7 +2,7 @@
 #import "ModelThumbnail.h"
 #import "WorkspaceChrome.h"
 
-@interface VRProjectAssets () <NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate>
+@interface VRProjectAssets () <NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate>
 @end
 
 @implementation VRProjectAssets {
@@ -12,12 +12,17 @@
     NSView *_empty;
     NSTextField *_emptyTitle, *_emptyHint, *_meshInfo;
     NSImageView *_preview;
-    NSButton *_replace, *_rename, *_remove;
-    NSArray *_assets, *_visible;
+    NSButton *_replace, *_rename, *_sourceEdit, *_remove;
+    NSArray *_assets, *_visible, *_sourceIDs;
     NSDictionary *_usage, *_previewMesh;
     NSString *_selectedID;
+    NSWindow *_sourceWindow;
+    NSTextView *_sourceTextView;
+    NSTextField *_sourceHint;
+    NSButton *_sourceApply, *_sourceCancel;
+    NSString *_sourceAssetID, *_sourceRevision;
     NSOperationQueue *_renderQueue;
-    BOOL _editing, _reloading;
+    BOOL _editing, _reloading, _sourceSaving;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -42,6 +47,12 @@
                                action:@selector(replaceSelected:)];
     _replace.identifier = @"library-reimport";
     _replace.toolTip = @"다른 OBJ로 교체하여 이 에셋을 사용한 모든 액터에 적용";
+    _sourceEdit = [VRActionButton button:@"OBJ 원본 편집…"
+                                  symbol:@"chevron.left.forwardslash.chevron.right"
+                                   style:VRSubtleButton
+                                  target:self
+                                  action:@selector(editSourceSelected:)];
+    _sourceEdit.identifier = @"library-source-edit";
     _rename = [VRActionButton button:@"이름 변경"
                               symbol:@"pencil"
                                style:VRSubtleButton
@@ -54,7 +65,7 @@
                               action:@selector(removeSelected:)];
     _rename.identifier = @"library-rename";
     _remove.identifier = @"library-delete";
-    for (NSControl *control in @[ _search, _replace, _rename, _remove ]) {
+    for (NSControl *control in @[ _search, _replace, _sourceEdit, _rename, _remove ]) {
         [tools addArrangedSubview:control];
         [control.heightAnchor constraintEqualToConstant:24].active = YES;
     }
@@ -133,7 +144,11 @@
     return self;
 }
 - (void)displayAssets:(NSArray *)assets usage:(NSDictionary *)usage editing:(BOOL)editing {
+	[self displayAssets:assets usage:usage sourceIDs:@[] editing:editing];
+}
+- (void)displayAssets:(NSArray *)assets usage:(NSDictionary *)usage sourceIDs:(NSArray *)sourceIDs editing:(BOOL)editing {
     _assets = assets ?: @[];
+    _sourceIDs = sourceIDs ?: @[];
     _editing = editing;
     _usage = usage;
     [self refresh];
@@ -214,6 +229,7 @@
     NSDictionary *asset = self.selectedAsset, *mesh = asset[@"model"];
     BOOL enabled = asset && _editing;
     _replace.enabled = _rename.enabled = _remove.enabled = enabled;
+    _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
     if (self.selectionChanged)
         self.selectionChanged(enabled);
     _meshInfo.stringValue =
@@ -263,6 +279,123 @@
                               @"path" : panel.URL.path
                           });
                   }];
+}
+- (void)editSourceSelected:(id)sender {
+    NSDictionary *asset = self.selectedAsset;
+    if (!_editing || !asset || ![_sourceIDs containsObject:asset[@"id"]] || !self.performCommand)
+        return;
+    self.performCommand(@{ @"type" : @"assetSourceGet", @"assetId" : asset[@"id"] });
+}
+- (void)receiveSourceEditorPacket:(NSDictionary *)packet {
+    NSString *assetID = packet[@"assetId"], *name = packet[@"name"], *revision = packet[@"baseProjectRevision"];
+    NSString *source = packet[@"sourceText"];
+    if (_sourceWindow || ![assetID isKindOfClass:NSString.class] || ![name isKindOfClass:NSString.class] ||
+        ![revision isKindOfClass:NSString.class] || !revision.length || ![source isKindOfClass:NSString.class])
+        return;
+    _sourceAssetID = [assetID copy];
+    _sourceRevision = [revision copy];
+    _sourceSaving = NO;
+    _sourceWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 840, 640)
+                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                                                  backing:NSBackingStoreBuffered defer:NO];
+    _sourceWindow.title = [NSString stringWithFormat:@"%@ · OBJ 원본", name];
+    _sourceWindow.delegate = self;
+    NSView *content = _sourceWindow.contentView;
+    _sourceHint = VRLabel(@"OBJ를 편집한 뒤 검증 후 적용하세요. 성공하면 메시와 모든 레벨 사용처를 한 번에 갱신하며 undo 한 항목으로 저장합니다.", 12, NSFontWeightRegular);
+    _sourceHint.frame = NSMakeRect(18, 602, 804, 24);
+    _sourceHint.lineBreakMode = NSLineBreakByTruncatingTail;
+    [content addSubview:_sourceHint];
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(18, 64, 804, 528)];
+    scroll.hasVerticalScroller = YES;
+    scroll.hasHorizontalScroller = YES;
+    scroll.borderType = NSBezelBorder;
+    _sourceTextView = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 804, 528)];
+    _sourceTextView.minSize = NSMakeSize(0, 0);
+    _sourceTextView.maxSize = NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX);
+    _sourceTextView.verticallyResizable = YES;
+    _sourceTextView.horizontallyResizable = YES;
+    _sourceTextView.textContainer.containerSize = NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX);
+    _sourceTextView.textContainer.widthTracksTextView = NO;
+    _sourceTextView.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
+    _sourceTextView.string = source;
+    [_sourceTextView setAccessibilityLabel:@"Wavefront OBJ 원본"];
+    scroll.documentView = _sourceTextView;
+    [content addSubview:scroll];
+    _sourceCancel = [NSButton buttonWithTitle:@"취소" target:self action:@selector(cancelSource:)];
+    _sourceCancel.bezelStyle = NSBezelStyleRounded;
+    _sourceCancel.frame = NSMakeRect(640, 18, 82, 30);
+    _sourceApply = [NSButton buttonWithTitle:@"검증 후 적용" target:self action:@selector(saveSource:)];
+    _sourceApply.bezelStyle = NSBezelStyleRounded;
+    _sourceApply.keyEquivalent = @"\r";
+    _sourceApply.frame = NSMakeRect(730, 18, 92, 30);
+    [content addSubview:_sourceCancel];
+    [content addSubview:_sourceApply];
+    [self.window beginSheet:_sourceWindow completionHandler:^(NSModalResponse response) {
+        self->_sourceWindow.delegate = nil;
+        self->_sourceWindow = nil;
+        self->_sourceTextView = nil;
+        self->_sourceHint = nil;
+        self->_sourceApply = nil;
+        self->_sourceCancel = nil;
+        self->_sourceAssetID = nil;
+        self->_sourceRevision = nil;
+        self->_sourceSaving = NO;
+    }];
+    [_sourceWindow makeFirstResponder:_sourceTextView];
+}
+- (void)saveSource:(id)sender {
+    if (_sourceSaving || !_sourceWindow || !_sourceTextView || !self.performCommand)
+        return;
+    NSString *source = _sourceTextView.string ?: @"";
+    NSData *bytes = [source dataUsingEncoding:NSUTF8StringEncoding];
+    NSCharacterSet *nul = [NSCharacterSet characterSetWithRange:NSMakeRange(0, 1)];
+    if (!bytes.length || bytes.length > (2u << 20) || [source rangeOfCharacterFromSet:nul].location != NSNotFound) {
+        _sourceHint.stringValue = @"OBJ 원본은 NUL이 없는 UTF-8 텍스트 1~2 MiB여야 합니다. 초안은 유지됩니다.";
+        [self.window makeFirstResponder:_sourceTextView];
+        return;
+    }
+    _sourceSaving = YES;
+    _sourceTextView.editable = NO;
+    _sourceApply.enabled = NO;
+    _sourceCancel.enabled = NO;
+    _sourceHint.stringValue = @"OBJ를 검증하고 프로젝트에 저장하는 중입니다…";
+    self.performCommand(@{ @"type" : @"assetSourceEdit", @"assetId" : _sourceAssetID,
+                           @"baseProjectRevision" : _sourceRevision, @"sourceText" : source });
+}
+- (void)cancelSource:(id)sender {
+    if (_sourceSaving || !_sourceWindow)
+        return;
+    [_sourceWindow.sheetParent endSheet:_sourceWindow returnCode:NSModalResponseCancel];
+    [_sourceWindow orderOut:nil];
+}
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+    if (sender != _sourceWindow)
+        return YES;
+    [self cancelSource:nil];
+    return NO;
+}
+- (void)receiveSourceSavedPacket:(NSDictionary *)packet {
+    if (!_sourceSaving || ![packet[@"assetId"] isEqual:_sourceAssetID])
+        return;
+    [_sourceWindow.sheetParent endSheet:_sourceWindow returnCode:NSModalResponseOK];
+    [_sourceWindow orderOut:nil];
+}
+- (void)receiveSourceNotice:(NSDictionary *)packet {
+    if (!_sourceWindow)
+        return;
+    if ([packet[@"pending"] boolValue]) {
+        _sourceHint.stringValue = VRString(packet[@"message"]);
+        return;
+    }
+    if (!_sourceSaving)
+        return;
+    _sourceSaving = NO;
+    _sourceHint.stringValue = VRString(packet[@"message"]);
+    _sourceTextView.editable = YES;
+    _sourceApply.enabled = YES;
+    _sourceCancel.enabled = YES;
+    [_sourceWindow makeKeyAndOrderFront:nil];
+    [_sourceWindow makeFirstResponder:_sourceTextView];
 }
 - (void)renameSelected:(id)sender {
     NSDictionary *asset = self.selectedAsset;

@@ -129,8 +129,8 @@ def case(binary, base, name):
                 peer.session = None  # the host correctly replies on its original session
                 peer.rejected("연결")
             elif name == "oversize-no-newline":
-                peer.raw(b"x"*((3 << 20)+1))
-                peer.rejected("3 MiB")
+                peer.raw(b"x"*((14 << 20)+1))
+                peer.rejected("14 MiB")
             elif name == "partial-timeout":
                 peer.raw(b'{"type":"ready"')
                 peer.rejected("완성")

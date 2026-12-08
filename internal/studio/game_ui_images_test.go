@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -219,6 +220,13 @@ func TestGameUIImageExactFourMiBPathImportAndAggregateOverflow(t *testing.T) {
 	path := gameUIImageSource(t, large)
 	op := uiAuthoringOp(d, "gameUIImageImport")
 	op.Path, op.Name = path, "4 MiB 원본"
+	request, err := json.Marshal(op)
+	if err != nil {
+		t.Fatal("encode path-based import request:", err)
+	}
+	if len(request) >= desktopRequestBytes || bytes.Contains(request, large) {
+		t.Fatal("4 MiB image import must send a bounded path request, not the PNG bytes")
+	}
 	packet, err := uiAuthoringPacket(t, d, op)
 	if err != nil {
 		t.Fatal("exact 4 MiB PNG must import through the path command", err)
@@ -229,8 +237,8 @@ func TestGameUIImageExactFourMiBPathImportAndAggregateOverflow(t *testing.T) {
 	if err != nil || !bytes.Equal(decoded, large) {
 		t.Fatal("import changed PNG bytes", err)
 	}
-	if len(d.document) <= desktopRequestBytes {
-		t.Fatal("fixture failed to exercise the path beyond the request payload budget")
+	if len(d.document) <= len(large) {
+		t.Fatal("the project document did not retain the exact 4 MiB PNG")
 	}
 	assertGameUIImageSource(t, path, large)
 	loaded, err := d.app.readProject()

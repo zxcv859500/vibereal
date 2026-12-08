@@ -103,7 +103,7 @@ func TestDesktopReaderBoundsUnterminatedLine(t *testing.T) {
 	done := make(chan struct{})
 	go func() { _, _ = w.Write(bytes.Repeat([]byte{'x'}, desktopRequestBytes+1)); close(done) }()
 	p := nextDesktopRead(t, reader)
-	if p.err == nil || !strings.Contains(p.err.Error(), "3 MiB") {
+	if p.err == nil || !strings.Contains(p.err.Error(), "14 MiB") {
 		t.Fatalf("unbounded partial line: %v", p.err)
 	}
 	select {

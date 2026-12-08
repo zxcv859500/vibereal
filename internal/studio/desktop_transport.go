@@ -15,7 +15,7 @@ import (
 
 const (
 	desktopProtocol         = "vibereal.desktop"
-	desktopRequestBytes     = 3 << 20
+	desktopRequestBytes     = 14 << 20
 	desktopMessageBytes     = 64 << 20
 	desktopPendingMessages  = 64
 	desktopPendingBytes     = 96 << 20
@@ -149,7 +149,7 @@ func readDesktop(ctx context.Context, in io.Reader) *desktopReader {
 						length = end
 					}
 					if len(line)+length > desktopRequestBytes {
-						post(desktopRead{err: errors.New("통신 요청이 3 MiB 한도를 넘었습니다.")})
+						post(desktopRead{err: errors.New("통신 요청이 14 MiB 한도를 넘었습니다.")})
 						return
 					}
 					line = append(line, remaining[:length]...)

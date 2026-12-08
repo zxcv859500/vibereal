@@ -17,7 +17,7 @@ AppKit/Win32 UI와 프로젝트를 보유한 Go 호스트는 로컬 표준 입�
 호스트는 다음 welcome을 한 번 보낸다. `session`은 연결마다 새로 만든 26자 ASCII 영숫자 값이다. 인증 자격 증명이 아닌, 이전 연결의 메시지를 구분하는 식별자다.
 
 ```json
-{"type":"welcome","protocol":"vibereal.desktop","version":1,"role":"editor","session":"EXAMPLE0123456789012345678","features":["scene.v10","mesh.v2","behavior.v6","input.edges.v1","heartbeat.v1"],"limits":{"requestBytes":3145728,"messageBytes":67108864,"pendingMessages":64,"pendingBytes":100663296,"sendPendingBytes":16777216,"heartbeatMs":2000,"timeoutMs":10000,"handshakeMs":5000,"writeTimeoutMs":5000}}
+{"type":"welcome","protocol":"vibereal.desktop","version":1,"role":"editor","session":"EXAMPLE0123456789012345678","features":["scene.v10","mesh.v2","behavior.v6","input.edges.v1","heartbeat.v1"],"limits":{"requestBytes":14680064,"messageBytes":67108864,"pendingMessages":64,"pendingBytes":100663296,"sendPendingBytes":16777216,"heartbeatMs":2000,"timeoutMs":10000,"handshakeMs":5000,"writeTimeoutMs":5000}}
 ```
 
 v1의 한도는 고정이다. 네이티브 UI는 누락·잘못된 값·더 작은 값도 계약 불일치로 거부한다. 향후 한도 협상을 추가하면 별도로 버전을 관리한다. JSON 계약 필드의 중복 키·잘못된 대소문자·null과 문서 뒤의 추가 데이터는 거부한다. 버전·한도·seq·nonce는 JSON 정수 표기로 전달하며 `1.0`이나 지수 표기·문자열·참/거짓으로 대체하지 않는다.
@@ -38,12 +38,12 @@ hello/welcome 이후의 모든 메시지는 최상위 `ipc` 객체를 가진다.
 
 | 대상 | v1 한도·처리 |
 | --- | --- |
-| UI → 호스트 메시지 | LF를 제외한 UTF-8 JSON 전체 최대 3 MiB. ipc 바이트도 포함한다. |
+| UI → 호스트 메시지 | LF를 제외한 UTF-8 JSON 전체 최대 14 MiB. ipc 바이트도 포함한다. |
 | 호스트 → UI 메시지 | LF 제외 최대 64 MiB. 32 MiB 프로젝트와 메시 데이터를 수용한다. |
 | UI 송신 큐 | 송신 중 메시지를 포함해 최대 64개·16 MiB. LF를 포함한다. |
 | UI 수신 큐 | 전달 중 배치를 포함해 최대 64개·96 MiB. LF 포함 wire와 별도 디코딩한 메시 데이터의 payload를 합산한다. |
 | 호스트 송신 큐 | 송신 중 메시지를 포함해 최대 64개·96 MiB. LF를 포함한다. |
-| 호스트 수신 큐 | 최대 8개 메시지와 처리 중/읽는 중 메시지를 보유한다. 각 메시지의 3 MiB 제한을 읽는 중 적용한다. |
+| 호스트 수신 큐 | 최대 8개 메시지와 처리 중/읽는 중 메시지를 보유한다. 각 메시지의 14 MiB 제한을 읽는 중 적용한다. |
 | 초기 협상 | 5초 내 완료. |
 | 생존 확인 | UI는 2초마다 ping을 보내고 호스트는 같은 nonce의 pong을 보낸다. 각 방향에서 유효 메시지가 10초 동안 없으면 연결 실패. |
 | 읽기·쓰기 정체 | 전송 중인 메시지에서 5초 동안 진행이 없으면 실패. 입력이 없는 정상 대기는 생존 확인으로 처리한다. |
