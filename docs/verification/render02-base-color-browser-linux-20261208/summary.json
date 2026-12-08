@@ -7,7 +7,8 @@
     "Project asset dependencies retain the referenced image and prevent deleting it while assigned.",
     "The browser project path preserves PNG and material references, validates their limits separately from the existing 3 MiB scene JSON budget, and binds sRGB repeat textures to indexed UV geometry.",
     "Scene rebuild disposes imported browser textures. Native runtime mesh preparation rejects assigned base-color images instead of silently rendering them as flat vertex color.",
-    "Project format 21 records glTF/GLB top-left versus OBJ bottom-left UV origin; browser upload flip matches each source, and savegame content fingerprints include the rendering origin."
+    "Project format 21 records glTF/GLB top-left versus OBJ bottom-left UV origin; browser upload flip matches each source, and savegame content fingerprints include the rendering origin.",
+    "Single-level portable bundles with project assets retain their GameProject envelope, so format 20/21 PNG materials and UV origins survive browser autosave."
   ],
   "verification": [
     {
@@ -15,7 +16,7 @@
       "result": "passed, 40 tests"
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'Test(ProjectBaseColorImage|ProjectUVOrigin|BrowserProjectPreservesPNGBaseColorAssets|BrowserProjectCompatibility|DesktopImportWithoutUVDoesNotPersistUVOrigin|DesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource|SavegameContentIncludesAuthoredDataAndOrder)' -count=1",
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'Test(ProjectBaseColorImage|ProjectUVOrigin|BrowserProjectPreservesPNGBaseColorAssets|BrowserProjectCompatibility|BrowserPortableProjectBundleEndpoints|DesktopImportWithoutUVDoesNotPersistUVOrigin|DesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource|SavegameContentIncludesAuthoredDataAndOrder)' -count=1",
       "result": "passed"
     },
     {
@@ -31,7 +32,7 @@
       "result": "passed; added this cross-host contract check to the quota-free Python regression list"
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'Test(ProjectBaseColorImage|ProjectUVOrigin|BrowserProjectPreservesPNGBaseColorAssets|BrowserProjectCompatibility|DesktopImportWithoutUVDoesNotPersistUVOrigin|DesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource|SavegameContentIncludesAuthoredDataAndOrder)' -count=1",
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'Test(ProjectBaseColorImage|ProjectUVOrigin|BrowserProjectPreservesPNGBaseColorAssets|BrowserProjectCompatibility|BrowserPortableProjectBundleEndpoints|DesktopImportWithoutUVDoesNotPersistUVOrigin|DesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource|SavegameContentIncludesAuthoredDataAndOrder)' -count=1",
       "result": "passed"
     }
   ],
