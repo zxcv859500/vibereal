@@ -2,29 +2,31 @@
   "schema_version": 1,
   "feature": "ASSET-02 PNG project image library",
   "verified_at": "2026-12-08",
-  "source_commit": "dd77022a00b8bc0bcbf0d4253be0d8ba4d00261e",
+  "source_commit": "9a47985d87d43cf1bd6743a5d11eb7e34e8f562a",
   "base_commit": "1233012d0d21f638cd2490f8ec2b2e11ca33215a",
-  "environment": "Linux cloud workspace; shared Go module/cache paths under /home/agent and /dev/shm",
+  "environment": "Linux cloud workspace; Go cache reused from /dev/shm; temporary test files redirected to /dev/shm because the workspace overlay had no free space",
   "result": "passed",
   "feature_scope": [
     "Import validated PNGs into the native project asset library without retaining source paths",
     "Preview, rename, replace while retaining asset ID, and delete image assets",
     "Persist typed assets in project format 20 and round-trip portable project bundles",
-    "Reject image assets as placeable meshes and prevent unsupported browser edits"
+    "Reject image assets as placeable meshes and prevent unsupported browser edits",
+    "Keep PNG image payload bytes out of current-level and full-project AI provider requests",
+    "Bound project image resources to 64 files, 16 MiB encoded data, and 32 MiB decoded RGBA, including portable bundle opening"
   ],
   "checks": [
     {
-      "command": "go test ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle' -count=1",
+      "command": "TMPDIR=/dev/shm/vibereal-pr156-review-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle|TestAIProjectContext|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels' -count=1",
       "result": "passed",
-      "elapsed_seconds": 0.053
+      "elapsed_seconds": 0.748
     },
     {
-      "command": "go test -race ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle' -count=1",
+      "command": "TMPDIR=/dev/shm/vibereal-pr156-review-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'TestProjectPNGAsset|TestBrowserProject(DocumentSupports|Compatibility|RejectsPNG)|TestProjectCoreVersionBoundary|TestProjectAssetValidation|TestProjectBundle|TestAIProjectContext|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels' -count=1",
       "result": "passed",
-      "elapsed_seconds": 1.380
+      "elapsed_seconds": 12.593
     },
     {
-      "command": "go vet ./internal/studio",
+      "command": "TMPDIR=/dev/shm/vibereal-pr156-review-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio",
       "result": "passed"
     },
     {
@@ -49,8 +51,6 @@
     }
   ],
   "full_suite_run": false,
-  "github_actions_run_started": false,
-  "github_status_check_posted": false,
   "platform_limitations": [
     "xcodebuild and xcrun are unavailable; macOS native compilation and GUI acceptance were not run",
     "clang++ and x86_64-w64-mingw32 cross compilers are unavailable; Windows native compilation and GUI acceptance were not run",
@@ -59,5 +59,25 @@
   "follow_up_scope": [
     "PNG assets are library data only; applying them to mesh materials or rendering them in packaged games is not implemented",
     "ASSET-02 still includes texture/material, skeleton/animation clip, and audio asset work"
+  ],
+  "github_actions_manually_started": false,
+  "github_automatic_pull_request_run": {
+    "run_id": 48151281010,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48151281010",
+    "head_sha": "f1b6a3af1eebc6ba7b4184634e98466a622db873",
+    "event": "pull_request",
+    "conclusion": "failure",
+    "jobs": {
+      "documentation guard": "passed",
+      "macOS package-release": "failed with exit 1",
+      "Windows": "skipped because the prerequisite job failed",
+      "Linux": "skipped because the prerequisite job failed"
+    },
+    "root_cause": "not established from the available job output; run was automatic and was not manually rerun"
+  },
+  "local_github_status_check_posted": false,
+  "verification_adjustments": [
+    "The first Go test attempt could not create a temporary directory because the workspace overlay had no free space; the same targeted normal and race commands passed with TMPDIR on /dev/shm and the shared cache reused.",
+    "The PNG native wiring assertion initially assumed a one-line limit declaration; it was updated to check the encoded-size, image-count, and decoded-pixel limits and then passed."
   ]
 }
