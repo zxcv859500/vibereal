@@ -20,10 +20,10 @@ func TestPlanPreviewDiffSummarizesProjectsWithoutLeakingModelOrImageData(t *test
 	var foundTheme, foundPosition, foundModel, foundImage bool
 	encoded, _ := json.Marshal(changes)
 	for _, change := range changes {
-		if change.Group == "레벨" && strings.Contains(change.Name, "테마") && change.Before == "grove" && change.After == "dusk" {
+		if strings.HasPrefix(change.Group, "레벨") && strings.Contains(change.Name, "테마") && change.Before == "grove" && change.After == "dusk" {
 			foundTheme = true
 		}
-		if change.Group == "레벨" && strings.Contains(change.Name, "X") && change.Before == "0" && change.After == "2" {
+		if strings.HasPrefix(change.Group, "레벨") && strings.Contains(change.Name, "X") && change.Before == "0" && change.After == "2" {
 			foundPosition = true
 		}
 		if strings.Contains(change.Name, "모델") && strings.Contains(change.After, "정점 3개 · 면 1개") {
@@ -38,6 +38,24 @@ func TestPlanPreviewDiffSummarizesProjectsWithoutLeakingModelOrImageData(t *test
 	}
 	if bytes.Contains(encoded, []byte("PRIVATE_")) || bytes.Contains(encoded, []byte("vertices")) {
 		t.Fatal("preview exposed image or model geometry source data", string(encoded))
+	}
+}
+
+func TestPlanPreviewIdentifiesEachChangedLevelByName(t *testing.T) {
+	before := []byte(`{"version":7,"name":"게임","levels":[{"id":"surface","scene":{"name":"지상","theme":"grove"}},{"id":"vault","scene":{"name":"지하","theme":"frost"}}]}`)
+	after := []byte(`{"version":7,"name":"게임","levels":[{"id":"surface","scene":{"name":"지상","theme":"dusk"}},{"id":"vault","scene":{"name":"지하","theme":"grove"}}]}`)
+	changes, err := planPreviewChanges(before, after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, change := range changes {
+		if strings.Contains(change.Name, "테마") {
+			seen[change.Group] = true
+		}
+	}
+	if !seen["레벨 · 지상"] || !seen["레벨 · 지하"] {
+		t.Fatalf("project preview did not distinguish same-field edits by level name: %+v", changes)
 	}
 }
 

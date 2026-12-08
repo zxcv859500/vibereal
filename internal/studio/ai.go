@@ -53,6 +53,7 @@ type Plan struct {
 	Scene            Scene            `json:"scene"`
 	Summary          string           `json:"summary"`
 	Usage            *aiUsageSummary  `json:"usage,omitempty"`
+	projectCandidate *GameProject
 }
 
 type invalidAIPlanError struct{ err error }

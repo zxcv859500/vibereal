@@ -1362,11 +1362,11 @@ static NSString *choiceTitle(NSString *key) {
     NSPopUpButton *contextScope = [self popup:@[ @"현재 레벨 + 요약", @"전체 프로젝트" ]
                                          keys:@[ @"current", @"project" ]
                                         value:VRString(_settings[@"contextScope"]) ?: @"current"];
-    contextScope.toolTip = @"전체 프로젝트를 선택하면 모든 레벨의 장면·규칙과 에셋 사용 위치를 추가로 보냅니다. 추가 프로젝트 문맥은 512 KiB까지이며 모델 정점·면과 PNG 원본은 보내지 않습니다.";
+    contextScope.toolTip = @"전체 프로젝트를 선택하면 모든 레벨의 장면·규칙과 에셋 사용 위치를 추가로 보냅니다. ‘단계 나눠 검증’과 함께 쓰면 요청된 레벨을 여러 개 골라 변경할 수 있습니다. 추가 프로젝트 문맥은 512 KiB까지이며 모델 정점·면과 PNG 원본은 보내지 않습니다.";
     NSPopUpButton *agentMode = [self popup:@[ @"한 번에 변경", @"단계 나눠 검증" ]
                                        keys:@[ @"single", @"agent" ]
                                       value:[_settings[@"agentMode"] boolValue] ? @"agent" : @"single"];
-    agentMode.toolTip = @"요청을 최대 4단계로 나누고 매 단계마다 임시 프로젝트에서 검증합니다. 모든 단계가 성공하면 한 번에 저장합니다. 실제 플레이 검사는 포함하지 않으며 선택한 전송 범위의 문맥이 단계마다 전송되어 요청 횟수와 비용이 늘 수 있습니다.";
+    agentMode.toolTip = @"요청을 최대 4단계로 나누고 매 단계마다 임시 프로젝트에서 검증합니다. 전체 프로젝트 범위에서는 여러 레벨의 장면 변경과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 제작자가 승인하면 한 번에 저장해 한 번에 되돌릴 수 있습니다. 실제 플레이 검사는 포함하지 않으며 선택한 전송 범위의 문맥이 단계마다 전송되어 요청 횟수와 비용이 늘 수 있습니다.";
     NSSecureTextField *secret = [NSSecureTextField new];
     secret.placeholderString = [_settings[@"hasKey"] boolValue] ? @"저장된 키 있음" : @"새 OpenAI API 키";
     NSButton *clear = [NSButton checkboxWithTitle:@"저장된 키 삭제" target:nil action:nil];
