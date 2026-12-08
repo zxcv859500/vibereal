@@ -1,0 +1,59 @@
+{
+  "date_utc": "2026-12-08",
+  "milestone": "QA-03 project-generation persistence soak current-main source verification",
+  "current_main_commit": "6e3207f013ecfb5e3e06511a645cd47efbc90a30",
+  "latest_full_run_source": {
+    "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+    "manifest": "docs/verification/docker-linux-ci-qa02-host-tools-review-fixes-20261208/source-files.json",
+    "manifest_sha256": "0a865a204be2648419f02a64d8c7c6a57fbeeb9cc9113bb0c40f5ca8c2ca6327",
+    "matched_product_files": 797,
+    "total_product_files": 797
+  },
+  "previous_opt_in_soak": {
+    "summary": "docs/verification/qa03-project-generation-soak-linux-20261207/summary.json",
+    "pr": 102,
+    "merge_commit_sha": "9290500830674a4faacea28be8e522b2f9d25ffd",
+    "review_comment_id": 7495550767,
+    "normal_and_race_cycles": 3000,
+    "normal_and_race_seconds": [
+      300.011,
+      301.033
+    ],
+    "log_sha256": {
+      "docs/verification/qa03-project-generation-soak-linux-20261207/normal.log": "bd8037b8876a4fcb5211e717dc677359c86fbb964ef48db65a9c426aee695421",
+      "docs/verification/qa03-project-generation-soak-linux-20261207/race.log": "2a68dbb78f81381d616626fb1f15e6b592e39bc1613ff2275144cbf480e96b72",
+      "docs/verification/qa03-project-generation-soak-linux-20261207/default-skip.log": "67bc017dd8ca85aa51962cd0471c4b7fc4b61d4519028da746bdd30f1f4b3335"
+    }
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "shared_go_cache": "/dev/shm/vibereal-shared-gocache",
+    "tmpdir": "/dev/shm"
+  },
+  "focused_source_sha256": {
+    "internal/studio/qa03_project_generation_soak_test.go": "d36479f53f3f39f3c43e9943afe5e627235c15e9af6e0f0214dd518a35750900",
+    "internal/studio/project_generations.go": "65a3f04db42956977ed50c93f85eb582d271351d0bd0e72e24ea340ee537b99f",
+    "internal/studio/project_generations_test.go": "2a8d33fa3c799e9b7f883099d474bcce9950921b3e0f6e5f11e58047dc181db0"
+  },
+  "verification": {
+    "mode": "current-main default regression path only; opt-in 5-minute normal/race soak not rerun",
+    "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run ^TestQA03ProjectGenerationPersistenceSoak$ -count=1 -v",
+    "returncode": 0,
+    "elapsed_seconds": 0.934,
+    "skipped_by_default": true,
+    "log": "docs/verification/qa03-project-generation-soak-current-main-20261208/default-skip.log",
+    "log_sha256": "67bc017dd8ca85aa51962cd0471c4b7fc4b61d4519028da746bdd30f1f4b3335"
+  },
+  "basis_for_reuse": "The exact product source tree (797/797 files) and all three soak-specific source files match the latest Docker full-run source and the earlier PR #102 soak. The existing normal/race 3,000-cycle logs are hash-verified and remain the opt-in soak evidence.",
+  "scope_limits": [
+    "The existing soak forces snapshots every 100 ms for 3,000 cycles on tmpfs; it does not test scheduler timing, physical-disk durability, or power loss.",
+    "The current-main check verifies source identity and default skip only; it does not rerun the ten-minute opt-in soak.",
+    "Native GUI, packaged-app, GPU/device-loss, and macOS/Windows filesystem/device acceptance remain outside this unit.",
+    "Local Linux results are not GitHub status checks."
+  ],
+  "github_actions": {
+    "run": "none; commits use [skip ci]",
+    "status_checks": "none; local Linux results are not GitHub status checks"
+  }
+}
