@@ -21,16 +21,16 @@
       "browser": "Chromium 156.0.8078.79 with Playwright 1.65.2 and SwiftShader",
       "context_loss_extension": "WEBGL_lose_context",
       "coverage": [
-        "Actual browser WebGL context loss event is prevented by the product handler.",
-        "The product reports recovery-in-progress and restored status.",
-        "The real WebGL context restores in headless Chromium using SwiftShader.",
+        "Chromium triggers a real webglcontextlost event through WEBGL_lose_context; the product handler prevents default teardown and reports recovery-in-progress while in editor mode.",
+        "Chromium receives webglcontextrestored and verifies gl.isContextLost() is false; editor-mode status is cleared after restoration.",
+        "The Node mock harness separately verifies held play input is cleared and play-mode lost/restored status messages are sent.",
         "Existing focused browser component add/edit/cancel/undo/redo checks also pass."
       ],
       "log": "docs/verification/qa03-webgl-context-recovery-linux-20261208/browser.test.log",
       "screenshot": "docs/verification/qa03-webgl-context-recovery-linux-20261208/browser-artifacts/studio.png",
       "log_sha256": "86d08af198a66199d2dc09b119a34e3b6d6241a7a842d5e3cca5fd0033e71ac7",
-      "elapsed_seconds": 8.118,
-      "screenshot_sha256": "bd38b9c52b47f01fec14b3adae7feee5c368ebe9ee42b0541ff4684de374de36"
+      "elapsed_seconds": 8.616,
+      "screenshot_sha256": "e2df28e70b750b9993c775c8a6bca60c803e161a458026cbbf619f2690686da7"
     },
     "portable_native_recovery_model": {
       "compile": "c++ -std=c++17 -O0 tests/native_graphics_recovery.cpp -o /dev/shm/vibereal_qa03_graphics_recovery_20261208",
@@ -57,10 +57,10 @@
     }
   },
   "covered_behavior": [
-    "A synthetic webglcontextlost event calls preventDefault().",
-    "Held play input is cleared and the runtime receives an empty key set.",
-    "Play mode reports that graphics recovery is in progress.",
-    "A synthetic webglcontextrestored event reports recovery while preserving play mode."
+    "The Node mock harness dispatches webglcontextlost, checks preventDefault(), clears held KeyW input, and verifies the play-mode recovery messages.",
+    "Headless Chromium with SwiftShader triggers actual WebGL context loss/restoration through WEBGL_lose_context and verifies the restored context is available.",
+    "The browser editor reports recovery-in-progress during loss and clears the message after restoration in edit mode.",
+    "The portable native RecoveryGate test injects stage/rebuild failures across 22 editor/player scenarios."
   ],
   "scope_limits": [
     "The Node unit harness uses a mocked renderer; the browser check triggers real Chromium WebGL context loss/restoration through WEBGL_lose_context on SwiftShader software rendering.",

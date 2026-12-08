@@ -52,7 +52,7 @@ async function run() {
       const gl=canvas?.getContext('webgl2')||canvas?.getContext('webgl');
       const extension=gl?.getExtension('WEBGL_lose_context');
       if(!extension)return {supported:false};
-      const result={supported:true,lost:false,prevented:false,restored:false,lostMessage:'',restoredMessage:''};
+      const result={supported:true,lost:false,prevented:false,restored:false,contextAvailable:false,lostMessage:'',restoredMessage:''};
       let markLost,markRestored;
       const lost=new Promise(resolve=>markLost=resolve),restored=new Promise(resolve=>markRestored=resolve);
       const wait=promise=>new Promise((resolve,reject)=>{
@@ -66,6 +66,7 @@ async function run() {
       },{once:true});
       canvas.addEventListener('webglcontextrestored',()=>{
         result.restored=true;
+        result.contextAvailable=!gl.isContextLost();
         result.restoredMessage=document.querySelector('#game-message').textContent;
         markRestored();
       },{once:true});
@@ -77,7 +78,7 @@ async function run() {
       return result;
     });
     assert.deepEqual(webglRecovery,{
-      supported:true,lost:true,prevented:true,restored:true,
+      supported:true,lost:true,prevented:true,restored:true,contextAvailable:true,
       lostMessage:'그래픽 연결을 복구하는 중입니다.',restoredMessage:''
     });
     await page.screenshot({path:path.join(output,'studio.png')});
