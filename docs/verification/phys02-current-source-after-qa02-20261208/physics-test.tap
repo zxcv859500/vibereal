@@ -1,0 +1,38 @@
+✔ controller stair probing commits only vertical rise before fixed-step horizontal movement (16.08348ms)
+✔ support detection compares velocity at contact points on rotating supports (1.915708ms)
+✔ support motion prefers a moving support when a static floor shares the contact set (1.736858ms)
+✔ support detection accepts the 60-degree limit and rejects steeper contacts (1.22025ms)
+✔ world impulse changes dynamic linear velocity at its center and rejects invalid bodies or values (2.070051ms)
+✔ world impulse wakes a sleeping dynamic rigid body so the impulse takes effect (1.190725ms)
+✔ minimum-mass maximum impulse stays within the collision substep budget and does not tunnel (7.796104ms)
+✔ impulse budget is rechecked after later same-tick velocity, spin, and force actions (4.54954ms)
+✔ checkpoint preserves an impulse budget queued by post-physics actions (24.990689ms)
+✔ pending impulse budget survives a detached solver tick and reactivation (4.688679ms)
+✔ destroy and discard remove pending impulse markers without breaking rollback (4.082355ms)
+✔ world force is central, bounded, wakes sleepers, and acts for one fixed step (0.967909ms)
+✔ world linear velocity sets a bounded dynamic velocity, wakes sleepers, and preserves angular velocity (3.481148ms)
+✔ world angular velocity converts bounded degrees per second, wakes sleepers, and preserves linear velocity (2.216772ms)
+✔ fixed-step simulation stacks boxes onto an elevated static body and the island is finite (29.996406ms)
+✔ a sphere transfers momentum to another dynamic sphere and finite mass changes the response (7.273757ms)
+✔ fast dynamic and controller collisions retain contacts across render cadences (6.038334ms)
+✔ maximum bounded velocity at minimum collider size stays within the collision substep budget (2.42073ms)
+✔ collision microsteps preserve one-tick forces and checkpoint restoration (6.129041ms)
+✔ friction slows a sliding box and restitution changes rebound height (19.065996ms)
+✔ different render cadences produce equal checkpoints, and a player motor pushes loose boxes (28.855145ms)
+✔ kinematic colliders follow authored fixed-step transforms and push dynamic bodies (1.865813ms)
+✔ kinematic collider checkpoint restores into a fresh physics world (7.382231ms)
+✔ compound collider child contacts retain shape ordinals across fresh-world restore and affine cooking (5.818102ms)
+✔ static mesh checkpoint cooks the same source model in a fresh physics world (25.995143ms)
+✔ static mesh overlaps use triangle intersections across coplanar and transformed meshes (4.683361ms)
+✔ static mesh overlaps skip accepted degenerate faces before BVH candidate work (35.737351ms)
+✔ static mesh overlaps deduplicate repeated nondegenerate surfaces before candidate work (96.13314ms)
+✔ static mesh overlaps prune separated unique faces whose AABBs all overlap (326.184804ms)
+✔ static mesh overlaps retain near-parallel surfaces that share a contact line (1.486812ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 786.384028
