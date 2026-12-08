@@ -32,6 +32,7 @@
       "coverage": [
         "Open a portable project with two levels",
         "Switch levels and edit one level",
+        "Reject an invalid single-scene file without losing the current multi-level project, then continue editing and saving",
         "Preserve other-level objects and both portal destinations",
         "Save and reload the project",
         "Explicitly replace the stored project by opening a single-scene file"

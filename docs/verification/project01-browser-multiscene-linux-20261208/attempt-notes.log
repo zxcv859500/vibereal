@@ -5,3 +5,5 @@ Initial validation attempts and corrections
 2. The first browser fixture used `player` as a portal arrival actor; the project validator requires a destination gate, so bundle creation returned HTTP 400. The fixture now points each portal to the other level's actual gate ID.
 
 3. The next browser run expected one rock in the edited level, but the starter scene already contained eight. The check now compares the edited level against its original rock count plus one. The final focused browser run passed.
+
+4. Independent PR review found that invalid single-scene JSON could clear the in-memory multi-level project before validation, allowing a later edit to save a replacement. The editor now validates the candidate and single-scene payload size before changing project state. The Chromium regression opens `{}` while a multi-level project is active, then edits and saves another level and confirms both levels and portals survive.

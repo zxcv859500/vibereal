@@ -96,9 +96,9 @@
     delete value.assets;
     level.scene = value;
   }
-  function projectSnapshot(sceneValue = scene) {
-    if (!browserProject) return null;
-    const project = copy(browserProject);
+  function projectSnapshot(sceneValue = scene, sourceProject = browserProject) {
+    if (!sourceProject) return null;
+    const project = copy(sourceProject);
     storeProjectScene(project, sceneValue);
     return project;
   }
@@ -247,12 +247,12 @@
   function snapshot() {
     return {scene, selectedId};
   }
-  function validateCandidate(next) {
+  function validateCandidate(next, sourceProject = browserProject) {
     const checked = window.VibeEngine.validate(next);
-    const document = browserProject ? projectSnapshot(checked) : checked;
-    const limit = browserProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
-    if (new Blob([JSON.stringify(browserProject ? {game:document,baseRevision:diskRevision || ""} : {scene:document,baseRevision:diskRevision || ""})]).size > limit)
-      throw new Error(browserProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
+    const document = sourceProject ? projectSnapshot(checked, sourceProject) : checked;
+    const limit = sourceProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
+    if (new Blob([JSON.stringify(sourceProject ? {game:document,baseRevision:diskRevision || ""} : {scene:document,baseRevision:diskRevision || ""})]).size > limit)
+      throw new Error(sourceProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
     return checked;
   }
   function apply(next, selection = selectedId, record = true) {
@@ -1547,11 +1547,12 @@
         if (!file.name.toLowerCase().endsWith(".vibereal")) throw new Error("여러 레벨 JSON은 브라우저에서 직접 열 수 없습니다. 휴대용 .vibereal 파일을 사용하세요.");
         openBrowserProject(data);
       } else {
+        const checked = validateCandidate(data, null);
         browserProject = null;
         replaceProjectOnSave = true;
         undoStack.length = 0;
         redoStack.length = 0;
-        apply(data,null,false);
+        apply(checked,null,false);
       }
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();

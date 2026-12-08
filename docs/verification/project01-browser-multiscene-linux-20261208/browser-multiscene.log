@@ -2,4 +2,4 @@
 > vibereal-studio-dev-tests@0.0.0 test:browser
 > node tests/browser.cjs
 
-PASS browser multi-level open, level switching, active-level edit, cross-level portal preservation, reload, and explicit single-scene replacement
+PASS browser multi-level open/switch/edit, failed-open recovery, cross-level portal preservation, reload, and explicit single-scene replacement
