@@ -1,0 +1,68 @@
+{
+  "milestone": "CORE-06 current-main Linux source closeout after QA-02 Docker merge",
+  "currentMainCommit": "b1770b295e2d92f8753186888434e730020fc7c9",
+  "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+  "productSourceIdentity": {
+    "fullRunManifestFiles": 797,
+    "exactCurrentMainMatches": 797,
+    "treeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "procedure": "Compare each path, byte length and SHA-256 from full-run source-files.json with git show HEAD:<path>."
+  },
+  "core06SourceIdentity": {
+    "focusedPathCount": 9,
+    "exactCurrentMainToFullRunMatches": 9,
+    "paths": [
+      "native/desktop/macos/ComponentTypesEditor.m",
+      "tests/levels.test.cjs",
+      "tests/native-component-types-editor.test.cjs",
+      "tests/runtime_program_instances.test.cjs",
+      "tests/simulation_lifecycle.test.cjs",
+      "tests/timeline.test.cjs",
+      "tests/visit-generation-history.test.cjs",
+      "web/runtime/simulation.js",
+      "web/runtime/simulation_lifecycle.js"
+    ],
+    "procedure": "Compare each CORE-06 source SHA to the latest full-run manifest and current main."
+  },
+  "linuxVerification": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "commandsPassed": "29/29",
+    "elapsedSeconds": 1972.42,
+    "goNormalSeconds": 148.071,
+    "goGameplayerSeconds": 140.292,
+    "goRaceSeconds": 1481.403,
+    "goVetSeconds": 3.954,
+    "nodeTests": "629 passed, 0 failed, 0 skipped",
+    "coverage": "The full run covers lifecycle spawn/destruction, actor-generation identity, physics/render/frame cleanup, rollback, A-to-B-to-A visit behavior and savegame fresh-host recovery.",
+    "explicitArtifactFixtureSkips": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ],
+    "actionsQuotaUsed": false,
+    "githubStatusPublished": false,
+    "localMacFilesOrSDKUsed": false
+  },
+  "externalPreconditions": {
+    "macos": {
+      "xcodebuildAvailable": false,
+      "xcrunAvailable": false,
+      "needed": [
+        "Mac player/package and manifest build",
+        "AppKit/GUI/GPU, filesystem and packaged restart acceptance"
+      ]
+    },
+    "windows": {
+      "llvmMingwAvailable": false,
+      "x86_64W64MingwGxxAvailable": false,
+      "aarch64W64MingwGxxAvailable": false,
+      "needed": [
+        "Windows x64/ARM64 player/package and manifest build",
+        "GUI/GPU, ACL and packaged restart acceptance"
+      ]
+    }
+  },
+  "priorCloseout": "CORE-06 PR #58 merged at 2d55aec8df5bf15e369aa8c0cce87cf3ccacac4e after no-findings comment #7480888120."
+}
