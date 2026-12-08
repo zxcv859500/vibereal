@@ -47,6 +47,8 @@ UI와 호스트는 같은 제품 배포물에 들어가며 실행 시에도 계�
 
 콘텐츠 드로어는 `assetImport`에 파일 `path`를 보낸다. OBJ 해석은 제작 자식 프로세스에서 실행한다. 결과는 `state.scene.assets`의 `{id,name,model}`에 들어간다. `assetPlace`, `assetRename`, `assetDelete`는 선택한 `assetId`를 보내고 이름 변경 때만 새 `name`을 추가한다. 배치한 액터의 `assetId`가 모델을 참조하며, 라이브러리에서 삭제하면 호스트가 각 인스턴스에 기존 메시를 복사해 외형을 보존한다. `resetModel`은 `selection`으로 지정한 액터의 모델만 기본 외형으로 되돌린다. 기존 프로젝트의 액터별 `model`도 그대로 읽는다. `assetReimport`는 `assetId`와 새 OBJ의 `path`를 전달한다. 호스트는 새 메시의 검증이 끝난 뒤 에셋의 모델만 교체하고, 연결된 액터의 렌더 메시와 명시적 강체의 충돌 영역을 다시 계산한다. 공용 에셋을 담은 단일 장면 파일은 최소 버전 2이며, 새 트랜스폼을 사용하는 장면은 버전 4를 유지한다.
 
+macOS·Windows에서 `assetImport`와 `assetReimport`는 원본 OBJ UTF-8을 메시 변경과 함께 한 프로젝트 저장·undo 트랜잭션에 보관한다. 형식 18의 최상위 `assetSources` 맵은 에셋 ID를 키로 사용한다. 이름 변경은 원본 연결을 유지하고 에셋 삭제는 원본도 정리한다. 액터 단독 `obj` 교체는 공용 라이브러리에 들어가지 않는다. 휴대용 `.vibereal`은 원본을 `sources/<asset-id>.obj`와 SHA-256 manifest entry로 분리한다. 크기 제한과 게임 배포에서의 제외는 [프로젝트 에셋 계약](PROJECT-ASSET-CONTRACT.ko.md)을 따른다.
+
 설정 저장에는 `type:"settings"`, 저장된 연결 확인에는 `type:"testSettings"`를 사용한다. 내장 모드의 `provider` 값은 `local`이다. OpenAI 방식은 `https://api.openai.com/v1`을 사용하고, Ollama의 기본 주소는 `http://127.0.0.1:11434`다. Ollama 주소에는 이 기기의 localhost 또는 루프백 IP를 지정한다. 빈 키 입력은 기존 키를 유지하고, 삭제 요청은 `clearKey`로 구분한다. [설정 검증과 자격 증명 보관](../internal/studio/settings.go)
 
 ## 프로젝트와 레벨 전환

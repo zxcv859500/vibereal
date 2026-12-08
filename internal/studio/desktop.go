@@ -104,6 +104,7 @@ type taskResult struct {
 	captureBoundary      *enginewire.CaptureBoundary
 	projectFunctions     *[]LogicFunction
 	gameUIEdits          *GameUIEditPatch
+	assetSource          *assetSourceUpdate
 	usage                *aiUsageSummary
 	name                 string
 	preview              bool
@@ -659,7 +660,7 @@ func (d *desktop) finish(r taskResult) {
 				err = d.commit(p, "새 레벨을 만들었습니다.", r.kind)
 			}
 		} else {
-			err = d.changeWithFunctions(r.raw, r.message, r.kind, r.projectFunctions, r.gameUIEdits)
+			err = d.changeWithAssetSource(r.raw, r.message, r.kind, r.projectFunctions, r.assetSource, r.gameUIEdits)
 		}
 		if err != nil {
 			d.notice(err.Error())

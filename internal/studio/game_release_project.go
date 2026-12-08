@@ -19,6 +19,9 @@ type gameReleaseFile struct {
 }
 
 func (p GameProject) MarshalJSON() ([]byte, error) {
+	if len(p.AssetSources) > 0 {
+		p.promoteVersion()
+	}
 	if err := gameidentity.ValidateSettings(p.Identity); err != nil {
 		return nil, err
 	}

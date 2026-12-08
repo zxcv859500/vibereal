@@ -81,6 +81,10 @@ func (d *desktop) change(raw json.RawMessage, msg, kind string) error {
 }
 
 func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, functions *[]LogicFunction, uiEdits ...*GameUIEditPatch) error {
+	return d.changeWithAssetSource(raw, msg, kind, functions, nil, uiEdits...)
+}
+
+func (d *desktop) changeWithAssetSource(raw json.RawMessage, msg, kind string, functions *[]LogicFunction, sourceUpdate *assetSourceUpdate, uiEdits ...*GameUIEditPatch) error {
 	switch kind {
 	case "undo", "redo", "open", "new":
 		p, err := parseProject(raw)
@@ -132,7 +136,7 @@ func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, fun
 		return err
 	}
 	if kind == "convertActor" || kind == "convertPlayer" {
-		p.Version = max(p.Version, gameProjectFormatVersion)
+		p.Version = max(p.Version, gameComponentTypesVersion)
 		if p.ComponentTypes == nil {
 			p.ComponentTypes = []ComponentTypeDefinition{}
 		}
@@ -148,6 +152,24 @@ func (d *desktop) changeWithFunctions(raw json.RawMessage, msg, kind string, fun
 	switch kind {
 	case "assetImport", "assetReimport", "assetDelete", "assetRename":
 		p.Assets = updated.Assets
+	}
+	if kind == "assetDelete" && len(p.AssetSources) > 0 {
+		retained := make(map[string]string, len(p.AssetSources))
+		for _, asset := range p.Assets {
+			if source, ok := p.AssetSources[asset.ID]; ok {
+				retained[asset.ID] = source
+			}
+		}
+		p.AssetSources = retained
+	}
+	if sourceUpdate != nil {
+		if updated.assetPosition(sourceUpdate.AssetID) < 0 {
+			return errors.New("OBJ 원본을 연결할 프로젝트 에셋을 찾을 수 없습니다.")
+		}
+		if p.AssetSources == nil {
+			p.AssetSources = make(map[string]string)
+		}
+		p.AssetSources[sourceUpdate.AssetID] = sourceUpdate.Text
 	}
 	p.syncGameDefinitions(updated.Logic)
 	if p.Version < 3 {

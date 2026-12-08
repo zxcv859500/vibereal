@@ -435,7 +435,7 @@ func (o Object) validateComponents(definitions []ComponentTypeDefinition, projec
 		version = projectVersion[0]
 	}
 	if c.Gameplay != nil {
-		if version < gameProjectFormatVersion {
+		if version < gameComponentTypesVersion {
 			return errors.New("게임 역할 컴포넌트에는 프로젝트 형식 17이 필요합니다.")
 		}
 		if !slices.Contains([]string{"collectible", "hazard", "exit"}, c.Gameplay.Role) {

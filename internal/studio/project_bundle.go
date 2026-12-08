@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"vibereal.studio/editor/internal/gameidentity"
 	"vibereal.studio/editor/internal/gamerelease"
@@ -38,6 +39,7 @@ type projectBundleManifest struct {
 	Release       *gamerelease.Settings  `json:"release,omitempty"`
 	Levels        []projectBundleEntry   `json:"levels"`
 	Assets        []projectBundleEntry   `json:"assets"`
+	Sources       []projectBundleEntry   `json:"sources,omitempty"`
 }
 
 type projectBundleFile struct {
@@ -45,8 +47,8 @@ type projectBundleFile struct {
 	data []byte
 }
 
-// encodeProjectBundle writes a portable project archive with independent level
-// and imported-mesh records. The archive deliberately excludes editor caches.
+// encodeProjectBundle writes a portable project archive with independent level,
+// imported-mesh and optional original OBJ source records. The archive excludes editor caches.
 func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
 	if len(raw) == 0 || len(raw) > maxGameFileBytes {
 		return nil, errors.New("프로젝트 파일은 32 MiB까지 지원합니다.")
@@ -71,6 +73,7 @@ func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
 	}
 	delete(fields, "levels")
 	delete(fields, "assets")
+	delete(fields, "assetSources")
 	metadata, err := json.Marshal(fields)
 	if err != nil {
 		return nil, err
@@ -82,8 +85,9 @@ func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
 		Release:       gamerelease.Clone(project.Release),
 		Levels:        make([]projectBundleEntry, 0, len(project.Levels)),
 		Assets:        make([]projectBundleEntry, 0, len(project.Assets)),
+		Sources:       make([]projectBundleEntry, 0, len(project.AssetSources)),
 	}
-	files := make([]projectBundleFile, 0, len(project.Levels)+len(project.Assets)+1)
+	files := make([]projectBundleFile, 0, len(project.Levels)+len(project.Assets)+len(project.AssetSources)+1)
 	for _, level := range project.Levels {
 		data, err := json.Marshal(level)
 		if err != nil {
@@ -100,6 +104,17 @@ func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
 		}
 		name := "assets/" + asset.ID + ".json"
 		manifest.Assets = append(manifest.Assets, projectBundleRecord(asset.ID, name, data))
+		files = append(files, projectBundleFile{name: name, data: data})
+	}
+	sourceIDs := make([]string, 0, len(project.AssetSources))
+	for id := range project.AssetSources {
+		sourceIDs = append(sourceIDs, id)
+	}
+	sort.Strings(sourceIDs)
+	for _, id := range sourceIDs {
+		name := "sources/" + id + ".obj"
+		data := []byte(project.AssetSources[id])
+		manifest.Sources = append(manifest.Sources, projectBundleRecord(id, name, data))
 		files = append(files, projectBundleFile{name: name, data: data})
 	}
 	if len(files)+1 > projectBundleMaxFiles {
@@ -202,6 +217,9 @@ func decodeProjectBundle(data []byte) (json.RawMessage, error) {
 	if _, ok := coreFields["assets"]; ok {
 		return nil, errors.New("휴대용 프로젝트 설명에 분리된 에셋이 중복되어 있습니다.")
 	}
+	if _, ok := coreFields["assetSources"]; ok {
+		return nil, errors.New("휴대용 프로젝트 설명에 분리된 OBJ 원본 인덱스가 중복되어 있습니다.")
+	}
 	levels, err := readProjectBundleEntries(files, manifest.Levels, "levels")
 	if err != nil {
 		return nil, err
@@ -210,11 +228,18 @@ func decodeProjectBundle(data []byte) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
+	sources, err := readProjectBundleSources(files, manifest.Sources)
+	if err != nil {
+		return nil, err
+	}
 	expected := map[string]bool{"manifest.json": true}
 	for _, entry := range manifest.Levels {
 		expected[entry.Path] = true
 	}
 	for _, entry := range manifest.Assets {
+		expected[entry.Path] = true
+	}
+	for _, entry := range manifest.Sources {
 		expected[entry.Path] = true
 	}
 	if len(expected) != len(files) {
@@ -227,6 +252,9 @@ func decodeProjectBundle(data []byte) (json.RawMessage, error) {
 	}
 	coreFields["levels"], _ = json.Marshal(levels)
 	coreFields["assets"], _ = json.Marshal(assets)
+	if len(sources) != 0 {
+		coreFields["assetSources"], _ = json.Marshal(sources)
+	}
 	core, err := json.Marshal(coreFields)
 	if err != nil {
 		return nil, err
@@ -259,7 +287,7 @@ func parseProjectBundleManifest(data []byte) (projectBundleManifest, error) {
 	}
 	for name := range fields {
 		switch name {
-		case "formatVersion", "project", "identity", "release", "levels", "assets":
+		case "formatVersion", "project", "identity", "release", "levels", "assets", "sources":
 		default:
 			return manifest, fmt.Errorf("manifest.json의 알 수 없는 속성 %q를 제거하세요.", name)
 		}
@@ -267,10 +295,13 @@ func parseProjectBundleManifest(data []byte) (projectBundleManifest, error) {
 	if err := decodeRequired(data, &manifest, "formatVersion", "project", "levels", "assets"); err != nil {
 		return manifest, errors.New("휴대용 프로젝트 manifest.json 속성을 확인하세요.")
 	}
+	if rawSources, present := fields["sources"]; present && bytes.Equal(bytes.TrimSpace(rawSources), []byte("null")) {
+		return manifest, errors.New("휴대용 프로젝트의 sources 목록은 null일 수 없습니다.")
+	}
 	if manifest.FormatVersion != projectBundleFormatVersion || len(manifest.Project) == 0 || len(manifest.Levels) == 0 {
 		return manifest, errors.New("휴대용 프로젝트 형식 또는 레벨 목록을 확인하세요.")
 	}
-	if len(manifest.Levels)+len(manifest.Assets)+1 > projectBundleMaxFiles {
+	if len(manifest.Levels)+len(manifest.Assets)+len(manifest.Sources)+1 > projectBundleMaxFiles {
 		return manifest, errors.New("휴대용 프로젝트 파일 목록이 너무 큽니다.")
 	}
 	return manifest, nil
@@ -301,6 +332,38 @@ func readProjectBundleEntries(files map[string][]byte, entries []projectBundleEn
 			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 JSON을 읽지 못했습니다.")
 		}
 		result = append(result, json.RawMessage(bytes.Clone(content)))
+	}
+	return result, nil
+}
+
+func readProjectBundleSources(files map[string][]byte, entries []projectBundleEntry) (map[string]string, error) {
+	result := make(map[string]string, len(entries))
+	paths := make(map[string]bool, len(entries))
+	var total int
+	for _, entry := range entries {
+		if !idPattern.MatchString(entry.ID) || paths[entry.Path] || entry.Path != "sources/"+entry.ID+".obj" || entry.Bytes < 1 || entry.Bytes > maxProjectFileBytes || len(entry.SHA256) != sha256.Size*2 {
+			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 인덱스를 확인하세요.")
+		}
+		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
+			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 해시를 확인하세요.")
+		}
+		paths[entry.Path] = true
+		content, ok := files[entry.Path]
+		if !ok || int64(len(content)) != entry.Bytes {
+			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 파일이 없습니다.")
+		}
+		digest := sha256.Sum256(content)
+		if hex.EncodeToString(digest[:]) != entry.SHA256 {
+			return nil, errors.New("휴대용 프로젝트의 OBJ 원본이 손상되었습니다.")
+		}
+		if !utf8.Valid(content) || bytes.ContainsRune(content, '\x00') {
+			return nil, errors.New("휴대용 프로젝트의 OBJ 원본이 UTF-8 텍스트가 아닙니다.")
+		}
+		total += len(content)
+		if total > maxGameFileBytes {
+			return nil, errors.New("휴대용 프로젝트의 OBJ 원본은 총 32 MiB까지 저장할 수 있습니다.")
+		}
+		result[entry.ID] = string(content)
 	}
 	return result, nil
 }

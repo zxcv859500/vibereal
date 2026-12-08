@@ -126,7 +126,10 @@ func (p *GameProject) promoteVersion() {
 	p.promoteIdentityVersion()
 	p.promoteReleaseVersion()
 	if len(p.ComponentTypes) > 0 || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p) {
-		p.Version = max(p.Version, gameProjectFormatVersion)
+		p.Version = max(p.Version, gameComponentTypesVersion)
+	}
+	if len(p.AssetSources) > 0 {
+		p.Version = max(p.Version, gameProjectAssetSourceVersion)
 	}
 	if p.Version >= 1 && p.Version < gameUIProjectVersion && p.UI != nil {
 		p.Version = gameUIProjectVersion
@@ -148,7 +151,7 @@ func (p *GameProject) promoteVersion() {
 			p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
 		}
 	}
-	if p.Version >= gameProjectFormatVersion && p.ComponentTypes == nil {
+	if p.Version >= gameComponentTypesVersion && p.ComponentTypes == nil {
 		p.ComponentTypes = []ComponentTypeDefinition{}
 	}
 	if p.Version >= 1 && p.Version < 10 && functionsUseTimeline(p.ProjectFunctions) {

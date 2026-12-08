@@ -1,0 +1,4 @@
+=== RUN   TestBrowserPortableProjectBundleEndpoints
+--- PASS: TestBrowserPortableProjectBundleEndpoints (0.06s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	1.077s

@@ -26,6 +26,7 @@ func projectBundleFixture(t *testing.T) json.RawMessage {
 		StartLevelID:     "level-start",
 		ActiveLevelID:    "level-ice",
 		Assets:           []Asset{{ID: "asset-mesh", Name: "돌기둥", Model: triangleAsset()}},
+		AssetSources:     map[string]string{"asset-mesh": "# 원본 메시\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"},
 		Levels:           []Level{{ID: "level-start", Scene: first}, {ID: "level-ice", Scene: second}},
 		Identity:         saveIdentityFixture(t),
 		Release:          releaseSettingsFixture(),
@@ -59,7 +60,7 @@ func TestProjectBundleSeparatesAndRestoresPortableProjectData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantFiles := map[string]bool{"manifest.json": false, "assets/asset-mesh.json": false, "levels/level-start.json": false, "levels/level-ice.json": false}
+	wantFiles := map[string]bool{"manifest.json": false, "assets/asset-mesh.json": false, "sources/asset-mesh.obj": false, "levels/level-start.json": false, "levels/level-ice.json": false}
 	for _, file := range reader.File {
 		if _, ok := wantFiles[file.Name]; !ok {
 			t.Fatalf("unexpected archive member %q", file.Name)
@@ -82,6 +83,31 @@ func TestProjectBundleSeparatesAndRestoresPortableProjectData(t *testing.T) {
 	got, err := parseProject(reopened)
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("portable data changed after archive round trip: %v", err)
+	}
+}
+
+func TestProjectBundleOpensWithoutOriginalSourceRecords(t *testing.T) {
+	project, err := parseProject(projectBundleFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	project.Version = gameComponentTypesVersion
+	project.AssetSources = nil
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := encodeProjectBundle(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := decodeProjectBundle(archive)
+	if err != nil {
+		t.Fatal("bundle without optional OBJ sources was rejected:", err)
+	}
+	loaded, err := parseProject(reopened)
+	if err != nil || loaded.Version != gameComponentTypesVersion || len(loaded.AssetSources) != 0 {
+		t.Fatalf("source-free bundle changed: version=%d sources=%d err=%v", loaded.Version, len(loaded.AssetSources), err)
 	}
 }
 
@@ -152,6 +178,11 @@ func TestProjectBundleRejectsCorruptAndUnlistedFiles(t *testing.T) {
 	if _, err := decodeProjectBundle(writeZip(t, corrupt)); err == nil || !strings.Contains(err.Error(), "손상") {
 		t.Fatal("edited level file did not fail its hash check", err)
 	}
+	corruptSource := readZip(t)
+	corruptSource["sources/asset-mesh.obj"][0] ^= 1
+	if _, err := decodeProjectBundle(writeZip(t, corruptSource)); err == nil || !strings.Contains(err.Error(), "손상") {
+		t.Fatal("edited OBJ source did not fail its hash check", err)
+	}
 	unlisted := readZip(t)
 	unlisted["../outside.json"] = []byte(`{}`)
 	if _, err := decodeProjectBundle(writeZip(t, unlisted)); err == nil || !strings.Contains(err.Error(), "경로") {
@@ -202,5 +233,22 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 	rejected := request(http.MethodPost, "/api/project/unbundle", "application/zip", fullArchive)
 	if rejected.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("browser editor accepted a multi-level project it cannot represent: %d", rejected.Code)
+	}
+
+	sourceProject := singleLevel(sample())
+	sourceProject.Assets = []Asset{{ID: "asset-mesh", Name: "메시", Model: triangleAsset()}}
+	sourceProject.AssetSources = map[string]string{"asset-mesh": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"}
+	sourceProject.Version = gameProjectAssetSourceVersion
+	sourceRaw, err := sourceProject.portable()
+	if err != nil {
+		t.Fatal("source-bearing single-scene project failed to serialize:", err)
+	}
+	sourceArchive, err := encodeProjectBundle(sourceRaw)
+	if err != nil {
+		t.Fatal("source-bearing single-scene bundle failed to encode:", err)
+	}
+	sourceRejected := request(http.MethodPost, "/api/project/unbundle", "application/zip", sourceArchive)
+	if sourceRejected.Code != http.StatusUnprocessableEntity || !strings.Contains(sourceRejected.Body.String(), "OBJ 원본") {
+		t.Fatalf("browser editor silently discarded source OBJ data: code=%d body=%s", sourceRejected.Code, sourceRejected.Body.String())
 	}
 }

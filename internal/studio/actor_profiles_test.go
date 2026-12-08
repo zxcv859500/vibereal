@@ -104,7 +104,7 @@ func TestConvertActorDesktopTransactionPromotesFormatAndSupportsUndo(t *testing.
 		t.Fatal("selected actor conversion failed:", err)
 	}
 	converted := d.project.Levels[0].Scene.Objects[0]
-	if converted.Type != "entity" || converted.Components == nil || converted.Components.Controller == nil || converted.Components.Collider == nil || d.project.Version != gameProjectFormatVersion || d.project.ComponentTypes == nil || len(d.undo) != 1 {
+	if converted.Type != "entity" || converted.Components == nil || converted.Components.Controller == nil || converted.Components.Collider == nil || d.project.Version != gameComponentTypesVersion || d.project.ComponentTypes == nil || len(d.undo) != 1 {
 		t.Fatalf("conversion was not committed as an undoable format-17 project: project=%+v actor=%+v", d.project, converted)
 	}
 	if err := d.handle(desktopInput{Type: "undo"}); err != nil || d.project.Levels[0].Scene.Objects[0].Type != "player" {

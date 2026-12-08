@@ -427,6 +427,8 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 	// player protocol. Keep the core version and the authored source unchanged.
 	resolved.Name = gamerelease.Effective(p.Release, p.Name).Title
 	resolved.Release = nil
+	// Original OBJ text is authoring-only; deployed players use validated meshes.
+	resolved.AssetSources = nil
 	used := map[string]bool{}
 	reachable := map[string]bool{}
 	for _, level := range resolved.Levels {

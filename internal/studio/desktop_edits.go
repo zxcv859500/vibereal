@@ -40,6 +40,7 @@ func (d *desktop) editJob(op desktopInput) error {
 		var next json.RawMessage
 		var nextFunctions *[]LogicFunction
 		var nextGameUI *GameUIEditPatch
+		var sourceUpdate *assetSourceUpdate
 		var aiUsage *aiUsageSummary
 		var err error
 		msg := "장면을 변경했습니다."
@@ -74,10 +75,10 @@ func (d *desktop) editJob(op desktopInput) error {
 				nextGameUI = plan.GameUIEdits
 			}
 		case "obj", "assetImport", "assetReimport":
-			next, msg, err = d.importOBJ(ctx, raw, op)
+			next, msg, sourceUpdate, err = d.importOBJWithSource(ctx, raw, op)
 		}
 		if ctx.Err() == nil {
-			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, gameUIEdits: nextGameUI, usage: aiUsage, message: msg, err: err, prompt: op.Prompt, name: op.Name, preview: op.Preview})
+			d.post(taskResult{kind: op.Type, version: version, raw: next, projectFunctions: nextFunctions, gameUIEdits: nextGameUI, assetSource: sourceUpdate, usage: aiUsage, message: msg, err: err, prompt: op.Prompt, name: op.Name, preview: op.Preview})
 		}
 	}()
 	return nil

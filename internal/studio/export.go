@@ -66,6 +66,8 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		usedInLevel(used, level.Scene)
 	}
 	p.Assets = referencedAssets(p.Assets, used)
+	// Original OBJ files are authoring data and are never part of a game build.
+	p.AssetSources = nil
 	// File format 14 is an authoring envelope, not a browser runtime format.
 	// Keep branding out of the simulation data and retain the compiled core.
 	p.Name, p.Release = release.Title, nil

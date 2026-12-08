@@ -65,10 +65,14 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 	if err := decoder.Decode(&content); err != nil {
 		return nil, err
 	}
-	// Only the project display title and editor selection are omitted. Nested
-	// names can be observable (actor.name, signal/task names, UI text, etc.).
+	// Display title, editor selection and source OBJ text do not affect game
+	// behavior. Nested names can be observable (actor.name, signal/task names, UI text, etc.).
 	delete(content, "name")
 	delete(content, "activeLevelId")
+	delete(content, "assetSources")
+	if version, ok := content["version"].(json.Number); ok && version.String() == "18" {
+		content["version"] = json.Number("17")
+	}
 	// Core serialization excludes release/identity envelopes. All remaining
 	// arrays keep authored order; maps are sorted by encoding/json. No default
 	// inference, Unicode normalization or further numeric conversion is applied.
@@ -112,7 +116,11 @@ func savegameContentSourceSchema(raw json.RawMessage) (map[string]any, error) {
 		}
 		levels[i] = map[string]any{"levelId": level.ID, "sceneVersion": level.Scene.Version}
 	}
-	return map[string]any{"projectVersion": source.Version, "levels": levels}, nil
+	projectVersion := source.Version
+	if projectVersion == gameProjectAssetSourceVersion {
+		projectVersion = gameComponentTypesVersion
+	}
+	return map[string]any{"projectVersion": projectVersion, "levels": levels}, nil
 }
 
 // Token traversal checks every object, rather than only structs visited by the

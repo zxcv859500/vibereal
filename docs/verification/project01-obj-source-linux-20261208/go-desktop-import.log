@@ -1,0 +1,14 @@
+=== RUN   TestQA03DesktopOBJImportRejectsCorruptFiles
+=== RUN   TestQA03DesktopOBJImportRejectsCorruptFiles/invalid_coordinate
+=== RUN   TestQA03DesktopOBJImportRejectsCorruptFiles/out-of-range_face
+=== RUN   TestQA03DesktopOBJImportRejectsCorruptFiles/unsupported_line
+=== RUN   TestQA03DesktopOBJImportRejectsCorruptFiles/oversized_file
+=== RUN   TestQA03DesktopOBJImportRejectsCorruptFiles/empty_file
+--- PASS: TestQA03DesktopOBJImportRejectsCorruptFiles (0.94s)
+    --- PASS: TestQA03DesktopOBJImportRejectsCorruptFiles/invalid_coordinate (0.15s)
+    --- PASS: TestQA03DesktopOBJImportRejectsCorruptFiles/out-of-range_face (0.15s)
+    --- PASS: TestQA03DesktopOBJImportRejectsCorruptFiles/unsupported_line (0.15s)
+    --- PASS: TestQA03DesktopOBJImportRejectsCorruptFiles/oversized_file (0.01s)
+    --- PASS: TestQA03DesktopOBJImportRejectsCorruptFiles/empty_file (0.15s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.950s

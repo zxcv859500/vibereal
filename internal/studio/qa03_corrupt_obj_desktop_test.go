@@ -33,13 +33,20 @@ func TestQA03DesktopOBJImportRejectsCorruptFiles(t *testing.T) {
 	}
 
 	validPath := writeOBJ("valid.obj", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3")
-	valid, _, err := desktop.importOBJ(ctx, sceneRaw, desktopInput{Type: "assetImport", Path: validPath})
+	valid, _, sourceUpdate, err := desktop.importOBJWithSource(ctx, sceneRaw, desktopInput{Type: "assetImport", Path: validPath})
 	if err != nil {
 		t.Fatalf("valid OBJ failed through the desktop child-process path: %v", err)
 	}
 	var imported Scene
-	if err := json.Unmarshal(valid, &imported); err != nil || len(imported.Assets) != 1 || imported.validate() != nil {
+	if err := json.Unmarshal(valid, &imported); err != nil || len(imported.Assets) != 1 || imported.validate() != nil || sourceUpdate == nil || sourceUpdate.AssetID != imported.Assets[0].ID || sourceUpdate.Text != "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3" {
 		t.Fatalf("valid desktop import did not return a valid asset library: assets=%d err=%v", len(imported.Assets), err)
+	}
+	reimported, _, reimportSource, err := desktop.importOBJWithSource(ctx, valid, desktopInput{Type: "assetReimport", AssetID: sourceUpdate.AssetID, Path: validPath})
+	if err != nil || reimportSource == nil || reimportSource.AssetID != sourceUpdate.AssetID || reimportSource.Text != sourceUpdate.Text {
+		t.Fatal("valid desktop reimport did not retain its source under the original asset ID:", err)
+	}
+	if err := json.Unmarshal(reimported, &imported); err != nil || len(imported.Assets) != 1 || imported.Assets[0].ID != sourceUpdate.AssetID {
+		t.Fatal("reimport changed its shared asset identity:", err)
 	}
 
 	corrupt := map[string]string{

@@ -53,7 +53,7 @@ func TestComponentTypeDesktopCommitInstanceAndAtomicRejection(t *testing.T) {
 	if err := d.setComponentTypes(desktopInput{Type: "componentTypesSet", BaseProjectRevision: d.projectRevision, ComponentTypesJSON: string(definitions)}); err != nil {
 		t.Fatal("type registry commit failed:", err)
 	}
-	if d.project.Version != gameProjectFormatVersion || len(d.project.ComponentTypes) != 1 || d.projectRevision == "initial" || len(d.undo) != 1 {
+	if d.project.Version != gameComponentTypesVersion || len(d.project.ComponentTypes) != 1 || d.projectRevision == "initial" || len(d.undo) != 1 {
 		t.Fatal("type declaration did not commit as a project format-17 transaction")
 	}
 

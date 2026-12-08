@@ -1,0 +1,15 @@
+✔ format-17 gameplay roles validate and route through legacy collection and exit behavior (24.582932ms)
+✔ generic hazard role uses the built-in survive collision path (4.269029ms)
+✔ gameplay roles reject old projects, unknown roles, and portals on non-exits (1.418536ms)
+✔ authoring catalog accepts additive project format 18 and rejects future formats (0.295132ms)
+✔ legacy actor profiles carry bounded physics, control, and role sensor defaults (0.330215ms)
+✔ explicitly converted legacy actors preserve default runtime positions and gameplay state (57.258323ms)
+✔ offline command editor can assign an explicit gameplay role in format 17 (3.520167ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 218.154036

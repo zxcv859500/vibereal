@@ -78,7 +78,10 @@ func (p GameProject) marshalProjectCore() ([]byte, error) {
 	if !validGameProjectCoreVersion(p.Version) {
 		return nil, errors.New("프로젝트 파일 버전을 확인하세요.")
 	}
-	if p.Version >= gameProjectFormatVersion {
+	if err := validateProjectAssetSources(p.Version, p.Assets, p.AssetSources); err != nil {
+		return nil, err
+	}
+	if p.Version >= gameComponentTypesVersion {
 		return json.Marshal(struct {
 			wire
 			ProjectFunctions []LogicFunction             `json:"projectFunctions"`

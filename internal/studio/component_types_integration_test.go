@@ -13,7 +13,7 @@ import (
 
 func componentTypesProjectFixture() GameProject {
 	project := authoringProject()
-	project.Version = gameProjectFormatVersion
+	project.Version = gameComponentTypesVersion
 	project.ComponentTypes = []ComponentTypeDefinition{componentTypeFixture()}
 	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects, Object{
 		ID: "healthPickup", Name: "체력 아이템", Type: "entity", X: 2, Scale: 1,
@@ -43,7 +43,7 @@ func TestUserComponentTypesPersistInProjectAndPrefabInstances(t *testing.T) {
 	if err := reopened.validate(); err != nil {
 		t.Fatal("reopened project failed validation:", err)
 	}
-	if reopened.Version != gameProjectFormatVersion || len(reopened.ComponentTypes) != 1 {
+	if reopened.Version != gameComponentTypesVersion || len(reopened.ComponentTypes) != 1 {
 		t.Fatalf("project format or type registry changed: %#v", reopened)
 	}
 	if got := string(reopened.Levels[0].Scene.Objects[2].Components.Custom["health"]); got != `{"current":25,"tags":["pickup"]}` {
@@ -64,7 +64,7 @@ func TestUserComponentTypesPersistThroughProjectEnvelopes(t *testing.T) {
 		t.Fatal("marshal identity/save envelope:", err)
 	}
 	identityLoaded, err := parseProject(identityFile)
-	if err != nil || identityLoaded.Version != gameProjectFormatVersion || len(identityLoaded.ComponentTypes) != 1 || identityLoaded.Levels[0].Scene.Objects[2].Components.Custom["health"] == nil {
+	if err != nil || identityLoaded.Version != gameComponentTypesVersion || len(identityLoaded.ComponentTypes) != 1 || identityLoaded.Levels[0].Scene.Objects[2].Components.Custom["health"] == nil {
 		t.Fatal("identity/save envelope lost custom components:", err)
 	}
 
@@ -74,7 +74,7 @@ func TestUserComponentTypesPersistThroughProjectEnvelopes(t *testing.T) {
 		t.Fatal("marshal release envelope:", err)
 	}
 	releaseLoaded, err := parseProject(releaseFile)
-	if err != nil || releaseLoaded.Version != gameProjectFormatVersion || len(releaseLoaded.ComponentTypes) != 1 || releaseLoaded.Prefabs[0].Objects[0].Components.Custom["health"] == nil {
+	if err != nil || releaseLoaded.Version != gameComponentTypesVersion || len(releaseLoaded.ComponentTypes) != 1 || releaseLoaded.Prefabs[0].Objects[0].Components.Custom["health"] == nil {
 		t.Fatal("release envelope lost custom components:", err)
 	}
 
@@ -84,7 +84,7 @@ func TestUserComponentTypesPersistThroughProjectEnvelopes(t *testing.T) {
 		t.Fatal("marshal runtime envelope:", err)
 	}
 	runtimeLoaded, err := unmarshalGameRuntimeProject(runtimeFile)
-	if err != nil || runtimeLoaded.Version != gameProjectFormatVersion || len(runtimeLoaded.ComponentTypes) != 1 || runtimeLoaded.Levels[0].Scene.Objects[2].Components.Custom["health"] == nil {
+	if err != nil || runtimeLoaded.Version != gameComponentTypesVersion || len(runtimeLoaded.ComponentTypes) != 1 || runtimeLoaded.Levels[0].Scene.Objects[2].Components.Custom["health"] == nil {
 		t.Fatal("runtime envelope lost custom components:", err)
 	}
 }
@@ -252,7 +252,7 @@ func TestUserComponentTypesHaveConstrainedAIEditPath(t *testing.T) {
 		}
 	}
 	definition := componentTypeFixture()
-	format := extendBehaviorSchemaForProject(patchSchema(), gameProjectFormatVersion)
+	format := extendBehaviorSchemaForProject(patchSchema(), gameComponentTypesVersion)
 	extendComponentTypesAISchema(format, []ComponentTypeDefinition{definition})
 	componentEdits := format["properties"].(schema)["componentEdits"].(schema)
 	componentList := componentEdits["items"].(schema)["properties"].(schema)["components"].(schema)
@@ -289,7 +289,7 @@ func TestUserComponentTypesHaveConstrainedAIEditPath(t *testing.T) {
 	scene := sample()
 	scene.Version = 5
 	scene.Objects = append(scene.Objects, Object{ID: "entity", Name: "엔티티", Type: "entity", Scale: 1, Components: &Components{}})
-	authoring := &AuthoringContext{ProjectVersion: gameProjectFormatVersion, Prefabs: []PrefabDefinition{}, ComponentTypes: []ComponentTypeDefinition{definition}}
+	authoring := &AuthoringContext{ProjectVersion: gameComponentTypesVersion, Prefabs: []PrefabDefinition{}, ComponentTypes: []ComponentTypeDefinition{definition}}
 	rolePatch := Patch{Summary: "일반 출구를 추가했습니다.", ComponentEdits: []ComponentEdit{{
 		ID: "entity", Components: []json.RawMessage{json.RawMessage(`{"type":"gameplay","role":"exit"}`)},
 	}}}
