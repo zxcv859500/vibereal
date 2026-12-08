@@ -161,6 +161,9 @@ test('native clients use the staged preview protocol and explicit confirmation p
     assert.match(source, /planPreview/);
     assert.match(source, /applyPlan/);
     assert.match(source, /discardPlan/);
+    assert.match(source, /refinePlanReady/);
+    assert.match(source, /canRefine/);
+    assert.match(source, /추가 요청/);
     assert.match(source, /preview/);
   }
   assert.match(mac, /beginSheetModalForWindow/);
@@ -168,4 +171,6 @@ test('native clients use the staged preview protocol and explicit confirmation p
   assert.match(host, /BaseProjectRevision/);
   assert.match(host, /projectForPlan/);
   assert.match(host, /planPreviewChanges/);
+  assert.match(host, /planRefine/);
+  assert.match(host, /maxAIPlanBatchRequests\s*=\s*6/);
 });

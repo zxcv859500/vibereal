@@ -67,6 +67,16 @@ func (d *desktop) stop() {
 }
 
 func (d *desktop) startPlay(id string) error {
+	if d.pendingPlan != nil {
+		if d.cancelEdit != nil {
+			return errors.New("추가 AI 요청을 마친 뒤 AI 변경안을 적용하거나 폐기하세요.")
+		}
+		d.planRefineReady = false
+		if err := d.sendPlanPreview(d.pendingPlan, nil); err != nil {
+			return err
+		}
+		return errors.New("AI 변경안을 적용하거나 폐기한 뒤 플레이하세요.")
+	}
 	if err := d.project.checkGameUIRuntime(); err != nil {
 		return err
 	}

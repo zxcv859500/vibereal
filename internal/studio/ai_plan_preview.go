@@ -13,7 +13,10 @@ import (
 	"strings"
 )
 
-const maxAIPlanPreviewChanges = 40
+const (
+	maxAIPlanPreviewChanges = 40
+	maxAIPlanBatchRequests  = 6
+)
 
 type planPreviewChange struct {
 	Group  string `json:"group"`
@@ -26,10 +29,36 @@ type desktopPlanPreview struct {
 	Token               string
 	BaseProjectRevision string
 	Project             GameProject
-	Prompt, Summary     string
+	History             []Turn
+	RequestCount        int
+	Summary             string
 }
 
 func (d *desktop) stagePlanPreview(result taskResult) error {
+	baseProject := d.project
+	baseRevision := d.projectRevision
+	history := append([]Turn(nil), d.history...)
+	requestCount := 1
+	previous := (*desktopPlanPreview)(nil)
+	if result.kind == "planRefine" {
+		previous = d.pendingPlan
+		if previous == nil || previous.BaseProjectRevision != d.projectRevision {
+			return errors.New("AI 변경안이 만료되었습니다. 현재 장면에서 다시 요청하세요.")
+		}
+		if previous.RequestCount >= maxAIPlanBatchRequests {
+			return errors.New("한 묶음에는 AI 요청을 최대 6개까지 넣을 수 있습니다.")
+		}
+		baseRevision = previous.BaseProjectRevision
+		requestCount = previous.RequestCount + 1
+		history = append([]Turn(nil), previous.History...)
+		if result.planBaseProject != nil {
+			baseProject = *result.planBaseProject
+		} else {
+			baseProject = previous.Project
+		}
+	} else if result.planBaseProject != nil {
+		baseProject = *result.planBaseProject
+	}
 	var scene Scene
 	if err := json.Unmarshal(result.raw, &scene); err != nil {
 		return fmt.Errorf("AI 변경안을 읽지 못했습니다: %w", err)
@@ -44,7 +73,7 @@ func (d *desktop) stagePlanPreview(result taskResult) error {
 			return err
 		}
 	} else {
-		candidate, err := d.project.projectForPlan(Plan{Scene: scene, ProjectFunctions: result.projectFunctions, GameUIEdits: result.gameUIEdits})
+		candidate, err := baseProject.projectForPlan(Plan{Scene: scene, ProjectFunctions: result.projectFunctions, GameUIEdits: result.gameUIEdits})
 		if err != nil {
 			return err
 		}
@@ -62,7 +91,23 @@ func (d *desktop) stagePlanPreview(result taskResult) error {
 	if err != nil {
 		return err
 	}
+	if previous != nil {
+		previousBytes, err := previous.Project.portable()
+		if err != nil {
+			return err
+		}
+		if bytes.Equal(after, previousBytes) {
+			d.notice("추가 요청으로 변경된 내용이 없어 기존 AI 변경안을 유지했습니다.")
+			return d.sendPlanPreview(previous, nil)
+		}
+	}
 	if len(changes) == 0 {
+		if previous != nil {
+			d.pendingPlan = nil
+			d.planRefineReady = false
+			d.notice("추가 요청으로 누적 변경이 모두 취소되어 적용할 변경이 없습니다.")
+			return nil
+		}
 		d.notice("제안된 변경이 없습니다.")
 		return nil
 	}
@@ -70,13 +115,75 @@ func (d *desktop) stagePlanPreview(result taskResult) error {
 	if summary == "" {
 		summary = "AI가 제안한 변경 내용을 검토하세요."
 	}
-	displaySummary := summary
-	if usage := aiUsageSummaryText(result.usage); usage != "" {
-		displaySummary += "\n\n" + usage
+	if strings.TrimSpace(result.prompt) != "" {
+		history = append(history, Turn{"user", result.prompt}, Turn{"assistant", summary})
 	}
 	token := rand.Text()
-	d.pendingPlan = &desktopPlanPreview{Token: token, BaseProjectRevision: d.projectRevision, Project: project, Prompt: result.prompt, Summary: summary}
-	d.send(fields{"type": "planPreview", "planToken": token, "baseProjectRevision": d.projectRevision, "summary": displaySummary, "changes": changes})
+	d.pendingPlan = &desktopPlanPreview{Token: token, BaseProjectRevision: baseRevision, Project: project, History: history, RequestCount: requestCount, Summary: summary}
+	d.planRefineReady = false
+	return d.sendPlanPreview(d.pendingPlan, result.usage)
+}
+
+func (d *desktop) sendPlanPreview(pending *desktopPlanPreview, usage *aiUsageSummary) error {
+	if pending == nil {
+		return errors.New("AI 변경안이 만료되었습니다. 현재 장면에서 다시 요청하세요.")
+	}
+	before, err := d.project.portable()
+	if err != nil {
+		return err
+	}
+	after, err := pending.Project.portable()
+	if err != nil {
+		return err
+	}
+	changes, err := planPreviewChanges(before, after)
+	if err != nil {
+		return err
+	}
+	if len(changes) == 0 {
+		return errors.New("제안된 변경이 없습니다.")
+	}
+	displaySummary := pending.Summary
+	if pending.RequestCount > 1 {
+		displaySummary = fmt.Sprintf("%d개 AI 요청을 하나의 변경으로 묶었습니다.\n\n최근 요청: %s", pending.RequestCount, displaySummary)
+	}
+	if usageText := aiUsageSummaryText(usage); usageText != "" {
+		if pending.RequestCount > 1 {
+			displaySummary += "\n\n마지막 요청 사용량\n" + usageText
+		} else {
+			displaySummary += "\n\n" + usageText
+		}
+	}
+	d.send(fields{
+		"type": "planPreview", "planToken": pending.Token,
+		"baseProjectRevision": pending.BaseProjectRevision, "summary": displaySummary,
+		"changes": changes, "requestCount": pending.RequestCount,
+		"canRefine": pending.RequestCount < maxAIPlanBatchRequests,
+	})
+	return nil
+}
+
+func (d *desktop) armPlanRefinement(op desktopInput) error {
+	pending := d.pendingPlan
+	if pending == nil || op.PlanToken == "" || op.PlanToken != pending.Token {
+		return errors.New("AI 변경안이 만료되었습니다. 현재 장면에서 다시 요청하세요.")
+	}
+	if op.BaseProjectRevision != pending.BaseProjectRevision || pending.BaseProjectRevision != d.projectRevision {
+		d.pendingPlan = nil
+		d.planRefineReady = false
+		return errors.New("요청한 뒤 프로젝트가 변경되어 오래된 AI 변경안을 이어 가지 않았습니다.")
+	}
+	if d.cancelEdit != nil {
+		return errors.New("추가 AI 요청이 이미 진행 중입니다.")
+	}
+	if d.run != "" || d.wantPlay {
+		return errors.New("플레이 중에는 AI 변경안을 이어서 편집할 수 없습니다.")
+	}
+	if pending.RequestCount >= maxAIPlanBatchRequests {
+		return errors.New("한 묶음에는 AI 요청을 최대 6개까지 넣을 수 있습니다.")
+	}
+	d.planRefineReady = true
+	d.notice("추가 요청을 입력한 뒤 AI 변경을 누르면 기존 미리보기에 묶입니다. 적용을 누를 때까지 저장되지 않습니다.")
 	return nil
 }
 
@@ -90,16 +197,21 @@ func (d *desktop) applyPlanPreview(op desktopInput) error {
 	}
 	if pending.BaseProjectRevision != d.projectRevision {
 		d.pendingPlan = nil
+		d.planRefineReady = false
 		return errors.New("요청한 뒤 프로젝트가 변경되어 오래된 AI 변경안을 적용하지 않았습니다.")
+	}
+	if d.cancelEdit != nil {
+		return errors.New("추가 AI 요청이 진행 중이므로 결과를 기다린 뒤 변경안을 적용하세요.")
 	}
 	if d.run != "" || d.wantPlay {
 		return errors.New("플레이 중에는 AI 변경안을 적용할 수 없습니다.")
 	}
 	d.pendingPlan = nil
+	d.planRefineReady = false
 	if err := d.commit(pending.Project, pending.Summary, "plan"); err != nil {
 		return err
 	}
-	d.rememberPlan(pending.Prompt, pending.Summary)
+	d.history = boundedPlanHistory(pending.History)
 	return nil
 }
 
@@ -107,20 +219,20 @@ func (d *desktop) discardPlanPreview(op desktopInput) error {
 	if d.pendingPlan == nil || op.PlanToken == "" || op.PlanToken != d.pendingPlan.Token {
 		return errors.New("AI 변경안이 이미 만료되었습니다.")
 	}
+	if d.cancelEdit != nil {
+		return errors.New("추가 AI 요청이 진행 중이므로 결과를 기다린 뒤 변경안을 폐기하세요.")
+	}
 	d.pendingPlan = nil
+	d.planRefineReady = false
 	d.state("AI 변경안을 적용하지 않았습니다.")
 	return nil
 }
 
-func (d *desktop) rememberPlan(prompt, summary string) {
-	if prompt == "" {
-		d.history = nil
-		return
+func boundedPlanHistory(history []Turn) []Turn {
+	if len(history) > 6 {
+		history = history[len(history)-6:]
 	}
-	d.history = append(d.history, Turn{"user", prompt}, Turn{"assistant", summary})
-	if len(d.history) > 6 {
-		d.history = append([]Turn(nil), d.history[len(d.history)-6:]...)
-	}
+	return append([]Turn(nil), history...)
 }
 
 func planPreviewChanges(before, after []byte) ([]planPreviewChange, error) {

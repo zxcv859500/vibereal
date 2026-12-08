@@ -880,7 +880,13 @@ static NSString *choiceTitle(NSString *key) {
     NSAlert *alert = [NSAlert new];
     alert.messageText = @"AI 변경안 검토";
     alert.informativeText = details;
+    BOOL canRefine = [packet[@"canRefine"] boolValue];
+    if (canRefine) {
+        [details appendString:@"\n\n추가 요청을 선택하면 지시를 더 입력해 이 변경안에 묶을 수 있습니다. 최대 6개 요청을 한 번에 적용합니다."];
+        alert.informativeText = details;
+    }
     [alert addButtonWithTitle:@"변경안 적용"];
+    if (canRefine) [alert addButtonWithTitle:@"추가 요청"];
     [alert addButtonWithTitle:@"폐기"];
     __weak Studio *weak = self;
     [alert beginSheetModalForWindow:_window completionHandler:^(NSModalResponse response) {
@@ -890,6 +896,10 @@ static NSString *choiceTitle(NSString *key) {
         if (response == NSAlertFirstButtonReturn && current) {
             [studio->_host send:@{@"type" : @"applyPlan", @"planToken" : token, @"baseProjectRevision" : revision}];
             [studio status:@"AI 변경안을 저장하고 있습니다."];
+        } else if (canRefine && response == NSAlertSecondButtonReturn && current) {
+            [studio->_host send:@{@"type" : @"refinePlanReady", @"planToken" : token, @"baseProjectRevision" : revision}];
+            [studio status:@"추가 요청을 입력하세요. 다음 미리보기에 기존 변경이 함께 표시됩니다."];
+            [studio->_window makeFirstResponder:studio->_prompt];
         } else {
             [studio->_host send:@{@"type" : @"discardPlan", @"planToken" : token}];
             [studio status:current ? @"AI 변경안을 적용하지 않았습니다." : @"프로젝트가 변경되어 오래된 AI 변경안을 적용하지 않았습니다."];
