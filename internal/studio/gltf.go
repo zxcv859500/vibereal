@@ -19,8 +19,8 @@ const maxGLTFBufferBytes = maxGameFileBytes
 
 type gltfDocument struct {
 	Asset struct {
-		Version    string `json:"version"`
-		MinVersion string `json:"minVersion"`
+		Version    string          `json:"version"`
+		MinVersion json.RawMessage `json:"minVersion"`
 	} `json:"asset"`
 	Scene              *int              `json:"scene"`
 	Scenes             []gltfScene       `json:"scenes"`
@@ -119,8 +119,11 @@ func importGLTFAsset(ctx context.Context, sourcePath, name string) (Mesh, error)
 	if doc.Asset.Version != "2.0" {
 		return Mesh{}, errors.New("glTF 2.0 형식만 지원합니다.")
 	}
-	if doc.Asset.MinVersion != "" && doc.Asset.MinVersion != "2.0" {
-		return Mesh{}, errors.New("glTF 최소 요구 버전이 지원 범위를 벗어납니다.")
+	if len(doc.Asset.MinVersion) != 0 {
+		var minVersion string
+		if bytes.Equal(bytes.TrimSpace(doc.Asset.MinVersion), []byte("null")) || json.Unmarshal(doc.Asset.MinVersion, &minVersion) != nil || minVersion != "2.0" {
+			return Mesh{}, errors.New("glTF 최소 요구 버전이 지원 범위를 벗어납니다.")
+		}
 	}
 	if len(doc.ExtensionsRequired) != 0 {
 		return Mesh{}, fmt.Errorf("필수 glTF 확장 %q은 아직 지원하지 않습니다.", doc.ExtensionsRequired[0])

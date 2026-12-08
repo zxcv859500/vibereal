@@ -160,6 +160,8 @@ func TestGLTFRejectsEscapingBuffersUnsupportedFeaturesAndBadRanges(t *testing.T)
 		"bad accessor range":          strings.Replace(string(raw), `"byteLength":36`, `"byteLength":8`, 1),
 		"wrong format":                strings.Replace(string(raw), `"version":"2.0"`, `"version":"1.0"`, 1),
 		"unsupported minimum version": strings.Replace(string(raw), `"version":"2.0"`, `"version":"2.0","minVersion":"2.1"`, 1),
+		"null minimum version":        strings.Replace(string(raw), `"version":"2.0"`, `"version":"2.0","minVersion":null`, 1),
+		"empty minimum version":       strings.Replace(string(raw), `"version":"2.0"`, `"version":"2.0","minVersion":""`, 1),
 	} {
 		t.Run(name, func(t *testing.T) {
 			candidate := filepath.Join(t.TempDir(), "invalid.gltf")
@@ -170,6 +172,14 @@ func TestGLTFRejectsEscapingBuffersUnsupportedFeaturesAndBadRanges(t *testing.T)
 				t.Fatal("unsupported or malformed glTF was accepted")
 			}
 		})
+	}
+	validMinimum := strings.Replace(string(raw), `"version":"2.0"`, `"version":"2.0","minVersion":"2.0"`, 1)
+	validMinimumPath := filepath.Join(filepath.Dir(path), "minimum.gltf")
+	if err := os.WriteFile(validMinimumPath, []byte(validMinimum), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := importGLTFAsset(context.Background(), validMinimumPath, "minimum.gltf"); err != nil {
+		t.Fatal("supported minimum version was rejected:", err)
 	}
 	if _, err := gltfTriangles(1, []int{0, 1, 2}); err == nil {
 		t.Fatal("line primitive was accepted")
