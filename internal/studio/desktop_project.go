@@ -21,6 +21,7 @@ func (d *desktop) load() error {
 		return err
 	}
 	d.storedRevision = file.Revision
+	d.undo, d.redo = nil, nil
 	switch {
 	case file.Game != nil:
 		d.project = *file.Game
@@ -39,7 +40,29 @@ func (d *desktop) load() error {
 		}()
 		return nil
 	}
-	return d.prepareProject(d.project)
+	if err := d.prepareProject(d.project); err != nil {
+		return err
+	}
+	undoRefs, undoRefsWarning := decodeProjectEditHistoryRefs(file.UndoSnapshots)
+	redoRefs, redoRefsWarning := decodeProjectEditHistoryRefs(file.RedoSnapshots)
+	var undoWarning, redoWarning bool
+	d.undo, undoWarning = loadProjectEditHistory(d.app.dir, undoRefs)
+	d.redo, redoWarning = loadProjectEditHistory(d.app.dir, redoRefs)
+	undoWarning = undoWarning || undoRefsWarning
+	redoWarning = redoWarning || redoRefsWarning
+	retained := make(map[string]struct{}, len(d.undo)+len(d.redo))
+	for _, stack := range [][]json.RawMessage{d.undo, d.redo} {
+		for _, raw := range stack {
+			retained[projectEditHistoryID(raw)] = struct{}{}
+		}
+	}
+	pruneErr := pruneProjectEditHistory(d.app.dir, retained)
+	if undoWarning || redoWarning || pruneErr != nil {
+		d.state("프로젝트는 열었지만 일부 실행 취소 기록을 복원하지 못했습니다.")
+	} else {
+		d.state("준비")
+	}
+	return nil
 }
 
 func (d *desktop) prepareProject(project GameProject) error {
@@ -218,7 +241,19 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	if err != nil {
 		return err
 	}
-	saved := projectFile{Revision: rand.Text()}
+	nextUndo, nextRedo, err := nextProjectEditHistory(d.undo, d.redo, d.document, kind)
+	if err != nil {
+		return err
+	}
+	undoSnapshots, redoSnapshots, retainedHistory, err := storeProjectEditHistory(d.app.dir, nextUndo, nextRedo)
+	if err != nil {
+		return err
+	}
+	saved := projectFile{
+		Revision:      rand.Text(),
+		UndoSnapshots: encodeProjectEditHistoryRefs(undoSnapshots),
+		RedoSnapshots: encodeProjectEditHistoryRefs(redoSnapshots),
+	}
 	if p.Version >= 3 {
 		saved.Game = &p
 	} else {
@@ -236,18 +271,7 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 		d.pendingPlan = nil
 		d.notice("프로젝트 변경이 저장되어 대기 중인 AI 변경안을 폐기했습니다.")
 	}
-	switch kind {
-	case "undo":
-		d.redo = boundedHistory(d.redo, d.document)
-		d.undo = d.undo[:len(d.undo)-1]
-	case "redo":
-		d.undo = boundedHistory(d.undo, d.document)
-		d.redo = d.redo[:len(d.redo)-1]
-	case "levelSelect": // Navigation preserves the edit history and redo stack.
-	default:
-		d.undo = boundedHistory(d.undo, d.document)
-		d.redo = nil
-	}
+	d.undo, d.redo = nextUndo, nextRedo
 	if d.cancelEdit != nil {
 		d.cancelEdit()
 		d.cancelEdit = nil
@@ -260,12 +284,12 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 		d.history = nil
 	}
 	if kind == "projectGenerationRestore" {
-		d.undo, d.redo = nil, nil
 		d.history = nil
 	}
 	d.document, d.project, d.scene = doc, p, current
 	d.projectRevision = saved.Revision
 	d.storedRevision = saved.Revision
+	_ = pruneProjectEditHistory(d.app.dir, retainedHistory)
 	if d.cancelUIPreview != nil {
 		d.cancelUIPreview()
 		d.cancelUIPreview = nil

@@ -408,9 +408,11 @@ func (a *studio) routes() http.Handler {
 }
 
 type projectFile struct {
-	Game     *GameProject `json:"game,omitempty"`
-	Scene    *Scene       `json:"scene,omitempty"`
-	Revision string       `json:"revision"`
+	Game          *GameProject    `json:"game,omitempty"`
+	Scene         *Scene          `json:"scene,omitempty"`
+	Revision      string          `json:"revision"`
+	UndoSnapshots json.RawMessage `json:"undoSnapshots,omitempty"`
+	RedoSnapshots json.RawMessage `json:"redoSnapshots,omitempty"`
 }
 
 func (a *studio) readProject() (projectFile, error) {
