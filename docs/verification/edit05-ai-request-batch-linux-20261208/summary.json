@@ -3,7 +3,7 @@
   "date": "2026-12-08",
   "repository": "zxcv859500/vibereal",
   "branch": "feat/edit05-multi-request-edit-batch-20261208",
-  "source_commit": "22ce991c7c46fe91d78df9f746658ef5c556e1a1",
+  "source_commit": "ad0ffd68222e85c9ae52028d997aa998043ee83a",
   "base_commit": "9bf92977c371eb92c38d2ea9c1c421a08f9d7aeb",
   "environment": {
     "os": "Linux",
@@ -28,15 +28,16 @@
     "The next preview compares the complete cumulative candidate with the unchanged saved project; up to six requests fit in one batch.",
     "Applying saves the whole candidate as one project edit and one undo item; discarding leaves the saved project unchanged.",
     "A follow-up requires an explicit current review token and unchanged project revision. Concurrent edits, playing, stale revisions, and a seventh request are rejected.",
-    "A failed or no-op refinement retains and re-displays the previous candidate."
+    "A refinement that leaves the candidate unchanged re-displays the previous candidate without counting the request. If a refinement reverses the whole batch to the saved project, it clears the pending candidate so the earlier proposal cannot be applied accidentally.",
+    "Starting Play while a batch is pending restores the review window and blocks Play until Apply or Discard; Play during an in-flight refinement does not cancel the request."
   ],
   "verification": [
     {
-      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -p=1 ./internal/studio -run 'Test(DesktopPlanPreview|DesktopPlanRefinement|ManualCommitInvalidatesPendingAIPlan|AIPlanApply)' -count=1",
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -p=1 ./internal/studio -run 'Test(DesktopPlanPreview|DesktopPlanRefinement|StartPlayKeepsPendingPlanReview|ManualCommitInvalidatesPendingAIPlan|AIPlanApply)' -count=1",
       "result": "passed"
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -race -p=1 ./internal/studio -run 'Test(DesktopPlanPreview|DesktopPlanRefinement|ManualCommitInvalidatesPendingAIPlan|AIPlanApply)' -count=1",
+      "command": "TMPDIR=/dev/shm/vibereal-edit-history-tmp GOTMPDIR=/dev/shm/vibereal-edit-history-tmp GOCACHE=/dev/shm/vibereal-shared-gocache GOMAXPROCS=2 go test -race -p=1 ./internal/studio -run 'Test(DesktopPlanPreview|DesktopPlanRefinement|StartPlayKeepsPendingPlanReview|ManualCommitInvalidatesPendingAIPlan|AIPlanApply)' -count=1",
       "result": "passed"
     },
     {
@@ -50,7 +51,7 @@
       "tests_failed": 0
     },
     {
-      "command": "gofmt -d internal/studio/ai_plan_preview.go internal/studio/ai_plan_preview_test.go internal/studio/desktop.go internal/studio/desktop_edits.go internal/studio/desktop_project.go",
+      "command": "gofmt -d internal/studio/ai_plan_preview.go internal/studio/ai_plan_preview_test.go internal/studio/desktop.go internal/studio/desktop_edits.go internal/studio/desktop_project.go internal/studio/desktop_play.go",
       "result": "passed with no formatting diff"
     },
     {
@@ -62,6 +63,8 @@
     "Two synthetic follow-up plans appear together in the preview while saved project bytes and undo history remain unchanged until approval.",
     "Applying a two-request candidate creates one undo entry, and one undo restores the original project.",
     "Follow-up dispatch requires an explicit current preview token; stale tokens and a seventh prompt are rejected.",
+    "An unchanged refinement preserves the prior candidate; a refinement returning the whole batch to the saved project clears the candidate.",
+    "Play restores the pending review and is blocked until a decision; Play does not cancel an in-flight refinement.",
     "Both macOS and Windows native source paths expose Add Request and return the explicit refinement packet; source wiring checks pass."
   ],
   "limits": [
@@ -71,6 +74,7 @@
     "No GitHub Actions workflow was manually started; these local results are not GitHub status checks."
   ],
   "review": {
-    "status": "pending PR creation and independent review"
+    "first_round_comment": "https://github.com/zxcv859500/vibereal/pull/153#issuecomment-7523892738",
+    "round_results": "Each review round and its result is recorded in a separate PR conversation comment."
   }
 }
