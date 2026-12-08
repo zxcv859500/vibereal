@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -126,6 +127,117 @@ func TestProjectBundleKeepsLegacyJSONSizeLimit(t *testing.T) {
 	legacy := make([]byte, maxGameFileBytes+1)
 	if _, err := decodeProjectBundle(legacy); err == nil || !strings.Contains(err.Error(), "32 MiB") {
 		t.Fatal("legacy JSON larger than the existing limit was accepted", err)
+	}
+}
+
+func TestProjectDirectoryRoundTripAndOverwrite(t *testing.T) {
+	raw := projectBundleFixture(t)
+	directory := filepath.Join(t.TempDir(), "바람섬.vibereal")
+	if err := writeProjectDirectory(directory, raw); err != nil {
+		t.Fatal("project folder save failed:", err)
+	}
+	for _, name := range []string{"manifest.json", "levels/level-start.json", "levels/level-ice.json", "assets/asset-mesh.json", "sources/asset-mesh.obj"} {
+		if _, err := os.Stat(filepath.Join(directory, filepath.FromSlash(name))); err != nil {
+			t.Fatalf("project folder file %q missing: %v", name, err)
+		}
+	}
+	opened, err := decodeProjectDirectory(directory)
+	if err != nil {
+		t.Fatal("project folder open failed:", err)
+	}
+	want, err := parseProject(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := parseProject(opened)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("project folder round trip changed portable data: %v", err)
+	}
+
+	want.Name = "새 이름"
+	changed, err := want.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writeProjectDirectory(directory, changed); err != nil {
+		t.Fatal("existing project folder could not be updated:", err)
+	}
+	opened, err = decodeProjectDirectory(directory)
+	if err != nil {
+		t.Fatal("updated project folder could not be reopened:", err)
+	}
+	got, err = parseProject(opened)
+	if err != nil || got.Name != "새 이름" {
+		t.Fatalf("updated project folder lost the new project name: %q %v", got.Name, err)
+	}
+	entries, err := os.ReadDir(filepath.Dir(directory))
+	if err != nil || len(entries) != 1 || entries[0].Name() != filepath.Base(directory) {
+		t.Fatalf("temporary or backup folders were left behind: %v %v", entries, err)
+	}
+}
+
+func TestProjectDirectoryDesktopCommands(t *testing.T) {
+	project, err := parseProject(projectBundleFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saver := projectFunctionDesktop(t, project)
+	directory := filepath.Join(t.TempDir(), "portable-project")
+	if err := saver.handle(desktopInput{Type: "saveDirectory", Path: directory}); err != nil {
+		t.Fatal("desktop folder-save command failed:", err)
+	}
+	opener := projectFunctionDesktop(t, singleLevel(sample()))
+	if err := opener.handle(desktopInput{Type: "openDirectory", Path: directory}); err != nil {
+		t.Fatal("desktop folder-open command failed:", err)
+	}
+	if !reflect.DeepEqual(opener.project, project) {
+		t.Fatal("desktop folder-open command did not load the project")
+	}
+}
+
+func TestProjectDirectoryRejectsUnexpectedOrCorruptFilesWithoutOverwriting(t *testing.T) {
+	raw := projectBundleFixture(t)
+	directory := filepath.Join(t.TempDir(), "Project")
+	if err := writeProjectDirectory(directory, raw); err != nil {
+		t.Fatal(err)
+	}
+	unexpected := filepath.Join(directory, "notes.txt")
+	if err := os.WriteFile(unexpected, []byte("user data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := decodeProjectDirectory(directory); err == nil || !strings.Contains(err.Error(), "설명되지 않은") {
+		t.Fatal("unlisted project-folder file was accepted", err)
+	}
+	if err := writeProjectDirectory(directory, raw); err == nil {
+		t.Fatal("save replaced a folder containing unrelated user data")
+	}
+	if data, err := os.ReadFile(unexpected); err != nil || string(data) != "user data" {
+		t.Fatal("unrelated folder data was changed", err)
+	}
+	if err := os.Remove(unexpected); err != nil {
+		t.Fatal(err)
+	}
+
+	levelPath := filepath.Join(directory, "levels", "level-start.json")
+	if err := os.WriteFile(levelPath, []byte(`{"corrupt":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := decodeProjectDirectory(directory); err == nil || !strings.Contains(err.Error(), "손상") {
+		t.Fatal("project folder accepted a file with a mismatched hash", err)
+	}
+}
+
+func TestProjectDirectoryRejectsSymbolicLinks(t *testing.T) {
+	directory := filepath.Join(t.TempDir(), "Project")
+	if err := writeProjectDirectory(directory, projectBundleFixture(t)); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(directory, "levels", "linked.json")
+	if err := os.Symlink(filepath.Join(directory, "levels", "level-start.json"), link); err != nil {
+		t.Skipf("symlink creation is unavailable: %v", err)
+	}
+	if _, err := decodeProjectDirectory(directory); err == nil || !strings.Contains(err.Error(), "심볼릭 링크") {
+		t.Fatal("project folder followed a symbolic link", err)
 	}
 }
 

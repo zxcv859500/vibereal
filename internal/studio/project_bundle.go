@@ -50,6 +50,34 @@ type projectBundleFile struct {
 // encodeProjectBundle writes a portable project archive with independent level,
 // imported-mesh and optional original OBJ source records. The archive excludes editor caches.
 func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
+	files, err := encodeProjectBundleFiles(raw)
+	if err != nil {
+		return nil, err
+	}
+	var archive bytes.Buffer
+	writer := zip.NewWriter(&archive)
+	for _, file := range files {
+		header := &zip.FileHeader{Name: file.name, Method: zip.Deflate, Modified: time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)}
+		entry, err := writer.CreateHeader(header)
+		if err != nil {
+			_ = writer.Close()
+			return nil, err
+		}
+		if _, err := entry.Write(file.data); err != nil {
+			_ = writer.Close()
+			return nil, err
+		}
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	if archive.Len() > projectBundleMaxBytes {
+		return nil, fmt.Errorf("휴대용 프로젝트는 %d MiB까지 지원합니다.", projectBundleMaxBytes>>20)
+	}
+	return archive.Bytes(), nil
+}
+
+func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) {
 	if len(raw) == 0 || len(raw) > maxGameFileBytes {
 		return nil, errors.New("프로젝트 파일은 32 MiB까지 지원합니다.")
 	}
@@ -126,28 +154,14 @@ func encodeProjectBundle(raw json.RawMessage) ([]byte, error) {
 	}
 	files = append(files, projectBundleFile{name: "manifest.json", data: manifestData})
 	sort.Slice(files, func(i, j int) bool { return files[i].name < files[j].name })
-
-	var archive bytes.Buffer
-	writer := zip.NewWriter(&archive)
+	var total int64
 	for _, file := range files {
-		header := &zip.FileHeader{Name: file.name, Method: zip.Deflate, Modified: time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)}
-		entry, err := writer.CreateHeader(header)
-		if err != nil {
-			_ = writer.Close()
-			return nil, err
+		if len(file.data) > maxGameFileBytes || total+int64(len(file.data)) > projectBundleMaxBytes {
+			return nil, errors.New("휴대용 프로젝트의 파일 크기가 한도를 넘습니다.")
 		}
-		if _, err := entry.Write(file.data); err != nil {
-			_ = writer.Close()
-			return nil, err
-		}
+		total += int64(len(file.data))
 	}
-	if err := writer.Close(); err != nil {
-		return nil, err
-	}
-	if archive.Len() > projectBundleMaxBytes {
-		return nil, fmt.Errorf("휴대용 프로젝트는 %d MiB까지 지원합니다.", projectBundleMaxBytes>>20)
-	}
-	return archive.Bytes(), nil
+	return files, nil
 }
 
 func projectBundleRecord(id, name string, data []byte) projectBundleEntry {
@@ -198,6 +212,20 @@ func decodeProjectBundle(data []byte) (json.RawMessage, error) {
 			return nil, errors.New("휴대용 프로젝트 파일이 손상되었거나 크기가 너무 큽니다.")
 		}
 		files[name] = content
+	}
+	return decodeProjectBundleFiles(files)
+}
+
+func decodeProjectBundleFiles(files map[string][]byte) (json.RawMessage, error) {
+	if len(files) == 0 || len(files) > projectBundleMaxFiles {
+		return nil, errors.New("휴대용 프로젝트 파일 목록을 확인하세요.")
+	}
+	var total int64
+	for _, content := range files {
+		if len(content) > maxGameFileBytes || total+int64(len(content)) > projectBundleMaxBytes {
+			return nil, errors.New("휴대용 프로젝트의 압축 해제 크기가 한도를 넘습니다.")
+		}
+		total += int64(len(content))
 	}
 	manifestData, ok := files["manifest.json"]
 	if !ok {
@@ -320,8 +348,11 @@ func readProjectBundleEntries(files map[string][]byte, entries []projectBundleEn
 		}
 		ids[entry.ID], paths[entry.Path] = true, true
 		content, ok := files[entry.Path]
-		if !ok || int64(len(content)) != entry.Bytes {
+		if !ok {
 			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 파일이 없습니다.")
+		}
+		if int64(len(content)) != entry.Bytes {
+			return nil, errors.New("휴대용 프로젝트의 레벨·에셋 파일 크기가 달라 손상되었습니다.")
 		}
 		digest := sha256.Sum256(content)
 		if hex.EncodeToString(digest[:]) != entry.SHA256 {
@@ -349,8 +380,11 @@ func readProjectBundleSources(files map[string][]byte, entries []projectBundleEn
 		}
 		paths[entry.Path] = true
 		content, ok := files[entry.Path]
-		if !ok || int64(len(content)) != entry.Bytes {
+		if !ok {
 			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 파일이 없습니다.")
+		}
+		if int64(len(content)) != entry.Bytes {
+			return nil, errors.New("휴대용 프로젝트의 OBJ 원본 크기가 달라 손상되었습니다.")
 		}
 		digest := sha256.Sum256(content)
 		if hex.EncodeToString(digest[:]) != entry.SHA256 {

@@ -889,6 +889,15 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		d.notice("게임을 내보냈습니다.")
 		return nil
+	case "saveDirectory":
+		if op.Path == "" {
+			return nil
+		}
+		if err := writeProjectDirectory(op.Path, d.document); err != nil {
+			return err
+		}
+		d.notice("레벨과 에셋을 분리한 프로젝트 폴더에 저장했습니다.")
+		return nil
 	case "play", "playGame":
 		id := d.project.ActiveLevelID
 		if d.playOrigin != "" {
@@ -993,6 +1002,12 @@ func (d *desktop) handle(op desktopInput) error {
 			return err
 		}
 		return d.change(raw, "프로젝트를 열었습니다.", "open")
+	case "openDirectory":
+		raw, err := decodeProjectDirectory(op.Path)
+		if err != nil {
+			return err
+		}
+		return d.change(raw, "프로젝트 폴더를 열었습니다.", "open")
 	case "levelSelect", "levelDuplicate", "levelRename", "levelStart", "levelDelete", "projectRename", "portalSet", "portalClear":
 		return d.changeLevel(op)
 	case "plan":

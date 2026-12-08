@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-08",
+  "task": "PROJECT-01 directory-backed portable project folders",
+  "environment": {
+    "os": "Linux",
+    "branch": "feat/project01-directory-store-20261208",
+    "base": "a7f15d2b5660bb7cf323b8fcc0496a6ebcbb4225",
+    "github_actions_used": false
+  },
+  "implemented": [
+    "Read and write a project folder using the existing portable manifest, levels/<id>.json, assets/<id>.json, and sources/<asset-id>.obj layout.",
+    "Open and save folder commands are connected to both macOS and Windows Studio menus and native folder pickers.",
+    "Folder reads reject symlinks, nested folders, unsupported entries, oversized files, and manifest/hash mismatches.",
+    "Folder saves stage into a sibling directory, replace only an empty or valid project folder, roll back ordinary rename failures, and preserve arbitrary non-project folders.",
+    "Folder save snapshots the current editor document; the existing environment-local automatic save remains authoritative and the selected external folder is not continuously synchronized."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run 'TestProject(Bundle|Directory)' -count=1",
+      "result": "passed",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go test -race ./internal/studio -run 'TestProject(Bundle|Directory)' -count=1",
+      "result": "passed",
+      "log": "go-race-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm/vibereal-tmp go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "python3 tests/project_directory_store.py",
+      "result": "passed: 13 macOS/Windows menu and storage wiring checks",
+      "log": "native-source.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "not_verified": [
+    "AppKit and Win32 native builds and physical file-picker interaction were not run; this Linux environment has no Xcode/xcrun or LLVM-MinGW Windows SDK toolchain.",
+    "APFS, NTFS, external-volume behavior, crash/power-loss recovery, and actual macOS/Windows project-location acceptance require those operating systems and devices.",
+    "A Windows Go test-binary cross-compile was attempted but stopped because the shared temporary filesystem ran out of space; it is not counted as a code failure or a successful verification."
+  ],
+  "limitations": [
+    "Linux verification does not substitute for macOS or Windows native acceptance.",
+    "A process or system interruption during directory replacement can leave a hidden staging or backup folder; the old project is retained in the backup path if the replacement rename fails.",
+    "No GitHub status check was posted."
+  ]
+}
