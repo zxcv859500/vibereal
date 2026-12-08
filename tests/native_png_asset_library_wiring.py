@@ -18,6 +18,8 @@ windows = read("native/desktop/windows/main.cpp")
 windows_assets = read("native/desktop/windows/asset_library.cpp")
 windows_header = read("native/desktop/windows/asset_library.hpp")
 windows_build = read("tools/build_windows_desktop.py")
+usage = read("internal/studio/asset_usage.go")
+desktop = read("internal/studio/desktop.go")
 
 assert 'case ".png":' in studio and 'case "assetReimport":' in studio
 assert 'replacing.PNG = imagePNG' in studio and 'scene.assetPosition(op.AssetID)' in studio
@@ -49,5 +51,13 @@ assert 'CLSID_WICImagingFactory' in windows_assets
 assert 'bool placeable{}' in windows_header
 assert 'library.placeable' in windows
 assert '-lwindowscodecs' in windows_build
+
+assert 'func (p GameProject) assetUsageDocument(assetID string)' in usage
+assert 'maxAssetUsageDetails = 128' in usage
+assert 'PrefabInstances' in usage and 'BaseColorImageID == assetID' in usage
+assert 'case "assetUsageGet":' in desktop and '"type": "document"' in desktop
+assert '@"type" : @"assetUsageGet"' in mac_assets and '@"library-usage"' in mac_assets
+assert 'LibraryUsage = 243' in windows and '"type", "assetUsageGet"' in windows
+assert 'usage{}' in windows_header and 'library.usage' in windows
 
 print("PASS: PNG project assets are portable in storage and handled by both native libraries")

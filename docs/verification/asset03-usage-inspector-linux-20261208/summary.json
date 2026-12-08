@@ -1,0 +1,67 @@
+{
+  "objective": "ASSET-03 read-only project asset usage inspector feature slice",
+  "environment": "Linux cloud workspace; quota-free local verification; no GitHub Actions run launched",
+  "base_revision": "5765fb4b3d47e6574cc030dd7d32d6399783b522",
+  "status": "passed targeted Linux verification",
+  "scope": {
+    "supported_references": [
+      "direct level placements",
+      "prefab source objects and instances",
+      "PNG base-color mesh dependencies including level and prefab use"
+    ],
+    "limits": [
+      "read only",
+      "deterministic detail order",
+      "maximum 128 detail rows",
+      "unknown asset IDs rejected",
+      "GameUI image namespace excluded"
+    ],
+    "not_completed_in_this_slice": [
+      "asset dependency hashing standardization",
+      "file move/delete/dedup/reference repair",
+      "Mac/Windows GUI/GPU/device acceptance"
+    ]
+  },
+  "commands": [
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -p 1 ./internal/studio -run '^Test(ProjectAssetUsage|AssetUsageGet)' -count=1",
+      "exit_code": 0,
+      "result": "4 focused tests passed"
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test -race -p 1 ./internal/studio -run '^Test(ProjectAssetUsage|AssetUsageGet)' -count=1",
+      "exit_code": 0,
+      "result": "4 focused tests passed under race detector"
+    },
+    {
+      "command": "GOWORK=off GOENV=off GOTOOLCHAIN=local GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "exit_code": 0,
+      "result": "PASS: native asset library and usage command source wiring"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "not_run": [
+    "full Go regression suite; this feature slice used targeted tests",
+    "AppKit/Win32 builds and GUI/GPU tests: no xcrun, Apple SDK or MinGW toolchain in this Linux environment"
+  ],
+  "source_sha256": {
+    "internal/studio/asset_usage.go": "61b50b0a0f838a85a9b00cf1d832d44f41080e9cc64a80fddf74d160f6bc2c52",
+    "internal/studio/asset_usage_test.go": "d0cb2028da597d0bba4a607d34d873df836cf6df9ddd7ec64b12225c2be3b191",
+    "internal/studio/desktop.go": "efd9520aeb7de99d837fe4b6662c34080fde6d02ad8a775f31cbfac6a78cb3cc",
+    "native/desktop/macos/ProjectAssets.m": "2ea8bb9ded797d6fac359e2ed0c64d9aac007430a93bc920afec2a145d3e8710",
+    "native/desktop/windows/asset_library.hpp": "725c342555aa49697899f629b4d847cdad6eea27cda866de185c8d6f9840c0bf",
+    "native/desktop/windows/main.cpp": "2423474dcb146ef66370a0ad13124251087d5efedfe0e176cf9319d7c7c456d8",
+    "tests/native_png_asset_library_wiring.py": "e729c3a6bf6a2fa76263b9cf7207ec397b32aeba8fe6af287657cb046a1f6ab3",
+    "web/native-help.ko.txt": "cd89a4d02cdcb5c5482054f967a485989bebb3a39dc9ea17216fe61f1085d4f4",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "4b793975cd45d1b2d4c7721649542bdbeaa69456b5a1519f1f6504cb407f9fb8",
+    "docs/REMAINING-WORK.ko.md": "eb00d8db58f1effa77e3ea53285c033f246ea6c9dcf89a16117902e939b82355",
+    "docs/ROADMAP.ko.md": "9688428c7be1338f907c47a528e8120c76adccd9bf8e8861923724c446a0309a"
+  }
+}

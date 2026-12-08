@@ -715,6 +715,13 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.handleGame(op)
 	}
 	switch op.Type {
+	case "assetUsageGet":
+		title, document, err := d.project.assetUsageDocument(op.AssetID)
+		if err != nil {
+			return err
+		}
+		d.send(fields{"type": "document", "title": title, "text": document})
+		return nil
 	case "help", "licenses":
 		name, title := "native-help.ko.txt", "사용 설명서"
 		if op.Type == "licenses" {
