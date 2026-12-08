@@ -531,7 +531,7 @@ OBJ 형상 가져오기·재가져오기·검색·레벨 간 공유·배치는 �
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| ASSET-01 | P1 | 대기 | glTF/GLB·확장 OBJ, 축·단위·법선·UV 보존. FBX는 의존성과 배포 조건을 별도 검토. |
+| ASSET-01 | P1 | Linux 기능 구현·표적 검증 완료 · Mac/Windows native acceptance 대기 | 콘텐츠 드로어에서 OBJ/glTF 2.0/GLB 2.0 정적 메시 가져오기·재가져오기, 공용 ID와 모든 레벨 사용처 유지. glTF의 node 변환·Y-up·미터 크기·법선·TEXCOORD_0, OBJ의 `vn`·`vt` seam 보존을 프로젝트 형식 19에 저장한다. 상대 buffer URI 폴더 경계를 검사한다. Linux parser/저장·undo/redo와 두 native 선택기 wiring을 표적 확인했다. 재질·이미지·텍스처 표시·스켈레톤·애니메이션·morph target·필수 확장은 미지원이며 RENDER-01/ASSET-02 후속이다. macOS/Windows의 동일 표준 자료 UI·GPU 표시·패키지 수용은 각 지원 OS에서 확인한다. OBJ는 기존 정규화 크기 규칙을 유지한다. FBX는 의존성과 배포 조건을 별도 검토한다. [Linux 근거](verification/asset01-static-mesh-import-linux-20261208/summary.json) |
 | ASSET-02 | P1 | 대기 | 이미지·텍스처·재질·스켈레톤·애니메이션 클립·오디오의 형식·참조·저장·미리보기·배포. UI 개발본의 제한된 공용 PNG 자료는 UI-01에서 추적하며 범용 에셋 파이프라인 완성으로 세지 않는다. |
 | ASSET-03 | P1 | 대기 | 안정적인 ID·해시·종속 관계·사용처 조회, 파일 이동/삭제·중복 정리·참조 복구. |
 | ASSET-04 | P2 | 대기 | 비동기 가져오기·취소·변환 캐시·변경 감지·플랫폼별 변환과 재가져오기 설정 보존. |
