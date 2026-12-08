@@ -1,0 +1,8 @@
+{"Time":"2026-12-08T14:23:14.28824159+09:00","Action":"start","Package":"vibereal.studio/editor/internal/studio"}
+{"Time":"2026-12-08T14:23:14.292299985+09:00","Action":"run","Package":"vibereal.studio/editor/internal/studio","Test":"TestProjectGenerationCanRecoverCorruptStartupAutosave"}
+{"Time":"2026-12-08T14:23:14.292331001+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestProjectGenerationCanRecoverCorruptStartupAutosave","Output":"=== RUN   TestProjectGenerationCanRecoverCorruptStartupAutosave\n"}
+{"Time":"2026-12-08T14:23:14.347650529+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestProjectGenerationCanRecoverCorruptStartupAutosave","Output":"--- PASS: TestProjectGenerationCanRecoverCorruptStartupAutosave (0.06s)\n"}
+{"Time":"2026-12-08T14:23:14.347692331+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Test":"TestProjectGenerationCanRecoverCorruptStartupAutosave","Elapsed":0.06}
+{"Time":"2026-12-08T14:23:14.347731229+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Output":"PASS\n"}
+{"Time":"2026-12-08T14:23:14.348613122+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Output":"ok  \tvibereal.studio/editor/internal/studio\t0.060s\n"}
+{"Time":"2026-12-08T14:23:14.348632461+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Elapsed":0.06}
