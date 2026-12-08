@@ -1,0 +1,42 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ v5 components and typed logic round-trip without a compulsory gate (10.801987ms)
+✔ compound collider parts validate as bounded collider-local primitive shapes (2.094331ms)
+✔ FIFO events and rule order are deterministic and once is consumed before recursive emit (4.014341ms)
+✔ behavior budgets terminate signal cycles and numeric overflow with an actionable error (32.154002ms)
+✔ timer, enter, exit and cumulative interact inputs execute once per actual edge (19.011689ms)
+✔ once, level/entity variables and visual/collision transforms restore while game scope uses incoming state (5.987682ms)
+✔ component render meshes are unit-local and logical entities emit no native geometry (76.06219ms)
+✔ component collider contact events follow the real physics contacts (35.442142ms)
+✔ fast collision begin event survives separation within one fixed physics tick (5.26092ms)
+✔ controller contact source includes ground and emits end when jumping away (3.756408ms)
+✔ controller can jump while moving uphill on a supported slope (14.780334ms)
+✔ controller can traverse and jump from a supported 60-degree slope (38.102877ms)
+✔ controller climbs and jumps from a vertically moving 15-degree kinematic slope (36.53399ms)
+✔ controller inherits vertical velocity from a moving kinematic platform when jumping (11.378585ms)
+✔ controller follows a moving kinematic platform while grounded (10.086289ms)
+✔ controller follows the contact-point velocity of a rotating kinematic platform (9.53594ms)
+✔ controller inherits averaged contact velocity from a compound rotating platform (13.577983ms)
+✔ controller inherits tangential contact velocity when jumping from a rotating kinematic platform (11.205658ms)
+✔ controller inherits vertical contact velocity when jumping from pitching and rolling kinematic platforms (31.264628ms)
+✔ controller climbs stairs up to 0.30 m with a supported landing and stops above its limit (58.983161ms)
+✔ natural-language key and door recipe is playable with movement and E and leaves authored data unchanged (18.806194ms)
+✔ natural-language variables, rules and component edits validate atomically (15.305997ms)
+✔ portal actions capture typed state and win/lose actions terminate custom gameplay (2.128882ms)
+✔ explicit small component boxes keep their requested physical size (0.6104ms)
+✔ rotating a falling dynamic component preserves its current position and velocity (9.43572ms)
+✔ portal arrival seeds occupied triggers until exit and re-entry while explicit E still works (9.26118ms)
+✔ playTime counts simulation in this visit and excludes loading, paused time and restored state (3.238576ms)
+✔ behavior 11 applies one bounded world impulse to an active dynamic rigid body (3.452785ms)
+✔ behavior 12 sets world linear velocity on dynamic bodies and rejects old versions or controllers (3.786813ms)
+✔ behavior 13 sets bounded world angular velocity in degrees per second and keeps linear velocity (2.997967ms)
+✔ behavior 14 update events reapply bounded force before each fixed physics step (15.780114ms)
+✔ behavior 14 update transitions in state machines run before physics integration (6.659534ms)
+✔ impulse preserves legacy bodies and accepts collision-guaranteed function parameters (1.009885ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 693.40391

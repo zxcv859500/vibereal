@@ -1,0 +1,56 @@
+{
+  "feature": "PHYS-03 compound moving-support contact-patch velocity",
+  "date": "2026-12-08",
+  "base_commit": "c3145bfb8efc2a853e035a4b5bdfe732b3a560cb",
+  "implementation": [
+    "Group supported contacts by moving support body and average each accepted contact-point velocity before choosing the moving support.",
+    "Keep moving-support preference over static floor contacts and retain the existing separating-speed and support-normal filters.",
+    "Add a physics contract test for averaging and a simulation regression for jumping from a rotating kinematic compound collider.",
+    "Clarify feature-sized PR scope in AGENTS.md and update PHYS-03 roadmap records.",
+    "Preserve a zero mean for symmetric opposing angular contact velocities rather than returning one point velocity."
+  ],
+  "verification": {
+    "environment": "Linux; Node v24.22.3; vendored Cannon.js",
+    "commands": [
+      {
+        "command": "node --test tests/physics.test.cjs",
+        "result": "passed",
+        "passed": 31,
+        "failed": 0,
+        "duration_ms": 877.187632,
+        "log": "physics.test.log"
+      },
+      {
+        "command": "node --test tests/behavior.test.cjs",
+        "result": "passed",
+        "passed": 33,
+        "failed": 0,
+        "duration_ms": 693.40391,
+        "log": "behavior.test.log"
+      },
+      {
+        "command": "node --check web/physics.js && node --check tests/physics.test.cjs && node --check tests/behavior.test.cjs",
+        "result": "passed"
+      },
+      {
+        "command": "git diff --check",
+        "result": "passed"
+      }
+    ],
+    "scope": "Targeted physics and behavior regression files only; the full repository suite was not run."
+  },
+  "limits": [
+    "Linux CPU simulation does not verify macOS or Windows native builds, GUI, hardware GPU, device loss, or real-device acceptance.",
+    "No GitHub Actions workflow or status check was run or claimed."
+  ],
+  "sha256": {
+    "web/physics.js": "f7dfcd385a18110a2c278fc560dc88c2eafac4274b0ede5911512e4ec7be3484",
+    "tests/physics.test.cjs": "e1ab1a5b30dfb68fb077c391d03dbe6e1a29c12c472fdc1460d5934d8e9610b8",
+    "tests/behavior.test.cjs": "baf3e7c91e8f209907a1898e6e40170592d93b16a2310b10dbaa4713036f0011",
+    "AGENTS.md": "09dd16c637caaa0056574b8d112b24905476bce3d232d820e9af253a95a8103f",
+    "docs/ROADMAP.ko.md": "ad6533edc7a412a42fb2e0d82345571c81b7a824a4a7edda82efb8509aa5d92e",
+    "docs/REMAINING-WORK.ko.md": "ea8e0fd9df22dde2fd133a97e1d8eba6bb5c887335521802af9f177bbf44667f",
+    "docs/verification/phys03-compound-support-velocity-linux-20261208/physics.test.log": "0ac4e10c68a9425c23f0e45aaab1d71da9fb59502a7270477580c8703faafa76",
+    "docs/verification/phys03-compound-support-velocity-linux-20261208/behavior.test.log": "d8cd30e8441cbb649c95bd5b70656bfc91b4cf63766da01beb895d206f326492"
+  }
+}
