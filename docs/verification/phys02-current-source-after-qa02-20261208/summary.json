@@ -1,7 +1,7 @@
 {
   "date": "2026-12-08",
   "milestone": "PHYS-02 current-main collision preview Linux closeout after AI-02 merge",
-  "currentMainCommit": "941536f8895eccee09dda2a7a20fbe97bb6b1514",
+  "currentMainCommit": "8f50e81633283081ea8f8b630ee0825644eec367",
   "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
   "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
   "previousMilestoneCloseout": {
@@ -127,5 +127,15 @@
     "TestNativeExportCLIRealExporterAllTargets",
     "TestNativeReleaseAllTargetsSettingsAndPayload",
     "TestPrefabExportsCompileAuthoringWithoutChangingSource"
-  ]
+  ],
+  "focusedVerificationCommit": "941536f8895eccee09dda2a7a20fbe97bb6b1514",
+  "phys02CloseoutPR": {
+    "number": 131,
+    "url": "https://github.com/zxcv859500/vibereal/pull/131",
+    "headCommit": "91b352021e402cfc9020dd05d9128d3bb1ba798f",
+    "mergeCommit": "8f50e81633283081ea8f8b630ee0825644eec367",
+    "mergedAt": "2026-12-08T04:54:28Z",
+    "findingComment": "https://github.com/zxcv859500/vibereal/pull/131#issuecomment-7506393524",
+    "noFindingsComment": "https://github.com/zxcv859500/vibereal/pull/131#issuecomment-7506411212"
+  }
 }
