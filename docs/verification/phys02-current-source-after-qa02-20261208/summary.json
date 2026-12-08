@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-08",
+  "milestone": "PHYS-02 current-main collision preview Linux closeout after AI-02 merge",
+  "currentMainCommit": "941536f8895eccee09dda2a7a20fbe97bb6b1514",
+  "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+  "previousMilestoneCloseout": {
+    "milestone": "AI-02 current-main source closeout record",
+    "pullRequest": 130,
+    "mergeCommit": "941536f8895eccee09dda2a7a20fbe97bb6b1514",
+    "mergedAt": "2026-12-08T04:46:21Z"
+  },
+  "productSourceIdentity": {
+    "fullRunManifestFiles": 797,
+    "exactCurrentMainMatches": 797,
+    "treeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "procedure": "Compare every product path, byte length and SHA-256 in the latest Docker full-run source-files.json against git show HEAD:<path> at currentMainCommit."
+  },
+  "phys02SourceIdentity": {
+    "focusedPathCount": 4,
+    "exactCurrentMainToFullRunMatches": 4,
+    "files": [
+      {
+        "path": "web/engine.js",
+        "bytes": 50864,
+        "sha256": "ed6b7410f699f66c1f5e6d8cb88bc27d3ef3426f1d7c671408c02125c4c49042",
+        "matchesFullRun": true
+      },
+      {
+        "path": "web/physics.js",
+        "bytes": 95601,
+        "sha256": "5d47db1b33d14112768a0e536681001e02f092b8a42f25d3ca797ee8514a6aca",
+        "matchesFullRun": true
+      },
+      {
+        "path": "tests/engine.test.cjs",
+        "bytes": 44043,
+        "sha256": "3adaaf77452394411628528e2d921ed8a8de33899520959840aa634b7b1326f7",
+        "matchesFullRun": true
+      },
+      {
+        "path": "tests/physics.test.cjs",
+        "bytes": 43520,
+        "sha256": "66a99768eb5de5cffac58303530991bf81d478415e63b1db7788b5458ec4f675",
+        "matchesFullRun": true
+      }
+    ]
+  },
+  "linuxVerification": {
+    "latestFullRun": {
+      "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+      "commandCount": 29,
+      "passedCommands": 29,
+      "elapsedSeconds": 1972.42,
+      "nodeTests": 629,
+      "goNormalSeconds": 148.071,
+      "goRaceSeconds": 1481.403,
+      "explicitArtifactFixtureSkips": [
+        "TestBrandWindowsPlayerActualTemplates",
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ]
+    },
+    "focusedTests": [
+      {
+        "name": "engine",
+        "command": "node --test tests/engine.test.cjs",
+        "status": "passed",
+        "tests": 18,
+        "passed": 18,
+        "failed": 0,
+        "elapsedSeconds": 1.499,
+        "log": "engine-test.tap",
+        "logSha256": "e2b4ce5c0828d81c62c98461bd50df3436cc737fb22ca3fe39dad13ec5686943",
+        "durationMs": 1498.573983
+      },
+      {
+        "name": "physics",
+        "command": "node --test tests/physics.test.cjs",
+        "status": "passed",
+        "tests": 30,
+        "passed": 30,
+        "failed": 0,
+        "elapsedSeconds": 0.848,
+        "log": "physics-test.tap",
+        "logSha256": "5b48feb5d0fd00c180b2d3e2afaa1eccf3b6bdb357585763328aa3b3f0687762",
+        "durationMs": 786.384028
+      }
+    ],
+    "scope": {
+      "verified": "Renderless collider/trigger preview for box, sphere, Y-up capsule, static mesh and compound shapes follows parent affine/shear transforms and agrees with Cannon physics geometry.",
+      "notIncluded": "Shape-drag authoring handles are tracked under EDIT-02."
+    },
+    "actionsQuotaUsed": false,
+    "githubStatusPublished": false,
+    "localMacFilesOrSDKUsed": false
+  },
+  "externalPreconditions": {
+    "macOS": {
+      "xcodebuildAvailable": false,
+      "xcrunAvailable": false,
+      "needed": [
+        "Native build, GUI/GPU, filesystem and supported-device acceptance"
+      ]
+    },
+    "windows": {
+      "x86_64W64MingwGxxAvailable": false,
+      "aarch64W64MingwGxxAvailable": false,
+      "needed": [
+        "Native build, GUI/GPU, filesystem and supported-device acceptance"
+      ]
+    }
+  },
+  "priorImplementationCloseout": {
+    "number": 65,
+    "url": "https://github.com/zxcv859500/vibereal/pull/65",
+    "headSha": "8e2a27a724340e008dc64f9d52f30811e845246e",
+    "reviewCommentId": 7482221960,
+    "reviewCommentUrl": "https://github.com/zxcv859500/vibereal/pull/65#issuecomment-7482221960",
+    "reviewOutcome": "no actionable findings",
+    "mergedAt": "2026-12-07T12:36:54Z",
+    "mergeCommitSha": "e2d492760aae07ce2a38b3d0a36980979df87065"
+  },
+  "dockerFullRunExplicitArtifactFixtureSkips": [
+    "TestBrandWindowsPlayerActualTemplates",
+    "TestNativeExportCLIRealExporterAllTargets",
+    "TestNativeReleaseAllTargetsSettingsAndPayload",
+    "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+  ]
+}
