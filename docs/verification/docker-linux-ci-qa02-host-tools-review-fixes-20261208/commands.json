@@ -1,0 +1,533 @@
+[
+  {
+    "name": "go-version",
+    "command": [
+      "go",
+      "version"
+    ],
+    "startedAtUnix": 1796698023.521981,
+    "status": "PASS",
+    "log": "go-version.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.008,
+    "logBytes": 33,
+    "logSha256": "3008ffc50874cac169bf0446997798346d244c5c1ff94af771a02191f465a4b1"
+  },
+  {
+    "name": "python-version",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "--version"
+    ],
+    "startedAtUnix": 1796698023.5304275,
+    "status": "PASS",
+    "log": "python-version.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.004,
+    "logBytes": 15,
+    "logSha256": "4c3569f5da09975434dd9fd9a91fadbc4367a91d8f3c3fab59e9241ab9ee4bd8"
+  },
+  {
+    "name": "docker-duration-profile",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "/input/ci/docker/test_duration_profile.py"
+    ],
+    "startedAtUnix": 1796698023.534565,
+    "status": "PASS",
+    "log": "docker-duration-profile.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.164,
+    "logBytes": 104,
+    "logSha256": "d1a3bdcaa925bbf92cc120237c5ab1078f911832e5f3bbdd16fd82aab85d59fa"
+  },
+  {
+    "name": "node-version",
+    "command": [
+      "node",
+      "--version"
+    ],
+    "startedAtUnix": 1796698023.6992211,
+    "status": "PASS",
+    "log": "node-version.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.008,
+    "logBytes": 9,
+    "logSha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+  },
+  {
+    "name": "go-mod-download",
+    "command": [
+      "go",
+      "mod",
+      "download"
+    ],
+    "startedAtUnix": 1796698023.7073014,
+    "status": "PASS",
+    "log": "go-mod-download.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 13.048,
+    "logBytes": 0,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "go-mod-verify",
+    "command": [
+      "go",
+      "mod",
+      "verify"
+    ],
+    "startedAtUnix": 1796698036.7556598,
+    "status": "PASS",
+    "log": "go-mod-verify.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.216,
+    "logBytes": 21,
+    "logSha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+  },
+  {
+    "name": "go-editor-build",
+    "command": [
+      "go",
+      "build",
+      "-o",
+      "/tmp/vibereal-editor",
+      "."
+    ],
+    "startedAtUnix": 1796698036.972492,
+    "status": "PASS",
+    "log": "go-editor-build.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 15.996,
+    "logBytes": 0,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "behavior-pipe",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/behavior_pipe.py",
+      "/tmp/vibereal-editor"
+    ],
+    "startedAtUnix": 1796698052.969083,
+    "status": "PASS",
+    "log": "behavior-pipe.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 121.592,
+    "logBytes": 186,
+    "logSha256": "7d47e2fabaaffa3765b2a04d6ef06401b80f3ee1d539717df5fc636201f74415"
+  },
+  {
+    "name": "go-normal",
+    "command": [
+      "go",
+      "test",
+      "-json",
+      "-count=1",
+      "-p",
+      "2",
+      "-timeout=45m",
+      "-skip",
+      "^(TestBrandWindowsPlayerActualTemplates|TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$",
+      "./..."
+    ],
+    "startedAtUnix": 1796698174.5623503,
+    "status": "PASS",
+    "log": "go-normal.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 148.071,
+    "logBytes": 2625876,
+    "logSha256": "84555aed6bee10f2c9b5f65f600c10abb4e1136311d7db514786434526b1f12d"
+  },
+  {
+    "name": "go-gameplayer",
+    "command": [
+      "go",
+      "test",
+      "-tags=gameplayer",
+      "-json",
+      "-count=1",
+      "-p",
+      "2",
+      "-timeout=45m",
+      "-skip",
+      "^(TestBrandWindowsPlayerActualTemplates|TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$",
+      "./..."
+    ],
+    "startedAtUnix": 1796698322.639344,
+    "status": "PASS",
+    "log": "go-gameplayer.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 140.292,
+    "logBytes": 2620226,
+    "logSha256": "48b7ecaeb2e0899570f37d54f71c558eee7733151975e07219832149d0caa5b7"
+  },
+  {
+    "name": "go-race",
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-json",
+      "-count=1",
+      "-p",
+      "2",
+      "-timeout=45m",
+      "-skip",
+      "^(TestBrandWindowsPlayerActualTemplates|TestNativeExportCLIRealExporterAllTargets|TestNativeReleaseAllTargetsSettingsAndPayload|TestPrefabExportsCompileAuthoringWithoutChangingSource)$",
+      "./..."
+    ],
+    "startedAtUnix": 1796698462.9370234,
+    "status": "PASS",
+    "log": "go-race.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 1481.403,
+    "logBytes": 2627643,
+    "logSha256": "77fe12df03ff9514f6148af0aeba175fb3cda4d7d9fabf58082c69977de40346"
+  },
+  {
+    "name": "go-vet",
+    "command": [
+      "go",
+      "vet",
+      "./..."
+    ],
+    "startedAtUnix": 1796699944.353372,
+    "status": "PASS",
+    "log": "go-vet.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 3.954,
+    "logBytes": 0,
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "node",
+    "command": [
+      "node",
+      "--test",
+      "tests/actors.test.cjs",
+      "tests/ai-preview.test.cjs",
+      "tests/authoring_lifecycle_format.test.cjs",
+      "tests/behavior-checkpoint.test.cjs",
+      "tests/behavior.test.cjs",
+      "tests/behavior_lifecycle.test.cjs",
+      "tests/captured-identity.test.cjs",
+      "tests/checkpoint-identity.test.cjs",
+      "tests/commands.test.cjs",
+      "tests/composite-behavior.test.cjs",
+      "tests/engine.test.cjs",
+      "tests/execution-origins.test.cjs",
+      "tests/expressions.test.cjs",
+      "tests/functions.test.cjs",
+      "tests/game-ui-compiled.test.cjs",
+      "tests/game-ui-execution-context.test.cjs",
+      "tests/game-ui-layout.test.cjs",
+      "tests/game-ui-runtime.test.cjs",
+      "tests/gameplay-roles.test.cjs",
+      "tests/generation-origins.test.cjs",
+      "tests/hierarchy.test.cjs",
+      "tests/levels.test.cjs",
+      "tests/mode-presets.test.cjs",
+      "tests/native-behavior-validation-helper.test.cjs",
+      "tests/native-component-types-editor.test.cjs",
+      "tests/native-function-editor-source.test.cjs",
+      "tests/physics-lifecycle.test.cjs",
+      "tests/physics.test.cjs",
+      "tests/private-bindings.test.cjs",
+      "tests/project-functions.test.cjs",
+      "tests/property-queries.test.cjs",
+      "tests/runtime_behavior_format.test.cjs",
+      "tests/runtime_mesh_catalog.test.cjs",
+      "tests/runtime_objects.test.cjs",
+      "tests/runtime_program_instances.test.cjs",
+      "tests/runtime_programs_format.test.cjs",
+      "tests/runtime_visit_mesh.test.cjs",
+      "tests/simulation.test.cjs",
+      "tests/simulation_lifecycle.test.cjs",
+      "tests/simulation_render_budget.test.cjs",
+      "tests/timeline.test.cjs",
+      "tests/transforms.test.cjs",
+      "tests/value-types.test.cjs",
+      "tests/variable-values.test.cjs",
+      "tests/visit-generation-history.test.cjs"
+    ],
+    "startedAtUnix": 1796699948.3085651,
+    "status": "PASS",
+    "log": "node.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 9.754,
+    "logBytes": 69590,
+    "logSha256": "450cb5c4cd4cd95d58824ef8bf8d03398c350a9094b29a088395251862d4b92d"
+  },
+  {
+    "name": "python-packaging-workflow",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/packaging_workflow.py"
+    ],
+    "startedAtUnix": 1796699958.0638142,
+    "status": "PASS",
+    "log": "python-packaging-workflow.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.315,
+    "logBytes": 2271,
+    "logSha256": "36b31b4074b23c9a192df2549fe411d2df86e9277b37436bdcfa6c0eb8c7677a"
+  },
+  {
+    "name": "python-windows-version-resources",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/windows_version_resources.py"
+    ],
+    "startedAtUnix": 1796699958.3794997,
+    "status": "PASS",
+    "log": "python-windows-version-resources.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.164,
+    "logBytes": 1391,
+    "logSha256": "f236623a377d1d9e55e8a3bd13f9615a40be97a552cf2a43f3c92649fc58c1e8"
+  },
+  {
+    "name": "python-game-ui-package-fixture",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/game_ui_package_fixture.py"
+    ],
+    "startedAtUnix": 1796699958.5443888,
+    "status": "PASS",
+    "log": "python-game-ui-package-fixture.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.114,
+    "logBytes": 100,
+    "logSha256": "24adda79e21044fef19cdc7f0606a9cd7770fc9a99c705a8622ee923c13bce5d"
+  },
+  {
+    "name": "python-native-export-cli-fixture",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_export_cli_fixture.py"
+    ],
+    "startedAtUnix": 1796699958.6591995,
+    "status": "PASS",
+    "log": "python-native-export-cli-fixture.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.115,
+    "logBytes": 105,
+    "logSha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8"
+  },
+  {
+    "name": "python-native-release-export-fixture",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_release_export_fixture.py"
+    ],
+    "startedAtUnix": 1796699958.775072,
+    "status": "PASS",
+    "log": "python-native-release-export-fixture.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.617,
+    "logBytes": 109,
+    "logSha256": "0294db33075dbb400e1a3eceb340b82f8ba26e08971b2ca8cb5ec34588b517e2"
+  },
+  {
+    "name": "python-native-pipe-fixture",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_pipe_fixture.py"
+    ],
+    "startedAtUnix": 1796699959.3952334,
+    "status": "PASS",
+    "log": "python-native-pipe-fixture.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.365,
+    "logBytes": 102,
+    "logSha256": "d267a1062274ecb85793937a3bdf65c672ddc830156f748f7ea337d08fce691b"
+  },
+  {
+    "name": "python-native-pipe-runtime-fixture",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_pipe_runtime_fixture.py"
+    ],
+    "startedAtUnix": 1796699959.761101,
+    "status": "PASS",
+    "log": "python-native-pipe-runtime-fixture.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.415,
+    "logBytes": 102,
+    "logSha256": "233963f943b21de5c264f49d2c880e6fe5865a20487eaab1ac20d9e3f1e7b48b"
+  },
+  {
+    "name": "python-release-capabilities",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/release_capabilities.py"
+    ],
+    "startedAtUnix": 1796699960.1770992,
+    "status": "PASS",
+    "log": "python-release-capabilities.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 5.552,
+    "logBytes": 1238,
+    "logSha256": "b138fe3cc2fde4b94dbc301f24a6a4a727a39b605b70436ed13167b01a7726b7"
+  },
+  {
+    "name": "python-native-project-save-model",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_project_save_model.py"
+    ],
+    "startedAtUnix": 1796699965.7303417,
+    "status": "PASS",
+    "log": "python-native-project-save-model.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 3.875,
+    "logBytes": 87,
+    "logSha256": "a1952e7bb0c034bb2bd22bb398e5fa020f2bdc9f9ee60b275d7db5b05edebd1c"
+  },
+  {
+    "name": "python-native-savegame-slots-model",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_savegame_slots_model.py"
+    ],
+    "startedAtUnix": 1796699969.6061184,
+    "status": "PASS",
+    "log": "python-native-savegame-slots-model.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 3.023,
+    "logBytes": 100,
+    "logSha256": "88a1d08eb226ad4d88764b6841511fb197d28f71ba96b5e2bfa3cfa4a7d4bde2"
+  },
+  {
+    "name": "python-native-collection-action-model",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_collection_action_model.py"
+    ],
+    "startedAtUnix": 1796699972.6306555,
+    "status": "PASS",
+    "log": "python-native-collection-action-model.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 9.141,
+    "logBytes": 178,
+    "logSha256": "854ef4dfd94aaf4b9aa366d23917ce9e3b9576f375db5d638d88025ae1eb4ae2"
+  },
+  {
+    "name": "python-native-state-machine-version",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_state_machine_version.py"
+    ],
+    "startedAtUnix": 1796699981.7728336,
+    "status": "PASS",
+    "log": "python-native-state-machine-version.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 5.129,
+    "logBytes": 275,
+    "logSha256": "8f6c8f15821ff6e5ce62a06ca46c3e1ff7b85d5acf9b9738e21ba3be2ba52e93"
+  },
+  {
+    "name": "python-native-state-machine-validation",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_state_machine_validation.py"
+    ],
+    "startedAtUnix": 1796699986.9029233,
+    "status": "PASS",
+    "log": "python-native-state-machine-validation.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 5.729,
+    "logBytes": 119,
+    "logSha256": "a9184f3f1f78b08387d4fed393ee20c9935632bb5107d72f8c2022348a415a73"
+  },
+  {
+    "name": "python-native-state-machine-model",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_state_machine_model.py"
+    ],
+    "startedAtUnix": 1796699992.6333683,
+    "status": "PASS",
+    "log": "python-native-state-machine-model.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 1.969,
+    "logBytes": 81,
+    "logSha256": "e47528a7aba4523b198637c13fecebc225fa9092ff0e58bb5b3e5ed9fa1ebecd"
+  },
+  {
+    "name": "python-native-state-machine-editor",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_state_machine_editor.py"
+    ],
+    "startedAtUnix": 1796699994.6050088,
+    "status": "PASS",
+    "log": "python-native-state-machine-editor.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.032,
+    "logBytes": 50,
+    "logSha256": "eaa82006f83b0f40ef45986c7037cae811cc561e835f1030b6c34390393560fb"
+  },
+  {
+    "name": "python-native-prefab-capture-state-machine",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "tests/native_prefab_capture_state_machine.py"
+    ],
+    "startedAtUnix": 1796699994.6382449,
+    "status": "PASS",
+    "log": "python-native-prefab-capture-state-machine.log",
+    "exitCode": 0,
+    "timedOut": false,
+    "elapsedSeconds": 0.032,
+    "logBytes": 69,
+    "logSha256": "74a7e1e540eee807bf66d245137053aa13e7ce641f948a1a82ce112a11e67f73"
+  }
+]

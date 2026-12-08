@@ -1,0 +1,9 @@
+{
+  "title": "QA-02 scratch Docker runtime smoke initial attempt",
+  "commit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "status": "FAILED_PREFLIGHT_ONLY",
+  "failure": "Runtime smoke selected /usr/bin/git but the host tool path recorded in source.json was /usr/local/bin/git because generic PATH entries preceded the host Git directory.",
+  "suiteStarted": false,
+  "resolution": "Prioritize the recorded host Git directory ahead of generic /usr/bin; commit bc924c9697ebe7cff62fc6d3d2fe0f120616db2d passed runtime smoke and all 29 suite commands.",
+  "log": "host-tools-runtime-smoke.log"
+}
