@@ -1,0 +1,1 @@
+npm test initial clipboard helper run: failed 639/640. tests/clipboard.test.cjs expected normalized root parentId to be undefined, but fixture supplied an empty string. The test fixture was corrected to omit empty parentId; final npm test passed 640/640.

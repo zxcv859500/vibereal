@@ -29,7 +29,7 @@
     const map=renderer ? null : canvas.getContext('2d');
     const fallbackNote=renderer ? null : document.createElement('small');
     canvas.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:none;user-select:none;';
-    const canvasDescription=[renderer ? '3D 게임 장면. 선택한 오브젝트는 이동·회전·크기 도구로 조정하고, 빈 곳을 드래그해 시점을 회전하며 휠로 확대합니다.' : '간이 지도 화면입니다. 변환 도구를 사용하려면 WebGL 그래픽을 켜세요.'];
+    const canvasDescription=[renderer ? '3D 게임 장면. 오브젝트를 눌러 선택하고 Ctrl 또는 ⌘와 함께 클릭하면 여러 오브젝트를 선택할 수 있습니다. 선택한 오브젝트는 이동·회전·크기 도구로 조정하고, 빈 곳을 드래그해 시점을 회전하며 휠로 확대합니다.' : '간이 지도 화면입니다. 변환 도구를 사용하려면 WebGL 그래픽을 켜세요.'];
     if(options.onGeometryEdit&&renderer)canvasDescription.push('선택한 collider·trigger 핸들로 중심과 크기를 조정할 수 있습니다.');
     if(typeof options.onSelect==='function')canvasDescription.push('보라색 표시는 렌더 없는 논리 엔티티이며, 눌러 선택하고 초점 버튼으로 카메라를 이동합니다.');
     canvas.setAttribute('aria-label',canvasDescription.join(' '));
@@ -52,8 +52,8 @@
     sun.shadow.bias=-0.00035;
     sun.shadow.normalBias=0.035;
     world.add(ambient,sun,sun.target);
-    let content=null, records=new Map(), extent=bounds(scene), selected=null, selectionGizmo=null, selectionHandles=null;
-    let transformTool='translate',transformSpace='world',transformSnap=false,transformDrag=null;
+    let content=null, records=new Map(), extent=bounds(scene), selected=null, selectedIds=[], selectionGizmo=null, selectionHandles=null;
+    let transformTool='translate',transformSpace='world',transformPivot='shared',transformSnap=false,transformDrag=null;
     const transformOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
     transformOverlay.classList.add('transform-overlay');transformOverlay.setAttribute('aria-hidden','true');
     container.appendChild(transformOverlay);
@@ -188,14 +188,15 @@
         records.set(o.id,entry);
         if(VibeComponents.objectHasRole(o,'controller')||o.components?.controller) actor=entry;
       }
-      select(selected);
+      select(selectedIds);
     }
 
-    function select(id) {
-      const next=records.has(id) ? id : null;
-      if(transformDrag&&transformDrag.objectId!==next)finishTransformDrag(false);
-      if(shapeDrag&&shapeDrag.objectId!==next)finishShapeDrag(false);
-      selected=next;
+    function select(value) {
+      const requested=Array.isArray(value)?value:[value],nextIds=[...new Set(requested.filter(id=>records.has(id)))],next=nextIds.at(-1)||null;
+      const changed=nextIds.length!==selectedIds.length||nextIds.some((id,index)=>selectedIds[index]!==id);
+      if(transformDrag&&changed)finishTransformDrag(false);
+      if(shapeDrag&&changed)finishShapeDrag(false);
+      selectedIds=nextIds;selected=next;
       ring.visible=Boolean(selected) && mode==='edit';
       if(ring.visible){
         const o=records.get(selected).o;
@@ -218,7 +219,7 @@
         if(!marker)continue;
         marker.visible=visible;
         marker.scale.setScalar(size);
-        marker.material.color.set(entry.o.id===selected?0xffe48e:0xa98df0);
+        marker.material.color.set(selectedIds.includes(entry.o.id)?0xffe48e:0xa98df0);
       }
     }
 
@@ -298,7 +299,7 @@
     function updateSelectionGizmo(previewEdit=null){
       clearSelectionGizmo();
       clearSelectionHandles();
-      if(!selected||mode!=='edit')return;
+      if(!selected||selectedIds.length!==1||mode!=='edit')return;
       const object=records.get(selected)?.o;
       if(!object||object.type!=='entity')return;
       const collider=object.components?.collider,trigger=object.components?.trigger;
@@ -408,12 +409,33 @@
       if(space==='local')axis.applyQuaternion(orientation);
       return axis.normalize();
     }
+    function transformRoots(){
+      const selectedSet=new Set(selectedIds);
+      return selectedIds.filter(id=>{
+        let parentId=records.get(id)?.o.parentId,visited=new Set();
+        while(parentId&&!visited.has(parentId)){
+          if(selectedSet.has(parentId))return false;
+          visited.add(parentId);parentId=records.get(parentId)?.o.parentId;
+        }
+        return true;
+      }).map(id=>records.get(id)).filter(Boolean);
+    }
+    function transformPivotPosition(matrices){
+      const active=matrices.get(selected);
+      if(!active)return null;
+      if(transformPivot==='active'||selectedIds.length===1)return H.position(active);
+      const positions=selectedIds.map(id=>matrices.get(id)).filter(Boolean).map(H.position);
+      if(!positions.length)return H.position(active);
+      const min=[0,1,2].map(axis=>Math.min(...positions.map(point=>point[axis])));
+      const max=[0,1,2].map(axis=>Math.max(...positions.map(point=>point[axis])));
+      return min.map((value,axis)=>(value+max[axis])/2);
+    }
     function updateTransformGizmo(){
       clearTransformGizmo();
-      if(!selected||mode!=='edit'||!renderer||typeof options.onTransformEdit!=='function')return;
+      if(!selected||!selectedIds.length||mode!=='edit'||!renderer||typeof options.onTransformEdit!=='function')return;
       const entry=records.get(selected);if(!entry)return;
-      const matrices=authoredMatrices(),matrix=matrices.get(selected);if(!matrix)return;
-      const center=H.position(matrix),orientation=new T.Quaternion(...H.orientation(matrix)).normalize();
+      const matrices=authoredMatrices(),matrix=matrices.get(selected),center=transformPivotPosition(matrices);if(!matrix||!center)return;
+      const orientation=new T.Quaternion(...H.orientation(matrix)).normalize();
       const rect=canvas.getBoundingClientRect();
       const overlayPoint=point=>{const projected=screenPoint(point,rect);return [projected[0]-rect.left,projected[1]-rect.top];};
       transformOverlay.setAttribute('viewBox',`0 0 ${Math.max(1,rect.width)} ${Math.max(1,rect.height)}`);
@@ -472,7 +494,47 @@
     }
     function previewTransformDrag(event){
       const state=transformDrag;if(!state||state.pointerId!==event.pointerId)return;
-      let next={...state.original,rotation:state.original.rotation.slice(),scale3:state.original.scale3.slice()};
+      if(state.selectionIds.length===1){
+        const target=state.targets[0],next={...target.original,rotation:target.original.rotation.slice(),scale3:target.original.scale3.slice()};
+        if(state.kind==='rotate'){
+          rayFromEvent(event);
+          const hit=ray.ray.intersectPlane(state.plane,new T.Vector3());if(!hit)return;
+          const current=new T.Vector3().subVectors(hit,state.center).normalize();
+          const cross=new T.Vector3().crossVectors(state.startVector,current);
+          let angle=Math.atan2(state.axisWorld.dot(cross),state.startVector.dot(current));
+          let degrees=angle*180/Math.PI;if(transformSnap)degrees=Math.round(degrees/15)*15;angle=degrees*Math.PI/180;
+          const old=new T.Quaternion().setFromEuler(new T.Euler(...target.original.rotation.map(value=>value*Math.PI/180),'XYZ'));
+          const delta=new T.Quaternion();
+          if(state.space==='local'){
+            const localAxis=new T.Vector3(state.axisIndex===0?1:0,state.axisIndex===1?1:0,state.axisIndex===2?1:0);
+            delta.setFromAxisAngle(localAxis,angle);old.multiply(delta);
+          }else{
+            delta.setFromAxisAngle(state.axisWorld,angle);
+            old.premultiply(target.parentRotation).premultiply(delta).premultiply(target.parentRotation.clone().invert());
+          }
+          const euler=new T.Euler().setFromQuaternion(old,'XYZ');
+          next.rotation=[euler.x,euler.y,euler.z].map(value=>clamp(value*180/Math.PI,-360,360));
+        }else{
+          const rect=canvas.getBoundingClientRect(),origin=screenPoint(state.center.toArray(),rect);
+          const axisEnd=screenPoint(state.center.clone().add(state.axisWorld).toArray(),rect);
+          const projected=[axisEnd[0]-origin[0],axisEnd[1]-origin[1]],lengthSq=projected[0]*projected[0]+projected[1]*projected[1];
+          if(lengthSq<1e-6)return;
+          const raw=((event.clientX-state.startX)*projected[0]+(event.clientY-state.startY)*projected[1])/lengthSq;
+          if(state.kind==='translate'){
+            const amount=transformSnap?Math.round(raw/.25)*.25:raw;
+            const worldDelta=state.axisWorld.clone().multiplyScalar(amount),localDelta=H.vector(target.inverseParent,worldDelta.toArray());
+            next.x=clamp(target.original.x+localDelta[0],-64,64);
+            next.y=clamp(target.original.y+localDelta[1],target.object.parentId?-64:0,target.object.parentId?64:12);
+            next.z=clamp(target.original.z+localDelta[2],-64,64);
+          }else{
+            const amount=transformSnap?Math.round(raw/.1)*.1:raw;
+            next.scale3[state.axisIndex]=clamp(target.original.scale3[state.axisIndex]+amount,.05,20);
+          }
+        }
+        target.preview=next;setTransformSnapshot(target.object,next);rebuildTransformPreview();return;
+      }
+
+      let amount;
       if(state.kind==='rotate'){
         rayFromEvent(event);
         const hit=ray.ray.intersectPlane(state.plane,new T.Vector3());if(!hit)return;
@@ -480,53 +542,77 @@
         const cross=new T.Vector3().crossVectors(state.startVector,current);
         let angle=Math.atan2(state.axisWorld.dot(cross),state.startVector.dot(current));
         let degrees=angle*180/Math.PI;if(transformSnap)degrees=Math.round(degrees/15)*15;angle=degrees*Math.PI/180;
-        const old=new T.Quaternion().setFromEuler(new T.Euler(...state.original.rotation.map(value=>value*Math.PI/180),'XYZ'));
-        const delta=new T.Quaternion();
-        if(state.space==='local'){
-          const localAxis=new T.Vector3(state.axisIndex===0?1:0,state.axisIndex===1?1:0,state.axisIndex===2?1:0);
-          delta.setFromAxisAngle(localAxis,angle);old.multiply(delta);
-        }else{
-          const parentRotation=new T.Quaternion(...H.orientation(state.parentMatrix)).normalize();
-          delta.setFromAxisAngle(state.axisWorld,angle);
-          old.premultiply(parentRotation).premultiply(delta).premultiply(parentRotation.clone().invert());
+        const worldDelta=new T.Quaternion().setFromAxisAngle(state.axisWorld,angle);
+        for(const target of state.targets){
+          const next={...target.original,rotation:target.original.rotation.slice(),scale3:target.original.scale3.slice()};
+          const position=new T.Vector3(...target.worldPosition).sub(state.center).applyQuaternion(worldDelta).add(state.center);
+          const localPosition=H.point(target.inverseParent,position.toArray());
+          next.x=clamp(localPosition[0],-64,64);next.y=clamp(localPosition[1],target.object.parentId?-64:0,target.object.parentId?64:12);next.z=clamp(localPosition[2],-64,64);
+          const localDelta=target.parentRotation.clone().invert().multiply(worldDelta).multiply(target.parentRotation);
+          const old=new T.Quaternion().setFromEuler(new T.Euler(...target.original.rotation.map(value=>value*Math.PI/180),'XYZ'));
+          const euler=new T.Euler().setFromQuaternion(localDelta.multiply(old),'XYZ');
+          next.rotation=[euler.x,euler.y,euler.z].map(value=>clamp(value*180/Math.PI,-360,360));
+          target.preview=next;setTransformSnapshot(target.object,next);
         }
-        const euler=new T.Euler().setFromQuaternion(old,'XYZ');
-        next.rotation=[euler.x,euler.y,euler.z].map(value=>clamp(value*180/Math.PI,-360,360));
       }else{
         const rect=canvas.getBoundingClientRect(),origin=screenPoint(state.center.toArray(),rect);
         const axisEnd=screenPoint(state.center.clone().add(state.axisWorld).toArray(),rect);
         const projected=[axisEnd[0]-origin[0],axisEnd[1]-origin[1]],lengthSq=projected[0]*projected[0]+projected[1]*projected[1];
         if(lengthSq<1e-6)return;
         const raw=((event.clientX-state.startX)*projected[0]+(event.clientY-state.startY)*projected[1])/lengthSq;
-        if(state.kind==='translate'){
-          const amount=transformSnap?Math.round(raw/.25)*.25:raw;
-          const worldDelta=state.axisWorld.clone().multiplyScalar(amount),localDelta=H.vector(state.inverseParent,worldDelta.toArray());
-          next.x=clamp(state.original.x+localDelta[0],-64,64);
-          next.y=clamp(state.original.y+localDelta[1],state.object.parentId?-64:0,state.object.parentId?64:12);
-          next.z=clamp(state.original.z+localDelta[2],-64,64);
-        }else{
-          const amount=transformSnap?Math.round(raw/.1)*.1:raw;
-          next.scale3[state.axisIndex]=clamp(state.original.scale3[state.axisIndex]+amount,.05,20);
+        amount=state.kind==='translate'?(transformSnap?Math.round(raw/.25)*.25:raw):(transformSnap?Math.round(raw/.1)*.1:raw);
+        let scaleFactor=1;
+        if(state.kind==='scale'){
+          const activeScale=state.activeOriginal.scale3[state.axisIndex];
+          const minimum=Math.max(...state.targets.map(target=>.05/target.original.scale3[state.axisIndex]));
+          const maximum=Math.min(...state.targets.map(target=>20/target.original.scale3[state.axisIndex]));
+          scaleFactor=clamp((activeScale+amount)/activeScale,minimum,maximum);
+        }
+        const worldDelta=state.axisWorld.clone().multiplyScalar(amount);
+        for(const target of state.targets){
+          const next={...target.original,rotation:target.original.rotation.slice(),scale3:target.original.scale3.slice()};
+          if(state.kind==='translate'){
+            const localDelta=H.vector(target.inverseParent,worldDelta.toArray());
+            next.x=clamp(target.original.x+localDelta[0],-64,64);
+            next.y=clamp(target.original.y+localDelta[1],target.object.parentId?-64:0,target.object.parentId?64:12);
+            next.z=clamp(target.original.z+localDelta[2],-64,64);
+          }else{
+            const offset=new T.Vector3(...target.worldPosition).sub(state.center);
+            const coordinate=offset.dot(state.axisWorld),position=offset.addScaledVector(state.axisWorld,coordinate*(scaleFactor-1)).add(state.center);
+            const localPosition=H.point(target.inverseParent,position.toArray());
+            next.x=clamp(localPosition[0],-64,64);next.y=clamp(localPosition[1],target.object.parentId?-64:0,target.object.parentId?64:12);next.z=clamp(localPosition[2],-64,64);
+            next.scale3[state.axisIndex]=clamp(target.original.scale3[state.axisIndex]*scaleFactor,.05,20);
+          }
+          target.preview=next;setTransformSnapshot(target.object,next);
         }
       }
-      state.preview=next;setTransformSnapshot(state.object,next);rebuildTransformPreview();
+      rebuildTransformPreview();
     }
     function finishTransformDrag(commit){
       if(!transformDrag)return;
-      const state=transformDrag,preview=transformSnapshot(state.object);transformDrag=null;
-      setTransformSnapshot(state.object,state.original);rebuildTransformPreview();
-      if(commit&&transformChanged(state.original,preview))options.onTransformEdit?.({id:state.objectId,transform:preview});
+      const state=transformDrag,updates=state.targets.map(target=>({id:target.id,transform:transformSnapshot(target.object)}));transformDrag=null;
+      for(const target of state.targets)setTransformSnapshot(target.object,target.original);
+      rebuildTransformPreview();
+      const changed=updates.filter(update=>{const target=state.targets.find(item=>item.id===update.id);return transformChanged(target.original,update.transform);});
+      if(commit&&state.selectionIds.length===1&&changed.length===1)options.onTransformEdit?.(changed[0]);
+      else if(commit&&changed.length>0)options.onTransformEdit?.({transforms:changed});
     }
     function beginTransformDrag(event,node){
       const modeName=node.getAttribute('data-transform-mode');if(modeName!==transformTool||!selected)return false;
-      const item=records.get(selected);if(!item)return false;
+      const item=records.get(selected),targets=transformRoots();if(!item||!targets.length)return false;
       const axisIndex=['x','y','z'].indexOf(node.getAttribute('data-transform-axis'));if(axisIndex<0)return false;
-      const matrices=authoredMatrices(),matrix=matrices.get(selected),parentMatrix=item.o.parentId?matrices.get(item.o.parentId):H.identity();
-      if(!matrix||!parentMatrix)return false;
+      const matrices=authoredMatrices(),matrix=matrices.get(selected);if(!matrix)return false;
+      const targetsWithState=targets.map(target=>{
+        const worldMatrix=matrices.get(target.o.id),parentMatrix=target.o.parentId?matrices.get(target.o.parentId):H.identity();
+        if(!worldMatrix||!parentMatrix)return null;
+        return {id:target.o.id,object:target.o,original:transformSnapshot(target.o),worldMatrix,worldPosition:H.position(worldMatrix),parentMatrix,inverseParent:H.inverse(parentMatrix),parentRotation:new T.Quaternion(...H.orientation(parentMatrix)).normalize(),preview:null};
+      }).filter(Boolean);
+      if(!targetsWithState.length)return false;
       const orientation=new T.Quaternion(...H.orientation(matrix)).normalize();
       const space=modeName==='scale'?'local':transformSpace;
       const axisWorld=transformAxis(axisIndex,space,orientation);
-      const center=new T.Vector3(...H.position(matrix)),state={kind:modeName==='translate'?'translate':modeName,object:item.o,objectId:selected,axisIndex,axisWorld,space,center,parentMatrix,inverseParent:H.inverse(parentMatrix),original:transformSnapshot(item.o),pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,preview:null};
+      const pivot=transformPivotPosition(matrices),center=new T.Vector3(...pivot),activeTarget=targetsWithState.find(target=>target.id===selected)||targetsWithState[0];
+      const state={kind:modeName==='translate'?'translate':modeName,object:item.o,objectId:selected,targetIds:targetsWithState.map(target=>target.id),selectionIds:selectedIds.slice(),targets:targetsWithState,activeOriginal:transformSnapshot(item.o),axisIndex,axisWorld,space,center,original:activeTarget.original,parentMatrix:activeTarget.parentMatrix,inverseParent:activeTarget.inverseParent,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,preview:null};
       if(modeName==='rotate'){
         rayFromEvent(event);state.plane=new T.Plane().setFromNormalAndCoplanarPoint(axisWorld,center);
         const hit=ray.ray.intersectPlane(state.plane,new T.Vector3());if(!hit)return false;
@@ -583,7 +669,7 @@
         target.copy(savedView.target); yaw=savedView.yaw; pitch=savedView.pitch; zoom=savedView.zoom; savedView=null;
       }
       resetMeshes();
-      select(selected);
+      select(selectedIds);
       updateCamera(0,true);
       if(report) tell();
     }
@@ -772,6 +858,10 @@
       if(!['world','local'].includes(space)||mode!=='edit')return;
       finishTransformDrag(false);transformSpace=space;updateTransformGizmo();
     }
+    function setTransformPivot(pivot){
+      if(!['shared','active'].includes(pivot)||mode!=='edit')return;
+      finishTransformDrag(false);transformPivot=pivot;updateTransformGizmo();
+    }
     function setTransformSnap(enabled){transformSnap=Boolean(enabled);}
 
     const mapSymbols={
@@ -851,7 +941,7 @@
       const gatePolicy=modePreset().gatePolicy;
       for(const {o,mesh,portal} of records.values()){
         if(portal) portal.visible=!!o.portal || mode==='edit' || gatePolicy==='always' || (gatePolicy==='afterGoal' && score>=scene.goal);
-        if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible && transformDrag?.objectId!==o.id) {
+        if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible && !transformDrag?.targetIds.includes(o.id)) {
           const phase=time*0.002+o.x;
           mesh.position.y=o.y+0.11+Math.sin(phase)*0.08*o.scale;
           mesh.rotation.y=time*0.00048+o.z;
@@ -887,7 +977,7 @@
       const markerHit=ray.intersectObjects(markers,false)[0];
       const sceneHit=markerHit ? null : ray.intersectObjects(entries.map(entry=>entry.mesh),false)[0];
       const id=(markerHit||sceneHit)?.object.userData.objectId || null;
-      select(id);options.onSelect?.(id);
+      select(id);options.onSelect?.(id,event);
     }
     function rayFromEvent(event){
       const rect=canvas.getBoundingClientRect();
@@ -1117,7 +1207,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformSnap};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap};
   }
   window.VibeEngine.mount=mount;
 })();

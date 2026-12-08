@@ -43,6 +43,11 @@
     <section id="hierarchy" class="panel hierarchy" aria-labelledby="hierarchy-title">
       <div class="panel-head"><h2 id="hierarchy-title"><i data-icon="layers"></i>장면 계층</h2><button id="add-object" class="icon-button subtle" aria-label="오브젝트 추가" title="오브젝트 추가"><i data-icon="plus"></i></button></div>
       <label class="filter-box"><i data-icon="search"></i><input id="object-search" aria-label="오브젝트 검색" placeholder="오브젝트 검색" type="search"></label>
+      <div class="hierarchy-actions" role="group" aria-label="선택 오브젝트 복사와 복제">
+        <button type="button" id="copy-selection" title="선택과 하위 계층 복사 · Ctrl/⌘+C">복사</button>
+        <button type="button" id="paste-selection" title="편집기 내부 복사본 붙여넣기 · Ctrl/⌘+V">붙여넣기</button>
+        <button type="button" id="duplicate-selection" title="선택과 하위 계층 복제 · Ctrl/⌘+D">복제</button>
+      </div>
       <div class="scene-tree" role="group" aria-label="장면 오브젝트">
         <button id="scene-root" class="scene-root"><i data-icon="scene"></i><span>현재 장면</span><small id="object-count"></small></button>
         <div id="objects" role="list" aria-label="장면 오브젝트"></div>
@@ -60,6 +65,7 @@
             <button type="button" data-transform-mode="scale" aria-pressed="false" title="크기 도구">크기</button>
             <span class="transform-divider" aria-hidden="true"></span>
             <label class="transform-space">축<select id="transform-space" aria-label="변환 좌표계"><option value="world">세계</option><option value="local">로컬</option></select></label>
+            <label class="transform-pivot">피벗<select id="transform-pivot" aria-label="다중 선택 피벗"><option value="shared">공유 중심</option><option value="active">활성 오브젝트</option></select></label>
             <label class="transform-snap"><input id="transform-snap" type="checkbox"><span>스냅</span></label>
           </div>
           <div id="game-hud" hidden><i data-icon="crystal"></i><span id="game-count"></span><span id="game-message"></span></div>
@@ -157,7 +163,7 @@
 <dialog id="add-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="plus"></i>오브젝트 추가</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content add-options" id="object-types"></div></dialog>
 <dialog id="help-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="help"></i>스튜디오 사용법</h2><button data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content help-content">
   <h3>장면 만들기</h3><p>바이브 콘솔에 “수정 3개를 원형으로 배치해 줘”라고 입력하고 Enter를 누르세요. 오브젝트를 선택하면 요청에 선택 항목이 함께 전달됩니다.</p>
-  <h3>속성 편집하기</h3><p>계층이나 뷰포트에서 오브젝트를 선택하고 이름, 위치, 크기를 바꾸세요. WebGL을 사용할 수 있으면 뷰포트의 이동·회전·크기 도구에서 축을 드래그해 조정하고, 스냅을 켜면 이동 0.25, 회전 15도, 크기 0.1 단위로 맞춥니다. 이동·회전은 세계 또는 로컬 축을 사용할 수 있으며 크기는 로컬 축 기준입니다. 각 드래그는 한 번 실행 취소할 수 있고 자동 저장됩니다. 모델 가져오기로 외형을 OBJ 파일로 교체하고, 엔티티의 컴포넌트 설정에서 표시·충돌·감지·플레이어 조작 속성을 추가하거나 편집할 수 있습니다. 지원하는 기본 오브젝트의 강체 설정에서 충돌 형태를 지정할 수 있습니다. 계층의 현재 장면을 선택하면 수집 목표와 이동 속도를 편집할 수 있습니다.</p>
+  <h3>속성 편집하기</h3><p>계층이나 뷰포트에서 오브젝트를 선택하고 이름, 위치, 크기를 바꾸세요. Ctrl 또는 ⌘를 누르고 계층 행이나 뷰포트 오브젝트를 클릭하면 여러 오브젝트를 선택해 함께 움직이고 회전하며 크기를 바꿀 수 있습니다. 여러 개를 선택하면 피벗을 선택 중심 또는 활성 오브젝트로 바꿉니다. WebGL을 사용할 수 있으면 뷰포트의 이동·회전·크기 도구에서 축을 드래그해 조정하고, 스냅을 켜면 이동 0.25, 회전 15도, 크기 0.1 단위로 맞춥니다. 이동·회전은 세계 또는 로컬 축을 사용할 수 있으며 크기는 로컬 축 기준입니다. 각 드래그는 한 번 실행 취소할 수 있고 자동 저장됩니다. 모델 가져오기로 외형을 OBJ 파일로 교체하고, 엔티티의 컴포넌트 설정에서 표시·충돌·감지·플레이어 조작 속성을 추가하거나 편집할 수 있습니다. 지원하는 기본 오브젝트의 강체 설정에서 충돌 형태를 지정할 수 있습니다. 계층의 현재 장면을 선택하면 수집 목표와 이동 속도를 편집할 수 있습니다.</p>
   <h3>물리 실험</h3><p>새 프로젝트에서 물리 놀이터를 선택하세요. 장면 속성에서 중력을 바꾸고, 바위나 발판을 선택한 뒤 강체 설정에서 질량과 반발을 조절하세요. 플레이를 누르면 물리 시뮬레이션이 시작됩니다.</p>
   <h3>게임 플레이</h3><p>WASD 또는 방향키로 이동하고 Space로 점프하세요. 수집 모드에서는 목표 개수만큼 수정을 모아 관문에 들어가세요. 레이스는 제한 시간 안에 관문에 도착하고, 생존은 가시를 피해 시간이 끝날 때까지 살아남는 모드입니다. R로 재시작하고 Esc로 편집기에 돌아옵니다.</p>
   <h3>그래픽 백엔드</h3><p>스튜디오 설정의 그래픽 탭에서 이 기기의 백엔드를 선택하세요. 새 창을 열고 같은 탭의 드라이버 보고값으로 실제 렌더러를 확인할 수 있습니다.</p>
@@ -165,6 +171,6 @@
   <h3>AI 연결하기</h3><p>설정에서 OpenAI와 모델을 선택하고 본인의 API 키를 입력하세요. 로컬 명령은 바로 사용할 수 있으며, Ollama는 실행 중인 로컬 서버에 연결합니다.</p>
 <p class="manual-link"><a href="/manual.html" target="_blank" rel="noopener">전체 사용 설명서 열기 ↗</a></p></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script defer src="/session.js"></script><script src="/vendor/three.min.js"></script><script src="/scene/transforms.js"></script><script src="/scene/value_types.js"></script><script src="/scene/components.js"></script><script src="/scene/format.js"></script><script src="/scene/hierarchy.js"></script><script src="/render/art.js"></script><script src="/runtime/client.js"></script><script src="/engine.js"></script><script src="/ai_preview.js"></script><script src="/editor.js"></script>
+<script defer src="/session.js"></script><script src="/vendor/three.min.js"></script><script src="/scene/transforms.js"></script><script src="/scene/value_types.js"></script><script src="/scene/components.js"></script><script src="/scene/format.js"></script><script src="/scene/hierarchy.js"></script><script src="/scene/clipboard.js"></script><script src="/render/art.js"></script><script src="/runtime/client.js"></script><script src="/engine.js"></script><script src="/ai_preview.js"></script><script src="/editor.js"></script>
 </body>
 </html>

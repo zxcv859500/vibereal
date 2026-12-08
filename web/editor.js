@@ -66,8 +66,8 @@
   }
   const icon = (name) => paintIcon(el("i"), name);
   document.querySelectorAll("[data-icon]").forEach((i) => paintIcon(i, i.dataset.icon));
-  let scene, engine, browserProject = null, selectedId = null, mode = "edit", revision = 0;
-  let transformTool = "translate", transformSpace = "world", transformSnap = false;
+  let scene, engine, browserProject = null, selectedId = null, selectedIds = [], mode = "edit", revision = 0;
+  let transformTool = "translate", transformSpace = "world", transformPivot = "shared", transformSnap = false;
   let settings = {provider: "local", model: "", endpoint: "", hasKey: false};
   let conversation = [], modelTarget = null, bodyTarget = null, componentTarget = null;
   let componentCatalog = [], componentDraft = null, componentRawFields = {}, componentType = "";
@@ -76,6 +76,7 @@
   let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false;
   let draggedObjectId = null;
+  let objectClipboard = null;
   const undoStack = [], redoStack = [];
   const objectDragType = "application/x-vibereal-object-id";
   const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -246,7 +247,7 @@
     finally { button.disabled = false; }
   }
   function snapshot() {
-    return {scene, selectedId};
+    return {scene, selectedId, selectedIds: selectedIds.slice()};
   }
   function validateCandidate(next, sourceProject = browserProject) {
     const checked = window.VibeEngine.validate(next);
@@ -256,7 +257,7 @@
       throw new Error(sourceProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
     return checked;
   }
-  function apply(next, selection = selectedId, record = true) {
+  function apply(next, selection = selectedId, record = true, selectionSet = selectedIds) {
     const checked = validateCandidate(next);
     if (record) {
       undoStack.push(snapshot());
@@ -265,38 +266,92 @@
     }
     if (browserProject) storeProjectScene(browserProject, checked);
     scene = checked;
-    selectedId = scene.objects.some((item) => item.id === selection) ? selection : null;
+    selectedIds = [...new Set((Array.isArray(selectionSet) ? selectionSet : [selectionSet]).filter(id => scene.objects.some(item => item.id === id)))];
+    selectedId = scene.objects.some((item) => item.id === selection) ? selection : selectedIds.at(-1) || null;
+    if (selectedId) selectedIds = [...selectedIds.filter(id => id !== selectedId), selectedId];
     revision++;
     engine?.setScene(scene);
-    engine?.select(selectedId);
+    engine?.select(selectedIds);
     render();
     updatePromptState();
     queueSave();
   }
-  function change(step, selection = selectedId) {
+  function change(step, selection = selectedId, selectionSet = selectedIds) {
     try {
       const next = copy(scene);
       step(next);
-      apply(next, selection);
-    } catch (error) { notice(error.message); renderInspector(); }
+      apply(next, selection, true, selectionSet);
+      return true;
+    } catch (error) { notice(error.message); renderInspector(); return false; }
+  }
+  function currentLevelKey() { return browserProject?.activeLevelId || "__standalone__"; }
+  function makeCopyId(kind, used) {
+    let id;
+    do { id = `copy_${kind}_${crypto.randomUUID().replaceAll("-", "")}`; } while (used.has(id));
+    return id;
+  }
+  function updateClipboardButtons() {
+    const unavailable = mode !== "edit" || pending || conflict || graphicsSaving;
+    $("copy-selection").disabled = unavailable || !selectedIds.length;
+    $("duplicate-selection").disabled = unavailable || !selectedIds.length;
+    $("paste-selection").disabled = unavailable || !objectClipboard || objectClipboard.levelKey !== currentLevelKey();
+  }
+  function copySelection() {
+    if (mode !== "edit" || !selectedIds.length) return;
+    objectClipboard = {scene:copy(scene), selectedIds:selectedIds.slice(), activeId:selectedId, levelKey:currentLevelKey()};
+    updateClipboardButtons();
+    notice(`${window.VibeClipboard.selectionRoots(scene.objects, selectedIds).length}개 계층을 편집기 복사본에 담았습니다.`);
+  }
+  function pasteSelection(duplicate = false) {
+    if (mode !== "edit" || pending || conflict || graphicsSaving) return;
+    const source = duplicate ? {scene, selectedIds, activeId:selectedId} : objectClipboard;
+    if (!source || !source.selectedIds.length || (!duplicate && source.levelKey !== currentLevelKey())) return;
+    try {
+      const result = window.VibeClipboard.cloneSelection(source.scene, source.selectedIds,
+        (kind, _originalId, used) => makeCopyId(kind, used), source.activeId, scene.logic);
+      const applied = change(next => {
+        if (result.rules.length) {
+          if (!next.logic || next.logic.version !== source.scene.logic?.version)
+            throw new Error("복사한 뒤 행동 형식이 변경되었습니다. 현재 오브젝트를 다시 복사하세요.");
+          next.logic = {...next.logic, rules:[...(next.logic.rules || []), ...result.rules]};
+        }
+        const existing = new Set(next.objects.map(object => object.id));
+        for (const object of result.objects) {
+          if (object.parentId && !existing.has(object.parentId) && !result.selectedIds.includes(object.parentId)) delete object.parentId;
+          next.objects.push(object);
+          existing.add(object.id);
+        }
+      }, result.activeId, result.selectedIds);
+      if (applied) notice(duplicate ? "선택한 오브젝트 계층을 복제했습니다." : "복사한 오브젝트 계층을 붙여넣었습니다.");
+    } catch (error) { notice(error.message); }
   }
   function travel(from, to) {
     if (!from.length || mode !== "edit") return;
     const old = from.pop();
     to.push(snapshot());
-    apply(old.scene, old.selectedId, false);
+    apply(old.scene, old.selectedId, false, old.selectedIds);
   }
-  function selectObject(id, focus = false) {
+  function selectObject(id, focus = false, event = null) {
     if (mode !== "edit") return;
-    selectedId = scene.objects.some((item) => item.id === id) ? id : null;
-    engine?.select(selectedId);
+    const validId = scene.objects.some((item) => item.id === id) ? id : null;
+    if (validId && (event?.ctrlKey || event?.metaKey)) {
+      const ids = selectedIds.slice(), index = ids.indexOf(validId);
+      if (index >= 0) ids.splice(index, 1); else ids.push(validId);
+      selectedIds = ids;
+      if (index < 0) selectedId = validId;
+      else if (selectedId === validId) selectedId = ids.at(-1) || null;
+    } else {
+      selectedId = validId;
+      selectedIds = validId ? [validId] : [];
+    }
+    engine?.select(selectedIds);
     if (focus && selectedId) engine?.focus(selectedId);
     updateViewportHint();
     renderSelection();
   }
   function updateTransformToolbar() {
     const toolbar = $("transform-tools"), object = scene?.objects.find(item => item.id === selectedId);
-    let available = Boolean(mode === "edit" && engine && object);
+    let available = Boolean(mode === "edit" && engine && object && selectedIds.length);
     if (available) {
       try { available = !engine.graphicsInfo().unavailable; }
       catch { available = false; }
@@ -307,6 +362,8 @@
     }
     $("transform-space").value = transformSpace;
     $("transform-space").disabled = !available || transformTool === "scale";
+    $("transform-pivot").value = transformPivot;
+    $("transform-pivot").disabled = !available || selectedIds.length < 2;
     $("transform-snap").checked = transformSnap;
     $("transform-snap").disabled = !available;
     return available;
@@ -316,7 +373,8 @@
     let handles=Boolean(mode==="edit"&&engine&&object?.type==="entity"&&(object.components?.collider||object.components?.trigger));
     if(handles){try{handles=!engine.graphicsInfo().unavailable;}catch{handles=false;}}
     const transformAvailable=updateTransformToolbar();
-    $("stage-hint").textContent=mode!=="edit" ? "방향키 이동 · Space 점프 · Esc 종료" : object ? !transformAvailable ? "WebGL이 필요합니다 · 속성에서 위치·회전을 편집하세요" : handles ? "변환 도구로 위치·회전·크기 조절 · 충돌·감지 핸들 드래그 · 빈 곳 회전" : "이동·회전·크기 핸들 드래그 · 빈 곳 회전 · 휠 확대" : "드래그 회전 · 휠 확대";
+    updateClipboardButtons();
+    $("stage-hint").textContent=mode!=="edit" ? "방향키 이동 · Space 점프 · Esc 종료" : selectedIds.length>1 ? `${selectedIds.length}개 선택 · ${transformPivot === "active" ? "활성 오브젝트" : "공유 중심"} 피벗 · Ctrl/⌘+클릭으로 선택 변경` : object ? !transformAvailable ? "WebGL이 필요합니다 · 속성에서 위치·회전을 편집하세요" : handles ? "변환 도구로 위치·회전·크기 조절 · 충돌·감지 핸들 드래그 · 빈 곳 회전" : "이동·회전·크기 핸들 드래그 · 빈 곳 회전 · 휠 확대" : "드래그 회전 · 휠 확대";
   }
   function setParent(childId, parentId) {
     if (mode !== "edit") return;
@@ -429,12 +487,12 @@
         row.dataset.id = object.id;
         row.draggable = mode === "edit";
         row.title = object.name + " · " + (logicalEntity ? "표시 없는 논리 엔티티" : (types[object.type] || object.type));
-        row.setAttribute("aria-label", object.name + " · " + (logicalEntity ? "표시 없는 논리 엔티티" : (types[object.type] || object.type)) + " · Alt+위/아래 화살표로 형제 순서를 바꾸고, 행 위/아래로 끌어 순서를 바꿉니다. 검색 중에는 먼저 검색을 지우세요. 다른 행 가운데로 끌면 부모를 지정합니다.");
+        row.setAttribute("aria-label", object.name + " · " + (logicalEntity ? "표시 없는 논리 엔티티" : (types[object.type] || object.type)) + " · Ctrl 또는 ⌘+클릭으로 다중 선택 · Alt+위/아래 화살표로 형제 순서를 바꾸고, 행 위/아래로 끌어 순서를 바꿉니다. 검색 중에는 먼저 검색을 지우세요. 다른 행 가운데로 끌면 부모를 지정합니다.");
         row.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown");
-        row.setAttribute("aria-pressed", String(selectedId === object.id));
+        row.setAttribute("aria-pressed", String(selectedIds.includes(object.id)));
         row.append(icon(logicalEntity ? "logical" : object.type), el("span", object.name));
         if (logicalEntity) row.append(el("small", "논리", "logical-entity-badge"));
-        row.addEventListener("click", () => selectObject(object.id));
+        row.addEventListener("click", event => selectObject(object.id, false, event));
         row.addEventListener("keydown", (event) => {
           const direction = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
           if (!event.altKey || !direction) return;
@@ -473,10 +531,11 @@
     $("object-count").textContent = String(scene.objects.length);
   }
   function renderSelection() {
-    $("scene-root").setAttribute("aria-pressed", String(!selectedId));
-    for (const row of $("objects").querySelectorAll(".object-row[data-id]")) row.setAttribute("aria-pressed", String(row.dataset.id === selectedId));
-    $("context-label").lastElementChild.textContent = currentObject() ? "선택 · " + currentObject().name : "현재 장면";
+    $("scene-root").setAttribute("aria-pressed", String(!selectedIds.length));
+    for (const row of $("objects").querySelectorAll(".object-row[data-id]")) row.setAttribute("aria-pressed", String(selectedIds.includes(row.dataset.id)));
+    $("context-label").lastElementChild.textContent = selectedIds.length > 1 ? `${selectedIds.length}개 선택 · 활성: ${currentObject()?.name || "없음"}` : currentObject() ? "선택 · " + currentObject().name : "현재 장면";
     renderInspector();
+    updateClipboardButtons();
   }
   function field(label, key, value, config = {}) {
     const wrapper = el("label", null, "field" + (config.wide ? " span-two" : ""));
@@ -663,16 +722,18 @@
     if (!browserProjectSupported(project)) throw new Error("이 프로젝트에는 브라우저에서 아직 편집할 수 없는 데이터가 있습니다. 데스크톱 앱에서 여세요.");
     const nextProject = copy(project);
     const nextScene = window.VibeEngine.validate(sceneFromProject(nextProject));
+    objectClipboard = null;
     browserProject = nextProject;
     replaceProjectOnSave = true;
     scene = nextScene;
     selectedId = null;
+    selectedIds = [];
     undoStack.length = 0;
     redoStack.length = 0;
     conversation = [];
     revision++;
     engine?.setScene(scene);
-    engine?.select(null);
+    engine?.select(selectedIds);
     welcome();
     render();
     updatePromptState();
@@ -693,15 +754,17 @@
     }
     storeProjectScene(browserProject, scene);
     const nextScene = window.VibeEngine.validate(sceneFromProject(browserProject, levelId));
+    objectClipboard = null;
     browserProject.activeLevelId = levelId;
     scene = nextScene;
     selectedId = null;
+    selectedIds = [];
     undoStack.length = 0;
     redoStack.length = 0;
     conversation = [];
     revision++;
     engine?.setScene(scene);
-    engine?.select(null);
+    engine?.select(selectedIds);
     engine?.setView("reset");
     $("object-search").value = "";
     welcome();
@@ -776,6 +839,7 @@
     return message;
   }
   function updatePromptState() {
+    updateClipboardButtons();
     renderLevelControl();
     const disabled = pending || mode !== "edit";
     const toggle = $("prompt-mode-toggle");
@@ -1570,9 +1634,12 @@
         const checked = validateCandidate(data, null);
         browserProject = null;
         replaceProjectOnSave = true;
+        objectClipboard = null;
         undoStack.length = 0;
         redoStack.length = 0;
-        apply(checked,null,false);
+        selectedId = null;
+        selectedIds = [];
+        apply(checked,null,false,[]);
       }
       conversation = []; welcome();
       $("object-search").value = ""; renderTree();
@@ -1635,6 +1702,9 @@
     $("export").addEventListener("click",exportGame);
     $("help-button").addEventListener("click",() => $("help-dialog").showModal());
     $("scene-root").addEventListener("click",() => selectObject(null));
+    $("copy-selection").addEventListener("click",copySelection);
+    $("paste-selection").addEventListener("click",() => pasteSelection(false));
+    $("duplicate-selection").addEventListener("click",() => pasteSelection(true));
     bindParentDropTarget($("scene-root"), null);
     $("object-search").addEventListener("input",renderTree);
     $("undo").addEventListener("click",() => travel(undoStack,redoStack));
@@ -1651,6 +1721,11 @@
     $("transform-space").addEventListener("change",() => {
       transformSpace = $("transform-space").value;
       engine?.setTransformSpace(transformSpace);
+    });
+    $("transform-pivot").addEventListener("change",() => {
+      transformPivot = $("transform-pivot").value;
+      engine?.setTransformPivot(transformPivot);
+      updateViewportHint();
     });
     $("transform-snap").addEventListener("change",() => {
       transformSnap = $("transform-snap").checked;
@@ -1689,10 +1764,13 @@
     });
     $("create-project").addEventListener("click",() => {
       try {
+        objectClipboard = null;
         browserProject = null;
         replaceProjectOnSave = true;
         undoStack.length = 0;
         redoStack.length = 0;
+        selectedId = null;
+        selectedIds = [];
         apply(window.VibeEngine.starter($("template").value),null);
         engine?.setView("reset"); $("camera-view").value = "iso";
         conversation = []; welcome();
@@ -1717,6 +1795,9 @@
       }
       if ((event.ctrlKey || event.metaKey) && key === "s") { event.preventDefault(); saveFile(); }
       if (typing) return;
+      if ((event.ctrlKey || event.metaKey) && key === "c") { event.preventDefault(); copySelection(); return; }
+      if ((event.ctrlKey || event.metaKey) && key === "v") { event.preventDefault(); pasteSelection(false); return; }
+      if ((event.ctrlKey || event.metaKey) && key === "d") { event.preventDefault(); pasteSelection(true); return; }
       if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
         event.preventDefault();
         const redo = event.shiftKey || key === "y";
@@ -1777,16 +1858,19 @@
       render();
       updatePromptState();
       try { engine = window.VibeEngine.mount($("stage"),scene,{
-        onSelect:selectObject,onStatus,onRuntimeError:notice,
+        onSelect:(id,event)=>selectObject(id,false,event),onStatus,onRuntimeError:notice,
         onTransformEdit:edit=>change(next=>{
-          const object=next.objects.find(item=>item.id===edit.id);
-          if(!object)throw new Error("수정할 오브젝트를 찾을 수 없습니다.");
-          for(const axis of ["x","y","z"])object[axis]=edit.transform[axis];
-          if(edit.transform.hasRotation||edit.transform.rotation.some(value=>Math.abs(value)>1e-9))object.rotation=edit.transform.rotation.slice();
-          else delete object.rotation;
-          if(edit.transform.hasScale3||edit.transform.scale3.some(value=>Math.abs(value-1)>1e-9))object.scale3=edit.transform.scale3.slice();
-          else delete object.scale3;
-        },edit.id),
+          const edits=edit.transforms||[{id:edit.id,transform:edit.transform}];
+          for(const update of edits){
+            const object=next.objects.find(item=>item.id===update.id);
+            if(!object)throw new Error("수정할 오브젝트를 찾을 수 없습니다.");
+            for(const axis of ["x","y","z"])object[axis]=update.transform[axis];
+            if(update.transform.hasRotation||update.transform.rotation.some(value=>Math.abs(value)>1e-9))object.rotation=update.transform.rotation.slice();
+            else delete object.rotation;
+            if(update.transform.hasScale3||update.transform.scale3.some(value=>Math.abs(value-1)>1e-9))object.scale3=update.transform.scale3.slice();
+            else delete object.scale3;
+          }
+        },edit.id||selectedId),
         onGeometryEdit:edit=>change(next=>{
           const object=next.objects.find(item=>item.id===edit.id),component=object?.components?.[edit.role];
           const target=edit.partIndex===null ? component : component?.parts?.[edit.partIndex];

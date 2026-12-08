@@ -144,7 +144,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     return {input:sim.input, close() { simTick=null; }};
   }
   const mountOptions={onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit,onTransformEdit};
-  if(onSelect)mountOptions.onSelect=id=>{selectedId=id;onSelect(id);};
+  if(onSelect)mountOptions.onSelect=(id,event)=>{selectedId=id;onSelect(id,event);};
   const game = engine.mount(host, engine.starter(), mountOptions);
   function pointer(name,props={}) { listeners.get(name)?.({pointerId:1,button:0,clientX:0,clientY:0,preventDefault(){},...props}); }
   function screen(point) {
@@ -207,6 +207,84 @@ test('legacy collectible keeps live rotation preview until its drag is committed
     h.svgPointer('pointerup',handle,{clientX:start[0]+tangent[0]/length*36,clientY:start[1]+tangent[1]/length*36});
     assert.equal(edits.length,1);
     assert.equal(edits[0].id,crystal.id);
+  }finally{h.game.dispose();}
+});
+
+test('multi-selection translates, rotates, and scales around shared and active pivots',()=>{
+  const edits=[],scene=engine.starter('grove'),first=scene.objects.find(object=>object.id==='crystal-1'),active=scene.objects.find(object=>object.id==='crystal-2');
+  scene.version=4;active.rotation=[0,35,0];
+  const h=gameHarness(false,undefined,undefined,undefined,edit=>edits.push(edit));
+  const position=id=>h.mesh(id).position.clone();
+  const pathPoints=node=>[...node.getAttribute('d').matchAll(/[ML]([+-]?(?:\d+\.?\d*|\.\d+))\s+([+-]?(?:\d+\.?\d*|\.\d+))/g)].map(match=>[Number(match[1]),Number(match[2])]);
+  try{
+    h.game.setScene(scene);h.tick();h.game.select([first.id,active.id]);h.tick();
+    const firstBefore=position(first.id),activeBefore=position(active.id);
+    h.game.setTransformTool('translate');
+    let handle=h.transformHandle('translate','x'),x1=Number(handle.getAttribute('x1')),y1=Number(handle.getAttribute('y1'));
+    let dx=Number(handle.getAttribute('data-axis-dx')),dy=Number(handle.getAttribute('data-axis-dy')),length=Math.hypot(dx,dy);
+    h.svgPointer('pointerdown',handle,{clientX:x1,clientY:y1});
+    h.svgPointer('pointermove',handle,{clientX:x1+dx/length*30,clientY:y1+dy/length*30});
+    h.tick();
+    const firstMoved=position(first.id),activeMoved=position(active.id);
+    assert.ok(firstMoved.x>firstBefore.x&&activeMoved.x>activeBefore.x,'shared translation moves both selected objects along world X');
+    assert.ok(Math.abs((firstMoved.x-firstBefore.x)-(activeMoved.x-activeBefore.x))<1e-6,'shared translation applies the same world delta to each object');
+    h.svgPointer('pointerup',handle,{clientX:x1+dx/length*30,clientY:y1+dy/length*30});
+    assert.equal(edits.at(-1).transforms.length,2,'one group drag commits all selected transforms together');
+
+    h.game.setTransformPivot('active');h.game.setTransformTool('translate');
+    handle=h.transformHandle('translate','x');
+    const activeCenter=h.screen(activeBefore.toArray());
+    assert.ok(Math.hypot(activeCenter[0]-Number(handle.getAttribute('x1')),activeCenter[1]-Number(handle.getAttribute('y1')))<1e-4,'active-pivot gizmo is centered on the active object');
+    h.game.setTransformTool('rotate');handle=h.transformHandle('rotate','y');
+    const points=pathPoints(handle),index=24,start=points[index],tangent=[points[index+1][0]-points[index-1][0],points[index+1][1]-points[index-1][1]],tangentLength=Math.hypot(...tangent);
+    h.svgPointer('pointerdown',handle,{clientX:start[0],clientY:start[1]});
+    h.svgPointer('pointermove',handle,{clientX:start[0]+tangent[0]/tangentLength*36,clientY:start[1]+tangent[1]/tangentLength*36});
+    h.tick();
+    assert.ok(position(active.id).distanceTo(activeBefore)<1e-6,'active pivot leaves the active object origin in place');
+    assert.ok(position(first.id).distanceTo(firstBefore)>.1,'active pivot rotates the other selected object around it');
+    h.svgPointer('pointerup',handle,{clientX:start[0]+tangent[0]/tangentLength*36,clientY:start[1]+tangent[1]/tangentLength*36});
+    assert.equal(edits.at(-1).transforms.length,2,'group rotation is one undoable commit');
+
+    h.game.setTransformTool('scale');
+    handle=h.transformHandle('scale','x');x1=Number(handle.getAttribute('x1'));y1=Number(handle.getAttribute('y1'));
+    dx=Number(handle.getAttribute('data-axis-dx'));dy=Number(handle.getAttribute('data-axis-dy'));length=Math.hypot(dx,dy);
+    h.svgPointer('pointerdown',handle,{clientX:x1,clientY:y1});
+    h.svgPointer('pointermove',handle,{clientX:x1+dx/length*30,clientY:y1+dy/length*30});
+    h.tick();
+    assert.ok(position(active.id).distanceTo(activeBefore)<1e-6,'active pivot keeps the active object at its origin while scaling');
+    assert.ok(position(first.id).distanceTo(firstBefore)>.1,'group scaling moves the other object relative to the active pivot');
+    h.svgPointer('pointerup',handle,{clientX:x1+dx/length*30,clientY:y1+dy/length*30});
+    assert.equal(edits.at(-1).transforms.length,2,'group scale is one undoable commit');
+  }finally{h.game.dispose();}
+});
+
+test('viewport selection forwards modifier keys for editor multi-selection',()=>{
+  const picked=[],scene=engine.starter('grove'),h=gameHarness(false,undefined,undefined,(id,event)=>picked.push({id,ctrlKey:event.ctrlKey,metaKey:event.metaKey}));
+  try{
+    h.game.setScene(scene);h.tick();
+    const crystal=scene.objects.find(object=>object.id==='crystal-1'),point=h.screen(h.mesh(crystal.id).position.toArray());
+    const click={pointerId:1,button:0,clientX:point[0],clientY:point[1],ctrlKey:true,metaKey:false};
+    h.canvasEvent('pointerdown',click);h.canvasEvent('pointerup',click);
+    assert.deepEqual(picked.at(-1),{id:crystal.id,ctrlKey:true,metaKey:false});
+  }finally{h.game.dispose();}
+});
+
+test('multi-selection transforms a selected parent and child only once',()=>{
+  const edits=[],scene=engine.starter('grove'),parent=scene.objects.find(object=>object.id==='rock-1'),child=scene.objects.find(object=>object.id==='crystal-1');
+  scene.version=4;child.parentId=parent.id;child.x=1;child.y=1;child.z=.5;
+  const h=gameHarness(false,undefined,undefined,undefined,edit=>edits.push(edit));
+  try{
+    h.game.setScene(scene);h.game.select([parent.id,child.id]);h.tick();
+    const parentBefore=h.mesh(parent.id).position.clone(),childBefore=h.mesh(child.id).position.clone(),relativeBefore=childBefore.clone().sub(parentBefore);
+    h.game.setTransformTool('translate');
+    const handle=h.transformHandle('translate','x'),x=Number(handle.getAttribute('x1')),y=Number(handle.getAttribute('y1'));
+    const dx=Number(handle.getAttribute('data-axis-dx')),dy=Number(handle.getAttribute('data-axis-dy')),length=Math.hypot(dx,dy),end={x:x+dx/length*30,y:y+dy/length*30};
+    h.svgPointer('pointerdown',handle,{clientX:x,clientY:y});h.svgPointer('pointermove',handle,{clientX:end.x,clientY:end.y});h.tick();
+    const parentMoved=h.mesh(parent.id).position.clone(),childMoved=h.mesh(child.id).position.clone();
+    assert.ok(parentMoved.x>parentBefore.x&&childMoved.x>childBefore.x,'the selected parent carries its selected descendant');
+    assert.ok(childMoved.clone().sub(parentMoved).distanceTo(relativeBefore)<1e-6,'the descendant is not transformed a second time');
+    h.svgPointer('pointerup',handle,{clientX:end.x,clientY:end.y});
+    assert.equal(edits.length,1);assert.equal(edits[0].transforms.length,1);assert.equal(edits[0].transforms[0].id,parent.id,'only the selected hierarchy root is authored');
   }finally{h.game.dispose();}
 });
 

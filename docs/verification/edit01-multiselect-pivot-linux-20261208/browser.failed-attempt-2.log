@@ -1,0 +1,7 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser
+> node tests/browser.cjs
+
+Error: Disk state did not update: 자동 저장됨
+    at waitForSave (/workspace/vibereal/tests/browser.cjs:47:13)
+    at async run (/workspace/vibereal/tests/browser.cjs:199:7)

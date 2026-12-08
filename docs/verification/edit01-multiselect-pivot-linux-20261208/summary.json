@@ -1,0 +1,126 @@
+{
+  "feature": "EDIT-01 browser editing workflow: group transforms, hierarchy copy/paste and duplication",
+  "date_utc": "2026-12-08",
+  "base_commit": "2c2e8e3b1ca888280d74bd808cfb8b10f58e6221",
+  "branch": "feat/edit01-multiselect-pivot-20261208",
+  "environment": {
+    "workspace": "/workspace/vibereal",
+    "os": "Linux cloud workspace",
+    "node": "v24.22.3",
+    "browser": "Chromium 156.0.8078.79 via Playwright 1.65.2",
+    "graphics": "SwiftShader WebGL",
+    "temporary_app_data": "/dev/shm/vibereal-edit01-feature-20261208"
+  },
+  "feature_scope": {
+    "implemented": [
+      "Single-object move, rotate and scale tools from merged predecessor PR #149, including world/local axes, snapping, undo/redo and autosave",
+      "Ctrl/Command-click multi-selection and shared-bounds or active-object pivot for group translate, rotate and scale",
+      "Hierarchy copy, paste and duplicate include selected roots and descendants, issue fresh object IDs, and offset copied roots by one local unit",
+      "Copied parent links and actor references in copied source-bound event rules reconnect to new IDs; logic v1/v2 string action targets are covered and current logic keeps rules edited after copy",
+      "External parent, action target, cross-level portal and shared project asset references retain their original targets; level/global logic is not copied"
+    ],
+    "platform_acceptance_remaining": [
+      "macOS native GUI/GPU/device acceptance",
+      "Windows native GUI/GPU/device acceptance"
+    ]
+  },
+  "verification": [
+    {
+      "command": "npm test",
+      "result": "passed",
+      "tests": 642,
+      "passed": 642,
+      "failed": 0,
+      "skipped": 0,
+      "duration_ms": 12296.461989,
+      "log": "node.test.log",
+      "log_sha256": "ff70b49859496f0c30f4c727b0c3413ebe8d4938210341cf73a1debb9c9df457",
+      "coverage": [
+        "Group translate/rotate/scale and single parent-child transform roots",
+        "Shared/active pivot and viewport modifier forwarding",
+        "Hierarchy copy/paste/duplicate helper with internal parent, modern and legacy behavior actor references, external reference policies",
+        "Copied active object remains the engine’s final selected ID"
+      ]
+    },
+    {
+      "command": "VIBEREAL_BROWSER_TRANSFORMS_ONLY=1 VIBEREAL_INSTANCE=<temporary Linux app instance> VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser",
+      "startup_command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go run . --serve --data-dir=/dev/shm/vibereal-edit01-feature-20261208 --port=0",
+      "result": "passed",
+      "coverage": [
+        "Single and group move/rotate/scale gestures, snapping, world/local axes and one group undo/redo",
+        "Ctrl multi-selection and shared/active pivot controls",
+        "Hierarchy copy/paste and duplicate with regenerated IDs, parent remapping, source-bound behavior cloning and internal actor reference remapping",
+        "Repeated paste preserves earlier copied behavior rules",
+        "Standalone JSON open and new project clear stale selection, gizmo and editor clipboard",
+        "Autosave and reload persistence for transforms, copied objects and duplicated behavior"
+      ],
+      "log": "browser.test.log",
+      "log_sha256": "72b182a6e17f57c173fcad9a285a0744d0e10b20b0fa986b25bc692182839915",
+      "screenshot": "browser-artifacts/transform-tools.png",
+      "screenshot_sha256": "ffc865c15634fe851b1193cc18a8ed60a3b3f8b94a821838a99efbe9135576ff"
+    },
+    {
+      "command": "node --check web/scene/clipboard.js && node --check web/engine.js && node --check web/editor.js && node --check tests/clipboard.test.cjs && node --check tests/browser.cjs && git diff --check",
+      "result": "passed"
+    }
+  ],
+  "attempt_notes": [
+    "The initial clipboard unit fixture used an empty parentId root; the helper regression now uses the normalized project shape and the current full suite passes 642/642.",
+    "An early browser assertion expected a copied child to keep its original parent; it was corrected to assert remapping to the copied root.",
+    "The expanded browser regression pastes the hierarchy twice and duplicates it once, confirming six copied actors and preservation of earlier behavior rules.",
+    "A standalone JSON import with a colliding stale ID and creation of a new project both verify selection, gizmo, and clipboard reset.",
+    "Earlier failed attempts remain in browser.failed-attempt-1.log, node.failed-attempt-1.log, browser.failed-attempt-2.log, and browser.failed-attempt-3.log.",
+    "Independent re-review found the prior browser coverage did not reload after hierarchy paste/duplicate. The focused browser regression now reloads after all three copies, verifies all six copied actors and each behavior source/internal actor link, then separately verifies clipboard reset on standalone import and new project replacement."
+  ],
+  "limits": {
+    "github_actions": "Automatic runs #85 and #86 failed at macOS package-release on earlier heads; run #87 was in progress on head 35430e25058f6535cdb832cbe5a3410c4c70e896 when checked. No workflow was manually dispatched or rerun. Local Linux results are not GitHub status checks.",
+    "graphics": "Chromium SwiftShader is software WebGL, not physical GPU acceptance.",
+    "platforms": "macOS and Windows native GUI/GPU/device acceptance was not run in this Linux environment."
+  },
+  "review": {
+    "pull_request": "https://github.com/zxcv859500/vibereal/pull/150",
+    "initial_review_comment_id": 7518375416,
+    "initial_review_head": "4616365e62df5c154e47c4cfea85c89e27551f4d",
+    "findings_fixed": [
+      "merge newly copied behavior rules into current logic instead of restoring a copy-time logic snapshot",
+      "remap selected actor IDs in legacy logic v1/v2 string action targets",
+      "keep UI active selection and the engine final selected ID aligned",
+      "clear selection and clipboard when opening a standalone scene or creating a project"
+    ],
+    "status": "First-round four code findings fixed; second-round evidence gaps closed with browser assertions; exact final head rereview pending",
+    "second_round_findings_fixed": [
+      "directly assert the editor clipboard is cleared immediately after importing standalone JSON",
+      "reload after repeated paste and duplication, then verify all six copied actors and cloned behavior references persist",
+      "populate the clipboard again before new-project replacement so its reset assertion is independent"
+    ]
+  },
+  "pull_request_workflow": {
+    "automatic_runs": [
+      {
+        "run_number": 85,
+        "run_id": 48067706335,
+        "head_sha": "4616365e62df5c154e47c4cfea85c89e27551f4d",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "run_number": 86,
+        "run_id": 48072262732,
+        "head_sha": "de1ce83ce732b44a9a0d56b1f8b3af0dd720d209",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "run_number": 87,
+        "run_id": 48073412707,
+        "head_sha": "35430e25058f6535cdb832cbe5a3410c4c70e896",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "trigger": "Runs started automatically for pull_request events; none was manually dispatched or rerun",
+    "failure": "Runs #85 and #86 failed in the macOS native package build at package-release (exit 1); downstream Linux regression and Windows host/savegame jobs were skipped",
+    "available_detail": "GitHub job logs expose only the package-release wrapper RuntimeError; downloading the retained run #86 evidence artifact returned Forbidden",
+    "local_results_are_status_checks": false
+  }
+}

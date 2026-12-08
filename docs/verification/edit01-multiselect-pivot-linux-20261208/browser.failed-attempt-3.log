@@ -1,0 +1,16 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser
+> node tests/browser.cjs
+
+AssertionError [ERR_ASSERTION]: copy, duplicate, and their descendants persist as one undoable change each
+
+4 !== 6
+
+    at run (/workspace/vibereal/tests/browser.cjs:224:14) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 4,
+  expected: 6,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
