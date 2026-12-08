@@ -29,7 +29,7 @@
     },
     {
       "command": "Post-merge repeat of the same race test",
-      "result": "could not link the test binary because /dev/shm had no free space; overlay filesystem also had 0 bytes available"
+      "result": "could not link the test binary because /dev/shm lacked enough space for linker output; overlay filesystem also had 0 bytes available"
     }
   ],
   "previousFullRun": {
