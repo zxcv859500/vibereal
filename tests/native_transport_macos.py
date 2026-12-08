@@ -16,7 +16,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES = ['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1']
-LIMITS = dict(requestBytes=3145728,messageBytes=67108864,pendingMessages=64,pendingBytes=100663296,
+LIMITS = dict(requestBytes=14680064,messageBytes=67108864,pendingMessages=64,pendingBytes=100663296,
               sendPendingBytes=16777216,heartbeatMs=2000,timeoutMs=10000,handshakeMs=5000,writeTimeoutMs=5000)
 SESSION = '0123456789ABCDEFGHIJKLMNOP'
 
@@ -152,7 +152,7 @@ def check(binary,name):
         elif name=='heartbeatTimeout':peer.finish(min_ticks=700)
         elif name=='boundary':
             peer.send({'type':'notice','action':'boundary'});packet=peer.next();assert packet['type']=='testLarge'
-            assert len(json.dumps(packet,separators=(',',':')).encode())==3145728
+            assert len(json.dumps(packet,separators=(',',':')).encode())==14680064
             peer.send({'type':'notice','action':'quit'});assert peer.next()['type']=='quit';peer.p.stdin.close();peer.finish(error=False)
         elif name=='unknownType':peer.send({'type':'futureUnknown'});peer.finish()
         elif name=='oversized':peer.send({'type':'notice','action':'oversized'});peer.finish()

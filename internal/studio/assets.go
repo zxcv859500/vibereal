@@ -132,6 +132,10 @@ func (s *Scene) assetPosition(id string) int {
 	return slices.IndexFunc(s.Assets, func(a Asset) bool { return a.ID == id })
 }
 
+func (p GameProject) assetPosition(id string) int {
+	return slices.IndexFunc(p.Assets, func(a Asset) bool { return a.ID == id })
+}
+
 type assetCatalog struct {
 	byID              map[string]*Asset
 	vertices, indices int

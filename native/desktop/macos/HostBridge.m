@@ -7,7 +7,7 @@
 #import <time.h>
 #import <unistd.h>
 
-static const NSUInteger RequestBytes = 3145728, MessageBytes = 67108864, PendingBytes = 100663296,
+static const NSUInteger RequestBytes = 14680064, MessageBytes = 67108864, PendingBytes = 100663296,
                         SendBytes = 16777216, PendingCount = 64;
 static const uint64_t MaxInteger = 9007199254740991ULL;
 static double now(void) {
@@ -550,7 +550,7 @@ static NSData *encode(id packet) {
                         p[@"ipc"] = @{@"session" : _session, @"seq" : @(++_sendSeq)};
                         NSData *data = encode(p);
                         if (!data || data.length > RequestBytes) {
-                            [self fail:@"보낼 메시지가 3 MiB 통신 한도를 넘었습니다."];
+                            [self fail:@"보낼 메시지가 14 MiB 통신 한도를 넘었습니다."];
                             break;
                         }
                         writing = [data mutableCopy];

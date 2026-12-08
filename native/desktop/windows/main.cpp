@@ -88,6 +88,7 @@ enum ID {
     AddFirst = 200,
     ProjectRename = 237,
     LibraryReimport = 240,
+    LibrarySourceEdit,
     FormSave = 250,
     FormCancel,
     FormTest,
@@ -106,6 +107,7 @@ enum ID {
     OpenProjectFolder,
     SaveProjectFolder
 };
+enum class Form { Settings, Project, Body, AssetName, AssetSource, LevelCreate, LevelName, ProjectName, Portal, Transform };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
 HINSTANCE instance;
@@ -166,6 +168,18 @@ std::vector<HWND> assetButtons, worldLabels, worldValues;
 HMENU filePopup, editPopup, addPopup, helpPopup;
 RECT toolbarArea{}, outlineArea{}, detailsArea{}, viewArea{}, dockArea{}, railArea{};
 void layout();
+bool hasAssetSource(const std::string &id) {
+    for (const auto &source : state.value("assetSourceIds", Json::array()))
+        if (source.is_string() && source.get<std::string>() == id)
+            return true;
+    return false;
+}
+void showForm(Form which);
+void closeForm();
+HWND field(const std::string &key);
+std::string editingAsset, editingAssetRevision, assetSourceDraft;
+bool assetSourceSavePending = false;
+Form currentForm;
 Icon actorIcon(const std::string &kind) {
     if (kind == "player")
         return Icon::Player;
@@ -584,6 +598,29 @@ void applyPacket(Packet packet) {
     }
     if (connectionFailed || type == "closed") return;
     if (type == "planPreview") { reviewAIPlan(msg); return; }
+    if (type == "assetSourceEditor") {
+        if (isPlaying || form) { notice(L"OBJ 편집기를 열 수 없습니다. 다른 편집 창을 닫고 다시 시도하세요."); return; }
+        editingAsset = msg.value("assetId", std::string{});
+        editingAssetRevision = msg.value("baseProjectRevision", std::string{});
+        assetSourceDraft = msg.value("sourceText", std::string{});
+        if (editingAsset.empty() || editingAssetRevision.empty() || !AssetLibrary::find(scene, editingAsset)) {
+            notice(L"에셋 상태가 변경되었습니다. 프로젝트 에셋을 다시 선택하세요."); return;
+        }
+        SetWindowTextW(library.search, L"");
+        library.selectedID = editingAsset;
+        library.refresh(scene);
+        showForm(Form::AssetSource);
+        return;
+    }
+    if (type == "assetSourceSaved") {
+        if (currentForm == Form::AssetSource && assetSourceSavePending &&
+            msg.value("assetId", std::string{}) == editingAsset) {
+            assetSourceSavePending = false;
+            assetSourceDraft.clear();
+            closeForm();
+        }
+        return;
+    }
     if(type=="prefabPrompt"){auto issue=prefabui::prompt(mainWindow,instance,font,dpi,state,msg,[](Json request){channel.send(std::move(request));});if(!issue.empty())notice(issue);return;}
     if(type=="runtimeUIAck"){viewport->runtimeUIAck(msg);releaseKeys(!appActive||form);return;}
     if (type == "runtimePrepare") {
@@ -623,6 +660,13 @@ void applyPacket(Packet packet) {
         if (!msg.value("pending", false)) {
             placedAsset.clear();
             library.revealImport = false;
+            if (assetSourceSavePending && currentForm == Form::AssetSource) {
+                assetSourceSavePending = false;
+                EnableWindow(field("sourceText"), TRUE);
+                EnableWindow(GetDlgItem(form, FormSave), TRUE);
+                EnableWindow(GetDlgItem(form, FormCancel), TRUE);
+                SetDlgItemTextW(form, 900, wide(msg.value("message", "OBJ 원본을 저장하지 못했습니다.")).c_str());
+            }
         }
         notice(wide(msg.value("message", "")));
         return;
@@ -879,11 +923,8 @@ struct Field {
     HWND ctrl = nullptr;
     std::vector<std::string> choices;
 };
-enum class Form { Settings, Project, Body, AssetName, LevelCreate, LevelName, ProjectName, Portal, Transform };
 std::string editingLevel, editingGate;
-std::string editingAsset;
 std::string editingTransform;
-Form currentForm;
 std::vector<Field> fields;
 HWND field(const std::string &key) {
     for (auto &f : fields)
@@ -925,6 +966,15 @@ void addField(const std::string &key, const wchar_t *title, const std::wstring &
             SendMessageW(ctrl, EM_SETLIMITTEXT, 8192, 0);
     }
     fields.push_back({key, ctrl, std::move(keys)});
+}
+void addMultilineField(const std::string &key, const wchar_t *title, const std::wstring &initial) {
+    place(label(form, title), 16, 16, 802, 24);
+    HWND ctrl = widget(form, L"EDIT", initial.c_str(), ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL |
+                       WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | WS_BORDER);
+    chrome::decorateEdit(ctrl, dpi);
+    place(ctrl, 16, 44, 802, 478);
+    SendMessageW(ctrl, EM_SETLIMITTEXT, 2u << 20, 0);
+    fields.push_back({key, ctrl, {}});
 }
 void arrivalChoices(const std::string &initial = "") {
     auto found = std::find_if(fields.begin(),fields.end(),[](const Field &f){ return f.key=="arrival"; });
@@ -1006,6 +1056,20 @@ void saveForm(bool test = false) {
                     name.data(), int(name.size()), query.data(), int(query.size()), nullptr, nullptr, nullptr, 0) < 0)
                 SetWindowTextW(library.search, L"");
             channel.send({{"type", "assetRename"}, {"assetId", editingAsset}, {"name", utf8(name)}});
+        } else if (currentForm == Form::AssetSource) {
+            const auto text = utf8(contents(field("sourceText")));
+            if (text.empty() || text.size() > (2u << 20) || text.find(char{0}) != std::string::npos) {
+                SetDlgItemTextW(form, 900, L"OBJ 원본은 UTF-8 텍스트 1~2 MiB여야 합니다. 초안은 유지됩니다.");
+                return;
+            }
+            channel.send({{"type", "assetSourceEdit"}, {"assetId", editingAsset},
+                          {"baseProjectRevision", editingAssetRevision}, {"sourceText", text}});
+            assetSourceSavePending = true;
+            EnableWindow(field("sourceText"), FALSE);
+            EnableWindow(GetDlgItem(form, FormSave), FALSE);
+            EnableWindow(GetDlgItem(form, FormCancel), FALSE);
+            SetDlgItemTextW(form, 900, L"OBJ를 검증하고 프로젝트에 저장하는 중입니다…");
+            return;
         } else if (currentForm == Form::Transform) {
             const auto found = std::find_if(scene.at("objects").begin(), scene.at("objects").end(),
                 [](const Json &o) { return o.value("id", "") == editingTransform; });
@@ -1121,9 +1185,17 @@ LRESULT CALLBACK formProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         break;
     case WM_CLOSE:
+        if (currentForm == Form::AssetSource && assetSourceSavePending) {
+            notice(L"OBJ 저장이 끝날 때까지 편집 창을 닫을 수 없습니다.");
+            return 0;
+        }
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
+        if (currentForm == Form::AssetSource && !assetSourceSavePending) {
+            assetSourceDraft.clear();
+            editingAssetRevision.clear();
+        }
         fields.clear();
         form = nullptr;
         EnableWindow(mainWindow, TRUE);
@@ -1144,7 +1216,7 @@ void showForm(Form which) {
     if (which == Form::Portal && (!object() || object()->value("type","")!="gate")) return;
     if ((which == Form::Body || which == Form::Transform) && !object())
         return;
-    if (which == Form::AssetName && !AssetLibrary::find(scene, library.selectedID))
+    if ((which == Form::AssetName || which == Form::AssetSource) && !AssetLibrary::find(scene, library.selectedID))
         return;
     if (which != Form::Settings && (scene.empty() || isPlaying))
         return;
@@ -1157,12 +1229,18 @@ void showForm(Form which) {
                  : which == Form::Portal ? L"관문의 포탈 연결"
                  : which == Form::Transform ? L"회전 · 축 배율 · 부모"
                  : which == Form::AssetName ? L"에셋 이름 변경"
+                 : which == Form::AssetSource ? L"OBJ 원본 편집"
                  : which == Form::Settings  ? L"환경 설정"
                  : which == Form::Project ? L"장면 설정"
                                           : L"강체 속성";
+    const int formWidth = which == Form::AssetSource ? 850 : 462;
+    const int formHeight = which == Form::AssetSource ? 640 : 436;
+    const int formX = owner.left + (owner.right - owner.left - px(formWidth)) / 2;
+    const int formY = which == Form::AssetSource
+                          ? owner.top + std::max(0, (owner.bottom - owner.top - px(formHeight)) / 2)
+                          : owner.top + px(65);
     form = CreateWindowExW(WS_EX_CONTROLPARENT, FormClass, title, WS_POPUP | WS_CAPTION | WS_SYSMENU,
-                           owner.left + (owner.right - owner.left - px(462)) / 2, owner.top + px(65), px(462),
-                           px(436), mainWindow, nullptr, instance, nullptr);
+                           formX, formY, px(formWidth), px(formHeight), mainWindow, nullptr, instance, nullptr);
     if (!form)
         return;
     chrome::darkTitle(form);
@@ -1192,6 +1270,9 @@ void showForm(Form which) {
         editingAsset = library.selectedID;
         addField("name", L"에셋 이름", wide(AssetLibrary::find(scene, editingAsset)->at("name").get<std::string>()));
         SendMessageW(field("name"), EM_SETSEL, 0, -1);
+    } else if (which == Form::AssetSource) {
+        editingAsset = library.selectedID;
+        addMultilineField("sourceText", L"Wavefront OBJ 원본 · 2 MiB 이하", wide(assetSourceDraft));
     } else if (which == Form::LevelCreate || which == Form::LevelName || which == Form::ProjectName) {
         std::wstring name;
         if (which == Form::LevelName) {
@@ -1270,6 +1351,18 @@ void showForm(Form which) {
         addField("mass", L"질량", number(body.value("mass", 1.0)));
         addField("friction", L"마찰 계수", number(body.value("friction", 0.5)));
         addField("bounce", L"반발 계수", number(body.value("bounce", 0.0)));
+    }
+    if (which == Form::AssetSource) {
+        auto feedback = widget(form, L"STATIC", L"원본을 적용하면 메시와 모든 레벨 사용처를 한 번에 갱신하고 undo에 추가합니다.", SS_NOPREFIX, 900);
+        place(feedback, 16, 528, 802, 34);
+        place(button(form, L"취소", FormCancel), 636, 570, 84, 32);
+        place(button(form, L"검증 후 적용", FormSave), 728, 570, 110, 32);
+        SetWindowPos(form, nullptr, 0, 0, px(850), px(640), SWP_NOMOVE | SWP_NOZORDER);
+        releaseKeys(true);
+        EnableWindow(mainWindow, FALSE);
+        ShowWindow(form, SW_SHOW);
+        SetFocus(fields.front().ctrl);
+        return;
     }
     int y = 18 + static_cast<int>(fields.size()) * 42;
     auto feedback = widget(form, L"STATIC", L"", SS_NOPREFIX, 900);
@@ -1434,10 +1527,11 @@ void layout() {
         visible(ctrl, content && !projectSource && !prefabSource);
     for (HWND ctrl : {library.search, library.list})
         visible(ctrl, libraryOpen);
-    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.remove})
+    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.remove})
         visible(ctrl, libraryOpen && hasAsset);
     for (HWND ctrl : {library.rename, library.replace, library.remove})
         EnableWindow(ctrl, !isPlaying && hasAsset);
+    EnableWindow(library.source, !isPlaying && hasAsset && hasAssetSource(library.selectedID));
     visible(library.empty, libraryOpen && !hasAsset);
     if (console) {
         place(promptLabel, left + 15, dockY + 9, 183, 23);
@@ -1468,9 +1562,13 @@ void layout() {
             place(library.summary, dataX, y + 28, dataW, 23);
             place(library.rename, dataX, y + 57, 73, 24);
             place(library.replace, dataX + 77, y + 57, 83, 24);
-            int deleteX = dataW >= 210 ? dataX + 164 : dataX;
-            int deleteY = dataW >= 210 ? y + 57 : y + 85;
-            place(library.remove, deleteX, deleteY, 46, 24);
+            if (dataW >= 305) {
+                place(library.source, dataX + 164, y + 57, 90, 24);
+                place(library.remove, dataX + 258, y + 57, 46, 24);
+            } else {
+                place(library.source, dataX, y + 85, 103, 24);
+                place(library.remove, dataX + 107, y + 85, 46, 24);
+            }
             place(library.empty, previewX, y, left + lw - 13 - previewX, bodyH);
         } else {
             int cell = std::min(92, (lw - 32 - int(kinds.size()-1) * 5) / int(kinds.size()));
@@ -1727,6 +1825,7 @@ void createUI() {
     library.summary = panelLabel(L"", Surface::Panel, chrome::muted);
     library.rename = command(L"이름 변경", LibraryRename, Button::Choice);
     library.replace = command(L"모델 교체…", LibraryReimport, Button::Choice);
+    library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
     library.remove = command(L"삭제", LibraryRemove, Button::Choice);
     library.empty = panelLabel(L"OBJ 파일을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
     addAsset = command(L"레벨에 추가", AddAsset, Button::Apply, Icon::Add);
@@ -1869,6 +1968,13 @@ void handleCommand(int id, int notification) {
         break;
     case LibraryReimport:
         if (!isPlaying) chooseFile("assetReimport");
+        break;
+    case LibrarySourceEdit:
+        if (!isPlaying && hasAssetSource(library.selectedID)) {
+            channel.send({{"type", "assetSourceGet"}, {"assetId", library.selectedID},
+                          {"baseProjectRevision", state.value("projectRevision", std::string{})}});
+            notice(L"OBJ 원본을 여는 중입니다.");
+        }
         break;
     case LibraryRename:
         showForm(Form::AssetName);

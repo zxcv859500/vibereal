@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
                               .length;
                       [bridge send:@{
                           @"type" : @"testLarge",
-                          @"text" : [@"x" stringByPaddingToLength:3145728 - size
+                          @"text" : [@"x" stringByPaddingToLength:14680064 - size
                                                        withString:@"x"
                                                   startingAtIndex:0]
                       }];
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
                   if ([action isEqual:@"oversized"])
                       [bridge send:@{
                           @"type" : @"testLarge",
-                          @"text" : [@"x" stringByPaddingToLength:3145728 withString:@"x" startingAtIndex:0]
+                          @"text" : [@"x" stringByPaddingToLength:14680064 withString:@"x" startingAtIndex:0]
                       }];
                   if ([action isEqual:@"sleep"])
                       usleep(750000);

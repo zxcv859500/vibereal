@@ -2,8 +2,12 @@ package studioapp
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"io"
+	"os"
 	"testing"
+	"time"
 )
 
 func TestProjectAssetOBJSourceCommitUndoDeleteAndRedo(t *testing.T) {
@@ -92,4 +96,121 @@ func TestProjectAssetOBJSourceIsExcludedFromRuntimeAndSaveFingerprint(t *testing
 		t.Fatal("native deployment project contains original OBJ source text")
 	}
 
+}
+
+func TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker(t *testing.T) {
+	project := sharedFunctionProject(t)
+	project.Version = gameProjectAssetSourceVersion
+	project.Assets = []Asset{{ID: "editable-mesh", Name: "편집 메시", Model: triangleAsset()}}
+	originalSource := "# original\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
+	project.AssetSources = map[string]string{"editable-mesh": originalSource}
+	project.promoteVersion()
+	d := projectFunctionDesktop(t, project)
+	var output bytes.Buffer
+	d.wire = newDesktopWriter(&output)
+	if err := d.handle(desktopInput{Type: "assetSourceGet", AssetID: "editable-mesh", BaseProjectRevision: d.projectRevision}); err != nil {
+		t.Fatal("get source:", err)
+	}
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var packet map[string]any
+	if err := json.Unmarshal(bytes.TrimSpace(output.Bytes()), &packet); err != nil {
+		t.Fatal("decode editor packet:", err)
+	}
+	if packet["type"] != "assetSourceEditor" || packet["assetId"] != "editable-mesh" || packet["sourceText"] != originalSource || packet["baseProjectRevision"] != d.projectRevision {
+		t.Fatalf("source editor packet is incomplete: %#v", packet)
+	}
+	output.Reset()
+	d.wire = newDesktopWriter(&output)
+	d.state("검사")
+	if err := d.wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(output.Bytes(), []byte(originalSource)) || !bytes.Contains(output.Bytes(), []byte(`"assetSourceIds":["editable-mesh"]`)) {
+		t.Fatal("state must advertise source availability without broadcasting original text")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	d.ctx = ctx
+	d.app.jobs = jobGroup{}
+	d.app.jobSlots = make(chan struct{}, 1)
+	d.app.files = os.DirFS("../../web")
+	workerWire := newDesktopWriter(io.Discard)
+	d.wire = workerWire
+	t.Cleanup(func() {
+		if err := workerWire.finish(time.Second); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := d.handle(desktopInput{Type: "assetSourceEdit", AssetID: "editable-mesh", BaseProjectRevision: "stale", SourceText: originalSource}); err == nil {
+		t.Fatal("stale OBJ source revision was accepted")
+	}
+	updatedSource := "# edited\nv 0 0 0\nv 2 0 0\nv 0 2 0\nf 1 2 3\n"
+	if err := d.handle(desktopInput{Type: "assetSourceEdit", AssetID: "editable-mesh", BaseProjectRevision: d.projectRevision, SourceText: updatedSource}); err != nil {
+		t.Fatal("start source edit:", err)
+	}
+	select {
+	case result := <-d.results:
+		if result.err != nil {
+			t.Fatal("OBJ worker rejected valid source:", result.err)
+		}
+		if result.kind != "assetSourceEdit" || result.assetSource == nil || result.assetSource.AssetID != "editable-mesh" || result.assetSource.Text != updatedSource {
+			t.Fatalf("source update missing from worker result: %#v", result)
+		}
+		var scene Scene
+		if err := json.Unmarshal(result.raw, &scene); err != nil {
+			t.Fatal("decode edited scene:", err)
+		}
+		asset := scene.Assets[scene.assetPosition("editable-mesh")]
+		if len(asset.Model.Vertices) != 9 || asset.Model.Vertices[7] != 2 || asset.Model.Vertices[7] == triangleAsset().Vertices[7] {
+			t.Fatalf("OBJ worker did not parse replacement geometry: %+v", asset.Model)
+		}
+		d.finish(result)
+	case <-time.After(5 * time.Second):
+		t.Fatal("OBJ source editor did not receive worker result")
+	}
+	if d.project.AssetSources["editable-mesh"] != updatedSource || len(d.undo) != 1 {
+		t.Fatal("valid OBJ edit did not save source and mesh as one undoable project change")
+	}
+	cancelPendingMesh := func() {
+		if d.cancelMesh != nil {
+			d.cancelMesh()
+			d.cancelMesh = nil
+		}
+	}
+	cancelPendingMesh()
+	if err := d.handle(desktopInput{Type: "undo"}); err != nil || d.project.AssetSources["editable-mesh"] != originalSource {
+		t.Fatal("undo did not restore the previous OBJ source:", err)
+	}
+	cancelPendingMesh()
+	if err := d.handle(desktopInput{Type: "redo"}); err != nil || d.project.AssetSources["editable-mesh"] != updatedSource {
+		t.Fatal("redo did not restore the edited OBJ source:", err)
+	}
+	cancelPendingMesh()
+	if d.cancelEdit != nil {
+		d.cancelEdit()
+		d.cancelEdit = nil
+	}
+	before := bytes.Clone(d.document)
+	invalidSource := "# broken face reference\nv 0 0 0\nf 1 2 3\n"
+	if err := d.handle(desktopInput{Type: "assetSourceEdit", AssetID: "editable-mesh", BaseProjectRevision: d.projectRevision, SourceText: invalidSource}); err != nil {
+		t.Fatal("start invalid source check:", err)
+	}
+	select {
+	case result := <-d.results:
+		if result.err == nil {
+			t.Fatal("invalid OBJ source was accepted")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("invalid OBJ source check did not return")
+	}
+	if !bytes.Equal(d.document, before) || d.project.AssetSources["editable-mesh"] != updatedSource {
+		t.Fatal("invalid OBJ source changed the project document")
+	}
+	if d.cancelEdit != nil {
+		d.cancelEdit()
+		d.cancelEdit = nil
+	}
 }

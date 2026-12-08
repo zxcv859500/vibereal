@@ -94,7 +94,7 @@ class Window:
 
 
 StudioFeatures = ["scene.v12","mesh.v2","behavior.v7","input.edges.v1","heartbeat.v1","prefabs.v1","runtime.registry.v1","mesh.catalog.v1","game.ui.runtime.v1"]
-StudioLimits = dict(requestBytes=3<<20,messageBytes=64<<20,pendingMessages=64,pendingBytes=96<<20,
+StudioLimits = dict(requestBytes=14<<20,messageBytes=64<<20,pendingMessages=64,pendingBytes=96<<20,
                     sendPendingBytes=16<<20,heartbeatMs=2000,timeoutMs=10000,handshakeMs=5000,writeTimeoutMs=5000)
 
 

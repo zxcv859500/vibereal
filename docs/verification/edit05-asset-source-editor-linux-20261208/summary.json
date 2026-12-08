@@ -1,0 +1,70 @@
+{
+  "work_item": "EDIT-05 OBJ source editing",
+  "date_utc": "2026-12-08",
+  "branch": "feat/edit05-asset-source-editing-20261208",
+  "base_commit": "48ff228a5cc44dbc5c62d9cdada132c6982b81e7",
+  "state": "feature implementation and Linux scoped verification complete; independent PR review and merge pending",
+  "scope": [
+    "macOS and Windows project asset drawers expose editing only for assets with retained OBJ source",
+    "the selected OBJ source opens in a multiline editor; ordinary project state does not broadcast source text",
+    "host validates project revision, asset identity, UTF-8, NUL absence, and the 1-2 MiB bound before parsing in the OBJ child job",
+    "valid source and mesh replace the shared project asset in one persisted undoable change, updating every level that references the asset ID",
+    "invalid OBJ and stale revisions do not modify the project; the native editor retains its draft after a rejected save",
+    "14 MiB IPC request bound accommodates worst-case JSON escaping of a 2 MiB source while remaining below the 16 MiB pending-send budget",
+    "authoring source stays out of runtime and deployment payloads"
+  ],
+  "verification": {
+    "focused_go_normal": {
+      "command": "go test -p=1 ./internal/studio -run 'Test(ProjectAssetOBJSource|DesktopOBJSourceEditorReads|DesktopReaderBoundsUnterminatedLine|DesktopReaderNeverExecutesUnterminatedJSON|GameUIImageExactFourMiBPathImportAndAggregateOverflow)' -count=1",
+      "result": "passed",
+      "package_time": "2.044s"
+    },
+    "focused_go_race": {
+      "command": "go test -race -p=1 ./internal/studio -run 'Test(ProjectAssetOBJSource|DesktopOBJSourceEditorReads|DesktopReaderBoundsUnterminatedLine|DesktopReaderNeverExecutesUnterminatedJSON|GameUIImageExactFourMiBPathImportAndAggregateOverflow)' -count=1",
+      "result": "passed",
+      "package_time": "23.872s"
+    },
+    "go_vet": {
+      "command": "go vet ./internal/studio",
+      "result": "passed"
+    },
+    "linux_host_build": {
+      "command": "go build -o /dev/shm/vibereal-edit05-studio .",
+      "result": "passed"
+    },
+    "host_ipc_faults": {
+      "command": "python3 tests/desktop_transport.py /dev/shm/vibereal-edit05-studio",
+      "result": "passed",
+      "scenarios": 16
+    },
+    "native_source_wiring": {
+      "command": "python3 tests/native_asset_source_editor_wiring.py",
+      "result": "passed",
+      "summary": "checks source read/edit/apply/error wiring across Go host, macOS Studio, and Windows Studio",
+      "source_commit": "d05ca3ca636ece108ac37601a771d58d30701b25",
+      "execution_head": "d05ca3ca636ece108ac37601a771d58d30701b25",
+      "execution_timing": "rerun after the revision-preservation fix was committed"
+    },
+    "full_internal_studio_package": {
+      "command": "go test -p=1 ./internal/studio -count=1",
+      "result": "failed after 122.140s; not a clean feature gate",
+      "findings": [
+        "macOS release template files are absent for native export tests",
+        "Windows engine version resources are absent for amd64 and arm64 release/prefab tests",
+        "TestGameUIPreviewRealDesktopPipeOpenCommitUndo expects a mesh from the current build although project format 13 game UI is reported unsupported in this build",
+        "the 4 MiB image test's old assertion that its stored project document exceed the former request budget became invalid at the 14 MiB request limit; the assertion was updated to check path-based request sizing and retained PNG data, then that test passed in the focused normal and race runs"
+      ],
+      "rerun_after_fixture_update": false
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  },
+  "platform_limits": [
+    "This Linux environment has no xcrun/Xcode or x64/ARM64 MinGW compiler, so macOS Objective-C and Windows C++ builds were not run.",
+    "AppKit/Win32 editor interaction, GPU rendering, and Mac/Windows device acceptance remain unverified.",
+    "This work does not exercise real OpenAI/Ollama providers or credentials."
+  ],
+  "ci_note": "These are local Linux results, not GitHub status checks; no GitHub Actions run was started or represented as passed."
+}

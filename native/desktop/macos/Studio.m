@@ -329,7 +329,7 @@ static NSString *choiceTitle(NSString *key) {
     _place.toolTip = prefabs ? @"선택한 프리팹을 입력에 연결해 배치" : project ? @"선택한 에셋을 레벨에 배치" : @"선택한 기본 액터를 레벨에 추가";
     if(prefabs && _dock==2)[_prefabList displayPrefabs:_prefabs usage:_prefabUsage spawnUsage:_prefabSpawnUsage editing:!_playing];
     else if (project && _dock == 2)
-        [_projectAssets displayAssets:_scene[@"assets"] usage:_assetUsage editing:!_playing];
+        [_projectAssets displayAssets:_scene[@"assets"] usage:_assetUsage sourceIDs:_assetSourceIDs editing:!_playing];
     else
         _place.enabled = _scene && !_playing;
 }
@@ -339,7 +339,13 @@ static NSString *choiceTitle(NSString *key) {
 - (void)sendAssetCommand:(NSDictionary *)command {
     if (_playing || !_scene) return;
     if ([command[@"type"] isEqual:@"assetPlace"]) _placingAssetID = command[@"assetId"];
-    [_host send:command];
+    if ([command[@"type"] isEqual:@"assetSourceGet"]) {
+        NSMutableDictionary *request = [command mutableCopy];
+        request[@"baseProjectRevision"] = _projectRevision ?: @"";
+        [_host send:request];
+    } else {
+        [_host send:command];
+    }
 }
 - (void)placeAsset:(id)sender {
     if(_assetSource.selectedSegment==3){[_prefabList placeSelected:sender];return;}
@@ -514,6 +520,14 @@ static NSString *choiceTitle(NSString *key) {
         [self reviewAIPlan:packet];
         return;
     }
+    if ([type isEqual:@"assetSourceEditor"]) {
+        [_projectAssets receiveSourceEditorPacket:packet];
+        return;
+    }
+    if ([type isEqual:@"assetSourceSaved"]) {
+        [_projectAssets receiveSourceSavedPacket:packet];
+        return;
+    }
     if ([type isEqual:@"runtimePrepare"]) {
         _savegameFrameAckRequestID=nil;_savegameFrameAckVisitEpoch=nil;_savegameFrameAckResourceRevision=nil;
         __weak Studio *weak = self;
@@ -589,6 +603,7 @@ static NSString *choiceTitle(NSString *key) {
         return;
     }
     if ([type isEqual:@"notice"]) {
+        [_projectAssets receiveSourceNotice:packet];
         if (![packet[@"pending"] boolValue]) {
             _importingAsset = NO;
             _placingAssetID = nil;
@@ -602,6 +617,7 @@ static NSString *choiceTitle(NSString *key) {
     NSDictionary *previousScene = _scene;
     _settings = packet[@"settings"] ?: @{};
     _scene = packet[@"scene"];
+    _projectRevision = packet[@"projectRevision"] ?: @"";
     BOOL wasPlaying = _playing;
     _playing = [packet[@"playing"] boolValue];
     if (!_playing) [_viewport invalidateRuntime];
@@ -629,6 +645,7 @@ static NSString *choiceTitle(NSString *key) {
     _activeLevel = level;
     _levels = packet[@"levels"] ?: @[];
     _assetUsage = packet[@"assetUsage"] ?: @{};
+    _assetSourceIDs = packet[@"assetSourceIds"] ?: @[];
     _startLevel = VRString(packet[@"startLevelId"]);
     _projectName = VRString(packet[@"projectName"]);
     _projectFormat = [packet[@"projectFormat"] integerValue];

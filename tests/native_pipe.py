@@ -56,7 +56,7 @@ class Studio:
             assert welcome["protocol"] == "vibereal.desktop" and welcome["version"] == 1
             assert welcome["role"] == role and set(self.features) <= set(welcome["features"])
             assert welcome["limits"] == {
-                "requestBytes": 3 << 20, "messageBytes": 64 << 20,
+                "requestBytes": 14 << 20, "messageBytes": 64 << 20,
                 "pendingMessages": 64, "pendingBytes": 96 << 20,
                 "sendPendingBytes": 16 << 20, "heartbeatMs": 2000,
                 "timeoutMs": 10000, "handshakeMs": 5000, "writeTimeoutMs": 5000}
