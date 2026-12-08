@@ -18,11 +18,12 @@ import (
 )
 
 type Asset struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Kind  string `json:"kind,omitempty"`
-	Model Mesh   `json:"model,omitempty"`
-	PNG   string `json:"png,omitempty"`
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Kind             string `json:"kind,omitempty"`
+	Model            Mesh   `json:"model,omitempty"`
+	PNG              string `json:"png,omitempty"`
+	BaseColorImageID string `json:"baseColorImageId,omitempty"`
 }
 
 const (
@@ -40,17 +41,22 @@ func (a Asset) assetKind() string {
 
 func (a Asset) MarshalJSON() ([]byte, error) {
 	type wire struct {
-		ID    string `json:"id"`
-		Name  string `json:"name"`
-		Kind  string `json:"kind,omitempty"`
-		Model *Mesh  `json:"model,omitempty"`
-		PNG   string `json:"png,omitempty"`
+		ID               string `json:"id"`
+		Name             string `json:"name"`
+		Kind             string `json:"kind,omitempty"`
+		Model            *Mesh  `json:"model,omitempty"`
+		PNG              string `json:"png,omitempty"`
+		BaseColorImageID string `json:"baseColorImageId,omitempty"`
 	}
 	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind}
 	switch a.assetKind() {
 	case "mesh":
 		result.Model = &a.Model
+		result.BaseColorImageID = a.BaseColorImageID
 	case "image":
+		if a.BaseColorImageID != "" {
+			return nil, errors.New("PNG 이미지 에셋에는 재질 참조를 저장할 수 없습니다.")
+		}
 		result.PNG = a.PNG
 	default:
 		return nil, errors.New("에셋 종류를 확인하세요.")
@@ -75,9 +81,12 @@ func (a Asset) validateStructure() error {
 		if a.PNG != "" {
 			return errors.New("메시 에셋에는 PNG 이미지를 저장할 수 없습니다.")
 		}
+		if a.BaseColorImageID != "" && !idPattern.MatchString(a.BaseColorImageID) {
+			return errors.New("기본색 이미지 에셋 ID를 확인하세요.")
+		}
 		return a.Model.validate()
 	case "image":
-		if a.Kind != "image" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "image" || a.BaseColorImageID != "" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
 		}
 		return nil
@@ -152,9 +161,9 @@ func projectHasTypedAssets(project GameProject) bool {
 	return false
 }
 
-func projectHasImageAssets(project GameProject) bool {
+func projectHasBaseColorTextures(project GameProject) bool {
 	for _, asset := range project.Assets {
-		if asset.assetKind() == "image" {
+		if asset.BaseColorImageID != "" {
 			return true
 		}
 	}
@@ -196,31 +205,33 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	var wire struct {
-		ID    string          `json:"id"`
-		Name  string          `json:"name"`
-		Kind  string          `json:"kind,omitempty"`
-		Model json.RawMessage `json:"model,omitempty"`
-		PNG   string          `json:"png,omitempty"`
+		ID               string          `json:"id"`
+		Name             string          `json:"name"`
+		Kind             string          `json:"kind,omitempty"`
+		Model            json.RawMessage `json:"model,omitempty"`
+		PNG              string          `json:"png,omitempty"`
+		BaseColorImageID string          `json:"baseColorImageId,omitempty"`
 	}
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, BaseColorImageID: wire.BaseColorImageID}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
+	_, imageIDPresent := fields["baseColorImageId"]
 	if _, kindPresent := fields["kind"]; kindPresent && wire.Kind == "" {
 		return errors.New("에셋 종류에는 빈 문자열을 사용할 수 없습니다.")
 	}
 	switch next.assetKind() {
 	case "mesh":
-		if !modelPresent || pngPresent || bytes.Equal(bytes.TrimSpace(wire.Model), []byte("null")) {
+		if !modelPresent || pngPresent || bytes.Equal(bytes.TrimSpace(wire.Model), []byte("null")) || imageIDPresent && !idPattern.MatchString(wire.BaseColorImageID) {
 			return errors.New("메시 에셋에는 model 속성이 필요하며 PNG 속성은 허용되지 않습니다.")
 		}
 		if err := json.Unmarshal(wire.Model, &next.Model); err != nil {
 			return err
 		}
 	case "image":
-		if wire.Kind != "image" || !pngPresent || modelPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
+		if wire.Kind != "image" || !pngPresent || modelPresent || imageIDPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
 			return errors.New("PNG 이미지 에셋에는 png 문자열만 저장해야 합니다.")
 		}
 	default:
@@ -412,6 +423,15 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 			}
 		}
 	}
+	for _, asset := range catalog.byID {
+		if asset.BaseColorImageID == "" {
+			continue
+		}
+		image, ok := catalog.byID[asset.BaseColorImageID]
+		if asset.assetKind() != "mesh" || !ok || image.assetKind() != "image" || len(asset.Model.Texcoords) == 0 {
+			return assetCatalog{}, fmt.Errorf("에셋 %s의 기본색 참조에는 UV가 있는 메시와 프로젝트 PNG 이미지가 필요합니다.", asset.Name)
+		}
+	}
 	return catalog, nil
 }
 
@@ -477,10 +497,36 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 			}
 			a.Name = name
 			return "에셋 이름을 변경했습니다.", nil
+		case "assetBaseColorSet":
+			if a.assetKind() != "mesh" {
+				return "", errors.New("기본색 이미지를 연결할 정적 메시 에셋을 선택하세요.")
+			}
+			imageID := strings.TrimSpace(op.BaseColorImageID)
+			if imageID != "" {
+				imageIndex := s.assetPosition(imageID)
+				if imageIndex < 0 || s.Assets[imageIndex].assetKind() != "image" {
+					return "", errors.New("프로젝트 PNG 이미지 에셋을 선택하세요.")
+				}
+				if len(a.Model.Texcoords) == 0 {
+					return "", errors.New("메시 UV가 없어 기본색 이미지를 연결할 수 없습니다.")
+				}
+			}
+			a.BaseColorImageID = imageID
+			if imageID == "" {
+				return "기본색 이미지 연결을 해제했습니다.", nil
+			}
+			return "정적 메시의 기본색 이미지를 연결했습니다.", nil
 		case "assetDelete":
 			// Take a value copy before removing the array element. Removing a
 			// middle entry may reuse the slot occupied by the original asset.
 			imageAsset := a.assetKind() == "image"
+			if imageAsset {
+				for _, candidate := range s.Assets {
+					if candidate.BaseColorImageID == a.ID {
+						return "", errors.New("이 PNG 이미지는 메시 재질에서 사용 중입니다. 먼저 재질에서 연결을 해제하세요.")
+					}
+				}
+			}
 			model := a.Model
 			for j := range s.Objects {
 				o := &s.Objects[j]
@@ -507,6 +553,17 @@ func usedInLevel(used map[string]bool, s Scene) {
 }
 
 func referencedAssets(library []Asset, used map[string]bool) []Asset {
+	// Base-color images are dependencies of their mesh assets. Resolve the
+	// closure before filtering so runtime copies never lose texture pixels.
+	for changed := true; changed; {
+		changed = false
+		for _, asset := range library {
+			if used[asset.ID] && asset.BaseColorImageID != "" && !used[asset.BaseColorImageID] {
+				used[asset.BaseColorImageID] = true
+				changed = true
+			}
+		}
+	}
 	var result []Asset
 	for _, asset := range library {
 		if used[asset.ID] {

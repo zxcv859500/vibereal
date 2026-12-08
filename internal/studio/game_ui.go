@@ -13,29 +13,31 @@ import (
 )
 
 const (
-	gameUIProjectVersion             = 13
-	gameComponentTypesVersion        = 17
-	gameProjectAssetSourceVersion    = 18
-	gameProjectMeshAttributesVersion = 19
-	gameProjectTypedAssetsVersion    = 20
-	gameProjectFormatVersion         = gameProjectTypedAssetsVersion
-	gameUIVersion                    = 1
-	gameUIActionsVersion             = 2
-	gameUIMaxClickActions            = 16
-	gameUIMaxScreens                 = 16
-	gameUIMaxNodes                   = 512
-	gameUIMaxScreenNodes             = 256
-	gameUIMaxDepth                   = 16
-	gameUIMaxBindings                = 256
-	gameUIMaxImages                  = 64
-	gameUIMaxImageBytes              = 4 << 20
-	gameUIMaxRGBABytes               = 32 << 20
+	gameUIProjectVersion              = 13
+	gameComponentTypesVersion         = 17
+	gameProjectAssetSourceVersion     = 18
+	gameProjectMeshAttributesVersion  = 19
+	gameProjectTypedAssetsVersion     = 20
+	gameProjectBaseColorAssetsVersion = 21
+	gameProjectFormatVersion          = gameProjectBaseColorAssetsVersion
+	gameUIVersion                     = 1
+	gameUIActionsVersion              = 2
+	gameUIMaxClickActions             = 16
+	gameUIMaxScreens                  = 16
+	gameUIMaxNodes                    = 512
+	gameUIMaxScreenNodes              = 256
+	gameUIMaxDepth                    = 16
+	gameUIMaxBindings                 = 256
+	gameUIMaxImages                   = 64
+	gameUIMaxImageBytes               = 4 << 20
+	gameUIMaxRGBABytes                = 32 << 20
 )
 
 // Project file envelopes use versions 14–16. Format 17 adds component types;
 // format 18 adds optional authoring-only OBJ source retention; format 19 adds
 // optional mesh normals and texture coordinates; format 20 adds typed project
-// assets, starting with portable PNG image assets.
+// assets, starting with portable PNG image assets; format 21 adds a mesh
+// asset's optional project-local base-color image reference.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

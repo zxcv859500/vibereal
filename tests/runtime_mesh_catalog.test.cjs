@@ -100,6 +100,15 @@ test('4,352 prototype limit is independent of live actor limit and UTF-8 source 
   assert.ok(VibeComponents.jsonBytes(large)>3*1024*1024);assert.throws(()=>bake(large),/3 MiB/);
 });
 
+test('runtime visit excludes unused PNG payloads and refuses unrendered base-color materials',()=>{
+  const scene=VibeEngine.starter(),png='iVBORw0KGgo'+'A'.repeat(4*1024*1024-11);
+  scene.assets=[{id:'tile',name:'tile',kind:'image',png}];
+  const visit=VibeMesh.bakeRuntimeVisit({scene,prototypes:[]});
+  assert.equal(visit.prototypeMeshes.length,0);assert.equal(visit.parts.length,1);
+  scene.assets.push({id:'textured',name:'textured',model:{...model,texcoords:[0,0,1,0,0,1]},baseColorImageId:'tile'});
+  assert.throws(()=>VibeMesh.bakeRuntimeVisit({scene,prototypes:[]}),/기본색 이미지/);
+});
+
 test('resident budget counts unique actual triangles, accepts 200,000 and rejects one additional triangle',()=>{
   const repeated=n=>({...model,indices:Array.from({length:n*3},(_,i)=>i%3)});
   const assets=[{id:'large',name:'large',model:repeated(8192)},{id:'tail',name:'tail',model:repeated(3392)},{id:'one',name:'one',model}];

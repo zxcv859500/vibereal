@@ -7,9 +7,6 @@ import (
 )
 
 func browserProjectCompatibilityError(project GameProject) error {
-	if projectHasImageAssets(project) {
-		return errors.New("브라우저 편집기는 PNG 프로젝트 에셋을 보존하거나 미리 보지 않습니다. 데스크톱 앱에서 여세요.")
-	}
 	if len(project.AssetSources) != 0 {
 		return errors.New("브라우저 편집기는 OBJ 원본을 보존하거나 편집하지 않습니다. 원본 보존이 필요한 프로젝트는 데스크톱 앱에서 여세요.")
 	}

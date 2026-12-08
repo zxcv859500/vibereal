@@ -173,7 +173,7 @@ func (d *desktop) changeWithAssetSource(raw json.RawMessage, msg, kind string, f
 	// Only library commands may alter shared data. A planner that rebuilds
 	// a level cannot implicitly discard assets referenced by the other levels.
 	switch kind {
-	case "assetImport", "assetReimport", "assetSourceEdit", "assetDelete", "assetRename":
+	case "assetImport", "assetReimport", "assetSourceEdit", "assetDelete", "assetRename", "assetBaseColorSet":
 		p.Assets = updated.Assets
 	}
 	if kind == "assetDelete" && len(p.AssetSources) > 0 {

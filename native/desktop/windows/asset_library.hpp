@@ -18,6 +18,7 @@ struct AssetLibrary {
     std::string selectedID;
     std::vector<std::string> visibleIDs;
     bool placeable{};
+    bool baseColorEligible{};
     bool revealImport = false;
     void refresh(const nlohmann::json &scene);
     void selectRow(const nlohmann::json &scene);

@@ -121,8 +121,28 @@ test('project asset references round-trip, render imported topology and account 
   assert.throws(() => engine.validate(scene), /전체/);
 });
 
+test('browser scene build binds assigned project PNGs to imported UV meshes and releases them on rebuild',()=>{
+  const scene=engine.starter(),rock=scene.objects.find(object=>object.type==='rock');
+  const image='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z4QAAAAASUVORK5CYII=';
+  const model={name:'textured',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
+  scene.assets=[{id:'mesh',name:'textured mesh',model,baseColorImageId:'image'},{id:'image',name:'tile',kind:'image',png:image}];
+  rock.assetId='mesh';
+  const OriginalLoader=three.TextureLoader,loaded=[];
+  three.TextureLoader=class {load(url){const texture=new three.Texture();texture.image={src:url};texture.disposed=false;const dispose=texture.dispose;texture.dispose=function(){this.disposed=true;dispose.call(this);};loaded.push(texture);return texture;}};
+  const h=gameHarness(false,undefined,undefined,undefined,undefined,scene);
+  try{
+    h.tick();
+    const rendered=h.mesh(rock.id);
+    assert.equal(rendered.material.map.image.src,'data:image/png;base64,'+image);
+    assert.deepEqual(Array.from(rendered.geometry.getAttribute('uv').array),model.texcoords);
+    assert.deepEqual(Array.from(rendered.geometry.getAttribute('color').array),Array(9).fill(1),'the authored PNG is not darkened by the procedural rock palette');
+    h.game.setScene(engine.starter());
+    assert.equal(loaded[0].disposed,true,'rebuilding the scene releases the previous imported texture');
+  }finally{h.game.dispose();three.TextureLoader=OriginalLoader;}
+});
+
 // Drive a test simulation independently from the display's requestAnimationFrame.
-function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSelect, onTransformEdit) {
+function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSelect, onTransformEdit, inputScene=engine.starter()) {
   const listeners = new Map();
   const events = {
     addEventListener(name, fn) { listeners.set(name, fn); },
@@ -171,7 +191,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
   }
   const mountOptions={onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit,onTransformEdit};
   if(onSelect)mountOptions.onSelect=(id,event)=>{selectedId=id;onSelect(id,event);};
-  const game = engine.mount(host, engine.starter(), mountOptions);
+  const game = engine.mount(host, inputScene, mountOptions);
   function pointer(name,props={}) { listeners.get(name)?.({pointerId:1,button:0,clientX:0,clientY:0,preventDefault(){},...props}); }
   function screen(point) {
     const projected=new three.Vector3(...point).project(view);

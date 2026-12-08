@@ -1,0 +1,35 @@
+{
+  "status": "in_progress",
+  "date": "2026-12-08",
+  "scope": "Assign a project PNG as the base color of a UV static mesh, save the reference, and preview the saved project in the browser WebGL editor.",
+  "verified_changes": [
+    "Project format 21 stores a mesh baseColorImageId only when it refers to a project PNG and the mesh has UV coordinates.",
+    "Project asset dependencies retain the referenced image and prevent deleting it while assigned.",
+    "The browser project path preserves PNG and material references, validates their limits separately from the existing 3 MiB scene JSON budget, and binds sRGB repeat textures to indexed UV geometry.",
+    "Scene rebuild disposes imported browser textures. Native runtime mesh preparation rejects assigned base-color images instead of silently rendering them as flat vertex color."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs tests/engine.test.cjs tests/runtime_mesh_catalog.test.cjs tests/runtime_visit_mesh.test.cjs",
+      "result": "passed, 40 tests"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'TestProjectBaseColorImage|TestBrowserProjectPreservesPNGBaseColorAssets|TestBrowserProjectCompatibility' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-texture-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "limitations": [
+    "The Three.js integration test checks texture binding, UV geometry, and disposal with a loader stub; it does not verify physical-GPU pixel output.",
+    "macOS Metal/OpenGL and Windows D3D11 native viewport/game rendering are not implemented in this change. Xcode and MinGW are unavailable in the Linux environment, so native builds and GUI acceptance were not run.",
+    "Native runtime texture sampling, PBR, transparency, normal/metallic/roughness maps, and HTML export for project formats 12 or later remain unsupported."
+  ],
+  "ci": "All results are local quota-free Linux verification; no GitHub status check was created or claimed."
+}

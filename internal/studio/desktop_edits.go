@@ -204,7 +204,7 @@ func (d *desktop) editObject(op desktopInput) error {
 			added.Components = &Components{Render: &RenderComponent{Shape: "box"}}
 		}
 		found = true
-	case "assetPlace", "assetRename", "assetDelete":
+	case "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet":
 		var err error
 		msg, err = s.editAsset(op)
 		if err != nil {

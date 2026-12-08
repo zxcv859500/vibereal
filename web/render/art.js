@@ -51,6 +51,26 @@
     const colors = new Map();
     const shared = new T.MeshStandardMaterial({vertexColors:true, roughness:0.96, metalness:0});
     const imported=shared.clone(); imported.side=T.DoubleSide;
+    const importedImageMaterials = new Map();
+    function importedImageMaterial(id, png) {
+      if (!id || typeof png !== 'string' || !png) return null;
+      if (importedImageMaterials.has(id)) return importedImageMaterials.get(id).material;
+      const texture = new T.TextureLoader().load('data:image/png;base64,' + png);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.wrapS = texture.wrapT = T.RepeatWrapping;
+      const material = imported.clone();
+      material.map = texture;
+      material.needsUpdate = true;
+      importedImageMaterials.set(id, {texture, material});
+      return material;
+    }
+    function disposeImportedImages() {
+      for (const {texture, material} of importedImageMaterials.values()) {
+        material.dispose();
+        texture.dispose();
+      }
+      importedImageMaterials.clear();
+    }
     function color(value) {
       if (!colors.has(value)) colors.set(value, new T.Color(value));
       return colors.get(value);
@@ -103,7 +123,7 @@
         return mesh;
       }
     }
-    return {Brush, tint, imported, dispose() {box.dispose(); pebble.dispose(); sphere.dispose(); for (const geom of prisms.values()) geom.dispose(); shared.dispose(); imported.dispose();}};
+    return {T, Brush, tint, imported, importedImageMaterial, disposeImportedImages, dispose() {disposeImportedImages();box.dispose(); pebble.dispose(); sphere.dispose(); for (const geom of prisms.values()) geom.dispose(); shared.dispose(); imported.dispose();}};
   }
 
   function treeShape(b,p,rand,custom,theme) {
@@ -178,8 +198,8 @@
     b.box('#e9dbab',-1.62,2.53,0.063,0.14,0.14,0.018,0,0,Math.PI/4);
   }
 
-  function asset(art,o,p,theme,model=o.model) {
-    const {Brush,tint} = art;
+  function asset(art,o,p,theme,model=o.model,imageMaterial=null) {
+    const {T,Brush,tint} = art;
     const b = new Brush();
     const rand=seeded(hash(o.id));
     const c=o.color;
@@ -189,6 +209,25 @@
       else if(shape==='sphere')b.sphere(c||p.gem,0,.5,0,.5);
       else if(shape&&shape!=='model')return asset(art,{...o,type:shape,model:undefined},p,theme,undefined);
       if(shape==='box'||shape==='sphere'||!shape){const mesh=b.mesh();mesh.userData.objectId=o.id;mesh.position.set(o.x,o.y,o.z);mesh.scale.setScalar(o.scale);return mesh;}
+    }
+    if(model && imageMaterial && Array.isArray(model.texcoords) && model.texcoords.length===model.vertices.length/3*2){
+      const geometry=new T.BufferGeometry();
+      const pigment=new T.Color(c || '#ffffff');
+      const colors=Array.from({length:model.vertices.length/3},()=>[pigment.r,pigment.g,pigment.b]).flat();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(model.vertices,3));
+      geometry.setAttribute('uv',new T.Float32BufferAttribute(model.texcoords,2));
+      geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      geometry.setIndex(model.indices);
+      if(Array.isArray(model.normals)&&model.normals.length===model.vertices.length)
+        geometry.setAttribute('normal',new T.Float32BufferAttribute(model.normals,3));
+      else geometry.computeVertexNormals();
+      geometry.computeBoundingBox();geometry.computeBoundingSphere();
+      const mesh=new T.Mesh(geometry,imageMaterial);
+      mesh.castShadow=mesh.receiveShadow=true;
+      mesh.userData.objectId=o.id;
+      mesh.position.set(o.x,o.y,o.z);mesh.scale.setScalar(o.scale);
+      if(o.type==='player')mesh.rotation.y=0.65;
+      return mesh;
     }
     if(model){
       const colors={tree:p.needle[2],gate:p.cliff[1],player:'#c2643a',crystal:p.gem,
