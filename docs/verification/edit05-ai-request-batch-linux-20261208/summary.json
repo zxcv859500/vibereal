@@ -12,7 +12,15 @@
     "go_build_cache": "/dev/shm/vibereal-shared-gocache",
     "github_status_check_published": false,
     "local_mac_files_used": false,
-    "github_actions_started": false
+    "github_actions_manually_started": false,
+    "github_pull_request_runs": [
+      {
+        "run_number": 96,
+        "head_sha": "ee61e7dfa107c829e3a01798e63528f6983d7b91",
+        "event": "pull_request",
+        "status": "automatically triggered by PR creation; cancellation requested while in progress to conserve quota"
+      }
+    ]
   },
   "feature_contract": [
     "From the native AI review window, the author may choose Add Request and submit a follow-up prompt against the pending candidate.",
