@@ -1,0 +1,14 @@
+PASS 55 shared save settings draft checks
+PASS 7 migration editor source wiring checks
+PASS 33 shared savegame slot model checks
+PASS 7 native corruption recovery UI source wiring checks
+PASS 23 native collection action model checks
+PASS 65 native collection expression checks plus composite function signature validation
+PASS 25 native editor source-wiring checks
+PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, and applyForce/update to 14
+PASS: native source wiring, Windows CPU promotion through behavior 14, and macOS format preservation
+PASS_CPU_STATE_MACHINE_VALIDATOR checks=11
+PASS: Windows production graph validation and macOS validator source wiring
+PASS_CPU_STATE_MACHINE_MODEL checks=8
+PASS: portable state graph authoring model
+PASS all 6 targeted Python checks

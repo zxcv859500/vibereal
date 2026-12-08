@@ -1,0 +1,156 @@
+{
+  "capturedAt": "2026-12-08T02:26:49Z",
+  "milestone": "QA-02 low-space quota-free Docker Linux regression",
+  "repository": "zxcv859500/vibereal",
+  "source": {
+    "checkout": "/workspace/vibereal",
+    "commit": "f9f1a351f0aa0f27073dc34c96b384e66faab271",
+    "productFileCount": 797,
+    "productTreeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "gitWorkingTreeWasClean": false,
+    "workingTreeStatusEntries": 38,
+    "note": "Native-artifact mode was not used. The runner copied the explicit product-source file list into /tmp; untracked PORTFOLIO.ko.md was preserved and is not part of that list."
+  },
+  "execution": {
+    "command": "VIBEREAL_DOCKER_HOST_TOOLS=1 VIBEREAL_DOCKER_TMPFS_SIZE=1536m VIBEREAL_DOCKER_GOCACHE=/dev/shm/vibereal-gocache-qa02-current VIBEREAL_DOCKER_SKIP_STALE_PLATFORM_FIXTURES=1 ./ci/docker/run-linux.sh <evidence-dir>",
+    "environment": "rootless Docker Linux/amd64 with VFS storage driver; GitHub Actions not used",
+    "runtimeMode": "scratch-host-tools; read-only container root, source and host toolchains; writable evidence directory, tmpfs /tmp and explicitly mounted Go build cache",
+    "toolchain": {
+      "go": "go version go1.26.11 linux/amd64",
+      "python": "Python 3.12.14",
+      "node": "v24.22.3",
+      "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+      "g++": "g++ (Debian 14.2.0-19) 14.2.0",
+      "c++": "c++ (Debian 14.2.0-19) 14.2.0",
+      "git": "git version 2.56.1"
+    },
+    "tmpfsLimit": "1536 MiB",
+    "containerImageTag": "vibereal-linux-ci:8f74d2eb2dbc9d83",
+    "containerImageSha256": "sha256:50be9e425284a18aac1a621f2589165a9757791a19674effd0f2d197b9852c61",
+    "containerImageSizeBytes": 0,
+    "containerImageRemovedAfterRun": true,
+    "macOSFilesOrSDKUsed": false
+  },
+  "result": {
+    "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+    "elapsedSeconds": 1876.227,
+    "elapsedMinutes": 31.27,
+    "commandCount": 29,
+    "failedCommands": [],
+    "goNormalSeconds": 135.681,
+    "goGameplayerSeconds": 136.389,
+    "goRaceSeconds": 1431.036,
+    "goVetSeconds": 0.316,
+    "nodeSeconds": 10.407,
+    "nodeTests": {
+      "passed": 629,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pythonCommands": 17,
+    "explicitlySkippedTests": [
+      "TestBrandWindowsPlayerActualTemplates",
+      "TestNativeExportCLIRealExporterAllTargets",
+      "TestNativeReleaseAllTargetsSettingsAndPayload",
+      "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+    ]
+  },
+  "durationAnalysis": {
+    "goRaceShareOfRunPercent": 76.3,
+    "raceInternalStudioSeconds": 1257.23,
+    "raceInternalStudioSharePercent": 87.9,
+    "slowestRaceTests": [
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestAuthoringRuntimeRealHostGameActorRoundTrip",
+        "elapsedSeconds": 147.45
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestVisitHistoryRealHostRoundTripAndNextGeneration",
+        "elapsedSeconds": 90.09
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost",
+        "elapsedSeconds": 88.55
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestAuthoringRuntimePreservesOlderTerminalSemantics",
+        "elapsedSeconds": 84.46
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestSavegameWorldCheckpointActualCompiledGoja",
+        "elapsedSeconds": 79.04
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration",
+        "elapsedSeconds": 71.94
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn",
+        "elapsedSeconds": 69.73
+      },
+      {
+        "package": "vibereal.studio/editor/internal/studio",
+        "name": "TestRuntimeUIRealHostResetPauseFocusAndViewport",
+        "elapsedSeconds": 61.28
+      }
+    ],
+    "reason": "Go normal, gameplayer and race are separate full-package runs; race re-executes process/host/engine integration cases under the race detector. The internal/studio package alone contains 468 top-level tests and takes most of race time."
+  },
+  "limitations": [
+    "Four tests requiring a same-tree Mac/Windows package artifact were explicitly excluded: TestBrandWindowsPlayerActualTemplates, TestNativeExportCLIRealExporterAllTargets, TestNativeReleaseAllTargetsSettingsAndPayload, and TestPrefabExportsCompileAuthoringWithoutChangingSource.",
+    "This Linux Docker run does not build or execute macOS/Windows apps, GUI, GPU, signing, notarization, or physical devices.",
+    "Docker did not create a GitHub status check, schedule a PR event, or wake this Codex conversation; a persistent status publisher/event bridge requires an external service and credentials."
+  ],
+  "artifacts": {
+    "commands": "commands.json",
+    "sourceIdentity": "source.json and source-files.json",
+    "result": "result.json",
+    "goDurationProfile": "go-test-duration-profile.json",
+    "perCommandLogs": "*.log",
+    "sha256Manifest": {
+      "source.json": {
+        "bytes": 775,
+        "sha256": "c0f5f2394852dbb28f37e21837f3e48e44cb51aeb78e7954dbddf4edaa805bf9"
+      },
+      "source-files.json": {
+        "bytes": 128038,
+        "sha256": "0a865a204be2648419f02a64d8c7c6a57fbeeb9cc9113bb0c40f5ca8c2ca6327"
+      },
+      "result.json": {
+        "bytes": 3649,
+        "sha256": "5db3429bc99eaad1f00556c3ba9836d65513180fdab0c4dfcd249a602cae6d82"
+      },
+      "commands.json": {
+        "bytes": 16063,
+        "sha256": "6df3dab62624688d407d822f548e3163a6355fdf3c7ded23f617fd7c9e5414b1"
+      },
+      "go-test-duration-profile.json": {
+        "bytes": 25125,
+        "sha256": "700aa97af945885e467ee555b26cec00e169715830f34d3f98083a57fa534068"
+      },
+      "node.log": {
+        "bytes": 69586,
+        "sha256": "47bd54188d06f13f2d72873d6eb4293d012b72ce5dafeb187b69d231fe4e4622"
+      },
+      "go-normal.log": {
+        "bytes": 2625791,
+        "sha256": "c64164c1f1b715cb44b36b439acf4deb3bee64276f91a65e04827a13a2e1535a"
+      },
+      "go-gameplayer.log": {
+        "bytes": 2620176,
+        "sha256": "189f102ca8ddb0b9f368f94692b33f3ebf7d78bf44814062fc50508f52b5b55a"
+      },
+      "go-race.log": {
+        "bytes": 2627566,
+        "sha256": "08029158b34518d46944fc418803352bc649275ff10d51ceddcb0ca81ced2815"
+      }
+    }
+  }
+}
