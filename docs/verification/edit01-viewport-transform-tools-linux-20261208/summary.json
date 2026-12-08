@@ -27,12 +27,15 @@
     {
       "command": "npm test",
       "result": "passed",
-      "tests": 633,
+      "tests": 634,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 10413.251203,
+      "duration_ms": 12208.895431,
       "log": "node.test.log",
-      "log_sha256": "72bb4e70aade64180bccb632677a8681a77aa1aeae473da736a823abe838c1cf"
+      "log_sha256": "de4fdb1ccd18b1dc92a9735dc8bf6b02f8fccd0571b0a90156c7e09e5332f672",
+      "coverage": [
+        "Legacy pre-v4 collectible keeps its authored rotation preview while a drag is active, before commit migrates the scene format"
+      ]
     },
     {
       "command": "VIBEREAL_BROWSER_TRANSFORMS_ONLY=1 VIBEREAL_INSTANCE=<temporary Linux app instance> VIBEREAL_CHROME=/usr/bin/chromium npm run test:browser",
@@ -49,7 +52,7 @@
       "log": "browser.test.log",
       "log_sha256": "50cc89f75ec50e62d0e81f3894b80e1f66d8ed1a3c1b712e3b1c0519f30e3d04",
       "screenshot": "browser-artifacts/transform-tools.png",
-      "screenshot_sha256": "f55a3d25d7af5d03ce73b33aa48d9a0cfdd6093596ac24bd61a6c1e999c1446c"
+      "screenshot_sha256": "4a82f28a2f3b436417b63569ad8841a3b8767abd87c24f353e7a6568520a2432"
     },
     {
       "command": "node --check web/engine.js && node --check web/editor.js && node --check tests/browser.cjs && node --check tests/engine.test.cjs && node --check tests/levels.test.cjs && git diff --check",
@@ -57,8 +60,9 @@
     }
   ],
   "attempt_notes": [
-    "The first full Node run exposed that the mocked DOM in engine and level tests did not provide createElementNS; the test harness now supplies a minimal SVG element, and the final full run passes 633/633.",
-    "An early browser run exposed a viewport-to-overlay offset and SVG hit-testing issue. The overlay projection and SVG pointer target behavior were corrected before the passing run."
+    "The first full Node run exposed that the mocked DOM in engine and level tests did not provide createElementNS; the test harness now supplies a minimal SVG element, and the final full run passes 634/634.",
+    "An early browser run exposed a viewport-to-overlay offset and SVG hit-testing issue. The overlay projection and SVG pointer target behavior were corrected before the passing run.",
+    "Independent review found that the pre-v4 collectible spin overwrote a live rotation preview and that the EDIT-01 progress row lagged PR #149. The renderer now leaves the dragged collectible transform intact until commit; a legacy-scene regression exercises the Y-axis ring and checks the rendered rotation before pointer release. The progress row now reports PR #149 review."
   ],
   "limits": {
     "github_actions": "No GitHub Actions workflow was started or rerun. Local Linux results are not GitHub status checks.",

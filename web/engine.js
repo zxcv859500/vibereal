@@ -851,7 +851,7 @@
       const gatePolicy=modePreset().gatePolicy;
       for(const {o,mesh,portal} of records.values()){
         if(portal) portal.visible=!!o.portal || mode==='edit' || gatePolicy==='always' || (gatePolicy==='afterGoal' && score>=scene.goal);
-        if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible) {
+        if(mode==='edit' && scene.version<4 && VibeComponents.objectHasRole(o,'collectible') && mesh.visible && transformDrag?.objectId!==o.id) {
           const phase=time*0.002+o.x;
           mesh.position.y=o.y+0.11+Math.sin(phase)*0.08*o.scale;
           mesh.rotation.y=time*0.00048+o.z;
