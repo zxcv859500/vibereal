@@ -1,0 +1,5 @@
+=== RUN   TestQA03DesktopOBJImportRecoversAfterParserInternalFault
+    qa03_corrupt_obj_desktop_test.go:148: set VIBEREAL_QA03_DESKTOP_OBJ_PARSER_FAULT=1 to run the QA-03 OBJ parser fault check
+--- SKIP: TestQA03DesktopOBJImportRecoversAfterParserInternalFault (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.069s

@@ -1,0 +1,8 @@
+{"Time":"2026-12-08T14:30:50.904113296+09:00","Action":"start","Package":"vibereal.studio/editor/internal/studio"}
+{"Time":"2026-12-08T14:30:50.909132316+09:00","Action":"run","Package":"vibereal.studio/editor/internal/studio","Test":"TestQA03DesktopOBJImportRecoversAfterParserInternalFault"}
+{"Time":"2026-12-08T14:30:50.909192536+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestQA03DesktopOBJImportRecoversAfterParserInternalFault","Output":"=== RUN   TestQA03DesktopOBJImportRecoversAfterParserInternalFault\n"}
+{"Time":"2026-12-08T14:30:51.318994126+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Test":"TestQA03DesktopOBJImportRecoversAfterParserInternalFault","Output":"--- PASS: TestQA03DesktopOBJImportRecoversAfterParserInternalFault (0.41s)\n"}
+{"Time":"2026-12-08T14:30:51.319032964+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Test":"TestQA03DesktopOBJImportRecoversAfterParserInternalFault","Elapsed":0.41}
+{"Time":"2026-12-08T14:30:51.31935905+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Output":"PASS\n"}
+{"Time":"2026-12-08T14:30:51.319596529+09:00","Action":"output","Package":"vibereal.studio/editor/internal/studio","Output":"ok  \tvibereal.studio/editor/internal/studio\t0.415s\n"}
+{"Time":"2026-12-08T14:30:51.319616028+09:00","Action":"pass","Package":"vibereal.studio/editor/internal/studio","Elapsed":0.416}
