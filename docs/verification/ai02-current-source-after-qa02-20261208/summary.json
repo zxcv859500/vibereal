@@ -1,0 +1,255 @@
+{
+  "date": "2026-12-08",
+  "milestone": "AI-02 current-main staged-agent Linux closeout after AI-01 merge",
+  "currentMainCommit": "2f508d1aa96621862388accffe470ab529208d8b",
+  "focusedVerificationCommit": "2f508d1aa96621862388accffe470ab529208d8b",
+  "verifiedFullRunCommit": "bc924c9697ebe7cff62fc6d3d2fe0f120616db2d",
+  "verifiedFullRun": "../docker-linux-ci-qa02-host-tools-review-fixes-20261208/summary.json",
+  "previousMilestoneCloseout": {
+    "milestone": "AI-01 current-main source closeout record",
+    "pullRequest": 128,
+    "mergeCommit": "2f508d1aa96621862388accffe470ab529208d8b"
+  },
+  "productSourceIdentity": {
+    "fullRunManifestFiles": 797,
+    "exactCurrentMainMatches": 797,
+    "treeSha256": "e1e9db1a2fc1739aa49ef8ffb6702cc77fb6f5b1a3dbb58d1ac1d9b7c923f3b7",
+    "procedure": "Compare every path, byte length, and SHA-256 from latest Docker full-run source-files.json with git show HEAD:<path> at currentMainCommit."
+  },
+  "ai02SourceIdentity": {
+    "focusedPathCount": 10,
+    "exactCurrentMainToFullRunMatches": 10,
+    "files": [
+      {
+        "path": "internal/studio/ai.go",
+        "bytes": 39035,
+        "sha256": "d28ca98354791c721b00187b4e7a90f21d9efdb5093b6a24d2ffdb207c49347b",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/ai_agent.go",
+        "bytes": 12722,
+        "sha256": "6ca1ac10251d7091293a0be26fdf372c415692de5cfa9687e81e0c74675fb6c7",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/ai_agent_test.go",
+        "bytes": 10757,
+        "sha256": "3074ba0a2bac55e0c112438dcf86002a895898dcc0d5cc33e356ea874070a6e4",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/settings.go",
+        "bytes": 13548,
+        "sha256": "9bebc76a412ca636f41e884befe4e7c28fd4c50db30435b6349df1c3a7fbf414",
+        "matchesFullRun": true
+      },
+      {
+        "path": "internal/studio/studio_test.go",
+        "bytes": 25939,
+        "sha256": "f149c24fecd504c9cb127bbe53f53ed4ec74cea41aea2e101b193a444c769a21",
+        "matchesFullRun": true
+      },
+      {
+        "path": "native/desktop/macos/Studio.m",
+        "bytes": 75905,
+        "sha256": "73e116a5722c1c19bf8c214822e67fa276edd4eca1177fc3a154b63c905cd50c",
+        "matchesFullRun": true
+      },
+      {
+        "path": "native/desktop/windows/main.cpp",
+        "bytes": 124690,
+        "sha256": "1438b61be952a1919a915ade275d0f639330c432b1eb7e7f532d2deefc007a6f",
+        "matchesFullRun": true
+      },
+      {
+        "path": "web/index.html",
+        "bytes": 20741,
+        "sha256": "b7c7d16836f6daf4aef9d3a83c7c3857e55df2a591a30fe42206664127500a8a",
+        "matchesFullRun": true
+      },
+      {
+        "path": "web/editor.js",
+        "bytes": 86123,
+        "sha256": "c8dda16906882d7d8935036f9c25c69c99974b0ebddc1d03a3ed6287fe419116",
+        "matchesFullRun": true
+      },
+      {
+        "path": "tests/ai_context_scope_native.py",
+        "bytes": 2907,
+        "sha256": "1fb7ace539ee1f3a838dc26a4dcae56511d10af704a0aa247de51c15570ebff7",
+        "matchesFullRun": true
+      }
+    ]
+  },
+  "linuxVerification": {
+    "latestFullRun": {
+      "status": "PASS_WITH_EXPLICIT_PLATFORM_FIXTURE_SKIPS",
+      "commandCount": 29,
+      "passedCommands": 29,
+      "elapsedSeconds": 1972.42,
+      "nodeTests": 629,
+      "goNormalSeconds": 148.071,
+      "goGameplayerSeconds": 140.292,
+      "goRaceSeconds": 1481.403,
+      "ai02FocusedTestsNormalAndRace": {
+        "go-normal.log": {
+          "expectedPassed": 12,
+          "actualPassed": 12,
+          "tests": [
+            "TestAIAgentOutlineAndGameUIDiffBounds",
+            "TestAIContextScopeSettingsDefaultPersistAndValidate",
+            "TestExpressionsProviderRequestAndValidatedRetry",
+            "TestFunctionsProviderSchemaAndValidatedRetry",
+            "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+            "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+            "TestProjectFunctionsProviderInvalidPlanNeverCommits",
+            "TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits",
+            "TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork",
+            "TestRemoteAIAgentRepairsOneInvalidOpenAIStage",
+            "TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate",
+            "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels"
+          ]
+        },
+        "go-race.log": {
+          "expectedPassed": 12,
+          "actualPassed": 12,
+          "tests": [
+            "TestAIAgentOutlineAndGameUIDiffBounds",
+            "TestAIContextScopeSettingsDefaultPersistAndValidate",
+            "TestExpressionsProviderRequestAndValidatedRetry",
+            "TestFunctionsProviderSchemaAndValidatedRetry",
+            "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+            "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+            "TestProjectFunctionsProviderInvalidPlanNeverCommits",
+            "TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits",
+            "TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork",
+            "TestRemoteAIAgentRepairsOneInvalidOpenAIStage",
+            "TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate",
+            "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels"
+          ]
+        }
+      },
+      "explicitArtifactFixtureSkips": [
+        "TestBrandWindowsPlayerActualTemplates",
+        "TestNativeExportCLIRealExporterAllTargets",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource"
+      ]
+    },
+    "focusedAI02": {
+      "topLevelTestsExpected": 12,
+      "normal": {
+        "status": "passed",
+        "command": "go test -json -p=2 ./internal/studio -run ^(TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits|TestRemoteAIAgentRepairsOneInvalidOpenAIStage|TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork|TestAIAgentOutlineAndGameUIDiffBounds|TestAIContextScopeSettingsDefaultPersistAndValidate|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels|TestFunctionsProviderSchemaAndValidatedRetry|TestExpressionsProviderRequestAndValidatedRetry|TestProjectFunctionsProviderContextRetryAndAtomicCommit|TestProjectFunctionsProviderInvalidPlanNeverCommits|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen)$ -count=1",
+        "elapsedSeconds": 2.485,
+        "packageElapsedSeconds": 1.496,
+        "passedTopLevelTestCount": 12,
+        "passedTopLevelTests": [
+          "TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate",
+          "TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits",
+          "TestRemoteAIAgentRepairsOneInvalidOpenAIStage",
+          "TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork",
+          "TestAIAgentOutlineAndGameUIDiffBounds",
+          "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+          "TestExpressionsProviderRequestAndValidatedRetry",
+          "TestFunctionsProviderSchemaAndValidatedRetry",
+          "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+          "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+          "TestProjectFunctionsProviderInvalidPlanNeverCommits",
+          "TestAIContextScopeSettingsDefaultPersistAndValidate"
+        ],
+        "log": "go-ai02-normal.jsonl",
+        "logSha256": "91aff48544a9a447a735cee13c1b77377d771baf4de542cc97f2d6d8c1d1c2da"
+      },
+      "race": {
+        "status": "passed",
+        "command": "go test -json -race -p=2 ./internal/studio -run ^(TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate|TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits|TestRemoteAIAgentRepairsOneInvalidOpenAIStage|TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork|TestAIAgentOutlineAndGameUIDiffBounds|TestAIContextScopeSettingsDefaultPersistAndValidate|TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels|TestFunctionsProviderSchemaAndValidatedRetry|TestExpressionsProviderRequestAndValidatedRetry|TestProjectFunctionsProviderContextRetryAndAtomicCommit|TestProjectFunctionsProviderInvalidPlanNeverCommits|TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen)$ -count=1",
+        "elapsedSeconds": 11.826,
+        "packageElapsedSeconds": 10.959,
+        "passedTopLevelTestCount": 12,
+        "passedTopLevelTests": [
+          "TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate",
+          "TestRemoteAIAgentFailureAndCancellationDiscardStagedEdits",
+          "TestRemoteAIAgentRepairsOneInvalidOpenAIStage",
+          "TestRemoteAIAgentProjectlessEditorRejectsUncommittableWork",
+          "TestAIAgentOutlineAndGameUIDiffBounds",
+          "TestRemoteAIProjectScopeIsOptInAndReadOnlyAcrossLevels",
+          "TestExpressionsProviderRequestAndValidatedRetry",
+          "TestFunctionsProviderSchemaAndValidatedRetry",
+          "TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen",
+          "TestProjectFunctionsProviderContextRetryAndAtomicCommit",
+          "TestProjectFunctionsProviderInvalidPlanNeverCommits",
+          "TestAIContextScopeSettingsDefaultPersistAndValidate"
+        ],
+        "log": "go-ai02-race.jsonl",
+        "logSha256": "a6c9e10773b4281ffd610ac49a636756f2c8f18810cb60c7e31bc8355312b39f"
+      },
+      "goVet": {
+        "status": "passed",
+        "command": "go vet ./internal/studio",
+        "elapsedSeconds": 0.132,
+        "log": "go-vet.log",
+        "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "nativeSourceWiring": {
+        "status": "passed",
+        "command": "python3 tests/ai_context_scope_native.py",
+        "elapsedSeconds": 0.021,
+        "log": "native-source-wiring.log",
+        "logSha256": "4145f0b4c23ff1310788b14b313c4936cbd3423380daa9cbcb64fc8096106ad6",
+        "checks": 20
+      },
+      "webSyntax": {
+        "status": "passed",
+        "command": "node --check web/editor.js",
+        "elapsedSeconds": 0.025,
+        "log": "editor-syntax.log",
+        "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "coverage": [
+      "Opt-in staged agent splits up to four steps, validates each temporary candidate and returns one atomic undoable result.",
+      "Failure/cancellation discards partial edits; one invalid OpenAI stage receives one repair attempt.",
+      "Browser editing remains scene-only and rejects shared function or Game UI changes.",
+      "Provider tests use mocked transports; no live model request or real credentials were used.",
+      "AI-02 does not execute gameplay; AI-04 owns natural-language gameplay testing."
+    ],
+    "actionsQuotaUsed": false,
+    "githubStatusPublished": false,
+    "realProviderCredentialsUsed": false
+  },
+  "externalPreconditions": {
+    "liveProviders": {
+      "ollamaExecutableAvailable": false,
+      "credentialsConfigured": false,
+      "needed": [
+        "Provider credentials for OpenAI or an Ollama server for live generation"
+      ]
+    },
+    "macOS": {
+      "xcodebuildAvailable": false,
+      "xcrunAvailable": false,
+      "needed": [
+        "AppKit build and GUI/device acceptance"
+      ]
+    },
+    "windows": {
+      "x86_64W64MingwGxxAvailable": false,
+      "aarch64W64MingwGxxAvailable": false,
+      "needed": [
+        "Win32 build and GUI/device acceptance"
+      ]
+    }
+  },
+  "priorImplementationCloseout": {
+    "number": 62,
+    "url": "https://github.com/zxcv859500/vibereal/pull/62",
+    "headSha": "35dc4ff758caa0c57524348de5c69f6234b3697b",
+    "reviewCommentId": 7481704370,
+    "reviewCommentUrl": "https://github.com/zxcv859500/vibereal/pull/62#issuecomment-7481704370",
+    "reviewOutcome": "no actionable findings",
+    "mergedAt": "2026-12-07T12:16:13Z",
+    "mergeCommitSha": "00b5cc05df419b33c108a2f5a36e073d559bc4c7"
+  }
+}
