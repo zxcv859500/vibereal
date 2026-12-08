@@ -1,0 +1,16 @@
+FROM scratch
+
+COPY rootfs/ /
+
+ENV \
+    GOROOT=/host-tools/go \
+    GOWORK=off \
+    GOENV=off \
+    GOTOOLCHAIN=local \
+    GOFLAGS= \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUTF8=1 \
+    GOCACHE=/tmp/go-build \
+    GOMODCACHE=/tmp/go-modcache
+
+ENTRYPOINT ["python3"]
