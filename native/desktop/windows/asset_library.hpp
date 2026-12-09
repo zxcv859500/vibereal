@@ -28,6 +28,7 @@ struct AssetLibrary {
     void details(const nlohmann::json &scene);
     void drawPreview(const DRAWITEMSTRUCT &item);
     void stopPreview();
+    static std::string normalizedKind(const nlohmann::json &asset);
     static const nlohmann::json *find(const nlohmann::json &scene, const std::string &id);
 
   private:

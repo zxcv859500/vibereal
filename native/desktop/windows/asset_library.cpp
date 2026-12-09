@@ -61,6 +61,10 @@ const Json *AssetLibrary::find(const Json &scene, const std::string &id) {
                 return &asset;
     return nullptr;
 }
+std::string AssetLibrary::normalizedKind(const Json &asset) {
+    const auto kind = asset.value("kind", std::string{});
+    return kind.empty() ? "mesh" : kind;
+}
 void AssetLibrary::refresh(const Json &scene) {
     std::vector<std::string> nextIDs;
     if (scene.contains("assets"))
@@ -135,10 +139,10 @@ void AssetLibrary::details(const Json &scene) {
     const auto digest = dedupInfo.value("sha256", std::string{});
     const auto hashSuffix = digest.empty() ? std::wstring{} : L" · SHA " + wide(digest.substr(0, 12));
     replacementCount = 0;
-    const auto selectedKind = asset->value("kind", std::string{});
+    const auto selectedKind = normalizedKind(*asset);
     if (scene.contains("assets")) for (const auto &candidate : scene.at("assets"))
         if (candidate.value("id", std::string{}) != selectedID &&
-            candidate.value("kind", std::string{}) == selectedKind)
+            normalizedKind(candidate) == selectedKind)
             ++replacementCount;
     SetWindowTextW(replaceReferences, replacementCount
         ? (L"참조 대체 후 삭제 · " + std::to_wstring(replacementCount)).c_str()

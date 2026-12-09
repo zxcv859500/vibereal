@@ -111,6 +111,11 @@ assert 'LibraryReplaceReferences = 245' in windows and 'replaceReferences' in wi
 assert 'assetReplaceAndDelete' in windows and 'replacementAssetId' in windows
 assert '{"baseProjectRevision", revision}' in windows
 assert 'replacementCount' in windows_assets and 'library.replacementCount > 0' in windows
+assert 'std::string AssetLibrary::normalizedKind(const Json &asset)' in windows_assets
+assert 'return kind.empty() ? "mesh" : kind;' in windows_assets
+assert 'normalizedKind(candidate) == selectedKind' in windows_assets
+assert 'AssetLibrary::normalizedKind(*selectedAsset)' in windows
+assert 'AssetLibrary::normalizedKind(candidate) != selectedKind' in windows
 replace_handler = windows.split("case LibraryReplaceReferences:", 1)[1].split("case LibraryBaseColor:", 1)[0]
 assert replace_handler.index('const auto revision = state.value("projectRevision"') < replace_handler.index('TrackPopupMenu')
 assert '{"assetId", selectedAssetID}' in replace_handler

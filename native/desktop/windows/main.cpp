@@ -2037,14 +2037,14 @@ void handleCommand(int id, int notification) {
             const auto *selectedAsset = AssetLibrary::find(scene, selectedAssetID);
             if (!selectedAsset) break;
             const auto selectedName = selectedAsset->value("name", std::string{});
-            const auto selectedKind = selectedAsset->value("kind", std::string{});
+            const auto selectedKind = AssetLibrary::normalizedKind(*selectedAsset);
             const auto revision = state.value("projectRevision", std::string{});
             HMENU choices = CreatePopupMenu();
             if (!choices) break;
             std::vector<std::pair<std::string, std::string>> replacements;
             if (scene.contains("assets")) for (const auto &candidate : scene.at("assets")) {
                 const auto id = candidate.value("id", std::string{});
-                if (id.empty() || id == selectedAssetID || candidate.value("kind", std::string{}) != selectedKind)
+                if (id.empty() || id == selectedAssetID || AssetLibrary::normalizedKind(candidate) != selectedKind)
                     continue;
                 const auto name = candidate.value("name", std::string{});
                 const UINT item = ReplaceAssetFirst + UINT(replacements.size());
