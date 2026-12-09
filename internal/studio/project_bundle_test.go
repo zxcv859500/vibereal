@@ -18,6 +18,7 @@ func projectBundleFixture(t *testing.T) json.RawMessage {
 	t.Helper()
 	first := sample()
 	first.Name = "바람섬"
+	first.Objects[0].AssetID = "asset-mesh"
 	second := sample()
 	second.Name = "서리 유적"
 	second.Theme = "frost"
@@ -173,6 +174,55 @@ func TestProjectDirectoryRoundTripAndOverwrite(t *testing.T) {
 	entries, err := os.ReadDir(filepath.Dir(directory))
 	if err != nil || len(entries) != 1 || entries[0].Name() != filepath.Base(directory) {
 		t.Fatalf("temporary or backup folders were left behind: %v %v", entries, err)
+	}
+}
+
+func TestProjectDirectoryRelocationPreservesAssetReferencesAndSave(t *testing.T) {
+	root := t.TempDir()
+	oldPath := filepath.Join(root, "old-location", "portable-project")
+	newPath := filepath.Join(root, "new-location", "portable-project")
+	if err := os.MkdirAll(filepath.Dir(oldPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(newPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	raw := projectBundleFixture(t)
+	if err := writeProjectDirectory(oldPath, raw); err != nil {
+		t.Fatal("project folder save failed:", err)
+	}
+	if err := os.Rename(oldPath, newPath); err != nil {
+		t.Fatal("project folder could not be moved:", err)
+	}
+	if _, err := os.Stat(filepath.Join(oldPath, "manifest.json")); !os.IsNotExist(err) {
+		t.Fatalf("old project location still exists: %v", err)
+	}
+
+	project, err := parseProject(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opener := projectFunctionDesktop(t, singleLevel(sample()))
+	if err := opener.handle(desktopInput{Type: "openDirectory", Path: newPath}); err != nil {
+		t.Fatal("moved project folder could not be opened:", err)
+	}
+	if !reflect.DeepEqual(opener.project, project) {
+		t.Fatal("relocating the project folder changed levels, asset references, or OBJ source")
+	}
+	if err := opener.handle(desktopInput{Type: "projectRename", Name: "이동한 프로젝트"}); err != nil {
+		t.Fatal("moved project could not be edited:", err)
+	}
+	if err := opener.handle(desktopInput{Type: "saveDirectory", Path: newPath}); err != nil {
+		t.Fatal("moved project could not be saved at its new location:", err)
+	}
+
+	opened, err := decodeProjectDirectory(newPath)
+	if err != nil {
+		t.Fatal("saved project at its new location could not be reopened:", err)
+	}
+	got, err := parseProject(opened)
+	if err != nil || got.Name != "이동한 프로젝트" || len(got.Assets) != 1 || got.Levels[0].Scene.Objects[0].AssetID != "asset-mesh" || got.AssetSources["asset-mesh"] == "" {
+		t.Fatalf("move-save-reopen lost the asset dependency: project=%+v err=%v", got, err)
 	}
 }
 

@@ -503,7 +503,7 @@ OBJ는 정점·면에 더해 `vn`·`vt`를 저장하고, 정적 glTF/GLB는 scen
 | --- | --- | --- | --- | --- |
 | ASSET-01 | 확장 · P1 | OBJ·glTF 2.0·GLB 2.0 정적 메시 가져오기. glTF node 변환·미터·Y-up·법선·첫 UV를 저장하고, OBJ는 기존 크기 처리와 함께 `vn`·`vt`를 보존한다. 재질·이미지·텍스처 표시·스켈레톤·애니메이션·morph target은 제외한다. FBX는 별도 도입 검토. | 지원 형식과 제외 범위를 진입점에 표시한다. 같은 표준 자료의 형상·크기·정점 법선·UV 데이터가 macOS/Windows에서 일치한다. Linux 표적 검증은 완료했으며 native UI/GPU 양쪽 수용은 실기기에서 대조한다. FBX 의존성·배포 조건을 결정하기 전 지원으로 표시하지 않는다. | Linux 구현·검증 완료 · Mac/Windows acceptance 대기 |
 | ASSET-02 | 신규 · P1 | 이미지·텍스처·재질·스켈레톤·클립·오디오 에셋 유형 | 유형별 직렬화·참조·저장 계약을 먼저 확정한다. 가져오기·미리보기·재생·배포는 해당 렌더링·애니메이션·오디오 작업과 함께 검증하며 미지원 유형은 거부한다. | PNG 라이브러리 PR #156 병합. 기본색 연결/브라우저 WebGL 미리보기는 RENDER-02에서 진행 중; native GPU·배포 게임 인수와 기타 에셋 유형은 남음. |
-| ASSET-03 | 확장 · P1 | PR #159 사용처 조회·#160 중복 통합·#161 참조 복구 병합 완료 · 이동과 native acceptance 대기 | 사용 중인 텍스처의 대체와 파일 이동에서 참조를 복구하고 필요한 리소스만 배포한다. PR #159~#161은 사용처 조회, exact-content 중복 통합, 동일 종류 PNG/메시 참조 교체 후 원본 삭제를 구현했다. PR #161 final head `8d7729f57660bc2a6ec55be1650a0bf6c1bdd597`는 무발견 리뷰 후 merge commit `e538855d8b2914f1883c7d250c90b95ce63bb372`로 병합했다. [Linux 근거와 Actions 실패 범위](verification/asset03-replace-delete-linux-20261209/summary.json). 파일 이동과 Mac/Windows GUI/GPU acceptance는 남는다. | 진행 중 |
+| ASSET-03 | 확장 · P1 | PR #159~#161 병합 · 프로젝트 폴더 이동 Linux 회귀 완료 · native acceptance 대기 | 사용 중인 텍스처의 대체와 프로젝트 폴더 이동 후 참조 유지, 필요한 리소스만 배포한다. 프로젝트 폴더 전체를 옮긴 뒤 새 위치에서 열기·편집·저장해 에셋 ID와 OBJ 원본을 보존한다. 개별 파일 재배치나 프로젝트 밖 파일 연결은 지원하지 않는다. macOS/Windows GUI/GPU acceptance는 남는다. [이동 Linux 근거](verification/asset03-folder-relocation-linux-20261209/summary.json) · [참조 복구 근거](verification/asset03-replace-delete-linux-20261209/summary.json) | 진행 중 |
 | ASSET-04 | 확장 · P2 | 비동기 가져오기·취소·변환 캐시·변경 감지, 플랫폼별 변환 | 큰 에셋 처리 중 편집기를 조작하며 취소할 수 있고, 원본 변경 시 인스턴스 설정을 보존한다. | 대기 |
 | ASSET-05 | 확장 · P2 | 폴더·태그·필터·메타데이터·라이선스·외부 제작 도구 왕복 | 에셋의 원본과 사용 조건을 추적하고 재가져오기·프로젝트 전달 후에도 연결이 유지된다. | 대기 |
 
@@ -987,7 +987,7 @@ CORE-06에 착수했으며 전체 집계는 **대기 86·진행 중 14·구현 �
 ### 1.14 프리팹 · 개발 중·미배포
 
 EDIT-03·CORE-03의 후속 구현이다. 정의·인스턴스·명시적 재정의를 분리하고 Go에서 편집·실행 장면을 구성한다. 호스트의 여덟 명령과 일반 편집의 역반영을 연결했으며, 구형 행동의 명시적 변환·외부 참조·안정적인 ID·오래된 초안 거부를 함께 처리한다. [계약](PREFAB-CONTRACT.ko.md) · [제작 안내](PREFAB-GUIDE.ko.md) · [실행 구조 조사](../build/qa-prefab-runtime/architecture-review.json).
-> **2026-12-09 · EDIT-03 소스 작업장 예제와 Linux 실행 회귀:** [Prefabs-Workshop](../examples/Prefabs-Workshop.vibereal.json)은 형식 11에서 같은 원본의 두 레벨 인스턴스, 외부 액터/변수/신호/포탈 연결과 황금 인스턴스 재정의를 보여 준다. Go host에서 열기·저장·재열기와 두 레벨 플레이 왕복, 동작·신호를 확인했다. [검증 근거](verification/prefab-workshop-example-linux-20261209/summary.json). 이는 Linux source host의 결과이며 패키지 게임·Mac/Windows GUI/GPU·실기기 인수나 1.14 정식 배포를 뜻하지 않는다.
+> **2026-12-09 · EDIT-03 소스 작업장 예제 PR #162 병합:** [Prefabs-Workshop](../examples/Prefabs-Workshop.vibereal.json)은 형식 11에서 같은 원본의 두 레벨 인스턴스, 외부 액터/변수/신호/포탈 연결과 황금 인스턴스 재정의를 보여 준다. Linux source host의 열기·저장·재열기와 두 레벨 A→B→A 플레이를 검증했다. final head `2ebe80b6f031ea20c41881f176578b58a3cccffd`를 2026-12-09 07:16:38Z squash merge commit `7f847fd3b83c80714eb827481957ab8426e5d8b0`로 병합했다. 독립 무발견 리뷰는 [별도 PR 코멘트](https://github.com/zxcv859500/vibereal/pull/162#issuecomment-7543468231)에 남겼다. [검증 근거](verification/prefab-workshop-example-linux-20261209/summary.json). 패키지 게임·macOS/Windows GUI/GPU·실기기 인수는 남는다.
 
 아래는 **개발 단계의 진행 기록**이다. 공식 실행 파일·helper·게임 템플릿은 계속 1.13이다. 개발용 v3 호스트와 별도 helper의 검사 결과를 최종 패키지·내보낸 게임·모든 지원 실기기의 검증으로 확대하지 않는다.
 
