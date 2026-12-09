@@ -39,6 +39,7 @@
     NSButton *_newLevel, *_playGame;
     NSArray *_levels;
     NSDictionary *_assetUsage;
+    NSDictionary *_assetDedup;
     NSArray *_assetSourceIDs;
     NSString *_activeLevel, *_editLevel, *_startLevel, *_projectName, *_savedEditingLevel, *_savedSelection;
     NSInteger _projectFormat;

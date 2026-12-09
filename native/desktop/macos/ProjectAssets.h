@@ -6,6 +6,12 @@
 @property(nonatomic, readonly) NSDictionary *selectedAsset;
 - (void)displayAssets:(NSArray *)assets usage:(NSDictionary *)usage editing:(BOOL)editing;
 - (void)displayAssets:(NSArray *)assets usage:(NSDictionary *)usage sourceIDs:(NSArray *)sourceIDs editing:(BOOL)editing;
+- (void)displayAssets:(NSArray *)assets
+                 usage:(NSDictionary *)usage
+             sourceIDs:(NSArray *)sourceIDs
+             dedupInfo:(NSDictionary *)dedupInfo
+       projectRevision:(NSString *)projectRevision
+               editing:(BOOL)editing;
 - (void)revealAsset:(NSString *)assetID;
 - (void)receiveSourceEditorPacket:(NSDictionary *)packet;
 - (void)receiveSourceSavedPacket:(NSDictionary *)packet;

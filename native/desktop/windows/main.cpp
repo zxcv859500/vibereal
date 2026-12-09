@@ -92,6 +92,7 @@ enum ID {
     LibraryReimport = 240,
     LibrarySourceEdit,
     LibraryUsage = 243,
+    LibraryDeduplicate = 244,
     FormSave = 250,
     FormCancel,
     FormTest,
@@ -744,6 +745,7 @@ void applyPacket(Packet packet) {
     EnableWindow(levelTab, !active && !levelui::items(state).empty());
     levels.update(state,!active);
     library.usage = state.value("assetUsage",Json::object());
+    library.dedup = state.value("assetDedup",Json::object());
     Json displayScene = state.at("scene");
     if (state.contains("transforms")) displayScene["transforms"] = state.at("transforms");
     if (changedLevel || scene != displayScene) {
@@ -1544,10 +1546,12 @@ void layout() {
         visible(ctrl, libraryOpen);
     for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.remove})
         visible(ctrl, libraryOpen && hasAsset);
+    visible(library.deduplicate, libraryOpen && hasAsset && library.duplicateCount > 0);
     for (HWND ctrl : {library.rename, library.replace, library.remove})
         EnableWindow(ctrl, !isPlaying && hasAsset);
     EnableWindow(library.source, !isPlaying && hasAsset && hasAssetSource(library.selectedID));
     EnableWindow(library.usageDetails, !isPlaying && hasAsset);
+    EnableWindow(library.deduplicate, !isPlaying && hasAsset && library.duplicateCount > 0);
     EnableWindow(library.summary, !isPlaying && hasAsset && library.baseColorEligible);
     visible(library.empty, libraryOpen && !hasAsset);
     if (console) {
@@ -1577,7 +1581,15 @@ void layout() {
                          SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
             place(library.title, dataX, y + 1, dataW - 114, 23);
             place(library.usageDetails, dataX + dataW - 110, y + 1, 110, 24);
-            place(library.summary, dataX, y + 28, dataW, 23);
+            if (library.duplicateCount > 0 && dataW >= 190) {
+                const int deduplicateWidth = 100;
+                visible(library.deduplicate, libraryOpen && hasAsset);
+                place(library.summary, dataX, y + 28, dataW - deduplicateWidth - 5, 23);
+                place(library.deduplicate, dataX + dataW - deduplicateWidth, y + 28, deduplicateWidth, 24);
+            } else {
+                visible(library.deduplicate, false);
+                place(library.summary, dataX, y + 28, dataW, 23);
+            }
             place(library.rename, dataX, y + 57, 73, 24);
             place(library.replace, dataX + 77, y + 57, 83, 24);
             if (dataW >= 305) {
@@ -1845,6 +1857,7 @@ void createUI() {
     library.replace = command(L"모델 교체…", LibraryReimport, Button::Choice);
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
     library.usageDetails = command(L"사용처 보기…", LibraryUsage, Button::Choice);
+    library.deduplicate = command(L"중복 통합", LibraryDeduplicate, Button::Choice);
     library.remove = command(L"삭제", LibraryRemove, Button::Choice);
     library.empty = panelLabel(L"PNG 이미지나 OBJ, glTF, GLB 모델을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
     addAsset = command(L"레벨에 추가", AddAsset, Button::Apply, Icon::Add);
@@ -1998,6 +2011,16 @@ void handleCommand(int id, int notification) {
     case LibraryUsage:
         if (!isPlaying && AssetLibrary::find(scene, library.selectedID))
             channel.send({{"type", "assetUsageGet"}, {"assetId", library.selectedID}});
+        break;
+    case LibraryDeduplicate:
+        if (!isPlaying && library.duplicateCount > 0 && AssetLibrary::find(scene, library.selectedID)) {
+            auto question = L"선택한 에셋 ID를 유지하고 같은 내용의 다른 에셋 " +
+                            std::to_wstring(library.duplicateCount) + L"개를 통합할까요?\n\n" +
+                            L"모든 레벨·프리팹·재질 참조와 OBJ 원본을 함께 갱신합니다. 한 번 실행 취소할 수 있습니다.";
+            if (MessageBoxW(mainWindow, question.c_str(), L"중복 에셋 통합", MB_ICONQUESTION | MB_YESNO | MB_DEFBUTTON2) == IDYES)
+                channel.send({{"type", "assetDeduplicate"}, {"assetId", library.selectedID},
+                              {"baseProjectRevision", state.value("projectRevision", std::string{})}});
+        }
         break;
     case LibraryBaseColor: {
         if (isPlaying || !library.baseColorEligible) break;

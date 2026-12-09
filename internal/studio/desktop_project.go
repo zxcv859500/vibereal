@@ -302,7 +302,7 @@ func (d *desktop) commit(p GameProject, msg, kind string) error {
 	d.uiPreviewPending = nil
 	d.version++
 	d.state(msg)
-	libraryOnly := kind == "gameUISet" || kind == "componentTypesSet" || isGameUIAuthoringCommand(kind) || isGameReleaseCommand(kind) || isProjectSaveCommand(kind) || kind == "assetImport" || kind == "assetRename" || kind == "assetDelete" || kind == "levelStart" || kind == "projectRename" || kind == "levelRename"
+	libraryOnly := kind == "gameUISet" || kind == "componentTypesSet" || isGameUIAuthoringCommand(kind) || isGameReleaseCommand(kind) || isProjectSaveCommand(kind) || kind == "assetImport" || kind == "assetRename" || kind == "assetDelete" || kind == "assetDeduplicate" || kind == "levelStart" || kind == "projectRename" || kind == "levelRename"
 	if !libraryOnly || d.geometry == nil {
 		d.bake()
 	}

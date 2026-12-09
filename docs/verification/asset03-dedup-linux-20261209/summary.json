@@ -1,0 +1,91 @@
+{
+  "objective": "ASSET-03 exact-content project asset deduplication feature",
+  "environment": "Linux cloud workspace; quota-free local verification; no GitHub Actions run launched",
+  "base_revision": "b6a737c0bee6870610be43ea17352ca4e48a22d9",
+  "status": "feature-focused verification passed; package regression suite has unrelated and environment-dependent failures",
+  "scope": {
+    "content_identity": [
+      "Images compare stored PNG bytes; display name is ignored",
+      "Meshes compare kind, geometry, normals, UVs, UV origin, base-color image ID, and retained OBJ source text; display and imported filename are ignored",
+      "SHA-256 groups are confirmed with exact serialized-content equality"
+    ],
+    "operation": [
+      "The selected asset ID is retained",
+      "Level, prefab, instance-override, and base-color references are rewritten",
+      "OBJ source keys move with the retained asset",
+      "Stale project revisions are rejected and the full project candidate is validated before save",
+      "The operation is one atomic project edit with undo and redo"
+    ],
+    "platforms": [
+      "macOS and Windows native project libraries are source-wired to show duplicates and request confirmation",
+      "AppKit/Win32 builds and GUI/GPU/device acceptance were not available in this Linux workspace"
+    ],
+    "not_completed_in_this_slice": [
+      "Asset file movement",
+      "Deleting different assets that still have references and repairing those references",
+      "Visual equivalence after re-encoding PNGs",
+      "macOS/Windows native build and device acceptance"
+    ]
+  },
+  "commands": [
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -p 1 ./internal/studio -run '^(TestProjectAssetDedup|TestAssetDedup|TestRewriteAssetReference)' -count=1",
+      "exit_code": 0,
+      "result": "3 focused feature tests passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -race -p 1 ./internal/studio -run '^(TestProjectAssetDedupHashesContentAndPreservesSources|TestAssetDedupRewritesReferencesAtomicallyAndSupportsUndo|TestRewriteAssetReferenceFieldsKeepsJSONNumberPrecision)$' -count=1",
+      "exit_code": 0,
+      "result": "3 focused feature tests passed under race detector"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go vet ./internal/studio",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "exit_code": 0,
+      "result": "PASS: portable asset library and deduplication command wiring for both native hosts"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -p 1 ./internal/studio -count=1",
+      "exit_code": 1,
+      "duration_seconds": 123.809,
+      "failures": [
+        "TestNativeExportCLIRealExporterAllTargets: required macOS game template files are missing",
+        "TestNativeReleaseAllTargetsSettingsAndPayload: macOS template files and Windows engine-version resource are missing",
+        "TestGameUIPreviewRealDesktopPipeOpenCommitUndo: preview path returned a project-format-13 unsupported message instead of a mesh",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource: Windows engine-version resource is missing",
+        "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker: unchanged OBJ edit path sets bottom-left UV origin on a mesh without UVs, and project validation rejects the edit"
+      ],
+      "result": "Full package suite did not pass; failures are outside the deduplication feature or require platform template resources"
+    }
+  ],
+  "platform_limits": [
+    "No Apple SDK/xcrun or MinGW compiler is installed in the Linux workspace",
+    "Local Linux test results are not GitHub status checks",
+    "No Actions run was started or rerun"
+  ],
+  "source_sha256": {
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "c14b51100498539f11c3cc3aafa9928b7496b6c1de0ab1d222a4f8ae6659713a",
+    "docs/REMAINING-WORK.ko.md": "6c067db5380ffd95709599c2b66325f2c3821fd9380ad2e21cb9b2f6ec2a73cb",
+    "docs/ROADMAP.ko.md": "fcf603d27bb6ece099f6f43fbe97fd168be59131f8056d979b7e59352651b4e0",
+    "internal/studio/asset_deduplicate.go": "f43ac0d95083158ff6ccb61b22e1c6b09723a8d5b398a57a7344d53d96288805",
+    "internal/studio/asset_deduplicate_test.go": "bf8be351e35c0d5c0dbf1748eaa295fb445a5e1aff710d342c83a9c71bfcd96d",
+    "internal/studio/desktop.go": "d85215fb95d3374137385456c13c30ec327e8d4a63f87d15d40a2661d8d25561",
+    "internal/studio/desktop_project.go": "7d9f9c8344d374b3e192518e166ae6c354258bd62cbc5152905f04ba4f65c9c1",
+    "native/desktop/macos/ProjectAssets.h": "6e1f878c1f9b7c1df83e41d08776c1f0180791b7c32afdda9823ec8ac88f17c7",
+    "native/desktop/macos/ProjectAssets.m": "47219a1a7709a865d4e81160a38c939c4ae7d15dde1cf578485386856649aef2",
+    "native/desktop/macos/Studio.m": "284c832ba7567d41da543fbedb7c0cc068f211fcba115c588f204c8da540b474",
+    "native/desktop/macos/StudioInternal.h": "43b519d55bf65213e38b89ae3897193cca20b37a237148a28fc16fef3f40f368",
+    "native/desktop/windows/asset_library.cpp": "eb5796ef3884da65286c577d09d70f130127670241a9d388dc5dd70ae76ca482",
+    "native/desktop/windows/asset_library.hpp": "1fcdd770198887b988cafc9facb770343db92130bb0422032c292d5c384fbe93",
+    "native/desktop/windows/main.cpp": "469ad452370d09978c22a0753e3cc6ec8a9f21841f3caa3245556fa38f1e1bbc",
+    "tests/native_png_asset_library_wiring.py": "444b6bc9b1fac2a4191163463a2ceb3887c55b811482361ecf8b9c61d7072d48",
+    "web/native-help.ko.txt": "949b1f4303149b4dc126c865c78de1707066cc95ab19a5daf792ff335eda28c8"
+  }
+}
