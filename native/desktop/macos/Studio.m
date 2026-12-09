@@ -329,7 +329,12 @@ static NSString *choiceTitle(NSString *key) {
     _place.toolTip = prefabs ? @"선택한 프리팹을 입력에 연결해 배치" : project ? @"선택한 에셋을 레벨에 배치" : @"선택한 기본 액터를 레벨에 추가";
     if(prefabs && _dock==2)[_prefabList displayPrefabs:_prefabs usage:_prefabUsage spawnUsage:_prefabSpawnUsage editing:!_playing];
     else if (project && _dock == 2)
-        [_projectAssets displayAssets:_scene[@"assets"] usage:_assetUsage sourceIDs:_assetSourceIDs editing:!_playing];
+        [_projectAssets displayAssets:_scene[@"assets"]
+                                usage:_assetUsage
+                            sourceIDs:_assetSourceIDs
+                            dedupInfo:_assetDedup
+                      projectRevision:_projectRevision
+                              editing:!_playing];
     else
         _place.enabled = _scene && !_playing;
 }
@@ -645,6 +650,7 @@ static NSString *choiceTitle(NSString *key) {
     _activeLevel = level;
     _levels = packet[@"levels"] ?: @[];
     _assetUsage = packet[@"assetUsage"] ?: @{};
+    _assetDedup = packet[@"assetDedup"] ?: @{};
     _assetSourceIDs = packet[@"assetSourceIds"] ?: @[];
     _startLevel = VRString(packet[@"startLevelId"]);
     _projectName = VRString(packet[@"projectName"]);

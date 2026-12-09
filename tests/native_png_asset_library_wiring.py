@@ -20,6 +20,7 @@ windows_header = read("native/desktop/windows/asset_library.hpp")
 windows_build = read("tools/build_windows_desktop.py")
 usage = read("internal/studio/asset_usage.go")
 desktop = read("internal/studio/desktop.go")
+dedup = read("internal/studio/asset_deduplicate.go")
 
 assert 'case ".png":' in studio and 'case "assetReimport":' in studio
 assert 'replacing.PNG = imagePNG' in studio and 'scene.assetPosition(op.AssetID)' in studio
@@ -67,5 +68,27 @@ assert 'place(library.remove, dataX + 107, y + 85, 46, 24)' in windows
 assert 'y + 113' not in windows
 minimum_asset_body = 161 - 52
 assert 85 + 24 == minimum_asset_body, "narrow source/remove row must fit the minimum content dock"
+
+assert 'func (p GameProject) projectAssetDedupSummaries()' in dedup
+assert 'bytes.Equal(group.content, canonical)' in dedup, "hash matches must be confirmed against exact content"
+assert 'DuplicateCount int' in dedup and 'DuplicateIDs []string' not in dedup
+assert 'func rewriteAssetReferenceFields' in dedup and 'assetSources' in dedup
+assert 'op.Type == "assetDeduplicate"' in desktop and 'BaseProjectRevision != d.projectRevision' in desktop
+assert '"assetDedup": d.assetDedupState()' in desktop
+assert 'assetDeduplicate' in read("internal/studio/desktop_project.go")
+assert 'dedupInfo:(NSDictionary *)dedupInfo' in read("native/desktop/macos/ProjectAssets.h")
+assert '@"type" : @"assetDeduplicate"' in mac_assets
+assert 'NSString *revision = [_projectRevision copy];' in mac_assets
+assert '@"baseProjectRevision" : revision' in mac_assets
+assert 'duplicateCount' in mac_assets and 'duplicateIds' not in mac_assets
+assert 'LibraryDeduplicate = 244' in windows and '"type", "assetDeduplicate"' in windows
+assert 'library.dedup = state.value("assetDedup"' in windows
+assert 'duplicateCount' in windows_assets and 'duplicateIds' not in windows_assets
+assert 'const int deduplicateWidth = 100;' in windows
+assert 'L"OBJ 원본도 함께 갱신' in windows_assets or 'OBJ 원본' in windows
+windows_deduplicate = windows.split("case LibraryDeduplicate:", 1)[1].split("case LibraryBaseColor:", 1)[0]
+assert windows_deduplicate.index('const auto revision = state.value("projectRevision"') < windows_deduplicate.index("MessageBoxW")
+assert '{"assetId", selectedAssetID}' in windows_deduplicate
+assert '{"baseProjectRevision", revision}' in windows_deduplicate
 
 print("PASS: PNG project assets are portable in storage and handled by both native libraries")

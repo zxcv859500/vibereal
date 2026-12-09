@@ -1,0 +1,167 @@
+{
+  "objective": "ASSET-03 exact-content project asset deduplication feature",
+  "environment": "Linux cloud workspace; quota-free local verification; no GitHub Actions run launched",
+  "base_revision": "b6a737c0bee6870610be43ea17352ca4e48a22d9",
+  "status": "feature-focused verification passed; full package regression failed on unrelated/platform-resource blockers; all independent review findings fixed and revalidated",
+  "scope": {
+    "content_identity": [
+      "Images compare stored PNG bytes; display name is ignored",
+      "Meshes compare kind, geometry, normals, UVs, UV origin, base-color image ID, and retained OBJ source text; display and imported filename are ignored",
+      "SHA-256 groups are confirmed with exact serialized-content equality"
+    ],
+    "operation": [
+      "The selected asset ID is retained",
+      "Level, prefab, instance-override, and base-color references are rewritten",
+      "OBJ source keys move with the retained asset",
+      "Stale project revisions are rejected and the full project candidate is validated before save",
+      "The operation is one atomic project edit with undo and redo",
+      "State summaries contain only SHA-256 and duplicate count; duplicate peer IDs are derived only when the confirmed operation runs"
+    ],
+    "platforms": [
+      "macOS and Windows native project libraries are source-wired to show duplicates and request confirmation",
+      "AppKit/Win32 builds and GUI/GPU/device acceptance were not available in this Linux workspace"
+    ],
+    "not_completed_in_this_slice": [
+      "Asset file movement",
+      "Deleting different assets that still have references and repairing those references",
+      "Visual equivalence after re-encoding PNGs",
+      "macOS/Windows native build and device acceptance"
+    ]
+  },
+  "commands": [
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -p 1 ./internal/studio -run '^(TestProjectAssetDedup|TestAssetDedup|TestRewriteAssetReference)' -count=1",
+      "exit_code": 0,
+      "result": "4 focused feature tests passed, including a 2,048-item duplicate-group payload-size bound"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -race -p 1 ./internal/studio -run '^(TestProjectAssetDedup|TestAssetDedup|TestRewriteAssetReference)' -count=1",
+      "exit_code": 0,
+      "result": "4 focused feature tests passed under race detector, including compact summary bound"
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go vet ./internal/studio",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "exit_code": 0,
+      "result": "PASS: both native hosts read compact duplicate counts, preserve the captured revision, and wire confirmation actions"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -p 1 ./internal/studio -count=1",
+      "exit_code": 1,
+      "duration_seconds": 123.809,
+      "failures": [
+        "TestNativeExportCLIRealExporterAllTargets: required macOS game template files are missing",
+        "TestNativeReleaseAllTargetsSettingsAndPayload: macOS template files and Windows engine-version resource are missing",
+        "TestGameUIPreviewRealDesktopPipeOpenCommitUndo: preview path returned a project-format-13 unsupported message instead of a mesh",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource: Windows engine-version resource is missing",
+        "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker: unchanged OBJ edit path sets bottom-left UV origin on a mesh without UVs, and project validation rejects the edit"
+      ],
+      "result": "Full package suite did not pass; failures are outside the deduplication feature or require platform template resources"
+    }
+  ],
+  "platform_limits": [
+    "No Apple SDK/xcrun or MinGW compiler is installed in the Linux workspace",
+    "Local Linux test results are not GitHub status checks",
+    "No Actions run was started or rerun"
+  ],
+  "source_sha256": {
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "c14b51100498539f11c3cc3aafa9928b7496b6c1de0ab1d222a4f8ae6659713a",
+    "docs/REMAINING-WORK.ko.md": "6c067db5380ffd95709599c2b66325f2c3821fd9380ad2e21cb9b2f6ec2a73cb",
+    "docs/ROADMAP.ko.md": "fcf603d27bb6ece099f6f43fbe97fd168be59131f8056d979b7e59352651b4e0",
+    "internal/studio/asset_deduplicate.go": "cb036ba23d39fc09a80009ac5d713bb326669075ae47fc1b1fdc147fb405e6dc",
+    "internal/studio/asset_deduplicate_test.go": "9a9ea415e194ec3435cec030390a51b2d639c897255124a013d7440578123612",
+    "internal/studio/desktop.go": "d85215fb95d3374137385456c13c30ec327e8d4a63f87d15d40a2661d8d25561",
+    "internal/studio/desktop_project.go": "7d9f9c8344d374b3e192518e166ae6c354258bd62cbc5152905f04ba4f65c9c1",
+    "native/desktop/macos/ProjectAssets.h": "6e1f878c1f9b7c1df83e41d08776c1f0180791b7c32afdda9823ec8ac88f17c7",
+    "native/desktop/macos/ProjectAssets.m": "c39feed79832a4882d6248e65a6bb42d4264f5e15a0ae12816d390e4e784102c",
+    "native/desktop/macos/Studio.m": "284c832ba7567d41da543fbedb7c0cc068f211fcba115c588f204c8da540b474",
+    "native/desktop/macos/StudioInternal.h": "43b519d55bf65213e38b89ae3897193cca20b37a237148a28fc16fef3f40f368",
+    "native/desktop/windows/asset_library.cpp": "712bdaf4432c1ed20ca4d4f9b54e37d1aaa381d3ccf3c25dc5569c85e4138208",
+    "native/desktop/windows/asset_library.hpp": "1fcdd770198887b988cafc9facb770343db92130bb0422032c292d5c384fbe93",
+    "native/desktop/windows/main.cpp": "5c577d9e6352c1dab87e1011d3d28a5c979960a7bbe96b5c51a34a1dcfd5faf0",
+    "tests/native_png_asset_library_wiring.py": "92c1dda8c1241b5f70b46457fde9603e759b270408e83f9bd670535a31035e7f",
+    "web/native-help.ko.txt": "892bfb87bc5ec4ef9e70035f22abc55030ab46b321a99073825a626742349d02"
+  },
+  "review": {
+    "rounds": [
+      {
+        "reviewed_head": "f4f65e9df628d89587f5ec22a8d54b7ec2f919da",
+        "finding": "P2: macOS confirmation sheet displayed a duplicate count from a prior project revision but sent the latest revision when confirmed, allowing a stale confirmation to apply to changed data.",
+        "resolution": "Capture the project revision before opening the sheet and send that captured revision. The host rejects it if the project changed while the sheet was open.",
+        "revalidation": [
+          "3 focused Go tests passed normally and under the race detector",
+          "go vet ./internal/studio passed",
+          "python3 tests/native_png_asset_library_wiring.py passed, including snapshot-revision assertions",
+          "git diff --check passed"
+        ]
+      },
+      {
+        "reviewed_head": "5eff859d9b15d37a8f487a7f981798bddc34503d",
+        "findings": [
+          "P2: state contained N-1 peer IDs for each duplicate asset, yielding quadratic payload growth for large duplicate groups.",
+          "P3: help claimed the confirmation dialog displayed SHA-256, while the dialog displayed only the count."
+        ],
+        "resolution": [
+          "State summaries now send only SHA-256 plus duplicateCount; the confirmed operation derives and sorts peer IDs in one linear scan with exact-content checks.",
+          "Help now says the SHA-256 fingerprint is in asset details and the confirmation displays the number of assets to merge."
+        ],
+        "revalidation": [
+          "4 focused Go tests passed normally and under the race detector, including a 2,048-item compact-payload test.",
+          "go vet ./internal/studio passed.",
+          "python3 tests/native_png_asset_library_wiring.py passed with compact-count, revision-snapshot and native command assertions.",
+          "git diff --check passed."
+        ]
+      },
+      {
+        "reviewed_head": "b7fb1066787155c6ed8ef15a8e2eeff41ded04e5",
+        "findings": [
+          "P2: the Windows confirmation displayed a count from the current state but read the project revision after MessageBoxW returned; queued host updates can change both the selected asset and revision while the modal loop is open."
+        ],
+        "resolution": [
+          "Capture the selected asset ID, duplicate count, and project revision before opening MessageBoxW; submit the captured ID and revision so the host rejects stale confirmations."
+        ],
+        "revalidation": [
+          "4 focused Go feature tests passed normally and under the race detector, including the 2,048-item compact-payload bound.",
+          "go vet ./internal/studio passed.",
+          "python3 tests/native_png_asset_library_wiring.py passed with an assertion that Windows snapshots revision before MessageBoxW and sends the captured asset ID/revision.",
+          "git diff --check passed."
+        ]
+      }
+    ]
+  },
+  "github_actions": {
+    "run_id": 48205643537,
+    "head_sha": "f4f65e9df628d89587f5ec22a8d54b7ec2f919da",
+    "conclusion": "failure",
+    "failing_job": "Build current native package and verify Mac CPU paths",
+    "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+    "failure_summary": "Windows helper compilation failed on unchanged behavior_editor.cpp (C++17 std::string::starts_with), project_save_dialog.cpp (missing behaviorui::forms/text/wide and migration typo), savegame_slots_dialog.cpp and project_generations_dialog.cpp (ListBox_* macros). The PR changed asset_library.cpp but it has no diagnostics in the retained log.",
+    "successful_steps": [
+      "native QA provenance tests (20/20)",
+      "macOS helper build"
+    ],
+    "skipped_jobs": [
+      "Native exports, signatures and actual Mac CPU acceptance",
+      "Actual Windows x64 host and savegame checks",
+      "Linux full regression against the same native package"
+    ],
+    "combined_status": {
+      "state": "pending",
+      "total_count": 0,
+      "statuses": []
+    },
+    "artifact": {
+      "id": 16239356467,
+      "name": "native-macos-evidence-f4f65e9df628d89587f5ec22a8d54b7ec2f919da",
+      "size_in_bytes": 97205,
+      "sha256": "a52894a26c4e822d8be30d6607bc4314e670ad0b2d01c9fcceac44c2674ddc6e"
+    }
+  }
+}

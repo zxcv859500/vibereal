@@ -139,6 +139,8 @@ type desktop struct {
 	project                 GameProject
 	document                json.RawMessage
 	projectRevision         string
+	assetDedupRevision      string
+	assetDedupSummaries     map[string]assetDedupSummary
 	folderPath              string
 	folderSnapshot          [32]byte
 	storedRevision          string
@@ -435,6 +437,18 @@ func (d *desktop) visibleLevelID() string {
 	}
 	return d.project.ActiveLevelID
 }
+
+func (d *desktop) assetDedupState() map[string]assetDedupSummary {
+	if d.assetDedupSummaries == nil || d.assetDedupRevision != d.projectRevision {
+		d.assetDedupSummaries, _ = d.project.projectAssetDedupSummaries()
+		d.assetDedupRevision = d.projectRevision
+	}
+	if d.assetDedupSummaries == nil {
+		return map[string]assetDedupSummary{}
+	}
+	return d.assetDedupSummaries
+}
+
 func (d *desktop) state(msg string) {
 	transforms := displayTransforms(d.scene)
 	if d.app.game != nil {
@@ -468,7 +482,7 @@ func (d *desktop) state(msg string) {
 	if componentTypes == nil {
 		componentTypes = []ComponentTypeDefinition{}
 	}
-	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "componentTypes": componentTypes, "projectFormat": d.project.Version, "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
+	state := fields{"type": "state", "scene": d.scene, "transforms": transforms, "componentCatalog": componentCatalog(), "componentTypes": componentTypes, "projectFormat": d.project.Version, "levels": levels, "activeLevelId": d.visibleLevelID(), "editLevelId": d.project.ActiveLevelID, "projectName": d.project.Name, "startLevelId": d.project.StartLevelID, "assetUsage": usage, "assetDedup": d.assetDedupState(), "projectFunctions": nonNilProjectFunctions(d.project.ProjectFunctions), "projectRevision": d.projectRevision, "projectFunctionUsage": d.project.functionUsageFromLevels(compiled.Levels), "settings": d.app.settings.public(), "backend": readDesktopGPU(d.app.dir), "canUndo": len(d.undo) > 0, "canRedo": len(d.redo) > 0, "playing": d.run != "" || d.wantPlay, "message": msg}
 	if len(d.project.AssetSources) != 0 {
 		sourceIDs := make([]string, 0, len(d.project.AssetSources))
 		for id := range d.project.AssetSources {
@@ -1011,6 +1025,17 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		op.Type = "assetSourceEdit"
 		return d.editJob(op)
+	}
+	if op.Type == "assetDeduplicate" {
+		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
+			return errors.New("프로젝트가 변경되었습니다. 최신 에셋 목록에서 다시 선택하세요.")
+		}
+		candidate := d.project.editable()
+		message, err := candidate.deduplicateProjectAssets(op.AssetID)
+		if err != nil {
+			return err
+		}
+		return d.commit(candidate, message, op.Type)
 	}
 	if isPrefabCommand(op.Type) {
 		return d.handlePrefab(op)

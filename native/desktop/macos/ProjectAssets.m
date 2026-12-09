@@ -12,12 +12,13 @@
     NSView *_empty;
     NSTextField *_emptyTitle, *_emptyHint, *_meshInfo;
     NSImageView *_preview;
-    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_remove;
+    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_remove;
+    NSStackView *_assetActions;
     NSPopUpButton *_baseColor;
     NSArray *_assets, *_visible, *_sourceIDs;
-    NSDictionary *_usage, *_previewMesh;
+    NSDictionary *_usage, *_assetDedup, *_previewMesh;
     NSString *_previewPNG;
-    NSString *_selectedID;
+    NSString *_selectedID, *_projectRevision;
     NSWindow *_sourceWindow;
     NSTextView *_sourceTextView;
     NSTextField *_sourceHint;
@@ -111,13 +112,23 @@
     _meshInfo = VRLabel(@"", 10, NSFontWeightRegular);
     _meshInfo.textColor = VRMuted();
     _meshInfo.alignment = NSTextAlignmentCenter;
-    _usageDetails = [VRActionButton button:@"사용처 보기…"
+    _usageDetails = [VRActionButton button:@"사용처…"
                                     symbol:@"list.bullet.rectangle"
                                      style:VRSubtleButton
                                     target:self
                                     action:@selector(showUsageDetails:)];
     _usageDetails.identifier = @"library-usage";
     [_usageDetails setAccessibilityLabel:@"프로젝트 에셋 사용처 보기"];
+    _deduplicate = [VRActionButton button:@"중복 통합"
+                                   symbol:@"square.3.layers.3d"
+                                    style:VRSubtleButton
+                                   target:self
+                                   action:@selector(deduplicateSelected:)];
+    _deduplicate.identifier = @"library-deduplicate";
+    [_deduplicate setAccessibilityLabel:@"같은 내용의 프로젝트 에셋 통합"];
+    _assetActions = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
+    [_assetActions addArrangedSubview:_usageDetails];
+    [_assetActions addArrangedSubview:_deduplicate];
     _baseColor = [NSPopUpButton new];
     _baseColor.identifier = @"library-base-color";
     _baseColor.target = self;
@@ -128,7 +139,7 @@
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [self addSubview:v];
     }
-    for (NSView *v in @[ _preview, _meshInfo, _usageDetails, _baseColor ]) {
+    for (NSView *v in @[ _preview, _meshInfo, _assetActions, _baseColor ]) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [card addSubview:v];
     }
@@ -153,11 +164,11 @@
         [_meshInfo.heightAnchor constraintEqualToConstant:14],
         [_meshInfo.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:4],
         [_meshInfo.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-4],
-        [_meshInfo.bottomAnchor constraintEqualToAnchor:_usageDetails.topAnchor constant:-3],
-        [_usageDetails.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
-        [_usageDetails.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
-        [_usageDetails.heightAnchor constraintEqualToConstant:24],
-        [_usageDetails.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
+        [_meshInfo.bottomAnchor constraintEqualToAnchor:_assetActions.topAnchor constant:-3],
+        [_assetActions.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
+        [_assetActions.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
+        [_assetActions.heightAnchor constraintEqualToConstant:24],
+        [_assetActions.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
         [_baseColor.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_baseColor.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_baseColor.heightAnchor constraintEqualToConstant:24],
@@ -166,13 +177,23 @@
     return self;
 }
 - (void)displayAssets:(NSArray *)assets usage:(NSDictionary *)usage editing:(BOOL)editing {
-	[self displayAssets:assets usage:usage sourceIDs:@[] editing:editing];
+	[self displayAssets:assets usage:usage sourceIDs:@[] dedupInfo:@{} projectRevision:@"" editing:editing];
 }
 - (void)displayAssets:(NSArray *)assets usage:(NSDictionary *)usage sourceIDs:(NSArray *)sourceIDs editing:(BOOL)editing {
+	[self displayAssets:assets usage:usage sourceIDs:sourceIDs dedupInfo:@{} projectRevision:@"" editing:editing];
+}
+- (void)displayAssets:(NSArray *)assets
+                 usage:(NSDictionary *)usage
+             sourceIDs:(NSArray *)sourceIDs
+             dedupInfo:(NSDictionary *)dedupInfo
+       projectRevision:(NSString *)projectRevision
+               editing:(BOOL)editing {
     _assets = assets ?: @[];
     _sourceIDs = sourceIDs ?: @[];
     _editing = editing;
     _usage = usage;
+    _assetDedup = dedupInfo ?: @{};
+    _projectRevision = projectRevision ?: @"";
     [self refresh];
 }
 - (void)revealAsset:(NSString *)assetID {
@@ -267,12 +288,21 @@
     _baseColor.enabled = enabled && !image && hasUV;
     _baseColor.toolTip = hasUV ? @"프로젝트 PNG를 정적 메시의 기본색으로 연결합니다. 텍스처는 브라우저 WebGL 편집 화면에서 미리 볼 수 있으며 네이티브 뷰포트와 게임 실행기에는 아직 표시되지 않습니다." : @"메시 UV가 있어야 기본색 이미지를 연결할 수 있습니다.";
     _replace.enabled = _rename.enabled = _usageDetails.enabled = _remove.enabled = enabled;
+    NSDictionary *dedup = asset ? _assetDedup[asset[@"id"]] : nil;
+    NSUInteger duplicateCount = [dedup[@"duplicateCount"] unsignedIntegerValue];
+    _deduplicate.enabled = enabled && duplicateCount > 0 && _projectRevision.length > 0;
+    _deduplicate.title = duplicateCount ? [NSString stringWithFormat:@"통합 · %lu", (unsigned long)duplicateCount] : @"중복 통합";
+    NSString *hash = VRString(dedup[@"sha256"]);
+    _deduplicate.toolTip = duplicateCount
+        ? [NSString stringWithFormat:@"SHA-256 %@ · 같은 콘텐츠 %lu개를 선택한 에셋 ID로 통합", hash, (unsigned long)duplicateCount]
+        : @"이 에셋과 콘텐츠가 같은 프로젝트 에셋이 없습니다.";
     _replace.title = image ? @"이미지 교체…" : @"모델 교체…";
     _replace.toolTip = image ? @"PNG 이미지로 바꾸며 프로젝트 에셋 ID를 유지합니다." : @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
     _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
     if (self.selectionChanged)
         self.selectionChanged(enabled && !image);
     _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)] : @"";
+    _meshInfo.toolTip = hash.length ? [NSString stringWithFormat:@"콘텐츠 SHA-256: %@", hash] : @"";
     _preview.toolTip = image ? @"프로젝트에서 공유하는 PNG 이미지 미리보기" : @"정적 메시 미리보기";
     if (image) {
         NSString *png = asset[@"png"];
@@ -323,6 +353,24 @@
     if (!_editing || !asset || !self.performCommand)
         return;
     self.performCommand(@{ @"type" : @"assetUsageGet", @"assetId" : asset[@"id"] });
+}
+- (void)deduplicateSelected:(id)sender {
+    NSDictionary *asset = self.selectedAsset;
+    NSDictionary *dedup = asset ? _assetDedup[asset[@"id"]] : nil;
+    NSUInteger duplicateCount = [dedup[@"duplicateCount"] unsignedIntegerValue];
+    if (!_editing || !asset || duplicateCount == 0 || !_projectRevision.length || !self.performCommand)
+        return;
+    NSString *revision = [_projectRevision copy];
+    NSAlert *sheet = [NSAlert new];
+    sheet.messageText = [NSString stringWithFormat:@"같은 내용의 에셋 %lu개를 통합할까요?", (unsigned long)duplicateCount];
+    sheet.informativeText = @"선택한 에셋 ID를 유지하고 모든 레벨·프리팹·재질 참조를 함께 바꿉니다. OBJ 원본도 보존하며 한 번 실행 취소할 수 있습니다.";
+    [sheet addButtonWithTitle:@"취소"];
+    [sheet addButtonWithTitle:@"통합"];
+    [sheet beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSAlertSecondButtonReturn && self.performCommand)
+            self.performCommand(@{@"type" : @"assetDeduplicate", @"assetId" : asset[@"id"],
+                                  @"baseProjectRevision" : revision});
+    }];
 }
 - (void)chooseBaseColor:(id)sender {
     NSDictionary *asset = self.selectedAsset;

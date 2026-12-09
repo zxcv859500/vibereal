@@ -119,19 +119,28 @@ void AssetLibrary::details(const Json &scene) {
     if (!asset) {
         placeable = false;
         baseColorEligible = false;
+        duplicateCount = 0;
         if (previewModel)
             requestPreview(nullptr);
         SetWindowTextW(title, L"");
         SetWindowTextW(summary, L"");
+        SetWindowTextW(deduplicate, L"중복 통합");
         return;
     }
     SetWindowTextW(title, wide(asset->at("name").get<std::string>()).c_str());
+    const auto dedupInfo = dedup.value(selectedID, Json::object());
+    duplicateCount = dedupInfo.value("duplicateCount", size_t{});
+    const auto digest = dedupInfo.value("sha256", std::string{});
+    const auto hashSuffix = digest.empty() ? std::wstring{} : L" · SHA " + wide(digest.substr(0, 12));
+    SetWindowTextW(deduplicate, duplicateCount
+        ? (L"통합 " + std::to_wstring(duplicateCount) + L"개").c_str()
+        : L"중복 통합");
     const bool image = asset->value("kind", std::string{}) == "image";
     placeable = !image;
     SetWindowTextW(replace, image ? L"이미지 교체…" : L"모델 교체…");
     if (image) {
         baseColorEligible = false;
-        SetWindowTextW(summary, L"PNG 이미지 · 라이브러리 미리보기");
+        SetWindowTextW(summary, (L"PNG 이미지 · 라이브러리 미리보기" + hashSuffix).c_str());
         if (!previewModel || *previewModel != *asset)
             requestPreview(std::make_shared<const Json>(*asset));
         return;
@@ -143,6 +152,8 @@ void AssetLibrary::details(const Json &scene) {
     const auto imageID = asset->value("baseColorImageId", std::string{});
     const auto *baseColor = find(scene,imageID);
     stats += !baseColorEligible ? L"   ·   UV 없음" : baseColor ? L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · 브라우저 WebGL 미리보기만" : L"   ·   기본색 PNG 없음";
+    stats += hashSuffix;
+    if (duplicateCount) stats += L" · 같은 내용 " + std::to_wstring(duplicateCount) + L"개";
     SetWindowTextW(summary, stats.c_str());
     if (!previewModel || *previewModel != *asset)
         requestPreview(std::make_shared<const Json>(*asset));
