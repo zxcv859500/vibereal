@@ -3,6 +3,7 @@ package studioapp
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 )
@@ -48,9 +49,13 @@ func TestProjectAssetDedupHashesContentAndPreservesSources(t *testing.T) {
 	}
 	for _, pair := range [][2]string{{"mesh-keep", "mesh-duplicate"}, {"image-keep", "image-duplicate"}} {
 		if summaries[pair[0]].SHA256 == "" || summaries[pair[0]].SHA256 != summaries[pair[1]].SHA256 ||
-			!reflect.DeepEqual(summaries[pair[0]].DuplicateIDs, []string{pair[1]}) {
+			summaries[pair[0]].DuplicateCount != 1 || summaries[pair[1]].DuplicateCount != 1 {
 			t.Fatalf("content duplicates not grouped deterministically: %s=%+v %s=%+v", pair[0], summaries[pair[0]], pair[1], summaries[pair[1]])
 		}
+	}
+	duplicateIDs, err := project.projectAssetDedupDuplicateIDs("mesh-keep")
+	if err != nil || !reflect.DeepEqual(duplicateIDs, []string{"mesh-duplicate"}) {
+		t.Fatalf("selected duplicate IDs not derived: %v err=%v", duplicateIDs, err)
 	}
 
 	changedName := project.editable()
@@ -73,11 +78,36 @@ func TestProjectAssetDedupHashesContentAndPreservesSources(t *testing.T) {
 	}
 }
 
+func TestProjectAssetDedupSummaryPayloadStaysLinearForLargeDuplicateGroups(t *testing.T) {
+	const assetCount = 2048
+	model := triangleAsset()
+	project := GameProject{Assets: make([]Asset, assetCount)}
+	for i := range project.Assets {
+		project.Assets[i] = Asset{ID: fmt.Sprintf("mesh-%04d", i), Name: "중복 메시", Model: model}
+	}
+	summaries, err := project.projectAssetDedupSummaries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, summary := range summaries {
+		if summary.DuplicateCount != assetCount-1 || summary.SHA256 == "" {
+			t.Fatalf("large duplicate group summary is incomplete for %s: %+v", id, summary)
+		}
+	}
+	encoded, err := json.Marshal(summaries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(encoded) > 512*1024 || bytes.Contains(encoded, []byte(`"duplicateIds"`)) {
+		t.Fatalf("state summary expanded duplicate IDs quadratically: %d bytes", len(encoded))
+	}
+}
+
 func TestAssetDedupRewritesReferencesAtomicallyAndSupportsUndo(t *testing.T) {
 	project := assetDedupProjectFixture(t)
 	d := projectFunctionDesktop(t, project)
 	original := bytes.Clone(d.document)
-	if info := d.assetDedupState(); len(info["mesh-keep"].DuplicateIDs) != 1 || info["mesh-keep"].SHA256 == "" {
+	if info := d.assetDedupState(); info["mesh-keep"].DuplicateCount != 1 || info["mesh-keep"].SHA256 == "" {
 		t.Fatalf("state did not publish duplicate preview: %+v", info["mesh-keep"])
 	}
 	if err := d.handle(desktopInput{Type: "assetDeduplicate", AssetID: "image-keep", BaseProjectRevision: "stale"}); err == nil {

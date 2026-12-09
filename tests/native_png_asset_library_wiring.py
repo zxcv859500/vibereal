@@ -71,6 +71,7 @@ assert 85 + 24 == minimum_asset_body, "narrow source/remove row must fit the min
 
 assert 'func (p GameProject) projectAssetDedupSummaries()' in dedup
 assert 'bytes.Equal(group.content, canonical)' in dedup, "hash matches must be confirmed against exact content"
+assert 'DuplicateCount int' in dedup and 'DuplicateIDs []string' not in dedup
 assert 'func rewriteAssetReferenceFields' in dedup and 'assetSources' in dedup
 assert 'op.Type == "assetDeduplicate"' in desktop and 'BaseProjectRevision != d.projectRevision' in desktop
 assert '"assetDedup": d.assetDedupState()' in desktop
@@ -79,8 +80,10 @@ assert 'dedupInfo:(NSDictionary *)dedupInfo' in read("native/desktop/macos/Proje
 assert '@"type" : @"assetDeduplicate"' in mac_assets
 assert 'NSString *revision = [_projectRevision copy];' in mac_assets
 assert '@"baseProjectRevision" : revision' in mac_assets
+assert 'duplicateCount' in mac_assets and 'duplicateIds' not in mac_assets
 assert 'LibraryDeduplicate = 244' in windows and '"type", "assetDeduplicate"' in windows
 assert 'library.dedup = state.value("assetDedup"' in windows
+assert 'duplicateCount' in windows_assets and 'duplicateIds' not in windows_assets
 assert 'const int deduplicateWidth = 100;' in windows
 assert 'L"OBJ 원본도 함께 갱신' in windows_assets or 'OBJ 원본' in windows
 

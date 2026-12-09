@@ -2,7 +2,7 @@
   "objective": "ASSET-03 exact-content project asset deduplication feature",
   "environment": "Linux cloud workspace; quota-free local verification; no GitHub Actions run launched",
   "base_revision": "b6a737c0bee6870610be43ea17352ca4e48a22d9",
-  "status": "feature-focused verification passed; full package regression failed on unrelated/platform-resource blockers; one P2 review finding fixed and revalidated",
+  "status": "feature-focused verification passed; full package regression failed on unrelated/platform-resource blockers; independent review findings fixed and revalidated",
   "scope": {
     "content_identity": [
       "Images compare stored PNG bytes; display name is ignored",
@@ -14,7 +14,8 @@
       "Level, prefab, instance-override, and base-color references are rewritten",
       "OBJ source keys move with the retained asset",
       "Stale project revisions are rejected and the full project candidate is validated before save",
-      "The operation is one atomic project edit with undo and redo"
+      "The operation is one atomic project edit with undo and redo",
+      "State summaries contain only SHA-256 and duplicate count; duplicate peer IDs are derived only when the confirmed operation runs"
     ],
     "platforms": [
       "macOS and Windows native project libraries are source-wired to show duplicates and request confirmation",
@@ -31,12 +32,12 @@
     {
       "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -p 1 ./internal/studio -run '^(TestProjectAssetDedup|TestAssetDedup|TestRewriteAssetReference)' -count=1",
       "exit_code": 0,
-      "result": "3 focused feature tests passed"
+      "result": "4 focused feature tests passed, including a 2,048-item duplicate-group payload-size bound"
     },
     {
-      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -race -p 1 ./internal/studio -run '^(TestProjectAssetDedupHashesContentAndPreservesSources|TestAssetDedupRewritesReferencesAtomicallyAndSupportsUndo|TestRewriteAssetReferenceFieldsKeepsJSONNumberPrecision)$' -count=1",
+      "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go test -race -p 1 ./internal/studio -run '^(TestProjectAssetDedup|TestAssetDedup|TestRewriteAssetReference)' -count=1",
       "exit_code": 0,
-      "result": "3 focused feature tests passed under race detector"
+      "result": "4 focused feature tests passed under race detector, including compact summary bound"
     },
     {
       "command": "TMPDIR=/dev/shm GOTMPDIR=/dev/shm go vet ./internal/studio",
@@ -45,7 +46,7 @@
     {
       "command": "python3 tests/native_png_asset_library_wiring.py",
       "exit_code": 0,
-      "result": "PASS: portable asset library and deduplication command wiring for both native hosts"
+      "result": "PASS: both native hosts read compact duplicate counts, preserve the captured revision, and wire confirmation actions"
     },
     {
       "command": "git diff --check",
@@ -74,19 +75,19 @@
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "c14b51100498539f11c3cc3aafa9928b7496b6c1de0ab1d222a4f8ae6659713a",
     "docs/REMAINING-WORK.ko.md": "6c067db5380ffd95709599c2b66325f2c3821fd9380ad2e21cb9b2f6ec2a73cb",
     "docs/ROADMAP.ko.md": "fcf603d27bb6ece099f6f43fbe97fd168be59131f8056d979b7e59352651b4e0",
-    "internal/studio/asset_deduplicate.go": "f43ac0d95083158ff6ccb61b22e1c6b09723a8d5b398a57a7344d53d96288805",
-    "internal/studio/asset_deduplicate_test.go": "bf8be351e35c0d5c0dbf1748eaa295fb445a5e1aff710d342c83a9c71bfcd96d",
+    "internal/studio/asset_deduplicate.go": "cb036ba23d39fc09a80009ac5d713bb326669075ae47fc1b1fdc147fb405e6dc",
+    "internal/studio/asset_deduplicate_test.go": "9a9ea415e194ec3435cec030390a51b2d639c897255124a013d7440578123612",
     "internal/studio/desktop.go": "d85215fb95d3374137385456c13c30ec327e8d4a63f87d15d40a2661d8d25561",
     "internal/studio/desktop_project.go": "7d9f9c8344d374b3e192518e166ae6c354258bd62cbc5152905f04ba4f65c9c1",
     "native/desktop/macos/ProjectAssets.h": "6e1f878c1f9b7c1df83e41d08776c1f0180791b7c32afdda9823ec8ac88f17c7",
-    "native/desktop/macos/ProjectAssets.m": "409525d853df9dffcf6c6022d6b65c2075dce189aab4c8a0380ac9e20a00b1fb",
+    "native/desktop/macos/ProjectAssets.m": "c39feed79832a4882d6248e65a6bb42d4264f5e15a0ae12816d390e4e784102c",
     "native/desktop/macos/Studio.m": "284c832ba7567d41da543fbedb7c0cc068f211fcba115c588f204c8da540b474",
     "native/desktop/macos/StudioInternal.h": "43b519d55bf65213e38b89ae3897193cca20b37a237148a28fc16fef3f40f368",
-    "native/desktop/windows/asset_library.cpp": "eb5796ef3884da65286c577d09d70f130127670241a9d388dc5dd70ae76ca482",
+    "native/desktop/windows/asset_library.cpp": "712bdaf4432c1ed20ca4d4f9b54e37d1aaa381d3ccf3c25dc5569c85e4138208",
     "native/desktop/windows/asset_library.hpp": "1fcdd770198887b988cafc9facb770343db92130bb0422032c292d5c384fbe93",
     "native/desktop/windows/main.cpp": "469ad452370d09978c22a0753e3cc6ec8a9f21841f3caa3245556fa38f1e1bbc",
-    "tests/native_png_asset_library_wiring.py": "4dddb6c444c9be0203d5a1cdb000a1c3315491571af9617ff234a1a7207094a6",
-    "web/native-help.ko.txt": "949b1f4303149b4dc126c865c78de1707066cc95ab19a5daf792ff335eda28c8"
+    "tests/native_png_asset_library_wiring.py": "266bba97e3af1c8d505fa813ddfa246f1cc7c4de76ac4f53d93e67ce202ab1ef",
+    "web/native-help.ko.txt": "892bfb87bc5ec4ef9e70035f22abc55030ab46b321a99073825a626742349d02"
   },
   "review": {
     "rounds": [
@@ -99,6 +100,23 @@
           "go vet ./internal/studio passed",
           "python3 tests/native_png_asset_library_wiring.py passed, including snapshot-revision assertions",
           "git diff --check passed"
+        ]
+      },
+      {
+        "reviewed_head": "5eff859d9b15d37a8f487a7f981798bddc34503d",
+        "findings": [
+          "P2: state contained N-1 peer IDs for each duplicate asset, yielding quadratic payload growth for large duplicate groups.",
+          "P3: help claimed the confirmation dialog displayed SHA-256, while the dialog displayed only the count."
+        ],
+        "resolution": [
+          "State summaries now send only SHA-256 plus duplicateCount; the confirmed operation derives and sorts peer IDs in one linear scan with exact-content checks.",
+          "Help now says the SHA-256 fingerprint is in asset details and the confirmation displays the number of assets to merge."
+        ],
+        "revalidation": [
+          "4 focused Go tests passed normally and under the race detector, including a 2,048-item compact-payload test.",
+          "go vet ./internal/studio passed.",
+          "python3 tests/native_png_asset_library_wiring.py passed with compact-count, revision-snapshot and native command assertions.",
+          "git diff --check passed."
         ]
       }
     ]

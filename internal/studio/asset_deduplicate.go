@@ -11,8 +11,8 @@ import (
 )
 
 type assetDedupSummary struct {
-	SHA256       string   `json:"sha256"`
-	DuplicateIDs []string `json:"duplicateIds"`
+	SHA256         string `json:"sha256"`
+	DuplicateCount int    `json:"duplicateCount"`
 }
 
 type assetDedupContent struct {
@@ -29,8 +29,28 @@ type assetDedupContent struct {
 
 type assetDedupGroup struct {
 	content []byte
-	hash    string
 	ids     []string
+}
+
+func (p GameProject) assetDedupFingerprint(asset Asset) ([]byte, string, error) {
+	content := assetDedupContent{Kind: asset.assetKind()}
+	if content.Kind == "image" {
+		content.PNG = asset.PNG
+	} else {
+		content.Vertices = asset.Model.Vertices
+		content.Indices = asset.Model.Indices
+		content.Normals = asset.Model.Normals
+		content.Texcoords = asset.Model.Texcoords
+		content.BaseColorImageID = asset.BaseColorImageID
+		content.UVOrigin = asset.UVOrigin
+		content.OBJSource = p.AssetSources[asset.ID]
+	}
+	canonical, err := json.Marshal(content)
+	if err != nil {
+		return nil, "", fmt.Errorf("에셋 내용을 지문으로 만들지 못했습니다: %w", err)
+	}
+	digest := sha256.Sum256(canonical)
+	return canonical, hex.EncodeToString(digest[:]), nil
 }
 
 // projectAssetDedupSummaries compares canonical render/import content while
@@ -41,24 +61,10 @@ func (p GameProject) projectAssetDedupSummaries() (map[string]assetDedupSummary,
 	groups := make([]*assetDedupGroup, 0, len(p.Assets))
 	summaries := make(map[string]assetDedupSummary, len(p.Assets))
 	for _, asset := range p.Assets {
-		content := assetDedupContent{Kind: asset.assetKind()}
-		if content.Kind == "image" {
-			content.PNG = asset.PNG
-		} else {
-			content.Vertices = asset.Model.Vertices
-			content.Indices = asset.Model.Indices
-			content.Normals = asset.Model.Normals
-			content.Texcoords = asset.Model.Texcoords
-			content.BaseColorImageID = asset.BaseColorImageID
-			content.UVOrigin = asset.UVOrigin
-			content.OBJSource = p.AssetSources[asset.ID]
-		}
-		canonical, err := json.Marshal(content)
+		canonical, hash, err := p.assetDedupFingerprint(asset)
 		if err != nil {
-			return nil, fmt.Errorf("에셋 내용을 지문으로 만들지 못했습니다: %w", err)
+			return nil, err
 		}
-		digest := sha256.Sum256(canonical)
-		hash := hex.EncodeToString(digest[:])
 		idGroups := byHash[hash]
 		var match *assetDedupGroup
 		for _, group := range idGroups {
@@ -68,32 +74,50 @@ func (p GameProject) projectAssetDedupSummaries() (map[string]assetDedupSummary,
 			}
 		}
 		if match == nil {
-			match = &assetDedupGroup{content: append([]byte(nil), canonical...), hash: hash}
+			match = &assetDedupGroup{content: append([]byte(nil), canonical...)}
 			byHash[hash] = append(idGroups, match)
 			groups = append(groups, match)
 		}
 		match.ids = append(match.ids, asset.ID)
-		summaries[asset.ID] = assetDedupSummary{SHA256: hash, DuplicateIDs: []string{}}
+		summaries[asset.ID] = assetDedupSummary{SHA256: hash}
 	}
 	for _, group := range groups {
 		if len(group.ids) < 2 {
 			continue
 		}
-		ids := append([]string(nil), group.ids...)
-		sort.Strings(ids)
-		for _, id := range ids {
-			duplicates := make([]string, 0, len(ids)-1)
-			for _, other := range ids {
-				if other != id {
-					duplicates = append(duplicates, other)
-				}
-			}
+		for _, id := range group.ids {
 			summary := summaries[id]
-			summary.DuplicateIDs = duplicates
+			summary.DuplicateCount = len(group.ids) - 1
 			summaries[id] = summary
 		}
 	}
 	return summaries, nil
+}
+
+func (p GameProject) projectAssetDedupDuplicateIDs(selectedID string) ([]string, error) {
+	selectedIndex := p.assetPosition(selectedID)
+	if selectedIndex < 0 {
+		return nil, errors.New("중복 정리의 기준 에셋을 찾을 수 없습니다.")
+	}
+	selectedContent, selectedHash, err := p.assetDedupFingerprint(p.Assets[selectedIndex])
+	if err != nil {
+		return nil, err
+	}
+	duplicateIDs := make([]string, 0)
+	for _, asset := range p.Assets {
+		if asset.ID == selectedID {
+			continue
+		}
+		content, hash, err := p.assetDedupFingerprint(asset)
+		if err != nil {
+			return nil, err
+		}
+		if hash == selectedHash && bytes.Equal(content, selectedContent) {
+			duplicateIDs = append(duplicateIDs, asset.ID)
+		}
+	}
+	sort.Strings(duplicateIDs)
+	return duplicateIDs, nil
 }
 
 func (p *GameProject) deduplicateProjectAssets(selectedID string) (string, error) {
@@ -104,11 +128,10 @@ func (p *GameProject) deduplicateProjectAssets(selectedID string) (string, error
 	if selectedIndex < 0 {
 		return "", errors.New("중복 정리의 기준 에셋을 찾을 수 없습니다.")
 	}
-	summaries, err := p.projectAssetDedupSummaries()
+	duplicateIDs, err := p.projectAssetDedupDuplicateIDs(selectedID)
 	if err != nil {
 		return "", err
 	}
-	duplicateIDs := summaries[selectedID].DuplicateIDs
 	if len(duplicateIDs) == 0 {
 		return "", errors.New("내용이 같은 다른 프로젝트 에셋이 없습니다.")
 	}

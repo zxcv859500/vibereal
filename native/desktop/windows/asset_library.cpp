@@ -129,8 +129,7 @@ void AssetLibrary::details(const Json &scene) {
     }
     SetWindowTextW(title, wide(asset->at("name").get<std::string>()).c_str());
     const auto dedupInfo = dedup.value(selectedID, Json::object());
-    const auto duplicateIDs = dedupInfo.value("duplicateIds", Json::array());
-    duplicateCount = duplicateIDs.is_array() ? duplicateIDs.size() : 0;
+    duplicateCount = dedupInfo.value("duplicateCount", size_t{});
     const auto digest = dedupInfo.value("sha256", std::string{});
     const auto hashSuffix = digest.empty() ? std::wstring{} : L" · SHA " + wide(digest.substr(0, 12));
     SetWindowTextW(deduplicate, duplicateCount

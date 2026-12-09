@@ -289,12 +289,12 @@
     _baseColor.toolTip = hasUV ? @"프로젝트 PNG를 정적 메시의 기본색으로 연결합니다. 텍스처는 브라우저 WebGL 편집 화면에서 미리 볼 수 있으며 네이티브 뷰포트와 게임 실행기에는 아직 표시되지 않습니다." : @"메시 UV가 있어야 기본색 이미지를 연결할 수 있습니다.";
     _replace.enabled = _rename.enabled = _usageDetails.enabled = _remove.enabled = enabled;
     NSDictionary *dedup = asset ? _assetDedup[asset[@"id"]] : nil;
-    NSArray *duplicateIDs = [dedup[@"duplicateIds"] isKindOfClass:NSArray.class] ? dedup[@"duplicateIds"] : @[];
-    _deduplicate.enabled = enabled && duplicateIDs.count > 0 && _projectRevision.length > 0;
-    _deduplicate.title = duplicateIDs.count ? [NSString stringWithFormat:@"통합 · %lu", (unsigned long)duplicateIDs.count] : @"중복 통합";
+    NSUInteger duplicateCount = [dedup[@"duplicateCount"] unsignedIntegerValue];
+    _deduplicate.enabled = enabled && duplicateCount > 0 && _projectRevision.length > 0;
+    _deduplicate.title = duplicateCount ? [NSString stringWithFormat:@"통합 · %lu", (unsigned long)duplicateCount] : @"중복 통합";
     NSString *hash = VRString(dedup[@"sha256"]);
-    _deduplicate.toolTip = duplicateIDs.count
-        ? [NSString stringWithFormat:@"SHA-256 %@ · 같은 콘텐츠 %lu개를 선택한 에셋 ID로 통합", hash, (unsigned long)duplicateIDs.count]
+    _deduplicate.toolTip = duplicateCount
+        ? [NSString stringWithFormat:@"SHA-256 %@ · 같은 콘텐츠 %lu개를 선택한 에셋 ID로 통합", hash, (unsigned long)duplicateCount]
         : @"이 에셋과 콘텐츠가 같은 프로젝트 에셋이 없습니다.";
     _replace.title = image ? @"이미지 교체…" : @"모델 교체…";
     _replace.toolTip = image ? @"PNG 이미지로 바꾸며 프로젝트 에셋 ID를 유지합니다." : @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
@@ -357,12 +357,12 @@
 - (void)deduplicateSelected:(id)sender {
     NSDictionary *asset = self.selectedAsset;
     NSDictionary *dedup = asset ? _assetDedup[asset[@"id"]] : nil;
-    NSArray *duplicateIDs = [dedup[@"duplicateIds"] isKindOfClass:NSArray.class] ? dedup[@"duplicateIds"] : @[];
-    if (!_editing || !asset || duplicateIDs.count == 0 || !_projectRevision.length || !self.performCommand)
+    NSUInteger duplicateCount = [dedup[@"duplicateCount"] unsignedIntegerValue];
+    if (!_editing || !asset || duplicateCount == 0 || !_projectRevision.length || !self.performCommand)
         return;
     NSString *revision = [_projectRevision copy];
     NSAlert *sheet = [NSAlert new];
-    sheet.messageText = [NSString stringWithFormat:@"같은 내용의 에셋 %lu개를 통합할까요?", (unsigned long)duplicateIDs.count];
+    sheet.messageText = [NSString stringWithFormat:@"같은 내용의 에셋 %lu개를 통합할까요?", (unsigned long)duplicateCount];
     sheet.informativeText = @"선택한 에셋 ID를 유지하고 모든 레벨·프리팹·재질 참조를 함께 바꿉니다. OBJ 원본도 보존하며 한 번 실행 취소할 수 있습니다.";
     [sheet addButtonWithTitle:@"취소"];
     [sheet addButtonWithTitle:@"통합"];
