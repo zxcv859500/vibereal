@@ -103,8 +103,10 @@ assert 'replacementAssetId' in read("internal/studio/desktop.go")
 assert '@"type" : @"assetReplaceAndDelete"' in mac_assets
 assert '@"replacementAssetId" : replacementID' in mac_assets
 assert '@"baseProjectRevision" : revision' in mac_assets
-assert 'same-kind' not in mac_assets  # native UI filters candidates by the serialized kind field
-assert 'candidate[@"kind"] isEqual:kind' in mac_assets
+assert 'static NSString *VRProjectAssetKind(NSDictionary *asset)' in mac_assets
+assert 'return kind.length ? kind : @"mesh";' in mac_assets
+assert '[VRProjectAssetKind(candidate) isEqual:assetKind]' in mac_assets
+assert '[VRProjectAssetKind(candidate) isEqual:kind]' in mac_assets
 assert 'LibraryReplaceReferences = 245' in windows and 'replaceReferences' in windows_assets
 assert 'assetReplaceAndDelete' in windows and 'replacementAssetId' in windows
 assert '{"baseProjectRevision", revision}' in windows

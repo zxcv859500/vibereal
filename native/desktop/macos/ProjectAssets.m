@@ -5,6 +5,11 @@
 @interface VRProjectAssets () <NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate>
 @end
 
+static NSString *VRProjectAssetKind(NSDictionary *asset) {
+    NSString *kind = VRString(asset[@"kind"]);
+    return kind.length ? kind : @"mesh";
+}
+
 @implementation VRProjectAssets {
     NSSearchField *_search;
     NSTableView *_list;
@@ -308,8 +313,9 @@
         ? [NSString stringWithFormat:@"SHA-256 %@ · 같은 콘텐츠 %lu개를 선택한 에셋 ID로 통합", hash, (unsigned long)duplicateCount]
         : @"이 에셋과 콘텐츠가 같은 프로젝트 에셋이 없습니다.";
     NSUInteger replacementCount = 0;
+    NSString *assetKind = VRProjectAssetKind(asset);
     for (NSDictionary *candidate in _assets)
-        if (![candidate[@"id"] isEqual:asset[@"id"]] && [candidate[@"kind"] isEqual:asset[@"kind"]])
+        if (![candidate[@"id"] isEqual:asset[@"id"]] && [VRProjectAssetKind(candidate) isEqual:assetKind])
             replacementCount++;
     _replaceAndDelete.enabled = enabled && replacementCount > 0 && _projectRevision.length > 0;
     _replaceAndDelete.title = replacementCount
@@ -400,11 +406,11 @@
         return;
     NSString *assetID = [VRString(asset[@"id"]) copy];
     NSString *assetName = [VRString(asset[@"name"]) copy];
-    NSString *kind = [VRString(asset[@"kind"]) copy];
+    NSString *kind = [VRProjectAssetKind(asset) copy];
     NSString *revision = [_projectRevision copy];
     NSPopUpButton *choices = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 0, 300, 26) pullsDown:NO];
     for (NSDictionary *candidate in _assets) {
-        if ([candidate[@"id"] isEqual:assetID] || ![candidate[@"kind"] isEqual:kind])
+        if ([candidate[@"id"] isEqual:assetID] || ![VRProjectAssetKind(candidate) isEqual:kind])
             continue;
         [choices addItemWithTitle:VRString(candidate[@"name"])];
         choices.lastItem.representedObject = [candidate[@"id"] copy];

@@ -26,7 +26,7 @@
     {
       "command": "python3 tests/native_png_asset_library_wiring.py",
       "result": "passed",
-      "coverage": "Linux source-level wiring for Go, macOS AppKit, and Windows UI commands, candidate-kind filtering, and revision capture"
+      "coverage": "Linux source-level wiring for Go, macOS AppKit, and Windows UI commands, candidate-kind filtering including legacy meshes with omitted kind, and revision capture"
     },
     {
       "command": "git diff --check",
