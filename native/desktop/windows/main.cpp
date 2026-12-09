@@ -93,6 +93,8 @@ enum ID {
     LibrarySourceEdit,
     LibraryUsage = 243,
     LibraryDeduplicate = 244,
+    LibraryReplaceReferences = 245,
+    ReplaceAssetFirst = 5000,
     FormSave = 250,
     FormCancel,
     FormTest,
@@ -1429,7 +1431,7 @@ void layout() {
     int contentEnd = h - rail - gutter, sidesHeight = contentEnd - top;
     int dockHeight = dock == Dock::Closed ? 0 : std::clamp(h / 5, 119, 175);
     if (dock == Dock::Levels || (dock == Dock::Content && (projectSource || prefabSource)))
-        dockHeight = std::clamp(h / 4, 161, 225);
+        dockHeight = std::clamp(h / 4, 189, 225);
     int dockY = contentEnd - dockHeight;
     int vpHeight = sidesHeight - dockHeight - (dockHeight ? gutter : 0);
     const int outHeight = std::clamp(sidesHeight * 42 / 100, 157, std::max(157, sidesHeight - 290)),
@@ -1547,11 +1549,13 @@ void layout() {
     for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.remove})
         visible(ctrl, libraryOpen && hasAsset);
     visible(library.deduplicate, libraryOpen && hasAsset && library.duplicateCount > 0);
+    visible(library.replaceReferences, libraryOpen && hasAsset && library.replacementCount > 0);
     for (HWND ctrl : {library.rename, library.replace, library.remove})
         EnableWindow(ctrl, !isPlaying && hasAsset);
     EnableWindow(library.source, !isPlaying && hasAsset && hasAssetSource(library.selectedID));
     EnableWindow(library.usageDetails, !isPlaying && hasAsset);
     EnableWindow(library.deduplicate, !isPlaying && hasAsset && library.duplicateCount > 0);
+    EnableWindow(library.replaceReferences, !isPlaying && hasAsset && library.replacementCount > 0);
     EnableWindow(library.summary, !isPlaying && hasAsset && library.baseColorEligible);
     visible(library.empty, libraryOpen && !hasAsset);
     if (console) {
@@ -1599,6 +1603,7 @@ void layout() {
                 place(library.source, dataX, y + 85, 103, 24);
                 place(library.remove, dataX + 107, y + 85, 46, 24);
             }
+            place(library.replaceReferences, dataX, y + 113, std::min(190, dataW), 24);
             place(library.empty, previewX, y, left + lw - 13 - previewX, bodyH);
         } else {
             int cell = std::min(92, (lw - 32 - int(kinds.size()-1) * 5) / int(kinds.size()));
@@ -1858,6 +1863,7 @@ void createUI() {
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
     library.usageDetails = command(L"사용처 보기…", LibraryUsage, Button::Choice);
     library.deduplicate = command(L"중복 통합", LibraryDeduplicate, Button::Choice);
+    library.replaceReferences = command(L"참조 대체 후 삭제", LibraryReplaceReferences, Button::Choice);
     library.remove = command(L"삭제", LibraryRemove, Button::Choice);
     library.empty = panelLabel(L"PNG 이미지나 OBJ, glTF, GLB 모델을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
     addAsset = command(L"레벨에 추가", AddAsset, Button::Apply, Icon::Add);
@@ -2023,6 +2029,46 @@ void handleCommand(int id, int notification) {
             if (MessageBoxW(mainWindow, question.c_str(), L"중복 에셋 통합", MB_ICONQUESTION | MB_YESNO | MB_DEFBUTTON2) == IDYES)
                 channel.send({{"type", "assetDeduplicate"}, {"assetId", selectedAssetID},
                               {"baseProjectRevision", revision}});
+        }
+        break;
+    case LibraryReplaceReferences:
+        if (!isPlaying && library.replacementCount > 0) {
+            const auto selectedAssetID = library.selectedID;
+            const auto *selectedAsset = AssetLibrary::find(scene, selectedAssetID);
+            if (!selectedAsset) break;
+            const auto selectedName = selectedAsset->value("name", std::string{});
+            const auto selectedKind = selectedAsset->value("kind", std::string{});
+            const auto revision = state.value("projectRevision", std::string{});
+            HMENU choices = CreatePopupMenu();
+            if (!choices) break;
+            std::vector<std::pair<std::string, std::string>> replacements;
+            if (scene.contains("assets")) for (const auto &candidate : scene.at("assets")) {
+                const auto id = candidate.value("id", std::string{});
+                if (id.empty() || id == selectedAssetID || candidate.value("kind", std::string{}) != selectedKind)
+                    continue;
+                const auto name = candidate.value("name", std::string{});
+                const UINT item = ReplaceAssetFirst + UINT(replacements.size());
+                replacements.emplace_back(id, name);
+                const auto label = wide(name);
+                AppendMenuW(choices, MF_STRING, item, label.c_str());
+            }
+            if (replacements.empty()) {
+                DestroyMenu(choices);
+                break;
+            }
+            RECT button{};
+            GetWindowRect(library.replaceReferences, &button);
+            const UINT selectedItem = TrackPopupMenu(choices, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN,
+                                                     button.left, button.bottom, 0, mainWindow, nullptr);
+            DestroyMenu(choices);
+            if (selectedItem < ReplaceAssetFirst || size_t(selectedItem - ReplaceAssetFirst) >= replacements.size())
+                break;
+            const auto replacement = replacements[selectedItem - ReplaceAssetFirst];
+            const auto question = L"‘" + wide(selectedName) + L"’의 모든 참조를 ‘" + wide(replacement.second) +
+                L"’로 바꾸고 원본을 삭제할까요?\n\n레벨·프리팹·메시 기본색 참조를 함께 갱신하고 한 번에 실행 취소할 수 있습니다.";
+            if (MessageBoxW(mainWindow, question.c_str(), L"프로젝트 에셋 대체", MB_ICONQUESTION | MB_YESNO | MB_DEFBUTTON2) == IDYES)
+                channel.send({{"type", "assetReplaceAndDelete"}, {"assetId", selectedAssetID},
+                              {"replacementAssetId", replacement.first}, {"baseProjectRevision", revision}});
         }
         break;
     case LibraryBaseColor: {
