@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "host": "/dev/shm/vibereal-prefab-workshop-host",
+  "hostSha256": "dd8fffbd5810552bdb618dc719096d39fc56136ac8f636a60165dd88a76f723b",
+  "example": "examples/Prefabs-Workshop.vibereal.json",
+  "exampleSha256": "4ed6282e0c1f3fde49a4d3a20f4d2a04573cc823a67a5b847a289fbbae02e434",
+  "checks": [
+    "format-11 sample opens and round-trips through the real Go host",
+    "first and second level prefab instances execute interaction, wait, rotation and signal",
+    "both authored levels remain unchanged after the A-to-B-to-A play trip",
+    "the same source reopens in a fresh host without changing"
+  ],
+  "scope": "Linux source host and engine children; no packaged game, native GUI, GPU, Mac or Windows acceptance."
+}

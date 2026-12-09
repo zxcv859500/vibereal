@@ -1,0 +1,599 @@
+{
+  "version": 11,
+  "name": "프리팹 작업장",
+  "startLevelId": "a",
+  "activeLevelId": "a",
+  "levels": [
+    {
+      "id": "a",
+      "scene": {
+        "logic": {
+          "version": 6,
+          "variables": [
+            {
+              "id": "key",
+              "name": "열쇠 있음",
+              "scope": "game",
+              "type": "boolean",
+              "initial": true
+            },
+            {
+              "id": "spareKey",
+              "name": "예비 열쇠 있음",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            }
+          ],
+          "rules": [
+            {
+              "id": "instructions",
+              "name": "instructions",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "E로 문 열기 · 키를 떼고 약 1초 후 E로 다음 공방 이동"
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "publicListener",
+              "name": "외부 문 신호",
+              "event": {
+                "type": "signal",
+                "name": "public"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "문 신호"
+                }
+              ],
+              "once": false
+            }
+          ],
+          "signals": [
+            {
+              "name": "public",
+              "type": "number"
+            }
+          ],
+          "functions": []
+        },
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "version": 10,
+        "name": "청색 공방",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "objects": [
+          {
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4,
+                "jump": 7
+              }
+            },
+            "id": "hero",
+            "type": "entity",
+            "name": "플레이어",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          },
+          {
+            "id": "arrival",
+            "type": "gate",
+            "name": "도착 지점",
+            "x": 6,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "b",
+      "scene": {
+        "logic": {
+          "version": 6,
+          "variables": [
+            {
+              "id": "key",
+              "name": "열쇠 있음",
+              "scope": "game",
+              "type": "boolean",
+              "initial": true
+            },
+            {
+              "id": "spareKey",
+              "name": "예비 열쇠 있음",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            }
+          ],
+          "rules": [
+            {
+              "id": "instructions",
+              "name": "instructions",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "E로 문 열기 · 키를 떼고 약 1초 후 E로 다음 공방 이동"
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "publicListener",
+              "name": "외부 문 신호",
+              "event": {
+                "type": "signal",
+                "name": "public"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "문 신호"
+                }
+              ],
+              "once": false
+            }
+          ],
+          "signals": [
+            {
+              "name": "public",
+              "type": "number"
+            }
+          ],
+          "functions": []
+        },
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "version": 10,
+        "name": "황금 공방",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4,
+        "objects": [
+          {
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4,
+                "jump": 7
+              }
+            },
+            "id": "hero",
+            "type": "entity",
+            "name": "플레이어",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          },
+          {
+            "id": "arrival",
+            "type": "gate",
+            "name": "도착 지점",
+            "x": 6,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          }
+        ]
+      }
+    }
+  ],
+  "projectFunctions": [
+    {
+      "id": "announce",
+      "name": "공용 문 안내",
+      "parameters": [
+        {
+          "id": "who",
+          "name": "문",
+          "type": "actor"
+        }
+      ],
+      "locals": [],
+      "returnType": "void",
+      "actions": [
+        {
+          "type": "message",
+          "text": {
+            "kind": "property",
+            "property": "actor.name",
+            "target": {
+              "kind": "parameter",
+              "parameter": "who"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "prefabs": [
+    {
+      "id": "prefab_JQPPB3JPPK57QCJVW5Q64GBZF7",
+      "name": "공방 문",
+      "rootId": "door",
+      "objects": [
+        {
+          "portal": {
+            "levelId": "binding:portal_1"
+          },
+          "id": "door",
+          "type": "gate",
+          "name": "공방 문",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "scale": 1,
+          "color": "#336699"
+        },
+        {
+          "components": {
+            "trigger": {
+              "shape": "box",
+              "size": [
+                20,
+                20,
+                20
+              ],
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "parentId": "door",
+          "id": "sensor",
+          "type": "entity",
+          "name": "문 감지",
+          "x": -4,
+          "y": 0,
+          "z": 1.4,
+          "scale": 1
+        }
+      ],
+      "inputs": {
+        "actors": [
+          {
+            "id": "actor_1",
+            "name": "표시할 대상"
+          }
+        ],
+        "variables": [
+          {
+            "id": "variable_1",
+            "name": "열쇠 조건",
+            "type": "boolean"
+          }
+        ],
+        "signals": [
+          {
+            "id": "signal_1",
+            "name": "외부 문 알림",
+            "type": "number"
+          }
+        ],
+        "portals": [
+          {
+            "id": "portal_1",
+            "name": "다음 공방"
+          }
+        ]
+      },
+      "logic": {
+        "version": 6,
+        "variables": [
+          {
+            "id": "opens",
+            "name": "열림 횟수",
+            "scope": "entity",
+            "type": "number",
+            "initial": 0,
+            "owner": "door"
+          },
+          {
+            "id": "pulseCount",
+            "name": "내부 신호 횟수",
+            "scope": "level",
+            "type": "number",
+            "initial": 0
+          }
+        ],
+        "rules": [
+          {
+            "id": "travel",
+            "name": "열린 문으로 이동",
+            "event": {
+              "type": "interact",
+              "source": "sensor"
+            },
+            "conditions": [
+              {
+                "variable": "entity:door:opens",
+                "op": "gte",
+                "value": 1
+              }
+            ],
+            "actions": [
+              {
+                "type": "portal",
+                "levelId": "binding:portal_1"
+              }
+            ],
+            "once": false
+          },
+          {
+            "id": "interact",
+            "name": "열쇠로 문 열기",
+            "event": {
+              "type": "interact",
+              "source": "sensor"
+            },
+            "conditions": [
+              {
+                "variable": "binding:variable_1",
+                "op": "eq",
+                "value": true
+              }
+            ],
+            "actions": [
+              {
+                "type": "startTask",
+                "target": "door",
+                "name": "open",
+                "function": "openDoor",
+                "arguments": []
+              }
+            ],
+            "once": false
+          },
+          {
+            "id": "pulse",
+            "name": "내부 신호 세기",
+            "event": {
+              "type": "signal",
+              "name": "privatePulse"
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "add",
+                "variable": "level:pulseCount",
+                "value": 1
+              }
+            ],
+            "once": false
+          }
+        ],
+        "signals": [],
+        "functions": [
+          {
+            "id": "openDoor",
+            "name": "문 열기",
+            "parameters": [],
+            "locals": [],
+            "returnType": "void",
+            "actions": [
+              {
+                "type": "add",
+                "variable": "entity:door:opens",
+                "value": 1
+              },
+              {
+                "type": "tweenRotate",
+                "value": [
+                  0,
+                  90,
+                  0
+                ],
+                "target": "door",
+                "seconds": 0.4,
+                "easing": "linear"
+              },
+              {
+                "type": "wait",
+                "seconds": 0.4
+              },
+              {
+                "type": "emit",
+                "name": "privatePulse"
+              },
+              {
+                "type": "emit",
+                "name": "binding:signal_1",
+                "payload": 1
+              },
+              {
+                "type": "visible",
+                "target": "binding:actor_1",
+                "enabled": true
+              },
+              {
+                "type": "call",
+                "function": "announce",
+                "scope": "project",
+                "arguments": [
+                  {
+                    "parameter": "who",
+                    "value": {
+                      "actor": "door",
+                      "kind": "actor"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "prefabInstances": [
+    {
+      "id": "instance_DLSVFRIHIK36WOOM3SXB4VWRAB",
+      "levelId": "a",
+      "prefabId": "prefab_JQPPB3JPPK57QCJVW5Q64GBZF7",
+      "placement": {
+        "x": 4,
+        "y": 0,
+        "z": -1.4,
+        "scale": 1
+      },
+      "ids": {
+        "objects": {
+          "door": "door",
+          "sensor": "sensor"
+        },
+        "variables": {
+          "entity:door:opens": "entity:door:opens",
+          "level:pulseCount": "level:pulseCount"
+        },
+        "rules": {
+          "interact": "interact",
+          "pulse": "pulse",
+          "travel": "travel"
+        },
+        "functions": {
+          "openDoor": "openDoor"
+        },
+        "signals": {
+          "privatePulse": "privatePulse"
+        }
+      },
+      "bindings": {
+        "actors": {
+          "actor_1": "hero"
+        },
+        "variables": {
+          "variable_1": "game:key"
+        },
+        "signals": {
+          "signal_1": "public"
+        },
+        "portals": {
+          "portal_1": {
+            "levelId": "b",
+            "actorId": "arrival"
+          }
+        }
+      },
+      "overrides": []
+    },
+    {
+      "id": "instance_O6XICLCBTK6EKOSB3MOCTIROYW",
+      "levelId": "b",
+      "prefabId": "prefab_JQPPB3JPPK57QCJVW5Q64GBZF7",
+      "placement": {
+        "x": 4,
+        "y": 0,
+        "z": -1.4,
+        "scale": 1
+      },
+      "ids": {
+        "objects": {
+          "door": "actor_XA2GDTYN2AQ4TGURLK6AMRPA6T",
+          "sensor": "actor_6YAXUJ2T3EV6KLPZJG4GGFIJSC"
+        },
+        "variables": {
+          "entity:door:opens": "entity:actor_XA2GDTYN2AQ4TGURLK6AMRPA6T:variable_65MQHOB3ECC5OUIBSZPGU4DWE6",
+          "level:pulseCount": "level:variable_JTVCEHFWVJDMYQQG4XNB66PQIT"
+        },
+        "rules": {
+          "interact": "rule_ZLMKVS5OUTOLEZZV34CKYEYXPX",
+          "pulse": "rule_6EGJ3674VKR7ZLGQBCYVN3OXIJ",
+          "travel": "rule_7W7QRKKVH7A65YOXWO6CJ7TIPM"
+        },
+        "functions": {
+          "openDoor": "function_QZ3PAMHQW6ZDHWKCGGB5QIYF5X"
+        },
+        "signals": {
+          "privatePulse": "signal_ZO4JKWKB5X463JH6OHBIGKHKLQ"
+        }
+      },
+      "bindings": {
+        "actors": {
+          "actor_1": "hero"
+        },
+        "variables": {
+          "variable_1": "game:key"
+        },
+        "signals": {
+          "signal_1": "public"
+        },
+        "portals": {
+          "portal_1": {
+            "levelId": "a",
+            "actorId": "arrival"
+          }
+        }
+      },
+      "overrides": [
+        {
+          "kind": "object",
+          "sourceId": "door",
+          "path": [
+            "color"
+          ],
+          "value": "#d8a33d"
+        },
+        {
+          "kind": "object",
+          "sourceId": "door",
+          "path": [
+            "name"
+          ],
+          "value": "황금 공방 문"
+        }
+      ]
+    }
+  ],
+  "prefabRuleOrders": {
+    "a": [
+      {
+        "ruleId": "instructions"
+      },
+      {
+        "instanceId": "instance_DLSVFRIHIK36WOOM3SXB4VWRAB"
+      },
+      {
+        "instanceId": "instance_DLSVFRIHIK36WOOM3SXB4VWRAB"
+      },
+      {
+        "ruleId": "publicListener"
+      },
+      {
+        "instanceId": "instance_DLSVFRIHIK36WOOM3SXB4VWRAB"
+      }
+    ]
+  }
+}
