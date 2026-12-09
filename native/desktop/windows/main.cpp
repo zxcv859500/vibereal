@@ -91,6 +91,7 @@ enum ID {
     ProjectRename = 237,
     LibraryReimport = 240,
     LibrarySourceEdit,
+    LibraryUsage = 243,
     FormSave = 250,
     FormCancel,
     FormTest,
@@ -1541,11 +1542,12 @@ void layout() {
         visible(ctrl, content && !projectSource && !prefabSource);
     for (HWND ctrl : {library.search, library.list})
         visible(ctrl, libraryOpen);
-    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.remove})
+    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.remove})
         visible(ctrl, libraryOpen && hasAsset);
     for (HWND ctrl : {library.rename, library.replace, library.remove})
         EnableWindow(ctrl, !isPlaying && hasAsset);
     EnableWindow(library.source, !isPlaying && hasAsset && hasAssetSource(library.selectedID));
+    EnableWindow(library.usageDetails, !isPlaying && hasAsset);
     EnableWindow(library.summary, !isPlaying && hasAsset && library.baseColorEligible);
     visible(library.empty, libraryOpen && !hasAsset);
     if (console) {
@@ -1573,7 +1575,8 @@ void layout() {
             int dataX = previewX + imageW + 12, dataW = left + lw - 12 - dataX;
             SetWindowPos(library.preview, nullptr, px(previewX), px(y), px(imageW), px(imageW),
                          SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
-            place(library.title, dataX, y + 1, dataW, 23);
+            place(library.title, dataX, y + 1, dataW - 114, 23);
+            place(library.usageDetails, dataX + dataW - 110, y + 1, 110, 24);
             place(library.summary, dataX, y + 28, dataW, 23);
             place(library.rename, dataX, y + 57, 73, 24);
             place(library.replace, dataX + 77, y + 57, 83, 24);
@@ -1841,6 +1844,7 @@ void createUI() {
     library.rename = command(L"이름 변경", LibraryRename, Button::Choice);
     library.replace = command(L"모델 교체…", LibraryReimport, Button::Choice);
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
+    library.usageDetails = command(L"사용처 보기…", LibraryUsage, Button::Choice);
     library.remove = command(L"삭제", LibraryRemove, Button::Choice);
     library.empty = panelLabel(L"PNG 이미지나 OBJ, glTF, GLB 모델을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
     addAsset = command(L"레벨에 추가", AddAsset, Button::Apply, Icon::Add);
@@ -1990,6 +1994,10 @@ void handleCommand(int id, int notification) {
                           {"baseProjectRevision", state.value("projectRevision", std::string{})}});
             notice(L"OBJ 원본을 여는 중입니다.");
         }
+        break;
+    case LibraryUsage:
+        if (!isPlaying && AssetLibrary::find(scene, library.selectedID))
+            channel.send({{"type", "assetUsageGet"}, {"assetId", library.selectedID}});
         break;
     case LibraryBaseColor: {
         if (isPlaying || !library.baseColorEligible) break;

@@ -12,7 +12,7 @@
     NSView *_empty;
     NSTextField *_emptyTitle, *_emptyHint, *_meshInfo;
     NSImageView *_preview;
-    NSButton *_replace, *_rename, *_sourceEdit, *_remove;
+    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_remove;
     NSPopUpButton *_baseColor;
     NSArray *_assets, *_visible, *_sourceIDs;
     NSDictionary *_usage, *_previewMesh;
@@ -111,6 +111,13 @@
     _meshInfo = VRLabel(@"", 10, NSFontWeightRegular);
     _meshInfo.textColor = VRMuted();
     _meshInfo.alignment = NSTextAlignmentCenter;
+    _usageDetails = [VRActionButton button:@"사용처 보기…"
+                                    symbol:@"list.bullet.rectangle"
+                                     style:VRSubtleButton
+                                    target:self
+                                    action:@selector(showUsageDetails:)];
+    _usageDetails.identifier = @"library-usage";
+    [_usageDetails setAccessibilityLabel:@"프로젝트 에셋 사용처 보기"];
     _baseColor = [NSPopUpButton new];
     _baseColor.identifier = @"library-base-color";
     _baseColor.target = self;
@@ -121,7 +128,7 @@
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [self addSubview:v];
     }
-    for (NSView *v in @[ _preview, _meshInfo, _baseColor ]) {
+    for (NSView *v in @[ _preview, _meshInfo, _usageDetails, _baseColor ]) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [card addSubview:v];
     }
@@ -146,7 +153,11 @@
         [_meshInfo.heightAnchor constraintEqualToConstant:14],
         [_meshInfo.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:4],
         [_meshInfo.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-4],
-        [_meshInfo.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-4],
+        [_meshInfo.bottomAnchor constraintEqualToAnchor:_usageDetails.topAnchor constant:-3],
+        [_usageDetails.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
+        [_usageDetails.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
+        [_usageDetails.heightAnchor constraintEqualToConstant:24],
+        [_usageDetails.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
         [_baseColor.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_baseColor.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_baseColor.heightAnchor constraintEqualToConstant:24],
@@ -255,7 +266,7 @@
     if ([baseColorID isEqual:@""]) [_baseColor selectItem:none];
     _baseColor.enabled = enabled && !image && hasUV;
     _baseColor.toolTip = hasUV ? @"프로젝트 PNG를 정적 메시의 기본색으로 연결합니다. 텍스처는 브라우저 WebGL 편집 화면에서 미리 볼 수 있으며 네이티브 뷰포트와 게임 실행기에는 아직 표시되지 않습니다." : @"메시 UV가 있어야 기본색 이미지를 연결할 수 있습니다.";
-    _replace.enabled = _rename.enabled = _remove.enabled = enabled;
+    _replace.enabled = _rename.enabled = _usageDetails.enabled = _remove.enabled = enabled;
     _replace.title = image ? @"이미지 교체…" : @"모델 교체…";
     _replace.toolTip = image ? @"PNG 이미지로 바꾸며 프로젝트 에셋 ID를 유지합니다." : @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
     _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
@@ -306,6 +317,12 @@
             library->_preview.image = image;
         }];
     }];
+}
+- (void)showUsageDetails:(id)sender {
+    NSDictionary *asset = self.selectedAsset;
+    if (!_editing || !asset || !self.performCommand)
+        return;
+    self.performCommand(@{ @"type" : @"assetUsageGet", @"assetId" : asset[@"id"] });
 }
 - (void)chooseBaseColor:(id)sender {
     NSDictionary *asset = self.selectedAsset;
