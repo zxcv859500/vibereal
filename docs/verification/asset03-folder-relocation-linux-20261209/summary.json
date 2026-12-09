@@ -1,0 +1,41 @@
+{
+  "feature": "ASSET-03 portable project folder relocation",
+  "recordedAtUTC": "2026-12-09",
+  "sourceBaseCommit": "7f847fd3b83c80714eb827481957ab8426e5d8b0",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "workspace": "/dev/shm/vibereal-edit03",
+    "resultType": "local quota-free verification"
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^TestProject(Bundle|Directory)' -count=1",
+      "result": "passed",
+      "coverage": "Project bundle and directory tests, including relocation, edits and saves from the new location, assets and OBJ source preservation, recovery, corrupt input, and symlink rejection"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestProject(Bundle|Directory)' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "notRun": [
+    "Full Go and repository regression suites",
+    "macOS AppKit and Windows native interactive acceptance",
+    "GPU or device acceptance"
+  ],
+  "limitations": [
+    "This local evidence is not a GitHub status check.",
+    "The verified move is relocation of the complete project folder. Moving individual files or relinking files outside the project is unsupported.",
+    "The result does not establish native file-dialog behavior on macOS or Windows."
+  ]
+}
