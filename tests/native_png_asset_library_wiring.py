@@ -59,5 +59,13 @@ assert 'case "assetUsageGet":' in desktop and '"type": "document"' in desktop
 assert '@"type" : @"assetUsageGet"' in mac_assets and '@"library-usage"' in mac_assets
 assert 'LibraryUsage = 243' in windows and '"type", "assetUsageGet"' in windows
 assert 'usageDetails{}' in windows_header and 'library.usageDetails' in windows
+assert 'place(library.usageDetails, dataX + dataW - 110, y + 1, 110, 24)' in windows
+assert 'dockHeight = std::clamp(h / 4, 161, 225);' in windows
+assert 'int l = left + 13, y = dockY + 41, bodyH = dockHeight - 52;' in windows
+assert 'place(library.source, dataX, y + 85, 103, 24)' in windows
+assert 'place(library.remove, dataX + 107, y + 85, 46, 24)' in windows
+assert 'y + 113' not in windows
+minimum_asset_body = 161 - 52
+assert 85 + 24 == minimum_asset_body, "narrow source/remove row must fit the minimum content dock"
 
 print("PASS: PNG project assets are portable in storage and handled by both native libraries")

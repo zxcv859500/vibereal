@@ -1575,18 +1575,17 @@ void layout() {
             int dataX = previewX + imageW + 12, dataW = left + lw - 12 - dataX;
             SetWindowPos(library.preview, nullptr, px(previewX), px(y), px(imageW), px(imageW),
                          SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
-            place(library.title, dataX, y + 1, dataW, 23);
+            place(library.title, dataX, y + 1, dataW - 114, 23);
+            place(library.usageDetails, dataX + dataW - 110, y + 1, 110, 24);
             place(library.summary, dataX, y + 28, dataW, 23);
             place(library.rename, dataX, y + 57, 73, 24);
             place(library.replace, dataX + 77, y + 57, 83, 24);
             if (dataW >= 305) {
                 place(library.source, dataX + 164, y + 57, 90, 24);
                 place(library.remove, dataX + 258, y + 57, 46, 24);
-                place(library.usageDetails, dataX, y + 85, 110, 24);
             } else {
                 place(library.source, dataX, y + 85, 103, 24);
                 place(library.remove, dataX + 107, y + 85, 46, 24);
-                place(library.usageDetails, dataX, y + 113, 110, 24);
             }
             place(library.empty, previewX, y, left + lw - 13 - previewX, bodyH);
         } else {
