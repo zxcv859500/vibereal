@@ -1,0 +1,4 @@
+crypto/tls: mkdir /tmp/go-build385024172/b180/: no space left on device
+vibereal.studio/editor/internal/enginechild: mkdir /tmp/go-build385024172/b251/: no space left on device
+FAIL	vibereal.studio/editor/internal/studio [build failed]
+FAIL

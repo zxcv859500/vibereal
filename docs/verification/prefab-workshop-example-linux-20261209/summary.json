@@ -1,0 +1,64 @@
+{
+  "feature": "EDIT-03 prefab workshop source example",
+  "recordedAtUTC": "2026-12-09",
+  "sourceBaseCommit": "e538855d8b2914f1883c7d250c90b95ce63bb372",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "workspace": "isolated repository-root worktree on tmpfs",
+    "resultType": "local quota-free verification"
+  },
+  "source": {
+    "example": "examples/Prefabs-Workshop.vibereal.json",
+    "exampleSha256": "4ed6282e0c1f3fde49a4d3a20f4d2a04573cc823a67a5b847a289fbbae02e434",
+    "hostSha256": "dd8fffbd5810552bdb618dc719096d39fc56136ac8f636a60165dd88a76f723b"
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^TestPrefabWorkshopExampleRoundTripAndResolve$' -count=1",
+      "result": "passed",
+      "log": "go-test.log",
+      "coverage": "The format-11 project parses, round-trips canonically, retains two levels and external bindings, and resolves the gold instance color override."
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestPrefabWorkshopExampleRoundTripAndResolve$' -count=1",
+      "result": "passed",
+      "log": "go-race-retry.log",
+      "note": "The first attempt could not create build files under /tmp because the overlay was full; the retry used a tmpfs Go cache and temporary directory. The initial failure is preserved in go-race-initial-no-space.log."
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "VIBEREAL_PREFAB_EXAMPLE_HOST=<Linux source host> python3 -B tests/prefab_workshop_example.py",
+      "result": "passed",
+      "log": "host-play.json",
+      "coverage": "The source host opened and saved the example, played both prefab instances through their interactions/signals and A-to-B-to-A portals, preserved the authored project, and reopened it in a fresh host."
+    },
+    {
+      "command": "VIBEREAL_PREFAB_EXAMPLE_HOST=<missing host> python3 -B tests/prefab_workshop_example.py",
+      "result": "passed",
+      "log": "project-contract.json",
+      "coverage": "The example contract is checked when the full host suite is unavailable. The Docker Linux suite runs the host path after building its editor."
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    }
+  ],
+  "notRun": [
+    "Full repository Go/race/Node/Python regression suite",
+    "macOS AppKit build and GUI acceptance",
+    "Windows native build, GUI, or Direct3D acceptance",
+    "Packaged game export or official release"
+  ],
+  "limitations": [
+    "These local Linux results are not GitHub status checks.",
+    "The example uses project format 11 and requires the unpublished Studio 1.14 development host; official Studio 1.13 cannot open it.",
+    "Source-host gameplay does not verify the packaged game, native GUI, GPU, or supported devices."
+  ]
+}

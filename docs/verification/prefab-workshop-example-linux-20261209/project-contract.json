@@ -1,0 +1,9 @@
+{
+  "result": "PASS",
+  "example": "examples/Prefabs-Workshop.vibereal.json",
+  "exampleSha256": "4ed6282e0c1f3fde49a4d3a20f4d2a04573cc823a67a5b847a289fbbae02e434",
+  "checks": [
+    "format-11 example contains cross-level bindings and an instance override"
+  ],
+  "scope": "Project contract only; packaged/native acceptance is not included."
+}
