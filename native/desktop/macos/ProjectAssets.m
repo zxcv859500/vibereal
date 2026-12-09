@@ -5,6 +5,11 @@
 @interface VRProjectAssets () <NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate>
 @end
 
+static NSString *VRProjectAssetKind(NSDictionary *asset) {
+    NSString *kind = VRString(asset[@"kind"]);
+    return kind.length ? kind : @"mesh";
+}
+
 @implementation VRProjectAssets {
     NSSearchField *_search;
     NSTableView *_list;
@@ -12,7 +17,7 @@
     NSView *_empty;
     NSTextField *_emptyTitle, *_emptyHint, *_meshInfo;
     NSImageView *_preview;
-    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_remove;
+    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_replaceAndDelete, *_remove;
     NSStackView *_assetActions;
     NSPopUpButton *_baseColor;
     NSArray *_assets, *_visible, *_sourceIDs;
@@ -126,6 +131,13 @@
                                    action:@selector(deduplicateSelected:)];
     _deduplicate.identifier = @"library-deduplicate";
     [_deduplicate setAccessibilityLabel:@"같은 내용의 프로젝트 에셋 통합"];
+    _replaceAndDelete = [VRActionButton button:@"참조 대체 후 삭제…"
+                                        symbol:@"arrow.triangle.swap"
+                                         style:VRSubtleButton
+                                        target:self
+                                        action:@selector(replaceReferencesAndDeleteSelected:)];
+    _replaceAndDelete.identifier = @"library-replace-references-delete";
+    [_replaceAndDelete setAccessibilityLabel:@"같은 종류의 에셋으로 모든 사용처를 바꾸고 원본 삭제"];
     _assetActions = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
     [_assetActions addArrangedSubview:_usageDetails];
     [_assetActions addArrangedSubview:_deduplicate];
@@ -139,7 +151,7 @@
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [self addSubview:v];
     }
-    for (NSView *v in @[ _preview, _meshInfo, _assetActions, _baseColor ]) {
+    for (NSView *v in @[ _preview, _meshInfo, _assetActions, _replaceAndDelete, _baseColor ]) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [card addSubview:v];
     }
@@ -168,7 +180,11 @@
         [_assetActions.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_assetActions.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_assetActions.heightAnchor constraintEqualToConstant:24],
-        [_assetActions.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
+        [_assetActions.bottomAnchor constraintEqualToAnchor:_replaceAndDelete.topAnchor constant:-3],
+        [_replaceAndDelete.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
+        [_replaceAndDelete.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
+        [_replaceAndDelete.heightAnchor constraintEqualToConstant:24],
+        [_replaceAndDelete.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
         [_baseColor.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_baseColor.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_baseColor.heightAnchor constraintEqualToConstant:24],
@@ -296,6 +312,18 @@
     _deduplicate.toolTip = duplicateCount
         ? [NSString stringWithFormat:@"SHA-256 %@ · 같은 콘텐츠 %lu개를 선택한 에셋 ID로 통합", hash, (unsigned long)duplicateCount]
         : @"이 에셋과 콘텐츠가 같은 프로젝트 에셋이 없습니다.";
+    NSUInteger replacementCount = 0;
+    NSString *assetKind = VRProjectAssetKind(asset);
+    for (NSDictionary *candidate in _assets)
+        if (![candidate[@"id"] isEqual:asset[@"id"]] && [VRProjectAssetKind(candidate) isEqual:assetKind])
+            replacementCount++;
+    _replaceAndDelete.enabled = enabled && replacementCount > 0 && _projectRevision.length > 0;
+    _replaceAndDelete.title = replacementCount
+        ? [NSString stringWithFormat:@"참조 대체 후 삭제 · %lu", (unsigned long)replacementCount]
+        : @"참조 대체 후 삭제…";
+    _replaceAndDelete.toolTip = replacementCount
+        ? @"같은 종류의 에셋을 골라 레벨·프리팹·재질의 모든 참조를 바꾼 뒤 원본을 삭제합니다. 한 번 실행 취소할 수 있습니다."
+        : @"같은 종류의 대체 에셋을 먼저 프로젝트에 추가하세요.";
     _replace.title = image ? @"이미지 교체…" : @"모델 교체…";
     _replace.toolTip = image ? @"PNG 이미지로 바꾸며 프로젝트 에셋 ID를 유지합니다." : @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
     _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
@@ -370,6 +398,36 @@
         if (result == NSAlertSecondButtonReturn && self.performCommand)
             self.performCommand(@{@"type" : @"assetDeduplicate", @"assetId" : asset[@"id"],
                                   @"baseProjectRevision" : revision});
+    }];
+}
+- (void)replaceReferencesAndDeleteSelected:(id)sender {
+    NSDictionary *asset = self.selectedAsset;
+    if (!_editing || !asset || !_projectRevision.length || !self.performCommand)
+        return;
+    NSString *assetID = [VRString(asset[@"id"]) copy];
+    NSString *assetName = [VRString(asset[@"name"]) copy];
+    NSString *kind = [VRProjectAssetKind(asset) copy];
+    NSString *revision = [_projectRevision copy];
+    NSPopUpButton *choices = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 0, 300, 26) pullsDown:NO];
+    for (NSDictionary *candidate in _assets) {
+        if ([candidate[@"id"] isEqual:assetID] || ![VRProjectAssetKind(candidate) isEqual:kind])
+            continue;
+        [choices addItemWithTitle:VRString(candidate[@"name"])];
+        choices.lastItem.representedObject = [candidate[@"id"] copy];
+    }
+    if (choices.numberOfItems == 0)
+        return;
+    NSAlert *sheet = [NSAlert new];
+    sheet.messageText = [NSString stringWithFormat:@"‘%@’의 모든 사용처를 바꾸고 원본을 삭제할까요?", assetName];
+    sheet.informativeText = @"같은 종류의 대체 에셋을 고르면 레벨·프리팹·메시 기본색 참조를 함께 바꿉니다. 프로젝트 검증 뒤 한 번의 변경으로 저장하며 실행 취소할 수 있습니다.";
+    sheet.accessoryView = choices;
+    [sheet addButtonWithTitle:@"취소"];
+    [sheet addButtonWithTitle:@"대체 후 삭제"];
+    [sheet beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        NSString *replacementID = [choices.selectedItem.representedObject copy];
+        if (result == NSAlertSecondButtonReturn && replacementID.length && self.performCommand)
+            self.performCommand(@{@"type" : @"assetReplaceAndDelete", @"assetId" : assetID,
+                                  @"replacementAssetId" : replacementID, @"baseProjectRevision" : revision});
     }];
 }
 - (void)chooseBaseColor:(id)sender {

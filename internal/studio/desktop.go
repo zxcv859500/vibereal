@@ -28,6 +28,7 @@ type desktopInput struct {
 	PlanToken                                        string `json:"planToken"`
 	Preview                                          bool   `json:"preview"`
 	AssetID                                          string `json:"assetId"`
+	ReplacementAssetID                               string `json:"replacementAssetId"`
 	BaseColorImageID                                 string `json:"baseColorImageId"`
 	SourceText                                       string `json:"sourceText"`
 	GenerationID                                     string `json:"generationId"`
@@ -1032,6 +1033,20 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		candidate := d.project.editable()
 		message, err := candidate.deduplicateProjectAssets(op.AssetID)
+		if err != nil {
+			return err
+		}
+		return d.commit(candidate, message, op.Type)
+	}
+	if op.Type == "assetReplaceAndDelete" {
+		if d.run != "" || d.wantPlay {
+			return errors.New("편집 모드에서 프로젝트 에셋을 정리하세요.")
+		}
+		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
+			return errors.New("프로젝트가 변경되었습니다. 최신 에셋 목록에서 다시 선택하세요.")
+		}
+		candidate := d.project.editable()
+		message, err := candidate.replaceAndDeleteProjectAsset(op.AssetID, op.ReplacementAssetID)
 		if err != nil {
 			return err
 		}

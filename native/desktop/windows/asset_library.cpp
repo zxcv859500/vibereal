@@ -61,6 +61,10 @@ const Json *AssetLibrary::find(const Json &scene, const std::string &id) {
                 return &asset;
     return nullptr;
 }
+std::string AssetLibrary::normalizedKind(const Json &asset) {
+    const auto kind = asset.value("kind", std::string{});
+    return kind.empty() ? "mesh" : kind;
+}
 void AssetLibrary::refresh(const Json &scene) {
     std::vector<std::string> nextIDs;
     if (scene.contains("assets"))
@@ -120,11 +124,13 @@ void AssetLibrary::details(const Json &scene) {
         placeable = false;
         baseColorEligible = false;
         duplicateCount = 0;
+        replacementCount = 0;
         if (previewModel)
             requestPreview(nullptr);
         SetWindowTextW(title, L"");
         SetWindowTextW(summary, L"");
         SetWindowTextW(deduplicate, L"중복 통합");
+        SetWindowTextW(replaceReferences, L"참조 대체 후 삭제");
         return;
     }
     SetWindowTextW(title, wide(asset->at("name").get<std::string>()).c_str());
@@ -132,6 +138,15 @@ void AssetLibrary::details(const Json &scene) {
     duplicateCount = dedupInfo.value("duplicateCount", size_t{});
     const auto digest = dedupInfo.value("sha256", std::string{});
     const auto hashSuffix = digest.empty() ? std::wstring{} : L" · SHA " + wide(digest.substr(0, 12));
+    replacementCount = 0;
+    const auto selectedKind = normalizedKind(*asset);
+    if (scene.contains("assets")) for (const auto &candidate : scene.at("assets"))
+        if (candidate.value("id", std::string{}) != selectedID &&
+            normalizedKind(candidate) == selectedKind)
+            ++replacementCount;
+    SetWindowTextW(replaceReferences, replacementCount
+        ? (L"참조 대체 후 삭제 · " + std::to_wstring(replacementCount)).c_str()
+        : L"참조 대체 후 삭제");
     SetWindowTextW(deduplicate, duplicateCount
         ? (L"통합 " + std::to_wstring(duplicateCount) + L"개").c_str()
         : L"중복 통합");

@@ -61,13 +61,13 @@ assert '@"type" : @"assetUsageGet"' in mac_assets and '@"library-usage"' in mac_
 assert 'LibraryUsage = 243' in windows and '"type", "assetUsageGet"' in windows
 assert 'usageDetails{}' in windows_header and 'library.usageDetails' in windows
 assert 'place(library.usageDetails, dataX + dataW - 110, y + 1, 110, 24)' in windows
-assert 'dockHeight = std::clamp(h / 4, 161, 225);' in windows
+assert 'dockHeight = std::clamp(h / 4, 189, 225);' in windows
 assert 'int l = left + 13, y = dockY + 41, bodyH = dockHeight - 52;' in windows
 assert 'place(library.source, dataX, y + 85, 103, 24)' in windows
 assert 'place(library.remove, dataX + 107, y + 85, 46, 24)' in windows
-assert 'y + 113' not in windows
-minimum_asset_body = 161 - 52
-assert 85 + 24 == minimum_asset_body, "narrow source/remove row must fit the minimum content dock"
+assert 'dockHeight = std::clamp(h / 4, 189, 225);' in windows
+minimum_asset_body = 189 - 52
+assert 113 + 24 == minimum_asset_body, "replacement action must fit the minimum content dock"
 
 assert 'func (p GameProject) projectAssetDedupSummaries()' in dedup
 assert 'bytes.Equal(group.content, canonical)' in dedup, "hash matches must be confirmed against exact content"
@@ -90,5 +90,36 @@ windows_deduplicate = windows.split("case LibraryDeduplicate:", 1)[1].split("cas
 assert windows_deduplicate.index('const auto revision = state.value("projectRevision"') < windows_deduplicate.index("MessageBoxW")
 assert '{"assetId", selectedAssetID}' in windows_deduplicate
 assert '{"baseProjectRevision", revision}' in windows_deduplicate
+
+replace = read("internal/studio/asset_replace.go")
+replace_tests = read("internal/studio/asset_replace_test.go")
+assert 'op.Type == "assetReplaceAndDelete"' in desktop
+assert 'op.ReplacementAssetID' in desktop and 'BaseProjectRevision != d.projectRevision' in desktop
+assert 'same-kind' in replace and 'rewriteAssetReferenceFields' in replace
+assert 'assetSources' in replace and 'candidate.validate()' in replace
+assert 'TestAssetReplaceAndDeleteRewritesMeshReferencesAcrossProjectAndSupportsUndo' in replace_tests
+assert 'TestAssetReplaceAndDeleteRewritesBaseColorDependencies' in replace_tests
+assert 'replacementAssetId' in read("internal/studio/desktop.go")
+assert '@"type" : @"assetReplaceAndDelete"' in mac_assets
+assert '@"replacementAssetId" : replacementID' in mac_assets
+assert '@"baseProjectRevision" : revision' in mac_assets
+assert 'static NSString *VRProjectAssetKind(NSDictionary *asset)' in mac_assets
+assert 'return kind.length ? kind : @"mesh";' in mac_assets
+assert '[VRProjectAssetKind(candidate) isEqual:assetKind]' in mac_assets
+assert '[VRProjectAssetKind(candidate) isEqual:kind]' in mac_assets
+assert 'LibraryReplaceReferences = 245' in windows and 'replaceReferences' in windows_assets
+assert 'assetReplaceAndDelete' in windows and 'replacementAssetId' in windows
+assert '{"baseProjectRevision", revision}' in windows
+assert 'replacementCount' in windows_assets and 'library.replacementCount > 0' in windows
+assert 'std::string AssetLibrary::normalizedKind(const Json &asset)' in windows_assets
+assert 'return kind.empty() ? "mesh" : kind;' in windows_assets
+assert 'normalizedKind(candidate) == selectedKind' in windows_assets
+assert 'AssetLibrary::normalizedKind(*selectedAsset)' in windows
+assert 'AssetLibrary::normalizedKind(candidate) != selectedKind' in windows
+replace_handler = windows.split("case LibraryReplaceReferences:", 1)[1].split("case LibraryBaseColor:", 1)[0]
+assert replace_handler.index('const auto revision = state.value("projectRevision"') < replace_handler.index('TrackPopupMenu')
+assert '{"assetId", selectedAssetID}' in replace_handler
+assert '{"replacementAssetId", replacement.first}' in replace_handler
+assert 'dockHeight = std::clamp(h / 4, 189, 225);' in windows
 
 print("PASS: PNG project assets are portable in storage and handled by both native libraries")

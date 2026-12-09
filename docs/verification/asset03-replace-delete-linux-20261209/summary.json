@@ -1,0 +1,46 @@
+{
+  "feature": "ASSET-03 same-kind asset replacement and source deletion",
+  "recordedAtUTC": "2026-12-09",
+  "sourceBaseCommit": "e836408a968b0effd6974801509c53b5ab95df46",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "workspace": "/workspace/vibereal",
+    "resultType": "local quota-free verification"
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestAssetReplaceAndDelete|TestProjectAssetDedup' -count=1",
+      "result": "passed",
+      "coverage": "5 focused tests for mesh and PNG reference replacement, stale revision rejection, invalid or unused inputs, dedup compatibility, and undo/redo"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'TestAssetReplaceAndDelete|TestProjectAssetDedup' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "passed",
+      "coverage": "Linux source-level wiring for Go, macOS AppKit, and Windows UI commands, candidate-kind filtering with omitted legacy mesh kind normalized on both hosts, and revision capture"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "notRun": [
+    "Full Go and repository regression suites",
+    "macOS AppKit build and interactive acceptance",
+    "Windows native build and interactive acceptance",
+    "GPU or device acceptance"
+  ],
+  "limitations": [
+    "This local evidence is not a GitHub status check.",
+    "Asset file movement and filesystem dependency repair remain outside this feature."
+  ]
+}
