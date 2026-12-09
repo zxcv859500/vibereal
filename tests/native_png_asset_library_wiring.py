@@ -77,6 +77,8 @@ assert '"assetDedup": d.assetDedupState()' in desktop
 assert 'assetDeduplicate' in read("internal/studio/desktop_project.go")
 assert 'dedupInfo:(NSDictionary *)dedupInfo' in read("native/desktop/macos/ProjectAssets.h")
 assert '@"type" : @"assetDeduplicate"' in mac_assets
+assert 'NSString *revision = [_projectRevision copy];' in mac_assets
+assert '@"baseProjectRevision" : revision' in mac_assets
 assert 'LibraryDeduplicate = 244' in windows and '"type", "assetDeduplicate"' in windows
 assert 'library.dedup = state.value("assetDedup"' in windows
 assert 'const int deduplicateWidth = 100;' in windows

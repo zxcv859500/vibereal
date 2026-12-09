@@ -2,7 +2,7 @@
   "objective": "ASSET-03 exact-content project asset deduplication feature",
   "environment": "Linux cloud workspace; quota-free local verification; no GitHub Actions run launched",
   "base_revision": "b6a737c0bee6870610be43ea17352ca4e48a22d9",
-  "status": "feature-focused verification passed; package regression suite has unrelated and environment-dependent failures",
+  "status": "feature-focused verification passed; full package regression failed on unrelated/platform-resource blockers; one P2 review finding fixed and revalidated",
   "scope": {
     "content_identity": [
       "Images compare stored PNG bytes; display name is ignored",
@@ -79,13 +79,56 @@
     "internal/studio/desktop.go": "d85215fb95d3374137385456c13c30ec327e8d4a63f87d15d40a2661d8d25561",
     "internal/studio/desktop_project.go": "7d9f9c8344d374b3e192518e166ae6c354258bd62cbc5152905f04ba4f65c9c1",
     "native/desktop/macos/ProjectAssets.h": "6e1f878c1f9b7c1df83e41d08776c1f0180791b7c32afdda9823ec8ac88f17c7",
-    "native/desktop/macos/ProjectAssets.m": "47219a1a7709a865d4e81160a38c939c4ae7d15dde1cf578485386856649aef2",
+    "native/desktop/macos/ProjectAssets.m": "409525d853df9dffcf6c6022d6b65c2075dce189aab4c8a0380ac9e20a00b1fb",
     "native/desktop/macos/Studio.m": "284c832ba7567d41da543fbedb7c0cc068f211fcba115c588f204c8da540b474",
     "native/desktop/macos/StudioInternal.h": "43b519d55bf65213e38b89ae3897193cca20b37a237148a28fc16fef3f40f368",
     "native/desktop/windows/asset_library.cpp": "eb5796ef3884da65286c577d09d70f130127670241a9d388dc5dd70ae76ca482",
     "native/desktop/windows/asset_library.hpp": "1fcdd770198887b988cafc9facb770343db92130bb0422032c292d5c384fbe93",
     "native/desktop/windows/main.cpp": "469ad452370d09978c22a0753e3cc6ec8a9f21841f3caa3245556fa38f1e1bbc",
-    "tests/native_png_asset_library_wiring.py": "444b6bc9b1fac2a4191163463a2ceb3887c55b811482361ecf8b9c61d7072d48",
+    "tests/native_png_asset_library_wiring.py": "4dddb6c444c9be0203d5a1cdb000a1c3315491571af9617ff234a1a7207094a6",
     "web/native-help.ko.txt": "949b1f4303149b4dc126c865c78de1707066cc95ab19a5daf792ff335eda28c8"
+  },
+  "review": {
+    "rounds": [
+      {
+        "reviewed_head": "f4f65e9df628d89587f5ec22a8d54b7ec2f919da",
+        "finding": "P2: macOS confirmation sheet displayed a duplicate count from a prior project revision but sent the latest revision when confirmed, allowing a stale confirmation to apply to changed data.",
+        "resolution": "Capture the project revision before opening the sheet and send that captured revision. The host rejects it if the project changed while the sheet was open.",
+        "revalidation": [
+          "3 focused Go tests passed normally and under the race detector",
+          "go vet ./internal/studio passed",
+          "python3 tests/native_png_asset_library_wiring.py passed, including snapshot-revision assertions",
+          "git diff --check passed"
+        ]
+      }
+    ]
+  },
+  "github_actions": {
+    "run_id": 48205643537,
+    "head_sha": "f4f65e9df628d89587f5ec22a8d54b7ec2f919da",
+    "conclusion": "failure",
+    "failing_job": "Build current native package and verify Mac CPU paths",
+    "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+    "failure_summary": "Windows helper compilation failed on unchanged behavior_editor.cpp (C++17 std::string::starts_with), project_save_dialog.cpp (missing behaviorui::forms/text/wide and migration typo), savegame_slots_dialog.cpp and project_generations_dialog.cpp (ListBox_* macros). The PR changed asset_library.cpp but it has no diagnostics in the retained log.",
+    "successful_steps": [
+      "native QA provenance tests (20/20)",
+      "macOS helper build"
+    ],
+    "skipped_jobs": [
+      "Native exports, signatures and actual Mac CPU acceptance",
+      "Actual Windows x64 host and savegame checks",
+      "Linux full regression against the same native package"
+    ],
+    "combined_status": {
+      "state": "pending",
+      "total_count": 0,
+      "statuses": []
+    },
+    "artifact": {
+      "id": 16239356467,
+      "name": "native-macos-evidence-f4f65e9df628d89587f5ec22a8d54b7ec2f919da",
+      "size_in_bytes": 97205,
+      "sha256": "a52894a26c4e822d8be30d6607bc4314e670ad0b2d01c9fcceac44c2674ddc6e"
+    }
   }
 }

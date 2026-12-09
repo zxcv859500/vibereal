@@ -360,6 +360,7 @@
     NSArray *duplicateIDs = [dedup[@"duplicateIds"] isKindOfClass:NSArray.class] ? dedup[@"duplicateIds"] : @[];
     if (!_editing || !asset || duplicateIDs.count == 0 || !_projectRevision.length || !self.performCommand)
         return;
+    NSString *revision = [_projectRevision copy];
     NSAlert *sheet = [NSAlert new];
     sheet.messageText = [NSString stringWithFormat:@"같은 내용의 에셋 %lu개를 통합할까요?", (unsigned long)duplicateIDs.count];
     sheet.informativeText = @"선택한 에셋 ID를 유지하고 모든 레벨·프리팹·재질 참조를 함께 바꿉니다. OBJ 원본도 보존하며 한 번 실행 취소할 수 있습니다.";
@@ -368,7 +369,7 @@
     [sheet beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
         if (result == NSAlertSecondButtonReturn && self.performCommand)
             self.performCommand(@{@"type" : @"assetDeduplicate", @"assetId" : asset[@"id"],
-                                  @"baseProjectRevision" : self->_projectRevision});
+                                  @"baseProjectRevision" : revision});
     }];
 }
 - (void)chooseBaseColor:(id)sender {
