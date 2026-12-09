@@ -86,5 +86,9 @@ assert 'library.dedup = state.value("assetDedup"' in windows
 assert 'duplicateCount' in windows_assets and 'duplicateIds' not in windows_assets
 assert 'const int deduplicateWidth = 100;' in windows
 assert 'L"OBJ 원본도 함께 갱신' in windows_assets or 'OBJ 원본' in windows
+windows_deduplicate = windows.split("case LibraryDeduplicate:", 1)[1].split("case LibraryBaseColor:", 1)[0]
+assert windows_deduplicate.index('const auto revision = state.value("projectRevision"') < windows_deduplicate.index("MessageBoxW")
+assert '{"assetId", selectedAssetID}' in windows_deduplicate
+assert '{"baseProjectRevision", revision}' in windows_deduplicate
 
 print("PASS: PNG project assets are portable in storage and handled by both native libraries")

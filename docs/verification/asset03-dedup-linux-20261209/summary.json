@@ -2,7 +2,7 @@
   "objective": "ASSET-03 exact-content project asset deduplication feature",
   "environment": "Linux cloud workspace; quota-free local verification; no GitHub Actions run launched",
   "base_revision": "b6a737c0bee6870610be43ea17352ca4e48a22d9",
-  "status": "feature-focused verification passed; full package regression failed on unrelated/platform-resource blockers; independent review findings fixed and revalidated",
+  "status": "feature-focused verification passed; full package regression failed on unrelated/platform-resource blockers; all independent review findings fixed and revalidated",
   "scope": {
     "content_identity": [
       "Images compare stored PNG bytes; display name is ignored",
@@ -85,8 +85,8 @@
     "native/desktop/macos/StudioInternal.h": "43b519d55bf65213e38b89ae3897193cca20b37a237148a28fc16fef3f40f368",
     "native/desktop/windows/asset_library.cpp": "712bdaf4432c1ed20ca4d4f9b54e37d1aaa381d3ccf3c25dc5569c85e4138208",
     "native/desktop/windows/asset_library.hpp": "1fcdd770198887b988cafc9facb770343db92130bb0422032c292d5c384fbe93",
-    "native/desktop/windows/main.cpp": "469ad452370d09978c22a0753e3cc6ec8a9f21841f3caa3245556fa38f1e1bbc",
-    "tests/native_png_asset_library_wiring.py": "266bba97e3af1c8d505fa813ddfa246f1cc7c4de76ac4f53d93e67ce202ab1ef",
+    "native/desktop/windows/main.cpp": "5c577d9e6352c1dab87e1011d3d28a5c979960a7bbe96b5c51a34a1dcfd5faf0",
+    "tests/native_png_asset_library_wiring.py": "92c1dda8c1241b5f70b46457fde9603e759b270408e83f9bd670535a31035e7f",
     "web/native-help.ko.txt": "892bfb87bc5ec4ef9e70035f22abc55030ab46b321a99073825a626742349d02"
   },
   "review": {
@@ -116,6 +116,21 @@
           "4 focused Go tests passed normally and under the race detector, including a 2,048-item compact-payload test.",
           "go vet ./internal/studio passed.",
           "python3 tests/native_png_asset_library_wiring.py passed with compact-count, revision-snapshot and native command assertions.",
+          "git diff --check passed."
+        ]
+      },
+      {
+        "reviewed_head": "b7fb1066787155c6ed8ef15a8e2eeff41ded04e5",
+        "findings": [
+          "P2: the Windows confirmation displayed a count from the current state but read the project revision after MessageBoxW returned; queued host updates can change both the selected asset and revision while the modal loop is open."
+        ],
+        "resolution": [
+          "Capture the selected asset ID, duplicate count, and project revision before opening MessageBoxW; submit the captured ID and revision so the host rejects stale confirmations."
+        ],
+        "revalidation": [
+          "4 focused Go feature tests passed normally and under the race detector, including the 2,048-item compact-payload bound.",
+          "go vet ./internal/studio passed.",
+          "python3 tests/native_png_asset_library_wiring.py passed with an assertion that Windows snapshots revision before MessageBoxW and sends the captured asset ID/revision.",
           "git diff --check passed."
         ]
       }

@@ -2014,12 +2014,15 @@ void handleCommand(int id, int notification) {
         break;
     case LibraryDeduplicate:
         if (!isPlaying && library.duplicateCount > 0 && AssetLibrary::find(scene, library.selectedID)) {
+            const auto selectedAssetID = library.selectedID;
+            const auto duplicateCount = library.duplicateCount;
+            const auto revision = state.value("projectRevision", std::string{});
             auto question = L"선택한 에셋 ID를 유지하고 같은 내용의 다른 에셋 " +
-                            std::to_wstring(library.duplicateCount) + L"개를 통합할까요?\n\n" +
+                            std::to_wstring(duplicateCount) + L"개를 통합할까요?\n\n" +
                             L"모든 레벨·프리팹·재질 참조와 OBJ 원본을 함께 갱신합니다. 한 번 실행 취소할 수 있습니다.";
             if (MessageBoxW(mainWindow, question.c_str(), L"중복 에셋 통합", MB_ICONQUESTION | MB_YESNO | MB_DEFBUTTON2) == IDYES)
-                channel.send({{"type", "assetDeduplicate"}, {"assetId", library.selectedID},
-                              {"baseProjectRevision", state.value("projectRevision", std::string{})}});
+                channel.send({{"type", "assetDeduplicate"}, {"assetId", selectedAssetID},
+                              {"baseProjectRevision", revision}});
         }
         break;
     case LibraryBaseColor: {
