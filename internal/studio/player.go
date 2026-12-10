@@ -153,6 +153,8 @@ func (d *desktop) handleGame(op desktopInput) error {
 			return err
 		}
 		return nil
+	case "continueGame":
+		return d.continueLatestPlayerSave()
 	case "savegameSlots":
 		if d.project.Identity == nil || !d.project.Identity.SaveEnabled || !enginewire.ValidID(op.SaveRequestID) {
 			return errors.New("세이브가 활성화된 게임과 슬롯 조회 번호를 확인하세요.")

@@ -44,7 +44,7 @@
     licenses.target = self;
     NSMenuItem *game = [main addItemWithTitle:@"플레이" action:nil keyEquivalent:@""];
     game.submenu = [[NSMenu alloc] initWithTitle:@"플레이"];
-    for (NSArray *entry in @[@[@"새 게임", @"newGame:", @""], @[@"세이브 슬롯…", @"showSavegameSlots:", @""],
+    for (NSArray *entry in @[@[@"이어 하기", @"continueGame:", @""], @[@"새 게임", @"newGame:", @""], @[@"세이브 슬롯…", @"showSavegameSlots:", @""],
                              @[@"메뉴로 돌아가기", @"stopGame:", @""], @[@"다시 시작", @"restart:", @"r"],
                              @[@"일시 정지 / 계속", @"pause:", @"p"], @[@"전체 화면", @"fullscreen:", @"f"]]) {
         NSMenuItem *item = [game.submenu addItemWithTitle:entry[0] action:NSSelectorFromString(entry[1]) keyEquivalent:entry[2]];
@@ -54,6 +54,8 @@
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
     if (_connectionFailed || _terminating) return NO;
     if (item.action == @selector(newGame:)) return !_running && !_savegameSlotsEditor;
+    if (item.action == @selector(continueGame:))
+        return !_running && !_savegameSlotsEditor && [_savegameSlotsState[@"savegameContinueAvailable"] boolValue];
     if (item.action == @selector(showSavegameSlots:))
         return _savegameSlotsEditor != nil || [_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue];
     if (item.action == @selector(stopGame:)) return _running;
@@ -255,6 +257,11 @@
     if (!_running) return;
     BOOL frozen = paused || (!_viewport.hasRuntimeUI&&_manualPaused) || _inactive;
     [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"paused":@(frozen)}];
+}
+- (void)continueGame:(id)sender {
+    if (_running || _connectionFailed || _terminating || _savegameSlotsEditor ||
+        ![_savegameSlotsState[@"savegameContinueAvailable"] boolValue]) return;
+    [_host send:@{@"type":@"continueGame"}];
 }
 - (void)newGame:(id)sender { if (!_running && !_connectionFailed && !_terminating) [_host send:@{@"type":@"newGame"}]; }
 - (void)stopGame:(id)sender {

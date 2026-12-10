@@ -1,0 +1,8 @@
+Initial `go test -race` compilation attempt failed before any tests ran because the workspace root filesystem had only 120 MiB free:
+
+```text
+crypto/tls: mkdir /tmp/go-build...: no space left on device
+internal/enginechild: mkdir /tmp/go-build...: no space left on device
+```
+
+`df -h /` reported the 32 GiB overlay at 100% use. No Go build process remained. The same targeted race command was rerun with `GOTMPDIR=/dev/shm/vibereal-tmp` and passed all tests; this first resource failure is not counted as a test failure.

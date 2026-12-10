@@ -14,7 +14,7 @@
 namespace {
 constexpr wchar_t PlayerClass[] = L"Vibereal.GamePlayer", GameViewClass[] = L"Vibereal.GameViewport",
                   DocumentClass[] = L"Vibereal.GameDocument";
-enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, NewGame, SaveSlots, StopGame };
+enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, ContinueGame, NewGame, SaveSlots, StopGame };
 HWND window, view, title, progress, message, restartButton, pauseButton, fullscreenButton;
 HWND documentWindow, documentText;
 HINSTANCE instance;
@@ -174,6 +174,7 @@ void packet(Packet packet) {
         EnableWindow(restartButton, FALSE); EnableWindow(pauseButton, FALSE);
         HMENU gameMenu=GetSubMenu(GetMenu(window),0);
         EnableMenuItem(gameMenu,NewGame,MF_BYCOMMAND|MF_GRAYED);
+        EnableMenuItem(gameMenu,ContinueGame,MF_BYCOMMAND|MF_GRAYED);
         EnableMenuItem(gameMenu,SaveSlots,MF_BYCOMMAND|MF_GRAYED);
         EnableMenuItem(gameMenu,StopGame,MF_BYCOMMAND|MF_GRAYED);
         DrawMenuBar(window);
@@ -234,6 +235,7 @@ void packet(Packet packet) {
         if(!graphicsRecovery.faulted())status(wide(data.value("message", "")));
         HMENU gameMenu=GetSubMenu(GetMenu(window),0);
         EnableMenuItem(gameMenu,NewGame,MF_BYCOMMAND|(playing?MF_GRAYED:MF_ENABLED));
+        EnableMenuItem(gameMenu,ContinueGame,MF_BYCOMMAND|((!playing&&data.value("savegameContinueAvailable",false))?MF_ENABLED:MF_GRAYED));
         EnableMenuItem(gameMenu,SaveSlots,MF_BYCOMMAND|(slotui::available(playerState)&&!connectionFailed?MF_ENABLED:MF_GRAYED));
         EnableMenuItem(gameMenu,StopGame,MF_BYCOMMAND|(playing?MF_ENABLED:MF_GRAYED));
         DrawMenuBar(window);
@@ -392,6 +394,7 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             pauseGame(true);
             transport.send({{"type","licenses"}});
             break;
+        case ContinueGame: if(!playing&&playerState.value("savegameContinueAvailable",false))transport.send({{"type","continueGame"}}); break;
         case NewGame: if(!playing)transport.send({{"type","newGame"}}); break;
         case SaveSlots:
             if(slotui::available(playerState))try{slotui::open(window,instance,font,dpi,playerState,[](Json request){transport.send(std::move(request));});}
@@ -482,6 +485,7 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     chrome::darkTitle(window);
     HMENU menu = CreateMenu(), gameMenu = CreatePopupMenu(), helpMenu = CreatePopupMenu();
     AppendMenuW(gameMenu,MF_STRING,Restart,L"다시 시작\tR");
+    AppendMenuW(gameMenu,MF_STRING,ContinueGame,L"이어 하기");
     AppendMenuW(gameMenu,MF_STRING,NewGame,L"새 게임");
     AppendMenuW(gameMenu,MF_STRING,SaveSlots,L"세이브 슬롯…");
     AppendMenuW(gameMenu,MF_STRING,StopGame,L"메뉴로 돌아가기");

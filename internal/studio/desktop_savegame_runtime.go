@@ -16,6 +16,62 @@ import (
 const savegameSlotOperationTimeout = 60 * time.Second
 const savegameRestoreFrameAcceptanceTimeout = 10 * time.Second
 
+// latestPlayerSaveSlot returns the newest intact player-scope slot. Compatibility
+// with the current source and checkpoint is still checked by the normal load path.
+func latestPlayerSaveSlot(snapshot *projectSaveSlotsSnapshot, dataVersion uint32) (projectSaveSlotSummary, bool) {
+	if snapshot == nil || snapshot.GameID == "" || dataVersion == 0 {
+		return projectSaveSlotSummary{}, false
+	}
+	var latest projectSaveSlotSummary
+	var latestAt time.Time
+	found := false
+	for _, slot := range snapshot.Slots {
+		if slot.Status != "valid" || slot.Current == nil || slot.Current.Slot != slot.Slot ||
+			!validProjectSaveIndexRevision(slot.Revision, false) || slot.Current.RuntimeVersion != currentSavegameRuntimeVersion ||
+			slot.Current.DataVersion > dataVersion {
+			continue
+		}
+		gameID, err := slot.Current.GameID.String()
+		if err != nil || gameID != snapshot.GameID {
+			continue
+		}
+		savedAt, err := time.Parse(time.RFC3339Nano, slot.Current.SavedAt)
+		if err != nil {
+			continue
+		}
+		if !found || savedAt.After(latestAt) {
+			latest, latestAt, found = slot, savedAt, true
+		}
+	}
+	return latest, found
+}
+
+func (d *desktop) continueLatestPlayerSave() error {
+	if d.run != "" || d.wantPlay {
+		return errors.New("이어 하기는 플레이를 중지한 상태에서만 시작할 수 있습니다.")
+	}
+	if d.project.Identity == nil || !d.project.Identity.SaveEnabled {
+		return errors.New("이 게임에서는 세이브가 활성화되어 있지 않습니다.")
+	}
+	snapshot, err := inspectProjectSaveSlotsInScope(d.ctx, d.project, "continue_refresh", savegame.ScopePlayer)
+	if err != nil {
+		return err
+	}
+	d.saveSlotsSnapshot = &snapshot
+	slot, ok := latestPlayerSaveSlot(&snapshot, d.project.Identity.DataVersion)
+	if !ok {
+		d.state("이어 할 수 있는 저장이 없습니다. 새 게임을 시작하거나 세이브 슬롯을 확인하세요.")
+		return nil
+	}
+	requestID := "continue_" + rand.Text()
+	if err := d.beginSavegameSlotLoad(desktopInput{Type: "savegameSlotLoad", SaveRequestID: requestID,
+		SaveSlot: slot.Slot, SaveExpectedRevision: slot.Revision}); err != nil {
+		return err
+	}
+	d.state("최근 저장 \"" + slot.Current.Label + "\"을 불러오고 있습니다.")
+	return nil
+}
+
 type desktopSavegameRestore struct {
 	RequestID             string
 	IndexRevision         string
