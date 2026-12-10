@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-10",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game01-generic-session-20261210",
+  "baseCommit": "d4b91b7301c9b2dd0b689081a7a4cc8dc6ef0e1b",
+  "testedCommit": "ecb2ef65e846ca9f0aa667b8b50e6b90f79a3d2b",
+  "runner": "Quota-free Cloud Linux environment; Go cache and temporary files used /dev/shm and were removed after checks.",
+  "feature": "Behavior 15 respawn(target) returns any active actor to its session or runtime-spawn local position and rotation, clears rigid-body motion and accumulated force/torque, cancels move/rotate tweens, and removes saved behavior transform state. Checkpoints retain the respawn baseline. The action is unavailable in project shared functions.",
+  "verification": [
+    {
+      "command": "node --test tests/behavior.test.cjs tests/behavior-checkpoint.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "PASS: 73 tests, 0 failures.",
+      "log": "node.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-game01/.gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'Test(Behavior|Prefab|ComponentCatalog|ProjectFunction|SceneLogic)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$'",
+      "result": "PASS: selected behavior, prefab, catalog, project-function, and scene-logic tests, including v15 prefab respawn compilation and target remapping.",
+      "log": "go-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-game01/.gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'Test(Behavior|Prefab|ComponentCatalog|ProjectFunction|SceneLogic)'",
+      "result": "The selected suite reached two Windows export fixture failures outside this feature: windows-amd64 and windows-arm64 report that the engine version resource is missing. All other selected tests passed; rerunning while excluding this export fixture passed.",
+      "log": "go-broad.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-game01/.gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS.",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/native_state_machine_version.py",
+      "result": "PASS: Windows native CPU behavior-version promotion through 15 and native source wiring; macOS version-preservation source checks passed.",
+      "log": "native-cpu.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js && node --check web/runtime/behavior.js && node --check web/scene/components.js && node --check web/scene/format.js && git diff --check",
+      "result": "PASS.",
+      "log": "syntax-diff.log"
+    }
+  ],
+  "limits": [
+    "The missing Windows engine-version resource blocks the selected Windows prefab export fixture; no fixture or bundled executable was altered.",
+    "macOS AppKit and Windows GUI/GPU/device acceptance were not run on Linux.",
+    "No GitHub Actions run or status check was started; these are local Linux results only.",
+    "GAME-01 remains in progress: full start/progress/win/lose/checkpoint policies and supported-device acceptance remain outside this feature unit."
+  ],
+  "review": "Feature PR and independent review are pending."
+}
