@@ -15,6 +15,14 @@
     "examples/Generic-Survive.vibereal.json",
     "docs/GAME-01-GENERIC-RULES.ko.md"
   ],
+  "pullRequest": {
+    "number": 168,
+    "url": "https://github.com/zxcv859500/vibereal/pull/168",
+    "state": "open",
+    "headAtInitialInventory": "c8fecfd0569767d7da72dec0d0556457f5124950",
+    "base": "main",
+    "baseSha": "36fd2f8929ff527002ff3e7de66787c06e9aa394"
+  },
   "verification": [
     {
       "command": "node --test tests/gameplay-recipes.test.cjs tests/mode-presets.test.cjs tests/simulation.test.cjs",
@@ -47,8 +55,13 @@
     "This feature does not define the remaining cross-level checkpoint/save policy or complete GAME-01."
   ],
   "github": {
+    "pullRequestWorkflowRunsAtInitialReview": [],
+    "combinedStatusesAtInitialReview": [],
+    "conversationCommentsAtInitialReview": 0,
+    "submittedReviewsAtInitialReview": 0,
+    "inlineReviewThreadsAtInitialReview": 0,
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
-    "note": "The implementation commit includes [skip ci]. No GitHub status check is claimed."
+    "note": "The implementation commits include [skip ci]. No GitHub workflow or status check is claimed."
   }
 }
