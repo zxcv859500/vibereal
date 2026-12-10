@@ -1,0 +1,84 @@
+{
+  "feature": "ASSET-02 bounded project PCM WAV assets and Studio preview",
+  "recordedAtUTC": "2026-12-10T21:27:59Z",
+  "sourceBaseCommit": "2b8efe54aea53b43eab3724987f450b427ba870b",
+  "implementationCommit": "08ac79b7cfbc27dd4414db530bb7763fa79f57bc",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "workspace": "/workspace/vibereal",
+    "resultType": "local quota-free verification"
+  },
+  "featureScope": [
+    "Import/reimport bounded PCM WAV files into project-local typed assets without retaining source paths",
+    "Round-trip audio through project format 23 and portable project bundles, while rejecting malformed or under-versioned files",
+    "Show audio metadata and connect play/stop preview controls in macOS and Windows Studio asset drawers",
+    "Exclude authoring WAV bytes and the audio-only format marker from browser editing, AI provider context, packaged runtime data, native deployment, and save-content fingerprints"
+  ],
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'TestProjectWAV|TestProjectAssetBundleFolder|TestProjectPNGAsset|TestBrowserProject' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 0.785,
+      "coverage": "WAV validation/import/reimport/project and portable round trips, runtime/deployment/save fingerprint exclusion, format 22/23 boundaries, browser compatibility rejection, and neighboring PNG/bundle regressions"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'TestProjectWAV|TestProjectAssetBundleFolder|TestProjectPNGAsset|TestBrowserProject' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 8.69
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "python3 tests/native_wav_asset_library_wiring.py",
+      "result": "passed",
+      "coverage": "macOS and Windows WAV picker, metadata, preview, stop and placeability wiring"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py && python3 tests/native_mesh_import_wiring.py",
+      "result": "passed",
+      "coverage": "neighboring PNG and mesh import/reimport wiring"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_wav_asset_library_wiring.py tests/native_png_asset_library_wiring.py tests/native_mesh_import_wiring.py tools/build_windows_desktop.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "fullSuiteProbe": {
+    "command": "go test ./internal/studio -count=1",
+    "result": "failed",
+    "elapsed_seconds": 113.097,
+    "timing": "Diagnostic run before the final runtime-format canonicalization and stale format-22 expectation fix; the final relevant normal and race selections above were rerun after those fixes.",
+    "observedFailures": [
+      "Native release fixtures reported missing required macOS template files and Windows engine-version resources.",
+      "The project asset-folder undo test still expected format 22 after the current project version had advanced to 23; its assertion now preserves the higher existing version and the targeted regression passes.",
+      "The existing desktop OBJ source editor test failed; the same test also fails on the unchanged base commit 2b8efe54aea53b43eab3724987f450b427ba870b.",
+      "Other observed failures were in existing AI provider/schema, desktop Game UI preview, prefab export, and compiled quest-checkpoint fixtures; those cases were not individually isolated against base in this work unit."
+    ],
+    "rawLogSaved": false
+  },
+  "verificationAdjustments": [
+    "An initial targeted test invocation could not create /tmp test directories because the workspace overlay was full. Re-running with TMPDIR and GOCACHE on /dev/shm passed.",
+    "No GitHub Actions workflow was started or rerun, and no local result was represented as a GitHub status check."
+  ],
+  "platformLimitations": [
+    "xcodebuild/xcrun are unavailable; macOS AppKit compilation and interactive audio-device acceptance were not run.",
+    "clang++ and the MinGW cross compiler are unavailable; Windows native compilation and interactive audio-device acceptance were not run.",
+    "Native wiring checks inspect source integration; they do not establish OS compilation, GUI behavior, or audio-device acceptance."
+  ],
+  "externalDependenciesAdded": [],
+  "notRun": [
+    "macOS native build and GUI/device acceptance",
+    "Windows native build and GUI/device acceptance",
+    "Full repository regression suite"
+  ],
+  "githubActionsManuallyStarted": false,
+  "localGithubStatusCheckPosted": false
+}
