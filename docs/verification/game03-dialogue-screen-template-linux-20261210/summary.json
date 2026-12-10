@@ -1,0 +1,159 @@
+{
+  "task": "GAME-03 dialogue screen authoring starter",
+  "date": "2026-12-10",
+  "status": "implemented and locally verified; PR #180 open; evidence finding fixed; latest completed independent review on observed head bdc29bba127ea5099a5cef07a68468e9035c9994 found no actionable issue",
+  "base_commit": "0c78ba743325f1673919e0091af6aa7a1e8aa232",
+  "behavior": [
+    "Both native Game UI designers submit one host-authoritative dialogue-template command.",
+    "The host creates a modal pause screen with background, panel, speaker text, dialogue text, and two unwired choice buttons.",
+    "The command can initialize an absent Game UI library at 1280x720, chooses a unique screen ID, rejects the 16-screen limit, validates and commits atomically, and includes the created screen ID in its receipt.",
+    "Both native drafts select the created screen only after a matching receipt confirms that the saved screen exists; malformed same-request receipts end as stale errors without discarding the current draft.",
+    "Choice actions remain user-authored through the existing button action editor, including its explicit UI2 promotion and existing behavior-action validation.",
+    "The template uses the existing pause role and does not add a dialogue runtime or a quest database."
+  ],
+  "verification": [
+    {
+      "command": "python3 tests/native_game_ui_dialogue_template_source.py",
+      "exit_code": 0,
+      "result": "PASS: macOS and Windows designers create and select the host-validated dialogue template",
+      "log": "native-source.log",
+      "log_sha256": "6f57139ddbc5d17fdc0cc2ece188c91424692b406c2e97d79adf413707f58fc0"
+    },
+    {
+      "command": "python3 tests/native_game_ui_authoring_model.py",
+      "exit_code": 0,
+      "result": "PASS 114 authoring model assertions",
+      "log": "native-model.log",
+      "log_sha256": "31c4713be5bfa4445cfb89a6caf6afb055fd6d6008d6ff188d208f5a6c917f41"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameUIDialogueStarter|TestGameUIAuthoringInitializeReference|TestGameUIAuthoringScreenCreate' -count=1",
+      "exit_code": 0,
+      "result": "ok  \tvibereal.studio/editor/internal/studio\t0.220s",
+      "log": "go-test.log",
+      "log_sha256": "1c7e7d4e5479feea22573e33e97688bdf06c74804f940bfde9a10599f40dcd21"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "go-vet.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "diff-check.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "input_sha256": {
+    "internal/studio/game_ui_authoring.go": "560d7233a15ce9dd5b087b39b533a1e52cb2b7c70340f1dc84722b95b9c0f521",
+    "internal/studio/game_ui_authoring_test.go": "e718d601ac9dbb192da4a91384e91ee841c1133b219401e337c0c1459e9942b1",
+    "internal/studio/game_ui_projection_test.go": "0b86180aed6936c43d0d0d27922a0aefa7d77ab11a52a0a24c0c0507a98f5511",
+    "native/desktop/macos/GameUIDesigner.m": "678a7b68ad930a06da1c1a153d8062cd2f5f9095e586945be18052113b85856e",
+    "native/desktop/macos/GameUIDraft.m": "886fb1c40828b252a575709075abb0b033545518e973874b1d3b6ca1a372442f",
+    "native/desktop/windows/game_ui_authoring_model.hpp": "a9d0708324a8f6380449d01ae578427a83aaf40b43e020c07593f184556d82b8",
+    "native/desktop/windows/game_ui_designer.cpp": "623aa19adae108b9353f9be2309ef5dfeb6e31c2c6c80fdda965085cf278718b",
+    "tests/native_game_ui_authoring_windows.cpp": "fdea6d5774f04ddf93ff59905802ccabb0a757515f5657b9143f6f05367a4cd1",
+    "tests/native_game_ui_authoring_model.py": "d0bb629bea640144184df3cbfd5828c232f228de1020aee42ea54ac5cdb38415",
+    "tests/native_game_ui_dialogue_template_source.py": "95ec6b7fc8a6c7bd10c5dbba96c1a6876732dd5060b7454410927ccb83e5cef7",
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "92fa8626b69ed686f9a36c5b83f21bf6ca88b534b72e3b12b4ab6b6d04d5e08c",
+    "docs/ROADMAP.ko.md": "1d12ad9f3bbfaeb6a26cb0ddb9eba87d245743dfad5da241591e809d6e838fe2",
+    "docs/REMAINING-WORK.ko.md": "3bba73772c62b25d15158207085fa15c6e0ba1356a3c43ece3264953ee6422ef"
+  },
+  "limitations": [
+    "Linux validation did not compile AppKit or Win32 production applications and did not perform native GUI, GPU, or device acceptance.",
+    "The recorded GitHub workflow failed during package-release while cross-compiling Windows desktop sources; the Windows execution and Linux regression jobs were skipped. The combined commit status has no contexts.",
+    "Format 13 remains gated from product play and export; local tests verify authoring and persistence, not shipped-game execution."
+  ],
+  "pull_request": {
+    "number": 180,
+    "url": "https://github.com/zxcv859500/vibereal/pull/180",
+    "base_sha": "0c78ba743325f1673919e0091af6aa7a1e8aa232",
+    "independent_review_comment": "https://github.com/zxcv859500/vibereal/pull/180#issuecomment-7589558376",
+    "review_finding": "P2: this summary still said no PR or workflow existed.",
+    "resolution": "This revision records the PR, exact reviewed head, terminal workflow result, empty combined status, skipped dependent jobs, and artifact digest; independent re-review is required.",
+    "implementation_commit": "ac58ec9ae5d9c80742866c268852a9fc69be4192",
+    "reviewed_head_sha": "ac58ec9ae5d9c80742866c268852a9fc69be4192",
+    "current_head_workflow_runs": [],
+    "current_head_combined_statuses": [],
+    "latest_head_note": "The evidence update commit used [skip ci]; no new workflow run or combined status context exists for this head.",
+    "review_resolution": "The evidence finding is resolved. Independent re-review of the documentation/evidence delta found no actionable findings; see comment 7589916406. The PR branch has no workflow run or combined status context on the observed [skip ci] head.",
+    "latest_review_comment": "https://github.com/zxcv859500/vibereal/pull/180#issuecomment-7589916406",
+    "observed_head_before_review_record_commit": "bdc29bba127ea5099a5cef07a68468e9035c9994"
+  },
+  "workflow_run": {
+    "id": 48568081770,
+    "run_number": 137,
+    "name": "Cloud native QA",
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48568081770",
+    "event": "pull_request",
+    "head_sha": "ac58ec9ae5d9c80742866c268852a9fc69be4192",
+    "status": "completed",
+    "conclusion": "failure",
+    "combined_status_contexts": [],
+    "jobs": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "Build current native package and verify Mac CPU paths",
+        "conclusion": "failure",
+        "failed_step": "Build genuine helpers, templates and editors in an isolated copy"
+      },
+      {
+        "name": "Actual Windows x64 host and savegame checks",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Linux full regression against the same native package",
+        "conclusion": "skipped"
+      }
+    ],
+    "failure_detail": "The package-release step failed in tools/build_windows_desktop.py while cross-compiling the Windows desktop app. Diagnostics were in unchanged baseline lines/files: std::string::starts_with is unavailable under -std=c++17 in native/desktop/windows/behavior_editor.cpp; the unchanged native/desktop/windows/game_ui_designer.cpp:355 string_t/Json conditional is ambiguous; native/desktop/windows/project_save_dialog.cpp has missing behaviorui::forms names and migration references; native/desktop/windows/savegame_slots_dialog.cpp and native/desktop/windows/project_generations_dialog.cpp use undeclared ListBox_* helpers. No diagnostic pointed to the added dialogue button or handler. The Mac helper itself built, but packaging stopped before Mac exports; dependent Windows and Linux jobs were skipped.",
+    "evidence_artifact": {
+      "id": 16416437857,
+      "name": "native-macos-evidence-ac58ec9ae5d9c80742866c268852a9fc69be4192",
+      "sha256": "3dbe74e4b5a77ca1bc9de23cda02cfd08b083942e9c0a6bf9509b3ec96b24e88",
+      "retention_expires_at": "2026-12-13T14:32:19Z"
+    },
+    "rerun": "not requested",
+    "scope_assessment": "Reported diagnostics are in unchanged baseline lines/files; the new dialogue button/handler and authoring-model additions had no compiler diagnostic. Independent review confirmed this run does not show a PR #180 compile regression.",
+    "failure_excerpt": [
+      "behavior_editor.cpp: std::string has no member starts_with with -std=c++17",
+      "game_ui_designer.cpp:355: conditional expression ambiguous between std::string and Json (line unchanged by PR #180)",
+      "project_save_dialog.cpp: missing behaviorui::forms symbols and migration identifiers",
+      "savegame_slots_dialog.cpp / project_generations_dialog.cpp: undeclared ListBox_GetCurSel, ListBox_ResetContent, ListBox_AddString, ListBox_SetCurSel"
+    ]
+  },
+  "review_history": [
+    {
+      "head_sha": "ac58ec9ae5d9c80742866c268852a9fc69be4192",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/180#issuecomment-7589558376",
+      "finding": "P2: verification summary incorrectly said the PR was not created and that no workflow result existed.",
+      "resolution": "Updated verification and progress summaries to record the PR, run #48568081770 failure, no combined status contexts, skipped Windows/Linux dependent jobs, artifact digest, and baseline compiler diagnostics."
+    },
+    {
+      "head_sha": "5b5d01df143a0e1b300c7236918cd63830d5e9dd",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/180#issuecomment-7589832938",
+      "finding": null,
+      "resolution": "The P2 evidence finding is fixed; no new actionable findings."
+    },
+    {
+      "head_sha": "bdc29bba127ea5099a5cef07a68468e9035c9994",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/180#issuecomment-7589916406",
+      "finding": null,
+      "resolution": "Verified all 13 input hashes, five log hashes, and artifact digest; no new actionable findings."
+    }
+  ],
+  "metadata_snapshot_before_review_record_commit": {
+    "head_sha": "bdc29bba127ea5099a5cef07a68468e9035c9994",
+    "pull_request_workflow_runs": [],
+    "push_workflow_runs": [],
+    "combined_status_contexts": [],
+    "reason": "This metadata snapshot was taken after the evidence correction used [skip ci]; no Actions run was started or rerun."
+  }
+}

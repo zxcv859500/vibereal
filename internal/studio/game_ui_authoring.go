@@ -19,15 +19,16 @@ type gameUIReceipt struct {
 }
 
 var gameUIAuthoringFields = map[string]string{
-	"gameUIInitialize":   "referenceSize",
-	"gameUIReferenceSet": "referenceSize",
-	"gameUIScreenSet":    "screen mode",
-	"gameUIScreenDelete": "screenId",
-	"gameUIImageImport":  "path name",
-	"gameUIImageReplace": "imageId path",
-	"gameUIImageRename":  "imageId name",
-	"gameUIImageDelete":  "imageId",
-	"gameUIImageGet":     "imageId",
+	"gameUIInitialize":     "referenceSize",
+	"gameUIReferenceSet":   "referenceSize",
+	"gameUIScreenSet":      "screen mode",
+	"gameUIScreenDelete":   "screenId",
+	"gameUIDialogueCreate": "",
+	"gameUIImageImport":    "path name",
+	"gameUIImageReplace":   "imageId path",
+	"gameUIImageRename":    "imageId name",
+	"gameUIImageDelete":    "imageId",
+	"gameUIImageGet":       "imageId",
 }
 
 func isGameUIAuthoringCommand(kind string) bool { _, ok := gameUIAuthoringFields[kind]; return ok }
@@ -109,6 +110,16 @@ func (d *desktop) handleGameUIAuthoring(op desktopInput) error {
 			next.UI.Screens[index] = copy
 		}
 		receipt.ScreenID = copy.ID
+	case "gameUIDialogueCreate":
+		if next.UI == nil {
+			next.UI = newGameUILibrary(GameUIReferenceSize{1280, 720})
+		}
+		if len(next.UI.Screens) >= gameUIMaxScreens {
+			return errors.New("UI 화면은 프로젝트당 16개까지입니다.")
+		}
+		screen := newDialogueStarterScreen(next.UI)
+		next.UI.Screens = append(next.UI.Screens, screen)
+		receipt.ScreenID = screen.ID
 	case "gameUIScreenDelete":
 		if next.UI == nil || !enginewire.ValidID(op.ScreenID) {
 			return errors.New("삭제할 게임 UI 화면을 선택하세요.")
@@ -141,6 +152,50 @@ func (d *desktop) handleGameUIAuthoring(op desktopInput) error {
 		return nil
 	}
 	return d.commit(next, "게임 UI 변경 사항을 저장했습니다.", op.Type)
+}
+
+func newDialogueStarterScreen(ui *GameUI) GameUIScreen {
+	used := make(map[string]bool, len(ui.Screens))
+	for _, screen := range ui.Screens {
+		used[screen.ID] = true
+	}
+	var id string
+	for n := 1; ; n++ {
+		id = fmt.Sprintf("dialogue-%d", n)
+		if !used[id] {
+			break
+		}
+	}
+	boolPointer := func(value bool) *bool { return &value }
+	floatPointer := func(value float64) *float64 { return &value }
+	intPointer := func(value int) *int { return &value }
+	stringPointer := func(value string) *string { return &value }
+	container := func(id, name, parent string, position, size GameUIVec2, background string) GameUINode {
+		return GameUINode{ID: id, Name: name, Type: "container", Parent: parent,
+			Rect:    GameUIRect{Anchor: GameUIVec2{0, 0}, Pivot: GameUIVec2{0, 0}, Position: position, Size: size},
+			Visible: true, Enabled: true, HitTest: "none", Layout: "canvas", Gap: floatPointer(8),
+			Padding: &GameUIPadding{}, Clip: boolPointer(true), Background: background}
+	}
+	textNode := func(id, name, text, parent, color string, position, size GameUIVec2, fontSize int) GameUINode {
+		return GameUINode{ID: id, Name: name, Type: "text", Parent: parent,
+			Rect:    GameUIRect{Anchor: GameUIVec2{0, 0}, Pivot: GameUIVec2{0, 0}, Position: position, Size: size},
+			Visible: true, Enabled: true, HitTest: "none", Text: stringPointer(text), FontSize: intPointer(fontSize),
+			Color: color, Align: "left", Wrap: boolPointer(true)}
+	}
+	button := func(index int) GameUINode {
+		name := fmt.Sprintf("선택지 %d", index)
+		return GameUINode{ID: fmt.Sprintf("dialogue-choice-%d", index), Name: name, Type: "button", Parent: "dialogue-panel",
+			Rect:    GameUIRect{Anchor: GameUIVec2{0, 0}, Pivot: GameUIVec2{0, 0}, Position: GameUIVec2{48 + float64(index-1)*512, 154}, Size: GameUIVec2{496, 64}},
+			Visible: true, Enabled: true, HitTest: "auto", Text: stringPointer(name), FontSize: intPointer(22),
+			Color: "#FFFFFFFF", Align: "center", Wrap: boolPointer(true), Background: "#2875DFFF"}
+	}
+	return GameUIScreen{ID: id, Name: "대화 화면", Role: "pause", Modal: true, Levels: []string{}, Root: "dialogue-root", Nodes: []GameUINode{
+		container("dialogue-root", "화면 루트", "", GameUIVec2{0, 0}, GameUIVec2{float64(ui.ReferenceSize[0]), float64(ui.ReferenceSize[1])}, "#00000099"),
+		container("dialogue-panel", "대화 패널", "dialogue-root", GameUIVec2{80, 74}, GameUIVec2{1120, 572}, "#182238F2"),
+		textNode("dialogue-speaker", "화자", "화자 이름", "dialogue-panel", "#FFE5A6FF", GameUIVec2{48, 438}, GameUIVec2{1024, 42}, 24),
+		textNode("dialogue-line", "대사", "대화 내용을 입력하세요.", "dialogue-panel", "#FFFFFFFF", GameUIVec2{48, 286}, GameUIVec2{1024, 128}, 28),
+		button(1), button(2),
+	}}
 }
 
 func (d *desktop) gameUINotice(raw []byte, message string) {

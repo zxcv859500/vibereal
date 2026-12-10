@@ -40,6 +40,17 @@ int main(int argc, char **argv) {
             check(container.at("gap") == 8 && container.at("clip") == true && container.at("name") == "컨테이너", "shared container defaults");
             check(button.at("align") == "center" && button.at("background") == "#2875DFFF" && button.at("name") == "버튼", "shared button defaults");
             for (auto role : {"title", "hud", "pause", "overlay"}) check(screen(role, {1280, 720}, role).at("name") == roleName(role), "shared role name");
+            Draft dialogueDraft; auto initial = state(); dialogueDraft.load(initial, "screen-1");
+            auto dialogueRequest = dialogueDraft.begin({{"type", "gameUIDialogueCreate"}}, "dialogue-request");
+            check(dialogueDraft.pending() && !dialogueDraft.editable() && dialogueRequest.at("type") == "gameUIDialogueCreate", "dialogue template request did not freeze the current draft");
+            auto badDialogueReceipt = state("dialogue-revision"); badDialogueReceipt["gameUI"]["screens"].push_back(screen("dialogue-1", {1280, 720}, "pause"));
+            badDialogueReceipt["gameUIReceipt"] = {{"requestId", "dialogue-request"}, {"type", "gameUIDialogueCreate"}, {"projectRevision", "dialogue-revision"}, {"screenId", "missing"}};
+            check(!dialogueDraft.receive(badDialogueReceipt) && !dialogueDraft.pending() && dialogueDraft.stale && dialogueDraft.value.at("id") == "screen-1", "bad dialogue receipt did not recover as stale while preserving the current screen");
+            Draft acceptedDialogue; acceptedDialogue.load(initial, "screen-1");
+            acceptedDialogue.begin({{"type", "gameUIDialogueCreate"}}, "dialogue-request-2");
+            auto savedDialogue = state("dialogue-revision"); savedDialogue["gameUI"]["screens"].push_back(screen("dialogue-1", {1280, 720}, "pause"));
+            savedDialogue["gameUIReceipt"] = {{"requestId", "dialogue-request-2"}, {"type", "gameUIDialogueCreate"}, {"projectRevision", "dialogue-revision"}, {"screenId", "dialogue-1"}};
+            check(acceptedDialogue.receive(savedDialogue) && !acceptedDialogue.pending() && !acceptedDialogue.dirty() && acceptedDialogue.value.at("id") == "dialogue-1" && acceptedDialogue.selectedNode == "root", "valid dialogue receipt did not select the created screen");
             rejected([&] { node("image", "i", "root"); }, "missing image accepted");
             rejected([&] { node("unknown", "i", "root"); }, "unknown type accepted");
             d.beginScreen(false); check(d.create && d.dirty() && d.value.at("id") == "screen-1", "first new draft");

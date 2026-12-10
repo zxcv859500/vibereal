@@ -255,6 +255,10 @@ struct Draft {
             return r.value("screenId", "") == screen.at("id") && saved && *saved == screen &&
                 ui.value("version",1)==pendingRequest.value("uiVersion",originalUIVersion);
         }
+        if (type == "gameUIDialogueCreate") {
+            const auto id = r.value("screenId", "");
+            return !id.empty() && find(ui.at("screens"), id);
+        }
         if (type == "gameUIScreenDelete") return r.value("screenId", "") == pendingRequest.at("screenId") && !find(ui.at("screens"), pendingRequest.at("screenId"));
         if (type == "gameUIReferenceSet" || type == "gameUIInitialize") return ui.at("referenceSize") == pendingRequest.at("referenceSize");
         const auto imageID = r.value("imageId", "");
@@ -277,9 +281,10 @@ struct Draft {
         if (receiptMatches(m)) {
             const auto kind = pendingRequest.at("type").get<std::string>();
             const auto id = value.is_object() ? value.value("id", "") : "";
-            if (kind == "gameUIScreenSet" || kind == "gameUIScreenDelete" || kind == "gameUIReferenceSet" || kind == "gameUIInitialize") {
+            if (kind == "gameUIScreenSet" || kind == "gameUIDialogueCreate" || kind == "gameUIScreenDelete" || kind == "gameUIReferenceSet" || kind == "gameUIInitialize") {
                 const auto selection = selectedNode;
-                load(m, id);
+                const auto target = kind == "gameUIDialogueCreate" ? m.value("gameUIReceipt", Json::object()).value("screenId", "") : id;
+                load(m, target);
                 if (kind == "gameUIScreenSet" && value.is_object() && find(value.at("nodes"), selection)) selectedNode = selection;
             }
             else { state = m; baseRevision = m.value("projectRevision", ""); pendingRequest = nullptr; stale = false; error.clear(); }
@@ -289,6 +294,12 @@ struct Draft {
             const auto receipt=m.value("gameUIReceipt",Json::object());
             if(receipt.value("requestId","")==pendingRequest.value("uiRequestId","")&&receipt.value("type","")=="gameUIScreenSet"&&receipt.value("projectRevision","")==m.value("projectRevision","")){
                 pendingRequest=nullptr;stale=true;error="저장 응답의 화면 또는 UI 형식이 요청과 다릅니다. 초안은 보존했습니다. 최신 상태를 확인하세요.";return false;
+            }
+        }
+        if(pending()&&pendingRequest.value("type","")=="gameUIDialogueCreate"){
+            const auto r=m.value("gameUIReceipt",Json::object());
+            if(r.value("requestId","")==pendingRequest.value("uiRequestId","")&&r.value("type","")=="gameUIDialogueCreate"&&r.value("projectRevision","")==m.value("projectRevision","")){
+                pendingRequest=nullptr;stale=true;error="대화 화면 작성 응답에 저장된 화면이 없습니다. 최신 저장 상태를 확인하세요.";return false;
             }
         }
         if (m.value("projectRevision", "") != baseRevision) {

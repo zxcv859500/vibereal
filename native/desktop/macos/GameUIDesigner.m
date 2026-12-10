@@ -51,6 +51,8 @@
         NSScrollView *screenScroll=[self tableScroll:_screens]; [left addArrangedSubview:screenScroll]; VRFullWidth(screenScroll,left); [screenScroll.heightAnchor constraintEqualToConstant:128].active=YES;
         NSStackView *create=VRStack(NSUserInterfaceLayoutOrientationHorizontal,4); [left addArrangedSubview:create]; VRFullWidth(create,left);
         _role=VRBehaviorChoices(@[@"title",@"hud",@"pause",@"overlay"],@"title"); [create addArrangedSubview:_role]; [create addArrangedSubview:VRBehaviorButton(@"새 화면",self,@selector(createScreen:))];
+        NSStackView *dialogueCreate=VRStack(NSUserInterfaceLayoutOrientationHorizontal,4); [left addArrangedSubview:dialogueCreate]; VRFullWidth(dialogueCreate,left);
+        [dialogueCreate addArrangedSubview:VRBehaviorButton(@"대화 화면 템플릿 만들기",self,@selector(createDialogueScreen:))];
         NSStackView *screenActions=VRStack(NSUserInterfaceLayoutOrientationHorizontal,4); [left addArrangedSubview:screenActions];
         [screenActions addArrangedSubview:VRBehaviorButton(@"복제",self,@selector(duplicateScreen:))]; [screenActions addArrangedSubview:VRBehaviorButton(@"삭제…",self,@selector(deleteScreen:))];
         [left addArrangedSubview:VRLabel(@"위젯 계층 · 위에서 아래로 그리기",12,NSFontWeightSemibold)];
@@ -200,6 +202,11 @@
     if(![self confirmDiscard:@"새 화면을 만들까요?"])return;
     if([_draft.library[@"screens"] count]>=16){[self showMessage:@"화면은 프로젝트당 16개까지 만들 수 있습니다."];return;}
     [_images discardNameDraft];[_draft createScreen:_role.selectedItem.representedObject];_formTouched=_referenceTouched=NO;_nodeID=nil;[self invalidatePreview];[self reloadViews];
+}
+- (void)createDialogueScreen:(id)sender {
+    if(![self confirmDiscard:@"저장하지 않은 화면 대신 대화 화면 템플릿을 만들까요?"])return;
+    if([_draft.library[@"screens"] count]>=16){[self showMessage:@"화면은 프로젝트당 16개까지 만들 수 있습니다."];return;}
+    [_images discardNameDraft];_formTouched=_referenceTouched=NO;_nodeID=nil;[self submit:@{@"type":@"gameUIDialogueCreate"}];
 }
 - (void)duplicateScreen:(id)sender {
     if(!_draft.screen || ![self flushForms])return;

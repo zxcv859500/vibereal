@@ -18,7 +18,8 @@ constexpr wchar_t ClassName[] = L"Vibereal.GameUIDesigner";
 enum Control { Apply = 100, Reload, Reference, Screens, NewScreen, CopyScreen, DeleteScreen,
                ScreenProperties, ScreenLevels, Nodes, AddText, AddImage, AddButton, AddContainer,
                RemoveNode, ParentNode, UpNode, DownNode, NodeCommon, NodeRect, NodeStyle, NodeBindings, NodeActions,
-               Images, ImportImage, ReplaceImage, RenameImage, DeleteImage, Preview, PreviewSize, CanvasUndo, CanvasRedo, CanvasHelp };
+               Images, ImportImage, ReplaceImage, RenameImage, DeleteImage, Preview, PreviewSize, CanvasUndo, CanvasRedo, CanvasHelp,
+               NewDialogueScreen };
 Json latest = Json::object();
 std::string requestID(const char *prefix) {
     static unsigned long long sequence = 0;
@@ -98,6 +99,7 @@ public:
         button(L"화면 저장", Apply); button(L"최신 상태 불러오기", Reload); button(L"기준 크기…", Reference);
         screenList = list(Screens); button(L"새 화면", NewScreen); button(L"복제", CopyScreen); button(L"삭제", DeleteScreen);
         button(L"이름·역할…", ScreenProperties); button(L"적용 레벨…", ScreenLevels);
+        button(L"대화 화면 템플릿 만들기", NewDialogueScreen);
         nodeList = list(Nodes); button(L"Text", AddText); button(L"Image", AddImage); button(L"Button", AddButton); button(L"Container", AddContainer);
         button(L"요소 삭제", RemoveNode); button(L"부모 변경…", ParentNode); button(L"위로", UpNode); button(L"아래로", DownNode);
         details = control(L"EDIT", L"", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_TABSTOP, 0);
@@ -140,7 +142,8 @@ public:
         place(title, 14, 12, 280, 26); place(Apply, w - 422, 8, 110); place(Reload, w - 304, 8, 172); place(Reference, w - 124, 8, 110);
         place(screenList,14,48,left,100);place(NewScreen,14,155,74);place(CopyScreen,94,155,66);place(DeleteScreen,166,155,68);
         place(ScreenProperties,14,189,106);place(ScreenLevels,128,189,106);
-        place(nodeList,14,231,left,std::max(100,h-440));
+        place(NewDialogueScreen,14,223,left,28);
+        place(nodeList,14,258,left,std::max(100,h-472));
         place(AddText,14,h-200,106);place(AddImage,128,h-200,106);place(AddButton,14,h-166,106);place(AddContainer,128,h-166,106);
         place(ParentNode,14,h-132,106);place(RemoveNode,128,h-132,106);place(UpNode,14,h-98,106);place(DownNode,128,h-98,106);
         if(canvas)place(canvas->window(),centerX,48,centerW,std::max(180,h-270));
@@ -484,6 +487,11 @@ public:
         if (id == Nodes && notification == LBN_SELCHANGE) { auto i = SendMessageW(nodeList, LB_GETCURSEL, 0, 0); if (i >= 0 && size_t(i) < nodeIDs.size()) draft.selectedNode = nodeIDs[i]; refresh(); return; }
         if (id == Images && notification == LBN_SELCHANGE) { auto i = SendMessageW(imageList, LB_GETCURSEL, 0, 0); if (i >= 0 && size_t(i) < imageIDs.size()) imageID = imageIDs[i]; refresh(); return; }
         if (notification != BN_CLICKED) return;
+        if (id == NewDialogueScreen) {
+            if (model::library(draft.state).at("screens").size() >= 16) throw std::runtime_error("UI 화면은 프로젝트당 16개까지입니다.");
+            if (!abandon(L"현재 미저장 초안 대신 대화 화면 템플릿을 만들까요?")) return;
+            submit({{"type", "gameUIDialogueCreate"}}); return;
+        }
         if (id == NewScreen || id == CopyScreen) {
             if (model::library(draft.state).at("screens").size() >= 16) throw std::runtime_error("UI 화면은 프로젝트당 16개까지입니다.");
             if (!abandon(L"현재 미저장 초안 대신 새 화면을 만들까요? 복제는 현재 초안의 내용을 복사합니다.")) return;
