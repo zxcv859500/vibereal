@@ -51,15 +51,19 @@
   "pullRequest": {
     "number": 171,
     "url": "https://github.com/zxcv859500/vibereal/pull/171",
-    "stateAtInventory": "open",
     "base": "main",
     "baseSha": "3a0354f7aa97af2c5d381cfa9c2542bcc766433d",
-    "headAtInventory": "2a965d90be466ced99c05534cef3a8c73bcd4489",
-    "stateAtCloseout": "pending",
-    "merged": false
+    "initialHead": "2a965d90be466ced99c05534cef3a8c73bcd4489",
+    "finalReviewedHead": "3e9e10da381f73bd3ccbdd28aa4bd0ac090abbd6",
+    "stateAtCloseout": "closed",
+    "merged": true,
+    "mergeCommit": "3bbc46a89a9adf34debdf54ae7bc01c55921a77c",
+    "mergedAtUtc": "2026-12-10T06:25:42Z",
+    "remoteBranchDeleted": true,
+    "localBranchDeleted": true
   },
   "github": {
-    "pullRequestWorkflowRunsAtInventory": [
+    "pullRequestWorkflowRunsAtInitialHead": [
       {
         "id": 48486655442,
         "runNumber": 126,
@@ -68,15 +72,32 @@
         "conclusion": null
       }
     ],
-    "combinedStatusesAtInventory": [],
-    "submittedReviewsAtInventory": 0,
-    "conversationCommentsAtInventory": 0,
-    "inlineReviewThreadsAtInventory": 0,
+    "combinedStatusesAtInitialHead": [],
+    "pullRequestWorkflowRunsForFinalReviewedHead": [],
+    "combinedStatusesForFinalReviewedHead": [],
+    "pushWorkflowRunsForMergeCommit": [],
+    "combinedStatusesForMergeCommit": [],
+    "submittedReviewsAtCloseout": 0,
+    "inlineReviewThreadsAtCloseout": 0,
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
-    "note": "Workflow run #126 was queued at the initial PR head. No Actions run was started, rerun, or cancelled by the agent. The combined status list was empty."
+    "reviewConversationComments": [
+      "https://github.com/zxcv859500/vibereal/pull/171#issuecomment-7577360571"
+    ],
+    "note": "Run #126 was queued for the initial head. The exact final reviewed head and merge commit have no GitHub workflow run or combined status. No Actions run was started, rerun, or cancelled. Local Linux results are not GitHub checks."
   },
   "independentReview": {
-    "status": "pending"
+    "head": "3e9e10da381f73bd3ccbdd28aa4bd0ac090abbd6",
+    "scope": [
+      "key and rune pickups",
+      "locked rule order and missing-item messages",
+      "cross-level game-state handoff",
+      "consumption on successful vault unlock",
+      "portal input handoff",
+      "Node and Go regression coverage",
+      "guide and evidence accuracy"
+    ],
+    "result": "No actionable findings.",
+    "comment": "https://github.com/zxcv859500/vibereal/pull/171#issuecomment-7577360571"
   }
 }
