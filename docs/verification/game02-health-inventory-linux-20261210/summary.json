@@ -51,7 +51,11 @@
     "round1Finding": "P2: the test healed from 2 to 3 but did not prove the max-health clamp by collecting the medkit while already at 3.",
     "round1Comment": "https://github.com/zxcv859500/vibereal/pull/169#issuecomment-7576404553",
     "fix": "Added an unmodified-sample route around the hazard that collects the medkit at full health and asserts health remains 3 while the item is hidden.",
-    "verificationAfterFix": "Node gameplay coverage 3/3 and Go parse/save/reopen pass; independent re-review is pending on the new PR head."
+    "fixComment": "https://github.com/zxcv859500/vibereal/pull/169#issuecomment-7576437117",
+    "round2Head": "5b85b0bbd815839b6a0ad4b3595207e21e0697e9",
+    "round2Result": "No actionable findings; reviewer confirmed the route avoids the hazard and the full-health clamp assertion would fail if health increased to 4.",
+    "round2Comment": "https://github.com/zxcv859500/vibereal/pull/169#issuecomment-7576450972",
+    "verificationAfterFix": "Node gameplay coverage 3/3 and Go parse/save/reopen pass; independent re-review found no actionable issues."
   },
   "pullRequest": {
     "number": 169,
@@ -59,16 +63,32 @@
     "stateAtInitialInventory": "open",
     "headAtInitialInventory": "2b64fb9c148a9f6b16d9eaa4f9ce0836abba4c0a",
     "base": "main",
-    "baseSha": "2257e34363c5a5be1b27f018bf6796a6a63cc177"
+    "baseSha": "2257e34363c5a5be1b27f018bf6796a6a63cc177",
+    "finalReviewedHead": "5b85b0bbd815839b6a0ad4b3595207e21e0697e9",
+    "stateAtCloseout": "closed",
+    "merged": true,
+    "mergeCommit": "edc0397626e2ca38888b4d57bf24e82fb0e21b94",
+    "mergedAtUtc": "2026-12-10T05:45:53Z",
+    "remoteBranchDeleted": true,
+    "localBranchDeleted": true
   },
   "github": {
     "pullRequestWorkflowRunsAtInitialInventory": [],
     "combinedStatusesAtInitialInventory": [],
+    "pullRequestWorkflowRunsForFinalReviewedHead": [],
+    "combinedStatusesForFinalReviewedHead": [],
+    "pushWorkflowRunsForMergeCommit": [],
+    "combinedStatusesForMergeCommit": [],
     "conversationCommentsAtInitialInventory": 0,
     "submittedReviewsAtInitialInventory": 0,
     "inlineReviewThreadsAtInitialInventory": 0,
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
-    "note": "The feature commit includes [skip ci]; no GitHub workflow or status check is claimed."
+    "reviewConversationComments": [
+      "https://github.com/zxcv859500/vibereal/pull/169#issuecomment-7576404553",
+      "https://github.com/zxcv859500/vibereal/pull/169#issuecomment-7576437117",
+      "https://github.com/zxcv859500/vibereal/pull/169#issuecomment-7576450972"
+    ],
+    "note": "The feature commit includes [skip ci]; no GitHub workflow run or status check exists for the final PR head or merge push."
   }
 }
