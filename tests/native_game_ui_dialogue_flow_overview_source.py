@@ -18,13 +18,32 @@ for source, platform in ((mac, "macOS"), (win, "Windows")):
     require('"거짓"' in source or '@"거짓"' in source, f"{platform} graph omits false branches")
 
 require("VRGameUIFlowRoutes" in mac and "library[@\"screens\"]" in mac, "macOS map does not read the complete saved UI library")
+require("componentsJoinedByString:@\", \"" in mac, "macOS map hides variable names when routes converge")
+mac_label = mac[mac.index("NSSet *variables=edge[@\"variables\"]"):mac.index("NSString *label=", mac.index("NSSet *variables=edge[@\"variables\"]"))]
+require('variables.count==1' not in mac_label and '"%lu 변수"' not in mac_label,
+        "macOS route labels still replace variable names with a count")
 require('click[@"screenId"]' in mac and 'click[@"trueScreenId"]' in mac and 'click[@"falseScreenId"]' in mac,
         "macOS map omits direct or conditional destinations")
 require("confirmDiscard" in mac and "_draft selectScreen:selected" in mac, "macOS screen navigation bypasses draft protection")
+require("[_draft reloadSaved]" in mac and "_formTouched=_referenceTouched=NO" in mac,
+        "macOS flow-map discard confirmation leaves the selected screen draft active")
+require(mac.index("[_draft reloadSaved]", mac.index("- (void)showDialogueFlow:")) < mac.index("initWithLibrary:_draft.library", mac.index("- (void)showDialogueFlow:")),
+        "macOS flow map opens before reloading the selected saved screen")
+require(mac.index("[_draft reloadSaved]", mac.index("- (void)showDialogueFlow:")) < mac.index('NSString *current=_draft.screen[@"id"]', mac.index("- (void)showDialogueFlow:")),
+        "macOS flow map keeps an unsaved create-screen ID instead of the saved fallback")
 require("DialogueFlowOverview" in win and "makeDialogueFlowGraph" in win, "Windows map has no bounded route projection")
 require('click.value("screenId"' in win and 'click.value("trueScreenId"' in win and 'click.value("falseScreenId"' in win,
         "Windows map omits direct or conditional destinations")
 require("abandon(L\"저장하지 않은 화면 초안을 버리고 저장된 대화 흐름을 볼까요?\")" in win and "draft.load(state,overview.result)" in win,
         "Windows screen navigation bypasses draft protection")
+require('for(const auto &name:edge.variables)' in win and 'variable+=", ";variable+=name;' in win,
+        "Windows map hides variable names when routes converge")
+require('"개 변수"' not in win, "Windows route labels still replace variable names with a count")
+require("draft.load(state,current);canvasHistory.clear();observedDraft=draft.value" in win,
+        "Windows flow-map discard confirmation leaves the selected screen draft active")
+require("const auto requested=draft.value.is_object()" in win and "savedScreens.front().value(\"id\",\"\")" in win,
+        "Windows flow map has no saved-screen fallback after discarding a new screen draft")
+require(win.index("draft.load(state,current)", win.index("if(id==DialogueFlow)")) < win.index("DialogueFlowOverview overview", win.index("if(id==DialogueFlow)")),
+        "Windows flow map opens before reloading the selected saved screen")
 require("native_game_ui_dialogue_flow_overview_source" in suite, "flow-map guard is not part of quota-free native QA")
 print("PASS: project-wide dialogue graph routes and draft-safe screen navigation are wired on macOS and Windows")

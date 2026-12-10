@@ -67,7 +67,7 @@ static NSArray *VRGameUIFlowRoutes(NSArray *screens) {
         [line lineToPoint:b];
         line.lineWidth=1.4;NSString *kind=edge[@"kind"];NSColor *color=[kind isEqual:@"참"]?NSColor.systemGreenColor:[kind isEqual:@"거짓"]?NSColor.systemRedColor:NSColor.controlAccentColor;[color setStroke];[line stroke];
         CGFloat length=6;NSPoint left=NSMakePoint(b.x-length*cos(angle-M_PI/6),b.y-length*sin(angle-M_PI/6)),right=NSMakePoint(b.x-length*cos(angle+M_PI/6),b.y-length*sin(angle+M_PI/6));NSBezierPath *head=[NSBezierPath bezierPath];[head moveToPoint:left];[head lineToPoint:b];[head lineToPoint:right];[head stroke];
-        NSSet *variables=edge[@"variables"];NSString *detail=variables.count==1?variables.anyObject:variables.count?[NSString stringWithFormat:@"%lu 변수",(unsigned long)variables.count]:@"";
+        NSSet *variables=edge[@"variables"];NSArray *variableNames=[[variables allObjects] sortedArrayUsingSelector:@selector(compare:)];NSString *detail=[variableNames componentsJoinedByString:@", "];
         NSString *label=[NSString stringWithFormat:@"%@ %@ ×%@",kind,detail,edge[@"count"]];NSMutableParagraphStyle *routeStyle=[NSMutableParagraphStyle new];routeStyle.lineBreakMode=NSLineBreakByTruncatingTail;
         [label drawInRect:NSMakeRect((a.x+b.x)/2-52,(a.y+b.y)/2-12,104,14) withAttributes:@{NSFontAttributeName:[NSFont systemFontOfSize:9 weight:NSFontWeightMedium],NSForegroundColorAttributeName:color,NSParagraphStyleAttributeName:routeStyle}];
         outgoing[source]=@([outgoing[source] integerValue]+[edge[@"count"] integerValue]);
@@ -313,8 +313,9 @@ static NSArray *VRGameUIFlowRoutes(NSArray *screens) {
     if(_draft.pending || _draft.disconnected || _draft.stale || _draft.playing){[self showMessage:@"최신 저장 상태를 읽은 뒤 대화 흐름을 열 수 있습니다."];return;}
     NSArray *screens=_draft.library[@"screens"] ?: @[];if(!screens.count){[self showMessage:@"표시할 저장된 Game UI 화면이 없습니다."];return;}
     if(![self confirmDiscard:@"저장하지 않은 화면 초안을 버리고 저장된 대화 흐름을 볼까요?"])return;
-    [_images discardNameDraft];VRGameUIDialogueFlowDialog *dialog=[[VRGameUIDialogueFlowDialog alloc] initWithLibrary:_draft.library selectedScreenID:_draft.screen[@"id"]];
-    NSString *selected=[dialog chooseScreen];if(!selected || [selected isEqual:_draft.screen[@"id"]])return;
+    [_images discardNameDraft];[_draft reloadSaved];NSString *current=_draft.screen[@"id"];_formTouched=_referenceTouched=NO;_nodeID=nil;[self invalidatePreview];[self reloadViews];
+    VRGameUIDialogueFlowDialog *dialog=[[VRGameUIDialogueFlowDialog alloc] initWithLibrary:_draft.library selectedScreenID:current];
+    NSString *selected=[dialog chooseScreen];if(!selected || [selected isEqual:current])return;
     [_draft selectScreen:selected];_formTouched=_referenceTouched=NO;_nodeID=nil;[self invalidatePreview];[self reloadViews];[self showMessage:@"대화 흐름에서 선택한 저장 화면을 열었습니다. 버튼 동작에서 경로를 편집할 수 있습니다."];
 }
 - (void)duplicateScreen:(id)sender {
