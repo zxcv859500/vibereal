@@ -1021,11 +1021,16 @@
         ['void','boolean','number','string','actor'].includes(fn.returnType)&&fn.returnSchema===undefined&&Array.isArray(fn.parameters)&&fn.parameters.every(p=>
           ['boolean','number','string','actor'].includes(p.type)&&p.typeSchema===undefined
         )
-      ).map(fn=>({
-        id:fn.id,name:fn.name,
-        parameters:fn.parameters.map(p=>({id:p.id,name:p.name,type:p.type,...(Object.hasOwn(p,'requiresCollision')?{requiresCollision:p.requiresCollision}:{}),...(Object.hasOwn(p,'requires')?{requires:p.requires}:{})})),
-        locals:[],returnType:fn.returnType,actions:[{type:'message',text:'UI call signature'}]
-      }));
+      ).map(fn=>{
+        const actions=fn.returnType==='void'
+          ?[{type:'message',text:'UI call signature'}]
+          :[{type:'return',value:fn.returnType==='actor'?null:fn.returnType==='boolean'?false:fn.returnType==='number'?0:''}];
+        return {
+          id:fn.id,name:fn.name,
+          parameters:fn.parameters.map(p=>({id:p.id,name:p.name,type:p.type,...(Object.hasOwn(p,'requiresCollision')?{requiresCollision:p.requiresCollision}:{}),...(Object.hasOwn(p,'requires')?{requires:p.requires}:{})})),
+          locals:[],returnType:fn.returnType,actions
+        };
+      });
     }
     function bindUIActions(levelId,entries){
       if(disposed||started||!behavior)throw new Error('UI 실행 출처는 시작 전 세계에 연결하세요.');

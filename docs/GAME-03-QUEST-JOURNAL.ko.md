@@ -6,7 +6,7 @@
 
 - HUD의 `quest_talk` 버튼이 공용 Game UI 런타임의 `pause` intent를 호출한다. `quest_dialogue` 모달이 움직임과 게임 입력을 막는다.
 - 대화 화면에서 `questAccepted` 또는 `questDeclined`를 선택한다. 선택 전에는 두 버튼이 보이고, 결정 뒤에는 결과 문구와 `계속하기` 또는 `새 게임으로 다시 선택` 버튼만 보인다.
-- 버튼 행동은 UI action 형식 7의 스칼라 변수만 변경한다. 장면의 변경 규칙이 그 값을 받아 `array<string>` 게임 변수 `questLog`에 선택 결과를 추가한다. UI action validator에 v8 복합 변수 선언을 전달하지 않으며 HUD의 typed `stringList` 바인딩은 살아 있는 장면 값에서 계속 투영된다.
+- 버튼 행동은 UI action 형식 7의 스칼라 변수만 변경한다. 장면의 변경 규칙이 그 값을 받아 `array<string>` 게임 변수 `questLog`에 선택 결과를 추가한다. UI action validator에는 v8 복합 변수 선언 대신 호출 가능한 스칼라 함수 시그니처만 전달하며, 함수 본문은 원래 월드 버전으로 검증된 결과를 유지한다. HUD의 typed `stringList` 바인딩은 살아 있는 장면 값에서 계속 투영된다.
 - 첫 레벨 출구와 금고 승리 규칙은 `questAccepted`를 확인한다. 퀘스트를 거절하거나 아직 선택하지 않으면 두 레벨의 진행이 잠긴다.
 - 금고의 보물 상자 trigger는 `rewardReady`를 켜고 상자를 숨긴다. HUD의 보상 버튼은 코인 5개를 주고 수령 가능 상태를 끈다. 장면 변경 규칙이 보상 획득과 수령을 일지에 기록한다.
 - 퀘스트 일지는 UI 형식 3의 bounded `stringList` 바인딩으로 표시한다. 이 예제 경로는 시작 목표, 선택, 치료제, 열쇠, 룬, 보물 발견, 보상 수령, 승리까지 최대 8개 항목을 사용한다.
