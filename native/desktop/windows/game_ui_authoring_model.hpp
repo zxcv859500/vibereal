@@ -3,6 +3,7 @@
 // the host/engine; this model never interprets a state update as an apply ACK.
 #include "vendor/json.hpp"
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -166,6 +167,35 @@ inline Json bindingOptions(const Json &state, const Json &s, bool booleanOnly) {
     }
     return out;
 }
+inline Json questData(const Json &state) {
+    const auto value=state.value("gameUIQuestData",Json::array());return value.is_array()?value:Json::array();
+}
+inline std::string questDataType(const std::string &type) {
+    return type=="boolean"||type=="number"||type=="string"||type=="stringList"?type:std::string();
+}
+inline bool validQuestData(const Json &items) {
+    if(!items.is_array()||items.size()>128)return false;std::set<std::string> ids;
+    for(const auto &item:items) {
+		if(!item.is_object()||!item.contains("id")||!item.at("id").is_string()||!item.contains("name")||!item.at("name").is_string()||
+		   !item.contains("type")||!item.at("type").is_string()||!item.contains("initial"))return false;
+        const auto id=item.at("id").get<std::string>(),name=item.at("name").get<std::string>(),type=item.at("type").get<std::string>();
+        if(id.empty()||id.size()>64||!std::all_of(id.begin(),id.end(),[](unsigned char c){return(c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-';})||
+           name.empty()||name.size()>320||!ids.insert(id).second||questDataType(type).empty())return false;
+        const auto &initial=item.at("initial");
+        if((type=="boolean"&&!initial.is_boolean())||(type=="number"&&(!initial.is_number()||!std::isfinite(initial.get<double>())))||
+           (type=="string"&&!initial.is_string())||(type=="stringList"&&(!initial.is_array()||std::any_of(initial.begin(),initial.end(),[](const Json &v){return !v.is_string();}))))return false;
+        if(item.contains("options")) {
+            const auto &options=item.at("options");if(type!="string"||!options.is_array()||options.size()>32)return false;
+            std::set<std::string> values;for(const auto &v:options)if(!v.is_string()||v.get<std::string>().empty()||v.get<std::string>().size()>640||!values.insert(v.get<std::string>()).second)return false;
+        }
+    }
+    return true;
+}
+inline Json sortedQuestData(Json items) {
+    if(!items.is_array())return Json::array();
+    for(auto &item:items)if(item.is_object()&&item.contains("options")&&item["options"].is_array()&&item["options"].empty())item.erase("options");
+    std::sort(items.begin(),items.end(),[](const Json &a,const Json &b){return a.value("id","")<b.value("id","");});return items;
+}
 
 struct Preview {
     enum class Status { Unchecked, Pending, Valid, Error };
@@ -262,6 +292,7 @@ struct Draft {
         }
         if (type == "gameUIScreenDelete") return r.value("screenId", "") == pendingRequest.at("screenId") && !find(ui.at("screens"), pendingRequest.at("screenId"));
         if (type == "gameUIReferenceSet" || type == "gameUIInitialize") return ui.at("referenceSize") == pendingRequest.at("referenceSize");
+        if(type=="gameUIQuestDataSet")return sortedQuestData(questData(m))==sortedQuestData(pendingRequest.at("questData"));
         const auto imageID = r.value("imageId", "");
         if (imageID.empty() || (pendingRequest.contains("imageId") && imageID != pendingRequest.at("imageId"))) return false;
         const auto *image = find(ui.at("images"), imageID);
@@ -301,6 +332,12 @@ struct Draft {
             const auto r=m.value("gameUIReceipt",Json::object());
             if(r.value("requestId","")==pendingRequest.value("uiRequestId","")&&r.value("type","")=="gameUIDialogueCreate"&&r.value("projectRevision","")==m.value("projectRevision","")){
                 pendingRequest=nullptr;stale=true;error="대화 화면 작성 응답에 저장된 화면이 없습니다. 최신 저장 상태를 확인하세요.";return false;
+            }
+        }
+        if(pending()&&pendingRequest.value("type","")=="gameUIQuestDataSet"){
+            const auto r=m.value("gameUIReceipt",Json::object());
+            if(r.value("requestId","")==pendingRequest.value("uiRequestId","")&&r.value("type","")=="gameUIQuestDataSet"&&r.value("projectRevision","")==m.value("projectRevision","")){
+                pendingRequest=nullptr;stale=true;error="퀘스트·보상 저장 응답이 요청 데이터와 다릅니다. 최신 프로젝트 상태를 확인하세요.";return false;
             }
         }
         if (m.value("projectRevision", "") != baseRevision) {

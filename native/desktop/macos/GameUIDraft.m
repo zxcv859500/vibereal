@@ -82,6 +82,7 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
 
 @implementation VRGameUIDraft {
     NSDictionary *_savedScreen;
+    NSArray *_questData;
     NSNumber *_requestedUIVersion;
     NSInteger _savedUIVersion;
     BOOL _promotingUI;
@@ -217,16 +218,21 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     _library=_libraryExists ? packet[@"gameUI"] : @{@"version":@1,@"referenceSize":@[@1280,@720],@"images":@[],@"screens":@[]};
     _levels=[packet[@"levels"] isKindOfClass:NSArray.class] ? packet[@"levels"] : @[];
     _bindingOptions=[packet[@"gameUIBindingOptions"] isKindOfClass:NSDictionary.class] ? packet[@"gameUIBindingOptions"] : @{};
+    _questData=[packet[@"gameUIQuestData"] isKindOfClass:NSArray.class] ? packet[@"gameUIQuestData"] : @[];
     _actionContext=[packet[@"gameUIActionContext"] isKindOfClass:NSDictionary.class] ? packet[@"gameUIActionContext"] : @{};
     NSDictionary *receipt=packet[@"gameUIReceipt"];
     BOOL matching=self.pending && [receipt[@"requestId"] isEqual:_request[@"uiRequestId"]] && [receipt[@"type"] isEqual:_request[@"type"]] && [receipt[@"projectRevision"] isEqual:_latestRevision];
     NSString *operation=_request[@"type"];
     NSString *screenID=_request[@"screen"][@"id"] ?: _request[@"screenId"], *imageID=_request[@"imageId"];
+    if([operation isEqual:@"gameUIQuestDataSet"] && ![packet[@"gameUIQuestData"] isEqual:_request[@"questData"]])matching=NO;
     if([operation isEqual:@"gameUIDialogueCreate"])screenID=receipt[@"screenId"];
     if (screenID && ![receipt[@"screenId"] isEqual:screenID]) matching=NO;
     if (imageID && ![receipt[@"imageId"] isEqual:imageID]) matching=NO;
     if(matching && [operation isEqual:@"gameUIDialogueCreate"] && !VRGameUIFind(_library[@"screens"],screenID)) {
         [self failRequest:@"대화 화면 작성 응답에 저장된 화면이 없습니다. 최신 저장본을 확인하세요."];_stale=YES;return NO;
+    }
+    if(self.pending && [operation isEqual:@"gameUIQuestDataSet"] && [receipt[@"requestId"] isEqual:_request[@"uiRequestId"]] && [receipt[@"type"] isEqual:operation] && [receipt[@"projectRevision"] isEqual:_latestRevision] && ![_questData isEqual:_request[@"questData"]]) {
+        [self failRequest:@"퀘스트·보상 저장 응답이 요청 데이터와 다릅니다. 최신 프로젝트 상태를 확인하세요."];_stale=YES;return NO;
     }
     if(matching && [_request[@"type"] isEqual:@"gameUIScreenSet"] && (![VRGameUIFind(_library[@"screens"],screenID) isEqual:_request[@"screen"]] || ![_library[@"version"] isEqual:_requestedUIVersion])) {
         [self failRequest:@"저장 응답의 화면 또는 UI 형식이 요청과 다릅니다. 초안을 보존했습니다. 저장본을 확인하세요."];_stale=YES;return NO;

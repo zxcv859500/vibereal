@@ -357,7 +357,7 @@ func TestGameUIAuthoringCommandPacketsAndDraftPreviewStrict(t *testing.T) {
 	ui := gameUITestProject(t).UI
 	for kind, extra := range gameUIAuthoringFields {
 		packet := fields{"type": kind, "ipc": fields{"session": "s", "seq": 1}, "baseProjectRevision": "revision", "uiRequestId": "request"}
-		values := fields{"referenceSize": []int{1280, 720}, "screen": ui.Screens[0], "screenId": "title", "mode": "create", "path": "/tmp/image.png", "name": "Image", "imageId": "logo"}
+		values := fields{"referenceSize": []int{1280, 720}, "screen": ui.Screens[0], "screenId": "title", "mode": "create", "path": "/tmp/image.png", "name": "Image", "imageId": "logo", "questData": []gameUIQuestVariable{{ID: "questStatus", Name: "퀘스트 상태", Type: "string", Initial: json.RawMessage(`"미수락"`)}}}
 		for _, key := range strings.Fields(extra) {
 			packet[key] = values[key]
 		}

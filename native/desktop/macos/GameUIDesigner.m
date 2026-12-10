@@ -175,6 +175,8 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
     NSString *_nodeID,*_draftRevision;
     NSDictionary *_preview;
     NSArray *_listedScreens,*_previewImages;
+    NSMutableArray *_questDataDraft;
+    NSString *_questDataDraftRevision;
     BOOL _formTouched,_referenceTouched,_reloading;
 }
 - (instancetype)initWithState:(NSDictionary *)state {
@@ -205,6 +207,8 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
         _role=VRBehaviorChoices(@[@"title",@"hud",@"pause",@"overlay"],@"title"); [create addArrangedSubview:_role]; [create addArrangedSubview:VRBehaviorButton(@"새 화면",self,@selector(createScreen:))];
         NSStackView *dialogueCreate=VRStack(NSUserInterfaceLayoutOrientationHorizontal,4); [left addArrangedSubview:dialogueCreate]; VRFullWidth(dialogueCreate,left);
         [dialogueCreate addArrangedSubview:VRBehaviorButton(@"대화 화면 템플릿 만들기",self,@selector(createDialogueScreen:))];
+        NSStackView *questData=VRStack(NSUserInterfaceLayoutOrientationHorizontal,4); [left addArrangedSubview:questData]; VRFullWidth(questData,left);
+        [questData addArrangedSubview:VRBehaviorButton(@"퀘스트·보상 데이터",self,@selector(editQuestData:))];
         NSStackView *screenActions=VRStack(NSUserInterfaceLayoutOrientationHorizontal,4); [left addArrangedSubview:screenActions];
         [screenActions addArrangedSubview:VRBehaviorButton(@"복제",self,@selector(duplicateScreen:))]; [screenActions addArrangedSubview:VRBehaviorButton(@"삭제…",self,@selector(deleteScreen:))];
         [left addArrangedSubview:VRLabel(@"위젯 계층 · 위에서 아래로 그리기",12,NSFontWeightSemibold)];
@@ -241,6 +245,7 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
 }
 - (NSScrollView *)tableScroll:(NSTableView *)table { NSScrollView *scroll=[NSScrollView new]; scroll.hasVerticalScroller=YES; scroll.documentView=table; return scroll; }
 - (BOOL)hasDraft { return _draft.dirty || _formTouched || _referenceTouched || _images.dirty; }
+- (BOOL)hasUnappliedChanges { return [self hasDraft] || _questDataDraft != nil; }
 - (void)controlTextDidChange:(NSNotification *)note { _referenceTouched=YES;[self invalidatePreview];[self updateControls]; }
 - (void)showMessage:(NSString *)message { _status.stringValue=message ?: @""; }
 - (void)setBackend:(NSString *)backend { [_canvas setBackend:backend]; }
@@ -261,7 +266,7 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
     [_images setBlocked:_draft.pending || _draft.disconnected || _draft.stale || _draft.playing];
     [_canvas setEditingEnabled:!_draft.pending && !_draft.disconnected && !_draft.stale && !_draft.playing && _draft.screen!=nil];
     _flowMap.enabled=!_draft.pending && !_draft.disconnected && !_draft.stale && !_draft.playing && [_draft.library[@"screens"] count]>0;
-    self.window.documentEdited=[self hasDraft];
+    self.window.documentEdited=[self hasUnappliedChanges];
 }
 - (BOOL)flushForms {
     [self.window makeFirstResponder:nil];
@@ -361,6 +366,63 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
     if(![self confirmDiscard:@"저장하지 않은 화면 대신 대화 화면 템플릿을 만들까요?"])return;
     if([_draft.library[@"screens"] count]>=16){[self showMessage:@"화면은 프로젝트당 16개까지 만들 수 있습니다."];return;}
     [_images discardNameDraft];_formTouched=_referenceTouched=NO;_nodeID=nil;[self submit:@{@"type":@"gameUIDialogueCreate"}];
+}
+- (NSDictionary *)questVariableForm:(NSDictionary *)initial {
+    NSAlert *alert=[NSAlert new];alert.messageText=initial ? @"퀘스트·보상 변수 수정" : @"퀘스트·보상 변수 추가";alert.informativeText=@"프로젝트 전체에서 공유하는 데이터입니다. 규칙·행동은 기존 행동 편집기에서 연결합니다. 초기값은 JSON으로 입력하세요.";
+    [alert addButtonWithTitle:initial ? @"초안에 수정" : @"초안에 추가"];[alert addButtonWithTitle:@"취소"];
+    NSView *accessory=[[NSView alloc] initWithFrame:NSMakeRect(0,0,580,210)];
+    NSTextField *identifier=[NSTextField textFieldWithString:initial[@"id"] ?: @"questStatus"];
+    NSTextField *name=[NSTextField textFieldWithString:initial[@"name"] ?: @"퀘스트 상태"];
+    NSPopUpButton *type=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(190,0,370,26) pullsDown:NO];
+    for(NSArray *entry in @[@[@"boolean",@"참/거짓"],@[@"number",@"숫자"],@[@"string",@"문자열·상태"],@[@"stringList",@"문자열 목록"]]){[type addItemWithTitle:entry[1]];type.lastItem.representedObject=entry[0];if([entry[0] isEqual:initial[@"type"] ?: @"string"])type.selectItem=type.lastItem;}
+    id initialValue=initial[@"initial"] ?: @"미수락";NSData *initialBytes=[NSJSONSerialization dataWithJSONObject:initialValue options:NSJSONWritingFragmentsAllowed error:nil];NSString *initialText=initialBytes?[[NSString alloc] initWithData:initialBytes encoding:NSUTF8StringEncoding]:@"\"미수락\"";
+    NSTextField *value=[NSTextField textFieldWithString:initialText];
+    id optionsValue=initial[@"options"] ?: @[];NSData *optionsBytes=[NSJSONSerialization dataWithJSONObject:optionsValue options:NSJSONWritingFragmentsAllowed error:nil];NSString *optionsText=optionsBytes?[[NSString alloc] initWithData:optionsBytes encoding:NSUTF8StringEncoding]:@"[]";
+    NSTextField *options=[NSTextField textFieldWithString:optionsText];
+    NSArray *labels=@[@"변수 ID",@"표시 이름",@"자료형",@"초기 JSON 값",@"문자열 상태 선택지 JSON"];
+    NSArray *fields=@[identifier,name,type,value,options];CGFloat ys[]={174,136,98,60,22};
+    for(NSUInteger i=0;i<fields.count;i++){NSTextField *label=[NSTextField wrappingLabelWithString:labels[i]];label.frame=NSMakeRect(0,ys[i],180,28);[accessory addSubview:label];NSView *field=fields[i];field.frame=NSMakeRect(190,ys[i],370,28);[accessory addSubview:field];}
+    alert.accessoryView=accessory;if([alert runModal]!=NSAlertFirstButtonReturn)return nil;
+    NSData *raw=[value.stringValue dataUsingEncoding:NSUTF8StringEncoding],*stateRaw=[options.stringValue dataUsingEncoding:NSUTF8StringEncoding];NSError *error=nil;
+    id parsed=raw?[NSJSONSerialization JSONObjectWithData:raw options:NSJSONReadingFragmentsAllowed error:&error]:nil;if(!parsed||error)return nil;
+    error=nil;id parsedOptions=stateRaw?[NSJSONSerialization JSONObjectWithData:stateRaw options:NSJSONReadingFragmentsAllowed error:&error]:nil;if(![parsedOptions isKindOfClass:NSArray.class]||error)return nil;
+    NSString *selectedType=type.selectedItem.representedObject;if(!selectedType.length)return nil;
+    NSMutableDictionary *result=[@{@"id":identifier.stringValue,@"name":name.stringValue,@"type":selectedType,@"initial":parsed} mutableCopy];if([parsedOptions count])result[@"options"]=parsedOptions;return result;
+}
+- (void)editQuestData:(id)sender {
+    if(_draft.pending||_draft.disconnected||_draft.playing){[self showMessage:@"저장 상태와 편집 모드를 확인한 뒤 퀘스트 데이터를 열 수 있습니다."];return;}
+    if(![self confirmDiscard:@"저장하지 않은 화면 초안을 버리고 퀘스트·보상 데이터를 편집할까요?"])return;
+    [_images discardNameDraft];[_draft reloadSaved];_formTouched=_referenceTouched=NO;_nodeID=nil;[self invalidatePreview];[self reloadViews];
+    if(_questDataDraft && ![_questDataDraftRevision isEqual:_draft.baseRevision]){
+        NSAlert *conflict=[NSAlert new];conflict.messageText=@"저장 실패 뒤 프로젝트가 바뀌었습니다";conflict.informativeText=@"보존한 퀘스트 데이터 전체 목록을 적용하면 이후 다른 편집에서 추가한 변수를 덮어쓸 수 있습니다. 이전 초안을 계속 편집할까요?";[conflict addButtonWithTitle:@"보존 초안 계속 편집"];[conflict addButtonWithTitle:@"최신 데이터 다시 읽기"];[conflict addButtonWithTitle:@"취소"];
+        NSModalResponse choice=[conflict runModal];if(choice==NSAlertSecondButtonReturn){_questDataDraft=nil;_questDataDraftRevision=nil;}else if(choice!=NSAlertFirstButtonReturn)return;
+    }
+    NSMutableArray *data=_questDataDraft ? [_questDataDraft mutableCopy] : ([_draft.questData mutableCopy] ?: [NSMutableArray array]);NSString *dataRevision=[_draft.baseRevision copy];
+    for(;;){
+        NSAlert *menu=[NSAlert new];menu.messageText=@"퀘스트·보상 데이터";menu.informativeText=@"공유 변수를 초안에서 추가·수정·삭제합니다. 적용할 때 모든 레벨의 선언을 한 번에 검증합니다. 화면 바인딩은 저장 뒤 갱신됩니다.";
+        [menu addButtonWithTitle:@"프로젝트에 적용"];[menu addButtonWithTitle:@"새 변수 추가"];[menu addButtonWithTitle:@"선택 변수 수정"];[menu addButtonWithTitle:@"선택 변수 삭제"];[menu addButtonWithTitle:@"기본 퀘스트 데이터 추가"];[menu addButtonWithTitle:@"취소"];
+        NSView *selectorView=[[NSView alloc] initWithFrame:NSMakeRect(0,0,460,32)];NSPopUpButton *selector=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(0,0,450,28) pullsDown:NO];
+        for(NSDictionary *item in data){NSString *title=[NSString stringWithFormat:@"%@ · %@ (%@)",item[@"name"],item[@"id"],item[@"type"]];[selector addItemWithTitle:title];selector.lastItem.representedObject=item[@"id"];}if(selector.numberOfItems)[selector selectItemAtIndex:0];[selectorView addSubview:selector];menu.accessoryView=selectorView;
+        NSModalResponse response=[menu runModal];if(response==NSAlertFirstButtonReturn){
+            NSMutableArray *clean=[NSMutableArray array];for(NSDictionary *item in data){NSMutableDictionary *copy=[item mutableCopy];if([copy[@"options"] isKindOfClass:NSArray.class]&&[copy[@"options"] count]==0)[copy removeObjectForKey:@"options"];[clean addObject:copy];}
+            [clean sortUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){return[a[@"id"] compare:b[@"id"]];}];
+            if(_draft.pending||_draft.disconnected||_draft.stale||_draft.playing||![_draft.baseRevision isEqual:dataRevision]||![_draft.latestRevision isEqual:dataRevision]){_questDataDraft=[clean mutableCopy];_questDataDraftRevision=dataRevision;[self showMessage:@"프로젝트가 편집 중 변경되었습니다. 퀘스트 데이터 초안을 보존했습니다. 최신 상태를 확인한 뒤 다시 적용하세요."];return;}
+            _questDataDraft=[clean mutableCopy];_questDataDraftRevision=dataRevision;[self submit:@{@"type":@"gameUIQuestDataSet",@"questData":clean}];return;
+        }
+        if(response==NSAlertFirstButtonReturn+1){NSDictionary *item=[self questVariableForm:nil];if(item)[data addObject:item];continue;}
+        if(response==NSAlertFirstButtonReturn+4){
+            NSArray *recipe=@[@{@"id":@"questStatus",@"name":@"퀘스트 상태",@"type":@"string",@"initial":@"미수락",@"options":@[@"미수락",@"진행",@"완료",@"거절"]},@{@"id":@"questLog",@"name":@"퀘스트 일지",@"type":@"stringList",@"initial":@[]},@{@"id":@"coins",@"name":@"코인",@"type":@"number",@"initial":@0}];BOOL conflict=NO;
+            for(NSDictionary *item in recipe){NSUInteger found=[data indexOfObjectPassingTest:^BOOL(NSDictionary *old,NSUInteger idx,BOOL *stop){(void)idx;(void)stop;return[old[@"id"] isEqual:item[@"id"]];}];if(found!=NSNotFound&&![data[found] isEqual:item]){conflict=YES;break;}}
+            if(conflict){NSAlert *notice=[NSAlert new];notice.messageText=@"기본 데이터 ID가 기존 변수와 겹칩니다";notice.informativeText=@"기존 값을 바꾸지 않았습니다. 초안에 부분 추가하지 않았습니다. ID를 정리한 뒤 다시 시도하세요.";[notice addButtonWithTitle:@"확인"];[notice runModal];continue;}
+            for(NSDictionary *item in recipe){NSUInteger found=[data indexOfObjectPassingTest:^BOOL(NSDictionary *old,NSUInteger idx,BOOL *stop){(void)idx;(void)stop;return[old[@"id"] isEqual:item[@"id"]];}];if(found==NSNotFound)[data addObject:item];}continue;
+        }
+        if(response==NSAlertFirstButtonReturn+2||response==NSAlertFirstButtonReturn+3){
+            if(!selector.numberOfItems)continue;NSString *identifier=selector.selectedItem.representedObject;NSUInteger index=[data indexOfObjectPassingTest:^BOOL(NSDictionary *item,NSUInteger idx,BOOL *stop){(void)idx;(void)stop;return[item[@"id"] isEqual:identifier];}];if(index==NSNotFound)continue;
+            if(response==NSAlertFirstButtonReturn+3){NSAlert *confirm=[NSAlert new];confirm.messageText=@"선택 변수를 초안에서 삭제할까요?";confirm.informativeText=@"규칙·화면이 참조 중이면 프로젝트에 적용할 때 삭제가 거부됩니다.";[confirm addButtonWithTitle:@"삭제"];[confirm addButtonWithTitle:@"취소"];if([confirm runModal]==NSAlertFirstButtonReturn)[data removeObjectAtIndex:index];continue;}
+            NSDictionary *edited=[self questVariableForm:data[index]];if(edited)data[index]=edited;continue;
+        }
+        _questDataDraft=nil;_questDataDraftRevision=nil;return;
+    }
 }
 - (void)showDialogueFlow:(id)sender {
     if(_draft.pending || _draft.disconnected || _draft.stale || _draft.playing){[self showMessage:@"최신 저장 상태를 읽은 뒤 대화 흐름을 열 수 있습니다."];return;}
@@ -478,12 +540,18 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
         }return;
     }
     NSString *operation=_draft.request[@"type"];NSDictionary *beforeReceipt=_draft.screen;BOOL applied=[_draft receive:packet];
-    if(applied){_formTouched=NO;if([operation isEqual:@"gameUIReferenceSet"] || [operation isEqual:@"gameUIInitialize"])_referenceTouched=NO;[_images reloadImages:_draft.library[@"images"] completedType:operation];
+    if(applied){if([operation isEqual:@"gameUIQuestDataSet"]){_questDataDraft=nil;_questDataDraftRevision=nil;}_formTouched=NO;if([operation isEqual:@"gameUIReferenceSet"] || [operation isEqual:@"gameUIInitialize"])_referenceTouched=NO;[_images reloadImages:_draft.library[@"images"] completedType:operation];
         if([operation isEqual:@"gameUIScreenSet"] && [beforeReceipt isEqual:_draft.screen])[self invalidateCanvasProjection];else [self invalidatePreview];
         [self reloadViews];}
     else {if(_draft.stale || _draft.disconnected || _draft.playing)[self invalidatePreview];[self updateControls];[self showMessage:_draft.message];}
 }
-- (BOOL)windowShouldClose:(NSWindow *)sender {if(self.window.attachedSheet){[self showMessage:@"버튼 동작 창을 적용하거나 취소한 뒤 닫으세요."];return NO;}return [self confirmDiscard:@"게임 UI 창을 닫을까요?"]; }
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+    if(self.window.attachedSheet){[self showMessage:@"버튼 동작 창을 적용하거나 취소한 뒤 닫으세요."];return NO;}
+    if(_draft.pending){[self showMessage:@"저장 결과를 확인한 뒤 닫으세요."];return NO;}
+    if(!_questDataDraft)return [self confirmDiscard:@"게임 UI 창을 닫을까요?"];
+    NSAlert *alert=[NSAlert new];alert.messageText=@"저장하지 않은 데이터가 있습니다";alert.informativeText=[self hasDraft]?@"화면·필드 초안과 퀘스트·보상 데이터 초안은 프로젝트에 적용하지 않았습니다. 닫으면 모두 사라집니다.":@"퀘스트·보상 데이터 초안은 프로젝트에 적용하지 않았습니다. 닫으면 이 데이터 목록도 사라집니다.";[alert addButtonWithTitle:@"계속 편집"];[alert addButtonWithTitle:@"초안 버리고 닫기"];
+    if([alert runModal]!=NSAlertSecondButtonReturn)return NO;_questDataDraft=nil;_questDataDraftRevision=nil;return YES;
+}
 - (BOOL)closeIfPermitted { if(![self windowShouldClose:self.window])return NO;[self close];return YES; }
 - (void)windowWillClose:(NSNotification *)notification { _preview=nil;_previewImages=nil;[_canvas close];NSWindow *parent=self.window.parentWindow;[parent removeChildWindow:self.window];void(^closed)(void)=self.closed;if(closed)closed(); }
 @end

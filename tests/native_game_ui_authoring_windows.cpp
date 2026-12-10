@@ -57,6 +57,17 @@ int main(int argc, char **argv) {
             check(empty.at("gameUI").is_null(), "authoring changed input state");
         }
         {
+            auto source=state();source["gameUIQuestData"]=Json::array({Json{{"id","coins"},{"name","코인"},{"type","number"},{"initial",0}},Json{{"id","questLog"},{"name","퀘스트 일지"},{"type","stringList"},{"initial",Json::array()}}});
+            const auto data=sortedQuestData(questData(source));check(validQuestData(data)&&data[0].at("id")=="coins","valid typed quest/reward data rejected or unsorted");
+            auto duplicate=data;duplicate.push_back(data[0]);check(!validQuestData(duplicate),"duplicate shared variable ID accepted");
+            auto invalid=data;invalid[1]["initial"]=Json::array({1});check(!validQuestData(invalid),"non-string journal entry accepted");
+            Draft d;d.load(source,"screen-1");auto request=d.begin({{"type","gameUIQuestDataSet"},{"questData",data}},"quest-data");
+            auto saved=state("quest-revision");saved["gameUIQuestData"]=data;auto accepted=receipt(saved,request);
+            check(d.receive(accepted)&&!d.pending()&&d.baseRevision=="quest-revision"&&d.editable(),"matching quest data receipt did not advance the saved revision");
+            auto second=d.begin({{"type","gameUIQuestDataSet"},{"questData",data}},"quest-data-2");auto mismatch=state("next-revision");mismatch["gameUIQuestData"]=Json::array();
+            check(!d.receive(receipt(mismatch,second))&&!d.pending()&&d.stale&&!d.editable(),"mismatched quest data receipt left a pending draft or silently rebased it");
+        }
+        {
             Draft d; d.load(state(), "screen-1"); std::string name;
             for(int i=0;i<80;++i)name+="가";
             d.value["name"]=name; const auto original=d.value; d.beginScreen(true);
