@@ -46,6 +46,15 @@ bool sameZero(const Json &v) { return v == Json::array({0, 0}); }
 
 struct DialogueFlowEdge { std::string source,target,kind; size_t count=0; std::set<std::string> variables; };
 struct DialogueFlowGraph { Json screens=Json::array();std::vector<DialogueFlowEdge> edges;std::string selected; };
+std::wstring dialogueFlowRouteLabel(const DialogueFlowEdge &edge) {
+    std::string variables;for(const auto &name:edge.variables){if(!variables.empty())variables+=", ";variables+=name;}
+    return wide(edge.kind+(variables.empty()?"":" "+variables)+" ×"+std::to_string(edge.count));
+}
+std::wstring dialogueFlowRouteDetails(const DialogueFlowGraph &graph) {
+    std::map<std::string,std::string> names;for(const auto &screen:graph.screens){const auto id=screen.value("id","");names[id]=screen.value("name",id)+" ("+id+")";}
+    std::wstring details;for(const auto &edge:graph.edges){if(!details.empty())details+=L"\r\n";details+=wide(names[edge.source])+L" → "+wide(names[edge.target])+L" · "+dialogueFlowRouteLabel(edge);}
+    return details.empty()?L"표시할 화면 경로가 없습니다.":details;
+}
 DialogueFlowGraph makeDialogueFlowGraph(const Json &screens,const std::string &selected) {
     using Key=std::tuple<std::string,std::string,std::string>;std::map<Key,DialogueFlowEdge> grouped;
     auto add=[&](const std::string &source,const std::string &target,const std::string &kind,const std::string &variable){
@@ -67,17 +76,17 @@ LRESULT CALLBACK dialogueFlowDiagramProc(HWND window,UINT message,WPARAM wParam,
     if(message==WM_ERASEBKGND)return 1;
     if(message==WM_PAINT){PAINTSTRUCT paint{};HDC dc=BeginPaint(window,&paint);RECT bounds{};GetClientRect(window,&bounds);HBRUSH background=CreateSolidBrush(chrome::panel);FillRect(dc,&bounds,background);DeleteObject(background);SetBkMode(dc,TRANSPARENT);
         std::map<std::string,RECT> cards;std::map<std::string,size_t> outgoing;const int margin=18,gap=18,columns=4,cardHeight=76,cardWidth=std::max(120,(bounds.right-margin*2-gap*(columns-1))/columns);
-        if(graph)for(size_t i=0;i<graph->screens.size();++i){const auto &screen=graph->screens[i];const auto id=screen.value("id","");const int column=int(i%columns),row=int(i/columns),x=margin+column*(cardWidth+gap),y=margin+row*112;cards[id]=RECT{x,y,x+cardWidth,y+cardHeight};outgoing[id]=0;}
+        if(graph)for(size_t i=0;i<graph->screens.size();++i){const auto &screen=graph->screens[i];const auto id=screen.value("id","");const int column=int(i%columns),row=int(i/columns),x=margin+column*(cardWidth+gap),y=margin+row*82;cards[id]=RECT{x,y,x+cardWidth,y+cardHeight};outgoing[id]=0;}
         if(graph)for(const auto &edge:graph->edges){auto from=cards.find(edge.source),to=cards.find(edge.target);if(from==cards.end()||to==cards.end())continue;outgoing[edge.source]+=edge.count;if(edge.source==edge.target)continue;RECT a=from->second,b=to->second;int x1=(a.left+a.right)/2,y1=(a.top+a.bottom)/2,x2=(b.left+b.right)/2,y2=(b.top+b.bottom)/2;const int dx=x2-x1,dy=y2-y1;
             if(std::abs(dx)>=std::abs(dy)){x1=dx>=0?a.right:a.left;x2=dx>=0?b.left:b.right;}else{y1=dy>=0?a.bottom:a.top;y2=dy>=0?b.top:b.bottom;}
             const COLORREF color=edge.kind=="참"?RGB(48,145,88):edge.kind=="거짓"?RGB(190,82,82):RGB(74,128,200);const double angle=std::atan2(double(y2-y1),double(x2-x1));HPEN pen=CreatePen(PS_SOLID,2,color);auto old=SelectObject(dc,pen);MoveToEx(dc,x1,y1,nullptr);LineTo(dc,x2,y2);const int ah=7;MoveToEx(dc,x2-int(ah*std::cos(angle-FlowPi/6)),y2-int(ah*std::sin(angle-FlowPi/6)),nullptr);LineTo(dc,x2,y2);LineTo(dc,x2-int(ah*std::cos(angle+FlowPi/6)),y2-int(ah*std::sin(angle+FlowPi/6)));SelectObject(dc,old);DeleteObject(pen);
-            std::string variable;for(const auto &name:edge.variables){if(!variable.empty())variable+=", ";variable+=name;}const auto label=wide(edge.kind+(variable.empty()?"":" "+variable)+" ×"+std::to_string(edge.count));RECT text{(x1+x2)/2-72,(y1+y2)/2-17,(x1+x2)/2+76,(y1+y2)/2-1};SetTextColor(dc,color);DrawTextW(dc,label.c_str(),-1,&text,DT_CENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
+            const auto label=dialogueFlowRouteLabel(edge);RECT text{(x1+x2)/2-72,(y1+y2)/2-17,(x1+x2)/2+76,(y1+y2)/2-1};SetTextColor(dc,color);DrawTextW(dc,label.c_str(),-1,&text,DT_CENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
         }
         if(graph)for(size_t i=0;i<graph->screens.size();++i){const auto &screen=graph->screens[i];auto it=cards.find(screen.value("id",""));if(it==cards.end())continue;RECT r=it->second;const bool selected=screen.value("id","")==graph->selected;HBRUSH brush=CreateSolidBrush(selected?RGB(218,233,250):RGB(247,248,250));HPEN pen=CreatePen(PS_SOLID,selected?2:1,selected?RGB(59,125,205):RGB(126,142,160));auto oldBrush=SelectObject(dc,brush);auto oldPen=SelectObject(dc,pen);RoundRect(dc,r.left,r.top,r.right,r.bottom,12,12);SelectObject(dc,oldBrush);SelectObject(dc,oldPen);DeleteObject(brush);DeleteObject(pen);
             SetTextColor(dc,RGB(35,44,56));RECT title=r;title.left+=9;title.right-=9;title.top+=7;title.bottom=title.top+23;auto heading=wide(shown(screen.value("name",screen.value("id","화면"))));DrawTextW(dc,heading.c_str(),-1,&title,DT_LEFT|DT_SINGLELINE|DT_END_ELLIPSIS);
             RECT detail=r;detail.left+=9;detail.right-=9;detail.top+=35;detail.bottom-=5;auto subtitle=wide(screen.value("id","")+" · "+screen.value("role","")+(screen.value("modal",false)?" · 모달":" · 비모달")+" · 연결 "+std::to_string(outgoing[screen.value("id","")])+"개");SetTextColor(dc,RGB(103,112,124));DrawTextW(dc,subtitle.c_str(),-1,&detail,DT_LEFT|DT_SINGLELINE|DT_END_ELLIPSIS);
         }
-        if(graph)for(const auto &edge:graph->edges)if(edge.source==edge.target){auto it=cards.find(edge.source);if(it==cards.end())continue;const RECT r=it->second;POINT points[]={{r.right-58,r.bottom},{r.right-58,r.bottom+22},{r.right-14,r.bottom+22},{r.right-14,r.bottom}};const COLORREF color=edge.kind=="참"?RGB(48,145,88):edge.kind=="거짓"?RGB(190,82,82):RGB(74,128,200);HPEN pen=CreatePen(PS_SOLID,2,color);auto old=SelectObject(dc,pen);PolyBezier(dc,points,4);const int x2=points[3].x,y2=points[3].y,ah=7;const double angle=-FlowPi/2;MoveToEx(dc,x2-int(ah*std::cos(angle-FlowPi/6)),y2-int(ah*std::sin(angle-FlowPi/6)),nullptr);LineTo(dc,x2,y2);LineTo(dc,x2-int(ah*std::cos(angle+FlowPi/6)),y2-int(ah*std::sin(angle+FlowPi/6)));SelectObject(dc,old);DeleteObject(pen);}
+        int loopLabelIndex=0;if(graph)for(const auto &edge:graph->edges)if(edge.source==edge.target){auto it=cards.find(edge.source);if(it==cards.end())continue;const RECT r=it->second;POINT points[]={{r.right-58,r.bottom},{r.right-58,r.bottom+22},{r.right-14,r.bottom+22},{r.right-14,r.bottom}};const COLORREF color=edge.kind=="참"?RGB(48,145,88):edge.kind=="거짓"?RGB(190,82,82):RGB(74,128,200);HPEN pen=CreatePen(PS_SOLID,2,color);auto old=SelectObject(dc,pen);PolyBezier(dc,points,4);const int x2=points[3].x,y2=points[3].y,ah=7;const double angle=-FlowPi/2;MoveToEx(dc,x2-int(ah*std::cos(angle-FlowPi/6)),y2-int(ah*std::sin(angle-FlowPi/6)),nullptr);LineTo(dc,x2,y2);LineTo(dc,x2-int(ah*std::cos(angle+FlowPi/6)),y2-int(ah*std::sin(angle+FlowPi/6)));SelectObject(dc,old);DeleteObject(pen);const auto label=dialogueFlowRouteLabel(edge);RECT text{r.right-106,r.bottom+24+loopLabelIndex*14,r.right+106,r.bottom+39+loopLabelIndex*14};SetTextColor(dc,color);DrawTextW(dc,label.c_str(),-1,&text,DT_CENTER|DT_SINGLELINE|DT_END_ELLIPSIS);++loopLabelIndex;}
         EndPaint(window,&paint);return 0;
     }
     return DefWindowProcW(window,message,wParam,lParam);
@@ -95,7 +104,8 @@ public:
         picker=control(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,10,16,58,500,240);
         for(const auto &screen:graph.screens){const auto id=screen.value("id","");screenIDs.push_back(id);const auto title=wide(shown(screen.value("name",id))+" ("+id+")");SendMessageW(picker,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(title.c_str()));if(id==selected)SendMessageW(picker,CB_SETCURSEL,screenIDs.size()-1,0);}
         if(SendMessageW(picker,CB_GETCURSEL,0,0)<0&&!screenIDs.empty())SendMessageW(picker,CB_SETCURSEL,0,0);refreshGraph();
-        diagram=CreateWindowExW(0,L"Vibereal.GameUIDialogueFlowDiagram",L"대화 흐름 그래프",WS_CHILD|WS_VISIBLE|WS_BORDER,env.px(16),env.px(104),env.px(968),env.px(500),window,nullptr,env.instance,&graph);if(!diagram)throw std::runtime_error("대화 흐름 그래프를 표시하지 못했습니다.");
+        diagram=CreateWindowExW(0,L"Vibereal.GameUIDialogueFlowDiagram",L"대화 흐름 그래프",WS_CHILD|WS_VISIBLE|WS_BORDER,env.px(16),env.px(104),env.px(968),env.px(420),window,nullptr,env.instance,&graph);if(!diagram)throw std::runtime_error("대화 흐름 그래프를 표시하지 못했습니다.");
+        label(L"전체 경로 상세 · 분기 변수 이름",11,16,532,968,22);HWND details=control(L"EDIT",L"",WS_BORDER|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY|WS_TABSTOP,12);const auto detailText=dialogueFlowRouteDetails(graph);SetWindowTextW(details,detailText.c_str());SetWindowPos(details,nullptr,env.px(16),env.px(556),env.px(968),env.px(54),SWP_NOACTIVATE|SWP_NOZORDER);
         button(L"닫기",2,784,620,86);button(L"선택 화면 편집",1,880,620,104);
     }
     void command(int id,int notification)override{

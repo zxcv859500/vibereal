@@ -19,9 +19,14 @@ for source, platform in ((mac, "macOS"), (win, "Windows")):
 
 require("VRGameUIFlowRoutes" in mac and "library[@\"screens\"]" in mac, "macOS map does not read the complete saved UI library")
 require("componentsJoinedByString:@\", \"" in mac, "macOS map hides variable names when routes converge")
-mac_label = mac[mac.index("NSSet *variables=edge[@\"variables\"]"):mac.index("NSString *label=", mac.index("NSSet *variables=edge[@\"variables\"]"))]
-require('variables.count==1' not in mac_label and '"%lu 변수"' not in mac_label,
+require('"%lu 변수"' not in mac and mac.count("VRGameUIFlowRouteLabel(edge)") >= 2,
         "macOS route labels still replace variable names with a count")
+require("NSMaxY(rect)+24+loopLabelOffset" in mac and "NSString *label=VRGameUIFlowRouteLabel(edge)" in mac,
+        "macOS self-loop routes do not show their branch variable names")
+require("for(NSDictionary *edge in routes)" in mac and "VRGameUIFlowRouteLabel(edge)" in mac,
+        "macOS full route list omits branch variables or self-loops")
+require("detailsText.string=VRGameUIFlowRouteDetails" in mac and "NSScrollView *detailsScroll" in mac,
+        "macOS map has no scrollable full route/variable reference list")
 require('click[@"screenId"]' in mac and 'click[@"trueScreenId"]' in mac and 'click[@"falseScreenId"]' in mac,
         "macOS map omits direct or conditional destinations")
 require("confirmDiscard" in mac and "_draft selectScreen:selected" in mac, "macOS screen navigation bypasses draft protection")
@@ -36,9 +41,16 @@ require('click.value("screenId"' in win and 'click.value("trueScreenId"' in win 
         "Windows map omits direct or conditional destinations")
 require("abandon(L\"저장하지 않은 화면 초안을 버리고 저장된 대화 흐름을 볼까요?\")" in win and "draft.load(state,overview.result)" in win,
         "Windows screen navigation bypasses draft protection")
-require('for(const auto &name:edge.variables)' in win and 'variable+=", ";variable+=name;' in win,
+require('for(const auto &name:edge.variables)' in win and 'variables+=name;' in win,
         "Windows map hides variable names when routes converge")
 require('"개 변수"' not in win, "Windows route labels still replace variable names with a count")
+require("for(const auto &edge:graph.edges)" in win and "dialogueFlowRouteLabel(edge)" in win,
+        "Windows full route list omits branch variables or self-loops")
+require("dialogueFlowRouteDetails" in win and "SetWindowTextW(details,detailText.c_str())" in win and "ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY" in win,
+        "Windows map has no scrollable full route/variable reference list")
+win_loop = win[win.index("int loopLabelIndex=0"):win.index("EndPaint", win.index("int loopLabelIndex=0"))]
+require("dialogueFlowRouteLabel(edge)" in win_loop and "loopLabelIndex" in win_loop,
+        "Windows self-loop routes do not get the full route label")
 require("draft.load(state,current);canvasHistory.clear();observedDraft=draft.value" in win,
         "Windows flow-map discard confirmation leaves the selected screen draft active")
 require("const auto requested=draft.value.is_object()" in win and "savedScreens.front().value(\"id\",\"\")" in win,

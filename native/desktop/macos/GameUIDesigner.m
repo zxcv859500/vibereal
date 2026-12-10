@@ -7,6 +7,7 @@
 #import "GameUIImageLibrary.h"
 #import "WorkspaceChrome.h"
 #import "BehaviorForms.h"
+#import <float.h>
 
 static void VRGameUIFlowAddRoute(NSMutableDictionary *groups, NSString *source, NSString *target, NSString *kind, NSString *variable) {
     if(!source.length || !target.length)return;
@@ -26,6 +27,18 @@ static NSArray *VRGameUIFlowRoutes(NSArray *screens) {
         }
     }
     return groups.allValues;
+}
+static NSString *VRGameUIFlowRouteLabel(NSDictionary *edge) {
+    NSArray *variableNames=[[edge[@"variables"] allObjects] sortedArrayUsingSelector:@selector(compare:)];
+    NSString *detail=[variableNames componentsJoinedByString:@", "];
+    return [NSString stringWithFormat:@"%@%@ ×%@",edge[@"kind"],detail.length?[@" " stringByAppendingString:detail]:@"",edge[@"count"]];
+}
+static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
+    NSMutableDictionary *names=[NSMutableDictionary dictionary];
+    for(NSDictionary *screen in screens){NSString *identifier=screen[@"id"] ?: @"";names[identifier]=[NSString stringWithFormat:@"%@ (%@)",screen[@"name"] ?: identifier,identifier];}
+    NSMutableArray *lines=[NSMutableArray array];
+    for(NSDictionary *edge in routes){NSString *source=edge[@"source"],*target=edge[@"target"];NSString *label=VRGameUIFlowRouteLabel(edge);[lines addObject:[NSString stringWithFormat:@"%@ → %@ · %@",names[source] ?: source,names[target] ?: target,label]];}
+    return lines.count?[lines componentsJoinedByString:@"\n"]:@"표시할 화면 경로가 없습니다.";
 }
 
 @interface VRGameUIDialogueFlowView : NSView
@@ -67,13 +80,21 @@ static NSArray *VRGameUIFlowRoutes(NSArray *screens) {
         [line lineToPoint:b];
         line.lineWidth=1.4;NSString *kind=edge[@"kind"];NSColor *color=[kind isEqual:@"참"]?NSColor.systemGreenColor:[kind isEqual:@"거짓"]?NSColor.systemRedColor:NSColor.controlAccentColor;[color setStroke];[line stroke];
         CGFloat length=6;NSPoint left=NSMakePoint(b.x-length*cos(angle-M_PI/6),b.y-length*sin(angle-M_PI/6)),right=NSMakePoint(b.x-length*cos(angle+M_PI/6),b.y-length*sin(angle+M_PI/6));NSBezierPath *head=[NSBezierPath bezierPath];[head moveToPoint:left];[head lineToPoint:b];[head lineToPoint:right];[head stroke];
-        NSSet *variables=edge[@"variables"];NSArray *variableNames=[[variables allObjects] sortedArrayUsingSelector:@selector(compare:)];NSString *detail=[variableNames componentsJoinedByString:@", "];
-        NSString *label=[NSString stringWithFormat:@"%@ %@ ×%@",kind,detail,edge[@"count"]];NSMutableParagraphStyle *routeStyle=[NSMutableParagraphStyle new];routeStyle.lineBreakMode=NSLineBreakByTruncatingTail;
+        NSString *label=VRGameUIFlowRouteLabel(edge);NSMutableParagraphStyle *routeStyle=[NSMutableParagraphStyle new];routeStyle.lineBreakMode=NSLineBreakByTruncatingTail;
         [label drawInRect:NSMakeRect((a.x+b.x)/2-52,(a.y+b.y)/2-12,104,14) withAttributes:@{NSFontAttributeName:[NSFont systemFontOfSize:9 weight:NSFontWeightMedium],NSForegroundColorAttributeName:color,NSParagraphStyleAttributeName:routeStyle}];
         outgoing[source]=@([outgoing[source] integerValue]+[edge[@"count"] integerValue]);
     }
     for(NSUInteger i=0;i<self.screens.count;i++){NSDictionary *screen=self.screens[i];[self drawCard:screen rect:[self cardRect:i] selected:[screen[@"id"] isEqual:self.selectedScreenID] outgoing:[outgoing[screen[@"id"]] integerValue]];}
-    for(NSDictionary *edge in self.routes)if([edge[@"source"] isEqual:edge[@"target"]]){NSNumber *index=indices[edge[@"source"]];if(!index)continue;NSRect rect=[self cardRect:index.unsignedIntegerValue];NSPoint a=NSMakePoint(NSMaxX(rect)-58,NSMaxY(rect)),b=NSMakePoint(NSMaxX(rect)-14,NSMaxY(rect));NSBezierPath *loop=[NSBezierPath bezierPath];[loop moveToPoint:a];[loop curveToPoint:b controlPoint1:NSMakePoint(a.x, a.y+24) controlPoint2:NSMakePoint(b.x,b.y+24)];NSColor *color=[edge[@"kind"] isEqual:@"참"]?NSColor.systemGreenColor:[edge[@"kind"] isEqual:@"거짓"]?NSColor.systemRedColor:NSColor.controlAccentColor;[color setStroke];loop.lineWidth=1.4;[loop stroke];CGFloat angle=-M_PI/2,length=6;NSPoint left=NSMakePoint(b.x-length*cos(angle-M_PI/6),b.y-length*sin(angle-M_PI/6)),right=NSMakePoint(b.x-length*cos(angle+M_PI/6),b.y-length*sin(angle+M_PI/6));NSBezierPath *head=[NSBezierPath bezierPath];[head moveToPoint:left];[head lineToPoint:b];[head lineToPoint:right];[head stroke];NSString *label=[NSString stringWithFormat:@"%@ ×%@",edge[@"kind"],edge[@"count"]];[label drawAtPoint:NSMakePoint((a.x+b.x)/2-18,b.y+6) withAttributes:@{NSFontAttributeName:[NSFont systemFontOfSize:8],NSForegroundColorAttributeName:color}];}
+    CGFloat loopLabelOffset=0;
+    for(NSDictionary *edge in self.routes)if([edge[@"source"] isEqual:edge[@"target"]]){
+        NSNumber *index=indices[edge[@"source"]];if(!index)continue;NSRect rect=[self cardRect:index.unsignedIntegerValue];
+        NSPoint a=NSMakePoint(NSMaxX(rect)-58,NSMaxY(rect)),b=NSMakePoint(NSMaxX(rect)-14,NSMaxY(rect));NSBezierPath *loop=[NSBezierPath bezierPath];
+        [loop moveToPoint:a];[loop curveToPoint:b controlPoint1:NSMakePoint(a.x,a.y+24) controlPoint2:NSMakePoint(b.x,b.y+24)];
+        NSColor *color=[edge[@"kind"] isEqual:@"참"]?NSColor.systemGreenColor:[edge[@"kind"] isEqual:@"거짓"]?NSColor.systemRedColor:NSColor.controlAccentColor;[color setStroke];loop.lineWidth=1.4;[loop stroke];
+        CGFloat angle=-M_PI/2,length=6;NSPoint left=NSMakePoint(b.x-length*cos(angle-M_PI/6),b.y-length*sin(angle-M_PI/6)),right=NSMakePoint(b.x-length*cos(angle+M_PI/6),b.y-length*sin(angle+M_PI/6));
+        NSBezierPath *head=[NSBezierPath bezierPath];[head moveToPoint:left];[head lineToPoint:b];[head lineToPoint:right];[head stroke];
+        NSString *label=VRGameUIFlowRouteLabel(edge);[label drawInRect:NSMakeRect(NSMidX(rect)-90,NSMaxY(rect)+24+loopLabelOffset,180,14) withAttributes:@{NSFontAttributeName:[NSFont systemFontOfSize:9 weight:NSFontWeightMedium],NSForegroundColorAttributeName:color}];loopLabelOffset+=14;
+    }
 }
 @end
 
@@ -92,7 +113,10 @@ static NSArray *VRGameUIFlowRoutes(NSArray *screens) {
         NSStackView *root=VRStack(NSUserInterfaceLayoutOrientationVertical,8);VRFill(root,window.contentView,NSEdgeInsetsMake(12,12,12,12));
         NSTextField *hint=[NSTextField wrappingLabelWithString:@"저장된 Game UI의 모든 화면과 버튼 경로를 표시합니다. ‘이동’은 UI4, ‘참/거짓’은 UI5 분기입니다. 연결 편집은 화면을 열어 버튼 동작에서 수행합니다."];[root addArrangedSubview:hint];VRFullWidth(hint,root);
         _flowView=[[VRGameUIDialogueFlowView alloc] initWithFrame:NSMakeRect(0,0,948,520)];_flowView.screens=library[@"screens"] ?: @[];_flowView.routes=VRGameUIFlowRoutes(_flowView.screens);_flowView.selectedScreenID=selectedScreenID;
-        NSScrollView *scroll=[NSScrollView new];scroll.hasVerticalScroller=YES;scroll.hasHorizontalScroller=YES;scroll.borderType=NSBezelBorder;scroll.documentView=_flowView;[root addArrangedSubview:scroll];VRFullWidth(scroll,root);[scroll.heightAnchor constraintGreaterThanOrEqualToConstant:450].active=YES;
+        NSScrollView *scroll=[NSScrollView new];scroll.hasVerticalScroller=YES;scroll.hasHorizontalScroller=YES;scroll.borderType=NSBezelBorder;scroll.documentView=_flowView;[root addArrangedSubview:scroll];VRFullWidth(scroll,root);[scroll.heightAnchor constraintGreaterThanOrEqualToConstant:300].active=YES;
+        NSTextField *detailsHeading=[NSTextField wrappingLabelWithString:@"전체 경로 상세 · 분기 변수 이름"];[root addArrangedSubview:detailsHeading];VRFullWidth(detailsHeading,root);
+        NSTextView *detailsText=[[NSTextView alloc] initWithFrame:NSMakeRect(0,0,948,82)];detailsText.editable=NO;detailsText.selectable=YES;detailsText.font=[NSFont systemFontOfSize:11];detailsText.string=VRGameUIFlowRouteDetails(_flowView.screens,_flowView.routes);detailsText.verticallyResizable=YES;detailsText.horizontallyResizable=NO;detailsText.minSize=NSMakeSize(0,0);detailsText.maxSize=NSMakeSize(FLT_MAX,FLT_MAX);detailsText.textContainer.containerSize=NSMakeSize(0,FLT_MAX);detailsText.textContainer.widthTracksTextView=YES;
+        NSScrollView *detailsScroll=[NSScrollView new];detailsScroll.hasVerticalScroller=YES;detailsScroll.borderType=NSBezelBorder;detailsScroll.documentView=detailsText;[root addArrangedSubview:detailsScroll];VRFullWidth(detailsScroll,root);[detailsScroll.heightAnchor constraintEqualToConstant:82].active=YES;
         NSStackView *actions=VRStack(NSUserInterfaceLayoutOrientationHorizontal,8);[root addArrangedSubview:actions];VRFullWidth(actions,root);
         [actions addArrangedSubview:VRLabel(@"편집할 화면",11,NSFontWeightMedium)];_screenPicker=VRBehaviorChoices(@[],@"");
         for(NSDictionary *screen in _flowView.screens){NSString *identifier=screen[@"id"] ?: @"";NSString *title=[NSString stringWithFormat:@"%@ (%@)",screen[@"name"] ?: identifier,identifier];[_screenPicker addItemWithTitle:title];_screenPicker.itemArray.lastObject.representedObject=identifier;}
