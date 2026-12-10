@@ -119,25 +119,152 @@
     "Project format 13 play/export remains gated. These checks do not claim packaged game acceptance.",
     "Local results are not GitHub status checks."
   ],
-  "testedAtUtc": "2026-12-10T17:47:59Z",
-  "implementationCommit": "2301dad9e577db7ad7505f8d6db9f02c79bca688",
+  "testedAtUtc": "2026-12-10T17:53:14Z",
+  "implementationCommit": "1f7ab5c90a59935d2c1e029d781aa5e34f610aab",
   "productSourceMatchesImplementationCommit": true,
   "sourceFilesSha256": {
     ".github/scripts/native_qa.py": "d6d3bac6105c6806014eff99baff692ef32ceb48075ef662ca2899781bdb107e",
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "f18ecb28050b21ab29c22b0568b9551288cc26dd4e6473d0072054d8930efea3",
     "docs/REMAINING-WORK.ko.md": "bc1f87945723d0bcfce9f5aac06816eba772a5d9d4db5a10fc552c00d3386b6e",
     "docs/ROADMAP.ko.md": "eb83faad3c096484e3ce0518b70c1245b110892599cb75995036d5338425d4f1",
-    "native/desktop/macos/GameUIActionEditor.m": "31cd3e55d1264a36c3fc6206b59f7329665b2dbf74e69abf134f2105e794dafe",
+    "native/desktop/macos/GameUIActionEditor.m": "e21ab2b1593c0e89a46efbcd6f70517128ffbc0890e27011130976d0337a848f",
     "native/desktop/macos/GameUIDesigner.m": "f0ddefa9902975e3f25db614b61d495e47b10f016fd5380ee5349a8f5ccdc4d4",
     "native/desktop/windows/game_ui_actions.cpp": "01a160a09f80fa08856fa7cb3112e581dc4aa5fc600938f4b02004d05b38a504",
     "native/desktop/windows/game_ui_actions.hpp": "cd4658c5b8026a8c94ca2ae8f295576468a04bb63a7670d69a12bfb2bde1df6a",
     "native/desktop/windows/game_ui_designer.cpp": "bc8583b423c489f6ed75c9008220ccec72b5dd5fd3f48976f740fe0a36fcfe85",
     "web/native-help.ko.txt": "5f4af71cd2c3a4f8c6269449535b09f35f3b74c3e93a21ffd6ad4383a16bb383",
-    "tests/native_game_ui_dialogue_branch_graph_source.py": "efb10023174a4a7e5a75b87ea880696ba0cdf4dbf2072c48ff7fa834b4c87e36"
+    "tests/native_game_ui_dialogue_branch_graph_source.py": "9da169f14602fb83c929037df1fba65a29349b73fd3bb3686bdc137eed3ea4e7"
   },
   "scope": [
     "Native UI5 branch editor shows a live button → boolean condition → true/false dialogue destination graph on macOS and Windows source paths.",
     "Existing button connection validation, UI5 version promotion, draft apply and screen-save behavior are retained.",
     "Linux verification ran the graph source guard, portable Windows action model, Mac source guards, focused Node and Go regressions, go vet and diff checks."
+  ],
+  "reviewFixCommands": [
+    {
+      "name": "dialogue-branch-graph-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_branch_graph_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.023,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/dialogue-branch-graph-source.log",
+      "logSha256": "d6997c395e86e67e7e4eebd2d8010152c188fbe5003ae157e4761c69e40953d9"
+    },
+    {
+      "name": "windows-portable-actions",
+      "command": [
+        "python3",
+        "tests/native_game_ui_actions_windows.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 14.401,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/windows-portable-actions.log",
+      "logSha256": "f4dd2a888931502d77c1f972fd111d3fe24862085490bf088d6a36db13679edc"
+    },
+    {
+      "name": "macos-screen-navigation-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_screen_navigation_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.022,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/macos-screen-navigation-source.log",
+      "logSha256": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19"
+    },
+    {
+      "name": "macos-preview-version-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_preview_version_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.02,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/macos-preview-version-source.log",
+      "logSha256": "3d014e43011f278e0edfbf721eef6196816bd558eb299f3029714a6870eb65e4"
+    },
+    {
+      "name": "node-game-ui-regression",
+      "command": [
+        "node",
+        "--test",
+        "tests/game-ui-runtime.test.cjs",
+        "tests/game-ui-layout.test.cjs",
+        "tests/gameplay-health-inventory.test.cjs"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.593,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/node-game-ui-regression.log",
+      "logSha256": "d7e32424e25fdebe167da12e2f72578f398f79b5c70096c32fe24d8b894b00b2"
+    },
+    {
+      "name": "go-game-ui-regression",
+      "command": [
+        "go",
+        "test",
+        "./internal/studio",
+        "-run",
+        "TestGameUIConditionalDialogueNavigation|TestGameUIActionsStrictShapeAndVersionRoundTrip|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIReferencesTypesAndAuthoredBounds|TestGenericGameplayRecipeExamplesRoundTrip",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.093,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/go-game-ui-regression.log",
+      "logSha256": "256d0b43b19f5118c34f1d1f6baabb81a8ea080a2845251b7ce182b8ac6d196f"
+    },
+    {
+      "name": "go-vet-studio",
+      "command": [
+        "go",
+        "vet",
+        "./internal/studio"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.148,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/go-vet-studio.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "python-guard-syntax",
+      "command": [
+        "python3",
+        "-m",
+        "py_compile",
+        "tests/native_game_ui_dialogue_branch_graph_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.027,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/python-guard-syntax.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "git-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.004,
+      "log": "docs/verification/game03-conditional-dialogue-graph-linux-20261210/review-fix-logs/git-diff-check.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "reviewRounds": [
+    {
+      "reviewedHeadSha": "6ba09b7255ee7432acc80e2aa96d2d3c92cddfb2",
+      "findings": [
+        "macOS branch graph view lacked a fixed Auto Layout height and could be collapsed.",
+        "Long source headings could overflow their card."
+      ],
+      "fixCommit": "1f7ab5c90a59935d2c1e029d781aa5e34f610aab",
+      "fixes": [
+        "Added an explicit 134-point height constraint.",
+        "Draw source and destination headings within clipped card bounds with tail truncation."
+      ],
+      "prComment": "https://github.com/zxcv859500/vibereal/pull/183#issuecomment-7595284250"
+    }
   ]
 }
