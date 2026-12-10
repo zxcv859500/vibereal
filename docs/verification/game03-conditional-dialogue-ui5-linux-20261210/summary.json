@@ -115,7 +115,8 @@
     "These are local Linux results, not GitHub status checks. No workflow was manually started or rerun for these checks.",
     "macOS and Windows native GUI compilation, GPU rendering, packaged player execution, and physical-device acceptance were not run in this Linux environment.",
     "Project format 13 play and export remain gated; these checks are authoring/runtime source and CPU simulation evidence, not shipped game acceptance.",
-    "Visual dialogue graph editing and dedicated quest/reward data-authoring UI remain separate GAME-03 work."
+    "Visual dialogue graph editing and dedicated quest/reward data-authoring UI remain separate GAME-03 work.",
+    "PR #182 GitHub workflow run #48602211032 completed with failure in the Mac package-release step; Linux and Windows dependent jobs were skipped. Its raw package logs are in a retained artifact that the Cloud outbound proxy refused with HTTP 403, so the underlying package error could not be confirmed. Local Linux evidence remains separate from that workflow result."
   ],
   "logs_sha256": {
     "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -127,5 +128,40 @@
     "native-source-guard.log": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19",
     "node.log": "c0365db84d3a122d3e9e5c1e97b01c02a525cc885f0c8616928b19d8e0720bd9",
     "windows-portable.log": "f4dd2a888931502d77c1f972fd111d3fe24862085490bf088d6a36db13679edc"
+  },
+  "github": {
+    "observed_at_utc": "2026-12-10T17:28:13Z",
+    "pull_request": {
+      "number": 182,
+      "url": "https://github.com/zxcv859500/vibereal/pull/182",
+      "merged": true,
+      "merged_at": "2026-12-10T17:21:44Z",
+      "merge_method": "squash",
+      "merge_commit_sha": "0ff8d4325a7da3d83a6c923c3b365593323a7a14",
+      "final_reviewed_head_sha": "dd51c0ca97eb108255639584fc9f868260a82326",
+      "independent_review_comment": "https://github.com/zxcv859500/vibereal/pull/182#issuecomment-7594264028"
+    },
+    "workflow_run": {
+      "id": 48602211032,
+      "name": "Cloud native QA",
+      "run_number": 141,
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_job": "Build current native package and verify Mac CPU paths",
+      "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+      "failure_message": "package-release failed: exit 1; see retained raw logs",
+      "artifact": {
+        "id": 16432976518,
+        "name": "native-macos-evidence-dd51c0ca97eb108255639584fc9f868260a82326",
+        "sha256": "5185d510f250ea45b0823264c5712e38948b14298b4de04bced0dcf5100474c7",
+        "url": "https://github.com/zxcv859500/vibereal/actions/runs/48602211032/artifacts/16432976518",
+        "downloaded": false,
+        "download_issue": "Cloud outbound proxy returned HTTP 403 for the signed artifact blob; raw package stdout/stderr could not be inspected."
+      },
+      "downstream_jobs": "Linux full regression and Windows x64 host checks were skipped.",
+      "combined_status_contexts": [],
+      "manual_rerun": false
+    },
+    "local_results_are_github_checks": false
   }
 }
