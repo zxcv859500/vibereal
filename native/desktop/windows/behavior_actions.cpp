@@ -144,7 +144,7 @@ bool editReturn(Environment &env,HWND owner,const values::Context &context,Json 
 bool editCatalogItem(Environment &env, HWND owner, const Json &definitions, const Json &variables, Json &item,
                  const wchar_t *title, const Json &signals, const Json &event, const values::Context *provided) {
     Json types = Json::array();
-    for (const auto &d : definitions) if((!d.value("functionOnly",false)||(provided&&provided->function))&&(!(provided&&provided->projectFunction)||(d.at("id")!="emit"&&d.at("id")!="portal"&&d.at("id")!="impulse"&&d.at("id")!="applyForce"&&d.at("id")!="setVelocity"&&d.at("id")!="setAngularVelocity")))types.push_back(option(d.at("id"),d.at("label")));
+    for (const auto &d : definitions) if((!d.value("functionOnly",false)||(provided&&provided->function))&&(!(provided&&provided->projectFunction)||(d.at("id")!="emit"&&d.at("id")!="portal"&&d.at("id")!="impulse"&&d.at("id")!="applyForce"&&d.at("id")!="setVelocity"&&d.at("id")!="setAngularVelocity"&&d.at("id")!="respawn")))types.push_back(option(d.at("id"),d.at("label")));
     if(item.contains("type")&&!forms::find(types,item.at("type").get<std::string>(),"value"))types.push_back(option(item.at("type"),"확인 필요 · "+item.at("type").get<std::string>()));
     auto kind = spec("type","종류","enum"); kind["options"] = types;
     Properties choose(env,owner,title,Json::array({kind}),item,L"종류를 선택한 뒤 대상과 값을 설정합니다.",L"다음");

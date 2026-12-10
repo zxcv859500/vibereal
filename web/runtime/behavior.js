@@ -344,9 +344,13 @@
     }
     function concrete(a,event,frame,resolvedActor){
       if(version(frame)<3)return a;
-      if(['visible','collision','move','rotate','impulse','applyForce','setVelocity','setAngularVelocity'].includes(a.type)){
+      if(['visible','collision','move','rotate','impulse','applyForce','setVelocity','setAngularVelocity','respawn'].includes(a.type)){
         const physical=a.type==='impulse'||a.type==='applyForce'||a.type==='setVelocity'||a.type==='setAngularVelocity';
         const actor=resolvedActor||actorValue(a.target,event,frame,true,a.type==='collision'||physical);
+        if(a.type==='respawn'){
+          if(lifecycle&&!lifecycle.isActive(lifecycle.reference(actor.id)))throw new Error('리스폰 대상 액터는 활성 상태여야 합니다.');
+          return {...a,target:actor.id};
+        }
         if(physical){
           const collider=actor.components?.collider||actor.body;
           const label=a.type==='impulse'?'충격량':a.type==='applyForce'?'힘 적용':a.type==='setVelocity'?'선속도 설정':'각속도 설정';
@@ -602,6 +606,16 @@
         case 'tweenMove':case 'tweenRotate':startTween(a,event,frame,flow,path);break;
         case 'visible':case 'collision':{const result=concrete(a,event,frame);perform(result);state[result.type][result.target]=result.enabled;break;}
         case 'move':case 'rotate':applyTransform(concrete(a,event,frame),flow);break;
+        case 'respawn':{
+          const result=concrete(a,event,frame);perform(result);
+          for(const type of ['move','rotate']){
+            const channel=result.target+':'+type,previous=channels.get(channel);
+            if(!previous)continue;
+            if(previous===flow){channels.delete(channel);previous.tween=null;previous.suspended=false;}
+            else cancel(previous);
+          }
+          delete state.transforms[result.target];break;
+        }
         default:perform(concrete(a,event,frame));if(version(frame)>=3&&['portal','win','lose'].includes(a.type)){cancelAll();cancel(flow);return 'halt';}
       }
     }
@@ -1110,7 +1124,7 @@
       cpShape(data.state.transforms,[],Object.keys(data.state.transforms));state.transforms=Object.create(null);for(const [id,fields]of Object.entries(data.state.transforms)){effectTarget(id);cpShape(fields,[],['position','rotation']);if(!Object.keys(fields).length)cpFail('빈 변환 상태입니다.');const next={};for(const [name,vector]of Object.entries(fields)){cpList(vector,3,3);for(const n of vector)cpNumber(n,name==='position'?-64:-360,name==='position'?64:360);if(name==='position'&&!object(id).parentId&&(vector[1]<0||vector[1]>12))cpFail('부모 없는 위치 범위를 확인하세요.');next[name]=vector.slice();checkTransform({type:name==='position'?'move':'rotate',target:id,value:next[name]});}state.transforms[id]=next;}
       const frames=new Map(),events=new Map(),flows=new Map();
       for(const saved of cpList(data.frames,cpLimits.frames)){
-        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,14,1);
+        cpShape(saved,['id','kind','context','actionVersion'],['body','parameters','values']);const id=cpInt(saved.id,cpLimits.frames,1);if(frames.has(id))cpFail('중복 frame ID입니다.');const ctx=context(saved.context),actionVersion=cpInt(saved.actionVersion,15,1);
         let frame={context:ctx,actionVersion};
         if(saved.kind==='function'){
           cpShape(saved,['id','kind','context','actionVersion','body','parameters','values']);const resolved=cpBody(saved.body),fn=resolved.fn;if(!fn)cpFail('함수 frame 원본이 없습니다.');const project=saved.body.container==='project';

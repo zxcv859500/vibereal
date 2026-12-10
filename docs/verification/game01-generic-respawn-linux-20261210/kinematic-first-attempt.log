@@ -1,0 +1,5 @@
+Attempt 1
+Test: generic respawn teleports kinematic colliders and clears their drive velocity.
+Result: expected collider center Y=1, actual Y=1.5.
+Cause: the actor origin was Y=1 and the collider's authored local offset was Y=0.5; the test expected the origin instead of the collider center.
+Correction: assert Y=1.5. The corrected regression passed.

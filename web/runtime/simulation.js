@@ -53,7 +53,7 @@
     if(!codec)cpFail('자료 codec이 필요합니다.');
     return codec.transaction(options.budget,()=>{
       const data=codec.decode(options.simulation,{budget:options.budget,maxBytes:2*1024*1024});
-      cpFields(data,checkpointFields);if(data.version!==1)cpFail('지원하지 않는 세계 형식입니다.');
+      cpFields(data,checkpointFields,['respawns']);if(data.version!==1)cpFail('지원하지 않는 세계 형식입니다.');
       const token=Object.freeze(Object.create(null));checkpointRequests.set(token,{options,data});
       try{
         const world=create(options.source,options.colliders||[],options.projectFunctions||[],options.context,token);
@@ -92,6 +92,8 @@
     }
     let authored=source.objects.map(o=>({...o,rotation:o.rotation?.slice(),scale3:o.scale3?.slice()}));
     let originalByID=new Map(authored.map(o=>[o.id,o]));
+    const initialTransform=o=>({position:[o.x,o.y,o.z],rotation:(o.rotation||[0,0,0]).slice()});
+    let respawnTransforms=new Map(authored.map(o=>[o.id,initialTransform(o)]));
     const active=id=>!registry||registry.isActive(registry.reference(id));
     const adapter=lifecycle?{
       reference:id=>disposed?null:registry.reference(id),resolve:ref=>disposed?null:registry.resolve(ref),exists:ref=>!disposed&&registry.exists(ref),isActive:ref=>!disposed&&registry.isActive(ref),
@@ -138,6 +140,11 @@
     if(!restored)lifecycle?.checkDraw(registry,hidden,preparedBehavior?.state.visible);
     const poses = new Map();
     const arrival = triggers.find(o => globalThis.VibeComponents.objectHasRole(o,'exit') && o.id === scene.arrivalGateId&&active(o.id)) || actor || {x:0,y:0,z:0};
+    if(!restored&&actor&&Object.hasOwn(scene,'arrivalGateId')){
+      const baseline=respawnTransforms.get(actor.id),parent=actor.parentId?bases.get(actor.parentId):null;
+      const position=parent?H.point(H.inverse(parent),[arrival.x,arrival.y,arrival.z]):[arrival.x,arrival.y,arrival.z];
+      respawnTransforms.set(actor.id,{position,rotation:baseline.rotation.slice()});
+    }
     const blockedGates = new Set();
     let portal = null;
     function insideGate(gate, x, y, z, transform=bases.get(gate.id)) {
@@ -355,11 +362,12 @@
         const overrides=new Map([...poses.keys()].filter(id=>nextByID.has(id)).map(id=>[id,currentMatrices.get(id)]));
         const nextMatrices=H.world(nextObjects,overrides);
         const nextBases=new Map([...bases].filter(([id])=>nextByID.has(id)));
+        const nextRespawnTransforms=new Map([...respawnTransforms].filter(([id])=>nextByID.has(id)));
         const nextPoses=new Map([...poses].filter(([id])=>nextByID.has(id)));
         const nextBodies=new Map([...bodyInfo].filter(([id])=>nextByID.has(id)));
         const nextRigid=rigid.filter(info=>nextByID.has(info.id));let nextAttached=attached.filter(info=>nextByID.has(info.id));
         for(const record of preview.snapshot.actors)if(addedIDs.has(record.id)){
-          const object=nextByID.get(record.id),matrix=nextMatrices.get(record.id);nextBases.set(record.id,matrix);
+          const object=nextByID.get(record.id),matrix=nextMatrices.get(record.id);nextBases.set(record.id,matrix);nextRespawnTransforms.set(record.id,initialTransform(object));
           const made=prepareBody(object,matrix,record);
           if(made){
             created.push(made.info.body);nextBodies.set(record.id,made.info);
@@ -397,11 +405,11 @@
         const behaviorPlan=behavior?.prepareChange(preview,candidate,intent);
         if(behaviorPlan)checkPlannedFrame(behavior.planSnapshot(behaviorPlan),preview.snapshot,nextObjects,nextMatrices,nextPoses,nextController);
         const nextGenerationHistory=kind==='spawn'?planGenerationOrigin(preview,behaviorPlan):generationHistory;
-        previous={registry:before,authored,originalByID,bases,poses:new Map(poses),bodyInfo,rigid,attached,objects:scene.objects,props,triggers,actor,player,pos,playerBody,playerOffset,height,speed,initialFacing,facing,stepTime,grounded,cameraFocus:cameraFocus.slice(),jumpPending,interactions,airSpeed,gateHint,hidden:[...hidden],blockedGates:[...blockedGates]};
+        previous={registry:before,authored,originalByID,bases,respawnTransforms,poses:new Map(poses),bodyInfo,rigid,attached,objects:scene.objects,props,triggers,actor,player,pos,playerBody,playerOffset,height,speed,initialFacing,facing,stepTime,grounded,cameraFocus:cameraFocus.slice(),jumpPending,interactions,airSpeed,gateHint,hidden:[...hidden],blockedGates:[...blockedGates]};
         receipt=world.commitChange(physicsPlan);
         const result=registry.commit(plan);committed=true;
         if(behaviorPlan)behaviorReceipt=behavior.commitChange(behaviorPlan);
-        authored=nextObjects;originalByID=nextByID;bases=nextBases;
+        authored=nextObjects;originalByID=nextByID;bases=nextBases;respawnTransforms=nextRespawnTransforms;
         poses.clear();for(const [id,pose] of nextPoses)poses.set(id,pose);
         bodyInfo=nextBodies;rigid=nextRigid;attached=nextAttached;
         scene.objects=authored.map(o=>{const matrix=nextMatrices.get(o.id),p=H.position(matrix);return {...o,x:p[0],y:p[1],z:p[2],scale:Math.max(...H.lengths(matrix))};});
@@ -428,7 +436,7 @@
         behavior?.rollbackChange(behaviorReceipt);
         if(receipt)world.rollbackChange(receipt);
         if(committed&&previous){
-          registry=lifecycle.restoreRegistry(previous.registry);authored=previous.authored;originalByID=previous.originalByID;bases=previous.bases;
+          registry=lifecycle.restoreRegistry(previous.registry);authored=previous.authored;originalByID=previous.originalByID;bases=previous.bases;respawnTransforms=previous.respawnTransforms;
           poses.clear();for(const [id,pose] of previous.poses)poses.set(id,pose);
           bodyInfo=previous.bodyInfo;rigid=previous.rigid;attached=previous.attached;scene.objects=previous.objects;props=previous.props;triggers=previous.triggers;
           actor=previous.actor;player=previous.player;pos=previous.pos;playerBody=previous.playerBody;playerOffset=previous.playerOffset;height=previous.height;speed=previous.speed;
@@ -588,6 +596,7 @@
         if(!body)throw new Error('각속도의 물리 본체를 찾을 수 없습니다: '+action.target);
         world.setAngularVelocity(body,action.value);return;
       }
+      if(action.type==='respawn'){respawnActor(action.target);return;}
       if(action.type==='move'||action.type==='rotate'){
         const {o,before,candidate,matrix}=validateTransform(action);
         Object.assign(o,candidate);
@@ -755,6 +764,31 @@
       return [dx, dz];
     }
 
+    function respawnActor(id){
+      const o=originalByID.get(id),saved=respawnTransforms.get(id);
+      if(!o||!saved||!active(id))throw new Error('리스폰 대상 액터가 없거나 비활성 상태입니다: '+id);
+      const before=matrices(),candidate={...o,x:saved.position[0],y:saved.position[1],z:saved.position[2],rotation:saved.rotation.slice()};
+      const matrix=o.parentId?H.multiply(before.get(o.parentId),H.local(candidate)):H.local(candidate);
+      H.world(authored.map(object=>object.id===id?candidate:object),new Map([...poses].filter(([key])=>key!==id).map(([key])=>[key,before.get(key)])));
+      Object.assign(o,candidate);bases.set(id,matrix);
+      const pose=poses.get(id);
+      if(pose){pose.p=H.position(matrix);pose.q=[0,0,0,1];}
+      const info=bodyInfo.get(id);
+      if(info){
+        const offset=H.vector(matrix,info.localOffset);
+        world.reshapeAffine(info.body,info.spec,info.half,matrix);info.base=matrix.slice();
+        world.reset(info.body,{x:matrix[12]+offset[0],y:matrix[13]+offset[1],z:matrix[14]+offset[2]});
+        const moving=rigid.find(entry=>entry.id===id);
+        if(moving){moving.offset.set(...offset);moving.center={x:info.body.position.x,y:info.body.position.y,z:info.body.position.z};}
+        if(id===actor?.id)playerOffset=offset;
+      }
+      if(id===actor?.id&&pose){
+        [pos[0],pos[1],pos[2]]=pose.p;pose.p=pos;
+        initialFacing=facing=Math.atan2(matrix[8],matrix[10]);
+        cameraFocus=pos.slice();airSpeed=0;grounded=matrix[13]===0;stepTime=0;gateHint=false;jumpPending=false;interactions=0;
+      }
+      invalidateMatrices();syncAttached();
+    }
     function respawn() {
       if(!actor)return;
       invalidateMatrices();
@@ -1008,7 +1042,7 @@
       const registration=registry.snapshot(),witnesses=new Map(history.generations.map(v=>[v.generation,v]));
       capturing=true;
       try{return codec.transaction(options.budget,()=>{
-        const value={version:1,sourceSession:registration.session,levelId:registration.levelId,started,mode,timer,playTime,visitTime,message,gateHint,hidden:[...hidden],collectedCount,blockedGates:[...blockedGates],portal:null,
+        const value={version:1,sourceSession:registration.session,levelId:registration.levelId,started,mode,timer,playTime,visitTime,message,gateHint,hidden:[...hidden],collectedCount,blockedGates:[...blockedGates],portal:null,respawns:[...respawnTransforms].map(([id,value])=>({id,position:value.position.slice(),rotation:value.rotation.slice()})),
           placements:lifecycle.placements(authored),rawPortals:authored.filter(o=>{const r=registry.resolve(registry.reference(o.id));return globalThis.VibeComponents.objectHasRole(o,'exit')&&r.generation>0&&witnesses.get(r.generation)?.kind==='raw';}).map(o=>({actorId:o.id,portal:Object.hasOwn(o,'portal')?cpCopy(o.portal):null})),
           sceneCache:scene.objects.map(o=>({id:o.id,position:[o.x,o.y,o.z],scale:o.scale})),bases:[...bases].map(([id,matrix])=>({id,matrix:matrix.slice()})),poses:[...poses].map(([id,pose])=>({id,p:pose.p.slice(),q:pose.q.slice()})),
           controller:actor?registry.reference(actor.id):null,initialFacing,facing,stepTime,position:pos.slice(),playerOffset:playerOffset.slice(),height,speed,grounded,airSpeed,cameraFocus:cameraFocus.slice(),input:{keys:[...keys],lastJump,lastInteract,jumpPending,interactions,paused},
@@ -1022,18 +1056,26 @@
       });}finally{capturing=false;}
     }
     function validateStoredScalars(value){
-      cpFields(value,checkpointFields);if(value.version!==1)cpFail('세계 형식을 확인하세요.');cpID(value.sourceSession);cpID(value.levelId);
+      cpFields(value,checkpointFields,['respawns']);if(value.version!==1)cpFail('세계 형식을 확인하세요.');cpID(value.sourceSession);cpID(value.levelId);
       cpBool(value.started);cpBool(value.gateHint);cpBool(value.grounded);if(!['play','won','lost'].includes(value.mode)||value.portal!==null)cpFail('확정된 게임 모드를 확인하세요.');
       for(const key of ['timer','playTime','visitTime','stepTime','height','speed'])cpNumber(value[key],0);for(const key of ['initialFacing','facing','airSpeed'])cpNumber(value[key]);
       if(typeof value.message!=='string'||Array.from(value.message).length>240)cpFail('게임 메시지 한도를 확인하세요.');cpCount(value.collectedCount,256);
       cpFields(value.input,['keys','lastJump','lastInteract','jumpPending','interactions','paused']);cpKeys(value.input.keys);cpCount(value.input.lastJump);cpCount(value.input.lastInteract);cpCount(value.input.interactions);cpBool(value.input.jumpPending);cpBool(value.input.paused);
       for(const key of ['position','playerOffset','cameraFocus'])cpVector(value[key]);cpFields(value.extent,['rx','rz']);cpNumber(value.extent.rx,11);cpNumber(value.extent.rz,8.5);
+      if(Object.hasOwn(value,'respawns'))for(const entry of cpList(value.respawns)){cpFields(entry,['id','position','rotation']);cpID(entry.id);cpVector(entry.position,3,-64,64);cpVector(entry.rotation,3,-360,360);}
     }
     function hydrateCheckpoint(value,options){
       validateStoredScalars(value);const identity=options.identity,current=registry.snapshot();
       if(value.sourceSession!==identity.sourceSession||value.levelId!==current.levelId||current.session!==context.config.session||identity.projection.sourceSession!==current.session||identity.projection.contentHash!==options.contentHash)cpFail('원본/대상 실행의 연결이 다릅니다.');
       const sourceLevel=identity.projection.levels.find(v=>v.levelId===current.levelId);if(!sourceLevel||sourceLevel.catalogHash!==options.catalogHash||!cpSame(sourceLevel.registry,current))cpFail('등록부와 identity 원본이 다릅니다.');
       const actorIDs=current.actors.map(v=>v.id),records=new Map(current.actors.map(v=>[v.id,v]));
+      if(Object.hasOwn(value,'respawns')){
+        const savedRespawns=entries(value.respawns,['id','position','rotation']);respawnTransforms=new Map([...savedRespawns].map(([id,entry])=>{
+          const object=originalByID.get(id),position=cpVector(entry.position,3,-64,64),rotation=cpVector(entry.rotation,3,-360,360);
+          if(!object.parentId&&(position[1]<0||position[1]>12))cpFail('리스폰 기준 위치 범위를 확인하세요.');
+          return [id,{position,rotation}];
+        }));
+      }else if(respawnTransforms.size!==actorIDs.length||actorIDs.some(id=>!respawnTransforms.has(id)))cpFail('리스폰 기준 목록이 다릅니다.');
       function entries(values,fields,key='id',ordered=false,expected=actorIDs){
         const map=new Map();for(const entry of cpList(values)){cpFields(entry,fields);const id=cpID(entry[key]);if(!records.has(id)||map.has(id))cpFail('목록 액터가 없거나 중복됩니다.');map.set(id,entry);}
         if(expected&&(map.size!==expected.length||expected.some((id,i)=>!map.has(id)||ordered&&values[i][key]!==id)))cpFail('목록과 실제 액터 구성이 다릅니다.');return map;

@@ -108,6 +108,17 @@ func TestProjectFunctionsRejectImplicitLevelDependencies(t *testing.T) {
 	}
 }
 
+func TestProjectFunctionsRejectRespawnOfCallerActor(t *testing.T) {
+	p := sharedFunctionProject(t)
+	for i := range p.Levels {
+		p.Levels[i].Scene.Logic.Rules = []LogicRule{}
+	}
+	p.ProjectFunctions[0].Actions = []LogicAction{{Type: "respawn", Target: json.RawMessage(`{"kind":"parameter","parameter":"door"}`)}}
+	if err := p.validate(); err == nil || !strings.Contains(err.Error(), "프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다") {
+		t.Fatalf("project function accepted respawn or failed for the wrong boundary: %v", err)
+	}
+}
+
 func TestProjectFunctionsUsageAndIndependentDrafts(t *testing.T) {
 	p := sharedFunctionProject(t)
 	f := cloneFunctions(p.ProjectFunctions)[0]

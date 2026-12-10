@@ -522,7 +522,7 @@
           if(category==='signals'&&!['none','boolean','number','string'].includes(entry.type))throw new Error('프리팹 신호 입력은 none 또는 scalar 타입입니다.');
         }
       }
-      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12,13,14]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
+      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12,13,14,15]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
       if(prefab.logic?.version>=9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
       prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size});
     }
@@ -533,7 +533,7 @@
     const modern=runtime||input?.version>=7,sharedVersion=runtime?8:authoring?.projectVersion>=13?8:authoring?.projectVersion>=12?7:6,sharedModern=sharedVersion>=7;
     if(!Array.isArray(projectFunctions)||projectFunctions.length>32)throw new Error('프로젝트 공용 함수는 32개까지입니다.');
     if(jsonBytes(projectFunctions)>512*1024)throw new Error('프로젝트 공용 함수는 JSON UTF-8 512 KiB까지입니다.');
-    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9,10,11,12,13,14]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
+    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
     keys(input,(input.version>=3?'version variables signals functions rules':input.version>=2?'version variables signals rules':'version variables rules')+(input.version>=9?' stateMachines':''));
     if(!Array.isArray(input.variables)||input.variables.length>128||!Array.isArray(input.rules)||input.rules.length>128)throw new Error('변수·규칙은 각각 128개까지입니다.');
     const actors=new Map(objects.map(o=>[o.id,o])), definitions=new Map(),ruleIDs=new Set(),signals=new Map(),functions=new Map(),shared=new Map();
@@ -839,11 +839,13 @@
         for(const [index,a] of items.entries()){
           if(++count>128)throw new Error('갈래를 포함한 행동은 128개까지입니다.');
           try {
+            if(ctx.project&&a?.type==='respawn')throw new Error('프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.');
             const fields={set:'type variable value',add:'type variable value',toggle:'type variable',visible:'type target enabled',collision:'type target enabled',move:'type target value',rotate:'type target value',emit:'type name',message:'type text',win:'type text',lose:'type text',portal:'type levelId actorId',
               ...(ctx.version>=11||runtime&&ctx.version===7?{impulse:'type target value'}:{}),
               ...(ctx.version>=12||runtime&&ctx.version===7?{setVelocity:'type target value'}:{}),
               ...(ctx.version>=13||runtime&&ctx.version===7?{setAngularVelocity:'type target value'}:{}),
               ...(ctx.version>=14||runtime&&ctx.version===7?{applyForce:'type target value'}:{}),
+              ...(ctx.version>=15||runtime&&ctx.version===7?{respawn:'type target'}:{}),
               ...(ctx.version>=7?{destroy:'type target',active:'type target enabled',spawn:runtime?'type nodes parent result':'type prefabId bindings parent active transform result'}:{}),
               ...(runtime&&programContext?{spawnProgram:'type programId bindings parent active transform result'}:{}),
               ...(ctx.version>=6?{wait:'type seconds',startTask:'type name target function arguments scope',cancelTask:'type name target',tweenMove:'type target value seconds easing',tweenRotate:'type target value seconds easing'}:{}),
@@ -856,6 +858,11 @@
             keys(a,a.type==='emit'&&ctx.version>=2?'type name payload':fields[a.type],required);
             if(a.type==='spawn'){if(runtime)spawn(a,ctx);else publicSpawn(a,ctx);}
             if(a.type==='spawnProgram')spawnProgram(a,ctx);
+            if(a.type==='respawn'){
+              if(ctx.version<15&&!(runtime&&ctx.version===7))throw new Error('생성 위치로 되돌리기에는 행동 형식 15가 필요합니다.');
+              if(!Object.hasOwn(a,'target'))throw new Error('되돌릴 actor 값이 필요합니다.');
+              actorValue(a.target,ctx,false,true);
+            }
             if(a.type==='destroy'||a.type==='active'){
               if(!Object.hasOwn(a,'target'))throw new Error('대상 actor 값이 필요합니다.');
               actorValue(a.target,ctx,false,false,[],a.type==='destroy');
@@ -1033,7 +1040,7 @@
     if(input?.version===10&&authoring.projectVersion<13)throw new Error('형상 겹침 행동 10에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version===11&&authoring.projectVersion<13)throw new Error('물리 충격량 행동 11에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version===12&&authoring.projectVersion<13)throw new Error('월드 선속도 설정 행동 12에는 작성 프로젝트 형식 13이 필요합니다.');
-    if((input?.version===13||input?.version===14)&&authoring.projectVersion<13)throw new Error('물리 행동 13 이상에는 작성 프로젝트 형식 13이 필요합니다.');
+    if((input?.version===13||input?.version===14||input?.version===15)&&authoring.projectVersion<13)throw new Error('행동 형식 13 이상에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version>=7||authoring.projectVersion>=12){strictJSON(input);strictJSON(projectFunctions);input=JSON.parse(JSON.stringify(input));projectFunctions=JSON.parse(JSON.stringify(projectFunctions));}
     return validateLogic(input,objects,projectFunctions,{kind:'public',authoring});
   }

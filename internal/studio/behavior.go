@@ -322,7 +322,7 @@ func (v *LogicCondition) UnmarshalJSON(b []byte) error {
 }
 
 var eventFields = map[string]string{"start": "", "update": "", "enter": "source", "exit": "source", "interact": "source", "contactBegin": "source", "contactEnd": "source", "timer": "seconds", "change": "variable", "signal": "name"}
-var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "impulse": "target value", "applyForce": "target value", "setVelocity": "target value", "setAngularVelocity": "target value", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "forEach": "variable itemVariable indexVariable keyVariable? actions", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing"}
+var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "impulse": "target value", "applyForce": "target value", "setVelocity": "target value", "setAngularVelocity": "target value", "respawn": "target", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "forEach": "variable itemVariable indexVariable keyVariable? actions", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing"}
 
 func init() {
 	actionFields["spawn"] = "prefabId bindings parent? active? transform? result?"
@@ -590,8 +590,8 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 	if l == nil {
 		return nil
 	}
-	if (l.Version < 1 || l.Version > 14) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
-		return errors.New("행동 형식은 1~14이며 변수·규칙은 각각 128개 이하의 배열입니다.")
+	if (l.Version < 1 || l.Version > 15) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
+		return errors.New("행동 형식은 1~15이며 변수·규칙은 각각 128개 이하의 배열입니다.")
 	}
 	if l.Version >= 8 && (s.authoring == nil || s.authoring.ProjectVersion < 13 || s.Version < 12) {
 		return errors.New("복합 행동 8 이상에는 프로젝트 형식 13과 장면 형식 12 이상이 필요합니다.")

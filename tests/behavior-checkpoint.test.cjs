@@ -176,6 +176,17 @@ test('a suspended behavior 14 update force restores in a fresh VM',()=>{
   assert.equal(p.fresh.run('env.value("level:resumed")'),1);
 });
 
+test('a suspended behavior 15 respawn action restores in a fresh VM',()=>{
+  const world=logic([variable('resumed')],[rule('start',[
+    wait(.1),{type:'respawn',target:actor('a')},add('level:resumed')
+  ])]);world.version=15;world.stateMachines=[];
+  const p=fork(spec(world),'env.tick(0)');
+  assert.deepEqual(p.source.json('VibeCheckpointCodec.decode(env.checkpoint()).frames.map(frame=>frame.actionVersion)'),[15]);
+  sameStep(p,'env.tick(.1)');
+  assert.deepEqual(p.fresh.json('env.trace.filter(action=>action.type==="respawn")'),[{type:'respawn',target:'a'}]);
+  assert.equal(p.fresh.run('env.value("level:resumed")'),1);
+});
+
 test('zero wait advances only on the next explicit tick while tied timers and resumes retain FIFO',()=>{
   const s=spec(logic([variable('n')],[
     rule('a',[wait(0),add('level:n'),wait(.1),message('A'),{type:'emit',name:'afterA'}]),

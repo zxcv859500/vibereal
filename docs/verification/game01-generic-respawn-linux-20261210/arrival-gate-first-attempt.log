@@ -1,0 +1,11 @@
+Attempt 1
+Command: node --test --test-name-pattern='controller respawn baseline uses the level entry gate position' tests/simulation_lifecycle.test.cjs
+Result: fixture rejected because gameplay role components require project format 17; lifecycle prototype validation defaults to format 10.
+Correction: use the built-in legacy gate actor as the arrival gate.
+
+Attempt 2
+Command: node --test --test-name-pattern='controller respawn baseline uses the level entry gate position' tests/simulation_lifecycle.test.cjs
+Result: unsupported property read `transform.local.position` (the runtime exposes scalar axes, not the whole vector).
+Correction: assert `transform.local.position.x`.
+
+Final rerun: PASS, 1 test, 0 failures.

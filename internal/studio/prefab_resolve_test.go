@@ -296,6 +296,48 @@ func TestPrefabBehaviorFourteenCompilesUpdateForce(t *testing.T) {
 	}
 }
 
+func TestPrefabBehaviorFifteenCompilesRespawn(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = gameProjectFormatVersion
+	p.Prefabs[0].Logic.Version = 15
+	p.Prefabs[0].Logic.StateMachines = []LogicStateMachine{}
+	p.Prefabs[0].Logic.Rules[0].Actions = append(p.Prefabs[0].Logic.Rules[0].Actions,
+		LogicAction{Type: "respawn", Target: json.RawMessage(`{"kind":"actor","actor":"sensor"}`)})
+	compiled, err := p.compileRuntimeLevel("a")
+	if err != nil {
+		t.Fatalf("compile v15 prefab respawn: %v", err)
+	}
+	var envelope struct {
+		Logic json.RawMessage `json:"logic"`
+	}
+	if err := json.Unmarshal(compiled.Behavior, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	var logic GameplayLogic
+	if err := json.Unmarshal(envelope.Logic, &logic); err != nil {
+		t.Fatal(err)
+	}
+	var target struct {
+		Kind  string `json:"kind"`
+		Actor string `json:"actor"`
+	}
+	targets := map[string]bool{}
+	if err := walkLogicActions(&logic, func(action LogicAction) error {
+		if action.Type == "respawn" {
+			if err := json.Unmarshal(action.Target, &target); err != nil {
+				return err
+			}
+			targets[target.Actor] = target.Kind == "actor"
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if logic.Version != 7 || len(targets) != 2 || !targets["a0_sensor"] || !targets["a1_sensor"] {
+		t.Fatalf("runtime prefab lost respawn target mapping (version %d, targets %+v)", logic.Version, targets)
+	}
+}
+
 func TestPrefabImpulseInputsRequireBodyAndRejectControllers(t *testing.T) {
 	p := prefabCoreProject(t)
 	d := p.Prefabs[0]
