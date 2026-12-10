@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -126,17 +127,19 @@ func TestPlayerSavegameStartupWaitsForNewOrLoadChoice(t *testing.T) {
 	var playerState struct {
 		Type                   string                   `json:"type"`
 		Playing                bool                     `json:"playing"`
+		ContinueAvailable      bool                     `json:"savegameContinueAvailable"`
 		SavegameSlotsRequestID string                   `json:"savegameSlotsRequestId"`
 		SavegameSlotsGameID    string                   `json:"savegameSlotsGameId"`
 		SavegameSlots          []projectSaveSlotSummary `json:"savegameSlots"`
 	}
 	for _, line := range bytes.Split(bytes.TrimSpace(output.Bytes()), []byte("\n")) {
 		var packet struct {
-			Type      string                   `json:"type"`
-			Playing   bool                     `json:"playing"`
-			RequestID string                   `json:"savegameSlotsRequestId"`
-			GameID    string                   `json:"savegameSlotsGameId"`
-			Slots     []projectSaveSlotSummary `json:"savegameSlots"`
+			Type        string                   `json:"type"`
+			Playing     bool                     `json:"playing"`
+			CanContinue bool                     `json:"savegameContinueAvailable"`
+			RequestID   string                   `json:"savegameSlotsRequestId"`
+			GameID      string                   `json:"savegameSlotsGameId"`
+			Slots       []projectSaveSlotSummary `json:"savegameSlots"`
 		}
 		if err := json.Unmarshal(line, &packet); err != nil {
 			t.Fatal("decode player startup state:", err)
@@ -144,6 +147,7 @@ func TestPlayerSavegameStartupWaitsForNewOrLoadChoice(t *testing.T) {
 		if packet.Type == "state" {
 			playerState.Type = packet.Type
 			playerState.Playing = packet.Playing
+			playerState.ContinueAvailable = packet.CanContinue
 			playerState.SavegameSlotsRequestID = packet.RequestID
 			playerState.SavegameSlotsGameID = packet.GameID
 			playerState.SavegameSlots = packet.Slots
@@ -151,7 +155,7 @@ func TestPlayerSavegameStartupWaitsForNewOrLoadChoice(t *testing.T) {
 	}
 	if playerState.Type != "state" || playerState.Playing || playerState.SavegameSlotsRequestID != "player_startup" ||
 		playerState.SavegameSlotsGameID == "" || len(playerState.SavegameSlots) != 4 ||
-		playerState.SavegameSlots[0].Status != "empty" || playerState.SavegameSlots[3].Slot != "auto" {
+		playerState.SavegameSlots[0].Status != "empty" || playerState.SavegameSlots[3].Slot != "auto" || playerState.ContinueAvailable {
 		t.Fatalf("player startup did not send an idle player-scope slot snapshot: %+v", playerState)
 	}
 	if d.savegameStoreScope() != savegame.ScopePlayer {
@@ -160,6 +164,49 @@ func TestPlayerSavegameStartupWaitsForNewOrLoadChoice(t *testing.T) {
 	editorSnapshot, err := inspectProjectSaveSlotsInScope(t.Context(), project, "startup_editor", savegame.ScopeEditor)
 	if err != nil || len(editorSnapshot.Slots) != 4 || editorSnapshot.Slots[0].Status != "empty" {
 		t.Fatalf("player startup changed or reused editor slots: %+v %v", editorSnapshot, err)
+	}
+}
+
+func TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle(t *testing.T) {
+	setStudioTestUserConfigDir(t)
+	project := authoringProject()
+	project.Identity = saveIdentityFixture(t)
+	d := authoringRuntimeDesktop(t, project)
+	d.app.game = &d.project
+	d.app.gameDocument = append(json.RawMessage(nil), d.document...)
+	d.scene = nil
+	if err := d.handleGame(desktopInput{Type: "ready"}); err != nil {
+		t.Fatal("initialize empty save-enabled player:", err)
+	}
+	if err := d.handleGame(desktopInput{Type: "continueGame"}); err != nil {
+		t.Fatal("continue without slots:", err)
+	}
+	if d.run != "" || d.wantPlay || d.savegameSlotBusy {
+		t.Fatal("continue without a save started or left a load operation")
+	}
+}
+
+func TestLatestPlayerSaveSlotChoosesNewestSupportedMetadata(t *testing.T) {
+	identity := saveIdentityFixture(t)
+	gameID, err := identity.GameID.String()
+	if err != nil {
+		t.Fatal("format save identity:", err)
+	}
+	metadata := func(slot, savedAt string, dataVersion, runtimeVersion uint32) *savegame.Metadata {
+		return &savegame.Metadata{GameID: identity.GameID, Slot: slot, SavedAt: savedAt, DataVersion: dataVersion, RuntimeVersion: runtimeVersion}
+	}
+	snapshot := projectSaveSlotsSnapshot{GameID: gameID, Slots: []projectSaveSlotSummary{
+		{Slot: "manual-1", Status: "valid", Revision: strings.Repeat("1", 64), Current: metadata("manual-1", "2026-12-10T10:00:00Z", 1, currentSavegameRuntimeVersion)},
+		{Slot: "manual-2", Status: "valid", Revision: strings.Repeat("2", 64), Current: metadata("manual-2", "2026-12-10T11:00:00Z", 2, currentSavegameRuntimeVersion)},
+		{Slot: "manual-3", Status: "corrupt", Revision: strings.Repeat("3", 64), Current: metadata("manual-3", "2026-12-10T12:00:00Z", 2, currentSavegameRuntimeVersion)},
+		{Slot: "auto", Status: "valid", Revision: strings.Repeat("4", 64), Current: metadata("auto", "2026-12-10T13:00:00Z", 3, currentSavegameRuntimeVersion)},
+	}}
+	got, ok := latestPlayerSaveSlot(&snapshot, 2)
+	if !ok || got.Slot != "manual-2" {
+		t.Fatalf("continue did not select the newest intact supported save: %+v, %v", got, ok)
+	}
+	if _, ok := latestPlayerSaveSlot(&snapshot, 0); ok {
+		t.Fatal("continue advertised a save without a configured data version")
 	}
 }
 
@@ -595,6 +642,9 @@ func TestDesktopSavegameRestartProcessHelper(t *testing.T) {
 		if err := d.handleGame(desktopInput{Type: "ready"}); err != nil {
 			t.Fatal("initialize player after process restart:", err)
 		}
+		if !d.savegameContinueAvailable {
+			t.Fatal("player startup did not advertise the persisted latest save")
+		}
 	}
 	slot := os.Getenv("VIBEREAL_TEST_SAVEGAME_RESTART_SLOT")
 	revision := os.Getenv("VIBEREAL_TEST_SAVEGAME_RESTART_REVISION")
@@ -602,7 +652,7 @@ func TestDesktopSavegameRestartProcessHelper(t *testing.T) {
 	load := desktopInput{Type: "savegameSlotLoad", SaveRequestID: requestID, SaveSlot: slot, SaveExpectedRevision: revision}
 	var err error
 	if playerScope {
-		err = d.handleGame(load)
+		err = d.handleGame(desktopInput{Type: "continueGame"})
 	} else {
 		err = d.beginSavegameSlotLoad(load)
 	}
@@ -612,6 +662,12 @@ func TestDesktopSavegameRestartProcessHelper(t *testing.T) {
 	work := waitDesktopSavegameSlotWork(t, d, "savegameSlotLoad")
 	if work.Err != nil || work.Restore == nil || work.Restore.Candidate == nil {
 		t.Fatalf("restarted process did not load the committed slot: %+v", work)
+	}
+	if playerScope {
+		if want := os.Getenv("VIBEREAL_TEST_SAVEGAME_RESTART_SLOT"); work.Restore.Slot != want {
+			t.Fatalf("continue selected slot %q, want newest valid %q", work.Restore.Slot, want)
+		}
+		requestID = work.RequestID
 	}
 	expectedSession := work.Restore.TargetSession
 	d.finishSavegameSlotWork(work)
@@ -719,6 +775,32 @@ func TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost(t *testin
 			if saveWork.Err != nil || saveWork.Receipt == nil || !saveWork.Receipt.Committed {
 				t.Fatalf("slot was not committed before process restart: %+v", saveWork)
 			}
+			expectedSlot := "manual-1"
+			if tc.player {
+				store, err := savegame.OpenDefault(t.Context(), d.project.Identity.GameID, savegame.ScopePlayer)
+				if err != nil {
+					t.Fatal("open player slot to seed a newer save:", err)
+				}
+				previous, err := store.LoadAtRevision(t.Context(), "manual-1", saveWork.Receipt.IndexRevision)
+				if err != nil {
+					_ = store.Close()
+					t.Fatal("read player save to seed a newer slot:", err)
+				}
+				metadata := previous.Metadata
+				metadata.Slot, metadata.Label = "manual-2", "newer player save"
+				savedAt, err := time.Parse(time.RFC3339Nano, metadata.SavedAt)
+				if err != nil {
+					_ = store.Close()
+					t.Fatal("parse player save timestamp:", err)
+				}
+				metadata.SavedAt = savedAt.Add(time.Second).UTC().Format(time.RFC3339Nano)
+				newer, err := store.Save(t.Context(), "manual-2", "", metadata, previous.Checkpoint)
+				closeErr := store.Close()
+				if err != nil || closeErr != nil || !newer.Committed {
+					t.Fatalf("seed newer player save: commit=%+v err=%v close=%v", newer, err, closeErr)
+				}
+				expectedSlot = "manual-2"
+			}
 			d.stop()
 			d.app.hostEngine.Close()
 
@@ -727,7 +809,7 @@ func TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost(t *testin
 			if tc.player {
 				scope = savegame.ScopePlayer
 			}
-			cmd.Env = append(os.Environ(), desktopSavegameRestartHelperEnv+"=1", "VIBEREAL_TEST_SAVEGAME_RESTART_SCOPE="+string(scope), "VIBEREAL_TEST_SAVEGAME_RESTART_SLOT=manual-1",
+			cmd.Env = append(os.Environ(), desktopSavegameRestartHelperEnv+"=1", "VIBEREAL_TEST_SAVEGAME_RESTART_SCOPE="+string(scope), "VIBEREAL_TEST_SAVEGAME_RESTART_SLOT="+expectedSlot,
 				"VIBEREAL_TEST_SAVEGAME_RESTART_REVISION="+saveWork.Receipt.IndexRevision,
 				"VIBEREAL_TEST_SAVEGAME_RESTART_SOURCE_SESSION="+sourceRegistry.Session,
 				"VIBEREAL_TEST_SAVEGAME_RESTART_GENERATION="+fmt.Sprint(sourceRegistry.NextGeneration))

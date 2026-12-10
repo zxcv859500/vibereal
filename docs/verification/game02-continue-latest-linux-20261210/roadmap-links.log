@@ -1,0 +1,3 @@
+PASS: GAME-02 ROADMAP local links resolve from docs/ROADMAP.ko.md
+verification/game02-continue-latest-linux-20261210/summary.json -> docs/verification/game02-continue-latest-linux-20261210/summary.json
+GAME-02-HEALTH-INVENTORY.ko.md -> docs/GAME-02-HEALTH-INVENTORY.ko.md

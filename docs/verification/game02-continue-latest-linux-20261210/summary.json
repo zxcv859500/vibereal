@@ -1,0 +1,101 @@
+{
+  "feature": "GAME-02: Continue from the newest intact supported player-scope save",
+  "recordedAtUtc": "2026-12-10",
+  "sourceBaseCommit": "2ccf64d3afdf79cbeba75551fcb54ae4dee7edaa",
+  "pullRequest": {
+    "number": 176,
+    "url": "https://github.com/zxcv859500/vibereal/pull/176",
+    "base": "main",
+    "baseSha": "2ccf64d3afdf79cbeba75551fcb54ae4dee7edaa",
+    "initialHead": "244d467abb1c9a1fbb7ecfb87d33b619ebf922a6",
+    "stateAtEvidenceUpdate": "open",
+    "merged": false
+  },
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "pythonVersion": "3.12.14",
+    "workspace": "/workspace/vibereal",
+    "resultType": "local quota-free verification"
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run '^(TestPlayerSavegameStartupWaitsForNewOrLoadChoice|TestLatestPlayerSaveSlotChoosesNewestSupportedMetadata|TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost)$' -count=1 -json",
+      "result": "passed",
+      "passed": 6,
+      "failed": 0,
+      "log": "go-normal.jsonl",
+      "coverage": "Startup advertises Continue only when a compatible intact save exists; Continue remains idle without saves; newest valid supported slot wins; a fresh process resumes the latest persisted player save through the normal revision-bound restore path."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test -race ./internal/studio -run '^(TestPlayerSavegameStartupWaitsForNewOrLoadChoice|TestLatestPlayerSaveSlotChoosesNewestSupportedMetadata|TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost)$' -count=1 -json",
+      "result": "passed",
+      "passed": 6,
+      "failed": 0,
+      "log": "go-race.jsonl"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "python3 tests/native_game_continue_source.py",
+      "result": "passed",
+      "log": "native-menu-source.log",
+      "coverage": "Both native player menus route Continue to the checked latest-save loader."
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    }
+  ],
+  "logs": [
+    "go-normal.jsonl",
+    "go-race.jsonl",
+    "go-race-attempt-tempfull.log",
+    "go-vet.log",
+    "native-menu-source.log",
+    "roadmap-links.log",
+    "diff-check.log",
+    "source-sha256.txt"
+  ],
+  "notRun": [
+    "Full repository regression suite",
+    "GitHub Actions; no workflow was started or rerun",
+    "macOS AppKit and Windows native compilation or interactive GUI acceptance",
+    "GPU and supported-device acceptance",
+    "Packaged save-enable and export acceptance"
+  ],
+  "limitations": [
+    "The embedded game bundle capabilities are version 2 while the current savegame runtime contract is version 5, so the checked-in native package templates cannot establish packaged save enablement for this feature.",
+    "xcodebuild, xcrun, clang, clang++, and x64/ARM64 MinGW C++ compilers are unavailable in this Linux environment; native menu changes were checked by source guard only.",
+    "Linux process-restart tests verify Go player state and the fresh-host restore path. They do not verify native GUI, GPU, device, or packaged-app acceptance.",
+    "The initial race build hit a full /tmp filesystem before tests began. The retry used /dev/shm temporary storage and passed; details are recorded in go-race-attempt-tempfull.log.",
+    "Local verification results are not GitHub status checks.",
+    "Authored checkpoint behavior and the automatic-save policy remain future GAME-02 work."
+  ],
+  "independentReview": {
+    "status": "actionable documentation finding fixed; re-review pending",
+    "head": "d39fbb5015565f05f4f757ed055301daa0db4f2b",
+    "reviewCycles": [
+      {
+        "reviewedHead": "d39fbb5015565f05f4f757ed055301daa0db4f2b",
+        "result": "No actionable code findings. One actionable documentation finding: ROADMAP links were resolved relative to docs/ROADMAP.ko.md and incorrectly included docs/docs/.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/176#issuecomment-7582610474",
+        "action": "Corrected the ROADMAP links; independent re-review is pending."
+      }
+    ]
+  },
+  "github": {
+    "pullRequestWorkflowRunsForInitialHead": [],
+    "combinedStatusesForInitialHead": [],
+    "pullRequestWorkflowRunsForReviewHead": [],
+    "combinedStatusesForReviewHead": [],
+    "actionsStartedByAgent": false,
+    "localResultsAreGithubChecks": false,
+    "note": "PR #176 initial head 244d467 and review head d39fbb5 had no GitHub Actions run or combined status. Local Linux evidence is not a GitHub check."
+  }
+}

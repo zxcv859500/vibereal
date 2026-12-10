@@ -129,70 +129,71 @@ type taskResult struct {
 }
 
 type desktop struct {
-	loading                 bool
-	meshFailed              bool
-	exporting               bool
-	exports                 sync.WaitGroup
-	app                     *studio
-	ctx                     context.Context
-	wire                    *desktopWriter
-	writeErr                error
-	scene                   json.RawMessage
-	project                 GameProject
-	document                json.RawMessage
-	projectRevision         string
-	assetDedupRevision      string
-	assetDedupSummaries     map[string]assetDedupSummary
-	folderPath              string
-	folderSnapshot          [32]byte
-	storedRevision          string
-	releaseReceipt          *gameReleaseReceipt
-	saveReceipt             *projectSaveReceipt
-	saveSlotsSnapshot       *projectSaveSlotsSnapshot
-	saveSlotsReceipt        *projectSaveSlotReceipt
-	restoreRequestID        string
-	savegameSlotBusy        bool
-	savegameSlotCancel      context.CancelFunc
-	savegameSlotGeneration  uint64
-	savegameSlotType        string
-	savegameSlotRequestID   string
-	pendingSavegameRestore  *desktopSavegameRestore
-	activeSavegameRestore   *desktopSavegameRestore
-	playLevel, playOrigin   string
-	playSessionStartedAt    time.Time
-	playSessionBaseMS       uint64
-	arrival                 *string
-	visits                  map[string]json.RawMessage
-	visitHistories          map[string]desktopVisitHistory
-	pendingPortal           *desktopPortalCapture
-	pendingPlan             *desktopPlanPreview
-	planRefineReady         bool
-	held                    enginehost.Input
-	jumpBase                int64
-	interactBase            int64
-	gameState               map[string]json.RawMessage
-	transitions             levelTransitionBudget
-	undo, redo              []json.RawMessage
-	version                 uint64
-	run                     string
-	seq                     int64
-	wantPlay                bool
-	geometry                *meshResult
-	logicalSession          string
-	runtimeVisit            *desktopRuntimeVisit
-	runtimeResourceRevision uint64
-	runtimeUIPhase          string
-	cancelMesh, cancelEdit  context.CancelFunc
-	results                 chan taskResult
-	frames                  chan taskResult
-	history                 []Turn
-	prefabReceipt           *prefabReceipt
-	uiReceipt               *gameUIReceipt
-	uiPreviewGeneration     uint64
-	cancelUIPreview         context.CancelFunc
-	uiPreviewActive         *gameUIPreviewWork
-	uiPreviewPending        *gameUIPreviewWork
-	uiPreviewWorkers        sync.WaitGroup
+	loading                   bool
+	meshFailed                bool
+	exporting                 bool
+	exports                   sync.WaitGroup
+	app                       *studio
+	ctx                       context.Context
+	wire                      *desktopWriter
+	writeErr                  error
+	scene                     json.RawMessage
+	project                   GameProject
+	document                  json.RawMessage
+	projectRevision           string
+	assetDedupRevision        string
+	assetDedupSummaries       map[string]assetDedupSummary
+	folderPath                string
+	folderSnapshot            [32]byte
+	storedRevision            string
+	releaseReceipt            *gameReleaseReceipt
+	saveReceipt               *projectSaveReceipt
+	saveSlotsSnapshot         *projectSaveSlotsSnapshot
+	saveSlotsReceipt          *projectSaveSlotReceipt
+	restoreRequestID          string
+	savegameSlotBusy          bool
+	savegameSlotCancel        context.CancelFunc
+	savegameSlotGeneration    uint64
+	savegameSlotType          string
+	savegameSlotRequestID     string
+	savegameContinueAvailable bool
+	pendingSavegameRestore    *desktopSavegameRestore
+	activeSavegameRestore     *desktopSavegameRestore
+	playLevel, playOrigin     string
+	playSessionStartedAt      time.Time
+	playSessionBaseMS         uint64
+	arrival                   *string
+	visits                    map[string]json.RawMessage
+	visitHistories            map[string]desktopVisitHistory
+	pendingPortal             *desktopPortalCapture
+	pendingPlan               *desktopPlanPreview
+	planRefineReady           bool
+	held                      enginehost.Input
+	jumpBase                  int64
+	interactBase              int64
+	gameState                 map[string]json.RawMessage
+	transitions               levelTransitionBudget
+	undo, redo                []json.RawMessage
+	version                   uint64
+	run                       string
+	seq                       int64
+	wantPlay                  bool
+	geometry                  *meshResult
+	logicalSession            string
+	runtimeVisit              *desktopRuntimeVisit
+	runtimeResourceRevision   uint64
+	runtimeUIPhase            string
+	cancelMesh, cancelEdit    context.CancelFunc
+	results                   chan taskResult
+	frames                    chan taskResult
+	history                   []Turn
+	prefabReceipt             *prefabReceipt
+	uiReceipt                 *gameUIReceipt
+	uiPreviewGeneration       uint64
+	cancelUIPreview           context.CancelFunc
+	uiPreviewActive           *gameUIPreviewWork
+	uiPreviewPending          *gameUIPreviewWork
+	uiPreviewWorkers          sync.WaitGroup
 }
 
 func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (result error) {
@@ -455,6 +456,7 @@ func (d *desktop) state(msg string) {
 	transforms := displayTransforms(d.scene)
 	if d.app.game != nil {
 		state := fields{"type": "state", "player": true, "scene": d.scene, "transforms": transforms, "activeLevelId": d.visibleLevelID(), "projectName": d.project.Name, "playing": d.run != "" || d.wantPlay, "backend": d.app.gameBackend, "message": msg}
+		state["savegameContinueAvailable"] = d.savegameContinueAvailable
 		if d.project.Identity != nil {
 			state["projectSave"] = d.project.projectSaveState()
 		}
@@ -462,6 +464,12 @@ func (d *desktop) state(msg string) {
 			state["savegameSlotsRequestId"] = d.saveSlotsSnapshot.RequestID
 			state["savegameSlotsGameId"] = d.saveSlotsSnapshot.GameID
 			state["savegameSlots"] = d.saveSlotsSnapshot.Slots
+			dataVersion := uint32(0)
+			if d.project.Identity != nil {
+				dataVersion = d.project.Identity.DataVersion
+			}
+			_, d.savegameContinueAvailable = latestPlayerSaveSlot(d.saveSlotsSnapshot, dataVersion)
+			state["savegameContinueAvailable"] = d.savegameContinueAvailable
 			if len(d.saveSlotsSnapshot.Warnings) != 0 {
 				state["savegameSlotsWarnings"] = d.saveSlotsSnapshot.Warnings
 			}
