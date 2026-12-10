@@ -31,18 +31,23 @@ func marshalGameRuntimeProject(project GameProject) ([]byte, error) {
 	if err := project.validate(); err != nil {
 		return nil, err
 	}
-	// Project-local audio is authoring-only until the runtime audio system can
-	// resolve and play it. Keep WAV bytes out of packaged player data.
+	used := map[string]bool{}
+	for _, level := range project.Levels {
+		usedInLevel(used, level.Scene)
+	}
+	for _, prefab := range project.Prefabs {
+		usedInLevel(used, Scene{Logic: prefab.Logic})
+	}
 	assets := project.Assets[:0]
 	for _, asset := range project.Assets {
-		if asset.assetKind() != "audio" {
+		if asset.assetKind() != "audio" || used[asset.ID] {
 			assets = append(assets, asset)
 		}
 	}
 	project.Assets = assets
-	// Authoring-only audio and asset storage folders do not affect the runtime
-	// project format once their fields have been removed.
-	if project.Version == gameProjectAudioAssetsVersion {
+	// A runtime copy without referenced WAVs no longer needs the authoring
+	// audio format marker. Referenced PCM assets remain part of the package.
+	if project.Version == gameProjectAudioAssetsVersion && !projectHasAudioAssets(project) {
 		project.Version = gameProjectAssetBundleFoldersVersion
 	}
 	clearProjectAssetBundleFolders(&project)

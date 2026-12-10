@@ -356,6 +356,9 @@ func editFormatForProject(provider, prompt string, projectVersion int, prefabs .
 	if projectVersion >= 13 {
 		instruction += "\n행동 형식 16의 setRespawnPoint(target)는 활성 액터의 현재 로컬 위치·회전을 그 액터의 다음 respawn 기준으로 저장합니다. 체크포인트 영역의 enter 규칙에서 setRespawnPoint(player)를 실행하고, 위험 접촉 규칙에서 respawn(player)를 실행해 마지막 활성 지점으로 돌아가게 할 수 있습니다. 프로젝트 공용 함수에서는 사용할 수 없습니다. 이 행동을 사용하면 logic.version을 16으로 설정하고 stateMachines와 기존 규칙을 보존하세요."
 	}
+	if projectVersion >= gameProjectAudioAssetsVersion {
+		instruction += "\n행동 형식 17의 playAudio는 프로젝트 에셋 목록에 실제로 있는 WAV 오디오 ID를 audioAssetId에 지정하고 loop:true면 반복합니다. stopAudio는 현재 게임의 재생 음원을 모두 정지합니다. 레벨 행동과 레벨 함수에서 사용할 수 있고 프로젝트 공용 함수나 UI 버튼에서는 사용할 수 없습니다. 오디오 행동을 넣으면 logic.version을 17로 설정하고 stateMachines와 기존 규칙을 보존하세요."
+	}
 	instruction += functionAIInstructions + collectionAIInstructions + projectFunctionAIInstructions + propertyAIInstructions + timelineAIInstructions + lifecycleAIInstructions + gameUIAIInstructions
 	if projectVersion >= 13 {
 		instruction += `

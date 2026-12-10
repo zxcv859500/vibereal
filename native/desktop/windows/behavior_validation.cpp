@@ -77,6 +77,11 @@ void timelineFields(const Json &a,const std::string &type) {
     if(type=="startTask"&&a.contains("scope"))fields.insert("scope");
     for(auto i=a.begin();i!=a.end();++i)check(fields.count(i.key())!=0,"지원하지 않는 대기·작업·보간 필드입니다: "+i.key());
 }
+void exactFields(const Json &a,const std::set<std::string> &allowed,const std::set<std::string> &required) {
+    check(a.is_object(),"행동 객체가 필요합니다.");
+    for(const auto &key:required)check(a.contains(key)&&!a.at(key).is_null(),"필수 행동 필드가 빠졌거나 null입니다: "+key);
+    for(auto i=a.begin();i!=a.end();++i)check(allowed.count(i.key())!=0,"지원하지 않는 오디오 행동 필드입니다: "+i.key());
+}
 bool loopEscape(const Json &block) {
     if(!block.is_array())return false;
     for(const auto &action:block) {
@@ -96,8 +101,16 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
         check(++count<=128,"갈래를 포함한 행동은 128개까지입니다.");const auto &a=list[i];const auto type=a.at("type").get<std::string>();bool terminal=false;
         timelineFields(a,type);
         check(!c.projectFunction||(type!="respawn"&&type!="setRespawnPoint"),"프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다.");
+        check(!c.projectFunction||(type!="playAudio"&&type!="stopAudio"),"프로젝트 공용 함수에서는 레벨 WAV 오디오를 재생하거나 정지할 수 없습니다.");
+        check(!c.uiAction||(type!="playAudio"&&type!="stopAudio"),"게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.");
         check(!c.projectFunction||(type!="emit"&&type!="portal"),"공용 함수의 신호·레벨 이동은 호출한 곳에서 실행하세요.");
-        if(type=="spawn")valid(validateSpawn(a,c));
+        if(type=="playAudio") {
+            exactFields(a,{"type","audioAssetId","loop"},{"type","audioAssetId"});
+            check(a.at("type")=="playAudio"&&a.at("audioAssetId").is_string(),"재생할 WAV 오디오 에셋 ID를 지정하세요.");
+            const auto assetID=a.at("audioAssetId").get<std::string>();check(id(assetID)&&std::find(c.audioAssets.begin(),c.audioAssets.end(),Json(assetID))!=c.audioAssets.end(),"현재 레벨의 WAV 오디오 에셋을 선택하세요.");
+            if(a.contains("loop"))valid(validate(a.at("loop"),"boolean",c));
+        } else if(type=="stopAudio")exactFields(a,{"type"},{"type"});
+        else if(type=="spawn")valid(validateSpawn(a,c));
         else if(type=="respawn") {
             check(a.size()==2&&a.contains("target"),"리스폰 행동은 target 액터만 필요합니다.");
             valid(validateActor(actorValue(a.at("target")),c));
@@ -203,7 +216,7 @@ int expressionVersion(const Json &v,const Context &c) {
     return version;
 }
 int actionVersion(const Json &a,const Context &c) {
-    const auto type=a.value("type","");int version=type=="setRespawnPoint"?16:type=="respawn"?15:type=="applyForce"?14:type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
+    const auto type=a.value("type","");int version=(type=="playAudio"||type=="stopAudio")?17:type=="setRespawnPoint"?16:type=="respawn"?15:type=="applyForce"?14:type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
     for(const char *key:{"target","enabled","text","condition","value","payload","seconds"})if(a.contains(key)) {
         const auto &value=a.at(key);int required=1;
         if(value.is_array())for(const auto &axis:value)required=std::max(required,expressionVersion(axis,c));else required=expressionVersion(value,c);

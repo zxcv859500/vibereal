@@ -12,6 +12,8 @@ import (
 // Stream sequence checking remains in the packet owner, outside this validator.
 type FrameValidator struct {
 	ids              map[string]bool
+	audioAssetIDs    map[string]bool
+	audioSequence    uint64
 	context          *ActorRegistryContext
 	previous         *ActorRegistry
 	visitEpoch       string
@@ -40,19 +42,23 @@ func NewFrameValidator(start Start) (*FrameValidator, error) {
 	if err != nil {
 		return nil, err
 	}
+	audioIDs, err := audioAssetIDs(start.Scene)
+	if err != nil {
+		return nil, err
+	}
 	lifecycle, err := validateLifecycleStart(start, fields)
 	if err != nil {
 		return nil, err
 	}
 	if lifecycle == nil {
 		ids, err := SceneIDs(start.Scene)
-		return &FrameValidator{ids: ids}, err
+		return &FrameValidator{ids: ids, audioAssetIDs: audioIDs}, err
 	}
 	ui, err := parseGameUIStart(fields["ui"], start, lifecycle)
 	if err != nil {
 		return nil, err
 	}
-	return &FrameValidator{context: lifecycle.context, previous: lifecycle.initial,
+	return &FrameValidator{context: lifecycle.context, previous: lifecycle.initial, audioAssetIDs: audioIDs,
 		visitEpoch: start.VisitEpoch, resourceRevision: start.ResourceRevision, renderBudget: lifecycle.renderBudget,
 		programs: lifecycle.programs, instances: lifecycle.instances, ui: ui}, nil
 }
@@ -113,9 +119,24 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 		return lifecycleError("프레임 검증 문맥 또는 512 KiB 한도를 확인하세요.")
 	}
 	if v.context == nil {
-		return ValidateFrame(raw, v.ids)
+		if len(raw) > MaxFrameBytes {
+			return lifecycleError("프레임 크기 한도를 확인하세요.")
+		}
+		f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents", "status poses hidden playTime")
+		if err != nil {
+			return err
+		}
+		if err := validateFrameFields(f, v.ids, nil, nil); err != nil {
+			return err
+		}
+		sequence, err := validateAudioEvents(f["audioEvents"], v.audioAssetIDs, v.audioSequence)
+		if err != nil {
+			return err
+		}
+		v.audioSequence = sequence
+		return nil
 	}
-	f, err := Object(raw, "status poses hidden playTime logic portal visit registry camera visitEpoch resourceRevision",
+	f, err := Object(raw, "status poses hidden playTime logic portal visit registry camera visitEpoch resourceRevision audioEvents",
 		"status poses hidden playTime registry camera visitEpoch resourceRevision")
 	if err != nil {
 		return err
@@ -137,6 +158,10 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 	}
 	ids := registryIDs(registry)
 	if err := validateFrameFields(f, ids, registry, v.programs); err != nil {
+		return err
+	}
+	audioSequence, err := validateAudioEvents(f["audioEvents"], v.audioAssetIDs, v.audioSequence)
+	if err != nil {
 		return err
 	}
 	var instances runtimeInstances
@@ -210,6 +235,7 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 	}
 	v.previous = registry
 	v.instances = instances
+	v.audioSequence = audioSequence
 	return nil
 }
 

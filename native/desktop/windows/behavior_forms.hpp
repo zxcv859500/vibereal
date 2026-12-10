@@ -81,6 +81,9 @@ struct Environment {
 };
 inline values::Context authoredContext(values::Context c,const Environment &e) {
     if(c.uiAction)return c;
+    c.audioAssets=Json::array();
+    for(const auto &asset:e.state.value("scene",Json::object()).value("assets",Json::array()))
+        if(asset.value("kind",std::string())=="audio")c.audioAssets.push_back(asset.value("id",std::string()));
     c.prefabs=e.state.value("prefabs",Json::array());c.levels=e.state.value("levels",Json::array());
     c.levelId=e.state.value("editLevelId",e.state.value("activeLevelId",""));if(!c.projectFunction)c.prefabInputs=e.state.value("prefabInputs",Json::object());return c;
 }

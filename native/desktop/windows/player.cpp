@@ -4,6 +4,7 @@
 #include "connection_failure.hpp"
 #include "pose_data.hpp"
 #include "runtime_stage.hpp"
+#include "runtime_audio.hpp"
 #include "player_branding.hpp"
 #include "savegame_slots_dialog.hpp"
 #include <windowsx.h>
@@ -31,6 +32,7 @@ std::set<std::string> keys;
 std::unordered_map<std::string, Pose> poses;
 std::unique_ptr<Viewport> viewport;
 Transport transport;
+runtimeaudio::Player runtimeAudio;
 bool connectionFailed = false;
 bool hostStarted = false;
 bool closeRequested = false;
@@ -96,6 +98,7 @@ void input() {
     const bool blocked=viewport&&viewport->runtimeUIBlocked();
     lastUIBlocked=blocked;lastUISuspended=viewport&&viewport->runtimeUISuspended();
     const bool manualPause=paused&&!(viewport&&viewport->runtimeUIEnabled());
+    runtimeAudio.setPaused(manualPause||!active||lastUISuspended);
     transport.send({{"type", "input"}, {"keys", blocked?std::set<std::string>{}:keys}, {"jump", jumps}, {"paused", manualPause || !active || lastUISuspended}});
 }
 void pauseGame(bool value) {
@@ -222,6 +225,8 @@ void packet(Packet packet) {
         viewport->runtimeCancel(runtimecatalog::id(data.at("visitEpoch")),runtimecatalog::integer(data.at("resourceRevision"),1));return;
     }
     if (type == "state") {
+        const auto previousLevel=level;
+        const bool wasPlaying=playing;
         playerState=data;
         if(data.contains("savegameSlotReceipt")&&data["savegameSlotReceipt"].is_object()&&
            data["savegameSlotReceipt"].value("requestId",std::string{})==checkpointSaveRequestId)
@@ -233,14 +238,15 @@ void packet(Packet packet) {
         SetWindowTextW(window, game.c_str());
         SetWindowTextW(title, (game + L"  ·  " + name).c_str());
         const auto next = data.value("activeLevelId", "");
+        const bool nextPlaying=data.value("playing", false);
+        if((wasPlaying&&!nextPlaying)||(wasPlaying&&next!=previousLevel))runtimeAudio.resetSession();
         if (next != level || poses.empty()) {
             if(!viewport->runtimeDisplay())ShowWindow(view, SW_HIDE);
             level = next;
             sceneChanged(scene);
             SetWindowTextW(progress, L"");
         }
-        const bool wasPlaying = playing;
-        playing = data.value("playing", false);
+        playing = nextPlaying;
         if(!playing){savegameFrameAckRequestId.clear();savegameFrameAckVisitEpoch.clear();savegameFrameAckResourceRevision=0;}
         graphicsRecovery.hostState(playing);
         if(playing&&graphicsRecovery.takeStopRequest())transport.send({{"type","stop"}});
@@ -267,6 +273,8 @@ void packet(Packet packet) {
         });
     } else if (type == "frame" && playing && !graphicsRecovery.faulted()) {
         const auto &frame = data.at("frame");
+        runtimeAudio.setPaused(paused||!active||(viewport&&viewport->runtimeUISuspended()));
+        runtimeAudio.consume(frame,playerState.value("scene",Json::object()));
         const auto requestId=data.value("saveRequestId",std::string{});
         if(!requestId.empty()&&frame.contains("visitEpoch")&&frame.contains("resourceRevision")){
             savegameFrameAckRequestId=requestId;savegameFrameAckVisitEpoch=frame.at("visitEpoch").get<std::string>();
@@ -435,6 +443,7 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         PostMessageW(hwnd,WM_CLOSE,0,0); return 0;
     case WM_CLOSE:
         if(!slotui::confirmClose())return 0;
+        runtimeAudio.stop();
         if(viewport)viewport->stopRuntime();
         closeRequested = true; keys.clear();
         if (transport.requestQuit()) DestroyWindow(hwnd);
@@ -573,6 +582,7 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     // before their fonts, renderer and the owned exported-game HICONs.
     if (IsWindow(documentWindow)) DestroyWindow(documentWindow);
     slotui::shutdown();
+    runtimeAudio.stop();
     if (IsWindow(window)) DestroyWindow(window);
     transport.finish(); viewport.reset(); DeleteObject(font);
     if (privateFont) RemoveFontMemResourceEx(privateFont);

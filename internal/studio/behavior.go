@@ -109,6 +109,8 @@ type LogicCondition struct {
 }
 type LogicAction struct {
 	Type          string          `json:"type"`
+	AudioAssetID  string          `json:"audioAssetId,omitempty"`
+	Loop          bool            `json:"loop,omitempty"`
 	PrefabID      string          `json:"prefabId,omitempty"`
 	Bindings      *SpawnBindings  `json:"bindings,omitempty"`
 	Parent        json.RawMessage `json:"parent,omitempty"`
@@ -322,7 +324,7 @@ func (v *LogicCondition) UnmarshalJSON(b []byte) error {
 }
 
 var eventFields = map[string]string{"start": "", "update": "", "enter": "source", "exit": "source", "interact": "source", "contactBegin": "source", "contactEnd": "source", "timer": "seconds", "change": "variable", "signal": "name"}
-var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "impulse": "target value", "applyForce": "target value", "setVelocity": "target value", "setAngularVelocity": "target value", "respawn": "target", "setRespawnPoint": "target", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "forEach": "variable itemVariable indexVariable keyVariable? actions", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing"}
+var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "impulse": "target value", "applyForce": "target value", "setVelocity": "target value", "setAngularVelocity": "target value", "respawn": "target", "setRespawnPoint": "target", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "forEach": "variable itemVariable indexVariable keyVariable? actions", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing", "playAudio": "audioAssetId loop?", "stopAudio": ""}
 
 func init() {
 	actionFields["spawn"] = "prefabId bindings parent? active? transform? result?"
@@ -590,8 +592,11 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 	if l == nil {
 		return nil
 	}
-	if (l.Version < 1 || l.Version > 16) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
-		return errors.New("행동 형식은 1~16이며 변수·규칙은 각각 128개 이하의 배열입니다.")
+	if (l.Version < 1 || l.Version > 17) || len(l.Variables) > maxVariables || len(l.Rules) > 128 || l.Variables == nil || l.Rules == nil {
+		return errors.New("행동 형식은 1~17이며 변수·규칙은 각각 128개 이하의 배열입니다.")
+	}
+	if l.Version >= 17 && (s.authoring == nil || s.authoring.ProjectVersion < gameProjectAudioAssetsVersion || s.Version < 12) {
+		return errors.New("게임 오디오 행동 17에는 프로젝트 형식 23과 장면 형식 12 이상이 필요합니다.")
 	}
 	if l.Version >= 8 && (s.authoring == nil || s.authoring.ProjectVersion < 13 || s.Version < 12) {
 		return errors.New("복합 행동 8 이상에는 프로젝트 형식 13과 장면 형식 12 이상이 필요합니다.")
@@ -648,7 +653,7 @@ func (s Scene) validateLogicWithLimits(maxVariables, maxSignals int, projectFunc
 		}
 		vars[v.key()] = v
 	}
-	baseValues := expressionContext{Version: l.Version, Variables: vars, Signals: signals, Objects: objects, Authoring: s.authoring, ExternalActors: s.externalActors}
+	baseValues := expressionContext{Version: l.Version, Variables: vars, Signals: signals, Objects: objects, AudioAssets: s.audioAssets, Authoring: s.authoring, ExternalActors: s.externalActors}
 	functions, err := validateFunctionDefinitions(l, baseValues, shared)
 	if err != nil {
 		return err

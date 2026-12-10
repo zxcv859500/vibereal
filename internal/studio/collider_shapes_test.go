@@ -183,7 +183,7 @@ func TestCompoundColliderPartsAreBoundedValidatedAndCatalogued(t *testing.T) {
 			}
 		}
 	}
-	if partsField["type"] != "lines" || partsField["jsonArray"] != true || componentCatalog()["version"] != 16 {
+	if partsField["type"] != "lines" || partsField["jsonArray"] != true || componentCatalog()["version"] != 17 {
 		t.Fatalf("compound parts authoring field is missing from catalog v10: %#v", partsField)
 	}
 	fieldSchema := behaviorFieldSchema(partsField)
@@ -208,19 +208,19 @@ func TestCompoundColliderPartsReachBothNativeComponentForms(t *testing.T) {
 			`if(id=="collider")`,
 			`Json::parse(raw)`,
 			`value.erase("parts")`,
-			`catalog.value("version",0) != 16`,
+			`catalog.value("version",0) != 17`,
 		},
 		"../../tests/native_properties_windows.cpp": {
-			`catalog.at("version")==16`,
+			`catalog.at("version")==17`,
 		},
 		"../../tests/native_expression_windows.cpp": {
-			`catalog.at("version")==16`,
+			`catalog.at("version")==17`,
 		},
 		"../../tests/native_timeline_windows.cpp": {
-			`catalog.at("version")==16`,
+			`catalog.at("version")==17`,
 		},
 		"../../tests/native_timeline_macos.m": {
-			`catalog[@"version"] isEqual:@16`,
+			`catalog[@"version"] isEqual:@17`,
 		},
 	} {
 		data, err := os.ReadFile(path)

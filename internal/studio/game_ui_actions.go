@@ -97,7 +97,7 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen, game map[s
 			if len(screen.Levels) != 0 && !slices.Contains(screen.Levels, level.ID) {
 				continue
 			}
-			values := expressionContext{Version: 7, Variables: map[string]LogicVariable{}, Signals: map[string]string{}, Objects: map[string]Object{}, Authoring: project.authoringContext()}
+			values := expressionContext{Version: 7, Variables: map[string]LogicVariable{}, Signals: map[string]string{}, Objects: map[string]Object{}, AudioAssets: projectAudioAssetIDs(project.Assets), Authoring: project.authoringContext()}
 			functions := map[string]LogicFunction{}
 			if level.Scene.Logic != nil {
 				for _, variable := range level.Scene.Logic.Variables {

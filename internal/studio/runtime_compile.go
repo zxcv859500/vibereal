@@ -455,6 +455,7 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 				continue
 			}
 			resolved.Prefabs = append(resolved.Prefabs, d)
+			usedInLevel(used, Scene{Logic: d.Logic})
 			for _, o := range d.Objects {
 				if o.AssetID != "" {
 					used[o.AssetID] = true
@@ -463,7 +464,7 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 		}
 	}
 	resolved.Assets = referencedAssets(p.Assets, used)
-	if resolved.Version == gameProjectAudioAssetsVersion {
+	if resolved.Version == gameProjectAudioAssetsVersion && !projectHasAudioAssets(resolved) {
 		resolved.Version = gameProjectAssetBundleFoldersVersion
 	}
 	clearProjectAssetBundleFolders(&resolved)

@@ -179,6 +179,12 @@ NSScrollView *VRBehaviorScroll(NSView *document) {
         if (!value) value = variable[@"initial"];
     }
     if ([type isEqual:@"actor"]) options = VRBehaviorActorChoices(_scene);
+    if ([type isEqual:@"audioAsset"]) {
+        NSMutableArray *list=[NSMutableArray array];
+        for(NSDictionary *asset in _scene[@"assets"])if([asset[@"kind"] isEqual:@"audio"])
+            [list addObject:@{@"value":asset[@"id"],@"label":asset[@"name"] ?: asset[@"id"]}];
+        options=list;
+    }
     if ([type isEqual:@"level"]) {
         NSMutableArray *list = [NSMutableArray array];
         for (NSDictionary *level in _levels) [list addObject:@{@"value":level[@"id"],@"label":level[@"name"] ?: level[@"id"]}];
