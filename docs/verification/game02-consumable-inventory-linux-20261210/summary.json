@@ -49,17 +49,32 @@
     "Local verification results are not GitHub status checks."
   ],
   "pullRequest": {
-    "number": null,
-    "url": null,
-    "state": "not created yet",
-    "head": "dde96ab583f6bc5901a1ffd810a400d970ec4662"
+    "number": 171,
+    "url": "https://github.com/zxcv859500/vibereal/pull/171",
+    "stateAtInventory": "open",
+    "base": "main",
+    "baseSha": "3a0354f7aa97af2c5d381cfa9c2542bcc766433d",
+    "headAtInventory": "2a965d90be466ced99c05534cef3a8c73bcd4489",
+    "stateAtCloseout": "pending",
+    "merged": false
   },
   "github": {
+    "pullRequestWorkflowRunsAtInventory": [
+      {
+        "id": 48486655442,
+        "runNumber": 126,
+        "name": "Cloud native QA",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "combinedStatusesAtInventory": [],
+    "submittedReviewsAtInventory": 0,
+    "conversationCommentsAtInventory": 0,
+    "inlineReviewThreadsAtInventory": 0,
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
-    "pullRequestWorkflowRunsForFinalReviewedHead": [],
-    "combinedStatusesForFinalReviewedHead": [],
-    "note": "GitHub workflow/status will be inspected after the pull request is created; this summary records local results only."
+    "note": "Workflow run #126 was queued at the initial PR head. No Actions run was started, rerun, or cancelled by the agent. The combined status list was empty."
   },
   "independentReview": {
     "status": "pending"
