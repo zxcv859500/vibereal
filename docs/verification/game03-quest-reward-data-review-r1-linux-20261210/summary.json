@@ -174,5 +174,11 @@
     "Windows portable model and source guards do not execute AppKit/Win32 controls.",
     "Project format 13 play and export remain gated; local Linux results are not GitHub status checks."
   ],
-  "testedParentCommit": "01578d9204cfaf10727ff91a467a1c25f185e04c"
+  "testedParentCommit": "01578d9204cfaf10727ff91a467a1c25f185e04c",
+  "testedCommit": "91217eb",
+  "pullRequest": {
+    "number": 186,
+    "url": "https://github.com/zxcv859500/vibereal/pull/186",
+    "reviewedHead": "01578d9204cfaf10727ff91a467a1c25f185e04c"
+  }
 }
