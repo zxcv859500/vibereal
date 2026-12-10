@@ -265,6 +265,41 @@
         "Draw source and destination headings within clipped card bounds with tail truncation."
       ],
       "prComment": "https://github.com/zxcv859500/vibereal/pull/183#issuecomment-7595284250"
+    },
+    {
+      "reviewedHeadSha": "a46c5e6cbe0e562df8ad5fd34e767f514e167408",
+      "findings": [],
+      "prComment": "https://github.com/zxcv859500/vibereal/pull/183#issuecomment-7595350621"
     }
-  ]
+  ],
+  "pullRequest": {
+    "number": 183,
+    "url": "https://github.com/zxcv859500/vibereal/pull/183",
+    "state": "closed",
+    "merged": true,
+    "mergedAtUtc": "2026-12-10T17:57:56Z",
+    "reviewedHeadSha": "a46c5e6cbe0e562df8ad5fd34e767f514e167408",
+    "mergeCommitSha": "4352172d6130ff992ae90ebb8c2d0f2735bd2510",
+    "formalReviewSubmissions": [],
+    "inlineReviewThreads": [],
+    "conversationReviewComments": [
+      "https://github.com/zxcv859500/vibereal/pull/183#issuecomment-7595284250",
+      "https://github.com/zxcv859500/vibereal/pull/183#issuecomment-7595350621"
+    ],
+    "workflowAtUtc": "2026-12-10T18:00:57Z",
+    "workflowRun": {
+      "id": 48609840473,
+      "name": "Cloud native QA",
+      "event": "pull_request",
+      "headSha": "a46c5e6cbe0e562df8ad5fd34e767f514e167408",
+      "status": "pending",
+      "conclusion": null,
+      "combinedStatus": "pending",
+      "statusContextCount": 0,
+      "checkRunCount": 0,
+      "manuallyStartedOrRerun": false
+    },
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true
+  }
 }
