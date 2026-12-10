@@ -8,18 +8,18 @@
 
 프로젝트 `ui` 필드를 선택적으로 추가하고 사용할 때 프로젝트 형식을 13으로 승격한다. Scene은 UI 라이브러리를 소유하지 않으며 기존 최대 12를 유지한다. 프로젝트 13은 기존 projectFunctions/prefabs/prefabInstances/prefabRuleOrders를 유지한다. UI 없는 구형 프로젝트는 형식/동작/직렬화를 그대로 유지한다. `ui:null`과 형식 12 이하의 ui 필드는 거절한다. 프로젝트13의 ui 생략은 허용하며 UI 삭제 뒤에도 형식13을 자동 하향하지 않는다. 구형 템플릿에 형식13을 내보내지 않는다. 실제 네이티브 조작·GPU·게임 배포 인수 전에는 형식13 프로젝트(ui 생략 포함)의 플레이·HTML·네이티브 배포를 진입점에서 설명과 함께 거절한다. UI를 조용히 삭제하거나 무시하지 않는다. 단일 Scene/AI 장면 편집은 공용 UI를 보존한다.
 
-## 공개 데이터 v1~v3
+## 공개 데이터 v1~v4
 
 알 수 없는 필드, 명시 null, 중복 JSON key, 잘못된 UTF-8·단독 Unicode surrogate escape/타입/비유한 수를 거절한다. 생략 가능한 필드는 아래 명시한 것뿐이다. 기본값은 생성 도구가 작성하며 읽기/저장에서 임의 삽입하지 않는다. 식별자는 기존 `[A-Za-z0-9_-]{1,64}`, 이름은 기존 1~80 Unicode scalar 규칙이다.
 
-- `ui`: `{version:1, referenceSize:[1280,720], images:[], screens:[]}`. 읽기는 UI 형식 1~3을 받으며, referenceSize 각 값은 정수 1~4096이다. 새 UI는 1로 시작한다.
+- `ui`: `{version:1, referenceSize:[1280,720], images:[], screens:[]}`. 읽기는 UI 형식 1~4를 받으며, referenceSize 각 값은 정수 1~4096이다. 새 UI는 1로 시작한다.
 - 이미지: `{id,name,png}`. png는 표준 base64의 실제 PNG bytes. 이미지 ID는 프로젝트 UI 라이브러리에서 고유하다. 기존 모델 Asset 배열을 바꾸지 않고 프로젝트 공용 UI 이미지로 저장하며 모든 화면이 공유한다. 콘텐츠 브라우저에는 모델과 UI 이미지의 종류를 구분해 제공할 계획이다. 일반 텍스처/재질/오디오 Asset 체계의 완료로 간주하지 않는다.
-- 화면: `{id,name,role,modal,levels,root,nodes}`. modal은 bool이며 생성 기본값은 title/pause=true, hud/overlay=false다. role=`title|hud|pause|overlay`; levels=[]는 모든 레벨 적용, 비어 있지 않으면 고유하고 존재하는 level ID 목록. root는 정확히 하나의 루트 Container ID. 프로젝트 안에서 화면 ID 고유. 역할별 여러 화면은 허용하고 활성 선택은 후속 runtime 계약에서 명시한다.
+- 화면: `{id,name,role,modal,levels,root,nodes}`. modal은 bool이며 생성 기본값은 title/pause=true, hud/overlay=false다. role=`title|hud|pause|overlay`; levels=[]는 모든 레벨 적용, 비어 있지 않으면 고유하고 존재하는 level ID 목록. root는 정확히 하나의 루트 Container ID. 프로젝트 안에서 화면 ID 고유. 역할별 여러 화면을 허용하며 UI4의 screen 연결로 특정 pause 화면을 선택한다.
 - 노드 공통 필수: `{id,name,type,parent,rect,visible,enabled,hitTest}`. hitTest는 auto|none; 생성 기본값은 button=auto, 장식 text/image/container=none이다. type=`container|text|image|button`; parent는 루트만 빈 문자열, 다른 노드는 같은 화면 Container ID. node ID는 화면 안에서 고유. nodes 배열 순서가 sibling/z 순서이며 모든 노드가 root에 연결되어야 한다. visible/enabled는 bool.
 - rect 필수: `{anchor:[0,0],pivot:[0,0],position:[0,0],size:[100,40]}`. anchor/pivot는 각각 0~1의 유한 수, position은 -16384~16384, size는 0~8192. 배열 길이는 정확히 2. root rect는 position/anchor/pivot=[0,0], size=referenceSize이고 실제 layout은 뷰포트를 채운다.
 - container 추가 필수: `layout`=`canvas|row|column`, `gap`=0~1024, `padding`=[left,top,right,bottom] 각0~1024, `clip`=bool, `background`=`#RRGGBBAA`. 다른 type의 필드 사용 금지.
 - text 추가 필수: `text`(0~1024 scalar), `fontSize`=정수8~96, `color`=`#RRGGBBAA`, `align`=`left|center|right`, `wrap`=bool.
-- button 추가 필수: text/fontSize/color/align/wrap(위와 같음), `background`=`#RRGGBBAA`. 활성 버튼 클릭은 screenId/nodeId를 가진 UI event이며 고정 버튼 역할만 hardcode하지 않는다. 이벤트/행동 계약 연결은 후속 단계다.
+- button 추가 필수: text/fontSize/color/align/wrap(위와 같음), `background`=`#RRGGBBAA`. 활성 버튼 클릭은 screenId/nodeId를 가진 UI event이며 고정 버튼 역할만 hardcode하지 않는다. UI2+에서 intent/actions, UI4에서 pause 화면 이동을 선택할 수 있다.
 - image 추가 필수: `imageId`(존재하는 공유 UI 이미지), `fit`=`contain|cover|stretch`, `tint`=`#RRGGBBAA`.
 - 노드 선택 필드 `bindings`: `{text?:binding, visible?:binding, enabled?:binding}`. text는 text/button만. UI1/2 binding의 `type`은 boolean/number/string이며 text는 세 타입, visible/enabled는 boolean만 받는다. UI3에서만 text에 `{variable:"game:questLog",type:"stringList",fallback:["열쇠를 찾으세요"]}`를 추가로 허용한다. 목록은 선언 descriptor가 정확히 array<string>이어야 하며 fallback과 표시값은 최대 8개·항목당 120 Unicode scalar·줄바꿈 포함 1024 scalar다. 배열의 다른 구조와 enum·actor 변수는 계속 거절한다. 목록은 단방향 직접 변수 바인딩이다.
 - game 변수는 전체 프로젝트의 선언을 사용하며 선언 없는 현재 레벨에서도 같은 전역값을 보여야 한다. level 바인딩은 비어 있지 않은 화면 levels 목록을 요구하고 그 모든 레벨에 같은 키·타입·복합 descriptor가 선언돼 있어야 한다. 이름 우연 일치로 모든 레벨에 자동 연결하지 않는다. UI1/2 scalar fallback은 타입 일치·유한 수·문자열160 scalar 이하이고, UI3 stringList는 위의 목록 한도를 따른다. fallback은 runtime 키가 없을 때만 사용한다. UI3의 현재 목록이 표시 한도를 넘으면 게임 상태를 자르지 않고 해당 UI fallback을 사용한다. text 바인딩의 bool은 true/false, number는 유한 JS String(number)(-0은0), string은 그대로 사용하고 stringList는 줄바꿈으로 합친다. 바인딩·부모 visible/enabled를 먼저 평가하고 그 결과로 flow 배치를 계산한다.
@@ -28,22 +28,29 @@
 
 UI 형식 3은 UI2 버튼 동작을 그대로 포함하고, text 슬롯에 제한된 `stringList`를 추가한다. UI1/2 자료는 계속 UI1/2로 읽고 저장하며, 목록을 추가하는 편집기는 제작자의 확인을 받은 뒤에만 UI3으로 올린다. 목록 기본값은 JSON 문자열 배열로 편집한다. Go 프로젝트 validator, JavaScript layout/runtime, enginewire 작업 경계와 native projection parser가 같은 크기 제한을 적용한다. 실행 화면에는 현재 바인딩된 변수만 넘기며, 상한을 넘긴 동적 게임 목록은 보존하고 화면 fallback으로 대체한다.
 
+## 모달 페이지 이동 v4
+
+UI4는 UI3 문자열 목록과 UI2 버튼 동작을 보존하고 `{kind:"screen",screenId:"dialogue_page"}` 연결을 추가한다. 대상은 같은 프로젝트의 `role:"pause"`, `modal:true` 화면이어야 하며 원본 버튼 화면이 적용되는 모든 레벨에서 사용할 수 있어야 한다. 편집기는 조건을 만족하는 대상만 고르고, UI1~3 자료를 UI4로 올릴 때 제작자가 형식 승격을 확인한다.
+
+플레이 중이거나 이미 일시 정지한 상태에서 연결을 누르면 지정한 pause 화면 한 장을 표시하고 게임 입력과 세계 tick을 멈춘다. 이 연결은 별도 대화 엔진이나 저장 데이터를 만들지 않는다. 기존 버튼의 `resume` intent로 대화 페이지를 닫으며, 안정된 checkpoint는 현재 pause 화면 ID를 보존해 복원 후 같은 페이지를 표시한다. 일반 `pause` intent의 기존 다중 pause 화면 표시와 UI1~3 동작은 유지한다. 이 런타임 경로의 Node 검증은 소스 동작만 확인하며 형식13 플레이 gate나 실제 네이티브 UI/GPU/device 인수를 해제하지 않는다.
+
 이 기능은 Game UI의 데이터·작성·CPU 투영 계약을 확장한다. 프로젝트 형식 13의 제품 플레이·HTML/native 내보내기 gate, 실제 macOS/Windows GUI·GPU 표시와 패키지 인수는 그대로 별도 조건이다.
 
-## 버튼 연결 v2와 실행 기반 · 소스 구현 중
+## 버튼 연결 v2/v4와 실행 기반 · 소스 구현 중
 
 2026년 12월 1일 후속 구현이다. **공개 데이터·저장, 공통 실행 모듈, 네이티브 합성 모듈의 기반을 구현했으며 플레이·배포 연결은 아직 미완료**다. 프로젝트13의 실행 제한과 공식 배포는 유지한다. 후속 엔진/화면 구동부 연결은 파이프6과 game.ui.runtime.v1을 명시적으로 협상한다. 구형 파이프5와 새 UI 자료를 혼용하지 않는다.
 
 ### 버튼 데이터와 저장
 
-UI v1의 필드·왕복·신규 생성 기본값은 유지한다. `ui.version:2`에서 Button만 선택 필드 `onClick`을 가진다. 두 형태 중 하나만 허용한다.
+UI v1의 필드·왕복·신규 생성 기본값은 유지한다. `ui.version:2` 이상에서 Button만 선택 필드 `onClick`을 가진다. intent/actions는 UI2 이상, 화면 이동은 UI4 이상에서만 허용하며 한 형태만 지정한다.
 
 - `{kind:"intent",intent:"newGame"|"pause"|"resume"|"restart"|"returnToTitle"}`
+- `{kind:"screen",screenId:"모달 pause 화면 ID"}` (UI4)
 - `{kind:"actions",actions:[기존 행동 1~16개]}`
 
 intent와 actions를 섞거나 다른 노드에 지정하지 않는다. 행동의 set/add/toggle/call/emit/portal/spawn 등은 기존 타입·표현식·참조·예산 검증을 재사용하며 실행 코드나 별도 스크립트를 저장하지 않는다. UI에는 암묵적인 이벤트 인자·지역 변수·프리팹 비공개 문맥이 없다. 레벨 변수·직접 공개 액터·레벨 함수·신호·레벨 이동과 레벨 참조를 사용하는 생성 바인딩은 명시적인 화면 levels가 필요하고 모든 적용 레벨에서 유효해야 한다. 프로젝트 공용 함수와 각 적용 레벨에 선언된 game 변수만 사용하는 전역 행동은 허용하며, 함수 인자에 레벨 참조를 넣으면 그 참조의 levels 조건도 적용한다. UI의 emit/신호 연결은 각 레벨의 공개 신호 선언을 요구한다. 기존 행동의 미선언 신호 허용은 변경하지 않는다. UI 행동의 game 변수 읽기·변경 모두 화면이 적용되는 모든 레벨의 실제 선언이 필요하다. 표시 바인딩의 합집합 카탈로그·fallback 정책과 구별한다.
 
-onClick이 있는 자료는 UI2 이상이어야 한다. UI1 자료의 읽기·전체 교체도 계속 허용한다. 화면 한 개를 보내는 저장 `gameUIScreenSet`과 초안 `gameUIPreview` 명령은 `uiVersion:2` 또는 `3`으로 명시 승격할 수 있다. 기존 형식 생략은 버전을 보존하며 명시적 downgrade는 거절한다. UI3는 UI2 동작과 stringList를 모두 보존한다. 저장 전 참조 검증·디스크 쓰기·영수증·undo/redo·복사를 재사용하며 UI 행동에서 사용하는 변수/함수/신호/레벨을 지우면 원본을 보존하고 거절한다. UI3 승격은 stringList를 추가할 때 별도로 확인한다. 실제 창·제공자·배포 인수와 데이터 명령 검사를 구분한다.
+onClick이 있는 자료는 UI2 이상이어야 하며 screen 이동은 UI4여야 한다. UI1 자료의 읽기·전체 교체도 계속 허용한다. 화면 한 개를 보내는 저장 `gameUIScreenSet`과 초안 `gameUIPreview` 명령은 `uiVersion:2`, `3`, `4`로 명시 승격할 수 있다. 기존 형식 생략은 버전을 보존하며 명시적 downgrade는 거절한다. UI3는 UI2 동작과 stringList를, UI4는 UI3까지의 필드와 모달 화면 이동을 보존한다. 저장 전 참조 검증·디스크 쓰기·영수증·undo/redo·복사를 재사용하며 UI 행동에서 사용하는 변수/함수/신호/레벨/화면을 지우면 원본을 보존하고 거절한다. stringList와 화면 이동은 각각 필요한 UI 형식으로 명시 승격한다. 실제 창·제공자·배포 인수와 데이터 명령 검사를 구분한다.
 
 ### 공통 실행 모듈과 남은 통신 연결
 

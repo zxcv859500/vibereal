@@ -210,7 +210,8 @@ struct Draft {
     bool editable() const { return !pending() && !disconnected && !stale && !state.value("playing", false) && !baseRevision.empty(); }
     bool acceptsButton(const Json &expected,const std::string &revision)const{return editable()&&value.is_object()&&value==expected&&baseRevision==revision;}
     bool applyButton(const Json &expected,const std::string &revision,const std::string &id,const Json &click,int version){
-        if(!acceptsButton(expected,revision)||(version!=uiVersion&&(version!=2&&version!=3))||version<uiVersion||(!click.is_null()&&version<2))return false;
+        const int required=!click.is_null()&&click.is_object()&&click.value("kind","")=="screen"?4:2;
+        if(!acceptsButton(expected,revision)||(version!=uiVersion&&(version!=2&&version!=3&&version!=4))||version<uiVersion||(!click.is_null()&&version<required))return false;
         auto candidate=value;auto *button=find(candidate["nodes"],id);if(!button||button->value("type","")!="button")return false;
         if(click.is_null())button->erase("onClick");else(*button)["onClick"]=click;value.swap(candidate);uiVersion=version;return true;
     }

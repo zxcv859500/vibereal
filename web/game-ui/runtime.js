@@ -131,6 +131,7 @@
     // mutate the world. Later phases must be valid too, not just the first HUD.
     for(const screen of ui.screens)if(applicable(screen))projector.projectScreen(screen.id,ui.referenceSize[0],ui.referenceSize[1],projectionVariables(screen,initialVariables));
     let phase=restored?.phase??data.phase??(ui.screens.some(s=>applicable(s)&&s.role==='title')?'title':'playing');
+    let activePauseScreenId=restored?.activePauseScreenId??'';
     if(!['title','playing','paused'].includes(phase))fail('invalid phase');
     if(phase==='title'&&!ui.screens.some(s=>applicable(s)&&s.role==='title'))fail('title phase needs an applicable title screen');
     let frame=0,processedSeq=0,transition=null,failure=null,disposed=false,viewport=restored?{...owner.viewport}:null;
@@ -148,7 +149,9 @@
       // HUD is the base, phase UI follows, overlay is the top stratum. Within
       // each stratum authored screen order is paint/input order.
       const roles=phase==='title'?['title','overlay']:phase==='paused'?['hud','pause','overlay']:['hud','overlay'];
-      return roles.flatMap(role=>ui.screens.filter(s=>s.role===role&&applicable(s)));
+      return roles.flatMap(role=>role==='pause'&&activePauseScreenId
+        ?ui.screens.filter(s=>s.id===activePauseScreenId&&applicable(s))
+        :ui.screens.filter(s=>s.role===role&&applicable(s)));
     }
     function suspended(){return phase!=='playing'||!!transition||!!failure;}
     function blocked(){return suspended()||screens().some(s=>s.modal);}
@@ -192,12 +195,18 @@
       return {world:staged.value,ui:copy(staged.ui)};
     }
     function intent(name){
-      if(name==='pause'){if(phase!=='playing')return 'notPlaying';phase='paused';release();return null;}
-      if(name==='resume'){if(phase!=='paused')return 'notPaused';phase='playing';release();return null;}
+      if(name==='pause'){if(phase!=='playing')return 'notPlaying';phase='paused';activePauseScreenId='';release();return null;}
+      if(name==='resume'){if(phase!=='paused')return 'notPaused';phase='playing';activePauseScreenId='';release();return null;}
       if(name==='newGame'&&phase!=='title')return 'notTitle';
       if(name==='restart'&&phase==='title')return 'notPlaying';
       if(name==='returnToTitle'&&phase==='title')return 'alreadyTitle';
       transition={intent:name,seq:processedSeq+1};release();return null;
+    }
+    function showScreen(id){
+      if(phase!=='playing'&&phase!=='paused')return 'notPlaying';
+      const target=ui.screens.find(s=>s.id===id&&applicable(s)&&s.role==='pause'&&s.modal);
+      if(!target)return 'screenUnavailable';
+      phase='paused';activePauseScreenId=id;release();return null;
     }
     function apply(command){
       live();
@@ -232,6 +241,7 @@
       }
       if(!reason)try {
         if(action.kind==='intent'){reason=intent(action.intent);if(transition)status='transition';}
+        else if(action.kind==='screen')reason=showScreen(action.screenId);
         else {
           world.dispatch(copy(action.actions),{levelId:data.levelId,screenId:command.screenId,nodeId:command.nodeId});
           const portal=world.snapshot().portal;
@@ -253,6 +263,7 @@
       options=options===undefined?{}:options;checkpointFields(options,[],['budget']);
       validateCheckpointHeld(held);
       const value={version:1,levelId:data.levelId,sourceVisitEpoch:data.visitEpoch,phase,worldStarted:world.isStarted(),gameState:{...(data.gameState||{})},held:{...held,keys:held.keys.slice()}};
+      if(activePauseScreenId)value.activePauseScreenId=activePauseScreenId;
       validateCheckpoint(value,source);
       return checkpointCodec().encode(value,{maxBytes:MaxCheckpointBytes,budget:options.budget});
     }
@@ -297,11 +308,15 @@
     for(const key of required)if(!own(value,key))fail('missing checkpoint field '+key);
   }
   function validateCheckpoint(value,source){
-    checkpointFields(value,['version','levelId','sourceVisitEpoch','phase','worldStarted','gameState','held']);
+    checkpointFields(value,['version','levelId','sourceVisitEpoch','phase','worldStarted','gameState','held'],['activePauseScreenId']);
     if(value.version!==1||value.levelId!==source.data.levelId)fail('checkpoint version or level mismatch');
     identity(value.sourceVisitEpoch);
     if(!['title','playing','paused'].includes(value.phase)||typeof value.worldStarted!=='boolean'||(value.phase==='title')===value.worldStarted)fail('checkpoint phase and start state disagree');
     if(value.phase==='title'&&!source.ui.screens.some(screen=>source.applicable(screen)&&screen.role==='title'))fail('title phase needs an applicable title screen');
+    if(own(value,'activePauseScreenId')){
+      identifier(value.activePauseScreenId);
+      if(value.phase!=='paused'||!source.ui.screens.some(screen=>screen.id===value.activePauseScreenId&&source.applicable(screen)&&screen.role==='pause'&&screen.modal))fail('checkpoint dialogue page is unavailable');
+    }
     validateCheckpointHeld(value.held);
     if(!value.gameState||typeof value.gameState!=='object'||Array.isArray(value.gameState))fail('checkpoint shared variables must be an object');
     checkpointFields(value.gameState,[],Object.keys(value.gameState));

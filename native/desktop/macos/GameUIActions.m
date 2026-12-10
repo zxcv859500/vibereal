@@ -52,6 +52,15 @@ NSDictionary *VRGameUIActionContext(NSDictionary *host,NSDictionary *screen,NSSt
     for(NSString *key in @[@"variables",@"signals",@"functions"])common[key]=intersection(contexts,key);
     common[@"scene"]=@{@"objects":intersection(contexts,@"objects")};
     common[@"uiContexts"]=contexts;common[@"levels"]=destinations;
+    NSMutableArray *screenTargets=[NSMutableArray array];
+    for(NSDictionary *candidate in host[@"uiScreens"] ?: @[]) {
+        if(![candidate[@"role"] isEqual:@"pause"] || ![candidate[@"modal"] boolValue])continue;
+        NSArray *targetLevels=candidate[@"levels"] ?: @[];BOOL applies=YES;
+        if(!explicit)applies=targetLevels.count==0;
+        else for(NSString *identifier in ids)if(targetLevels.count && ![targetLevels containsObject:identifier]){applies=NO;break;}
+        if(applies)[screenTargets addObject:@{@"id":candidate[@"id"] ?: @"",@"name":candidate[@"name"] ?: candidate[@"id"] ?: @""}];
+    }
+    common[@"screenTargets"]=screenTargets;
     return common;
 }
 NSString *VRGameUIConnectionError(id connection,NSDictionary *context) {
@@ -59,6 +68,7 @@ NSString *VRGameUIConnectionError(id connection,NSDictionary *context) {
     if(![connection isKindOfClass:NSDictionary.class])return @"버튼 연결 객체가 필요합니다.";
     NSString *kind=connection[@"kind"];
     if([kind isEqual:@"intent"]){if([connection count]!=2 || ![@[@"newGame",@"pause",@"resume",@"restart",@"returnToTitle"] containsObject:connection[@"intent"]])return @"게임 동작은 새 게임·일시 정지·재개·재시작·타이틀 복귀 중 하나입니다.";return nil;}
+    if([kind isEqual:@"screen"]){if([connection count]!=2 || ![connection[@"screenId"] isKindOfClass:NSString.class])return @"대화 페이지 이동에 대상 화면이 필요합니다.";for(NSDictionary *target in context[@"screenTargets"] ?: @[])if([target[@"id"] isEqual:connection[@"screenId"]])return nil;return @"적용 레벨에서 사용할 수 있는 모달 대화 페이지를 선택하세요.";}
     if(![kind isEqual:@"actions"] || [connection count]!=2)return @"버튼 연결은 게임 동작 또는 행동 목록입니다.";
     if(!context)return @"버튼 행동 문맥을 확인하세요.";
     return VRBehaviorActionsError(connection[@"actions"],context,16);
@@ -67,7 +77,7 @@ NSString *VRGameUIScreenActionsError(NSDictionary *screen,NSDictionary *host,NSS
     NSDictionary *context=nil;
     for(NSDictionary *node in screen[@"nodes"])if(node[@"onClick"]) {
         NSString *issue=nil;
-        if([node[@"onClick"][@"kind"] isEqual:@"actions"] && !context)context=VRGameUIActionContext(host,screen,revision,&issue);
+        if(![node[@"onClick"][@"kind"] isEqual:@"intent"] && !context)context=VRGameUIActionContext(host,screen,revision,&issue);
         if(!issue)issue=VRGameUIConnectionError(node[@"onClick"],context);
         if(issue)return [NSString stringWithFormat:@"버튼 ‘%@’: %@",node[@"name"] ?: node[@"id"],issue];
     }return nil;
@@ -76,14 +86,16 @@ NSDictionary *VRGameUIConnectionDraft(id connection,NSInteger currentVersion,BOO
     connection=connection ?: NSNull.null;NSString *issue=VRGameUIConnectionError(connection,context);
     if(issue){if(error)*error=issue;return nil;}
     // None cannot create a new format change, even if the checkbox was checked.
-    // A prior accepted action or saved UI2/UI3 keeps its format until reset.
-    BOOL upgrade=currentVersion>=2 || (connection!=NSNull.null && optIn);
-    if(connection!=NSNull.null && !upgrade){if(error)*error=@"버튼 동작을 사용하려면 ‘UI 형식 2 사용’을 명시적으로 선택하세요.";return nil;}
-    NSMutableDictionary *result=[@{@"onClick":connection} mutableCopy];if(upgrade)result[@"uiVersion"]=@(currentVersion>=2?currentVersion:2);return result;
+    // A prior accepted action or saved UI2/UI3/UI4 keeps its format until reset.
+    NSInteger required=connection!=NSNull.null && [connection[@"kind"] isEqual:@"screen"]?4:2;
+    BOOL upgrade=currentVersion>=required || (connection!=NSNull.null && optIn);
+    if(connection!=NSNull.null && !upgrade){if(error)*error=required==4?@"대화 페이지 이동을 저장하려면 ‘UI 형식 4’ 승격을 선택하세요.":@"버튼 동작을 저장하려면 ‘UI 형식 2’ 승격을 선택하세요.";return nil;}
+    NSMutableDictionary *result=[@{@"onClick":connection} mutableCopy];if(upgrade)result[@"uiVersion"]=@(MAX(currentVersion,required));return result;
 }
 NSString *VRGameUIConnectionSummary(NSDictionary *connection) {
     if(!connection)return @"동작 없음";
     if([connection[@"kind"] isEqual:@"actions"])return [NSString stringWithFormat:@"행동 목록 · %lu개",(unsigned long)[connection[@"actions"] count]];
+    if([connection[@"kind"] isEqual:@"screen"])return [NSString stringWithFormat:@"대화 페이지 이동 · %@",connection[@"screenId"] ?: @"?"];
     NSDictionary *labels=@{@"newGame":@"새 게임",@"pause":@"일시 정지",@"resume":@"재개",@"restart":@"재시작",@"returnToTitle":@"타이틀 복귀"};
     return labels[connection[@"intent"]] ?: @"기존 연결 · 확인 필요";
 }

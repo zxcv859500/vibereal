@@ -42,6 +42,16 @@ func (p GameProject) gameUIActionContext(revision string) fields {
 			"gates": gates,
 		})
 	}
+	uiScreens := make([]fields, 0)
+	if p.UI != nil {
+		uiScreens = make([]fields, 0, len(p.UI.Screens))
+		for _, screen := range p.UI.Screens {
+			uiScreens = append(uiScreens, fields{
+				"id": screen.ID, "name": screen.Name, "role": screen.Role,
+				"modal": screen.Modal, "levels": append([]string{}, screen.Levels...),
+			})
+		}
+	}
 	prefabs := make([]fields, 0, len(p.Prefabs))
 	for _, prefab := range p.Prefabs {
 		inputs := prefab.Inputs
@@ -58,7 +68,7 @@ func (p GameProject) gameUIActionContext(revision string) fields {
 		prefabs = append(prefabs, fields{"id": prefab.ID, "name": prefab.Name, "inputs": inputs, "objectCount": len(prefab.Objects)})
 	}
 	return fields{
-		"version": 1, "actionVersion": 7, "projectRevision": revision,
+		"version": 1, "actionVersion": 7, "projectRevision": revision, "uiScreens": uiScreens,
 		"catalog": componentCatalog(), "projectFunctions": gameUIActionSignatures(p.ProjectFunctions),
 		"prefabs": prefabs, "levels": levels,
 	}

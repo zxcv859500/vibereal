@@ -189,7 +189,7 @@ func TestGameUIStrictJSONAndUnicode(t *testing.T) {
 
 func TestGameUIReferencesTypesAndAuthoredBounds(t *testing.T) {
 	for name, mutate := range map[string]func(*GameProject){
-		"ui version":          func(p *GameProject) { p.UI.Version = 4 },
+		"ui version":          func(p *GameProject) { p.UI.Version = 5 },
 		"reference bounds":    func(p *GameProject) { p.UI.ReferenceSize[0] = 4097 },
 		"duplicate image":     func(p *GameProject) { p.UI.Images = append(p.UI.Images, p.UI.Images[0]) },
 		"duplicate screen":    func(p *GameProject) { p.UI.Screens = append(p.UI.Screens, p.UI.Screens[0]) },

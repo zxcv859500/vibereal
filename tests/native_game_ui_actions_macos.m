@@ -18,11 +18,12 @@ static NSDictionary *state(NSDictionary *screen,NSInteger version,NSString *revi
 int main(int argc,char **argv) {@autoreleasepool {
     NSDictionary *catalog=@{@"actions":@[@{@"id":@"portal"},@{@"id":@"message"}],@"expressions":@{}};
     NSMutableDictionary *a=level(@"a"),*b=level(@"b"),*c=level(@"c");
-    NSMutableDictionary *host=VRGameUICopy(@{@"version":@1,@"actionVersion":@7,@"projectRevision":@"r1",@"catalog":catalog,@"levels":@[a,b,c],@"projectFunctions":@[function(@[])],@"prefabs":@[@{@"id":@"simple",@"name":@"프리팹",@"objectCount":@1,@"inputs":@{@"actors":@[],@"variables":@[],@"signals":@[],@"portals":@[]}}]});
+    NSMutableDictionary *host=VRGameUICopy(@{@"version":@1,@"actionVersion":@7,@"projectRevision":@"r1",@"catalog":catalog,@"levels":@[a,b,c],@"uiScreens":@[@{@"id":@"dialogue",@"name":@"대화",@"role":@"pause",@"modal":@YES,@"levels":@[]},@{@"id":@"partial-dialogue",@"name":@"부분 대화",@"role":@"pause",@"modal":@YES,@"levels":@[@"a"]},@{@"id":@"title",@"name":@"제목",@"role":@"title",@"modal":@YES,@"levels":@[]}],@"projectFunctions":@[function(@[])],@"prefabs":@[@{@"id":@"simple",@"name":@"프리팹",@"objectCount":@1,@"inputs":@{@"actors":@[],@"variables":@[],@"signals":@[],@"portals":@[]}}]});
     NSMutableDictionary *screen=VRGameUICopy(VRGameUINewScreen(@"hud",@[@1280,@720]));screen[@"levels"]=@[@"a",@"b"];
     NSString *buttonID=@"button";NSMutableDictionary *button=VRGameUICopy(VRGameUINewNode(@"button",screen[@"root"],@[@1280,@720],nil));button[@"id"]=buttonID;[screen[@"nodes"] addObject:button];
     NSString *error=nil;NSDictionary *context=VRGameUIActionContext(host,screen,@"r1",&error);
     check(context && [context[@"uiContexts"] count]==2,"actual applicable contexts");
+    check([context[@"screenTargets"] count]==1 && [context[@"screenTargets"][0][@"id"] isEqual:@"dialogue"],"compatible modal pause targets only");
     check([context[@"levels"] count]==1 && [context[@"levels"][0][@"id"] isEqual:@"c"],"portal excludes every source");
     check([context[@"scene"][@"objects"] count]==1,"public actor common ID");
     check(!VRGameUIConnectionError(nil,context),"none");
@@ -32,6 +33,14 @@ int main(int argc,char **argv) {@autoreleasepool {
     check(!VRGameUIConnectionDraft(intent(@"pause"),1,NO,context,NULL),"sheet action requires explicit opt-in");
     check([VRGameUIConnectionDraft(intent(@"pause"),1,YES,context,NULL)[@"uiVersion"] isEqual:@2],"sheet explicit action promotes");
     check([VRGameUIConnectionDraft(intent(@"pause"),3,NO,context,NULL)[@"uiVersion"] isEqual:@3],"sheet retains UI3 while editing a button action");
+    NSDictionary *route=@{@"kind":@"screen",@"screenId":@"dialogue"};
+    check(!VRGameUIConnectionError(route,context),"compatible dialogue route");
+    check(!VRGameUIConnectionDraft(@{@"kind":@"screen",@"screenId":@""},3,YES,context,NULL),"missing dialogue target requires an explicit selection");
+    check(!VRGameUIConnectionDraft(route,3,NO,context,NULL),"dialogue route requires UI4 opt-in");
+    check([VRGameUIConnectionDraft(route,3,YES,context,NULL)[@"uiVersion"] isEqual:@4],"dialogue route explicitly promotes to UI4");
+    NSMutableDictionary *partialOnly=VRGameUICopy(host);partialOnly[@"uiScreens"]=@[@{@"id":@"partial-dialogue",@"name":@"부분 대화",@"role":@"pause",@"modal":@YES,@"levels":@[@"a"]}];
+    NSDictionary *partialContext=VRGameUIActionContext(partialOnly,screen,@"r1",nil);
+    check([partialContext[@"screenTargets"] count]==0 && VRGameUIConnectionError(@{@"kind":@"screen",@"screenId":@"partial-dialogue"},partialContext)!=nil,"partially applicable dialogue route rejected");
     for(NSString *name in @[@"newGame",@"pause",@"resume",@"restart",@"returnToTitle"])check(!VRGameUIConnectionError(intent(name),context),"five intents");
     check(VRGameUIConnectionError(intent(@"quit"),context)!=nil,"unknown intent");
     check(VRGameUIConnectionError(@{@"kind":@"intent",@"intent":@"pause",@"actions":@[]},context)!=nil,"strict union");
@@ -84,6 +93,12 @@ int main(int argc,char **argv) {@autoreleasepool {
     check(!VRGameUIConnectionError(preserved,context) && [VRGameUICopy(preserved) isEqual:preserved],"NUL Unicode full precision actions preserved");
     check([draft acceptButtonConnection:@{@"onClick":NSNull.null} node:buttonID replacing:before projectRevision:@"r1" error:nil] && !draft.dirty && draft.effectiveUIVersion==1,"None no promotion");
     check(![draft acceptButtonConnection:@{@"onClick":intent(@"pause")} node:buttonID replacing:before projectRevision:@"r1" error:nil] && [draft.screen isEqual:before],"implicit promotion fails unchanged");
+    VRGameUIDraft *routeDraft=[[VRGameUIDraft alloc] initWithState:state(screen,3,@"r1",host)];NSDictionary *routeBefore=routeDraft.screen;
+    NSDictionary *routeCandidate=VRGameUIConnectionDraft(route,3,YES,context,NULL);
+    check([routeDraft acceptButtonConnection:routeCandidate node:buttonID replacing:routeBefore projectRevision:@"r1" error:nil] && routeDraft.effectiveUIVersion==4 && routeDraft.dirty,"UI4 route draft promotion");
+    check([routeDraft previewUIVersionForScreen:routeDraft.screen]==4,"UI4 route preview version");
+    NSDictionary *routeRequest=[routeDraft beginCommand:@{@"type":@"gameUIScreenSet",@"screen":routeDraft.screen,@"mode":@"replace"} error:nil];
+    check([routeRequest[@"uiVersion"] isEqual:@4],"UI4 route save version");
     check([draft acceptButtonConnection:@{@"onClick":intent(@"pause"),@"uiVersion":@2} node:buttonID replacing:before projectRevision:@"r1" error:nil] && draft.promotingUI && draft.dirty,"explicit UI2 local draft");
     check([draft acceptButtonConnection:VRGameUIConnectionDraft(NSNull.null,draft.effectiveUIVersion,NO,context,NULL) node:buttonID replacing:draft.screen projectRevision:@"r1" error:nil] && draft.promotingUI && draft.effectiveUIVersion==2,"None retains previously promoted unsaved draft");
     check([draft acceptButtonConnection:@{@"onClick":intent(@"pause"),@"uiVersion":@2} node:buttonID replacing:draft.screen projectRevision:@"r1" error:nil],"restore accepted action before save");

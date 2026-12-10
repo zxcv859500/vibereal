@@ -182,6 +182,24 @@ test('game UI modal value overrides role and boundaries are left/top inclusive, 
   assert.throws(() => hitTest(result, 0, Infinity), /Game UI: y/);
 });
 
+test('UI4 screen routing only points at a compatible modal pause page', () => {
+  const data = ui(node('route', 'button'));
+  data.version = 4;
+  data.screens[0].nodes[1].onClick = {kind: 'screen', screenId: 'dialogue'};
+  data.screens.push({id: 'dialogue', name: 'Dialogue', role: 'pause', modal: true, levels: [], root: 'dialogue-root', nodes: [node('dialogue-root', 'container', '', [100, 100])]});
+  assert.doesNotThrow(() => projectScreen(data, 'main', 100, 100, {}));
+  data.version = 3;
+  assert.throws(() => projectScreen(data, 'main', 100, 100, {}), /requires UI format 4/);
+  data.version = 4;
+  data.screens[1].modal = false;
+  assert.throws(() => projectScreen(data, 'main', 100, 100, {}), /modal pause screen/);
+  data.screens[1].modal = true;
+  data.screens[1].levels = ['level-a'];
+  assert.throws(() => projectScreen(data, 'main', 100, 100, {}), /all-level target/);
+  data.screens.splice(1, 1);
+  assert.throws(() => projectScreen(data, 'main', 100, 100, {}), /modal pause screen/);
+});
+
 test('game UI image contain, cover and stretch share source/destination math at non-unit scale', () => {
   const data = ui(node('image', 'image', 'root', [40, 40], [10, 20]));
   data.images = copy(sharedProject.ui.images);
@@ -272,7 +290,7 @@ test('game UI validates all authored screens but resolves runtime values only fo
 
 test('game UI rejects malformed fields, explicit nulls, surrogates, numbers and unsupported type fields', () => {
   const cases = [
-    data => { data.version = 4; },
+    data => { data.version = 5; },
     data => { data.extra = 1; },
     data => { data.images = null; },
     data => { delete data.screens[0].modal; },

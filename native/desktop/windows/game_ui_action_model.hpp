@@ -7,6 +7,7 @@ struct Contexts {
     behaviorui::values::Context choices;
     std::vector<behaviorui::values::Context> levels;
     std::vector<std::string> names;
+    std::vector<Json> screenTargets;
 };
 // Pure model: host metadata and draft levels are read-only. No fabricated
 // chooser declarations are written into a screen, action, or project.

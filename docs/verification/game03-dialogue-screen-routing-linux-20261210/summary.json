@@ -1,0 +1,75 @@
+{
+  "task": "GAME-03 UI4 modal dialogue page routing",
+  "recorded_at_utc": "2026-12-10T15:48:15Z",
+  "base_commit": "bdc8a2532342ff1b19a316f149c62d7bb3f94c30",
+  "branch": "codex/game03-dialogue-screen-routing-20261210",
+  "platform": "Linux x86_64",
+  "toolchain": {
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "cxx": "Debian 14.2.0"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
+      "result": "PASS, 55 tests",
+      "log": "logs/node-ui-routing.log",
+      "sha256": "df158ff56b2d032a44f28f3838d8673499c8ffe4ea26ee5da515e2d858d27e87"
+    },
+    {
+      "command": "python3 tests/native_game_ui_actions_windows.py",
+      "result": "PASS, portable Windows action model compiled on Linux; 67 checks",
+      "log": "logs/windows-portable-model.log",
+      "sha256": "1d652156051e543a4b944634af96211a9ae3fa656ae243bd9d64246e65e0fa1e"
+    },
+    {
+      "command": "python3 tests/native_game_ui_screen_navigation_source.py",
+      "result": "PASS, Mac and Windows source wiring guard",
+      "log": "logs/native-source-guard.log",
+      "sha256": "10496d015eb734549fa7250f8310143de3c2fd3b3c610dbc2578a9f28e25a973"
+    },
+    {
+      "command": "python3 tests/native_game_ui_preview_version_source.py",
+      "result": "PASS, macOS preview version source guard",
+      "log": "logs/macos-preview-source-guard.log",
+      "sha256": "c1c0ebe5008b027579ca19ef3758896577907c8a8f2c6ba3d7f82ea8d7fd90d5"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameUIActionContext|TestGameUIActions|TestGameUIScreenNavigation|TestGameUIAI|TestGenericGameplayRecipeExamplesRoundTrip' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log",
+      "sha256": "50e45776218c8183e2b88bce6fe81c356aed4732233a632ce37739c3b14a3509"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check; python3 -m json.tool examples/Generic-Health-Inventory.vibereal.json",
+      "result": "PASS",
+      "log": "logs/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "coverage": [
+    "UI4 screen route validation requires an existing modal pause screen compatible with every source level.",
+    "The sample quest HUD opens one chosen dialogue page, routes to its details page, and returns to the first page.",
+    "Runtime routing pauses world advancement and gameplay input; a captured checkpoint restores the selected dialogue page.",
+    "Portable Windows model validates target filtering, explicit UI4 promotion, preview and save versioning.",
+    "Native Mac/Windows source guard checks the target selectors and UI4 promotion paths."
+  ],
+  "github": {
+    "pull_request": null,
+    "workflow_run": null,
+    "combined_status": null,
+    "note": "No PR exists yet for this branch. These are local Linux results and are not GitHub status checks."
+  },
+  "limitations": [
+    "The Mac AppKit test and production Mac application were not compiled or run on this Linux host.",
+    "The production Win32 application, native GUI input, GPU rendering, and physical device acceptance were not tested; the Windows action model is a portable C++ test only.",
+    "Project format 13 play and export remain gated and were not claimed as supported."
+  ]
+}

@@ -6,6 +6,15 @@ import (
 	"testing"
 )
 
+func gameplayRecipeNode(nodes []GameUINode, id string) *GameUINode {
+	for i := range nodes {
+		if nodes[i].ID == id {
+			return &nodes[i]
+		}
+	}
+	return nil
+}
+
 func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 	for _, name := range []string{"Generic-Collect", "Generic-Race", "Generic-Survive", "Generic-Health-Inventory"} {
 		t.Run(name, func(t *testing.T) {
@@ -37,8 +46,8 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				t.Fatal("health and inventory recipe must keep its main-to-vault level order")
 			}
 			if name == "Generic-Health-Inventory" {
-				if project.UI == nil || project.UI.Version != gameUIStringListVersion || len(project.UI.Screens) != 2 {
-					t.Fatal("health and inventory recipe must include its UI3 HUD and dialogue screens")
+				if project.UI == nil || project.UI.Version != gameUIScreenNavigationVersion || len(project.UI.Screens) != 3 {
+					t.Fatal("health and inventory recipe must include its UI4 HUD and dialogue pages")
 				}
 				hud := project.UI.Screens[0]
 				if hud.ID != "hud" || hud.Role != "hud" || hud.Modal || len(hud.Levels) != 2 || hud.Levels[0] != "main" || hud.Levels[1] != "vault" {
@@ -47,6 +56,16 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				dialogue := project.UI.Screens[1]
 				if dialogue.ID != "quest_dialogue" || dialogue.Role != "pause" || !dialogue.Modal || len(dialogue.Levels) != 2 || dialogue.Levels[0] != "main" || dialogue.Levels[1] != "vault" {
 					t.Fatal("quest dialogue must be a modal pause screen across both recipe levels")
+				}
+				details := project.UI.Screens[2]
+				if details.ID != "quest_details" || details.Role != "pause" || !details.Modal || len(details.Levels) != 2 || details.Levels[0] != "main" || details.Levels[1] != "vault" {
+					t.Fatal("quest detail page must be a compatible modal pause screen")
+				}
+				talk := gameplayRecipeNode(hud.Nodes, "quest_talk")
+				more := gameplayRecipeNode(dialogue.Nodes, "quest_more_details")
+				back := gameplayRecipeNode(details.Nodes, "details_back")
+				if talk == nil || more == nil || back == nil || talk.OnClick.Kind != "screen" || talk.OnClick.ScreenID != "quest_dialogue" || more.OnClick.ScreenID != "quest_details" || back.OnClick.ScreenID != "quest_dialogue" {
+					t.Fatal("sample must route between its modal dialogue pages")
 				}
 				var journal *GameUINode
 				for i := range hud.Nodes {
