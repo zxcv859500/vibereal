@@ -120,5 +120,7 @@
     "macOS AppKit and Windows Win32 native builds and GUI interaction are unavailable on this Linux host; Xcode and MinGW are absent.",
     "The static guard checks native source wiring, route detail-list wiring and Windows grid bounds, not actual platform drawing or accessibility.",
     "GitHub Actions is external; these are local Linux results, not GitHub status checks."
-  ]
+  ],
+  "testedCommit": "b2351c288ad374d93a74b915fae7941e314d0d17",
+  "testedCommitNote": "The tested AppKit/Win32 sources, source guard, help and GAME-03 docs match the hashes recorded in this commit."
 }
