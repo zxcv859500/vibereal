@@ -394,6 +394,7 @@ test('portal actions capture typed state and win/lose actions terminate custom g
   const runtime=sim(s),frame=runtime.snapshot();assert.deepEqual(frame.portal,{levelId:'next',actorId:'gate'});assert.equal(frame.visit.logic.variables['game:key'],true);assert.deepEqual(frame.visit.logic.once,['travel']);
   for(const [type,mode] of [['win','won'],['lose','lost']]){
     const r=sim(scene([controller()],[],[rule(type,{type:'start'},[{type,text:'결과'}])]));r.advance(1);assert.equal(r.snapshot().status.mode,mode);assert.equal(r.snapshot().status.message,'결과');
+    const terminal=r.snapshot().status;r.advance(10);assert.deepEqual(r.snapshot().status,terminal,'terminal result and message stay stable until restart');
   }
 });
 

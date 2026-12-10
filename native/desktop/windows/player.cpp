@@ -57,8 +57,11 @@ void status(const std::wstring &value) {
 }
 void frameStatus(const Json &frame) {
     const auto &state=frame.at("status");
-    auto score=customMode?std::wstring(L"사용자 정의 게임"):L"수정 "+std::to_wstring(state.value("collected",0))+L" / "+std::to_wstring(state.value("goal",0));
-    if(state.contains("remaining")&&state["remaining"].is_number())score=L"남은 시간 "+std::to_wstring(state["remaining"].get<int>())+L"초";
+    const auto mode=state.value("mode",std::string{});
+    auto score=mode=="won"?std::wstring(L"목표 달성"):mode=="lost"?std::wstring(L"다시 도전"):
+        customMode?std::wstring(L"사용자 정의 게임"):L"수정 "+std::to_wstring(state.value("collected",0))+L" / "+std::to_wstring(state.value("goal",0));
+    if(mode!="won"&&mode!="lost"&&state.contains("remaining")&&state["remaining"].is_number())
+        score=L"남은 시간 "+std::to_wstring(state["remaining"].get<int>())+L"초";
     SetWindowTextW(progress,score.c_str());status(wide(state.value("message","")));
 }
 void acknowledgeSavegameFrameIfNeeded(const Json &frame) {
@@ -93,6 +96,7 @@ void startGame() {
     keys.clear();
     jumps = 0;
     paused = false;
+    SetWindowTextW(progress, L"");
     SetWindowTextW(pauseButton, L"일시 정지");
     ShowWindow(view, SW_HIDE);
     status(L"게임을 다시 시작합니다.");
@@ -110,7 +114,7 @@ runtimegpu::Recovery recoverGraphics() {
     return result;
 }
 void restart() {
-    if(viewport&&viewport->runtimeUIEnabled()){viewport->runtimeUIIntent("restart");return;}
+    if(viewport&&viewport->runtimeUIEnabled()){SetWindowTextW(progress,L"");viewport->runtimeUIIntent("restart");return;}
     if(connectionFailed||closeRequested)return;
     graphicsRecovery.requestRestart();
     if(recoverGraphics()==runtimegpu::Recovery::Waiting)
