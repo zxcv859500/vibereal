@@ -24,6 +24,8 @@ for text, platform in ((mac, "macOS"), (win, "Windows")):
         require(token in text, f"{platform} branch graph is missing {label}")
 
 require("VRGameUIBranchMap" in mac and "drawArrowFrom" in mac, "macOS branch graph is not drawn as connected nodes")
+require("heightAnchor constraintEqualToConstant:134" in mac, "macOS branch graph has no Auto Layout height")
+require("drawInRect:" in mac and "NSLineBreakByTruncatingTail" in mac and "NSRectClip(rect)" in mac, "macOS branch graph can overflow card bounds")
 require("sourceScreen" in mac_designer and "sourceButton" in mac_designer, "macOS branch graph omits the edited source")
 require("choice.target=self" in mac and "setNeedsDisplay:YES" in mac, "macOS graph does not follow draft selector changes")
 require("trueScreenId" in mac and "falseScreenId" in mac, "macOS graph editor no longer writes both route destinations")

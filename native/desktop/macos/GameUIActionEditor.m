@@ -11,11 +11,14 @@
 @implementation VRGameUIBranchMap
 - (void)drawCard:(NSRect)rect title:(NSString *)title subtitle:(NSString *)subtitle color:(NSColor *)color {
     NSBezierPath *box=[NSBezierPath bezierPathWithRoundedRect:rect xRadius:8 yRadius:8];[color setFill];[box fill];[[NSColor separatorColor] setStroke];[box stroke];
-    NSDictionary *heading=@{NSFontAttributeName:[NSFont systemFontOfSize:11 weight:NSFontWeightSemibold],NSForegroundColorAttributeName:NSColor.labelColor};
+    NSMutableParagraphStyle *headingStyle=[NSMutableParagraphStyle new];headingStyle.lineBreakMode=NSLineBreakByTruncatingTail;
+    NSDictionary *heading=@{NSFontAttributeName:[NSFont systemFontOfSize:11 weight:NSFontWeightSemibold],NSForegroundColorAttributeName:NSColor.labelColor,NSParagraphStyleAttributeName:headingStyle};
     NSDictionary *detail=@{NSFontAttributeName:[NSFont systemFontOfSize:10],NSForegroundColorAttributeName:NSColor.secondaryLabelColor};
-    [title drawAtPoint:NSMakePoint(NSMinX(rect)+8,NSMinY(rect)+rect.size.height-20) withAttributes:heading];
     NSString *line=subtitle.length>34?[[subtitle substringToIndex:31] stringByAppendingString:@"…"]:subtitle;
-    [line drawAtPoint:NSMakePoint(NSMinX(rect)+8,NSMinY(rect)+8) withAttributes:detail];
+    [NSGraphicsContext saveGraphicsState];NSRectClip(rect);
+    [title drawInRect:NSMakeRect(NSMinX(rect)+8,NSMinY(rect)+rect.size.height-24,NSWidth(rect)-16,16) withAttributes:heading];
+    [line drawInRect:NSMakeRect(NSMinX(rect)+8,NSMinY(rect)+6,NSWidth(rect)-16,16) withAttributes:detail];
+    [NSGraphicsContext restoreGraphicsState];
 }
 - (void)drawArrowFrom:(NSPoint)from to:(NSPoint)to label:(NSString *)label {
     NSBezierPath *line=[NSBezierPath bezierPath];[line moveToPoint:from];[line lineToPoint:to];line.lineWidth=1.5;[[NSColor.secondaryLabelColor colorWithAlphaComponent:.8] setStroke];[line stroke];
@@ -65,7 +68,7 @@
         _trueScreen=VRBehaviorChoices(branchTargets,connection[@"trueScreenId"] ?: @"");_trueScreen.identifier=@"ui-onclick-true-screen";[self.body addArrangedSubview:_trueScreen];VRFullWidth(_trueScreen,self.body);
         _falseScreenLabel=[NSTextField wrappingLabelWithString:@"조건이 거짓이면 열 대화 페이지"];[self.body addArrangedSubview:_falseScreenLabel];VRFullWidth(_falseScreenLabel,self.body);
         _falseScreen=VRBehaviorChoices(branchTargets,connection[@"falseScreenId"] ?: @"");_falseScreen.identifier=@"ui-onclick-false-screen";[self.body addArrangedSubview:_falseScreen];VRFullWidth(_falseScreen,self.body);
-        _branchMap=[[VRGameUIBranchMap alloc] initWithFrame:NSMakeRect(0,0,690,134)];_branchMap.identifier=@"ui-conditional-dialogue-graph";_branchMap.wantsLayer=YES;[self.body addArrangedSubview:_branchMap];VRFullWidth(_branchMap,self.body);
+        _branchMap=[[VRGameUIBranchMap alloc] initWithFrame:NSMakeRect(0,0,690,134)];_branchMap.identifier=@"ui-conditional-dialogue-graph";_branchMap.wantsLayer=YES;[self.body addArrangedSubview:_branchMap];VRFullWidth(_branchMap,self.body);[_branchMap.heightAnchor constraintEqualToConstant:134].active=YES;
         for(NSPopUpButton *choice in @[_condition,_trueScreen,_falseScreen]){choice.target=self;choice.action=@selector(branchChanged:);}
         _upgrade=[NSButton checkboxWithTitle:@"UI 형식 2 이상 사용 — 버튼 동작을 저장하고 미리보기에 포함" target:nil action:nil];_upgrade.identifier=@"ui-onclick-version";[self.body addArrangedSubview:_upgrade];
         NSTextField *note=[NSTextField wrappingLabelWithString:@"행동 목록은 최상위 1~16개, 갈래별 0~32개·전체 128개·깊이 8까지입니다. 이벤트·함수 지역값은 없으며 적용 레벨 모두의 공개 참조만 사용합니다. 모든 레벨 적용에서는 game 변수와 프로젝트 공용 함수 중심으로 연결합니다. 변경은 화면 초안에만 반영되며 ‘화면 적용’으로 저장합니다. 프로젝트 형식 13의 실제 플레이·배포는 아직 제한됩니다."];[self.body addArrangedSubview:note];VRFullWidth(note,self.body);
