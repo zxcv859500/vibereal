@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-10",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game01-controllerless-custom-20261210",
+  "baseCommit": "5f64338f8dc71960aa4d231ccba83c93c8493692",
+  "testedCodeDiffSha256": "eede9eb669179f566d3751b8b9c8fcafbeb65ad641302d7076a76d2066f5de28",
+  "runner": "Cloud Linux repository at /dev/shm/vibereal-game01. Go build cache, Go temporary files, and browser temporary files were kept under /dev/shm. No local Mac files were used.",
+  "feature": "Format 12+ custom scenes can be authored, saved, and started with zero controllers and no exit gate, while keeping at least one object. Built-in collect/race/survive modes and older scene formats retain their controller/gate requirements. Browser editing, legacy scene promotion, AI authoring guidance/patch promotion, desktop editor source, and runtime start are connected.",
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp npm test",
+      "result": "PASS: 660 tests, 0 failures.",
+      "log": "logs/node-full.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-game01-instance/instance.json VIBEREAL_CHROME=/usr/bin/chromium VIBEREAL_BROWSER_CUSTOM_NO_CONTROLLER_ONLY=1 node tests/browser.cjs",
+      "result": "PASS: browser authoring, saves a controllerless/gateless custom scene, protects the final object and built-in requirements, enters play HUD, then returns to edit mode.",
+      "log": "logs/browser.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/vibereal-native-tmp go test ./internal/studio -run 'Test(DesktopCustomSceneCanDeleteControllerAndFinalGate|AIModePatchPinsNewPresetAndPreservesLegacyTimerWireShape)$' -count=1",
+      "result": "PASS: both focused authoring tests.",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/vibereal-native-tmp go vet ./internal/studio",
+      "result": "PASS.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --check tests/browser.cjs && node --check tests/simulation.test.cjs && node --check web/editor.js && node --check web/runtime/simulation.js && git diff --check",
+      "result": "PASS.",
+      "log": "logs/static-checks.log"
+    }
+  ],
+  "limits": [
+    "The macOS and Windows UI edits were source-reviewed but not built or run on their operating systems; AppKit/Win32 GUI, GPU, and device acceptance remain outstanding.",
+    "GitHub Actions were not manually started or rerun. Local Linux results are not GitHub status checks.",
+    "This is one GAME-01 feature slice. Full start/progress/win/lose/checkpoint policies and native device acceptance remain open."
+  ],
+  "pullRequest": null
+}

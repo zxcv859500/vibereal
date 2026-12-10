@@ -411,7 +411,10 @@ void inspector() {
         EnableWindow(w, enabled);
     if (obj) {
         auto type = obj->value("type", "");
-        EnableWindow(inspectorActions[5], enabled && type != "player");
+        const auto components = obj->value("components", Json::object());
+        const bool controller = type == "player" || components.contains("controller");
+        const bool custom = scene.value("rules", Json::object()).value("mode", "") == "custom";
+        EnableWindow(inspectorActions[5], enabled && scene.value("objects", Json::array()).size() > 1 && (!controller || custom));
         SetWindowTextW(inspectorActions[1], type == "entity" ? L"컴포넌트…" : type == "gate" ? L"포탈 연결…" : L"물리 설정");
         EnableWindow(inspectorActions[1],
                      enabled && (type == "entity" || type == "gate" || type == "tree" || type == "lamp" || type == "platform" || type == "rock"));

@@ -129,7 +129,8 @@
     const controlled=o=>globalThis.VibeComponents.objectHasRole(o,'controller')||!!o.components?.controller;
     let actor = scene.objects.find(o => controlled(o)&&active(o.id));
     let props = scene.objects.filter(o => !controlled(o)&&(defaultProps.has(o.type)||o.components?.collider));
-    if (!actor&&!lifecycle) throw new Error('플레이어가 필요합니다.');
+    const controllerlessCustom=scene.version>=12&&scene.rules?.mode==='custom';
+    if (!actor&&!lifecycle&&!controllerlessCustom) throw new Error('플레이어가 필요합니다.');
     const modePreset = globalThis.VibeComponents.modePresetFor(scene.rules);
     let triggers = scene.objects.filter(o => ['collectible','hazard','exit'].some(role=>globalThis.VibeComponents.objectHasRole(o,role)));
     if(lifecycle&&source.visit&&(!Array.isArray(source.visit.hidden)||new Set(source.visit.hidden).size!==source.visit.hidden.length))throw new Error('방문 숨김 목록을 확인하세요.');

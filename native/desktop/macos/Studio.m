@@ -1258,7 +1258,9 @@ static NSString *choiceTitle(NSString *key) {
                                   style:VRSubtleButton
                                  target:@selector(removeObject:)
                                    hint:@"선택한 액터 삭제"];
-        remove.enabled = !_playing && ![type isEqual:@"player"];
+        BOOL controller = [type isEqual:@"player"] || [_current[@"components"][@"controller"] isKindOfClass:NSDictionary.class];
+        BOOL custom = [_scene[@"rules"][@"mode"] isEqual:@"custom"];
+        remove.enabled = !_playing && [_scene[@"objects"] count] > 1 && (!controller || custom);
         [_inspector addArrangedSubview:remove];
     } else {
         NSButton *behavior=[self action:@"레벨 행동·변수…" symbol:@"arrow.triangle.branch" style:VRSubtleButton

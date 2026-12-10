@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -71,5 +72,60 @@ func TestAIModePatchPinsNewPresetAndPreservesLegacyTimerWireShape(t *testing.T) 
 	customPlan, err := applyPatchAuthoring(modePlan.Scene, Patch{Mode: &mode, Summary: "사용자 모드를 선택했습니다."}, []LogicFunction{}, nil)
 	if err != nil || customPlan.Scene.Rules.PresetVersion != nil || customPlan.Scene.Rules.Mode != "custom" {
 		t.Fatal("AI custom mode retained a built-in preset:", err)
+	}
+
+	legacyCustom := sample()
+	legacyCustom.Version = 5
+	legacyCustom.Rules = &Rules{Mode: "custom", Seconds: 60}
+	legacyCustom.Objects = append(legacyCustom.Objects, Object{ID: "world", Type: "entity", Name: "월드", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}})
+	controllerless, err := applyPatchAuthoring(legacyCustom, Patch{RemoveIDs: []string{"player", "exit"}, Summary: "플레이어와 관문 없는 사용자 게임을 만들었습니다."}, []LogicFunction{}, nil)
+	if err != nil || controllerless.Scene.Version != 12 || len(controllerless.Scene.Objects) != 1 || controllerless.Scene.Objects[0].ID != "world" {
+		t.Fatal("AI did not promote a legacy custom scene before removing its controller and gate:", err)
+	}
+	_, instructions, _ := editFormat("openai", "사용자 정의 게임을 만들어 줘")
+	if !strings.Contains(instructions, "player/controller가 0개 또는 1개") || !strings.Contains(instructions, "기본 collect/race/survive 모드") {
+		t.Fatal("AI authoring instructions do not distinguish controllerless custom scenes from built-in modes")
+	}
+}
+
+func TestDesktopCustomSceneCanDeleteControllerAndFinalGate(t *testing.T) {
+	project := authoringProject()
+	scene := sample()
+	scene.Version = 5
+	scene.Rules = &Rules{Mode: "custom", Seconds: 60}
+	scene.Objects = append(scene.Objects, Object{ID: "world", Type: "entity", Name: "월드", Scale: 1, Components: &Components{Render: &RenderComponent{Shape: "box"}}})
+	project.Levels[0].Scene = scene
+	d := projectFunctionDesktop(t, project)
+	if err := d.editObject(desktopInput{Type: "delete", Selection: "player"}); err != nil {
+		t.Fatal("custom scene rejected player deletion:", err)
+	}
+	got := d.project.Levels[0].Scene
+	controllers, exits := 0, 0
+	for _, object := range got.Objects {
+		if object.controlled() {
+			controllers++
+		}
+	}
+	if got.Version != 12 || controllers != 0 {
+		t.Fatal("legacy custom scene was not promoted when its controller was removed")
+	}
+	if err := d.editObject(desktopInput{Type: "delete", Selection: "exit"}); err != nil {
+		t.Fatal("custom scene rejected deletion of its final gate:", err)
+	}
+	got = d.project.Levels[0].Scene
+	controllers, exits = 0, 0
+	for _, object := range got.Objects {
+		if object.controlled() {
+			controllers++
+		}
+		if object.hasRole("exit") {
+			exits++
+		}
+	}
+	if got.Version != 12 || len(got.Objects) != 1 || controllers != 0 || exits != 0 {
+		t.Fatal("custom scene did not retain a valid controllerless, gateless world")
+	}
+	if err := got.validate(); err != nil {
+		t.Fatal("controllerless custom scene is not valid for play:", err)
 	}
 }
