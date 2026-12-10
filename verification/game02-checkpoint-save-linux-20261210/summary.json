@@ -79,8 +79,8 @@
     "tests/native_game_continue_source.py": "417bb9fc00b1f0f3748a9b1e838c4885b440809c158d2996fbf4dd267d8a8fe3",
     "docs/GAME-02-HEALTH-INVENTORY.ko.md": "e9f2ee4646dbe2df3e3fc22f2c6a5b3c91541fd8ffbd7e90b968c223b2916cbc",
     "docs/SAVEGAME-CONTRACT.ko.md": "fc5146f124d5fac804f89d9167f922abeba69882f2d68f357766005cb5d43bc0",
-    "docs/ROADMAP.ko.md": "f083721b1335a9c68ae5f242778e11807a84401402b8fd013a573e8569ffd3ee",
-    "docs/REMAINING-WORK.ko.md": "11512a5d12003bd6dbe1c4b258fbc6d14d27cb690bb2a2fe1635ed3ddb24b336"
+    "docs/ROADMAP.ko.md": "0e07e158fbf41400c1392d15d2dfb129b7ec5a71a2a1760d0160d66ab156c194",
+    "docs/REMAINING-WORK.ko.md": "b14894dc01e616c06999d3efe1e5eb41602bbd7d13ba33ece3b04fe30ae097bc"
   },
-  "review_and_pr": "PR #177 is open. The first review found no code-path issue and a stale progress-status record, which was corrected. The second review found docs-relative evidence links pointing inside docs/; this docs follow-up corrects the links. Re-review is pending, and review outcomes are tracked in separate top-level PR comments."
+  "review_and_pr": "PR #177 is open. The first review found no code-path issue and a stale progress-status record; the second found docs-relative evidence links. Both document findings were corrected and the third review confirmed them with no additional findings. Current reviewed head has no actionable findings and squash merge is pending; review outcomes are recorded in separate top-level PR comments."
 }
