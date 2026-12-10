@@ -136,5 +136,6 @@
     "Xcode/AppKit and MinGW/Win32 GUI build and interactive acceptance are unavailable on this Linux host.",
     "Route editor UI source wiring is guarded; platform-native controls and visual layout were not exercised.",
     "Local Linux results are not GitHub status checks."
-  ]
+  ],
+  "testedCommit": "652605a91804e85e41e3f5bd825e243dcb959592"
 }
