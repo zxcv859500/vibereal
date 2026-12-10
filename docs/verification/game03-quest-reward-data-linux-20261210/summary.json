@@ -164,8 +164,8 @@
     "tests/native_game_ui_authoring_windows.cpp": "51812fb7bc1015abf1bc5837d6eb14ad8cfa6474064f16345ac14217a68de551",
     "tests/native_game_ui_quest_data_source.py": "ef74de62ab557ac86cacea0e671ce08346396b349ef1ee2a33ec10ec8493cff0",
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "0bbdb71ffa22f09dd2cb336f1163a6b8065ca0422a1d73d2e3567d7f60de378e",
-    "docs/REMAINING-WORK.ko.md": "becbd816c02261ff99d8064a47d1e40998846284ac2976197e98ba692290eeef",
-    "docs/ROADMAP.ko.md": "5d9aef9986405cf852170cf6afc88e11890c69e7d0fcb06f02a18f4b7a731fa3",
+    "docs/REMAINING-WORK.ko.md": "2f2082bbf4946810837ef47627a05d532326dec245f68fbea9173d13e309bcbb",
+    "docs/ROADMAP.ko.md": "62598fe056c2f9d7a5fffc52c4183ec568dc23854fa3f69b332ed627bdf9c6c0",
     "web/manual.html": "dfb92b50b560a6d51f13c3045261d92b3207a185318a5f754e0881316e815d31",
     "web/native-help.ko.txt": "b55be35d294b1a1e4ea6a69157c549a34cfaeb637cec85cf287b0c35c2ede4b3"
   },
@@ -174,5 +174,11 @@
     "Xcode/AppKit and MinGW/Win32 native builds and interactive acceptance are unavailable in this Linux environment.",
     "Native designer wiring is source-guarded; actual platform controls, display scaling, and user interaction were not exercised.",
     "Project format 13 play and export remain gated; local Linux results are not GitHub status checks."
-  ]
+  ],
+  "testedCommit": "444052415a37d03d6636f551866aa5bd867b9fb2",
+  "pullRequest": {
+    "number": 186,
+    "url": "https://github.com/zxcv859500/vibereal/pull/186",
+    "sourceHead": "444052415a37d03d6636f551866aa5bd867b9fb2"
+  }
 }
