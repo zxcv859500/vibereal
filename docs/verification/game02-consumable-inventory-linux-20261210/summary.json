@@ -1,0 +1,82 @@
+{
+  "feature": "GAME-02: carry two distinct inventory item types across levels and consume them only when the vault opens",
+  "date": "2026-12-10",
+  "environment": {
+    "provider": "Cloud",
+    "os": "Linux",
+    "repository": "zxcv859500/vibereal",
+    "canonicalRoot": "/dev/shm/vibereal-game01",
+    "branch": "codex/game02-consumable-inventory-20261210"
+  },
+  "sourceCommit": "dde96ab583f6bc5901a1ffd810a400d970ec4662",
+  "artifacts": [
+    "examples/Generic-Health-Inventory.vibereal.json",
+    "docs/GAME-02-HEALTH-INVENTORY.ko.md",
+    "tests/gameplay-health-inventory.test.cjs",
+    "tests/levels.test.cjs",
+    "internal/studio/gameplay_recipes_test.go"
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/gameplay-health-inventory.test.cjs tests/levels.test.cjs",
+      "result": "passed",
+      "passed": 15,
+      "failed": 0,
+      "log": "logs/node-gameplay-and-levels.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run '^TestGenericGameplayRecipeExamplesRoundTrip$' -count=1",
+      "result": "passed",
+      "log": "logs/go-example-roundtrip.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "coverage": [
+    "The actual HTML level coordinator carries health, keys, and runes from the first level into the vault level.",
+    "The first-level exit remains locked when either the key or rune is missing, with a specific message for the missing item.",
+    "The vault remains locked with only a key or only a rune and preserves the item that was not consumed.",
+    "Opening the vault consumes one key and one rune before the win result; damage and healing continue to update game health.",
+    "The Go project round-trip parses, saves, reopens, and canonically serializes the two-level format-9 custom project.",
+    "Playing the recipe does not mutate the authored project."
+  ],
+  "platformLimits": [
+    "Verification ran on Cloud Linux using the HTML simulation/coordinator and Go project parser; it is not a GPU/device run.",
+    "HUD display, checkpoint/app-exit persistence, packaged player export, and macOS/Windows native GUI/GPU acceptance were not run.",
+    "Local verification results are not GitHub status checks."
+  ],
+  "pullRequest": {
+    "number": 171,
+    "url": "https://github.com/zxcv859500/vibereal/pull/171",
+    "stateAtInventory": "open",
+    "base": "main",
+    "baseSha": "3a0354f7aa97af2c5d381cfa9c2542bcc766433d",
+    "headAtInventory": "2a965d90be466ced99c05534cef3a8c73bcd4489",
+    "stateAtCloseout": "pending",
+    "merged": false
+  },
+  "github": {
+    "pullRequestWorkflowRunsAtInventory": [
+      {
+        "id": 48486655442,
+        "runNumber": 126,
+        "name": "Cloud native QA",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "combinedStatusesAtInventory": [],
+    "submittedReviewsAtInventory": 0,
+    "conversationCommentsAtInventory": 0,
+    "inlineReviewThreadsAtInventory": 0,
+    "actionsStartedByAgent": false,
+    "localResultsAreGithubChecks": false,
+    "note": "Workflow run #126 was queued at the initial PR head. No Actions run was started, rerun, or cancelled by the agent. The combined status list was empty."
+  },
+  "independentReview": {
+    "status": "pending"
+  }
+}

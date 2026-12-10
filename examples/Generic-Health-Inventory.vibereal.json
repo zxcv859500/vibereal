@@ -10,7 +10,7 @@
       "id": "main",
       "scene": {
         "version": 9,
-        "name": "범용 행동: 열쇠를 찾아 금고로",
+        "name": "범용 행동: 열쇠와 룬을 찾아 금고로",
         "theme": "grove",
         "goal": 0,
         "speed": 4.2,
@@ -149,6 +149,34 @@
                 ]
               }
             }
+          },
+          {
+            "id": "rune",
+            "type": "entity",
+            "name": "금고 룬",
+            "x": 6,
+            "y": 0,
+            "z": -3,
+            "scale": 0.55,
+            "color": "#A78BFA",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
           }
         ],
         "logic": {
@@ -167,6 +195,13 @@
               "scope": "game",
               "type": "number",
               "initial": 0
+            },
+            {
+              "id": "runes",
+              "name": "룬 인벤토리",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
             }
           ],
           "signals": [],
@@ -182,7 +217,7 @@
               "actions": [
                 {
                   "type": "message",
-                  "text": "가시를 피하고 치료제와 열쇠를 찾아 출구로 가세요."
+                  "text": "가시를 피하고 치료제를 챙긴 뒤 열쇠와 룬을 모아 금고로 가세요."
                 }
               ],
               "once": true
@@ -295,10 +330,58 @@
                 },
                 {
                   "type": "message",
-                  "text": "출구 열쇠를 인벤토리에 넣었습니다."
+                  "text": "금고 열쇠를 인벤토리에 넣었습니다."
                 }
               ],
               "once": true
+            },
+            {
+              "id": "rune_pickup",
+              "name": "룬 획득",
+              "event": {
+                "type": "enter",
+                "source": "rune"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:runes",
+                  "value": 1
+                },
+                {
+                  "type": "visible",
+                  "target": "rune",
+                  "enabled": false
+                },
+                {
+                  "type": "message",
+                  "text": "금고 룬을 인벤토리에 넣었습니다."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "exit_locked_rune",
+              "name": "룬 확인",
+              "event": {
+                "type": "enter",
+                "source": "exit"
+              },
+              "conditions": [
+                {
+                  "variable": "game:runes",
+                  "op": "eq",
+                  "value": 0
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "출구가 잠겼습니다. 룬을 찾아야 합니다."
+                }
+              ],
+              "once": false
             },
             {
               "id": "exit_locked",
@@ -324,7 +407,7 @@
             },
             {
               "id": "exit_win",
-              "name": "열쇠로 금고 이동",
+              "name": "열쇠와 룬으로 금고 이동",
               "event": {
                 "type": "enter",
                 "source": "exit"
@@ -332,6 +415,11 @@
               "conditions": [
                 {
                   "variable": "game:keys",
+                  "op": "gte",
+                  "value": 1
+                },
+                {
+                  "variable": "game:runes",
                   "op": "gte",
                   "value": 1
                 },
@@ -358,7 +446,7 @@
       "id": "vault",
       "scene": {
         "version": 9,
-        "name": "범용 행동: 열쇠로 여는 금고",
+        "name": "범용 행동: 열쇠와 룬을 쓰는 금고",
         "theme": "dusk",
         "goal": 0,
         "speed": 4.2,
@@ -468,6 +556,13 @@
               "scope": "game",
               "type": "number",
               "initial": 0
+            },
+            {
+              "id": "runes",
+              "name": "룬 인벤토리",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
             }
           ],
           "signals": [],
@@ -483,7 +578,7 @@
               "actions": [
                 {
                   "type": "message",
-                  "text": "첫 레벨에서 가져온 열쇠로 금고 문을 여세요."
+                  "text": "첫 레벨에서 가져온 열쇠와 룬을 사용해 금고 문을 여세요."
                 }
               ],
               "once": true
@@ -532,6 +627,28 @@
               "once": false
             },
             {
+              "id": "vault_locked_rune",
+              "name": "금고 룬 확인",
+              "event": {
+                "type": "enter",
+                "source": "vault_door"
+              },
+              "conditions": [
+                {
+                  "variable": "game:runes",
+                  "op": "eq",
+                  "value": 0
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "금고가 잠겨 있습니다. 첫 레벨에서 룬을 가져오세요."
+                }
+              ],
+              "once": false
+            },
+            {
               "id": "vault_locked",
               "name": "금고 열쇠 확인",
               "event": {
@@ -555,7 +672,7 @@
             },
             {
               "id": "vault_win",
-              "name": "금고 열기",
+              "name": "열쇠와 룬을 소모해 금고 열기",
               "event": {
                 "type": "enter",
                 "source": "vault_door"
@@ -567,6 +684,11 @@
                   "value": 1
                 },
                 {
+                  "variable": "game:runes",
+                  "op": "gte",
+                  "value": 1
+                },
+                {
                   "variable": "game:health",
                   "op": "gt",
                   "value": 0
@@ -574,8 +696,18 @@
               ],
               "actions": [
                 {
+                  "type": "add",
+                  "variable": "game:keys",
+                  "value": -1
+                },
+                {
+                  "type": "add",
+                  "variable": "game:runes",
+                  "value": -1
+                },
+                {
                   "type": "win",
-                  "text": "열쇠와 남은 체력으로 금고를 열었습니다."
+                  "text": "열쇠와 룬을 사용해 금고를 열었습니다."
                 }
               ],
               "once": true

@@ -1,0 +1,24 @@
+✔ generic health and inventory carries a key and health from the first level to unlock the vault (173.397299ms)
+✔ the second-level vault remains locked when entered without the first-level key (21.477214ms)
+✔ the vault requires every inventory type and does not consume items while locked (56.713043ms)
+✔ generic health reaches zero and ends the run after repeated hazard contact (52.858385ms)
+✔ generic healing pickup does not exceed maximum health when reached at full health (29.11527ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (449.098331ms)
+✔ HTML rejects invalid portal play time before changing the visit (0.90654ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (81.542949ms)
+✔ HTML carries generic health and inventory from one custom level into the next (204.250814ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (333.641206ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (197.851547ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (350.402898ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (32.915714ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (58.917899ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (138.664124ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2000.363296
