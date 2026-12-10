@@ -72,6 +72,51 @@ func (d *desktop) continueLatestPlayerSave() error {
 	return nil
 }
 
+func playerAutoSaveSlotRevision(snapshot *projectSaveSlotsSnapshot) (string, error) {
+	if snapshot == nil || snapshot.GameID == "" {
+		return "", errors.New("최신 자동 저장 슬롯 상태를 확인할 수 없습니다.")
+	}
+	for _, slot := range snapshot.Slots {
+		if slot.Slot != "auto" {
+			continue
+		}
+		switch slot.Status {
+		case "empty":
+			if validProjectSaveIndexRevision(slot.Revision, true) {
+				return slot.Revision, nil
+			}
+		case "valid":
+			if slot.Current != nil && slot.Current.Slot == "auto" && validProjectSaveIndexRevision(slot.Revision, false) {
+				return slot.Revision, nil
+			}
+		}
+		return "", errors.New("자동 저장 슬롯이 손상되었거나 revision을 확인할 수 없어 덮어쓰지 않았습니다.")
+	}
+	return "", errors.New("자동 저장 슬롯 정보를 찾을 수 없습니다.")
+}
+
+func (d *desktop) savePlayerCheckpoint(op desktopInput) error {
+	if d.run == "" || d.wantPlay || d.runtimeVisit == nil || d.runtimeVisit.checkpointBasis == nil || d.runtimeVisit.lastBoundary == nil {
+		return errors.New("현재 지점을 저장하려면 세이브게임 플레이가 진행 중이어야 합니다.")
+	}
+	if d.project.Identity == nil || !d.project.Identity.SaveEnabled || !enginewire.ValidID(op.SaveRequestID) {
+		return errors.New("세이브가 활성화된 게임과 저장 요청 번호를 확인하세요.")
+	}
+	if d.savegameSlotBusy {
+		return errors.New("다른 저장 슬롯 작업이 진행 중입니다.")
+	}
+	snapshot, err := inspectProjectSaveSlotsInScope(d.ctx, d.project, op.SaveRequestID, savegame.ScopePlayer)
+	if err != nil {
+		return err
+	}
+	revision, err := playerAutoSaveSlotRevision(&snapshot)
+	if err != nil {
+		return err
+	}
+	return d.beginSavegameSlotSave(desktopInput{Type: "savegameSlotSave", SaveRequestID: op.SaveRequestID,
+		SaveSlot: "auto", SaveExpectedRevision: revision, SaveLabel: "현재 지점"})
+}
+
 type desktopSavegameRestore struct {
 	RequestID             string
 	IndexRevision         string
@@ -584,6 +629,9 @@ func (d *desktop) finishSavegameSlotWork(work *desktopSavegameSlotWork) {
 			d.saveSlotsReceipt = work.Receipt
 		}
 		message := "저장 슬롯을 기록했습니다."
+		if work.Receipt != nil && work.Receipt.Slot == "auto" {
+			message = "현재 지점을 자동 저장했습니다."
+		}
 		if work.Receipt != nil && len(work.Receipt.Warnings) > 0 {
 			message += " 저장소 경고를 확인하세요."
 		}

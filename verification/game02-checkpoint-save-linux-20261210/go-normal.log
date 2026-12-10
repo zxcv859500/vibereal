@@ -1,0 +1,5 @@
+Command:
+GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run 'TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle|TestLatestPlayerSaveSlotChoosesNewestSupportedMetadata|TestPlayerAutoSaveSlotRevisionRequiresIntactCurrentSlot|TestProjectSaveSlotMutationPacketsAreExactAndCorrelated|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost' -count=1
+
+Result: PASS
+ok  vibereal.studio/editor/internal/studio  7.375s

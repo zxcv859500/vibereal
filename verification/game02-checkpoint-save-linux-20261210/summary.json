@@ -1,0 +1,85 @@
+{
+  "feature": "GAME-02 player current-checkpoint save to the auto slot",
+  "date": "2026-12-10",
+  "base_commit": "d478ad6f41e33e4fafc303db8e5d5bc04226fc41",
+  "branch": "codex/game02-checkpoint-save-20261210",
+  "implementation": {
+    "player_command": "checkpointSave has a strict packet containing type, ipc, and saveRequestId",
+    "save_scope": "player",
+    "target_slot": "auto",
+    "revision_policy": "The host refreshes player slot state for every request, accepts only empty or intact auto slots, and relies on the existing Store.Save compare-and-swap revision at commit time.",
+    "correlation": "Native request IDs are cleared by a matching save receipt or a correlated pending:false notice.",
+    "recovery": "A corrupt or uninspectable auto slot is not overwritten. A concurrent slot update fails the existing CAS save.",
+    "native_entrypoints": [
+      "macOS Game menu: 현재 지점 저장",
+      "Windows Game menu: 현재 지점 저장"
+    ]
+  },
+  "verification": {
+    "normal": {
+      "result": "PASS",
+      "elapsed": "7.375s",
+      "log": "go-normal.log",
+      "tests": [
+        "TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle",
+        "TestLatestPlayerSaveSlotChoosesNewestSupportedMetadata",
+        "TestPlayerAutoSaveSlotRevisionRequiresIntactCurrentSlot",
+        "TestProjectSaveSlotMutationPacketsAreExactAndCorrelated",
+        "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost"
+      ],
+      "process_restart_scenario": "Player checkpointSave commits player auto; a manual slot seeded with an earlier timestamp does not supersede it; a fresh OS process uses Continue and accepts the restored host frame."
+    },
+    "race": {
+      "result": "PASS",
+      "elapsed": "93.307s",
+      "log": "go-race.log",
+      "tests": [
+        "TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle",
+        "TestLatestPlayerSaveSlotChoosesNewestSupportedMetadata",
+        "TestPlayerAutoSaveSlotRevisionRequiresIntactCurrentSlot",
+        "TestProjectSaveSlotMutationPacketsAreExactAndCorrelated",
+        "TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost"
+      ]
+    },
+    "go_vet": {
+      "result": "PASS",
+      "scope": "./internal/studio",
+      "log": "go-vet.log"
+    },
+    "native_source_guard": {
+      "result": "PASS",
+      "log": "native-source-guard.log"
+    },
+    "git_diff_check": {
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  },
+  "initial_failure": {
+    "log": "go-normal-initial-failure.log",
+    "finding": "The initial helper rejected active player runs because it required wantPlay=true after attachRun had set wantPlay=false.",
+    "resolution": "Require a connected run and reject wantPlay=true (still preparing), then rerun the exact normal/race targets successfully."
+  },
+  "platform_limits": [
+    "xcodebuild, xcrun, clang, clang++, x86_64-w64-mingw32-g++, and aarch64-w64-mingw32-g++ are unavailable in this Linux environment; native app builds, GUI, GPU, and device acceptance were not run.",
+    "The checked-in embedded game template capability is v2 while the Go consumer contract is v5, so packaged save enablement/export remains gated.",
+    "Source guard results are local Linux assertions, not GitHub status checks."
+  ],
+  "source_sha256": {
+    "internal/studio/desktop.go": "11343313037973f4ab77119a2d1a0920ed2ddf3225ede9e1cb7a7bf6faa1efd6",
+    "internal/studio/desktop_savegame.go": "30aad61cdddf9827de4dcad31646621f31ced3881b0b3ec0246c5583a3f042b9",
+    "internal/studio/desktop_savegame_runtime.go": "551a25d95cb7deb7cd485c8bc008ceef21e160a4666b142dd88c10e3d3cb5ff8",
+    "internal/studio/game_ui_catalog.go": "57717e1ec20adf6b8825ddf9114f72dca06f466a833b3e73b5071d4e335b0c80",
+    "internal/studio/player.go": "eb2c831c9b6bc1e29270409226b70558cee31fdb6fc422e569ec8d8298b9a33f",
+    "internal/studio/desktop_savegame_test.go": "c92bee260b1fc1170ff405a51d928cbbcd377caf56bf0856b9db7585abc78a90",
+    "internal/studio/desktop_savegame_controller_test.go": "14181b0f4f7ab665b0aa237f84885eb577210a0b1f061526e6d6f4257eb7f7a3",
+    "native/desktop/macos/GamePlayer.m": "84cdc40747ecf377d872067c77900c30a8ea7bd6f1f6c3f75c813f1422bc4dec",
+    "native/desktop/windows/player.cpp": "db3e37d220d79abda97f73b69b85ecdea117bc433b1f28d6e0d89e2bba76708d",
+    "tests/native_game_continue_source.py": "417bb9fc00b1f0f3748a9b1e838c4885b440809c158d2996fbf4dd267d8a8fe3",
+    "docs/GAME-02-HEALTH-INVENTORY.ko.md": "e9f2ee4646dbe2df3e3fc22f2c6a5b3c91541fd8ffbd7e90b968c223b2916cbc",
+    "docs/SAVEGAME-CONTRACT.ko.md": "fc5146f124d5fac804f89d9167f922abeba69882f2d68f357766005cb5d43bc0",
+    "docs/ROADMAP.ko.md": "0f76eb9ff148853832afaa5a5b0f9d437316344b649f316f67efc2b1f8274a48",
+    "docs/REMAINING-WORK.ko.md": "ef6d8d2d026163353507c9f8816f8a72675511acf8ae6a869d9e0408838c0560"
+  },
+  "review_and_pr": "Not yet opened; implementation, documentation, and Linux evidence are ready for final review and feature PR creation."
+}

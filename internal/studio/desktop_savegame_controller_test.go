@@ -763,7 +763,7 @@ func TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost(t *testin
 			saveRequest := desktopInput{Type: "savegameSlotSave", SaveRequestID: "process_restart_save", SaveSlot: "manual-1", SaveLabel: "process restart"}
 			var saveErr error
 			if tc.player {
-				saveErr = d.handleGame(saveRequest)
+				saveErr = d.handleGame(desktopInput{Type: "checkpointSave", SaveRequestID: "process_restart_save"})
 			} else {
 				saveErr = d.beginSavegameSlotSave(saveRequest)
 			}
@@ -777,29 +777,32 @@ func TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost(t *testin
 			}
 			expectedSlot := "manual-1"
 			if tc.player {
+				if saveWork.Receipt.Slot != "auto" {
+					t.Fatalf("player checkpoint did not write the auto slot: %+v", saveWork.Receipt)
+				}
 				store, err := savegame.OpenDefault(t.Context(), d.project.Identity.GameID, savegame.ScopePlayer)
 				if err != nil {
-					t.Fatal("open player slot to seed a newer save:", err)
+					t.Fatal("open player slot to seed an older save:", err)
 				}
-				previous, err := store.LoadAtRevision(t.Context(), "manual-1", saveWork.Receipt.IndexRevision)
+				previous, err := store.LoadAtRevision(t.Context(), "auto", saveWork.Receipt.IndexRevision)
 				if err != nil {
 					_ = store.Close()
-					t.Fatal("read player save to seed a newer slot:", err)
+					t.Fatal("read player auto save to seed an older slot:", err)
 				}
 				metadata := previous.Metadata
-				metadata.Slot, metadata.Label = "manual-2", "newer player save"
+				metadata.Slot, metadata.Label = "manual-2", "older player save"
 				savedAt, err := time.Parse(time.RFC3339Nano, metadata.SavedAt)
 				if err != nil {
 					_ = store.Close()
 					t.Fatal("parse player save timestamp:", err)
 				}
-				metadata.SavedAt = savedAt.Add(time.Second).UTC().Format(time.RFC3339Nano)
-				newer, err := store.Save(t.Context(), "manual-2", "", metadata, previous.Checkpoint)
+				metadata.SavedAt = savedAt.Add(-time.Second).UTC().Format(time.RFC3339Nano)
+				older, err := store.Save(t.Context(), "manual-2", "", metadata, previous.Checkpoint)
 				closeErr := store.Close()
-				if err != nil || closeErr != nil || !newer.Committed {
-					t.Fatalf("seed newer player save: commit=%+v err=%v close=%v", newer, err, closeErr)
+				if err != nil || closeErr != nil || !older.Committed {
+					t.Fatalf("seed older player save: commit=%+v err=%v close=%v", older, err, closeErr)
 				}
-				expectedSlot = "manual-2"
+				expectedSlot = "auto"
 			}
 			d.stop()
 			d.app.hostEngine.Close()

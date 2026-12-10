@@ -14,7 +14,7 @@
 namespace {
 constexpr wchar_t PlayerClass[] = L"Vibereal.GamePlayer", GameViewClass[] = L"Vibereal.GameViewport",
                   DocumentClass[] = L"Vibereal.GameDocument";
-enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, ContinueGame, NewGame, SaveSlots, StopGame };
+enum Action { Restart = 701, Pause, Fullscreen, Exit, Licenses, ContinueGame, NewGame, SaveCheckpoint, SaveSlots, StopGame };
 HWND window, view, title, progress, message, restartButton, pauseButton, fullscreenButton;
 HWND documentWindow, documentText;
 HINSTANCE instance;
@@ -37,6 +37,8 @@ bool closeRequested = false;
 Json playerState = Json::object();
 std::string savegameFrameAckRequestId, savegameFrameAckVisitEpoch;
 uint64_t savegameFrameAckResourceRevision = 0;
+std::string checkpointSaveRequestId;
+uint64_t checkpointSaveSerial = 0;
 WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
 
 int px(int value) { return MulDiv(value, dpi, 96); }
@@ -54,6 +56,20 @@ void diagnostic(const Json &value) {
 void status(const std::wstring &value) {
     lastMessage = value;
     SetWindowTextW(message, paused&&!graphicsRecovery.faulted() ? L"일시 정지 · Esc 또는 계속하기로 돌아가세요." : value.c_str());
+}
+void updateGameMenu() {
+    if (!window || !GetMenu(window)) return;
+    HMENU gameMenu=GetSubMenu(GetMenu(window),0);
+    if(!gameMenu)return;
+    bool saveEnabled=false;
+    if(playerState.contains("projectSave")&&playerState["projectSave"].is_object())
+        saveEnabled=playerState["projectSave"].value("saveEnabled",false);
+    EnableMenuItem(gameMenu,NewGame,MF_BYCOMMAND|((!playing&&!connectionFailed)?MF_ENABLED:MF_GRAYED));
+    EnableMenuItem(gameMenu,ContinueGame,MF_BYCOMMAND|((!playing&&playerState.value("savegameContinueAvailable",false)&&!connectionFailed)?MF_ENABLED:MF_GRAYED));
+    EnableMenuItem(gameMenu,SaveCheckpoint,MF_BYCOMMAND|((playing&&saveEnabled&&checkpointSaveRequestId.empty()&&!connectionFailed)?MF_ENABLED:MF_GRAYED));
+    EnableMenuItem(gameMenu,SaveSlots,MF_BYCOMMAND|(slotui::available(playerState)&&!connectionFailed?MF_ENABLED:MF_GRAYED));
+    EnableMenuItem(gameMenu,StopGame,MF_BYCOMMAND|(playing&&!connectionFailed?MF_ENABLED:MF_GRAYED));
+    DrawMenuBar(window);
 }
 void frameStatus(const Json &frame) {
     const auto &state=frame.at("status");
@@ -171,13 +187,9 @@ void packet(Packet packet) {
     slotui::packet(data);
     if (type == "connectionError") {
         connectionFailed = true; playing = paused = false; keys.clear(); viewport->stopRuntime();graphicsRecovery.cancelRestart();
+        checkpointSaveRequestId.clear();
         EnableWindow(restartButton, FALSE); EnableWindow(pauseButton, FALSE);
-        HMENU gameMenu=GetSubMenu(GetMenu(window),0);
-        EnableMenuItem(gameMenu,NewGame,MF_BYCOMMAND|MF_GRAYED);
-        EnableMenuItem(gameMenu,ContinueGame,MF_BYCOMMAND|MF_GRAYED);
-        EnableMenuItem(gameMenu,SaveSlots,MF_BYCOMMAND|MF_GRAYED);
-        EnableMenuItem(gameMenu,StopGame,MF_BYCOMMAND|MF_GRAYED);
-        DrawMenuBar(window);
+        updateGameMenu();
         SetWindowTextW(progress, L"연결 끊김");
         status(wide(data.value("message", "호스트 연결이 끊겼습니다.")));
         connectionui::show(window,font,wide(data.value("message","호스트 연결이 끊겼습니다.")));
@@ -211,6 +223,9 @@ void packet(Packet packet) {
     }
     if (type == "state") {
         playerState=data;
+        if(data.contains("savegameSlotReceipt")&&data["savegameSlotReceipt"].is_object()&&
+           data["savegameSlotReceipt"].value("requestId",std::string{})==checkpointSaveRequestId)
+            checkpointSaveRequestId.clear();
         auto scene = data.at("scene");
         if (data.contains("transforms")) scene["transforms"] = data.at("transforms");
         const auto game = wide(data.value("projectName", "Vibereal"));
@@ -233,12 +248,7 @@ void packet(Packet packet) {
         if (playing && !wasPlaying) {viewport->playing(true);input();}
         EnableWindow(pauseButton, playing);
         if(!graphicsRecovery.faulted())status(wide(data.value("message", "")));
-        HMENU gameMenu=GetSubMenu(GetMenu(window),0);
-        EnableMenuItem(gameMenu,NewGame,MF_BYCOMMAND|(playing?MF_GRAYED:MF_ENABLED));
-        EnableMenuItem(gameMenu,ContinueGame,MF_BYCOMMAND|((!playing&&data.value("savegameContinueAvailable",false))?MF_ENABLED:MF_GRAYED));
-        EnableMenuItem(gameMenu,SaveSlots,MF_BYCOMMAND|(slotui::available(playerState)&&!connectionFailed?MF_ENABLED:MF_GRAYED));
-        EnableMenuItem(gameMenu,StopGame,MF_BYCOMMAND|(playing?MF_ENABLED:MF_GRAYED));
-        DrawMenuBar(window);
+        updateGameMenu();
         recoverGraphics();
     } else if (type == "mesh") {
         vertices = 0;
@@ -298,6 +308,8 @@ void packet(Packet packet) {
             PostMessageW(window, WM_CLOSE, 0, 0);
         }
     } else if (type == "notice") {
+        if(!checkpointSaveRequestId.empty()&&data.value("saveRequestId",std::string{})==checkpointSaveRequestId&&
+           data.value("pending",true)==false){checkpointSaveRequestId.clear();updateGameMenu();}
         if(!graphicsRecovery.faulted())status(wide(data.value("message", "")));
     }
     else if (type == "document") {
@@ -396,6 +408,13 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             break;
         case ContinueGame: if(!playing&&playerState.value("savegameContinueAvailable",false))transport.send({{"type","continueGame"}}); break;
         case NewGame: if(!playing)transport.send({{"type","newGame"}}); break;
+        case SaveCheckpoint:
+            if(playing&&!connectionFailed&&checkpointSaveRequestId.empty()&&playerState.contains("projectSave")&&playerState["projectSave"].is_object()&&playerState["projectSave"].value("saveEnabled",false)){
+                checkpointSaveRequestId="checkpoint-save-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(++checkpointSaveSerial);
+                transport.send({{"type","checkpointSave"},{"saveRequestId",checkpointSaveRequestId}});
+                updateGameMenu();
+            }
+            break;
         case SaveSlots:
             if(slotui::available(playerState))try{slotui::open(window,instance,font,dpi,playerState,[](Json request){transport.send(std::move(request));});}
             catch(const std::exception &error){status(wide(error.what()));}
@@ -487,6 +506,7 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     AppendMenuW(gameMenu,MF_STRING,Restart,L"다시 시작\tR");
     AppendMenuW(gameMenu,MF_STRING,ContinueGame,L"이어 하기");
     AppendMenuW(gameMenu,MF_STRING,NewGame,L"새 게임");
+    AppendMenuW(gameMenu,MF_STRING,SaveCheckpoint,L"현재 지점 저장");
     AppendMenuW(gameMenu,MF_STRING,SaveSlots,L"세이브 슬롯…");
     AppendMenuW(gameMenu,MF_STRING,StopGame,L"메뉴로 돌아가기");
     AppendMenuW(gameMenu,MF_SEPARATOR,0,nullptr);

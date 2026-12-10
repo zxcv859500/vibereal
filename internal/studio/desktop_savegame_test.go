@@ -358,6 +358,7 @@ func TestProjectSaveSlotMutationPacketsAreExactAndCorrelated(t *testing.T) {
 		kind   string
 		fields fields
 	}{
+		{"checkpointSave", fields{"type": "checkpointSave", "ipc": fields{"session": "session", "seq": 1}, "saveRequestId": "checkpoint_save"}},
 		{"savegameSlotRecover", fields{"type": "savegameSlotRecover", "ipc": fields{"session": "session", "seq": 1}, "saveRequestId": "recover_slot", "slot": "manual-1", "expectedRevision": revision, "backupRevision": backup}},
 		{"savegameSlotDelete", fields{"type": "savegameSlotDelete", "ipc": fields{"session": "session", "seq": 1}, "saveRequestId": "delete_slot", "slot": "manual-1", "expectedRevision": revision}},
 		{"savegameSlotLoad", fields{"type": "savegameSlotLoad", "ipc": fields{"session": "session", "seq": 1}, "saveRequestId": "load_slot", "slot": "manual-1", "expectedRevision": revision}},
@@ -372,12 +373,17 @@ func TestProjectSaveSlotMutationPacketsAreExactAndCorrelated(t *testing.T) {
 			if err := json.Unmarshal(valid, &decoded); err != nil {
 				t.Fatal(err)
 			}
-			for _, mutate := range []func(fields){
+			mutations := []func(fields){
 				func(value fields) { value["unexpected"] = true },
-				func(value fields) { value["slot"] = "../../outside" },
-				func(value fields) { value["expectedRevision"] = strings.Repeat("A", 64) },
 				func(value fields) { value["saveRequestId"] = "bad request" },
-			} {
+			}
+			if tc.kind != "checkpointSave" {
+				mutations = append(mutations,
+					func(value fields) { value["slot"] = "../../outside" },
+					func(value fields) { value["expectedRevision"] = strings.Repeat("A", 64) },
+				)
+			}
+			for _, mutate := range mutations {
 				bad := fields{}
 				for key, value := range decoded {
 					bad[key] = value
@@ -399,6 +405,38 @@ func TestProjectSaveSlotMutationPacketsAreExactAndCorrelated(t *testing.T) {
 	var notice fields
 	if err := json.Unmarshal(out.Bytes(), &notice); err != nil || notice["saveRequestId"] != "recover_slot" {
 		t.Fatal("slot mutation rejection lost its request ID", err, notice)
+	}
+	out.Reset()
+	wire = newDesktopWriter(&out)
+	d = &desktop{wire: wire}
+	d.commandNotice(gameUITestJSON(t, fields{"type": "checkpointSave", "ipc": fields{"session": "session", "seq": 1}, "saveRequestId": "checkpoint_save"}), "rejected")
+	if err := wire.finish(time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(out.Bytes(), &notice); err != nil || notice["saveRequestId"] != "checkpoint_save" || notice["pending"] != false {
+		t.Fatal("checkpoint save rejection did not clear its native menu request", err, notice)
+	}
+}
+
+func TestPlayerAutoSaveSlotRevisionRequiresIntactCurrentSlot(t *testing.T) {
+	tests := []struct {
+		name     string
+		snapshot *projectSaveSlotsSnapshot
+		want     string
+		wantErr  bool
+	}{
+		{name: "empty", snapshot: &projectSaveSlotsSnapshot{GameID: "game", Slots: []projectSaveSlotSummary{{Slot: "auto", Status: "empty"}}}},
+		{name: "valid", snapshot: &projectSaveSlotsSnapshot{GameID: "game", Slots: []projectSaveSlotSummary{{Slot: "auto", Status: "valid", Revision: strings.Repeat("a", 64), Current: &savegame.Metadata{Slot: "auto"}}}}, want: strings.Repeat("a", 64)},
+		{name: "corrupt", snapshot: &projectSaveSlotsSnapshot{GameID: "game", Slots: []projectSaveSlotSummary{{Slot: "auto", Status: "corrupt", Revision: strings.Repeat("a", 64)}}}, wantErr: true},
+		{name: "missing", snapshot: &projectSaveSlotsSnapshot{GameID: "game"}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := playerAutoSaveSlotRevision(tc.snapshot)
+			if (err != nil) != tc.wantErr || got != tc.want {
+				t.Fatalf("playerAutoSaveSlotRevision() = %q, %v; want %q, error=%v", got, err, tc.want, tc.wantErr)
+			}
+		})
 	}
 }
 func TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions(t *testing.T) {

@@ -59,6 +59,7 @@ func (d *desktop) commandNotice(raw []byte, message string) {
 	var request struct {
 		Type                string
 		GenerationRequestID string `json:"generationRequestId"`
+		SaveRequestID       string `json:"saveRequestId"`
 	}
 	_ = json.Unmarshal(raw, &request)
 	if request.Type == "projectGenerationRestore" {
@@ -71,6 +72,10 @@ func (d *desktop) commandNotice(raw []byte, message string) {
 	}
 	if isProjectSaveCommand(request.Type) {
 		d.projectSaveNotice(raw, message)
+		return
+	}
+	if request.Type == "checkpointSave" {
+		d.savegameSlotNotice(request.SaveRequestID, message)
 		return
 	}
 	if strings.HasPrefix(request.Type, "savegameSlot") {
