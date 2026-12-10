@@ -1,0 +1,124 @@
+{
+  "task": "GAME-03 dialogue flow map review fixes (final layout verification)",
+  "repository": "zxcv859500/vibereal",
+  "pullRequest": 184,
+  "testedBaseCommit": "948d5a890e60f314e61443b58ba53d369aa0501e",
+  "environment": "Linux host",
+  "reviewFindingsFixed": [
+    "Reload the selected saved screen after confirming draft discard, including closing the map, keeping the same screen, or discarding a newly-created screen.",
+    "Show complete route and boolean variable names in a scrollable list on both platforms; aggregate and label self-loops too.",
+    "Fit all 16 Windows screen cards and self-loop labels within the map viewport without overlap."
+  ],
+  "commands": [
+    {
+      "name": "dialogue-flow-overview-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_flow_overview_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.027,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/dialogue-flow-overview-source.log",
+      "logSha256": "358e50a3bc4eba46f181338519fe7d1790d9c0578af6d9c29ff7f1e6ec660739"
+    },
+    {
+      "name": "conditional-dialogue-branch-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_branch_graph_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.023,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/conditional-dialogue-branch-source.log",
+      "logSha256": "d6997c395e86e67e7e4eebd2d8010152c188fbe5003ae157e4761c69e40953d9"
+    },
+    {
+      "name": "screen-navigation-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_screen_navigation_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.02,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/screen-navigation-source.log",
+      "logSha256": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19"
+    },
+    {
+      "name": "windows-portable-actions",
+      "command": [
+        "python3",
+        "tests/native_game_ui_actions_windows.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 14.762,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/windows-portable-actions.log",
+      "logSha256": "f4dd2a888931502d77c1f972fd111d3fe24862085490bf088d6a36db13679edc"
+    },
+    {
+      "name": "go-game-ui-regression",
+      "command": [
+        "go",
+        "test",
+        "./internal/studio",
+        "-run",
+        "TestGameUIConditionalDialogueNavigation|TestGameUIActionsStrictShapeAndVersionRoundTrip|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIReferencesTypesAndAuthoredBounds|TestGenericGameplayRecipeExamplesRoundTrip",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.083,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/go-game-ui-regression.log",
+      "logSha256": "2b63295e2982aa6a237dd2c417aab712c5712ff6588784aa8b6ee2f3e2046320"
+    },
+    {
+      "name": "go-vet-studio",
+      "command": [
+        "go",
+        "vet",
+        "./internal/studio"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.15,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/go-vet-studio.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "python-guard-syntax",
+      "command": [
+        "python3",
+        "-m",
+        "py_compile",
+        "tests/native_game_ui_dialogue_flow_overview_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.027,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/python-guard-syntax.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "git-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.005,
+      "log": "docs/verification/game03-dialogue-flow-review-fixes-r3-linux-20261210/logs/git-diff-check.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sourceFilesSha256": {
+    ".github/scripts/native_qa.py": "a7610de1b095e232c8bbcc214a924cacd17b7e883ea4d3a4dd410428cbfaec02",
+    "native/desktop/macos/GameUIDesigner.m": "8b0971e8cd6ef306735eb03f7d8c7d11331511e92a9fedd360350f6c62492131",
+    "native/desktop/windows/game_ui_designer.cpp": "d45cefc4a1c8ea87d0ad1591cf201b7418b7a9df9f6bb2fb6448e0730154d2d5",
+    "tests/native_game_ui_dialogue_flow_overview_source.py": "37931e76a61b4c8e54487193bf480f2f27df33b15513f4e7fd72ec692c23c97c",
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "4f6964077ddaddc81a948f0d00f1542c236a908469f2e789cb94d6e8b14807d6",
+    "web/native-help.ko.txt": "e4944346257bfa7a9a2e982f1694dcc933c6684172749a433afd3758415a4807"
+  },
+  "testedAtUtc": "2026-12-10T18:57:15Z",
+  "limitations": [
+    "macOS AppKit and Windows Win32 native builds and GUI interaction are unavailable on this Linux host; Xcode and MinGW are absent.",
+    "The static guard checks native source wiring, route detail-list wiring and Windows grid bounds, not actual platform drawing or accessibility.",
+    "GitHub Actions is external; these are local Linux results, not GitHub status checks."
+  ]
+}

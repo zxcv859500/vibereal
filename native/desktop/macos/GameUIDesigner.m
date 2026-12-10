@@ -33,6 +33,11 @@ static NSString *VRGameUIFlowRouteLabel(NSDictionary *edge) {
     NSString *detail=[variableNames componentsJoinedByString:@", "];
     return [NSString stringWithFormat:@"%@%@ ×%@",edge[@"kind"],detail.length?[@" " stringByAppendingString:detail]:@"",edge[@"count"]];
 }
+static NSString *VRGameUIFlowSelfLoopLabel(NSArray *routes,NSString *screenID) {
+    NSMutableArray *labels=[NSMutableArray array];
+    for(NSDictionary *edge in routes)if([edge[@"source"] isEqual:screenID]&&[edge[@"target"] isEqual:screenID])[labels addObject:VRGameUIFlowRouteLabel(edge)];
+    return [labels componentsJoinedByString:@" · "];
+}
 static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
     NSMutableDictionary *names=[NSMutableDictionary dictionary];
     for(NSDictionary *screen in screens){NSString *identifier=screen[@"id"] ?: @"";names[identifier]=[NSString stringWithFormat:@"%@ (%@)",screen[@"name"] ?: identifier,identifier];}
@@ -85,7 +90,6 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
         outgoing[source]=@([outgoing[source] integerValue]+[edge[@"count"] integerValue]);
     }
     for(NSUInteger i=0;i<self.screens.count;i++){NSDictionary *screen=self.screens[i];[self drawCard:screen rect:[self cardRect:i] selected:[screen[@"id"] isEqual:self.selectedScreenID] outgoing:[outgoing[screen[@"id"]] integerValue]];}
-    CGFloat loopLabelOffset=0;
     for(NSDictionary *edge in self.routes)if([edge[@"source"] isEqual:edge[@"target"]]){
         NSNumber *index=indices[edge[@"source"]];if(!index)continue;NSRect rect=[self cardRect:index.unsignedIntegerValue];
         NSPoint a=NSMakePoint(NSMaxX(rect)-58,NSMaxY(rect)),b=NSMakePoint(NSMaxX(rect)-14,NSMaxY(rect));NSBezierPath *loop=[NSBezierPath bezierPath];
@@ -93,8 +97,8 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
         NSColor *color=[edge[@"kind"] isEqual:@"참"]?NSColor.systemGreenColor:[edge[@"kind"] isEqual:@"거짓"]?NSColor.systemRedColor:NSColor.controlAccentColor;[color setStroke];loop.lineWidth=1.4;[loop stroke];
         CGFloat angle=-M_PI/2,length=6;NSPoint left=NSMakePoint(b.x-length*cos(angle-M_PI/6),b.y-length*sin(angle-M_PI/6)),right=NSMakePoint(b.x-length*cos(angle+M_PI/6),b.y-length*sin(angle+M_PI/6));
         NSBezierPath *head=[NSBezierPath bezierPath];[head moveToPoint:left];[head lineToPoint:b];[head lineToPoint:right];[head stroke];
-        NSString *label=VRGameUIFlowRouteLabel(edge);[label drawInRect:NSMakeRect(NSMidX(rect)-90,NSMaxY(rect)+24+loopLabelOffset,180,14) withAttributes:@{NSFontAttributeName:[NSFont systemFontOfSize:9 weight:NSFontWeightMedium],NSForegroundColorAttributeName:color}];loopLabelOffset+=14;
     }
+    for(NSUInteger i=0;i<self.screens.count;i++){NSDictionary *screen=self.screens[i];NSString *label=VRGameUIFlowSelfLoopLabel(self.routes,screen[@"id"]);if(!label.length)continue;NSRect rect=[self cardRect:i];[label drawInRect:NSMakeRect(rect.origin.x,NSMaxY(rect)+24,rect.size.width,14) withAttributes:@{NSFontAttributeName:[NSFont systemFontOfSize:9 weight:NSFontWeightMedium],NSForegroundColorAttributeName:NSColor.secondaryLabelColor}];}
 }
 @end
 

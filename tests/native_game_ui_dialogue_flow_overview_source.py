@@ -21,7 +21,8 @@ require("VRGameUIFlowRoutes" in mac and "library[@\"screens\"]" in mac, "macOS m
 require("componentsJoinedByString:@\", \"" in mac, "macOS map hides variable names when routes converge")
 require('"%lu 변수"' not in mac and mac.count("VRGameUIFlowRouteLabel(edge)") >= 2,
         "macOS route labels still replace variable names with a count")
-require("NSMaxY(rect)+24+loopLabelOffset" in mac and "NSString *label=VRGameUIFlowRouteLabel(edge)" in mac,
+require("VRGameUIFlowSelfLoopLabel(self.routes,screen[@\"id\"])" in mac and
+        "edge[@\"source\"] isEqual:screenID" in mac and "NSMaxY(rect)+24" in mac,
         "macOS self-loop routes do not show their branch variable names")
 require("for(NSDictionary *edge in routes)" in mac and "VRGameUIFlowRouteLabel(edge)" in mac,
         "macOS full route list omits branch variables or self-loops")
@@ -48,8 +49,10 @@ require("for(const auto &edge:graph.edges)" in win and "dialogueFlowRouteLabel(e
         "Windows full route list omits branch variables or self-loops")
 require("dialogueFlowRouteDetails" in win and "SetWindowTextW(details,detailText.c_str())" in win and "ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY" in win,
         "Windows map has no scrollable full route/variable reference list")
-win_loop = win[win.index("int loopLabelIndex=0"):win.index("EndPaint", win.index("int loopLabelIndex=0"))]
-require("dialogueFlowRouteLabel(edge)" in win_loop and "loopLabelIndex" in win_loop,
+require("cardHeight=60" in win and "y=margin+row*100" in win and "env.px(420)" in win,
+        "Windows flow-map grid clips the last screen row or its loop labels")
+require("dialogueFlowSelfLoopLabel(*graph,id)" in win and
+        "edge.source==screenID&&edge.target==screenID" in win and "r.bottom+24,r.right,r.bottom+39" in win,
         "Windows self-loop routes do not get the full route label")
 require("draft.load(state,current);canvasHistory.clear();observedDraft=draft.value" in win,
         "Windows flow-map discard confirmation leaves the selected screen draft active")
