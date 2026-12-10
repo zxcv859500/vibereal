@@ -3,13 +3,13 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/game01-generic-session-20261210",
   "baseCommit": "d4b91b7301c9b2dd0b689081a7a4cc8dc6ef0e1b",
-  "testedCommit": "ecb2ef65e846ca9f0aa667b8b50e6b90f79a3d2b",
+  "testedCommit": "9eed9065e71965d76ed8c67d540bf277e6c5b0ad",
   "runner": "Quota-free Cloud Linux environment; Go cache and temporary files used /dev/shm and were removed after checks.",
-  "feature": "Behavior 15 respawn(target) returns any active actor to its session or runtime-spawn local position and rotation, clears rigid-body motion and accumulated force/torque, cancels move/rotate tweens, and removes saved behavior transform state. Checkpoints retain the respawn baseline. The action is unavailable in project shared functions.",
+  "feature": "Behavior 15 respawn(target) returns any active actor to its session or runtime-spawn local position and rotation, including a controller's actual level-entry gate position, clears rigid-body motion and accumulated force/torque, cancels move/rotate tweens, and removes saved behavior transform state. Checkpoints retain the respawn baseline. Project shared functions reject respawn at Go, browser, macOS, and Windows validation boundaries.",
   "verification": [
     {
-      "command": "node --test tests/behavior.test.cjs tests/behavior-checkpoint.test.cjs tests/simulation_lifecycle.test.cjs",
-      "result": "PASS: 73 tests, 0 failures.",
+      "command": "node --test tests/behavior.test.cjs tests/behavior-checkpoint.test.cjs tests/simulation_lifecycle.test.cjs tests/project-functions.test.cjs",
+      "result": "PASS: 87 tests, 0 failures; covers controller portal-entry baseline, kinematic body reset, and rejection of caller-supplied actor respawn in runtime shared functions.",
       "log": "node.log"
     },
     {
@@ -29,7 +29,7 @@
     },
     {
       "command": "TMPDIR=/dev/shm python3 tests/native_state_machine_version.py",
-      "result": "PASS: Windows native CPU behavior-version promotion through 15 and native source wiring; macOS version-preservation source checks passed.",
+      "result": "PASS: Windows native CPU behavior-version promotion through 15 and native source wiring, including source checks for respawn prohibition in project functions; macOS version-preservation source checks passed.",
       "log": "native-cpu.log"
     },
     {
@@ -41,8 +41,12 @@
   "limits": [
     "The missing Windows engine-version resource blocks the selected Windows prefab export fixture; no fixture or bundled executable was altered.",
     "macOS AppKit and Windows GUI/GPU/device acceptance were not run on Linux.",
-    "No GitHub Actions run or status check was started; these are local Linux results only.",
+    "PR creation automatically queued a GitHub Actions run; no Actions run was manually started, rerun, or cancelled. These are local Linux results only and are not GitHub checks.",
+    "macOS AppKit and Windows native GUI validator binaries were not executable on this Linux runner; platform-specific regression cases were added but only source wiring was checked here.",
     "GAME-01 remains in progress: full start/progress/win/lose/checkpoint policies and supported-device acceptance remain outside this feature unit."
   ],
-  "review": "Feature PR and independent review are pending."
+  "review": "PR #164 is open; first-round review findings were fixed on this tested head, and independent re-review is pending.",
+  "notes": [
+    "Initial kinematic and arrival-gate test fixture failures and their corrections are recorded in kinematic-first-attempt.log and arrival-gate-first-attempt.log."
+  ]
 }
