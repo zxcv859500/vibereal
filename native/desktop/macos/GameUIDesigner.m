@@ -267,7 +267,8 @@
     NSDictionary *before=_draft.screen;NSString *nodeID=[_nodeID copy],*revision=[_draft.baseRevision copy];
     NSString *issue=[self actionSheetIssue:before revision:revision node:nodeID];if(issue){[self showMessage:issue];return;}
     NSDictionary *node=VRGameUIFind(before[@"nodes"],nodeID);if(![node[@"type"] isEqual:@"button"])return;
-    NSDictionary *context=VRGameUIActionContext(_draft.actionContext,before,revision,&issue);
+    NSMutableDictionary *context=[VRGameUIActionContext(_draft.actionContext,before,revision,&issue) mutableCopy];
+    if(context){NSString *screenName=before[@"name"] ?: @"화면",*buttonName=node[@"name"] ?: @"버튼";context[@"sourceScreen"]=[NSString stringWithFormat:@"%@ (%@)",screenName,before[@"id"] ?: @""];context[@"sourceButton"]=[NSString stringWithFormat:@"%@ (%@)",buttonName,nodeID];}
     _actionEditor=[[VRGameUIActionEditor alloc] initWithConnection:node[@"onClick"] context:context uiVersion:_draft.effectiveUIVersion];
     __weak VRGameUIDesigner *weak=self;
     _actionEditor.contextIssue=^NSString *{VRGameUIDesigner *self=weak;return self?[self actionSheetIssue:before revision:revision node:nodeID]:@"게임 UI 편집기가 닫혔습니다.";};

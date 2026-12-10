@@ -533,7 +533,7 @@ public:
         if (id == NodeCommon) { common(); return; } if (id == NodeRect) { rect(); return; } if (id == NodeStyle) { style(); return; } if (id == NodeBindings) { bindings(); return; }
         if(id==NodeActions&&selected()&&selected()->value("type","")=="button"){
             const auto nodeID=draft.selectedNode,revision=draft.baseRevision;const auto before=draft.value;Json click=selected()->value("onClick",Json());int version=draft.uiVersion;env.state=draft.state;
-            childModal=true;bool ok=false;try{ok=editButtonActions(env,window,before,click,version,[&]{return draft.acceptsButton(before,revision)?std::string():"프로젝트 또는 화면 초안이 바뀌었습니다. 버튼 초안을 보존했습니다. 취소 후 최신 상태를 확인하세요.";});}catch(...){childModal=false;throw;}childModal=false;
+            childModal=true;bool ok=false;try{ok=editButtonActions(env,window,before,nodeID,click,version,[&]{return draft.acceptsButton(before,revision)?std::string():"프로젝트 또는 화면 초안이 바뀌었습니다. 버튼 초안을 보존했습니다. 취소 후 최신 상태를 확인하세요.";});}catch(...){childModal=false;throw;}childModal=false;
             if(ok){const int oldVersion=draft.uiVersion;if(!draft.applyButton(before,revision,nodeID,click,version))throw std::runtime_error("버튼 초안을 적용할 수 없습니다. 프로젝트와 화면 상태를 확인하세요.");if(before!=draft.value||oldVersion!=version){canvasHistory.clear();changed();}}return;
         }
         if (id >= ImportImage && id <= DeleteImage) { imageCommand(id); return; }
