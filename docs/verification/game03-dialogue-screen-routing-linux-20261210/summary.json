@@ -1,6 +1,6 @@
 {
   "task": "GAME-03 UI4 modal dialogue page routing",
-  "recorded_at_utc": "2026-12-10T16:10:52Z",
+  "recorded_at_utc": "2026-12-10T16:17:17Z",
   "base_commit": "bdc8a2532342ff1b19a316f149c62d7bb3f94c30",
   "branch": "codex/game03-dialogue-screen-routing-20261210",
   "platform": "Linux x86_64",
@@ -65,7 +65,11 @@
     "pull_request": {
       "number": 181,
       "url": "https://github.com/zxcv859500/vibereal/pull/181",
-      "head_sha_at_run": "06df4efc282ea201f8d434d091c45b6761dc5203"
+      "merged": true,
+      "merged_at": "2026-12-10T16:15:17Z",
+      "merge_method": "squash",
+      "merge_commit_sha": "834a2f09da189af143bc2d8ece54ff1093386078",
+      "final_reviewed_head_sha": "3937d24622de14a75bbf081576020938290096a3"
     },
     "workflow_run": {
       "id": 48585651473,
@@ -76,19 +80,32 @@
       "failed_step": "package-release"
     },
     "combined_status_contexts": [],
+    "latest_head_snapshot": {
+      "head_sha": "3937d24622de14a75bbf081576020938290096a3",
+      "workflow_run": {
+        "id": 48589570879,
+        "name": "Cloud native QA",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      "combined_status_contexts": [],
+      "at_merge": true
+    },
     "artifact_id": 16422424709,
     "artifact_sha256": "52b4ee193a19944deb09c83b2f12ed5d526873450ade917f0e0471fd7f95a91a",
     "logs": [
       "logs/actions-48585651473-build-failure.json",
       "logs/actions-48585651473-windows-helpers.log"
     ],
-    "note": "The Mac helper build succeeded. package-release failed in the Windows cross-compile on baseline diagnostics in behavior_editor.cpp (std::string::starts_with), project_save_dialog.cpp (missing forms symbols), project_generations_dialog.cpp and savegame_slots_dialog.cpp (ListBox_* declarations), plus an ambiguous JSON fallback conditional at unchanged line 355 of game_ui_designer.cpp. The first four files are unchanged by PR #181; the diagnostic in the changed designer file is outside its diff. Linux and Windows dependent jobs were skipped. These GitHub results are separate from local Linux verification."
+    "note": "The Mac helper build succeeded. package-release failed in the Windows cross-compile on baseline diagnostics in behavior_editor.cpp (std::string::starts_with), project_save_dialog.cpp (missing forms symbols), project_generations_dialog.cpp and savegame_slots_dialog.cpp (ListBox_* declarations), plus an ambiguous JSON fallback conditional at unchanged line 355 of game_ui_designer.cpp. The first four files are unchanged by PR #181; the diagnostic in the changed designer file is outside its diff. Linux and Windows dependent jobs were skipped. Run 48589570879 remained in_progress at merge with no combined status contexts. These GitHub results are separate from local Linux verification. The merged remote and local feature branch were deleted."
   },
+  "merge_confirmation_comment_id": 7592587851,
+  "source_sha256_head_commit": "3937d24622de14a75bbf081576020938290096a3",
   "limitations": [
     "The Mac AppKit test and production Mac application were not compiled or run on this Linux host.",
     "The production Win32 application, native GUI input, GPU rendering, and physical device acceptance were not tested; the Windows action model is a portable C++ test only.",
     "Project format 13 play and export remain gated and were not claimed as supported.",
-    "GitHub Actions run 48585651473 failed on existing Windows compile errors; Mac CPU acceptance, Linux full regression, and actual Windows host checks were skipped after that package failure."
+    "GitHub Actions run 48585651473 failed on existing Windows compile errors; run 48589570879 was still in progress with no status contexts at merge. Mac CPU acceptance, Linux full regression, and actual Windows host checks were skipped after the package failure."
   ],
   "review_rounds": [
     {
@@ -108,7 +125,25 @@
         "P2: the migration regression had only one pause screen, so it could pass if migration dropped activePauseScreenId. Fixed by adding a second applicable modal pause screen; the assertion now proves only the routed page is displayed."
       ],
       "conversation_comment_id": 7592319238,
-      "rereview_pending": true
+      "fixed_in_head": "3937d24622de14a75bbf081576020938290096a3",
+      "rereview_pending": false
+    },
+    {
+      "reviewer": "review_game03_dialogue_choice",
+      "head_sha": "3937d24622de14a75bbf081576020938290096a3",
+      "findings": [
+        "No remaining code/test findings. P2 documentation finding: the PR description had stale workflow metadata; corrected to report run 48589570879 in progress on this head with no combined status contexts."
+      ],
+      "conversation_comment_id": 7592434112,
+      "fixed_in_head": "3937d24622de14a75bbf081576020938290096a3",
+      "rereview_pending": false
+    },
+    {
+      "reviewer": "review_game03_dialogue_choice",
+      "head_sha": "3937d24622de14a75bbf081576020938290096a3",
+      "findings": [],
+      "conversation_comment_id": 7592459779,
+      "rereview_pending": false
     }
   ]
 }
