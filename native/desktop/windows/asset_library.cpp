@@ -4,8 +4,11 @@
 #include <cmath>
 #include <cstring>
 #include <cwctype>
+#include <iomanip>
 #include <limits>
+#include <mmsystem.h>
 #include <objidl.h>
+#include <sstream>
 #include <vector>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -52,6 +55,47 @@ bool decodeBase64(const std::string &encoded, std::vector<uint8_t> &decoded) {
         if (d >= 0) decoded.push_back((uint8_t)((c << 6) | d));
     }
     return true;
+}
+uint16_t little16(const std::vector<uint8_t> &bytes, size_t offset) {
+    return uint16_t(bytes[offset]) | uint16_t(bytes[offset + 1]) << 8;
+}
+uint32_t little32(const std::vector<uint8_t> &bytes, size_t offset) {
+    return uint32_t(bytes[offset]) | uint32_t(bytes[offset + 1]) << 8 |
+           uint32_t(bytes[offset + 2]) << 16 | uint32_t(bytes[offset + 3]) << 24;
+}
+std::wstring wavSummary(const Json &asset) {
+    std::vector<uint8_t> bytes;
+    if (!decodeBase64(asset.value("audioWav", std::string{}), bytes) || bytes.size() < 44 ||
+        bytes.size() > (8u << 20) || std::memcmp(bytes.data(), "RIFF", 4) ||
+        std::memcmp(bytes.data() + 8, "WAVE", 4) || uint64_t(little32(bytes, 4)) + 8 != bytes.size())
+        return L"PCM WAV 오디오";
+    bool hasFormat = false, hasData = false;
+    uint16_t channels = 0, bits = 0, alignment = 0;
+    uint32_t rate = 0, byteRate = 0, dataSize = 0;
+    for (size_t offset = 12; offset + 8 <= bytes.size();) {
+        uint64_t start = offset + 8, size = little32(bytes, offset + 4), end = start + size;
+        if (end > bytes.size() || end + (size & 1) > bytes.size()) return L"PCM WAV 오디오";
+        if (!std::memcmp(bytes.data() + offset, "fmt ", 4)) {
+            if (hasFormat || size < 16 || little16(bytes, start) != 1) return L"PCM WAV 오디오";
+            hasFormat = true; channels = little16(bytes, start + 2); rate = little32(bytes, start + 4);
+            byteRate = little32(bytes, start + 8); alignment = little16(bytes, start + 12);
+            bits = little16(bytes, start + 14);
+        } else if (!std::memcmp(bytes.data() + offset, "data", 4)) {
+            if (hasData) return L"PCM WAV 오디오";
+            hasData = true; dataSize = uint32_t(size);
+        }
+        offset = size_t(end + (size & 1));
+    }
+    uint32_t frame = uint32_t(channels) * (bits / 8);
+    if (!hasFormat || !hasData || !dataSize || channels < 1 || channels > 2 || rate < 8000 || rate > 48000 ||
+        (bits != 8 && bits != 16) || !frame || alignment != frame || byteRate != rate * frame || dataSize % frame)
+        return L"PCM WAV 오디오";
+    const double seconds = double(dataSize / frame) / rate;
+    if (!(seconds > 0 && seconds <= 120)) return L"PCM WAV 오디오";
+    std::wostringstream text;
+    text << L"PCM WAV · " << rate << L" Hz · " << (channels == 1 ? L"모노" : L"스테레오")
+         << L" · " << bits << L" bit · " << std::fixed << std::setprecision(2) << seconds << L"초";
+    return text.str();
 }
 } // namespace
 const Json *AssetLibrary::find(const Json &scene, const std::string &id) {
@@ -121,6 +165,7 @@ void AssetLibrary::selectRow(const Json &scene) {
 void AssetLibrary::details(const Json &scene) {
     const auto *asset = find(scene, selectedID);
     if (!asset) {
+        stopAudioPreview();
         placeable = false;
         baseColorEligible = false;
         duplicateCount = 0;
@@ -152,14 +197,30 @@ void AssetLibrary::details(const Json &scene) {
         ? (L"통합 " + std::to_wstring(duplicateCount) + L"개").c_str()
         : L"중복 통합");
     const bool image = asset->value("kind", std::string{}) == "image";
+    const bool audio = asset->value("kind", std::string{}) == "audio";
+    const auto encodedAudio = asset->value("audioWav", std::string{});
+    if (audioPlaying && (audioAssetID != selectedID || audioWAV != encodedAudio))
+        stopAudioPreview();
+    placeable = selectedKind == "mesh";
     const auto folderName = asset->value("bundleFolder", std::string{});
     SetWindowTextW(folder, folderName.empty() ? L"프로젝트 폴더 이동…" : L"저장 폴더 변경…");
-    placeable = !image;
-    SetWindowTextW(replace, image ? L"이미지 다시 연결…" : L"모델 다시 연결…");
+    SetWindowTextW(replace, image ? L"이미지 다시 연결…" : audio ? L"오디오 다시 연결…" : L"모델 다시 연결…");
     if (image) {
         baseColorEligible = false;
         const auto location = folderName.empty() ? L" · 기본 저장 위치" : L" · 폴더 " + wide(folderName);
         SetWindowTextW(summary, (L"PNG 이미지 · 라이브러리 미리보기" + hashSuffix + location).c_str());
+        if (!previewModel || *previewModel != *asset)
+            requestPreview(std::make_shared<const Json>(*asset));
+        return;
+    }
+    if (audio) {
+        baseColorEligible = false;
+        const auto location = folderName.empty() ? L" · 기본 저장 위치" : L" · 폴더 " + wide(folderName);
+        if (audioInfoEncoded != encodedAudio) {
+            audioInfoEncoded = encodedAudio;
+            audioInfoText = wavSummary(*asset);
+        }
+        SetWindowTextW(summary, (audioInfoText + location).c_str());
         if (!previewModel || *previewModel != *asset)
             requestPreview(std::make_shared<const Json>(*asset));
         return;
@@ -222,6 +283,7 @@ void AssetLibrary::previewLoop() {
     }
 }
 void AssetLibrary::stopPreview() {
+    stopAudioPreview();
     {
         std::lock_guard guard(mutex);
         stopping = true;
@@ -297,6 +359,16 @@ void AssetLibrary::bakePreview(const Json &asset, Image &output, uint64_t genera
         }
         return;
     }
+    if (asset.value("kind", std::string{}) == "audio") {
+        static constexpr int heights[] = {9, 16, 24, 13, 30, 19, 10, 27, 35, 18, 11, 29, 21, 14, 31, 17};
+        for (int bar = 0; bar < 16; ++bar) {
+            const int x = 9 + bar * 5;
+            const int half = heights[bar];
+            for (int y = side / 2 - half; y <= side / 2 + half; ++y)
+                output[size_t(y) * side + x] = 0x91c9e7;
+        }
+        return;
+    }
     // Rasterize only when the selected mesh changes. Existing actors and library copies
     // share these normalized source coordinates, including vertical and flat shapes.
     using P = std::array<double, 3>;
@@ -354,6 +426,38 @@ void AssetLibrary::bakePreview(const Json &asset, Image &output, uint64_t genera
                 }
             }
     }
+}
+void AssetLibrary::playAudioPreview(const Json &scene) {
+    const auto *asset = find(scene, selectedID);
+    if (!asset || asset->value("kind", std::string{}) != "audio")
+        return;
+    if (audioPlaying && audioAssetID == selectedID) {
+        stopAudioPreview();
+        return;
+    }
+    stopAudioPreview();
+    const auto encoded = asset->value("audioWav", std::string{});
+    if (!decodeBase64(encoded, audioBytes) || audioBytes.size() < 44 ||
+        std::memcmp(audioBytes.data(), "RIFF", 4) || std::memcmp(audioBytes.data() + 8, "WAVE", 4)) {
+        audioBytes.clear();
+        return;
+    }
+    if (!PlaySoundA(reinterpret_cast<LPCSTR>(audioBytes.data()), nullptr,
+                    SND_MEMORY | SND_ASYNC | SND_NODEFAULT)) {
+        audioBytes.clear();
+        return;
+    }
+    audioPlaying = true;
+    audioAssetID = selectedID;
+    audioWAV = encoded;
+}
+void AssetLibrary::stopAudioPreview() {
+    if (audioPlaying)
+        PlaySoundA(nullptr, nullptr, 0);
+    audioPlaying = false;
+    audioAssetID.clear();
+    audioWAV.clear();
+    audioBytes.clear();
 }
 void AssetLibrary::drawPreview(const DRAWITEMSTRUCT &item) {
     RECT r{};

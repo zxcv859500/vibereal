@@ -66,7 +66,7 @@ func (p GameProject) validatePrefabDefinitions() error {
 		}
 		return nil
 	}
-	if (p.Version != 11 && p.Version != 12 && p.Version != gameUIProjectVersion && p.Version != gameComponentTypesVersion && p.Version != gameProjectAssetSourceVersion && p.Version != gameProjectMeshAttributesVersion && p.Version != gameProjectTypedAssetsVersion && p.Version != gameProjectBaseColorAssetsVersion && p.Version != gameProjectAssetBundleFoldersVersion) || p.Prefabs == nil || p.PrefabInstances == nil || p.PrefabRuleOrders == nil {
+	if (p.Version != 11 && p.Version != 12 && p.Version != gameUIProjectVersion && p.Version != gameComponentTypesVersion && p.Version != gameProjectAssetSourceVersion && p.Version != gameProjectMeshAttributesVersion && p.Version != gameProjectTypedAssetsVersion && p.Version != gameProjectBaseColorAssetsVersion && p.Version != gameProjectAssetBundleFoldersVersion && p.Version != gameProjectAudioAssetsVersion) || p.Prefabs == nil || p.PrefabInstances == nil || p.PrefabRuleOrders == nil {
 		return fmt.Errorf("프로젝트 형식 11에는 prefabs·prefabInstances 배열과 prefabRuleOrders 객체가 필요합니다.")
 	}
 	if len(p.Prefabs) > maxPrefabDefinitions || len(p.PrefabInstances) > maxPrefabInstances {

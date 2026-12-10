@@ -131,6 +131,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasAssetBundleFolders(*p) {
 		p.Version = max(p.Version, gameProjectAssetBundleFoldersVersion)
 	}
+	if projectHasAudioAssets(*p) {
+		p.Version = max(p.Version, gameProjectAudioAssetsVersion)
+	}
 	if projectHasTypedAssets(*p) {
 		p.Version = max(p.Version, gameProjectTypedAssetsVersion)
 	}

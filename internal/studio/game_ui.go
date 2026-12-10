@@ -20,7 +20,8 @@ const (
 	gameProjectTypedAssetsVersion        = 20
 	gameProjectBaseColorAssetsVersion    = 21
 	gameProjectAssetBundleFoldersVersion = 22
-	gameProjectFormatVersion             = gameProjectAssetBundleFoldersVersion
+	gameProjectAudioAssetsVersion        = 23
+	gameProjectFormatVersion             = gameProjectAudioAssetsVersion
 	gameUIVersion                        = 1
 	gameUIActionsVersion                 = 2
 	gameUIStringListVersion              = 3
@@ -46,7 +47,8 @@ func validGameUIVersion(version int) bool {
 // optional mesh normals and texture coordinates; format 20 adds typed project
 // assets, starting with portable PNG image assets; format 21 adds project-local
 // base-color image references and the source convention for mesh UV origins;
-// format 22 adds portable per-asset storage folders for project bundles.
+// format 22 adds portable per-asset storage folders for project bundles;
+// format 23 adds bounded, project-local PCM WAV audio assets.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

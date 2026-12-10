@@ -16,6 +16,7 @@
 #include "project_generations_dialog.hpp"
 #include <commctrl.h>
 #include <imm.h>
+#include <mmsystem.h>
 #include <shobjidl.h>
 #include <shellapi.h>
 #include <windowsx.h>
@@ -95,6 +96,7 @@ enum ID {
     LibraryDeduplicate = 244,
     LibraryReplaceReferences = 245,
     LibraryFolder = 246,
+    LibraryAudioPlay = 247,
     ReplaceAssetFirst = 5000,
     FormSave = 250,
     FormCancel,
@@ -842,11 +844,14 @@ void chooseFile(const std::string &action) {
     if (action == "assetImport" || action == "assetReimport") {
         const auto *selectedAsset = action == "assetReimport" ? AssetLibrary::find(scene, library.selectedID) : nullptr;
         const bool selectedImage = selectedAsset && selectedAsset->value("kind", std::string{}) == "image";
+        const bool selectedAudio = selectedAsset && selectedAsset->value("kind", std::string{}) == "audio";
         filter = action == "assetReimport" && selectedImage
                      ? COMDLG_FILTERSPEC{L"PNG 이미지 (*.png)", L"*.png"}
+                     : action == "assetReimport" && selectedAudio
+                           ? COMDLG_FILTERSPEC{L"PCM WAV 오디오 (*.wav)", L"*.wav"}
                      : action == "assetReimport"
                            ? COMDLG_FILTERSPEC{L"정적 모델 (*.obj; *.gltf; *.glb)", L"*.obj;*.gltf;*.glb"}
-                           : COMDLG_FILTERSPEC{L"에셋 파일 (*.png; *.obj; *.gltf; *.glb)", L"*.png;*.obj;*.gltf;*.glb"};
+                           : COMDLG_FILTERSPEC{L"에셋 파일 (*.png; *.wav; *.obj; *.gltf; *.glb)", L"*.png;*.wav;*.obj;*.gltf;*.glb"};
         ext = nullptr;
     }
     if (action == "obj") {
@@ -861,7 +866,8 @@ void chooseFile(const std::string &action) {
     if (ext) picker->SetDefaultExtension(ext);
     const auto *selectedAsset = action == "assetReimport" ? AssetLibrary::find(scene, library.selectedID) : nullptr;
     const bool selectedImage = selectedAsset && selectedAsset->value("kind", std::string{}) == "image";
-    picker->SetTitle(action == "assetReimport" ? (selectedImage ? L"프로젝트 PNG 이미지 다시 연결" : L"프로젝트 에셋의 모델 다시 연결")
+    const bool selectedAudio = selectedAsset && selectedAsset->value("kind", std::string{}) == "audio";
+    picker->SetTitle(action == "assetReimport" ? (selectedImage ? L"프로젝트 PNG 이미지 다시 연결" : selectedAudio ? L"프로젝트 PCM WAV 오디오 다시 연결" : L"프로젝트 에셋의 모델 다시 연결")
                      : action == "assetImport" ? L"프로젝트 에셋 가져오기"
                      : action == "obj"      ? L"선택한 오브젝트의 OBJ 가져오기"
                      : action == "export" ? L"게임 내보내기"
@@ -1562,6 +1568,9 @@ void layout() {
     place(driverLabel, w - 125, h - rail + 2, 111, 25);
     bool console = dock == Dock::Console, content = dock == Dock::Content;
     const bool hasAsset = AssetLibrary::find(scene, library.selectedID) != nullptr;
+    const auto *selectedProjectAsset = AssetLibrary::find(scene, library.selectedID);
+    const bool selectedAudio = selectedProjectAsset && selectedProjectAsset->value("kind", std::string{}) == "audio";
+    if (isPlaying || !(content && projectSource)) library.stopAudioPreview();
     for (HWND ctrl : {promptLabel, prompt, sendButton, example, modeLabel})
         visible(ctrl, console);
     for (HWND ctrl : {builtinSourceTab, projectSourceTab, prefabSourceTab, gameUIButton})
@@ -1577,8 +1586,11 @@ void layout() {
         visible(ctrl, content && !projectSource && !prefabSource);
     for (HWND ctrl : {library.search, library.list})
         visible(ctrl, libraryOpen);
-    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.folder, library.remove})
+    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.folder, library.audioPlay, library.remove})
         visible(ctrl, libraryOpen && hasAsset);
+    visible(library.audioPlay, libraryOpen && selectedAudio);
+    if (library.audioPlay)
+        SetWindowTextW(library.audioPlay, library.audioPlaying && library.audioAssetID == library.selectedID ? L"중지" : L"미리 듣기");
     visible(library.deduplicate, libraryOpen && hasAsset && library.duplicateCount > 0);
     visible(library.replaceReferences, libraryOpen && hasAsset && library.replacementCount > 0);
     for (HWND ctrl : {library.rename, library.replace, library.remove})
@@ -1589,6 +1601,7 @@ void layout() {
     EnableWindow(library.deduplicate, !isPlaying && hasAsset && library.duplicateCount > 0);
     EnableWindow(library.replaceReferences, !isPlaying && hasAsset && library.replacementCount > 0);
     EnableWindow(library.summary, !isPlaying && hasAsset && library.baseColorEligible);
+    EnableWindow(library.audioPlay, !isPlaying && selectedAudio);
     visible(library.empty, libraryOpen && !hasAsset);
     if (console) {
         place(promptLabel, left + 15, dockY + 9, 183, 23);
@@ -1628,7 +1641,10 @@ void layout() {
             }
             place(library.rename, dataX, y + 57, 73, 24);
             place(library.replace, dataX + 77, y + 57, 83, 24);
-            if (dataW >= 305) {
+            if (selectedAudio) {
+                place(library.audioPlay, dataX, y + 85, std::min(100, dataW), 24);
+                place(library.remove, dataX + std::min(107, dataW), y + 85, std::min(46, std::max(0, dataW - 107)), 24);
+            } else if (dataW >= 305) {
                 place(library.source, dataX + 164, y + 57, 90, 24);
                 place(library.remove, dataX + 258, y + 57, 46, 24);
             } else {
@@ -1898,8 +1914,9 @@ void createUI() {
     library.deduplicate = command(L"중복 통합", LibraryDeduplicate, Button::Choice);
     library.replaceReferences = command(L"참조 대체 후 삭제", LibraryReplaceReferences, Button::Choice);
     library.folder = command(L"프로젝트 폴더 이동…", LibraryFolder, Button::Choice);
+    library.audioPlay = command(L"미리 듣기", LibraryAudioPlay, Button::Choice);
     library.remove = command(L"삭제", LibraryRemove, Button::Choice);
-    library.empty = panelLabel(L"PNG 이미지나 OBJ, glTF, GLB 모델을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
+    library.empty = panelLabel(L"PNG, PCM WAV 또는 OBJ, glTF, GLB 에셋을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
     addAsset = command(L"레벨에 추가", AddAsset, Button::Apply, Icon::Add);
     for (size_t i = 0; i < kinds.size(); i++)
         assetButtons.push_back(
@@ -2041,6 +2058,14 @@ void handleCommand(int id, int notification) {
     case LibraryReimport:
         if (!isPlaying) chooseFile("assetReimport");
         break;
+    case LibraryAudioPlay:
+        if (!isPlaying) {
+            const bool stoppingAudio = library.audioPlaying && library.audioAssetID == library.selectedID;
+            library.playAudioPreview(scene);
+            if (!stoppingAudio && !library.audioPlaying) notice(L"PCM WAV 미리듣기를 시작하지 못했습니다.");
+            layout();
+        }
+        break;
     case LibrarySourceEdit:
         if (!isPlaying && hasAssetSource(library.selectedID)) {
             channel.send({{"type", "assetSourceGet"}, {"assetId", library.selectedID},
@@ -2174,7 +2199,7 @@ void handleCommand(int id, int notification) {
     case AddAsset:
         if (!isPlaying) {
             if (!projectSource) handleCommand(AddFirst + assetIndex, 0);
-            else if (!library.selectedID.empty()) {
+            else if (!library.selectedID.empty() && library.placeable) {
                 placedAsset = library.selectedID;
                 channel.send({{"type", "assetPlace"}, {"assetId", library.selectedID}});
             }

@@ -95,6 +95,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasTypedAssets(next) && next.Version < gameProjectTypedAssetsVersion {
 		return errors.New("에셋 종류와 PNG 이미지에는 프로젝트 형식 20이 필요합니다.")
 	}
+	if projectHasAudioAssets(next) && next.Version < gameProjectAudioAssetsVersion {
+		return errors.New("WAV 오디오 에셋에는 프로젝트 형식 23이 필요합니다.")
+	}
 	if projectHasBaseColorTextures(next) && next.Version < gameProjectBaseColorAssetsVersion {
 		return errors.New("메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.")
 	}
@@ -211,6 +214,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		next.promoteVersion()
 		return json.Marshal(next)
 	}
+	if projectHasAudioAssets(*p) && p.Version < gameProjectAudioAssetsVersion {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
 	if projectHasMeshAttributes(*p) && p.Version < gameProjectMeshAttributesVersion {
 		next := p.editable()
 		next.promoteVersion()
@@ -268,7 +276,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -318,6 +326,9 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasAssetBundleFolders(*p) && p.Version < gameProjectAssetBundleFoldersVersion {
 		return errors.New("프로젝트 에셋 저장 폴더에는 프로젝트 형식 22가 필요합니다.")
+	}
+	if projectHasAudioAssets(*p) && p.Version < gameProjectAudioAssetsVersion {
+		return errors.New("WAV 오디오 에셋에는 프로젝트 형식 23이 필요합니다.")
 	}
 	if _, err := indexAssets(p.Assets); err != nil {
 		return err

@@ -48,12 +48,12 @@ assert 'inspectGameUIPNG(a.PNG)' in studio
 assert 'scene.Assets = append([]Asset(nil), project.Assets...)' in browser
 assert 'projectHasImageAssets' not in browser
 
-assert '@[ @"png", @"obj", @"gltf", @"glb" ]' in mac_studio
+assert '@[ @"png", @"wav", @"obj", @"gltf", @"glb" ]' in mac_studio
 assert '@[ @"png" ]' in mac_assets
 assert 'initWithBase64EncodedString:png' in mac_assets
 assert 'enabled && !image' in mac_assets
 
-assert 'L"*.png;*.obj;*.gltf;*.glb"' in windows
+assert 'L"*.png;*.wav;*.obj;*.gltf;*.glb"' in windows
 assert 'CreateDecoderFromStream' in windows_assets
 assert 'CLSID_WICImagingFactory' in windows_assets
 assert 'bool placeable{}' in windows_header
