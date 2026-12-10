@@ -67,8 +67,10 @@ function mount(data,{loadDelay=0}={}) {
   };
 }
 
-async function walkTo(h,x,z=0) {
+async function walkTo(h,x,z=0,stopOnLevelChange=false) {
+  const initialSessions=h.sessions;
   for(let i=0;i<600;i++){
+    if(stopOnLevelChange&&h.sessions!==initialSessions){h.input({keys:[],jump:0,paused:false});return;}
     const frame=h.frames.at(-1),position=frame?.poses.find(object=>object.id==='hero')?.p;
     if(!position||frame.status.mode!=='play'||frame.portal){h.input({keys:[],jump:0,paused:false});return;}
     const dx=x-position[0],dz=z-position[2];
@@ -138,11 +140,16 @@ test('HTML carries generic health and inventory from one custom level into the n
   try{
     await h.restart();await walkTo(h,2);assert.equal(vars()['game:health'],2);
     await walkTo(h,4);assert.equal(vars()['game:health'],3);
-    await walkTo(h,9);assert.match(h.status.message,/열쇠를 찾아야/);assert.equal(vars()['game:keys'],0);
+    await walkTo(h,9);assert.match(h.status.message,/열쇠를 찾아야/);assert.equal(vars()['game:keys'],0);assert.equal(vars()['game:runes'],0);
     await walkTo(h,6,3);assert.equal(vars()['game:keys'],1);
-    await walkTo(h,9);assert.equal(h.levels.at(-1),'범용 행동: 열쇠로 여는 금고');
-    assert.equal(vars()['game:health'],3);assert.equal(vars()['game:keys'],1);
-    await walkTo(h,6);assert.equal(h.status.mode,'won');assert.equal(vars()['game:keys'],1);
+    await walkTo(h,9);assert.equal(h.levels.at(-1),'범용 행동: 열쇠와 룬을 찾아 금고로');
+    assert.equal(h.status.mode,'play');assert.match(h.status.message,/룬을 찾아야/);
+    await walkTo(h,6,-3);assert.equal(vars()['game:runes'],1);
+    await walkTo(h,9,0,true);assert.equal(h.levels.at(-1),'범용 행동: 열쇠와 룬을 쓰는 금고');
+    assert.equal(vars()['game:health'],3,'health carries into the vault');
+    assert.equal(vars()['game:keys'],1,'keys carry into the vault');
+    assert.equal(vars()['game:runes'],1,'runes carry into the vault');
+    await walkTo(h,6);assert.equal(h.status.mode,'won');assert.equal(vars()['game:keys'],0);assert.equal(vars()['game:runes'],0);
     assert.equal(vars()['game:health'],3,'the health total from level one remains available at the vault');
     assert.deepEqual(h.errors,[]);assert.equal(JSON.stringify(data),original);
   }finally{h.dispose();}

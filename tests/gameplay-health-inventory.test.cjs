@@ -34,21 +34,27 @@ test('generic health and inventory carries a key and health from the first level
     walk(game.sim,4);assert.equal(game.sim.snapshot().logic.variables['game:health'],3);
     walk(game.sim,9);let result=game.sim.snapshot();
     assert.equal(result.status.mode,'play');assert.equal(result.status.message,'출구가 잠겼습니다. 열쇠를 찾아야 합니다.');
-    assert.equal(result.logic.variables['game:health'],3);assert.equal(result.logic.variables['game:keys'],0);
+    assert.equal(result.logic.variables['game:health'],3);assert.equal(result.logic.variables['game:keys'],0);assert.equal(result.logic.variables['game:runes'],0);
     assert.ok(result.hidden.includes('medkit'));
     walk(game.sim,6,3);result=game.sim.snapshot();
     assert.equal(result.logic.variables['game:keys'],1);assert.ok(result.hidden.includes('key'));
+    walk(game.sim,9);result=game.sim.snapshot();
+    assert.equal(result.status.mode,'play');assert.equal(result.status.message,'출구가 잠겼습니다. 룬을 찾아야 합니다.');
+    walk(game.sim,6,-3);result=game.sim.snapshot();
+    assert.equal(result.logic.variables['game:runes'],1);assert.ok(result.hidden.includes('rune'));
     walk(game.sim,9);result=game.sim.snapshot();
     assert.deepEqual(result.portal,{levelId:'vault',actorId:'vault_arrival'});
     const gameState=Object.fromEntries(Object.entries(result.logic.variables).filter(([id])=>id.startsWith('game:')));
     vault=VibeSimulation.create({...game.scenes.vault,arrivalGateId:'vault_arrival',gameState});
     assert.equal(vault.snapshot().logic.variables['game:health'],3,'the second level starts with the first level health total');
     assert.equal(vault.snapshot().logic.variables['game:keys'],1,'the second level starts with the first level inventory');
+    assert.equal(vault.snapshot().logic.variables['game:runes'],1,'the second inventory type also carries into the second level');
     walk(vault,2);assert.equal(vault.snapshot().logic.variables['game:health'],2);
     walk(vault,6);result=vault.snapshot();
     assert.equal(result.logic.variables['game:health'],2,'damage taken in the vault shares the health total from level one');
-    assert.equal(result.logic.variables['game:keys'],1,'the key collected in level one remains available');
-    assert.equal(result.status.mode,'won');assert.equal(result.status.message,'열쇠와 남은 체력으로 금고를 열었습니다.');
+    assert.equal(result.logic.variables['game:keys'],0,'opening the vault consumes the key');
+    assert.equal(result.logic.variables['game:runes'],0,'opening the vault consumes the rune');
+    assert.equal(result.status.mode,'won');assert.equal(result.status.message,'열쇠와 룬을 사용해 금고를 열었습니다.');
     assert.deepEqual(game.project,game.original,'playing the recipe must not change authored project data');
   }finally{vault?.dispose();game.sim.dispose();}
 });
@@ -61,6 +67,24 @@ test('the second-level vault remains locked when entered without the first-level
     assert.equal(result.status.mode,'play');
     assert.equal(result.status.message,'금고가 잠겨 있습니다. 첫 레벨에서 열쇠를 가져오세요.');
   }finally{vault.dispose();game.sim.dispose();}
+});
+
+test('the vault requires every inventory type and does not consume items while locked',()=>{
+  const game=open();
+  try{
+    for(const item of [
+      {state:{'game:keys':1,'game:runes':0},message:'금고가 잠겨 있습니다. 첫 레벨에서 룬을 가져오세요.'},
+      {state:{'game:keys':0,'game:runes':1},message:'금고가 잠겨 있습니다. 첫 레벨에서 열쇠를 가져오세요.'}
+    ]){
+      const vault=VibeSimulation.create({...game.scenes.vault,arrivalGateId:'vault_arrival',gameState:{'game:health':3,...item.state}});
+      try{
+        walk(vault,6);const result=vault.snapshot();
+        assert.equal(result.status.mode,'play');assert.equal(result.status.message,item.message);
+        assert.equal(result.logic.variables['game:keys'],item.state['game:keys']);
+        assert.equal(result.logic.variables['game:runes'],item.state['game:runes']);
+      }finally{vault.dispose();}
+    }
+  }finally{game.sim.dispose();}
 });
 
 test('generic health reaches zero and ends the run after repeated hazard contact',()=>{
