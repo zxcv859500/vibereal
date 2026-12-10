@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 13,
   "name": "범용 행동 체력과 인벤토리",
   "startLevelId": "main",
   "activeLevelId": "main",
@@ -716,5 +716,429 @@
         }
       }
     }
-  ]
+  ],
+  "ui": {
+    "version": 1,
+    "referenceSize": [
+      1280,
+      720
+    ],
+    "images": [],
+    "screens": [
+      {
+        "id": "hud",
+        "name": "체력과 인벤토리",
+        "role": "hud",
+        "modal": false,
+        "levels": [
+          "main",
+          "vault"
+        ],
+        "root": "root",
+        "nodes": [
+          {
+            "id": "root",
+            "name": "root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000000"
+          },
+          {
+            "id": "status_bar",
+            "name": "상태 표시줄",
+            "type": "container",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                24,
+                24
+              ],
+              "size": [
+                560,
+                72
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "row",
+            "gap": 8,
+            "padding": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "clip": true,
+            "background": "#102030d9"
+          },
+          {
+            "id": "health_cell",
+            "name": "체력 표시",
+            "type": "container",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                168,
+                56
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "row",
+            "gap": 8,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000000"
+          },
+          {
+            "id": "health_label",
+            "name": "체력",
+            "type": "text",
+            "parent": "health_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                72,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "체력",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": false
+          },
+          {
+            "id": "health_value",
+            "name": "체력 값",
+            "type": "text",
+            "parent": "health_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                64,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "3",
+            "fontSize": 20,
+            "color": "#ff7777ff",
+            "align": "left",
+            "wrap": false,
+            "bindings": {
+              "text": {
+                "variable": "game:health",
+                "type": "number",
+                "fallback": 3
+              }
+            }
+          },
+          {
+            "id": "keys_cell",
+            "name": "열쇠 표시",
+            "type": "container",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                168,
+                56
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "row",
+            "gap": 8,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000000"
+          },
+          {
+            "id": "keys_label",
+            "name": "열쇠",
+            "type": "text",
+            "parent": "keys_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                72,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "열쇠",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": false
+          },
+          {
+            "id": "keys_value",
+            "name": "열쇠 값",
+            "type": "text",
+            "parent": "keys_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                64,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "0",
+            "fontSize": 20,
+            "color": "#ffd166ff",
+            "align": "left",
+            "wrap": false,
+            "bindings": {
+              "text": {
+                "variable": "game:keys",
+                "type": "number",
+                "fallback": 0
+              }
+            }
+          },
+          {
+            "id": "runes_cell",
+            "name": "룬 표시",
+            "type": "container",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                168,
+                56
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "row",
+            "gap": 8,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000000"
+          },
+          {
+            "id": "runes_label",
+            "name": "룬",
+            "type": "text",
+            "parent": "runes_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                72,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "룬",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": false
+          },
+          {
+            "id": "runes_value",
+            "name": "룬 값",
+            "type": "text",
+            "parent": "runes_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                64,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "0",
+            "fontSize": 20,
+            "color": "#b8a1ffff",
+            "align": "left",
+            "wrap": false,
+            "bindings": {
+              "text": {
+                "variable": "game:runes",
+                "type": "number",
+                "fallback": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "prefabs": [],
+  "prefabInstances": [],
+  "prefabRuleOrders": {}
 }

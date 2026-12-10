@@ -21,8 +21,12 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 			if name == "Generic-Health-Inventory" {
 				wantLevels = 2
 			}
-			if project.Version != 9 || len(project.Levels) != wantLevels {
-				t.Fatalf("example must be a format-9 custom-mode project with %d levels", wantLevels)
+			wantVersion := 9
+			if name == "Generic-Health-Inventory" {
+				wantVersion = 13
+			}
+			if project.Version != wantVersion || len(project.Levels) != wantLevels {
+				t.Fatalf("example must be a format-%d custom-mode project with %d levels", wantVersion, wantLevels)
 			}
 			for _, level := range project.Levels {
 				if level.Scene.Rules.Mode != "custom" {
@@ -31,6 +35,15 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 			}
 			if name == "Generic-Health-Inventory" && (project.Levels[0].ID != "main" || project.Levels[1].ID != "vault") {
 				t.Fatal("health and inventory recipe must keep its main-to-vault level order")
+			}
+			if name == "Generic-Health-Inventory" {
+				if project.UI == nil || project.UI.Version != 1 || len(project.UI.Screens) != 1 {
+					t.Fatal("health and inventory recipe must include one Game UI screen")
+				}
+				hud := project.UI.Screens[0]
+				if hud.ID != "hud" || hud.Role != "hud" || hud.Modal || len(hud.Levels) != 2 || hud.Levels[0] != "main" || hud.Levels[1] != "vault" {
+					t.Fatal("health and inventory HUD must stay visible across both recipe levels")
+				}
 			}
 			for _, level := range project.Levels {
 				for _, object := range level.Scene.Objects {
