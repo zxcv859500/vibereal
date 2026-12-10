@@ -114,7 +114,7 @@ runtimegpu::Recovery recoverGraphics() {
     return result;
 }
 void restart() {
-    if(viewport&&viewport->runtimeUIEnabled()){viewport->runtimeUIIntent("restart");return;}
+    if(viewport&&viewport->runtimeUIEnabled()){SetWindowTextW(progress,L"");viewport->runtimeUIIntent("restart");return;}
     if(connectionFailed||closeRequested)return;
     graphicsRecovery.requestRestart();
     if(recoverGraphics()==runtimegpu::Recovery::Waiting)

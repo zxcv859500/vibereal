@@ -10,6 +10,7 @@ assert 'mode=="won"?std::wstring(L"목표 달성")' in windows
 assert 'mode=="lost"?std::wstring(L"다시 도전")' in windows
 assert 'if(mode!="won"&&mode!="lost"&&state.contains("remaining")' in windows
 assert 'SetWindowTextW(progress, L"");' in windows
+assert 'if(viewport&&viewport->runtimeUIEnabled()){SetWindowTextW(progress,L"");viewport->runtimeUIIntent("restart");return;}' in windows
 
 assert "- (void)updateGameStatus:(NSDictionary *)status;" in macos
 assert '_gameResultMode=terminal?mode:@"";' in macos
