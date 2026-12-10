@@ -45,7 +45,8 @@ bool color(const Json &v) {
 bool sameZero(const Json &v) { return v == Json::array({0, 0}); }
 
 struct DialogueFlowEdge { std::string source,target,kind; size_t count=0; std::set<std::string> variables; };
-struct DialogueFlowGraph { Json screens=Json::array();std::vector<DialogueFlowEdge> edges;std::string selected;double scale=1;HFONT font=nullptr; };
+struct DialogueFlowEditableRoute { std::string source,target,kind,variable,buttonID,buttonName; };
+struct DialogueFlowGraph { Json screens=Json::array();std::vector<DialogueFlowEdge> edges;std::vector<DialogueFlowEditableRoute> editableRoutes;std::string selected;double scale=1;HFONT font=nullptr; };
 int dialogueFlowPx(const DialogueFlowGraph *graph,int value) { return std::max(1,int(std::lround(value*(graph?graph->scale:1.0)))); }
 std::wstring dialogueFlowRouteLabel(const DialogueFlowEdge &edge) {
     std::string variables;for(const auto &name:edge.variables){if(!variables.empty())variables+=", ";variables+=name;}
@@ -60,18 +61,24 @@ std::wstring dialogueFlowSelfLoopLabel(const DialogueFlowGraph &graph,const std:
     std::wstring label;for(const auto &edge:graph.edges)if(edge.source==screenID&&edge.target==screenID){if(!label.empty())label+=L" · ";label+=dialogueFlowRouteLabel(edge);}
     return label;
 }
+std::wstring dialogueFlowEditableRouteLabel(const DialogueFlowGraph &graph,const DialogueFlowEditableRoute &route) {
+    std::map<std::string,std::string> names;for(const auto &screen:graph.screens){const auto id=screen.value("id","");names[id]=screen.value("name",id)+" ("+id+")";}
+    auto title=names.find(route.source),target=names.find(route.target);const auto sourceName=title==names.end()?route.source:title->second,targetName=target==names.end()?route.target:target->second;
+    return wide(sourceName+" · "+route.buttonName+" ("+route.buttonID+") → "+targetName+" · "+route.kind+(route.variable.empty()?"":" ("+route.variable+")"));
+}
 DialogueFlowGraph makeDialogueFlowGraph(const Json &screens,const std::string &selected) {
     using Key=std::tuple<std::string,std::string,std::string>;std::map<Key,DialogueFlowEdge> grouped;
     auto add=[&](const std::string &source,const std::string &target,const std::string &kind,const std::string &variable){
         if(source.empty()||target.empty())return;auto &edge=grouped[{source,target,kind}];edge.source=source;edge.target=target;edge.kind=kind;++edge.count;if(!variable.empty())edge.variables.insert(variable);
     };
+    DialogueFlowGraph graph;graph.screens=screens;graph.selected=selected;
     for(const auto &screen:screens)for(const auto &node:screen.value("nodes",Json::array())){
         if(node.value("type","")!="button"||!node.contains("onClick")||!node.at("onClick").is_object())continue;
-        const auto &click=node.at("onClick");const auto kind=click.value("kind","");const auto source=screen.value("id","");
-        if(kind=="screen")add(source,click.value("screenId",""),"이동","");
-        else if(kind=="branch") {const auto variable=click.value("variable","");add(source,click.value("trueScreenId",""),"참",variable);add(source,click.value("falseScreenId",""),"거짓",variable);}
+        const auto &click=node.at("onClick");const auto kind=click.value("kind","");const auto source=screen.value("id","");const auto buttonID=node.value("id","");const auto buttonName=node.value("name",buttonID);
+        auto editable=[&](const std::string &target,const std::string &routeKind,const std::string &variable){if(!source.empty()&&!target.empty()&&!buttonID.empty())graph.editableRoutes.push_back({source,target,routeKind,variable,buttonID,buttonName});};
+        if(kind=="screen"){const auto target=click.value("screenId","");add(source,target,"이동","");editable(target,"이동","");}
+        else if(kind=="branch") {const auto variable=click.value("variable","");const auto yes=click.value("trueScreenId",""),no=click.value("falseScreenId","");add(source,yes,"참",variable);add(source,no,"거짓",variable);editable(yes,"참",variable);editable(no,"거짓",variable);}
     }
-    DialogueFlowGraph graph;graph.screens=screens;graph.selected=selected;
     for(auto &entry:grouped)graph.edges.push_back(std::move(entry.second));return graph;
 }
 void ensureDialogueFlowDiagram(HINSTANCE instance);
@@ -101,23 +108,27 @@ LRESULT CALLBACK dialogueFlowDiagramProc(HWND window,UINT message,WPARAM wParam,
 void ensureDialogueFlowDiagram(HINSTANCE instance) {static std::once_flag once;std::call_once(once,[&]{WNDCLASSEXW cls{sizeof(cls)};cls.hInstance=instance;cls.lpfnWndProc=dialogueFlowDiagramProc;cls.lpszClassName=L"Vibereal.GameUIDialogueFlowDiagram";cls.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassExW(&cls);});}
 
 class DialogueFlowOverview final:public Modal {
-    DialogueFlowGraph graph;HWND picker{},diagram{};std::vector<std::string> screenIDs;
+    DialogueFlowGraph graph;HWND picker{},routePicker{},diagram{},editRouteButton{};std::vector<std::string> screenIDs;
     void refreshGraph(){const auto index=SendMessageW(picker,CB_GETCURSEL,0,0);if(index>=0&&size_t(index)<screenIDs.size())graph.selected=screenIDs[size_t(index)];if(diagram)InvalidateRect(diagram,nullptr,TRUE);}
 public:
-    std::string result;
+    std::string result,resultRouteScreenID,resultButtonID;
     DialogueFlowOverview(Environment &environment,HWND owner,const Json &ui,const std::string &selected):Modal(environment),graph(makeDialogueFlowGraph(ui.value("screens",Json::array()),selected)){
         create(owner,L"프로젝트 대화 흐름",1000,680);ensureDialogueFlowDiagram(env.instance);graph.scale=double(env.dpi)/96.0;graph.font=env.font;
-        label(L"저장된 모든 화면의 버튼 경로를 표시합니다. ‘이동’은 UI4, ‘참/거짓’은 UI5 분기입니다. 연결 편집은 화면을 열어 버튼 클릭 동작에서 수행합니다.",16,14,968,42);
-        picker=control(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,10,16,58,500,240);
+        label(L"저장된 모든 화면의 버튼 경로를 표시합니다. 경로를 고르면 해당 버튼의 기존 동작 편집기를 엽니다. 적용한 변경은 화면 저장 전까지 초안에만 남습니다.",16,14,968,42);
+        picker=control(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,10,16,58,480,240);
         for(const auto &screen:graph.screens){const auto id=screen.value("id","");screenIDs.push_back(id);const auto title=wide(shown(screen.value("name",id))+" ("+id+")");SendMessageW(picker,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(title.c_str()));if(id==selected)SendMessageW(picker,CB_SETCURSEL,screenIDs.size()-1,0);}
         if(SendMessageW(picker,CB_GETCURSEL,0,0)<0&&!screenIDs.empty())SendMessageW(picker,CB_SETCURSEL,0,0);refreshGraph();
+        routePicker=control(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,13,514,58,470,240);
+        for(const auto &route:graph.editableRoutes){const auto label=dialogueFlowEditableRouteLabel(graph,route);SendMessageW(routePicker,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label.c_str()));}
+        if(!graph.editableRoutes.empty())SendMessageW(routePicker,CB_SETCURSEL,0,0);
         diagram=CreateWindowExW(0,L"Vibereal.GameUIDialogueFlowDiagram",L"대화 흐름 그래프",WS_CHILD|WS_VISIBLE|WS_BORDER,env.px(16),env.px(104),env.px(968),env.px(420),window,nullptr,env.instance,&graph);if(!diagram)throw std::runtime_error("대화 흐름 그래프를 표시하지 못했습니다.");
         label(L"전체 경로 상세 · 분기 변수 이름",11,16,532,968,22);HWND details=control(L"EDIT",L"",WS_BORDER|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY|WS_TABSTOP,12);const auto detailText=dialogueFlowRouteDetails(graph);SetWindowTextW(details,detailText.c_str());SetWindowPos(details,nullptr,env.px(16),env.px(556),env.px(968),env.px(54),SWP_NOACTIVATE|SWP_NOZORDER);
-        button(L"닫기",2,784,620,86);button(L"선택 화면 편집",1,880,620,104);
+        button(L"닫기",2,680,620,82);button(L"선택 화면 편집",1,768,620,104);editRouteButton=button(L"선택 경로 편집",3,878,620,106);EnableWindow(editRouteButton,!graph.editableRoutes.empty());
     }
     void command(int id,int notification)override{
         if(id==10&&notification==CBN_SELCHANGE){refreshGraph();return;}
         if(id==2){close();return;}
+        if(id==3){const auto route=SendMessageW(routePicker,CB_GETCURSEL,0,0);if(route<0||size_t(route)>=graph.editableRoutes.size())throw std::runtime_error("편집할 경로를 선택하세요.");resultRouteScreenID=graph.editableRoutes[size_t(route)].source;resultButtonID=graph.editableRoutes[size_t(route)].buttonID;accepted=true;close();return;}
         if(id!=1)return;const auto index=SendMessageW(picker,CB_GETCURSEL,0,0);if(index<0||size_t(index)>=screenIDs.size())throw std::runtime_error("편집할 화면을 선택하세요.");result=screenIDs[size_t(index)];accepted=true;close();
     }
 };
@@ -353,6 +364,12 @@ public:
         if(result==CanvasHistoryResult::Empty){status(redo?L"다시 실행할 캔버스 변경이 없습니다.":L"취소할 캔버스 변경이 없습니다. 프로젝트 실행 취소와는 별개입니다.");return;}
         changed(true);status(L"캔버스 변경 이력을 초안에 적용했습니다. 프로젝트 저장본은 ‘화면 저장’ 전까지 바뀌지 않습니다.");
     }
+    void editSelectedButtonActions() {
+        auto *node=selected();if(!node||node->value("type","")!="button")return;
+        const auto nodeID=draft.selectedNode,revision=draft.baseRevision;const auto before=draft.value;Json click=node->value("onClick",Json());int version=draft.uiVersion;env.state=draft.state;
+        childModal=true;bool ok=false;try{ok=editButtonActions(env,window,before,nodeID,click,version,[&]{return draft.acceptsButton(before,revision)?std::string():"프로젝트 또는 화면 초안이 바뀌었습니다. 버튼 초안을 보존했습니다. 취소 후 최신 상태를 확인하세요.";});}catch(...){childModal=false;throw;}childModal=false;
+        if(ok){const int oldVersion=draft.uiVersion;if(!draft.applyButton(before,revision,nodeID,click,version))throw std::runtime_error("버튼 초안을 적용할 수 없습니다. 프로젝트와 화면 상태를 확인하세요.");if(before!=draft.value||oldVersion!=version){canvasHistory.clear();changed();}}
+    }
     bool cancelCanvas(){return canvas&&canvas->cancel();}
     bool canvasFocused()const{return canvas&&GetFocus()==canvas->window();}
     void properties() {
@@ -571,7 +588,7 @@ public:
         if (id == Nodes && notification == LBN_SELCHANGE) { auto i = SendMessageW(nodeList, LB_GETCURSEL, 0, 0); if (i >= 0 && size_t(i) < nodeIDs.size()) draft.selectedNode = nodeIDs[i]; refresh(); return; }
         if (id == Images && notification == LBN_SELCHANGE) { auto i = SendMessageW(imageList, LB_GETCURSEL, 0, 0); if (i >= 0 && size_t(i) < imageIDs.size()) imageID = imageIDs[i]; refresh(); return; }
         if (notification != BN_CLICKED) return;
-        if(id==DialogueFlow){const auto ui=model::library(draft.state);if(ui.at("screens").empty()){status(L"표시할 저장된 Game UI 화면이 없습니다.");return;}if(!abandon(L"저장하지 않은 화면 초안을 버리고 저장된 대화 흐름을 볼까요?"))return;const auto requested=draft.value.is_object()?draft.value.value("id",""):std::string();const auto &savedScreens=ui.at("screens");const auto found=std::find_if(savedScreens.begin(),savedScreens.end(),[&](const Json &screen){return screen.value("id","")==requested;});const auto current=found==savedScreens.end()?savedScreens.front().value("id",""):requested;const auto state=draft.state;draft.load(state,current);canvasHistory.clear();observedDraft=draft.value;previewState.invalidate();showPreview();refresh();status(L"저장된 화면을 기준으로 대화 흐름을 엽니다.");DialogueFlowOverview overview(env,window,ui,current);childModal=true;bool ok=false;try{ok=overview.run();}catch(...){childModal=false;throw;}childModal=false;if(ok&&overview.result!=current){draft.load(state,overview.result);changed();status(L"대화 흐름에서 선택한 저장 화면을 열었습니다. 버튼 클릭 동작에서 경로를 편집할 수 있습니다.");}return;}
+        if(id==DialogueFlow){const auto ui=model::library(draft.state);if(ui.at("screens").empty()){status(L"표시할 저장된 Game UI 화면이 없습니다.");return;}if(!abandon(L"저장하지 않은 화면 초안을 버리고 저장된 대화 흐름을 볼까요?"))return;const auto requested=draft.value.is_object()?draft.value.value("id",""):std::string();const auto &savedScreens=ui.at("screens");const auto found=std::find_if(savedScreens.begin(),savedScreens.end(),[&](const Json &screen){return screen.value("id","")==requested;});const auto current=found==savedScreens.end()?savedScreens.front().value("id",""):requested;const auto state=draft.state;draft.load(state,current);canvasHistory.clear();observedDraft=draft.value;previewState.invalidate();showPreview();refresh();status(L"저장된 화면을 기준으로 대화 흐름을 엽니다.");const auto overviewRevision=draft.baseRevision;DialogueFlowOverview overview(env,window,ui,current);childModal=true;bool ok=false;try{ok=overview.run();}catch(...){childModal=false;throw;}childModal=false;if(ok&&(!draft.editable()||draft.baseRevision!=overviewRevision)){status(L"프로젝트가 흐름 지도를 여는 동안 변경되어 경로를 편집하지 않았습니다. 최신 상태를 불러오세요.");return;}if(ok&&!overview.resultButtonID.empty()){draft.load(state,overview.resultRouteScreenID);if(!model::find(draft.value.at("nodes"),overview.resultButtonID)){status(L"선택한 버튼이 저장 화면에서 변경되어 경로 편집을 열 수 없습니다.");return;}draft.selectedNode=overview.resultButtonID;changed();status(L"대화 흐름에서 선택한 경로의 버튼 편집기를 열었습니다. 적용한 변경은 ‘화면 저장’ 전까지 초안에만 남습니다.");editSelectedButtonActions();}else if(ok&&overview.result!=current){draft.load(state,overview.result);changed();status(L"대화 흐름에서 선택한 저장 화면을 열었습니다. 버튼 클릭 동작에서 경로를 편집할 수 있습니다.");}return;}
         if (id == NewDialogueScreen) {
             if (model::library(draft.state).at("screens").size() >= 16) throw std::runtime_error("UI 화면은 프로젝트당 16개까지입니다.");
             if (!abandon(L"현재 미저장 초안 대신 대화 화면 템플릿을 만들까요?")) return;
@@ -616,11 +633,7 @@ public:
             if (edit(L"부모 Container 변경", Json::array({choice("parent", "부모", options), spec("resetFlow", "흐름 부모에 맞춰 위치 초기화", "boolean")}), value, L"row/column으로 옮길 때만 직계 요소의 위치·앵커·피벗을 0으로 초기화합니다. 자손과 바인딩은 유지합니다.")) { model::reparent(draft.value, draft.selectedNode, value.at("parent"), value.at("resetFlow")); changed(); } return;
         }
         if (id == NodeCommon) { common(); return; } if (id == NodeRect) { rect(); return; } if (id == NodeStyle) { style(); return; } if (id == NodeBindings) { bindings(); return; }
-        if(id==NodeActions&&selected()&&selected()->value("type","")=="button"){
-            const auto nodeID=draft.selectedNode,revision=draft.baseRevision;const auto before=draft.value;Json click=selected()->value("onClick",Json());int version=draft.uiVersion;env.state=draft.state;
-            childModal=true;bool ok=false;try{ok=editButtonActions(env,window,before,nodeID,click,version,[&]{return draft.acceptsButton(before,revision)?std::string():"프로젝트 또는 화면 초안이 바뀌었습니다. 버튼 초안을 보존했습니다. 취소 후 최신 상태를 확인하세요.";});}catch(...){childModal=false;throw;}childModal=false;
-            if(ok){const int oldVersion=draft.uiVersion;if(!draft.applyButton(before,revision,nodeID,click,version))throw std::runtime_error("버튼 초안을 적용할 수 없습니다. 프로젝트와 화면 상태를 확인하세요.");if(before!=draft.value||oldVersion!=version){canvasHistory.clear();changed();}}return;
-        }
+        if(id==NodeActions&&selected()&&selected()->value("type","")=="button"){editSelectedButtonActions();return;}
         if (id >= ImportImage && id <= DeleteImage) { imageCommand(id); return; }
         if (id == Preview) { preview(); return; }
         if (id == PreviewSize) { Json value = {{"width", previewWidth}, {"height", previewHeight}}; if (edit(L"미리보기 크기", Json::array({numeric("width", "너비", 1, 16384), numeric("height", "높이", 1, 16384)}), value, L"논리 해상도의 비율을 유지해 창에 맞춥니다. 이미지·글자 텍스처는 패딩 포함 총 32 MiB, 준비 메모리는 128 MiB, 최종 글자 크기는 4096픽셀까지 지원합니다.\r\nPNG 색 프로파일 보정은 적용하지 않습니다. 한도를 넘으면 오류를 표시하고 초안을 보존합니다. 게임 UI 실행·내보내기는 후속 기능입니다.", [](const Json &v) { for (auto key : {"width", "height"}) if (std::floor(v.at(key).get<double>()) != v.at(key).get<double>()) return std::string("크기는 정수여야 합니다."); return std::string(); }, 64)) { previewWidth = value["width"].get<int>(); previewHeight = value["height"].get<int>(); preview(); } return; }

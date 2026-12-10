@@ -1,0 +1,140 @@
+{
+  "task": "GAME-03 dialogue flow map route editing",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game03-edit-dialogue-flow-map-20261210",
+  "testedBaseCommit": "1e7ea532179f40fa701b0d9ed46eb2148fd82da7",
+  "environment": "Linux host",
+  "scope": [
+    "Select an individual UI4/UI5 route with its source button from the project map.",
+    "Open the existing guarded button action editor for the selected source button.",
+    "Keep changes in the screen draft until the existing screen apply/save command."
+  ],
+  "commands": [
+    {
+      "name": "dialogue-flow-overview-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_flow_overview_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.034,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/dialogue-flow-overview-source.log",
+      "logSha256": "8655df696762d37d2957d81dec7a294834c77c961b4647f61db6398b35a90a21"
+    },
+    {
+      "name": "conditional-dialogue-branch-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_branch_graph_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.024,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/conditional-dialogue-branch-source.log",
+      "logSha256": "d6997c395e86e67e7e4eebd2d8010152c188fbe5003ae157e4761c69e40953d9"
+    },
+    {
+      "name": "screen-navigation-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_screen_navigation_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.022,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/screen-navigation-source.log",
+      "logSha256": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19"
+    },
+    {
+      "name": "windows-portable-actions",
+      "command": [
+        "python3",
+        "tests/native_game_ui_actions_windows.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 14.592,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/windows-portable-actions.log",
+      "logSha256": "f4dd2a888931502d77c1f972fd111d3fe24862085490bf088d6a36db13679edc"
+    },
+    {
+      "name": "node-game-ui-regression",
+      "command": [
+        "node",
+        "--test",
+        "tests/game-ui-runtime.test.cjs",
+        "tests/game-ui-layout.test.cjs",
+        "tests/gameplay-health-inventory.test.cjs"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.601,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/node-game-ui-regression.log",
+      "logSha256": "f51d79098047dc623b79d76c2e078c23ebdb5570de94234c6c814a4fe83fa2eb"
+    },
+    {
+      "name": "go-game-ui-regression",
+      "command": [
+        "go",
+        "test",
+        "./internal/studio",
+        "-run",
+        "TestGameUIConditionalDialogueNavigation|TestGameUIActionsStrictShapeAndVersionRoundTrip|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIReferencesTypesAndAuthoredBounds|TestGenericGameplayRecipeExamplesRoundTrip",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.083,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/go-game-ui-regression.log",
+      "logSha256": "ce09e2e3142aaf35341db400f7fa6d6497489db1f80076b52f4bebbdfbc2a81e"
+    },
+    {
+      "name": "go-vet-studio",
+      "command": [
+        "go",
+        "vet",
+        "./internal/studio"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.217,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/go-vet-studio.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "python-guard-syntax",
+      "command": [
+        "python3",
+        "-m",
+        "py_compile",
+        "tests/native_game_ui_dialogue_flow_overview_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.033,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/python-guard-syntax.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "git-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.012,
+      "log": "docs/verification/game03-dialogue-flow-edit-linux-20261210/logs/git-diff-check.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sourceFilesSha256": {
+    ".github/scripts/native_qa.py": "a7610de1b095e232c8bbcc214a924cacd17b7e883ea4d3a4dd410428cbfaec02",
+    "native/desktop/macos/GameUIDesigner.m": "dea4ba36faa3d75b7d179147f8aa57df7cc69c0fedaed38ec5aa7c2bede7d060",
+    "native/desktop/windows/game_ui_designer.cpp": "b2079a744b0d15e47ef464eef7b8fedb04b52fc6e6cb3c5bcace8ae5cfb6b487",
+    "tests/native_game_ui_dialogue_flow_overview_source.py": "be0a373db92afdb9a29c53678063d30078c422e88b897cf588614248564e0c87",
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "036ae3ae31331ba0c9978ab959e2d69e576f7fb07bb2d19005e3bfb5f79ba4e9",
+    "docs/REMAINING-WORK.ko.md": "ca347fca1c5ee0062d08479d7193a7e3ff256069a0e094cedf0762704f5dabcf",
+    "docs/ROADMAP.ko.md": "903ab063866f938d5f01ef050279c248690db3991b8cc207860d68b5454058ce",
+    "web/native-help.ko.txt": "e3b660ceb1fe1f80f212f5cfd6559fb011af1a50580c7b4a25b5c34a788a6fb7"
+  },
+  "testedAtUtc": "2026-12-10T19:26:47Z",
+  "limitations": [
+    "Xcode/AppKit and MinGW/Win32 GUI build and interactive acceptance are unavailable on this Linux host.",
+    "Route editor UI source wiring is guarded; platform-native controls and visual layout were not exercised.",
+    "Local Linux results are not GitHub status checks."
+  ]
+}
