@@ -4,8 +4,8 @@
   "base_commit": "6b72f4ffddc0a221d68ee59e781e63a20b0e6836",
   "input_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "2962a949a0992814b9d37ca5307df8e483d16d446cc9fde31e40a664a0f1de0c",
-    "docs/ROADMAP.ko.md": "18044e1919564e1aa32eead809da73b7c57e4fd8f0d3ce21d47b7794cc196955",
-    "docs/REMAINING-WORK.ko.md": "1f26ce45b65f483279a724b9a6ab89f4cab8cd89fcd3b4a03337bfc8e6cf5431",
+    "docs/ROADMAP.ko.md": "ef39053dddb6187ab283cb6683186d65fefb1421bfd9dcf87c7833e0f39c7a5f",
+    "docs/REMAINING-WORK.ko.md": "ea7a158ad87574badb661670f6d1a499a96c0bbffe5947501b8171656585ef29",
     "examples/Generic-Health-Inventory.vibereal.json": "0f11069a4950f72ad3bbe8d23f9ae6423fd56eb38b4150b75a1b89d0e094cd8f",
     "internal/studio/gameplay_recipes_test.go": "647bfd8b888f9b0d31ac5f80bd3ece24fe6b51c9554a81eba09a73dbb5f77c1b",
     "native/desktop/macos/GameUIDraft.m": "e2e30e40c501651d508772cd4068c257b9a1520325ff749ba71fd7ab24918fdf",
@@ -84,6 +84,13 @@
       "reviewed_head_sha": "61fdb1ad943510f3114a89723d8249dc93c0f590",
       "finding": "Synthetic non-void scalar/actor function signatures had message-only bodies, so all-path-return validation rejected worlds that contain those functions.",
       "resolution": "The follow-up PR revision synthesizes valid minimal return actions for boolean, number, string and actor signatures, and covers actual number return preservation alongside typed collection calls."
+    },
+    {
+      "round": 3,
+      "reviewed_head_sha": "ac34a30f882afaff29e1ca24604f2579144ee212",
+      "finding": null,
+      "resolution": "No additional actionable findings after both earlier code findings and the Mac source compile failure were addressed.",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/179#issuecomment-7588179413"
     }
   ],
   "head_observations": [
@@ -91,6 +98,30 @@
       "head_sha": "61fdb1ad943510f3114a89723d8249dc93c0f590",
       "workflow_runs": [],
       "combined_statuses": []
+    },
+    {
+      "head_sha": "ac34a30f882afaff29e1ca24604f2579144ee212",
+      "workflow_runs": [],
+      "combined_statuses": []
+    },
+    {
+      "merge_sha": "0c78ba743325f1673919e0091af6aa7a1e8aa232",
+      "workflow_runs": [],
+      "combined_statuses": []
     }
-  ]
+  ],
+  "pull_request": {
+    "number": 179,
+    "url": "https://github.com/zxcv859500/vibereal/pull/179",
+    "reviewed_head_sha": "ac34a30f882afaff29e1ca24604f2579144ee212",
+    "merge_sha": "0c78ba743325f1673919e0091af6aa7a1e8aa232",
+    "merged_at": "2026-12-10T13:50:59Z",
+    "final_review_comment": "https://github.com/zxcv859500/vibereal/pull/179#issuecomment-7588179413"
+  },
+  "branch_cleanup": {
+    "deleted_remote_branch": "codex/game03-dialogue-choice-screen-20261210",
+    "remote_branches_after_cleanup": [
+      "main"
+    ]
+  }
 }

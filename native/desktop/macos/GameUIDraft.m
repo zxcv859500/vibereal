@@ -212,15 +212,20 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     _actionContext=[packet[@"gameUIActionContext"] isKindOfClass:NSDictionary.class] ? packet[@"gameUIActionContext"] : @{};
     NSDictionary *receipt=packet[@"gameUIReceipt"];
     BOOL matching=self.pending && [receipt[@"requestId"] isEqual:_request[@"uiRequestId"]] && [receipt[@"type"] isEqual:_request[@"type"]] && [receipt[@"projectRevision"] isEqual:_latestRevision];
+    NSString *operation=_request[@"type"];
     NSString *screenID=_request[@"screen"][@"id"] ?: _request[@"screenId"], *imageID=_request[@"imageId"];
+    if([operation isEqual:@"gameUIDialogueCreate"])screenID=receipt[@"screenId"];
     if (screenID && ![receipt[@"screenId"] isEqual:screenID]) matching=NO;
     if (imageID && ![receipt[@"imageId"] isEqual:imageID]) matching=NO;
+    if(matching && [operation isEqual:@"gameUIDialogueCreate"] && !VRGameUIFind(_library[@"screens"],screenID)) {
+        [self failRequest:@"대화 화면 작성 응답에 저장된 화면이 없습니다. 최신 저장본을 확인하세요."];_stale=YES;return NO;
+    }
     if(matching && [_request[@"type"] isEqual:@"gameUIScreenSet"] && (![VRGameUIFind(_library[@"screens"],screenID) isEqual:_request[@"screen"]] || ![_library[@"version"] isEqual:_requestedUIVersion])) {
         [self failRequest:@"저장 응답의 화면 또는 UI 형식이 요청과 다릅니다. 초안을 보존했습니다. 저장본을 확인하세요."];_stale=YES;return NO;
     }
     if (matching) {
-        NSString *operation=_request[@"type"]; _baseRevision=[_latestRevision copy]; _stale=NO; _request=nil;_requestedUIVersion=nil;
-        if ([operation isEqual:@"gameUIScreenSet"]) [self selectScreen:screenID];
+        _baseRevision=[_latestRevision copy]; _stale=NO; _request=nil;_requestedUIVersion=nil;
+        if ([operation isEqual:@"gameUIScreenSet"] || [operation isEqual:@"gameUIDialogueCreate"]) [self selectScreen:screenID];
         else if ([operation isEqual:@"gameUIScreenDelete"]) [self selectScreen:[_library[@"screens"] firstObject][@"id"]];
         else if ([operation isEqual:@"gameUIReferenceSet"] || [operation isEqual:@"gameUIInitialize"]) [self selectScreen:_screen[@"id"]];
         _message=@"프로젝트에 적용했습니다. 파일로 보관하려면 프로젝트 메뉴에서 저장하세요."; return YES;

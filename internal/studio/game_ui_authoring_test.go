@@ -175,6 +175,94 @@ func TestGameUIAuthoringScreenCreateReplaceDeleteAndDraftIsolation(t *testing.T)
 	}
 }
 
+func TestGameUIDialogueStarterCreateAndReopen(t *testing.T) {
+	d, _ := desktopUIFixture(t, false)
+	op := uiAuthoringOp(d, "gameUIDialogueCreate")
+	packet, err := uiAuthoringPacket(t, d, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt := assertUIReceipt(t, packet, d, op)
+	if d.project.Version != 13 || d.project.UI == nil || d.project.UI.Version != gameUIVersion || d.project.UI.ReferenceSize != (GameUIReferenceSize{1280, 720}) || len(d.project.UI.Screens) != 1 {
+		t.Fatal("dialogue template did not initialize and save the project UI", d.project.Version, d.project.UI)
+	}
+	screen := d.project.UI.Screens[0]
+	if receipt["screenId"] != screen.ID || screen.ID != "dialogue-1" || screen.Name != "대화 화면" || screen.Role != "pause" || !screen.Modal || len(screen.Levels) != 0 || screen.Root != "dialogue-root" || len(screen.Nodes) != 6 {
+		t.Fatal("dialogue template metadata", receipt, screen)
+	}
+	root, panel := screen.Nodes[0], screen.Nodes[1]
+	if root.ID != screen.Root || root.Background != "#00000099" || root.Rect.Size != (GameUIVec2{1280, 720}) || panel.Parent != root.ID || panel.Background != "#182238F2" {
+		t.Fatal("dialogue template root or panel", root, panel)
+	}
+	if screen.Nodes[2].Text == nil || *screen.Nodes[2].Text != "화자 이름" || screen.Nodes[3].Text == nil || *screen.Nodes[3].Text != "대화 내용을 입력하세요." ||
+		screen.Nodes[4].Type != "button" || screen.Nodes[4].OnClick != nil || screen.Nodes[5].Type != "button" || screen.Nodes[5].OnClick != nil {
+		t.Fatal("dialogue starter fields or unwired choices", screen.Nodes)
+	}
+	if err := d.project.validate(); err != nil {
+		t.Fatal("dialogue template failed project validation", err)
+	}
+	loaded, err := d.app.readProject()
+	if err != nil || loaded.Game == nil || len(loaded.Game.UI.Screens) != 1 || loaded.Game.UI.Screens[0].ID != screen.ID || loaded.Game.UI.Screens[0].Nodes[5].Name != "선택지 2" {
+		t.Fatal("dialogue template did not reopen from the saved project", err)
+	}
+	if err := d.handle(desktopInput{Type: "undo"}); err != nil || d.project.UI != nil || d.project.Version != 12 {
+		t.Fatal("dialogue template creation undo failed", err)
+	}
+	if err := d.handle(desktopInput{Type: "redo"}); err != nil || len(d.project.UI.Screens) != 1 || d.project.UI.Screens[0].ID != screen.ID {
+		t.Fatal("dialogue template creation redo failed", err)
+	}
+}
+
+func TestGameUIDialogueStarterCommandPacketAndScreenLimit(t *testing.T) {
+	valid := []byte(`{"type":"gameUIDialogueCreate","ipc":{"session":"s","seq":1},"baseProjectRevision":"r1","uiRequestId":"dialogue_request"}`)
+	if err := validateGameUIAuthoringPacket(valid, "gameUIDialogueCreate"); err != nil {
+		t.Fatal("valid dialogue template command rejected", err)
+	}
+	for _, packet := range [][]byte{
+		[]byte(`{"type":"gameUIDialogueCreate","ipc":{"session":"s","seq":1},"baseProjectRevision":"r1","uiRequestId":"dialogue_request","screen":{}}`),
+		[]byte(`{"type":"gameUIDialogueCreate","ipc":{"session":"s","seq":1},"baseProjectRevision":"r1"}`),
+	} {
+		if err := validateGameUIAuthoringPacket(packet, "gameUIDialogueCreate"); err == nil {
+			t.Fatal("malformed dialogue template command accepted", string(packet))
+		}
+	}
+
+	d, _ := desktopUIFixture(t, true)
+	d.project.UI.Screens = make([]GameUIScreen, gameUIMaxScreens)
+	unchanged := desktopUISnapshot(t, d)
+	op := uiAuthoringOp(d, "gameUIDialogueCreate")
+	if _, err := uiAuthoringPacket(t, d, op); err == nil {
+		t.Fatal("template creation exceeded the project screen limit")
+	}
+	unchanged()
+	ui := newGameUILibrary(GameUIReferenceSize{1280, 720})
+	ui.Screens = []GameUIScreen{{ID: "dialogue-1"}, {ID: "dialogue-3"}}
+	if got := newDialogueStarterScreen(ui).ID; got != "dialogue-2" {
+		t.Fatal("dialogue screen ID collided with an existing screen", got)
+	}
+}
+
+func TestGameUIDialogueStarterChoiceCanUseExistingUIAction(t *testing.T) {
+	d, _ := desktopUIFixture(t, false)
+	create := uiAuthoringOp(d, "gameUIDialogueCreate")
+	if _, err := uiAuthoringPacket(t, d, create); err != nil {
+		t.Fatal("create dialogue screen", err)
+	}
+	screen := d.project.UI.Screens[0]
+	version := 2
+	screen.Nodes[4].OnClick = &GameUIOnClick{Kind: "intent", Intent: "resume"}
+	op := uiAuthoringOp(d, "gameUIScreenSet")
+	op.Mode, op.UIScreen, op.UIVersion = "replace", &screen, &version
+	packet, err := uiAuthoringPacket(t, d, op)
+	if err != nil {
+		t.Fatal("connect an existing UI intent to a template choice", err)
+	}
+	assertUIReceipt(t, packet, d, op)
+	if d.project.UI.Version != 2 || d.project.UI.Screens[0].Nodes[4].OnClick == nil || d.project.UI.Screens[0].Nodes[4].OnClick.Intent != "resume" {
+		t.Fatal("dialogue choice action or explicit UI2 promotion was lost")
+	}
+}
+
 func TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState(t *testing.T) {
 	for _, name := range []string{"stale", "request id", "mode", "missing replace", "missing delete", "bad root", "unknown binding", "reference bounds", "disk failure", "playing"} {
 		t.Run(name, func(t *testing.T) {

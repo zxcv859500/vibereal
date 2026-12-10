@@ -50,6 +50,40 @@ func TestGameUIProjectionStudioUsesActualIsolatedJob(t *testing.T) {
 	}
 }
 
+func TestGameUIDialogueStarterProjectsAtMultipleViewports(t *testing.T) {
+	p := gameUITestProject(t)
+	p.UI = newGameUILibrary(GameUIReferenceSize{1280, 720})
+	p.UI.Screens = []GameUIScreen{newDialogueStarterScreen(p.UI)}
+	a := &studio{jobSlots: make(chan struct{}, 1)}
+	t.Cleanup(a.closeJobs)
+	for _, viewport := range []struct {
+		width, height float64
+		scale         float64
+	}{{1280, 720, 1}, {960, 540, 0.75}, {1920, 1080, 1.5}} {
+		projection, err := a.projectGameUI(t.Context(), p, "dialogue-1", viewport.width, viewport.height, nil)
+		if err != nil || projection.ScreenID != "dialogue-1" || !projection.Modal || projection.Scale != viewport.scale || len(projection.Nodes) != 6 {
+			t.Fatal("dialogue template projection failed", viewport, projection, err)
+		}
+		var panel struct {
+			ID   string     `json:"id"`
+			Rect [4]float64 `json:"rect"`
+		}
+		var choice struct {
+			ID   string     `json:"id"`
+			Rect [4]float64 `json:"rect"`
+		}
+		if err := json.Unmarshal(projection.Nodes[1], &panel); err != nil || panel.ID != "dialogue-panel" || panel.Rect != [4]float64{80 * viewport.scale, 74 * viewport.scale, 1120 * viewport.scale, 572 * viewport.scale} {
+			t.Fatal("dialogue panel did not scale from the authored reference size", viewport, panel, err)
+		}
+		if err := json.Unmarshal(projection.Nodes[4], &choice); err != nil || choice.ID != "dialogue-choice-1" || choice.Rect != [4]float64{128 * viewport.scale, 228 * viewport.scale, 496 * viewport.scale, 64 * viewport.scale} {
+			t.Fatal("dialogue choice did not follow its panel transform", viewport, choice, err)
+		}
+		if panel.Rect[0]+panel.Rect[2] > viewport.width || panel.Rect[1]+panel.Rect[3] > viewport.height {
+			t.Fatal("dialogue panel escaped the viewport", viewport, panel)
+		}
+	}
+}
+
 func TestGameUIProjectionPreflightRejectsBeforeJobAdmission(t *testing.T) {
 	for name, mutate := range map[string]func(*GameProject, *string, *float64, map[string]json.RawMessage){
 		"missing UI":     func(p *GameProject, s *string, w *float64, v map[string]json.RawMessage) { p.UI = nil },
