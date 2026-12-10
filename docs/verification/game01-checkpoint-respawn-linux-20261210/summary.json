@@ -45,13 +45,21 @@
   "limits": [
     "This Cloud Linux environment has no xcrun or MinGW cross compiler, so macOS/Windows native validation binaries and platform release templates could not be built here.",
     "AppKit and Win32 GUI binaries, GPU rendering, and supported-device acceptance were not run on Linux.",
-    "The previously observed PR-head workflow run #117 was in progress with no combined status checks; no Actions were manually started or rerun. Local results are not GitHub status checks.",
+    "For tested implementation head c29234d2fbfe7b621eb1d7a0a4e1910d5863a53f, GitHub pull_request workflow run #118 (48459776042) was observed in progress with no combined statuses; no Actions were manually started or rerun. Local results are not GitHub status checks.",
     "GAME-01 remains in progress: broader checkpoint policies, start/progress/win/lose flows, legacy mode reproduction, and macOS/Windows device acceptance remain outside this feature unit."
   ],
-  "review": "Independent review found and fixed an AI instruction version conflict and a missing checkpoint-restore round-trip assertion. The new round-trip test passes; final independent re-review of the pushed head is pending.",
+  "review": "Independent review found and fixed an AI instruction version conflict and a missing checkpoint-restore round-trip assertion. Separate PR Conversation comments #7573276483 and #7573277877 record rounds 1 and 2. Final independent re-review of the pushed head is pending.",
   "pullRequest": {
     "number": 165,
     "url": "https://github.com/zxcv859500/vibereal/pull/165",
-    "state": "open"
+    "state": "open",
+    "testedHeadSha": "c29234d2fbfe7b621eb1d7a0a4e1910d5863a53f",
+    "observedWorkflow": {
+      "headSha": "c29234d2fbfe7b621eb1d7a0a4e1910d5863a53f",
+      "runNumber": 118,
+      "runId": 48459776042,
+      "status": "in_progress",
+      "combinedStatuses": []
+    }
   }
 }
