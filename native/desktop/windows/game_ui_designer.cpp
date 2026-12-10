@@ -164,6 +164,8 @@ class Designer {
     std::vector<HWND> controls;
     std::vector<std::string> screenIDs, nodeIDs, imageIDs;
     std::string imageID;
+    Json questDataDraft;
+    std::string questDataDraftRevision;
     model::Preview previewState;
     std::unique_ptr<Canvas> canvas;
     std::string canvasBackend="auto";
@@ -383,10 +385,12 @@ public:
         if(draft.pending()||draft.disconnected||draft.stale||draft.state.value("playing",false)){status(L"최신 저장 상태를 읽고 편집 모드를 확인한 뒤 열어 주세요.");return;}
         if(!abandon(L"화면 초안을 버리고 최신 퀘스트·보상 데이터를 편집할까요?"))return;
         const auto selectedID=draft.value.is_object()?draft.value.value("id",""):std::string();draft.load(latest,selectedID);canvasHistory.clear();observedDraft=draft.value;previewState.invalidate();showPreview();refresh();
-        Json data=model::questData(draft.state);Json options=Json::array({option("add","새 변수 추가"),option("edit","선택 변수 수정"),option("delete","선택 변수 삭제"),option("starter","기본 퀘스트 데이터 추가")});
-        Json action={{"action","add"}};if(!edit(L"퀘스트·보상 데이터",Json::array({choice("action","작업",options)}),action,
-            L"프로젝트 전체에서 공유하는 참/거짓·숫자·문자열·문자열 목록을 한 번에 저장합니다. 규칙·행동은 기존 행동 편집기에서 연결하세요. 지원하지 않는 복합 변수는 보존됩니다."))return;
-        const auto kind=action.at("action").get<std::string>();
+        Json data=questDataDraft.is_array()?questDataDraft:model::questData(draft.state);
+        if(questDataDraft.is_array()&&questDataDraftRevision!=draft.baseRevision){
+            const int choice=MessageBoxW(window,L"저장 실패 뒤 프로젝트가 바뀌었습니다. 보존한 전체 변수 목록을 계속 편집·적용하면 이후 다른 편집에서 추가한 변수를 덮어쓸 수 있습니다.\r\n\r\n예: 보존 초안 계속 편집\r\n아니요: 최신 저장 데이터 다시 읽기\r\n취소: 돌아가기",L"퀘스트 데이터 초안",MB_YESNOCANCEL|MB_ICONWARNING|MB_DEFBUTTON3);
+            if(choice==IDNO){questDataDraft=Json();questDataDraftRevision.clear();data=model::questData(draft.state);}else if(choice!=IDYES)return;
+        }
+        const auto dataRevision=draft.baseRevision;
         auto editVariable=[&](Json value)->bool {
             auto type=choice("type","자료형",Json::array({option("boolean","참/거짓"),option("number","숫자"),option("string","문자열·상태"),option("stringList","문자열 목록")}));
             auto initial=spec("initialJson","초기 JSON 값","string");initial["multiline"]=true;initial["maxLength"]=65536;
@@ -397,20 +401,39 @@ public:
             try{value["initial"]=Json::parse(value.at("initialJson").get<std::string>());value["options"]=Json::parse(value.at("optionsJson").get<std::string>());value.erase("initialJson");value.erase("optionsJson");}catch(...){throw std::runtime_error("초기값과 상태 선택지는 유효한 JSON이어야 합니다.");}
             return true;
         };
-        if(kind=="starter") {
-            const Json recipe=Json::array({Json{{"id","questStatus"},{"name","퀘스트 상태"},{"type","string"},{"initial","미수락"},{"options",Json::array({"미수락","진행","완료","거절"})}},Json{{"id","questLog"},{"name","퀘스트 일지"},{"type","stringList"},{"initial",Json::array()}},Json{{"id","coins"},{"name","코인"},{"type","number"},{"initial",0}}});
-            for(const auto &item:recipe){bool found=false;for(const auto &old:data)if(old.value("id","")==item.at("id")){if(old!=item)throw std::runtime_error("기본 데이터 ID가 기존 변수와 충돌합니다. 기존 변수를 수정하거나 새 ID로 추가하세요.");found=true;break;}if(!found)data.push_back(item);}
-        } else if(kind=="add") {
-            Json value={{"id","questStatus"},{"name","퀘스트 상태"},{"type","string"},{"initialJson","\"미수락\""},{"optionsJson","[]"}};
-            if(!editVariable(value))return;
-            for(const auto &old:data)if(old.value("id","")==value.at("id"))throw std::runtime_error("같은 ID의 게임 변수가 이미 있습니다.");data.push_back({{"id",value.at("id")},{"name",value.at("name")},{"type",value.at("type")},{"initial",value.at("initial")},{"options",value.at("options")}});
-        } else {
-            if(data.empty())throw std::runtime_error("수정하거나 삭제할 편집 가능한 게임 변수가 없습니다.");Json choices=Json::array();for(const auto &item:data)choices.push_back(option(item.at("id"),item.at("name").get<std::string>()+" · "+item.at("type").get<std::string>()));
-            Json selected={{"id",data.front().at("id")}};if(!edit(L"퀘스트·보상 변수 선택",Json::array({choice("id","게임 변수",choices)}),selected))return;const auto id=selected.at("id").get<std::string>();auto found=std::find_if(data.begin(),data.end(),[&](const Json &item){return item.value("id","")==id;});if(found==data.end())throw std::runtime_error("선택한 게임 변수를 찾을 수 없습니다.");
-            if(kind=="delete") {if(MessageBoxW(window,L"선택 변수를 모든 레벨에서 삭제할까요? 규칙·화면이 참조 중이면 저장되지 않습니다.",L"퀘스트·보상 변수 삭제",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES)return;data.erase(found);}
-            else {Json value={{"id",found->at("id")},{"name",found->at("name")},{"type",found->at("type")},{"initialJson",found->at("initial").dump()},{"optionsJson",found->value("options",Json::array()).dump()}};if(!editVariable(value))return;for(const auto &old:data)if(old.value("id","")==value.at("id")&&old.at("id")!=found->at("id"))throw std::runtime_error("같은 ID의 게임 변수가 이미 있습니다.");*found={{"id",value.at("id")},{"name",value.at("name")},{"type",value.at("type")},{"initial",value.at("initial")},{"options",value.at("options")}};}
+        for(;;){
+            Json actions=Json::array({option("add","새 변수 추가"),option("edit","선택 변수 수정"),option("delete","선택 변수 삭제"),option("starter","기본 퀘스트 데이터 추가"),option("apply","프로젝트에 적용")});
+            Json action={{"action","add"}};
+            if(!edit(L"퀘스트·보상 데이터",Json::array({choice("action","작업",actions)}),action,
+                L"추가·수정·삭제를 초안에 여러 번 반영한 뒤 프로젝트에 적용하세요. 적용할 때 모든 레벨 선언을 함께 검증합니다. 취소하면 초안을 버립니다. 규칙·행동은 기존 편집기에서 연결하며 지원하지 않는 복합 변수는 보존됩니다.")){questDataDraft=Json();questDataDraftRevision.clear();return;}
+            const auto kind=action.at("action").get<std::string>();
+            if(kind=="apply"){
+                if(draft.pending()||draft.disconnected||draft.stale||draft.state.value("playing",false)||draft.baseRevision!=dataRevision){questDataDraft=model::sortedQuestData(data);questDataDraftRevision=dataRevision;status(L"프로젝트가 편집 중 변경되었습니다. 퀘스트 데이터 초안을 보존했습니다. 최신 상태를 확인한 뒤 다시 적용하세요.");return;}
+                if(!model::validQuestData(data)){status(L"퀘스트·보상 변수 ID·이름·초기값·자료형을 확인하세요. 초안은 보존했습니다.");continue;}
+                questDataDraft=model::sortedQuestData(data);questDataDraftRevision=draft.baseRevision;submit({{"type","gameUIQuestDataSet"},{"questData",questDataDraft}});return;
+            }
+            if(kind=="starter") {
+                const Json recipe=Json::array({Json{{"id","questStatus"},{"name","퀘스트 상태"},{"type","string"},{"initial","미수락"},{"options",Json::array({"미수락","진행","완료","거절"})}},Json{{"id","questLog"},{"name","퀘스트 일지"},{"type","stringList"},{"initial",Json::array()}},Json{{"id","coins"},{"name","코인"},{"type","number"},{"initial",0}}});bool conflict=false;
+                for(const auto &item:recipe){for(const auto &old:data)if(old.value("id","")==item.at("id")&&old!=item){conflict=true;break;}if(conflict)break;}
+                if(conflict){MessageBoxW(window,L"기본 데이터 ID가 기존 변수와 충돌합니다. 기존 값을 바꾸지 않았습니다.",L"퀘스트·보상 데이터",MB_OK|MB_ICONWARNING);continue;}
+                for(const auto &item:recipe){bool found=false;for(const auto &old:data)if(old.value("id","")==item.at("id")){found=true;break;}if(!found)data.push_back(item);}continue;
+            }
+            if(kind=="add") {
+                Json value={{"id","questStatus"},{"name","퀘스트 상태"},{"type","string"},{"initialJson","\"미수락\""},{"optionsJson","[]"}};if(!editVariable(value))continue;
+                bool duplicate=false;for(const auto &old:data)if(old.value("id","")==value.at("id")){duplicate=true;break;}
+                if(duplicate){MessageBoxW(window,L"같은 ID의 게임 변수가 이미 있습니다. 초안에서 기존 변수를 수정하세요.",L"퀘스트·보상 데이터",MB_OK|MB_ICONWARNING);continue;}
+                data.push_back({{"id",value.at("id")},{"name",value.at("name")},{"type",value.at("type")},{"initial",value.at("initial")},{"options",value.at("options")}});continue;
+            }
+            if(data.empty()){status(L"수정하거나 삭제할 편집 가능한 게임 변수가 없습니다.");continue;}
+            Json choices=Json::array();for(const auto &item:data)choices.push_back(option(item.at("id"),item.at("name").get<std::string>()+" · "+item.at("type").get<std::string>()));
+            Json selected={{"id",data.front().at("id")}};if(!edit(L"퀘스트·보상 변수 선택",Json::array({choice("id","게임 변수",choices)}),selected))continue;
+            const auto id=selected.at("id").get<std::string>();auto found=std::find_if(data.begin(),data.end(),[&](const Json &item){return item.value("id","")==id;});if(found==data.end()){status(L"선택한 게임 변수를 찾을 수 없습니다.");continue;}
+            if(kind=="delete") {if(MessageBoxW(window,L"선택 변수를 초안에서 삭제할까요? 규칙·화면이 참조 중이면 프로젝트에 적용할 때 거부됩니다.",L"퀘스트·보상 변수 삭제",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES)data.erase(found);continue;}
+            Json value={{"id",found->at("id")},{"name",found->at("name")},{"type",found->at("type")},{"initialJson",found->at("initial").dump()},{"optionsJson",found->value("options",Json::array()).dump()}};if(!editVariable(value))continue;
+            bool duplicate=false;for(const auto &old:data)if(old.value("id","")==value.at("id")&&old.at("id")!=found->at("id")){duplicate=true;break;}
+            if(duplicate){MessageBoxW(window,L"같은 ID의 게임 변수가 이미 있습니다. ID를 고친 뒤 다시 시도하세요.",L"퀘스트·보상 데이터",MB_OK|MB_ICONWARNING);continue;}
+            *found={{"id",value.at("id")},{"name",value.at("name")},{"type",value.at("type")},{"initial",value.at("initial")},{"options",value.at("options")}};
         }
-        if(!model::validQuestData(data))throw std::runtime_error("퀘스트·보상 변수 ID·이름·초기값·자료형을 확인하세요.");submit({{"type","gameUIQuestDataSet"},{"questData",model::sortedQuestData(data)}});
     }
     void common() {
         auto *n = selected(); if (!n) return;
@@ -582,11 +605,13 @@ public:
         }
         const auto type = m.value("type", "");
         if (type == "gameUIPreview") return;
+        const bool ownQuestDataSave=draft.pending()&&draft.pendingRequest.value("type","")=="gameUIQuestDataSet";
         const bool ownScreenSave=draft.pending()&&draft.pendingRequest.value("type","")=="gameUIScreenSet";
         const auto before=draft.value;
         const bool accepted = draft.receive(m);
         if(type=="state") { canvasBackend=m.value("backend",canvasBackend);if(canvas)canvas->backend(canvasBackend); }
         if (accepted) {
+            if(ownQuestDataSave){questDataDraft=Json();questDataDraftRevision.clear();}
             if(!ownScreenSave||before!=draft.value)canvasHistory.clear();
             observedDraft=draft.value;
             status(L"프로젝트 저장을 확인했습니다."); previewState.invalidate(); showPreview(); SetTimer(window, 1, 250, nullptr);

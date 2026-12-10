@@ -3,6 +3,7 @@ package studioapp
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -87,6 +88,22 @@ func TestGameUIQuestDataRejectsInvalidAndReferencedDeletionWithoutMutation(t *te
 			for i := range data {
 				if data[i].ID == "questLog" {
 					data[i].Initial = json.RawMessage(`[1]`)
+				}
+			}
+			return data
+		}},
+		{name: "too many string list entries", edit: func(data []gameUIQuestVariable) []gameUIQuestVariable {
+			for i := range data {
+				if data[i].ID == "questLog" {
+					data[i].Initial = json.RawMessage(`["1","2","3","4","5","6","7","8","9"]`)
+				}
+			}
+			return data
+		}},
+		{name: "overlong string list entry", edit: func(data []gameUIQuestVariable) []gameUIQuestVariable {
+			for i := range data {
+				if data[i].ID == "questLog" {
+					data[i].Initial = json.RawMessage(`[` + `"` + strings.Repeat("a", gameUIStringListMaxItemRunes+1) + `"` + `]`)
 				}
 			}
 			return data

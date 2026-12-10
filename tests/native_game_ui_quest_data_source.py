@@ -20,6 +20,14 @@ for source, platform in ((mac, "macOS"), (win, "Windows")):
     require("퀘스트·보상 데이터" in source, f"{platform} Game UI designer has no quest data entry")
     require("gameUIQuestDataSet" in source and "questData" in source, f"{platform} editor does not submit project-wide quest data")
     require("초안" in source and "취소" in source, f"{platform} editor does not keep quest data local until apply")
+    require("계속 편집" in source and "최신" in source, f"{platform} editor does not protect a retained draft after a project revision changes")
+
+require("_questDataDraft" in mac and "_questDataDraftRevision" in mac,
+        "macOS editor loses its local data draft after a rejected save")
+require("questDataDraft" in win and "questDataDraftRevision" in win and "ownQuestDataSave" in win,
+        "Windows editor loses its local data draft after a rejected save")
+require('option("apply","프로젝트에 적용")' in win,
+        "Windows editor does not allow multiple local edits before applying the shared data draft")
 
 require('"gameUIQuestDataSet"' in commands and "handleGameUIQuestData" in commands,
         "host does not register the revision-guarded data transaction")

@@ -87,6 +87,11 @@ func normalizeGameUIQuestData(data []gameUIQuestVariable) ([]LogicVariable, erro
 		if err := variable.checkInitialValue(variable.Initial, true); err != nil {
 			return nil, fmt.Errorf("%s의 초기값: %w", item.Name, err)
 		}
+		if item.Type == "stringList" {
+			if _, err := parseGameUIStringList(variable.Initial); err != nil {
+				return nil, fmt.Errorf("%s의 문자열 목록 초기값: %w", item.Name, err)
+			}
+		}
 		result = append(result, variable)
 	}
 	slices.SortFunc(result, func(a, b LogicVariable) int { return slices.Compare([]byte(a.ID), []byte(b.ID)) })
