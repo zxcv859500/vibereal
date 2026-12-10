@@ -21,10 +21,19 @@ func (p GameProject) gameUIBindingOptions() fields {
 	game := []gameUIBindingOption{}
 	levels := map[string][]gameUIBindingOption{}
 	option := func(v LogicVariable) (gameUIBindingOption, bool) {
-		if v.Options != nil || !slices.Contains([]string{"boolean", "number", "string"}, v.Type) {
+		typeName := v.Type
+		if gameUIStringListVariable(v) {
+			typeName = "stringList"
+		}
+		if typeName == "array" || typeName == "map" || typeName == "record" || v.Options != nil || !slices.Contains([]string{"boolean", "number", "string", "stringList"}, typeName) {
 			return gameUIBindingOption{}, false
 		}
-		return gameUIBindingOption{Variable: v.key(), Name: v.Name, Type: v.Type, Initial: bytes.Clone(v.Initial)}, true
+		if typeName == "stringList" {
+			if _, err := parseGameUIStringList(v.Initial); err != nil {
+				return gameUIBindingOption{}, false
+			}
+		}
+		return gameUIBindingOption{Variable: v.key(), Name: v.Name, Type: typeName, Initial: bytes.Clone(v.Initial)}, true
 	}
 	less := func(a, b gameUIBindingOption) int { return strings.Compare(a.Variable, b.Variable) }
 	definitions, err := p.gameStateCatalog()

@@ -20,6 +20,13 @@ int main(){try{
     const auto shown=gameui::d3dPresentation(0),occluded=gameui::d3dPresentation(0x087A0001),otherSuccess=gameui::d3dPresentation(1),failure=gameui::d3dPresentation(int32_t(0x887A0005u));
     check(shown.succeeded&&shown.displayed);check(occluded.succeeded&&!occluded.displayed);check(otherSuccess.succeeded&&!otherSuccess.displayed);check(!failure.succeeded&&!failure.displayed);
 
+    auto journalProjection=projection();journalProjection["nodes"][1]["bindings"]={{"text",{{"variable","game:questLog"},{"type","stringList"},{"fallback",Json::array({"Find the key","Return to the keeper"})}}}};
+    journalProjection["nodes"][1]["resolvedText"]="Find the key\nReturn to the keeper";
+    auto journalFrame=frame();journalFrame["ui"]["projections"]=Json::array({journalProjection});
+    Controller journal;journal.prepare("visit",1,catalog(),100,100);check(bool(journal.offer(journalFrame)));
+    auto badJournalFrame=journalFrame;badJournalFrame["ui"]["projections"][0]["nodes"][1]["bindings"]["text"]["fallback"]=Json::array({"1","2","3","4","5","6","7","8","9"});
+    Controller badJournal;badJournal.prepare("visit",1,catalog(),100,100);rejects([&]{badJournal.offer(badJournalFrame);});
+
     Controller c;c.prepare("visit",1,catalog(),100,100);check(c.enabled()&&c.blocked());check(c.viewportACK().at("revision")==1);check(!c.pointerDown(5,5));check(!c.intent("pause"));
     auto first=c.offer(frame());check(first&&first->world.count("ui")==0);check(c.blocked());gameuipaint::prepareScreens(first->projections,c.catalog().images,100,100);c.display(first);check(c.ready()&&!c.blocked());
     check(c.pointerDown(5,5));auto second=c.offer(frame(2));c.display(second);auto command=c.pointerUp(5,5);check(command&&command->at("command").at("frame")==1&&command->at("command").at("seq")==1);check(!c.pointerUp(5,5));

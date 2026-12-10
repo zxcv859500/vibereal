@@ -58,6 +58,26 @@ test('the complete UI wire frame fits 512 KiB and an oversized candidate preserv
   }finally{r.dispose();}
 });
 
+test('the live UI sends only its bound string-list state across the projection boundary',()=>{
+  const ui=library();ui.version=3;ui.screens[0].nodes[1].bindings={text:{variable:'game:questLog',type:'stringList',fallback:['Find the key']}};
+  const {r,w}=setup(ui),snapshot=w.snapshot.bind(w);let questLog=['Find the key','Return to the keeper'];
+  w.snapshot=()=>{
+    const value=snapshot();value.logic.variables['game:questLog']=questLog;
+    value.logic.variables['game:privateInventory']={items:['key']};return value;
+  };
+  try{
+    assert.equal(snap(r).ui.projections[0].nodes[1].resolvedText,'Find the key\nReturn to the keeper');
+    questLog=['Open the vault'];
+    assert.equal(snap(r).ui.projections[0].nodes[1].resolvedText,'Open the vault');
+    questLog=Array.from({length:9},(_,index)=>'Entry '+index);
+    assert.equal(snap(r).ui.projections[0].nodes[1].resolvedText,'Find the key','an over-limit gameplay list should use the UI fallback');
+  }finally{r.dispose();}
+  const invalid=library();invalid.version=3;invalid.screens[0].nodes[1].bindings={text:{variable:'game:questLog',type:'stringList',fallback:[]}};
+  const invalidWorld=world();
+  assert.throws(()=>runtime.create({ui:invalid,imageSizes:{},levelId:'A',visitEpoch:'visit-1',resourceRevision:1,gameState:{'game:questLog':Array.from({length:9},()=> 'Entry')}},invalidWorld),/shared UI variables/);
+  invalidWorld.dispose();
+});
+
 test('UI2 onClick has strict carrier shapes, UI1 remains strict, and projection omits behavior',()=>{
   const ui=library(),before=clone(ui),p=layout.projectScreen(ui,'hud',100,100,{},{});
   assert.equal(p.nodes[1].onClick,undefined);assert.deepEqual(ui,before);

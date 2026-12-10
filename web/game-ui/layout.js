@@ -1,4 +1,4 @@
-/* Shared CPU projection for Game UI v1/v2. No DOM, renderer, PNG decoder or runtime
+/* Shared CPU projection for Game UI v1/v2/v3. No DOM, renderer, PNG decoder or runtime
  * state is owned here. The Go project boundary validates PNG bytes, level and
  * variable declarations before calling this module with image metadata.
  * rect/clip/imageDest use viewport logical units; imageSrc uses image pixels.
@@ -81,11 +81,24 @@
     else if (type === 'number') number(value, -Number.MAX_VALUE, Number.MAX_VALUE, false, path);
     else string(value, 0, 160, path);
   }
-  function validateBinding(binding, slot, screen, path) {
+  function stringList(value, path) {
+    array(value, 8, path);
+    var lines = value.map(function (line, index) {
+      string(line, 0, 120, path + '[' + index + ']');
+      return line;
+    });
+    string(lines.join('\n'), 0, 1024, path + '.display');
+    return lines.join('\n');
+  }
+  function validateBinding(binding, slot, screen, version, path) {
     fields(binding, 'variable type fallback', '', path);
     if (typeof binding.variable !== 'string' || !/^(game|level):[A-Za-z0-9_-]{1,64}(?![\s\S])/.test(binding.variable)) fail(path + '.variable', 'must name a game or level variable');
-    choice(binding.type, slot === 'text' ? ['boolean', 'number', 'string'] : ['boolean'], path + '.type');
-    primitive(binding.fallback, binding.type, path + '.fallback');
+    choice(binding.type, slot === 'text' ? ['boolean', 'number', 'string', 'stringList'] : ['boolean'], path + '.type');
+    if (binding.type === 'stringList') {
+      if (version < 3) fail(path + '.type', 'stringList requires UI format 3');
+      stringList(binding.fallback, path + '.fallback');
+    }
+    else primitive(binding.fallback, binding.type, path + '.fallback');
     if (binding.variable.indexOf('level:') === 0 && !screen.levels.length) fail(path + '.variable', 'requires explicit screen levels');
   }
   function validateOnClick(value, path) {
@@ -121,7 +134,7 @@
   function validateNode(node, screen, images, path, version) {
     record(node, path);
     choice(node.type, ['container', 'text', 'image', 'button'], path + '.type');
-    fields(node, commonFields + ' ' + typeFields[node.type], 'bindings' + (version === 2 && node.type === 'button' ? ' onClick' : ''), path);
+    fields(node, commonFields + ' ' + typeFields[node.type], 'bindings' + (version >= 2 && node.type === 'button' ? ' onClick' : ''), path);
     if (has(node, 'onClick')) validateOnClick(node.onClick, path + '.onClick');
     id(node.id, path + '.id');
     name(node.name, path + '.name');
@@ -158,7 +171,7 @@
     if (has(node, 'bindings')) {
       fields(node.bindings, '', node.type === 'text' || node.type === 'button' ? 'text visible enabled' : 'visible enabled', path + '.bindings');
       Object.keys(node.bindings).forEach(function (slot) {
-        validateBinding(node.bindings[slot], slot, screen, path + '.bindings.' + slot);
+        validateBinding(node.bindings[slot], slot, screen, version, path + '.bindings.' + slot);
         bindingCount++;
       });
     }
@@ -167,7 +180,7 @@
 
   function validate(ui, imageSizes) {
     fields(ui, 'version referenceSize images screens', '', 'ui');
-    if (ui.version !== 1 && ui.version !== 2) fail('ui.version', 'must be 1 or 2');
+    if (ui.version !== 1 && ui.version !== 2 && ui.version !== 3) fail('ui.version', 'must be 1, 2 or 3');
     vector(ui.referenceSize, 2, 1, 4096, true, 'ui.referenceSize');
     array(ui.images, 64, 'ui.images');
     array(ui.screens, 16, 'ui.screens');
@@ -323,8 +336,11 @@
       if (node.bindings) Object.keys(node.bindings).forEach(function (slot) {
         var binding = node.bindings[slot];
         var current = has(variables, binding.variable) ? variables[binding.variable] : binding.fallback;
-        primitive(current, binding.type, 'variables.' + binding.variable);
-        value[slot] = slot === 'text' ? String(current) : current;
+        if (binding.type === 'stringList') value[slot] = stringList(current, 'variables.' + binding.variable);
+        else {
+          primitive(current, binding.type, 'variables.' + binding.variable);
+          value[slot] = slot === 'text' ? String(current) : current;
+        }
       });
       value.visible = parentVisible && value.visible;
       value.enabled = parentEnabled && value.enabled;

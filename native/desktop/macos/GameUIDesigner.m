@@ -244,6 +244,13 @@
 }
 - (void)applyScreen:(id)sender {
     if(!_draft.screen || ![self flushForms])return;
+    BOOL hasStringList=NO;
+    for(NSDictionary *node in _draft.screen[@"nodes"])for(NSDictionary *binding in [node[@"bindings"] allValues])
+        hasStringList |= [binding[@"type"] isEqual:@"stringList"];
+    if(hasStringList && _draft.effectiveUIVersion<3){
+        NSAlert *alert=[NSAlert new];alert.messageText=@"문자열 목록 바인딩에는 UI 형식 3이 필요합니다.";alert.informativeText=@"형식 3은 기존 버튼 동작을 보존하고 문자열 배열을 텍스트 위젯에 표시합니다. 화면을 저장할 때 프로젝트 UI 형식도 3으로 올릴까요?";[alert addButtonWithTitle:@"취소"];[alert addButtonWithTitle:@"UI 형식 3으로 올리기"];
+        if([alert runModal]!=NSAlertSecondButtonReturn)return;[_draft promoteStringListUI];[self invalidatePreview];
+    }
     NSString *issue=VRGameUIScreenActionsError(_draft.screen,_draft.actionContext,_draft.baseRevision);if(issue){[self showMessage:issue];return;}
     [self submit:@{@"type":@"gameUIScreenSet",@"screen":_draft.screen,@"mode":_draft.creating ? @"create" : @"replace"}];
 }
@@ -282,7 +289,7 @@
     NSString *issue=VRGameUIScreenActionsError(_draft.screen,_draft.actionContext,_draft.baseRevision);if(issue){[self showMessage:issue];return;}
     NSArray *reference=_draft.library[@"referenceSize"];
     NSMutableDictionary *request=[@{@"type":@"gameUIPreview",@"baseProjectRevision":_draft.baseRevision,@"uiRequestId":VRGameUIID(@"preview_"),@"screenId":_draft.screen[@"id"],@"width":reference[0],@"height":reference[1],@"variables":@{},@"screen":_draft.screen,@"draftRevision":_draftRevision} mutableCopy];
-    if(_draft.promotingUI)request[@"uiVersion"]=@2;
+    if(_draft.promotingUI)request[@"uiVersion"]=@(_draft.effectiveUIVersion);
     NSMutableDictionary *wire=[request mutableCopy];wire[@"ipc"]=@{@"session":@"SSSSSSSSSSSSSSSSSSSSSSSSSS",@"seq":@9007199254740991ULL};NSData *bytes=[NSJSONSerialization dataWithJSONObject:wire options:NSJSONWritingWithoutEscapingSlashes error:nil];
     if(!bytes || bytes.length>3*1024*1024){[self showMessage:@"미리보기 요청이 3 MiB 한도를 넘습니다. 초안을 보존했습니다."];return;}
     // The host's immutable snapshot is retained at this exact request revision.

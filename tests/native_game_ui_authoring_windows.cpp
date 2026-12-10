@@ -1,5 +1,6 @@
 #include "../native/desktop/windows/game_ui_authoring_model.hpp"
 #include "../native/desktop/windows/property_value_policy.hpp"
+#include <algorithm>
 #include <iostream>
 #include <functional>
 #include <fstream>
@@ -142,12 +143,14 @@ int main(int argc, char **argv) {
         }
         {
             auto s = state(); auto v = [](const char *key, const char *type) { return Json{{"variable", key}, {"name", key}, {"type", type}, {"initial", 0}}; };
-            s["gameUIBindingOptions"] = {{"game", Json::array({v("game:score", "number"), v("game:ready", "boolean"), v("game:actor", "actor")})},
+            auto quests = Json{{"variable", "game:questLog"}, {"name", "퀘스트 일지"}, {"type", "stringList"}, {"initial", Json::array({"Find the key"})}};
+            s["gameUIBindingOptions"] = {{"game", Json::array({v("game:score", "number"), v("game:ready", "boolean"), quests, v("game:actor", "actor")})},
                                         {"levels", {{"a", Json::array({v("level:count", "number"), v("level:flag", "boolean")})}, {"b", Json::array({v("level:count", "string"), v("level:flag", "boolean")})}}}};
-            auto screen = s.at("gameUI").at("screens")[0]; check(bindingOptions(s, screen, false).size() == 2, "unspecified levels leaked level bindings");
-            screen["levels"] = {"a", "b"}; auto all = bindingOptions(s, screen, false); check(all.size() == 3, "level type intersection wrong");
+            auto screen = s.at("gameUI").at("screens")[0]; check(bindingOptions(s, screen, false).size() == 3, "unspecified levels leaked level bindings or omitted string lists");
+            screen["levels"] = {"a", "b"}; auto all = bindingOptions(s, screen, false); check(all.size() == 4, "level type intersection wrong");
+            check(std::any_of(all.begin(), all.end(), [](const Json &entry) { return entry.at("variable") == "game:questLog"; }), "string-list binding option omitted");
             check(bindingOptions(s, screen, true).size() == 2, "nonboolean visible bindings leaked");
-            screen["levels"] = {"a", "missing"}; check(bindingOptions(s, screen, false).size() == 2, "missing level ignored");
+            screen["levels"] = {"a", "missing"}; check(bindingOptions(s, screen, false).size() == 3, "missing level ignored");
         }
         {
             Draft d; d.load(state(), "screen-1");

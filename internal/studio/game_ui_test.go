@@ -189,7 +189,7 @@ func TestGameUIStrictJSONAndUnicode(t *testing.T) {
 
 func TestGameUIReferencesTypesAndAuthoredBounds(t *testing.T) {
 	for name, mutate := range map[string]func(*GameProject){
-		"ui version":          func(p *GameProject) { p.UI.Version = 3 },
+		"ui version":          func(p *GameProject) { p.UI.Version = 4 },
 		"reference bounds":    func(p *GameProject) { p.UI.ReferenceSize[0] = 4097 },
 		"duplicate image":     func(p *GameProject) { p.UI.Images = append(p.UI.Images, p.UI.Images[0]) },
 		"duplicate screen":    func(p *GameProject) { p.UI.Screens = append(p.UI.Screens, p.UI.Screens[0]) },
@@ -256,6 +256,98 @@ func TestGameUIReferencesTypesAndAuthoredBounds(t *testing.T) {
 	p.ActiveLevelID = "b"
 	if err := p.validate(); err != nil {
 		t.Fatal("game binding incorrectly depends on active level declarations", err)
+	}
+}
+
+func TestGameUIStringListBindingValidatesTypedGameArray(t *testing.T) {
+	p := gameUITestProject(t)
+	p.UI.Version = gameUIStringListVersion
+	listType := LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "string"}}}
+	for i := range p.Levels {
+		p.Levels[i].Scene.Logic.Version = 8
+		p.Levels[i].Scene.Logic.Variables = append(p.Levels[i].Scene.Logic.Variables,
+			LogicVariable{ID: "questLog", Name: "퀘스트 일지", Scope: "game", Type: "array", TypeSchema: &listType, Initial: json.RawMessage(`["열쇠를 찾으세요","관리인에게 돌아오세요"]`)})
+	}
+	var journal *GameUINode
+	for i := range p.UI.Screens[1].Nodes {
+		if p.UI.Screens[1].Nodes[i].ID == "coins" {
+			journal = &p.UI.Screens[1].Nodes[i]
+			break
+		}
+	}
+	if journal == nil {
+		t.Fatal("fixture has no text node for quest journal")
+	}
+	journal.Bindings = &GameUIBindings{Text: &GameUIBinding{
+		Variable: "game:questLog", Type: "stringList", Fallback: json.RawMessage(`["열쇠를 찾으세요","관리인에게 돌아오세요"]`),
+	}}
+	if err := p.validate(); err != nil {
+		t.Fatal("string array journal binding rejected", err)
+	}
+	for _, version := range []int{gameUIVersion, gameUIActionsVersion} {
+		older := p
+		older.UI = cloneGameUI(p.UI)
+		older.UI.Version = version
+		if err := older.validate(); err == nil {
+			t.Fatalf("string list binding was accepted by UI%d", version)
+		}
+	}
+	options := p.gameUIBindingOptions()["game"].([]gameUIBindingOption)
+	found := false
+	for _, option := range options {
+		if option.Variable == "game:questLog" && option.Type == "stringList" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("public string array was omitted from UI authoring options", options)
+	}
+	wrongDescriptor := p
+	wrongDescriptor.Levels = slices.Clone(p.Levels)
+	wrongDescriptor.Levels[1].Scene.Logic = cloneLogic(p.Levels[1].Scene.Logic)
+	var wrongVariable *LogicVariable
+	for i := range wrongDescriptor.Levels[1].Scene.Logic.Variables {
+		if wrongDescriptor.Levels[1].Scene.Logic.Variables[i].ID == "questLog" {
+			wrongVariable = &wrongDescriptor.Levels[1].Scene.Logic.Variables[i]
+		}
+	}
+	if wrongVariable == nil || wrongVariable.TypeSchema == nil {
+		t.Fatal("questLog descriptor missing from second level")
+	}
+	wrong := *wrongVariable.TypeSchema
+	wrong.Root.Items = &LogicValueType{Kind: "number"}
+	wrongVariable.TypeSchema = &wrong
+	if err := wrongDescriptor.validate(); err == nil {
+		t.Fatal("different typed array declarations for one game variable were accepted")
+	}
+
+	for name, mutate := range map[string]func(*GameUINode){
+		"wrong fallback type":     func(n *GameUINode) { n.Bindings.Text.Fallback = json.RawMessage(`"task"`) },
+		"lone surrogate fallback": func(n *GameUINode) { n.Bindings.Text.Fallback = json.RawMessage(`["\ud800"]`) },
+		"too many entries": func(n *GameUINode) {
+			n.Bindings.Text.Fallback = json.RawMessage(`["1","2","3","4","5","6","7","8","9"]`)
+		},
+		"long item": func(n *GameUINode) {
+			n.Bindings.Text.Fallback = json.RawMessage(`[` + `"` + strings.Repeat("가", 121) + `"]`)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad, err := parseProject(gameUITestJSON(t, p))
+			if err != nil {
+				t.Fatal("clone project", err)
+			}
+			var node *GameUINode
+			for i := range bad.UI.Screens[1].Nodes {
+				if bad.UI.Screens[1].Nodes[i].ID == "coins" {
+					node = &bad.UI.Screens[1].Nodes[i]
+					break
+				}
+			}
+			mutate(node)
+			if err := bad.validate(); err == nil {
+				t.Fatal("invalid string list fallback accepted")
+			}
+		})
 	}
 }
 

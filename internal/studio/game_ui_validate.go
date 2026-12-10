@@ -1,23 +1,64 @@
 package studioapp
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math"
 	"regexp"
 	"slices"
+	"strings"
 	"unicode/utf8"
 )
 
 var gameUIColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{8}$`)
+
+const (
+	gameUIStringListMaxItems         = 8
+	gameUIStringListMaxItemRunes     = 120
+	gameUIStringListMaxFallbackBytes = 8 << 10
+)
+
+// gameUIStringListVariable is the deliberately small part of the collection
+// type system that can be shown in one text widget. General arrays/maps remain
+// private to the behavior runtime; a journal must fit the existing frame and
+// native text budgets without truncating entries.
+func gameUIStringListVariable(variable LogicVariable) bool {
+	return variable.Type == "array" && variable.Options == nil && variable.TypeSchema != nil &&
+		variable.TypeSchema.Root.Kind == "array" && variable.TypeSchema.Root.Items != nil &&
+		variable.TypeSchema.Root.Items.Kind == "string"
+}
+
+func parseGameUIStringList(raw []byte) ([]string, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || len(trimmed) > gameUIStringListMaxFallbackBytes || trimmed[0] != '[' {
+		return nil, fmt.Errorf("문자열 목록 JSON을 확인하세요.")
+	}
+	if err := validateGameUIUnicode(trimmed); err != nil {
+		return nil, fmt.Errorf("문자열 목록 JSON의 Unicode 문자를 확인하세요.")
+	}
+	var values []string
+	if err := json.Unmarshal(trimmed, &values); err != nil || values == nil || len(values) > gameUIStringListMaxItems {
+		return nil, fmt.Errorf("문자열 목록은 8개 이하의 배열이어야 합니다.")
+	}
+	for _, value := range values {
+		if !utf8.ValidString(value) || utf8.RuneCountInString(value) > gameUIStringListMaxItemRunes {
+			return nil, fmt.Errorf("목록 항목은 UTF-8 문자열 120자까지입니다.")
+		}
+	}
+	if utf8.RuneCountInString(strings.Join(values, "\n")) > 1024 {
+		return nil, fmt.Errorf("목록을 한 UI 문구로 표시할 수 있는 길이를 초과했습니다.")
+	}
+	return values, nil
+}
 
 func validateGameUI(project GameProject) error {
 	ui := project.UI
 	if ui == nil {
 		return nil
 	}
-	if project.Version < gameUIProjectVersion || ui.Version != gameUIVersion && ui.Version != gameUIActionsVersion {
-		return fmt.Errorf("게임 UI에는 프로젝트 형식 13과 UI 형식 1 또는 2가 필요합니다.")
+	if project.Version < gameUIProjectVersion || !validGameUIVersion(ui.Version) {
+		return fmt.Errorf("게임 UI에는 프로젝트 형식 13과 UI 형식 1~3이 필요합니다.")
 	}
 	for _, size := range ui.ReferenceSize {
 		if size < 1 || size > 4096 {
@@ -68,7 +109,7 @@ func validateGameUI(project GameProject) error {
 			return fmt.Errorf("게임 UI 노드는 화면당 1~256개, 프로젝트 전체 512개까지입니다.")
 		}
 		nodes += len(screen.Nodes)
-		if err := validateGameUIScreen(ui.ReferenceSize, screen, images, game, levels, &bindings); err != nil {
+		if err := validateGameUIScreen(ui.Version, ui.ReferenceSize, screen, images, game, levels, &bindings); err != nil {
 			return fmt.Errorf("게임 UI 화면 %s: %w", screen.ID, err)
 		}
 		if err := validateGameUIOnClicks(project, screen); err != nil {
@@ -78,7 +119,7 @@ func validateGameUI(project GameProject) error {
 	return nil
 }
 
-func validateGameUIScreen(reference GameUIReferenceSize, screen GameUIScreen, images map[string]gameUIImageInfo, game map[string]LogicVariable, levels map[string]map[string]LogicVariable, bindings *int) error {
+func validateGameUIScreen(uiVersion int, reference GameUIReferenceSize, screen GameUIScreen, images map[string]gameUIImageInfo, game map[string]LogicVariable, levels map[string]map[string]LogicVariable, bindings *int) error {
 	nodes := map[string]GameUINode{}
 	for _, node := range screen.Nodes {
 		if _, exists := nodes[node.ID]; exists || !idPattern.MatchString(node.ID) || !utf8.ValidString(node.Name) || !validName(node.Name) {
@@ -139,7 +180,7 @@ func validateGameUIScreen(reference GameUIReferenceSize, screen GameUIScreen, im
 			if slot.name == "text" && node.Type != "text" && node.Type != "button" || slot.name != "text" && slot.value.Type != "boolean" {
 				return fmt.Errorf("노드 %s의 %s 바인딩 대상·타입을 확인하세요.", node.ID, slot.name)
 			}
-			if err := validateGameUIBinding(*slot.value, screen.Levels, game, levels); err != nil {
+			if err := validateGameUIBinding(uiVersion, *slot.value, screen.Levels, game, levels); err != nil {
 				return fmt.Errorf("노드 %s의 %s 바인딩: %w", node.ID, slot.name, err)
 			}
 		}
@@ -206,30 +247,43 @@ func validateGameUINode(node GameUINode, images map[string]gameUIImageInfo) erro
 	return nil
 }
 
-func validateGameUIBinding(binding GameUIBinding, selected []string, game map[string]LogicVariable, levels map[string]map[string]LogicVariable) error {
+func validateGameUIBinding(uiVersion int, binding GameUIBinding, selected []string, game map[string]LogicVariable, levels map[string]map[string]LogicVariable) error {
 	scope, _, valid := gameUIVariableKey(binding.Variable)
-	if !valid || !slices.Contains([]string{"boolean", "number", "string"}, binding.Type) || !utf8.Valid(binding.Fallback) {
-		return fmt.Errorf("game/level 직접 변수 키와 boolean/number/string 타입을 확인하세요.")
+	if !valid || !slices.Contains([]string{"boolean", "number", "string", "stringList"}, binding.Type) || !utf8.Valid(binding.Fallback) {
+		return fmt.Errorf("game/level 직접 변수 키와 boolean/number/string/stringList 타입을 확인하세요.")
 	}
-	var fallback any
-	if json.Unmarshal(binding.Fallback, &fallback) != nil {
-		return fmt.Errorf("fallback JSON 값을 확인하세요.")
-	}
-	validFallback := false
-	switch value := fallback.(type) {
-	case bool:
-		validFallback = binding.Type == "boolean"
-	case float64:
-		validFallback = binding.Type == "number" && !math.IsNaN(value) && !math.IsInf(value, 0)
-	case string:
-		validFallback = binding.Type == "string" && utf8.ValidString(value) && utf8.RuneCountInString(value) <= 160
-	}
-	if !validFallback {
-		return fmt.Errorf("fallback 타입·유한 수·문자열 160자 한도를 확인하세요.")
+	if binding.Type == "stringList" {
+		if uiVersion < gameUIStringListVersion {
+			return fmt.Errorf("문자열 목록 바인딩에는 UI 형식 3이 필요합니다.")
+		}
+		if _, err := parseGameUIStringList(binding.Fallback); err != nil {
+			return err
+		}
+	} else {
+		var fallback any
+		if json.Unmarshal(binding.Fallback, &fallback) != nil {
+			return fmt.Errorf("fallback JSON 값을 확인하세요.")
+		}
+		validFallback := false
+		switch value := fallback.(type) {
+		case bool:
+			validFallback = binding.Type == "boolean"
+		case float64:
+			validFallback = binding.Type == "number" && !math.IsNaN(value) && !math.IsInf(value, 0)
+		case string:
+			validFallback = binding.Type == "string" && utf8.ValidString(value) && utf8.RuneCountInString(value) <= 160
+		}
+		if !validFallback {
+			return fmt.Errorf("fallback 타입·유한 수·문자열 160자 한도를 확인하세요.")
+		}
 	}
 	check := func(definition LogicVariable, exists bool) error {
-		if !exists || definition.Type != binding.Type || definition.Options != nil {
-			return fmt.Errorf("변수 %q의 선언·타입을 확인하세요. enum/actor는 UI 바인딩에서 지원하지 않습니다.", binding.Variable)
+		matches := exists && definition.Type == binding.Type && definition.Options == nil
+		if binding.Type == "stringList" {
+			matches = exists && gameUIStringListVariable(definition)
+		}
+		if !matches {
+			return fmt.Errorf("변수 %q의 선언·타입을 확인하세요. text는 scalar 또는 문자열 목록, 표시/활성화는 boolean만 지원합니다.", binding.Variable)
 		}
 		return nil
 	}

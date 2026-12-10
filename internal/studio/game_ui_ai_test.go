@@ -193,7 +193,7 @@ func TestGameUIAILegacyOmittedNullEmptyAndVersionChoices(t *testing.T) {
 		if err == nil {
 			err = next.validate()
 		}
-		if (err == nil) != (version != nil && *version == 2) {
+		if (err == nil) != (version != nil && (*version == 2 || *version == 3)) {
 			t.Fatal("implicit or invalid UI version accepted", version, err)
 		}
 	}

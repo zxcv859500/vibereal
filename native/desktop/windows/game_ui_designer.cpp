@@ -346,12 +346,40 @@ public:
         if (!edit(L"공개 변수 선택", Json::array({choice("variable", "변수", choices)}), variable, L"선언의 기본값은 현재 플레이 값과 다릅니다. 모든 적용 레벨에서 같은 타입으로 선언된 변수만 표시합니다.")) return;
         Json definition; for (const auto &v : options) if (v.at("variable") == variable.at("variable")) definition = v;
         if (definition.is_null()) throw std::runtime_error("선택한 변수를 다시 확인하세요.");
-        auto type = definition.at("type").get<std::string>(); Json fallback = {{"fallback", definition.at("initial")}};
-        if (old.value("type", "") == type && old.value("variable", "") == variable.at("variable")) fallback["fallback"] = old.at("fallback");
-        auto f = spec("fallback", "값이 없을 때", type.c_str()); f["allowEmpty"] = true; if (type == "string") f["maxLength"] = 160;
+        auto type = definition.at("type").get<std::string>(); Json fallbackValue = definition.at("initial");
+        if (old.value("type", "") == type && old.value("variable", "") == variable.at("variable")) fallbackValue = old.at("fallback");
+        const bool stringList = type == "stringList";
+        Json fallback = {{"fallback", stringList ? fallbackValue.dump(2) : fallbackValue}};
+        auto f = spec("fallback", stringList ? "목록 기본값 (JSON 배열)" : "값이 없을 때", stringList ? "string" : type.c_str());
+        f["allowEmpty"] = true;
+        if (type == "string") f["maxLength"] = 160;
         if (type == "number") f["fullFiniteRange"] = true;
-        if (!edit(L"바인딩 기본 표시값", Json::array({f}), fallback, L"변수 값이 없을 때만 사용합니다. 잘못된 타입의 현재 값을 덮어쓰지 않습니다.")) return;
-        (*n)["bindings"][slot] = {{"variable", variable.at("variable")}, {"type", type}, {"fallback", fallback.at("fallback")}}; changed();
+        if (stringList) { f["multiline"] = true; f["maxLength"] = 8192; }
+        const auto guidance = stringList
+            ? L"문자열 배열 JSON입니다. 예: [\"열쇠를 찾으세요\", \"유적을 확인하세요\"] (최대 8개, 각 120자)."
+            : L"변수 값이 없을 때만 사용합니다. 잘못된 타입의 현재 값을 덮어쓰지 않습니다.";
+        if (!edit(L"바인딩 기본 표시값", Json::array({f}), fallback, guidance)) return;
+        if (stringList) {
+            try { fallbackValue = Json::parse(fallback.at("fallback").get<std::string>()); }
+            catch (...) { throw std::runtime_error("목록 기본값은 문자열 배열 JSON이어야 합니다."); }
+            size_t total = 0;
+            const auto scalars = [](const std::string &value) {
+                return static_cast<size_t>(std::count_if(value.begin(), value.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; }));
+            };
+            const bool itemsValid = fallbackValue.is_array() && fallbackValue.size() <= 8 && std::all_of(fallbackValue.begin(), fallbackValue.end(), [&](const Json &v) {
+                if (!v.is_string()) return false;
+                const auto count = scalars(v.get<std::string>());
+                total += count;
+                return count <= 120;
+            });
+            if (!itemsValid || total + (fallbackValue.empty() ? 0 : fallbackValue.size() - 1) > 1024)
+                throw std::runtime_error("목록 기본값은 UTF-8 문자열 8개까지, 항목당 120자까지입니다.");
+            if (draft.uiVersion < 3) {
+                if (MessageBoxW(window, L"문자열 목록 바인딩을 저장하려면 UI 형식 3으로 올려야 합니다. 이 화면에 버튼 동작이 있으면 함께 보존됩니다. 승격할까요?", L"UI 형식 3", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return;
+                draft.uiVersion = 3;
+            }
+        } else fallbackValue = fallback.at("fallback");
+        (*n)["bindings"][slot] = {{"variable", variable.at("variable")}, {"type", type}, {"fallback", fallbackValue}}; changed();
     }
     void imageCommand(int id) {
         const auto ui = model::library(draft.state); const auto *image = model::find(ui.at("images"), imageID);

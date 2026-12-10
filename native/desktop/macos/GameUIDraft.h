@@ -32,6 +32,7 @@ FOUNDATION_EXPORT NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString 
 - (void)reloadSaved;
 - (void)selectScreen:(NSString *)identifier;
 - (void)createScreen:(NSString *)role;
+- (void)promoteStringListUI;
 - (void)duplicateScreen;
 - (void)replaceScreen:(NSDictionary *)screen;
 - (BOOL)acceptButtonConnection:(NSDictionary *)connection node:(NSString *)nodeID replacing:(NSDictionary *)before projectRevision:(NSString *)revision error:(NSString **)error;

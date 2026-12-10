@@ -23,6 +23,7 @@ const (
 	gameProjectFormatVersion             = gameProjectAssetBundleFoldersVersion
 	gameUIVersion                        = 1
 	gameUIActionsVersion                 = 2
+	gameUIStringListVersion              = 3
 	gameUIMaxClickActions                = 16
 	gameUIMaxScreens                     = 16
 	gameUIMaxNodes                       = 512
@@ -33,6 +34,10 @@ const (
 	gameUIMaxImageBytes                  = 4 << 20
 	gameUIMaxRGBABytes                   = 32 << 20
 )
+
+func validGameUIVersion(version int) bool {
+	return version >= gameUIVersion && version <= gameUIStringListVersion
+}
 
 // Project file envelopes use versions 14–16. Format 17 adds component types;
 // format 18 adds optional authoring-only OBJ source retention; format 19 adds
@@ -252,8 +257,8 @@ func (v *GameUI) UnmarshalJSON(data []byte) error {
 	}
 	for _, screen := range next.Screens {
 		for _, node := range screen.Nodes {
-			if node.OnClick != nil && next.Version != gameUIActionsVersion {
-				return errors.New("버튼 연결에는 명시적인 UI 형식 2가 필요합니다.")
+			if node.OnClick != nil && next.Version < gameUIActionsVersion {
+				return errors.New("버튼 연결에는 명시적인 UI 형식 2 이상이 필요합니다.")
 			}
 		}
 	}

@@ -36,6 +36,12 @@ func TestSavegameRestoreEngineSubprocess(t *testing.T) {
 // both VMs then advance the same next frame and compare their real snapshots.
 func TestSavegameWorldCheckpointActualCompiledGoja(t *testing.T) {
 	p := authoringProject()
+	p.Version = 13
+	p.Levels[0].Scene.Version = 12
+	p.Levels[0].Scene.Logic.Version = 8
+	questLogType := LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "string"}}}
+	p.Levels[0].Scene.Logic.Variables = append(p.Levels[0].Scene.Logic.Variables,
+		LogicVariable{ID: "questLog", Name: "퀘스트 일지", Scope: "game", Type: "array", TypeSchema: &questLogType, Initial: json.RawMessage(`["Find the key"]`)})
 	p.Levels[0].Scene.Rules = &Rules{Mode: "race", Seconds: 60}
 	p.Levels[0].Scene.Objects = append(p.Levels[0].Scene.Objects,
 		Object{ID: "support", Name: "Support", Type: "entity", X: 4, Scale: 1, Components: &Components{
@@ -89,6 +95,9 @@ func TestSavegameWorldCheckpointActualCompiledGoja(t *testing.T) {
 		      [physicsWorlds[0].raw.bodies.indexOf(e.bi),physicsWorlds[0].raw.bodies.indexOf(e.bj)].sort().join(',')==='0,4');
 		  }
 		  if(!supportContact||!floorBoxContact)throw Error('dynamic support or ground-box fixture never contacted its support');
+		  const journalUpdate=world.validateActions([{type:'set',variable:'game:questLog',value:{kind:'operation',op:'append',args:[{kind:'variable',variable:'game:questLog'},'Return to the keeper']}}]);
+		  world.dispatch(journalUpdate);
+		  if(JSON.stringify(world.snapshot().logic.variables['game:questLog'])!==JSON.stringify(['Find the key','Return to the keeper']))throw Error('live quest journal did not update before capture');
 		  globalThis.initialContactPhysics=physicsObservation(physicsWorlds[0]);
 		  const rotate=world.validateActions([{type:'rotate',target:{kind:'actor',actor:'support'},value:[0,45,0]}]);
 		  world.dispatch(rotate);
@@ -268,6 +277,7 @@ func TestSavegameWorldCheckpointActualCompiledGoja(t *testing.T) {
 	  if(!secondConsumeRejected)throw Error('whole-world candidate was consumed twice');
 	  const world=resumed.world;
 	  if(!world.isStarted())throw Error('restored world is not runnable');
+	  if(JSON.stringify(world.snapshot().logic.variables['game:questLog'])!==JSON.stringify(['Find the key','Return to the keeper']))throw Error('checkpoint did not restore the quest journal');
 	  const restoredResting=physicsWorlds[0].raw.bodies[3],restoredContact=physicsWorlds[0].raw.contacts.find(e=>
 	    [physicsWorlds[0].raw.bodies.indexOf(e.bi),physicsWorlds[0].raw.bodies.indexOf(e.bj)].sort().join(',')==='2,3');
 	  if(!Object.is(restoredResting.velocity.x,-0)||!restoredContact||!Object.is(restoredContact.ri.x,-0))

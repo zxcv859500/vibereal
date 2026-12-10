@@ -9,7 +9,7 @@
     {
       "id": "main",
       "scene": {
-        "version": 9,
+        "version": 12,
         "name": "범용 행동: 열쇠와 룬을 찾아 금고로",
         "theme": "grove",
         "goal": 0,
@@ -180,7 +180,7 @@
           }
         ],
         "logic": {
-          "version": 5,
+          "version": 8,
           "variables": [
             {
               "id": "health",
@@ -202,6 +202,24 @@
               "scope": "game",
               "type": "number",
               "initial": 0
+            },
+            {
+              "id": "questLog",
+              "name": "퀘스트 일지",
+              "scope": "game",
+              "type": "array",
+              "typeSchema": {
+                "version": 1,
+                "root": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string"
+                  }
+                }
+              },
+              "initial": [
+                "가시밭을 건너 열쇠와 룬을 찾으세요"
+              ]
             }
           ],
           "signals": [],
@@ -217,7 +235,7 @@
               "actions": [
                 {
                   "type": "message",
-                  "text": "가시를 피하고 치료제를 챙긴 뒤 열쇠와 룬을 모아 금고로 가세요."
+                  "text": "가시를 피하고 치료제와 열쇠·룬을 모아 금고를 여세요. 목표는 HUD 일지에 기록됩니다."
                 }
               ],
               "once": true
@@ -276,6 +294,21 @@
               "actions": [
                 {
                   "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "치료제 확보: 체력을 회복했습니다."
+                    ]
+                  }
+                },
+                {
+                  "type": "set",
                   "variable": "game:health",
                   "value": {
                     "kind": "operation",
@@ -319,6 +352,21 @@
               "conditions": [],
               "actions": [
                 {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "열쇠 획득: 금고 문을 여세요."
+                    ]
+                  }
+                },
+                {
                   "type": "add",
                   "variable": "game:keys",
                   "value": 1
@@ -344,6 +392,21 @@
               },
               "conditions": [],
               "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "룬 획득: 금고 문에 필요한 룬을 찾았습니다."
+                    ]
+                  }
+                },
                 {
                   "type": "add",
                   "variable": "game:runes",
@@ -445,7 +508,7 @@
     {
       "id": "vault",
       "scene": {
-        "version": 9,
+        "version": 12,
         "name": "범용 행동: 열쇠와 룬을 쓰는 금고",
         "theme": "dusk",
         "goal": 0,
@@ -541,7 +604,7 @@
           }
         ],
         "logic": {
-          "version": 5,
+          "version": 8,
           "variables": [
             {
               "id": "health",
@@ -563,6 +626,24 @@
               "scope": "game",
               "type": "number",
               "initial": 0
+            },
+            {
+              "id": "questLog",
+              "name": "퀘스트 일지",
+              "scope": "game",
+              "type": "array",
+              "typeSchema": {
+                "version": 1,
+                "root": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string"
+                  }
+                }
+              },
+              "initial": [
+                "가시밭을 건너 열쇠와 룬을 찾으세요"
+              ]
             }
           ],
           "signals": [],
@@ -576,6 +657,21 @@
               },
               "conditions": [],
               "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "금고 도착: 열쇠와 룬으로 문을 여세요."
+                    ]
+                  }
+                },
                 {
                   "type": "message",
                   "text": "첫 레벨에서 가져온 열쇠와 룬을 사용해 금고 문을 여세요."
@@ -696,6 +792,21 @@
               ],
               "actions": [
                 {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "임무 완료: 금고를 열었습니다."
+                    ]
+                  }
+                },
+                {
                   "type": "add",
                   "variable": "game:keys",
                   "value": -1
@@ -718,7 +829,7 @@
     }
   ],
   "ui": {
-    "version": 1,
+    "version": 3,
     "referenceSize": [
       1280,
       720
@@ -1131,6 +1242,116 @@
                 "variable": "game:runes",
                 "type": "number",
                 "fallback": 0
+              }
+            }
+          },
+          {
+            "id": "quest_panel",
+            "name": "퀘스트 일지",
+            "type": "container",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                24,
+                112
+              ],
+              "size": [
+                520,
+                184
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "column",
+            "gap": 8,
+            "padding": [
+              12,
+              12,
+              12,
+              12
+            ],
+            "clip": true,
+            "background": "#102030d9"
+          },
+          {
+            "id": "quest_title",
+            "name": "목표",
+            "type": "text",
+            "parent": "quest_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                480,
+                32
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "퀘스트 일지",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": false
+          },
+          {
+            "id": "quest_log",
+            "name": "진행 중인 목표",
+            "type": "text",
+            "parent": "quest_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                480,
+                120
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "가시밭을 건너 열쇠와 룬을 찾으세요",
+            "fontSize": 16,
+            "color": "#e8edf5ff",
+            "align": "left",
+            "wrap": true,
+            "bindings": {
+              "text": {
+                "variable": "game:questLog",
+                "type": "stringList",
+                "fallback": [
+                  "가시밭을 건너 열쇠와 룬을 찾으세요"
+                ]
               }
             }
           }

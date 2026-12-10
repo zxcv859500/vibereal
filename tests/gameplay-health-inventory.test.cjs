@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const file of ['scene/transforms','scene/components','runtime/behavior','physics','scene/format','runtime/simulation'])require('../web/'+file+'.js');
+for(const file of ['scene/transforms','scene/value_types','scene/components','scene/runtime_programs','runtime/behavior','physics','scene/format','runtime/simulation'])require('../web/'+file+'.js');
 const gameUILayout=require('../web/game-ui/layout.js');
 
 function open(){
@@ -12,7 +12,11 @@ function open(){
   assert.deepEqual(project.ui.screens.map(screen=>({id:screen.id,role:screen.role,levels:screen.levels,modal:screen.modal})),[
     {id:'hud',role:'hud',levels:['main','vault'],modal:false}
   ]);
-  const scenes=Object.fromEntries(project.levels.map(level=>[level.id,VibeEngine.validate(level.scene,project.projectFunctions,{projectVersion:project.version})]));
+  const scenes=Object.fromEntries(project.levels.map(level=>{
+    const authored=VibeEngine.validate(level.scene,project.projectFunctions,{projectVersion:project.version});
+    const compiled=VibeRuntimePrograms.validate({version:2,logic:{...authored.logic,version:7},projectFunctions:project.projectFunctions||[],programs:[]},authored.objects,[]);
+    return [level.id,{...authored,logic:compiled.logic,projectFunctions:compiled.projectFunctions}];
+  }));
   for(const scene of Object.values(scenes)){
     assert.equal(scene.rules.mode,'custom');
     assert.ok(scene.objects.some(object=>object.id==='hero'&&object.components?.controller));
@@ -25,6 +29,11 @@ function hudValues(project,snapshot,levelId){
   const frame=gameUILayout.projectScreen(project.ui,screen.id,1280,720,snapshot.logic.variables,{});
   const value=id=>frame.nodes.find(node=>node.id===id+'_value')?.resolvedText;
   return {health:value('health'),keys:value('keys'),runes:value('runes')};
+}
+function journalText(project,snapshot,levelId){
+  const screen=project.ui.screens.find(value=>value.id==='hud'&&value.levels.includes(levelId));
+  const frame=gameUILayout.projectScreen(project.ui,screen.id,1280,720,snapshot.logic.variables,{});
+  return frame.nodes.find(node=>node.id==='quest_log')?.resolvedText;
 }
 function pose(sim,id='hero'){return sim.snapshot().poses.find(object=>object.id===id);}
 function walk(sim,x,z=0){
@@ -43,6 +52,7 @@ test('generic health and inventory carries a key and health from the first level
   let vault;
   try{
     assert.deepEqual(hudValues(game.project,game.sim.snapshot(),'main'),{health:'3',keys:'0',runes:'0'});
+    assert.equal(journalText(game.project,game.sim.snapshot(),'main'),'가시밭을 건너 열쇠와 룬을 찾으세요');
     walk(game.sim,2);assert.equal(game.sim.snapshot().logic.variables['game:health'],2);
     assert.deepEqual(hudValues(game.project,game.sim.snapshot(),'main'),{health:'2',keys:'0',runes:'0'});
     walk(game.sim,4);assert.equal(game.sim.snapshot().logic.variables['game:health'],3);
@@ -54,16 +64,21 @@ test('generic health and inventory carries a key and health from the first level
     walk(game.sim,6,3);result=game.sim.snapshot();
     assert.equal(result.logic.variables['game:keys'],1);assert.ok(result.hidden.includes('key'));
     assert.deepEqual(hudValues(game.project,result,'main'),{health:'3',keys:'1',runes:'0'});
+    assert.deepEqual(result.logic.variables['game:questLog'],['가시밭을 건너 열쇠와 룬을 찾으세요','치료제 확보: 체력을 회복했습니다.','열쇠 획득: 금고 문을 여세요.']);
+    assert.equal(journalText(game.project,result,'main'),result.logic.variables['game:questLog'].join('\n'));
     walk(game.sim,9);result=game.sim.snapshot();
     assert.equal(result.status.mode,'play');assert.equal(result.status.message,'출구가 잠겼습니다. 룬을 찾아야 합니다.');
     walk(game.sim,6,-3);result=game.sim.snapshot();
     assert.equal(result.logic.variables['game:runes'],1);assert.ok(result.hidden.includes('rune'));
     assert.deepEqual(hudValues(game.project,result,'main'),{health:'3',keys:'1',runes:'1'});
+    assert.equal(result.logic.variables['game:questLog'].at(-1),'룬 획득: 금고 문에 필요한 룬을 찾았습니다.');
     walk(game.sim,9);result=game.sim.snapshot();
     assert.deepEqual(result.portal,{levelId:'vault',actorId:'vault_arrival'});
     const gameState=Object.fromEntries(Object.entries(result.logic.variables).filter(([id])=>id.startsWith('game:')));
     vault=VibeSimulation.create({...game.scenes.vault,arrivalGateId:'vault_arrival',gameState});
     assert.deepEqual(hudValues(game.project,vault.snapshot(),'vault'),{health:'3',keys:'1',runes:'1'});
+    assert.equal(vault.snapshot().logic.variables['game:questLog'].at(-1),'금고 도착: 열쇠와 룬으로 문을 여세요.');
+    assert.equal(journalText(game.project,vault.snapshot(),'vault'),vault.snapshot().logic.variables['game:questLog'].join('\n'));
     assert.equal(vault.snapshot().logic.variables['game:health'],3,'the second level starts with the first level health total');
     assert.equal(vault.snapshot().logic.variables['game:keys'],1,'the second level starts with the first level inventory');
     assert.equal(vault.snapshot().logic.variables['game:runes'],1,'the second inventory type also carries into the second level');
@@ -75,6 +90,8 @@ test('generic health and inventory carries a key and health from the first level
     assert.equal(result.logic.variables['game:runes'],0,'opening the vault consumes the rune');
     assert.equal(result.status.mode,'won');assert.equal(result.status.message,'열쇠와 룬을 사용해 금고를 열었습니다.');
     assert.deepEqual(hudValues(game.project,result,'vault'),{health:'2',keys:'0',runes:'0'});
+    assert.equal(result.logic.variables['game:questLog'].at(-1),'임무 완료: 금고를 열었습니다.');
+    assert.equal(journalText(game.project,result,'vault'),result.logic.variables['game:questLog'].join('\n'));
     assert.deepEqual(game.project,game.original,'playing the recipe must not change authored project data');
   }finally{vault?.dispose();game.sim.dispose();}
 });

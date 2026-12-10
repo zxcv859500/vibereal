@@ -19,6 +19,8 @@ Go 1.26 이상이 필요합니다.
 ## 더 알아보기
 
 - [사용 설명서](web/manual.html)
+- [GAME-02 범용 체력·인벤토리 예제](docs/GAME-02-HEALTH-INVENTORY.ko.md)
+- [GAME-03 퀘스트 일지 작성 예제](docs/GAME-03-QUEST-JOURNAL.ko.md)
 - [제품 개요와 설계](docs/DESIGN.ko.md)
 - [Cloud 개발 안내](docs/CLOUD-MIGRATION.ko.md)
 - [현재 구현 상태와 플랫폼 제한](docs/REMAINING-WORK.ko.md)

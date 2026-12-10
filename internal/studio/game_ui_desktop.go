@@ -93,8 +93,8 @@ func validateGameUICommandPacket(raw []byte, kind string) error {
 		if request.DraftRevision != nil && (!idPattern.MatchString(*request.DraftRevision) || request.Screen.ID != request.ScreenID) {
 			return errors.New("게임 UI 미리보기 초안의 화면 ID와 수정 번호를 확인하세요.")
 		}
-		if request.UIVersion != nil && (*request.UIVersion != gameUIActionsVersion || request.Screen == nil) {
-			return errors.New("uiVersion:2는 화면 초안 미리보기에만 지정할 수 있습니다.")
+		if request.UIVersion != nil && (!validGameUIVersion(*request.UIVersion) || *request.UIVersion < gameUIActionsVersion || request.Screen == nil) {
+			return errors.New("uiVersion:2 또는 3은 화면 초안 미리보기에만 지정할 수 있습니다.")
 		}
 		return nil
 	}

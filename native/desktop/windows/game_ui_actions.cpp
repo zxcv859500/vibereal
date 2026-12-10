@@ -32,7 +32,7 @@ public:
         SendMessageW(intent,CB_SETCURSEL,chosen,0);
         tree=std::make_unique<behaviorui::ActionTree>(*this,list,contexts.choices,20,16,120,794,337);
         button(L"추가…",30,16,470,130);button(L"편집…",31,156,470,130);button(L"삭제",32,296,470,130);button(L"위로",33,436,470,130);button(L"아래로",34,576,470,130);
-        promotion=control(L"BUTTON",L"UI 형식 2로 승격하여 버튼 동작을 저장합니다",BS_AUTOCHECKBOX|WS_TABSTOP,12,16,518,794,30);
+        promotion=control(L"BUTTON",L"UI 형식 2 이상으로 승격하여 버튼 동작을 저장합니다",BS_AUTOCHECKBOX|WS_TABSTOP,12,16,518,794,30);
         feedback=label(L"최상위 행동 1~16개 · 갈래 포함 128개 · 깊이 8단계. 무동작은 기본 UI1을 유지합니다. 적용은 화면 초안만 바꾸며 ‘화면 저장’이 필요합니다. 게임 UI 실행·내보내기는 아직 제한됩니다.",16,560,794,62);
         button(L"취소",2,580,644,100);button(L"초안에 적용",1,690,644,120);refresh();
     }
@@ -45,7 +45,7 @@ public:
         else if(kind!=0)throw std::runtime_error("버튼 동작 종류를 선택하세요.");
         auto validation=actions::validate(value,contexts);if(!validation.empty())throw std::runtime_error(validation);
         if(!value.is_null()&&beforeVersion==1&&SendMessageW(promotion,BM_GETCHECK,0,0)!=BST_CHECKED)throw std::runtime_error("버튼 동작을 추가하려면 UI 형식 2 승격을 명시적으로 선택하세요.");
-        version=value.is_null()?beforeVersion:2;result=std::move(value);accepted=true;close();
+        version=value.is_null()?beforeVersion:(beforeVersion<2?2:beforeVersion);result=std::move(value);accepted=true;close();
     }
 };
 }
