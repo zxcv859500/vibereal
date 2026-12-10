@@ -1,6 +1,6 @@
 {
   "runtime": [
-    "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs"
+    "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs tests/simulation_lifecycle.test.cjs"
   ],
   "native_portable": [
     "python3 tests/native_game_ui_actions_windows.py",

@@ -3,6 +3,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;global.CANNON=require('../web/vendor/cannon.min.js');
 for(const name of ['scene/transforms','scene/components','scene/format','runtime/checkpoint_codec','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation','runtime/checkpoint_identity','runtime/checkpoint_bundle'])require('../web/'+name+'.js');
+const gameUIRuntime=require('../web/game-ui/runtime.js');global.VibeGameUIRuntime=gameUIRuntime;
 const clone=structuredClone,H=VibeTransforms;
 const collider=(kind='static',size=[1,1,1])=>({kind,shape:'box',mass:1,friction:.5,bounce:0,size,offset:[0,size[1]/2,0]});
 const entity=(id,components={},x=0,y=0,z=0)=>({id,name:id,type:'entity',x,y,z,scale:1,components});
@@ -192,6 +193,33 @@ test('checkpoint restore preserves an authored respawn point for a later respawn
   }finally{
     if(candidate)VibeWorldCheckpoint.disposeCandidate(candidate);
     restored?.dispose();sourceWorld.dispose();
+  }
+});
+
+test('checkpoint migration preserves the selected UI4 dialogue page',()=>{
+  const s=scene([hero()]),sourceContext=context(s),contentHash='e'.repeat(64),catalogHash='f'.repeat(64);
+  const rect=(position,size)=>({anchor:[0,0],pivot:[0,0],position,size});
+  const container={id:'root',name:'root',type:'container',parent:'',rect:rect([0,0],[100,100]),visible:true,enabled:true,hitTest:'none',layout:'canvas',gap:0,padding:[0,0,0,0],clip:false,background:'#00000000'};
+  const button=(onClick)=>({id:'button',name:'button',type:'button',parent:'root',rect:rect([10,10],[40,20]),visible:true,enabled:true,hitTest:'auto',text:'Open',fontSize:16,color:'#ffffffff',align:'center',wrap:false,background:'#123456ff',onClick});
+  const screen=(id,role,modal,onClick)=>({id,name:id,role,modal,levels:[],root:'root',nodes:[clone(container),button(onClick)]});
+  const ui={version:4,referenceSize:[100,100],images:[],screens:[screen('hud','hud',false,{kind:'screen',screenId:'dialogue'}),screen('dialogue','pause',true,{kind:'intent',intent:'resume'})]};
+  const config={ui,imageSizes:{},levelId:'room',visitEpoch:'ui-visit-1',resourceRevision:1,phase:'playing'};
+  const sourceWorld=VibeSimulation.create(s,[],[],sourceContext,{deferStart:true});let sourceUI=null,candidate=null,restored=null;
+  try{
+    sourceUI=gameUIRuntime.create(config,sourceWorld);
+    const frame=sourceUI.snapshot(100,100,1);
+    assert.equal(sourceUI.apply({seq:1,visitEpoch:frame.ui.visitEpoch,resourceRevision:frame.ui.resourceRevision,frame:frame.ui.frame,viewportRevision:frame.ui.viewportRevision,kind:'activate',screenId:'hud',nodeId:'button',x:20,y:20}).status,'applied');
+    const checkpoint=VibeWorldCheckpoint.capture({world:sourceWorld,contentHash,catalogHash,runtime:sourceUI});
+    const basis=VibeCheckpointIdentity.createBasis({contentHash,levels:[{levelId:'room',catalogHash,prototypes:sourceContext.config.catalog,seeds:sourceContext.config.actors,programs:[]}]});
+    const declarations=VibeCheckpointIdentity.createBindingBasis(basis,{version:1,contentHash,levels:[{levelId:'room',catalogHash,world:{variables:[],signals:[],implicitSignals:[]},programs:[]}]});
+    const migrationPlan={steps:[{fromVersion:1,toVersion:2,variableRenames:[],variableDefaults:[],enumMappings:[],levelFallbacks:[],continuationPolicy:'preserve-compatible'}]};
+    candidate=VibeWorldCheckpoint.prepare({checkpoint,source:s,context:context(s,[],'restored'),basis,declarations,targetSession:'restored',portalCatalog:[],migrationPlan,fromDataVersion:1,toDataVersion:2,ui:{config,owner:{visitEpoch:'ui-visit-2',resourceRevision:2,viewport:{width:100,height:100,revision:1}}}});
+    restored=VibeWorldCheckpoint.consumeCandidate(candidate);candidate=null;
+    assert.equal(restored.preview.ui.phase,'paused');
+    assert.deepEqual(restored.preview.ui.projections.map(value=>value.screenId),['hud','dialogue']);
+  }finally{
+    if(candidate)VibeWorldCheckpoint.disposeCandidate(candidate);
+    restored?.runtime?.dispose();sourceUI?.dispose();
   }
 });
 

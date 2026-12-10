@@ -1,0 +1,6 @@
+{
+  "commit": "06df4efc282ea201f8d434d091c45b6761dc5203",
+  "status": "FAIL",
+  "error": "RuntimeError('package-release failed: exit 1; see retained raw logs')",
+  "traceback": "Traceback (most recent call last):\n  File \"/Users/runner/work/vibereal/vibereal/.github/scripts/native_qa.py\", line 470, in main\n    build(runner, args.repository)\n  File \"/Users/runner/work/vibereal/vibereal/.github/scripts/native_qa.py\", line 373, in build\n    runner.run(\"package-release\", [sys.executable, \"-B\", \"tools/package_release.py\", \"--output\", runner.package,\n  File \"/Users/runner/work/vibereal/vibereal/.github/scripts/native_qa.py\", line 327, in run\n    raise RuntimeError(f\"{name} failed: exit {item['exit_code']}; see retained raw logs\")\nRuntimeError: package-release failed: exit 1; see retained raw logs\n"
+}
