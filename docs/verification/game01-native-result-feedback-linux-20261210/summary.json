@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-10",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game01-native-results-20261210",
+  "baseCommit": "ec68ac2c12e449befc7ec937cd002b1329836de8",
+  "implementationCommit": "a5135810e1b4add60f42e4298f125257bebfa681",
+  "testedCodeDiffSha256": "fb13851a41df20d00d87ef7e23a31d1bfd412d372a6a90a34679459a33722718",
+  "runner": "Cloud Linux repository at /dev/shm/vibereal-game01. No local Mac files were used.",
+  "feature": "Native macOS and Windows game players now show a terminal result label for win/loss rules and keep the rule-authored status message visible; authored runtime UI does not suppress the terminal marker. Built-in progress/timer labels remain during play, and restart clears stale results. Terminal behavior messages are checked to remain stable after the end state.",
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp npm test",
+      "result": "PASS: 660 tests, 0 failures.",
+      "log": "logs/node-full.log"
+    },
+    {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "PASS: 33 tests, 0 failures; win/loss state and message stay stable after terminal state.",
+      "log": "logs/behavior-focused.log"
+    },
+    {
+      "command": "python3 -B tests/native_game_result_feedback_source.py",
+      "result": "PASS: both native sources map win/loss, preserve active built-in progress, update status in normal and authored-UI paths, and clear result on restart.",
+      "log": "logs/native-source-contract.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS.",
+      "log": null
+    }
+  ],
+  "platformLimits": [
+    "The Cloud Linux image has no clang/clang++ or MinGW cross compiler. AppKit/Metal and Win32/D3D native compilation, GUI and GPU behavior were not run. The source contract is not a substitute for platform acceptance."
+  ],
+  "review": {
+    "status": "pending",
+    "pullRequest": null
+  }
+}
