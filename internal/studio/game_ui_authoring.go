@@ -29,6 +29,7 @@ var gameUIAuthoringFields = map[string]string{
 	"gameUIImageRename":    "imageId name",
 	"gameUIImageDelete":    "imageId",
 	"gameUIImageGet":       "imageId",
+	"gameUIQuestDataSet":   "questData",
 }
 
 func isGameUIAuthoringCommand(kind string) bool { _, ok := gameUIAuthoringFields[kind]; return ok }
@@ -57,6 +58,9 @@ func (d *desktop) handleGameUIAuthoring(op desktopInput) error {
 	}
 	if d.run != "" || d.wantPlay {
 		return errors.New("플레이를 중지하면 게임 UI를 편집할 수 있습니다.")
+	}
+	if op.Type == "gameUIQuestDataSet" {
+		return d.handleGameUIQuestData(op)
 	}
 	next := d.project.editable()
 	receipt := &gameUIReceipt{RequestID: op.UIRequestID, Type: op.Type}
@@ -249,6 +253,27 @@ func validateGameUIAuthoringPacket(raw []byte, kind string) error {
 	}
 	if request.UIVersion != nil && (!validGameUIVersion(*request.UIVersion) || *request.UIVersion < gameUIActionsVersion) {
 		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2~5여야 합니다.")
+	}
+	if kind == "gameUIQuestDataSet" {
+		var body struct {
+			QuestData json.RawMessage `json:"questData"`
+		}
+		if err := json.Unmarshal(raw, &body); err != nil {
+			return err
+		}
+		var entries []json.RawMessage
+		if err := json.Unmarshal(body.QuestData, &entries); err != nil || entries == nil {
+			return errors.New("퀘스트·보상 데이터는 변수 배열이어야 합니다.")
+		}
+		for _, entry := range entries {
+			if _, err := enginewire.Object(entry, "id name type initial options", "id name type initial"); err != nil {
+				return fmt.Errorf("퀘스트·보상 변수 형식을 확인하세요: %w", err)
+			}
+			var variable gameUIQuestVariable
+			if err := json.Unmarshal(entry, &variable); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

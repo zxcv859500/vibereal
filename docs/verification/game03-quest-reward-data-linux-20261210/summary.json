@@ -1,0 +1,178 @@
+{
+  "task": "GAME-03 quest and reward data authoring",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game03-quest-reward-data-20261210",
+  "testedBaseCommit": "8f211fb10d9b42081cfe39955a03005177d9a20c",
+  "environment": "Linux host in managed Cloud workspace",
+  "scope": [
+    "Author shared boolean, number, string, and stringList game variables from the macOS and Windows Game UI designers.",
+    "Validate and atomically synchronize public game-variable declarations across all project levels.",
+    "Preserve unsupported shared variables and reject duplicate IDs, invalid initial values, stale revisions, and deletion of referenced variables.",
+    "Promote the existing typed string-list contract when the quest journal variable is present."
+  ],
+  "commands": [
+    {
+      "name": "go-quest-data",
+      "command": [
+        "go",
+        "test",
+        "./internal/studio",
+        "-run",
+        "TestGameUIQuestData|TestGameUIAuthoringCommandPackets",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.887,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/go-quest-data.log",
+      "logSha256": "9cfab43fc71a990fc54e8a60e618124e57f0601e8172261a61067608e425e0ef"
+    },
+    {
+      "name": "go-quest-data-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "./internal/studio",
+        "-run",
+        "TestGameUIQuestData|TestGameUIAuthoringCommandPackets",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 2.397,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/go-quest-data-race.log",
+      "logSha256": "d9f67d1c82eb4649d59afa784375f217a88d30ca33ee038f7d3b1de64952b60f"
+    },
+    {
+      "name": "go-vet-studio",
+      "command": [
+        "go",
+        "vet",
+        "./internal/studio"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.135,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/go-vet-studio.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-portable-authoring-model",
+      "command": [
+        "python3",
+        "tests/native_game_ui_authoring_model.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 7.365,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/windows-portable-authoring-model.log",
+      "logSha256": "7af394917497aea4a6c5c44b122eb7ed9b7ac333664d3db3a4ad15e5c067efe5"
+    },
+    {
+      "name": "quest-data-source-guard",
+      "command": [
+        "python3",
+        "tests/native_game_ui_quest_data_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.021,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/quest-data-source-guard.log",
+      "logSha256": "addae28dba83cb34e1e1b89e1a4efbb566f90c238f2acf70ec6d393fa8677537"
+    },
+    {
+      "name": "dialogue-flow-source-guard",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_flow_overview_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.019,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/dialogue-flow-source-guard.log",
+      "logSha256": "8655df696762d37d2957d81dec7a294834c77c961b4647f61db6398b35a90a21"
+    },
+    {
+      "name": "dialogue-branch-source-guard",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_branch_graph_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.018,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/dialogue-branch-source-guard.log",
+      "logSha256": "d6997c395e86e67e7e4eebd2d8010152c188fbe5003ae157e4761c69e40953d9"
+    },
+    {
+      "name": "screen-navigation-source-guard",
+      "command": [
+        "python3",
+        "tests/native_game_ui_screen_navigation_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.018,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/screen-navigation-source-guard.log",
+      "logSha256": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19"
+    },
+    {
+      "name": "node-game-ui-regression",
+      "command": [
+        "node",
+        "--test",
+        "tests/game-ui-runtime.test.cjs",
+        "tests/game-ui-layout.test.cjs",
+        "tests/gameplay-health-inventory.test.cjs"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.537,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/node-game-ui-regression.log",
+      "logSha256": "0e0f62de159a5f8a3d61c2b119be881ac8f126be127ddd439d6672288b351c0f"
+    },
+    {
+      "name": "python-guard-syntax",
+      "command": [
+        "python3",
+        "-m",
+        "py_compile",
+        "tests/native_game_ui_quest_data_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.024,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/python-guard-syntax.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "git-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.015,
+      "log": "docs/verification/game03-quest-reward-data-linux-20261210/logs/git-diff-check.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sourceFilesSha256": {
+    ".github/scripts/native_qa.py": "2b305000180ee9ccd746bddec6adc54b1f5f76513b57a63144a8cdfcf7fd24a1",
+    "internal/studio/desktop.go": "e6c071f2ded094abb829cd8f4b98bfd55aeec192cce84fb20c4871653a3265cd",
+    "internal/studio/game_ui_authoring.go": "c4ce772871ca30d39ae804515be78bb1c20bce4f7e3ddf43e36a319dfd207056",
+    "internal/studio/game_ui_authoring_test.go": "9d4d75d64a5ea198c83a3fb8a00f8de077b69dd3170ed71fbaa50d116d3b2cc9",
+    "internal/studio/game_ui_quest_data.go": "406db2e928a6984a7657cf0713f8f0fa851ba163eb89e99c0c51c24d5e79a7b3",
+    "internal/studio/game_ui_quest_data_test.go": "f13187f8d05484211bd8e189918eae83d910baf09e9a66b77258027232c1a755",
+    "native/desktop/macos/GameUIDesigner.m": "ce6ceeeae66cfdb381f02fcc9cbde10ce1c62e6bfc948e034899401775d318aa",
+    "native/desktop/macos/GameUIDraft.h": "3627341c8a331d1e0370a70af6afbcb692622ddb15797f3b5da0e8b0e431f77a",
+    "native/desktop/macos/GameUIDraft.m": "8d098cb61cf478f61ed61390a142e85b84020c1b6adc886105687942b8824263",
+    "native/desktop/windows/game_ui_authoring_model.hpp": "f048defccfc334513b827b12630cb4523bb3b8bcbe93fe64fe9d08b7d19097be",
+    "native/desktop/windows/game_ui_designer.cpp": "7c39e9a8763304f7ee50b9eebd4a9748536a9e13846a2ba2fe9d629655851b1f",
+    "tests/native_game_ui_authoring_windows.cpp": "51812fb7bc1015abf1bc5837d6eb14ad8cfa6474064f16345ac14217a68de551",
+    "tests/native_game_ui_quest_data_source.py": "ef74de62ab557ac86cacea0e671ce08346396b349ef1ee2a33ec10ec8493cff0",
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "0bbdb71ffa22f09dd2cb336f1163a6b8065ca0422a1d73d2e3567d7f60de378e",
+    "docs/REMAINING-WORK.ko.md": "becbd816c02261ff99d8064a47d1e40998846284ac2976197e98ba692290eeef",
+    "docs/ROADMAP.ko.md": "5d9aef9986405cf852170cf6afc88e11890c69e7d0fcb06f02a18f4b7a731fa3",
+    "web/manual.html": "dfb92b50b560a6d51f13c3045261d92b3207a185318a5f754e0881316e815d31",
+    "web/native-help.ko.txt": "b55be35d294b1a1e4ea6a69157c549a34cfaeb637cec85cf287b0c35c2ede4b3"
+  },
+  "testedAtUtc": "2026-12-10T20:02:05Z",
+  "limitations": [
+    "Xcode/AppKit and MinGW/Win32 native builds and interactive acceptance are unavailable in this Linux environment.",
+    "Native designer wiring is source-guarded; actual platform controls, display scaling, and user interaction were not exercised.",
+    "Project format 13 play and export remain gated; local Linux results are not GitHub status checks."
+  ]
+}

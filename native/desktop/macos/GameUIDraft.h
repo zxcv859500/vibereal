@@ -14,6 +14,7 @@ FOUNDATION_EXPORT NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString 
 @property(nonatomic,readonly) NSDictionary *screen;
 @property(nonatomic,readonly) NSArray *levels;
 @property(nonatomic,readonly) NSDictionary *bindingOptions;
+@property(nonatomic,readonly) NSArray *questData;
 @property(nonatomic,readonly) NSDictionary *actionContext;
 @property(nonatomic,readonly) BOOL promotingUI;
 @property(nonatomic,readonly) NSInteger effectiveUIVersion;

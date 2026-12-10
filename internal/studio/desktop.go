@@ -52,6 +52,7 @@ type desktopInput struct {
 	UIHeight                                         float64                    `json:"height"`
 	UIVariables                                      map[string]json.RawMessage `json:"variables"`
 	UIScreen                                         *GameUIScreen              `json:"screen"`
+	UIQuestData                                      []gameUIQuestVariable      `json:"questData"`
 	UIVersion                                        *int                       `json:"uiVersion"`
 	UIViewport                                       *enginewire.GameUIViewport `json:"uiViewport"`
 	UIReferenceSize                                  *GameUIReferenceSize       `json:"referenceSize"`
@@ -554,6 +555,7 @@ func (d *desktop) state(msg string) {
 		state["message"] = state["message"].(string) + " · " + err.Error()
 	}
 	state["gameUIBindingOptions"] = d.project.gameUIBindingOptions()
+	state["gameUIQuestData"] = d.project.gameUIQuestData()
 	state["gameUIActionContext"] = d.project.gameUIActionContext(d.projectRevision)
 	if d.uiReceipt != nil {
 		receipt := *d.uiReceipt
