@@ -17,12 +17,26 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatal("parse example:", err)
 			}
-			if project.Version != 9 || len(project.Levels) != 1 || project.Levels[0].Scene.Rules.Mode != "custom" {
-				t.Fatal("example must be one playable format-9 custom-mode project")
+			wantLevels := 1
+			if name == "Generic-Health-Inventory" {
+				wantLevels = 2
 			}
-			for _, object := range project.Levels[0].Scene.Objects {
-				if object.Components != nil && object.Components.Gameplay != nil {
-					t.Fatalf("%s uses a built-in gameplay role on %s", name, object.ID)
+			if project.Version != 9 || len(project.Levels) != wantLevels {
+				t.Fatalf("example must be a format-9 custom-mode project with %d levels", wantLevels)
+			}
+			for _, level := range project.Levels {
+				if level.Scene.Rules.Mode != "custom" {
+					t.Fatalf("%s/%s must use custom mode", name, level.ID)
+				}
+			}
+			if name == "Generic-Health-Inventory" && (project.Levels[0].ID != "main" || project.Levels[1].ID != "vault") {
+				t.Fatal("health and inventory recipe must keep its main-to-vault level order")
+			}
+			for _, level := range project.Levels {
+				for _, object := range level.Scene.Objects {
+					if object.Components != nil && object.Components.Gameplay != nil {
+						t.Fatalf("%s/%s uses a built-in gameplay role on %s", name, level.ID, object.ID)
+					}
 				}
 			}
 

@@ -1,0 +1,12 @@
+✔ generic health and inventory carries a key and health from the first level to unlock the vault (113.803615ms)
+✔ the second-level vault remains locked when entered without the first-level key (19.11786ms)
+✔ generic health reaches zero and ends the run after repeated hazard contact (55.58186ms)
+✔ generic healing pickup does not exceed maximum health when reached at full health (28.048401ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 284.174709

@@ -1,0 +1,19 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (434.26631ms)
+✔ HTML rejects invalid portal play time before changing the visit (0.952943ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (84.495491ms)
+✔ HTML carries generic health and inventory from one custom level into the next (125.565519ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (401.584364ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (231.643705ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (395.914537ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (24.430177ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (83.800335ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (147.552443ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2057.214174
