@@ -11,7 +11,8 @@ func validateGameUIOnClickShape(click GameUIOnClick) error {
 	// Check present-but-empty union members before omitempty could hide them.
 	if click.Kind == "intent" && (click.Actions != nil || click.ScreenID != "") ||
 		click.Kind == "actions" && (click.Intent != "" || click.ScreenID != "") ||
-		click.Kind == "screen" && (click.Intent != "" || click.Actions != nil) {
+		click.Kind == "screen" && (click.Intent != "" || click.Actions != nil || click.Variable != "" || click.TrueScreenID != "" || click.FalseScreenID != "") ||
+		click.Kind == "branch" && (click.Intent != "" || click.ScreenID != "" || click.Actions != nil) {
 		return errors.New("버튼 연결은 전용 동작과 행동 목록을 함께 지정할 수 없습니다.")
 	}
 	raw, err := json.Marshal(click)
@@ -26,7 +27,7 @@ func validateGameUIOnClickShape(click GameUIOnClick) error {
 // bindings (which may use a fallback), a catalog-only game variable is not a
 // runtime slot. Every applicable level must actually declare it. Public authored
 // maps deliberately exclude flattened prefab-private objects and symbols.
-func validateGameUIOnClicks(project GameProject, screen GameUIScreen) error {
+func validateGameUIOnClicks(project GameProject, screen GameUIScreen, game map[string]LogicVariable, levels map[string]map[string]LogicVariable) error {
 	shared := map[string]LogicFunction{}
 	for _, function := range project.ProjectFunctions {
 		shared[function.ID] = function
@@ -43,25 +44,49 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen) error {
 			if project.UI.Version < gameUIScreenNavigationVersion {
 				return errors.New("대화 페이지 이동에는 명시적인 UI 형식 4가 필요합니다.")
 			}
-			var target *GameUIScreen
-			for i := range project.UI.Screens {
-				if project.UI.Screens[i].ID == click.ScreenID {
-					target = &project.UI.Screens[i]
-					break
+			if err := validateGameUIPageRoute(project, screen, node.ID, click.ScreenID); err != nil {
+				return err
+			}
+			continue
+		}
+		if click.Kind == "branch" {
+			if project.UI.Version < gameUIConditionalNavigationVersion {
+				return errors.New("조건 대화 분기에는 명시적인 UI 형식 5가 필요합니다.")
+			}
+			scope, _, valid := gameUIVariableKey(click.Variable)
+			if !valid {
+				return fmt.Errorf("버튼 %s의 조건 변수 참조가 올바르지 않습니다.", node.ID)
+			}
+			check := func(definition LogicVariable, exists bool) error {
+				if !exists || definition.Type != "boolean" || definition.Options != nil || definition.TypeSchema != nil {
+					return fmt.Errorf("버튼 %s의 조건 변수 %q는 적용 레벨마다 선언된 boolean이어야 합니다.", node.ID, click.Variable)
+				}
+				return nil
+			}
+			if scope == "game" {
+				definition, exists := game[click.Variable]
+				if err := check(definition, exists); err != nil {
+					return err
+				}
+			} else {
+				if len(screen.Levels) == 0 {
+					return fmt.Errorf("버튼 %s의 level 조건 변수에는 화면의 명시적 levels가 필요합니다.", node.ID)
+				}
+				for _, levelID := range screen.Levels {
+					definition, exists := levels[levelID][click.Variable]
+					if err := check(definition, exists); err != nil {
+						return fmt.Errorf("레벨 %s: %w", levelID, err)
+					}
 				}
 			}
-			if target == nil || target.Role != "pause" || !target.Modal {
-				return fmt.Errorf("버튼 %s의 대화 페이지 대상은 존재하는 모달 일시 정지 화면이어야 합니다.", node.ID)
+			if click.TrueScreenID == click.FalseScreenID {
+				return fmt.Errorf("버튼 %s의 참·거짓 조건은 서로 다른 대화 페이지를 선택해야 합니다.", node.ID)
 			}
-			if len(screen.Levels) == 0 && len(target.Levels) != 0 {
-				return fmt.Errorf("버튼 %s의 모든 레벨 화면은 모든 레벨에서 사용할 수 있는 대화 페이지를 선택해야 합니다.", node.ID)
+			if err := validateGameUIPageRoute(project, screen, node.ID, click.TrueScreenID); err != nil {
+				return err
 			}
-			for _, level := range project.Levels {
-				sourceApplies := len(screen.Levels) == 0 || slices.Contains(screen.Levels, level.ID)
-				targetApplies := len(target.Levels) == 0 || slices.Contains(target.Levels, level.ID)
-				if sourceApplies && !targetApplies {
-					return fmt.Errorf("버튼 %s의 대화 페이지 대상은 적용 레벨 %s에서도 사용할 수 있어야 합니다.", node.ID, level.ID)
-				}
+			if err := validateGameUIPageRoute(project, screen, node.ID, click.FalseScreenID); err != nil {
+				return err
 			}
 			continue
 		}
@@ -148,14 +173,38 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen) error {
 	return nil
 }
 
+func validateGameUIPageRoute(project GameProject, screen GameUIScreen, nodeID, targetID string) error {
+	var target *GameUIScreen
+	for i := range project.UI.Screens {
+		if project.UI.Screens[i].ID == targetID {
+			target = &project.UI.Screens[i]
+			break
+		}
+	}
+	if target == nil || target.Role != "pause" || !target.Modal {
+		return fmt.Errorf("버튼 %s의 대화 페이지 대상은 존재하는 모달 일시 정지 화면이어야 합니다.", nodeID)
+	}
+	if len(screen.Levels) == 0 && len(target.Levels) != 0 {
+		return fmt.Errorf("버튼 %s의 모든 레벨 화면은 모든 레벨에서 사용할 수 있는 대화 페이지를 선택해야 합니다.", nodeID)
+	}
+	for _, level := range project.Levels {
+		sourceApplies := len(screen.Levels) == 0 || slices.Contains(screen.Levels, level.ID)
+		targetApplies := len(target.Levels) == 0 || slices.Contains(target.Levels, level.ID)
+		if sourceApplies && !targetApplies {
+			return fmt.Errorf("버튼 %s의 대화 페이지 대상은 적용 레벨 %s에서도 사용할 수 있어야 합니다.", nodeID, level.ID)
+		}
+	}
+	return nil
+}
+
 // uiVersion is an explicit authoring choice, never an importer repair. Existing
-// UI2/UI3/UI4 screens keep their version when older clients submit a normal edit.
+// UI2–UI5 screens keep their version when older clients submit a normal edit.
 func applyGameUIAuthoringVersion(ui *GameUI, version *int) error {
 	if version == nil {
 		return nil
 	}
 	if !validGameUIVersion(*version) || *version < gameUIActionsVersion || *version < ui.Version {
-		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2, 3 또는 4로 올려야 합니다. 기존 형식을 낮추지 않습니다.")
+		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2~5로 올려야 합니다. 기존 형식을 낮추지 않습니다.")
 	}
 	ui.Version = *version
 	return nil

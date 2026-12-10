@@ -200,6 +200,30 @@ test('UI4 screen routing only points at a compatible modal pause page', () => {
   assert.throws(() => projectScreen(data, 'main', 100, 100, {}), /modal pause screen/);
 });
 
+test('UI5 conditional routes require a boolean and two applicable modal dialogue pages', () => {
+  const source = node('source', 'button');
+  const project = ui(source); project.version = 5;
+  const route = {kind:'branch',variable:'game:accepted',trueScreenId:'accepted',falseScreenId:'declined'};
+  project.screens[0].nodes[1].onClick = route;
+  project.screens[0].levels = ['one'];
+  const target = id => ({id,name:id,role:'pause',modal:true,levels:['one'],root:'root',nodes:[node('root','container','',[100,100])]});
+  project.screens.push(target('accepted'),target('declined'));
+  assert.doesNotThrow(() => projectScreen(project,'main',100,100,{}));
+  assert.throws(() => projectScreen({...project,version:4},'main',100,100,{}),/UI format 5/);
+  for (const [patch,pattern] of [
+    [{variable:'game:bad value'},/must name a game or level variable/],
+    [{falseScreenId:'accepted'},/different screens/],
+    [{trueScreenId:'missing'},/modal pause screen/],
+  ]) {
+    const invalid = structuredClone(project);Object.assign(invalid.screens[0].nodes[1].onClick,patch);
+    assert.throws(() => projectScreen(invalid,'main',100,100,{}),pattern);
+  }
+  const partial = structuredClone(project);partial.screens[2].levels=['two'];
+  assert.throws(() => projectScreen(partial,'main',100,100,{}),/unavailable in an applied level/);
+  const local = structuredClone(project);local.screens[0].levels=[];local.screens[0].nodes[1].onClick.variable='level:accepted';
+  assert.throws(() => projectScreen(local,'main',100,100,{}),/requires explicit screen levels/);
+});
+
 test('game UI image contain, cover and stretch share source/destination math at non-unit scale', () => {
   const data = ui(node('image', 'image', 'root', [40, 40], [10, 20]));
   data.images = copy(sharedProject.ui.images);
@@ -290,7 +314,7 @@ test('game UI validates all authored screens but resolves runtime values only fo
 
 test('game UI rejects malformed fields, explicit nulls, surrogates, numbers and unsupported type fields', () => {
   const cases = [
-    data => { data.version = 5; },
+    data => { data.version = 6; },
     data => { data.extra = 1; },
     data => { data.images = null; },
     data => { delete data.screens[0].modal; },

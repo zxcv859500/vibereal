@@ -119,7 +119,10 @@
   function create(config,world){
     validateConfig(config);checkWorld(world);
     if(world.isStarted())fail('world must defer start before UI initialization');
-    return makeRuntime(prepareCatalog(config,actions=>world.validateActions(actions)),world).runtime;
+    const source=prepareCatalog(config,actions=>world.validateActions(actions));
+    const initial=world.snapshot(),variables={...(config.gameState||{}),...(initial.logic?.variables||{})};
+    for(const screen of source.ui.screens)if(source.applicable(screen))for(const node of screen.nodes)if(node.onClick?.kind==='branch'&&typeof variables[node.onClick.variable]!=='boolean')fail('branch condition must be a declared boolean variable');
+    return makeRuntime(source,world).runtime;
   }
 
   function makeRuntime(source,world,restored,owner){
@@ -226,7 +229,7 @@
         return copy(previous.receipt);
       }
       if(command.seq!==processedSeq+1)fail('event sequence gap');
-      let reason=null,action=null,status='applied';
+      let reason=null,action=null,status='applied',currentSnapshot=null;
       const displayed=history.get(command.frame)?.entry;
       if(command.visitEpoch!==data.visitEpoch||command.resourceRevision!==data.resourceRevision)reason='staleVisit';
       else if(failure)reason='failedVisit';
@@ -234,7 +237,7 @@
       else if(!displayed||command.viewportRevision!==viewport?.revision||command.viewportRevision!==displayed.viewportRevision||displayed.phase!==phase)reason='staleDisplay';
       else if(command.kind==='intent')action={kind:'intent',intent:command.intent};
       else {
-        const before=hit(displayed.projections,command.x,command.y),now=hit(project(world.snapshot()),command.x,command.y);
+        currentSnapshot=world.snapshot();const before=hit(displayed.projections,command.x,command.y),now=hit(project(currentSnapshot),command.x,command.y);
         if([before,now].some(h=>h.kind!=='activate'||h.screenId!==command.screenId||h.nodeId!==command.nodeId))reason='notAnActiveButton';
         else action=ui.screens.find(s=>s.id===command.screenId)?.nodes.find(n=>n.id===command.nodeId)?.onClick;
         if(!reason&&!action)reason='noAction';
@@ -242,6 +245,11 @@
       if(!reason)try {
         if(action.kind==='intent'){reason=intent(action.intent);if(transition)status='transition';}
         else if(action.kind==='screen')reason=showScreen(action.screenId);
+        else if(action.kind==='branch'){
+          const variables={...(data.gameState||{}),...(currentSnapshot?.logic?.variables||{})},value=variables[action.variable];
+          if(typeof value!=='boolean')reason='branchConditionUnavailable';
+          else reason=showScreen(value?action.trueScreenId:action.falseScreenId);
+        }
         else {
           world.dispatch(copy(action.actions),{levelId:data.levelId,screenId:command.screenId,nodeId:command.nodeId});
           const portal=world.snapshot().portal;

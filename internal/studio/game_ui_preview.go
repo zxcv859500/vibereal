@@ -49,7 +49,7 @@ func (d *desktop) previewGameUI(op desktopInput) (err error) {
 		return errors.New("게임 UI 초안에는 같은 화면 ID와 유효한 초안 수정 번호가 필요합니다.")
 	}
 	if op.UIVersion != nil && (!validGameUIVersion(*op.UIVersion) || *op.UIVersion < gameUIActionsVersion || op.UIScreen == nil) {
-		return errors.New("uiVersion:2, 3 또는 4는 화면 초안 미리보기에만 지정할 수 있습니다.")
+		return errors.New("uiVersion:2~5는 화면 초안 미리보기에만 지정할 수 있습니다.")
 	}
 	project := d.project.editable()
 	if op.UIScreen != nil {

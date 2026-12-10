@@ -74,10 +74,20 @@ Contexts contexts(const Json &state,const Json &screen){
 std::string validate(const Json &click,const Contexts &c){
     try{
         if(click.is_null())return {};
-        require(click.is_object()&&click.size()==2,"버튼은 전용 동작 또는 행동 목록 하나만 지정하세요.");
+        require(click.is_object()&&(click.size()==2||(click.value("kind","")=="branch"&&click.size()==4)),"버튼은 전용 동작 또는 행동 목록 하나만 지정하세요.");
         const auto kind=click.at("kind").get<std::string>();
         if(kind=="intent"){require(click.contains("intent")&&click.at("intent").is_string(),"게임 흐름 동작을 선택하세요.");const auto id=click.at("intent").get<std::string>();require(std::any_of(intents().begin(),intents().end(),[&](const auto &v){return v.first==id;}),"지원하지 않는 게임 흐름 동작입니다.");return {};}
-        if(kind=="screen"){require(click.contains("screenId")&&click.at("screenId").is_string(),"대화 페이지를 선택하세요.");const auto id=click.at("screenId").get<std::string>();require(std::any_of(c.screenTargets.begin(),c.screenTargets.end(),[&](const Json &v){return v.value("id","")==id;}),"적용 레벨에서 사용할 수 있는 모달 대화 페이지를 선택하세요.");return {};}
+        if(kind=="screen"){require(click.size()==2&&click.contains("screenId")&&click.at("screenId").is_string(),"대화 페이지를 선택하세요.");const auto id=click.at("screenId").get<std::string>();require(std::any_of(c.screenTargets.begin(),c.screenTargets.end(),[&](const Json &v){return v.value("id","")==id;}),"적용 레벨에서 사용할 수 있는 모달 대화 페이지를 선택하세요.");return {};}
+        if(kind=="branch"){
+            require(click.size()==4&&click.contains("variable")&&click.at("variable").is_string()&&click.contains("trueScreenId")&&click.at("trueScreenId").is_string()&&click.contains("falseScreenId")&&click.at("falseScreenId").is_string(),"조건 분기 변수와 참·거짓 대화 페이지를 선택하세요.");
+            const auto variableRef=click.at("variable").get<std::string>();
+            const auto slot=std::find_if(c.choices.variables.begin(),c.choices.variables.end(),[&](const Json &value){return variable(value)==variableRef;});
+            require(slot!=c.choices.variables.end()&&slot->value("type","")=="boolean"&&slot->value("scope","")!="entity","조건 분기에는 적용 레벨 모두에 선언된 boolean 변수가 필요합니다.");
+            const auto yes=click.at("trueScreenId").get<std::string>(),no=click.at("falseScreenId").get<std::string>();
+            require(yes!=no,"참·거짓 조건은 서로 다른 대화 페이지를 선택해야 합니다.");
+            for(const auto &target:{yes,no})require(std::any_of(c.screenTargets.begin(),c.screenTargets.end(),[&](const Json &v){return v.value("id","")==target;}),"적용 레벨에서 사용할 수 있는 모달 대화 페이지를 선택하세요.");
+            return {};
+        }
         require(kind=="actions"&&click.contains("actions"),"버튼 동작 종류를 선택하세요.");
         for(size_t i=0;i<c.levels.size();++i){auto error=behaviorui::values::validateActions(click.at("actions"),c.levels[i]);if(!error.empty())return c.names[i]+": "+error;}
         return {};

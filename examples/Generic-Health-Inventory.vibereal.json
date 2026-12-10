@@ -1122,7 +1122,7 @@
     }
   ],
   "ui": {
-    "version": 4,
+    "version": 5,
     "referenceSize": [
       1280,
       720
@@ -2240,20 +2240,22 @@
             "wrap": false,
             "background": "#315c70ff",
             "onClick": {
-              "kind": "intent",
-              "intent": "resume"
+              "kind": "branch",
+              "variable": "game:questAccepted",
+              "trueScreenId": "quest_accepted",
+              "falseScreenId": "quest_declined"
             },
             "bindings": {
               "visible": {
-                "variable": "game:questAccepted",
+                "variable": "game:questDecisionMade",
                 "type": "boolean",
                 "fallback": false
               }
             }
           },
           {
-            "id": "dialogue_restart",
-            "name": "새 게임",
+            "id": "quest_more_details",
+            "name": "임무 상세 보기",
             "type": "button",
             "parent": "dialogue_panel",
             "rect": {
@@ -2266,45 +2268,13 @@
                 0
               ],
               "position": [
-                272,
-                390
+                52,
+                366
               ],
               "size": [
                 260,
-                60
+                52
               ]
-            },
-            "visible": true,
-            "enabled": true,
-            "hitTest": "auto",
-            "text": "새 게임으로 다시 선택",
-            "fontSize": 18,
-            "color": "#ffffffff",
-            "align": "center",
-            "wrap": false,
-            "background": "#315c70ff",
-            "onClick": {
-              "kind": "intent",
-              "intent": "newGame"
-            },
-            "bindings": {
-              "visible": {
-                "variable": "game:questDeclined",
-                "type": "boolean",
-                "fallback": false
-              }
-            }
-          },
-          {
-            "id": "quest_more_details",
-            "name": "임무 상세 보기",
-            "type": "button",
-            "parent": "dialogue_panel",
-            "rect": {
-              "anchor": [0, 0],
-              "pivot": [0, 0],
-              "position": [52, 366],
-              "size": [260, 52]
             },
             "visible": true,
             "enabled": true,
@@ -2345,13 +2315,35 @@
             "name": "details_root",
             "type": "container",
             "parent": "",
-            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [0, 0], "size": [1280, 720]},
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
             "visible": true,
             "enabled": true,
             "hitTest": "none",
             "layout": "canvas",
             "gap": 0,
-            "padding": [0, 0, 0, 0],
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
             "clip": true,
             "background": "#00000099"
           },
@@ -2360,13 +2352,35 @@
             "name": "임무 상세 창",
             "type": "container",
             "parent": "details_root",
-            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [240, 118], "size": [800, 484]},
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                240,
+                118
+              ],
+              "size": [
+                800,
+                484
+              ]
+            },
             "visible": true,
             "enabled": true,
             "hitTest": "none",
             "layout": "canvas",
             "gap": 0,
-            "padding": [0, 0, 0, 0],
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
             "clip": true,
             "background": "#142538f5"
           },
@@ -2375,7 +2389,24 @@
             "name": "임무 상세 제목",
             "type": "text",
             "parent": "details_panel",
-            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [48, 36], "size": [700, 52]},
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                36
+              ],
+              "size": [
+                700,
+                52
+              ]
+            },
             "visible": true,
             "enabled": true,
             "hitTest": "none",
@@ -2390,7 +2421,24 @@
             "name": "임무 상세 내용",
             "type": "text",
             "parent": "details_panel",
-            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [48, 112], "size": [700, 170]},
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                112
+              ],
+              "size": [
+                700,
+                170
+              ]
+            },
             "visible": true,
             "enabled": true,
             "hitTest": "none",
@@ -2405,7 +2453,24 @@
             "name": "대화로 돌아가기",
             "type": "button",
             "parent": "details_panel",
-            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [48, 344], "size": [300, 60]},
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                344
+              ],
+              "size": [
+                300,
+                60
+              ]
+            },
             "visible": true,
             "enabled": true,
             "hitTest": "auto",
@@ -2415,14 +2480,34 @@
             "align": "center",
             "wrap": false,
             "background": "#315c70ff",
-            "onClick": {"kind": "screen", "screenId": "quest_dialogue"}
+            "onClick": {
+              "kind": "screen",
+              "screenId": "quest_dialogue"
+            }
           },
           {
             "id": "details_close",
             "name": "대화 닫기",
             "type": "button",
             "parent": "details_panel",
-            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [396, 344], "size": [300, 60]},
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                396,
+                344
+              ],
+              "size": [
+                300,
+                60
+              ]
+            },
             "visible": true,
             "enabled": true,
             "hitTest": "auto",
@@ -2432,7 +2517,423 @@
             "align": "center",
             "wrap": false,
             "background": "#315c70ff",
-            "onClick": {"kind": "intent", "intent": "resume"}
+            "onClick": {
+              "kind": "intent",
+              "intent": "resume"
+            }
+          }
+        ]
+      },
+      {
+        "id": "quest_accepted",
+        "name": "수락 결과",
+        "role": "pause",
+        "modal": true,
+        "levels": [
+          "main",
+          "vault"
+        ],
+        "root": "quest_accepted_root",
+        "nodes": [
+          {
+            "id": "quest_accepted_root",
+            "name": "quest_accepted_root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000099"
+          },
+          {
+            "id": "details_panel",
+            "name": "수락 결과",
+            "type": "container",
+            "parent": "quest_accepted_root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                240,
+                118
+              ],
+              "size": [
+                800,
+                484
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#142538f5"
+          },
+          {
+            "id": "quest_accepted_title",
+            "name": "수락 결과 제목",
+            "type": "text",
+            "parent": "details_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                36
+              ],
+              "size": [
+                700,
+                52
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "임무를 맡았습니다",
+            "fontSize": 22,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "quest_accepted_body",
+            "name": "수락 결과 내용",
+            "type": "text",
+            "parent": "details_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                112
+              ],
+              "size": [
+                700,
+                170
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "수호자에게서 퀘스트를 받아들였습니다. 가시밭에서 치료제와 룬, 열쇠를 챙겨 금고로 향하세요.",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "quest_accepted_resume",
+            "name": "대화 닫기",
+            "type": "button",
+            "parent": "details_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                396,
+                344
+              ],
+              "size": [
+                300,
+                60
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "닫고 계속하기",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "intent",
+              "intent": "resume"
+            }
+          }
+        ]
+      },
+      {
+        "id": "quest_declined",
+        "name": "거절 결과",
+        "role": "pause",
+        "modal": true,
+        "levels": [
+          "main",
+          "vault"
+        ],
+        "root": "quest_declined_root",
+        "nodes": [
+          {
+            "id": "quest_declined_root",
+            "name": "quest_declined_root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000099"
+          },
+          {
+            "id": "details_panel",
+            "name": "거절 결과",
+            "type": "container",
+            "parent": "quest_declined_root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                240,
+                118
+              ],
+              "size": [
+                800,
+                484
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#142538f5"
+          },
+          {
+            "id": "quest_declined_title",
+            "name": "거절 결과 제목",
+            "type": "text",
+            "parent": "details_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                36
+              ],
+              "size": [
+                700,
+                52
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "이번 임무는 거절했습니다",
+            "fontSize": 22,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "quest_declined_body",
+            "name": "거절 결과 내용",
+            "type": "text",
+            "parent": "details_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                112
+              ],
+              "size": [
+                700,
+                170
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "수호자의 부탁을 이번에는 거절했습니다. 새 게임에서 다시 시작하면 선택을 바꿀 수 있습니다.",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "quest_declined_resume",
+            "name": "대화 닫기",
+            "type": "button",
+            "parent": "details_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                396,
+                344
+              ],
+              "size": [
+                300,
+                60
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "닫고 계속하기",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "intent",
+              "intent": "resume"
+            }
+          },
+          {
+            "id": "quest_declined_restart",
+            "name": "임무 다시 시작",
+            "type": "button",
+            "parent": "details_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                344
+              ],
+              "size": [
+                260,
+                60
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "새 게임으로 다시 선택",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "intent",
+              "intent": "restart"
+            }
           }
         ]
       }

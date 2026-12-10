@@ -9,11 +9,13 @@ function open({deferStart=false}={}){
   const project=JSON.parse(source),original=structuredClone(project);
   assert.equal(project.version,13);assert.equal(project.levels.length,2);
   gameUILayout.validateUI(project.ui,{});
-  assert.equal(project.ui.version,4);
+  assert.equal(project.ui.version,5);
   assert.deepEqual(project.ui.screens.map(screen=>({id:screen.id,role:screen.role,levels:screen.levels,modal:screen.modal})),[
     {id:'hud',role:'hud',levels:['main','vault'],modal:false},
     {id:'quest_dialogue',role:'pause',levels:['main','vault'],modal:true},
-    {id:'quest_details',role:'pause',levels:['main','vault'],modal:true}
+    {id:'quest_details',role:'pause',levels:['main','vault'],modal:true},
+    {id:'quest_accepted',role:'pause',levels:['main','vault'],modal:true},
+    {id:'quest_declined',role:'pause',levels:['main','vault'],modal:true}
   ]);
   const scenes=Object.fromEntries(project.levels.map(level=>{
     const authored=VibeEngine.validate(level.scene,project.projectFunctions,{projectVersion:project.version});
@@ -57,6 +59,19 @@ function acceptQuest(project,sim){
   assert.equal(frame.ui.projections.find(p=>p.screenId==='quest_dialogue').nodes.find(n=>n.id==='quest_accept').visible,false);
   assert.equal(frame.ui.projections.find(p=>p.screenId==='quest_dialogue').nodes.find(n=>n.id==='dialogue_continue').visible,true);
   assert.equal(click(ui,'quest_dialogue','dialogue_continue',5).status,'applied');
+  assert.deepEqual(ui.snapshot(1280,720,1).ui.projections.map(screen=>screen.screenId),['hud','quest_accepted']);
+  assert.equal(click(ui,'quest_accepted','quest_accepted_resume',6).status,'applied');
+  assert.equal(ui.snapshot(1280,720,1).ui.phase,'playing');
+  return ui;
+}
+function declineQuest(project,sim){
+  const ui=startUI(project,'main',sim);
+  assert.equal(click(ui,'hud','quest_talk',1).status,'applied');
+  assert.equal(click(ui,'quest_dialogue','quest_decline',2).status,'applied');
+  assert.equal(sim.snapshot().logic.variables['game:questAccepted'],false);
+  const continuation=click(ui,'quest_dialogue','dialogue_continue',3);assert.equal(continuation.status,'applied',JSON.stringify(continuation));
+  assert.deepEqual(ui.snapshot(1280,720,1).ui.projections.map(screen=>screen.screenId),['hud','quest_declined']);
+  assert.equal(click(ui,'quest_declined','quest_declined_resume',4).status,'applied');
   assert.equal(ui.snapshot(1280,720,1).ui.phase,'playing');
   return ui;
 }
@@ -152,6 +167,18 @@ test('generic health and inventory carries a key and health from the first level
   }finally{vaultUI?.dispose();gameUI?.dispose();vault?.dispose();game.sim.dispose();}
 });
 
+test('quest dialogue continue branches to accepted and declined modal pages',()=>{
+  const accepted=open({deferStart:true}),declined=open({deferStart:true});
+  try{
+    const acceptedUI=acceptQuest(accepted.project,accepted.sim);
+    const declinedUI=declineQuest(declined.project,declined.sim);
+    assert.equal(acceptedUI.snapshot(1280,720,1).ui.phase,'playing');
+    assert.equal(declinedUI.snapshot(1280,720,1).ui.phase,'playing');
+  }finally{
+    accepted.sim.dispose();declined.sim.dispose();
+  }
+});
+
 test('quest dialogue records a decline and presents the restart branch without accepting the quest',()=>{
   const game=open({deferStart:true}),ui=startUI(game.project,'main',game.sim);
   try{
@@ -172,8 +199,11 @@ test('quest dialogue records a decline and presents the restart branch without a
     assert.equal(dialogue.nodes.find(n=>n.id==='quest_decline').visible,false);
     assert.equal(dialogue.nodes.find(n=>n.id==='quest_accepted_result').visible,false);
     assert.equal(dialogue.nodes.find(n=>n.id==='quest_declined_result').visible,true);
-    assert.equal(dialogue.nodes.find(n=>n.id==='dialogue_continue').visible,false);
-    assert.equal(dialogue.nodes.find(n=>n.id==='dialogue_restart').visible,true);
+    assert.equal(dialogue.nodes.find(n=>n.id==='dialogue_continue').visible,true);
+  assert.equal(dialogue.nodes.find(n=>n.id==='dialogue_continue').visible,true);
+  assert.equal(click(ui,'quest_dialogue','dialogue_continue',3).status,'applied');
+  const declined=ui.snapshot(1280,720,1).ui.projections.find(p=>p.screenId==='quest_declined');
+  assert.equal(declined.nodes.find(n=>n.id==='quest_declined_restart').visible,true);
   }finally{ui.dispose();game.sim.dispose();}
 });
 

@@ -1,0 +1,131 @@
+{
+  "task": "GAME-03 UI5 boolean conditional dialogue routing",
+  "recorded_at_utc": "2026-12-10T17:07:48Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game03-conditional-dialogue-branch-20261210",
+  "base_commit": "b02f94b52ffbb688935f979799b97631e0a21aaf",
+  "platform": "Linux x86_64",
+  "toolchain": {
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "Python 3.12.14",
+    "cxx": "c++ (Debian 14.2.0-19) 14.2.0"
+  },
+  "source": {
+    "working_tree_clean": false,
+    "changed_file_count": 31,
+    "sha256": {
+      "docs/GAME-03-QUEST-JOURNAL.ko.md": "789dfc266164d171373651b8334941911ee72703e4acd40c803a90c429441226",
+      "docs/GAME-UI-CONTRACT.ko.md": "7dea2e537b4eaedef5e5cf0d230a2922a5026b4fbd9c1581f93f6dcd1845fec1",
+      "docs/REMAINING-WORK.ko.md": "07c5a462d168ba1d3e3e27994637b3254206281d42ffeaba7c09f322c4d7939a",
+      "examples/Generic-Health-Inventory.vibereal.json": "1fca8c1ba834f4d028a470dcbab928b19148ea3ffbab8a45046b5a7a3ec32f7d",
+      "internal/studio/game_ui.go": "7e709f207977240a6f5e7f2f12fa5e2d3f627ce552ddd6ab536357e77b3044f3",
+      "internal/studio/game_ui_actions.go": "088801a33834dc941deb2b143b168e103b64b9b7093ba4ff575dfd054d120db5",
+      "internal/studio/game_ui_actions_test.go": "b151d140856748d0cda017752fdad5ce6428e56e325e77e9ad9bb3b80bc2b00d",
+      "internal/studio/game_ui_ai.go": "00356d28cd84c65bebd095369c67b1b5791b5a12ca29d24a206fe1ca6f3ae302",
+      "internal/studio/game_ui_ai_schema_test.go": "83877f1d57ce9f1625f24f76da361719f0bd3bbcb82af90dd53155a93cf5d57b",
+      "internal/studio/game_ui_ai_test.go": "cd1c416d17d39209a40206aa6ca5c8c13375507674530f01362465659f6e94ae",
+      "internal/studio/game_ui_authoring.go": "7a8715697d4c83135108e4379b25c0a24b0ff3b41e012951622893762b5b41a0",
+      "internal/studio/game_ui_desktop.go": "940f13aa7a3f8aa461d109fa93b93735688c4c11e2e33da575825c19a443e8c1",
+      "internal/studio/game_ui_preview.go": "9bb8900f673c9ca132348b4fb09e4fa1cfcc23d6ad9fe875000b778f3ff28ea0",
+      "internal/studio/game_ui_test.go": "d0fafbb129f57e495e538e45f7fb93fd32f76f6e3b8fcf30bdb7094f020b8dec",
+      "internal/studio/game_ui_validate.go": "1717795af9a2a36b9f33291b46b068f0e097bc09f22ec70f1c7188bd815e5c49",
+      "internal/studio/gameplay_recipes_test.go": "88dbf4d8706879f5dd6599a987b326998fedc8097f321b924e21bf024ec14926",
+      "native/desktop/macos/GameUIActionEditor.m": "a8aac63866ffda20fe8cff1a244def53fbbf03ca46926320b9ab22c1d64a5760",
+      "native/desktop/macos/GameUIActions.m": "b209ec9af055bcda283b804a9c0184b241504c16fea6a8751b1e0c89db754190",
+      "native/desktop/macos/GameUIDraft.m": "8b32a871731f6de43dd6d9916b1bea4578a7b8d2a75e1e8a1fef5984e31ebfe7",
+      "native/desktop/windows/game_ui_action_model.cpp": "ec8369a4cd4216d8500a55842937c5bb484f0f1ae6440cd8576a1ad8110e408c",
+      "native/desktop/windows/game_ui_actions.cpp": "0cd5ab871aee396de96e4706a6bb4bdd017b89cb15e1080255dce283f9b29ec4",
+      "native/desktop/windows/game_ui_authoring_model.hpp": "d3190ae043dffd9820a4eff66a92ceb613f20e350e83a769087402ed98f9f0e2",
+      "tests/game-ui-layout.test.cjs": "3bcd4d3c6d9d0f4d27a33901a020f76d1ad39e88d1a8a1120e3c266dbae21d63",
+      "tests/game-ui-runtime.test.cjs": "9487fe731fac8a39e7be4a60145b8d6a0aa3a39321435e97e14d7fe3403a3289",
+      "tests/gameplay-health-inventory.test.cjs": "b82e86ed50297a59496b1a997524f7094f06aa3c12e33e15b6ae4b396e1b1c72",
+      "tests/native_game_ui_actions_macos.m": "b90d35857f939657d231c367b01da16baab22ed49967b04d6cb552c9faef052e",
+      "tests/native_game_ui_actions_windows.cpp": "6ca6c66d19d9ac720c5461f2c2d14addfdda24381244b77b94bab230fcd79793",
+      "tests/native_game_ui_preview_version_source.py": "c6bae24c50d066a03ea2ff23c2881a624d1e03201ed5cd3d70102ac58ae5eeb0",
+      "tests/native_game_ui_screen_navigation_source.py": "98533cf76cf9687dbd91ca78ca26e5d8576146d660efce128b7215e6a21ab4d6",
+      "web/game-ui/layout.js": "3f603d06481ddef3b6df51dfee31fd05226e9694e14dcaf1861121184d467654",
+      "web/game-ui/runtime.js": "2f94d9febda5bd70e8fa4f4b953483787db4743363628413979c56e488be43d5"
+    }
+  },
+  "checks": [
+    {
+      "command": "node --test tests/game-ui-runtime.test.cjs tests/game-ui-layout.test.cjs tests/gameplay-health-inventory.test.cjs",
+      "result": "PASS, 58 tests",
+      "log": "logs/node.log",
+      "sha256": "c0365db84d3a122d3e9e5c1e97b01c02a525cc885f0c8616928b19d8e0720bd9"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameUIConditionalDialogueNavigation|TestGameUIActionsStrictShapeAndVersionRoundTrip|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIReferencesTypesAndAuthoredBounds|TestGenericGameplayRecipeExamplesRoundTrip' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log",
+      "sha256": "ed304dd49560224da36b05b0c10ba1c17565bef0935560ca62cd3ba7114feee6"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "python3 tests/native_game_ui_actions_windows.py",
+      "result": "PASS, portable Windows model compiled and run on Linux; 75 checks",
+      "log": "logs/windows-portable.log",
+      "sha256": "f4dd2a888931502d77c1f972fd111d3fe24862085490bf088d6a36db13679edc"
+    },
+    {
+      "command": "python3 tests/native_game_ui_screen_navigation_source.py",
+      "result": "PASS, macOS and Windows source wiring guard",
+      "log": "logs/native-source-guard.log",
+      "sha256": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19"
+    },
+    {
+      "command": "python3 tests/native_game_ui_preview_version_source.py",
+      "result": "PASS, macOS UI5 preview and promotion source guard",
+      "log": "logs/macos-preview-source-guard.log",
+      "sha256": "3d014e43011f278e0edfbf721eef6196816bd558eb299f3029714a6870eb65e4"
+    },
+    {
+      "command": "python3 -m json.tool examples/Generic-Health-Inventory.vibereal.json",
+      "result": "PASS, valid JSON",
+      "log": "logs/json-validation.log",
+      "sha256": "6dd2ef6f2ae199c1e38328c10685f65dc1b6cd6b5b3947f6a2340406d46a7899"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "gofmt -d internal/studio/game_ui.go internal/studio/game_ui_actions_test.go",
+      "result": "PASS, no formatting diff",
+      "log": "logs/gofmt-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "coverage": [
+    "UI5 button branches require a declared boolean variable and two distinct applicable modal pause screens.",
+    "The runtime evaluates the condition from the live world snapshot at click time and pauses on the selected accepted or declined result screen.",
+    "Both UI5 outcomes are captured and restored from checkpoint with the selected result page still paused.",
+    "Go parse/save validation, AI schema and prompt, Windows portable authoring model, macOS and Windows source guards, and explicit UI5 preview/save promotion are covered.",
+    "The generic health and inventory example exercises accepted/declined outcomes and quest/reward progression."
+  ],
+  "limits": [
+    "These are local Linux results, not GitHub status checks. No workflow was manually started or rerun for these checks.",
+    "macOS and Windows native GUI compilation, GPU rendering, packaged player execution, and physical-device acceptance were not run in this Linux environment.",
+    "Project format 13 play and export remain gated; these checks are authoring/runtime source and CPU simulation evidence, not shipped game acceptance.",
+    "Visual dialogue graph editing and dedicated quest/reward data-authoring UI remain separate GAME-03 work."
+  ],
+  "logs_sha256": {
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "go-targeted.log": "ed304dd49560224da36b05b0c10ba1c17565bef0935560ca62cd3ba7114feee6",
+    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "json-validation.log": "6dd2ef6f2ae199c1e38328c10685f65dc1b6cd6b5b3947f6a2340406d46a7899",
+    "macos-preview-source-guard.log": "3d014e43011f278e0edfbf721eef6196816bd558eb299f3029714a6870eb65e4",
+    "native-source-guard.log": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19",
+    "node.log": "c0365db84d3a122d3e9e5c1e97b01c02a525cc885f0c8616928b19d8e0720bd9",
+    "windows-portable.log": "f4dd2a888931502d77c1f972fd111d3fe24862085490bf088d6a36db13679edc"
+  }
+}
