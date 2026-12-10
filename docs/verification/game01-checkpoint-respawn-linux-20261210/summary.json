@@ -48,12 +48,15 @@
     "For tested implementation head c29234d2fbfe7b621eb1d7a0a4e1910d5863a53f, GitHub pull_request workflow run #118 (48459776042) was observed in progress with no combined statuses; no Actions were manually started or rerun. Local results are not GitHub status checks.",
     "GAME-01 remains in progress: broader checkpoint policies, start/progress/win/lose flows, legacy mode reproduction, and macOS/Windows device acceptance remain outside this feature unit."
   ],
-  "review": "Independent review found and fixed an AI instruction version conflict and a missing checkpoint-restore round-trip assertion. Separate PR Conversation comments #7573276483 and #7573277877 record rounds 1 and 2. Final independent re-review of the pushed head is pending.",
+  "review": "Independent review found and fixed an AI instruction version conflict, a missing checkpoint-restore round-trip assertion, and stale evidence/verification text. Separate top-level PR Conversation comments #7573276483, #7573277877, #7573343821, and #7573391540 record the findings, fixes, and final no-findings re-review.",
   "pullRequest": {
     "number": 165,
     "url": "https://github.com/zxcv859500/vibereal/pull/165",
-    "state": "open",
+    "state": "merged",
     "testedHeadSha": "c29234d2fbfe7b621eb1d7a0a4e1910d5863a53f",
+    "mergedHeadSha": "2ef4a61c3a680834d7ae1e6bd8fb98e628cde351",
+    "mergeCommitSha": "65953483dd77016eafd751bd962962c3b00cffde",
+    "mergedAt": "2026-12-10T02:57:23Z",
     "observedWorkflow": {
       "headSha": "c29234d2fbfe7b621eb1d7a0a4e1910d5863a53f",
       "runNumber": 118,
