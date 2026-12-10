@@ -95,6 +95,7 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
     for(size_t i=0;i<list.size();++i)try {
         check(++count<=128,"갈래를 포함한 행동은 128개까지입니다.");const auto &a=list[i];const auto type=a.at("type").get<std::string>();bool terminal=false;
         timelineFields(a,type);
+        check(!c.projectFunction||type!="respawn","프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.");
         check(!c.projectFunction||(type!="emit"&&type!="portal"),"공용 함수의 신호·레벨 이동은 호출한 곳에서 실행하세요.");
         if(type=="spawn")valid(validateSpawn(a,c));
         else if(type=="respawn") {

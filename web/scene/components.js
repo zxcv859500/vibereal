@@ -839,6 +839,7 @@
         for(const [index,a] of items.entries()){
           if(++count>128)throw new Error('갈래를 포함한 행동은 128개까지입니다.');
           try {
+            if(ctx.project&&a?.type==='respawn')throw new Error('프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.');
             const fields={set:'type variable value',add:'type variable value',toggle:'type variable',visible:'type target enabled',collision:'type target enabled',move:'type target value',rotate:'type target value',emit:'type name',message:'type text',win:'type text',lose:'type text',portal:'type levelId actorId',
               ...(ctx.version>=11||runtime&&ctx.version===7?{impulse:'type target value'}:{}),
               ...(ctx.version>=12||runtime&&ctx.version===7?{setVelocity:'type target value'}:{}),

@@ -317,6 +317,9 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if c.Values.Project && (a.Type == "portal" || a.Type == "emit") {
 					return false, errors.New("공용 함수의 신호·레벨 이동은 반환 뒤 호출자가 수행하세요.")
 				}
+				if c.Values.Project && a.Type == "respawn" {
+					return false, errors.New("프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.")
+				}
 				if c.Values.Project && (a.Type == "impulse" || a.Type == "applyForce" || a.Type == "setVelocity" || a.Type == "setAngularVelocity") {
 					return false, errors.New("물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.")
 				}

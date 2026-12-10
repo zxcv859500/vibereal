@@ -44,6 +44,10 @@ def main():
         raise AssertionError("native validators do not validate the target-only respawn action")
     if '@"respawn"' not in mac_actions or 'd.at("id")!="respawn"' not in windows_actions:
         raise AssertionError("native project function editors do not keep respawn out of shared functions")
+    if 'projectFunction"] boolValue] && [kind isEqual:@"respawn"]' not in macos:
+        raise AssertionError("macOS project-function validation does not reject respawn input")
+    if 'c.projectFunction||type!="respawn"' not in windows:
+        raise AssertionError("Windows project-function validation does not reject respawn input")
     if 'if([event[@"type"] isEqual:@"update"])version=MAX(version,14);' not in macos:
         raise AssertionError("macOS logic normalization does not promote update events to behavior 14")
     if 'type=="setVelocity"?12:type=="impulse"?11:' not in windows:

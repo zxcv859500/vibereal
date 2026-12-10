@@ -103,6 +103,33 @@ test('generic respawn immediately returns a controller and camera focus to its s
   world.dispose();
 });
 
+test('controller respawn baseline uses the level entry gate position',()=>{
+  const player=hero(),gate={id:'arrival',name:'arrival',type:'gate',x:8,y:0,z:0,scale:1};
+  const behavior=logic([], [rule('respawn',[
+    {type:'move',target:actor('hero'),value:[12,0,0]},
+    {type:'respawn',target:actor('hero')}
+  ])]);behavior.version=15;behavior.stateMachines=[];
+  const s=scene([player,gate],behavior);s.version=17;s.arrivalGateId='arrival';
+  const {runtime:r,world}=start(s);
+  assert.deepEqual(pose(r,'hero').p,[8,0,0]);
+  assert.deepEqual(r.snapshot().camera.focus,[8,0,0]);
+  assert.equal(r.readProperty('transform.local.position.x',r.reference('hero')),8);
+  world.dispose();
+});
+
+test('generic respawn teleports kinematic colliders and clears their drive velocity',()=>{
+  const platform=entity('platform',{collider:collider('kinematic')},2,1,0);
+  const behavior=logic([], [rule('respawn',[
+    {type:'move',target:actor('platform'),value:[8,1,0]},
+    {type:'respawn',target:actor('platform')}
+  ])]);behavior.version=15;behavior.stateMachines=[];
+  const s=scene([platform],behavior);s.version=12;const {runtime:r,world}=start(s);
+  const body=world.raw.bodies.find(value=>value.type===CANNON.Body.KINEMATIC);
+  assert.ok(body);near(body.position.x,2);near(body.position.y,1.5);
+  assert.deepEqual(body.velocity.toArray(),[0,0,0]);assert.deepEqual(body.angularVelocity.toArray(),[0,0,0]);
+  world.dispose();
+});
+
 test('generic respawn cancels an in-flight transform tween and discards saved transform state',()=>{
   const marker=entity('marker');
   const timer=rule('respawn',[{type:'respawn',target:actor('marker')},{type:'add',variable:'level:completed',value:1}],{type:'timer',seconds:.1});timer.once=true;

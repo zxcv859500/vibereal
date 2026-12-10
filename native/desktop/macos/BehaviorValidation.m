@@ -329,6 +329,7 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
         if(issue)return [NSString stringWithFormat:@"레벨 ‘%@’: %@",context[@"uiLevelName"],issue];
     }
     NSString *kind=a[@"type"],*error;
+    if([c[@"projectFunction"] boolValue] && [kind isEqual:@"respawn"])return @"프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.";
     if([kind isEqual:@"forEach"]) {
         NSString *issue=forEachError(a,c);if(issue)return issue;
         return containsLoopEscape(a[@"actions"])?@"컬렉션 순회 본문에는 대기·작업 제어·액터 수명 변경·함수 호출·레벨 이동·종료 행동을 넣을 수 없습니다.":nil;

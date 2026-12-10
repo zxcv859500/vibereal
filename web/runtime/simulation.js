@@ -140,6 +140,11 @@
     if(!restored)lifecycle?.checkDraw(registry,hidden,preparedBehavior?.state.visible);
     const poses = new Map();
     const arrival = triggers.find(o => globalThis.VibeComponents.objectHasRole(o,'exit') && o.id === scene.arrivalGateId&&active(o.id)) || actor || {x:0,y:0,z:0};
+    if(!restored&&actor&&Object.hasOwn(scene,'arrivalGateId')){
+      const baseline=respawnTransforms.get(actor.id),parent=actor.parentId?bases.get(actor.parentId):null;
+      const position=parent?H.point(H.inverse(parent),[arrival.x,arrival.y,arrival.z]):[arrival.x,arrival.y,arrival.z];
+      respawnTransforms.set(actor.id,{position,rotation:baseline.rotation.slice()});
+    }
     const blockedGates = new Set();
     let portal = null;
     function insideGate(gate, x, y, z, transform=bases.get(gate.id)) {
@@ -765,24 +770,22 @@
       const before=matrices(),candidate={...o,x:saved.position[0],y:saved.position[1],z:saved.position[2],rotation:saved.rotation.slice()};
       const matrix=o.parentId?H.multiply(before.get(o.parentId),H.local(candidate)):H.local(candidate);
       H.world(authored.map(object=>object.id===id?candidate:object),new Map([...poses].filter(([key])=>key!==id).map(([key])=>[key,before.get(key)])));
-      Object.assign(o,candidate);
-      if(poses.has(id)){
-        bases.set(id,matrix);
-        const pose=poses.get(id);pose.p=H.position(matrix);pose.q=[0,0,0,1];
-        const info=bodyInfo.get(id);
-        if(info){
-          const offset=H.vector(matrix,info.localOffset);
-          world.reshapeAffine(info.body,info.spec,info.half,matrix);info.base=matrix.slice();
-          world.reset(info.body,{x:matrix[12]+offset[0],y:matrix[13]+offset[1],z:matrix[14]+offset[2]});
-          const moving=rigid.find(entry=>entry.id===id);
-          if(moving){moving.offset.set(...offset);moving.center={x:info.body.position.x,y:info.body.position.y,z:info.body.position.z};}
-          if(id===actor?.id)playerOffset=offset;
-        }
-        if(id===actor?.id){
-          [pos[0],pos[1],pos[2]]=pose.p;pose.p=pos;
-          initialFacing=facing=Math.atan2(matrix[8],matrix[10]);
-          cameraFocus=pos.slice();airSpeed=0;grounded=matrix[13]===0;stepTime=0;gateHint=false;jumpPending=false;interactions=0;
-        }
+      Object.assign(o,candidate);bases.set(id,matrix);
+      const pose=poses.get(id);
+      if(pose){pose.p=H.position(matrix);pose.q=[0,0,0,1];}
+      const info=bodyInfo.get(id);
+      if(info){
+        const offset=H.vector(matrix,info.localOffset);
+        world.reshapeAffine(info.body,info.spec,info.half,matrix);info.base=matrix.slice();
+        world.reset(info.body,{x:matrix[12]+offset[0],y:matrix[13]+offset[1],z:matrix[14]+offset[2]});
+        const moving=rigid.find(entry=>entry.id===id);
+        if(moving){moving.offset.set(...offset);moving.center={x:info.body.position.x,y:info.body.position.y,z:info.body.position.z};}
+        if(id===actor?.id)playerOffset=offset;
+      }
+      if(id===actor?.id&&pose){
+        [pos[0],pos[1],pos[2]]=pose.p;pose.p=pos;
+        initialFacing=facing=Math.atan2(matrix[8],matrix[10]);
+        cameraFocus=pos.slice();airSpeed=0;grounded=matrix[13]===0;stepTime=0;gateHint=false;jumpPending=false;interactions=0;
       }
       invalidateMatrices();syncAttached();
     }
