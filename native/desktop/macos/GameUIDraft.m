@@ -116,6 +116,17 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     _screen=VRGameUICopy(VRGameUINewScreen(role,_library[@"referenceSize"])); _savedScreen=nil; _creating=YES;
 }
 - (void)promoteStringListUI { _promotingStringListUI=YES; }
+- (NSInteger)previewUIVersionForScreen:(NSDictionary *)screen {
+    NSInteger version=self.effectiveUIVersion;
+    NSArray *nodes=[screen[@"nodes"] isKindOfClass:NSArray.class] ? screen[@"nodes"] : @[];
+    for(id rawNode in nodes) {
+        if(![rawNode isKindOfClass:NSDictionary.class])continue;
+        id rawBindings=[rawNode[@"bindings"] isKindOfClass:NSDictionary.class] ? rawNode[@"bindings"] : @{};
+        for(id rawBinding in [rawBindings allValues])
+            if([rawBinding isKindOfClass:NSDictionary.class] && [rawBinding[@"type"] isEqual:@"stringList"] && version<3)return 3;
+    }
+    return version;
+}
 - (void)duplicateScreen {
     if (self.pending || !_screen) return;
     NSMutableDictionary *copy=VRGameUICopy(_screen); copy[@"id"]=VRGameUIID(@"screen_");

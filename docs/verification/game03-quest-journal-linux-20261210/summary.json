@@ -2,7 +2,6 @@
   "date": "2026-12-10",
   "feature": "GAME-03 bounded typed string-list quest journal binding",
   "base_commit": "e03e0cc01e003d5157226cc57c3074b297457133",
-  "patch_sha256": "489267609e984e24779f1c63bb9d770385f60fcd341639b031fa7bf21bd00a0b",
   "input_sha256": {
     "README.md": "73a57eaed0e3c5de790ce88ab0f5deab4b168bd72c8794cc38e419f246d87325",
     "docs/GAME-02-HEALTH-INVENTORY.ko.md": "edae2018a3d1ad99cc4d50f795aa8e2631fcc6cb834b3bd9361ad477d56a0d8f",
@@ -34,9 +33,9 @@
     "internal/studio/savegame_world_checkpoint_goja_test.go": "651d44e0f40b66aae14fd373bdc0e25df34a8fbf573ac69d475791a4a6e2b5e0",
     "native/desktop/macos/GameUIActionEditor.m": "a3ae18cc00aa6ae7044ecb09c88858e22c3e7f4c352b2685dc8d82f7f43918e2",
     "native/desktop/macos/GameUIActions.m": "dd1dfd7545cc40a698edba7cddbb8024c0bfa1201d0143be51359c850b0041e2",
-    "native/desktop/macos/GameUIDesigner.m": "67eb4b7a0f16dbd6873fe42fc85204a8a2eb7150f29212b3b59911892f78dd89",
-    "native/desktop/macos/GameUIDraft.h": "da8008e7a4f9bbea0e44008aed4cec0bc841c363fef915675c4c05fc6d2a63d8",
-    "native/desktop/macos/GameUIDraft.m": "081e57184e30b63e9f398c972de69bed73cb3da7a5592bccf04e0d0197633b34",
+    "native/desktop/macos/GameUIDesigner.m": "9de82ce0c419b0e4d921df82640c91f08bbae87e0453f13c829ecc708f707895",
+    "native/desktop/macos/GameUIDraft.h": "b7f02a0c52ff2bbcc7f056ae178a3c28ea27dd7fd5eb10455f85f105f095a2bc",
+    "native/desktop/macos/GameUIDraft.m": "075ba3a45f0b9593c8a02c255b897c4224ac8dfd6db65c42f180edb76f69d7a4",
     "native/desktop/macos/GameUIForms.m": "647eea63f71c4c6f92a120eac19e63960769823ba5195b405864e79897ded3b6",
     "native/desktop/shared/game_ui_runtime.cpp": "7b8f33a1ab5c218cdc033dbf13d857cc2e37d0ff46cf59f83ecda86fc2f3123c",
     "native/desktop/windows/game_ui_actions.cpp": "fd3a13e29c03d50fc7c5ab013c09d64ed24016960a9e02be2287f64e1bb9fb7c",
@@ -45,9 +44,10 @@
     "tests/game-ui-layout.test.cjs": "1701a35ee81b8ccfaffe2cbfe6c88d8fdb17dd5b9135b1f09b05c00174ac0c22",
     "tests/game-ui-runtime.test.cjs": "5580b4edf2a1a5a59c4085368030cf6c739e91846c1d19ffeab0008fba875933",
     "tests/gameplay-health-inventory.test.cjs": "279f56815a3847ca8c09d84283e637ccf3316bc5c9352df102b51a26b61c1735",
-    "tests/native_game_ui_actions_macos.m": "ec4d5bdf51a31a5f0e3a44a07d39753a7fd149742c5f8d726776f7f11e38830d",
+    "tests/native_game_ui_actions_macos.m": "87ec010e4ea63fe074110507502a4603220bdf69fadb72414a82c8a920b85b0b",
     "tests/native_game_ui_actions_windows.cpp": "3671e99a9d698dbc9dcb4c48ba3095f52970b2c67f76947b2c25b646a93fd4d6",
     "tests/native_game_ui_authoring_windows.cpp": "d77c990fdc82b2d04643db6ea5af1784619e66f69771131414ada9c2e534aa26",
+    "tests/native_game_ui_preview_version_source.py": "11e3a12d1e3e911d4acb8eb6295bc59a83655481e9af64cb722f02a7b813f05b",
     "tests/native_game_ui_runtime.cpp": "47908c365dc5e7046db61d4791b072365fdc6e817d9094967c6319a17ae08c2e",
     "web/game-ui/layout.js": "1c871c366c7859c527f120051956a1c60bd47032f945fac78c49b611c775dfa0",
     "web/game-ui/runtime.js": "3bc20aa135a36dff653f1fffd99406ca9d7fecaf7bd14d540771cb5dd7c0f1c7"
@@ -104,6 +104,68 @@
     "macOS AppKit and Windows app builds, GUI/GPU/device acceptance were not available in this Linux environment.",
     "Project format 13 play/export remains gated.",
     "A broad exploratory Go selector also selected existing TestGameUIPreviewRealDesktopPipeOpenCommitUndo, which is gated on project format 13; it is excluded from the focused pass and no product gate was changed.",
-    "The full repository regression suite was not run."
-  ]
+    "The full repository regression suite was not run.",
+    "Mac Foundation model regression and AppKit editor compile were not run in Linux."
+  ],
+  "review_rounds": [
+    {
+      "reviewed_head": "f4450eb878d282b3fdee0b4d6bc68385229f2228",
+      "finding": "Mac editor preview rejected unsaved stringList bindings on an existing UI1/UI2 project because the preview omitted uiVersion 3.",
+      "fix": "Added previewUIVersionForScreen: to choose a transient UI3 version without mutating saved draft state; Apply still requires explicit UI3 promotion. Added a Foundation model regression and Linux source contract test.",
+      "revalidation": [
+        "Node 51/51",
+        "Studio targeted Go tests, Enginewire projection test, go vet passed",
+        "Native shared runtime 134 checks; Windows authoring model 111 assertions; Windows action syntax passed",
+        "Mac editor source contract test passed"
+      ],
+      "platform_note": "The Foundation model test and AppKit editor build cannot execute on Linux; macOS acceptance remains outstanding."
+    }
+  ],
+  "revalidation_checks": [
+    {
+      "command": "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
+      "result": "PASS 51/51",
+      "log": "review2-node.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestGameUIStringListBindingValidatesTypedGameArray|TestGameUIReferencesTypesAndAuthoredBounds|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIAIStrictPatchShapeAndBudgets|TestGameUIAILegacyOmittedNullEmptyAndVersionChoices|TestRuntimeUIStartCarriesPublicPrimitiveAndStringListValues|TestSavegameWorldCheckpointActualCompiledGoja|TestGenericGameplayRecipeExamplesRoundTrip)$' -count=1",
+      "result": "PASS",
+      "log": "review2-studio.log"
+    },
+    {
+      "command": "go test ./internal/enginewire -run 'TestGameUIProjection' -count=1",
+      "result": "PASS",
+      "log": "review2-enginewire.log"
+    },
+    {
+      "command": "go vet ./internal/studio ./internal/enginewire",
+      "result": "PASS",
+      "log": "review2-vet.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_runtime.cpp native/desktop/shared/game_ui_runtime.cpp native/desktop/shared/game_ui_paint.cpp native/desktop/shared/game_ui_budget.cpp native/desktop/shared/game_ui_scheduler.cpp -o /dev/shm/vibereal-native-ui-runtime && /dev/shm/vibereal-native-ui-runtime",
+      "result": "PASS 134 checks",
+      "log": "review2-native-runtime.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_authoring_windows.cpp -o /dev/shm/vibereal-native-ui-authoring && /dev/shm/vibereal-native-ui-authoring",
+      "result": "PASS 111 authoring assertions",
+      "log": "review2-native-authoring.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows -fsyntax-only tests/native_game_ui_actions_windows.cpp",
+      "result": "PASS syntax",
+      "log": "review2-native-actions-syntax.log"
+    },
+    {
+      "command": "python3 tests/native_game_ui_preview_version_source.py",
+      "result": "PASS",
+      "log": "review2-preview-source.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "source_manifest_sha256": "09e5a3a457f30b8fa0d208d5ea94f65898199c37cba02aeb43569b1a405dad41"
 }
