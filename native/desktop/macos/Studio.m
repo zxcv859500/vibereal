@@ -1258,9 +1258,20 @@ static NSString *choiceTitle(NSString *key) {
                                   style:VRSubtleButton
                                  target:@selector(removeObject:)
                                    hint:@"선택한 액터 삭제"];
-        BOOL controller = [type isEqual:@"player"] || [_current[@"components"][@"controller"] isKindOfClass:NSDictionary.class];
+        NSDictionary *components = [_current[@"components"] isKindOfClass:NSDictionary.class] ? _current[@"components"] : @{};
+        NSDictionary *gameplay = [components[@"gameplay"] isKindOfClass:NSDictionary.class] ? components[@"gameplay"] : @{};
+        BOOL controller = [type isEqual:@"player"] || [components[@"controller"] isKindOfClass:NSDictionary.class];
+        BOOL exit = [type isEqual:@"gate"] || [gameplay[@"role"] isEqual:@"exit"];
         BOOL custom = [_scene[@"rules"][@"mode"] isEqual:@"custom"];
-        remove.enabled = !_playing && [_scene[@"objects"] count] > 1 && (!controller || custom);
+        NSArray *objects = [_scene[@"objects"] isKindOfClass:NSArray.class] ? _scene[@"objects"] : @[];
+        NSUInteger exitCount = 0;
+        for (NSDictionary *candidate in objects) {
+            if (![candidate isKindOfClass:NSDictionary.class]) continue;
+            NSDictionary *candidateComponents = [candidate[@"components"] isKindOfClass:NSDictionary.class] ? candidate[@"components"] : @{};
+            NSDictionary *candidateGameplay = [candidateComponents[@"gameplay"] isKindOfClass:NSDictionary.class] ? candidateComponents[@"gameplay"] : @{};
+            if ([candidate[@"type"] isEqual:@"gate"] || [candidateGameplay[@"role"] isEqual:@"exit"]) exitCount++;
+        }
+        remove.enabled = !_playing && objects.count > 1 && (custom || !controller) && (custom || !exit || exitCount > 1);
         [_inspector addArrangedSubview:remove];
     } else {
         NSButton *behavior=[self action:@"레벨 행동·변수…" symbol:@"arrow.triangle.branch" style:VRSubtleButton

@@ -3,7 +3,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/game01-controllerless-custom-20261210",
   "baseCommit": "5f64338f8dc71960aa4d231ccba83c93c8493692",
-  "testedCodeDiffSha256": "eede9eb669179f566d3751b8b9c8fcafbeb65ad641302d7076a76d2066f5de28",
+  "testedCodeDiffSha256": "96cedfeb83538db37eb6d21baed05760843102f59ef5ea39f2aa9bc16e2b435e",
   "runner": "Cloud Linux repository at /dev/shm/vibereal-game01. Go build cache, Go temporary files, and browser temporary files were kept under /dev/shm. No local Mac files were used.",
   "feature": "Format 12+ custom scenes can be authored, saved, and started with zero controllers and no exit gate, while keeping at least one object. Built-in collect/race/survive modes and older scene formats retain their controller/gate requirements. Browser editing, legacy scene promotion, AI authoring guidance/patch promotion, desktop editor source, and runtime start are connected.",
   "verification": [
@@ -23,6 +23,11 @@
       "log": "logs/go-focused.log"
     },
     {
+      "command": "python3 -B tests/native_delete_policy_source.py",
+      "result": "PASS: source contract confirms both native UIs disable deleting the final built-in exit while custom scenes may remove exits, subject to the object minimum.",
+      "log": "logs/native-delete-policy-source.log"
+    },
+    {
       "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/vibereal-native-tmp go vet ./internal/studio",
       "result": "PASS.",
       "log": "logs/go-vet.log"
@@ -38,5 +43,24 @@
     "GitHub Actions were not manually started or rerun. Local Linux results are not GitHub status checks.",
     "This is one GAME-01 feature slice. Full start/progress/win/lose/checkpoint policies and native device acceptance remain open."
   ],
-  "pullRequest": null
+  "review": {
+    "firstHeadSha": "ed39a48ff8cfcf3ab807364ac64388c40171b7fd",
+    "finding": "P2: native remove controls did not disable deletion of the final exit in built-in modes, although the host preserved the scene on save failure.",
+    "fix": "Added equivalent exit-role counts to Windows/macOS delete controls and a Linux source-contract regression. Browser, focused Go, source-contract, and static checks passed after the fix.",
+    "firstRoundComment": "https://github.com/zxcv859500/vibereal/pull/166#issuecomment-7574266147",
+    "status": "fixed; awaiting independent re-review"
+  },
+  "pullRequest": {
+    "number": 166,
+    "url": "https://github.com/zxcv859500/vibereal/pull/166",
+    "state": "open",
+    "headShaBeforeReviewFix": "ed39a48ff8cfcf3ab807364ac64388c40171b7fd",
+    "observedWorkflow": {
+      "runNumber": 119,
+      "runId": 48466170630,
+      "status": "in_progress",
+      "conclusion": null,
+      "combinedStatuses": []
+    }
+  }
 }
