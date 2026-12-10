@@ -143,6 +143,19 @@
       "durationSeconds": 0.006,
       "log": "docs/verification/game03-quest-reward-data-review-r2-linux-20261210/logs/git-diff-check.log",
       "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "git-diff-check-post-doc",
+      "command": [
+        "git",
+        "diff",
+        "HEAD^",
+        "--check"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0,
+      "log": "docs/verification/game03-quest-reward-data-review-r2-linux-20261210/logs/git-diff-check-post-doc.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
   "sourceFilesSha256": {
@@ -160,8 +173,8 @@
     "tests/native_game_ui_authoring_windows.cpp": "51812fb7bc1015abf1bc5837d6eb14ad8cfa6474064f16345ac14217a68de551",
     "tests/native_game_ui_quest_data_source.py": "d8c257614c5c136b68ce751f6db85210c88f981c9d339fabae3f12bc093893bc",
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "f7f6147816d9689eed9c25822abadd4bee3eff8d0b4e926d4aa47aef848c3e9f",
-    "docs/REMAINING-WORK.ko.md": "597a8df783308056f9b46babf2afb5d74a5e5abebe0770971de3eb0468046db1",
-    "docs/ROADMAP.ko.md": "8e9e40102b81c8442f88cd831f27d227d4eb5c2b93ed46626a528bfa6cbda28d",
+    "docs/REMAINING-WORK.ko.md": "dfedd881743f2ecb640ba497de8073fa99a494696727431c2da57a2bb2f972f5",
+    "docs/ROADMAP.ko.md": "f6f7cc7a6bcd05fae6f2efe497a85aa8829b4318a66605e7c355e4bd2b1fa062",
     "web/manual.html": "2d78095722de235ad14ea54b226f0c79472a9800f47965d43cf40c9ab867abc0",
     "web/native-help.ko.txt": "b55be35d294b1a1e4ea6a69157c549a34cfaeb637cec85cf287b0c35c2ede4b3"
   },
@@ -170,5 +183,6 @@
     "Xcode/AppKit and MinGW/Win32 native builds and interactive acceptance are unavailable in this Linux environment.",
     "Windows portable model and source guards do not execute AppKit/Win32 controls.",
     "Project format 13 play and export remain gated; local Linux results are not GitHub status checks."
-  ]
+  ],
+  "testedCommit": "fe163b6570937ad3e3b0f4c833a9fb946db173a5"
 }
