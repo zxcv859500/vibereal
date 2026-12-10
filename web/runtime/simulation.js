@@ -1016,6 +1016,17 @@
       if(!behavior)throw new Error('UI 행동을 실행할 게임 행동 정의가 없습니다.');
       behavior.dispatch(actions,origin);syncAttached();
     }
+    function uiActionFunctionSignatures(functions){
+      return (Array.isArray(functions)?functions:[]).filter(fn=>
+        ['void','boolean','number','string','actor'].includes(fn.returnType)&&fn.returnSchema===undefined&&Array.isArray(fn.parameters)&&fn.parameters.every(p=>
+          ['boolean','number','string','actor'].includes(p.type)&&p.typeSchema===undefined
+        )
+      ).map(fn=>({
+        id:fn.id,name:fn.name,
+        parameters:fn.parameters.map(p=>({id:p.id,name:p.name,type:p.type,...(Object.hasOwn(p,'requiresCollision')?{requiresCollision:p.requiresCollision}:{}),...(Object.hasOwn(p,'requires')?{requires:p.requires}:{})})),
+        locals:[],returnType:fn.returnType,actions:[{type:'message',text:'UI call signature'}]
+      }));
+    }
     function bindUIActions(levelId,entries){
       if(disposed||started||!behavior)throw new Error('UI 실행 출처는 시작 전 세계에 연결하세요.');
       if(!Array.isArray(entries)||entries.length>512)throw new Error('UI 실행 출처 목록을 확인하세요.');
@@ -1037,7 +1048,11 @@
       // declarations into that older validator; buttons cannot author or mutate
       // those values, while screen bindings still project them from the world.
       const uiVariables=(source.logic?.variables||[]).filter(value=>!['array','map','record'].includes(value.type)&&value.typeSchema===undefined);
-      const logic={version:7,variables:uiVariables,signals:source.logic?.signals||[],functions:source.logic?.functions||[],rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
+      // Level functions are validated by the world's own action version. The
+      // UI v7 pass needs only callable scalar signatures; revalidating v8
+      // function bodies against this synthetic v7 logic can hide their typed
+      // variables and reject an otherwise valid world.
+      const logic={version:7,variables:uiVariables,signals:source.logic?.signals||[],functions:uiActionFunctionSignatures(source.logic?.functions),rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
       const schema=globalThis.VibeComponents;
       const checked=lifecycle
         ?schema.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,lifecycle.programs===undefined?null:{programs:new Map(lifecycle.programs.map(p=>[p.id,p]))}).logic

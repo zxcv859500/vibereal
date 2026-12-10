@@ -1,0 +1,38 @@
+✔ the complete UI wire frame fits 512 KiB and an oversized candidate preserves display history (112.656005ms)
+✔ the live UI sends only its bound string-list state across the projection boundary (9.940087ms)
+✔ UI v7 calls retain scalar signatures for world v8 functions using typed collections (4.602003ms)
+✔ UI2 onClick has strict carrier shapes, UI1 remains strict, and projection omits behavior (0.942001ms)
+✔ retained projector isolates its catalog and every returned frame from callers (0.40054ms)
+✔ retained projector preserves legal __proto__ image IDs as own metadata keys (1.129341ms)
+✔ title defers start/timer/wait, permits explicit UI changes, and New Game requests a host reset (4.572588ms)
+✔ paused UI dispatch never advances existing wait(0), timers or its own suspended function (9.504365ms)
+✔ UI signals use existing typed rules without consuming the deferred world start (1.938453ms)
+✔ UI-created tasks stay queued in title and pause until a real world tick (8.703064ms)
+✔ modal gameplay UI consumes movement/jump but world time continues (15.291382ms)
+✔ replaced and cancelled UI-created tasks do not accumulate deferred resumes (49.842349ms)
+✔ focus suspension survives Resume and released game keys do not reappear (3.296117ms)
+✔ sequence gaps, changed duplicate content, old visits and stale viewports cannot execute (1.935468ms)
+✔ click is rechecked against current visible/enabled state, not only an old drawn frame (1.303192ms)
+✔ UI can display a carried game variable absent from the current level declaration (1.841458ms)
+✔ mistyped carried bindings fail before any world start action (1.217093ms)
+✔ HUD, phase and overlay have stable paint order and modal top screens intercept input (2.822497ms)
+✔ portal actions halt their remaining list and freeze old visit until host transition (2.077682ms)
+✔ partial action failure is a terminal receipt, never replayed as successful input (1.637623ms)
+✔ failure receipts preserve Unicode scalars and keep empty-message failures terminal (4.086851ms)
+✔ bad action references are rejected before world start; prestarted adapters cannot show title (1.488259ms)
+✔ returned frames and receipts are isolated; old display history and closed visits reject input (3.431339ms)
+✔ legacy simulations still start immediately, while explicit deferStart also blocks accumulated input edges (1.998774ms)
+✔ generic health and inventory carries a key and health from the first level to unlock the vault (301.263492ms)
+✔ quest dialogue records a decline and presents the restart branch without accepting the quest (9.149404ms)
+✔ the second-level vault remains locked when entered without the first-level key (23.182691ms)
+✔ the vault requires every inventory type and does not consume items while locked (46.339662ms)
+✔ generic health reaches zero and ends the run after repeated hazard contact (62.1688ms)
+✔ generic healing pickup does not exceed maximum health when reached at full health (42.607573ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 614.499686

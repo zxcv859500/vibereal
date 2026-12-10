@@ -8,8 +8,11 @@
     "docs/REMAINING-WORK.ko.md": "9fbc944e613d0b0e324d76c46c530e49516082a96102a3573161fac4ff2c39c4",
     "examples/Generic-Health-Inventory.vibereal.json": "0f11069a4950f72ad3bbe8d23f9ae6423fd56eb38b4150b75a1b89d0e094cd8f",
     "internal/studio/gameplay_recipes_test.go": "647bfd8b888f9b0d31ac5f80bd3ece24fe6b51c9554a81eba09a73dbb5f77c1b",
+    "native/desktop/macos/GameUIDraft.m": "e2e30e40c501651d508772cd4068c257b9a1520325ff749ba71fd7ab24918fdf",
+    "tests/game-ui-runtime.test.cjs": "3ea73d7d4b4aee8fea3a39e416200eae0ee9c4761f5e6018c12cfeb739c99d72",
     "tests/gameplay-health-inventory.test.cjs": "5aa686c2168251b8ebad1b0977d6cb0d7bc5575d04cfacae4f8acef73e034fd8",
-    "web/runtime/simulation.js": "77dbef7bc36c3d800e6037e00e0773c71230e29fca32ed12c49c6e5d17840f2c"
+    "tests/native_game_ui_preview_version_source.py": "2913f7f926e34a9a5dee1959bbaec84fe7ddba3104371b66e7838eee72804213",
+    "web/runtime/simulation.js": "3f742173563a7c67f53273f5f83a9c6367e9c9f3dafba88bbdcb91e1085d06f6"
   },
   "environment": {
     "os": "Linux 6.18.64 x86_64 GNU/Linux",
@@ -20,8 +23,13 @@
   "checks": [
     {
       "command": "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
-      "result": "PASS 52/52",
+      "result": "PASS 53/53",
       "log": "game03-node.log"
+    },
+    {
+      "command": "node --test tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
+      "result": "PASS 30/30 after independent-review fix",
+      "log": "review-fix-node.log"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-game03-gocache go test ./internal/studio -run '^(TestGameUIStringListBindingValidatesTypedGameArray|TestGameUIBindingCatalogExposesOnlyTypedStringArraysAsLists|TestRuntimeUIStartCarriesPublicPrimitiveAndStringListValues|TestGenericGameplayRecipeExamplesRoundTrip)$' -count=1",
@@ -32,6 +40,11 @@
       "command": "GOCACHE=/dev/shm/vibereal-game03-gocache go vet ./internal/studio",
       "result": "PASS",
       "log": "game03-vet.log"
+    },
+    {
+      "command": "python3 tests/native_game_ui_preview_version_source.py",
+      "result": "PASS",
+      "log": "native-game-ui-preview-source.log"
     },
     {
       "command": "git diff --check",
@@ -45,6 +58,18 @@
     "macOS and Windows application builds, native GUI/GPU display and device acceptance were unavailable in this Linux environment.",
     "The scenario exercises the sample through the CPU simulation and Game UI runtime; it does not establish app-level play or native rendering acceptance.",
     "The full repository regression suite was not run."
+  ],
+  "github_runs": [
+    {
+      "head_sha": "63ebeb92b8f1ef9c9fc59a5c3510b653ae474687",
+      "run_id": 48555907649,
+      "conclusion": "failure",
+      "combined_status": "empty",
+      "failed_job": "Build current native package and verify Mac CPU paths",
+      "failed_step": "Build genuine helpers, templates and editors in an isolated copy",
+      "failure": "GameUIDraft.m referenced undeclared _promotingUI in 7 locations; the Mac helper compiler exited 1.",
+      "fix": "Declared BOOL _promotingUI and added a Linux source-contract assertion. No manual Actions rerun was requested."
+    }
   ],
   "review_rounds": []
 }
