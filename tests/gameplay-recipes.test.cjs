@@ -1,0 +1,79 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
+for(const file of ['scene/transforms','scene/components','runtime/behavior','physics','scene/format','runtime/simulation'])require('../web/'+file+'.js');
+
+function open(name){
+  const file=path.join(__dirname,'../examples/Generic-'+name+'.vibereal.json');
+  const source=fs.readFileSync(file,'utf8'),project=JSON.parse(source),original=structuredClone(project);
+  assert.equal(project.version,9);assert.equal(project.levels.length,1);
+  const scene=VibeEngine.validate(project.levels[0].scene,project.projectFunctions,{projectVersion:project.version});
+  assert.equal(scene.rules.mode,'custom');
+  assert.ok(scene.objects.some(object=>object.id==='hero'&&object.components?.controller));
+  return {project,original,scene,sim:VibeSimulation.create(scene)};
+}
+function pose(sim,id='hero'){return sim.snapshot().poses.find(object=>object.id===id);}
+function frames(sim,count){for(let i=0;i<count;i++)sim.advance(1/60);}
+function walk(sim,x,z=0){
+  for(let i=0;i<600;i++){
+    const [px,,pz]=pose(sim).p,snapshot=sim.snapshot();
+    if(Math.hypot(x-px,z-pz)<.15||snapshot.status.mode!=='play'||snapshot.portal)return;
+    const dx=x-px,dz=z-pz,right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
+    const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+    sim.input({keys,jump:0,paused:false});sim.advance(1/60);
+  }
+  assert.fail('unreachable waypoint '+[x,z]);
+}
+
+test('generic collect recipe increments score, hides each item, blocks early exit and wins at the goal',()=>{
+  const {project,original,scene,sim}=open('Collect');
+  try{
+    walk(sim,9);assert.equal(sim.snapshot().status.mode,'play');
+    assert.equal(sim.snapshot().status.message,'관문을 열려면 수정 세 개가 필요합니다.');
+    for(const [index,id] of ['crystal_a','crystal_b','crystal_c'].entries()){
+      walk(sim,2+2*index);const frame=sim.snapshot();
+      assert.equal(frame.logic.variables['level:score'],index+1);
+      assert.ok(frame.hidden.includes(id));assert.equal(frame.status.message,`수정 ${index+1}/3`);
+    }
+    walk(sim,9);assert.equal(sim.snapshot().status.mode,'won');
+    assert.equal(sim.snapshot().status.message,'수정 세 개를 모아 탈출했습니다!');
+    frames(sim,60);assert.equal(sim.snapshot().status.mode,'won');
+    assert.deepEqual(project,original,'playing the recipe must not change authored project data');
+  }finally{sim.dispose();}
+});
+
+test('generic race recipe wins at the exit and loses when its behavior timer expires',()=>{
+  const finish=open('Race');
+  try{
+    walk(finish.sim,10);assert.equal(finish.sim.snapshot().status.mode,'won');
+    assert.ok(finish.sim.snapshot().logic.variables['level:elapsed']<30);
+  }finally{finish.sim.dispose();}
+  const timeout=open('Race');
+  try{
+    frames(timeout.sim,31*60);const result=timeout.sim.snapshot();
+    assert.equal(result.status.mode,'lost');assert.equal(result.status.message,'시간이 끝났습니다. 다시 도전하세요.');
+    assert.equal(result.logic.variables['level:elapsed'],30);
+    assert.deepEqual(timeout.project,timeout.original);
+  }finally{timeout.sim.dispose();}
+});
+
+test('generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes',()=>{
+  const pursuit=open('Survive');
+  try{
+    const start=pose(pursuit.sim,'hazard').p[0];frames(pursuit.sim,8*60);
+    const result=pursuit.sim.snapshot();
+    assert.ok(pose(pursuit.sim,'hazard').p[0]<start);
+    assert.equal(result.status.mode,'lost');assert.equal(result.status.message,'추적 가시에 닿았습니다. 다시 도전하세요.');
+    assert.equal(result.logic.variables['level:elapsed'],7);
+  }finally{pursuit.sim.dispose();}
+  const safe=open('Survive');
+  try{
+    for(let i=0;i<20*60;i++){
+      safe.sim.input({keys:['KeyA','KeyW'],jump:0,paused:false});safe.sim.advance(1/60);
+      if(safe.sim.snapshot().status.mode!=='play')break;
+    }
+    assert.equal(safe.sim.snapshot().status.mode,'won','the unmodified sample must allow the player to evade the hazard for 20 seconds');
+    assert.equal(safe.sim.snapshot().logic.variables['level:elapsed'],20);
+    assert.deepEqual(safe.project,safe.original);
+  }finally{safe.sim.dispose();}
+});

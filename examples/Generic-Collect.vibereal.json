@@ -1,0 +1,310 @@
+{
+  "version": 9,
+  "name": "범용 행동 수집",
+  "startLevelId": "main",
+  "activeLevelId": "main",
+  "assets": [],
+  "projectFunctions": [],
+  "levels": [
+    {
+      "id": "main",
+      "scene": {
+        "version": 9,
+        "name": "범용 행동: 수집",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4.2,
+        "rules": {
+          "mode": "custom",
+          "seconds": 60
+        },
+        "objects": [
+          {
+            "id": "hero",
+            "type": "entity",
+            "name": "탐험가",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#E7C269",
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4.2,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "finish",
+            "type": "entity",
+            "name": "결승 관문",
+            "x": 9,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#78C9B0",
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.8,
+                  2.6,
+                  1.8
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "crystal_a",
+            "type": "entity",
+            "name": "수정 하나",
+            "x": 2,
+            "y": 0,
+            "z": 0,
+            "scale": 0.55,
+            "color": "#66D9EF",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "crystal_b",
+            "type": "entity",
+            "name": "수정 둘",
+            "x": 4,
+            "y": 0,
+            "z": 0,
+            "scale": 0.55,
+            "color": "#A78BFA",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "crystal_c",
+            "type": "entity",
+            "name": "수정 셋",
+            "x": 6,
+            "y": 0,
+            "z": 0,
+            "scale": 0.55,
+            "color": "#F472B6",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 5,
+          "variables": [
+            {
+              "id": "score",
+              "name": "수집한 수정",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": [
+            {
+              "id": "collect_start",
+              "name": "수집 안내",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "수정 세 개를 모으고 관문에 도착하세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "collect_crystal_a",
+              "name": "수정 수집",
+              "event": {
+                "type": "enter",
+                "source": "crystal_a"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "level:score",
+                  "value": 1
+                },
+                {
+                  "type": "visible",
+                  "target": "crystal_a",
+                  "enabled": false
+                },
+                {
+                  "type": "message",
+                  "text": "수정 1/3"
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "collect_crystal_b",
+              "name": "수정 수집",
+              "event": {
+                "type": "enter",
+                "source": "crystal_b"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "level:score",
+                  "value": 1
+                },
+                {
+                  "type": "visible",
+                  "target": "crystal_b",
+                  "enabled": false
+                },
+                {
+                  "type": "message",
+                  "text": "수정 2/3"
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "collect_crystal_c",
+              "name": "수정 수집",
+              "event": {
+                "type": "enter",
+                "source": "crystal_c"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "level:score",
+                  "value": 1
+                },
+                {
+                  "type": "visible",
+                  "target": "crystal_c",
+                  "enabled": false
+                },
+                {
+                  "type": "message",
+                  "text": "수정 3/3"
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "finish_early",
+              "name": "관문 확인",
+              "event": {
+                "type": "enter",
+                "source": "finish"
+              },
+              "conditions": [
+                {
+                  "variable": "level:score",
+                  "op": "lt",
+                  "value": 3
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "관문을 열려면 수정 세 개가 필요합니다."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "finish_win",
+              "name": "수집 완료",
+              "event": {
+                "type": "enter",
+                "source": "finish"
+              },
+              "conditions": [
+                {
+                  "variable": "level:score",
+                  "op": "gte",
+                  "value": 3
+                }
+              ],
+              "actions": [
+                {
+                  "type": "win",
+                  "text": "수정 세 개를 모아 탈출했습니다!"
+                }
+              ],
+              "once": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
