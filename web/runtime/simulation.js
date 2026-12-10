@@ -1033,7 +1033,11 @@
       // Validate the UI entry independently of the world's legacy dialect.
       // Its shared declarations remain unchanged; this never promotes world
       // rules (v1/v2 retain their literal and terminal-action semantics).
-      const logic={version:7,variables:source.logic?.variables||[],signals:source.logic?.signals||[],functions:source.logic?.functions||[],rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
+      // UI click programs use the v7 action contract. Do not pass v8 composite
+      // declarations into that older validator; buttons cannot author or mutate
+      // those values, while screen bindings still project them from the world.
+      const uiVariables=(source.logic?.variables||[]).filter(value=>!['array','map','record'].includes(value.type)&&value.typeSchema===undefined);
+      const logic={version:7,variables:uiVariables,signals:source.logic?.signals||[],functions:source.logic?.functions||[],rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
       const schema=globalThis.VibeComponents;
       const checked=lifecycle
         ?schema.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,lifecycle.programs===undefined?null:{programs:new Map(lifecycle.programs.map(p=>[p.id,p]))}).logic

@@ -37,12 +37,16 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				t.Fatal("health and inventory recipe must keep its main-to-vault level order")
 			}
 			if name == "Generic-Health-Inventory" {
-				if project.UI == nil || project.UI.Version != gameUIStringListVersion || len(project.UI.Screens) != 1 {
-					t.Fatal("health and inventory recipe must include one UI3 Game UI screen")
+				if project.UI == nil || project.UI.Version != gameUIStringListVersion || len(project.UI.Screens) != 2 {
+					t.Fatal("health and inventory recipe must include its UI3 HUD and dialogue screens")
 				}
 				hud := project.UI.Screens[0]
 				if hud.ID != "hud" || hud.Role != "hud" || hud.Modal || len(hud.Levels) != 2 || hud.Levels[0] != "main" || hud.Levels[1] != "vault" {
 					t.Fatal("health and inventory HUD must stay visible across both recipe levels")
+				}
+				dialogue := project.UI.Screens[1]
+				if dialogue.ID != "quest_dialogue" || dialogue.Role != "pause" || !dialogue.Modal || len(dialogue.Levels) != 2 || dialogue.Levels[0] != "main" || dialogue.Levels[1] != "vault" {
+					t.Fatal("quest dialogue must be a modal pause screen across both recipe levels")
 				}
 				var journal *GameUINode
 				for i := range hud.Nodes {

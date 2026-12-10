@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-10",
+  "feature": "GAME-03 modal dialogue, quest choice, progress gate and reward sample",
+  "base_commit": "6b72f4ffddc0a221d68ee59e781e63a20b0e6836",
+  "input_sha256": {
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "a607a1d4504ffbf2bc2a82a63b95c940a80f364e39272cd062c266fd8d8c1009",
+    "docs/ROADMAP.ko.md": "75ce1b6303137fb9abe4acda8b85be6082bf17a7bcd876f677900e60bb5f116b",
+    "docs/REMAINING-WORK.ko.md": "9fbc944e613d0b0e324d76c46c530e49516082a96102a3573161fac4ff2c39c4",
+    "examples/Generic-Health-Inventory.vibereal.json": "0f11069a4950f72ad3bbe8d23f9ae6423fd56eb38b4150b75a1b89d0e094cd8f",
+    "internal/studio/gameplay_recipes_test.go": "647bfd8b888f9b0d31ac5f80bd3ece24fe6b51c9554a81eba09a73dbb5f77c1b",
+    "tests/gameplay-health-inventory.test.cjs": "5aa686c2168251b8ebad1b0977d6cb0d7bc5575d04cfacae4f8acef73e034fd8",
+    "web/runtime/simulation.js": "77dbef7bc36c3d800e6037e00e0773c71230e29fca32ed12c49c6e5d17840f2c"
+  },
+  "environment": {
+    "os": "Linux 6.18.64 x86_64 GNU/Linux",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "cxx": "c++ (Debian 14.2.0-19) 14.2.0"
+  },
+  "checks": [
+    {
+      "command": "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
+      "result": "PASS 52/52",
+      "log": "game03-node.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-game03-gocache go test ./internal/studio -run '^(TestGameUIStringListBindingValidatesTypedGameArray|TestGameUIBindingCatalogExposesOnlyTypedStringArraysAsLists|TestRuntimeUIStartCarriesPublicPrimitiveAndStringListValues|TestGenericGameplayRecipeExamplesRoundTrip)$' -count=1",
+      "result": "PASS",
+      "log": "game03-studio.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-game03-gocache go vet ./internal/studio",
+      "result": "PASS",
+      "log": "game03-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "limits": [
+    "GitHub Actions and status checks were not run; all listed results are local Linux results.",
+    "Project format 13 remains gated from product play and export.",
+    "macOS and Windows application builds, native GUI/GPU display and device acceptance were unavailable in this Linux environment.",
+    "The scenario exercises the sample through the CPU simulation and Game UI runtime; it does not establish app-level play or native rendering acceptance.",
+    "The full repository regression suite was not run."
+  ],
+  "review_rounds": []
+}
