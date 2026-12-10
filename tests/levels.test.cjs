@@ -67,6 +67,19 @@ function mount(data,{loadDelay=0}={}) {
   };
 }
 
+async function walkTo(h,x,z=0) {
+  for(let i=0;i<600;i++){
+    const frame=h.frames.at(-1),position=frame?.poses.find(object=>object.id==='hero')?.p;
+    if(!position||frame.status.mode!=='play'||frame.portal){h.input({keys:[],jump:0,paused:false});return;}
+    const dx=x-position[0],dz=z-position[2];
+    if(Math.hypot(dx,dz)<.15){h.input({keys:[],jump:0,paused:false});return;}
+    const right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
+    const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+    h.input({keys,jump:0,paused:false});await h.advance(1/60);
+  }
+  assert.fail('unreachable waypoint '+[x,z]);
+}
+
 test('HTML start/portal cycles stop after 16 transitions even when every load takes a minute',async()=>{
   const data=project([level('a','b'),level('b','a')]),before=JSON.stringify(data);
   const h=mount(data,{loadDelay:60000});
@@ -117,6 +130,22 @@ test('HTML project 9 transports one property library across old/new caller level
     await h.restart();assert.equal(vars()['level:beforeX'],5);assert.equal(vars()['level:stage'],'ready');assert.equal(vars()['game:trips'],0);
     assert.deepEqual(h.errors,[]);assert.equal(JSON.stringify(data),original);
   } finally {h.dispose();}
+});
+
+test('HTML carries generic health and inventory from one custom level into the next',async()=>{
+  const data=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/Generic-Health-Inventory.vibereal.json'),'utf8'));
+  const original=JSON.stringify(data),h=mount(data),vars=()=>h.frames.at(-1).logic.variables;
+  try{
+    await h.restart();await walkTo(h,2);assert.equal(vars()['game:health'],2);
+    await walkTo(h,4);assert.equal(vars()['game:health'],3);
+    await walkTo(h,9);assert.match(h.status.message,/열쇠를 찾아야/);assert.equal(vars()['game:keys'],0);
+    await walkTo(h,6,3);assert.equal(vars()['game:keys'],1);
+    await walkTo(h,9);assert.equal(h.levels.at(-1),'범용 행동: 열쇠로 여는 금고');
+    assert.equal(vars()['game:health'],3);assert.equal(vars()['game:keys'],1);
+    await walkTo(h,6);assert.equal(h.status.mode,'won');assert.equal(vars()['game:keys'],1);
+    assert.equal(vars()['game:health'],3,'the health total from level one remains available at the vault');
+    assert.deepEqual(h.errors,[]);assert.equal(JSON.stringify(data),original);
+  }finally{h.dispose();}
 });
 
 test('HTML timed portal cycles stop at transition 33 within ten real seconds',async()=>{

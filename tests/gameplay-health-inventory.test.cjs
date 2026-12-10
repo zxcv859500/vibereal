@@ -6,11 +6,13 @@ for(const file of ['scene/transforms','scene/components','runtime/behavior','phy
 function open(){
   const source=fs.readFileSync(path.join(__dirname,'../examples/Generic-Health-Inventory.vibereal.json'),'utf8');
   const project=JSON.parse(source),original=structuredClone(project);
-  assert.equal(project.version,9);assert.equal(project.levels.length,1);
-  const scene=VibeEngine.validate(project.levels[0].scene,project.projectFunctions,{projectVersion:project.version});
-  assert.equal(scene.rules.mode,'custom');
-  assert.ok(scene.objects.some(object=>object.id==='hero'&&object.components?.controller));
-  return {project,original,scene,sim:VibeSimulation.create(scene)};
+  assert.equal(project.version,9);assert.equal(project.levels.length,2);
+  const scenes=Object.fromEntries(project.levels.map(level=>[level.id,VibeEngine.validate(level.scene,project.projectFunctions,{projectVersion:project.version})]));
+  for(const scene of Object.values(scenes)){
+    assert.equal(scene.rules.mode,'custom');
+    assert.ok(scene.objects.some(object=>object.id==='hero'&&object.components?.controller));
+  }
+  return {project,original,scenes,scene:scenes.main,sim:VibeSimulation.create(scenes.main)};
 }
 function pose(sim,id='hero'){return sim.snapshot().poses.find(object=>object.id===id);}
 function walk(sim,x,z=0){
@@ -24,8 +26,9 @@ function walk(sim,x,z=0){
   assert.fail('unreachable waypoint '+[x,z]);
 }
 
-test('generic health and inventory recipe damages, heals, collects a key and opens the exit',()=>{
+test('generic health and inventory carries a key and health from the first level to unlock the vault',()=>{
   const game=open();
+  let vault;
   try{
     walk(game.sim,2);assert.equal(game.sim.snapshot().logic.variables['game:health'],2);
     walk(game.sim,4);assert.equal(game.sim.snapshot().logic.variables['game:health'],3);
@@ -36,9 +39,28 @@ test('generic health and inventory recipe damages, heals, collects a key and ope
     walk(game.sim,6,3);result=game.sim.snapshot();
     assert.equal(result.logic.variables['game:keys'],1);assert.ok(result.hidden.includes('key'));
     walk(game.sim,9);result=game.sim.snapshot();
-    assert.equal(result.status.mode,'won');assert.equal(result.status.message,'체력과 열쇠를 관리해 탈출했습니다.');
+    assert.deepEqual(result.portal,{levelId:'vault',actorId:'vault_arrival'});
+    const gameState=Object.fromEntries(Object.entries(result.logic.variables).filter(([id])=>id.startsWith('game:')));
+    vault=VibeSimulation.create({...game.scenes.vault,arrivalGateId:'vault_arrival',gameState});
+    assert.equal(vault.snapshot().logic.variables['game:health'],3,'the second level starts with the first level health total');
+    assert.equal(vault.snapshot().logic.variables['game:keys'],1,'the second level starts with the first level inventory');
+    walk(vault,2);assert.equal(vault.snapshot().logic.variables['game:health'],2);
+    walk(vault,6);result=vault.snapshot();
+    assert.equal(result.logic.variables['game:health'],2,'damage taken in the vault shares the health total from level one');
+    assert.equal(result.logic.variables['game:keys'],1,'the key collected in level one remains available');
+    assert.equal(result.status.mode,'won');assert.equal(result.status.message,'열쇠와 남은 체력으로 금고를 열었습니다.');
     assert.deepEqual(game.project,game.original,'playing the recipe must not change authored project data');
-  }finally{game.sim.dispose();}
+  }finally{vault?.dispose();game.sim.dispose();}
+});
+
+test('the second-level vault remains locked when entered without the first-level key',()=>{
+  const game=open(),vault=VibeSimulation.create(game.scenes.vault);
+  try{
+    walk(vault,6);const result=vault.snapshot();
+    assert.equal(result.logic.variables['game:keys'],0);
+    assert.equal(result.status.mode,'play');
+    assert.equal(result.status.message,'금고가 잠겨 있습니다. 첫 레벨에서 열쇠를 가져오세요.');
+  }finally{vault.dispose();game.sim.dispose();}
 });
 
 test('generic health reaches zero and ends the run after repeated hazard contact',()=>{

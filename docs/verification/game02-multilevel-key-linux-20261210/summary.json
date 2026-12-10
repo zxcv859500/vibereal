@@ -1,0 +1,62 @@
+{
+  "feature": "GAME-02 cross-level health and inventory handoff from a key pickup to a locked vault",
+  "date": "2026-12-10",
+  "environment": {
+    "provider": "Cloud",
+    "os": "Linux",
+    "repository": "zxcv859500/vibereal",
+    "canonicalRoot": "/dev/shm/vibereal-game01",
+    "branch": "codex/game02-multilevel-key-20261210"
+  },
+  "sourceCommit": "pending feature commit",
+  "artifacts": [
+    "examples/Generic-Health-Inventory.vibereal.json",
+    "docs/GAME-02-HEALTH-INVENTORY.ko.md",
+    "tests/gameplay-health-inventory.test.cjs",
+    "tests/levels.test.cjs",
+    "internal/studio/gameplay_recipes_test.go"
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/levels.test.cjs",
+      "result": "passed",
+      "passed": 10,
+      "failed": 0,
+      "log": "logs/node-levels.log"
+    },
+    {
+      "command": "node --test tests/gameplay-health-inventory.test.cjs",
+      "result": "passed",
+      "passed": 4,
+      "failed": 0,
+      "log": "logs/node-health-inventory.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run '^TestGenericGameplayRecipeExamplesRoundTrip$' -count=1",
+      "result": "passed",
+      "log": "logs/go-example-roundtrip.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "coverage": [
+    "The HTML level coordinator carries game-scope health and inventory through the actual main-to-vault portal transition.",
+    "A keyless player sees the first-level exit locked and a keyless vault door remains locked.",
+    "After collecting the first-level key, the player enters the vault with health 3 and key count 1 and can win by opening the vault door.",
+    "The generic gameplay simulation covers hazard damage in both levels, health reaching zero, healing cap, and authored-project immutability.",
+    "Go parses, saves, reopens, and canonically serializes the two-level format-9 custom project."
+  ],
+  "platformLimits": [
+    "Verification ran on Cloud Linux using the HTML coordinator simulation and Go project parser; this is not a GPU/device run.",
+    "The example covers one key and one linear portal route; item consumption, arbitrary multi-level inventories, and checkpoint/app-exit persistence are not included.",
+    "The authored HUD, macOS/Windows native GUI/GPU, packaged player export, and device execution were not run."
+  ],
+  "github": {
+    "actionsStartedByAgent": false,
+    "localResultsAreGithubChecks": false,
+    "note": "Local Linux evidence is not published as a GitHub status check."
+  }
+}

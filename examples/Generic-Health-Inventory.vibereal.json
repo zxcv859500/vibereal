@@ -10,7 +10,7 @@
       "id": "main",
       "scene": {
         "version": 9,
-        "name": "범용 행동: 체력과 인벤토리",
+        "name": "범용 행동: 열쇠를 찾아 금고로",
         "theme": "grove",
         "goal": 0,
         "speed": 4.2,
@@ -324,7 +324,7 @@
             },
             {
               "id": "exit_win",
-              "name": "출구 통과",
+              "name": "열쇠로 금고 이동",
               "event": {
                 "type": "enter",
                 "source": "exit"
@@ -343,8 +343,239 @@
               ],
               "actions": [
                 {
+                  "type": "portal",
+                  "levelId": "vault",
+                  "actorId": "vault_arrival"
+                }
+              ],
+              "once": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vault",
+      "scene": {
+        "version": 9,
+        "name": "범용 행동: 열쇠로 여는 금고",
+        "theme": "dusk",
+        "goal": 0,
+        "speed": 4.2,
+        "rules": {
+          "mode": "custom",
+          "seconds": 90
+        },
+        "objects": [
+          {
+            "id": "hero",
+            "type": "entity",
+            "name": "탐험가",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#E7C269",
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4.2,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "vault_arrival",
+            "type": "gate",
+            "name": "금고 도착 지점",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          },
+          {
+            "id": "vault_spikes",
+            "type": "entity",
+            "name": "금고 함정",
+            "x": 2,
+            "y": 0,
+            "z": 0,
+            "scale": 0.75,
+            "color": "#EF4444",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "vault_door",
+            "type": "entity",
+            "name": "금고 문",
+            "x": 6,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#78C9B0",
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.8,
+                  2.6,
+                  1.8
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 5,
+          "variables": [
+            {
+              "id": "health",
+              "name": "체력",
+              "scope": "game",
+              "type": "number",
+              "initial": 3
+            },
+            {
+              "id": "keys",
+              "name": "열쇠 인벤토리",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": [
+            {
+              "id": "vault_start",
+              "name": "금고 입장",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "첫 레벨에서 가져온 열쇠로 금고 문을 여세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "vault_spike_damage",
+              "name": "금고 함정 피해",
+              "event": {
+                "type": "enter",
+                "source": "vault_spikes"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:health",
+                  "value": -1
+                },
+                {
+                  "type": "if",
+                  "condition": {
+                    "kind": "operation",
+                    "op": "lte",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:health"
+                      },
+                      0
+                    ]
+                  },
+                  "then": [
+                    {
+                      "type": "lose",
+                      "text": "금고 함정에 체력을 모두 잃었습니다."
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "message",
+                      "text": "금고 함정에 맞았습니다. 체력이 1 감소했습니다."
+                    }
+                  ]
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "vault_locked",
+              "name": "금고 열쇠 확인",
+              "event": {
+                "type": "enter",
+                "source": "vault_door"
+              },
+              "conditions": [
+                {
+                  "variable": "game:keys",
+                  "op": "eq",
+                  "value": 0
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "금고가 잠겨 있습니다. 첫 레벨에서 열쇠를 가져오세요."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "vault_win",
+              "name": "금고 열기",
+              "event": {
+                "type": "enter",
+                "source": "vault_door"
+              },
+              "conditions": [
+                {
+                  "variable": "game:keys",
+                  "op": "gte",
+                  "value": 1
+                },
+                {
+                  "variable": "game:health",
+                  "op": "gt",
+                  "value": 0
+                }
+              ],
+              "actions": [
+                {
                   "type": "win",
-                  "text": "체력과 열쇠를 관리해 탈출했습니다."
+                  "text": "열쇠와 남은 체력으로 금고를 열었습니다."
                 }
               ],
               "once": true
