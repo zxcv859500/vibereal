@@ -1,0 +1,53 @@
+{
+  "feature": "GAME-02 generic health, recovery, item inventory, and locked exit recipe",
+  "date": "2026-12-10",
+  "environment": {
+    "provider": "Cloud",
+    "os": "Linux",
+    "repository": "zxcv859500/vibereal",
+    "canonicalRoot": "/dev/shm/vibereal-game01",
+    "branch": "codex/game02-health-inventory-20261210",
+    "sourceCommit": "8b84f908e05013f62f61d7aec7086a0a06b860ca"
+  },
+  "artifacts": [
+    "examples/Generic-Health-Inventory.vibereal.json",
+    "docs/GAME-02-HEALTH-INVENTORY.ko.md",
+    "tests/gameplay-health-inventory.test.cjs"
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/gameplay-health-inventory.test.cjs",
+      "result": "passed",
+      "passed": 2,
+      "failed": 0,
+      "log": "logs/node-health-inventory.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run '^TestGenericGameplayRecipeExamplesRoundTrip$' -count=1",
+      "result": "passed",
+      "log": "logs/go-example-roundtrip.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "coverage": [
+    "A trigger hazard reduces game-scope health once per entry; health reaching zero ends the run.",
+    "A healing pickup raises health within the example's 0..3 cap and is hidden after pickup.",
+    "A key pickup increments game-scope inventory and hides the key; an exit without a key stays locked, and the exit wins after the key is acquired.",
+    "The browser simulation keeps the authored project unchanged.",
+    "Go parses, saves, reopens, and canonically serializes the format-9 custom project."
+  ],
+  "platformLimits": [
+    "Verification ran on Cloud Linux with the browser simulation and Go project parser.",
+    "The example contains one level; cross-level save/checkpoint persistence is not verified.",
+    "HUD display, macOS/Windows native GUI/GPU, packaged player export, and device execution were not run.",
+    "This is one GAME-02 vertical slice and does not complete health/inventory UI or savegame support."
+  ],
+  "github": {
+    "actionsStartedByAgent": false,
+    "localResultsAreGithubChecks": false,
+    "note": "The feature commit includes [skip ci]; no GitHub workflow or status check is claimed."
+  }
+}
