@@ -1,3 +1,5 @@
+COMMAND: env TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -count=1
+
 --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload (0.56s)
     --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/defaults (0.01s)
         export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
