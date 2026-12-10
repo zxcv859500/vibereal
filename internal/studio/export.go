@@ -66,6 +66,7 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		usedInLevel(used, level.Scene)
 	}
 	p.Assets = referencedAssets(p.Assets, used)
+	clearProjectAssetBundleFolders(&p)
 	// Original OBJ files are authoring data and are never part of a game build.
 	p.AssetSources = nil
 	// File format 14 is an authoring envelope, not a browser runtime format.

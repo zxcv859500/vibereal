@@ -1,0 +1,66 @@
+{
+  "feature": "ASSET-03 individual project asset bundle folders",
+  "recordedAtUTC": "2026-12-10",
+  "sourceBaseCommit": "e3540e9030c33c224f54a51b4e01598d2b5af097",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "workspace": "/dev/shm/vibereal-game01",
+    "resultType": "local quota-free verification"
+  },
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectAssetBundleFolder|TestProjectAssetOBJSourceCommitUndoDeleteAndRedo|TestProjectAssetBundleFolderIsAuthoringOnly|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestProjectDirectoryRoundTripAndOverwrite|TestProjectBundleRepairsMissingOrCorruptImportedAssets' -count=1",
+      "result": "passed",
+      "coverage": "format 22 boundary and round trip; nested bundle and project-directory paths; asset/OBJ-source co-location; folder command validation, stale-revision rejection and undo/redo; reimport folder retention; corrupt nested asset recovery; browser metadata preservation; runtime/save fingerprint exclusion"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectBundle|TestProjectDirectory|TestProjectAsset|TestBrowserProjectDocument' -count=1",
+      "result": "passed",
+      "coverage": "focused project storage, asset and browser compatibility regression tests"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test -race ./internal/studio -run 'TestProjectAssetBundleFolder|TestProjectAssetOBJSourceCommitUndoDeleteAndRedo|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestProjectDirectoryRoundTripAndOverwrite|TestProjectBundleRepairsMissingOrCorruptImportedAssets' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs tests/authoring_lifecycle_format.test.cjs",
+      "result": "passed",
+      "coverage": "29 browser/runtime format tests, including asset folder round-trip and path rejection"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs",
+      "result": "passed",
+      "coverage": "3 PNG texture and UV rendering tests"
+    },
+    {
+      "command": "python3 -B tests/native_png_asset_library_wiring.py",
+      "result": "passed",
+      "coverage": "Linux source-level checks for macOS/Windows asset-folder UI wiring, external-file copy wording, Windows dock sizing, and project commands"
+    },
+    {
+      "command": "python3 -B tests/native_asset_source_editor_wiring.py && python3 -B tests/native_mesh_import_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "notRun": [
+    "Full Go and Node repository regression suites",
+    "macOS AppKit build and interactive acceptance",
+    "Windows native build and interactive acceptance",
+    "GPU or device acceptance"
+  ],
+  "limitations": [
+    "This local evidence is not a GitHub status check.",
+    "Native macOS and Windows UI behavior is source-wiring checked only; the actual operating-system dialogs and project-directory writes need acceptance on those platforms.",
+    "Reconnecting an external source copies the selected file contents into the project and retains the asset ID; the original filesystem path is not stored or watched."
+  ]
+}

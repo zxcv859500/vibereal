@@ -109,6 +109,18 @@ test('runtime visit excludes unused PNG payloads and refuses unrendered base-col
   assert.throws(()=>VibeMesh.bakeRuntimeVisit({scene,prototypes:[]}),/기본색 이미지/);
 });
 
+test('browser project validation preserves safe asset folders and rejects unsafe paths',()=>{
+  const source=VibeEngine.starter();
+  source.assets=[{id:'mesh_asset',name:'mesh',model,bundleFolder:'props/wood'}];
+  const checked=VibeEngine.validate(source);
+  assert.equal(checked.assets[0].bundleFolder,'props/wood');
+  for(const bundleFolder of ['../escape','/absolute','props//wood','props\\wood','one/two/three/four/five','CON','folder.',' bad','bad ','bad:name',null]){
+    const invalid=structuredClone(source);invalid.assets[0].bundleFolder=bundleFolder;
+    assert.throws(()=>VibeEngine.validate(invalid),/에셋 저장 폴더/);
+  }
+  assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion:22,componentTypes:[]}));
+});
+
 test('resident budget counts unique actual triangles, accepts 200,000 and rejects one additional triangle',()=>{
   const repeated=n=>({...model,indices:Array.from({length:n*3},(_,i)=>i%3)});
   const assets=[{id:'large',name:'large',model:repeated(8192)},{id:'tail',name:'tail',model:repeated(3392)},{id:'one',name:'one',model}];

@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"vibereal.studio/editor/internal/gameidentity"
@@ -47,6 +48,54 @@ type projectBundleManifest struct {
 type projectBundleFile struct {
 	name string
 	data []byte
+}
+
+const (
+	projectAssetBundleFolderMaxBytes = 160
+	projectAssetBundleFolderMaxDepth = 4
+)
+
+func validateProjectAssetBundleFolder(folder string) error {
+	if folder == "" {
+		return nil
+	}
+	if len(folder) > projectAssetBundleFolderMaxBytes || strings.Contains(folder, `\`) {
+		return errors.New("에셋 저장 폴더는 프로젝트 안의 상대 경로여야 합니다.")
+	}
+	parts := strings.Split(folder, "/")
+	if len(parts) > projectAssetBundleFolderMaxDepth {
+		return fmt.Errorf("에셋 저장 폴더는 최대 %d단계까지 지원합니다.", projectAssetBundleFolderMaxDepth)
+	}
+	for _, part := range parts {
+		if part == "" || part == "." || part == ".." || strings.TrimSpace(part) != part || !validName(part) || strings.HasSuffix(part, ".") {
+			return errors.New("에셋 저장 폴더의 이름을 확인하세요.")
+		}
+		for _, r := range part {
+			if unicode.IsControl(r) || strings.ContainsRune(`<>:"|?*`, r) {
+				return errors.New("에셋 저장 폴더에는 운영체제에서 사용할 수 없는 문자가 있습니다.")
+			}
+		}
+		device := strings.ToUpper(strings.SplitN(part, ".", 2)[0])
+		switch device {
+		case "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9":
+			return errors.New("에셋 저장 폴더 이름은 Windows 예약 장치 이름일 수 없습니다.")
+		}
+	}
+	return nil
+}
+
+func projectAssetBundlePath(asset Asset) string {
+	if asset.BundleFolder == "" {
+		return "assets/" + asset.ID + ".json"
+	}
+	return "assets/" + asset.BundleFolder + "/" + asset.ID + ".json"
+}
+
+func projectAssetSourceBundlePath(id, folder string) string {
+	if folder == "" {
+		return "sources/" + id + ".obj"
+	}
+	return "sources/" + folder + "/" + id + ".obj"
 }
 
 // encodeProjectBundle writes a portable project archive with independent level,
@@ -132,7 +181,7 @@ func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) 
 		if err != nil {
 			return nil, err
 		}
-		name := "assets/" + asset.ID + ".json"
+		name := projectAssetBundlePath(asset)
 		record := projectBundleRecord(asset.ID, name, data)
 		record.Name = asset.Name
 		if asset.assetKind() == "mesh" {
@@ -147,7 +196,11 @@ func encodeProjectBundleFiles(raw json.RawMessage) ([]projectBundleFile, error) 
 	}
 	sort.Strings(sourceIDs)
 	for _, id := range sourceIDs {
-		name := "sources/" + id + ".obj"
+		assetIndex := project.assetPosition(id)
+		if assetIndex < 0 {
+			return nil, errors.New("OBJ 원본을 보관할 프로젝트 에셋을 찾을 수 없습니다.")
+		}
+		name := projectAssetSourceBundlePath(id, project.Assets[assetIndex].BundleFolder)
 		data := []byte(project.AssetSources[id])
 		manifest.Sources = append(manifest.Sources, projectBundleRecord(id, name, data))
 		files = append(files, projectBundleFile{name: name, data: data})
@@ -271,9 +324,23 @@ func decodeProjectBundleFiles(files map[string][]byte) (json.RawMessage, error) 
 	if err != nil {
 		return nil, err
 	}
+	assetFolders := make(map[string]string, len(assets))
+	for i, rawAsset := range assets {
+		var asset Asset
+		if err := json.Unmarshal(rawAsset, &asset); err != nil || projectAssetBundlePath(asset) != manifest.Assets[i].Path {
+			return nil, fmt.Errorf("휴대용 프로젝트의 에셋 %s 경로와 저장 폴더가 일치하지 않습니다.", manifest.Assets[i].ID)
+		}
+		assetFolders[asset.ID] = asset.BundleFolder
+	}
 	sources, err := readProjectBundleSources(files, manifest.Sources)
 	if err != nil {
 		return nil, err
+	}
+	for _, source := range manifest.Sources {
+		folder, exists := assetFolders[source.ID]
+		if !exists || projectAssetSourceBundlePath(source.ID, folder) != source.Path {
+			return nil, fmt.Errorf("휴대용 프로젝트의 sources/%s.obj 경로가 에셋과 일치하지 않습니다.", source.ID)
+		}
 	}
 	expected := map[string]bool{"manifest.json": true}
 	for _, entry := range manifest.Levels {
@@ -380,7 +447,7 @@ func validateProjectBundleEntries(entries []projectBundleEntry, folder string) e
 	ids := make(map[string]bool, len(entries))
 	paths := make(map[string]bool, len(entries))
 	for _, entry := range entries {
-		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || entry.Path != folder+"/"+entry.ID+".json" || entry.Bytes < 1 || len(entry.SHA256) != sha256.Size*2 || (entry.Name != "" && !validName(entry.Name)) || (entry.SourceName != "" && !validName(entry.SourceName)) {
+		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || !validProjectBundleEntryPath(entry.Path, folder, entry.ID, ".json") || entry.Bytes < 1 || len(entry.SHA256) != sha256.Size*2 || (entry.Name != "" && !validName(entry.Name)) || (entry.SourceName != "" && !validName(entry.SourceName)) {
 			return errors.New("휴대용 프로젝트의 레벨·에셋 인덱스를 확인하세요.")
 		}
 		if _, err := hex.DecodeString(entry.SHA256); err != nil || strings.ToLower(entry.SHA256) != entry.SHA256 {
@@ -389,6 +456,30 @@ func validateProjectBundleEntries(entries []projectBundleEntry, folder string) e
 		ids[entry.ID], paths[entry.Path] = true, true
 	}
 	return nil
+}
+
+func validProjectBundleEntryPath(entryPath, root, id, extension string) bool {
+	if root == "levels" {
+		return entryPath == root+"/"+id+extension
+	}
+	prefix := root + "/"
+	if !strings.HasPrefix(entryPath, prefix) || strings.Contains(entryPath, `\`) || path.Clean(entryPath) != entryPath || strings.HasPrefix(entryPath, "/") {
+		return false
+	}
+	if path.Base(entryPath) != id+extension {
+		return false
+	}
+	folder := strings.TrimPrefix(path.Dir(entryPath), root)
+	folder = strings.TrimPrefix(folder, "/")
+	return validateProjectAssetBundleFolder(folder) == nil
+}
+
+func projectBundleFolderFromEntryPath(entryPath, root, id, extension string) (string, bool) {
+	if !validProjectBundleEntryPath(entryPath, root, id, extension) {
+		return "", false
+	}
+	folder := strings.TrimPrefix(path.Dir(entryPath), root)
+	return strings.TrimPrefix(folder, "/"), true
 }
 
 func readProjectBundleSources(files map[string][]byte, entries []projectBundleEntry) (map[string]string, error) {
@@ -411,7 +502,7 @@ func readProjectBundleSourcesDetailed(files map[string][]byte, entries []project
 	ids := make(map[string]bool, len(entries))
 	var total int
 	for _, entry := range entries {
-		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || entry.Path != "sources/"+entry.ID+".obj" || entry.Bytes < 1 || entry.Bytes > maxProjectFileBytes || len(entry.SHA256) != sha256.Size*2 {
+		if !idPattern.MatchString(entry.ID) || ids[entry.ID] || paths[entry.Path] || !validProjectBundleEntryPath(entry.Path, "sources", entry.ID, ".obj") || entry.Bytes < 1 || entry.Bytes > maxProjectFileBytes || len(entry.SHA256) != sha256.Size*2 {
 			issues = append(issues, projectBundleSourceIssue{id: entry.ID, message: fmt.Sprintf("휴대용 프로젝트의 %s OBJ 원본 인덱스를 확인하세요.", entry.Path)})
 			continue
 		}

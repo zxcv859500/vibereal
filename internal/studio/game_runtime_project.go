@@ -27,6 +27,7 @@ func marshalGameRuntimeProject(project GameProject) ([]byte, error) {
 	// The runtime payload needs compiled meshes, not their editor source files.
 	project = project.editable()
 	project.AssetSources = nil
+	clearProjectAssetBundleFolders(&project)
 	if err := project.validate(); err != nil {
 		return nil, err
 	}
@@ -48,6 +49,18 @@ func marshalGameRuntimeProject(project GameProject) ([]byte, error) {
 		return nil, errors.New("게임 실행 데이터는 32 MiB까지 지원합니다.")
 	}
 	return data, nil
+}
+
+func clearProjectAssetBundleFolders(project *GameProject) {
+	if project == nil {
+		return
+	}
+	for i := range project.Assets {
+		project.Assets[i].BundleFolder = ""
+	}
+	if project.Version == gameProjectAssetBundleFoldersVersion {
+		project.Version = gameProjectBaseColorAssetsVersion
+	}
 }
 
 func unmarshalGameRuntimeProject(data []byte) (GameProject, error) {

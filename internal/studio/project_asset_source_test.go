@@ -18,7 +18,8 @@ func TestProjectAssetOBJSourceCommitUndoDeleteAndRedo(t *testing.T) {
 
 	scene := mustProjectView(t, d.project, d.project.ActiveLevelID)
 	scene.addAsset(triangleAsset())
-	imported := scene.Assets[len(scene.Assets)-1]
+	imported := &scene.Assets[len(scene.Assets)-1]
+	imported.BundleFolder = "models/imported"
 	source := "# retained source\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
 	raw, err := json.Marshal(scene)
 	if err != nil {
@@ -27,7 +28,7 @@ func TestProjectAssetOBJSourceCommitUndoDeleteAndRedo(t *testing.T) {
 	if err := d.changeWithAssetSource(raw, "가져옴", "assetImport", nil, &assetSourceUpdate{AssetID: imported.ID, Text: source}); err != nil {
 		t.Fatal("import transaction failed:", err)
 	}
-	if d.project.Version != gameProjectAssetSourceVersion || d.project.AssetSources[imported.ID] != source {
+	if d.project.Version != gameProjectAssetBundleFoldersVersion || d.project.AssetSources[imported.ID] != source || d.project.Assets[len(d.project.Assets)-1].BundleFolder != "models/imported" {
 		t.Fatalf("source was not committed with asset: version=%d sources=%v", d.project.Version, d.project.AssetSources)
 	}
 	saved, err := d.app.readProject()
@@ -49,8 +50,8 @@ func TestProjectAssetOBJSourceCommitUndoDeleteAndRedo(t *testing.T) {
 	if err := d.changeWithAssetSource(raw, "다시 가져옴", "assetReimport", nil, &assetSourceUpdate{AssetID: imported.ID, Text: reimportedSource}); err != nil {
 		t.Fatal("reimport transaction failed:", err)
 	}
-	if d.project.AssetSources[imported.ID] != reimportedSource {
-		t.Fatal("reimport did not replace the original OBJ text")
+	if d.project.AssetSources[imported.ID] != reimportedSource || d.project.Assets[len(d.project.Assets)-1].BundleFolder != "models/imported" {
+		t.Fatal("reimport did not replace the original OBJ text while preserving its storage folder")
 	}
 	if err := d.change(d.undo[len(d.undo)-1], "undo", "undo"); err != nil || d.project.AssetSources[imported.ID] != source {
 		t.Fatal("undo did not restore the previous reimport source:", err)
@@ -96,6 +97,46 @@ func TestProjectAssetOBJSourceIsExcludedFromRuntimeAndSaveFingerprint(t *testing
 		t.Fatal("native deployment project contains original OBJ source text")
 	}
 
+}
+
+func TestProjectAssetBundleFolderIsAuthoringOnly(t *testing.T) {
+	project := releaseProjectFixture(t, gameUIProjectVersion)
+	project.Version = gameComponentTypesVersion
+	project.ComponentTypes = []ComponentTypeDefinition{}
+	project.Version = gameProjectBaseColorAssetsVersion
+	project.Identity = saveIdentityFixture(t)
+	project.Assets = []Asset{{ID: "asset-mesh", Name: "메시", Model: triangleAsset()}}
+	project.Levels[0].Scene.Objects[0].AssetID = "asset-mesh"
+	project.promoteVersion()
+	withoutFolder := project.editable()
+	withoutFolder.Version = gameProjectAssetBundleFoldersVersion
+	baseline := contentHashForTest(t, contentProjectBytes(t, withoutFolder))
+
+	project.Assets[0].BundleFolder = "props/wood"
+	project.promoteVersion()
+	if got := contentHashForTest(t, contentProjectBytes(t, project)); got != baseline {
+		t.Fatal("moving an asset changed the game-content fingerprint")
+	}
+	runtime, err := marshalGameRuntimeProject(project)
+	if err != nil {
+		t.Fatal("marshal runtime project:", err)
+	}
+	if bytes.Contains(runtime, []byte("bundleFolder")) {
+		t.Fatal("runtime payload contains editor-only asset storage paths")
+	}
+	loaded, err := unmarshalGameRuntimeProject(runtime)
+	if err != nil || loaded.Version != gameProjectBaseColorAssetsVersion || loaded.Assets[0].BundleFolder != "" {
+		t.Fatalf("runtime project retained asset storage metadata: version=%d folder=%q err=%v", loaded.Version, loaded.Assets[0].BundleFolder, err)
+	}
+	deployed, err := project.nativeDeploymentProject()
+	if err != nil || deployed.Version != gameProjectBaseColorAssetsVersion {
+		t.Fatalf("native deployment retained editor-only project format: version=%d err=%v", deployed.Version, err)
+	}
+	for _, asset := range deployed.Assets {
+		if asset.BundleFolder != "" {
+			t.Fatalf("native deployment retained editor-only asset storage metadata: %+v", asset)
+		}
+	}
 }
 
 func TestProjectMeshAttributesAffectSaveFingerprint(t *testing.T) {

@@ -94,6 +94,7 @@ enum ID {
     LibraryUsage = 243,
     LibraryDeduplicate = 244,
     LibraryReplaceReferences = 245,
+    LibraryFolder = 246,
     ReplaceAssetFirst = 5000,
     FormSave = 250,
     FormCancel,
@@ -113,7 +114,7 @@ enum ID {
     OpenProjectFolder,
     SaveProjectFolder
 };
-enum class Form { Settings, Project, Body, AssetName, AssetSource, LevelCreate, LevelName, ProjectName, Portal, Transform };
+enum class Form { Settings, Project, Body, AssetName, AssetSource, AssetFolder, LevelCreate, LevelName, ProjectName, Portal, Transform };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
 HINSTANCE instance;
@@ -860,12 +861,14 @@ void chooseFile(const std::string &action) {
     if (ext) picker->SetDefaultExtension(ext);
     const auto *selectedAsset = action == "assetReimport" ? AssetLibrary::find(scene, library.selectedID) : nullptr;
     const bool selectedImage = selectedAsset && selectedAsset->value("kind", std::string{}) == "image";
-    picker->SetTitle(action == "assetReimport" ? (selectedImage ? L"프로젝트 PNG 이미지 교체" : L"프로젝트 에셋의 모델 교체")
+    picker->SetTitle(action == "assetReimport" ? (selectedImage ? L"프로젝트 PNG 이미지 다시 연결" : L"프로젝트 에셋의 모델 다시 연결")
                      : action == "assetImport" ? L"프로젝트 에셋 가져오기"
                      : action == "obj"      ? L"선택한 오브젝트의 OBJ 가져오기"
                      : action == "export" ? L"게임 내보내기"
                      : save               ? L"프로젝트 저장"
                                           : L"프로젝트 열기");
+    if (action == "assetReimport")
+        picker->SetOkButtonLabel(L"프로젝트에 복사");
     if (save)
         picker->SetFileName(
             (wide(state.value("projectName",scene.value("name", "Vibereal"))) + (action == "save" ? L".vibereal" : L".html"))
@@ -1088,6 +1091,10 @@ void saveForm(bool test = false) {
                     name.data(), int(name.size()), query.data(), int(query.size()), nullptr, nullptr, nullptr, 0) < 0)
                 SetWindowTextW(library.search, L"");
             channel.send({{"type", "assetRename"}, {"assetId", editingAsset}, {"name", utf8(name)}});
+        } else if (currentForm == Form::AssetFolder) {
+            channel.send({{"type", "assetStorageFolderSet"}, {"assetId", editingAsset},
+                          {"bundleFolder", utf8(contents(field("bundleFolder")))},
+                          {"baseProjectRevision", editingAssetRevision}});
         } else if (currentForm == Form::AssetSource) {
             const auto text = utf8(contents(field("sourceText")));
             if (text.empty() || text.size() > (2u << 20) || text.find(char{0}) != std::string::npos) {
@@ -1248,7 +1255,7 @@ void showForm(Form which) {
     if (which == Form::Portal && (!object() || object()->value("type","")!="gate")) return;
     if ((which == Form::Body || which == Form::Transform) && !object())
         return;
-    if ((which == Form::AssetName || which == Form::AssetSource) && !AssetLibrary::find(scene, library.selectedID))
+    if ((which == Form::AssetName || which == Form::AssetSource || which == Form::AssetFolder) && !AssetLibrary::find(scene, library.selectedID))
         return;
     if (which != Form::Settings && (scene.empty() || isPlaying))
         return;
@@ -1261,6 +1268,7 @@ void showForm(Form which) {
                  : which == Form::Portal ? L"관문의 포탈 연결"
                  : which == Form::Transform ? L"회전 · 축 배율 · 부모"
                  : which == Form::AssetName ? L"에셋 이름 변경"
+                 : which == Form::AssetFolder ? L"프로젝트 안에서 에셋 파일 이동"
                  : which == Form::AssetSource ? L"OBJ 원본 편집"
                  : which == Form::Settings  ? L"환경 설정"
                  : which == Form::Project ? L"장면 설정"
@@ -1302,6 +1310,14 @@ void showForm(Form which) {
         editingAsset = library.selectedID;
         addField("name", L"에셋 이름", wide(AssetLibrary::find(scene, editingAsset)->at("name").get<std::string>()));
         SendMessageW(field("name"), EM_SETSEL, 0, -1);
+    } else if (which == Form::AssetFolder) {
+        editingAsset = library.selectedID;
+        editingAssetRevision = state.value("projectRevision", std::string{});
+        const auto *asset = AssetLibrary::find(scene, editingAsset);
+        if (!asset) { closeForm(); return; }
+        addField("bundleFolder", L"폴더 · 예: props/wood (비우면 기본 위치)", wide(asset->value("bundleFolder", std::string{})));
+        SendMessageW(field("bundleFolder"), EM_SETLIMITTEXT, 160, 0);
+        SetDlgItemTextW(form, 900, L"에셋 파일과 보관 중인 OBJ 원본이 함께 이동합니다. 프로젝트 안의 상대 폴더만 입력하세요.");
     } else if (which == Form::AssetSource) {
         editingAsset = library.selectedID;
         addMultilineField("sourceText", L"Wavefront OBJ 원본 · 2 MiB 이하", wide(assetSourceDraft));
@@ -1445,6 +1461,8 @@ void layout() {
     int dockHeight = dock == Dock::Closed ? 0 : std::clamp(h / 5, 119, 175);
     if (dock == Dock::Levels || (dock == Dock::Content && (projectSource || prefabSource)))
         dockHeight = std::clamp(h / 4, 189, 225);
+    if (dock == Dock::Content && projectSource)
+        dockHeight = std::max(dockHeight, 217);
     int dockY = contentEnd - dockHeight;
     int vpHeight = sidesHeight - dockHeight - (dockHeight ? gutter : 0);
     const int outHeight = std::clamp(sidesHeight * 42 / 100, 157, std::max(157, sidesHeight - 290)),
@@ -1559,13 +1577,14 @@ void layout() {
         visible(ctrl, content && !projectSource && !prefabSource);
     for (HWND ctrl : {library.search, library.list})
         visible(ctrl, libraryOpen);
-    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.remove})
+    for (HWND ctrl : {library.preview, library.title, library.summary, library.rename, library.replace, library.source, library.usageDetails, library.folder, library.remove})
         visible(ctrl, libraryOpen && hasAsset);
     visible(library.deduplicate, libraryOpen && hasAsset && library.duplicateCount > 0);
     visible(library.replaceReferences, libraryOpen && hasAsset && library.replacementCount > 0);
     for (HWND ctrl : {library.rename, library.replace, library.remove})
         EnableWindow(ctrl, !isPlaying && hasAsset);
     EnableWindow(library.source, !isPlaying && hasAsset && hasAssetSource(library.selectedID));
+    EnableWindow(library.folder, !isPlaying && hasAsset && !state.value("projectRevision", std::string{}).empty());
     EnableWindow(library.usageDetails, !isPlaying && hasAsset);
     EnableWindow(library.deduplicate, !isPlaying && hasAsset && library.duplicateCount > 0);
     EnableWindow(library.replaceReferences, !isPlaying && hasAsset && library.replacementCount > 0);
@@ -1617,6 +1636,7 @@ void layout() {
                 place(library.remove, dataX + 107, y + 85, 46, 24);
             }
             place(library.replaceReferences, dataX, y + 113, std::min(190, dataW), 24);
+            place(library.folder, dataX, y + 141, std::min(190, dataW), 24);
             place(library.empty, previewX, y, left + lw - 13 - previewX, bodyH);
         } else {
             int cell = std::min(92, (lw - 32 - int(kinds.size()-1) * 5) / int(kinds.size()));
@@ -1872,11 +1892,12 @@ void createUI() {
     SendMessageW(library.title, WM_SETFONT, (WPARAM)heading, FALSE);
     library.summary = command(L"", LibraryBaseColor, Button::Choice);
     library.rename = command(L"이름 변경", LibraryRename, Button::Choice);
-    library.replace = command(L"모델 교체…", LibraryReimport, Button::Choice);
+    library.replace = command(L"모델 다시 연결…", LibraryReimport, Button::Choice);
     library.source = command(L"OBJ 원본 편집…", LibrarySourceEdit, Button::Choice);
     library.usageDetails = command(L"사용처 보기…", LibraryUsage, Button::Choice);
     library.deduplicate = command(L"중복 통합", LibraryDeduplicate, Button::Choice);
     library.replaceReferences = command(L"참조 대체 후 삭제", LibraryReplaceReferences, Button::Choice);
+    library.folder = command(L"프로젝트 폴더 이동…", LibraryFolder, Button::Choice);
     library.remove = command(L"삭제", LibraryRemove, Button::Choice);
     library.empty = panelLabel(L"PNG 이미지나 OBJ, glTF, GLB 모델을 가져와 프로젝트에 추가하세요.", Surface::Panel, chrome::muted);
     addAsset = command(L"레벨에 추가", AddAsset, Button::Apply, Icon::Add);
@@ -2083,6 +2104,10 @@ void handleCommand(int id, int notification) {
                 channel.send({{"type", "assetReplaceAndDelete"}, {"assetId", selectedAssetID},
                               {"replacementAssetId", replacement.first}, {"baseProjectRevision", revision}});
         }
+        break;
+    case LibraryFolder:
+        if (!isPlaying && AssetLibrary::find(scene, library.selectedID))
+            showForm(Form::AssetFolder);
         break;
     case LibraryBaseColor: {
         if (isPlaying || !library.baseColorEligible) break;

@@ -78,6 +78,14 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 	if err := validateProjectBundleEntries(manifest.Assets, "assets"); err != nil {
 		return nil, nil, err
 	}
+	assetFolders := make(map[string]string, len(manifest.Assets))
+	for _, entry := range manifest.Assets {
+		folder, ok := projectBundleFolderFromEntryPath(entry.Path, "assets", entry.ID, ".json")
+		if !ok {
+			return nil, nil, errors.New("휴대용 프로젝트의 에셋 저장 경로를 확인하세요.")
+		}
+		assetFolders[entry.ID] = folder
+	}
 	if _, err := readProjectBundleEntries(copyFiles, manifest.Levels, "levels"); err != nil {
 		return nil, nil, err
 	}
@@ -110,6 +118,12 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 		}
 	}
 	sources, sourceIssues := readProjectBundleSourcesDetailed(copyFiles, manifest.Sources)
+	for _, entry := range manifest.Sources {
+		folder, exists := assetFolders[entry.ID]
+		if !exists || projectAssetSourceBundlePath(entry.ID, folder) != entry.Path {
+			return nil, nil, fmt.Errorf("휴대용 프로젝트의 %s 원본 경로가 에셋 저장 폴더와 일치하지 않습니다.", entry.Path)
+		}
+	}
 	issuesByID := make(map[string]string, len(sourceIssues))
 	for _, issue := range sourceIssues {
 		issuesByID[issue.id] = issue.message
@@ -119,7 +133,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 		if _, damaged := damagedAssets[entry.ID]; !damaged {
 			continue
 		}
-		sourcePath := "sources/" + entry.ID + ".obj"
+		sourcePath := projectAssetSourceBundlePath(entry.ID, assetFolders[entry.ID])
 		if issue, listed := issuesByID[entry.ID]; listed {
 			sourceDiagnostics = append(sourceDiagnostics, fmt.Sprintf("%s가 손상되었고 OBJ 원본도 사용할 수 없습니다: %s", entry.Path, issue))
 			continue
@@ -193,7 +207,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 		if assetName == "" {
 			assetName = "복구한 에셋"
 		}
-		recovered := Asset{ID: entry.ID, Name: assetName, Model: mesh}
+		recovered := Asset{ID: entry.ID, Name: assetName, Model: mesh, BundleFolder: assetFolders[entry.ID]}
 		if _, err := indexAssets([]Asset{recovered}); err != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("%s 복구 결과가 프로젝트 에셋 규칙을 만족하지 않습니다.", entry.Path))
 			continue
@@ -227,7 +241,7 @@ func repairProjectBundleAssets(files map[string][]byte, rebuild projectOBJRebuil
 }
 
 func validProjectBundleAsset(asset Asset, entry projectBundleEntry) bool {
-	if asset.ID != entry.ID || asset.validateStructure() != nil {
+	if asset.ID != entry.ID || projectAssetBundlePath(asset) != entry.Path || asset.validateStructure() != nil {
 		return false
 	}
 	if entry.Name != "" && asset.Name != entry.Name {
