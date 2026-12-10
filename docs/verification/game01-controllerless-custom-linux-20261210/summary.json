@@ -43,24 +43,29 @@
     "GitHub Actions were not manually started or rerun. Local Linux results are not GitHub status checks.",
     "This is one GAME-01 feature slice. Full start/progress/win/lose/checkpoint policies and native device acceptance remain open."
   ],
-  "review": {
-    "firstHeadSha": "ed39a48ff8cfcf3ab807364ac64388c40171b7fd",
-    "finding": "P2: native remove controls did not disable deletion of the final exit in built-in modes, although the host preserved the scene on save failure.",
-    "fix": "Added equivalent exit-role counts to Windows/macOS delete controls and a Linux source-contract regression. Browser, focused Go, source-contract, and static checks passed after the fix.",
-    "firstRoundComment": "https://github.com/zxcv859500/vibereal/pull/166#issuecomment-7574266147",
-    "status": "fixed; awaiting independent re-review"
-  },
   "pullRequest": {
     "number": 166,
     "url": "https://github.com/zxcv859500/vibereal/pull/166",
-    "state": "open",
-    "headShaBeforeReviewFix": "ed39a48ff8cfcf3ab807364ac64388c40171b7fd",
-    "observedWorkflow": {
-      "runNumber": 119,
-      "runId": 48466170630,
-      "status": "in_progress",
-      "conclusion": null,
-      "combinedStatuses": []
-    }
+    "stateAtLastRead": "open",
+    "headShaAtLastRead": "cabbbac5bede9b8413c30c3c3b0dca8d94384f71",
+    "workflowSnapshots": [
+      {
+        "headSha": "ed39a48ff8cfcf3ab807364ac64388c40171b7fd",
+        "runNumber": 119,
+        "runId": 48466170630,
+        "status": "in_progress",
+        "conclusion": null,
+        "combinedStatuses": []
+      },
+      {
+        "headSha": "cabbbac5bede9b8413c30c3c3b0dca8d94384f71",
+        "runNumber": 120,
+        "runId": 48467177170,
+        "status": "in_progress",
+        "conclusion": null,
+        "combinedStatuses": []
+      }
+    ],
+    "note": "Workflow runs were inspected read-only and observed in progress; no Actions run was started or rerun."
   }
 }
