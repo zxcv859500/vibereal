@@ -60,19 +60,20 @@ test('generic race recipe wins at the exit and loses when its behavior timer exp
 test('generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes',()=>{
   const pursuit=open('Survive');
   try{
-    const start=pose(pursuit.sim,'hazard').p[0];frames(pursuit.sim,6*60);
+    const start=pose(pursuit.sim,'hazard').p[0];frames(pursuit.sim,8*60);
     const result=pursuit.sim.snapshot();
     assert.ok(pose(pursuit.sim,'hazard').p[0]<start);
     assert.equal(result.status.mode,'lost');assert.equal(result.status.message,'추적 가시에 닿았습니다. 다시 도전하세요.');
-    assert.equal(result.logic.variables['level:elapsed'],3);
+    assert.equal(result.logic.variables['level:elapsed'],7);
   }finally{pursuit.sim.dispose();}
-  const safe=open('Survive'),safeScene=structuredClone(safe.scene);
+  const safe=open('Survive');
   try{
-    safeScene.objects=safeScene.objects.filter(object=>object.id!=='hazard');
-    safeScene.logic.rules=safeScene.logic.rules.filter(rule=>!['survive_clock','survive_hit'].includes(rule.id));
-    const sim=VibeSimulation.create(safeScene);
-    try{frames(sim,21*60);assert.equal(sim.snapshot().status.mode,'won');assert.equal(sim.snapshot().logic.variables['level:elapsed'],20);}
-    finally{sim.dispose();}
+    for(let i=0;i<20*60;i++){
+      safe.sim.input({keys:['KeyA','KeyW'],jump:0,paused:false});safe.sim.advance(1/60);
+      if(safe.sim.snapshot().status.mode!=='play')break;
+    }
+    assert.equal(safe.sim.snapshot().status.mode,'won','the unmodified sample must allow the player to evade the hazard for 20 seconds');
+    assert.equal(safe.sim.snapshot().logic.variables['level:elapsed'],20);
     assert.deepEqual(safe.project,safe.original);
   }finally{safe.sim.dispose();}
 });

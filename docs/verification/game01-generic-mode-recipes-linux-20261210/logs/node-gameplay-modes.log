@@ -1,18 +1,18 @@
-✔ generic collect recipe increments score, hides each item, blocks early exit and wins at the goal (204.91548ms)
-✔ generic race recipe wins at the exit and loses when its behavior timer expires (333.221656ms)
-✔ generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes (209.133015ms)
-✔ scene format 13 preserves explicit version 1 and legacy scenes keep their old wire shape (5.154809ms)
-✔ collect v1 golden keeps score, closed gate, opened gate and win identical to legacy rules (247.139697ms)
-✔ race v1 golden keeps exit wins and countdown timeout losses identical to legacy rules (43.183242ms)
-✔ survive v1 golden keeps hazard pursuit, contact loss and timeout win identical to legacy rules (17.532483ms)
-✔ headless collect snapshots contain complete state and leave the editable scene intact (32.301098ms)
-✔ race clock consumes elapsed time, ignores paused time and survives resend of jump count (2.000175ms)
-✔ survival sends the chasing hazard pose and terminates on contact or timeout (4.946097ms)
-✔ format 12 custom scenes can start without a controller or gate (5.901738ms)
-✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=false (31.069383ms)
-✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=true (78.61685ms)
-✔ a linked gate travels before reaching the collection goal and can use the destination player start (15.233271ms)
-✔ Cannon snapshots use imported scaled collider bounds and recover the original mesh origin (154.277515ms)
+✔ generic collect recipe increments score, hides each item, blocks early exit and wins at the goal (264.681238ms)
+✔ generic race recipe wins at the exit and loses when its behavior timer expires (408.030158ms)
+✔ generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes (318.639216ms)
+✔ scene format 13 preserves explicit version 1 and legacy scenes keep their old wire shape (4.448991ms)
+✔ collect v1 golden keeps score, closed gate, opened gate and win identical to legacy rules (244.720947ms)
+✔ race v1 golden keeps exit wins and countdown timeout losses identical to legacy rules (39.058562ms)
+✔ survive v1 golden keeps hazard pursuit, contact loss and timeout win identical to legacy rules (17.539848ms)
+✔ headless collect snapshots contain complete state and leave the editable scene intact (41.437825ms)
+✔ race clock consumes elapsed time, ignores paused time and survives resend of jump count (1.673465ms)
+✔ survival sends the chasing hazard pose and terminates on contact or timeout (2.128656ms)
+✔ format 12 custom scenes can start without a controller or gate (4.855699ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=false (14.793756ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=true (102.684353ms)
+✔ a linked gate travels before reaching the collection goal and can use the destination player start (3.389484ms)
+✔ Cannon snapshots use imported scaled collider bounds and recover the original mesh origin (159.632707ms)
 ℹ tests 15
 ℹ suites 0
 ℹ pass 15
@@ -20,4 +20,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 869.631391
+ℹ duration_ms 1100.724565
