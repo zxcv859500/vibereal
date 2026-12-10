@@ -1,0 +1,54 @@
+{
+  "feature": "GAME-01 generic behavior recipes for collect, race, and survive objectives",
+  "date": "2026-12-10",
+  "environment": {
+    "provider": "Cloud",
+    "os": "Linux",
+    "repository": "zxcv859500/vibereal",
+    "canonicalRoot": "/dev/shm/vibereal-game01",
+    "branch": "codex/game01-generic-rules-20261210",
+    "sourceCommit": "e43c47381d72c127c84fb7201d7df443df95b71d"
+  },
+  "artifacts": [
+    "examples/Generic-Collect.vibereal.json",
+    "examples/Generic-Race.vibereal.json",
+    "examples/Generic-Survive.vibereal.json",
+    "docs/GAME-01-GENERIC-RULES.ko.md"
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/gameplay-recipes.test.cjs tests/mode-presets.test.cjs tests/simulation.test.cjs",
+      "result": "passed",
+      "passed": 15,
+      "failed": 0,
+      "log": "logs/node-gameplay-modes.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run '^TestGenericGameplayRecipeExamplesRoundTrip$' -count=1",
+      "result": "passed",
+      "log": "logs/go-example-roundtrip.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "coverage": [
+    "Collect: generic score increases once per item, collected items hide, early exit stays locked, and the goal triggers win.",
+    "Race: exit triggers win before the generic timer; timer expiry triggers lose and stops elapsed-time updates.",
+    "Survive: a repeated timer and property expressions move a generic hazard, contact triggers lose, and the survival timer triggers win.",
+    "Go project parsing and portable save/reopen are canonical for all three version-9 custom projects.",
+    "Simulation does not modify the authored project data."
+  ],
+  "platformLimits": [
+    "Verification ran on Cloud Linux with the browser simulation and Go project parser.",
+    "macOS/Windows native build, GUI, GPU, device execution, and packaged player exports were not run.",
+    "The generic survive example updates at 10 Hz and approximates built-in pursuit; per-route speed and update cadence are not identical.",
+    "This feature does not define the remaining cross-level checkpoint/save policy or complete GAME-01."
+  ],
+  "github": {
+    "actionsStartedByAgent": false,
+    "localResultsAreGithubChecks": false,
+    "note": "The implementation commit includes [skip ci]. No GitHub status check is claimed."
+  }
+}
