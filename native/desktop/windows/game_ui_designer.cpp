@@ -325,6 +325,11 @@ public:
         if(canvas)canvas->cancel();
         if (childModal) { status(L"열린 속성 창을 먼저 적용하거나 취소하세요."); return false; }
         if (draft.pending()) { status(L"저장 결과를 확인한 뒤 닫을 수 있습니다."); return false; }
+        if(questDataDraft.is_array()){
+            const auto prompt=draft.dirty()?L"화면 초안과 퀘스트·보상 데이터 초안이 프로젝트에 적용되지 않았습니다. 둘 다 버리고 닫을까요?":L"퀘스트·보상 데이터 초안이 프로젝트에 적용되지 않았습니다. 버리고 닫을까요?";
+            if(MessageBoxW(window,prompt,L"저장하지 않은 데이터",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES)return false;
+            questDataDraft=Json();questDataDraftRevision.clear();return true;
+        }
         return abandon(L"화면 초안을 저장하지 않고 디자이너를 닫을까요?");
     }
     void close() { if (canClose()) { canvas.reset(); DestroyWindow(window); } }

@@ -245,6 +245,7 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
 }
 - (NSScrollView *)tableScroll:(NSTableView *)table { NSScrollView *scroll=[NSScrollView new]; scroll.hasVerticalScroller=YES; scroll.documentView=table; return scroll; }
 - (BOOL)hasDraft { return _draft.dirty || _formTouched || _referenceTouched || _images.dirty; }
+- (BOOL)hasUnappliedChanges { return [self hasDraft] || _questDataDraft != nil; }
 - (void)controlTextDidChange:(NSNotification *)note { _referenceTouched=YES;[self invalidatePreview];[self updateControls]; }
 - (void)showMessage:(NSString *)message { _status.stringValue=message ?: @""; }
 - (void)setBackend:(NSString *)backend { [_canvas setBackend:backend]; }
@@ -265,7 +266,7 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
     [_images setBlocked:_draft.pending || _draft.disconnected || _draft.stale || _draft.playing];
     [_canvas setEditingEnabled:!_draft.pending && !_draft.disconnected && !_draft.stale && !_draft.playing && _draft.screen!=nil];
     _flowMap.enabled=!_draft.pending && !_draft.disconnected && !_draft.stale && !_draft.playing && [_draft.library[@"screens"] count]>0;
-    self.window.documentEdited=[self hasDraft];
+    self.window.documentEdited=[self hasUnappliedChanges];
 }
 - (BOOL)flushForms {
     [self.window makeFirstResponder:nil];
@@ -544,7 +545,13 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
         [self reloadViews];}
     else {if(_draft.stale || _draft.disconnected || _draft.playing)[self invalidatePreview];[self updateControls];[self showMessage:_draft.message];}
 }
-- (BOOL)windowShouldClose:(NSWindow *)sender {if(self.window.attachedSheet){[self showMessage:@"버튼 동작 창을 적용하거나 취소한 뒤 닫으세요."];return NO;}return [self confirmDiscard:@"게임 UI 창을 닫을까요?"]; }
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+    if(self.window.attachedSheet){[self showMessage:@"버튼 동작 창을 적용하거나 취소한 뒤 닫으세요."];return NO;}
+    if(_draft.pending){[self showMessage:@"저장 결과를 확인한 뒤 닫으세요."];return NO;}
+    if(!_questDataDraft)return [self confirmDiscard:@"게임 UI 창을 닫을까요?"];
+    NSAlert *alert=[NSAlert new];alert.messageText=@"저장하지 않은 데이터가 있습니다";alert.informativeText=[self hasDraft]?@"화면·필드 초안과 퀘스트·보상 데이터 초안은 프로젝트에 적용하지 않았습니다. 닫으면 모두 사라집니다.":@"퀘스트·보상 데이터 초안은 프로젝트에 적용하지 않았습니다. 닫으면 이 데이터 목록도 사라집니다.";[alert addButtonWithTitle:@"계속 편집"];[alert addButtonWithTitle:@"초안 버리고 닫기"];
+    if([alert runModal]!=NSAlertSecondButtonReturn)return NO;_questDataDraft=nil;_questDataDraftRevision=nil;return YES;
+}
 - (BOOL)closeIfPermitted { if(![self windowShouldClose:self.window])return NO;[self close];return YES; }
 - (void)windowWillClose:(NSNotification *)notification { _preview=nil;_previewImages=nil;[_canvas close];NSWindow *parent=self.window.parentWindow;[parent removeChildWindow:self.window];void(^closed)(void)=self.closed;if(closed)closed(); }
 @end

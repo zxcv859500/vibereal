@@ -26,6 +26,12 @@ require("_questDataDraft" in mac and "_questDataDraftRevision" in mac,
         "macOS editor loses its local data draft after a rejected save")
 require("questDataDraft" in win and "questDataDraftRevision" in win and "ownQuestDataSave" in win,
         "Windows editor loses its local data draft after a rejected save")
+mac_close = mac[mac.index("- (BOOL)windowShouldClose:"):mac.index("- (BOOL)closeIfPermitted")]
+win_close = win[win.index("bool canClose()"):win.index("void close()")]
+require("_questDataDraft" in mac_close and "닫으면" in mac_close,
+        "macOS designer can close while silently discarding the rejected quest-data draft")
+require("questDataDraft.is_array()" in win_close and "버리고 닫을까요" in win_close,
+        "Windows designer can close while silently discarding the rejected quest-data draft")
 require('option("apply","프로젝트에 적용")' in win,
         "Windows editor does not allow multiple local edits before applying the shared data draft")
 
