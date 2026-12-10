@@ -12,6 +12,8 @@ def main():
     windows = (ROOT / "native/desktop/windows/behavior_validation.cpp").read_text()
     windows_editor = (ROOT / "native/desktop/windows/behavior_editor.cpp").read_text()
     macos = (ROOT / "native/desktop/macos/BehaviorValidation.m").read_text()
+    mac_actions = (ROOT / "native/desktop/macos/ActionTree.m").read_text()
+    windows_actions = (ROOT / "native/desktop/windows/behavior_actions.cpp").read_text()
     if 'if(logic.contains("stateMachines"))version=std::max(version,9);' not in windows:
         raise AssertionError("Windows logic normalization does not promote explicit stateMachines to format 9")
     if 'kind=="operation"&&op=="overlaps"?10' not in windows:
@@ -36,14 +38,20 @@ def main():
         raise AssertionError("macOS logic normalization does not promote setAngularVelocity to behavior 13")
     if 'if([type isEqual:@"applyForce"])version=14;' not in macos:
         raise AssertionError("macOS logic normalization does not promote applyForce to behavior 14")
+    if 'if([type isEqual:@"respawn"])version=15;' not in macos:
+        raise AssertionError("macOS logic normalization does not promote respawn to behavior 15")
+    if 'if([kind isEqual:@"respawn"])' not in macos or 'if(type=="respawn") {' not in windows:
+        raise AssertionError("native validators do not validate the target-only respawn action")
+    if '@"respawn"' not in mac_actions or 'd.at("id")!="respawn"' not in windows_actions:
+        raise AssertionError("native project function editors do not keep respawn out of shared functions")
     if 'if([event[@"type"] isEqual:@"update"])version=MAX(version,14);' not in macos:
         raise AssertionError("macOS logic normalization does not promote update events to behavior 14")
     if 'type=="setVelocity"?12:type=="impulse"?11:' not in windows:
         raise AssertionError("Windows logic normalization does not promote setVelocity to behavior 12")
     if 'type=="setAngularVelocity"?13:type=="setVelocity"?12:' not in windows:
         raise AssertionError("Windows logic normalization does not promote setAngularVelocity to behavior 13")
-    if 'type=="applyForce"?14:type=="setAngularVelocity"?13:' not in windows:
-        raise AssertionError("Windows logic normalization does not promote applyForce to behavior 14")
+    if 'type=="respawn"?15:type=="applyForce"?14:type=="setAngularVelocity"?13:' not in windows:
+        raise AssertionError("Windows logic normalization does not promote respawn to behavior 15")
     if 'c.event.value("type","")=="update")version=std::max(version,14);' not in windows:
         raise AssertionError("Windows logic normalization does not promote update events to behavior 14")
     if 'type=="setAngularVelocity"?-720:physical?-100:' not in windows or 'type=="setAngularVelocity"?720:physical?100:' not in windows:
@@ -59,8 +67,8 @@ def main():
     )
     for name in catalog_wrappers:
         source = (ROOT / name).read_text()
-        if not re.search(r"componentCatalog['\"]\]\s*\[\s*['\"]version['\"]\]\s*==\s*14", source):
-            raise AssertionError(f"{name} does not expect component catalog version 14")
+        if not re.search(r"componentCatalog['\"]\]\s*\[\s*['\"]version['\"]\]\s*==\s*15", source):
+            raise AssertionError(f"{name} does not expect component catalog version 15")
     if 'for(NSDictionary *machine in logic[@"stateMachines"])' not in macos or 'actionVersion(state[@"onEnter"],context)' not in macos or 'valueVersion(condition[@"value"],context)' not in macos:
         raise AssertionError("macOS logic normalization does not inspect state-machine actions and transition conditions")
     if macos.index('if(logic[@"stateMachines"])version=MAX(version,9);') < macos.index("for(NSDictionary *v in logic[@\"variables\"])"):
@@ -86,7 +94,7 @@ def main():
             "-Wl,--gc-sections", "-o", str(binary),
         ], cwd=ROOT, env=env, check=True)
         subprocess.run([str(binary)], cwd=ROOT, env=env, check=True)
-    print("PASS: native source wiring, Windows CPU promotion through behavior 14, and macOS format preservation")
+    print("PASS: native source wiring, Windows CPU promotion through behavior 15, and macOS format preservation")
 
 
 if __name__ == "__main__":

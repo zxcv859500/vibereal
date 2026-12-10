@@ -342,6 +342,10 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
         }
     }
     if([kind isEqual:@"spawn"])return spawnError(a,c);
+    if([kind isEqual:@"respawn"]) {
+        if((error=timelineFields(a,@[@"type",@"target"],@[])))return error;
+        return actorError(a[@"target"],c,NO);
+    }
     if([@[@"destroy",@"active"] containsObject:kind]) {
         if((error=timelineFields(a,[kind isEqual:@"active"]?@[@"type",@"target",@"enabled"]:@[@"type",@"target"],@[]))) {
             // destroy explicitly accepts null; a missing target remains invalid.
@@ -649,6 +653,7 @@ static NSInteger actionVersion(NSArray *actions,NSDictionary *context) {
         if([type isEqual:@"setVelocity"])version=12;
         if([type isEqual:@"setAngularVelocity"])version=13;
         if([type isEqual:@"applyForce"])version=14;
+        if([type isEqual:@"respawn"])version=15;
         if([type isEqual:@"call"] && [a[@"scope"] isEqual:@"project"])version=MAX(version,4);
         if(a[@"payload"])version=MAX(version,2);
         for(NSString *key in @[@"value",@"payload",@"condition",@"target",@"enabled",@"text",@"seconds"])

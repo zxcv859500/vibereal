@@ -68,6 +68,80 @@ test('empty world and renderless actors have valid membership, no controller and
   r.destroy(added.rootRef);advance(r,.1);assert.deepEqual(r.snapshot().poses,[]);world.dispose();
 });
 
+test('generic respawn restores any actor spawn transform and clears physics without a player or gate',()=>{
+  const drifter=entity('drifter',{collider:collider('dynamic')},2,3,1);drifter.rotation=[0,35,0];
+  const behavior=logic([def('completed')],[rule('reset',[
+    {type:'setVelocity',target:actor('drifter'),value:[4,5,6]},
+    {type:'setAngularVelocity',target:actor('drifter'),value:[0,180,0]},
+    {type:'move',target:actor('drifter'),value:[8,4,-3]},
+    {type:'rotate',target:actor('drifter'),value:[0,90,0]},
+    {type:'respawn',target:actor('drifter')},
+    {type:'add',variable:'level:completed',value:1}
+  ])]);behavior.version=15;behavior.stateMachines=[];
+  const s=scene([drifter],behavior);s.version=12;const {runtime:r,world}=start(s);
+  assert.doesNotThrow(()=>VibeComponents.logic(behavior,s.objects,[],{projectVersion:13}));
+  assert.throws(()=>VibeComponents.logic({...behavior,version:14},s.objects,[],{projectVersion:13}));
+  assert.throws(()=>VibeComponents.logic({...behavior,rules:[rule('null',[{type:'respawn',target:{kind:'literal',value:null}}])]},s.objects,[],{projectVersion:13}),/null/);
+  const frame=r.snapshot(),body=world.raw.bodies.find(value=>value.mass>0);
+  assert.deepEqual(frame.camera,{controller:null,focus:[0,0,0]});
+  assert.deepEqual(frame.poses.find(value=>value.id==='drifter').p,[2,3,1]);
+  assert.deepEqual(frame.logic.variables['level:completed'],1,'actions after respawn still run');
+  assert.ok(body);assert.deepEqual(body.velocity.toArray(),[0,0,0]);assert.deepEqual(body.angularVelocity.toArray(),[0,0,0]);
+  assert.deepEqual(body.force.toArray(),[0,0,0]);assert.deepEqual(body.torque.toArray(),[0,0,0]);
+  assert.equal(r.readProperty('transform.local.rotation.y',r.reference('drifter')),35);
+  world.dispose();
+});
+
+test('generic respawn immediately returns a controller and camera focus to its spawn transform',()=>{
+  const player=hero(),timer=rule('respawn',[{type:'respawn',target:actor('hero')}],{type:'timer',seconds:1/60});timer.once=true;
+  const behavior=logic([], [rule('move',[{type:'move',target:actor('hero'),value:[-2,0,0]}]),timer]);behavior.version=15;behavior.stateMachines=[];
+  const s=scene([player],behavior);s.version=12;const {runtime:r,world}=start(s);
+  advance(r,1/60);
+  const frame=r.snapshot();
+  near(frame.poses.find(value=>value.id==='hero').p[0],-5);
+  near(frame.camera.focus[0],-5);
+  world.dispose();
+});
+
+test('generic respawn cancels an in-flight transform tween and discards saved transform state',()=>{
+  const marker=entity('marker');
+  const timer=rule('respawn',[{type:'respawn',target:actor('marker')},{type:'add',variable:'level:completed',value:1}],{type:'timer',seconds:.1});timer.once=true;
+  const behavior=logic([def('completed')],[
+    rule('animate',[{type:'tweenMove',target:actor('marker'),value:[8,0,0],seconds:1,easing:'linear'}]),timer
+  ]);behavior.version=15;behavior.stateMachines=[];
+  const s=scene([marker],behavior);s.version=12;const {runtime:r,world}=start(s);
+  advance(r,.05);assert.ok(r.snapshot().poses.find(value=>value.id==='marker').p[0]>0);
+  advance(r,.1);near(r.snapshot().poses.find(value=>value.id==='marker').p[0],0);
+  assert.equal(r.snapshot().logic.variables['level:completed'],1);
+  assert.equal(Object.hasOwn(r.snapshot().logic.transforms,'marker'),false);
+  advance(r,.5);near(r.snapshot().poses.find(value=>value.id==='marker').p[0],0);
+  world.dispose();
+});
+
+test('simulation checkpoint retains each actor spawn transform separately from moved state',()=>{
+  const marker=entity('marker'),behavior=logic([], [rule('move',[{type:'move',target:actor('marker'),value:[4,0,2]}])]);
+  behavior.version=15;behavior.stateMachines=[];
+  const s=scene([marker],behavior);s.version=12;const {runtime:r,world}=start(s);
+  advance(r,.02);
+  const saved=VibeCheckpointCodec.decode(r.captureCheckpoint({contentHash:'e'.repeat(64),catalogHash:'f'.repeat(64)}).simulation);
+  assert.deepEqual(JSON.parse(JSON.stringify(saved.respawns)),[{id:'marker',position:[0,0,0],rotation:[0,0,0]}]);
+  assert.equal(saved.sceneCache.find(value=>value.id==='marker').position[0],4);
+  world.dispose();
+});
+
+test('generic respawn captures the runtime spawn transform of a newly created actor',()=>{
+  const marker=entity('marker'),behavior=logic([def('created','actor',null)],[rule('create-and-reset',[
+    {type:'spawn',nodes:[{prototypeId:'marker',transform:{position:[3,2,1]}}],parent:null,result:'level:created'},
+    {type:'move',target:variable('level:created'),value:[9,4,-3]},
+    {type:'respawn',target:variable('level:created')}
+  ])]);behavior.version=15;behavior.stateMachines=[];
+  const s=scene([],behavior);s.version=12;const {runtime:r,world}=start(s,context(s,[marker]));
+  const actorRef=r.snapshot().logic.variables['level:created'];
+  assert.equal(r.exists(actorRef),true);
+  assert.deepEqual(r.snapshot().poses.find(value=>value.id===actorRef.actorId).p,[3,2,1]);
+  world.dispose();
+});
+
 test('compiled spawn result, non-player real contact pair and event.other remove projectile/enemy and drop an item',()=>{
   const projectile=entity('projectile',{collider:{...collider('dynamic',[.4,.4,.4]),shape:'sphere'}}),enemy=entity('enemy',{collider:collider('static',[2,1,2])}),item=entity('item',{trigger:{shape:'box',size:[1,1,1],offset:[0,.5,0]}});
   const behavior=logic([def('projectile','actor',null),def('enemy','actor',null),def('item','actor',null),def('hits')],[

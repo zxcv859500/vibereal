@@ -796,6 +796,62 @@ func TestBehaviorAIVersionFourteenIncludesUpdateAndApplyForce(t *testing.T) {
 	}
 }
 
+func TestBehaviorRespawnRequiresVersionFifteenAndLiveActorReference(t *testing.T) {
+	newScene := func(version int, target string) Scene {
+		s := behaviorScene(t)
+		s.Version = 12
+		s.authoring = &AuthoringContext{ProjectVersion: 13}
+		s.Logic.Version = version
+		s.Logic.StateMachines = []LogicStateMachine{}
+		s.Logic.Signals = []LogicSignal{}
+		s.Logic.Functions = []LogicFunction{}
+		s.Logic.Rules = []LogicRule{authoringRule("respawn", LogicAction{Type: "respawn", Target: json.RawMessage(target)})}
+		return s
+	}
+	if err := newScene(14, `{"kind":"actor","actor":"door"}`).validate(); err == nil {
+		t.Fatal("behavior version fourteen accepted respawn")
+	}
+	if err := newScene(15, `{"kind":"actor","actor":"door"}`).validate(); err != nil {
+		t.Fatalf("valid respawn of a static actor rejected: %v", err)
+	}
+	for name, target := range map[string]string{
+		"null":    `{"kind":"literal","value":null}`,
+		"unknown": `{"kind":"actor","actor":"missing"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := newScene(15, target).validate(); err == nil {
+				t.Fatalf("respawn accepted %s target", name)
+			}
+		})
+	}
+}
+
+func TestBehaviorAIVersionFifteenIncludesRespawnAction(t *testing.T) {
+	format, instructions, _ := editFormatForProject("openai", "시작 지점으로 되돌리는 규칙을 만들어 줘", 13)
+	defs := format["$defs"].(schema)
+	actions := defs["action15"].(schema)["anyOf"].([]schema)
+	var respawn, recursive bool
+	for _, action := range actions {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		values, _ := props["type"].(schema)["enum"].([]any)
+		if len(values) != 1 {
+			continue
+		}
+		if values[0] == "respawn" {
+			respawn = props["target"] != nil && len(action["required"].([]string)) == 2
+		}
+		if values[0] == "forEach" {
+			recursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action15"
+		}
+	}
+	if !respawn || !recursive || functionActionRef(15) != "#/$defs/action15" || !strings.Contains(instructions, "respawn") {
+		t.Fatalf("action15 respawn=%v recursive forEach=%v function ref=%q", respawn, recursive, functionActionRef(15))
+	}
+}
+
 func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
 	var checkStrict func(any)

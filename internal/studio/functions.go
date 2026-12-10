@@ -332,6 +332,9 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if a.Type == "setAngularVelocity" && c.Values.Version < 13 {
 					return false, errors.New("월드 각속도 설정에는 행동 형식 13이 필요합니다.")
 				}
+				if a.Type == "respawn" && c.Values.Version < 15 {
+					return false, errors.New("생성 위치로 되돌리려면 행동 형식 15가 필요합니다.")
+				}
 				if a.Type == "applyForce" && c.Values.Version < 14 {
 					return false, errors.New("월드 힘 적용에는 행동 형식 14가 필요합니다.")
 				}
@@ -344,6 +347,15 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 					}
 				}
 				switch a.Type {
+				case "respawn":
+					t, err := c.Values.infer(a.Target)
+					if err != nil {
+						return false, err
+					}
+					if t.Kind != "actor" || bytes.Equal(bytes.TrimSpace(t.Literal), []byte("null")) {
+						return false, errors.New("생성 위치로 되돌리려면 살아 있는 actor 대상이 필요합니다.")
+					}
+					return false, nil
 				case "spawn":
 					return false, c.validatePublicSpawn(a)
 				case "destroy", "active":
