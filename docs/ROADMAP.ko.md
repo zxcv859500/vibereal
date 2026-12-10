@@ -503,7 +503,7 @@ OBJ는 정점·면에 더해 `vn`·`vt`를 저장하고, 정적 glTF/GLB는 scen
 | --- | --- | --- | --- | --- |
 | ASSET-01 | 확장 · P1 | OBJ·glTF 2.0·GLB 2.0 정적 메시 가져오기. glTF node 변환·미터·Y-up·법선·첫 UV를 저장하고, OBJ는 기존 크기 처리와 함께 `vn`·`vt`를 보존한다. 재질·이미지·텍스처 표시·스켈레톤·애니메이션·morph target은 제외한다. FBX는 별도 도입 검토. | 지원 형식과 제외 범위를 진입점에 표시한다. 같은 표준 자료의 형상·크기·정점 법선·UV 데이터가 macOS/Windows에서 일치한다. Linux 표적 검증은 완료했으며 native UI/GPU 양쪽 수용은 실기기에서 대조한다. FBX 의존성·배포 조건을 결정하기 전 지원으로 표시하지 않는다. | Linux 구현·검증 완료 · Mac/Windows acceptance 대기 |
 | ASSET-02 | 신규 · P1 | 이미지·텍스처·재질·스켈레톤·클립·오디오 에셋 유형 | 유형별 직렬화·참조·저장 계약을 먼저 확정한다. 가져오기·미리보기·재생·배포는 해당 렌더링·애니메이션·오디오 작업과 함께 검증하며 미지원 유형은 거부한다. | PNG 라이브러리 PR #156 병합. 기본색 연결/브라우저 WebGL 미리보기는 RENDER-02에서 진행 중; native GPU·배포 게임 인수와 기타 에셋 유형은 남음. |
-| ASSET-03 | 확장 · P1 | PR #159~#161 병합 · 개별 에셋 저장 폴더 feature 진행 중 · native acceptance 대기 | 같은 종류 에셋으로 사용처를 바꾸고 원본 삭제, 프로젝트 폴더 전체 이동 후 참조를 보존한다. 현재 feature는 형식 22 `bundleFolder`로 메시/PNG 에셋 JSON과 보관된 OBJ 원본을 프로젝트 상대 하위 폴더에 함께 저장한다. 프로젝트 밖 파일 경로는 기록하지 않으며 ‘다시 연결’은 고른 파일 내용을 프로젝트에 복사한다. Mac/Windows GUI·GPU acceptance는 지원 OS에서 별도 확인한다. [이동 근거](verification/asset03-folder-relocation-linux-20261209/summary.json) · [참조 복구 근거](verification/asset03-replace-delete-linux-20261209/summary.json) | 진행 중 |
+| ASSET-03 | 확장 · P1 | 프로젝트 폴더 단위 에셋 이동 구현·Linux 검증 완료 · native acceptance 대기 | 같은 종류 에셋으로 사용처를 바꾸고 원본 삭제, 프로젝트 폴더 전체 이동 후 참조를 보존한다. PR #172는 형식 22 `bundleFolder`로 메시/PNG 에셋 JSON과 보관 OBJ 원본을 프로젝트 상대 하위 폴더에 함께 저장한다. 프로젝트 밖 파일 경로는 기록하지 않으며 ‘다시 연결’은 고른 파일 내용을 프로젝트에 복사한다. Mac/Windows GUI·GPU acceptance는 지원 OS에서 별도 확인한다. [PR #172 Linux 근거](verification/asset03-individual-folder-linux-20261210/summary.json) · [이전 이동 근거](verification/asset03-folder-relocation-linux-20261209/summary.json) · [참조 복구 근거](verification/asset03-replace-delete-linux-20261209/summary.json) | source feature complete; native acceptance pending |
 | ASSET-04 | 확장 · P2 | 비동기 가져오기·취소·변환 캐시·변경 감지, 플랫폼별 변환 | 큰 에셋 처리 중 편집기를 조작하며 취소할 수 있고, 원본 변경 시 인스턴스 설정을 보존한다. | 대기 |
 | ASSET-05 | 확장 · P2 | 폴더·태그·필터·메타데이터·라이선스·외부 제작 도구 왕복 | 에셋의 원본과 사용 조건을 추적하고 재가져오기·프로젝트 전달 후에도 연결이 유지된다. | 대기 |
 
@@ -644,7 +644,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| BUILD-01 | 확장 · P1 | 에셋 변환·압축·의존성 포함·대용량 패키지, 빌드 보고서 | 필요한 리소스만 패키징하고 누락·용량·실패 원인을 표시한다. 기존 출력 파일의 원자적 교체를 유지한다. | 대기 |
+| BUILD-01 | 확장 · P1 | 에셋 변환·압축·의존성 포함·대용량 패키지, 빌드 보고서 | 필요한 리소스만 패키징하고 누락·용량·실패 원인을 표시한다. 기존 출력 파일의 원자적 교체를 유지한다. | 진행 중 · 내보내기 보고서 v2에서 배포 에셋 목록·데이터/산출물 크기·SHA-256 제공; 변환·압축과 대용량 진단은 남음. [Linux 근거](verification/build01-export-inventory-linux-20261210/summary.json) |
 | BUILD-02 | 확장 · P1 | 게임 이름·아이콘·버전·창·품질·입력·저장 위치, 선택적 설치·제거와 편집기 파일 연결 | 휴대용 실행 파일 경로를 유지하며 설치형 제공 여부와 사용자 데이터 정책을 정한다. 별도 일반 사용자 계정·깨끗한 기기에서 실행·파일 연결·제거를 확인하고 프로젝트·세이브가 의도 없이 삭제되지 않는다. | 진행 중 |
 | BUILD-03 | 검증 · P0 | macOS 공증·외부 배포 서명, Windows 게시자 서명 절차 | 실제 게시자 자격과 CI 비밀 관리가 준비되면 깨끗한 기기에서 설치·실행·서명을 검사한다. 현재 로컬 서명과 구분한다. | 대기 |
 | BUILD-04 | 신규 · P2 | 게임/편집기 버전 업데이트·패치·이전 버전 복구, 스토어 연동 | 업데이트 중단·실패에도 실행·세이브가 보존되고 배포 채널별 요구를 확인한다. | 대기 |

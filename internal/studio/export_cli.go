@@ -1,6 +1,7 @@
 package studioapp
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -12,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"vibereal.studio/editor/internal/gamebundle"
 )
 
 const editorCommandHelp = `Usage:
@@ -116,22 +119,38 @@ func hasExportOptions(args []string) bool {
 }
 
 type nativeExportTargetReport struct {
-	Target string `json:"target"`
-	File   string `json:"file"`
-	Status string `json:"status"`
-	SHA256 string `json:"sha256,omitempty"`
-	Error  string `json:"error,omitempty"`
+	Target      string `json:"target"`
+	File        string `json:"file"`
+	Status      string `json:"status"`
+	OutputBytes int64  `json:"outputBytes,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
+	Error       string `json:"error,omitempty"`
+}
+
+type nativeExportAssetReport struct {
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Kind             string `json:"kind"`
+	JSONBytes        int    `json:"jsonBytes"`
+	BaseColorImageID string `json:"baseColorImageId,omitempty"`
 }
 
 type nativeExportReport struct {
-	Version         int                        `json:"version"`
-	Status          string                     `json:"status"`
-	Project         string                     `json:"project"`
-	SourceSHA256    string                     `json:"sourceSHA256,omitempty"`
-	RequestedTarget string                     `json:"requestedTarget"`
-	Output          string                     `json:"output"`
-	Targets         []nativeExportTargetReport `json:"targets"`
-	Error           string                     `json:"error,omitempty"`
+	Version              int                        `json:"version"`
+	Status               string                     `json:"status"`
+	Project              string                     `json:"project"`
+	SourceSHA256         string                     `json:"sourceSHA256,omitempty"`
+	SourceBytes          int64                      `json:"sourceBytes,omitempty"`
+	ProjectDataBytes     int64                      `json:"projectDataBytes,omitempty"`
+	ProjectDataSHA256    string                     `json:"projectDataSHA256,omitempty"`
+	AssetCount           int                        `json:"assetCount"`
+	AssetJSONBytes       int64                      `json:"assetJSONBytes"`
+	Assets               []nativeExportAssetReport  `json:"assets"`
+	CompletedOutputBytes int64                      `json:"completedOutputBytes"`
+	RequestedTarget      string                     `json:"requestedTarget"`
+	Output               string                     `json:"output"`
+	Targets              []nativeExportTargetReport `json:"targets"`
+	Error                string                     `json:"error,omitempty"`
 }
 
 func nativeExportTargets(target string) []nativeExportTargetReport {
@@ -152,8 +171,31 @@ func nativeExportTargets(target string) []nativeExportTargetReport {
 }
 
 func newNativeExportReport(options editorOptions) nativeExportReport {
-	return nativeExportReport{Version: 1, Status: "running", Project: options.project,
-		RequestedTarget: options.target, Output: options.output, Targets: nativeExportTargets(options.target)}
+	return nativeExportReport{Version: 2, Status: "running", Project: options.project,
+		RequestedTarget: options.target, Output: options.output, Targets: nativeExportTargets(options.target), Assets: []nativeExportAssetReport{}}
+}
+
+func nativeExportInventory(payload []byte) (int64, []nativeExportAssetReport, error) {
+	project, err := parseProject(payload)
+	if err != nil {
+		return 0, nil, err
+	}
+	assetsJSON, err := json.Marshal(project.Assets)
+	if err != nil {
+		return 0, nil, err
+	}
+	assets := make([]nativeExportAssetReport, 0, len(project.Assets))
+	for _, asset := range project.Assets {
+		raw, err := json.Marshal(asset)
+		if err != nil {
+			return 0, nil, err
+		}
+		assets = append(assets, nativeExportAssetReport{
+			ID: asset.ID, Name: asset.Name, Kind: asset.assetKind(), JSONBytes: len(raw),
+			BaseColorImageID: asset.BaseColorImageID,
+		})
+	}
+	return int64(len(assetsJSON)), assets, nil
 }
 
 func nativeExportReportBytes(report nativeExportReport) ([]byte, error) {
@@ -236,6 +278,7 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 	}
 	digest := sha256.Sum256(raw)
 	report.SourceSHA256 = hex.EncodeToString(digest[:])
+	report.SourceBytes = int64(len(raw))
 	project, err := parseProject(raw)
 	if err != nil {
 		return fail(fmt.Errorf("프로젝트를 확인하세요: %w", err))
@@ -285,7 +328,7 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 			}
 			return fail(err)
 		}
-		entry.SHA256, err = hashNativeExportFile(ctx, path)
+		entry.SHA256, entry.OutputBytes, err = hashNativeExportFile(ctx, path)
 		if err != nil {
 			entry.Status, entry.Error = "failed", err.Error()
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
@@ -293,7 +336,33 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 			}
 			return fail(err)
 		}
+		payload, err := nativeExportProjectPayload(ctx, path, entry.Target)
+		if err != nil {
+			wrapped := fmt.Errorf("배포 프로젝트를 확인할 수 없습니다: %w", err)
+			entry.Status, entry.Error = "failed", wrapped.Error()
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				entry.Status = "cancelled"
+			}
+			return fail(wrapped)
+		}
+		payloadDigest := sha256.Sum256(payload)
+		payloadSHA256 := hex.EncodeToString(payloadDigest[:])
+		if report.ProjectDataSHA256 != "" && report.ProjectDataSHA256 != payloadSHA256 {
+			entry.Status, entry.Error = "failed", "대상별 배포 프로젝트 데이터가 서로 다릅니다."
+			return fail(errors.New(entry.Error))
+		}
+		if report.ProjectDataSHA256 == "" {
+			report.ProjectDataBytes = int64(len(payload))
+			report.ProjectDataSHA256 = payloadSHA256
+			report.AssetJSONBytes, report.Assets, err = nativeExportInventory(payload)
+			if err != nil {
+				entry.Status, entry.Error = "failed", fmt.Errorf("배포할 프로젝트와 에셋을 확인할 수 없습니다: %w", err).Error()
+				return fail(errors.New(entry.Error))
+			}
+			report.AssetCount = len(report.Assets)
+		}
 		entry.Status = "succeeded"
+		report.CompletedOutputBytes += entry.OutputBytes
 		if err := saveNativeExportReport(report); err != nil {
 			return fail(fmt.Errorf("대상 완료 보고서를 저장할 수 없습니다: %w", err))
 		}
@@ -302,6 +371,53 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 		return fail(err)
 	}
 	return finishNativeExport(stdout, stderr, &report, reserved, nil, 0)
+}
+
+func nativeExportProjectPayload(ctx context.Context, path, target string) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if target != "macos-universal" {
+		payload, err := gamebundle.ReadExecutableProject(path)
+		if err == nil {
+			err = ctx.Err()
+		}
+		return payload, err
+	}
+	archive, err := zip.OpenReader(path)
+	if err != nil {
+		return nil, err
+	}
+	defer archive.Close()
+	var payloadFile *zip.File
+	for _, file := range archive.File {
+		if !strings.HasSuffix(file.Name, ".app/Contents/Resources/game.json") {
+			continue
+		}
+		if payloadFile != nil || !file.Mode().IsRegular() {
+			return nil, errors.New("macOS 게임 데이터의 위치 또는 파일 형식이 올바르지 않습니다.")
+		}
+		payloadFile = file
+	}
+	if payloadFile == nil {
+		return nil, errors.New("macOS 게임에 game.json이 없습니다.")
+	}
+	file, err := payloadFile.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	payload, err := io.ReadAll(io.LimitReader(contextReader{ctx, file}, gamebundle.MaxProjectBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(payload) == 0 || len(payload) > gamebundle.MaxProjectBytes {
+		return nil, errors.New("게임 데이터 크기를 확인하세요.")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return payload, nil
 }
 
 func readNativeExportProject(ctx context.Context, path string) ([]byte, error) {
@@ -334,15 +450,26 @@ func readNativeExportProject(ctx context.Context, path string) ([]byte, error) {
 	return raw, err
 }
 
-func hashNativeExportFile(ctx context.Context, path string) (string, error) {
+func hashNativeExportFile(ctx context.Context, path string) (string, int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	defer f.Close()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, contextReader{ctx, f}); err != nil {
-		return "", err
+	info, err := f.Stat()
+	if err != nil {
+		return "", 0, err
 	}
-	return hex.EncodeToString(hash.Sum(nil)), nil
+	if !info.Mode().IsRegular() {
+		return "", 0, errors.New("내보낸 산출물이 일반 파일이 아닙니다.")
+	}
+	hash := sha256.New()
+	bytes, err := io.Copy(hash, contextReader{ctx, f})
+	if err != nil {
+		return "", 0, err
+	}
+	if bytes != info.Size() {
+		return "", 0, errors.New("해시를 계산하는 동안 내보낸 산출물 크기가 변경되었습니다.")
+	}
+	return hex.EncodeToString(hash.Sum(nil)), bytes, nil
 }

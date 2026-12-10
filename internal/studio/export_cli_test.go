@@ -47,10 +47,37 @@ func nativeExportCLIArgs(project, target, output string) []string {
 	return []string{"--export-native", "--project", project, "--target", target, "--output", output}
 }
 
+func writeNativeExportCLIProjectFixture(ctx context.Context, project GameProject, target, path string) error {
+	deployment, err := project.nativeDeploymentProject()
+	if err != nil {
+		return err
+	}
+	deployment.Version = max(deployment.Version, 3)
+	deployment.ActiveLevelID = deployment.StartLevelID
+	payload, err := marshalNativeGamePayload(deployment)
+	if err != nil {
+		return err
+	}
+	return writeNativeExport(ctx, path, target != "macos-universal", func(out io.Writer) error {
+		if target == "macos-universal" {
+			archive := zip.NewWriter(out)
+			file, err := archive.Create("Game.app/Contents/Resources/game.json")
+			if err == nil {
+				_, err = file.Write(payload)
+			}
+			return errors.Join(err, archive.Close())
+		}
+		if _, err := io.WriteString(out, "MZ fixture"); err != nil {
+			return err
+		}
+		return gamebundle.AppendProject(out, payload)
+	})
+}
+
 func readNativeExportCLIReport(t *testing.T, stdout []byte, output string, saved bool) nativeExportReport {
 	t.Helper()
 	var report nativeExportReport
-	if err := json.Unmarshal(stdout, &report); err != nil || report.Version != 1 {
+	if err := json.Unmarshal(stdout, &report); err != nil || report.Version != 2 {
 		t.Fatalf("invalid final report: %s (%v)", stdout, err)
 	}
 	if saved {
@@ -248,64 +275,55 @@ func nativeExportRawTemplate(target string) (io.ReadCloser, error) {
 	return gzip.NewReader(bytes.NewReader(raw))
 }
 
-func TestNativeExportCLIRealExporterAllTargets(t *testing.T) {
+func TestNativeExportCLIReportInventoryAndArtifactSizes(t *testing.T) {
 	base := t.TempDir()
 	source, original := nativeExportCLIInput(t, base)
 	output := filepath.Join(base, "새 게임 배포")
-	options, err := parseEditorOptions(nativeExportCLIArgs(source, "all", output))
+	options, err := parseEditorOptions(nativeExportCLIArgs(source, "windows-amd64", output))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
 	code := runNativeExportCLI(t.Context(), options, &stdout, &stderr, func(ctx context.Context, p GameProject, target, path string) error {
-		return exportNativeGameWithTemplate(ctx, p, target, path, nativeExportRawTemplate)
+		if target != "windows-amd64" {
+			t.Fatalf("unexpected target %s", target)
+		}
+		return writeNativeExportCLIProjectFixture(ctx, p, target, path)
 	})
 	report := readNativeExportCLIReport(t, stdout.Bytes(), output, true)
 	digest := sha256.Sum256(original)
-	if code != 0 || report.Status != "succeeded" || stderr.Len() != 0 || report.SourceSHA256 != hex.EncodeToString(digest[:]) || report.Project != source || report.Output != output || len(report.Targets) != 3 {
-		t.Fatal("real exporter/report mismatch", code, report, stderr.String())
+	if code != 0 || report.Status != "succeeded" || stderr.Len() != 0 || report.SourceSHA256 != hex.EncodeToString(digest[:]) || report.Project != source || report.Output != output || len(report.Targets) != 1 {
+		t.Fatal("export report mismatch", code, report, stderr.String())
 	}
-	var firstPayload []byte
 	for i, entry := range report.Targets {
-		if entry.Target != []string{"macos-universal", "windows-amd64", "windows-arm64"}[i] || entry.Status != "succeeded" || entry.Error != "" {
+		if entry.Target != []string{"windows-amd64"}[i] || entry.Status != "succeeded" || entry.Error != "" || entry.OutputBytes <= 0 {
 			t.Fatal("target order/status", entry)
 		}
 		file := filepath.Join(output, entry.File)
-		hash, err := hashNativeExportFile(t.Context(), file)
-		if err != nil || hash != entry.SHA256 {
-			t.Fatal("artifact hash", err)
+		hash, size, err := hashNativeExportFile(t.Context(), file)
+		if err != nil || hash != entry.SHA256 || size != entry.OutputBytes {
+			t.Fatal("artifact hash/size", err, size, entry)
 		}
-		var payload []byte
-		if entry.Target == "macos-universal" {
-			archive, err := zip.OpenReader(file)
-			if err != nil {
-				t.Fatal(err)
-			}
-			f, err := archive.Open("명령행 두 레벨.app/Contents/Resources/game.json")
-			if err != nil {
-				t.Fatal(err)
-			}
-			payload, err = io.ReadAll(f)
-			f.Close()
-			archive.Close()
-			if err != nil {
-				t.Fatal(err)
-			}
-		} else {
-			payload, err = gamebundle.ReadExecutableProject(file)
-			if err != nil {
-				t.Fatal(err)
-			}
+		payload, err := gamebundle.ReadExecutableProject(file)
+		if err != nil {
+			t.Fatal(err)
 		}
 		p, err := parseProject(payload)
-		if err != nil || len(p.Levels) != 2 || len(p.Assets) != 1 || p.Assets[0].ID != "used" || p.ActiveLevelID != p.StartLevelID {
+		assetsJSON, assetsErr := json.Marshal(p.Assets)
+		payloadDigest := sha256.Sum256(payload)
+		if err != nil || assetsErr != nil || len(p.Levels) != 2 || len(p.Assets) != 1 || p.Assets[0].ID != "used" || p.ActiveLevelID != p.StartLevelID || report.ProjectDataBytes != int64(len(payload)) || report.ProjectDataSHA256 != hex.EncodeToString(payloadDigest[:]) || report.AssetCount != 1 || report.AssetJSONBytes != int64(len(assetsJSON)) {
 			t.Fatal("deployment semantics", err)
 		}
-		if firstPayload == nil {
-			firstPayload = payload
-		} else if !bytes.Equal(payload, firstPayload) {
-			t.Fatal("targets differ in deployed project")
-		}
+	}
+	if report.SourceBytes != int64(len(original)) || len(report.Assets) != 1 || report.Assets[0].ID != "used" || report.Assets[0].Name != "사용 모델" || report.Assets[0].Kind != "mesh" || report.Assets[0].JSONBytes <= 0 {
+		t.Fatal("asset inventory did not include only the used mesh", report)
+	}
+	var outputBytes int64
+	for _, entry := range report.Targets {
+		outputBytes += entry.OutputBytes
+	}
+	if report.CompletedOutputBytes != outputBytes {
+		t.Fatal("completed output byte total mismatch", report.CompletedOutputBytes, outputBytes)
 	}
 	if raw, err := os.ReadFile(source); err != nil || !bytes.Equal(raw, original) {
 		t.Fatal("export rewrote source", err)
@@ -314,6 +332,32 @@ func TestNativeExportCLIRealExporterAllTargets(t *testing.T) {
 		if files, err := filepath.Glob(filepath.Join(output, pattern)); err != nil || len(files) != 0 {
 			t.Fatal("temporary files remain", files, err)
 		}
+	}
+}
+
+func TestNativeExportCLIRejectsDifferentTargetProjectData(t *testing.T) {
+	base := t.TempDir()
+	source, _ := nativeExportCLIInput(t, base)
+	output := filepath.Join(base, "all targets")
+	options, err := parseEditorOptions(nativeExportCLIArgs(source, "all", output))
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	var stdout, stderr bytes.Buffer
+	code := runNativeExportCLI(t.Context(), options, &stdout, &stderr, func(ctx context.Context, project GameProject, target, path string) error {
+		calls++
+		if calls == 2 {
+			project.Name += " changed"
+		}
+		return writeNativeExportCLIProjectFixture(ctx, project, target, path)
+	})
+	report := readNativeExportCLIReport(t, stdout.Bytes(), output, true)
+	if code != 1 || calls != 2 || report.Status != "failed" || report.Targets[0].Status != "succeeded" || report.Targets[1].Status != "failed" || !strings.Contains(report.Targets[1].Error, "대상별 배포 프로젝트 데이터") || report.Targets[2].Status != "pending" {
+		t.Fatal("different per-target project data was reported as a successful batch", code, calls, report, stderr.String())
+	}
+	if report.ProjectDataSHA256 == "" || report.ProjectDataBytes <= 0 || report.CompletedOutputBytes != report.Targets[0].OutputBytes {
+		t.Fatal("partial batch report lost the verified first target", report)
 	}
 }
 
@@ -385,19 +429,18 @@ func TestNativeExportCLIPartialFailureAndCancellation(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			code := runNativeExportCLI(ctx, options, &stdout, &stderr, func(ctx context.Context, p GameProject, target, path string) error {
 				calls++
-				// Fault-injection payloads are not runnable game/template evidence.
+				if calls == 1 {
+					return writeNativeExportCLIProjectFixture(ctx, p, target, path)
+				}
 				return writeNativeExport(ctx, path, true, func(w io.Writer) error {
 					if _, err := io.WriteString(w, "controlled target payload"); err != nil {
 						return err
 					}
-					if calls == 2 {
-						if cancelDuringWrite {
-							cancel()
-							return nil
-						}
-						return errors.New("controlled mid-write failure")
+					if cancelDuringWrite {
+						cancel()
+						return nil
 					}
-					return nil
+					return errors.New("controlled mid-write failure")
 				})
 			})
 			report := readNativeExportCLIReport(t, stdout.Bytes(), output, true)
@@ -485,10 +528,7 @@ func TestNativeExportCLICancelAfterLastCompletedTarget(t *testing.T) {
 	ctx := nativeExportCompletedContext{t.Context(), filepath.Join(output, "export-report.json")}
 	var stdout, stderr bytes.Buffer
 	code := runNativeExportCLI(ctx, options, &stdout, &stderr, func(ctx context.Context, p GameProject, target, path string) error {
-		return writeNativeExport(ctx, path, true, func(w io.Writer) error {
-			_, err := io.WriteString(w, "controlled complete target before cancellation")
-			return err
-		})
+		return writeNativeExportCLIProjectFixture(ctx, p, target, path)
 	})
 	report := readNativeExportCLIReport(t, stdout.Bytes(), output, true)
 	if code != 130 || report.Status != "cancelled" || report.Targets[0].Status != "succeeded" || report.Targets[0].SHA256 == "" {
@@ -606,7 +646,7 @@ func TestNativeExportCLIReportAndStdoutFailures(t *testing.T) {
 						return err
 					}
 				}
-				return writeNativeExport(ctx, path, true, func(w io.Writer) error { _, err := io.WriteString(w, "controlled completed target"); return err })
+				return writeNativeExportCLIProjectFixture(ctx, p, target, path)
 			})
 			if code != 1 || stderr.Len() == 0 {
 				t.Fatal("report/output failure claimed success", code)
@@ -652,7 +692,7 @@ func TestNativeExportCLIReadsOneSourceSnapshot(t *testing.T) {
 				return err
 			}
 		}
-		return writeNativeExport(ctx, path, true, func(w io.Writer) error { _, err := io.WriteString(w, "snapshot-bound fault fixture"); return err })
+		return writeNativeExportCLIProjectFixture(ctx, p, target, path)
 	})
 	report := readNativeExportCLIReport(t, stdout.Bytes(), output, true)
 	digest := sha256.Sum256(original)

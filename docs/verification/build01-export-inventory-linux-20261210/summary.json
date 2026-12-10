@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "task": "BUILD-01 native export report asset inventory and size accounting",
+  "date": "2026-12-10",
+  "baseCommit": "131a7b234d918ae6fc0f5dc574193c14747094b1",
+  "verificationEnvironment": "quota-free Linux",
+  "commands": [
+    {
+      "command": "go test ./internal/studio -run 'Test.*NativeExportCLI|TestEditorExportCLI' -count=1",
+      "result": "passed",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'Test.*NativeExportCLI|TestEditorExportCLI' -count=1",
+      "result": "passed",
+      "log": "go-race-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "git-diff-check.log"
+    }
+  ],
+  "covered": [
+    "Report v2 measures the source file, actual packaged project payload, individual included assets, each completed artifact, SHA-256 values, and the sum of completed artifact bytes.",
+    "Report inventory is read back from each generated artifact; unused source assets are absent, and multiple targets must embed identical project payloads.",
+    "Targeted tests cover successful reporting, partial completion, cancellation, mismatched target payloads, report-write failures, and preservation of the source snapshot. Test artifacts use format-valid Windows project footers and a Mac ZIP entry; they are not native runtime binaries."
+  ],
+  "limits": [
+    "These results are local Linux evidence only and were not published as GitHub status checks.",
+    "No complete Mac or Windows native package, GUI, GPU, or supported-device acceptance is claimed. The checked-in raw template path lacked native engine metadata during local export attempts; production template regeneration and platform acceptance remain separate work.",
+    "Asset conversion and compression policy, large-package measurement, and richer failure diagnostics remain open BUILD-01 work."
+  ]
+}
