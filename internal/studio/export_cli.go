@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"vibereal.studio/editor/internal/gamebundle"
@@ -28,6 +29,9 @@ Outputs: Game-macOS-Universal.zip, Game-Windows-x64.exe, Game-Windows-ARM64.exe.
 The output directory must not exist, including files and symbolic links; its
 parent must already exist. There is no overwrite option. A failed attempt keeps
 its completed files and export-report.json. Use a new directory when retrying.
+The shared deployment payload is checked against the 32 MiB limit before any
+target file is opened; the report includes exact remaining/overflow bytes and
+the five largest included assets.
 Project format 13 remains unsupported for play/export, including projects with
 no UI. Export uses the packaged templates and never bypasses their contract.
 Final stdout is JSON (also export-report.json after directory reservation);
@@ -135,22 +139,30 @@ type nativeExportAssetReport struct {
 	BaseColorImageID string `json:"baseColorImageId,omitempty"`
 }
 
+type nativeExportPayloadSizeReport struct {
+	LimitBytes     int64                     `json:"limitBytes"`
+	RemainingBytes int64                     `json:"remainingBytes"`
+	ExceededBytes  int64                     `json:"exceededBytes"`
+	LargestAssets  []nativeExportAssetReport `json:"largestAssets"`
+}
+
 type nativeExportReport struct {
-	Version              int                        `json:"version"`
-	Status               string                     `json:"status"`
-	Project              string                     `json:"project"`
-	SourceSHA256         string                     `json:"sourceSHA256,omitempty"`
-	SourceBytes          int64                      `json:"sourceBytes,omitempty"`
-	ProjectDataBytes     int64                      `json:"projectDataBytes,omitempty"`
-	ProjectDataSHA256    string                     `json:"projectDataSHA256,omitempty"`
-	AssetCount           int                        `json:"assetCount"`
-	AssetJSONBytes       int64                      `json:"assetJSONBytes"`
-	Assets               []nativeExportAssetReport  `json:"assets"`
-	CompletedOutputBytes int64                      `json:"completedOutputBytes"`
-	RequestedTarget      string                     `json:"requestedTarget"`
-	Output               string                     `json:"output"`
-	Targets              []nativeExportTargetReport `json:"targets"`
-	Error                string                     `json:"error,omitempty"`
+	Version              int                            `json:"version"`
+	Status               string                         `json:"status"`
+	Project              string                         `json:"project"`
+	SourceSHA256         string                         `json:"sourceSHA256,omitempty"`
+	SourceBytes          int64                          `json:"sourceBytes,omitempty"`
+	ProjectDataBytes     int64                          `json:"projectDataBytes,omitempty"`
+	ProjectDataSHA256    string                         `json:"projectDataSHA256,omitempty"`
+	AssetCount           int                            `json:"assetCount"`
+	AssetJSONBytes       int64                          `json:"assetJSONBytes"`
+	Assets               []nativeExportAssetReport      `json:"assets"`
+	ProjectDataSize      *nativeExportPayloadSizeReport `json:"projectDataSize,omitempty"`
+	CompletedOutputBytes int64                          `json:"completedOutputBytes"`
+	RequestedTarget      string                         `json:"requestedTarget"`
+	Output               string                         `json:"output"`
+	Targets              []nativeExportTargetReport     `json:"targets"`
+	Error                string                         `json:"error,omitempty"`
 }
 
 func nativeExportTargets(target string) []nativeExportTargetReport {
@@ -171,15 +183,11 @@ func nativeExportTargets(target string) []nativeExportTargetReport {
 }
 
 func newNativeExportReport(options editorOptions) nativeExportReport {
-	return nativeExportReport{Version: 2, Status: "running", Project: options.project,
+	return nativeExportReport{Version: 3, Status: "running", Project: options.project,
 		RequestedTarget: options.target, Output: options.output, Targets: nativeExportTargets(options.target), Assets: []nativeExportAssetReport{}}
 }
 
-func nativeExportInventory(payload []byte) (int64, []nativeExportAssetReport, error) {
-	project, err := parseProject(payload)
-	if err != nil {
-		return 0, nil, err
-	}
+func nativeExportInventory(project GameProject) (int64, []nativeExportAssetReport, error) {
 	var assetJSONBytes int64
 	if len(project.Assets) > 0 {
 		assetsJSON, err := json.Marshal(project.Assets)
@@ -200,6 +208,38 @@ func nativeExportInventory(payload []byte) (int64, []nativeExportAssetReport, er
 		})
 	}
 	return assetJSONBytes, assets, nil
+}
+
+func applyNativeExportPlanReport(report *nativeExportReport, plan nativeExportPlan) error {
+	payloadBytes := int64(len(plan.payload))
+	digest := sha256.Sum256(plan.payload)
+	report.ProjectDataBytes = payloadBytes
+	report.ProjectDataSHA256 = hex.EncodeToString(digest[:])
+	assetJSONBytes, assets, err := nativeExportInventory(plan.project)
+	if err != nil {
+		return err
+	}
+	report.AssetJSONBytes, report.Assets = assetJSONBytes, assets
+	report.AssetCount = len(report.Assets)
+	limit := int64(gamebundle.MaxProjectBytes)
+	remaining, exceeded := int64(0), int64(0)
+	if payloadBytes <= limit {
+		remaining = limit - payloadBytes
+	} else {
+		exceeded = payloadBytes - limit
+	}
+	largest := append([]nativeExportAssetReport(nil), report.Assets...)
+	sort.SliceStable(largest, func(i, j int) bool { return largest[i].JSONBytes > largest[j].JSONBytes })
+	if len(largest) > 5 {
+		largest = largest[:5]
+	}
+	if largest == nil {
+		largest = []nativeExportAssetReport{}
+	}
+	report.ProjectDataSize = &nativeExportPayloadSizeReport{
+		LimitBytes: limit, RemainingBytes: remaining, ExceededBytes: exceeded, LargestAssets: largest,
+	}
+	return nil
 }
 
 func nativeExportReportBytes(report nativeExportReport) ([]byte, error) {
@@ -261,6 +301,15 @@ func finishNativeExport(stdout, stderr io.Writer, report *nativeExportReport, re
 // admission bypass flag and no studio/preferences/engine dependency here.
 func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stderr io.Writer,
 	export func(context.Context, GameProject, string, string) error) int {
+	return runNativeExportCLIWithPlan(ctx, options, stdout, stderr, prepareNativeExportPlan,
+		func(ctx context.Context, project GameProject, _ nativeExportPlan, target, path string) error {
+			return export(ctx, project, target, path)
+		})
+}
+
+func runNativeExportCLIWithPlan(ctx context.Context, options editorOptions, stdout, stderr io.Writer,
+	prepare func(GameProject) (nativeExportPlan, error),
+	export func(context.Context, GameProject, nativeExportPlan, string, string) error) int {
 	report := newNativeExportReport(options)
 	reserved := false
 	fail := func(err error) int { return finishNativeExport(stdout, stderr, &report, reserved, err, 1) }
@@ -312,6 +361,8 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 	if err := saveNativeExportReport(report); err != nil {
 		return fail(fmt.Errorf("내보내기 시작 보고서를 저장할 수 없습니다: %w", err))
 	}
+	var plan nativeExportPlan
+	prepared := false
 	for i := range report.Targets {
 		entry := &report.Targets[i]
 		if err := ctx.Err(); err != nil {
@@ -325,7 +376,29 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 			return fail(err)
 		}
 		path := filepath.Join(report.Output, entry.File)
-		if err := export(ctx, project, entry.Target, path); err != nil {
+		if !prepared {
+			plan, err = prepare(project)
+			if err != nil {
+				entry.Status, entry.Error = "failed", err.Error()
+				return fail(err)
+			}
+			if err := applyNativeExportPlanReport(&report, plan); err != nil {
+				entry.Status, entry.Error = "failed", fmt.Errorf("배포할 프로젝트와 에셋을 확인할 수 없습니다: %w", err).Error()
+				return fail(errors.New(entry.Error))
+			}
+			prepared = true
+			if err := saveNativeExportReport(report); err != nil {
+				err = fmt.Errorf("내보내기 사전 검사 보고서를 저장할 수 없습니다: %w", err)
+				entry.Status, entry.Error = "failed", err.Error()
+				return fail(err)
+			}
+			if int64(len(plan.payload)) > int64(gamebundle.MaxProjectBytes) {
+				err := nativeExportPayloadTooLarge(int64(len(plan.payload)))
+				entry.Status, entry.Error = "failed", err.Error()
+				return fail(err)
+			}
+		}
+		if err := export(ctx, project, plan, entry.Target, path); err != nil {
 			entry.Status, entry.Error = "failed", err.Error()
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 				entry.Status = "cancelled"
@@ -351,19 +424,9 @@ func runNativeExportCLI(ctx context.Context, options editorOptions, stdout, stde
 		}
 		payloadDigest := sha256.Sum256(payload)
 		payloadSHA256 := hex.EncodeToString(payloadDigest[:])
-		if report.ProjectDataSHA256 != "" && report.ProjectDataSHA256 != payloadSHA256 {
+		if report.ProjectDataSHA256 != payloadSHA256 || report.ProjectDataBytes != int64(len(payload)) {
 			entry.Status, entry.Error = "failed", "대상별 배포 프로젝트 데이터가 서로 다릅니다."
 			return fail(errors.New(entry.Error))
-		}
-		if report.ProjectDataSHA256 == "" {
-			report.ProjectDataBytes = int64(len(payload))
-			report.ProjectDataSHA256 = payloadSHA256
-			report.AssetJSONBytes, report.Assets, err = nativeExportInventory(payload)
-			if err != nil {
-				entry.Status, entry.Error = "failed", fmt.Errorf("배포할 프로젝트와 에셋을 확인할 수 없습니다: %w", err).Error()
-				return fail(errors.New(entry.Error))
-			}
-			report.AssetCount = len(report.Assets)
 		}
 		entry.Status = "succeeded"
 		report.CompletedOutputBytes += entry.OutputBytes
