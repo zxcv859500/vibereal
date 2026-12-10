@@ -49,10 +49,14 @@ require("for(const auto &edge:graph.edges)" in win and "dialogueFlowRouteLabel(e
         "Windows full route list omits branch variables or self-loops")
 require("dialogueFlowRouteDetails" in win and "SetWindowTextW(details,detailText.c_str())" in win and "ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY" in win,
         "Windows map has no scrollable full route/variable reference list")
-require("cardHeight=60" in win and "y=margin+row*100" in win and "env.px(420)" in win,
+require("cardHeight=dialogueFlowPx(graph,60)" in win and "rowStride=dialogueFlowPx(graph,100)" in win and "env.px(420)" in win,
         "Windows flow-map grid clips the last screen row or its loop labels")
+require("graph.scale=double(env.dpi)/96.0" in win and "dialogueFlowPx(graph,18)" in win and
+        "rowStride=dialogueFlowPx(graph,100)" in win and "SelectObject(dc,graph->font)" in win,
+        "Windows flow-map drawing geometry and text are not scaled to system DPI")
 require("dialogueFlowSelfLoopLabel(*graph,id)" in win and
-        "edge.source==screenID&&edge.target==screenID" in win and "r.bottom+24,r.right,r.bottom+39" in win,
+        "edge.source==screenID&&edge.target==screenID" in win and
+        "r.bottom+dialogueFlowPx(graph,24)" in win and "r.bottom+dialogueFlowPx(graph,39)" in win,
         "Windows self-loop routes do not get the full route label")
 require("draft.load(state,current);canvasHistory.clear();observedDraft=draft.value" in win,
         "Windows flow-map discard confirmation leaves the selected screen draft active")
