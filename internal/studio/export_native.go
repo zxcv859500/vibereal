@@ -27,40 +27,74 @@ func exportNativeGame(ctx context.Context, p GameProject, target, destination st
 	return exportNativeGameWithTemplate(ctx, p, target, destination, gamebundle.OpenTemplate)
 }
 
+func exportNativePreparedGame(ctx context.Context, plan nativeExportPlan, target, destination string) error {
+	return exportNativePlanWithTemplate(ctx, plan, target, destination, gamebundle.OpenTemplate)
+}
+
 func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, destination string, openTemplate func(string) (io.ReadCloser, error)) error {
-	if err := p.checkGameUIRuntime(); err != nil {
+	plan, err := prepareNativeExportPlan(p)
+	if err != nil {
 		return err
 	}
+	return exportNativePlanWithTemplate(ctx, plan, target, destination, openTemplate)
+}
+
+type nativeExportPlan struct {
+	project     GameProject
+	projectName string
+	release     gamerelease.Settings
+	icons       gamerelease.Icons
+	payload     []byte
+}
+
+// Prepare the exact deployment payload once so CLI size diagnostics and each
+// target writer use the same pruned project snapshot and bytes.
+func prepareNativeExportPlan(p GameProject) (nativeExportPlan, error) {
+	if err := p.checkGameUIRuntime(); err != nil {
+		return nativeExportPlan{}, err
+	}
 	if err := p.checkSavegameRuntime(); err != nil {
-		return err
+		return nativeExportPlan{}, err
 	}
 	p = p.editable()
 	p.promoteVersion()
 	if err := p.validate(); err != nil {
-		return err
+		return nativeExportPlan{}, err
 	}
 	projectName := p.Name
 	release := gamerelease.Effective(p.Release, projectName)
 	if err := gamerelease.Validate(&release); err != nil {
-		return fmt.Errorf("게임 배포 설정의 출시 이름·버전·아이콘을 확인하세요. 프로젝트 이름을 그대로 사용할 수 없다면 별도 출시 이름을 입력하세요. %w", err)
+		return nativeExportPlan{}, fmt.Errorf("게임 배포 설정의 출시 이름·버전·아이콘을 확인하세요. 프로젝트 이름을 그대로 사용할 수 없다면 별도 출시 이름을 입력하세요. %w", err)
 	}
 	icons, err := gamerelease.BuildIcons(release.Icon)
 	if err != nil {
-		return err
+		return nativeExportPlan{}, err
 	}
 	compiled, err := p.nativeDeploymentProject()
 	if err != nil {
-		return err
+		return nativeExportPlan{}, err
 	}
 	p = compiled
 	p.Version = max(p.Version, 3)
 	p.ActiveLevelID = p.StartLevelID
 	payload, err := marshalNativeGamePayload(p)
 	if err != nil {
+		return nativeExportPlan{}, err
+	}
+	return nativeExportPlan{project: p, projectName: projectName, release: release, icons: icons, payload: payload}, nil
+}
+
+func nativeExportPayloadTooLarge(payloadBytes int64) error {
+	limit := int64(gamebundle.MaxProjectBytes)
+	return fmt.Errorf("배포 게임 데이터가 한도보다 %d바이트 큽니다 (실제 %d바이트, 한도 %d바이트). 보고서의 projectDataSize.largestAssets를 확인해 포함 에셋을 줄이거나 최적화하세요.", payloadBytes-limit, payloadBytes, limit)
+}
+
+func exportNativePlanWithTemplate(ctx context.Context, plan nativeExportPlan, target, destination string, openTemplate func(string) (io.ReadCloser, error)) error {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(payload) > gamebundle.MaxProjectBytes {
-		return errors.New("게임 데이터는 32 MiB까지 내보낼 수 있습니다.")
+	if int64(len(plan.payload)) > int64(gamebundle.MaxProjectBytes) {
+		return nativeExportPayloadTooLarge(int64(len(plan.payload)))
 	}
 	template, err := openTemplate(target)
 	if err != nil {
@@ -76,7 +110,7 @@ func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, de
 			if len(data) > maxRuntimeTemplateBytes {
 				return errors.New("게임 실행 파일 템플릿이 너무 큽니다.")
 			}
-			return writeMacGameRelease(ctx, out, projectName, release, icons.ICNS, payload, data)
+			return writeMacGameRelease(ctx, out, plan.projectName, plan.release, plan.icons.ICNS, plan.payload, data)
 		}
 		data, err := io.ReadAll(io.LimitReader(contextReader{ctx, template}, maxRuntimeTemplateBytes+1))
 		if err != nil {
@@ -85,7 +119,7 @@ func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, de
 		if len(data) > maxRuntimeTemplateBytes {
 			return errors.New("게임 실행 파일 템플릿이 너무 큽니다.")
 		}
-		data, err = gamebundle.BrandWindowsPlayer(data, target, release.Title, release.VersionString, release.Build, icons.ICO)
+		data, err = gamebundle.BrandWindowsPlayer(data, target, plan.release.Title, plan.release.VersionString, plan.release.Build, plan.icons.ICO)
 		if err != nil {
 			return err
 		}
@@ -95,7 +129,7 @@ func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, de
 		if _, err := out.Write(data); err != nil {
 			return err
 		}
-		if err := gamebundle.AppendProject(out, payload); err != nil {
+		if err := gamebundle.AppendProject(out, plan.payload); err != nil {
 			return err
 		}
 		file, ok := out.(io.ReadWriteSeeker)

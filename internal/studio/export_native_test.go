@@ -252,6 +252,22 @@ func TestNativeExportTemplateContractRejectionPreservesDestination(t *testing.T)
 	}
 }
 
+func TestNativeExportPayloadLimitStopsBeforeTemplateAndOutput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "oversized-game")
+	plan := nativeExportPlan{payload: make([]byte, gamebundle.MaxProjectBytes+1)}
+	opened := false
+	err := exportNativePlanWithTemplate(t.Context(), plan, "windows-amd64", path, func(string) (io.ReadCloser, error) {
+		opened = true
+		return nil, errors.New("oversized payload must fail before opening a template")
+	})
+	if err == nil || !strings.Contains(err.Error(), "1바이트") || opened {
+		t.Fatal("oversized payload did not fail before the target template", err, opened)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("oversized payload created a target output", err)
+	}
+}
+
 func TestNativeExportTargets(t *testing.T) {
 	p := singleLevel(sample())
 	p.Name = "두 섬의 관문"

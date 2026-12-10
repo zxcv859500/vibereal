@@ -77,7 +77,7 @@ func writeNativeExportCLIProjectFixture(ctx context.Context, project GameProject
 func readNativeExportCLIReport(t *testing.T, stdout []byte, output string, saved bool) nativeExportReport {
 	t.Helper()
 	var report nativeExportReport
-	if err := json.Unmarshal(stdout, &report); err != nil || report.Version != 2 {
+	if err := json.Unmarshal(stdout, &report); err != nil || report.Version != 3 {
 		t.Fatalf("invalid final report: %s (%v)", stdout, err)
 	}
 	if saved {
@@ -87,6 +87,92 @@ func readNativeExportCLIReport(t *testing.T, stdout []byte, output string, saved
 		}
 	}
 	return report
+}
+
+func padNativeExportPayload(t *testing.T, plan nativeExportPlan, targetBytes int64) nativeExportPlan {
+	t.Helper()
+	if targetBytes < int64(len(plan.payload)) {
+		t.Fatalf("fixture payload already exceeds requested size: %d > %d", len(plan.payload), targetBytes)
+	}
+	return nativeExportPlan{project: plan.project, projectName: plan.projectName, release: plan.release, icons: plan.icons,
+		payload: append(bytes.Clone(plan.payload), bytes.Repeat([]byte{' '}, int(targetBytes-int64(len(plan.payload))))...)}
+}
+
+func TestNativeExportPayloadSizeReportBoundaries(t *testing.T) {
+	base := t.TempDir()
+	source, _ := nativeExportCLIInput(t, base)
+	raw, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	project, err := parseProject(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := prepareNativeExportPlan(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := int64(gamebundle.MaxProjectBytes)
+	for _, tc := range []struct {
+		name      string
+		bytes     int64
+		remaining int64
+		exceeded  int64
+	}{{"one byte below", limit - 1, 1, 0}, {"at limit", limit, 0, 0}, {"one byte above", limit + 1, 0, 1}} {
+		t.Run(tc.name, func(t *testing.T) {
+			report := newNativeExportReport(editorOptions{})
+			if err := applyNativeExportPlanReport(&report, padNativeExportPayload(t, plan, tc.bytes)); err != nil {
+				t.Fatal(err)
+			}
+			if report.ProjectDataBytes != tc.bytes || report.ProjectDataSize == nil || report.ProjectDataSize.LimitBytes != limit || report.ProjectDataSize.RemainingBytes != tc.remaining || report.ProjectDataSize.ExceededBytes != tc.exceeded {
+				t.Fatal("payload boundary diagnostics mismatch", report)
+			}
+			if len(report.Assets) != 1 || report.Assets[0].ID != "used" || len(report.ProjectDataSize.LargestAssets) != 1 || report.ProjectDataSize.LargestAssets[0].ID != "used" {
+				t.Fatal("size diagnostics did not use the pruned deployment asset set", report)
+			}
+		})
+	}
+}
+
+func TestNativeExportCLIPayloadLimitStopsBeforeTargetArtifact(t *testing.T) {
+	base := t.TempDir()
+	source, original := nativeExportCLIInput(t, base)
+	output := filepath.Join(base, "over-limit-output")
+	options, err := parseEditorOptions(nativeExportCLIArgs(source, "all", output))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	exportCalls := 0
+	code := runNativeExportCLIWithPlan(t.Context(), options, &stdout, &stderr,
+		func(project GameProject) (nativeExportPlan, error) {
+			plan, err := prepareNativeExportPlan(project)
+			if err != nil {
+				return nativeExportPlan{}, err
+			}
+			return padNativeExportPayload(t, plan, int64(gamebundle.MaxProjectBytes)+137), nil
+		},
+		func(context.Context, GameProject, nativeExportPlan, string, string) error {
+			exportCalls++
+			return errors.New("target writer must not run for an oversized payload")
+		})
+	report := readNativeExportCLIReport(t, stdout.Bytes(), output, true)
+	if code != 1 || exportCalls != 0 || report.Status != "failed" || report.ProjectDataBytes != int64(gamebundle.MaxProjectBytes)+137 || report.ProjectDataSize == nil || report.ProjectDataSize.ExceededBytes != 137 || !strings.Contains(stderr.String(), "137바이트") {
+		t.Fatal("oversized deployment payload did not stop before target output", code, exportCalls, report, stderr.String())
+	}
+	if len(report.Assets) != 1 || report.Assets[0].ID != "used" || len(report.ProjectDataSize.LargestAssets) != 1 || report.ProjectDataSize.LargestAssets[0].ID != "used" {
+		t.Fatal("oversize report lost the actual deployment asset contribution", report)
+	}
+	if report.Targets[0].Status != "failed" || report.Targets[1].Status != "pending" || report.Targets[2].Status != "pending" {
+		t.Fatal("preflight failure target state is incorrect", report.Targets)
+	}
+	if _, err := os.Stat(filepath.Join(output, report.Targets[0].File)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("oversized payload created a target artifact", err)
+	}
+	if raw, err := os.ReadFile(source); err != nil || !bytes.Equal(raw, original) {
+		t.Fatal("preflight diagnostics changed the source project", err)
+	}
 }
 
 func rejectEditorStartup(t *testing.T) func(fs.FS, bool, string, int, bool, bool) error {

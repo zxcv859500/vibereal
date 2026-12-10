@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-10",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/build01-payload-limit-diagnostics-20261210",
+  "baseCommit": "ced495b8589bb0c875fa4851b451fb117c73170e",
+  "testedSourceCommit": "42e51b8",
+  "goal": "BUILD-01 native export payload size preflight and report diagnostics",
+  "environment": {
+    "os": "Linux Cloud",
+    "githubActionsStarted": false,
+    "githubStatusCheckClaimed": false
+  },
+  "implementation": {
+    "reportVersion": 3,
+    "payloadLimitBytes": 33554432,
+    "payloadPreparedOnceAndSharedByTargets": true,
+    "reportFields": [
+      "projectDataSize.limitBytes",
+      "projectDataSize.remainingBytes",
+      "projectDataSize.exceededBytes",
+      "projectDataSize.largestAssets (up to five by per-asset JSON bytes)"
+    ],
+    "oversizeBehavior": "The export folder and diagnostic report are retained; export stops before opening a target template or creating a target artifact.",
+    "sourceProjectMutated": false
+  },
+  "checks": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run 'TestNativeExportCLI|TestNativeExportPayload' -count=1",
+      "exitCode": 0,
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache TMPDIR=/dev/shm/vibereal-tmp go test -race ./internal/studio -run 'TestNativeExportCLI|TestNativeExportPayload' -count=1",
+      "exitCode": 0,
+      "log": "go-race-targeted.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache TMPDIR=/dev/shm/vibereal-tmp go vet ./internal/studio",
+      "exitCode": 0,
+      "log": "go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "log": "git-diff-check.log"
+    }
+  ],
+  "regressionsCovered": [
+    "one byte below, exactly at, and one byte over the 32 MiB payload limit",
+    "exact remaining and exceeded byte counts",
+    "only assets in the deployment copy appear in the largest asset list",
+    "oversized payload does not invoke the target writer or create an artifact",
+    "existing target order, partial output, cancellation, source snapshot and report failure cases"
+  ],
+  "limitations": [
+    "These are quota-free Linux Go checks using format-shaped target fixtures; they do not verify a complete Mac runtime template or native Windows GUI export.",
+    "macOS/Windows package, GUI, GPU and device acceptance remain external platform checks.",
+    "The existing project-format 13+ play/export gate is unchanged.",
+    "The reported limit is uncompressed game JSON payload size, not compressed ZIP/EXE or complete executable size; asset conversion/compression policy remains open.",
+    "No GitHub Actions run was started or awaited; these local results are not GitHub status checks."
+  ],
+  "previousFeatureCloseout": {
+    "pr": 173,
+    "reviewedHead": "9cd535790a854b1e9cdd2dcfbdba272c84b5146f",
+    "mergeCommit": "ced495b8589bb0c875fa4851b451fb117c73170e",
+    "reviewComments": [
+      "https://github.com/zxcv859500/vibereal/pull/173#issuecomment-7580138648",
+      "https://github.com/zxcv859500/vibereal/pull/173#issuecomment-7580154923"
+    ]
+  }
+}

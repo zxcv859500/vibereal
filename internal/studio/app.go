@@ -117,7 +117,10 @@ func runEditorCommandWithStartup(ctx context.Context, files fs.FS, args []string
 	if options.exportNative {
 		ctx, cancel := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer cancel()
-		return runNativeExportCLI(ctx, options, stdout, stderr, exportNativeGame)
+		return runNativeExportCLIWithPlan(ctx, options, stdout, stderr, prepareNativeExportPlan,
+			func(ctx context.Context, _ GameProject, plan nativeExportPlan, target, path string) error {
+				return exportNativePreparedGame(ctx, plan, target, path)
+			})
 	}
 	if options.smoke {
 		temp, err := os.MkdirTemp("", "vibereal-native-check-*")
