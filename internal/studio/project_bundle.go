@@ -109,28 +109,66 @@ func foldedProjectAssetPath(value string) string {
 
 // Case-insensitive and normalization-insensitive filesystems can merge distinct
 // authored folders while saving a project directory. Keep one spelling for
-// every shared folder prefix, and ensure asset filenames remain distinct there.
-func validateProjectAssetBundlePathCollisions(assets []Asset) error {
+// every shared folder prefix, reject file paths that block new directories, and
+// leave legacy default-only file-name handling unchanged.
+func validateProjectAssetBundlePathCollisions(assets []Asset, sources map[string]string) error {
 	directorySpellings := make(map[string]string)
-	fileSpellings := make(map[string]string, len(assets))
-	for _, asset := range assets {
-		if asset.BundleFolder != "" {
-			parts := strings.Split(asset.BundleFolder, "/")
-			for i := range parts {
-				spelling := strings.Join(parts[:i+1], "/")
-				key := foldedProjectAssetPath(spelling)
-				if previous, exists := directorySpellings[key]; exists && previous != spelling {
-					return errors.New("대소문자 또는 Unicode 정규화 차이로 충돌하는 에셋 저장 폴더가 있습니다.")
-				}
-				directorySpellings[key] = spelling
-			}
+	type fileSpelling struct {
+		path       string
+		nonDefault bool
+	}
+	fileSpellings := make(map[string]fileSpelling, len(assets)+len(sources))
+	assetByID := make(map[string]Asset, len(assets))
+	addDirectoryPrefixes := func(root, folder string) error {
+		if folder == "" {
+			return nil
 		}
-		spelling := projectAssetBundlePath(asset)
+		parts := strings.Split(folder, "/")
+		for i := range parts {
+			spelling := root + "/" + strings.Join(parts[:i+1], "/")
+			key := foldedProjectAssetPath(spelling)
+			if previous, exists := directorySpellings[key]; exists && previous != spelling {
+				return errors.New("대소문자 또는 Unicode 정규화 차이로 충돌하는 에셋 저장 폴더가 있습니다.")
+			}
+			directorySpellings[key] = spelling
+		}
+		return nil
+	}
+	addFilePath := func(spelling string, nonDefault bool) error {
 		key := foldedProjectAssetPath(spelling)
-		if previous, exists := fileSpellings[key]; exists && previous != spelling {
+		if previous, exists := fileSpellings[key]; exists && previous.path != spelling && (previous.nonDefault || nonDefault) {
 			return errors.New("대소문자 또는 Unicode 정규화 차이로 충돌하는 에셋 파일 경로가 있습니다.")
 		}
-		fileSpellings[key] = spelling
+		if _, exists := fileSpellings[key]; !exists || nonDefault {
+			fileSpellings[key] = fileSpelling{path: spelling, nonDefault: nonDefault}
+		}
+		return nil
+	}
+	for _, asset := range assets {
+		assetByID[asset.ID] = asset
+		if err := addDirectoryPrefixes("assets", asset.BundleFolder); err != nil {
+			return err
+		}
+		if err := addFilePath(projectAssetBundlePath(asset), asset.BundleFolder != ""); err != nil {
+			return err
+		}
+	}
+	for id := range sources {
+		asset, exists := assetByID[id]
+		if !exists {
+			continue
+		}
+		if err := addDirectoryPrefixes("sources", asset.BundleFolder); err != nil {
+			return err
+		}
+		if err := addFilePath(projectAssetSourceBundlePath(id, asset.BundleFolder), asset.BundleFolder != ""); err != nil {
+			return err
+		}
+	}
+	for key := range directorySpellings {
+		if _, exists := fileSpellings[key]; exists {
+			return errors.New("에셋 파일 경로가 다른 에셋 저장 폴더와 충돌합니다.")
+		}
 	}
 	return nil
 }

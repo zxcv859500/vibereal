@@ -129,12 +129,15 @@ func TestProjectAssetBundleFoldersRejectFilesystemPathCollisions(t *testing.T) {
 		firstFolder  string
 		secondFolder string
 		secondID     string
+		addOBJSource bool
 	}{
 		{name: "case-only folder", firstFolder: "props", secondFolder: "Props", secondID: "asset-other"},
 		{name: "nested case-only folder", firstFolder: "props/wood", secondFolder: "props/Wood", secondID: "asset-other"},
 		{name: "case-only shared prefix", firstFolder: "props", secondFolder: "Props/wood", secondID: "asset-other"},
 		{name: "unicode normalization", firstFolder: "café", secondFolder: "cafe\u0301", secondID: "asset-other"},
-		{name: "case-only asset filename", firstFolder: "", secondFolder: "", secondID: "ASSET-MESH"},
+		{name: "case-only asset filename", firstFolder: "props", secondFolder: "props", secondID: "ASSET-MESH"},
+		{name: "asset file used as folder", firstFolder: "", secondFolder: "asset-mesh.json/child", secondID: "asset-other"},
+		{name: "OBJ source file used as folder", firstFolder: "", secondFolder: "asset-mesh.obj/child", secondID: "asset-other", addOBJSource: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -144,6 +147,12 @@ func TestProjectAssetBundleFoldersRejectFilesystemPathCollisions(t *testing.T) {
 			second.ID = tt.secondID
 			second.BundleFolder = tt.secondFolder
 			project.Assets = append(project.Assets, second)
+			if tt.addOBJSource {
+				if project.AssetSources == nil {
+					project.AssetSources = map[string]string{}
+				}
+				project.AssetSources[second.ID] = project.AssetSources[project.Assets[0].ID]
+			}
 			if err := project.validate(); err == nil {
 				t.Fatal("case-insensitive filesystem path collision was accepted")
 			}
@@ -169,6 +178,18 @@ func TestProjectAssetBundleFoldersRejectFilesystemPathCollisions(t *testing.T) {
 		project.Assets = append(project.Assets, second)
 		if err := project.validate(); err != nil {
 			t.Fatalf("exactly shared folder was rejected: %v", err)
+		}
+	})
+
+	t.Run("legacy default paths remain valid", func(t *testing.T) {
+		project := projectWithAssetBundleFolder(t)
+		project.Version = gameProjectBaseColorAssetsVersion
+		project.Assets[0].BundleFolder = ""
+		second := project.Assets[0]
+		second.ID = "ASSET-MESH"
+		project.Assets = append(project.Assets, second)
+		if err := project.validate(); err != nil {
+			t.Fatalf("legacy case-sensitive bundle with default paths was rejected: %v", err)
 		}
 	})
 

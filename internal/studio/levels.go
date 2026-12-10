@@ -322,7 +322,7 @@ func (p *GameProject) validate() error {
 	if _, err := indexAssets(p.Assets); err != nil {
 		return err
 	}
-	if err := validateProjectAssetBundlePathCollisions(p.Assets); err != nil {
+	if err := validateProjectAssetBundlePathCollisions(p.Assets, p.AssetSources); err != nil {
 		return err
 	}
 	if p.Version >= gameComponentTypesVersion && p.ComponentTypes == nil || p.Version < gameComponentTypesVersion && (p.ComponentTypes != nil || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p)) {
