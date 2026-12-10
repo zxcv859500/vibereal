@@ -189,7 +189,7 @@ void packet(Packet packet) {
     const auto type = data.value("type", "");
     slotui::packet(data);
     if (type == "connectionError") {
-        connectionFailed = true; playing = paused = false; keys.clear(); viewport->stopRuntime();graphicsRecovery.cancelRestart();
+        connectionFailed = true; playing = paused = false; keys.clear(); runtimeAudio.resetSession(); viewport->stopRuntime();graphicsRecovery.cancelRestart();
         checkpointSaveRequestId.clear();
         EnableWindow(restartButton, FALSE); EnableWindow(pauseButton, FALSE);
         updateGameMenu();

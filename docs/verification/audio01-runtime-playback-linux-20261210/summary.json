@@ -83,5 +83,15 @@
   "github": {
     "actions_started_or_rerun": false,
     "local_results_posted_as_status_checks": false
-  }
+  },
+  "independent_reviews": [
+    {
+      "reviewed_head_sha": "a255b720ad524701c5c999bf33c33d245cda2a94",
+      "finding": "A host connection failure could leave looping audio running on macOS and Windows after frames stop.",
+      "resolution": "Stop and reset the native audio session from macOS host-close/connection-error paths and the Windows connection-error path.",
+      "validation": "python3 -B tests/native_audio_runtime.py passed; git diff --check passed.",
+      "log": "logs/native-audio-review-r1.log",
+      "status": "fixed; awaiting independent re-review"
+    }
+  ]
 }

@@ -24,6 +24,8 @@ def main() -> None:
         ('if(![frame[@"status"][@"mode"] isEqual:@"play"])[self stopRuntimeAudioPlayback]', "macOS terminal stop"),
         ('[self stopRuntimeAudioSession];_audioVisitEpoch=epoch', "macOS visit reset"),
         ('[self stopRuntimeAudioSession];\n        [_graphicsRecovery close]', "macOS app shutdown stop"),
+        ('if (player) { [player stopRuntimeAudioSession]; [player->_graphicsRecovery close]; [player->_viewport closeRuntime]; }', "macOS host-close stop"),
+        ('_connectionFailed=YES;_running=NO;_pause.enabled=NO;\n        [self stopRuntimeAudioSession];', "macOS connection-failure stop"),
     ):
         require(mac_player, snippet, label)
 
@@ -41,6 +43,7 @@ def main() -> None:
         ("~Player() { stop(); }", "Windows player shutdown cleanup"),
         ("runtimeAudio.consume(frame,playerState.value(\"scene\",Json::object()))", "Windows frame event consumer"),
         ("runtimeAudio.stop();", "Windows explicit player stop"),
+        ('connectionFailed = true; playing = paused = false; keys.clear(); runtimeAudio.resetSession();', "Windows connection-failure stop"),
     ):
         require(win_audio + win_player, snippet, label)
 

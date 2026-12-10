@@ -209,7 +209,7 @@
     [_host start:^(NSDictionary *packet) { [weak receive:packet]; }
           closed:^{
         GamePlayer *player = weak;
-        if (player) { [player->_graphicsRecovery close]; [player->_viewport closeRuntime]; }
+        if (player) { [player stopRuntimeAudioSession]; [player->_graphicsRecovery close]; [player->_viewport closeRuntime]; }
         if (player && !player->_finishing && !player->_connectionFailed) {
             if (player->_smoke) exit(2);
             player->_running = NO;
@@ -414,6 +414,7 @@
         _checkpointSaveRequestID=nil;
         if (_savegameSlotsEditor) [_savegameSlotsEditor receive:packet];
         _connectionFailed=YES;_running=NO;_pause.enabled=NO;
+        [self stopRuntimeAudioSession];
         [_graphicsRecovery close];
         [_viewport closeRuntime];
         _viewport.inputChanged=nil;_viewport.replay=nil;_viewport.stop=nil;_viewport.runtimeUISend=nil;_viewport.runtimeUIPresented=nil;_viewport.runtimeUIProbe=nil;
