@@ -57,7 +57,14 @@
   "github": {
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
-    "note": "Local Linux evidence is not published as a GitHub status check."
+    "note": "The exact final PR head has no pull_request workflow run or combined status, and the merge push has no push run or combined status. Actions were not started. Local Linux results are not GitHub checks.",
+    "pullRequestWorkflowRunsForFinalReviewedHead": [],
+    "combinedStatusesForFinalReviewedHead": [],
+    "pushWorkflowRunsForMergeCommit": [],
+    "combinedStatusesForMergeCommit": [],
+    "reviewConversationComments": [
+      "https://github.com/zxcv859500/vibereal/pull/170#issuecomment-7576858966"
+    ]
   },
   "pullRequest": {
     "number": 170,
@@ -65,6 +72,25 @@
     "initialHead": "646dcc2af1fa1c52a5ebcddd2491a620a16b08bb",
     "base": "main",
     "baseSha": "a32cd1f16f60a3fb749b32b6d941cd8c1effdd81",
-    "stateAtInitialInventory": "open"
+    "stateAtInitialInventory": "open",
+    "finalReviewedHead": "1a145ab9d47bbd1da010e2d8e5d0839b9bccb4c7",
+    "stateAtCloseout": "closed",
+    "merged": true,
+    "mergeCommit": "d16db2272c2f77eb22611c842732d07ee20baa0e",
+    "mergedAtUtc": "2026-12-10T06:05:49Z",
+    "remoteBranchDeleted": true,
+    "localBranchDeleted": true
+  },
+  "independentReview": {
+    "head": "1a145ab9d47bbd1da010e2d8e5d0839b9bccb4c7",
+    "scope": [
+      "two-level custom health/inventory recipe",
+      "HTML level-coordinator portal handoff",
+      "cross-level game variable declarations",
+      "locked vault and win paths",
+      "documentation and evidence scope"
+    ],
+    "result": "No actionable findings.",
+    "comment": "https://github.com/zxcv859500/vibereal/pull/170#issuecomment-7576858966"
   }
 }
