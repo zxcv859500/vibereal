@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 func projectWithAssetBundleFolder(t *testing.T) GameProject {
@@ -97,7 +99,7 @@ func TestProjectAssetBundleFolderValidationAndNestedRepair(t *testing.T) {
 			t.Errorf("valid folder %q rejected: %v", folder, err)
 		}
 	}
-	for _, folder := range []string{"../escape", "/absolute", "props//wood", `props\\wood`, "a/b/c/d/e", "CON", "folder.", " bad", "bad ", "bad:name", string([]byte{'a', 0x7f})} {
+	for _, folder := range []string{"../escape", "/absolute", "props//wood", `props\\wood`, "a/b/c/d/e", "CON", "COM¹", "LPT²", "folder.", " bad", "bad ", "bad:name", string([]byte{'a', 0x7f})} {
 		if err := validateProjectAssetBundleFolder(folder); err == nil {
 			t.Errorf("invalid folder %q accepted", folder)
 		}
@@ -118,6 +120,60 @@ func TestProjectAssetBundleFolderValidationAndNestedRepair(t *testing.T) {
 	project, err := parseProject(opened)
 	if err != nil || project.Assets[0].BundleFolder != "props/wood" || project.AssetSources["asset-mesh"] == "" {
 		t.Fatalf("nested asset repair lost its folder or source: project=%+v err=%v", project.Assets, err)
+	}
+}
+
+func TestProjectAssetBundleFoldersRejectFilesystemPathCollisions(t *testing.T) {
+	tests := []struct {
+		name         string
+		firstFolder  string
+		secondFolder string
+		secondID     string
+	}{
+		{name: "case-only folder", firstFolder: "props", secondFolder: "Props", secondID: "asset-other"},
+		{name: "nested case-only folder", firstFolder: "props/wood", secondFolder: "props/Wood", secondID: "asset-other"},
+		{name: "case-only shared prefix", firstFolder: "props", secondFolder: "Props/wood", secondID: "asset-other"},
+		{name: "unicode normalization", firstFolder: "café", secondFolder: "cafe\u0301", secondID: "asset-other"},
+		{name: "case-only asset filename", firstFolder: "", secondFolder: "", secondID: "ASSET-MESH"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			project := projectWithAssetBundleFolder(t)
+			project.Assets[0].BundleFolder = tt.firstFolder
+			second := project.Assets[0]
+			second.ID = tt.secondID
+			second.BundleFolder = tt.secondFolder
+			project.Assets = append(project.Assets, second)
+			if err := project.validate(); err == nil {
+				t.Fatal("case-insensitive filesystem path collision was accepted")
+			}
+			raw, err := project.marshalProjectCore()
+			if err != nil {
+				t.Fatal("marshal collision fixture:", err)
+			}
+			directory := filepath.Join(t.TempDir(), "case-collision.vibereal")
+			if err := writeProjectDirectory(directory, raw); err == nil {
+				t.Fatal("saved project directory with filesystem path collisions")
+			}
+			if _, err := os.Stat(directory); !os.IsNotExist(err) {
+				t.Fatalf("rejected project directory left output behind: %v", err)
+			}
+		})
+	}
+
+	t.Run("exact shared folder remains valid", func(t *testing.T) {
+		project := projectWithAssetBundleFolder(t)
+		project.Assets[0].BundleFolder = "props/wood"
+		second := project.Assets[0]
+		second.ID = "asset-other"
+		project.Assets = append(project.Assets, second)
+		if err := project.validate(); err != nil {
+			t.Fatalf("exactly shared folder was rejected: %v", err)
+		}
+	})
+
+	if norm.NFC.String("cafe\u0301") != "café" {
+		t.Fatal("test fixture does not form a canonical-equivalent Unicode pair")
 	}
 }
 

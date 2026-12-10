@@ -114,7 +114,7 @@ test('browser project validation preserves safe asset folders and rejects unsafe
   source.assets=[{id:'mesh_asset',name:'mesh',model,bundleFolder:'props/wood'}];
   const checked=VibeEngine.validate(source);
   assert.equal(checked.assets[0].bundleFolder,'props/wood');
-  for(const bundleFolder of ['../escape','/absolute','props//wood','props\\wood','one/two/three/four/five','CON','folder.',' bad','bad ','bad:name',null]){
+  for(const bundleFolder of ['../escape','/absolute','props//wood','props\\wood','one/two/three/four/five','CON','COM¹','LPT²','folder.',' bad','bad ','bad:name',null]){
     const invalid=structuredClone(source);invalid.assets[0].bundleFolder=bundleFolder;
     assert.throws(()=>VibeEngine.validate(invalid),/에셋 저장 폴더/);
   }

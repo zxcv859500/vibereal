@@ -9,7 +9,36 @@
     "workspace": "/dev/shm/vibereal-game01",
     "resultType": "local quota-free verification"
   },
+  "reviewRounds": [
+    {
+      "reviewedHead": "7eee4991cb390130e9d23d3f555ddd6d31c5f537",
+      "reviewer": "independent subagent",
+      "finding": "Case-equivalent folder components could merge on default case-insensitive macOS/Windows filesystems and make a saved project directory fail to reopen.",
+      "resolution": "Added project-wide path collision validation using NFC normalization and Unicode case folding. Differently spelled shared directory prefixes and colliding asset file paths are rejected; exact shared folders remain valid. Also reject Windows COM¹/²/³ and LPT¹/²/³ device names in Go and browser validation.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/172#issuecomment-7578523158",
+      "status": "fixed_pending_independent_rereview"
+    }
+  ],
   "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectAssetBundle' -count=1",
+      "result": "passed",
+      "coverage": "case-only folders, nested case-only components, shared-prefix case collisions, Unicode normalization collisions, case-colliding asset filenames, rejected directory saves, and exact shared-folder acceptance"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test -race ./internal/studio -run 'TestProjectAssetBundle' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs",
+      "result": "passed",
+      "coverage": "11 tests passed, including browser rejection of Windows COM¹ and LPT² reserved names"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectBundle|TestProjectDirectory|TestProjectAsset|TestBrowserProjectDocument' -count=1",
+      "result": "passed",
+      "coverage": "focused project bundle, directory save/open, asset, and browser project regressions after cross-platform path collision validation"
+    },
     {
       "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectAssetBundleFolder|TestProjectAssetOBJSourceCommitUndoDeleteAndRedo|TestProjectAssetBundleFolderIsAuthoringOnly|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestProjectDirectoryRoundTripAndOverwrite|TestProjectBundleRepairsMissingOrCorruptImportedAssets' -count=1",
       "result": "passed",

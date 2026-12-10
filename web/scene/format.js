@@ -38,7 +38,7 @@
       if(!part||part==='.'||part==='..'||part!==part.trim()||part.endsWith('.')||!checkedName(part,'에셋 저장 폴더')||/[\p{Cc}<>:"|?*\\]/u.test(part))
         throw new Error('에셋 저장 폴더의 이름을 확인하세요.');
       const device=part.split('.',1)[0].toUpperCase();
-      if(/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(device))
+      if(/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]|COM[¹²³]|LPT[¹²³])$/.test(device))
         throw new Error('에셋 저장 폴더 이름은 Windows 예약 장치 이름일 수 없습니다.');
     }
     return value;

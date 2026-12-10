@@ -16,6 +16,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/text/cases"
+	"golang.org/x/text/unicode/norm"
+
 	"vibereal.studio/editor/internal/gameidentity"
 	"vibereal.studio/editor/internal/gamerelease"
 )
@@ -79,6 +82,8 @@ func validateProjectAssetBundleFolder(folder string) error {
 		switch device {
 		case "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9":
 			return errors.New("에셋 저장 폴더 이름은 Windows 예약 장치 이름일 수 없습니다.")
+		case "COM¹", "COM²", "COM³", "LPT¹", "LPT²", "LPT³":
+			return errors.New("에셋 저장 폴더 이름은 Windows 예약 장치 이름일 수 없습니다.")
 		}
 	}
 	return nil
@@ -96,6 +101,38 @@ func projectAssetSourceBundlePath(id, folder string) string {
 		return "sources/" + id + ".obj"
 	}
 	return "sources/" + folder + "/" + id + ".obj"
+}
+
+func foldedProjectAssetPath(value string) string {
+	return norm.NFC.String(cases.Fold().String(norm.NFC.String(value)))
+}
+
+// Case-insensitive and normalization-insensitive filesystems can merge distinct
+// authored folders while saving a project directory. Keep one spelling for
+// every shared folder prefix, and ensure asset filenames remain distinct there.
+func validateProjectAssetBundlePathCollisions(assets []Asset) error {
+	directorySpellings := make(map[string]string)
+	fileSpellings := make(map[string]string, len(assets))
+	for _, asset := range assets {
+		if asset.BundleFolder != "" {
+			parts := strings.Split(asset.BundleFolder, "/")
+			for i := range parts {
+				spelling := strings.Join(parts[:i+1], "/")
+				key := foldedProjectAssetPath(spelling)
+				if previous, exists := directorySpellings[key]; exists && previous != spelling {
+					return errors.New("대소문자 또는 Unicode 정규화 차이로 충돌하는 에셋 저장 폴더가 있습니다.")
+				}
+				directorySpellings[key] = spelling
+			}
+		}
+		spelling := projectAssetBundlePath(asset)
+		key := foldedProjectAssetPath(spelling)
+		if previous, exists := fileSpellings[key]; exists && previous != spelling {
+			return errors.New("대소문자 또는 Unicode 정규화 차이로 충돌하는 에셋 파일 경로가 있습니다.")
+		}
+		fileSpellings[key] = spelling
+	}
+	return nil
 }
 
 // encodeProjectBundle writes a portable project archive with independent level,

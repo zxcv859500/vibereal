@@ -322,6 +322,9 @@ func (p *GameProject) validate() error {
 	if _, err := indexAssets(p.Assets); err != nil {
 		return err
 	}
+	if err := validateProjectAssetBundlePathCollisions(p.Assets); err != nil {
+		return err
+	}
 	if p.Version >= gameComponentTypesVersion && p.ComponentTypes == nil || p.Version < gameComponentTypesVersion && (p.ComponentTypes != nil || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p)) {
 		return errors.New("사용자 컴포넌트 선언과 프로젝트 형식 17이 일치하지 않습니다.")
 	}
