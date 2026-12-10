@@ -32,6 +32,10 @@ FOUNDATION_EXPORT NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString 
 - (void)reloadSaved;
 - (void)selectScreen:(NSString *)identifier;
 - (void)createScreen:(NSString *)role;
+- (void)promoteStringListUI;
+// Returns the UI version needed to validate a transient screen preview without
+// mutating the saved library or the user's explicit promotion state.
+- (NSInteger)previewUIVersionForScreen:(NSDictionary *)screen;
 - (void)duplicateScreen;
 - (void)replaceScreen:(NSDictionary *)screen;
 - (BOOL)acceptButtonConnection:(NSDictionary *)connection node:(NSString *)nodeID replacing:(NSDictionary *)before projectRevision:(NSString *)revision error:(NSString **)error;

@@ -34,7 +34,7 @@ NSDictionary *VRGameUINewScreen(NSString *role, NSArray *reference) {
 }
 NSArray *VRGameUIBindingChoices(NSDictionary *catalog, NSArray *levels, BOOL booleanOnly) {
     NSMutableArray *result=[NSMutableArray array];
-    BOOL (^allowed)(NSDictionary *)=^BOOL(NSDictionary *v) { return [v[@"variable"] isKindOfClass:NSString.class] && (booleanOnly ? [v[@"type"] isEqual:@"boolean"] : [@[@"boolean",@"number",@"string"] containsObject:v[@"type"]]); };
+    BOOL (^allowed)(NSDictionary *)=^BOOL(NSDictionary *v) { return [v[@"variable"] isKindOfClass:NSString.class] && (booleanOnly ? [v[@"type"] isEqual:@"boolean"] : [@[@"boolean",@"number",@"string",@"stringList"] containsObject:v[@"type"]]); };
     for (NSDictionary *v in catalog[@"game"]) if (allowed(v)) [result addObject:v];
     if (levels.count) for (NSDictionary *v in catalog[@"levels"][levels[0]]) {
         if (!allowed(v)) continue;
@@ -84,14 +84,16 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     NSDictionary *_savedScreen;
     NSNumber *_requestedUIVersion;
     NSInteger _savedUIVersion;
+    BOOL _promotingStringListUI;
 }
 - (instancetype)initWithState:(NSDictionary *)state {
     if ((self=[super init])) { [self receive:state]; [self reloadSaved]; }
     return self;
 }
 - (BOOL)pending { return _request != nil; }
-- (BOOL)dirty { return _promotingUI || _creating || (_screen && ![_screen isEqual:_savedScreen]); }
-- (NSInteger)effectiveUIVersion {return _promotingUI?2:_savedUIVersion;}
+- (BOOL)dirty { return _promotingUI || _promotingStringListUI || _creating || (_screen && ![_screen isEqual:_savedScreen]); }
+- (BOOL)promotingUI { return _promotingUI || _promotingStringListUI; }
+- (NSInteger)effectiveUIVersion {return _promotingStringListUI?3:_promotingUI?2:_savedUIVersion;}
 - (void)reloadSaved {
     if (self.pending || _disconnected) return;
     NSString *identifier=_screen[@"id"];
@@ -102,14 +104,28 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
 - (void)selectScreen:(NSString *)identifier {
     if (self.pending) return;
     _promotingUI=NO;
+    _promotingStringListUI=NO;
     _savedUIVersion=[_library[@"version"] integerValue];
     _screen=VRGameUICopy(VRGameUIFind(_library[@"screens"],identifier)); _savedScreen=VRGameUICopy(_screen); _creating=NO;
 }
 - (void)createScreen:(NSString *)role {
     if (self.pending) return;
     _promotingUI=NO;
+    _promotingStringListUI=NO;
     _savedUIVersion=[_library[@"version"] integerValue];
     _screen=VRGameUICopy(VRGameUINewScreen(role,_library[@"referenceSize"])); _savedScreen=nil; _creating=YES;
+}
+- (void)promoteStringListUI { _promotingStringListUI=YES; }
+- (NSInteger)previewUIVersionForScreen:(NSDictionary *)screen {
+    NSInteger version=self.effectiveUIVersion;
+    NSArray *nodes=[screen[@"nodes"] isKindOfClass:NSArray.class] ? screen[@"nodes"] : @[];
+    for(id rawNode in nodes) {
+        if(![rawNode isKindOfClass:NSDictionary.class])continue;
+        id rawBindings=[rawNode[@"bindings"] isKindOfClass:NSDictionary.class] ? rawNode[@"bindings"] : @{};
+        for(id rawBinding in [rawBindings allValues])
+            if([rawBinding isKindOfClass:NSDictionary.class] && [rawBinding[@"type"] isEqual:@"stringList"] && version<3)return 3;
+    }
+    return version;
 }
 - (void)duplicateScreen {
     if (self.pending || !_screen) return;
@@ -122,13 +138,14 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     NSDictionary *node=VRGameUIFind(_screen[@"nodes"],nodeID);NSString *issue=nil;
     if(self.pending || _disconnected || _playing || _stale || !revision.length || ![revision isEqual:_baseRevision] || ![revision isEqual:_latestRevision] || ![_screen isEqual:before])issue=@"프로젝트 또는 화면 초안이 바뀌었습니다. 버튼 초안을 보존했습니다.";
     else if(![node[@"type"] isEqual:@"button"] || !connection[@"onClick"])issue=@"편집할 버튼 연결을 찾을 수 없습니다.";
-    else if(connection[@"uiVersion"] && ![connection[@"uiVersion"] isEqual:@2])issue=@"버튼 연결에는 UI 형식 2만 명시할 수 있습니다.";
-    BOOL promote=connection[@"onClick"]!=NSNull.null && [connection[@"uiVersion"] isEqual:@2] && _savedUIVersion<2;
-    if(!issue && connection[@"onClick"]!=NSNull.null && self.effectiveUIVersion<2 && !promote)issue=@"UI 형식 2 사용을 명시적으로 선택하세요.";
+    else if(connection[@"uiVersion"] && ![@[@2,@3] containsObject:connection[@"uiVersion"]])issue=@"버튼 연결에는 UI 형식 2 또는 3을 명시해야 합니다.";
+    NSInteger requestedVersion=[connection[@"uiVersion"] integerValue];
+    BOOL promote=requestedVersion>=2 && requestedVersion>_savedUIVersion;
+    if(!issue && connection[@"onClick"]!=NSNull.null && self.effectiveUIVersion<2 && !promote)issue=@"버튼 동작을 쓰려면 UI 형식 2 승격을 명시적으로 선택하세요.";
     if(issue){if(error)*error=issue;return NO;}
     NSMutableDictionary *copy=VRGameUICopy(_screen);NSMutableDictionary *edited=(NSMutableDictionary *)VRGameUIFind(copy[@"nodes"],nodeID);
     if(connection[@"onClick"]==NSNull.null)[edited removeObjectForKey:@"onClick"];else edited[@"onClick"]=VRGameUICopy(connection[@"onClick"]);
-    _screen=copy;_promotingUI=_promotingUI || promote;return YES;
+    _screen=copy;_promotingUI=_promotingUI || (promote && requestedVersion==2);_promotingStringListUI=_promotingStringListUI || (promote && requestedVersion==3);return YES;
 }
 - (BOOL)acceptCanvasScreen:(NSDictionary *)after replacing:(NSDictionary *)before projectRevision:(NSString *)revision error:(NSString **)error {
     NSString *issue=nil;
@@ -172,7 +189,7 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     else if (_playing) issue=@"플레이를 중지한 뒤 게임 UI를 편집하세요.";
     else if (_stale || !_baseRevision.length || ![_baseRevision isEqual:_latestRevision]) issue=@"프로젝트가 외부에서 변경되었습니다. 초안을 보존했습니다. 내용을 확인한 뒤 ‘저장본 다시 읽기’를 선택하세요.";
     NSMutableDictionary *request=[command mutableCopy]; request[@"baseProjectRevision"]=_baseRevision ?: @""; request[@"uiRequestId"]=VRGameUIID(@"ui_");
-    if(_promotingUI && [command[@"type"] isEqual:@"gameUIScreenSet"])request[@"uiVersion"]=@2;
+    if(self.promotingUI && [command[@"type"] isEqual:@"gameUIScreenSet"])request[@"uiVersion"]=@(self.effectiveUIVersion);
     NSMutableDictionary *wire=[request mutableCopy]; wire[@"ipc"]=@{@"session":@"SSSSSSSSSSSSSSSSSSSSSSSSSS",@"seq":@9007199254740991ULL};
     NSData *bytes=[NSJSONSerialization dataWithJSONObject:wire options:NSJSONWritingWithoutEscapingSlashes error:nil];
     if (!issue && (!bytes || bytes.length>3*1024*1024)) issue=@"화면 변경이 3 MiB 전송 한도를 넘습니다. 초안을 보존했습니다. 변경 범위를 줄여 주세요.";

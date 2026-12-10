@@ -34,8 +34,8 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen) error {
 		if click == nil {
 			continue
 		}
-		if project.UI.Version != gameUIActionsVersion {
-			return errors.New("버튼 연결에는 명시적인 UI 형식 2가 필요합니다.")
+		if project.UI.Version < gameUIActionsVersion {
+			return errors.New("버튼 연결에는 명시적인 UI 형식 2 이상이 필요합니다.")
 		}
 		if click.Kind != "actions" {
 			continue
@@ -121,14 +121,14 @@ func validateGameUIOnClicks(project GameProject, screen GameUIScreen) error {
 }
 
 // uiVersion is an explicit authoring choice, never an importer repair. Existing
-// UI2 screens keep their version when older clients submit a normal edit.
+// UI2/UI3 screens keep their version when older clients submit a normal edit.
 func applyGameUIAuthoringVersion(ui *GameUI, version *int) error {
 	if version == nil {
 		return nil
 	}
-	if *version != gameUIActionsVersion {
-		return errors.New("화면 작성의 uiVersion에는 명시적인 2만 지정할 수 있습니다. 기존 형식을 낮추지 않습니다.")
+	if !validGameUIVersion(*version) || *version < gameUIActionsVersion || *version < ui.Version {
+		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2 또는 3으로 올려야 합니다. 기존 형식을 낮추지 않습니다.")
 	}
-	ui.Version = gameUIActionsVersion
+	ui.Version = *version
 	return nil
 }

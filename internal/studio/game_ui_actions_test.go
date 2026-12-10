@@ -395,11 +395,18 @@ func TestGameUIActionsPacketsExplicitVersionAndProjectionOmission(t *testing.T) 
 		if err := validateGameUICommandPacket(gameUITestJSON(t, packet), kind); err != nil {
 			t.Fatal("explicit version packet", kind, err)
 		}
-		for _, bad := range []any{nil, 1, 3, "2", 2.5} {
+		for _, bad := range []any{nil, 1, 4, "2", 2.5} {
 			packet["uiVersion"] = bad
 			if validateGameUICommandPacket(gameUITestJSON(t, packet), kind) == nil {
 				t.Fatal("invalid explicit version", kind, bad)
 			}
+		}
+		packet["uiVersion"] = 3
+		if kind == "gameUIScreenSet" {
+			packet["mode"] = "replace"
+		}
+		if err := validateGameUICommandPacket(gameUITestJSON(t, packet), kind); err != nil {
+			t.Fatal("UI3 packet", kind, err)
 		}
 		packet["uiVersion"] = 2
 		if kind == "gameUIPreview" {

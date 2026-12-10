@@ -31,13 +31,19 @@ func (d *desktop) runtimeUIStart() (*enginewire.GameUIStart, error) {
 	values := map[string]json.RawMessage{}
 	for key, raw := range d.gameState {
 		// The UI can display a public game variable owned by another level.
-		// Actor references and enum state are not primitive UI bindings.
+		// Actor references, enum state and general collections are not UI bindings.
 		if len(definitions[key].Options) > 0 {
 			continue
 		}
 		switch definitions[key].Type {
 		case "number", "boolean", "string":
 			values[key] = append(json.RawMessage(nil), raw...)
+		case "array":
+			if gameUIStringListVariable(definitions[key]) {
+				if _, err := parseGameUIStringList(raw); err == nil {
+					values[key] = append(json.RawMessage(nil), raw...)
+				}
+			}
 		}
 	}
 	sizes := make(map[string]enginewire.GameUIImageSize, len(metadata))

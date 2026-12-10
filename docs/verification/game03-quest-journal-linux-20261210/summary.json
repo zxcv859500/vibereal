@@ -1,0 +1,171 @@
+{
+  "date": "2026-12-10",
+  "feature": "GAME-03 bounded typed string-list quest journal binding",
+  "base_commit": "e03e0cc01e003d5157226cc57c3074b297457133",
+  "input_sha256": {
+    "README.md": "73a57eaed0e3c5de790ce88ab0f5deab4b168bd72c8794cc38e419f246d87325",
+    "docs/GAME-02-HEALTH-INVENTORY.ko.md": "edae2018a3d1ad99cc4d50f795aa8e2631fcc6cb834b3bd9361ad477d56a0d8f",
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "97f6ddf4722c072c2ada8b01379481028e4b4bcbf56564a9e8dabad5b85272ca",
+    "docs/GAME-UI-CONTRACT.ko.md": "b500bfc4314f852a5bcc7368164524fc93cb91f8a33f5332a6010c70e1ca7a02",
+    "docs/REMAINING-WORK.ko.md": "544f5981a3808f67de25fd2d64a44d60f6c76106676fc454f0e05a60a1cfa20f",
+    "docs/ROADMAP.ko.md": "88b19a4f5520f1d845fefe640edf483d1a55f850b0e3cb2a99460032834b1624",
+    "examples/Generic-Health-Inventory.vibereal.json": "77d3dae8a7b639edcbd29d4eedc931cdf5c108aa81c18779c61ce54e83e5630b",
+    "internal/enginewire/game_ui_job.go": "50c960d5084dc14188dee0bb40aae59a477b58189fdad0e3a08607f3bf3634ae",
+    "internal/enginewire/game_ui_job_test.go": "3faa653242711d5d70494b2a6483cae4fbd7c1b589cc8ccc518ec64641a2fc82",
+    "internal/studio/ai_agent.go": "ff6cd96f29503cf62f6c4f30c416391f135adafc62346548aff86230f2ad19dd",
+    "internal/studio/desktop_game_ui_runtime.go": "b8541a7be65630981c8c0ac62985545ee118bd85fc070feb5ffc5a2ce41d5c6b",
+    "internal/studio/desktop_game_ui_runtime_test.go": "a6ad92057d07e03602d24362c8a04b93f1082d41e0ee5c8a85d117263d013150",
+    "internal/studio/game_state_catalog.go": "8491712d3fa9c93496aa393fcb26cd06aff95fccb1f547effb52d7e036461c7b",
+    "internal/studio/game_ui.go": "85683b623a2af9c8209e4c0b541738435493e99ce51b4f6c7494cda8677c724d",
+    "internal/studio/game_ui_actions.go": "5243d743c535952c908511cfe289f5dc5519122bb8d7a83c3f5837ffd1ba1f07",
+    "internal/studio/game_ui_actions_test.go": "70b9fcff2cef5a7d8dbd9638376713caa623940031d91c317f4426d10f4be7e5",
+    "internal/studio/game_ui_ai.go": "5e828a57faf09f9f61d40dfbc59def8c192d59af02b0ba8c19ccfe1563bce387",
+    "internal/studio/game_ui_ai_schema_test.go": "a7622e82e37fbf6990640c35cf1ae47b61ec11a42f6728f2a952741dac4dbf8b",
+    "internal/studio/game_ui_ai_test.go": "8c55341b00e1147188d1c9a7b356bb8745683cf09132e45c547c4f0c6404dece",
+    "internal/studio/game_ui_authoring.go": "f039cb69af2ca9ff331ec8375ef0bc076ffd83569cfd88a6c16d9a31c930bb39",
+    "internal/studio/game_ui_catalog.go": "83786a588764c4ce6789ca0097ad8ad6ad664d55d069e7747bc1f39c08ab5238",
+    "internal/studio/game_ui_catalog_test.go": "43c95b33152bb3b60028eaf0fb3a2231754ef168709f37bb57864df123a3578d",
+    "internal/studio/game_ui_desktop.go": "459402ba1863e4b1cab8e4a15b27fa21f44f71e93b4bb6a97741fb06e2f8702c",
+    "internal/studio/game_ui_preview.go": "8321090311e61753787d4f4d744bfd3aa083e1b3fd860c0a2f754d455c6f122b",
+    "internal/studio/game_ui_test.go": "62a965b093498edfdd7cd10ce2e379b663326ed88df9117e68e5d355932eff25",
+    "internal/studio/game_ui_validate.go": "2d87983727f2e34aee1094b50ebec8888678fc45b2f3322b9e0440d3297c972e",
+    "internal/studio/gameplay_recipes_test.go": "eea7af39b8310482cc1c448f7cbf7a94d87dcb724fb944466ea792112c7a3453",
+    "internal/studio/savegame_world_checkpoint_goja_test.go": "651d44e0f40b66aae14fd373bdc0e25df34a8fbf573ac69d475791a4a6e2b5e0",
+    "native/desktop/macos/GameUIActionEditor.m": "a3ae18cc00aa6ae7044ecb09c88858e22c3e7f4c352b2685dc8d82f7f43918e2",
+    "native/desktop/macos/GameUIActions.m": "dd1dfd7545cc40a698edba7cddbb8024c0bfa1201d0143be51359c850b0041e2",
+    "native/desktop/macos/GameUIDesigner.m": "9de82ce0c419b0e4d921df82640c91f08bbae87e0453f13c829ecc708f707895",
+    "native/desktop/macos/GameUIDraft.h": "b7f02a0c52ff2bbcc7f056ae178a3c28ea27dd7fd5eb10455f85f105f095a2bc",
+    "native/desktop/macos/GameUIDraft.m": "075ba3a45f0b9593c8a02c255b897c4224ac8dfd6db65c42f180edb76f69d7a4",
+    "native/desktop/macos/GameUIForms.m": "647eea63f71c4c6f92a120eac19e63960769823ba5195b405864e79897ded3b6",
+    "native/desktop/shared/game_ui_runtime.cpp": "7b8f33a1ab5c218cdc033dbf13d857cc2e37d0ff46cf59f83ecda86fc2f3123c",
+    "native/desktop/windows/game_ui_actions.cpp": "fd3a13e29c03d50fc7c5ab013c09d64ed24016960a9e02be2287f64e1bb9fb7c",
+    "native/desktop/windows/game_ui_authoring_model.hpp": "5be42574cee8a720e4c8f62f00f5e0f009c8d9a13b40adf71fb5b5da3f37f5ed",
+    "native/desktop/windows/game_ui_designer.cpp": "1f36b991c2edaf8c79efdd4f83be7d2b22287d557852386105da90c79e9bfb62",
+    "tests/game-ui-layout.test.cjs": "1701a35ee81b8ccfaffe2cbfe6c88d8fdb17dd5b9135b1f09b05c00174ac0c22",
+    "tests/game-ui-runtime.test.cjs": "5580b4edf2a1a5a59c4085368030cf6c739e91846c1d19ffeab0008fba875933",
+    "tests/gameplay-health-inventory.test.cjs": "279f56815a3847ca8c09d84283e637ccf3316bc5c9352df102b51a26b61c1735",
+    "tests/native_game_ui_actions_macos.m": "87ec010e4ea63fe074110507502a4603220bdf69fadb72414a82c8a920b85b0b",
+    "tests/native_game_ui_actions_windows.cpp": "3671e99a9d698dbc9dcb4c48ba3095f52970b2c67f76947b2c25b646a93fd4d6",
+    "tests/native_game_ui_authoring_windows.cpp": "d77c990fdc82b2d04643db6ea5af1784619e66f69771131414ada9c2e534aa26",
+    "tests/native_game_ui_preview_version_source.py": "11e3a12d1e3e911d4acb8eb6295bc59a83655481e9af64cb722f02a7b813f05b",
+    "tests/native_game_ui_runtime.cpp": "47908c365dc5e7046db61d4791b072365fdc6e817d9094967c6319a17ae08c2e",
+    "web/game-ui/layout.js": "1c871c366c7859c527f120051956a1c60bd47032f945fac78c49b611c775dfa0",
+    "web/game-ui/runtime.js": "3bc20aa135a36dff653f1fffd99406ca9d7fecaf7bd14d540771cb5dd7c0f1c7"
+  },
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "cxx": "c++ (Debian 14.2.0-19) 14.2.0"
+  },
+  "checks": [
+    {
+      "command": "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
+      "result": "PASS 51/51",
+      "log": "game03-node.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestGameUIStringListBindingValidatesTypedGameArray|TestGameUIReferencesTypesAndAuthoredBounds|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIAIStrictPatchShapeAndBudgets|TestGameUIAILegacyOmittedNullEmptyAndVersionChoices|TestRuntimeUIStartCarriesPublicPrimitiveAndStringListValues|TestSavegameWorldCheckpointActualCompiledGoja|TestGenericGameplayRecipeExamplesRoundTrip)$' -count=1",
+      "result": "PASS",
+      "log": "game03-studio.log"
+    },
+    {
+      "command": "go test ./internal/enginewire -run 'TestGameUIProjection' -count=1",
+      "result": "PASS",
+      "log": "game03-enginewire.log"
+    },
+    {
+      "command": "go vet ./internal/studio ./internal/enginewire",
+      "result": "PASS",
+      "log": "game03-vet.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_runtime.cpp native/desktop/shared/game_ui_runtime.cpp native/desktop/shared/game_ui_paint.cpp native/desktop/shared/game_ui_budget.cpp native/desktop/shared/game_ui_scheduler.cpp -o /dev/shm/vibereal-native-ui-runtime && /dev/shm/vibereal-native-ui-runtime",
+      "result": "PASS 134 checks",
+      "log": "game03-native-runtime.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_authoring_windows.cpp -o /dev/shm/vibereal-native-ui-authoring && /dev/shm/vibereal-native-ui-authoring",
+      "result": "PASS 111 authoring assertions",
+      "log": "game03-native-authoring.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows -fsyntax-only tests/native_game_ui_actions_windows.cpp",
+      "result": "PASS syntax",
+      "log": "game03-native-actions-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limits": [
+    "GitHub Actions/checks were not run; all checks above are local Linux results.",
+    "macOS AppKit and Windows app builds, GUI/GPU/device acceptance were not available in this Linux environment.",
+    "Project format 13 play/export remains gated.",
+    "A broad exploratory Go selector also selected existing TestGameUIPreviewRealDesktopPipeOpenCommitUndo, which is gated on project format 13; it is excluded from the focused pass and no product gate was changed.",
+    "The full repository regression suite was not run.",
+    "Mac Foundation model regression and AppKit editor compile were not run in Linux."
+  ],
+  "review_rounds": [
+    {
+      "reviewed_head": "f4450eb878d282b3fdee0b4d6bc68385229f2228",
+      "finding": "Mac editor preview rejected unsaved stringList bindings on an existing UI1/UI2 project because the preview omitted uiVersion 3.",
+      "fix": "Added previewUIVersionForScreen: to choose a transient UI3 version without mutating saved draft state; Apply still requires explicit UI3 promotion. Added a Foundation model regression and Linux source contract test.",
+      "revalidation": [
+        "Node 51/51",
+        "Studio targeted Go tests, Enginewire projection test, go vet passed",
+        "Native shared runtime 134 checks; Windows authoring model 111 assertions; Windows action syntax passed",
+        "Mac editor source contract test passed"
+      ],
+      "platform_note": "The Foundation model test and AppKit editor build cannot execute on Linux; macOS acceptance remains outstanding."
+    }
+  ],
+  "revalidation_checks": [
+    {
+      "command": "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
+      "result": "PASS 51/51",
+      "log": "review2-node.log"
+    },
+    {
+      "command": "go test ./internal/studio -run '^(TestGameUIStringListBindingValidatesTypedGameArray|TestGameUIReferencesTypesAndAuthoredBounds|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIAIStrictPatchShapeAndBudgets|TestGameUIAILegacyOmittedNullEmptyAndVersionChoices|TestRuntimeUIStartCarriesPublicPrimitiveAndStringListValues|TestSavegameWorldCheckpointActualCompiledGoja|TestGenericGameplayRecipeExamplesRoundTrip)$' -count=1",
+      "result": "PASS",
+      "log": "review2-studio.log"
+    },
+    {
+      "command": "go test ./internal/enginewire -run 'TestGameUIProjection' -count=1",
+      "result": "PASS",
+      "log": "review2-enginewire.log"
+    },
+    {
+      "command": "go vet ./internal/studio ./internal/enginewire",
+      "result": "PASS",
+      "log": "review2-vet.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_runtime.cpp native/desktop/shared/game_ui_runtime.cpp native/desktop/shared/game_ui_paint.cpp native/desktop/shared/game_ui_budget.cpp native/desktop/shared/game_ui_scheduler.cpp -o /dev/shm/vibereal-native-ui-runtime && /dev/shm/vibereal-native-ui-runtime",
+      "result": "PASS 134 checks",
+      "log": "review2-native-runtime.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_authoring_windows.cpp -o /dev/shm/vibereal-native-ui-authoring && /dev/shm/vibereal-native-ui-authoring",
+      "result": "PASS 111 authoring assertions",
+      "log": "review2-native-authoring.log"
+    },
+    {
+      "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows -fsyntax-only tests/native_game_ui_actions_windows.cpp",
+      "result": "PASS syntax",
+      "log": "review2-native-actions-syntax.log"
+    },
+    {
+      "command": "python3 tests/native_game_ui_preview_version_source.py",
+      "result": "PASS",
+      "log": "review2-preview-source.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "source_manifest_sha256": "09e5a3a457f30b8fa0d208d5ea94f65898199c37cba02aeb43569b1a405dad41"
+}

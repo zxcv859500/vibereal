@@ -70,6 +70,10 @@ func TestGameUIProjectionUI2OmitsActionsWithoutWeakeningOtherFields(t *testing.T
 		t.Fatal("action omission weakened immutable style comparison")
 	}
 	ui["version"] = 3
+	if _, err := ParseGameUIProjectionJob(uiJobJSON(t, v)); err != nil {
+		t.Fatal("UI3 projection rejected", err)
+	}
+	ui["version"] = 4
 	if _, err := ParseGameUIProjectionJob(uiJobJSON(t, v)); err == nil {
 		t.Fatal("future UI version accepted")
 	}
@@ -96,6 +100,13 @@ func TestGameUIProjectionJobStrictEnvelopeMetadataAndVariables(t *testing.T) {
 		"null value":            func(v map[string]any) { v["variables"] = map[string]any{"game:x": nil} },
 		"object value":          func(v map[string]any) { v["variables"] = map[string]any{"game:x": map[string]any{}} },
 		"long value":            func(v map[string]any) { v["variables"] = map[string]any{"game:x": strings.Repeat("가", 161)} },
+		"oversized string list": func(v map[string]any) {
+			v["variables"] = map[string]any{"game:questLog": []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}}
+		},
+		"nonstring list item": func(v map[string]any) { v["variables"] = map[string]any{"game:questLog": []any{"ok", 1}} },
+		"long list item": func(v map[string]any) {
+			v["variables"] = map[string]any{"game:questLog": []string{strings.Repeat("가", 121)}}
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			v := uiJobFixture(t)
@@ -113,7 +124,7 @@ func TestGameUIProjectionJobStrictEnvelopeMetadataAndVariables(t *testing.T) {
 		})
 	}
 	valid := uiJobFixture(t)
-	valid["variables"] = map[string]any{"game:coins": -math.MaxFloat64, "game:enabled": false, "level:status": strings.Repeat("😀", 160)}
+	valid["variables"] = map[string]any{"game:coins": -math.MaxFloat64, "game:enabled": false, "game:questLog": []string{"열쇠를 찾으세요", "문을 여세요"}, "level:status": strings.Repeat("😀", 160)}
 	raw := uiJobJSON(t, valid)
 	if _, err := ParseGameUIProjectionJob(raw); err != nil {
 		t.Fatal(err)
@@ -278,5 +289,26 @@ func TestGameUIProjectionVariablesPreflightStrictRawValues(t *testing.T) {
 	}
 	if err := ValidateGameUIProjectionVariables(map[string]json.RawMessage{}); err != nil {
 		t.Fatal("empty variables must retain missing fallback semantics", err)
+	}
+}
+
+func TestGameUIProjectionVariablesAcceptBoundedStringLists(t *testing.T) {
+	valid := map[string]json.RawMessage{"game:questLog": json.RawMessage(`["열쇠를 찾으세요","금고로 돌아오세요"]`)}
+	if err := ValidateGameUIProjectionVariables(valid); err != nil {
+		t.Fatal("bounded UTF-8 string array rejected", err)
+	}
+	for _, value := range []json.RawMessage{
+		json.RawMessage(`[1]`),
+		json.RawMessage(`["` + strings.Repeat("가", 121) + `"]`),
+		json.RawMessage(`["1","2","3","4","5","6","7","8","9"]`),
+	} {
+		if err := ValidateGameUIProjectionVariables(map[string]json.RawMessage{"game:questLog": value}); err == nil {
+			t.Fatal("invalid string list crossed the worker input boundary", string(value))
+		}
+	}
+	job := uiJobFixture(t)
+	job["variables"] = map[string]any{"game:questLog": []any{"열쇠를 찾으세요", "금고로 돌아오세요"}}
+	if _, err := ParseGameUIProjectionJob(uiJobJSON(t, job)); err != nil {
+		t.Fatal("projection job rejected a string-list binding value", err)
 	}
 }

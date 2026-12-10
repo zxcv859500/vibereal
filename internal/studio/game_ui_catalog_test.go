@@ -30,6 +30,27 @@ func TestGameUIBindingCatalogUsesPublicDeclarationsAndOwnsValues(t *testing.T) {
 	}
 }
 
+func TestGameUIBindingCatalogExposesOnlyTypedStringArraysAsLists(t *testing.T) {
+	p := gameUITestProject(t)
+	listType := LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "string"}}}
+	numberType := LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "number"}}}
+	for i := range p.Levels {
+		p.Levels[i].Scene.Logic.Version = 8
+		p.Levels[i].Scene.Logic.Variables = append(p.Levels[i].Scene.Logic.Variables,
+			LogicVariable{ID: "questLog", Name: "퀘스트 일지", Scope: "game", Type: "array", TypeSchema: &listType, Initial: json.RawMessage(`["첫 번째 목표"]`)},
+			LogicVariable{ID: "scores", Name: "점수", Scope: "game", Type: "array", TypeSchema: &numberType, Initial: json.RawMessage(`[1,2]`)})
+	}
+	for _, option := range p.gameUIBindingOptions()["game"].([]gameUIBindingOption) {
+		if option.Variable == "game:questLog" && option.Type == "stringList" {
+			return
+		}
+		if option.Variable == "game:scores" {
+			t.Fatal("number array appeared in text binding options", option)
+		}
+	}
+	t.Fatal("typed string array was omitted from text binding options")
+}
+
 func TestGameUIBindingCatalogDoesNotExpandPrivatePrefabVariables(t *testing.T) {
 	p := prefabCoreProject(t)
 	resolved, _, err := p.resolvePrefabProject()

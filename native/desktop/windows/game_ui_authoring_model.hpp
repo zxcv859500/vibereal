@@ -148,7 +148,7 @@ inline std::vector<std::pair<std::string, unsigned>> tree(const Json &s) {
 }
 inline Json bindingOptions(const Json &state, const Json &s, bool booleanOnly) {
     Json out = Json::array(); const auto catalog = state.value("gameUIBindingOptions", Json::object());
-    auto allowed = [&](const Json &v) { auto type = v.value("type", ""); return (type == "boolean" || (!booleanOnly && (type == "number" || type == "string"))); };
+    auto allowed = [&](const Json &v) { auto type = v.value("type", ""); return (type == "boolean" || (!booleanOnly && (type == "number" || type == "string" || type == "stringList"))); };
     for (const auto &v : catalog.value("game", Json::array())) if (allowed(v)) out.push_back(v);
     const auto levels = catalog.value("levels", Json::object());
     const auto selected = s.value("levels", Json::array());
@@ -182,7 +182,7 @@ struct Preview {
         width = w; height = h; status = Status::Pending; projection = nullptr; error.clear();
         Json result={{"type", "gameUIPreview"}, {"baseProjectRevision", base}, {"uiRequestId", request}, {"draftRevision", revision},
                 {"screenId", screenID}, {"screen", screen}, {"width", w}, {"height", h}, {"variables", Json::object()}};
-        if(uiVersion==2)result["uiVersion"]=2;return result;
+        if(uiVersion>=2)result["uiVersion"]=uiVersion;return result;
     }
     bool receive(const Json &m) {
         if (status != Status::Pending || requestID.empty() || m.value("uiRequestId", "") != requestID) return false;
@@ -210,7 +210,7 @@ struct Draft {
     bool editable() const { return !pending() && !disconnected && !stale && !state.value("playing", false) && !baseRevision.empty(); }
     bool acceptsButton(const Json &expected,const std::string &revision)const{return editable()&&value.is_object()&&value==expected&&baseRevision==revision;}
     bool applyButton(const Json &expected,const std::string &revision,const std::string &id,const Json &click,int version){
-        if(!acceptsButton(expected,revision)||(version!=uiVersion&&version!=2)||version<uiVersion||(!click.is_null()&&version!=2))return false;
+        if(!acceptsButton(expected,revision)||(version!=uiVersion&&(version!=2&&version!=3))||version<uiVersion||(!click.is_null()&&version<2))return false;
         auto candidate=value;auto *button=find(candidate["nodes"],id);if(!button||button->value("type","")!="button")return false;
         if(click.is_null())button->erase("onClick");else(*button)["onClick"]=click;value.swap(candidate);uiVersion=version;return true;
     }
@@ -239,7 +239,7 @@ struct Draft {
     Json begin(Json request, const std::string &requestID) {
         if (!editable()) throw std::runtime_error("프로젝트 변경·연결 상태를 확인하세요. 초안은 보존했습니다.");
         request["baseProjectRevision"] = baseRevision; request["uiRequestId"] = requestID;
-        if(request.value("type","")=="gameUIScreenSet"&&uiVersion==2)request["uiVersion"]=2;
+        if(request.value("type","")=="gameUIScreenSet"&&uiVersion>=2)request["uiVersion"]=uiVersion;
         auto wire = request; wire["ipc"] = {{"session", std::string(26, 'S')}, {"seq", 9007199254740991ULL}};
         if (wire.dump().size() > 3 * 1024 * 1024) throw std::runtime_error("요청이 3 MiB 한도를 넘었습니다. 초안은 보존했습니다.");
         pendingRequest = request; error.clear(); return request;

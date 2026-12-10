@@ -1,0 +1,3 @@
+Initial broad focused selection matched the pre-existing test TestGameUIPreviewRealDesktopPipeOpenCommitUndo.
+That fixture requests project format 13 play/preview, which is currently gated by product policy. The focused feature tests passed after narrowing the selector; this task did not change the project 13 gate.
+See summary.json for the exact successful commands, scope, and platform limits.

@@ -367,22 +367,39 @@ func TestRuntimeUIRealHostResetPauseFocusAndViewport(t *testing.T) {
 	}
 }
 
-func TestRuntimeUIStartCarriesOnlyPublicPrimitiveGameValues(t *testing.T) {
+func TestRuntimeUIStartCarriesPublicPrimitiveAndStringListValues(t *testing.T) {
 	p := runtimeUITestProject(t)
 	other := p.Levels[0]
 	other.ID = "b"
 	p.Levels = append(p.Levels, other)
-	p.Levels[1].Scene.Logic = &GameplayLogic{Version: 7, Variables: []LogicVariable{
+	p.Version = 13
+	p.UI.Version = gameUIStringListVersion
+	listType := LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "string"}}}
+	for i := range p.Levels {
+		p.Levels[i].Scene.Version = 12
+		p.Levels[i].Scene.Logic.Version = 8
+		p.Levels[i].Scene.Logic.Variables = append(p.Levels[i].Scene.Logic.Variables,
+			LogicVariable{ID: "questLog", Name: "퀘스트 일지", Scope: "game", Type: "array", TypeSchema: &listType, Initial: json.RawMessage(`[]`)})
+	}
+	for i := range p.UI.Screens[0].Nodes {
+		if p.UI.Screens[0].Nodes[i].Type == "text" {
+			p.UI.Screens[0].Nodes[i].Bindings = &GameUIBindings{Text: &GameUIBinding{Variable: "game:questLog", Type: "stringList", Fallback: json.RawMessage(`[]`)}}
+			break
+		}
+	}
+	p.Levels[1].Scene.Logic = &GameplayLogic{Version: 8, Variables: []LogicVariable{
 		{ID: "other", Name: "other", Scope: "game", Type: "string", Initial: json.RawMessage(`"initial"`)},
 		{ID: "target", Name: "target", Scope: "game", Type: "actor", Initial: json.RawMessage(`null`)},
 		{ID: "enum", Name: "enum", Scope: "game", Type: "string", Initial: json.RawMessage(`"first"`), Options: []string{"first", "second"}},
+		{ID: "questLog", Name: "퀘스트 일지", Scope: "game", Type: "array", TypeSchema: &listType, Initial: json.RawMessage(`[]`)},
 	}, Rules: []LogicRule{}, Signals: []LogicSignal{}, Functions: []LogicFunction{}}
-	d := desktop{project: p, playLevel: "a", gameState: map[string]json.RawMessage{"game:other": json.RawMessage(`"carried"`), "game:target": json.RawMessage(`null`), "game:enum": json.RawMessage(`"second"`)}}
+	p.Levels[1].Scene.Version = 12
+	d := desktop{project: p, playLevel: "a", gameState: map[string]json.RawMessage{"game:other": json.RawMessage(`"carried"`), "game:target": json.RawMessage(`null`), "game:enum": json.RawMessage(`"second"`), "game:questLog": json.RawMessage(`["열쇠를 찾으세요"]`)}}
 	start, err := d.runtimeUIStart()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(start.GameState) != 1 || string(start.GameState["game:other"]) != `"carried"` || start.ImageSizes["logo"].Width != 2 {
+	if len(start.GameState) != 2 || string(start.GameState["game:other"]) != `"carried"` || string(start.GameState["game:questLog"]) != `["열쇠를 찾으세요"]` || start.ImageSizes["logo"].Width != 2 {
 		t.Fatal("UI lost shared values from another level or PNG metadata", start)
 	}
 	d.gameState["game:other"][1] = 'x'

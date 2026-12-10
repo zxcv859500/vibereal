@@ -44,8 +44,8 @@ func (p *GameUIEditPatch) UnmarshalJSON(raw []byte) error {
 	if err := decodeRequired(raw, &next, "operations"); err != nil {
 		return err
 	}
-	if next.UIVersion != nil && *next.UIVersion != gameUIActionsVersion {
-		return errors.New("AI 게임 UI 변경의 uiVersion은 null 또는 명시적인 2여야 합니다.")
+	if next.UIVersion != nil && (!validGameUIVersion(*next.UIVersion) || *next.UIVersion < gameUIActionsVersion) {
+		return errors.New("AI 게임 UI 변경의 uiVersion은 null 또는 명시적인 2·3이어야 합니다.")
 	}
 	if len(next.Operations) > gameUIAIMaxOperations {
 		return errors.New("한 번의 AI 게임 UI 변경은 128개 작업까지 지원합니다.")
@@ -256,8 +256,8 @@ func applyGameUIEditPatch(project *GameProject, patch *GameUIEditPatch) error {
 			return errors.New("UI2 승격에는 실제 화면 변경이 필요합니다.")
 		}
 		afterScreens, _ := json.Marshal(ui.Screens)
-		if ui.Version != gameUIActionsVersion && (len(ui.Screens) == 0 || bytes.Equal(beforeScreens, afterScreens)) {
-			return errors.New("UI2 승격만 요청할 수 없습니다. 화면 또는 버튼을 함께 변경하세요.")
+		if ui.Version < *edits.UIVersion && (len(ui.Screens) == 0 || bytes.Equal(beforeScreens, afterScreens)) {
+			return errors.New("UI 형식 승격만 요청할 수 없습니다. 화면 또는 버튼을 함께 변경하세요.")
 		}
 		if err := applyGameUIAuthoringVersion(ui, edits.UIVersion); err != nil {
 			return err
@@ -302,6 +302,10 @@ func addGameUIAISchema(base schema) {
 	for _, kind := range []string{"boolean", "number", "string"} {
 		bindings = append(bindings, requiredObject(schema{"variable": str, "type": choice(kind), "fallback": schema{"type": kind}}, "variable", "type", "fallback"))
 	}
+	bindings = append(bindings, requiredObject(schema{
+		"variable": str, "type": choice("stringList"),
+		"fallback": schema{"type": "array", "maxItems": gameUIStringListMaxItems, "items": schema{"type": "string", "maxLength": gameUIStringListMaxItemRunes}},
+	}, "variable", "type", "fallback"))
 	defs["uiBinding"] = schema{"anyOf": bindings}
 	defs["uiBindings"] = schema{"anyOf": closedOptionalVariants(schema{}, schema{"text": schema{"$ref": "#/$defs/uiBinding"}, "visible": schema{"$ref": "#/$defs/uiBinding"}, "enabled": schema{"$ref": "#/$defs/uiBinding"}}, []string{"text", "visible", "enabled"})}
 	defs["uiOnClick"] = schema{"anyOf": []schema{
@@ -355,16 +359,16 @@ func addGameUIAISchema(base schema) {
 		}
 		ops = append(ops, requiredObject(props, keys...))
 	}
-	patch := requiredObject(schema{"uiVersion": schema{"type": []string{"integer", "null"}, "enum": []any{2, nil}}, "operations": schema{"type": "array", "maxItems": gameUIAIMaxOperations, "items": schema{"anyOf": ops}}}, "uiVersion", "operations")
+	patch := requiredObject(schema{"uiVersion": schema{"type": []string{"integer", "null"}, "enum": []any{2, 3, nil}}, "operations": schema{"type": "array", "maxItems": gameUIAIMaxOperations, "items": schema{"anyOf": ops}}}, "uiVersion", "operations")
 	base["properties"].(schema)["gameUIEdits"] = schema{"anyOf": []schema{patch, {"type": "null"}}}
 	base["required"] = append(base["required"].([]string), "gameUIEdits")
 }
 
 const gameUIAIInstructions = `
 게임 UI는 현재 장면과 별도 프로젝트 공용 자료입니다. 게임 UI 제작 문맥의 available이 false이면 gameUIEdits:null을 반환하세요. 변경하지 않을 때도 null이며 누락/null은 보존, operations:[]는 무변경입니다. 이미지 PNG·base64·파일 경로·URL·자격 증명은 생성하거나 보내지 말고 문맥 images의 실제 imageId만 참조하세요. 새 이미지가 필요하면 앱의 PNG 가져오기를 안내하고 기존 자료를 유지합니다.
-gameUIEdits는 {uiVersion:null 또는 2,operations:[...]}입니다. initialize/referenceSize 작업은 {type,referenceSize:[너비,높이]}, screenCreate/screenReplace는 {type,screen:전체화면}, screenDelete는 {type,screenId}, nodeCreate/nodeReplace는 {type,screenId,node:전체요소}, nodeDelete/buttonClear는 {type,screenId,nodeId}, buttonSet은 {type,screenId,nodeId,onClick}입니다. 화면 생성은 UI가 없으면1280x720 UI1을 만듭니다. 다른 크기는 먼저 initialize하세요. initialize는 기존 UI를 초기화하지 않습니다. referenceSize는 모든 루트 크기를 함께 변경하고 자식 크기는 보존합니다.
+gameUIEdits는 {uiVersion:null,2 또는 3,operations:[...]}입니다. 버튼 동작은 UI2 이상, stringList 텍스트 바인딩은 UI3이 필요합니다. stringList를 추가하면 uiVersion:3과 실제 화면 변경을 함께 보내 기존 버튼 동작을 보존하세요. initialize/referenceSize 작업은 {type,referenceSize:[너비,높이]}, screenCreate/screenReplace는 {type,screen:전체화면}, screenDelete는 {type,screenId}, nodeCreate/nodeReplace는 {type,screenId,node:전체요소}, nodeDelete/buttonClear는 {type,screenId,nodeId}, buttonSet은 {type,screenId,nodeId,onClick}입니다. 화면 생성은 UI가 없으면1280x720 UI1을 만듭니다. 다른 크기는 먼저 initialize하세요. initialize는 기존 UI를 초기화하지 않습니다. referenceSize는 모든 루트 크기를 함께 변경하고 자식 크기는 보존합니다.
 screenReplace/nodeReplace는 완전 교체이므로 관계없는 요소·레이아웃·바인딩·onClick을 그대로 보존하세요. 요소 ID는 안정적으로 유지하고 버튼만 바꾸려면 buttonSet/buttonClear를 쓰세요. screenCreate/Replace/Delete는 같은 화면당1번, nodeCreate/Replace/Delete는 같은 요소당1번, buttonSet/Clear는 같은 버튼당1번, 기준 크기는1번입니다. 화면 전체 변경→요소 전체 변경→버튼 동작 순서를 지키고, 부모/화면 생성을 사용보다 먼저 작성합니다. 동작을 변경한 버튼을 뒤에서 전체 교체/삭제할 수 없습니다. nodeDelete는 루트 삭제와 자식이 남는 부모 삭제를 거절하며 하위 트리를 자동 삭제하지 않습니다. 자식을 먼저 삭제/이동하거나 screenDelete를 사용하세요. 최종 전체 자료를 검증합니다. 작업128개·UTF-8 JSON1MiB·화면16개·전체요소512개·화면요소256개·계층깊이16 한도를 지키세요.
-화면은 id,name,role(title/hud/pause/overlay),modal,levels(빈 배열=모든 레벨),root,nodes입니다. root는 부모 없는 container이고 rect anchor/pivot/position=[0,0],size=기준화면크기입니다. 모든 요소는 id,name,type,parent,rect,visible,enabled,hitTest(auto/none)가 필요합니다. container는 layout(canvas/row/column),gap,padding[좌,상,우,하],clip,background, text/button은 text,fontSize(8..96),color,align(left/center/right),wrap, button은 추가 background, image는 imageId,fit(contain/cover/stretch),tint를 가집니다. 색은 #RRGGBBAA이며 row/column의 자식 anchor/pivot/position은 [0,0]입니다. bindings의 text/visible/enabled는 {variable,type,fallback}이며 없는 항목은 생략하고 null을 쓰지 마세요.
-버튼 무동작 기본값은 onClick 생략입니다. onClick을 처음 추가하면 uiVersion:2를 명시하고 실제 화면 변경과 함께 승격하세요. UI1을 읽거나 무관한 장면 변경으로 승격하지 마세요. 기존 UI2는 낮추지 않습니다. onClick은 {kind:intent,intent:newGame/pause/resume/restart/returnToTitle} 또는 {kind:actions,actions:[공개행동1..16개]}입니다. return은 함수 밖 UI에서 금지, UI에는 암묵 event/parameter/local 문맥이 없습니다. 공용 함수·프리팹은 공개 ID/입력만 사용하고 내부 실행 ID는 금지합니다.
+화면은 id,name,role(title/hud/pause/overlay),modal,levels(빈 배열=모든 레벨),root,nodes입니다. root는 부모 없는 container이고 rect anchor/pivot/position=[0,0],size=기준화면크기입니다. 모든 요소는 id,name,type,parent,rect,visible,enabled,hitTest(auto/none)가 필요합니다. container는 layout(canvas/row/column),gap,padding[좌,상,우,하],clip,background, text/button은 text,fontSize(8..96),color,align(left/center/right),wrap, button은 추가 background, image는 imageId,fit(contain/cover/stretch),tint를 가집니다. 색은 #RRGGBBAA이며 row/column의 자식 anchor/pivot/position은 [0,0]입니다. bindings의 text/visible/enabled는 {variable,type,fallback}이며 없는 항목은 생략하고 null을 쓰지 마세요. text는 boolean/number/string 또는 stringList를 사용할 수 있습니다. stringList는 string 배열 최대 8개이며 UI에서 줄바꿈해 표시합니다. visible/enabled는 boolean만 지원합니다.
+버튼 무동작 기본값은 onClick 생략입니다. onClick을 처음 추가하면 uiVersion:2를 명시하고 실제 화면 변경과 함께 승격하세요. UI1을 읽거나 무관한 장면 변경으로 승격하지 마세요. 기존 UI2/UI3은 낮추지 않습니다. stringList는 문자열 배열 최대 8개, 항목당 120자이며 텍스트 위젯에 줄바꿈해 표시합니다. onClick은 {kind:intent,intent:newGame/pause/resume/restart/returnToTitle} 또는 {kind:actions,actions:[공개행동1..16개]}입니다. return은 함수 밖 UI에서 금지, UI에는 암묵 event/parameter/local 문맥이 없습니다. 공용 함수·프리팹은 공개 ID/입력만 사용하고 내부 실행 ID는 금지합니다.
 actions는 모든 적용 레벨에서 검증합니다. levels가 빈 화면은 game 변수와 공용 함수만 참조하고 실제 각 레벨에 game 변수 선언이 있어야 합니다. 레벨 변수/액터/함수/신호/포탈은 명시적 levels와 각 레벨의 실제 공개 선언이 필요합니다. 신호는 실제 선언된 none/scalar만, 포탈은 현재와 다른 실제 레벨 및 공개 도착 관문만 허용합니다. 화면 표시 바인딩의 fallback을 행동 변수 선언으로 착각하지 마세요. 같은 요청의 현재 장면 logic·projectFunctions·gameUIEdits는 한 후보로 저장/되돌리기하므로 필요한 선언과 버튼을 함께 작성하세요. 다른 적용 레벨에서 없는 선언은 만들었다고 주장하지 말고 적용 레벨을 정확히 한정하세요. UI 프로젝트13의 제품 플레이/내보내기 제한은 아직 유지됩니다. 소스 작성 성공을 실제 게임 실행/배포 완료로 설명하지 마세요.
 `

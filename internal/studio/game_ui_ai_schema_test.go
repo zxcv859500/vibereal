@@ -78,7 +78,7 @@ func TestGameUIAISchemaClosedTypedOpsAndNoCarriers(t *testing.T) {
 func TestGameUIAIStrictPatchShapeAndBudgets(t *testing.T) {
 	invalid := []string{
 		`{}`, `{"operations":null}`, `{"operations":[],"extra":true}`,
-		`{"operations":[],"uiVersion":1}`, `{"operations":[],"uiVersion":3}`,
+		`{"operations":[],"uiVersion":1}`, `{"operations":[],"uiVersion":4}`,
 		`{"operations":[],"operations":[]}`,
 		`{"operations":[{"type":"unknown"}]}`,
 		`{"operations":[{"type":"initialize","referenceSize":null}]}`,

@@ -37,12 +37,33 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				t.Fatal("health and inventory recipe must keep its main-to-vault level order")
 			}
 			if name == "Generic-Health-Inventory" {
-				if project.UI == nil || project.UI.Version != 1 || len(project.UI.Screens) != 1 {
-					t.Fatal("health and inventory recipe must include one Game UI screen")
+				if project.UI == nil || project.UI.Version != gameUIStringListVersion || len(project.UI.Screens) != 1 {
+					t.Fatal("health and inventory recipe must include one UI3 Game UI screen")
 				}
 				hud := project.UI.Screens[0]
 				if hud.ID != "hud" || hud.Role != "hud" || hud.Modal || len(hud.Levels) != 2 || hud.Levels[0] != "main" || hud.Levels[1] != "vault" {
 					t.Fatal("health and inventory HUD must stay visible across both recipe levels")
+				}
+				var journal *GameUINode
+				for i := range hud.Nodes {
+					if hud.Nodes[i].ID == "quest_log" {
+						journal = &hud.Nodes[i]
+						break
+					}
+				}
+				if journal == nil || journal.Bindings == nil || journal.Bindings.Text == nil || journal.Bindings.Text.Type != "stringList" {
+					t.Fatal("shared HUD must bind the live quest journal as a string list")
+				}
+				for _, level := range project.Levels {
+					found := false
+					for _, variable := range level.Scene.Logic.Variables {
+						if variable.key() == "game:questLog" && variable.TypeSchema != nil && variable.TypeSchema.Root.Kind == "array" && variable.TypeSchema.Root.Items != nil && variable.TypeSchema.Root.Items.Kind == "string" {
+							found = true
+						}
+					}
+					if !found || level.Scene.Version < 12 || level.Scene.Logic.Version < 8 {
+						t.Fatalf("%s must declare a versioned game-scope string list", level.ID)
+					}
 				}
 			}
 			for _, level := range project.Levels {

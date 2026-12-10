@@ -25,7 +25,7 @@ func (p GameProject) gameStateCatalog() (map[string]LogicVariable, error) {
 				var a, b any
 				_ = json.Unmarshal(old.Initial, &a)
 				_ = json.Unmarshal(v.Initial, &b)
-				if old.Type != v.Type || !reflect.DeepEqual(a, b) || !slices.Equal(old.Options, v.Options) {
+				if old.Type != v.Type || !reflect.DeepEqual(old.TypeSchema, v.TypeSchema) || !reflect.DeepEqual(a, b) || !slices.Equal(old.Options, v.Options) {
 					return nil, fmt.Errorf("게임 변수 %s의 선언이 레벨마다 다릅니다.", v.ID)
 				}
 			}

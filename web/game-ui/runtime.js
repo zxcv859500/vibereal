@@ -30,6 +30,27 @@
     }
     return result||'게임 UI 행동 실행에 실패했습니다.';
   }
+  function boundedStringList(value){
+    if(!Array.isArray(value)||value.length>8)return false;
+    const lines=[];
+    for(let i=0;i<value.length;i++){
+      if(!own(value,i)||typeof value[i]!=='string'||Array.from(value[i]).length>120||/[\uD800-\uDFFF]/u.test(value[i]))return false;
+      lines.push(value[i]);
+    }
+    return Array.from(lines.join('\n')).length<=1024;
+  }
+  function projectionVariables(screen,variables){
+    const displayed=Object.create(null);
+    for(const node of screen.nodes)for(const binding of Object.values(node.bindings||{})){
+      if(!own(variables,binding.variable))continue;
+      const value=variables[binding.variable];
+      // A gameplay collection may grow beyond the compact journal widget's
+      // display budget. Keep the game state and use the authored fallback.
+      if(binding.type==='stringList'&&!boundedStringList(value))continue;
+      displayed[binding.variable]=value;
+    }
+    return displayed;
+  }
 
   function bindCompiledActions(ui,levelId,table){
     fields(table,['version','actionVersion','entries']);
@@ -63,7 +84,8 @@
         if(typeof value==='boolean')continue;
         if(typeof value==='number'&&Number.isFinite(value))continue;
         if(typeof value==='string'&&Array.from(value).length<=160&&!/[\uD800-\uDFFF]/u.test(value))continue;
-        fail('shared UI variables must be public primitive values');
+        if(boundedStringList(value))continue;
+        fail('shared UI variables must be public primitive or bounded string-list values');
       }
     }
     let catalog=config;
@@ -107,7 +129,7 @@
     const initialVariables={...(data.gameState||{}),...(initialSnapshot.logic?.variables||{})};
     // Reject a mistyped carried/current binding before any start rule can
     // mutate the world. Later phases must be valid too, not just the first HUD.
-    for(const screen of ui.screens)if(applicable(screen))projector.projectScreen(screen.id,ui.referenceSize[0],ui.referenceSize[1],initialVariables);
+    for(const screen of ui.screens)if(applicable(screen))projector.projectScreen(screen.id,ui.referenceSize[0],ui.referenceSize[1],projectionVariables(screen,initialVariables));
     let phase=restored?.phase??data.phase??(ui.screens.some(s=>applicable(s)&&s.role==='title')?'title':'playing');
     if(!['title','playing','paused'].includes(phase))fail('invalid phase');
     if(phase==='title'&&!ui.screens.some(s=>applicable(s)&&s.role==='title'))fail('title phase needs an applicable title screen');
@@ -135,9 +157,10 @@
     function project(snapshot,size=viewport){
       // The host retains game values across levels. A level need not declare
       // every displayed game binding; its actual local values override the
-      // carried primitive snapshot where it does own the declaration.
+      // carried snapshot where it does own the declaration. Only values read
+      // by this screen cross the isolated projection boundary.
       const variables={...(data.gameState||{}),...(snapshot.logic?.variables||{})};
-      return screens().map(s=>projector.projectScreen(s.id,size.width,size.height,variables));
+      return screens().map(s=>projector.projectScreen(s.id,size.width,size.height,projectionVariables(s,variables)));
     }
     function input(state){
       live();object(state);
@@ -286,7 +309,8 @@
       if(!/^game:[A-Za-z0-9_-]{1,64}(?![\s\S])/.test(key))fail('invalid shared variable key');
       if(typeof item==='boolean'||typeof item==='number'&&Number.isFinite(item))continue;
       if(typeof item==='string'&&Array.from(item).length<=160&&!/[\uD800-\uDFFF]/u.test(item))continue;
-      fail('shared UI variables must be public primitive values');
+      if(boundedStringList(item))continue;
+      fail('shared UI variables must be public primitive or bounded string-list values');
     }
   }
   function validateCheckpointHeld(held){

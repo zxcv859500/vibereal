@@ -76,10 +76,10 @@ NSDictionary *VRGameUIConnectionDraft(id connection,NSInteger currentVersion,BOO
     connection=connection ?: NSNull.null;NSString *issue=VRGameUIConnectionError(connection,context);
     if(issue){if(error)*error=issue;return nil;}
     // None cannot create a new format change, even if the checkbox was checked.
-    // A prior accepted action or saved UI2 remains UI2 until the draft is reset.
+    // A prior accepted action or saved UI2/UI3 keeps its format until reset.
     BOOL upgrade=currentVersion>=2 || (connection!=NSNull.null && optIn);
     if(connection!=NSNull.null && !upgrade){if(error)*error=@"버튼 동작을 사용하려면 ‘UI 형식 2 사용’을 명시적으로 선택하세요.";return nil;}
-    NSMutableDictionary *result=[@{@"onClick":connection} mutableCopy];if(upgrade)result[@"uiVersion"]=@2;return result;
+    NSMutableDictionary *result=[@{@"onClick":connection} mutableCopy];if(upgrade)result[@"uiVersion"]=@(currentVersion>=2?currentVersion:2);return result;
 }
 NSString *VRGameUIConnectionSummary(NSDictionary *connection) {
     if(!connection)return @"동작 없음";

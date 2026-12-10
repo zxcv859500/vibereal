@@ -65,7 +65,7 @@ func ParseGameUIProjectionJob(raw []byte) (GameUIProjectionJob, error) {
 	}
 	var version int
 	var reference []float64
-	if json.Unmarshal(ui["version"], &version) != nil || version != 1 && version != 2 || json.Unmarshal(ui["referenceSize"], &reference) != nil || len(reference) != 2 || !uiFinite(reference[0], 1, 4096) || !uiFinite(reference[1], 1, 4096) || math.Trunc(reference[0]) != reference[0] || math.Trunc(reference[1]) != reference[1] {
+	if json.Unmarshal(ui["version"], &version) != nil || version < 1 || version > 3 || json.Unmarshal(ui["referenceSize"], &reference) != nil || len(reference) != 2 || !uiFinite(reference[0], 1, 4096) || !uiFinite(reference[1], 1, 4096) || math.Trunc(reference[0]) != reference[0] || math.Trunc(reference[1]) != reference[1] {
 		return job, errors.New("게임 UI 배치 작업의 자료 형식과 기준 크기를 확인하세요.")
 	}
 	images, err := lifecycleArray(ui["images"], 64)
@@ -141,8 +141,23 @@ func ValidateGameUIProjectionVariables(values map[string]json.RawMessage) error 
 			if !utf8.ValidString(value) || utf8.RuneCountInString(value) > 160 {
 				return errors.New("게임 UI 변수 문자열은 160자까지입니다.")
 			}
+		case []any:
+			if len(value) > 8 {
+				return errors.New("게임 UI 문자열 목록은 8개까지 표시할 수 있습니다.")
+			}
+			lines := make([]string, len(value))
+			for i, item := range value {
+				line, ok := item.(string)
+				if !ok || !utf8.ValidString(line) || utf8.RuneCountInString(line) > 120 {
+					return errors.New("게임 UI 문자열 목록 항목은 UTF-8 120자까지입니다.")
+				}
+				lines[i] = line
+			}
+			if utf8.RuneCountInString(strings.Join(lines, "\n")) > 1024 {
+				return errors.New("게임 UI 문자열 목록의 표시 길이를 초과했습니다.")
+			}
 		default:
-			return errors.New("게임 UI 변수는 bool·number·string 값이어야 합니다.")
+			return errors.New("게임 UI 변수는 bool·number·string 또는 8개 이하의 string[]이어야 합니다.")
 		}
 	}
 	return nil

@@ -17,6 +17,11 @@ static NSArray *choices(NSArray *objects) {
     for (NSDictionary *obj in objects) [options addObject:@{@"value":obj[@"id"],@"label":[NSString stringWithFormat:@"%@ · %@",obj[@"name"],obj[@"id"]]}];
     return options;
 }
+static NSString *jsonText(id value) {
+    if (![NSJSONSerialization isValidJSONObject:value]) return @"[]";
+    NSData *data=[NSJSONSerialization dataWithJSONObject:value options:0 error:nil];
+    return data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"[]";
+}
 
 @interface VRGameUIBindingField : NSStackView <NSTextFieldDelegate>
 @property(nonatomic,copy) void (^changed)(void);
@@ -64,7 +69,7 @@ static NSArray *choices(NSArray *objects) {
     NSString *type=definition[@"type"];
     if (!value) value=definition[@"initial"] ?: ([type isEqual:@"boolean"] ? @NO : [type isEqual:@"number"] ? @0 : @"");
     if ([type isEqual:@"boolean"]) { NSButton *check=[NSButton checkboxWithTitle:@"참" target:self action:@selector(valueChanged:)]; check.state=[value boolValue] ? NSControlStateValueOn : NSControlStateValueOff; _fallback=check; }
-    else { NSTextField *input=[NSTextField textFieldWithString:[type isEqual:@"number"] ? VRGameUINumberText(value) : value]; input.delegate=self; _fallback=input; }
+    else { NSString *shown=[type isEqual:@"number"] ? VRGameUINumberText(value) : [type isEqual:@"stringList"] ? jsonText(value) : value; NSTextField *input=[NSTextField textFieldWithString:shown]; input.delegate=self; if([type isEqual:@"stringList"])input.toolTip=@"문자열 배열 JSON · 최대 8개, 항목당 120자"; _fallback=input; }
     _fallback.identifier=[@"ui-fallback-" stringByAppendingString:_slot]; [_fallbackRow addArrangedSubview:_fallback];
     [_fallback setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
 }
@@ -78,7 +83,15 @@ static NSArray *choices(NSArray *objects) {
     if ([type isEqual:@"boolean"]) fallback=VRGameUIBoolean([(NSButton *)_fallback state]==NSControlStateValueOn);
     else if ([type isEqual:@"number"]) fallback=VRGameUIParseNumber(_fallback.stringValue,-DBL_MAX,DBL_MAX,NO);
     else if ([type isEqual:@"string"] && [_fallback.stringValue lengthOfBytesUsingEncoding:NSUTF32LittleEndianStringEncoding]/4<=160) fallback=_fallback.stringValue;
-    if (!fallback) { if(error)*error=[NSString stringWithFormat:@"%@ 바인딩의 누락 시 값은 선언 타입(문자열 최대 160자)에 맞아야 합니다.",_slot]; return nil; }
+    else if ([type isEqual:@"stringList"]) {
+        NSData *data=[_fallback.stringValue dataUsingEncoding:NSUTF8StringEncoding]; id value=data ? [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:nil] : nil;
+        if([value isKindOfClass:NSArray.class] && [value count]<=8) {
+            NSUInteger total=0; BOOL valid=YES;
+            for(id item in value) { if(![item isKindOfClass:NSString.class]){valid=NO;break;} NSUInteger count=[item lengthOfBytesUsingEncoding:NSUTF32LittleEndianStringEncoding]/4; if(count>120){valid=NO;break;} total+=count; }
+            if(valid && total+([value count] ? [value count]-1 : 0)<=1024) fallback=value;
+        }
+    }
+    if (!fallback) { if(error)*error=[NSString stringWithFormat:@"%@ 바인딩의 누락 시 값은 선언 타입에 맞아야 합니다. 문자열 목록은 최대 8개, 항목당 120자입니다.",_slot]; return nil; }
     return @{@"variable":key,@"type":type,@"fallback":fallback};
 }
 @end

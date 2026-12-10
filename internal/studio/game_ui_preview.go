@@ -48,8 +48,8 @@ func (d *desktop) previewGameUI(op desktopInput) (err error) {
 	if op.UIScreen != nil && (!enginewire.ValidID(op.UIDraftRevision) || op.UIScreen.ID != op.ScreenID) || op.UIScreen == nil && op.UIDraftRevision != "" {
 		return errors.New("게임 UI 초안에는 같은 화면 ID와 유효한 초안 수정 번호가 필요합니다.")
 	}
-	if op.UIVersion != nil && (*op.UIVersion != gameUIActionsVersion || op.UIScreen == nil) {
-		return errors.New("uiVersion:2는 화면 초안 미리보기에만 지정할 수 있습니다.")
+	if op.UIVersion != nil && (!validGameUIVersion(*op.UIVersion) || *op.UIVersion < gameUIActionsVersion || op.UIScreen == nil) {
+		return errors.New("uiVersion:2 또는 3은 화면 초안 미리보기에만 지정할 수 있습니다.")
 	}
 	project := d.project.editable()
 	if op.UIScreen != nil {

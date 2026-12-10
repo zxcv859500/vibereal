@@ -229,6 +229,24 @@ test('game UI bindings use only own scoped values, typed fallbacks and canonical
   assert.equal(get(project(ui(text), {'game:value': 0}), 'text').resolvedText, '0');
 });
 
+test('game UI renders a bounded string list as journal lines and preserves the fallback', () => {
+  const text = node('journal', 'text');
+  text.bindings = {text: binding('game:questLog', 'stringList', ['Find the key', 'Return to the keeper'])};
+  const data = ui(text);
+  data.version = 3;
+  for (const legacyVersion of [1, 2]) {
+    const legacy = structuredClone(data); legacy.version = legacyVersion;
+    assert.throws(() => project(legacy), /stringList requires UI format 3/);
+  }
+  assert.equal(get(project(data), 'journal').resolvedText, 'Find the key\nReturn to the keeper');
+  assert.equal(get(project(data, {'game:questLog': ['Find the rune', 'Return to the keeper']}), 'journal').resolvedText, 'Find the rune\nReturn to the keeper');
+  for (const value of [null, 'not a list', [1], ['x'.repeat(121)], Array(9).fill('x')]) {
+    assert.throws(() => project(data, {'game:questLog': value}), /variables.game:questLog/);
+  }
+  text.bindings.text.fallback = Array(9).fill('x');
+  assert.throws(() => project(data), /fallback/);
+});
+
 test('game UI present null, undefined, wrong type and non-finite runtime bindings are errors, even hidden', () => {
   const text = node('text', 'text'); text.visible = false;
   text.bindings = {text: binding('game:value', 'number', 5)};
@@ -254,7 +272,7 @@ test('game UI validates all authored screens but resolves runtime values only fo
 
 test('game UI rejects malformed fields, explicit nulls, surrogates, numbers and unsupported type fields', () => {
   const cases = [
-    data => { data.version = 3; },
+    data => { data.version = 4; },
     data => { data.extra = 1; },
     data => { data.images = null; },
     data => { delete data.screens[0].modal; },

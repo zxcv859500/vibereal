@@ -309,8 +309,7 @@ func aiAgentGameUIDiff(before, after *GameUI) (*GameUIEditPatch, error) {
 		return nil, errors.New("게임 UI 라이브러리 전체 삭제는 지원하지 않습니다.")
 	}
 	if before != nil && (!reflect.DeepEqual(before.Images, after.Images) ||
-		(before.Version != gameUIVersion && before.Version != gameUIActionsVersion) ||
-		(after.Version != gameUIVersion && after.Version != gameUIActionsVersion)) {
+		!validGameUIVersion(before.Version) || !validGameUIVersion(after.Version)) {
 		return nil, errors.New("이미지 또는 UI 형식 변경은 이 에이전트 도구에서 지원하지 않습니다.")
 	}
 	patch := &GameUIEditPatch{}
@@ -356,8 +355,8 @@ func aiAgentGameUIDiff(before, after *GameUI) (*GameUIEditPatch, error) {
 	if len(patch.Operations) > gameUIAIMaxOperations {
 		return nil, fmt.Errorf("통합 게임 UI 변경이 %d개 작업 한도를 넘었습니다.", gameUIAIMaxOperations)
 	}
-	if after.Version == gameUIActionsVersion && (before == nil || before.Version != gameUIActionsVersion) {
-		version := gameUIActionsVersion
+	if after.Version > gameUIVersion && (before == nil || before.Version < after.Version) {
+		version := after.Version
 		patch.UIVersion = &version
 	}
 	return patch, nil
