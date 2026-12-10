@@ -202,7 +202,7 @@ test('checkpoint migration preserves the selected UI4 dialogue page',()=>{
   const container={id:'root',name:'root',type:'container',parent:'',rect:rect([0,0],[100,100]),visible:true,enabled:true,hitTest:'none',layout:'canvas',gap:0,padding:[0,0,0,0],clip:false,background:'#00000000'};
   const button=(onClick)=>({id:'button',name:'button',type:'button',parent:'root',rect:rect([10,10],[40,20]),visible:true,enabled:true,hitTest:'auto',text:'Open',fontSize:16,color:'#ffffffff',align:'center',wrap:false,background:'#123456ff',onClick});
   const screen=(id,role,modal,onClick)=>({id,name:id,role,modal,levels:[],root:'root',nodes:[clone(container),button(onClick)]});
-  const ui={version:4,referenceSize:[100,100],images:[],screens:[screen('hud','hud',false,{kind:'screen',screenId:'dialogue'}),screen('dialogue','pause',true,{kind:'intent',intent:'resume'})]};
+  const ui={version:4,referenceSize:[100,100],images:[],screens:[screen('hud','hud',false,{kind:'screen',screenId:'dialogue'}),screen('dialogue','pause',true,{kind:'intent',intent:'resume'}),screen('dialogue-other','pause',true,{kind:'intent',intent:'resume'})]};
   const config={ui,imageSizes:{},levelId:'room',visitEpoch:'ui-visit-1',resourceRevision:1,phase:'playing'};
   const sourceWorld=VibeSimulation.create(s,[],[],sourceContext,{deferStart:true});let sourceUI=null,candidate=null,restored=null;
   try{
