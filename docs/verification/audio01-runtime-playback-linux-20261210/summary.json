@@ -91,7 +91,12 @@
       "resolution": "Stop and reset the native audio session from macOS host-close/connection-error paths and the Windows connection-error path.",
       "validation": "python3 -B tests/native_audio_runtime.py passed; git diff --check passed.",
       "log": "logs/native-audio-review-r1.log",
-      "status": "fixed; awaiting independent re-review"
+      "status": "fixed; the independent re-review of the product diff found no further findings"
+    },
+    {
+      "reviewed_head_sha": "0ca1af0396b426d43fa83a418e29e92ccccdf909",
+      "result": "The connection-failure audio cleanup resolves the finding; no further executable findings in the full PR diff.",
+      "status": "no findings"
     }
   ]
 }
