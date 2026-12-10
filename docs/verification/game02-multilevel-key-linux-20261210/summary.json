@@ -8,7 +8,7 @@
     "canonicalRoot": "/dev/shm/vibereal-game01",
     "branch": "codex/game02-multilevel-key-20261210"
   },
-  "sourceCommit": "pending feature commit",
+  "sourceCommit": "646dcc2af1fa1c52a5ebcddd2491a620a16b08bb",
   "artifacts": [
     "examples/Generic-Health-Inventory.vibereal.json",
     "docs/GAME-02-HEALTH-INVENTORY.ko.md",
@@ -58,5 +58,13 @@
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
     "note": "Local Linux evidence is not published as a GitHub status check."
+  },
+  "pullRequest": {
+    "number": 170,
+    "url": "https://github.com/zxcv859500/vibereal/pull/170",
+    "initialHead": "646dcc2af1fa1c52a5ebcddd2491a620a16b08bb",
+    "base": "main",
+    "baseSha": "a32cd1f16f60a3fb749b32b6d941cd8c1effdd81",
+    "stateAtInitialInventory": "open"
   }
 }
