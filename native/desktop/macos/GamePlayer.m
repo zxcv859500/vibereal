@@ -21,6 +21,7 @@
     VRActionButton *_pause;
     NSString *_backend, *_activeLevel, *_message, *_gameResultMode;
     NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
+    NSString *_checkpointSaveRequestID;
     NSNumber *_savegameFrameAckResourceRevision;
     NSDictionary *_scene, *_displayScene, *_savegameSlotsState;
     BOOL _running, _manualPaused, _inactive, _smoke, _pixels, _frame, _finishing, _connectionFailed, _terminating, _recoveryHostReady;
@@ -44,7 +45,7 @@
     licenses.target = self;
     NSMenuItem *game = [main addItemWithTitle:@"플레이" action:nil keyEquivalent:@""];
     game.submenu = [[NSMenu alloc] initWithTitle:@"플레이"];
-    for (NSArray *entry in @[@[@"이어 하기", @"continueGame:", @""], @[@"새 게임", @"newGame:", @""], @[@"세이브 슬롯…", @"showSavegameSlots:", @""],
+    for (NSArray *entry in @[@[@"이어 하기", @"continueGame:", @""], @[@"새 게임", @"newGame:", @""], @[@"현재 지점 저장", @"saveCurrentCheckpoint:", @""], @[@"세이브 슬롯…", @"showSavegameSlots:", @""],
                              @[@"메뉴로 돌아가기", @"stopGame:", @""], @[@"다시 시작", @"restart:", @"r"],
                              @[@"일시 정지 / 계속", @"pause:", @"p"], @[@"전체 화면", @"fullscreen:", @"f"]]) {
         NSMenuItem *item = [game.submenu addItemWithTitle:entry[0] action:NSSelectorFromString(entry[1]) keyEquivalent:entry[2]];
@@ -56,6 +57,9 @@
     if (item.action == @selector(newGame:)) return !_running && !_savegameSlotsEditor;
     if (item.action == @selector(continueGame:))
         return !_running && !_savegameSlotsEditor && [_savegameSlotsState[@"savegameContinueAvailable"] boolValue];
+    if (item.action == @selector(saveCurrentCheckpoint:))
+        return _running && !_savegameSlotsEditor && !_checkpointSaveRequestID.length &&
+            [_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue];
     if (item.action == @selector(showSavegameSlots:))
         return _savegameSlotsEditor != nil || [_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue];
     if (item.action == @selector(stopGame:)) return _running;
@@ -263,6 +267,12 @@
         ![_savegameSlotsState[@"savegameContinueAvailable"] boolValue]) return;
     [_host send:@{@"type":@"continueGame"}];
 }
+- (void)saveCurrentCheckpoint:(id)sender {
+    if (!_running || _connectionFailed || _terminating || _savegameSlotsEditor || _checkpointSaveRequestID.length ||
+        ![_savegameSlotsState[@"projectSave"][@"saveEnabled"] boolValue]) return;
+    _checkpointSaveRequestID=[@"checkpoint_" stringByAppendingString:NSUUID.UUID.UUIDString];
+    [_host send:@{@"type":@"checkpointSave", @"saveRequestId":_checkpointSaveRequestID}];
+}
 - (void)newGame:(id)sender { if (!_running && !_connectionFailed && !_terminating) [_host send:@{@"type":@"newGame"}]; }
 - (void)stopGame:(id)sender {
     if (!_running || _connectionFailed || _terminating) return;
@@ -347,6 +357,7 @@
     if(_connectionFailed || _terminating)return;
     NSString *type = packet[@"type"];
     if([type isEqual:@"connectionError"]) {
+        _checkpointSaveRequestID=nil;
         if (_savegameSlotsEditor) [_savegameSlotsEditor receive:packet];
         _connectionFailed=YES;_running=NO;_pause.enabled=NO;
         [_graphicsRecovery close];
@@ -385,6 +396,8 @@
     }
     if ([type isEqual:@"state"]) {
         _savegameSlotsState=packet;
+        NSDictionary *receipt=packet[@"savegameSlotReceipt"];
+        if([receipt[@"requestId"] isEqual:_checkpointSaveRequestID])_checkpointSaveRequestID=nil;
         NSDictionary *scene = packet[@"scene"];
         _scene = scene;
         _displayScene = scene;
@@ -463,6 +476,8 @@
         [self completeSmoke];
         return;
     }
+    if ([type isEqual:@"notice"] && [packet[@"saveRequestId"] isEqual:_checkpointSaveRequestID] && [packet[@"pending"] isKindOfClass:NSNumber.class] && ![packet[@"pending"] boolValue])
+        _checkpointSaveRequestID=nil;
     if ([type isEqual:@"notice"] && !_graphicsRecovery.faulted) {
         _message = VRString(packet[@"message"]);
         [self showStatus];

@@ -379,7 +379,15 @@ func (a *studio) desktop(ctx context.Context, in io.Reader, out io.Writer) (resu
 				continue
 			}
 			if err := validateProjectSaveSlotsCommandPacket(packet.raw, kind); err != nil {
-				d.projectSaveNotice(packet.raw, err.Error())
+				if kind == "checkpointSave" {
+					var request struct {
+						SaveRequestID string `json:"saveRequestId"`
+					}
+					_ = json.Unmarshal(packet.raw, &request)
+					d.savegameSlotNotice(request.SaveRequestID, err.Error())
+				} else {
+					d.projectSaveNotice(packet.raw, err.Error())
+				}
 				continue
 			}
 			if err := validateGameReleaseCommandPacket(packet.raw, kind); err != nil {

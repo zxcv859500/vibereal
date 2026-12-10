@@ -1,0 +1,7 @@
+Command:
+python3 tests/native_game_continue_source.py
+
+Result: PASS
+PASS: macOS and Windows player menus route checkpoint save and Continue through the revision-checked player save path
+
+Scope: source-contract assertions only; this is not a macOS/Windows native build or GUI/GPU acceptance test.

@@ -1,0 +1,4 @@
+Command:
+GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go vet ./internal/studio
+
+Result: PASS (exit 0; no diagnostics)

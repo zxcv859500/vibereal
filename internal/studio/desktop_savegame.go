@@ -113,7 +113,7 @@ func (d *desktop) savegameSlotNotice(requestID, message string) {
 
 func validateProjectSaveSlotsCommandPacket(raw []byte, kind string) error {
 	if kind != "savegameSlots" && kind != "savegameSlotRecover" && kind != "savegameSlotDelete" &&
-		kind != "savegameSlotSave" && kind != "savegameSlotLoad" {
+		kind != "savegameSlotSave" && kind != "savegameSlotLoad" && kind != "checkpointSave" {
 		return nil
 	}
 	if err := validateGameUIUnicode(raw); err != nil {
@@ -121,6 +121,16 @@ func validateProjectSaveSlotsCommandPacket(raw []byte, kind string) error {
 	}
 	var requestID, slot, expectedRevision, backupRevision string
 	switch kind {
+	case "checkpointSave":
+		var request struct {
+			Type          string          `json:"type"`
+			IPC           desktopMetadata `json:"ipc"`
+			SaveRequestID string          `json:"saveRequestId"`
+		}
+		if err := decodeRequired(raw, &request, "type", "ipc", "saveRequestId"); err != nil {
+			return err
+		}
+		requestID = request.SaveRequestID
 	case "savegameSlots":
 		var request struct {
 			Type          string          `json:"type"`
@@ -188,7 +198,7 @@ func validateProjectSaveSlotsCommandPacket(raw []byte, kind string) error {
 	if !enginewire.ValidID(requestID) {
 		return errors.New("저장 슬롯 요청 번호가 잘못되었습니다.")
 	}
-	if kind == "savegameSlots" {
+	if kind == "savegameSlots" || kind == "checkpointSave" {
 		return nil
 	}
 	if !validProjectSaveSlot(slot) {

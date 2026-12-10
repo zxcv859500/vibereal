@@ -1,0 +1,9 @@
+Command:
+GOCACHE=/dev/shm/vibereal-gocache GOTMPDIR=/dev/shm/vibereal-tmp TMPDIR=/dev/shm/vibereal-tmp go test ./internal/studio -run 'TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle|TestLatestPlayerSaveSlotChoosesNewestSupportedMetadata|TestPlayerAutoSaveSlotRevisionRequiresIntactCurrentSlot|TestProjectSaveSlotMutationPacketsAreExactAndCorrelated|TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost' -count=1
+
+Result: FAIL before correction
+--- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost
+    --- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost/player
+        desktop_savegame_controller_test.go:771: begin persistent slot save: 현재 지점을 저장하려면 세이브게임 플레이가 진행 중이어야 합니다.
+
+Cause: the player uses run != "" and wantPlay == false after its runtime attaches. The new command initially checked the opposite wantPlay state. The guard was corrected and the same test passed.
