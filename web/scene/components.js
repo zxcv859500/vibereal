@@ -468,7 +468,7 @@
   function authoringCatalog(options={},defaultProjectVersion=10) {
     strictJSON(options);keys(options,'projectVersion prefabs componentTypes','','작성 문맥');
     const projectVersion=Object.hasOwn(options,'projectVersion')?options.projectVersion:defaultProjectVersion;
-    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&projectVersion!==17&&projectVersion!==18)throw new Error('작성 프로젝트 버전을 확인하세요.');
+    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=22))throw new Error('작성 프로젝트 버전을 확인하세요.');
     const componentTypesPresent=Object.hasOwn(options,'componentTypes');
     if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
     const componentTypeValues=componentTypesPresent?options.componentTypes:[];

@@ -101,6 +101,9 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	if projectHasUVOrigins(next) && next.Version < gameProjectBaseColorAssetsVersion {
 		return errors.New("메시 UV 원점에는 프로젝트 형식 21이 필요합니다.")
 	}
+	if projectHasAssetBundleFolders(next) && next.Version < gameProjectAssetBundleFoldersVersion {
+		return errors.New("프로젝트 에셋 저장 폴더에는 프로젝트 형식 22가 필요합니다.")
+	}
 	if _, exists := props["ui"]; exists && next.Version < gameUIProjectVersion {
 		return errors.New("게임 UI에는 프로젝트 형식 13이 필요합니다.")
 	}
@@ -203,6 +206,11 @@ func (p *GameProject) portable() (json.RawMessage, error) {
 		next.promoteVersion()
 		return json.Marshal(next)
 	}
+	if projectHasAssetBundleFolders(*p) && p.Version < gameProjectAssetBundleFoldersVersion {
+		next := p.editable()
+		next.promoteVersion()
+		return json.Marshal(next)
+	}
 	if projectHasMeshAttributes(*p) && p.Version < gameProjectMeshAttributesVersion {
 		next := p.editable()
 		next.promoteVersion()
@@ -260,7 +268,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -308,7 +316,13 @@ func (p *GameProject) validate() error {
 	if projectHasUVOrigins(*p) && p.Version < gameProjectBaseColorAssetsVersion {
 		return errors.New("메시 UV 원점에는 프로젝트 형식 21이 필요합니다.")
 	}
+	if projectHasAssetBundleFolders(*p) && p.Version < gameProjectAssetBundleFoldersVersion {
+		return errors.New("프로젝트 에셋 저장 폴더에는 프로젝트 형식 22가 필요합니다.")
+	}
 	if _, err := indexAssets(p.Assets); err != nil {
+		return err
+	}
+	if err := validateProjectAssetBundlePathCollisions(p.Assets, p.AssetSources); err != nil {
 		return err
 	}
 	if p.Version >= gameComponentTypesVersion && p.ComponentTypes == nil || p.Version < gameComponentTypesVersion && (p.ComponentTypes != nil || projectUsesCustomComponents(*p) || projectUsesGameplayComponents(*p)) {

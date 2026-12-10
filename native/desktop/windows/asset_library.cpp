@@ -131,6 +131,7 @@ void AssetLibrary::details(const Json &scene) {
         SetWindowTextW(summary, L"");
         SetWindowTextW(deduplicate, L"중복 통합");
         SetWindowTextW(replaceReferences, L"참조 대체 후 삭제");
+        SetWindowTextW(folder, L"프로젝트 폴더 이동…");
         return;
     }
     SetWindowTextW(title, wide(asset->at("name").get<std::string>()).c_str());
@@ -151,11 +152,14 @@ void AssetLibrary::details(const Json &scene) {
         ? (L"통합 " + std::to_wstring(duplicateCount) + L"개").c_str()
         : L"중복 통합");
     const bool image = asset->value("kind", std::string{}) == "image";
+    const auto folderName = asset->value("bundleFolder", std::string{});
+    SetWindowTextW(folder, folderName.empty() ? L"프로젝트 폴더 이동…" : L"저장 폴더 변경…");
     placeable = !image;
-    SetWindowTextW(replace, image ? L"이미지 교체…" : L"모델 교체…");
+    SetWindowTextW(replace, image ? L"이미지 다시 연결…" : L"모델 다시 연결…");
     if (image) {
         baseColorEligible = false;
-        SetWindowTextW(summary, (L"PNG 이미지 · 라이브러리 미리보기" + hashSuffix).c_str());
+        const auto location = folderName.empty() ? L" · 기본 저장 위치" : L" · 폴더 " + wide(folderName);
+        SetWindowTextW(summary, (L"PNG 이미지 · 라이브러리 미리보기" + hashSuffix + location).c_str());
         if (!previewModel || *previewModel != *asset)
             requestPreview(std::make_shared<const Json>(*asset));
         return;
@@ -168,6 +172,7 @@ void AssetLibrary::details(const Json &scene) {
     const auto *baseColor = find(scene,imageID);
     stats += !baseColorEligible ? L"   ·   UV 없음" : baseColor ? L"   ·   기본색 " + wide(baseColor->at("name").get<std::string>()) + L" · 브라우저 WebGL 미리보기만" : L"   ·   기본색 PNG 없음";
     stats += hashSuffix;
+    stats += folderName.empty() ? L" · 기본 저장 위치" : L" · 폴더 " + wide(folderName);
     if (duplicateCount) stats += L" · 같은 내용 " + std::to_wstring(duplicateCount) + L"개";
     SetWindowTextW(summary, stats.c_str());
     if (!previewModel || *previewModel != *asset)

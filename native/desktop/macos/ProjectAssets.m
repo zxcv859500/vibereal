@@ -17,7 +17,7 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     NSView *_empty;
     NSTextField *_emptyTitle, *_emptyHint, *_meshInfo;
     NSImageView *_preview;
-    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_replaceAndDelete, *_remove;
+    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_replaceAndDelete, *_folder, *_remove;
     NSStackView *_assetActions;
     NSPopUpButton *_baseColor;
     NSArray *_assets, *_visible, *_sourceIDs;
@@ -48,13 +48,13 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     _search.font = [NSFont systemFontOfSize:12];
     _search.delegate = self;
     [_search setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _replace = [VRActionButton button:@"모델 교체…"
+    _replace = [VRActionButton button:@"파일 다시 연결…"
                                symbol:@"arrow.triangle.2.circlepath"
                                 style:VRSubtleButton
                                target:self
                                action:@selector(replaceSelected:)];
     _replace.identifier = @"library-reimport";
-    _replace.toolTip = @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
+    _replace.toolTip = @"새 파일을 프로젝트에 복사하고 같은 에셋 ID와 사용처를 유지합니다. 원본 파일 경로는 저장하지 않습니다.";
     _sourceEdit = [VRActionButton button:@"OBJ 원본 편집…"
                                   symbol:@"chevron.left.forwardslash.chevron.right"
                                    style:VRSubtleButton
@@ -138,6 +138,13 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
                                         action:@selector(replaceReferencesAndDeleteSelected:)];
     _replaceAndDelete.identifier = @"library-replace-references-delete";
     [_replaceAndDelete setAccessibilityLabel:@"같은 종류의 에셋으로 모든 사용처를 바꾸고 원본 삭제"];
+    _folder = [VRActionButton button:@"프로젝트 폴더 이동…"
+                              symbol:@"folder"
+                               style:VRSubtleButton
+                              target:self
+                              action:@selector(moveSelectedToBundleFolder:)];
+    _folder.identifier = @"library-storage-folder";
+    [_folder setAccessibilityLabel:@"선택한 에셋 파일과 OBJ 원본을 프로젝트 안의 다른 폴더로 이동"];
     _assetActions = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
     [_assetActions addArrangedSubview:_usageDetails];
     [_assetActions addArrangedSubview:_deduplicate];
@@ -151,7 +158,7 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [self addSubview:v];
     }
-    for (NSView *v in @[ _preview, _meshInfo, _assetActions, _replaceAndDelete, _baseColor ]) {
+    for (NSView *v in @[ _preview, _meshInfo, _assetActions, _replaceAndDelete, _folder, _baseColor ]) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         [card addSubview:v];
     }
@@ -184,7 +191,11 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
         [_replaceAndDelete.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_replaceAndDelete.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_replaceAndDelete.heightAnchor constraintEqualToConstant:24],
-        [_replaceAndDelete.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
+        [_replaceAndDelete.bottomAnchor constraintEqualToAnchor:_folder.topAnchor constant:-3],
+        [_folder.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
+        [_folder.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
+        [_folder.heightAnchor constraintEqualToConstant:24],
+        [_folder.bottomAnchor constraintEqualToAnchor:_baseColor.topAnchor constant:-3],
         [_baseColor.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:7],
         [_baseColor.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-7],
         [_baseColor.heightAnchor constraintEqualToConstant:24],
@@ -324,9 +335,15 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     _replaceAndDelete.toolTip = replacementCount
         ? @"같은 종류의 에셋을 골라 레벨·프리팹·재질의 모든 참조를 바꾼 뒤 원본을 삭제합니다. 한 번 실행 취소할 수 있습니다."
         : @"같은 종류의 대체 에셋을 먼저 프로젝트에 추가하세요.";
-    _replace.title = image ? @"이미지 교체…" : @"모델 교체…";
-    _replace.toolTip = image ? @"PNG 이미지로 바꾸며 프로젝트 에셋 ID를 유지합니다." : @"OBJ, glTF 또는 GLB로 교체하여 모든 사용처에 적용";
+    _replace.title = image ? @"이미지 다시 연결…" : @"모델 다시 연결…";
+    _replace.toolTip = image ? @"새 PNG를 프로젝트에 복사하고 같은 에셋 ID를 유지합니다. 원본 파일 경로는 저장하지 않습니다." : @"새 OBJ, glTF 또는 GLB를 프로젝트에 복사하고 기존 사용처를 유지합니다. 원본 파일 경로는 저장하지 않습니다.";
     _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
+    _folder.enabled = enabled && _projectRevision.length > 0;
+    _folder.hidden = !_editing;
+    NSString *folder = VRString(asset[@"bundleFolder"]);
+    _folder.toolTip = folder.length
+        ? [NSString stringWithFormat:@"현재 폴더: %@. 프로젝트 저장 폴더 안에서 이동하며 에셋 ID와 참조는 유지합니다.", folder]
+        : @"프로젝트 저장 폴더의 assets/ 아래 기본 위치에 있습니다. OBJ 원본이 있으면 함께 이동합니다.";
     if (self.selectionChanged)
         self.selectionChanged(enabled && !image);
     _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)] : @"";
@@ -430,6 +447,29 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
                                   @"replacementAssetId" : replacementID, @"baseProjectRevision" : revision});
     }];
 }
+- (void)moveSelectedToBundleFolder:(id)sender {
+    NSDictionary *asset = self.selectedAsset;
+    if (!_editing || !asset || !_projectRevision.length || !self.performCommand)
+        return;
+    NSTextField *folder = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 330, 24)];
+    folder.stringValue = VRString(asset[@"bundleFolder"]);
+    folder.placeholderString = @"예: props/wood (비우면 기본 위치)";
+    [folder setAccessibilityLabel:@"프로젝트 에셋 저장 폴더"];
+    NSAlert *sheet = [NSAlert new];
+    sheet.messageText = @"프로젝트 안에서 에셋 파일 이동";
+    sheet.informativeText = @"폴더 이름은 프로젝트 저장 위치 기준입니다. 에셋 파일과 보관 중인 OBJ 원본이 함께 이동하며 ID와 레벨·프리팹 참조는 유지됩니다. 폴더를 비우면 기본 위치로 돌립니다.";
+    sheet.accessoryView = folder;
+    [sheet addButtonWithTitle:@"취소"];
+    [sheet addButtonWithTitle:@"이동"];
+    NSString *assetID = [VRString(asset[@"id"]) copy];
+    NSString *revision = [_projectRevision copy];
+    [sheet beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSAlertSecondButtonReturn && self.performCommand)
+            self.performCommand(@{ @"type" : @"assetStorageFolderSet", @"assetId" : assetID,
+                                  @"bundleFolder" : folder.stringValue ?: @"",
+                                  @"baseProjectRevision" : revision });
+    }];
+}
 - (void)chooseBaseColor:(id)sender {
     NSDictionary *asset = self.selectedAsset;
     if (!_editing || !asset || [asset[@"kind"] isEqual:@"image"] || !self.performCommand) return;
@@ -450,9 +490,9 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
     BOOL image = [asset[@"kind"] isEqual:@"image"];
     panel.allowedFileTypes = image ? @[ @"png" ] : @[ @"obj", @"gltf", @"glb" ];
-    panel.prompt = image ? @"이미지 교체" : @"모델 교체";
+    panel.prompt = image ? @"이미지 다시 연결" : @"모델 다시 연결";
     panel.message =
-        [NSString stringWithFormat:@"‘%@’의 새 %@ 파일을 선택하세요. 프로젝트 에셋 ID를 유지합니다.",
+        [NSString stringWithFormat:@"‘%@’의 새 %@ 파일을 선택하세요. 파일 내용은 프로젝트에 복사하고 에셋 ID와 모든 사용처를 유지합니다. 원본 파일 경로는 저장하지 않습니다.",
                                    VRString(asset[@"name"]), image ? @"PNG 이미지" : @"OBJ, glTF 또는 GLB 모델"];
     [panel beginSheetModalForWindow:self.window
                   completionHandler:^(NSModalResponse result) {

@@ -35,6 +35,7 @@ func browserMultiLevelFixture(t *testing.T) GameProject {
 
 func TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects(t *testing.T) {
 	want := browserMultiLevelFixture(t)
+	want.Assets[0].BundleFolder = "props/wood"
 	raw, err := want.portable()
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +51,7 @@ func TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if active.Name != "바람섬" || len(active.Assets) != 1 || active.Assets[0].ID != "shared-rock" {
+	if active.Name != "바람섬" || len(active.Assets) != 1 || active.Assets[0].ID != "shared-rock" || active.Assets[0].BundleFolder != "props/wood" {
 		t.Fatalf("active level view lost its name or project assets: %#v", active)
 	}
 	if got.Levels[1].Scene.Objects[1].Portal == nil || got.Levels[1].Scene.Objects[1].Portal.LevelID != "level-start" || got.Levels[1].Scene.Objects[1].Portal.ActorID != "exit" {

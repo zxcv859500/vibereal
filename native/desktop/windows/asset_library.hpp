@@ -13,7 +13,7 @@
 
 // The list and preview share a stable project asset ID. Actor selection is independent.
 struct AssetLibrary {
-    HWND search{}, list{}, preview{}, title{}, summary{}, rename{}, replace{}, source{}, usageDetails{}, deduplicate{}, replaceReferences{}, remove{}, empty{};
+    HWND search{}, list{}, preview{}, title{}, summary{}, rename{}, replace{}, source{}, usageDetails{}, deduplicate{}, replaceReferences{}, folder{}, remove{}, empty{};
     nlohmann::json usage = nlohmann::json::object();
     nlohmann::json dedup = nlohmann::json::object();
     std::string selectedID;

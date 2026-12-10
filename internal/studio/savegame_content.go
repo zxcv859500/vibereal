@@ -70,8 +70,19 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 	delete(content, "name")
 	delete(content, "activeLevelId")
 	delete(content, "assetSources")
-	if version, ok := content["version"].(json.Number); ok && version.String() == "18" {
-		content["version"] = json.Number("17")
+	if assets, ok := content["assets"].([]any); ok {
+		for _, value := range assets {
+			if asset, ok := value.(map[string]any); ok {
+				delete(asset, "bundleFolder")
+			}
+		}
+	}
+	if version, ok := content["version"].(json.Number); ok {
+		if version.String() == "18" {
+			content["version"] = json.Number("17")
+		} else if version.String() == "22" {
+			content["version"] = json.Number("21")
+		}
 	}
 	// Core serialization excludes release/identity envelopes. All remaining
 	// arrays keep authored order; maps are sorted by encoding/json. No default
@@ -119,6 +130,8 @@ func savegameContentSourceSchema(raw json.RawMessage) (map[string]any, error) {
 	projectVersion := source.Version
 	if projectVersion == gameProjectAssetSourceVersion {
 		projectVersion = gameComponentTypesVersion
+	} else if projectVersion == gameProjectAssetBundleFoldersVersion {
+		projectVersion = gameProjectBaseColorAssetsVersion
 	}
 	return map[string]any{"projectVersion": projectVersion, "levels": levels}, nil
 }

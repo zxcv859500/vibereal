@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 func decodeProjectDirectory(directory string) ([]byte, error) {
@@ -75,6 +76,35 @@ func readProjectDirectoryFiles(directory string) (map[string][]byte, error) {
 		defer folder.Close()
 		return folder.ReadDir(-1)
 	}
+	readTree := func(prefix string, allowNested bool) error {
+		var walk func(string) error
+		walk = func(relative string) error {
+			entries, err := readEntries(relative)
+			if err != nil {
+				return err
+			}
+			for _, entry := range entries {
+				name := filepath.ToSlash(filepath.Join(relative, entry.Name()))
+				if entry.Type()&os.ModeSymlink != 0 {
+					return errors.New("프로젝트 폴더에 심볼릭 링크가 있습니다.")
+				}
+				if entry.IsDir() {
+					if !allowNested || len(strings.Split(name, "/")) > projectAssetBundleFolderMaxDepth+1 {
+						return errors.New("프로젝트 폴더의 하위 디렉터리 깊이를 확인하세요.")
+					}
+					if err := walk(name); err != nil {
+						return err
+					}
+					continue
+				}
+				if err := readFile(name, entry); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		return walk(prefix)
+	}
 
 	entries, err := readEntries(".")
 	if err != nil {
@@ -94,17 +124,8 @@ func readProjectDirectoryFiles(directory string) (map[string][]byte, error) {
 			if entry.Type()&os.ModeSymlink != 0 || !entry.IsDir() {
 				return nil, errors.New("프로젝트 폴더의 레벨·에셋 디렉터리를 확인하세요.")
 			}
-			children, err := readEntries(name)
-			if err != nil {
+			if err := readTree(name, name != "levels"); err != nil {
 				return nil, err
-			}
-			for _, child := range children {
-				if child.IsDir() {
-					return nil, errors.New("프로젝트 폴더의 하위 디렉터리는 한 단계만 지원합니다.")
-				}
-				if err := readFile(filepath.ToSlash(filepath.Join(name, child.Name())), child); err != nil {
-					return nil, err
-				}
 			}
 		default:
 			return nil, fmt.Errorf("프로젝트 폴더의 설명되지 않은 파일 또는 디렉터리 %q를 확인하세요.", name)

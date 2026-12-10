@@ -128,6 +128,9 @@ func (p *GameProject) promoteVersion() {
 	if projectHasBaseColorTextures(*p) || projectHasUVOrigins(*p) {
 		p.Version = max(p.Version, gameProjectBaseColorAssetsVersion)
 	}
+	if projectHasAssetBundleFolders(*p) {
+		p.Version = max(p.Version, gameProjectAssetBundleFoldersVersion)
+	}
 	if projectHasTypedAssets(*p) {
 		p.Version = max(p.Version, gameProjectTypedAssetsVersion)
 	}

@@ -1,0 +1,136 @@
+{
+  "feature": "ASSET-03 individual project asset bundle folders",
+  "recordedAtUTC": "2026-12-10",
+  "sourceBaseCommit": "e3540e9030c33c224f54a51b4e01598d2b5af097",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "workspace": "/dev/shm/vibereal-game01",
+    "resultType": "local quota-free verification"
+  },
+  "reviewRounds": [
+    {
+      "reviewedHead": "7eee4991cb390130e9d23d3f555ddd6d31c5f537",
+      "reviewer": "independent subagent",
+      "finding": "Case-equivalent folder components could merge on default case-insensitive macOS/Windows filesystems and make a saved project directory fail to reopen.",
+      "resolution": "Added project-wide path collision validation using NFC normalization and Unicode case folding. Differently spelled shared directory prefixes and colliding filenames in moved folders are rejected; exact shared folders remain valid. Also reject Windows COM¹/²/³ and LPT¹/²/³ device names in Go and browser validation.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/172#issuecomment-7578523158",
+      "status": "resolved_in_second_review"
+    },
+    {
+      "reviewedHead": "2c3dbf4dde82f94d755074b100097a464c1b6eac",
+      "reviewer": "independent subagent",
+      "finding": "A generated asset JSON or preserved OBJ file path could also be a parent of another asset's bundle directory, causing project-directory saves to fail.",
+      "resolution": "Generated asset JSON and existing OBJ source paths are compared with every new asset/source directory prefix. Legacy default-only case-sensitive paths remain accepted. Added JSON and OBJ file-parent conflict rejection tests.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/172#issuecomment-7578802152",
+      "status": "resolved_in_third_review"
+    },
+    {
+      "reviewedHead": "5d12e480687c22db5f372ccb511beb2d58a41812",
+      "reviewer": "independent subagent",
+      "finding": "No new actionable findings; the first and second review findings are resolved.",
+      "resolution": "Independent re-review confirmed project validation rejects case/Unicode folder aliases and file-versus-directory prefix conflicts for generated asset JSON and present OBJ source paths while preserving legacy default-only paths.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/172#issuecomment-7578968051",
+      "status": "no_actionable_findings"
+    }
+  ],
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectAssetBundle' -count=1",
+      "result": "passed",
+      "coverage": "case/Unicode directory aliases, asset and OBJ file-versus-directory prefix conflicts, case-colliding filenames in moved folders, rejected directory saves, exact shared-folder acceptance, and legacy default-path compatibility"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test -race ./internal/studio -run 'TestProjectAssetBundle' -count=1",
+      "result": "passed",
+      "coverage": "race rerun after rejecting asset JSON and OBJ file-parent path collisions"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectBundle|TestProjectDirectory|TestProjectAsset|TestBrowserProjectDocument' -count=1",
+      "result": "passed",
+      "coverage": "focused bundle, directory save/open, asset, and browser project regression suite after file/directory collision validation"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go vet ./internal/studio",
+      "result": "passed",
+      "coverage": "vet after project asset path-prefix validation changes"
+    },
+    {
+      "command": "git diff --check && python3 -B -c 'import json; json.load(open(\"docs/verification/asset03-individual-folder-linux-20261210/summary.json\"))'",
+      "result": "passed",
+      "coverage": "whitespace and verification-evidence JSON integrity after second review fix"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectAssetBundle' -count=1",
+      "result": "passed",
+      "coverage": "case-only folders, nested case-only components, shared-prefix case collisions, Unicode normalization collisions, case-colliding asset filenames, rejected directory saves, and exact shared-folder acceptance"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test -race ./internal/studio -run 'TestProjectAssetBundle' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs",
+      "result": "passed",
+      "coverage": "11 tests passed, including browser rejection of Windows COM¹ and LPT² reserved names"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectBundle|TestProjectDirectory|TestProjectAsset|TestBrowserProjectDocument' -count=1",
+      "result": "passed",
+      "coverage": "focused project bundle, directory save/open, asset, and browser project regressions after cross-platform path collision validation"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectAssetBundleFolder|TestProjectAssetOBJSourceCommitUndoDeleteAndRedo|TestProjectAssetBundleFolderIsAuthoringOnly|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestProjectDirectoryRoundTripAndOverwrite|TestProjectBundleRepairsMissingOrCorruptImportedAssets' -count=1",
+      "result": "passed",
+      "coverage": "format 22 boundary and round trip; nested bundle and project-directory paths; asset/OBJ-source co-location; folder command validation, stale-revision rejection and undo/redo; reimport folder retention; corrupt nested asset recovery; browser metadata preservation; runtime/save fingerprint exclusion"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test ./internal/studio -run 'TestProjectBundle|TestProjectDirectory|TestProjectAsset|TestBrowserProjectDocument' -count=1",
+      "result": "passed",
+      "coverage": "focused project storage, asset and browser compatibility regression tests"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go test -race ./internal/studio -run 'TestProjectAssetBundleFolder|TestProjectAssetOBJSourceCommitUndoDeleteAndRedo|TestBrowserProjectDocumentSupportsSimpleMultiLevelProjects|TestProjectBundleSeparatesAndRestoresPortableProjectData|TestProjectDirectoryRoundTripAndOverwrite|TestProjectBundleRepairsMissingOrCorruptImportedAssets' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/runtime_mesh_catalog.test.cjs tests/authoring_lifecycle_format.test.cjs",
+      "result": "passed",
+      "coverage": "29 browser/runtime format tests, including asset folder round-trip and path rejection"
+    },
+    {
+      "command": "node --test tests/project_base_color_rendering.test.cjs",
+      "result": "passed",
+      "coverage": "3 PNG texture and UV rendering tests"
+    },
+    {
+      "command": "python3 -B tests/native_png_asset_library_wiring.py",
+      "result": "passed",
+      "coverage": "Linux source-level checks for macOS/Windows asset-folder UI wiring, external-file copy wording, Windows dock sizing, and project commands"
+    },
+    {
+      "command": "python3 -B tests/native_asset_source_editor_wiring.py && python3 -B tests/native_mesh_import_wiring.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "notRun": [
+    "Full Go and Node repository regression suites",
+    "macOS AppKit build and interactive acceptance",
+    "Windows native build and interactive acceptance",
+    "GPU or device acceptance"
+  ],
+  "limitations": [
+    "This local evidence is not a GitHub status check.",
+    "Native macOS and Windows UI behavior is source-wiring checked only; the actual operating-system dialogs and project-directory writes need acceptance on those platforms.",
+    "Reconnecting an external source copies the selected file contents into the project and retains the asset ID; the original filesystem path is not stored or watched."
+  ]
+}

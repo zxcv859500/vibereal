@@ -29,6 +29,7 @@ type desktopInput struct {
 	Preview                                          bool   `json:"preview"`
 	AssetID                                          string `json:"assetId"`
 	ReplacementAssetID                               string `json:"replacementAssetId"`
+	BundleFolder                                     string `json:"bundleFolder"`
 	BaseColorImageID                                 string `json:"baseColorImageId"`
 	SourceText                                       string `json:"sourceText"`
 	GenerationID                                     string `json:"generationId"`
@@ -1027,6 +1028,12 @@ func (d *desktop) handle(op desktopInput) error {
 		op.Type = "assetSourceEdit"
 		return d.editJob(op)
 	}
+	if op.Type == "assetStorageFolderSet" {
+		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
+			return errors.New("프로젝트가 변경되었습니다. 최신 에셋 목록에서 다시 시도하세요.")
+		}
+		return d.editObject(op)
+	}
 	if op.Type == "assetDeduplicate" {
 		if op.BaseProjectRevision == "" || op.BaseProjectRevision != d.projectRevision {
 			return errors.New("프로젝트가 변경되었습니다. 최신 에셋 목록에서 다시 선택하세요.")
@@ -1205,7 +1212,7 @@ func (d *desktop) handle(op desktopInput) error {
 		return d.changeLevel(cmd)
 	case "new", "levelCreate", "obj", "assetImport", "assetReimport":
 		return d.editJob(op)
-	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "logicSet", "convertPlayer", "convertActor":
+	case "update", "project", "add", "delete", "resetModel", "assetPlace", "assetRename", "assetDelete", "assetBaseColorSet", "assetStorageFolderSet", "logicSet", "convertPlayer", "convertActor":
 		return d.editObject(op)
 	default:
 		return errors.New("지원하지 않는 편집기 작업입니다.")

@@ -25,6 +25,7 @@ type Asset struct {
 	PNG              string `json:"png,omitempty"`
 	BaseColorImageID string `json:"baseColorImageId,omitempty"`
 	UVOrigin         string `json:"uvOrigin,omitempty"`
+	BundleFolder     string `json:"bundleFolder,omitempty"`
 }
 
 const (
@@ -49,8 +50,9 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		PNG              string `json:"png,omitempty"`
 		BaseColorImageID string `json:"baseColorImageId,omitempty"`
 		UVOrigin         string `json:"uvOrigin,omitempty"`
+		BundleFolder     string `json:"bundleFolder,omitempty"`
 	}
-	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind}
+	result := wire{ID: a.ID, Name: a.Name, Kind: a.Kind, BundleFolder: a.BundleFolder}
 	switch a.assetKind() {
 	case "mesh":
 		result.Model = &a.Model
@@ -78,6 +80,9 @@ func (a Asset) validate() error {
 func (a Asset) validateStructure() error {
 	if !idPattern.MatchString(a.ID) || !validName(a.Name) {
 		return errors.New("에셋의 이름 또는 ID를 확인하세요. 에셋 ID는 고유해야 합니다.")
+	}
+	if err := validateProjectAssetBundleFolder(a.BundleFolder); err != nil {
+		return err
 	}
 	switch a.assetKind() {
 	case "mesh":
@@ -185,6 +190,15 @@ func projectHasUVOrigins(project GameProject) bool {
 	return false
 }
 
+func projectHasAssetBundleFolders(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.BundleFolder != "" {
+			return true
+		}
+	}
+	return false
+}
+
 func validateProjectAssetSources(version int, assets []Asset, sources map[string]string) error {
 	if len(sources) != 0 && version < gameProjectAssetSourceVersion {
 		return errors.New("OBJ 원본 보존에는 프로젝트 형식 18이 필요합니다.")
@@ -227,15 +241,19 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		PNG              string          `json:"png,omitempty"`
 		BaseColorImageID string          `json:"baseColorImageId,omitempty"`
 		UVOrigin         string          `json:"uvOrigin,omitempty"`
+		BundleFolder     string          `json:"bundleFolder,omitempty"`
 	}
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, BaseColorImageID: wire.BaseColorImageID, UVOrigin: wire.UVOrigin}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, BaseColorImageID: wire.BaseColorImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
 	_, imageIDPresent := fields["baseColorImageId"]
 	_, uvOriginPresent := fields["uvOrigin"]
+	if rawFolder, present := fields["bundleFolder"]; present && bytes.Equal(bytes.TrimSpace(rawFolder), []byte("null")) {
+		return errors.New("에셋 저장 폴더는 null일 수 없습니다.")
+	}
 	if uvOriginPresent && wire.UVOrigin == "" {
 		return errors.New("메시 UV 원점에는 빈 문자열을 사용할 수 없습니다.")
 	}
@@ -525,6 +543,19 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 			}
 			a.Name = name
 			return "에셋 이름을 변경했습니다.", nil
+		case "assetStorageFolderSet":
+			folder := op.BundleFolder
+			if err := validateProjectAssetBundleFolder(folder); err != nil {
+				return "", err
+			}
+			if folder == a.BundleFolder {
+				return "에셋 저장 폴더에 변경 사항이 없습니다.", nil
+			}
+			a.BundleFolder = folder
+			if folder == "" {
+				return "에셋 파일과 OBJ 원본을 프로젝트 기본 폴더로 이동하도록 표시했습니다. 프로젝트를 저장하면 반영됩니다.", nil
+			}
+			return "에셋 파일과 OBJ 원본을 프로젝트 폴더로 이동하도록 표시했습니다. 프로젝트를 저장하면 반영됩니다.", nil
 		case "assetBaseColorSet":
 			if a.assetKind() != "mesh" {
 				return "", errors.New("기본색 이미지를 연결할 정적 메시 에셋을 선택하세요.")

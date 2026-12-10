@@ -34,9 +34,16 @@ assert 'validateStructure()' in read("internal/studio/project_repair.go")
 game_ui = read("internal/studio/game_ui.go")
 assert re.search(r'gameProjectTypedAssetsVersion\s*=\s*20', game_ui)
 assert re.search(r'gameProjectBaseColorAssetsVersion\s*=\s*21', game_ui)
+assert re.search(r'gameProjectAssetBundleFoldersVersion\s*=\s*22', game_ui)
 assert '에셋 종류와 PNG 이미지에는 프로젝트 형식 20이 필요합니다.' in project
 assert '메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.' in project
 assert 'projectHasUVOrigins' in studio
+assert 'validateProjectAssetBundleFolder' in studio
+assert '"assetStorageFolderSet"' in read("internal/studio/desktop_edits.go")
+assert 'return d.editObject(op)' in desktop.split('if op.Type == "assetStorageFolderSet"', 1)[1].split('if op.Type == "assetDeduplicate"', 1)[0]
+assert '"assets/" + asset.BundleFolder + "/" + asset.ID + ".json"' in read("internal/studio/project_bundle.go")
+assert '"sources/" + folder + "/" + id + ".obj"' in read("internal/studio/project_bundle.go")
+assert 'bundleFolder' in read("web/scene/format.js")
 assert 'inspectGameUIPNG(a.PNG)' in studio
 assert 'scene.Assets = append([]Asset(nil), project.Assets...)' in browser
 assert 'projectHasImageAssets' not in browser
@@ -66,8 +73,8 @@ assert 'int l = left + 13, y = dockY + 41, bodyH = dockHeight - 52;' in windows
 assert 'place(library.source, dataX, y + 85, 103, 24)' in windows
 assert 'place(library.remove, dataX + 107, y + 85, 46, 24)' in windows
 assert 'dockHeight = std::clamp(h / 4, 189, 225);' in windows
-minimum_asset_body = 189 - 52
-assert 113 + 24 == minimum_asset_body, "replacement action must fit the minimum content dock"
+minimum_asset_body = 217 - 52
+assert 141 + 24 <= minimum_asset_body, "storage-folder action must fit the minimum content dock"
 
 assert 'func (p GameProject) projectAssetDedupSummaries()' in dedup
 assert 'bytes.Equal(group.content, canonical)' in dedup, "hash matches must be confirmed against exact content"
@@ -78,10 +85,16 @@ assert '"assetDedup": d.assetDedupState()' in desktop
 assert 'assetDeduplicate' in read("internal/studio/desktop_project.go")
 assert 'dedupInfo:(NSDictionary *)dedupInfo' in read("native/desktop/macos/ProjectAssets.h")
 assert '@"type" : @"assetDeduplicate"' in mac_assets
+assert 'assetStorageFolderSet' in mac_assets and 'moveSelectedToBundleFolder:' in mac_assets
+assert '프로젝트 폴더 이동…' in mac_assets and '원본 파일 경로는 저장하지 않습니다.' in mac_assets
 assert 'NSString *revision = [_projectRevision copy];' in mac_assets
 assert '@"baseProjectRevision" : revision' in mac_assets
 assert 'duplicateCount' in mac_assets and 'duplicateIds' not in mac_assets
 assert 'LibraryDeduplicate = 244' in windows and '"type", "assetDeduplicate"' in windows
+assert 'LibraryFolder = 246' in windows and '"type", "assetStorageFolderSet"' in windows
+assert 'Form::AssetFolder' in windows and '프로젝트 폴더 이동…' in windows
+assert 'picker->SetOkButtonLabel(L"프로젝트에 복사")' in windows
+assert 'dockHeight = std::max(dockHeight, 217);' in windows
 assert 'library.dedup = state.value("assetDedup"' in windows
 assert 'duplicateCount' in windows_assets and 'duplicateIds' not in windows_assets
 assert 'const int deduplicateWidth = 100;' in windows
