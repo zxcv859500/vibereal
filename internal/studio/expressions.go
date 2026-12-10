@@ -151,7 +151,7 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 			}
 			return scalarExpressionType(raw)
 		}
-		if c.Version < 2 || c.Version > 15 {
+		if c.Version < 2 || c.Version > 16 {
 			return expressionType{}, errors.New("변수·이벤트 값과 계산식에는 행동 형식 2가 필요합니다.")
 		}
 		props, err := objectFields(raw)

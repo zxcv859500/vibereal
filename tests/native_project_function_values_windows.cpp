@@ -22,7 +22,7 @@ int wmain(int argc,wchar_t **argv) {
   require(values::validate(ref("local:scratch"),"number",project).empty(),"shared local rejected");
   require(!values::validate(event("type"),"string",project).empty(),"shared event allowed");
   require(!values::validateActor(Json{{"kind","actor"},{"actor","door"}},project).empty(),"shared actor literal allowed");
-  for(Json a:{Json{{"type","emit"},{"name","signal"}},Json{{"type","portal"},{"levelId","elsewhere"}},Json{{"type","respawn"},{"target",{{"kind","parameter"},{"parameter","door"}}}},Json{{"type","set"},{"variable","level:out"},{"value",0}},call(false)})require(!values::validateActions(Json::array({a}),project).empty(),"shared forbidden action allowed");
+  for(Json a:{Json{{"type","emit"},{"name","signal"}},Json{{"type","portal"},{"levelId","elsewhere"}},Json{{"type","respawn"},{"target",{{"kind","parameter"},{"parameter","door"}}}},Json{{"type","setRespawnPoint"},{"target",{{"kind","parameter"},{"parameter","door"}}}},Json{{"type","set"},{"variable","level:out"},{"value",0}},call(false)})require(!values::validateActions(Json::array({a}),project).empty(),"shared forbidden action allowed");
   auto strong=call(true);strong["arguments"]=Json::array({{{"parameter","door"},{"value",{{"kind","parameter"},{"parameter","door"}}}}});
   require(values::validateActions(Json::array({strong}),project).empty(),"shared actor parameter call rejected");project.parameters[0]["requiresCollision"]=false;
   require(!values::validateActions(Json::array({strong}),project).empty(),"shared collider requirement not propagated");

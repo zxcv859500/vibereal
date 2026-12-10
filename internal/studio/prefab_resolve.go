@@ -129,8 +129,8 @@ func validatePrefabDefinition(d PrefabDefinition, catalog assetCatalog, function
 	if !idPattern.MatchString(d.ID) || !idPattern.MatchString(d.RootID) || !validName(d.Name) || len(d.Objects) < 1 || len(d.Objects) > maxPrefabObjects {
 		return fmt.Errorf("원본 ID·이름·루트와 액터 수(1~%d)를 확인하세요.", maxPrefabObjects)
 	}
-	if d.Logic != nil && d.Logic.Version != 6 && !(authoring != nil && authoring.ProjectVersion >= 12 && d.Logic.Version == 7) && !(authoring != nil && authoring.ProjectVersion >= 13 && d.Logic.Version >= 8 && d.Logic.Version <= 15) {
-		return fmt.Errorf("프리팹 동작은 행동 형식 6~15이어야 합니다.")
+	if d.Logic != nil && d.Logic.Version != 6 && !(authoring != nil && authoring.ProjectVersion >= 12 && d.Logic.Version == 7) && !(authoring != nil && authoring.ProjectVersion >= 13 && d.Logic.Version >= 8 && d.Logic.Version <= 16) {
+		return fmt.Errorf("프리팹 동작은 행동 형식 6~16이어야 합니다.")
 	}
 	if d.Logic != nil && (len(d.Logic.Variables) > 128 || len(d.Logic.Signals) > 32) {
 		return fmt.Errorf("프리팹 원본의 변수는 128개, 타입 신호 선언은 32개까지입니다.")

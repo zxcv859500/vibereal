@@ -296,16 +296,17 @@ func TestPrefabBehaviorFourteenCompilesUpdateForce(t *testing.T) {
 	}
 }
 
-func TestPrefabBehaviorFifteenCompilesRespawn(t *testing.T) {
+func TestPrefabBehaviorSixteenCompilesRespawnActions(t *testing.T) {
 	p := prefabCoreProject(t)
 	p.Version = gameProjectFormatVersion
-	p.Prefabs[0].Logic.Version = 15
+	p.Prefabs[0].Logic.Version = 16
 	p.Prefabs[0].Logic.StateMachines = []LogicStateMachine{}
 	p.Prefabs[0].Logic.Rules[0].Actions = append(p.Prefabs[0].Logic.Rules[0].Actions,
-		LogicAction{Type: "respawn", Target: json.RawMessage(`{"kind":"actor","actor":"sensor"}`)})
+		LogicAction{Type: "respawn", Target: json.RawMessage(`{"kind":"actor","actor":"sensor"}`)},
+		LogicAction{Type: "setRespawnPoint", Target: json.RawMessage(`{"kind":"actor","actor":"sensor"}`)})
 	compiled, err := p.compileRuntimeLevel("a")
 	if err != nil {
-		t.Fatalf("compile v15 prefab respawn: %v", err)
+		t.Fatalf("compile v16 prefab respawn actions: %v", err)
 	}
 	var envelope struct {
 		Logic json.RawMessage `json:"logic"`
@@ -323,7 +324,7 @@ func TestPrefabBehaviorFifteenCompilesRespawn(t *testing.T) {
 	}
 	targets := map[string]bool{}
 	if err := walkLogicActions(&logic, func(action LogicAction) error {
-		if action.Type == "respawn" {
+		if action.Type == "respawn" || action.Type == "setRespawnPoint" {
 			if err := json.Unmarshal(action.Target, &target); err != nil {
 				return err
 			}
@@ -334,7 +335,7 @@ func TestPrefabBehaviorFifteenCompilesRespawn(t *testing.T) {
 		t.Fatal(err)
 	}
 	if logic.Version != 7 || len(targets) != 2 || !targets["a0_sensor"] || !targets["a1_sensor"] {
-		t.Fatalf("runtime prefab lost respawn target mapping (version %d, targets %+v)", logic.Version, targets)
+		t.Fatalf("runtime prefab lost respawn action target mapping (version %d, targets %+v)", logic.Version, targets)
 	}
 }
 

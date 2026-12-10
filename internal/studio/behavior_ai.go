@@ -231,7 +231,9 @@ func behaviorSchema(version int) schema {
 	catalog := componentCatalog()
 	str := schema{"type": "string"}
 	actionRef := "#/$defs/action8"
-	if version >= 15 {
+	if version >= 16 {
+		actionRef = "#/$defs/action16"
+	} else if version >= 15 {
 		actionRef = "#/$defs/action15"
 	} else if version >= 14 {
 		actionRef = "#/$defs/action14"
@@ -562,7 +564,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 	vector := schema{"type": "array", "items": schema{"type": "number"}, "minItems": 3, "maxItems": 3}
 	props := base["properties"].(schema)
 	logicValueType, logicTypeDescriptor := logicTypeDescriptorAISchema()
-	defs := schema{"valueExpression": expressionSchema(), "functionValue": expressionSchemaVersion(3, false), "functionNode": expressionSchemaVersion(3, true), "propertyValue": expressionSchemaVersion(5, false), "propertyNode": expressionSchemaVersion(5, true), "collectionValue": expressionSchemaVersion(8, false), "collectionNode": expressionSchemaVersion(8, true), "physicsValue": expressionSchemaVersion(10, false), "physicsNode": expressionSchemaVersion(10, true), "logicValueType": logicValueType, "logicTypeDescriptor": logicTypeDescriptor, "action3": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 3), "action4": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 4), "action5": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 5), "action6": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 6), "action14": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 14), "action15": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 15)}
+	defs := schema{"valueExpression": expressionSchema(), "functionValue": expressionSchemaVersion(3, false), "functionNode": expressionSchemaVersion(3, true), "propertyValue": expressionSchemaVersion(5, false), "propertyNode": expressionSchemaVersion(5, true), "collectionValue": expressionSchemaVersion(8, false), "collectionNode": expressionSchemaVersion(8, true), "physicsValue": expressionSchemaVersion(10, false), "physicsNode": expressionSchemaVersion(10, true), "logicValueType": logicValueType, "logicTypeDescriptor": logicTypeDescriptor, "action3": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 3), "action4": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 4), "action5": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 5), "action6": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 6), "action14": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 14), "action15": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 15), "action16": behaviorVariantsForVersion(componentCatalog()["actions"].([]fields), 16)}
 	for _, kind := range []string{"array", "map", "record"} {
 		name := "logic" + strings.ToUpper(kind[:1]) + kind[1:] + "TypeDescriptor"
 		defs[name] = logicTypeDescriptorForRootAISchema(kind)
@@ -574,7 +576,7 @@ func extendBehaviorSchemaForProject(base schema, projectVersion int, prefabs ...
 		functionVersion = 8
 	}
 	props["projectFunctions"] = schema{"type": "array", "maxItems": logicMaxFunctions, "items": functionDefinitionSchema(functionVersion)}
-	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), behaviorSchema(13), behaviorSchema(14), behaviorSchema(15), {"type": "null"}}}
+	props["logic"] = schema{"anyOf": []schema{behaviorSchema(1), behaviorSchema(2), behaviorSchema(3), behaviorSchema(4), behaviorSchema(5), behaviorSchema(6), behaviorSchema(7), behaviorSchema(8), behaviorSchema(9), behaviorSchema(10), behaviorSchema(11), behaviorSchema(12), behaviorSchema(13), behaviorSchema(14), behaviorSchema(15), behaviorSchema(16), {"type": "null"}}}
 	componentDefinitions := componentCatalog()["components"].([]fields)
 	if projectVersion < gameComponentTypesVersion {
 		filtered := make([]fields, 0, len(componentDefinitions))

@@ -106,9 +106,11 @@ test('shared functions cannot apply physics impulses',()=>{
 
 test('runtime shared functions cannot respawn an actor supplied by the caller',()=>{
   const s=scene();
-  const shared=[fn('reset',[parameter('who','actor')],[{type:'respawn',target:param('who')}])];
-  const logic={version:7,variables:[],signals:[],functions:[],rules:[rule('start',[sharedCall('reset',{who:actor('door')})])]};
-  assert.throws(()=>VibeComponents.runtimeLogic(logic,s.objects,shared),/프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다/);
+  for(const type of ['respawn','setRespawnPoint']){
+    const shared=[fn('reset',[parameter('who','actor')],[{type,target:param('who')}])];
+    const logic={version:7,variables:[],signals:[],functions:[],rules:[rule('start',[sharedCall('reset',{who:actor('door')})])]};
+    assert.throws(()=>VibeComponents.runtimeLogic(logic,s.objects,shared),/프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다/);
+  }
 });
 
 test('event data is explicitly captured by callers, shared results enqueue ordinary FIFO changes and omit call frames',()=>{

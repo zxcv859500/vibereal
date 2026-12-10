@@ -2,7 +2,7 @@
 // Internal compiled-context integration, not authoring-schema or native GPU tests.
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','runtime/checkpoint_codec','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/components','scene/format','runtime/checkpoint_codec','physics','runtime/actors','runtime/simulation_lifecycle','runtime/behavior','runtime/simulation','runtime/checkpoint_identity','runtime/checkpoint_bundle'])require('../web/'+name+'.js');
 const clone=structuredClone,H=VibeTransforms;
 const collider=(kind='static',size=[1,1,1])=>({kind,shape:'box',mass:1,friction:.5,bounce:0,size,offset:[0,size[1]/2,0]});
 const entity=(id,components={},x=0,y=0,z=0)=>({id,name:id,type:'entity',x,y,z,scale:1,components});
@@ -13,9 +13,9 @@ const actor=actor=>({kind:'actor',actor});
 const rule=(id,actions,event={type:'start'})=>({id,name:id,event,conditions:[],actions,once:false});
 const logic=(variables=[],rules=[],functions=[])=>({version:6,variables,rules,functions,signals:[]});
 const scene=(objects=[],behavior)=>({version:10,name:'실행 수명 검사',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects,...(behavior?{logic:behavior}:{})});
-function context(source,extras=[]){
+function context(source,extras=[],session='run'){
   const prototypes=[...source.objects.map(o=>({id:o.id,object:clone(o)})),...extras.map(o=>({id:o.id,object:clone(o)}))];
-  return {config:{session:'run',levelId:'room',catalog:prototypes.map(p=>({id:p.id,controller:p.object.type==='player'||!!p.object.components?.controller})),actors:source.objects.map(o=>({id:o.id,prototypeId:o.id,active:true,...(o.parentId?{parentId:o.parentId}:{})}))},prototypes};
+  return {config:{session,levelId:'room',catalog:prototypes.map(p=>({id:p.id,controller:p.object.type==='player'||!!p.object.components?.controller})),actors:source.objects.map(o=>({id:o.id,prototypeId:o.id,active:true,...(o.parentId?{parentId:o.parentId}:{})}))},prototypes};
 }
 function start(source,ctx=context(source)){
   const Original=VibePhysics.World;let world;
@@ -146,13 +146,74 @@ test('generic respawn cancels an in-flight transform tween and discards saved tr
 });
 
 test('simulation checkpoint retains each actor spawn transform separately from moved state',()=>{
-  const marker=entity('marker'),behavior=logic([], [rule('move',[{type:'move',target:actor('marker'),value:[4,0,2]}])]);
-  behavior.version=15;behavior.stateMachines=[];
+  const marker=entity('marker'),behavior=logic([], [rule('checkpoint-and-move',[
+    {type:'move',target:actor('marker'),value:[4,0,2]},
+    {type:'rotate',target:actor('marker'),value:[0,45,0]},
+    {type:'setRespawnPoint',target:actor('marker')},
+    {type:'move',target:actor('marker'),value:[9,0,3]},
+    {type:'rotate',target:actor('marker'),value:[0,90,0]}
+  ])]);
+  behavior.version=16;behavior.stateMachines=[];
   const s=scene([marker],behavior);s.version=12;const {runtime:r,world}=start(s);
   advance(r,.02);
   const saved=VibeCheckpointCodec.decode(r.captureCheckpoint({contentHash:'e'.repeat(64),catalogHash:'f'.repeat(64)}).simulation);
-  assert.deepEqual(JSON.parse(JSON.stringify(saved.respawns)),[{id:'marker',position:[0,0,0],rotation:[0,0,0]}]);
-  assert.equal(saved.sceneCache.find(value=>value.id==='marker').position[0],4);
+  const respawns=JSON.parse(JSON.stringify(saved.respawns));assert.equal(respawns.length,1);assert.equal(respawns[0].id,'marker');assert.deepEqual(respawns[0].position,[4,0,2]);near(respawns[0].rotation[0],0);near(respawns[0].rotation[1],45);near(respawns[0].rotation[2],0);
+  assert.equal(saved.sceneCache.find(value=>value.id==='marker').position[0],9);
+  world.dispose();
+});
+
+test('checkpoint restore preserves an authored respawn point for a later respawn action',()=>{
+  const marker=entity('marker'),behavior=logic([], [rule('checkpoint-and-respawn',[
+    {type:'move',target:actor('marker'),value:[4,0,2]},
+    {type:'rotate',target:actor('marker'),value:[0,45,0]},
+    {type:'setRespawnPoint',target:actor('marker')},
+    {type:'move',target:actor('marker'),value:[9,0,3]},
+    {type:'rotate',target:actor('marker'),value:[0,90,0]},
+    {type:'wait',seconds:.1},
+    {type:'respawn',target:actor('marker')}
+  ])]);
+  behavior.version=16;behavior.stateMachines=[];
+  const s=scene([marker],behavior);s.version=12;
+  const sourceContext=context(s),{runtime:source,world:sourceWorld}=start(s,sourceContext);
+  const contentHash='e'.repeat(64),catalogHash='f'.repeat(64),basis=VibeCheckpointIdentity.createBasis({contentHash,levels:[{levelId:'room',catalogHash,prototypes:sourceContext.config.catalog,seeds:sourceContext.config.actors,programs:[]}]});
+  const declarations=VibeCheckpointIdentity.createBindingBasis(basis,{version:1,contentHash,levels:[{levelId:'room',catalogHash,world:{variables:[],signals:[],implicitSignals:[]},programs:[]}]});
+  let candidate=null,restored=null;
+  try{
+    advance(source,.02);
+    assert.deepEqual(pose(source,'marker').p,[9,0,3]);
+    const checkpoint=VibeWorldCheckpoint.capture({world:source,contentHash,catalogHash});
+    const targetContext=context(s,[],'restored');
+    candidate=VibeWorldCheckpoint.prepare({checkpoint,source:s,context:targetContext,basis,declarations,targetSession:'restored',portalCatalog:[]});
+    restored=VibeWorldCheckpoint.consumeCandidate(candidate).world;candidate=null;
+    assert.deepEqual(pose(restored,'marker').p,[9,0,3]);
+    advance(restored,.2);
+    near(pose(restored,'marker').p[0],4);near(pose(restored,'marker').p[1],0);near(pose(restored,'marker').p[2],2);
+    near(restored.readProperty('transform.local.rotation.y',restored.reference('marker')),45);
+  }finally{
+    if(candidate)VibeWorldCheckpoint.disposeCandidate(candidate);
+    restored?.dispose();sourceWorld.dispose();
+  }
+});
+
+test('setRespawnPoint updates an actor baseline and respawn returns to the latest point',()=>{
+  const parent=entity('parent',{},3,0,-2);parent.rotation=[0,90,0];
+  const marker=entity('marker');marker.parentId='parent';
+  const behavior=logic([], [rule('checkpoint-and-reset',[
+    {type:'move',target:actor('marker'),value:[4,0,2]},
+    {type:'rotate',target:actor('marker'),value:[0,45,0]},
+    {type:'setRespawnPoint',target:actor('marker')},
+    {type:'move',target:actor('marker'),value:[9,0,3]},
+    {type:'rotate',target:actor('marker'),value:[0,90,0]},
+    {type:'respawn',target:actor('marker')}
+  ])]);
+  behavior.version=16;behavior.stateMachines=[];
+  const s=scene([parent,marker],behavior);s.version=12;const {runtime:r,world}=start(s);
+  assert.doesNotThrow(()=>VibeComponents.logic(behavior,s.objects,[],{projectVersion:13}));
+  assert.throws(()=>VibeComponents.logic({...behavior,version:15},s.objects,[],{projectVersion:13}),/지원하지 않는 행동/);
+  assert.throws(()=>VibeComponents.logic({...behavior,rules:[rule('null',[{type:'setRespawnPoint',target:{kind:'literal',value:null}}])]},s.objects,[],{projectVersion:13}),/null/);
+  near(r.readProperty('transform.local.position.x',r.reference('marker')),4);
+  near(r.readProperty('transform.local.position.z',r.reference('marker')),2);
+  near(r.readProperty('transform.local.rotation.y',r.reference('marker')),45);
   world.dispose();
 });
 
