@@ -3,7 +3,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/game01-checkpoint-respawn-20261210",
   "baseCommit": "f7f518812579bb6f7f3d12b51cfc4a9312c3ba87",
-  "testedDiffSha256": "6dfc1eada1f87a7b00da8b7f658b45e17e64a1b71f49881f023d29da60685050",
+  "testedDiffSha256": "83783c77a78de1ff3aa2f41f8963e1146f6396907efdec33e7b4e99c4a3cfa98",
   "runner": "Cloud Linux repository at /dev/shm/vibereal-game01; Go caches and native temporary files used /dev/shm. No local Mac files or GitHub Actions were used.",
   "feature": "Behavior format 16 adds setRespawnPoint(target): capture the active actor's current local position and rotation as its next respawn(target) baseline. The per-actor baseline is included in simulation checkpoint capture/restore. Go, JavaScript, macOS, and Windows validators, authoring catalogs, AI schemas, user help, and prefab logic version bounds are connected.",
   "verification": [
@@ -43,5 +43,10 @@
     "No GitHub workflow was started or rerun, and local results are not GitHub status checks.",
     "GAME-01 remains in progress: broader checkpoint policies, start/progress/win/lose flows, legacy mode reproduction, and macOS/Windows device acceptance remain outside this feature unit."
   ],
-  "review": "Pending independent PR review."
+  "review": "Pending independent PR review.",
+  "pullRequest": {
+    "number": 165,
+    "url": "https://github.com/zxcv859500/vibereal/pull/165",
+    "state": "open"
+  }
 }
