@@ -1,8 +1,9 @@
 {
   "feature": "ASSET-02 bounded project PCM WAV assets and Studio preview",
-  "recordedAtUTC": "2026-12-10T21:27:59Z",
+  "recordedAtUTC": "2026-12-10T21:43:20Z",
   "sourceBaseCommit": "2b8efe54aea53b43eab3724987f450b427ba870b",
   "implementationCommit": "08ac79b7cfbc27dd4414db530bb7763fa79f57bc",
+  "reviewFixCommit": "3b67735f3f800a501365f3138d032b7ce47e2c6d",
   "environment": {
     "platform": "Linux",
     "architecture": "amd64",
@@ -26,7 +27,8 @@
     {
       "command": "TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'TestProjectWAV|TestProjectAssetBundleFolder|TestProjectPNGAsset|TestBrowserProject' -count=1",
       "result": "passed",
-      "elapsed_seconds": 8.69
+      "elapsed_seconds": 8.577,
+      "coverage": "R1 fixes: project audio model, WAV limits and portability, runtime/save-content exclusion, browser rejection and adjacent asset storage"
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio",
@@ -35,7 +37,7 @@
     {
       "command": "python3 tests/native_wav_asset_library_wiring.py",
       "result": "passed",
-      "coverage": "macOS and Windows WAV picker, metadata, preview, stop and placeability wiring"
+      "coverage": "macOS and Windows WAV picker, exact Hz metadata, explicit stop-on-hide and natural-completion timer wiring"
     },
     {
       "command": "python3 tests/native_png_asset_library_wiring.py && python3 tests/native_mesh_import_wiring.py",
@@ -52,20 +54,36 @@
     }
   ],
   "fullSuiteProbe": {
-    "command": "go test ./internal/studio -count=1",
+    "command": "TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -count=1",
     "result": "failed",
-    "elapsed_seconds": 113.097,
-    "timing": "Diagnostic run before the final runtime-format canonicalization and stale format-22 expectation fix; the final relevant normal and race selections above were rerun after those fixes.",
+    "elapsed_seconds": 114.233,
+    "timing": "Rerun after R1 fixes. The raw Go output and final exit code are preserved.",
     "observedFailures": [
       "Native release fixtures reported missing required macOS template files and Windows engine-version resources.",
-      "The project asset-folder undo test still expected format 22 after the current project version had advanced to 23; its assertion now preserves the higher existing version and the targeted regression passes.",
-      "The existing desktop OBJ source editor test failed; the same test also fails on the unchanged base commit 2b8efe54aea53b43eab3724987f450b427ba870b.",
-      "Other observed failures were in existing AI provider/schema, desktop Game UI preview, prefab export, and compiled quest-checkpoint fixtures; those cases were not individually isolated against base in this work unit."
+      "Existing AI schema/provider, desktop Game UI preview, prefab export, compiled quest-checkpoint, and timeline fixtures failed; except for the OBJ test below, these cases were not individually isolated against base in this work unit.",
+      "The existing desktop OBJ source editor test failed; the same test also fails on the unchanged base commit 2b8efe54aea53b43eab3724987f450b427ba870b."
     ],
-    "rawLogSaved": false
+    "rawLogSaved": true,
+    "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/go-studio-full-suite.txt"
   },
+  "reviewRounds": [
+    {
+      "reviewedHead": "38b377999bc1370786e821c3f2b31e5e5d28121d",
+      "reviewer": "independent subagent",
+      "findings": [
+        "P2 Windows: async WAV playback left audioPlaying set after natural completion.",
+        "P2 macOS: hiding the drawer or switching away from project assets did not stop NSSound playback.",
+        "P3 macOS: integer kHz display truncated common sample rates such as 44,100 Hz.",
+        "P2 verification: failed full-suite output was not preserved as a raw log."
+      ],
+      "resolution": "Added a duration-based Windows completion timer, stop-on-hide/source-switch behavior on macOS, exact Hz display, and saved the post-fix full-suite log.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/187#issuecomment-7601344228",
+      "status": "fixed_pending_rereview"
+    }
+  ],
   "verificationAdjustments": [
     "An initial targeted test invocation could not create /tmp test directories because the workspace overlay was full. Re-running with TMPDIR and GOCACHE on /dev/shm passed.",
+    "The post-review full Studio run retained all output and its exit code under the evidence directory; unrelated failures are listed in that raw log.",
     "No GitHub Actions workflow was started or rerun, and no local result was represented as a GitHub status check."
   ],
   "platformLimitations": [

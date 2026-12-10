@@ -1,0 +1,82 @@
+--- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload (0.56s)
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/defaults (0.01s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/explicit-defaults (0.01s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-title (0.01s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-icon (0.02s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/inherited-title (0.01s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/legacy-name-override (0.00s)
+        export_native_release_test.go:480: macOS 게임 템플릿에 필수 파일이 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/defaults (0.02s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/explicit-defaults (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-title (0.03s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-icon (0.03s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/inherited-title (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/legacy-name-override (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/defaults (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/explicit-defaults (0.02s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-title (0.05s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-icon (0.02s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/inherited-title (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/legacy-name-override (0.01s)
+        export_native_release_test.go:480: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+--- FAIL: TestExpressionsAIApplyAndReferenceSchema (0.00s)
+    expressions_test.go:277: generated logic 2 rejected <nil>
+--- FAIL: TestExpressionsProviderRequestAndValidatedRetry (0.11s)
+    --- FAIL: TestExpressionsProviderRequestAndValidatedRetry/openai (0.04s)
+        expressions_test.go:374: provider expression request failed <nil>
+    --- FAIL: TestExpressionsProviderRequestAndValidatedRetry/ollama (0.07s)
+        expressions_test.go:374: provider expression request failed <nil>
+--- FAIL: TestFunctionsProviderSchemaAndValidatedRetry (0.11s)
+    --- FAIL: TestFunctionsProviderSchemaAndValidatedRetry/openai (0.04s)
+        functions_test.go:317: provider function integration <nil>
+    --- FAIL: TestFunctionsProviderSchemaAndValidatedRetry/ollama (0.07s)
+        functions_test.go:317: provider function integration <nil>
+--- FAIL: TestGameUIPreviewRealDesktopPipeOpenCommitUndo (0.01s)
+    game_ui_preview_test.go:272: desktop welcome after 0s (CPU operation=false)
+    game_ui_preview_test.go:277: desktop state after 6ms (CPU operation=false)
+    game_ui_preview_test.go:283: await desktop mesh within 45s: unexpected state while awaiting mesh (last=state message="준비 · 프로젝트 형식 13의 게임 UI 지원은 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다." request= pongs=0)
+--- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource (0.45s)
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 (0.26s)
+        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-arm64 (0.15s)
+        prefab_export_test.go:78: Windows 게임 리소스: 엔진 버전 리소스가 없습니다.
+--- FAIL: TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker (0.18s)
+    project_asset_source_test.go:241: valid OBJ edit did not save source and mesh as one undoable project change
+--- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary (0.04s)
+    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/openai (0.02s)
+        project_functions_ai_test.go:296: theme-only plan changed scene/library scope 1 <nil>
+    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/ollama (0.02s)
+        project_functions_ai_test.go:296: theme-only plan changed scene/library scope 1 <nil>
+--- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade (0.15s)
+    --- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade/openai (0.06s)
+        properties_test.go:559: shared upgrade/provider retry 1 <nil>
+    --- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade/ollama (0.09s)
+        properties_test.go:559: shared upgrade/provider retry 2 <nil>
+--- FAIL: TestSavegameWorldCheckpointActualCompiledGoja (0.46s)
+    savegame_world_checkpoint_goja_test.go:89: Error: 규칙 ui.actions[0]: 변수를 찾을 수 없습니다: game:questLog at block (scene/components.js:985:31(2175))
+--- FAIL: TestTimelineSchemasAndMockProviderUpgrade (0.29s)
+    --- FAIL: TestTimelineSchemasAndMockProviderUpgrade/openai (0.13s)
+        timeline_test.go:436: AI atomic shared-only upgrade
+    --- FAIL: TestTimelineSchemasAndMockProviderUpgrade/ollama (0.16s)
+        timeline_test.go:436: AI atomic shared-only upgrade
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	114.233s
+FAIL
+
+EXIT_CODE=1
