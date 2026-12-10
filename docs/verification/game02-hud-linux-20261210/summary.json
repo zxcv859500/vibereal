@@ -1,0 +1,54 @@
+{
+  "feature": "GAME-02 shared health and inventory HUD across both example levels",
+  "recordedAtUTC": "2026-12-10",
+  "sourceBaseCommit": "dbd354e9e333c1ff20bb84edff3bde77ad5d274e",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "nodeVersion": "v24.22.3",
+    "workspace": "/workspace/vibereal",
+    "resultType": "local quota-free verification"
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^TestGenericGameplayRecipeExamplesRoundTrip$' -count=1",
+      "result": "passed",
+      "coverage": "all generic gameplay examples parse and survive canonical save/reopen; the health and inventory example includes format-13 Game UI for main and vault"
+    },
+    {
+      "command": "go test -race ./internal/studio -run '^TestGenericGameplayRecipeExamplesRoundTrip$' -count=1",
+      "result": "passed"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed"
+    },
+    {
+      "command": "node --test tests/gameplay-health-inventory.test.cjs tests/game-ui-runtime.test.cjs",
+      "result": "passed",
+      "coverage": "27/27 tests; live gameplay states project the shared health/key/rune values after damage, healing, pickups, cross-level entry, locked attempts, and successful consumption"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "logs": [
+    "go-roundtrip.log",
+    "go-roundtrip-race.log",
+    "go-vet.log",
+    "node-gameplay-hud.log"
+  ],
+  "notRun": [
+    "Full repository regression suite",
+    "macOS AppKit or Windows native build and interactive player acceptance",
+    "GPU and supported-device acceptance",
+    "GitHub Actions"
+  ],
+  "limitations": [
+    "Linux checks verify project validation, canonical save/reopen, gameplay state, and Game UI layout projection; they do not verify native rendering on macOS or Windows.",
+    "This local evidence is not a GitHub status check.",
+    "Checkpoint and app-exit progress persistence remain outside this feature."
+  ]
+}
