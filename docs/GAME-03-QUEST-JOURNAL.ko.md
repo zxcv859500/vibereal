@@ -1,21 +1,23 @@
-# GAME-03 첫 흐름: 여러 레벨의 퀘스트 일지
+# GAME-03 퀘스트 대화·선택·보상 예제
 
-`examples/Generic-Health-Inventory.vibereal.json`에 Game UI 형식 3의 퀘스트 일지를 연결했다. 두 레벨이 같은 `game:questLog` 문자열 배열을 갱신하고, 공용 HUD의 텍스트 목록 바인딩이 현재 레벨의 일지를 줄바꿈으로 표시한다. UI1/2 프로젝트의 기존 화면과 버튼 동작은 그대로 읽힌다.
+`examples/Generic-Health-Inventory.vibereal.json`은 여러 레벨을 오가는 퀘스트에서 대화, 선택, 보상과 문자열 일지를 한 흐름으로 보여준다. 공용 HUD와 모달 대화 화면은 두 레벨에서 같은 게임 상태를 읽는다.
 
 ## 제작 데이터
 
-- 양쪽 레벨의 `game:questLog` 선언은 같은 `array<string>` descriptor와 초기 목록을 사용한다. game-scope 변수라 레벨을 오가도 이름과 타입이 같은 하나의 값으로 이어진다.
-- 치료제·열쇠·룬 수집, 금고 도착과 승리 동작에서 `append`로 기록을 더한다. 작성된 행동과 변경 내용은 `Generic-Health-Inventory.vibereal.json`의 두 Scene에서 확인할 수 있다.
-- HUD의 `quest_log` 텍스트 노드는 `game:questLog`에 `type: "stringList"`로 연결된다. 변수가 아직 없을 때 표시할 문구는 JSON 문자열 배열 fallback으로 저장한다.
-- 목록은 최대 8개, 항목당 120 Unicode scalar, 줄바꿈을 포함해 1024 scalar까지 표시한다. 실행 중 목록이 이 범위를 넘으면 gameplay 상태를 자르지 않고 UI fallback을 표시한다.
+- HUD의 `quest_talk` 버튼이 공용 Game UI 런타임의 `pause` intent를 호출한다. `quest_dialogue` 모달이 움직임과 게임 입력을 막는다.
+- 대화 화면에서 `questAccepted` 또는 `questDeclined`를 선택한다. 선택 전에는 두 버튼이 보이고, 결정 뒤에는 결과 문구와 `계속하기` 또는 `새 게임으로 다시 선택` 버튼만 보인다.
+- 버튼 행동은 UI action 형식 7의 스칼라 변수만 변경한다. 장면의 변경 규칙이 그 값을 받아 `array<string>` 게임 변수 `questLog`에 선택 결과를 추가한다. UI action validator에는 v8 복합 변수 선언 대신 호출 가능한 스칼라 함수 시그니처만 전달하며, 함수 본문은 원래 월드 버전으로 검증된 결과를 유지한다. HUD의 typed `stringList` 바인딩은 살아 있는 장면 값에서 계속 투영된다.
+- 첫 레벨 출구와 금고 승리 규칙은 `questAccepted`를 확인한다. 퀘스트를 거절하거나 아직 선택하지 않으면 두 레벨의 진행이 잠긴다.
+- 금고의 보물 상자 trigger는 `rewardReady`를 켜고 상자를 숨긴다. HUD의 보상 버튼은 코인 5개를 주고 수령 가능 상태를 끈다. 장면 변경 규칙이 보상 획득과 수령을 일지에 기록한다.
+- 퀘스트 일지는 UI 형식 3의 bounded `stringList` 바인딩으로 표시한다. 이 예제 경로는 시작 목표, 선택, 치료제, 열쇠, 룬, 보물 발견, 보상 수령, 승리까지 최대 8개 항목을 사용한다.
 
-새 바인딩을 만들 때는 Game UI 디자이너에서 공개 `stringList` 변수를 고르고, 기본 표시값을 문자열 배열 JSON으로 입력한다. UI 형식 1/2에서 목록을 적용하면 형식 3 승격을 확인한다. 형식 3은 기존 UI2 버튼 연결을 함께 보존한다. 변수 선언 descriptor가 적용 레벨마다 다르면 저장 검증이 거절한다.
+새 바인딩을 만들 때는 Game UI 디자이너에서 공개 `stringList` 변수를 고르고 기본 표시값을 문자열 배열 JSON으로 입력한다. UI 형식 1/2에서 목록을 적용하면 형식 3 승격을 확인한다. 변수 선언 descriptor가 적용 레벨마다 다르면 저장 검증이 거절한다.
 
 ## 검증과 범위
 
-Node 시뮬레이션은 실제 샘플의 치료·피해·아이템·레벨 이동·승리 경로에서 일지 값과 Game UI 투영 문자열이 같은지 검사한다. Goja checkpoint 통합 검사는 컴파일된 `array<string>` 게임 변수를 바꾸고 world checkpoint 뒤 새 VM에서 복원되는지 확인한다. 별도의 Go 검사는 프로젝트 저장·재열기, descriptor 일치, UI3 승격과 renderer 작업 경계의 표시 한도를 확인한다.
+Node 시뮬레이션은 실제 샘플의 대화 열기, 모달 입력 차단, 수락·거절 분기, 일지 투영, 두 레벨 진행, 보물 수령, 코인 증가와 금고 승리를 실행한다. Go 저장소 회귀는 샘플 프로젝트를 다시 읽어 두 화면·typed string-list 상태가 유효한지 확인한다. 검증 명령과 로그, 입력 해시는 [Linux 검증 근거](verification/game03-dialogue-choice-reward-linux-20261210/summary.json)에 기록한다.
 
-이 변경은 GAME-03 퀘스트 상태와 텍스트 일지의 첫 수직 흐름이다. 대화 편집, 선택 분기와 보상 authoring, 플레이어가 실제 앱에서 일지를 보는 UI/GPU 인수는 아직 남아 있다. 프로젝트 형식 13은 현재 제품 플레이·내보내기 gate에 있으며, Linux 검사는 macOS/Windows 네이티브 창·GPU·패키지 인수를 대신하지 않는다. quota-free Linux 근거와 플랫폼 제한은 [검증 요약](verification/game03-quest-journal-linux-20261210/summary.json)에 기록한다.
+이 파일은 샘플의 참조 시나리오다. 프로젝트 형식 13은 현재 제품 플레이·내보내기 gate에 있으므로 이 샘플을 앱에서 직접 실행했다고 볼 수 없다. Linux CPU 검사는 macOS/Windows 네이티브 창·GPU·기기 인수를 대신하지 않으며, Game UI 화면의 편집기에서 작성하고 실제 앱에서 확인하는 인수는 남아 있다. GAME-03의 일반 대화·분기·보상 데이터 편집도 추가 목표다.
 
 ## 관련 파일
 

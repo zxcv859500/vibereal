@@ -220,6 +220,48 @@
               "initial": [
                 "가시밭을 건너 열쇠와 룬을 찾으세요"
               ]
+            },
+            {
+              "id": "questAccepted",
+              "name": "퀘스트 수락",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "questDeclined",
+              "name": "퀘스트 거절",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "questCanChoose",
+              "name": "퀘스트 선택 가능",
+              "scope": "game",
+              "type": "boolean",
+              "initial": true
+            },
+            {
+              "id": "questDecisionMade",
+              "name": "퀘스트 선택 완료",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "coins",
+              "name": "코인",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "rewardReady",
+              "name": "보상 수령 가능",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
             }
           ],
           "signals": [],
@@ -235,7 +277,73 @@
               "actions": [
                 {
                   "type": "message",
-                  "text": "가시를 피하고 치료제와 열쇠·룬을 모아 금고를 여세요. 목표는 HUD 일지에 기록됩니다."
+                  "text": "HUD의 대화 버튼을 눌러 퀘스트를 선택하고, 열쇠와 룬을 모아 금고를 여세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "quest_accept_log",
+              "name": "퀘스트 수락 기록",
+              "event": {
+                "type": "change",
+                "variable": "game:questAccepted"
+              },
+              "conditions": [
+                {
+                  "variable": "game:questAccepted",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "퀘스트 수락: 열쇠와 룬을 찾아 금고로 갑니다."
+                    ]
+                  }
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "quest_decline_log",
+              "name": "퀘스트 거절 기록",
+              "event": {
+                "type": "change",
+                "variable": "game:questDeclined"
+              },
+              "conditions": [
+                {
+                  "variable": "game:questDeclined",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "퀘스트 거절: 새 게임에서 다시 선택할 수 있습니다."
+                    ]
+                  }
                 }
               ],
               "once": true
@@ -425,6 +533,28 @@
               "once": true
             },
             {
+              "id": "exit_locked_quest",
+              "name": "퀘스트 수락 확인",
+              "event": {
+                "type": "enter",
+                "source": "exit"
+              },
+              "conditions": [
+                {
+                  "variable": "game:questAccepted",
+                  "op": "eq",
+                  "value": false
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "먼저 HUD의 대화 버튼에서 퀘스트를 수락하세요."
+                }
+              ],
+              "once": false
+            },
+            {
               "id": "exit_locked_rune",
               "name": "룬 확인",
               "event": {
@@ -490,6 +620,11 @@
                   "variable": "game:health",
                   "op": "gt",
                   "value": 0
+                },
+                {
+                  "variable": "game:questAccepted",
+                  "op": "eq",
+                  "value": true
                 }
               ],
               "actions": [
@@ -601,6 +736,34 @@
                 ]
               }
             }
+          },
+          {
+            "id": "vault_treasure",
+            "type": "entity",
+            "name": "퀘스트 보상 상자",
+            "x": 4,
+            "y": 0,
+            "z": -3,
+            "scale": 0.75,
+            "color": "#D99B3D",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
           }
         ],
         "logic": {
@@ -644,6 +807,48 @@
               "initial": [
                 "가시밭을 건너 열쇠와 룬을 찾으세요"
               ]
+            },
+            {
+              "id": "questAccepted",
+              "name": "퀘스트 수락",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "questDeclined",
+              "name": "퀘스트 거절",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "questCanChoose",
+              "name": "퀘스트 선택 가능",
+              "scope": "game",
+              "type": "boolean",
+              "initial": true
+            },
+            {
+              "id": "questDecisionMade",
+              "name": "퀘스트 선택 완료",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "coins",
+              "name": "코인",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "rewardReady",
+              "name": "보상 수령 가능",
+              "scope": "game",
+              "type": "boolean",
+              "initial": false
             }
           ],
           "signals": [],
@@ -658,23 +863,8 @@
               "conditions": [],
               "actions": [
                 {
-                  "type": "set",
-                  "variable": "game:questLog",
-                  "value": {
-                    "kind": "operation",
-                    "op": "append",
-                    "args": [
-                      {
-                        "kind": "variable",
-                        "variable": "game:questLog"
-                      },
-                      "금고 도착: 열쇠와 룬으로 문을 여세요."
-                    ]
-                  }
-                },
-                {
                   "type": "message",
-                  "text": "첫 레벨에서 가져온 열쇠와 룬을 사용해 금고 문을 여세요."
+                  "text": "퀘스트 보상 상자와 금고 문을 찾으세요."
                 }
               ],
               "once": true
@@ -718,6 +908,104 @@
                       "text": "금고 함정에 맞았습니다. 체력이 1 감소했습니다."
                     }
                   ]
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "vault_reward_find",
+              "name": "보상 상자 발견",
+              "event": {
+                "type": "enter",
+                "source": "vault_treasure"
+              },
+              "conditions": [
+                {
+                  "variable": "game:questAccepted",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "보상 상자를 찾았습니다. HUD에서 코인을 받아 가세요."
+                    ]
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "game:rewardReady",
+                  "value": true
+                },
+                {
+                  "type": "visible",
+                  "target": "vault_treasure",
+                  "enabled": false
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "vault_reward_claimed_log",
+              "name": "보상 수령 기록",
+              "event": {
+                "type": "change",
+                "variable": "game:coins"
+              },
+              "conditions": [
+                {
+                  "variable": "game:coins",
+                  "op": "gte",
+                  "value": 5
+                }
+              ],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questLog",
+                  "value": {
+                    "kind": "operation",
+                    "op": "append",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:questLog"
+                      },
+                      "보상 수령: 코인 5개를 받았습니다."
+                    ]
+                  }
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "vault_locked_quest",
+              "name": "수락한 퀘스트 확인",
+              "event": {
+                "type": "enter",
+                "source": "vault_door"
+              },
+              "conditions": [
+                {
+                  "variable": "game:questAccepted",
+                  "op": "eq",
+                  "value": false
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "금고로 가기 전에 퀘스트를 수락해야 합니다."
                 }
               ],
               "once": false
@@ -788,6 +1076,11 @@
                   "variable": "game:health",
                   "op": "gt",
                   "value": 0
+                },
+                {
+                  "variable": "game:questAccepted",
+                  "op": "eq",
+                  "value": true
                 }
               ],
               "actions": [
@@ -903,7 +1196,7 @@
                 24
               ],
               "size": [
-                560,
+                736,
                 72
               ]
             },
@@ -1246,6 +1539,114 @@
             }
           },
           {
+            "id": "coins_cell",
+            "name": "코인 표시",
+            "type": "container",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                168,
+                56
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "row",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000000"
+          },
+          {
+            "id": "coins_label",
+            "name": "코인",
+            "type": "text",
+            "parent": "coins_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                72,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "코인",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "coins_value",
+            "name": "코인 값",
+            "type": "text",
+            "parent": "coins_cell",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                64,
+                40
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "0",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true,
+            "bindings": {
+              "text": {
+                "variable": "game:coins",
+                "type": "number",
+                "fallback": 0
+              }
+            }
+          },
+          {
             "id": "quest_panel",
             "name": "퀘스트 일지",
             "type": "container",
@@ -1352,6 +1753,545 @@
                 "fallback": [
                   "가시밭을 건너 열쇠와 룬을 찾으세요"
                 ]
+              }
+            }
+          },
+          {
+            "id": "quest_talk",
+            "name": "퀘스트 대화",
+            "type": "button",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                930,
+                24
+              ],
+              "size": [
+                210,
+                56
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "퀘스트 대화",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "intent",
+              "intent": "pause"
+            }
+          },
+          {
+            "id": "reward_claim",
+            "name": "보상 받기",
+            "type": "button",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                930,
+                96
+              ],
+              "size": [
+                210,
+                56
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "보상 받기",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "actions",
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:coins",
+                  "value": 5
+                },
+                {
+                  "type": "set",
+                  "variable": "game:rewardReady",
+                  "value": false
+                }
+              ]
+            },
+            "bindings": {
+              "visible": {
+                "variable": "game:rewardReady",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "quest_dialogue",
+        "name": "퀘스트 대화와 선택",
+        "role": "pause",
+        "modal": true,
+        "levels": [
+          "main",
+          "vault"
+        ],
+        "root": "pause_root",
+        "nodes": [
+          {
+            "id": "pause_root",
+            "name": "pause_root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000099"
+          },
+          {
+            "id": "dialogue_panel",
+            "name": "퀘스트 대화 창",
+            "type": "container",
+            "parent": "pause_root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                240,
+                118
+              ],
+              "size": [
+                800,
+                484
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#142538f5"
+          },
+          {
+            "id": "dialogue_title",
+            "name": "대화 제목",
+            "type": "text",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                36
+              ],
+              "size": [
+                700,
+                52
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "수호자의 부탁",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "dialogue_body",
+            "name": "대화 내용",
+            "type": "text",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                48,
+                108
+              ],
+              "size": [
+                700,
+                120
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "룬과 열쇠를 찾아 금고를 열어 주세요. 위험한 가시밭을 건너야 합니다.",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "quest_accept",
+            "name": "퀘스트 수락",
+            "type": "button",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                52,
+                286
+              ],
+              "size": [
+                300,
+                64
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "퀘스트 수락",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "actions",
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questAccepted",
+                  "value": true
+                },
+                {
+                  "type": "set",
+                  "variable": "game:questDeclined",
+                  "value": false
+                },
+                {
+                  "type": "set",
+                  "variable": "game:questCanChoose",
+                  "value": false
+                },
+                {
+                  "type": "set",
+                  "variable": "game:questDecisionMade",
+                  "value": true
+                }
+              ]
+            },
+            "bindings": {
+              "visible": {
+                "variable": "game:questCanChoose",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          },
+          {
+            "id": "quest_decline",
+            "name": "퀘스트 거절",
+            "type": "button",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                396,
+                286
+              ],
+              "size": [
+                300,
+                64
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "지금은 거절",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "actions",
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:questAccepted",
+                  "value": false
+                },
+                {
+                  "type": "set",
+                  "variable": "game:questDeclined",
+                  "value": true
+                },
+                {
+                  "type": "set",
+                  "variable": "game:questCanChoose",
+                  "value": false
+                },
+                {
+                  "type": "set",
+                  "variable": "game:questDecisionMade",
+                  "value": true
+                }
+              ]
+            },
+            "bindings": {
+              "visible": {
+                "variable": "game:questCanChoose",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          },
+          {
+            "id": "quest_accepted_result",
+            "name": "수락 결과",
+            "type": "text",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                52,
+                286
+              ],
+              "size": [
+                640,
+                58
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "좋습니다. 금고까지 가겠습니다.",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true,
+            "bindings": {
+              "visible": {
+                "variable": "game:questAccepted",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          },
+          {
+            "id": "quest_declined_result",
+            "name": "거절 결과",
+            "type": "text",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                52,
+                286
+              ],
+              "size": [
+                640,
+                58
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "이번 임무는 거절했습니다. 새 게임에서 다시 시작하세요.",
+            "fontSize": 20,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true,
+            "bindings": {
+              "visible": {
+                "variable": "game:questDeclined",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          },
+          {
+            "id": "dialogue_continue",
+            "name": "게임 계속",
+            "type": "button",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                272,
+                390
+              ],
+              "size": [
+                260,
+                60
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "계속하기",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "intent",
+              "intent": "resume"
+            },
+            "bindings": {
+              "visible": {
+                "variable": "game:questAccepted",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          },
+          {
+            "id": "dialogue_restart",
+            "name": "새 게임",
+            "type": "button",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                272,
+                390
+              ],
+              "size": [
+                260,
+                60
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "새 게임으로 다시 선택",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "intent",
+              "intent": "newGame"
+            },
+            "bindings": {
+              "visible": {
+                "variable": "game:questDeclined",
+                "type": "boolean",
+                "fallback": false
               }
             }
           }

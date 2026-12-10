@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/components','scene/format','physics','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/value_types','scene/components','scene/format','physics','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
 const layout=require('../web/game-ui/layout.js'),runtime=require('../web/game-ui/runtime.js');
 const clone=structuredClone;
 const add=(id,value=1)=>({type:'add',variable:id,value});
@@ -76,6 +76,32 @@ test('the live UI sends only its bound string-list state across the projection b
   const invalidWorld=world();
   assert.throws(()=>runtime.create({ui:invalid,imageSizes:{},levelId:'A',visitEpoch:'visit-1',resourceRevision:1,gameState:{'game:questLog':Array.from({length:9},()=> 'Entry')}},invalidWorld),/shared UI variables/);
   invalidWorld.dispose();
+});
+
+test('UI v7 calls retain scalar signatures for world v8 functions using typed collections',()=>{
+  const s=scene();s.version=12;s.logic.version=8;
+  s.logic.variables.push({id:'questLog',name:'questLog',scope:'game',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}},initial:[]});
+  s.logic.variables.push({id:'callResult',name:'callResult',scope:'game',type:'number',initial:0});
+  s.logic.functions=[
+    {id:'appendLog',name:'appendLog',parameters:[],locals:[],returnType:'void',actions:[{
+      type:'set',variable:'game:questLog',value:{kind:'operation',op:'append',args:[{kind:'variable',variable:'game:questLog'},'added from UI']}
+    }]},
+    {id:'readCount',name:'readCount',parameters:[],locals:[],returnType:'number',actions:[{type:'return',value:7}]},
+    {id:'hasQuest',name:'hasQuest',parameters:[],locals:[],returnType:'boolean',actions:[{type:'return',value:false}]},
+    {id:'questName',name:'questName',parameters:[],locals:[],returnType:'string',actions:[{type:'return',value:''}]},
+    {id:'findTarget',name:'findTarget',parameters:[],locals:[],returnType:'actor',actions:[{type:'return',value:null}]}
+  ];
+  const ui=library([screen('hud','hud',action(
+    {type:'call',function:'appendLog',arguments:[]},
+    {type:'call',function:'readCount',arguments:[],result:'game:callResult'}
+  ))]);
+  const authored=VibeEngine.validate(s,[],{projectVersion:13}),w=VibeSimulation.create(authored,[],[],undefined,{deferStart:true});
+  const r=runtime.create({ui,imageSizes:{},levelId:'A',visitEpoch:'v8-world',resourceRevision:1},w);
+  try{
+    assert.equal(r.apply(command(snap(r),1)).status,'applied');
+    assert.deepEqual(variables(w)['game:questLog'],['added from UI']);
+    assert.equal(variables(w)['game:callResult'],7,'synthetic UI validation preserves the actual world function return');
+  }finally{r.dispose();}
 });
 
 test('UI2 onClick has strict carrier shapes, UI1 remains strict, and projection omits behavior',()=>{

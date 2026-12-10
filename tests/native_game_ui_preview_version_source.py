@@ -7,6 +7,7 @@ designer = (ROOT / "native/desktop/macos/GameUIDesigner.m").read_text(encoding="
 model_test = (ROOT / "tests/native_game_ui_actions_macos.m").read_text(encoding="utf-8")
 
 assert "previewUIVersionForScreen:(NSDictionary *)screen" in draft
+assert "BOOL _promotingUI;" in draft
 assert '[rawBinding[@"type"] isEqual:@"stringList"] && version<3)return 3' in draft
 assert "previewUIVersionForScreen:_draft.screen" in designer
 assert 'request[@"uiVersion"]=@(previewVersion)' in designer

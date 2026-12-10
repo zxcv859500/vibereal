@@ -84,6 +84,7 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     NSDictionary *_savedScreen;
     NSNumber *_requestedUIVersion;
     NSInteger _savedUIVersion;
+    BOOL _promotingUI;
     BOOL _promotingStringListUI;
 }
 - (instancetype)initWithState:(NSDictionary *)state {
