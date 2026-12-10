@@ -28,6 +28,24 @@ static NSArray *VRGameUIFlowRoutes(NSArray *screens) {
     }
     return groups.allValues;
 }
+static void VRGameUIFlowAddEditableRoute(NSMutableArray *routes,NSString *source,NSString *target,NSString *kind,NSString *variable,NSString *buttonID,NSString *buttonName) {
+    if(!source.length || !target.length || !buttonID.length)return;
+    [routes addObject:@{@"source":source,@"target":target,@"kind":kind,@"variable":variable ?: @"",@"buttonID":buttonID,@"buttonName":buttonName ?: buttonID}];
+}
+static NSArray *VRGameUIFlowEditableRoutes(NSArray *screens) {
+    NSMutableArray *routes=[NSMutableArray array];
+    for(NSDictionary *screen in screens)for(NSDictionary *node in screen[@"nodes"] ?: @[]) {
+        if(![node[@"type"] isEqual:@"button"] || ![node[@"onClick"] isKindOfClass:NSDictionary.class])continue;
+        NSDictionary *click=node[@"onClick"];NSString *source=screen[@"id"],*buttonID=node[@"id"],*buttonName=node[@"name"] ?: buttonID,*kind=click[@"kind"];
+        if([kind isEqual:@"screen"])VRGameUIFlowAddEditableRoute(routes,source,click[@"screenId"],@"이동",nil,buttonID,buttonName);
+        else if([kind isEqual:@"branch"]){VRGameUIFlowAddEditableRoute(routes,source,click[@"trueScreenId"],@"참",click[@"variable"],buttonID,buttonName);VRGameUIFlowAddEditableRoute(routes,source,click[@"falseScreenId"],@"거짓",click[@"variable"],buttonID,buttonName);}
+    }
+    return routes;
+}
+static NSString *VRGameUIFlowScreenTitle(NSArray *screens,NSString *identifier) {
+    for(NSDictionary *screen in screens)if([screen[@"id"] isEqual:identifier])return [NSString stringWithFormat:@"%@ (%@)",screen[@"name"] ?: identifier,identifier];
+    return identifier ?: @"";
+}
 static NSString *VRGameUIFlowRouteLabel(NSDictionary *edge) {
     NSArray *variableNames=[[edge[@"variables"] allObjects] sortedArrayUsingSelector:@selector(compare:)];
     NSString *detail=[variableNames componentsJoinedByString:@", "];
@@ -104,31 +122,38 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
 
 @interface VRGameUIDialogueFlowDialog : NSWindowController <NSWindowDelegate>
 @property(nonatomic,copy) NSString *resultScreenID;
+@property(nonatomic,copy) NSString *resultRouteScreenID,*resultButtonID;
 - (instancetype)initWithLibrary:(NSDictionary *)library selectedScreenID:(NSString *)selectedScreenID;
 - (NSString *)chooseScreen;
 @end
 @implementation VRGameUIDialogueFlowDialog {
-    VRGameUIDialogueFlowView *_flowView;NSPopUpButton *_screenPicker;
+    VRGameUIDialogueFlowView *_flowView;NSPopUpButton *_screenPicker,*_routePicker;NSArray *_editableRoutes;
 }
 - (instancetype)initWithLibrary:(NSDictionary *)library selectedScreenID:(NSString *)selectedScreenID {
     NSWindow *window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1000,670) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
     if((self=[super initWithWindow:window])){
         window.title=@"프로젝트 대화 흐름";window.minSize=NSMakeSize(920,560);window.delegate=self;
         NSStackView *root=VRStack(NSUserInterfaceLayoutOrientationVertical,8);VRFill(root,window.contentView,NSEdgeInsetsMake(12,12,12,12));
-        NSTextField *hint=[NSTextField wrappingLabelWithString:@"저장된 Game UI의 모든 화면과 버튼 경로를 표시합니다. ‘이동’은 UI4, ‘참/거짓’은 UI5 분기입니다. 연결 편집은 화면을 열어 버튼 동작에서 수행합니다."];[root addArrangedSubview:hint];VRFullWidth(hint,root);
+        NSTextField *hint=[NSTextField wrappingLabelWithString:@"저장된 Game UI의 모든 화면과 버튼 경로를 표시합니다. 경로를 고르면 해당 버튼의 기존 동작 편집기를 엽니다. 적용한 변경은 화면 적용 전까지 초안에만 남습니다."];[root addArrangedSubview:hint];VRFullWidth(hint,root);
         _flowView=[[VRGameUIDialogueFlowView alloc] initWithFrame:NSMakeRect(0,0,948,520)];_flowView.screens=library[@"screens"] ?: @[];_flowView.routes=VRGameUIFlowRoutes(_flowView.screens);_flowView.selectedScreenID=selectedScreenID;
+        _editableRoutes=VRGameUIFlowEditableRoutes(_flowView.screens);
         NSScrollView *scroll=[NSScrollView new];scroll.hasVerticalScroller=YES;scroll.hasHorizontalScroller=YES;scroll.borderType=NSBezelBorder;scroll.documentView=_flowView;[root addArrangedSubview:scroll];VRFullWidth(scroll,root);[scroll.heightAnchor constraintGreaterThanOrEqualToConstant:300].active=YES;
         NSTextField *detailsHeading=[NSTextField wrappingLabelWithString:@"전체 경로 상세 · 분기 변수 이름"];[root addArrangedSubview:detailsHeading];VRFullWidth(detailsHeading,root);
         NSTextView *detailsText=[[NSTextView alloc] initWithFrame:NSMakeRect(0,0,948,82)];detailsText.editable=NO;detailsText.selectable=YES;detailsText.font=[NSFont systemFontOfSize:11];detailsText.string=VRGameUIFlowRouteDetails(_flowView.screens,_flowView.routes);detailsText.verticallyResizable=YES;detailsText.horizontallyResizable=NO;detailsText.minSize=NSMakeSize(0,0);detailsText.maxSize=NSMakeSize(FLT_MAX,FLT_MAX);detailsText.textContainer.containerSize=NSMakeSize(0,FLT_MAX);detailsText.textContainer.widthTracksTextView=YES;
         NSScrollView *detailsScroll=[NSScrollView new];detailsScroll.hasVerticalScroller=YES;detailsScroll.borderType=NSBezelBorder;detailsScroll.documentView=detailsText;[root addArrangedSubview:detailsScroll];VRFullWidth(detailsScroll,root);[detailsScroll.heightAnchor constraintEqualToConstant:82].active=YES;
-        NSStackView *actions=VRStack(NSUserInterfaceLayoutOrientationHorizontal,8);[root addArrangedSubview:actions];VRFullWidth(actions,root);
-        [actions addArrangedSubview:VRLabel(@"편집할 화면",11,NSFontWeightMedium)];_screenPicker=VRBehaviorChoices(@[],@"");
+        NSStackView *pickers=VRStack(NSUserInterfaceLayoutOrientationHorizontal,8);[root addArrangedSubview:pickers];VRFullWidth(pickers,root);
+        [pickers addArrangedSubview:VRLabel(@"화면",11,NSFontWeightMedium)];_screenPicker=VRBehaviorChoices(@[],@"");
         for(NSDictionary *screen in _flowView.screens){NSString *identifier=screen[@"id"] ?: @"";NSString *title=[NSString stringWithFormat:@"%@ (%@)",screen[@"name"] ?: identifier,identifier];[_screenPicker addItemWithTitle:title];_screenPicker.itemArray.lastObject.representedObject=identifier;}
-        if(selectedScreenID.length)for(NSMenuItem *item in _screenPicker.itemArray)if([item.representedObject isEqual:selectedScreenID]){[_screenPicker selectItem:item];break;}_screenPicker.target=self;_screenPicker.action=@selector(selectionChanged:);[actions addArrangedSubview:_screenPicker];
-        [actions addArrangedSubview:VRSpacer()];[actions addArrangedSubview:VRBehaviorButton(@"닫기",self,@selector(cancel:))];[actions addArrangedSubview:VRBehaviorButton(@"선택 화면 편집",self,@selector(openSelected:))];
+        if(selectedScreenID.length)for(NSMenuItem *item in _screenPicker.itemArray)if([item.representedObject isEqual:selectedScreenID]){[_screenPicker selectItem:item];break;}_screenPicker.target=self;_screenPicker.action=@selector(selectionChanged:);[pickers addArrangedSubview:_screenPicker];
+        [pickers addArrangedSubview:VRLabel(@"경로",11,NSFontWeightMedium)];_routePicker=VRBehaviorChoices(@[],@"");
+        for(NSDictionary *route in _editableRoutes){NSString *source=VRGameUIFlowScreenTitle(_flowView.screens,route[@"source"]),*target=VRGameUIFlowScreenTitle(_flowView.screens,route[@"target"]);NSString *title=[NSString stringWithFormat:@"%@ · %@ (%@) → %@ · %@%@",source,route[@"buttonName"],route[@"buttonID"],target,route[@"kind"],[route[@"variable"] length]?[NSString stringWithFormat:@" (%@)",route[@"variable"]]:@""];[_routePicker addItemWithTitle:title];_routePicker.itemArray.lastObject.representedObject=route;}
+        [pickers addArrangedSubview:_routePicker];
+        NSStackView *actions=VRStack(NSUserInterfaceLayoutOrientationHorizontal,8);[root addArrangedSubview:actions];VRFullWidth(actions,root);
+        [actions addArrangedSubview:VRSpacer()];[actions addArrangedSubview:VRBehaviorButton(@"닫기",self,@selector(cancel:))];NSButton *editRoute=VRBehaviorButton(@"선택 경로 편집",self,@selector(editSelectedRoute:));editRoute.enabled=_editableRoutes.count>0;[actions addArrangedSubview:editRoute];[actions addArrangedSubview:VRBehaviorButton(@"선택 화면 편집",self,@selector(openSelected:))];
     }return self;
 }
 - (void)selectionChanged:(id)sender {_flowView.selectedScreenID=_screenPicker.selectedItem.representedObject;[_flowView setNeedsDisplay:YES];}
+- (void)editSelectedRoute:(id)sender {NSDictionary *route=_routePicker.selectedItem.representedObject;if(!route){NSBeep();return;}self.resultRouteScreenID=route[@"source"];self.resultButtonID=route[@"buttonID"];[self.window orderOut:sender];[NSApp stopModal];}
 - (void)cancel:(id)sender {[self.window orderOut:sender];[NSApp stopModal];}
 - (void)openSelected:(id)sender {NSString *identifier=_screenPicker.selectedItem.representedObject;if(!identifier.length){NSBeep();return;}self.resultScreenID=identifier;[self.window orderOut:sender];[NSApp stopModal];}
 - (NSString *)chooseScreen {[self.window center];[NSApp runModalForWindow:self.window];[self.window orderOut:nil];return self.resultScreenID;}
@@ -207,7 +232,7 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
         NSButton *preview=VRBehaviorButton(@"미리보기",self,@selector(preview:));
         preview.toolTip=@"미리보기 후 클릭·드래그로 선택/이동/크기/행·열 순서를 편집합니다. Root는 선택만, 범위를 넘는 드래그는 초안을 보존합니다. 변경은 ‘화면 적용’으로 저장합니다. 이미지·글자 텍스처는 패딩 포함 총 32 MiB, 준비 메모리 128 MiB, 최종 글자 크기 4096픽셀까지. PNG 색 프로파일 보정은 적용하지 않습니다. 게임 UI 실행은 후속 기능입니다.";
         [_actions addArrangedSubview:preview];
-        _flowMap=VRBehaviorButton(@"대화 흐름 보기",self,@selector(showDialogueFlow:));_flowMap.identifier=@"ui-dialogue-flow-map";_flowMap.toolTip=@"저장된 모든 화면의 페이지 이동과 UI5 참·거짓 경로를 확인하고 선택한 화면을 편집합니다.";[_actions addArrangedSubview:_flowMap];
+        _flowMap=VRBehaviorButton(@"대화 흐름 보기",self,@selector(showDialogueFlow:));_flowMap.identifier=@"ui-dialogue-flow-map";_flowMap.toolTip=@"저장된 모든 화면의 페이지 이동과 UI5 참·거짓 경로를 확인하고, 선택한 경로의 원본 버튼 동작을 편집합니다.";[_actions addArrangedSubview:_flowMap];
         [_actions addArrangedSubview:VRLabel(@"저장한 변경은 프로젝트 메뉴의 되돌리기로 취소할 수 있습니다.",11,NSFontWeightRegular)]; [_actions addArrangedSubview:VRSpacer()];
         _apply=VRBehaviorButton(@"화면 적용",self,@selector(applyScreen:)); _apply.identifier=@"game-ui-apply"; [_actions addArrangedSubview:_apply];
         [self reloadViews];
@@ -343,7 +368,7 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
     if(![self confirmDiscard:@"저장하지 않은 화면 초안을 버리고 저장된 대화 흐름을 볼까요?"])return;
     [_images discardNameDraft];[_draft reloadSaved];NSString *current=_draft.screen[@"id"];_formTouched=_referenceTouched=NO;_nodeID=nil;[self invalidatePreview];[self reloadViews];
     VRGameUIDialogueFlowDialog *dialog=[[VRGameUIDialogueFlowDialog alloc] initWithLibrary:_draft.library selectedScreenID:current];
-    NSString *selected=[dialog chooseScreen];if(!selected || [selected isEqual:current])return;
+    NSString *selected=[dialog chooseScreen];if(dialog.resultButtonID.length){NSString *source=dialog.resultRouteScreenID,*button=dialog.resultButtonID;if(!source.length || !button.length)return;[_draft selectScreen:source];_formTouched=_referenceTouched=NO;_nodeID=button;[self invalidatePreview];[self reloadViews];[self editButtonActions:nil];return;}if(!selected || [selected isEqual:current])return;
     [_draft selectScreen:selected];_formTouched=_referenceTouched=NO;_nodeID=nil;[self invalidatePreview];[self reloadViews];[self showMessage:@"대화 흐름에서 선택한 저장 화면을 열었습니다. 버튼 동작에서 경로를 편집할 수 있습니다."];
 }
 - (void)duplicateScreen:(id)sender {
