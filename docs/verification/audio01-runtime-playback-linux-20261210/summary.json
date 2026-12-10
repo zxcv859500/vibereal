@@ -82,7 +82,18 @@
   ],
   "github": {
     "actions_started_or_rerun": false,
-    "local_results_posted_as_status_checks": false
+    "local_results_posted_as_status_checks": false,
+    "pull_request": 188,
+    "pull_request_head_sha": "41c91a4011cdb66b91863f48e9fbc7fe9f062c66",
+    "merge_commit_sha": "c4d39a797ae5b6fd4baae400458cae10a3224102",
+    "merged_at": "2026-12-10T23:30:21Z",
+    "pull_request_workflow_run": {
+      "id": 48672828125,
+      "status_at_merge": "pending",
+      "conclusion": null
+    },
+    "combined_status_contexts_at_merge": 0,
+    "merge_commit_push_runs": 0
   },
   "independent_reviews": [
     {
