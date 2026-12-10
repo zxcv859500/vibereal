@@ -33,15 +33,87 @@
     "The Cloud Linux image has no clang/clang++ or MinGW cross compiler. AppKit/Metal and Win32/D3D native compilation, GUI and GPU behavior were not run. The source contract is not a substitute for platform acceptance."
   ],
   "review": {
-    "status": "pending independent review",
+    "status": "complete; final independent review found no actionable findings",
+    "rounds": [
+      {
+        "head": "f7d5e82de31dc9663b83d30c356fb461e7e7d84b",
+        "finding": "Windows authored-UI restart kept the stale result label until the next displayed frame.",
+        "resolution": "Cleared the result before sending the authored runtime UI restart intent; also verified normal restart.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/167#issuecomment-7575075240"
+      },
+      {
+        "head": "088c3b311abd208b42c8218b0c520cd2d2e8212a",
+        "finding": "No further actionable findings.",
+        "comment": "https://github.com/zxcv859500/vibereal/pull/167#issuecomment-7575155043"
+      }
+    ],
     "pullRequest": {
       "number": 167,
       "url": "https://github.com/zxcv859500/vibereal/pull/167",
-      "state": "open"
+      "state": "merged"
     }
   },
   "implementationCommits": [
     "a5135810e1b4add60f42e4298f125257bebfa681",
     "22efa0a52d505c05f805406a8891958c1a48fed9"
-  ]
+  ],
+  "merge": {
+    "method": "squash",
+    "reviewedHead": "088c3b311abd208b42c8218b0c520cd2d2e8212a",
+    "mergeCommit": "3da1cf6b8109da27dbeb4d8a56ac2dfba9fc24ad",
+    "mergedAtUtc": "2026-12-10T04:35:39Z",
+    "mergedAtKst": "2026-12-10 13:35:39 KST"
+  },
+  "workflowSnapshots": [
+    {
+      "runNumber": 125,
+      "runId": 48472452071,
+      "head": "088c3b311abd208b42c8218b0c520cd2d2e8212a",
+      "event": "pull_request",
+      "stateAtFinalReviewComment": "in_progress",
+      "stateAtPostMergeRead": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "combinedStatusAtFinalRead": [],
+  "branchCleanup": {
+    "remoteDeleted": true,
+    "localDeleted": true
+  },
+  "combinedStatusAtFinalReviewComment": [],
+  "combinedStatusAfterCompletion": [],
+  "workflowFailure": {
+    "failedJob": "Build current native package and verify Mac CPU paths",
+    "failedStep": "Build genuine helpers, templates and editors in an isolated copy",
+    "packageStep": "package-release",
+    "diagnostics": [
+      "native/desktop/windows/behavior_editor.cpp uses std::string::starts_with unavailable in configured C++17 mode.",
+      "native/desktop/windows/project_save_dialog.cpp has namespace/text/wide/migration compile errors.",
+      "native/desktop/windows/savegame_slots_dialog.cpp and native/desktop/windows/project_generations_dialog.cpp have undeclared ListBox_* functions."
+    ],
+    "changedByPR": false,
+    "completedBeforeFailure": [
+      "change-guard",
+      "Mac helper build"
+    ],
+    "skipped": [
+      "Mac CPU acceptance",
+      "Linux full regression",
+      "Windows x64 host/savegame checks"
+    ],
+    "artifact": {
+      "id": 16366827501,
+      "sha256": "c9a1cd47b979281a45ab0bd9f3f3e12ed6aa1d852c1d775d0fa2c18f3e249242"
+    },
+    "logs": [
+      "logs/github-run125-build-failure.json",
+      "logs/github-run125-package-release.stderr.log",
+      "logs/github-run125-macos-helper.log",
+      "logs/github-run125-windows-helpers.log"
+    ]
+  },
+  "githubStatusChecks": {
+    "combinedStatuses": [],
+    "localVerificationIsNotAGitHubCheck": true
+  }
 }
