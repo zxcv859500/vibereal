@@ -180,9 +180,13 @@ func nativeExportInventory(payload []byte) (int64, []nativeExportAssetReport, er
 	if err != nil {
 		return 0, nil, err
 	}
-	assetsJSON, err := json.Marshal(project.Assets)
-	if err != nil {
-		return 0, nil, err
+	var assetJSONBytes int64
+	if len(project.Assets) > 0 {
+		assetsJSON, err := json.Marshal(project.Assets)
+		if err != nil {
+			return 0, nil, err
+		}
+		assetJSONBytes = int64(len(assetsJSON))
 	}
 	assets := make([]nativeExportAssetReport, 0, len(project.Assets))
 	for _, asset := range project.Assets {
@@ -195,7 +199,7 @@ func nativeExportInventory(payload []byte) (int64, []nativeExportAssetReport, er
 			BaseColorImageID: asset.BaseColorImageID,
 		})
 	}
-	return int64(len(assetsJSON)), assets, nil
+	return assetJSONBytes, assets, nil
 }
 
 func nativeExportReportBytes(report nativeExportReport) ([]byte, error) {

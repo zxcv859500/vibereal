@@ -29,6 +29,7 @@
   "covered": [
     "Report v2 measures the source file, actual packaged project payload, individual included assets, each completed artifact, SHA-256 values, and the sum of completed artifact bytes.",
     "Report inventory is read back from each generated artifact; unused source assets are absent, and multiple targets must embed identical project payloads.",
+    "An empty asset library reports zero JSON bytes when the deployed payload omits the assets field.",
     "Targeted tests cover successful reporting, partial completion, cancellation, mismatched target payloads, report-write failures, and preservation of the source snapshot. Test artifacts use format-valid Windows project footers and a Mac ZIP entry; they are not native runtime binaries."
   ],
   "limits": [

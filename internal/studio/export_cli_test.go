@@ -335,6 +335,47 @@ func TestNativeExportCLIReportInventoryAndArtifactSizes(t *testing.T) {
 	}
 }
 
+func TestNativeExportCLIReportEmptyAssetInventory(t *testing.T) {
+	base := t.TempDir()
+	project := singleLevel(sample())
+	project.Name = "기본 에셋 없는 게임"
+	if len(project.Assets) != 0 {
+		t.Fatal("fixture unexpectedly has project assets")
+	}
+	raw, err := project.portable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := filepath.Join(base, "empty-assets.vibereal.json")
+	if err := os.WriteFile(source, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(base, "empty-assets-output")
+	options, err := parseEditorOptions(nativeExportCLIArgs(source, "windows-amd64", output))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	code := runNativeExportCLI(t.Context(), options, &stdout, &stderr, func(ctx context.Context, p GameProject, target, path string) error {
+		return writeNativeExportCLIProjectFixture(ctx, p, target, path)
+	})
+	report := readNativeExportCLIReport(t, stdout.Bytes(), output, true)
+	if code != 0 || report.Status != "succeeded" || report.AssetCount != 0 || len(report.Assets) != 0 || report.AssetJSONBytes != 0 {
+		t.Fatal("empty asset inventory reported bytes that are not in the game payload", code, report, stderr.String())
+	}
+	payload, err := gamebundle.ReadExecutableProject(filepath.Join(output, report.Targets[0].File))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(payload, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if _, present := fields["assets"]; present {
+		t.Fatal("empty asset field was unexpectedly serialized", string(payload))
+	}
+}
+
 func TestNativeExportCLIRejectsDifferentTargetProjectData(t *testing.T) {
 	base := t.TempDir()
 	source, _ := nativeExportCLIInput(t, base)
