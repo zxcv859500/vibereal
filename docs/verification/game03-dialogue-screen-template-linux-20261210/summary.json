@@ -1,7 +1,7 @@
 {
   "task": "GAME-03 dialogue screen authoring starter",
   "date": "2026-12-10",
-  "status": "implemented and locally verified; PR not yet created",
+  "status": "implemented and locally verified; PR #180 open; latest recorded pull_request workflow completed with failure",
   "base_commit": "0c78ba743325f1673919e0091af6aa7a1e8aa232",
   "behavior": [
     "Both native Game UI designers submit one host-authoritative dialogue-template command.",
@@ -60,12 +60,66 @@
     "tests/native_game_ui_authoring_model.py": "d0bb629bea640144184df3cbfd5828c232f228de1020aee42ea54ac5cdb38415",
     "tests/native_game_ui_dialogue_template_source.py": "95ec6b7fc8a6c7bd10c5dbba96c1a6876732dd5060b7454410927ccb83e5cef7",
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "92fa8626b69ed686f9a36c5b83f21bf6ca88b534b72e3b12b4ab6b6d04d5e08c",
-    "docs/ROADMAP.ko.md": "bdb049d49844ea7404d200494ed7360204e377aae531b46fc8891788910b7241",
-    "docs/REMAINING-WORK.ko.md": "d9563decbef6b2d707fc996ae6afa49ffb5fca8ca4232668ffde0ec7b985e4ef"
+    "docs/ROADMAP.ko.md": "669440fff701f85e9dd46ad65c4726bc14efead8e2b155140eefa773ae0cf6e3",
+    "docs/REMAINING-WORK.ko.md": "1586b34cdddfa3899af004c66b58802b9b8d661f70fc4b70659bea56b86475aa"
   },
   "limitations": [
     "Linux validation did not compile AppKit or Win32 production applications and did not perform native GUI, GPU, or device acceptance.",
-    "Format 13 remains gated from product play and export; these tests verify authoring and persistence, not shipped-game execution.",
-    "The PR has not been created yet. No GitHub workflow result or status check is claimed."
-  ]
+    "The recorded GitHub workflow failed during package-release while cross-compiling Windows desktop sources; the Windows execution and Linux regression jobs were skipped. The combined commit status has no contexts.",
+    "Format 13 remains gated from product play and export; local tests verify authoring and persistence, not shipped-game execution."
+  ],
+  "pull_request": {
+    "number": 180,
+    "url": "https://github.com/zxcv859500/vibereal/pull/180",
+    "head_sha": "ac58ec9ae5d9c80742866c268852a9fc69be4192",
+    "base_sha": "0c78ba743325f1673919e0091af6aa7a1e8aa232",
+    "independent_review_comment": "https://github.com/zxcv859500/vibereal/pull/180#issuecomment-7589558376",
+    "review_finding": "P2: this summary still said no PR or workflow existed.",
+    "resolution": "This revision records the PR, exact reviewed head, terminal workflow result, empty combined status, skipped dependent jobs, and artifact digest; independent re-review is required."
+  },
+  "workflow_run": {
+    "id": 48568081770,
+    "run_number": 137,
+    "name": "Cloud native QA",
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48568081770",
+    "event": "pull_request",
+    "head_sha": "ac58ec9ae5d9c80742866c268852a9fc69be4192",
+    "status": "completed",
+    "conclusion": "failure",
+    "combined_status_contexts": [],
+    "jobs": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "conclusion": "success"
+      },
+      {
+        "name": "Build current native package and verify Mac CPU paths",
+        "conclusion": "failure",
+        "failed_step": "Build genuine helpers, templates and editors in an isolated copy"
+      },
+      {
+        "name": "Actual Windows x64 host and savegame checks",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Linux full regression against the same native package",
+        "conclusion": "skipped"
+      }
+    ],
+    "failure_detail": "The package-release step failed in tools/build_windows_desktop.py while cross-compiling the Windows desktop app. Diagnostics were in unchanged baseline lines/files: std::string::starts_with is unavailable under -std=c++17 in native/desktop/windows/behavior_editor.cpp; the unchanged native/desktop/windows/game_ui_designer.cpp:355 string_t/Json conditional is ambiguous; native/desktop/windows/project_save_dialog.cpp has missing behaviorui::forms names and migration references; native/desktop/windows/savegame_slots_dialog.cpp and native/desktop/windows/project_generations_dialog.cpp use undeclared ListBox_* helpers. No diagnostic pointed to the added dialogue button or handler. The Mac helper itself built, but packaging stopped before Mac exports; dependent Windows and Linux jobs were skipped.",
+    "evidence_artifact": {
+      "id": 16416437857,
+      "name": "native-macos-evidence-ac58ec9ae5d9c80742866c268852a9fc69be4192",
+      "sha256": "3dbe74e4b5a77ca1bc9de23cda02cfd08b083942e9c0a6bf9509b3ec96b24e88",
+      "retention_expires_at": "2026-12-13T14:32:19Z"
+    },
+    "rerun": "not requested",
+    "scope_assessment": "The reported diagnostics are in unchanged baseline lines/files; the new dialogue button/handler and authoring-model additions had no reported compiler diagnostic. This run does not show a PR #180 compile regression.",
+    "failure_excerpt": [
+      "behavior_editor.cpp: std::string has no member starts_with with -std=c++17",
+      "game_ui_designer.cpp:355: conditional expression ambiguous between std::string and Json (unchanged line)",
+      "project_save_dialog.cpp: missing behaviorui::forms symbols and migration identifiers",
+      "savegame_slots_dialog.cpp / project_generations_dialog.cpp: undeclared ListBox_GetCurSel, ListBox_ResetContent, ListBox_AddString, ListBox_SetCurSel"
+    ]
+  }
 }
