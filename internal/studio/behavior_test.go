@@ -913,7 +913,7 @@ func TestBehaviorAIVersionSixteenIncludesSetRespawnPoint(t *testing.T) {
 			version16 = true
 		}
 	}
-	if !setpoint || !recursive || !version16 || functionActionRef(16) != "#/$defs/action16" || !strings.Contains(instructions, "setRespawnPoint") {
+	if !setpoint || !recursive || !version16 || functionActionRef(16) != "#/$defs/action16" || !strings.Contains(instructions, "setRespawnPoint") || !strings.Contains(instructions, "setRespawnPoint와 함께 쓰면 16으로") {
 		t.Fatalf("action16 setRespawnPoint=%v recursive forEach=%v behavior schema v16=%v function ref=%q", setpoint, recursive, version16, functionActionRef(16))
 	}
 }
