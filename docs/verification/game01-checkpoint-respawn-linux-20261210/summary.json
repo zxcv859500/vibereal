@@ -3,14 +3,19 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/game01-checkpoint-respawn-20261210",
   "baseCommit": "f7f518812579bb6f7f3d12b51cfc4a9312c3ba87",
-  "testedDiffSha256": "d31be7f0e113ef89b705e42f94a5552272060000ba45ce10bd5bf8f9bfdcc8a1",
-  "runner": "Cloud Linux repository at /dev/shm/vibereal-game01; Go caches and native temporary files used /dev/shm. No local Mac files or GitHub Actions were used.",
+  "testedDiffSha256": "e5b25d6da4f33eba9fcdaaf83c1b43fec586a547433f891f74f74ca1d4a932b2",
+  "runner": "Cloud Linux repository at /dev/shm/vibereal-game01; Go caches and native temporary files used /dev/shm. No local Mac files were used. GitHub workflow data was read-only; no Actions were manually started or rerun.",
   "feature": "Behavior format 16 adds setRespawnPoint(target): capture the active actor's current local position and rotation as its next respawn(target) baseline. The per-actor baseline is included in simulation checkpoint capture/restore. Go, JavaScript, macOS, and Windows validators, authoring catalogs, AI schemas, user help, and prefab logic version bounds are connected.",
   "verification": [
     {
       "command": "node --test tests/*.test.cjs",
-      "result": "PASS: 658 tests, 0 failures. An earlier run had one unrelated viewport selection assertion fail; the isolated test and the complete rerun passed.",
+      "result": "PASS: 659 tests, 0 failures, including checkpoint bundle capture, fresh-world restore, and a later respawn using the saved authored baseline. An earlier run had one unrelated viewport selection assertion fail; the isolated test and the complete rerun passed.",
       "log": "logs/node-full.log"
+    },
+    {
+      "command": "node --test --test-name-pattern='checkpoint restore preserves an authored respawn point' tests/simulation_lifecycle.test.cjs",
+      "result": "PASS: 1 test, 0 failures. Captured a running actor after setRespawnPoint and movement, prepared and consumed a fresh-world checkpoint, then verified the resumed respawn returned to the saved position and rotation.",
+      "log": "logs/checkpoint-respawn-roundtrip.log"
     },
     {
       "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/go-tmp go test ./internal/studio -run 'Test(Behavior|Prefab|ComponentCatalog|ProjectFunction|SceneLogic)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
@@ -40,10 +45,10 @@
   "limits": [
     "This Cloud Linux environment has no xcrun or MinGW cross compiler, so macOS/Windows native validation binaries and platform release templates could not be built here.",
     "AppKit and Win32 GUI binaries, GPU rendering, and supported-device acceptance were not run on Linux.",
-    "No GitHub workflow was started or rerun, and local results are not GitHub status checks.",
+    "The previously observed PR-head workflow run #117 was in progress with no combined status checks; no Actions were manually started or rerun. Local results are not GitHub status checks.",
     "GAME-01 remains in progress: broader checkpoint policies, start/progress/win/lose flows, legacy mode reproduction, and macOS/Windows device acceptance remain outside this feature unit."
   ],
-  "review": "Pending independent PR review.",
+  "review": "Independent review found and fixed an AI instruction version conflict and a missing checkpoint-restore round-trip assertion. The new round-trip test passes; final independent re-review of the pushed head is pending.",
   "pullRequest": {
     "number": 165,
     "url": "https://github.com/zxcv859500/vibereal/pull/165",
