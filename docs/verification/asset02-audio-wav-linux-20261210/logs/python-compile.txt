@@ -1,0 +1,3 @@
+COMMAND: python3 -m py_compile tests/native_wav_asset_library_wiring.py tests/native_png_asset_library_wiring.py tests/native_mesh_import_wiring.py tools/build_windows_desktop.py
+
+EXIT_CODE=0
