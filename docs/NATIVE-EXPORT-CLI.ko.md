@@ -17,7 +17,7 @@ Vibereal --export-native --project FILE --target TARGET --output NEW_DIRECTORY
 | `macos-universal` | `Game-macOS-Universal.zip` — 출시 이름의 `.app` 포함. 출시 이름이 비어 있으면 프로젝트 이름 사용 |
 | `windows-amd64` | `Game-Windows-x64.exe` |
 | `windows-arm64` | `Game-Windows-ARM64.exe` |
-| 공통 | `export-report.json` — 대상별 결과와 해시 |
+| 공통 | `export-report.json` — 포함 에셋 목록, 데이터·산출물 크기, 대상별 결과와 해시 |
 
 새 게임 UI를 저장한 **프로젝트 형식13은 UI 유무와 관계없이 거절**한다. 형식13 플레이·내보내기 제한을 우회하거나 UI를 버리는 옵션은 없다. 기존 GUI 내보내기와 같은 전체 프로젝트 검증·배포 사본 컴파일·시작 레벨·사용 에셋 수집·템플릿 계약/해시 검사를 사용한다.
 
@@ -40,7 +40,7 @@ Vibereal --export-native --project FILE --target TARGET --output NEW_DIRECTORY
 
 진단은 stderr, 최종 JSON 결과는 stdout으로 보낸다. 도움말 출력은 예외다. 출력 폴더가 생성되고 보고서·stdout 쓰기에 성공한 작업에서는 최종 stdout과 `export-report.json`을 같은 내용으로 제공한다. 초기 거절은 stdout에 실패 결과를 내지만 출력 폴더는 만들지 않는다. 보고서나 stdout을 기록하지 못하면 stderr로 알리고 성공 코드를 반환하지 않는다. stdout 실패는 가능한 경우 디스크 보고서에도 실패로 남기며 끊어진 출력 스트림에 완전한 JSON을 보장하지 않는다.
 
-보고서 형식은 `version: 1`이며 전체 `status`는 `running`, `succeeded`, `failed`, `cancelled`다. 원본 절대 경로인 `project`, `requestedTarget`, 출력 절대 경로인 `output`, 읽기에 성공한 원본의 `sourceSHA256`, `targets`와 필요한 오류 설명을 포함한다. 대상별로 `target`, `file`, `status`, 성공 파일의 `sha256` 또는 오류를 기록한다. 대상 상태에는 아직 시작하지 않은 `pending`도 있다. 사용법 오류에서 아직 정규화하지 않은 경로는 입력값 또는 빈 문자열이다. 프로젝트 본문·자격 증명을 보고서에 복사하지 않는다.
+보고서 형식은 `version: 2`이며 전체 `status`는 `running`, `succeeded`, `failed`, `cancelled`다. 원본 절대 경로인 `project`, `requestedTarget`, 출력 절대 경로인 `output`, 원본 `sourceSHA256`·`sourceBytes`, 배포 사본의 `projectDataBytes`·`projectDataSHA256`, 실제 포함된 `assetCount`·`assets`·`assetJSONBytes`, 완료 산출물의 합계 `completedOutputBytes`, `targets`와 필요한 오류 설명을 포함한다. 에셋별 항목은 ID·이름·종류·개별 JSON 크기와 기본색 이미지 의존 ID를 제공한다. 대상별로 `target`, `file`, `status`, 성공 파일의 `sha256`·`outputBytes` 또는 오류를 기록한다. 대상 상태에는 아직 시작하지 않은 `pending`도 있다. 에셋 목록과 게임 데이터 크기·해시는 생성된 각 대상에서 읽은 실제 배포 사본을 기준으로 한다. 첫 대상 완료 후 목록을 기록하고, 뒤따르는 대상의 게임 데이터 해시가 다르면 내보내기를 실패 처리한다. 따라서 첫 대상이 실패하거나 취소되면 목록 필드는 비어 있을 수 있다. 목록은 미사용 에셋을 제외하며, 기본색 이미지 참조가 있는 계약에서는 사용 메시지의 이미지 종속성도 포함한다. 사용법 오류에서 아직 정규화하지 않은 경로는 입력값 또는 빈 문자열이다. 프로젝트 본문·자격 증명을 보고서에 복사하지 않는다.
 
 출력 폴더 생성 후 실패·취소하면 이번 폴더와 보고서, 이미 완성된 대상 파일을 보존한다. 전체 성공은 반드시 전체 `status: succeeded`와 종료 코드0으로 확인한다. 실패 결과를 재사용하지 않고 새 출력 경로로 재시도한다. 내보내는 파일은 기존 writer의 같은 폴더 임시 파일→완성/동기화→교체 절차를 거치며 실패 중인 임시 파일은 정리한다. 강제 종료·전원 손실에서는 마지막 기록이 `running`일 수 있으며 이를 성공으로 해석하지 않는다.
 
