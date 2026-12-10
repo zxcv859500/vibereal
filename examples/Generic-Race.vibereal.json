@@ -1,0 +1,183 @@
+{
+  "version": 9,
+  "name": "범용 행동 레이스",
+  "startLevelId": "main",
+  "activeLevelId": "main",
+  "assets": [],
+  "projectFunctions": [],
+  "levels": [
+    {
+      "id": "main",
+      "scene": {
+        "version": 9,
+        "name": "범용 행동: 레이스",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4.2,
+        "rules": {
+          "mode": "custom",
+          "seconds": 30
+        },
+        "objects": [
+          {
+            "id": "hero",
+            "type": "entity",
+            "name": "질주자",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#E7C269",
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4.2,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "finish",
+            "type": "entity",
+            "name": "결승 관문",
+            "x": 10,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#78C9B0",
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.8,
+                  2.6,
+                  1.8
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "marker_a",
+            "type": "entity",
+            "name": "첫 표식",
+            "x": 3,
+            "y": 0,
+            "z": 0,
+            "scale": 0.4,
+            "color": "#66D9EF",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              }
+            }
+          },
+          {
+            "id": "marker_b",
+            "type": "entity",
+            "name": "둘째 표식",
+            "x": 6,
+            "y": 0,
+            "z": 0,
+            "scale": 0.4,
+            "color": "#A78BFA",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 5,
+          "variables": [
+            {
+              "id": "elapsed",
+              "name": "경과 초",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": [
+            {
+              "id": "race_start",
+              "name": "레이스 안내",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "30초 안에 관문에 도착하세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "race_clock",
+              "name": "경과 시간",
+              "event": {
+                "type": "timer",
+                "seconds": 1
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "level:elapsed",
+                  "value": 1
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "race_finish",
+              "name": "결승 도착",
+              "event": {
+                "type": "enter",
+                "source": "finish"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "win",
+                  "text": "제한 시간 안에 결승에 도착했습니다!"
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "race_timeout",
+              "name": "시간 초과",
+              "event": {
+                "type": "timer",
+                "seconds": 30
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "lose",
+                  "text": "시간이 끝났습니다. 다시 도전하세요."
+                }
+              ],
+              "once": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

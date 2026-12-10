@@ -1,0 +1,260 @@
+{
+  "version": 9,
+  "name": "범용 행동 생존",
+  "startLevelId": "main",
+  "activeLevelId": "main",
+  "assets": [],
+  "projectFunctions": [],
+  "levels": [
+    {
+      "id": "main",
+      "scene": {
+        "version": 9,
+        "name": "범용 행동: 생존",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4.2,
+        "rules": {
+          "mode": "custom",
+          "seconds": 20
+        },
+        "objects": [
+          {
+            "id": "hero",
+            "type": "entity",
+            "name": "탐험가",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#E7C269",
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4.2,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "hazard",
+            "type": "entity",
+            "name": "추적 가시",
+            "x": 5,
+            "y": 0,
+            "z": 0,
+            "scale": 0.7,
+            "color": "#EF4444",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 5,
+          "variables": [
+            {
+              "id": "elapsed",
+              "name": "생존 초",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": [
+            {
+              "id": "survive_start",
+              "name": "생존 안내",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "20초 동안 추적 가시를 피하세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "survive_clock",
+              "name": "추적 움직임",
+              "event": {
+                "type": "timer",
+                "seconds": 0.1
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "move",
+                  "target": "hazard",
+                  "value": [
+                    {
+                      "kind": "operation",
+                      "op": "add",
+                      "args": [
+                        {
+                          "kind": "property",
+                          "property": "transform.local.position.x",
+                          "target": {
+                            "kind": "actor",
+                            "actor": "hazard"
+                          }
+                        },
+                        {
+                          "kind": "operation",
+                          "op": "clamp",
+                          "args": [
+                            {
+                              "kind": "operation",
+                              "op": "subtract",
+                              "args": [
+                                {
+                                  "kind": "property",
+                                  "property": "transform.world.position.x",
+                                  "target": {
+                                    "kind": "actor",
+                                    "actor": "hero"
+                                  }
+                                },
+                                {
+                                  "kind": "property",
+                                  "property": "transform.local.position.x",
+                                  "target": {
+                                    "kind": "actor",
+                                    "actor": "hazard"
+                                  }
+                                }
+                              ]
+                            },
+                            -0.14,
+                            0.14
+                          ]
+                        }
+                      ]
+                    },
+                    0,
+                    {
+                      "kind": "operation",
+                      "op": "add",
+                      "args": [
+                        {
+                          "kind": "property",
+                          "property": "transform.local.position.z",
+                          "target": {
+                            "kind": "actor",
+                            "actor": "hazard"
+                          }
+                        },
+                        {
+                          "kind": "operation",
+                          "op": "clamp",
+                          "args": [
+                            {
+                              "kind": "operation",
+                              "op": "subtract",
+                              "args": [
+                                {
+                                  "kind": "property",
+                                  "property": "transform.world.position.z",
+                                  "target": {
+                                    "kind": "actor",
+                                    "actor": "hero"
+                                  }
+                                },
+                                {
+                                  "kind": "property",
+                                  "property": "transform.local.position.z",
+                                  "target": {
+                                    "kind": "actor",
+                                    "actor": "hazard"
+                                  }
+                                }
+                              ]
+                            },
+                            -0.14,
+                            0.14
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "survive_elapsed",
+              "name": "생존 시간",
+              "event": {
+                "type": "timer",
+                "seconds": 1
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "level:elapsed",
+                  "value": 1
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "survive_hit",
+              "name": "추적 가시에 닿음",
+              "event": {
+                "type": "enter",
+                "source": "hazard"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "lose",
+                  "text": "추적 가시에 닿았습니다. 다시 도전하세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "survive_timeout",
+              "name": "생존 완료",
+              "event": {
+                "type": "timer",
+                "seconds": 20
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "win",
+                  "text": "20초 동안 살아남았습니다!"
+                }
+              ],
+              "once": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
