@@ -1,0 +1,357 @@
+{
+  "version": 9,
+  "name": "범용 행동 체력과 인벤토리",
+  "startLevelId": "main",
+  "activeLevelId": "main",
+  "assets": [],
+  "projectFunctions": [],
+  "levels": [
+    {
+      "id": "main",
+      "scene": {
+        "version": 9,
+        "name": "범용 행동: 체력과 인벤토리",
+        "theme": "grove",
+        "goal": 0,
+        "speed": 4.2,
+        "rules": {
+          "mode": "custom",
+          "seconds": 90
+        },
+        "objects": [
+          {
+            "id": "hero",
+            "type": "entity",
+            "name": "탐험가",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#E7C269",
+            "components": {
+              "render": {
+                "shape": "player"
+              },
+              "controller": {
+                "speed": 4.2,
+                "jump": 7.35
+              }
+            }
+          },
+          {
+            "id": "spikes",
+            "type": "entity",
+            "name": "가시 함정",
+            "x": 2,
+            "y": 0,
+            "z": 0,
+            "scale": 0.75,
+            "color": "#EF4444",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "medkit",
+            "type": "entity",
+            "name": "응급 치료제",
+            "x": 4,
+            "y": 0,
+            "z": 0,
+            "scale": 0.55,
+            "color": "#34D399",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "key",
+            "type": "entity",
+            "name": "출구 열쇠",
+            "x": 6,
+            "y": 0,
+            "z": 3,
+            "scale": 0.55,
+            "color": "#FBBF24",
+            "components": {
+              "render": {
+                "shape": "sphere"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.5,
+                  2,
+                  1.5
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "exit",
+            "type": "entity",
+            "name": "잠긴 출구",
+            "x": 9,
+            "y": 0,
+            "z": 0,
+            "scale": 1,
+            "color": "#78C9B0",
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  1.8,
+                  2.6,
+                  1.8
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "logic": {
+          "version": 5,
+          "variables": [
+            {
+              "id": "health",
+              "name": "체력",
+              "scope": "game",
+              "type": "number",
+              "initial": 3
+            },
+            {
+              "id": "keys",
+              "name": "열쇠 인벤토리",
+              "scope": "game",
+              "type": "number",
+              "initial": 0
+            }
+          ],
+          "signals": [],
+          "functions": [],
+          "rules": [
+            {
+              "id": "health_start",
+              "name": "게임 안내",
+              "event": {
+                "type": "start"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "가시를 피하고 치료제와 열쇠를 찾아 출구로 가세요."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "spike_damage",
+              "name": "가시 피해",
+              "event": {
+                "type": "enter",
+                "source": "spikes"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:health",
+                  "value": -1
+                },
+                {
+                  "type": "if",
+                  "condition": {
+                    "kind": "operation",
+                    "op": "lte",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "game:health"
+                      },
+                      0
+                    ]
+                  },
+                  "then": [
+                    {
+                      "type": "lose",
+                      "text": "체력이 모두 소진되었습니다."
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "message",
+                      "text": "가시에 맞았습니다. 체력이 1 감소했습니다."
+                    }
+                  ]
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "medkit_pickup",
+              "name": "치료제 획득",
+              "event": {
+                "type": "enter",
+                "source": "medkit"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "set",
+                  "variable": "game:health",
+                  "value": {
+                    "kind": "operation",
+                    "op": "clamp",
+                    "args": [
+                      {
+                        "kind": "operation",
+                        "op": "add",
+                        "args": [
+                          {
+                            "kind": "variable",
+                            "variable": "game:health"
+                          },
+                          1
+                        ]
+                      },
+                      0,
+                      3
+                    ]
+                  }
+                },
+                {
+                  "type": "visible",
+                  "target": "medkit",
+                  "enabled": false
+                },
+                {
+                  "type": "message",
+                  "text": "치료제로 체력을 회복했습니다."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "key_pickup",
+              "name": "열쇠 획득",
+              "event": {
+                "type": "enter",
+                "source": "key"
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "add",
+                  "variable": "game:keys",
+                  "value": 1
+                },
+                {
+                  "type": "visible",
+                  "target": "key",
+                  "enabled": false
+                },
+                {
+                  "type": "message",
+                  "text": "출구 열쇠를 인벤토리에 넣었습니다."
+                }
+              ],
+              "once": true
+            },
+            {
+              "id": "exit_locked",
+              "name": "열쇠 확인",
+              "event": {
+                "type": "enter",
+                "source": "exit"
+              },
+              "conditions": [
+                {
+                  "variable": "game:keys",
+                  "op": "eq",
+                  "value": 0
+                }
+              ],
+              "actions": [
+                {
+                  "type": "message",
+                  "text": "출구가 잠겼습니다. 열쇠를 찾아야 합니다."
+                }
+              ],
+              "once": false
+            },
+            {
+              "id": "exit_win",
+              "name": "출구 통과",
+              "event": {
+                "type": "enter",
+                "source": "exit"
+              },
+              "conditions": [
+                {
+                  "variable": "game:keys",
+                  "op": "gte",
+                  "value": 1
+                },
+                {
+                  "variable": "game:health",
+                  "op": "gt",
+                  "value": 0
+                }
+              ],
+              "actions": [
+                {
+                  "type": "win",
+                  "text": "체력과 열쇠를 관리해 탈출했습니다."
+                }
+              ],
+              "once": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
