@@ -62,37 +62,37 @@
     {
       "command": "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs",
       "result": "PASS 51/51",
-      "log": "node.log"
+      "log": "game03-node.log"
     },
     {
       "command": "go test ./internal/studio -run '^(TestGameUIStringListBindingValidatesTypedGameArray|TestGameUIReferencesTypesAndAuthoredBounds|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIAIStrictPatchShapeAndBudgets|TestGameUIAILegacyOmittedNullEmptyAndVersionChoices|TestRuntimeUIStartCarriesPublicPrimitiveAndStringListValues|TestSavegameWorldCheckpointActualCompiledGoja|TestGenericGameplayRecipeExamplesRoundTrip)$' -count=1",
       "result": "PASS",
-      "log": "studio.log"
+      "log": "game03-studio.log"
     },
     {
       "command": "go test ./internal/enginewire -run 'TestGameUIProjection' -count=1",
       "result": "PASS",
-      "log": "enginewire.log"
+      "log": "game03-enginewire.log"
     },
     {
       "command": "go vet ./internal/studio ./internal/enginewire",
       "result": "PASS",
-      "log": "vet.log"
+      "log": "game03-vet.log"
     },
     {
       "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_runtime.cpp native/desktop/shared/game_ui_runtime.cpp native/desktop/shared/game_ui_paint.cpp native/desktop/shared/game_ui_budget.cpp native/desktop/shared/game_ui_scheduler.cpp -o /dev/shm/vibereal-native-ui-runtime && /dev/shm/vibereal-native-ui-runtime",
       "result": "PASS 134 checks",
-      "log": "native-runtime.log"
+      "log": "game03-native-runtime.log"
     },
     {
       "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows tests/native_game_ui_authoring_windows.cpp -o /dev/shm/vibereal-native-ui-authoring && /dev/shm/vibereal-native-ui-authoring",
       "result": "PASS 111 authoring assertions",
-      "log": "native-authoring.log"
+      "log": "game03-native-authoring.log"
     },
     {
       "command": "c++ -std=c++17 -I native/desktop/shared -I native/desktop/windows -fsyntax-only tests/native_game_ui_actions_windows.cpp",
       "result": "PASS syntax",
-      "log": "native-actions-syntax.log"
+      "log": "game03-native-actions-syntax.log"
     },
     {
       "command": "git diff --check",
