@@ -186,6 +186,8 @@ func (d *desktop) editObject(op desktopInput) error {
 			s.Rules = rulesForMode(op.Mode, seconds)
 			if s.Rules.PresetVersion != nil && s.Version < 13 {
 				s.Version = 13
+			} else if s.Rules.Mode == "custom" && s.Version < 12 {
+				s.Version = 12
 			}
 		}
 		if op.Gravity != nil {
@@ -236,6 +238,9 @@ func (d *desktop) editObject(op desktopInput) error {
 				break
 			}
 			if op.Type == "delete" && op.Selection == o.ID {
+				if s.Rules != nil && s.Rules.Mode == "custom" && o.controlled() && s.Version < 12 {
+					s.Version = 12
+				}
 				s.Objects = append(s.Objects[:i], s.Objects[i+1:]...)
 				if o.hasRole("collectible") {
 					count := 0

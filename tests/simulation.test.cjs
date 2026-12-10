@@ -98,6 +98,17 @@ test('survival sends the chasing hazard pose and terminates on contact or timeou
   assert.equal(safe.snapshot().status.mode, 'won');
 });
 
+test('format 12 custom scenes can start without a controller or gate',()=>{
+  const custom={version:12,name:'Controllerless custom',theme:'grove',goal:0,speed:4.2,
+    rules:{mode:'custom',seconds:60},objects:[item('entity',0,0,0,{id:'marker'})]};
+  const sim=VibeSimulation.create(custom);
+  assert.equal(Object.hasOwn(sim.snapshot(),'camera'),false);
+  assert.equal(sim.snapshot().status.mode,'play');
+  assert.deepEqual(sim.snapshot().poses.map(p=>p.id),['marker']);
+  assert.throws(()=>VibeSimulation.create({...custom,version:11}),/플레이어가 필요합니다/);
+  assert.throws(()=>VibeSimulation.create({...custom,rules:{mode:'collect',seconds:60}}),/플레이어가 필요합니다/);
+});
+
 for (const physics of [false, true]) {
   test('portal arrival blocks overlapping gates until exit and resumes the visit, physics=' + physics, () => {
     const destination = {levelId:'cave', actorId:'door'};

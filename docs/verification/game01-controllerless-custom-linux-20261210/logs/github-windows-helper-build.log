@@ -1,0 +1,185 @@
+{"argv": ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3", "-B", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_windows_desktop.py", "--version", "1.18.1", "--build", "20"], "cwd": "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy"}
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_editor.cpp:99:19: error: no member named 'starts_with' in 'std::string'
+   99 |             if(id.starts_with("custom:")) {
+      |                ~~ ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_editor.cpp:198:11: error: no member named 'starts_with' in 'std::string'
+  198 |     if(id.starts_with("custom:")) {
+      |        ~~ ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_editor.cpp:679:85: error: no member named 'starts_with' in 'std::string'
+  679 |         if (componentsMode) { if (id == 32) {auto key=componentIDs.at(index);if(key.starts_with("custom:")){auto identifier=key.substr(7);draft["custom"].erase(identifier);if(draft["custom"].empty())draft.erase("custom");}else draft.erase(key);} }
+      |                                                                                 ~~~ ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_editor.cpp:99:19: error: no member named 'starts_with' in 'std::string'
+   99 |             if(id.starts_with("custom:")) {
+      |                ~~ ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_editor.cpp:198:11: error: no member named 'starts_with' in 'std::string'
+  198 |     if(id.starts_with("custom:")) {
+      |        ~~ ^
+3 errors generated.
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_editor.cpp:679:85: error: no member named 'starts_with' in 'std::string'
+  679 |         if (componentsMode) { if (id == 32) {auto key=componentIDs.at(index);if(key.starts_with("custom:")){auto identifier=key.substr(7);draft["custom"].erase(identifier);if(draft["custom"].empty())draft.erase("custom");}else draft.erase(key);} }
+      |                                                                                 ~~~ ^
+3 errors generated.
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:9:29: error: expected namespace name
+    9 | using namespace behaviorui::forms;
+      |                 ~~~~~~~~~~~~^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:14:20: error: use of undeclared identifier 'text'
+   14 |     const auto raw=text(control);if(raw.empty())throw std::runtime_error("세이브 데이터 버전을 입력하세요.");
+      |                    ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:37:67: error: use of undeclared identifier 'wide'
+   37 |     void status(const std::string &value){SetWindowTextW(feedback,wide(value).c_str());}
+      |                                                                   ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:38:166: error: use of undeclared identifier 'text'
+   38 |     void read(){if(draft.pending())return;draft.saveEnabled=SendMessageW(enabled,BM_GETCHECK,0,0)==BST_CHECKED;draft.dataVersion=number(version);draft.migrationJSON=text(migrations);draft.message.clear();}
+      |                                                                                                                                                                      ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:41:208: error: use of undeclared identifier 'wide'
+   41 |     void fields(){refreshing=true;SendMessageW(enabled,BM_SETCHECK,draft.saveEnabled?BST_CHECKED:BST_UNCHECKED,0);SetWindowTextW(version,std::to_wstring(draft.dataVersion).c_str());SetWindowTextW(migrations,wide(draft.migrationJSON).c_str());refreshing=false;touched=false;controls();}
+      |                                                                                                                                                                                                                ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:50:123: error: use of undeclared identifier 'wide'
+   50 |         SetWindowTextW(identity,(id.empty()?L"아직 게임 ID가 없습니다. 처음 활성화할 때 생성됩니다.":wide("게임 ID: "+id)).c_str());
+      |                                                                                                      ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:93:96: error: use of undeclared identifier 'migration'; did you mean 'migrations'?
+   93 |         if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN){HWND focused=GetFocus();if(focused==migration){SendMessageW(migration,EM_REPLACESEL,TRUE,(LPARAM)L"\r\n");return true;}wchar_t kind[32]{};
+      |                                                                                                ^~~~~~~~~
+      |                                                                                                migrations
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:21:38: note: 'migrations' declared here
+   21 |     HWND owner{},enabled{},version{},migrations{},identity{},feedback{},save{},reload{},fork{},templateButton{};
+      |                                      ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:93:120: error: use of undeclared identifier 'migration'; did you mean 'migrations'?
+   93 |         if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN){HWND focused=GetFocus();if(focused==migration){SendMessageW(migration,EM_REPLACESEL,TRUE,(LPARAM)L"\r\n");return true;}wchar_t kind[32]{};
+      |                                                                                                                        ^~~~~~~~~
+      |                                                                                                                        migrations
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:21:38: note: 'migrations' declared here
+   21 |     HWND owner{},enabled{},version{},migrations{},identity{},feedback{},save{},reload{},fork{},templateButton{};
+      |                                      ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:101:39: error: use of undeclared identifier 'wide'
+  101 |             SetWindowTextW(migrations,wide(draft.starterMigrationJSON()).c_str());read();touched=true;controls();}
+      |                                       ^~~~
+9 errors generated.
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:9:29: error: expected namespace name
+    9 | using namespace behaviorui::forms;
+      |                 ~~~~~~~~~~~~^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:14:20: error: use of undeclared identifier 'text'
+   14 |     const auto raw=text(control);if(raw.empty())throw std::runtime_error("세이브 데이터 버전을 입력하세요.");
+      |                    ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:37:67: error: use of undeclared identifier 'wide'
+   37 |     void status(const std::string &value){SetWindowTextW(feedback,wide(value).c_str());}
+      |                                                                   ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:38:166: error: use of undeclared identifier 'text'
+   38 |     void read(){if(draft.pending())return;draft.saveEnabled=SendMessageW(enabled,BM_GETCHECK,0,0)==BST_CHECKED;draft.dataVersion=number(version);draft.migrationJSON=text(migrations);draft.message.clear();}
+      |                                                                                                                                                                      ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:41:208: error: use of undeclared identifier 'wide'
+   41 |     void fields(){refreshing=true;SendMessageW(enabled,BM_SETCHECK,draft.saveEnabled?BST_CHECKED:BST_UNCHECKED,0);SetWindowTextW(version,std::to_wstring(draft.dataVersion).c_str());SetWindowTextW(migrations,wide(draft.migrationJSON).c_str());refreshing=false;touched=false;controls();}
+      |                                                                                                                                                                                                                ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:50:123: error: use of undeclared identifier 'wide'
+   50 |         SetWindowTextW(identity,(id.empty()?L"아직 게임 ID가 없습니다. 처음 활성화할 때 생성됩니다.":wide("게임 ID: "+id)).c_str());
+      |                                                                                                      ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:93:96: error: use of undeclared identifier 'migration'; did you mean 'migrations'?
+   93 |         if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN){HWND focused=GetFocus();if(focused==migration){SendMessageW(migration,EM_REPLACESEL,TRUE,(LPARAM)L"\r\n");return true;}wchar_t kind[32]{};
+      |                                                                                                ^~~~~~~~~
+      |                                                                                                migrations
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:21:38: note: 'migrations' declared here
+   21 |     HWND owner{},enabled{},version{},migrations{},identity{},feedback{},save{},reload{},fork{},templateButton{};
+      |                                      ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:93:120: error: use of undeclared identifier 'migration'; did you mean 'migrations'?
+   93 |         if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN){HWND focused=GetFocus();if(focused==migration){SendMessageW(migration,EM_REPLACESEL,TRUE,(LPARAM)L"\r\n");return true;}wchar_t kind[32]{};
+      |                                                                                                                        ^~~~~~~~~
+      |                                                                                                                        migrations
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:21:38: note: 'migrations' declared here
+   21 |     HWND owner{},enabled{},version{},migrations{},identity{},feedback{},save{},reload{},fork{},templateButton{};
+      |                                      ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp:101:39: error: use of undeclared identifier 'wide'
+  101 |             SetWindowTextW(migrations,wide(draft.starterMigrationJSON()).c_str());read();touched=true;controls();}
+      |                                       ^~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:48:26: error: use of undeclared identifier 'ListBox_GetCurSel'
+   48 |         const auto index=ListBox_GetCurSel(rows);if(index==LB_ERR||size_t(index)>=model.slots().size())return nullptr;
+      |                          ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:53:39: error: use of undeclared identifier 'ListBox_GetCurSel'
+   53 |         if(!rows)return;const int old=ListBox_GetCurSel(rows);ListBox_ResetContent(rows);
+      |                                       ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:53:63: error: use of undeclared identifier 'ListBox_ResetContent'
+   53 |         if(!rows)return;const int old=ListBox_GetCurSel(rows);ListBox_ResetContent(rows);
+      |                                                               ^~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:54:44: error: use of undeclared identifier 'ListBox_AddString'
+   54 |         for(const auto &slot:model.slots())ListBox_AddString(rows,rowText(slot).c_str());
+      |                                            ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:55:35: error: use of undeclared identifier 'ListBox_SetCurSel'
+   55 |         if(!model.slots().empty())ListBox_SetCurSel(rows,old>=0&&size_t(old)<model.slots().size()?old:0);
+      |                                   ^~~~~~~~~~~~~~~~~
+9 errors generated.
+5 errors generated.
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:48:26: error: use of undeclared identifier 'ListBox_GetCurSel'
+   48 |         const auto index=ListBox_GetCurSel(rows);if(index==LB_ERR||size_t(index)>=model.slots().size())return nullptr;
+      |                          ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:53:39: error: use of undeclared identifier 'ListBox_GetCurSel'
+   53 |         if(!rows)return;const int old=ListBox_GetCurSel(rows);ListBox_ResetContent(rows);
+      |                                       ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:53:63: error: use of undeclared identifier 'ListBox_ResetContent'
+   53 |         if(!rows)return;const int old=ListBox_GetCurSel(rows);ListBox_ResetContent(rows);
+      |                                                               ^~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:54:44: error: use of undeclared identifier 'ListBox_AddString'
+   54 |         for(const auto &slot:model.slots())ListBox_AddString(rows,rowText(slot).c_str());
+      |                                            ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:42:27: error: use of undeclared identifier 'ListBox_GetCurSel'
+   42 |         const int index = ListBox_GetCurSel(rows);
+      |                           ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp:55:35: error: use of undeclared identifier 'ListBox_SetCurSel'
+   55 |         if(!model.slots().empty())ListBox_SetCurSel(rows,old>=0&&size_t(old)<model.slots().size()?old:0);
+      |                                   ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:50:25: error: use of undeclared identifier 'ListBox_GetCurSel'
+   50 |         const int old = ListBox_GetCurSel(rows); ListBox_ResetContent(rows);
+      |                         ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:50:50: error: use of undeclared identifier 'ListBox_ResetContent'
+   50 |         const int old = ListBox_GetCurSel(rows); ListBox_ResetContent(rows);
+      |                                                  ^~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:51:54: error: use of undeclared identifier 'ListBox_AddString'
+   51 |         for (const auto &item : model.generations()) ListBox_AddString(rows, rowText(item).c_str());
+      |                                                      ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:52:43: error: use of undeclared identifier 'ListBox_SetCurSel'
+   52 |         if (!model.generations().empty()) ListBox_SetCurSel(rows, old >= 0 && size_t(old) < model.generations().size() ? old : 0);
+      |                                           ^~~~~~~~~~~~~~~~~
+5 errors generated.
+5 errors generated.
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:42:27: error: use of undeclared identifier 'ListBox_GetCurSel'
+   42 |         const int index = ListBox_GetCurSel(rows);
+      |                           ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:50:25: error: use of undeclared identifier 'ListBox_GetCurSel'
+   50 |         const int old = ListBox_GetCurSel(rows); ListBox_ResetContent(rows);
+      |                         ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:50:50: error: use of undeclared identifier 'ListBox_ResetContent'
+   50 |         const int old = ListBox_GetCurSel(rows); ListBox_ResetContent(rows);
+      |                                                  ^~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:51:54: error: use of undeclared identifier 'ListBox_AddString'
+   51 |         for (const auto &item : model.generations()) ListBox_AddString(rows, rowText(item).c_str());
+      |                                                      ^~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp:52:43: error: use of undeclared identifier 'ListBox_SetCurSel'
+   52 |         if (!model.generations().empty()) ListBox_SetCurSel(rows, old >= 0 && size_t(old) < model.generations().size() ? old : 0);
+      |                                           ^~~~~~~~~~~~~~~~~
+5 errors generated.
+Traceback (most recent call last):
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_windows_desktop.py", line 50, in <module>
+    main()
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_windows_desktop.py", line 45, in main
+    for binary in workers.map(lambda target: build(target, version, build_number), [("amd64","x86_64"),("arm64","aarch64")]):
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_windows_desktop.py", line 45, in <lambda>
+    for binary in workers.map(lambda target: build(target, version, build_number), [("amd64","x86_64"),("arm64","aarch64")]):
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_windows_desktop.py", line 27, in build
+    subprocess.run([compiler, "-std=c++17", "-O2", "-static", "-s", "-municode", "-mwindows", "-DUNICODE", "-D_UNICODE", "-DNOMINMAX",
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/Users/runner/work/_temp/vibereal-native-qa/toolchains/llvm-mingw-20261117-ucrt-macos-universal/bin/x86_64-w64-mingw32-clang++', '-std=c++17', '-O2', '-static', '-s', '-municode', '-mwindows', '-DUNICODE', '-D_UNICODE', '-DNOMINMAX', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/main.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/player.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/chrome.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/asset_library.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/levels.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_editor.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/prefab_editor.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_designer.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_release_dialog.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_save_dialog.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/savegame_slots_dialog.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/project_generations_dialog.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_values.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_validation.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_actions.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/behavior_functions.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/viewport.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/transport.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/tmp/tmpftmzt8rp/studio.o', '-limm32', '-lcomctl32', '-lcomdlg32', '-lole32', '-luuid', '-lcrypt32', '-luser32', '-lgdi32', '-lwindowscodecs', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_actions.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_action_model.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_canvas.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_worker.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_runtime_view.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/shared/game_ui_runtime.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/shared/game_ui_scheduler.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_resources.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_gpu.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/windows/game_ui_render_pass.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/shared/game_ui_paint.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/shared/game_ui_png.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/shared/game_ui_interaction.cpp', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/shared/game_ui_budget.cpp', '-lshell32', '-ld3d11', '-ld3dcompiler', '-ldxgi', '-lopengl32', '-ldwrite', '-o', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/bin/windows-amd64/studio.exe']' returned non-zero exit status 1.

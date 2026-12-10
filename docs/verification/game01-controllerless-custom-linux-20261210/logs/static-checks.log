@@ -1,0 +1,5 @@
+PASS: node --check tests/browser.cjs
+PASS: node --check tests/simulation.test.cjs
+PASS: node --check web/editor.js
+PASS: node --check web/runtime/simulation.js
+PASS: git diff --check

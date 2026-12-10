@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-10",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game01-controllerless-custom-20261210",
+  "baseCommit": "5f64338f8dc71960aa4d231ccba83c93c8493692",
+  "testedCodeDiffSha256": "96cedfeb83538db37eb6d21baed05760843102f59ef5ea39f2aa9bc16e2b435e",
+  "runner": "Cloud Linux repository at /dev/shm/vibereal-game01. Go build cache, Go temporary files, and browser temporary files were kept under /dev/shm. No local Mac files were used.",
+  "feature": "Format 12+ custom scenes can be authored, saved, and started with zero controllers and no exit gate, while keeping at least one object. Built-in collect/race/survive modes and older scene formats retain their controller/gate requirements. Browser editing, legacy scene promotion, AI authoring guidance/patch promotion, desktop editor source, and runtime start are connected.",
+  "verification": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp npm test",
+      "result": "PASS: 660 tests, 0 failures.",
+      "log": "logs/node-full.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-game01-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-game01-instance/instance.json VIBEREAL_CHROME=/usr/bin/chromium VIBEREAL_BROWSER_CUSTOM_NO_CONTROLLER_ONLY=1 node tests/browser.cjs",
+      "result": "PASS: browser authoring, saves a controllerless/gateless custom scene, protects the final object and built-in requirements, enters play HUD, then returns to edit mode.",
+      "log": "logs/browser.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/vibereal-native-tmp go test ./internal/studio -run 'Test(DesktopCustomSceneCanDeleteControllerAndFinalGate|AIModePatchPinsNewPresetAndPreservesLegacyTimerWireShape)$' -count=1",
+      "result": "PASS: both focused authoring tests.",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "python3 -B tests/native_delete_policy_source.py",
+      "result": "PASS: source contract confirms both native UIs disable deleting the final built-in exit while custom scenes may remove exits, subject to the object minimum.",
+      "log": "logs/native-delete-policy-source.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/vibereal-native-tmp go vet ./internal/studio",
+      "result": "PASS.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --check tests/browser.cjs && node --check tests/simulation.test.cjs && node --check web/editor.js && node --check web/runtime/simulation.js && git diff --check",
+      "result": "PASS.",
+      "log": "logs/static-checks.log"
+    }
+  ],
+  "limits": [
+    "GitHub run #120 (code head cabbbac5bede9b8413c30c3c3b0dca8d94384f71) failed in package-release while compiling unchanged Windows sources: behavior_editor.cpp, project_save_dialog.cpp, savegame_slots_dialog.cpp, and project_generations_dialog.cpp. The macOS helper build/sign step passed; the changed main.cpp had no diagnostic. Dependent Windows, export, and Linux package checks were skipped.",
+    "GitHub run #122 (06c03c179db86aee53db85310336729d66c12528) passed its documentation-only change guard; all dependent native build and acceptance jobs were skipped. It is not product-code validation.",
+    "AppKit/Win32 GUI, GPU, and supported-device acceptance remain outstanding. GitHub Actions were not manually started or rerun. Local Linux results are not GitHub status checks, and combined commit statuses were empty.",
+    "This is one GAME-01 feature slice. Full start/progress/win/lose/checkpoint policies and native device acceptance remain open."
+  ],
+  "pullRequest": {
+    "number": 166,
+    "url": "https://github.com/zxcv859500/vibereal/pull/166",
+    "stateAtLastRead": "open",
+    "headShaAtLastRead": "cabbbac5bede9b8413c30c3c3b0dca8d94384f71",
+    "workflowSnapshots": [
+      {
+        "headSha": "ed39a48ff8cfcf3ab807364ac64388c40171b7fd",
+        "runNumber": 119,
+        "runId": 48466170630,
+        "status": "in_progress",
+        "conclusion": null,
+        "combinedStatuses": []
+      },
+      {
+        "headSha": "cabbbac5bede9b8413c30c3c3b0dca8d94384f71",
+        "runNumber": 120,
+        "runId": 48467177170,
+        "status": "completed",
+        "conclusion": "failure",
+        "artifactId": 16363389927,
+        "artifactDigest": "998e96e6ebc611684b039c4daa2d31c33942285cb5b00600f9513b6140953772",
+        "platformBuildDetails": "Mac helper build/sign passed. Windows helper cross-build failed on unchanged files, before dependent native acceptance jobs.",
+        "logs": ["logs/github-package-release.stdout.log", "logs/github-package-release.stderr.log", "logs/github-windows-helper-build.log", "logs/github-macos-helper-build.log", "logs/github-native-qa-failure.json"],
+        "combinedStatuses": []
+      },
+      {
+        "headSha": "06c03c179db86aee53db85310336729d66c12528",
+        "runNumber": 122,
+        "runId": 48467773773,
+        "status": "completed",
+        "conclusion": "success",
+        "detail": "Documentation-only guard passed; native build, export, Windows, and Linux full-regression jobs skipped.",
+        "combinedStatuses": []
+      }
+    ],
+    "note": "Workflow runs and logs were inspected read-only. Snapshots record the named heads; no Actions run was started or rerun."
+  }
+}

@@ -1,0 +1,1 @@
+FAILED: Command '['/Library/Frameworks/Python.framework/Versions/3.12/bin/python3', '-B', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_windows_desktop.py', '--version', '1.18.1', '--build', '20']' returned non-zero exit status 1.

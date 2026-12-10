@@ -250,6 +250,9 @@
     return {scene, selectedId, selectedIds: selectedIds.slice()};
   }
   function validateCandidate(next, sourceProject = browserProject) {
+    // Format 12 custom scenes can run with zero controllers. Promote older
+    // custom scenes when edited so deleting their controller can be saved.
+    if (next.rules?.mode === "custom" && (next.version || 1) < 12) next.version = 12;
     const checked = window.VibeEngine.validate(next);
     const document = sourceProject ? projectSnapshot(checked, sourceProject) : checked;
     const limit = sourceProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
@@ -606,7 +609,20 @@
     return button;
   }
   function canDelete(item) {
-    return item && !window.VibeComponents.objectHasRole(item,"controller") && !(window.VibeComponents.objectHasRole(item,"exit") && scene.objects.filter((object) => window.VibeComponents.objectHasRole(object,"exit")).length < 2);
+    if (!item || scene.objects.length < 2) return false;
+    const custom = scene.rules?.mode === "custom";
+    const controller = window.VibeComponents.objectHasRole(item,"controller") || Boolean(item.components?.controller);
+    const exitCount = scene.objects.filter((object) => window.VibeComponents.objectHasRole(object,"exit")).length;
+    return (custom || !controller) && (custom || !window.VibeComponents.objectHasRole(item,"exit") || exitCount > 1);
+  }
+  function deleteBlockedReason(item) {
+    if (scene.objects.length < 2) return "장면에는 오브젝트를 하나 이상 남겨야 합니다.";
+    const custom = scene.rules?.mode === "custom";
+    const controller = window.VibeComponents.objectHasRole(item,"controller") || Boolean(item.components?.controller);
+    if (!custom && controller) return "기본 모드에는 플레이어 또는 controller가 하나 필요합니다.";
+    if (!custom && window.VibeComponents.objectHasRole(item,"exit") && scene.objects.filter((object) => window.VibeComponents.objectHasRole(object,"exit")).length < 2)
+      return "기본 모드에는 관문이 하나 필요합니다.";
+    return "장면에는 오브젝트를 하나 이상 남겨야 합니다.";
   }
   function removeObject() {
     const item = currentObject();
@@ -683,7 +699,7 @@
         actions.append(actionButton("초점","focus",() => engine?.focus(item.id)));
         const remove = actionButton("삭제","trash",removeObject);
         remove.disabled = !canDelete(item);
-        if (remove.disabled) remove.title = "플레이어와 마지막 관문은 유지해야 합니다.";
+        if (remove.disabled) remove.title = deleteBlockedReason(item);
         actions.append(remove);
       }
     }

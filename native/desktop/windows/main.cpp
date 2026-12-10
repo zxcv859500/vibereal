@@ -411,7 +411,20 @@ void inspector() {
         EnableWindow(w, enabled);
     if (obj) {
         auto type = obj->value("type", "");
-        EnableWindow(inspectorActions[5], enabled && type != "player");
+        const auto components = obj->value("components", Json::object());
+        const bool controller = type == "player" || (components.is_object() && components.contains("controller") && components.at("controller").is_object());
+        const bool custom = scene.value("rules", Json::object()).value("mode", "") == "custom";
+        const auto objects = scene.value("objects", Json::array());
+        const auto hasExitRole = [](const Json &candidate) {
+            if (candidate.value("type", "") == "gate")
+                return true;
+            const auto componentSet = candidate.value("components", Json::object());
+            const auto gameplay = componentSet.is_object() ? componentSet.value("gameplay", Json::object()) : Json::object();
+            return gameplay.is_object() && gameplay.value("role", "") == "exit";
+        };
+        const auto exitCount = std::count_if(objects.begin(), objects.end(), hasExitRole);
+        const bool selectedExit = hasExitRole(*obj);
+        EnableWindow(inspectorActions[5], enabled && objects.size() > 1 && (custom || !controller) && (custom || !selectedExit || exitCount > 1));
         SetWindowTextW(inspectorActions[1], type == "entity" ? L"컴포넌트…" : type == "gate" ? L"포탈 연결…" : L"물리 설정");
         EnableWindow(inspectorActions[1],
                      enabled && (type == "entity" || type == "gate" || type == "tree" || type == "lamp" || type == "platform" || type == "rock"));

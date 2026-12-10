@@ -46,6 +46,42 @@ async function run() {
       }
       throw new Error('Disk state did not update: ' + await page.locator('#save-state').textContent());
     };
+    if (process.env.VIBEREAL_BROWSER_CUSTOM_NO_CONTROLLER_ONLY) {
+      const fixedScene={version:5,name:'고정 모드 삭제 제한',theme:'grove',goal:0,speed:4,rules:{mode:'collect',seconds:60},objects:[
+        {id:'player',name:'플레이어',type:'player',x:0,y:0,z:0,scale:1},
+        {id:'exit',name:'출구',type:'gate',x:2,y:0,z:0,scale:1},
+        {id:'world',name:'월드 액터',type:'entity',x:4,y:0,z:0,scale:1,components:{render:{shape:'box'}}}
+      ]};
+      await loadScene(fixedScene);
+      const remove=page.getByRole('button',{name:'삭제',exact:true});
+      await page.locator('.object-row[data-id="player"]').click();
+      assert.equal(await remove.isDisabled(),true,'built-in mode keeps its controller');
+      await page.locator('.object-row[data-id="exit"]').click();
+      assert.equal(await remove.isDisabled(),true,'built-in mode keeps its final exit');
+
+      const custom={...structuredClone(fixedScene),name:'플레이어 없는 사용자 모드',rules:{mode:'custom',seconds:60}};
+      await loadScene(custom);
+      await page.locator('.object-row[data-id="player"]').click();
+      assert.equal(await remove.isEnabled(),true,'custom mode can remove its player');
+      await remove.click();
+      await waitForSave(scene=>scene.version===12&&!scene.objects.some(object=>object.id==='player'));
+      await page.locator('.object-row[data-id="exit"]').click();
+      assert.equal(await remove.isEnabled(),true,'custom mode can remove its final exit');
+      await remove.click();
+      await waitForSave(scene=>scene.version===12&&!scene.objects.some(object=>object.type==='gate'));
+      const savedCustom=await saved();
+      assert.equal(savedCustom.objects.length,1,'one custom scene actor remains');
+      assert(!savedCustom.objects.some(object=>object.type==='player'||object.components?.controller),'custom scene has no controller');
+      await page.locator('.object-row[data-id="world"]').click();
+      assert.equal(await remove.isDisabled(),true,'the scene cannot remove its last actor');
+      await page.locator('#play').click();
+      await page.waitForFunction(()=>!document.querySelector('#game-hud').hidden);
+      await page.locator('#play').click();
+      await page.waitForFunction(()=>document.querySelector('#game-hud').hidden);
+      assert.deepEqual(errors,[]);
+      console.log('PASS browser authoring and starting a custom scene without a player/controller or gate; built-in requirements and final actor remain protected');
+      return;
+    }
     if (process.env.VIBEREAL_BROWSER_TRANSFORMS_ONLY) {
       const transformFixture=structuredClone(starter);
       transformFixture.name='변환 도구 검사';
