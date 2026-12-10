@@ -18,10 +18,17 @@
   "pullRequest": {
     "number": 168,
     "url": "https://github.com/zxcv859500/vibereal/pull/168",
-    "state": "open",
+    "state": "closed",
+    "stateAtInitialInventory": "open",
     "headAtInitialInventory": "c8fecfd0569767d7da72dec0d0556457f5124950",
+    "finalReviewedHead": "253d222a2aaa2f8d374dbc78174f7aba21c1073c",
     "base": "main",
-    "baseSha": "36fd2f8929ff527002ff3e7de66787c06e9aa394"
+    "baseSha": "36fd2f8929ff527002ff3e7de66787c06e9aa394",
+    "merged": true,
+    "mergeCommit": "2eb61f2b098acca0bc5d1b5709d230e8753ed54e",
+    "mergedAtUtc": "2026-12-10T05:23:34Z",
+    "remoteBranchDeleted": true,
+    "localBranchDeleted": true
   },
   "verification": [
     {
@@ -59,7 +66,10 @@
     "round1Finding": "P2: the prior survive-win test removed the hazard and pursuit/contact rules, so it only proved the isolated timeout timer.",
     "round1Comment": "https://github.com/zxcv859500/vibereal/pull/168#issuecomment-7575916289",
     "fix": "Reduced the generic hazard axis step cap from 0.14 m to 0.06 m per 0.1-second tick, documented the resulting approximate speed, and changed the test to evade the hazard in the unmodified sample until the 20-second win.",
-    "verificationAfterFix": "Node 15/15 and the Go parse/save/reopen test pass; independent re-review is pending on the new PR head."
+    "verificationAfterFix": "Node 15/15 and the Go parse/save/reopen test pass; independent re-review of the final head found no remaining actionable issue.",
+    "round2Head": "253d222a2aaa2f8d374dbc78174f7aba21c1073c",
+    "round2Result": "No actionable findings.",
+    "round2Comment": "https://github.com/zxcv859500/vibereal/pull/168#issuecomment-7576026682"
   },
   "github": {
     "pullRequestWorkflowRunsAtInitialReview": [],
@@ -69,6 +79,10 @@
     "inlineReviewThreadsAtInitialReview": 0,
     "workflowRunsAtRound1ReviewHead": [],
     "combinedStatusesAtRound1ReviewHead": [],
+    "pullRequestWorkflowRunsAtFinalHead": [],
+    "combinedStatusesAtFinalHead": [],
+    "pushWorkflowRunsAtMergeCommit": [],
+    "combinedStatusesAtMergeCommit": [],
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
     "note": "The implementation commits include [skip ci]. No GitHub workflow or status check is claimed."
