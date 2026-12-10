@@ -45,7 +45,20 @@
     "HUD display, macOS/Windows native GUI/GPU, packaged player export, and device execution were not run.",
     "This is one GAME-02 vertical slice and does not complete health/inventory UI or savegame support."
   ],
+  "pullRequest": {
+    "number": 169,
+    "url": "https://github.com/zxcv859500/vibereal/pull/169",
+    "stateAtInitialInventory": "open",
+    "headAtInitialInventory": "2b64fb9c148a9f6b16d9eaa4f9ce0836abba4c0a",
+    "base": "main",
+    "baseSha": "2257e34363c5a5be1b27f018bf6796a6a63cc177"
+  },
   "github": {
+    "pullRequestWorkflowRunsAtInitialInventory": [],
+    "combinedStatusesAtInitialInventory": [],
+    "conversationCommentsAtInitialInventory": 0,
+    "submittedReviewsAtInitialInventory": 0,
+    "inlineReviewThreadsAtInitialInventory": 0,
     "actionsStartedByAgent": false,
     "localResultsAreGithubChecks": false,
     "note": "The feature commit includes [skip ci]; no GitHub workflow or status check is claimed."
