@@ -39,7 +39,7 @@
     }
   ],
   "limits": [
-    "GitHub run #120 (code head cabbbac5bede9b8413c30c3c3b0dca8d94384f71) failed in package-release while compiling unchanged Windows sources: behavior_editor.cpp, project_save_dialog.cpp, savegame_slots_dialog.cpp, and project_generations_dialog.cpp. The macOS helper build/sign step passed; the changed main.cpp had no diagnostic. Dependent Windows, export, and Linux package checks were skipped.",
+    "GitHub runs #119 (first head ed39a48ff8cfcf3ab807364ac64388c40171b7fd) and #120 (code head cabbbac5bede9b8413c30c3c3b0dca8d94384f71) failed in package-release on the same unchanged Windows sources: behavior_editor.cpp, project_save_dialog.cpp, savegame_slots_dialog.cpp, and project_generations_dialog.cpp. The macOS helper build/sign step passed; the changed main.cpp had no diagnostic. Dependent Windows, export, and Linux package checks were skipped. Their artifacts and logs are recorded below.",
     "GitHub run #122 (06c03c179db86aee53db85310336729d66c12528) passed its documentation-only change guard; all dependent native build and acceptance jobs were skipped. It is not product-code validation.",
     "AppKit/Win32 GUI, GPU, and supported-device acceptance remain outstanding. GitHub Actions were not manually started or rerun. Local Linux results are not GitHub status checks, and combined commit statuses were empty.",
     "This is one GAME-01 feature slice. Full start/progress/win/lose/checkpoint policies and native device acceptance remain open."
@@ -47,15 +47,28 @@
   "pullRequest": {
     "number": 166,
     "url": "https://github.com/zxcv859500/vibereal/pull/166",
-    "stateAtLastRead": "open",
-    "headShaAtLastRead": "cabbbac5bede9b8413c30c3c3b0dca8d94384f71",
+    "stateAtLastRead": "merged",
+    "headShaAtLastRead": "eb14796a238f638b997f7f6ab4b156d3fd0e4669",
+    "mergeCommitSha": "2561bc8ca4e87704ccff16b5efc8fe829952b50b",
+    "mergedAt": "2026-12-10T04:06:09Z",
+    "mergedAtAsiaSeoul": "2026-12-10 13:06:09 KST",
+    "finalReviewComment": "https://github.com/zxcv859500/vibereal/pull/166#issuecomment-7574622174",
+    "branchCleanup": {
+      "branch": "codex/game01-controllerless-custom-20261210",
+      "remoteDeleted": true,
+      "localDeleted": true
+    },
     "workflowSnapshots": [
       {
         "headSha": "ed39a48ff8cfcf3ab807364ac64388c40171b7fd",
         "runNumber": 119,
         "runId": 48466170630,
-        "status": "in_progress",
-        "conclusion": null,
+        "status": "completed",
+        "conclusion": "failure",
+        "artifactId": 16363673767,
+        "artifactDigest": "39c312bf25f1d8174ecf7c58c8bcfe2ba4dc9ffd0fd7757785daf06651c4deef",
+        "platformBuildDetails": "macOS helper build/sign passed. Windows helper cross-build failed on the same unchanged files as run #120; dependent native acceptance jobs were skipped.",
+        "logs": ["logs/github-run119-macos-helper-build.log", "logs/github-run119-windows-helper-build.log", "logs/github-run119-build-failure.json"],
         "combinedStatuses": []
       },
       {
@@ -78,8 +91,17 @@
         "conclusion": "success",
         "detail": "Documentation-only guard passed; native build, export, Windows, and Linux full-regression jobs skipped.",
         "combinedStatuses": []
+      },
+      {
+        "headSha": "eb14796a238f638b997f7f6ab4b156d3fd0e4669",
+        "runNumber": 123,
+        "runId": 48468581653,
+        "status": "completed",
+        "conclusion": "success",
+        "detail": "Documentation-only guard passed; native build, export, Windows, and Linux full-regression jobs skipped.",
+        "combinedStatuses": []
       }
     ],
-    "note": "Workflow runs and logs were inspected read-only. Snapshots record the named heads; no Actions run was started or rerun."
+    "note": "Workflow runs and logs were inspected read-only. Run #119 was first observed in progress and later rechecked to terminal failure; snapshots record the named heads. No Actions run was started or rerun."
   }
 }
