@@ -90,6 +90,8 @@ func aiProjectContext(project *GameProject) (fields, error) {
 		modelName := asset.Model.Name
 		if asset.assetKind() == "image" {
 			modelName = "PNG 이미지"
+		} else if asset.assetKind() == "audio" {
+			modelName = "WAV 오디오"
 		}
 		assets = append(assets, aiProjectAsset{ID: asset.ID, Name: asset.Name, Model: modelName, UsedBy: uses})
 	}

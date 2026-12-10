@@ -1,0 +1,3 @@
+COMMAND: env GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio
+
+EXIT_CODE=0

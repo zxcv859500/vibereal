@@ -13,7 +13,7 @@
 
 // The list and preview share a stable project asset ID. Actor selection is independent.
 struct AssetLibrary {
-    HWND search{}, list{}, preview{}, title{}, summary{}, rename{}, replace{}, source{}, usageDetails{}, deduplicate{}, replaceReferences{}, folder{}, remove{}, empty{};
+    HWND search{}, list{}, preview{}, title{}, summary{}, rename{}, replace{}, source{}, usageDetails{}, deduplicate{}, replaceReferences{}, folder{}, audioPlay{}, remove{}, empty{};
     nlohmann::json usage = nlohmann::json::object();
     nlohmann::json dedup = nlohmann::json::object();
     std::string selectedID;
@@ -23,11 +23,19 @@ struct AssetLibrary {
     bool placeable{};
     bool baseColorEligible{};
     bool revealImport = false;
+    bool audioPlaying = false;
+    std::string audioAssetID, audioWAV;
+    std::string audioInfoEncoded;
+    std::wstring audioInfoText;
+    UINT audioDurationMS{};
+    std::vector<uint8_t> audioBytes;
     void refresh(const nlohmann::json &scene);
     void selectRow(const nlohmann::json &scene);
     void details(const nlohmann::json &scene);
     void drawPreview(const DRAWITEMSTRUCT &item);
     void stopPreview();
+    void playAudioPreview(const nlohmann::json &scene);
+    void stopAudioPreview();
     static std::string normalizedKind(const nlohmann::json &asset);
     static const nlohmann::json *find(const nlohmann::json &scene, const std::string &id);
 

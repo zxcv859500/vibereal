@@ -1,13 +1,57 @@
 #import "ProjectAssets.h"
 #import "ModelThumbnail.h"
 #import "WorkspaceChrome.h"
+#import <stdint.h>
+#import <string.h>
 
-@interface VRProjectAssets () <NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate>
+@interface VRProjectAssets () <NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate, NSSoundDelegate>
 @end
 
 static NSString *VRProjectAssetKind(NSDictionary *asset) {
     NSString *kind = VRString(asset[@"kind"]);
     return kind.length ? kind : @"mesh";
+}
+
+static uint16_t VRReadLE16(const uint8_t *bytes) {
+    return (uint16_t)bytes[0] | (uint16_t)bytes[1] << 8;
+}
+
+static uint32_t VRReadLE32(const uint8_t *bytes) {
+    return (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8 | (uint32_t)bytes[2] << 16 | (uint32_t)bytes[3] << 24;
+}
+
+static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
+    NSData *wav = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+    if (wav.length < 44 || wav.length > (8u << 20)) return nil;
+    const uint8_t *bytes = wav.bytes;
+    if (memcmp(bytes, "RIFF", 4) || memcmp(bytes + 8, "WAVE", 4) || (uint64_t)VRReadLE32(bytes + 4) + 8 != wav.length) return nil;
+    BOOL hasFormat = NO, hasData = NO;
+    uint16_t channels = 0, bits = 0, alignment = 0;
+    uint32_t rate = 0, byteRate = 0, payload = 0;
+    for (NSUInteger offset = 12; offset < wav.length;) {
+        if (wav.length - offset < 8) return nil;
+        uint32_t size = VRReadLE32(bytes + offset + 4);
+        uint64_t start = (uint64_t)offset + 8, end = start + size, next = end + (size & 1);
+        if (end > wav.length || next > wav.length) return nil;
+        if (!memcmp(bytes + offset, "fmt ", 4)) {
+            if (hasFormat || size < 16 || VRReadLE16(bytes + start) != 1) return nil;
+            hasFormat = YES;
+            channels = VRReadLE16(bytes + start + 2); rate = VRReadLE32(bytes + start + 4);
+            byteRate = VRReadLE32(bytes + start + 8); alignment = VRReadLE16(bytes + start + 12);
+            bits = VRReadLE16(bytes + start + 14);
+            if (size != 16 && (size < 18 || VRReadLE16(bytes + start + 16) != size - 18)) return nil;
+        } else if (!memcmp(bytes + offset, "data", 4)) {
+            if (hasData) return nil;
+            hasData = YES; payload = size;
+        }
+        offset = (NSUInteger)next;
+    }
+    uint32_t frame = (uint32_t)channels * (bits / 8);
+    if (!hasFormat || !hasData || !payload || channels < 1 || channels > 2 || rate < 8000 || rate > 48000 ||
+        (bits != 8 && bits != 16) || alignment != frame || byteRate != rate * frame || payload % frame) return nil;
+    uint64_t duration = (uint64_t)(payload / frame) * 1000 / rate;
+    if (!duration || duration > 120000) return nil;
+    return @{ @"sampleRate": @(rate), @"channels": @(channels), @"bits": @(bits), @"durationMS": @(duration) };
 }
 
 @implementation VRProjectAssets {
@@ -17,12 +61,16 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     NSView *_empty;
     NSTextField *_emptyTitle, *_emptyHint, *_meshInfo;
     NSImageView *_preview;
-    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_replaceAndDelete, *_folder, *_remove;
+    NSButton *_replace, *_rename, *_sourceEdit, *_usageDetails, *_deduplicate, *_audioPlay, *_audioStop, *_replaceAndDelete, *_folder, *_remove;
     NSStackView *_assetActions;
     NSPopUpButton *_baseColor;
     NSArray *_assets, *_visible, *_sourceIDs;
     NSDictionary *_usage, *_assetDedup, *_previewMesh;
     NSString *_previewPNG;
+    NSString *_audioAssetID, *_audioWAV;
+    NSSound *_audioSound;
+    NSString *_audioInfoWAV;
+    NSDictionary *_audioInfo;
     NSString *_selectedID, *_projectRevision;
     NSWindow *_sourceWindow;
     NSTextView *_sourceTextView;
@@ -31,6 +79,11 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     NSString *_sourceAssetID, *_sourceRevision;
     NSOperationQueue *_renderQueue;
     BOOL _editing, _reloading, _sourceSaving;
+}
+
+- (void)dealloc {
+    [self stopAudioPreview:nil];
+    [_renderQueue cancelAllOperations];
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -124,6 +177,11 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
                                     action:@selector(showUsageDetails:)];
     _usageDetails.identifier = @"library-usage";
     [_usageDetails setAccessibilityLabel:@"프로젝트 에셋 사용처 보기"];
+    _audioPlay = [VRActionButton button:@"미리 듣기" symbol:@"play.fill" style:VRSubtleButton target:self action:@selector(playAudioPreview:)];
+    _audioPlay.identifier = @"library-audio-play";
+    _audioStop = [VRActionButton button:@"중지" symbol:@"stop.fill" style:VRSubtleButton target:self action:@selector(stopAudioPreview:)];
+    _audioStop.identifier = @"library-audio-stop";
+    _audioPlay.hidden = _audioStop.hidden = YES;
     _deduplicate = [VRActionButton button:@"중복 통합"
                                    symbol:@"square.3.layers.3d"
                                     style:VRSubtleButton
@@ -148,6 +206,8 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     _assetActions = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 6);
     [_assetActions addArrangedSubview:_usageDetails];
     [_assetActions addArrangedSubview:_deduplicate];
+    [_assetActions addArrangedSubview:_audioPlay];
+    [_assetActions addArrangedSubview:_audioStop];
     _baseColor = [NSPopUpButton new];
     _baseColor.identifier = @"library-base-color";
     _baseColor.target = self;
@@ -258,7 +318,7 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     _empty.hidden = _visible.count > 0;
     _emptyTitle.stringValue = _assets.count ? @"검색 결과가 없습니다" : @"아직 프로젝트 에셋이 없습니다";
     _emptyHint.stringValue =
-        _assets.count ? @"다른 이름으로 검색하세요." : @"에셋 가져오기로 PNG 이미지나 정적 모델을 추가하세요.";
+        _assets.count ? @"다른 이름으로 검색하세요." : @"에셋 가져오기로 PNG, PCM WAV 또는 정적 모델을 추가하세요.";
     [self updateSelection];
 }
 - (void)controlTextDidChange:(NSNotification *)note {
@@ -272,7 +332,9 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     NSTableCellView *cell = [NSTableCellView new];
     NSStackView *line = VRStack(NSUserInterfaceLayoutOrientationHorizontal, 7);
     VRFill(line, cell, NSEdgeInsetsMake(0, 9, 0, 9));
-    [line addArrangedSubview:VRIconView([asset[@"kind"] isEqual:@"image"] ? @"photo" : @"cube", 12, VRBlue(), 16)];
+    NSString *kind = VRProjectAssetKind(asset);
+    NSString *symbol = [kind isEqual:@"image"] ? @"photo" : [kind isEqual:@"audio"] ? @"waveform" : @"cube";
+    [line addArrangedSubview:VRIconView(symbol, 12, VRBlue(), 16)];
     NSTextField *name = VRLabel(VRString(asset[@"name"]), 12, NSFontWeightMedium);
     [name setContentCompressionResistancePriority:350 forOrientation:NSLayoutConstraintOrientationHorizontal];
     [line addArrangedSubview:name];
@@ -282,7 +344,9 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     uses.textColor = VRMuted();
     [line addArrangedSubview:uses];
     cell.textField = name;
-    cell.toolTip = [asset[@"kind"] isEqual:@"image"] ? [NSString stringWithFormat:@"%@ · PNG 이미지", name.stringValue] : name.stringValue;
+    cell.toolTip = [kind isEqual:@"image"] ? [NSString stringWithFormat:@"%@ · PNG 이미지", name.stringValue]
+                  : [kind isEqual:@"audio"] ? [NSString stringWithFormat:@"%@ · PCM WAV 오디오", name.stringValue]
+                                             : name.stringValue;
     return cell;
 }
 - (void)tableViewSelectionDidChange:(NSNotification *)note {
@@ -299,6 +363,10 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     NSDictionary *asset = self.selectedAsset, *mesh = asset[@"model"];
     BOOL enabled = asset && _editing;
     BOOL image = [asset[@"kind"] isEqual:@"image"];
+    BOOL audio = [asset[@"kind"] isEqual:@"audio"];
+    NSString *assetID = VRString(asset[@"id"]), *wav = VRString(asset[@"audioWav"]);
+    if (_audioSound && (!enabled || ![assetID isEqualToString:_audioAssetID] || ![wav isEqualToString:_audioWAV]))
+        [self stopAudioPreview:nil];
     BOOL hasUV = [mesh[@"texcoords"] isKindOfClass:NSArray.class] && [mesh[@"texcoords"] count] > 0;
     [_baseColor removeAllItems];
     NSMenuItem *none = [_baseColor.menu addItemWithTitle:@"기본색 연결 안 함" action:nil keyEquivalent:@""];
@@ -323,6 +391,12 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     _deduplicate.toolTip = duplicateCount
         ? [NSString stringWithFormat:@"SHA-256 %@ · 같은 콘텐츠 %lu개를 선택한 에셋 ID로 통합", hash, (unsigned long)duplicateCount]
         : @"이 에셋과 콘텐츠가 같은 프로젝트 에셋이 없습니다.";
+    _audioPlay.hidden = !audio;
+    _audioStop.hidden = !audio;
+    _usageDetails.hidden = audio;
+    _deduplicate.hidden = audio;
+    _audioPlay.enabled = enabled;
+    _audioStop.enabled = audio && _audioSound != nil && [_audioAssetID isEqualToString:assetID];
     NSUInteger replacementCount = 0;
     NSString *assetKind = VRProjectAssetKind(asset);
     for (NSDictionary *candidate in _assets)
@@ -335,8 +409,10 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     _replaceAndDelete.toolTip = replacementCount
         ? @"같은 종류의 에셋을 골라 레벨·프리팹·재질의 모든 참조를 바꾼 뒤 원본을 삭제합니다. 한 번 실행 취소할 수 있습니다."
         : @"같은 종류의 대체 에셋을 먼저 프로젝트에 추가하세요.";
-    _replace.title = image ? @"이미지 다시 연결…" : @"모델 다시 연결…";
-    _replace.toolTip = image ? @"새 PNG를 프로젝트에 복사하고 같은 에셋 ID를 유지합니다. 원본 파일 경로는 저장하지 않습니다." : @"새 OBJ, glTF 또는 GLB를 프로젝트에 복사하고 기존 사용처를 유지합니다. 원본 파일 경로는 저장하지 않습니다.";
+    _replace.title = image ? @"이미지 다시 연결…" : audio ? @"오디오 다시 연결…" : @"모델 다시 연결…";
+    _replace.toolTip = image ? @"새 PNG를 프로젝트에 복사하고 같은 에셋 ID를 유지합니다. 원본 파일 경로는 저장하지 않습니다."
+                     : audio ? @"새 PCM WAV를 프로젝트에 복사하고 같은 에셋 ID를 유지합니다. 원본 파일 경로는 저장하지 않습니다."
+                             : @"새 OBJ, glTF 또는 GLB를 프로젝트에 복사하고 기존 사용처를 유지합니다. 원본 파일 경로는 저장하지 않습니다.";
     _sourceEdit.enabled = enabled && [_sourceIDs containsObject:asset[@"id"]];
     _folder.enabled = enabled && _projectRevision.length > 0;
     _folder.hidden = !_editing;
@@ -345,10 +421,28 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
         ? [NSString stringWithFormat:@"현재 폴더: %@. 프로젝트 저장 폴더 안에서 이동하며 에셋 ID와 참조는 유지합니다.", folder]
         : @"프로젝트 저장 폴더의 assets/ 아래 기본 위치에 있습니다. OBJ 원본이 있으면 함께 이동합니다.";
     if (self.selectionChanged)
-        self.selectionChanged(enabled && !image);
-    _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)] : @"";
+        self.selectionChanged(enabled && [VRProjectAssetKind(asset) isEqual:@"mesh"]);
+    if (audio && ![_audioInfoWAV isEqualToString:wav]) {
+        _audioInfoWAV = [wav copy];
+        _audioInfo = VRProjectWAVInfo(wav);
+    }
+    NSDictionary *audioInfo = audio ? _audioInfo : nil;
+    if (audioInfo) {
+        NSString *channels = [audioInfo[@"channels"] integerValue] == 1 ? @"모노" : @"스테레오";
+        _meshInfo.stringValue = [NSString stringWithFormat:@"PCM WAV · %lu Hz · %@ · %lu bit · %.2f초",
+            (unsigned long)[audioInfo[@"sampleRate"] unsignedIntegerValue], channels,
+            (unsigned long)[audioInfo[@"bits"] unsignedIntegerValue], [audioInfo[@"durationMS"] doubleValue] / 1000.0];
+    } else {
+        _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)] : @"";
+    }
     _meshInfo.toolTip = hash.length ? [NSString stringWithFormat:@"콘텐츠 SHA-256: %@", hash] : @"";
-    _preview.toolTip = image ? @"프로젝트에서 공유하는 PNG 이미지 미리보기" : @"정적 메시 미리보기";
+    _preview.toolTip = image ? @"프로젝트에서 공유하는 PNG 이미지 미리보기" : audio ? @"프로젝트 안에 보관된 PCM WAV 오디오" : @"정적 메시 미리보기";
+    if (audio) {
+        _previewPNG = nil;
+        _previewMesh = nil;
+        _preview.image = [NSImage imageWithSystemSymbolName:@"waveform" accessibilityDescription:@"WAV 오디오"];
+        return;
+    }
     if (image) {
         NSString *png = asset[@"png"];
         if ([_previewPNG isEqualToString:png] && !_previewMesh)
@@ -398,6 +492,49 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
     if (!_editing || !asset || !self.performCommand)
         return;
     self.performCommand(@{ @"type" : @"assetUsageGet", @"assetId" : asset[@"id"] });
+}
+- (void)playAudioPreview:(id)sender {
+    NSDictionary *asset = self.selectedAsset;
+    NSString *wav = VRString(asset[@"audioWav"]), *assetID = VRString(asset[@"id"]);
+    if (!_editing || ![asset[@"kind"] isEqual:@"audio"] || !wav.length) return;
+    [self stopAudioPreview:nil];
+    NSData *data = [[NSData alloc] initWithBase64EncodedString:wav options:0];
+    NSSound *sound = data ? [[NSSound alloc] initWithData:data byReference:NO] : nil;
+    if (!sound) {
+        if (self.message) self.message(@"PCM WAV 미리듣기를 열지 못했습니다.");
+        return;
+    }
+    sound.delegate = self;
+    if (![sound play]) {
+        sound.delegate = nil;
+        if (self.message) self.message(@"PCM WAV 미리듣기를 시작하지 못했습니다.");
+        return;
+    }
+    _audioSound = sound;
+    _audioAssetID = [assetID copy];
+    _audioWAV = [wav copy];
+    _audioStop.enabled = YES;
+}
+- (void)stopAudioPreview:(id)sender {
+    if (_audioSound) {
+        _audioSound.delegate = nil;
+        [_audioSound stop];
+    }
+    _audioSound = nil;
+    _audioAssetID = nil;
+    _audioWAV = nil;
+    _audioStop.enabled = NO;
+}
+- (void)stopAudioPreview {
+    [self stopAudioPreview:nil];
+}
+- (void)sound:(NSSound *)sound didFinishPlaying:(BOOL)finished {
+    if (_audioSound != sound) return;
+    _audioSound.delegate = nil;
+    _audioSound = nil;
+    _audioAssetID = nil;
+    _audioWAV = nil;
+    _audioStop.enabled = NO;
 }
 - (void)deduplicateSelected:(id)sender {
     NSDictionary *asset = self.selectedAsset;
@@ -472,7 +609,7 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
 }
 - (void)chooseBaseColor:(id)sender {
     NSDictionary *asset = self.selectedAsset;
-    if (!_editing || !asset || [asset[@"kind"] isEqual:@"image"] || !self.performCommand) return;
+    if (!_editing || !asset || ![VRProjectAssetKind(asset) isEqual:@"mesh"] || !self.performCommand) return;
     NSString *imageID = _baseColor.selectedItem.representedObject;
     if ([VRString(asset[@"baseColorImageId"]) isEqual:(imageID ?: @"")]) return;
     self.performCommand(@{@"type" : @"assetBaseColorSet", @"assetId" : asset[@"id"],
@@ -480,7 +617,7 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
 }
 - (void)placeSelected:(id)sender {
     NSDictionary *asset = self.selectedAsset;
-    if (_editing && asset && ![asset[@"kind"] isEqual:@"image"] && self.performCommand)
+    if (_editing && asset && [VRProjectAssetKind(asset) isEqual:@"mesh"] && self.performCommand)
         self.performCommand(@{@"type" : @"assetPlace", @"assetId" : asset[@"id"]});
 }
 - (void)replaceSelected:(id)sender {
@@ -489,11 +626,12 @@ static NSString *VRProjectAssetKind(NSDictionary *asset) {
         return;
     NSOpenPanel *panel = [NSOpenPanel openPanel];
     BOOL image = [asset[@"kind"] isEqual:@"image"];
-    panel.allowedFileTypes = image ? @[ @"png" ] : @[ @"obj", @"gltf", @"glb" ];
-    panel.prompt = image ? @"이미지 다시 연결" : @"모델 다시 연결";
+    BOOL audio = [asset[@"kind"] isEqual:@"audio"];
+    panel.allowedFileTypes = image ? @[ @"png" ] : audio ? @[ @"wav" ] : @[ @"obj", @"gltf", @"glb" ];
+    panel.prompt = image ? @"이미지 다시 연결" : audio ? @"오디오 다시 연결" : @"모델 다시 연결";
     panel.message =
         [NSString stringWithFormat:@"‘%@’의 새 %@ 파일을 선택하세요. 파일 내용은 프로젝트에 복사하고 에셋 ID와 모든 사용처를 유지합니다. 원본 파일 경로는 저장하지 않습니다.",
-                                   VRString(asset[@"name"]), image ? @"PNG 이미지" : @"OBJ, glTF 또는 GLB 모델"];
+                                   VRString(asset[@"name"]), image ? @"PNG 이미지" : audio ? @"PCM WAV 오디오" : @"OBJ, glTF 또는 GLB 모델"];
     [panel beginSheetModalForWindow:self.window
                   completionHandler:^(NSModalResponse result) {
                       if (result == NSModalResponseOK && panel.URL && self.performCommand)

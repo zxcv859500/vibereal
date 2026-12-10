@@ -1,0 +1,4 @@
+COMMAND: python3 tests/native_png_asset_library_wiring.py
+PASS: PNG project assets are portable in storage and handled by both native libraries
+
+EXIT_CODE=0

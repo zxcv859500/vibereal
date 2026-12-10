@@ -259,6 +259,9 @@ func TestProjectAssetBundleFolderCommandValidatesAndSupportsUndoRedo(t *testing.
 		wantVersion := baseVersion
 		if want != "" {
 			wantVersion = gameProjectAssetBundleFoldersVersion
+			if wantVersion < baseVersion {
+				wantVersion = baseVersion
+			}
 		}
 		if d.project.Assets[0].BundleFolder != want || d.project.AssetSources[assetID] != source || d.project.Version != wantVersion {
 			t.Fatalf("asset move changed folder/source/version unexpectedly: folder=%q sourceMatch=%v version=%d wantVersion=%d", d.project.Assets[0].BundleFolder, d.project.AssetSources[assetID] == source, d.project.Version, wantVersion)

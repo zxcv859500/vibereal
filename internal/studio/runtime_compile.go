@@ -463,6 +463,9 @@ func (p GameProject) nativeDeploymentProject() (GameProject, error) {
 		}
 	}
 	resolved.Assets = referencedAssets(p.Assets, used)
+	if resolved.Version == gameProjectAudioAssetsVersion {
+		resolved.Version = gameProjectAssetBundleFoldersVersion
+	}
 	clearProjectAssetBundleFolders(&resolved)
 	if err := resolved.validate(); err != nil {
 		return GameProject{}, err

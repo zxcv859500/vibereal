@@ -1,0 +1,4 @@
+COMMAND: python3 tests/native_mesh_import_wiring.py
+PASS: OBJ, glTF and GLB are wired into both native project asset drawers
+
+EXIT_CODE=0

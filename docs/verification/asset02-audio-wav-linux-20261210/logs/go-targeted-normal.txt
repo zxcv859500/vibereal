@@ -1,0 +1,4 @@
+COMMAND: env TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'TestProjectWAV|TestProjectAssetBundleFolder|TestProjectPNGAsset|TestBrowserProject' -count=1
+ok  	vibereal.studio/editor/internal/studio	0.449s
+
+EXIT_CODE=0

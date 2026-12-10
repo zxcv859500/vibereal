@@ -18,7 +18,7 @@ gltf = read("internal/studio/gltf.go")
 browser = read("web/editor.js")
 
 assert '[type isEqual:@"assetImport"]' in mac_studio
-assert '@[ @"png", @"obj", @"gltf", @"glb" ]' in mac_studio
+assert '@[ @"png", @"wav", @"obj", @"gltf", @"glb" ]' in mac_studio
 assert '@[ @"obj", @"gltf", @"glb" ]' in mac_assets
 assert '"에셋 가져오기…"' in mac_workspace
 assert 'L"*.obj;*.gltf;*.glb"' in windows

@@ -22,6 +22,7 @@ type assetDedupContent struct {
 	Normals          []float64 `json:"normals,omitempty"`
 	Texcoords        []float64 `json:"texcoords,omitempty"`
 	PNG              string    `json:"png,omitempty"`
+	AudioWAV         string    `json:"audioWav,omitempty"`
 	BaseColorImageID string    `json:"baseColorImageId,omitempty"`
 	UVOrigin         string    `json:"uvOrigin,omitempty"`
 	OBJSource        string    `json:"objSource,omitempty"`
@@ -34,9 +35,12 @@ type assetDedupGroup struct {
 
 func (p GameProject) assetDedupFingerprint(asset Asset) ([]byte, string, error) {
 	content := assetDedupContent{Kind: asset.assetKind()}
-	if content.Kind == "image" {
+	switch content.Kind {
+	case "image":
 		content.PNG = asset.PNG
-	} else {
+	case "audio":
+		content.AudioWAV = asset.AudioWAV
+	default:
 		content.Vertices = asset.Model.Vertices
 		content.Indices = asset.Model.Indices
 		content.Normals = asset.Model.Normals

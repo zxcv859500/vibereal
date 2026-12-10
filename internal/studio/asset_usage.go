@@ -135,6 +135,8 @@ func (p GameProject) assetUsageDocument(assetID string) (string, string, error) 
 	kind := "정적 메시"
 	if asset.assetKind() == "image" {
 		kind = "PNG 이미지"
+	} else if asset.assetKind() == "audio" {
+		kind = "WAV 오디오"
 	}
 	var text strings.Builder
 	fmt.Fprintf(&text, "에셋: %s\n종류: %s\n\n", assetUsageLabel(asset.Name), kind)

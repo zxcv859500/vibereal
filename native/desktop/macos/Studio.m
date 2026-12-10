@@ -312,6 +312,8 @@ static NSString *choiceTitle(NSString *key) {
 }
 - (void)refreshAssetDrawer {
     BOOL project = _assetSource.selectedSegment == 1;
+    if (!project || _dock != 2 || _playing)
+        [_projectAssets stopAudioPreview];
     _projectAssets.hidden = !project;
     BOOL levels = _assetSource.selectedSegment == 2;
     BOOL prefabs = _assetSource.selectedSegment == 3;
@@ -970,7 +972,7 @@ static NSString *choiceTitle(NSString *key) {
         panel.prompt = save ? @"폴더에 저장" : @"프로젝트 열기";
     } else {
         panel.allowedFileTypes = [type isEqual:@"assetImport"]
-                                     ? @[ @"png", @"obj", @"gltf", @"glb" ]
+                                     ? @[ @"png", @"wav", @"obj", @"gltf", @"glb" ]
                                      : [type isEqual:@"obj"] ? @[ @"obj" ]
                                      : [type isEqual:@"export"] ? @[ @"html" ] : @[ @"vibereal", @"json" ];
     }
@@ -1017,7 +1019,7 @@ static NSString *choiceTitle(NSString *key) {
     [self showDock:2];
     _importingAsset = YES;
     [_host send:@{@"type":@"assetImport", @"path":path}];
-    [self status:@"모델을 가져오는 중입니다."];
+    [self status:@"프로젝트 에셋을 가져오는 중입니다."];
 }
 - (void)importAsset:(id)sender {
     [self picker:@"assetImport" save:NO];

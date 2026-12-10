@@ -31,6 +31,21 @@ func marshalGameRuntimeProject(project GameProject) ([]byte, error) {
 	if err := project.validate(); err != nil {
 		return nil, err
 	}
+	// Project-local audio is authoring-only until the runtime audio system can
+	// resolve and play it. Keep WAV bytes out of packaged player data.
+	assets := project.Assets[:0]
+	for _, asset := range project.Assets {
+		if asset.assetKind() != "audio" {
+			assets = append(assets, asset)
+		}
+	}
+	project.Assets = assets
+	// Authoring-only audio and asset storage folders do not affect the runtime
+	// project format once their fields have been removed.
+	if project.Version == gameProjectAudioAssetsVersion {
+		project.Version = gameProjectAssetBundleFoldersVersion
+	}
+	clearProjectAssetBundleFolders(&project)
 	if !validStoredGameProjectCoreVersion(project.Version) {
 		return nil, errors.New("게임 실행 데이터의 프로젝트 형식을 확인하세요.")
 	}

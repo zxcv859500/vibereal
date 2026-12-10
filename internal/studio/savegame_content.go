@@ -71,16 +71,26 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 	delete(content, "activeLevelId")
 	delete(content, "assetSources")
 	if assets, ok := content["assets"].([]any); ok {
+		kept := make([]any, 0, len(assets))
 		for _, value := range assets {
 			if asset, ok := value.(map[string]any); ok {
+				if asset["kind"] == "audio" {
+					continue
+				}
 				delete(asset, "bundleFolder")
 			}
+			kept = append(kept, value)
+		}
+		if len(kept) == 0 {
+			delete(content, "assets")
+		} else {
+			content["assets"] = kept
 		}
 	}
 	if version, ok := content["version"].(json.Number); ok {
 		if version.String() == "18" {
 			content["version"] = json.Number("17")
-		} else if version.String() == "22" {
+		} else if version.String() == "22" || version.String() == "23" {
 			content["version"] = json.Number("21")
 		}
 	}
@@ -131,6 +141,8 @@ func savegameContentSourceSchema(raw json.RawMessage) (map[string]any, error) {
 	if projectVersion == gameProjectAssetSourceVersion {
 		projectVersion = gameComponentTypesVersion
 	} else if projectVersion == gameProjectAssetBundleFoldersVersion {
+		projectVersion = gameProjectBaseColorAssetsVersion
+	} else if projectVersion == gameProjectAudioAssetsVersion {
 		projectVersion = gameProjectBaseColorAssetsVersion
 	}
 	return map[string]any{"projectVersion": projectVersion, "levels": levels}, nil

@@ -1,0 +1,4 @@
+COMMAND: python3 tests/native_wav_asset_library_wiring.py
+PASS: bounded WAV project assets are stored and previewed by both native hosts
+
+EXIT_CODE=0

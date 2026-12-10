@@ -1,0 +1,135 @@
+{
+  "feature": "ASSET-02 bounded project PCM WAV assets and Studio preview",
+  "recordedAtUTC": "2026-12-10T21:53:33Z",
+  "sourceBaseCommit": "2b8efe54aea53b43eab3724987f450b427ba870b",
+  "implementationCommit": "08ac79b7cfbc27dd4414db530bb7763fa79f57bc",
+  "reviewFixCommit": "3b67735f3f800a501365f3138d032b7ce47e2c6d",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "amd64",
+    "goVersion": "go1.26.11",
+    "workspace": "/workspace/vibereal",
+    "resultType": "local quota-free verification"
+  },
+  "featureScope": [
+    "Import/reimport bounded PCM WAV files into project-local typed assets without retaining source paths",
+    "Round-trip audio through project format 23 and portable project bundles, while rejecting malformed or under-versioned files",
+    "Show audio metadata and connect play/stop preview controls in macOS and Windows Studio asset drawers",
+    "Exclude authoring WAV bytes and the audio-only format marker from browser editing, AI provider context, packaged runtime data, native deployment, and save-content fingerprints"
+  ],
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -run 'TestProjectWAV|TestProjectAssetBundleFolder|TestProjectPNGAsset|TestBrowserProject' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 0.449,
+      "coverage": "WAV validation/import/reimport/project and portable round trips, runtime/deployment/save fingerprint exclusion, format 22/23 boundaries, browser compatibility rejection, and neighboring PNG/bundle regressions",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/go-targeted-normal.txt"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test -race ./internal/studio -run 'TestProjectWAV|TestProjectAssetBundleFolder|TestProjectPNGAsset|TestBrowserProject' -count=1",
+      "result": "passed",
+      "elapsed_seconds": 8.612,
+      "coverage": "R1 fixes: project audio model, WAV limits and portability, runtime/save-content exclusion, browser rejection and adjacent asset storage",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/go-targeted-race.txt"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache go vet ./internal/studio",
+      "result": "passed",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/go-vet.txt"
+    },
+    {
+      "command": "python3 tests/native_wav_asset_library_wiring.py",
+      "result": "passed",
+      "coverage": "macOS and Windows WAV picker, exact Hz metadata, explicit stop-on-hide and natural-completion timer wiring",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/wiring-wav.txt"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "passed",
+      "coverage": "neighboring PNG asset storage and native library wiring",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/wiring-png.txt"
+    },
+    {
+      "command": "python3 tests/native_mesh_import_wiring.py",
+      "result": "passed",
+      "coverage": "OBJ, glTF and GLB import/reimport wiring in both native drawers",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/wiring-mesh.txt"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_wav_asset_library_wiring.py tests/native_png_asset_library_wiring.py tests/native_mesh_import_wiring.py tools/build_windows_desktop.py",
+      "result": "passed",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/python-compile.txt"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/diff-check.txt"
+    }
+  ],
+  "fullSuiteProbe": {
+    "command": "TMPDIR=/dev/shm/vibereal-asset02-tmp GOCACHE=/dev/shm/vibereal-shared-gocache go test ./internal/studio -count=1",
+    "result": "failed",
+    "elapsed_seconds": 114.233,
+    "timing": "Rerun after R1 fixes. The raw Go output and final exit code are preserved.",
+    "observedFailures": [
+      "Native release fixtures reported missing required macOS template files and Windows engine-version resources.",
+      "Existing AI schema/provider, desktop Game UI preview, prefab export, compiled quest-checkpoint, and timeline fixtures failed; except for the OBJ test below, these cases were not individually isolated against base in this work unit.",
+      "The existing desktop OBJ source editor test failed; the same test also fails on the unchanged base commit 2b8efe54aea53b43eab3724987f450b427ba870b."
+    ],
+    "rawLogSaved": true,
+    "logPath": "docs/verification/asset02-audio-wav-linux-20261210/logs/go-studio-full-suite.txt"
+  },
+  "reviewRounds": [
+    {
+      "reviewedHead": "38b377999bc1370786e821c3f2b31e5e5d28121d",
+      "reviewer": "independent subagent",
+      "findings": [
+        "P2 Windows: async WAV playback left audioPlaying set after natural completion.",
+        "P2 macOS: hiding the drawer or switching away from project assets did not stop NSSound playback.",
+        "P3 macOS: integer kHz display truncated common sample rates such as 44,100 Hz.",
+        "P2 verification: failed full-suite output was not preserved as a raw log."
+      ],
+      "resolution": "Added a duration-based Windows completion timer, stop-on-hide/source-switch behavior on macOS, exact Hz display, and saved the post-fix full-suite log.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/187#issuecomment-7601344228",
+      "status": "fixed_pending_rereview"
+    },
+    {
+      "reviewedHead": "4bb58b6ee7c8bf76423b1a18b69b08ef09ae9f84",
+      "reviewer": "independent subagent",
+      "finding": "P2 success output/exit logs for targeted normal/race, vet, Python wiring and syntax, and diff checks were not preserved.",
+      "resolution": "Reran every passing verification command and saved stdout/stderr and exit codes under the evidence logs directory.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/187#issuecomment-7601596361",
+      "status": "fixed_pending_rereview"
+    },
+    {
+      "reviewedHead": "94fe03450fbedf20578546fde59d876c29700c76",
+      "reviewer": "independent subagent",
+      "findings": [
+        "P2 evidence: targeted normal elapsed time in summary.json did not match the preserved output.",
+        "P2 evidence: PNG and mesh wiring checks were summarized as one combined command while separate logs showed individual invocations.",
+        "P3 evidence: Go -run log command headers omitted quotes around regex alternation, and the full-suite failure log omitted its command header."
+      ],
+      "resolution": "Matched the normal-test elapsed time to its log, split PNG and mesh checks into separate summary entries, added shell-safe quoted Go command headers, and added the full-suite command header.",
+      "reviewComment": "https://github.com/zxcv859500/vibereal/pull/187#issuecomment-7601730155",
+      "status": "fixed_pending_rereview"
+    }
+  ],
+  "verificationAdjustments": [
+    "An initial targeted test invocation could not create /tmp test directories because the workspace overlay was full. Re-running with TMPDIR and GOCACHE on /dev/shm passed.",
+    "The post-review full Studio run retained all output and its exit code under the evidence directory; unrelated failures are listed in that raw log.",
+    "No GitHub Actions workflow was started or rerun, and no local result was represented as a GitHub status check."
+  ],
+  "platformLimitations": [
+    "xcodebuild/xcrun are unavailable; macOS AppKit compilation and interactive audio-device acceptance were not run.",
+    "clang++ and the MinGW cross compiler are unavailable; Windows native compilation and interactive audio-device acceptance were not run.",
+    "Native wiring checks inspect source integration; they do not establish OS compilation, GUI behavior, or audio-device acceptance."
+  ],
+  "externalDependenciesAdded": [],
+  "notRun": [
+    "macOS native build and GUI/device acceptance",
+    "Windows native build and GUI/device acceptance",
+    "Full repository regression suite"
+  ],
+  "githubActionsManuallyStarted": false,
+  "localGithubStatusCheckPosted": false
+}

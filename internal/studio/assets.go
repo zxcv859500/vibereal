@@ -23,6 +23,7 @@ type Asset struct {
 	Kind             string `json:"kind,omitempty"`
 	Model            Mesh   `json:"model,omitempty"`
 	PNG              string `json:"png,omitempty"`
+	AudioWAV         string `json:"audioWav,omitempty"`
 	BaseColorImageID string `json:"baseColorImageId,omitempty"`
 	UVOrigin         string `json:"uvOrigin,omitempty"`
 	BundleFolder     string `json:"bundleFolder,omitempty"`
@@ -48,6 +49,7 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 		Kind             string `json:"kind,omitempty"`
 		Model            *Mesh  `json:"model,omitempty"`
 		PNG              string `json:"png,omitempty"`
+		AudioWAV         string `json:"audioWav,omitempty"`
 		BaseColorImageID string `json:"baseColorImageId,omitempty"`
 		UVOrigin         string `json:"uvOrigin,omitempty"`
 		BundleFolder     string `json:"bundleFolder,omitempty"`
@@ -63,6 +65,8 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 			return nil, errors.New("PNG 이미지 에셋에는 재질 참조를 저장할 수 없습니다.")
 		}
 		result.PNG = a.PNG
+	case "audio":
+		result.AudioWAV = a.AudioWAV
 	default:
 		return nil, errors.New("에셋 종류를 확인하세요.")
 	}
@@ -86,8 +90,8 @@ func (a Asset) validateStructure() error {
 	}
 	switch a.assetKind() {
 	case "mesh":
-		if a.PNG != "" {
-			return errors.New("메시 에셋에는 PNG 이미지를 저장할 수 없습니다.")
+		if a.PNG != "" || a.AudioWAV != "" {
+			return errors.New("메시 에셋에는 이미지·오디오 파일을 저장할 수 없습니다.")
 		}
 		if a.UVOrigin != "" && (a.UVOrigin != "top-left" && a.UVOrigin != "bottom-left" || len(a.Model.Texcoords) == 0) {
 			return errors.New("메시 UV 원점은 UV가 있는 top-left 또는 bottom-left 에셋이어야 합니다.")
@@ -97,10 +101,20 @@ func (a Asset) validateStructure() error {
 		}
 		return a.Model.validate()
 	case "image":
-		if a.Kind != "image" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+		if a.Kind != "image" || a.AudioWAV != "" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.PNG == "" || len(a.PNG) > base64.StdEncoding.EncodedLen(gameUIMaxImageBytes) || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
 			return errors.New("PNG 이미지 에셋의 형식을 확인하세요.")
 		}
 		return nil
+	case "audio":
+		if a.Kind != "audio" || a.AudioWAV == "" || len(a.AudioWAV) > base64.StdEncoding.EncodedLen(maxProjectAssetWAVFileBytes) || a.PNG != "" || a.BaseColorImageID != "" || a.UVOrigin != "" || a.Model.Name != "" || len(a.Model.Vertices) != 0 || len(a.Model.Indices) != 0 || len(a.Model.Normals) != 0 || len(a.Model.Texcoords) != 0 {
+			return errors.New("WAV 오디오 에셋의 형식을 확인하세요.")
+		}
+		wav, err := base64.StdEncoding.Strict().DecodeString(a.AudioWAV)
+		if err != nil {
+			return errors.New("WAV 오디오 데이터의 base64 형식이 잘못되었습니다.")
+		}
+		_, err = inspectProjectWAV(wav)
+		return err
 	default:
 		return errors.New("지원하지 않는 에셋 종류입니다.")
 	}
@@ -166,6 +180,15 @@ func projectHasMeshAttributes(project GameProject) bool {
 func projectHasTypedAssets(project GameProject) bool {
 	for _, asset := range project.Assets {
 		if asset.Kind != "" || asset.assetKind() == "image" {
+			return true
+		}
+	}
+	return false
+}
+
+func projectHasAudioAssets(project GameProject) bool {
+	for _, asset := range project.Assets {
+		if asset.assetKind() == "audio" {
 			return true
 		}
 	}
@@ -239,6 +262,7 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 		Kind             string          `json:"kind,omitempty"`
 		Model            json.RawMessage `json:"model,omitempty"`
 		PNG              string          `json:"png,omitempty"`
+		AudioWAV         string          `json:"audioWav,omitempty"`
 		BaseColorImageID string          `json:"baseColorImageId,omitempty"`
 		UVOrigin         string          `json:"uvOrigin,omitempty"`
 		BundleFolder     string          `json:"bundleFolder,omitempty"`
@@ -246,9 +270,10 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	if err := decodeRequired(data, &wire, "id", "name"); err != nil {
 		return err
 	}
-	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, BaseColorImageID: wire.BaseColorImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder}
+	next := Asset{ID: wire.ID, Name: wire.Name, Kind: wire.Kind, PNG: wire.PNG, AudioWAV: wire.AudioWAV, BaseColorImageID: wire.BaseColorImageID, UVOrigin: wire.UVOrigin, BundleFolder: wire.BundleFolder}
 	_, modelPresent := fields["model"]
 	_, pngPresent := fields["png"]
+	_, audioPresent := fields["audioWav"]
 	_, imageIDPresent := fields["baseColorImageId"]
 	_, uvOriginPresent := fields["uvOrigin"]
 	if rawFolder, present := fields["bundleFolder"]; present && bytes.Equal(bytes.TrimSpace(rawFolder), []byte("null")) {
@@ -262,15 +287,19 @@ func (a *Asset) UnmarshalJSON(data []byte) error {
 	}
 	switch next.assetKind() {
 	case "mesh":
-		if !modelPresent || pngPresent || bytes.Equal(bytes.TrimSpace(wire.Model), []byte("null")) || imageIDPresent && !idPattern.MatchString(wire.BaseColorImageID) {
-			return errors.New("메시 에셋에는 model 속성이 필요하며 PNG 속성은 허용되지 않습니다.")
+		if !modelPresent || pngPresent || audioPresent || bytes.Equal(bytes.TrimSpace(wire.Model), []byte("null")) || imageIDPresent && !idPattern.MatchString(wire.BaseColorImageID) {
+			return errors.New("메시 에셋에는 model 속성이 필요하며 이미지·오디오 속성은 허용되지 않습니다.")
 		}
 		if err := json.Unmarshal(wire.Model, &next.Model); err != nil {
 			return err
 		}
 	case "image":
-		if wire.Kind != "image" || !pngPresent || modelPresent || imageIDPresent || uvOriginPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
+		if wire.Kind != "image" || !pngPresent || audioPresent || modelPresent || imageIDPresent || uvOriginPresent || bytes.Equal(bytes.TrimSpace(fields["png"]), []byte("null")) {
 			return errors.New("PNG 이미지 에셋에는 png 문자열만 저장해야 합니다.")
+		}
+	case "audio":
+		if wire.Kind != "audio" || !audioPresent || pngPresent || modelPresent || imageIDPresent || uvOriginPresent || bytes.Equal(bytes.TrimSpace(fields["audioWav"]), []byte("null")) {
+			return errors.New("WAV 오디오 에셋에는 audioWav 문자열만 저장해야 합니다.")
 		}
 	default:
 		return errors.New("지원하지 않는 에셋 종류입니다.")
@@ -311,12 +340,13 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 	if len(name) > 80 {
 		ext := filepath.Ext(op.Path)
 		name = name[:80]
-		if strings.EqualFold(ext, ".png") || strings.EqualFold(ext, ".obj") || strings.EqualFold(ext, ".gltf") || strings.EqualFold(ext, ".glb") {
+		if strings.EqualFold(ext, ".png") || strings.EqualFold(ext, ".obj") || strings.EqualFold(ext, ".gltf") || strings.EqualFold(ext, ".glb") || strings.EqualFold(ext, ".wav") {
 			copy(name[76:], []rune(ext))
 		}
 	}
 	var mesh Mesh
 	var imagePNG string
+	var audioWAV string
 	var sourceText string
 	var uvOrigin string
 	switch strings.ToLower(filepath.Ext(op.Path)) {
@@ -329,10 +359,25 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 			return nil, "", nil, err
 		}
 		imagePNG = pngData
+	case ".wav":
+		if op.Type == "obj" {
+			return nil, "", nil, errors.New("WAV 오디오는 오브젝트 모델로 적용할 수 없습니다.")
+		}
+		if replacing != nil && replacing.assetKind() != "audio" {
+			return nil, "", nil, errors.New("WAV 파일은 오디오 에셋에 다시 연결하세요.")
+		}
+		wav, err := readSizedFile(op.Path, maxProjectAssetWAVFileBytes)
+		if err != nil {
+			return nil, "", nil, err
+		}
+		if _, err := inspectProjectWAV(wav); err != nil {
+			return nil, "", nil, err
+		}
+		audioWAV = base64.StdEncoding.EncodeToString(wav)
 	case ".obj":
 		uvOrigin = "bottom-left"
 		if replacing != nil && replacing.assetKind() != "mesh" {
-			return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
+			return nil, "", nil, errors.New("이 종류의 에셋은 원래 파일 형식으로 다시 가져오세요.")
 		}
 		text, err := readAsset(op.Path)
 		if err != nil {
@@ -348,7 +393,7 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 	case ".gltf", ".glb":
 		uvOrigin = "top-left"
 		if replacing != nil && replacing.assetKind() != "mesh" {
-			return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
+			return nil, "", nil, errors.New("이 종류의 에셋은 원래 파일 형식으로 다시 가져오세요.")
 		}
 		var err error
 		mesh, err = importGLTFAsset(ctx, op.Path, string(name))
@@ -356,7 +401,7 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 			return nil, "", nil, err
 		}
 	default:
-		return nil, "", nil, errors.New("PNG 이미지 또는 OBJ, glTF, GLB 모델을 선택하세요.")
+		return nil, "", nil, errors.New("PNG 이미지, PCM WAV 오디오 또는 OBJ·glTF·GLB 모델을 선택하세요.")
 	}
 	if len(mesh.Texcoords) == 0 {
 		uvOrigin = ""
@@ -367,6 +412,8 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 	case "assetImport":
 		if imagePNG != "" {
 			scene.addImageAsset(string(name), imagePNG)
+		} else if audioWAV != "" {
+			scene.addAudioAsset(string(name), audioWAV)
 		} else {
 			scene.addAsset(mesh)
 			scene.Assets[len(scene.Assets)-1].UVOrigin = uvOrigin
@@ -381,6 +428,11 @@ func (d *desktop) importModelWithSource(ctx context.Context, raw json.RawMessage
 				return nil, "", nil, errors.New("메시 에셋은 OBJ, glTF 또는 GLB 파일로 다시 가져오세요.")
 			}
 			replacing.PNG = imagePNG
+		} else if audioWAV != "" {
+			if replacing.assetKind() != "audio" {
+				return nil, "", nil, errors.New("WAV 파일은 오디오 에셋에 다시 연결하세요.")
+			}
+			replacing.AudioWAV = audioWAV
 		} else {
 			if replacing.assetKind() != "mesh" {
 				return nil, "", nil, errors.New("이미지 에셋은 PNG 파일로 다시 가져오세요.")
@@ -434,8 +486,8 @@ type assetCatalog struct {
 
 func indexAssets(library []Asset) (assetCatalog, error) {
 	catalog := assetCatalog{byID: make(map[string]*Asset, len(library))}
-	var imageBytes, imageRGBABytes int64
-	imageCount := 0
+	var imageBytes, imageRGBABytes, audioBytes int64
+	imageCount, audioCount := 0, 0
 	for i := range library {
 		a := &library[i]
 		if catalog.byID[a.ID] != nil {
@@ -449,6 +501,15 @@ func indexAssets(library []Asset) (assetCatalog, error) {
 			}
 			if imageBytes > maxProjectAssetPNGBytes {
 				return assetCatalog{}, fmt.Errorf("프로젝트 PNG 에셋은 합계 %d MiB까지 저장할 수 있습니다.", maxProjectAssetPNGBytes>>20)
+			}
+		} else if a.assetKind() == "audio" {
+			audioCount++
+			audioBytes += int64(len(a.AudioWAV))
+			if audioCount > maxProjectAssetWAVCount {
+				return assetCatalog{}, fmt.Errorf("프로젝트 WAV 오디오는 %d개까지 저장할 수 있습니다.", maxProjectAssetWAVCount)
+			}
+			if audioBytes > maxProjectAssetWAVBytes {
+				return assetCatalog{}, fmt.Errorf("프로젝트 WAV 에셋은 base64 합계 %d MiB까지 저장할 수 있습니다.", maxProjectAssetWAVBytes>>20)
 			}
 		}
 		imageInfo, err := a.validateWithImageInfo()
@@ -511,6 +572,23 @@ func (s *Scene) addImageAsset(filename, png string) {
 	s.Assets = append(s.Assets, Asset{ID: id, Name: name, Kind: "image", PNG: png})
 }
 
+func (s *Scene) addAudioAsset(filename, wav string) {
+	name := norm.NFC.String(strings.TrimSpace(strings.TrimSuffix(filename, filepath.Ext(filename))))
+	if name == "" {
+		name = "오디오"
+	}
+	used := make(map[string]bool, len(s.Assets))
+	for _, asset := range s.Assets {
+		used[strings.ToLower(norm.NFC.String(asset.Name))] = true
+	}
+	name = availableAssetName(name, used)
+	id := "audio_" + rand.Text()
+	for s.assetPosition(id) >= 0 {
+		id = "audio_" + rand.Text()
+	}
+	s.Assets = append(s.Assets, Asset{ID: id, Name: name, Kind: "audio", AudioWAV: wav})
+}
+
 func availableAssetName(name string, used map[string]bool) string {
 	base := []rune(name)
 	for i := 2; used[strings.ToLower(name)]; i++ {
@@ -527,7 +605,7 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 		switch op.Type {
 		case "assetPlace":
 			if a.assetKind() != "mesh" {
-				return "", errors.New("PNG 이미지 에셋은 레벨에 모델로 배치할 수 없습니다.")
+				return "", errors.New("이미지·오디오 에셋은 레벨에 모델로 배치할 수 없습니다.")
 			}
 			used := make(map[string]bool, len(s.Objects))
 			for _, obj := range s.Objects {
@@ -578,8 +656,8 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 		case "assetDelete":
 			// Take a value copy before removing the array element. Removing a
 			// middle entry may reuse the slot occupied by the original asset.
-			imageAsset := a.assetKind() == "image"
-			if imageAsset {
+			mediaAsset := a.assetKind() != "mesh"
+			if a.assetKind() == "image" {
 				for _, candidate := range s.Assets {
 					if candidate.BaseColorImageID == a.ID {
 						return "", errors.New("이 PNG 이미지는 메시 재질에서 사용 중입니다. 먼저 재질에서 연결을 해제하세요.")
@@ -594,8 +672,8 @@ func (s *Scene) editAsset(op desktopInput) (string, error) {
 				}
 			}
 			s.Assets = append(s.Assets[:i], s.Assets[i+1:]...)
-			if imageAsset {
-				return "프로젝트 이미지 라이브러리에서 에셋을 삭제했습니다.", nil
+			if mediaAsset {
+				return "프로젝트 미디어 라이브러리에서 에셋을 삭제했습니다.", nil
 			}
 			return "라이브러리에서 에셋을 삭제했습니다. 배치한 모델은 유지됩니다.", nil
 		}
