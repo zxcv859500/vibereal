@@ -121,5 +121,6 @@
     "macOS AppKit and Windows Win32 native builds and GUI interaction are unavailable on this Linux host; Xcode and MinGW are absent.",
     "The static guard checks source wiring and DPI scaling paths, not native visual appearance at physical display resolutions.",
     "GitHub Actions is external; these are local Linux results, not GitHub status checks."
-  ]
+  ],
+  "testedCommit": "bf295397fc182db48823f3bfc4f979deb6fb8e72"
 }
