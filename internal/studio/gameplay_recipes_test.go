@@ -7,7 +7,7 @@ import (
 )
 
 func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
-	for _, name := range []string{"Generic-Collect", "Generic-Race", "Generic-Survive"} {
+	for _, name := range []string{"Generic-Collect", "Generic-Race", "Generic-Survive", "Generic-Health-Inventory"} {
 		t.Run(name, func(t *testing.T) {
 			raw, err := os.ReadFile("../../examples/" + name + ".vibereal.json")
 			if err != nil {
