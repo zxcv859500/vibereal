@@ -1,0 +1,140 @@
+{
+  "task": "GAME-03 project-wide UI4/UI5 dialogue flow overview",
+  "environment": "Linux host",
+  "commands": [
+    {
+      "name": "dialogue-flow-overview-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_flow_overview_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.02,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/dialogue-flow-overview-source.log",
+      "logSha256": "358e50a3bc4eba46f181338519fe7d1790d9c0578af6d9c29ff7f1e6ec660739"
+    },
+    {
+      "name": "conditional-dialogue-branch-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_dialogue_branch_graph_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.02,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/conditional-dialogue-branch-source.log",
+      "logSha256": "d6997c395e86e67e7e4eebd2d8010152c188fbe5003ae157e4761c69e40953d9"
+    },
+    {
+      "name": "screen-navigation-source",
+      "command": [
+        "python3",
+        "tests/native_game_ui_screen_navigation_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.02,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/screen-navigation-source.log",
+      "logSha256": "52bc9b6029a84c8f7148aa92a3beb7f7e3b40bac80b6fc6b10e2a30c68294b19"
+    },
+    {
+      "name": "windows-portable-actions",
+      "command": [
+        "python3",
+        "tests/native_game_ui_actions_windows.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 14.812,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/windows-portable-actions.log",
+      "logSha256": "f4dd2a888931502d77c1f972fd111d3fe24862085490bf088d6a36db13679edc"
+    },
+    {
+      "name": "node-game-ui-regression",
+      "command": [
+        "node",
+        "--test",
+        "tests/game-ui-runtime.test.cjs",
+        "tests/game-ui-layout.test.cjs",
+        "tests/gameplay-health-inventory.test.cjs"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.63,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/node-game-ui-regression.log",
+      "logSha256": "1f7faad7ea1f1555f0721fecf82db090e28a723711ff351f1f31a067ee7fba5c"
+    },
+    {
+      "name": "go-game-ui-regression",
+      "command": [
+        "go",
+        "test",
+        "./internal/studio",
+        "-run",
+        "TestGameUIConditionalDialogueNavigation|TestGameUIActionsStrictShapeAndVersionRoundTrip|TestGameUIActionsPacketsExplicitVersionAndProjectionOmission|TestGameUIReferencesTypesAndAuthoredBounds|TestGenericGameplayRecipeExamplesRoundTrip",
+        "-count=1"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.698,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/go-game-ui-regression.log",
+      "logSha256": "1f78f2050a66f3f054bc576400d7a4c7193eaf2c0ce61957f58aa01a41f6adf1"
+    },
+    {
+      "name": "go-vet-studio",
+      "command": [
+        "go",
+        "vet",
+        "./internal/studio"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.153,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/go-vet-studio.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "python-guard-syntax",
+      "command": [
+        "python3",
+        "-m",
+        "py_compile",
+        "tests/native_game_ui_dialogue_flow_overview_source.py"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.025,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/python-guard-syntax.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "git-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.012,
+      "log": "docs/verification/game03-dialogue-flow-overview-linux-20261210/logs/git-diff-check.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sourceFilesSha256": {
+    ".github/scripts/native_qa.py": "a7610de1b095e232c8bbcc214a924cacd17b7e883ea4d3a4dd410428cbfaec02",
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "2588a453997033699f498262135f7e6a8f34307a02e349f2aed0ee03e6b3abb9",
+    "docs/REMAINING-WORK.ko.md": "2588de4572a45083adf4e0692a0670daf1bb511d0e92adb5c1d1116a81331b7a",
+    "docs/ROADMAP.ko.md": "671b8dc06cb94b01ae478ca6631f6aaf58145ee26de3f781e554f3d337c79961",
+    "native/desktop/macos/GameUIDesigner.m": "ec9ea93e1705e910280107be8fac4e1ea0fe171c593a689e38e95b43317acda3",
+    "native/desktop/windows/game_ui_designer.cpp": "b44f63827e7868343d62aa1e44e173d7282aa68d318934c25aef5cfadb6e3189",
+    "tests/native_game_ui_dialogue_flow_overview_source.py": "7dd25c6978144eea1e740aba875b81c26b3826f2b27302ce6efa2ac1a2ab2ea4",
+    "web/native-help.ko.txt": "3f4534638450071afe01c320ac672b8d72f18b46340acf9f92fc9f2f1dfd6090"
+  },
+  "testedAtUtc": "2026-12-10T18:20:02Z",
+  "limitations": [
+    "macOS AppKit build/GUI and Windows Win32 build/GUI are unavailable in this Linux environment; Xcode and MinGW toolchains were not found.",
+    "The Linux source guard checks source wiring, not actual native drawing, accessibility, or interaction.",
+    "Project format 13 play/export remains gated. Local Linux checks are not GitHub status checks."
+  ],
+  "implementationCommit": "b9851f306944210a6603cd90a1bacd7f5a664772",
+  "productSourceMatchesImplementationCommit": true,
+  "scope": [
+    "macOS and Windows Game UI designers show every saved screen and group UI4 direct page routes plus UI5 true/false routes between them.",
+    "Route cards expose screen name, ID, role, modal state and outgoing route count; conditional edges show their boolean variable references.",
+    "A screen picker highlights the selected card and opens that saved screen in the existing editor. Route editing remains in the existing button action form.",
+    "Opening the map reads the saved library only and asks before leaving a modified screen draft."
+  ]
+}

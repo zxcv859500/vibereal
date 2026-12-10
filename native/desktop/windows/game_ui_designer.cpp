@@ -9,17 +9,22 @@
 #include <shobjidl.h>
 #include <wrl/client.h>
 #include <memory>
+#include <map>
+#include <set>
+#include <tuple>
+#include <cmath>
 
 namespace gameui {
 namespace {
 using namespace behaviorui::forms;
 using Microsoft::WRL::ComPtr;
 constexpr wchar_t ClassName[] = L"Vibereal.GameUIDesigner";
+constexpr double FlowPi=3.14159265358979323846;
 enum Control { Apply = 100, Reload, Reference, Screens, NewScreen, CopyScreen, DeleteScreen,
                ScreenProperties, ScreenLevels, Nodes, AddText, AddImage, AddButton, AddContainer,
                RemoveNode, ParentNode, UpNode, DownNode, NodeCommon, NodeRect, NodeStyle, NodeBindings, NodeActions,
                Images, ImportImage, ReplaceImage, RenameImage, DeleteImage, Preview, PreviewSize, CanvasUndo, CanvasRedo, CanvasHelp,
-               NewDialogueScreen };
+               NewDialogueScreen, DialogueFlow };
 Json latest = Json::object();
 std::string requestID(const char *prefix) {
     static unsigned long long sequence = 0;
@@ -38,6 +43,84 @@ bool color(const Json &v) {
     return s.size() == 9 && s[0] == '#' && std::all_of(s.begin() + 1, s.end(), [](unsigned char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'); });
 }
 bool sameZero(const Json &v) { return v == Json::array({0, 0}); }
+
+struct DialogueFlowEdge { std::string source,target,kind; size_t count=0; std::set<std::string> variables; };
+struct DialogueFlowGraph { Json screens=Json::array();std::vector<DialogueFlowEdge> edges;std::string selected;double scale=1;HFONT font=nullptr; };
+int dialogueFlowPx(const DialogueFlowGraph *graph,int value) { return std::max(1,int(std::lround(value*(graph?graph->scale:1.0)))); }
+std::wstring dialogueFlowRouteLabel(const DialogueFlowEdge &edge) {
+    std::string variables;for(const auto &name:edge.variables){if(!variables.empty())variables+=", ";variables+=name;}
+    return wide(edge.kind+(variables.empty()?"":" "+variables)+" ×"+std::to_string(edge.count));
+}
+std::wstring dialogueFlowRouteDetails(const DialogueFlowGraph &graph) {
+    std::map<std::string,std::string> names;for(const auto &screen:graph.screens){const auto id=screen.value("id","");names[id]=screen.value("name",id)+" ("+id+")";}
+    std::wstring details;for(const auto &edge:graph.edges){if(!details.empty())details+=L"\r\n";details+=wide(names[edge.source])+L" → "+wide(names[edge.target])+L" · "+dialogueFlowRouteLabel(edge);}
+    return details.empty()?L"표시할 화면 경로가 없습니다.":details;
+}
+std::wstring dialogueFlowSelfLoopLabel(const DialogueFlowGraph &graph,const std::string &screenID) {
+    std::wstring label;for(const auto &edge:graph.edges)if(edge.source==screenID&&edge.target==screenID){if(!label.empty())label+=L" · ";label+=dialogueFlowRouteLabel(edge);}
+    return label;
+}
+DialogueFlowGraph makeDialogueFlowGraph(const Json &screens,const std::string &selected) {
+    using Key=std::tuple<std::string,std::string,std::string>;std::map<Key,DialogueFlowEdge> grouped;
+    auto add=[&](const std::string &source,const std::string &target,const std::string &kind,const std::string &variable){
+        if(source.empty()||target.empty())return;auto &edge=grouped[{source,target,kind}];edge.source=source;edge.target=target;edge.kind=kind;++edge.count;if(!variable.empty())edge.variables.insert(variable);
+    };
+    for(const auto &screen:screens)for(const auto &node:screen.value("nodes",Json::array())){
+        if(node.value("type","")!="button"||!node.contains("onClick")||!node.at("onClick").is_object())continue;
+        const auto &click=node.at("onClick");const auto kind=click.value("kind","");const auto source=screen.value("id","");
+        if(kind=="screen")add(source,click.value("screenId",""),"이동","");
+        else if(kind=="branch") {const auto variable=click.value("variable","");add(source,click.value("trueScreenId",""),"참",variable);add(source,click.value("falseScreenId",""),"거짓",variable);}
+    }
+    DialogueFlowGraph graph;graph.screens=screens;graph.selected=selected;
+    for(auto &entry:grouped)graph.edges.push_back(std::move(entry.second));return graph;
+}
+void ensureDialogueFlowDiagram(HINSTANCE instance);
+LRESULT CALLBACK dialogueFlowDiagramProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam) {
+    auto *graph=reinterpret_cast<DialogueFlowGraph *>(GetWindowLongPtrW(window,GWLP_USERDATA));
+    if(message==WM_NCCREATE){graph=static_cast<DialogueFlowGraph *>(reinterpret_cast<CREATESTRUCTW *>(lParam)->lpCreateParams);SetWindowLongPtrW(window,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(graph));}
+    if(message==WM_ERASEBKGND)return 1;
+    if(message==WM_PAINT){PAINTSTRUCT paint{};HDC dc=BeginPaint(window,&paint);RECT bounds{};GetClientRect(window,&bounds);HBRUSH background=CreateSolidBrush(chrome::panel);FillRect(dc,&bounds,background);DeleteObject(background);SetBkMode(dc,TRANSPARENT);HGDIOBJ oldFont=graph&&graph->font?SelectObject(dc,graph->font):nullptr;
+        std::map<std::string,RECT> cards;std::map<std::string,size_t> outgoing;const int margin=dialogueFlowPx(graph,18),gap=dialogueFlowPx(graph,18),columns=4,cardHeight=dialogueFlowPx(graph,60),rowStride=dialogueFlowPx(graph,100),cardWidth=std::max(dialogueFlowPx(graph,120),(bounds.right-margin*2-gap*(columns-1))/columns);
+        if(graph)for(size_t i=0;i<graph->screens.size();++i){const auto &screen=graph->screens[i];const auto id=screen.value("id","");const int column=int(i%columns),row=int(i/columns),x=margin+column*(cardWidth+gap),y=margin+row*rowStride;cards[id]=RECT{x,y,x+cardWidth,y+cardHeight};outgoing[id]=0;}
+        if(graph)for(const auto &edge:graph->edges){auto from=cards.find(edge.source),to=cards.find(edge.target);if(from==cards.end()||to==cards.end())continue;outgoing[edge.source]+=edge.count;if(edge.source==edge.target)continue;RECT a=from->second,b=to->second;int x1=(a.left+a.right)/2,y1=(a.top+a.bottom)/2,x2=(b.left+b.right)/2,y2=(b.top+b.bottom)/2;const int dx=x2-x1,dy=y2-y1;
+            if(std::abs(dx)>=std::abs(dy)){x1=dx>=0?a.right:a.left;x2=dx>=0?b.left:b.right;}else{y1=dy>=0?a.bottom:a.top;y2=dy>=0?b.top:b.bottom;}
+            const COLORREF color=edge.kind=="참"?RGB(48,145,88):edge.kind=="거짓"?RGB(190,82,82):RGB(74,128,200);const double angle=std::atan2(double(y2-y1),double(x2-x1));HPEN pen=CreatePen(PS_SOLID,dialogueFlowPx(graph,2),color);auto old=SelectObject(dc,pen);MoveToEx(dc,x1,y1,nullptr);LineTo(dc,x2,y2);const int ah=dialogueFlowPx(graph,7);MoveToEx(dc,x2-int(ah*std::cos(angle-FlowPi/6)),y2-int(ah*std::sin(angle-FlowPi/6)),nullptr);LineTo(dc,x2,y2);LineTo(dc,x2-int(ah*std::cos(angle+FlowPi/6)),y2-int(ah*std::sin(angle+FlowPi/6)));SelectObject(dc,old);DeleteObject(pen);
+            const auto label=dialogueFlowRouteLabel(edge);RECT text{(x1+x2)/2-dialogueFlowPx(graph,72),(y1+y2)/2-dialogueFlowPx(graph,17),(x1+x2)/2+dialogueFlowPx(graph,76),(y1+y2)/2-dialogueFlowPx(graph,1)};SetTextColor(dc,color);DrawTextW(dc,label.c_str(),-1,&text,DT_CENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
+        }
+        if(graph)for(size_t i=0;i<graph->screens.size();++i){const auto &screen=graph->screens[i];auto it=cards.find(screen.value("id",""));if(it==cards.end())continue;RECT r=it->second;const bool selected=screen.value("id","")==graph->selected;HBRUSH brush=CreateSolidBrush(selected?RGB(218,233,250):RGB(247,248,250));HPEN pen=CreatePen(PS_SOLID,dialogueFlowPx(graph,selected?2:1),selected?RGB(59,125,205):RGB(126,142,160));auto oldBrush=SelectObject(dc,brush);auto oldPen=SelectObject(dc,pen);RoundRect(dc,r.left,r.top,r.right,r.bottom,dialogueFlowPx(graph,12),dialogueFlowPx(graph,12));SelectObject(dc,oldBrush);SelectObject(dc,oldPen);DeleteObject(brush);DeleteObject(pen);
+            SetTextColor(dc,RGB(35,44,56));RECT title=r;title.left+=dialogueFlowPx(graph,9);title.right-=dialogueFlowPx(graph,9);title.top+=dialogueFlowPx(graph,7);title.bottom=title.top+dialogueFlowPx(graph,23);auto heading=wide(shown(screen.value("name",screen.value("id","화면"))));DrawTextW(dc,heading.c_str(),-1,&title,DT_LEFT|DT_SINGLELINE|DT_END_ELLIPSIS);
+            RECT detail=r;detail.left+=dialogueFlowPx(graph,9);detail.right-=dialogueFlowPx(graph,9);detail.top+=dialogueFlowPx(graph,35);detail.bottom-=dialogueFlowPx(graph,5);auto subtitle=wide(screen.value("id","")+" · "+screen.value("role","")+(screen.value("modal",false)?" · 모달":" · 비모달")+" · 연결 "+std::to_string(outgoing[screen.value("id","")])+"개");SetTextColor(dc,RGB(103,112,124));DrawTextW(dc,subtitle.c_str(),-1,&detail,DT_LEFT|DT_SINGLELINE|DT_END_ELLIPSIS);
+        }
+        if(graph)for(const auto &edge:graph->edges)if(edge.source==edge.target){auto it=cards.find(edge.source);if(it==cards.end())continue;const RECT r=it->second;POINT points[]={{r.right-dialogueFlowPx(graph,58),r.bottom},{r.right-dialogueFlowPx(graph,58),r.bottom+dialogueFlowPx(graph,22)},{r.right-dialogueFlowPx(graph,14),r.bottom+dialogueFlowPx(graph,22)},{r.right-dialogueFlowPx(graph,14),r.bottom}};const COLORREF color=edge.kind=="참"?RGB(48,145,88):edge.kind=="거짓"?RGB(190,82,82):RGB(74,128,200);HPEN pen=CreatePen(PS_SOLID,dialogueFlowPx(graph,2),color);auto old=SelectObject(dc,pen);PolyBezier(dc,points,4);const int x2=points[3].x,y2=points[3].y,ah=dialogueFlowPx(graph,7);const double angle=-FlowPi/2;MoveToEx(dc,x2-int(ah*std::cos(angle-FlowPi/6)),y2-int(ah*std::sin(angle-FlowPi/6)),nullptr);LineTo(dc,x2,y2);LineTo(dc,x2-int(ah*std::cos(angle+FlowPi/6)),y2-int(ah*std::sin(angle+FlowPi/6)));SelectObject(dc,old);DeleteObject(pen);}
+        if(graph)for(const auto &screen:graph->screens){const auto id=screen.value("id","");const auto label=dialogueFlowSelfLoopLabel(*graph,id);if(label.empty())continue;auto it=cards.find(id);if(it==cards.end())continue;const RECT r=it->second;RECT text{r.left,r.bottom+dialogueFlowPx(graph,24),r.right,r.bottom+dialogueFlowPx(graph,39)};SetTextColor(dc,RGB(103,112,124));DrawTextW(dc,label.c_str(),-1,&text,DT_CENTER|DT_SINGLELINE|DT_END_ELLIPSIS);}
+        if(oldFont)SelectObject(dc,oldFont);
+        EndPaint(window,&paint);return 0;
+    }
+    return DefWindowProcW(window,message,wParam,lParam);
+}
+void ensureDialogueFlowDiagram(HINSTANCE instance) {static std::once_flag once;std::call_once(once,[&]{WNDCLASSEXW cls{sizeof(cls)};cls.hInstance=instance;cls.lpfnWndProc=dialogueFlowDiagramProc;cls.lpszClassName=L"Vibereal.GameUIDialogueFlowDiagram";cls.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassExW(&cls);});}
+
+class DialogueFlowOverview final:public Modal {
+    DialogueFlowGraph graph;HWND picker{},diagram{};std::vector<std::string> screenIDs;
+    void refreshGraph(){const auto index=SendMessageW(picker,CB_GETCURSEL,0,0);if(index>=0&&size_t(index)<screenIDs.size())graph.selected=screenIDs[size_t(index)];if(diagram)InvalidateRect(diagram,nullptr,TRUE);}
+public:
+    std::string result;
+    DialogueFlowOverview(Environment &environment,HWND owner,const Json &ui,const std::string &selected):Modal(environment),graph(makeDialogueFlowGraph(ui.value("screens",Json::array()),selected)){
+        create(owner,L"프로젝트 대화 흐름",1000,680);ensureDialogueFlowDiagram(env.instance);graph.scale=double(env.dpi)/96.0;graph.font=env.font;
+        label(L"저장된 모든 화면의 버튼 경로를 표시합니다. ‘이동’은 UI4, ‘참/거짓’은 UI5 분기입니다. 연결 편집은 화면을 열어 버튼 클릭 동작에서 수행합니다.",16,14,968,42);
+        picker=control(L"COMBOBOX",L"",WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,10,16,58,500,240);
+        for(const auto &screen:graph.screens){const auto id=screen.value("id","");screenIDs.push_back(id);const auto title=wide(shown(screen.value("name",id))+" ("+id+")");SendMessageW(picker,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(title.c_str()));if(id==selected)SendMessageW(picker,CB_SETCURSEL,screenIDs.size()-1,0);}
+        if(SendMessageW(picker,CB_GETCURSEL,0,0)<0&&!screenIDs.empty())SendMessageW(picker,CB_SETCURSEL,0,0);refreshGraph();
+        diagram=CreateWindowExW(0,L"Vibereal.GameUIDialogueFlowDiagram",L"대화 흐름 그래프",WS_CHILD|WS_VISIBLE|WS_BORDER,env.px(16),env.px(104),env.px(968),env.px(420),window,nullptr,env.instance,&graph);if(!diagram)throw std::runtime_error("대화 흐름 그래프를 표시하지 못했습니다.");
+        label(L"전체 경로 상세 · 분기 변수 이름",11,16,532,968,22);HWND details=control(L"EDIT",L"",WS_BORDER|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY|WS_TABSTOP,12);const auto detailText=dialogueFlowRouteDetails(graph);SetWindowTextW(details,detailText.c_str());SetWindowPos(details,nullptr,env.px(16),env.px(556),env.px(968),env.px(54),SWP_NOACTIVATE|SWP_NOZORDER);
+        button(L"닫기",2,784,620,86);button(L"선택 화면 편집",1,880,620,104);
+    }
+    void command(int id,int notification)override{
+        if(id==10&&notification==CBN_SELCHANGE){refreshGraph();return;}
+        if(id==2){close();return;}
+        if(id!=1)return;const auto index=SendMessageW(picker,CB_GETCURSEL,0,0);if(index<0||size_t(index)>=screenIDs.size())throw std::runtime_error("편집할 화면을 선택하세요.");result=screenIDs[size_t(index)];accepted=true;close();
+    }
+};
 
 class LevelPicker : public Modal {
     HWND items; Json levels; std::vector<std::string> ids;
@@ -99,7 +182,7 @@ public:
         button(L"화면 저장", Apply); button(L"최신 상태 불러오기", Reload); button(L"기준 크기…", Reference);
         screenList = list(Screens); button(L"새 화면", NewScreen); button(L"복제", CopyScreen); button(L"삭제", DeleteScreen);
         button(L"이름·역할…", ScreenProperties); button(L"적용 레벨…", ScreenLevels);
-        button(L"대화 화면 템플릿 만들기", NewDialogueScreen);
+        button(L"대화 화면 템플릿 만들기", NewDialogueScreen);button(L"대화 흐름 보기",DialogueFlow);
         nodeList = list(Nodes); button(L"Text", AddText); button(L"Image", AddImage); button(L"Button", AddButton); button(L"Container", AddContainer);
         button(L"요소 삭제", RemoveNode); button(L"부모 변경…", ParentNode); button(L"위로", UpNode); button(L"아래로", DownNode);
         details = control(L"EDIT", L"", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_TABSTOP, 0);
@@ -142,7 +225,7 @@ public:
         place(title, 14, 12, 280, 26); place(Apply, w - 422, 8, 110); place(Reload, w - 304, 8, 172); place(Reference, w - 124, 8, 110);
         place(screenList,14,48,left,100);place(NewScreen,14,155,74);place(CopyScreen,94,155,66);place(DeleteScreen,166,155,68);
         place(ScreenProperties,14,189,106);place(ScreenLevels,128,189,106);
-        place(NewDialogueScreen,14,223,left,28);
+        place(NewDialogueScreen,14,223,106,28);place(DialogueFlow,128,223,106,28);
         place(nodeList,14,258,left,std::max(100,h-472));
         place(AddText,14,h-200,106);place(AddImage,128,h-200,106);place(AddButton,14,h-166,106);place(AddContainer,128,h-166,106);
         place(ParentNode,14,h-132,106);place(RemoveNode,128,h-132,106);place(UpNode,14,h-98,106);place(DownNode,128,h-98,106);
@@ -204,6 +287,7 @@ public:
         const bool enabled = draft.editable(), hasScreen = draft.value.is_object(), hasNode = selected() != nullptr;
         for (auto c : controls) if (GetDlgCtrlID(c) != 0) EnableWindow(c, enabled);
         EnableWindow(GetDlgItem(window, Reload), !draft.pending() && !draft.disconnected);
+        EnableWindow(GetDlgItem(window,DialogueFlow),enabled&&!model::library(draft.state).at("screens").empty());
         for (int id : {Apply, CopyScreen, ScreenProperties, ScreenLevels, AddText, AddImage, AddButton, AddContainer, Preview, PreviewSize}) EnableWindow(GetDlgItem(window, id), enabled && hasScreen);
         EnableWindow(GetDlgItem(window, DeleteScreen), enabled && hasScreen && !draft.create);
         for (int id : {NodeCommon, NodeRect, NodeStyle, NodeBindings, ParentNode, RemoveNode, UpNode, DownNode}) EnableWindow(GetDlgItem(window, id), enabled && hasNode);
@@ -487,6 +571,7 @@ public:
         if (id == Nodes && notification == LBN_SELCHANGE) { auto i = SendMessageW(nodeList, LB_GETCURSEL, 0, 0); if (i >= 0 && size_t(i) < nodeIDs.size()) draft.selectedNode = nodeIDs[i]; refresh(); return; }
         if (id == Images && notification == LBN_SELCHANGE) { auto i = SendMessageW(imageList, LB_GETCURSEL, 0, 0); if (i >= 0 && size_t(i) < imageIDs.size()) imageID = imageIDs[i]; refresh(); return; }
         if (notification != BN_CLICKED) return;
+        if(id==DialogueFlow){const auto ui=model::library(draft.state);if(ui.at("screens").empty()){status(L"표시할 저장된 Game UI 화면이 없습니다.");return;}if(!abandon(L"저장하지 않은 화면 초안을 버리고 저장된 대화 흐름을 볼까요?"))return;const auto requested=draft.value.is_object()?draft.value.value("id",""):std::string();const auto &savedScreens=ui.at("screens");const auto found=std::find_if(savedScreens.begin(),savedScreens.end(),[&](const Json &screen){return screen.value("id","")==requested;});const auto current=found==savedScreens.end()?savedScreens.front().value("id",""):requested;const auto state=draft.state;draft.load(state,current);canvasHistory.clear();observedDraft=draft.value;previewState.invalidate();showPreview();refresh();status(L"저장된 화면을 기준으로 대화 흐름을 엽니다.");DialogueFlowOverview overview(env,window,ui,current);childModal=true;bool ok=false;try{ok=overview.run();}catch(...){childModal=false;throw;}childModal=false;if(ok&&overview.result!=current){draft.load(state,overview.result);changed();status(L"대화 흐름에서 선택한 저장 화면을 열었습니다. 버튼 클릭 동작에서 경로를 편집할 수 있습니다.");}return;}
         if (id == NewDialogueScreen) {
             if (model::library(draft.state).at("screens").size() >= 16) throw std::runtime_error("UI 화면은 프로젝트당 16개까지입니다.");
             if (!abandon(L"현재 미저장 초안 대신 대화 화면 템플릿을 만들까요?")) return;
