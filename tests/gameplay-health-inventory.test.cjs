@@ -54,3 +54,14 @@ test('generic health reaches zero and ends the run after repeated hazard contact
     assert.deepEqual(game.project,game.original);
   }finally{game.sim.dispose();}
 });
+
+test('generic healing pickup does not exceed maximum health when reached at full health',()=>{
+  const game=open();
+  try{
+    walk(game.sim,0,3);walk(game.sim,4,3);walk(game.sim,4,0);
+    const result=game.sim.snapshot();
+    assert.equal(result.logic.variables['game:health'],3);
+    assert.ok(result.hidden.includes('medkit'));
+    assert.deepEqual(game.project,game.original);
+  }finally{game.sim.dispose();}
+});

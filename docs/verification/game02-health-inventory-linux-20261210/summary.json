@@ -18,7 +18,7 @@
     {
       "command": "node --test tests/gameplay-health-inventory.test.cjs",
       "result": "passed",
-      "passed": 2,
+      "passed": 3,
       "failed": 0,
       "log": "logs/node-health-inventory.log"
     },
@@ -35,6 +35,7 @@
   "coverage": [
     "A trigger hazard reduces game-scope health once per entry; health reaching zero ends the run.",
     "A healing pickup raises health within the example's 0..3 cap and is hidden after pickup.",
+    "The unmodified example lets a full-health player route around the hazard, collect the healing pickup, remain at 3 health, and consume the pickup.",
     "A key pickup increments game-scope inventory and hides the key; an exit without a key stays locked, and the exit wins after the key is acquired.",
     "The browser simulation keeps the authored project unchanged.",
     "Go parses, saves, reopens, and canonically serializes the format-9 custom project."
@@ -45,6 +46,13 @@
     "HUD display, macOS/Windows native GUI/GPU, packaged player export, and device execution were not run.",
     "This is one GAME-02 vertical slice and does not complete health/inventory UI or savegame support."
   ],
+  "independentReview": {
+    "round1Head": "71b88bac78047af91d2c932faf814e5eb6ce0eb8",
+    "round1Finding": "P2: the test healed from 2 to 3 but did not prove the max-health clamp by collecting the medkit while already at 3.",
+    "round1Comment": "https://github.com/zxcv859500/vibereal/pull/169#issuecomment-7576404553",
+    "fix": "Added an unmodified-sample route around the hazard that collects the medkit at full health and asserts health remains 3 while the item is hidden.",
+    "verificationAfterFix": "Node gameplay coverage 3/3 and Go parse/save/reopen pass; independent re-review is pending on the new PR head."
+  },
   "pullRequest": {
     "number": 169,
     "url": "https://github.com/zxcv859500/vibereal/pull/169",
