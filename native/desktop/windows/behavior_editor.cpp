@@ -687,7 +687,7 @@ void Manager::command(int id, int notification) {
 }
 Environment environment(HINSTANCE instance, HFONT font, int dpi, const Json &state, Send send) {
     auto catalog = state.value("componentCatalog",Json::object());
-    if (catalog.value("version",0) != 15) throw std::runtime_error("컴포넌트 카탈로그를 불러오지 못했습니다. 편집기를 다시 실행하세요.");
+    if (catalog.value("version",0) != 16) throw std::runtime_error("컴포넌트 카탈로그를 불러오지 못했습니다. 편집기를 다시 실행하세요.");
     Environment e{instance,font,dpi,state,catalog,state.at("scene").at("objects"),std::move(send)};
     const auto inputs=state.value("prefabInputs",Json::object());
     if(state.contains("prefabRootId"))for(auto &object:e.objects)if(object.at("id")==state.at("prefabRootId"))object["_prefabRoot"]=true;

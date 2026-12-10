@@ -317,8 +317,8 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if c.Values.Project && (a.Type == "portal" || a.Type == "emit") {
 					return false, errors.New("공용 함수의 신호·레벨 이동은 반환 뒤 호출자가 수행하세요.")
 				}
-				if c.Values.Project && a.Type == "respawn" {
-					return false, errors.New("프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.")
+				if c.Values.Project && (a.Type == "respawn" || a.Type == "setRespawnPoint") {
+					return false, errors.New("프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다.")
 				}
 				if c.Values.Project && (a.Type == "impulse" || a.Type == "applyForce" || a.Type == "setVelocity" || a.Type == "setAngularVelocity") {
 					return false, errors.New("물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.")
@@ -338,6 +338,9 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if a.Type == "respawn" && c.Values.Version < 15 {
 					return false, errors.New("생성 위치로 되돌리려면 행동 형식 15가 필요합니다.")
 				}
+				if a.Type == "setRespawnPoint" && c.Values.Version < 16 {
+					return false, errors.New("리스폰 지점 설정에는 행동 형식 16이 필요합니다.")
+				}
 				if a.Type == "applyForce" && c.Values.Version < 14 {
 					return false, errors.New("월드 힘 적용에는 행동 형식 14가 필요합니다.")
 				}
@@ -350,13 +353,16 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 					}
 				}
 				switch a.Type {
-				case "respawn":
+				case "respawn", "setRespawnPoint":
 					t, err := c.Values.infer(a.Target)
 					if err != nil {
 						return false, err
 					}
 					if t.Kind != "actor" || bytes.Equal(bytes.TrimSpace(t.Literal), []byte("null")) {
-						return false, errors.New("생성 위치로 되돌리려면 살아 있는 actor 대상이 필요합니다.")
+						if a.Type == "respawn" {
+							return false, errors.New("생성 위치로 되돌리려면 살아 있는 actor 대상이 필요합니다.")
+						}
+						return false, errors.New("리스폰 지점을 설정하려면 살아 있는 actor 대상이 필요합니다.")
 					}
 					return false, nil
 				case "spawn":

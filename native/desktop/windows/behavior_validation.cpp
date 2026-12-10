@@ -95,11 +95,14 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
     for(size_t i=0;i<list.size();++i)try {
         check(++count<=128,"갈래를 포함한 행동은 128개까지입니다.");const auto &a=list[i];const auto type=a.at("type").get<std::string>();bool terminal=false;
         timelineFields(a,type);
-        check(!c.projectFunction||type!="respawn","프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.");
+        check(!c.projectFunction||(type!="respawn"&&type!="setRespawnPoint"),"프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다.");
         check(!c.projectFunction||(type!="emit"&&type!="portal"),"공용 함수의 신호·레벨 이동은 호출한 곳에서 실행하세요.");
         if(type=="spawn")valid(validateSpawn(a,c));
         else if(type=="respawn") {
             check(a.size()==2&&a.contains("target"),"리스폰 행동은 target 액터만 필요합니다.");
+            valid(validateActor(actorValue(a.at("target")),c));
+        } else if(type=="setRespawnPoint") {
+            check(a.size()==2&&a.contains("target"),"리스폰 지점 설정에는 target 액터만 필요합니다.");
             valid(validateActor(actorValue(a.at("target")),c));
         }
         else if(type=="destroy"||type=="active") {
@@ -200,7 +203,7 @@ int expressionVersion(const Json &v,const Context &c) {
     return version;
 }
 int actionVersion(const Json &a,const Context &c) {
-    const auto type=a.value("type","");int version=type=="respawn"?15:type=="applyForce"?14:type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
+    const auto type=a.value("type","");int version=type=="setRespawnPoint"?16:type=="respawn"?15:type=="applyForce"?14:type=="setAngularVelocity"?13:type=="setVelocity"?12:type=="impulse"?11:type=="forEach"?8:(type=="spawn"||type=="destroy"||type=="active")?7:(type=="wait"||type=="startTask"||type=="cancelTask"||type=="tweenMove"||type=="tweenRotate")?6:(type=="call"&&a.value("scope","")=="project")?4:(type=="call"||type=="if"||type=="return")?3:1;
     for(const char *key:{"target","enabled","text","condition","value","payload","seconds"})if(a.contains(key)) {
         const auto &value=a.at(key);int required=1;
         if(value.is_array())for(const auto &axis:value)required=std::max(required,expressionVersion(axis,c));else required=expressionVersion(value,c);

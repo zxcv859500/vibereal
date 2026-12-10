@@ -114,8 +114,21 @@ func TestProjectFunctionsRejectRespawnOfCallerActor(t *testing.T) {
 		p.Levels[i].Scene.Logic.Rules = []LogicRule{}
 	}
 	p.ProjectFunctions[0].Actions = []LogicAction{{Type: "respawn", Target: json.RawMessage(`{"kind":"parameter","parameter":"door"}`)}}
-	if err := p.validate(); err == nil || !strings.Contains(err.Error(), "프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다") {
+	if err := p.validate(); err == nil || !strings.Contains(err.Error(), "프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다") {
 		t.Fatalf("project function accepted respawn or failed for the wrong boundary: %v", err)
+	}
+	p.Levels[0].Scene.Logic.Version = 16
+	p.Version = 13
+	p.Prefabs = []PrefabDefinition{}
+	p.PrefabInstances = []PrefabInstance{}
+	p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
+	for i := range p.Levels {
+		p.Levels[i].Scene.Version = 12
+		p.Levels[i].Scene.Logic.Version = 16
+	}
+	p.ProjectFunctions[0].Actions = []LogicAction{{Type: "setRespawnPoint", Target: json.RawMessage(`{"kind":"parameter","parameter":"door"}`)}}
+	if err := p.validate(); err == nil || !strings.Contains(err.Error(), "프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다") {
+		t.Fatalf("project function accepted setRespawnPoint or failed for the wrong boundary: %v", err)
 	}
 }
 

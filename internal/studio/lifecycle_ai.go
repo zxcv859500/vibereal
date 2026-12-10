@@ -202,6 +202,16 @@ func addLifecycleAISchema(base schema, libraries [][]PrefabDefinition) {
 	}, "type", "variable", "itemVariable", "indexVariable", "actions")
 	actions15 = append(actions15, closedOptionalVariants(loop15["properties"].(schema), optional, []string{"keyVariable"})...)
 	defs["action15"] = schema{"anyOf": actions15}
+	actions16 := actionsForVersion(16)
+	loop16 := requiredObject(schema{
+		"type":          schema{"type": "string", "enum": []any{"forEach"}},
+		"variable":      schema{"type": "string"},
+		"itemVariable":  schema{"type": "string"},
+		"indexVariable": schema{"type": "string"},
+		"actions":       schema{"type": "array", "minItems": 1, "maxItems": 32, "items": schema{"$ref": "#/$defs/action16"}},
+	}, "type", "variable", "itemVariable", "indexVariable", "actions")
+	actions16 = append(actions16, closedOptionalVariants(loop16["properties"].(schema), optional, []string{"keyVariable"})...)
+	defs["action16"] = schema{"anyOf": actions16}
 }
 
 // An intentional edit may require a newer format. Loading a file with an

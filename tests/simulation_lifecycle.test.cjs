@@ -146,13 +146,41 @@ test('generic respawn cancels an in-flight transform tween and discards saved tr
 });
 
 test('simulation checkpoint retains each actor spawn transform separately from moved state',()=>{
-  const marker=entity('marker'),behavior=logic([], [rule('move',[{type:'move',target:actor('marker'),value:[4,0,2]}])]);
-  behavior.version=15;behavior.stateMachines=[];
+  const marker=entity('marker'),behavior=logic([], [rule('checkpoint-and-move',[
+    {type:'move',target:actor('marker'),value:[4,0,2]},
+    {type:'rotate',target:actor('marker'),value:[0,45,0]},
+    {type:'setRespawnPoint',target:actor('marker')},
+    {type:'move',target:actor('marker'),value:[9,0,3]},
+    {type:'rotate',target:actor('marker'),value:[0,90,0]}
+  ])]);
+  behavior.version=16;behavior.stateMachines=[];
   const s=scene([marker],behavior);s.version=12;const {runtime:r,world}=start(s);
   advance(r,.02);
   const saved=VibeCheckpointCodec.decode(r.captureCheckpoint({contentHash:'e'.repeat(64),catalogHash:'f'.repeat(64)}).simulation);
-  assert.deepEqual(JSON.parse(JSON.stringify(saved.respawns)),[{id:'marker',position:[0,0,0],rotation:[0,0,0]}]);
-  assert.equal(saved.sceneCache.find(value=>value.id==='marker').position[0],4);
+  const respawns=JSON.parse(JSON.stringify(saved.respawns));assert.equal(respawns.length,1);assert.equal(respawns[0].id,'marker');assert.deepEqual(respawns[0].position,[4,0,2]);near(respawns[0].rotation[0],0);near(respawns[0].rotation[1],45);near(respawns[0].rotation[2],0);
+  assert.equal(saved.sceneCache.find(value=>value.id==='marker').position[0],9);
+  world.dispose();
+});
+
+test('setRespawnPoint updates an actor baseline and respawn returns to the latest point',()=>{
+  const parent=entity('parent',{},3,0,-2);parent.rotation=[0,90,0];
+  const marker=entity('marker');marker.parentId='parent';
+  const behavior=logic([], [rule('checkpoint-and-reset',[
+    {type:'move',target:actor('marker'),value:[4,0,2]},
+    {type:'rotate',target:actor('marker'),value:[0,45,0]},
+    {type:'setRespawnPoint',target:actor('marker')},
+    {type:'move',target:actor('marker'),value:[9,0,3]},
+    {type:'rotate',target:actor('marker'),value:[0,90,0]},
+    {type:'respawn',target:actor('marker')}
+  ])]);
+  behavior.version=16;behavior.stateMachines=[];
+  const s=scene([parent,marker],behavior);s.version=12;const {runtime:r,world}=start(s);
+  assert.doesNotThrow(()=>VibeComponents.logic(behavior,s.objects,[],{projectVersion:13}));
+  assert.throws(()=>VibeComponents.logic({...behavior,version:15},s.objects,[],{projectVersion:13}),/지원하지 않는 행동/);
+  assert.throws(()=>VibeComponents.logic({...behavior,rules:[rule('null',[{type:'setRespawnPoint',target:{kind:'literal',value:null}}])]},s.objects,[],{projectVersion:13}),/null/);
+  near(r.readProperty('transform.local.position.x',r.reference('marker')),4);
+  near(r.readProperty('transform.local.position.z',r.reference('marker')),2);
+  near(r.readProperty('transform.local.rotation.y',r.reference('marker')),45);
   world.dispose();
 });
 

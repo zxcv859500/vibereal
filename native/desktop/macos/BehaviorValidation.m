@@ -329,7 +329,7 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
         if(issue)return [NSString stringWithFormat:@"레벨 ‘%@’: %@",context[@"uiLevelName"],issue];
     }
     NSString *kind=a[@"type"],*error;
-    if([c[@"projectFunction"] boolValue] && [kind isEqual:@"respawn"])return @"프로젝트 공용 함수에서는 액터를 되돌릴 수 없습니다.";
+    if([c[@"projectFunction"] boolValue] && ([kind isEqual:@"respawn"] || [kind isEqual:@"setRespawnPoint"]))return @"프로젝트 공용 함수에서는 액터 리스폰 지점을 변경할 수 없습니다.";
     if([kind isEqual:@"forEach"]) {
         NSString *issue=forEachError(a,c);if(issue)return issue;
         return containsLoopEscape(a[@"actions"])?@"컬렉션 순회 본문에는 대기·작업 제어·액터 수명 변경·함수 호출·레벨 이동·종료 행동을 넣을 수 없습니다.":nil;
@@ -344,6 +344,10 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
     }
     if([kind isEqual:@"spawn"])return spawnError(a,c);
     if([kind isEqual:@"respawn"]) {
+        if((error=timelineFields(a,@[@"type",@"target"],@[])))return error;
+        return actorError(a[@"target"],c,NO);
+    }
+    if([kind isEqual:@"setRespawnPoint"]) {
         if((error=timelineFields(a,@[@"type",@"target"],@[])))return error;
         return actorError(a[@"target"],c,NO);
     }
@@ -655,6 +659,7 @@ static NSInteger actionVersion(NSArray *actions,NSDictionary *context) {
         if([type isEqual:@"setAngularVelocity"])version=13;
         if([type isEqual:@"applyForce"])version=14;
         if([type isEqual:@"respawn"])version=15;
+        if([type isEqual:@"setRespawnPoint"])version=16;
         if([type isEqual:@"call"] && [a[@"scope"] isEqual:@"project"])version=MAX(version,4);
         if(a[@"payload"])version=MAX(version,2);
         for(NSString *key in @[@"value",@"payload",@"condition",@"target",@"enabled",@"text",@"seconds"])

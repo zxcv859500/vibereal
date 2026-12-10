@@ -55,6 +55,10 @@ int main() {
     logic["version"] = 14;
     logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({respawn})}}});
     if (minimumVersion(logic, context) != 15) return 16;
-    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, applyForce/update to 14, and respawn to 15\n";
+    Json setpoint = {{"type", "setRespawnPoint"}, {"target", Json{{"kind", "actor"}, {"actor", "ball"}}}};
+    logic["version"] = 15;
+    logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({setpoint})}}});
+    if (minimumVersion(logic, context) != 16) return 17;
+    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, applyForce/update to 14, respawn to 15, and setRespawnPoint to 16\n";
     return 0;
 }

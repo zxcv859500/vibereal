@@ -597,6 +597,7 @@
         world.setAngularVelocity(body,action.value);return;
       }
       if(action.type==='respawn'){respawnActor(action.target);return;}
+      if(action.type==='setRespawnPoint'){setRespawnPoint(action.target);return;}
       if(action.type==='move'||action.type==='rotate'){
         const {o,before,candidate,matrix}=validateTransform(action);
         Object.assign(o,candidate);
@@ -764,6 +765,16 @@
       return [dx, dz];
     }
 
+    function setRespawnPoint(id){
+      const o=originalByID.get(id);
+      if(!o||!active(id))throw new Error('리스폰 지점을 설정할 액터가 없거나 비활성 상태입니다: '+id);
+      const values=matrices(),worldMatrix=values.get(id);
+      const local=o.parentId?H.multiply(H.inverse(values.get(o.parentId)),worldMatrix):worldMatrix;
+      const position=H.position(local),rotation=euler(local);
+      const lowY=o.parentId?-64:0,highY=o.parentId?64:12;
+      if(position.some((value,index)=>!Number.isFinite(value)||value<(index===1?lowY:-64)||value>(index===1?highY:64))||rotation.some(value=>!Number.isFinite(value)||value < -360||value > 360))throw new Error('리스폰 지점은 액터의 로컬 위치·회전 허용 범위 안에 있어야 합니다: '+id);
+      respawnTransforms.set(id,{position,rotation});
+    }
     function respawnActor(id){
       const o=originalByID.get(id),saved=respawnTransforms.get(id);
       if(!o||!saved||!active(id))throw new Error('리스폰 대상 액터가 없거나 비활성 상태입니다: '+id);

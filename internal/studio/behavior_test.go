@@ -852,6 +852,72 @@ func TestBehaviorAIVersionFifteenIncludesRespawnAction(t *testing.T) {
 	}
 }
 
+func TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference(t *testing.T) {
+	newScene := func(version int, target string) Scene {
+		s := behaviorScene(t)
+		s.Version = 12
+		s.authoring = &AuthoringContext{ProjectVersion: 13}
+		s.Logic.Version = version
+		s.Logic.StateMachines = []LogicStateMachine{}
+		s.Logic.Signals = []LogicSignal{}
+		s.Logic.Functions = []LogicFunction{}
+		s.Logic.Rules = []LogicRule{authoringRule("checkpoint", LogicAction{Type: "setRespawnPoint", Target: json.RawMessage(target)})}
+		return s
+	}
+	if err := newScene(15, `{"kind":"actor","actor":"door"}`).validate(); err == nil {
+		t.Fatal("behavior version fifteen accepted setRespawnPoint")
+	}
+	if err := newScene(16, `{"kind":"actor","actor":"door"}`).validate(); err != nil {
+		t.Fatalf("valid setRespawnPoint target rejected: %v", err)
+	}
+	for name, target := range map[string]string{
+		"null":    `{"kind":"literal","value":null}`,
+		"unknown": `{"kind":"actor","actor":"missing"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := newScene(16, target).validate(); err == nil {
+				t.Fatalf("setRespawnPoint accepted %s target", name)
+			}
+		})
+	}
+}
+
+func TestBehaviorAIVersionSixteenIncludesSetRespawnPoint(t *testing.T) {
+	format, instructions, _ := editFormatForProject("openai", "체크포인트에 들어가면 시작 지점을 바꿔 줘", 13)
+	defs := format["$defs"].(schema)
+	actions := defs["action16"].(schema)["anyOf"].([]schema)
+	var setpoint, recursive bool
+	for _, action := range actions {
+		props, ok := action["properties"].(schema)
+		if !ok {
+			continue
+		}
+		values, _ := props["type"].(schema)["enum"].([]any)
+		if len(values) != 1 {
+			continue
+		}
+		if values[0] == "setRespawnPoint" {
+			setpoint = props["target"] != nil && len(action["required"].([]string)) == 2
+		}
+		if values[0] == "forEach" {
+			recursive = props["actions"].(schema)["items"].(schema)["$ref"] == "#/$defs/action16"
+		}
+	}
+	logic := format["properties"].(schema)["logic"].(schema)["anyOf"].([]schema)
+	var version16 bool
+	for _, candidate := range logic {
+		properties, ok := candidate["properties"].(schema)
+		versionSchema, versionOK := properties["version"].(schema)
+		versions, versionsOK := versionSchema["enum"].([]int)
+		if ok && versionOK && versionsOK && len(versions) == 1 && versions[0] == 16 {
+			version16 = true
+		}
+	}
+	if !setpoint || !recursive || !version16 || functionActionRef(16) != "#/$defs/action16" || !strings.Contains(instructions, "setRespawnPoint") {
+		t.Fatalf("action16 setRespawnPoint=%v recursive forEach=%v behavior schema v16=%v function ref=%q", setpoint, recursive, version16, functionActionRef(16))
+	}
+}
+
 func TestProjectThirteenAICompositeVariableSchemasAndInitialJSON(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "복합 인벤토리 상태를 만들어 줘", 13)
 	var checkStrict func(any)

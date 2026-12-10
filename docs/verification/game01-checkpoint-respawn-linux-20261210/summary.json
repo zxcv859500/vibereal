@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-10",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game01-checkpoint-respawn-20261210",
+  "baseCommit": "f7f518812579bb6f7f3d12b51cfc4a9312c3ba87",
+  "testedDiffSha256": "6dfc1eada1f87a7b00da8b7f658b45e17e64a1b71f49881f023d29da60685050",
+  "runner": "Cloud Linux repository at /dev/shm/vibereal-game01; Go caches and native temporary files used /dev/shm. No local Mac files or GitHub Actions were used.",
+  "feature": "Behavior format 16 adds setRespawnPoint(target): capture the active actor's current local position and rotation as its next respawn(target) baseline. The per-actor baseline is included in simulation checkpoint capture/restore. Go, JavaScript, macOS, and Windows validators, authoring catalogs, AI schemas, user help, and prefab logic version bounds are connected.",
+  "verification": [
+    {
+      "command": "node --test tests/*.test.cjs",
+      "result": "PASS: 658 tests, 0 failures. An earlier run had one unrelated viewport selection assertion fail; the isolated test and the complete rerun passed.",
+      "log": "logs/node-full.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/go-tmp go test ./internal/studio -run 'Test(Behavior|Prefab|ComponentCatalog|ProjectFunction|SceneLogic)' -skip '^TestPrefabExportsCompileAuthoringWithoutChangingSource$' -count=1",
+      "result": "PASS: selected behavior, prefab, catalog, project-function, and scene-logic tests, including action-16 AI schema and validation checks.",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/go-tmp go vet ./internal/studio",
+      "result": "PASS.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-native-tmp python3 -B tests/native_state_machine_version.py",
+      "result": "PASS: Windows native CPU behavior-version promotion through 16 and source wiring; macOS format-preservation checks passed.",
+      "log": "logs/native-source.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js && node --check web/runtime/behavior.js && node --check web/scene/components.js && node --check web/scene/format.js && git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "broadGoAttempt": {
+    "command": "GOCACHE=/dev/shm/go-build GOTMPDIR=/dev/shm/go-tmp go test ./internal/studio -count=1",
+    "result": "The full package run took 126 seconds and did not pass. It exposed an assertion bug in this branch's new AI schema test: schemas use an enum for behavior version rather than a const. The assertion was corrected and the focused suite above passed. Other reported failures were outside this feature's runtime path: missing macOS game template files; missing Windows engine-version resources in export fixtures; a desktop UI preview host reporting project-format-13 game UI as unsupported; and a desktop OBJ source editor save assertion whose cause was not diagnosed. The full package was not rerun after fixing the new assertion.",
+    "platformNote": "The Mac/Windows export fixtures cannot complete on this Linux checkout without their platform package resources."
+  },
+  "limits": [
+    "This Cloud Linux environment has no xcrun or MinGW cross compiler, so macOS/Windows native validation binaries and platform release templates could not be built here.",
+    "AppKit and Win32 GUI binaries, GPU rendering, and supported-device acceptance were not run on Linux.",
+    "No GitHub workflow was started or rerun, and local results are not GitHub status checks.",
+    "GAME-01 remains in progress: broader checkpoint policies, start/progress/win/lose flows, legacy mode reproduction, and macOS/Windows device acceptance remain outside this feature unit."
+  ],
+  "review": "Pending independent PR review."
+}
