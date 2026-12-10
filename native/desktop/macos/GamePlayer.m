@@ -7,6 +7,10 @@
 #import "GamePlayerIcon.h"
 #import "SavegameSlotsEditor.h"
 
+@interface GamePlayer ()
+- (void)updateGameStatus:(NSDictionary *)status;
+@end
+
 @implementation GamePlayer {
     NSWindow *_window, *_licensesWindow;
     HostBridge *_host;
@@ -15,7 +19,7 @@
     VRGraphicsRecovery *_graphicsRecovery;
     NSTextField *_title, *_level, *_score, *_status, *_controls;
     VRActionButton *_pause;
-    NSString *_backend, *_activeLevel, *_message;
+    NSString *_backend, *_activeLevel, *_message, *_gameResultMode;
     NSString *_savegameFrameAckRequestID, *_savegameFrameAckVisitEpoch;
     NSNumber *_savegameFrameAckResourceRevision;
     NSDictionary *_scene, *_displayScene, *_savegameSlotsState;
@@ -134,7 +138,12 @@
     _viewport.runtimeUISend=^(NSDictionary *packet){GamePlayer *player=weak;if(player&&!player->_connectionFailed&&!player->_terminating)[player->_host send:packet];};
     _viewport.runtimeUIPresented=^(NSDictionary *frame){GamePlayer *player=weak;if(!player||!player->_running)return;
         [player acknowledgeSavegameFrameIfNeeded:frame];
-        player->_viewport.alphaValue=1;player->_score.hidden=YES;player->_message=[frame[@"ui"][@"failure"] isKindOfClass:NSString.class]?frame[@"ui"][@"failure"]:@"";[player showStatus];
+        player->_viewport.alphaValue=1;
+        NSDictionary *status=[frame[@"status"] isKindOfClass:NSDictionary.class]?frame[@"status"]:@{};
+        [player updateGameStatus:status];
+        NSString *failure=[frame[@"ui"][@"failure"] isKindOfClass:NSString.class]?frame[@"ui"][@"failure"]:@"";
+        if(failure.length)player->_message=failure;
+        [player showStatus];
     };
     if(_smoke)_viewport.runtimeUIProbe=^(BOOL passed,NSDictionary *frame){
         GamePlayer *player=weak;if(!player||!player->_running||player->_finishing||player->_connectionFailed||player->_terminating)return;
@@ -206,13 +215,30 @@
 - (void)showStatus {
     if(_connectionFailed)return;
     BOOL ui=_viewport.hasRuntimeUI;BOOL paused=ui?[_viewport.runtimeUIPhase isEqual:@"paused"]:_manualPaused;
-    _score.hidden=ui;_controls.hidden=ui;
+    _score.hidden=ui&&!_gameResultMode.length;_controls.hidden=ui;
     _pause.title = paused ? @"계속" : @"일시 정지";
     _pause.symbol = paused ? @"play.fill" : @"pause.fill";
     _pause.enabled = _running&&(!ui||[_viewport.runtimeUIPhase isEqual:@"playing"]||paused);
     _status.stringValue = _graphicsRecovery.faulted ? (_message ?: @"다시 시작을 눌러 그래픽 장치를 복구하세요.") :
         !ui&&paused ? @"일시 정지 · Esc 또는 계속을 눌러 플레이하세요." :
         !ui&&_inactive && _running ? @"일시 정지 · 게임 창으로 돌아오면 계속됩니다." : _message ?: @"";
+}
+- (void)updateGameStatus:(NSDictionary *)status {
+    NSString *mode=VRString(status[@"mode"]);
+    BOOL won=[mode isEqual:@"won"],lost=[mode isEqual:@"lost"],terminal=won||lost;
+    _gameResultMode=terminal?mode:@"";
+    if(terminal){
+        _score.stringValue=won?@"목표 달성":@"다시 도전";
+        _score.textColor=won?VRColor(0xabdec0):VRColor(0xffb3a7);
+        _score.hidden=NO;
+    }else{
+        _score.hidden=_viewport.hasRuntimeUI;
+        _score.textColor=VRColor(0xabdec0);
+        if([_scene[@"rules"][@"mode"] isEqual:@"custom"])_score.stringValue=@"";
+        else if([status[@"remaining"] isKindOfClass:NSNumber.class])_score.stringValue=[NSString stringWithFormat:@"남은 시간 %@초",status[@"remaining"]];
+        else _score.stringValue=[NSString stringWithFormat:@"수정 %@ / %@",status[@"collected"],status[@"goal"]];
+    }
+    _message=VRString(status[@"message"]);
 }
 - (void)armRuntimeSmokeProbe {
     if (!_smoke || _pixels || _viewport.probe) return;
@@ -262,12 +288,17 @@
 }
 - (void)restart:(id)sender {
     if(_connectionFailed)return;
+    _gameResultMode=@"";
+    _score.stringValue=@"";
+    [self showStatus];
     if(_viewport.hasRuntimeUI&&!_graphicsRecovery.faulted){[_viewport runtimeUIIntent:@"restart"];return;}
     [_graphicsRecovery requestRestart];
 }
 - (void)restartPrepared {
     if (_connectionFailed || _terminating) return;
     _manualPaused = NO;
+    _gameResultMode=@"";
+    _score.stringValue=@"";
     _message = @"게임을 다시 시작합니다.";
     if (_viewport.hasRuntimeCatalog) [_viewport invalidateRuntime];
     else {
@@ -419,11 +450,7 @@
             [self armRuntimeSmokeProbe];
         } else [_viewport applyFrame:frame];
         _viewport.alphaValue = 1;
-        _score.hidden=NO;
-        _score.stringValue = [_scene[@"rules"][@"mode"] isEqual:@"custom"] ? @"" : [status[@"remaining"] isKindOfClass:NSNumber.class]
-            ? [NSString stringWithFormat:@"남은 시간 %@초", status[@"remaining"]]
-            : [NSString stringWithFormat:@"수정 %@ / %@", status[@"collected"], status[@"goal"]];
-        _message = VRString(status[@"message"]);
+        [self updateGameStatus:status];
         [self showStatus];
         _frame = runtime || [frame[@"poses"] count] > 0;
         [self completeSmoke];
