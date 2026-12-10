@@ -46,8 +46,8 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				t.Fatal("health and inventory recipe must keep its main-to-vault level order")
 			}
 			if name == "Generic-Health-Inventory" {
-				if project.UI == nil || project.UI.Version != gameUIScreenNavigationVersion || len(project.UI.Screens) != 3 {
-					t.Fatal("health and inventory recipe must include its UI4 HUD and dialogue pages")
+				if project.UI == nil || project.UI.Version != gameUIConditionalNavigationVersion || len(project.UI.Screens) != 5 {
+					t.Fatal("health and inventory recipe must include its UI5 HUD and conditional dialogue pages")
 				}
 				hud := project.UI.Screens[0]
 				if hud.ID != "hud" || hud.Role != "hud" || hud.Modal || len(hud.Levels) != 2 || hud.Levels[0] != "main" || hud.Levels[1] != "vault" {
@@ -61,11 +61,19 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				if details.ID != "quest_details" || details.Role != "pause" || !details.Modal || len(details.Levels) != 2 || details.Levels[0] != "main" || details.Levels[1] != "vault" {
 					t.Fatal("quest detail page must be a compatible modal pause screen")
 				}
+				accepted, declined := project.UI.Screens[3], project.UI.Screens[4]
+				if accepted.ID != "quest_accepted" || declined.ID != "quest_declined" || accepted.Role != "pause" || declined.Role != "pause" || !accepted.Modal || !declined.Modal || len(accepted.Levels) != 2 || len(declined.Levels) != 2 {
+					t.Fatal("conditional outcomes must be compatible modal pause screens")
+				}
 				talk := gameplayRecipeNode(hud.Nodes, "quest_talk")
 				more := gameplayRecipeNode(dialogue.Nodes, "quest_more_details")
 				back := gameplayRecipeNode(details.Nodes, "details_back")
 				if talk == nil || more == nil || back == nil || talk.OnClick.Kind != "screen" || talk.OnClick.ScreenID != "quest_dialogue" || more.OnClick.ScreenID != "quest_details" || back.OnClick.ScreenID != "quest_dialogue" {
 					t.Fatal("sample must route between its modal dialogue pages")
+				}
+				continueButton := gameplayRecipeNode(dialogue.Nodes, "dialogue_continue")
+				if continueButton == nil || continueButton.OnClick.Kind != "branch" || continueButton.OnClick.Variable != "game:questAccepted" || continueButton.OnClick.TrueScreenID != accepted.ID || continueButton.OnClick.FalseScreenID != declined.ID {
+					t.Fatal("sample must route the dialogue to accepted and declined pages from its boolean choice")
 				}
 				var journal *GameUINode
 				for i := range hud.Nodes {

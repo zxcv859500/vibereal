@@ -186,14 +186,14 @@ func TestGameUIAILegacyOmittedNullEmptyAndVersionChoices(t *testing.T) {
 	p := gameUITestProject(t)
 	button := uiActionButton(t, &p.UI.Screens[0])
 	set := GameUIEdit{Type: "buttonSet", ScreenID: p.UI.Screens[0].ID, NodeID: button.ID, OnClick: &GameUIOnClick{Kind: "intent", Intent: "newGame"}}
-	for _, version := range []*int{nil, gameUITestPointer(1), gameUITestPointer(2), gameUITestPointer(3), gameUITestPointer(4)} {
+	for _, version := range []*int{nil, gameUITestPointer(1), gameUITestPointer(2), gameUITestPointer(3), gameUITestPointer(4), gameUITestPointer(5)} {
 		patch := &GameUIEditPatch{UIVersion: version, Operations: []GameUIEdit{set}}
 		next := p.editable()
 		err := applyGameUIEditPatch(&next, patch)
 		if err == nil {
 			err = next.validate()
 		}
-		if (err == nil) != (version != nil && (*version == 2 || *version == 3 || *version == 4)) {
+		if (err == nil) != (version != nil && (*version == 2 || *version == 3 || *version == 4 || *version == 5)) {
 			t.Fatal("implicit or invalid UI version accepted", version, err)
 		}
 	}

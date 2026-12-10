@@ -94,7 +94,7 @@ func validateGameUICommandPacket(raw []byte, kind string) error {
 			return errors.New("게임 UI 미리보기 초안의 화면 ID와 수정 번호를 확인하세요.")
 		}
 		if request.UIVersion != nil && (!validGameUIVersion(*request.UIVersion) || *request.UIVersion < gameUIActionsVersion || request.Screen == nil) {
-			return errors.New("uiVersion:2, 3 또는 4는 화면 초안 미리보기에만 지정할 수 있습니다.")
+			return errors.New("uiVersion:2~5는 화면 초안 미리보기에만 지정할 수 있습니다.")
 		}
 		return nil
 	}

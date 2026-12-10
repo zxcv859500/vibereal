@@ -8,11 +8,15 @@ model_test = (ROOT / "tests/native_game_ui_actions_macos.m").read_text(encoding=
 
 assert "previewUIVersionForScreen:(NSDictionary *)screen" in draft
 assert "BOOL _promotingUI;" in draft
+assert "BOOL _promotingConditionalNavigationUI;" in draft
+assert "_promotingConditionalNavigationUI?5:" in draft
 assert '[rawBinding[@"type"] isEqual:@"stringList"] && version<3)return 3' in draft
 assert "previewUIVersionForScreen:_draft.screen" in designer
 assert 'request[@"uiVersion"]=@(previewVersion)' in designer
 assert "previewVersion>_draft.effectiveUIVersion" in designer
 assert "previewUIVersionForScreen:listDraft.screen" in model_test
 assert "listDraft.effectiveUIVersion==2&&!listDraft.promotingUI" in model_test
+assert "UI5 conditional route preview version" in model_test
+assert "UI5 conditional route save version" in model_test
 
-print("PASS: unsaved string-list drafts request a transient UI3 preview without mutating saved promotion state")
+print("PASS: UI3 transient previews and explicit UI5 branch promotion retain their version state")

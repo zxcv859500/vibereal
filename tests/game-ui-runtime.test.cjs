@@ -186,6 +186,41 @@ test('UI4 dialogue choices route among modal pages, block play and restore the s
   r.dispose();restored.runtime.dispose();
 });
 
+test('UI5 boolean dialogue branches select the current quest outcome page',()=>{
+  const ui=library([
+    screen('hud','hud',{kind:'branch',variable:'game:accepted',trueScreenId:'accepted',falseScreenId:'declined'}),
+    screen('accepted','pause',intent('resume')),
+    screen('declined','pause',intent('resume'))
+  ]);ui.version=5;
+  const run=accepted=>{
+    const w=world(),snapshot=w.snapshot.bind(w);
+    w.snapshot=()=>{const value=snapshot();value.logic.variables['game:accepted']=accepted;return value;};
+    const r=runtime.create({ui,imageSizes:{},levelId:'A',visitEpoch:'branch-'+accepted,resourceRevision:1,gameState:{'game:accepted':false}},w);
+    try{
+      assert.equal(r.apply(command(snap(r),1,'hud')).status,'applied');
+      const frame=snap(r);
+      assert.equal(frame.ui.phase,'paused');assert.equal(frame.ui.blocksGameplay,true);
+      assert.deepEqual(frame.ui.projections.map(value=>value.screenId),['hud',accepted?'accepted':'declined']);
+      const checkpoint=r.captureCheckpoint();
+      assert.equal(VibeCheckpointCodec.decode(checkpoint).activePauseScreenId,accepted?'accepted':'declined');
+      const restoredWorld=world();assert.equal(restoredWorld.start(),true);restoredWorld.input({keys:[],jump:0,interact:0,paused:true,blocked:true});
+      const config={ui,imageSizes:{},levelId:'A',visitEpoch:'branch-'+accepted,resourceRevision:1,phase:'playing'};
+      const source=runtime.prepareCheckpointSource(config,actions=>restoredWorld.validateActions(actions));
+      const candidate=runtime.prepareCheckpoint({source,world:restoredWorld,checkpoint,owner:{visitEpoch:'restored-'+accepted,resourceRevision:2,viewport:{width:100,height:100,revision:1}}});
+      const restored=runtime.consumeCheckpoint(candidate);
+      assert.deepEqual(restored.preview.ui.projections.map(value=>value.screenId),['hud',accepted?'accepted':'declined']);
+      assert.equal(restored.preview.ui.phase,'paused');
+      assert.equal(r.apply(command(frame,2,accepted?'accepted':'declined')).status,'applied');
+      assert.equal(snap(r).ui.phase,'playing');
+      restored.runtime.dispose();restoredWorld.dispose();
+    }finally{r.dispose();}
+  };
+  run(false);run(true);
+  const missing=world();
+  assert.throws(()=>runtime.create({ui,imageSizes:{},levelId:'A',visitEpoch:'missing-branch-condition',resourceRevision:1},missing),/declared boolean variable/);
+  missing.dispose();
+});
+
 test('UI signals use existing typed rules without consuming the deferred world start',()=>{
   const {r,w}=setup(library([screen('title','title',action({type:'emit',name:'ping',payload:7}))]));
   r.apply(command(snap(r),1,'title'));assert.equal(variables(w)['level:count'],7);assert.equal(variables(w)['level:starts'],0);

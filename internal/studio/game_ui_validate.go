@@ -58,7 +58,7 @@ func validateGameUI(project GameProject) error {
 		return nil
 	}
 	if project.Version < gameUIProjectVersion || !validGameUIVersion(ui.Version) {
-		return fmt.Errorf("게임 UI에는 프로젝트 형식 13과 UI 형식 1~4가 필요합니다.")
+		return fmt.Errorf("게임 UI에는 프로젝트 형식 13과 UI 형식 1~5가 필요합니다.")
 	}
 	for _, size := range ui.ReferenceSize {
 		if size < 1 || size > 4096 {
@@ -112,7 +112,7 @@ func validateGameUI(project GameProject) error {
 		if err := validateGameUIScreen(ui.Version, ui.ReferenceSize, screen, images, game, levels, &bindings); err != nil {
 			return fmt.Errorf("게임 UI 화면 %s: %w", screen.ID, err)
 		}
-		if err := validateGameUIOnClicks(project, screen); err != nil {
+		if err := validateGameUIOnClicks(project, screen, game, levels); err != nil {
 			return fmt.Errorf("게임 UI 화면 %s: %w", screen.ID, err)
 		}
 	}

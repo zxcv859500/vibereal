@@ -69,7 +69,16 @@ NSString *VRGameUIConnectionError(id connection,NSDictionary *context) {
     NSString *kind=connection[@"kind"];
     if([kind isEqual:@"intent"]){if([connection count]!=2 || ![@[@"newGame",@"pause",@"resume",@"restart",@"returnToTitle"] containsObject:connection[@"intent"]])return @"게임 동작은 새 게임·일시 정지·재개·재시작·타이틀 복귀 중 하나입니다.";return nil;}
     if([kind isEqual:@"screen"]){if([connection count]!=2 || ![connection[@"screenId"] isKindOfClass:NSString.class])return @"대화 페이지 이동에 대상 화면이 필요합니다.";for(NSDictionary *target in context[@"screenTargets"] ?: @[])if([target[@"id"] isEqual:connection[@"screenId"]])return nil;return @"적용 레벨에서 사용할 수 있는 모달 대화 페이지를 선택하세요.";}
-    if(![kind isEqual:@"actions"] || [connection count]!=2)return @"버튼 연결은 게임 동작 또는 행동 목록입니다.";
+    if([kind isEqual:@"branch"]){
+        if([connection count]!=4 || ![connection[@"variable"] isKindOfClass:NSString.class] || ![connection[@"trueScreenId"] isKindOfClass:NSString.class] || ![connection[@"falseScreenId"] isKindOfClass:NSString.class])return @"조건 분기에는 boolean 변수와 참·거짓 대화 페이지가 필요합니다.";
+        if(!context)return @"조건 변수 문맥을 확인하세요.";
+        NSDictionary *variable=VRReferencedVariable(context[@"variables"],connection[@"variable"]);
+        if(![variable[@"type"] isEqual:@"boolean"] || [variable[@"scope"] isEqual:@"entity"])return @"조건 분기에는 적용 레벨 모두에 선언된 boolean 변수가 필요합니다.";
+        if([connection[@"trueScreenId"] isEqual:connection[@"falseScreenId"]])return @"참·거짓 조건은 서로 다른 대화 페이지를 선택해야 합니다.";
+        for(NSString *field in @[@"trueScreenId",@"falseScreenId"]){BOOL found=NO;for(NSDictionary *target in context[@"screenTargets"] ?: @[])if([target[@"id"] isEqual:connection[field]]){found=YES;break;}if(!found)return @"적용 레벨에서 사용할 수 있는 모달 대화 페이지를 선택하세요.";}
+        return nil;
+    }
+    if(![kind isEqual:@"actions"] || [connection count]!=2)return @"버튼 연결은 게임 동작, 대화 이동, 조건 분기 또는 행동 목록입니다.";
     if(!context)return @"버튼 행동 문맥을 확인하세요.";
     return VRBehaviorActionsError(connection[@"actions"],context,16);
 }
@@ -86,16 +95,17 @@ NSDictionary *VRGameUIConnectionDraft(id connection,NSInteger currentVersion,BOO
     connection=connection ?: NSNull.null;NSString *issue=VRGameUIConnectionError(connection,context);
     if(issue){if(error)*error=issue;return nil;}
     // None cannot create a new format change, even if the checkbox was checked.
-    // A prior accepted action or saved UI2/UI3/UI4 keeps its format until reset.
-    NSInteger required=connection!=NSNull.null && [connection[@"kind"] isEqual:@"screen"]?4:2;
+    // A prior accepted action or saved UI2–UI5 keeps its format until reset.
+    NSInteger required=connection!=NSNull.null && [connection[@"kind"] isEqual:@"branch"]?5:connection!=NSNull.null && [connection[@"kind"] isEqual:@"screen"]?4:2;
     BOOL upgrade=currentVersion>=required || (connection!=NSNull.null && optIn);
-    if(connection!=NSNull.null && !upgrade){if(error)*error=required==4?@"대화 페이지 이동을 저장하려면 ‘UI 형식 4’ 승격을 선택하세요.":@"버튼 동작을 저장하려면 ‘UI 형식 2’ 승격을 선택하세요.";return nil;}
+    if(connection!=NSNull.null && !upgrade){if(error)*error=required==5?@"조건 대화 분기를 저장하려면 ‘UI 형식 5’ 승격을 선택하세요.":required==4?@"대화 페이지 이동을 저장하려면 ‘UI 형식 4’ 승격을 선택하세요.":@"버튼 동작을 저장하려면 ‘UI 형식 2’ 승격을 선택하세요.";return nil;}
     NSMutableDictionary *result=[@{@"onClick":connection} mutableCopy];if(upgrade)result[@"uiVersion"]=@(MAX(currentVersion,required));return result;
 }
 NSString *VRGameUIConnectionSummary(NSDictionary *connection) {
     if(!connection)return @"동작 없음";
     if([connection[@"kind"] isEqual:@"actions"])return [NSString stringWithFormat:@"행동 목록 · %lu개",(unsigned long)[connection[@"actions"] count]];
     if([connection[@"kind"] isEqual:@"screen"])return [NSString stringWithFormat:@"대화 페이지 이동 · %@",connection[@"screenId"] ?: @"?"];
+    if([connection[@"kind"] isEqual:@"branch"])return [NSString stringWithFormat:@"조건 대화 분기 · %@",connection[@"variable"] ?: @"?"];
     NSDictionary *labels=@{@"newGame":@"새 게임",@"pause":@"일시 정지",@"resume":@"재개",@"restart":@"재시작",@"returnToTitle":@"타이틀 복귀"};
     return labels[connection[@"intent"]] ?: @"기존 연결 · 확인 필요";
 }

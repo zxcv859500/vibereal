@@ -78,7 +78,7 @@ func TestGameUIAISchemaClosedTypedOpsAndNoCarriers(t *testing.T) {
 func TestGameUIAIStrictPatchShapeAndBudgets(t *testing.T) {
 	invalid := []string{
 		`{}`, `{"operations":null}`, `{"operations":[],"extra":true}`,
-		`{"operations":[],"uiVersion":1}`, `{"operations":[],"uiVersion":5}`,
+		`{"operations":[],"uiVersion":1}`, `{"operations":[],"uiVersion":6}`,
 		`{"operations":[],"operations":[]}`,
 		`{"operations":[{"type":"unknown"}]}`,
 		`{"operations":[{"type":"initialize","referenceSize":null}]}`,
@@ -88,6 +88,11 @@ func TestGameUIAIStrictPatchShapeAndBudgets(t *testing.T) {
 		`{"operations":[{"type":"buttonSet","screenId":"title","nodeId":"start","onClick":{"kind":"intent","intent":"quit"}}]}`,
 		`{"operations":[{"type":"screenDelete","screenId":"ti\ud800tle"}]}`,
 		`{"operations":[]` + strings.Repeat(" ", gameUIAIMaxBytes) + `}`,
+	}
+	var branchPatch GameUIEditPatch
+	branch := `{"uiVersion":5,"operations":[{"type":"buttonSet","screenId":"quest","nodeId":"continue","onClick":{"kind":"branch","variable":"game:accepted","trueScreenId":"accepted","falseScreenId":"declined"}}]}`
+	if err := json.Unmarshal([]byte(branch), &branchPatch); err != nil || branchPatch.UIVersion == nil || *branchPatch.UIVersion != 5 || branchPatch.Operations[0].OnClick.Kind != "branch" {
+		t.Fatal("UI5 conditional dialogue patch was rejected", err)
 	}
 	for _, raw := range invalid {
 		var got GameUIEditPatch

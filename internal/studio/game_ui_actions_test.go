@@ -59,6 +59,9 @@ func TestGameUIActionsStrictShapeAndVersionRoundTrip(t *testing.T) {
 	for _, raw := range []string{
 		`null`, `{}`, `{"kind":"intent"}`, `{"kind":"intent","intent":"quit"}`, `{"kind":"intent","intent":null}`,
 		`{"kind":"screen"}`, `{"kind":"screen","screenId":"!invalid"}`, `{"kind":"screen","screenId":"dialogue","intent":"pause"}`,
+		`{"kind":"branch"}`, `{"kind":"branch","variable":"game:flag","trueScreenId":"a","falseScreenId":"b","extra":true}`,
+		`{"kind":"branch","variable":"game:flag","trueScreenId":"a","falseScreenId":"a"}`,
+		`{"kind":"branch","variable":"game:flag","trueScreenId":"a","falseScreenId":"b","actions":[]}`,
 		`{"kind":"intent","intent":"pause","actions":[]}`, `{"kind":"actions","actions":[]}`, `{"kind":"actions","actions":null}`,
 		`{"kind":"actions","actions":[{"type":"message","text":"ok"}],"intent":"pause"}`,
 		`{"kind":"actions","actions":[{"type":"spawnProgram","programId":"private"}]}`,
@@ -85,6 +88,80 @@ func TestGameUIActionsStrictShapeAndVersionRoundTrip(t *testing.T) {
 	click.Kind, click.Intent, click.Actions = "intent", "pause", []LogicAction{}
 	if p.validate() == nil {
 		t.Fatal("programmatic mixed union lost empty actions")
+	}
+}
+
+func TestGameUIConditionalDialogueNavigationRequiresUI5AndApplicableBooleanPages(t *testing.T) {
+	newProject := func() GameProject {
+		p := gameUITestProject(t)
+		p.UI.Version = gameUIConditionalNavigationVersion
+		p.UI.Screens[0].Levels = []string{"a"}
+		for _, level := range p.Levels {
+			level.Scene.Logic.Variables = append(level.Scene.Logic.Variables, LogicVariable{
+				ID: "questAccepted", Name: "questAccepted", Scope: "game", Type: "boolean", Initial: json.RawMessage(`false`),
+			})
+		}
+		for _, id := range []string{"quest-accepted", "quest-declined"} {
+			target := cloneGameUI(p.UI).Screens[0]
+			target.ID, target.Name, target.Role, target.Modal = id, id, "pause", true
+			target.Levels = []string{"a"}
+			p.UI.Screens = append(p.UI.Screens, target)
+		}
+		uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{
+			Kind: "branch", Variable: "game:questAccepted", TrueScreenID: "quest-accepted", FalseScreenID: "quest-declined",
+		}
+		return p
+	}
+	p := newProject()
+	if err := validateGameUI(p); err != nil {
+		t.Fatal("valid boolean dialogue branch rejected", err)
+	}
+	raw := gameUITestJSON(t, p)
+	parsed, err := parseProject(raw)
+	if err != nil || !bytes.Equal(raw, gameUITestJSON(t, parsed)) {
+		t.Fatal("UI5 branch round trip changed", err)
+	}
+
+	cases := map[string]func(*GameProject){
+		"UI4 must not infer branch support": func(p *GameProject) { p.UI.Version = gameUIScreenNavigationVersion },
+		"missing condition variable":        func(p *GameProject) { uiActionButton(t, &p.UI.Screens[0]).OnClick.Variable = "game:missing" },
+		"non-boolean condition": func(p *GameProject) {
+			for i := range p.Levels {
+				for j := range p.Levels[i].Scene.Logic.Variables {
+					if p.Levels[i].Scene.Logic.Variables[j].ID == "questAccepted" {
+						p.Levels[i].Scene.Logic.Variables[j].Type = "number"
+						p.Levels[i].Scene.Logic.Variables[j].Initial = json.RawMessage(`0`)
+					}
+				}
+			}
+		},
+		"missing true screen":  func(p *GameProject) { uiActionButton(t, &p.UI.Screens[0]).OnClick.TrueScreenID = "missing" },
+		"missing false screen": func(p *GameProject) { uiActionButton(t, &p.UI.Screens[0]).OnClick.FalseScreenID = "missing" },
+		"non-modal branch target": func(p *GameProject) {
+			p.UI.Screens[2].Modal = false
+		},
+		"target misses an applied level": func(p *GameProject) { p.UI.Screens[2].Levels = []string{"b"} },
+		"same target for both outcomes":  func(p *GameProject) { uiActionButton(t, &p.UI.Screens[0]).OnClick.FalseScreenID = "quest-accepted" },
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			candidate := newProject()
+			mutate(&candidate)
+			if err := validateGameUI(candidate); err == nil {
+				t.Fatal("invalid conditional navigation accepted")
+			}
+		})
+	}
+	levelVariable := newProject()
+	levelVariable.Levels[0].Scene.Logic.Variables = append(levelVariable.Levels[0].Scene.Logic.Variables, LogicVariable{
+		ID: "route", Name: "route", Scope: "level", Type: "boolean", Initial: json.RawMessage(`false`),
+	})
+	levelVariable.Levels[1].Scene.Logic.Variables = append(levelVariable.Levels[1].Scene.Logic.Variables, levelVariable.Levels[0].Scene.Logic.Variables[len(levelVariable.Levels[0].Scene.Logic.Variables)-1])
+	levelVariable.UI.Screens[0].Levels = []string{}
+	branch := uiActionButton(t, &levelVariable.UI.Screens[0]).OnClick
+	branch.Variable = "level:route"
+	if validateGameUI(levelVariable) == nil {
+		t.Fatal("global dialogue screen accepted a level-local branch condition")
 	}
 }
 
@@ -433,7 +510,7 @@ func TestGameUIActionsPacketsExplicitVersionAndProjectionOmission(t *testing.T) 
 		if err := validateGameUICommandPacket(gameUITestJSON(t, packet), kind); err != nil {
 			t.Fatal("explicit version packet", kind, err)
 		}
-		for _, bad := range []any{nil, 1, 5, "2", 2.5} {
+		for _, bad := range []any{nil, 1, 6, "2", 2.5} {
 			packet["uiVersion"] = bad
 			if validateGameUICommandPacket(gameUITestJSON(t, packet), kind) == nil {
 				t.Fatal("invalid explicit version", kind, bad)

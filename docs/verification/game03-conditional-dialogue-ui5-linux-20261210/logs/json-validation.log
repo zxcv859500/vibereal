@@ -1,0 +1,2945 @@
+{
+    "version": 13,
+    "name": "\ubc94\uc6a9 \ud589\ub3d9 \uccb4\ub825\uacfc \uc778\ubca4\ud1a0\ub9ac",
+    "startLevelId": "main",
+    "activeLevelId": "main",
+    "assets": [],
+    "projectFunctions": [],
+    "levels": [
+        {
+            "id": "main",
+            "scene": {
+                "version": 12,
+                "name": "\ubc94\uc6a9 \ud589\ub3d9: \uc5f4\uc1e0\uc640 \ub8ec\uc744 \ucc3e\uc544 \uae08\uace0\ub85c",
+                "theme": "grove",
+                "goal": 0,
+                "speed": 4.2,
+                "rules": {
+                    "mode": "custom",
+                    "seconds": 90
+                },
+                "objects": [
+                    {
+                        "id": "hero",
+                        "type": "entity",
+                        "name": "\ud0d0\ud5d8\uac00",
+                        "x": 0,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 1,
+                        "color": "#E7C269",
+                        "components": {
+                            "render": {
+                                "shape": "player"
+                            },
+                            "controller": {
+                                "speed": 4.2,
+                                "jump": 7.35
+                            }
+                        }
+                    },
+                    {
+                        "id": "spikes",
+                        "type": "entity",
+                        "name": "\uac00\uc2dc \ud568\uc815",
+                        "x": 2,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 0.75,
+                        "color": "#EF4444",
+                        "components": {
+                            "render": {
+                                "shape": "sphere"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.5,
+                                    2,
+                                    1.5
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "medkit",
+                        "type": "entity",
+                        "name": "\uc751\uae09 \uce58\ub8cc\uc81c",
+                        "x": 4,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 0.55,
+                        "color": "#34D399",
+                        "components": {
+                            "render": {
+                                "shape": "sphere"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.5,
+                                    2,
+                                    1.5
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "key",
+                        "type": "entity",
+                        "name": "\ucd9c\uad6c \uc5f4\uc1e0",
+                        "x": 6,
+                        "y": 0,
+                        "z": 3,
+                        "scale": 0.55,
+                        "color": "#FBBF24",
+                        "components": {
+                            "render": {
+                                "shape": "sphere"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.5,
+                                    2,
+                                    1.5
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "exit",
+                        "type": "entity",
+                        "name": "\uc7a0\uae34 \ucd9c\uad6c",
+                        "x": 9,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 1,
+                        "color": "#78C9B0",
+                        "components": {
+                            "render": {
+                                "shape": "box"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.8,
+                                    2.6,
+                                    1.8
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "rune",
+                        "type": "entity",
+                        "name": "\uae08\uace0 \ub8ec",
+                        "x": 6,
+                        "y": 0,
+                        "z": -3,
+                        "scale": 0.55,
+                        "color": "#A78BFA",
+                        "components": {
+                            "render": {
+                                "shape": "sphere"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.5,
+                                    2,
+                                    1.5
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "logic": {
+                    "version": 8,
+                    "variables": [
+                        {
+                            "id": "health",
+                            "name": "\uccb4\ub825",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 3
+                        },
+                        {
+                            "id": "keys",
+                            "name": "\uc5f4\uc1e0 \uc778\ubca4\ud1a0\ub9ac",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "runes",
+                            "name": "\ub8ec \uc778\ubca4\ud1a0\ub9ac",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "questLog",
+                            "name": "\ud018\uc2a4\ud2b8 \uc77c\uc9c0",
+                            "scope": "game",
+                            "type": "array",
+                            "typeSchema": {
+                                "version": 1,
+                                "root": {
+                                    "kind": "array",
+                                    "items": {
+                                        "kind": "string"
+                                    }
+                                }
+                            },
+                            "initial": [
+                                "\uac00\uc2dc\ubc2d\uc744 \uac74\ub108 \uc5f4\uc1e0\uc640 \ub8ec\uc744 \ucc3e\uc73c\uc138\uc694"
+                            ]
+                        },
+                        {
+                            "id": "questAccepted",
+                            "name": "\ud018\uc2a4\ud2b8 \uc218\ub77d",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        },
+                        {
+                            "id": "questDeclined",
+                            "name": "\ud018\uc2a4\ud2b8 \uac70\uc808",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        },
+                        {
+                            "id": "questCanChoose",
+                            "name": "\ud018\uc2a4\ud2b8 \uc120\ud0dd \uac00\ub2a5",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": true
+                        },
+                        {
+                            "id": "questDecisionMade",
+                            "name": "\ud018\uc2a4\ud2b8 \uc120\ud0dd \uc644\ub8cc",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        },
+                        {
+                            "id": "coins",
+                            "name": "\ucf54\uc778",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "rewardReady",
+                            "name": "\ubcf4\uc0c1 \uc218\ub839 \uac00\ub2a5",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        }
+                    ],
+                    "signals": [],
+                    "functions": [],
+                    "rules": [
+                        {
+                            "id": "health_start",
+                            "name": "\uac8c\uc784 \uc548\ub0b4",
+                            "event": {
+                                "type": "start"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "HUD\uc758 \ub300\ud654 \ubc84\ud2bc\uc744 \ub20c\ub7ec \ud018\uc2a4\ud2b8\ub97c \uc120\ud0dd\ud558\uace0, \uc5f4\uc1e0\uc640 \ub8ec\uc744 \ubaa8\uc544 \uae08\uace0\ub97c \uc5ec\uc138\uc694."
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "quest_accept_log",
+                            "name": "\ud018\uc2a4\ud2b8 \uc218\ub77d \uae30\ub85d",
+                            "event": {
+                                "type": "change",
+                                "variable": "game:questAccepted"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:questAccepted",
+                                    "op": "eq",
+                                    "value": true
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\ud018\uc2a4\ud2b8 \uc218\ub77d: \uc5f4\uc1e0\uc640 \ub8ec\uc744 \ucc3e\uc544 \uae08\uace0\ub85c \uac11\ub2c8\ub2e4."
+                                        ]
+                                    }
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "quest_decline_log",
+                            "name": "\ud018\uc2a4\ud2b8 \uac70\uc808 \uae30\ub85d",
+                            "event": {
+                                "type": "change",
+                                "variable": "game:questDeclined"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:questDeclined",
+                                    "op": "eq",
+                                    "value": true
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\ud018\uc2a4\ud2b8 \uac70\uc808: \uc0c8 \uac8c\uc784\uc5d0\uc11c \ub2e4\uc2dc \uc120\ud0dd\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4."
+                                        ]
+                                    }
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "spike_damage",
+                            "name": "\uac00\uc2dc \ud53c\ud574",
+                            "event": {
+                                "type": "enter",
+                                "source": "spikes"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "add",
+                                    "variable": "game:health",
+                                    "value": -1
+                                },
+                                {
+                                    "type": "if",
+                                    "condition": {
+                                        "kind": "operation",
+                                        "op": "lte",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:health"
+                                            },
+                                            0
+                                        ]
+                                    },
+                                    "then": [
+                                        {
+                                            "type": "lose",
+                                            "text": "\uccb4\ub825\uc774 \ubaa8\ub450 \uc18c\uc9c4\ub418\uc5c8\uc2b5\ub2c8\ub2e4."
+                                        }
+                                    ],
+                                    "else": [
+                                        {
+                                            "type": "message",
+                                            "text": "\uac00\uc2dc\uc5d0 \ub9de\uc558\uc2b5\ub2c8\ub2e4. \uccb4\ub825\uc774 1 \uac10\uc18c\ud588\uc2b5\ub2c8\ub2e4."
+                                        }
+                                    ]
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "medkit_pickup",
+                            "name": "\uce58\ub8cc\uc81c \ud68d\ub4dd",
+                            "event": {
+                                "type": "enter",
+                                "source": "medkit"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\uce58\ub8cc\uc81c \ud655\ubcf4: \uccb4\ub825\uc744 \ud68c\ubcf5\ud588\uc2b5\ub2c8\ub2e4."
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:health",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "clamp",
+                                        "args": [
+                                            {
+                                                "kind": "operation",
+                                                "op": "add",
+                                                "args": [
+                                                    {
+                                                        "kind": "variable",
+                                                        "variable": "game:health"
+                                                    },
+                                                    1
+                                                ]
+                                            },
+                                            0,
+                                            3
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "visible",
+                                    "target": "medkit",
+                                    "enabled": false
+                                },
+                                {
+                                    "type": "message",
+                                    "text": "\uce58\ub8cc\uc81c\ub85c \uccb4\ub825\uc744 \ud68c\ubcf5\ud588\uc2b5\ub2c8\ub2e4."
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "key_pickup",
+                            "name": "\uc5f4\uc1e0 \ud68d\ub4dd",
+                            "event": {
+                                "type": "enter",
+                                "source": "key"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\uc5f4\uc1e0 \ud68d\ub4dd: \uae08\uace0 \ubb38\uc744 \uc5ec\uc138\uc694."
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "add",
+                                    "variable": "game:keys",
+                                    "value": 1
+                                },
+                                {
+                                    "type": "visible",
+                                    "target": "key",
+                                    "enabled": false
+                                },
+                                {
+                                    "type": "message",
+                                    "text": "\uae08\uace0 \uc5f4\uc1e0\ub97c \uc778\ubca4\ud1a0\ub9ac\uc5d0 \ub123\uc5c8\uc2b5\ub2c8\ub2e4."
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "rune_pickup",
+                            "name": "\ub8ec \ud68d\ub4dd",
+                            "event": {
+                                "type": "enter",
+                                "source": "rune"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\ub8ec \ud68d\ub4dd: \uae08\uace0 \ubb38\uc5d0 \ud544\uc694\ud55c \ub8ec\uc744 \ucc3e\uc558\uc2b5\ub2c8\ub2e4."
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "add",
+                                    "variable": "game:runes",
+                                    "value": 1
+                                },
+                                {
+                                    "type": "visible",
+                                    "target": "rune",
+                                    "enabled": false
+                                },
+                                {
+                                    "type": "message",
+                                    "text": "\uae08\uace0 \ub8ec\uc744 \uc778\ubca4\ud1a0\ub9ac\uc5d0 \ub123\uc5c8\uc2b5\ub2c8\ub2e4."
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "exit_locked_quest",
+                            "name": "\ud018\uc2a4\ud2b8 \uc218\ub77d \ud655\uc778",
+                            "event": {
+                                "type": "enter",
+                                "source": "exit"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:questAccepted",
+                                    "op": "eq",
+                                    "value": false
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "\uba3c\uc800 HUD\uc758 \ub300\ud654 \ubc84\ud2bc\uc5d0\uc11c \ud018\uc2a4\ud2b8\ub97c \uc218\ub77d\ud558\uc138\uc694."
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "exit_locked_rune",
+                            "name": "\ub8ec \ud655\uc778",
+                            "event": {
+                                "type": "enter",
+                                "source": "exit"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:runes",
+                                    "op": "eq",
+                                    "value": 0
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "\ucd9c\uad6c\uac00 \uc7a0\uacbc\uc2b5\ub2c8\ub2e4. \ub8ec\uc744 \ucc3e\uc544\uc57c \ud569\ub2c8\ub2e4."
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "exit_locked",
+                            "name": "\uc5f4\uc1e0 \ud655\uc778",
+                            "event": {
+                                "type": "enter",
+                                "source": "exit"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:keys",
+                                    "op": "eq",
+                                    "value": 0
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "\ucd9c\uad6c\uac00 \uc7a0\uacbc\uc2b5\ub2c8\ub2e4. \uc5f4\uc1e0\ub97c \ucc3e\uc544\uc57c \ud569\ub2c8\ub2e4."
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "exit_win",
+                            "name": "\uc5f4\uc1e0\uc640 \ub8ec\uc73c\ub85c \uae08\uace0 \uc774\ub3d9",
+                            "event": {
+                                "type": "enter",
+                                "source": "exit"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:keys",
+                                    "op": "gte",
+                                    "value": 1
+                                },
+                                {
+                                    "variable": "game:runes",
+                                    "op": "gte",
+                                    "value": 1
+                                },
+                                {
+                                    "variable": "game:health",
+                                    "op": "gt",
+                                    "value": 0
+                                },
+                                {
+                                    "variable": "game:questAccepted",
+                                    "op": "eq",
+                                    "value": true
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "portal",
+                                    "levelId": "vault",
+                                    "actorId": "vault_arrival"
+                                }
+                            ],
+                            "once": true
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "vault",
+            "scene": {
+                "version": 12,
+                "name": "\ubc94\uc6a9 \ud589\ub3d9: \uc5f4\uc1e0\uc640 \ub8ec\uc744 \uc4f0\ub294 \uae08\uace0",
+                "theme": "dusk",
+                "goal": 0,
+                "speed": 4.2,
+                "rules": {
+                    "mode": "custom",
+                    "seconds": 90
+                },
+                "objects": [
+                    {
+                        "id": "hero",
+                        "type": "entity",
+                        "name": "\ud0d0\ud5d8\uac00",
+                        "x": 0,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 1,
+                        "color": "#E7C269",
+                        "components": {
+                            "render": {
+                                "shape": "player"
+                            },
+                            "controller": {
+                                "speed": 4.2,
+                                "jump": 7.35
+                            }
+                        }
+                    },
+                    {
+                        "id": "vault_arrival",
+                        "type": "gate",
+                        "name": "\uae08\uace0 \ub3c4\ucc29 \uc9c0\uc810",
+                        "x": 0,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 1
+                    },
+                    {
+                        "id": "vault_spikes",
+                        "type": "entity",
+                        "name": "\uae08\uace0 \ud568\uc815",
+                        "x": 2,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 0.75,
+                        "color": "#EF4444",
+                        "components": {
+                            "render": {
+                                "shape": "sphere"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.5,
+                                    2,
+                                    1.5
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "vault_door",
+                        "type": "entity",
+                        "name": "\uae08\uace0 \ubb38",
+                        "x": 6,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 1,
+                        "color": "#78C9B0",
+                        "components": {
+                            "render": {
+                                "shape": "box"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.8,
+                                    2.6,
+                                    1.8
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "vault_treasure",
+                        "type": "entity",
+                        "name": "\ud018\uc2a4\ud2b8 \ubcf4\uc0c1 \uc0c1\uc790",
+                        "x": 4,
+                        "y": 0,
+                        "z": -3,
+                        "scale": 0.75,
+                        "color": "#D99B3D",
+                        "components": {
+                            "render": {
+                                "shape": "sphere"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.5,
+                                    2,
+                                    1.5
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "logic": {
+                    "version": 8,
+                    "variables": [
+                        {
+                            "id": "health",
+                            "name": "\uccb4\ub825",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 3
+                        },
+                        {
+                            "id": "keys",
+                            "name": "\uc5f4\uc1e0 \uc778\ubca4\ud1a0\ub9ac",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "runes",
+                            "name": "\ub8ec \uc778\ubca4\ud1a0\ub9ac",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "questLog",
+                            "name": "\ud018\uc2a4\ud2b8 \uc77c\uc9c0",
+                            "scope": "game",
+                            "type": "array",
+                            "typeSchema": {
+                                "version": 1,
+                                "root": {
+                                    "kind": "array",
+                                    "items": {
+                                        "kind": "string"
+                                    }
+                                }
+                            },
+                            "initial": [
+                                "\uac00\uc2dc\ubc2d\uc744 \uac74\ub108 \uc5f4\uc1e0\uc640 \ub8ec\uc744 \ucc3e\uc73c\uc138\uc694"
+                            ]
+                        },
+                        {
+                            "id": "questAccepted",
+                            "name": "\ud018\uc2a4\ud2b8 \uc218\ub77d",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        },
+                        {
+                            "id": "questDeclined",
+                            "name": "\ud018\uc2a4\ud2b8 \uac70\uc808",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        },
+                        {
+                            "id": "questCanChoose",
+                            "name": "\ud018\uc2a4\ud2b8 \uc120\ud0dd \uac00\ub2a5",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": true
+                        },
+                        {
+                            "id": "questDecisionMade",
+                            "name": "\ud018\uc2a4\ud2b8 \uc120\ud0dd \uc644\ub8cc",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        },
+                        {
+                            "id": "coins",
+                            "name": "\ucf54\uc778",
+                            "scope": "game",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "rewardReady",
+                            "name": "\ubcf4\uc0c1 \uc218\ub839 \uac00\ub2a5",
+                            "scope": "game",
+                            "type": "boolean",
+                            "initial": false
+                        }
+                    ],
+                    "signals": [],
+                    "functions": [],
+                    "rules": [
+                        {
+                            "id": "vault_start",
+                            "name": "\uae08\uace0 \uc785\uc7a5",
+                            "event": {
+                                "type": "start"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "\ud018\uc2a4\ud2b8 \ubcf4\uc0c1 \uc0c1\uc790\uc640 \uae08\uace0 \ubb38\uc744 \ucc3e\uc73c\uc138\uc694."
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "vault_spike_damage",
+                            "name": "\uae08\uace0 \ud568\uc815 \ud53c\ud574",
+                            "event": {
+                                "type": "enter",
+                                "source": "vault_spikes"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "add",
+                                    "variable": "game:health",
+                                    "value": -1
+                                },
+                                {
+                                    "type": "if",
+                                    "condition": {
+                                        "kind": "operation",
+                                        "op": "lte",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:health"
+                                            },
+                                            0
+                                        ]
+                                    },
+                                    "then": [
+                                        {
+                                            "type": "lose",
+                                            "text": "\uae08\uace0 \ud568\uc815\uc5d0 \uccb4\ub825\uc744 \ubaa8\ub450 \uc783\uc5c8\uc2b5\ub2c8\ub2e4."
+                                        }
+                                    ],
+                                    "else": [
+                                        {
+                                            "type": "message",
+                                            "text": "\uae08\uace0 \ud568\uc815\uc5d0 \ub9de\uc558\uc2b5\ub2c8\ub2e4. \uccb4\ub825\uc774 1 \uac10\uc18c\ud588\uc2b5\ub2c8\ub2e4."
+                                        }
+                                    ]
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "vault_reward_find",
+                            "name": "\ubcf4\uc0c1 \uc0c1\uc790 \ubc1c\uacac",
+                            "event": {
+                                "type": "enter",
+                                "source": "vault_treasure"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:questAccepted",
+                                    "op": "eq",
+                                    "value": true
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\ubcf4\uc0c1 \uc0c1\uc790\ub97c \ucc3e\uc558\uc2b5\ub2c8\ub2e4. HUD\uc5d0\uc11c \ucf54\uc778\uc744 \ubc1b\uc544 \uac00\uc138\uc694."
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:rewardReady",
+                                    "value": true
+                                },
+                                {
+                                    "type": "visible",
+                                    "target": "vault_treasure",
+                                    "enabled": false
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "vault_reward_claimed_log",
+                            "name": "\ubcf4\uc0c1 \uc218\ub839 \uae30\ub85d",
+                            "event": {
+                                "type": "change",
+                                "variable": "game:coins"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:coins",
+                                    "op": "gte",
+                                    "value": 5
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\ubcf4\uc0c1 \uc218\ub839: \ucf54\uc778 5\uac1c\ub97c \ubc1b\uc558\uc2b5\ub2c8\ub2e4."
+                                        ]
+                                    }
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "vault_locked_quest",
+                            "name": "\uc218\ub77d\ud55c \ud018\uc2a4\ud2b8 \ud655\uc778",
+                            "event": {
+                                "type": "enter",
+                                "source": "vault_door"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:questAccepted",
+                                    "op": "eq",
+                                    "value": false
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "\uae08\uace0\ub85c \uac00\uae30 \uc804\uc5d0 \ud018\uc2a4\ud2b8\ub97c \uc218\ub77d\ud574\uc57c \ud569\ub2c8\ub2e4."
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "vault_locked_rune",
+                            "name": "\uae08\uace0 \ub8ec \ud655\uc778",
+                            "event": {
+                                "type": "enter",
+                                "source": "vault_door"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:runes",
+                                    "op": "eq",
+                                    "value": 0
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "\uae08\uace0\uac00 \uc7a0\uaca8 \uc788\uc2b5\ub2c8\ub2e4. \uccab \ub808\ubca8\uc5d0\uc11c \ub8ec\uc744 \uac00\uc838\uc624\uc138\uc694."
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "vault_locked",
+                            "name": "\uae08\uace0 \uc5f4\uc1e0 \ud655\uc778",
+                            "event": {
+                                "type": "enter",
+                                "source": "vault_door"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:keys",
+                                    "op": "eq",
+                                    "value": 0
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "\uae08\uace0\uac00 \uc7a0\uaca8 \uc788\uc2b5\ub2c8\ub2e4. \uccab \ub808\ubca8\uc5d0\uc11c \uc5f4\uc1e0\ub97c \uac00\uc838\uc624\uc138\uc694."
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "vault_win",
+                            "name": "\uc5f4\uc1e0\uc640 \ub8ec\uc744 \uc18c\ubaa8\ud574 \uae08\uace0 \uc5f4\uae30",
+                            "event": {
+                                "type": "enter",
+                                "source": "vault_door"
+                            },
+                            "conditions": [
+                                {
+                                    "variable": "game:keys",
+                                    "op": "gte",
+                                    "value": 1
+                                },
+                                {
+                                    "variable": "game:runes",
+                                    "op": "gte",
+                                    "value": 1
+                                },
+                                {
+                                    "variable": "game:health",
+                                    "op": "gt",
+                                    "value": 0
+                                },
+                                {
+                                    "variable": "game:questAccepted",
+                                    "op": "eq",
+                                    "value": true
+                                }
+                            ],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questLog",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "append",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "game:questLog"
+                                            },
+                                            "\uc784\ubb34 \uc644\ub8cc: \uae08\uace0\ub97c \uc5f4\uc5c8\uc2b5\ub2c8\ub2e4."
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "add",
+                                    "variable": "game:keys",
+                                    "value": -1
+                                },
+                                {
+                                    "type": "add",
+                                    "variable": "game:runes",
+                                    "value": -1
+                                },
+                                {
+                                    "type": "win",
+                                    "text": "\uc5f4\uc1e0\uc640 \ub8ec\uc744 \uc0ac\uc6a9\ud574 \uae08\uace0\ub97c \uc5f4\uc5c8\uc2b5\ub2c8\ub2e4."
+                                }
+                            ],
+                            "once": true
+                        }
+                    ]
+                }
+            }
+        }
+    ],
+    "ui": {
+        "version": 5,
+        "referenceSize": [
+            1280,
+            720
+        ],
+        "images": [],
+        "screens": [
+            {
+                "id": "hud",
+                "name": "\uccb4\ub825\uacfc \uc778\ubca4\ud1a0\ub9ac",
+                "role": "hud",
+                "modal": false,
+                "levels": [
+                    "main",
+                    "vault"
+                ],
+                "root": "root",
+                "nodes": [
+                    {
+                        "id": "root",
+                        "name": "root",
+                        "type": "container",
+                        "parent": "",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                1280,
+                                720
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000000"
+                    },
+                    {
+                        "id": "status_bar",
+                        "name": "\uc0c1\ud0dc \ud45c\uc2dc\uc904",
+                        "type": "container",
+                        "parent": "root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                24,
+                                24
+                            ],
+                            "size": [
+                                736,
+                                72
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "row",
+                        "gap": 8,
+                        "padding": [
+                            8,
+                            8,
+                            8,
+                            8
+                        ],
+                        "clip": true,
+                        "background": "#102030d9"
+                    },
+                    {
+                        "id": "health_cell",
+                        "name": "\uccb4\ub825 \ud45c\uc2dc",
+                        "type": "container",
+                        "parent": "status_bar",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                168,
+                                56
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "row",
+                        "gap": 8,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000000"
+                    },
+                    {
+                        "id": "health_label",
+                        "name": "\uccb4\ub825",
+                        "type": "text",
+                        "parent": "health_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                72,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uccb4\ub825",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": false
+                    },
+                    {
+                        "id": "health_value",
+                        "name": "\uccb4\ub825 \uac12",
+                        "type": "text",
+                        "parent": "health_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                64,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "3",
+                        "fontSize": 20,
+                        "color": "#ff7777ff",
+                        "align": "left",
+                        "wrap": false,
+                        "bindings": {
+                            "text": {
+                                "variable": "game:health",
+                                "type": "number",
+                                "fallback": 3
+                            }
+                        }
+                    },
+                    {
+                        "id": "keys_cell",
+                        "name": "\uc5f4\uc1e0 \ud45c\uc2dc",
+                        "type": "container",
+                        "parent": "status_bar",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                168,
+                                56
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "row",
+                        "gap": 8,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000000"
+                    },
+                    {
+                        "id": "keys_label",
+                        "name": "\uc5f4\uc1e0",
+                        "type": "text",
+                        "parent": "keys_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                72,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc5f4\uc1e0",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": false
+                    },
+                    {
+                        "id": "keys_value",
+                        "name": "\uc5f4\uc1e0 \uac12",
+                        "type": "text",
+                        "parent": "keys_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                64,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "0",
+                        "fontSize": 20,
+                        "color": "#ffd166ff",
+                        "align": "left",
+                        "wrap": false,
+                        "bindings": {
+                            "text": {
+                                "variable": "game:keys",
+                                "type": "number",
+                                "fallback": 0
+                            }
+                        }
+                    },
+                    {
+                        "id": "runes_cell",
+                        "name": "\ub8ec \ud45c\uc2dc",
+                        "type": "container",
+                        "parent": "status_bar",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                168,
+                                56
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "row",
+                        "gap": 8,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000000"
+                    },
+                    {
+                        "id": "runes_label",
+                        "name": "\ub8ec",
+                        "type": "text",
+                        "parent": "runes_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                72,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\ub8ec",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": false
+                    },
+                    {
+                        "id": "runes_value",
+                        "name": "\ub8ec \uac12",
+                        "type": "text",
+                        "parent": "runes_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                64,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "0",
+                        "fontSize": 20,
+                        "color": "#b8a1ffff",
+                        "align": "left",
+                        "wrap": false,
+                        "bindings": {
+                            "text": {
+                                "variable": "game:runes",
+                                "type": "number",
+                                "fallback": 0
+                            }
+                        }
+                    },
+                    {
+                        "id": "coins_cell",
+                        "name": "\ucf54\uc778 \ud45c\uc2dc",
+                        "type": "container",
+                        "parent": "status_bar",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                168,
+                                56
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "row",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000000"
+                    },
+                    {
+                        "id": "coins_label",
+                        "name": "\ucf54\uc778",
+                        "type": "text",
+                        "parent": "coins_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                72,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\ucf54\uc778",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "coins_value",
+                        "name": "\ucf54\uc778 \uac12",
+                        "type": "text",
+                        "parent": "coins_cell",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                64,
+                                40
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "0",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true,
+                        "bindings": {
+                            "text": {
+                                "variable": "game:coins",
+                                "type": "number",
+                                "fallback": 0
+                            }
+                        }
+                    },
+                    {
+                        "id": "quest_panel",
+                        "name": "\ud018\uc2a4\ud2b8 \uc77c\uc9c0",
+                        "type": "container",
+                        "parent": "root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                24,
+                                112
+                            ],
+                            "size": [
+                                520,
+                                184
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "column",
+                        "gap": 8,
+                        "padding": [
+                            12,
+                            12,
+                            12,
+                            12
+                        ],
+                        "clip": true,
+                        "background": "#102030d9"
+                    },
+                    {
+                        "id": "quest_title",
+                        "name": "\ubaa9\ud45c",
+                        "type": "text",
+                        "parent": "quest_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                480,
+                                32
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\ud018\uc2a4\ud2b8 \uc77c\uc9c0",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": false
+                    },
+                    {
+                        "id": "quest_log",
+                        "name": "\uc9c4\ud589 \uc911\uc778 \ubaa9\ud45c",
+                        "type": "text",
+                        "parent": "quest_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                480,
+                                120
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uac00\uc2dc\ubc2d\uc744 \uac74\ub108 \uc5f4\uc1e0\uc640 \ub8ec\uc744 \ucc3e\uc73c\uc138\uc694",
+                        "fontSize": 16,
+                        "color": "#e8edf5ff",
+                        "align": "left",
+                        "wrap": true,
+                        "bindings": {
+                            "text": {
+                                "variable": "game:questLog",
+                                "type": "stringList",
+                                "fallback": [
+                                    "\uac00\uc2dc\ubc2d\uc744 \uac74\ub108 \uc5f4\uc1e0\uc640 \ub8ec\uc744 \ucc3e\uc73c\uc138\uc694"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "quest_talk",
+                        "name": "\ud018\uc2a4\ud2b8 \ub300\ud654",
+                        "type": "button",
+                        "parent": "root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                930,
+                                24
+                            ],
+                            "size": [
+                                210,
+                                56
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\ud018\uc2a4\ud2b8 \ub300\ud654",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "screen",
+                            "screenId": "quest_dialogue"
+                        }
+                    },
+                    {
+                        "id": "reward_claim",
+                        "name": "\ubcf4\uc0c1 \ubc1b\uae30",
+                        "type": "button",
+                        "parent": "root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                930,
+                                96
+                            ],
+                            "size": [
+                                210,
+                                56
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\ubcf4\uc0c1 \ubc1b\uae30",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "actions",
+                            "actions": [
+                                {
+                                    "type": "add",
+                                    "variable": "game:coins",
+                                    "value": 5
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:rewardReady",
+                                    "value": false
+                                }
+                            ]
+                        },
+                        "bindings": {
+                            "visible": {
+                                "variable": "game:rewardReady",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "quest_dialogue",
+                "name": "\ud018\uc2a4\ud2b8 \ub300\ud654\uc640 \uc120\ud0dd",
+                "role": "pause",
+                "modal": true,
+                "levels": [
+                    "main",
+                    "vault"
+                ],
+                "root": "pause_root",
+                "nodes": [
+                    {
+                        "id": "pause_root",
+                        "name": "pause_root",
+                        "type": "container",
+                        "parent": "",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                1280,
+                                720
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000099"
+                    },
+                    {
+                        "id": "dialogue_panel",
+                        "name": "\ud018\uc2a4\ud2b8 \ub300\ud654 \ucc3d",
+                        "type": "container",
+                        "parent": "pause_root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                240,
+                                118
+                            ],
+                            "size": [
+                                800,
+                                484
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#142538f5"
+                    },
+                    {
+                        "id": "dialogue_title",
+                        "name": "\ub300\ud654 \uc81c\ubaa9",
+                        "type": "text",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                36
+                            ],
+                            "size": [
+                                700,
+                                52
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc218\ud638\uc790\uc758 \ubd80\ud0c1",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "dialogue_body",
+                        "name": "\ub300\ud654 \ub0b4\uc6a9",
+                        "type": "text",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                108
+                            ],
+                            "size": [
+                                700,
+                                120
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\ub8ec\uacfc \uc5f4\uc1e0\ub97c \ucc3e\uc544 \uae08\uace0\ub97c \uc5f4\uc5b4 \uc8fc\uc138\uc694. \uc704\ud5d8\ud55c \uac00\uc2dc\ubc2d\uc744 \uac74\ub108\uc57c \ud569\ub2c8\ub2e4.",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "quest_accept",
+                        "name": "\ud018\uc2a4\ud2b8 \uc218\ub77d",
+                        "type": "button",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                52,
+                                286
+                            ],
+                            "size": [
+                                300,
+                                64
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\ud018\uc2a4\ud2b8 \uc218\ub77d",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "actions",
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questAccepted",
+                                    "value": true
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:questDeclined",
+                                    "value": false
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:questCanChoose",
+                                    "value": false
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:questDecisionMade",
+                                    "value": true
+                                }
+                            ]
+                        },
+                        "bindings": {
+                            "visible": {
+                                "variable": "game:questCanChoose",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    },
+                    {
+                        "id": "quest_decline",
+                        "name": "\ud018\uc2a4\ud2b8 \uac70\uc808",
+                        "type": "button",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                396,
+                                286
+                            ],
+                            "size": [
+                                300,
+                                64
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\uc9c0\uae08\uc740 \uac70\uc808",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "actions",
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "game:questAccepted",
+                                    "value": false
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:questDeclined",
+                                    "value": true
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:questCanChoose",
+                                    "value": false
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "game:questDecisionMade",
+                                    "value": true
+                                }
+                            ]
+                        },
+                        "bindings": {
+                            "visible": {
+                                "variable": "game:questCanChoose",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    },
+                    {
+                        "id": "quest_accepted_result",
+                        "name": "\uc218\ub77d \uacb0\uacfc",
+                        "type": "text",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                52,
+                                286
+                            ],
+                            "size": [
+                                640,
+                                58
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc88b\uc2b5\ub2c8\ub2e4. \uae08\uace0\uae4c\uc9c0 \uac00\uaca0\uc2b5\ub2c8\ub2e4.",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true,
+                        "bindings": {
+                            "visible": {
+                                "variable": "game:questAccepted",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    },
+                    {
+                        "id": "quest_declined_result",
+                        "name": "\uac70\uc808 \uacb0\uacfc",
+                        "type": "text",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                52,
+                                286
+                            ],
+                            "size": [
+                                640,
+                                58
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc774\ubc88 \uc784\ubb34\ub294 \uac70\uc808\ud588\uc2b5\ub2c8\ub2e4. \uc0c8 \uac8c\uc784\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.",
+                        "fontSize": 20,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true,
+                        "bindings": {
+                            "visible": {
+                                "variable": "game:questDeclined",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    },
+                    {
+                        "id": "dialogue_continue",
+                        "name": "\uac8c\uc784 \uacc4\uc18d",
+                        "type": "button",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                272,
+                                390
+                            ],
+                            "size": [
+                                260,
+                                60
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\uacc4\uc18d\ud558\uae30",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "branch",
+                            "variable": "game:questAccepted",
+                            "trueScreenId": "quest_accepted",
+                            "falseScreenId": "quest_declined"
+                        },
+                        "bindings": {
+                            "visible": {
+                                "variable": "game:questDecisionMade",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    },
+                    {
+                        "id": "quest_more_details",
+                        "name": "\uc784\ubb34 \uc0c1\uc138 \ubcf4\uae30",
+                        "type": "button",
+                        "parent": "dialogue_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                52,
+                                366
+                            ],
+                            "size": [
+                                260,
+                                52
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\uc784\ubb34 \ub0b4\uc6a9 \ub354 \ubcf4\uae30",
+                        "fontSize": 16,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "screen",
+                            "screenId": "quest_details"
+                        },
+                        "bindings": {
+                            "visible": {
+                                "variable": "game:questCanChoose",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "quest_details",
+                "name": "\ud018\uc2a4\ud2b8 \uc784\ubb34 \uc0c1\uc138",
+                "role": "pause",
+                "modal": true,
+                "levels": [
+                    "main",
+                    "vault"
+                ],
+                "root": "details_root",
+                "nodes": [
+                    {
+                        "id": "details_root",
+                        "name": "details_root",
+                        "type": "container",
+                        "parent": "",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                1280,
+                                720
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000099"
+                    },
+                    {
+                        "id": "details_panel",
+                        "name": "\uc784\ubb34 \uc0c1\uc138 \ucc3d",
+                        "type": "container",
+                        "parent": "details_root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                240,
+                                118
+                            ],
+                            "size": [
+                                800,
+                                484
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#142538f5"
+                    },
+                    {
+                        "id": "details_title",
+                        "name": "\uc784\ubb34 \uc0c1\uc138 \uc81c\ubaa9",
+                        "type": "text",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                36
+                            ],
+                            "size": [
+                                700,
+                                52
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\ub8ec\uacfc \uc5f4\uc1e0\ub97c \ucc3e\uc73c\uc138\uc694",
+                        "fontSize": 22,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "details_body",
+                        "name": "\uc784\ubb34 \uc0c1\uc138 \ub0b4\uc6a9",
+                        "type": "text",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                112
+                            ],
+                            "size": [
+                                700,
+                                170
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uac00\uc2dc\ubc2d\uc5d0\uc11c \uce58\ub8cc\uc81c\ub97c \ucc59\uae30\uace0, \uccab \ub808\ubca8\uc758 \ub3d9\ucabd \uad00\ubb38\uc5d0 \uc5f4\uc1e0\uc640 \ub8ec\uc744 \uac00\uc838\uac00\uc138\uc694. \uae08\uace0\uc5d0\uc11c \ubcf4\uc0c1\uc744 \ubc1b\uc740 \ub4a4 \ucd9c\uad6c\ub85c \ub3cc\uc544\uc624\uba74 \uc784\ubb34\uac00 \ub05d\ub0a9\ub2c8\ub2e4.",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "details_back",
+                        "name": "\ub300\ud654\ub85c \ub3cc\uc544\uac00\uae30",
+                        "type": "button",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                344
+                            ],
+                            "size": [
+                                300,
+                                60
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\ub300\ud654\ub85c \ub3cc\uc544\uac00\uae30",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "screen",
+                            "screenId": "quest_dialogue"
+                        }
+                    },
+                    {
+                        "id": "details_close",
+                        "name": "\ub300\ud654 \ub2eb\uae30",
+                        "type": "button",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                396,
+                                344
+                            ],
+                            "size": [
+                                300,
+                                60
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\ub2eb\uace0 \uacc4\uc18d\ud558\uae30",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "intent",
+                            "intent": "resume"
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "quest_accepted",
+                "name": "\uc218\ub77d \uacb0\uacfc",
+                "role": "pause",
+                "modal": true,
+                "levels": [
+                    "main",
+                    "vault"
+                ],
+                "root": "quest_accepted_root",
+                "nodes": [
+                    {
+                        "id": "quest_accepted_root",
+                        "name": "quest_accepted_root",
+                        "type": "container",
+                        "parent": "",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                1280,
+                                720
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000099"
+                    },
+                    {
+                        "id": "details_panel",
+                        "name": "\uc218\ub77d \uacb0\uacfc",
+                        "type": "container",
+                        "parent": "quest_accepted_root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                240,
+                                118
+                            ],
+                            "size": [
+                                800,
+                                484
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#142538f5"
+                    },
+                    {
+                        "id": "quest_accepted_title",
+                        "name": "\uc218\ub77d \uacb0\uacfc \uc81c\ubaa9",
+                        "type": "text",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                36
+                            ],
+                            "size": [
+                                700,
+                                52
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc784\ubb34\ub97c \ub9e1\uc558\uc2b5\ub2c8\ub2e4",
+                        "fontSize": 22,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "quest_accepted_body",
+                        "name": "\uc218\ub77d \uacb0\uacfc \ub0b4\uc6a9",
+                        "type": "text",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                112
+                            ],
+                            "size": [
+                                700,
+                                170
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc218\ud638\uc790\uc5d0\uac8c\uc11c \ud018\uc2a4\ud2b8\ub97c \ubc1b\uc544\ub4e4\uc600\uc2b5\ub2c8\ub2e4. \uac00\uc2dc\ubc2d\uc5d0\uc11c \uce58\ub8cc\uc81c\uc640 \ub8ec, \uc5f4\uc1e0\ub97c \ucc59\uaca8 \uae08\uace0\ub85c \ud5a5\ud558\uc138\uc694.",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "quest_accepted_resume",
+                        "name": "\ub300\ud654 \ub2eb\uae30",
+                        "type": "button",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                396,
+                                344
+                            ],
+                            "size": [
+                                300,
+                                60
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\ub2eb\uace0 \uacc4\uc18d\ud558\uae30",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "intent",
+                            "intent": "resume"
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "quest_declined",
+                "name": "\uac70\uc808 \uacb0\uacfc",
+                "role": "pause",
+                "modal": true,
+                "levels": [
+                    "main",
+                    "vault"
+                ],
+                "root": "quest_declined_root",
+                "nodes": [
+                    {
+                        "id": "quest_declined_root",
+                        "name": "quest_declined_root",
+                        "type": "container",
+                        "parent": "",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                1280,
+                                720
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#00000099"
+                    },
+                    {
+                        "id": "details_panel",
+                        "name": "\uac70\uc808 \uacb0\uacfc",
+                        "type": "container",
+                        "parent": "quest_declined_root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                240,
+                                118
+                            ],
+                            "size": [
+                                800,
+                                484
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": true,
+                        "background": "#142538f5"
+                    },
+                    {
+                        "id": "quest_declined_title",
+                        "name": "\uac70\uc808 \uacb0\uacfc \uc81c\ubaa9",
+                        "type": "text",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                36
+                            ],
+                            "size": [
+                                700,
+                                52
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc774\ubc88 \uc784\ubb34\ub294 \uac70\uc808\ud588\uc2b5\ub2c8\ub2e4",
+                        "fontSize": 22,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "quest_declined_body",
+                        "name": "\uac70\uc808 \uacb0\uacfc \ub0b4\uc6a9",
+                        "type": "text",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                112
+                            ],
+                            "size": [
+                                700,
+                                170
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc218\ud638\uc790\uc758 \ubd80\ud0c1\uc744 \uc774\ubc88\uc5d0\ub294 \uac70\uc808\ud588\uc2b5\ub2c8\ub2e4. \uc0c8 \uac8c\uc784\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\uc791\ud558\uba74 \uc120\ud0dd\uc744 \ubc14\uafc0 \uc218 \uc788\uc2b5\ub2c8\ub2e4.",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "left",
+                        "wrap": true
+                    },
+                    {
+                        "id": "quest_declined_resume",
+                        "name": "\ub300\ud654 \ub2eb\uae30",
+                        "type": "button",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                396,
+                                344
+                            ],
+                            "size": [
+                                300,
+                                60
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\ub2eb\uace0 \uacc4\uc18d\ud558\uae30",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "intent",
+                            "intent": "resume"
+                        }
+                    },
+                    {
+                        "id": "quest_declined_restart",
+                        "name": "\uc784\ubb34 \ub2e4\uc2dc \uc2dc\uc791",
+                        "type": "button",
+                        "parent": "details_panel",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                48,
+                                344
+                            ],
+                            "size": [
+                                260,
+                                60
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "auto",
+                        "text": "\uc0c8 \uac8c\uc784\uc73c\ub85c \ub2e4\uc2dc \uc120\ud0dd",
+                        "fontSize": 18,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": false,
+                        "background": "#315c70ff",
+                        "onClick": {
+                            "kind": "intent",
+                            "intent": "restart"
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "prefabs": [],
+    "prefabInstances": [],
+    "prefabRuleOrders": {}
+}
