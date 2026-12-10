@@ -2,6 +2,15 @@
   "feature": "GAME-02: Continue from the newest intact supported player-scope save",
   "recordedAtUtc": "2026-12-10",
   "sourceBaseCommit": "2ccf64d3afdf79cbeba75551fcb54ae4dee7edaa",
+  "pullRequest": {
+    "number": 176,
+    "url": "https://github.com/zxcv859500/vibereal/pull/176",
+    "base": "main",
+    "baseSha": "2ccf64d3afdf79cbeba75551fcb54ae4dee7edaa",
+    "initialHead": "244d467abb1c9a1fbb7ecfb87d33b619ebf922a6",
+    "stateAtEvidenceUpdate": "open",
+    "merged": false
+  },
   "environment": {
     "platform": "Linux",
     "architecture": "amd64",
@@ -68,6 +77,14 @@
     "Authored checkpoint behavior and the automatic-save policy remain future GAME-02 work."
   ],
   "independentReview": {
-    "status": "pending PR creation"
+    "status": "pending",
+    "head": "244d467abb1c9a1fbb7ecfb87d33b619ebf922a6"
+  },
+  "github": {
+    "pullRequestWorkflowRunsForInitialHead": [],
+    "combinedStatusesForInitialHead": [],
+    "actionsStartedByAgent": false,
+    "localResultsAreGithubChecks": false,
+    "note": "PR #176 was opened at this head. No GitHub Actions run or combined status was present; local Linux evidence is not a GitHub check."
   }
 }
