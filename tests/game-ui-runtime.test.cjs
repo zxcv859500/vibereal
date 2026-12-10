@@ -1,13 +1,14 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
-for(const name of ['scene/transforms','scene/value_types','scene/components','scene/format','physics','runtime/behavior','runtime/simulation'])require('../web/'+name+'.js');
+for(const name of ['scene/transforms','scene/value_types','scene/components','scene/format','physics','runtime/behavior','runtime/simulation','runtime/checkpoint_codec'])require('../web/'+name+'.js');
 const layout=require('../web/game-ui/layout.js'),runtime=require('../web/game-ui/runtime.js');
 const clone=structuredClone;
 const add=(id,value=1)=>({type:'add',variable:id,value});
 const rule=(id,actions,event={type:'start'})=>({id,name:id,event,conditions:[],actions,once:false});
 const action=(...actions)=>({kind:'actions',actions});
 const intent=intent=>({kind:'intent',intent});
+const screenRoute=screenId=>({kind:'screen',screenId});
 function scene(){return {version:10,name:'UI execution',theme:'grove',goal:0,speed:4,rules:{mode:'custom',seconds:60},objects:[
   {id:'hero',name:'hero',type:'player',x:0,y:0,z:0,scale:1},{id:'exit',name:'exit',type:'gate',x:5,y:0,z:0,scale:1}],
   logic:{version:6,variables:['count','starts','wakes','timers'].map(id=>({id,name:id,scope:'level',type:'number',initial:0})),signals:[{name:'ping',type:'number'}],functions:[
@@ -155,6 +156,34 @@ test('paused UI dispatch never advances existing wait(0), timers or its own susp
   r.apply(shortcut(snap(r),3,'resume'));assert.equal(variables(w)['level:wakes'],0);
   r.advance(.05);assert.equal(variables(w)['level:wakes'],1);assert.equal(variables(w)['level:count'],110);assert.ok(w.snapshot().playTime>0);
   r.dispose();
+});
+
+test('UI4 dialogue choices route among modal pages, block play and restore the selected page',()=>{
+  const hud=screen('hud','hud',screenRoute('dialogue-one'));
+  const one=screen('dialogue-one','pause',screenRoute('dialogue-two'));
+  const two=screen('dialogue-two','pause',intent('resume'));
+  const ui=library([hud,one,two]);ui.version=4;
+  const {r,w}=setup(ui,'playing');
+  const first=snap(r);assert.deepEqual(first.ui.projections.map(x=>x.screenId),['hud']);
+  assert.equal(r.apply(command(first,1,'hud')).status,'applied');
+  const dialogueOne=snap(r);assert.equal(dialogueOne.ui.phase,'paused');assert.equal(dialogueOne.ui.blocksGameplay,true);
+  assert.deepEqual(dialogueOne.ui.projections.map(x=>x.screenId),['hud','dialogue-one']);
+  const before=w.snapshot().playTime;r.advance(.5);assert.equal(w.snapshot().playTime,before);
+  const oldPageClick=command(dialogueOne,2,'dialogue-one');
+  assert.equal(r.apply(oldPageClick).status,'applied');
+  const dialogueTwo=snap(r);assert.deepEqual(dialogueTwo.ui.projections.map(x=>x.screenId),['hud','dialogue-two']);
+  assert.equal(r.apply(oldPageClick).status,'applied');
+  assert.equal(r.apply({...oldPageClick,seq:3}).reason,'notAnActiveButton');
+  const checkpoint=r.captureCheckpoint();
+  assert.equal(VibeCheckpointCodec.decode(checkpoint).activePauseScreenId,'dialogue-two');
+  const restoredWorld=world();assert.equal(restoredWorld.start(),true);restoredWorld.input({keys:[],jump:0,interact:0,paused:true,blocked:true});
+  const config={ui,imageSizes:{},levelId:'A',visitEpoch:'visit-1',resourceRevision:1,phase:'playing'};
+  const source=runtime.prepareCheckpointSource(config,actions=>restoredWorld.validateActions(actions));
+  const candidate=runtime.prepareCheckpoint({source,world:restoredWorld,checkpoint,owner:{visitEpoch:'visit-2',resourceRevision:2,viewport:{width:100,height:100,revision:1}}});
+  const restored=runtime.consumeCheckpoint(candidate);
+  assert.deepEqual(restored.preview.ui.projections.map(x=>x.screenId),['hud','dialogue-two']);
+  assert.equal(restored.preview.ui.phase,'paused');
+  r.dispose();restored.runtime.dispose();
 });
 
 test('UI signals use existing typed rules without consuming the deferred world start',()=>{

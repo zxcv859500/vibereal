@@ -1122,7 +1122,7 @@
     }
   ],
   "ui": {
-    "version": 3,
+    "version": 4,
     "referenceSize": [
       1280,
       720
@@ -1789,8 +1789,8 @@
             "wrap": false,
             "background": "#315c70ff",
             "onClick": {
-              "kind": "intent",
-              "intent": "pause"
+              "kind": "screen",
+              "screenId": "quest_dialogue"
             }
           },
           {
@@ -2294,6 +2294,145 @@
                 "fallback": false
               }
             }
+          },
+          {
+            "id": "quest_more_details",
+            "name": "임무 상세 보기",
+            "type": "button",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [0, 0],
+              "pivot": [0, 0],
+              "position": [52, 366],
+              "size": [260, 52]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "임무 내용 더 보기",
+            "fontSize": 16,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {
+              "kind": "screen",
+              "screenId": "quest_details"
+            },
+            "bindings": {
+              "visible": {
+                "variable": "game:questCanChoose",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "quest_details",
+        "name": "퀘스트 임무 상세",
+        "role": "pause",
+        "modal": true,
+        "levels": [
+          "main",
+          "vault"
+        ],
+        "root": "details_root",
+        "nodes": [
+          {
+            "id": "details_root",
+            "name": "details_root",
+            "type": "container",
+            "parent": "",
+            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [0, 0], "size": [1280, 720]},
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [0, 0, 0, 0],
+            "clip": true,
+            "background": "#00000099"
+          },
+          {
+            "id": "details_panel",
+            "name": "임무 상세 창",
+            "type": "container",
+            "parent": "details_root",
+            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [240, 118], "size": [800, 484]},
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [0, 0, 0, 0],
+            "clip": true,
+            "background": "#142538f5"
+          },
+          {
+            "id": "details_title",
+            "name": "임무 상세 제목",
+            "type": "text",
+            "parent": "details_panel",
+            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [48, 36], "size": [700, 52]},
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "룬과 열쇠를 찾으세요",
+            "fontSize": 22,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "details_body",
+            "name": "임무 상세 내용",
+            "type": "text",
+            "parent": "details_panel",
+            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [48, 112], "size": [700, 170]},
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "가시밭에서 치료제를 챙기고, 첫 레벨의 동쪽 관문에 열쇠와 룬을 가져가세요. 금고에서 보상을 받은 뒤 출구로 돌아오면 임무가 끝납니다.",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": true
+          },
+          {
+            "id": "details_back",
+            "name": "대화로 돌아가기",
+            "type": "button",
+            "parent": "details_panel",
+            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [48, 344], "size": [300, 60]},
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "대화로 돌아가기",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {"kind": "screen", "screenId": "quest_dialogue"}
+          },
+          {
+            "id": "details_close",
+            "name": "대화 닫기",
+            "type": "button",
+            "parent": "details_panel",
+            "rect": {"anchor": [0, 0], "pivot": [0, 0], "position": [396, 344], "size": [300, 60]},
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "닫고 계속하기",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": false,
+            "background": "#315c70ff",
+            "onClick": {"kind": "intent", "intent": "resume"}
           }
         ]
       }

@@ -32,6 +32,30 @@ func TestGameUIActionContextKeepsPerLevelSlotsAndTypedReferences(t *testing.T) {
 	}
 }
 
+func TestGameUIActionContextCarriesAuthoritativeScreenTargets(t *testing.T) {
+	p := gameUITestProject(t)
+	p.UI.Screens[0].Role = "hud"
+	p.UI.Screens[1].Role = "pause"
+	p.UI.Screens[1].Modal = true
+	p.UI.Screens[1].Levels = []string{"a"}
+	context := p.gameUIActionContext("revision")
+	targets, ok := context["uiScreens"].([]fields)
+	if !ok || len(targets) != len(p.UI.Screens) {
+		t.Fatal("native action context omitted authored screens", context["uiScreens"])
+	}
+	if targets[1]["id"] != p.UI.Screens[1].ID || targets[1]["role"] != "pause" || targets[1]["modal"] != true {
+		t.Fatal("native action context changed target eligibility metadata", targets[1])
+	}
+	levels := targets[1]["levels"].([]string)
+	if len(levels) != 1 || levels[0] != "a" {
+		t.Fatal("native action context changed target level scope", levels)
+	}
+	levels[0] = "mutated"
+	if p.UI.Screens[1].Levels[0] != "a" {
+		t.Fatal("target metadata aliases the authored screen scope")
+	}
+}
+
 func TestGameUIActionContextOmitsPrefabInternalsBodiesAndGeometry(t *testing.T) {
 	p := prefabCoreProject(t)
 	resolved, _, err := p.resolvePrefabProject()

@@ -35,6 +35,13 @@ Contexts contexts(const Json &state,const Json &screen){
     const auto &selected=screen.at("levels"),&all=data.at("levels");require(selected.is_array()&&all.is_array()&&!all.empty(),"적용 레벨 목록을 확인하세요.");
     std::set<std::string> ids;for(const auto &id:selected)require(id.is_string()&&ids.insert(id.get<std::string>()).second&&find(all,id),"화면 적용 레벨이 없거나 중복되었습니다.");
     Contexts out;Json sources=Json::array();for(const auto &l:all)if(ids.empty()||ids.count(l.at("id")))sources.push_back(l.at("id"));
+    if(data.contains("uiScreens")&&data.at("uiScreens").is_array())for(const auto &target:data.at("uiScreens")){
+        if(target.value("role","")!="pause"||!target.value("modal",false)||!target.contains("levels")||!target.at("levels").is_array())continue;
+        const auto &targetLevels=target.at("levels");bool applies=true;
+        if(ids.empty())applies=targetLevels.empty();
+        else for(const auto &id:ids)if(!targetLevels.empty()&&std::find(targetLevels.begin(),targetLevels.end(),id)==targetLevels.end()){applies=false;break;}
+        if(applies)out.screenTargets.push_back(target);
+    }
     for(const auto &l:all){if(!ids.empty()&&!ids.count(l.at("id")))continue;
         Context c;c.uiAction=true;c.uiExplicitLevels=!ids.empty();c.uiSourceLevels=sources;c.catalog=data.at("catalog");c.event=Json::object();c.levelId=l.at("id");
         c.variables=Json::array();for(const auto &v:l.at("logic").at("variables"))if(c.uiExplicitLevels||v.at("scope")=="game")c.variables.push_back(v);
@@ -70,6 +77,7 @@ std::string validate(const Json &click,const Contexts &c){
         require(click.is_object()&&click.size()==2,"버튼은 전용 동작 또는 행동 목록 하나만 지정하세요.");
         const auto kind=click.at("kind").get<std::string>();
         if(kind=="intent"){require(click.contains("intent")&&click.at("intent").is_string(),"게임 흐름 동작을 선택하세요.");const auto id=click.at("intent").get<std::string>();require(std::any_of(intents().begin(),intents().end(),[&](const auto &v){return v.first==id;}),"지원하지 않는 게임 흐름 동작입니다.");return {};}
+        if(kind=="screen"){require(click.contains("screenId")&&click.at("screenId").is_string(),"대화 페이지를 선택하세요.");const auto id=click.at("screenId").get<std::string>();require(std::any_of(c.screenTargets.begin(),c.screenTargets.end(),[&](const Json &v){return v.value("id","")==id;}),"적용 레벨에서 사용할 수 있는 모달 대화 페이지를 선택하세요.");return {};}
         require(kind=="actions"&&click.contains("actions"),"버튼 동작 종류를 선택하세요.");
         for(size_t i=0;i<c.levels.size();++i){auto error=behaviorui::values::validateActions(click.at("actions"),c.levels[i]);if(!error.empty())return c.names[i]+": "+error;}
         return {};

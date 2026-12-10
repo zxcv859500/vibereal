@@ -1,0 +1,20 @@
+{
+  "runtime": [
+    "node --test tests/game-ui-layout.test.cjs tests/game-ui-runtime.test.cjs tests/gameplay-health-inventory.test.cjs tests/simulation_lifecycle.test.cjs"
+  ],
+  "native_portable": [
+    "python3 tests/native_game_ui_actions_windows.py",
+    "python3 tests/native_game_ui_screen_navigation_source.py",
+    "python3 tests/native_game_ui_preview_version_source.py"
+  ],
+  "go": [
+    "go test ./internal/studio -run 'TestGameUIActionContext|TestGameUIActions|TestGameUIScreenNavigation|TestGameUIAI|TestGenericGameplayRecipeExamplesRoundTrip' -count=1",
+    "go vet ./internal/studio"
+  ],
+  "integrity": [
+    "git diff --check",
+    "python3 -m json.tool examples/Generic-Health-Inventory.vibereal.json"
+  ],
+  "logs": "logs/",
+  "source_sha256": "source-sha256.txt"
+}

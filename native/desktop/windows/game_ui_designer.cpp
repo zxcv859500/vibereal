@@ -196,7 +196,7 @@ public:
             if (n->contains("imageId")) description += L"\r\n이미지 · " + wide(n->at("imageId"));
             const auto bindings = n->value("bindings", Json::object());
             for (auto it = bindings.begin(); it != bindings.end(); ++it) description += L"\r\n바인딩 " + wide(it.key()) + L" · " + wide(it.value().value("variable", ""));
-            if(n->value("type","")=="button"){const auto click=n->value("onClick",Json());std::wstring action=L"무동작";if(click.is_object()&&click.value("kind","")=="intent")for(const auto &[id,name]:actions::intents())if(click.value("intent","")==id)action=wide(name);if(click.is_object()&&click.value("kind","")=="actions")action=L"행동 목록 · "+std::to_wstring(click.at("actions").size())+L"개";description+=L"\r\n클릭 · "+action;}
+            if(n->value("type","")=="button"){const auto click=n->value("onClick",Json());std::wstring action=L"무동작";if(click.is_object()&&click.value("kind","")=="intent")for(const auto &[id,name]:actions::intents())if(click.value("intent","")==id)action=wide(name);if(click.is_object()&&click.value("kind","")=="actions")action=L"행동 목록 · "+std::to_wstring(click.at("actions").size())+L"개";if(click.is_object()&&click.value("kind","")=="screen")action=L"대화 페이지 이동 · "+wide(click.value("screenId",""));description+=L"\r\n클릭 · "+action;}
             description+=L"\r\nUI 형식 · "+std::to_wstring(draft.uiVersion)+(draft.uiVersion!=draft.originalUIVersion?L" (승격 초안)":L"");
             description += L"\r\n\r\n속성 변경은 초안입니다. ‘화면 저장’으로 적용하세요.";
         }

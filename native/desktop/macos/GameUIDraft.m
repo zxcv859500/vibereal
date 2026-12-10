@@ -86,15 +86,16 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     NSInteger _savedUIVersion;
     BOOL _promotingUI;
     BOOL _promotingStringListUI;
+    BOOL _promotingScreenNavigationUI;
 }
 - (instancetype)initWithState:(NSDictionary *)state {
     if ((self=[super init])) { [self receive:state]; [self reloadSaved]; }
     return self;
 }
 - (BOOL)pending { return _request != nil; }
-- (BOOL)dirty { return _promotingUI || _promotingStringListUI || _creating || (_screen && ![_screen isEqual:_savedScreen]); }
-- (BOOL)promotingUI { return _promotingUI || _promotingStringListUI; }
-- (NSInteger)effectiveUIVersion {return _promotingStringListUI?3:_promotingUI?2:_savedUIVersion;}
+- (BOOL)dirty { return _promotingUI || _promotingStringListUI || _promotingScreenNavigationUI || _creating || (_screen && ![_screen isEqual:_savedScreen]); }
+- (BOOL)promotingUI { return _promotingUI || _promotingStringListUI || _promotingScreenNavigationUI; }
+- (NSInteger)effectiveUIVersion {return _promotingScreenNavigationUI?4:_promotingStringListUI?3:_promotingUI?2:_savedUIVersion;}
 - (void)reloadSaved {
     if (self.pending || _disconnected) return;
     NSString *identifier=_screen[@"id"];
@@ -106,6 +107,7 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     if (self.pending) return;
     _promotingUI=NO;
     _promotingStringListUI=NO;
+    _promotingScreenNavigationUI=NO;
     _savedUIVersion=[_library[@"version"] integerValue];
     _screen=VRGameUICopy(VRGameUIFind(_library[@"screens"],identifier)); _savedScreen=VRGameUICopy(_screen); _creating=NO;
 }
@@ -113,6 +115,7 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     if (self.pending) return;
     _promotingUI=NO;
     _promotingStringListUI=NO;
+    _promotingScreenNavigationUI=NO;
     _savedUIVersion=[_library[@"version"] integerValue];
     _screen=VRGameUICopy(VRGameUINewScreen(role,_library[@"referenceSize"])); _savedScreen=nil; _creating=YES;
 }
@@ -139,14 +142,15 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     NSDictionary *node=VRGameUIFind(_screen[@"nodes"],nodeID);NSString *issue=nil;
     if(self.pending || _disconnected || _playing || _stale || !revision.length || ![revision isEqual:_baseRevision] || ![revision isEqual:_latestRevision] || ![_screen isEqual:before])issue=@"프로젝트 또는 화면 초안이 바뀌었습니다. 버튼 초안을 보존했습니다.";
     else if(![node[@"type"] isEqual:@"button"] || !connection[@"onClick"])issue=@"편집할 버튼 연결을 찾을 수 없습니다.";
-    else if(connection[@"uiVersion"] && ![@[@2,@3] containsObject:connection[@"uiVersion"]])issue=@"버튼 연결에는 UI 형식 2 또는 3을 명시해야 합니다.";
+    else if(connection[@"uiVersion"] && ![@[@2,@3,@4] containsObject:connection[@"uiVersion"]])issue=@"버튼 연결에는 UI 형식 2, 3 또는 4를 명시해야 합니다.";
     NSInteger requestedVersion=[connection[@"uiVersion"] integerValue];
     BOOL promote=requestedVersion>=2 && requestedVersion>_savedUIVersion;
-    if(!issue && connection[@"onClick"]!=NSNull.null && self.effectiveUIVersion<2 && !promote)issue=@"버튼 동작을 쓰려면 UI 형식 2 승격을 명시적으로 선택하세요.";
+    NSInteger required=[connection[@"onClick"] isKindOfClass:NSDictionary.class]&&[connection[@"onClick"][@"kind"] isEqual:@"screen"]?4:2;
+    if(!issue && connection[@"onClick"]!=NSNull.null && self.effectiveUIVersion<required && (!promote || requestedVersion<required))issue=required==4?@"대화 페이지 이동을 쓰려면 UI 형식 4 승격을 명시적으로 선택하세요.":@"버튼 동작을 쓰려면 UI 형식 2 승격을 명시적으로 선택하세요.";
     if(issue){if(error)*error=issue;return NO;}
     NSMutableDictionary *copy=VRGameUICopy(_screen);NSMutableDictionary *edited=(NSMutableDictionary *)VRGameUIFind(copy[@"nodes"],nodeID);
     if(connection[@"onClick"]==NSNull.null)[edited removeObjectForKey:@"onClick"];else edited[@"onClick"]=VRGameUICopy(connection[@"onClick"]);
-    _screen=copy;_promotingUI=_promotingUI || (promote && requestedVersion==2);_promotingStringListUI=_promotingStringListUI || (promote && requestedVersion==3);return YES;
+    _screen=copy;_promotingUI=_promotingUI || (promote && requestedVersion==2);_promotingStringListUI=_promotingStringListUI || (promote && requestedVersion==3);_promotingScreenNavigationUI=_promotingScreenNavigationUI || (promote && requestedVersion==4);return YES;
 }
 - (BOOL)acceptCanvasScreen:(NSDictionary *)after replacing:(NSDictionary *)before projectRevision:(NSString *)revision error:(NSString **)error {
     NSString *issue=nil;

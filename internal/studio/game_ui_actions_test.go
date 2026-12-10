@@ -58,6 +58,7 @@ func TestGameUIActionsStrictShapeAndVersionRoundTrip(t *testing.T) {
 	}
 	for _, raw := range []string{
 		`null`, `{}`, `{"kind":"intent"}`, `{"kind":"intent","intent":"quit"}`, `{"kind":"intent","intent":null}`,
+		`{"kind":"screen"}`, `{"kind":"screen","screenId":"!invalid"}`, `{"kind":"screen","screenId":"dialogue","intent":"pause"}`,
 		`{"kind":"intent","intent":"pause","actions":[]}`, `{"kind":"actions","actions":[]}`, `{"kind":"actions","actions":null}`,
 		`{"kind":"actions","actions":[{"type":"message","text":"ok"}],"intent":"pause"}`,
 		`{"kind":"actions","actions":[{"type":"spawnProgram","programId":"private"}]}`,
@@ -84,6 +85,43 @@ func TestGameUIActionsStrictShapeAndVersionRoundTrip(t *testing.T) {
 	click.Kind, click.Intent, click.Actions = "intent", "pause", []LogicAction{}
 	if p.validate() == nil {
 		t.Fatal("programmatic mixed union lost empty actions")
+	}
+}
+
+func TestGameUIScreenNavigationRequiresUI4AndApplicableModalPausePage(t *testing.T) {
+	newProject := func() GameProject {
+		p := gameUITestProject(t)
+		p.UI.Version = gameUIScreenNavigationVersion
+		target := cloneGameUI(p.UI).Screens[0]
+		target.ID, target.Name, target.Role, target.Modal = "dialogue-next", "다음 대화", "pause", true
+		target.Levels = []string{}
+		p.UI.Screens = append(p.UI.Screens, target)
+		uiActionButton(t, &p.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "screen", ScreenID: target.ID}
+		return p
+	}
+	p := newProject()
+	if err := validateGameUI(p); err != nil {
+		t.Fatal("valid screen route rejected", err)
+	}
+	raw := gameUITestJSON(t, p)
+	parsed, err := parseProject(raw)
+	if err != nil || !bytes.Equal(raw, gameUITestJSON(t, parsed)) {
+		t.Fatal("UI4 screen route round trip", err)
+	}
+	cases := map[string]func(*GameProject){
+		"version 3":                           func(p *GameProject) { p.UI.Version = gameUIStringListVersion },
+		"missing target":                      func(p *GameProject) { uiActionButton(t, &p.UI.Screens[0]).OnClick.ScreenID = "absent" },
+		"non modal":                           func(p *GameProject) { p.UI.Screens[2].Modal = false },
+		"wrong role":                          func(p *GameProject) { p.UI.Screens[2].Role = "overlay" },
+		"target misses applied level":         func(p *GameProject) { p.UI.Screens[2].Levels = []string{"b"}; p.UI.Screens[0].Levels = []string{"a"} },
+		"all-level source with scoped target": func(p *GameProject) { p.UI.Screens[2].Levels = []string{"a", "b"} },
+	}
+	for name, mutate := range cases {
+		candidate := newProject()
+		mutate(&candidate)
+		if err := validateGameUI(candidate); err == nil {
+			t.Fatalf("%s accepted", name)
+		}
 	}
 }
 
@@ -395,7 +433,7 @@ func TestGameUIActionsPacketsExplicitVersionAndProjectionOmission(t *testing.T) 
 		if err := validateGameUICommandPacket(gameUITestJSON(t, packet), kind); err != nil {
 			t.Fatal("explicit version packet", kind, err)
 		}
-		for _, bad := range []any{nil, 1, 4, "2", 2.5} {
+		for _, bad := range []any{nil, 1, 5, "2", 2.5} {
 			packet["uiVersion"] = bad
 			if validateGameUICommandPacket(gameUITestJSON(t, packet), kind) == nil {
 				t.Fatal("invalid explicit version", kind, bad)

@@ -9,9 +9,11 @@ function open({deferStart=false}={}){
   const project=JSON.parse(source),original=structuredClone(project);
   assert.equal(project.version,13);assert.equal(project.levels.length,2);
   gameUILayout.validateUI(project.ui,{});
+  assert.equal(project.ui.version,4);
   assert.deepEqual(project.ui.screens.map(screen=>({id:screen.id,role:screen.role,levels:screen.levels,modal:screen.modal})),[
     {id:'hud',role:'hud',levels:['main','vault'],modal:false},
-    {id:'quest_dialogue',role:'pause',levels:['main','vault'],modal:true}
+    {id:'quest_dialogue',role:'pause',levels:['main','vault'],modal:true},
+    {id:'quest_details',role:'pause',levels:['main','vault'],modal:true}
   ]);
   const scenes=Object.fromEntries(project.levels.map(level=>{
     const authored=VibeEngine.validate(level.scene,project.projectFunctions,{projectVersion:project.version});
@@ -41,12 +43,20 @@ function acceptQuest(project,sim){
   let frame=ui.snapshot(1280,720,1);
   assert.equal(frame.ui.phase,'paused');assert.equal(frame.ui.blocksGameplay,true);
   assert.equal(frame.ui.projections.find(p=>p.screenId==='quest_dialogue').nodes.find(n=>n.id==='quest_accept').visible,true);
-  assert.equal(click(ui,'quest_dialogue','quest_accept',2).status,'applied');
+  assert.deepEqual(frame.ui.projections.map(screen=>screen.screenId),['hud','quest_dialogue']);
+  assert.equal(click(ui,'quest_dialogue','quest_more_details',2).status,'applied');
+  frame=ui.snapshot(1280,720,1);
+  assert.equal(frame.ui.phase,'paused');assert.equal(frame.ui.blocksGameplay,true);
+  assert.deepEqual(frame.ui.projections.map(screen=>screen.screenId),['hud','quest_details']);
+  const playTime=sim.snapshot().playTime;ui.advance(.5);assert.equal(sim.snapshot().playTime,playTime);
+  assert.equal(click(ui,'quest_details','details_back',3).status,'applied');
+  frame=ui.snapshot(1280,720,1);assert.deepEqual(frame.ui.projections.map(screen=>screen.screenId),['hud','quest_dialogue']);
+  assert.equal(click(ui,'quest_dialogue','quest_accept',4).status,'applied');
   assert.equal(sim.snapshot().logic.variables['game:questAccepted'],true);
   frame=ui.snapshot(1280,720,1);
   assert.equal(frame.ui.projections.find(p=>p.screenId==='quest_dialogue').nodes.find(n=>n.id==='quest_accept').visible,false);
   assert.equal(frame.ui.projections.find(p=>p.screenId==='quest_dialogue').nodes.find(n=>n.id==='dialogue_continue').visible,true);
-  assert.equal(click(ui,'quest_dialogue','dialogue_continue',3).status,'applied');
+  assert.equal(click(ui,'quest_dialogue','dialogue_continue',5).status,'applied');
   assert.equal(ui.snapshot(1280,720,1).ui.phase,'playing');
   return ui;
 }

@@ -137,7 +137,7 @@
       for(const flow of behavior.flows){rewriteActionVariables(flow.root,path);rewriteActionVariables(flow.current,path);for(const entry of flow.stack||[])rewriteActionVariables(entry.body,path);}
       for(const frame of behavior.frames)rewriteActionVariables(frame.body,path);
     }
-    if(uiData){fields(uiData,['version','levelId','sourceVisitEpoch','phase','worldStarted','gameState','held']);migrateVariableMap(uiData.gameState,path,new Set([...worldKeys].filter(key=>key.startsWith('game:'))));}
+    if(uiData){fields(uiData,['version','levelId','sourceVisitEpoch','phase','worldStarted','gameState','held'],['activePauseScreenId']);migrateVariableMap(uiData.gameState,path,new Set([...worldKeys].filter(key=>key.startsWith('game:'))));}
     const currentContentHash=globalThis.VibeCheckpointIdentity.currentContentHash(options.basis);
     identity.contentHash=currentContentHash;savedMeta.contentHash=currentContentHash;savedMeta.catalogHash=activeCatalogHash;behavior.source.contentHash=currentContentHash;behavior.source.catalogHash=activeCatalogHash;
     try{parts.metadata=c.encode(savedMeta,{maxBytes:limits.metadata});}catch(error){fail('마이그레이션 metadata 인코딩에 실패했습니다: '+error.message);}

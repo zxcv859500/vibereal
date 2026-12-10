@@ -1,4 +1,4 @@
-/* Shared CPU projection for Game UI v1/v2/v3. No DOM, renderer, PNG decoder or runtime
+/* Shared CPU projection for Game UI v1/v2/v3/v4. No DOM, renderer, PNG decoder or runtime
  * state is owned here. The Go project boundary validates PNG bytes, level and
  * variable declarations before calling this module with image metadata.
  * rect/clip/imageDest use viewport logical units; imageSrc uses image pixels.
@@ -101,12 +101,16 @@
     else primitive(binding.fallback, binding.type, path + '.fallback');
     if (binding.variable.indexOf('level:') === 0 && !screen.levels.length) fail(path + '.variable', 'requires explicit screen levels');
   }
-  function validateOnClick(value, path) {
+  function validateOnClick(value, path, version) {
     record(value, path);
-    choice(value.kind, ['intent', 'actions'], path + '.kind');
+    choice(value.kind, ['intent', 'screen', 'actions'], path + '.kind');
     if (value.kind === 'intent') {
       fields(value, 'kind intent', '', path);
       choice(value.intent, ['newGame', 'pause', 'resume', 'restart', 'returnToTitle'], path + '.intent');
+    } else if (value.kind === 'screen') {
+      fields(value, 'kind screenId', '', path);
+      if (version < 4) fail(path + '.kind', 'screen navigation requires UI format 4');
+      id(value.screenId, path + '.screenId');
     } else {
       fields(value, 'kind actions', '', path);
       array(value.actions, 16, path + '.actions');
@@ -135,7 +139,7 @@
     record(node, path);
     choice(node.type, ['container', 'text', 'image', 'button'], path + '.type');
     fields(node, commonFields + ' ' + typeFields[node.type], 'bindings' + (version >= 2 && node.type === 'button' ? ' onClick' : ''), path);
-    if (has(node, 'onClick')) validateOnClick(node.onClick, path + '.onClick');
+    if (has(node, 'onClick')) validateOnClick(node.onClick, path + '.onClick', version);
     id(node.id, path + '.id');
     name(node.name, path + '.name');
     if (node.parent !== '') id(node.parent, path + '.parent');
@@ -180,7 +184,7 @@
 
   function validate(ui, imageSizes) {
     fields(ui, 'version referenceSize images screens', '', 'ui');
-    if (ui.version !== 1 && ui.version !== 2 && ui.version !== 3) fail('ui.version', 'must be 1, 2 or 3');
+    if (ui.version !== 1 && ui.version !== 2 && ui.version !== 3 && ui.version !== 4) fail('ui.version', 'must be 1, 2, 3 or 4');
     vector(ui.referenceSize, 2, 1, 4096, true, 'ui.referenceSize');
     array(ui.images, 64, 'ui.images');
     array(ui.screens, 16, 'ui.screens');
@@ -268,6 +272,17 @@
       visit(root, 1);
       if (Object.keys(visited).length !== screen.nodes.length) fail(path + '.nodes', 'must all connect to the root');
       screens[screen.id] = {screen: screen, root: root, children: children};
+    });
+    ui.screens.forEach(function (screen, screenIndex) {
+      screen.nodes.forEach(function (node) {
+        if (!node.onClick || node.onClick.kind !== 'screen') return;
+        var target = screens[node.onClick.screenId]?.screen;
+        if (!target || target.role !== 'pause' || !target.modal) fail('ui.screens[' + screenIndex + '].nodes.' + node.id + '.onClick.screenId', 'must name a modal pause screen');
+        screen.levels.forEach(function (level) {
+          if (target.levels.length && target.levels.indexOf(level) < 0) fail('ui.screens[' + screenIndex + '].nodes.' + node.id + '.onClick.screenId', 'target is unavailable in an applied level');
+        });
+        if (!screen.levels.length && target.levels.length) fail('ui.screens[' + screenIndex + '].nodes.' + node.id + '.onClick.screenId', 'an all-level screen needs an all-level target');
+      });
     });
     return {screens: screens, images: images};
   }

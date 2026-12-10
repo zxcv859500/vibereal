@@ -146,7 +146,7 @@ static NSString *jsonText(id value) {
         if([type isEqual:@"button"]) {
             [self addArrangedSubview:VRLabel([@"버튼 동작 · " stringByAppendingString:VRGameUIConnectionSummary(node[@"onClick"])],12,NSFontWeightSemibold)];
             NSButton *edit=VRBehaviorButton(@"버튼 동작 편집…",self,@selector(editActions:));edit.identifier=@"ui-onclick-edit";
-            edit.toolTip=@"동작 없음, 5가지 게임 동작, 1~16개 행동 목록을 편집합니다. 버튼 동작 사용은 UI 형식 2로 명시적으로 승격하며 적용 레벨 모두의 공개 참조를 검사합니다. 화면 적용 전까지 초안으로 보존합니다.";[self addArrangedSubview:edit];
+			edit.toolTip=@"동작 없음, 5가지 게임 동작, 1~16개 행동 목록, 적용 레벨이 맞는 모달 대화 페이지 이동을 편집합니다. 버튼 동작은 UI 형식 2, 대화 페이지 이동은 UI 형식 4로 명시적으로 승격하며 화면 적용 전까지 초안으로 보존합니다.";[self addArrangedSubview:edit];
         }
         if (root) { NSTextField *note=[NSTextField wrappingLabelWithString:@"Root의 위치·Anchor·Pivot은 0입니다. 크기는 창 위의 기준 해상도에서 변경합니다."]; [self addArrangedSubview:note]; VRFullWidth(note,self); }
         NSTextField *flow=[NSTextField wrappingLabelWithString:@"계층은 Root 포함 16단계까지입니다. 자식까지 한도 안에 드는 부모만 표시합니다. row/column의 자식은 Anchor·Pivot·위치가 모두 0이어야 합니다."]; flow.font=[NSFont systemFontOfSize:11]; [self addArrangedSubview:flow]; VRFullWidth(flow,self);

@@ -248,7 +248,7 @@ func validateGameUIAuthoringPacket(raw []byte, kind string) error {
 		return errors.New("게임 UI 작성 명령의 종류·요청 번호·프로젝트 수정 번호를 확인하세요.")
 	}
 	if request.UIVersion != nil && (!validGameUIVersion(*request.UIVersion) || *request.UIVersion < gameUIActionsVersion) {
-		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2 또는 3이어야 합니다.")
+		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2, 3 또는 4여야 합니다.")
 	}
 	return nil
 }

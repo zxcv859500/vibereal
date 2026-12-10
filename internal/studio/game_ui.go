@@ -24,6 +24,7 @@ const (
 	gameUIVersion                        = 1
 	gameUIActionsVersion                 = 2
 	gameUIStringListVersion              = 3
+	gameUIScreenNavigationVersion        = 4
 	gameUIMaxClickActions                = 16
 	gameUIMaxScreens                     = 16
 	gameUIMaxNodes                       = 512
@@ -36,7 +37,7 @@ const (
 )
 
 func validGameUIVersion(version int) bool {
-	return version >= gameUIVersion && version <= gameUIStringListVersion
+	return version >= gameUIVersion && version <= gameUIScreenNavigationVersion
 }
 
 // Project file envelopes use versions 14–16. Format 17 adds component types;
@@ -120,9 +121,10 @@ type GameUINode struct {
 // Click data is a tagged union. Intent handling belongs to the game session;
 // actions use the existing typed behavior language, never executable code.
 type GameUIOnClick struct {
-	Kind    string        `json:"kind"`
-	Intent  string        `json:"intent,omitempty"`
-	Actions []LogicAction `json:"actions,omitempty"`
+	Kind     string        `json:"kind"`
+	Intent   string        `json:"intent,omitempty"`
+	ScreenID string        `json:"screenId,omitempty"`
+	Actions  []LogicAction `json:"actions,omitempty"`
 }
 
 func (v *GameUIOnClick) UnmarshalJSON(data []byte) error {
@@ -134,10 +136,12 @@ func (v *GameUIOnClick) UnmarshalJSON(data []byte) error {
 	switch head.Kind {
 	case "intent":
 		fields = "kind intent"
+	case "screen":
+		fields = "kind screenId"
 	case "actions":
 		fields = "kind actions"
 	default:
-		return errors.New("버튼 연결은 intent 또는 actions여야 합니다.")
+		return errors.New("버튼 연결은 intent, screen 또는 actions여야 합니다.")
 	}
 	type wire GameUIOnClick
 	var next wire
@@ -146,6 +150,9 @@ func (v *GameUIOnClick) UnmarshalJSON(data []byte) error {
 	}
 	if next.Kind == "intent" && !slices.Contains([]string{"newGame", "pause", "resume", "restart", "returnToTitle"}, next.Intent) {
 		return errors.New("지원하지 않는 게임 UI 전용 동작입니다.")
+	}
+	if next.Kind == "screen" && !idPattern.MatchString(next.ScreenID) {
+		return errors.New("대화 페이지 이동에는 대상 화면 ID가 필요합니다.")
 	}
 	if next.Kind == "actions" && (len(next.Actions) == 0 || len(next.Actions) > gameUIMaxClickActions) {
 		return errors.New("버튼 행동 목록에는 1~16개의 기존 행동이 필요합니다.")
@@ -259,6 +266,9 @@ func (v *GameUI) UnmarshalJSON(data []byte) error {
 		for _, node := range screen.Nodes {
 			if node.OnClick != nil && next.Version < gameUIActionsVersion {
 				return errors.New("버튼 연결에는 명시적인 UI 형식 2 이상이 필요합니다.")
+			}
+			if node.OnClick != nil && node.OnClick.Kind == "screen" && next.Version < gameUIScreenNavigationVersion {
+				return errors.New("대화 페이지 이동에는 명시적인 UI 형식 4가 필요합니다.")
 			}
 		}
 	}
