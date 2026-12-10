@@ -13,6 +13,7 @@
        projectRevision:(NSString *)projectRevision
                editing:(BOOL)editing;
 - (void)revealAsset:(NSString *)assetID;
+- (void)stopAudioPreview;
 - (void)receiveSourceEditorPacket:(NSDictionary *)packet;
 - (void)receiveSourceSavedPacket:(NSDictionary *)packet;
 - (void)receiveSourceNotice:(NSDictionary *)packet;

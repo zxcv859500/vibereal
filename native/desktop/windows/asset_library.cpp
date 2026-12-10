@@ -9,6 +9,7 @@
 #include <mmsystem.h>
 #include <objidl.h>
 #include <sstream>
+#include <utility>
 #include <vector>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -63,25 +64,25 @@ uint32_t little32(const std::vector<uint8_t> &bytes, size_t offset) {
     return uint32_t(bytes[offset]) | uint32_t(bytes[offset + 1]) << 8 |
            uint32_t(bytes[offset + 2]) << 16 | uint32_t(bytes[offset + 3]) << 24;
 }
-std::wstring wavSummary(const Json &asset) {
+std::pair<std::wstring, uint32_t> wavSummary(const Json &asset) {
     std::vector<uint8_t> bytes;
     if (!decodeBase64(asset.value("audioWav", std::string{}), bytes) || bytes.size() < 44 ||
         bytes.size() > (8u << 20) || std::memcmp(bytes.data(), "RIFF", 4) ||
         std::memcmp(bytes.data() + 8, "WAVE", 4) || uint64_t(little32(bytes, 4)) + 8 != bytes.size())
-        return L"PCM WAV 오디오";
+        return {L"PCM WAV 오디오", 0};
     bool hasFormat = false, hasData = false;
     uint16_t channels = 0, bits = 0, alignment = 0;
     uint32_t rate = 0, byteRate = 0, dataSize = 0;
     for (size_t offset = 12; offset + 8 <= bytes.size();) {
         uint64_t start = offset + 8, size = little32(bytes, offset + 4), end = start + size;
-        if (end > bytes.size() || end + (size & 1) > bytes.size()) return L"PCM WAV 오디오";
+        if (end > bytes.size() || end + (size & 1) > bytes.size()) return {L"PCM WAV 오디오", 0};
         if (!std::memcmp(bytes.data() + offset, "fmt ", 4)) {
-            if (hasFormat || size < 16 || little16(bytes, start) != 1) return L"PCM WAV 오디오";
+            if (hasFormat || size < 16 || little16(bytes, start) != 1) return {L"PCM WAV 오디오", 0};
             hasFormat = true; channels = little16(bytes, start + 2); rate = little32(bytes, start + 4);
             byteRate = little32(bytes, start + 8); alignment = little16(bytes, start + 12);
             bits = little16(bytes, start + 14);
         } else if (!std::memcmp(bytes.data() + offset, "data", 4)) {
-            if (hasData) return L"PCM WAV 오디오";
+            if (hasData) return {L"PCM WAV 오디오", 0};
             hasData = true; dataSize = uint32_t(size);
         }
         offset = size_t(end + (size & 1));
@@ -89,13 +90,14 @@ std::wstring wavSummary(const Json &asset) {
     uint32_t frame = uint32_t(channels) * (bits / 8);
     if (!hasFormat || !hasData || !dataSize || channels < 1 || channels > 2 || rate < 8000 || rate > 48000 ||
         (bits != 8 && bits != 16) || !frame || alignment != frame || byteRate != rate * frame || dataSize % frame)
-        return L"PCM WAV 오디오";
+        return {L"PCM WAV 오디오", 0};
     const double seconds = double(dataSize / frame) / rate;
-    if (!(seconds > 0 && seconds <= 120)) return L"PCM WAV 오디오";
+    if (!(seconds > 0 && seconds <= 120)) return {L"PCM WAV 오디오", 0};
+    const auto durationMS = uint32_t(uint64_t(dataSize / frame) * 1000 / rate);
     std::wostringstream text;
     text << L"PCM WAV · " << rate << L" Hz · " << (channels == 1 ? L"모노" : L"스테레오")
          << L" · " << bits << L" bit · " << std::fixed << std::setprecision(2) << seconds << L"초";
-    return text.str();
+    return {text.str(), durationMS};
 }
 } // namespace
 const Json *AssetLibrary::find(const Json &scene, const std::string &id) {
@@ -218,7 +220,9 @@ void AssetLibrary::details(const Json &scene) {
         const auto location = folderName.empty() ? L" · 기본 저장 위치" : L" · 폴더 " + wide(folderName);
         if (audioInfoEncoded != encodedAudio) {
             audioInfoEncoded = encodedAudio;
-            audioInfoText = wavSummary(*asset);
+            auto [summary, durationMS] = wavSummary(*asset);
+            audioInfoText = std::move(summary);
+            audioDurationMS = durationMS;
         }
         SetWindowTextW(summary, (audioInfoText + location).c_str());
         if (!previewModel || *previewModel != *asset)

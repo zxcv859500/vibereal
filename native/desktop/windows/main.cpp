@@ -116,6 +116,7 @@ enum ID {
     OpenProjectFolder,
     SaveProjectFolder
 };
+constexpr UINT_PTR AudioPreviewTimer = 4;
 enum class Form { Settings, Project, Body, AssetName, AssetSource, AssetFolder, LevelCreate, LevelName, ProjectName, Portal, Transform };
 const std::vector<std::string> kinds = {"crystal", "tree", "rock", "gate", "platform", "hazard", "lamp", "entity"};
 const std::vector<std::wstring> kindNames = {L"수정", L"나무", L"바위", L"관문", L"단상", L"가시", L"등불", L"일반 엔티티"};
@@ -1570,6 +1571,8 @@ void layout() {
     const bool hasAsset = AssetLibrary::find(scene, library.selectedID) != nullptr;
     const auto *selectedProjectAsset = AssetLibrary::find(scene, library.selectedID);
     const bool selectedAudio = selectedProjectAsset && selectedProjectAsset->value("kind", std::string{}) == "audio";
+    if (!library.audioPlaying || isPlaying || !(content && projectSource))
+        KillTimer(mainWindow, AudioPreviewTimer);
     if (isPlaying || !(content && projectSource)) library.stopAudioPreview();
     for (HWND ctrl : {promptLabel, prompt, sendButton, example, modeLabel})
         visible(ctrl, console);
@@ -2061,8 +2064,11 @@ void handleCommand(int id, int notification) {
     case LibraryAudioPlay:
         if (!isPlaying) {
             const bool stoppingAudio = library.audioPlaying && library.audioAssetID == library.selectedID;
+            KillTimer(mainWindow, AudioPreviewTimer);
             library.playAudioPreview(scene);
             if (!stoppingAudio && !library.audioPlaying) notice(L"PCM WAV 미리듣기를 시작하지 못했습니다.");
+            if (library.audioPlaying && library.audioDurationMS)
+                SetTimer(mainWindow, AudioPreviewTimer, library.audioDurationMS + 100, nullptr);
             layout();
         }
         break;
@@ -2807,6 +2813,11 @@ LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             input(false);
         return 0;
     case WM_TIMER:
+        if (wp == AudioPreviewTimer) {
+            KillTimer(hwnd, AudioPreviewTimer);
+            library.stopAudioPreview();
+            layout();
+        }
         if (wp == 1) {
             KillTimer(hwnd, 1);
             renderSmoke();

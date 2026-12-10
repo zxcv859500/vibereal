@@ -429,8 +429,8 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     NSDictionary *audioInfo = audio ? _audioInfo : nil;
     if (audioInfo) {
         NSString *channels = [audioInfo[@"channels"] integerValue] == 1 ? @"모노" : @"스테레오";
-        _meshInfo.stringValue = [NSString stringWithFormat:@"PCM WAV · %lu kHz · %@ · %lu bit · %.2f초",
-            (unsigned long)([audioInfo[@"sampleRate"] unsignedIntegerValue] / 1000), channels,
+        _meshInfo.stringValue = [NSString stringWithFormat:@"PCM WAV · %lu Hz · %@ · %lu bit · %.2f초",
+            (unsigned long)[audioInfo[@"sampleRate"] unsignedIntegerValue], channels,
             (unsigned long)[audioInfo[@"bits"] unsignedIntegerValue], [audioInfo[@"durationMS"] doubleValue] / 1000.0];
     } else {
         _meshInfo.stringValue = image ? @"PNG 이미지" : mesh ? [NSString stringWithFormat:@"삼각형 %lu개", (unsigned long)([mesh[@"indices"] count] / 3)] : @"";
@@ -524,6 +524,9 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     _audioAssetID = nil;
     _audioWAV = nil;
     _audioStop.enabled = NO;
+}
+- (void)stopAudioPreview {
+    [self stopAudioPreview:nil];
 }
 - (void)sound:(NSSound *)sound didFinishPlaying:(BOOL)finished {
     if (_audioSound != sound) return;

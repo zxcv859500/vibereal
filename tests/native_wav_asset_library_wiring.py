@@ -33,14 +33,17 @@ assert '@[ @"png", @"wav", @"obj", @"gltf", @"glb" ]' in mac_studio
 assert 'VRProjectWAVInfo' in mac_assets and 'NSSound alloc' in mac_assets
 assert 'library-audio-play' in mac_assets and 'library-audio-stop' in mac_assets
 assert 'audio ? @[ @"wav" ]' in mac_assets
-assert 'PCM WAV 오디오 ·' in mac_assets or 'PCM WAV ·' in mac_assets
+assert 'PCM WAV · %lu Hz ·' in mac_assets
+assert '[_projectAssets stopAudioPreview]' in mac_studio
 
 assert 'L"*.png;*.wav;*.obj;*.gltf;*.glb"' in windows
 assert 'LibraryAudioPlay = 247' in windows
 assert 'SND_MEMORY | SND_ASYNC | SND_NODEFAULT' in windows_assets
 assert 'void AssetLibrary::stopAudioPreview()' in windows_assets
 assert 'std::vector<uint8_t> audioBytes' in windows_header
-assert 'wavSummary(*asset)' in windows_assets
+assert 'wavSummary(*asset)' in windows_assets and 'audioDurationMS = durationMS' in windows_assets
+assert 'SetTimer(mainWindow, AudioPreviewTimer, library.audioDurationMS + 100' in windows
+assert 'if (wp == AudioPreviewTimer)' in windows
 assert '"-lwinmm"' in windows_build
 
 print("PASS: bounded WAV project assets are stored and previewed by both native hosts")

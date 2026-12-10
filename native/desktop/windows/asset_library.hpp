@@ -27,6 +27,7 @@ struct AssetLibrary {
     std::string audioAssetID, audioWAV;
     std::string audioInfoEncoded;
     std::wstring audioInfoText;
+    UINT audioDurationMS{};
     std::vector<uint8_t> audioBytes;
     void refresh(const nlohmann::json &scene);
     void selectRow(const nlohmann::json &scene);

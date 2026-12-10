@@ -312,6 +312,8 @@ static NSString *choiceTitle(NSString *key) {
 }
 - (void)refreshAssetDrawer {
     BOOL project = _assetSource.selectedSegment == 1;
+    if (!project || _dock != 2 || _playing)
+        [_projectAssets stopAudioPreview];
     _projectAssets.hidden = !project;
     BOOL levels = _assetSource.selectedSegment == 2;
     BOOL prefabs = _assetSource.selectedSegment == 3;
