@@ -86,6 +86,15 @@ func seedRuntimeVisit(scene, library json.RawMessage, session, level string, com
 	if err = json.Unmarshal(authoredJSON, &authored); err != nil {
 		return nil, err
 	}
+	for i := range authored.Assets {
+		if authored.Assets[i].assetKind() == "audio" {
+			authored.Assets[i].AudioWAV = ""
+		}
+	}
+	authoredJSON, err = json.Marshal(authored)
+	if err != nil {
+		return nil, err
+	}
 	visit := &desktopRuntimeVisit{epoch: rand.Text(), revision: 1, library: append(json.RawMessage(nil), library...), prototypes: make([]runtimePrototype, 0, len(authored.Objects))}
 	catalog, actors := make([]fields, 0, len(authored.Objects)), make([]enginewire.ActorRegistrySeed, 0, len(authored.Objects))
 	for i, object := range authored.Objects {
@@ -117,6 +126,13 @@ func seedRuntimeVisit(scene, library json.RawMessage, session, level string, com
 		delete(values, "lifecycle")
 		raw["visit"], _ = json.Marshal(values)
 	}
+	// WAV payloads stay in the native player's project state. The simulation
+	// child only needs asset IDs and kinds to validate bounded playback events.
+	assets := authored.Assets
+	if assets == nil {
+		assets = []Asset{}
+	}
+	raw["assets"], _ = json.Marshal(assets)
 	visit.scene, _ = json.Marshal(raw)
 	return visit, nil
 }

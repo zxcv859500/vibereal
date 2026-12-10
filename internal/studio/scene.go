@@ -51,6 +51,7 @@ func (b RigidBody) validateValues() error {
 type Scene struct {
 	authoring      *AuthoringContext `json:"-"`
 	externalActors map[string]bool   `json:"-"`
+	audioAssets    map[string]bool   `json:"-"`
 	Logic          *GameplayLogic    `json:"logic,omitempty"`
 	Physics        *Physics          `json:"physics,omitempty"`
 	Rules          *Rules            `json:"rules,omitempty"`
@@ -150,6 +151,7 @@ func (s Scene) validate(projectFunctions ...[]LogicFunction) error {
 }
 
 func (s Scene) validateWith(catalog assetCatalog, projectFunctions ...[]LogicFunction) error {
+	s.audioAssets = projectAudioAssetIDsFromCatalog(catalog)
 	if (s.Version != 1 && s.Version != 2 && s.Version != 4 && s.Version != 5 && s.Version != 6 && s.Version != 7 && s.Version != 8 && s.Version != 9 && s.Version != 10 && s.Version != 12 && s.Version != 13) || !validName(s.Name) {
 		return errors.New("프로젝트 형식 또는 장면 이름을 확인하세요.")
 	}

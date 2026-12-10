@@ -1,0 +1,26 @@
+✔ format-17 gameplay roles validate and route through legacy collection and exit behavior (32.342653ms)
+✔ generic hazard role uses the built-in survive collision path (6.246164ms)
+✔ gameplay roles reject old projects, unknown roles, and portals on non-exits (1.446038ms)
+✔ authoring catalog accepts stored project formats 17 through 23 and rejects the next format (0.472328ms)
+✔ legacy actor profiles carry bounded physics, control, and role sensor defaults (0.474391ms)
+✔ explicitly converted legacy actors preserve default runtime positions and gameplay state (61.081393ms)
+✔ offline command editor can assign an explicit gameplay role in format 17 (4.471162ms)
+✔ headless collect snapshots contain complete state and leave the editable scene intact (35.619846ms)
+✔ race clock consumes elapsed time, ignores paused time and survives resend of jump count (6.956318ms)
+✔ survival sends the chasing hazard pose and terminates on contact or timeout (1.08081ms)
+✔ format 12 custom scenes can start without a controller or gate (4.380477ms)
+✔ project WAV actions emit bounded events without consuming them in preview and stay out of UI buttons (6.936057ms)
+✔ audio event overflow rejects new playback while a full queue still preserves stop-all (4.363892ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=false (5.031402ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=true (32.273269ms)
+✔ a linked gate travels before reaching the collection goal and can use the destination player start (2.577704ms)
+✔ Cannon snapshots use imported scaled collider bounds and recover the original mesh origin (108.372335ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 309.240528
+node_exit=0

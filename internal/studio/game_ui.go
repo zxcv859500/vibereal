@@ -42,7 +42,7 @@ func validGameUIVersion(version int) bool {
 	return version >= gameUIVersion && version <= gameUIConditionalNavigationVersion
 }
 
-// Project file envelopes use versions 14–16. Format 17 adds component types;
+// Project file envelopes use versions 14–23. Format 17 adds component types;
 // format 18 adds optional authoring-only OBJ source retention; format 19 adds
 // optional mesh normals and texture coordinates; format 20 adds typed project
 // assets, starting with portable PNG image assets; format 21 adds project-local

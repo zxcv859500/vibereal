@@ -51,6 +51,7 @@ PYTHON_SUITES = (
     "native_png_asset_library_wiring", "native_game_ui_dialogue_branch_graph_source",
     "native_game_ui_dialogue_flow_overview_source",
     "native_game_ui_quest_data_source",
+    "native_audio_runtime",
     "prefab_workshop_example",
 )
 # These CPU paths use the native test executable for engine child/jobs; they

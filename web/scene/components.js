@@ -468,7 +468,7 @@
   function authoringCatalog(options={},defaultProjectVersion=10) {
     strictJSON(options);keys(options,'projectVersion prefabs componentTypes','','작성 문맥');
     const projectVersion=Object.hasOwn(options,'projectVersion')?options.projectVersion:defaultProjectVersion;
-    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=22))throw new Error('작성 프로젝트 버전을 확인하세요.');
+    if(!Number.isInteger(projectVersion)||projectVersion<1||projectVersion>13&&!(projectVersion>=17&&projectVersion<=23))throw new Error('작성 프로젝트 버전을 확인하세요.');
     const componentTypesPresent=Object.hasOwn(options,'componentTypes');
     if(projectVersion>=17&&(!componentTypesPresent||!Array.isArray(options.componentTypes))||projectVersion<17&&componentTypesPresent)throw new Error('사용자 컴포넌트에는 프로젝트 형식 17의 componentTypes 배열이 필요합니다.');
     const componentTypeValues=componentTypesPresent?options.componentTypes:[];
@@ -522,7 +522,7 @@
           if(category==='signals'&&!['none','boolean','number','string'].includes(entry.type))throw new Error('프리팹 신호 입력은 none 또는 scalar 타입입니다.');
         }
       }
-      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12,13,14,15,16]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
+      if(prefab.logic!==undefined&&(!prefab.logic||![6,...(projectVersion>=12?[7]:[]),...(projectVersion>=13?[8,9,10,11,12,13,14,15,16]:[]),...(projectVersion>=23?[17]:[])].includes(prefab.logic.version)))throw new Error('프리팹 행동 버전을 확인하세요.');
       if(prefab.logic?.version>=9&&prefab.logic.stateMachines?.length)throw new Error('계층형 상태 머신은 프리팹 동작에서 아직 지원하지 않습니다.');
       prefabs.set(prefab.id,{source:prefab,depth:maxDepth,inputCount:ids.size});
     }
@@ -533,7 +533,7 @@
     const modern=runtime||input?.version>=7,sharedVersion=runtime?8:authoring?.projectVersion>=13?8:authoring?.projectVersion>=12?7:6,sharedModern=sharedVersion>=7;
     if(!Array.isArray(projectFunctions)||projectFunctions.length>32)throw new Error('프로젝트 공용 함수는 32개까지입니다.');
     if(jsonBytes(projectFunctions)>512*1024)throw new Error('프로젝트 공용 함수는 JSON UTF-8 512 KiB까지입니다.');
-    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
+    if(!input||!(runtime?[7]:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]).includes(input.version))throw new Error('행동 형식 버전을 확인하세요.');
     keys(input,(input.version>=3?'version variables signals functions rules':input.version>=2?'version variables signals rules':'version variables rules')+(input.version>=9?' stateMachines':''));
     if(!Array.isArray(input.variables)||input.variables.length>128||!Array.isArray(input.rules)||input.rules.length>128)throw new Error('변수·규칙은 각각 128개까지입니다.');
     const actors=new Map(objects.map(o=>[o.id,o])), definitions=new Map(),ruleIDs=new Set(),signals=new Map(),functions=new Map(),shared=new Map();
@@ -847,6 +847,7 @@
               ...(ctx.version>=14||runtime&&ctx.version===7?{applyForce:'type target value'}:{}),
               ...(ctx.version>=15||runtime&&ctx.version===7?{respawn:'type target'}:{}),
               ...(ctx.version>=16||runtime&&ctx.version===7?{setRespawnPoint:'type target'}:{}),
+              ...(ctx.version>=17||runtime&&ctx.version===7?{playAudio:'type audioAssetId loop',stopAudio:'type'}:{}),
               ...(ctx.version>=7?{destroy:'type target',active:'type target enabled',spawn:runtime?'type nodes parent result':'type prefabId bindings parent active transform result'}:{}),
               ...(runtime&&programContext?{spawnProgram:'type programId bindings parent active transform result'}:{}),
               ...(ctx.version>=6?{wait:'type seconds',startTask:'type name target function arguments scope',cancelTask:'type name target',tweenMove:'type target value seconds easing',tweenRotate:'type target value seconds easing'}:{}),
@@ -855,8 +856,12 @@
             if(typeof a?.type!=='string'||!Object.hasOwn(fields,a.type))throw new Error('지원하지 않는 행동입니다.');
             if(ctx.project&&['emit','portal'].includes(a.type))throw new Error('프로젝트 공용 함수의 '+a.type+'은 호출하는 레벨에서 처리하세요.');
             if(ctx.project&&['impulse','applyForce','setVelocity','setAngularVelocity'].includes(a.type))throw new Error('물리 제어는 프로젝트 공용 함수에서 사용할 수 없습니다.');
-            const required={portal:'type levelId',call:'type function arguments',startTask:'type name target function arguments',return:'type',spawn:runtime?'type nodes':'type prefabId bindings',spawnProgram:'type programId bindings',destroy:'type',forEach:'type variable itemVariable indexVariable actions',...(ctx.version>=7?{set:'type variable'}:{})}[a.type]||fields[a.type];
+            const required={portal:'type levelId',call:'type function arguments',startTask:'type name target function arguments',return:'type',spawn:runtime?'type nodes':'type prefabId bindings',spawnProgram:'type programId bindings',destroy:'type',forEach:'type variable itemVariable indexVariable actions',playAudio:'type audioAssetId',stopAudio:'type',...(ctx.version>=7?{set:'type variable'}:{})}[a.type]||fields[a.type];
             keys(a,a.type==='emit'&&ctx.version>=2?'type name payload':fields[a.type],required);
+            if(ctx.project&&['playAudio','stopAudio'].includes(a.type))throw new Error('프로젝트 공용 함수에서는 레벨 WAV 오디오를 재생하거나 정지할 수 없습니다.');
+            if(a.type==='playAudio'){
+              if(!id(a.audioAssetId)||Object.hasOwn(a,'loop')&&typeof a.loop!=='boolean')throw new Error('WAV 오디오 에셋 ID와 반복 여부를 확인하세요.');
+            }
             if(a.type==='spawn'){if(runtime)spawn(a,ctx);else publicSpawn(a,ctx);}
             if(a.type==='spawnProgram')spawnProgram(a,ctx);
             if(a.type==='respawn'){
@@ -1047,6 +1052,7 @@
     if(input?.version===11&&authoring.projectVersion<13)throw new Error('물리 충격량 행동 11에는 작성 프로젝트 형식 13이 필요합니다.');
     if(input?.version===12&&authoring.projectVersion<13)throw new Error('월드 선속도 설정 행동 12에는 작성 프로젝트 형식 13이 필요합니다.');
     if((input?.version===13||input?.version===14||input?.version===15||input?.version===16)&&authoring.projectVersion<13)throw new Error('행동 형식 13 이상에는 작성 프로젝트 형식 13이 필요합니다.');
+    if(input?.version===17&&authoring.projectVersion<23)throw new Error('게임 오디오 행동 17에는 작성 프로젝트 형식 23이 필요합니다.');
     if(input?.version>=7||authoring.projectVersion>=12){strictJSON(input);strictJSON(projectFunctions);input=JSON.parse(JSON.stringify(input));projectFunctions=JSON.parse(JSON.stringify(projectFunctions));}
     return validateLogic(input,objects,projectFunctions,{kind:'public',authoring});
   }

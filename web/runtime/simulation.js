@@ -45,6 +45,8 @@
   function validateCheckpointActions(options,actions){
     cpFields(options,['source','context'],['projectFunctions']);const {source,context,projectFunctions=[]}=options;
     if(!source||!context||!Array.isArray(actions)||actions.length<1||actions.length>16)cpFail('UI 행동 원본을 확인하세요.');
+    const containsWorldAudio=items=>Array.isArray(items)&&items.some(action=>['playAudio','stopAudio'].includes(action?.type)||containsWorldAudio(action?.then)||containsWorldAudio(action?.else)||containsWorldAudio(action?.actions));
+    if(containsWorldAudio(actions))cpFail('게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.');
     const logic={version:7,variables:source.logic?.variables||[],signals:source.logic?.signals||[],functions:source.logic?.functions||[],rules:[{id:'ui',name:'UI',event:{type:'start'},conditions:[],actions,once:false}]};
     return globalThis.VibeComponents.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,context.programs===undefined?null:{programs:new Map(context.programs.map(p=>[p.id,p]))}).logic.rules[0].actions;
   }
@@ -77,6 +79,7 @@
     const restored=checkpointRequests.get(execution);
     if(!restored&&(!execution||typeof execution!=='object'||Array.isArray(execution)||Object.keys(execution).some(k=>k!=='deferStart')||(Object.hasOwn(execution,'deferStart')&&typeof execution.deferStart!=='boolean')))throw new Error('게임 시작 옵션을 확인하세요.');
     let started=false,operationDepth=0,capturing=false,privateReady=!!restored;
+    let audioSequence=0,audioEvents=[];
     const H=globalThis.VibeTransforms;
     const lifecycle=restored?globalThis.VibeSimulationLifecycle.prepareCheckpoint(source,context,{identity:restored.options.identity,registry:restored.options.identity.projection.levels.find(v=>v.levelId===context.config.levelId)?.registry,placements:restored.data.placements,rawPortals:restored.data.rawPortals,portalCatalog:restored.options.portalCatalog,camera:{controller:restored.options.identity.remapReference(restored.data.controller),focus:restored.data.cameraFocus},collected:restored.data.collectedCount}):context===undefined?null:globalThis.VibeSimulationLifecycle.create(source,context);
     let registry=lifecycle?.registry,mutating=false,ready=false,physicsStepping=false,disposed=false;
@@ -567,6 +570,18 @@
       return {o,before,candidate,matrix};
     }
     function perform(action) {
+      if(action.type==='playAudio'||action.type==='stopAudio'){
+        if(action.type==='stopAudio'&&audioEvents.length>=128)audioEvents.length=0;
+        if(audioEvents.length>=128)throw new Error('한 프레임의 WAV 오디오 이벤트는 128개까지입니다.');
+        const seq=++audioSequence;
+        if(!Number.isSafeInteger(seq))throw new Error('오디오 이벤트 순서가 안전한 정수 범위를 넘었습니다.');
+        if(action.type==='playAudio'){
+          const assetId=action.audioAssetId,asset=(source.assets||[]).find(item=>item.id===assetId&&item.kind==='audio');
+          if(!asset||typeof assetId!=='string')throw new Error('재생할 프로젝트 WAV 에셋을 찾을 수 없습니다.');
+          audioEvents.push({seq,type:'play',assetId,loop:action.loop===true});
+        }else audioEvents.push({seq,type:'stop'});
+        return;
+      }
       if(action.type==='visible'){
         // The interpreter writes state.visible only after this preparation succeeds.
         lifecycle?.checkDraw(registry,hidden,behavior?.state.visible,{id:action.target,enabled:action.enabled});
@@ -986,6 +1001,7 @@
       const camera=lifecycle?{controller:actor?registry.reference(actor.id):null,focus:focus.slice()}:null;
       const runtimeVisit=lifecycle?{registry:registry.snapshot(),placements:lifecycle.placements(authored),camera,collected:collectedCount}:null;
       const remaining=modePreset.countdown?Math.ceil(timer):null;
+      const pendingAudioEvents=pure?[]:audioEvents.splice(0);
       return {
         playTime:Math.round(visitTime*1e9)/1e9,
         status:{mode, collected:lifecycle?collectedCount:hidden.size, goal:scene.goal, remaining, message},
@@ -995,6 +1011,7 @@
         }),
         hidden:Array.from(hiddenIDs),
         ...(lifecycle?{registry:runtimeVisit.registry,camera}:{}),
+        ...(pendingAudioEvents.length?{audioEvents:pendingAudioEvents}:{}),
         ...(logic?{logic}:{}),
         ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:modePreset.countdown?timer:null,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
       };
@@ -1046,6 +1063,8 @@
     function validateActions(actions){
       if(disposed)throw new Error('종료한 실행 세계의 행동을 검증할 수 없습니다.');
       if(!Array.isArray(actions)||actions.length<1||actions.length>16)throw new Error('UI 행동은 1~16개여야 합니다.');
+      const containsWorldAudio=items=>Array.isArray(items)&&items.some(action=>['playAudio','stopAudio'].includes(action?.type)||containsWorldAudio(action?.then)||containsWorldAudio(action?.else)||containsWorldAudio(action?.actions));
+      if(containsWorldAudio(actions))throw new Error('게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.');
       // Validate the UI entry independently of the world's legacy dialect.
       // Its shared declarations remain unchanged; this never promotes world
       // rules (v1/v2 retain their literal and terminal-action semantics).
@@ -1061,7 +1080,7 @@
       const schema=globalThis.VibeComponents;
       const checked=lifecycle
         ?schema.runtimeLogic(logic,source.objects,projectFunctions,context.prototypes,lifecycle.programs===undefined?null:{programs:new Map(lifecycle.programs.map(p=>[p.id,p]))}).logic
-        :schema.logic(logic,source.objects,projectFunctions,{projectVersion:Math.max(12,source.version)});
+        :schema.logic(logic,source.objects,projectFunctions,{projectVersion:17,componentTypes:[]});
       return checked.rules[0].actions;
     }
     function guard(fn){return function(...args){if(privateReady)cpFail('비공개 후보는 소비한 뒤 실행하세요.');if(capturing)cpFail('캡처 도중 세계를 변경할 수 없습니다.');operationDepth++;try{return fn(...args);}finally{operationDepth--;}};}

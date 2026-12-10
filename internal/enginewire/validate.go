@@ -361,11 +361,15 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	f, err := Object(raw, "status poses hidden playTime logic portal visit", "status poses hidden playTime")
+	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
-	return validateFrameFields(f, ids, nil, nil)
+	if err := validateFrameFields(f, ids, nil, nil); err != nil {
+		return err
+	}
+	_, err = validateAudioEvents(f["audioEvents"], nil, 0)
+	return err
 }
 
 func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, registry *ActorRegistry, programs *runtimeProgramLibrary) error {

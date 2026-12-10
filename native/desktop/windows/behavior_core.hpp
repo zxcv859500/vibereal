@@ -7,6 +7,7 @@ namespace behaviorui::values {
 struct Context {
     Json catalog, variables, signals, event;
     Json objects = Json::array(), functions = Json::array(), parameters = Json::array();
+    Json audioAssets = Json::array();
     bool function = false;
     std::string returnType = "void";
     Json returnSchema;

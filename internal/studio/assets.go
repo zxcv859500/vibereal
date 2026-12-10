@@ -484,6 +484,26 @@ type assetCatalog struct {
 	vertices, indices int
 }
 
+func projectAudioAssetIDs(assets []Asset) map[string]bool {
+	ids := make(map[string]bool)
+	for _, asset := range assets {
+		if asset.assetKind() == "audio" {
+			ids[asset.ID] = true
+		}
+	}
+	return ids
+}
+
+func projectAudioAssetIDsFromCatalog(catalog assetCatalog) map[string]bool {
+	ids := make(map[string]bool)
+	for id, asset := range catalog.byID {
+		if asset.assetKind() == "audio" {
+			ids[id] = true
+		}
+	}
+	return ids
+}
+
 func indexAssets(library []Asset) (assetCatalog, error) {
 	catalog := assetCatalog{byID: make(map[string]*Asset, len(library))}
 	var imageBytes, imageRGBABytes, audioBytes int64
@@ -686,6 +706,14 @@ func usedInLevel(used map[string]bool, s Scene) {
 		if o.AssetID != "" {
 			used[o.AssetID] = true
 		}
+	}
+	if s.Logic != nil {
+		_ = walkLogicActions(s.Logic, func(action LogicAction) error {
+			if action.Type == "playAudio" && action.AudioAssetID != "" {
+				used[action.AudioAssetID] = true
+			}
+			return nil
+		})
 	}
 }
 

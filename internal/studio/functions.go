@@ -341,6 +341,12 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 				if a.Type == "setRespawnPoint" && c.Values.Version < 16 {
 					return false, errors.New("리스폰 지점 설정에는 행동 형식 16이 필요합니다.")
 				}
+				if (a.Type == "playAudio" || a.Type == "stopAudio") && c.Values.Version < 17 {
+					return false, errors.New("게임 음원 재생·정지에는 행동 형식 17이 필요합니다.")
+				}
+				if c.Values.Project && (a.Type == "playAudio" || a.Type == "stopAudio") {
+					return false, errors.New("프로젝트 공용 함수에서는 게임 음원을 재생하거나 정지할 수 없습니다.")
+				}
 				if a.Type == "applyForce" && c.Values.Version < 14 {
 					return false, errors.New("월드 힘 적용에는 행동 형식 14가 필요합니다.")
 				}
@@ -353,6 +359,13 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 					}
 				}
 				switch a.Type {
+				case "playAudio":
+					if !idPattern.MatchString(a.AudioAssetID) || !c.Values.AudioAssets[a.AudioAssetID] {
+						return false, errors.New("현재 프로젝트의 WAV 오디오 에셋을 선택하세요.")
+					}
+					return false, nil
+				case "stopAudio":
+					return false, nil
 				case "respawn", "setRespawnPoint":
 					t, err := c.Values.infer(a.Target)
 					if err != nil {

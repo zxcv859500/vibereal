@@ -42,6 +42,8 @@ def main():
         raise AssertionError("macOS logic normalization does not promote respawn to behavior 15")
     if 'if([type isEqual:@"setRespawnPoint"])version=16;' not in macos:
         raise AssertionError("macOS logic normalization does not promote setRespawnPoint to behavior 16")
+    if 'if([@[@"playAudio",@"stopAudio"] containsObject:type])version=17;' not in macos:
+        raise AssertionError("macOS logic normalization does not promote WAV actions to behavior 17")
     if 'if([kind isEqual:@"respawn"])' not in macos or 'if([kind isEqual:@"setRespawnPoint"])' not in macos or 'if(type=="respawn") {' not in windows or 'else if(type=="setRespawnPoint") {' not in windows:
         raise AssertionError("native validators do not validate the target-only respawn action")
     if '@"respawn"' not in mac_actions or '@"setRespawnPoint"' not in mac_actions or 'd.at("id")!="respawn"' not in windows_actions or 'd.at("id")!="setRespawnPoint"' not in windows_actions:
@@ -58,6 +60,16 @@ def main():
         raise AssertionError("Windows logic normalization does not promote setAngularVelocity to behavior 13")
     if 'type=="setRespawnPoint"?16:type=="respawn"?15:type=="applyForce"?14:' not in windows:
         raise AssertionError("Windows logic normalization does not promote setRespawnPoint to behavior 16")
+    if 'type=="playAudio"||type=="stopAudio")?17:' not in windows:
+        raise AssertionError("Windows logic normalization does not promote WAV actions to behavior 17")
+    if 'c.projectFunction||(type!="playAudio"&&type!="stopAudio")' not in windows:
+        raise AssertionError("Windows project-function validation does not reject WAV actions")
+    if 'c[@"projectFunction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"])' not in macos:
+        raise AssertionError("macOS project-function validation does not reject WAV actions")
+    if 'c.uiAction||(type!="playAudio"&&type!="stopAudio")' not in windows:
+        raise AssertionError("Windows UI-action validation does not reject WAV actions")
+    if 'c[@"uiAction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"])' not in macos:
+        raise AssertionError("macOS UI-action validation does not reject WAV actions")
     if 'c.event.value("type","")=="update")version=std::max(version,14);' not in windows:
         raise AssertionError("Windows logic normalization does not promote update events to behavior 14")
     if 'type=="setAngularVelocity"?-720:physical?-100:' not in windows or 'type=="setAngularVelocity"?720:physical?100:' not in windows:
@@ -73,8 +85,8 @@ def main():
     )
     for name in catalog_wrappers:
         source = (ROOT / name).read_text()
-        if not re.search(r"componentCatalog['\"]\]\s*\[\s*['\"]version['\"]\]\s*==\s*16", source):
-            raise AssertionError(f"{name} does not expect component catalog version 16")
+        if not re.search(r"componentCatalog['\"]\]\s*\[\s*['\"]version['\"]\]\s*==\s*17", source):
+            raise AssertionError(f"{name} does not expect component catalog version 17")
     if 'for(NSDictionary *machine in logic[@"stateMachines"])' not in macos or 'actionVersion(state[@"onEnter"],context)' not in macos or 'valueVersion(condition[@"value"],context)' not in macos:
         raise AssertionError("macOS logic normalization does not inspect state-machine actions and transition conditions")
     if macos.index('if(logic[@"stateMachines"])version=MAX(version,9);') < macos.index("for(NSDictionary *v in logic[@\"variables\"])"):
@@ -100,7 +112,7 @@ def main():
             "-Wl,--gc-sections", "-o", str(binary),
         ], cwd=ROOT, env=env, check=True)
         subprocess.run([str(binary)], cwd=ROOT, env=env, check=True)
-    print("PASS: native source wiring, Windows CPU promotion through behavior 16, and macOS format preservation")
+    print("PASS: native source wiring, Windows CPU promotion through behavior 17, and macOS format preservation")
 
 
 if __name__ == "__main__":

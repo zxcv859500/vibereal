@@ -1,0 +1,102 @@
+{
+  "feature": "AUDIO-01 first slice: project PCM WAV runtime playback",
+  "date": "2026-12-10",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/audio01-runtime-playback-20261210",
+  "base_commit": "14986c9cc1a63127e813d4277e517d141d747d1f",
+  "environment": {
+    "os": "Linux",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "macos_sdk": false,
+    "mingw_cross_compiler": false
+  },
+  "validation": [
+    {
+      "command": "go test ./internal/studio -run 'Test.*(Audio|RuntimeSeedPreserves|AIVersionSeventeen)' -count=1",
+      "result": "pass",
+      "duration_seconds": 0.025,
+      "log": "logs/go-studio-audio.log"
+    },
+    {
+      "command": "go test -race ./internal/studio -run 'Test.*(Audio|RuntimeSeedPreserves|AIVersionSeventeen)' -count=1",
+      "result": "pass",
+      "duration_seconds": 1.095,
+      "log": "logs/go-studio-audio-race.log"
+    },
+    {
+      "command": "go test ./internal/enginewire -count=1",
+      "result": "pass",
+      "duration_seconds": 15.850,
+      "log": "logs/go-enginewire.log"
+    },
+    {
+      "command": "go test -race ./internal/enginewire -run 'TestRuntimeAudioFrame' -count=1",
+      "result": "pass",
+      "duration_seconds": 1.059,
+      "log": "logs/go-enginewire-audio-race.log"
+    },
+    {
+      "command": "node --test tests/simulation.test.cjs tests/gameplay-roles.test.cjs",
+      "result": "pass",
+      "passed": 17,
+      "failed": 0,
+      "duration_seconds": 0.309,
+      "log": "logs/node-audio.log"
+    },
+    {
+      "command": "python3 -B tests/native_audio_runtime.py",
+      "result": "pass",
+      "log": "logs/native-audio.log"
+    },
+    {
+      "command": "python3 -B tests/native_state_machine_version.py",
+      "result": "pass",
+      "details": "Windows CPU validator compiled and ran on Linux; Mac/Windows source guards passed.",
+      "log": "logs/native-audio.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "pass",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "log": "logs/diff-check.log"
+    },
+    {
+      "command": "npm test",
+      "result": "one unrelated existing failure",
+      "passed": 681,
+      "failed": 1,
+      "failure": "HTML carries generic health and inventory uses a version-13 project fixture, while web/runtime/levels.js currently accepts HTML project formats 3 through 10. Native HTML export also rejects project format 12 and above. This task leaves that separate export boundary unchanged.",
+      "log": "logs/node-full.log"
+    }
+  ],
+  "not_verified": [
+    "AppKit/macOS build, GUI playback, and physical audio-device acceptance: Xcode and the macOS SDK are unavailable on this Linux runner.",
+    "Win32/Windows build, GUI playback, and physical audio-device acceptance: MinGW and a Windows runner are unavailable.",
+    "Streaming and output-device hot-switch recovery remain unimplemented; AUDIO-01 stays in progress."
+  ],
+  "github": {
+    "actions_started_or_rerun": false,
+    "local_results_posted_as_status_checks": false
+  },
+  "independent_reviews": [
+    {
+      "reviewed_head_sha": "a255b720ad524701c5c999bf33c33d245cda2a94",
+      "finding": "A host connection failure could leave looping audio running on macOS and Windows after frames stop.",
+      "resolution": "Stop and reset the native audio session from macOS host-close/connection-error paths and the Windows connection-error path.",
+      "validation": "python3 -B tests/native_audio_runtime.py passed; git diff --check passed.",
+      "log": "logs/native-audio-review-r1.log",
+      "status": "fixed; the independent re-review of the product diff found no further findings"
+    },
+    {
+      "reviewed_head_sha": "0ca1af0396b426d43fa83a418e29e92ccccdf909",
+      "result": "The connection-failure audio cleanup resolves the finding; no further executable findings in the full PR diff.",
+      "status": "no findings"
+    }
+  ]
+}

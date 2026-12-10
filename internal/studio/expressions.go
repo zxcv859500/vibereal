@@ -51,6 +51,7 @@ type expressionContext struct {
 	Signals        map[string]string
 	Event          LogicEvent
 	Objects        map[string]Object
+	AudioAssets    map[string]bool
 	Parameters     map[string]LogicParameter
 	FunctionID     string
 	Project        bool
@@ -151,8 +152,8 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 			}
 			return scalarExpressionType(raw)
 		}
-		if c.Version < 2 || c.Version > 16 {
-			return expressionType{}, errors.New("변수·이벤트 값과 계산식에는 행동 형식 2가 필요합니다.")
+		if c.Version < 2 || c.Version > 17 {
+			return expressionType{}, errors.New("변수·이벤트 값과 계산식은 행동 형식 2~17에서 지원합니다.")
 		}
 		props, err := objectFields(raw)
 		if err != nil {

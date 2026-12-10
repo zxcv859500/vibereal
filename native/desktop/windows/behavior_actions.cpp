@@ -144,7 +144,7 @@ bool editReturn(Environment &env,HWND owner,const values::Context &context,Json 
 bool editCatalogItem(Environment &env, HWND owner, const Json &definitions, const Json &variables, Json &item,
                  const wchar_t *title, const Json &signals, const Json &event, const values::Context *provided) {
     Json types = Json::array();
-    for (const auto &d : definitions) if((!d.value("functionOnly",false)||(provided&&provided->function))&&(!(provided&&provided->projectFunction)||(d.at("id")!="emit"&&d.at("id")!="portal"&&d.at("id")!="impulse"&&d.at("id")!="applyForce"&&d.at("id")!="setVelocity"&&d.at("id")!="setAngularVelocity"&&d.at("id")!="respawn"&&d.at("id")!="setRespawnPoint")))types.push_back(option(d.at("id"),d.at("label")));
+    for (const auto &d : definitions) if((!d.value("functionOnly",false)||(provided&&provided->function))&&(!(provided&&provided->projectFunction)||(d.at("id")!="emit"&&d.at("id")!="portal"&&d.at("id")!="impulse"&&d.at("id")!="applyForce"&&d.at("id")!="setVelocity"&&d.at("id")!="setAngularVelocity"&&d.at("id")!="respawn"&&d.at("id")!="setRespawnPoint"&&d.at("id")!="playAudio"&&d.at("id")!="stopAudio"))&&(!(provided&&provided->uiAction)||(d.at("id")!="playAudio"&&d.at("id")!="stopAudio")))types.push_back(option(d.at("id"),d.at("label")));
     if(item.contains("type")&&!forms::find(types,item.at("type").get<std::string>(),"value"))types.push_back(option(item.at("type"),"확인 필요 · "+item.at("type").get<std::string>()));
     auto kind = spec("type","종류","enum"); kind["options"] = types;
     Properties choose(env,owner,title,Json::array({kind}),item,L"종류를 선택한 뒤 대상과 값을 설정합니다.",L"다음");
@@ -231,6 +231,11 @@ bool editCatalogItem(Environment &env, HWND owner, const Json &definitions, cons
         if (type == "portal" && key == "actorId") f["type"] = "actor";
         const auto fieldType = f.value("type","string");
         if (fieldType == "variable" || (type == "portal" && key == "levelId") || ((type=="emit" || type=="signal") && key=="name")) continue;
+        if(fieldType=="audioAsset") {
+            f["type"]="enum";f["options"]=Json::array();
+            for(const auto &asset:env.state.value("scene",Json::object()).value("assets",Json::array()))
+                if(asset.value("kind",std::string())=="audio")f["options"].push_back(option(asset.value("id",std::string()),asset.value("name",asset.value("id",std::string()))));
+        }
         if (fieldType == "value") {
             const bool expression=f.value("expression",false);
             if (key=="payload") {

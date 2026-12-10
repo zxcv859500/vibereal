@@ -53,6 +53,10 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	usedAudio, err := referencedProjectAudioAssets(project)
+	if err != nil {
+		return nil, err
+	}
 	core, err := project.marshalProjectCore()
 	if err != nil {
 		return nil, err
@@ -74,7 +78,8 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 		kept := make([]any, 0, len(assets))
 		for _, value := range assets {
 			if asset, ok := value.(map[string]any); ok {
-				if asset["kind"] == "audio" {
+				id, _ := asset["id"].(string)
+				if asset["kind"] == "audio" && !usedAudio[id] {
 					continue
 				}
 				delete(asset, "bundleFolder")
@@ -98,6 +103,25 @@ func savegameContentProjection(raw json.RawMessage) ([]byte, error) {
 	// arrays keep authored order; maps are sorted by encoding/json. No default
 	// inference, Unicode normalization or further numeric conversion is applied.
 	return json.Marshal(map[string]any{"project": content, "sourceSchema": schema})
+}
+
+func referencedProjectAudioAssets(project GameProject) (map[string]bool, error) {
+	used := map[string]bool{}
+	for _, level := range project.Levels {
+		view, err := project.resolvePrefabLevel(level.ID)
+		if err != nil {
+			return nil, err
+		}
+		usedInLevel(used, view.Scene)
+	}
+	audio := map[string]bool{}
+	for id := range used {
+		position := project.assetPosition(id)
+		if position >= 0 && project.Assets[position].assetKind() == "audio" {
+			audio[id] = true
+		}
+	}
+	return audio, nil
 }
 
 // Retain the source versions that existing readers/writers may promote. The

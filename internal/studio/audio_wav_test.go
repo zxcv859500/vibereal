@@ -166,6 +166,89 @@ func TestProjectWAVAssetImportReimportAndPortableRoundTrip(t *testing.T) {
 	}
 }
 
+func TestReferencedWAVAudioActionsPromoteAndPackageRuntimeAsset(t *testing.T) {
+	wav := projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 800))
+	scene := behaviorScene(t)
+	scene.Version = 12
+	scene.Logic.Version = 17
+	scene.Logic.Signals = []LogicSignal{}
+	scene.Logic.Functions = []LogicFunction{}
+	scene.Logic.StateMachines = []LogicStateMachine{}
+	scene.Logic.Rules[0].Actions = append(scene.Logic.Rules[0].Actions,
+		LogicAction{Type: "playAudio", AudioAssetID: "audio_tone", Loop: true},
+		LogicAction{Type: "stopAudio"},
+		LogicAction{Type: "set", Variable: "level:audioCount", Value: json.RawMessage(`{"kind":"literal","value":1}`)})
+	scene.Logic.Variables = append(scene.Logic.Variables, LogicVariable{ID: "audioCount", Name: "오디오 실행 수", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)})
+	scene.Assets = []Asset{audioAssetFixture("audio_tone", "효과음", wav)}
+	project := singleLevel(scene)
+	project.promoteVersion()
+	if project.Version != gameProjectAudioAssetsVersion {
+		t.Fatalf("audio behavior did not promote project format 23: %d", project.Version)
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid project-local audio actions rejected:", err)
+	}
+	missing := project.editable()
+	missing.Levels[0].Scene.Logic.Rules[0].Actions[2].AudioAssetID = "audio_missing"
+	if err := missing.validate(); err == nil {
+		t.Fatal("audio action accepted a missing WAV asset")
+	}
+	projectFunction := project.editable()
+	projectFunction.ProjectFunctions = []LogicFunction{{ID: "shared", Name: "공용", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_tone"}}}}
+	if err := projectFunction.validate(); err == nil {
+		t.Fatal("project-wide function accepted level-local audio playback")
+	}
+	deployed, err := project.nativeDeploymentProject()
+	if err != nil || len(deployed.Assets) != 1 || deployed.Assets[0].ID != "audio_tone" {
+		t.Fatalf("referenced WAV missing from native deployment: assets=%+v err=%v", deployed.Assets, err)
+	}
+	compiled, err := project.compileRuntimeLevel("level-1")
+	if err != nil {
+		t.Fatal("compile audio runtime level:", err)
+	}
+	visit, err := seedRuntimeVisit(playbackJSON(t, compiled.Scene), playbackJSON(t, compiled.Shared), "audio_test", "level-1", compiled)
+	if err != nil {
+		t.Fatal("seed audio runtime visit:", err)
+	}
+	var runtimeScene struct {
+		Assets []map[string]any `json:"assets"`
+	}
+	if err := json.Unmarshal(visit.scene, &runtimeScene); err != nil || len(runtimeScene.Assets) != 1 || runtimeScene.Assets[0]["id"] != "audio_tone" || runtimeScene.Assets[0]["kind"] != "audio" {
+		t.Fatalf("runtime scene lost audio asset identity: %+v err=%v", runtimeScene.Assets, err)
+	}
+	if _, present := runtimeScene.Assets[0]["audioWav"]; present {
+		t.Fatal("WAV bytes were copied into the simulation child scene")
+	}
+}
+
+func TestPrefabWAVActionsRetainRuntimeAsset(t *testing.T) {
+	project := prefabCoreProject(t)
+	project.Assets = []Asset{audioAssetFixture("audio_prefab", "문 효과음", projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 800)))}
+	project.Prefabs[0].Logic.Version = 17
+	project.Prefabs[0].Logic.Rules[0].Actions = append(project.Prefabs[0].Logic.Rules[0].Actions,
+		LogicAction{Type: "playAudio", AudioAssetID: "audio_prefab", Loop: true})
+	project.promoteVersion()
+	if project.Version != gameProjectAudioAssetsVersion {
+		t.Fatalf("prefab WAV action did not promote project format 23: %d", project.Version)
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid prefab WAV action rejected:", err)
+	}
+	deployed, err := project.nativeDeploymentProject()
+	if err != nil || len(deployed.Assets) != 1 || deployed.Assets[0].ID != "audio_prefab" {
+		t.Fatalf("prefab WAV missing from native deployment: assets=%+v err=%v", deployed.Assets, err)
+	}
+	project.Identity = saveIdentityFixture(t)
+	runtime, err := marshalGameRuntimeProject(project)
+	if err != nil {
+		t.Fatal("marshal prefab audio runtime project:", err)
+	}
+	runtimeProject, err := unmarshalGameRuntimeProject(runtime)
+	if err != nil || len(runtimeProject.Assets) != 1 || runtimeProject.Assets[0].ID != "audio_prefab" {
+		t.Fatalf("prefab WAV missing from packaged runtime project: assets=%+v err=%v", runtimeProject.Assets, err)
+	}
+}
+
 func TestProjectWAVParserRejectsUnsupportedAndMalformedFiles(t *testing.T) {
 	valid := projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 800))
 	info, err := inspectProjectWAV(valid)

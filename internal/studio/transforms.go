@@ -74,7 +74,7 @@ func (s *Scene) promoteVersion() {
 		s.Version = 13
 		return
 	}
-	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9 || s.Logic.Version == 10 || s.Logic.Version == 11 || s.Logic.Version == 12 || s.Logic.Version == 13 || s.Logic.Version == 14 || s.Logic.Version == 15 || s.Logic.Version == 16) {
+	if s.Version >= 1 && s.Version < 12 && s.Logic != nil && (s.Logic.Version == 7 || s.Logic.Version == 8 || s.Logic.Version == 9 || s.Logic.Version == 10 || s.Logic.Version == 11 || s.Logic.Version == 12 || s.Logic.Version == 13 || s.Logic.Version == 14 || s.Logic.Version == 15 || s.Logic.Version == 16 || s.Logic.Version == 17) {
 		s.Version = 12
 		return
 	}
@@ -132,6 +132,9 @@ func (p *GameProject) promoteVersion() {
 		p.Version = max(p.Version, gameProjectAssetBundleFoldersVersion)
 	}
 	if projectHasAudioAssets(*p) {
+		p.Version = max(p.Version, gameProjectAudioAssetsVersion)
+	}
+	if projectUsesAudioActions(*p) {
 		p.Version = max(p.Version, gameProjectAudioAssetsVersion)
 	}
 	if projectHasTypedAssets(*p) {
@@ -202,6 +205,20 @@ func (p *GameProject) promoteVersion() {
 	if p.Version >= 8 && p.ProjectFunctions == nil {
 		p.ProjectFunctions = []LogicFunction{}
 	}
+}
+
+func projectUsesAudioActions(p GameProject) bool {
+	for _, level := range p.Levels {
+		if level.Scene.Logic != nil && level.Scene.Logic.Version >= 17 {
+			return true
+		}
+	}
+	for _, prefab := range p.Prefabs {
+		if prefab.Logic != nil && prefab.Logic.Version >= 17 {
+			return true
+		}
+	}
+	return false
 }
 
 func (s Scene) worldTransforms() (map[string]matrix4, error) {

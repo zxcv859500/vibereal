@@ -109,6 +109,26 @@ test('format 12 custom scenes can start without a controller or gate',()=>{
   assert.throws(()=>VibeSimulation.create({...custom,rules:{mode:'collect',seconds:60}}),/플레이어가 필요합니다/);
 });
 
+test('project WAV actions emit bounded events without consuming them in preview and stay out of UI buttons',()=>{
+  const level=scene({version:23,rules:{mode:'custom',seconds:60},assets:[{id:'audio_tone',kind:'audio'}],logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'audio',name:'오디오',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_tone',loop:true},{type:'stopAudio'}],once:false}]}});
+  const sim=VibeSimulation.create(level);
+  assert.equal(Object.hasOwn(sim.preview(),'audioEvents'),false);
+  assert.deepEqual(sim.snapshot().audioEvents,[{seq:1,type:'play',assetId:'audio_tone',loop:true},{seq:2,type:'stop'}]);
+  assert.equal(Object.hasOwn(sim.snapshot(),'audioEvents'),false);
+  assert.throws(()=>sim.validateActions([{type:'playAudio',audioAssetId:'audio_tone'}]),/게임 UI 버튼에서는/);
+});
+
+test('audio event overflow rejects new playback while a full queue still preserves stop-all',()=>{
+  const wav={id:'audio_tone',kind:'audio'};
+  const play=()=>({type:'playAudio',audioAssetId:'audio_tone'});
+  const rules=Array.from({length:8},(_,index)=>({id:'audio'+index,name:'audio'+index,event:{type:'start'},conditions:[],actions:Array.from({length:16},play),once:false}));
+  const base=scene({version:23,rules:{mode:'custom',seconds:60},assets:[wav]});
+  const full={...base,logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules}};
+  const stopped=VibeSimulation.create({...full,logic:{...full.logic,rules:[...rules,{id:'stop',name:'stop',event:{type:'start'},conditions:[],actions:[{type:'stopAudio'}],once:false}]} });
+  assert.deepEqual(stopped.snapshot().audioEvents,[{seq:129,type:'stop'}]);
+  assert.throws(()=>VibeSimulation.create({...full,logic:{...full.logic,rules:[...rules,{id:'overflow',name:'overflow',event:{type:'start'},conditions:[],actions:[play()],once:false}]} }).snapshot(),/오디오 이벤트는 128개까지/);
+});
+
 for (const physics of [false, true]) {
   test('portal arrival blocks overlapping gates until exit and resumes the visit, physics=' + physics, () => {
     const destination = {levelId:'cave', actorId:'door'};

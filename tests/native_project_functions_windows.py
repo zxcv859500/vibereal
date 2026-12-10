@@ -39,7 +39,7 @@ def main():
             host.send('ready');host.expect('state');host.expect('mesh')
             scene=fixture();scene['name']='공용 함수 폼 검증';source=stage/'scene.json';source.write_text(json.dumps(scene,ensure_ascii=False))
             host.send('open',path=hostpath(source));state=host.expect('state',lambda s:s['scene']['name']==scene['name']);host.expect('mesh')
-            assert state['componentCatalog']['version']==16
+            assert state['componentCatalog']['version']==17
             statefile=OUT/'state.json';statefile.write_text(json.dumps(state,ensure_ascii=False));catalog=OUT/'catalog.json';catalog.write_text(json.dumps(state['componentCatalog'],ensure_ascii=False))
             output=OUT/'edited.json';output.unlink(missing_ok=True)
             for name,parameters in [('native_project_function_values_windows',[catalog]),('native_project_functions_windows',[statefile,output])]:

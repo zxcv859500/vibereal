@@ -663,7 +663,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| AUDIO-01 | P1 | 대기 | 게임 런타임의 음원 재생/정지/반복·스트리밍, 일시 정지·창 전환·출력 장치 변경 처리. ASSET-02 WAV 에셋과 Studio 미리 듣기는 프로젝트 제작 기능이며 배포 게임 재생을 제공하지 않는다. |
+| AUDIO-01 | P1 | 진행 중 | 행동 형식17의 프로젝트 WAV 재생·정지·반복, 참조 에셋만 배포, Mac/Windows player의 8개 동시 재생·일시 정지·창 비활성화·레벨/종료 정지는 구현 중인 첫 조각이다. 스트리밍과 실행 중 출력 장치 전환, 실제 macOS/Windows GUI·오디오 장치 인수는 남아 있으며 완료로 표시하지 않는다. [범위와 한계](ASSET-02-AUDIO-WAV.ko.md) · [Linux 검증 근거](verification/audio01-runtime-playback-linux-20261210/summary.json) |
 | AUDIO-02 | P1 | 대기 | 공간 음원·거리 감쇠·믹서 버스·음악/효과음 볼륨과 게임 설정 저장. |
 | AUDIO-03 | P2 | 대기 | 이벤트/애니메이션과 음향 동기화·크로스페이드·음성/자막·재시작 중복 재생 방지. |
 

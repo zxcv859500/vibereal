@@ -6,6 +6,7 @@
 #import "GraphicsRecovery.h"
 #import "GamePlayerIcon.h"
 #import "SavegameSlotsEditor.h"
+#import <AppKit/AppKit.h>
 
 @interface GamePlayer ()
 - (void)updateGameStatus:(NSDictionary *)status;
@@ -24,6 +25,10 @@
     NSString *_checkpointSaveRequestID;
     NSNumber *_savegameFrameAckResourceRevision;
     NSDictionary *_scene, *_displayScene, *_savegameSlotsState;
+    NSMutableArray<NSSound *> *_runtimeSounds;
+    NSString *_audioVisitEpoch;
+    uint64_t _lastAudioSequence;
+    BOOL _audioPaused;
     BOOL _running, _manualPaused, _inactive, _smoke, _pixels, _frame, _finishing, _connectionFailed, _terminating, _recoveryHostReady;
 }
 - (instancetype)initWithBackend:(NSString *)backend {
@@ -31,6 +36,7 @@
         _backend = backend;
         _host = [[HostBridge alloc] initWithRole:@"player"];
         _smoke = [NSProcessInfo.processInfo.arguments containsObject:@"--smoke-game"];
+        _runtimeSounds = [NSMutableArray array];
     }
     return self;
 }
@@ -147,6 +153,7 @@
         player->_viewport.alphaValue=1;
         NSDictionary *status=[frame[@"status"] isKindOfClass:NSDictionary.class]?frame[@"status"]:@{};
         [player updateGameStatus:status];
+        [player updateRuntimeAudioPauseState:frame];
         NSString *failure=[frame[@"ui"][@"failure"] isKindOfClass:NSString.class]?frame[@"ui"][@"failure"]:@"";
         if(failure.length)player->_message=failure;
         [player showStatus];
@@ -202,7 +209,7 @@
     [_host start:^(NSDictionary *packet) { [weak receive:packet]; }
           closed:^{
         GamePlayer *player = weak;
-        if (player) { [player->_graphicsRecovery close]; [player->_viewport closeRuntime]; }
+        if (player) { [player stopRuntimeAudioSession]; [player->_graphicsRecovery close]; [player->_viewport closeRuntime]; }
         if (player && !player->_finishing && !player->_connectionFailed) {
             if (player->_smoke) exit(2);
             player->_running = NO;
@@ -262,6 +269,52 @@
     BOOL frozen = paused || (!_viewport.hasRuntimeUI&&_manualPaused) || _inactive;
     [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"paused":@(frozen)}];
 }
+- (void)stopRuntimeAudioPlayback {
+    for (NSSound *sound in _runtimeSounds) [sound stop];
+    [_runtimeSounds removeAllObjects];
+}
+- (void)stopRuntimeAudioSession {
+    [self stopRuntimeAudioPlayback];
+    _audioVisitEpoch=nil;_lastAudioSequence=0;_audioPaused=NO;
+}
+- (void)updateRuntimeAudioPauseState:(NSDictionary *)frame {
+    NSString *phase=frame[@"ui"][@"phase"];
+    BOOL paused=_manualPaused||_inactive||[phase isEqual:@"paused"]||(_viewport.hasRuntimeUI&&[_viewport.runtimeUIPhase isEqual:@"paused"]);
+    if(_audioPaused==paused)return;
+    _audioPaused=paused;
+    for(NSSound *sound in _runtimeSounds) { if(paused)[sound pause];else [sound resume]; }
+}
+- (NSDictionary *)runtimeAudioAsset:(NSString *)assetID {
+    for(NSDictionary *asset in _scene[@"assets"])
+        if([asset[@"id"] isEqual:assetID]&&[asset[@"kind"] isEqual:@"audio"])return asset;
+    return nil;
+}
+- (void)consumeRuntimeAudioEvents:(NSArray *)events frame:(NSDictionary *)frame {
+    NSString *epoch=frame[@"visitEpoch"];
+    if([epoch isKindOfClass:NSString.class]&&epoch.length&&![_audioVisitEpoch isEqual:epoch]){
+        [self stopRuntimeAudioSession];_audioVisitEpoch=epoch;
+    }
+    for(NSDictionary *event in events){
+        uint64_t sequence=[event[@"seq"] unsignedLongLongValue];
+        if(sequence<=_lastAudioSequence)continue;
+        _lastAudioSequence=sequence;
+        if([event[@"type"] isEqual:@"stop"]){[self stopRuntimeAudioPlayback];continue;}
+        if(![event[@"type"] isEqual:@"play"])continue;
+        NSDictionary *asset=[self runtimeAudioAsset:event[@"assetId"]];
+        NSString *encoded=[asset[@"audioWav"] isKindOfClass:NSString.class]?asset[@"audioWav"]:@"";
+        NSData *data=encoded.length<=((8*1024*1024+2)/3)*4?[[NSData alloc] initWithBase64EncodedString:encoded options:0]:nil;
+        if(!data.length||data.length>8*1024*1024)continue;
+        for(NSInteger i=(NSInteger)_runtimeSounds.count-1;i>=0;i--)if(!_runtimeSounds[(NSUInteger)i].isPlaying)[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];
+        while(_runtimeSounds.count>=8){[_runtimeSounds.firstObject stop];[_runtimeSounds removeObjectAtIndex:0];}
+        NSSound *sound=[[NSSound alloc] initWithData:data byReference:NO];
+        if(!sound)continue;
+        sound.loops=[event[@"loop"] boolValue];
+        [_runtimeSounds addObject:sound];
+        if([sound play]&&(_audioPaused||_manualPaused||_inactive||[frame[@"ui"][@"phase"] isEqual:@"paused"]))[sound pause];
+    }
+    if(![frame[@"status"][@"mode"] isEqual:@"play"])[self stopRuntimeAudioPlayback];
+    [self updateRuntimeAudioPauseState:frame];
+}
 - (void)continueGame:(id)sender {
     if (_running || _connectionFailed || _terminating || _savegameSlotsEditor ||
         ![_savegameSlotsState[@"savegameContinueAvailable"] boolValue]) return;
@@ -299,6 +352,7 @@
     if (!_running) return;
     if(_viewport.hasRuntimeUI){[_viewport runtimeUIIntent:[_viewport.runtimeUIPhase isEqual:@"paused"]?@"resume":@"pause"];return;}
     _manualPaused = !_manualPaused;
+    [self updateRuntimeAudioPauseState:nil];
     [_viewport clearKeys:_manualPaused || _inactive];
     [self showStatus];
     [_window makeFirstResponder:_viewport];
@@ -360,6 +414,7 @@
         _checkpointSaveRequestID=nil;
         if (_savegameSlotsEditor) [_savegameSlotsEditor receive:packet];
         _connectionFailed=YES;_running=NO;_pause.enabled=NO;
+        [self stopRuntimeAudioSession];
         [_graphicsRecovery close];
         [_viewport closeRuntime];
         _viewport.inputChanged=nil;_viewport.replay=nil;_viewport.stop=nil;_viewport.runtimeUISend=nil;_viewport.runtimeUIPresented=nil;_viewport.runtimeUIProbe=nil;
@@ -406,6 +461,7 @@
             display[@"transforms"] = packet[@"transforms"];
             _displayScene = display;
         }
+        NSString *previousLevel=_activeLevel;
         NSString *level = VRString(packet[@"activeLevelId"]);
         if (_activeLevel.length && ![_activeLevel isEqual:level] && !_viewport.hasRuntimeCatalog) {
             _viewport.alphaValue = 0;
@@ -415,6 +471,7 @@
         _activeLevel = level;
         BOOL wasRunning = _running;
         _running = [packet[@"playing"] boolValue];
+        if(wasRunning&&(!_running||![previousLevel isEqual:level]))[self stopRuntimeAudioSession];
         if (!_running) [_viewport invalidateRuntime];
         _graphicsRecovery.playing = _running;
         _title.stringValue = VRString(packet[@"projectName"]);
@@ -451,6 +508,7 @@
     }
     if ([type isEqual:@"frame"] && _running && !_graphicsRecovery.faulted) {
         NSDictionary *frame = packet[@"frame"], *status = frame[@"status"];
+        if([frame[@"audioEvents"] isKindOfClass:NSArray.class])[self consumeRuntimeAudioEvents:frame[@"audioEvents"] frame:frame];
         NSString *saveRequestID=packet[@"saveRequestId"];
         if([saveRequestID isKindOfClass:NSString.class]&&saveRequestID.length&&[frame[@"visitEpoch"] isKindOfClass:NSString.class]&&[frame[@"resourceRevision"] isKindOfClass:NSNumber.class]){
             _savegameFrameAckRequestID=saveRequestID;_savegameFrameAckVisitEpoch=frame[@"visitEpoch"];_savegameFrameAckResourceRevision=frame[@"resourceRevision"];
@@ -494,11 +552,13 @@
 }
 - (void)windowDidResignKey:(NSNotification *)note {
     _inactive = YES;
+    [self updateRuntimeAudioPauseState:nil];
     [_viewport clearKeys:YES];
     [self showStatus];
 }
 - (void)windowDidBecomeKey:(NSNotification *)note {
     _inactive = NO;
+    [self updateRuntimeAudioPauseState:nil];
     [_viewport clearKeys:!_viewport.hasRuntimeUI&&_manualPaused];
     [self showStatus];
 }
@@ -511,6 +571,7 @@
     if(_savegameSlotsEditor){[_savegameSlotsEditor.window performClose:nil];if(_savegameSlotsEditor)return NSTerminateCancel;}
     if(!_terminating) {
         _terminating=YES;_finishing=YES;
+        [self stopRuntimeAudioSession];
         [_graphicsRecovery close];
         [_viewport closeRuntime];
         _viewport.runtimeUIProbe=nil;_viewport.inputChanged=nil;[_viewport clearKeys:YES];
