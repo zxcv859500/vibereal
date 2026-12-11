@@ -72,7 +72,10 @@
   ],
   "githubCheckPublished": false,
   "pullRequest": {
-    "status": "not opened yet",
-    "plannedBranch": "codex/game01-checkpoint-survival-20261211"
-  }
+    "number": 193,
+    "url": "https://github.com/zxcv859500/vibereal/pull/193",
+    "state": "open",
+    "head": "9b6b51d077c7d2b11f46481cae4254e123805460"
+  },
+  "reviewStatus": "independent subagent review pending; no GitHub status claimed"
 }
