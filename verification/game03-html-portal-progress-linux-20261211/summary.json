@@ -49,7 +49,18 @@
     "No macOS/Windows native GUI, GPU, package, or physical-device acceptance was performed.",
     "Local verification is not a GitHub status check; no Actions run was manually started, restarted, or canceled."
   ],
-  "pull_request": null,
+  "pull_request": {
+    "number": 215,
+    "url": "https://github.com/zxcv859500/vibereal/pull/215",
+    "state": "closed",
+    "merged": true,
+    "head_sha": "1e381b11526f4b17897dbf7ae25f35c0f665f348",
+    "review": "independent review found no actionable issues; no submitted review records or unresolved inline threads",
+    "review_comment": "https://github.com/zxcv859500/vibereal/pull/215#issuecomment-7632577943",
+    "merge_sha": "7983932f0a417c64ac8af56463cf28e9069b36be",
+    "merged_at": "2026-12-11T19:47:34Z",
+    "branch_cleanup": "local and remote feature branches deleted"
+  },
   "source_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "94902a49b3d966319f41fdf7caaf9dbca54862674e62941a9dc13f4c9a6a43c7",
     "internal/studio/desktop_savegame.go": "86a7534d33f37500e0c71bde2cc7f3eee7c5bd060a2f14f383d76004650b571c",
@@ -73,5 +84,16 @@
     "verification/game03-html-portal-progress-linux-20261211/node-tests-final.log": "8e25a964be841c65321c97c678009db0844b333e12d33b7d40927b84a691ec93",
     "verification/game03-html-portal-progress-linux-20261211/node-tests.log": "8def17c962d4be324a2e63cf8eeecc563f09e6c64c223460f1d6dc5c6ee22f24",
     "verification/game03-html-portal-progress-linux-20261211/syntax-diff.log": "732659a7375e4a331180a6c1cc56526729f7dbe1eeae45786a3f4c88f1aac2b6"
+  },
+  "github_workflow_observation": {
+    "event": "pull_request",
+    "run_id": 48860875584,
+    "run_number": 204,
+    "name": "Cloud native QA",
+    "status_at_last_query_after_merge": "in_progress",
+    "conclusion": null,
+    "merge_commit_combined_status_contexts": 0,
+    "actions_manually_started_restarted_or_canceled": false,
+    "local_verification_is_github_status": false
   }
 }
