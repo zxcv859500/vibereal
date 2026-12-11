@@ -15,6 +15,7 @@
     const first = multiple ? project.startLevelId : 'main';
     const visits = new Map();
     let current = first,gameState={},quickTransitions=0,transitionTimes=[];
+    let lastGamepadInput={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
     function allowTransition(target, playTime) {
       const now=performance.now();
       const recent=transitionTimes.filter(time=>now-time<10000);
@@ -69,8 +70,14 @@
       else game.enterLevel(next);
       current = first;
       options.onLevel?.(next.name,multiple);
+      game.restoreGamepadInput(lastGamepadInput);
     }
-    return {restart, dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput:game.setGamepadInput};
+    function setGamepadInput(value){
+      const accepted=game.setGamepadInput(value);
+      if(accepted)lastGamepadInput={...value};
+      return accepted;
+    }
+    return {restart, dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
   }
 
   window.VibeLevels = {mount};

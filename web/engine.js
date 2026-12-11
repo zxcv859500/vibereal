@@ -691,9 +691,18 @@
         if(gamepadInput.restart&&!previous.restart){
           const activeInput={...gamepadInput};
           (options.onRestart||play)();
-          if(mode==='play')gamepadInput=activeInput;
+          if(mode==='play')return restoreGamepadInput(activeInput);
         }
       }
+      inputChanged();
+      return true;
+    }
+
+    function restoreGamepadInput(value) {
+      if(!validGamepadInput(value))return false;
+      gamepadInput={...value};
+      lastGamepadActionInput={jump:value.jump,interact:value.interact,restart:value.restart};
+      interactHeld=gamepadInput.interact||held.has(inputBindings.interact);
       inputChanged();
       return true;
     }
@@ -1271,7 +1280,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput};
   }
   window.VibeEngine.mount=mount;
 })();

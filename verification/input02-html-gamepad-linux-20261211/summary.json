@@ -4,7 +4,7 @@
   "branch": "codex/input02-html-player-gamepad-20261211",
   "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
   "recorded_at": "2026-12-11T14:32:01Z",
-  "updated_at": "2026-12-11T14:40:50Z",
+  "updated_at": "2026-12-11T14:57:55Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "mapping": "Standard-mapped Gamepad API devices only. Left stick and D-pad move; standard button 0 jumps, button 2 interacts, button 9 restarts.",
@@ -22,7 +22,8 @@
     "Connected standard Gamepad API states to the existing exported-player movement, jump, interaction and restart paths.",
     "Added device connection guidance, common layout labels and USB vendor-ID recognition; unsupported mappings are reported instead of guessed.",
     "Released held states on disconnect, blur, hidden visibility and disposal, and suppressed held actions while restoring focus/visibility.",
-    "Added a per-game, default-off dual-rumble option and documented the HTML-only scope in the player manual."
+    "Added a per-game, default-off dual-rumble option and documented the HTML-only scope in the player manual.",
+    "Resynchronized held gamepad state after keyboard and on-screen restarts without replaying jump, interaction or restart edges."
   ],
   "verification": {
     "passed": [
@@ -30,45 +31,45 @@
         "command": "node --test tests/player-controls.test.cjs",
         "exit_code": 0,
         "result": "9/9 passed, including mapping, connection/disconnection, focus/visibility, vendor-ID labels, and opt-in haptics",
-        "log": "logs/node-player-controls.log"
+        "log": "logs/review-fix/node-player-controls.log"
       },
       {
         "command": "node --test tests/engine.test.cjs",
         "exit_code": 0,
-        "result": "30/30 passed, including gamepad movement/actions, edge-triggered restart and held movement after restart",
-        "log": "logs/node-engine.log"
+        "result": "31/31 passed, including state resynchronization after non-gamepad restart without replaying held actions",
+        "log": "logs/review-fix/node-engine.log"
       },
       {
-        "command": "node --test --test-name-pattern='HTML level wrapper' tests/levels.test.cjs",
+        "command": "node --test --test-name-pattern='HTML level wrapper|HTML level restarts' tests/levels.test.cjs",
         "exit_code": 0,
-        "result": "3/3 passed, including validated gamepad-state forwarding",
-        "log": "logs/node-levels-wrapper.log"
+        "result": "4/4 passed, including forwarding and both keyboard/on-screen restart resynchronization",
+        "log": "logs/review-fix/node-levels.log"
       },
       {
         "command": "go test -v ./internal/studio -run 'TestGameReleaseHTML' -count=1",
         "exit_code": 0,
         "result": "3 Go test groups and 6 export subtests passed; HTML player input code is included in generated output",
-        "log": "logs/go-html-export-verbose.log"
+        "log": "logs/review-fix/go-html-export.log"
       },
       {
         "command": "node --check web/player-controls.js && node --check web/engine.js && node --check web/runtime/levels.js",
         "exit_code": 0,
         "result": "All changed JavaScript files parse",
-        "log": "logs/js-syntax.log"
+        "log": "logs/review-fix/js-syntax.log"
       },
       {
         "command": "git diff --check",
         "exit_code": 0,
         "result": "No whitespace errors",
-        "log": "logs/git-diff-check.log"
+        "log": "logs/review-fix/git-diff-check.log"
       }
     ],
     "known_unrelated_failure": {
       "command": "node --test --test-concurrency=1 tests/player-controls.test.cjs tests/engine.test.cjs tests/levels.test.cjs",
       "exit_code": 1,
-      "result": "51/52 passed. The remaining existing example test fails before setup because Generic-Health-Inventory.vibereal.json is format 13 while web/runtime/levels.js accepts multi-level formats 3 through 10.",
+      "result": "53/54 passed. The remaining existing example test fails before setup because Generic-Health-Inventory.vibereal.json is format 13 while web/runtime/levels.js accepts multi-level formats 3 through 10.",
       "baseline_confirmation": "The base commit 5ed51a4 has the same format-version gate; the failing test and example-format mismatch are outside this feature's behavior.",
-      "log": "logs/node-combined-regression-serial.log"
+      "log": "logs/review-fix/node-combined.log"
     },
     "preserved_development_attempts": [
       "logs/node-player-controls-attempt-visibility-test-failure.log",
@@ -76,9 +77,11 @@
       "logs/node-engine-attempt-flaky-selection-test.log",
       "logs/node-combined-regression.log",
       "logs/node-combined-regression-attempt.log",
-      "logs/node-combined-regression-attempt-visibility-poll.log"
+      "logs/node-combined-regression-attempt-visibility-poll.log",
+      "logs/review-fix/node-engine-attempt1-test-expectation.log",
+      "logs/review-fix/node-combined-attempt1-test-expectation.log"
     ],
-    "retry_note": "An early full engine run had an unrelated viewport-selection assertion mismatch (id:null); a separate rerun passed 30/30. The final serial combined run had only the format-13 fixture failure above.",
+    "retry_note": "An early concurrent engine run had an unrelated viewport-selection assertion mismatch (id:null); a separate rerun passed 31/31. The review-fix iteration also corrected a regression-test expectation before the final run. The final serial combined run had only the format-13 fixture failure above.",
     "github_actions_started": false,
     "github_status_checks_posted": false
   },
@@ -104,32 +107,55 @@
     "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
     "branch": "codex/input02-html-player-gamepad-20261211",
     "initial_head_sha": "29128cae3a15d1f14a36efb5834b3afe5afd8799",
-    "head_sha_at_observation": "29128cae3a15d1f14a36efb5834b3afe5afd8799",
+    "head_sha_at_observation": "999ea35ec74297850ce0287c7996980f988f0c90",
     "workflow_runs": [],
     "combined_statuses": [],
     "actions_started": false,
     "created_at": "2026-12-11T14:37:03Z"
   },
-  "review": null,
+  "github_observations": [
+    {
+      "head_sha": "29128cae3a15d1f14a36efb5834b3afe5afd8799",
+      "pull_request_workflow_runs": [],
+      "combined_statuses": []
+    },
+    {
+      "head_sha": "999ea35ec74297850ce0287c7996980f988f0c90",
+      "pull_request_workflow_runs": [],
+      "combined_statuses": []
+    }
+  ],
+  "review": {
+    "initial_review": {
+      "head_sha": "999ea35ec74297850ce0287c7996980f988f0c90",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/209#issuecomment-7624128764",
+      "actionable_findings": 1,
+      "finding": "P1: a keyboard or on-screen restart clears the engine's held gamepad directions, while the input poller suppresses unchanged snapshots.",
+      "resolution": "The level wrapper remembers the latest gamepad snapshot and restores it after restart. Engine restore synchronizes the state and action-edge latch without replaying jump, interaction, or restart actions.",
+      "re_review_pending": true
+    }
+  },
   "merge": null,
   "source_sha256": {
     "web/player-controls.js": "43bba2b13efc715ebd2d3e80769db03787d0ed75932778ba5235b541594c70f6",
-    "web/engine.js": "7bd3e22d7f3ad3655db7e574a90e774ecbf520e9076e180e43c8d7a035624eb2",
-    "web/runtime/levels.js": "0b94d3d6d2d90f39c1740156a7cdae1604766c40177fe8e1eaa922023fcc2943",
+    "web/engine.js": "0eef9fc7cbb48277c6a23b9fb89e8071f42719b889de45d8cea4bcab16e7feb4",
+    "web/runtime/levels.js": "1b1cf6acae0f0b663df29ef3a054776032243419e7afd28ac359e7f986f47c8c",
     "web/player.tmpl": "af7edf78f61267ce1c030a62eef2bab1a4b2fe6b536d6117e6f3af12085e1af1",
     "web/manual.html": "186ed8b2075ff5aa3c0f0e4abd92eb4ff70ee740b31a9f47f57f2e92ecf10c8f",
     "tests/player-controls.test.cjs": "7444d938dd0296eada3c1e793121355258dbc86570dd24bd013f5d8e2356baad",
-    "tests/engine.test.cjs": "44f3a5ffbc6a7811d4b8fecc423ad1e690428c2c1394a623777d4d194ca99e2b",
-    "tests/levels.test.cjs": "978aa5001e5208110d5f7f7e5a4383cce531b115583f802770e16da8339800a2",
+    "tests/engine.test.cjs": "b916ce076ebf896fc576e9ff316958e5762b6031fc8243e51fced387a3295bcb",
+    "tests/levels.test.cjs": "d94dae0a6bcbeb93f557e6c063d0d354907e0cdfb191b8674e28f8647bb58c04",
     "internal/studio/export_release_html_test.go": "ff5b04349c2fd65857b8cd3a0a70465a4c010525a62abc1a5fdc0626e19834b7",
-    "docs/REMAINING-WORK.ko.md": "f1c842a725dfebd7af9549e58ccfa2cd0275e3f044972e1f483c55327c8c4d01",
-    "docs/ROADMAP.ko.md": "d612c769c163db3a0aedd06ee19b4df8565cbe6c2a899e9813322c6d419d537e"
+    "docs/REMAINING-WORK.ko.md": "7661cba205d554c1f79553ae6da8be3b350edc1829aa8d2d0e942ea4420a43a2",
+    "docs/ROADMAP.ko.md": "abc5509cd804264268cfa26ae4c3e8e8dd114a212bbb453c82123d800ee08b91"
   },
   "log_sha256": {
-    "logs/node-player-controls.log": "99921aa90aa05a9232512a1e5fea79fd53e5f1d7ed826f31dea95cd84960bd2d",
-    "logs/node-engine.log": "3aa6539a6a7ff95623730259fa6887c25343b1ccb16e6aff5eb9748fe1283ddf",
-    "logs/node-levels-wrapper.log": "f0f005bba7efc4dab6d6c1c2566679d366387221a4a65d8a672539afde5288a6",
-    "logs/node-combined-regression-serial.log": "36fee143480808b6fa62dcfecfb686a275496430d9c3eaab6b9e16cb649614a3",
-    "logs/go-html-export-verbose.log": "181bc8dc26acce9d2a1aaaa83f7027113819c9a15855f936d47591c9c89d3b0b"
+    "logs/review-fix/node-player-controls.log": "d6104af264d4c3eeb2447035568b9929ddb2be4b1e602bd6989a653430157f6b",
+    "logs/review-fix/node-engine.log": "edbabc2171e0ca96731a81e4f44918a2307923e2e9d7be5915b21fe2ed6fccd2",
+    "logs/review-fix/node-levels.log": "73f14dfd1cf7d619ab7b5b376cbc770960b3fde280d5a84a18bb96cb0ec9998b",
+    "logs/review-fix/node-combined.log": "30dd1a5ef8b89a8ccf004f5d91dcefa2e1513fd28273fe7820ab5f010394b102",
+    "logs/review-fix/go-html-export.log": "92eef59d9306302ec03bf13a732acde4e7deeaa3f45bb7be364e06309277da7d",
+    "logs/review-fix/js-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/review-fix/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 }

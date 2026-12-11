@@ -413,6 +413,38 @@ test('gamepad restart retains held movement and a held Start button does not res
   }finally{h.game.dispose();}
 });
 
+test('restoring held gamepad state after a keyboard or button restart keeps movement without replaying actions',()=>{
+  const packets=[];let runtimeStarts=0,restarts=0;
+  const h=gameHarness(false,({scene,colliders},emit)=>{
+    runtimeStarts++;
+    const runtime=globalThis.VibeSimulation.create(scene,colliders);
+    emit(runtime.snapshot());
+    return {input(value){packets.push({...value,keys:[...value.keys]});runtime.input(value);},close(){runtime.dispose();}};
+  },undefined,undefined,undefined,engine.starter(),{onRestart(){restarts++;}});
+  const held={left:false,right:true,up:false,down:false,jump:true,interact:true,restart:false};
+  const withStartHeld={...held,restart:true};
+  try{
+    h.start(engine.starter());
+    h.game.setGamepadInput(held);
+    assert.equal(restarts,0);
+    assert.equal(packets.at(-1).jump,1);
+    assert.equal(packets.at(-1).interact,1);
+    h.game.setGamepadInput(withStartHeld);
+    assert.equal(restarts,1);
+
+    h.game.play();
+    assert.equal(runtimeStarts,2,'a non-gamepad restart creates a fresh runtime');
+    assert.equal(h.game.restoreGamepadInput(withStartHeld),true);
+    assert.ok(packets.at(-1).keys.includes('ArrowRight'),'the still-held direction is synchronized into the new runtime');
+    assert.equal(packets.at(-1).jump,0,'a held jump is not replayed after restart');
+    assert.equal(packets.at(-1).interact,0,'a held interaction is not replayed after restart');
+    h.game.setGamepadInput(withStartHeld);
+    assert.equal(restarts,1,'a still-held Start button does not trigger another restart after synchronization');
+    assert.equal(packets.at(-1).jump,0);
+    assert.equal(packets.at(-1).interact,0);
+  }finally{h.game.dispose();}
+});
+
 test('legacy collectible keeps live rotation preview until its drag is committed',()=>{
   const edits=[],scene=engine.starter('grove'),crystal=scene.objects.find(object=>object.type==='crystal');
   const h=gameHarness(false,undefined,undefined,undefined,edit=>edits.push(edit));

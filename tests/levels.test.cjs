@@ -93,6 +93,34 @@ test('HTML level wrapper forwards validated gamepad state to the viewport engine
   }finally{h.dispose();}
 });
 
+test('HTML level restarts resynchronize held gamepad state without replaying actions',()=>{
+  const originalMount=window.VibeEngine.mount;
+  const observed=[];
+  let keyboardRestart,playCalls=0,game;
+  window.VibeEngine.mount=(_container,_scene,options)=>{
+    keyboardRestart=options.onRestart;
+    return {
+      setGamepadInput(value){observed.push({method:'set',value:{...value}});return true;},
+      restoreGamepadInput(value){observed.push({method:'restore',value:{...value}});return true;},
+      play(){playCalls++;},enterLevel(){},dispose(){}
+    };
+  };
+  const held={left:false,right:true,up:false,down:false,jump:true,interact:true,restart:false};
+  try{
+    game=window.VibeLevels.mount({},project([level('a',null)]));
+    assert.equal(game.setGamepadInput(held),true);
+
+    game.restart();
+    assert.deepEqual(observed.at(-1),{method:'restore',value:held},'the on-screen restart preserves the latest gamepad state');
+    keyboardRestart();
+    assert.deepEqual(observed.at(-1),{method:'restore',value:held},'the keyboard restart callback uses the same resynchronization');
+    assert.equal(playCalls,2);
+  }finally{
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
+});
+
 async function walkTo(h,x,z=0,stopOnLevelChange=false) {
   const initialSessions=h.sessions;
   for(let i=0;i<600;i++){
