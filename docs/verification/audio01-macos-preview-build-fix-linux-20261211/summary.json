@@ -1,0 +1,58 @@
+{
+  "feature": "AUDIO-01 macOS WAV preview package-build fix",
+  "date": "2026-12-11",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/audio01-macos-preview-build-fix-20261211",
+  "base_commit": "eecc274ab9a7b0e3898c2814dad3e9ada8e99685",
+  "triggering_failure": {
+    "pull_request": 189,
+    "workflow_run_id": 48679317200,
+    "run_number": 163,
+    "conclusion": "failure",
+    "file": "native/desktop/macos/ProjectAssets.m",
+    "errors": [
+      "NSSound does not declare initWithData:byReference:.",
+      "VRProjectAssets.message is used without a property declaration."
+    ],
+    "evidence": "../audio01-pcm-streaming-linux-20261211/logs/github-run-48679317200-mac-build.log",
+    "new_RuntimeAudio_mm_reached": false
+  },
+  "implementation": {
+    "nssound_initializer": "Use initWithData: supported by NSSound.",
+    "error_reporting": "Declare VRProjectAssets.message and connect it weakly to Studio.status: in LevelWorkspace.",
+    "regression_coverage": "Extend WAV asset source wiring assertions and register the source check in native QA."
+  },
+  "validation": [
+    {
+      "command": "python3 -B tests/native_wav_asset_library_wiring.py",
+      "result": "pass",
+      "log": "logs/wav-preview-source-test.log"
+    },
+    {
+      "command": "python3 -B .github/scripts/test_native_qa.py",
+      "result": "pass",
+      "details": "20 native QA command-plan/provenance tests passed.",
+      "log": "logs/native-qa-plan-test.log"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_wav_asset_library_wiring.py .github/scripts/native_qa.py",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "not_verified": [
+    "This Cloud runner is Linux and has no Apple SDK or AppKit headers, so it cannot compile ProjectAssets.m or validate NSSound declarations locally.",
+    "A new macOS package build has not yet completed for this source change; do not count the preview fix or PR #189 RuntimeAudio.mm as macOS build verified.",
+    "Interactive Studio WAV preview and physical macOS audio-device behavior remain untested."
+  ],
+  "github": {
+    "pull_request": null,
+    "workflow_run": null,
+    "actions_manually_started_or_rerun": false,
+    "local_results_posted_as_status_checks": false
+  }
+}

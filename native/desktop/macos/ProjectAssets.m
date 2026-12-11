@@ -499,7 +499,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     if (!_editing || ![asset[@"kind"] isEqual:@"audio"] || !wav.length) return;
     [self stopAudioPreview:nil];
     NSData *data = [[NSData alloc] initWithBase64EncodedString:wav options:0];
-    NSSound *sound = data ? [[NSSound alloc] initWithData:data byReference:NO] : nil;
+    NSSound *sound = data ? [[NSSound alloc] initWithData:data] : nil;
     if (!sound) {
         if (self.message) self.message(@"PCM WAV 미리듣기를 열지 못했습니다.");
         return;
