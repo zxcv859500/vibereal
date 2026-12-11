@@ -44,7 +44,7 @@ UI5는 `{kind:"branch",variable:"game:questAccepted",trueScreenId:"accepted",fal
 
 ## 형식13 standalone HTML Game UI 실행 범위
 
-standalone HTML은 `ui`와 검증된 PNG 크기 metadata를 core simulation payload와 분리해 포함한다. Worker의 실제 simulation adapter가 Game UI 버튼 action을 적용하고 projection을 생성하며, 화면 이동·resume·restart·UI5 boolean branch를 실행한다. 화면의 scalar/string-list text binding과 PNG image도 화면 크기에 맞춰 표시한다. modal 화면은 world input/tick을 멈추고 Game UI가 input을 소유한다. 레벨 전환 시 UI가 참조하는 game-level 변수만 전달한다.
+standalone HTML은 `ui`와 검증된 PNG 크기 metadata를 core simulation payload와 분리해 포함한다. Worker의 실제 simulation adapter가 Game UI 버튼 action을 적용하고 projection을 생성하며, 화면 이동·resume·restart·UI5 boolean branch를 실행한다. 화면의 scalar/string-list text binding과 PNG image도 화면 크기에 맞춰 표시한다. UI4 이동으로 modal pause 화면에 들어가면 Game UI가 input을 소유하고 세계 tick을 멈춘다. modal flag는 gameplay input을 차단하지만, playing phase의 다른 화면에 modal만 지정한 경우 그 자체로 세계 시간을 멈추지는 않는다. 레벨 전환 시 UI가 참조하는 game-level 변수만 전달한다.
 
 format13 샘플의 전체 대화 경로는 standalone HTML에서 열기, 세부 화면 왕복, 수락/거절 action, 두 조건 분기, 결과 화면 닫기와 재시작까지 지원한다. 프로젝트의 title 화면과 `newGame`/`returnToTitle` 전환, persistent save slot/identity, actor reference composite values와 dynamic actor lifecycle은 이 HTML 경로에서 계속 거절한다. 이 지원은 네이티브 앱에서 형식13을 재생하거나 배포하는 gate를 해제하지 않는다. 실제 macOS/Windows Game UI canvas, GPU, IME, device-loss, packaged-game 인수도 별도다.
 

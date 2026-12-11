@@ -1,0 +1,5 @@
+# First expanded level-handoff test run
+
+Command: node --test tests/game-ui-compiled.test.cjs tests/game-ui-execution-context.test.cjs tests/game-ui-layout.test.cjs tests/game-ui-player.test.cjs tests/game-ui-runtime.test.cjs tests/levels.test.cjs
+Result: 90 total, 89 passed, 1 failed.
+Failure: `format13 HTML carries only Game UI referenced shared state into the next level` called the adapter without passing `gameUI` in the HTML wrapper options, so the test fixture observed no `getGameUIConfig` callback. The production wrapper correctly installs that callback only when Game UI configuration is present. The test now passes the same separate `gameUI` option used by the HTML player.

@@ -1,0 +1,4 @@
+$ node --check web/game-ui/player.js
+$ node --check web/runtime/levels.js
+$ node --check tests/levels.test.cjs
+$ git diff --check
