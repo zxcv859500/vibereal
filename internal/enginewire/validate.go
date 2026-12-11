@@ -731,7 +731,7 @@ func validateFunctionTrace(raw json.RawMessage) error {
 				value, err := Object(rawValue, "id name value", "id name value")
 				var id string
 				if err != nil || json.Unmarshal(value["id"], &id) != nil || !ValidID(id) || seen[id] ||
-					!validFunctionTraceText(value["name"], 160, 40) || !validFunctionTraceText(value["value"], 160, 160) {
+					!validFunctionTraceText(value["name"], 160, 40) || !validFunctionTraceText(value["value"], 160, 40) {
 					return bad
 				}
 				seen[id] = true

@@ -195,6 +195,10 @@ func TestFunctionTraceFrameContract(t *testing.T) {
 	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
 		t.Fatal("valid bounded function trace rejected", err)
 	}
+	fortyRunes := strings.Replace(trace, `"value":"hello"`, `"value":"`+strings.Repeat("a", 40)+`"`, 1)
+	if err := ValidateFrame([]byte(strings.TrimSuffix(frame, `}`)+`,"functionTrace":`+fortyRunes+`}`), ids); err != nil {
+		t.Fatal("40-rune function preview rejected", err)
+	}
 	truncated := strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":true,"omitted":1`, 1)
 	if err := ValidateFrame([]byte(strings.TrimSuffix(frame, `}`)+`,"functionTrace":`+truncated+`}`), ids); err != nil {
 		t.Fatal("truncated function trace rejected", err)
@@ -208,6 +212,7 @@ func TestFunctionTraceFrameContract(t *testing.T) {
 		strings.Replace(trace, `"container":"world"`, `"container":"program"`, 1),
 		strings.Replace(trace, `"functionId":"outer"`, `"functionId":"bad id"`, 1),
 		strings.Replace(trace, `"value":"hello"`, "\"value\":\"bad\u2028line\"", 1),
+		strings.Replace(trace, `"value":"hello"`, `"value":"`+strings.Repeat("a", 41)+`"`, 1),
 		strings.Replace(trace, `"name":"Outer"`, "\"name\":\"bad\u0085name\"", 1),
 		strings.Replace(trace, `"taskName":"worker"`, `"taskName":""`, 1),
 		strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":false,"omitted":1`, 1),
