@@ -1,0 +1,3 @@
+internal/enginechild/testdata/game_ui_start.json: valid JSON, enginewire version 12
+internal/enginechild/testdata/lifecycle_programs_start.json: valid JSON, enginewire version 12
+internal/enginechild/testdata/lifecycle_start.json: valid JSON, enginewire version 12

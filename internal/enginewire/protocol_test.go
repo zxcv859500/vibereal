@@ -187,6 +187,43 @@ func TestStartAndFrameValidation(t *testing.T) {
 	}
 }
 
+func TestFunctionTraceFrameContract(t *testing.T) {
+	frame := `{"status":{"mode":"play","collected":0,"goal":0,"remaining":null,"message":""},"playTime":0,"poses":[{"id":"hero","p":[0,0,0],"q":[0,0,0,1],"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}],"hidden":[]}`
+	ids := map[string]bool{"hero": true}
+	trace := `{"version":1,"entries":[{"sequence":3,"status":"running","suspended":false,"path":[{"container":"world","functionId":"uiFunction","name":"UI function"}],"origin":{"kind":"ui","root":{"container":"ui","containerId":"settings","kind":"uiAction","id":"save"}},"parameters":[],"locals":[]},{"sequence":2,"status":"running","suspended":true,"path":[{"container":"world","functionId":"outer","name":"Outer"},{"container":"world","functionId":"inner","name":"Inner"}],"origin":{"kind":"rule","root":{"container":"world","kind":"rule","id":"start"},"eventType":"start"},"parameters":[{"id":"input","name":"Input","value":"hello"}],"locals":[]},{"sequence":1,"status":"returned","suspended":false,"path":[{"container":"project","functionId":"shared","name":"Shared","instanceOwner":"owner"}],"origin":{"kind":"task","root":{"container":"ui","containerId":"screen","kind":"uiAction","id":"button"},"owner":"owner","taskName":"worker"},"parameters":[],"locals":[],"returnValue":"done"}],"truncated":false,"omitted":0}`
+	withTrace := strings.TrimSuffix(frame, `}`) + `,"functionTrace":` + trace + `}`
+	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
+		t.Fatal("valid bounded function trace rejected", err)
+	}
+	truncated := strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":true,"omitted":1`, 1)
+	if err := ValidateFrame([]byte(strings.TrimSuffix(frame, `}`)+`,"functionTrace":`+truncated+`}`), ids); err != nil {
+		t.Fatal("truncated function trace rejected", err)
+	}
+	badTraces := []string{
+		strings.Replace(trace, `"version":1`, `"version":2`, 1),
+		strings.Replace(trace, `"sequence":1`, `"sequence":2`, 1),
+		strings.Replace(trace, `"status":"running"`, `"status":"unknown"`, 1),
+		strings.Replace(trace, `"status":"running"`, `"status":"running","returnValue":"bad"`, 1),
+		strings.Replace(trace, `"status":"returned","suspended":false`, `"status":"returned","suspended":true`, 1),
+		strings.Replace(trace, `"container":"world"`, `"container":"program"`, 1),
+		strings.Replace(trace, `"functionId":"outer"`, `"functionId":"bad id"`, 1),
+		strings.Replace(trace, `"value":"hello"`, "\"value\":\"bad\u2028line\"", 1),
+		strings.Replace(trace, `"name":"Outer"`, "\"name\":\"bad\u0085name\"", 1),
+		strings.Replace(trace, `"taskName":"worker"`, `"taskName":""`, 1),
+		strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":false,"omitted":1`, 1),
+		strings.Repeat(" ", 64*1024+1),
+	}
+	for _, badTrace := range badTraces {
+		badFrame := strings.TrimSuffix(frame, `}`) + `,"functionTrace":` + badTrace + `}`
+		if ValidateFrame([]byte(badFrame), ids) == nil {
+			t.Fatal("invalid function trace accepted", badTrace)
+		}
+	}
+	if err := ValidateFrame([]byte(frame), ids); err != nil {
+		t.Fatal("frame without optional function trace rejected", err)
+	}
+}
+
 func TestBoundedBufferCancelsWithoutKeepingOverflow(t *testing.T) {
 	cancelled := false
 	b := &Buffer{Limit: 4, Cancel: func() { cancelled = true }}

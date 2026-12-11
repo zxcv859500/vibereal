@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "feature": "DEBUG-01: bounded transient function-call diagnostics in the runtime viewer",
+  "date": "2026-12-11",
+  "branch": "codex/debug01-function-call-trace-20261211",
+  "baseCommit": "5889e7f24233a1a8cce2878e4e3fd1a4c68b287e",
+  "sourceHashes": "source-hashes.json",
+  "implementation": {
+    "enginewireVersion": 12,
+    "traceSchemaVersion": 1,
+    "traceField": "frame.functionTrace",
+    "details": [
+      "Recent function path, origin rule/UI/task root, scope IDs, program instance owner, arguments, locals, return preview, and running/suspended/returned state.",
+      "Only bounded plain-string snapshots are retained; no frame, value object, or actor reference is kept in the trace ring.",
+      "Checkpoint restore rebuilds ephemeral records only for still-live calls; trace data is excluded from persisted state, portal visits, and pure previews.",
+      "macOS and Windows runtime diagnostic viewers display the same fields and omission count."
+    ],
+    "limits": {
+      "entries": 16,
+      "traceBytes": 65536,
+      "pathDepth": 8,
+      "parametersPerCall": 8,
+      "localsPerCall": 8,
+      "previewDepth": 4,
+      "previewFields": 4,
+      "previewNodes": 64,
+      "labelCodePoints": 40,
+      "taskNameCodePoints": 80,
+      "omittedCount": 1000000
+    },
+    "stateBoundary": "Transient runtime frame only; omitted from logic state, checkpoint, portal visit, and pure preview."
+  },
+  "environment": {
+    "provider": "Codex Cloud",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "nativeTools": {
+      "xcodebuild": false,
+      "lipo": false,
+      "codesign": false,
+      "x86_64-w64-mingw32-g++": false
+    }
+  },
+  "checks": {
+    "targetedNode": {
+      "command": "node --test tests/behavior.test.cjs tests/runtime_program_instances.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "PASS",
+      "passed": 101,
+      "failed": 0,
+      "skipped": 0,
+      "log": "logs/node-targeted.log"
+    },
+    "goPackages": {
+      "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-packages.log"
+    },
+    "goVet": {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    "nativeViewerSourceWiring": {
+      "command": "python3 tests/rule_trace_viewer_native.py",
+      "result": "PASS",
+      "log": "logs/native-source-wiring.log"
+    },
+    "protocolFixtures": {
+      "command": "Parse three enginechild start fixtures as JSON and assert enginewire version 12",
+      "result": "PASS",
+      "log": "logs/protocol-fixtures.log"
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    },
+    "fullNodeSuite": {
+      "command": "npm test",
+      "result": "NOT_RUN_FOR_THIS_SLICE",
+      "reason": "The Linux verification focused on the changed runtime paths, wire contract, affected Go packages, and both native viewer source integrations."
+    }
+  },
+  "limitations": [
+    "AppKit and Win32 native compilation and actual viewer GUI/GPU interaction require their respective operating systems and toolchains; source wiring is not platform acceptance.",
+    "This slice shows function invocations that have begun; it does not add breakpoints, pause, or step execution.",
+    "The full npm suite was not run for this slice.",
+    "Local results are not GitHub status checks; no workflow was manually started or rerun."
+  ],
+  "githubCheckPublished": false,
+  "review": {
+    "status": "Independent PR review pending; findings will be recorded in separate PR Conversation comments."
+  }
+}

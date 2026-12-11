@@ -11,6 +11,9 @@
     // not grow the trace on every simulation tick.
     const recentRuleEvaluations=new Map();
     const RULE_TRACE_LIMIT=16,RULE_CONDITION_LIMIT=6;
+    const FUNCTION_TRACE_LIMIT=16,FUNCTION_TRACE_MAX_BYTES=64*1024,FUNCTION_TRACE_OMITTED_MAX=1000000;
+    const recentFunctionCalls=[];
+    let functionCallSequence=0,functionTraceDropped=0;
     const own=(o,k)=>Object.hasOwn(o,k), copy=v=>JSON.parse(JSON.stringify(v));
     const contextKey=ref=>ref===null?null:JSON.stringify([ref.session,ref.levelId,ref.actorId,ref.generation]);
     const frameContext=frame=>frame?.context===undefined?null:frame.context;
@@ -179,6 +182,94 @@
     }
     function ruleTrace(){return {version:2,entries:[...recentRuleEvaluations.values()].reverse().map(copy)};}
     function traceText(value){return String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ');}
+    function traceLabel(value,limit=40){
+      let out='',count=0;for(const character of String(value??'')){if(count>=limit)break;const code=character.codePointAt(0);out+=code<=0x1f||code>=0x7f&&code<=0x9f||code===0x2028||code===0x2029?' ':character;count++;}return out;
+    }
+    function traceValuePreview(value){
+      let remaining=64;const seen=new WeakSet();
+      function render(item,depth){
+        if(remaining--<=0)return '…';
+        if(item===null)return 'null';
+        if(typeof item==='string')return traceLabel(item);
+        if(typeof item==='number'||typeof item==='boolean')return String(item);
+        if(typeof item!=='object')return '[값]';
+        if(lifecycle&&typeof item.actorId==='string'&&typeof item.session==='string')return traceLabel('액터 '+item.actorId);
+        if(depth>=4||seen.has(item))return '…';
+        seen.add(item);
+        let out;
+        if(Array.isArray(item)){
+          const values=[];for(let index=0;index<Math.min(item.length,4)&&remaining>0;index++)values.push(render(item[index],depth+1));
+          if(item.length>values.length)values.push('…');out='['+values.join(', ')+']';
+        }else{
+          const keys=[];try{for(const key in item)if(own(item,key)){keys.push(key);if(keys.length>4)break;}}catch{return '[복합 값]';}
+          const fields=[];for(const key of keys.slice(0,4)){if(remaining<=0)break;fields.push(traceLabel(key,16)+': '+render(item[key],depth+1));}
+          if(keys.length>fields.length)fields.push('…');out='{'+fields.join(', ')+'}';
+        }
+        seen.delete(item);return out;
+      }
+      try{return traceLabel(render(value,0));}catch{return '[복합 값]';}
+    }
+    function functionIdentity(frame){
+      const body=frame.body,identity={container:body.container,functionId:body.id,name:traceLabel(frame.fn.name)};
+      if(body.containerId)identity.containerId=body.containerId;
+      const item=frame.context===null?null:instances.get(frame.context);
+      if(item?.root?.actorId)identity.instanceOwner=item.root.actorId;
+      return identity;
+    }
+    function functionOrigin(flow){
+      const body=flow.root,origin={kind:flow.key?'task':body?.container==='ui'?'ui':body?.kind==='rule'?'rule':'runtime'};
+      if(body)origin.root={container:body.container,kind:body.kind,id:body.id,...(body.containerId?{containerId:body.containerId}:{})};
+      if(flow.event?.type)origin.eventType=flow.event.type;
+      if(flow.key){const [owner,name]=JSON.parse(flow.key);origin.owner=owner;origin.taskName=traceLabel(name,80);}
+      return origin;
+    }
+    function functionValues(frame,definitions,values){
+      return definitions.map(definition=>({id:definition.id,name:traceLabel(definition.name),value:traceValuePreview(values[definition.id])}));
+    }
+    function updateFunctionValues(entry,frame){
+      const parameters=frame.fn.parameters||[],locals=frame.fn.locals||[];
+      entry.parameters=functionValues(frame,parameters,frame.parameters);
+      const localValues=Object.create(null);for(const local of locals)localValues[local.id]=frame.values['local:'+local.id];
+      entry.locals=functionValues(frame,locals,localValues);
+    }
+    function recordFunctionCall(flow,frame){
+      frame.traceSequence=++functionCallSequence;
+      const entry={sequence:frame.traceSequence,status:'running',suspended:!!flow.suspended,path:flow.calls.map(functionIdentity),origin:functionOrigin(flow),parameters:[],locals:[]};
+      updateFunctionValues(entry,frame);recentFunctionCalls.push(entry);
+      if(recentFunctionCalls.length>FUNCTION_TRACE_LIMIT){recentFunctionCalls.shift();functionTraceDropped=Math.min(FUNCTION_TRACE_OMITTED_MAX,functionTraceDropped+1);}
+    }
+    function activeFunctionFrames(){
+      const flows=new Set(records);if(currentFlow&&!currentFlow.cancelled)flows.add(currentFlow);
+      const frames=new Map();for(const flow of flows)if(!flow.cancelled)for(const frame of flow.calls)if(Number.isSafeInteger(frame.traceSequence))frames.set(frame.traceSequence,{frame,flow});
+      return frames;
+    }
+    function utf8ByteLength(text){let bytes=0;for(const character of text){const code=character.codePointAt(0);bytes+=code<=0x7f?1:code<=0x7ff?2:code<=0xffff?3:4;}return bytes;}
+    function functionTrace(){
+      const active=activeFunctionFrames();
+      for(let index=recentFunctionCalls.length-1;index>=0;index--){
+        const entry=recentFunctionCalls[index];if(entry.status!=='running')continue;
+        const live=active.get(entry.sequence);if(live){updateFunctionValues(entry,live.frame);entry.suspended=!!live.flow.suspended;}else recentFunctionCalls.splice(index,1);
+      }
+      const ordered=recentFunctionCalls.slice().reverse(),entries=[];let bytes=64;
+      for(const entry of ordered){
+        const encoded=JSON.stringify(entry),extra=utf8ByteLength(encoded)+(entries.length?1:0);
+        if(bytes+extra>FUNCTION_TRACE_MAX_BYTES)break;
+        entries.push(entry);bytes+=extra;
+      }
+      let omitted=Math.min(FUNCTION_TRACE_OMITTED_MAX,functionTraceDropped+ordered.length-entries.length);
+      let result={version:1,entries:entries.map(copy),truncated:omitted>0,omitted};
+      while(utf8ByteLength(JSON.stringify(result))>FUNCTION_TRACE_MAX_BYTES&&result.entries.length){result.entries.pop();omitted=Math.min(FUNCTION_TRACE_OMITTED_MAX,omitted+1);result.omitted=omitted;result.truncated=true;}
+      return result;
+    }
+    function removeRunningFunctionCalls(flow){
+      const active=new Set(flow.calls.map(frame=>frame.traceSequence).filter(Number.isSafeInteger));if(!active.size)return;
+      for(let index=recentFunctionCalls.length-1;index>=0;index--)if(recentFunctionCalls[index].status==='running'&&active.has(recentFunctionCalls[index].sequence))recentFunctionCalls.splice(index,1);
+    }
+    function finishFunctionTrace(frame,outcome){
+      const entry=recentFunctionCalls.find(candidate=>candidate.sequence===frame.traceSequence);if(!entry)return;
+      updateFunctionValues(entry,frame);entry.status='returned';entry.suspended=false;
+      if(frame.fn.returnType!=='void'&&outcome)entry.returnValue=traceValuePreview(outcome.value);
+    }
     function addressPreview(value,field){
       const owner=value?.instance?.actorId,prefix=typeof owner==='string'?'entity:'+owner+':':'';
       return traceText(prefix+String(value?.[field]??''));
@@ -481,6 +572,7 @@
     const names=flow=>flow.calls.map(frame=>frame.name);
     function cancel(flow){
       if(!flow||flow.cancelled)return;
+      removeRunningFunctionCalls(flow);
       flow.cancelled=true;records.delete(flow);
       if(flow.key&&named.get(flow.key)===flow)named.delete(flow.key);
       if(flow.tween&&channels.get(flow.tween.channel)===flow)channels.delete(flow.tween.channel);
@@ -521,6 +613,7 @@
     }
     function pushCall(flow,a,caller,frame,callsite=flow.current){
       flow.calls.push(frame);flow.stack.push({kind:'call',frame,caller,action:a,callsite});
+      recordFunctionCall(flow,frame);
       pushBlock(flow,frame.fn.actions,undefined,frame,'함수 '+names(flow).join(' → ')+'.actions',frame.body);
     }
     function finishCall(flow,outcome){
@@ -534,6 +627,7 @@
           if(Object.hasOwn(a,'result'))set(a.result,outcome.value,caller);
         }
       }catch(error){throw new Error('함수 '+names(flow).join(' → ')+'.result: '+error.message);}
+      finishFunctionTrace(frame,outcome);
       flow.stack.length=index;flow.calls.pop();
     }
     function seconds(node,event,frame){
@@ -1260,13 +1354,16 @@
       timerTimes.clear();for(const [id,value]of times(data.timerTimes,logic))timerTimes.set(id,value);
       cpShape(data.previous,['triggers','contacts','triggerPairs','contactPairs']);const ids=input=>{const result=new Set();for(const id of cpList(input,256)){cpID(id);if(result.has(id))cpFail('중복 sensor ID입니다.');result.add(id);}return result;};previousTriggers=ids(data.previous.triggers);previousContacts=ids(data.previous.contacts);
       const pairs=input=>{const result=new Map();for(const pair of cpList(input,cpLimits.pairs)){cpShape(pair,['source','other']);const value={source:remap(pair.source),other:remap(pair.other)};if(!value.source||!value.other)cpFail('접촉 쌍 액터가 없습니다.');const key=pairKey(value);if(result.has(key))cpFail('중복 sensor pair입니다.');result.set(key,value);}return result;};previousTriggerPairs=pairs(data.previous.triggerPairs);previousContactPairs=pairs(data.previous.contactPairs);
+      // Diagnostics are not checkpoint data. Rebuild only fresh, plain snapshots
+      // for calls that remain live in the restored continuation.
+      for(const flow of records)for(const frame of flow.calls)recordFunctionCall(flow,frame);
       behaviorRevision=0;
     }
     function restore(){for(const type of ['visible','collision'])for(const [target,enabled] of Object.entries(state[type]))perform({type,target,enabled});for(const [target,fields] of Object.entries(state.transforms))for(const [key,value] of Object.entries(fields))perform({type:key==='position'?'move':'rotate',target,value});}
     function gameState(){return Object.fromEntries(Object.entries(state.variables).filter(([key])=>key.startsWith('game:')));}
     initializePrograms();
     if(checkpointToken!==undefined){const input=checkpointInputs.get(checkpointToken);if(!input)cpFail('내부 후보 준비 token이 필요합니다.');if(input.options.uiActions)bindUIActions(input.options.uiActions.levelId,input.options.uiActions.entries);hydrateCheckpoint(input.data,input.options);}
-    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,ruleTrace,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,ruleTrace,functionTrace,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
   function prepareCheckpoint(options){
     if(!options||typeof options!=='object'||!globalThis.VibeCheckpointCodec||!options.lifecycle)throw new Error('행동 체크포인트: 후보 준비 입력이 필요합니다.');

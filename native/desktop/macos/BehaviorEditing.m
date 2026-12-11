@@ -78,7 +78,7 @@
         _runtimeLogicWindow=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,600,400)
             styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable
             backing:NSBackingStoreBuffered defer:NO];
-        _runtimeLogicWindow.title=@"실행 변수 · 규칙 진단";_runtimeLogicWindow.releasedWhenClosed=NO;
+        _runtimeLogicWindow.title=@"실행 변수 · 실행 진단";_runtimeLogicWindow.releasedWhenClosed=NO;
         _runtimeLogicText=[[NSTextView alloc] initWithFrame:NSMakeRect(0,0,580,380)];
         _runtimeLogicText.editable=NO;_runtimeLogicText.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
         NSScrollView *scroll=[NSScrollView new];scroll.hasVerticalScroller=YES;scroll.documentView=_runtimeLogicText;
@@ -91,7 +91,7 @@
 }
 - (void)refreshRuntimeVariables {
     if(!_runtimeLogicText)return;
-    NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 읽기 전용 값과 최근 규칙 조건 평가입니다. 제작 초기값과 분리되어 있습니다.\n\n":@"플레이를 시작하면 읽기 전용 실행 변수와 규칙 조건 평가를 표시합니다.\n\n"];
+    NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 읽기 전용 값, 규칙 조건과 최근 함수 호출입니다. 제작 초기값과 분리되어 있습니다.\n\n":@"플레이를 시작하면 읽기 전용 실행 변수와 규칙·함수 진단을 표시합니다.\n\n"];
     NSDictionary *values=_runtimeLogic[@"variables"];
     for(NSString *key in [[values allKeys] sortedArrayUsingSelector:@selector(compare:)])
         [text appendFormat:@"%@  =  %@\n",key,values[key]];
@@ -119,6 +119,28 @@
         if([entry[@"shortCircuited"] boolValue])[text appendString:@"  실패한 조건 뒤는 평가하지 않았습니다.\n"];
     }
     if(!_runtimeRuleTrace.count)[text appendString:@"  아직 평가된 규칙이 없습니다.\n"];
+    [text appendString:@"\n최근 함수 호출 (최대 16개)\n"];
+    for(NSDictionary *entry in _runtimeFunctionTrace ?: @[]) {
+        NSMutableArray *path=[NSMutableArray array];
+        for(NSDictionary *function in entry[@"path"] ?: @[]) {
+            NSString *container=function[@"container"] ?: @"?";
+            NSString *owner=function[@"containerId"] ? [NSString stringWithFormat:@"%@/%@",container,function[@"containerId"]] : container;
+            NSString *instance=function[@"instanceOwner"] ? [NSString stringWithFormat:@" @%@",function[@"instanceOwner"]] : @"";
+            [path addObject:[NSString stringWithFormat:@"%@:%@ (%@)%@",owner,function[@"functionId"] ?: @"?",function[@"name"] ?: @"?",instance]];
+        }
+        NSDictionary *origin=entry[@"origin"] ?: @{};
+        NSDictionary *root=origin[@"root"] ?: @{};
+        NSString *rootScope=root[@"containerId"] ? [NSString stringWithFormat:@"%@/%@",root[@"container"] ?: @"?",root[@"containerId"]] : (root[@"container"] ?: @"");
+        NSString *rootAddress=root.count ? [NSString stringWithFormat:@"%@ %@%@",root[@"kind"] ?: @"실행",rootScope.length?[rootScope stringByAppendingString:@"/"]:@"",root[@"id"] ?: @"?"] : @"실행";
+        NSString *source=origin[@"taskName"] ? [NSString stringWithFormat:@"작업 %@ · 액터 %@ · 출처 %@",origin[@"taskName"],origin[@"owner"] ?: @"?",rootAddress] : rootAddress;
+        NSString *state=[entry[@"status"] isEqual:@"running"]?([entry[@"suspended"] boolValue]?@"대기 중":@"실행 중"): @"반환";
+        [text appendFormat:@"\n%@ — %@ · %@\n",source,state,[path componentsJoinedByString:@" → "]];
+        for(NSDictionary *value in entry[@"parameters"] ?: @[]) [text appendFormat:@"  인자 %@ (%@) = %@\n",value[@"name"] ?: @"?",value[@"id"] ?: @"?",value[@"value"] ?: @"?"];
+        for(NSDictionary *value in entry[@"locals"] ?: @[]) [text appendFormat:@"  지역 변수 %@ (%@) = %@\n",value[@"name"] ?: @"?",value[@"id"] ?: @"?",value[@"value"] ?: @"?"];
+        if(entry[@"returnValue"]) [text appendFormat:@"  반환값 = %@\n",entry[@"returnValue"]];
+    }
+    if(!_runtimeFunctionTrace.count)[text appendString:@"  아직 호출된 함수가 없습니다.\n"];
+    if(_runtimeFunctionTraceTruncated)[text appendFormat:@"  이전 호출 %@개를 한도 때문에 생략했습니다.\n",@(_runtimeFunctionTraceOmitted)];
     _runtimeLogicText.string=text;
 }
 - (void)receiveBehaviorPacket:(NSDictionary *)packet {
@@ -130,10 +152,13 @@
         _projectRevision=[packet[@"projectRevision"] isKindOfClass:NSString.class]?packet[@"projectRevision"]:nil;
         if([packet[@"componentCatalog"] isKindOfClass:NSDictionary.class])_componentCatalog=packet[@"componentCatalog"];
         if([packet[@"componentTypes"] isKindOfClass:NSArray.class])_componentTypes=packet[@"componentTypes"];
-        if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;_runtimeRuleTrace=nil;[self refreshRuntimeVariables];}
+        if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;_runtimeRuleTrace=nil;_runtimeFunctionTrace=nil;_runtimeFunctionTraceTruncated=NO;_runtimeFunctionTraceOmitted=0;[self refreshRuntimeVariables];}
     } else if([type isEqual:@"frame"]) {
         _runtimeLogic=packet[@"frame"][@"logic"];
         _runtimeRuleTrace=[packet[@"frame"][@"ruleTrace"][@"entries"] isKindOfClass:NSArray.class]?packet[@"frame"][@"ruleTrace"][@"entries"]:@[];
+        _runtimeFunctionTrace=[packet[@"frame"][@"functionTrace"][@"entries"] isKindOfClass:NSArray.class]?packet[@"frame"][@"functionTrace"][@"entries"]:@[];
+        _runtimeFunctionTraceTruncated=[packet[@"frame"][@"functionTrace"][@"truncated"] boolValue];
+        _runtimeFunctionTraceOmitted=[packet[@"frame"][@"functionTrace"][@"omitted"] unsignedIntegerValue];
         if(_runtimeLogicWindow.visible)[self refreshRuntimeVariables];
     }
     if(!_behaviorEditor.pending)return;

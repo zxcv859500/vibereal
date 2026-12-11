@@ -223,6 +223,32 @@ test('checkpoint migration preserves the selected UI4 dialogue page',()=>{
   }
 });
 
+test('function-call diagnostics stay out of checkpoints and are rebuilt from restored live calls',()=>{
+  const marker=entity('marker'),behavior=logic([], [rule('start',[{type:'call',function:'suspend',arguments:[]}])], [
+    {id:'suspend',name:'Suspend',parameters:[],locals:[],returnType:'void',actions:[{type:'wait',seconds:.5}]}
+  ]);
+  behavior.version=16;behavior.stateMachines=[];
+  const s=scene([marker],behavior);s.version=12;const sourceContext=context(s),{runtime:source,world:sourceWorld}=start(s,sourceContext);
+  const contentHash='e'.repeat(64),catalogHash='f'.repeat(64),basis=VibeCheckpointIdentity.createBasis({contentHash,levels:[{levelId:'room',catalogHash,prototypes:sourceContext.config.catalog,seeds:sourceContext.config.actors,programs:[]}]});
+  const declarations=VibeCheckpointIdentity.createBindingBasis(basis,{version:1,contentHash,levels:[{levelId:'room',catalogHash,world:{variables:[],signals:[],implicitSignals:[]},programs:[]}]});
+  let candidate=null,restored=null,restoredWorld=null;
+  try{
+    advance(source,.02);
+    assert.equal(source.snapshot().functionTrace.entries[0].status,'running');
+    const checkpoint=VibeWorldCheckpoint.capture({world:source,contentHash,catalogHash});
+    assert.equal(checkpoint.includes('functionTrace'),false,'trace data is not serialized into the checkpoint');
+    candidate=VibeWorldCheckpoint.prepare({checkpoint,source:s,context:context(s,[],'restored'),basis,declarations,targetSession:'restored',portalCatalog:[]});
+    restored=VibeWorldCheckpoint.consumeCandidate(candidate);candidate=null;restoredWorld=restored.world;
+    let trace=restoredWorld.snapshot().functionTrace;
+    assert.equal(trace.entries.length,1);assert.equal(trace.entries[0].status,'running');
+    advance(restoredWorld,.6);
+    trace=restoredWorld.snapshot().functionTrace;assert.equal(trace.entries.length,1);assert.equal(trace.entries[0].status,'returned');
+  }finally{
+    if(candidate)VibeWorldCheckpoint.disposeCandidate(candidate);
+    restoredWorld?.dispose();sourceWorld.dispose();
+  }
+});
+
 test('setRespawnPoint updates an actor baseline and respawn returns to the latest point',()=>{
   const parent=entity('parent',{},3,0,-2);parent.rotation=[0,90,0];
   const marker=entity('marker');marker.parentId='parent';

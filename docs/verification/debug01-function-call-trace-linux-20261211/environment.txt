@@ -1,0 +1,8 @@
+go=go version go1.26.11 linux/amd64
+node=v24.22.3
+python=Python 3.12.14
+platform=Linux 6.18.64 x86_64
+xcodebuild=no
+lipo=no
+codesign=no
+x86_64-w64-mingw32-g++=no

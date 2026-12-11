@@ -7,6 +7,8 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 func ValidateReady(data []byte) error {
@@ -361,7 +363,7 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace", "status poses hidden playTime")
+	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
@@ -420,6 +422,11 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 	}
 	if trace, ok := f["ruleTrace"]; ok {
 		if err := validateRuleTrace(trace); err != nil {
+			return err
+		}
+	}
+	if trace, ok := f["functionTrace"]; ok {
+		if err := validateFunctionTrace(trace); err != nil {
 			return err
 		}
 	}
@@ -581,6 +588,173 @@ func validTraceText(raw json.RawMessage, maxBytes int) bool {
 	var value *string
 	if json.Unmarshal(raw, &value) != nil || value == nil || len(*value) > maxBytes || strings.ContainsAny(*value, "\x00\r\n") {
 		return false
+	}
+	return true
+}
+
+// Function traces are short-lived frame diagnostics. Keep the child-process
+// boundary as strict as the runtime serializer, and never mix them into logic
+// or checkpoint state.
+func validateFunctionTrace(raw json.RawMessage) error {
+	bad := errors.New("함수 호출 진단을 확인하세요.")
+	if len(raw) > 64*1024 {
+		return bad
+	}
+	trace, err := Object(raw, "version entries truncated omitted", "version entries truncated omitted")
+	if err != nil {
+		return bad
+	}
+	var version int
+	var truncated *bool
+	var omitted uint64
+	if json.Unmarshal(trace["version"], &version) != nil || version != 1 ||
+		json.Unmarshal(trace["truncated"], &truncated) != nil || truncated == nil ||
+		json.Unmarshal(trace["omitted"], &omitted) != nil || omitted > 1_000_000 || (*truncated != (omitted > 0)) {
+		return bad
+	}
+	entries, err := lifecycleArray(trace["entries"], 16)
+	if err != nil {
+		return bad
+	}
+	var previous uint64
+	for index, rawEntry := range entries {
+		entry, err := Object(rawEntry, "sequence status suspended path origin parameters locals returnValue", "sequence status suspended path origin parameters locals")
+		if err != nil {
+			return bad
+		}
+		sequence, err := registryInteger(entry["sequence"], 1, MaxSequence)
+		var status string
+		var suspended *bool
+		if err != nil || json.Unmarshal(entry["status"], &status) != nil || !slices.Contains([]string{"running", "returned"}, status) ||
+			json.Unmarshal(entry["suspended"], &suspended) != nil || suspended == nil || status == "returned" && *suspended || (index > 0 && sequence >= previous) {
+			return bad
+		}
+		previous = sequence
+		if status == "running" {
+			if _, exists := entry["returnValue"]; exists {
+				return bad
+			}
+		} else if rawValue, exists := entry["returnValue"]; exists && !validFunctionTraceText(rawValue, 160, 40) {
+			return bad
+		}
+		path, err := lifecycleArray(entry["path"], 8)
+		if err != nil || len(path) == 0 {
+			return bad
+		}
+		for _, rawFunction := range path {
+			function, err := Object(rawFunction, "container containerId functionId name instanceOwner", "container functionId name")
+			if err != nil {
+				return bad
+			}
+			var container, functionID string
+			if json.Unmarshal(function["container"], &container) != nil || !slices.Contains([]string{"world", "program", "project"}, container) ||
+				json.Unmarshal(function["functionId"], &functionID) != nil || !ValidID(functionID) || !validFunctionTraceText(function["name"], 160, 40) {
+				return bad
+			}
+			if rawContainerID, exists := function["containerId"]; exists {
+				var containerID string
+				if json.Unmarshal(rawContainerID, &containerID) != nil || !ValidID(containerID) || container != "program" {
+					return bad
+				}
+			}
+			if container == "program" {
+				if _, exists := function["containerId"]; !exists {
+					return bad
+				}
+			} else if _, exists := function["containerId"]; exists {
+				return bad
+			}
+			if rawOwner, exists := function["instanceOwner"]; exists {
+				var owner string
+				if json.Unmarshal(rawOwner, &owner) != nil || !ValidID(owner) || !slices.Contains([]string{"program", "project"}, container) {
+					return bad
+				}
+			}
+		}
+		origin, err := Object(entry["origin"], "kind root eventType owner taskName", "kind")
+		if err != nil {
+			return bad
+		}
+		var kind string
+		if json.Unmarshal(origin["kind"], &kind) != nil || !slices.Contains([]string{"runtime", "rule", "ui", "task"}, kind) {
+			return bad
+		}
+		if rawRoot, exists := origin["root"]; exists {
+			root, err := Object(rawRoot, "container containerId kind id", "container kind id")
+			if err != nil {
+				return bad
+			}
+			var container, rootKind, id string
+			if json.Unmarshal(root["container"], &container) != nil || !slices.Contains([]string{"world", "program", "ui"}, container) ||
+				json.Unmarshal(root["kind"], &rootKind) != nil || !slices.Contains([]string{"rule", "uiAction"}, rootKind) ||
+				json.Unmarshal(root["id"], &id) != nil || !ValidID(id) {
+				return bad
+			}
+			if rawContainerID, exists := root["containerId"]; exists {
+				var containerID string
+				if json.Unmarshal(rawContainerID, &containerID) != nil || !ValidID(containerID) || (container != "program" && container != "ui") {
+					return bad
+				}
+			}
+			if (container == "program" || container == "ui") != hasFunctionTraceContainerID(root) ||
+				(rootKind == "uiAction") != (container == "ui") ||
+				(kind == "ui" && container != "ui") || (kind == "rule" && rootKind != "rule") {
+				return bad
+			}
+		} else if kind == "ui" || kind == "rule" {
+			return bad
+		}
+		if kind == "task" {
+			var owner, name string
+			if json.Unmarshal(origin["owner"], &owner) != nil || !ValidID(owner) || !validFunctionTraceText(origin["taskName"], 320, 80) ||
+				json.Unmarshal(origin["taskName"], &name) != nil || name == "" {
+				return bad
+			}
+		} else if _, owner := origin["owner"]; owner {
+			return bad
+		} else if _, name := origin["taskName"]; name {
+			return bad
+		}
+		if rawEvent, exists := origin["eventType"]; exists {
+			var event string
+			if json.Unmarshal(rawEvent, &event) != nil || !slices.Contains([]string{"start", "update", "timer", "enter", "exit", "interact", "contactBegin", "contactEnd", "change", "signal"}, event) {
+				return bad
+			}
+		}
+		for _, key := range []string{"parameters", "locals"} {
+			values, err := lifecycleArray(entry[key], 8)
+			if err != nil {
+				return bad
+			}
+			seen := make(map[string]bool)
+			for _, rawValue := range values {
+				value, err := Object(rawValue, "id name value", "id name value")
+				var id string
+				if err != nil || json.Unmarshal(value["id"], &id) != nil || !ValidID(id) || seen[id] ||
+					!validFunctionTraceText(value["name"], 160, 40) || !validFunctionTraceText(value["value"], 160, 160) {
+					return bad
+				}
+				seen[id] = true
+			}
+		}
+	}
+	return nil
+}
+
+func hasFunctionTraceContainerID(fields map[string]json.RawMessage) bool {
+	_, exists := fields["containerId"]
+	return exists
+}
+
+func validFunctionTraceText(raw json.RawMessage, maxBytes, maxRunes int) bool {
+	var value *string
+	if json.Unmarshal(raw, &value) != nil || value == nil || len(*value) > maxBytes || utf8.RuneCountInString(*value) > maxRunes {
+		return false
+	}
+	for _, r := range *value {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			return false
+		}
 	}
 	return true
 }
