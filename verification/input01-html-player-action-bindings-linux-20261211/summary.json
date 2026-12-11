@@ -1,9 +1,10 @@
 {
   "feature": "INPUT-01 exported HTML player keyboard action bindings",
-  "status": "verified-local",
+  "status": "first-review-findings-addressed-awaiting-re-review",
   "branch": "codex/input01-html-player-action-bindings-20261211",
   "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
   "recorded_at": "2026-12-11T13:36:24Z",
+  "updated_at": "2026-12-11T13:48:43Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "actions": ["jump", "interact", "restart"],
@@ -79,7 +80,36 @@
     "verified": ["Linux x86_64 Node tests", "Linux Go HTML export contract", "Linux Chromium browser UI/storage smoke using SwiftShader"],
     "not_verified": ["Physical browser/device acceptance", "Mac/Windows native GUI/GPU and packaged-player acceptance"]
   },
-  "pull_request": null,
+  "pull_request": {
+    "number": 208,
+    "url": "https://github.com/zxcv859500/vibereal/pull/208",
+    "base": "main",
+    "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
+    "branch": "codex/input01-html-player-action-bindings-20261211",
+    "initial_head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445"
+  },
+  "review": {
+    "initial_review": {
+      "head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445",
+      "comment_urls": [
+        "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622430261",
+        "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622446631"
+      ],
+      "implementation_findings": 0,
+      "documentation_and_evidence_findings": [
+        "Update web/manual.html to document jump, interaction and restart rebinding.",
+        "Add the next numbered INPUT-01 chronology entry (#20) to docs/REMAINING-WORK.ko.md.",
+        "Record PR #208 and the reviewed head in this verification summary."
+      ],
+      "status": "Addressed in the follow-up change; same reviewer re-review pending."
+    }
+  },
+  "github_observation": {
+    "initial_head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445",
+    "pull_request_workflow_runs": [],
+    "combined_statuses": [],
+    "actions_started": false
+  },
   "source_sha256": {
     "web/engine.js": "06f3e3ecb883ccdb93d2d7e66be34dc2470ec2567d5afa949be7e5a31e7e73dc",
     "web/player-controls.js": "24f4d41b0a6053f5229f1f0b18036bf155486d877fec12c93802fea31367f217",
@@ -89,6 +119,9 @@
     "tests/player-controls.test.cjs": "c461c12123ed7f2b582e8e1c1dd7de48f0890a2a95495db52c1aee6532b4ca34",
     "tests/levels.test.cjs": "06305c5043af01858a2b3785f6c310be54e8c19e84593eb63d56cfd107ad9b9a",
     "internal/studio/export_release_html_test.go": "22b23c482045b3f97584f6fbb388c0b240c02d759c6f4aa7f27fd3004e481adc",
+    "web/manual.html": "865f49885d32dd7400d691952b853b263acec7330629b11e28570fadcd93da18",
+    "docs/REMAINING-WORK.ko.md": "b32550639cf4501e3ffcb62b4afadf734309e6dce570375ea157d1379223194b",
+    "docs/ROADMAP.ko.md": "76bb7c8e293ea661a671960df4f452286fdf5889ffd1c35cf41fe243b06fba67",
     "logs/browser-smoke.log": "953fe56053d17dfc2c66cbc727c6a039fe9e906cb461bddf50b3e846f7534a0a",
     "logs/engine.log": "936ae537be48dc05577ba066ecf9887ebe7093746fe458a48544dc9da84bfc9b",
     "logs/levels-full-known-fixture-mismatch.log": "084bf366246bd20c66250794d70b119faf75c32d2450a8dfc623fe6f0cc2da27",
