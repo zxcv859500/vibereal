@@ -60,15 +60,29 @@
     "number": 217,
     "url": "https://github.com/zxcv859500/vibereal/pull/217",
     "title": "feat(html): persist static actor references in saves",
-    "state": "open",
-    "merged": false,
-    "review_status": "No actionable findings on product/evidence head 9007110; final review after this evidence-only summary update pending.",
-    "initial_head_sha": "0e54bf402f6b042ccc812455c70068cc15b10358"
+    "state": "closed",
+    "merged": true,
+    "review_status": "final head had no actionable findings",
+    "initial_head_sha": "0e54bf402f6b042ccc812455c70068cc15b10358",
+    "head_sha": "bda101459a35484cffd15c7707651588e26e1c58",
+    "merge_sha": "651270c9981c911afe40b5256a3407179eee0477",
+    "merged_at": "2026-12-11T21:34:33Z",
+    "submitted_reviews": 0,
+    "unresolved_review_threads": 0,
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635455634",
+      "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635520605",
+      "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635558623",
+      "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635598351",
+      "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635624022",
+      "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635645091"
+    ],
+    "branch_cleanup": "local and remote feature branches deleted"
   },
   "source_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "48e192439e925be0649b9e8c882a4b1c22afdaa8598cd9c08457298b9393a81f",
-    "docs/REMAINING-WORK.ko.md": "92e441bb51e2d0695baaf5061116d557efd86c4e209d1a11dc0b8279ab426c13",
-    "docs/ROADMAP.ko.md": "5384cc375a41b8d6b8f374f32f62a7aebbfc0cba17ac6aa5b56fab0d4ffaacf2",
+    "docs/REMAINING-WORK.ko.md": "ee0165fbdcf3b651a67ec7d25ce47c41d7535f0aab31456edc3edc2494419604",
+    "docs/ROADMAP.ko.md": "daad2df5da37f73d1b23c7b8ae45b75e5546f9d005a367b906ab6dbd6255f5e4",
     "internal/studio/desktop_savegame.go": "370627b973dcfe36cf7c5a8bb090f13d5cb5f4aa59899fb8188e87cfe159dbb0",
     "internal/studio/export.go": "4ad6705a16be80b12fab34451a08c844897cf5dc253ae9372f430ff72413ac0b",
     "internal/studio/export_release_html_test.go": "d8cf97d332745a75f853f2dea7f35565ad62ac46cd471d420773207f0898eb62",
@@ -125,7 +139,28 @@
       "findings": [],
       "result": "Previous P2 and P3 were fixed; full diff re-reviewed with no additional actionable findings. A summary-only evidence record update follows.",
       "comment": "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635624022"
+    },
+    {
+      "reviewed_head_sha": "bda101459a35484cffd15c7707651588e26e1c58",
+      "reviewer": "independent subagent",
+      "findings": [],
+      "result": "The only intervening change recorded the prior clean review in summary.json; no further actionable findings. diff check passes.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635645091"
     }
   ],
-  "evidence_log_normalization": "Trailing spaces and tabs before line endings were removed from preserved raw logs. Test names, outcomes and assertion details remain; this normalization is included in the evidence hashes."
+  "evidence_log_normalization": "Trailing spaces and tabs before line endings were removed from preserved raw logs. Test names, outcomes and assertion details remain; this normalization is included in the evidence hashes.",
+  "github_workflow_observation": {
+    "event": "pull_request",
+    "head_sha": "bda101459a35484cffd15c7707651588e26e1c58",
+    "run_id": 48880414863,
+    "run_number": 214,
+    "name": "Cloud native QA",
+    "status_at_last_query": "pending",
+    "conclusion": null,
+    "merge_commit_sha": "651270c9981c911afe40b5256a3407179eee0477",
+    "merge_commit_combined_status_contexts": 0,
+    "actions_manually_started_restarted_or_canceled": false,
+    "waited_for_completion": false,
+    "local_verification_is_github_status": false
+  }
 }
