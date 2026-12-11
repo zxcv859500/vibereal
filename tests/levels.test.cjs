@@ -186,6 +186,55 @@ test('format13 HTML carries only Game UI referenced shared state into the next l
   }
 });
 
+test('format13 HTML title starts deferred, new game and title return create clean start-level sessions',()=>{
+  const originalMount=window.VibeEngine.mount,observed=[];
+  let engineOptions,game;
+  const title={id:'title',role:'title',levels:['a'],nodes:[{onClick:{kind:'intent',intent:'newGame'}}]};
+  const hud={id:'hud',role:'hud',levels:['a','b'],nodes:[
+    {bindings:{text:{variable:'game:score',type:'number'}}},
+    {onClick:{kind:'intent',intent:'returnToTitle'}},
+  ]};
+  const ui={version:5,screens:[title,hud]};
+  const data={...project([level('a','b'),level('b',null)]),version:13,projectFunctions:[],prefabs:[],ui};
+  window.VibeEngine.mount=(_container,_scene,options)=>{
+    engineOptions=options;
+    return {
+      setGamepadInput(){return true;},restoreGamepadInput(value){observed.push({method:'restore',value:{...value}});return true;},
+      enterLevel(scene){observed.push({method:'enterLevel',name:scene.name});},play(){observed.push({method:'play'});},dispose(){}
+    };
+  };
+  try{
+    game=window.VibeLevels.mount({},data,{gameUI:{ui,imageSizes:{}}});
+    game.start();
+    const titleConfig=engineOptions.getGameUIConfig({},{});
+    assert.equal(titleConfig.levelId,'a');assert.equal(titleConfig.phase,'title');
+    const firstEpoch=titleConfig.visitEpoch;
+    engineOptions.onUITransition({intent:'newGame'},{phase:'title'});
+    const playing=engineOptions.getGameUIConfig({},{});
+    assert.equal(playing.phase,'playing');assert.notEqual(playing.visitEpoch,firstEpoch);
+    assert.deepEqual(playing.gameState,{},'new game clears shared values before the first start-level runtime');
+    engineOptions.onGameUI({phase:'paused'});
+    engineOptions.onUITransition({intent:'portal'},{phase:'paused'});
+    engineOptions.onPortal({levelId:'b'},{logic:{variables:{'game:score':7,'game:private':'not exposed'}}},.5);
+    const pausedVisit=engineOptions.getGameUIConfig({},{});
+    assert.equal(pausedVisit.levelId,'b');assert.equal(pausedVisit.phase,'paused');
+    assert.deepEqual(pausedVisit.gameState,{'game:score':7});
+    engineOptions.onUITransition({intent:'returnToTitle'},{phase:'paused'});
+    const returned=engineOptions.getGameUIConfig({},{});
+    assert.equal(returned.levelId,'a');assert.equal(returned.phase,'title');
+    assert.deepEqual(returned.gameState,{},'return to title starts a new project-wide session');
+    assert.ok(observed.some(value=>value.method==='enterLevel'&&value.name==='레벨 a'));
+    engineOptions.onUITransition({intent:'newGame'},{phase:'title'});
+    assert.equal(engineOptions.getGameUIConfig({},{}).phase,'playing');
+    assert.equal(observed.filter(value=>value.method==='play').length,3,'initial title, New Game and replay each create a fresh start-level engine visit');
+    const missing={...data,ui:{version:5,screens:[hud]}};
+    assert.throws(()=>window.VibeLevels.mount({},missing,{gameUI:{ui:missing.ui,imageSizes:{}}}),/시작 레벨에 적용되는 title 화면/);
+  }finally{
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
+});
+
 async function walkTo(h,x,z=0,stopOnLevelChange=false) {
   const initialSessions=h.sessions;
   for(let i=0;i<600;i++){

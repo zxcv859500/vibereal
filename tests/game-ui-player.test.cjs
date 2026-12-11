@@ -61,6 +61,19 @@ test('standalone worker runs the real Game UI visit and returns screen navigatio
   assert.equal(h.lastInput.paused,false);
 });
 
+test('standalone title phase renders without starting the world or advancing its clock',()=>{
+  const h=workerHarness(),title=screen('title','title',true,{kind:'intent',intent:'newGame'}),titleUI=ui();
+  titleUI.version=2;titleUI.screens=[title];
+  h.send({type:'start',scene:{logic:{version:8}},colliders:[],projectFunctions:[],projectVersion:13,
+    gameUI:{ui:titleUI,imageSizes:{},levelId:'A',visitEpoch:'html:A:title',resourceRevision:1},
+    uiViewport:{width:100,height:100,revision:1}});
+  assert.equal(h.world.isStarted(),false,'title must defer the world start event until the host creates a New Game visit');
+  const frame=h.messages.find(message=>message.type==='frame');
+  assert.equal(frame.ui.phase,'title');assert.equal(frame.ui.blocksGameplay,true);
+  h.tick();h.tick();
+  assert.equal(h.world.isStarted(),false);assert.equal(h.world.snapshot().playTime,0,'title ticks must not advance the game clock');
+});
+
 class Element {
   constructor(tag){this.tagName=tag.toUpperCase();this.dataset={};this.style={};this.children=[];this.listeners={};this.attributes={};this.disabled=false;this.parentNode=null;this.textContent='';}
   appendChild(child){if(child.parentNode)child.remove();this.children.push(child);child.parentNode=this;return child;}

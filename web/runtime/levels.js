@@ -15,7 +15,7 @@
     const byID = new Map(levels.map(level => [level.id, level.scene]));
     const first = multiple ? project.startLevelId : 'main';
     const visits = new Map();
-    let current = first,gameState={},quickTransitions=0,transitionTimes=[],uiVisit=0;
+    let current = first,gameState={},quickTransitions=0,transitionTimes=[],uiVisit=0,uiSessionPhase='';
     let lastGamepadInput={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
     function allowTransition(target, playTime) {
       const now=performance.now();
@@ -42,6 +42,14 @@
       }
       return Object.fromEntries([...keys].filter(key=>Object.hasOwn(gameState,key)).map(key=>[key,gameState[key]]));
     }
+    function hasStartTitle() {
+      return (options.gameUI?.ui?.screens||[]).some(screen=>screen.role==='title'&&(!screen.levels?.length||screen.levels.includes(first)));
+    }
+    function hasTitleTransition() {
+      return (options.gameUI?.ui?.screens||[]).some(screen=>(screen.nodes||[]).some(node=>
+        node.onClick?.kind==='intent'&&(node.onClick.intent==='newGame'||node.onClick.intent==='returnToTitle')));
+    }
+    if(hasTitleTransition()&&!hasStartTitle())throw new Error('HTML Game UI에서 새 게임·타이틀 복귀를 사용하려면 시작 레벨에 적용되는 title 화면이 필요합니다.');
     // A function or unselected branch can hide a broken destination. Validate the
     // complete authored graph and central library before play, not only on travel.
     if(multiple||project.version>=7||levels.some(level=>level.scene.logic?.version>=3)){
@@ -59,9 +67,16 @@
     }
     const game = window.VibeEngine.mount(container, sceneFor(first), {
       ...options,projectFunctions,...(authoring?{projectVersion:project.version,authoring}:{}),
-      getGameUIConfig:options.gameUI?()=>({...options.gameUI,levelId:current,visitEpoch:'html:'+current+':'+(++uiVisit),resourceRevision:1,gameState:gameUIState()}):undefined,
-      onUITransition(transition){
-        if(transition?.intent==='restart')restart();
+      getGameUIConfig:options.gameUI?()=>({...options.gameUI,...(uiSessionPhase?{phase:uiSessionPhase}:{}),levelId:current,visitEpoch:'html:'+current+':'+(++uiVisit),resourceRevision:1,gameState:gameUIState()}):undefined,
+      onGameUI(frame,send){
+        if(['title','playing','paused'].includes(frame?.phase))uiSessionPhase=frame.phase;
+        options.onGameUI?.(frame,send);
+      },
+      onUITransition(transition,receipt){
+        if(transition?.intent==='newGame')beginSession('playing');
+        else if(transition?.intent==='restart')beginSession('playing');
+        else if(transition?.intent==='returnToTitle')beginSession('title');
+        else if(transition?.intent==='portal'&&['title','playing','paused'].includes(receipt?.phase))uiSessionPhase=receipt.phase;
         options.onUITransition?.(transition);
       },
       onPortal(target, visit, playTime) {
@@ -76,24 +91,31 @@
       },
       onRestart:restart
     });
-    function restart() {
+    function beginSession(phase) {
+      if(phase==='title'&&!hasStartTitle())throw new Error('HTML Game UI에서 타이틀로 돌아가려면 시작 레벨에 적용되는 title 화면이 필요합니다.');
       visits.clear();
       gameState={};
       quickTransitions=0;transitionTimes=[];
       const next = sceneFor(first);
       const wasFirst=current===first;
       current=first;
+      uiSessionPhase=phase;
       if (wasFirst) game.play();
       else game.enterLevel(next);
       options.onLevel?.(next.name,multiple);
       game.restoreGamepadInput(lastGamepadInput);
     }
+    function start() {
+      if(uiSessionPhase||current!==first)return;
+      beginSession(hasStartTitle()?'title':'playing');
+    }
+    function restart() { beginSession('playing'); }
     function setGamepadInput(value){
       const accepted=game.setGamepadInput(value);
       if(accepted)lastGamepadInput={...value};
       return accepted;
     }
-    return {restart, dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
+    return {start,restart, dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
   }
 
   window.VibeLevels = {mount};

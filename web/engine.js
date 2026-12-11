@@ -894,7 +894,7 @@
           } else applyFrame(snapshot);
         }, failed, receipt=>{
           if(run!==generation||travelling)return;
-          if(receipt?.status==='transition'&&receipt.transition?.intent==='restart')options.onUITransition?.(receipt.transition);
+          if(receipt?.status==='transition'&&receipt.transition)options.onUITransition?.(receipt.transition,receipt);
         });
         inputChanged();
       } catch (error) { failed(error); }

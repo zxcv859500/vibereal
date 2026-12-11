@@ -1,0 +1,63 @@
+{
+  "objective": "GAME-03 standalone HTML title, New Game, and return-to-title flow",
+  "base_commit": "e916d62f7139869c716d98e6a368f1775f3a4f44",
+  "branch": "codex/game03-html-title-flow-20261211",
+  "platform": "Linux; local quota-free verification only",
+  "verification": [
+    {
+      "command": "node --test tests/levels.test.cjs tests/game-ui-player.test.cjs tests/game-ui-runtime.test.cjs tests/game-ui-execution-context.test.cjs tests/game-ui-compiled.test.cjs tests/game-ui-layout.test.cjs",
+      "result": "PASS",
+      "tests": 92
+    },
+    {
+      "command": "go test ./internal/studio -run '^TestGameReleaseHTMLFormat13CoreAndFeatureGates$'",
+      "result": "PASS"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run test:browser:game-ui",
+      "result": "PASS",
+      "coverage": "Go-exported standalone HTML in headless Chromium: initial title, new game, reset and return-to-title, UI interaction, branches, resume/restart"
+    },
+    {
+      "command": "node --check web/runtime/levels.js && node --check web/engine.js && python -m json.tool examples/Generic-Health-Inventory.vibereal.json && git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "limitations": [
+    "No macOS/Windows native GUI, GPU, physical-device, packaging, or release acceptance was performed.",
+    "Persistent save identity/slots, actor-reference composite values, dynamic actor lifecycle, and native format-13 player/export remain gated."
+  ],
+  "github_actions": {
+    "started": false,
+    "restarted": false,
+    "canceled": false,
+    "local_results_are_status_checks": false
+  },
+  "source_and_document_sha256": {
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "238b3c725523d3642c6e62407a57a4168b938f8006c42c964d084b5b05b3eec5",
+    "docs/GAME-UI-CONTRACT.ko.md": "db649482d943f6d83c2bbb12583abf021e16e1d8efabfd9d5eb5c81da075f805",
+    "docs/REMAINING-WORK.ko.md": "0caa47f3facd4e80cf2af515f0bf5ec08ceb53240b46c9684e116cb56003f277",
+    "docs/ROADMAP.ko.md": "f1eeec7789ade735825537397698c9c25872c79561b235f29ed64b6c3e8945e1",
+    "examples/Generic-Health-Inventory.vibereal.json": "faada32bc7c5837fb5a76eb5e0b5a482e8b01b0bca1188e780088055467c94e6",
+    "internal/studio/desktop_savegame.go": "2502b3d29ac67c63ee5eb5c049be34cd0182ff72a0f335d33d547245bd8a09e2",
+    "internal/studio/export_release_html_test.go": "3f6c75a8278eb36c6e00f942a870dd5718613a8d6b90e14a163eed66dd15edc5",
+    "tests/browser-game-ui.cjs": "2d041da2d561681d2860bdfe2abfeda362321f8b090b407af43836e7ac4123c9",
+    "tests/game-ui-player.test.cjs": "fb4782fb009f911f303b2b6e372e7533df2fdb2b5912e7d2f27b9e78c30c7475",
+    "tests/levels.test.cjs": "333cb4f006a926b64a143281a030336759909999d1d68c0a2e7b5a38cc721adb",
+    "web/engine.js": "47a6587300a4a51e8f8703714d979f893cd4c847f5acb9533ee3f46c9ece6255",
+    "web/player.tmpl": "332aad91d6bad98de3a00d042a46f72a207ab6727f72fbc9b37506eb29c0cbb6",
+    "web/runtime/levels.js": "34b46f3b4554e2d37ff3ada8e62b9f32107c5d42e54f05f3ff6832c4da8e1857"
+  },
+  "evidence_sha256": {
+    "verification/game03-html-title-flow-linux-20261211/browser-smoke.log": "9dfbf0e0543fed420af41ed74010ec085ab3894dbe4eaa087d09e48967e000e9",
+    "verification/game03-html-title-flow-linux-20261211/first-attempts.log": "0b9a59552fd4c20054db1861a3ce86f0891b1e7c579933cffd432f66d999dc45",
+    "verification/game03-html-title-flow-linux-20261211/go-test.log": "fd7c42f0e07cfe223ca1c66f24410cae562989aafec173cd157982eb42adba9e",
+    "verification/game03-html-title-flow-linux-20261211/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/game03-html-title-flow-linux-20261211/node-tests.log": "44f1488996086a4584f38ccf8252625fba0618104a41d513e230656b033a80ed",
+    "verification/game03-html-title-flow-linux-20261211/syntax-diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

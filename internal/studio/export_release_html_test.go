@@ -212,7 +212,7 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 
 	uiProject := gameUITestProject(t)
 	uiProject.UI = cloneGameUI(uiProject.UI)
-	uiProject.UI.Screens = uiProject.UI.Screens[1:] // A playable HUD without unsupported title flow.
+	uiProject.UI.Screens = uiProject.UI.Screens[1:] // A HUD-only catalog for an immediate gameplay visit.
 	uiPage, err := a.exportGame(uiProject)
 	if err != nil {
 		t.Fatal("format13 HTML export rejected supported Game UI", err)
@@ -233,8 +233,24 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	}
 
 	titleUI := gameUITestProject(t)
-	if _, err := a.exportGame(titleUI); err == nil || err.Error() != htmlFormat13GameUITitleUnavailable {
-		t.Fatal("HTML export must retain the unsupported title/new-game gate", err)
+	titleUI.UI.Version = 2
+	titleUI.UI.Screens[0].Nodes[3].OnClick = &GameUIOnClick{Kind: "intent", Intent: "newGame"}
+	titleUI.UI.Screens[1].Nodes[3].OnClick = &GameUIOnClick{Kind: "intent", Intent: "returnToTitle"}
+	titlePage, err := a.exportGame(titleUI)
+	if err != nil {
+		t.Fatal("HTML export must support title, new-game and return-to-title flows", err)
+	}
+	var titleCatalog struct {
+		UI GameUI `json:"ui"`
+	}
+	if err := json.Unmarshal(htmlGameUIPayload(t, titlePage), &titleCatalog); err != nil || len(titleCatalog.UI.Screens) != 2 || titleCatalog.UI.Screens[0].Role != "title" {
+		t.Fatal("HTML export lost the title and gameplay screens", err)
+	}
+	missingStartTitle := titleUI
+	missingStartTitle.UI = cloneGameUI(titleUI.UI)
+	missingStartTitle.UI.Screens = missingStartTitle.UI.Screens[1:]
+	if _, err := a.exportGame(missingStartTitle); err == nil || err.Error() != htmlFormat13GameUITitleUnavailable {
+		t.Fatal("HTML export must reject new-game/title-return intents without a start-level title", err)
 	}
 }
 

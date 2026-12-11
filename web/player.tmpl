@@ -37,6 +37,6 @@ try {
   },gameUI,onGameUI(frame,send){uiPlayer?.render(frame,send);}});
   inputSettings.mount(game.setInputBindings,game.setGamepadInput);
   document.querySelector('#restart').onclick=game.restart;
-  game.restart();
+  game.start();
 } catch (e) { document.querySelector('#state').textContent='게임을 열지 못했습니다. '+e.message; }
 </script></body></html>

@@ -1,0 +1,12 @@
+These failed attempts were development/test-fixture mistakes and were corrected before the final recorded runs.
+
+First targeted Node run:
+- The worker test used a UI v1 fixture while adding a button action; UI actions require UI v2. The test fixture was raised to v2.
+- The lifecycle test expected two engine play calls but observed three because initial title rendering also creates a start-level visit. The assertion now counts initial title, New Game, and replay.
+
+First focused Go export run:
+- The title fixture enabled newGame/returnToTitle actions without promoting its UI version from 1. The test fixture was raised to UI v2.
+
+First Chromium run of the new flow:
+- `npm run test:browser:game-ui` timed out trying to click `dialogue_continue` immediately after New Game. The sample correctly hides that button until the user chooses accept or decline. The browser path now asserts the reset choice state, selects decline, and then exercises the branch.
+- Observed failure excerpt: `locator.click: Timeout 30000ms exceeded`; `button[data-ui-node="dialogue_continue"]` resolved but was not visible; `tests/browser-game-ui.cjs:69`.
