@@ -1,9 +1,15 @@
 {
   "feature": "INPUT-01 native Studio playtest interaction-key remapping",
-  "status": "implemented_on_feature_branch_pending_independent_review",
+  "status": "open_pull_request_pending_independent_review",
   "branch": "codex/input01-native-interact-rebind-20261211",
   "base_sha": "7872a21032fe86fc758bd5c12c920e22611b04b5",
   "recorded_at": "2026-12-11T12:51:31Z",
+  "pull_request": {
+    "number": 207,
+    "url": "https://github.com/zxcv859500/vibereal/pull/207",
+    "initial_head_sha": "35527c00e4689e32f123d12c9b60b271c0cd310e",
+    "head_sha": "35527c00e4689e32f123d12c9b60b271c0cd310e"
+  },
   "scope": {
     "platform_paths": [
       "macOS Studio native viewport",
