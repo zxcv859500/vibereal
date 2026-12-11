@@ -32,8 +32,10 @@ its completed files and export-report.json. Use a new directory when retrying.
 The shared deployment payload is checked against the 32 MiB limit before any
 target file is opened; the report includes exact remaining/overflow bytes and
 the five largest included assets.
-Project format 13 remains unsupported for play/export, including projects with
-no UI. Export uses the packaged templates and never bypasses their contract.
+Project format 13 native play/export remains unsupported. Standalone HTML
+export supports format 13 only without Game UI, save slots, or dynamic actor
+lifecycle features. Export uses the packaged templates and never bypasses
+their contract.
 Final stdout is JSON (also export-report.json after directory reservation);
 diagnostics go to stderr. Exit codes: 0 success/help, 1 failure, 2 usage error,
 130 cancellation. Help: --help. Export options cannot mix with editor options,

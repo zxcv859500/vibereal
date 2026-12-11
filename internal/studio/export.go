@@ -12,14 +12,11 @@ import (
 )
 
 func (a *studio) exportGame(p GameProject) (string, error) {
-	if err := p.checkGameUIRuntime(); err != nil {
+	if err := p.checkHTMLGameRuntime(); err != nil {
 		return "", err
 	}
 	if err := p.checkHTMLSavegameRuntime(); err != nil {
 		return "", err
-	}
-	if p.Version >= 12 || projectUsesLifecycle(p) {
-		return "", errors.New("프로젝트 12의 생성·actor 기능은 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
 	}
 	if p.Version >= 3 || !gamerelease.IsDefault(p.Release) {
 		return a.gameProjectHTML(p)
@@ -39,14 +36,11 @@ func (a *studio) gameHTML(s Scene) (string, error) {
 }
 
 func (a *studio) gameProjectHTML(p GameProject) (string, error) {
-	if err := p.checkGameUIRuntime(); err != nil {
+	if err := p.checkHTMLGameRuntime(); err != nil {
 		return "", err
 	}
 	if err := p.checkHTMLSavegameRuntime(); err != nil {
 		return "", err
-	}
-	if p.Version >= 12 || projectUsesLifecycle(p) {
-		return "", errors.New("프로젝트 12는 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
 	}
 	p.promoteReleaseVersion()
 	if err := p.validate(); err != nil {
@@ -98,6 +92,7 @@ func (a *studio) playerHTMLWithIcon(name string, payload any, icon *gamerelease.
 	for _, pair := range [][2]string{
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
+		{"@@RUNTIME_PROGRAMS@@", "scene/runtime_programs.js"},
 		{"@@PLAYER_CONTROLS@@", "player-controls.js"},
 		{"@@THREE@@", "vendor/three.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},
 		{"@@SIMULATION@@", "runtime/simulation.js"}, {"@@RUNTIME_CLIENT@@", "runtime/client.js"}, {"@@RUNTIME_WORKER@@", "runtime/worker.js"},

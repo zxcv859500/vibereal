@@ -79,7 +79,7 @@
     };
   }
 
-  function standalone({scene, colliders, projectFunctions=[]}, onFrame, onError) {
+  function standalone({scene, colliders, projectFunctions=[], projectVersion=10}, onFrame, onError) {
     const source = document.getElementById('simulation-worker').textContent;
     const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
     let worker;
@@ -106,7 +106,7 @@
         worker.postMessage({type:'ack'});
       } catch (error) { fail(error.message); }
     };
-    try { worker.postMessage({type:'start', scene, colliders, projectFunctions}); }
+    try { worker.postMessage({type:'start', scene, colliders, projectFunctions, projectVersion}); }
     catch (error) { close(); throw error; }
     return {input:state => worker.postMessage({type:'input',state}), close};
   }

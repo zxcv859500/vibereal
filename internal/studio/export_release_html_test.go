@@ -28,7 +28,7 @@ func htmlReleasePayload(t *testing.T, page string) []byte {
 
 func TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding(t *testing.T) {
 	a := &studio{files: os.DirFS("../../web")}
-	for _, version := range []int{1, 2, 3, 8, 10, 11} {
+	for _, version := range []int{1, 2, 3, 8, 10, 11, 13} {
 		t.Run(fmt.Sprint(version), func(t *testing.T) {
 			p := releaseProjectFixture(t, version)
 			p.Release = releaseSettingsFixture()
@@ -108,19 +108,81 @@ func TestGameReleaseHTMLDefaultsAndInheritedTitle(t *testing.T) {
 	}
 }
 
-func TestGameReleaseHTMLRetainsUnsupportedGameGuards(t *testing.T) {
+func TestGameReleaseHTMLRetainsUnsupportedFormat12Guard(t *testing.T) {
 	a := &studio{files: os.DirFS("../../web")}
-	for _, version := range []int{12, 13} {
-		for _, custom := range []bool{false, true} {
-			p := releaseProjectFixture(t, version)
-			if custom {
-				p.Release = releaseSettingsFixture()
-			}
-			for _, export := range []func(GameProject) (string, error){a.exportGame, a.gameProjectHTML} {
-				if result, err := export(p); err == nil || result != "" {
-					t.Fatal("release metadata bypassed HTML support guard", version, custom)
-				}
+	for _, custom := range []bool{false, true} {
+		p := releaseProjectFixture(t, 12)
+		if custom {
+			p.Release = releaseSettingsFixture()
+		}
+		for _, export := range []func(GameProject) (string, error){a.exportGame, a.gameProjectHTML} {
+			if result, err := export(p); err == nil || result != "" {
+				t.Fatal("release metadata bypassed HTML support guard", custom)
 			}
 		}
+	}
+}
+
+func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
+	a := &studio{files: os.DirFS("../../web")}
+	data, err := os.ReadFile("../../examples/Generic-Health-Inventory.vibereal.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sampleProject GameProject
+	if err := json.Unmarshal(data, &sampleProject); err != nil {
+		t.Fatal(err)
+	}
+	sampleProject.UI = nil
+	page, err := a.exportGame(sampleProject)
+	if err != nil {
+		t.Fatal("format13 multi-level core export failed", err)
+	}
+	core, err := parseProject(htmlReleasePayload(t, page))
+	if err != nil || core.Version != 13 || core.UI != nil || len(core.Levels) != 2 || core.ProjectFunctions == nil {
+		t.Fatal("format13 HTML payload lost the supported core contract", core.Version, err)
+	}
+	if !strings.Contains(page, "VibeRuntimePrograms.validate") || strings.Contains(page, "@@RUNTIME_PROGRAMS@@") {
+		t.Fatal("format13 standalone worker omitted compiled behavior support")
+	}
+
+	withUI := sampleProject
+	if err := json.Unmarshal(data, &withUI); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.exportGame(withUI); err == nil || err.Error() != htmlFormat13GameUIUnavailable {
+		t.Fatal("HTML export must keep the Game UI gate until its runtime is integrated", err)
+	}
+
+	withLifecycle := sampleProject
+	withLifecycle.ProjectFunctions = []LogicFunction{{ID: "return_actor", Name: "Return Actor", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "actor", Actions: []LogicAction{}}}
+	if _, err := a.exportGame(withLifecycle); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject dynamic actor lifecycle contracts", err)
+	}
+
+	actorLeaf := LogicValueType{Kind: "actor"}
+	recordLeaf := LogicValueType{Kind: "record", Fields: []LogicValueField{{Name: "owner", Type: actorLeaf}}}
+	mapLeaf := LogicValueType{Kind: "map", Values: &recordLeaf}
+	actorArray := &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &mapLeaf}}
+	var withCompositeActor GameProject
+	if err := json.Unmarshal(data, &withCompositeActor); err != nil {
+		t.Fatal(err)
+	}
+	withCompositeActor.UI = nil
+	withCompositeActor.Levels[0].Scene.Logic.Variables = append(withCompositeActor.Levels[0].Scene.Logic.Variables, LogicVariable{
+		ID: "actorRefs", Name: "Actor References", Scope: "game", Type: "array", TypeSchema: actorArray, Initial: json.RawMessage(`[]`),
+	})
+	if _, err := a.exportGame(withCompositeActor); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject actor leaves nested in composite scene types", err)
+	}
+
+	var withCompositeFunction GameProject
+	if err := json.Unmarshal(data, &withCompositeFunction); err != nil {
+		t.Fatal(err)
+	}
+	withCompositeFunction.UI = nil
+	withCompositeFunction.ProjectFunctions = []LogicFunction{{ID: "actor_list", Name: "Actor List", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "array", ReturnSchema: actorArray, Actions: []LogicAction{}}}
+	if _, err := a.exportGame(withCompositeFunction); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject actor leaves nested in project function types", err)
 	}
 }

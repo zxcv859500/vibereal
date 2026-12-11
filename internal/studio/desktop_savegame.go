@@ -46,6 +46,47 @@ func (p GameProject) checkHTMLSavegameRuntime() error {
 	return nil
 }
 
+const (
+	htmlFormat13GameUIUnavailable    = "HTML 플레이어는 프로젝트 형식 13의 Game UI 화면을 아직 지원하지 않습니다."
+	htmlFormat13LifecycleUnavailable = "HTML 플레이어는 프로젝트 형식 13의 actor 참조 복합 값과 동적 actor 수명 기능을 아직 지원하지 않습니다."
+)
+
+// HTML format 13 currently supports the core multi-level scene runtime, but
+// not the separate Game UI projection/input runtime or dynamic actor lifecycle.
+// Keep the native player gate independent: a project admitted here is not
+// admitted by checkGameUIRuntime or the packaged native player.
+func (p GameProject) checkHTMLGameRuntime() error {
+	if p.Version != 13 {
+		if err := p.checkGameUIRuntime(); err != nil {
+			return err
+		}
+		if p.Version >= 12 || projectUsesLifecycle(p) {
+			return errors.New("프로젝트 형식 12의 생성·actor 기능은 HTML 출력에서 지원하지 않습니다. 네이티브 게임 내보내기를 사용하세요.")
+		}
+		return nil
+	}
+	if p.UI != nil {
+		return errors.New(htmlFormat13GameUIUnavailable)
+	}
+	if err := p.checkHTMLSavegameRuntime(); err != nil {
+		return err
+	}
+	if functionsUseLifecycle(p.ProjectFunctions) {
+		return errors.New(htmlFormat13LifecycleUnavailable)
+	}
+	for _, level := range p.Levels {
+		if logicUsesLifecycle(level.Scene.Logic) {
+			return errors.New(htmlFormat13LifecycleUnavailable)
+		}
+	}
+	for _, prefab := range p.Prefabs {
+		if logicUsesLifecycle(prefab.Logic) {
+			return errors.New(htmlFormat13LifecycleUnavailable)
+		}
+	}
+	return nil
+}
+
 func (p GameProject) checkSavegamePlayRuntime(document json.RawMessage, levelID string) error {
 	if p.Identity == nil || !p.Identity.SaveEnabled {
 		return nil

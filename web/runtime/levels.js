@@ -5,11 +5,12 @@
   function mount(container, project, options={}) {
     const multiple = Array.isArray(project.levels);
     if(multiple){
-      if(![3,4,5,6,7,8,9,10].includes(project.version))throw new Error('프로젝트 형식 버전을 확인하세요.');
+      if(![3,4,5,6,7,8,9,10,13].includes(project.version))throw new Error('프로젝트 형식 버전을 확인하세요.');
       if(project.version>=8&&!Object.hasOwn(project,'projectFunctions'))throw new Error('형식 8 이상 프로젝트에는 projectFunctions 배열이 필요합니다.');
       if(project.version<8&&Object.hasOwn(project,'projectFunctions'))throw new Error('프로젝트 공용 함수는 형식 8에 저장하세요.');
     }
-    const projectFunctions=globalThis.VibeComponents.projectFunctions(multiple?(project.version>=8?project.projectFunctions:[]):(options.projectFunctions===undefined?[]:options.projectFunctions),multiple?project.version:10);
+    const authoring=multiple?{projectVersion:project.version,prefabs:project.prefabs||[]}:undefined;
+    const projectFunctions=globalThis.VibeComponents.projectFunctions(multiple?(project.version>=8?project.projectFunctions:[]):(options.projectFunctions===undefined?[]:options.projectFunctions),multiple?project.version:10,authoring||{});
     const levels = multiple ? project.levels : [{id:'main', scene:project}];
     const byID = new Map(levels.map(level => [level.id, level.scene]));
     const first = multiple ? project.startLevelId : 'main';
@@ -38,7 +39,7 @@
     if(multiple||project.version>=7||levels.some(level=>level.scene.logic?.version>=3)){
       if(byID.size!==levels.length||!byID.has(first))throw new Error('레벨 ID와 시작 레벨을 확인하세요.');
       for(const level of levels){
-        try {window.VibeEngine.validate(sceneFor(level.id),projectFunctions);}
+        try {window.VibeEngine.validate(sceneFor(level.id),projectFunctions,authoring);}
         catch(error){throw new Error('레벨 '+level.id+' ('+level.scene.name+'): '+error.message);}
         function destination(target){
           const next=byID.get(target.levelId);
@@ -49,7 +50,7 @@
       }
     }
     const game = window.VibeEngine.mount(container, sceneFor(first), {
-      ...options,projectFunctions,
+      ...options,projectFunctions,...(authoring?{projectVersion:project.version,authoring}:{}),
       onPortal(target, visit, playTime) {
         const next = sceneFor(target.levelId);
         allowTransition(target.levelId,playTime);

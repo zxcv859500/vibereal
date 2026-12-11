@@ -20,7 +20,12 @@
   self.onmessage = ({data}) => {
     try {
       if (data.type === 'start') {
-        simulation = self.VibeSimulation.create(data.scene,data.colliders,data.projectFunctions);
+        let scene=data.scene,projectFunctions=data.projectFunctions;
+        if(data.projectVersion>=13&&scene.logic?.version>=8){
+          const compiled=self.VibeRuntimePrograms.validate({version:2,logic:{...scene.logic,version:7},projectFunctions,programs:[]},scene.objects,[]);
+          scene={...scene,logic:compiled.logic};projectFunctions=compiled.projectFunctions;
+        }
+        simulation = self.VibeSimulation.create(scene,data.colliders,projectFunctions);
         lastTick = performance.now();
         tick();
         timer = setInterval(() => {

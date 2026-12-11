@@ -6,7 +6,7 @@ import (
 	"errors"
 )
 
-const gameUIRuntimeUnavailable = "프로젝트 형식 13의 게임 UI 지원은 개발 중입니다. 현재 빌드에서는 플레이와 게임 내보내기를 지원하지 않습니다."
+const gameUIRuntimeUnavailable = "프로젝트 형식 13의 네이티브 게임 UI 지원은 개발 중입니다. 편집기 내 플레이와 네이티브 게임 내보내기는 지원하지 않습니다."
 
 // The authoring version is deliberately ahead of the playable template version.
 // Never strip the UI or silently run the underlying world as the entire game.

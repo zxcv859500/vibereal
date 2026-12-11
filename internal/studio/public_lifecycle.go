@@ -352,7 +352,7 @@ func logicUsesLifecycle(logic *GameplayLogic) bool {
 		return false
 	}
 	for _, v := range logic.Variables {
-		if v.Type == "actor" {
+		if v.Type == "actor" || logicTypeDescriptorUsesActor(v.TypeSchema) {
 			return true
 		}
 	}
@@ -371,7 +371,7 @@ func logicUsesLifecycle(logic *GameplayLogic) bool {
 // actor parameters alone remain version 3; comparing two of them is new in 7.
 func functionsUseLifecycle(functions []LogicFunction) bool {
 	for _, f := range functions {
-		if f.ReturnType == "actor" {
+		if f.ReturnType == "actor" || logicTypeDescriptorUsesActor(f.ReturnSchema) {
 			return true
 		}
 		actors := map[string]bool{}
@@ -379,9 +379,12 @@ func functionsUseLifecycle(functions []LogicFunction) bool {
 			if p.Type == "actor" {
 				actors[p.ID] = true
 			}
+			if logicTypeDescriptorUsesActor(p.TypeSchema) {
+				return true
+			}
 		}
 		for _, v := range f.Locals {
-			if v.Type == "actor" {
+			if v.Type == "actor" || logicTypeDescriptorUsesActor(v.TypeSchema) {
 				return true
 			}
 		}
@@ -443,6 +446,28 @@ func functionsUseLifecycle(functions []LogicFunction) bool {
 		}
 	}
 	return false
+}
+
+func logicTypeDescriptorUsesActor(descriptor *LogicTypeDescriptor) bool {
+	if descriptor == nil {
+		return false
+	}
+	var usesActor func(LogicValueType) bool
+	usesActor = func(value LogicValueType) bool {
+		if value.Kind == "actor" {
+			return true
+		}
+		if value.Items != nil && usesActor(*value.Items) || value.Values != nil && usesActor(*value.Values) {
+			return true
+		}
+		for _, field := range value.Fields {
+			if usesActor(field.Type) {
+				return true
+			}
+		}
+		return false
+	}
+	return usesActor(descriptor.Root)
 }
 
 func (p GameProject) spawnReferenceOwners(id string) []string {

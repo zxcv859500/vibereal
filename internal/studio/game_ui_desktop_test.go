@@ -175,12 +175,13 @@ func TestGameUIDesktopSceneAndLevelEditsPreserveSharedUI(t *testing.T) {
 	}
 }
 
-func TestGameUIDesktopRuntimeAndExportGateBeforeSideEffects(t *testing.T) {
+func TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission(t *testing.T) {
 	for _, withUI := range []bool{false, true} {
 		t.Run(map[bool]string{false: "project13WithoutUI", true: "project13WithUI"}[withUI], func(t *testing.T) {
 			d, _ := desktopUIFixture(t, true)
 			if !withUI {
 				d.project.UI = nil
+				d.app.files = os.DirFS("../../web")
 			}
 			d.logicalSession, d.wantPlay = "preserved-session", true
 			d.visits = map[string]json.RawMessage{"a": json.RawMessage(`{}`)}
@@ -207,17 +208,38 @@ func TestGameUIDesktopRuntimeAndExportGateBeforeSideEffects(t *testing.T) {
 				if err = d.handle(desktopInput{Type: "exportNative", Target: target, Path: file}); err == nil || d.exporting {
 					t.Fatal("desktop scheduled an unsupported native export", err)
 				}
-				if err = d.handle(desktopInput{Type: "export", Path: file}); err == nil || !strings.Contains(err.Error(), "게임 UI") {
-					t.Fatal("desktop accepted HTML export", err)
-				}
 				after, err := os.ReadFile(file)
 				if err != nil || string(after) != "old game" {
 					t.Fatal("unsupported export replaced existing output", err)
 				}
 			}
 			for _, export := range []func(GameProject) (string, error){d.app.exportGame, d.app.gameProjectHTML} {
-				if _, err := export(d.project); err == nil || !strings.Contains(err.Error(), "게임 UI") {
+				page, err := export(d.project)
+				if withUI && (err == nil || !strings.Contains(err.Error(), "Game UI")) {
 					t.Fatal("direct HTML export bypassed the UI guard", err)
+				}
+				if !withUI && (err != nil || !strings.Contains(page, "const scene=")) {
+					t.Fatal("format13 core HTML export failed", err)
+				}
+			}
+			if !withUI {
+				pagePath := filepath.Join(t.TempDir(), "game.html")
+				if err := d.handle(desktopInput{Type: "export", Path: pagePath}); err != nil {
+					t.Fatal("desktop rejected supported format13 HTML export", err)
+				}
+				if page, err := os.ReadFile(pagePath); err != nil || !bytes.Contains(page, []byte(`"version":13`)) {
+					t.Fatal("desktop did not write format13 core HTML", err)
+				}
+			} else {
+				file := filepath.Join(t.TempDir(), "game.html")
+				if err := os.WriteFile(file, []byte("old html"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err := d.handle(desktopInput{Type: "export", Path: file}); err == nil || !strings.Contains(err.Error(), "Game UI") {
+					t.Fatal("desktop accepted HTML export with Game UI", err)
+				}
+				if page, err := os.ReadFile(file); err != nil || string(page) != "old html" {
+					t.Fatal("rejected HTML export replaced prior output", err)
 				}
 			}
 		})
