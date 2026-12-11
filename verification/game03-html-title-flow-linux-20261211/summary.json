@@ -32,16 +32,21 @@
     "Persistent save identity/slots, actor-reference composite values, dynamic actor lifecycle, and native format-13 player/export remain gated."
   ],
   "github_actions": {
-    "started": false,
-    "restarted": false,
-    "canceled": false,
+    "manually_started": false,
+    "manually_restarted": false,
+    "manually_canceled": false,
+    "automatic_run_observed": {
+      "run_id": 48850082250,
+      "status": "in_progress",
+      "combined_status_contexts": 0
+    },
     "local_results_are_status_checks": false
   },
   "source_and_document_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "238b3c725523d3642c6e62407a57a4168b938f8006c42c964d084b5b05b3eec5",
     "docs/GAME-UI-CONTRACT.ko.md": "db649482d943f6d83c2bbb12583abf021e16e1d8efabfd9d5eb5c81da075f805",
-    "docs/REMAINING-WORK.ko.md": "0caa47f3facd4e80cf2af515f0bf5ec08ceb53240b46c9684e116cb56003f277",
-    "docs/ROADMAP.ko.md": "f1eeec7789ade735825537397698c9c25872c79561b235f29ed64b6c3e8945e1",
+    "docs/REMAINING-WORK.ko.md": "d914c9907af5e4c73af5c10cee19b70a7165392a93ebda05335fa4ead7a6072d",
+    "docs/ROADMAP.ko.md": "543188f2ef2b2ee0c5726dc0505282c57b2a6bd4bd1389a12ca5a1334d442922",
     "examples/Generic-Health-Inventory.vibereal.json": "faada32bc7c5837fb5a76eb5e0b5a482e8b01b0bca1188e780088055467c94e6",
     "internal/studio/desktop_savegame.go": "2502b3d29ac67c63ee5eb5c049be34cd0182ff72a0f335d33d547245bd8a09e2",
     "internal/studio/export_release_html_test.go": "3f6c75a8278eb36c6e00f942a870dd5718613a8d6b90e14a163eed66dd15edc5",
@@ -59,5 +64,20 @@
     "verification/game03-html-title-flow-linux-20261211/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/game03-html-title-flow-linux-20261211/node-tests.log": "44f1488996086a4584f38ccf8252625fba0618104a41d513e230656b033a80ed",
     "verification/game03-html-title-flow-linux-20261211/syntax-diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pull_request": {
+    "number": 214,
+    "url": "https://github.com/zxcv859500/vibereal/pull/214",
+    "head_sha": "e78e501d8fc31f13b755e9da05ae7879c48e3a3b",
+    "merge_method": "squash",
+    "merge_commit_sha": "8eecc1299f902c43c5835fac2a6154e502554e65",
+    "merged_at": "2026-12-11T18:44:17Z",
+    "independent_review": "no actionable findings",
+    "review_comment": "https://github.com/zxcv859500/vibereal/pull/214#issuecomment-7631010232",
+    "workflow_note_comment": "https://github.com/zxcv859500/vibereal/pull/214#issuecomment-7631092187",
+    "feature_branches_removed": {
+      "local": true,
+      "remote": true
+    }
   }
 }
