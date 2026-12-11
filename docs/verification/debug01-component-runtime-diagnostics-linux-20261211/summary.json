@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "feature": "DEBUG-01: bounded transient component runtime diagnostics",
+  "date": "2026-12-11",
+  "branch": "codex/debug01-component-runtime-20261211",
+  "baseCommit": "696b9777cd111c6e736298c8e50f326808113c52",
+  "sourceHashes": "source-hashes.json",
+  "implementation": {
+    "enginewireVersion": 13,
+    "traceSchemaVersion": 1,
+    "traceField": "frame.componentTrace",
+    "limits": {
+      "actorEntries": 256,
+      "traceBytes": 32768
+    },
+    "fields": [
+      "Actor active state, render component presence, and effective visible state.",
+      "Actual physics body kind, world attachment, collision filter enabled state, linear velocity, and angular velocity in degrees per second.",
+      "Controller grounded state and facing in normalized degrees."
+    ],
+    "semantics": [
+      "Effective visibility combines lifecycle activation, render presence, collected/hidden state, and behavior visibility actions.",
+      "Collision enabled means the body is attached and its current collision filter mask is nonzero; it does not assert that a particular contact will occur.",
+      "No-body actors use null body data. Non-finite or out-of-range velocities use null vectors rather than fabricated zero values.",
+      "Inactive lifecycle actors remain visible in diagnostics with active=false; destroyed actors disappear from the next frame."
+    ],
+    "stateBoundary": "Transient frame data only; omitted from logic state, checkpoints, portal visits, and pure previews."
+  },
+  "environment": {
+    "provider": "Codex Cloud",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "nativeTools": {
+      "xcodebuild": false,
+      "x86_64-w64-mingw32-g++": false
+    }
+  },
+  "checks": {
+    "nodeSyntax": {
+      "command": "node --check web/runtime/simulation.js",
+      "result": "PASS",
+      "log": "logs/node-check.log"
+    },
+    "targetedNode": {
+      "command": "node --test tests/behavior.test.cjs tests/runtime_program_instances.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "PASS",
+      "passed": 105,
+      "failed": 0,
+      "skipped": 0,
+      "log": "logs/node-targeted.log"
+    },
+    "goPackages": {
+      "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-packages.log"
+    },
+    "goVet": {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    "nativeViewerSourceWiring": {
+      "command": "python3 tests/rule_trace_viewer_native.py",
+      "result": "PASS",
+      "log": "logs/native-source-wiring.log"
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    },
+    "fullNodeSuite": {
+      "result": "NOT_RUN",
+      "reason": "Changed runtime paths, lifecycle transitions, wire validation, and both native viewer source integrations were covered with targeted Linux checks."
+    },
+    "aggregateFrameBudget": {
+      "command": "go test -count=1 -run TestComponentTraceAggregateFrameBudgetWithMaximumActors ./internal/enginewire",
+      "result": "PASS",
+      "scope": "256 actor IDs, poses, hidden list, maximum bounded string variable state, and a capped component trace validated below the 512 KiB world-frame limit."
+    }
+  },
+  "limitations": [
+    "AppKit and Win32 native compilation and actual viewer GUI/GPU/device acceptance require their respective operating systems and toolchains.",
+    "This component diagnostic surface covers effective visibility, actual physics body state, and controller contact/orientation fields; arbitrary authored component fields are outside this slice.",
+    "A nonzero collision filter mask does not prove a specific contact pair can collide.",
+    "Local results are not GitHub status checks; no workflow was manually started or rerun."
+  ],
+  "githubCheckPublished": false,
+  "review": {
+    "status": "Implementation and Linux evidence prepared; independent PR review pending.",
+    "conversationComments": []
+  }
+}

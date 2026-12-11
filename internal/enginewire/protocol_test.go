@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -226,6 +227,92 @@ func TestFunctionTraceFrameContract(t *testing.T) {
 	}
 	if err := ValidateFrame([]byte(frame), ids); err != nil {
 		t.Fatal("frame without optional function trace rejected", err)
+	}
+}
+
+func TestComponentTraceFrameContract(t *testing.T) {
+	frame := `{"status":{"mode":"play","collected":0,"goal":0,"remaining":null,"message":""},"playTime":0,"poses":[{"id":"hero","p":[0,0,0],"q":[0,0,0,1],"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}],"hidden":[]}`
+	ids := map[string]bool{"hero": true}
+	trace := `{"version":1,"entries":[{"id":"hero","active":true,"renderPresent":true,"visible":true,"body":{"kind":"dynamic","attached":true,"collisionEnabled":true,"linearVelocity":[3,0,0],"angularVelocityDegrees":[0,90,-180]},"controller":{"grounded":true,"facingDegrees":359.5}}],"truncated":false,"omitted":0}`
+	withTrace := strings.TrimSuffix(frame, `}`) + `,"componentTrace":` + trace + `}`
+	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
+		t.Fatal("valid transient component trace rejected", err)
+	}
+	bodyless := strings.Replace(trace, `"body":{"kind":"dynamic","attached":true,"collisionEnabled":true,"linearVelocity":[3,0,0],"angularVelocityDegrees":[0,90,-180]}`, `"body":null`, 1)
+	controllerless := strings.Replace(bodyless, `"controller":{"grounded":true,"facingDegrees":359.5}`, `"controller":null`, 1)
+	if err := ValidateFrame([]byte(strings.TrimSuffix(frame, `}`)+`,"componentTrace":`+controllerless+`}`), ids); err != nil {
+		t.Fatal("bodyless and controllerless component trace rejected", err)
+	}
+	badTraces := []string{
+		strings.Replace(trace, `"version":1`, `"version":2`, 1),
+		strings.Replace(trace, `"id":"hero"`, `"id":"missing"`, 1),
+		strings.Replace(trace, `"visible":true`, `"visible":true,"future":1`, 1),
+		strings.Replace(trace, `"active":true`, `"active":false`, 1),
+		strings.Replace(trace, `"kind":"dynamic"`, `"kind":"mesh"`, 1),
+		strings.Replace(trace, `"attached":true,"collisionEnabled":true`, `"attached":false,"collisionEnabled":true`, 1),
+		strings.Replace(trace, `"linearVelocity":[3,0,0]`, `"linearVelocity":[3,null,0]`, 1),
+		strings.Replace(trace, `"angularVelocityDegrees":[0,90,-180]`, `"angularVelocityDegrees":[0,90,1000001]`, 1),
+		strings.Replace(trace, `"facingDegrees":359.5`, `"facingDegrees":360`, 1),
+		strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":true,"omitted":0`, 1),
+		strings.Repeat(" ", 32*1024+1),
+	}
+	for _, badTrace := range badTraces {
+		badFrame := strings.TrimSuffix(frame, `}`) + `,"componentTrace":` + badTrace + `}`
+		if ValidateFrame([]byte(badFrame), ids) == nil {
+			t.Fatal("invalid component trace accepted", badTrace)
+		}
+	}
+	if err := ValidateFrame([]byte(frame), ids); err != nil {
+		t.Fatal("frame without optional component trace rejected", err)
+	}
+}
+
+func TestComponentTraceAggregateFrameBudgetWithMaximumActors(t *testing.T) {
+	ids := make(map[string]bool, 256)
+	poses := make([]map[string]any, 0, 256)
+	hidden := make([]string, 0, 256)
+	variables := make(map[string]any, 256)
+	visible := make(map[string]any, 256)
+	entries := make([]map[string]any, 0, 256)
+	matrix := []int{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	for index := 0; index < 256; index++ {
+		id := "a" + strings.Repeat("x", 56) + fmt.Sprintf("%07d", index)
+		ids[id] = true
+		poses = append(poses, map[string]any{"id": id, "p": []int{0, 0, 0}, "q": []int{0, 0, 0, 1}, "matrix": matrix})
+		hidden = append(hidden, id)
+		variables["level:"+id] = strings.Repeat("v", 160)
+		visible[id] = false
+		entries = append(entries, map[string]any{"id": id, "active": true, "renderPresent": true, "visible": false, "body": nil, "controller": nil})
+	}
+	trace := map[string]any{"version": 1, "entries": entries, "truncated": false, "omitted": 0}
+	for {
+		raw, err := json.Marshal(trace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(raw) <= 32*1024 {
+			trace["entries"] = entries
+			break
+		}
+		entries = entries[:len(entries)-1]
+		trace["omitted"] = 256 - len(entries)
+		trace["truncated"] = true
+		trace["entries"] = entries
+	}
+	frame, err := json.Marshal(map[string]any{
+		"status":   map[string]any{"mode": "play", "collected": 0, "goal": 0, "remaining": nil, "message": strings.Repeat("m", MaxMessageBytes)},
+		"playTime": 0, "poses": poses, "hidden": hidden,
+		"logic":          map[string]any{"variables": variables, "once": []string{}, "visible": visible, "collision": map[string]any{}, "transforms": map[string]any{}},
+		"componentTrace": trace,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(frame) > MaxFrameBytes {
+		t.Fatalf("256-actor frame with maximum state and component diagnostics exceeds frame budget: %d", len(frame))
+	}
+	if err := ValidateFrame(frame, ids); err != nil {
+		t.Fatal("bounded aggregate frame rejected", err)
 	}
 }
 

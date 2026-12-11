@@ -363,7 +363,7 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace", "status poses hidden playTime")
+	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace componentTrace", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
@@ -427,6 +427,11 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 	}
 	if trace, ok := f["functionTrace"]; ok {
 		if err := validateFunctionTrace(trace); err != nil {
+			return err
+		}
+	}
+	if trace, ok := f["componentTrace"]; ok {
+		if err := validateComponentTrace(trace, ids); err != nil {
 			return err
 		}
 	}
@@ -757,6 +762,106 @@ func validFunctionTraceText(raw json.RawMessage, maxBytes, maxRunes int) bool {
 		}
 	}
 	return true
+}
+
+func nullableDiagnosticVector(raw json.RawMessage) bool {
+	var values []*float64
+	if json.Unmarshal(raw, &values) != nil {
+		return false
+	}
+	if values == nil {
+		return true
+	}
+	if len(values) != 3 {
+		return false
+	}
+	for _, value := range values {
+		if value == nil || !finite(*value, 1e6) {
+			return false
+		}
+	}
+	return true
+}
+
+// Component traces are transient read-only snapshots. Keep their separate
+// budget small enough to leave room for poses, logic, and the other traces.
+func validateComponentTrace(raw json.RawMessage, ids map[string]bool) error {
+	bad := errors.New("컴포넌트 실행 진단을 확인하세요.")
+	if len(raw) > 32*1024 {
+		return bad
+	}
+	trace, err := Object(raw, "version entries truncated omitted", "version entries truncated omitted")
+	if err != nil {
+		return bad
+	}
+	var version int
+	var truncated *bool
+	var omitted uint64
+	if json.Unmarshal(trace["version"], &version) != nil || version != 1 ||
+		json.Unmarshal(trace["truncated"], &truncated) != nil || truncated == nil ||
+		json.Unmarshal(trace["omitted"], &omitted) != nil || omitted > 1_000_000 || (*truncated != (omitted > 0)) {
+		return bad
+	}
+	entries, err := lifecycleArray(trace["entries"], 256)
+	if err != nil {
+		return bad
+	}
+	seen := make(map[string]bool)
+	for _, rawEntry := range entries {
+		entry, err := Object(rawEntry, "id active renderPresent visible body controller", "id active renderPresent visible")
+		if err != nil {
+			return bad
+		}
+		var id string
+		var active, renderPresent, visible *bool
+		if json.Unmarshal(entry["id"], &id) != nil || !ValidID(id) || (ids != nil && !ids[id]) || seen[id] ||
+			json.Unmarshal(entry["active"], &active) != nil || active == nil ||
+			json.Unmarshal(entry["renderPresent"], &renderPresent) != nil || renderPresent == nil ||
+			json.Unmarshal(entry["visible"], &visible) != nil || visible == nil ||
+			(*visible && (!*active || !*renderPresent)) {
+			return bad
+		}
+		seen[id] = true
+		var body *map[string]json.RawMessage
+		if json.Unmarshal(entry["body"], &body) != nil {
+			return bad
+		}
+		if body != nil {
+			fields, err := Object(entry["body"], "kind attached collisionEnabled linearVelocity angularVelocityDegrees", "kind attached collisionEnabled linearVelocity angularVelocityDegrees")
+			if err != nil {
+				return bad
+			}
+			var kind string
+			var attached, collisionEnabled *bool
+			if json.Unmarshal(fields["kind"], &kind) != nil || !slices.Contains([]string{"static", "kinematic", "dynamic"}, kind) ||
+				json.Unmarshal(fields["attached"], &attached) != nil || attached == nil ||
+				json.Unmarshal(fields["collisionEnabled"], &collisionEnabled) != nil || collisionEnabled == nil ||
+				(*collisionEnabled && !*attached) ||
+				!nullableDiagnosticVector(fields["linearVelocity"]) || !nullableDiagnosticVector(fields["angularVelocityDegrees"]) {
+				return bad
+			}
+		}
+		var controller *map[string]json.RawMessage
+		if json.Unmarshal(entry["controller"], &controller) != nil {
+			return bad
+		}
+		if controller != nil {
+			fields, err := Object(entry["controller"], "grounded facingDegrees", "")
+			if err != nil {
+				return bad
+			}
+			var grounded *bool
+			var facing *float64
+			if json.Unmarshal(fields["grounded"], &grounded) != nil || json.Unmarshal(fields["facingDegrees"], &facing) != nil ||
+				(grounded == nil) != (facing == nil) || (facing != nil && (!finite(*facing, 360) || *facing >= 360)) {
+				return bad
+			}
+		}
+	}
+	if ids != nil && len(seen)+int(omitted) != len(ids) {
+		return bad
+	}
+	return nil
 }
 
 func validateState(raw json.RawMessage, ids map[string]bool) error {

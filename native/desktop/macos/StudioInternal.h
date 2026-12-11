@@ -76,9 +76,11 @@
     NSInteger _qa, _beforeCount;
     NSString *_qaAssetPath;
     NSDictionary *_componentCatalog, *_behaviorSource, *_runtimeLogic;
-    NSArray *_runtimeRuleTrace,*_runtimeFunctionTrace;
+    NSArray *_runtimeRuleTrace,*_runtimeFunctionTrace,*_runtimeComponentTrace;
     BOOL _runtimeFunctionTraceTruncated;
     NSUInteger _runtimeFunctionTraceOmitted;
+    BOOL _runtimeComponentTraceTruncated;
+    NSUInteger _runtimeComponentTraceOmitted;
     VRBehaviorWindow *_behaviorEditor;
     NSString *_behaviorMode, *_behaviorTarget, *_behaviorLevel,*_projectRevision,*_behaviorRevision;
     NSArray *_projectFunctions,*_projectFunctionUsage,*_behaviorSubmittedFunctions,*_componentTypes;
