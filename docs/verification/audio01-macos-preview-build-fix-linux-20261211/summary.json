@@ -46,7 +46,7 @@
   ],
   "not_verified": [
     "This Cloud runner is Linux and has no Apple SDK or AppKit headers, so it cannot compile ProjectAssets.m or validate NSSound declarations locally.",
-    "A new macOS package build has not yet completed for this source change; do not count the preview fix or PR #189 RuntimeAudio.mm as macOS build verified.",
+    "PR #190 run #164 compiled RuntimeAudio.mm, LevelWorkspace.m, and ProjectAssets.m in the macOS arm64 source pass, then failed later at unrelated GameUIDesigner.m:377. The x86_64 slice and package link did not complete.",
     "Interactive Studio WAV preview and physical macOS audio-device behavior remain untested."
   ],
   "github": {
@@ -57,10 +57,17 @@
     "pull_request_workflow_run": {
       "id": 48681951820,
       "run_number": 164,
-      "status_at_last_check": "in_progress",
-      "conclusion": null,
-      "failing_job": null,
-      "failing_step": null,
+      "status": "completed",
+      "conclusion": "failure",
+      "failing_job": "Build current native package and verify Mac CPU paths",
+      "failing_step": "Build genuine helpers, templates and editors in an isolated copy",
+      "failure_file": "native/desktop/macos/GameUIDesigner.m:377",
+      "failure_details": "The arm64 compile reached the unchanged GameUIDesigner.m after compiling earlier sources, including RuntimeAudio.mm, LevelWorkspace.m, and ProjectAssets.m. NSPopUpButton.selectItem is not a writable property; the intended [type selectItem:type.lastItem] invocation is needed.",
+      "macos_x86_64_slice_reached": false,
+      "artifact_id": 16471573062,
+      "artifact_sha256": "b7fb1adb11e962ad6e7e1075b1efc8a8931a4cd5f1c6a44df0f80a28381fcc48",
+      "evidence_log": "logs/github-run-48681951820-macos-helper-build.log",
+      "evidence_log_sha256": "add33d2c5401e4a0288047d82e59dc90a730f0eb29a33649fc90ef15a8fedfa3",
       "combined_status_contexts": 0
     },
     "independent_review": {
@@ -70,5 +77,6 @@
     },
     "actions_manually_started_or_rerun": false,
     "local_results_posted_as_status_checks": false
-  }
+  },
+  "post_merge_comment": "https://github.com/zxcv859500/vibereal/pull/190#issuecomment-7605604430"
 }

@@ -1,0 +1,18 @@
+{"argv": ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3", "-B", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py"], "cwd": "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy"}
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/GameUIDesigner.m:377:284: error: property 'selectItem' not found on object of type 'NSPopUpButton *'; did you mean 'selectedItem'?
+  377 |     for(NSArray *entry in @[@[@"boolean",@"참/거짓"],@[@"number",@"숫자"],@[@"string",@"문자열·상태"],@[@"stringList",@"문자열 목록"]]){[type addItemWithTitle:entry[1]];type.lastItem.representedObject=entry[0];if([entry[0] isEqual:initial[@"type"] ?: @"string"])type.selectItem=type.lastItem;}
+      |                                                                                                                                                                                                                                                                            ^~~~~~~~~~
+      |                                                                                                                                                                                                                                                                            selectedItem
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AppKit.framework/Headers/NSPopUpButton.h:114:52: note: 'selectedItem' declared here
+  114 | @property (nullable, readonly, strong) NSMenuItem *selectedItem;
+      |                                                    ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/GameUIDesigner.m:377:294: error: assignment to readonly property
+  377 |     for(NSArray *entry in @[@[@"boolean",@"참/거짓"],@[@"number",@"숫자"],@[@"string",@"문자열·상태"],@[@"stringList",@"문자열 목록"]]){[type addItemWithTitle:entry[1]];type.lastItem.representedObject=entry[0];if([entry[0] isEqual:initial[@"type"] ?: @"string"])type.selectItem=type.lastItem;}
+      |                                                                                                                                                                                                                                                                       ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+2 errors generated.
+Traceback (most recent call last):
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py", line 19, in <module>
+    subprocess.run(cmd + ["-c", str(source / name), "-o", str(out)], check=True)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['xcrun', 'clang', '-isysroot', '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-fobjc-arc', '-O2', '-Wno-deprecated-declarations', '-c', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/GameUIDesigner.m', '-o', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/build/native/desktop-macos/GameUIDesigner.m-arm64.o']' returned non-zero exit status 1.
