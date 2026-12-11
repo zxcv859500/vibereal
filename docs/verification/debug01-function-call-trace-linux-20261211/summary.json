@@ -93,7 +93,11 @@
   ],
   "githubCheckPublished": false,
   "review": {
-    "status": "First independent review found one contract-boundary issue; fixed and awaiting final review of the updated PR head.",
+    "status": "The implementation was reviewed clean after one contract-boundary fix. Separate PR Conversation comments record the exact heads, finding, fix, and re-review outcomes; the final evidence-only head review will be recorded there.",
+    "conversationComments": [
+      "https://github.com/zxcv859500/vibereal/pull/199#issuecomment-7611909611",
+      "https://github.com/zxcv859500/vibereal/pull/199#issuecomment-7611930993"
+    ],
     "rounds": [
       {
         "reviewedHead": "be64406371e63eb5b9d7019b67c3bc64331874db",
@@ -105,6 +109,11 @@
           "goPackages": "PASS: enginewire, enginechild, enginehost, gamebundle",
           "goVet": "PASS"
         }
+      },
+      {
+        "reviewedHead": "a7ed4566877f09a1ad0d346701e8cae780b645ba",
+        "findings": [],
+        "result": "The preview rune bound, 40/41-character tests, evidence summary, and source-hash manifest were confirmed; no further actionable findings."
       }
     ]
   }
