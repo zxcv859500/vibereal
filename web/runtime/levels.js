@@ -70,7 +70,7 @@
       current = first;
       options.onLevel?.(next.name,multiple);
     }
-    return {restart, dispose:game.dispose};
+    return {restart, dispose:game.dispose, setInteractionCode:game.setInteractionCode};
   }
 
   window.VibeLevels = {mount};

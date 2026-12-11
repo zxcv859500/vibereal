@@ -12,7 +12,7 @@
   "changes": [
     "Exported HTML games include an accessible interaction-key settings dialog with capture, reset-to-E, reserved-key rejection, and a clear persistence status.",
     "Letter and digit bindings are stored per exported game in localStorage and restored on a later open; blocked storage falls back to the current session without breaking gameplay.",
-    "The HTML engine sends the selected keyboard binding through the existing cumulative interact counter; click interaction remains on the same action, and rebinding clears held keys to avoid stuck input.",
+    "The HTML engine sends the selected keyboard binding through the existing cumulative interact counter; the standalone level wrapper forwards the rebinding method, click interaction remains on the same action, and rebinding clears held keys to avoid stuck input.",
     "HTML export tests ensure the settings controller is embedded, and the user manual documents the browser preference separately from the fixed native E key."
   ],
   "checks": {
@@ -28,6 +28,12 @@
       "firstRunLog": "node-targeted-concurrent-flake.log",
       "isolatedRerunLog": "node-targeted.log"
     },
+    "nodeLevelsWrapper": {
+      "command": "node --test --test-name-pattern='HTML level wrapper forwards interaction key rebinding' tests/levels.test.cjs",
+      "exitCode": 0,
+      "result": "1 passed, 0 failed; the HTML level coordinator forwards accepted rebinding and rejects reserved movement keys.",
+      "log": "node-levels-wrapper.log"
+    },
     "goHTMLExport": {
       "command": "go test ./internal/studio -run 'TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding|TestGameReleaseHTMLDefaultsAndInheritedTitle' -count=1",
       "exitCode": 0,
@@ -40,7 +46,7 @@
       "log": "go-vet.log"
     },
     "javascriptSyntax": {
-      "command": "node --check web/engine.js && node --check web/player-controls.js",
+      "command": "node --check web/engine.js && node --check web/player-controls.js && node --check web/runtime/levels.js",
       "exitCode": 0,
       "log": "javascript-syntax.log"
     },
@@ -52,10 +58,10 @@
     "fullNodeSuite": {
       "command": "npm test",
       "current": {
-        "total": 716,
-        "passed": 712,
+        "total": 717,
+        "passed": 713,
         "failed": 4,
-        "durationMs": 14397.295913,
+        "durationMs": 16018.522677,
         "log": "node-full-suite.log"
       },
       "baseline": {
@@ -65,7 +71,7 @@
         "failed": 4,
         "evidence": "../input01-html-pointer-interaction-linux-20261211/summary.json"
       },
-      "result": "The feature adds four passing tests and no new failures. The same four pre-existing tests still fail on the unchanged baseline.",
+      "result": "The feature adds five passing tests and no new failures. The same four pre-existing tests still fail on the unchanged baseline.",
       "failingTests": [
         "tests/generation-origins.test.cjs:94:1 late behavior commit and physics finalize failure roll back origins together with actual program state",
         "tests/generation-origins.test.cjs:150:1 generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
@@ -82,12 +88,15 @@
     "internal/studio/export_release_html_test.go": "b80e62df009609a4a2144c1cf0a7871673f58755d6fe598eed84eef2623fb034",
     "tests/engine.test.cjs": "e4011f80de2df3c8b2d77ce22ec0fcba47356ec0a2df79e7ed26c00ebeb1991f",
     "tests/player-controls.test.cjs": "5ea0e508ae23f791125578526d01fcc91370d3970108b509e7d15afbb7d87320",
+    "tests/levels.test.cjs": "e058edd5c60a496f4b89b64ef32d5a156e422c5b32e70b2e8877ed9699f05ce0",
+    "web/runtime/levels.js": "7cfa32d16fe6895c43c35f35fb190efb6fe8de115ca91dcb3b9a26944044b946",
     "web/manual.html": "549b897e0347be145cba7874b0d42651ab526bf96311510946db98c1c9d00ffc",
-    "docs/REMAINING-WORK.ko.md": "3b8407ce43f4599cea0422cfcda034c131e89903b91cebc6ff31f6a9bc34c958",
-    "docs/ROADMAP.ko.md": "723f2259fe5b908148410c781a04c2c131adff64c9e67045e41e7321b9151d2b"
+    "docs/REMAINING-WORK.ko.md": "623e13631490ca483a94aa1f862a8bd81d80ff35df6615bbc4a15a4320591636",
+    "docs/ROADMAP.ko.md": "b870a85e7a215eca4ab79c17b2b1bf69b99fd9be0db7593436c82001ce7c9dea"
   },
   "review": {
-    "independentReview": "pending"
+    "independentReview": "pending on corrected PR head",
+    "selfAudit": "Before requesting independent review, found that the exported HTML level wrapper did not forward the engine's setInteractionCode method, so captured key changes were not applied to the live game. Exposed the setter and added an HTML wrapper regression test."
   },
   "logHandling": "Trailing whitespace on blank Node TAP output lines was trimmed so staged git diff --check is clean; test names, assertions, results and counts are unchanged.",
   "limits": [

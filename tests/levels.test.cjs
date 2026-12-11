@@ -63,9 +63,17 @@ function mount(data,{loadDelay=0}={}) {
         if(active){active.runtime.advance(dt);active.emit();}
         await flush();
       }
-    },setWallTime:value=>{now=value;},dispose(){game.dispose();global.performance=originalPerformance;}
+    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),dispose(){game.dispose();global.performance=originalPerformance;}
   };
 }
+
+test('HTML level wrapper forwards interaction key rebinding to the viewport engine',()=>{
+  const h=mount(project([level('a',null)]));
+  try{
+    assert.equal(h.setInteractionCode('KeyQ'),true);
+    assert.equal(h.setInteractionCode('KeyW'),false,'reserved movement keys stay unavailable through the level wrapper');
+  }finally{h.dispose();}
+});
 
 async function walkTo(h,x,z=0,stopOnLevelChange=false) {
   const initialSessions=h.sessions;
