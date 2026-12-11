@@ -58,6 +58,77 @@ test('FIFO events and rule order are deterministic and once is consumed before r
   assert.deepEqual(trace,['first','second','changed','signal']);assert.deepEqual(runtime.snapshot().once,['signal']);
 });
 
+test('recent rule diagnostics explain failed conditions without entering restorable state',()=>{
+  const s=scene([controller()],[variable('keyCount'),variable('doorOpen','boolean',false)],[
+    rule('openDoor',{type:'change',variable:'level:keyCount'},[
+      {type:'set',variable:'level:doorOpen',value:true}
+    ],{conditions:[{variable:'level:keyCount',op:'gte',value:2}]})
+  ]);
+  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
+  let trace=runtime.ruleTrace();
+  assert.equal(trace.version,1);assert.equal(trace.entries.length,1);
+  assert.deepEqual(trace.entries[0],{
+    ruleId:'openDoor',event:{type:'change',variable:'level:keyCount'},result:'condition-fail',
+    conditions:[{variable:'level:keyCount',op:'gte',actual:'1',expected:'2',passed:false}],truncated:false,shortCircuited:true
+  });
+  assert.equal(runtime.snapshot().variables['level:doorOpen'],false);
+  assert.equal(Object.hasOwn(runtime.snapshot(),'ruleTrace'),false,'diagnostics are not checkpoint state');
+
+  runtime.dispatch([{type:'set',variable:'level:keyCount',value:2}]);
+  trace=runtime.ruleTrace();
+  assert.equal(trace.entries[0].result,'condition-pass');
+  assert.equal(trace.entries[0].conditions[0].passed,true);
+  assert.equal(runtime.snapshot().variables['level:doorOpen'],true);
+  for(let count=3;count<40;count++)runtime.dispatch([{type:'set',variable:'level:keyCount',value:count}]);
+  assert.equal(runtime.ruleTrace().entries.length,1,'latest evaluation replaces the same rule trace');
+});
+
+test('simulation frames expose bounded rule diagnostics outside logic and visit snapshots',()=>{
+  const s=scene([controller()],[variable('keyCount')],[
+    rule('checkKey',{type:'change',variable:'level:keyCount'},[{type:'portal',levelId:'next'}],{conditions:[{variable:'level:keyCount',op:'gte',value:1}]})
+  ]);
+  const runtime=sim(s);runtime.start();
+  runtime.dispatch([{type:'set',variable:'level:keyCount',value:0}]);
+  runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
+  const frame=runtime.snapshot();
+  assert.equal(frame.ruleTrace.entries[0].ruleId,'checkKey');
+  assert.equal(frame.ruleTrace.entries[0].result,'condition-pass');
+  assert.equal(Object.hasOwn(frame.logic,'ruleTrace'),false);
+  assert.ok(frame.visit.logic);
+  assert.equal(Object.hasOwn(frame.visit,'ruleTrace'),false,'portal visit snapshots do not persist diagnostics');
+  runtime.dispose();
+});
+
+test('rule diagnostics cap the trace window and condition details',()=>{
+  const rules=Array.from({length:30},(_,index)=>rule('rule_'+String(index).padStart(2,'0'),
+    {type:'change',variable:'level:keyCount'},[{type:'message',text:'checked'}]));
+  rules.push(rule('manyConditions',{type:'change',variable:'level:keyCount'},[{type:'message',text:'checked'}],{
+    conditions:Array.from({length:10},()=>({variable:'level:keyCount',op:'eq',value:1}))
+  }));
+  const s=scene([controller()],[variable('keyCount')],rules);
+  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
+  const trace=runtime.ruleTrace();
+  assert.equal(trace.entries.length,16);
+  assert.equal(trace.entries[0].ruleId,'manyConditions');
+  assert.equal(trace.entries[0].conditions.length,6);
+  assert.equal(trace.entries[0].truncated,true);
+  assert.equal(trace.entries.at(-1).ruleId,'rule_15','oldest trace entries are discarded first');
+
+  const value='x'.repeat(160),expected=value;
+  const wideRules=Array.from({length:16},(_,index)=>rule('wide_'+String(index).padStart(2,'0'),
+    {type:'change',variable:'level:label'},[{type:'message',text:'checked'}],{
+      conditions:Array.from({length:6},()=>({variable:'level:label',op:'eq',value:expected}))
+    }));
+  const wide=VibeBehavior.create(valid(scene([controller()],[variable('label','string','')],wideRules)),()=>{});wide.tick(0);
+  wide.dispatch([{type:'set',variable:'level:label',value}]);
+  const wideTrace=wide.ruleTrace(),wideJSON=JSON.stringify(wideTrace);
+  assert.equal(wideTrace.entries.length,16);
+  assert.equal(wideTrace.entries[0].conditions[0].actual.length,40);
+  assert.ok(Buffer.byteLength(wideJSON,'utf8')<64*1024,'trace remains inside enginewire diagnostics budget');
+});
+
 test('behavior budgets terminate signal cycles and numeric overflow with an actionable error',()=>{
   let s=scene([controller()],[],[rule('begin',{type:'start'},[{type:'emit',name:'again'}]),rule('loop',{type:'signal',name:'again'},[{type:'emit',name:'again'}])]);
   const original=JSON.stringify(s);assert.throws(()=>sim(s),/2,048.*loop/);assert.equal(JSON.stringify(s),original);

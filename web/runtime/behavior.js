@@ -6,6 +6,11 @@
     const schema=globalThis.VibeComponents, logic=schema.lowerStateMachines(scene.logic || {version:1,variables:[],rules:[]});
     const programMode=programs!==undefined, catalog=new Map((programs||[]).map(p=>{const value=JSON.parse(JSON.stringify(p));function freeze(v){if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}}freeze(value);return [value.id,value];}));
     let instances=new Map(), eventSequence=0, behaviorRevision=0;
+    // A small inspection-only window. This is deliberately separate from the
+    // restorable behavior state and keyed by rule instance so update rules do
+    // not grow the trace on every simulation tick.
+    const recentRuleEvaluations=new Map();
+    const RULE_TRACE_LIMIT=16,RULE_CONDITION_LIMIT=6;
     const own=(o,k)=>Object.hasOwn(o,k), copy=v=>JSON.parse(JSON.stringify(v));
     const contextKey=ref=>ref===null?null:JSON.stringify([ref.session,ref.levelId,ref.actorId,ref.generation]);
     const frameContext=frame=>frame?.context===undefined?null:frame.context;
@@ -135,11 +140,35 @@
     function sameValue(definition,left,right){
       return definition?.typeSchema?globalThis.VibeValueTypes.equals(left,right,definition.typeSchema):same(left,right,definition?.type==='actor');
     }
-    function conditionPasses(condition,event,frame){
+    function inspectCondition(condition,event,frame){
       const slot=storage(condition.variable,frame),left=slot.values[slot.key],right=evaluate(condition.value,event,frame);
-      if(slot.definition.typeSchema){const equal=globalThis.VibeValueTypes.equals(left,right,slot.definition.typeSchema);return condition.op==='eq'?equal:!equal;}
-      return compare[condition.op](left,right);
+      let passed;
+      if(slot.definition.typeSchema){const equal=globalThis.VibeValueTypes.equals(left,right,slot.definition.typeSchema);passed=condition.op==='eq'?equal:!equal;}
+      else passed=compare[condition.op](left,right);
+      return {passed,variable:condition.variable,op:condition.op,actual:inspectionValue(left),expected:inspectionValue(right)};
     }
+    function inspectionValue(value){
+      let text;
+      if(value===null)text='null';
+      else if(typeof value==='string')text=value;
+      else if(typeof value==='object'){
+        if(lifecycle&&typeof value.actorId==='string'&&typeof value.session==='string')text='액터 '+value.actorId;
+        else try{text=JSON.stringify(value,(_key,item)=>lifecycle&&item&&typeof item==='object'&&typeof item.actorId==='string'&&typeof item.session==='string'?'액터 '+item.actorId:item);}catch{text='[복합 값]';}
+      } else text=String(value);
+      return [...String(text).replace(/[\u0000-\u001f\u007f]/g,' ')].slice(0,40).join('');
+    }
+    function recordRuleEvaluation(rule,event,context,conditions,passed,truncated){
+      const item=context===null?null:instances.get(context),owner=item?.root?.actorId;
+      const observedEvent={type:event.type};
+      if(event.type==='change')observedEvent.variable=event.address?.key??event.variable??'';
+      if(event.type==='signal')observedEvent.name=event.address?.key??event.name??'';
+      const value={ruleId:rule.id,...(typeof owner==='string'?{owner}:{}),event:observedEvent,
+        result:passed?'condition-pass':'condition-fail',conditions:conditions.slice(0,RULE_CONDITION_LIMIT),truncated,shortCircuited:!passed};
+      const key=JSON.stringify([context??null,rule.id]);
+      recentRuleEvaluations.delete(key);recentRuleEvaluations.set(key,value);
+      while(recentRuleEvaluations.size>RULE_TRACE_LIMIT)recentRuleEvaluations.delete(recentRuleEvaluations.keys().next().value);
+    }
+    function ruleTrace(){return {version:1,entries:[...recentRuleEvaluations.values()].reverse().map(copy)};}
     function matches(r,e,frame){
       const own=r.event,ctx=frameContext(frame);
       if(own.type!==e.type)return false;
@@ -969,7 +998,9 @@
           if(entry.context!==null&&(!item||!lifecycle.isActive(item.root)))continue;
           const ran=item?item.once:once;
           use();if(ran.has(r.id)||!matches(r,event,frame))continue;activeRule=r.id;
-          let passes=true;for(const c of r.conditions){use();if(!conditionPasses(c,event,frame)){passes=false;break;}}
+          let passes=true,truncated=r.conditions.length>RULE_CONDITION_LIMIT;const observed=[];
+          for(const c of r.conditions){use();const result=inspectCondition(c,event,frame);if(observed.length<RULE_CONDITION_LIMIT)observed.push(result);if(!result.passed){passes=false;break;}}
+          recordRuleEvaluation(r,event,entry.context,observed,passes,truncated);
           if(!passes)continue;if(r.once)ran.add(r.id);
           const localEvent={...event,...(r.event.type==='change'?{variable:r.event.variable}:{}),...(r.event.type==='signal'?{name:r.event.name}:{})};
           const root=contextBody('rule',r.id,entry.context);
@@ -1208,7 +1239,7 @@
     function gameState(){return Object.fromEntries(Object.entries(state.variables).filter(([key])=>key.startsWith('game:')));}
     initializePrograms();
     if(checkpointToken!==undefined){const input=checkpointInputs.get(checkpointToken);if(!input)cpFail('내부 후보 준비 token이 필요합니다.');if(input.options.uiActions)bindUIActions(input.options.uiActions.levelId,input.options.uiActions.entries);hydrateCheckpoint(input.data,input.options);}
-    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,ruleTrace,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
   function prepareCheckpoint(options){
     if(!options||typeof options!=='object'||!globalThis.VibeCheckpointCodec||!options.lifecycle)throw new Error('행동 체크포인트: 후보 준비 입력이 필요합니다.');
