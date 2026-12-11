@@ -67,8 +67,8 @@
   },
   "source_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "48e192439e925be0649b9e8c882a4b1c22afdaa8598cd9c08457298b9393a81f",
-    "docs/REMAINING-WORK.ko.md": "c4fccfc84f57726d897fcb7e53449c69048bd8142c8682fceb62a1b48940ce14",
-    "docs/ROADMAP.ko.md": "a03a702f394035e09f300a4eb692563705b06e8eb787a0e991ac07e6505377f8",
+    "docs/REMAINING-WORK.ko.md": "92e441bb51e2d0695baaf5061116d557efd86c4e209d1a11dc0b8279ab426c13",
+    "docs/ROADMAP.ko.md": "5384cc375a41b8d6b8f374f32f62a7aebbfc0cba17ac6aa5b56fab0d4ffaacf2",
     "internal/studio/desktop_savegame.go": "370627b973dcfe36cf7c5a8bb090f13d5cb5f4aa59899fb8188e87cfe159dbb0",
     "internal/studio/export.go": "4ad6705a16be80b12fab34451a08c844897cf5dc253ae9372f430ff72413ac0b",
     "internal/studio/export_release_html_test.go": "7f517f8d0c815f01d72f781a4eb026ede49e6d31319e61796201e13c35fbd3de",
