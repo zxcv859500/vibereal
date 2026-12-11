@@ -98,6 +98,7 @@ func (a *studio) playerHTMLWithIcon(name string, payload any, icon *gamerelease.
 	for _, pair := range [][2]string{
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
+		{"@@PLAYER_CONTROLS@@", "player-controls.js"},
 		{"@@THREE@@", "vendor/three.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},
 		{"@@SIMULATION@@", "runtime/simulation.js"}, {"@@RUNTIME_CLIENT@@", "runtime/client.js"}, {"@@RUNTIME_WORKER@@", "runtime/worker.js"},
 		{"@@SCENE_FORMAT@@", "scene/format.js"}, {"@@LEVELS@@", "runtime/levels.js"}, {"@@RENDER_ART@@", "render/art.js"},

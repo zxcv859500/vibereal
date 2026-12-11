@@ -593,11 +593,11 @@ ASSET-02의 PCM WAV 보관을 바탕으로 AUDIO-01 첫 런타임 조각(PR #188
 
 ## 입력과 카메라
 
-키보드 이동·점프, 편집 카메라와 플레이 추적 카메라가 있다. PR #204는 Mac/Windows native viewport 클릭을 1.7의 E 입력과 같은 `interact` 동작에 연결했고, PR #205는 내보낸 HTML 게임 캔버스 왼쪽 클릭을 같은 누계에 연결했다. 둘 다 2026-12-11에 병합했다. [검증·독립 리뷰·병합 근거](../verification/input01-html-pointer-interaction-linux-20261211/summary.json) · [native 경로 근거](../verification/input01-mouse-interaction-linux-20261211/summary.json). 키 재지정·액션 컨텍스트·감도·설정 저장·게임패드와 실제 브라우저/GPU·Mac/Windows GUI·장치 인수는 남아 있다.
+키보드 이동·점프, 편집 카메라와 플레이 추적 카메라가 있다. PR #204는 Mac/Windows native viewport 클릭을 1.7의 E 입력과 같은 `interact` 동작에 연결했고, PR #205는 내보낸 HTML 게임 캔버스 왼쪽 클릭을 같은 누계에 연결했다. 둘 다 2026-12-11에 병합했다. [검증·독립 리뷰·병합 근거](../verification/input01-html-pointer-interaction-linux-20261211/summary.json) · [native 경로 근거](../verification/input01-mouse-interaction-linux-20261211/summary.json). 이번 기능 단위에서는 HTML 플레이어 조작 설정으로 상호작용 키를 바꾸고 브라우저에 저장한다. native 키 재지정·액션 컨텍스트·감도·게임패드와 실제 브라우저/GPU·Mac/Windows GUI·장치 인수는 남아 있다.
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| INPUT-01 | 확장 · P1 | 입력 액션·컨텍스트·재지정·감도·저장 | 같은 “상호작용” 액션을 키보드·마우스·패드에 연결하고 UI·플레이 모드를 구분한다. | 부분 구현 병합: PR #204 native·PR #205 HTML 게임에서 `E`와 캔버스 클릭이 같은 `interact` 누계로 전달된다. Node 엔진 표적 26/26을 통과했다. 전체 Node 712/708/4와 기준 main 711/707/4는 같은 기존 실패 4건이다. [HTML 경로 검증·리뷰·병합 근거](../verification/input01-html-pointer-interaction-linux-20261211/summary.json) · [native 경로 근거](../verification/input01-mouse-interaction-linux-20261211/summary.json). 키 재지정·액션 컨텍스트·감도·설정 저장·패드 연결과 실제 브라우저/GPU·Mac/Windows GUI·장치 인수는 남아 있다. |
+| INPUT-01 | 확장 · P1 | 입력 액션·컨텍스트·재지정·감도·저장 | 같은 “상호작용” 액션을 키보드·마우스·패드에 연결하고 UI·플레이 모드를 구분한다. | 부분 구현 병합: PR #204 native·PR #205 HTML 게임에서 `E`와 캔버스 클릭이 같은 `interact` 누계로 전달된다. PR #206 HTML 플레이어 키 재지정은 레벨 래퍼의 setter 전달 누락을 자체 점검에서 수정하고 회귀 검사를 추가했다. 새 head 독립 리뷰·병합 대기 중이다. [Linux 검증·PR 기록](../verification/input01-html-interact-key-linux-20261211/summary.json). native 키 재지정·액션 컨텍스트·감도·패드 연결과 실제 브라우저/GPU·Mac/Windows GUI·장치 인수는 남아 있다. |
 | INPUT-02 | 신규 · P1 | 게임패드·연결 해제·진동·장치별 안내 | 두 OS에서 장치 연결·해제 후 입력이 복구되고 알맞은 조작 안내가 나온다. | 대기 |
 | INPUT-03 | 확장 · P1 | 1인칭·3인칭·탑다운·고정 카메라, 충돌·전환 | 카메라를 코드 없이 구성하고 벽 가림·레벨 이동·리스폰 때 시점을 복원한다. | 대기 |
 | INPUT-04 | 신규 · P3 | 로컬 다중 플레이어 입력·분할 화면, 터치 입력 | 플레이어별 장치를 분리하고 화면별 UI를 배치한다. 터치는 모바일 배포 범위와 함께 검증한다. | 대기 |

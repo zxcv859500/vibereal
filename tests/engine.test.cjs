@@ -144,7 +144,7 @@ test('browser scene build binds assigned project PNGs to imported UV meshes and 
 });
 
 // Drive a test simulation independently from the display's requestAnimationFrame.
-function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSelect, onTransformEdit, inputScene=engine.starter()) {
+function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSelect, onTransformEdit, inputScene=engine.starter(), extraOptions={}) {
   const listeners = new Map();
   const events = {
     addEventListener(name, fn) { listeners.set(name, fn); },
@@ -191,7 +191,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     emit(sim.snapshot());
     return {input:sim.input, close() { simTick=null; }};
   }
-  const mountOptions={onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit,onTransformEdit};
+  const mountOptions={onStatus(value) { status = value; }, connectRuntime:overrideTransport || connectRuntime,onGeometryEdit,onTransformEdit,...extraOptions};
   if(onSelect)mountOptions.onSelect=(id,event)=>{selectedId=id;onSelect(id,event);};
   const game = engine.mount(host, inputScene, mountOptions);
   function pointer(name,props={}) { listeners.get(name)?.({pointerId:1,button:0,clientX:0,clientY:0,preventDefault(){},...props}); }
@@ -272,6 +272,39 @@ test('HTML player canvas clicks share the cumulative E interaction input',()=>{
     assert.match(fs.readFileSync('web/player.tmpl','utf8'),/E 또는 화면 클릭 상호작용/,
       'the exported HTML player advertises the pointer interaction');
   }finally{h.game.dispose();global.document.hidden=false;}
+});
+
+test('HTML player interaction key can be rebound without changing clicks or reserved controls',()=>{
+  const packets=[];
+  const h=gameHarness(false,({scene,colliders},emit)=>{
+    const runtime=globalThis.VibeSimulation.create(scene,colliders);
+    emit(runtime.snapshot());
+    return {input(value){packets.push({...value,keys:[...value.keys]});runtime.input(value);},close(){runtime.dispose();}};
+  },undefined,undefined,undefined,engine.starter(),{interactionCode:'KeyQ'});
+  try{
+    h.start(engine.starter());
+    packets.length=0;
+    h.key('KeyE',true);
+    assert.equal(packets.at(-1).interact,0,'the previous key is no longer bound');
+    h.key('KeyE',false);
+    h.key('KeyQ',true);
+    assert.equal(packets.at(-1).interact,1,'the configured key sends one interaction pulse');
+    const afterKeyDown=packets.length;
+    h.key('KeyQ',true);
+    assert.equal(packets.length,afterKeyDown,'a repeated keydown does not retrigger');
+    h.key('KeyQ',false);
+    h.key('KeyW',true);
+    assert.deepEqual(packets.at(-1).keys,['KeyW'],'movement input is active before changing the binding');
+    assert.equal(h.game.setInteractionCode('Digit4'),true);
+    assert.deepEqual(packets.at(-1).keys,[],'rebinding clears held keys so gameplay cannot remain stuck');
+    packets.length=0;
+    h.key('Digit4',true);
+    assert.equal(packets.at(-1).interact,2,'a changed binding is applied to the active runtime');
+    h.key('Digit4',false);
+    assert.equal(h.game.setInteractionCode('KeyW'),false,'movement keys cannot replace the interaction binding');
+    h.canvasEvent('pointerdown',{button:0});
+    assert.equal(packets.at(-1).interact,3,'clicks remain bound to the same interaction action');
+  }finally{h.game.dispose();}
 });
 
 test('legacy collectible keeps live rotation preview until its drag is committed',()=>{
