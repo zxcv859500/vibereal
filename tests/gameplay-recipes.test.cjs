@@ -2,15 +2,16 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
 for(const file of ['scene/transforms','scene/components','runtime/behavior','physics','scene/format','runtime/simulation'])require('../web/'+file+'.js');
+const gameUIRuntime=require('../web/game-ui/runtime.js');
 
-function open(name){
+function open(name,{deferStart=false}={}){
   const file=path.join(__dirname,'../examples/Generic-'+name+'.vibereal.json');
   const source=fs.readFileSync(file,'utf8'),project=JSON.parse(source),original=structuredClone(project);
   assert.equal(project.version,['Survive','Checkpoint-Survive'].includes(name)?13:9);assert.equal(project.levels.length,1);
   const scene=VibeEngine.validate(project.levels[0].scene,project.projectFunctions,{projectVersion:project.version});
   assert.equal(scene.rules.mode,'custom');
   assert.ok(scene.objects.some(object=>object.id==='hero'&&object.components?.controller));
-  return {project,original,scene,sim:VibeSimulation.create(scene)};
+  return {project,original,scene,sim:VibeSimulation.create(scene,[],[],undefined,{deferStart})};
 }
 function pose(sim,id='hero'){return sim.snapshot().poses.find(object=>object.id===id);}
 function frames(sim,count){for(let i=0;i<count;i++)sim.advance(1/60);}
@@ -143,6 +144,38 @@ test('generic checkpoint survival reports and uses the default start before chec
     assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하며 다시 시작합니다.');
     assert.equal(frame.status.mode,'play');
   }finally{checkpoint.sim.dispose();}
+});
+
+test('generic checkpoint survival HUD projects elapsed seconds, deaths, and checkpoint state across respawns',()=>{
+  const checkpoint=open('Checkpoint-Survive',{deferStart:true});
+  const ui=gameUIRuntime.create({ui:checkpoint.project.ui,imageSizes:{},levelId:'main',visitEpoch:'checkpoint-hud',resourceRevision:1},checkpoint.sim);
+  const hud=()=>ui.snapshot(1280,720,1).ui.projections[0];
+  const node=(projection,id)=>projection.nodes.find(item=>item.id===id);
+  try{
+    let projection=hud();
+    assert.equal(node(projection,'elapsed_value').resolvedText,'0');
+    assert.equal(node(projection,'deaths_value').resolvedText,'0');
+    assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트: 미활성');
+    for(let i=0;i<600&&!checkpoint.sim.snapshot().logic.variables['level:checkpoint_active'];i++){
+      const [x,,z]=pose(checkpoint.sim).p,dx=3-x,dz=-z,right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
+      const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+      ui.input({keys,jump:0,interact:0,paused:false});ui.advance(1/60);
+    }
+    assert.equal(checkpoint.sim.snapshot().logic.variables['level:checkpoint_active'],true,'checkpoint must activate before the hazard contact');
+    ui.input({keys:[],jump:0,interact:0,paused:false});
+    for(let i=0;i<600&&checkpoint.sim.snapshot().logic.variables['level:deaths']<1;i++)ui.advance(1/60);
+    projection=hud();
+    assert.equal(node(projection,'deaths_value').resolvedText,'1');
+    const elapsedAfterFirst=Number(node(projection,'elapsed_value').resolvedText);
+    assert.ok(elapsedAfterFirst>0,'the HUD must show elapsed survival seconds');
+    assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트: 활성');
+    for(let i=0;i<600&&checkpoint.sim.snapshot().logic.variables['level:deaths']<2;i++)ui.advance(1/60);
+    projection=hud();
+    assert.equal(node(projection,'deaths_value').resolvedText,'2');
+    assert.ok(Number(node(projection,'elapsed_value').resolvedText)>=elapsedAfterFirst,'the HUD timer must continue across repeated respawns');
+    assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트: 활성');
+    assert.equal(checkpoint.sim.snapshot().status.mode,'play');
+  }finally{ui.dispose();}
 });
 
 test('generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes',()=>{

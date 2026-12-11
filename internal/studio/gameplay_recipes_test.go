@@ -16,7 +16,7 @@ func gameplayRecipeNode(nodes []GameUINode, id string) *GameUINode {
 }
 
 func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
-	for _, name := range []string{"Generic-Collect", "Generic-Race", "Generic-Survive", "Generic-Health-Inventory"} {
+	for _, name := range []string{"Generic-Collect", "Generic-Race", "Generic-Survive", "Generic-Checkpoint-Survive", "Generic-Health-Inventory"} {
 		t.Run(name, func(t *testing.T) {
 			raw, err := os.ReadFile("../../examples/" + name + ".vibereal.json")
 			if err != nil {
@@ -47,6 +47,27 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 			}
 			if name == "Generic-Checkpoint-Survive" && (project.Levels[0].Scene.Version != 12 || project.Levels[0].Scene.Logic.Version != 16) {
 				t.Fatal("generic checkpoint survival example must use scene format 12 and behavior format 16")
+			}
+			if name == "Generic-Checkpoint-Survive" {
+				if project.UI == nil || project.UI.Version != gameUIConditionalNavigationVersion || len(project.UI.Screens) != 1 {
+					t.Fatal("checkpoint survival example must contain one UI5 HUD")
+				}
+				hud := project.UI.Screens[0]
+				if hud.ID != "survival_hud" || hud.Role != "hud" || hud.Modal || len(hud.Levels) != 1 || hud.Levels[0] != "main" {
+					t.Fatal("survival HUD must be a non-modal main-level screen")
+				}
+				for _, check := range []struct {
+					id, variable, kind string
+				}{
+					{"elapsed_value", "level:elapsed", "number"},
+					{"deaths_value", "level:deaths", "number"},
+					{"checkpoint_status", "level:checkpoint_label", "string"},
+				} {
+					node := gameplayRecipeNode(hud.Nodes, check.id)
+					if node == nil || node.Bindings == nil || node.Bindings.Text == nil || node.Bindings.Text.Variable != check.variable || node.Bindings.Text.Type != check.kind {
+						t.Fatalf("survival HUD %s must display %s as %s", check.id, check.variable, check.kind)
+					}
+				}
 			}
 			if name == "Generic-Health-Inventory" && (project.Levels[0].ID != "main" || project.Levels[1].ID != "vault") {
 				t.Fatal("health and inventory recipe must keep its main-to-vault level order")

@@ -146,6 +146,13 @@
               "scope": "level",
               "type": "number",
               "initial": 0
+            },
+            {
+              "id": "checkpoint_label",
+              "name": "체크포인트 표시 문구",
+              "scope": "level",
+              "type": "string",
+              "initial": "체크포인트: 미활성"
             }
           ],
           "signals": [],
@@ -451,6 +458,11 @@
                   "value": true
                 },
                 {
+                  "type": "set",
+                  "variable": "level:checkpoint_label",
+                  "value": "체크포인트: 활성"
+                },
+                {
                   "type": "message",
                   "text": "체크포인트를 활성화했습니다. 생존 시간과 진행은 유지됩니다."
                 }
@@ -465,5 +477,282 @@
   ],
   "prefabs": [],
   "prefabInstances": [],
-  "prefabRuleOrders": {}
+  "prefabRuleOrders": {},
+  "ui": {
+    "version": 5,
+    "referenceSize": [
+      1280,
+      720
+    ],
+    "images": [],
+    "screens": [
+      {
+        "id": "survival_hud",
+        "name": "생존 진행",
+        "role": "hud",
+        "modal": false,
+        "levels": [
+          "main"
+        ],
+        "root": "root",
+        "nodes": [
+          {
+            "id": "root",
+            "name": "root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#00000000"
+          },
+          {
+            "id": "status_bar",
+            "name": "생존 상태",
+            "type": "container",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                24,
+                24
+              ],
+              "size": [
+                592,
+                64
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#102030e8"
+          },
+          {
+            "id": "elapsed_label",
+            "name": "생존 시간",
+            "type": "text",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                12,
+                14
+              ],
+              "size": [
+                72,
+                36
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "생존 초",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": false
+          },
+          {
+            "id": "elapsed_value",
+            "name": "생존 시간 값",
+            "type": "text",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                88,
+                14
+              ],
+              "size": [
+                56,
+                36
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "0",
+            "fontSize": 18,
+            "color": "#d9f6a0ff",
+            "align": "left",
+            "wrap": false,
+            "bindings": {
+              "text": {
+                "variable": "level:elapsed",
+                "type": "number",
+                "fallback": 0
+              }
+            }
+          },
+          {
+            "id": "deaths_label",
+            "name": "사망 횟수",
+            "type": "text",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                158,
+                14
+              ],
+              "size": [
+                52,
+                36
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "사망",
+            "fontSize": 18,
+            "color": "#ffffffff",
+            "align": "left",
+            "wrap": false
+          },
+          {
+            "id": "deaths_value",
+            "name": "사망 횟수 값",
+            "type": "text",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                214,
+                14
+              ],
+              "size": [
+                44,
+                36
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "0",
+            "fontSize": 18,
+            "color": "#ffb1a1ff",
+            "align": "left",
+            "wrap": false,
+            "bindings": {
+              "text": {
+                "variable": "level:deaths",
+                "type": "number",
+                "fallback": 0
+              }
+            }
+          },
+          {
+            "id": "checkpoint_status",
+            "name": "체크포인트 상태",
+            "type": "text",
+            "parent": "status_bar",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                278,
+                14
+              ],
+              "size": [
+                192,
+                36
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "체크포인트: 미활성",
+            "fontSize": 18,
+            "color": "#d9f6a0ff",
+            "align": "left",
+            "wrap": false,
+            "bindings": {
+              "text": {
+                "variable": "level:checkpoint_label",
+                "type": "string",
+                "fallback": "체크포인트: 미활성"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
 }
