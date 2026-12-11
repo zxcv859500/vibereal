@@ -24,6 +24,10 @@ for source, platform in ((mac, "macOS"), (win, "Windows")):
 
 require("_questDataDraft" in mac and "_questDataDraftRevision" in mac,
         "macOS editor loses its local data draft after a rejected save")
+require('if ([entry[0] isEqual:initial[@"type"] ?: @"string"])\n            [type selectItem:type.lastItem];' in mac,
+        "macOS quest data editor does not select the supported initial variable type")
+require("type.selectItem = type.lastItem" not in mac,
+        "macOS quest data editor assigns NSPopUpButton.selectItem as a nonexistent/read-only property")
 require("questDataDraft" in win and "questDataDraftRevision" in win and "ownQuestDataSave" in win,
         "Windows editor loses its local data draft after a rejected save")
 mac_close = mac[mac.index("- (BOOL)windowShouldClose:"):mac.index("- (BOOL)closeIfPermitted")]

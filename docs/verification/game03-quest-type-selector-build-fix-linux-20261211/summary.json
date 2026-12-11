@@ -1,0 +1,63 @@
+{
+  "feature": "GAME-03 quest data type selector and macOS compile fix",
+  "date": "2026-12-11",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game03-quest-type-selector-build-fix-20261211",
+  "base_commit": "0716ca7",
+  "triggering_failure": {
+    "pull_request": 190,
+    "workflow_run_id": 48681951820,
+    "run_number": 164,
+    "conclusion": "failure",
+    "file": "native/desktop/macos/GameUIDesigner.m:377",
+    "details": "The macOS arm64 helper build reached GameUIDesigner.m after compiling earlier sources. NSPopUpButton.selectItem was assigned as if it were a writable property. The source line was unchanged by PR #190.",
+    "evidence": "../audio01-macos-preview-build-fix-linux-20261211/logs/github-run-48681951820-macos-helper-build.log"
+  },
+  "user_visible_flow": "Editing an existing project-wide quest/reward variable shows its stored supported type; new variables default to string.",
+  "implementation": {
+    "selector": "Call [type selectItem:type.lastItem] after adding the menu item whose representedObject matches the stored type.",
+    "default": "Preserve string as the default when an initial type is absent.",
+    "regression_coverage": "Assert that the source selects the stored supported type using the NSPopUpButton method and does not assign selectItem as a property."
+  },
+  "validation": [
+    {
+      "command": "python3 -B tests/native_game_ui_quest_data_source.py",
+      "result": "pass",
+      "log": "logs/quest-data-source.log",
+      "sha256": "addae28dba83cb34e1e1b89e1a4efbb566f90c238f2acf70ec6d393fa8677537"
+    },
+    {
+      "command": "python3 -B .github/scripts/test_native_qa.py",
+      "result": "pass",
+      "details": "20 tests passed.",
+      "log": "logs/native-qa-plan-tests.log",
+      "sha256": "06864294d37b22284d8b1f4f0ddf8f838606f0d520e1cfdf1c97d53b20d9c918"
+    },
+    {
+      "command": "python3 -m py_compile tests/native_game_ui_quest_data_source.py",
+      "result": "pass"
+    },
+    {
+      "command": "native source guard for NSPopUpButton selection method",
+      "result": "pass",
+      "log": "logs/selectItem-property-guard.log",
+      "sha256": "a97137383ffcaee4992f7767ee315a35f58c281f549096fe22f8ca31f668dc40"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "log": "logs/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "not_verified": [
+    "This Linux Cloud environment has no Apple SDK/AppKit, so the changed Objective-C source was not compiled locally.",
+    "The new PR macOS workflow result and later architecture/package stages have not been observed yet.",
+    "Interactive macOS Game UI editor behavior and Windows native GUI acceptance are not covered by these source checks."
+  ],
+  "github": {
+    "current_pull_request": null,
+    "current_pr_workflow": "not observed yet; no workflow manually started or rerun",
+    "local_results_posted_as_status_checks": false
+  }
+}

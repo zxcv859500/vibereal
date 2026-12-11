@@ -1,0 +1,1 @@
+PASS: uses NSPopUpButton selectItem: method; no selectItem property assignment remains
