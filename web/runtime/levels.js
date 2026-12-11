@@ -16,7 +16,7 @@
     const first = multiple ? project.startLevelId : 'main';
     const visits = new Map();
     const progressStore=options.progressStore||null;
-    let current = first,gameState={},quickTransitions=0,transitionTimes=[],uiVisit=0,uiSessionPhase='';
+    let current = first,gameState={},quickTransitions=0,transitionTimes=[],uiVisit=0,uiSessionPhase='',progressRevision=0;
     let lastGamepadInput={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
     function allowTransition(target, playTime) {
       const now=performance.now();
@@ -83,6 +83,7 @@
       onPortal(target, visit, playTime) {
         const next = sceneFor(target.levelId);
         allowTransition(target.levelId,playTime);
+        progressRevision++;
         visits.set(current,visit);
         for(const [key,value] of Object.entries(visit?.logic?.variables||{}))if(key.startsWith('game:'))gameState[key]=value;
         current = target.levelId;
@@ -103,6 +104,7 @@
     function beginSession(phase,clearProgress=false) {
       if(phase==='title'&&!hasStartTitle())throw new Error('HTML Game UI에서 타이틀로 돌아가려면 시작 레벨에 적용되는 title 화면이 필요합니다.');
       if(clearProgress&&progressStore){try{progressStore.clear();options.onProgressStatus?.('cleared');}catch(error){options.onProgressStatus?.('error',error);}}
+      progressRevision++;
       visits.clear();
       gameState={};
       quickTransitions=0;transitionTimes=[];
@@ -121,25 +123,55 @@
     }
     function restart() { beginSession('playing',true); }
     function savedProgress(){return progressStore?.load()??null;}
-    function continueSaved(){
-      if(!progressStore)throw new Error('이 HTML 게임에는 브라우저 저장 진행 기능이 없습니다.');
-      const record=progressStore.load(),next=record&&sceneFor(record.levelId);
-      if(!record||!next)throw new Error('이어 할 포털 진행 자료를 찾을 수 없습니다.');
+    function savedSlots(){return progressStore?.listSlots()??[];}
+    function restoreProgress(record,status,resumeVisit=false){
+      const next=record&&sceneFor(record.levelId);
+      if(!record||!next)throw new Error('저장된 진행 자료를 찾을 수 없습니다.');
       if(Object.keys(record.visits).some(id=>!byID.has(id)))throw new Error('저장된 방문 레벨이 현재 게임에 없습니다.');
+      progressRevision++;
       visits.clear();for(const [id,value] of Object.entries(record.visits))visits.set(id,value);
       gameState={...record.gameState};current=record.levelId;quickTransitions=0;transitionTimes=[];uiSessionPhase='playing';
       options.onLevel?.(next.name,multiple);
-      game.enterLevel(next,{gameState});
+      const visit=visits.get(current);
+      game.enterLevel(next,{gameState,...(visit?{visit:resumeVisit?{...visit,resume:true}:visit}:{})});
       game.restoreGamepadInput(lastGamepadInput);
-      options.onProgressStatus?.('continued',record);
+      options.onProgressStatus?.(status,record);
       return true;
+    }
+    function continueSaved(){
+      if(!progressStore)throw new Error('이 HTML 게임에는 브라우저 저장 진행 기능이 없습니다.');
+      return restoreProgress(progressStore.load(),'continued');
+    }
+    function continueSavedSlot(slot){
+      if(!progressStore)throw new Error('이 HTML 게임에는 수동 저장 슬롯이 없습니다.');
+      return restoreProgress(progressStore.loadSlot(slot),'slot-continued',true);
+    }
+    function canSaveProgress(){return !!progressStore&&['playing','paused'].includes(uiSessionPhase);}
+    async function saveProgressSlot(slot){
+      if(!canSaveProgress())throw new Error('플레이 중이거나 일시 정지했을 때 저장할 수 있습니다.');
+      const levelId=current,revision=progressRevision,visit=await game.captureProgressVisit();
+      if(progressRevision!==revision||current!==levelId||!canSaveProgress())throw new Error('레벨 이동이나 화면 전환 중에는 저장할 수 없습니다. 다시 시도하세요.');
+      const savedGameState={...gameState};
+      for(const [key,value] of Object.entries(visit.logic?.variables||{}))if(key.startsWith('game:'))savedGameState[key]=value;
+      const savedVisits=new Map(visits);savedVisits.set(levelId,visit);
+      const record=progressStore.saveSlot(slot,{levelId,gameState:savedGameState,visits:Object.fromEntries(savedVisits)});
+      options.onProgressStatus?.('slot-saved',{slot,record});
+      return record;
+    }
+    function deleteSavedSlot(slot){
+      if(!progressStore)throw new Error('이 HTML 게임에는 수동 저장 슬롯이 없습니다.');
+      return progressStore.deleteSlot(slot);
+    }
+    function clearSavedSlots(){
+      if(!progressStore)throw new Error('이 HTML 게임에는 수동 저장 슬롯이 없습니다.');
+      return progressStore.clearSlots();
     }
     function setGamepadInput(value){
       const accepted=game.setGamepadInput(value);
       if(accepted)lastGamepadInput={...value};
       return accepted;
     }
-    return {start,restart,savedProgress,continueSaved, dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
+    return {start,restart,savedProgress,savedSlots,continueSaved,continueSavedSlot,canSaveProgress,saveProgressSlot,deleteSavedSlot,clearSavedSlots,dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
   }
 
   window.VibeLevels = {mount};

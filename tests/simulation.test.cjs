@@ -113,6 +113,7 @@ test('project WAV actions emit bounded events without consuming them in preview 
   const level=scene({version:23,rules:{mode:'custom',seconds:60},assets:[{id:'audio_tone',kind:'audio'}],logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'audio',name:'오디오',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_tone',loop:true},{type:'stopAudio'}],once:false}]}});
   const sim=VibeSimulation.create(level);
   assert.equal(Object.hasOwn(sim.preview(),'audioEvents'),false);
+  assert.equal(Object.hasOwn(sim.captureProgressVisit(),'audioEvents'),false);
   assert.deepEqual(sim.snapshot().audioEvents,[{seq:1,type:'play',assetId:'audio_tone',loop:true},{seq:2,type:'stop'}]);
   assert.equal(Object.hasOwn(sim.snapshot(),'audioEvents'),false);
   assert.throws(()=>sim.validateActions([{type:'playAudio',audioAssetId:'audio_tone'}]),/게임 UI 버튼에서는/);

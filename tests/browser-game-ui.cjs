@@ -104,8 +104,33 @@ async function main(){
     await page.locator('[data-ui-node="new_game"]').click();
     await page.waitForFunction(key=>localStorage.getItem(key)===null,progressKey);
     if(await page.locator('#continue').isVisible())throw new Error('New Game did not clear the prior continue record');
+    await page.waitForFunction(()=>document.querySelector('#level')?.textContent==='유적');
+    page.on('dialog',dialog=>dialog.accept());
+    await page.locator('#save-slots').click();
+    const firstSlot=page.locator('#save-slot-list li').nth(0);
+    await firstSlot.getByRole('button',{name:'현재 진행 저장'}).click();
+    const slotsKey='vibereal-html-save-slots:v1:123e4567-e89b-42d3-a456-426614174000';
+    await page.waitForFunction(key=>{
+      const value=JSON.parse(localStorage.getItem(key)||'null');
+      return value?.slots?.some(entry=>entry.slot===1&&entry.record.levelId==='b');
+    },slotsKey);
+    const manual=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),slotsKey);
+    const manualRecord=manual.slots.find(entry=>entry.slot===1).record;
+    if(manualRecord.gameState['game:coins']!==7||manualRecord.visits.b.logic.variables['game:coins']!==7)
+      throw new Error('manual slot omitted the current level logical/game variable state');
+    await page.locator('#close-save-slots').click();
+    await page.locator('#restart').click();
+    await page.locator('#save-slots').click();
+    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'불러오기'}).click();
+    await page.waitForFunction(()=>document.querySelector('#progress-status')?.textContent==='수동 저장 슬롯에서 이어 합니다.');
+    if(await page.locator('#level').textContent()!=='유적')throw new Error('manual slot did not restore the saved current level');
+    await page.locator('#save-slots').click();
+    await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'삭제'}).click();
+    await page.waitForFunction(key=>localStorage.getItem(key)===null,slotsKey);
+    await page.locator('#clear-save-slots').click();
+    await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='모든 수동 저장 슬롯을 삭제했습니다.');
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported GAME-03 HTML runs title/dialogue flows and persists then resumes a format13 portal destination with shared quest state in browser storage\n');
+    process.stdout.write('PASS: Go-exported GAME-03 HTML runs title/dialogue flows, portal continue, and manual slot save/reload/delete/clear with current level state in browser storage\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

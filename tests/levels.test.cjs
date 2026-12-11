@@ -55,7 +55,7 @@ function mount(data,{loadDelay=0,progressStore=null}={}) {
       const runtime=VibeSimulation.create(scene,colliders,projectFunctions);
       const record={runtime,emit(){const frame=runtime.snapshot();frames.push(frame);emit(frame);}};
       active=record;record.emit();
-      return {input:runtime.input,close(){if(active===record)active=null;}};
+      return {input:runtime.input,captureProgressVisit:runtime.captureProgressVisit,close(){if(active===record)active=null;}};
     }
   });
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -63,6 +63,10 @@ function mount(data,{loadDelay=0,progressStore=null}={}) {
     input:value=>active?.runtime.input(value),
     async restart(){game.restart();await flush();},
     savedProgress:()=>game.savedProgress(),
+    saveManual:slot=>game.saveProgressSlot(slot),
+    savedSlots:()=>game.savedSlots(),
+    continueManual:slot=>game.continueSavedSlot(slot),
+    deleteManual:slot=>game.deleteSavedSlot(slot),
     async continueSaved(){game.continueSaved();await flush();},
     async advance(seconds){
       for(let elapsed=0;elapsed<seconds-1e-9;){
@@ -116,6 +120,43 @@ test('HTML portal autosave resumes the latest level with shared quest state and 
     await h.restart();
     assert.equal(saved.clears,2,'each explicit restart clears the old continue slot before starting a fresh session');
     assert.equal(saved.value.levelId,'b','fresh portal progress can be stored again after restart');
+    assert.deepEqual(h.errors,[]);
+  }finally{h.dispose();}
+});
+
+test('HTML manual slots capture and restore the current logical visit while restart only clears autosave',async()=>{
+  const saved={value:null,manual:new Map()};
+  const progressStore={
+    load:()=>saved.value,save:value=>(saved.value=structuredClone(value)),clear:()=>{saved.value=null;},
+    listSlots:()=>Array.from({length:3},(_,index)=>{const slot=index+1,record=saved.manual.get(slot);return record?
+      {slot,saved:true,savedAt:record.savedAt,levelId:record.levelId,compatible:true,dataVersion:1}:{slot,saved:false};}),
+    saveSlot:(slot,value)=>{const record={...structuredClone(value),savedAt:new Date().toISOString()};saved.manual.set(slot,record);return record;},
+    loadSlot:slot=>saved.manual.get(slot)||null,
+    deleteSlot:slot=>saved.manual.delete(slot),
+  };
+  const data=project([level('a','b'),level('b',null)]);
+  for(const entry of data.levels)entry.scene.logic.variables=[{id:'coins',name:'Coins',scope:'game',type:'number',initial:entry.id==='a'?7:0}];
+  const destination=data.levels[1].scene;
+  destination.logic.variables.push({id:'starts',name:'Starts',scope:'level',type:'number',initial:0});
+  destination.logic.rules=[{id:'start',name:'Start',event:{type:'start'},conditions:[],actions:[{type:'add',variable:'level:starts',value:1}],once:false}];
+  const h=mount(data,{progressStore});
+  try{
+    await h.restart();await h.advance(.05);
+    const record=await h.saveManual(2);
+    assert.equal(record.levelId,'b');
+    assert.equal(record.gameState['game:coins'],7);
+    assert.equal(record.visits.b.logic.variables['game:coins'],7,'the active logical visit is stored in the manual slot');
+    assert.equal(record.visits.b.logic.variables['level:starts'],1);
+    const staleCapture=assert.rejects(h.saveManual(1),/레벨 이동이나 화면 전환 중에는 저장할 수 없습니다/);
+    await h.restart();
+    assert.equal(saved.manual.get(2).levelId,'b','restart preserves manual slots while clearing the autosave record');
+    await staleCapture;
+    assert.equal(saved.manual.has(1),false,'a snapshot captured before restarting cannot be written afterward');
+    await h.continueManual(2);
+    assert.equal(h.frames.at(-1).logic.variables['game:coins'],7);
+    assert.equal(h.frames.at(-1).logic.variables['level:starts'],1,'the saved logical visit restores its start count rather than replaying start actions');
+    assert.equal(h.deleteManual(2),true);
+    assert.equal(h.savedSlots()[1].saved,false);
     assert.deepEqual(h.errors,[]);
   }finally{h.dispose();}
 });

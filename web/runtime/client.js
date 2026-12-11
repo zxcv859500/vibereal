@@ -85,11 +85,14 @@
     let worker;
     try { worker = new Worker(url); }
     finally { URL.revokeObjectURL(url); }
-    let closed = false;
+    let closed = false,nextRequestId=0;
+    const progressRequests=new Map();
     function close() {
       if (closed) return;
       closed = true;
       worker.terminate();
+      for(const {reject} of progressRequests.values())reject(new Error('게임 세션이 종료되었습니다.'));
+      progressRequests.clear();
     }
     function fail(message) {
       if (closed) return;
@@ -101,6 +104,13 @@
     worker.onmessage = ({data}) => {
       if (closed) return;
       if (data.type === 'error') { fail(data.message); return; }
+      if(data.type==='captureProgressVisitResult'){
+        const request=progressRequests.get(data.requestId);
+        if(!request)return;
+        progressRequests.delete(data.requestId);
+        if(data.error)request.reject(new Error(data.error));else request.resolve(data.visit);
+        return;
+      }
       try {
         onFrame(data.frame,data.ui||null);
         if(data.type==='uiReceipt')onUIReceipt(data.receipt);
@@ -114,6 +124,15 @@
       input:state => worker.postMessage({type:'input',state}),
       uiCommand:command=>{if(!closed&&gameUI)worker.postMessage({type:'uiCommand',command});},
       uiViewport:viewport=>{if(!closed&&gameUI)worker.postMessage({type:'uiViewport',viewport});},
+      captureProgressVisit(){
+        if(closed)return Promise.reject(new Error('게임 세션이 종료되었습니다.'));
+        const requestId=++nextRequestId;
+        return new Promise((resolve,reject)=>{
+          progressRequests.set(requestId,{resolve,reject});
+          try{worker.postMessage({type:'captureProgressVisit',requestId});}
+          catch(error){progressRequests.delete(requestId);reject(error);}
+        });
+      },
       close
     };
   }

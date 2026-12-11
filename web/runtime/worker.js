@@ -61,6 +61,9 @@
         if(!uiRuntime)throw new Error('이 게임에는 Game UI가 없습니다.');
         const receipt=uiRuntime.apply(data.command);
         publishFrame('uiReceipt',receipt);
+      } else if(data.type==='captureProgressVisit'){
+        try{postMessage({type:'captureProgressVisitResult',requestId:data.requestId,visit:simulation.captureProgressVisit()});}
+        catch(error){postMessage({type:'captureProgressVisitResult',requestId:data.requestId,error:error.message});}
       }
     } catch (error) { fail(error); }
   };
