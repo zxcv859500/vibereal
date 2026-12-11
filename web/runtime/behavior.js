@@ -239,7 +239,19 @@
       body=body||{container:'runtime',kind:'runtime',id:'runtime'};branches=branches||[];
       const branchKey=branches.map(branch=>branch.actionIndex+'-'+branch.branch).join('/');
       const key=body.container+(body.containerId?'/'+body.containerId:'')+'/'+body.kind+'/'+body.id+'#'+(branchKey?branchKey+'/':'')+'action:'+index;
-      return {key,actionPath:actionPath||key};
+      return {key,actionPath:boundedTracePath(actionPath||key)};
+    }
+    function boundedTracePath(value){
+      const characters=[];let bytes=0,overflow=false;
+      for(const character of String(value??'')){
+        const code=character.codePointAt(0),safe=code<=0x1f||code>=0x7f&&code<=0x9f||code===0x2028||code===0x2029?' ':character;
+        const size=utf8ByteLength(safe);
+        if(bytes+size>512){overflow=true;break;}
+        characters.push(safe);bytes+=size;
+      }
+      if(!overflow)return characters.join('');
+      while(bytes>509){const last=characters.pop();bytes-=utf8ByteLength(last);}
+      return characters.join('')+'…';
     }
     function debugLocation(flow,top,index){
       return debugPosition(top.body||flow.root,top.branches,index,top.path+'['+index+']');

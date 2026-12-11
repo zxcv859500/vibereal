@@ -348,6 +348,20 @@ test('debug trace includes branch, call and return locations and remains bounded
   assert.ok(trace.events.length<=64&&trace.events.length>16);assert.equal(trace.truncated,true);assert.ok(trace.omitted>0);
 });
 
+test('deep valid function paths stay within the Go debugger trace byte limit',()=>{
+  const functions=Array.from({length:8},(_,index)=>{
+    const id='f'+String(index).padStart(2,'0')+'_'+'x'.repeat(60);
+    const actions=index===7?[add('n')]:[call('f'+String(index+1).padStart(2,'0')+'_'+'x'.repeat(60))];
+    return {...fn(id,[],actions),name:'n'.repeat(80)};
+  });
+  const s=scene([variable('n')],[rule('deep',[call(functions[0].id)])],functions);
+  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  const action=runtime.debuggerTrace().events.find(entry=>entry.kind==='action'&&entry.actionType==='add');
+  assert.ok(action,'deep function action should be traced');
+  assert.ok(Buffer.byteLength(action.actionPath,'utf8')<=512);
+  assert.ok(action.actionPath.endsWith('…'),'truncated paths should be visibly marked');
+});
+
 test('simulation debugger input pauses physics and exposes transient trace in frames',()=>{
   const s=scene([variable('n')],[rule('r',[add('n'),add('n')])]);
   const runtime=VibeSimulation.create(valid(s),[],[],undefined,{debugger:{paused:true,breakpoints:[]}});

@@ -283,6 +283,9 @@ func ValidateInput(in InputState, previous InputState) error {
 var breakpointKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_:/#\.\[\]-]{1,256}$`)
 
 func validateBreakpoints(values []string) error {
+	if values == nil {
+		return errors.New("디버거 중단점 목록은 배열이어야 합니다.")
+	}
 	if len(values) > 16 {
 		return errors.New("디버거 중단점은 16개까지 설정할 수 있습니다.")
 	}

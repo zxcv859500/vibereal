@@ -264,6 +264,11 @@ func TestDebuggerStartAndFrameContract(t *testing.T) {
 	if _, err := ValidateStart(raw); err != nil {
 		t.Fatal("valid debugger start rejected", err)
 	}
+	start.Debugger.Breakpoints = nil
+	raw, _ = json.Marshal(start)
+	if _, err := ValidateStart(raw); err == nil {
+		t.Fatal("null debugger start breakpoints accepted")
+	}
 	start.Debugger.Breakpoints = []string{"bad key"}
 	raw, _ = json.Marshal(start)
 	if _, err := ValidateStart(raw); err == nil {
@@ -280,18 +285,41 @@ func TestDebuggerStartAndFrameContract(t *testing.T) {
 	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
 		t.Fatal("valid debugger trace rejected", err)
 	}
+	maxPath := strings.Repeat("경", 170) + "ab" // exactly 512 UTF-8 bytes
+	maxTrace := strings.Replace(trace, "규칙 openDoor.actions[0]", maxPath, 1)
+	if err := ValidateFrame([]byte(strings.TrimSuffix(frame, `}`)+`,"debuggerTrace":`+maxTrace+`}`), ids); err != nil {
+		t.Fatal("512-byte debugger action path rejected", err)
+	}
 	for _, badTrace := range []string{
 		strings.Replace(trace, `"reason":"breakpoint"`, `"reason":"unknown"`, 1),
 		strings.Replace(trace, `"sequence":1`, `"sequence":0`, 1),
 		strings.Replace(trace, `"paused":true`, `"paused":false`, 1),
 		strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":true,"omitted":0`, 1),
 		strings.Replace(trace, `"actionType":"add"`, `"actionType":"bad\nline"`, 1),
+		strings.Replace(trace, "규칙 openDoor.actions[0]", maxPath+"x", 1),
 		strings.Repeat(" ", 16*1024+1),
 	} {
 		bad := strings.TrimSuffix(frame, `}`) + `,"debuggerTrace":` + badTrace + `}`
 		if ValidateFrame([]byte(bad), ids) == nil {
 			t.Fatal("invalid debugger trace accepted", badTrace)
 		}
+	}
+}
+
+func TestDebuggerCommandsRequireBreakpointArrays(t *testing.T) {
+	if ValidateDebuggerStart(DebuggerStart{}) == nil {
+		t.Fatal("omitted debugger start breakpoints accepted")
+	}
+	if ValidateDebuggerCommand(DebuggerCommand{Sequence: 1, Command: "pause"}) == nil {
+		t.Fatal("omitted debugger command breakpoints accepted")
+	}
+	input := Input{Version: Version, Type: "input", InputState: InputState{Seq: 1, Keys: []string{}, Debugger: &DebuggerCommand{Sequence: 1, Command: "pause"}}}
+	raw, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseInput(raw, InputState{}); err == nil {
+		t.Fatal("JSON null debugger command breakpoints accepted")
 	}
 }
 
