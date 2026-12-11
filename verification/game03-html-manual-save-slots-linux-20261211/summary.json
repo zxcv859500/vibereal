@@ -58,15 +58,23 @@
     "number": 216,
     "url": "https://github.com/zxcv859500/vibereal/pull/216",
     "title": "feat(html): add browser-local manual save slots",
-    "state": "open",
-    "merged": false,
-    "initial_review_head_sha": "a018c93e99bf0f3d58d09133ba6f1b8f6d8dc512",
-    "independent_review": "one P2 finding fixed; re-review pending"
+    "state": "closed",
+    "merged": true,
+    "head_sha": "74ee9cfbd3caee3f408454d3a7ef75354cbbb2b8",
+    "merge_sha": "441e0d0e5c6aa3c3df3a79840becdf99a257e311",
+    "merged_at": "2026-12-11T20:35:01Z",
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/216#issuecomment-7633926548",
+      "https://github.com/zxcv859500/vibereal/pull/216#issuecomment-7633960372"
+    ],
+    "submitted_reviews": 0,
+    "unresolved_review_threads": 0,
+    "branch_cleanup": "local and remote feature branches deleted"
   },
   "source_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "a5dce17ea0b544c06a7b5f4d1dce8a0447387d8dcaf898657d02e5a7513a317a",
-    "docs/REMAINING-WORK.ko.md": "3f492a8fcc06ce17fc606f0406133ce9d230bad5c32c86ba45555162f3dde808",
-    "docs/ROADMAP.ko.md": "8aebfedce40b68451efed13e0fc4ef16b257308d57c22bce62b1d206f206502c",
+    "docs/REMAINING-WORK.ko.md": "3fd3512a0efa5f3dba63cc3c394594e29858c9b432c6b9ef68f11dc103a028fd",
+    "docs/ROADMAP.ko.md": "9c43f47ca2cfe2d37dc45a5cc2d55005ae9a9ef5e663373687b7365f48a55470",
     "tests/browser-game-ui.cjs": "6013e86b5c7e9b8c9b7c8e1c3022e38b6004c8a809614d85ba70a81865a45ba4",
     "tests/game-ui-player.test.cjs": "60976c2972b059b9d4095e82a01c759d78834ea1219529941159bf11a5cca301",
     "tests/html-progress.test.cjs": "7728af49e063683ac03ecd7e87134a85cabd4692530370664d3324e1c0b656e8",
@@ -96,26 +104,33 @@
     {
       "reviewed_head_sha": "a018c93e99bf0f3d58d09133ba6f1b8f6d8dc512",
       "reviewer": "independent subagent",
-      "scope": "save capture/audio side effects, Worker RPC, slot storage and recovery, UI, tests, docs and platform limits",
       "findings": [
         {
           "severity": "P2",
-          "file": "web/runtime/simulation.js",
-          "issue": "captureProgressVisit used snapshot(), which drained pending audioEvents and discarded them.",
-          "resolution": "Changed capture to pure preview() and added a regression proving pending events remain for the next snapshot."
+          "issue": "captureProgressVisit drained and discarded queued audio events by calling snapshot().",
+          "resolution": "Changed to pure preview() and added a regression proving events remain for the next frame."
         }
       ],
-      "status": "fixed and locally revalidated; independent re-review pending"
+      "comment": "https://github.com/zxcv859500/vibereal/pull/216#issuecomment-7633926548"
+    },
+    {
+      "reviewed_head_sha": "74ee9cfbd3caee3f408454d3a7ef75354cbbb2b8",
+      "reviewer": "same independent subagent",
+      "findings": [],
+      "result": "Full diff re-reviewed; prior finding fixed; no remaining actionable issues.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/216#issuecomment-7633960372"
     }
   ],
   "github_workflow_observation": {
-    "head_sha": "a018c93e99bf0f3d58d09133ba6f1b8f6d8dc512",
-    "run_id": 48868755240,
-    "run_number": 206,
+    "event": "pull_request",
+    "head_sha": "74ee9cfbd3caee3f408454d3a7ef75354cbbb2b8",
+    "run_id": 48869977831,
+    "run_number": 207,
     "name": "Cloud native QA",
     "status_at_last_query": "pending",
     "conclusion": null,
-    "combined_status_contexts": 0,
+    "merge_commit_sha": "441e0d0e5c6aa3c3df3a79840becdf99a257e311",
+    "merge_commit_combined_status_contexts": 0,
     "actions_manually_started_restarted_or_canceled": false,
     "waited_for_completion": false,
     "local_verification_is_github_status": false
