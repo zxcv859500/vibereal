@@ -58,6 +58,7 @@
         current = target.levelId;
         options.onLevel?.(next.name,multiple);
         game.enterLevel(next,{actorId:target.actorId, visit:visits.get(current),gameState});
+        game.restoreGamepadInput(lastGamepadInput);
       },
       onRestart:restart
     });

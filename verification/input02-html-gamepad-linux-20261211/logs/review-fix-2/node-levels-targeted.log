@@ -1,0 +1,14 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML level wrapper forwards interaction key rebinding to the viewport engine (33.265928ms)
+✔ HTML level wrapper forwards complete standalone action bindings (14.292494ms)
+✔ HTML level wrapper forwards validated gamepad state to the viewport engine (11.843532ms)
+✔ HTML level restarts resynchronize held gamepad state without replaying actions (1.344776ms)
+✔ HTML portal transitions resynchronize held gamepad state without replaying actions (2.147931ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 171.57945

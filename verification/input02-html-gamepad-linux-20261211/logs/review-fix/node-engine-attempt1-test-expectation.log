@@ -44,9 +44,9 @@ Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and
 test at tests/engine.test.cjs:416:1
 ✖ restoring held gamepad state after a keyboard or button restart keeps movement without replaying actions (25.734894ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (/workspace/vibereal/tests/engine.test.cjs:430:12)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)

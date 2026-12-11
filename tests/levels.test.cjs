@@ -121,6 +121,34 @@ test('HTML level restarts resynchronize held gamepad state without replaying act
   }
 });
 
+test('HTML portal transitions resynchronize held gamepad state without replaying actions',()=>{
+  const originalMount=window.VibeEngine.mount;
+  const observed=[];
+  let onPortal,game;
+  window.VibeEngine.mount=(_container,_scene,options)=>{
+    onPortal=options.onPortal;
+    return {
+      setGamepadInput(value){observed.push({method:'set',value:{...value}});return true;},
+      restoreGamepadInput(value){observed.push({method:'restore',value:{...value}});return true;},
+      enterLevel(scene){observed.push({method:'enterLevel',name:scene.name});},
+      play(){},dispose(){}
+    };
+  };
+  const held={left:true,right:false,up:false,down:false,jump:true,interact:true,restart:false};
+  try{
+    game=window.VibeLevels.mount({},project([level('a','b'),level('b',null)]));
+    assert.equal(game.setGamepadInput(held),true);
+
+    onPortal({levelId:'b'},undefined,1);
+
+    assert.deepEqual(observed.at(-2),{method:'enterLevel',name:'레벨 b'});
+    assert.deepEqual(observed.at(-1),{method:'restore',value:held},'the portal transition restores the latest gamepad state after creating the destination runtime');
+  }finally{
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
+});
+
 async function walkTo(h,x,z=0,stopOnLevelChange=false) {
   const initialSessions=h.sessions;
   for(let i=0;i<600;i++){
@@ -155,7 +183,7 @@ test('HTML rejects invalid portal play time before changing the visit',()=>{
   let onPortal,entered=0;
   window.VibeEngine.mount=(container,scene,options)=>{
     onPortal=options.onPortal;
-    return {enterLevel(){entered++;},play(){},dispose(){}};
+    return {enterLevel(){entered++;},restoreGamepadInput(){return true;},play(){},dispose(){}};
   };
   let game;
   try {
