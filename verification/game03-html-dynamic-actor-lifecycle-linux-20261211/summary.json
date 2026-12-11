@@ -13,15 +13,15 @@
   ],
   "verification": {
     "go_targeted": {
-      "command": "go test ./internal/studio -run <6 format13/export/lifecycle capability tests> -count=1",
+      "command": "go test ./internal/studio -run '^(TestProjectSaveAdmissionPreservesOutputsAndUI13Guard|TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission|TestGameUIDesktopStateAdvertisesAuthoringOnly|TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave|TestGameReleaseHTMLFormat13CoreAndFeatureGates|TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides)$' -count=1 > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/go-targeted.log 2>&1",
       "result": "pass"
     },
     "go_vet": {
-      "command": "go vet ./internal/studio",
+      "command": "go vet ./internal/studio > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/go-vet.log 2>&1",
       "result": "pass"
     },
     "go_studio_full": {
-      "command": "go test ./internal/studio -count=1",
+      "command": "go test ./internal/studio -count=1 > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/go-studio-final.log 2>&1",
       "elapsed_seconds": 116.521,
       "result": "failed with 14 test groups; same 14 groups reproduced on clean base commit 980c512",
       "failures": [
@@ -44,7 +44,7 @@
       "pre_expectation_update_log": "go-studio-initial.log"
     },
     "npm_full": {
-      "command": "npm test",
+      "command": "npm test > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/npm-test.log 2>&1",
       "tests": 751,
       "passed": 748,
       "failed": 3,
@@ -56,24 +56,24 @@
       "baseline": "same three failures recorded for preceding clean development baseline"
     },
     "browser_dynamic_actors": {
-      "command": "npm run test:browser:dynamic-actors",
+      "command": "npm run test:browser:dynamic-actors > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/browser-dynamic-actors.log 2>&1",
       "result": "pass in Chromium; Go-exported HTML spawns, deactivates/reactivates, renders, destroys, saves/restores generation history, and continues actor IDs"
     },
     "node_player_tests": {
-      "command": "node --test tests/game-ui-player.test.cjs",
+      "command": "node --test tests/game-ui-player.test.cjs > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/node-player.log 2>&1",
       "passed": 5,
       "failed": 0
     },
     "javascript_syntax": {
-      "command": "node --check web/engine.js; web/runtime/worker.js; web/runtime/levels.js; web/runtime/simulation_lifecycle.js; web/runtime/client.js",
+      "command": "node --check web/engine.js && node --check web/runtime/worker.js && node --check web/runtime/levels.js && node --check web/runtime/simulation_lifecycle.js && node --check web/runtime/client.js > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/node-syntax.log 2>&1",
       "result": "pass"
     },
     "gofmt": {
-      "command": "gofmt -d <changed Go files>",
+      "command": "gofmt -d internal/studio/desktop_savegame.go internal/studio/desktop_savegame_test.go internal/studio/export.go internal/studio/export_release_html_test.go internal/studio/game_ui_desktop_test.go internal/studio/export_dynamic_actors_test.go > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/gofmt.log 2>&1",
       "result": "pass"
     },
     "diff_check": {
-      "command": "git diff --check",
+      "command": "git diff --check > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/diff-check.log 2>&1",
       "result": "pass"
     }
   },
@@ -89,21 +89,33 @@
     "browser file:// storage"
   ],
   "log_normalization": "Captured logs had trailing whitespace removed; no test output content was otherwise changed.",
-  "source_sha256": {
-    "docs/REMAINING-WORK.ko.md": "a2ef54e0bd4c64885534430a89fe2ea13b95f7104bf81c27bfd14fc7b93a0597",
-    "docs/ROADMAP.ko.md": "8b6ae59ecd0cf8c5900bf641bacb4307ee3d560b3b81342939634a22465d44e0"
-  },
+  "source_sha256": {},
   "log_sha256": {
-    "npm-test.log": "b7e1dd6cd658fb6b224a5745dfd216b704f75f240bee7225c158c8b8e100e2b9",
-    "go-studio-initial.log": "9742ea2d8641686844760a1b9a03281f50037df4d1aa4caca2c083eab5d04b9f",
-    "go-studio-final.log": "a758752e70dedbb9e04579e803274171efbddfeb227cb39bc67509992cf4fca4",
-    "go-baseline-focused.log": "4dd1a7cea3bc17d195994690e52ec085a4f26abd34e2e5422e41cf5853798d2a",
-    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "go-targeted.log": "3f95fa9dee015be630387884dce54c660e1942a84ee9660698c1038c4f5d0bb3",
     "browser-dynamic-actors.log": "87f32f5bc8de2f04f83488602c4cf81bdf9e50798553678ae1898ec4f845d628",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "go-baseline-focused.log": "4dd1a7cea3bc17d195994690e52ec085a4f26abd34e2e5422e41cf5853798d2a",
+    "go-studio-final.log": "a758752e70dedbb9e04579e803274171efbddfeb227cb39bc67509992cf4fca4",
+    "go-studio-initial.log": "9742ea2d8641686844760a1b9a03281f50037df4d1aa4caca2c083eab5d04b9f",
+    "go-targeted.log": "3f95fa9dee015be630387884dce54c660e1942a84ee9660698c1038c4f5d0bb3",
+    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "node-player.log": "fd28bd46637f098691aecce64f010c861e4ac070ae8c64d3303e0c306e0d2813",
     "node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  }
+    "npm-test.log": "b7e1dd6cd658fb6b224a5745dfd216b704f75f240bee7225c158c8b8e100e2b9"
+  },
+  "independent_review_rounds": [
+    {
+      "reviewed_head": "81e068daba34b0bd3b8f6f6623b141658ca4bee8",
+      "reviewer": "independent subagent",
+      "findings": [
+        {
+          "severity": "P3",
+          "file": "verification/game03-html-dynamic-actor-lifecycle-linux-20261211/summary.json",
+          "finding": "Some command fields were placeholders or did not match the shell invocation, making validation evidence hard to reproduce.",
+          "resolution": "Replace with the exact commands and retain log hashes; re-review pending."
+        }
+      ],
+      "runtime_findings": []
+    }
+  ]
 }
