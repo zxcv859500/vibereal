@@ -17,7 +17,7 @@ test at tests/generation-origins.test.cjs:94:1
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   ... Skipped lines
-  
+
     {
       camera: {
         controller: null,
@@ -42,7 +42,7 @@ test at tests/generation-origins.test.cjs:94:1
         reason: 'running',
         truncated: false,
         version: 1
-  
+
       at TestContext.<anonymous> (/dev/shm/vibereal-baseline/tests/generation-origins.test.cjs:102:14)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
@@ -61,7 +61,7 @@ test at tests/generation-origins.test.cjs:150:1
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   ... Skipped lines
-  
+
     {
       camera: {
         controller: null,
@@ -99,7 +99,7 @@ test at tests/generation-origins.test.cjs:150:1
         truncated: true,
         version: 1
       },
-  
+
       at TestContext.<anonymous> (/dev/shm/vibereal-baseline/tests/generation-origins.test.cjs:160:12)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
@@ -122,7 +122,7 @@ test at tests/visit-generation-history.test.cjs:194:1
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   ... Skipped lines
-  
+
     {
       camera: {
         controller: null,
@@ -147,7 +147,7 @@ test at tests/visit-generation-history.test.cjs:194:1
         reason: 'running',
         truncated: false,
         version: 1
-  
+
       at TestContext.<anonymous> (/dev/shm/vibereal-baseline/tests/visit-generation-history.test.cjs:202:12)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1402:25)
