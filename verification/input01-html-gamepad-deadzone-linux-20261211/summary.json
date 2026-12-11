@@ -1,0 +1,132 @@
+{
+  "feature": "INPUT-01 standalone HTML gamepad stick deadzone sensitivity",
+  "status": "pr_open_independent_review_pending",
+  "branch": "codex/input01-html-gamepad-deadzone-20261211",
+  "base_sha": "4ec6db4f5871a7203683ca52ddc0fd2ea91760dd",
+  "recorded_at": "2026-12-11T15:46:41Z",
+  "scope": {
+    "player": "Standalone exported HTML game",
+    "setting": "Left-stick deadzone 5–50% in 5% increments, default 25%; lower values respond to smaller stick deflections.",
+    "persistence": "Game-specific localStorage key; invalid or out-of-step stored values fall back to 25%.",
+    "application": "The settings dialog suspends gameplay gamepad input. The selected threshold is applied as gameplay resumes after closing it.",
+    "out_of_scope": [
+      "Physical gamepad calibration or haptics acceptance",
+      "Browser-specific Gamepad API behavior on physical devices",
+      "Mac/Windows native or deployed-player gamepad settings"
+    ]
+  },
+  "changes": [
+    "Added a validated left-stick deadzone preference and dynamic threshold to standard-mapped gamepad input.",
+    "Added a per-game range control, percentage output, saved preference and accessible value text to standalone HTML player settings.",
+    "Extended exported HTML contract checks and documented sensitivity behavior in the player manual."
+  ],
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/player-controls.test.cjs",
+        "exit_code": 0,
+        "result": "11/11 passed, including validation, per-game persistence, default and invalid values, blocked-storage fallback, and live threshold changes after closing the settings dialog.",
+        "log": "logs/node-player-controls.log"
+      },
+      {
+        "command": "go test -v ./internal/studio -run 'TestGameReleaseHTML' -count=1",
+        "exit_code": 0,
+        "result": "HTML release export contract tests passed, including the embedded gamepad deadzone control.",
+        "log": "logs/go-html-export.log"
+      },
+      {
+        "command": "node --check web/player-controls.js",
+        "exit_code": 0,
+        "result": "Changed JavaScript parses successfully.",
+        "log": "logs/js-syntax.log"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "result": "No whitespace errors in the feature diff.",
+        "log": "logs/git-diff-check.log"
+      }
+    ],
+    "known_unrelated_failure": {
+      "command": "node --test --test-concurrency=1 tests/player-controls.test.cjs tests/engine.test.cjs tests/levels.test.cjs",
+      "exit_code": 1,
+      "result": "56/57 passed. The sole failure is the existing format-13 Generic-Health-Inventory fixture rejected by web/runtime/levels.js, whose current multi-level format gate accepts versions 3–10.",
+      "baseline_confirmation": "The same fixture/version-gate mismatch is recorded in prior INPUT-02 and INPUT-01 context verification on the unchanged base behavior; this feature does not modify the level format gate or fixture.",
+      "log": "logs/node-combined.log"
+    },
+    "github_actions_started": false,
+    "github_status_checks_posted": false
+  },
+  "platform_limits": {
+    "verified": [
+      "Linux x86_64 player-controls unit tests",
+      "Linux standalone HTML release export contract"
+    ],
+    "not_verified": [
+      "Physical gamepad calibration or haptics",
+      "Browser-specific Gamepad API behavior on device",
+      "Mac/Windows native or deployed-player settings and device acceptance"
+    ]
+  },
+  "github": {
+    "open_author_prs_before_creation": 0,
+    "actions_started": false,
+    "status_checks_posted": false,
+    "observations": [
+      {
+        "head_sha": "5734a5b2c33c4460458aae478d4dcb89ac169c24",
+        "pull_request_workflow_runs": [],
+        "combined_statuses": []
+      }
+    ],
+    "verification_comment_url": "https://github.com/zxcv859500/vibereal/pull/211#issuecomment-7626076446"
+  },
+  "pull_request": {
+    "number": 211,
+    "url": "https://github.com/zxcv859500/vibereal/pull/211",
+    "title": "INPUT-01: Configure HTML gamepad stick deadzone",
+    "state": "open",
+    "draft": false,
+    "base": "main",
+    "base_sha": "4ec6db4f5871a7203683ca52ddc0fd2ea91760dd",
+    "branch": "codex/input01-html-gamepad-deadzone-20261211",
+    "initial_head_sha": "5734a5b2c33c4460458aae478d4dcb89ac169c24",
+    "head_sha_at_observation": "5734a5b2c33c4460458aae478d4dcb89ac169c24",
+    "workflow_runs": [],
+    "combined_statuses": [],
+    "actions_started": false,
+    "created_at": "2026-12-11T15:47:49Z",
+    "merged": false
+  },
+  "review": {
+    "status": "independent_review_requested",
+    "reviewed_head_sha": null,
+    "comment_url": null,
+    "actionable_findings": null,
+    "unresolved_inline_threads": null
+  },
+  "merge": {
+    "status": "pending"
+  },
+  "source_sha256": {
+    "web/player-controls.js": "495ffecd6049dea4dddefff2ff5683c06240ec96d2fda62860c851c1b9f9d6cd",
+    "web/player.tmpl": "b6a6a946f2deb5d3577eb240573d6283975a5ba78896ab5ffc644df51a214404",
+    "tests/player-controls.test.cjs": "232f3ee080cd811b73c31325f846bac709b77b3aa5009da512efeabac9107592",
+    "internal/studio/export_release_html_test.go": "1739341537a221151a829b8c103d8ed28a548048dd24e598d215898d893d5031",
+    "web/manual.html": "eef30cba81a329e1ea7297fa6f7cc3af8b228392733aa003e9c26d2fbdf3c936",
+    "docs/REMAINING-WORK.ko.md": "99e5b47f3f4840a151748124ec07d79cb51f978d74ce4bc60675343996a7506b",
+    "docs/ROADMAP.ko.md": "3df939a5a47927baee612ecae98aa1fc601d41199fa192767b09cb580b5b7c94"
+  },
+  "log_sha256": {
+    "verification/input01-html-gamepad-deadzone-linux-20261211/logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/input01-html-gamepad-deadzone-linux-20261211/logs/go-html-export.log": "a227a419f102b528b8a95f1facb18dd2e2437d2e3d45e2ac54a9a6b30a673c70",
+    "verification/input01-html-gamepad-deadzone-linux-20261211/logs/js-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/input01-html-gamepad-deadzone-linux-20261211/logs/node-combined.log": "2d6d461df1dd81c3cafa5b0833f2625eced9862659943436b27ca9f11441a6fa",
+    "verification/input01-html-gamepad-deadzone-linux-20261211/logs/node-player-controls.log": "8d00f0d96c4273db3cfc87d8ad8e082d79b48455917f00329a2811f98ce62bfe"
+  },
+  "updated_at": "2026-12-11T15:49:30Z",
+  "branch_cleanup": {
+    "local_feature_branch_deleted": false,
+    "remote_feature_branch_deleted": false
+  }
+}
