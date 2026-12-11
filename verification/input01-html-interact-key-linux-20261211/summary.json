@@ -7,7 +7,11 @@
     "number": 206,
     "url": "https://github.com/zxcv859500/vibereal/pull/206",
     "featureCommit": "fe5ad8032bf3445b27d2bd8927735eeecd87f2a3",
-    "stateAtEvidenceUpdate": "open"
+    "reviewedHead": "ca31cc454efb3f57a2a8a72bae01f765d98d5973",
+    "fixCommit": "ca31cc454efb3f57a2a8a72bae01f765d98d5973",
+    "stateAtEvidenceUpdate": "merged",
+    "mergedAt": "2026-12-11T12:19:43Z",
+    "mergeCommit": "21b8cf6e16196371748b1b02b7b8f31d4546cc28"
   },
   "changes": [
     "Exported HTML games include an accessible interaction-key settings dialog with capture, reset-to-E, reserved-key rejection, and a clear persistence status.",
@@ -91,12 +95,24 @@
     "tests/levels.test.cjs": "e058edd5c60a496f4b89b64ef32d5a156e422c5b32e70b2e8877ed9699f05ce0",
     "web/runtime/levels.js": "7cfa32d16fe6895c43c35f35fb190efb6fe8de115ca91dcb3b9a26944044b946",
     "web/manual.html": "549b897e0347be145cba7874b0d42651ab526bf96311510946db98c1c9d00ffc",
-    "docs/REMAINING-WORK.ko.md": "623e13631490ca483a94aa1f862a8bd81d80ff35df6615bbc4a15a4320591636",
-    "docs/ROADMAP.ko.md": "b870a85e7a215eca4ab79c17b2b1bf69b99fd9be0db7593436c82001ce7c9dea"
+    "docs/REMAINING-WORK.ko.md": "6c58d09a6b16b9d7e4521e0bbb1935cfc24d563dabb53a9869fa13d370c14140",
+    "docs/ROADMAP.ko.md": "4190110091b7488afc33348b7500c09f96b25f3ec0e1aaeb95662951f7019d85"
   },
   "review": {
-    "independentReview": "pending on corrected PR head",
+    "independentReview": "No actionable findings on reviewed head ca31cc454efb3f57a2a8a72bae01f765d98d5973.",
+    "comment": "https://github.com/zxcv859500/vibereal/pull/206#issuecomment-7620193242",
+    "nonBlockingNote": "The reviewer noted that prior interaction codes remain intercepted/listed after rebinding. In this runtime they trigger no gameplay action; no user-visible defect was found.",
     "selfAudit": "Before requesting independent review, found that the exported HTML level wrapper did not forward the engine's setInteractionCode method, so captured key changes were not applied to the live game. Exposed the setter and added an HTML wrapper regression test."
+  },
+  "githubStateAtMerge": {
+    "pullRequestState": "merged",
+    "reviewedHead": "ca31cc454efb3f57a2a8a72bae01f765d98d5973",
+    "pullRequestWorkflowRuns": [],
+    "combinedStatusContexts": [],
+    "reviewSubmissions": [],
+    "inlineReviewThreads": [],
+    "independentReviewTopLevelComment": "https://github.com/zxcv859500/vibereal/pull/206#issuecomment-7620193242",
+    "localResultsAreGitHubChecks": false
   },
   "logHandling": "Trailing whitespace on blank Node TAP output lines was trimmed so staged git diff --check is clean; test names, assertions, results and counts are unchanged.",
   "limits": [
