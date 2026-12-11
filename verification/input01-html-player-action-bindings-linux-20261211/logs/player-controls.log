@@ -1,0 +1,12 @@
+✔ standalone player key settings rebind, persist and keep every action unique per exported game (2.888498ms)
+✔ legacy interaction preference migrates and reset restores all defaults (0.390366ms)
+✔ storage failures keep valid key settings for the current session (0.674693ms)
+✔ key validation reserves movement, rejects duplicates and labels the default jump key (0.260442ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132.924689

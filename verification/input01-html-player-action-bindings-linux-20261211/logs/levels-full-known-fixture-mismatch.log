@@ -1,0 +1,36 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML level wrapper forwards interaction key rebinding to the viewport engine (61.155641ms)
+✔ HTML level wrapper forwards complete standalone action bindings (26.696842ms)
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (441.058737ms)
+✔ HTML rejects invalid portal play time before changing the visit (1.157789ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (159.752963ms)
+✖ HTML carries generic health and inventory from one custom level into the next (1.836328ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (376.406542ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (433.54974ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (329.966596ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (29.327777ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (68.269031ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (173.550046ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2302.870788
+
+✖ failing tests:
+
+test at tests/levels.test.cjs:154:1
+✖ HTML carries generic health and inventory from one custom level into the next (1.836328ms)
+  Error: 프로젝트 형식 버전을 확인하세요.
+      at Object.mount (/workspace/vibereal/web/runtime/levels.js:8:62)
+      at mount (/workspace/vibereal/tests/levels.test.cjs:44:32)
+      at TestContext.<anonymous> (/workspace/vibereal/tests/levels.test.cjs:156:41)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

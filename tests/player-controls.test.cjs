@@ -18,8 +18,15 @@ function element(){
   };
 }
 
+class MapStorage{
+  constructor(){this.values=new Map();}
+  getItem(key){return this.values.get(key)||null;}
+  setItem(key,value){this.values.set(key,String(value));}
+}
+
 function harness(storage=new MapStorage()){
-  const ids=['input-dialog','bind-interact','interact-key','input-settings-status','reset-interact','input-settings','close-input-settings','interaction-hint'];
+  const ids=['input-dialog','bind-jump','jump-key','bind-interact','interact-key','bind-restart','restart-key',
+    'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint'];
   const elements=Object.fromEntries(ids.map(id=>[id,element()]));
   const document={getElementById(id){return elements[id]||null;}};
   const listeners=new Map();
@@ -31,76 +38,101 @@ function harness(storage=new MapStorage()){
   return {elements,win,settings:controls.create('game.html:quest',{document,window:win,storage}),storage};
 }
 
-class MapStorage{
-  constructor(){this.values=new Map();}
-  getItem(key){return this.values.get(key)||null;}
-  setItem(key,value){this.values.set(key,String(value));}
-}
-
 function keyEvent(code,extra={}){
   return {code,repeat:false,prevented:false,stopped:false,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},stopImmediatePropagation(){this.stopped=true;},...extra};
 }
 
-test('player input settings rebind and persist an allowed interaction key per exported game',()=>{
+test('standalone player key settings rebind, persist and keep every action unique per exported game',()=>{
   const h=harness(),changed=[];
-  assert.equal(h.settings.interactionCode,'KeyE');
-  const mounted=h.settings.mount(code=>changed.push(code));
+  assert.deepEqual(h.settings.bindings,{jump:'Space',interact:'KeyE',restart:'KeyR'});
+  const mounted=h.settings.mount(value=>changed.push(value));
+  assert.equal(h.elements['jump-key'].textContent,'Space');
   assert.equal(h.elements['interact-key'].textContent,'E');
+  assert.equal(h.elements['restart-key'].textContent,'R');
+  assert.equal(h.elements['jump-hint'].textContent,'Space');
+  assert.equal(h.elements['restart-hint'].textContent,'R');
   h.elements['input-settings'].click();
   assert.equal(h.elements['input-dialog'].open,true);
-  h.elements['bind-interact'].click();
+
+  h.elements['bind-jump'].click();
   h.win.dispatch('keydown',keyEvent('Escape'));
-  assert.equal(h.elements['interact-key'].textContent,'E','Escape cancels key capture without changing the binding');
-  h.elements['bind-interact'].click();
-  const reserved=keyEvent('KeyW');
-  h.win.dispatch('keydown',reserved);
-  assert.equal(reserved.prevented,true,'capture prevents gameplay from seeing a rejected binding key');
+  assert.equal(mounted.bindings.jump,'Space','Escape cancels key capture without changing the binding');
+  h.elements['bind-jump'].click();
+  const movement=keyEvent('KeyW');
+  h.win.dispatch('keydown',movement);
+  assert.equal(movement.prevented,true,'capture prevents gameplay from seeing a rejected movement key');
   assert.match(h.elements['input-settings-status'].textContent,/WASD/);
-  const selected=keyEvent('KeyQ');
-  h.win.dispatch('keydown',selected);
-  assert.equal(selected.stopped,true);
-  assert.equal(mounted.interactionCode,'KeyQ');
-  assert.deepEqual(changed,['KeyQ']);
-  assert.equal(h.elements['interact-key'].textContent,'Q');
-  assert.equal(h.elements['interaction-hint'].textContent,'Q 또는 화면 클릭 상호작용');
-  assert.equal(h.storage.getItem(h.settings.storageKey),'KeyQ');
+  h.win.dispatch('keydown',keyEvent('KeyQ'));
+  assert.equal(mounted.bindings.jump,'KeyQ');
+  assert.equal(h.elements['jump-hint'].textContent,'Q','the gameplay hint follows the selected jump key');
+
+  h.elements['bind-interact'].click();
+  h.win.dispatch('keydown',keyEvent('KeyQ'));
+  assert.equal(mounted.bindings.interact,'KeyE','a key already assigned to jump is rejected');
+  assert.match(h.elements['input-settings-status'].textContent,/점프/);
+  h.win.dispatch('keydown',keyEvent('KeyI'));
+  assert.equal(mounted.bindings.interact,'KeyI');
+  assert.equal(h.elements['interaction-hint'].textContent,'I 또는 화면 클릭 상호작용');
+
+  h.elements['bind-restart'].click();
+  h.win.dispatch('keydown',keyEvent('KeyI'));
+  assert.equal(mounted.bindings.restart,'KeyR');
+  assert.match(h.elements['input-settings-status'].textContent,/상호작용/);
+  h.win.dispatch('keydown',keyEvent('Digit4'));
+  assert.equal(mounted.bindings.restart,'Digit4');
+  assert.equal(h.elements['restart-hint'].textContent,'4','the gameplay hint follows the selected restart key');
+  assert.equal(h.storage.getItem(h.settings.storageKey),JSON.stringify({jump:'KeyQ',interact:'KeyI',restart:'Digit4'}));
+  assert.deepEqual(changed,[
+    {jump:'KeyQ',interact:'KeyE',restart:'KeyR'},
+    {jump:'KeyQ',interact:'KeyI',restart:'KeyR'},
+    {jump:'KeyQ',interact:'KeyI',restart:'Digit4'}
+  ]);
 
   const reopened=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:h.win,storage:h.storage});
-  assert.equal(reopened.interactionCode,'KeyQ','the browser preference is restored on a later open');
-  assert.equal(controls.create('game.html:other',{document:{getElementById(){return null;}},window:h.win,storage:h.storage}).interactionCode,'KeyE','different exported games keep separate preferences');
+  assert.deepEqual(reopened.bindings,{jump:'KeyQ',interact:'KeyI',restart:'Digit4'},'preferences are restored on a later open');
+  assert.deepEqual(controls.create('game.html:other',{document:{getElementById(){return null;}},window:h.win,storage:h.storage}).bindings,
+    controls.DEFAULT_BINDINGS,'different exported games keep separate preferences');
   mounted.dispose();
 });
 
-test('reset restores E and storage failures keep the selected key for the current session',()=>{
-  const h=harness(),changed=[];
-  const mounted=h.settings.mount(code=>changed.push(code));
-  h.elements['bind-interact'].click();
-  h.win.dispatch('keydown',keyEvent('Digit4'));
-  assert.equal(mounted.interactionCode,'Digit4');
-  h.elements['reset-interact'].click();
-  assert.equal(mounted.interactionCode,'KeyE');
-  assert.equal(h.elements['interaction-hint'].textContent,'E 또는 화면 클릭 상호작용');
-  assert.deepEqual(changed,['Digit4','KeyE']);
-  mounted.dispose();
+test('legacy interaction preference migrates and reset restores all defaults',()=>{
+  const h=harness();
+  h.storage.setItem(h.settings.legacyStorageKey,'KeyF');
+  const migrated=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:h.win,storage:h.storage});
+  assert.deepEqual(migrated.bindings,{jump:'Space',interact:'KeyF',restart:'KeyR'});
 
+  const mounted=h.settings.mount(value=>{});
+  h.elements['bind-jump'].click();
+  h.win.dispatch('keydown',keyEvent('KeyQ'));
+  h.elements['reset-input'].click();
+  assert.deepEqual(mounted.bindings,controls.DEFAULT_BINDINGS);
+  assert.equal(h.elements['interaction-hint'].textContent,'E 또는 화면 클릭 상호작용');
+  mounted.dispose();
+});
+
+test('storage failures keep valid key settings for the current session',()=>{
   const brokenStorage={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');}};
-  const blocked=harness(brokenStorage),blockedChanges=[];
-  blocked.settings.mount(code=>blockedChanges.push(code));
-  assert.match(blocked.elements['input-settings-status'].textContent,/현재 탭에서만/);
-  blocked.elements['bind-interact'].click();
-  blocked.win.dispatch('keydown',keyEvent('KeyF'));
-  assert.deepEqual(blockedChanges,['KeyF']);
-  assert.equal(blocked.elements['interact-key'].textContent,'F');
-  assert.match(blocked.elements['input-settings-status'].textContent,/현재 탭에서만/);
-  blocked.settings.dispose();
+  const h=harness(brokenStorage),changed=[];
+  const mounted=h.settings.mount(value=>changed.push(value));
+  assert.match(h.elements['input-settings-status'].textContent,/현재 탭에서만/);
+  h.elements['bind-jump'].click();
+  h.win.dispatch('keydown',keyEvent('KeyF'));
+  assert.deepEqual(mounted.bindings,{jump:'KeyF',interact:'KeyE',restart:'KeyR'});
+  assert.deepEqual(changed,[{jump:'KeyF',interact:'KeyE',restart:'KeyR'}]);
+  assert.match(h.elements['input-settings-status'].textContent,/현재 탭에서만/);
+  mounted.dispose();
 
   const deniedWindow={addEventListener(){},removeEventListener(){},get localStorage(){throw new Error('security policy');}};
   const denied=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:deniedWindow});
-  assert.equal(denied.interactionCode,'KeyE','a browser that blocks localStorage still gets the default control');
+  assert.deepEqual(denied.bindings,controls.DEFAULT_BINDINGS,'a browser that blocks localStorage retains default controls');
 });
 
-test('only unreserved letter and digit keys can be assigned',()=>{
-  for(const code of ['KeyW','KeyA','KeyS','KeyD','KeyR','Space','ArrowUp','Enter','Escape','F1'])assert.equal(controls.validInteractionCode(code),false,code);
-  for(const code of ['KeyE','KeyQ','KeyZ','Digit0','Digit9'])assert.equal(controls.validInteractionCode(code),true,code);
+test('key validation reserves movement, rejects duplicates and labels the default jump key',()=>{
+  for(const code of ['KeyW','KeyA','KeyS','KeyD','ArrowUp','Enter','Escape','F1'])assert.equal(controls.validBindableCode(code),false,code);
+  for(const code of ['KeyE','KeyQ','KeyR','Digit0','Digit9'])assert.equal(controls.validBindableCode(code),true,code);
+  assert.equal(controls.validInteractionCode('KeyR'),false,'legacy interaction-only binding keeps its prior contract');
+  assert.equal(controls.validBindings({jump:'KeyQ',interact:'KeyQ',restart:'KeyR'}),false);
+  assert.equal(controls.validBindings({jump:'Space',interact:'KeyE',restart:'KeyR'}),true);
   assert.equal(controls.labelFor('Digit6'),'6');
+  assert.equal(controls.labelFor('Space'),'Space');
 });
