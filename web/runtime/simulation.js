@@ -37,7 +37,7 @@
   }
   function cpKeys(value,unique=true){const list=cpList(value,128);if(list.some(k=>typeof k!=='string'||k.length>64)||unique&&new Set(list).size!==list.length)cpFail('입력 key 목록을 확인하세요.');return list.slice();}
   function cpSource(options){
-    cpFields(options,['source','context','identity','declarations','portalCatalog','simulation','physics','behavior','history','contentHash','catalogHash'],['colliders','projectFunctions','uiActions','budget']);
+    cpFields(options,['source','context','identity','declarations','portalCatalog','simulation','physics','behavior','history','contentHash','catalogHash'],['colliders','projectFunctions','uiActions','debugger','budget']);
     if(!options.context||!options.source)cpFail('독립 원본과 수명 설정이 필요합니다.');
     if(['visit','gameState','arrivalGateId'].some(k=>Object.hasOwn(options.source,k))||['visit','generationHistory'].some(k=>Object.hasOwn(options.context,k)))cpFail('후보 원본에 방문/도착 overlay를 넣을 수 없습니다.');
     cpHash(options.contentHash);cpHash(options.catalogHash);
@@ -77,7 +77,7 @@
 
   function create(source, colliders = [], projectFunctions = [], context, execution = {}) {
     const restored=checkpointRequests.get(execution);
-    if(!restored&&(!execution||typeof execution!=='object'||Array.isArray(execution)||Object.keys(execution).some(k=>k!=='deferStart')||(Object.hasOwn(execution,'deferStart')&&typeof execution.deferStart!=='boolean')))throw new Error('게임 시작 옵션을 확인하세요.');
+    if(!restored&&(!execution||typeof execution!=='object'||Array.isArray(execution)||Object.keys(execution).some(k=>!['deferStart','debugger'].includes(k))||(Object.hasOwn(execution,'deferStart')&&typeof execution.deferStart!=='boolean')))throw new Error('게임 시작 옵션을 확인하세요.');
     let started=false,operationDepth=0,capturing=false,privateReady=!!restored;
     let audioSequence=0,audioEvents=[];
     const H=globalThis.VibeTransforms;
@@ -186,7 +186,7 @@
       modePreset.objective === 'reachExit' ? '시간 안에 관문에 도착하세요.' :
       modePreset.objective === 'surviveTimer' ? '시간이 끝날 때까지 가시 덤불을 피하세요.' :
       scene.goal === 0 ? '관문으로 이동하세요.' : '수정을 모아 관문에 도착하세요.';
-    let keys = new Set(), lastJump = 0,lastInteract=0, jumpPending = false, paused = false, interactions=0;
+    let keys = new Set(), lastJump = 0,lastInteract=0, jumpPending = false, paused = false, interactions=0,debuggerInputSequence=0;
     let airSpeed = 0, grounded = arrival.y === 0;
     let world, playerBody;
     let height = 0.6 * (actor?.scale||1),rigid = [],bodyInfo=new Map();
@@ -747,6 +747,9 @@
 
     function input(state) {
       if(disposed)return;
+      if(state.debugger&&Number.isSafeInteger(state.debugger.sequence)&&state.debugger.sequence>debuggerInputSequence){
+        behavior?.debugCommand(state.debugger);debuggerInputSequence=state.debugger.sequence;
+      }
       if(!started)state={...state,paused:true};
       const inputBlocked=!!state.paused||!!state.blocked;
       const nextKeys=new Set(inputBlocked?[]:state.keys);
@@ -932,7 +935,7 @@
       if (mode !== 'play' || portal) return false;
       syncAttached();
       physicsStepping=true;
-      if(!actor){jumpPending=false;interactions=0;behavior?.prePhysicsTick();return mode==='play'&&!portal;}
+      if(!actor){jumpPending=false;interactions=0;behavior?.prePhysicsTick();return mode==='play'&&!portal&&!behavior?.debuggerPaused();}
       const [dx, dz] = movement(dt);
       const support=grounded?world.supportVelocity(playerBody):null;
       world.drive(playerBody, dx * speed + (support?.x ?? 0), dz * speed + (support?.z ?? 0), dt);
@@ -944,7 +947,7 @@
       if(grounded&&(dx!==0||dz!==0))world.tryStepUp(playerBody,[dx*speed*dt,dz*speed*dt],[dx,dz]);
       jumpPending = false;
       behavior?.prePhysicsTick();
-      return mode==='play'&&!portal;
+      return mode==='play'&&!portal&&!behavior?.debuggerPaused();
     }
 
     function afterPhysics(dt) {
@@ -975,7 +978,7 @@
     }
 
     function advance(elapsed) {
-      if (disposed || !started || paused || mode !== 'play' || portal || !Number.isFinite(elapsed) || elapsed <= 0) return;
+      if (disposed || !started || paused || behavior?.debuggerPaused() || mode !== 'play' || portal || !Number.isFinite(elapsed) || elapsed <= 0) return;
       if (modePreset.countdown) {
         timer = Math.max(0, timer - elapsed);
         if (timer <= 0) {
@@ -988,7 +991,7 @@
       if (world) {try{world.advance(dt, beforePhysics, afterPhysics);}finally{physicsStepping=false;}}
       else {
         const steps = Math.ceil(dt / (1 / 90));
-        for (let i = 0; i < steps && mode === 'play' && !portal; i++) legacyStep(dt / steps);
+        for (let i = 0; i < steps && mode === 'play' && !portal && !behavior?.debuggerPaused(); i++) legacyStep(dt / steps);
       }
     }
 
@@ -1052,7 +1055,7 @@
         ...(pendingAudioEvents.length?{audioEvents:pendingAudioEvents}:{}),
         ...(logic?{logic}:{}),
         // Rule diagnostics are ephemeral UI data, never part of visit/checkpoint state.
-        ...(!pure&&behavior?{ruleTrace:behavior.ruleTrace(),functionTrace:behavior.functionTrace()}:{}),
+        ...(!pure&&behavior?{ruleTrace:behavior.ruleTrace(),functionTrace:behavior.functionTrace(),debuggerTrace:behavior.debuggerTrace()}:{}),
         ...(!pure?{componentTrace:componentRuntimeTrace()}:{}),
         ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:modePreset.countdown?timer:null,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
       };
@@ -1228,11 +1231,12 @@
       const visiting=new Set(),depths=new Map();function depth(entry){const id=entry.ref.actorId;if(depths.has(id))return depths.get(id);if(visiting.has(id))cpFail('초기 부모가 순환합니다.');visiting.add(id);let result=1;if(entry.parentRef){const parent=seen.get(entry.parentRef.actorId);if(!parent||!cpSame(parent.ref,entry.parentRef))cpFail('초기 경계 부모가 없습니다.');result+=depth(parent);}visiting.delete(id);if(result>32)cpFail('초기 경계 깊이를 초과했습니다.');depths.set(id,result);return result;}for(const entry of seen.values())depth(entry);return [...seen.values()];
     }
 
-    if(restored){try{hydrateCheckpoint(restored.data,restored.options);}catch(error){dispose();throw error;}}
+    if(restored){try{hydrateCheckpoint(restored.data,restored.options);behavior.configureDebugger(restored.options.debugger);}catch(error){dispose();throw error;}}
     ready=true;
     try{
     if(preparedBehavior){
       behavior=preparedBehavior;
+      behavior.configureDebugger(execution.debugger);
       if(lifecycle){
         const removed=lifecycle.config.actors.filter(seed=>!registry.reference(seed.id)).map(seed=>({session:lifecycle.config.session,levelId:lifecycle.config.levelId,actorId:seed.id,generation:0}));
         const deactivated=registry.snapshot().actors.filter(record=>!active(record.id)).map(record=>registry.reference(record.id));

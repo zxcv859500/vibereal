@@ -310,7 +310,7 @@ func (d *desktop) runtimePrepared(ack desktopInput) error {
 	if err := v.acceptUIViewport(ack.UIViewport); err != nil {
 		return err
 	}
-	id, err := d.app.hostEngine.StartLifecycle(v.scene, []enginehost.Collider{}, v.library, enginehost.LifecycleOptions{Context: v.context, VisitEpoch: v.epoch, ResourceRevision: v.revision, UI: v.ui, CheckpointBasis: v.checkpointBasis, RestoreCandidate: v.restoreCandidate})
+	id, err := d.app.hostEngine.StartLifecycle(v.scene, []enginehost.Collider{}, v.library, enginehost.LifecycleOptions{Context: v.context, VisitEpoch: v.epoch, ResourceRevision: v.revision, UI: v.ui, CheckpointBasis: v.checkpointBasis, RestoreCandidate: v.restoreCandidate, Debugger: d.debuggerConfiguration()})
 	if err != nil {
 		return err
 	}

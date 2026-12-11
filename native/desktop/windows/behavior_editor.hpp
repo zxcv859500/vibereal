@@ -11,7 +11,7 @@ void logic(HWND owner, HINSTANCE instance, HFONT font, int dpi, const Json &stat
 // Local draft subforms: no IPC and no fabricated declarations are persisted.
 bool componentsDraft(HWND owner,HINSTANCE instance,HFONT font,int dpi,const Json &state,Json &object);
 bool logicDraft(HWND owner,HINSTANCE instance,HFONT font,int dpi,const Json &state,Json &logic);
-void runtime(HWND owner, HINSTANCE instance, HFONT font, int dpi);
+void runtime(HWND owner, HINSTANCE instance, HFONT font, int dpi, Send send);
 // Keeps an unsuccessful host validation in the editing window, preserving the draft.
 void packet(const Json &message);
 }

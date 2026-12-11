@@ -81,11 +81,15 @@
     NSUInteger _runtimeFunctionTraceOmitted;
     BOOL _runtimeComponentTraceTruncated;
     NSUInteger _runtimeComponentTraceOmitted;
+    NSDictionary *_runtimeDebuggerTrace;
+    NSArray *_runtimeBreakpoints;
+    int64_t _runtimeDebuggerSequence;
     VRBehaviorWindow *_behaviorEditor;
     NSString *_behaviorMode, *_behaviorTarget, *_behaviorLevel,*_projectRevision,*_behaviorRevision;
     NSArray *_projectFunctions,*_projectFunctionUsage,*_behaviorSubmittedFunctions,*_componentTypes;
     NSWindow *_runtimeLogicWindow;
     NSTextView *_runtimeLogicText;
+    NSTextField *_runtimeBreakpointField;
 }
 - (void)showDock:(NSInteger)mode;
 - (void)status:(NSString *)text;

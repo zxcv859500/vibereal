@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"vibereal.studio/editor/internal/enginewire"
 )
 
 func behaviorScene(t *testing.T) Scene {
@@ -151,6 +153,32 @@ func TestBehaviorGameDefinitionsAndRuntimeState(t *testing.T) {
 	d.receiveInput(desktopInput{Keys: []string{"KeyE"}, Paused: true})
 	if d.held.Interact != 1 {
 		t.Fatal("paused E press replayed")
+	}
+}
+
+func TestDebuggerCommandsAreValidatedAndRetainedBeforePlay(t *testing.T) {
+	d := &desktop{app: &studio{}, scene: json.RawMessage(`{}`)}
+	breakpoint := "world/rule/openDoor#action:0"
+	if err := d.handle(desktopInput{Type: "input", Debugger: &enginewire.DebuggerCommand{Sequence: 1, Command: "breakpoints", Breakpoints: []string{breakpoint}}}); err != nil {
+		t.Fatal(err)
+	}
+	if d.debuggerCommandSequence != 1 || len(d.debuggerStart.Breakpoints) != 1 || d.debuggerStart.Breakpoints[0] != breakpoint || d.held.Debugger == nil {
+		t.Fatal("breakpoints were not retained for the next play start")
+	}
+	if err := d.handle(desktopInput{Type: "input", Debugger: &enginewire.DebuggerCommand{Sequence: 1, Command: "pause", Breakpoints: []string{breakpoint}}}); err == nil {
+		t.Fatal("replayed debugger command sequence accepted")
+	}
+	if err := d.handle(desktopInput{Type: "input", Debugger: &enginewire.DebuggerCommand{Sequence: 2, Command: "pause", Breakpoints: []string{breakpoint}}}); err != nil || !d.debuggerStart.Paused {
+		t.Fatal("pause command not retained", err)
+	}
+	if err := d.handle(desktopInput{Type: "input", Debugger: &enginewire.DebuggerCommand{Sequence: 3, Command: "resume", Breakpoints: []string{breakpoint}}}); err != nil || d.debuggerStart.Paused {
+		t.Fatal("resume command not retained", err)
+	}
+	if err := d.handle(desktopInput{Type: "input", Debugger: &enginewire.DebuggerCommand{Sequence: 4, Command: "step", Breakpoints: []string{"bad key"}}}); err == nil {
+		t.Fatal("invalid breakpoint accepted")
+	}
+	if d.debuggerCommandSequence != 3 {
+		t.Fatal("invalid debugger command advanced the accepted sequence")
 	}
 }
 

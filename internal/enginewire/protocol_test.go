@@ -67,6 +67,29 @@ func TestHandshakeInputAndJobContracts(t *testing.T) {
 	if ValidateInput(InputState{Seq: MaxSequence + 1}, InputState{}) == nil {
 		t.Fatal("unsafe sequence")
 	}
+	command := &DebuggerCommand{Sequence: 1, Command: "step", Breakpoints: []string{"world/rule/openDoor#action:0"}}
+	debugInput := InputState{Seq: 1, Debugger: command}
+	if err := ValidateInput(debugInput, InputState{}); err != nil {
+		t.Fatal("valid debugger command rejected", err)
+	}
+	if err := ValidateInput(InputState{Seq: 2, Debugger: command}, debugInput); err != nil {
+		t.Fatal("identical command retry rejected", err)
+	}
+	changed := *command
+	changed.Command = "resume"
+	if err := ValidateInput(InputState{Seq: 2, Debugger: &changed}, debugInput); err == nil {
+		t.Fatal("same debugger sequence changed command")
+	}
+	for _, bad := range []DebuggerCommand{
+		{Sequence: 0, Command: "pause"},
+		{Sequence: 1, Command: "execute"},
+		{Sequence: 1, Command: "pause", Breakpoints: []string{"world/rule/bad key#action:0"}},
+		{Sequence: 1, Command: "pause", Breakpoints: []string{"world/rule/r#0-then/action:0", "world/rule/r#0-then/action:0"}},
+	} {
+		if ValidateDebuggerCommand(bad) == nil {
+			t.Fatalf("invalid debugger command accepted: %#v", bad)
+		}
+	}
 	request := JobRequest{Version: Version, Type: "job", ID: "one", Request: json.RawMessage(`{"kind":"starter"}`)}
 	raw, _ = json.Marshal(request)
 	if _, err := ParseJob(raw); err != nil {
@@ -230,6 +253,66 @@ func TestFunctionTraceFrameContract(t *testing.T) {
 	}
 }
 
+func TestDebuggerStartAndFrameContract(t *testing.T) {
+	start := Start{Version: Version, Type: "start", Scene: json.RawMessage(`{"objects":[{"id":"hero","body":{}}]}`),
+		Colliders: []Collider{{ID: "hero", Half: []float64{1, 1, 1}, Offset: []float64{0, 0, 0}}},
+		Debugger:  &DebuggerStart{Paused: true, Breakpoints: []string{"world/rule/openDoor#action:0"}}}
+	raw, err := json.Marshal(start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ValidateStart(raw); err != nil {
+		t.Fatal("valid debugger start rejected", err)
+	}
+	start.Debugger.Breakpoints = []string{"bad key"}
+	raw, _ = json.Marshal(start)
+	if _, err := ValidateStart(raw); err == nil {
+		t.Fatal("invalid debugger start accepted")
+	}
+	frame := `{"status":{"mode":"play","collected":0,"goal":0,"remaining":null,"message":""},"playTime":0,"poses":[{"id":"hero","p":[0,0,0],"q":[0,0,0,1],"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}],"hidden":[]}`
+	trace := `{"version":1,"paused":true,"reason":"breakpoint","location":"world/rule/openDoor#action:0","breakpoints":["world/rule/openDoor#action:0"],"events":[{"sequence":1,"kind":"breakpoint","key":"world/rule/openDoor#action:0","actionPath":"규칙 openDoor.actions[0]","actionType":"add"}],"truncated":false,"omitted":0}`
+	ids := map[string]bool{"hero": true}
+	defaultTrace := `{"version":1,"paused":false,"reason":"running","location":null,"breakpoints":[],"events":[],"truncated":false,"omitted":0}`
+	if err := ValidateFrame([]byte(strings.TrimSuffix(frame, `}`)+`,"debuggerTrace":`+defaultTrace+`}`), ids); err != nil {
+		t.Fatal("default debugger trace rejected", err)
+	}
+	withTrace := strings.TrimSuffix(frame, `}`) + `,"debuggerTrace":` + trace + `}`
+	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
+		t.Fatal("valid debugger trace rejected", err)
+	}
+	for _, badTrace := range []string{
+		strings.Replace(trace, `"reason":"breakpoint"`, `"reason":"unknown"`, 1),
+		strings.Replace(trace, `"sequence":1`, `"sequence":0`, 1),
+		strings.Replace(trace, `"paused":true`, `"paused":false`, 1),
+		strings.Replace(trace, `"truncated":false,"omitted":0`, `"truncated":true,"omitted":0`, 1),
+		strings.Replace(trace, `"actionType":"add"`, `"actionType":"bad\nline"`, 1),
+		strings.Repeat(" ", 16*1024+1),
+	} {
+		bad := strings.TrimSuffix(frame, `}`) + `,"debuggerTrace":` + badTrace + `}`
+		if ValidateFrame([]byte(bad), ids) == nil {
+			t.Fatal("invalid debugger trace accepted", badTrace)
+		}
+	}
+}
+
+func TestDebuggerCommandMaximumBreakpointsFitInputBudget(t *testing.T) {
+	breakpoints := make([]string, 16)
+	for index := range breakpoints {
+		prefix := fmt.Sprintf("world/rule/r#action:%d-", index)
+		breakpoints[index] = prefix + strings.Repeat("x", 256-len(prefix))
+	}
+	input := Input{Version: Version, Type: "input", InputState: InputState{Seq: 1, Keys: []string{}, Debugger: &DebuggerCommand{
+		Sequence: 1, Command: "breakpoints", Breakpoints: breakpoints,
+	}}}
+	raw, err := Marshal(input, MaxInputBytes-1)
+	if err != nil {
+		t.Fatalf("maximum supported debugger command does not fit the input budget: %v", err)
+	}
+	if _, err := ParseInput(raw, InputState{}); err != nil {
+		t.Fatalf("maximum supported debugger command was rejected: %v", err)
+	}
+}
+
 func TestComponentTraceFrameContract(t *testing.T) {
 	frame := `{"status":{"mode":"play","collected":0,"goal":0,"remaining":null,"message":""},"playTime":0,"poses":[{"id":"hero","p":[0,0,0],"q":[0,0,0,1],"matrix":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}],"hidden":[]}`
 	ids := map[string]bool{"hero": true}
@@ -382,6 +465,15 @@ func TestComponentTraceAggregateFrameBudgetWithMaximumActors(t *testing.T) {
 		visible[id] = false
 		entries = append(entries, map[string]any{"id": id, "active": true, "renderPresent": true, "visible": false, "body": nil, "controller": nil})
 	}
+	debugEvents := make([]map[string]any, 0, 32)
+	for index := 1; index <= 32; index++ {
+		debugEvents = append(debugEvents, map[string]any{
+			"sequence": index, "kind": "action", "key": fmt.Sprintf("world/rule/r#action:%d", index),
+			"actionPath": strings.Repeat("p", 48), "actionType": "move", "detail": strings.Repeat("d", 96), "eventType": "start",
+		})
+	}
+	debuggerTrace := map[string]any{"version": 1, "paused": false, "reason": "running", "location": "world/rule/r#action:32",
+		"breakpoints": []string{}, "events": debugEvents, "truncated": false, "omitted": 0}
 	trace := map[string]any{"version": 1, "entries": entries, "truncated": false, "omitted": 0}
 	for {
 		raw, err := json.Marshal(trace)
@@ -401,7 +493,7 @@ func TestComponentTraceAggregateFrameBudgetWithMaximumActors(t *testing.T) {
 		"status":   map[string]any{"mode": "play", "collected": 0, "goal": 0, "remaining": nil, "message": strings.Repeat("m", MaxMessageBytes)},
 		"playTime": 0, "poses": poses, "hidden": hidden,
 		"logic":          map[string]any{"variables": variables, "once": []string{}, "visible": visible, "collision": map[string]any{}, "transforms": map[string]any{}},
-		"componentTrace": trace,
+		"componentTrace": trace, "debuggerTrace": debuggerTrace,
 	})
 	if err != nil {
 		t.Fatal(err)

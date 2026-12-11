@@ -172,7 +172,7 @@
     });
   }
   function prepare(options){
-    fields(options,['checkpoint','source','context','basis','declarations','targetSession','portalCatalog'],['colliders','projectFunctions','ui','budget','migrationPlan','fromDataVersion','toDataVersion']);
+    fields(options,['checkpoint','source','context','basis','declarations','targetSession','portalCatalog'],['colliders','projectFunctions','ui','debugger','budget','migrationPlan','fromDataVersion','toDataVersion']);
     const c=codec(),budget=budgetFor(options.budget),sim=globalThis.VibeSimulation,ui=globalThis.VibeGameUIRuntime;
     let simulationToken=null,uiToken=null;
     try{return c.transaction(budget,()=>{
@@ -191,7 +191,7 @@
       if(!level||!active||level.catalogHash!==meta.catalogHash||captureIdentity.levels[0]!==active)fail('활성 레벨/catalog이 다릅니다.');
       let sourceToken=null,uiActions;
       if(meta.hasUI){fields(options.ui,['config','owner']);if(options.ui.config?.levelId!==meta.levelId)fail('UI 원본 레벨이 다릅니다.');sourceToken=ui.prepareCheckpointSource(options.ui.config,actions=>sim.validateCheckpointActions({source:options.source,projectFunctions:options.projectFunctions||[],context:options.context},actions));uiActions=ui.checkpointSourceActions(sourceToken);}
-      simulationToken=sim.prepareCheckpoint({source:options.source,colliders:options.colliders||[],projectFunctions:options.projectFunctions||[],context:options.context,identity,declarations:options.declarations,portalCatalog:options.portalCatalog,uiActions,simulation:parts.simulation,physics:parts.physics,behavior:parts.behavior,history:active.history,contentHash:meta.contentHash,catalogHash:meta.catalogHash,budget});
+      simulationToken=sim.prepareCheckpoint({source:options.source,colliders:options.colliders||[],projectFunctions:options.projectFunctions||[],context:options.context,identity,declarations:options.declarations,portalCatalog:options.portalCatalog,uiActions,debugger:options.debugger,simulation:parts.simulation,physics:parts.physics,behavior:parts.behavior,history:active.history,contentHash:meta.contentHash,catalogHash:meta.catalogHash,budget});
       const world=sim.checkpointWorld(simulationToken);let preview=null,inputBaseline;
       if(meta.hasUI)uiToken=ui.prepareCheckpoint({source:sourceToken,world,checkpoint:parts.ui,owner:options.ui.owner,budget});
       else{preview=world.preview();inputBaseline=world.checkpointInputBaseline();}

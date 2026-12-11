@@ -253,10 +253,13 @@ test('function-call diagnostics stay out of checkpoints and are rebuilt from res
     assert.equal(source.snapshot().functionTrace.entries[0].status,'running');
     const checkpoint=VibeWorldCheckpoint.capture({world:source,contentHash,catalogHash});
     assert.equal(checkpoint.includes('functionTrace'),false,'trace data is not serialized into the checkpoint');
-    candidate=VibeWorldCheckpoint.prepare({checkpoint,source:s,context:context(s,[],'restored'),basis,declarations,targetSession:'restored',portalCatalog:[]});
+    assert.equal(checkpoint.includes('debuggerTrace'),false,'debugger trace data is not serialized into the checkpoint');
+    candidate=VibeWorldCheckpoint.prepare({checkpoint,source:s,context:context(s,[],'restored'),basis,declarations,targetSession:'restored',portalCatalog:[],debugger:{paused:true,breakpoints:[]}});
     restored=VibeWorldCheckpoint.consumeCandidate(candidate);candidate=null;restoredWorld=restored.world;
+    assert.equal(restoredWorld.snapshot().debuggerTrace.paused,true,'a new run may apply transient debugger settings while restoring');
     let trace=restoredWorld.snapshot().functionTrace;
     assert.equal(trace.entries.length,1);assert.equal(trace.entries[0].status,'running');
+    restoredWorld.input({keys:[],jump:0,debugger:{sequence:1,command:'resume',breakpoints:[]}});
     advance(restoredWorld,.6);
     trace=restoredWorld.snapshot().functionTrace;assert.equal(trace.entries.length,1);assert.equal(trace.entries[0].status,'returned');
   }finally{

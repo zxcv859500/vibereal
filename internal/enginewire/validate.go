@@ -1,10 +1,12 @@
 package enginewire
 
 import (
+	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -76,7 +78,7 @@ func ValidateStart(data []byte) (Start, error) {
 	if len(data) > MaxStartWithRestoreBytes {
 		return start, errors.New("엔진 시작 메시지 크기 한도를 초과했습니다.")
 	}
-	fields, err := Object(data, "version type scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui checkpointBasis restoreCandidate", "version type scene colliders")
+	fields, err := Object(data, "version type scene colliders projectFunctions lifecycle visitEpoch resourceRevision ui checkpointBasis restoreCandidate debugger", "version type scene colliders")
 	if err != nil {
 		return start, err
 	}
@@ -88,6 +90,11 @@ func ValidateStart(data []byte) (Start, error) {
 	}
 	if start.Version != Version || start.Type != "start" {
 		return start, errors.New("엔진 시작 메시지의 버전이나 형식이 잘못되었습니다.")
+	}
+	if start.Debugger != nil {
+		if err := ValidateDebuggerStart(*start.Debugger); err != nil {
+			return start, err
+		}
 	}
 	baseData, baseFields, err := startBudgetBase(data, fields)
 	if err != nil {
@@ -259,14 +266,56 @@ func ValidateInput(in InputState, previous InputState) error {
 	if in.Seq > previous.Seq && (in.Jump < previous.Jump || in.Interact < previous.Interact) {
 		return errors.New("점프·상호작용 입력 누계가 역행했습니다.")
 	}
+	if in.Debugger != nil {
+		if err := ValidateDebuggerCommand(*in.Debugger); err != nil {
+			return err
+		}
+		if previous.Debugger != nil {
+			if in.Debugger.Sequence < previous.Debugger.Sequence ||
+				in.Debugger.Sequence == previous.Debugger.Sequence && !sameDebuggerCommand(in.Debugger, previous.Debugger) {
+				return errors.New("디버거 명령 순서가 역행하거나 같은 번호의 내용이 바뀌었습니다.")
+			}
+		}
+	}
 	return nil
+}
+
+var breakpointKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_:/#\.\[\]-]{1,256}$`)
+
+func validateBreakpoints(values []string) error {
+	if len(values) > 16 {
+		return errors.New("디버거 중단점은 16개까지 설정할 수 있습니다.")
+	}
+	seen := make(map[string]bool, len(values))
+	for _, value := range values {
+		if !breakpointKeyPattern.MatchString(value) || seen[value] {
+			return errors.New("디버거 중단점 위치를 확인하세요.")
+		}
+		seen[value] = true
+	}
+	return nil
+}
+
+func ValidateDebuggerStart(value DebuggerStart) error {
+	return validateBreakpoints(value.Breakpoints)
+}
+
+func ValidateDebuggerCommand(value DebuggerCommand) error {
+	if value.Sequence <= 0 || value.Sequence > MaxSequence || !slices.Contains([]string{"pause", "resume", "step", "breakpoints"}, value.Command) {
+		return errors.New("디버거 명령과 순서를 확인하세요.")
+	}
+	return validateBreakpoints(value.Breakpoints)
+}
+
+func sameDebuggerCommand(a, b *DebuggerCommand) bool {
+	return a != nil && b != nil && a.Sequence == b.Sequence && a.Command == b.Command && slices.Equal(a.Breakpoints, b.Breakpoints)
 }
 func ParseInput(data []byte, previous InputState) (Input, error) {
 	var in Input
 	if len(data) > MaxInputBytes {
 		return in, errors.New("엔진 입력 크기 한도를 초과했습니다.")
 	}
-	if err := Decode(data, &in, "version type seq keys jump interact paused", "version type seq keys jump interact paused"); err != nil {
+	if err := Decode(data, &in, "version type seq keys jump interact paused debugger", "version type seq keys jump interact paused"); err != nil {
 		return in, err
 	}
 	if in.Version != Version || in.Type != "input" {
@@ -363,7 +412,7 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace componentTrace", "status poses hidden playTime")
+	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace componentTrace debuggerTrace", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
@@ -452,6 +501,11 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 	}
 	if trace, ok := f["componentTrace"]; ok {
 		if err := validateComponentTrace(trace, ids, hiddenSet, logicVisible, registry, componentCapabilities, currentControllerID, currentControllerKnown); err != nil {
+			return err
+		}
+	}
+	if trace, ok := f["debuggerTrace"]; ok {
+		if err := validateDebuggerTrace(trace); err != nil {
 			return err
 		}
 	}
@@ -919,6 +973,70 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 	}
 	if ids != nil && len(seen)+int(omitted) != len(ids) {
 		return bad
+	}
+	return nil
+}
+
+func validateDebuggerTrace(raw json.RawMessage) error {
+	bad := errors.New("실행 중단점 추적을 확인하세요.")
+	if len(raw) > 16*1024 {
+		return bad
+	}
+	trace, err := Object(raw, "version paused reason location breakpoints events truncated omitted", "version paused reason breakpoints events truncated omitted")
+	if err != nil {
+		return bad
+	}
+	var version int
+	var paused, truncated *bool
+	var reason string
+	var omitted uint64
+	if json.Unmarshal(trace["version"], &version) != nil || version != 1 ||
+		json.Unmarshal(trace["paused"], &paused) != nil || paused == nil ||
+		json.Unmarshal(trace["reason"], &reason) != nil || !slices.Contains([]string{"running", "manual", "breakpoint", "step", "waiting"}, reason) ||
+		json.Unmarshal(trace["truncated"], &truncated) != nil || truncated == nil ||
+		json.Unmarshal(trace["omitted"], &omitted) != nil || omitted > 1_000_000 || *truncated != (omitted > 0) ||
+		(*paused && reason == "running") || (!*paused && reason != "running") {
+		return bad
+	}
+	location, ok := trace["location"]
+	if !ok {
+		return bad
+	}
+	if !bytes.Equal(bytes.TrimSpace(location), []byte("null")) {
+		var value string
+		if json.Unmarshal(location, &value) != nil || !breakpointKeyPattern.MatchString(value) {
+			return bad
+		}
+	}
+	var breakpoints []string
+	if json.Unmarshal(trace["breakpoints"], &breakpoints) != nil || validateBreakpoints(breakpoints) != nil {
+		return bad
+	}
+	entries, err := lifecycleArray(trace["events"], 64)
+	if err != nil {
+		return bad
+	}
+	var previous uint64
+	for _, rawEntry := range entries {
+		entry, err := Object(rawEntry, "sequence kind key actionPath actionType detail eventType", "sequence kind key actionPath actionType")
+		if err != nil {
+			return bad
+		}
+		var sequence uint64
+		var kind, key string
+		if json.Unmarshal(entry["sequence"], &sequence) != nil || sequence <= previous || sequence > 1_000_000_000 ||
+			json.Unmarshal(entry["kind"], &kind) != nil || !slices.Contains([]string{"action", "branch", "call", "return", "breakpoint"}, kind) ||
+			json.Unmarshal(entry["key"], &key) != nil || !breakpointKeyPattern.MatchString(key) ||
+			!validTraceText(entry["actionPath"], 512) || !validTraceText(entry["actionType"], 64) {
+			return bad
+		}
+		if detail, ok := entry["detail"]; ok && !validTraceText(detail, 512) {
+			return bad
+		}
+		if eventType, ok := entry["eventType"]; ok && !validTraceText(eventType, 64) {
+			return bad
+		}
+		previous = sequence
 	}
 	return nil
 }

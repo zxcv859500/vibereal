@@ -188,12 +188,12 @@ func simulate(ctx context.Context, files fs.FS, start enginewire.Start, queue *r
 			const declarations=VibeCheckpointIdentity.createBindingBasis(basis,restore.basis.declarations);
 			const context={config:lifecycle.config,prototypes:lifecycle.prototypes,programs:lifecycle.programs,...(lifecycle.renderBudget?{renderBudget:lifecycle.renderBudget}:{})};
 			const token=VibeWorldCheckpoint.prepare({checkpoint:restore.checkpoint,source:restoreSource,context,basis,declarations,
-				targetSession:restore.targetSession,portalCatalog:restore.portalCatalog,projectFunctions,
+				targetSession:restore.targetSession,portalCatalog:restore.portalCatalog,projectFunctions,debugger:r.debugger,
 				...(restore.migrationPlan?{migrationPlan:restore.migrationPlan,fromDataVersion:restore.fromDataVersion,toDataVersion:restore.toDataVersion}:{})});
 			try{const candidate=VibeWorldCheckpoint.consumeCandidate(token);return {world:candidate.world,inputBaseline:candidate.inputBaseline};}
 			catch(error){VibeWorldCheckpoint.disposeCandidate(token);throw error;}
 		}
-		return VibeSimulation.create(scene,r.colliders,projectFunctions,lifecycle)}`)
+		return VibeSimulation.create(scene,r.colliders,projectFunctions,lifecycle,{debugger:r.debugger})}`)
 	if err != nil {
 		return err
 	}

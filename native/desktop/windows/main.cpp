@@ -2358,7 +2358,7 @@ void handleCommand(int id, int notification) {
         if (!isPlaying && !connectionFailed) behaviorui::componentTypes(mainWindow,instance,font,dpi,state,[](Json packet){ channel.send(std::move(packet)); });
         break;
     case RuntimeVariables:
-        behaviorui::runtime(mainWindow,instance,font,dpi);
+        behaviorui::runtime(mainWindow,instance,font,dpi,[](Json packet){channel.send(std::move(packet));});
         break;
     case ConvertPlayer:
         if (!isPlaying) sendSelection("convertActor");

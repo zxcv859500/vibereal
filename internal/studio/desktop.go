@@ -88,10 +88,11 @@ type desktopInput struct {
 	Keys                                             []string
 	Jump                                             int64
 	Paused                                           bool
-	VisitEpoch                                       string `json:"visitEpoch"`
-	ResourceRevision                                 uint64 `json:"resourceRevision"`
-	OK                                               bool   `json:"ok"`
-	Message                                          string `json:"message"`
+	Debugger                                         *enginewire.DebuggerCommand `json:"debugger"`
+	VisitEpoch                                       string                      `json:"visitEpoch"`
+	ResourceRevision                                 uint64                      `json:"resourceRevision"`
+	OK                                               bool                        `json:"ok"`
+	Message                                          string                      `json:"message"`
 	Name, Theme, Mode                                string
 	Seconds, Goal                                    *int
 	Speed, Gravity                                   *float64
@@ -178,6 +179,8 @@ type desktop struct {
 	version                   uint64
 	run                       string
 	seq                       int64
+	debuggerStart             enginewire.DebuggerStart
+	debuggerCommandSequence   int64
 	wantPlay                  bool
 	geometry                  *meshResult
 	logicalSession            string
@@ -1001,8 +1004,17 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		return nil
 	case "input":
+		if op.Debugger != nil {
+			if err := enginewire.ValidateDebuggerCommand(*op.Debugger); err != nil {
+				return err
+			}
+			if op.Debugger.Sequence <= d.debuggerCommandSequence {
+				return errors.New("디버거 명령 순서가 이전 명령과 겹칩니다.")
+			}
+			d.debuggerCommandSequence = op.Debugger.Sequence
+		}
+		d.receiveInput(op)
 		if d.run != "" || d.wantPlay {
-			d.receiveInput(op)
 			return d.forwardInput()
 		}
 		return nil

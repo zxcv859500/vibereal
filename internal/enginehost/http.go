@@ -65,7 +65,7 @@ func (h *Host) handleStart(w http.ResponseWriter, r *http.Request) {
 
 func (h *Host) handleInput(w http.ResponseWriter, r *http.Request) {
 	var in Input
-	if !read(w, r, 2048, &in) {
+	if !read(w, r, enginewire.MaxInputBytes, &in) {
 		return
 	}
 	if err := h.Input(r.URL.Query().Get("id"), in); err != nil {

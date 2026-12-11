@@ -82,17 +82,60 @@
         _runtimeLogicText=[[NSTextView alloc] initWithFrame:NSMakeRect(0,0,580,380)];
         _runtimeLogicText.editable=NO;_runtimeLogicText.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
         NSScrollView *scroll=[NSScrollView new];scroll.hasVerticalScroller=YES;scroll.documentView=_runtimeLogicText;
+        NSStackView *root=[NSStackView new];root.orientation=NSUserInterfaceLayoutOrientationVertical;root.alignment=NSLayoutAttributeLeading;root.spacing=8;
+        NSStackView *controls=[NSStackView new];controls.orientation=NSUserInterfaceLayoutOrientationHorizontal;controls.distribution=NSStackViewDistributionFillEqually;controls.spacing=6;
+        for(NSArray *entry in @[@[@"일시 중단",NSStringFromSelector(@selector(pauseRuntimeBehavior:))],@[@"계속",NSStringFromSelector(@selector(resumeRuntimeBehavior:))],@[@"한 단계",NSStringFromSelector(@selector(stepRuntimeBehavior:))]]) {
+            [controls addArrangedSubview:[NSButton buttonWithTitle:entry[0] target:self action:NSSelectorFromString(entry[1])]];
+        }
+        NSStackView *breakpointRow=[NSStackView new];breakpointRow.orientation=NSUserInterfaceLayoutOrientationHorizontal;breakpointRow.spacing=6;
+        _runtimeBreakpointField=[NSTextField textFieldWithString:@""];_runtimeBreakpointField.placeholderString=@"중단점 키 (쉼표로 구분)";
+        NSButton *apply=[NSButton buttonWithTitle:@"중단점 적용" target:self action:@selector(applyRuntimeBreakpoints:)];
+        [breakpointRow addArrangedSubview:_runtimeBreakpointField];[breakpointRow addArrangedSubview:apply];
+        if(!_runtimeBreakpoints)_runtimeBreakpoints=@[];
+        _runtimeBreakpointField.stringValue=[_runtimeBreakpoints componentsJoinedByString:@", "];
+        scroll.translatesAutoresizingMaskIntoConstraints=NO;[scroll.heightAnchor constraintGreaterThanOrEqualToConstant:140].active=YES;
+        [root addArrangedSubview:controls];[root addArrangedSubview:breakpointRow];[root addArrangedSubview:scroll];
+        root.translatesAutoresizingMaskIntoConstraints=NO;controls.translatesAutoresizingMaskIntoConstraints=NO;breakpointRow.translatesAutoresizingMaskIntoConstraints=NO;
+        [controls.widthAnchor constraintEqualToAnchor:root.widthAnchor].active=YES;[breakpointRow.widthAnchor constraintEqualToAnchor:root.widthAnchor].active=YES;[scroll.widthAnchor constraintEqualToAnchor:root.widthAnchor].active=YES;
+        [_runtimeBreakpointField setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+        [apply setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+        VRFill(root,_runtimeLogicWindow.contentView,NSEdgeInsetsMake(10,10,10,10));
         _runtimeLogicText.autoresizingMask=NSViewWidthSizable;
-        VRFill(scroll,_runtimeLogicWindow.contentView,NSEdgeInsetsMake(10,10,10,10));
         [_runtimeLogicWindow center];
     }
     [self refreshRuntimeVariables];
     [_runtimeLogicWindow makeKeyAndOrderFront:nil];
 }
+- (void)sendRuntimeDebuggerCommand:(NSString *)command {
+    NSMutableArray *breakpoints=[NSMutableArray array];NSMutableSet *seen=[NSMutableSet set];
+    NSCharacterSet *invalid=[[NSCharacterSet characterSetWithCharactersInString:@"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_:/#.[]-"] invertedSet];
+    for(NSString *part in [(_runtimeBreakpointField.stringValue ?: @"") componentsSeparatedByString:@","]) {
+        NSString *key=[part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];if(!key.length)continue;
+        if(key.length>256||[key rangeOfCharacterFromSet:invalid].location!=NSNotFound||[seen containsObject:key]||breakpoints.count>=16){NSBeep();return;}
+        [seen addObject:key];[breakpoints addObject:key];
+    }
+    if(_runtimeDebuggerSequence>=9007199254740990LL){NSBeep();return;}
+    _runtimeBreakpoints=[breakpoints copy];_runtimeDebuggerSequence++;
+    [_host send:@{@"type":@"input",@"keys":@[],@"jump":@0,@"interact":@0,@"paused":@NO,
+        @"debugger":@{@"sequence":@(_runtimeDebuggerSequence),@"command":command,@"breakpoints":_runtimeBreakpoints}}];
+}
+- (void)pauseRuntimeBehavior:(id)sender {(void)sender;[self sendRuntimeDebuggerCommand:@"pause"];}
+- (void)resumeRuntimeBehavior:(id)sender {(void)sender;[self sendRuntimeDebuggerCommand:@"resume"];}
+- (void)stepRuntimeBehavior:(id)sender {(void)sender;[self sendRuntimeDebuggerCommand:@"step"];}
+- (void)applyRuntimeBreakpoints:(id)sender {(void)sender;[self sendRuntimeDebuggerCommand:@"breakpoints"];}
 - (void)refreshRuntimeVariables {
     if(!_runtimeLogicText)return;
     NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 읽기 전용 값과 컴포넌트·규칙·함수 진단입니다. 제작 초기값과 분리되어 있습니다.\n속도는 월드 단위/초, 각속도·방향은 도 단위입니다. 충돌 필터 사용은 접촉을 보장하지 않습니다.\n\n":@"플레이를 시작하면 읽기 전용 실행 변수와 컴포넌트·규칙·함수 진단을 표시합니다.\n\n"];
     NSDictionary *values=_runtimeLogic[@"variables"];
+    NSDictionary *debugger=_runtimeDebuggerTrace ?: @{};
+    NSString *reason=debugger[@"reason"] ?: @"";
+    NSString *reasonLabel=@{@"running":@"실행 중",@"manual":@"일시 중단",@"breakpoint":@"중단점",@"step":@"한 단계",@"waiting":@"대기 중"}[reason] ?: @"실행 전";
+    [text appendFormat:@"디버거: %@%@\n",reasonLabel,[debugger[@"location"] isKindOfClass:NSString.class]?[NSString stringWithFormat:@" · %@",debugger[@"location"]]:@""];
+    for(NSDictionary *entry in debugger[@"events"] ?: @[]) {
+        [text appendFormat:@"  %@ %@ · %@%@%@\n",entry[@"sequence"] ?: @"?",entry[@"kind"] ?: @"?",entry[@"key"] ?: @"?",entry[@"detail"]?[NSString stringWithFormat:@" · %@",entry[@"detail"]]:@"",entry[@"eventType"]?[NSString stringWithFormat:@" · %@",entry[@"eventType"]]:@""];
+    }
+    if([debugger[@"truncated"] boolValue])[text appendFormat:@"  이전 추적 %@개 생략\n",debugger[@"omitted"] ?: @0];
+    [text appendString:@"\n"];
     for(NSString *key in [[values allKeys] sortedArrayUsingSelector:@selector(compare:)])
         [text appendFormat:@"%@  =  %@\n",key,values[key]];
     [text appendString:@"\n현재 컴포넌트 상태 (최대 256개 액터)\n"];
@@ -180,6 +223,7 @@
         _runtimeFunctionTrace=[packet[@"frame"][@"functionTrace"][@"entries"] isKindOfClass:NSArray.class]?packet[@"frame"][@"functionTrace"][@"entries"]:@[];
         _runtimeFunctionTraceTruncated=[packet[@"frame"][@"functionTrace"][@"truncated"] boolValue];
         _runtimeFunctionTraceOmitted=[packet[@"frame"][@"functionTrace"][@"omitted"] unsignedIntegerValue];
+        _runtimeDebuggerTrace=[packet[@"frame"][@"debuggerTrace"] isKindOfClass:NSDictionary.class]?packet[@"frame"][@"debuggerTrace"]:@{};
         if(_runtimeLogicWindow.visible)[self refreshRuntimeVariables];
     }
     if(!_behaviorEditor.pending)return;

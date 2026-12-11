@@ -388,7 +388,7 @@ def main():
         def reject_runtime(peer,mutate=mutate):
             peer.ready();packet=runtime_packet();mutate(packet);peer.send(packet);peer.wait()
         case("reject runtime "+title,reject_runtime)
-    for feature in ("runtime.registry.v1","mesh.catalog.v1","game.ui.runtime.v1"):
+    for feature in ("runtime.registry.v1","mesh.catalog.v1","game.ui.runtime.v1","runtime.debugger.v1"):
         def reject_feature(peer,feature=feature):peer.welcome(lambda welcome:welcome["features"].remove(feature));peer.wait()
         case("require "+feature,reject_feature)
     def oversized(peer):
