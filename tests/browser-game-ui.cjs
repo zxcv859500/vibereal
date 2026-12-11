@@ -35,6 +35,9 @@ async function main(){
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(`http://127.0.0.1:${address.port}/game.html`);
     const button=id=>page.locator('button[data-ui-node="'+id+'"]');
+    await button('new_game').waitFor({state:'visible',timeout:15000});
+    if(await button('quest_talk').isVisible())throw new Error('title phase exposed gameplay HUD before New Game');
+    await button('new_game').click();
     await button('quest_talk').waitFor({state:'visible',timeout:15000});
     await page.evaluate(()=>{
       const canvas=document.querySelector('#world canvas');
@@ -55,16 +58,24 @@ async function main(){
     await button('dialogue_continue').click();
     await page.locator('button[data-ui-screen="quest_accepted"][data-ui-node="quest_accepted_resume"]').waitFor({state:'visible'});
     await button('quest_accepted_resume').click();
-    await page.reload();
+    await button('quest_talk').click();
+    await button('return_to_title').waitFor({state:'visible'});
+    await button('return_to_title').click();
+    await button('new_game').waitFor({state:'visible'});
+    if(await button('quest_talk').isVisible())throw new Error('return-to-title left gameplay UI visible');
+    await button('new_game').click();
     await button('quest_talk').waitFor({state:'visible'});
     await button('quest_talk').click();
+    await button('quest_accept').waitFor({state:'visible'});
+    await button('quest_decline').waitFor({state:'visible'});
+    if(await button('dialogue_continue').isVisible())throw new Error('new game retained the previous quest decision');
     await button('quest_decline').click();
     await button('dialogue_continue').click();
-    await page.locator('button[data-ui-screen="quest_declined"][data-ui-node="quest_declined_restart"]').waitFor({state:'visible'});
+    await page.locator('button[data-ui-screen="quest_declined"][data-ui-node="quest_declined_resume"]').waitFor({state:'visible'});
     await button('quest_declined_restart').click();
     await button('quest_talk').waitFor({state:'visible'});
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported GAME-03 HTML passes nonmodal UI clicks to the game canvas, opens/closes dialogue details, applies accept/decline actions, branches both outcomes, resumes, and restarts gameplay\n');
+    process.stdout.write('PASS: Go-exported GAME-03 HTML opens at title, starts and resets sessions, returns to title, passes nonmodal clicks to the game canvas, opens/closes details, applies accept/decline actions, branches both outcomes, resumes, and restarts gameplay\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

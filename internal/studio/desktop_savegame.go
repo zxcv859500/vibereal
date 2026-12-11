@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"vibereal.studio/editor/internal/enginewire"
@@ -47,12 +48,12 @@ func (p GameProject) checkHTMLSavegameRuntime() error {
 }
 
 const (
-	htmlFormat13GameUITitleUnavailable = "HTML 플레이어는 Game UI 타이틀·새 게임·타이틀 복귀 흐름을 아직 지원하지 않습니다."
+	htmlFormat13GameUITitleUnavailable = "HTML Game UI의 새 게임·타이틀 복귀에는 시작 레벨에 적용되는 title 화면이 필요합니다."
 	htmlFormat13LifecycleUnavailable   = "HTML 플레이어는 프로젝트 형식 13의 actor 참조 복합 값과 동적 actor 수명 기능을 아직 지원하지 않습니다."
 )
 
 // HTML format 13 supports the core multi-level scene and Game UI runtimes, but
-// not title-flow transitions or dynamic actor lifecycle.
+// not persistent save identity or dynamic actor lifecycle.
 // Keep the native player gate independent: a project admitted here is not
 // admitted by checkGameUIRuntime or the packaged native player.
 func (p GameProject) checkHTMLGameRuntime() error {
@@ -66,15 +67,20 @@ func (p GameProject) checkHTMLGameRuntime() error {
 		return nil
 	}
 	if p.UI != nil {
+		startTitle := false
+		titleTransition := false
 		for _, screen := range p.UI.Screens {
-			if screen.Role == "title" {
-				return errors.New(htmlFormat13GameUITitleUnavailable)
+			if screen.Role == "title" && (len(screen.Levels) == 0 || slices.Contains(screen.Levels, p.StartLevelID)) {
+				startTitle = true
 			}
 			for _, node := range screen.Nodes {
 				if node.OnClick != nil && node.OnClick.Kind == "intent" && (node.OnClick.Intent == "newGame" || node.OnClick.Intent == "returnToTitle") {
-					return errors.New(htmlFormat13GameUITitleUnavailable)
+					titleTransition = true
 				}
 			}
+		}
+		if titleTransition && !startTitle {
+			return errors.New(htmlFormat13GameUITitleUnavailable)
 		}
 	}
 	if err := p.checkHTMLSavegameRuntime(); err != nil {

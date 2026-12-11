@@ -1130,6 +1130,156 @@
     "images": [],
     "screens": [
       {
+        "id": "title",
+        "name": "수호자의 의뢰",
+        "role": "title",
+        "modal": true,
+        "levels": [
+          "main"
+        ],
+        "root": "title_root",
+        "nodes": [
+          {
+            "id": "title_root",
+            "name": "타이틀 화면 배경",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": true,
+            "background": "#14243BFF"
+          },
+          {
+            "id": "title_heading",
+            "name": "게임 제목",
+            "type": "text",
+            "parent": "title_root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                240,
+                222
+              ],
+              "size": [
+                800,
+                86
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "룬과 열쇠: 수호자의 의뢰",
+            "fontSize": 48,
+            "color": "#F8E8B8FF",
+            "align": "center",
+            "wrap": true
+          },
+          {
+            "id": "title_subtitle",
+            "name": "게임 소개",
+            "type": "text",
+            "parent": "title_root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                280,
+                320
+              ],
+              "size": [
+                720,
+                48
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "룬과 열쇠를 찾아 금고를 열어 주세요.",
+            "fontSize": 24,
+            "color": "#E8F0FFFF",
+            "align": "center",
+            "wrap": true
+          },
+          {
+            "id": "new_game",
+            "name": "새 게임 시작",
+            "type": "button",
+            "parent": "title_root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                470,
+                426
+              ],
+              "size": [
+                340,
+                72
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "새 게임 시작",
+            "fontSize": 24,
+            "color": "#14243BFF",
+            "align": "center",
+            "wrap": false,
+            "background": "#E8C96BFF",
+            "onClick": {
+              "kind": "intent",
+              "intent": "newGame"
+            }
+          }
+        ]
+      },
+      {
         "id": "hud",
         "name": "체력과 인벤토리",
         "role": "hud",
@@ -2295,6 +2445,43 @@
                 "type": "boolean",
                 "fallback": false
               }
+            }
+          },
+          {
+            "id": "return_to_title",
+            "name": "타이틀로 돌아가기",
+            "type": "button",
+            "parent": "dialogue_panel",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                560,
+                390
+              ],
+              "size": [
+                180,
+                60
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "auto",
+            "text": "타이틀로 돌아가기",
+            "fontSize": 18,
+            "color": "#FFFFFFFF",
+            "align": "center",
+            "wrap": true,
+            "background": "#4B5A70FF",
+            "onClick": {
+              "kind": "intent",
+              "intent": "returnToTitle"
             }
           }
         ]
