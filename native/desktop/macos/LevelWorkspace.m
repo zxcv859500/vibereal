@@ -379,6 +379,7 @@
     _projectAssets = [[VRProjectAssets alloc] initWithFrame:NSZeroRect];
     __weak Studio *weakSelf = self;
     _projectAssets.performCommand = ^(NSDictionary *command) { [weakSelf sendAssetCommand:command]; };
+    _projectAssets.message = ^(NSString *message) { [weakSelf status:message]; };
     _projectAssets.selectionChanged = ^(BOOL canPlace) {
         Studio *studio = weakSelf;
         if (studio && studio->_assetSource.selectedSegment == 1) studio->_place.enabled = canPlace;

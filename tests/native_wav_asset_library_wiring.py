@@ -16,6 +16,8 @@ runtime = read("internal/studio/game_runtime_project.go")
 content = read("internal/studio/savegame_content.go")
 mac_studio = read("native/desktop/macos/Studio.m")
 mac_assets = read("native/desktop/macos/ProjectAssets.m")
+mac_assets_header = read("native/desktop/macos/ProjectAssets.h")
+mac_workspace = read("native/desktop/macos/LevelWorkspace.m")
 windows = read("native/desktop/windows/main.cpp")
 windows_assets = read("native/desktop/windows/asset_library.cpp")
 windows_header = read("native/desktop/windows/asset_library.hpp")
@@ -31,6 +33,12 @@ assert 'asset["kind"] == "audio"' in content
 
 assert '@[ @"png", @"wav", @"obj", @"gltf", @"glb" ]' in mac_studio
 assert 'VRProjectWAVInfo' in mac_assets and 'NSSound alloc' in mac_assets
+assert '[[NSSound alloc] initWithData:data]' in mac_assets
+assert 'initWithData:data byReference:' not in mac_assets
+assert '@property(nonatomic, copy) void (^message)(NSString *message);' in mac_assets_header
+assert '_projectAssets.message = ^(NSString *message) { [weakSelf status:message]; };' in mac_workspace
+assert 'self.message(@"PCM WAV 미리듣기를 열지 못했습니다.")' in mac_assets
+assert 'self.message(@"PCM WAV 미리듣기를 시작하지 못했습니다.")' in mac_assets
 assert 'library-audio-play' in mac_assets and 'library-audio-stop' in mac_assets
 assert 'audio ? @[ @"wav" ]' in mac_assets
 assert 'PCM WAV · %lu Hz ·' in mac_assets
