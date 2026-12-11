@@ -58,6 +58,16 @@ inline std::string fromMacKeyCode(unsigned int key) {
     case 26: return "Digit7";
     case 28: return "Digit8";
     case 29: return "Digit0";
+    case 82: return "Digit0"; // keypad 0
+    case 83: return "Digit1"; // keypad 1
+    case 84: return "Digit2"; // keypad 2
+    case 85: return "Digit3"; // keypad 3
+    case 86: return "Digit4"; // keypad 4
+    case 87: return "Digit5"; // keypad 5
+    case 88: return "Digit6"; // keypad 6
+    case 89: return "Digit7"; // keypad 7
+    case 91: return "Digit8"; // keypad 8
+    case 92: return "Digit9"; // keypad 9
     case 31: return "KeyO";
     case 32: return "KeyU";
     case 34: return "KeyI";

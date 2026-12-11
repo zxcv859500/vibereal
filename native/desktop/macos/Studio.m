@@ -1438,7 +1438,7 @@ static NSString *choiceTitle(NSString *key) {
     NSPopUpButton *interactionKey = [self popup:interactionLabels
                                             keys:interactionCodes
                                            value:VRString(_settings[@"interactionKey"]) ?: @"KeyE"];
-    interactionKey.toolTip = @"플레이 중 상호작용에 사용할 키입니다. 이동·점프·재시작 키는 사용할 수 없습니다.";
+    interactionKey.toolTip = @"플레이 중 상호작용에 사용할 키입니다. 숫자는 키보드 상단 줄과 숫자 키패드 모두 인식합니다. 이동·점프·재시작 키는 사용할 수 없습니다.";
     gpu.enabled = !_playing && !_viewport.hasRuntimeCatalog;
     gpu.toolTip = @"플레이와 메시 준비를 마친 뒤 그래픽 API를 바꿀 수 있습니다.";
     if (!gpu.enabled) alert.informativeText = [alert.informativeText stringByAppendingString:

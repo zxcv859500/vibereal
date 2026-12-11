@@ -1433,7 +1433,7 @@ void showForm(Form which) {
     const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 144 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
     if (which == Form::Settings)
-        SetWindowTextW(feedback, L"전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.");
+        SetWindowTextW(feedback, L"전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");
