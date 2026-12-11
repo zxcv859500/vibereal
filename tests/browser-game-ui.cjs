@@ -118,6 +118,9 @@ async function main(){
     const manualRecord=manual.slots.find(entry=>entry.slot===1).record;
     if(manualRecord.gameState['game:coins']!==7||manualRecord.visits.b.logic.variables['game:coins']!==7)
       throw new Error('manual slot omitted the current level logical/game variable state');
+    const actorRefs=manualRecord.visits.b.logic.variables['game:actorRefs'];
+    if(actorRefs?.length!==2||actorRefs.some((ref,index)=>ref?.session!=='123e4567-e89b-42d3-a456-426614174000'||ref?.levelId!==['a','b'][index]||ref?.actorId!=='player'||ref?.generation!==0))
+      throw new Error('manual slot did not retain a typed reference to the authored actor: '+JSON.stringify(actorRefs));
     await page.locator('#close-save-slots').click();
     await page.locator('#restart').click();
     await page.locator('#save-slots').click();
@@ -125,12 +128,22 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector('#progress-status')?.textContent==='수동 저장 슬롯에서 이어 합니다.');
     if(await page.locator('#level').textContent()!=='유적')throw new Error('manual slot did not restore the saved current level');
     await page.locator('#save-slots').click();
+    await page.locator('#save-slot-list li').nth(1).getByRole('button',{name:'현재 진행 저장'}).click();
+    await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)||'null')?.slots?.some(entry=>entry.slot===2&&entry.record.visits.b.logic.variables['game:actorRefs']?.length===2),slotsKey);
+    const restoredSlot=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),slotsKey);
+    const restoredRefs=restoredSlot.slots.find(entry=>entry.slot===2).record.visits.b.logic.variables['game:actorRefs'];
+    if(JSON.stringify(restoredRefs)!==JSON.stringify(actorRefs))throw new Error('loading a manual slot did not restore the typed actor reference');
+    await page.locator('#close-save-slots').click();
+    await page.locator('#save-slots').click();
     await page.locator('#save-slot-list li').nth(0).getByRole('button',{name:'삭제'}).click();
-    await page.waitForFunction(key=>localStorage.getItem(key)===null,slotsKey);
+    await page.waitForFunction(key=>{
+      const value=JSON.parse(localStorage.getItem(key)||'null');
+      return value?.slots?.some(entry=>entry.slot===2&&entry.record.visits.b.logic.variables['game:actorRefs']?.length===2)&&!value?.slots?.some(entry=>entry.slot===1&&entry.record);
+    },slotsKey);
     await page.locator('#clear-save-slots').click();
     await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='모든 수동 저장 슬롯을 삭제했습니다.');
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported GAME-03 HTML runs title/dialogue flows, portal continue, and manual slot save/reload/delete/clear with current level state in browser storage\n');
+    process.stdout.write('PASS: Go-exported GAME-03 HTML runs title/dialogue flows, portal continue, and manual slot save/load/reload/delete/clear with typed actor references in browser storage\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

@@ -881,6 +881,7 @@
         let travelling=false;
         const gameUI=options.getGameUIConfig?.(scene,playable)??options.gameUI??null;
         runtime=connect({scene:playable,colliders:colliderBounds(),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {}),
+          ...(options.actorSession&&options.getActorLevelId?{actorSession:options.actorSession,levelId:options.getActorLevelId()}:{}),
           ...(gameUI?{gameUI,uiViewport:syncUIViewport()}: {})}, (snapshot,ui) => {
           if (run!==generation || travelling) return;
           options.onGameUI?.(ui,command=>runtime?.uiCommand?.(command));

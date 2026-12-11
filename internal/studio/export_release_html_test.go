@@ -180,9 +180,20 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	}
 
 	withLifecycle := sampleProject
-	withLifecycle.ProjectFunctions = []LogicFunction{{ID: "return_actor", Name: "Return Actor", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "actor", Actions: []LogicAction{}}}
-	if _, err := a.exportGame(withLifecycle); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
-		t.Fatal("HTML export must reject dynamic actor lifecycle contracts", err)
+	withLifecycle.ProjectFunctions = []LogicFunction{{ID: "return_actor", Name: "Return Actor", Parameters: []LogicParameter{{ID: "target", Name: "Target", Type: "actor"}}, Locals: []LogicLocal{}, ReturnType: "actor", Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"parameter","parameter":"target"}`)}}}}
+	actorReferencePage, err := a.exportGame(withLifecycle)
+	if err != nil || !strings.Contains(actorReferencePage, "VibeSimulationLifecycle.staticContext") {
+		t.Fatal("HTML export must include the static actor reference runtime", err)
+	}
+	withDynamicActor := sampleProject
+	withDynamicActor.ProjectFunctions = []LogicFunction{{ID: "remove_actor", Name: "Remove Actor", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "destroy", Target: json.RawMessage(`{"kind":"actor","actor":"player"}`)}}}}
+	if _, err := a.exportGame(withDynamicActor); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject dynamic actor lifecycle actions", err)
+	}
+	withDynamicProgram := sampleProject
+	withDynamicProgram.ProjectFunctions = []LogicFunction{{ID: "spawn_actor", Name: "Spawn Actor", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "spawnProgram"}}}}
+	if _, err := a.exportGame(withDynamicProgram); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject compiled prefab spawn actions", err)
 	}
 
 	actorLeaf := LogicValueType{Kind: "actor"}
@@ -197,8 +208,9 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	withCompositeActor.Levels[0].Scene.Logic.Variables = append(withCompositeActor.Levels[0].Scene.Logic.Variables, LogicVariable{
 		ID: "actorRefs", Name: "Actor References", Scope: "game", Type: "array", TypeSchema: actorArray, Initial: json.RawMessage(`[]`),
 	})
-	if _, err := a.exportGame(withCompositeActor); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
-		t.Fatal("HTML export must reject actor leaves nested in composite scene types", err)
+	compositeHTML, err := a.exportGame(withCompositeActor)
+	if err != nil || !strings.Contains(string(htmlReleasePayload(t, compositeHTML)), `"actorReferencesEnabled":true`) {
+		t.Fatal("HTML export must include the static actor runtime for actor leaves nested in composite scene types", err)
 	}
 
 	var withCompositeFunction GameProject
@@ -206,9 +218,9 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 		t.Fatal(err)
 	}
 	withCompositeFunction.UI = nil
-	withCompositeFunction.ProjectFunctions = []LogicFunction{{ID: "actor_list", Name: "Actor List", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "array", ReturnSchema: actorArray, Actions: []LogicAction{}}}
-	if _, err := a.exportGame(withCompositeFunction); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
-		t.Fatal("HTML export must reject actor leaves nested in project function types", err)
+	withCompositeFunction.ProjectFunctions = []LogicFunction{{ID: "actor_list", Name: "Actor List", Parameters: []LogicParameter{{ID: "actors", Name: "Actors", Type: "array", TypeSchema: actorArray}}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "message", Text: json.RawMessage(`"Actor references remain available in HTML."`)}}}}
+	if _, err := a.exportGame(withCompositeFunction); err != nil {
+		t.Fatal("HTML export must accept actor leaves nested in project function types", err)
 	}
 
 	uiProject := gameUITestProject(t)
@@ -252,6 +264,23 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	missingStartTitle.UI.Screens = missingStartTitle.UI.Screens[1:]
 	if _, err := a.exportGame(missingStartTitle); err == nil || err.Error() != htmlFormat13GameUITitleUnavailable {
 		t.Fatal("HTML export must reject new-game/title-return intents without a start-level title", err)
+	}
+}
+
+func TestGameReleaseHTMLRejectsDynamicActorLifecycleFromPrefabOverrides(t *testing.T) {
+	p := prefabCoreProject(t)
+	p.Version = 13
+	p.Prefabs[0].Logic.Version = 7
+	for i := range p.Levels {
+		p.Levels[i].Scene.Version = 12
+		p.Levels[i].Scene.Logic.Version = 7
+	}
+	p.PrefabInstances[0].Overrides = []PrefabOverride{{
+		Kind: "rule", SourceID: "pulse", Path: []string{"actions"},
+		Value: json.RawMessage(`[{"type":"destroy","target":null}]`),
+	}}
+	if err := p.checkHTMLGameRuntime(); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject dynamic actor actions introduced by a placed prefab override", err)
 	}
 }
 
@@ -340,15 +369,22 @@ func TestWriteHTMLPortalProgressSampleForBrowser(t *testing.T) {
 	title.Levels = []string{"a"}
 	p.UI = &GameUI{Version: example.UI.Version, ReferenceSize: example.UI.ReferenceSize, Images: []GameUIImage{}, Screens: []GameUIScreen{*title}}
 	base := p.Levels[0].Scene
+	actorArray := &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "actor"}}}
 	makeScene := func(name string, target string, coins json.RawMessage) Scene {
 		scene := base
 		scene.Name = name
-		scene.Logic = &GameplayLogic{Version: 8, Variables: []LogicVariable{{ID: "coins", Name: "Coins", Scope: "game", Type: "number", Initial: coins}}, Signals: []LogicSignal{}, Functions: []LogicFunction{}, Rules: []LogicRule{}}
+		scene.Logic = &GameplayLogic{Version: 8, Variables: []LogicVariable{
+			{ID: "coins", Name: "Coins", Scope: "game", Type: "number", Initial: coins},
+			{ID: "actorRefs", Name: "Actor references", Scope: "game", Type: "array", TypeSchema: actorArray, Initial: json.RawMessage(`[]`)},
+		}, Signals: []LogicSignal{}, Functions: []LogicFunction{}, Rules: []LogicRule{{
+			ID: "store_actor", Name: "Store authored actor reference", Event: LogicEvent{Type: "start"}, Conditions: []LogicCondition{},
+			Actions: []LogicAction{{Type: "set", Variable: "game:actorRefs", Value: json.RawMessage(`{"kind":"operation","op":"append","args":[{"kind":"variable","variable":"game:actorRefs"},{"kind":"actor","actor":"player"}]}`)}}, Once: true,
+		}}}
 		if target != "" {
-			scene.Logic.Rules = []LogicRule{authoringRule("travel",
+			scene.Logic.Rules = append(scene.Logic.Rules, authoringRule("travel",
 				LogicAction{Type: "set", Variable: "game:coins", Value: json.RawMessage(`7`)},
 				LogicAction{Type: "portal", LevelID: target},
-			)}
+			))
 		}
 		return scene
 	}

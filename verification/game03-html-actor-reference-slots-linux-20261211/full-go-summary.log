@@ -1,0 +1,7 @@
+Command: GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./...
+Result: FAIL due to three pre-existing studio failures:
+- TestPrefabWAVActionsRetainRuntimeAsset
+- TestAuthoringLifecycleStateCatalogAndUsage
+- TestProjectSaveAdmissionPreservesOutputsAndUI13Guard (nil embedded filesystem in the test environment)
+The same three targeted regression tests fail on clean base commit 690d056; see baseline-go-known-failures.log.
+The feature-focused export/gate tests pass in targeted-go.log.

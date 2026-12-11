@@ -367,6 +367,94 @@ func logicUsesLifecycle(logic *GameplayLogic) bool {
 	return functionsUseLifecycle(functions)
 }
 
+// logicUsesDynamicActorActions separates actions that change the live actor
+// registry from values that only carry stable references to authored actors.
+// The standalone HTML player can persist the latter while its actor world is
+// static; spawn, destroy and active still require the native renderer/physics
+// transaction path.
+func logicUsesDynamicActorActions(logic *GameplayLogic) bool {
+	if logic == nil {
+		return false
+	}
+	found := false
+	_ = walkLogicActions(logic, func(action LogicAction) error {
+		if action.Type == "spawn" || action.Type == "spawnProgram" || action.Type == "destroy" || action.Type == "active" {
+			found = true
+		}
+		return nil
+	})
+	return found
+}
+
+func functionsUseDynamicActorActions(functions []LogicFunction) bool {
+	return logicUsesDynamicActorActions(&GameplayLogic{Functions: functions})
+}
+
+func (p GameProject) htmlRuntimeLogicViews() ([]*GameplayLogic, error) {
+	if len(p.PrefabInstances) == 0 {
+		logics := make([]*GameplayLogic, 0, len(p.Levels))
+		for _, level := range p.Levels {
+			logics = append(logics, level.Scene.Logic)
+		}
+		return logics, nil
+	}
+	_, views, err := p.resolvePrefabProject()
+	if err != nil {
+		return nil, err
+	}
+	logics := make([]*GameplayLogic, 0, len(p.Levels))
+	for _, level := range p.Levels {
+		view, ok := views[level.ID]
+		if !ok {
+			return nil, fmt.Errorf("레벨 %s의 HTML 실행 데이터를 찾을 수 없습니다.", level.ID)
+		}
+		logics = append(logics, view.Scene.Logic)
+	}
+	return logics, nil
+}
+
+func (p GameProject) htmlUsesActorReferences() (bool, error) {
+	if functionsUseLifecycle(p.ProjectFunctions) {
+		return true, nil
+	}
+	logics, err := p.htmlRuntimeLogicViews()
+	if err != nil {
+		return false, err
+	}
+	for _, logic := range logics {
+		if logicUsesLifecycle(logic) {
+			return true, nil
+		}
+	}
+	for _, prefab := range p.Prefabs {
+		if logicUsesLifecycle(prefab.Logic) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (p GameProject) htmlUsesDynamicActorActions() (bool, error) {
+	if functionsUseDynamicActorActions(p.ProjectFunctions) {
+		return true, nil
+	}
+	logics, err := p.htmlRuntimeLogicViews()
+	if err != nil {
+		return false, err
+	}
+	for _, logic := range logics {
+		if logicUsesDynamicActorActions(logic) {
+			return true, nil
+		}
+	}
+	for _, prefab := range p.Prefabs {
+		if logicUsesDynamicActorActions(prefab.Logic) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Version promotion examines typed authoring fields. In particular, existing
 // actor parameters alone remain version 3; comparing two of them is new in 7.
 func functionsUseLifecycle(functions []LogicFunction) bool {

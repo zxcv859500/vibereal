@@ -34,7 +34,10 @@
           const compiled=self.VibeRuntimePrograms.validate({version:2,logic:{...scene.logic,version:7},projectFunctions,programs:[]},scene.objects,[]);
           scene={...scene,logic:compiled.logic};projectFunctions=compiled.projectFunctions;
         }
-        simulation = self.VibeSimulation.create(scene,data.colliders,projectFunctions,undefined,{deferStart:!!data.gameUI});
+        const actorContext=data.actorSession&&data.levelId
+          ?self.VibeSimulationLifecycle.staticContext(scene,data.actorSession,data.levelId,data.colliders)
+          :undefined;
+        simulation = self.VibeSimulation.create(scene,data.colliders,projectFunctions,actorContext,{deferStart:!!data.gameUI});
         if(data.gameUI){
           const world={
             start:()=>simulation.start(),isStarted:()=>simulation.isStarted(),

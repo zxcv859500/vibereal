@@ -146,6 +146,23 @@
     return Object.freeze({initialNextGeneration:initial,rawNodeCount,omittedFromGeneration:omitted,generations:Object.freeze(generations)});
   }
   function create(source,input){return build(source,input,null);}
+  function staticContext(source,session,levelId,colliders=[]){
+    if(!source||!Array.isArray(source.objects)||!Array.isArray(colliders))fail('정적 액터 원본을 확인하세요.');
+    const shapes=new Map();
+    for(const value of colliders){
+      fields(value,['id','half','offset']);
+      if(shapes.has(value.id))fail('충돌 원본 ID가 중복되었습니다.');
+      shapes.set(value.id,{half:value.half,offset:value.offset});
+    }
+    const objects=source.objects;
+    const config={session,levelId,
+      catalog:objects.map(object=>({id:object.id,controller:controller(object)})),
+      actors:objects.map(object=>({id:object.id,prototypeId:object.id,active:true,...(object.parentId?{parentId:object.parentId}:{})}))};
+    const prototypes=objects.map(object=>({id:object.id,object,...(shapes.has(object.id)?{collider:shapes.get(object.id)}:{})}));
+    const result={config,prototypes};
+    if(source.visit?.lifecycle)result.visit=source.visit.lifecycle;
+    return result;
+  }
   // Only prepareCheckpoint can reach this branch. Normal create/visit behavior
   // retains its existing source validation and import rules below.
   function build(source,input,checkpoint){
@@ -457,5 +474,5 @@
     candidate.objects=objects;candidate.generationHistory=generationHistory;
     return candidate;
   }
-  globalThis.VibeSimulationLifecycle={create,generationHistoryLimits,prepareCheckpoint,finishCheckpoint};
+  globalThis.VibeSimulationLifecycle={create,staticContext,generationHistoryLimits,prepareCheckpoint,finishCheckpoint};
 })();

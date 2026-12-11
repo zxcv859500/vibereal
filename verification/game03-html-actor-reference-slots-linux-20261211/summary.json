@@ -1,0 +1,87 @@
+{
+  "objective": "GAME-03 standalone HTML persistence for static actor-reference composite values",
+  "base_commit": "690d05603e451abb10e868424daf7389578cd698",
+  "branch": "codex/game03-html-actor-reference-slots-20261211",
+  "platform": "Linux; quota-free local verification only",
+  "scope": [
+    "Allows static authored actor references in arrays/maps/records to be preserved by standalone HTML logical visit save, portal continue and manual slots.",
+    "Adds static lifecycle registry context in the HTML worker, keyed by release game identity and current level, for actor reference validation and restore.",
+    "Rejects dynamic spawn, spawnProgram, destroy and active actions, including actions resolved from prefab overrides; native format13 and macOS/Windows acceptance remain out of scope."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./internal/studio -run '^(TestGameReleaseHTMLFormat13CoreAndFeatureGates|TestGameReleaseHTMLRejectsDynamicActorLifecycleFromPrefabOverrides|TestGameReleaseHTMLPortalProgressIdentity)$' -count=1",
+      "result": "PASS",
+      "coverage": "Actor-reference runtime export, composite actor descriptors, dynamic action rejection, prefab override rejection and portal identity."
+    },
+    {
+      "command": "node tests/browser-game-ui.cjs",
+      "result": "PASS",
+      "coverage": "Go-exported format13 HTML over loopback HTTP: two-level portal continue, nested typed actor references, manual slot save/load/reload/delete/clear."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go vet ./...",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check changed JavaScript files && git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "npm test",
+      "result": "PARTIAL",
+      "tests": 750,
+      "passed": 747,
+      "failed": 3,
+      "known_failures": [
+        "late behavior commit and physics finalize failure roll back origins together with actual program state",
+        "generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
+        "late lifecycle failure after import preserves the imported immutable history and generation counter"
+      ],
+      "baseline": "The same three selected tests fail on clean base commit 690d056; see baseline-node-known-failures.log. Full-suite comparison: verification/game03-html-portal-progress-linux-20261211/node-tests-final.log."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./...",
+      "result": "PARTIAL",
+      "known_failures": [
+        "TestPrefabWAVActionsRetainRuntimeAsset",
+        "TestAuthoringLifecycleStateCatalogAndUsage",
+        "TestProjectSaveAdmissionPreservesOutputsAndUI13Guard"
+      ],
+      "baseline": "The same three selected tests fail on clean base commit 690d056; see baseline-go-known-failures.log. Feature-focused Go tests pass."
+    }
+  ],
+  "environment_limits": [
+    "Browser storage was exercised over loopback HTTP; file:// origin behavior was not tested.",
+    "No macOS/Windows native build, GUI, GPU, package or physical-device acceptance was performed.",
+    "Dynamic actor creation/deletion/activation is explicitly not supported by this feature."
+  ],
+  "pull_request": null,
+  "source_sha256": {
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "48e192439e925be0649b9e8c882a4b1c22afdaa8598cd9c08457298b9393a81f",
+    "docs/REMAINING-WORK.ko.md": "c4fccfc84f57726d897fcb7e53449c69048bd8142c8682fceb62a1b48940ce14",
+    "docs/ROADMAP.ko.md": "a03a702f394035e09f300a4eb692563705b06e8eb787a0e991ac07e6505377f8",
+    "internal/studio/desktop_savegame.go": "370627b973dcfe36cf7c5a8bb090f13d5cb5f4aa59899fb8188e87cfe159dbb0",
+    "internal/studio/export.go": "4ad6705a16be80b12fab34451a08c844897cf5dc253ae9372f430ff72413ac0b",
+    "internal/studio/export_release_html_test.go": "7f517f8d0c815f01d72f781a4eb026ede49e6d31319e61796201e13c35fbd3de",
+    "internal/studio/public_lifecycle.go": "6b490e6e8dab5855818f6ebd11eeb8acc859948abd67f9f158f2dcd42adf2f10",
+    "tests/browser-game-ui.cjs": "61ba2184460cf4dcdb0b1d06caa67d0e60092eb38b9df5b45d8d61dd97f7945d",
+    "web/engine.js": "1ce4ecd749b00efde0439e892cf8e95ed28f16e2091718e90a05ed18f0b8ae0d",
+    "web/player.tmpl": "1c6c11ef80ad586a368c617b1f694071c194ca0350a664ad79de0093aab89226",
+    "web/runtime/client.js": "899923c86486701e6acc5a8e870ebe0dc98692c5d77b45a5d24968dece66de4c",
+    "web/runtime/levels.js": "f96e3a405d762446d2812c81f2116a02b62e2ef161c981f54d305d368212afbc",
+    "web/runtime/simulation_lifecycle.js": "191261790abf89ed92ba32e26c5d2c6b1e3f554abc6e8a3d843f54c7606b4b6a",
+    "web/runtime/worker.js": "0ae268c21af86fe4033313314eabcb5eef427a00f5908c6934e2e0eb788d1aa2"
+  },
+  "evidence_sha256": {
+    "verification/game03-html-actor-reference-slots-linux-20261211/baseline-go-known-failures.log": "b750ca78b7b862a98a16fbfa6a7e6546b224b48103a540b3a95bbb60c2bb46e9",
+    "verification/game03-html-actor-reference-slots-linux-20261211/baseline-node-known-failures.log": "7c5d39b265ac008c72daae55b7f9270c6530538f9adb64c8cabbc3eebb9f36ac",
+    "verification/game03-html-actor-reference-slots-linux-20261211/browser-smoke.log": "ea8acc1f831bf766ede1f67c2e5a7caa8c66853b73c0fcb715c4123f72ed4b09",
+    "verification/game03-html-actor-reference-slots-linux-20261211/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/game03-html-actor-reference-slots-linux-20261211/full-go-summary.log": "1476611088a55c8ce35778ea4e096abc59d1617507d51a2f4f68c6087ccc0644",
+    "verification/game03-html-actor-reference-slots-linux-20261211/full-node-suite.log": "26fd0dcd2d7047092bd276a24236c507422bcfcf9045400a20838c67fe826b0b",
+    "verification/game03-html-actor-reference-slots-linux-20261211/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/game03-html-actor-reference-slots-linux-20261211/syntax-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/game03-html-actor-reference-slots-linux-20261211/targeted-go.log": "e5dc4f6d6701bdb58193d59a7069cb65a5a7e91a3a490d3704b8b1084b5f8474"
+  }
+}
