@@ -8,11 +8,13 @@
 #include "../shared/state_machine_model.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cwctype>
 #include <map>
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <vector>
 
 namespace behaviorui {
 namespace {
@@ -750,10 +752,13 @@ public:
 HWND runtimeWindow = nullptr, runtimeText = nullptr;
 Json runtimeValues = Json::object();
 Json runtimeRuleTrace = Json::array();
+Json runtimeFunctionTrace = Json::array();
+bool runtimeFunctionTraceTruncated = false;
+std::uint64_t runtimeFunctionTraceOmitted = 0;
 bool runtimePlaying = false;
 void refreshRuntime() {
     if (!runtimeText || !IsWindow(runtimeText)) return;
-    std::wstring s = runtimePlaying ? L"플레이 중 값 · 읽기 전용\r\n제작 초기값과 분리된 실행 상태입니다.\r\n\r\n" : L"플레이를 시작하면 실행 중 변수와 규칙 조건 평가를 표시합니다.\r\n";
+    std::wstring s = runtimePlaying ? L"플레이 중 값 · 읽기 전용\r\n제작 초기값과 분리된 실행 상태입니다.\r\n\r\n" : L"플레이를 시작하면 실행 변수와 규칙·함수 진단을 표시합니다.\r\n";
     for (auto it = runtimeValues.begin(); it != runtimeValues.end(); ++it) s += wide(it.key()) + L" = " + display(it.value()) + L"\r\n";
     s += L"\r\n최근 규칙 조건 평가 (최대 16개)\r\n";
     const std::map<std::string,std::wstring> operators{{"eq",L"=="},{"ne",L"!="},{"lt",L"<"},{"lte",L"<="},{"gt",L">"},{"gte",L">="}};
@@ -790,6 +795,28 @@ void refreshRuntime() {
         if(entry.value("shortCircuited",false))s+=L"  실패한 조건 뒤는 평가하지 않았습니다.\r\n";
     }
     if(runtimeRuleTrace.empty())s+=L"  아직 평가된 규칙이 없습니다.\r\n";
+    s+=L"\r\n최근 함수 호출 (최대 16개)\r\n";
+    for(const auto &entry:runtimeFunctionTrace) {
+        std::vector<std::wstring> path;
+        for(const auto &function:entry.value("path",Json::array())) {
+            const auto container=function.value("container",std::string("?"));
+            auto owner=container;if(function.contains("containerId"))owner+="/"+function.value("containerId",std::string{});
+            const auto instance=function.contains("instanceOwner")?" @"+function.value("instanceOwner",std::string{}):std::string{};
+            path.push_back(wide(owner+":"+function.value("functionId",std::string("?"))+" ("+function.value("name",std::string("?"))+")"+instance));
+        }
+        std::wstring pathText;
+        for(const auto &part:path){if(!pathText.empty())pathText+=L" → ";pathText+=part;}
+        const auto origin=entry.value("origin",Json::object());std::wstring rootAddress=L"실행";
+        if(origin.contains("root")){const auto root=origin.value("root",Json::object());const auto scope=root.contains("containerId")?root.value("container",std::string("?"))+"/"+root.value("containerId",std::string{})+"/":root.value("container",std::string{})+"/";rootAddress=wide(root.value("kind",std::string("실행"))+" "+scope+root.value("id",std::string("?")));}
+        const auto source=origin.contains("taskName")?L"작업 "+wide(origin.value("taskName",std::string{}))+L" · 액터 "+wide(origin.value("owner",std::string("?")))+L" · 출처 "+rootAddress:rootAddress;
+        const auto state=entry.value("status",std::string{})=="running"?(entry.value("suspended",false)?L"대기 중":L"실행 중"):L"반환";
+        s+=L"\r\n"+source+L" — "+state+L" · "+pathText+L"\r\n";
+        for(const auto &value:entry.value("parameters",Json::array()))s+=L"  인자 "+wide(value.value("name",std::string("?")))+L" ("+wide(value.value("id",std::string("?")))+L") = "+wide(value.value("value",std::string("?")))+L"\r\n";
+        for(const auto &value:entry.value("locals",Json::array()))s+=L"  지역 변수 "+wide(value.value("name",std::string("?")))+L" ("+wide(value.value("id",std::string("?")))+L") = "+wide(value.value("value",std::string("?")))+L"\r\n";
+        if(entry.contains("returnValue"))s+=L"  반환값 = "+wide(entry.value("returnValue",std::string{}))+L"\r\n";
+    }
+    if(runtimeFunctionTrace.empty())s+=L"  아직 호출된 함수가 없습니다.\r\n";
+    if(runtimeFunctionTraceTruncated)s+=L"  이전 호출 "+std::to_wstring(runtimeFunctionTraceOmitted)+L"개를 한도 때문에 생략했습니다.\r\n";
     SetWindowTextW(runtimeText,s.c_str());
 }
 LRESULT CALLBACK runtimeProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
@@ -838,7 +865,7 @@ void runtime(HWND owner, HINSTANCE instance, HFONT font, int dpi) {
     if (!runtimeWindow || !IsWindow(runtimeWindow)) {
         WNDCLASSEXW cls{sizeof(cls)}; cls.hInstance = instance; cls.lpfnWndProc = runtimeProc;
         cls.lpszClassName = L"Vibereal.RuntimeVariables"; cls.hCursor = LoadCursor(nullptr,IDC_ARROW); RegisterClassExW(&cls);
-        runtimeWindow = CreateWindowExW(WS_EX_CONTROLPARENT,cls.lpszClassName,L"실행 변수 · 규칙 진단",WS_OVERLAPPEDWINDOW,
+        runtimeWindow = CreateWindowExW(WS_EX_CONTROLPARENT,cls.lpszClassName,L"실행 변수 · 실행 진단",WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,CW_USEDEFAULT,MulDiv(650,dpi,96),MulDiv(430,dpi,96),owner,nullptr,instance,nullptr);
         if (!runtimeWindow) return;
         chrome::darkTitle(runtimeWindow);
@@ -853,15 +880,19 @@ void packet(const Json &message) {
     if (active) active->received(message);
     if (typesActive) typesActive->received(message);
     if (message.value("type","") == "connectionError") {
-        runtimePlaying = false; runtimeValues = Json::object(); runtimeRuleTrace=Json::array(); refreshRuntime();
+        runtimePlaying = false; runtimeValues = Json::object(); runtimeRuleTrace=Json::array();runtimeFunctionTrace=Json::array();runtimeFunctionTraceTruncated=false;runtimeFunctionTraceOmitted=0; refreshRuntime();
     } else if (message.value("type","") == "state") {
         runtimePlaying = message.value("playing",false);
-        if (!runtimePlaying) {runtimeValues = Json::object();runtimeRuleTrace=Json::array();}
+        if (!runtimePlaying) {runtimeValues = Json::object();runtimeRuleTrace=Json::array();runtimeFunctionTrace=Json::array();runtimeFunctionTraceTruncated=false;runtimeFunctionTraceOmitted=0;}
         refreshRuntime();
     } else if (message.value("type","") == "frame") {
         const auto &frame=message.at("frame");
         runtimeValues = frame.value("logic",Json::object()).value("variables",Json::object());
         runtimeRuleTrace=frame.value("ruleTrace",Json::object()).value("entries",Json::array());
+        const auto functionTrace=frame.value("functionTrace",Json::object());
+        runtimeFunctionTrace=functionTrace.value("entries",Json::array());
+        runtimeFunctionTraceTruncated=functionTrace.value("truncated",false);
+        runtimeFunctionTraceOmitted=functionTrace.value("omitted",std::uint64_t{});
         if (runtimeWindow && IsWindowVisible(runtimeWindow)) refreshRuntime();
     }
 }

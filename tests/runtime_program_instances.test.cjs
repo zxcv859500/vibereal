@@ -46,6 +46,26 @@ test('two programs share AST but isolate variables, private signals, functions, 
   again.runtime.dispose();r.dispose();
 });
 
+test('function diagnostics keep same-ID world, project and program scopes and qualify program instances',()=>{
+  const shared=fn('same',[{type:'return'}]),worldSame=fn('same',[{type:'return'}]);
+  const localSame=fn('same',[{type:'call',scope:'project',function:'same',arguments:[]}]);
+  const p=program('enemy',logic([], [rule('start',[{type:'call',function:'same',arguments:[]}])], [localSame]));
+  const data=fixture([p],[
+    {type:'call',function:'same',arguments:[]},
+    {type:'call',scope:'project',function:'same',arguments:[]},
+    spawn('enemy')
+  ]);
+  data.wrapper.logic.functions=[worldSame];data.wrapper.projectFunctions=[shared];
+  const {runtime:r}=start(data),trace=r.snapshot().functionTrace;
+  const scopes=trace.entries.map(entry=>entry.path.map(value=>value.container+':'+value.functionId));
+  assert.deepEqual(scopes,[['program:same','project:same'],['program:same'],['project:same'],['world:same']]);
+  const nested=trace.entries[0];assert.equal(nested.path[0].containerId,'enemy');
+  const owner=r.snapshot().logic.instances[0].root.actorId;assert.ok(nested.path.every(value=>value.instanceOwner===owner));
+  assert.deepEqual(nested.origin.root,{container:'program',containerId:'enemy',kind:'rule',id:'start'});
+  assert.equal(new Set(trace.entries.map(entry=>entry.sequence)).size,4);
+  r.dispose();
+});
+
 test('nested external slots/signals canonicalize to parent context and survive dead-owner restore',()=>{
   const child=program('child',logic([],[rule('start',[add('binding:counter'),{type:'emit',name:'binding:done'}]) ]));
   child.inputs.variables=[{id:'counter',name:'Counter',type:'number'}];child.inputs.signals=[{id:'done',name:'Done',type:'none'}];

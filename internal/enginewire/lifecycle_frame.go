@@ -122,7 +122,7 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 		if len(raw) > MaxFrameBytes {
 			return lifecycleError("프레임 크기 한도를 확인하세요.")
 		}
-		f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace", "status poses hidden playTime")
+		f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace", "status poses hidden playTime")
 		if err != nil {
 			return err
 		}
@@ -136,7 +136,7 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 		v.audioSequence = sequence
 		return nil
 	}
-	f, err := Object(raw, "status poses hidden playTime logic portal visit registry camera visitEpoch resourceRevision audioEvents ruleTrace",
+	f, err := Object(raw, "status poses hidden playTime logic portal visit registry camera visitEpoch resourceRevision audioEvents ruleTrace functionTrace",
 		"status poses hidden playTime registry camera visitEpoch resourceRevision")
 	if err != nil {
 		return err

@@ -145,10 +145,90 @@ test('simulation frames expose bounded rule diagnostics outside logic and visit 
   const frame=runtime.snapshot();
   assert.equal(frame.ruleTrace.entries[0].ruleId,'checkKey');
   assert.equal(frame.ruleTrace.entries[0].result,'condition-pass');
+  assert.deepEqual(frame.functionTrace,{version:1,entries:[],truncated:false,omitted:0});
   assert.equal(Object.hasOwn(frame.logic,'ruleTrace'),false);
   assert.ok(frame.visit.logic);
   assert.equal(Object.hasOwn(frame.visit,'ruleTrace'),false,'portal visit snapshots do not persist diagnostics');
+  assert.equal(Object.hasOwn(frame.visit,'functionTrace'),false,'portal visit snapshots do not persist function diagnostics');
+  assert.equal(Object.hasOwn(runtime.preview(),'functionTrace'),false,'pure previews do not expose runtime diagnostics');
   runtime.dispose();
+});
+
+test('function call diagnostics show nested scope, arguments, changed locals and return previews only in runtime frames',()=>{
+  const s=scene([controller()],[variable('observed','string','')],[rule('start',{type:'start'},[
+    {type:'call',function:'outer',arguments:[{parameter:'value',value:'line\n\u0000\u0085value'}],result:'level:observed'}
+  ])]);
+  s.version=13;s.physics={gravity:0};s.logic={version:14,variables:s.logic.variables,signals:[],functions:[
+    {id:'inner',name:'Inner\u2029Name',parameters:[{id:'input',name:'Input\u0000',type:'string'}],locals:[{id:'copy',name:'Copied\u2028',type:'string',initial:''}],returnType:'string',actions:[
+      {type:'set',variable:'local:copy',value:{kind:'parameter',parameter:'input'}},
+      {type:'return',value:{kind:'variable',variable:'local:copy'}}
+    ]},
+    {id:'outer',name:'Outer\nName',parameters:[{id:'value',name:'Value',type:'string'}],locals:[{id:'memo',name:'Memo',type:'string',initial:''}],returnType:'string',actions:[
+      {type:'call',function:'inner',arguments:[{parameter:'input',value:{kind:'parameter',parameter:'value'}}],result:'local:memo'},
+      {type:'return',value:{kind:'variable',variable:'local:memo'}}
+    ]}
+  ],stateMachines:[],rules:s.logic.rules};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));runtime.start();const frame=runtime.snapshot(),trace=frame.functionTrace;
+  assert.equal(frame.logic.variables['level:observed'],'line\n\u0000\u0085value','diagnostics do not rewrite runtime values');
+  assert.equal(trace.entries.length,2);
+  assert.deepEqual(trace.entries[0].path.map(value=>[value.container,value.functionId]),[['world','outer'],['world','inner']]);
+  assert.equal(trace.entries[0].parameters[0].value,'line   value');
+  assert.equal(trace.entries[0].path[0].name,'Outer Name');assert.equal(trace.entries[0].path[1].name,'Inner Name');
+  assert.equal(trace.entries[0].parameters[0].name,'Input ');assert.equal(trace.entries[0].locals[0].name,'Copied ');
+  assert.doesNotMatch(JSON.stringify(trace),/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/);
+  assert.equal(trace.entries[0].locals[0].value,'line   value');
+  assert.equal(trace.entries[0].returnValue,'line   value');
+  assert.equal(trace.entries[0].status,'returned');
+  assert.equal(trace.entries[1].locals[0].value,'line   value');
+  assert.equal(Object.hasOwn(frame.logic,'functionTrace'),false);
+  assert.equal(Object.hasOwn(runtime.preview(),'functionTrace'),false);
+  runtime.dispose();
+});
+
+test('UI function diagnostics retain the source screen and button node',()=>{
+  const s=scene([controller()],[],[]);s.version=13;s.physics={gravity:0};s.logic={version:14,variables:[],signals:[],functions:[
+    {id:'fromButton',name:'From button',parameters:[],locals:[],returnType:'void',actions:[{type:'wait',seconds:1}]}
+  ],stateMachines:[],rules:[]};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}),[],[],undefined,{deferStart:true});
+  const actions=[{type:'call',function:'fromButton',arguments:[]}],origin={levelId:'room',screenId:'settings',nodeId:'save'};
+  const checked=runtime.validateActions(actions);runtime.bindUIActions('room',[{screenId:origin.screenId,nodeId:origin.nodeId,actions:checked}]);
+  runtime.dispatch(checked,origin);
+  const trace=runtime.snapshot().functionTrace;
+  assert.equal(trace.entries.length,1);assert.equal(trace.entries[0].origin.kind,'ui');
+  assert.deepEqual(trace.entries[0].origin.root,{container:'ui',containerId:'settings',kind:'uiAction',id:'save'});
+  runtime.dispose();
+});
+
+test('function diagnostics retain suspended task previews and remove cancelled or replaced calls',()=>{
+  const s=scene([controller()],[], [rule('start',{type:'start'},[
+    {type:'startTask',target:{kind:'actor',actor:'hero'},name:'worker',function:'sleep',arguments:[]}
+  ])]);
+  s.version=13;s.physics={gravity:0};s.logic={version:14,variables:[],signals:[],functions:[
+    {id:'sleep',name:'Sleep',parameters:[],locals:[],returnType:'void',actions:[{type:'wait',seconds:1}]}
+  ],stateMachines:[],rules:s.logic.rules};
+  const runtime=VibeBehavior.create(VibeEngine.validate(s,[],{projectVersion:13}),()=>{});runtime.tick(0);
+  let trace=runtime.functionTrace();assert.equal(trace.entries.length,1);assert.equal(trace.entries[0].status,'running');assert.equal(trace.entries[0].suspended,true);
+  assert.equal(trace.entries[0].origin.kind,'task');assert.equal(trace.entries[0].origin.taskName,'worker');
+  runtime.dispatch([{type:'startTask',target:{kind:'actor',actor:'hero'},name:'worker',function:'sleep',arguments:[]}]);
+  trace=runtime.functionTrace();assert.equal(trace.entries.length,1,'replacement does not resurrect or retain the old active call');
+  assert.equal(trace.entries[0].sequence,2);assert.equal(trace.entries[0].status,'running');
+  runtime.dispatch([{type:'cancelTask',target:{kind:'actor',actor:'hero'},name:'worker'}]);
+  trace=runtime.functionTrace();assert.equal(trace.entries.length,0);assert.equal(trace.truncated,false);assert.equal(trace.omitted,0);
+});
+
+test('function call diagnostic output is capped to 16 entries and 64 KiB',()=>{
+  const large='界'.repeat(40),parameters=Array.from({length:8},(_,index)=>({id:'parameter_'+index,name:large,type:'string'}));
+  const locals=Array.from({length:8},(_,index)=>({id:'local_'+index,name:large,type:'string',initial:large}));
+  const argumentsList=parameters.map(value=>({parameter:value.id,value:large}));
+  const s=scene([controller()],[], [rule('start',{type:'start'},Array.from({length:20},()=>({type:'call',function:'wide',arguments:argumentsList})))]);
+  s.version=13;s.physics={gravity:0};s.logic={version:14,variables:[],signals:[],functions:[
+    {id:'wide',name:large,parameters,locals,returnType:'void',actions:[{type:'return'}]}
+  ],stateMachines:[],rules:s.logic.rules};
+  const runtime=VibeBehavior.create(VibeEngine.validate(s,[],{projectVersion:13}),()=>{});runtime.tick(0);
+  const trace=runtime.functionTrace(),encoded=JSON.stringify(trace);
+  assert.equal(trace.entries.length<=16,true);assert.ok(Buffer.byteLength(encoded,'utf8')<=64*1024);
+  assert.equal(trace.truncated,true);assert.ok(trace.omitted>0);
+  assert.ok(trace.entries[0].sequence>trace.entries.at(-1).sequence,'newest calls remain first');
 });
 
 test('rule diagnostics cap the trace window and condition details',()=>{

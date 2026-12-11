@@ -1018,7 +1018,7 @@
         ...(pendingAudioEvents.length?{audioEvents:pendingAudioEvents}:{}),
         ...(logic?{logic}:{}),
         // Rule diagnostics are ephemeral UI data, never part of visit/checkpoint state.
-        ...(!pure&&behavior?{ruleTrace:behavior.ruleTrace()}:{}),
+        ...(!pure&&behavior?{ruleTrace:behavior.ruleTrace(),functionTrace:behavior.functionTrace()}:{}),
         ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:modePreset.countdown?timer:null,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
       };
     }
