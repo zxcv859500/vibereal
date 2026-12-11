@@ -1,10 +1,10 @@
 {
   "feature": "INPUT-01 exported HTML player keyboard action bindings",
-  "status": "first-review-findings-addressed-awaiting-re-review",
+  "status": "documentation-findings-addressed-awaiting-re-review",
   "branch": "codex/input01-html-player-action-bindings-20261211",
   "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
   "recorded_at": "2026-12-11T13:36:24Z",
-  "updated_at": "2026-12-11T13:48:43Z",
+  "updated_at": "2026-12-11T13:49:32Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "actions": ["jump", "interact", "restart"],
@@ -86,7 +86,8 @@
     "base": "main",
     "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
     "branch": "codex/input01-html-player-action-bindings-20261211",
-    "initial_head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445"
+    "initial_head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445",
+    "review_resolution_commit_sha": "18e95eaa3157b2bbd58ef0c8c074407877814c2a"
   },
   "review": {
     "initial_review": {
@@ -102,10 +103,23 @@
         "Record PR #208 and the reviewed head in this verification summary."
       ],
       "status": "Addressed in the follow-up change; same reviewer re-review pending."
+    },
+    "resolution": {
+      "commit_sha": "18e95eaa3157b2bbd58ef0c8c074407877814c2a",
+      "changes": [
+        "Updated web/manual.html to describe jump, interaction and restart rebinding, defaults, fixed movement keys, per-game browser persistence and the legacy interaction setting.",
+        "Added the numbered INPUT-01 chronology item #20 to docs/REMAINING-WORK.ko.md.",
+        "Recorded PR #208, the initial review head and both review comment URLs in this summary."
+      ],
+      "revalidation": "Documentation/evidence-only follow-up; git diff --check passed. Product Node, Go and Chromium checks from the initial head remain the applicable code evidence; no product code changed.",
+      "re_review": "Pending from the same reviewer."
     }
   },
   "github_observation": {
     "initial_head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445",
+    "review_resolution_commit_sha": "18e95eaa3157b2bbd58ef0c8c074407877814c2a",
+    "review_resolution_commit_workflow_runs": [],
+    "review_resolution_commit_combined_statuses": [],
     "pull_request_workflow_runs": [],
     "combined_statuses": [],
     "actions_started": false
