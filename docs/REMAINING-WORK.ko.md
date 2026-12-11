@@ -664,7 +664,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| AUDIO-01 | P1 | 진행 중 | PR #188은 행동 형식17 프로젝트 WAV 재생·정지·반복, 참조 에셋만 배포, Mac/Windows player의 8개 동시 재생·일시 정지·창 비활성화·레벨/종료 정지를 병합했다. 현재 작업은 Mac AudioQueue와 Windows waveOut에 3×64 KiB 버퍼 스트리밍을 연결한다. 프로젝트 WAV 전체는 여전히 재생 중 메모리에 보관한다. 실행 중 출력 장치 전환·실제 macOS/Windows GUI 및 오디오 장치 인수는 남아 있다. [범위와 한계](ASSET-02-AUDIO-WAV.ko.md) · [현재 Linux 검증 근거](verification/audio01-pcm-streaming-linux-20261211/summary.json) · [기존 런타임 근거](verification/audio01-runtime-playback-linux-20261210/summary.json) |
+| AUDIO-01 | P1 | 진행 중 | PR #188은 행동 형식17 프로젝트 WAV 재생·정지·반복, 참조 에셋만 배포, Mac/Windows player의 8개 동시 재생·일시 정지·창 비활성화·레벨/종료 정지를 병합했다. 현재 PR #189는 Mac AudioQueue와 Windows waveOut에 3×64 KiB 버퍼 스트리밍을 연결한다. 프로젝트 WAV 전체는 여전히 재생 중 메모리에 보관한다. 실행 중 출력 장치 전환·실제 macOS/Windows GUI 및 오디오 장치 인수는 남아 있다. [범위와 한계](ASSET-02-AUDIO-WAV.ko.md) · [현재 Linux 검증 근거](verification/audio01-pcm-streaming-linux-20261211/summary.json) · [기존 런타임 근거](verification/audio01-runtime-playback-linux-20261210/summary.json) |
 | AUDIO-02 | P1 | 대기 | 공간 음원·거리 감쇠·믹서 버스·음악/효과음 볼륨과 게임 설정 저장. |
 | AUDIO-03 | P2 | 대기 | 이벤트/애니메이션과 음향 동기화·크로스페이드·음성/자막·재시작 중복 재생 방지. |
 

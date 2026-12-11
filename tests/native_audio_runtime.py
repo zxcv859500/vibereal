@@ -34,6 +34,8 @@ def main() -> None:
         ('outputChunkBytes = 64u * 1024u', "macOS streaming chunk bound"),
         ('AudioQueuePause(_queue)', "macOS AudioQueue pause"),
         ('AudioQueueStart(_queue, nullptr)', "macOS AudioQueue resume"),
+        ('std::atomic_bool _queueFailed', "macOS queue failure tracking"),
+        ('if (remaining == 0)', "macOS queued audio drains before completion"),
     ):
         require(mac_player + mac_audio, snippet, label)
     if "NSSound" in mac_player:
@@ -51,8 +53,13 @@ def main() -> None:
         ("waveOutWrite(playback.output, &buffer.header", "Windows bounded output submission"),
         ("CALLBACK_NULL", "Windows callback-free completion polling"),
         ("outputChunkBytes = 64u * 1024u", "Windows streaming chunk bound"),
+        ("const MMRESULT resetResult = waveOutReset(playback.output)", "Windows reset result handling"),
+        ("waveOutClose(playback.output) != MMSYSERR_NOERROR", "Windows close result handling"),
+        ("bool stopPlayback(Playback &playback)", "Windows safe buffer release gate"),
+        ("playback.release()", "Windows driver-failure owner retention"),
         ('frame.at("status").value("mode", std::string{}) != "play"', "Windows terminal stop"),
-        ("~Player() { stop(); }", "Windows player shutdown cleanup"),
+        ("~Player() {", "Windows player shutdown cleanup"),
+        ("        stop();", "Windows player shutdown invokes stop"),
         ("runtimeAudio.consume(frame,playerState.value(\"scene\",Json::object()))", "Windows frame event consumer"),
         ("runtimeAudio.stop();", "Windows explicit player stop"),
         ('connectionFailed = true; playing = paused = false; keys.clear(); runtimeAudio.resetSession();', "Windows connection-failure stop"),

@@ -49,7 +49,14 @@
     "Output-device hot-switch recovery remains a separate AUDIO-01 task."
   ],
   "github": {
-    "pull_request": null,
+    "pull_request": 189,
+    "pull_request_head_sha": "bf1275ce4aae96dcfe40897192f03c7570b214ef",
+    "pull_request_workflow_run": {
+      "id": 48678368726,
+      "status_at_review_start": "in_progress",
+      "conclusion": null
+    },
+    "combined_status_contexts_at_review_start": 0,
     "actions_started_or_rerun": false,
     "local_results_posted_as_status_checks": false
   }

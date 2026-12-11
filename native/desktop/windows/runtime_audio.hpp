@@ -2,6 +2,7 @@
 
 #include "../shared/pcm_audio_stream.hpp"
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <mmsystem.h>
@@ -34,7 +35,13 @@ struct Playback {
 
 class Player {
   public:
-    ~Player() { stop(); }
+    ~Player() {
+        stop();
+        // A driver that refuses to release a handle must not outlive its WAVEHDR memory.
+        for (auto &playback : playbacks_)
+            if (playback->output)
+                playback.release();
+    }
 
     void resetSession() {
         stop();
@@ -56,9 +63,12 @@ class Player {
     }
 
     void stop() {
-        for (const auto &playback : playbacks_)
-            stopPlayback(*playback);
-        playbacks_.clear();
+        for (size_t i = playbacks_.size(); i > 0; --i) {
+            auto &playback = *playbacks_[i - 1];
+            playback.endQueued = true;
+            if (stopPlayback(playback))
+                playbacks_.erase(playbacks_.begin() + static_cast<std::ptrdiff_t>(i - 1));
+        }
     }
 
     void consume(const Json &frame, const Json &scene) {
@@ -171,10 +181,13 @@ class Player {
         }
         buffer.prepared = true;
         if (waveOutWrite(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
-            waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header));
-            buffer.prepared = false;
-            buffer.header = {};
             playback.endQueued = true;
+            if (waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) == MMSYSERR_NOERROR) {
+                buffer.prepared = false;
+                buffer.header = {};
+            } else {
+                buffer.queued = (buffer.header.dwFlags & WHDR_INQUEUE) != 0;
+            }
             return false;
         }
         buffer.queued = true;
@@ -184,7 +197,8 @@ class Player {
     void play(const std::string &assetID, const std::string &encoded, bool loop) {
         pump();
         while (playbacks_.size() >= 8)
-            stopOldest();
+            if (!stopOldest())
+                return;
         auto wav = audioBytes(assetID, encoded);
         if (!wav)
             return;
@@ -228,8 +242,11 @@ class Player {
             auto &playback = *playbacks_[i - 1];
             for (auto &buffer : playback.buffers) {
                 if (buffer.queued && (buffer.header.dwFlags & WHDR_DONE)) {
-                    if (buffer.prepared)
-                        waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header));
+                    if (buffer.prepared &&
+                        waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
+                        playback.endQueued = true;
+                        continue;
+                    }
                     buffer.prepared = false;
                     buffer.queued = false;
                     buffer.header = {};
@@ -242,31 +259,46 @@ class Player {
         }
     }
 
-    void stopPlayback(Playback &playback) {
+    bool stopPlayback(Playback &playback) {
         if (!playback.output)
-            return;
-        waveOutReset(playback.output);
+            return true;
+        playback.endQueued = true;
+        const MMRESULT resetResult = waveOutReset(playback.output);
+        if (resetResult != MMSYSERR_NOERROR) {
+            for (const auto &buffer : playback.buffers)
+                if (buffer.queued && !(buffer.header.dwFlags & WHDR_DONE))
+                    return false;
+        }
         for (auto &buffer : playback.buffers) {
-            if (buffer.prepared)
-                waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header));
+            if (buffer.queued && !(buffer.header.dwFlags & WHDR_DONE))
+                return false;
+            if (buffer.prepared &&
+                waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR)
+                return false;
             buffer.prepared = false;
             buffer.queued = false;
             buffer.header = {};
         }
-        waveOutClose(playback.output);
+        if (waveOutClose(playback.output) != MMSYSERR_NOERROR)
+            return false;
         playback.output = nullptr;
+        return true;
     }
 
-    void removeFinished(size_t index) {
+    bool removeFinished(size_t index) {
         if (index >= playbacks_.size())
-            return;
-        stopPlayback(*playbacks_[index]);
+            return false;
+        if (!stopPlayback(*playbacks_[index]))
+            return false;
         playbacks_.erase(playbacks_.begin() + static_cast<ptrdiff_t>(index));
+        return true;
     }
 
-    void stopOldest() {
-        if (!playbacks_.empty())
-            removeFinished(0);
+    bool stopOldest() {
+        if (playbacks_.empty())
+            return true;
+        playbacks_.front()->endQueued = true;
+        return removeFinished(0);
     }
 
     std::vector<std::unique_ptr<Playback>> playbacks_;

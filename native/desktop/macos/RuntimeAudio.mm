@@ -23,6 +23,7 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
     std::atomic<UInt32> _queuedBuffers;
     std::atomic_bool _finished;
     std::atomic_bool _stopping;
+    std::atomic_bool _queueFailed;
 }
 - (BOOL)fillBuffer:(AudioQueueBufferRef)buffer;
 - (void)completeBuffer:(AudioQueueBufferRef)buffer;
@@ -40,6 +41,7 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
         _queuedBuffers.store(0);
         _finished.store(false);
         _stopping.store(false);
+        _queueFailed.store(false);
 
         AudioStreamBasicDescription format{};
         format.mSampleRate = view.sampleRate;
@@ -67,11 +69,12 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
 - (BOOL)start {
     if (!_queue || _finished.load())
         return NO;
-    for (AudioQueueBufferRef buffer : _buffers)
-        if (![self fillBuffer:buffer] && _queuedBuffers.load() == 0) {
+    for (AudioQueueBufferRef buffer : _buffers) {
+        if (![self fillBuffer:buffer] && (_queuedBuffers.load() == 0 || _queueFailed.load())) {
             [self stop];
             return NO;
         }
+    }
     if (AudioQueueStart(_queue, nullptr) != noErr) {
         [self stop];
         return NO;
@@ -106,7 +109,7 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
 }
 
 - (BOOL)fillBuffer:(AudioQueueBufferRef)buffer {
-    if (!_queue || _stopping.load(std::memory_order_acquire))
+    if (!_queue || _stopping.load(std::memory_order_acquire) || _queueFailed.load(std::memory_order_acquire))
         return NO;
     size_t written = 0;
     if (!_stream->readNext(static_cast<uint8_t *>(buffer->mAudioData), buffer->mAudioDataBytesCapacity,
@@ -117,7 +120,9 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
     }
     buffer->mAudioDataByteSize = static_cast<UInt32>(written);
     if (AudioQueueEnqueueBuffer(_queue, buffer, 0, nullptr) != noErr) {
-        _finished.store(true, std::memory_order_release);
+        _queueFailed.store(true, std::memory_order_release);
+        if (_queuedBuffers.load(std::memory_order_acquire) == 0)
+            _finished.store(true, std::memory_order_release);
         return NO;
     }
     _queuedBuffers.fetch_add(1, std::memory_order_acq_rel);
@@ -127,7 +132,12 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
 - (void)completeBuffer:(AudioQueueBufferRef)buffer {
     if (_stopping.load(std::memory_order_acquire))
         return;
-    _queuedBuffers.fetch_sub(1, std::memory_order_acq_rel);
+    const UInt32 remaining = _queuedBuffers.fetch_sub(1, std::memory_order_acq_rel) - 1;
+    if (_queueFailed.load(std::memory_order_acquire)) {
+        if (remaining == 0)
+            _finished.store(true, std::memory_order_release);
+        return;
+    }
     [self fillBuffer:buffer];
 }
 
