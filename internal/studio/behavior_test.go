@@ -156,6 +156,35 @@ func TestBehaviorGameDefinitionsAndRuntimeState(t *testing.T) {
 	}
 }
 
+func TestPointerInteractionCounterIsDeliveredOnceAndNotReplayedAcrossPause(t *testing.T) {
+	d := &desktop{app: &studio{}}
+	firstClick := int64(1)
+	d.receiveInput(desktopInput{Interact: &firstClick})
+	if d.held.Interact != 1 {
+		t.Fatal("pointer interaction pulse was not retained")
+	}
+	d.receiveInput(desktopInput{Interact: &firstClick})
+	if d.held.Interact != 1 {
+		t.Fatal("pointer interaction counter replayed a prior click")
+	}
+	pausedClick := int64(2)
+	d.receiveInput(desktopInput{Interact: &pausedClick, Paused: true})
+	if d.held.Interact != 1 || d.lastPointerInteract != 2 {
+		t.Fatal("paused pointer interaction was replayed after unpausing")
+	}
+	resumedClick := int64(3)
+	d.receiveInput(desktopInput{Interact: &resumedClick})
+	if d.held.Interact != 2 {
+		t.Fatal("resumed pointer interaction pulse was not retained exactly once")
+	}
+
+	d.lastPointerInteract = 3
+	regressed := int64(2)
+	if err := d.handle(desktopInput{Type: "input", Interact: &regressed}); err == nil {
+		t.Fatal("regressed pointer interaction counter accepted")
+	}
+}
+
 func TestDebuggerCommandsAreValidatedAndRetainedBeforePlay(t *testing.T) {
 	d := &desktop{app: &studio{}, scene: json.RawMessage(`{}`)}
 	breakpoint := "world/rule/openDoor#action:0"

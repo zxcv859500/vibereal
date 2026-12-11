@@ -105,6 +105,7 @@ func (d *desktop) startPlay(id string) error {
 	if wasPlaying {
 		d.state("다시 시작합니다.")
 	}
+	d.lastPointerInteract = 0
 	d.playOrigin = id
 	d.activeSavegameRestore = restore
 	d.logicalSession = rand.Text()
@@ -311,6 +312,12 @@ func (d *desktop) receiveInput(op desktopInput) {
 		}
 	}
 	interact := d.held.Interact
+	if op.Interact != nil {
+		if !op.Paused {
+			interact += *op.Interact - d.lastPointerInteract
+		}
+		d.lastPointerInteract = *op.Interact
+	}
 	if !op.Paused && slices.Contains(op.Keys, "KeyE") && !slices.Contains(d.held.Keys, "KeyE") {
 		interact++
 	}

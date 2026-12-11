@@ -21,7 +21,7 @@ HWND documentWindow, documentText;
 HINSTANCE instance;
 HFONT font;
 HANDLE privateFont;
-int dpi = 96, jumps = 0;
+int dpi = 96, jumps = 0, interacts = 0;
 bool paused = false, playing = false, active = true, fullscreen = false, smoke = false, smokeOK = false;
 bool customMode = false,lastUIBlocked=false,lastUISuspended=false;
 runtimegpu::RecoveryGate graphicsRecovery;
@@ -99,7 +99,7 @@ void input() {
     lastUIBlocked=blocked;lastUISuspended=viewport&&viewport->runtimeUISuspended();
     const bool manualPause=paused&&!(viewport&&viewport->runtimeUIEnabled());
     runtimeAudio.setPaused(manualPause||!active||lastUISuspended);
-    transport.send({{"type", "input"}, {"keys", blocked?std::set<std::string>{}:keys}, {"jump", jumps}, {"paused", manualPause || !active || lastUISuspended}});
+    transport.send({{"type", "input"}, {"keys", blocked?std::set<std::string>{}:keys}, {"jump", jumps}, {"interact", interacts}, {"paused", manualPause || !active || lastUISuspended}});
 }
 void pauseGame(bool value) {
     if(viewport&&viewport->runtimeUIEnabled()){viewport->runtimeUIIntent(value?"pause":"resume");return;}
@@ -114,6 +114,7 @@ void pauseGame(bool value) {
 void startGame() {
     keys.clear();
     jumps = 0;
+    interacts = 0;
     paused = false;
     SetWindowTextW(progress, L"");
     SetWindowTextW(pauseButton, L"일시 정지");
@@ -357,7 +358,19 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_ERASEBKGND: return 1;
     case WM_SIZE:if(viewport){viewport->runtimeUIResize();if(viewport->runtimeUIEnabled()){keys.clear();input();}}return 0;
-    case WM_LBUTTONDOWN:SetFocus(hwnd);if(viewport&&viewport->runtimeUIEnabled()&&viewport->runtimeUIPointerDown(GET_X_LPARAM(lp),GET_Y_LPARAM(lp))){SetCapture(hwnd);if(GetCapture()!=hwnd)viewport->runtimeUICancelPointer();}return 0;
+    case WM_LBUTTONDOWN:{
+        SetFocus(hwnd);
+        if(!playing||!active||connectionFailed||closeRequested)return 0;
+        if(viewport&&viewport->runtimeUIEnabled()){
+            const bool blocked=viewport->runtimeUIBlocked();
+            const bool consumed=viewport->runtimeUIPointerDown(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));
+            if(consumed){SetCapture(hwnd);if(GetCapture()!=hwnd)viewport->runtimeUICancelPointer();return 0;}
+            if(blocked||paused)return 0;
+        }else if(paused){
+            return 0;
+        }
+        ++interacts;input();return 0;
+    }
     case WM_LBUTTONUP:if(viewport&&GetCapture()==hwnd){viewport->runtimeUIPointerUp(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));ReleaseCapture();}return 0;
     case WM_CAPTURECHANGED:if(viewport)viewport->runtimeUICancelPointer();return 0;
     case WM_KILLFOCUS:if(viewport)viewport->runtimeUICancelPointer();keys.clear();input();return 0;
@@ -393,7 +406,7 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         r = {px(14), r.bottom-px(24), r.right-px(14), r.bottom-px(3)};
         SetBkMode(dc, TRANSPARENT); SetTextColor(dc, chrome::muted);
         auto old = SelectObject(dc, font);
-        if (!connectionFailed) DrawTextW(dc, L"WASD / 방향키 이동   ·   Space 점프   ·   E 상호작용   ·   R 재시작   ·   Esc 일시 정지   ·   F11 전체 화면", -1, &r, DT_SINGLELINE | DT_END_ELLIPSIS);
+        if (!connectionFailed) DrawTextW(dc, L"WASD / 방향키 이동   ·   Space 점프   ·   E/화면 클릭 상호작용   ·   R 재시작   ·   Esc 일시 정지   ·   F11 전체 화면", -1, &r, DT_SINGLELINE | DT_END_ELLIPSIS);
         SelectObject(dc, old); EndPaint(hwnd, &ps); return 0;
     }
     case WM_ERASEBKGND: return 1;

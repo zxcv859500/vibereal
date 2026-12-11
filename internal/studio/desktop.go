@@ -87,6 +87,7 @@ type desktopInput struct {
 	UnpackInstances                                  bool                       `json:"unpackInstances"`
 	Keys                                             []string
 	Jump                                             int64
+	Interact                                         *int64 `json:"interact"`
 	Paused                                           bool
 	Debugger                                         *enginewire.DebuggerCommand `json:"debugger"`
 	VisitEpoch                                       string                      `json:"visitEpoch"`
@@ -173,6 +174,7 @@ type desktop struct {
 	held                      enginehost.Input
 	jumpBase                  int64
 	interactBase              int64
+	lastPointerInteract       int64
 	gameState                 map[string]json.RawMessage
 	transitions               levelTransitionBudget
 	undo, redo                []json.RawMessage
@@ -1004,6 +1006,9 @@ func (d *desktop) handle(op desktopInput) error {
 		}
 		return nil
 	case "input":
+		if op.Interact != nil && (*op.Interact < d.lastPointerInteract || *op.Interact < 0 || *op.Interact > enginewire.MaxSequence) {
+			return errors.New("포인터 상호작용 입력 순서와 누계를 확인하세요.")
+		}
 		if op.Debugger != nil {
 			if err := enginewire.ValidateDebuggerCommand(*op.Debugger); err != nil {
 				return err

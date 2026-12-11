@@ -133,7 +133,7 @@
     [_viewport.heightAnchor constraintGreaterThanOrEqualToConstant:250].active = YES;
     _status = VRLabel(@"게임을 준비하고 있습니다.", 12, NSFontWeightMedium);
     _status.lineBreakMode = NSLineBreakByTruncatingTail;
-    NSTextField *controls = _controls = VRLabel(@"WASD / 방향키 이동 · Space 점프 · E 상호작용 · R 다시 시작 · Esc 일시 정지", 10, NSFontWeightRegular);
+    NSTextField *controls = _controls = VRLabel(@"WASD / 방향키 이동 · Space 점프 · E/화면 클릭 상호작용 · R 다시 시작 · Esc 일시 정지", 10, NSFontWeightRegular);
     controls.textColor = VRMuted();
     NSStackView *feedback = VRStack(NSUserInterfaceLayoutOrientationVertical, 3);
     feedback.alignment = NSLayoutAttributeLeading;
@@ -145,8 +145,8 @@
         VRFullWidth(v, layout);
     }
     __weak GamePlayer *weak = self;
-    _viewport.inputChanged = ^(NSArray *keys, NSInteger jumps, BOOL paused) {
-        [weak input:keys jumps:jumps paused:paused];
+    _viewport.inputChanged = ^(NSArray *keys, NSInteger jumps, NSInteger interacts, BOOL paused) {
+        [weak input:keys jumps:jumps interacts:interacts paused:paused];
     };
     _viewport.runtimeUISend=^(NSDictionary *packet){GamePlayer *player=weak;if(player&&!player->_connectionFailed&&!player->_terminating)[player->_host send:packet];};
     _viewport.runtimeUIPresented=^(NSDictionary *frame){GamePlayer *player=weak;if(!player||!player->_running)return;
@@ -265,10 +265,10 @@
         player->_pixels = YES; [player completeSmoke];
     };
 }
-- (void)input:(NSArray *)keys jumps:(NSInteger)jumps paused:(BOOL)paused {
+- (void)input:(NSArray *)keys jumps:(NSInteger)jumps interacts:(NSInteger)interacts paused:(BOOL)paused {
     if (!_running) return;
     BOOL frozen = paused || (!_viewport.hasRuntimeUI&&_manualPaused) || _inactive;
-    [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"paused":@(frozen)}];
+    [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"interact":@(interacts), @"paused":@(frozen)}];
 }
 - (void)stopRuntimeAudioPlayback {
     for (VRRuntimeAudioPlayback *sound in _runtimeSounds) [sound stop];
@@ -371,6 +371,7 @@
     _gameResultMode=@"";
     _score.stringValue=@"";
     _message = @"게임을 다시 시작합니다.";
+    [_viewport resetInputCounters];
     if (_viewport.hasRuntimeCatalog) [_viewport invalidateRuntime];
     else {
         _viewport.alphaValue = 0;

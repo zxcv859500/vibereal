@@ -177,7 +177,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     void (^_retirementReady)(BOOL, NSString *);
     NSUInteger _backendGeneration;
     NSMutableSet *_keys;
-    int _jumps;
+    int _jumps, _interactions;
     BOOL _playing, _dragged;
     NSPoint _mouse;
     editorview::Camera _editCamera;
@@ -478,6 +478,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         _poses = @{};
         _hidden = [NSSet set];
         _jumps = 0;
+        _interactions = 0;
         [_keys removeAllObjects];
         if (playing)
             [self.window makeFirstResponder:self];
@@ -1108,7 +1109,11 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     [self.window makeFirstResponder:self];
     _mouse = e.locationInWindow;
     _dragged = NO;
-    if(_ui.enabled){if(self.window.keyWindow){NSPoint p=[self runtimeUIPointer:e];[_ui pointerDownX:p.x y:p.y];}return;}
+    if(_ui.enabled){
+        if(self.window.keyWindow){NSPoint p=[self runtimeUIPointer:e];if([_ui pointerDownX:p.x y:p.y])return;}
+        if(_ui.blocksGameplay||!self.window.keyWindow)return;
+    }
+    if(_playing){_interactions++;[self sendInputPaused:NO];}
 }
 - (void)mouseDragged:(NSEvent *)e {
     if (_playing)
@@ -1239,7 +1244,10 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
 }
 - (void)sendInputPaused:(BOOL)paused {
     paused=[_ui inputPausedForFocus:paused];
-    if(_playing&&self.inputChanged)self.inputChanged(paused||(_ui.enabled&&_ui.blocksGameplay)?@[]:_keys.allObjects,_jumps,paused);
+    if(_playing&&self.inputChanged)self.inputChanged(paused||(_ui.enabled&&_ui.blocksGameplay)?@[]:_keys.allObjects,_jumps,_interactions,paused);
+}
+- (void)resetInputCounters {
+    _jumps=0;_interactions=0;[_keys removeAllObjects];
 }
 - (void)clearKeys:(BOOL)paused {
     if(paused||(_ui.enabled&&!_ui.ready))[_ui cancelPointer];

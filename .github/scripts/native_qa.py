@@ -52,6 +52,7 @@ PYTHON_SUITES = (
     "native_wav_asset_library_wiring",
     "native_game_ui_dialogue_flow_overview_source",
     "native_game_ui_quest_data_source",
+    "native_gameplay_pointer_interaction",
     "native_audio_runtime",
     "native_audio_streaming",
     "prefab_workshop_example",

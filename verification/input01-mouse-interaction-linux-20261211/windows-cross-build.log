@@ -1,0 +1,13 @@
+Command
+  LLVM_MINGW_BIN=/dev/shm/llvm-mingw-extract/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin TMPDIR=/dev/shm python3 -B tools/build_windows_desktop.py --version 1.18.1 --build 20
+
+Exit status: 0
+Output paths:
+  /workspace/vibereal/native/bin/windows-amd64/studio.exe
+  /workspace/vibereal/native/bin/windows-arm64/studio.exe
+
+PE inspection before restoring generated outputs:
+  windows-amd64/studio.exe: PE32+ GUI x86-64, 7 sections, sha256 5cc58491c64f61abb594d90ee44306da5af835db4e2bd37b788c80aba6c41726
+  windows-arm64/studio.exe: PE32+ GUI ARM64, 7 sections, sha256 8da45ff7ee42af11a712b7ab05303c0206a9c64c2f72507d83f95643eae3a26e
+
+Both generated tracked binaries were restored after inspection; they are not part of the feature patch.

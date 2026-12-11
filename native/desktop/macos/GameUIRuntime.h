@@ -23,7 +23,7 @@ id VRGameUINativeJSON(const gameuipaint::Json &);
 - (void)blockUntilFrame:(uint64_t)frame;
 - (void)block;
 - (void)cancelPointer;
-- (void)pointerDownX:(double)x y:(double)y;
+- (BOOL)pointerDownX:(double)x y:(double)y;
 - (void)pointerUpX:(double)x y:(double)y;
 - (void)intent:(NSString *)intent;
 - (BOOL)ack:(NSDictionary *)packet error:(NSString **)error;
