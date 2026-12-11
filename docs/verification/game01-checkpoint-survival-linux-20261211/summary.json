@@ -64,7 +64,8 @@
     "checkpointActivation": "The authored trigger activates the point during real simulation movement.",
     "contactRespawn": "The first pursuer contact returns within one player fixed step (4.2/120 m) of the active point.",
     "progress": "Checkpoint flag remains true, elapsed timer continues, death count increments once, and play remains active.",
-    "sourceImmutability": "The running example leaves the authored project unchanged."
+    "sourceImmutability": "The running example leaves the authored project unchanged.",
+    "repeatContactRespawn": "A second hazard contact triggers a second respawn at the active checkpoint; the death count increments and checkpoint progress, elapsed time, and play mode persist."
   },
   "platformLimits": [
     "Xcode/AppKit and Win32 GUI/native builds were not run; no GPU or physical-device acceptance was performed.",
@@ -74,8 +75,19 @@
   "pullRequest": {
     "number": 193,
     "url": "https://github.com/zxcv859500/vibereal/pull/193",
-    "state": "open",
-    "head": "9b6b51d077c7d2b11f46481cae4254e123805460"
+    "state": "open"
   },
-  "reviewStatus": "independent subagent review pending; no GitHub status claimed"
+  "reviewStatus": "First-review findings fixed in code head 86a32db78fb849bd0ae85ace8611b4a352c3000f; independent re-review is pending.",
+  "codeUnderTestCommit": "86a32db78fb849bd0ae85ace8611b4a352c3000f",
+  "githubWorkflow": {
+    "head": "d73e92c1227a2f31422a6d768691e60b265ba4ac",
+    "runId": 48695317360,
+    "event": "pull_request",
+    "conclusion": "success",
+    "successfulJob": "Check whether this push changes native QA inputs",
+    "successfulJobId": 149681116758,
+    "successfulJobLog": "Verified docs-only synchronize; 7 change-guard tests passed; Linux full regression, macOS package, and Windows checks skipped.",
+    "combinedStatusContexts": 0,
+    "productTestsRepresented": false
+  }
 }
