@@ -1,0 +1,119 @@
+{
+  "feature": "INPUT-02 standalone HTML gamepad input",
+  "status": "ready_for_pr",
+  "branch": "codex/input02-html-player-gamepad-20261211",
+  "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
+  "recorded_at": "2026-12-11T14:32:01Z",
+  "scope": {
+    "player": "Standalone exported HTML game",
+    "mapping": "Standard-mapped Gamepad API devices only. Left stick and D-pad move; standard button 0 jumps, button 2 interacts, button 9 restarts.",
+    "device_guidance": "Reports API/device availability and labels common Xbox, PlayStation and Nintendo layouts by name or USB vendor ID; unknown standard devices use position-based labels. Nonstandard mappings are not guessed.",
+    "focus_and_lifecycle": "Polling sends only changed states; disconnect, blur, hidden-tab and disposal release inputs. Held actions are blocked on focus/visibility restoration until released.",
+    "haptics": "Optional dual-rumble pulse on jump/interact rising edges, saved per exported game in browser localStorage and off by default. Unsupported actuators and rejected effects are tolerated.",
+    "out_of_scope": [
+      "Physical USB/Bluetooth gamepad and haptic-device acceptance",
+      "Browser-specific Gamepad API behavior on supported physical devices",
+      "Native Mac/Windows player and packaged-game gamepad settings",
+      "Mac/Windows GUI/GPU/device acceptance"
+    ]
+  },
+  "changes": [
+    "Connected standard Gamepad API states to the existing exported-player movement, jump, interaction and restart paths.",
+    "Added device connection guidance, common layout labels and USB vendor-ID recognition; unsupported mappings are reported instead of guessed.",
+    "Released held states on disconnect, blur, hidden visibility and disposal, and suppressed held actions while restoring focus/visibility.",
+    "Added a per-game, default-off dual-rumble option and documented the HTML-only scope in the player manual."
+  ],
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/player-controls.test.cjs",
+        "exit_code": 0,
+        "result": "9/9 passed, including mapping, connection/disconnection, focus/visibility, vendor-ID labels, and opt-in haptics",
+        "log": "logs/node-player-controls.log"
+      },
+      {
+        "command": "node --test tests/engine.test.cjs",
+        "exit_code": 0,
+        "result": "30/30 passed, including gamepad movement/actions, edge-triggered restart and held movement after restart",
+        "log": "logs/node-engine.log"
+      },
+      {
+        "command": "node --test --test-name-pattern='HTML level wrapper' tests/levels.test.cjs",
+        "exit_code": 0,
+        "result": "3/3 passed, including validated gamepad-state forwarding",
+        "log": "logs/node-levels-wrapper.log"
+      },
+      {
+        "command": "go test -v ./internal/studio -run 'TestGameReleaseHTML' -count=1",
+        "exit_code": 0,
+        "result": "3 Go test groups and 6 export subtests passed; HTML player input code is included in generated output",
+        "log": "logs/go-html-export-verbose.log"
+      },
+      {
+        "command": "node --check web/player-controls.js && node --check web/engine.js && node --check web/runtime/levels.js",
+        "exit_code": 0,
+        "result": "All changed JavaScript files parse",
+        "log": "logs/js-syntax.log"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "result": "No whitespace errors",
+        "log": "logs/git-diff-check.log"
+      }
+    ],
+    "known_unrelated_failure": {
+      "command": "node --test --test-concurrency=1 tests/player-controls.test.cjs tests/engine.test.cjs tests/levels.test.cjs",
+      "exit_code": 1,
+      "result": "51/52 passed. The remaining existing example test fails before setup because Generic-Health-Inventory.vibereal.json is format 13 while web/runtime/levels.js accepts multi-level formats 3 through 10.",
+      "baseline_confirmation": "The base commit 5ed51a4 has the same format-version gate; the failing test and example-format mismatch are outside this feature's behavior.",
+      "log": "logs/node-combined-regression-serial.log"
+    },
+    "preserved_development_attempts": [
+      "logs/node-player-controls-attempt-visibility-test-failure.log",
+      "logs/node-player-controls-attempt-visibility-poll.log",
+      "logs/node-engine-attempt-flaky-selection-test.log",
+      "logs/node-combined-regression.log",
+      "logs/node-combined-regression-attempt.log",
+      "logs/node-combined-regression-attempt-visibility-poll.log"
+    ],
+    "retry_note": "An early full engine run had an unrelated viewport-selection assertion mismatch (id:null); a separate rerun passed 30/30. The final serial combined run had only the format-13 fixture failure above.",
+    "github_actions_started": false,
+    "github_status_checks_posted": false
+  },
+  "platform_limits": {
+    "verified": [
+      "Linux x86_64 Node input, engine and wrapper tests",
+      "Linux Go standalone HTML export contract"
+    ],
+    "not_verified": [
+      "Physical gamepad button layout, connection events or rumble behavior",
+      "Browser-specific Gamepad API behavior on physical devices",
+      "Mac/Windows native player and packaged export",
+      "Mac/Windows GUI/GPU and device acceptance"
+    ]
+  },
+  "pull_request": null,
+  "review": null,
+  "merge": null,
+  "source_sha256": {
+    "web/player-controls.js": "43bba2b13efc715ebd2d3e80769db03787d0ed75932778ba5235b541594c70f6",
+    "web/engine.js": "7bd3e22d7f3ad3655db7e574a90e774ecbf520e9076e180e43c8d7a035624eb2",
+    "web/runtime/levels.js": "0b94d3d6d2d90f39c1740156a7cdae1604766c40177fe8e1eaa922023fcc2943",
+    "web/player.tmpl": "af7edf78f61267ce1c030a62eef2bab1a4b2fe6b536d6117e6f3af12085e1af1",
+    "web/manual.html": "186ed8b2075ff5aa3c0f0e4abd92eb4ff70ee740b31a9f47f57f2e92ecf10c8f",
+    "tests/player-controls.test.cjs": "7444d938dd0296eada3c1e793121355258dbc86570dd24bd013f5d8e2356baad",
+    "tests/engine.test.cjs": "44f3a5ffbc6a7811d4b8fecc423ad1e690428c2c1394a623777d4d194ca99e2b",
+    "tests/levels.test.cjs": "978aa5001e5208110d5f7f7e5a4383cce531b115583f802770e16da8339800a2",
+    "internal/studio/export_release_html_test.go": "ff5b04349c2fd65857b8cd3a0a70465a4c010525a62abc1a5fdc0626e19834b7",
+    "docs/REMAINING-WORK.ko.md": "3e364e9969918edcaedb88aab790ed2eb88fb28fff84fc9c209a89c857634aca",
+    "docs/ROADMAP.ko.md": "c6021709a44a3b268c5b2b0cbf05458f0737a7109ce8cea2efd4b70dc72f9f0f"
+  },
+  "log_sha256": {
+    "logs/node-player-controls.log": "99921aa90aa05a9232512a1e5fea79fd53e5f1d7ed826f31dea95cd84960bd2d",
+    "logs/node-engine.log": "3aa6539a6a7ff95623730259fa6887c25343b1ccb16e6aff5eb9748fe1283ddf",
+    "logs/node-levels-wrapper.log": "f0f005bba7efc4dab6d6c1c2566679d366387221a4a65d8a672539afde5288a6",
+    "logs/node-combined-regression-serial.log": "36fee143480808b6fa62dcfecfb686a275496430d9c3eaab6b9e16cb649614a3",
+    "logs/go-html-export-verbose.log": "181bc8dc26acce9d2a1aaaa83f7027113819c9a15855f936d47591c9c89d3b0b"
+  }
+}

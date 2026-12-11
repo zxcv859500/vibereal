@@ -1,4 +1,4 @@
-/* Saved keyboard preferences for the standalone HTML player. */
+/* Saved input preferences for the standalone HTML player. */
 (() => {
   'use strict';
 
@@ -6,6 +6,9 @@
   const ACTIONS=Object.freeze(['jump','interact','restart']);
   const ACTION_LABELS=Object.freeze({jump:'점프',interact:'상호작용',restart:'다시 시작'});
   const MOVEMENT_CODES=new Set(['KeyW','KeyA','KeyS','KeyD']);
+  const GAMEPAD_INPUT_KEYS=Object.freeze(['left','right','up','down','jump','interact','restart']);
+  const GAMEPAD_DEADZONE=0.25;
+  const EMPTY_GAMEPAD_INPUT=Object.freeze({left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false});
 
   function validBindableCode(code) {
     return typeof code==='string'&&/^(?:Key[A-Z]|Digit[0-9])$/.test(code)&&!MOVEMENT_CODES.has(code);
@@ -33,10 +36,162 @@
     return {jump:value.jump,interact:value.interact,restart:value.restart};
   }
 
-  function create(identity,{document:doc=globalThis.document,window:win=globalThis.window,storage:providedStorage}={}) {
+  function copyGamepadInput(value) {
+    return Object.fromEntries(GAMEPAD_INPUT_KEYS.map(key=>[key,Boolean(value?.[key])]));
+  }
+
+  function sameGamepadInput(a,b) {
+    return GAMEPAD_INPUT_KEYS.every(key=>a[key]===b[key]);
+  }
+
+  function gamepadButtonPressed(button) {
+    return Boolean(button&&(button.pressed===true||Number.isFinite(button.value)&&button.value>=0.5));
+  }
+
+  function gamepadLabels(id) {
+    const value=String(id||'').toLowerCase();
+    if(/playstation|sony|dualshock|dualsense|\bps\d|vendor:\s*054c/.test(value))return {jump:'×',interact:'□',restart:'Options'};
+    if(/nintendo|switch|joy.con|pro controller|vendor:\s*057e/.test(value))return {jump:'B',interact:'Y',restart:'+'};
+    if(/xbox|xinput|microsoft|vendor:\s*045e/.test(value))return {jump:'A',interact:'X',restart:'Menu'};
+    return {jump:'아래쪽 버튼',interact:'왼쪽 버튼',restart:'Start'};
+  }
+
+  function gamepadActuator(pad) {
+    const candidates=[pad?.vibrationActuator,...(Array.isArray(pad?.hapticActuators)?pad.hapticActuators:[])];
+    return candidates.find(actuator=>actuator?.type==='dual-rumble'&&typeof actuator.playEffect==='function')||null;
+  }
+
+  function gamepadInputFor(pad) {
+    const axes=Array.isArray(pad?.axes)?pad.axes:[];
+    const buttons=Array.isArray(pad?.buttons)?pad.buttons:[];
+    const axis=(index)=>Number.isFinite(axes[index])?axes[index]:0;
+    const pressed=(index)=>gamepadButtonPressed(buttons[index]);
+    return {
+      left:axis(0)<-GAMEPAD_DEADZONE||pressed(14),
+      right:axis(0)>GAMEPAD_DEADZONE||pressed(15),
+      up:axis(1)<-GAMEPAD_DEADZONE||pressed(12),
+      down:axis(1)>GAMEPAD_DEADZONE||pressed(13),
+      jump:pressed(0),
+      interact:pressed(2),
+      restart:pressed(9)
+    };
+  }
+
+  function createGamepadController({navigator:nav,window:win,document:doc,requestAnimationFrame:raf,cancelAnimationFrame:caf,
+    onInput=()=>{},onStatus=()=>{},vibrationEnabled=()=>false}={}) {
+    let running=false,frame=0,focused=true,previousInput=copyGamepadInput(EMPTY_GAMEPAD_INPUT),previousStatus='';
+    let blockedActions=new Set();
+
+    function connectedPads() {
+      try {
+        if(typeof nav?.getGamepads!=='function')return null;
+        return Array.from(nav.getGamepads()||[]).filter(pad=>pad&&pad.connected!==false);
+      } catch { return []; }
+    }
+
+    function currentSelection() {
+      const pads=connectedPads();
+      if(pads===null)return {pads:null,pad:null};
+      return {pads,pad:pads.find(value=>value.mapping==='standard')||null};
+    }
+
+    function applyVibration(pad) {
+      const actuator=gamepadActuator(pad);
+      if(!actuator)return;
+      try {
+        const result=actuator.playEffect('dual-rumble',{duration:55,strongMagnitude:0.32,weakMagnitude:0.16});
+        result?.catch?.(()=>{});
+      } catch {}
+    }
+
+    function refresh() {
+      const {pads,pad}=currentSelection();
+      const active=focused&&!doc?.hidden;
+      const raw=active&&pad?gamepadInputFor(pad):copyGamepadInput(EMPTY_GAMEPAD_INPUT);
+      for(const action of ['jump','interact','restart']){
+        if(blockedActions.has(action)){
+          if(!raw[action])blockedActions.delete(action);
+          raw[action]=false;
+        }
+      }
+      if(!sameGamepadInput(raw,previousInput))onInput(copyGamepadInput(raw));
+      if(pad&&active&&vibrationEnabled()&&((raw.jump&&!previousInput.jump)||(raw.interact&&!previousInput.interact)))applyVibration(pad);
+      previousInput=copyGamepadInput(raw);
+
+      let message;
+      if(pads===null)message='이 브라우저는 게임패드 API를 지원하지 않습니다.';
+      else if(pad){
+        const labels=gamepadLabels(pad.id);
+        message='게임패드 연결 · 왼쪽 스틱/십자패드 이동 · '+labels.jump+' 점프 · '+labels.interact+' 상호작용 · '+labels.restart+' 재시작';
+      } else if(pads.length)message='게임패드가 연결됐지만 표준 버튼 배열을 제공하지 않습니다.';
+      else message='게임패드 미연결 · 표준 게임패드를 연결하면 조작 안내가 표시됩니다.';
+      const statusKey=message+'|'+Boolean(gamepadActuator(pad));
+      if(statusKey!==previousStatus){
+        previousStatus=statusKey;
+        onStatus({message,apiAvailable:pads!==null,connected:pads!==null&&pads.length>0,usable:Boolean(pad),vibrationSupported:Boolean(gamepadActuator(pad))});
+      }
+    }
+
+    function loop() {
+      if(!running)return;
+      refresh();
+      if(typeof raf==='function')frame=raf(loop);
+    }
+    function onBlur(){focused=false;refresh();}
+    function blockHeldActions(){
+      const {pad}=currentSelection();
+      const raw=pad?gamepadInputFor(pad):EMPTY_GAMEPAD_INPUT;
+      blockedActions=new Set(['jump','interact','restart'].filter(action=>raw[action]));
+    }
+    function onFocus(){
+      focused=true;
+      blockHeldActions();
+      refresh();
+    }
+    function onVisibility(){
+      if(!doc?.hidden)blockHeldActions();
+      refresh();
+    }
+
+    function start(){
+      if(running)return;
+      running=true;
+      win?.addEventListener('gamepadconnected',refresh);
+      win?.addEventListener('gamepaddisconnected',refresh);
+      win?.addEventListener('blur',onBlur);
+      win?.addEventListener('focus',onFocus);
+      doc?.addEventListener('visibilitychange',onVisibility);
+      refresh();
+      if(typeof raf==='function')frame=raf(loop);
+    }
+
+    function dispose(){
+      if(running){
+        running=false;
+        win?.removeEventListener('gamepadconnected',refresh);
+        win?.removeEventListener('gamepaddisconnected',refresh);
+        win?.removeEventListener('blur',onBlur);
+        win?.removeEventListener('focus',onFocus);
+        doc?.removeEventListener('visibilitychange',onVisibility);
+        if(frame&&typeof caf==='function')caf(frame);
+      }
+      const empty=copyGamepadInput(EMPTY_GAMEPAD_INPUT);
+      if(!sameGamepadInput(empty,previousInput))onInput(empty);
+      previousInput=empty;
+    }
+
+    return {start,refresh,dispose};
+  }
+
+  function create(identity,{document:doc=globalThis.document,window:win=globalThis.window,storage:providedStorage,navigator:providedNavigator,
+    requestAnimationFrame:providedRAF,cancelAnimationFrame:providedCAF}={}) {
     const suffix=encodeURIComponent(String(identity||'default')).slice(0,512);
     const storageKey='vibereal:player-input:v2:'+suffix;
     const legacyStorageKey='vibereal:player-input:v1:'+suffix;
+    const vibrationStorageKey='vibereal:player-gamepad-vibration:v1:'+suffix;
+    const nav=providedNavigator===undefined?win?.navigator:providedNavigator;
+    const raf=providedRAF===undefined?win?.requestAnimationFrame?.bind(win):providedRAF;
+    const caf=providedCAF===undefined?win?.cancelAnimationFrame?.bind(win):providedCAF;
     let storage=providedStorage,storageAvailable=true;
     if(storage===undefined){
       try{storage=win?.localStorage||null;}catch{storage=null;storageAvailable=false;}
@@ -62,8 +217,13 @@
       return copyBindings(DEFAULT_BINDINGS);
     }
 
-    let bindings=readBindings(),waitingAction=null,onChange=()=>{},mounted=false;
-    let dialog,statusLabel,jumpHint,interactionHint,restartHint;
+    function readVibrationPreference(){
+      try{return storage?.getItem(vibrationStorageKey)==='true';}catch{return false;}
+    }
+
+    let bindings=readBindings(),waitingAction=null,onChange=()=>{},onGamepadInput=()=>{},mounted=false;
+    let vibrationEnabled=readVibrationPreference(),lastGamepadStatus=null,gamepadController=null;
+    let dialog,statusLabel,jumpHint,interactionHint,restartHint,gamepadHint,vibrationToggle,vibrationStatus;
     const keyLabels={},bindButtons={};
 
     function updateView(message){
@@ -78,6 +238,12 @@
       if(interactionHint)interactionHint.textContent=labelFor(bindings.interact)+' 또는 화면 클릭 상호작용';
       if(restartHint)restartHint.textContent=labelFor(bindings.restart);
       if(statusLabel)statusLabel.textContent=message||(!storageAvailable?'이 브라우저에서는 설정을 저장할 수 없어 현재 탭에서만 적용됩니다.':'키를 바꾸면 이 브라우저에 저장됩니다. 기본값은 Space, E, R입니다.');
+      if(vibrationToggle)vibrationToggle.checked=vibrationEnabled;
+      if(vibrationStatus){
+        if(!lastGamepadStatus?.apiAvailable)vibrationStatus.textContent='이 브라우저에서는 게임패드 진동을 사용할 수 없습니다.';
+        else if(!lastGamepadStatus?.vibrationSupported)vibrationStatus.textContent='진동 설정은 호환되는 게임패드에서만 적용됩니다.';
+        else vibrationStatus.textContent=vibrationEnabled?'점프와 상호작용에 짧은 진동을 사용합니다.':'게임패드 진동이 꺼져 있습니다.';
+      }
     }
 
     function persist(){
@@ -119,14 +285,17 @@
       save({...bindings,[action]:event.code},ACTION_LABELS[action]+' 키를 저장했습니다.');
     }
 
-    function mount(changeHandler=()=>{}){
+    function mount(changeHandler=()=>{},gamepadHandler=()=>{}){
       if(mounted)return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},dispose};
-      mounted=true;onChange=typeof changeHandler==='function'?changeHandler:()=>{};
+      mounted=true;onChange=typeof changeHandler==='function'?changeHandler:()=>{};onGamepadInput=typeof gamepadHandler==='function'?gamepadHandler:()=>{};
       dialog=doc?.getElementById('input-dialog');
       statusLabel=doc?.getElementById('input-settings-status');
       jumpHint=doc?.getElementById('jump-hint');
       interactionHint=doc?.getElementById('interaction-hint');
       restartHint=doc?.getElementById('restart-hint');
+      gamepadHint=doc?.getElementById('gamepad-hint');
+      vibrationToggle=doc?.getElementById('gamepad-vibration');
+      vibrationStatus=doc?.getElementById('gamepad-vibration-status');
       for(const action of ACTIONS){
         bindButtons[action]=doc?.getElementById('bind-'+action);
         keyLabels[action]=doc?.getElementById(action+'-key');
@@ -145,20 +314,34 @@
         save(DEFAULT_BINDINGS,'기본 조작 키를 복원했습니다.');
       });
       dialog?.addEventListener('close',()=>{if(waitingAction)stopCapture('키 지정이 취소되었습니다.');});
+      vibrationToggle?.addEventListener('change',event=>{
+        vibrationEnabled=Boolean(event?.currentTarget?.checked??event?.target?.checked);
+        try{storage?.setItem(vibrationStorageKey,String(vibrationEnabled));}
+        catch{storageAvailable=false;}
+        updateView();
+      });
       win?.addEventListener('keydown',onKeyDown,true);
+      win?.addEventListener('pagehide',dispose);
       updateView();
+      gamepadController=createGamepadController({navigator:nav,window:win,document:doc,requestAnimationFrame:raf,cancelAnimationFrame:caf,
+        onInput:value=>onGamepadInput(copyGamepadInput(value)),
+        onStatus:value=>{lastGamepadStatus=value;if(gamepadHint)gamepadHint.textContent=value.message;if(vibrationToggle)vibrationToggle.disabled=!value.apiAvailable;updateView();},
+        vibrationEnabled:()=>vibrationEnabled
+      });
+      gamepadController.start();
       return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},dispose};
     }
 
     function dispose(){
       if(!mounted)return;
-      mounted=false;waitingAction=null;win?.removeEventListener('keydown',onKeyDown,true);
+      mounted=false;waitingAction=null;win?.removeEventListener('keydown',onKeyDown,true);win?.removeEventListener('pagehide',dispose);
+      gamepadController?.dispose();gamepadController=null;
     }
 
-    return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},storageKey,legacyStorageKey,mount,dispose};
+    return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},storageKey,legacyStorageKey,vibrationStorageKey,mount,dispose};
   }
 
-  const api={DEFAULT_BINDINGS,ACTIONS,validBindableCode,validInteractionCode,validBindings,labelFor,create};
+  const api={DEFAULT_BINDINGS,ACTIONS,validBindableCode,validInteractionCode,validBindings,labelFor,gamepadLabels,gamepadInputFor,createGamepadController,create};
   if(globalThis.window)globalThis.window.VibePlayerControls=api;
   else globalThis.VibePlayerControls=api;
 })();

@@ -200,6 +200,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     return [(projected.x+1)*420,(1-projected.y)*260];
   }
   function key(code, down, extra={}) { listeners.get(down ? 'keydown' : 'keyup')({code, preventDefault(){},...extra}); }
+  function blur() { listeners.get('blur')?.(); }
   function canvasEvent(name, props={}) {
     const event={...props,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
     listeners.get(name)?.(event);
@@ -234,7 +235,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     for (const control of ['KeyD','KeyA','KeyS','KeyW']) key(control, false);
     assert.ok(steps<1500, 'reachable waypoint '+[x,z]);
   }
-  return {game, start, mesh, tick, renderAt, key, canvasEvent, walk, pointer, svgPointer, transformHandle, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
+  return {game, start, mesh, tick, renderAt, key, blur, canvasEvent, walk, pointer, svgPointer, transformHandle, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
 }
 
 test('HTML player canvas clicks share the cumulative E interaction input',()=>{
@@ -351,6 +352,64 @@ test('HTML player action bindings route jump, interaction and restart while pres
     assert.ok(packets.at(-1).keys.includes('KeyA'));
     assert.equal(h.game.setInputBindings({jump:'KeyY',interact:'KeyI',restart:'KeyU'}),true);
     assert.deepEqual(packets.at(-1).keys,[],'changing bindings clears held movement keys');
+  }finally{h.game.dispose();}
+});
+
+test('standard gamepad states share runtime movement and emit jump, interaction and restart only on button edges',()=>{
+  const packets=[];let restarts=0;
+  const h=gameHarness(false,({scene,colliders},emit)=>{
+    const runtime=globalThis.VibeSimulation.create(scene,colliders);
+    emit(runtime.snapshot());
+    return {input(value){packets.push({...value,keys:[...value.keys]});runtime.input(value);},close(){runtime.dispose();}};
+  },undefined,undefined,undefined,engine.starter(),{onRestart(){restarts++;}});
+  const neutral={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
+  try{
+    h.start(engine.starter());packets.length=0;
+    assert.equal(h.game.setGamepadInput({...neutral,right:true}),true);
+    assert.ok(packets.at(-1).keys.includes('ArrowRight'),'the left stick maps into existing runtime movement');
+    assert.equal(h.game.setGamepadInput({...neutral,jump:true}),true);
+    assert.equal(packets.at(-1).jump,1,'a gamepad jump button sends one jump action');
+    h.game.setGamepadInput({...neutral,jump:true});
+    assert.equal(packets.at(-1).jump,1,'polling a held button does not create repeated jump actions');
+    h.game.setGamepadInput({...neutral,jump:false,interact:true});
+    assert.equal(packets.at(-1).interact,1,'the gamepad interaction button shares the cumulative action');
+    h.game.setGamepadInput({...neutral,jump:false,interact:true});
+    assert.equal(packets.at(-1).interact,1,'polling a held interaction does not retrigger');
+    h.game.setGamepadInput({...neutral,interact:false,restart:true});
+    assert.equal(restarts,1,'the standard Start button reaches the existing restart handler');
+    h.game.setGamepadInput({...neutral,interact:false,restart:true});
+    assert.equal(restarts,1,'a held Start button cannot restart every animation frame');
+
+    h.key('KeyW',true);
+    h.game.setGamepadInput({...neutral,right:true});
+    assert.equal(h.game.setInputBindings({jump:'KeyQ',interact:'KeyI',restart:'KeyT'}),true);
+    assert.ok(packets.at(-1).keys.includes('ArrowRight'),'changing keyboard bindings does not release an active gamepad direction');
+    assert.ok(!packets.at(-1).keys.includes('KeyW'),'keyboard-held movement is still cleared on rebinding');
+    h.blur();
+    assert.deepEqual(packets.at(-1).keys,[],'window blur releases gamepad movement too');
+    assert.equal(h.game.setGamepadInput({...neutral,unknown:true}),false,'extra input fields are rejected');
+    assert.equal(h.game.setGamepadInput({right:true}),false,'incomplete gamepad input is rejected');
+  }finally{h.game.dispose();}
+});
+
+test('gamepad restart retains held movement and a held Start button does not restart again',()=>{
+  const packets=[];let runtimeStarts=0;
+  const h=gameHarness(false,({scene,colliders},emit)=>{
+    runtimeStarts++;
+    const runtime=globalThis.VibeSimulation.create(scene,colliders);
+    emit(runtime.snapshot());
+    return {input(value){packets.push({...value,keys:[...value.keys]});runtime.input(value);},close(){runtime.dispose();}};
+  });
+  const neutral={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
+  try{
+    h.start(engine.starter());
+    assert.equal(runtimeStarts,1);
+    h.game.setGamepadInput({...neutral,right:true});
+    h.game.setGamepadInput({...neutral,right:true,restart:true});
+    assert.equal(runtimeStarts,2,'the first Start press restarts the current runtime');
+    assert.deepEqual(packets.at(-1).keys,['ArrowRight'],'the held movement direction remains active after restart');
+    h.game.setGamepadInput({...neutral,right:true,restart:true});
+    assert.equal(runtimeStarts,2,'polling the held Start button does not restart a second time');
   }finally{h.game.dispose();}
 });
 

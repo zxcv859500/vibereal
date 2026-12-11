@@ -1,0 +1,30 @@
+✔ standalone player key settings rebind, persist and keep every action unique per exported game (5.821825ms)
+✔ legacy interaction preference migrates and reset restores all defaults (0.611678ms)
+✔ storage failures keep valid key settings for the current session (1.396115ms)
+✔ key validation reserves movement, rejects duplicates and labels the default jump key (0.24026ms)
+✔ standard gamepad connects, maps movement/actions, updates device hints, vibrates only when enabled and releases on disconnect (1.579681ms)
+✔ gamepad labels follow common controller layouts and unsupported mappings are reported without input (0.477367ms)
+✔ gamepad API absence is reported and persisted vibration preference reloads (0.436065ms)
+✖ returning from a hidden tab cannot replay a held gamepad action (2.664619ms)
+✔ device hints recognize common USB vendor identifiers (1.0198ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 149.573198
+
+✖ failing tests:
+
+test at tests/player-controls.test.cjs:222:1
+✖ returning from a hidden tab cannot replay a held gamepad action (2.664619ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'restart')
+      at TestContext.<anonymous> (/workspace/vibereal/tests/player-controls.test.cjs:230:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

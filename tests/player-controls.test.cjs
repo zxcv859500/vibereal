@@ -8,13 +8,14 @@ const controls=window.VibePlayerControls;
 function element(){
   const handlers=new Map(),attributes=new Map();
   return {
-    textContent:'',open:false,
+    textContent:'',open:false,checked:false,disabled:false,
     addEventListener(name,handler){handlers.set(name,handler);},
     setAttribute(name,value){attributes.set(name,String(value));},
     getAttribute(name){return attributes.get(name);},
     showModal(){this.open=true;},
     close(){this.open=false;handlers.get('close')?.();},
-    click(){handlers.get('click')?.();}
+    click(){handlers.get('click')?.();},
+    dispatch(name,event={}){handlers.get(name)?.({...event,currentTarget:event.currentTarget||this,target:event.target||this});}
   };
 }
 
@@ -24,18 +25,24 @@ class MapStorage{
   setItem(key,value){this.values.set(key,String(value));}
 }
 
-function harness(storage=new MapStorage()){
+function harness(storage=new MapStorage(),navigator={getGamepads(){return [];}}){
   const ids=['input-dialog','bind-jump','jump-key','bind-interact','interact-key','bind-restart','restart-key',
-    'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint'];
+    'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint',
+    'gamepad-hint','gamepad-vibration','gamepad-vibration-status'];
   const elements=Object.fromEntries(ids.map(id=>[id,element()]));
-  const document={getElementById(id){return elements[id]||null;}};
+  const documentListeners=new Map();
+  const document={hidden:false,getElementById(id){return elements[id]||null;},
+    addEventListener(name,handler){documentListeners.set(name,handler);},
+    removeEventListener(name,handler){if(documentListeners.get(name)===handler)documentListeners.delete(name);},
+    dispatch(name,event){documentListeners.get(name)?.(event);}};
   const listeners=new Map();
   const win={
     addEventListener(name,handler,capture){listeners.set(name,{handler,capture});},
     removeEventListener(name,handler,capture){if(listeners.get(name)?.handler===handler&&listeners.get(name)?.capture===capture)listeners.delete(name);},
-    dispatch(name,event){listeners.get(name)?.handler(event);}
+    dispatch(name,event){listeners.get(name)?.handler(event);},
+    requestAnimationFrame(){return 1;},cancelAnimationFrame(){}
   };
-  return {elements,win,settings:controls.create('game.html:quest',{document,window:win,storage}),storage};
+  return {elements,win,document,settings:controls.create('game.html:quest',{document,window:win,storage,navigator}),storage};
 }
 
 function keyEvent(code,extra={}){
@@ -135,4 +142,111 @@ test('key validation reserves movement, rejects duplicates and labels the defaul
   assert.equal(controls.validBindings({jump:'Space',interact:'KeyE',restart:'KeyR'}),true);
   assert.equal(controls.labelFor('Digit6'),'6');
   assert.equal(controls.labelFor('Space'),'Space');
+});
+
+function standardPad(id='Xbox Wireless Controller'){
+  const buttons=Array.from({length:17},()=>({pressed:false,value:0}));
+  const effects=[];
+  return {id,index:0,mapping:'standard',connected:true,axes:[0,0],buttons,effects,
+    vibrationActuator:{type:'dual-rumble',playEffect(type,parameters){effects.push({type,parameters});return Promise.resolve('complete');}}};
+}
+
+test('standard gamepad connects, maps movement/actions, updates device hints, vibrates only when enabled and releases on disconnect',()=>{
+  let pads=[];
+  const h=harness(new MapStorage(),{getGamepads(){return pads;}}),received=[];
+  const mounted=h.settings.mount(()=>{},value=>received.push(value));
+  assert.match(h.elements['gamepad-hint'].textContent,/게임패드 미연결/);
+  assert.equal(h.elements['gamepad-vibration'].disabled,false,'the supported browser allows a future pad preference');
+
+  const pad=standardPad();pads=[pad];
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  assert.match(h.elements['gamepad-hint'].textContent,/A 점프 · X 상호작용 · Menu 재시작/);
+  assert.match(h.elements['gamepad-vibration-status'].textContent,/꺼져/);
+  h.elements['gamepad-vibration'].dispatch('change',{currentTarget:{checked:true}});
+  assert.equal(h.storage.getItem(h.settings.vibrationStorageKey),'true');
+
+  pad.axes[0]=0.7;pad.axes[1]=-0.6;
+  pad.buttons[0]={pressed:true,value:1};
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  assert.deepEqual(received.at(-1),{left:false,right:true,up:true,down:false,jump:true,interact:false,restart:false});
+  assert.equal(pad.effects.length,1,'a rising jump action requests one short dual-rumble pulse');
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  assert.equal(pad.effects.length,1,'holding a button does not repeat vibration');
+  pad.buttons[0]={pressed:false,value:0};pad.buttons[2]={pressed:true,value:0.8};
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  assert.equal(pad.effects.length,2,'the next interaction press can pulse the actuator');
+
+  pad.connected=false;pads=[];
+  h.win.dispatch('gamepaddisconnected',{gamepad:pad});
+  assert.deepEqual(received.at(-1),{left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false});
+  assert.match(h.elements['gamepad-hint'].textContent,/게임패드 미연결/);
+  const reopened=harness(h.storage,{getGamepads(){return [];}});
+  const restored=controls.create('game.html:quest',{document:reopened.document,window:reopened.win,storage:h.storage,navigator:{getGamepads(){return [];}}});
+  const restoredMount=restored.mount();
+  assert.equal(reopened.elements['gamepad-vibration'].checked,true,'the per-game haptic preference survives reopening');
+  restoredMount.dispose();
+  mounted.dispose();
+});
+
+test('gamepad labels follow common controller layouts and unsupported mappings are reported without input',()=>{
+  assert.deepEqual(controls.gamepadLabels('Sony DualSense Wireless Controller'),{jump:'×',interact:'□',restart:'Options'});
+  assert.deepEqual(controls.gamepadLabels('Nintendo Switch Pro Controller'),{jump:'B',interact:'Y',restart:'+'});
+  assert.deepEqual(controls.gamepadLabels('Generic USB Gamepad'),{jump:'아래쪽 버튼',interact:'왼쪽 버튼',restart:'Start'});
+
+  let pads=[{id:'Unknown device',index:1,mapping:'',connected:true,axes:[1,0],buttons:[]}];
+  const h=harness(new MapStorage(),{getGamepads(){return pads;}}),inputs=[],statuses=[];
+  const controller=controls.createGamepadController({navigator:{getGamepads(){return pads;}},window:h.win,document:h.document,
+    onInput:value=>inputs.push(value),onStatus:value=>statuses.push(value)});
+  controller.start();
+  assert.match(statuses.at(-1).message,/표준 버튼 배열/);
+  assert.equal(statuses.at(-1).usable,false);
+  assert.equal(inputs.length,0,'unsupported mappings do not synthesize controls');
+  pads=[];controller.refresh();
+  assert.match(statuses.at(-1).message,/게임패드 미연결/);
+  controller.dispose();
+});
+
+test('gamepad API absence is reported and persisted vibration preference reloads',()=>{
+  const storage=new MapStorage(),h=harness(storage,{});
+  const mounted=h.settings.mount();
+  assert.match(h.elements['gamepad-hint'].textContent,/게임패드 API를 지원하지 않습니다/);
+  assert.equal(h.elements['gamepad-vibration'].disabled,true);
+  mounted.dispose();
+
+  const restored=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:h.win,storage,navigator:{getGamepads(){return [];}}});
+  assert.equal(storage.getItem(restored.vibrationStorageKey),null,'default-off does not need a stored override');
+  assert.equal(controls.create('game.html:other',{document:{getElementById(){return null;}},window:h.win,storage,navigator:{getGamepads(){return [];}}}).vibrationStorageKey===restored.vibrationStorageKey,false,
+    'each exported game keeps a separate vibration preference');
+});
+
+test('returning from a hidden tab cannot replay a held gamepad action',()=>{
+  const pad=standardPad(),h=harness(new MapStorage(),{getGamepads(){return [pad];}}),received=[];
+  const controller=controls.createGamepadController({navigator:{getGamepads(){return [pad];}},window:h.win,document:h.document,
+    onInput:value=>received.push(value)});
+  controller.start();
+  pad.axes[0]=0.8;controller.refresh();
+  assert.equal(received.at(-1).right,true,'the controller is active before the page is hidden');
+  pad.axes[0]=0;
+  pad.buttons[9]={pressed:true,value:1};
+  h.document.hidden=true;
+  h.document.dispatch('visibilitychange');
+  assert.equal(received.at(-1).restart,false,'hiding the page releases all held gamepad input');
+  h.document.hidden=false;
+  h.document.dispatch('visibilitychange');
+  assert.notEqual(received.at(-1).restart,true,'a held restart button is ignored on return');
+  pad.buttons[9]={pressed:false,value:0};
+  controller.refresh();
+  pad.buttons[9]={pressed:true,value:1};
+  controller.refresh();
+  assert.equal(received.at(-1).restart,true,'releasing and pressing again restores the action');
+  controller.dispose();
+});
+
+test('device hints recognize common USB vendor identifiers',()=>{
+  assert.deepEqual(controls.gamepadLabels('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)'),
+    {jump:'×',interact:'□',restart:'Options'});
+  assert.deepEqual(controls.gamepadLabels('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)'),
+    {jump:'B',interact:'Y',restart:'+'});
+  assert.deepEqual(controls.gamepadLabels('USB Gamepad (STANDARD GAMEPAD Vendor: 045e Product: 028e)'),
+    {jump:'A',interact:'X',restart:'Menu'});
 });

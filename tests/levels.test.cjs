@@ -63,7 +63,7 @@ function mount(data,{loadDelay=0}={}) {
         if(active){active.runtime.advance(dt);active.emit();}
         await flush();
       }
-    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),setInputBindings:value=>game.setInputBindings(value),dispose(){game.dispose();global.performance=originalPerformance;}
+    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),setInputBindings:value=>game.setInputBindings(value),setGamepadInput:value=>game.setGamepadInput(value),dispose(){game.dispose();global.performance=originalPerformance;}
   };
 }
 
@@ -81,6 +81,15 @@ test('HTML level wrapper forwards complete standalone action bindings',()=>{
     assert.equal(h.setInputBindings({jump:'KeyQ',interact:'Digit4',restart:'KeyT'}),true);
     assert.equal(h.setInputBindings({jump:'KeyW',interact:'KeyI',restart:'KeyT'}),false,'movement keys remain reserved');
     assert.equal(h.setInputBindings({jump:'KeyQ',interact:'KeyQ',restart:'KeyT'}),false,'action keys must be unique');
+  }finally{h.dispose();}
+});
+
+test('HTML level wrapper forwards validated gamepad state to the viewport engine',()=>{
+  const h=mount(project([level('a',null)]));
+  try{
+    const neutral={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
+    assert.equal(h.setGamepadInput({...neutral,left:true}),true);
+    assert.equal(h.setGamepadInput({right:true}),false,'malformed device state is rejected by the wrapped engine');
   }finally{h.dispose();}
 });
 
