@@ -1,6 +1,6 @@
 {
   "task": "GAME-03 format13 standalone HTML core player",
-  "recorded_at_utc": "2026-12-11T16:28:55Z",
+  "recorded_at_utc": "2026-12-11T16:31:44Z",
   "repository": "zxcv859500/vibereal",
   "branch": "codex/game03-html-format13-player-20261211",
   "base_commit": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd",
@@ -106,9 +106,26 @@
   ],
   "github": {
     "actions_started_or_rerun": false,
-    "workflow_status": "not queried for local tests; local results are not GitHub checks",
-    "pull_request": null,
-    "review": null,
+    "workflow_runs": [
+      {
+        "id": 48825675534,
+        "name": "Cloud native QA",
+        "run_number": 200,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "combined_status_contexts": [],
+    "local_results_are_github_checks": false,
+    "pull_request": {
+      "number": 212,
+      "url": "https://github.com/zxcv859500/vibereal/pull/212",
+      "recorded_head_sha": "bfedabd95d5548b327aaea7f7afc33db66c5fefa",
+      "base_sha": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd"
+    },
+    "review": "pending",
     "merge_sha": null
-  }
+  },
+  "implementation_commit": "bfedabd95d5548b327aaea7f7afc33db66c5fefa"
 }
