@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"vibereal.studio/editor/internal/gameidentity"
 	"vibereal.studio/editor/internal/gamerelease"
 )
 
@@ -254,6 +255,41 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	}
 }
 
+func TestGameReleaseHTMLPortalProgressIdentity(t *testing.T) {
+	a := &studio{files: os.DirFS("../../web")}
+	p := releaseProjectFixture(t, 13)
+	id, err := gameidentity.Parse("123e4567-e89b-42d3-a456-426614174000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Identity = &gameidentity.Settings{Version: gameidentity.SettingsVersion, GameID: id, DataVersion: 1, SaveEnabled: true}
+	page, err := a.exportGame(p)
+	if err != nil {
+		t.Fatal("format13 with browser progress identity was rejected", err)
+	}
+	if !strings.Contains(page, "VibeHTMLProgress.create(scene.identity)") || !strings.Contains(page, `"gameId":"123e4567-e89b-42d3-a456-426614174000"`) || strings.Contains(page, "@@HTML_PROGRESS@@") {
+		t.Fatal("browser progress storage or stable game identity is missing from the HTML export")
+	}
+	var payload map[string]json.RawMessage
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil || payload["project"] != nil || payload["levels"] == nil || payload["identity"] == nil {
+		t.Fatal("the HTML runtime must receive a flat core project with its identity, not the saved-file envelope", err)
+	}
+
+	unsupported := releaseProjectFixture(t, 12)
+	unsupported.Identity = p.Identity
+	if err := unsupported.checkHTMLSavegameRuntime(); err == nil || !strings.Contains(err.Error(), "형식 13") {
+		t.Fatal("browser progress must remain unavailable outside format13", err)
+	}
+
+	withMigration := *p.Identity
+	withMigration.Version = gameidentity.MigrationSettingsVersion
+	withMigration.Migrations = &gameidentity.MigrationPlan{}
+	p.Identity = &withMigration
+	if _, err := a.exportGame(p); err == nil || !strings.Contains(err.Error(), "변환표") {
+		t.Fatal("browser progress must not silently ignore configured data migrations", err)
+	}
+}
+
 func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 	output := os.Getenv("VIBEREAL_BROWSER_HTML_OUT")
 	if output == "" {
@@ -269,6 +305,68 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 	}
 	a := &studio{files: os.DirFS("../../web")}
 	page, err := a.exportGame(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(output, []byte(page), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWriteHTMLPortalProgressSampleForBrowser(t *testing.T) {
+	output := os.Getenv("VIBEREAL_BROWSER_PROGRESS_HTML_OUT")
+	if output == "" {
+		t.Skip("set VIBEREAL_BROWSER_PROGRESS_HTML_OUT to export a portal-progress browser fixture")
+	}
+	p := releaseProjectFixture(t, 13)
+	exampleBytes, err := os.ReadFile("../../examples/Generic-Health-Inventory.vibereal.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	example, err := parseProject(exampleBytes)
+	if err != nil || example.UI == nil {
+		t.Fatal("missing valid GAME-03 title UI fixture", err)
+	}
+	var title *GameUIScreen
+	for i := range example.UI.Screens {
+		if example.UI.Screens[i].Role == "title" {
+			title = &example.UI.Screens[i]
+			break
+		}
+	}
+	if title == nil {
+		t.Fatal("GAME-03 browser fixture needs a New Game title screen")
+	}
+	title.Levels = []string{"a"}
+	p.UI = &GameUI{Version: example.UI.Version, ReferenceSize: example.UI.ReferenceSize, Images: []GameUIImage{}, Screens: []GameUIScreen{*title}}
+	base := p.Levels[0].Scene
+	makeScene := func(name string, target string, coins json.RawMessage) Scene {
+		scene := base
+		scene.Name = name
+		scene.Logic = &GameplayLogic{Version: 8, Variables: []LogicVariable{{ID: "coins", Name: "Coins", Scope: "game", Type: "number", Initial: coins}}, Signals: []LogicSignal{}, Functions: []LogicFunction{}, Rules: []LogicRule{}}
+		if target != "" {
+			scene.Logic.Rules = []LogicRule{authoringRule("travel",
+				LogicAction{Type: "set", Variable: "game:coins", Value: json.RawMessage(`7`)},
+				LogicAction{Type: "portal", LevelID: target},
+			)}
+		}
+		return scene
+	}
+	p.Levels = []Level{{ID: "a", Scene: makeScene("마을", "b", json.RawMessage(`0`))}, {ID: "b", Scene: makeScene("유적", "", json.RawMessage(`0`))}}
+	p.StartLevelID, p.ActiveLevelID = "a", "a"
+	p.ProjectFunctions = []LogicFunction{}
+	p.Prefabs, p.PrefabInstances = []PrefabDefinition{}, []PrefabInstance{}
+	p.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
+	id, err := gameidentity.Parse("123e4567-e89b-42d3-a456-426614174000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Identity = &gameidentity.Settings{Version: gameidentity.SettingsVersion, GameID: id, DataVersion: 1, SaveEnabled: true}
+	if err := p.validate(); err != nil {
+		t.Fatal("invalid portal progress browser fixture", err)
+	}
+	a := &studio{files: os.DirFS("../../web")}
+	page, err := a.exportGame(p)
 	if err != nil {
 		t.Fatal(err)
 	}

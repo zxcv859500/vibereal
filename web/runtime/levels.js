@@ -15,6 +15,7 @@
     const byID = new Map(levels.map(level => [level.id, level.scene]));
     const first = multiple ? project.startLevelId : 'main';
     const visits = new Map();
+    const progressStore=options.progressStore||null;
     let current = first,gameState={},quickTransitions=0,transitionTimes=[],uiVisit=0,uiSessionPhase='';
     let lastGamepadInput={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
     function allowTransition(target, playTime) {
@@ -73,8 +74,8 @@
         options.onGameUI?.(frame,send);
       },
       onUITransition(transition,receipt){
-        if(transition?.intent==='newGame')beginSession('playing');
-        else if(transition?.intent==='restart')beginSession('playing');
+        if(transition?.intent==='newGame')beginSession('playing',true);
+        else if(transition?.intent==='restart')beginSession('playing',true);
         else if(transition?.intent==='returnToTitle')beginSession('title');
         else if(transition?.intent==='portal'&&['title','playing','paused'].includes(receipt?.phase))uiSessionPhase=receipt.phase;
         options.onUITransition?.(transition);
@@ -85,14 +86,23 @@
         visits.set(current,visit);
         for(const [key,value] of Object.entries(visit?.logic?.variables||{}))if(key.startsWith('game:'))gameState[key]=value;
         current = target.levelId;
+        savePortalProgress();
         options.onLevel?.(next.name,multiple);
         game.enterLevel(next,{actorId:target.actorId, visit:visits.get(current),gameState});
         game.restoreGamepadInput(lastGamepadInput);
       },
       onRestart:restart
     });
-    function beginSession(phase) {
+    function savePortalProgress(){
+      if(!progressStore)return;
+      try{
+        const record=progressStore.save({levelId:current,gameState:{...gameState},visits:Object.fromEntries(visits)});
+        options.onProgressStatus?.('saved',record);
+      }catch(error){options.onProgressStatus?.('error',error);}
+    }
+    function beginSession(phase,clearProgress=false) {
       if(phase==='title'&&!hasStartTitle())throw new Error('HTML Game UI에서 타이틀로 돌아가려면 시작 레벨에 적용되는 title 화면이 필요합니다.');
+      if(clearProgress&&progressStore){try{progressStore.clear();options.onProgressStatus?.('cleared');}catch(error){options.onProgressStatus?.('error',error);}}
       visits.clear();
       gameState={};
       quickTransitions=0;transitionTimes=[];
@@ -109,13 +119,27 @@
       if(uiSessionPhase||current!==first)return;
       beginSession(hasStartTitle()?'title':'playing');
     }
-    function restart() { beginSession('playing'); }
+    function restart() { beginSession('playing',true); }
+    function savedProgress(){return progressStore?.load()??null;}
+    function continueSaved(){
+      if(!progressStore)throw new Error('이 HTML 게임에는 브라우저 저장 진행 기능이 없습니다.');
+      const record=progressStore.load(),next=record&&sceneFor(record.levelId);
+      if(!record||!next)throw new Error('이어 할 포털 진행 자료를 찾을 수 없습니다.');
+      if(Object.keys(record.visits).some(id=>!byID.has(id)))throw new Error('저장된 방문 레벨이 현재 게임에 없습니다.');
+      visits.clear();for(const [id,value] of Object.entries(record.visits))visits.set(id,value);
+      gameState={...record.gameState};current=record.levelId;quickTransitions=0;transitionTimes=[];uiSessionPhase='playing';
+      options.onLevel?.(next.name,multiple);
+      game.enterLevel(next,{gameState});
+      game.restoreGamepadInput(lastGamepadInput);
+      options.onProgressStatus?.('continued',record);
+      return true;
+    }
     function setGamepadInput(value){
       const accepted=game.setGamepadInput(value);
       if(accepted)lastGamepadInput={...value};
       return accepted;
     }
-    return {start,restart, dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
+    return {start,restart,savedProgress,continueSaved, dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
   }
 
   window.VibeLevels = {mount};

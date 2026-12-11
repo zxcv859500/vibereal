@@ -21,7 +21,7 @@ const project=levels=>({version:5,name:'전환 검사',startLevelId:levels[0].id
 
 // Use the HTML coordinator, real viewport and authoritative physics/behavior runtime.
 // Only DOM/GPU and the worker transport are replaced so the test needs no browser.
-function mount(data,{loadDelay=0}={}) {
+function mount(data,{loadDelay=0,progressStore=null}={}) {
   const originalPerformance=global.performance;
   let now=0,active,status,sessions=0;
   const errors=[],frames=[],levels=[];
@@ -43,7 +43,7 @@ function mount(data,{loadDelay=0}={}) {
   global.cancelAnimationFrame=()=>{};
   global.getComputedStyle=()=>({position:'relative'});
   const game=window.VibeLevels.mount({clientWidth:840,clientHeight:520,appendChild(){}},data,{
-    onStatus:value=>{status=value;},onRuntimeError:message=>errors.push(message),onLevel:name=>levels.push(name),
+    progressStore,onStatus:value=>{status=value;},onRuntimeError:message=>errors.push(message),onLevel:name=>levels.push(name),
     connectRuntime({scene,colliders,projectFunctions,projectVersion},emit){
       // A broken guard must fail the test instead of keeping the microtask queue alive.
       if(++sessions>100)throw new Error('test transition ceiling');
@@ -62,6 +62,8 @@ function mount(data,{loadDelay=0}={}) {
   return {errors,frames,levels,get sessions(){return sessions;},get status(){return status;},
     input:value=>active?.runtime.input(value),
     async restart(){game.restart();await flush();},
+    savedProgress:()=>game.savedProgress(),
+    async continueSaved(){game.continueSaved();await flush();},
     async advance(seconds){
       for(let elapsed=0;elapsed<seconds-1e-9;){
         const dt=Math.min(.05,seconds-elapsed);elapsed+=dt;now+=dt*1000;
@@ -95,6 +97,26 @@ test('HTML level wrapper forwards validated gamepad state to the viewport engine
     const neutral={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
     assert.equal(h.setGamepadInput({...neutral,left:true}),true);
     assert.equal(h.setGamepadInput({right:true}),false,'malformed device state is rejected by the wrapped engine');
+  }finally{h.dispose();}
+});
+
+test('HTML portal autosave resumes the latest level with shared quest state and restart clears it',async()=>{
+  const saved={value:null,clears:0};
+  const progressStore={load:()=>saved.value,save:value=>(saved.value=structuredClone(value)),clear:()=>{saved.value=null;saved.clears++;}};
+  const data=project([level('a','b'),level('b',null)]);
+  for(const entry of data.levels)entry.scene.logic.variables=[{id:'coins',name:'Coins',scope:'game',type:'number',initial:entry.id==='a'?7:0}];
+  const h=mount(data,{progressStore});
+  try{
+    await h.restart();await h.advance(.05);
+    assert.equal(saved.value.levelId,'b');
+    assert.equal(saved.value.gameState['game:coins'],7);
+    assert.ok(saved.value.visits.a,'the leaving level visit is retained for a later return');
+    await h.continueSaved();
+    assert.equal(h.frames.at(-1).logic.variables['game:coins'],7);
+    await h.restart();
+    assert.equal(saved.clears,2,'each explicit restart clears the old continue slot before starting a fresh session');
+    assert.equal(saved.value.levelId,'b','fresh portal progress can be stored again after restart');
+    assert.deepEqual(h.errors,[]);
   }finally{h.dispose();}
 });
 
