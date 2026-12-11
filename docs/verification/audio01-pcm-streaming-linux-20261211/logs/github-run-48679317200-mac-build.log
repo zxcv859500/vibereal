@@ -1,0 +1,23 @@
+{"argv": ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3", "-B", "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py"], "cwd": "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy"}
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/ProjectAssets.m:502:46: error: no visible @interface for 'NSSound' declares the selector 'initWithData:byReference:'
+  502 |     NSSound *sound = data ? [[NSSound alloc] initWithData:data byReference:NO] : nil;
+      |                              ~~~~~~~~~~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/ProjectAssets.m:504:18: error: property 'message' not found on object of type 'VRProjectAssets *'
+  504 |         if (self.message) self.message(@"PCM WAV 미리듣기를 열지 못했습니다.");
+      |                  ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/ProjectAssets.m:504:32: error: property 'message' not found on object of type 'VRProjectAssets *'
+  504 |         if (self.message) self.message(@"PCM WAV 미리듣기를 열지 못했습니다.");
+      |                                ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/ProjectAssets.m:510:18: error: property 'message' not found on object of type 'VRProjectAssets *'
+  510 |         if (self.message) self.message(@"PCM WAV 미리듣기를 시작하지 못했습니다.");
+      |                  ^
+/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/ProjectAssets.m:510:32: error: property 'message' not found on object of type 'VRProjectAssets *'
+  510 |         if (self.message) self.message(@"PCM WAV 미리듣기를 시작하지 못했습니다.");
+      |                                ^
+5 errors generated.
+Traceback (most recent call last):
+  File "/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/tools/build_macos_desktop.py", line 19, in <module>
+    subprocess.run(cmd + ["-c", str(source / name), "-o", str(out)], check=True)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['xcrun', 'clang', '-isysroot', '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-fobjc-arc', '-O2', '-Wno-deprecated-declarations', '-c', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/native/desktop/macos/ProjectAssets.m', '-o', '/Users/runner/work/_temp/vibereal-native-qa/package/source-copy/build/native/desktop-macos/ProjectAssets.m-arm64.o']' returned non-zero exit status 1.

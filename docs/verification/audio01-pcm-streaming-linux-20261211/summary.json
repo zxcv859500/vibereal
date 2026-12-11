@@ -43,21 +43,46 @@
     }
   ],
   "not_verified": [
-    "AppKit/macOS compilation and AudioQueue playback: Xcode and the macOS SDK are unavailable on this Linux runner.",
-    "Win32/Windows compilation and waveOut playback: MinGW and a Windows runner are unavailable.",
+    "The PR-triggered macOS native package run failed before compiling the new RuntimeAudio.mm: it stopped in the unchanged ProjectAssets.m WAV preview source. The base commit 59255a3 contains the same failing code.",
+    "Windows x64 and Linux dependent jobs were skipped after the macOS package failure; no Win32/Windows build or waveOut device playback was performed.",
     "Physical output-device playback, output-device removal/reselection, and GUI acceptance on macOS or Windows.",
     "Output-device hot-switch recovery remains a separate AUDIO-01 task."
   ],
   "github": {
     "pull_request": 189,
-    "pull_request_head_sha": "bf1275ce4aae96dcfe40897192f03c7570b214ef",
+    "pull_request_head_sha": "55ff23f1dbc58e6105fb8b75828a762d55f1c1c7",
+    "merge_commit_sha": "2ecc8b006692631c89796479fa4e39f026a39162",
+    "merged_at": "2026-12-11T00:13:57Z",
     "pull_request_workflow_run": {
-      "id": 48678368726,
-      "status_at_review_start": "in_progress",
-      "conclusion": null
+      "id": 48679317200,
+      "run_number": 163,
+      "status": "completed",
+      "conclusion": "failure",
+      "failing_job": "Build current native package and verify Mac CPU paths",
+      "failing_step": "Build genuine helpers, templates and editors in an isolated copy",
+      "failure_scope": "package-release failed while compiling unchanged native/desktop/macos/ProjectAssets.m before the new RuntimeAudio.mm was reached; Windows and Linux dependent jobs were skipped.",
+      "artifact_id": 16470957172,
+      "evidence_log": "logs/github-run-48679317200-mac-build.log"
     },
-    "combined_status_contexts_at_review_start": 0,
-    "actions_started_or_rerun": false,
+    "combined_status_contexts": 0,
+    "actions_manually_started_or_rerun": false,
     "local_results_posted_as_status_checks": false
-  }
+  },
+  "independent_reviews": [
+    {
+      "reviewed_head_sha": "bf1275ce4aae96dcfe40897192f03c7570b214ef",
+      "findings": [
+        "Windows waveOut teardown ignored reset, unprepare, and close failures and could free WAVEHDR storage while the driver still owned it.",
+        "macOS AudioQueue enqueue failure marked playback finished before other queued buffers drained."
+      ],
+      "resolution_commit": "55ff23f1dbc58e6105fb8b75828a762d55f1c1c7",
+      "resolution": "Check Windows cleanup results and retain playback storage/handle until release; track macOS queue failure separately and finish after queued buffers drain.",
+      "review_comment": "https://github.com/zxcv859500/vibereal/pull/189#issuecomment-7605023842"
+    },
+    {
+      "reviewed_head_sha": "55ff23f1dbc58e6105fb8b75828a762d55f1c1c7",
+      "result": "no further actionable findings",
+      "status": "re-review complete"
+    }
+  ]
 }
