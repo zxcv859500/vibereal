@@ -6,7 +6,7 @@ for(const file of ['scene/transforms','scene/components','runtime/behavior','phy
 function open(name){
   const file=path.join(__dirname,'../examples/Generic-'+name+'.vibereal.json');
   const source=fs.readFileSync(file,'utf8'),project=JSON.parse(source),original=structuredClone(project);
-  assert.equal(project.version,name==='Survive'?13:9);assert.equal(project.levels.length,1);
+  assert.equal(project.version,['Survive','Checkpoint-Survive'].includes(name)?13:9);assert.equal(project.levels.length,1);
   const scene=VibeEngine.validate(project.levels[0].scene,project.projectFunctions,{projectVersion:project.version});
   assert.equal(scene.rules.mode,'custom');
   assert.ok(scene.objects.some(object=>object.id==='hero'&&object.components?.controller));
@@ -85,6 +85,64 @@ test('generic survival pursuit matches the built-in survive preset speed and dia
     const movingGeneric=pose(genericSim,'hazard').p,movingBuiltin=pose(builtinSim,'hazard').p;
     assert.ok(Math.hypot(movingGeneric[0]-movingBuiltin[0],movingGeneric[2]-movingBuiltin[2])<1.932/120+1e-9,'moving-target phase drift must remain within one 120Hz pursuit step');
   }finally{genericSim.dispose();builtinSim.dispose();pursuit.sim.dispose();}
+});
+
+test('generic checkpoint survival keeps its active point and elapsed progress after hazard contact',()=>{
+  const checkpoint=open('Checkpoint-Survive');
+  try{
+    let frame=checkpoint.sim.snapshot(),anchor=null;
+    for(let i=0;i<600&&!anchor;i++){
+      const [x,,z]=pose(checkpoint.sim).p,dx=3-x,dz=-z,right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
+      const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+      checkpoint.sim.input({keys,jump:0,paused:false});checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
+      if(frame.logic.variables['level:checkpoint_active'])anchor=pose(checkpoint.sim).p.slice();
+    }
+    assert.ok(anchor,'player must activate the checkpoint on the way to the goal');
+    assert.equal(frame.status.message,'체크포인트를 활성화했습니다. 생존 시간과 진행은 유지됩니다.');
+    checkpoint.sim.input({keys:[],jump:0,paused:false});
+    let elapsedBeforeContact=frame.logic.variables['level:elapsed'];
+    for(let i=0;i<600;i++){
+      elapsedBeforeContact=frame.logic.variables['level:elapsed'];
+      checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
+      if(frame.logic.variables['level:deaths']===1)break;
+    }
+    assert.equal(frame.logic.variables['level:deaths'],1,'hazard contact should count one respawn');
+    const respawned=pose(checkpoint.sim).p;
+    assert.ok(Math.hypot(...respawned.map((value,index)=>value-anchor[index]))<4.2/120+1e-6,'respawn must return within one controller physics step of the activated point');
+    assert.equal(respawned[1],0,'small negative floor drift must normalize to the floor plane');
+    assert.equal(frame.logic.variables['level:checkpoint_active'],true,'checkpoint progress must survive respawn');
+    assert.ok(frame.logic.variables['level:elapsed']>=elapsedBeforeContact,'survival time must not reset when respawning');
+    assert.equal(frame.status.mode,'play');
+    assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하며 다시 시작합니다.');
+    const elapsedAfterFirstRespawn=frame.logic.variables['level:elapsed'];
+    for(let i=0;i<600&&frame.logic.variables['level:deaths']<2;i++){
+      checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
+    }
+    assert.equal(frame.logic.variables['level:deaths'],2,'a later hazard contact should trigger another respawn');
+    const secondRespawn=pose(checkpoint.sim).p;
+    assert.ok(Math.hypot(...secondRespawn.map((value,index)=>value-anchor[index]))<4.2/120+1e-6,'repeat contact must return to the active checkpoint');
+    assert.equal(secondRespawn[1],0);
+    assert.equal(frame.logic.variables['level:checkpoint_active'],true);
+    assert.ok(frame.logic.variables['level:elapsed']>=elapsedAfterFirstRespawn,'survival time must continue across repeated respawns');
+    assert.equal(frame.status.mode,'play');
+    assert.deepEqual(checkpoint.project,checkpoint.original,'playing the recipe must not change authored project data');
+  }finally{checkpoint.sim.dispose();}
+});
+
+test('generic checkpoint survival reports and uses the default start before checkpoint activation',()=>{
+  const checkpoint=open('Checkpoint-Survive');
+  try{
+    const start=pose(checkpoint.sim).p.slice();let frame=checkpoint.sim.snapshot();
+    assert.equal(frame.logic.variables['level:checkpoint_active'],false);
+    for(let i=0;i<600&&frame.logic.variables['level:deaths']<1;i++){
+      checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
+    }
+    assert.equal(frame.logic.variables['level:deaths'],1,'the hazard should contact the stationary player before the checkpoint');
+    assert.ok(Math.hypot(...pose(checkpoint.sim).p.map((value,index)=>value-start[index]))<4.2/120+1e-6,'pre-checkpoint contact must return to the default start');
+    assert.equal(frame.logic.variables['level:checkpoint_active'],false);
+    assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하며 다시 시작합니다.');
+    assert.equal(frame.status.mode,'play');
+  }finally{checkpoint.sim.dispose();}
 });
 
 test('generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes',()=>{

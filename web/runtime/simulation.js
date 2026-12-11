@@ -788,6 +788,10 @@
       const local=o.parentId?H.multiply(H.inverse(values.get(o.parentId)),worldMatrix):worldMatrix;
       const position=H.position(local),rotation=euler(local);
       const lowY=o.parentId?-64:0,highY=o.parentId?64:12;
+      // Grounded controller integration can leave the root a few sub-microns
+      // below zero. Store the intended floor plane rather than rejecting the
+      // checkpoint for floating-point contact drift.
+      if(!o.parentId&&position[1]<0&&position[1]>=-1e-5)position[1]=0;
       if(position.some((value,index)=>!Number.isFinite(value)||value<(index===1?lowY:-64)||value>(index===1?highY:64))||rotation.some(value=>!Number.isFinite(value)||value < -360||value > 360))throw new Error('리스폰 지점은 액터의 로컬 위치·회전 허용 범위 안에 있어야 합니다: '+id);
       respawnTransforms.set(id,{position,rotation});
     }

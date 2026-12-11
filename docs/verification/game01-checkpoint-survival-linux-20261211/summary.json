@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-11",
+  "repository": "zxcv859500/vibereal",
+  "goal": "GAME-01 P1: demonstrate checkpoint-based survival in custom behavior and preserve a valid ground respawn point under physics contact drift.",
+  "baseCommit": "de9cde8098d064173e5df1448c0d742da5a73a88",
+  "workspace": "Project-root Linux host; Docker was not used.",
+  "implementation": {
+    "projectVersion": 13,
+    "sceneVersion": 12,
+    "behaviorVersion": 16,
+    "example": "Generic-Checkpoint-Survive.vibereal.json",
+    "checkpoint": {
+      "trigger": "enter",
+      "action": "setRespawnPoint(hero)",
+      "position": [
+        3,
+        0,
+        0
+      ]
+    },
+    "hazardContact": [
+      "increment deaths",
+      "reset pursuer to authored start",
+      "respawn hero",
+      "show progress-preserving message"
+    ],
+    "statePolicy": "elapsed time and checkpoint progress remain; respawn resets actor transform/physics state.",
+    "floorDriftFix": "For root actors, setRespawnPoint clamps Y in [-0.00001,0) to 0; larger negative values remain out of range.",
+    "reproducedDriftMeters": -4.672848963327425e-07
+  },
+  "verification": [
+    {
+      "command": "node --test tests/gameplay-recipes.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "passed",
+      "passed": 37,
+      "failed": 0,
+      "log": "logs/node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGenericGameplayRecipeExamplesRoundTrip' -count=1",
+      "result": "passed",
+      "log": "logs/go-test.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -B -m json.tool examples/Generic-Checkpoint-Survive.vibereal.json",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "acceptance": {
+    "checkpointActivation": "The authored trigger activates the point during real simulation movement.",
+    "contactRespawn": "The first pursuer contact returns within one player fixed step (4.2/120 m) of the active point.",
+    "progress": "Checkpoint flag remains true, elapsed timer continues, death count increments once, and play remains active.",
+    "sourceImmutability": "The running example leaves the authored project unchanged.",
+    "repeatContactRespawn": "A second hazard contact triggers a second respawn at the active checkpoint; the death count increments and checkpoint progress, elapsed time, and play mode persist.",
+    "preCheckpointContact": "Before checkpoint activation, hazard contact returns the player to the default start and displays a message that does not claim checkpoint progress."
+  },
+  "platformLimits": [
+    "Xcode/AppKit and Win32 GUI/native builds were not run; no GPU or physical-device acceptance was performed.",
+    "Linux verification is not published as a GitHub status check."
+  ],
+  "githubCheckPublished": false,
+  "pullRequest": {
+    "number": 193,
+    "url": "https://github.com/zxcv859500/vibereal/pull/193",
+    "state": "open"
+  },
+  "reviewStatus": "First-review findings fixed in code head 877499173c6c8cc4b79da6283f2e33fbfbf86dd5; independent re-review is pending.",
+  "codeUnderTestCommit": "877499173c6c8cc4b79da6283f2e33fbfbf86dd5",
+  "githubWorkflow": {
+    "head": "d73e92c1227a2f31422a6d768691e60b265ba4ac",
+    "runId": 48695317360,
+    "event": "pull_request",
+    "conclusion": "success",
+    "successfulJob": "Check whether this push changes native QA inputs",
+    "successfulJobId": 149681116758,
+    "successfulJobLog": "Verified docs-only synchronize; 7 change-guard tests passed; Linux full regression, macOS package, and Windows checks skipped.",
+    "combinedStatusContexts": 0,
+    "productTestsRepresented": false
+  }
+}
