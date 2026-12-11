@@ -50,12 +50,17 @@
     "movingTarget": "With identical diagonal player input for 60 frames, position drift stays below 1.932/120m (0.0161m, one pursuit tick).",
     "survivalOutcomes": "Contact causes loss; a tested orbit evasion path wins at 20 seconds; authored project data remains unchanged."
   },
-  "reviewStatus": "feature PR not created yet; independent review is pending.",
+  "reviewStatus": "PR #192 open; independent subagent review pending.",
   "githubCheckPublished": false,
   "platformLimits": [
     "Xcode/AppKit and physical macOS build, GUI, GPU, and device acceptance were not run.",
     "The Windows production validator was executed as a Linux CPU C++17 binary; Win32 GUI and Windows device acceptance were not run.",
     "Moving-target timing differs because generic update rules run before physics while built-in pursuit runs after physics; the regression limits phase drift to one fixed pursuit step."
   ],
-  "sourceHashes": "source-sha256.txt"
+  "sourceHashes": "source-sha256.txt",
+  "pullRequest": {
+    "number": 192,
+    "url": "https://github.com/zxcv859500/vibereal/pull/192",
+    "head": "eec97131dc8d9c371fd5d88d3ec21219b5abd2ab"
+  }
 }
