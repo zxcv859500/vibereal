@@ -122,6 +122,36 @@ func TestStartAndFrameValidation(t *testing.T) {
 	if ValidateFrame([]byte(overlongMismatchFrame), ids) == nil {
 		t.Fatal("overlong instance-qualified variable preview accepted")
 	}
+	longSourcePreview := "액터 " + strings.Repeat("a", 64)
+	longSourcePreview = string([]rune(longSourcePreview)[:40])
+	longSourceTrace := `{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"enter"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"source","actual":"` + longSourcePreview + `","expected":"액터 ready"}}]}`
+	longSourceFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longSourceTrace + `}`
+	if err := ValidateFrame([]byte(longSourceFrame), ids); err != nil {
+		t.Fatal("maximum lifecycle source preview rejected", err)
+	}
+	overlongSourceTrace := strings.Replace(longSourceTrace, longSourcePreview, longSourcePreview+"a", 1)
+	overlongSourceFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + overlongSourceTrace + `}`
+	if ValidateFrame([]byte(overlongSourceFrame), ids) == nil {
+		t.Fatal("overlong lifecycle source preview accepted")
+	}
+	longUnicodeName := strings.Repeat("😀", 80)
+	longUnicodePreview := "entity:" + strings.Repeat("e", 64) + ":" + longUnicodeName
+	longUnicodeNameTrace := `{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"signal","name":"` + longUnicodeName + `"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"name","actual":"` + longUnicodePreview + `","expected":"ready"}}]}`
+	longUnicodeNameFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longUnicodeNameTrace + `}`
+	if err := ValidateFrame([]byte(longUnicodeNameFrame), ids); err != nil {
+		t.Fatal("maximum Unicode signal name and instance-qualified preview rejected", err)
+	}
+	overlongUnicodeNameTrace := strings.Replace(longUnicodeNameTrace, longUnicodePreview, longUnicodePreview+"x", 1)
+	overlongUnicodeNameFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + overlongUnicodeNameTrace + `}`
+	if ValidateFrame([]byte(overlongUnicodeNameFrame), ids) == nil {
+		t.Fatal("overlong instance-qualified Unicode signal preview accepted")
+	}
+	overlongEventName := strings.Repeat("😀", 80) + "x"
+	overlongEventNameTrace := strings.Replace(longUnicodeNameTrace, longUnicodeName, overlongEventName, 2)
+	overlongEventNameFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + overlongEventNameTrace + `}`
+	if ValidateFrame([]byte(overlongEventNameFrame), ids) == nil {
+		t.Fatal("signal event name above 80 Unicode code points accepted")
+	}
 	emptyV2Trace := `{"version":2,"entries":[]}`
 	emptyV2Frame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + emptyV2Trace + `}`
 	if err := ValidateFrame([]byte(emptyV2Frame), ids); err != nil {

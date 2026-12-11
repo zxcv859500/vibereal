@@ -32,7 +32,10 @@
       "conditionsPerEvaluation": 6,
       "conditionValuePreviewCodePoints": 40,
       "encodedTraceBytes": 65536,
-      "mismatchVariableAddressPreviewBytes": 208
+      "mismatchVariableAddressPreviewBytes": 208,
+      "signalNameBytes": 320,
+      "mismatchSignalNamePreviewBytes": 392,
+      "mismatchSourcePreviewBytes": 43
     },
     "stateBoundary": "Diagnostics remain transient frame data and are omitted from logic state, checkpoints, portal visits, and pure previews.",
     "matchingSemantics": "Rules of a different event type, start/update/timer context mismatches, and already-consumed once rules do not produce filter mismatch entries."

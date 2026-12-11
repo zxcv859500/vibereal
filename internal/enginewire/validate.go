@@ -516,7 +516,7 @@ func validateRuleTrace(raw json.RawMessage) error {
 		if value, ok := event["variable"]; ok && !validTraceText(value, maxTraceVariableBytes) {
 			return bad
 		}
-		if value, ok := event["name"]; ok && !validTraceText(value, 128) {
+		if value, ok := event["name"]; ok && !validTraceText(value, maxTraceSignalNameBytes) {
 			return bad
 		}
 		conditions, err := lifecycleArray(entry["conditions"], 6)
@@ -536,7 +536,9 @@ func validateRuleTrace(raw json.RawMessage) error {
 			if reason == "variable" {
 				limit = maxTraceAddressPreviewBytes
 			} else if reason == "source" {
-				limit = 64
+				limit = maxTraceSourcePreviewBytes
+			} else if reason == "name" {
+				limit = maxTraceSignalPreviewBytes
 			}
 			if !validTraceText(mismatch["actual"], limit) || !validTraceText(mismatch["expected"], limit) {
 				return bad
@@ -565,6 +567,15 @@ const maxTraceVariableBytes = len("entity:") + 64 + 1 + 64
 
 // An instance-qualified preview can prefix its root actor to a full address.
 const maxTraceAddressPreviewBytes = len("entity:") + 64 + 1 + maxTraceVariableBytes
+
+// Signal names permit 80 Unicode code points, or at most 320 UTF-8 bytes.
+const maxTraceSignalNameBytes = 80 * 4
+
+// An instance-qualified signal preview can prefix its root actor to a name.
+const maxTraceSignalPreviewBytes = len("entity:") + 64 + 1 + maxTraceSignalNameBytes
+
+// Lifecycle actor values are rendered as "액터 <id>" and inspectionValue keeps 40 code points.
+const maxTraceSourcePreviewBytes = len("액터 ") + 37
 
 func validTraceText(raw json.RawMessage, maxBytes int) bool {
 	var value *string
