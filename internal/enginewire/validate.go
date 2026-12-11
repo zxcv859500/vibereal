@@ -363,18 +363,19 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace", "status poses hidden playTime")
+	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace componentTrace", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
-	if err := validateFrameFields(f, ids, nil, nil); err != nil {
+	if err := validateFrameFields(f, ids, nil, nil, nil, "", false); err != nil {
 		return err
 	}
 	_, err = validateAudioEvents(f["audioEvents"], nil, 0)
 	return err
 }
 
-func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, registry *ActorRegistry, programs *runtimeProgramLibrary) error {
+func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, registry *ActorRegistry, programs *runtimeProgramLibrary,
+	componentCapabilities map[string]actorComponentCapabilities, currentControllerID string, currentControllerKnown bool) error {
 	bad := errors.New("엔진 프레임의 상태·액터·좌표가 올바르지 않습니다.")
 	var elapsed float64
 	if json.Unmarshal(f["playTime"], &elapsed) != nil || !finite(elapsed, 1e12) || elapsed < 0 {
@@ -415,9 +416,23 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 	if !idList(f["hidden"], ids, 256) {
 		return bad
 	}
+	var hidden []string
+	_ = json.Unmarshal(f["hidden"], &hidden)
+	hiddenSet := make(map[string]bool, len(hidden))
+	for _, id := range hidden {
+		hiddenSet[id] = true
+	}
+	logicVisible := make(map[string]bool)
 	if logic, ok := f["logic"]; ok {
 		if err := validateRuntimeState(logic, ids, registry, programs); err != nil {
 			return err
+		}
+		logicFields, _ := Object(logic, "variables once visible collision transforms instances", "variables once visible collision transforms")
+		visibleFields, _ := Object(logicFields["visible"], "", "")
+		for id, rawVisible := range visibleFields {
+			var visible bool
+			_ = json.Unmarshal(rawVisible, &visible)
+			logicVisible[id] = visible
 		}
 	}
 	if trace, ok := f["ruleTrace"]; ok {
@@ -427,6 +442,16 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 	}
 	if trace, ok := f["functionTrace"]; ok {
 		if err := validateFunctionTrace(trace); err != nil {
+			return err
+		}
+	}
+	for id, visible := range logicVisible {
+		if !visible && !hiddenSet[id] {
+			return bad
+		}
+	}
+	if trace, ok := f["componentTrace"]; ok {
+		if err := validateComponentTrace(trace, ids, hiddenSet, logicVisible, registry, componentCapabilities, currentControllerID, currentControllerKnown); err != nil {
 			return err
 		}
 	}
@@ -757,6 +782,145 @@ func validFunctionTraceText(raw json.RawMessage, maxBytes, maxRunes int) bool {
 		}
 	}
 	return true
+}
+
+func nullableDiagnosticVector(raw json.RawMessage) bool {
+	var values []*float64
+	if json.Unmarshal(raw, &values) != nil {
+		return false
+	}
+	if values == nil {
+		return true
+	}
+	if len(values) != 3 {
+		return false
+	}
+	for _, value := range values {
+		if value == nil || !finite(*value, 1e6) {
+			return false
+		}
+	}
+	return true
+}
+
+// Component traces are transient read-only snapshots. Keep their separate
+// budget small enough to leave room for poses, logic, and the other traces.
+func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, logicVisible map[string]bool, registry *ActorRegistry,
+	componentCapabilities map[string]actorComponentCapabilities, currentControllerID string, currentControllerKnown bool) error {
+	bad := errors.New("컴포넌트 실행 진단을 확인하세요.")
+	if len(raw) > 32*1024 {
+		return bad
+	}
+	trace, err := Object(raw, "version entries truncated omitted", "version entries truncated omitted")
+	if err != nil {
+		return bad
+	}
+	var version int
+	var truncated *bool
+	var omitted uint64
+	if json.Unmarshal(trace["version"], &version) != nil || version != 1 ||
+		json.Unmarshal(trace["truncated"], &truncated) != nil || truncated == nil ||
+		json.Unmarshal(trace["omitted"], &omitted) != nil || omitted > 1_000_000 || (*truncated != (omitted > 0)) {
+		return bad
+	}
+	entries, err := lifecycleArray(trace["entries"], 256)
+	if err != nil {
+		return bad
+	}
+	seen := make(map[string]bool)
+	for _, rawEntry := range entries {
+		entry, err := Object(rawEntry, "id active renderPresent visible body controller", "id active renderPresent visible")
+		if err != nil {
+			return bad
+		}
+		var id string
+		var active, renderPresent, visible *bool
+		if json.Unmarshal(entry["id"], &id) != nil || !ValidID(id) || (ids != nil && !ids[id]) || seen[id] ||
+			json.Unmarshal(entry["active"], &active) != nil || active == nil ||
+			json.Unmarshal(entry["renderPresent"], &renderPresent) != nil || renderPresent == nil ||
+			json.Unmarshal(entry["visible"], &visible) != nil || visible == nil ||
+			(*visible && (!*active || !*renderPresent)) {
+			return bad
+		}
+		seen[id] = true
+		expectedActive := true
+		var expectedCapabilities actorComponentCapabilities
+		checkCapabilities := false
+		capabilityID := id
+		if registry != nil {
+			actor, exists := registry.Actor(id)
+			if !exists {
+				return bad
+			}
+			ref := &ActorRef{Session: registry.snapshot.Session, LevelID: registry.snapshot.LevelID, ActorID: id, Generation: actor.Generation}
+			expectedActive = registry.EffectiveActive(ref)
+			capabilityID = actor.PrototypeID
+		}
+		if componentCapabilities != nil {
+			var exists bool
+			expectedCapabilities, exists = componentCapabilities[capabilityID]
+			if !exists || *renderPresent != expectedCapabilities.render {
+				return bad
+			}
+			checkCapabilities = true
+		}
+		logicShown, hasLogicVisibility := logicVisible[id]
+		expectedVisible := expectedActive && *renderPresent && !hidden[id] && (!hasLogicVisibility || logicShown)
+		if *active != expectedActive || *visible != expectedVisible {
+			return bad
+		}
+		var body *map[string]json.RawMessage
+		if json.Unmarshal(entry["body"], &body) != nil {
+			return bad
+		}
+		if checkCapabilities && (body != nil) != expectedCapabilities.body {
+			return bad
+		}
+		if body != nil {
+			fields, err := Object(entry["body"], "kind attached collisionGroup collisionMask collisionEnabled linearVelocity angularVelocityDegrees", "kind attached collisionGroup collisionMask collisionEnabled linearVelocity angularVelocityDegrees")
+			if err != nil {
+				return bad
+			}
+			var kind string
+			var attached, collisionEnabled *bool
+			var collisionGroup, collisionMask *int64
+			if json.Unmarshal(fields["kind"], &kind) != nil || !slices.Contains([]string{"static", "kinematic", "dynamic"}, kind) ||
+				json.Unmarshal(fields["attached"], &attached) != nil || attached == nil ||
+				json.Unmarshal(fields["collisionGroup"], &collisionGroup) != nil || collisionGroup == nil || *collisionGroup < -2147483648 || *collisionGroup > 2147483647 ||
+				json.Unmarshal(fields["collisionMask"], &collisionMask) != nil || collisionMask == nil || *collisionMask < -2147483648 || *collisionMask > 2147483647 ||
+				json.Unmarshal(fields["collisionEnabled"], &collisionEnabled) != nil || collisionEnabled == nil ||
+				*attached != expectedActive || *collisionEnabled != (*attached && *collisionGroup != 0 && *collisionMask != 0) ||
+				!nullableDiagnosticVector(fields["linearVelocity"]) || !nullableDiagnosticVector(fields["angularVelocityDegrees"]) {
+				return bad
+			}
+		}
+		var controller *map[string]json.RawMessage
+		if json.Unmarshal(entry["controller"], &controller) != nil {
+			return bad
+		}
+		if checkCapabilities && (controller != nil) != expectedCapabilities.controller {
+			return bad
+		}
+		if controller != nil {
+			fields, err := Object(entry["controller"], "grounded facingDegrees", "")
+			if err != nil {
+				return bad
+			}
+			var grounded *bool
+			var facing *float64
+			if json.Unmarshal(fields["grounded"], &grounded) != nil || json.Unmarshal(fields["facingDegrees"], &facing) != nil ||
+				(grounded == nil) != (facing == nil) || (facing != nil && (!finite(*facing, 360) || *facing < 0 || *facing >= 360)) {
+				return bad
+			}
+			if currentControllerKnown && (id == currentControllerID) != (grounded != nil && facing != nil) {
+				return bad
+			}
+		}
+	}
+	if ids != nil && len(seen)+int(omitted) != len(ids) {
+		return bad
+	}
+	return nil
 }
 
 func validateState(raw json.RawMessage, ids map[string]bool) error {

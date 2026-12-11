@@ -92,6 +92,7 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 	}
 	known := make(map[string]bool, len(prototypes))
 	rendered := make(map[string]bool, len(prototypes))
+	componentCapabilities := make(map[string]actorComponentCapabilities, len(prototypes))
 	for _, prototype := range prototypes {
 		p, err := Object(prototype, "id object collider", "id object")
 		if err != nil {
@@ -129,7 +130,7 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 				}
 				controller = true
 			}
-			if _, exists := c["render"]; exists {
+			if rawComponentPresent(c["render"]) {
 				rendered[id] = true
 			}
 		}
@@ -149,10 +150,13 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 				}
 			}
 		}
+		componentCapabilities[id] = componentCapabilitiesForObject(object)
+		rendered[id] = componentCapabilities[id].render
 	}
 	if len(known) != len(context.catalog) {
 		return nil, lifecycleError("설정과 원본 목록이 일치하지 않습니다.")
 	}
+	context.componentCapabilities = componentCapabilities
 	var scene struct {
 		Objects []struct {
 			ID       string `json:"id"`
@@ -265,6 +269,64 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 		}
 	}
 	return &lifecycleStart{context: context, initial: initial, renderBudget: renderBudget, programs: programs, instances: instances}, nil
+}
+
+func rawComponentPresent(raw json.RawMessage) bool {
+	return len(raw) > 0 && !bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
+}
+
+func componentCapabilitiesForObject(object map[string]json.RawMessage) actorComponentCapabilities {
+	capabilities := programCapabilities(object)
+	var kind string
+	_ = json.Unmarshal(object["type"], &kind)
+	return actorComponentCapabilities{
+		render:     kind != "entity" || capabilities["render"],
+		body:       capabilities["body"],
+		controller: kind == "player" || capabilities["controller"],
+	}
+}
+
+func sceneComponentCapabilities(scene json.RawMessage) (map[string]actorComponentCapabilities, string, error) {
+	var source struct {
+		Version int               `json:"version"`
+		Physics json.RawMessage   `json:"physics"`
+		Objects []json.RawMessage `json:"objects"`
+	}
+	if json.Unmarshal(scene, &source) != nil || source.Objects == nil {
+		return nil, "", lifecycleError("시작 장면의 컴포넌트 원본을 읽을 수 없습니다.")
+	}
+	capabilities := make(map[string]actorComponentCapabilities, len(source.Objects))
+	currentController := ""
+	legacyPropBody := false
+	for _, raw := range source.Objects {
+		object, err := Object(raw, "", "id")
+		if err != nil {
+			return nil, "", err
+		}
+		id, err := registryID(object["id"])
+		if err != nil {
+			return nil, "", err
+		}
+		componentCapabilities := componentCapabilitiesForObject(object)
+		if _, duplicate := capabilities[id]; duplicate {
+			return nil, "", lifecycleError("시작 장면의 액터 ID가 중복됐습니다.")
+		}
+		capabilities[id] = componentCapabilities
+		if !componentCapabilities.controller && componentCapabilities.body && rawComponentPresent(object["body"]) {
+			legacyPropBody = true
+		}
+		if currentController == "" && componentCapabilities.controller {
+			currentController = id
+		}
+	}
+	physicsWorld := source.Version >= 4 || rawComponentPresent(source.Physics) || legacyPropBody
+	if !physicsWorld {
+		for id, componentCapabilities := range capabilities {
+			componentCapabilities.body = false
+			capabilities[id] = componentCapabilities
+		}
+	}
+	return capabilities, currentController, nil
 }
 
 func parseLifecycleRenderBudget(raw json.RawMessage, rendered map[string]bool) (*lifecycleRenderBudget, error) {

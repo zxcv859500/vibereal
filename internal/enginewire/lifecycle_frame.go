@@ -11,17 +11,19 @@ import (
 // serialize Validate calls. A rejected frame never advances the accepted state.
 // Stream sequence checking remains in the packet owner, outside this validator.
 type FrameValidator struct {
-	ids              map[string]bool
-	audioAssetIDs    map[string]bool
-	audioSequence    uint64
-	context          *ActorRegistryContext
-	previous         *ActorRegistry
-	visitEpoch       string
-	resourceRevision uint64
-	renderBudget     *lifecycleRenderBudget
-	programs         *runtimeProgramLibrary
-	instances        runtimeInstances
-	ui               *uiRuntimeState
+	ids                   map[string]bool
+	audioAssetIDs         map[string]bool
+	audioSequence         uint64
+	componentCapabilities map[string]actorComponentCapabilities
+	currentControllerID   string
+	context               *ActorRegistryContext
+	previous              *ActorRegistry
+	visitEpoch            string
+	resourceRevision      uint64
+	renderBudget          *lifecycleRenderBudget
+	programs              *runtimeProgramLibrary
+	instances             runtimeInstances
+	ui                    *uiRuntimeState
 }
 
 func NewFrameValidator(start Start) (*FrameValidator, error) {
@@ -52,7 +54,15 @@ func NewFrameValidator(start Start) (*FrameValidator, error) {
 	}
 	if lifecycle == nil {
 		ids, err := SceneIDs(start.Scene)
-		return &FrameValidator{ids: ids, audioAssetIDs: audioIDs}, err
+		if err != nil {
+			return nil, err
+		}
+		capabilities, currentController, err := sceneComponentCapabilities(start.Scene)
+		if err != nil {
+			return nil, err
+		}
+		return &FrameValidator{ids: ids, audioAssetIDs: audioIDs, componentCapabilities: capabilities,
+			currentControllerID: currentController}, nil
 	}
 	ui, err := parseGameUIStart(fields["ui"], start, lifecycle)
 	if err != nil {
@@ -122,11 +132,11 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 		if len(raw) > MaxFrameBytes {
 			return lifecycleError("프레임 크기 한도를 확인하세요.")
 		}
-		f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace", "status poses hidden playTime")
+		f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace functionTrace componentTrace", "status poses hidden playTime")
 		if err != nil {
 			return err
 		}
-		if err := validateFrameFields(f, v.ids, nil, nil); err != nil {
+		if err := validateFrameFields(f, v.ids, nil, nil, v.componentCapabilities, v.currentControllerID, true); err != nil {
 			return err
 		}
 		sequence, err := validateAudioEvents(f["audioEvents"], v.audioAssetIDs, v.audioSequence)
@@ -136,7 +146,7 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 		v.audioSequence = sequence
 		return nil
 	}
-	f, err := Object(raw, "status poses hidden playTime logic portal visit registry camera visitEpoch resourceRevision audioEvents ruleTrace functionTrace",
+	f, err := Object(raw, "status poses hidden playTime logic portal visit registry camera visitEpoch resourceRevision audioEvents ruleTrace functionTrace componentTrace",
 		"status poses hidden playTime registry camera visitEpoch resourceRevision")
 	if err != nil {
 		return err
@@ -156,8 +166,16 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 	if err := ValidateActorRegistryTransition(v.previous, registry); err != nil {
 		return err
 	}
+	camera, err := validateLifecycleCamera(f["camera"], registry)
+	if err != nil {
+		return err
+	}
 	ids := registryIDs(registry)
-	if err := validateFrameFields(f, ids, registry, v.programs); err != nil {
+	currentControllerID := ""
+	if camera.Controller != nil {
+		currentControllerID = camera.Controller.ActorID
+	}
+	if err := validateFrameFields(f, ids, registry, v.programs, v.context.componentCapabilities, currentControllerID, true); err != nil {
 		return err
 	}
 	audioSequence, err := validateAudioEvents(f["audioEvents"], v.audioAssetIDs, v.audioSequence)
@@ -173,10 +191,6 @@ func (v *FrameValidator) validateWorld(raw json.RawMessage) error {
 		if err := validateProgramTransition(v.instances, instances, v.previous, registry); err != nil {
 			return err
 		}
-	}
-	camera, err := validateLifecycleCamera(f["camera"], registry)
-	if err != nil {
-		return err
 	}
 	var poses []struct {
 		ID     string    `json:"id"`

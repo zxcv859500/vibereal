@@ -16,16 +16,21 @@ assert 'condition[@"actual"]' in mac and 'condition[@"expected"]' in mac
 assert 'entry[@"shortCircuited"]' in mac
 assert "실행 변수·실행 진단…" in mac_menu
 assert "_runtimeFunctionTrace" in mac_header
+assert "_runtimeComponentTrace" in mac_header
 assert 'packet[@"frame"][@"functionTrace"][@"entries"]' in mac
 assert "최근 함수 호출" in mac and "반환값" in mac and 'entry[@"suspended"]' in mac
+assert 'packet[@"frame"][@"componentTrace"]' in mac
+assert "현재 컴포넌트 상태" in mac and "충돌 그룹" in mac and "collisionMask" in mac and "angularVelocityDegrees" in mac
 
 assert 'frame.value("ruleTrace"' in windows
 assert 'frame.value("functionTrace"' in windows
+assert 'frame.value("componentTrace"' in windows
 assert "최근 함수 호출" in windows and "반환값" in windows and 'entry.value("suspended"' in windows
+assert "현재 컴포넌트 상태" in windows and "충돌 그룹" in windows and "collisionMask" in windows and "angularVelocityDegrees" in windows
 assert 'event-mismatch' in windows and 'mismatch.value("actual"' in windows and 'mismatch.value("expected"' in windows
 assert 'condition.value("actual"' in windows and 'condition.value("expected"' in windows
 assert 'entry.value("shortCircuited"' in windows
 assert "실행 변수 · 실행 진단…" in windows_menu
-assert "Version                  = 12" in wire
+assert "Version                  = 13" in wire
 
 print("macOS/Windows runtime diagnostic viewer source wiring: PASS")

@@ -154,6 +154,79 @@ test('simulation frames expose bounded rule diagnostics outside logic and visit 
   runtime.dispose();
 });
 
+test('component runtime diagnostics distinguish visible state, physics bodies and controller values',()=>{
+  const s=scene([
+    controller(),
+    entity('door',{render:{shape:'box'},collider:{...collider,kind:'static'}}),
+    entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}}),
+    entity('group_zero',{render:{shape:'box'},collider:{...collider,kind:'static',collisionGroup:0}}),
+    entity('ghost')
+  ]);
+  s.version=13;s.physics={gravity:0};
+  s.logic={version:13,variables:[],signals:[],functions:[],stateMachines:[],rules:[
+    rule('start',{type:'start'},[
+      {type:'visible',target:'door',enabled:false},
+      {type:'collision',target:'ball',enabled:false},
+      {type:'setVelocity',target:{kind:'actor',actor:'ball'},value:[3,0,0]},
+      {type:'setAngularVelocity',target:{kind:'actor',actor:'ball'},value:[0,90,-180]}
+    ],{once:true})
+  ]};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));runtime.start();
+  const frame=runtime.snapshot(),trace=frame.componentTrace,byID=new Map(trace.entries.map(entry=>[entry.id,entry]));
+  assert.deepEqual(trace,{version:1,entries:trace.entries,truncated:false,omitted:0});
+  assert.equal(byID.get('door').visible,false);
+  assert.equal(byID.get('door').body.kind,'static');
+  assert.equal(byID.get('door').body.collisionEnabled,true,'render visibility does not change collision');
+  assert.equal(byID.get('door').body.collisionGroup,1);
+  assert.equal(byID.get('door').body.collisionMask,-1);
+  assert.equal(byID.get('ball').body.kind,'dynamic');
+  assert.equal(byID.get('ball').body.collisionEnabled,false,'collision toggle is reflected in the attached body');
+  assert.equal(byID.get('ball').body.collisionMask,0);
+  assert.deepEqual(byID.get('ball').body.linearVelocity,[3,0,0]);
+  assert.deepEqual(byID.get('ball').body.angularVelocityDegrees,[0,90,-180]);
+  assert.equal(byID.get('group_zero').body.collisionGroup,0);
+  assert.equal(byID.get('group_zero').body.collisionEnabled,false,'zero collision group excludes every pair');
+  assert.equal(byID.get('hero').controller.grounded,true);
+  assert.equal(byID.get('hero').controller.facingDegrees,0);
+  assert.deepEqual(byID.get('ghost'),{id:'ghost',active:true,renderPresent:false,visible:false,body:null,controller:null});
+  assert.equal(Object.hasOwn(frame.logic,'componentTrace'),false);
+  assert.equal(Object.hasOwn(runtime.preview(),'componentTrace'),false);
+  if(frame.visit)assert.equal(Object.hasOwn(frame.visit,'componentTrace'),false);
+  runtime.dispose();
+});
+
+test('component runtime diagnostics keep non-finite physics values out of JSON',()=>{
+  const s=scene([controller(),entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}},{x:4})]);
+  s.version=13;s.physics={gravity:0};
+  const Original=VibePhysics.World;let world,runtime;
+  VibePhysics.World=class extends Original{constructor(...args){super(...args);world=this;}};
+  try {
+    runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));
+    world.raw.bodies.find(body=>body.position.x>3).velocity.x=Infinity;
+    const ball=runtime.snapshot().componentTrace.entries.find(entry=>entry.id==='ball');
+    assert.equal(ball.body.linearVelocity,null);
+    assert.doesNotMatch(JSON.stringify(runtime.snapshot().componentTrace),/Infinity|NaN/);
+  } finally {
+    runtime?.dispose();VibePhysics.World=Original;
+  }
+});
+
+test('component runtime diagnostics stay under the per-frame byte cap and report omitted actors',()=>{
+  const objects=[controller()];
+  for(let index=0;index<199;index++) {
+    const id='actor_'+String(index).padStart(3,'0')+'_'+'x'.repeat(45);
+    objects.push(entity(id,{render:{shape:'box'},collider:{...collider,kind:'static'}}));
+  }
+  const s=scene(objects);s.version=13;s.physics={gravity:0};
+  const runtime=VibeSimulation.create(VibeEngine.validate(s,[],{projectVersion:13}));
+  const trace=runtime.snapshot().componentTrace;
+  assert.ok(Buffer.byteLength(JSON.stringify(trace),'utf8')<=32*1024);
+  assert.ok(trace.truncated);
+  assert.equal(trace.omitted,objects.length-trace.entries.length);
+  assert.ok(trace.entries.length<objects.length);
+  runtime.dispose();
+});
+
 test('function call diagnostics show nested scope, arguments, changed locals and return previews only in runtime frames',()=>{
   const s=scene([controller()],[variable('observed','string','')],[rule('start',{type:'start'},[
     {type:'call',function:'outer',arguments:[{parameter:'value',value:'line\n\u0000\u0085value'}],result:'level:observed'}

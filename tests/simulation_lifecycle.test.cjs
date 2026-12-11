@@ -42,6 +42,22 @@ test('spawn changes real physics membership, pause by activation preserves veloc
   assert.throws(()=>r.readProperty('physics.velocity.y',a.rootRef));assert.deepEqual(s,original);world.dispose();
 });
 
+test('component diagnostics follow lifecycle activation and omit destroyed actors',()=>{
+  const s=scene([hero()]),box=entity('box',{collider:collider('dynamic')});const {runtime:r,world}=start(s,context(s,[box]));
+  const spawned=spawn(r,'box',[2,3,0]),id=spawned.rootRef.actorId;
+  let entry=r.snapshot().componentTrace.entries.find(value=>value.id===id);
+  assert.ok(entry);assert.equal(entry.active,true);assert.equal(entry.body.attached,true);assert.equal(entry.body.kind,'dynamic');
+  r.setActive(spawned.rootRef,false);
+  entry=r.snapshot().componentTrace.entries.find(value=>value.id===id);
+  assert.ok(entry);assert.equal(entry.active,false);assert.equal(entry.visible,false);assert.equal(entry.body.attached,false);assert.equal(entry.body.collisionEnabled,false);
+  r.setActive(spawned.rootRef,true);
+  entry=r.snapshot().componentTrace.entries.find(value=>value.id===id);
+  assert.ok(entry);assert.equal(entry.active,true);assert.equal(entry.body.attached,true);
+  r.destroy(spawned.rootRef);
+  assert.equal(r.snapshot().componentTrace.entries.some(value=>value.id===id),false);
+  world.dispose();
+});
+
 test('controller none keeps last camera after skipped frames, neutralizes old E/jump, then hands off to a new controller',()=>{
   const sensor=entity('sensor',{trigger:{shape:'box',size:[20,5,20],offset:[0,1,0]}});
   const s=scene([hero(),sensor],logic([def('uses')],[rule('use',[{type:'add',variable:'level:uses',value:1}],{type:'interact',source:'sensor'})]));

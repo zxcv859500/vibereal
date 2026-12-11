@@ -91,10 +91,27 @@
 }
 - (void)refreshRuntimeVariables {
     if(!_runtimeLogicText)return;
-    NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 읽기 전용 값, 규칙 조건과 최근 함수 호출입니다. 제작 초기값과 분리되어 있습니다.\n\n":@"플레이를 시작하면 읽기 전용 실행 변수와 규칙·함수 진단을 표시합니다.\n\n"];
+    NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 읽기 전용 값과 컴포넌트·규칙·함수 진단입니다. 제작 초기값과 분리되어 있습니다.\n속도는 월드 단위/초, 각속도·방향은 도 단위입니다. 충돌 필터 사용은 접촉을 보장하지 않습니다.\n\n":@"플레이를 시작하면 읽기 전용 실행 변수와 컴포넌트·규칙·함수 진단을 표시합니다.\n\n"];
     NSDictionary *values=_runtimeLogic[@"variables"];
     for(NSString *key in [[values allKeys] sortedArrayUsingSelector:@selector(compare:)])
         [text appendFormat:@"%@  =  %@\n",key,values[key]];
+    [text appendString:@"\n현재 컴포넌트 상태 (최대 256개 액터)\n"];
+    for(NSDictionary *entry in _runtimeComponentTrace ?: @[]) {
+        [text appendFormat:@"\n%@ — %@ · %@%@\n",entry[@"id"] ?: @"?",[entry[@"active"] boolValue]?@"활성":@"비활성",[entry[@"visible"] boolValue]?@"표시":@"숨김",[entry[@"renderPresent"] boolValue]?@"":@" · 렌더 컴포넌트 없음"];
+        NSDictionary *body=[entry[@"body"] isKindOfClass:NSDictionary.class]?entry[@"body"]:nil;
+        if(body) {
+            id linear=body[@"linearVelocity"],angular=body[@"angularVelocityDegrees"];
+            [text appendFormat:@"  물리 %@ · %@ · 충돌 그룹 %@ · 마스크 %@ · 필터 %@\n",body[@"kind"] ?: @"?",[body[@"attached"] boolValue]?@"부착":@"분리",body[@"collisionGroup"] ?: @0,body[@"collisionMask"] ?: @0,[body[@"collisionEnabled"] boolValue]?@"사용":@"끔"];
+            [text appendFormat:@"  선속도 = %@ · 각속도 = %@ 도/초\n",linear==NSNull.null?@"범위 밖":linear,angular==NSNull.null?@"범위 밖":angular];
+        } else [text appendString:@"  물리 본체 없음\n"];
+        NSDictionary *controller=[entry[@"controller"] isKindOfClass:NSDictionary.class]?entry[@"controller"]:nil;
+        if(controller) {
+            id grounded=controller[@"grounded"],facing=controller[@"facingDegrees"];
+            [text appendFormat:@"  controller 접지 = %@ · 방향 = %@\n",grounded==NSNull.null?@"현재 없음":([grounded boolValue]?@"예":@"아니요"),facing==NSNull.null?@"현재 없음":[NSString stringWithFormat:@"%.1f°",[facing doubleValue]]];
+        }
+    }
+    if(!_runtimeComponentTrace.count)[text appendString:@"  표시할 액터가 없습니다.\n"];
+    if(_runtimeComponentTraceTruncated)[text appendFormat:@"  %@개 액터를 한도 때문에 생략했습니다.\n",@(_runtimeComponentTraceOmitted)];
     [text appendString:@"\n최근 규칙 조건 평가 (최대 16개)\n"];
     NSDictionary *operators=@{@"eq":@"==",@"ne":@"!=",@"lt":@"<",@"lte":@"<=",@"gt":@">",@"gte":@">="};
     for(NSDictionary *entry in _runtimeRuleTrace ?: @[]) {
@@ -152,9 +169,13 @@
         _projectRevision=[packet[@"projectRevision"] isKindOfClass:NSString.class]?packet[@"projectRevision"]:nil;
         if([packet[@"componentCatalog"] isKindOfClass:NSDictionary.class])_componentCatalog=packet[@"componentCatalog"];
         if([packet[@"componentTypes"] isKindOfClass:NSArray.class])_componentTypes=packet[@"componentTypes"];
-        if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;_runtimeRuleTrace=nil;_runtimeFunctionTrace=nil;_runtimeFunctionTraceTruncated=NO;_runtimeFunctionTraceOmitted=0;[self refreshRuntimeVariables];}
+        if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;_runtimeRuleTrace=nil;_runtimeFunctionTrace=nil;_runtimeComponentTrace=nil;_runtimeFunctionTraceTruncated=NO;_runtimeFunctionTraceOmitted=0;_runtimeComponentTraceTruncated=NO;_runtimeComponentTraceOmitted=0;[self refreshRuntimeVariables];}
     } else if([type isEqual:@"frame"]) {
         _runtimeLogic=packet[@"frame"][@"logic"];
+        NSDictionary *componentTrace=packet[@"frame"][@"componentTrace"];
+        _runtimeComponentTrace=[componentTrace[@"entries"] isKindOfClass:NSArray.class]?componentTrace[@"entries"]:@[];
+        _runtimeComponentTraceTruncated=[componentTrace[@"truncated"] boolValue];
+        _runtimeComponentTraceOmitted=[componentTrace[@"omitted"] unsignedIntegerValue];
         _runtimeRuleTrace=[packet[@"frame"][@"ruleTrace"][@"entries"] isKindOfClass:NSArray.class]?packet[@"frame"][@"ruleTrace"][@"entries"]:@[];
         _runtimeFunctionTrace=[packet[@"frame"][@"functionTrace"][@"entries"] isKindOfClass:NSArray.class]?packet[@"frame"][@"functionTrace"][@"entries"]:@[];
         _runtimeFunctionTraceTruncated=[packet[@"frame"][@"functionTrace"][@"truncated"] boolValue];

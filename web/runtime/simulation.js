@@ -994,6 +994,40 @@
 
     function snapshot(){return frameSnapshot(false);}
     function preview(){return frameSnapshot(true);}
+    function componentRuntimeTrace(){
+      const entries=[];
+      let omitted=Math.max(0,authored.length-256);
+      for(const o of authored.slice(0,256)){
+        const isActive=active(o.id),renderPresent=o.type!=='entity'||!!o.components?.render;
+        const info=bodyInfo.get(o.id);
+        let body=null;
+        if(info){
+          const attached=!!world?.isAttached(info.body),velocity=info.body.velocity,angular=info.body.angularVelocity,
+            collisionGroup=info.body.collisionFilterGroup,collisionMask=info.body.collisionFilterMask;
+          const vector=(value,scale=1)=>{
+            const result=[value.x*scale,value.y*scale,value.z*scale];
+            return result.every(component=>Number.isFinite(component)&&Math.abs(component)<=1e6)?result:null;
+          };
+          body={kind:info.spec.kind,attached,collisionGroup,collisionMask,collisionEnabled:attached&&collisionGroup!==0&&collisionMask!==0,
+            linearVelocity:vector(velocity),angularVelocityDegrees:vector(angular,180/Math.PI)};
+        }
+        const isCurrentController=!!actor&&actor.id===o.id;
+        const controller=controlled(o)?{
+          grounded:isCurrentController?grounded:null,
+          facingDegrees:isCurrentController&&Number.isFinite(facing)?((facing*180/Math.PI%360)+360)%360:null
+        }:null;
+        entries.push({id:o.id,active:isActive,renderPresent,visible:isActive&&renderPresent&&!hidden.has(o.id)&&behavior?.state.visible[o.id]!==false,body,controller});
+      }
+      const encoder=new TextEncoder(),entryBytes=entries.map(entry=>encoder.encode(JSON.stringify(entry)).length);
+      let size=encoder.encode('{"version":1,"entries":[],"truncated":true,"omitted":1000000}').length+
+        entryBytes.reduce((total,value)=>total+value,0)+Math.max(0,entries.length-1);
+      while(entries.length&&size>32*1024){
+        size-=entryBytes.pop();entries.pop();if(entries.length)size--;omitted++;
+      }
+      const trace={version:1,entries,truncated:false,omitted:0};
+      trace.omitted=omitted;trace.truncated=omitted>0;
+      return trace;
+    }
     function frameSnapshot(pure) {
       if(disposed)throw new Error('종료한 실행 세계는 조회할 수 없습니다.');
       const values=pure?calculateMatrices():matrices();
@@ -1019,6 +1053,7 @@
         ...(logic?{logic}:{}),
         // Rule diagnostics are ephemeral UI data, never part of visit/checkpoint state.
         ...(!pure&&behavior?{ruleTrace:behavior.ruleTrace(),functionTrace:behavior.functionTrace()}:{}),
+        ...(!pure?{componentTrace:componentRuntimeTrace()}:{}),
         ...(portal ? {portal, visit:{hidden:Array.from(hidden), remaining:modePreset.countdown?timer:null,...(logic?{logic}:{}),...(lifecycle?{lifecycle:runtimeVisit}:{})}} : {})
       };
     }

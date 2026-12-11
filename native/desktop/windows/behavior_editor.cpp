@@ -753,13 +753,33 @@ HWND runtimeWindow = nullptr, runtimeText = nullptr;
 Json runtimeValues = Json::object();
 Json runtimeRuleTrace = Json::array();
 Json runtimeFunctionTrace = Json::array();
+Json runtimeComponentTrace = Json::object();
 bool runtimeFunctionTraceTruncated = false;
 std::uint64_t runtimeFunctionTraceOmitted = 0;
 bool runtimePlaying = false;
 void refreshRuntime() {
     if (!runtimeText || !IsWindow(runtimeText)) return;
-    std::wstring s = runtimePlaying ? L"플레이 중 값 · 읽기 전용\r\n제작 초기값과 분리된 실행 상태입니다.\r\n\r\n" : L"플레이를 시작하면 실행 변수와 규칙·함수 진단을 표시합니다.\r\n";
+    std::wstring s = runtimePlaying ? L"플레이 중 값 · 읽기 전용\r\n제작 초기값과 분리된 실행 상태입니다. 속도는 월드 단위/초, 각속도·방향은 도 단위입니다.\r\n충돌 필터 사용은 접촉을 보장하지 않습니다.\r\n\r\n" : L"플레이를 시작하면 실행 변수와 컴포넌트·규칙·함수 진단을 표시합니다.\r\n";
     for (auto it = runtimeValues.begin(); it != runtimeValues.end(); ++it) s += wide(it.key()) + L" = " + display(it.value()) + L"\r\n";
+    s += L"\r\n현재 컴포넌트 상태 (최대 256개 액터)\r\n";
+    const auto componentEntries=runtimeComponentTrace.value("entries",Json::array());
+    for(const auto &entry:componentEntries) {
+        s+=L"\r\n"+wide(entry.value("id",std::string("?")))+L" — "+(entry.value("active",false)?L"활성":L"비활성")+L" · "+(entry.value("visible",false)?L"표시":L"숨김")+(entry.value("renderPresent",false)?L"":L" · 렌더 컴포넌트 없음")+L"\r\n";
+        if(entry.contains("body")&&entry["body"].is_object()) {
+            const auto &body=entry["body"];
+            s+=L"  물리 "+wide(body.value("kind",std::string("?")))+L" · "+(body.value("attached",false)?L"부착":L"분리")+L" · 충돌 그룹 "+display(body.value("collisionGroup",Json(0)))+L" · 마스크 "+display(body.value("collisionMask",Json(0)))+L" · 필터 "+(body.value("collisionEnabled",false)?L"사용":L"끔")+L"\r\n";
+            s+=L"  선속도 = "+display(body.value("linearVelocity",Json(nullptr)))+L" · 각속도 = "+display(body.value("angularVelocityDegrees",Json(nullptr)))+L" 도/초\r\n";
+        } else s+=L"  물리 본체 없음\r\n";
+        if(entry.contains("controller")&&entry["controller"].is_object()) {
+            const auto &controller=entry["controller"];const auto grounded=controller.value("grounded",Json(nullptr));const auto facing=controller.value("facingDegrees",Json(nullptr));
+            const std::wstring groundText=grounded.is_null()?L"현재 없음":grounded.get<bool>()?L"예":L"아니요";
+            const std::wstring facingText=facing.is_null()?L"현재 없음":display(facing)+L"°";
+            s+=L"  controller 접지 = "+groundText+L" · 방향 = "+facingText+L"\r\n";
+        }
+    }
+    if(componentEntries.empty())s+=L"  표시할 액터가 없습니다.\r\n";
+    const auto omitted=runtimeComponentTrace.value("omitted",std::uint64_t{});
+    if(runtimeComponentTrace.value("truncated",false))s+=L"  "+std::to_wstring(omitted)+L"개 액터를 한도 때문에 생략했습니다.\r\n";
     s += L"\r\n최근 규칙 조건 평가 (최대 16개)\r\n";
     const std::map<std::string,std::wstring> operators{{"eq",L"=="},{"ne",L"!="},{"lt",L"<"},{"lte",L"<="},{"gt",L">"},{"gte",L">="}};
     for (const auto &entry : runtimeRuleTrace) {
@@ -880,16 +900,17 @@ void packet(const Json &message) {
     if (active) active->received(message);
     if (typesActive) typesActive->received(message);
     if (message.value("type","") == "connectionError") {
-        runtimePlaying = false; runtimeValues = Json::object(); runtimeRuleTrace=Json::array();runtimeFunctionTrace=Json::array();runtimeFunctionTraceTruncated=false;runtimeFunctionTraceOmitted=0; refreshRuntime();
+        runtimePlaying = false; runtimeValues = Json::object(); runtimeRuleTrace=Json::array();runtimeFunctionTrace=Json::array();runtimeComponentTrace=Json::object();runtimeFunctionTraceTruncated=false;runtimeFunctionTraceOmitted=0; refreshRuntime();
     } else if (message.value("type","") == "state") {
         runtimePlaying = message.value("playing",false);
-        if (!runtimePlaying) {runtimeValues = Json::object();runtimeRuleTrace=Json::array();runtimeFunctionTrace=Json::array();runtimeFunctionTraceTruncated=false;runtimeFunctionTraceOmitted=0;}
+        if (!runtimePlaying) {runtimeValues = Json::object();runtimeRuleTrace=Json::array();runtimeFunctionTrace=Json::array();runtimeComponentTrace=Json::object();runtimeFunctionTraceTruncated=false;runtimeFunctionTraceOmitted=0;}
         refreshRuntime();
     } else if (message.value("type","") == "frame") {
         const auto &frame=message.at("frame");
         runtimeValues = frame.value("logic",Json::object()).value("variables",Json::object());
         runtimeRuleTrace=frame.value("ruleTrace",Json::object()).value("entries",Json::array());
         const auto functionTrace=frame.value("functionTrace",Json::object());
+        runtimeComponentTrace=frame.value("componentTrace",Json::object());
         runtimeFunctionTrace=functionTrace.value("entries",Json::array());
         runtimeFunctionTraceTruncated=functionTrace.value("truncated",false);
         runtimeFunctionTraceOmitted=functionTrace.value("omitted",std::uint64_t{});

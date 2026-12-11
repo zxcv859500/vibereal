@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "feature": "DEBUG-01: bounded transient component runtime diagnostics",
+  "date": "2026-12-11",
+  "branch": "codex/debug01-component-runtime-20261211",
+  "baseCommit": "696b9777cd111c6e736298c8e50f326808113c52",
+  "sourceHashes": "source-hashes.json",
+  "implementation": {
+    "enginewireVersion": 13,
+    "traceSchemaVersion": 1,
+    "traceField": "frame.componentTrace",
+    "limits": {
+      "actorEntries": 256,
+      "traceBytes": 32768
+    },
+    "fields": [
+      "Actor effective activity, render component presence, and effective visibility reconciled against the frame.",
+      "Actual physics body kind, world attachment, collision group/mask and enabled state, linear velocity, and angular velocity in degrees per second.",
+      "Controller grounded state and facing in normalized degrees."
+    ],
+    "semantics": [
+      "Effective visibility combines lifecycle effective activity, render presence, frame hidden IDs, and behavior visibility actions; the wire validator cross-checks this contract.",
+      "Collision filter enabled means the body is attached and its current collision group and mask are both nonzero; this does not assert that a particular pair can contact.",
+      "No-body actors use null body data. Non-finite or out-of-range velocities use null vectors rather than fabricated zero values.",
+      "Inactive lifecycle actors remain visible in diagnostics with active=false; body attachment must match effective lifecycle activity; destroyed actors disappear from the next frame."
+    ],
+    "stateBoundary": "Transient frame data only; omitted from logic state, checkpoints, portal visits, and pure previews."
+  },
+  "environment": {
+    "provider": "Codex Cloud",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "nativeTools": {
+      "xcodebuild": false,
+      "x86_64-w64-mingw32-g++": false
+    }
+  },
+  "checks": {
+    "nodeSyntax": {
+      "command": "node --check web/runtime/simulation.js",
+      "result": "PASS",
+      "log": "logs/node-check.log"
+    },
+    "targetedNode": {
+      "command": "node --test tests/behavior.test.cjs tests/runtime_program_instances.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "PASS",
+      "passed": 105,
+      "failed": 0,
+      "skipped": 0,
+      "log": "logs/node-targeted.log"
+    },
+    "goPackages": {
+      "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-packages.log",
+      "scope": "All four Go package suites passed with source capability validation for lifecycle and non-lifecycle frames, current-controller state checks, and hidden-list consistency."
+    },
+    "goVet": {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    "nativeViewerSourceWiring": {
+      "command": "python3 tests/rule_trace_viewer_native.py",
+      "result": "PASS",
+      "log": "logs/native-source-wiring.log"
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    },
+    "fullNodeSuite": {
+      "result": "NOT_RUN",
+      "reason": "Changed runtime paths, lifecycle transitions, wire validation, and both native viewer source integrations were covered with targeted Linux checks."
+    },
+    "aggregateFrameBudget": {
+      "command": "go test -count=1 -run 'TestComponentTrace(AggregateFrameBudgetWithMaximumActors|CombinedFrameBudgetWithOtherDiagnosticsAndPortal)$' ./internal/enginewire",
+      "result": "PASS",
+      "scope": "256 actors, bounded component/rule/function traces, maximum bounded logic/status/pose data and duplicated portal visit logic/hidden IDs fit under the 512 KiB frame limit and validate."
+    },
+    "componentTraceCrossValidation": {
+      "command": "go test -count=1 ./internal/enginewire",
+      "result": "PASS",
+      "scope": "Rejects negative facing degrees, logic-hidden actors missing from frame.hidden even when componentTrace is absent, lifecycle activity/body attachment mismatches, current-controller value omission, and invalid collision group/mask contracts."
+    },
+    "prototypeComponentPresence": {
+      "command": "go test -count=1 -run '^TestComponentTrace(MatchesFrameAndLifecycleState|MatchesNonLifecycleSceneCapabilities|FrameContract)$' ./internal/enginewire",
+      "result": "PASS",
+      "scope": "Trace component presence is checked against lifecycle prototypes and non-lifecycle scene objects; optional collider metadata alone does not invent a body; current controller values are required; logic-hidden visibility is cross-checked whether or not componentTrace is present."
+    }
+  },
+  "limitations": [
+    "AppKit and Win32 native compilation and actual viewer GUI/GPU/device acceptance require their respective operating systems and toolchains.",
+    "This component diagnostic surface covers effective visibility, actual physics body state, and controller contact/orientation fields; arbitrary authored component fields are outside this slice.",
+    "A body with a nonzero collision group and mask does not guarantee that a particular counterpart has a reciprocal filter or that contact occurs.",
+    "Local results are not GitHub status checks; no workflow was manually started or rerun."
+  ],
+  "githubCheckPublished": false,
+  "review": {
+    "status": "All findings reported through head 73eeb80183f4a2f586b4d2322518fb9547da7658 fixed; exact-head independent re-review pending.",
+    "reviewedHead": "12f03218d966e86661d2b391484c932baa3f9821",
+    "conversationComments": [
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7612858729",
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7613107540",
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7613212209",
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7613414257"
+    ],
+    "findingsFixed": [
+      "facingDegrees lower bound",
+      "component trace consistency with hidden/logic/lifecycle state",
+      "combined bounded frame budget with rule/function traces and portal visit",
+      "collision group zero reporting",
+      "component trace render/body/controller presence matches lifecycle prototype capability",
+      "logic-hidden actors also appear in the top-level hidden list",
+      "only runtime-created bodies count as lifecycle body capability",
+      "current camera controller grounded/facing values are required",
+      "non-lifecycle frames validate trace capability presence from the start scene"
+    ],
+    "findingHeads": [
+      "12f03218d966e86661d2b391484c932baa3f9821",
+      "73eeb80183f4a2f586b4d2322518fb9547da7658"
+    ]
+  }
+}
