@@ -277,6 +277,10 @@ func TestComponentTraceFrameContract(t *testing.T) {
 	if ValidateFrame([]byte(logicMismatch+`"componentTrace":`+logicHiddenTrace+`}`), ids) == nil {
 		t.Fatal("logic-hidden actor missing from frame hidden list accepted")
 	}
+	logicWithoutTrace := strings.TrimSuffix(logicMismatch, ",") + "}"
+	if ValidateFrame([]byte(logicWithoutTrace), ids) == nil {
+		t.Fatal("logic-hidden actor missing from frame hidden list accepted without component trace")
+	}
 	if err := ValidateFrame([]byte(frame), ids); err != nil {
 		t.Fatal("frame without optional component trace rejected", err)
 	}

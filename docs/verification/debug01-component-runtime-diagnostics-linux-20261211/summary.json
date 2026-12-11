@@ -56,7 +56,7 @@
       "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
       "result": "PASS",
       "log": "logs/go-packages.log",
-      "scope": "All four Go package suites passed with prototype component consistency, logic-hidden frame checks, and lifecycle/non-lifecycle validation enabled."
+      "scope": "All four Go package suites passed with source capability validation for lifecycle and non-lifecycle frames, current-controller state checks, and hidden-list consistency."
     },
     "goVet": {
       "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
@@ -85,12 +85,12 @@
     "componentTraceCrossValidation": {
       "command": "go test -count=1 ./internal/enginewire",
       "result": "PASS",
-      "scope": "Rejects negative facing degrees, hidden/logic visibility contradictions including missing top-level hidden IDs, lifecycle activity/body attachment mismatches, current-controller value omission, and invalid collision group/mask contracts."
+      "scope": "Rejects negative facing degrees, logic-hidden actors missing from frame.hidden even when componentTrace is absent, lifecycle activity/body attachment mismatches, current-controller value omission, and invalid collision group/mask contracts."
     },
     "prototypeComponentPresence": {
       "command": "go test -count=1 -run '^TestComponentTrace(MatchesFrameAndLifecycleState|MatchesNonLifecycleSceneCapabilities|FrameContract)$' ./internal/enginewire",
       "result": "PASS",
-      "scope": "Trace component presence is checked against lifecycle prototypes and non-lifecycle scene objects; extra lifecycle collider metadata does not invent a runtime body; current controller values are required."
+      "scope": "Trace component presence is checked against lifecycle prototypes and non-lifecycle scene objects; optional collider metadata alone does not invent a body; current controller values are required; logic-hidden visibility is cross-checked whether or not componentTrace is present."
     }
   },
   "limitations": [
@@ -101,7 +101,7 @@
   ],
   "githubCheckPublished": false,
   "review": {
-    "status": "First review findings and follow-up validation findings fixed; exact-head independent re-review pending.",
+    "status": "All findings reported through head 73eeb80183f4a2f586b4d2322518fb9547da7658 fixed; exact-head independent re-review pending.",
     "reviewedHead": "12f03218d966e86661d2b391484c932baa3f9821",
     "conversationComments": [
       "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7612858729",
@@ -119,6 +119,10 @@
       "only runtime-created bodies count as lifecycle body capability",
       "current camera controller grounded/facing values are required",
       "non-lifecycle frames validate trace capability presence from the start scene"
+    ],
+    "findingHeads": [
+      "12f03218d966e86661d2b391484c932baa3f9821",
+      "73eeb80183f4a2f586b4d2322518fb9547da7658"
     ]
   }
 }

@@ -445,12 +445,12 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 			return err
 		}
 	}
-	if trace, ok := f["componentTrace"]; ok {
-		for id, visible := range logicVisible {
-			if !visible && !hiddenSet[id] {
-				return bad
-			}
+	for id, visible := range logicVisible {
+		if !visible && !hiddenSet[id] {
+			return bad
 		}
+	}
+	if trace, ok := f["componentTrace"]; ok {
 		if err := validateComponentTrace(trace, ids, hiddenSet, logicVisible, registry, componentCapabilities, currentControllerID, currentControllerKnown); err != nil {
 			return err
 		}
