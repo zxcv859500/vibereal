@@ -1219,6 +1219,9 @@ func TestExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
 	if !ok {
 		t.Fatal("expression catalog operators have an unexpected shape")
 	}
+	if len(operators) != 32 {
+		t.Fatalf("expression catalog has %d operators, want 32", len(operators))
+	}
 	want := map[string]struct {
 		inputs []string
 		result string
@@ -1234,6 +1237,7 @@ func TestExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
 		"delete":   {[]string{"map", "string"}, "map"},
 		"raycast":  {[]string{"actor", "number", "number", "number", "number"}, "actor"},
 		"overlaps": {[]string{"actor", "actor"}, "boolean"},
+		"hypot":    {[]string{"number", "number"}, "number"},
 	}
 	for _, operator := range operators {
 		id, _ := operator["id"].(string)
@@ -1249,6 +1253,9 @@ func TestExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
 		if id == "overlaps" && operator["minimumVersion"] != 10 {
 			t.Errorf("overlaps must promote behavior to version 10, got %v", operator["minimumVersion"])
 		}
+		if id == "hypot" && operator["minimumVersion"] != 16 {
+			t.Errorf("hypot must promote behavior to version 16, got %v", operator["minimumVersion"])
+		}
 		delete(want, id)
 	}
 	for id := range want {
@@ -1262,6 +1269,16 @@ func TestExpressionOperatorsAreAvailableToNativeEditors(t *testing.T) {
 		contains := strings.Contains(string(raw), `"overlaps"`)
 		if contains != (version == 10) {
 			t.Errorf("behavior %d overlap schema availability = %t", version, contains)
+		}
+	}
+	for _, version := range []int{15, 16} {
+		raw, err := json.Marshal(expressionSchemaVersion(version, false))
+		if err != nil {
+			t.Fatal(err)
+		}
+		available := strings.Contains(string(raw), `"hypot"`)
+		if available != (version == 16) {
+			t.Errorf("behavior %d hypot schema availability = %t", version, available)
 		}
 	}
 	format, _, _ := editFormatForProject("openai", "형상 겹침을 만들어 줘", 13)

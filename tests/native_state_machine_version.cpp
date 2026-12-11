@@ -59,13 +59,18 @@ int main() {
     logic["version"] = 15;
     logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({setpoint})}}});
     if (minimumVersion(logic, context) != 16) return 17;
+    Json hypot = {{"kind", "operation"}, {"op", "hypot"}, {"args", Json::array({3, 4})}};
+    Json hypotAction = {{"type", "set"}, {"variable", "level:distance"}, {"value", hypot}};
+    logic["version"] = 15;
+    logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({hypotAction})}}});
+    if (minimumVersion(logic, context) != 16) return 18;
     Json playAudio = {{"type", "playAudio"}, {"audioAssetId", "audio_tone"}, {"loop", true}};
     logic["version"] = 16;
     logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({playAudio})}}});
-    if (minimumVersion(logic, context) != 17) return 18;
+    if (minimumVersion(logic, context) != 17) return 19;
     Json stopAudio = {{"type", "stopAudio"}};
     logic["rules"] = Json::array({Json{{"event", Json{{"type", "start"}}}, {"conditions", Json::array()}, {"actions", Json::array({stopAudio})}}});
-    if (minimumVersion(logic, context) != 17) return 19;
-    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, applyForce/update to 14, respawn to 15, setRespawnPoint to 16, and WAV actions to 17\n";
+    if (minimumVersion(logic, context) != 17) return 20;
+    std::cout << "PASS: Windows native promotion preserves format-9 graphs and promotes overlaps to 10, impulse to 11, setVelocity to 12, setAngularVelocity to 13, applyForce/update to 14, respawn to 15, setRespawnPoint and hypot to 16, and WAV actions to 17\n";
     return 0;
 }

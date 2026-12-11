@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-11",
+  "goal": "GAME-01 P1: align the generic survival recipe pursuit speed and diagonal path with the built-in survive mode.",
+  "baseCommit": "d1514e755ec36184384f98755b4fb9079c3f5647",
+  "workspace": "Project-root Linux host; Docker was not used.",
+  "implementation": {
+    "projectVersion": 13,
+    "sceneVersion": 12,
+    "behaviorVersion": 16,
+    "expression": "hypot(dx,dz)",
+    "expressionCatalogVersion": 6,
+    "operatorCount": 32,
+    "updateRateHz": 120,
+    "hazardSpeedMetersPerSecond": 1.932,
+    "zeroDistanceGuardMeters": 0.001,
+    "sample": "Generic-Survive uses level variables for delta X/Z, Euclidean distance and per-tick step; move action applies normalized direction."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/expressions.test.cjs tests/gameplay-recipes.test.cjs",
+      "result": "passed",
+      "passed": 20,
+      "failed": 0,
+      "log": "node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestHypotExpressionRequiresBehavior16|TestExpressionOperatorsAreAvailableToNativeEditors|TestGenericGameplayRecipeExamplesRoundTrip|TestPropertiesCatalogMatchesRuntimeAndTypedReads' -count=1",
+      "result": "passed",
+      "log": "go-tests.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "python3 -B tests/native_state_machine_version.py",
+      "result": "passed",
+      "scope": "Linux C++17 execution of the Windows production validator behavior-version model and macOS validator source assertions; no native GUI.",
+      "log": "native-version.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed",
+      "log": "diff-check.log"
+    }
+  ],
+  "parityAssertions": {
+    "stationaryDiagonalTarget": "Starting from an off-axis diagonal position, 60 frames produce equal custom and built-in hazard positions within 1e-9m; custom travel distance is 1.932m.",
+    "movingTarget": "With identical diagonal player input for 60 frames, position drift stays below 1.932/120m (0.0161m, one pursuit tick).",
+    "survivalOutcomes": "Contact causes loss; a tested orbit evasion path wins at 20 seconds; authored project data remains unchanged."
+  },
+  "reviewStatus": "feature PR not created yet; independent review is pending.",
+  "githubCheckPublished": false,
+  "platformLimits": [
+    "Xcode/AppKit and physical macOS build, GUI, GPU, and device acceptance were not run.",
+    "The Windows production validator was executed as a Linux CPU C++17 binary; Win32 GUI and Windows device acceptance were not run.",
+    "Moving-target timing differs because generic update rules run before physics while built-in pursuit runs after physics; the regression limits phase drift to one fixed pursuit step."
+  ],
+  "sourceHashes": "source-sha256.txt"
+}

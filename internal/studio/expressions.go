@@ -30,6 +30,7 @@ var expressionOperators = []expressionOperator{
 	{"max", "큰 값", []string{"number", "number"}, "number"},
 	{"negate", "부호 반전", []string{"number"}, "number"},
 	{"abs", "절댓값", []string{"number"}, "number"},
+	{"hypot", "2D 길이", []string{"number", "number"}, "number"},
 	{"clamp", "범위 안으로 제한", []string{"number", "number", "number"}, "number"},
 	{"not", "참/거짓 반전", []string{"boolean"}, "boolean"},
 	{"and", "둘 다 참", []string{"boolean", "boolean"}, "boolean"},
@@ -44,6 +45,8 @@ var expressionOperators = []expressionOperator{
 	{"raycast", "물리 광선 질의", []string{"actor", "number", "number", "number", "number"}, "actor"},
 	{"overlaps", "물리 형상 겹침", []string{"actor", "actor"}, "boolean"},
 }
+
+var expressionOperatorMinimumVersions = map[string]int{"hypot": 16}
 
 type expressionContext struct {
 	Version        int
@@ -508,6 +511,9 @@ func (c expressionContext) infer(raw json.RawMessage) (expressionType, error) {
 			if index < 0 {
 				return expressionType{}, fmt.Errorf("지원하지 않는 수식 연산 %q입니다.", node.Op)
 			}
+			if minimum := expressionOperatorMinimumVersions[node.Op]; minimum > c.Version {
+				return expressionType{}, fmt.Errorf("%s에는 행동 형식 %d가 필요합니다.", node.Op, minimum)
+			}
 			op := expressionOperators[index]
 			if len(node.Args) != len(op.Inputs) {
 				return expressionType{}, fmt.Errorf("%s에는 값 %d개가 필요합니다.", op.Label, len(op.Inputs))
@@ -600,6 +606,9 @@ func expressionCatalog() fields {
 		if op.ID == "overlaps" {
 			entry["minimumVersion"] = 10
 		}
+		if minimum := expressionOperatorMinimumVersions[op.ID]; minimum > 0 {
+			entry["minimumVersion"] = minimum
+		}
 		ops = append(ops, entry)
 	}
 	ops = append(ops,
@@ -616,7 +625,7 @@ func expressionCatalog() fields {
 	event := func(id, label, typ string, events ...string) fields {
 		return fields{"id": id, "label": label, "type": typ, "events": events}
 	}
-	return fields{"version": 5, "maxDepth": expressionMaxDepth, "maxNodes": expressionMaxNodes, "operators": ops,
+	return fields{"version": 6, "maxDepth": expressionMaxDepth, "maxNodes": expressionMaxNodes, "operators": ops,
 		"nodes":      []string{"literal", "variable", "event", "operation", "parameter", "actor", "property"},
 		"properties": propertyCatalog(), "safeProperties": safePropertyCatalog(), "actorRequirements": actorRequirementsCatalog(),
 		"eventFields": []fields{

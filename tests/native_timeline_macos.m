@@ -26,7 +26,7 @@ static void screenshot(NSWindow *window,NSString *path){[window display];pump();
 - (void)applicationDidFinishLaunching:(NSNotification *)note {self.parent=[[NSWindow alloc] initWithContentRect:NSMakeRect(50,40,880,850) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];[self.parent makeKeyAndOrderFront:nil];dispatch_async(dispatch_get_main_queue(),^{[self run];});}
 - (void)run {
  NSDictionary *catalog=self.state[@"componentCatalog"],*scene=self.state[@"scene"],*base=scene[@"logic"];NSArray *levels=self.state[@"levels"];NSString *target=self.state[@"qaActor"],*error;
- check([catalog[@"version"] isEqual:@17] && [catalog[@"expressions"][@"version"] isEqual:@5],"catalog17 expressions5");
+ check([catalog[@"version"] isEqual:@17] && [catalog[@"expressions"][@"version"] isEqual:@6],"catalog17 expressions6");
  check([catalog[@"expressions"][@"actorRequirements"] count]==6,"six actor conditions");
  NSMutableDictionary *motion=VRBehaviorCopy(@{@"id":@"motion",@"name":@"문 움직임",@"parameters":@[@{@"id":@"door",@"name":@"문",@"type":@"actor",@"requires":@[@"tween"]}],@"locals":@[],@"returnType":@"void",@"actions":@[tween(@"tweenRotate",parameter(@"door"),@.08),waiting(@.03)]});
  motion[@"actions"][0][@"value"]=@[@0,@30,@0];

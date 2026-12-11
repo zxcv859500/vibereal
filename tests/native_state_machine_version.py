@@ -18,6 +18,8 @@ def main():
         raise AssertionError("Windows logic normalization does not promote explicit stateMachines to format 9")
     if 'kind=="operation"&&op=="overlaps"?10' not in windows:
         raise AssertionError("Windows logic normalization does not promote overlaps to behavior 10")
+    if 'kind=="operation"&&op=="hypot"?16' not in windows:
+        raise AssertionError("Windows logic normalization does not promote hypot to behavior 16")
     if 'type=="impulse"?11:' not in windows:
         raise AssertionError("Windows logic normalization does not promote impulse to behavior 11")
     if 'for(const auto &machine:logic.value("stateMachines",Json::array()))' not in windows:
@@ -30,6 +32,8 @@ def main():
         raise AssertionError("macOS logic normalization does not promote explicit stateMachines to format 9")
     if '[value[@"op"] isEqual:@"overlaps"])version=10;' not in macos:
         raise AssertionError("macOS logic normalization does not promote overlaps to behavior 10")
+    if '[kind isEqual:@"operation"] && [value[@"op"] isEqual:@"hypot"])version=16;' not in macos:
+        raise AssertionError("macOS logic normalization does not promote hypot to behavior 16")
     if 'if([type isEqual:@"impulse"])version=11;' not in macos:
         raise AssertionError("macOS logic normalization does not promote impulse to behavior 11")
     if 'if([type isEqual:@"setVelocity"])version=12;' not in macos:
@@ -112,7 +116,7 @@ def main():
             "-Wl,--gc-sections", "-o", str(binary),
         ], cwd=ROOT, env=env, check=True)
         subprocess.run([str(binary)], cwd=ROOT, env=env, check=True)
-    print("PASS: native source wiring, Windows CPU promotion through behavior 17, and macOS format preservation")
+    print("PASS: native source wiring, Windows CPU promotion through behavior 17 including hypot, and macOS format preservation")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 13,
   "name": "범용 행동 생존",
   "startLevelId": "main",
   "activeLevelId": "main",
@@ -9,7 +9,7 @@
     {
       "id": "main",
       "scene": {
-        "version": 9,
+        "version": 12,
         "name": "범용 행동: 생존",
         "theme": "grove",
         "goal": 0,
@@ -68,11 +68,39 @@
           }
         ],
         "logic": {
-          "version": 5,
+          "version": 16,
           "variables": [
             {
               "id": "elapsed",
               "name": "생존 초",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "delta_x",
+              "name": "가시까지 X",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "delta_z",
+              "name": "가시까지 Z",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "distance",
+              "name": "가시까지 거리",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
+            },
+            {
+              "id": "step",
+              "name": "이번 틱 이동량",
               "scope": "level",
               "type": "number",
               "initial": 0
@@ -100,11 +128,95 @@
               "id": "survive_clock",
               "name": "추적 움직임",
               "event": {
-                "type": "timer",
-                "seconds": 0.1
+                "type": "update"
               },
               "conditions": [],
               "actions": [
+                {
+                  "type": "set",
+                  "variable": "level:delta_x",
+                  "value": {
+                    "kind": "operation",
+                    "op": "subtract",
+                    "args": [
+                      {
+                        "kind": "property",
+                        "property": "transform.world.position.x",
+                        "target": {
+                          "kind": "actor",
+                          "actor": "hero"
+                        }
+                      },
+                      {
+                        "kind": "property",
+                        "property": "transform.local.position.x",
+                        "target": {
+                          "kind": "actor",
+                          "actor": "hazard"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:delta_z",
+                  "value": {
+                    "kind": "operation",
+                    "op": "subtract",
+                    "args": [
+                      {
+                        "kind": "property",
+                        "property": "transform.world.position.z",
+                        "target": {
+                          "kind": "actor",
+                          "actor": "hero"
+                        }
+                      },
+                      {
+                        "kind": "property",
+                        "property": "transform.local.position.z",
+                        "target": {
+                          "kind": "actor",
+                          "actor": "hazard"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:distance",
+                  "value": {
+                    "kind": "operation",
+                    "op": "hypot",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "level:delta_x"
+                      },
+                      {
+                        "kind": "variable",
+                        "variable": "level:delta_z"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:step",
+                  "value": {
+                    "kind": "operation",
+                    "op": "min",
+                    "args": [
+                      {
+                        "kind": "variable",
+                        "variable": "level:distance"
+                      },
+                      0.0161
+                    ]
+                  }
+                },
                 {
                   "type": "move",
                   "target": "hazard",
@@ -123,32 +235,33 @@
                         },
                         {
                           "kind": "operation",
-                          "op": "clamp",
+                          "op": "multiply",
                           "args": [
                             {
                               "kind": "operation",
-                              "op": "subtract",
+                              "op": "divide",
                               "args": [
                                 {
-                                  "kind": "property",
-                                  "property": "transform.world.position.x",
-                                  "target": {
-                                    "kind": "actor",
-                                    "actor": "hero"
-                                  }
+                                  "kind": "variable",
+                                  "variable": "level:delta_x"
                                 },
                                 {
-                                  "kind": "property",
-                                  "property": "transform.local.position.x",
-                                  "target": {
-                                    "kind": "actor",
-                                    "actor": "hazard"
-                                  }
+                                  "kind": "operation",
+                                  "op": "max",
+                                  "args": [
+                                    {
+                                      "kind": "variable",
+                                      "variable": "level:distance"
+                                    },
+                                    0.001
+                                  ]
                                 }
                               ]
                             },
-                            -0.06,
-                            0.06
+                            {
+                              "kind": "variable",
+                              "variable": "level:step"
+                            }
                           ]
                         }
                       ]
@@ -168,32 +281,33 @@
                         },
                         {
                           "kind": "operation",
-                          "op": "clamp",
+                          "op": "multiply",
                           "args": [
                             {
                               "kind": "operation",
-                              "op": "subtract",
+                              "op": "divide",
                               "args": [
                                 {
-                                  "kind": "property",
-                                  "property": "transform.world.position.z",
-                                  "target": {
-                                    "kind": "actor",
-                                    "actor": "hero"
-                                  }
+                                  "kind": "variable",
+                                  "variable": "level:delta_z"
                                 },
                                 {
-                                  "kind": "property",
-                                  "property": "transform.local.position.z",
-                                  "target": {
-                                    "kind": "actor",
-                                    "actor": "hazard"
-                                  }
+                                  "kind": "operation",
+                                  "op": "max",
+                                  "args": [
+                                    {
+                                      "kind": "variable",
+                                      "variable": "level:distance"
+                                    },
+                                    0.001
+                                  ]
                                 }
                               ]
                             },
-                            -0.06,
-                            0.06
+                            {
+                              "kind": "variable",
+                              "variable": "level:step"
+                            }
                           ]
                         }
                       ]
@@ -252,9 +366,13 @@
               ],
               "once": true
             }
-          ]
+          ],
+          "stateMachines": []
         }
       }
     }
-  ]
+  ],
+  "prefabs": [],
+  "prefabInstances": [],
+  "prefabRuleOrders": {}
 }

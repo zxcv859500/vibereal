@@ -108,6 +108,17 @@ func TestExpressionsTypedValuesAndEventContext(t *testing.T) {
 	}
 }
 
+func TestHypotExpressionRequiresBehavior16(t *testing.T) {
+	raw := json.RawMessage(`{"kind":"operation","op":"hypot","args":[3,4]}`)
+	if _, err := (expressionContext{Version: 15}).infer(raw); err == nil {
+		t.Fatal("hypot accepted in behavior version 15")
+	}
+	got, err := (expressionContext{Version: 16}).infer(raw)
+	if err != nil || got.Kind != "number" {
+		t.Fatalf("hypot type = %+v, error = %v", got, err)
+	}
+}
+
 func TestExpressionsRaycastRequiresVersionAndBodyOrigin(t *testing.T) {
 	scene := behaviorScene(t)
 	ctx := expressionContext{Version: 9, Objects: map[string]Object{"player": scene.Objects[0], "key": scene.Objects[1]}}

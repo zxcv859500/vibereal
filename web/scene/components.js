@@ -201,7 +201,7 @@
   }
   const operators={
     add:['number','number'],subtract:['number','number'],multiply:['number','number'],divide:['number','number'],modulo:['number','number'],min:['number','number'],max:['number','number'],
-    negate:['number'],abs:['number'],clamp:['number','number','number'],not:['boolean'],and:['boolean','boolean'],or:['boolean','boolean'],
+    negate:['number'],abs:['number'],hypot:['number','number'],clamp:['number','number','number'],not:['boolean'],and:['boolean','boolean'],or:['boolean','boolean'],
     eq:['scalar','same'],ne:['scalar','same'],lt:['number','number'],lte:['number','number'],gt:['number','number'],gte:['number','number'],concat:['string','string'],
     raycast:['actor','number','number','number','number'],overlaps:['actor','actor']
   };
@@ -358,6 +358,7 @@
       }
       if(node.kind==='operation'){
         keys(node,'kind op args');
+        if(node.op==='hypot'&&version<16&&!(runtime&&version===7))throw new Error('2D 길이 수식에는 행동 형식 16이 필요합니다.');
         if(node.op==='raycast'){
           if(version<9&&!(runtime&&version===7))throw new Error('광선 질의에는 행동 형식 9가 필요합니다.');
           if(!Array.isArray(node.args)||node.args.length!==5)throw new Error('광선 질의에는 원점 액터, 방향 XYZ, 거리 값이 필요합니다.');

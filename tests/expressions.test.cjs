@@ -57,6 +57,15 @@ test('enum comparisons reject invalid direct constants but allow dynamic strings
   }
 });
 
+test('hypot is a behavior16 operation and evaluates stable two-dimensional lengths',()=>{
+  const source=scene([variable('distance')],[rule('length',{type:'start'},[set('distance',op('hypot',3,4))])]);
+  source.version=12;source.logic.version=16;source.logic.signals=[];source.logic.functions=[];source.logic.stateMachines=[];
+  const accepted=VibeEngine.validate(source,[],{projectVersion:13,prefabs:[]}),sim=VibeSimulation.create(accepted);
+  try{assert.equal(sim.snapshot().logic.variables['level:distance'],5);}finally{sim.dispose();}
+  const old=structuredClone(source);old.logic.version=15;
+  assert.throws(()=>VibeEngine.validate(old,[],{projectVersion:13,prefabs:[]}),/행동 형식 16/);
+});
+
 test('scalar operations use typed finite values and codepoint strings',()=>{
   const cases=[['add',[3,2],5],['subtract',[3,2],1],['multiply',[3,2],6],['divide',[3,2],1.5],['modulo',[-7,3],-1],
     ['min',[3,2],2],['max',[3,2],3],['negate',[-3],3],['abs',[-3],3],['clamp',[9,2,4],4],
