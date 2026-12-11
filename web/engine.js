@@ -8,8 +8,9 @@
   function mount(container, input, options={}) {
     const {validate,bounds}=window.VibeEngine;
     const {palettes,makeArt,asset,terrain,background}=window.VibeArt;
-    const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions);
-    let scene=validate(input,projectFunctions);
+    const authoring=options.authoring|| (Number.isInteger(options.projectVersion)?{projectVersion:options.projectVersion}:undefined);
+    const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions,options.projectVersion??10,authoring||{});
+    let scene=validate(input,projectFunctions,authoring);
     const fixedMovementCodes=new Set(['KeyW','KeyA','KeyS','KeyD']);
     const movementKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
     const defaultInputBindings={jump:'Space',interact:'KeyE',restart:'KeyR'};
@@ -869,7 +870,7 @@
         const connect=options.connectRuntime || window.VibeRuntime.desktop;
         const playable=entry ? {...scene, arrivalGateId:entry.actorId || '', visit:entry.visit,gameState:entry.gameState} : scene;
         let travelling=false;
-        runtime=connect({scene:playable,colliders:colliderBounds(),projectFunctions}, snapshot => {
+        runtime=connect({scene:playable,colliders:colliderBounds(),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {})}, snapshot => {
           if (run!==generation || travelling) return;
           if (snapshot.portal && options.onPortal) {
             travelling=true;
@@ -887,7 +888,7 @@
     function setScene(next) {
       finishTransformDrag(false);
       finishShapeDrag(false);
-      const confirmed=validate(next,projectFunctions);
+      const confirmed=validate(next,projectFunctions,authoring);
       stop(false);
       const largeChange=scene.theme!==confirmed.theme || scene.name!==confirmed.name;
       scene=confirmed;

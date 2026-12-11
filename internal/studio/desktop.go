@@ -523,7 +523,7 @@ func (d *desktop) state(msg string) {
 	for key, value := range d.project.prefabState(d.visibleLevelID(), views) {
 		state[key] = value
 	}
-	state["htmlExportSupported"] = d.project.Version < 12 && d.project.Identity == nil
+	state["htmlExportSupported"] = d.project.checkHTMLGameRuntime() == nil && d.project.checkHTMLSavegameRuntime() == nil
 	state["projectSave"] = d.project.projectSaveState()
 	if d.saveReceipt != nil {
 		receipt := *d.saveReceipt

@@ -1,8 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const three=require('../web/vendor/three.min.js');
-global.window={THREE:three,CANNON:require('../web/vendor/cannon.min.js')};
-for(const name of ['scene/transforms','scene/components','scene/format','render/art','runtime/behavior','physics'])require('../web/'+name+'.js');
+global.window=globalThis;
+window.THREE=three;window.CANNON=require('../web/vendor/cannon.min.js');
+for(const name of ['scene/transforms','scene/value_types','scene/components','scene/format','scene/runtime_programs','render/art','runtime/behavior','physics'])require('../web/'+name+'.js');
 globalThis.VibePhysics=window.VibePhysics;
 globalThis.VibeEngine=window.VibeEngine;
 require('../web/runtime/simulation.js');
@@ -43,10 +44,14 @@ function mount(data,{loadDelay=0}={}) {
   global.getComputedStyle=()=>({position:'relative'});
   const game=window.VibeLevels.mount({clientWidth:840,clientHeight:520,appendChild(){}},data,{
     onStatus:value=>{status=value;},onRuntimeError:message=>errors.push(message),onLevel:name=>levels.push(name),
-    connectRuntime({scene,colliders,projectFunctions},emit){
+    connectRuntime({scene,colliders,projectFunctions,projectVersion},emit){
       // A broken guard must fail the test instead of keeping the microtask queue alive.
       if(++sessions>100)throw new Error('test transition ceiling');
       now+=loadDelay;
+      if(projectVersion>=13&&scene.logic?.version>=8){
+        const compiled=VibeRuntimePrograms.validate({version:2,logic:{...scene.logic,version:7},projectFunctions,programs:[]},scene.objects,[]);
+        scene={...scene,logic:compiled.logic};projectFunctions=compiled.projectFunctions;
+      }
       const runtime=VibeSimulation.create(scene,colliders,projectFunctions);
       const record={runtime,emit(){const frame=runtime.snapshot();frames.push(frame);emit(frame);}};
       active=record;record.emit();
@@ -216,8 +221,47 @@ test('HTML project 9 transports one property library across old/new caller level
   } finally {h.dispose();}
 });
 
-test('HTML carries generic health and inventory from one custom level into the next',async()=>{
+test('HTML admits format13 core projects only with their required project function library',async()=>{
+  const data=project([level('a',null)]);data.version=13;data.projectFunctions=[];
+  const h=mount(data);
+  try{
+    await h.restart();
+    assert.equal(h.sessions,1);
+    assert.deepEqual(h.errors,[]);
+    const missing={...data};delete missing.projectFunctions;
+    assert.throws(()=>window.VibeLevels.mount({},missing),/projectFunctions 배열이 필요합니다/);
+  }finally{h.dispose();}
+});
+
+test('standalone worker compiles format13 composite behavior before simulation start',()=>{
+  const sample=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/Generic-Health-Inventory.vibereal.json'),'utf8'));
+  const scene=structuredClone(sample.levels[0].scene);
+  scene.logic={
+    version:8,
+    variables:[{id:'items',name:'Items',scope:'game',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}},initial:[]}],
+    signals:[],functions:[],
+    rules:[{
+      id:'append_on_start',name:'Append on start',event:{type:'start'},conditions:[],
+      actions:[{type:'set',variable:'game:items',value:{kind:'operation',op:'append',args:[{kind:'variable',variable:'game:items'},'worker-ready']}}],once:false
+    }]
+  };
+  const checked=VibeEngine.validate(scene,[],{projectVersion:13});
+  const old={self:global.self,postMessage:global.postMessage,performance:global.performance,setInterval:global.setInterval,clearInterval:global.clearInterval};
+  const packets=[];global.self=globalThis;global.postMessage=value=>packets.push(value);global.performance={now:()=>0};global.setInterval=()=>1;global.clearInterval=()=>{};
+  try{
+    delete require.cache[require.resolve('../web/runtime/worker.js')];require('../web/runtime/worker.js');
+    self.onmessage({data:{type:'start',scene:checked,colliders:[],projectFunctions:[],projectVersion:13}});
+    assert.equal(packets[0]?.type,'frame');
+    assert.deepEqual(packets[0].frame.logic.variables['game:items'],['worker-ready']);
+  }finally{
+    for(const [key,value] of Object.entries(old)){if(value===undefined)delete global[key];else global[key]=value;}
+  }
+});
+
+test('HTML carries format13 health and inventory gameplay across levels without Game UI',async()=>{
   const data=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/Generic-Health-Inventory.vibereal.json'),'utf8'));
+  delete data.ui;
+  for(const level of data.levels){const accepted=level.scene.logic.variables.find(value=>value.id==='questAccepted');if(accepted)accepted.initial=true;}
   const original=JSON.stringify(data),h=mount(data),vars=()=>h.frames.at(-1).logic.variables;
   try{
     await h.restart();await walkTo(h,2);assert.equal(vars()['game:health'],2);

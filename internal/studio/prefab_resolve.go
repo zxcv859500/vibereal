@@ -396,6 +396,12 @@ func (p GameProject) resolvePrefabProject() (GameProject, map[string]PrefabLevel
 	result.Assets = clonePrefabAssets(p.Assets)
 	if result.Version == 11 {
 		result.Version = 10
+	} else if result.Version >= 11 {
+		// Compiled format 12+ payloads still require the versioned prefab
+		// library envelope, even after every authored prefab is expanded.
+		result.Prefabs = []PrefabDefinition{}
+		result.PrefabInstances = []PrefabInstance{}
+		result.PrefabRuleOrders = map[string][]PrefabRuleSlot{}
 	}
 	views := map[string]PrefabLevelView{}
 	definitions := map[string]PrefabDefinition{}

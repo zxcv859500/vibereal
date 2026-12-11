@@ -1,0 +1,114 @@
+{
+  "task": "GAME-03 format13 standalone HTML core player",
+  "recorded_at_utc": "2026-12-11T16:28:55Z",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/game03-html-format13-player-20261211",
+  "base_commit": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd",
+  "platform": "Linux x86_64",
+  "toolchain": {
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "Python 3.12.14"
+  },
+  "source": {
+    "working_tree_clean": false,
+    "changed_file_count": 17,
+    "sha256": {
+      "docs/GAME-03-QUEST-JOURNAL.ko.md": "6eb1654f97f946aef94ee0715699c567822cd92b6e65a5268251a11ebca5ca9b",
+      "docs/REMAINING-WORK.ko.md": "21f0bfbfecb4596e79099a47e69f8915ff9b7afbc6a684e430d46b622aeb6a6f",
+      "docs/ROADMAP.ko.md": "d26272789695d927ff997df6951ab414ca4bd02fbcbafbd1f4e90033ba8fa8af",
+      "internal/studio/desktop.go": "4d46b75170556d2ee56e5304fb3888b0796515b0c69c8dbe8b621a48d8c6da28",
+      "internal/studio/desktop_savegame.go": "694542f73bda4f3f8ee4fc8f9ef01060c39b571aca2c54a345f1b07e9867e27f",
+      "internal/studio/export.go": "337960aacc2bcb111b8961ccb5f8bf388e8e09ea7d7ce3698dcebfd4a2971f58",
+      "internal/studio/export_cli.go": "4b98ebac171e9c50c0b9f5dd888ba3168e177a6167de9a317ec8fffd75bdc5eb",
+      "internal/studio/export_release_html_test.go": "576584317d86b5d0d64e9ab74fb0f0a657bb7db2a0e015b67ba9a2a507b4b848",
+      "internal/studio/game_ui_desktop.go": "9ef88a720df52a471cd703f259b9b49c6a7e1c9a1d1c6d1c81871408294d64e4",
+      "internal/studio/game_ui_desktop_test.go": "920b4d68a31952265f3b854cc7e021d62cd669b75ce99a147b43059a08420c98",
+      "internal/studio/prefab_resolve.go": "9e8ed02e2c2698e5f74e4f03a2c20e8a0cc4dbb8741a063c1a4ce47cc6e1f0e4",
+      "tests/levels.test.cjs": "97c5e90383ef3fed92ab7c3c325cc8a6ee3198ef3e42c13e313c044281c28e81",
+      "web/engine.js": "bd3eb2e3047ce8bda6cf39188ce5ae9622490fac01922903c25bffeb5fa49fde",
+      "web/player.tmpl": "290141a69c7d3016f1a50951c25b7c195ae52e62554f089303093de58d38d5f3",
+      "web/runtime/client.js": "fa46dee40884f81e4d37c10e8531db7bf49a3d4a96b3b971c03c6f9bfe0ae6c5",
+      "web/runtime/levels.js": "e9f3f5e058a5e34c1c0d5dae1c2a29994c8ad2fc9c0a5ddf8b2b255543a9a31c",
+      "web/runtime/worker.js": "7e0ce4d697500c94d42f95b973ca1297dac4ce6086998180ba30b146587911f5"
+    }
+  },
+  "checks": [
+    {
+      "command": "node --test tests/levels.test.cjs tests/gameplay-health-inventory.test.cjs tests/gameplay-recipes.test.cjs",
+      "result": "PASS, 32 tests",
+      "log": "logs/node-targeted.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameReleaseHTML|TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission|TestEditorExportCLIUsesRealTemplateBoundaryWithoutStartup|TestPrefabCoreResolveSharedDefinitionsAndReferences|TestPrefabWorkshopExampleRoundTripAndResolve' -count=1",
+      "result": "PASS",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --check web/runtime/levels.js && node --check web/runtime/client.js && node --check web/runtime/worker.js && node --check web/engine.js",
+      "result": "PASS",
+      "log": "logs/syntax-diff.log"
+    },
+    {
+      "command": "gofmt -d <modified Go files>",
+      "result": "PASS, no formatting diff",
+      "log": "logs/gofmt.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "evidence_files": {
+    "diff-check.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "go-targeted.log": {
+      "sha256": "d6d2c30b4caa956a4be473350c23ce9b0eafd6dcd480d846b2d1ff0dd5a64e0c",
+      "bytes": 51
+    },
+    "go-vet.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "gofmt.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "node-targeted.log": {
+      "sha256": "5309e05270065ddab6b6a8d29c704499b5d6ee8b147245eeb2a5be69fe4ee78c",
+      "bytes": 3649
+    },
+    "syntax-diff.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "input_sha256": {
+    "examples/Generic-Health-Inventory.vibereal.json": "1fca8c1ba834f4d028a470dcbab928b19148ea3ffbab8a45046b5a7a3ec32f7d"
+  },
+  "scope": [
+    "Standalone HTML format13 multi-level core project runtime, including composite scene behavior compilation.",
+    "Admission requires no Game UI, no identity/save slots, and no dynamic actor lifecycle features.",
+    "Test exports the Generic-Health-Inventory sample after removing ui and setting questAccepted=true to exercise core cross-level gameplay; it does not verify Game UI interactions or the full quest scenario.",
+    "Native format13 play/export remains blocked."
+  ],
+  "platform_limits": [
+    "No real browser visual/input acceptance recorded.",
+    "Mac/Windows native builds and GUI, GPU, and physical-device acceptance were not run on Linux."
+  ],
+  "github": {
+    "actions_started_or_rerun": false,
+    "workflow_status": "not queried for local tests; local results are not GitHub checks",
+    "pull_request": null,
+    "review": null,
+    "merge_sha": null
+  }
+}
