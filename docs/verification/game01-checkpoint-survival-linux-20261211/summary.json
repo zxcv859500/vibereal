@@ -32,7 +32,7 @@
     {
       "command": "node --test tests/gameplay-recipes.test.cjs tests/simulation_lifecycle.test.cjs",
       "result": "passed",
-      "passed": 36,
+      "passed": 37,
       "failed": 0,
       "log": "logs/node-tests.log"
     },
@@ -65,7 +65,8 @@
     "contactRespawn": "The first pursuer contact returns within one player fixed step (4.2/120 m) of the active point.",
     "progress": "Checkpoint flag remains true, elapsed timer continues, death count increments once, and play remains active.",
     "sourceImmutability": "The running example leaves the authored project unchanged.",
-    "repeatContactRespawn": "A second hazard contact triggers a second respawn at the active checkpoint; the death count increments and checkpoint progress, elapsed time, and play mode persist."
+    "repeatContactRespawn": "A second hazard contact triggers a second respawn at the active checkpoint; the death count increments and checkpoint progress, elapsed time, and play mode persist.",
+    "preCheckpointContact": "Before checkpoint activation, hazard contact returns the player to the default start and displays a message that does not claim checkpoint progress."
   },
   "platformLimits": [
     "Xcode/AppKit and Win32 GUI/native builds were not run; no GPU or physical-device acceptance was performed.",
@@ -77,8 +78,8 @@
     "url": "https://github.com/zxcv859500/vibereal/pull/193",
     "state": "open"
   },
-  "reviewStatus": "First-review findings fixed in code head 86a32db78fb849bd0ae85ace8611b4a352c3000f; independent re-review is pending.",
-  "codeUnderTestCommit": "86a32db78fb849bd0ae85ace8611b4a352c3000f",
+  "reviewStatus": "First-review findings fixed in code head 877499173c6c8cc4b79da6283f2e33fbfbf86dd5; independent re-review is pending.",
+  "codeUnderTestCommit": "877499173c6c8cc4b79da6283f2e33fbfbf86dd5",
   "githubWorkflow": {
     "head": "d73e92c1227a2f31422a6d768691e60b265ba4ac",
     "runId": 48695317360,
