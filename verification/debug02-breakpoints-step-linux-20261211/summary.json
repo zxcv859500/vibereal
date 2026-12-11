@@ -3,9 +3,9 @@
   "date": "2026-12-11",
   "branch": "codex/debug02-breakpoints-step-20261211",
   "base_commit": "0386c7865b0ec4ae8bc35fa1dbadcba28ca5d4f0",
-  "verified_code_commit": "66f33107aef815805ca5a32a36fa010c2b794895",
+  "verified_code_commit": "2759f14a8d9bc90fbbc0400baf2508abc62953f4",
   "implementation": {
-    "runtime": "Adds editor-only pause, resume, one-action step, stable behavior location breakpoints, and bounded action/branch/call/return traces. Step handles yielding actions such as wait and pauses the full simulation clock.",
+    "runtime": "Adds editor-only pause, resume, one-action step, stable behavior location breakpoints, and bounded action/branch/call/return traces. Step handles yielding actions such as wait and pauses the full simulation clock. Debugger action paths are clamped at a UTF-8-safe 512-byte boundary to match the Go frame validator.",
     "transport": "Adds bounded start configuration and sequence-numbered input commands. Adjacent ordinary input coalescing cannot discard debugger commands.",
     "native_ui": "Adds controls and trace display in macOS AppKit and Windows Win32 editor source; both advertise runtime.debugger.v1.",
     "persistence": "Debugger configuration and trace are transient; they are omitted from authored state and checkpoint data. A new run may set transient debugger options when restoring a checkpoint.",
@@ -14,22 +14,23 @@
       "location_key_characters": 256,
       "trace_events": 64,
       "trace_bytes": 8192,
-      "input_bytes": 8192
+      "input_bytes": 8192,
+      "action_path_bytes": 512
     }
   },
   "verification": {
     "node": {
       "result": "PASS",
       "command": "node --test tests/timeline.test.cjs tests/simulation_lifecycle.test.cjs",
-      "tests": 67,
-      "passed": 67,
+      "tests": 68,
+      "passed": 68,
       "failed": 0,
-      "log": "node-tests.log"
+      "log": "node-review-fix.log"
     },
     "go_engine_packages": {
       "result": "PASS",
       "command": "go test ./internal/enginewire ./internal/enginechild ./internal/enginehost",
-      "log": "go-engine-tests.log"
+      "log": "go-engine-review-fix.log"
     },
     "go_studio_feature_targets": {
       "result": "PASS",
@@ -37,12 +38,12 @@
       "tests": 2,
       "passed": 2,
       "failed": 0,
-      "log": "go-studio-targeted.log"
+      "log": "go-studio-review-fix.log"
     },
     "go_vet": {
       "result": "PASS",
       "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/studio",
-      "log": "go-vet.log"
+      "log": "go-vet-review-fix.log"
     },
     "native_source_guard": {
       "result": "PASS",
@@ -65,12 +66,12 @@
     "gofmt": {
       "result": "PASS",
       "command": "gofmt -d on all changed Go files",
-      "log": "gofmt-check.log"
+      "log": "gofmt-review-fix.log"
     },
     "diff_check": {
       "result": "PASS",
       "command": "git diff --check",
-      "log": "diff-check.log"
+      "log": "diff-check-review-fix.log"
     },
     "broad_studio_package": {
       "result": "FAIL",
@@ -83,7 +84,7 @@
   "platform_limits": [
     "This runner is Linux. xcodebuild, xcrun, Apple SDK tools, clang/clang++, and x86_64/aarch64 MinGW cross compilers were unavailable. macOS and Windows native apps were not built or run.",
     "Native source guards and CPU pipe fixtures do not prove AppKit/Win32 layout, GPU rendering, or device behavior.",
-    "No GitHub Actions run was started or retried. Local Linux results are not GitHub status checks."
+    "No GitHub workflow was started or retried manually. Creating PR #201 automatically triggered Cloud native QA run #48750705762; it was observed in_progress on the original PR head f57f468c75886ab33e77fc50e7c0a752ac485fd2. The run was not polled or manually retried. Local Linux results are not GitHub status checks."
   ],
   "toolchain": {
     "go": "go version go1.26.11 linux/amd64",
@@ -103,8 +104,8 @@
     "internal/enginehost/input_queue.go": "3a6792309329bfd398a931e35f63d087a09a0a9b211d3954155e82ae78aeb384",
     "internal/enginewire/lifecycle_frame.go": "3cd5ade04709608df85591c7f3624a87dcf837fab36f7033dc4bbafb989ded7b",
     "internal/enginewire/protocol.go": "9e59804df5c9ccb1681b880ab58d2b0f267fbf486815a902a9a156e2449ab7d6",
-    "internal/enginewire/protocol_test.go": "69eae02f4f9f07a9f9a541eaac7e758cf1f263a99385cc8ae2206ae4fe2c8c25",
-    "internal/enginewire/validate.go": "a77b639a4fccae87ac49d91d7f521ef082255b87befb70baf21c7a1c3b83197e",
+    "internal/enginewire/protocol_test.go": "3f586a720c26ff68c175baaa4804546d5f7b5aa45d9b50f23566e46f7bd18aec",
+    "internal/enginewire/validate.go": "ce93a7b29ce01afdcef9a01e5345e54acae8a30a5925e9f8954d56c6bbbead11",
     "internal/studio/behavior_test.go": "0f590d9e856dfa85ab1e2d303bcf3ff34350217703231cf3e51929700f27ba3d",
     "internal/studio/desktop.go": "316a75ed228e86fc53aa12dc641615da8bbda022996f7d02a027d0d18220e5d1",
     "internal/studio/desktop_play.go": "ca08c4b8a943eb4334cce001eeea7e64ed753f4eba3faf41d88bd0b88e905e1c",
@@ -128,10 +129,32 @@
     "tests/native_transport_macos.py": "0334c2d1904b319e2a615a02d8f46b172ee6b06bae0cccdda99bf4eacf39a7ce",
     "tests/native_transport_windows.py": "d9b1cf6ed76aa02fab10bef6fa98a34444d95718d50b6c582460d3a43e3fb7e2",
     "tests/simulation_lifecycle.test.cjs": "c0f305b351458a4b06a9b6208722447fb4c1c72c174080154a8d91532453a8dd",
-    "tests/timeline.test.cjs": "c1dea9d9225d05c2e7052d9d702cba04c8f6f1f2f0401994cf5a46f6e722220c",
-    "web/runtime/behavior.js": "cc462bb0b74344defd0d14ca730714cfdad164a0becc90d1dcd8c7425012243b",
+    "tests/timeline.test.cjs": "ce3bdf1ff3e24a0a847af49180b27aead476560eeb293897b6efc5cb853ed13b",
+    "web/runtime/behavior.js": "43e2055acfb49e05640b826f999a85e7bb14d1e50aef4bfad60491f3734e1158",
     "web/runtime/checkpoint_bundle.js": "a2cfa76b7429ef59abba0e743f52db65acdef2761998d1fe0e2b8e411aa3715f",
     "web/runtime/simulation.js": "04134bc15d1b301ba19c47694d5062b5144ca24fbfd57c423d2c131522392137"
   },
-  "platform_capabilities_log": "platform-capabilities.log"
+  "platform_capabilities_log": "platform-capabilities.log",
+  "review_findings": [
+    {
+      "review_round": 1,
+      "comment_id": 7615742914,
+      "head_sha": "f57f468c75886ab33e77fc50e7c0a752ac485fd2",
+      "status": "addressed",
+      "items": [
+        {
+          "severity": "P1",
+          "finding": "Nested valid function calls could produce debugger actionPath values above the Go validator 512-byte limit.",
+          "fix": "Clamp sanitized UTF-8 text at a valid codepoint boundary, adding an ellipsis while staying within 512 bytes.",
+          "regression": "Eight nested valid functions with 80-character names emit a bounded runtime path; Go accepts an exact 512-byte path and rejects 513 bytes."
+        },
+        {
+          "severity": "P2",
+          "finding": "Omitted/null debugger breakpoints passed Go validation but failed in the JavaScript runtime, which requires an array.",
+          "fix": "Reject nil breakpoint slices at both debugger start and command validation.",
+          "regression": "Go tests cover omitted struct values and JSON-marshaled null start/input fields; explicit empty arrays remain valid."
+        }
+      ]
+    }
+  ]
 }
