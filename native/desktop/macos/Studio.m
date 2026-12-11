@@ -71,8 +71,8 @@ static NSString *choiceTitle(NSString *key) {
                                                object:nil];
     __weak Studio *weak = self;
     HostBridge *host = _host;
-    _viewport.inputChanged = ^(NSArray *keys, NSInteger jumps, BOOL paused) {
-      [host send:@{@"type" : @"input", @"keys" : keys, @"jump" : @(jumps), @"paused" : @(paused)}];
+    _viewport.inputChanged = ^(NSArray *keys, NSInteger jumps, NSInteger interacts, BOOL paused) {
+      [host send:@{@"type" : @"input", @"keys" : keys, @"jump" : @(jumps), @"interact" : @(interacts), @"paused" : @(paused)}];
     };
     _viewport.runtimeUISend=^(NSDictionary *packet){Studio *studio=weak;if(studio&&!studio->_connectionFailed&&!studio->_terminating)[host send:packet];};
     _viewport.runtimeUIPresented=^(NSDictionary *frame){Studio *studio=weak;if(!studio||!studio->_playing)return;
@@ -83,7 +83,7 @@ static NSString *choiceTitle(NSString *key) {
       [weak pickActor:key];
     };
     _viewport.replay = ^{
-      [weak send:@"play"];
+      Studio *studio=weak;if(!studio)return;[studio->_viewport resetInputCounters];[studio send:@"play"];
     };
     _viewport.stop = ^{
       [weak send:@"stop"];

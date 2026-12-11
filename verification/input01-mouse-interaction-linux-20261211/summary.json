@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-11",
+  "objective": "INPUT-01 P1 slice: route gameplay viewport clicks through the existing interact action while isolating clicks consumed by in-game UI or blocked modal input.",
+  "branch": "codex/input01-mouse-interaction-20261211",
+  "baseCommit": "99c9d32c8695a6c4f1824e7e998409431aa5e160",
+  "changes": [
+    "macOS Studio and game player forward a cumulative pointer interaction counter to the host.",
+    "Windows Studio and game player forward the same counter; modal, paused, inactive, disconnected, and UI-consumed clicks do not become world interactions.",
+    "The desktop host merges pointer pulses with rising-edge E input, rejects regressing or out-of-range pointer counters, and advances the counter baseline while paused to prevent delayed replay.",
+    "Gameplay help and the manual describe E or viewport click for interaction."
+  ],
+  "checks": {
+    "nodeBehavior": {
+      "command": "node --test tests/behavior.test.cjs",
+      "exitCode": 0,
+      "result": "47 passed, 0 failed",
+      "log": "node-tests.log"
+    },
+    "goDesktopHost": {
+      "command": "go test ./internal/studio -run '^(TestPointerInteractionCounterIsDeliveredOnceAndNotReplayedAcrossPause|TestBehaviorGameDefinitionsAndRuntimeState|TestDebuggerCommandsAreValidatedAndRetainedBeforePlay)$' -count=1",
+      "exitCode": 0,
+      "result": "passed",
+      "log": "go-studio-targeted.log"
+    },
+    "nativeSourceWiring": {
+      "command": "python3 -B tests/native_gameplay_pointer_interaction.py",
+      "exitCode": 0,
+      "result": "macOS and Windows pointer routing, UI isolation, session resets and control labels passed source-wiring assertions",
+      "log": "native-source-wiring.log"
+    },
+    "windowsCrossBuild": {
+      "command": "LLVM_MINGW_BIN=/dev/shm/llvm-mingw-extract/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin TMPDIR=/dev/shm python3 -B tools/build_windows_desktop.py --version 1.18.1 --build 20",
+      "exitCode": 0,
+      "result": "Windows Studio x86-64 and ARM64 compiled; output PE architectures and hashes are recorded in windows-cross-build.log",
+      "log": "windows-cross-build.log"
+    },
+    "formatAndDiff": {
+      "commands": [
+        "gofmt -d internal/studio/desktop.go internal/studio/desktop_play.go internal/studio/behavior_test.go",
+        "git diff --check"
+      ],
+      "exitCode": 0,
+      "logs": ["gofmt-check.log", "diff-check.log"]
+    },
+    "nodeFullSuite": {
+      "command": "npm test",
+      "exitCode": 1,
+      "result": "One unrelated pre-existing failure in tests/visit-generation-history.test.cjs:194:1; the assertion expects debuggerTrace location=null and events=[], while the runtime reports the spawnProgram action. The same failing assertion was reproduced at the unchanged base commit.",
+      "log": "node-full-suite.log",
+      "baseCommitReproduction": {
+        "command": "node --test tests/visit-generation-history.test.cjs",
+        "commit": "99c9d32c8695a6c4f1824e7e998409431aa5e160",
+        "exitCode": 1,
+        "log": "node-baseline-failure.log"
+      }
+    }
+  },
+  "platformLimits": [
+    "This executor is Linux: macOS/AppKit was not compiled or exercised, and neither macOS nor Windows GUI/device acceptance was performed.",
+    "Windows cross-builds and source-wiring checks do not substitute for native GUI/device acceptance.",
+    "No GitHub Actions run or check is claimed; verification is local."
+  ],
+  "automation": {
+    "prWatch": "Verified disabled (is_enabled=false) and renamed to a removal notice with an explicit no-op prompt; the connected automation API exposes pause/update but no delete operation."
+  }
+}

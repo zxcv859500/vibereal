@@ -144,7 +144,7 @@ bool isPlaying = false, dragging = false, panning = false, smoke = false, smokeO
      meshFailure = false;
 runtimegpu::RecoveryGate graphicsRecovery;
 bool hostStarted=false;
-int jumpCount = 0;
+int jumpCount = 0, interactionCount = 0;
 POINT lastMouse, mouseDown;
 bool moved = false, appActive = true;
 std::set<std::string> keys;
@@ -380,7 +380,7 @@ bool lastUIBlocked=false,lastUISuspended=false;
 void input(bool paused = false) {
     const bool blocked=viewport&&viewport->runtimeUIBlocked();
     lastUIBlocked=blocked;lastUISuspended=viewport&&viewport->runtimeUISuspended();
-    channel.send({{"type", "input"}, {"keys", blocked?std::set<std::string>{}:keys}, {"jump", jumpCount}, {"paused", paused||lastUISuspended}});
+    channel.send({{"type", "input"}, {"keys", blocked?std::set<std::string>{}:keys}, {"jump", jumpCount}, {"interact", interactionCount}, {"paused", paused||lastUISuspended}});
 }
 void releaseKeys(bool paused) {
     keys.clear();
@@ -748,6 +748,7 @@ void applyPacket(Packet packet) {
     if (transition) {
         keys.clear();
         jumpCount = 0;
+        interactionCount = 0;
         gameFrame = Json::object();
         viewport->playing(active);
         SetFocus(active ? view : list);
@@ -2371,6 +2372,7 @@ void handleCommand(int id, int notification) {
         if (!issue.empty()) { notice(wide(issue)); break; }
         keys.clear();
         jumpCount = 0;
+        interactionCount = 0;
         tx("play");
         SetFocus(view);
         break;
@@ -2480,7 +2482,15 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_LBUTTONDOWN:
         SetFocus(hwnd);
-        if(isPlaying&&viewport->runtimeUIEnabled()){if(viewport->runtimeUIPointerDown(GET_X_LPARAM(lp),GET_Y_LPARAM(lp))){SetCapture(hwnd);if(GetCapture()!=hwnd)viewport->runtimeUICancelPointer();}return 0;}
+        if(isPlaying){
+            if(viewport&&viewport->runtimeUIEnabled()){
+                const bool blocked=viewport->runtimeUIBlocked();
+                const bool consumed=viewport->runtimeUIPointerDown(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));
+                if(consumed){SetCapture(hwnd);if(GetCapture()!=hwnd)viewport->runtimeUICancelPointer();return 0;}
+                if(blocked||!appActive)return 0;
+            }else if(!appActive)return 0;
+            ++interactionCount;input();return 0;
+        }
         if (!isPlaying) {
             dragging = true;
             mouseDown = lastMouse = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};

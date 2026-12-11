@@ -1,0 +1,69 @@
+✔ runtime visit import preserves program/raw deletion evidence and appends after a separate level visit (45.911359ms)
+✔ history import owns and freezes values without replaying creation or adding frame/visit fields (8.618398ms)
+✔ legacy revisit without history retains the honest unknown prefix and later imports that partial prefix (12.987478ms)
+✔ first visit cannot accept history and omitted history remains sticky across imports and future spawns (12.896352ms)
+✔ history requires exact version/session/level/frontier/derived complete and bounded omission ranges (17.316707ms)
+✔ retained witness ordering, node prototypes, ordinals and program-instance provenance are exact (10.628091ms)
+✔ deleted seed collisions explain gaps using every node and reject MAX-sized missing intervals promptly (10.615662ms)
+✔ unknown prefix and omitted suffix are not fabricated, while covered live generations need witnesses (9.713861ms)
+✔ raw graphs allow forward parents but reject unknown prototypes, cycles, extra fields and depth33 (8.383006ms)
+✔ descriptor preflight rejects getters, custom arrays, hidden fields, symbols, cycles and hostile byte volume without invoking code (49.934028ms)
+✔ imported witness capacity retains the prefix and overflow never rejects successful gameplay (23.565333ms)
+✔ raw retention count is recomputed and exact16384 nodes survive before future overflow becomes incomplete (76.315293ms)
+✖ late lifecycle failure after import preserves the imported immutable history and generation counter (13.135089ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 12
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 405.714017
+
+✖ failing tests:
+
+test at tests/visit-generation-history.test.cjs:194:1
+✖ late lifecycle failure after import preserves the imported immutable history and generation counter (13.135089ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      camera: {
+        controller: null,
+        focus: [
+          0,
+  ...
+        breakpoints: [],
+  +     events: [
+  +       {
+  +         actionPath: 'UI.actions[0]',
+  +         actionType: 'spawnProgram',
+  +         key: 'runtime/runtime/runtime#action:0',
+  +         kind: 'action',
+  +         sequence: 1
+  +       }
+  +     ],
+  +     location: 'runtime/runtime/runtime#action:0',
+  -     events: [],
+  -     location: null,
+        omitted: 0,
+        paused: false,
+        reason: 'running',
+        truncated: false,
+        version: 1
+
+      at TestContext.<anonymous> (/tmp/vibereal-input01-baseline/tests/visit-generation-history.test.cjs:202:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [ [Object], [Object], [Object] ], hidden: [], registry: { session: 'run', levelId: 'room', revision: 1, nextGeneration: 2, actors: [Array] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [Array] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: 'runtime/runtime/runtime#action:0', breakpoints: [], events: [Array], truncated: false, omitted: 0 }, componentTrace: { version: 1, entries: [Array], truncated: false, omitted: 0 } },
+    expected: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [ [Object], [Object], [Object] ], hidden: [], registry: { session: 'run', levelId: 'room', revision: 1, nextGeneration: 2, actors: [Array] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [Array] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: null, breakpoints: [], events: [], truncated: false, omitted: 0 }, componentTrace: { version: 1, entries: [Array], truncated: false, omitted: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

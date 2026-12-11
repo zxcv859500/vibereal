@@ -84,7 +84,7 @@ static NSString *issue(const std::exception &e){return [NSString stringWithUTF8S
 - (void)blockUntilFrame:(uint64_t)frame {_blockedUntilFrame=std::max(_blockedUntilFrame,frame);_controller.block();}
 - (void)block{_controller.block();}
 - (void)cancelPointer{_controller.cancelPointer();}
-- (void)pointerDownX:(double)x y:(double)y {try{_controller.pointerDown(x,y);}catch(const std::exception &e){if(self.failed)self.failed(issue(e));}}
+- (BOOL)pointerDownX:(double)x y:(double)y {try{return _controller.pointerDown(x,y);}catch(const std::exception &e){if(self.failed)self.failed(issue(e));return YES;}}
 - (void)pointerUpX:(double)x y:(double)y {try{auto packet=_controller.pointerUp(x,y);if(packet&&self.send)self.send(VRGameUINativeJSON(*packet));}catch(const std::exception &e){if(self.failed)self.failed(issue(e));}}
 - (void)intent:(NSString *)name {try{auto packet=_controller.intent(VRGameUIJSON(name).get<std::string>());if(packet&&self.send)self.send(VRGameUINativeJSON(*packet));}catch(const std::exception &e){if(self.failed)self.failed(issue(e));}}
 - (BOOL)ack:(NSDictionary *)packet error:(NSString **)error {try{_controller.ack(VRGameUIJSON(packet));return YES;}catch(const std::exception &e){if(error)*error=issue(e);return NO;}}

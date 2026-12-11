@@ -1,7 +1,7 @@
 #import <Cocoa/Cocoa.h>
 
 @interface VRViewport : NSView
-@property(nonatomic, copy) void (^inputChanged)(NSArray<NSString *> *keys, NSInteger jumps, BOOL paused);
+@property(nonatomic, copy) void (^inputChanged)(NSArray<NSString *> *keys, NSInteger jumps, NSInteger interacts, BOOL paused);
 @property(nonatomic, copy) void (^pick)(NSString *identifier);
 @property(nonatomic, copy) void (^replay)(void);
 @property(nonatomic, copy) void (^stop)(void);
@@ -27,6 +27,7 @@
 // Bootstrap failures are recorded only after ready has been queued to the host.
 - (void)recordBackendFailure:(NSString *)message requestedBackend:(NSString *)backend;
 - (void)setScene:(NSDictionary *)scene playing:(BOOL)playing;
+- (void)resetInputCounters;
 - (void)setParts:(NSArray<NSDictionary *> *)parts;
 - (void)applyFrame:(NSDictionary *)frame;
 @property(nonatomic, readonly) BOOL hasRuntimeCatalog;

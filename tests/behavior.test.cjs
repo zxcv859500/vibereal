@@ -351,6 +351,16 @@ test('timer, enter, exit and cumulative interact inputs execute once per actual 
   const v=runtime.snapshot().logic.variables;assert.equal(v['level:enter'],1);assert.equal(v['level:exit'],1);assert.equal(v['level:press'],2);assert.equal(v['level:timer'],4);
 });
 
+test('a pointer interaction pulse triggers gameplay without a keyboard key and is not replayed',()=>{
+  const s=scene([controller(),entity('zone',{trigger})],[variable('press')],
+    [rule('interact',{type:'interact',source:'zone'},[{type:'add',variable:'level:press',value:1}])]);
+  const runtime=sim(s);
+  runtime.input({keys:[],jump:0,interact:1,paused:false});step(runtime,.02);
+  assert.equal(runtime.snapshot().logic.variables['level:press'],1);
+  runtime.input({keys:[],jump:0,interact:1,paused:false});step(runtime,.02);
+  assert.equal(runtime.snapshot().logic.variables['level:press'],1);
+});
+
 test('once, level/entity variables and visual/collision transforms restore while game scope uses incoming state',()=>{
   const s=scene([controller(),entity('door',{render:{shape:'box'},collider,trigger},{x:4})],
     [variable('shared','number',0,'game'),variable('visits'),variable('state','string','closed','entity',{owner:'door',options:['closed','open']})],[
