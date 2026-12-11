@@ -7,6 +7,7 @@
 #include "../shared/collection_action_model.hpp"
 #include "../shared/state_machine_model.hpp"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cwctype>
@@ -749,17 +750,56 @@ public:
         stale=true;if(!pending)error(L"다른 작업이 프로젝트를 변경했습니다. 초안은 보존했으며 최신 프로젝트에서 다시 여세요.");
     }
 };
-HWND runtimeWindow = nullptr, runtimeText = nullptr;
+HWND runtimeWindow = nullptr, runtimeText = nullptr, runtimeBreakpointField = nullptr;
+HWND runtimePauseButton = nullptr, runtimeResumeButton = nullptr, runtimeStepButton = nullptr, runtimeApplyButton = nullptr;
 Json runtimeValues = Json::object();
 Json runtimeRuleTrace = Json::array();
 Json runtimeFunctionTrace = Json::array();
 Json runtimeComponentTrace = Json::object();
+Json runtimeDebuggerTrace = Json::object();
 bool runtimeFunctionTraceTruncated = false;
 std::uint64_t runtimeFunctionTraceOmitted = 0;
 bool runtimePlaying = false;
+Send runtimeSend;
+std::vector<std::string> runtimeBreakpoints;
+std::int64_t runtimeDebuggerSequence = 0;
+constexpr int RuntimePauseCommand = 20, RuntimeResumeCommand = 21, RuntimeStepCommand = 22, RuntimeApplyCommand = 23;
+void sendRuntimeDebuggerCommand(const std::string &command) {
+    if(!runtimeSend||!runtimeBreakpointField)return;
+    try {
+        std::stringstream input(narrowStrict(forms::text(runtimeBreakpointField)));
+        std::vector<std::string> breakpoints;std::string key;
+        while(std::getline(input,key,',')) {
+            auto first=key.find_first_not_of(" \t\r\n"),last=key.find_last_not_of(" \t\r\n");
+            if(first==std::string::npos)continue;key=key.substr(first,last-first+1);
+            const bool valid=!key.empty()&&key.size()<=256&&std::all_of(key.begin(),key.end(),[](unsigned char c){return (c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'||c==':'||c=='/'||c=='#'||c=='.'||c=='['||c==']'||c=='-';});
+            if(!valid||breakpoints.size()>=16||std::find(breakpoints.begin(),breakpoints.end(),key)!=breakpoints.end())throw std::runtime_error("중단점은 올바른 키 16개까지 설정할 수 있습니다.");
+            breakpoints.push_back(key);
+        }
+        if(runtimeDebuggerSequence>=9007199254740990LL)throw std::runtime_error("디버거 명령 순서 한도에 도달했습니다. 플레이를 다시 시작하세요.");
+        runtimeBreakpoints=std::move(breakpoints);++runtimeDebuggerSequence;
+        runtimeSend(Json{{"type","input"},{"keys",Json::array()},{"jump",0},{"interact",0},{"paused",false},
+            {"debugger",{{"sequence",runtimeDebuggerSequence},{"command",command},{"breakpoints",runtimeBreakpoints}}}});
+    } catch(const std::exception &error) {
+        MessageBoxW(runtimeWindow,wide(error.what()).c_str(),L"실행 디버거",MB_OK|MB_ICONINFORMATION);
+    }
+}
 void refreshRuntime() {
     if (!runtimeText || !IsWindow(runtimeText)) return;
     std::wstring s = runtimePlaying ? L"플레이 중 값 · 읽기 전용\r\n제작 초기값과 분리된 실행 상태입니다. 속도는 월드 단위/초, 각속도·방향은 도 단위입니다.\r\n충돌 필터 사용은 접촉을 보장하지 않습니다.\r\n\r\n" : L"플레이를 시작하면 실행 변수와 컴포넌트·규칙·함수 진단을 표시합니다.\r\n";
+    const auto reason=runtimeDebuggerTrace.value("reason",std::string{});
+    const std::map<std::string,std::wstring> reasons{{"running",L"실행 중"},{"manual",L"일시 중단"},{"breakpoint",L"중단점"},{"step",L"한 단계"},{"waiting",L"대기 중"}};
+    auto reasonLabel=reasons.find(reason);s+=L"\r\n디버거: "+(reasonLabel==reasons.end()?L"실행 전":reasonLabel->second);
+    if(runtimeDebuggerTrace.contains("location")&&runtimeDebuggerTrace["location"].is_string())s+=L" · "+wide(runtimeDebuggerTrace["location"].get<std::string>());
+    s+=L"\r\n";
+    for(const auto &entry:runtimeDebuggerTrace.value("events",Json::array())) {
+        s+=L"  "+display(entry.value("sequence",Json("?")))+L" "+wide(entry.value("kind",std::string("?")))+L" · "+wide(entry.value("key",std::string("?")));
+        if(entry.contains("detail"))s+=L" · "+wide(entry.value("detail",std::string{}));
+        if(entry.contains("eventType"))s+=L" · "+wide(entry.value("eventType",std::string{}));
+        s+=L"\r\n";
+    }
+    if(runtimeDebuggerTrace.value("truncated",false))s+=L"  이전 추적 "+std::to_wstring(runtimeDebuggerTrace.value("omitted",std::uint64_t{}))+L"개 생략\r\n";
+    s+=L"\r\n";
     for (auto it = runtimeValues.begin(); it != runtimeValues.end(); ++it) s += wide(it.key()) + L" = " + display(it.value()) + L"\r\n";
     s += L"\r\n현재 컴포넌트 상태 (최대 256개 액터)\r\n";
     const auto componentEntries=runtimeComponentTrace.value("entries",Json::array());
@@ -841,7 +881,21 @@ void refreshRuntime() {
 }
 LRESULT CALLBACK runtimeProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
-    case WM_SIZE: if (runtimeText) MoveWindow(runtimeText,10,10,std::max(1,int(LOWORD(lp))-20),std::max(1,int(HIWORD(lp))-20),TRUE); return 0;
+    case WM_SIZE:
+        if(runtimeText)MoveWindow(runtimeText,10,82,std::max(1,int(LOWORD(lp))-20),std::max(1,int(HIWORD(lp))-92),TRUE);
+        if(runtimeBreakpointField)MoveWindow(runtimeBreakpointField,10,45,std::max(1,int(LOWORD(lp))-158),27,TRUE);
+        if(runtimeApplyButton)MoveWindow(runtimeApplyButton,std::max(10,int(LOWORD(lp))-140),45,130,27,TRUE);
+        return 0;
+    case WM_COMMAND:
+        if(HIWORD(wp)==BN_CLICKED) {
+            switch(LOWORD(wp)) {
+            case RuntimePauseCommand:sendRuntimeDebuggerCommand("pause");return 0;
+            case RuntimeResumeCommand:sendRuntimeDebuggerCommand("resume");return 0;
+            case RuntimeStepCommand:sendRuntimeDebuggerCommand("step");return 0;
+            case RuntimeApplyCommand:sendRuntimeDebuggerCommand("breakpoints");return 0;
+            }
+        }
+        break;
     case WM_CLOSE: ShowWindow(w,SW_HIDE); return 0;
     case WM_CTLCOLORSTATIC: case WM_CTLCOLOREDIT: return chrome::colorControl(reinterpret_cast<HDC>(wp),reinterpret_cast<HWND>(lp),msg);
     case WM_ERASEBKGND: { RECT r; GetClientRect(w,&r); chrome::fill(reinterpret_cast<HDC>(wp),r,chrome::panel); return 1; }
@@ -881,7 +935,8 @@ bool logicDraft(HWND owner,HINSTANCE instance,HFONT font,int dpi,const Json &sta
     auto env=environment(instance,font,dpi,state,{});Manager editor(env,owner,false,logic,true);
     if(!editor.run())return false;logic=editor.draft;return true;
 }
-void runtime(HWND owner, HINSTANCE instance, HFONT font, int dpi) {
+void runtime(HWND owner, HINSTANCE instance, HFONT font, int dpi, Send send) {
+    runtimeSend=std::move(send);
     if (!runtimeWindow || !IsWindow(runtimeWindow)) {
         WNDCLASSEXW cls{sizeof(cls)}; cls.hInstance = instance; cls.lpfnWndProc = runtimeProc;
         cls.lpszClassName = L"Vibereal.RuntimeVariables"; cls.hCursor = LoadCursor(nullptr,IDC_ARROW); RegisterClassExW(&cls);
@@ -889,11 +944,18 @@ void runtime(HWND owner, HINSTANCE instance, HFONT font, int dpi) {
             CW_USEDEFAULT,CW_USEDEFAULT,MulDiv(650,dpi,96),MulDiv(430,dpi,96),owner,nullptr,instance,nullptr);
         if (!runtimeWindow) return;
         chrome::darkTitle(runtimeWindow);
+        runtimePauseButton=CreateWindowExW(0,L"BUTTON",L"일시 중단",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,10,10,110,27,runtimeWindow,reinterpret_cast<HMENU>(RuntimePauseCommand),instance,nullptr);
+        runtimeResumeButton=CreateWindowExW(0,L"BUTTON",L"계속",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,126,10,110,27,runtimeWindow,reinterpret_cast<HMENU>(RuntimeResumeCommand),instance,nullptr);
+        runtimeStepButton=CreateWindowExW(0,L"BUTTON",L"한 단계",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,242,10,110,27,runtimeWindow,reinterpret_cast<HMENU>(RuntimeStepCommand),instance,nullptr);
+        runtimeBreakpointField=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,10,45,480,27,runtimeWindow,nullptr,instance,nullptr);
+        runtimeApplyButton=CreateWindowExW(0,L"BUTTON",L"중단점 적용",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_PUSHBUTTON,500,45,130,27,runtimeWindow,reinterpret_cast<HMENU>(RuntimeApplyCommand),instance,nullptr);
+        for(HWND control:{runtimePauseButton,runtimeResumeButton,runtimeStepButton,runtimeBreakpointField,runtimeApplyButton})SendMessageW(control,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);
         runtimeText = CreateWindowExW(0,L"EDIT",L"",WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_READONLY | WS_VSCROLL,
-            10,10,600,360,runtimeWindow,nullptr,instance,nullptr);
+            10,82,600,320,runtimeWindow,nullptr,instance,nullptr);
         SendMessageW(runtimeText,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE); chrome::styleText(runtimeText,chrome::Surface::Panel);
-        RECT r;GetClientRect(runtimeWindow,&r);MoveWindow(runtimeText,10,10,r.right-20,r.bottom-20,TRUE);
+        RECT r;GetClientRect(runtimeWindow,&r);MoveWindow(runtimeText,10,82,r.right-20,r.bottom-92,TRUE);
     }
+    std::wstring breakpointText;for(const auto &key:runtimeBreakpoints){if(!breakpointText.empty())breakpointText+=L", ";breakpointText+=wide(key);}if(runtimeBreakpointField)SetWindowTextW(runtimeBreakpointField,breakpointText.c_str());
     refreshRuntime(); ShowWindow(runtimeWindow,SW_SHOWNORMAL);SetForegroundWindow(runtimeWindow);
 }
 void packet(const Json &message) {
@@ -914,6 +976,8 @@ void packet(const Json &message) {
         runtimeFunctionTrace=functionTrace.value("entries",Json::array());
         runtimeFunctionTraceTruncated=functionTrace.value("truncated",false);
         runtimeFunctionTraceOmitted=functionTrace.value("omitted",std::uint64_t{});
+        runtimeDebuggerTrace=frame.value("debuggerTrace",Json::object());
+        runtimeBreakpoints=runtimeDebuggerTrace.value("breakpoints",std::vector<std::string>{});
         if (runtimeWindow && IsWindowVisible(runtimeWindow)) refreshRuntime();
     }
 }

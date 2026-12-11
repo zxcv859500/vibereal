@@ -1357,7 +1357,9 @@ func savegameWorldNormalize(t *testing.T, input string) string {
 			return item
 		case map[string]any:
 			for key, child := range item {
-				if key == "session" && (child == "source" || child == "target") {
+				if key == "debuggerTrace" || key == "functionTrace" || key == "ruleTrace" || key == "componentTrace" {
+					delete(item, key)
+				} else if key == "session" && (child == "source" || child == "target") {
 					item[key] = "same"
 				} else {
 					item[key] = normalize(child)

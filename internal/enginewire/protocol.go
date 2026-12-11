@@ -26,7 +26,7 @@ const (
 	MaxWorldStartBytes       = 8 << 20
 	MaxUIStartBytes          = 8 << 20
 	MaxStartBytes            = 16 << 20
-	MaxInputBytes            = 2 << 10
+	MaxInputBytes            = 8 << 10
 	MaxFrameBytes            = 512 << 10
 	MaxUIFrameBytes          = 512 << 10
 	MaxPacketBytes           = (1 << 20) + 4096
@@ -95,6 +95,14 @@ type Start struct {
 	UI               *GameUIStart      `json:"ui,omitempty"`
 	CheckpointBasis  *CheckpointBasis  `json:"checkpointBasis,omitempty"`
 	RestoreCandidate *RestoreCandidate `json:"restoreCandidate,omitempty"`
+	Debugger         *DebuggerStart    `json:"debugger,omitempty"`
+}
+
+// DebuggerStart is a transient editor-only configuration. It is not part of
+// the authored scene, visit, or checkpoint state.
+type DebuggerStart struct {
+	Paused      bool     `json:"paused"`
+	Breakpoints []string `json:"breakpoints"`
 }
 
 // RestoreCandidate is a bounded host-derived input to prepare a fresh private
@@ -119,11 +127,20 @@ type CheckpointBasis struct {
 	CatalogHash string `json:"catalogHash"`
 }
 type InputState struct {
-	Seq      int64    `json:"seq"`
-	Keys     []string `json:"keys"`
-	Jump     int64    `json:"jump"`
-	Interact int64    `json:"interact"`
-	Paused   bool     `json:"paused"`
+	Seq      int64            `json:"seq"`
+	Keys     []string         `json:"keys"`
+	Jump     int64            `json:"jump"`
+	Interact int64            `json:"interact"`
+	Paused   bool             `json:"paused"`
+	Debugger *DebuggerCommand `json:"debugger,omitempty"`
+}
+
+// DebuggerCommand is sequence-numbered independently of held-key updates so
+// pause, resume, step, and breakpoint changes survive input coalescing.
+type DebuggerCommand struct {
+	Sequence    int64    `json:"sequence"`
+	Command     string   `json:"command"`
+	Breakpoints []string `json:"breakpoints"`
 }
 type Input struct {
 	Version int    `json:"version"`

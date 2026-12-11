@@ -11,7 +11,7 @@ from native_behavior_windows import fixture
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/qa-timeline-windows'
 class TimelineStudio(Studio):
-    features=['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1']
+    features=['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1','runtime.debugger.v1']
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__);source=p.add_mutually_exclusive_group(required=True)

@@ -14,6 +14,9 @@
     const FUNCTION_TRACE_LIMIT=16,FUNCTION_TRACE_MAX_BYTES=64*1024,FUNCTION_TRACE_OMITTED_MAX=1000000;
     const recentFunctionCalls=[];
     let functionCallSequence=0,functionTraceDropped=0;
+    const DEBUG_TRACE_LIMIT=64,DEBUG_TRACE_MAX_BYTES=8*1024,DEBUG_TRACE_OMITTED_MAX=1000000;
+    const recentDebugEvents=[],debugBreakpoints=new Set();
+    let debugEventSequence=0,debugEventsDropped=0,debuggerCommandSequence=0,debuggerPaused=false,debuggerReason='running',debuggerSteps=0,debuggerSkipBreakpoint=null,debuggerLocation=null;
     const own=(o,k)=>Object.hasOwn(o,k), copy=v=>JSON.parse(JSON.stringify(v));
     const contextKey=ref=>ref===null?null:JSON.stringify([ref.session,ref.levelId,ref.actorId,ref.generation]);
     const frameContext=frame=>frame?.context===undefined?null:frame.context;
@@ -231,6 +234,62 @@
       entry.parameters=functionValues(frame,parameters,frame.parameters);
       const localValues=Object.create(null);for(const local of locals)localValues[local.id]=frame.values['local:'+local.id];
       entry.locals=functionValues(frame,locals,localValues);
+    }
+    function debugPosition(body,branches,index,actionPath){
+      body=body||{container:'runtime',kind:'runtime',id:'runtime'};branches=branches||[];
+      const branchKey=branches.map(branch=>branch.actionIndex+'-'+branch.branch).join('/');
+      const key=body.container+(body.containerId?'/'+body.containerId:'')+'/'+body.kind+'/'+body.id+'#'+(branchKey?branchKey+'/':'')+'action:'+index;
+      return {key,actionPath:boundedTracePath(actionPath||key)};
+    }
+    function boundedTracePath(value){
+      const characters=[];let bytes=0,overflow=false;
+      for(const character of String(value??'')){
+        const code=character.codePointAt(0),safe=code<=0x1f||code>=0x7f&&code<=0x9f||code===0x2028||code===0x2029?' ':character;
+        const size=utf8ByteLength(safe);
+        if(bytes+size>512){overflow=true;break;}
+        characters.push(safe);bytes+=size;
+      }
+      if(!overflow)return characters.join('');
+      while(bytes>509){const last=characters.pop();bytes-=utf8ByteLength(last);}
+      return characters.join('')+'…';
+    }
+    function debugLocation(flow,top,index){
+      return debugPosition(top.body||flow.root,top.branches,index,top.path+'['+index+']');
+    }
+    function recordDebugEvent(kind,flow,location,actionType,detail){
+      if(debugEventSequence>=1_000_000_000){debugEventsDropped=Math.min(DEBUG_TRACE_OMITTED_MAX,debugEventsDropped+1);debuggerLocation=location;return null;}
+      const entry={sequence:++debugEventSequence,kind,key:location.key,actionPath:location.actionPath,actionType,...(detail?{detail:traceLabel(detail,512)}:{}),...(flow.event?.type?{eventType:traceLabel(flow.event.type,64)}:{})};
+      recentDebugEvents.push(entry);
+      while(recentDebugEvents.length>DEBUG_TRACE_LIMIT||utf8ByteLength(JSON.stringify(recentDebugEvents))>DEBUG_TRACE_MAX_BYTES){recentDebugEvents.shift();debugEventsDropped=Math.min(DEBUG_TRACE_OMITTED_MAX,debugEventsDropped+1);}
+      debuggerLocation=location;
+      return entry;
+    }
+    function debuggerTrace(){
+      const events=recentDebugEvents.map(copy),breakpoints=[...debugBreakpoints].sort();
+      return {version:1,paused:debuggerPaused,reason:debuggerReason,location:debuggerLocation?.key??null,breakpoints,events,truncated:debugEventsDropped>0,omitted:debugEventsDropped};
+    }
+    function debugCommand(value){
+      if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==3||!own(value,'sequence')||!own(value,'command')||!own(value,'breakpoints')||
+        !Number.isSafeInteger(value.sequence)||value.sequence<1||value.sequence<=debuggerCommandSequence||!['pause','resume','step','breakpoints'].includes(value.command)||
+        !Array.isArray(value.breakpoints)||value.breakpoints.length>16||value.breakpoints.some(path=>typeof path!=='string'||!path.length||path.length>256||!/^[A-Za-z0-9_:/#\.\[\]-]+$/.test(path))||new Set(value.breakpoints).size!==value.breakpoints.length)
+        throw new Error('실행 디버거 명령을 확인하세요.');
+      debuggerCommandSequence=value.sequence;debugBreakpoints.clear();for(const path of value.breakpoints)debugBreakpoints.add(path);
+      if(value.command==='breakpoints')return;
+      if(value.command==='pause'){debuggerSteps=0;if(!debuggerPaused)debuggerReason='manual';debuggerPaused=true;return;}
+      if(value.command==='resume'){
+        if(debuggerPaused&&debuggerReason==='breakpoint'&&debuggerLocation)debuggerSkipBreakpoint=debuggerLocation.key;
+        debuggerSteps=0;debuggerPaused=false;debuggerReason='running';return;
+      }
+      if(debuggerReason==='breakpoint'&&debuggerLocation)debuggerSkipBreakpoint=debuggerLocation.key;
+      spent=0;activeRule='디버거';
+      debuggerSteps=1;debuggerPaused=false;debuggerReason='running';
+      const candidates=[...records].sort((a,b)=>a.order-b.order);
+      operationDepth++;
+      try{
+        for(const flow of candidates){if(flow.cancelled||flow.suspended)continue;const outcome=run(flow);if(debuggerPaused||outcome==='halt')break;}
+        if(!debuggerPaused){debuggerPaused=true;debuggerReason='waiting';}
+      }catch(error){cancelAll();throw new Error('디버거 한 단계 실행: '+error.message);}
+      finally{operationDepth--;debuggerSteps=0;}
     }
     function recordFunctionCall(flow,frame){
       frame.traceSequence=++functionCallSequence;
@@ -584,7 +643,7 @@
       if(records.size-(replacing&&records.has(replacing)?1:0)>=128)throw new Error('보관하는 행동 흐름은 128개까지입니다.');
       records.add(flow);
     }
-    function fresh(rule,event,context=null,root=null){return {rule,event,context,root,current:null,forkedFrom:null,stack:[],calls:[],cancelled:false,order:++sequence,...(lifecycle&&event?.sourceRef?{owner:actorReference(event.sourceRef)}:{})};}
+    function fresh(rule,event,context=null,root=null){return {rule,event,context,root,current:null,forkedFrom:null,stack:[],calls:[],cancelled:false,debugPaused:false,order:++sequence,...(lifecycle&&event?.sourceRef?{owner:actorReference(event.sourceRef)}:{})};}
     function pushBlock(flow,actions,event,frame,path,body,branches=[]){flow.stack.push({kind:'block',actions,index:0,event,frame,path,body,branches});}
     function prepareCall(a,event,caller,flow){
       if(caller?.project&&a.scope!=='project')throw new Error('프로젝트 공용 함수에서는 공용 함수만 호출할 수 있습니다.');
@@ -614,12 +673,13 @@
     function pushCall(flow,a,caller,frame,callsite=flow.current){
       flow.calls.push(frame);flow.stack.push({kind:'call',frame,caller,action:a,callsite});
       recordFunctionCall(flow,frame);
+      if(flow.debugCurrentLocation)recordDebugEvent('call',flow,flow.debugCurrentLocation,'call',frame.fn.id);
       pushBlock(flow,frame.fn.actions,undefined,frame,'함수 '+names(flow).join(' → ')+'.actions',frame.body);
     }
     function finishCall(flow,outcome){
       let index=flow.stack.length-1;while(index>=0&&flow.stack[index].kind!=='call')index--;
       if(index<0)throw new Error('함수 밖에서 반환할 수 없습니다.');
-      const {frame,caller,action:a}=flow.stack[index];
+      const {frame,caller,action:a,callsite}=flow.stack[index];
       try {
         if(frame.fn.returnType!=='void'){
           if(!outcome)throw new Error('함수 반환값이 없습니다: '+frame.fn.id);
@@ -627,6 +687,7 @@
           if(Object.hasOwn(a,'result'))set(a.result,outcome.value,caller);
         }
       }catch(error){throw new Error('함수 '+names(flow).join(' → ')+'.result: '+error.message);}
+      if(callsite)recordDebugEvent('return',flow,debugPosition(callsite.body,callsite.branches,callsite.actionIndex),'return',frame.fn.id);
       finishFunctionTrace(frame,outcome);
       flow.stack.length=index;flow.calls.pop();
     }
@@ -681,7 +742,7 @@
         case 'toggle':set(a.variable,!read(a.variable,frame),frame);break;
         case 'emit':{const at=address(a.name,frame,'signal');signalType(at);enqueue({type:'signal',name:at.name,address:at,...(Object.hasOwn(a,'payload')?{payload:evaluate(a.payload,event,frame)}:{})});break;}
         case 'call':pushCall(flow,a,frame,prepareCall(a,event,frame,flow));break;
-        case 'if':{const yes=evaluate(a.condition,event,frame),branch=yes?'then':'else';pushBlock(flow,yes?a.then:a.else,event,frame,path+'.'+branch,flow.current.body,[...flow.current.branches,{actionIndex:flow.current.actionIndex,branch}]);break;}
+        case 'if':{const yes=evaluate(a.condition,event,frame),branch=yes?'then':'else';if(flow.debugCurrentLocation)recordDebugEvent('branch',flow,flow.debugCurrentLocation,'if',branch);pushBlock(flow,yes?a.then:a.else,event,frame,path+'.'+branch,flow.current.body,[...flow.current.branches,{actionIndex:flow.current.actionIndex,branch}]);break;}
         case 'forEach':{
           const source=frame?.definitions?.get(a.variable)||definitions.get(a.variable),item=frame?.definitions?.get(a.itemVariable)||definitions.get(a.itemVariable),index=frame?.definitions?.get(a.indexVariable)||definitions.get(a.indexVariable),key=frame?.definitions?.get(a.keyVariable)||definitions.get(a.keyVariable);
           const first=read(a.variable,frame);
@@ -769,6 +830,7 @@
     }
     function run(flow){
       const outer=currentFlow;currentFlow=flow;
+      flow.debugPaused=false;
       try {
       activeRule=flow.rule;
       while(!flow.cancelled&&!flow.suspended&&flow.stack.length){
@@ -783,9 +845,22 @@
         }
         if(top.kind==='call'){finishCall(flow);continue;}
         if(top.index===top.actions.length){flow.stack.pop();continue;}
-        const index=top.index++,path=top.path+'['+index+']';
+        const index=top.index,path=top.path+'['+index+']',location=debugLocation(flow,top,index);
+        if(debuggerPaused){retain(flow);flow.debugPaused=true;return 'debug-paused';}
+        if(debuggerSkipBreakpoint===location.key)debuggerSkipBreakpoint=null;
+        else if(debugBreakpoints.has(location.key)){
+          debuggerLocation=location;recordDebugEvent('breakpoint',flow,location,top.actions[index]?.type||'unknown');
+          debuggerPaused=true;debuggerReason='breakpoint';retain(flow);flow.debugPaused=true;return 'debug-paused';
+        }
+        top.index++;
         flow.current={body:top.body,branches:top.branches,actionIndex:index};
-        try {if(action(top.actions[index],top.event,top.frame,path,flow)==='halt')return 'halt';}
+        flow.debugCurrentLocation=location;
+        recordDebugEvent('action',flow,location,top.actions[index]?.type||'unknown');
+        try {
+          const outcome=action(top.actions[index],top.event,top.frame,path,flow);
+          if(debuggerSteps>0){debuggerSteps--;if(debuggerSteps===0){debuggerLocation=location;debuggerPaused=true;debuggerReason='step';retain(flow);flow.debugPaused=true;return 'debug-paused';}}
+          if(outcome==='halt')return 'halt';
+        }
         catch(error){throw new Error(path+': '+error.message);}
       }
       if(!flow.stack.length)cancel(flow);
@@ -1026,6 +1101,8 @@
       for(const flow of records){
         activeRule=flow.rule;use();
         if(lifecycle&&(!flowAlive(flow))){cancel(flow);continue;}
+        if(flow.debugPaused&&debuggerPaused)continue;
+        if(flow.debugPaused&&!flow.suspended){ready.push(flow);continue;}
         if(!flow.suspended||flow.eligible>tickID)continue;
         if(flow.tween){
           const tween=flow.tween;use();
@@ -1100,7 +1177,8 @@
         if(event.resume){
           const flow=event.resume;if(flow.cancelled)continue;
           use();flow.suspended=false;
-          if(run(flow)==='halt')return;
+          const outcome=run(flow);if(outcome==='halt')return;
+          if(outcome==='debug-paused'){queue=deferred.concat(queue.slice(cursor+1));return;}
           continue;
         }
         if(event.type==='start'&&event.context!==null){
@@ -1126,7 +1204,8 @@
           const localEvent={...event,...(r.event.type==='change'?{variable:r.event.variable}:{}),...(r.event.type==='signal'?{name:r.event.name}:{})};
           const root=contextBody('rule',r.id,entry.context);
           const flow=fresh(r.id,localEvent,entry.context,root);pushBlock(flow,r.actions,localEvent,frame,'규칙 '+r.id+'.actions',root);
-          if(run(flow)==='halt')return;
+          const outcome=run(flow);if(outcome==='halt')return;
+          if(outcome==='debug-paused'){queue=deferred.concat(queue.slice(cursor+1));return;}
         }
       }
       queue=deferred;
@@ -1143,7 +1222,7 @@
       spent=0;activeRule='UI';operationDepth++;
       try {
         const flow=fresh('UI',undefined,null,root);pushBlock(flow,owned,undefined,{context:null,actionVersion:7},'UI.actions',root);
-        if(run(flow)!=='halt')drainEvents(false,false);
+        const outcome=run(flow);if(outcome!=='halt'&&outcome!=='debug-paused')drainEvents(false,false);
       }catch(error){cancelAll();throw new Error('UI 행동: '+error.message);}finally{operationDepth--;}
     }
     function snapshot(){return snapshotState(state,instances);}
@@ -1363,7 +1442,13 @@
     function gameState(){return Object.fromEntries(Object.entries(state.variables).filter(([key])=>key.startsWith('game:')));}
     initializePrograms();
     if(checkpointToken!==undefined){const input=checkpointInputs.get(checkpointToken);if(!input)cpFail('내부 후보 준비 token이 필요합니다.');if(input.options.uiActions)bindUIActions(input.options.uiActions.levelId,input.options.uiActions.entries);hydrateCheckpoint(input.data,input.options);}
-    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,ruleTrace,functionTrace,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
+    function configureDebugger(config){
+      if(!config)return;
+      if(typeof config.paused!=='boolean'||!Array.isArray(config.breakpoints)||config.breakpoints.length>16||config.breakpoints.some(path=>typeof path!=='string'||path.length>256||!/^[A-Za-z0-9_:/#\.\[\]-]+$/.test(path))||new Set(config.breakpoints).size!==config.breakpoints.length)throw new Error('실행 디버거 시작 설정을 확인하세요.');
+      debugBreakpoints.clear();for(const path of config.breakpoints)debugBreakpoints.add(path);
+      debuggerPaused=config.paused;debuggerReason=debuggerPaused?'manual':'running';debuggerLocation=null;
+    }
+    return {captureCheckpoint,tick,prePhysicsTick,dispatch,bindUIActions,executionOrigins,ruleTrace,functionTrace,debuggerTrace,debuggerPaused:()=>debuggerPaused,debugCommand,configureDebugger,snapshot,restore,gameState,state,cancelAll,reconcileActors,prepareChange,commitChange,rollbackChange,finalizeChange,planSnapshot,planSpawnOrigin,seedTriggers:ids=>{previousTriggers=new Set(ids);}};
   }
   function prepareCheckpoint(options){
     if(!options||typeof options!=='object'||!globalThis.VibeCheckpointCodec||!options.lifecycle)throw new Error('행동 체크포인트: 후보 준비 입력이 필요합니다.');

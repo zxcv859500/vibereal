@@ -187,11 +187,19 @@ func (d *desktop) launchLevel() error {
 	if view.Version >= 4 || d.project.UI != nil || d.project.Identity != nil && d.project.Identity.SaveEnabled {
 		return d.prepareRuntime(scene, library, compiled)
 	}
-	id, err := d.app.hostEngine.Start(scene, d.geometry.Colliders, library)
+	id, err := d.app.hostEngine.StartWithDebugger(scene, d.geometry.Colliders, library, d.debuggerConfiguration())
 	if err != nil {
 		return err
 	}
 	return d.attachRun(id)
+}
+
+func (d *desktop) debuggerConfiguration() *enginewire.DebuggerStart {
+	value := d.debuggerStart
+	if value.Breakpoints == nil {
+		value.Breakpoints = []string{}
+	}
+	return &value
 }
 
 func (d *desktop) attachRun(id string) error {
@@ -203,7 +211,7 @@ func (d *desktop) attachRun(id string) error {
 	d.run = id
 	d.seq = 0
 	d.wantPlay = false
-	if len(d.held.Keys) > 0 || d.held.Paused || d.held.Jump > d.jumpBase || d.held.Interact > d.interactBase {
+	if len(d.held.Keys) > 0 || d.held.Paused || d.held.Debugger != nil || d.held.Jump > d.jumpBase || d.held.Interact > d.interactBase {
 		if err := d.forwardInput(); err != nil {
 			stream.Close()
 			return err
@@ -285,13 +293,26 @@ func (d *desktop) forwardInput() error {
 	input.Seq = d.seq
 	input.Jump = max(0, input.Jump-d.jumpBase)
 	input.Interact = max(0, input.Interact-d.interactBase)
-	return d.app.hostEngine.Input(d.run, input)
+	err := d.app.hostEngine.Input(d.run, input)
+	if input.Debugger != nil {
+		d.held.Debugger = nil
+	}
+	return err
 }
 
 func (d *desktop) receiveInput(op desktopInput) {
+	if op.Debugger != nil {
+		d.debuggerStart.Breakpoints = slices.Clone(op.Debugger.Breakpoints)
+		switch op.Debugger.Command {
+		case "pause", "step":
+			d.debuggerStart.Paused = true
+		case "resume":
+			d.debuggerStart.Paused = false
+		}
+	}
 	interact := d.held.Interact
 	if !op.Paused && slices.Contains(op.Keys, "KeyE") && !slices.Contains(d.held.Keys, "KeyE") {
 		interact++
 	}
-	d.held = enginehost.Input{Keys: op.Keys, Jump: op.Jump, Interact: interact, Paused: op.Paused}
+	d.held = enginehost.Input{Keys: op.Keys, Jump: op.Jump, Interact: interact, Paused: op.Paused, Debugger: op.Debugger}
 }

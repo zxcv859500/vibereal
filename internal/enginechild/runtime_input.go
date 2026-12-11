@@ -28,8 +28,21 @@ func (q *runtimeInputQueue) push(kind string, raw json.RawMessage) error {
 	defer q.mu.Unlock()
 	item := runtimeQueuedInput{kind, append(json.RawMessage(nil), raw...)}
 	if n := len(q.items); n > 0 && (kind == "input" || kind == "uiViewport") && q.items[n-1].kind == kind {
-		q.items[n-1] = item
-	} else {
+		coalesce := kind != "input"
+		if kind == "input" {
+			var previous, next enginewire.Input
+			coalesce = json.Unmarshal(q.items[n-1].raw, &previous) == nil && json.Unmarshal(raw, &next) == nil && previous.Debugger == nil && next.Debugger == nil
+		}
+		if coalesce {
+			q.items[n-1] = item
+			select {
+			case q.ready <- struct{}{}:
+			default:
+			}
+			return nil
+		}
+	}
+	{
 		if len(q.items) >= 64 {
 			return errors.New("실행 입력 대기 한도를 초과했습니다.")
 		}

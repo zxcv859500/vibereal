@@ -25,7 +25,7 @@ constexpr size_t RequestBytes = 14u << 20, MessageBytes = 64u << 20;
 constexpr size_t PendingMessages = 64, PendingBytes = 96u << 20, SendBytes = 16u << 20;
 constexpr uint64_t MaxInteger = 9007199254740991ULL;
 constexpr ULONGLONG HeartbeatMs = 2000, TimeoutMs = 10000, HandshakeMs = 5000, WriteTimeoutMs = 5000;
-const Json Features = {"scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1"};
+const Json Features = {"scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1", "prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1", "runtime.debugger.v1"};
 const Json Limits = {{"requestBytes", RequestBytes}, {"messageBytes", MessageBytes},
     {"pendingMessages", PendingMessages}, {"pendingBytes", PendingBytes}, {"sendPendingBytes", SendBytes},
     {"heartbeatMs", HeartbeatMs}, {"timeoutMs", TimeoutMs}, {"handshakeMs", HandshakeMs}, {"writeTimeoutMs", WriteTimeoutMs}};

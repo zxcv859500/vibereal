@@ -294,3 +294,99 @@ test('named keys cross function scopes while shared task bodies require explicit
   }
   const missingScope=[fn('work',[parameter('who','actor')],[task('self',param('who'),'work',{who:param('who')})])];assert.throws(()=>VibeComponents.projectFunctions(missingScope,10),/scope:project/);
 });
+
+test('debugger pause, single step and resume leave authored state and checkpoints independent',()=>{
+  const s=scene([variable('n')],[rule('r',[add('n'),add('n'),add('n')])]);
+  const runtime=VibeBehavior.create(valid(s),()=>{});
+  runtime.configureDebugger({paused:true,breakpoints:[]});
+  runtime.tick(0);
+  assert.equal(values(runtime)['level:n'],0);
+  assert.equal(runtime.debuggerTrace().reason,'manual');
+  runtime.debugCommand({sequence:1,command:'step',breakpoints:[]});
+  assert.equal(values(runtime)['level:n'],1);
+  assert.equal(runtime.debuggerTrace().reason,'step');
+  assert.equal(runtime.debuggerTrace().location,'world/rule/r#action:0');
+  runtime.debugCommand({sequence:2,command:'step',breakpoints:[]});
+  assert.equal(values(runtime)['level:n'],2);
+  runtime.debugCommand({sequence:3,command:'resume',breakpoints:[]});
+  runtime.tick(.01);
+  assert.equal(values(runtime)['level:n'],3);
+  assert.deepEqual(Object.keys(runtime.snapshot()).sort(),['collision','once','transforms','variables','visible']);
+});
+
+test('breakpoints stop before their action and step executes it once without immediately re-hitting',()=>{
+  const s=scene([variable('n')],[rule('r',[add('n'),add('n'),add('n')])]);
+  const runtime=VibeBehavior.create(valid(s),()=>{});
+  runtime.configureDebugger({paused:false,breakpoints:['world/rule/r#action:1']});
+  runtime.tick(0);
+  assert.equal(values(runtime)['level:n'],1);
+  assert.equal(runtime.debuggerTrace().reason,'breakpoint');
+  assert.equal(runtime.debuggerTrace().location,'world/rule/r#action:1');
+  runtime.debugCommand({sequence:1,command:'pause',breakpoints:['world/rule/r#action:1']});
+  assert.equal(runtime.debuggerTrace().reason,'breakpoint');
+  runtime.debugCommand({sequence:2,command:'step',breakpoints:['world/rule/r#action:1']});
+  assert.equal(values(runtime)['level:n'],2);
+  assert.equal(runtime.debuggerTrace().reason,'step');
+  runtime.debugCommand({sequence:3,command:'resume',breakpoints:['world/rule/r#action:1']});
+  runtime.tick(.01);
+  assert.equal(values(runtime)['level:n'],3);
+});
+
+test('debug trace includes branch, call and return locations and remains bounded',()=>{
+  const s=scene([variable('n')],[rule('r',[{type:'if',condition:{kind:'literal',value:true},then:[call('f')],else:[]}])],[fn('f',[],[add('n')])]);
+  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  const events=runtime.debuggerTrace().events;
+  assert.ok(events.some(event=>event.kind==='branch'&&event.detail==='then'));
+  assert.ok(events.some(event=>event.kind==='call'&&event.actionType==='call'));
+  const returned=events.find(event=>event.kind==='return');
+  assert.ok(returned);
+  assert.equal(returned.key,'world/rule/r#0-then/action:0');
+  const actions=Array.from({length:32},()=>({type:'if',condition:{kind:'literal',value:true},then:[{type:'message',text:'x'}],else:[]}));
+  const many=scene([], [rule('many',actions)]);
+  const bounded=VibeBehavior.create(valid(many),()=>{});bounded.tick(0);
+  const trace=bounded.debuggerTrace();
+  assert.ok(trace.events.length<=64&&trace.events.length>16);assert.equal(trace.truncated,true);assert.ok(trace.omitted>0);
+});
+
+test('deep valid function paths stay within the Go debugger trace byte limit',()=>{
+  const functions=Array.from({length:8},(_,index)=>{
+    const id='f'+String(index).padStart(2,'0')+'_'+'x'.repeat(60);
+    const actions=index===7?[add('n')]:[call('f'+String(index+1).padStart(2,'0')+'_'+'x'.repeat(60))];
+    return {...fn(id,[],actions),name:'n'.repeat(80)};
+  });
+  const s=scene([variable('n')],[rule('deep',[call(functions[0].id)])],functions);
+  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  const action=runtime.debuggerTrace().events.find(entry=>entry.kind==='action'&&entry.actionType==='add');
+  assert.ok(action,'deep function action should be traced');
+  assert.ok(Buffer.byteLength(action.actionPath,'utf8')<=512);
+  assert.ok(action.actionPath.endsWith('…'),'truncated paths should be visibly marked');
+});
+
+test('simulation debugger input pauses physics and exposes transient trace in frames',()=>{
+  const s=scene([variable('n')],[rule('r',[add('n'),add('n')])]);
+  const runtime=VibeSimulation.create(valid(s),[],[],undefined,{debugger:{paused:true,breakpoints:[]}});
+  const paused=runtime.snapshot();assert.equal(paused.debuggerTrace.paused,true);assert.equal(paused.logic.variables['level:n'],0);
+  runtime.advance(.1);assert.equal(runtime.snapshot().playTime,0);
+  runtime.input({keys:[],jump:0,debugger:{sequence:1,command:'step',breakpoints:[]}});
+  const stepped=runtime.snapshot();assert.equal(stepped.logic.variables['level:n'],1);assert.equal(stepped.debuggerTrace.reason,'step');
+  runtime.advance(.1);assert.equal(runtime.snapshot().playTime,0);
+  runtime.input({keys:[],jump:0,debugger:{sequence:2,command:'resume',breakpoints:[]}});runtime.advance(.01);
+  assert.equal(runtime.snapshot().logic.variables['level:n'],2);assert.ok(runtime.snapshot().playTime>0);runtime.dispose();
+});
+
+test('single-step yields after a wait without advancing it while paused',()=>{
+  const s=scene([variable('n')],[rule('r',[wait(.2),add('n')])]);
+  const runtime=VibeSimulation.create(valid(s),[],[],undefined,{debugger:{paused:true,breakpoints:[]}});
+  runtime.input({keys:[],jump:0,debugger:{sequence:1,command:'step',breakpoints:[]}});
+  assert.equal(runtime.snapshot().debuggerTrace.reason,'step');
+  assert.equal(runtime.snapshot().debuggerTrace.paused,true);
+  assert.equal(runtime.snapshot().logic.variables['level:n'],0);
+  runtime.advance(.5);
+  assert.equal(runtime.snapshot().playTime,0);
+  runtime.input({keys:[],jump:0,debugger:{sequence:2,command:'resume',breakpoints:[]}});
+  runtime.advance(.1);
+  assert.equal(runtime.snapshot().logic.variables['level:n'],0);
+  runtime.advance(.2);
+  assert.equal(runtime.snapshot().logic.variables['level:n'],1);
+  runtime.dispose();
+});

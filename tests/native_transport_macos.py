@@ -15,7 +15,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = ['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1']
+FEATURES = ['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1','runtime.debugger.v1']
 LIMITS = dict(requestBytes=14680064,messageBytes=67108864,pendingMessages=64,pendingBytes=100663296,
               sendPendingBytes=16777216,heartbeatMs=2000,timeoutMs=10000,handshakeMs=5000,writeTimeoutMs=5000)
 SESSION = '0123456789ABCDEFGHIJKLMNOP'

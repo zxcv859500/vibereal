@@ -18,7 +18,7 @@ import time
 
 
 class Studio:
-    features = ["scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1","prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1"]
+    features = ["scene.v12", "mesh.v2", "behavior.v7", "input.edges.v1", "heartbeat.v1","prefabs.v1", "runtime.registry.v1", "mesh.catalog.v1", "game.ui.runtime.v1", "runtime.debugger.v1"]
 
     def __init__(self, binary, directory, arguments=None, *, auto_runtime_ack=True,
                  ui_viewport=(1280, 720)):

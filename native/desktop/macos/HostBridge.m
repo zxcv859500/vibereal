@@ -17,7 +17,7 @@ static double now(void) {
 }
 static NSArray *features(void) {
     return @[ @"scene.v12", @"mesh.v2", @"behavior.v7", @"input.edges.v1", @"heartbeat.v1",@"prefabs.v1",
-              @"runtime.registry.v1", @"mesh.catalog.v1", @"game.ui.runtime.v1" ];
+              @"runtime.registry.v1", @"mesh.catalog.v1", @"game.ui.runtime.v1", @"runtime.debugger.v1" ];
 }
 static NSDictionary *limits(void) {
     return @{

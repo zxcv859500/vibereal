@@ -20,7 +20,7 @@ SOURCES = ['BehaviorForms.m', 'LogicEditor.m', 'ExpressionEditor.m', 'ActorRequi
 
 class TimelineStudio(Studio):
     features = ['scene.v12', 'mesh.v2', 'behavior.v7', 'input.edges.v1', 'heartbeat.v1','prefabs.v1',
-                'runtime.registry.v1', 'mesh.catalog.v1']
+                'runtime.registry.v1', 'mesh.catalog.v1', 'game.ui.runtime.v1', 'runtime.debugger.v1']
 
 
 def digest(path):

@@ -70,12 +70,12 @@ func simulateUI(ctx context.Context, files fs.FS, start enginewire.Start, queue 
 			const owner={visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,viewport:r.ui.viewport};
 			const restoreContext={config:lifecycle.config,prototypes:lifecycle.prototypes,programs:compiled.programs,...(lifecycle.renderBudget?{renderBudget:lifecycle.renderBudget}:{})};
 			const token=VibeWorldCheckpoint.prepare({checkpoint:restore.checkpoint,source:restoreSource,context:restoreContext,basis,declarations,
-				targetSession:restore.targetSession,portalCatalog:restore.portalCatalog,projectFunctions:compiled.projectFunctions,ui:{config:runtimeConfig,owner},
+				targetSession:restore.targetSession,portalCatalog:restore.portalCatalog,projectFunctions:compiled.projectFunctions,ui:{config:runtimeConfig,owner},debugger:r.debugger,
 				...(restore.migrationPlan?{migrationPlan:restore.migrationPlan,fromDataVersion:restore.fromDataVersion,toDataVersion:restore.toDataVersion}:{})});
 			try{const restored=VibeWorldCheckpoint.consumeCandidate(token);return {runtime:restored.runtime,world:restored.world,inputBaseline:restored.inputBaseline,phase:restored.runtime.snapshot(r.ui.viewport.width,r.ui.viewport.height,r.ui.viewport.revision).ui.phase};}
 			catch(error){VibeWorldCheckpoint.disposeCandidate(token);throw error;}
 		}
-		const world=VibeSimulation.create(scene,r.colliders,compiled.projectFunctions,{...lifecycle,programs:compiled.programs},{deferStart:true});
+		const world=VibeSimulation.create(scene,r.colliders,compiled.projectFunctions,{...lifecycle,programs:compiled.programs},{deferStart:true,debugger:r.debugger});
 		try{const runtime=VibeGameUIRuntime.create({ui:r.ui.ui,imageSizes:r.ui.imageSizes,phase:r.ui.phase,gameState:r.ui.gameState,
 			levelId:context.config.levelId,visitEpoch:r.visitEpoch,resourceRevision:r.resourceRevision,compiledActions:compiled.uiActions},world);return {runtime,world,phase:r.ui.phase};}
 		catch(error){world.dispose();throw error;}}`)

@@ -182,8 +182,15 @@ func TestGameUIHostFIFOCoalescingAndOverflow(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	s := &session{ctx: ctx, cancel: cancel}
+	inputSequence := int64(0)
 	for _, kind := range []string{"input", "input", "uiViewport", "uiViewport", "uiCommand", "input", "uiCommand"} {
-		if err := s.enqueueInputLocked(kind, []byte(kind)); err != nil {
+		raw := []byte(kind)
+		if kind == "input" {
+			inputSequence++
+			value := enginewire.Input{Version: enginewire.Version, Type: "input", InputState: enginewire.InputState{Seq: inputSequence, Keys: []string{}, Jump: 0, Interact: 0}}
+			raw, _ = json.Marshal(value)
+		}
+		if err := s.enqueueInputLocked(kind, raw); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -195,6 +202,17 @@ func TestGameUIHostFIFOCoalescingAndOverflow(t *testing.T) {
 		if item.kind != want[i] {
 			t.Fatal("command barrier lost")
 		}
+	}
+	debugSession := &session{ctx: ctx, cancel: cancel}
+	debug := enginewire.Input{Version: enginewire.Version, Type: "input", InputState: enginewire.InputState{Seq: 1, Keys: []string{}, Debugger: &enginewire.DebuggerCommand{Sequence: 1, Command: "step", Breakpoints: []string{}}}}
+	plain := enginewire.Input{Version: enginewire.Version, Type: "input", InputState: enginewire.InputState{Seq: 2, Keys: []string{}}}
+	debugRaw, _ := json.Marshal(debug)
+	plainRaw, _ := json.Marshal(plain)
+	if err := debugSession.enqueueInputLocked("input", debugRaw); err != nil {
+		t.Fatal(err)
+	}
+	if err := debugSession.enqueueInputLocked("input", plainRaw); err != nil || len(debugSession.inputs) != 2 {
+		t.Fatal("debugger command barrier coalesced", len(debugSession.inputs), err)
 	}
 	for len(s.inputs) < maxInputQueue {
 		if err := s.enqueueInputLocked("uiCommand", []byte("x")); err != nil {

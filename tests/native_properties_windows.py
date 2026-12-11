@@ -10,7 +10,7 @@ from native_behavior_windows import fixture
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/qa-properties-windows'
 class PropertyStudio(Studio):
-    features=['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1']
+    features=['scene.v12','mesh.v2','behavior.v7','input.edges.v1','heartbeat.v1','prefabs.v1','runtime.registry.v1','mesh.catalog.v1','game.ui.runtime.v1','runtime.debugger.v1']
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('host','wine','wine-prefix','compiler'):p.add_argument('--'+key,type=Path,required=True)

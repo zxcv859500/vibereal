@@ -25,7 +25,13 @@ func (h *Host) Start(scene json.RawMessage, colliders []Collider, libraries ...j
 	if len(libraries) > 0 {
 		library = libraries[0]
 	}
-	return h.startValidated(scene, colliders, library, nil)
+	return h.startValidated(scene, colliders, library, nil, nil)
+}
+
+// StartWithDebugger starts a legacy-compatible world with an editor-only
+// transient debugger configuration.
+func (h *Host) StartWithDebugger(scene json.RawMessage, colliders []Collider, library json.RawMessage, debugger *enginewire.DebuggerStart) (string, error) {
+	return h.startValidated(scene, colliders, library, nil, debugger)
 }
 
 // LifecycleOptions binds a compiled world to one delivery stream. Context owns
@@ -38,6 +44,7 @@ type LifecycleOptions struct {
 	UI               *enginewire.GameUIStart
 	CheckpointBasis  *enginewire.CheckpointBasis
 	RestoreCandidate *enginewire.RestoreCandidate
+	Debugger         *enginewire.DebuggerStart
 }
 
 // StartLifecycle uses the same supervised process and immutable latest-frame
@@ -47,10 +54,10 @@ func (h *Host) StartLifecycle(scene json.RawMessage, colliders []Collider, libra
 	if len(options.Context) == 0 {
 		return "", errors.New("실행 중 객체 수명 문맥이 필요합니다.")
 	}
-	return h.startValidated(scene, colliders, library, &options)
+	return h.startValidated(scene, colliders, library, &options, options.Debugger)
 }
 
-func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, library json.RawMessage, lifecycle *LifecycleOptions) (string, error) {
+func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, library json.RawMessage, lifecycle *LifecycleOptions, debugger *enginewire.DebuggerStart) (string, error) {
 	if err := enginewire.ValidateSceneContext(scene, library); err != nil {
 		return "", err
 	}
@@ -96,7 +103,7 @@ func (h *Host) startValidated(scene json.RawMessage, colliders []Collider, libra
 	for i, c := range colliders {
 		bounds[i] = Collider{ID: c.ID, Half: slices.Clone(c.Half), Offset: slices.Clone(c.Offset)}
 	}
-	initial := startMessage{Version: wireVersion, Type: "start", Scene: bytes.Clone(scene), Colliders: bounds, ProjectFunctions: bytes.Clone(library)}
+	initial := startMessage{Version: wireVersion, Type: "start", Scene: bytes.Clone(scene), Colliders: bounds, ProjectFunctions: bytes.Clone(library), Debugger: debugger}
 	if lifecycle != nil {
 		// Check raw base/history budgets before canonical whitespace removal.
 		// The sidecar allowance never enlarges the existing world/context cap.
@@ -156,6 +163,9 @@ func (h *Host) Input(id string, in Input) error {
 		return nil
 	}
 	in.Keys = append([]string{}, in.Keys...)
+	if in.Debugger != nil {
+		in.Debugger = &enginewire.DebuggerCommand{Sequence: in.Debugger.Sequence, Command: in.Debugger.Command, Breakpoints: slices.Clone(in.Debugger.Breakpoints)}
+	}
 	next := inputMessage{Version: wireVersion, Type: "input", InputState: in}
 	raw, err := enginewire.Marshal(next, enginewire.MaxInputBytes-1)
 	if err != nil {
