@@ -79,7 +79,7 @@
     };
   }
 
-  function standalone({scene, colliders, projectFunctions=[], projectVersion=10, gameUI=null, uiViewport=null}, onFrame, onError, onUIReceipt=()=>{}) {
+  function standalone({scene, colliders, projectFunctions=[], projectVersion=10, gameUI=null, uiViewport=null, actorSession=null, levelId=null}, onFrame, onError, onUIReceipt=()=>{}) {
     const source = document.getElementById('simulation-worker').textContent;
     const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
     let worker;
@@ -118,6 +118,7 @@
       } catch (error) { fail(error.message); }
     };
     try { worker.postMessage({type:'start', scene, colliders, projectFunctions, projectVersion,
+      ...(actorSession&&levelId?{actorSession,levelId}:{}),
       ...(gameUI?{gameUI,uiViewport}: {})}); }
     catch (error) { close(); throw error; }
     return {

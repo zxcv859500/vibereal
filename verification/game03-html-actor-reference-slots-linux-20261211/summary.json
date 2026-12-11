@@ -1,0 +1,131 @@
+{
+  "objective": "GAME-03 standalone HTML persistence for static actor-reference composite values",
+  "base_commit": "690d05603e451abb10e868424daf7389578cd698",
+  "branch": "codex/game03-html-actor-reference-slots-20261211",
+  "platform": "Linux; quota-free local verification only",
+  "scope": [
+    "Allows static authored actor references in arrays/maps/records to be preserved by standalone HTML logical visit save, portal continue and manual slots.",
+    "Adds static lifecycle registry context in the HTML worker, keyed by release game identity and current level, for actor reference validation and restore.",
+    "Rejects dynamic spawn, spawnProgram, destroy and active actions in project logic, resolved prefab paths, Game UI button actions and prefab overrides; native format13 and macOS/Windows acceptance remain out of scope."
+  ],
+  "verification": [
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./internal/studio -run '^(TestGameReleaseHTMLFormat13CoreAndFeatureGates|TestGameReleaseHTMLRejectsDynamicActorLifecycleFromPrefabOverrides|TestGameReleaseHTMLPortalProgressIdentity)$' -count=1",
+      "result": "PASS",
+      "coverage": "Actor-reference runtime export, composite actor descriptors, dynamic action rejection from project/UI/prefab paths, and portal identity."
+    },
+    {
+      "command": "node tests/browser-game-ui.cjs",
+      "result": "PASS",
+      "coverage": "Go-exported format13 HTML over loopback HTTP: two-level portal continue, nested typed actor references, manual slot save/load/reload/delete/clear."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go vet ./...",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check main...HEAD",
+      "result": "PASS"
+    },
+    {
+      "command": "npm test",
+      "result": "PARTIAL",
+      "tests": 750,
+      "passed": 747,
+      "failed": 3,
+      "known_failures": [
+        "late behavior commit and physics finalize failure roll back origins together with actual program state",
+        "generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
+        "late lifecycle failure after import preserves the imported immutable history and generation counter"
+      ],
+      "baseline": "The same three selected tests fail on clean base commit 690d056; see baseline-node-known-failures.log. Full-suite comparison: verification/game03-html-portal-progress-linux-20261211/node-tests-final.log."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./...",
+      "result": "PARTIAL",
+      "known_failures": [
+        "TestPrefabWAVActionsRetainRuntimeAsset",
+        "TestAuthoringLifecycleStateCatalogAndUsage",
+        "TestProjectSaveAdmissionPreservesOutputsAndUI13Guard"
+      ],
+      "baseline": "The same three selected tests fail on clean base commit 690d056; see baseline-go-known-failures.log. Feature-focused Go tests pass."
+    }
+  ],
+  "environment_limits": [
+    "Browser storage was exercised over loopback HTTP; file:// origin behavior was not tested.",
+    "No macOS/Windows native build, GUI, GPU, package or physical-device acceptance was performed.",
+    "Dynamic actor creation/deletion/activation is explicitly not supported by this feature."
+  ],
+  "pull_request": {
+    "number": 217,
+    "url": "https://github.com/zxcv859500/vibereal/pull/217",
+    "title": "feat(html): persist static actor references in saves",
+    "state": "open",
+    "merged": false,
+    "review_status": "No actionable findings on product/evidence head 9007110; final review after this evidence-only summary update pending.",
+    "initial_head_sha": "0e54bf402f6b042ccc812455c70068cc15b10358"
+  },
+  "source_sha256": {
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "48e192439e925be0649b9e8c882a4b1c22afdaa8598cd9c08457298b9393a81f",
+    "docs/REMAINING-WORK.ko.md": "92e441bb51e2d0695baaf5061116d557efd86c4e209d1a11dc0b8279ab426c13",
+    "docs/ROADMAP.ko.md": "5384cc375a41b8d6b8f374f32f62a7aebbfc0cba17ac6aa5b56fab0d4ffaacf2",
+    "internal/studio/desktop_savegame.go": "370627b973dcfe36cf7c5a8bb090f13d5cb5f4aa59899fb8188e87cfe159dbb0",
+    "internal/studio/export.go": "4ad6705a16be80b12fab34451a08c844897cf5dc253ae9372f430ff72413ac0b",
+    "internal/studio/export_release_html_test.go": "d8cf97d332745a75f853f2dea7f35565ad62ac46cd471d420773207f0898eb62",
+    "internal/studio/public_lifecycle.go": "a2d6575bb33228b4769e15f8a51df41988fb16e308dd7b563811bb005503b08d",
+    "tests/browser-game-ui.cjs": "61ba2184460cf4dcdb0b1d06caa67d0e60092eb38b9df5b45d8d61dd97f7945d",
+    "web/engine.js": "1ce4ecd749b00efde0439e892cf8e95ed28f16e2091718e90a05ed18f0b8ae0d",
+    "web/player.tmpl": "1c6c11ef80ad586a368c617b1f694071c194ca0350a664ad79de0093aab89226",
+    "web/runtime/client.js": "899923c86486701e6acc5a8e870ebe0dc98692c5d77b45a5d24968dece66de4c",
+    "web/runtime/levels.js": "f96e3a405d762446d2812c81f2116a02b62e2ef161c981f54d305d368212afbc",
+    "web/runtime/simulation_lifecycle.js": "191261790abf89ed92ba32e26c5d2c6b1e3f554abc6e8a3d843f54c7606b4b6a",
+    "web/runtime/worker.js": "0ae268c21af86fe4033313314eabcb5eef427a00f5908c6934e2e0eb788d1aa2"
+  },
+  "evidence_sha256": {
+    "verification/game03-html-actor-reference-slots-linux-20261211/baseline-go-known-failures.log": "4362732e539440e4a018501756dc8f1bdb69a18e8e0bdcae9621904349c8e3b8",
+    "verification/game03-html-actor-reference-slots-linux-20261211/baseline-node-known-failures.log": "596693bcd12db77be4390bbb9bd6ce0f83709bf678e8aa27b5020d8db6b7ac20",
+    "verification/game03-html-actor-reference-slots-linux-20261211/browser-smoke.log": "ea8acc1f831bf766ede1f67c2e5a7caa8c66853b73c0fcb715c4123f72ed4b09",
+    "verification/game03-html-actor-reference-slots-linux-20261211/diff-check.log": "b59a27003fb059f61e5e40644d001b8427e981a8ec8c11914550756776978934",
+    "verification/game03-html-actor-reference-slots-linux-20261211/full-go-summary.log": "1476611088a55c8ce35778ea4e096abc59d1617507d51a2f4f68c6087ccc0644",
+    "verification/game03-html-actor-reference-slots-linux-20261211/full-node-suite.log": "55aabdfa97650ec2d2a5479720797b8fbbba7e481955c0a92921219f076e33ae",
+    "verification/game03-html-actor-reference-slots-linux-20261211/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/game03-html-actor-reference-slots-linux-20261211/syntax-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/game03-html-actor-reference-slots-linux-20261211/targeted-go.log": "d6d5a3d77ec9cc9576da49667d9a50639916da332ed01b61fc52a3008401831b"
+  },
+  "review_rounds": [
+    {
+      "reviewed_head_sha": "b1eee2262da71dab9d36e404b5bd08104127d476",
+      "reviewer": "independent subagent",
+      "findings": [
+        {
+          "severity": "P2",
+          "issue": "Game UI button action trees were missing from the HTML dynamic actor lifecycle gate.",
+          "resolution": "Scanned applicable Game UI action roots for every level and added a nested UI destroy-action export rejection regression in TestGameReleaseHTMLFormat13CoreAndFeatureGates."
+        }
+      ],
+      "result": "Fixed and focused Go export/gate tests, go vet ./..., and diff check pass; re-review pending.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635455634"
+    },
+    {
+      "reviewed_head_sha": "9f8144d6d0720dbb9f492fb239023469b108ba21",
+      "reviewer": "independent subagent",
+      "findings": [
+        {
+          "severity": "P3",
+          "issue": "Preserved raw test logs had trailing whitespace, so git diff --check main...HEAD failed despite the summary claiming a clean check.",
+          "resolution": "Removed trailing spaces/tabs from evidence logs and recorded the normalized evidence hashes."
+        }
+      ],
+      "result": "Fixed; main...HEAD diff check and final independent re-review pending.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635558623"
+    },
+    {
+      "reviewed_head_sha": "9007110f42de6608fbda46e8326545053436708e",
+      "reviewer": "independent subagent",
+      "findings": [],
+      "result": "Previous P2 and P3 were fixed; full diff re-reviewed with no additional actionable findings. A summary-only evidence record update follows.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635624022"
+    }
+  ],
+  "evidence_log_normalization": "Trailing spaces and tabs before line endings were removed from preserved raw logs. Test names, outcomes and assertion details remain; this normalization is included in the evidence hashes."
+}

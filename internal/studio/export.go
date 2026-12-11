@@ -43,6 +43,10 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		return "", err
 	}
 	p.promoteReleaseVersion()
+	actorReferencesEnabled, err := p.htmlUsesActorReferences()
+	if err != nil {
+		return "", err
+	}
 	if err := p.validate(); err != nil {
 		return "", err
 	}
@@ -95,6 +99,9 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		}
 		payload["identity"] = identity
 	}
+	if actorReferencesEnabled {
+		payload["actorReferencesEnabled"] = json.RawMessage(`true`)
+	}
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return "", err
@@ -136,6 +143,7 @@ func (a *studio) playerHTMLWithGameUI(name string, payload any, icon *gamereleas
 		{"@@HTML_PROGRESS@@", "runtime/html-progress.js"},
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
+		{"@@ACTORS@@", "runtime/actors.js"}, {"@@SIMULATION_LIFECYCLE@@", "runtime/simulation_lifecycle.js"},
 		{"@@RUNTIME_PROGRAMS@@", "scene/runtime_programs.js"},
 		{"@@PLAYER_CONTROLS@@", "player-controls.js"},
 		{"@@THREE@@", "vendor/three.min.js"}, {"@@ENGINE@@", "engine.js"}, {"@@CANNON@@", "vendor/cannon.min.js"}, {"@@PHYSICS@@", "physics.js"},

@@ -1,0 +1,162 @@
+✖ late behavior commit and physics finalize failure roll back origins together with actual program state (33.391989ms)
+✖ generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt (2224.605184ms)
+✖ late lifecycle failure after import preserves the imported immutable history and generation counter (32.775293ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2353.573759
+
+✖ failing tests:
+
+test at tests/generation-origins.test.cjs:94:1
+✖ late behavior commit and physics finalize failure roll back origins together with actual program state (33.391989ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      camera: {
+        controller: null,
+        focus: [
+          0,
+  ...
+        breakpoints: [],
+  +     events: [
+  +       {
+  +         actionPath: 'UI.actions[0]',
+  +         actionType: 'spawnProgram',
+  +         key: 'runtime/runtime/runtime#action:0',
+  +         kind: 'action',
+  +         sequence: 1
+  +       }
+  +     ],
+  +     location: 'runtime/runtime/runtime#action:0',
+  -     events: [],
+  -     location: null,
+        omitted: 0,
+        paused: false,
+        reason: 'running',
+        truncated: false,
+        version: 1
+
+      at TestContext.<anonymous> (/dev/shm/vibereal-baseline/tests/generation-origins.test.cjs:102:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [], hidden: [], registry: { session: 'run', levelId: 'room', revision: 0, nextGeneration: 1, actors: [] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: 'runtime/runtime/runtime#action:0', breakpoints: [], events: [Array], truncated: false, omitted: 0 }, componentTrace: { version: 1, entries: [], truncated: false, omitted: 0 } },
+    expected: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [], hidden: [], registry: { session: 'run', levelId: 'room', revision: 0, nextGeneration: 1, actors: [] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: null, breakpoints: [], events: [], truncated: false, omitted: 0 }, componentTrace: { version: 1, entries: [], truncated: false, omitted: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/generation-origins.test.cjs:150:1
+✖ generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt (2224.605184ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      camera: {
+        controller: null,
+        focus: [
+          0,
+  ...
+            kind: 'action',
+  -         sequence: 4035
+  -       },
+  -       {
+  -         actionPath: 'UI.actions[0]',
+  -         actionType: 'spawnProgram',
+  -         key: 'runtime/runtime/runtime#action:0',
+  -         kind: 'action',
+            sequence: 4036
+          },
+          {
+            actionPath: 'UI.actions[0]',
+            actionType: 'spawnProgram',
+  ...
+          },
+  +       {
+  +         actionPath: 'UI.actions[0]',
+  +         actionType: 'spawnProgram',
+  +         key: 'runtime/runtime/runtime#action:0',
+  +         kind: 'action',
+  +         sequence: 4097
+  +       }
+        ],
+        location: 'runtime/runtime/runtime#action:0',
+  +     omitted: 4035,
+  -     omitted: 4034,
+        paused: false,
+        reason: 'running',
+        truncated: true,
+        version: 1
+      },
+
+      at TestContext.<anonymous> (/dev/shm/vibereal-baseline/tests/generation-origins.test.cjs:160:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at node:internal/test_runner/test:1305:31
+      at node:internal/process/task_queues:151:7
+      at AsyncResource.runInAsyncScope (node:async_hooks:227:14)
+      at AsyncResource.runMicrotask (node:internal/process/task_queues:148:8) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [], hidden: [], registry: { session: 'run', levelId: 'room', revision: 8192, nextGeneration: 4097, actors: [] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: 'runtime/runtime/runtime#action:0', breakpoints: [], events: [Array], truncated: true, omitted: 4035 }, componentTrace: { version: 1, entries: [], truncated: false, omitted: 0 } },
+    expected: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [], hidden: [], registry: { session: 'run', levelId: 'room', revision: 8192, nextGeneration: 4097, actors: [] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: 'runtime/runtime/runtime#action:0', breakpoints: [], events: [Array], truncated: true, omitted: 4034 }, componentTrace: { version: 1, entries: [], truncated: false, omitted: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/visit-generation-history.test.cjs:194:1
+✖ late lifecycle failure after import preserves the imported immutable history and generation counter (32.775293ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      camera: {
+        controller: null,
+        focus: [
+          0,
+  ...
+        breakpoints: [],
+  +     events: [
+  +       {
+  +         actionPath: 'UI.actions[0]',
+  +         actionType: 'spawnProgram',
+  +         key: 'runtime/runtime/runtime#action:0',
+  +         kind: 'action',
+  +         sequence: 1
+  +       }
+  +     ],
+  +     location: 'runtime/runtime/runtime#action:0',
+  -     events: [],
+  -     location: null,
+        omitted: 0,
+        paused: false,
+        reason: 'running',
+        truncated: false,
+        version: 1
+
+      at TestContext.<anonymous> (/dev/shm/vibereal-baseline/tests/visit-generation-history.test.cjs:202:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [ [Object], [Object], [Object] ], hidden: [], registry: { session: 'run', levelId: 'room', revision: 1, nextGeneration: 2, actors: [Array] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [Array] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: 'runtime/runtime/runtime#action:0', breakpoints: [], events: [Array], truncated: false, omitted: 0 }, componentTrace: { version: 1, entries: [Array], truncated: false, omitted: 0 } },
+    expected: { playTime: 0, status: { mode: 'play', collected: 0, goal: 0, remaining: null, message: 'E키로 상호작용하세요.' }, poses: [ [Object], [Object], [Object] ], hidden: [], registry: { session: 'run', levelId: 'room', revision: 1, nextGeneration: 2, actors: [Array] }, camera: { controller: null, focus: [Array] }, logic: { variables: [Object], once: [], visible: {}, collision: {}, transforms: {}, instances: [Array] }, ruleTrace: { version: 2, entries: [] }, functionTrace: { version: 1, entries: [], truncated: false, omitted: 0 }, debuggerTrace: { version: 1, paused: false, reason: 'running', location: null, breakpoints: [], events: [], truncated: false, omitted: 0 }, componentTrace: { version: 1, entries: [Array], truncated: false, omitted: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -14,6 +14,9 @@
     const levels = multiple ? project.levels : [{id:'main', scene:project}];
     const byID = new Map(levels.map(level => [level.id, level.scene]));
     const first = multiple ? project.startLevelId : 'main';
+    const actorSession=project.actorReferencesEnabled===true
+      ?(project.identity?.gameId||newActorSession())
+      :null;
     const visits = new Map();
     const progressStore=options.progressStore||null;
     let current = first,gameState={},quickTransitions=0,transitionTimes=[],uiVisit=0,uiSessionPhase='',progressRevision=0;
@@ -68,6 +71,7 @@
     }
     const game = window.VibeEngine.mount(container, sceneFor(first), {
       ...options,projectFunctions,...(authoring?{projectVersion:project.version,authoring}:{}),
+      ...(actorSession?{actorSession,getActorLevelId:()=>current}:{}),
       getGameUIConfig:options.gameUI?()=>({...options.gameUI,...(uiSessionPhase?{phase:uiSessionPhase}:{}),levelId:current,visitEpoch:'html:'+current+':'+(++uiVisit),resourceRevision:1,gameState:gameUIState()}):undefined,
       onGameUI(frame,send){
         if(['title','playing','paused'].includes(frame?.phase))uiSessionPhase=frame.phase;
@@ -172,6 +176,13 @@
       return accepted;
     }
     return {start,restart,savedProgress,savedSlots,continueSaved,continueSavedSlot,canSaveProgress,saveProgressSlot,deleteSavedSlot,clearSavedSlots,dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
+  }
+
+  function newActorSession(){
+    const bytes=new Uint8Array(16);
+    if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(bytes);
+    else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+    return 'html_'+Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
   }
 
   window.VibeLevels = {mount};
