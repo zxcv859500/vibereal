@@ -12,8 +12,8 @@
     {
       "command": "node --test tests/game-ui-compiled.test.cjs tests/game-ui-execution-context.test.cjs tests/game-ui-layout.test.cjs tests/game-ui-player.test.cjs tests/game-ui-runtime.test.cjs tests/levels.test.cjs",
       "status": "passed",
-      "tests": 89,
-      "passed": 89,
+      "tests": 90,
+      "passed": 90,
       "failed": 0,
       "log": "node-tests.log"
     },
@@ -58,11 +58,21 @@
     "url": "https://github.com/zxcv859500/vibereal/pull/213",
     "state": "open",
     "initial_head_sha": "b9f5c878f7f8d109e680d20c775425a06d2ba1a0",
-    "review_status": "independent review pending"
+    "review_status": "round 1 P2 corrected; round 2 independent re-review pending",
+    "review_rounds": [
+      {
+        "round": 1,
+        "reviewed_head_sha": "7d7977b2bcfd0a328989f8a0db0771e75f7d0845",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7629435608",
+        "finding": "The modal flag blocks gameplay input; only paused UI phase, such as UI4 navigation to a modal pause screen, stops world ticks.",
+        "resolution": "Corrected docs/GAME-UI-CONTRACT.ko.md and added a regression for Game UI referenced state carried to the next level.",
+        "re_review": "pending on pushed head"
+      }
+    ]
   },
   "file_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "6bd56bcf1b5ea3cf9ce1a2dc58eb11fa26134a78bf4720e097fcb4fe8371b0a6",
-    "docs/GAME-UI-CONTRACT.ko.md": "ab611cdb80672d9ef499754ac46e1a9258f0b9e0484c0c090e8ec0a3d19d8e21",
+    "docs/GAME-UI-CONTRACT.ko.md": "8cc17beca9d83a3365a53784d5039c650d0682b0fc63e6c8809753bf64045a3b",
     "docs/ROADMAP.ko.md": "81fe9b963158567c199d65f35cfecf1d1013749dd31023f864c511e47f6e1845",
     "docs/REMAINING-WORK.ko.md": "ea34fd8c8d425a3f3685bed0da5bc71d95f93dfae36b7272d0e999540a5bce58",
     "internal/studio/desktop_savegame.go": "2b4faa603b802ecacc7ba192ef041b85df9536cd6c2687fd01da965501b64348",
@@ -77,7 +87,23 @@
     "web/runtime/worker.js": "6df464517ead589852fb33c60552d97a9d554334eb64cdba6c671d30161b5d89",
     "web/game-ui/player.js": "544a3e9a5c78921cdae805f606723090307af382455140fed4e283002fa40d1c",
     "tests/browser-game-ui.cjs": "b373c4ee9e9e5f19592f2fcc7d93f1ce6e994eec1dd8c41cad9b280312cda43a",
-    "tests/game-ui-player.test.cjs": "4fa7c56bc2eba59968dc58517140b714893367e1057f20823e32e50b5fa8229a"
+    "tests/game-ui-player.test.cjs": "4fa7c56bc2eba59968dc58517140b714893367e1057f20823e32e50b5fa8229a",
+    "tests/levels.test.cjs": "e19fe65b64c8ceb8115bce6776edb59ed980e00ec16def67af521046e593c256"
   },
-  "tested_implementation_commit": "b9f5c878f7f8d109e680d20c775425a06d2ba1a0"
+  "tested_implementation_commit": "74ea8e7",
+  "prior_attempt_logs": [
+    "browser-first-attempts.log",
+    "node-tests-first-attempt.log",
+    "git-diff-first-attempt.log"
+  ],
+  "evidence_sha256": {
+    "node-tests.log": "15a4863b4496a75d1c059c9de71493c5466dd5d1bf1e2ea426f66894daabedb7",
+    "go-test.log": "ea5bd43a14139c3c4ddd8e6e6fdaaaa84d555e71bbddafa0877805c45579992e",
+    "go-vet.log": "3acff2886414df9df02fe1098d2df0c751e63b93bc31b0197060cd6bd38a6b37",
+    "browser-smoke.log": "286b9c14e58f97cd6c0cc636782edcedcc30ea15b5ca4b4a5cc788464772aac8",
+    "syntax-diff.log": "7402458b295c7fec1a5c3b98fb8e6401b114a6c0a2dc1a16f1f5ed2eb8241a97",
+    "browser-first-attempts.log": "794e6ef2480382fb2d6aae5f51f32c2319066b72c5c74637c7aa3c50f895bda4",
+    "node-tests-first-attempt.log": "174c84c12cf920241fffcc6918c9dd9021e520dc895007091e2905b13dcb038b",
+    "git-diff-first-attempt.log": "cdd952aed009db0a358fc23c0a20d3e1458e799673cedab5333997044a602292"
+  }
 }
