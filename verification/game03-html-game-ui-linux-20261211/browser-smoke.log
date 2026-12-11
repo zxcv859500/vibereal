@@ -1,0 +1,6 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser:game-ui
+> node tests/browser-game-ui.cjs
+
+ok  	vibereal.studio/editor/internal/studio	0.051s
+PASS: Go-exported GAME-03 HTML opens dialogue, applies actions, branches both outcomes, resumes, and restarts gameplay

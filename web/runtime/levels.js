@@ -15,7 +15,7 @@
     const byID = new Map(levels.map(level => [level.id, level.scene]));
     const first = multiple ? project.startLevelId : 'main';
     const visits = new Map();
-    let current = first,gameState={},quickTransitions=0,transitionTimes=[];
+    let current = first,gameState={},quickTransitions=0,transitionTimes=[],uiVisit=0;
     let lastGamepadInput={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
     function allowTransition(target, playTime) {
       const now=performance.now();
@@ -34,6 +34,14 @@
       const used = new Set(scene.objects.map(o => o.assetId));
       return {...scene, assets:(project.assets || []).filter(a => used.has(a.id))};
     }
+    function gameUIState() {
+      const keys=new Set();
+      for(const screen of options.gameUI?.ui?.screens||[])for(const node of screen.nodes||[]){
+        for(const binding of Object.values(node.bindings||{}))if(binding.variable?.startsWith('game:'))keys.add(binding.variable);
+        if(node.onClick?.kind==='branch'&&node.onClick.variable.startsWith('game:'))keys.add(node.onClick.variable);
+      }
+      return Object.fromEntries([...keys].filter(key=>Object.hasOwn(gameState,key)).map(key=>[key,gameState[key]]));
+    }
     // A function or unselected branch can hide a broken destination. Validate the
     // complete authored graph and central library before play, not only on travel.
     if(multiple||project.version>=7||levels.some(level=>level.scene.logic?.version>=3)){
@@ -51,6 +59,11 @@
     }
     const game = window.VibeEngine.mount(container, sceneFor(first), {
       ...options,projectFunctions,...(authoring?{projectVersion:project.version,authoring}:{}),
+      getGameUIConfig:options.gameUI?()=>({...options.gameUI,levelId:current,visitEpoch:'html:'+current+':'+(++uiVisit),resourceRevision:1,gameState:gameUIState()}):undefined,
+      onUITransition(transition){
+        if(transition?.intent==='restart')restart();
+        options.onUITransition?.(transition);
+      },
       onPortal(target, visit, playTime) {
         const next = sceneFor(target.levelId);
         allowTransition(target.levelId,playTime);
@@ -68,9 +81,10 @@
       gameState={};
       quickTransitions=0;transitionTimes=[];
       const next = sceneFor(first);
-      if (current === first) game.play();
+      const wasFirst=current===first;
+      current=first;
+      if (wasFirst) game.play();
       else game.enterLevel(next);
-      current = first;
       options.onLevel?.(next.name,multiple);
       game.restoreGamepadInput(lastGamepadInput);
     }

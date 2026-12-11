@@ -66,7 +66,21 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 	// File format 14 is an authoring envelope, not a browser runtime format.
 	// Keep branding out of the simulation data and retain the compiled core.
 	p.Name, p.Release = release.Title, nil
-	return a.playerHTMLWithIcon(p.Name, p, release.Icon)
+	var gameUI any
+	if p.UI != nil {
+		imageSizes, err := gameUIImageMetadata(p.UI)
+		if err != nil {
+			return "", err
+		}
+		gameUI = struct {
+			UI         *GameUI                    `json:"ui"`
+			ImageSizes map[string]gameUIImageInfo `json:"imageSizes"`
+		}{UI: cloneGameUI(p.UI), ImageSizes: imageSizes}
+		// The UI is embedded once as a validated runtime catalog, not duplicated
+		// in the simulation's core project payload.
+		p.UI = nil
+	}
+	return a.playerHTMLWithGameUI(p.Name, p, release.Icon, gameUI)
 }
 
 func (a *studio) playerHTML(name string, payload any) (string, error) {
@@ -74,11 +88,19 @@ func (a *studio) playerHTML(name string, payload any) (string, error) {
 }
 
 func (a *studio) playerHTMLWithIcon(name string, payload any, icon *gamerelease.Icon) (string, error) {
+	return a.playerHTMLWithGameUI(name, payload, icon, nil)
+}
+
+func (a *studio) playerHTMLWithGameUI(name string, payload any, icon *gamerelease.Icon, gameUI any) (string, error) {
 	tmpl, err := fs.ReadFile(a.files, "player.tmpl")
 	if err != nil {
 		return "", err
 	}
 	data, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
+	uiData, err := json.Marshal(gameUI)
 	if err != nil {
 		return "", err
 	}
@@ -88,8 +110,10 @@ func (a *studio) playerHTMLWithIcon(name string, payload any, icon *gamerelease.
 		// attribute as well so this rendering boundary never emits markup.
 		favicon = `<link rel="icon" type="image/png" href="data:image/png;base64,` + html.EscapeString(icon.PNG) + `">`
 	}
-	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", string(data), "@@GAME_ICON@@", favicon}
+	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", string(data), "@@GAME_UI@@", string(uiData), "@@GAME_ICON@@", favicon}
 	for _, pair := range [][2]string{
+		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
+		{"@@GAME_UI_PLAYER@@", "game-ui/player.js"},
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
 		{"@@RUNTIME_PROGRAMS@@", "scene/runtime_programs.js"},

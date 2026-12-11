@@ -27,7 +27,7 @@ UI5 `조건 대화 분기`를 편집하면 그래프 미리보기가 현재 버�
 
 ## 검증과 범위
 
-Node 시뮬레이션은 실제 샘플의 대화 열기, 페이지 이동·복귀, 모달 입력 차단, boolean 수락·거절 경로, 체크포인트의 결과 페이지 복원, 일지 투영, 두 레벨 진행, 보물 수령, 코인 증가와 금고 승리를 실행한다. Go 저장소 회귀는 샘플 프로젝트를 다시 읽어 다섯 화면, UI5 조건 분기와 typed string-list 상태가 유효한지 확인한다. format13 HTML core 검사는 같은 샘플에서 `ui`를 제거하고 `questAccepted`를 미리 참으로 둔 사본을 내보내 두 레벨의 핵심 플레이를 실행한다. 이 검사는 Game UI 상호작용이나 전체 퀘스트 시나리오를 입증하지 않는다. 형식13 core 내보내기·실행은 PR [#212](https://github.com/zxcv859500/vibereal/pull/212)에서 병합했다. 명령·로그·fixture 해시는 [format13 HTML Linux 근거](verification/game03-html-format13-core-linux-20261211/summary.json)에, UI5 조건 대화 분기 근거는 [별도 기록](verification/game03-conditional-dialogue-ui5-linux-20261210/summary.json)에 있다. Game UI가 포함된 샘플, 네이티브 형식13 실행, 실제 Mac/Windows GUI·GPU·device 인수는 남아 있다.
+Node 시뮬레이션은 실제 샘플의 대화 열기, 페이지 이동·복귀, 모달 입력 차단, boolean 수락·거절 경로, 체크포인트의 결과 페이지 복원, 일지 투영, 두 레벨 진행, 보물 수령, 코인 증가와 금고 승리를 실행한다. Go 저장소 회귀는 샘플 프로젝트를 다시 읽어 다섯 화면, UI5 조건 분기와 typed string-list 상태가 유효한지 확인한다. format13 HTML core 검사는 두 레벨의 핵심 플레이를 별도로 확인한다. Game UI가 포함된 전체 샘플의 standalone HTML은 `quest_talk`에서 대화를 열고 세부 화면 이동, 수락·거절 action, UI5 두 분기, 결과 화면 복귀 및 restart를 실제 Chromium에서 실행한다. Go export test는 UI payload 분리와 PNG metadata를 검증하고, Node worker/renderer test는 modal 입력 차단·revisioned command를 확인한다. 형식13 core와 Game UI HTML 지원은 각각 PR [#212](https://github.com/zxcv859500/vibereal/pull/212)과 후속 feature PR에서 병합한다. 실행 명령·로그·fixture 해시는 [Game UI Linux 근거](verification/game03-html-game-ui-linux-20261211/summary.json)에 기록한다. 네이티브 형식13 실행, 실제 Mac/Windows GUI·GPU·device 인수는 남아 있다.
 
 ## 프로젝트 대화 흐름 지도
 
@@ -35,7 +35,7 @@ Game UI 디자이너의 **대화 흐름 보기**는 저장된 모든 화면을 �
 
 지도와 카드·화살표는 저장된 프로젝트를 기준으로 한다. 화면 초안이 미저장 상태면 지도를 열기 전에 확인한다. 경로 목록에서 버튼 경로를 골라 동작 편집기를 적용해도 현재 화면 초안만 바뀌며, **화면 적용/화면 저장**을 누르기 전까지 프로젝트에는 반영하지 않는다. 편집기를 취소하면 저장본과 초안 경로 모두 바뀌지 않는다. 화면 목록에서 대상을 고르고 **선택 화면 편집**을 누르면 해당 화면을 기존 디자이너에서 연다. Linux source guard는 양 플랫폼의 경로 출처·버튼 선택·기존 편집기 연결과 초안 보호를 확인하지만 AppKit/GDI의 실제 그리기와 조작은 Mac/Windows에서 확인해야 한다.
 
-이 파일은 샘플의 참조 시나리오다. standalone HTML 플레이어는 형식13의 다중 레벨 core만 지원하며 Game UI, save slot, actor 참조가 포함된 복합 값, 동적 actor 수명 기능이 있는 프로젝트는 아직 거부한다. 이 샘플에는 `ui`가 있으므로 전체 샘플을 HTML로 직접 내보내고 대화 화면을 실행하는 인수는 남아 있다. 네이티브 앱의 형식13 플레이·내보내기도 계속 차단된다. Linux CPU 검사는 macOS/Windows 네이티브 창·GPU·기기 인수를 대신하지 않으며, Game UI 화면의 편집기에서 작성하고 실제 앱에서 확인하는 인수는 남아 있다.
+이 파일은 샘플의 참조 시나리오다. standalone HTML은 형식13 Game UI의 화면 표시·버튼 행동·화면 이동/resume/restart·UI5 boolean 분기·scalar/string-list text binding·PNG를 지원한다. title 화면, `newGame`/`returnToTitle`, save slot/identity, actor 참조 복합 값과 동적 actor 수명 기능이 포함된 프로젝트는 계속 거절한다. 네이티브 앱의 형식13 플레이·내보내기도 계속 차단된다. Linux Chromium/CPU 검사는 macOS/Windows 네이티브 창·GPU·기기 인수를 대신하지 않으며, Game UI 실제 앱 인수는 남아 있다.
 
 ## 대화 화면 템플릿
 
@@ -43,7 +43,7 @@ Game UI 디자이너의 **대화 흐름 보기**는 저장된 모든 화면을 �
 
 저장 응답을 확인하면 디자이너가 새 화면을 선택한다. 화자·대사·선택지 문구와 배치는 기존 속성 폼과 캔버스에서 수정한다. 화면 이동은 Button의 **클릭 동작**에서 적용 범위가 맞는 모달 `pause` 화면을 고르고 UI4 승격을 확인한다. 선택 뒤 결과 페이지는 boolean 변수와 UI5 참·거짓 경로를 지정한다. 기존 `resume` intent로 현재 페이지를 닫고, 선택지에는 변수 설정·함수 호출 등 기존 행동을 연결한다.
 
-이 기능은 화살표를 끌어 놓아 연결하는 자유 배치 그래프나 범용 퀘스트 데이터베이스를 제공하지 않는다. 경로 편집은 지도에서 고른 원본 버튼의 기존 동작 폼을 재사용한다. 퀘스트·보상 전역 변수는 **퀘스트·보상 데이터** 창에서 관리하고, 조건·완료·보상 지급은 프로젝트 규칙과 버튼 동작에서 구성한다. format13 다중 레벨 core의 standalone HTML 실행은 지원하지만, Game UI runtime·save slot·actor 참조 복합 값·동적 actor 수명·네이티브 플레이어와 GUI/GPU 인수는 계속 gate 상태다.
+이 기능은 화살표를 끌어 놓아 연결하는 자유 배치 그래프나 범용 퀘스트 데이터베이스를 제공하지 않는다. 경로 편집은 지도에서 고른 원본 버튼의 기존 동작 폼을 재사용한다. 퀘스트·보상 전역 변수는 **퀘스트·보상 데이터** 창에서 관리하고, 조건·완료·보상 지급은 프로젝트 규칙과 버튼 동작에서 구성한다. format13 Game UI runtime의 제한된 standalone HTML 경로는 지원하지만, title flow·save slot·actor 참조 복합 값·동적 actor 수명·네이티브 플레이어와 실제 GUI/GPU 인수는 계속 gate 상태다.
 
 ## 관련 파일
 

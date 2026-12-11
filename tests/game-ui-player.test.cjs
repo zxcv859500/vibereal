@@ -1,0 +1,99 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+global.window=globalThis;global.CANNON=require('../web/vendor/cannon.min.js');
+for(const name of ['scene/transforms','scene/value_types','scene/components','scene/format','physics','runtime/behavior','runtime/simulation','runtime/checkpoint_codec'])require('../web/'+name+'.js');
+const layout=require('../web/game-ui/layout.js'),gameUIRuntime=require('../web/game-ui/runtime.js'),player=require('../web/game-ui/player.js');
+
+function node(id,type,parent,position,size){
+  const value={id,name:id,type,parent,rect:{anchor:[0,0],pivot:[0,0],position,size},visible:true,enabled:true,hitTest:type==='button'?'auto':'none'};
+  if(type==='container')Object.assign(value,{layout:'canvas',gap:0,padding:[0,0,0,0],clip:false,background:'#00000080'});
+  if(type==='button')Object.assign(value,{text:id,fontSize:16,color:'#ffffffff',align:'center',wrap:false,background:'#123456ff'});
+  return value;
+}
+function screen(id,role,modal,buttonAction){
+  return {id,name:id,role,modal,levels:['A'],root:'root',nodes:[node('root','container','',[0,0],[100,100]),{...node('button','button','root',[10,10],[40,20]),onClick:buttonAction}]};
+}
+function ui(){return {version:5,referenceSize:[100,100],images:[],screens:[
+  screen('hud','hud',false,{kind:'screen',screenId:'pause'}),
+  screen('pause','pause',true,{kind:'intent',intent:'resume'})
+]};}
+
+function workerHarness(){
+  const messages=[],variables={'game:flag':false,'level:count':0};let started=false,lastInput={paused:false},ticks=0,onTick=null,clock=0;
+  const world={
+    start(){started=true;return true;},isStarted(){return started;},
+    input(value){lastInput={...value};},advance(dt){if(started&&!lastInput.paused)ticks+=dt;},
+    snapshot(){return {playTime:ticks,logic:{variables:{...variables}}};},
+    dispatch(actions){for(const action of actions)if(action.type==='add')variables[action.variable]+=action.value;},
+    validateActions(actions){return actions;},bindUIActions(){},dispose(){},
+  };
+  const context={
+    performance:{now(){clock+=16;return clock;}},setInterval(fn){onTick=fn;return 1;},clearInterval(){},
+    postMessage(value){messages.push(value);},close(){},VibeSimulation:{create(_scene,_colliders,_functions,_context,options){assert.equal(options.deferStart,true);return world;}},
+    VibeRuntimePrograms:{validate(value){return {logic:value.logic,projectFunctions:value.projectFunctions};}},VibeGameUIRuntime:gameUIRuntime,
+  };
+  context.self=context;
+  vm.runInNewContext(fs.readFileSync(require.resolve('../web/runtime/worker.js'),'utf8'),context);
+  return {messages,world,variables,send:data=>context.onmessage({data}),tick(){onTick?.();},get lastInput(){return lastInput;}};
+}
+
+test('standalone worker runs the real Game UI visit and returns screen navigation receipts',()=>{
+  const h=workerHarness();
+  h.send({type:'start',scene:{logic:{version:8}},colliders:[],projectFunctions:[],projectVersion:13,
+    gameUI:{ui:ui(),imageSizes:{},levelId:'A',visitEpoch:'html:A:1',resourceRevision:1},uiViewport:{width:100,height:100,revision:1}});
+  assert.equal(h.world.isStarted(),true,'playing UI starts the simulation after bindings are installed');
+  let frame=h.messages.find(message=>message.type==='frame');
+  assert.ok(frame?.ui);assert.equal(frame.ui.projections[0].screenId,'hud');
+  const initialButton=frame.ui.projections[0].nodes.find(item=>item.id==='button');
+  assert.equal(layout.hitTest(frame.ui.projections[0],initialButton.rect[0]+1,initialButton.rect[1]+1).kind,'activate',JSON.stringify(frame.ui.projections[0]));
+  const activate=(snapshot,seq,screenId)=>{
+    const projection=snapshot.ui.projections.find(item=>item.screenId===screenId),button=projection.nodes.find(item=>item.id==='button');
+    h.send({type:'uiCommand',command:{seq,visitEpoch:snapshot.ui.visitEpoch,resourceRevision:snapshot.ui.resourceRevision,
+      frame:snapshot.ui.frame,viewportRevision:snapshot.ui.viewportRevision,kind:'activate',screenId,nodeId:'button',
+      x:button.rect[0]+1,y:button.rect[1]+1}});
+    return h.messages.at(-1);
+  };
+  const opened=activate(frame,1,'hud');
+  assert.equal(opened.type,'uiReceipt');assert.equal(opened.receipt.status,'applied',JSON.stringify(opened.receipt));
+  assert.equal(opened.ui.phase,'paused');assert.equal(h.lastInput.paused,true,'modal UI blocks gameplay input and world time');
+  const resumed=activate(opened,2,'pause');
+  assert.equal(resumed.receipt.status,'applied');assert.equal(resumed.ui.phase,'playing');
+  assert.equal(h.lastInput.paused,false);
+});
+
+class Element {
+  constructor(tag){this.tagName=tag.toUpperCase();this.dataset={};this.style={};this.children=[];this.listeners={};this.attributes={};this.disabled=false;this.parentNode=null;this.textContent='';}
+  appendChild(child){if(child.parentNode)child.remove();this.children.push(child);child.parentNode=this;return child;}
+  remove(){if(!this.parentNode)return;this.parentNode.children=this.parentNode.children.filter(value=>value!==this);this.parentNode=null;}
+  setAttribute(key,value){this.attributes[key]=String(value);}
+  addEventListener(name,callback){(this.listeners[name]||=[]).push(callback);}
+  getBoundingClientRect(){return {left:0,top:0,width:100,height:100};}
+  closest(selector){return selector==='button[data-ui-type="button"]'&&this.tagName==='BUTTON'?this:null;}
+  emit(name,event){for(const callback of this.listeners[name]||[])callback(event);}
+}
+
+test('HTML DOM renderer maps projected buttons to revisioned worker commands and traps modal clicks',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  global.document={createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const container=new Element('main'),renderer=player.create(container,{...ui(),images:[{id:'logo',png:'AA=='}]}),sent=[];
+    const projection=layout.projectScreen(ui(),'hud',100,100,{},{});
+    projection.nodes.push({id:'portrait',type:'image',rect:[2,2,10,10],clip:[0,0,100,100],visible:true,enabled:true,
+      hitTest:'pass',imageId:'logo',fit:'contain',tint:'#80FF00FF'});
+    const frame={version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:7,viewportRevision:2,processedSeq:3,
+      blocksGameplay:false,projections:[projection],width:100,height:100};
+    renderer.render(frame,command=>sent.push(command));
+    const stage=container.children[0],button=stage.children.find(value=>value.dataset.uiNode==='button');
+    assert.equal(button.textContent,'button');assert.equal(button.style.left,'10px');
+    const portrait=stage.children.find(value=>value.dataset.uiNode==='portrait');
+    assert.match(portrait.children[0].style.filter,/^url\(#vibe-game-ui-tint-/);
+    assert.equal(portrait.style.backgroundColor,'transparent','transparent PNG pixels must not become solid tint blocks');
+    const event={target:button,clientX:20,clientY:15,preventDefault(){},stopPropagation(){}};
+    stage.emit('pointerdown',event);stage.emit('click',event);
+    assert.deepEqual(sent[0],{seq:4,visitEpoch:'html:A:1',resourceRevision:1,frame:7,viewportRevision:2,
+      kind:'activate',screenId:'hud',nodeId:'button',x:20,y:15});
+    const modal={...frame,blocksGameplay:true,projections:[{...projection,modal:true}]};
+    renderer.render(modal,()=>{});assert.equal(stage.style.pointerEvents,'auto');
+    renderer.dispose();assert.equal(container.children.length,0);
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});

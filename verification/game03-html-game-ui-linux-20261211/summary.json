@@ -1,0 +1,76 @@
+{
+  "objective": "Standalone format13 Game UI support for GAME-03",
+  "recorded_at_utc": "2026-12-11T17:42:45Z",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "02417bd0732f06048978de05382e8245c6dcc16a",
+  "branch": "codex/game03-html-game-ui-runtime-20261211",
+  "source_fixture": {
+    "path": "examples/Generic-Health-Inventory.vibereal.json",
+    "sha256": "1fca8c1ba834f4d028a470dcbab928b19148ea3ffbab8a45046b5a7a3ec32f7d"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-compiled.test.cjs tests/game-ui-execution-context.test.cjs tests/game-ui-layout.test.cjs tests/game-ui-player.test.cjs tests/game-ui-runtime.test.cjs tests/levels.test.cjs",
+      "status": "passed",
+      "tests": 89,
+      "passed": 89,
+      "failed": 0,
+      "log": "node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameReleaseHTMLFormat13CoreAndFeatureGates|TestGameUIDesktopExportGates' -count=1",
+      "status": "passed",
+      "log": "go-test.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "status": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "npm run test:browser:game-ui",
+      "status": "passed",
+      "scope": "The production Go HTML exporter generated the complete GAME-03 sample. Headless Chromium served it over an ephemeral localhost server and opened details/dialogue, applied accept and decline actions, followed both UI5 branches, resumed, then restarted gameplay.",
+      "log": "browser-smoke.log"
+    },
+    {
+      "command": "node --check changed JavaScript files; git diff --check",
+      "status": "passed",
+      "log": "syntax-diff.log"
+    }
+  ],
+  "platforms": {
+    "linux": "Go export, Node runtime tests, Chromium smoke passed",
+    "macos": "not tested; AppKit/GPU/device/package acceptance remains external",
+    "windows": "not tested; Win32/D3D/GPU/device/package acceptance remains external"
+  },
+  "remaining_html_gates": [
+    "title screens and newGame/returnToTitle flows",
+    "save identity and persistent save slots",
+    "actor-reference composite values",
+    "dynamic actor lifecycle"
+  ],
+  "native_format13_gate": "unchanged; native playback/export remains blocked pending native GUI/GPU/package acceptance",
+  "ci": "No GitHub Actions run was started, restarted, or canceled. These are local Linux results, not GitHub status checks.",
+  "prior_attempts_log": "browser-first-attempts.log",
+  "pull_request": "implementation and quota-free verification are complete; PR creation follows this evidence record",
+  "file_sha256": {
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "4c9fe17ac58aca115c186b4905e5b79e5309ad0a84661b538e8231e9e32bc464",
+    "docs/GAME-UI-CONTRACT.ko.md": "ab611cdb80672d9ef499754ac46e1a9258f0b9e0484c0c090e8ec0a3d19d8e21",
+    "docs/ROADMAP.ko.md": "1d8b4ee5b71b98b6fe5674d36514b1a96ef686a74bb99e7f5705509389357692",
+    "docs/REMAINING-WORK.ko.md": "501ce7f24acdbc17ddd83c58df109d909c4affa69f4bd86d2bb4e72b166b42c1",
+    "internal/studio/desktop_savegame.go": "2b4faa603b802ecacc7ba192ef041b85df9536cd6c2687fd01da965501b64348",
+    "internal/studio/export.go": "cf2f39be51344c913f7cb23e7b59e513f9b69ad6d8ea1ba604bf4d3edbaddb6e",
+    "internal/studio/export_cli.go": "327f18ab9c349da16520d03faca7e4af2077495b256d3ef28f68d0e57075a13e",
+    "internal/studio/export_release_html_test.go": "40c7714da5bbe36fed699154e83e7bcb09f0937d7dfb60862e8d5ccf83219283",
+    "package.json": "3d405ab2cc62ddbe63a5e9c7ed7afa43add7f4b6936e9aaab40c166357ff55a8",
+    "web/engine.js": "e163717aff51086a5dfba2aa7c0f6856755f80f9f4d420a56aaa8342f8d57228",
+    "web/player.tmpl": "d9cc40cba73471dee5536dd184aa69d1a96a3eda038630872143864a565418cf",
+    "web/runtime/client.js": "b8c6493129d2191ff88cb8dd2b7738b11dc3058a9e69581f87bb28a08f443d99",
+    "web/runtime/levels.js": "0e99e4498080b04b216e2b08a450e9479a6152d9bd6ba60a92111594b798e207",
+    "web/runtime/worker.js": "6df464517ead589852fb33c60552d97a9d554334eb64cdba6c671d30161b5d89",
+    "web/game-ui/player.js": "544a3e9a5c78921cdae805f606723090307af382455140fed4e283002fa40d1c",
+    "tests/browser-game-ui.cjs": "b373c4ee9e9e5f19592f2fcc7d93f1ce6e994eec1dd8c41cad9b280312cda43a",
+    "tests/game-ui-player.test.cjs": "4fa7c56bc2eba59968dc58517140b714893367e1057f20823e32e50b5fa8229a"
+  }
+}

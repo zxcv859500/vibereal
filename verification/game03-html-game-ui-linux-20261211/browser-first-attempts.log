@@ -1,0 +1,5 @@
+# Browser smoke attempts before the passing run
+
+1. Direct file:// navigation was rejected by this Cloud Chromium environment with ERR_BLOCKED_BY_ADMINISTRATOR. The test now serves the temporary standalone HTML from an ephemeral localhost port.
+2. The first localhost renderer run assembled the template directly, passed dialogue open, accept action, accepted branch, and resume, then the decline click timed out because the same run had already set game:questAccepted=true and the decline button was correctly hidden. The test now reloads the exported sample between accept and decline scenarios.
+3. The passing test now obtains its HTML by calling the production Go export path through TestWriteGameUISampleHTMLForBrowser, then drives it in Chromium over localhost. See browser-smoke.log.

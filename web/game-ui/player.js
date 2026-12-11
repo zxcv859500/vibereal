@@ -1,0 +1,170 @@
+/* DOM renderer and pointer bridge for the standalone HTML Game UI player. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.VibeGameUIPlayer = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function create(container, ui) {
+    if (!container || !ui || !Array.isArray(ui.images)) throw new Error('HTML Game UI renderer needs a container and image catalog.');
+    var stage = document.createElement('div');
+    stage.className = 'vibe-game-ui';
+    stage.setAttribute('role', 'region');
+    stage.setAttribute('aria-label', '게임 화면 UI');
+    stage.style.cssText = 'position:absolute;inset:0;z-index:10;overflow:hidden;pointer-events:none;';
+    if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+    container.appendChild(stage);
+
+    var svgNS = 'http://www.w3.org/2000/svg', filters = new Map(), filterNumber = 0;
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+    var defs = document.createElementNS(svgNS, 'defs');
+    svg.appendChild(defs);
+    stage.appendChild(svg);
+
+    var images = new Map(ui.images.map(function (image) { return [image.id, 'data:image/png;base64,' + image.png]; }));
+    var elements = new Map(), frame = null, send = null, pending = false, lastPointer = null;
+
+    function tintFilter(color) {
+      var key = color.toLowerCase(), existing = filters.get(key);
+      if (existing) return existing;
+      var values = [1, 3, 5, 7].map(function (offset) { return parseInt(key.slice(offset, offset + 2), 16) / 255; });
+      var id = 'vibe-game-ui-tint-' + (++filterNumber), filter = document.createElementNS(svgNS, 'filter');
+      filter.setAttribute('id', id);
+      filter.setAttribute('color-interpolation-filters', 'sRGB');
+      var matrix = document.createElementNS(svgNS, 'feColorMatrix');
+      matrix.setAttribute('type', 'matrix');
+      matrix.setAttribute('values', [values[0],0,0,0,0, 0,values[1],0,0,0, 0,0,values[2],0,0, 0,0,0,values[3],0].join(' '));
+      filter.appendChild(matrix);
+      defs.appendChild(filter);
+      var reference = 'url(#' + id + ')';
+      filters.set(key, reference);
+      return reference;
+    }
+
+    function elementFor(node) {
+      var key = node.screenId + ':' + node.id, current = elements.get(key);
+      if (!current || current.kind !== node.type) {
+        if (current) current.element.remove();
+        var element = node.type === 'button' ? document.createElement('button') : document.createElement('div');
+        if (node.type === 'button') element.type = 'button';
+        if (node.type === 'image') {
+          var image = document.createElement('img');
+          image.draggable = false;
+          image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;';
+          element.appendChild(image);
+        }
+        element.dataset.uiScreen = node.screenId;
+        element.dataset.uiNode = node.id;
+        element.dataset.uiType = node.type;
+        element.style.cssText = 'position:absolute;box-sizing:border-box;margin:0;min-width:0;min-height:0;';
+        if (node.type === 'button') element.style.cssText += 'padding:0;border:0;font:inherit;cursor:pointer;';
+        current = {kind: node.type, element: element};
+        elements.set(key, current);
+      }
+      current.element.dataset.uiScreen = node.screenId;
+      current.element.dataset.uiNode = node.id;
+      current.element.dataset.uiType = node.type;
+      return current.element;
+    }
+
+    function styleNode(element, node, order, scale) {
+      var rect = node.rect, clip = node.clip || [0, 0, frame.width, frame.height];
+      element.style.left = rect[0] + 'px';
+      element.style.top = rect[1] + 'px';
+      element.style.width = rect[2] + 'px';
+      element.style.height = rect[3] + 'px';
+      element.style.zIndex = String(order);
+      element.style.display = node.visible ? (node.type === 'container' || node.type === 'image' ? 'block' : 'flex') : 'none';
+      element.style.pointerEvents = node.hitTest === 'pass' ? 'none' : 'auto';
+      element.style.clipPath = 'inset(' + Math.max(0, clip[1] - rect[1]) + 'px ' +
+        Math.max(0, rect[0] + rect[2] - clip[0] - clip[2]) + 'px ' +
+        Math.max(0, rect[1] + rect[3] - clip[1] - clip[3]) + 'px ' +
+        Math.max(0, clip[0] - rect[0]) + 'px)';
+      element.setAttribute('aria-label', node.name || node.id);
+      if (node.type === 'container') {
+        element.style.backgroundColor = node.background || 'transparent';
+        element.style.overflow = node.clip ? 'hidden' : 'visible';
+      } else if (node.type === 'image') {
+        var image = element.children[0];
+        image.src = images.get(node.imageId) || '';
+        image.alt = node.name || '';
+        image.style.objectFit = node.fit || 'contain';
+        image.style.filter = node.tint && node.tint.toLowerCase() !== '#ffffffff' ? tintFilter(node.tint) : 'none';
+        element.style.backgroundColor = 'transparent';
+      } else {
+        element.textContent = node.resolvedText === undefined ? node.text : node.resolvedText;
+        element.style.color = node.color;
+        element.style.backgroundColor = node.background || 'transparent';
+        element.style.fontSize = (node.fontSize * scale) + 'px';
+        element.style.textAlign = node.align || 'left';
+        element.style.whiteSpace = node.wrap ? 'pre-wrap' : 'pre';
+        element.style.overflowWrap = node.wrap ? 'anywhere' : 'normal';
+        element.style.alignItems = 'center';
+        element.style.justifyContent = node.align === 'center' ? 'center' : node.align === 'right' ? 'flex-end' : 'flex-start';
+        if (node.type === 'button') {
+          element.disabled = !node.enabled;
+          element.setAttribute('aria-disabled', node.enabled ? 'false' : 'true');
+        }
+      }
+    }
+
+    function render(next, dispatch) {
+      if (!next || !Array.isArray(next.projections)) return;
+      if (frame && next.processedSeq > frame.processedSeq) pending = false;
+      frame = next;
+      send = dispatch;
+      var visible = new Set(), order = 0, modal = false;
+      next.projections.forEach(function (projection) {
+        modal = modal || projection.modal;
+        projection.nodes.forEach(function (node) {
+          var decorated = Object.assign({screenId: projection.screenId}, node);
+          var element = elementFor(decorated), key = decorated.screenId + ':' + decorated.id;
+          visible.add(key);
+          styleNode(element, decorated, ++order, projection.scale || 1);
+          stage.appendChild(element);
+        });
+      });
+      stage.style.pointerEvents = next.blocksGameplay || modal ? 'auto' : 'none';
+      for (var entry of elements) if (!visible.has(entry[0])) entry[1].element.style.display = 'none';
+      stage.dataset.visitEpoch = next.visitEpoch;
+      stage.dataset.frame = String(next.frame);
+    }
+
+    stage.addEventListener('pointerdown', function (event) {
+      var rect = stage.getBoundingClientRect();
+      lastPointer = {target: event.target, x: event.clientX - rect.left, y: event.clientY - rect.top};
+      if (frame?.blocksGameplay || frame?.projections.some(function (projection) { return projection.modal; })) {
+        event.preventDefault(); event.stopPropagation();
+      } else if (event.target?.dataset?.uiType) event.stopPropagation();
+    }, true);
+    stage.addEventListener('click', function (event) {
+      var button = event.target?.closest?.('button[data-ui-type="button"]');
+      var rect = stage.getBoundingClientRect();
+      var point;
+      if (event.detail === 0 && button) {
+        var buttonRect = button.getBoundingClientRect();
+        point = {x: buttonRect.left - rect.left + buttonRect.width / 2, y: buttonRect.top - rect.top + buttonRect.height / 2};
+      } else if (lastPointer && lastPointer.target === event.target) point = lastPointer;
+      else point = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+      lastPointer = null;
+      event.preventDefault(); event.stopPropagation();
+      if (!frame || !button || button.disabled || pending || typeof send !== 'function') return;
+      pending = true;
+      send({seq:frame.processedSeq+1,visitEpoch:frame.visitEpoch,resourceRevision:frame.resourceRevision,
+        frame:frame.frame,viewportRevision:frame.viewportRevision,kind:'activate',screenId:button.dataset.uiScreen,
+        nodeId:button.dataset.uiNode,x:point.x,y:point.y});
+    }, true);
+
+    return {
+      render: render,
+      dispose: function () { elements.forEach(function (entry) { entry.element.remove(); }); elements.clear(); stage.remove(); frame = null; send = null; }
+    };
+  }
+
+  return {create: create};
+}));

@@ -80,7 +80,7 @@
     const lookAt=new T.Vector3(), ray=new T.Raycaster(), ndc=new T.Vector2();
     let target=new T.Vector3(0,0,0), yaw=0.56, pitch=0.53, zoom=1;
     let mode='edit', actor=null, score=0, remaining=null;
-    let runtime=null, generation=0, jumps=0;
+    let runtime=null, generation=0, jumps=0,uiViewportRevision=1,uiViewportSize=null;
     let previousRenderPoses=null,currentRenderPoses=null,previousRenderAt=0,currentRenderAt=0;
     let savedView=null, message='', lastTime=0, frame=0, disposed=false;
     let width=1, height=1, drag=null, shapeDrag=null;
@@ -106,11 +106,20 @@
 
     function resize() {
       width=Math.max(1,container.clientWidth); height=Math.max(1,container.clientHeight);
+      syncUIViewport();
       if(renderer) renderer.setSize(width,height,false);
       else {canvas.width=width;canvas.height=height;}
       updateCamera(0,true);
       updateSelectionGizmo();
       updateTransformGizmo();
+    }
+
+    function syncUIViewport() {
+      if(uiViewportSize && (uiViewportSize.width!==width || uiViewportSize.height!==height))uiViewportRevision++;
+      uiViewportSize={width,height};
+      const viewport={...uiViewportSize,revision:uiViewportRevision};
+      runtime?.uiViewport?.(viewport);
+      return viewport;
     }
 
     function updateCamera(delta, instant=false) {
@@ -870,8 +879,11 @@
         const connect=options.connectRuntime || window.VibeRuntime.desktop;
         const playable=entry ? {...scene, arrivalGateId:entry.actorId || '', visit:entry.visit,gameState:entry.gameState} : scene;
         let travelling=false;
-        runtime=connect({scene:playable,colliders:colliderBounds(),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {})}, snapshot => {
+        const gameUI=options.getGameUIConfig?.(scene,playable)??options.gameUI??null;
+        runtime=connect({scene:playable,colliders:colliderBounds(),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {}),
+          ...(gameUI?{gameUI,uiViewport:syncUIViewport()}: {})}, (snapshot,ui) => {
           if (run!==generation || travelling) return;
+          options.onGameUI?.(ui,command=>runtime?.uiCommand?.(command));
           if (snapshot.portal && options.onPortal) {
             travelling=true;
             queueMicrotask(() => {
@@ -880,7 +892,10 @@
               catch (error) { failed(error); }
             });
           } else applyFrame(snapshot);
-        }, failed);
+        }, failed, receipt=>{
+          if(run!==generation||travelling)return;
+          if(receipt?.status==='transition'&&receipt.transition?.intent==='restart')options.onUITransition?.(receipt.transition);
+        });
         inputChanged();
       } catch (error) { failed(error); }
     }

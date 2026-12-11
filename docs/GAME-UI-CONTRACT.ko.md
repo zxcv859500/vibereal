@@ -6,7 +6,7 @@
 
 첫 구현은 공개 프로젝트 데이터·엄격한 검증·저장/되돌리기·참조/이미지 보존·공통 CPU 배치다. 이어서 작성 폼/AI, UI 이벤트·phase/compiled frame, GPU text/image와 모든 backend, 동일 게임 배포를 연결한다. 첫 단계만으로 UI-01/02 완료, 화면 표시 또는 실제 게임 UI 제작 가능이라고 표시하지 않는다.
 
-프로젝트 `ui` 필드를 선택적으로 추가하고 사용할 때 프로젝트 형식을 13으로 승격한다. Scene은 UI 라이브러리를 소유하지 않으며 기존 최대 12를 유지한다. 프로젝트 13은 기존 projectFunctions/prefabs/prefabInstances/prefabRuleOrders를 유지한다. UI 없는 구형 프로젝트는 형식/동작/직렬화를 그대로 유지한다. `ui:null`과 형식 12 이하의 ui 필드는 거절한다. 프로젝트13의 ui 생략은 허용하며 UI 삭제 뒤에도 형식13을 자동 하향하지 않는다. 구형 템플릿에 형식13을 내보내지 않는다. 실제 네이티브 조작·GPU·게임 배포 인수 전에는 형식13 프로젝트(ui 생략 포함)의 플레이·HTML·네이티브 배포를 진입점에서 설명과 함께 거절한다. UI를 조용히 삭제하거나 무시하지 않는다. 단일 Scene/AI 장면 편집은 공용 UI를 보존한다.
+프로젝트 `ui` 필드를 선택적으로 추가하고 사용할 때 프로젝트 형식을 13으로 승격한다. Scene은 UI 라이브러리를 소유하지 않으며 기존 최대 12를 유지한다. 프로젝트 13은 기존 projectFunctions/prefabs/prefabInstances/prefabRuleOrders를 유지한다. UI 없는 구형 프로젝트는 형식/동작/직렬화를 그대로 유지한다. `ui:null`과 형식 12 이하의 ui 필드는 거절한다. 프로젝트13의 ui 생략은 허용하며 UI 삭제 뒤에도 형식13을 자동 하향하지 않는다. 구형 템플릿에 형식13을 내보내지 않는다. 네이티브 앱의 형식13 플레이·네이티브 배포는 실제 GUI·GPU·패키지 인수 전까지 진입점에서 설명과 함께 거절한다. standalone HTML은 지원하는 Game UI 실행 경로를 포함하지만 제목 화면 전환, 저장 슬롯/identity, actor 참조 복합 값과 동적 actor 수명 등 별도 미지원 기능은 계속 거절한다. UI를 조용히 삭제하거나 무시하지 않는다. 단일 Scene/AI 장면 편집은 공용 UI를 보존한다.
 
 ## 공개 데이터 v1~v5
 
@@ -40,7 +40,13 @@ UI5는 `{kind:"branch",variable:"game:questAccepted",trueScreenId:"accepted",fal
 
 샘플 퀘스트는 수락 여부에 따라 전용 수락·거절 결과 페이지로 이동한다. Go 저장 검증, JavaScript 런타임, macOS 편집 모델과 Windows portable 모델이 변수 참조·대상 화면·버전 승격을 검증한다. UI5 소스와 Linux 검증은 프로젝트 형식13 플레이·내보내기 제한과 실제 Mac/Windows GUI·GPU/device 인수를 해제하지 않는다.
 
-이 기능은 Game UI의 데이터·작성·CPU 투영 계약을 확장한다. 프로젝트 형식 13의 제품 플레이·HTML/native 내보내기 gate, 실제 macOS/Windows GUI·GPU 표시와 패키지 인수는 그대로 별도 조건이다.
+이 기능은 Game UI의 데이터·작성·CPU 투영 계약을 확장한다. standalone HTML은 아래 지원 범위의 형식13 Game UI를 실행한다. 네이티브 형식13 플레이·배포 gate와 실제 macOS/Windows GUI·GPU 표시 및 패키지 인수는 그대로 별도 조건이다.
+
+## 형식13 standalone HTML Game UI 실행 범위
+
+standalone HTML은 `ui`와 검증된 PNG 크기 metadata를 core simulation payload와 분리해 포함한다. Worker의 실제 simulation adapter가 Game UI 버튼 action을 적용하고 projection을 생성하며, 화면 이동·resume·restart·UI5 boolean branch를 실행한다. 화면의 scalar/string-list text binding과 PNG image도 화면 크기에 맞춰 표시한다. modal 화면은 world input/tick을 멈추고 Game UI가 input을 소유한다. 레벨 전환 시 UI가 참조하는 game-level 변수만 전달한다.
+
+format13 샘플의 전체 대화 경로는 standalone HTML에서 열기, 세부 화면 왕복, 수락/거절 action, 두 조건 분기, 결과 화면 닫기와 재시작까지 지원한다. 프로젝트의 title 화면과 `newGame`/`returnToTitle` 전환, persistent save slot/identity, actor reference composite values와 dynamic actor lifecycle은 이 HTML 경로에서 계속 거절한다. 이 지원은 네이티브 앱에서 형식13을 재생하거나 배포하는 gate를 해제하지 않는다. 실제 macOS/Windows Game UI canvas, GPU, IME, device-loss, packaged-game 인수도 별도다.
 
 ## 버튼 연결 v2/v4/v5와 실행 기반 · 소스 구현 중
 
@@ -175,7 +181,7 @@ CPU 준비는 프로세스에서 동시에 하나와 최신 대기 하나로 제
 
 미리보기는 현재 편집기가 실제로 사용하는 backend를 따른다. Metal·OpenGL(macOS), Direct3D11·OpenGL(Windows)에 같은 계획을 전달한다. Windows OpenGL 캔버스는2048 이상 텍스처, clamp-to-edge와 비차단 sync/fence 기능을 확인하며 부족하면 캔버스 오류로 안내한다. 기존3D 세계 OpenGL의 지원 여부를 이 추가 캔버스 조건으로 바꾸지 않는다. 별도 GL 컨텍스트는 현재 컨텍스트를 저장·복원하며 기존 뷰포트의 그리기 진입에서도 자기 컨텍스트를 바인딩한다.
 
-이 계약의 CPU·컴파일 검사는 실제 GPU 표시·글자 선명도·IME·지원 기기 인수를 대신하지 않는다. 직접 이동/크기 조절의 소스 연결은 아래 계약을 따른다. 실제 조작 인수, 게임 UI 이벤트·타이틀/일시 정지·게임 중 표시와 내보내기는 남아 있다. 형식13의 플레이·HTML·네이티브 내보내기 제한은 해당 런타임 인수 전까지 유지한다.
+이 계약의 CPU·컴파일 검사는 실제 GPU 표시·글자 선명도·IME·지원 기기 인수를 대신하지 않는다. 직접 이동/크기 조절의 소스 연결은 아래 계약을 따른다. 실제 native 편집 조작과 게임 중 표시·배포 인수는 남아 있다. standalone HTML의 지원 Game UI 경로는 별도 실행 계약에 설명하며, title/new-game 흐름과 저장/actor lifecycle 기능은 계속 거절한다.
 
 ### 캔버스 선택·이동·크기 조절 · 소스 연결
 
