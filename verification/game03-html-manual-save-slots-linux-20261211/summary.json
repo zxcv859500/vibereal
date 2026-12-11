@@ -8,14 +8,15 @@
     "Captures current level logical visit, shared game variables and prior level visit records through correlated Worker RPC; it does not capture exact physics position, velocity, full frame or pending tasks.",
     "Manual slots are independent from the one latest portal autosave; New Game/Restart clears only portal autosave.",
     "Incompatible dataVersion slots remain visible for deletion or explicit overwrite; load is rejected.",
-    "Validates slot records and limits each aggregate slot container to 4 MiB; failed writes preserve prior storage contents and clear-all can recover malformed containers."
+    "Validates slot records and limits each aggregate slot container to 4 MiB; failed writes preserve prior storage contents and clear-all can recover malformed containers.",
+    "Progress capture uses a side-effect-free snapshot so saving does not consume pending audio events."
   ],
   "verification": [
     {
-      "command": "node --test tests/html-progress.test.cjs tests/game-ui-player.test.cjs tests/levels.test.cjs",
+      "command": "node --test tests/html-progress.test.cjs tests/game-ui-player.test.cjs tests/levels.test.cjs tests/simulation.test.cjs",
       "result": "PASS",
-      "tests": 32,
-      "coverage": "Slot serialization, limits, malformed recovery, incompatible version, failed write preservation, Worker request correlation, logical state restore, start-event suppression, autosave independence and stale capture rejection on restart."
+      "tests": 42,
+      "coverage": "Slot serialization, limits, malformed recovery, incompatible version, failed write preservation, Worker request correlation, logical state restore, start-event suppression, autosave independence and stale capture rejection on restart. Saving a visit also leaves pending audio events queued for the next frame."
     },
     {
       "command": "npm run test:browser:game-ui",
@@ -59,12 +60,13 @@
     "title": "feat(html): add browser-local manual save slots",
     "state": "open",
     "merged": false,
-    "independent_review": "pending"
+    "initial_review_head_sha": "a018c93e99bf0f3d58d09133ba6f1b8f6d8dc512",
+    "independent_review": "one P2 finding fixed; re-review pending"
   },
   "source_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "a5dce17ea0b544c06a7b5f4d1dce8a0447387d8dcaf898657d02e5a7513a317a",
-    "docs/REMAINING-WORK.ko.md": "d32b68eacf7d4544adce9daa202862cb329be1cfc2d30ee33ea531791a15d2e7",
-    "docs/ROADMAP.ko.md": "38a2307f9a6741c28cd5e86cdc2c12bd53db9193db0e6244fea62914e480b958",
+    "docs/REMAINING-WORK.ko.md": "3f492a8fcc06ce17fc606f0406133ce9d230bad5c32c86ba45555162f3dde808",
+    "docs/ROADMAP.ko.md": "8aebfedce40b68451efed13e0fc4ef16b257308d57c22bce62b1d206f206502c",
     "tests/browser-game-ui.cjs": "6013e86b5c7e9b8c9b7c8e1c3022e38b6004c8a809614d85ba70a81865a45ba4",
     "tests/game-ui-player.test.cjs": "60976c2972b059b9d4095e82a01c759d78834ea1219529941159bf11a5cca301",
     "tests/html-progress.test.cjs": "7728af49e063683ac03ecd7e87134a85cabd4692530370664d3324e1c0b656e8",
@@ -75,18 +77,47 @@
     "web/runtime/client.js": "2b50d27a68dbb20c129d6e7ee05c0565f30dd148818c2309b3f5f76e31e85ab0",
     "web/runtime/html-progress.js": "88da4227c7eb271ebc380e710f935cd78df1403171ec0cfc02b54a7218643905",
     "web/runtime/levels.js": "5eadc40c3c8234effcf3139e5c3350c5e84c6352622b1c01aa04cde510d12281",
-    "web/runtime/simulation.js": "0436057b34961b5fc4b090ecadb93e3b1732952a4ba11ef084b1c2bd67474cd9",
-    "web/runtime/worker.js": "89bae0509ae0de99549cb593636d2abe2b38bd20967bb260187c709fc24a4b7d"
+    "web/runtime/simulation.js": "deac6e257461e51d8f7118830521abf2725e95988721b4b9c9b56b6669ac3e70",
+    "web/runtime/worker.js": "89bae0509ae0de99549cb593636d2abe2b38bd20967bb260187c709fc24a4b7d",
+    "tests/simulation.test.cjs": "8dee223286c3c11c8420d52705c13c6708b4046366e956071583885cc6280fb4"
   },
   "evidence_sha256": {
-    "verification/game03-html-manual-save-slots-linux-20261211/targeted-node.log": "5b071ad4633fb9cf228f4bd8d0f73a3ee9bae8d430d93af9be245078977ee152",
-    "verification/game03-html-manual-save-slots-linux-20261211/browser-smoke.log": "ea5eb21c276f9053c0af28161bd92b97dd382e82f4ad05ee9f796fb4a1a8b468",
-    "verification/game03-html-manual-save-slots-linux-20261211/go-targeted.log": "08d236cb407d574d1c2337c9b5e86868ec55435cde50e2dc1d7139fe4dd770da",
+    "verification/game03-html-manual-save-slots-linux-20261211/targeted-node.log": "b7fe6632fb97617d2504d87708c129d14543a40a559f7c9517dc128ec249d0f3",
+    "verification/game03-html-manual-save-slots-linux-20261211/browser-smoke.log": "365c316c8010a2ed9769aee4af81e9db509909508f8950f4fad6def4560335ed",
+    "verification/game03-html-manual-save-slots-linux-20261211/go-targeted.log": "e11231006306c0f1ede7fe9301ade517529c145fd65e9a1b87b6750c23ccbc9b",
     "verification/game03-html-manual-save-slots-linux-20261211/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/game03-html-manual-save-slots-linux-20261211/syntax-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/game03-html-manual-save-slots-linux-20261211/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "verification/game03-html-manual-save-slots-linux-20261211/full-node-suite.log": "8c701b73a4e4d7e76d530be66df5757c4809666f91a602632a7659e2a2337521",
+    "verification/game03-html-manual-save-slots-linux-20261211/full-node-suite.log": "4993fbd7447e6a0362493b53864fee0c1140b63de29fb846b2b5f95ac5a1c4c6",
     "verification/game03-html-portal-progress-linux-20261211/node-tests-final.log": "8e25a964be841c65321c97c678009db0844b333e12d33b7d40927b84a691ec93"
   },
-  "evidence_log_normalization": "Trailing whitespace from Node test-runner formatting was removed; test names, outcomes and assertion details are unchanged."
+  "evidence_log_normalization": "Trailing whitespace from Node test-runner formatting was removed; test names, outcomes and assertion details are unchanged.",
+  "review_rounds": [
+    {
+      "reviewed_head_sha": "a018c93e99bf0f3d58d09133ba6f1b8f6d8dc512",
+      "reviewer": "independent subagent",
+      "scope": "save capture/audio side effects, Worker RPC, slot storage and recovery, UI, tests, docs and platform limits",
+      "findings": [
+        {
+          "severity": "P2",
+          "file": "web/runtime/simulation.js",
+          "issue": "captureProgressVisit used snapshot(), which drained pending audioEvents and discarded them.",
+          "resolution": "Changed capture to pure preview() and added a regression proving pending events remain for the next snapshot."
+        }
+      ],
+      "status": "fixed and locally revalidated; independent re-review pending"
+    }
+  ],
+  "github_workflow_observation": {
+    "head_sha": "a018c93e99bf0f3d58d09133ba6f1b8f6d8dc512",
+    "run_id": 48868755240,
+    "run_number": 206,
+    "name": "Cloud native QA",
+    "status_at_last_query": "pending",
+    "conclusion": null,
+    "combined_status_contexts": 0,
+    "actions_manually_started_restarted_or_canceled": false,
+    "waited_for_completion": false,
+    "local_verification_is_github_status": false
+  }
 }

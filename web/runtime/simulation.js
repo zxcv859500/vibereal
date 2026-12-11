@@ -1249,7 +1249,7 @@
     }catch(error){dispose();throw error;}
     const api={input:guard(input),advance:guard(advance),snapshot:guard(snapshot),preview,start:guard(start),isStarted:()=>started,dispatch:guard(dispatch),validateActions,bindUIActions:guard(bindUIActions),executionOrigins,dispose:guard(dispose),captureCheckpoint,checkCheckpointInput,checkpointInputBaseline:()=>({jump:lastJump,interact:lastInteract}),captureProgressVisit:guard(function(){
       if(portal!==null)throw new Error('레벨 이동 중에는 현재 진행을 저장할 수 없습니다.');
-      const frame=snapshot();
+      const frame=preview();
       return {hidden:[...hidden],...(modePreset.countdown?{remaining:timer}:{}),...(frame.logic?{logic:frame.logic}:{}),...(lifecycle?{
         lifecycle:{registry:frame.registry,placements:lifecycle.placements(authored),camera:frame.camera,collected:collectedCount}
       }:{})};
