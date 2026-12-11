@@ -1,0 +1,114 @@
+{
+  "feature": "INPUT-01 standalone HTML gamepad UI/gameplay contexts",
+  "status": "pr_open_review_pending",
+  "branch": "codex/input01-html-gamepad-ui-context-20261211",
+  "base_sha": "0808094643aa8794e709d3e0ced0c12f389c2327",
+  "recorded_at": "2026-12-11T15:25:14Z",
+  "updated_at": "2026-12-11T15:28:42Z",
+  "scope": {
+    "player": "Standalone exported HTML game",
+    "context_rule": "Gamepad input is suppressed while the player input-settings dialog is open; held jump/interact/restart actions remain blocked after returning to gameplay until each is released.",
+    "movement_rule": "Held direction input is released in the UI context and resumes on return to gameplay.",
+    "vibration_rule": "Gameplay haptics are not requested while the settings dialog is open.",
+    "out_of_scope": [
+      "Analog sensitivity or configurable deadzone",
+      "Gamepad navigation of the settings dialog",
+      "Physical gamepad/haptics acceptance",
+      "Mac/Windows native-player input contexts"
+    ]
+  },
+  "changes": [
+    "Added an explicit gameplay-context callback to the HTML gamepad poller.",
+    "The exported-player settings dialog suspends gamepad gameplay input and triggers an immediate release on open/close.",
+    "Held action buttons are suppressed after returning to gameplay until released; movement resumes, and UI-context actions do not trigger haptics."
+  ],
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/player-controls.test.cjs",
+        "exit_code": 0,
+        "result": "10/10 passed, including settings-dialog context suspension, held-action suppression on close, movement restoration, and gameplay-only vibration",
+        "log": "logs/node-player-controls.log"
+      },
+      {
+        "command": "go test -v ./internal/studio -run 'TestGameReleaseHTML' -count=1",
+        "exit_code": 0,
+        "result": "Standalone HTML export contract tests passed; player-controls source is embedded",
+        "log": "logs/go-html-export.log"
+      },
+      {
+        "command": "node --check web/player-controls.js",
+        "exit_code": 0,
+        "result": "Changed JavaScript parses successfully",
+        "log": "logs/js-syntax.log"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "result": "No whitespace errors in the current change",
+        "log": "logs/git-diff-check.log"
+      }
+    ],
+    "known_unrelated_failure": {
+      "command": "node --test --test-concurrency=1 tests/player-controls.test.cjs tests/engine.test.cjs tests/levels.test.cjs",
+      "exit_code": 1,
+      "result": "55/56 passed. The only failure is the existing format-13 Generic-Health-Inventory example rejected by web/runtime/levels.js, which accepts multi-level formats 3 through 10.",
+      "baseline_confirmation": "The same fixture/version gate failure is recorded for earlier INPUT-02 runs on the unchanged base behavior.",
+      "log": "logs/node-combined.log"
+    },
+    "github_actions_started": false,
+    "github_status_checks_posted": false
+  },
+  "platform_limits": {
+    "verified": [
+      "Linux x86_64 Node gamepad/controller unit tests",
+      "Linux standalone HTML export contract"
+    ],
+    "not_verified": [
+      "Physical gamepad behavior and haptics",
+      "Browser-specific Gamepad API behavior on device",
+      "Mac/Windows native-player input routing"
+    ]
+  },
+  "pull_request": {
+    "number": 210,
+    "url": "https://github.com/zxcv859500/vibereal/pull/210",
+    "title": "INPUT-01: Isolate gamepad input in settings UI",
+    "state": "open",
+    "draft": false,
+    "base": "main",
+    "base_sha": "0808094643aa8794e709d3e0ced0c12f389c2327",
+    "branch": "codex/input01-html-gamepad-ui-context-20261211",
+    "initial_head_sha": "ac6cae97364454e877cb9564e8e1f3d83514597e",
+    "head_sha_at_observation": "ac6cae97364454e877cb9564e8e1f3d83514597e",
+    "workflow_runs": [],
+    "combined_statuses": [],
+    "actions_started": false,
+    "created_at": "2026-12-11T15:26:32Z"
+  },
+  "review": {
+    "status": "independent_review_pending",
+    "actionable_findings": null
+  },
+  "merge": null,
+  "source_sha256": {
+    "web/player-controls.js": "f2ead77d0812131fdbb577af2a7ce1ab051bbf30e5d9fcd0c899c44c976968bd",
+    "tests/player-controls.test.cjs": "ce0b9f3ba8045830722b24dbf28e5d5e19b4fa793430e5bdac1eff71ea142e5f",
+    "docs/REMAINING-WORK.ko.md": "2d488ebff4501ae0b26475d048046398ea9b82ec659ce47169585ed0d2c119dd",
+    "docs/ROADMAP.ko.md": "44d4a98163644ab6bb53bbdb1a7fcb47da914c8268c957ee830521dfe63e3d96"
+  },
+  "log_sha256": {
+    "logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-html-export.log": "2893eae13a0871ecd437d990ca669ab39df439d63ec228c1022ef1d05da545f5",
+    "logs/js-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-combined.log": "463001caf18e0f0d7492b49f6685ab8737911720b0fe36e13ce79e2c2d3260bc",
+    "logs/node-player-controls.log": "3e9a394463efbf56da55783fed266197552b52ef3b7bc1ec53dcc410d85de1d5"
+  },
+  "github_observations": [
+    {
+      "head_sha": "ac6cae97364454e877cb9564e8e1f3d83514597e",
+      "pull_request_workflow_runs": [],
+      "combined_statuses": []
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+✔ standalone player key settings rebind, persist and keep every action unique per exported game (8.474829ms)
+✔ legacy interaction preference migrates and reset restores all defaults (0.582343ms)
+✔ storage failures keep valid key settings for the current session (0.750356ms)
+✔ key validation reserves movement, rejects duplicates and labels the default jump key (0.330786ms)
+✔ standard gamepad connects, maps movement/actions, updates device hints, vibrates only when enabled and releases on disconnect (1.595563ms)
+✔ gamepad gameplay input pauses in the settings UI context and held actions stay blocked after closing (1.030566ms)
+✔ gamepad labels follow common controller layouts and unsupported mappings are reported without input (3.275633ms)
+✔ gamepad API absence is reported and persisted vibration preference reloads (0.30628ms)
+✔ returning from a hidden tab cannot replay a held gamepad action (0.88041ms)
+✔ device hints recognize common USB vendor identifiers (0.276755ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103.291615

@@ -1,0 +1,20 @@
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11
+--- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding (0.14s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1 (0.03s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11 (0.02s)
+=== RUN   TestGameReleaseHTMLDefaultsAndInheritedTitle
+--- PASS: TestGameReleaseHTMLDefaultsAndInheritedTitle (0.03s)
+=== RUN   TestGameReleaseHTMLRetainsUnsupportedGameGuards
+--- PASS: TestGameReleaseHTMLRetainsUnsupportedGameGuards (0.00s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.181s
