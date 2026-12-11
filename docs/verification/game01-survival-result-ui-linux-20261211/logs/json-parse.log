@@ -1,0 +1,586 @@
+{
+    "version": 13,
+    "name": "\ubc94\uc6a9 \ud589\ub3d9 \uc0dd\uc874",
+    "startLevelId": "main",
+    "activeLevelId": "main",
+    "assets": [],
+    "projectFunctions": [],
+    "levels": [
+        {
+            "id": "main",
+            "scene": {
+                "version": 12,
+                "name": "\ubc94\uc6a9 \ud589\ub3d9: \uc0dd\uc874",
+                "theme": "grove",
+                "goal": 0,
+                "speed": 4.2,
+                "rules": {
+                    "mode": "custom",
+                    "seconds": 20
+                },
+                "objects": [
+                    {
+                        "id": "hero",
+                        "type": "entity",
+                        "name": "\ud0d0\ud5d8\uac00",
+                        "x": 0,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 1,
+                        "color": "#E7C269",
+                        "components": {
+                            "render": {
+                                "shape": "player"
+                            },
+                            "controller": {
+                                "speed": 4.2,
+                                "jump": 7.35
+                            }
+                        }
+                    },
+                    {
+                        "id": "hazard",
+                        "type": "entity",
+                        "name": "\ucd94\uc801 \uac00\uc2dc",
+                        "x": 5,
+                        "y": 0,
+                        "z": 0,
+                        "scale": 0.7,
+                        "color": "#EF4444",
+                        "components": {
+                            "render": {
+                                "shape": "sphere"
+                            },
+                            "trigger": {
+                                "shape": "box",
+                                "size": [
+                                    1.5,
+                                    2,
+                                    1.5
+                                ],
+                                "offset": [
+                                    0,
+                                    1,
+                                    0
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "logic": {
+                    "version": 16,
+                    "variables": [
+                        {
+                            "id": "elapsed",
+                            "name": "\uc0dd\uc874 \ucd08",
+                            "scope": "level",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "delta_x",
+                            "name": "\uac00\uc2dc\uae4c\uc9c0 X",
+                            "scope": "level",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "delta_z",
+                            "name": "\uac00\uc2dc\uae4c\uc9c0 Z",
+                            "scope": "level",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "distance",
+                            "name": "\uac00\uc2dc\uae4c\uc9c0 \uac70\ub9ac",
+                            "scope": "level",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "step",
+                            "name": "\uc774\ubc88 \ud2f1 \uc774\ub3d9\ub7c9",
+                            "scope": "level",
+                            "type": "number",
+                            "initial": 0
+                        },
+                        {
+                            "id": "result_visible",
+                            "name": "\uacb0\uacfc \ud45c\uc2dc",
+                            "scope": "level",
+                            "type": "boolean",
+                            "initial": false
+                        },
+                        {
+                            "id": "result_message",
+                            "name": "\uacb0\uacfc \uba54\uc2dc\uc9c0",
+                            "scope": "level",
+                            "type": "string",
+                            "initial": ""
+                        }
+                    ],
+                    "signals": [],
+                    "functions": [],
+                    "rules": [
+                        {
+                            "id": "survive_start",
+                            "name": "\uc0dd\uc874 \uc548\ub0b4",
+                            "event": {
+                                "type": "start"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "message",
+                                    "text": "20\ucd08 \ub3d9\uc548 \ucd94\uc801 \uac00\uc2dc\ub97c \ud53c\ud558\uc138\uc694."
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "survive_clock",
+                            "name": "\ucd94\uc801 \uc6c0\uc9c1\uc784",
+                            "event": {
+                                "type": "update"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "level:delta_x",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "subtract",
+                                        "args": [
+                                            {
+                                                "kind": "property",
+                                                "property": "transform.world.position.x",
+                                                "target": {
+                                                    "kind": "actor",
+                                                    "actor": "hero"
+                                                }
+                                            },
+                                            {
+                                                "kind": "property",
+                                                "property": "transform.local.position.x",
+                                                "target": {
+                                                    "kind": "actor",
+                                                    "actor": "hazard"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "level:delta_z",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "subtract",
+                                        "args": [
+                                            {
+                                                "kind": "property",
+                                                "property": "transform.world.position.z",
+                                                "target": {
+                                                    "kind": "actor",
+                                                    "actor": "hero"
+                                                }
+                                            },
+                                            {
+                                                "kind": "property",
+                                                "property": "transform.local.position.z",
+                                                "target": {
+                                                    "kind": "actor",
+                                                    "actor": "hazard"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "level:distance",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "hypot",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "level:delta_x"
+                                            },
+                                            {
+                                                "kind": "variable",
+                                                "variable": "level:delta_z"
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "level:step",
+                                    "value": {
+                                        "kind": "operation",
+                                        "op": "min",
+                                        "args": [
+                                            {
+                                                "kind": "variable",
+                                                "variable": "level:distance"
+                                            },
+                                            0.0161
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "move",
+                                    "target": "hazard",
+                                    "value": [
+                                        {
+                                            "kind": "operation",
+                                            "op": "add",
+                                            "args": [
+                                                {
+                                                    "kind": "property",
+                                                    "property": "transform.local.position.x",
+                                                    "target": {
+                                                        "kind": "actor",
+                                                        "actor": "hazard"
+                                                    }
+                                                },
+                                                {
+                                                    "kind": "operation",
+                                                    "op": "multiply",
+                                                    "args": [
+                                                        {
+                                                            "kind": "operation",
+                                                            "op": "divide",
+                                                            "args": [
+                                                                {
+                                                                    "kind": "variable",
+                                                                    "variable": "level:delta_x"
+                                                                },
+                                                                {
+                                                                    "kind": "operation",
+                                                                    "op": "max",
+                                                                    "args": [
+                                                                        {
+                                                                            "kind": "variable",
+                                                                            "variable": "level:distance"
+                                                                        },
+                                                                        0.001
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "kind": "variable",
+                                                            "variable": "level:step"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        0,
+                                        {
+                                            "kind": "operation",
+                                            "op": "add",
+                                            "args": [
+                                                {
+                                                    "kind": "property",
+                                                    "property": "transform.local.position.z",
+                                                    "target": {
+                                                        "kind": "actor",
+                                                        "actor": "hazard"
+                                                    }
+                                                },
+                                                {
+                                                    "kind": "operation",
+                                                    "op": "multiply",
+                                                    "args": [
+                                                        {
+                                                            "kind": "operation",
+                                                            "op": "divide",
+                                                            "args": [
+                                                                {
+                                                                    "kind": "variable",
+                                                                    "variable": "level:delta_z"
+                                                                },
+                                                                {
+                                                                    "kind": "operation",
+                                                                    "op": "max",
+                                                                    "args": [
+                                                                        {
+                                                                            "kind": "variable",
+                                                                            "variable": "level:distance"
+                                                                        },
+                                                                        0.001
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "kind": "variable",
+                                                            "variable": "level:step"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "survive_elapsed",
+                            "name": "\uc0dd\uc874 \uc2dc\uac04",
+                            "event": {
+                                "type": "timer",
+                                "seconds": 1
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "add",
+                                    "variable": "level:elapsed",
+                                    "value": 1
+                                }
+                            ],
+                            "once": false
+                        },
+                        {
+                            "id": "survive_hit",
+                            "name": "\ucd94\uc801 \uac00\uc2dc\uc5d0 \ub2ff\uc74c",
+                            "event": {
+                                "type": "enter",
+                                "source": "hazard"
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "level:result_message",
+                                    "value": "\ucd94\uc801 \uac00\uc2dc\uc5d0 \ub2ff\uc558\uc2b5\ub2c8\ub2e4. \ub2e4\uc2dc \ub3c4\uc804\ud558\uc138\uc694."
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "level:result_visible",
+                                    "value": true
+                                },
+                                {
+                                    "type": "lose",
+                                    "text": "\ucd94\uc801 \uac00\uc2dc\uc5d0 \ub2ff\uc558\uc2b5\ub2c8\ub2e4. \ub2e4\uc2dc \ub3c4\uc804\ud558\uc138\uc694."
+                                }
+                            ],
+                            "once": true
+                        },
+                        {
+                            "id": "survive_timeout",
+                            "name": "\uc0dd\uc874 \uc644\ub8cc",
+                            "event": {
+                                "type": "timer",
+                                "seconds": 20
+                            },
+                            "conditions": [],
+                            "actions": [
+                                {
+                                    "type": "set",
+                                    "variable": "level:result_message",
+                                    "value": "20\ucd08 \ub3d9\uc548 \uc0b4\uc544\ub0a8\uc558\uc2b5\ub2c8\ub2e4!"
+                                },
+                                {
+                                    "type": "set",
+                                    "variable": "level:result_visible",
+                                    "value": true
+                                },
+                                {
+                                    "type": "win",
+                                    "text": "20\ucd08 \ub3d9\uc548 \uc0b4\uc544\ub0a8\uc558\uc2b5\ub2c8\ub2e4!"
+                                }
+                            ],
+                            "once": true
+                        }
+                    ],
+                    "stateMachines": []
+                }
+            }
+        }
+    ],
+    "prefabs": [],
+    "prefabInstances": [],
+    "prefabRuleOrders": {},
+    "ui": {
+        "version": 5,
+        "referenceSize": [
+            1280,
+            720
+        ],
+        "images": [],
+        "screens": [
+            {
+                "id": "survival_result",
+                "name": "\uc0dd\uc874 \uacb0\uacfc",
+                "role": "overlay",
+                "modal": false,
+                "levels": [
+                    "main"
+                ],
+                "root": "root",
+                "nodes": [
+                    {
+                        "id": "root",
+                        "name": "root",
+                        "type": "container",
+                        "parent": "",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0
+                            ],
+                            "size": [
+                                1280,
+                                720
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": false,
+                        "background": "#00000000"
+                    },
+                    {
+                        "id": "result_card",
+                        "name": "\uacb0\uacfc \uce74\ub4dc",
+                        "type": "container",
+                        "parent": "root",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                320,
+                                248
+                            ],
+                            "size": [
+                                640,
+                                224
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "layout": "canvas",
+                        "gap": 0,
+                        "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                        ],
+                        "clip": false,
+                        "background": "#102030f2",
+                        "bindings": {
+                            "visible": {
+                                "variable": "level:result_visible",
+                                "type": "boolean",
+                                "fallback": false
+                            }
+                        }
+                    },
+                    {
+                        "id": "result_title",
+                        "name": "\uacb0\uacfc \uc81c\ubaa9",
+                        "type": "text",
+                        "parent": "result_card",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                40,
+                                30
+                            ],
+                            "size": [
+                                560,
+                                52
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uc0dd\uc874 \uacb0\uacfc",
+                        "fontSize": 32,
+                        "color": "#d9f6a0ff",
+                        "align": "center",
+                        "wrap": true
+                    },
+                    {
+                        "id": "result_message",
+                        "name": "\uacb0\uacfc \uba54\uc2dc\uc9c0",
+                        "type": "text",
+                        "parent": "result_card",
+                        "rect": {
+                            "anchor": [
+                                0,
+                                0
+                            ],
+                            "pivot": [
+                                0,
+                                0
+                            ],
+                            "position": [
+                                40,
+                                104
+                            ],
+                            "size": [
+                                560,
+                                72
+                            ]
+                        },
+                        "visible": true,
+                        "enabled": true,
+                        "hitTest": "none",
+                        "text": "\uacb0\uacfc \uba54\uc2dc\uc9c0\uac00 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub429\ub2c8\ub2e4.",
+                        "fontSize": 22,
+                        "color": "#ffffffff",
+                        "align": "center",
+                        "wrap": true,
+                        "bindings": {
+                            "text": {
+                                "variable": "level:result_message",
+                                "type": "string",
+                                "fallback": ""
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}

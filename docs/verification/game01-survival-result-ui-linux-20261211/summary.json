@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-11",
+  "repository": "zxcv859500/vibereal",
+  "goal": "GAME-01 P1: show an authored UI5 result overlay for generic survival victory and contact loss.",
+  "baseCommit": "1cce392a9c4915c09e9b36d71a7387394a6410dc",
+  "codeUnderTestCommit": "681ab50c5c4a05ddff09dc626437220e846f45ed",
+  "implementation": {
+    "project": "examples/Generic-Survive.vibereal.json",
+    "projectVersion": 13,
+    "sceneVersion": 12,
+    "behaviorVersion": 16,
+    "gameUIVersion": 5,
+    "screen": {
+      "id": "survival_result",
+      "role": "overlay",
+      "levels": [
+        "main"
+      ],
+      "modal": false
+    },
+    "variables": {
+      "result_visible": "level boolean; false during play and true before win/lose",
+      "result_message": "level string; set to the matching terminal message before win/lose"
+    }
+  },
+  "acceptance": {
+    "play": "The result card is hidden at startup, and the non-modal overlay does not block gameplay.",
+    "loss": "Actual hazard contact sets the loss message, reveals the card, and ends simulation as lost.",
+    "win": "The actual 20-second evasion path sets the victory message, reveals the card, and ends simulation as won.",
+    "roundTrip": "Go project parse/save/reopen regression requires the UI5 overlay and both typed bindings."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/gameplay-recipes.test.cjs",
+      "result": "passed",
+      "passed": 8,
+      "failed": 0,
+      "log": "logs/node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run TestGenericGameplayRecipeExamplesRoundTrip -count=1",
+      "result": "passed",
+      "log": "logs/go-test.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "python3 -B -m json.tool examples/Generic-Survive.vibereal.json",
+      "result": "passed",
+      "log": "logs/json-parse.log"
+    },
+    {
+      "command": "git diff --check 1cce392a9c4915c09e9b36d71a7387394a6410dc..681ab50c5c4a05ddff09dc626437220e846f45ed",
+      "result": "passed",
+      "log": "logs/git-diff-check.log"
+    }
+  ],
+  "environment": {
+    "os": "Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3"
+  },
+  "platformLimits": [
+    "Xcode/AppKit and Win32 native builds were not run; no GUI/GPU or physical-device acceptance was performed.",
+    "These Linux results are not GitHub status checks."
+  ],
+  "githubCheckPublished": false,
+  "pullRequest": {
+    "number": 195,
+    "url": "https://github.com/zxcv859500/vibereal/pull/195",
+    "base": "main",
+    "state": "open",
+    "headWhenOpened": "0f7880a598107a6e1f79bce9539ea1e3e1b322b0"
+  },
+  "reviewStatus": "Independent subagent review pending.",
+  "initialGitHubSnapshot": {
+    "headSha": "0f7880a598107a6e1f79bce9539ea1e3e1b322b0",
+    "pullRequestRuns": [],
+    "combinedStatus": "pending",
+    "statusContexts": 0,
+    "checkRuns": [
+      {
+        "name": "Check whether this push changes native QA inputs",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "notes": "This is a one-time snapshot at PR creation. Actions were not started or rerun, and this pending check does not represent the local Linux test results."
+  }
+}

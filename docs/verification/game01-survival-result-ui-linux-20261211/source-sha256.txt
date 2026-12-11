@@ -1,0 +1,8 @@
+# SHA-256 inputs for the reviewed Linux feature checks
+baseCommit: 1cce392a9c4915c09e9b36d71a7387394a6410dc
+codeUnderTestCommit: 681ab50c5c4a05ddff09dc626437220e846f45ed
+
+93941996706afc1eb4346fb11ffd5f8985b4905c2ce68c800b48d9910a552b73  examples/Generic-Survive.vibereal.json
+bcf79a292749fc6ef041920e496de471599d8660a6ae14b3468538d4327e8e27  tests/gameplay-recipes.test.cjs
+13f571808cbf420c00b57b1f7465933b55dcaf32598f52e7efe1c4ea1d7a660c  internal/studio/gameplay_recipes_test.go
+14d114a10e04f7ecd0db3174227f5de1e2784fa5328fe218af8cd5dada80df00  docs/GAME-01-GENERIC-RULES.ko.md

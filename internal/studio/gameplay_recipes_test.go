@@ -48,6 +48,25 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 			if name == "Generic-Checkpoint-Survive" && (project.Levels[0].Scene.Version != 12 || project.Levels[0].Scene.Logic.Version != 16) {
 				t.Fatal("generic checkpoint survival example must use scene format 12 and behavior format 16")
 			}
+			if name == "Generic-Survive" {
+				if project.UI == nil || project.UI.Version != gameUIConditionalNavigationVersion || len(project.UI.Screens) != 1 {
+					t.Fatal("generic survival example must contain one UI5 result overlay")
+				}
+				overlay := project.UI.Screens[0]
+				if overlay.ID != "survival_result" || overlay.Role != "overlay" || overlay.Modal || len(overlay.Levels) != 1 || overlay.Levels[0] != "main" {
+					t.Fatal("survival result must be a non-modal main-level overlay")
+				}
+				card := gameplayRecipeNode(overlay.Nodes, "result_card")
+				message := gameplayRecipeNode(overlay.Nodes, "result_message")
+				if card == nil || card.Bindings == nil || card.Bindings.Visible == nil ||
+					card.Bindings.Visible.Variable != "level:result_visible" || card.Bindings.Visible.Type != "boolean" {
+					t.Fatal("survival result card must be controlled by the boolean result flag")
+				}
+				if message == nil || message.Bindings == nil || message.Bindings.Text == nil ||
+					message.Bindings.Text.Variable != "level:result_message" || message.Bindings.Text.Type != "string" {
+					t.Fatal("survival result message must bind the terminal outcome text")
+				}
+			}
 			if name == "Generic-Checkpoint-Survive" {
 				if project.UI == nil || project.UI.Version != gameUIConditionalNavigationVersion || len(project.UI.Screens) != 1 {
 					t.Fatal("checkpoint survival example must contain one UI5 HUD")
