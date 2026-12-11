@@ -1,15 +1,19 @@
 {
   "feature": "INPUT-01 native Studio playtest interaction-key remapping",
-  "status": "second_review_finding_fixed_pending_re_review",
+  "status": "merged",
   "branch": "codex/input01-native-interact-rebind-20261211",
   "base_sha": "7872a21032fe86fc758bd5c12c920e22611b04b5",
-  "recorded_at": "2026-12-11T13:11:24Z",
+  "recorded_at": "2026-12-11T13:16:08Z",
   "pull_request": {
     "number": 207,
     "url": "https://github.com/zxcv859500/vibereal/pull/207",
+    "base": "main",
+    "base_sha": "7872a21032fe86fc758bd5c12c920e22611b04b5",
+    "branch": "codex/input01-native-interact-rebind-20261211",
     "initial_head_sha": "35527c00e4689e32f123d12c9b60b271c0cd310e",
     "first_review_head_sha": "da2ad668c9422c6301b0f7a16dcac89cca4d2e37",
-    "second_review_head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c"
+    "second_review_head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
+    "final_reviewed_head_sha": "7a542fefecba5f179fde40f8669c64b72a7fda51"
   },
   "scope": {
     "platform_paths": [
@@ -28,9 +32,9 @@
     ]
   },
   "changes": [
-    "Added Go validation, defaulting for legacy settings, persistence, and preservation when older settings clients omit the field.",
-    "Added a shared portable C++ key-choice and key-code model used by the two Studio platform paths.",
-    "Added native Studio preference controls and routes for the selected key on macOS and Windows.",
+    "Added Go validation, defaults for legacy settings, persistence, and preservation when older settings clients omit the field.",
+    "Added shared portable C++ key choices and physical key-code conversion for macOS hardware and Windows virtual keys, including numeric keypad digits.",
+    "Added native Studio preference controls and input routing for macOS and Windows playtests; both UIs clarify number-row/keypad digit aliases.",
     "Added focused Go tests, a portable C++ model test, and Mac/Windows source-contract guards."
   ],
   "verification": {
@@ -127,29 +131,51 @@
   },
   "review": {
     "first_finding": {
-      "reviewed_head_sha": "da2ad668c9422c6301b0f7a16dcac89cca4d2e37",
+      "head_sha": "da2ad668c9422c6301b0f7a16dcac89cca4d2e37",
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621345403",
       "finding": "macOS compared layout-resolved characters for the new binding while movement used physical keyCode values; AZERTY could route a movement key to interaction.",
       "resolution_commit": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
-      "resolution": "Map NSEvent.keyCode through the shared Mac hardware-key table for both keydown and keyup. Portable tests cover KeyQ, KeyA, and Digit4.",
-      "re_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621500060",
+      "resolution": "Map NSEvent.keyCode through the shared Mac hardware-key table for both keydown and keyup; portable tests cover KeyQ, KeyA, and Digit4.",
+      "followup_comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621466785",
+      "re_review_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621500060",
       "re_review_result": "resolved"
     },
     "second_finding": {
-      "reviewed_head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
+      "head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
       "comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621500060",
-      "finding": "Windows maps numpad digits to DigitN while macOS had no corresponding keypad keycode mapping, so the same displayed binding behaved differently.",
-      "resolution_in_working_tree": "Map macOS hardware keypad codes 82–92 to Digit0–Digit9 and clarify that the number row and keypad share each digit binding on both preference UIs. Portable tests cover keypad Digit0, Digit4, and Digit9.",
-      "re_review": "pending"
+      "finding": "Windows maps numpad digits to DigitN while macOS had no corresponding keypad keycode mapping.",
+      "resolution_commit": "7a542fefecba5f179fde40f8669c64b72a7fda51",
+      "resolution": "Map Mac keypad hardware codes 82-92 to Digit0-Digit9; document the shared number-row/keypad bindings in both preference UIs and test keypad digits.",
+      "followup_comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621577853"
+    },
+    "final_review": {
+      "head_sha": "7a542fefecba5f179fde40f8669c64b72a7fda51",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621602299",
+      "actionable_findings": 0
     }
   },
-  "merge": null,
+  "merge": {
+    "method": "squash",
+    "merge_sha": "0c41b9f5dfc7c792c338d61f59664297651f08e5",
+    "merged_at": "2026-12-11T13:13:55Z",
+    "verified": true
+  },
   "github_observation": {
-    "head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
+    "final_head_sha": "7a542fefecba5f179fde40f8669c64b72a7fda51",
     "pull_request_workflow_runs": [],
     "combined_statuses": [],
     "review_submissions": [],
     "inline_review_threads": [],
+    "conversation_comment_ids": [
+      7621345403,
+      7621466785,
+      7621500060,
+      7621577853,
+      7621602299
+    ],
+    "merge_commit_sha": "0c41b9f5dfc7c792c338d61f59664297651f08e5",
+    "merge_commit_workflow_runs": [],
+    "merge_commit_combined_statuses": [],
     "actions_started": false
   }
 }
