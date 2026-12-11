@@ -374,7 +374,12 @@ static NSString *VRGameUIFlowRouteDetails(NSArray *screens,NSArray *routes) {
     NSTextField *identifier=[NSTextField textFieldWithString:initial[@"id"] ?: @"questStatus"];
     NSTextField *name=[NSTextField textFieldWithString:initial[@"name"] ?: @"퀘스트 상태"];
     NSPopUpButton *type=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(190,0,370,26) pullsDown:NO];
-    for(NSArray *entry in @[@[@"boolean",@"참/거짓"],@[@"number",@"숫자"],@[@"string",@"문자열·상태"],@[@"stringList",@"문자열 목록"]]){[type addItemWithTitle:entry[1]];type.lastItem.representedObject=entry[0];if([entry[0] isEqual:initial[@"type"] ?: @"string"])type.selectItem=type.lastItem;}
+    for (NSArray *entry in @[@[@"boolean", @"참/거짓"], @[@"number", @"숫자"], @[@"string", @"문자열·상태"], @[@"stringList", @"문자열 목록"]]) {
+        [type addItemWithTitle:entry[1]];
+        type.lastItem.representedObject = entry[0];
+        if ([entry[0] isEqual:initial[@"type"] ?: @"string"])
+            [type selectItem:type.lastItem];
+    }
     id initialValue=initial[@"initial"] ?: @"미수락";NSData *initialBytes=[NSJSONSerialization dataWithJSONObject:initialValue options:NSJSONWritingFragmentsAllowed error:nil];NSString *initialText=initialBytes?[[NSString alloc] initWithData:initialBytes encoding:NSUTF8StringEncoding]:@"\"미수락\"";
     NSTextField *value=[NSTextField textFieldWithString:initialText];
     id optionsValue=initial[@"options"] ?: @[];NSData *optionsBytes=[NSJSONSerialization dataWithJSONObject:optionsValue options:NSJSONWritingFragmentsAllowed error:nil];NSString *optionsText=optionsBytes?[[NSString alloc] initWithData:optionsBytes encoding:NSUTF8StringEncoding]:@"[]";
