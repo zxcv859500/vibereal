@@ -80,7 +80,7 @@
       element.style.height = rect[3] + 'px';
       element.style.zIndex = String(order);
       element.style.display = node.visible ? (node.type === 'container' || node.type === 'image' ? 'block' : 'flex') : 'none';
-      element.style.pointerEvents = node.hitTest === 'pass' ? 'none' : 'auto';
+      element.style.pointerEvents = node.hitTest === 'none' ? 'none' : 'auto';
       element.style.clipPath = 'inset(' + Math.max(0, clip[1] - rect[1]) + 'px ' +
         Math.max(0, rect[0] + rect[2] - clip[0] - clip[2]) + 'px ' +
         Math.max(0, rect[1] + rect[3] - clip[1] - clip[3]) + 'px ' +

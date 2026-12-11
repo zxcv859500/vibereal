@@ -36,7 +36,20 @@ async function main(){
     await page.goto(`http://127.0.0.1:${address.port}/game.html`);
     const button=id=>page.locator('button[data-ui-node="'+id+'"]');
     await button('quest_talk').waitFor({state:'visible',timeout:15000});
+    await page.evaluate(()=>{
+      const canvas=document.querySelector('#world canvas');
+      if(!canvas)throw new Error('game canvas is missing');
+      window.__gameUICanvasPointerDown=0;
+      canvas.addEventListener('pointerdown',()=>window.__gameUICanvasPointerDown++,true);
+    });
+    await page.mouse.click(1200,700);
+    const canvasPointerDown=await page.evaluate(()=>window.__gameUICanvasPointerDown);
+    if(canvasPointerDown!==1)throw new Error('nonmodal full-screen Game UI blocked gameplay canvas pointerdown');
     await button('quest_talk').click();
+    await page.locator('button[data-ui-screen="quest_dialogue"][data-ui-node="quest_accept"]').waitFor({state:'visible'});
+    await button('quest_more_details').click();
+    await page.locator('button[data-ui-screen="quest_details"][data-ui-node="details_back"]').waitFor({state:'visible'});
+    await button('details_back').click();
     await page.locator('button[data-ui-screen="quest_dialogue"][data-ui-node="quest_accept"]').waitFor({state:'visible'});
     await button('quest_accept').click();
     await button('dialogue_continue').click();
@@ -51,7 +64,7 @@ async function main(){
     await button('quest_declined_restart').click();
     await button('quest_talk').waitFor({state:'visible'});
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported GAME-03 HTML opens dialogue, applies actions, branches both outcomes, resumes, and restarts gameplay\n');
+    process.stdout.write('PASS: Go-exported GAME-03 HTML passes nonmodal UI clicks to the game canvas, opens/closes dialogue details, applies accept/decline actions, branches both outcomes, resumes, and restarts gameplay\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

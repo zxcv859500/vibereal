@@ -79,14 +79,17 @@ test('HTML DOM renderer maps projected buttons to revisioned worker commands and
     const container=new Element('main'),renderer=player.create(container,{...ui(),images:[{id:'logo',png:'AA=='}]}),sent=[];
     const projection=layout.projectScreen(ui(),'hud',100,100,{},{});
     projection.nodes.push({id:'portrait',type:'image',rect:[2,2,10,10],clip:[0,0,100,100],visible:true,enabled:true,
-      hitTest:'pass',imageId:'logo',fit:'contain',tint:'#80FF00FF'});
+      hitTest:'none',imageId:'logo',fit:'contain',tint:'#80FF00FF'});
     const frame={version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:7,viewportRevision:2,processedSeq:3,
       blocksGameplay:false,projections:[projection],width:100,height:100};
     renderer.render(frame,command=>sent.push(command));
     const stage=container.children[0],button=stage.children.find(value=>value.dataset.uiNode==='button');
     assert.equal(button.textContent,'button');assert.equal(button.style.left,'10px');
+    const root=stage.children.find(value=>value.dataset.uiNode==='root');
+    assert.equal(root.style.pointerEvents,'none','noninteractive full-screen root must pass gameplay input through to the canvas');
     const portrait=stage.children.find(value=>value.dataset.uiNode==='portrait');
     assert.match(portrait.children[0].style.filter,/^url\(#vibe-game-ui-tint-/);
+    assert.equal(portrait.style.pointerEvents,'none','decorative projected nodes must not capture gameplay clicks');
     assert.equal(portrait.style.backgroundColor,'transparent','transparent PNG pixels must not become solid tint blocks');
     const event={target:button,clientX:20,clientY:15,preventDefault(){},stopPropagation(){}};
     stage.emit('pointerdown',event);stage.emit('click',event);
