@@ -63,7 +63,7 @@ function mount(data,{loadDelay=0}={}) {
         if(active){active.runtime.advance(dt);active.emit();}
         await flush();
       }
-    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),setInputBindings:value=>game.setInputBindings(value),dispose(){game.dispose();global.performance=originalPerformance;}
+    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),setInputBindings:value=>game.setInputBindings(value),setGamepadInput:value=>game.setGamepadInput(value),dispose(){game.dispose();global.performance=originalPerformance;}
   };
 }
 
@@ -82,6 +82,71 @@ test('HTML level wrapper forwards complete standalone action bindings',()=>{
     assert.equal(h.setInputBindings({jump:'KeyW',interact:'KeyI',restart:'KeyT'}),false,'movement keys remain reserved');
     assert.equal(h.setInputBindings({jump:'KeyQ',interact:'KeyQ',restart:'KeyT'}),false,'action keys must be unique');
   }finally{h.dispose();}
+});
+
+test('HTML level wrapper forwards validated gamepad state to the viewport engine',()=>{
+  const h=mount(project([level('a',null)]));
+  try{
+    const neutral={left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false};
+    assert.equal(h.setGamepadInput({...neutral,left:true}),true);
+    assert.equal(h.setGamepadInput({right:true}),false,'malformed device state is rejected by the wrapped engine');
+  }finally{h.dispose();}
+});
+
+test('HTML level restarts resynchronize held gamepad state without replaying actions',()=>{
+  const originalMount=window.VibeEngine.mount;
+  const observed=[];
+  let keyboardRestart,playCalls=0,game;
+  window.VibeEngine.mount=(_container,_scene,options)=>{
+    keyboardRestart=options.onRestart;
+    return {
+      setGamepadInput(value){observed.push({method:'set',value:{...value}});return true;},
+      restoreGamepadInput(value){observed.push({method:'restore',value:{...value}});return true;},
+      play(){playCalls++;},enterLevel(){},dispose(){}
+    };
+  };
+  const held={left:false,right:true,up:false,down:false,jump:true,interact:true,restart:false};
+  try{
+    game=window.VibeLevels.mount({},project([level('a',null)]));
+    assert.equal(game.setGamepadInput(held),true);
+
+    game.restart();
+    assert.deepEqual(observed.at(-1),{method:'restore',value:held},'the on-screen restart preserves the latest gamepad state');
+    keyboardRestart();
+    assert.deepEqual(observed.at(-1),{method:'restore',value:held},'the keyboard restart callback uses the same resynchronization');
+    assert.equal(playCalls,2);
+  }finally{
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
+});
+
+test('HTML portal transitions resynchronize held gamepad state without replaying actions',()=>{
+  const originalMount=window.VibeEngine.mount;
+  const observed=[];
+  let onPortal,game;
+  window.VibeEngine.mount=(_container,_scene,options)=>{
+    onPortal=options.onPortal;
+    return {
+      setGamepadInput(value){observed.push({method:'set',value:{...value}});return true;},
+      restoreGamepadInput(value){observed.push({method:'restore',value:{...value}});return true;},
+      enterLevel(scene){observed.push({method:'enterLevel',name:scene.name});},
+      play(){},dispose(){}
+    };
+  };
+  const held={left:true,right:false,up:false,down:false,jump:true,interact:true,restart:false};
+  try{
+    game=window.VibeLevels.mount({},project([level('a','b'),level('b',null)]));
+    assert.equal(game.setGamepadInput(held),true);
+
+    onPortal({levelId:'b'},undefined,1);
+
+    assert.deepEqual(observed.at(-2),{method:'enterLevel',name:'레벨 b'});
+    assert.deepEqual(observed.at(-1),{method:'restore',value:held},'the portal transition restores the latest gamepad state after creating the destination runtime');
+  }finally{
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
 });
 
 async function walkTo(h,x,z=0,stopOnLevelChange=false) {
@@ -118,7 +183,7 @@ test('HTML rejects invalid portal play time before changing the visit',()=>{
   let onPortal,entered=0;
   window.VibeEngine.mount=(container,scene,options)=>{
     onPortal=options.onPortal;
-    return {enterLevel(){entered++;},play(){},dispose(){}};
+    return {enterLevel(){entered++;},restoreGamepadInput(){return true;},play(){},dispose(){}};
   };
   let game;
   try {

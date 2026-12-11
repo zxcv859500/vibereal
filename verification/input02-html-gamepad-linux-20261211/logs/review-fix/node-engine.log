@@ -1,0 +1,40 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ OBJ normalizes coordinates and triangulates a concave negative-index face (4.864224ms)
+✔ OBJ preserves UV and normal seams as per-vertex mesh attributes (4.11544ms)
+✔ OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data (20.164324ms)
+✔ old scenes round-trip and model geometry has independent storage and budgets (9.954866ms)
+✔ project asset references round-trip, render imported topology and account for every placed copy (86.169559ms)
+✔ browser scene build binds assigned project PNGs to imported UV meshes and releases them on rebuild (39.077571ms)
+✔ HTML player canvas clicks share the cumulative E interaction input (27.193833ms)
+✔ HTML player interaction key can be rebound without changing clicks or reserved controls (31.122624ms)
+✔ HTML player action bindings route jump, interaction and restart while preserving movement aliases (23.179864ms)
+✔ standard gamepad states share runtime movement and emit jump, interaction and restart only on button edges (71.689248ms)
+✔ gamepad restart retains held movement and a held Start button does not restart again (46.674111ms)
+✔ restoring held gamepad state after a keyboard or button restart keeps movement without replaying actions (21.139566ms)
+✔ legacy collectible keeps live rotation preview until its drag is committed (31.870074ms)
+✔ multi-selection translates, rotates, and scales around shared and active pivots (32.79721ms)
+✔ viewport selection forwards modifier keys for editor multi-selection (29.93266ms)
+✔ multi-selection transforms a selected parent and child only once (26.087073ms)
+✔ play viewport interpolates poses and sheared affine transforms at 30, 60, and 120 Hz (89.105972ms)
+✔ logical entities have selectable viewport markers and can be focused (105.378149ms)
+✔ arriving viewport shows the destination and visit before the worker posts its first frame (25.902397ms)
+✔ all starter worlds can be won by moving; timers, hazards, jump and model overrides survive restart (285.99006ms)
+✔ physics preview synchronizes mesh poses, native GPU geometry and restores the editable scene (281.465236ms)
+✔ selected renderless collider and trigger gizmos match affine physics shapes (99.112825ms)
+✔ renderless collider handles preview drags, commit once, and cancel without a commit (70.524111ms)
+✔ coincident collider and trigger handles stay independently targetable (17.802361ms)
+✔ sphere size handle clamps one shared radius delta at both component bounds (19.552507ms)
+✔ native preview rejects a complete draw list over its budget before returning partial geometry (27.254934ms)
+✔ blocking WebGL keeps scene editing, native snapshots and physical simulation available (118.201076ms)
+✔ WebGL context loss clears held play input and reports restoration (16.813128ms)
+✔ stopping a stalled runtime restores the scene and ignores late frames from an old run (23.66325ms)
+✔ browser and native preview retain authored shear through play and stop (59.437919ms)
+✔ browser custom controller renders component meshes and restores visibility in both directions (58.5214ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1977.369889

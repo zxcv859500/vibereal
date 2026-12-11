@@ -1,0 +1,126 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ OBJ normalizes coordinates and triangulates a concave negative-index face (24.870849ms)
+✔ OBJ preserves UV and normal seams as per-vertex mesh attributes (4.231539ms)
+✔ OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data (40.987131ms)
+✔ old scenes round-trip and model geometry has independent storage and budgets (7.121325ms)
+✔ project asset references round-trip, render imported topology and account for every placed copy (149.88309ms)
+✔ browser scene build binds assigned project PNGs to imported UV meshes and releases them on rebuild (32.960397ms)
+✔ HTML player canvas clicks share the cumulative E interaction input (42.368645ms)
+✔ HTML player interaction key can be rebound without changing clicks or reserved controls (70.148148ms)
+✔ HTML player action bindings route jump, interaction and restart while preserving movement aliases (42.851259ms)
+✔ standard gamepad states share runtime movement and emit jump, interaction and restart only on button edges (24.811239ms)
+✔ gamepad restart retains held movement and a held Start button does not restart again (27.527355ms)
+✔ legacy collectible keeps live rotation preview until its drag is committed (30.309619ms)
+✔ multi-selection translates, rotates, and scales around shared and active pivots (23.769777ms)
+✖ viewport selection forwards modifier keys for editor multi-selection (24.719712ms)
+✔ multi-selection transforms a selected parent and child only once (29.185843ms)
+✔ play viewport interpolates poses and sheared affine transforms at 30, 60, and 120 Hz (96.588682ms)
+✔ logical entities have selectable viewport markers and can be focused (97.522863ms)
+✔ arriving viewport shows the destination and visit before the worker posts its first frame (27.51747ms)
+✔ all starter worlds can be won by moving; timers, hazards, jump and model overrides survive restart (301.584168ms)
+✔ physics preview synchronizes mesh poses, native GPU geometry and restores the editable scene (264.300633ms)
+✔ selected renderless collider and trigger gizmos match affine physics shapes (138.244246ms)
+✔ renderless collider handles preview drags, commit once, and cancel without a commit (102.080151ms)
+✔ coincident collider and trigger handles stay independently targetable (21.933031ms)
+✔ sphere size handle clamps one shared radius delta at both component bounds (69.617431ms)
+✔ native preview rejects a complete draw list over its budget before returning partial geometry (38.05371ms)
+✔ blocking WebGL keeps scene editing, native snapshots and physical simulation available (157.198847ms)
+✔ WebGL context loss clears held play input and reports restoration (17.410955ms)
+✔ stopping a stalled runtime restores the scene and ignores late frames from an old run (25.050939ms)
+✔ browser and native preview retain authored shear through play and stop (48.62974ms)
+✔ browser custom controller renders component meshes and restores visibility in both directions (34.229037ms)
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ HTML level wrapper forwards interaction key rebinding to the viewport engine (86.253154ms)
+✔ HTML level wrapper forwards complete standalone action bindings (29.423921ms)
+✔ HTML level wrapper forwards validated gamepad state to the viewport engine (62.749806ms)
+✔ HTML start/portal cycles stop after 16 transitions even when every load takes a minute (411.704564ms)
+✔ HTML rejects invalid portal play time before changing the visit (0.97334ms)
+✔ HTML project 9 transports one property library across old/new caller levels and restores visit values (78.817136ms)
+✖ HTML carries generic health and inventory from one custom level into the next (1.229545ms)
+✔ HTML timed portal cycles stop at transition 33 within ten real seconds (487.624521ms)
+✔ a quarter second of actual simulation resets only the consecutive automatic transition budget (298.833882ms)
+✔ HTML transition timestamps expire exactly at the ten-second window boundary (562.881199ms)
+✔ HTML coordinator carries format-6 scalar state without replaying captured event data (28.492583ms)
+✔ HTML carries one project library across distinct levels, revisits and restart; a central edit reaches both callers (71.935128ms)
+✔ HTML project10 timeline cancels departed continuations while preserving applied transforms and old caller levels (150.767808ms)
+✔ standalone player key settings rebind, persist and keep every action unique per exported game (10.288728ms)
+✔ legacy interaction preference migrates and reset restores all defaults (1.117387ms)
+✔ storage failures keep valid key settings for the current session (1.437667ms)
+✔ key validation reserves movement, rejects duplicates and labels the default jump key (0.468333ms)
+✔ standard gamepad connects, maps movement/actions, updates device hints, vibrates only when enabled and releases on disconnect (2.346972ms)
+✔ gamepad labels follow common controller layouts and unsupported mappings are reported without input (0.450516ms)
+✔ gamepad API absence is reported and persisted vibration preference reloads (0.402584ms)
+✖ returning from a hidden tab cannot replay a held gamepad action (26.568507ms)
+✔ device hints recognize common USB vendor identifiers (1.903296ms)
+ℹ tests 52
+ℹ suites 0
+ℹ pass 49
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2555.465984
+
+✖ failing tests:
+
+test at tests/engine.test.cjs:485:1
+✖ viewport selection forwards modifier keys for editor multi-selection (24.719712ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+      ctrlKey: true,
+  +   id: null,
+  -   id: 'crystal-1',
+      metaKey: false
+    }
+
+      at TestContext.<anonymous> (/workspace/vibereal/tests/engine.test.cjs:492:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { id: null, ctrlKey: true, metaKey: false },
+    expected: { id: 'crystal-1', ctrlKey: true, metaKey: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/levels.test.cjs:163:1
+✖ HTML carries generic health and inventory from one custom level into the next (1.229545ms)
+  Error: 프로젝트 형식 버전을 확인하세요.
+      at Object.mount (/workspace/vibereal/web/runtime/levels.js:8:62)
+      at mount (/workspace/vibereal/tests/levels.test.cjs:44:32)
+      at TestContext.<anonymous> (/workspace/vibereal/tests/levels.test.cjs:165:41)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/player-controls.test.cjs:222:1
+✖ returning from a hidden tab cannot replay a held gamepad action (26.568507ms)
+  AssertionError [ERR_ASSERTION]: releasing and pressing again restores the action
+
+  false !== true
+
+      at TestContext.<anonymous> (/workspace/vibereal/tests/player-controls.test.cjs:241:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

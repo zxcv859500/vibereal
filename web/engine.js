@@ -13,6 +13,10 @@
     const fixedMovementCodes=new Set(['KeyW','KeyA','KeyS','KeyD']);
     const movementKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
     const defaultInputBindings={jump:'Space',interact:'KeyE',restart:'KeyR'};
+    const gamepadInputKeys=Object.freeze(['left','right','up','down','jump','interact','restart']);
+    const emptyGamepadInput=()=>({left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false});
+    const validGamepadInput=value=>Boolean(value&&typeof value==='object'&&!Array.isArray(value)&&
+      Object.keys(value).length===gamepadInputKeys.length&&gamepadInputKeys.every(key=>Object.hasOwn(value,key)&&typeof value[key]==='boolean'));
     const isBindableActionCode=code=>typeof code==='string'&&/^(?:Key[A-Z]|Digit[0-9])$/.test(code)&&!fixedMovementCodes.has(code);
     const isInteractionCode=code=>isBindableActionCode(code)&&code!=='KeyR';
     const validInputBindings=value=>Boolean(value&&typeof value==='object'&&!Array.isArray(value)&&
@@ -655,18 +659,50 @@
       return colliders;
     }
 
-    let interactions=0,interactHeld=false;
+    let interactions=0,interactHeld=false,gamepadInput=emptyGamepadInput(),lastGamepadActionInput={jump:false,interact:false,restart:false};
     function inputChanged() {
-      if(held.has(inputBindings.interact)&&!interactHeld)interactions++;
-      interactHeld=held.has(inputBindings.interact);
-      runtime?.input({keys:[...held], jump:jumps,interact:interactions, paused:Boolean(document.hidden)});
+      const keys=new Set(held);
+      if(gamepadInput.left)keys.add('ArrowLeft');
+      if(gamepadInput.right)keys.add('ArrowRight');
+      if(gamepadInput.up)keys.add('ArrowUp');
+      if(gamepadInput.down)keys.add('ArrowDown');
+      const interactionDown=keys.has(inputBindings.interact)||gamepadInput.interact;
+      if(interactionDown&&!interactHeld)interactions++;
+      interactHeld=interactionDown;
+      runtime?.input({keys:[...keys], jump:jumps,interact:interactions, paused:Boolean(document.hidden)});
     }
 
     function setInputBindings(value) {
       if(!validInputBindings(value))return false;
       inputBindings={jump:value.jump,interact:value.interact,restart:value.restart};
       held.clear();
-      interactHeld=false;
+      interactHeld=gamepadInput.interact;
+      inputChanged();
+      return true;
+    }
+
+    function setGamepadInput(value) {
+      if(!validGamepadInput(value))return false;
+      const previous=lastGamepadActionInput;
+      lastGamepadActionInput={jump:value.jump,interact:value.interact,restart:value.restart};
+      gamepadInput={...value};
+      if(mode==='play'){
+        if(gamepadInput.jump&&!previous.jump)jumps++;
+        if(gamepadInput.restart&&!previous.restart){
+          const activeInput={...gamepadInput};
+          (options.onRestart||play)();
+          if(mode==='play')return restoreGamepadInput(activeInput);
+        }
+      }
+      inputChanged();
+      return true;
+    }
+
+    function restoreGamepadInput(value) {
+      if(!validGamepadInput(value))return false;
+      gamepadInput={...value};
+      lastGamepadActionInput={jump:value.jump,interact:value.interact,restart:value.restart};
+      interactHeld=gamepadInput.interact||held.has(inputBindings.interact);
       inputChanged();
       return true;
     }
@@ -682,6 +718,7 @@
       runtime=null;
       previousRenderPoses=currentRenderPoses=null;previousRenderAt=currentRenderAt=0;
       held.clear();
+      gamepadInput=emptyGamepadInput();
       jumps=0;
       interactions=0;interactHeld=false;
     }
@@ -1122,10 +1159,10 @@
       }
     });
     listen(window,'keyup',e=>{if(held.delete(e.code)) inputChanged();});
-    listen(window,'blur',()=>{held.clear(); inputChanged();});
-    listen(document,'visibilitychange',()=>{held.clear(); lastTime=performance.now(); inputChanged();});
+    listen(window,'blur',()=>{held.clear();gamepadInput=emptyGamepadInput(); inputChanged();});
+    listen(document,'visibilitychange',()=>{held.clear();gamepadInput=emptyGamepadInput(); lastTime=performance.now(); inputChanged();});
     listen(window,'pagehide',()=>{if (mode!=='edit') stop();});
-    listen(canvas,'webglcontextlost',e=>{e.preventDefault(); held.clear(); inputChanged(); tell('그래픽 연결을 복구하는 중입니다.');});
+    listen(canvas,'webglcontextlost',e=>{e.preventDefault(); held.clear();gamepadInput=emptyGamepadInput(); inputChanged(); tell('그래픽 연결을 복구하는 중입니다.');});
     listen(canvas,'webglcontextrestored',()=>tell(mode==='edit' ? '' : '그래픽 연결을 복구했습니다.'));
     const observer=new ResizeObserver(resize);observer.observe(container);
     resetView();build();resize();frame=requestAnimationFrame(render);
@@ -1243,7 +1280,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput};
   }
   window.VibeEngine.mount=mount;
 })();
