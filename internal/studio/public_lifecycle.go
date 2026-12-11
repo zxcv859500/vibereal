@@ -438,6 +438,13 @@ func (p GameProject) htmlUsesDynamicActorActions() (bool, error) {
 	if functionsUseDynamicActorActions(p.ProjectFunctions) {
 		return true, nil
 	}
+	for _, level := range p.Levels {
+		for _, root := range p.runtimeUIActionRoots(level.ID) {
+			if functionsUseDynamicActorActions([]LogicFunction{{Actions: root.Actions}}) {
+				return true, nil
+			}
+		}
+	}
 	logics, err := p.htmlRuntimeLogicViews()
 	if err != nil {
 		return false, err

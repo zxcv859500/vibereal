@@ -6,13 +6,13 @@
   "scope": [
     "Allows static authored actor references in arrays/maps/records to be preserved by standalone HTML logical visit save, portal continue and manual slots.",
     "Adds static lifecycle registry context in the HTML worker, keyed by release game identity and current level, for actor reference validation and restore.",
-    "Rejects dynamic spawn, spawnProgram, destroy and active actions, including actions resolved from prefab overrides; native format13 and macOS/Windows acceptance remain out of scope."
+    "Rejects dynamic spawn, spawnProgram, destroy and active actions in project logic, resolved prefab paths, Game UI button actions and prefab overrides; native format13 and macOS/Windows acceptance remain out of scope."
   ],
   "verification": [
     {
       "command": "GOCACHE=/dev/shm/vibereal-go-cache TMPDIR=/dev/shm go test ./internal/studio -run '^(TestGameReleaseHTMLFormat13CoreAndFeatureGates|TestGameReleaseHTMLRejectsDynamicActorLifecycleFromPrefabOverrides|TestGameReleaseHTMLPortalProgressIdentity)$' -count=1",
       "result": "PASS",
-      "coverage": "Actor-reference runtime export, composite actor descriptors, dynamic action rejection, prefab override rejection and portal identity."
+      "coverage": "Actor-reference runtime export, composite actor descriptors, dynamic action rejection from project/UI/prefab paths, and portal identity."
     },
     {
       "command": "node tests/browser-game-ui.cjs",
@@ -62,7 +62,7 @@
     "title": "feat(html): persist static actor references in saves",
     "state": "open",
     "merged": false,
-    "review_status": "independent review pending",
+    "review_status": "first finding fixed; independent re-review pending",
     "initial_head_sha": "0e54bf402f6b042ccc812455c70068cc15b10358"
   },
   "source_sha256": {
@@ -71,8 +71,8 @@
     "docs/ROADMAP.ko.md": "5384cc375a41b8d6b8f374f32f62a7aebbfc0cba17ac6aa5b56fab0d4ffaacf2",
     "internal/studio/desktop_savegame.go": "370627b973dcfe36cf7c5a8bb090f13d5cb5f4aa59899fb8188e87cfe159dbb0",
     "internal/studio/export.go": "4ad6705a16be80b12fab34451a08c844897cf5dc253ae9372f430ff72413ac0b",
-    "internal/studio/export_release_html_test.go": "7f517f8d0c815f01d72f781a4eb026ede49e6d31319e61796201e13c35fbd3de",
-    "internal/studio/public_lifecycle.go": "6b490e6e8dab5855818f6ebd11eeb8acc859948abd67f9f158f2dcd42adf2f10",
+    "internal/studio/export_release_html_test.go": "d8cf97d332745a75f853f2dea7f35565ad62ac46cd471d420773207f0898eb62",
+    "internal/studio/public_lifecycle.go": "a2d6575bb33228b4769e15f8a51df41988fb16e308dd7b563811bb005503b08d",
     "tests/browser-game-ui.cjs": "61ba2184460cf4dcdb0b1d06caa67d0e60092eb38b9df5b45d8d61dd97f7945d",
     "web/engine.js": "1ce4ecd749b00efde0439e892cf8e95ed28f16e2091718e90a05ed18f0b8ae0d",
     "web/player.tmpl": "1c6c11ef80ad586a368c617b1f694071c194ca0350a664ad79de0093aab89226",
@@ -90,6 +90,21 @@
     "verification/game03-html-actor-reference-slots-linux-20261211/full-node-suite.log": "26fd0dcd2d7047092bd276a24236c507422bcfcf9045400a20838c67fe826b0b",
     "verification/game03-html-actor-reference-slots-linux-20261211/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/game03-html-actor-reference-slots-linux-20261211/syntax-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "verification/game03-html-actor-reference-slots-linux-20261211/targeted-go.log": "e5dc4f6d6701bdb58193d59a7069cb65a5a7e91a3a490d3704b8b1084b5f8474"
-  }
+    "verification/game03-html-actor-reference-slots-linux-20261211/targeted-go.log": "d6d5a3d77ec9cc9576da49667d9a50639916da332ed01b61fc52a3008401831b"
+  },
+  "review_rounds": [
+    {
+      "reviewed_head_sha": "b1eee2262da71dab9d36e404b5bd08104127d476",
+      "reviewer": "independent subagent",
+      "findings": [
+        {
+          "severity": "P2",
+          "issue": "Game UI button action trees were missing from the HTML dynamic actor lifecycle gate.",
+          "resolution": "Scanned applicable Game UI action roots for every level and added a nested UI destroy-action export rejection regression in TestGameReleaseHTMLFormat13CoreAndFeatureGates."
+        }
+      ],
+      "result": "Fixed and focused Go export/gate tests, go vet ./..., and diff check pass; re-review pending.",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/217#issuecomment-7635455634"
+    }
+  ]
 }

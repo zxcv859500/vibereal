@@ -195,6 +195,17 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	if _, err := a.exportGame(withDynamicProgram); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
 		t.Fatal("HTML export must reject compiled prefab spawn actions", err)
 	}
+	withDynamicUIAction := gameUITestProject(t)
+	withDynamicUIAction.UI.Version = gameUIActionsVersion
+	withDynamicUIAction.Levels[0].Scene.Logic.Variables = append(withDynamicUIAction.Levels[0].Scene.Logic.Variables, LogicVariable{
+		ID: "actorRefs", Name: "Actor References", Scope: "game", Type: "actor", Initial: json.RawMessage(`null`),
+	})
+	uiActionButton(t, &withDynamicUIAction.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{
+		Type: "if", Condition: json.RawMessage(`true`), Then: []LogicAction{{Type: "destroy", Target: json.RawMessage(`{"kind":"actor","actor":"marker"}`)}}, Else: []LogicAction{},
+	}}}
+	if _, err := a.exportGame(withDynamicUIAction); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject nested dynamic actor actions from Game UI buttons", err)
+	}
 
 	actorLeaf := LogicValueType{Kind: "actor"}
 	recordLeaf := LogicValueType{Kind: "record", Fields: []LogicValueField{{Name: "owner", Type: actorLeaf}}}
