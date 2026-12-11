@@ -1,0 +1,2 @@
+go vet ./internal/studio
+PASS (no diagnostics)

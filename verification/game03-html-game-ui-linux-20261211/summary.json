@@ -1,0 +1,137 @@
+{
+  "objective": "Standalone format13 Game UI support for GAME-03",
+  "recorded_at_utc": "2026-12-11T18:09:36Z",
+  "repository": "zxcv859500/vibereal",
+  "base_commit": "02417bd0732f06048978de05382e8245c6dcc16a",
+  "branch": "codex/game03-html-game-ui-runtime-20261211",
+  "source_fixture": {
+    "path": "examples/Generic-Health-Inventory.vibereal.json",
+    "sha256": "1fca8c1ba834f4d028a470dcbab928b19148ea3ffbab8a45046b5a7a3ec32f7d"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-compiled.test.cjs tests/game-ui-execution-context.test.cjs tests/game-ui-layout.test.cjs tests/game-ui-player.test.cjs tests/game-ui-runtime.test.cjs tests/levels.test.cjs",
+      "status": "passed",
+      "tests": 90,
+      "passed": 90,
+      "failed": 0,
+      "log": "node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameReleaseHTMLFormat13CoreAndFeatureGates|TestGameUIDesktopExportGates' -count=1",
+      "status": "passed",
+      "log": "go-test.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "status": "passed",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "npm run test:browser:game-ui",
+      "status": "passed",
+      "scope": "The production Go HTML exporter generated the complete GAME-03 sample. Headless Chromium served it over an ephemeral localhost server and verified that nonmodal full-screen Game UI passes pointer input to the game canvas; it opened and closed dialogue details, applied accept and decline actions, followed both UI5 branches, resumed, then restarted gameplay.",
+      "log": "browser-smoke.log"
+    },
+    {
+      "command": "node --check changed JavaScript files; git diff --check",
+      "status": "passed",
+      "log": "syntax-diff.log"
+    }
+  ],
+  "platforms": {
+    "linux": "Go export, Node runtime tests, Chromium smoke passed",
+    "macos": "not tested; AppKit/GPU/device/package acceptance remains external",
+    "windows": "not tested; Win32/D3D/GPU/device/package acceptance remains external"
+  },
+  "remaining_html_gates": [
+    "title screens and newGame/returnToTitle flows",
+    "save identity and persistent save slots",
+    "actor-reference composite values",
+    "dynamic actor lifecycle"
+  ],
+  "native_format13_gate": "unchanged; native playback/export remains blocked pending native GUI/GPU/package acceptance",
+  "ci": "No GitHub Actions run was started, restarted, or canceled. These are local Linux results, not GitHub status checks.",
+  "prior_attempts_log": "browser-first-attempts.log",
+  "pull_request": {
+    "number": 213,
+    "url": "https://github.com/zxcv859500/vibereal/pull/213",
+    "state": "open",
+    "initial_head_sha": "b9f5c878f7f8d109e680d20c775425a06d2ba1a0",
+    "review_status": "round 2 findings corrected and re-reviewed; no further actionable findings",
+    "review_rounds": [
+      {
+        "round": 1,
+        "reviewed_head_sha": "7d7977b2bcfd0a328989f8a0db0771e75f7d0845",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7629435608",
+        "finding": "The contract overstated modal tick behavior. Modal UI blocks gameplay input, but the world clock pauses only in a paused phase such as UI4 navigation to a modal pause screen.",
+        "resolution": "Corrected docs/GAME-UI-CONTRACT.ko.md and added a level-handoff regression for Game UI referenced state."
+      },
+      {
+        "round": 2,
+        "reviewed_head_sha": "5fafca7d30a27c3b0a8060e4d4e41e0181aef48c",
+        "comments": [
+          "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7629692096",
+          "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7629728032",
+          "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7629916903",
+          "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7629924928",
+          "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7629991403"
+        ],
+        "findings": [
+          "P1: serialized hitTest:none was treated as pointer-active, allowing a full-screen nonmodal root to block gameplay canvas pointerdown.",
+          "P2: the Chromium evidence claimed dialogue details round-trip without exercising quest_more_details/details_back in the exported HTML.",
+          "P2: older contract paragraphs left format13 play/export restrictions unqualified, contradicting the standalone HTML subset admission.",
+          "P2: Chromium execution scope was attached to the go vet verification entry rather than the browser entry.",
+          "P2: a native project13 implementation-status paragraph also left the restriction unqualified."
+        ],
+        "resolution": "Mapped hitTest:none to pointer-events:none; added DOM and actual Chromium canvas click-through coverage; exercised the exported details/back route; clarified native-only format13 gates throughout the contract; and attached Chromium scope to the browser command in the evidence summary.",
+        "re_review": "passed; no further actionable findings",
+        "reviewed_heads": [
+          "574dfa7e8a854c276e55f0ceea65443af8f3127b",
+          "762da3bb6322fe4671149d77fef06f6fb85cdb3c",
+          "5fafca7d30a27c3b0a8060e4d4e41e0181aef48c"
+        ],
+        "re_reviewed_head_sha": "5fafca7d30a27c3b0a8060e4d4e41e0181aef48c",
+        "re_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/213#issuecomment-7630117397"
+      }
+    ],
+    "tested_code_commit": "e1a45327cb0317702c20c25eccadc282fd277709",
+    "latest_reviewed_head_sha": "5fafca7d30a27c3b0a8060e4d4e41e0181aef48c"
+  },
+  "file_sha256": {
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "6bd56bcf1b5ea3cf9ce1a2dc58eb11fa26134a78bf4720e097fcb4fe8371b0a6",
+    "docs/GAME-UI-CONTRACT.ko.md": "68a857c46aaa61158f548c91af70f46a606a5a6bef48da85d02817a825625d45",
+    "docs/ROADMAP.ko.md": "81fe9b963158567c199d65f35cfecf1d1013749dd31023f864c511e47f6e1845",
+    "docs/REMAINING-WORK.ko.md": "ea34fd8c8d425a3f3685bed0da5bc71d95f93dfae36b7272d0e999540a5bce58",
+    "internal/studio/desktop_savegame.go": "2b4faa603b802ecacc7ba192ef041b85df9536cd6c2687fd01da965501b64348",
+    "internal/studio/export.go": "cf2f39be51344c913f7cb23e7b59e513f9b69ad6d8ea1ba604bf4d3edbaddb6e",
+    "internal/studio/export_cli.go": "327f18ab9c349da16520d03faca7e4af2077495b256d3ef28f68d0e57075a13e",
+    "internal/studio/export_release_html_test.go": "40c7714da5bbe36fed699154e83e7bcb09f0937d7dfb60862e8d5ccf83219283",
+    "package.json": "3d405ab2cc62ddbe63a5e9c7ed7afa43add7f4b6936e9aaab40c166357ff55a8",
+    "web/engine.js": "e163717aff51086a5dfba2aa7c0f6856755f80f9f4d420a56aaa8342f8d57228",
+    "web/player.tmpl": "d9cc40cba73471dee5536dd184aa69d1a96a3eda038630872143864a565418cf",
+    "web/runtime/client.js": "b8c6493129d2191ff88cb8dd2b7738b11dc3058a9e69581f87bb28a08f443d99",
+    "web/runtime/levels.js": "0e99e4498080b04b216e2b08a450e9479a6152d9bd6ba60a92111594b798e207",
+    "web/runtime/worker.js": "6df464517ead589852fb33c60552d97a9d554334eb64cdba6c671d30161b5d89",
+    "web/game-ui/player.js": "840c059c0fe4d4558336608e0b1cba6e5ee4dc8d347d0628dad0fcca5b188642",
+    "tests/browser-game-ui.cjs": "12ead5b95564de5c4f0c9851e400e5e8b6d3f37aa66d63622788e5da27301485",
+    "tests/game-ui-player.test.cjs": "b8b09cb51953f76ee671d23ad50be2da985ecef4239d22a50b8db7f799af4827",
+    "tests/levels.test.cjs": "e19fe65b64c8ceb8115bce6776edb59ed980e00ec16def67af521046e593c256"
+  },
+  "tested_implementation_commit": "e1a45327cb0317702c20c25eccadc282fd277709",
+  "prior_attempt_logs": [
+    "browser-first-attempts.log",
+    "node-tests-first-attempt.log",
+    "git-diff-first-attempt.log"
+  ],
+  "evidence_sha256": {
+    "node-tests.log": "851c3e7514a36fadb7f810d0423f2d29185dedfeccefd5c68a404b138ad54b4b",
+    "go-test.log": "e9d8e95456637447f015c5158134f80f99d45aec370ab2639424465c3ea182f8",
+    "go-vet.log": "3acff2886414df9df02fe1098d2df0c751e63b93bc31b0197060cd6bd38a6b37",
+    "browser-smoke.log": "4921ba0a9adde9602296f782056a928abfc2033be0d561352af032918d177c58",
+    "syntax-diff.log": "5171611529115ff5056785585a502006b19a1af174c74c5a475ee6bf8f9ff78e",
+    "browser-first-attempts.log": "794e6ef2480382fb2d6aae5f51f32c2319066b72c5c74637c7aa3c50f895bda4",
+    "node-tests-first-attempt.log": "174c84c12cf920241fffcc6918c9dd9021e520dc895007091e2905b13dcb038b",
+    "git-diff-first-attempt.log": "cdd952aed009db0a358fc23c0a20d3e1458e799673cedab5333997044a602292"
+  }
+}

@@ -26,6 +26,19 @@ func htmlReleasePayload(t *testing.T, page string) []byte {
 	return payload
 }
 
+func htmlGameUIPayload(t *testing.T, page string) []byte {
+	t.Helper()
+	_, data, found := strings.Cut(page, "\nconst gameUI=")
+	if !found {
+		t.Fatal("missing Game UI runtime payload")
+	}
+	var payload json.RawMessage
+	if err := json.NewDecoder(strings.NewReader(data)).Decode(&payload); err != nil {
+		t.Fatal(err)
+	}
+	return payload
+}
+
 func TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding(t *testing.T) {
 	a := &studio{files: os.DirFS("../../web")}
 	for _, version := range []int{1, 2, 3, 8, 10, 11, 13} {
@@ -150,8 +163,19 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	if err := json.Unmarshal(data, &withUI); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.exportGame(withUI); err == nil || err.Error() != htmlFormat13GameUIUnavailable {
-		t.Fatal("HTML export must keep the Game UI gate until its runtime is integrated", err)
+	withUIPage, err := a.exportGame(withUI)
+	if err != nil {
+		t.Fatal("the complete GAME-03 sample must export with Game UI", err)
+	}
+	var sampleUI struct {
+		UI         GameUI                     `json:"ui"`
+		ImageSizes map[string]gameUIImageInfo `json:"imageSizes"`
+	}
+	if err := json.Unmarshal(htmlGameUIPayload(t, withUIPage), &sampleUI); err != nil || sampleUI.UI.Version != 5 || len(sampleUI.UI.Screens) < 5 {
+		t.Fatal("the full GAME-03 dialogue, branch and HUD catalog must be present in HTML", len(sampleUI.UI.Screens), err)
+	}
+	if strings.Contains(string(htmlReleasePayload(t, withUIPage)), `"ui"`) {
+		t.Fatal("the runtime UI catalog must not be duplicated in the world payload")
 	}
 
 	withLifecycle := sampleProject
@@ -184,5 +208,55 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	withCompositeFunction.ProjectFunctions = []LogicFunction{{ID: "actor_list", Name: "Actor List", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "array", ReturnSchema: actorArray, Actions: []LogicAction{}}}
 	if _, err := a.exportGame(withCompositeFunction); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
 		t.Fatal("HTML export must reject actor leaves nested in project function types", err)
+	}
+
+	uiProject := gameUITestProject(t)
+	uiProject.UI = cloneGameUI(uiProject.UI)
+	uiProject.UI.Screens = uiProject.UI.Screens[1:] // A playable HUD without unsupported title flow.
+	uiPage, err := a.exportGame(uiProject)
+	if err != nil {
+		t.Fatal("format13 HTML export rejected supported Game UI", err)
+	}
+	var exportedUI struct {
+		UI         GameUI                     `json:"ui"`
+		ImageSizes map[string]gameUIImageInfo `json:"imageSizes"`
+	}
+	if err := json.Unmarshal(htmlGameUIPayload(t, uiPage), &exportedUI); err != nil {
+		t.Fatal("exported UI config is invalid", err)
+	}
+	corePayload := htmlReleasePayload(t, uiPage)
+	if exportedUI.UI.Version != uiProject.UI.Version || exportedUI.ImageSizes["logo"].Width != 2 || strings.Contains(string(corePayload), `"ui"`) {
+		t.Fatal("Game UI and validated image dimensions must be embedded once beside the core payload")
+	}
+	if !strings.Contains(uiPage, "VibeGameUIRuntime.create") || !strings.Contains(uiPage, "VibeGameUIPlayer.create") || strings.Contains(uiPage, "@@GAME_UI") {
+		t.Fatal("standalone HTML must embed the runtime, renderer, and resolved UI catalog")
+	}
+
+	titleUI := gameUITestProject(t)
+	if _, err := a.exportGame(titleUI); err == nil || err.Error() != htmlFormat13GameUITitleUnavailable {
+		t.Fatal("HTML export must retain the unsupported title/new-game gate", err)
+	}
+}
+
+func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
+	output := os.Getenv("VIBEREAL_BROWSER_HTML_OUT")
+	if output == "" {
+		t.Skip("set VIBEREAL_BROWSER_HTML_OUT to export the production GAME-03 HTML fixture")
+	}
+	data, err := os.ReadFile("../../examples/Generic-Health-Inventory.vibereal.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var project GameProject
+	if err := json.Unmarshal(data, &project); err != nil {
+		t.Fatal(err)
+	}
+	a := &studio{files: os.DirFS("../../web")}
+	page, err := a.exportGame(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(output, []byte(page), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }

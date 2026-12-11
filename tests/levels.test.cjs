@@ -154,6 +154,38 @@ test('HTML portal transitions resynchronize held gamepad state without replaying
   }
 });
 
+test('format13 HTML carries only Game UI referenced shared state into the next level',()=>{
+  const originalMount=window.VibeEngine.mount;
+  let engineOptions,game;
+  const ui={version:5,screens:[{nodes:[
+    {bindings:{text:{variable:'game:questLog',type:'stringList'}}},
+    {onClick:{kind:'branch',variable:'game:questAccepted'}},
+    {bindings:{visible:{variable:'game:coins',type:'number'}}},
+  ]}]};
+  const data={...project([level('a','b'),level('b',null)]),version:13,projectFunctions:[],prefabs:[],ui};
+  window.VibeEngine.mount=(_container,_scene,options)=>{
+    engineOptions=options;
+    return {setGamepadInput(){return true;},restoreGamepadInput(){return true;},enterLevel(){},play(){},dispose(){}};
+  };
+  try{
+    game=window.VibeLevels.mount({},data,{gameUI:{ui,imageSizes:{}}});
+    const first=engineOptions.getGameUIConfig({},{});
+    assert.equal(first.levelId,'a');assert.deepEqual(first.gameState,{});
+    engineOptions.onPortal({levelId:'b'}, {logic:{variables:{
+      'game:questAccepted':true,'game:questLog':['임무 수락'],'game:coins':5,'game:unused':'private',
+    }}}, .5);
+    const next=engineOptions.getGameUIConfig({},{});
+    assert.equal(next.levelId,'b');
+    assert.deepEqual(next.gameState,{
+      'game:questAccepted':true,'game:questLog':['임무 수락'],'game:coins':5,
+    },'only values referenced by Game UI bindings or branches cross into the next UI visit');
+    assert.notEqual(first.visitEpoch,next.visitEpoch,'each level visit receives a fresh stale-command boundary');
+  }finally{
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
+});
+
 async function walkTo(h,x,z=0,stopOnLevelChange=false) {
   const initialSessions=h.sessions;
   for(let i=0;i<600;i++){

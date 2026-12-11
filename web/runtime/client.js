@@ -79,7 +79,7 @@
     };
   }
 
-  function standalone({scene, colliders, projectFunctions=[], projectVersion=10}, onFrame, onError) {
+  function standalone({scene, colliders, projectFunctions=[], projectVersion=10, gameUI=null, uiViewport=null}, onFrame, onError, onUIReceipt=()=>{}) {
     const source = document.getElementById('simulation-worker').textContent;
     const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
     let worker;
@@ -102,13 +102,20 @@
       if (closed) return;
       if (data.type === 'error') { fail(data.message); return; }
       try {
-        onFrame(data.frame);
+        onFrame(data.frame,data.ui||null);
+        if(data.type==='uiReceipt')onUIReceipt(data.receipt);
         worker.postMessage({type:'ack'});
       } catch (error) { fail(error.message); }
     };
-    try { worker.postMessage({type:'start', scene, colliders, projectFunctions, projectVersion}); }
+    try { worker.postMessage({type:'start', scene, colliders, projectFunctions, projectVersion,
+      ...(gameUI?{gameUI,uiViewport}: {})}); }
     catch (error) { close(); throw error; }
-    return {input:state => worker.postMessage({type:'input',state}), close};
+    return {
+      input:state => worker.postMessage({type:'input',state}),
+      uiCommand:command=>{if(!closed&&gameUI)worker.postMessage({type:'uiCommand',command});},
+      uiViewport:viewport=>{if(!closed&&gameUI)worker.postMessage({type:'uiViewport',viewport});},
+      close
+    };
   }
 
   window.VibeRuntime = {desktop, standalone};
