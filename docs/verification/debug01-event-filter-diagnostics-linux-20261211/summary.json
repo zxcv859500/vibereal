@@ -27,6 +27,7 @@
       "variable",
       "name"
     ],
+    "signalNameControlCharacters": "NUL/C0/DEL characters are replaced with spaces in trace previews",
     "limits": {
       "entries": 16,
       "conditionsPerEvaluation": 6,
@@ -59,7 +60,7 @@
     "behavior": {
       "command": "node --test tests/behavior.test.cjs",
       "result": "PASS",
-      "passed": 38,
+      "passed": 39,
       "failed": 0,
       "log": "logs/node-behavior.log"
     },

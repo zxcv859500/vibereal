@@ -14,7 +14,7 @@
   "internal/enginewire/validate.go": "0b33842264ebf8d439b0ea018cf5bf2ea07610ed312718a60db6ae96e3efc02e",
   "native/desktop/macos/BehaviorEditing.m": "a66a21fe8751d2dd7d1ff501eec7076c424194695a4cc7e1d9fa5ea649204c5c",
   "native/desktop/windows/behavior_editor.cpp": "1aeb4fdc4ce82bf7f62fe167182f34facd5037a9fdf0079c568d07d4b94ba60b",
-  "tests/behavior.test.cjs": "a9ed69d570b78ef9462c9af5683f6ded734960356b4bbbde70b2e8b39db40f9f",
+  "tests/behavior.test.cjs": "f44ad59a0e08396e3dbf235aca1cddbb6b0e6eb5143b27afb5576180dd65e4a8",
   "tests/rule_trace_viewer_native.py": "287a5f805dfe359a5edb7118de06741ce734556642aa6280cfd7e1ced4fb15a6",
-  "web/runtime/behavior.js": "cc7df2eac6768c8ee777e1627fc55e919f51a51c3f49df5810a3b92cde938c96"
+  "web/runtime/behavior.js": "0e6859fa419797aa36f4be8e924e9b137ffac2b5da381cac8f6de9723ea48f19"
 }

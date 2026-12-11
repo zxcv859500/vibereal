@@ -121,6 +121,20 @@ test('event diagnostics explain source, variable and signal-name filter mismatch
   assert.deepEqual(byRule.get('signalFilter').mismatch,{reason:'name',actual:'other',expected:'ready'});
 });
 
+test('event diagnostics replace control characters in valid signal names',()=>{
+  const signalName='go\n\u0000now';
+  const s=scene([controller()],[],[
+    rule('start',{type:'start'},[{type:'emit',name:signalName}]),
+    rule('signalMatch',{type:'signal',name:signalName},[{type:'message',text:'matched'}]),
+    rule('signalFilter',{type:'signal',name:'ready'},[{type:'message',text:'mismatched'}])
+  ]);
+  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  const byRule=new Map(runtime.ruleTrace().entries.map(entry=>[entry.ruleId,entry]));
+  assert.equal(byRule.get('signalMatch').event.name,'go  now');
+  assert.equal(byRule.get('signalFilter').event.name,'go  now');
+  assert.deepEqual(byRule.get('signalFilter').mismatch,{reason:'name',actual:'go  now',expected:'ready'});
+});
+
 test('simulation frames expose bounded rule diagnostics outside logic and visit snapshots',()=>{
   const s=scene([controller()],[variable('keyCount')],[
     rule('checkKey',{type:'change',variable:'level:keyCount'},[{type:'portal',levelId:'next'}],{conditions:[{variable:'level:keyCount',op:'gte',value:1}]})

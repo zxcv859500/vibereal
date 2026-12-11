@@ -1,1 +1,1 @@
-python3 tests/rule_trace_viewer_native.py: PASS
+macOS/Windows rule trace viewer source wiring: PASS

@@ -161,7 +161,7 @@
       const item=context===null?null:instances.get(context),owner=item?.root?.actorId;
       const observedEvent={type:event.type};
       if(event.type==='change')observedEvent.variable=event.address?.key??event.variable??'';
-      if(event.type==='signal')observedEvent.name=event.address?.key??event.name??'';
+      if(event.type==='signal')observedEvent.name=traceText(event.address?.key??event.name??'');
       const value={ruleId:rule.id,...(typeof owner==='string'?{owner}:{}),event:observedEvent,
         result:passed?'condition-pass':'condition-fail',conditions:conditions.slice(0,RULE_CONDITION_LIMIT),truncated,shortCircuited};
       const key=JSON.stringify([context??null,rule.id]);
@@ -171,16 +171,17 @@
     function recordEventMismatch(rule,event,context,mismatch){
       const item=context===null?null:instances.get(context),owner=item?.root?.actorId,observedEvent={type:event.type};
       if(event.type==='change')observedEvent.variable=event.address?.key??event.variable??'';
-      if(event.type==='signal')observedEvent.name=event.address?.name??event.name??'';
+      if(event.type==='signal')observedEvent.name=traceText(event.address?.name??event.name??'');
       const value={ruleId:rule.id,...(typeof owner==='string'?{owner}:{}),event:observedEvent,result:'event-mismatch',
         conditions:[],truncated:false,shortCircuited:false,mismatch:{reason:mismatch.reason,actual:mismatch.actual,expected:mismatch.expected}};
       const key=JSON.stringify([context??null,rule.id]);recentRuleEvaluations.delete(key);recentRuleEvaluations.set(key,value);
       while(recentRuleEvaluations.size>RULE_TRACE_LIMIT)recentRuleEvaluations.delete(recentRuleEvaluations.keys().next().value);
     }
     function ruleTrace(){return {version:2,entries:[...recentRuleEvaluations.values()].reverse().map(copy)};}
+    function traceText(value){return String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ');}
     function addressPreview(value,field){
       const owner=value?.instance?.actorId,prefix=typeof owner==='string'?'entity:'+owner+':':'';
-      return prefix+String(value?.[field]??'');
+      return traceText(prefix+String(value?.[field]??''));
     }
     function eventMatch(r,e,frame){
       const own=r.event,ctx=frameContext(frame);
