@@ -21,11 +21,21 @@ func TestPlaytestStrictJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(valid), &plan); err != nil {
 		t.Fatal("valid playtest plan rejected:", err)
 	}
+	uiPlan := strings.Replace(valid, `"seconds":0.1`, `"seconds":0.1,"uiAction":{"screenId":"title","nodeId":"start"}`, 1)
+	uiPlan = strings.Replace(uiPlan, `"kind":"statusMode","expected":"play"`, `"kind":"uiPhase","expected":"playing"`, 1)
+	if err := json.Unmarshal([]byte(uiPlan), &plan); err != nil || plan.Steps[0].UIAction == nil || plan.Assertions[0].Kind != "uiPhase" {
+		t.Fatal("bounded UI playtest plan rejected:", err)
+	}
+	nullUIPlan := strings.Replace(uiPlan, `"uiAction":{"screenId":"title","nodeId":"start"}`, `"uiAction":null`, 1)
+	if err := json.Unmarshal([]byte(nullUIPlan), &plan); err != nil || plan.Steps[0].UIAction != nil {
+		t.Fatal("strict-schema null UI action rejected:", err)
+	}
 	for name, raw := range map[string]string{
 		"unknown request field":      `{"prompt":"x","extra":true}`,
 		"duplicate request field":    `{"prompt":"x","prompt":"y"}`,
 		"unknown plan field":         strings.Replace(valid, `"summary":"열기"`, `"summary":"열기","extra":true`, 1),
 		"unknown step field":         strings.Replace(valid, `"seconds":0.1`, `"seconds":0.1,"extra":true`, 1),
+		"unknown UI action field":    strings.Replace(uiPlan, `"nodeId":"start"`, `"nodeId":"start","extra":true`, 1),
 		"irrelevant assertion field": strings.Replace(valid, `"kind":"statusMode"`, `"kind":"statusMode","target":"player"`, 1),
 		"null assertion value":       strings.Replace(valid, `"expected":"play"`, `"expected":null`, 1),
 	} {
@@ -85,6 +95,135 @@ func TestPlaytestPlanValidationBoundsAndTypes(t *testing.T) {
 				t.Fatal("invalid playtest plan accepted")
 			}
 		})
+	}
+	uiProject, uiPlan := playtestUIFixture(t)
+	if err := validatePlaytestPlan(uiPlan, uiProject, "a"); err != nil {
+		t.Fatal("valid UI action plan rejected:", err)
+	}
+	cloned := clonePlaytestPlan(uiPlan)
+	cloned.Steps[0].UIAction.NodeID = "changed"
+	if uiPlan.Steps[0].UIAction.NodeID != "start" {
+		t.Fatal("cloned playtest plan retained a mutable UI action pointer")
+	}
+	uiPlan.Steps[0].UIAction.NodeID = "missing"
+	if err := validatePlaytestPlan(uiPlan, uiProject, "a"); err == nil {
+		t.Fatal("unknown UI button accepted")
+	}
+}
+
+func playtestUIFixture(t *testing.T) (GameProject, playtestPlan) {
+	t.Helper()
+	project := gameUITestProject(t)
+	project.UI.Version = 2
+	project.UI.Screens[1].Levels = []string{"a"}
+	start := uiActionButton(t, &project.UI.Screens[0])
+	start.OnClick = &GameUIOnClick{Kind: "intent", Intent: "newGame"}
+	var increment *GameUINode
+	for i := range project.UI.Screens[1].Nodes {
+		if project.UI.Screens[1].Nodes[i].ID == "increment" {
+			increment = &project.UI.Screens[1].Nodes[i]
+		}
+	}
+	if increment == nil {
+		t.Fatal("fixture has no HUD increment button")
+	}
+	increment.OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "add", Variable: "game:coins", Value: json.RawMessage(`10`)}}}
+	plan := playtestPlan{Version: playtestPlanVersion, Summary: "타이틀 버튼과 HUD 버튼 확인", Steps: []playtestStep{
+		{Name: "게임 시작", Keys: []string{}, Seconds: .1, UIAction: &playtestUIAction{ScreenID: "title", NodeID: "start"}},
+		{Name: "코인 버튼", Keys: []string{}, Seconds: .1, UIAction: &playtestUIAction{ScreenID: "hud", NodeID: "increment"}},
+	}, Assertions: []playtestAssertion{
+		{Step: 1, Kind: "uiPhase", Expected: json.RawMessage(`"playing"`)},
+		{Step: 2, Kind: "variable", Target: "game:coins", Operator: "eq", Expected: json.RawMessage(`10`)},
+		{Step: 2, Kind: "uiPhase", Expected: json.RawMessage(`"playing"`)},
+	}}
+	return project, plan
+}
+
+func TestPlaytestRunsGameUIButtonsInIsolatedHeadlessChild(t *testing.T) {
+	project, plan := playtestUIFixture(t)
+	if err := project.validate(); err != nil {
+		t.Fatal("UI playtest fixture invalid:", err)
+	}
+	if err := validatePlaytestPlan(plan, project, "a"); err != nil {
+		t.Fatal("UI playtest plan rejected:", err)
+	}
+	before := mustJSON(project)
+	app := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir()}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	prepared, levelID, _, err := app.preparePlaytestProject(playtestRequest{Project: &project})
+	if err != nil || prepared.UI == nil || levelID != "a" {
+		t.Fatalf("UI project was not prepared for headless playtest: level=%q err=%v", levelID, err)
+	}
+	report, err := app.runPlaytest(context.Background(), project, levelID, plan)
+	if err != nil || report.Status != "passed" || len(report.Steps) != 2 || report.SourceSHA256 == "" {
+		t.Fatalf("headless UI playtest failed: report=%+v err=%v", report, err)
+	}
+	for index, step := range report.Steps {
+		if step.UIAction == nil || step.UIAction.NodeID != plan.Steps[index].UIAction.NodeID {
+			t.Fatalf("step %d did not preserve its bounded UI action: %+v", index+1, step)
+		}
+		for _, result := range step.Assertions {
+			if !result.Passed {
+				t.Fatalf("UI assertion failed: %+v", result)
+			}
+		}
+	}
+	if !bytes.Equal(before, mustJSON(project)) {
+		t.Fatal("headless UI playtest mutated the authored project")
+	}
+	plan.Assertions[1].Expected = json.RawMessage(`11`)
+	failed, err := app.runPlaytest(context.Background(), project, levelID, plan)
+	if err != nil || failed.Status != "failed" || len(failed.Diagnostics) == 0 {
+		t.Fatalf("UI action failure was not reported: report=%+v err=%v", failed, err)
+	}
+	foundUIAction := false
+	for _, related := range failed.Diagnostics[0].Related {
+		if related.Path == "ui/screens/hud/nodes/increment/onClick/actions/0" {
+			foundUIAction = true
+		}
+	}
+	if !foundUIAction {
+		t.Fatalf("failed UI variable assertion omitted its authored button action: %+v", failed.Diagnostics[0].Related)
+	}
+}
+
+func TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog(t *testing.T) {
+	project, plan := playtestUIFixture(t)
+	planJSON, err := json.Marshal(plan)
+	if err != nil {
+		t.Fatal("marshal UI plan:", err)
+	}
+	app := &studio{
+		hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir(),
+		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
+		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(request *http.Request) (*http.Response, error) {
+			if request.URL.Path != "/responses" {
+				t.Fatalf("unexpected AI endpoint %q", request.URL.Path)
+			}
+			var body map[string]any
+			if json.NewDecoder(request.Body).Decode(&body) != nil {
+				t.Fatal("decode UI plan request")
+			}
+			input, _ := body["input"].(string)
+			textSchema, _ := json.Marshal(body["text"])
+			if !strings.Contains(input, `"screenId":"title"`) || !strings.Contains(input, `"nodeId":"start"`) || !bytes.Contains(textSchema, []byte(`"uiAction"`)) || !bytes.Contains(textSchema, []byte(`"uiPhase"`)) {
+				t.Fatal("AI plan request omitted the bounded UI button catalog or schema fields")
+			}
+			return aiUsageResponse(t, "openai", string(planJSON), 19, 6), nil
+		})}},
+	}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	body, err := json.Marshal(playtestRequest{Project: &project, Prompt: "시작 버튼을 누른 뒤 게임 화면이 표시되는지 검사해 줘"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/playtest/run", bytes.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	app.playtestRunRoute(response, request)
+	var report playtestReport
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &report) != nil || report.Status != "passed" || report.Usage == nil || report.Usage.InputTokens == nil || *report.Usage.InputTokens != 19 {
+		t.Fatalf("generated UI playtest failed: status=%d report=%+v body=%s", response.Code, report, response.Body.String())
 	}
 }
 

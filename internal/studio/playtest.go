@@ -44,11 +44,27 @@ type playtestPlan struct {
 }
 
 type playtestStep struct {
-	Name     string   `json:"name"`
-	Keys     []string `json:"keys"`
-	Jump     bool     `json:"jump"`
-	Interact bool     `json:"interact"`
-	Seconds  float64  `json:"seconds"`
+	Name     string            `json:"name"`
+	Keys     []string          `json:"keys"`
+	Jump     bool              `json:"jump"`
+	Interact bool              `json:"interact"`
+	Seconds  float64           `json:"seconds"`
+	UIAction *playtestUIAction `json:"uiAction,omitempty"`
+}
+
+type playtestUIAction struct {
+	ScreenID string `json:"screenId"`
+	NodeID   string `json:"nodeId"`
+}
+
+func (s *playtestStep) UnmarshalJSON(raw []byte) error {
+	type wire playtestStep
+	return decodeRequired(raw, (*wire)(s), "name", "keys", "jump", "interact", "seconds")
+}
+
+func (a *playtestUIAction) UnmarshalJSON(raw []byte) error {
+	type wire playtestUIAction
+	return decodeRequired(raw, (*wire)(a), "screenId", "nodeId")
 }
 
 type playtestAssertion struct {
@@ -73,11 +89,6 @@ func (p *playtestPlan) UnmarshalJSON(raw []byte) error {
 	return decodeRequired(raw, (*wire)(p), "version", "summary", "steps", "assertions")
 }
 
-func (s *playtestStep) UnmarshalJSON(raw []byte) error {
-	type wire playtestStep
-	return decodeRequired(raw, (*wire)(s), "name", "keys", "jump", "interact", "seconds")
-}
-
 func (a *playtestAssertion) UnmarshalJSON(raw []byte) error {
 	fields, err := objectFields(raw)
 	if err != nil {
@@ -97,6 +108,7 @@ func (a *playtestAssertion) UnmarshalJSON(raw []byte) error {
 		allowed["target"] = true
 		required = append(required, "target")
 	case "statusMode":
+	case "uiPhase":
 	case "collected":
 		allowed["operator"] = true
 		required = append(required, "operator")
@@ -134,6 +146,7 @@ type playtestStepResult struct {
 	Interact   bool                      `json:"interact"`
 	Seconds    float64                   `json:"seconds"`
 	PlayTime   float64                   `json:"playTime"`
+	UIAction   *playtestUIAction         `json:"uiAction,omitempty"`
 	Assertions []playtestAssertionResult `json:"assertions"`
 }
 
@@ -214,17 +227,20 @@ func (r *playtestReport) UnmarshalJSON(raw []byte) error {
 func playtestPlanSchema() schema {
 	str := schema{"type": "string"}
 	boolean := schema{"type": "boolean"}
+	uiAction := requiredObject(schema{"screenId": str, "nodeId": str}, "screenId", "nodeId")
 	step := requiredObject(schema{
 		"name": schema{"type": "string", "minLength": 1, "maxLength": 120},
 		"keys": schema{"type": "array", "maxItems": 11, "items": schema{"type": "string", "enum": playtestKeys}},
 		"jump": boolean, "interact": boolean,
-		"seconds": schema{"type": "number", "minimum": 0.1, "maximum": 5},
-	}, "name", "keys", "jump", "interact", "seconds")
+		"seconds":  schema{"type": "number", "minimum": 0.1, "maximum": 5},
+		"uiAction": schema{"anyOf": []schema{uiAction, schema{"type": "null"}}},
+	}, "name", "keys", "jump", "interact", "seconds", "uiAction")
 	value := schema{"anyOf": []schema{{"type": "boolean"}, {"type": "number"}, str}}
 	assertions := []schema{
 		requiredObject(schema{"step": schema{"type": "integer", "minimum": 1, "maximum": playtestMaxSteps}, "kind": schema{"type": "string", "enum": []string{"variable"}}, "target": str, "operator": schema{"type": "string", "enum": []string{"eq", "ne"}}, "expected": value}, "step", "kind", "target", "operator", "expected"),
 		requiredObject(schema{"step": schema{"type": "integer", "minimum": 1, "maximum": playtestMaxSteps}, "kind": schema{"type": "string", "enum": []string{"actorActive", "actorExists"}}, "target": str, "expected": boolean}, "step", "kind", "target", "expected"),
 		requiredObject(schema{"step": schema{"type": "integer", "minimum": 1, "maximum": playtestMaxSteps}, "kind": schema{"type": "string", "enum": []string{"statusMode"}}, "expected": schema{"type": "string", "enum": []string{"play", "won", "lost"}}}, "step", "kind", "expected"),
+		requiredObject(schema{"step": schema{"type": "integer", "minimum": 1, "maximum": playtestMaxSteps}, "kind": schema{"type": "string", "enum": []string{"uiPhase"}}, "expected": schema{"type": "string", "enum": []string{"title", "playing", "paused"}}}, "step", "kind", "expected"),
 		requiredObject(schema{"step": schema{"type": "integer", "minimum": 1, "maximum": playtestMaxSteps}, "kind": schema{"type": "string", "enum": []string{"collected"}}, "operator": schema{"type": "string", "enum": []string{"eq", "ne"}}, "expected": schema{"type": "integer", "minimum": 0, "maximum": 256}}, "step", "kind", "operator", "expected"),
 	}
 	return requiredObject(schema{
@@ -256,13 +272,14 @@ func (a *remoteAI) playtestPlan(ctx context.Context, settings Settings, key, pro
 			variables = append(variables, fields{"key": value.key(), "name": value.Name, "type": value.Type})
 		}
 	}
+	uiButtons := playtestUIButtons(project, levelID)
 	contextValue := fields{"project": project.Name, "levelId": levelID, "level": view.Name, "actors": actors, "variables": variables,
-		"allowedKeys": playtestKeys, "limit": fields{"steps": playtestMaxSteps, "seconds": playtestMaxSeconds}}
+		"uiButtons": uiButtons, "allowedKeys": playtestKeys, "limit": fields{"steps": playtestMaxSteps, "seconds": playtestMaxSeconds}}
 	contextJSON, err := json.Marshal(contextValue)
 	if err != nil || len(contextJSON) > 64<<10 {
 		return playtestPlan{}, errors.New("검사 계획 문맥이 허용 크기를 넘었습니다.")
 	}
-	instructions := "Convert the user's natural-language game condition into a bounded input-only playtest plan. Use only actor and variable IDs from the supplied context. A step holds exactly the listed keys and optional one-shot jump/interact for 0.1 to 5 seconds. Assertions run after their numbered step and may inspect declared variables, actor existence/activity, mode (play/won/lost), or collected count. Never invent IDs, code, commands, file/network access, or project edits. Use JSON matching the schema only."
+	instructions := "Convert the user's natural-language game condition into a bounded playtest plan. Use only actor and variable IDs from the supplied context. A step holds exactly the listed keys and optional one-shot jump/interact for 0.1 to 5 seconds. When needed, uiAction activates one listed screen/node button and uiPhase checks the actual title/playing/paused UI phase. Assertions run after their numbered step and may inspect declared variables, actor existence/activity, mode (play/won/lost), UI phase, or collected count. Never invent IDs, code, commands, file/network access, or project edits. Use JSON matching the schema only."
 	format := playtestPlanSchema()
 	input := map[string]any{"model": settings.Model, "instructions": instructions, "input": "Condition:\n" + prompt + "\nProject context:\n" + string(contextJSON), "store": false,
 		"text": schema{"format": schema{"type": "json_schema", "strict": true, "name": "playtest_plan", "schema": format}}}
@@ -311,6 +328,50 @@ func (a *remoteAI) playtestPlan(ctx context.Context, settings Settings, key, pro
 	return playtestPlan{}, errors.New("자동 플레이 검사에는 OpenAI 또는 Ollama 연결이 필요합니다.")
 }
 
+func playtestUIButtons(project GameProject, levelID string) []fields {
+	buttons := []fields{}
+	if project.UI == nil {
+		return buttons
+	}
+	for _, screen := range project.UI.Screens {
+		if len(screen.Levels) > 0 && !slices.Contains(screen.Levels, levelID) {
+			continue
+		}
+		for _, node := range screen.Nodes {
+			if node.Type != "button" || node.OnClick == nil {
+				continue
+			}
+			label := node.Name
+			if node.Text != nil && strings.TrimSpace(*node.Text) != "" {
+				label = *node.Text
+			}
+			button := fields{"screenId": screen.ID, "screen": screen.Name, "nodeId": node.ID, "button": node.Name, "label": label, "action": node.OnClick.Kind}
+			if node.OnClick.Kind == "intent" {
+				button["intent"] = node.OnClick.Intent
+			}
+			buttons = append(buttons, button)
+		}
+	}
+	return buttons
+}
+
+func validatePlaytestUIAction(project GameProject, levelID string, action playtestUIAction) error {
+	if project.UI == nil {
+		return errors.New("UI 버튼 동작은 게임 UI가 있는 프로젝트에서만 사용할 수 있습니다.")
+	}
+	for _, screen := range project.UI.Screens {
+		if screen.ID != action.ScreenID || len(screen.Levels) > 0 && !slices.Contains(screen.Levels, levelID) {
+			continue
+		}
+		for _, node := range screen.Nodes {
+			if node.ID == action.NodeID && node.Type == "button" && node.OnClick != nil {
+				return nil
+			}
+		}
+	}
+	return errors.New("자동 플레이 계획의 UI 화면 또는 실행 가능한 버튼을 찾을 수 없습니다.")
+}
+
 func validatePlaytestPlan(plan playtestPlan, project GameProject, levelID string) error {
 	if plan.Version != playtestPlanVersion || strings.TrimSpace(plan.Summary) == "" || len([]rune(plan.Summary)) > 240 || len(plan.Steps) == 0 || len(plan.Steps) > playtestMaxSteps || len(plan.Assertions) == 0 || len(plan.Assertions) > playtestMaxChecks {
 		return errors.New("자동 플레이 계획의 버전, 설명, 단계 또는 검사 개수를 확인하세요.")
@@ -342,6 +403,11 @@ func validatePlaytestPlan(plan playtestPlan, project GameProject, levelID string
 			}
 			seen[key] = true
 		}
+		if step.UIAction != nil {
+			if err := validatePlaytestUIAction(project, levelID, *step.UIAction); err != nil {
+				return fmt.Errorf("%d단계의 UI 버튼을 확인하세요: %w", i+1, err)
+			}
+		}
 	}
 	if seconds > playtestMaxSeconds {
 		return errors.New("자동 플레이 총 실행 시간은 30초까지입니다.")
@@ -367,6 +433,11 @@ func validatePlaytestPlan(plan playtestPlan, project GameProject, levelID string
 			var expected string
 			if len(bytes.TrimSpace(assertion.Expected)) == 0 || bytes.TrimSpace(assertion.Expected)[0] != '"' || json.Unmarshal(assertion.Expected, &expected) != nil || !slices.Contains([]string{"play", "won", "lost"}, expected) {
 				return fmt.Errorf("%d번째 검사의 게임 상태를 확인하세요.", i+1)
+			}
+		case "uiPhase":
+			var expected string
+			if project.UI == nil || len(bytes.TrimSpace(assertion.Expected)) == 0 || bytes.TrimSpace(assertion.Expected)[0] != '"' || json.Unmarshal(assertion.Expected, &expected) != nil || !slices.Contains([]string{"title", "playing", "paused"}, expected) {
+				return fmt.Errorf("%d번째 검사의 게임 UI 상태를 확인하세요.", i+1)
 			}
 		case "collected":
 			var number json.Number
@@ -464,18 +535,31 @@ func playtestBoundary(raw json.RawMessage) (enginewire.CaptureBoundary, error) {
 }
 
 func playtestAssertionActual(assertion playtestAssertion, frame map[string]json.RawMessage) (json.RawMessage, error) {
-	var status struct {
-		Mode      string `json:"mode"`
-		Collected int    `json:"collected"`
-	}
-	if err := json.Unmarshal(frame["status"], &status); err != nil {
-		return nil, errors.New("게임 상태 프레임이 없습니다.")
-	}
 	switch assertion.Kind {
 	case "statusMode":
+		var status struct {
+			Mode string `json:"mode"`
+		}
+		if err := json.Unmarshal(frame["status"], &status); err != nil {
+			return nil, errors.New("게임 상태 프레임이 없습니다.")
+		}
 		return json.Marshal(status.Mode)
 	case "collected":
+		var status struct {
+			Collected int `json:"collected"`
+		}
+		if err := json.Unmarshal(frame["status"], &status); err != nil {
+			return nil, errors.New("게임 상태 프레임이 없습니다.")
+		}
 		return json.Marshal(status.Collected)
+	case "uiPhase":
+		var ui struct {
+			Phase string `json:"phase"`
+		}
+		if err := json.Unmarshal(frame["ui"], &ui); err != nil || ui.Phase == "" {
+			return nil, errors.New("게임 UI 프레임이 없습니다.")
+		}
+		return json.Marshal(ui.Phase)
 	case "variable":
 		var logic struct {
 			Variables map[string]json.RawMessage `json:"variables"`
@@ -529,21 +613,21 @@ func playtestRelatedSources(project GameProject, levelID string, assertion playt
 		return []playtestSourceLocation{}
 	}
 	locations := []playtestSourceLocation{}
-	if view.Logic != nil {
-		var collectActions func([]LogicAction, string, string, string)
-		collectActions = func(actions []LogicAction, base, sourceID, sourceName string) {
-			for index, action := range actions {
-				path := fmt.Sprintf("%s/%d", base, index)
-				variableChange := assertion.Kind == "variable" && action.Variable == assertion.Target
-				actorChange := (assertion.Kind == "actorActive" || assertion.Kind == "actorExists") && playtestTargetReferencesActor(action.Target, assertion.Target)
-				if variableChange || actorChange {
-					locations = append(locations, playtestSourceLocation{Path: path, Kind: "action", ID: sourceID, Name: sourceName, ActionType: action.Type})
-				}
-				collectActions(action.Then, path+"/then", sourceID, sourceName)
-				collectActions(action.Else, path+"/else", sourceID, sourceName)
-				collectActions(action.Actions, path+"/actions", sourceID, sourceName)
+	var collectActions func([]LogicAction, string, string, string)
+	collectActions = func(actions []LogicAction, base, sourceID, sourceName string) {
+		for index, action := range actions {
+			path := fmt.Sprintf("%s/%d", base, index)
+			variableChange := assertion.Kind == "variable" && action.Variable == assertion.Target
+			actorChange := (assertion.Kind == "actorActive" || assertion.Kind == "actorExists") && playtestTargetReferencesActor(action.Target, assertion.Target)
+			if variableChange || actorChange {
+				locations = append(locations, playtestSourceLocation{Path: path, Kind: "action", ID: sourceID, Name: sourceName, ActionType: action.Type})
 			}
+			collectActions(action.Then, path+"/then", sourceID, sourceName)
+			collectActions(action.Else, path+"/else", sourceID, sourceName)
+			collectActions(action.Actions, path+"/actions", sourceID, sourceName)
 		}
+	}
+	if view.Logic != nil {
 		for _, rule := range view.Logic.Rules {
 			collectActions(rule.Actions, "levels/"+levelID+"/scene/logic/rules/"+rule.ID+"/actions", rule.ID, rule.Name)
 		}
@@ -552,6 +636,19 @@ func playtestRelatedSources(project GameProject, levelID string, assertion playt
 		}
 		for _, function := range project.ProjectFunctions {
 			collectActions(function.Actions, "projectFunctions/"+function.ID+"/actions", function.ID, function.Name)
+		}
+	}
+	if project.UI != nil {
+		for _, screen := range project.UI.Screens {
+			if len(screen.Levels) > 0 && !slices.Contains(screen.Levels, levelID) {
+				continue
+			}
+			for _, node := range screen.Nodes {
+				if node.OnClick != nil && node.OnClick.Kind == "actions" {
+					base := fmt.Sprintf("ui/screens/%s/nodes/%s/onClick/actions", screen.ID, node.ID)
+					collectActions(node.OnClick.Actions, base, node.ID, node.Name)
+				}
+			}
 		}
 	}
 	if assertion.Kind == "actorActive" || assertion.Kind == "actorExists" {
@@ -644,6 +741,10 @@ func clonePlaytestPlan(plan playtestPlan) *playtestPlan {
 	copy.Steps = append([]playtestStep(nil), plan.Steps...)
 	for i := range copy.Steps {
 		copy.Steps[i].Keys = append([]string{}, plan.Steps[i].Keys...)
+		if plan.Steps[i].UIAction != nil {
+			action := *plan.Steps[i].UIAction
+			copy.Steps[i].UIAction = &action
+		}
 	}
 	copy.Assertions = append([]playtestAssertion(nil), plan.Assertions...)
 	for i := range copy.Assertions {
@@ -670,9 +771,6 @@ func (a *studio) preparePlaytestProject(request playtestRequest) (GameProject, s
 	}
 	if err := project.validate(); err != nil {
 		return GameProject{}, "", nil, err
-	}
-	if project.UI != nil {
-		return GameProject{}, "", nil, errors.New("현재 headless 자동 플레이는 게임 UI가 없는 프로젝트를 지원합니다.")
 	}
 	levelID := request.LevelID
 	if levelID == "" {
@@ -708,37 +806,95 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 	if err != nil {
 		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
 	}
-	visit, err := seedRuntimeVisit(sceneRaw, library, "playtest", levelID, compiled)
-	if err != nil {
-		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
+	var uiStart *enginewire.GameUIStart
+	if project.UI != nil {
+		uiStart, err = (&desktop{project: project, playLevel: levelID}).runtimeUIStart()
+		if err != nil {
+			return finishPlaytestError(report, 0, "prepareUI", err, project, levelID)
+		}
 	}
-	lifecycle := fields{"config": json.RawMessage(visit.config), "prototypes": visit.prototypes}
-	if len(visit.behavior) > 0 {
-		lifecycle["behavior"] = visit.behavior
+	var id string
+	var stream *enginehost.Stream
+	stopRun := func() {
+		if stream != nil {
+			stream.Close()
+			stream = nil
+		}
+		if id != "" {
+			a.hostEngine.Stop(id)
+			id = ""
+		}
 	}
-	contextRaw, err := json.Marshal(lifecycle)
-	if err != nil {
-		return finishPlaytestError(report, 0, "prepare", err, project, levelID)
+	defer stopRun()
+	var packet enginewire.Packet
+	var frame map[string]json.RawMessage
+	startRun := func(phase string) error {
+		stopRun()
+		runVisit, err := seedRuntimeVisit(sceneRaw, library, "playtest", levelID, compiled)
+		if err != nil {
+			return err
+		}
+		lifecycle := fields{"config": json.RawMessage(runVisit.config), "prototypes": runVisit.prototypes}
+		if len(runVisit.behavior) > 0 {
+			lifecycle["behavior"] = runVisit.behavior
+		}
+		contextRaw, err := json.Marshal(lifecycle)
+		if err != nil {
+			return err
+		}
+		var startUI *enginewire.GameUIStart
+		if uiStart != nil {
+			copy := *uiStart
+			if phase != "" {
+				copy.Phase = phase
+			}
+			startUI = &copy
+		}
+		id, err = a.hostEngine.StartLifecycle(runVisit.scene, []enginehost.Collider{}, library, enginehost.LifecycleOptions{Context: contextRaw, VisitEpoch: runVisit.epoch, ResourceRevision: 1, UI: startUI})
+		if err != nil {
+			return err
+		}
+		stream, err = a.hostEngine.Subscribe(id)
+		if err != nil {
+			stopRun()
+			return err
+		}
+		packet, frame, err = nextPlaytestFrame(ctx, stream)
+		return err
 	}
-	id, err := a.hostEngine.StartLifecycle(visit.scene, []enginehost.Collider{}, library, enginehost.LifecycleOptions{Context: contextRaw, VisitEpoch: visit.epoch, ResourceRevision: 1})
-	if err != nil {
-		return finishPlaytestError(report, 0, "startup", err, project, levelID)
-	}
-	defer a.hostEngine.Stop(id)
-	stream, err := a.hostEngine.Subscribe(id)
-	if err != nil {
-		return finishPlaytestError(report, 0, "startup", err, project, levelID)
-	}
-	defer stream.Close()
-	packet, frame, err := nextPlaytestFrame(ctx, stream)
-	if err != nil {
+	if err := startRun(""); err != nil {
 		return finishPlaytestError(report, 0, "startup", err, project, levelID)
 	}
 	basePlayTime := playtestFrameTime(frame)
-	sequence, jumps, interacts := int64(0), int64(0), int64(0)
+	sequence, jumps, interacts, uiSequence := int64(0), int64(0), int64(0), int64(0)
 	for index, step := range plan.Steps {
 		if err := ctx.Err(); err != nil {
 			return finishPlaytestError(report, index+1, "input", err, project, levelID)
+		}
+		if step.UIAction != nil {
+			uiSequence++
+			transition, nextPacket, nextFrame, err := a.activatePlaytestUI(ctx, id, stream, packet, frame, uiSequence, *step.UIAction)
+			if err != nil {
+				return finishPlaytestError(report, index+1, "uiAction", err, project, levelID)
+			}
+			if transition != "" {
+				phase := ""
+				switch transition {
+				case "newGame", "restart":
+					phase = "playing"
+				case "returnToTitle":
+					phase = "title"
+				default:
+					return finishPlaytestError(report, index+1, "uiAction", errors.New("headless 자동 플레이는 레벨 포털 전환을 지원하지 않습니다."), project, levelID)
+				}
+				if err := startRun(phase); err != nil {
+					return finishPlaytestError(report, index+1, "uiTransition", err, project, levelID)
+				}
+				sequence, jumps, interacts, uiSequence = 0, 0, 0, 0
+				basePlayTime = playtestFrameTime(frame)
+			} else {
+				packet, frame = nextPacket, nextFrame
+			}
 		}
 		sequence++
 		if step.Jump {
@@ -767,19 +923,43 @@ func (a *studio) runPlaytest(ctx context.Context, project GameProject, levelID s
 		}
 		target := basePlayTime + step.Seconds
 		baselineSeq := packet.Seq
-		waitCtx, waitCancel := context.WithTimeout(ctx, time.Duration(step.Seconds*float64(time.Second))+5*time.Second)
-		for packet.Seq <= baselineSeq || playtestFrameTime(frame) < target {
-			packet, frame, err = nextPlaytestFrame(waitCtx, stream)
-			if err != nil {
-				break
+		if playtestFrameUIPhase(frame) == "playing" {
+			waitCtx, waitCancel := context.WithTimeout(ctx, time.Duration(step.Seconds*float64(time.Second))+5*time.Second)
+			for packet.Seq <= baselineSeq || playtestFrameTime(frame) < target {
+				packet, frame, err = nextPlaytestFrame(waitCtx, stream)
+				if err != nil {
+					break
+				}
 			}
-		}
-		waitCancel()
-		if err != nil {
-			return finishPlaytestError(report, index+1, "simulate", err, project, levelID)
+			waitCancel()
+			if err != nil {
+				return finishPlaytestError(report, index+1, "simulate", err, project, levelID)
+			}
+		} else {
+			waitCtx, waitCancel := context.WithTimeout(ctx, time.Duration(step.Seconds*float64(time.Second)))
+			for waitCtx.Err() == nil {
+				packet, frame, err = nextPlaytestFrame(waitCtx, stream)
+				if err != nil {
+					break
+				}
+			}
+			timedOut := errors.Is(waitCtx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded)
+			waitCancel()
+			if ctx.Err() != nil {
+				return finishPlaytestError(report, index+1, "simulate", ctx.Err(), project, levelID)
+			}
+			if err != nil && !timedOut {
+				return finishPlaytestError(report, index+1, "simulate", err, project, levelID)
+			}
+			err = nil
 		}
 		basePlayTime = playtestFrameTime(frame)
-		result := playtestStepResult{Step: index + 1, Name: step.Name, Keys: append([]string{}, keys...), Jump: step.Jump, Interact: step.Interact, Seconds: step.Seconds, PlayTime: basePlayTime, Assertions: []playtestAssertionResult{}}
+		var uiAction *playtestUIAction
+		if step.UIAction != nil {
+			copy := *step.UIAction
+			uiAction = &copy
+		}
+		result := playtestStepResult{Step: index + 1, Name: step.Name, Keys: append([]string{}, keys...), Jump: step.Jump, Interact: step.Interact, Seconds: step.Seconds, PlayTime: basePlayTime, UIAction: uiAction, Assertions: []playtestAssertionResult{}}
 		for _, assertion := range plan.Assertions {
 			if assertion.Step == index+1 {
 				outcome, checkErr := playtestCheck(assertion, frame)
@@ -832,6 +1012,165 @@ func nextPlaytestFrame(ctx context.Context, stream *enginehost.Stream) (enginewi
 		}
 		return packet, frame, nil
 	}
+}
+
+type playtestUIFrame struct {
+	VisitEpoch       string `json:"visitEpoch"`
+	ResourceRevision uint64 `json:"resourceRevision"`
+	Frame            uint64 `json:"frame"`
+	ViewportRevision uint64 `json:"viewportRevision"`
+	ProcessedSeq     int64  `json:"processedSeq"`
+	Phase            string `json:"phase"`
+	Projections      []struct {
+		ScreenID string `json:"screenId"`
+		Nodes    []struct {
+			ID      string     `json:"id"`
+			Type    string     `json:"type"`
+			Rect    [4]float64 `json:"rect"`
+			Clip    [4]float64 `json:"clip"`
+			Visible bool       `json:"visible"`
+			Enabled bool       `json:"enabled"`
+			HitTest string     `json:"hitTest"`
+		} `json:"nodes"`
+	} `json:"projections"`
+}
+
+func playtestUIFrameFor(frame map[string]json.RawMessage) (playtestUIFrame, error) {
+	var value playtestUIFrame
+	if len(frame["ui"]) == 0 || json.Unmarshal(frame["ui"], &value) != nil || value.VisitEpoch == "" || value.ResourceRevision == 0 || value.Frame == 0 || value.ViewportRevision == 0 {
+		return value, errors.New("게임 UI 표시 프레임이 없습니다.")
+	}
+	return value, nil
+}
+
+func playtestFrameUIPhase(frame map[string]json.RawMessage) string {
+	if len(frame["ui"]) == 0 {
+		return "playing"
+	}
+	var value struct {
+		Phase string `json:"phase"`
+	}
+	if json.Unmarshal(frame["ui"], &value) != nil {
+		return ""
+	}
+	return value.Phase
+}
+
+func playtestActivationPoint(ui playtestUIFrame, action playtestUIAction) (float64, float64, error) {
+	for _, projection := range ui.Projections {
+		if projection.ScreenID != action.ScreenID {
+			continue
+		}
+		for _, node := range projection.Nodes {
+			if node.ID != action.NodeID {
+				continue
+			}
+			if node.Type != "button" || !node.Visible || !node.Enabled || node.HitTest != "auto" {
+				return 0, 0, errors.New("계획한 UI 버튼은 현재 표시되거나 활성화되어 있지 않습니다.")
+			}
+			left := math.Max(node.Rect[0], node.Clip[0])
+			top := math.Max(node.Rect[1], node.Clip[1])
+			right := math.Min(node.Rect[0]+node.Rect[2], node.Clip[0]+node.Clip[2])
+			bottom := math.Min(node.Rect[1]+node.Rect[3], node.Clip[1]+node.Clip[3])
+			if right <= left || bottom <= top {
+				return 0, 0, errors.New("계획한 UI 버튼이 화면에 표시되지 않습니다.")
+			}
+			return left + (right-left)/2, top + (bottom-top)/2, nil
+		}
+	}
+	return 0, 0, errors.New("계획한 UI 버튼이 현재 화면에 없습니다.")
+}
+
+func nextPlaytestUIAck(ctx context.Context, stream *enginehost.Stream, sequence int64) (json.RawMessage, error) {
+	for {
+		raw, err := stream.Next(ctx)
+		if err != nil {
+			return nil, err
+		}
+		packet, err := enginewire.ParsePacket(raw)
+		if err != nil {
+			return nil, err
+		}
+		if packet.Type == "error" {
+			return nil, errors.New(packet.Message)
+		}
+		if packet.Type == "uiAck" {
+			var ack struct {
+				Seq int64 `json:"seq"`
+			}
+			if json.Unmarshal(packet.Ack, &ack) == nil && ack.Seq == sequence {
+				return packet.Ack, nil
+			}
+		}
+	}
+}
+
+func nextPlaytestUIFrame(ctx context.Context, stream *enginehost.Stream, afterFrame uint64, processedSequence int64) (enginewire.Packet, map[string]json.RawMessage, error) {
+	for {
+		packet, frame, err := nextPlaytestFrame(ctx, stream)
+		if err != nil {
+			return packet, frame, err
+		}
+		if len(frame["ui"]) == 0 {
+			return packet, frame, errors.New("게임 UI 버튼 응답 뒤 UI 프레임이 없습니다.")
+		}
+		ui, err := playtestUIFrameFor(frame)
+		if err != nil {
+			return packet, frame, err
+		}
+		if ui.Frame > afterFrame && ui.ProcessedSeq >= processedSequence {
+			return packet, frame, nil
+		}
+	}
+}
+
+func (a *studio) activatePlaytestUI(ctx context.Context, id string, stream *enginehost.Stream, packet enginewire.Packet, frame map[string]json.RawMessage, sequence int64, action playtestUIAction) (string, enginewire.Packet, map[string]json.RawMessage, error) {
+	ui, err := playtestUIFrameFor(frame)
+	if err != nil {
+		return "", packet, frame, err
+	}
+	x, y, err := playtestActivationPoint(ui, action)
+	if err != nil {
+		return "", packet, frame, err
+	}
+	command, err := json.Marshal(fields{"seq": sequence, "visitEpoch": ui.VisitEpoch, "resourceRevision": ui.ResourceRevision, "frame": ui.Frame, "viewportRevision": ui.ViewportRevision,
+		"kind": "activate", "screenId": action.ScreenID, "nodeId": action.NodeID, "x": x, "y": y})
+	if err != nil {
+		return "", packet, frame, err
+	}
+	if err := a.hostEngine.UICommand(id, command); err != nil {
+		return "", packet, frame, err
+	}
+	ackRaw, err := nextPlaytestUIAck(ctx, stream, sequence)
+	if err != nil {
+		return "", packet, frame, err
+	}
+	var ack struct {
+		Status     string          `json:"status"`
+		Phase      string          `json:"phase"`
+		Reason     string          `json:"reason"`
+		Transition json.RawMessage `json:"transition"`
+	}
+	if json.Unmarshal(ackRaw, &ack) != nil {
+		return "", packet, frame, errors.New("게임 UI 버튼 응답을 읽을 수 없습니다.")
+	}
+	if ack.Status == "transition" {
+		var transition struct {
+			Intent string `json:"intent"`
+		}
+		if json.Unmarshal(ack.Transition, &transition) != nil || !slices.Contains([]string{"newGame", "restart", "returnToTitle"}, transition.Intent) {
+			return "", packet, frame, errors.New("headless 자동 플레이는 UI 포털 전환을 지원하지 않습니다.")
+		}
+		return transition.Intent, packet, frame, nil
+	}
+	if ack.Status != "applied" {
+		return "", packet, frame, fmt.Errorf("게임 UI 버튼 동작을 적용하지 못했습니다: %s", ack.Reason)
+	}
+	returnPacket, returnFrame, err := nextPlaytestUIFrame(ctx, stream, ui.Frame, sequence)
+	if err != nil {
+		return "", packet, frame, err
+	}
+	return "", returnPacket, returnFrame, nil
 }
 
 func playtestFrameTime(frame map[string]json.RawMessage) float64 {

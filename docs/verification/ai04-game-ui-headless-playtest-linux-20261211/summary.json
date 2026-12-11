@@ -1,0 +1,79 @@
+{
+  "feature": "AI-04 headless Game UI playtest",
+  "baseCommit": "c4554a3b6b1e484f3477ce916bb6eb086f722bae",
+  "workspaceCommitBeforeFeatureCommit": "c4554a3b6b1e484f3477ce916bb6eb086f722bae",
+  "platform": "Linux Cloud environment; no local Mac files used",
+  "implemented": [
+    "POST /api/playtest/run accepts a validated full GameProject with Game UI.",
+    "Strict generated plans name an applicable screenId/nodeId button or null; uiPhase assertions cover title, playing, and paused.",
+    "The isolated enginechild activates buttons from actual displayed rectangles and verifies reliable UI receipts.",
+    "newGame/restart/returnToTitle transitions restart a fresh lifecycle; portal transitions are rejected.",
+    "Saved reports preserve UI actions and failed game-variable assertions link to the authored UI button action path.",
+    "Authored project bytes remain unchanged during headless playtest and AI plan generation receives a bounded applicable-button catalog."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestPlaytest|TestPreparePlaytest' -count=1",
+      "result": "pass; targeted suite finished in 4.068s",
+      "log": "logs/go-targeted.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-ai04-gotmp go test -race ./internal/studio -run '^(TestPlaytestStrictJSON|TestPlaytestPlanValidationBoundsAndTypes|TestPlaytestRunsGameUIButtonsInIsolatedHeadlessChild|TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog|TestPreparePlaytestSceneKeepsEmptyProjectFunctionLibrary)$' -count=1",
+      "result": "pass; 5 tests finished in 6.358s",
+      "log": "logs/go-race-ui-feature.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-ai04-gotmp go test -race ./internal/studio -run 'TestPlaytest|TestPreparePlaytest' -count=1",
+      "result": "pass; full targeted playtest suite finished in 30.097s when run without concurrent vet load",
+      "log": "logs/go-race.log"
+    },
+    {
+      "command": "GOTMPDIR=/dev/shm/vibereal-ai04-gotmp go vet ./internal/studio",
+      "result": "pass",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "gofmt -d internal/studio/playtest.go internal/studio/playtest_test.go",
+      "result": "pass; no output",
+      "log": "logs/gofmt-check.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass; no output",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "preflight": {
+    "command": "go test -race ./internal/studio -run 'TestPlaytest|TestPreparePlaytest' -count=1",
+    "result": "compile could not create /tmp/go-build temporary directory because overlay had 196 MiB free; no test ran.",
+    "resolution": "kept the existing shared Go cache and used /dev/shm only for Go temporary compilation; the same race command then passed.",
+    "log": "logs/race-overlay-no-space.log"
+  },
+  "limitations": [
+    "No real OpenAI or Ollama provider request or credentials were exercised; route/schema integration used a local fake transport.",
+    "UI-triggered level portal transitions are not supported in headless playtest plans.",
+    "Mac/Windows native player/export, GUI, GPU, package, and device acceptance were not run.",
+    "The lightweight browser editor still sends a scene-only request; UI-project authoring is not enabled there.",
+    "The full studio suite was not run for this feature; the repository records 14 existing failure groups reproducible on the clean prior base for unrelated fixtures."
+  ],
+  "sourceSha256": {
+    "internal/studio/playtest.go": "bdea505b29befb5f2d29c34220457c86fd5c11f6bdeec2a02f734958c075fb9c",
+    "internal/studio/playtest_test.go": "18f86f18eb2e9cf7653db9829a9f6ea68d1e76b2022765f3ca1df0c270e4e000",
+    "docs/REMAINING-WORK.ko.md": "ef4a99299720537d85399252b1a46800b6d50f28bdfc57ae0b2772ea417d3697",
+    "docs/ROADMAP.ko.md": "e064dafb516a3b70bbc870c0728f3e181869b1cb691e8e1b86756b1d1da0c9bd"
+  },
+  "logSha256": {
+    "logs/go-targeted.log": "aacbc10a32e86ef52dc549e7e78e6e88de9cb2397b591c0838c976034367d6f7",
+    "logs/go-race.log": "4c29ba48627b91358a612d9f3b660d7843ccf39af06e0e32cab2a9d79ad9b097",
+    "logs/go-race-ui-feature.log": "a4f9dde3c11cf460fe6b6114d71f8ff3b2fcc57aaf9ddb997e0e221c5fca7273",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/race-overlay-no-space.log": "44da94a7db6d6c555a16e48d07429877c0082dd151950d5d5f52d0c6104a08f6"
+  },
+  "githubActions": "No GitHub Actions run was started, rerun, or canceled; these are local Linux results, not GitHub checks.",
+  "observations": [
+    "An initial race build could not create /tmp/go-build because the overlay had about 196 MiB free; no test ran. Reusing the shared Go cache and setting task-specific GOTMPDIR=/dev/shm/vibereal-ai04-gotmp allowed the race test to run without modifying or clearing the shared cache.",
+    "One broad race attempt run concurrently with go vet timed out in the existing TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate captureBarrier. The focused UI race tests and the full targeted playtest race suite both passed when run separately, without concurrent vet load."
+  ]
+}

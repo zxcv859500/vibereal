@@ -1,0 +1,4 @@
+go test -race ./internal/studio -run 'TestPlaytest|TestPreparePlaytest' -count=1
+vibereal.studio/editor/internal/enginechild: mkdir /tmp/go-build3703538223/b251/: no space left on device
+FAIL vibereal.studio/editor/internal/studio [build failed]
+FAIL
