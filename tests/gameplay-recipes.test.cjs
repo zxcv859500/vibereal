@@ -114,6 +114,17 @@ test('generic checkpoint survival keeps its active point and elapsed progress af
     assert.ok(frame.logic.variables['level:elapsed']>=elapsedBeforeContact,'survival time must not reset when respawning');
     assert.equal(frame.status.mode,'play');
     assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하고 체크포인트에서 다시 시작합니다.');
+    const elapsedAfterFirstRespawn=frame.logic.variables['level:elapsed'];
+    for(let i=0;i<600&&frame.logic.variables['level:deaths']<2;i++){
+      checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
+    }
+    assert.equal(frame.logic.variables['level:deaths'],2,'a later hazard contact should trigger another respawn');
+    const secondRespawn=pose(checkpoint.sim).p;
+    assert.ok(Math.hypot(...secondRespawn.map((value,index)=>value-anchor[index]))<4.2/120+1e-6,'repeat contact must return to the active checkpoint');
+    assert.equal(secondRespawn[1],0);
+    assert.equal(frame.logic.variables['level:checkpoint_active'],true);
+    assert.ok(frame.logic.variables['level:elapsed']>=elapsedAfterFirstRespawn,'survival time must continue across repeated respawns');
+    assert.equal(frame.status.mode,'play');
     assert.deepEqual(checkpoint.project,checkpoint.original,'playing the recipe must not change authored project data');
   }finally{checkpoint.sim.dispose();}
 });

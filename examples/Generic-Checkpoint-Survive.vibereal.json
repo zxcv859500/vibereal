@@ -411,7 +411,7 @@
                   "text": "추적 가시에 닿았습니다. 진행을 유지하고 체크포인트에서 다시 시작합니다."
                 }
               ],
-              "once": true
+              "once": false
             },
             {
               "id": "survive_timeout",
