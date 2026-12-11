@@ -53,11 +53,18 @@
     "Browser storage was exercised over loopback HTTP; file:// origin behavior was not tested.",
     "Local verification is not a GitHub status check; no Actions run was manually started, restarted or canceled."
   ],
-  "pull_request": null,
+  "pull_request": {
+    "number": 216,
+    "url": "https://github.com/zxcv859500/vibereal/pull/216",
+    "title": "feat(html): add browser-local manual save slots",
+    "state": "open",
+    "merged": false,
+    "independent_review": "pending"
+  },
   "source_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "a5dce17ea0b544c06a7b5f4d1dce8a0447387d8dcaf898657d02e5a7513a317a",
-    "docs/REMAINING-WORK.ko.md": "9bd0015e7ac00b8427220ceca1eb869bab566a2f2281c7df6d0429cd0269138a",
-    "docs/ROADMAP.ko.md": "4bb7f0547c6bf77544949c89bf8140fc734fd82bea280470f9cbf799a9a3a99d",
+    "docs/REMAINING-WORK.ko.md": "d32b68eacf7d4544adce9daa202862cb329be1cfc2d30ee33ea531791a15d2e7",
+    "docs/ROADMAP.ko.md": "38a2307f9a6741c28cd5e86cdc2c12bd53db9193db0e6244fea62914e480b958",
     "tests/browser-game-ui.cjs": "6013e86b5c7e9b8c9b7c8e1c3022e38b6004c8a809614d85ba70a81865a45ba4",
     "tests/game-ui-player.test.cjs": "60976c2972b059b9d4095e82a01c759d78834ea1219529941159bf11a5cca301",
     "tests/html-progress.test.cjs": "7728af49e063683ac03ecd7e87134a85cabd4692530370664d3324e1c0b656e8",
