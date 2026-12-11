@@ -837,6 +837,8 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 		}
 		seen[id] = true
 		expectedActive := true
+		var expectedCapabilities actorComponentCapabilities
+		checkCapabilities := false
 		if registry != nil {
 			actor, exists := registry.Actor(id)
 			if !exists {
@@ -844,6 +846,14 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 			}
 			ref := &ActorRef{Session: registry.snapshot.Session, LevelID: registry.snapshot.LevelID, ActorID: id, Generation: actor.Generation}
 			expectedActive = registry.EffectiveActive(ref)
+			if registry.context != nil && registry.context.componentCapabilities != nil {
+				var exists bool
+				expectedCapabilities, exists = registry.context.componentCapabilities[actor.PrototypeID]
+				if !exists || *renderPresent != expectedCapabilities.render {
+					return bad
+				}
+				checkCapabilities = true
+			}
 		}
 		logicShown, hasLogicVisibility := logicVisible[id]
 		expectedVisible := expectedActive && *renderPresent && !hidden[id] && (!hasLogicVisibility || logicShown)
@@ -852,6 +862,9 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 		}
 		var body *map[string]json.RawMessage
 		if json.Unmarshal(entry["body"], &body) != nil {
+			return bad
+		}
+		if checkCapabilities && (body != nil) != expectedCapabilities.body {
 			return bad
 		}
 		if body != nil {
@@ -874,6 +887,9 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 		}
 		var controller *map[string]json.RawMessage
 		if json.Unmarshal(entry["controller"], &controller) != nil {
+			return bad
+		}
+		if checkCapabilities && (controller != nil) != expectedCapabilities.controller {
 			return bad
 		}
 		if controller != nil {

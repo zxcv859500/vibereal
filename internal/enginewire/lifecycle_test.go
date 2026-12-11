@@ -289,12 +289,17 @@ func TestComponentTraceMatchesFrameAndLifecycleState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	trace := func(anchorActive, anchorAttached bool) map[string]any {
-		anchorBody := map[string]any{"kind": "static", "attached": anchorAttached, "collisionGroup": 1, "collisionMask": -1,
-			"collisionEnabled": anchorAttached, "linearVelocity": []int{0, 0, 0}, "angularVelocityDegrees": []int{0, 0, 0}}
+	trace := func(heroActive, anchorActive bool) map[string]any {
+		heroBody := map[string]any{"kind": "dynamic", "attached": heroActive, "collisionGroup": 1, "collisionMask": -1,
+			"collisionEnabled": heroActive, "linearVelocity": []int{0, 0, 0}, "angularVelocityDegrees": []int{0, 0, 0}}
+		var grounded, facing any
+		if heroActive {
+			grounded, facing = true, 0
+		}
 		return map[string]any{"version": 1, "entries": []any{
-			map[string]any{"id": "hero", "active": true, "renderPresent": false, "visible": false, "body": nil, "controller": nil},
-			map[string]any{"id": "anchor", "active": anchorActive, "renderPresent": true, "visible": anchorActive, "body": anchorBody, "controller": nil},
+			map[string]any{"id": "hero", "active": heroActive, "renderPresent": false, "visible": false, "body": heroBody,
+				"controller": map[string]any{"grounded": grounded, "facingDegrees": facing}},
+			map[string]any{"id": "anchor", "active": anchorActive, "renderPresent": false, "visible": false, "body": nil, "controller": nil},
 		}, "truncated": false, "omitted": 0}
 	}
 	active := lifecycleTestFrame(t, v.previous)
@@ -303,32 +308,61 @@ func TestComponentTraceMatchesFrameAndLifecycleState(t *testing.T) {
 		t.Fatal("valid active lifecycle component trace rejected", err)
 	}
 
+	invalidPresence := map[string]func(map[string]any){
+		"controller prototype missing body": func(m map[string]any) {
+			m["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["body"] = nil
+		},
+		"controller prototype missing controller": func(m map[string]any) {
+			m["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["controller"] = nil
+		},
+		"renderless prototype claims render": func(m map[string]any) {
+			m["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["renderPresent"] = true
+		},
+		"plain prototype claims body": func(m map[string]any) {
+			m["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["body"] = map[string]any{
+				"kind": "static", "attached": true, "collisionGroup": 1, "collisionMask": -1, "collisionEnabled": true,
+				"linearVelocity": []int{0, 0, 0}, "angularVelocityDegrees": []int{0, 0, 0}}
+		},
+		"plain prototype claims controller": func(m map[string]any) {
+			m["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["controller"] = map[string]any{"grounded": nil, "facingDegrees": nil}
+		},
+	}
+	for name, change := range invalidPresence {
+		t.Run(name, func(t *testing.T) {
+			invalid := lifecycleTestMap(t, active)
+			change(invalid)
+			if err := v.Validate(registryJSON(t, invalid)); err == nil {
+				t.Fatal("component trace presence contradicted prototype capability")
+			}
+		})
+	}
+
 	inactiveSnapshot := v.previous.Snapshot()
 	inactiveSnapshot.Revision++
 	for index := range inactiveSnapshot.Actors {
-		if inactiveSnapshot.Actors[index].ID == "anchor" {
+		if inactiveSnapshot.Actors[index].ID == "hero" {
 			inactiveSnapshot.Actors[index].Active = false
 		}
 	}
 	inactiveRegistry := registryParse(t, v.context, inactiveSnapshot)
 	inactive := lifecycleTestFrame(t, inactiveRegistry)
-	inactive["componentTrace"] = trace(false, false)
+	inactive["componentTrace"] = trace(false, true)
 	if err := v.Validate(registryJSON(t, inactive)); err != nil {
 		t.Fatal("valid inactive lifecycle component trace rejected", err)
 	}
 
 	wrongActivity := lifecycleTestMap(t, inactive)
-	wrongActivity["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["active"] = true
+	wrongActivity["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["active"] = true
 	if v.Validate(registryJSON(t, wrongActivity)) == nil {
 		t.Fatal("component trace active state contradicted lifecycle registry")
 	}
 	wrongAttachment := lifecycleTestMap(t, inactive)
-	wrongAttachment["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["body"].(map[string]any)["attached"] = true
+	wrongAttachment["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["body"].(map[string]any)["attached"] = true
 	if v.Validate(registryJSON(t, wrongAttachment)) == nil {
 		t.Fatal("component trace attachment contradicted effective lifecycle activity")
 	}
 	wrongVisibility := lifecycleTestMap(t, inactive)
-	wrongVisibility["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["visible"] = true
+	wrongVisibility["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["visible"] = true
 	if v.Validate(registryJSON(t, wrongVisibility)) == nil {
 		t.Fatal("component trace visibility contradicted frame hidden actors")
 	}

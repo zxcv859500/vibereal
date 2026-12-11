@@ -1,1 +1,4 @@
-ok  	vibereal.studio/editor/internal/enginewire	12.703s
+ok   vibereal.studio/editor/internal/enginewire  13.739s
+ok   vibereal.studio/editor/internal/enginechild  17.608s
+ok   vibereal.studio/editor/internal/enginehost  8.436s
+ok   vibereal.studio/editor/internal/gamebundle  0.064s

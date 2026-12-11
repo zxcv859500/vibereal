@@ -53,12 +53,13 @@
       "log": "logs/node-targeted.log"
     },
     "goPackages": {
-      "command": "go test -count=1 ./internal/enginewire",
+      "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
       "result": "PASS",
-      "log": "logs/go-packages.log"
+      "log": "logs/go-packages.log",
+      "scope": "All four affected engine wire/child/host/gamebundle Go package suites passed after prototype capability cross-validation was added."
     },
     "goVet": {
-      "command": "go vet ./internal/enginewire",
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
       "result": "PASS",
       "log": "logs/go-vet.log"
     },
@@ -84,7 +85,12 @@
     "componentTraceCrossValidation": {
       "command": "go test -count=1 ./internal/enginewire",
       "result": "PASS",
-      "scope": "Rejects negative facing degrees, hidden/logic visibility contradictions, lifecycle activity and body attachment mismatches, and invalid collision group/mask contracts."
+      "scope": "Rejects negative facing degrees, hidden/logic visibility contradictions, lifecycle activity/body attachment mismatches, and invalid collision group/mask contracts."
+    },
+    "prototypeComponentPresence": {
+      "command": "go test -count=1 -run '^TestComponentTraceMatchesFrameAndLifecycleState$' ./internal/enginewire",
+      "result": "PASS",
+      "scope": "The lifecycle trace must match source prototype render/body/controller capabilities; impossible positive fixtures are rejected."
     }
   },
   "limitations": [
@@ -95,16 +101,19 @@
   ],
   "githubCheckPublished": false,
   "review": {
-    "status": "First independent review findings fixed; exact-head re-review pending.",
-    "reviewedHead": "2a53bac3e289833af1dd785ffa723cd49f2f4c7b",
+    "status": "First review findings and the prototype component-presence finding fixed; exact-head re-review pending.",
+    "reviewedHead": "12f03218d966e86661d2b391484c932baa3f9821",
     "conversationComments": [
-      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7612858729"
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7612858729",
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7613107540",
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7613212209"
     ],
     "findingsFixed": [
       "facingDegrees lower bound",
       "component trace consistency with hidden/logic/lifecycle state",
       "combined bounded frame budget with rule/function traces and portal visit",
-      "collision group zero reporting"
+      "collision group zero reporting",
+      "component trace render/body/controller presence matches lifecycle prototype capability"
     ]
   }
 }

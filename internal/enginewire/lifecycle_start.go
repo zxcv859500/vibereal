@@ -92,6 +92,7 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 	}
 	known := make(map[string]bool, len(prototypes))
 	rendered := make(map[string]bool, len(prototypes))
+	componentCapabilities := make(map[string]actorComponentCapabilities, len(prototypes))
 	for _, prototype := range prototypes {
 		p, err := Object(prototype, "id object collider", "id object")
 		if err != nil {
@@ -129,7 +130,7 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 				}
 				controller = true
 			}
-			if _, exists := c["render"]; exists {
+			if rawComponentPresent(c["render"]) {
 				rendered[id] = true
 			}
 		}
@@ -149,10 +150,16 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 				}
 			}
 		}
+		componentCapabilities[id] = actorComponentCapabilities{
+			render:     rendered[id],
+			body:       programCapabilities(object)["body"] || rawComponentPresent(object["body"]) || rawComponentPresent(p["collider"]),
+			controller: controller,
+		}
 	}
 	if len(known) != len(context.catalog) {
 		return nil, lifecycleError("설정과 원본 목록이 일치하지 않습니다.")
 	}
+	context.componentCapabilities = componentCapabilities
 	var scene struct {
 		Objects []struct {
 			ID       string `json:"id"`
@@ -265,6 +272,10 @@ func validateLifecycleStart(start Start, envelope map[string]json.RawMessage) (*
 		}
 	}
 	return &lifecycleStart{context: context, initial: initial, renderBudget: renderBudget, programs: programs, instances: instances}, nil
+}
+
+func rawComponentPresent(raw json.RawMessage) bool {
+	return len(raw) > 0 && !bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
 }
 
 func parseLifecycleRenderBudget(raw json.RawMessage, rendered map[string]bool) (*lifecycleRenderBudget, error) {

@@ -62,10 +62,17 @@ type ActorRegistrySnapshot struct {
 // Catalog values state only whether the prototype has a controller. False also
 // covers a renderless trigger/logic actor; rendering is not a registry condition.
 type ActorRegistryContext struct {
-	session string
-	levelID string
-	seed    map[string]ActorRegistrySeed
-	catalog map[string]bool
+	session               string
+	levelID               string
+	seed                  map[string]ActorRegistrySeed
+	catalog               map[string]bool
+	componentCapabilities map[string]actorComponentCapabilities
+}
+
+type actorComponentCapabilities struct {
+	render     bool
+	body       bool
+	controller bool
 }
 
 // ActorRegistry can only be constructed by validation. Its accessors return
@@ -255,7 +262,7 @@ func NewActorRegistryContext(session, levelID string, seed []ActorRegistrySeed, 
 	if !ValidID(session) || !ValidID(levelID) || len(seed) > ActorRegistryMaxActors || len(catalog) > ActorRegistryMaxPrototypes {
 		return nil, registryError("세션·레벨 또는 작성 목록 한도를 확인하세요.")
 	}
-	context := &ActorRegistryContext{session, levelID, make(map[string]ActorRegistrySeed, len(seed)), maps.Clone(catalog)}
+	context := &ActorRegistryContext{session: session, levelID: levelID, seed: make(map[string]ActorRegistrySeed, len(seed)), catalog: maps.Clone(catalog)}
 	for key := range catalog {
 		if !ValidID(key) {
 			return nil, registryError("원본 ID가 잘못되었습니다.")
