@@ -93,6 +93,19 @@
   ],
   "githubCheckPublished": false,
   "review": {
-    "status": "Independent PR review pending; findings will be recorded in separate PR Conversation comments."
+    "status": "First independent review found one contract-boundary issue; fixed and awaiting final review of the updated PR head.",
+    "rounds": [
+      {
+        "reviewedHead": "be64406371e63eb5b9d7019b67c3bc64331874db",
+        "findings": [
+          "Go frame validation allowed parameter/local preview values up to 160 Unicode code points although the runtime and user contract cap them at 40."
+        ],
+        "resolvedBy": "2f88cab",
+        "revalidation": {
+          "goPackages": "PASS: enginewire, enginechild, enginehost, gamebundle",
+          "goVet": "PASS"
+        }
+      }
+    ]
   }
 }
