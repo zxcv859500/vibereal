@@ -1,0 +1,75 @@
+{
+  "task": "BUILD-01 Windows desktop helper C++17 build unblock",
+  "recordedAtUTC": "2026-12-11T10:36:13Z",
+  "environment": {
+    "platform": "Linux x86_64",
+    "architecture": "amd64",
+    "temporaryDirectory": "/dev/shm"
+  },
+  "toolchain": {
+    "name": "LLVM-MinGW",
+    "version": "20261117",
+    "asset": "llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz",
+    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz",
+    "sha256": "e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701",
+    "verified": true
+  },
+  "fixes": [
+    "Use the checked-in vendor/json.hpp include for the Windows runtime audio header.",
+    "Replace std::string::starts_with calls with C++17-compatible prefix checks.",
+    "Correct Windows Game UI dialogue-flow drawing and widget argument/type mismatches.",
+    "Include shared behavior form helpers and convert multiline save-dialog input from UTF-16 to UTF-8 before model storage; correct the migrations control name.",
+    "Use the documented Win32 LB_* SendMessageW list-box messages rather than unavailable ListBox_* helper macros."
+  ],
+  "checks": [
+    {
+      "command": "LLVM_MINGW_BIN=/dev/shm/llvm-mingw-extract/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64/bin TMPDIR=/dev/shm python3 -B tools/build_windows_desktop.py --version 1.18.1 --build 20",
+      "outcome": "passed",
+      "exitCode": 0,
+      "architectures": [
+        "windows-amd64",
+        "windows-arm64"
+      ],
+      "log": "build-windows-desktop.log"
+    },
+    {
+      "command": "file + llvm-readobj --file-headers on both generated helper outputs",
+      "outcome": "passed",
+      "details": "x86-64 and ARM64 PE32+ GUI executable headers verified",
+      "log": "compiled-outputs.txt"
+    },
+    {
+      "command": "git diff --check",
+      "outcome": "passed",
+      "exitCode": 0
+    }
+  ],
+  "generatedOutputHashes": {
+    "native/bin/windows-amd64/studio.exe": {
+      "bytes": 4699648,
+      "sha256": "7ce8ab0e01b3316d5ac1e173334e57f6079cd54a131165a7fa3f244943558b1e",
+      "machine": "x86-64"
+    },
+    "native/bin/windows-arm64/studio.exe": {
+      "bytes": 4459352,
+      "sha256": "d9d91c36e2b072a101a97ed1a27551225e334bc3cfa11a9fe1cfacd60a870809",
+      "machine": "ARM64"
+    }
+  },
+  "trackedGeneratedBinariesRestored": true,
+  "sourceFileSHA256": {
+    "native/desktop/windows/runtime_audio.hpp": "45d33afd45263e5200189dd03274e7d132b3eae54be26a2cfc319491404e1c17",
+    "native/desktop/windows/behavior_editor.cpp": "115bccf7062089845a48a124f24e01b95317eef680ba156ad753dee4dd536f60",
+    "native/desktop/windows/game_ui_designer.cpp": "0fcbaf1f87680801119e79342e73b25fa4651e7781d13d4d6f6c373911cc328c",
+    "native/desktop/windows/project_save_dialog.cpp": "784a1e341fcac18ccd37c324e3008d5f8d30aa9cdcb61271c33dfbaf0e316080",
+    "native/desktop/windows/savegame_slots_dialog.cpp": "e805662fbc68a6e477bf0974e60d461119b86f0ec73fc4c7031bd99ba461afa7",
+    "native/desktop/windows/project_generations_dialog.cpp": "e5c58d98997c080be44f2293a88f3843281043a8bfa25a514e6fddecfc8c5de9"
+  },
+  "platformLimits": [
+    "This is a Linux cross-compile, not execution on Windows.",
+    "Windows GUI/GPU/audio/device acceptance remains unverified.",
+    "Mac helper build and end-to-end package-release remain outside this result.",
+    "Run #198 remains a historical failure on its earlier head; this local build uses the corrected current branch source and is not a GitHub status check."
+  ],
+  "result": "The Windows desktop helper builds successfully for x64 and ARM64 with the same LLVM-MinGW release family used by native QA. Generated executables were hashed and the previously tracked embedded binaries were restored."
+}
