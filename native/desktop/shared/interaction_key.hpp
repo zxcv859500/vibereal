@@ -29,6 +29,48 @@ inline std::string fromAscii(const std::string &value) {
     return {};
 }
 
+inline std::string fromMacKeyCode(unsigned int key) {
+    switch (key) {
+    case 0: return "KeyA";
+    case 1: return "KeyS";
+    case 2: return "KeyD";
+    case 3: return "KeyF";
+    case 4: return "KeyH";
+    case 5: return "KeyG";
+    case 6: return "KeyZ";
+    case 7: return "KeyX";
+    case 8: return "KeyC";
+    case 9: return "KeyV";
+    case 11: return "KeyB";
+    case 12: return "KeyQ";
+    case 13: return "KeyW";
+    case 14: return "KeyE";
+    case 15: return "KeyR";
+    case 16: return "KeyY";
+    case 17: return "KeyT";
+    case 18: return "Digit1";
+    case 19: return "Digit2";
+    case 20: return "Digit3";
+    case 21: return "Digit4";
+    case 22: return "Digit6";
+    case 23: return "Digit5";
+    case 25: return "Digit9";
+    case 26: return "Digit7";
+    case 28: return "Digit8";
+    case 29: return "Digit0";
+    case 31: return "KeyO";
+    case 32: return "KeyU";
+    case 34: return "KeyI";
+    case 35: return "KeyP";
+    case 37: return "KeyL";
+    case 38: return "KeyJ";
+    case 40: return "KeyK";
+    case 45: return "KeyN";
+    case 46: return "KeyM";
+    default: return {};
+    }
+}
+
 inline std::string fromVirtualKey(unsigned int key) {
     if (key >= 0x60 && key <= 0x69) return std::string("Digit") + char('0' + key - 0x60); // VK_NUMPAD0..9
     if ((key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9'))

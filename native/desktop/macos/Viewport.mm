@@ -1219,9 +1219,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         return;
     }
     if(_ui.enabled&&_ui.blocksGameplay){[self clearKeys:NO];return;}
-    NSString *characters = e.charactersIgnoringModifiers.uppercaseString;
-    const char *ascii = characters.UTF8String;
-    std::string candidate = ascii ? interactionkey::fromAscii(ascii) : std::string();
+    std::string candidate = interactionkey::fromMacKeyCode(e.keyCode);
     NSString *binding = self.interactionKey.length ? self.interactionKey : @"KeyE";
     if (candidate.length() && [binding isEqualToString:[NSString stringWithUTF8String:candidate.c_str()]]) {
         if (!e.isARepeat) { _interactions++; [self sendInputPaused:NO]; }
@@ -1247,9 +1245,7 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     [self sendInputPaused:NO];
 }
 - (void)keyUp:(NSEvent *)e {
-    NSString *characters = e.charactersIgnoringModifiers.uppercaseString;
-    const char *ascii = characters.UTF8String;
-    std::string candidate = ascii ? interactionkey::fromAscii(ascii) : std::string();
+    std::string candidate = interactionkey::fromMacKeyCode(e.keyCode);
     NSString *binding = self.interactionKey.length ? self.interactionKey : @"KeyE";
     if ((candidate.length() && [binding isEqualToString:[NSString stringWithUTF8String:candidate.c_str()]]) ||
         [[self key:e] isEqualToString:@"KeyE"])

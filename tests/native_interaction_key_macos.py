@@ -15,11 +15,11 @@ def main() -> None:
     viewport = (ROOT / "native/desktop/macos/Viewport.mm").read_text()
     studio = (ROOT / "native/desktop/macos/Studio.m").read_text()
     require(header, r"@property\(nonatomic, copy\) NSString \*interactionKey", "viewport has no interaction-key setting")
-    require(viewport, r"charactersIgnoringModifiers\.uppercaseString.*?interactionkey::fromAscii.*?self\.interactionKey.*?_interactions\+\+;\s*\[self sendInputPaused:NO\]",
-            "macOS keydown does not route the configured interaction key through the cumulative action")
+    require(viewport, r"interactionkey::fromMacKeyCode\(e\.keyCode\).*?self\.interactionKey.*?_interactions\+\+;\s*\[self sendInputPaused:NO\]",
+            "macOS keydown does not route the physical configured key through the cumulative action")
     require(viewport, r"if \(\[\[self key:e\] isEqualToString:@\"KeyE\"\]\) return",
             "the legacy E key can still trigger interaction after rebinding")
-    require(viewport, r"- \(void\)keyUp:\(NSEvent \*\)e \{.*?interactionkey::fromAscii.*?\[binding isEqualToString:.*?KeyE.*?return",
+    require(viewport, r"- \(void\)keyUp:\(NSEvent \*\)e \{.*?interactionkey::fromMacKeyCode\(e\.keyCode\).*?\[binding isEqualToString:.*?KeyE.*?return",
             "interaction and legacy E key releases are not consumed by the playtest view")
     require(studio, r"c == 'W'.*?c == 'A'.*?c == 'S'.*?c == 'D'.*?c == 'R'.*?interactionCodes.*?interactionKey",
             "macOS preference choices do not exclude movement, restart, or expose the setting")

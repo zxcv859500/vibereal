@@ -15,6 +15,8 @@ int main() {
         interactionkey::fromAscii("q") != "KeyQ" || interactionkey::fromAscii("4") != "Digit4" ||
         interactionkey::fromAscii("!") != "" || interactionkey::fromVirtualKey('Q') != "KeyQ" ||
         interactionkey::fromVirtualKey('4') != "Digit4" || interactionkey::fromVirtualKey(0x64) != "Digit4" ||
+        interactionkey::fromMacKeyCode(12) != "KeyQ" || interactionkey::fromMacKeyCode(0) != "KeyA" ||
+        interactionkey::fromMacKeyCode(21) != "Digit4" || interactionkey::fromMacKeyCode(49) != "" ||
         interactionkey::label("Digit4") != "4")
         return 3;
     std::cout << "PASS native interaction key model: " << choices.size() << " available bindings\n";
