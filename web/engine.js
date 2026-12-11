@@ -10,9 +10,21 @@
     const {palettes,makeArt,asset,terrain,background}=window.VibeArt;
     const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions);
     let scene=validate(input,projectFunctions);
-    const reservedInteractionCodes=new Set(['KeyW','KeyA','KeyS','KeyD','KeyR','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
-    const isInteractionCode=code=>typeof code==='string'&&/^(?:Key[A-Z]|Digit[0-9])$/.test(code)&&!reservedInteractionCodes.has(code);
-    let interactionCode=isInteractionCode(options.interactionCode)?options.interactionCode:'KeyE';
+    const fixedMovementCodes=new Set(['KeyW','KeyA','KeyS','KeyD']);
+    const movementKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+    const defaultInputBindings={jump:'Space',interact:'KeyE',restart:'KeyR'};
+    const isBindableActionCode=code=>typeof code==='string'&&/^(?:Key[A-Z]|Digit[0-9])$/.test(code)&&!fixedMovementCodes.has(code);
+    const isInteractionCode=code=>isBindableActionCode(code)&&code!=='KeyR';
+    const validInputBindings=value=>Boolean(value&&typeof value==='object'&&!Array.isArray(value)&&
+      Object.hasOwn(value,'jump')&&Object.hasOwn(value,'interact')&&Object.hasOwn(value,'restart')&&
+      (value.jump==='Space'||isBindableActionCode(value.jump))&&isBindableActionCode(value.interact)&&isBindableActionCode(value.restart)&&
+      new Set([value.jump,value.interact,value.restart]).size===3);
+    let inputBindings={...defaultInputBindings};
+    if(validInputBindings(options.inputBindings))inputBindings={jump:options.inputBindings.jump,interact:options.inputBindings.interact,restart:options.inputBindings.restart};
+    else if(isInteractionCode(options.interactionCode)){
+      const legacy={...inputBindings,interact:options.interactionCode};
+      if(validInputBindings(legacy))inputBindings=legacy;
+    }
     const T=window.THREE, H=globalThis.VibeTransforms;
     if(!T) throw new Error('3D 라이브러리를 불러올 수 없습니다.');
     let renderer=null;
@@ -643,22 +655,25 @@
       return colliders;
     }
 
-    const gameKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR',interactionCode]);
     let interactions=0,interactHeld=false;
     function inputChanged() {
-      if(held.has(interactionCode)&&!interactHeld)interactions++;
-      interactHeld=held.has(interactionCode);
+      if(held.has(inputBindings.interact)&&!interactHeld)interactions++;
+      interactHeld=held.has(inputBindings.interact);
       runtime?.input({keys:[...held], jump:jumps,interact:interactions, paused:Boolean(document.hidden)});
     }
 
-    function setInteractionCode(code) {
-      if(!isInteractionCode(code))return false;
-      interactionCode=code;
-      gameKeys.add(code);
+    function setInputBindings(value) {
+      if(!validInputBindings(value))return false;
+      inputBindings={jump:value.jump,interact:value.interact,restart:value.restart};
       held.clear();
       interactHeld=false;
       inputChanged();
       return true;
+    }
+
+    function setInteractionCode(code) {
+      if(!isInteractionCode(code))return false;
+      return setInputBindings({...inputBindings,interact:code});
     }
 
     function clearRuntime() {
@@ -1094,12 +1109,12 @@
     listen(window,'keydown',e=>{
       if(e.code==='Escape'&&transformDrag){e.preventDefault();finishTransformDrag(false);return;}
       if(e.code==='Escape'&&shapeDrag){e.preventDefault();finishShapeDrag(false);return;}
-      if(mode==='edit' || !gameKeys.has(e.code) || e.altKey || e.metaKey || e.ctrlKey ||
+      if(mode==='edit' || (!movementKeys.has(e.code)&&!Object.values(inputBindings).includes(e.code)) || e.altKey || e.metaKey || e.ctrlKey ||
          e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable="true"],dialog')) return;
       e.preventDefault();
-      if(e.code==='KeyR'){if(!e.repeat)(options.onRestart || play)();return;}
+      if(e.code===inputBindings.restart){if(!e.repeat)(options.onRestart || play)();return;}
       if(mode!=='play') return;
-      if(e.code==='Space') {
+      if(e.code===inputBindings.jump) {
         if(!e.repeat) { jumps++; inputChanged(); }
       } else if(!held.has(e.code)) {
         held.add(e.code);
@@ -1228,7 +1243,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings};
   }
   window.VibeEngine.mount=mount;
 })();

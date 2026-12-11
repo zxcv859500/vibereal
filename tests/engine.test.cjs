@@ -199,7 +199,7 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
     const projected=new three.Vector3(...point).project(view);
     return [(projected.x+1)*420,(1-projected.y)*260];
   }
-  function key(code, down) { listeners.get(down ? 'keydown' : 'keyup')({code, preventDefault(){}}); }
+  function key(code, down, extra={}) { listeners.get(down ? 'keydown' : 'keyup')({code, preventDefault(){},...extra}); }
   function canvasEvent(name, props={}) {
     const event={...props,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
     listeners.get(name)?.(event);
@@ -284,8 +284,9 @@ test('HTML player interaction key can be rebound without changing clicks or rese
   try{
     h.start(engine.starter());
     packets.length=0;
+    const beforeOldKey=packets.length;
     h.key('KeyE',true);
-    assert.equal(packets.at(-1).interact,0,'the previous key is no longer bound');
+    assert.equal(packets.length,beforeOldKey,'the previous key is no longer bound');
     h.key('KeyE',false);
     h.key('KeyQ',true);
     assert.equal(packets.at(-1).interact,1,'the configured key sends one interaction pulse');
@@ -304,6 +305,52 @@ test('HTML player interaction key can be rebound without changing clicks or rese
     assert.equal(h.game.setInteractionCode('KeyW'),false,'movement keys cannot replace the interaction binding');
     h.canvasEvent('pointerdown',{button:0});
     assert.equal(packets.at(-1).interact,3,'clicks remain bound to the same interaction action');
+  }finally{h.game.dispose();}
+});
+
+test('HTML player action bindings route jump, interaction and restart while preserving movement aliases',()=>{
+  const packets=[];let restarts=0;
+  const h=gameHarness(false,({scene,colliders},emit)=>{
+    const runtime=globalThis.VibeSimulation.create(scene,colliders);
+    emit(runtime.snapshot());
+    return {input(value){packets.push({...value,keys:[...value.keys]});runtime.input(value);},close(){runtime.dispose();}};
+  },undefined,undefined,undefined,engine.starter(),{
+    inputBindings:{jump:'KeyQ',interact:'Digit4',restart:'KeyT'},onRestart(){restarts++;}
+  });
+  try{
+    h.start(engine.starter());packets.length=0;
+    h.key('Space',true);
+    assert.equal(packets.length,0,'the default jump key stops triggering after rebinding');
+    h.key('KeyQ',true);
+    assert.equal(packets.at(-1).jump,1,'the configured jump key increments the jump action');
+    assert.deepEqual(packets.at(-1).keys,[],'jump bindings are not misreported as movement');
+    const beforeRepeat=packets.length;
+    h.key('KeyQ',true,{repeat:true});
+    assert.equal(packets.at(-1).jump,1,'keyboard auto-repeat does not create extra jump actions');
+    assert.equal(packets.length,beforeRepeat,'repeated jump keydown is ignored');
+    h.key('KeyQ',false);
+
+    h.key('Digit4',true);
+    assert.equal(packets.at(-1).interact,1,'the configured interaction key sends one action');
+    h.key('Digit4',false);
+    h.key('ArrowUp',true);
+    assert.ok(packets.at(-1).keys.includes('ArrowUp'),'arrow movement remains available');
+    h.key('ArrowUp',false);
+    h.key('KeyW',true);
+    assert.ok(packets.at(-1).keys.includes('KeyW'),'WASD movement remains available');
+    h.key('KeyW',false);
+
+    h.key('KeyR',true);
+    assert.equal(restarts,0,'the old restart key is no longer bound');
+    h.key('KeyT',true);
+    assert.equal(restarts,1,'the configured restart key reaches the game restart handler');
+    assert.equal(h.game.setInputBindings({jump:'KeyW',interact:'KeyI',restart:'KeyT'}),false,'movement keys cannot be assigned');
+    assert.equal(h.game.setInputBindings({jump:'KeyQ',interact:'KeyQ',restart:'KeyT'}),false,'duplicate action keys are rejected');
+
+    h.key('KeyA',true);
+    assert.ok(packets.at(-1).keys.includes('KeyA'));
+    assert.equal(h.game.setInputBindings({jump:'KeyY',interact:'KeyI',restart:'KeyU'}),true);
+    assert.deepEqual(packets.at(-1).keys,[],'changing bindings clears held movement keys');
   }finally{h.game.dispose();}
 });
 

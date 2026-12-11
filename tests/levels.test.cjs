@@ -63,7 +63,7 @@ function mount(data,{loadDelay=0}={}) {
         if(active){active.runtime.advance(dt);active.emit();}
         await flush();
       }
-    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),dispose(){game.dispose();global.performance=originalPerformance;}
+    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),setInputBindings:value=>game.setInputBindings(value),dispose(){game.dispose();global.performance=originalPerformance;}
   };
 }
 
@@ -72,6 +72,15 @@ test('HTML level wrapper forwards interaction key rebinding to the viewport engi
   try{
     assert.equal(h.setInteractionCode('KeyQ'),true);
     assert.equal(h.setInteractionCode('KeyW'),false,'reserved movement keys stay unavailable through the level wrapper');
+  }finally{h.dispose();}
+});
+
+test('HTML level wrapper forwards complete standalone action bindings',()=>{
+  const h=mount(project([level('a',null)]));
+  try{
+    assert.equal(h.setInputBindings({jump:'KeyQ',interact:'Digit4',restart:'KeyT'}),true);
+    assert.equal(h.setInputBindings({jump:'KeyW',interact:'KeyI',restart:'KeyT'}),false,'movement keys remain reserved');
+    assert.equal(h.setInputBindings({jump:'KeyQ',interact:'KeyQ',restart:'KeyT'}),false,'action keys must be unique');
   }finally{h.dispose();}
 });
 

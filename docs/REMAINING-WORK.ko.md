@@ -701,7 +701,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| INPUT-01 | P1 | PR #204/#205 클릭 입력, PR #206 HTML 키 재지정, PR #207 Studio native 키 재지정은 병합됐다. [native 키 재지정의 최종 리뷰·merge·검증](../verification/input01-native-interact-key-linux-20261211/summary.json). | 입력 액션 컨텍스트·감도·게임패드·장치별 매핑, native 변경의 Mac/Windows GUI·GPU·장치 인수, 배포 플레이어 설정 및 브라우저 실기기 확인. |
+| INPUT-01 | P1 | PR #204/#205 클릭 입력, PR #206 HTML 상호작용 키, PR #207 Studio native 키 재지정은 병합됐다. 이번 Linux 범위는 내보낸 HTML 플레이어에서 점프·상호작용·재시작 키 설정과 게임별 브라우저 저장/기존 상호작용 키 설정 이전을 구현·검증했다. [Linux Node/Go/Chromium 근거와 한계](../verification/input01-html-player-action-bindings-linux-20261211/summary.json). | 남음: 입력 액션 컨텍스트·감도·게임패드·장치별 매핑, native Mac/Windows GUI·GPU·장치 인수, Mac/Windows 배포 플레이어 설정, 지원 브라우저·실기기 확인. |
 | INPUT-02 | P1 | 대기 | 게임패드·장치 연결/해제·진동·장치에 맞는 조작 안내. |
 | INPUT-03 | P1 | 대기 | 1인칭·3인칭·탑다운·고정 게임 카메라 제작, 벽 충돌·전환·레벨 이동/리스폰 복원. |
 | INPUT-04 | P3 | 대기 | 로컬 다중 플레이어의 장치 분리·분할 화면·화면별 UI, 추가 플랫폼과 연계한 터치 입력. |

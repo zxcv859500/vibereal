@@ -1,0 +1,99 @@
+{
+  "feature": "INPUT-01 exported HTML player keyboard action bindings",
+  "status": "verified-local",
+  "branch": "codex/input01-html-player-action-bindings-20261211",
+  "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
+  "recorded_at": "2026-12-11T13:36:24Z",
+  "scope": {
+    "player": "Standalone exported HTML game",
+    "actions": ["jump", "interact", "restart"],
+    "default_bindings": {
+      "jump": "Space",
+      "interact": "KeyE",
+      "restart": "KeyR"
+    },
+    "movement": "WASD and arrow-key movement remain fixed and cannot be assigned to another action.",
+    "persistence": "Per exported game identity in browser localStorage using v2 JSON settings; a valid v1 interaction-only setting is migrated in memory and retained until the next save.",
+    "safety": "A key can be assigned to only one action; Escape cancels capture; repeated keydown does not repeat jump/restart.",
+    "out_of_scope": [
+      "Input action contexts and sensitivity controls",
+      "Gamepad mappings and device connection/rumble",
+      "Native Mac/Windows exported-player settings",
+      "Mac/Windows GUI/GPU/device acceptance and supported-browser physical-device acceptance"
+    ]
+  },
+  "changes": [
+    "Extended the HTML player settings dialog to rebind jump, interaction and restart, keep action keys unique, update on-screen control hints and reset all defaults.",
+    "Migrated per-game browser settings from the v1 interaction-key string to a v2 JSON settings object without discarding old preferences.",
+    "Mapped configured keys to the existing jump/interact/restart runtime actions and retained WASD/arrow movement.",
+    "Added Node, Go export-contract and browser-smoke coverage."
+  ],
+  "verification": {
+    "passed": [
+      {
+        "command": "node --test tests/player-controls.test.cjs",
+        "exit_code": 0,
+        "result": "4/4 passed",
+        "log": "logs/player-controls.log"
+      },
+      {
+        "command": "node --test tests/engine.test.cjs",
+        "exit_code": 0,
+        "result": "28/28 passed",
+        "log": "logs/engine.log"
+      },
+      {
+        "command": "node --test --test-name-pattern='HTML level wrapper' tests/levels.test.cjs",
+        "exit_code": 0,
+        "result": "2/2 passed",
+        "log": "logs/levels.log"
+      },
+      {
+        "command": "go test ./internal/studio -run 'TestGameReleaseHTML' -count=1",
+        "exit_code": 0,
+        "result": "HTML export contract passed",
+        "log": "logs/studio-export.log"
+      },
+      {
+        "command": "Headless Chromium 156 on Linux, SwiftShader; load freshly exported HTML, rebind Q/I/4, verify per-game localStorage round-trip across reload, reset to Space/E/R, check page errors",
+        "exit_code": 0,
+        "result": "Passed; no page errors",
+        "log": "logs/browser-smoke.log"
+      },
+      {
+        "command": "node --check web/player-controls.js && node --check web/engine.js && node --check web/runtime/levels.js && git diff --check",
+        "exit_code": 0
+      }
+    ],
+    "known_unrelated_failure": {
+      "command": "node --test tests/levels.test.cjs",
+      "exit_code": 1,
+      "result": "11/12 passed; existing generic health/inventory fixture fails before test setup because its multi-level project is format 13 while the current-main HTML level wrapper accepts formats 3–10.",
+      "baseline_confirmation": "origin/main has the same format gate and the same format-13 example; this change does not touch either.",
+      "log": "logs/levels-full-known-fixture-mismatch.log"
+    },
+    "github_actions_started": false,
+    "github_status_checks_posted": false
+  },
+  "platform_limits": {
+    "verified": ["Linux x86_64 Node tests", "Linux Go HTML export contract", "Linux Chromium browser UI/storage smoke using SwiftShader"],
+    "not_verified": ["Physical browser/device acceptance", "Mac/Windows native GUI/GPU and packaged-player acceptance"]
+  },
+  "pull_request": null,
+  "source_sha256": {
+    "web/engine.js": "06f3e3ecb883ccdb93d2d7e66be34dc2470ec2567d5afa949be7e5a31e7e73dc",
+    "web/player-controls.js": "24f4d41b0a6053f5229f1f0b18036bf155486d877fec12c93802fea31367f217",
+    "web/player.tmpl": "3ff2c3ae5fa04312178698cba619ff5f3748c2b01a628d8027b2c27d2d53f7dd",
+    "web/runtime/levels.js": "e9099b28952b82eeca0a65fc1e926879d19234a52df0a01b6317a9cb12c53bd9",
+    "tests/engine.test.cjs": "80295f26a962981cce87c110aeeff664dea7126854eb175634f86ad58e1557c1",
+    "tests/player-controls.test.cjs": "c461c12123ed7f2b582e8e1c1dd7de48f0890a2a95495db52c1aee6532b4ca34",
+    "tests/levels.test.cjs": "06305c5043af01858a2b3785f6c310be54e8c19e84593eb63d56cfd107ad9b9a",
+    "internal/studio/export_release_html_test.go": "22b23c482045b3f97584f6fbb388c0b240c02d759c6f4aa7f27fd3004e481adc",
+    "logs/browser-smoke.log": "953fe56053d17dfc2c66cbc727c6a039fe9e906cb461bddf50b3e846f7534a0a",
+    "logs/engine.log": "936ae537be48dc05577ba066ecf9887ebe7093746fe458a48544dc9da84bfc9b",
+    "logs/levels-full-known-fixture-mismatch.log": "084bf366246bd20c66250794d70b119faf75c32d2450a8dfc623fe6f0cc2da27",
+    "logs/levels.log": "06eff15a2c7008010bc02e772b905ec830a10caea90a9115579aa134fb657fa4",
+    "logs/player-controls.log": "f6345bba17c32af2ccc6f4d17fee3eed949670f53db9468f71622b2fb7fa179c",
+    "logs/studio-export.log": "e85012a58d92a6e64f0466afc0c290f537ad94cca70f6988511eccdf39290dc0"
+  }
+}
