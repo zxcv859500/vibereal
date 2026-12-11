@@ -70,7 +70,11 @@ func writeNativeExportCLIProjectFixture(ctx context.Context, project GameProject
 		if _, err := io.WriteString(out, "MZ fixture"); err != nil {
 			return err
 		}
-		return gamebundle.AppendProject(out, payload)
+		prepared, err := gamebundle.PrepareWindowsProjectPayload(payload)
+		if err != nil {
+			return err
+		}
+		return prepared.AppendTo(out)
 	})
 }
 
@@ -96,6 +100,27 @@ func padNativeExportPayload(t *testing.T, plan nativeExportPlan, targetBytes int
 	}
 	return nativeExportPlan{project: plan.project, projectName: plan.projectName, release: plan.release, icons: plan.icons,
 		payload: append(bytes.Clone(plan.payload), bytes.Repeat([]byte{' '}, int(targetBytes-int64(len(plan.payload))))...)}
+}
+
+func TestNativeExportPlanPreparesWindowsPayloadOnlyOnDemand(t *testing.T) {
+	project := singleLevel(sample())
+	plan, err := prepareNativeExportPlan(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.windowsPayload.StoredBytes() != 0 {
+		t.Fatal("Mac-only plan eagerly prepared a Windows payload")
+	}
+	if err := plan.prepareWindowsPayload(); err != nil {
+		t.Fatal(err)
+	}
+	storedBytes, compression := plan.windowsPayload.StoredBytes(), plan.windowsPayload.Compression()
+	if storedBytes <= 0 || (compression == "gzip" && storedBytes >= int64(len(plan.payload))) {
+		t.Fatal("invalid prepared Windows payload", storedBytes, compression)
+	}
+	if err := plan.prepareWindowsPayload(); err != nil || storedBytes != plan.windowsPayload.StoredBytes() || compression != plan.windowsPayload.Compression() {
+		t.Fatal("Windows payload preparation is not idempotent", err)
+	}
 }
 
 func TestNativeExportPayloadSizeReportBoundaries(t *testing.T) {
@@ -400,6 +425,10 @@ func TestNativeExportCLIReportInventoryAndArtifactSizes(t *testing.T) {
 		if err != nil || assetsErr != nil || len(p.Levels) != 2 || len(p.Assets) != 1 || p.Assets[0].ID != "used" || p.ActiveLevelID != p.StartLevelID || report.ProjectDataBytes != int64(len(payload)) || report.ProjectDataSHA256 != hex.EncodeToString(payloadDigest[:]) || report.AssetCount != 1 || report.AssetJSONBytes != int64(len(assetsJSON)) {
 			t.Fatal("deployment semantics", err)
 		}
+		_, payloadInfo, err := gamebundle.ReadExecutableProjectWithInfo(file)
+		if err != nil || entry.ProjectDataCompression != payloadInfo.Compression || entry.ProjectDataStoredBytes != payloadInfo.StoredBytes || entry.ProjectDataCompression != "gzip" || entry.ProjectDataStoredBytes >= report.ProjectDataBytes {
+			t.Fatal("Windows payload compression diagnostics", entry, payloadInfo, err)
+		}
 	}
 	if report.SourceBytes != int64(len(original)) || len(report.Assets) != 1 || report.Assets[0].ID != "used" || report.Assets[0].Name != "사용 모델" || report.Assets[0].Kind != "mesh" || report.Assets[0].JSONBytes <= 0 {
 		t.Fatal("asset inventory did not include only the used mesh", report)
@@ -418,6 +447,29 @@ func TestNativeExportCLIReportInventoryAndArtifactSizes(t *testing.T) {
 		if files, err := filepath.Glob(filepath.Join(output, pattern)); err != nil || len(files) != 0 {
 			t.Fatal("temporary files remain", files, err)
 		}
+	}
+}
+
+func TestNativeExportProjectPayloadReportsMacZIPStorage(t *testing.T) {
+	project := []byte(`{"name":"게임 압축 정보","notes":"` + strings.Repeat("공통 배포 문장 ", 3000) + `"}`)
+	path := filepath.Join(t.TempDir(), "game.zip")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := zip.NewWriter(file)
+	header := &zip.FileHeader{Name: "Game.app/Contents/Resources/game.json", Method: zip.Deflate}
+	entry, err := archive.CreateHeader(header)
+	if err == nil {
+		_, err = entry.Write(project)
+	}
+	err = errors.Join(err, archive.Close(), file.Close())
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, info, err := nativeExportProjectPayload(t.Context(), path, "macos-universal")
+	if err != nil || !bytes.Equal(loaded, project) || info.Compression != "deflate" || info.StoredBytes <= 0 || info.StoredBytes >= int64(len(project)) {
+		t.Fatal("Mac ZIP payload storage diagnostics", info, err)
 	}
 }
 

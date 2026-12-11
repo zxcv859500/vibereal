@@ -38,7 +38,7 @@ func TestReleaseContractCLIConsumerRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(created, &historical); err != nil {
 		t.Fatal(err)
 	}
-	for _, field := range []string{"version", "projectVersion", "sceneVersion", "meshVersion", "desktopVersion", "engineVersion", "compiledBehaviorVersion", "runtimeUIVersion"} {
+	for _, field := range []string{"version", "projectVersion", "sceneVersion", "meshVersion", "desktopVersion", "engineVersion", "compiledBehaviorVersion", "runtimeUIVersion", "windowsProjectCompressionVersion"} {
 		t.Run("reject old "+field, func(t *testing.T) {
 			old := historical[field]
 			historical[field] = old.(float64) - 1

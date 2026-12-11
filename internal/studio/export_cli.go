@@ -123,12 +123,14 @@ func hasExportOptions(args []string) bool {
 }
 
 type nativeExportTargetReport struct {
-	Target      string `json:"target"`
-	File        string `json:"file"`
-	Status      string `json:"status"`
-	OutputBytes int64  `json:"outputBytes,omitempty"`
-	SHA256      string `json:"sha256,omitempty"`
-	Error       string `json:"error,omitempty"`
+	Target                 string `json:"target"`
+	File                   string `json:"file"`
+	Status                 string `json:"status"`
+	OutputBytes            int64  `json:"outputBytes,omitempty"`
+	ProjectDataStoredBytes int64  `json:"projectDataStoredBytes,omitempty"`
+	ProjectDataCompression string `json:"projectDataCompression,omitempty"`
+	SHA256                 string `json:"sha256,omitempty"`
+	Error                  string `json:"error,omitempty"`
 }
 
 type nativeExportAssetReport struct {
@@ -397,6 +399,19 @@ func runNativeExportCLIWithPlan(ctx context.Context, options editorOptions, stdo
 				entry.Status, entry.Error = "failed", err.Error()
 				return fail(err)
 			}
+			needsWindowsPayload := false
+			for _, target := range report.Targets {
+				if target.Target != "macos-universal" {
+					needsWindowsPayload = true
+					break
+				}
+			}
+			if needsWindowsPayload {
+				if err := plan.prepareWindowsPayload(); err != nil {
+					entry.Status, entry.Error = "failed", err.Error()
+					return fail(err)
+				}
+			}
 		}
 		if err := export(ctx, project, plan, entry.Target, path); err != nil {
 			entry.Status, entry.Error = "failed", err.Error()
@@ -413,7 +428,7 @@ func runNativeExportCLIWithPlan(ctx context.Context, options editorOptions, stdo
 			}
 			return fail(err)
 		}
-		payload, err := nativeExportProjectPayload(ctx, path, entry.Target)
+		payload, payloadInfo, err := nativeExportProjectPayload(ctx, path, entry.Target)
 		if err != nil {
 			wrapped := fmt.Errorf("배포 프로젝트를 확인할 수 없습니다: %w", err)
 			entry.Status, entry.Error = "failed", wrapped.Error()
@@ -428,6 +443,8 @@ func runNativeExportCLIWithPlan(ctx context.Context, options editorOptions, stdo
 			entry.Status, entry.Error = "failed", "대상별 배포 프로젝트 데이터가 서로 다릅니다."
 			return fail(errors.New(entry.Error))
 		}
+		entry.ProjectDataStoredBytes = payloadInfo.StoredBytes
+		entry.ProjectDataCompression = payloadInfo.Compression
 		entry.Status = "succeeded"
 		report.CompletedOutputBytes += entry.OutputBytes
 		if err := saveNativeExportReport(report); err != nil {
@@ -440,20 +457,20 @@ func runNativeExportCLIWithPlan(ctx context.Context, options editorOptions, stdo
 	return finishNativeExport(stdout, stderr, &report, reserved, nil, 0)
 }
 
-func nativeExportProjectPayload(ctx context.Context, path, target string) ([]byte, error) {
+func nativeExportProjectPayload(ctx context.Context, path, target string) ([]byte, gamebundle.ProjectPayloadInfo, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, gamebundle.ProjectPayloadInfo{}, err
 	}
 	if target != "macos-universal" {
-		payload, err := gamebundle.ReadExecutableProject(path)
+		payload, info, err := gamebundle.ReadExecutableProjectWithInfo(path)
 		if err == nil {
 			err = ctx.Err()
 		}
-		return payload, err
+		return payload, info, err
 	}
 	archive, err := zip.OpenReader(path)
 	if err != nil {
-		return nil, err
+		return nil, gamebundle.ProjectPayloadInfo{}, err
 	}
 	defer archive.Close()
 	var payloadFile *zip.File
@@ -462,29 +479,40 @@ func nativeExportProjectPayload(ctx context.Context, path, target string) ([]byt
 			continue
 		}
 		if payloadFile != nil || !file.Mode().IsRegular() {
-			return nil, errors.New("macOS 게임 데이터의 위치 또는 파일 형식이 올바르지 않습니다.")
+			return nil, gamebundle.ProjectPayloadInfo{}, errors.New("macOS 게임 데이터의 위치 또는 파일 형식이 올바르지 않습니다.")
 		}
 		payloadFile = file
 	}
 	if payloadFile == nil {
-		return nil, errors.New("macOS 게임에 game.json이 없습니다.")
+		return nil, gamebundle.ProjectPayloadInfo{}, errors.New("macOS 게임에 game.json이 없습니다.")
 	}
 	file, err := payloadFile.Open()
 	if err != nil {
-		return nil, err
+		return nil, gamebundle.ProjectPayloadInfo{}, err
 	}
 	defer file.Close()
 	payload, err := io.ReadAll(io.LimitReader(contextReader{ctx, file}, gamebundle.MaxProjectBytes+1))
 	if err != nil {
-		return nil, err
+		return nil, gamebundle.ProjectPayloadInfo{}, err
 	}
 	if len(payload) == 0 || len(payload) > gamebundle.MaxProjectBytes {
-		return nil, errors.New("게임 데이터 크기를 확인하세요.")
+		return nil, gamebundle.ProjectPayloadInfo{}, errors.New("게임 데이터 크기를 확인하세요.")
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, gamebundle.ProjectPayloadInfo{}, err
 	}
-	return payload, nil
+	return payload, gamebundle.ProjectPayloadInfo{StoredBytes: int64(payloadFile.CompressedSize64), Compression: zipCompressionName(payloadFile.Method)}, nil
+}
+
+func zipCompressionName(method uint16) string {
+	switch method {
+	case zip.Store:
+		return "none"
+	case zip.Deflate:
+		return "deflate"
+	default:
+		return fmt.Sprintf("zip-%d", method)
+	}
 }
 
 func readNativeExportProject(ctx context.Context, path string) ([]byte, error) {
