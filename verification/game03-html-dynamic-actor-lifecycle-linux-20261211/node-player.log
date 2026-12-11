@@ -1,0 +1,13 @@
+✔ standalone worker runs the real Game UI visit and returns screen navigation receipts (20.529621ms)
+✔ standalone title phase renders without starting the world or advancing its clock (1.897616ms)
+✔ standalone worker returns a current visit snapshot through a correlated request (2.390165ms)
+✔ standalone HTML transport keeps generation provenance beside the legacy visit contract (6.722983ms)
+✔ HTML DOM renderer maps projected buttons to revisioned worker commands and traps modal clicks (2.367561ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 199.924391

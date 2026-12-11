@@ -55,11 +55,8 @@ func (p GameProject) checkHTMLSavegameRuntime() error {
 
 const (
 	htmlFormat13GameUITitleUnavailable = "HTML Game UI의 새 게임·타이틀 복귀에는 시작 레벨에 적용되는 title 화면이 필요합니다."
-	htmlFormat13LifecycleUnavailable   = "HTML 플레이어는 프로젝트 형식 13의 동적 actor 생성·삭제·활성 변경을 아직 지원하지 않습니다."
 )
 
-// HTML format 13 supports static actor references and their saved values, but
-// not actions that mutate actor membership or activation.
 // Keep the native player gate independent: a project admitted here is not
 // admitted by checkGameUIRuntime or the packaged native player.
 func (p GameProject) checkHTMLGameRuntime() error {
@@ -91,13 +88,6 @@ func (p GameProject) checkHTMLGameRuntime() error {
 	}
 	if err := p.checkHTMLSavegameRuntime(); err != nil {
 		return err
-	}
-	usesDynamicActors, err := p.htmlUsesDynamicActorActions()
-	if err != nil {
-		return err
-	}
-	if usesDynamicActors {
-		return errors.New(htmlFormat13LifecycleUnavailable)
 	}
 	return nil
 }

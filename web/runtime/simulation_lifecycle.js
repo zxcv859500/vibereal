@@ -146,7 +146,7 @@
     return Object.freeze({initialNextGeneration:initial,rawNodeCount,omittedFromGeneration:omitted,generations:Object.freeze(generations)});
   }
   function create(source,input){return build(source,input,null);}
-  function staticContext(source,session,levelId,colliders=[]){
+  function staticContext(source,session,levelId,colliders=[],runtime){
     if(!source||!Array.isArray(source.objects)||!Array.isArray(colliders))fail('정적 액터 원본을 확인하세요.');
     const shapes=new Map();
     for(const value of colliders){
@@ -155,12 +155,34 @@
       shapes.set(value.id,{half:value.half,offset:value.offset});
     }
     const objects=source.objects;
-    const config={session,levelId,
-      catalog:objects.map(object=>({id:object.id,controller:controller(object)})),
-      actors:objects.map(object=>({id:object.id,prototypeId:object.id,active:true,...(object.parentId?{parentId:object.parentId}:{})}))};
-    const prototypes=objects.map(object=>({id:object.id,object,...(shapes.has(object.id)?{collider:shapes.get(object.id)}:{})}));
-    const result={config,prototypes};
-    if(source.visit?.lifecycle)result.visit=source.visit.lifecycle;
+    let config,prototypes,result;
+    if(runtime===undefined){
+      config={session,levelId,
+        catalog:objects.map(object=>({id:object.id,controller:controller(object)})),
+        actors:objects.map(object=>({id:object.id,prototypeId:object.id,active:true,...(object.parentId?{parentId:object.parentId}:{})}))};
+      prototypes=objects.map(object=>({id:object.id,object,...(shapes.has(object.id)?{collider:shapes.get(object.id)}:{})}));
+      result={config,prototypes};
+    }else{
+      fields(runtime,['prototypes','programs'],['renderBudget']);
+      if(!Array.isArray(runtime.prototypes)||runtime.prototypes.length<objects.length||!Array.isArray(runtime.programs))fail('컴파일된 동적 액터 원본을 확인하세요.');
+      const catalog=runtime.prototypes.map(value=>{
+        fields(value,['id','object'],['collider']);
+        if(typeof value.id!=='string'||!value.object||typeof value.object!=='object')fail('컴파일된 prototype을 확인하세요.');
+        return {id:value.id,controller:controller(value.object)};
+      });
+      const actors=objects.map((object,index)=>{
+        const prototype=runtime.prototypes[index];
+        if(prototype.object.id!==object.id||prototype.object.parentId!==object.parentId)fail('정적 actor와 컴파일된 prototype 순서가 다릅니다.');
+        return {id:object.id,prototypeId:prototype.id,active:true,...(object.parentId?{parentId:object.parentId}:{})};
+      });
+      config={session,levelId,catalog,actors};
+      prototypes=runtime.prototypes.map(value=>({id:value.id,object:value.object,...(shapes.has(value.id)?{collider:shapes.get(value.id)}:{})}));
+      result={config,prototypes,programs:runtime.programs,...(runtime.renderBudget?{renderBudget:runtime.renderBudget}:{})};
+    }
+    if(source.visit?.lifecycle){
+      result.visit=clone(source.visit.lifecycle);
+    }
+    if(Object.hasOwn(source.visit||{},'generationHistory'))result.generationHistory=clone(source.visit.generationHistory);
     return result;
   }
   // Only prepareCheckpoint can reach this branch. Normal create/visit behavior

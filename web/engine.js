@@ -72,7 +72,7 @@
     sun.shadow.bias=-0.00035;
     sun.shadow.normalBias=0.035;
     world.add(ambient,sun,sun.target);
-    let content=null, records=new Map(), extent=bounds(scene), selected=null, selectedIds=[], selectionGizmo=null, selectionHandles=null;
+    let content=null, records=new Map(), runtimeAssetsByID=new Map(), extent=bounds(scene), selected=null, selectedIds=[], selectionGizmo=null, selectionHandles=null;
     let transformTool='translate',transformSpace='world',transformPivot='shared',transformSnap=false,transformDrag=null;
     const transformOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
     transformOverlay.classList.add('transform-overlay');transformOverlay.setAttribute('aria-hidden','true');
@@ -168,6 +168,45 @@
       mesh.matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
       mesh.matrixWorldNeedsUpdate=true;
     }
+    function addRuntimeActor(record,pose) {
+      const runtime=options.getRuntimeLevel?.(),prototype=runtime?.prototypes?.find(item=>item.id===record.prototypeId);
+      if(!prototype)throw new Error('실행 액터의 표시 원본을 찾을 수 없습니다: '+record.prototypeId);
+      const o={...prototype.object,id:record.id,...(record.parentId?{parentId:record.parentId}:{})};
+      if(!record.parentId)delete o.parentId;
+      const libraryAsset=runtimeAssetsByID.get(o.assetId),image=libraryAsset?.baseColorImageId?runtimeAssetsByID.get(libraryAsset.baseColorImageId):null;
+      const uvOrigin=libraryAsset?.uvOrigin||(/\.(?:gltf|glb)$/i.test(libraryAsset?.model?.name||'')?'top-left':'bottom-left');
+      const imageMaterial=image?.kind==='image'&&renderer?art.importedImageMaterial(image.id,image.png,uvOrigin):null;
+      const mesh=asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,libraryAsset?.model,imageMaterial);
+      if(pose?.matrix)setMatrix(mesh,pose.matrix);else mesh.position.set(o.x,o.y,o.z);
+      content.add(mesh);
+      const entry={o,mesh,generation:record.generation,prototypeId:record.prototypeId};
+      if(typeof options.onSelect==='function'&&o.type==='entity'&&!o.components?.render){
+        const marker=new T.Mesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xa98df0,depthTest:false,depthWrite:false}));
+        marker.name='vibe-logical-entity-marker';marker.userData={objectId:o.id,editorLogicalEntityMarker:true};
+        marker.renderOrder=20;marker.position.copy(mesh.position);content.add(marker);entry.marker=marker;
+      }
+      if(VibeComponents.objectHasRole(o,'exit')&&!o.model&&!o.assetId){
+        const opening=new T.Shape();opening.moveTo(-0.83,0.14);opening.lineTo(0.83,0.14);opening.lineTo(0.83,2.38);opening.absarc(0,2.38,0.83,0,Math.PI);opening.closePath();
+        const portal=new T.Mesh(new T.ShapeGeometry(opening,12),portalMaterial);portal.position.z=-0.13;mesh.add(portal);entry.portal=portal;
+      }
+      records.set(o.id,entry);
+      return entry;
+    }
+    function removeRuntimeActor(id,entry) {
+      content?.remove(entry.mesh);
+      entry.mesh.traverse(node=>{if(node.isMesh)node.geometry?.dispose();});
+      if(entry.marker){content?.remove(entry.marker);entry.marker.geometry.dispose();entry.marker.material.dispose();}
+      records.delete(id);
+      if(actor===entry)actor=null;
+    }
+    function syncRuntimeActors(snapshot) {
+      const actors=snapshot.registry?.actors;
+      if(!Array.isArray(actors))return;
+      const dynamic=new Map(actors.filter(record=>record.generation>0).map(record=>[record.id,record]));
+      for(const [id,entry] of records)if(entry.generation>0&&!dynamic.has(id))removeRuntimeActor(id,entry);
+      const poses=new Map(snapshot.poses.map(pose=>[pose.id,pose]));
+      for(const record of dynamic.values())if(!records.has(record.id))addRuntimeActor(record,poses.get(record.id));
+    }
     function sameMatrix(a,b){
       if(!a||!b||a.length!==16||b.length!==16)return false;
       for(let index=0;index<16;index++)if(a[index]!==b[index])return false;
@@ -193,7 +232,7 @@
       sun.shadow.camera.updateProjectionMatrix();
       content=new T.Group(); world.add(content);
       content.add(background(art,p,extent),terrain(art,p,extent,scene));
-      const assetsByID=new Map((scene.assets || []).map(a=>[a.id,a]));
+      const assetsByID=new Map((scene.assets || []).map(a=>[a.id,a]));runtimeAssetsByID=assetsByID;
       const matrices=authoredMatrices();
       for(const o of scene.objects){
         const libraryAsset=assetsByID.get(o.assetId),image=libraryAsset?.baseColorImageId ? assetsByID.get(libraryAsset.baseColorImageId) : null;
@@ -654,8 +693,20 @@
       transformDrag=state;transformOverlay.setPointerCapture(event.pointerId);event.preventDefault();event.stopPropagation();return true;
     }
 
-    function colliderBounds() {
+    function colliderBounds(runtimeLevel=options.getRuntimeLevel?.()) {
       const colliders=[];
+      if(runtimeLevel){
+        for(const prototype of runtimeLevel.prototypes||[]){
+          const o=prototype.object;if(!o.body)continue;
+          const libraryAsset=runtimeAssetsByID.get(o.assetId);
+          const mesh=asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,libraryAsset?.model);
+          if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+          const box=mesh.geometry.boundingBox;
+          colliders.push({id:prototype.id,half:box.getSize(new T.Vector3()).multiplyScalar(o.scale/2).toArray(),offset:box.getCenter(new T.Vector3()).multiplyScalar(o.scale).toArray()});
+          mesh.geometry.dispose();
+        }
+        return colliders;
+      }
       for (const {o,mesh} of records.values()) {
         if (!o.body) continue;
         if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
@@ -667,6 +718,18 @@
         });
       }
       return colliders;
+    }
+    function runtimeRenderBudget(runtimeLevel) {
+      const vertices=mesh=>mesh?.geometry?.attributes?.position?.count||0;
+      const environmentVertices=content.children.slice(0,2).reduce((sum,mesh)=>sum+vertices(mesh),0);
+      const prototypeVertices=[];
+      for(const prototype of runtimeLevel.prototypes||[]){
+        const o=prototype.object;
+        if(o.type==='entity'&&!o.components?.render){prototypeVertices.push({prototypeId:prototype.id,vertices:0});continue;}
+        const model=runtimeAssetsByID.get(o.assetId)?.model,mesh=asset(art,{...o,scale:1},palettes[scene.theme],scene.theme,model);
+        prototypeVertices.push({prototypeId:prototype.id,vertices:vertices(mesh)});mesh.geometry.dispose();
+      }
+      return {environmentVertices,prototypeVertices};
     }
 
     let interactions=0,interactHeld=false,gamepadInput=emptyGamepadInput(),lastGamepadActionInput={jump:false,interact:false,restart:false};
@@ -726,6 +789,7 @@
       generation++;
       runtime?.close();
       runtime=null;
+      for(const [id,entry] of records)if(entry.generation>0)removeRuntimeActor(id,entry);
       previousRenderPoses=currentRenderPoses=null;previousRenderAt=currentRenderAt=0;
       held.clear();
       gamepadInput=emptyGamepadInput();
@@ -755,6 +819,8 @@
     }
 
     function applyFrame(snapshot) {
+      syncRuntimeActors(snapshot);
+      if(Object.hasOwn(snapshot,'camera'))actor=snapshot.camera?.controller?records.get(snapshot.camera.controller.actorId)||null:null;
       const receivedAt=performance.now(),firstFrame=!currentRenderPoses,nextPoses=new Map(snapshot.poses.map(pose=>[pose.id,pose]));
       if(currentRenderPoses){previousRenderPoses=currentRenderPoses;previousRenderAt=currentRenderAt;}
       else{previousRenderPoses=nextPoses;previousRenderAt=receivedAt;}
@@ -763,7 +829,8 @@
       // Collection only grows during one run. Every packet contains its full
       // set, so dropped intermediate frames cannot make a crystal reappear.
       const hidden=new Set(snapshot.hidden);
-      for(const [id,item] of records)item.mesh.visible=!hidden.has(id);
+      const actorStates=new Map((snapshot.registry?.actors||[]).map(record=>[record.id,record.active]));
+      for(const [id,item] of records)item.mesh.visible=!hidden.has(id)&&(!actorStates.has(id)||actorStates.get(id)!==false);
       for (const id of snapshot.hidden) {
         const item=records.get(id);
         if (item) item.mesh.visible=false;
@@ -850,7 +917,7 @@
       resetMeshes();
       if (entry) {
         const arrival=records.get(entry.actorId)?.o;
-        if (arrival&&VibeComponents.objectHasRole(arrival,'exit')) {
+        if (actor&&arrival&&VibeComponents.objectHasRole(arrival,'exit')) {
           const m=actor.mesh.matrix.elements.slice(), p=records.get(arrival.id).mesh.position;
           m[12]=p.x;m[13]=p.y;m[14]=p.z;setMatrix(actor.mesh,m);
         }
@@ -880,7 +947,10 @@
         const playable=entry ? {...scene, arrivalGateId:entry.actorId || '', visit:entry.visit,gameState:entry.gameState} : scene;
         let travelling=false;
         const gameUI=options.getGameUIConfig?.(scene,playable)??options.gameUI??null;
-        runtime=connect({scene:playable,colliders:colliderBounds(),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {}),
+        const runtimeLevel=options.getRuntimeLevel?.()||null;
+        const runtimePayload=runtimeLevel?{...runtimeLevel,renderBudget:runtimeRenderBudget(runtimeLevel)}:null;
+        runtime=connect({scene:playable,colliders:colliderBounds(runtimeLevel),projectFunctions,...(authoring?{projectVersion:options.projectVersion}: {}),
+          ...(runtimePayload?{runtimeLevel:runtimePayload}:{}),
           ...(options.actorSession&&options.getActorLevelId?{actorSession:options.actorSession,levelId:options.getActorLevelId()}:{}),
           ...(gameUI?{gameUI,uiViewport:syncUIViewport()}: {})}, (snapshot,ui) => {
           if (run!==generation || travelling) return;

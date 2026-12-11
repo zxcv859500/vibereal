@@ -6,10 +6,17 @@ import (
 	"fmt"
 	"html"
 	"io/fs"
+	"sort"
 	"strings"
 
 	"vibereal.studio/editor/internal/gamerelease"
 )
+
+type htmlRuntimeLevel struct {
+	Behavior   json.RawMessage    `json:"behavior"`
+	Prototypes []runtimePrototype `json:"prototypes"`
+	AssetIDs   []string           `json:"assetIds"`
+}
 
 func (a *studio) exportGame(p GameProject) (string, error) {
 	if err := p.checkHTMLGameRuntime(); err != nil {
@@ -54,14 +61,39 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 	if err := gamerelease.Validate(&release); err != nil {
 		return "", fmt.Errorf("게임 배포 설정을 확인하세요. 프로젝트 이름을 그대로 사용할 수 없다면 별도 출시 이름을 입력하세요. %w", err)
 	}
-	compiled, _, err := p.resolvePrefabProject()
+	authoredProject := p
+	compiled, prefabViews, err := p.resolvePrefabProject()
 	if err != nil {
 		return "", err
 	}
 	p = compiled
+	usesDynamicActors, err := authoredProject.htmlUsesDynamicActorActions()
+	if err != nil {
+		return "", err
+	}
+	var runtimeLevels map[string]htmlRuntimeLevel
 	used := make(map[string]bool)
 	for _, level := range p.Levels {
 		usedInLevel(used, level.Scene)
+	}
+	if usesDynamicActors {
+		runtimeLevels = make(map[string]htmlRuntimeLevel, len(p.Levels))
+		for _, level := range p.Levels {
+			runtime, compileErr := authoredProject.compileRuntimeLevelWithResolved(level.ID, prefabViews[level.ID], nil)
+			if compileErr != nil {
+				return "", fmt.Errorf("레벨 %s의 HTML actor 실행 데이터를 준비할 수 없습니다: %w", level.ID, compileErr)
+			}
+			if len(runtime.Behavior) == 0 {
+				continue
+			}
+			assetIDs := make([]string, 0, len(runtime.Scene.Assets))
+			for _, asset := range runtime.Scene.Assets {
+				assetIDs = append(assetIDs, asset.ID)
+				used[asset.ID] = true
+			}
+			sort.Strings(assetIDs)
+			runtimeLevels[level.ID] = htmlRuntimeLevel{Behavior: runtime.Behavior, Prototypes: runtime.Prototypes, AssetIDs: assetIDs}
+		}
 	}
 	p.Assets = referencedAssets(p.Assets, used)
 	clearProjectAssetBundleFolders(&p)
@@ -101,6 +133,12 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 	}
 	if actorReferencesEnabled {
 		payload["actorReferencesEnabled"] = json.RawMessage(`true`)
+	}
+	if len(runtimeLevels) > 0 {
+		payload["runtimeLevels"], err = json.Marshal(runtimeLevels)
+		if err != nil {
+			return "", err
+		}
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
