@@ -4,7 +4,7 @@
   "branch": "codex/input01-html-player-action-bindings-20261211",
   "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
   "recorded_at": "2026-12-11T13:36:24Z",
-  "updated_at": "2026-12-11T14:01:58Z",
+  "updated_at": "2026-12-11T14:05:26Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "actions": [
@@ -199,6 +199,6 @@
     "branch": "codex/input01-html-player-action-bindings-20261211",
     "local_deleted": true,
     "remote_deleted": true,
-    "verified_at": "2026-12-11T14:01:58Z"
+    "verified_at": "2026-12-11T14:05:26Z"
   }
 }
