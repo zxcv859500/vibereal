@@ -80,7 +80,26 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		// in the simulation's core project payload.
 		p.UI = nil
 	}
-	return a.playerHTMLWithGameUI(p.Name, p, release.Icon, gameUI)
+	core, err := p.marshalProjectCore()
+	if err != nil {
+		return "", err
+	}
+	var payload map[string]json.RawMessage
+	if err := json.Unmarshal(core, &payload); err != nil {
+		return "", err
+	}
+	if p.Identity != nil {
+		identity, err := json.Marshal(p.Identity)
+		if err != nil {
+			return "", err
+		}
+		payload["identity"] = identity
+	}
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
+	return a.playerHTMLWithGameUI(p.Name, json.RawMessage(data), release.Icon, gameUI)
 }
 
 func (a *studio) playerHTML(name string, payload any) (string, error) {
@@ -114,6 +133,7 @@ func (a *studio) playerHTMLWithGameUI(name string, payload any, icon *gamereleas
 	for _, pair := range [][2]string{
 		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
 		{"@@GAME_UI_PLAYER@@", "game-ui/player.js"},
+		{"@@HTML_PROGRESS@@", "runtime/html-progress.js"},
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
 		{"@@RUNTIME_PROGRAMS@@", "scene/runtime_programs.js"},

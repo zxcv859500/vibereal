@@ -1,0 +1,10 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser:game-ui
+> node tests/browser-game-ui.cjs
+
+ok  	vibereal.studio/editor/internal/studio	0.074s
+page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///tmp/vibereal-game-ui-browser-kxSaAa/progress.html
+Call log:
+[2m  - navigating to "file:///tmp/vibereal-game-ui-browser-kxSaAa/progress.html", waiting until "load"[22m
+
+    at main (/workspace/vibereal/tests/browser-game-ui.cjs:80:16)

@@ -1,0 +1,77 @@
+{
+  "objective": "GAME-03 standalone HTML portal progress autosave and continue",
+  "base_commit": "6bcb30aeee6e857cab9e01a4becccefdc91c75cb",
+  "branch": "codex/game03-html-persistent-save-20261211",
+  "platform": "Linux; local quota-free verification only",
+  "scope": [
+    "One browser-local continue record per stable gameId, stored under a versioned localStorage key.",
+    "Format 13 HTML export with saveEnabled and identity settings version 1 saves the destination level, shared game variables, and prior level visits at portal transitions.",
+    "Game UI title/New Game clears an old record; portal transitions store the reached destination. Continue resumes at that level start, not an exact physics position or full frame checkpoint.",
+    "Rejects malformed/corrupt data, unsafe or cyclic values, payloads over 4 MiB, and dataVersion mismatches without overwriting the mismatched record. Migration tables and multiple manual slots are unsupported."
+  ],
+  "self_review_notes": [
+    "A Go-exported title/Game UI browser fixture exposed that the full-screen title layer intercepted Continue. The player chrome now sits above that layer while noninteractive regions pass pointer input through; the regression scenario passes."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestGameReleaseHTMLPortalProgressIdentity|TestWriteHTMLPortalProgressSampleForBrowser' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test tests/gameplay-health-inventory.test.cjs tests/html-progress.test.cjs tests/levels.test.cjs tests/game-ui-player.test.cjs tests/game-ui-runtime.test.cjs",
+      "result": "PASS",
+      "tests": 60
+    },
+    {
+      "command": "npm run test:browser:game-ui",
+      "result": "PASS",
+      "coverage": "Go-exported format13 HTML with title/Game UI in headless Chromium: New Game clears storage and starts, portal saves destination and game:coins, reload reads existing storage while later writes are blocked, Continue restores the saved level, and New Game clears it again."
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check web/runtime/html-progress.js && node --check web/runtime/levels.js && node --check tests/browser-game-ui.cjs && gofmt -d ... && git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "npm test",
+      "result": "PARTIAL",
+      "tests": 745,
+      "passed": 741,
+      "failed": 4,
+      "note": "Four failures are in files outside this change: tests/engine.test.cjs viewport modifier-key selection, two tests/generation-origins.test.cjs lifecycle trace expectations, and tests/visit-generation-history.test.cjs imported-history trace expectations. The seven GAME-03 example failures from the initial run were stale title-screen expectations; tests/gameplay-health-inventory.test.cjs was updated and its focused 7 tests pass."
+    }
+  ],
+  "environment_limits": [
+    "Cloud Chromium blocked navigation to generated file:// HTML with ERR_BLOCKED_BY_ADMINISTRATOR. Persistence was verified over loopback HTTP; direct file URL/browser-specific origin behavior remains unverified in this Cloud environment.",
+    "No macOS/Windows native GUI, GPU, package, or physical-device acceptance was performed.",
+    "Local verification is not a GitHub status check; no Actions run was manually started, restarted, or canceled."
+  ],
+  "pull_request": null,
+  "source_sha256": {
+    "docs/GAME-03-QUEST-JOURNAL.ko.md": "94902a49b3d966319f41fdf7caaf9dbca54862674e62941a9dc13f4c9a6a43c7",
+    "internal/studio/desktop_savegame.go": "86a7534d33f37500e0c71bde2cc7f3eee7c5bd060a2f14f383d76004650b571c",
+    "internal/studio/export.go": "21700d3dd0a9ba641eb0d44bb5f080b28cd02c27e7d2f6cd55726c753d4ffff2",
+    "internal/studio/export_release_html_test.go": "fd56300b0dd08fa11a7c104b270b996993329c55356e169452022a5c6eca8ef1",
+    "tests/browser-game-ui.cjs": "ced827d726802b685d0df41c2ec54cddaad95aa29ab77e8a7409943b96680861",
+    "tests/gameplay-health-inventory.test.cjs": "fdd370c23f144cc785d88b7ba18d9014fe29773a208de7ad0acf3ef9b3dcbd45",
+    "tests/levels.test.cjs": "247951ab21dc4e87e069edbbc1546575ee8fc2e7804210e0e643e669ef9cfafc",
+    "tests/html-progress.test.cjs": "631653f6fc69ec8f80fe6b7f5c7343b9463cc59706f8bdd66cd390496ca6f317",
+    "web/player.tmpl": "9f0fcf93256ea039cc3fb7b1147d117b4c701157ad2f36976cc9f05124a9586e",
+    "web/runtime/html-progress.js": "852758e42f0584e831d49decbbe7d1d467d6dea4061c4c4e4bcc6a9b5344bfb2",
+    "web/runtime/levels.js": "87cb8ca72dbc2b10278817a4c27e20a73ebd1969835d920cff559113150f8724"
+  },
+  "evidence_sha256": {
+    "verification/game03-html-portal-progress-linux-20261211/browser-smoke.log": "9b5e806cf837e33e7a088d612157e3a758b36e4fd5a8f1e1f171524ceaff8b81",
+    "verification/game03-html-portal-progress-linux-20261211/file-url-test-blocked.log": "8069392bc584729212151170b825422cdc5e0c6a23171c17ada2066cbec2beac",
+    "verification/game03-html-portal-progress-linux-20261211/focused-node-tests.log": "3d79b4244f8190b1534f99069f06cd852e0585febfbf6584df8c5ca240b6a735",
+    "verification/game03-html-portal-progress-linux-20261211/go-targeted.log": "3ce0e1545683c98c73ed6e17dce71b6e23981ad269096f6d6498553e05da0f29",
+    "verification/game03-html-portal-progress-linux-20261211/go-vet-syntax.log": "c9b883d706dbdb29bd091bfd01fee04f54ab25e5fdf6b7d749fc7eb0455fcb95",
+    "verification/game03-html-portal-progress-linux-20261211/gofmt-diff.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification/game03-html-portal-progress-linux-20261211/node-tests-final.log": "8e25a964be841c65321c97c678009db0844b333e12d33b7d40927b84a691ec93",
+    "verification/game03-html-portal-progress-linux-20261211/node-tests.log": "8def17c962d4be324a2e63cf8eeecc563f09e6c64c223460f1d6dc5c6ee22f24",
+    "verification/game03-html-portal-progress-linux-20261211/syntax-diff.log": "732659a7375e4a331180a6c1cc56526729f7dbe1eeae45786a3f4c88f1aac2b6"
+  }
+}

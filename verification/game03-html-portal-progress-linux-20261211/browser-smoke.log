@@ -1,0 +1,6 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser:game-ui
+> node tests/browser-game-ui.cjs
+
+ok  	vibereal.studio/editor/internal/studio	0.080s
+PASS: Go-exported GAME-03 HTML runs title/dialogue flows and persists then resumes a format13 portal destination with shared quest state in browser storage

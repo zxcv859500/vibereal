@@ -41,8 +41,14 @@ func (p GameProject) checkSavegameTemplateRuntime() error {
 }
 
 func (p GameProject) checkHTMLSavegameRuntime() error {
-	if p.Identity != nil {
-		return errors.New("HTML 배포에는 세이브 슬롯의 영속 저장소가 구현되지 않았습니다.")
+	if p.Identity == nil || !p.Identity.SaveEnabled {
+		return nil
+	}
+	if p.Version != 13 {
+		return errors.New("브라우저 포털 진행 저장은 프로젝트 형식 13에서 사용할 수 있습니다.")
+	}
+	if p.Identity.Version != gameidentity.SettingsVersion {
+		return errors.New("브라우저 포털 진행 저장은 게임 데이터 변환표를 아직 지원하지 않습니다. 변환 설정을 제거하거나 네이티브 플레이어를 사용하세요.")
 	}
 	return nil
 }

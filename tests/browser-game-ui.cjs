@@ -7,27 +7,29 @@ const root=path.resolve(__dirname,'..');
 
 function exportFixture(directory){
   const file=path.join(directory,'game.html');
-  const result=spawnSync('go',['test','./internal/studio','-run','^TestWriteGameUISampleHTMLForBrowser$','-count=1'],{
+  const progressFile=path.join(directory,'progress.html');
+  const result=spawnSync('go',['test','./internal/studio','-run','^TestWrite(GameUISampleHTML|HTMLPortalProgressSample)ForBrowser$','-count=1'],{
     cwd:root,encoding:'utf8',timeout:120000,
-    env:{...process.env,VIBEREAL_BROWSER_HTML_OUT:file},
+    env:{...process.env,VIBEREAL_BROWSER_HTML_OUT:file,VIBEREAL_BROWSER_PROGRESS_HTML_OUT:progressFile},
   });
   if(result.stdout)process.stdout.write(result.stdout);
   if(result.stderr)process.stderr.write(result.stderr);
   if(result.error||result.status!==0)throw result.error||new Error('Go HTML export fixture failed with status '+result.status);
   if(!fs.existsSync(file))throw new Error('Go HTML exporter did not create the browser fixture');
-  return fs.readFileSync(file,'utf8');
+  if(!fs.existsSync(progressFile))throw new Error('Go HTML exporter did not create the portal progress fixture');
+  return {html:fs.readFileSync(file,'utf8'),progressHTML:fs.readFileSync(progressFile,'utf8')};
 }
 
 async function main(){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'vibereal-game-ui-browser-'));
   let browser,server;
   try{
-    const html=exportFixture(directory);
+    const {html,progressHTML}=exportFixture(directory);
     const executablePath=process.env.CHROMIUM_BIN||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined);
     browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox','--disable-gpu']});
-    server=http.createServer((_request,response)=>{
+    server=http.createServer((request,response)=>{
       response.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-      response.end(html);
+      response.end(request.url==='/progress.html'?progressHTML:html);
     });
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
     const address=server.address();
@@ -74,8 +76,36 @@ async function main(){
     await page.locator('button[data-ui-screen="quest_declined"][data-ui-node="quest_declined_resume"]').waitFor({state:'visible'});
     await button('quest_declined_restart').click();
     await button('quest_talk').waitFor({state:'visible'});
+    await page.goto(`http://127.0.0.1:${address.port}/progress.html`);
+    await page.locator('[data-ui-node="new_game"]').click();
+    try{await page.locator('#continue').waitFor({state:'visible',timeout:15000});}
+    catch(error){
+      const diagnostic=await page.evaluate(()=>({state:document.querySelector('#state')?.textContent,progress:document.querySelector('#progress-status')?.textContent,level:document.querySelector('#level')?.textContent}));
+      throw new Error('portal autosave button remained hidden: '+JSON.stringify(diagnostic)+'; '+error.message);
+    }
+    await page.waitForFunction(()=>document.querySelector('#level')?.textContent==='유적');
+    const progressKey='vibereal-html-progress:v1:123e4567-e89b-42d3-a456-426614174000';
+    const savedRaw=await page.evaluate(key=>localStorage.getItem(key),progressKey),saved=JSON.parse(savedRaw);
+    if(saved?.levelId!=='b'||saved?.gameState?.['game:coins']!==7)throw new Error('portal progress did not persist the game identity, destination and shared quest variable');
+    await page.addInitScript(key=>{
+      const setItem=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(name,value){if(name===key)throw new DOMException('test blocks writes after reload','QuotaExceededError');return setItem.call(this,name,value);};
+    },progressKey);
+    await page.reload();
+    await page.locator('[data-ui-node="new_game"]').waitFor({state:'visible',timeout:15000});
+    await page.locator('#continue').waitFor({state:'visible',timeout:15000});
+    const reopenedRaw=await page.evaluate(key=>localStorage.getItem(key),progressKey);
+    if(reopenedRaw!==savedRaw)throw new Error('browser reload did not preserve the saved portal record independently of a new portal write');
+    await page.locator('#continue').click();
+    await page.waitForFunction(()=>document.querySelector('#progress-status')?.textContent==='최근 포털 진행에서 이어 합니다.');
+    if(await page.locator('#level').textContent()!=='유적')throw new Error('continue did not reopen the saved destination level');
+    await page.reload();
+    await page.locator('#continue').waitFor({state:'visible',timeout:15000});
+    await page.locator('[data-ui-node="new_game"]').click();
+    await page.waitForFunction(key=>localStorage.getItem(key)===null,progressKey);
+    if(await page.locator('#continue').isVisible())throw new Error('New Game did not clear the prior continue record');
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported GAME-03 HTML opens at title, starts and resets sessions, returns to title, passes nonmodal clicks to the game canvas, opens/closes details, applies accept/decline actions, branches both outcomes, resumes, and restarts gameplay\n');
+    process.stdout.write('PASS: Go-exported GAME-03 HTML runs title/dialogue flows and persists then resumes a format13 portal destination with shared quest state in browser storage\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

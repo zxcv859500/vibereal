@@ -11,6 +11,7 @@ function open({deferStart=false}={}){
   gameUILayout.validateUI(project.ui,{});
   assert.equal(project.ui.version,5);
   assert.deepEqual(project.ui.screens.map(screen=>({id:screen.id,role:screen.role,levels:screen.levels,modal:screen.modal})),[
+    {id:'title',role:'title',levels:['main'],modal:true},
     {id:'hud',role:'hud',levels:['main','vault'],modal:false},
     {id:'quest_dialogue',role:'pause',levels:['main','vault'],modal:true},
     {id:'quest_details',role:'pause',levels:['main','vault'],modal:true},
@@ -29,7 +30,10 @@ function open({deferStart=false}={}){
   return {project,original,scenes,scene:scenes.main,sim:VibeSimulation.create(scenes.main,[],[],undefined,{deferStart})};
 }
 function startUI(project,levelId,sim){
-  return gameUIRuntime.create({ui:project.ui,imageSizes:{},levelId,visitEpoch:'recipe-'+levelId,resourceRevision:1},sim);
+  // These gameplay assertions begin after New Game; the title/newGame lifecycle
+  // is covered by the dedicated Game UI player and browser integration tests.
+  const ui={...project.ui,screens:project.ui.screens.filter(screen=>screen.role!=='title')};
+  return gameUIRuntime.create({ui,imageSizes:{},levelId,visitEpoch:'recipe-'+levelId,resourceRevision:1},sim);
 }
 function click(ui,screenId,nodeId,seq){
   const frame=ui.snapshot(1280,720,1),screen=frame.ui.projections.find(p=>p.screenId===screenId);
