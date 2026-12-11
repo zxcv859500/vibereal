@@ -1,0 +1,44 @@
+✔ generic collect recipe increments score, hides each item, blocks early exit and wins at the goal (217.331659ms)
+✔ generic race recipe wins at the exit and loses when its behavior timer expires (359.811091ms)
+✔ generic survival pursuit matches the built-in survive preset speed and diagonal path (53.388758ms)
+✔ generic checkpoint survival keeps its active point and elapsed progress after hazard contact (51.910241ms)
+✔ generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes (287.886325ms)
+✔ spawn changes real physics membership, pause by activation preserves velocity, destruction removes body and pose (97.011288ms)
+✔ controller none keeps last camera after skipped frames, neutralizes old E/jump, then hands off to a new controller (22.484721ms)
+✔ empty world and renderless actors have valid membership, no controller and default camera (18.76398ms)
+✔ generic respawn restores any actor spawn transform and clears physics without a player or gate (9.116973ms)
+✔ generic respawn immediately returns a controller and camera focus to its spawn transform (2.106429ms)
+✔ controller respawn baseline uses the level entry gate position (3.773689ms)
+✔ generic respawn teleports kinematic colliders and clears their drive velocity (1.938407ms)
+✔ generic respawn cancels an in-flight transform tween and discards saved transform state (7.245156ms)
+✔ simulation checkpoint retains each actor spawn transform separately from moved state (11.391944ms)
+✔ checkpoint restore preserves an authored respawn point for a later respawn action (16.638332ms)
+✔ checkpoint migration preserves the selected UI4 dialogue page (19.446083ms)
+✔ setRespawnPoint updates an actor baseline and respawn returns to the latest point (2.356224ms)
+✔ generic respawn captures the runtime spawn transform of a newly created actor (1.58017ms)
+✔ compiled spawn result, non-player real contact pair and event.other remove projectile/enemy and drop an item (14.77608ms)
+✔ renderless point-in-trigger pairs work without a player and preserve event.other identity (6.860438ms)
+✔ generic triggers use physical volume overlap while controller sensing stays center-point based (12.014649ms)
+✔ static mesh colliders use inline and project asset models in the live simulation (49.509249ms)
+✔ generic trigger volume pairs obey reciprocal authored collision masks (4.110534ms)
+✔ collision behavior toggles preserve authored masks and checkpoint state (3.203264ms)
+✔ kinematic collider follows timeline motion, pushes a dynamic body and captures its physical kind (10.094258ms)
+✔ version nine raycast expressions return the closest reciprocal-filter actor reference (2.133239ms)
+✔ affine parent activation replaces static collider safely after movement while inactive (2.566299ms)
+✔ destroy/disable cancels actual retained tasks and tweens, deleted weak variables remain values (15.742089ms)
+✔ visit restores dynamic membership/placements/activity and references while physics motion resets (7.898305ms)
+✔ collect progress survives deletion and revisit without increasing authored goal, capped at256 (4.020059ms)
+✔ invalid graph, transform, parent/controller and restored placements reject before changing real world (3.417215ms)
+✔ sparse camera focus is rejected even with an empty world and no transform traversal (1.012118ms)
+✔ physics prepare and commit exceptions preserve registry/poses/real bodies and reclaim prepared resources (46.110883ms)
+✔ repeated collision-body spawn/remove and controller removal leave no ghost body or stale frame membership (117.214032ms)
+✔ aggregate imported-model budget rejects a whole spawn graph before bodies or IDs are allocated (5.075933ms)
+✔ initial behavior failures and explicit disposal release the whole physical world (1.658688ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1183.0369
