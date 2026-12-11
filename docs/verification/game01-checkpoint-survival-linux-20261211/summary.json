@@ -76,9 +76,18 @@
   "pullRequest": {
     "number": 193,
     "url": "https://github.com/zxcv859500/vibereal/pull/193",
-    "state": "open"
+    "state": "merged",
+    "finalReviewedHead": "db51d434108bf2aee3c21e03393c1fce164699a5",
+    "mergeMethod": "squash",
+    "mergeSha": "a0341243ad19e2c0506bd87deee8669c76a391ce",
+    "mergedAt": "2026-12-11T02:19:23Z",
+    "finalReviewComment": "https://github.com/zxcv859500/vibereal/pull/193#issuecomment-7607484428",
+    "findingComments": [
+      "https://github.com/zxcv859500/vibereal/pull/193#issuecomment-7607302980",
+      "https://github.com/zxcv859500/vibereal/pull/193#issuecomment-7607420525"
+    ]
   },
-  "reviewStatus": "First-review findings fixed in code head 877499173c6c8cc4b79da6283f2e33fbfbf86dd5; independent re-review is pending.",
+  "reviewStatus": "Independent re-review at final reviewed head db51d434108bf2aee3c21e03393c1fce164699a5: no actionable findings.",
   "codeUnderTestCommit": "877499173c6c8cc4b79da6283f2e33fbfbf86dd5",
   "githubWorkflow": {
     "head": "d73e92c1227a2f31422a6d768691e60b265ba4ac",
@@ -90,5 +99,9 @@
     "successfulJobLog": "Verified docs-only synchronize; 7 change-guard tests passed; Linux full regression, macOS package, and Windows checks skipped.",
     "combinedStatusContexts": 0,
     "productTestsRepresented": false
+  },
+  "branchCleanup": {
+    "remote": "deleted",
+    "local": "deleted"
   }
 }
