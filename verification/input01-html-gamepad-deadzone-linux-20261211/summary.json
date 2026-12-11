@@ -1,6 +1,6 @@
 {
   "feature": "INPUT-01 standalone HTML gamepad stick deadzone sensitivity",
-  "status": "linux_verified_pr_pending",
+  "status": "pr_open_independent_review_pending",
   "branch": "codex/input01-html-gamepad-deadzone-20261211",
   "base_sha": "4ec6db4f5871a7203683ca52ddc0fd2ea91760dd",
   "recorded_at": "2026-12-11T15:46:41Z",
@@ -71,13 +71,39 @@
   "github": {
     "open_author_prs_before_creation": 0,
     "actions_started": false,
-    "status_checks_posted": false
+    "status_checks_posted": false,
+    "observations": [
+      {
+        "head_sha": "5734a5b2c33c4460458aae478d4dcb89ac169c24",
+        "pull_request_workflow_runs": [],
+        "combined_statuses": []
+      }
+    ],
+    "verification_comment_url": "https://github.com/zxcv859500/vibereal/pull/211#issuecomment-7626076446"
   },
   "pull_request": {
-    "state": "not_created"
+    "number": 211,
+    "url": "https://github.com/zxcv859500/vibereal/pull/211",
+    "title": "INPUT-01: Configure HTML gamepad stick deadzone",
+    "state": "open",
+    "draft": false,
+    "base": "main",
+    "base_sha": "4ec6db4f5871a7203683ca52ddc0fd2ea91760dd",
+    "branch": "codex/input01-html-gamepad-deadzone-20261211",
+    "initial_head_sha": "5734a5b2c33c4460458aae478d4dcb89ac169c24",
+    "head_sha_at_observation": "5734a5b2c33c4460458aae478d4dcb89ac169c24",
+    "workflow_runs": [],
+    "combined_statuses": [],
+    "actions_started": false,
+    "created_at": "2026-12-11T15:47:49Z",
+    "merged": false
   },
   "review": {
-    "status": "pending"
+    "status": "independent_review_requested",
+    "reviewed_head_sha": null,
+    "comment_url": null,
+    "actionable_findings": null,
+    "unresolved_inline_threads": null
   },
   "merge": {
     "status": "pending"
@@ -88,8 +114,8 @@
     "tests/player-controls.test.cjs": "232f3ee080cd811b73c31325f846bac709b77b3aa5009da512efeabac9107592",
     "internal/studio/export_release_html_test.go": "1739341537a221151a829b8c103d8ed28a548048dd24e598d215898d893d5031",
     "web/manual.html": "eef30cba81a329e1ea7297fa6f7cc3af8b228392733aa003e9c26d2fbdf3c936",
-    "docs/REMAINING-WORK.ko.md": "6222cf5fd21b66548f53315313908f2e023c76c12bf4808b3d4633787fea58e0",
-    "docs/ROADMAP.ko.md": "a6b0d09c88b2b1691230c1d480d26642a66a4e1675b83d0fa49456e637b0b93e"
+    "docs/REMAINING-WORK.ko.md": "99e5b47f3f4840a151748124ec07d79cb51f978d74ce4bc60675343996a7506b",
+    "docs/ROADMAP.ko.md": "3df939a5a47927baee612ecae98aa1fc601d41199fa192767b09cb580b5b7c94"
   },
   "log_sha256": {
     "verification/input01-html-gamepad-deadzone-linux-20261211/logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -97,5 +123,10 @@
     "verification/input01-html-gamepad-deadzone-linux-20261211/logs/js-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "verification/input01-html-gamepad-deadzone-linux-20261211/logs/node-combined.log": "2d6d461df1dd81c3cafa5b0833f2625eced9862659943436b27ca9f11441a6fa",
     "verification/input01-html-gamepad-deadzone-linux-20261211/logs/node-player-controls.log": "8d00f0d96c4273db3cfc87d8ad8e082d79b48455917f00329a2811f98ce62bfe"
+  },
+  "updated_at": "2026-12-11T15:49:30Z",
+  "branch_cleanup": {
+    "local_feature_branch_deleted": false,
+    "remote_feature_branch_deleted": false
   }
 }
