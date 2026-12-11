@@ -40,11 +40,12 @@ func exportNativeGameWithTemplate(ctx context.Context, p GameProject, target, de
 }
 
 type nativeExportPlan struct {
-	project     GameProject
-	projectName string
-	release     gamerelease.Settings
-	icons       gamerelease.Icons
-	payload     []byte
+	project        GameProject
+	projectName    string
+	release        gamerelease.Settings
+	icons          gamerelease.Icons
+	payload        []byte
+	windowsPayload gamebundle.WindowsProjectPayload
 }
 
 // Prepare the exact deployment payload once so CLI size diagnostics and each
@@ -84,6 +85,18 @@ func prepareNativeExportPlan(p GameProject) (nativeExportPlan, error) {
 	return nativeExportPlan{project: p, projectName: projectName, release: release, icons: icons, payload: payload}, nil
 }
 
+func (plan *nativeExportPlan) prepareWindowsPayload() error {
+	if plan.windowsPayload.StoredBytes() != 0 {
+		return nil
+	}
+	payload, err := gamebundle.PrepareWindowsProjectPayload(plan.payload)
+	if err != nil {
+		return err
+	}
+	plan.windowsPayload = payload
+	return nil
+}
+
 func nativeExportPayloadTooLarge(payloadBytes int64) error {
 	limit := int64(gamebundle.MaxProjectBytes)
 	return fmt.Errorf("배포 게임 데이터가 한도보다 %d바이트 큽니다 (실제 %d바이트, 한도 %d바이트). 보고서의 projectDataSize.largestAssets를 확인해 포함 에셋을 줄이거나 최적화하세요.", payloadBytes-limit, payloadBytes, limit)
@@ -95,6 +108,11 @@ func exportNativePlanWithTemplate(ctx context.Context, plan nativeExportPlan, ta
 	}
 	if int64(len(plan.payload)) > int64(gamebundle.MaxProjectBytes) {
 		return nativeExportPayloadTooLarge(int64(len(plan.payload)))
+	}
+	if target != "macos-universal" && plan.windowsPayload.StoredBytes() == 0 {
+		if err := plan.prepareWindowsPayload(); err != nil {
+			return err
+		}
 	}
 	template, err := openTemplate(target)
 	if err != nil {
@@ -129,7 +147,7 @@ func exportNativePlanWithTemplate(ctx context.Context, plan nativeExportPlan, ta
 		if _, err := out.Write(data); err != nil {
 			return err
 		}
-		if err := gamebundle.AppendProject(out, plan.payload); err != nil {
+		if err := plan.windowsPayload.AppendTo(out); err != nil {
 			return err
 		}
 		file, ok := out.(io.ReadWriteSeeker)

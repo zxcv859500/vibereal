@@ -1,0 +1,124 @@
+{
+  "task": "BUILD-01 Windows game payload compression and stored-size diagnostics",
+  "recordedAtUTC": "2026-12-11T10:01:25+00:00",
+  "branch": "codex/build01-windows-payload-compression-20261211",
+  "baseCommit": "ca5e9af45f719938b62bc503891c58e8331c16b7",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "python": "3.12.14",
+    "goos": "linux",
+    "goarch": "amd64"
+  },
+  "implementation": [
+    "Windows project JSON is gzip-compressed deterministically only when the complete appended overlay, including the larger v2 footer, becomes smaller; otherwise the legacy raw v1 footer is written.",
+    "The reader accepts both raw and gzip overlays, bounds decoded JSON to 32 MiB, and verifies stored length and SHA-256.",
+    "Native export report includes per-target stored blob bytes and compression method; Mac reports its ZIP member method and compressed data size.",
+    "Template capability contract is version 6 and requires windowsProjectCompressionVersion 1; old checked-in runtime binaries and manifest were not relabeled or rebuilt."
+  ],
+  "checks": [
+    {
+      "command": "TMPDIR=/dev/shm go test -count=1 ./internal/gamebundle ./tools/release_contract",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "go-gamebundle-release-contract.log",
+      "logSHA256": "5086fcb63de33962b69e445c90d04c4e8274c5dab86811565fac90d49bb3c64b"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -count=1 ./internal/studio -run '^TestNativeExport'",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "go-studio-native-export.log",
+      "logSHA256": "8085301d0c0335afb0d02d0e33717c4eab0f0948c886c4b31fef842008d87e70"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -race -count=1 ./internal/gamebundle",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "go-gamebundle-race.log",
+      "logSHA256": "664b18e7a26dc484d03fdc856bcd257db11e479f02bdd6a9d6da0f7a835c600a"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -race -count=1 ./internal/studio -run '^TestNativeExport'",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "go-studio-native-export-race.log",
+      "logSHA256": "6086a910528fc328d11705f06a6bbe75332cea65f0e004cef00505d12a344138"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go vet ./internal/gamebundle ./internal/studio ./tools/release_contract",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "go-vet.log",
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 tests/release_capabilities.py",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "python-release-capabilities.log",
+      "logSHA256": "7660d518d84a092d426b9f1162ea1a0ba09839ad5bafcdf949dd58ef3a44854c"
+    },
+    {
+      "command": "TMPDIR=/dev/shm python3 -m py_compile tools/verify_release.py tools/build_game_templates.py tests/release_capabilities.py tests/native_release_export.py",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "python-pycompile.log",
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "git diff --check",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "diff-check.log",
+      "logSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "TMPDIR=/dev/shm go test -race -count=1 ./internal/studio -run '^TestNativeExport'",
+      "outcome": "passed",
+      "exitCode": 0,
+      "log": "go-studio-native-export-race.log",
+      "logSHA256": "6086a910528fc328d11705f06a6bbe75332cea65f0e004cef00505d12a344138"
+    }
+  ],
+  "platformLimits": {
+    "toolchainsAvailable": {
+      "xcodebuild": false,
+      "xcrun": false,
+      "x86_64-w64-mingw32-gcc": false,
+      "aarch64-w64-mingw32-gcc": false,
+      "wine": false
+    },
+    "notVerified": [
+      "Actual macOS template/helper build and package export",
+      "Actual Windows x64/ARM64 template/player build and execution",
+      "Native GUI/GPU/device acceptance",
+      "Windows shell behavior and release-package restart/compatibility acceptance"
+    ],
+    "repositoryAssets": "Checked-in gamebundle template binaries/manifest predate contract version 6. A real release must rebuild current native helpers/templates and regenerate hashes/manifest through the supported packaging scripts."
+  },
+  "notes": [
+    "No GitHub Actions run was started or rerun; these are local Linux results, not GitHub status checks.",
+    "An initial Studio race compile using the default /tmp failed because the overlay filesystem was full. The same targeted race suite passed with TMPDIR=/dev/shm.",
+    "After test processes exited, the shared regenerable Go build cache was cleaned because the overlay filesystem had no free space."
+  ],
+  "sourceFileSHA256": {
+    "docs/NATIVE-EXPORT-CLI.ko.md": "4e11efe3d086ef0e4f39ce34f8f678a19eed3c2aa328e7a1dae7a6c4ceaccd27",
+    "docs/REMAINING-WORK.ko.md": "70b8388a087199feec3a88dc02726bf1a329199685d7b44881c57079e353bf85",
+    "docs/ROADMAP.ko.md": "f75323d2c47a872cf8b8edf8e010d1a5a6661eb900dfd516f1ace7a3dd7357b4",
+    "internal/gamebundle/assets/README.txt": "c65cebceb3333addadd7bc1ce99e2c10eef8afc251c345ed77d4afe8519bfdab",
+    "internal/gamebundle/capabilities.go": "46046d612bb9840aa98e579fd197c9de0bdd1724f138b52534999d052f998d75",
+    "internal/gamebundle/capabilities_test.go": "9d1dd7d9a9721790f655e93727da32ea00be1d0a251107e3a7353314856c898f",
+    "internal/gamebundle/project.go": "dd6ef00768787a33baa94df25dec952c5fa703fec25a0ac0df3c75fc7b2f73ab",
+    "internal/gamebundle/project_test.go": "c9884a90cb7b0f53e9179c71be1c85b6dd4f20cb3bb9659ac6a752d6d5512bea",
+    "internal/gamebundle/templates_test.go": "ed58b6eb106e7d8c94068dd8117f22e69ed8679e66c50f2e3dd2d94c12915d29",
+    "internal/studio/export_cli.go": "600aae13dc7399f43774860c99857246d30d0fd96332a0df3f4ad9cb17175ba8",
+    "internal/studio/export_cli_test.go": "7ab83d82a15d31f2727559b0c14856a4568351f8c90dc1f7534414fc11f2728f",
+    "internal/studio/export_native.go": "9ab93dd1dd746399e559625877cff643ec5ba731f7f346eb2bf53e4610cdfc5b",
+    "tests/native_release_export.py": "cdd5b8c5d9370b905d86c95035a631531fc45d59124316a38e8ca86f124db226",
+    "tests/release_capabilities.py": "a1b63e7e6cf174d60061fd9a12d2351ad9ccb1f68a216ffbc9625a9d3c3be9d8",
+    "tools/release_contract/main_test.go": "9f63fe793fdb26d2f68cef7465e0487d66ff3a27e1378b4b4f67665acdb940fe",
+    "tools/verify_release.py": "895a82bfe39a03e844bd565204abee4bd443964af9511ceb056fb77289e9beb9"
+  },
+  "result": "Linux source-level implementation and targeted verification complete; independent PR review, fixes/re-review if needed, merge, and post-merge branch cleanup remain."
+}

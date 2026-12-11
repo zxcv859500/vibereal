@@ -104,9 +104,11 @@ func TestSavegameRuntimeRequiresCurrentEmbeddedContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	oldManifest = bytes.Replace(oldManifest, []byte(`"version": 5`), []byte(`"version": 4`), 1)
+	oldManifest = bytes.Replace(oldManifest, []byte(`"version": 6`), []byte(`"version": 4`), 1)
 	oldManifest = bytes.Replace(oldManifest, []byte(`,
   "savegameRuntimeVersion": 1`), nil, 1)
+	oldManifest = bytes.Replace(oldManifest, []byte(`,
+  "windowsProjectCompressionVersion": 1`), nil, 1)
 	old["assets/capabilities.json"].Data = oldManifest
 	if supportsSavegameRuntime(old) {
 		t.Fatal("previous template contract was treated as savegame-capable")

@@ -9,8 +9,8 @@ inputs only, so historical copies do not need to contain a Go toolchain source.
 Explicit old format overrides verify only
 historical artifact consistency, not support by the current Go consumer. This
 includes v2 contracts only with --contract-version 2 and explicit older project
-and engine versions, and v4 contracts only with explicit matching project and
-engine versions. A default verification always requires exact current v5
+and engine versions, and v4/v5 contracts only with explicit matching project
+and engine versions. A default verification always requires exact current v6
 capabilities. Reader/runtime capability does not lift project-13 product guards.
 Current artifacts require Windows VERSIONINFO. Only explicitly selected historical
 v2 may omit it; metadata that exists must still match the requested identity/role.
@@ -73,15 +73,15 @@ def validate_capabilities(raw, hashes, project_version=None, mesh_version=None,
     current = release_contract.describe(consumer_root)
     expected = dict(current)
     if contract_version is not None:
-        require(type(contract_version) is int and contract_version in (2, 4, current['version']),
-                'contractVersion: only current or explicitly historical v2/v4 is supported')
+        require(type(contract_version) is int and contract_version in (2, 4, 5, current['version']),
+                'contractVersion: only current or explicitly historical v2/v4/v5 is supported')
     if contract_version == 2:
         require(type(project_version) is int and 0 < project_version <= min(12, current['projectVersion'] - 1) and
                 type(engine_version) is int and 0 < engine_version <= min(5, current['engineVersion'] - 1),
                 'historical v2 requires explicit older project (at most12) and engine (at most5) overrides')
         expected['version'] = 2
         for field in ('sceneVersion', 'compiledBehaviorVersion', 'runtimeUIVersion', 'gameReleaseVersion',
-                      'savegameRuntimeVersion'):
+                      'savegameRuntimeVersion', 'windowsProjectCompressionVersion'):
             del expected[field]
     elif contract_version == 4:
         require(type(project_version) is int and project_version == current['projectVersion'] and
@@ -89,6 +89,13 @@ def validate_capabilities(raw, hashes, project_version=None, mesh_version=None,
                 'historical v4 requires explicit matching project and engine overrides')
         expected['version'] = 4
         del expected['savegameRuntimeVersion']
+        del expected['windowsProjectCompressionVersion']
+    elif contract_version == 5:
+        require(type(project_version) is int and project_version == current['projectVersion'] and
+                type(engine_version) is int and engine_version == current['engineVersion'],
+                'historical v5 requires explicit matching project and engine overrides')
+        expected['version'] = 5
+        del expected['windowsProjectCompressionVersion']
     for field, override in [('projectVersion', project_version), ('meshVersion', mesh_version),
                             ('desktopVersion', desktop_version), ('engineVersion', engine_version)]:
         if override is not None:
@@ -369,7 +376,7 @@ def main():
     parser.add_argument('--desktop-version', type=int)
     parser.add_argument('--engine-version', type=int)
     parser.add_argument('--contract-version', type=int,
-                        help='2 or 4 only for historical artifacts; v2 needs older explicit project/engine versions, v4 needs explicit matching versions; default requires current v5')
+                        help='2 or 4 or 5 only for historical artifacts; v2 needs older explicit project/engine versions, v4/v5 need explicit matching versions; default requires current v6')
     args = parser.parse_args()
     if sys.platform != 'darwin':
         parser.error('Run on macOS so strict codesign verification is available.')
