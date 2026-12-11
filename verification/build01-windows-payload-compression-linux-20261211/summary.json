@@ -120,5 +120,47 @@
     "tools/release_contract/main_test.go": "9f63fe793fdb26d2f68cef7465e0487d66ff3a27e1378b4b4f67665acdb940fe",
     "tools/verify_release.py": "895a82bfe39a03e844bd565204abee4bd443964af9511ceb056fb77289e9beb9"
   },
-  "result": "Linux source-level implementation and targeted verification complete; independent PR review, fixes/re-review if needed, merge, and post-merge branch cleanup remain."
+  "result": "BUILD-01 Windows payload compression implementation and targeted Linux verification are complete; PR #202 passed independent review and merged. Existing Windows helper build failures blocked the GitHub package workflow before template generation/native export. Actual Mac/Windows template regeneration and platform GUI/GPU/device acceptance remain incomplete.",
+  "pullRequest": {
+    "number": 202,
+    "url": "https://github.com/zxcv859500/vibereal/pull/202",
+    "state": "closed",
+    "merged": true,
+    "reviewedHeadSHA": "98f5fe613f4ef6efc83a80a0a247bb5d2ce8ec26",
+    "reviewComment": "https://github.com/zxcv859500/vibereal/pull/202#issuecomment-7617049244",
+    "reviewResult": "No actionable findings; no fixes or re-review required.",
+    "mergeCommitSHA": "db87da6ebd0c2f9f34e32884f2451208e1992be1",
+    "mergedAtUTC": "2026-12-11T10:17:16Z",
+    "branchCleanup": {
+      "localDeleted": true,
+      "remoteDeleted": true
+    }
+  },
+  "githubWorkflow": {
+    "name": "Cloud native QA",
+    "runNumber": 198,
+    "runID": 48760136384,
+    "event": "pull_request",
+    "headSHA": "98f5fe613f4ef6efc83a80a0a247bb5d2ce8ec26",
+    "status": "completed",
+    "conclusion": "failure",
+    "failedJob": "Build current native package and verify Mac CPU paths",
+    "failedStep": "Build genuine helpers, templates and editors in an isolated copy",
+    "failureScope": "Existing Windows desktop helper cross-compilation errors in files outside PR #202 diff. The run stopped before template generation or native export acceptance; Windows actual tests and Linux full regression were skipped. This does not verify or reject the changed compression code.",
+    "combinedStatusContexts": [],
+    "manuallyStartedOrRetried": false,
+    "details": "github-run-198-windows-build-failure.txt",
+    "artifact": {
+      "id": 16509781957,
+      "name": "native-macos-evidence-98f5fe613f4ef6efc83a80a0a247bb5d2ce8ec26",
+      "sha256": "1b6e104d29e935a39fd1a561c79d6c149f98ac1d583bdba5af143a5b877cf959",
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48760136384/artifacts/16509781957",
+      "expiresAtUTC": "2026-12-14T10:08:54Z"
+    }
+  },
+  "closeoutRecordedAtUTC": "2026-12-11T10:23:09Z",
+  "closeoutSourceFileSHA256": {
+    "docs/REMAINING-WORK.ko.md": "8f0e570cc1503acfed350d54d1c47a3ea18a9838ff4c964d9b66ce5620ff02f4",
+    "docs/ROADMAP.ko.md": "19c03f673e133204755e04ae5f5107d3fb30f3df910a5d33c19d6c76487c55a1"
+  }
 }

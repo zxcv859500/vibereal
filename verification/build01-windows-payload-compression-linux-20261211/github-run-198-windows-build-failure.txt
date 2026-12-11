@@ -1,0 +1,30 @@
+GitHub Actions observation — PR #202
+Run: Cloud native QA #198 (ID 48760136384)
+URL: https://github.com/zxcv859500/vibereal/actions/runs/48760136384
+Event/head: pull_request / 98f5fe613f4ef6efc83a80a0a247bb5d2ce8ec26
+Conclusion: failure
+
+Jobs:
+- Check whether this push changes native QA inputs: success (documentation-only guard).
+- Build current native package and verify Mac CPU paths: failure.
+  - Build genuine helpers, templates and editors in an isolated copy: failure.
+  - Publish immutable QA package for dependent checks: skipped.
+  - Native exports, signatures and actual Mac CPU acceptance: skipped.
+- Actual Windows x64 host and savegame checks: skipped.
+- Linux full regression against the same native package: skipped.
+Combined status contexts: none returned.
+
+The Mac helper build completed. The package step then failed while cross-compiling existing Windows desktop helpers, before template generation and native export acceptance. Representative compiler diagnostics in the retained artifact include:
+- runtime_audio.hpp: missing nlohmann/json.hpp.
+- behavior_editor.cpp: std::string::starts_with is unavailable with -std=c++17.
+- game_ui_designer.cpp: type/API mismatches.
+- project_save_dialog.cpp: unresolved namespace/identifiers.
+- savegame_slots_dialog.cpp and project_generations_dialog.cpp: undeclared ListBox_GetCurSel, ListBox_SetCurSel, ListBox_ResetContent, ListBox_AddString.
+
+The failing native/desktop/windows files are outside PR #202's changed-file set. Therefore this run neither verifies nor rejects the Windows payload compression implementation. The run was automatically triggered by PR creation; no manual run or retry was started.
+
+Artifact: native-macos-evidence-98f5fe613f4ef6efc83a80a0a247bb5d2ce8ec26
+Artifact ID: 16509781957
+Artifact SHA-256: 1b6e104d29e935a39fd1a561c79d6c149f98ac1d583bdba5af143a5b877cf959
+Created: 2026-12-11T10:08:55Z
+Expires: 2026-12-14T10:08:54Z
