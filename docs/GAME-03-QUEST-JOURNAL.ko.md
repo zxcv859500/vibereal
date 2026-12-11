@@ -27,7 +27,7 @@ UI5 `조건 대화 분기`를 편집하면 그래프 미리보기가 현재 버�
 
 ## 검증과 범위
 
-Node 시뮬레이션은 실제 샘플의 대화 열기, 페이지 이동·복귀, 모달 입력 차단, boolean 수락·거절 경로, 체크포인트의 결과 페이지 복원, 일지 투영, 두 레벨 진행, 보물 수령, 코인 증가와 금고 승리를 실행한다. Go 저장소 회귀는 샘플 프로젝트를 다시 읽어 다섯 화면, UI5 조건 분기와 typed string-list 상태가 유효한지 확인한다. 검증 명령·로그·입력 해시는 [UI5 조건 대화 분기 Linux 근거](verification/game03-conditional-dialogue-ui5-linux-20261210/summary.json)에 기록한다. 형식13 플레이 gate와 실제 Mac/Windows GUI·GPU/device 인수는 여전히 별도다.
+Node 시뮬레이션은 실제 샘플의 대화 열기, 페이지 이동·복귀, 모달 입력 차단, boolean 수락·거절 경로, 체크포인트의 결과 페이지 복원, 일지 투영, 두 레벨 진행, 보물 수령, 코인 증가와 금고 승리를 실행한다. Go 저장소 회귀는 샘플 프로젝트를 다시 읽어 다섯 화면, UI5 조건 분기와 typed string-list 상태가 유효한지 확인한다. format13 HTML core 검사는 같은 샘플에서 `ui`를 제거하고 `questAccepted`를 미리 참으로 둔 사본을 내보내 두 레벨의 핵심 플레이를 실행한다. 이 검사는 Game UI 상호작용이나 전체 퀘스트 시나리오를 입증하지 않는다. 형식13 core 내보내기·실행은 PR [#212](https://github.com/zxcv859500/vibereal/pull/212)에서 병합했다. 명령·로그·fixture 해시는 [format13 HTML Linux 근거](verification/game03-html-format13-core-linux-20261211/summary.json)에, UI5 조건 대화 분기 근거는 [별도 기록](verification/game03-conditional-dialogue-ui5-linux-20261210/summary.json)에 있다. Game UI가 포함된 샘플, 네이티브 형식13 실행, 실제 Mac/Windows GUI·GPU·device 인수는 남아 있다.
 
 ## 프로젝트 대화 흐름 지도
 

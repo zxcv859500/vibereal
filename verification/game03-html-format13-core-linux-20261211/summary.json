@@ -1,6 +1,6 @@
 {
   "task": "GAME-03 format13 standalone HTML core player",
-  "recorded_at_utc": "2026-12-11T16:43:16Z",
+  "recorded_at_utc": "2026-12-11T16:53:15Z",
   "repository": "zxcv859500/vibereal",
   "branch": "codex/game03-html-format13-player-20261211",
   "base_commit": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd",
@@ -11,12 +11,12 @@
     "python": "Python 3.12.14"
   },
   "source": {
-    "working_tree_clean": false,
+    "working_tree_clean": true,
     "changed_file_count": 18,
     "sha256": {
-      "docs/GAME-03-QUEST-JOURNAL.ko.md": "a3246f8a9ee8b0ec9000ea882be151dd00a67d1edd51443c67c15bbf8c468ad1",
-      "docs/REMAINING-WORK.ko.md": "a2a037e6181b5eb0a538f8aa9be58d021789186eca5ad343f108f86223503758",
-      "docs/ROADMAP.ko.md": "29de6982b065807c76523824823b2aaab3b3a573efafe571ca4ad6cf71138540",
+      "docs/GAME-03-QUEST-JOURNAL.ko.md": "c23a3793a2c42ec43c23406312429dcc7e6c25100a2e8f2258282154b7370ec1",
+      "docs/REMAINING-WORK.ko.md": "4a393b84ae04ea067cf6eca21012eb83b718cbdfc44d787ca2e7d9da34fb08e9",
+      "docs/ROADMAP.ko.md": "d8b7da1dc93f05f686ae0779a110012ae05a44db5e404255b7b06a7e24a31612",
       "internal/studio/desktop.go": "4d46b75170556d2ee56e5304fb3888b0796515b0c69c8dbe8b621a48d8c6da28",
       "internal/studio/desktop_savegame.go": "62a831fa23e1f2004b1447469c50f93a6f11271f7ef91b644764d418888feccc",
       "internal/studio/export.go": "337960aacc2bcb111b8961ccb5f8bf388e8e09ea7d7ce3698dcebfd4a2971f58",
@@ -32,7 +32,11 @@
       "web/runtime/client.js": "fa46dee40884f81e4d37c10e8531db7bf49a3d4a96b3b971c03c6f9bfe0ae6c5",
       "web/runtime/levels.js": "e9f3f5e058a5e34c1c0d5dae1c2a29994c8ad2fc9c0a5ddf8b2b255543a9a31c",
       "web/runtime/worker.js": "7e0ce4d697500c94d42f95b973ca1297dac4ce6086998180ba30b146587911f5"
-    }
+    },
+    "implementation_commit": "bfedabd95d5548b327aaea7f7afc33db66c5fefa",
+    "actor_gate_fix_commit": "adf179e42ea8a9b833d3c0f42849af4bc674a888",
+    "reviewed_head_sha": "adf179e42ea8a9b833d3c0f42849af4bc674a888",
+    "merge_commit_sha": "1cb46f480b9947eb787928c784566ac7e3385d0a"
   },
   "checks": [
     {
@@ -122,11 +126,16 @@
     "pull_request": {
       "number": 212,
       "url": "https://github.com/zxcv859500/vibereal/pull/212",
-      "recorded_head_sha": "bfedabd95d5548b327aaea7f7afc33db66c5fefa",
-      "base_sha": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd"
+      "state": "closed",
+      "merged": true,
+      "recorded_head_sha": "adf179e42ea8a9b833d3c0f42849af4bc674a888",
+      "base_sha": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd",
+      "merge_method": "squash",
+      "merged_at": "2026-12-11T16:47:51Z",
+      "merge_sha": "1cb46f480b9947eb787928c784566ac7e3385d0a"
     },
-    "review": "findings fixed and quota-free checks passed; push and re-review pending",
-    "merge_sha": null,
+    "review": "no actionable findings at exact merge head adf179e42ea8a9b833d3c0f42849af4bc674a888",
+    "merge_sha": "1cb46f480b9947eb787928c784566ac7e3385d0a",
     "workflow_observations": [
       {
         "head_sha": "bfedabd95d5548b327aaea7f7afc33db66c5fefa",
@@ -142,6 +151,19 @@
         "run_number": 201,
         "status": "pending",
         "conclusion": null,
+        "combined_status_contexts": []
+      },
+      {
+        "head_sha": "adf179e42ea8a9b833d3c0f42849af4bc674a888",
+        "run_id": 48828168155,
+        "run_number": 202,
+        "status": "pending",
+        "conclusion": null,
+        "combined_status_contexts": []
+      },
+      {
+        "head_sha": "1cb46f480b9947eb787928c784566ac7e3385d0a",
+        "runs": [],
         "combined_status_contexts": []
       }
     ]
@@ -163,6 +185,21 @@
           "resolution": "The evidence now distinguishes the exact reviewed head with run #201 from the initial implementation head with run #200."
         }
       ]
+    },
+    {
+      "reviewed_head_sha": "adf179e42ea8a9b833d3c0f42849af4bc674a888",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/212#issuecomment-7627669744",
+      "result": "No actionable findings after fixes."
+    },
+    {
+      "reviewed_head_sha": "adf179e42ea8a9b833d3c0f42849af4bc674a888",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/212#issuecomment-7627669744",
+      "result": "No actionable findings after fixes."
     }
-  ]
+  ],
+  "pr_comments": {
+    "round_1_review": "https://github.com/zxcv859500/vibereal/pull/212#issuecomment-7627470877",
+    "round_2_review": "https://github.com/zxcv859500/vibereal/pull/212#issuecomment-7627669744",
+    "round_2_summary": "https://github.com/zxcv859500/vibereal/pull/212#issuecomment-7627699665"
+  }
 }
