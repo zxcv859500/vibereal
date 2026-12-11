@@ -1,0 +1,140 @@
+{
+  "task": "GAME-03 standalone HTML dynamic actor lifecycle",
+  "date_utc": "2026-12-11",
+  "branch": "codex/game03-html-dynamic-actor-lifecycle-20261211",
+  "base_commit": "980c512d04fed5d470a5ffee2645c77f0e068316",
+  "status": "PR #218 open; independent review pending",
+  "pull_request": "https://github.com/zxcv859500/vibereal/pull/218",
+  "scope": [
+    "format13 standalone HTML export includes compiled per-level behavior/prototypes/assets",
+    "worker runs compiled spawn/activate/deactivate/destroy lifecycle",
+    "dynamic actor rendering, collider bounds and frame synchronization",
+    "save slot and portal generation-history continuity; next actor ID resumes after restore"
+  ],
+  "verification": {
+    "go_targeted": {
+      "command": "go test ./internal/studio -run '^(TestProjectSaveAdmissionPreservesOutputsAndUI13Guard|TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission|TestGameUIDesktopStateAdvertisesAuthoringOnly|TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave|TestGameReleaseHTMLFormat13CoreAndFeatureGates|TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides)$' -count=1 > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/go-targeted.log 2>&1",
+      "result": "pass"
+    },
+    "go_vet": {
+      "command": "go vet ./internal/studio > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/go-vet.log 2>&1",
+      "result": "pass"
+    },
+    "go_studio_full": {
+      "command": "go test ./internal/studio -count=1 > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/go-studio-final.log 2>&1",
+      "elapsed_seconds": 116.521,
+      "result": "failed with 14 test groups; same 14 groups reproduced on clean base commit 980c512",
+      "failures": [
+        "TestPrefabWAVActionsRetainRuntimeAsset",
+        "TestAuthoringLifecycleStateCatalogAndUsage",
+        "TestNativeReleaseAllTargetsSettingsAndPayload",
+        "TestExpressionsAIApplyAndReferenceSchema",
+        "TestExpressionsProviderRequestAndValidatedRetry",
+        "TestFunctionsProviderSchemaAndValidatedRetry",
+        "TestGameUIPreviewRealDesktopPipeOpenCommitUndo",
+        "TestGenericGameplayRecipeExamplesRoundTrip",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource",
+        "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker",
+        "TestProjectFunctionsProviderThemeOnlyPreservesLibrary",
+        "TestPropertiesProviderGrammarAndValidatedSharedUpgrade",
+        "TestSavegameWorldCheckpointActualCompiledGoja",
+        "TestTimelineSchemasAndMockProviderUpgrade"
+      ],
+      "final_log": "go-studio-final.log",
+      "pre_expectation_update_log": "go-studio-initial.log"
+    },
+    "npm_full": {
+      "command": "npm test > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/npm-test.log 2>&1",
+      "tests": 751,
+      "passed": 748,
+      "failed": 3,
+      "failures": [
+        "late behavior commit and physics finalize failure roll back origins together with actual program state",
+        "generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
+        "late lifecycle failure after import preserves the imported immutable history and generation counter"
+      ],
+      "baseline": "same three failures recorded for preceding clean development baseline"
+    },
+    "browser_dynamic_actors": {
+      "command": "npm run test:browser:dynamic-actors > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/browser-dynamic-actors.log 2>&1",
+      "result": "pass in Chromium; Go-exported HTML spawns, deactivates/reactivates, renders, destroys, saves/restores generation history, and continues actor IDs"
+    },
+    "node_player_tests": {
+      "command": "node --test tests/game-ui-player.test.cjs > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/node-player.log 2>&1",
+      "passed": 5,
+      "failed": 0
+    },
+    "javascript_syntax": {
+      "command": "node --check web/engine.js && node --check web/runtime/worker.js && node --check web/runtime/levels.js && node --check web/runtime/simulation_lifecycle.js && node --check web/runtime/client.js > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/node-syntax.log 2>&1",
+      "result": "pass"
+    },
+    "gofmt": {
+      "command": "gofmt -d internal/studio/desktop_savegame.go internal/studio/desktop_savegame_test.go internal/studio/export.go internal/studio/export_release_html_test.go internal/studio/game_ui_desktop_test.go internal/studio/export_dynamic_actors_test.go > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/gofmt.log 2>&1",
+      "result": "pass"
+    },
+    "diff_check": {
+      "command": "git diff --check > verification/game03-html-dynamic-actor-lifecycle-linux-20261211/diff-check.log 2>&1",
+      "result": "pass"
+    }
+  },
+  "github": {
+    "pr_number": 218,
+    "open_pr_at_check": "PR #218 open",
+    "actions_started": false,
+    "local_results_are_status_checks": false
+  },
+  "external_acceptance_not_done": [
+    "native format13 player/export",
+    "macOS/Windows native GUI, GPU, package and device acceptance",
+    "browser file:// storage"
+  ],
+  "log_normalization": "Captured logs had trailing whitespace removed; no test output content was otherwise changed.",
+  "source_sha256": {
+    "docs/REMAINING-WORK.ko.md": "a2ef54e0bd4c64885534430a89fe2ea13b95f7104bf81c27bfd14fc7b93a0597",
+    "docs/ROADMAP.ko.md": "8b6ae59ecd0cf8c5900bf641bacb4307ee3d560b3b81342939634a22465d44e0",
+    "internal/studio/desktop_savegame.go": "3d9c95dddde79f85ba7e3c382e54d8ffc2057fe07cf141163e7ab8a27a1bea2d",
+    "internal/studio/desktop_savegame_test.go": "cd9789a97df717f947d09a94f736b2385b45a40fde94de0442297e60bc0e19f6",
+    "internal/studio/export.go": "32e8b7b76dd2534fe3714af6af17191babf315e16efd2822a56ba60fee29f465",
+    "internal/studio/export_dynamic_actors_test.go": "db1ff850f15425c8f2e912fcc7355c55a484cdf6b1ca281c3d057b0022ec94dd",
+    "internal/studio/export_release_html_test.go": "23a543ef0e05ac3d5f5e0c5a41e92aae4dfde8aaf715267c7f9e32f645a72679",
+    "internal/studio/game_ui_desktop_test.go": "f27cff7e60ee23601792cfdc62b722ba869e2df2375438ec6f4b873f1dbb8cb4",
+    "package.json": "db9fbbd0d8e8e3844b63c8d59eaec86544fb7dbfb9ddeda88712bc91621a70ce",
+    "tests/browser-dynamic-actors.cjs": "0c1355e1c950cc1077c951fe29cde99414764213f57093c2f5e169e864081a6b",
+    "tests/game-ui-player.test.cjs": "24a47716ec47c003cc7036df915cc96bc7f1a012670168cc7532a51ca916ce27",
+    "web/engine.js": "360fb2c52167730834e5562d94ea679d5c313b0e364ae3530e77dfe4c68f7e7a",
+    "web/player.tmpl": "87ae290a3e0cbdf9d72cbe3fe49db9c762a846bda9bec859303fc1ef18ba390b",
+    "web/runtime/client.js": "68a51facfd5f2669396921d13ed1c0426cfd2c7ee44fdf9f64b29f66f05d6bdf",
+    "web/runtime/levels.js": "bead810f4ce7c80dae3b409e9f94153662c76161d708e7ce8b75485243d3d8ef",
+    "web/runtime/simulation_lifecycle.js": "797fc4c85fc74fda388bbf7a233a66fff1bea172212b83f289c004b4acafd36a",
+    "web/runtime/worker.js": "35bdded830091273a776b1622f5c77c663c261290807543fc9b3f6a0471bfc0b"
+  },
+  "log_sha256": {
+    "browser-dynamic-actors.log": "87f32f5bc8de2f04f83488602c4cf81bdf9e50798553678ae1898ec4f845d628",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "go-baseline-focused.log": "4dd1a7cea3bc17d195994690e52ec085a4f26abd34e2e5422e41cf5853798d2a",
+    "go-studio-final.log": "a758752e70dedbb9e04579e803274171efbddfeb227cb39bc67509992cf4fca4",
+    "go-studio-initial.log": "9742ea2d8641686844760a1b9a03281f50037df4d1aa4caca2c083eab5d04b9f",
+    "go-targeted.log": "3f95fa9dee015be630387884dce54c660e1942a84ee9660698c1038c4f5d0bb3",
+    "go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gofmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node-player.log": "fd28bd46637f098691aecce64f010c861e4ac070ae8c64d3303e0c306e0d2813",
+    "node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "npm-test.log": "b7e1dd6cd658fb6b224a5745dfd216b704f75f240bee7225c158c8b8e100e2b9"
+  },
+  "independent_review_rounds": [
+    {
+      "reviewed_head": "81e068daba34b0bd3b8f6f6623b141658ca4bee8",
+      "reviewer": "independent subagent",
+      "findings": [
+        {
+          "severity": "P3",
+          "file": "verification/game03-html-dynamic-actor-lifecycle-linux-20261211/summary.json",
+          "finding": "Some command fields were placeholders or did not match the shell invocation, making validation evidence hard to reproduce.",
+          "resolution": "Replace with the exact commands and retain log hashes; re-review pending."
+        }
+      ],
+      "runtime_findings": []
+    }
+  ],
+  "source_manifest": "SHA-256 of every non-verification file changed from base_commit through current PR head; verification logs are recorded separately."
+}

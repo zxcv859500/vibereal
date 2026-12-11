@@ -186,25 +186,30 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 		t.Fatal("HTML export must include the static actor reference runtime", err)
 	}
 	withDynamicActor := sampleProject
-	withDynamicActor.ProjectFunctions = []LogicFunction{{ID: "remove_actor", Name: "Remove Actor", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "destroy", Target: json.RawMessage(`{"kind":"actor","actor":"player"}`)}}}}
-	if _, err := a.exportGame(withDynamicActor); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
-		t.Fatal("HTML export must reject dynamic actor lifecycle actions", err)
+	withDynamicActor.ProjectFunctions = []LogicFunction{{ID: "remove_actor", Name: "Remove Actor", Parameters: []LogicParameter{{ID: "target", Name: "Target", Type: "actor"}}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "destroy", Target: json.RawMessage(`{"kind":"parameter","parameter":"target"}`)}}}}
+	dynamicPage, err := a.exportGame(withDynamicActor)
+	if err != nil || !strings.Contains(string(htmlReleasePayload(t, dynamicPage)), `"runtimeLevels"`) {
+		t.Fatal("HTML export must compile a runtime for dynamic actor lifecycle actions", err)
 	}
-	withDynamicProgram := sampleProject
-	withDynamicProgram.ProjectFunctions = []LogicFunction{{ID: "spawn_actor", Name: "Spawn Actor", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "spawnProgram"}}}}
-	if _, err := a.exportGame(withDynamicProgram); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
-		t.Fatal("HTML export must reject compiled prefab spawn actions", err)
+	withDynamicProgram := authoringProject()
+	withDynamicProgram.Version = 13
+	programPage, err := a.exportGame(withDynamicProgram)
+	if err != nil || !strings.Contains(string(htmlReleasePayload(t, programPage)), `"programs":[{"id":"program_0"`) {
+		t.Fatal("HTML export must include the compiled prefab spawn program", err)
 	}
 	withDynamicUIAction := gameUITestProject(t)
 	withDynamicUIAction.UI.Version = gameUIActionsVersion
-	withDynamicUIAction.Levels[0].Scene.Logic.Variables = append(withDynamicUIAction.Levels[0].Scene.Logic.Variables, LogicVariable{
-		ID: "actorRefs", Name: "Actor References", Scope: "game", Type: "actor", Initial: json.RawMessage(`null`),
-	})
+	for i := range withDynamicUIAction.Levels {
+		withDynamicUIAction.Levels[i].Scene.Logic.Variables = append(withDynamicUIAction.Levels[i].Scene.Logic.Variables, LogicVariable{
+			ID: "actorRefs", Name: "Actor References", Scope: "game", Type: "actor", Initial: json.RawMessage(`null`),
+		})
+	}
 	uiActionButton(t, &withDynamicUIAction.UI.Screens[0]).OnClick = &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{
-		Type: "if", Condition: json.RawMessage(`true`), Then: []LogicAction{{Type: "destroy", Target: json.RawMessage(`{"kind":"actor","actor":"marker"}`)}}, Else: []LogicAction{},
+		Type: "if", Condition: json.RawMessage(`true`), Then: []LogicAction{{Type: "destroy", Target: json.RawMessage(`{"kind":"variable","variable":"game:actorRefs"}`)}}, Else: []LogicAction{},
 	}}}
-	if _, err := a.exportGame(withDynamicUIAction); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
-		t.Fatal("HTML export must reject nested dynamic actor actions from Game UI buttons", err)
+	uiDynamicPage, err := a.exportGame(withDynamicUIAction)
+	if err != nil || !strings.Contains(string(htmlReleasePayload(t, uiDynamicPage)), `"uiActions"`) {
+		t.Fatal("HTML export must compile nested dynamic actor actions from Game UI buttons", err)
 	}
 
 	actorLeaf := LogicValueType{Kind: "actor"}
@@ -278,7 +283,7 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	}
 }
 
-func TestGameReleaseHTMLRejectsDynamicActorLifecycleFromPrefabOverrides(t *testing.T) {
+func TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides(t *testing.T) {
 	p := prefabCoreProject(t)
 	p.Version = 13
 	p.Prefabs[0].Logic.Version = 7
@@ -290,8 +295,10 @@ func TestGameReleaseHTMLRejectsDynamicActorLifecycleFromPrefabOverrides(t *testi
 		Kind: "rule", SourceID: "pulse", Path: []string{"actions"},
 		Value: json.RawMessage(`[{"type":"destroy","target":null}]`),
 	}}
-	if err := p.checkHTMLGameRuntime(); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
-		t.Fatal("HTML export must reject dynamic actor actions introduced by a placed prefab override", err)
+	a := &studio{files: os.DirFS("../../web")}
+	page, err := a.exportGame(p)
+	if err != nil || !strings.Contains(string(htmlReleasePayload(t, page)), `"runtimeLevels"`) {
+		t.Fatal("HTML export must compile dynamic actor actions introduced by a placed prefab override", err)
 	}
 }
 

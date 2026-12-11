@@ -1,0 +1,6 @@
+
+> vibereal-studio-dev-tests@0.0.0 test:browser:dynamic-actors
+> node tests/browser-dynamic-actors.cjs
+
+ok  	vibereal.studio/editor/internal/studio	0.027s
+PASS: Go-exported HTML spawns, deactivates, reactivates, renders, destroys, saves/restores generation history, and continues actor IDs in Chromium

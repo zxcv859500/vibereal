@@ -536,6 +536,7 @@ func TestProjectSaveAdmissionPreservesOutputsAndUI13Guard(t *testing.T) {
 	for _, version := range []int{1, 3, 12, 13} {
 		for _, enabled := range []bool{false, true} {
 			d := releaseDesktopFixture(t, version)
+			d.app.files = os.DirFS("../../web")
 			if err := d.handle(projectSaveSetOp(d, true, 1)); err != nil {
 				t.Fatal(err)
 			}
@@ -546,6 +547,10 @@ func TestProjectSaveAdmissionPreservesOutputsAndUI13Guard(t *testing.T) {
 			}
 			before := bytes.Clone(d.document)
 			id := d.project.Identity.GameID
+			gameID, gameIDErr := id.String()
+			if gameIDErr != nil {
+				t.Fatal(gameIDErr)
+			}
 			if err := d.project.checkSavegameRuntime(); err != nil {
 				t.Fatal("valid authoring identity rejected by the source runtime", err)
 			}
@@ -556,11 +561,18 @@ func TestProjectSaveAdmissionPreservesOutputsAndUI13Guard(t *testing.T) {
 			if err != nil || deployed.Identity == nil || deployed.Identity.GameID != id || deployed.Release != nil {
 				t.Fatal("deployment did not preserve save identity", err)
 			}
-			if _, err := d.app.exportGame(d.project); err == nil {
-				t.Fatal("HTML silently discarded identity")
-			}
-			if _, err := d.app.gameProjectHTML(d.project); err == nil {
-				t.Fatal("direct HTML path bypassed identity admission")
+			page, htmlErr := d.app.exportGame(d.project)
+			directPage, directErr := d.app.gameProjectHTML(d.project)
+			htmlSupported := version == 13 || version < 12 && !enabled
+			if htmlSupported {
+				if htmlErr != nil || directErr != nil {
+					t.Fatal("supported HTML export rejected the project identity", htmlErr, directErr)
+				}
+				if version == 13 && enabled && (!strings.Contains(page, `"gameId":"`+gameID+`"`) || !strings.Contains(directPage, `"gameId":"`+gameID+`"`)) {
+					t.Fatal("format13 HTML export discarded the enabled browser-save identity")
+				}
+			} else if htmlErr == nil || directErr == nil {
+				t.Fatal("unsupported HTML save identity or project format was admitted", version, enabled)
 			}
 			path := filepath.Join(t.TempDir(), "existing.game")
 			if err := os.WriteFile(path, []byte("existing-output"), 0600); err != nil {

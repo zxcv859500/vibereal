@@ -179,9 +179,9 @@ func TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission(t *testing.T) {
 	for _, withUI := range []bool{false, true} {
 		t.Run(map[bool]string{false: "project13WithoutUI", true: "project13WithUI"}[withUI], func(t *testing.T) {
 			d, _ := desktopUIFixture(t, true)
+			d.app.files = os.DirFS("../../web")
 			if !withUI {
 				d.project.UI = nil
-				d.app.files = os.DirFS("../../web")
 			}
 			d.logicalSession, d.wantPlay = "preserved-session", true
 			d.visits = map[string]json.RawMessage{"a": json.RawMessage(`{}`)}
@@ -215,11 +215,11 @@ func TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission(t *testing.T) {
 			}
 			for _, export := range []func(GameProject) (string, error){d.app.exportGame, d.app.gameProjectHTML} {
 				page, err := export(d.project)
-				if withUI && (err == nil || !strings.Contains(err.Error(), "Game UI")) {
-					t.Fatal("direct HTML export bypassed the UI guard", err)
+				if err != nil || !strings.Contains(page, "const scene=") {
+					t.Fatal("format13 HTML export failed", err)
 				}
-				if !withUI && (err != nil || !strings.Contains(page, "const scene=")) {
-					t.Fatal("format13 core HTML export failed", err)
+				if withUI && !strings.Contains(page, `"screens"`) {
+					t.Fatal("format13 HTML export discarded the authored Game UI")
 				}
 			}
 			if !withUI {
@@ -232,14 +232,11 @@ func TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission(t *testing.T) {
 				}
 			} else {
 				file := filepath.Join(t.TempDir(), "game.html")
-				if err := os.WriteFile(file, []byte("old html"), 0600); err != nil {
-					t.Fatal(err)
+				if err := d.handle(desktopInput{Type: "export", Path: file}); err != nil {
+					t.Fatal("desktop rejected standalone HTML Game UI export", err)
 				}
-				if err := d.handle(desktopInput{Type: "export", Path: file}); err == nil || !strings.Contains(err.Error(), "Game UI") {
-					t.Fatal("desktop accepted HTML export with Game UI", err)
-				}
-				if page, err := os.ReadFile(file); err != nil || string(page) != "old html" {
-					t.Fatal("rejected HTML export replaced prior output", err)
+				if page, err := os.ReadFile(file); err != nil || !bytes.Contains(page, []byte(`"screens"`)) {
+					t.Fatal("desktop did not write the standalone HTML Game UI", err)
 				}
 			}
 		})
@@ -282,10 +279,13 @@ func TestGameUIDesktopStateAdvertisesAuthoringOnly(t *testing.T) {
 	if err := json.Unmarshal(bytes.TrimSpace(buffer.Bytes()), &state); err != nil || state.Type != "state" || state.GameUI == nil || !strings.Contains(state.Message, "게임 UI") {
 		t.Fatal("UI status was not exposed in the actual state packet", err)
 	}
-	for _, key := range []string{"playSupported", "nativeExportSupported", "htmlExportSupported"} {
+	for _, key := range []string{"playSupported", "nativeExportSupported"} {
 		if string(raw[key]) != "false" {
 			t.Fatal("unsupported capability advertised", key, string(raw[key]))
 		}
+	}
+	if string(raw["htmlExportSupported"]) != "true" {
+		t.Fatal("format 13 HTML runtime capability was not advertised", string(raw["htmlExportSupported"]))
 	}
 	if state.Support["dataEditing"] != true || state.Support["nativeAuthoring"] != false || state.Support["runtime"] != false || state.Support["requestBytes"] != float64(desktopRequestBytes) {
 		t.Fatal("UI capability or request limit is misleading", state.Support)

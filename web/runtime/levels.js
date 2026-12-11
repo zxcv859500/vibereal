@@ -14,7 +14,19 @@
     const levels = multiple ? project.levels : [{id:'main', scene:project}];
     const byID = new Map(levels.map(level => [level.id, level.scene]));
     const first = multiple ? project.startLevelId : 'main';
-    const actorSession=project.actorReferencesEnabled===true
+    const runtimeLevels=new Map();
+    if(Object.hasOwn(project,'runtimeLevels')){
+      const raw=project.runtimeLevels,assetIDs=new Set((project.assets||[]).map(asset=>asset.id));
+      if(!multiple||project.version!==13||!raw||typeof raw!=='object'||Array.isArray(raw)||Object.getPrototypeOf(raw)!==Object.prototype)throw new Error('HTML 동적 액터 실행 자료의 프로젝트 형식을 확인하세요.');
+      for(const [levelId,value] of Object.entries(raw)){
+        if(!byID.has(levelId)||!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['behavior','prototypes','assetIds'].includes(key))||!['behavior','prototypes','assetIds'].every(key=>Object.hasOwn(value,key)))throw new Error('HTML 동적 액터 레벨 자료를 확인하세요.');
+        if(!Array.isArray(value.prototypes)||!Array.isArray(value.assetIds)||new Set(value.assetIds).size!==value.assetIds.length||value.assetIds.some(id=>typeof id!=='string'||!assetIDs.has(id)))throw new Error('HTML 동적 액터 prototype·에셋 목록을 확인하세요.');
+        try{globalThis.VibeRuntimePrograms.validate(value.behavior,byID.get(levelId).objects,value.prototypes);}
+        catch(error){throw new Error('레벨 '+levelId+'의 HTML 동적 액터 원본을 확인하세요. '+error.message);}
+        runtimeLevels.set(levelId,value);
+      }
+    }
+    const actorSession=project.actorReferencesEnabled===true||runtimeLevels.size>0
       ?(project.identity?.gameId||newActorSession())
       :null;
     const visits = new Map();
@@ -36,6 +48,7 @@
       if (!scene) throw new Error('연결된 레벨을 찾을 수 없습니다.');
       if (!multiple) return scene;
       const used = new Set(scene.objects.map(o => o.assetId));
+      for(const assetId of runtimeLevels.get(id)?.assetIds||[])used.add(assetId);
       return {...scene, assets:(project.assets || []).filter(a => used.has(a.id))};
     }
     function gameUIState() {
@@ -72,7 +85,8 @@
     const game = window.VibeEngine.mount(container, sceneFor(first), {
       ...options,projectFunctions,...(authoring?{projectVersion:project.version,authoring}:{}),
       ...(actorSession?{actorSession,getActorLevelId:()=>current}:{}),
-      getGameUIConfig:options.gameUI?()=>({...options.gameUI,...(uiSessionPhase?{phase:uiSessionPhase}:{}),levelId:current,visitEpoch:'html:'+current+':'+(++uiVisit),resourceRevision:1,gameState:gameUIState()}):undefined,
+      getRuntimeLevel:()=>runtimeLevels.get(current)||null,
+      getGameUIConfig:options.gameUI?()=>({...options.gameUI,...(runtimeLevels.get(current)?.behavior?.uiActions?{compiledActions:runtimeLevels.get(current).behavior.uiActions}:{}),...(uiSessionPhase?{phase:uiSessionPhase}:{}),levelId:current,visitEpoch:'html:'+current+':'+(++uiVisit),resourceRevision:1,gameState:gameUIState()}):undefined,
       onGameUI(frame,send){
         if(['title','playing','paused'].includes(frame?.phase))uiSessionPhase=frame.phase;
         options.onGameUI?.(frame,send);

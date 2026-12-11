@@ -18,20 +18,22 @@ function ui(){return {version:5,referenceSize:[100,100],images:[],screens:[
   screen('pause','pause',true,{kind:'intent',intent:'resume'})
 ]};}
 
-function workerHarness(){
+function workerHarness({generationHistory=null,portalFrame=false}={}){
   const messages=[],variables={'game:flag':false,'level:count':0};let started=false,lastInput={paused:false},ticks=0,onTick=null,clock=0;
   const world={
     start(){started=true;return true;},isStarted(){return started;},
     input(value){lastInput={...value};},advance(dt){if(started&&!lastInput.paused)ticks+=dt;},
-    snapshot(){return {playTime:ticks,logic:{variables:{...variables}}};},
+    snapshot(){const frame={playTime:ticks,logic:{variables:{...variables}}};if(portalFrame)Object.assign(frame,{portal:{levelId:'B',actorId:'arrival'},visit:{lifecycle:{registry:{},placements:[],camera:{},collected:0}}});return frame;},
     captureProgressVisit(){return {hidden:['blue-key'],logic:{variables:{...variables}}};},
+    ...(generationHistory?{generationOrigins(){return generationHistory;}}:{}),
     dispatch(actions){for(const action of actions)if(action.type==='add')variables[action.variable]+=action.value;},
     validateActions(actions){return actions;},bindUIActions(){},dispose(){},
   };
   const context={
     performance:{now(){clock+=16;return clock;}},setInterval(fn){onTick=fn;return 1;},clearInterval(){},
     postMessage(value){messages.push(value);},close(){},VibeSimulation:{create(_scene,_colliders,_functions,_context,options){assert.equal(options.deferStart,true);return world;}},
-    VibeRuntimePrograms:{validate(value){return {logic:value.logic,projectFunctions:value.projectFunctions};}},VibeGameUIRuntime:gameUIRuntime,
+    VibeRuntimePrograms:{validate(value){return {logic:value.logic,projectFunctions:value.projectFunctions};}},
+    VibeSimulationLifecycle:{staticContext(){return {}; }},VibeGameUIRuntime:gameUIRuntime,
   };
   context.self=context;
   vm.runInNewContext(fs.readFileSync(require.resolve('../web/runtime/worker.js'),'utf8'),context);
@@ -83,6 +85,21 @@ test('standalone worker returns a current visit snapshot through a correlated re
   h.send({type:'captureProgressVisit',requestId:41});
   assert.equal(JSON.stringify(h.messages.at(-1)),JSON.stringify({type:'captureProgressVisitResult',requestId:41,
     visit:{hidden:['blue-key'],logic:{variables:{'game:flag':false,'level:count':0}}}}));
+});
+
+test('standalone HTML transport keeps generation provenance beside the legacy visit contract',()=>{
+  const generationHistory={version:1,session:'html_game',levelId:'A',initialNextGeneration:1,nextGeneration:2,
+    complete:true,omittedFromGeneration:null,generations:[{generation:1,kind:'program',programId:'enemy'}]};
+  const capture=workerHarness({generationHistory});
+  capture.send({type:'start',scene:{logic:{version:8}},colliders:[],projectFunctions:[],projectVersion:13,
+    actorSession:'html_game',levelId:'A',gameUI:{ui:ui(),imageSizes:{},levelId:'A',visitEpoch:'html:A:1',resourceRevision:1},uiViewport:{width:100,height:100,revision:1}});
+  capture.send({type:'captureProgressVisit',requestId:42});
+  assert.deepEqual(capture.messages.at(-1).visit.generationHistory,generationHistory);
+
+  const portal=workerHarness({generationHistory,portalFrame:true});
+  portal.send({type:'start',scene:{logic:{version:8}},colliders:[],projectFunctions:[],projectVersion:13,
+    actorSession:'html_game',levelId:'A',gameUI:{ui:ui(),imageSizes:{},levelId:'A',visitEpoch:'html:A:1',resourceRevision:1},uiViewport:{width:100,height:100,revision:1}});
+  assert.deepEqual(portal.messages.find(message=>message.type==='frame').frame.visit.generationHistory,generationHistory);
 });
 
 class Element {
