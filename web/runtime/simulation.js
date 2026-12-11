@@ -1002,12 +1002,13 @@
         const info=bodyInfo.get(o.id);
         let body=null;
         if(info){
-          const attached=!!world?.isAttached(info.body),velocity=info.body.velocity,angular=info.body.angularVelocity;
+          const attached=!!world?.isAttached(info.body),velocity=info.body.velocity,angular=info.body.angularVelocity,
+            collisionGroup=info.body.collisionFilterGroup,collisionMask=info.body.collisionFilterMask;
           const vector=(value,scale=1)=>{
             const result=[value.x*scale,value.y*scale,value.z*scale];
             return result.every(component=>Number.isFinite(component)&&Math.abs(component)<=1e6)?result:null;
           };
-          body={kind:info.spec.kind,attached,collisionEnabled:attached&&info.body.collisionFilterMask!==0,
+          body={kind:info.spec.kind,attached,collisionGroup,collisionMask,collisionEnabled:attached&&collisionGroup!==0&&collisionMask!==0,
             linearVelocity:vector(velocity),angularVelocityDegrees:vector(angular,180/Math.PI)};
         }
         const isCurrentController=!!actor&&actor.id===o.id;

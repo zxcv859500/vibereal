@@ -415,9 +415,23 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 	if !idList(f["hidden"], ids, 256) {
 		return bad
 	}
+	var hidden []string
+	_ = json.Unmarshal(f["hidden"], &hidden)
+	hiddenSet := make(map[string]bool, len(hidden))
+	for _, id := range hidden {
+		hiddenSet[id] = true
+	}
+	logicVisible := make(map[string]bool)
 	if logic, ok := f["logic"]; ok {
 		if err := validateRuntimeState(logic, ids, registry, programs); err != nil {
 			return err
+		}
+		logicFields, _ := Object(logic, "variables once visible collision transforms instances", "variables once visible collision transforms")
+		visibleFields, _ := Object(logicFields["visible"], "", "")
+		for id, rawVisible := range visibleFields {
+			var visible bool
+			_ = json.Unmarshal(rawVisible, &visible)
+			logicVisible[id] = visible
 		}
 	}
 	if trace, ok := f["ruleTrace"]; ok {
@@ -431,7 +445,7 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 		}
 	}
 	if trace, ok := f["componentTrace"]; ok {
-		if err := validateComponentTrace(trace, ids); err != nil {
+		if err := validateComponentTrace(trace, ids, hiddenSet, logicVisible, registry); err != nil {
 			return err
 		}
 	}
@@ -785,7 +799,7 @@ func nullableDiagnosticVector(raw json.RawMessage) bool {
 
 // Component traces are transient read-only snapshots. Keep their separate
 // budget small enough to leave room for poses, logic, and the other traces.
-func validateComponentTrace(raw json.RawMessage, ids map[string]bool) error {
+func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, logicVisible map[string]bool, registry *ActorRegistry) error {
 	bad := errors.New("컴포넌트 실행 진단을 확인하세요.")
 	if len(raw) > 32*1024 {
 		return bad
@@ -822,21 +836,38 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool) error {
 			return bad
 		}
 		seen[id] = true
+		expectedActive := true
+		if registry != nil {
+			actor, exists := registry.Actor(id)
+			if !exists {
+				return bad
+			}
+			ref := &ActorRef{Session: registry.snapshot.Session, LevelID: registry.snapshot.LevelID, ActorID: id, Generation: actor.Generation}
+			expectedActive = registry.EffectiveActive(ref)
+		}
+		logicShown, hasLogicVisibility := logicVisible[id]
+		expectedVisible := expectedActive && *renderPresent && !hidden[id] && (!hasLogicVisibility || logicShown)
+		if *active != expectedActive || *visible != expectedVisible {
+			return bad
+		}
 		var body *map[string]json.RawMessage
 		if json.Unmarshal(entry["body"], &body) != nil {
 			return bad
 		}
 		if body != nil {
-			fields, err := Object(entry["body"], "kind attached collisionEnabled linearVelocity angularVelocityDegrees", "kind attached collisionEnabled linearVelocity angularVelocityDegrees")
+			fields, err := Object(entry["body"], "kind attached collisionGroup collisionMask collisionEnabled linearVelocity angularVelocityDegrees", "kind attached collisionGroup collisionMask collisionEnabled linearVelocity angularVelocityDegrees")
 			if err != nil {
 				return bad
 			}
 			var kind string
 			var attached, collisionEnabled *bool
+			var collisionGroup, collisionMask *int64
 			if json.Unmarshal(fields["kind"], &kind) != nil || !slices.Contains([]string{"static", "kinematic", "dynamic"}, kind) ||
 				json.Unmarshal(fields["attached"], &attached) != nil || attached == nil ||
+				json.Unmarshal(fields["collisionGroup"], &collisionGroup) != nil || collisionGroup == nil || *collisionGroup < -2147483648 || *collisionGroup > 2147483647 ||
+				json.Unmarshal(fields["collisionMask"], &collisionMask) != nil || collisionMask == nil || *collisionMask < -2147483648 || *collisionMask > 2147483647 ||
 				json.Unmarshal(fields["collisionEnabled"], &collisionEnabled) != nil || collisionEnabled == nil ||
-				(*collisionEnabled && !*attached) ||
+				*attached != expectedActive || *collisionEnabled != (*attached && *collisionGroup != 0 && *collisionMask != 0) ||
 				!nullableDiagnosticVector(fields["linearVelocity"]) || !nullableDiagnosticVector(fields["angularVelocityDegrees"]) {
 				return bad
 			}
@@ -853,7 +884,7 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool) error {
 			var grounded *bool
 			var facing *float64
 			if json.Unmarshal(fields["grounded"], &grounded) != nil || json.Unmarshal(fields["facingDegrees"], &facing) != nil ||
-				(grounded == nil) != (facing == nil) || (facing != nil && (!finite(*facing, 360) || *facing >= 360)) {
+				(grounded == nil) != (facing == nil) || (facing != nil && (!finite(*facing, 360) || *facing < 0 || *facing >= 360)) {
 				return bad
 			}
 		}

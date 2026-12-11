@@ -283,6 +283,57 @@ func TestLifecycleFrameTransitionsAndAtomicRejection(t *testing.T) {
 	}
 }
 
+func TestComponentTraceMatchesFrameAndLifecycleState(t *testing.T) {
+	start := lifecycleTestStart(t)
+	v, err := NewFrameValidator(start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trace := func(anchorActive, anchorAttached bool) map[string]any {
+		anchorBody := map[string]any{"kind": "static", "attached": anchorAttached, "collisionGroup": 1, "collisionMask": -1,
+			"collisionEnabled": anchorAttached, "linearVelocity": []int{0, 0, 0}, "angularVelocityDegrees": []int{0, 0, 0}}
+		return map[string]any{"version": 1, "entries": []any{
+			map[string]any{"id": "hero", "active": true, "renderPresent": false, "visible": false, "body": nil, "controller": nil},
+			map[string]any{"id": "anchor", "active": anchorActive, "renderPresent": true, "visible": anchorActive, "body": anchorBody, "controller": nil},
+		}, "truncated": false, "omitted": 0}
+	}
+	active := lifecycleTestFrame(t, v.previous)
+	active["componentTrace"] = trace(true, true)
+	if err := v.Validate(registryJSON(t, active)); err != nil {
+		t.Fatal("valid active lifecycle component trace rejected", err)
+	}
+
+	inactiveSnapshot := v.previous.Snapshot()
+	inactiveSnapshot.Revision++
+	for index := range inactiveSnapshot.Actors {
+		if inactiveSnapshot.Actors[index].ID == "anchor" {
+			inactiveSnapshot.Actors[index].Active = false
+		}
+	}
+	inactiveRegistry := registryParse(t, v.context, inactiveSnapshot)
+	inactive := lifecycleTestFrame(t, inactiveRegistry)
+	inactive["componentTrace"] = trace(false, false)
+	if err := v.Validate(registryJSON(t, inactive)); err != nil {
+		t.Fatal("valid inactive lifecycle component trace rejected", err)
+	}
+
+	wrongActivity := lifecycleTestMap(t, inactive)
+	wrongActivity["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["active"] = true
+	if v.Validate(registryJSON(t, wrongActivity)) == nil {
+		t.Fatal("component trace active state contradicted lifecycle registry")
+	}
+	wrongAttachment := lifecycleTestMap(t, inactive)
+	wrongAttachment["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["body"].(map[string]any)["attached"] = true
+	if v.Validate(registryJSON(t, wrongAttachment)) == nil {
+		t.Fatal("component trace attachment contradicted effective lifecycle activity")
+	}
+	wrongVisibility := lifecycleTestMap(t, inactive)
+	wrongVisibility["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["visible"] = true
+	if v.Validate(registryJSON(t, wrongVisibility)) == nil {
+		t.Fatal("component trace visibility contradicted frame hidden actors")
+	}
+}
+
 func TestLifecycleFrameStrictFieldsCameraAndWeakState(t *testing.T) {
 	start := lifecycleTestStart(t)
 	v, err := NewFrameValidator(start)

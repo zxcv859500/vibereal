@@ -1,6 +1,7 @@
 node --check web/runtime/simulation.js
 node --test tests/behavior.test.cjs tests/runtime_program_instances.test.cjs tests/simulation_lifecycle.test.cjs
-go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle
-go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle
+go test -count=1 ./internal/enginewire
+go vet ./internal/enginewire
+go test -count=1 -run 'TestComponentTrace(AggregateFrameBudgetWithMaximumActors|CombinedFrameBudgetWithOtherDiagnosticsAndPortal)$' ./internal/enginewire
 python3 tests/rule_trace_viewer_native.py
 git diff --check

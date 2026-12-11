@@ -727,7 +727,7 @@ UI·호스트·플레이·무거운 작업은 분리되어 있고 로컬 표준 
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| DEBUG-01 | P1 | Linux 컴포넌트 실행 진단 구현 중 · native GUI 인수 대기 | PR #197–#199에서 규칙 조건·이벤트 필터·함수 호출 경로/값을 구현했다. 현재 단위는 최대 256개·32 KiB의 프레임 전용 데이터로 활성/유효 표시, 실제 물리 본체 kind·부착·충돌 필터·선속도·각속도와 controller 접지·방향을 표시한다. 충돌 필터 활성은 접촉을 보장하지 않는다. 근거: [규칙 조건](verification/debug01-rule-condition-trace-linux-20261211/summary.json) · [이벤트 필터](verification/debug01-event-filter-diagnostics-linux-20261211/summary.json) · [함수 호출](verification/debug01-function-call-trace-linux-20261211/summary.json) · [현재 컴포넌트](verification/debug01-component-runtime-diagnostics-linux-20261211/summary.json) · [사용 안내](DEBUG-01-RULE-TRACE.ko.md). 더 넓은 임의 컴포넌트 필드 검사와 AppKit/Win32 빌드·GUI/GPU/device 인수는 남는다. |
+| DEBUG-01 | P1 | Linux 컴포넌트 실행 진단 구현·검증 중 · native GUI 인수 대기 | PR #197–#199에서 규칙 조건·이벤트 필터·함수 호출 경로/값을 구현했다. PR #200은 최대 256개·32 KiB 프레임 전용 component trace로 활성/유효 표시, 실제 물리 본체 kind·부착·collision group/mask·선속도·각속도와 controller 접지·방향을 보여 준다. frame validator는 hidden/logic visibility·lifecycle 유효 활성/부착과 trace의 일치를 검사한다. 필터 사용은 부착과 group/mask가 모두 0이 아님을 뜻하며 특정 접촉을 보장하지 않는다. 근거: [규칙 조건](verification/debug01-rule-condition-trace-linux-20261211/summary.json) · [이벤트 필터](verification/debug01-event-filter-diagnostics-linux-20261211/summary.json) · [함수 호출](verification/debug01-function-call-trace-linux-20261211/summary.json) · [현재 컴포넌트](verification/debug01-component-runtime-diagnostics-linux-20261211/summary.json) · [사용 안내](DEBUG-01-RULE-TRACE.ko.md). 더 넓은 임의 컴포넌트 필드 검사와 AppKit/Win32 빌드·GUI/GPU/device 인수는 남는다. |
 | DEBUG-02 | P1 | 대기 | 행동 중단점·한 단계 실행·분기/호출/반환 추적과 상태 조사 후 재개. |
 | DEBUG-03 | P2 | 대기 | CPU·GPU·메모리·물리·IPC 프로파일러, 프레임 분석과 측정 자료 내보내기. |
 | DEBUG-04 | P2 | 대기 | 입력 기록/재생·난수 시드·실패 장면 수집과 허용 오차를 둔 재현. |

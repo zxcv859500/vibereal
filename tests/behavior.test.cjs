@@ -159,6 +159,7 @@ test('component runtime diagnostics distinguish visible state, physics bodies an
     controller(),
     entity('door',{render:{shape:'box'},collider:{...collider,kind:'static'}}),
     entity('ball',{render:{shape:'sphere'},collider:{...collider,kind:'dynamic',shape:'sphere',offset:[0,0,0]}}),
+    entity('group_zero',{render:{shape:'box'},collider:{...collider,kind:'static',collisionGroup:0}}),
     entity('ghost')
   ]);
   s.version=13;s.physics={gravity:0};
@@ -176,10 +177,15 @@ test('component runtime diagnostics distinguish visible state, physics bodies an
   assert.equal(byID.get('door').visible,false);
   assert.equal(byID.get('door').body.kind,'static');
   assert.equal(byID.get('door').body.collisionEnabled,true,'render visibility does not change collision');
+  assert.equal(byID.get('door').body.collisionGroup,1);
+  assert.equal(byID.get('door').body.collisionMask,-1);
   assert.equal(byID.get('ball').body.kind,'dynamic');
   assert.equal(byID.get('ball').body.collisionEnabled,false,'collision toggle is reflected in the attached body');
+  assert.equal(byID.get('ball').body.collisionMask,0);
   assert.deepEqual(byID.get('ball').body.linearVelocity,[3,0,0]);
   assert.deepEqual(byID.get('ball').body.angularVelocityDegrees,[0,90,-180]);
+  assert.equal(byID.get('group_zero').body.collisionGroup,0);
+  assert.equal(byID.get('group_zero').body.collisionEnabled,false,'zero collision group excludes every pair');
   assert.equal(byID.get('hero').controller.grounded,true);
   assert.equal(byID.get('hero').controller.facingDegrees,0);
   assert.deepEqual(byID.get('ghost'),{id:'ghost',active:true,renderPresent:false,visible:false,body:null,controller:null});

@@ -101,7 +101,7 @@
         NSDictionary *body=[entry[@"body"] isKindOfClass:NSDictionary.class]?entry[@"body"]:nil;
         if(body) {
             id linear=body[@"linearVelocity"],angular=body[@"angularVelocityDegrees"];
-            [text appendFormat:@"  물리 %@ · %@ · 충돌 필터 %@\n",body[@"kind"] ?: @"?",[body[@"attached"] boolValue]?@"부착":@"분리",[body[@"collisionEnabled"] boolValue]?@"사용":@"끔"];
+            [text appendFormat:@"  물리 %@ · %@ · 충돌 그룹 %@ · 마스크 %@ · 필터 %@\n",body[@"kind"] ?: @"?",[body[@"attached"] boolValue]?@"부착":@"분리",body[@"collisionGroup"] ?: @0,body[@"collisionMask"] ?: @0,[body[@"collisionEnabled"] boolValue]?@"사용":@"끔"];
             [text appendFormat:@"  선속도 = %@ · 각속도 = %@ 도/초\n",linear==NSNull.null?@"범위 밖":linear,angular==NSNull.null?@"범위 밖":angular];
         } else [text appendString:@"  물리 본체 없음\n"];
         NSDictionary *controller=[entry[@"controller"] isKindOfClass:NSDictionary.class]?entry[@"controller"]:nil;

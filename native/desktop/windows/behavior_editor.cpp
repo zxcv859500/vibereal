@@ -767,7 +767,7 @@ void refreshRuntime() {
         s+=L"\r\n"+wide(entry.value("id",std::string("?")))+L" — "+(entry.value("active",false)?L"활성":L"비활성")+L" · "+(entry.value("visible",false)?L"표시":L"숨김")+(entry.value("renderPresent",false)?L"":L" · 렌더 컴포넌트 없음")+L"\r\n";
         if(entry.contains("body")&&entry["body"].is_object()) {
             const auto &body=entry["body"];
-            s+=L"  물리 "+wide(body.value("kind",std::string("?")))+L" · "+(body.value("attached",false)?L"부착":L"분리")+L" · 충돌 필터 "+(body.value("collisionEnabled",false)?L"사용":L"끔")+L"\r\n";
+            s+=L"  물리 "+wide(body.value("kind",std::string("?")))+L" · "+(body.value("attached",false)?L"부착":L"분리")+L" · 충돌 그룹 "+display(body.value("collisionGroup",Json(0)))+L" · 마스크 "+display(body.value("collisionMask",Json(0)))+L" · 필터 "+(body.value("collisionEnabled",false)?L"사용":L"끔")+L"\r\n";
             s+=L"  선속도 = "+display(body.value("linearVelocity",Json(nullptr)))+L" · 각속도 = "+display(body.value("angularVelocityDegrees",Json(nullptr)))+L" 도/초\r\n";
         } else s+=L"  물리 본체 없음\r\n";
         if(entry.contains("controller")&&entry["controller"].is_object()) {

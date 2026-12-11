@@ -14,15 +14,15 @@
       "traceBytes": 32768
     },
     "fields": [
-      "Actor active state, render component presence, and effective visible state.",
-      "Actual physics body kind, world attachment, collision filter enabled state, linear velocity, and angular velocity in degrees per second.",
+      "Actor effective activity, render component presence, and effective visibility reconciled against the frame.",
+      "Actual physics body kind, world attachment, collision group/mask and enabled state, linear velocity, and angular velocity in degrees per second.",
       "Controller grounded state and facing in normalized degrees."
     ],
     "semantics": [
-      "Effective visibility combines lifecycle activation, render presence, collected/hidden state, and behavior visibility actions.",
-      "Collision enabled means the body is attached and its current collision filter mask is nonzero; it does not assert that a particular contact will occur.",
+      "Effective visibility combines lifecycle effective activity, render presence, frame hidden IDs, and behavior visibility actions; the wire validator cross-checks this contract.",
+      "Collision filter enabled means the body is attached and its current collision group and mask are both nonzero; this does not assert that a particular pair can contact.",
       "No-body actors use null body data. Non-finite or out-of-range velocities use null vectors rather than fabricated zero values.",
-      "Inactive lifecycle actors remain visible in diagnostics with active=false; destroyed actors disappear from the next frame."
+      "Inactive lifecycle actors remain visible in diagnostics with active=false; body attachment must match effective lifecycle activity; destroyed actors disappear from the next frame."
     ],
     "stateBoundary": "Transient frame data only; omitted from logic state, checkpoints, portal visits, and pure previews."
   },
@@ -53,12 +53,12 @@
       "log": "logs/node-targeted.log"
     },
     "goPackages": {
-      "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "command": "go test -count=1 ./internal/enginewire",
       "result": "PASS",
       "log": "logs/go-packages.log"
     },
     "goVet": {
-      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "command": "go vet ./internal/enginewire",
       "result": "PASS",
       "log": "logs/go-vet.log"
     },
@@ -77,20 +77,34 @@
       "reason": "Changed runtime paths, lifecycle transitions, wire validation, and both native viewer source integrations were covered with targeted Linux checks."
     },
     "aggregateFrameBudget": {
-      "command": "go test -count=1 -run TestComponentTraceAggregateFrameBudgetWithMaximumActors ./internal/enginewire",
+      "command": "go test -count=1 -run 'TestComponentTrace(AggregateFrameBudgetWithMaximumActors|CombinedFrameBudgetWithOtherDiagnosticsAndPortal)$' ./internal/enginewire",
       "result": "PASS",
-      "scope": "256 actor IDs, poses, hidden list, maximum bounded string variable state, and a capped component trace validated below the 512 KiB world-frame limit."
+      "scope": "256 actors, bounded component/rule/function traces, maximum bounded logic/status/pose data and duplicated portal visit logic/hidden IDs fit under the 512 KiB frame limit and validate."
+    },
+    "componentTraceCrossValidation": {
+      "command": "go test -count=1 ./internal/enginewire",
+      "result": "PASS",
+      "scope": "Rejects negative facing degrees, hidden/logic visibility contradictions, lifecycle activity and body attachment mismatches, and invalid collision group/mask contracts."
     }
   },
   "limitations": [
     "AppKit and Win32 native compilation and actual viewer GUI/GPU/device acceptance require their respective operating systems and toolchains.",
     "This component diagnostic surface covers effective visibility, actual physics body state, and controller contact/orientation fields; arbitrary authored component fields are outside this slice.",
-    "A nonzero collision filter mask does not prove a specific contact pair can collide.",
+    "A body with a nonzero collision group and mask does not guarantee that a particular counterpart has a reciprocal filter or that contact occurs.",
     "Local results are not GitHub status checks; no workflow was manually started or rerun."
   ],
   "githubCheckPublished": false,
   "review": {
-    "status": "Implementation and Linux evidence prepared; independent PR review pending.",
-    "conversationComments": []
+    "status": "First independent review findings fixed; exact-head re-review pending.",
+    "reviewedHead": "2a53bac3e289833af1dd785ffa723cd49f2f4c7b",
+    "conversationComments": [
+      "https://github.com/zxcv859500/vibereal/pull/200#issuecomment-7612858729"
+    ],
+    "findingsFixed": [
+      "facingDegrees lower bound",
+      "component trace consistency with hidden/logic/lifecycle state",
+      "combined bounded frame budget with rule/function traces and portal visit",
+      "collision group zero reporting"
+    ]
   }
 }
