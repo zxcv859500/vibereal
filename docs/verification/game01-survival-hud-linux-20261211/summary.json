@@ -68,9 +68,10 @@
   ],
   "githubCheckPublished": false,
   "pullRequest": {
-    "title": "Add checkpoint survival progress HUD",
+    "number": 194,
+    "url": "https://github.com/zxcv859500/vibereal/pull/194",
     "base": "main",
-    "state": "not opened"
+    "state": "open"
   },
   "reviewStatus": "Independent subagent review pending."
 }
