@@ -1,0 +1,137 @@
+{
+  "feature": "DEBUG-02 runtime breakpoints and single-step",
+  "date": "2026-12-11",
+  "branch": "codex/debug02-breakpoints-step-20261211",
+  "base_commit": "0386c7865b0ec4ae8bc35fa1dbadcba28ca5d4f0",
+  "verified_code_commit": "66f33107aef815805ca5a32a36fa010c2b794895",
+  "implementation": {
+    "runtime": "Adds editor-only pause, resume, one-action step, stable behavior location breakpoints, and bounded action/branch/call/return traces. Step handles yielding actions such as wait and pauses the full simulation clock.",
+    "transport": "Adds bounded start configuration and sequence-numbered input commands. Adjacent ordinary input coalescing cannot discard debugger commands.",
+    "native_ui": "Adds controls and trace display in macOS AppKit and Windows Win32 editor source; both advertise runtime.debugger.v1.",
+    "persistence": "Debugger configuration and trace are transient; they are omitted from authored state and checkpoint data. A new run may set transient debugger options when restoring a checkpoint.",
+    "limits": {
+      "breakpoints": 16,
+      "location_key_characters": 256,
+      "trace_events": 64,
+      "trace_bytes": 8192,
+      "input_bytes": 8192
+    }
+  },
+  "verification": {
+    "node": {
+      "result": "PASS",
+      "command": "node --test tests/timeline.test.cjs tests/simulation_lifecycle.test.cjs",
+      "tests": 67,
+      "passed": 67,
+      "failed": 0,
+      "log": "node-tests.log"
+    },
+    "go_engine_packages": {
+      "result": "PASS",
+      "command": "go test ./internal/enginewire ./internal/enginechild ./internal/enginehost",
+      "log": "go-engine-tests.log"
+    },
+    "go_studio_feature_targets": {
+      "result": "PASS",
+      "command": "go test ./internal/studio -run '^(TestDebuggerCommandsAreValidatedAndRetainedBeforePlay|TestSavegameWorldCheckpointActualCompiledGojaUI)$' -count=1",
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "log": "go-studio-targeted.log"
+    },
+    "go_vet": {
+      "result": "PASS",
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/studio",
+      "log": "go-vet.log"
+    },
+    "native_source_guard": {
+      "result": "PASS",
+      "command": "python3 tests/native_debugger_source.py",
+      "tests": 2,
+      "passed": 2,
+      "log": "native-source-guard.log"
+    },
+    "native_pipe_runtime_fixture": {
+      "result": "PASS",
+      "command": "python3 tests/native_pipe_runtime_fixture.py",
+      "tests": 4,
+      "passed": 4,
+      "log": "native-source-guard.log"
+    },
+    "python_compile": {
+      "result": "PASS",
+      "command": "python3 -m py_compile tests/native_debugger_source.py tests/native_pipe.py tests/native_pipe_runtime_fixture.py tests/native_timeline_macos.py tests/native_timeline_windows.py tests/native_transport_macos.py tests/native_transport_windows.py tests/native_transform_windows.py tests/native_properties_windows.py"
+    },
+    "gofmt": {
+      "result": "PASS",
+      "command": "gofmt -d on all changed Go files",
+      "log": "gofmt-check.log"
+    },
+    "diff_check": {
+      "result": "PASS",
+      "command": "git diff --check",
+      "log": "diff-check.log"
+    },
+    "broad_studio_package": {
+      "result": "FAIL",
+      "command": "go test ./internal/studio",
+      "elapsed_seconds": 119.47,
+      "log": "go-studio-full-pre-normalizer.log.gz",
+      "note": "This broad run was taken before updating checkpoint comparison to ignore transient trace fields. It also reported unrelated current checkout failures involving missing embedded Mac/Windows export resources, legacy format fixtures, project-13 UI-preview support, and AI/provider fixtures. The trace-only checkpoint comparison was then corrected and the affected TestSavegameWorldCheckpointActualCompiledGojaUI target passed; the full package was not rerun."
+    }
+  },
+  "platform_limits": [
+    "This runner is Linux. xcodebuild, xcrun, Apple SDK tools, clang/clang++, and x86_64/aarch64 MinGW cross compilers were unavailable. macOS and Windows native apps were not built or run.",
+    "Native source guards and CPU pipe fixtures do not prove AppKit/Win32 layout, GPU rendering, or device behavior.",
+    "No GitHub Actions run was started or retried. Local Linux results are not GitHub status checks."
+  ],
+  "toolchain": {
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "Python 3.12.14"
+  },
+  "source_sha256": {
+    "docs/DEBUG-02-BREAKPOINTS.ko.md": "b99e96b3c8ae63913dd5eb13338824fbbea4b39e988f1011bd9500f2742c639c",
+    "docs/REMAINING-WORK.ko.md": "5b2403f6cfc11c6b4d622b9a59c49e8fad0c8a6157a39cf07e1132bb3ddf6c22",
+    "docs/ROADMAP.ko.md": "6b2fa2d05587ba31287defa6ccc2061d7e7d2b191ad62e6957fe7721ab061f42",
+    "internal/enginechild/game_ui_pipe.go": "d5e71f75b50a56a211b17e4ddfc64b16e1b61d85a41797f616e9485d5364be50",
+    "internal/enginechild/pipe.go": "152e2d0120ca00ef232891474695a88761bfec8af2329cdbafbb69ad900a8d24",
+    "internal/enginechild/runtime_input.go": "ca70e665fa78f3fe5ffceab38656ee9bd8ac089d2e4a8065fb11387fa89c908c",
+    "internal/enginehost/api.go": "1569b03aa438f3c3e0431dd44008ed874110d3b6f046476f0bfecd63fc1c7d0c",
+    "internal/enginehost/game_ui_test.go": "bc2985fcc54cd676330403ac413e5a2baf46af24cfe5eb7953e1dce8401f9a8b",
+    "internal/enginehost/http.go": "82c5077afcfa73dbd62eb8400d3801a14668f8603281249fb0d60ee1ec08ab03",
+    "internal/enginehost/input_queue.go": "3a6792309329bfd398a931e35f63d087a09a0a9b211d3954155e82ae78aeb384",
+    "internal/enginewire/lifecycle_frame.go": "3cd5ade04709608df85591c7f3624a87dcf837fab36f7033dc4bbafb989ded7b",
+    "internal/enginewire/protocol.go": "9e59804df5c9ccb1681b880ab58d2b0f267fbf486815a902a9a156e2449ab7d6",
+    "internal/enginewire/protocol_test.go": "69eae02f4f9f07a9f9a541eaac7e758cf1f263a99385cc8ae2206ae4fe2c8c25",
+    "internal/enginewire/validate.go": "a77b639a4fccae87ac49d91d7f521ef082255b87befb70baf21c7a1c3b83197e",
+    "internal/studio/behavior_test.go": "0f590d9e856dfa85ab1e2d303bcf3ff34350217703231cf3e51929700f27ba3d",
+    "internal/studio/desktop.go": "316a75ed228e86fc53aa12dc641615da8bbda022996f7d02a027d0d18220e5d1",
+    "internal/studio/desktop_play.go": "ca08c4b8a943eb4334cce001eeea7e64ed753f4eba3faf41d88bd0b88e905e1c",
+    "internal/studio/desktop_runtime.go": "954ff9d1485915a92e1c3c1b772fe513f42d987b9d0c3e44a2bc4025c2b3490a",
+    "internal/studio/desktop_transport.go": "ed1cf1e9446074a55e47deda39a377922114590f0edfe7dc969ffba29d05bda0",
+    "internal/studio/savegame_world_checkpoint_goja_test.go": "c579148128ab9e3a8290afc61184eea2f27b8e9d8ad69a0a3f7211869428c546",
+    "native/desktop/macos/BehaviorEditing.m": "5f809baccc3bff080b9a92876507d8dcd2bc1e357fef4b2cb6bf62c7ba5cda49",
+    "native/desktop/macos/HostBridge.m": "0a78960cf0e666f255121b6190764c7e50589e80336c8560eb8ad36cd6cce9c6",
+    "native/desktop/macos/StudioInternal.h": "ddc0a0ac7e2d808e65caee96e8e9ff140f9806547c3ebcc372e317e4680d6830",
+    "native/desktop/windows/behavior_editor.cpp": "11eb7e020c89fe701059f3949f9de38bc4eac4147f30bb38fef3153e48bc0709",
+    "native/desktop/windows/behavior_editor.hpp": "3d54a401afafcc9825d5f7fde7e7dc242324e6bc77eec01997f4f06b697e9f73",
+    "native/desktop/windows/main.cpp": "a22c8213f25facccb83c8638d505487f7144d2aaf0219922d3aab180dcbb05db",
+    "native/desktop/windows/transport.cpp": "d5904d68f4ee22c4c2b9a4836d5de99c0a9036b194037d05c249d0a889a243c7",
+    "tests/native_debugger_source.py": "95e923bbfa976848105b97b7f7e48c2a51d8fda19000272d5e362f38c5bd8f1c",
+    "tests/native_pipe.py": "3ae68aac1d7dcda2c6ea6e911ad6f2a4b5a2b53238cc9a65becebc75d0b616cd",
+    "tests/native_pipe_runtime_fixture.py": "46992814a4ff3e22491a4dfa522137dcc33174ba80a615da4a225c8812a10659",
+    "tests/native_properties_windows.py": "1120761049d8848178eed0cce30595c843cb0252cfb2677c8a451670d7fac4be",
+    "tests/native_timeline_macos.py": "6172bf7c591a42627988251c3e7b097f42ec21d72fc93ab04d52f853ac90194f",
+    "tests/native_timeline_windows.py": "9fa093c87ea727174bdeacf9b992b373de75d29f2140d0c280db8c3be72d15e4",
+    "tests/native_transform_windows.py": "912fd3a666b8fdc362c396677fd2302b2e66fdc5ec93445e2806a646fb8e2532",
+    "tests/native_transport_macos.py": "0334c2d1904b319e2a615a02d8f46b172ee6b06bae0cccdda99bf4eacf39a7ce",
+    "tests/native_transport_windows.py": "d9b1cf6ed76aa02fab10bef6fa98a34444d95718d50b6c582460d3a43e3fb7e2",
+    "tests/simulation_lifecycle.test.cjs": "c0f305b351458a4b06a9b6208722447fb4c1c72c174080154a8d91532453a8dd",
+    "tests/timeline.test.cjs": "c1dea9d9225d05c2e7052d9d702cba04c8f6f1f2f0401994cf5a46f6e722220c",
+    "web/runtime/behavior.js": "cc462bb0b74344defd0d14ca730714cfdad164a0becc90d1dcd8c7425012243b",
+    "web/runtime/checkpoint_bundle.js": "a2cfa76b7429ef59abba0e743f52db65acdef2761998d1fe0e2b8e411aa3715f",
+    "web/runtime/simulation.js": "04134bc15d1b301ba19c47694d5062b5144ca24fbfd57c423d2c131522392137"
+  },
+  "platform_capabilities_log": "platform-capabilities.log"
+}
