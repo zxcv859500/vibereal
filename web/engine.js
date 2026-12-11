@@ -1029,6 +1029,10 @@
       updateSelectionGizmo();
     }
     listen(canvas,'pointerdown',event=>{
+      if(mode==='play'){
+        if(event.button!==0||document.hidden)return;
+        interactions++;inputChanged();return;
+      }
       if(mode!=='edit' || (event.button!==0 && event.button!==2)) return;
       canvas.focus({preventScroll:true});
       if(event.button===0&&selectionHandles?.userData.targets.length){
