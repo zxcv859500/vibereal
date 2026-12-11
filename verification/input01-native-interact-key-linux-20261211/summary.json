@@ -1,0 +1,155 @@
+{
+  "feature": "INPUT-01 native Studio playtest interaction-key remapping",
+  "status": "second_review_finding_fixed_pending_re_review",
+  "branch": "codex/input01-native-interact-rebind-20261211",
+  "base_sha": "7872a21032fe86fc758bd5c12c920e22611b04b5",
+  "recorded_at": "2026-12-11T13:11:24Z",
+  "pull_request": {
+    "number": 207,
+    "url": "https://github.com/zxcv859500/vibereal/pull/207",
+    "initial_head_sha": "35527c00e4689e32f123d12c9b60b271c0cd310e",
+    "first_review_head_sha": "da2ad668c9422c6301b0f7a16dcac89cca4d2e37",
+    "second_review_head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c"
+  },
+  "scope": {
+    "platform_paths": [
+      "macOS Studio native viewport",
+      "Windows Studio native viewport"
+    ],
+    "setting": "Studio-wide preferences stored in settings.json; not per-game configuration",
+    "default": "KeyE",
+    "choices": "A-Z except WASD and R, plus digits 0-9",
+    "input_contract": "Configured keydown increments the existing cumulative interact counter; key repeats do not increment; legacy E is suppressed when another key is selected.",
+    "out_of_scope": [
+      "Standalone exported Mac/Windows player configuration",
+      "gamepad mappings",
+      "input contexts",
+      "sensitivity controls"
+    ]
+  },
+  "changes": [
+    "Added Go validation, defaulting for legacy settings, persistence, and preservation when older settings clients omit the field.",
+    "Added a shared portable C++ key-choice and key-code model used by the two Studio platform paths.",
+    "Added native Studio preference controls and routes for the selected key on macOS and Windows.",
+    "Added focused Go tests, a portable C++ model test, and Mac/Windows source-contract guards."
+  ],
+  "verification": {
+    "passed": [
+      {
+        "command": "go test ./internal/studio -run '^(TestInteractionKeyPreferenceValidationAndPersistence|TestSettingsLifecycle)$' -count=1",
+        "exit_code": 0,
+        "log": "go-settings-targeted.log"
+      },
+      {
+        "command": "go vet ./internal/studio",
+        "exit_code": 0,
+        "log": "go-vet.log"
+      },
+      {
+        "command": "c++ -std=c++17 -Wall -Wextra -Werror tests/native_interaction_key.cpp -o /tmp/vibereal-native-interaction-key && /tmp/vibereal-native-interaction-key",
+        "exit_code": 0,
+        "result": "31 available bindings; reserved and invalid keys rejected",
+        "log": "native-model.log"
+      },
+      {
+        "command": "python3 tests/native_interaction_key_macos.py",
+        "exit_code": 0,
+        "log": "macos-source-guard.log"
+      },
+      {
+        "command": "python3 tests/native_interaction_key_windows.py",
+        "exit_code": 0,
+        "log": "windows-source-guard.log"
+      },
+      {
+        "command": "git diff --check",
+        "exit_code": 0,
+        "log": "diff-check.log"
+      }
+    ],
+    "full_package_context": {
+      "command": "go test ./internal/studio",
+      "exit_code": 1,
+      "duration_seconds": 114.247,
+      "raw_output_saved": false,
+      "failure_names": [
+        "TestPrefabWAVActionsRetainRuntimeAsset",
+        "TestAuthoringLifecycleStateCatalogAndUsage",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64",
+        "TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-arm64",
+        "TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker",
+        "TestProjectFunctionsProviderThemeOnlyPreservesLibrary/openai",
+        "TestProjectFunctionsProviderThemeOnlyPreservesLibrary/ollama",
+        "TestPropertiesProviderGrammarAndValidatedSharedUpgrade/openai",
+        "TestPropertiesProviderGrammarAndValidatedSharedUpgrade/ollama",
+        "TestSavegameWorldCheckpointActualCompiledGoja",
+        "TestTimelineSchemasAndMockProviderUpgrade/openai",
+        "TestTimelineSchemasAndMockProviderUpgrade/ollama"
+      ],
+      "baseline_reproduction_sha": "21b8cf6e16196371748b1b02b7b8f31d4546cc28",
+      "baseline_command": "Targeted reproduction of the listed existing internal/studio tests",
+      "baseline_exit_code": 1,
+      "interpretation": "The same unrelated failures were reproduced against the base code before this native-input change; see go-baseline-existing-failures.log. The focused settings tests pass."
+    },
+    "platform_tooling": {
+      "host": "Linux x86_64",
+      "available": [
+        "/usr/bin/c++"
+      ],
+      "unavailable": [
+        "clang++",
+        "xcrun",
+        "Xcode/macOS SDK",
+        "x86_64-w64-mingw32-g++",
+        "aarch64-w64-mingw32-g++"
+      ],
+      "not_run": [
+        "AppKit build",
+        "Win32 build",
+        "Mac/Windows GUI and GPU acceptance",
+        "native device acceptance"
+      ]
+    },
+    "github_actions_started": false
+  },
+  "source_sha256": {
+    "internal/studio/interaction_key.go": "02c9e3ccad7e9d7adc7dda5bdf4c90c903f38501ec0004a3198a16dc8cc831cb",
+    "internal/studio/settings.go": "82e690d86c62e91374cf163b8a8037ab57c1ed9d74e10b53ed0f65f1be0d57d5",
+    "internal/studio/studio_test.go": "31a3b75b6051a6c772220aa052fb104ff8f291185bab0b151b037c5a124cc943",
+    "native/desktop/shared/interaction_key.hpp": "cfd6bdea4c8d6b62a4291aa1e46121c0117e1735bdd272ecc573266c4cf8f4be",
+    "native/desktop/macos/Studio.m": "569db87286efa1a712ffbb219ec23efe4fedf758a673b789536660bb413ed5a5",
+    "native/desktop/macos/Viewport.h": "c016cf183554387c104d1c47db24ac03e5f884fdc758b389826b70cf105a010f",
+    "native/desktop/macos/Viewport.mm": "3a1d98c6f9aac009b48fa4a9483f4023805dc33e67413485573536224585156b",
+    "native/desktop/windows/main.cpp": "534046094336b946603f8839692cd9b07b45cfb059c3afa86d70cafd4674d506",
+    "tests/native_interaction_key.cpp": "69dad95f9c4fcdf96dbaae3ddd0eaa75d345e08a32d42408b1792cc3b14ec697",
+    "tests/native_interaction_key_macos.py": "1f2f40adc799d2dc783cbbf03b6cae01887cd1b4feb673cef6d3b8020a047667",
+    "tests/native_interaction_key_windows.py": "77ea387460d9866a78f36caab88083b7c2165247a7e3f30e7958fc85503f36e1"
+  },
+  "review": {
+    "first_finding": {
+      "reviewed_head_sha": "da2ad668c9422c6301b0f7a16dcac89cca4d2e37",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621345403",
+      "finding": "macOS compared layout-resolved characters for the new binding while movement used physical keyCode values; AZERTY could route a movement key to interaction.",
+      "resolution_commit": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
+      "resolution": "Map NSEvent.keyCode through the shared Mac hardware-key table for both keydown and keyup. Portable tests cover KeyQ, KeyA, and Digit4.",
+      "re_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621500060",
+      "re_review_result": "resolved"
+    },
+    "second_finding": {
+      "reviewed_head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/207#issuecomment-7621500060",
+      "finding": "Windows maps numpad digits to DigitN while macOS had no corresponding keypad keycode mapping, so the same displayed binding behaved differently.",
+      "resolution_in_working_tree": "Map macOS hardware keypad codes 82–92 to Digit0–Digit9 and clarify that the number row and keypad share each digit binding on both preference UIs. Portable tests cover keypad Digit0, Digit4, and Digit9.",
+      "re_review": "pending"
+    }
+  },
+  "merge": null,
+  "github_observation": {
+    "head_sha": "13fc3ad47c65423ec3866b1408e54d8a8d0dd06c",
+    "pull_request_workflow_runs": [],
+    "combined_statuses": [],
+    "review_submissions": [],
+    "inline_review_threads": [],
+    "actions_started": false
+  }
+}

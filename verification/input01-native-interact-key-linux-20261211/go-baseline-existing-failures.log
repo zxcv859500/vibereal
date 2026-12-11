@@ -1,0 +1,16 @@
+Baseline failure summary (not raw console output)
+Base: 21b8cf6e16196371748b1b02b7b8f31d4546cc28
+Command: targeted reproduction of the existing failing internal/studio tests
+Exit status: 1
+
+The same failures were reproduced on the base commit before this feature:
+- TestPrefabWAVActionsRetainRuntimeAsset: prefab WAV action rejected because type 9 omitted signals/functions/stateMachines.
+- TestAuthoringLifecycleStateCatalogAndUsage: expected current catalog or dynamic use missing from authoring state.
+- TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 and windows-arm64: engine version resource missing.
+- TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker: OBJ source/mesh edit was not saved as one undoable project change.
+- TestProjectFunctionsProviderThemeOnlyPreservesLibrary/openai and /ollama: theme-only plan changed scene/library scope.
+- TestPropertiesProviderGrammarAndValidatedSharedUpgrade/openai and /ollama: shared upgrade/provider retry failed.
+- TestSavegameWorldCheckpointActualCompiledGoja: game:questLog variable not found in ui.actions[0].
+- TestTimelineSchemasAndMockProviderUpgrade/openai and /ollama: atomic shared-only upgrade failed.
+
+These paths are unrelated to interaction-key preference persistence or the native key input mapping.

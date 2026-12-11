@@ -78,6 +78,62 @@ func TestSettingsLifecycle(t *testing.T) {
 	}
 }
 
+func TestInteractionKeyPreferenceValidationAndPersistence(t *testing.T) {
+	for _, code := range []string{"KeyE", "KeyQ", "Digit4", "Digit9"} {
+		got, err := normalizeInteractionKey(code)
+		if err != nil || got != code {
+			t.Fatalf("allowed interaction key %q: got %q, %v", code, got, err)
+		}
+	}
+	for _, code := range []string{"KeyW", "KeyA", "KeyS", "KeyD", "KeyR", "ArrowUp", "Space", "Enter", "F1", "keyq", "Digit10"} {
+		if _, err := normalizeInteractionKey(code); err == nil {
+			t.Fatalf("reserved or invalid interaction key %q accepted", code)
+		}
+	}
+	if got, err := normalizeInteractionKey(""); err != nil || got != defaultInteractionKey {
+		t.Fatalf("legacy default: got %q, %v", got, err)
+	}
+
+	legacyDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(legacyDir, "settings.json"), []byte(`{"provider":"local","contextScope":"current"}`), 0o600); err != nil {
+		t.Fatal("write legacy preferences", err)
+	}
+	legacy, err := loadPreferences(legacyDir, memoryVault{})
+	if err != nil || legacy.public().InteractionKey != defaultInteractionKey {
+		t.Fatalf("legacy preferences did not default interaction key: settings=%+v err=%v", legacy.public().Settings, err)
+	}
+	requestSettings, _, err := legacy.forRequest()
+	if err != nil || requestSettings.InteractionKey != defaultInteractionKey {
+		t.Fatalf("legacy request settings did not default interaction key: settings=%+v err=%v", requestSettings, err)
+	}
+
+	dir := t.TempDir()
+	p, err := loadPreferences(dir, memoryVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "local", InteractionKey: "KeyW"}}); err == nil {
+		t.Fatal("settings update accepted a movement key as the interaction binding")
+	}
+	state, err := p.update(SettingsChange{Settings: Settings{Provider: "local", InteractionKey: "Digit4"}})
+	if err != nil || state.InteractionKey != "Digit4" {
+		t.Fatalf("save custom key: state=%+v err=%v", state.Settings, err)
+	}
+	// Settings clients predating this preference omit the field; keep the stored key.
+	state, err = p.update(SettingsChange{Settings: Settings{Provider: "local"}})
+	if err != nil || state.InteractionKey != "Digit4" {
+		t.Fatalf("preserve omitted key: state=%+v err=%v", state.Settings, err)
+	}
+	state, err = p.update(SettingsChange{Settings: Settings{Provider: "ollama", Model: "fixture"}})
+	if err != nil || state.InteractionKey != "Digit4" {
+		t.Fatalf("preserve key while changing provider: state=%+v err=%v", state.Settings, err)
+	}
+	reloaded, err := loadPreferences(dir, memoryVault{})
+	if err != nil || reloaded.public().InteractionKey != "Digit4" {
+		t.Fatalf("reload custom key: state=%+v err=%v", reloaded.public().Settings, err)
+	}
+}
+
 func TestProviderProfilesPreserveModelAndEndpointAcrossSwitches(t *testing.T) {
 	dir := t.TempDir()
 	v := memoryVault{}

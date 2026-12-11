@@ -14,6 +14,7 @@
 #include "project_save_dialog.hpp"
 #include "savegame_slots_dialog.hpp"
 #include "project_generations_dialog.hpp"
+#include "../shared/interaction_key.hpp"
 #include <commctrl.h>
 #include <imm.h>
 #include <mmsystem.h>
@@ -1084,6 +1085,7 @@ void saveForm(bool test = false) {
                           {"endpoint", value("endpoint")},
                           {"contextScope", value("contextScope")},
                           {"agentMode", value("agentMode") == "agent"},
+                          {"interactionKey", value("interactionKey")},
                           {"apiKey", value("apiKey")},
                           {"clearKey", SendMessageW(field("clearKey"), BM_GETCHECK, 0, 0) == BST_CHECKED},
                           {"backend", value("backend")}});
@@ -1302,6 +1304,12 @@ void showForm(Form which) {
                  {"current", "project"}, {L"현재 레벨 + 요약", L"전체 프로젝트"});
         addField("agentMode", L"AI 실행 방식", prefs.value("agentMode", false) ? L"agent" : L"single",
                  {"single", "agent"}, {L"한 번에 변경", L"단계 나눠 검증"});
+        std::vector<std::string> interactionCodes = interactionkey::choices();
+        std::vector<std::wstring> interactionLabels;
+        interactionLabels.reserve(interactionCodes.size());
+        for (const auto &key : interactionCodes) interactionLabels.push_back(wide(interactionkey::label(key)));
+        addField("interactionKey", L"플레이 상호작용 키", wide(prefs.value("interactionKey", "KeyE")),
+                 interactionCodes, interactionLabels);
         addField("apiKey", L"API 키", L"", {}, {}, true);
         SendMessageW(
             field("apiKey"), EM_SETCUEBANNER, FALSE,
@@ -1425,7 +1433,7 @@ void showForm(Form which) {
     const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 144 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
     if (which == Form::Settings)
-        SetWindowTextW(feedback, L"전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.");
+        SetWindowTextW(feedback, L"전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");
@@ -2559,6 +2567,11 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         if(viewport->runtimeUIBlocked()){keys.clear();input(!appActive||form);return 0;}
+        const auto interactionKey = state.value("settings", Json::object()).value("interactionKey", std::string("KeyE"));
+        if (!interactionKey.empty() && interactionkey::fromVirtualKey(static_cast<unsigned int>(wp)) == interactionKey) {
+            if (down && !repeat) { ++interactionCount; input(); }
+            return 0;
+        }
         if (wp == VK_SPACE) {
             if (down && !repeat) {
                 ++jumpCount;
@@ -2569,6 +2582,7 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         auto k = code(wp);
         if (k.empty())
             break;
+        if (k == "KeyE") return 0;
         if (down ? keys.insert(k).second : keys.erase(k) != 0)
             input();
         return 0;

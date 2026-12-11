@@ -19,6 +19,7 @@
 - (BOOL)runtimeUIAck:(NSDictionary *)packet error:(NSString **)error;
 - (void)runtimeUIIntent:(NSString *)intent;
 @property(nonatomic) BOOL probeScene;
+@property(nonatomic, copy) NSString *interactionKey;
 @property(nonatomic, readonly) NSString *backend;
 - (BOOL)useBackend:(NSString *)backend error:(NSString **)error;
 @property(nonatomic, readonly) BOOL needsBackendRecovery;
