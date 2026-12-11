@@ -178,6 +178,41 @@ test('generic checkpoint survival HUD projects elapsed seconds, deaths, and chec
   }finally{ui.dispose();}
 });
 
+test('generic survival result overlay stays hidden in play and shows the actual win or loss result',()=>{
+  const run = (outcome) => {
+    const survival=open('Survive',{deferStart:true});
+    const ui=gameUIRuntime.create({ui:survival.project.ui,imageSizes:{},levelId:'main',visitEpoch:'survival-result-'+outcome,resourceRevision:1},survival.sim);
+    const projection=()=>ui.snapshot(1280,720,1).ui.projections.find(screen=>screen.screenId==='survival_result');
+    const node=(screen,id)=>screen.nodes.find(item=>item.id===id);
+    try {
+      let screen=projection();
+      assert.equal(node(screen,'result_card').visible,false,'the authored result card must start hidden');
+      assert.equal(survival.sim.snapshot().status.mode,'play');
+      if(outcome==='lost'){
+        for(let i=0;i<600&&survival.sim.snapshot().status.mode==='play';i++)ui.advance(1/60);
+        assert.equal(survival.sim.snapshot().status.mode,'lost');
+        screen=projection();
+        assert.equal(node(screen,'result_card').visible,true);
+        assert.equal(node(screen,'result_message').resolvedText,'추적 가시에 닿았습니다. 다시 도전하세요.');
+      }else{
+        for(let i=0;i<20*60&&survival.sim.snapshot().status.mode==='play';i++){
+          const t=i/60,angle=Math.PI+t*2*Math.PI/15,targetX=5.5*Math.cos(angle),targetZ=5.5*Math.sin(angle);
+          const [x,,z]=pose(survival.sim).p,right=(targetX-x)*Math.cos(.34)-(targetZ-z)*Math.sin(.34),forward=-(targetX-x)*Math.sin(.34)-(targetZ-z)*Math.cos(.34);
+          const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+          ui.input({keys,jump:0,interact:0,paused:false});ui.advance(1/60);
+        }
+        assert.equal(survival.sim.snapshot().status.mode,'won');
+        screen=projection();
+        assert.equal(node(screen,'result_card').visible,true);
+        assert.equal(node(screen,'result_message').resolvedText,'20초 동안 살아남았습니다!');
+      }
+      assert.equal(node(screen,'result_title').visible,true);
+    }finally{ui.dispose();}
+  };
+  run('lost');
+  run('won');
+});
+
 test('generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes',()=>{
   const pursuit=open('Survive');
   try{

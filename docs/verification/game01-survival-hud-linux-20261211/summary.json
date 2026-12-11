@@ -71,7 +71,32 @@
     "number": 194,
     "url": "https://github.com/zxcv859500/vibereal/pull/194",
     "base": "main",
-    "state": "open"
+    "state": "merged",
+    "finalReviewedHead": "df47f02c49e3ffde956f68008f9020bddd032137",
+    "mergeCommit": "1cce392a9c4915c09e9b36d71a7387394a6410dc",
+    "mergedAt": "2026-12-11T02:40:24Z",
+    "finalReviewComment": "https://github.com/zxcv859500/vibereal/pull/194#issuecomment-7607867046"
   },
-  "reviewStatus": "Independent subagent review pending."
+  "reviewStatus": "Independent subagent final review found no actionable findings.",
+  "branchCleanup": {
+    "remoteFeatureBranch": "deleted",
+    "localFeatureBranch": "deleted"
+  },
+  "workflow": {
+    "runId": 48698887762,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48698887762",
+    "headSha": "df47f02c49e3ffde956f68008f9020bddd032137",
+    "status": "completed",
+    "conclusion": "success",
+    "jobResults": {
+      "documentationOnlyChangeGuard": "success",
+      "linuxFullRegression": "skipped",
+      "macOSNativePackageAndCPU": "skipped",
+      "windowsX64HostChecks": "skipped"
+    },
+    "combinedStatus": "pending",
+    "statusContexts": 0,
+    "checkRuns": 4,
+    "notes": "The successful run only performed its documentation-only change guard. Local verification is not a GitHub status check."
+  }
 }

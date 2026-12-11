@@ -104,6 +104,20 @@
               "scope": "level",
               "type": "number",
               "initial": 0
+            },
+            {
+              "id": "result_visible",
+              "name": "결과 표시",
+              "scope": "level",
+              "type": "boolean",
+              "initial": false
+            },
+            {
+              "id": "result_message",
+              "name": "결과 메시지",
+              "scope": "level",
+              "type": "string",
+              "initial": ""
             }
           ],
           "signals": [],
@@ -344,6 +358,16 @@
               "conditions": [],
               "actions": [
                 {
+                  "type": "set",
+                  "variable": "level:result_message",
+                  "value": "추적 가시에 닿았습니다. 다시 도전하세요."
+                },
+                {
+                  "type": "set",
+                  "variable": "level:result_visible",
+                  "value": true
+                },
+                {
                   "type": "lose",
                   "text": "추적 가시에 닿았습니다. 다시 도전하세요."
                 }
@@ -360,6 +384,16 @@
               "conditions": [],
               "actions": [
                 {
+                  "type": "set",
+                  "variable": "level:result_message",
+                  "value": "20초 동안 살아남았습니다!"
+                },
+                {
+                  "type": "set",
+                  "variable": "level:result_visible",
+                  "value": true
+                },
+                {
                   "type": "win",
                   "text": "20초 동안 살아남았습니다!"
                 }
@@ -374,5 +408,179 @@
   ],
   "prefabs": [],
   "prefabInstances": [],
-  "prefabRuleOrders": {}
+  "prefabRuleOrders": {},
+  "ui": {
+    "version": 5,
+    "referenceSize": [
+      1280,
+      720
+    ],
+    "images": [],
+    "screens": [
+      {
+        "id": "survival_result",
+        "name": "생존 결과",
+        "role": "overlay",
+        "modal": false,
+        "levels": [
+          "main"
+        ],
+        "root": "root",
+        "nodes": [
+          {
+            "id": "root",
+            "name": "root",
+            "type": "container",
+            "parent": "",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                0,
+                0
+              ],
+              "size": [
+                1280,
+                720
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": false,
+            "background": "#00000000"
+          },
+          {
+            "id": "result_card",
+            "name": "결과 카드",
+            "type": "container",
+            "parent": "root",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                320,
+                248
+              ],
+              "size": [
+                640,
+                224
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "layout": "canvas",
+            "gap": 0,
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "clip": false,
+            "background": "#102030f2",
+            "bindings": {
+              "visible": {
+                "variable": "level:result_visible",
+                "type": "boolean",
+                "fallback": false
+              }
+            }
+          },
+          {
+            "id": "result_title",
+            "name": "결과 제목",
+            "type": "text",
+            "parent": "result_card",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                40,
+                30
+              ],
+              "size": [
+                560,
+                52
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "생존 결과",
+            "fontSize": 32,
+            "color": "#d9f6a0ff",
+            "align": "center",
+            "wrap": true
+          },
+          {
+            "id": "result_message",
+            "name": "결과 메시지",
+            "type": "text",
+            "parent": "result_card",
+            "rect": {
+              "anchor": [
+                0,
+                0
+              ],
+              "pivot": [
+                0,
+                0
+              ],
+              "position": [
+                40,
+                104
+              ],
+              "size": [
+                560,
+                72
+              ]
+            },
+            "visible": true,
+            "enabled": true,
+            "hitTest": "none",
+            "text": "결과 메시지가 여기에 표시됩니다.",
+            "fontSize": 22,
+            "color": "#ffffffff",
+            "align": "center",
+            "wrap": true,
+            "bindings": {
+              "text": {
+                "variable": "level:result_message",
+                "type": "string",
+                "fallback": ""
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
 }
