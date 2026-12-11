@@ -1,0 +1,69 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ OBJ normalizes coordinates and triangulates a concave negative-index face (3.982238ms)
+✔ OBJ preserves UV and normal seams as per-vertex mesh attributes (6.483188ms)
+✔ OBJ rejects invalid coordinates, out-of-range references, wireframes and oversized data (20.926455ms)
+✔ old scenes round-trip and model geometry has independent storage and budgets (10.589783ms)
+✔ project asset references round-trip, render imported topology and account for every placed copy (144.349384ms)
+✔ browser scene build binds assigned project PNGs to imported UV meshes and releases them on rebuild (46.753282ms)
+✔ HTML player canvas clicks share the cumulative E interaction input (52.011437ms)
+✔ HTML player interaction key can be rebound without changing clicks or reserved controls (56.225424ms)
+✔ legacy collectible keeps live rotation preview until its drag is committed (168.050414ms)
+✔ multi-selection translates, rotates, and scales around shared and active pivots (122.861166ms)
+✖ viewport selection forwards modifier keys for editor multi-selection (77.635154ms)
+✔ multi-selection transforms a selected parent and child only once (27.689733ms)
+✔ play viewport interpolates poses and sheared affine transforms at 30, 60, and 120 Hz (160.810792ms)
+✔ logical entities have selectable viewport markers and can be focused (201.370486ms)
+✔ arriving viewport shows the destination and visit before the worker posts its first frame (38.778704ms)
+✔ all starter worlds can be won by moving; timers, hazards, jump and model overrides survive restart (284.680425ms)
+✔ physics preview synchronizes mesh poses, native GPU geometry and restores the editable scene (426.689491ms)
+✔ selected renderless collider and trigger gizmos match affine physics shapes (186.347098ms)
+✔ renderless collider handles preview drags, commit once, and cancel without a commit (101.915487ms)
+✔ coincident collider and trigger handles stay independently targetable (18.238937ms)
+✔ sphere size handle clamps one shared radius delta at both component bounds (47.190903ms)
+✔ native preview rejects a complete draw list over its budget before returning partial geometry (23.459143ms)
+✔ blocking WebGL keeps scene editing, native snapshots and physical simulation available (244.241768ms)
+✔ WebGL context loss clears held play input and reports restoration (48.479394ms)
+✔ stopping a stalled runtime restores the scene and ignores late frames from an old run (20.839997ms)
+✔ browser and native preview retain authored shear through play and stop (66.787256ms)
+✔ browser custom controller renders component meshes and restores visibility in both directions (48.759103ms)
+✔ player input settings rebind and persist an allowed interaction key per exported game (3.485574ms)
+✔ reset restores E and storage failures keep the selected key for the current session (0.906729ms)
+✔ only unreserved letter and digit keys can be assigned (0.313139ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 29
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2895.360701
+
+✖ failing tests:
+
+test at tests/engine.test.cjs:379:1
+✖ viewport selection forwards modifier keys for editor multi-selection (77.635154ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+      ctrlKey: true,
+  +   id: null,
+  -   id: 'crystal-1',
+      metaKey: false
+    }
+
+      at TestContext.<anonymous> (/workspace/vibereal/tests/engine.test.cjs:386:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { id: null, ctrlKey: true, metaKey: false },
+    expected: { id: 'crystal-1', ctrlKey: true, metaKey: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

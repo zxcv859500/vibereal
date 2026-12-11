@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-11",
+  "objective": "INPUT-01 P1 feature slice: let players rebind the interaction key in exported HTML games and retain the preference in browser storage.",
+  "branch": "codex/input01-html-interact-rebind-20261211",
+  "baseCommit": "762cfd182f61e83b9515e91df7cbdec7e3cca1a6",
+  "changes": [
+    "Exported HTML games include an accessible interaction-key settings dialog with capture, reset-to-E, reserved-key rejection, and a clear persistence status.",
+    "Letter and digit bindings are stored per exported game in localStorage and restored on a later open; blocked storage falls back to the current session without breaking gameplay.",
+    "The HTML engine sends the selected keyboard binding through the existing cumulative interact counter; click interaction remains on the same action, and rebinding clears held keys to avoid stuck input.",
+    "HTML export tests ensure the settings controller is embedded, and the user manual documents the browser preference separately from the fixed native E key."
+  ],
+  "checks": {
+    "nodeTargeted": {
+      "command": "node --test tests/engine.test.cjs tests/player-controls.test.cjs",
+      "exitCode": 0,
+      "result": "30 passed, 0 failed. Covers click/E/shared action, custom letters and digits, active rebinding, repeat suppression, reserved keys, per-game storage, restore, reset, storage failure and blocked localStorage access.",
+      "log": "node-targeted.log"
+    },
+    "nodeTargetedConcurrentObservation": {
+      "command": "node --test tests/engine.test.cjs tests/player-controls.test.cjs, run alongside npm test",
+      "result": "One unrelated viewport-selection assertion failed under the simultaneous run. The exact same target suite then passed 30/30 when rerun alone; both logs are preserved.",
+      "firstRunLog": "node-targeted-concurrent-flake.log",
+      "isolatedRerunLog": "node-targeted.log"
+    },
+    "goHTMLExport": {
+      "command": "go test ./internal/studio -run 'TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding|TestGameReleaseHTMLDefaultsAndInheritedTitle' -count=1",
+      "exitCode": 0,
+      "result": "HTML release and default export paths embed the player settings code without leaving its template token.",
+      "log": "go-html-export.log"
+    },
+    "goVet": {
+      "command": "go vet ./internal/studio",
+      "exitCode": 0,
+      "log": "go-vet.log"
+    },
+    "javascriptSyntax": {
+      "command": "node --check web/engine.js && node --check web/player-controls.js",
+      "exitCode": 0,
+      "log": "javascript-syntax.log"
+    },
+    "diff": {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "log": "diff-check.log"
+    },
+    "fullNodeSuite": {
+      "command": "npm test",
+      "current": {
+        "total": 716,
+        "passed": 712,
+        "failed": 4,
+        "durationMs": 14397.295913,
+        "log": "node-full-suite.log"
+      },
+      "baseline": {
+        "source": "PR #205 reviewed source, merged unchanged by PR #205 and docs closeout commit 762cfd1",
+        "total": 712,
+        "passed": 708,
+        "failed": 4,
+        "evidence": "../input01-html-pointer-interaction-linux-20261211/summary.json"
+      },
+      "result": "The feature adds four passing tests and no new failures. The same four pre-existing tests still fail on the unchanged baseline.",
+      "failingTests": [
+        "tests/generation-origins.test.cjs:94:1 late behavior commit and physics finalize failure roll back origins together with actual program state",
+        "tests/generation-origins.test.cjs:150:1 generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
+        "tests/levels.test.cjs:137:1 HTML carries generic health and inventory from one custom level into the next",
+        "tests/visit-generation-history.test.cjs:194:1 late lifecycle failure after import preserves the imported immutable history and generation counter"
+      ]
+    }
+  },
+  "sourceSha256": {
+    "web/engine.js": "871581c40794985cea5831abc8e5fb08821033606307a28e6b6c05a3bc308371",
+    "web/player-controls.js": "b02ec2cb79360469353e14c0ad6ce1a0627a59d6f08fae77c582c84544508bea",
+    "web/player.tmpl": "eb4992909ec4602dc89d1f676a4ca2ef70c39bc5e2c68cde304b960a39917c9a",
+    "internal/studio/export.go": "36ee006aa1d57e9ebedb705770bf5cc1b37fef5487bfd664104efd6ebc78abfe",
+    "internal/studio/export_release_html_test.go": "b80e62df009609a4a2144c1cf0a7871673f58755d6fe598eed84eef2623fb034",
+    "tests/engine.test.cjs": "e4011f80de2df3c8b2d77ce22ec0fcba47356ec0a2df79e7ed26c00ebeb1991f",
+    "tests/player-controls.test.cjs": "5ea0e508ae23f791125578526d01fcc91370d3970108b509e7d15afbb7d87320",
+    "web/manual.html": "549b897e0347be145cba7874b0d42651ab526bf96311510946db98c1c9d00ffc",
+    "docs/REMAINING-WORK.ko.md": "dd2692bff361b313d999bbb5c69662381fd2a6cd79bdd2c03badbcfbae723914",
+    "docs/ROADMAP.ko.md": "67bbcbfdc0923ed737c75e5923c701b84ac9d1518a54c2128fbacedb87976c0b"
+  },
+  "review": {
+    "independentReview": "pending"
+  },
+  "logHandling": "Trailing whitespace on blank Node TAP output lines was trimmed so staged git diff --check is clean; test names, assertions, results and counts are unchanged.",
+  "limits": [
+    "The interaction and settings paths were verified in the Linux Node DOM/runtime harness and rendered HTML export tests; no real browser launch, GPU, or packaged/device acceptance was run.",
+    "Browser storage may be denied for local files or by privacy policy. The UI detects read/write failure and keeps the chosen key active for the current session.",
+    "Native Mac/Windows key remapping, action contexts, sensitivity and gamepad mapping remain separate INPUT-01 work.",
+    "GitHub Actions were not manually started or rerun. Local results are not GitHub status checks."
+  ]
+}

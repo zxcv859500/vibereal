@@ -68,6 +68,9 @@ func TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding(t *testing.T) {
 			if strings.Count(page, icon) != 1 || strings.Contains(string(raw), p.Release.Icon.PNG) || strings.Contains(page, "@@GAME_ICON@@") {
 				t.Fatal("favicon missing or bundled into runtime data")
 			}
+			if strings.Contains(page, "@@PLAYER_CONTROLS@@") || !strings.Contains(page, "조작 설정") || !strings.Contains(page, "player-input:v1:") {
+				t.Fatal("HTML player input settings were not embedded")
+			}
 			after, _ := p.portable()
 			if !bytes.Equal(before, after) || p.Version != version {
 				t.Fatal("export changed authoring source")
@@ -88,6 +91,9 @@ func TestGameReleaseHTMLDefaultsAndInheritedTitle(t *testing.T) {
 		core, err := parseProject(htmlReleasePayload(t, page))
 		if err != nil || core.Name != p.Name || core.Version != 3 || core.Release != nil || strings.Contains(page, `rel="icon"`) || strings.Contains(page, "@@GAME_ICON@@") {
 			t.Fatal("default/inherited HTML identity", err)
+		}
+		if strings.Contains(page, "@@PLAYER_CONTROLS@@") || !strings.Contains(page, "inputSettings.mount(game.setInteractionCode)") {
+			t.Fatal("default HTML export omitted the standalone control settings")
 		}
 	}
 	p.Name = " old project "

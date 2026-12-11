@@ -10,6 +10,9 @@
     const {palettes,makeArt,asset,terrain,background}=window.VibeArt;
     const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions);
     let scene=validate(input,projectFunctions);
+    const reservedInteractionCodes=new Set(['KeyW','KeyA','KeyS','KeyD','KeyR','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
+    const isInteractionCode=code=>typeof code==='string'&&/^(?:Key[A-Z]|Digit[0-9])$/.test(code)&&!reservedInteractionCodes.has(code);
+    let interactionCode=isInteractionCode(options.interactionCode)?options.interactionCode:'KeyE';
     const T=window.THREE, H=globalThis.VibeTransforms;
     if(!T) throw new Error('3D 라이브러리를 불러올 수 없습니다.');
     let renderer=null;
@@ -640,11 +643,22 @@
       return colliders;
     }
 
+    const gameKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR',interactionCode]);
     let interactions=0,interactHeld=false;
     function inputChanged() {
-      if(held.has('KeyE')&&!interactHeld)interactions++;
-      interactHeld=held.has('KeyE');
+      if(held.has(interactionCode)&&!interactHeld)interactions++;
+      interactHeld=held.has(interactionCode);
       runtime?.input({keys:[...held], jump:jumps,interact:interactions, paused:Boolean(document.hidden)});
+    }
+
+    function setInteractionCode(code) {
+      if(!isInteractionCode(code))return false;
+      interactionCode=code;
+      gameKeys.add(code);
+      held.clear();
+      interactHeld=false;
+      inputChanged();
+      return true;
     }
 
     function clearRuntime() {
@@ -1077,7 +1091,6 @@
       if(mode!=='edit') return;
       event.preventDefault(); zoom=clamp(zoom*Math.exp(-clamp(event.deltaY,-120,120)*0.0018),0.45,6);updateCamera(0,true);updateSelectionGizmo();updateTransformGizmo();
     },{passive:false});
-    const gameKeys=new Set(['KeyW','KeyS','KeyA','KeyD','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR']);
     listen(window,'keydown',e=>{
       if(e.code==='Escape'&&transformDrag){e.preventDefault();finishTransformDrag(false);return;}
       if(e.code==='Escape'&&shapeDrag){e.preventDefault();finishShapeDrag(false);return;}
@@ -1215,7 +1228,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode};
   }
   window.VibeEngine.mount=mount;
 })();
