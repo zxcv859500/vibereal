@@ -10,8 +10,16 @@
     "sceneVersion": 12,
     "behaviorVersion": 16,
     "checkpoints": [
-      { "actor": "checkpoint", "positionX": 3, "progressIndex": 1 },
-      { "actor": "checkpoint_2", "positionX": 6, "progressIndex": 2 }
+      {
+        "actor": "checkpoint",
+        "positionX": 3,
+        "progressIndex": 1
+      },
+      {
+        "actor": "checkpoint_2",
+        "positionX": 6,
+        "progressIndex": 2
+      }
     ],
     "policy": "Level variable checkpoint_index advances from 0 to 1 to 2. Each once-only trigger is guarded by checkpoint_index < its own index, preventing an older point from replacing a newer respawn point."
   },
@@ -61,5 +69,31 @@
     "Checkpoint progress is level-session state and does not establish packaged save/continue behavior.",
     "These Linux results are not GitHub status checks."
   ],
-  "githubCheckPublished": false
+  "githubCheckPublished": false,
+  "pullRequest": {
+    "number": 196,
+    "url": "https://github.com/zxcv859500/vibereal/pull/196",
+    "base": "main",
+    "state": "merged",
+    "headWhenOpened": "f9e86a5e8b313e0e085768082978b8a0a3321ff4",
+    "finalReviewedHead": "f9e86a5e8b313e0e085768082978b8a0a3321ff4",
+    "mergeCommit": "22334130dbf2822473049d8c93e5f6d5a667b604",
+    "mergedAt": "2026-12-11T03:28:01Z",
+    "finalReviewComment": "https://github.com/zxcv859500/vibereal/pull/196#issuecomment-7608719359"
+  },
+  "reviewStatus": "Independent subagent final review found no actionable findings; review scope and verification were posted as a separate top-level PR comment.",
+  "workflow": {
+    "runId": 48705295817,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48705295817",
+    "headSha": "f9e86a5e8b313e0e085768082978b8a0a3321ff4",
+    "statusAtLastSnapshot": "in_progress",
+    "combinedStatusAtLastSnapshot": "pending",
+    "statusContexts": 0,
+    "actionsManuallyStartedOrRerun": false,
+    "notes": "One-time snapshot before merge. The run was not polled, started, or rerun. Local Linux verification is not a GitHub status check."
+  },
+  "branchCleanup": {
+    "remoteFeatureBranch": "deleted",
+    "localFeatureBranch": "deleted"
+  }
 }

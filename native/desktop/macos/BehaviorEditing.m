@@ -78,7 +78,7 @@
         _runtimeLogicWindow=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,600,400)
             styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable
             backing:NSBackingStoreBuffered defer:NO];
-        _runtimeLogicWindow.title=@"실행 변수 · 읽기 전용";_runtimeLogicWindow.releasedWhenClosed=NO;
+        _runtimeLogicWindow.title=@"실행 변수 · 규칙 진단";_runtimeLogicWindow.releasedWhenClosed=NO;
         _runtimeLogicText=[[NSTextView alloc] initWithFrame:NSMakeRect(0,0,580,380)];
         _runtimeLogicText.editable=NO;_runtimeLogicText.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
         NSScrollView *scroll=[NSScrollView new];scroll.hasVerticalScroller=YES;scroll.documentView=_runtimeLogicText;
@@ -91,10 +91,27 @@
 }
 - (void)refreshRuntimeVariables {
     if(!_runtimeLogicText)return;
-    NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 값입니다. 제작 초기값과 분리되어 있습니다.\n\n":@"플레이를 시작하면 실행 중 변수를 표시합니다.\n\n"];
+    NSMutableString *text=[NSMutableString stringWithString:_playing?@"플레이 중 읽기 전용 값과 최근 규칙 조건 평가입니다. 제작 초기값과 분리되어 있습니다.\n\n":@"플레이를 시작하면 읽기 전용 실행 변수와 규칙 조건 평가를 표시합니다.\n\n"];
     NSDictionary *values=_runtimeLogic[@"variables"];
     for(NSString *key in [[values allKeys] sortedArrayUsingSelector:@selector(compare:)])
         [text appendFormat:@"%@  =  %@\n",key,values[key]];
+    [text appendString:@"\n최근 규칙 조건 평가 (최대 16개)\n"];
+    NSDictionary *operators=@{@"eq":@"==",@"ne":@"!=",@"lt":@"<",@"lte":@"<=",@"gt":@">",@"gte":@">="};
+    for(NSDictionary *entry in _runtimeRuleTrace ?: @[]) {
+        NSDictionary *event=[entry[@"event"] isKindOfClass:NSDictionary.class]?entry[@"event"]:@{};
+        NSString *eventName=event[@"type"] ?: @"?";
+        if(event[@"variable"])eventName=[eventName stringByAppendingFormat:@" %@",event[@"variable"]];
+        if(event[@"name"])eventName=[eventName stringByAppendingFormat:@" %@",event[@"name"]];
+        NSString *result=[entry[@"result"] isEqual:@"condition-pass"]?@"조건 충족":@"조건 불일치";
+        [text appendFormat:@"\n%@ · 규칙 %@%@ — %@\n",eventName,entry[@"ruleId"] ?: @"?",entry[@"owner"]?[NSString stringWithFormat:@" · 액터 %@",entry[@"owner"]]:@"",result];
+        for(NSDictionary *condition in entry[@"conditions"] ?: @[]) {
+            NSString *op=operators[condition[@"op"]] ?: condition[@"op"] ?: @"?";
+            [text appendFormat:@"  %@: %@ %@ %@  %@\n",condition[@"variable"] ?: @"?",condition[@"actual"] ?: @"?",op,condition[@"expected"] ?: @"?",[condition[@"passed"] boolValue]?@"통과":@"실패"];
+        }
+        if([entry[@"truncated"] boolValue])[text appendString:@"  나머지 조건은 생략했습니다.\n"];
+        if([entry[@"shortCircuited"] boolValue])[text appendString:@"  실패한 조건 뒤는 평가하지 않았습니다.\n"];
+    }
+    if(!_runtimeRuleTrace.count)[text appendString:@"  아직 평가된 규칙이 없습니다.\n"];
     _runtimeLogicText.string=text;
 }
 - (void)receiveBehaviorPacket:(NSDictionary *)packet {
@@ -106,9 +123,10 @@
         _projectRevision=[packet[@"projectRevision"] isKindOfClass:NSString.class]?packet[@"projectRevision"]:nil;
         if([packet[@"componentCatalog"] isKindOfClass:NSDictionary.class])_componentCatalog=packet[@"componentCatalog"];
         if([packet[@"componentTypes"] isKindOfClass:NSArray.class])_componentTypes=packet[@"componentTypes"];
-        if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;[self refreshRuntimeVariables];}
+        if(![packet[@"playing"] boolValue]) {_runtimeLogic=nil;_runtimeRuleTrace=nil;[self refreshRuntimeVariables];}
     } else if([type isEqual:@"frame"]) {
         _runtimeLogic=packet[@"frame"][@"logic"];
+        _runtimeRuleTrace=[packet[@"frame"][@"ruleTrace"][@"entries"] isKindOfClass:NSArray.class]?packet[@"frame"][@"ruleTrace"][@"entries"]:@[];
         if(_runtimeLogicWindow.visible)[self refreshRuntimeVariables];
     }
     if(!_behaviorEditor.pending)return;

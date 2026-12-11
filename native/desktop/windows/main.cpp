@@ -1780,7 +1780,7 @@ void makeMenu() {
     menuItem(ed, prefabui::Inspect, L"선택 프리팹의 입력·재정의…");
     menuItem(ed, Components, L"선택한 엔티티 컴포넌트…");
     menuItem(ed, GameLogic, L"게임 행동…");
-    menuItem(ed, RuntimeVariables, L"실행 변수 · 읽기 전용…");
+    menuItem(ed, RuntimeVariables, L"실행 변수 · 규칙 진단…");
     menuItem(ed, ConvertPlayer, L"선택 액터를 일반 엔티티로 변환");
     menuItem(ed, Settings, L"AI 및 그래픽 설정…");
     menuItem(ed, Import, L"선택한 오브젝트에 OBJ 가져오기…");

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cwctype>
+#include <map>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -748,11 +749,36 @@ public:
 };
 HWND runtimeWindow = nullptr, runtimeText = nullptr;
 Json runtimeValues = Json::object();
+Json runtimeRuleTrace = Json::array();
 bool runtimePlaying = false;
 void refreshRuntime() {
     if (!runtimeText || !IsWindow(runtimeText)) return;
-    std::wstring s = runtimePlaying ? L"플레이 중 값 · 읽기 전용\r\n제작 초기값과 분리된 실행 상태입니다.\r\n\r\n" : L"플레이를 시작하면 실행 중 변수를 표시합니다.\r\n";
+    std::wstring s = runtimePlaying ? L"플레이 중 값 · 읽기 전용\r\n제작 초기값과 분리된 실행 상태입니다.\r\n\r\n" : L"플레이를 시작하면 실행 중 변수와 규칙 조건 평가를 표시합니다.\r\n";
     for (auto it = runtimeValues.begin(); it != runtimeValues.end(); ++it) s += wide(it.key()) + L" = " + display(it.value()) + L"\r\n";
+    s += L"\r\n최근 규칙 조건 평가 (최대 16개)\r\n";
+    const std::map<std::string,std::wstring> operators{{"eq",L"=="},{"ne",L"!="},{"lt",L"<"},{"lte",L"<="},{"gt",L">"},{"gte",L">="}};
+    for (const auto &entry : runtimeRuleTrace) {
+        const auto event = entry.value("event",Json::object());
+        std::wstring eventName=wide(event.value("type",std::string("?")));
+        if(event.contains("variable"))eventName+=L" "+wide(event.value("variable",std::string{}));
+        if(event.contains("name"))eventName+=L" "+wide(event.value("name",std::string{}));
+        const bool passed=entry.value("result",std::string{})=="condition-pass";
+        s+=L"\r\n"+eventName+L" · 규칙 "+wide(entry.value("ruleId",std::string("?")));
+        if(entry.contains("owner"))s+=L" · 액터 "+wide(entry.value("owner",std::string{}));
+        s+=passed?L" — 조건 충족\r\n":L" — 조건 불일치\r\n";
+        for(const auto &condition:entry.value("conditions",Json::array())) {
+            const auto op=condition.value("op",std::string("?"));
+            const auto label=operators.find(op);
+            s+=L"  "+wide(condition.value("variable",std::string("?")))+L": "+
+                wide(condition.value("actual",std::string("?")))+L" "+
+                (label==operators.end()?L"?":label->second)+L" "+
+                wide(condition.value("expected",std::string("?")))+
+                (condition.value("passed",false)?L"  통과\r\n":L"  실패\r\n");
+        }
+        if(entry.value("truncated",false))s+=L"  나머지 조건은 생략했습니다.\r\n";
+        if(entry.value("shortCircuited",false))s+=L"  실패한 조건 뒤는 평가하지 않았습니다.\r\n";
+    }
+    if(runtimeRuleTrace.empty())s+=L"  아직 평가된 규칙이 없습니다.\r\n";
     SetWindowTextW(runtimeText,s.c_str());
 }
 LRESULT CALLBACK runtimeProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
@@ -801,7 +827,7 @@ void runtime(HWND owner, HINSTANCE instance, HFONT font, int dpi) {
     if (!runtimeWindow || !IsWindow(runtimeWindow)) {
         WNDCLASSEXW cls{sizeof(cls)}; cls.hInstance = instance; cls.lpfnWndProc = runtimeProc;
         cls.lpszClassName = L"Vibereal.RuntimeVariables"; cls.hCursor = LoadCursor(nullptr,IDC_ARROW); RegisterClassExW(&cls);
-        runtimeWindow = CreateWindowExW(WS_EX_CONTROLPARENT,cls.lpszClassName,L"실행 변수 · 읽기 전용",WS_OVERLAPPEDWINDOW,
+        runtimeWindow = CreateWindowExW(WS_EX_CONTROLPARENT,cls.lpszClassName,L"실행 변수 · 규칙 진단",WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,CW_USEDEFAULT,MulDiv(650,dpi,96),MulDiv(430,dpi,96),owner,nullptr,instance,nullptr);
         if (!runtimeWindow) return;
         chrome::darkTitle(runtimeWindow);
@@ -816,13 +842,15 @@ void packet(const Json &message) {
     if (active) active->received(message);
     if (typesActive) typesActive->received(message);
     if (message.value("type","") == "connectionError") {
-        runtimePlaying = false; runtimeValues = Json::object(); refreshRuntime();
+        runtimePlaying = false; runtimeValues = Json::object(); runtimeRuleTrace=Json::array(); refreshRuntime();
     } else if (message.value("type","") == "state") {
         runtimePlaying = message.value("playing",false);
-        if (!runtimePlaying) runtimeValues = Json::object();
+        if (!runtimePlaying) {runtimeValues = Json::object();runtimeRuleTrace=Json::array();}
         refreshRuntime();
     } else if (message.value("type","") == "frame") {
-        runtimeValues = message.at("frame").value("logic",Json::object()).value("variables",Json::object());
+        const auto &frame=message.at("frame");
+        runtimeValues = frame.value("logic",Json::object()).value("variables",Json::object());
+        runtimeRuleTrace=frame.value("ruleTrace",Json::object()).value("entries",Json::array());
         if (runtimeWindow && IsWindowVisible(runtimeWindow)) refreshRuntime();
     }
 }

@@ -64,7 +64,7 @@ func TestLifecycleStartStrictEnvelope(t *testing.T) {
 	if _, err := ValidateStart(raw); err != nil {
 		t.Fatal(err)
 	}
-	if Version != 9 || MaxStartBytes != 16<<20 || MaxWorldStartBytes != 8<<20 || MaxFrameBytes != 512<<10 || MeshVersion != 2 || ProjectVersion != 13 || SceneVersion != 13 || RuntimeUIVersion != 1 {
+	if Version != 10 || MaxStartBytes != 16<<20 || MaxWorldStartBytes != 8<<20 || MaxFrameBytes != 512<<10 || MeshVersion != 2 || ProjectVersion != 13 || SceneVersion != 13 || RuntimeUIVersion != 1 {
 		t.Fatal("unapproved protocol/capability change")
 	}
 	cases := map[string]func(map[string]any){
@@ -216,8 +216,12 @@ func TestLifecycleFrameTransitionsAndAtomicRejection(t *testing.T) {
 		t.Fatal(err)
 	}
 	frame := lifecycleTestFrame(t, v.previous)
+	frame["ruleTrace"] = map[string]any{"version": 1, "entries": []any{
+		map[string]any{"ruleId": "door_rule", "event": map[string]any{"type": "change", "variable": "game:keyCount"},
+			"result": "condition-fail", "conditions": []any{map[string]any{"variable": "game:keyCount", "op": "gte", "actual": "1", "expected": "2", "passed": false}}, "truncated": false, "shortCircuited": true},
+	}}
 	if err := v.Validate(registryJSON(t, frame)); err != nil {
-		t.Fatal(err)
+		t.Fatal("valid read-only rule trace rejected", err)
 	}
 	// Actor/pose array order is not registry revision semantics.
 	same := v.previous.Snapshot()

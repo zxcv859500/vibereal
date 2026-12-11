@@ -361,7 +361,7 @@ func idList(raw json.RawMessage, ids map[string]bool, max int) bool {
 	return true
 }
 func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
-	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents", "status poses hidden playTime")
+	f, err := Object(raw, "status poses hidden playTime logic portal visit audioEvents ruleTrace", "status poses hidden playTime")
 	if err != nil {
 		return err
 	}
@@ -418,6 +418,11 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 			return err
 		}
 	}
+	if trace, ok := f["ruleTrace"]; ok {
+		if err := validateRuleTrace(trace); err != nil {
+			return err
+		}
+	}
 	portal, hasPortal := f["portal"]
 	visit, hasVisit := f["visit"]
 	if hasPortal != hasVisit {
@@ -459,6 +464,90 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 		}
 	}
 	return nil
+}
+
+// Rule traces are bounded, read-only frame diagnostics. They are intentionally
+// separate from logic and visit state so checkpoints cannot persist them.
+func validateRuleTrace(raw json.RawMessage) error {
+	bad := errors.New("실행 규칙 진단을 확인하세요.")
+	if len(raw) > 64*1024 {
+		return bad
+	}
+	f, err := Object(raw, "version entries", "version entries")
+	if err != nil {
+		return bad
+	}
+	var version int
+	if json.Unmarshal(f["version"], &version) != nil || version != 1 {
+		return bad
+	}
+	entries, err := lifecycleArray(f["entries"], 16)
+	if err != nil {
+		return bad
+	}
+	allowedEvents := []string{"start", "update", "timer", "enter", "exit", "interact", "contactBegin", "contactEnd", "change", "signal"}
+	for _, rawEntry := range entries {
+		entry, err := Object(rawEntry, "ruleId owner event result conditions truncated shortCircuited", "ruleId event result conditions truncated shortCircuited")
+		if err != nil {
+			return bad
+		}
+		var ruleID, result string
+		var truncated, shortCircuited *bool
+		if json.Unmarshal(entry["ruleId"], &ruleID) != nil || !ValidID(ruleID) ||
+			json.Unmarshal(entry["result"], &result) != nil || !slices.Contains([]string{"condition-pass", "condition-fail"}, result) ||
+			json.Unmarshal(entry["truncated"], &truncated) != nil || truncated == nil ||
+			json.Unmarshal(entry["shortCircuited"], &shortCircuited) != nil || shortCircuited == nil {
+			return bad
+		}
+		if owner, ok := entry["owner"]; ok {
+			var id string
+			if json.Unmarshal(owner, &id) != nil || !ValidID(id) {
+				return bad
+			}
+		}
+		event, err := Object(entry["event"], "type variable name", "type")
+		if err != nil {
+			return bad
+		}
+		var eventType string
+		if json.Unmarshal(event["type"], &eventType) != nil || !slices.Contains(allowedEvents, eventType) {
+			return bad
+		}
+		if value, ok := event["variable"]; ok && !validTraceText(value, maxTraceVariableBytes) {
+			return bad
+		}
+		if value, ok := event["name"]; ok && !validTraceText(value, 128) {
+			return bad
+		}
+		conditions, err := lifecycleArray(entry["conditions"], 6)
+		if err != nil {
+			return bad
+		}
+		for _, rawCondition := range conditions {
+			condition, err := Object(rawCondition, "variable op actual expected passed", "variable op actual expected passed")
+			if err != nil || !validTraceText(condition["variable"], maxTraceVariableBytes) || !validTraceText(condition["actual"], 192) || !validTraceText(condition["expected"], 192) {
+				return bad
+			}
+			var op string
+			var passed *bool
+			if json.Unmarshal(condition["op"], &op) != nil || !slices.Contains([]string{"eq", "ne", "lt", "lte", "gt", "gte"}, op) ||
+				json.Unmarshal(condition["passed"], &passed) != nil || passed == nil {
+				return bad
+			}
+		}
+	}
+	return nil
+}
+
+// entity:<64-byte actor ID>:<64-byte variable ID> is the longest valid address.
+const maxTraceVariableBytes = len("entity:") + 64 + 1 + 64
+
+func validTraceText(raw json.RawMessage, maxBytes int) bool {
+	var value *string
+	if json.Unmarshal(raw, &value) != nil || value == nil || len(*value) > maxBytes || strings.ContainsAny(*value, "\x00\r\n") {
+		return false
+	}
+	return true
 }
 
 func validateState(raw json.RawMessage, ids map[string]bool) error {

@@ -192,7 +192,7 @@ static NSString *choiceTitle(NSString *key) {
         ],
         @[
             @"레벨", @[ @"프리팹 라이브러리…", @"showPrefabs:", @"" ], @[ @"선택 계층을 프리팹으로 저장…", @"capturePrefab:", @"" ], @[ @"레벨 관리…", @"showLevels:", @"" ], @[ @"새 레벨…", @"newLevel:", @"" ],
-            @[ @"레벨 행동·변수…", @"editLogic:", @"" ], @[ @"실행 변수 보기…", @"showRuntimeVariables:", @"" ],
+            @[ @"레벨 행동·변수…", @"editLogic:", @"" ], @[ @"실행 변수·규칙 진단…", @"showRuntimeVariables:", @"" ],
             @[ @"일반 엔티티 추가", @"addEntity:", @"" ], @[ @"선택 액터를 일반 엔티티로 변환", @"convertPlayer:", @"" ],
             @[ @"선택 엔티티의 컴포넌트…", @"editComponents:", @"" ],
             @[ @"플레이 / 종료", @"play:", @"p" ], @[ @"시작 레벨에서 플레이", @"playGame:", @"" ], @[ @"카메라 초기화", @"resetCamera:", @"" ],

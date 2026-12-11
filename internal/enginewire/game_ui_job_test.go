@@ -244,7 +244,7 @@ func TestGameUIProjectionImageResultRejectsNullAndOutOfBounds(t *testing.T) {
 }
 
 func TestGameUIProjectionJobAggregateBudgetsAndPlayableContract(t *testing.T) {
-	if Version != 9 || ProjectVersion != 13 || SceneVersion != 13 || AuthoringProjectVersion != 13 || ReadyMessage().ProjectVersion != 13 {
+	if Version != 10 || ProjectVersion != 13 || SceneVersion != 13 || AuthoringProjectVersion != 13 || ReadyMessage().ProjectVersion != 13 {
 		t.Fatal("authoring extension changed playable contract")
 	}
 	for _, rgba := range []bool{false, true} {

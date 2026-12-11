@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "feature": "DEBUG-01: show bounded recent event-matched rule condition results in the read-only runtime variables viewer",
+  "date": "2026-12-11",
+  "branch": "codex/debug01-rule-condition-trace-20261211",
+  "baseCommit": "22334130dbf2822473049d8c93e5f6d5a667b604",
+  "sourceHashes": "source-hashes.json",
+  "implementation": {
+    "enginewireVersion": 10,
+    "traceField": "frame.ruleTrace",
+    "limits": {
+      "entries": 16,
+      "conditionsPerEntry": 6,
+      "valuePreviewCodePoints": 40,
+      "encodedTraceBytes": 65536
+    },
+    "traceOutcome": "Stores current and expected condition previews and pass/fail. Marks conditions skipped after a failed condition. Keeps the latest record per rule instance.",
+    "stateBoundary": "Diagnostics are separate from behavior state and are omitted from checkpoints, portal visits, and pure previews."
+  },
+  "environment": {
+    "provider": "Codex Cloud",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "nativeTools": {
+      "xcodebuild": false,
+      "lipo": false,
+      "codesign": false,
+      "x86_64-w64-mingw32-g++": false
+    }
+  },
+  "checks": {
+    "behavior": {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "PASS",
+      "passed": 37,
+      "failed": 0,
+      "log": "logs/node-behavior.log"
+    },
+    "goPackages": {
+      "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-core-packages.log"
+    },
+    "goVet": {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    "nativeViewerSourceWiring": {
+      "command": "python3 tests/rule_trace_viewer_native.py",
+      "result": "PASS",
+      "log": "logs/native-source-wiring.log"
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/git-diff-check.log"
+    },
+    "fullNodeSuite": {
+      "command": "npm test",
+      "result": "KNOWN_BASELINE_FAILURE_OUTSIDE_CHANGED_FILES",
+      "passed": 690,
+      "failed": 1,
+      "failingTest": "tests/levels.test.cjs: HTML carries generic health and inventory from one custom level into the next",
+      "reason": "The unchanged standalone level runtime accepts project versions 3 through 10, while the unchanged Generic-Health-Inventory example is format 13. The test fails at the version guard before exercising rule diagnostics.",
+      "log": "logs/node-full-suite.log",
+      "snapshotCommit": "0d4a7c0e444ac30eb39e28a31d628115b28f0561",
+      "recheckedAfterReviewFixes": false
+    }
+  },
+  "limitations": [
+    "AppKit and Win32 native builds and actual viewer interaction require macOS and Windows toolchains/devices; Linux source wiring checks do not replace those acceptance steps.",
+    "This slice records only rules whose event filters matched and whose conditions were evaluated. It does not explain event-filter mismatches, expose component internals, or show function call stacks and locals.",
+    "A GitHub Actions run was not started or rerun. Local results are not GitHub status checks."
+  ],
+  "githubCheckPublished": false,
+  "review": {
+    "status": "reviewed-no-actionable-findings",
+    "rounds": [
+      {
+        "number": 1,
+        "reviewedHead": "0d4a7c0e444ac30eb39e28a31d628115b28f0561",
+        "reviewer": "independent subagent",
+        "findings": [
+          {
+            "severity": "P1",
+            "file": "internal/enginewire/validate.go",
+            "issue": "valid entity variable addresses can be 136 bytes, exceeding the 128-byte diagnostics cap and rejecting otherwise valid frames",
+            "resolution": "raised the variable-address cap to the exact maximum supported entity key length and added max-length acceptance plus over-limit rejection coverage"
+          },
+          {
+            "severity": "P2",
+            "file": "web/runtime/behavior.js",
+            "issue": "every failed rule was marked short-circuited, including rules with no later condition",
+            "resolution": "the marker now reports true only when a later condition was not evaluated; added a single-condition regression and kept a multi-condition short-circuit case"
+          }
+        ],
+        "revalidation": {
+          "nodeBehavior": "PASS 37/37",
+          "goCorePackages": "PASS ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+          "goVet": "PASS on the same packages",
+          "nativeViewerSourceWiring": "PASS",
+          "diffCheck": "PASS"
+        }
+      },
+      {
+        "number": 2,
+        "reviewedHead": "24bf64d60ad85eadff277549cddc9d6cd5fe2f59",
+        "baseCommit": "22334130dbf2822473049d8c93e5f6d5a667b604",
+        "reviewer": "same independent subagent",
+        "findings": [],
+        "result": "No further actionable findings; maximum valid key length, short-circuit truth, regression coverage, and evidence were confirmed."
+      }
+    ]
+  }
+}
