@@ -1,10 +1,10 @@
 {
   "feature": "INPUT-01 exported HTML player keyboard action bindings",
-  "status": "re-review-no-findings-awaiting-evidence-follow-up-review",
+  "status": "merged",
   "branch": "codex/input01-html-player-action-bindings-20261211",
   "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
   "recorded_at": "2026-12-11T13:36:24Z",
-  "updated_at": "2026-12-11T13:56:17Z",
+  "updated_at": "2026-12-11T14:01:58Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "actions": [
@@ -100,7 +100,12 @@
     "initial_head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445",
     "review_resolution_commit_sha": "18e95eaa3157b2bbd58ef0c8c074407877814c2a",
     "re_review_head_sha": "72decb0ffe5659e96ba7bfb1e3099461c7e41e1d",
-    "re_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622700930"
+    "re_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622700930",
+    "final_head_sha": "ec0c99e3c6c5d823a4f52a74b450c285aa8a979d",
+    "final_head_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622769705",
+    "merged_at": "2026-12-11T13:59:06Z",
+    "merge_commit_sha": "b25df83ef2c09f6a8b7fe67b19739f18ee973ee9",
+    "merge_method": "squash"
   },
   "review": {
     "initial_review": {
@@ -138,6 +143,14 @@
       ],
       "validation": "Reviewer did not rerun tests; product Node, Go and Linux Chromium verification from the implementation head remains the applicable code evidence. This documentation/evidence-only follow-up does not alter product code.",
       "github_workflows": "No pull_request workflow runs or combined statuses were present for this exact head; Actions were not started."
+    },
+    "evidence_followup_review": {
+      "head_sha": "ec0c99e3c6c5d823a4f52a74b450c285aa8a979d",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622769705",
+      "actionable_findings": 0,
+      "scope": "Evidence and progress-document update only; no product code or tests changed.",
+      "validation": "Existing Linux Node, Go and Chromium results remain the applicable product evidence; documentation/evidence changes passed git diff --check and summary JSON parsing.",
+      "github_workflows": "No pull_request workflow runs or combined statuses were present for this exact head; Actions were not started."
     }
   },
   "github_observation": {
@@ -150,7 +163,10 @@
     "actions_started": false,
     "final_rereview_head_sha": "72decb0ffe5659e96ba7bfb1e3099461c7e41e1d",
     "final_rereview_workflow_runs": [],
-    "final_rereview_combined_statuses": []
+    "final_rereview_combined_statuses": [],
+    "final_head_sha": "ec0c99e3c6c5d823a4f52a74b450c285aa8a979d",
+    "final_head_workflow_runs": [],
+    "final_head_combined_statuses": []
   },
   "source_sha256": {
     "web/engine.js": "06f3e3ecb883ccdb93d2d7e66be34dc2470ec2567d5afa949be7e5a31e7e73dc",
@@ -170,5 +186,19 @@
     "logs/levels.log": "06eff15a2c7008010bc02e772b905ec830a10caea90a9115579aa134fb657fa4",
     "logs/player-controls.log": "f6345bba17c32af2ccc6f4d17fee3eed949670f53db9468f71622b2fb7fa179c",
     "logs/studio-export.log": "e85012a58d92a6e64f0466afc0c290f537ad94cca70f6988511eccdf39290dc0"
+  },
+  "merge": {
+    "merged": true,
+    "method": "squash",
+    "head_sha": "ec0c99e3c6c5d823a4f52a74b450c285aa8a979d",
+    "merge_commit_sha": "b25df83ef2c09f6a8b7fe67b19739f18ee973ee9",
+    "merged_at": "2026-12-11T13:59:06Z",
+    "final_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622769705"
+  },
+  "branch_cleanup": {
+    "branch": "codex/input01-html-player-action-bindings-20261211",
+    "local_deleted": true,
+    "remote_deleted": true,
+    "verified_at": "2026-12-11T14:01:58Z"
   }
 }
