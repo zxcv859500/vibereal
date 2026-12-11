@@ -103,7 +103,7 @@
   ],
   "githubCheckPublished": false,
   "review": {
-    "status": "independent review found no actionable issues on source head 8a6384ee1353132e61deedfd7de5e5c5a7ab7af0; evidence-only update pending exact-head confirmation",
+    "status": "independent review found no actionable issues on implementation head 8a6384ee1353132e61deedfd7de5e5c5a7ab7af0 and evidence head 291727d0f2478b87cb8462d21d233a4594b4216e",
     "rounds": [
       {
         "reviewedHead": "49d4f77dc3831019782cd3f7a98463c852f207eb",
@@ -125,6 +125,11 @@
         "reviewedHead": "8a6384ee1353132e61deedfd7de5e5c5a7ab7af0",
         "findings": [],
         "result": "No additional actionable findings."
+      },
+      {
+        "reviewedHead": "291727d0f2478b87cb8462d21d233a4594b4216e",
+        "findings": [],
+        "result": "Evidence-only update and source-hash manifest verified; no additional actionable findings."
       }
     ]
   }
