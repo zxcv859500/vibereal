@@ -583,11 +583,11 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 
 ## 오디오
 
-ASSET-02의 PCM WAV 보관을 바탕으로 AUDIO-01 첫 런타임 조각(PR #188)은 레벨 행동 형식17의 재생·정지·반복, 참조 에셋 배포, Mac/Windows native player 수명·일시 정지를 연결해 병합했다. 독립 리뷰 finding인 호스트 연결 실패 후 반복 음원 정지를 수정했고, Linux 표적 회귀와 native source/portable Windows validator를 확인했다([검증 근거](verification/audio01-runtime-playback-linux-20261210/summary.json)). 음원 streaming, 실행 중 출력 장치 전환, Mac/Windows GUI·오디오 장치 인수까지 마치기 전에는 AUDIO-01을 완료 처리하지 않는다. ASSET-02의 Studio 미리 듣기만으로 AUDIO-01 완료를 대체하지 않는다. CORE-03과 오디오 시스템을 기반으로 이어간다.
+ASSET-02의 PCM WAV 보관을 바탕으로 AUDIO-01 첫 런타임 조각(PR #188)은 레벨 행동 형식17의 재생·정지·반복, 참조 에셋 배포, Mac/Windows native player 수명·일시 정지를 연결해 병합했다. 독립 리뷰 finding인 호스트 연결 실패 후 반복 음원 정지를 수정했고, Linux 표적 회귀와 native source/portable Windows validator를 확인했다([기존 검증 근거](verification/audio01-runtime-playback-linux-20261210/summary.json)). 현재 feature 작업은 Mac AudioQueue와 Windows waveOut에 세 개의 64 KiB PCM 출력 버퍼를 연결한다. base64 WAV 전체는 계속 메모리에 있고 출력만 나눠 전송한다([현재 Linux 검증과 플랫폼 한계](verification/audio01-pcm-streaming-linux-20261211/summary.json)). 실행 중 출력 장치 전환, Mac/Windows GUI·오디오 장치 인수까지 마치기 전에는 AUDIO-01을 완료 처리하지 않는다. ASSET-02의 Studio 미리 듣기만으로 AUDIO-01 완료를 대체하지 않는다. CORE-03과 오디오 시스템을 기반으로 이어간다.
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| AUDIO-01 | 신규 · P1 | 음원 가져오기·재생·정지·반복·스트리밍·장치 처리 | 배경음과 효과음을 편집기·배포 게임에서 재생하고 일시 정지·창 전환·장치 변경을 처리한다. | 진행 중: PR #188에서 레벨 WAV 재생·정지·반복과 Mac/Windows 플레이어 source 경로를 병합하고 Linux 표적 검증했다. 스트리밍, 실행 중 출력 장치 변경과 실제 장치 인수 대기. [근거](verification/audio01-runtime-playback-linux-20261210/summary.json) |
+| AUDIO-01 | 신규 · P1 | 음원 가져오기·재생·정지·반복·스트리밍·장치 처리 | 배경음과 효과음을 편집기·배포 게임에서 재생하고 일시 정지·창 전환·장치 변경을 처리한다. | 진행 중: PR #188에서 레벨 WAV 재생·정지·반복과 Mac/Windows 플레이어 source 경로를 병합했다. 현재 작업은 Mac AudioQueue/Windows waveOut의 3×64 KiB PCM 출력 버퍼 스트리밍이다. 프로젝트 파일은 전체 메모리에 둔다. 실행 중 출력 장치 전환과 실제 장치 인수 대기. [현재 Linux 근거](verification/audio01-pcm-streaming-linux-20261211/summary.json) · [기존 런타임 근거](verification/audio01-runtime-playback-linux-20261210/summary.json) |
 | AUDIO-02 | 신규 · P1 | 공간 음원·거리 감쇠·믹서 버스·볼륨 설정 | 위치에 따라 들리는 소리가 달라지고 음악·효과음 음량을 게임 설정과 저장에 연결한다. | 대기 |
 | AUDIO-03 | 신규 · P2 | 이벤트·애니메이션 연동, 크로스페이드·음성·자막 | 발소리·공격·대사·레벨 전환의 소리 시점이 맞고 재시작 때 중복 재생되지 않는다. | 대기 |
 

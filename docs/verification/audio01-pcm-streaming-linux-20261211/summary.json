@@ -1,0 +1,56 @@
+{
+  "feature": "AUDIO-01 bounded PCM output streaming",
+  "date": "2026-12-11",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/audio01-pcm-streaming-20261210",
+  "base_commit": "59255a3e634522e17ca219b8ecc8bbcb27da8734",
+  "environment": {
+    "os": "Linux 6.18.64 x86_64",
+    "cxx": "Debian g++ 14.2.0",
+    "macos_sdk": false,
+    "mingw_cross_compiler": false
+  },
+  "implementation": {
+    "max_native_output_chunk_bytes": 65536,
+    "output_buffers_per_voice": 3,
+    "max_concurrent_voices": 8,
+    "pcm_sample_data_retained_in_memory": true,
+    "details": "Both native players decode the existing bounded project WAV into memory, then submit PCM frames through three reusable 64 KiB output buffers. This bounds queued output memory; it does not stream project bytes from disk. Windows completion is polled from WAVEHDR flags, avoiding callback-owned buffer lifetimes. macOS uses AudioQueue."
+  },
+  "validation": [
+    {
+      "command": "python3 -B tests/native_audio_streaming.py",
+      "result": "pass",
+      "details": "Compiles the shared PCM RIFF/WAVE parser and cursor with C++17, -Wall, -Wextra, and -Werror; covers odd chunk padding, malformed headers, frame-aligned chunk reads, final partial chunks, and loop wrap.",
+      "log": "logs/pcm-streaming.log"
+    },
+    {
+      "command": "python3 -B tests/native_audio_runtime.py",
+      "result": "pass",
+      "details": "Checks Mac AudioQueue and Windows waveOut bounded-buffer wiring, pause/resume, voice cap, event lifecycle, and build integration at source level.",
+      "log": "logs/native-audio-runtime.log"
+    },
+    {
+      "command": "python3 -B tests/native_wav_asset_library_wiring.py",
+      "result": "pass",
+      "details": "Existing WAV asset storage and preview wiring remains connected.",
+      "log": "logs/wav-asset-wiring.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "not_verified": [
+    "AppKit/macOS compilation and AudioQueue playback: Xcode and the macOS SDK are unavailable on this Linux runner.",
+    "Win32/Windows compilation and waveOut playback: MinGW and a Windows runner are unavailable.",
+    "Physical output-device playback, output-device removal/reselection, and GUI acceptance on macOS or Windows.",
+    "Output-device hot-switch recovery remains a separate AUDIO-01 task."
+  ],
+  "github": {
+    "pull_request": null,
+    "actions_started_or_rerun": false,
+    "local_results_posted_as_status_checks": false
+  }
+}

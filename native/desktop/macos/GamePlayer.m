@@ -6,6 +6,7 @@
 #import "GraphicsRecovery.h"
 #import "GamePlayerIcon.h"
 #import "SavegameSlotsEditor.h"
+#import "RuntimeAudio.h"
 #import <AppKit/AppKit.h>
 
 @interface GamePlayer ()
@@ -25,7 +26,7 @@
     NSString *_checkpointSaveRequestID;
     NSNumber *_savegameFrameAckResourceRevision;
     NSDictionary *_scene, *_displayScene, *_savegameSlotsState;
-    NSMutableArray<NSSound *> *_runtimeSounds;
+    NSMutableArray<VRRuntimeAudioPlayback *> *_runtimeSounds;
     NSString *_audioVisitEpoch;
     uint64_t _lastAudioSequence;
     BOOL _audioPaused;
@@ -270,7 +271,7 @@
     [_host send:@{@"type":@"input", @"keys":frozen ? @[] : keys, @"jump":@(jumps), @"paused":@(frozen)}];
 }
 - (void)stopRuntimeAudioPlayback {
-    for (NSSound *sound in _runtimeSounds) [sound stop];
+    for (VRRuntimeAudioPlayback *sound in _runtimeSounds) [sound stop];
     [_runtimeSounds removeAllObjects];
 }
 - (void)stopRuntimeAudioSession {
@@ -282,7 +283,7 @@
     BOOL paused=_manualPaused||_inactive||[phase isEqual:@"paused"]||(_viewport.hasRuntimeUI&&[_viewport.runtimeUIPhase isEqual:@"paused"]);
     if(_audioPaused==paused)return;
     _audioPaused=paused;
-    for(NSSound *sound in _runtimeSounds) { if(paused)[sound pause];else [sound resume]; }
+    for(VRRuntimeAudioPlayback *sound in _runtimeSounds) { if(paused)[sound pause];else [sound resume]; }
 }
 - (NSDictionary *)runtimeAudioAsset:(NSString *)assetID {
     for(NSDictionary *asset in _scene[@"assets"])
@@ -294,6 +295,7 @@
     if([epoch isKindOfClass:NSString.class]&&epoch.length&&![_audioVisitEpoch isEqual:epoch]){
         [self stopRuntimeAudioSession];_audioVisitEpoch=epoch;
     }
+    for(NSInteger i=(NSInteger)_runtimeSounds.count-1;i>=0;i--)if(![_runtimeSounds[(NSUInteger)i] isPlaying])[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];
     for(NSDictionary *event in events){
         uint64_t sequence=[event[@"seq"] unsignedLongLongValue];
         if(sequence<=_lastAudioSequence)continue;
@@ -304,13 +306,11 @@
         NSString *encoded=[asset[@"audioWav"] isKindOfClass:NSString.class]?asset[@"audioWav"]:@"";
         NSData *data=encoded.length<=((8*1024*1024+2)/3)*4?[[NSData alloc] initWithBase64EncodedString:encoded options:0]:nil;
         if(!data.length||data.length>8*1024*1024)continue;
-        for(NSInteger i=(NSInteger)_runtimeSounds.count-1;i>=0;i--)if(!_runtimeSounds[(NSUInteger)i].isPlaying)[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];
         while(_runtimeSounds.count>=8){[_runtimeSounds.firstObject stop];[_runtimeSounds removeObjectAtIndex:0];}
-        NSSound *sound=[[NSSound alloc] initWithData:data byReference:NO];
-        if(!sound)continue;
-        sound.loops=[event[@"loop"] boolValue];
+        VRRuntimeAudioPlayback *sound=[[VRRuntimeAudioPlayback alloc] initWithWAVData:data looping:[event[@"loop"] boolValue]];
+        if(!sound||![sound start]){[sound stop];continue;}
         [_runtimeSounds addObject:sound];
-        if([sound play]&&(_audioPaused||_manualPaused||_inactive||[frame[@"ui"][@"phase"] isEqual:@"paused"]))[sound pause];
+        if(_audioPaused||_manualPaused||_inactive||[frame[@"ui"][@"phase"] isEqual:@"paused"])[sound pause];
     }
     if(![frame[@"status"][@"mode"] isEqual:@"play"])[self stopRuntimeAudioPlayback];
     [self updateRuntimeAudioPauseState:frame];
