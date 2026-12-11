@@ -8,3 +8,4 @@ git diff --check
 go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle
 go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle
 go test -count=1 -run '^TestComponentTraceMatchesFrameAndLifecycleState$' ./internal/enginewire
+go test -count=1 -run '^TestComponentTrace(MatchesFrameAndLifecycleState|MatchesNonLifecycleSceneCapabilities|FrameContract)$' ./internal/enginewire

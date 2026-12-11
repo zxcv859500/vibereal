@@ -367,14 +367,15 @@ func ValidateFrame(raw json.RawMessage, ids map[string]bool) error {
 	if err != nil {
 		return err
 	}
-	if err := validateFrameFields(f, ids, nil, nil); err != nil {
+	if err := validateFrameFields(f, ids, nil, nil, nil, "", false); err != nil {
 		return err
 	}
 	_, err = validateAudioEvents(f["audioEvents"], nil, 0)
 	return err
 }
 
-func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, registry *ActorRegistry, programs *runtimeProgramLibrary) error {
+func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, registry *ActorRegistry, programs *runtimeProgramLibrary,
+	componentCapabilities map[string]actorComponentCapabilities, currentControllerID string, currentControllerKnown bool) error {
 	bad := errors.New("엔진 프레임의 상태·액터·좌표가 올바르지 않습니다.")
 	var elapsed float64
 	if json.Unmarshal(f["playTime"], &elapsed) != nil || !finite(elapsed, 1e12) || elapsed < 0 {
@@ -445,7 +446,12 @@ func validateFrameFields(f map[string]json.RawMessage, ids map[string]bool, regi
 		}
 	}
 	if trace, ok := f["componentTrace"]; ok {
-		if err := validateComponentTrace(trace, ids, hiddenSet, logicVisible, registry); err != nil {
+		for id, visible := range logicVisible {
+			if !visible && !hiddenSet[id] {
+				return bad
+			}
+		}
+		if err := validateComponentTrace(trace, ids, hiddenSet, logicVisible, registry, componentCapabilities, currentControllerID, currentControllerKnown); err != nil {
 			return err
 		}
 	}
@@ -799,7 +805,8 @@ func nullableDiagnosticVector(raw json.RawMessage) bool {
 
 // Component traces are transient read-only snapshots. Keep their separate
 // budget small enough to leave room for poses, logic, and the other traces.
-func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, logicVisible map[string]bool, registry *ActorRegistry) error {
+func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, logicVisible map[string]bool, registry *ActorRegistry,
+	componentCapabilities map[string]actorComponentCapabilities, currentControllerID string, currentControllerKnown bool) error {
 	bad := errors.New("컴포넌트 실행 진단을 확인하세요.")
 	if len(raw) > 32*1024 {
 		return bad
@@ -839,6 +846,7 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 		expectedActive := true
 		var expectedCapabilities actorComponentCapabilities
 		checkCapabilities := false
+		capabilityID := id
 		if registry != nil {
 			actor, exists := registry.Actor(id)
 			if !exists {
@@ -846,14 +854,15 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 			}
 			ref := &ActorRef{Session: registry.snapshot.Session, LevelID: registry.snapshot.LevelID, ActorID: id, Generation: actor.Generation}
 			expectedActive = registry.EffectiveActive(ref)
-			if registry.context != nil && registry.context.componentCapabilities != nil {
-				var exists bool
-				expectedCapabilities, exists = registry.context.componentCapabilities[actor.PrototypeID]
-				if !exists || *renderPresent != expectedCapabilities.render {
-					return bad
-				}
-				checkCapabilities = true
+			capabilityID = actor.PrototypeID
+		}
+		if componentCapabilities != nil {
+			var exists bool
+			expectedCapabilities, exists = componentCapabilities[capabilityID]
+			if !exists || *renderPresent != expectedCapabilities.render {
+				return bad
 			}
+			checkCapabilities = true
 		}
 		logicShown, hasLogicVisibility := logicVisible[id]
 		expectedVisible := expectedActive && *renderPresent && !hidden[id] && (!hasLogicVisibility || logicShown)
@@ -901,6 +910,9 @@ func validateComponentTrace(raw json.RawMessage, ids map[string]bool, hidden, lo
 			var facing *float64
 			if json.Unmarshal(fields["grounded"], &grounded) != nil || json.Unmarshal(fields["facingDegrees"], &facing) != nil ||
 				(grounded == nil) != (facing == nil) || (facing != nil && (!finite(*facing, 360) || *facing < 0 || *facing >= 360)) {
+				return bad
+			}
+			if currentControllerKnown && (id == currentControllerID) != (grounded != nil && facing != nil) {
 				return bad
 			}
 		}

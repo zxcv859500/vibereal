@@ -285,6 +285,9 @@ func TestLifecycleFrameTransitionsAndAtomicRejection(t *testing.T) {
 
 func TestComponentTraceMatchesFrameAndLifecycleState(t *testing.T) {
 	start := lifecycleTestStart(t)
+	startFields := lifecycleTestMap(t, start.Lifecycle)
+	startFields["prototypes"].([]any)[1].(map[string]any)["collider"] = map[string]any{"half": []int{1, 1, 1}, "offset": []int{0, 0, 0}}
+	start.Lifecycle = registryJSON(t, startFields)
 	v, err := NewFrameValidator(start)
 	if err != nil {
 		t.Fatal(err)
@@ -336,6 +339,12 @@ func TestComponentTraceMatchesFrameAndLifecycleState(t *testing.T) {
 			}
 		})
 	}
+	currentControllerWithoutValues := lifecycleTestMap(t, active)
+	currentControllerWithoutValues["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["controller"].(map[string]any)["grounded"] = nil
+	currentControllerWithoutValues["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["controller"].(map[string]any)["facingDegrees"] = nil
+	if err := v.Validate(registryJSON(t, currentControllerWithoutValues)); err == nil {
+		t.Fatal("current camera controller accepted missing live grounded/facing values")
+	}
 
 	inactiveSnapshot := v.previous.Snapshot()
 	inactiveSnapshot.Revision++
@@ -365,6 +374,72 @@ func TestComponentTraceMatchesFrameAndLifecycleState(t *testing.T) {
 	wrongVisibility["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["visible"] = true
 	if v.Validate(registryJSON(t, wrongVisibility)) == nil {
 		t.Fatal("component trace visibility contradicted frame hidden actors")
+	}
+}
+
+func TestComponentTraceMatchesNonLifecycleSceneCapabilities(t *testing.T) {
+	start := lifecycleTestStart(t)
+	start.Lifecycle = nil
+	start.VisitEpoch = ""
+	start.ResourceRevision = 0
+	v, err := NewFrameValidator(start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := map[string]any{"kind": "dynamic", "attached": true, "collisionGroup": 1, "collisionMask": -1, "collisionEnabled": true,
+		"linearVelocity": []int{0, 0, 0}, "angularVelocityDegrees": []int{0, 0, 0}}
+	frame := map[string]any{
+		"status":   map[string]any{"mode": "play", "collected": 0, "goal": 0, "remaining": nil, "message": ""},
+		"playTime": 0,
+		"poses": []any{
+			map[string]any{"id": "hero", "p": []int{0, 0, 0}, "q": []int{0, 0, 0, 1}, "matrix": []int{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}},
+			map[string]any{"id": "anchor", "p": []int{0, 0, 0}, "q": []int{0, 0, 0, 1}, "matrix": []int{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}},
+		},
+		"hidden": []string{},
+		"componentTrace": map[string]any{"version": 1, "entries": []any{
+			map[string]any{"id": "hero", "active": true, "renderPresent": false, "visible": false, "body": nil,
+				"controller": map[string]any{"grounded": true, "facingDegrees": 0}},
+			map[string]any{"id": "anchor", "active": true, "renderPresent": false, "visible": false, "body": nil, "controller": nil},
+		}, "truncated": false, "omitted": 0},
+	}
+	if err := v.Validate(registryJSON(t, frame)); err != nil {
+		t.Fatal("valid legacy non-lifecycle component trace rejected", err)
+	}
+	invalid := lifecycleTestMap(t, frame)
+	invalid["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["renderPresent"] = true
+	if err := v.Validate(registryJSON(t, invalid)); err == nil {
+		t.Fatal("non-lifecycle renderless actor accepted invented render component")
+	}
+	invalid = lifecycleTestMap(t, frame)
+	invalid["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["body"] = body
+	if err := v.Validate(registryJSON(t, invalid)); err == nil {
+		t.Fatal("non-lifecycle bodyless actor accepted invented physics body")
+	}
+	invalid = lifecycleTestMap(t, frame)
+	invalid["componentTrace"].(map[string]any)["entries"].([]any)[1].(map[string]any)["controller"] = map[string]any{"grounded": nil, "facingDegrees": nil}
+	if err := v.Validate(registryJSON(t, invalid)); err == nil {
+		t.Fatal("non-lifecycle controllerless actor accepted invented controller")
+	}
+	invalid = lifecycleTestMap(t, frame)
+	invalid["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["controller"].(map[string]any)["grounded"] = nil
+	invalid["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["controller"].(map[string]any)["facingDegrees"] = nil
+	if err := v.Validate(registryJSON(t, invalid)); err == nil {
+		t.Fatal("non-lifecycle current controller accepted missing live values")
+	}
+
+	modernStart := start
+	modernScene := lifecycleTestMap(t, start.Scene)
+	modernScene["version"] = 13
+	modernScene["physics"] = map[string]any{"gravity": 9.81}
+	modernStart.Scene = registryJSON(t, modernScene)
+	modernValidator, err := NewFrameValidator(modernStart)
+	if err != nil {
+		t.Fatal(err)
+	}
+	modernFrame := lifecycleTestMap(t, frame)
+	modernFrame["componentTrace"].(map[string]any)["entries"].([]any)[0].(map[string]any)["body"] = body
+	if err := modernValidator.Validate(registryJSON(t, modernFrame)); err != nil {
+		t.Fatal("valid modern non-lifecycle controller body rejected", err)
 	}
 }
 
