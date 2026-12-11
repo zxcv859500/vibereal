@@ -1,0 +1,46 @@
+✔ generic collect recipe increments score, hides each item, blocks early exit and wins at the goal (245.305295ms)
+✔ generic race recipe wins at the exit and loses when its behavior timer expires (619.837655ms)
+✔ generic survival pursuit matches the built-in survive preset speed and diagonal path (56.010378ms)
+✔ generic checkpoint survival keeps its active point and elapsed progress after hazard contact (134.559468ms)
+✔ generic checkpoint survival reports and uses the default start before checkpoint activation (108.058635ms)
+✔ generic checkpoint survival HUD projects elapsed seconds, deaths, and checkpoint state across respawns (99.923282ms)
+✔ generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes (287.540774ms)
+✔ spawn changes real physics membership, pause by activation preserves velocity, destruction removes body and pose (59.88537ms)
+✔ controller none keeps last camera after skipped frames, neutralizes old E/jump, then hands off to a new controller (16.825779ms)
+✔ empty world and renderless actors have valid membership, no controller and default camera (2.245733ms)
+✔ generic respawn restores any actor spawn transform and clears physics without a player or gate (7.780199ms)
+✔ generic respawn immediately returns a controller and camera focus to its spawn transform (4.055152ms)
+✔ controller respawn baseline uses the level entry gate position (2.540526ms)
+✔ generic respawn teleports kinematic colliders and clears their drive velocity (1.663068ms)
+✔ generic respawn cancels an in-flight transform tween and discards saved transform state (7.396623ms)
+✔ simulation checkpoint retains each actor spawn transform separately from moved state (8.568472ms)
+✔ checkpoint restore preserves an authored respawn point for a later respawn action (39.225162ms)
+✔ checkpoint migration preserves the selected UI4 dialogue page (22.416548ms)
+✔ setRespawnPoint updates an actor baseline and respawn returns to the latest point (3.163904ms)
+✔ generic respawn captures the runtime spawn transform of a newly created actor (3.622022ms)
+✔ compiled spawn result, non-player real contact pair and event.other remove projectile/enemy and drop an item (21.523907ms)
+✔ renderless point-in-trigger pairs work without a player and preserve event.other identity (2.899737ms)
+✔ generic triggers use physical volume overlap while controller sensing stays center-point based (11.806738ms)
+✔ static mesh colliders use inline and project asset models in the live simulation (123.582277ms)
+✔ generic trigger volume pairs obey reciprocal authored collision masks (6.027015ms)
+✔ collision behavior toggles preserve authored masks and checkpoint state (3.57431ms)
+✔ kinematic collider follows timeline motion, pushes a dynamic body and captures its physical kind (10.799154ms)
+✔ version nine raycast expressions return the closest reciprocal-filter actor reference (2.192184ms)
+✔ affine parent activation replaces static collider safely after movement while inactive (11.699748ms)
+✔ destroy/disable cancels actual retained tasks and tweens, deleted weak variables remain values (3.630053ms)
+✔ visit restores dynamic membership/placements/activity and references while physics motion resets (21.217346ms)
+✔ collect progress survives deletion and revisit without increasing authored goal, capped at256 (19.614008ms)
+✔ invalid graph, transform, parent/controller and restored placements reject before changing real world (26.813134ms)
+✔ sparse camera focus is rejected even with an empty world and no transform traversal (1.381766ms)
+✔ physics prepare and commit exceptions preserve registry/poses/real bodies and reclaim prepared resources (63.607683ms)
+✔ repeated collision-body spawn/remove and controller removal leave no ghost body or stale frame membership (222.693729ms)
+✔ aggregate imported-model budget rejects a whole spawn graph before bodies or IDs are allocated (14.391091ms)
+✔ initial behavior failures and explicit disposal release the whole physical world (1.904081ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1714.939449

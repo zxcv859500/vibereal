@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-11",
+  "repository": "zxcv859500/vibereal",
+  "goal": "GAME-01 P1: expose survival elapsed seconds, deaths, and checkpoint state in a live HUD and keep its projection correct across respawns.",
+  "baseCommit": "a0341243ad19e2c0506bd87deee8669c76a391ce",
+  "codeUnderTestCommit": "4166ab9aa4624c87b9264d505d9b3e9013b62a30",
+  "implementation": {
+    "projectVersion": 13,
+    "sceneVersion": 12,
+    "behaviorVersion": 16,
+    "gameUIVersion": 5,
+    "screen": {
+      "id": "survival_hud",
+      "role": "hud",
+      "levels": [
+        "main"
+      ],
+      "modal": false
+    },
+    "bindings": {
+      "elapsed": "level:elapsed (number)",
+      "deaths": "level:deaths (number)",
+      "checkpoint": "level:checkpoint_label (string; transitions from inactive to active on trigger)"
+    },
+    "persistence": "The level variables remain unchanged by respawn, and the HUD binds directly to the live simulation snapshot."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/gameplay-recipes.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "passed",
+      "passed": 38,
+      "failed": 0,
+      "log": "logs/node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGenericGameplayRecipeExamplesRoundTrip' -count=1",
+      "result": "passed",
+      "log": "logs/go-test.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --check web/runtime/simulation.js",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -B -m json.tool examples/Generic-Checkpoint-Survive.vibereal.json",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "acceptance": {
+    "initialHud": "Elapsed seconds and deaths display 0; checkpoint label displays inactive.",
+    "checkpointActivation": "The real trigger updates the label to active.",
+    "respawnProjection": "The real first and second hazard contacts update deaths to 1 and 2; elapsed seconds continue and the active checkpoint label remains.",
+    "sourceImmutability": "The running sample leaves its authored project unchanged.",
+    "saveRoundTrip": "The Go project round-trip includes this sample and checks the UI5 HUD plus its elapsed, deaths, and checkpoint text bindings."
+  },
+  "platformLimits": [
+    "Xcode/AppKit and Win32 native builds were not run; no GUI/GPU or physical-device acceptance was performed.",
+    "These Linux results are not GitHub status checks."
+  ],
+  "githubCheckPublished": false,
+  "pullRequest": {
+    "number": 194,
+    "url": "https://github.com/zxcv859500/vibereal/pull/194",
+    "base": "main",
+    "state": "open"
+  },
+  "reviewStatus": "Independent subagent review pending."
+}
