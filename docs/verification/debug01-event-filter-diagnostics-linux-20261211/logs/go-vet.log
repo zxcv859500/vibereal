@@ -1,0 +1,1 @@
+go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle: PASS

@@ -762,6 +762,17 @@ void refreshRuntime() {
         std::wstring eventName=wide(event.value("type",std::string("?")));
         if(event.contains("variable"))eventName+=L" "+wide(event.value("variable",std::string{}));
         if(event.contains("name"))eventName+=L" "+wide(event.value("name",std::string{}));
+        if(entry.value("result",std::string{})=="event-mismatch") {
+            const auto mismatch=entry.value("mismatch",Json::object());
+            const std::map<std::string,std::wstring> labels{{"source",L"발생 액터"},{"variable",L"변수 주소"},{"name",L"신호 이름"}};
+            const auto reason=mismatch.value("reason",std::string{});
+            const auto label=labels.find(reason);
+            const std::wstring labelText=label==labels.end()?L"이벤트 필터":label->second;
+            s+=L"\r\n"+eventName+L" · 규칙 "+wide(entry.value("ruleId",std::string("?")));
+            if(entry.contains("owner"))s+=L" · 액터 "+wide(entry.value("owner",std::string{}));
+            s+=L" — 이벤트 필터 불일치\r\n  "+labelText+L": "+wide(mismatch.value("actual",std::string("?")))+L" ≠ "+wide(mismatch.value("expected",std::string("?")))+L"\r\n";
+            continue;
+        }
         const bool passed=entry.value("result",std::string{})=="condition-pass";
         s+=L"\r\n"+eventName+L" · 규칙 "+wide(entry.value("ruleId",std::string("?")));
         if(entry.contains("owner"))s+=L" · 액터 "+wide(entry.value("owner",std::string{}));

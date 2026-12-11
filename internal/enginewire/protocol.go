@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	Version                  = 10
+	Version                  = 11
 	ProjectVersion           = 13
 	SceneVersion             = 13
 	RuntimeUIVersion         = 1

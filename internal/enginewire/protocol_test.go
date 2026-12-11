@@ -105,7 +105,58 @@ func TestStartAndFrameValidation(t *testing.T) {
 	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
 		t.Fatal("bounded rule trace rejected", err)
 	}
+	mismatchTrace := `{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"change","variable":"level:doorOpen"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"variable","actual":"level:doorOpen","expected":"level:keyCount"}}]}`
+	withMismatch := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + mismatchTrace + `}`
+	if err := ValidateFrame([]byte(withMismatch), ids); err != nil {
+		t.Fatal("versioned event filter mismatch rejected", err)
+	}
 	longKey := "entity:" + strings.Repeat("a", 64) + ":" + strings.Repeat("b", 64)
+	longPreview := "entity:" + strings.Repeat("c", 64) + ":" + longKey
+	longMismatchTrace := `{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"change","variable":"level:keyCount"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"variable","actual":"` + longPreview + `","expected":"level:keyCount"}}]}`
+	longMismatchFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longMismatchTrace + `}`
+	if err := ValidateFrame([]byte(longMismatchFrame), ids); err != nil {
+		t.Fatal("maximum instance-qualified variable preview rejected", err)
+	}
+	overlongMismatchTrace := strings.Replace(longMismatchTrace, longPreview, longPreview+"x", 1)
+	overlongMismatchFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + overlongMismatchTrace + `}`
+	if ValidateFrame([]byte(overlongMismatchFrame), ids) == nil {
+		t.Fatal("overlong instance-qualified variable preview accepted")
+	}
+	longSourcePreview := "액터 " + strings.Repeat("a", 64)
+	longSourcePreview = string([]rune(longSourcePreview)[:40])
+	longSourceTrace := `{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"enter"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"source","actual":"` + longSourcePreview + `","expected":"액터 ready"}}]}`
+	longSourceFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longSourceTrace + `}`
+	if err := ValidateFrame([]byte(longSourceFrame), ids); err != nil {
+		t.Fatal("maximum lifecycle source preview rejected", err)
+	}
+	overlongSourceTrace := strings.Replace(longSourceTrace, longSourcePreview, longSourcePreview+"a", 1)
+	overlongSourceFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + overlongSourceTrace + `}`
+	if ValidateFrame([]byte(overlongSourceFrame), ids) == nil {
+		t.Fatal("overlong lifecycle source preview accepted")
+	}
+	longUnicodeName := strings.Repeat("😀", 80)
+	longUnicodePreview := "entity:" + strings.Repeat("e", 64) + ":" + longUnicodeName
+	longUnicodeNameTrace := `{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"signal","name":"` + longUnicodeName + `"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"name","actual":"` + longUnicodePreview + `","expected":"ready"}}]}`
+	longUnicodeNameFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longUnicodeNameTrace + `}`
+	if err := ValidateFrame([]byte(longUnicodeNameFrame), ids); err != nil {
+		t.Fatal("maximum Unicode signal name and instance-qualified preview rejected", err)
+	}
+	overlongUnicodeNameTrace := strings.Replace(longUnicodeNameTrace, longUnicodePreview, longUnicodePreview+"x", 1)
+	overlongUnicodeNameFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + overlongUnicodeNameTrace + `}`
+	if ValidateFrame([]byte(overlongUnicodeNameFrame), ids) == nil {
+		t.Fatal("overlong instance-qualified Unicode signal preview accepted")
+	}
+	overlongEventName := strings.Repeat("😀", 80) + "x"
+	overlongEventNameTrace := strings.Replace(longUnicodeNameTrace, longUnicodeName, overlongEventName, 2)
+	overlongEventNameFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + overlongEventNameTrace + `}`
+	if ValidateFrame([]byte(overlongEventNameFrame), ids) == nil {
+		t.Fatal("signal event name above 80 Unicode code points accepted")
+	}
+	emptyV2Trace := `{"version":2,"entries":[]}`
+	emptyV2Frame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + emptyV2Trace + `}`
+	if err := ValidateFrame([]byte(emptyV2Frame), ids); err != nil {
+		t.Fatal("empty version 2 diagnostic trace rejected", err)
+	}
 	longTrace := strings.ReplaceAll(trace, "level:keyCount", longKey)
 	longFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longTrace + `}`
 	if err := ValidateFrame([]byte(longFrame), ids); err != nil {
@@ -122,14 +173,16 @@ func TestStartAndFrameValidation(t *testing.T) {
 		}
 	}
 	for _, badTrace := range []string{
-		`{"version":2,"entries":[]}`,
 		`{"version":1,"entries":[{"ruleId":"openDoor","event":{"type":"unknown"},"result":"condition-fail","conditions":[],"truncated":false,"shortCircuited":true}]}`,
 		`{"version":1,"entries":[{"ruleId":"openDoor","event":{"type":"change"},"result":"condition-fail","conditions":[{"variable":"level:keyCount","op":"gte","actual":"1","expected":"2","passed":"false"}],"truncated":false,"shortCircuited":true}]}`,
+		`{"version":1,"entries":[{"ruleId":"openDoor","event":{"type":"change"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"variable","actual":"level:x","expected":"level:y"}}]}`,
+		`{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"change"},"result":"event-mismatch","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"unknown","actual":"a","expected":"b"}}]}`,
+		`{"version":2,"entries":[{"ruleId":"openDoor","event":{"type":"change"},"result":"condition-fail","conditions":[],"truncated":false,"shortCircuited":false,"mismatch":{"reason":"variable","actual":"level:x","expected":"level:y"}}]}`,
 		strings.Repeat(" ", 64*1024+1),
 	} {
 		bad := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + badTrace + `}`
 		if ValidateFrame([]byte(bad), ids) == nil {
-			t.Fatal("invalid rule trace accepted")
+			t.Fatal("invalid rule trace accepted", badTrace)
 		}
 	}
 }

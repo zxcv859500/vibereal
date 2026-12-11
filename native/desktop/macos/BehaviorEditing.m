@@ -102,6 +102,13 @@
         NSString *eventName=event[@"type"] ?: @"?";
         if(event[@"variable"])eventName=[eventName stringByAppendingFormat:@" %@",event[@"variable"]];
         if(event[@"name"])eventName=[eventName stringByAppendingFormat:@" %@",event[@"name"]];
+        if([entry[@"result"] isEqual:@"event-mismatch"]) {
+            NSDictionary *mismatch=entry[@"mismatch"] ?: @{};
+            NSDictionary *labels=@{@"source":@"발생 액터",@"variable":@"변수 주소",@"name":@"신호 이름"};
+            NSString *label=labels[mismatch[@"reason"]] ?: @"이벤트 필터";
+            [text appendFormat:@"\n%@ · 규칙 %@%@ — 이벤트 필터 불일치\n  %@: %@ ≠ %@\n",eventName,entry[@"ruleId"] ?: @"?",entry[@"owner"]?[NSString stringWithFormat:@" · 액터 %@",entry[@"owner"]]:@"",label,mismatch[@"actual"] ?: @"?",mismatch[@"expected"] ?: @"?"];
+            continue;
+        }
         NSString *result=[entry[@"result"] isEqual:@"condition-pass"]?@"조건 충족":@"조건 불일치";
         [text appendFormat:@"\n%@ · 규칙 %@%@ — %@\n",eventName,entry[@"ruleId"] ?: @"?",entry[@"owner"]?[NSString stringWithFormat:@" · 액터 %@",entry[@"owner"]]:@"",result];
         for(NSDictionary *condition in entry[@"conditions"] ?: @[]) {

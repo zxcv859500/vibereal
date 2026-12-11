@@ -478,7 +478,7 @@ func validateRuleTrace(raw json.RawMessage) error {
 		return bad
 	}
 	var version int
-	if json.Unmarshal(f["version"], &version) != nil || version != 1 {
+	if json.Unmarshal(f["version"], &version) != nil || (version != 1 && version != 2) {
 		return bad
 	}
 	entries, err := lifecycleArray(f["entries"], 16)
@@ -487,14 +487,14 @@ func validateRuleTrace(raw json.RawMessage) error {
 	}
 	allowedEvents := []string{"start", "update", "timer", "enter", "exit", "interact", "contactBegin", "contactEnd", "change", "signal"}
 	for _, rawEntry := range entries {
-		entry, err := Object(rawEntry, "ruleId owner event result conditions truncated shortCircuited", "ruleId event result conditions truncated shortCircuited")
+		entry, err := Object(rawEntry, "ruleId owner event result conditions truncated shortCircuited mismatch", "ruleId event result conditions truncated shortCircuited")
 		if err != nil {
 			return bad
 		}
 		var ruleID, result string
 		var truncated, shortCircuited *bool
 		if json.Unmarshal(entry["ruleId"], &ruleID) != nil || !ValidID(ruleID) ||
-			json.Unmarshal(entry["result"], &result) != nil || !slices.Contains([]string{"condition-pass", "condition-fail"}, result) ||
+			json.Unmarshal(entry["result"], &result) != nil || !slices.Contains([]string{"condition-pass", "condition-fail", "event-mismatch"}, result) ||
 			json.Unmarshal(entry["truncated"], &truncated) != nil || truncated == nil ||
 			json.Unmarshal(entry["shortCircuited"], &shortCircuited) != nil || shortCircuited == nil {
 			return bad
@@ -516,11 +516,34 @@ func validateRuleTrace(raw json.RawMessage) error {
 		if value, ok := event["variable"]; ok && !validTraceText(value, maxTraceVariableBytes) {
 			return bad
 		}
-		if value, ok := event["name"]; ok && !validTraceText(value, 128) {
+		if value, ok := event["name"]; ok && !validTraceText(value, maxTraceSignalNameBytes) {
 			return bad
 		}
 		conditions, err := lifecycleArray(entry["conditions"], 6)
 		if err != nil {
+			return bad
+		}
+		if result == "event-mismatch" {
+			mismatch, err := Object(entry["mismatch"], "reason actual expected", "reason actual expected")
+			if err != nil || version != 2 || len(conditions) != 0 || *truncated || *shortCircuited {
+				return bad
+			}
+			var reason string
+			if json.Unmarshal(mismatch["reason"], &reason) != nil || !slices.Contains([]string{"source", "variable", "name"}, reason) {
+				return bad
+			}
+			limit := 128
+			if reason == "variable" {
+				limit = maxTraceAddressPreviewBytes
+			} else if reason == "source" {
+				limit = maxTraceSourcePreviewBytes
+			} else if reason == "name" {
+				limit = maxTraceSignalPreviewBytes
+			}
+			if !validTraceText(mismatch["actual"], limit) || !validTraceText(mismatch["expected"], limit) {
+				return bad
+			}
+		} else if _, ok := entry["mismatch"]; ok {
 			return bad
 		}
 		for _, rawCondition := range conditions {
@@ -541,6 +564,18 @@ func validateRuleTrace(raw json.RawMessage) error {
 
 // entity:<64-byte actor ID>:<64-byte variable ID> is the longest valid address.
 const maxTraceVariableBytes = len("entity:") + 64 + 1 + 64
+
+// An instance-qualified preview can prefix its root actor to a full address.
+const maxTraceAddressPreviewBytes = len("entity:") + 64 + 1 + maxTraceVariableBytes
+
+// Signal names permit 80 Unicode code points, or at most 320 UTF-8 bytes.
+const maxTraceSignalNameBytes = 80 * 4
+
+// An instance-qualified signal preview can prefix its root actor to a name.
+const maxTraceSignalPreviewBytes = len("entity:") + 64 + 1 + maxTraceSignalNameBytes
+
+// Lifecycle actor values are rendered as "액터 <id>" and inspectionValue keeps 40 code points.
+const maxTraceSourcePreviewBytes = len("액터 ") + 37
 
 func validTraceText(raw json.RawMessage, maxBytes int) bool {
 	var value *string

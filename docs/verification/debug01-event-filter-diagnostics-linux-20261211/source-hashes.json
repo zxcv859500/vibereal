@@ -1,0 +1,20 @@
+{
+  "docs/DEBUG-01-RULE-TRACE.ko.md": "131e48723224aa8e5a3244e09ab1a6f43e53ebb35f419f2dfcaa10ebe8e9fdb7",
+  "docs/REMAINING-WORK.ko.md": "040a713351ba875604a29358f2bcb6f907e8340d4c9b1f7d6bb7c106613acaf9",
+  "docs/ROADMAP.ko.md": "87406def7ee282e045a6f1535b0572f255e20cd0c21c4438ad3512a5339637d9",
+  "docs/verification/debug01-rule-condition-trace-linux-20261211/summary.json": "c78a839fe21a6594864500cec9413c076b796e1e03322ab0b648f56fbfc879dc",
+  "internal/enginechild/testdata/game_ui_start.json": "72c8b210aeb51ae2ef3a15a8f11fa41b58f40eba28951567cbec9fa9074ec1da",
+  "internal/enginechild/testdata/lifecycle_programs_start.json": "5f7a5ca54628209dbdab210149f3faba4bdd50805b09ecf659bb5254eaff35dd",
+  "internal/enginechild/testdata/lifecycle_start.json": "c0393a3357f48e9800dd5eb0ae9cba3275ffed156bce951889316b29151bb11e",
+  "internal/enginewire/game_ui_job_test.go": "9a3f9e5d901b9538a3e3689055d663334f3a9c96b9ba436d7dbf01a4fc11d6d0",
+  "internal/enginewire/game_ui_runtime_test.go": "2e85b60de3808c77c15dd4d10dc492a129ac96a1a0abf424cdbab3ed92eb69bd",
+  "internal/enginewire/lifecycle_test.go": "1f0ec429261c7dc3890c49d5bc210942786ba654c5c279b729f4549abda235f6",
+  "internal/enginewire/protocol.go": "395fa3b6d4cb452287fbfd3a6c0b09979c61021475abd81751a4f9f026fd2668",
+  "internal/enginewire/protocol_test.go": "8254fc8011bb720578687b48762797f8c436117a6462b6ed464fdc45a99f03c3",
+  "internal/enginewire/validate.go": "0b33842264ebf8d439b0ea018cf5bf2ea07610ed312718a60db6ae96e3efc02e",
+  "native/desktop/macos/BehaviorEditing.m": "a66a21fe8751d2dd7d1ff501eec7076c424194695a4cc7e1d9fa5ea649204c5c",
+  "native/desktop/windows/behavior_editor.cpp": "1aeb4fdc4ce82bf7f62fe167182f34facd5037a9fdf0079c568d07d4b94ba60b",
+  "tests/behavior.test.cjs": "f44ad59a0e08396e3dbf235aca1cddbb6b0e6eb5143b27afb5576180dd65e4a8",
+  "tests/rule_trace_viewer_native.py": "287a5f805dfe359a5edb7118de06741ce734556642aa6280cfd7e1ced4fb15a6",
+  "web/runtime/behavior.js": "0e6859fa419797aa36f4be8e924e9b137ffac2b5da381cac8f6de9723ea48f19"
+}

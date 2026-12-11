@@ -632,7 +632,7 @@ ASSET-02의 PCM WAV 보관을 바탕으로 AUDIO-01 첫 런타임 조각(PR #188
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| DEBUG-01 | 신규 · P1 | 플레이 중 변수·컴포넌트·이벤트·조건, 함수 호출 스택·인자·지역값 검사 | “문이 왜 안 열리는지” 현재 조건과 실행 경로를 UI에서 확인하고 함수 호출별 임시값을 구별한다. | Linux vertical slice: 편집기의 실행 변수 창에 최근 이벤트 일치 규칙의 비교값·조건 결과를 표시하는 프레임 전용 진단을 연결했다. 최근 16개, 규칙당 6개/40자 미리보기로 제한하고 checkpoint·portal 상태에서 분리했다. Node 36/36, enginewire·enginechild·enginehost·gamebundle normal tests, vet 및 Mac/Windows viewer source wiring 근거를 [여기](verification/debug01-rule-condition-trace-linux-20261211/summary.json)에 기록한다. AppKit/Win32 build와 GUI/device 확인은 OS 환경에서 남는다. 이벤트 mismatch 이유, 컴포넌트 내부 값, 함수 호출 스택·인자·지역값은 남은 DEBUG-01 세부 범위다. |
+| DEBUG-01 | 신규 · P1 | 플레이 중 변수·컴포넌트·이벤트·조건, 함수 호출 스택·인자·지역값 검사 | “문이 왜 안 열리는지” 현재 조건과 실행 경로를 UI에서 확인하고 함수 호출별 임시값을 구별한다. | PR #197은 최근 이벤트 일치 규칙의 비교값·조건 결과를 프레임 전용 진단으로 연결했다. 최근 16개, 규칙당 조건 6개/값 40자 미리보기이며 checkpoint·portal 상태에서 분리했다. Node 37/37, enginewire v11 검증·enginechild·enginehost·gamebundle normal tests, vet 및 Mac/Windows viewer source wiring을 [근거](verification/debug01-rule-condition-trace-linux-20261211/summary.json)에 기록한다. 다음 Linux slice는 같은 이벤트 종류에서 source/variable/name 필터가 어긋난 이유와 실제·기대값을 표시한다. AppKit/Win32 build·GUI 확인은 OS 환경에서 남고, 컴포넌트 내부 값과 함수 호출 스택·인자·지역값은 후속 DEBUG-01 범위다. |
 | DEBUG-02 | 신규 · P1 | 일시 정지·한 단계 실행·행동 중단점·분기/호출/반환 추적 | 특정 상호작용과 함수 안에서 멈추고 상태를 조사한 뒤 재개한다. 제작 데이터와 플레이 상태를 혼동하지 않는다. | 대기 |
 | DEBUG-03 | 신규 · P2 | CPU·GPU·메모리·물리·IPC 프로파일러와 프레임 분석 | 느린 프레임의 비용을 시스템별로 보고 전후 측정 자료를 내보낸다. | 대기 |
 | DEBUG-04 | 신규 · P2 | 입력 기록·재생·난수 시드·실패 장면 수집 | 실패를 반복 재현하고 허용 오차를 정해 결과를 비교한다. 완전한 플랫폼 간 결정론은 별도로 판단한다. | 대기 |

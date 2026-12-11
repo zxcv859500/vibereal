@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "feature": "DEBUG-01: explain same-event rule source, variable, and signal-name filter mismatches in the runtime viewer",
+  "date": "2026-12-11",
+  "branch": "codex/debug01-event-filter-diagnostics-20261211",
+  "baseCommit": "918f6f02a283d2c92138073e4b77c1c9f7dddfaa",
+  "sourceHashes": "source-hashes.json",
+  "relatedCloseout": {
+    "pr": 197,
+    "mergedAt": "2026-12-11T04:22:30Z",
+    "reviewedHead": "b9990186060e780a0800a9609c55c248206f68c1",
+    "mergeCommit": "918f6f02a283d2c92138073e4b77c1c9f7dddfaa",
+    "reviewComments": [
+      "https://github.com/zxcv859500/vibereal/pull/197#issuecomment-7609703955",
+      "https://github.com/zxcv859500/vibereal/pull/197#issuecomment-7609734345",
+      "https://github.com/zxcv859500/vibereal/pull/197#issuecomment-7609739464"
+    ],
+    "featureBranchesDeleted": true
+  },
+  "implementation": {
+    "enginewireVersion": 11,
+    "traceSchemaVersion": 2,
+    "traceField": "frame.ruleTrace",
+    "newResult": "event-mismatch",
+    "mismatchReasons": [
+      "source",
+      "variable",
+      "name"
+    ],
+    "signalNameControlCharacters": "NUL/C0/DEL characters are replaced with spaces in trace previews",
+    "limits": {
+      "entries": 16,
+      "conditionsPerEvaluation": 6,
+      "conditionValuePreviewCodePoints": 40,
+      "encodedTraceBytes": 65536,
+      "mismatchVariableAddressPreviewBytes": 208,
+      "signalNameBytes": 320,
+      "mismatchSignalNamePreviewBytes": 392,
+      "mismatchSourcePreviewBytes": 44
+    },
+    "stateBoundary": "Diagnostics remain transient frame data and are omitted from logic state, checkpoints, portal visits, and pure previews.",
+    "matchingSemantics": "Rules of a different event type, start/update/timer context mismatches, and already-consumed once rules do not produce filter mismatch entries."
+  },
+  "environment": {
+    "provider": "Codex Cloud",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "kernel": "6.18.64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "nativeTools": {
+      "xcodebuild": false,
+      "lipo": false,
+      "codesign": false,
+      "x86_64-w64-mingw32-g++": false
+    }
+  },
+  "checks": {
+    "behavior": {
+      "command": "node --test tests/behavior.test.cjs",
+      "result": "PASS",
+      "passed": 39,
+      "failed": 0,
+      "log": "logs/node-behavior.log"
+    },
+    "goPackages": {
+      "command": "go test -count=1 ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-core-packages.log"
+    },
+    "goVet": {
+      "command": "go vet ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+      "result": "PASS",
+      "log": "logs/go-vet.log"
+    },
+    "nativeViewerSourceWiring": {
+      "command": "python3 tests/rule_trace_viewer_native.py",
+      "result": "PASS",
+      "log": "logs/native-source-wiring.log"
+    },
+    "protocolFixtures": {
+      "command": "Python JSON parse + protocol version assertion for three enginechild start fixtures",
+      "result": "PASS"
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "logs/git-diff-check.log"
+    },
+    "fullNodeSuite": {
+      "command": "npm test",
+      "result": "NOT_RUN_FOR_THIS_SLICE",
+      "reason": "Verification was limited to the changed behavior path and affected Go protocol/host packages. The prior DEBUG-01 evidence records an earlier full suite snapshot of 690 passed and 1 unrelated existing project-format guard failure; that suite was not repeated here.",
+      "baselineEvidence": "../debug01-rule-condition-trace-linux-20261211/summary.json"
+    }
+  },
+  "limitations": [
+    "AppKit and Win32 native compilation and actual runtime viewer interaction require macOS and Windows toolchains/devices; Linux source wiring is not platform acceptance.",
+    "Only same-event-type source, variable-address, and signal-name filter mismatches are explained. Different event types, context and consumed-once skips remain out of scope.",
+    "Component internals, function call stacks/arguments/locals, breakpoints and stepping remain DEBUG-01/02 follow-up scope.",
+    "Local results are not GitHub status checks; no workflow was manually started or rerun."
+  ],
+  "githubCheckPublished": false,
+  "review": {
+    "status": "independent review found no actionable issues on implementation head 8a6384ee1353132e61deedfd7de5e5c5a7ab7af0 and evidence head 291727d0f2478b87cb8462d21d233a4594b4216e",
+    "rounds": [
+      {
+        "reviewedHead": "49d4f77dc3831019782cd3f7a98463c852f207eb",
+        "findings": [
+          "Lifecycle source preview and signal-name preview bounds rejected valid maximum inputs."
+        ],
+        "resolvedBy": "bf4d2e8",
+        "conversationComment": "https://github.com/zxcv859500/vibereal/pull/198#issuecomment-7610289308"
+      },
+      {
+        "reviewedHead": "860bcbcfa1dd1acb01fcd87823b191e5ff0a12d0",
+        "findings": [
+          "Valid signal names containing control characters were copied unchanged into trace fields rejected by the Go validator."
+        ],
+        "resolvedBy": "8a6384e",
+        "conversationComment": "https://github.com/zxcv859500/vibereal/pull/198#issuecomment-7610421399"
+      },
+      {
+        "reviewedHead": "8a6384ee1353132e61deedfd7de5e5c5a7ab7af0",
+        "findings": [],
+        "result": "No additional actionable findings."
+      },
+      {
+        "reviewedHead": "291727d0f2478b87cb8462d21d233a4594b4216e",
+        "findings": [],
+        "result": "Evidence-only update and source-hash manifest verified; no additional actionable findings."
+      }
+    ]
+  }
+}
