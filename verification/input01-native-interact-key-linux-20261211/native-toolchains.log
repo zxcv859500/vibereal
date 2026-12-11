@@ -1,0 +1,5 @@
+Host: Linux x86_64
+Available: /usr/bin/c++
+Unavailable: clang++, xcrun, x86_64-w64-mingw32-g++, aarch64-w64-mingw32-g++
+macOS SDK: unavailable
+Result: portable shared C++ model was compiled and run; macOS AppKit and Windows Win32 application builds/GUI acceptance were not run.

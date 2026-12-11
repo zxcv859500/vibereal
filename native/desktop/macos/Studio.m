@@ -623,6 +623,7 @@ static NSString *choiceTitle(NSString *key) {
         return;
     NSDictionary *previousScene = _scene;
     _settings = packet[@"settings"] ?: @{};
+    _viewport.interactionKey = VRString(_settings[@"interactionKey"]) ?: @"KeyE";
     _scene = packet[@"scene"];
     _projectRevision = packet[@"projectRevision"] ?: @"";
     BOOL wasPlaying = _playing;
@@ -1422,6 +1423,22 @@ static NSString *choiceTitle(NSString *key) {
     NSPopUpButton *gpu = [self popup:@[ @"자동", @"Metal", @"OpenGL" ]
                                 keys:@[ @"auto", @"metal", @"opengl" ]
                                value:_desiredBackend.lowercaseString];
+    NSMutableArray *interactionCodes = [NSMutableArray array], *interactionLabels = [NSMutableArray array];
+    for (char c = 'A'; c <= 'Z'; ++c) {
+        if (c == 'W' || c == 'A' || c == 'S' || c == 'D' || c == 'R') continue;
+        NSString *letter = [NSString stringWithFormat:@"%c", c];
+        [interactionCodes addObject:[@"Key" stringByAppendingString:letter]];
+        [interactionLabels addObject:letter];
+    }
+    for (char c = '0'; c <= '9'; ++c) {
+        NSString *digit = [NSString stringWithFormat:@"%c", c];
+        [interactionCodes addObject:[@"Digit" stringByAppendingString:digit]];
+        [interactionLabels addObject:digit];
+    }
+    NSPopUpButton *interactionKey = [self popup:interactionLabels
+                                            keys:interactionCodes
+                                           value:VRString(_settings[@"interactionKey"]) ?: @"KeyE"];
+    interactionKey.toolTip = @"플레이 중 상호작용에 사용할 키입니다. 이동·점프·재시작 키는 사용할 수 없습니다.";
     gpu.enabled = !_playing && !_viewport.hasRuntimeCatalog;
     gpu.toolTip = @"플레이와 메시 준비를 마친 뒤 그래픽 API를 바꿀 수 있습니다.";
     if (!gpu.enabled) alert.informativeText = [alert.informativeText stringByAppendingString:
@@ -1444,6 +1461,7 @@ static NSString *choiceTitle(NSString *key) {
         @"secret" : secret,
         @"clear" : clear,
         @"gpu" : gpu,
+        @"interactionKey" : interactionKey,
         @"probe" : probe
     };
     provider.target = self;
@@ -1456,12 +1474,13 @@ static NSString *choiceTitle(NSString *key) {
         @[ VRLabel(@"AI 전송 범위", 12, NSFontWeightMedium), contextScope ],
         @[ VRLabel(@"AI 실행 방식", 12, NSFontWeightMedium), agentMode ],
         @[ VRLabel(@"API 키", 12, NSFontWeightMedium), secret ], @[ [NSGridCell emptyContentView], clear ],
+        @[ VRLabel(@"플레이 상호작용 키", 12, NSFontWeightMedium), interactionKey ],
         @[ VRLabel(@"그래픽 API", 12, NSFontWeightMedium), gpu ], @[ [NSGridCell emptyContentView], connectionButtons ],
         @[ [NSGridCell emptyContentView], _prefStatus ]
     ]];
     grid.rowSpacing = 8;
     grid.columnSpacing = 12;
-    grid.frame = NSMakeRect(0, 0, 415, 306);
+    grid.frame = NSMakeRect(0, 0, 415, 340);
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
     alert.accessoryView = grid;
     [alert addButtonWithTitle:@"저장"];
@@ -1478,7 +1497,8 @@ static NSString *choiceTitle(NSString *key) {
                             @"agentMode" : @([agentMode.selectedItem.representedObject isEqual:@"agent"]),
                             @"apiKey" : secret.stringValue,
                             @"clearKey" : @(clear.state == NSControlStateValueOn),
-                            @"backend" : gpu.selectedItem.representedObject
+                            @"backend" : gpu.selectedItem.representedObject,
+                            @"interactionKey" : interactionKey.selectedItem.representedObject
                         }];
                     secret.stringValue = @"";
                     self->_prefControls = nil;

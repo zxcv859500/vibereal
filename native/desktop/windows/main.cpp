@@ -14,6 +14,7 @@
 #include "project_save_dialog.hpp"
 #include "savegame_slots_dialog.hpp"
 #include "project_generations_dialog.hpp"
+#include "../shared/interaction_key.hpp"
 #include <commctrl.h>
 #include <imm.h>
 #include <mmsystem.h>
@@ -1084,6 +1085,7 @@ void saveForm(bool test = false) {
                           {"endpoint", value("endpoint")},
                           {"contextScope", value("contextScope")},
                           {"agentMode", value("agentMode") == "agent"},
+                          {"interactionKey", value("interactionKey")},
                           {"apiKey", value("apiKey")},
                           {"clearKey", SendMessageW(field("clearKey"), BM_GETCHECK, 0, 0) == BST_CHECKED},
                           {"backend", value("backend")}});
@@ -1302,6 +1304,12 @@ void showForm(Form which) {
                  {"current", "project"}, {L"현재 레벨 + 요약", L"전체 프로젝트"});
         addField("agentMode", L"AI 실행 방식", prefs.value("agentMode", false) ? L"agent" : L"single",
                  {"single", "agent"}, {L"한 번에 변경", L"단계 나눠 검증"});
+        std::vector<std::string> interactionCodes = interactionkey::choices();
+        std::vector<std::wstring> interactionLabels;
+        interactionLabels.reserve(interactionCodes.size());
+        for (const auto &key : interactionCodes) interactionLabels.push_back(wide(interactionkey::label(key)));
+        addField("interactionKey", L"플레이 상호작용 키", wide(prefs.value("interactionKey", "KeyE")),
+                 interactionCodes, interactionLabels);
         addField("apiKey", L"API 키", L"", {}, {}, true);
         SendMessageW(
             field("apiKey"), EM_SETCUEBANNER, FALSE,
@@ -2559,6 +2567,11 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         if(viewport->runtimeUIBlocked()){keys.clear();input(!appActive||form);return 0;}
+        const auto interactionKey = state.value("settings", Json::object()).value("interactionKey", std::string("KeyE"));
+        if (!interactionKey.empty() && interactionkey::fromVirtualKey(static_cast<unsigned int>(wp)) == interactionKey) {
+            if (down && !repeat) { ++interactionCount; input(); }
+            return 0;
+        }
         if (wp == VK_SPACE) {
             if (down && !repeat) {
                 ++jumpCount;
@@ -2569,6 +2582,7 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         auto k = code(wp);
         if (k.empty())
             break;
+        if (k == "KeyE") return 0;
         if (down ? keys.insert(k).second : keys.erase(k) != 0)
             input();
         return 0;

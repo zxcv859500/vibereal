@@ -15,11 +15,12 @@ import (
 )
 
 type Settings struct {
-	Provider     string `json:"provider"`
-	Model        string `json:"model"`
-	Endpoint     string `json:"endpoint"`
-	ContextScope string `json:"contextScope"`
-	AgentMode    bool   `json:"agentMode"`
+	Provider       string `json:"provider"`
+	Model          string `json:"model"`
+	Endpoint       string `json:"endpoint"`
+	ContextScope   string `json:"contextScope"`
+	AgentMode      bool   `json:"agentMode"`
+	InteractionKey string `json:"interactionKey"`
 }
 type ProviderProfile struct {
 	Model    string `json:"model"`
@@ -62,7 +63,7 @@ type preferences struct {
 }
 
 func loadPreferences(dir string, v vault) (*preferences, error) {
-	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local", ContextScope: aiContextScopeCurrent}, Profiles: map[string]ProviderProfile{}, NamedProfiles: map[string]map[string]ProviderProfile{}, ActiveProfiles: map[string]string{}}}
+	p := &preferences{file: filepath.Join(dir, "settings.json"), vault: v, value: SavedSettings{Settings: Settings{Provider: "local", ContextScope: aiContextScopeCurrent, InteractionKey: defaultInteractionKey}, Profiles: map[string]ProviderProfile{}, NamedProfiles: map[string]map[string]ProviderProfile{}, ActiveProfiles: map[string]string{}}}
 	b, err := os.ReadFile(p.file)
 	if errors.Is(err, os.ErrNotExist) {
 		return p, nil
@@ -75,6 +76,9 @@ func loadPreferences(dir string, v vault) (*preferences, error) {
 	}
 	if p.value.ContextScope == "" {
 		p.value.ContextScope = aiContextScopeCurrent
+	}
+	if !isInteractionKey(p.value.InteractionKey) {
+		p.value.InteractionKey = defaultInteractionKey
 	}
 	if p.value.Profiles == nil {
 		p.value.Profiles = map[string]ProviderProfile{}
@@ -97,6 +101,9 @@ func (p *preferences) public() PublicSettings {
 	settings := p.value.Settings
 	if settings.ContextScope == "" {
 		settings.ContextScope = aiContextScopeCurrent
+	}
+	if !isInteractionKey(settings.InteractionKey) {
+		settings.InteractionKey = defaultInteractionKey
 	}
 	return PublicSettings{Settings: settings, HasKey: p.value.SecretRef != "", Profiles: cloneProviderProfiles(p.value.Profiles), NamedProfiles: cloneNamedProviderProfiles(p.value.NamedProfiles), ActiveProfiles: cloneActiveProviderProfiles(p.value.ActiveProfiles)}
 }
@@ -210,6 +217,9 @@ func (p *preferences) forRequest() (Settings, string, error) {
 	}
 	settings := p.value.Settings
 	settings.ContextScope = scope
+	if !isInteractionKey(settings.InteractionKey) {
+		settings.InteractionKey = defaultInteractionKey
+	}
 	if p.value.Provider != "openai" {
 		return settings, "", nil
 	}
@@ -228,10 +238,14 @@ func normalizeSettings(s Settings) (Settings, error) {
 		return Settings{}, err
 	}
 	s.ContextScope = scope
+	s.InteractionKey, err = normalizeInteractionKey(s.InteractionKey)
+	if err != nil {
+		return Settings{}, err
+	}
 	s.Model = strings.TrimSpace(s.Model)
 	switch s.Provider {
 	case "local":
-		return Settings{Provider: "local", ContextScope: s.ContextScope}, nil
+		return Settings{Provider: "local", ContextScope: s.ContextScope, InteractionKey: s.InteractionKey}, nil
 	case "openai":
 		s.Endpoint = "https://api.openai.com/v1"
 		if s.Model == "" {
@@ -273,6 +287,9 @@ func normalizeAIContextScope(scope string) (string, error) {
 func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if c.Settings.InteractionKey == "" {
+		c.Settings.InteractionKey = p.value.InteractionKey
+	}
 	s, err := normalizeSettings(c.Settings)
 	if err != nil {
 		return PublicSettings{}, err

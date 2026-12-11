@@ -12,6 +12,7 @@
 #include <cstring>
 #include "../shared/viewport_guides.hpp"
 #include "../shared/game_ui_smoke.hpp"
+#include "../shared/interaction_key.hpp"
 
 using V3 = simd_float3;
 using V4 = simd_float4;
@@ -1218,6 +1219,17 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
         return;
     }
     if(_ui.enabled&&_ui.blocksGameplay){[self clearKeys:NO];return;}
+    NSString *characters = e.charactersIgnoringModifiers.uppercaseString;
+    const char *ascii = characters.UTF8String;
+    std::string candidate = ascii ? interactionkey::fromAscii(ascii) : std::string();
+    NSString *binding = self.interactionKey.length ? self.interactionKey : @"KeyE";
+    if (candidate.length() && [binding isEqualToString:[NSString stringWithUTF8String:candidate.c_str()]]) {
+        if (!e.isARepeat) { _interactions++; [self sendInputPaused:NO]; }
+        return;
+    }
+    // KeyE was the legacy host-side interaction shortcut. Do not leak it after
+    // the player chooses a different binding.
+    if ([[self key:e] isEqualToString:@"KeyE"]) return;
     if (e.keyCode == 49) {
         if (e.isARepeat)
             return;
@@ -1235,6 +1247,13 @@ static void waitUIFence(VRGameUIRenderPass *pass,CGLContextObj context,GLsync fe
     [self sendInputPaused:NO];
 }
 - (void)keyUp:(NSEvent *)e {
+    NSString *characters = e.charactersIgnoringModifiers.uppercaseString;
+    const char *ascii = characters.UTF8String;
+    std::string candidate = ascii ? interactionkey::fromAscii(ascii) : std::string();
+    NSString *binding = self.interactionKey.length ? self.interactionKey : @"KeyE";
+    if ((candidate.length() && [binding isEqualToString:[NSString stringWithUTF8String:candidate.c_str()]]) ||
+        [[self key:e] isEqualToString:@"KeyE"])
+        return;
     NSString *code = [self key:e];
     if (code && [_keys containsObject:code]) {
         [_keys removeObject:code];
