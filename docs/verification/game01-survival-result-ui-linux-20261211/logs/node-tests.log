@@ -1,0 +1,16 @@
+✔ generic collect recipe increments score, hides each item, blocks early exit and wins at the goal (156.485461ms)
+✔ generic race recipe wins at the exit and loses when its behavior timer expires (288.881535ms)
+✔ generic survival pursuit matches the built-in survive preset speed and diagonal path (67.774872ms)
+✔ generic checkpoint survival keeps its active point and elapsed progress after hazard contact (134.027362ms)
+✔ generic checkpoint survival reports and uses the default start before checkpoint activation (74.381758ms)
+✔ generic checkpoint survival HUD projects elapsed seconds, deaths, and checkpoint state across respawns (111.105378ms)
+✔ generic survival result overlay stays hidden in play and shows the actual win or loss result (331.943994ms)
+✔ generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes (271.763013ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1587.668347
