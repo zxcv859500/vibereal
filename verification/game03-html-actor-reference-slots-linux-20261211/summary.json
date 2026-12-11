@@ -56,7 +56,15 @@
     "No macOS/Windows native build, GUI, GPU, package or physical-device acceptance was performed.",
     "Dynamic actor creation/deletion/activation is explicitly not supported by this feature."
   ],
-  "pull_request": null,
+  "pull_request": {
+    "number": 217,
+    "url": "https://github.com/zxcv859500/vibereal/pull/217",
+    "title": "feat(html): persist static actor references in saves",
+    "state": "open",
+    "merged": false,
+    "head_sha": "0e54bf402f6b042ccc812455c70068cc15b10358",
+    "review_status": "independent review pending"
+  },
   "source_sha256": {
     "docs/GAME-03-QUEST-JOURNAL.ko.md": "48e192439e925be0649b9e8c882a4b1c22afdaa8598cd9c08457298b9393a81f",
     "docs/REMAINING-WORK.ko.md": "c4fccfc84f57726d897fcb7e53449c69048bd8142c8682fceb62a1b48940ce14",
