@@ -93,8 +93,8 @@
   },
   "source_sha256": {
     "docs/DEBUG-02-BREAKPOINTS.ko.md": "b99e96b3c8ae63913dd5eb13338824fbbea4b39e988f1011bd9500f2742c639c",
-    "docs/REMAINING-WORK.ko.md": "5b2403f6cfc11c6b4d622b9a59c49e8fad0c8a6157a39cf07e1132bb3ddf6c22",
-    "docs/ROADMAP.ko.md": "6b2fa2d05587ba31287defa6ccc2061d7e7d2b191ad62e6957fe7721ab061f42",
+    "docs/REMAINING-WORK.ko.md": "28aaf9e02ff98aeaceef64ac9b91f3c1768d0988b003a1d6e698c7ba0e8f55f0",
+    "docs/ROADMAP.ko.md": "dae0199590e93c30375175218cf28857ec45933df3b8936b18f199a090db5143",
     "internal/enginechild/game_ui_pipe.go": "d5e71f75b50a56a211b17e4ddfc64b16e1b61d85a41797f616e9485d5364be50",
     "internal/enginechild/pipe.go": "152e2d0120ca00ef232891474695a88761bfec8af2329cdbafbb69ad900a8d24",
     "internal/enginechild/runtime_input.go": "ca70e665fa78f3fe5ffceab38656ee9bd8ac089d2e4a8065fb11387fa89c908c",
@@ -156,5 +156,20 @@
         }
       ]
     }
-  ]
+  ],
+  "pull_request": {
+    "number": 201,
+    "url": "https://github.com/zxcv859500/vibereal/pull/201",
+    "state": "MERGED",
+    "reviewed_head_sha": "1ad953ef0b0674f3fce641dac6dd742ca6259b3a",
+    "merge_commit_sha": "ded17ab6326972fd0805ff8c119c35938dd01421",
+    "merged_at": "2026-12-11T09:27:45Z",
+    "review_conversation_comment_ids": [
+      7615742914,
+      7615965889,
+      7616008016
+    ],
+    "feature_branch": "codex/debug02-breakpoints-step-20261211",
+    "local_and_remote_branch_cleanup": "complete"
+  }
 }
