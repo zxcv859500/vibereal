@@ -698,7 +698,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| INPUT-01 | P1 | Linux에서 키보드 `E`와 게임 화면 클릭이 같은 호스트 `interact` 동작을 사용한다. UI 처리·모달 차단 클릭, 일시 정지 중 누계, 카운터 순서와 새 게임 초기화는 현재 소스 검사로 확인했다. [근거와 로그](verification/input01-mouse-interaction-linux-20261211/summary.json). | 입력 액션 컨텍스트, 키 재지정, 감도, 설정 저장과 장치별 매핑, Mac/Windows 네이티브 GUI·장치 인수. |
+| INPUT-01 | P1 | PR #204가 2026-12-11에 merge `487811b`로 병합됐다. Linux에서 키보드 `E`와 게임 화면 클릭이 같은 호스트 `interact` 동작을 사용한다. UI 처리·모달 차단 클릭, 일시 정지 중 누계, 카운터 순서와 새 게임 초기화를 검사했다. [검증·리뷰·병합 근거](../verification/input01-mouse-interaction-linux-20261211/summary.json). | 입력 액션 컨텍스트, 키 재지정, 감도, 설정 저장과 장치별 매핑, Mac/Windows 네이티브 GUI·장치 인수. |
 | INPUT-02 | P1 | 대기 | 게임패드·장치 연결/해제·진동·장치에 맞는 조작 안내. |
 | INPUT-03 | P1 | 대기 | 1인칭·3인칭·탑다운·고정 게임 카메라 제작, 벽 충돌·전환·레벨 이동/리스폰 복원. |
 | INPUT-04 | P3 | 대기 | 로컬 다중 플레이어의 장치 분리·분할 화면·화면별 UI, 추가 플랫폼과 연계한 터치 입력. |

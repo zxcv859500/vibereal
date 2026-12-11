@@ -3,6 +3,23 @@
   "objective": "INPUT-01 P1 slice: route gameplay viewport clicks through the existing interact action while isolating clicks consumed by in-game UI or blocked modal input.",
   "branch": "codex/input01-mouse-interaction-20261211",
   "baseCommit": "99c9d32c8695a6c4f1824e7e998409431aa5e160",
+  "pullRequest": {
+    "number": 204,
+    "url": "https://github.com/zxcv859500/vibereal/pull/204",
+    "reviewedHead": "92f63ba3d1ebb7f4f416952478bc2c86fd215139",
+    "mergeCommit": "487811b343b58b8ec0805053d68eee14ab432f0a",
+    "mergedAt": "2026-12-11T11:17:23Z",
+    "independentReviewComment": "https://github.com/zxcv859500/vibereal/pull/204#issuecomment-7618672820",
+    "fullSuiteCorrectionComments": [
+      "https://github.com/zxcv859500/vibereal/pull/204#issuecomment-7618792938",
+      "https://github.com/zxcv859500/vibereal/pull/204#issuecomment-7618811273"
+    ],
+    "reviewFindings": 0,
+    "unresolvedInlineThreads": 0,
+    "pullRequestWorkflowRuns": 0,
+    "combinedStatusChecks": 0,
+    "mergeCloseout": "merge-closeout.json"
+  },
   "changes": [
     "macOS Studio and game player forward a cumulative pointer interaction counter to the host.",
     "Windows Studio and game player forward the same counter; modal, paused, inactive, disconnected, and UI-consumed clicks do not become world interactions.",
@@ -45,13 +62,20 @@
     "nodeFullSuite": {
       "command": "npm test",
       "exitCode": 1,
-      "result": "One unrelated pre-existing failure in tests/visit-generation-history.test.cjs:194:1; the assertion expects debuggerTrace location=null and events=[], while the runtime reports the spawnProgram action. The same failing assertion was reproduced at the unchanged base commit.",
+      "result": "PR head: 711 tests, 707 passed, 4 failed. Unchanged base: 710 tests, 706 passed, 4 failed. The same four tests fail on both; the one-test difference is the new pointer-interaction regression test.",
+      "failingTests": [
+        "tests/generation-origins.test.cjs:94:1 late behavior commit and physics finalize failure roll back origins together with actual program state",
+        "tests/generation-origins.test.cjs:150:1 generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
+        "tests/levels.test.cjs:137:1 HTML carries generic health and inventory from one custom level into the next",
+        "tests/visit-generation-history.test.cjs:194:1 late lifecycle failure after import preserves the imported immutable history and generation counter"
+      ],
       "log": "node-full-suite.log",
       "baseCommitReproduction": {
-        "command": "node --test tests/visit-generation-history.test.cjs",
+        "command": "npm test",
         "commit": "99c9d32c8695a6c4f1824e7e998409431aa5e160",
         "exitCode": 1,
-        "log": "node-baseline-failure.log"
+        "result": "710 tests, 706 passed, the same four tests failed; the PR adds one passing pointer-interaction regression test",
+        "log": "node-full-suite-baseline.log"
       }
     }
   },

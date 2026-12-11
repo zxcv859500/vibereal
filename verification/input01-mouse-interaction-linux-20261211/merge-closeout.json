@@ -1,0 +1,31 @@
+{
+  "pullRequest": 204,
+  "url": "https://github.com/zxcv859500/vibereal/pull/204",
+  "state": "merged",
+  "head": "92f63ba3d1ebb7f4f416952478bc2c86fd215139",
+  "mergeCommit": "487811b343b58b8ec0805053d68eee14ab432f0a",
+  "mergedAt": "2026-12-11T11:17:23Z",
+  "independentReview": {
+    "result": "no actionable findings",
+    "comment": "https://github.com/zxcv859500/vibereal/pull/204#issuecomment-7618672820",
+    "fullSuiteCorrectionComments": [
+      "https://github.com/zxcv859500/vibereal/pull/204#issuecomment-7618792938",
+      "https://github.com/zxcv859500/vibereal/pull/204#issuecomment-7618811273"
+    ],
+    "unresolvedInlineThreads": 0
+  },
+  "githubValidation": {
+    "pullRequestWorkflowRunsForHead": 0,
+    "combinedStatusChecksForHead": 0,
+    "note": "No GitHub run/check was claimed. Local Linux verification and platform limits are recorded in summary.json and the PR body."
+  },
+  "localValidation": "summary.json",
+  "fullNodeSuite": {
+    "result": "PR head 711 total / 707 passed / 4 failed; unchanged base 710 total / 706 passed / 4 failed; the same four tests fail and the PR adds one passing regression test",
+    "evidence": "summary.json"
+  },
+  "branchCleanup": {
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true
+  }
+}
