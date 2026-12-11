@@ -4,7 +4,7 @@
   "branch": "codex/input02-html-player-gamepad-20261211",
   "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
   "recorded_at": "2026-12-11T14:32:01Z",
-  "updated_at": "2026-12-11T15:16:26Z",
+  "updated_at": "2026-12-11T15:18:39Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "mapping": "Standard-mapped Gamepad API devices only. Left stick and D-pad move; standard button 0 jumps, button 2 interacts, button 9 restarts.",
@@ -212,7 +212,7 @@
     "tests/engine.test.cjs": "b916ce076ebf896fc576e9ff316958e5762b6031fc8243e51fced387a3295bcb",
     "tests/levels.test.cjs": "5c584335ca15f1c551b8be78d9adccb6166a42c241c68318ded7d667e0eec869",
     "internal/studio/export_release_html_test.go": "ff5b04349c2fd65857b8cd3a0a70465a4c010525a62abc1a5fdc0626e19834b7",
-    "docs/REMAINING-WORK.ko.md": "014432c0b4371f4884d4fcc424d1c68bd24ac3fb57daeeb04b4062e361b8b98f",
+    "docs/REMAINING-WORK.ko.md": "e83f2880d540668d92153af021a4560bbbd70c769809f30231a6cd6187a42310",
     "docs/ROADMAP.ko.md": "d19a9897296c6f5caa6762f2e3f82d7784e161c351953ae5fc99d1c13005be46"
   },
   "log_sha256": {
