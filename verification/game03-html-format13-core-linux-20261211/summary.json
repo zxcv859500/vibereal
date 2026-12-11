@@ -1,6 +1,6 @@
 {
   "task": "GAME-03 format13 standalone HTML core player",
-  "recorded_at_utc": "2026-12-11T16:31:44Z",
+  "recorded_at_utc": "2026-12-11T16:43:16Z",
   "repository": "zxcv859500/vibereal",
   "branch": "codex/game03-html-format13-player-20261211",
   "base_commit": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd",
@@ -12,19 +12,20 @@
   },
   "source": {
     "working_tree_clean": false,
-    "changed_file_count": 17,
+    "changed_file_count": 18,
     "sha256": {
-      "docs/GAME-03-QUEST-JOURNAL.ko.md": "6eb1654f97f946aef94ee0715699c567822cd92b6e65a5268251a11ebca5ca9b",
-      "docs/REMAINING-WORK.ko.md": "21f0bfbfecb4596e79099a47e69f8915ff9b7afbc6a684e430d46b622aeb6a6f",
-      "docs/ROADMAP.ko.md": "d26272789695d927ff997df6951ab414ca4bd02fbcbafbd1f4e90033ba8fa8af",
+      "docs/GAME-03-QUEST-JOURNAL.ko.md": "a3246f8a9ee8b0ec9000ea882be151dd00a67d1edd51443c67c15bbf8c468ad1",
+      "docs/REMAINING-WORK.ko.md": "a2a037e6181b5eb0a538f8aa9be58d021789186eca5ad343f108f86223503758",
+      "docs/ROADMAP.ko.md": "29de6982b065807c76523824823b2aaab3b3a573efafe571ca4ad6cf71138540",
       "internal/studio/desktop.go": "4d46b75170556d2ee56e5304fb3888b0796515b0c69c8dbe8b621a48d8c6da28",
-      "internal/studio/desktop_savegame.go": "694542f73bda4f3f8ee4fc8f9ef01060c39b571aca2c54a345f1b07e9867e27f",
+      "internal/studio/desktop_savegame.go": "62a831fa23e1f2004b1447469c50f93a6f11271f7ef91b644764d418888feccc",
       "internal/studio/export.go": "337960aacc2bcb111b8961ccb5f8bf388e8e09ea7d7ce3698dcebfd4a2971f58",
       "internal/studio/export_cli.go": "4b98ebac171e9c50c0b9f5dd888ba3168e177a6167de9a317ec8fffd75bdc5eb",
-      "internal/studio/export_release_html_test.go": "576584317d86b5d0d64e9ab74fb0f0a657bb7db2a0e015b67ba9a2a507b4b848",
+      "internal/studio/export_release_html_test.go": "851422d97237a2ac93e0c428fc9ae54894fd813ccb10f6f563285acd0f1f9c6b",
       "internal/studio/game_ui_desktop.go": "9ef88a720df52a471cd703f259b9b49c6a7e1c9a1d1c6d1c81871408294d64e4",
       "internal/studio/game_ui_desktop_test.go": "920b4d68a31952265f3b854cc7e021d62cd669b75ce99a147b43059a08420c98",
       "internal/studio/prefab_resolve.go": "9e8ed02e2c2698e5f74e4f03a2c20e8a0cc4dbb8741a063c1a4ce47cc6e1f0e4",
+      "internal/studio/public_lifecycle.go": "6e1f1cf3e00809016e0801d92fa8c078b3490a25fe8951dfe7af0a821739ee88",
       "tests/levels.test.cjs": "97c5e90383ef3fed92ab7c3c325cc8a6ee3198ef3e42c13e313c044281c28e81",
       "web/engine.js": "bd3eb2e3047ce8bda6cf39188ce5ae9622490fac01922903c25bffeb5fa49fde",
       "web/player.tmpl": "290141a69c7d3016f1a50951c25b7c195ae52e62554f089303093de58d38d5f3",
@@ -71,7 +72,7 @@
       "bytes": 0
     },
     "go-targeted.log": {
-      "sha256": "d6d2c30b4caa956a4be473350c23ce9b0eafd6dcd480d846b2d1ff0dd5a64e0c",
+      "sha256": "6b75a1c703593f1f831cc1b28983db1a68618ab289182f6c05e337fe412a9aaf",
       "bytes": 51
     },
     "go-vet.log": {
@@ -83,8 +84,8 @@
       "bytes": 0
     },
     "node-targeted.log": {
-      "sha256": "5309e05270065ddab6b6a8d29c704499b5d6ee8b147245eeb2a5be69fe4ee78c",
-      "bytes": 3649
+      "sha256": "d2ff9a7a773dbca73a795f0a60d87f27b375465444cb574492f6b1cdd683ee7e",
+      "bytes": 3644
     },
     "syntax-diff.log": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -96,7 +97,7 @@
   },
   "scope": [
     "Standalone HTML format13 multi-level core project runtime, including composite scene behavior compilation.",
-    "Admission requires no Game UI, no identity/save slots, and no dynamic actor lifecycle features.",
+    "Admission requires no Game UI, no identity/save slots, and no actor-containing composite values and dynamic actor lifecycle features.",
     "Test exports the Generic-Health-Inventory sample after removing ui and setting questAccepted=true to exercise core cross-level gameplay; it does not verify Game UI interactions or the full quest scenario.",
     "Native format13 play/export remains blocked."
   ],
@@ -124,8 +125,44 @@
       "recorded_head_sha": "bfedabd95d5548b327aaea7f7afc33db66c5fefa",
       "base_sha": "8a4f77af6eaa1783368eebd454ac5d62bc0866dd"
     },
-    "review": "pending",
-    "merge_sha": null
+    "review": "findings fixed and quota-free checks passed; push and re-review pending",
+    "merge_sha": null,
+    "workflow_observations": [
+      {
+        "head_sha": "bfedabd95d5548b327aaea7f7afc33db66c5fefa",
+        "run_id": 48825675534,
+        "run_number": 200,
+        "status": "in_progress",
+        "conclusion": null,
+        "combined_status_contexts": []
+      },
+      {
+        "head_sha": "227386c646525c6d39faea213839158039daa1c5",
+        "run_id": 48825994837,
+        "run_number": 201,
+        "status": "pending",
+        "conclusion": null,
+        "combined_status_contexts": []
+      }
+    ]
   },
-  "implementation_commit": "bfedabd95d5548b327aaea7f7afc33db66c5fefa"
+  "implementation_commit": "bfedabd95d5548b327aaea7f7afc33db66c5fefa",
+  "review_observations": [
+    {
+      "reviewed_head_sha": "227386c646525c6d39faea213839158039daa1c5",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/212#issuecomment-7627470877",
+      "findings": [
+        {
+          "severity": "P1",
+          "summary": "Lifecycle admission missed actor leaves nested in composite type schemas, allowing format13 HTML export to pass before the worker failed during behavior-7 compilation.",
+          "resolution": "Fixed: recursively scan actor leaves in composite variables and function signatures; add HTML export gate regression cases."
+        },
+        {
+          "severity": "P2",
+          "summary": "Workflow summary did not distinguish the initial PR head/run #200 from reviewed head run #201.",
+          "resolution": "The evidence now distinguishes the exact reviewed head with run #201 from the initial implementation head with run #200."
+        }
+      ]
+    }
+  ]
 }

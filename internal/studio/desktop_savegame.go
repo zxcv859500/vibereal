@@ -48,7 +48,7 @@ func (p GameProject) checkHTMLSavegameRuntime() error {
 
 const (
 	htmlFormat13GameUIUnavailable    = "HTML 플레이어는 프로젝트 형식 13의 Game UI 화면을 아직 지원하지 않습니다."
-	htmlFormat13LifecycleUnavailable = "HTML 플레이어는 프로젝트 형식 13의 동적 actor 수명 기능을 아직 지원하지 않습니다."
+	htmlFormat13LifecycleUnavailable = "HTML 플레이어는 프로젝트 형식 13의 actor 참조 복합 값과 동적 actor 수명 기능을 아직 지원하지 않습니다."
 )
 
 // HTML format 13 currently supports the core multi-level scene runtime, but

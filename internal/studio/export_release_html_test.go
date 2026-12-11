@@ -159,4 +159,30 @@ func TestGameReleaseHTMLFormat13CoreAndFeatureGates(t *testing.T) {
 	if _, err := a.exportGame(withLifecycle); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
 		t.Fatal("HTML export must reject dynamic actor lifecycle contracts", err)
 	}
+
+	actorLeaf := LogicValueType{Kind: "actor"}
+	recordLeaf := LogicValueType{Kind: "record", Fields: []LogicValueField{{Name: "owner", Type: actorLeaf}}}
+	mapLeaf := LogicValueType{Kind: "map", Values: &recordLeaf}
+	actorArray := &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &mapLeaf}}
+	var withCompositeActor GameProject
+	if err := json.Unmarshal(data, &withCompositeActor); err != nil {
+		t.Fatal(err)
+	}
+	withCompositeActor.UI = nil
+	withCompositeActor.Levels[0].Scene.Logic.Variables = append(withCompositeActor.Levels[0].Scene.Logic.Variables, LogicVariable{
+		ID: "actorRefs", Name: "Actor References", Scope: "game", Type: "array", TypeSchema: actorArray, Initial: json.RawMessage(`[]`),
+	})
+	if _, err := a.exportGame(withCompositeActor); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject actor leaves nested in composite scene types", err)
+	}
+
+	var withCompositeFunction GameProject
+	if err := json.Unmarshal(data, &withCompositeFunction); err != nil {
+		t.Fatal(err)
+	}
+	withCompositeFunction.UI = nil
+	withCompositeFunction.ProjectFunctions = []LogicFunction{{ID: "actor_list", Name: "Actor List", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "array", ReturnSchema: actorArray, Actions: []LogicAction{}}}
+	if _, err := a.exportGame(withCompositeFunction); err == nil || err.Error() != htmlFormat13LifecycleUnavailable {
+		t.Fatal("HTML export must reject actor leaves nested in project function types", err)
+	}
 }
