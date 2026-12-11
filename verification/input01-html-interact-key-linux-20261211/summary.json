@@ -3,6 +3,12 @@
   "objective": "INPUT-01 P1 feature slice: let players rebind the interaction key in exported HTML games and retain the preference in browser storage.",
   "branch": "codex/input01-html-interact-rebind-20261211",
   "baseCommit": "762cfd182f61e83b9515e91df7cbdec7e3cca1a6",
+  "pullRequest": {
+    "number": 206,
+    "url": "https://github.com/zxcv859500/vibereal/pull/206",
+    "featureCommit": "fe5ad8032bf3445b27d2bd8927735eeecd87f2a3",
+    "stateAtEvidenceUpdate": "open"
+  },
   "changes": [
     "Exported HTML games include an accessible interaction-key settings dialog with capture, reset-to-E, reserved-key rejection, and a clear persistence status.",
     "Letter and digit bindings are stored per exported game in localStorage and restored on a later open; blocked storage falls back to the current session without breaking gameplay.",
@@ -77,8 +83,8 @@
     "tests/engine.test.cjs": "e4011f80de2df3c8b2d77ce22ec0fcba47356ec0a2df79e7ed26c00ebeb1991f",
     "tests/player-controls.test.cjs": "5ea0e508ae23f791125578526d01fcc91370d3970108b509e7d15afbb7d87320",
     "web/manual.html": "549b897e0347be145cba7874b0d42651ab526bf96311510946db98c1c9d00ffc",
-    "docs/REMAINING-WORK.ko.md": "dd2692bff361b313d999bbb5c69662381fd2a6cd79bdd2c03badbcfbae723914",
-    "docs/ROADMAP.ko.md": "67bbcbfdc0923ed737c75e5923c701b84ac9d1518a54c2128fbacedb87976c0b"
+    "docs/REMAINING-WORK.ko.md": "3b8407ce43f4599cea0422cfcda034c131e89903b91cebc6ff31f6a9bc34c958",
+    "docs/ROADMAP.ko.md": "723f2259fe5b908148410c781a04c2c131adff64c9e67045e41e7321b9151d2b"
   },
   "review": {
     "independentReview": "pending"
