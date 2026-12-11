@@ -78,8 +78,8 @@
   }
 
   function createGamepadController({navigator:nav,window:win,document:doc,requestAnimationFrame:raf,cancelAnimationFrame:caf,
-    onInput=()=>{},onStatus=()=>{},vibrationEnabled=()=>false}={}) {
-    let running=false,frame=0,focused=true,previousInput=copyGamepadInput(EMPTY_GAMEPAD_INPUT),previousStatus='';
+    onInput=()=>{},onStatus=()=>{},vibrationEnabled=()=>false,isGameplayActive=()=>true}={}) {
+    let running=false,frame=0,focused=true,gameplayWasActive=false,previousInput=copyGamepadInput(EMPTY_GAMEPAD_INPUT),previousStatus='';
     let blockedActions=new Set();
 
     function connectedPads() {
@@ -106,7 +106,11 @@
 
     function refresh() {
       const {pads,pad}=currentSelection();
-      const active=focused&&!doc?.hidden;
+      let contextActive=false;
+      try{contextActive=Boolean(isGameplayActive());}catch{}
+      const active=focused&&!doc?.hidden&&contextActive;
+      if(active&&!gameplayWasActive)blockHeldActions();
+      gameplayWasActive=active;
       const raw=active&&pad?gamepadInputFor(pad):copyGamepadInput(EMPTY_GAMEPAD_INPUT);
       for(const action of ['jump','interact','restart']){
         if(blockedActions.has(action)){
@@ -307,13 +311,13 @@
       const openButton=doc?.getElementById('input-settings');
       const closeButton=doc?.getElementById('close-input-settings');
       const resetButton=doc?.getElementById('reset-input');
-      openButton?.addEventListener('click',()=>dialog?.showModal?.());
-      closeButton?.addEventListener('click',()=>dialog?.close?.());
+      openButton?.addEventListener('click',()=>{dialog?.showModal?.();gamepadController?.refresh();});
+      closeButton?.addEventListener('click',()=>{dialog?.close?.();gamepadController?.refresh();});
       resetButton?.addEventListener('click',()=>{
         waitingAction=null;
         save(DEFAULT_BINDINGS,'기본 조작 키를 복원했습니다.');
       });
-      dialog?.addEventListener('close',()=>{if(waitingAction)stopCapture('키 지정이 취소되었습니다.');});
+      dialog?.addEventListener('close',()=>{if(waitingAction)stopCapture('키 지정이 취소되었습니다.');gamepadController?.refresh();});
       vibrationToggle?.addEventListener('change',event=>{
         vibrationEnabled=Boolean(event?.currentTarget?.checked??event?.target?.checked);
         try{storage?.setItem(vibrationStorageKey,String(vibrationEnabled));}
@@ -324,6 +328,7 @@
       win?.addEventListener('pagehide',dispose);
       updateView();
       gamepadController=createGamepadController({navigator:nav,window:win,document:doc,requestAnimationFrame:raf,cancelAnimationFrame:caf,
+        isGameplayActive:()=>!dialog?.open,
         onInput:value=>onGamepadInput(copyGamepadInput(value)),
         onStatus:value=>{lastGamepadStatus=value;if(gamepadHint)gamepadHint.textContent=value.message;if(vibrationToggle)vibrationToggle.disabled=!value.apiAvailable;updateView();},
         vibrationEnabled:()=>vibrationEnabled

@@ -188,6 +188,42 @@ test('standard gamepad connects, maps movement/actions, updates device hints, vi
   mounted.dispose();
 });
 
+test('gamepad gameplay input pauses in the settings UI context and held actions stay blocked after closing',()=>{
+  const pad=standardPad();let pads=[pad];
+  const h=harness(new MapStorage(),{getGamepads(){return pads;}}),received=[];
+  const mounted=h.settings.mount(()=>{},value=>received.push(value));
+  pad.axes[0]=0.8;
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  assert.equal(received.at(-1).right,true,'gameplay movement is active before opening settings');
+  h.elements['gamepad-vibration'].dispatch('change',{currentTarget:{checked:true}});
+
+  h.elements['input-settings'].click();
+  assert.equal(h.elements['input-dialog'].open,true);
+  assert.equal(received.at(-1).right,false,'opening settings releases gameplay movement');
+  pad.buttons[0]={pressed:true,value:1};pad.buttons[2]={pressed:true,value:1};pad.buttons[9]={pressed:true,value:1};
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  assert.equal(received.at(-1).jump,false,'jump is ignored while settings are open');
+  assert.equal(received.at(-1).interact,false,'interaction is ignored while settings are open');
+  assert.equal(received.at(-1).restart,false,'restart is ignored while settings are open');
+  assert.equal(pad.effects.length,0,'actions in the UI context do not vibrate');
+
+  h.elements['close-input-settings'].click();
+  assert.equal(h.elements['input-dialog'].open,false);
+  assert.equal(received.at(-1).right,true,'movement resumes when gameplay context returns');
+  assert.equal(received.at(-1).jump,false,'held jump does not replay after closing settings');
+  assert.equal(received.at(-1).interact,false,'held interaction does not replay after closing settings');
+  assert.equal(received.at(-1).restart,false,'held restart does not replay after closing settings');
+  assert.equal(pad.effects.length,0,'blocked held actions do not vibrate');
+
+  pad.buttons[0]={pressed:false,value:0};pad.buttons[2]={pressed:false,value:0};pad.buttons[9]={pressed:false,value:0};
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  pad.buttons[0]={pressed:true,value:1};
+  h.win.dispatch('gamepadconnected',{gamepad:pad});
+  assert.equal(received.at(-1).jump,true,'releasing and pressing again restores gameplay actions');
+  assert.equal(pad.effects.length,1,'vibration resumes only for gameplay input');
+  mounted.dispose();
+});
+
 test('gamepad labels follow common controller layouts and unsupported mappings are reported without input',()=>{
   assert.deepEqual(controls.gamepadLabels('Sony DualSense Wireless Controller'),{jump:'×',interact:'□',restart:'Options'});
   assert.deepEqual(controls.gamepadLabels('Nintendo Switch Pro Controller'),{jump:'B',interact:'Y',restart:'+'});
