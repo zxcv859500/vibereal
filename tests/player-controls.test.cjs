@@ -28,7 +28,7 @@ class MapStorage{
 function harness(storage=new MapStorage(),navigator={getGamepads(){return [];}}){
   const ids=['input-dialog','bind-jump','jump-key','bind-interact','interact-key','bind-restart','restart-key',
     'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint',
-    'gamepad-hint','gamepad-vibration','gamepad-vibration-status'];
+    'gamepad-hint','gamepad-vibration','gamepad-vibration-status','gamepad-deadzone','gamepad-deadzone-value'];
   const elements=Object.fromEntries(ids.map(id=>[id,element()]));
   const documentListeners=new Map();
   const document={hidden:false,getElementById(id){return elements[id]||null;},
@@ -126,6 +126,9 @@ test('storage failures keep valid key settings for the current session',()=>{
   h.win.dispatch('keydown',keyEvent('KeyF'));
   assert.deepEqual(mounted.bindings,{jump:'KeyF',interact:'KeyE',restart:'KeyR'});
   assert.deepEqual(changed,[{jump:'KeyF',interact:'KeyE',restart:'KeyR'}]);
+  assert.match(h.elements['input-settings-status'].textContent,/현재 탭에서만/);
+  h.elements['gamepad-deadzone'].dispatch('input',{currentTarget:{value:'30'}});
+  assert.equal(mounted.gamepadDeadzone,0.3,'a blocked store still applies the selected deadzone for this page');
   assert.match(h.elements['input-settings-status'].textContent,/현재 탭에서만/);
   mounted.dispose();
 
@@ -247,6 +250,7 @@ test('gamepad API absence is reported and persisted vibration preference reloads
   const mounted=h.settings.mount();
   assert.match(h.elements['gamepad-hint'].textContent,/게임패드 API를 지원하지 않습니다/);
   assert.equal(h.elements['gamepad-vibration'].disabled,true);
+  assert.equal(h.elements['gamepad-deadzone'].disabled,true);
   mounted.dispose();
 
   const restored=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:h.win,storage,navigator:{getGamepads(){return [];}}});
@@ -285,4 +289,43 @@ test('device hints recognize common USB vendor identifiers',()=>{
     {jump:'B',interact:'Y',restart:'+'});
   assert.deepEqual(controls.gamepadLabels('USB Gamepad (STANDARD GAMEPAD Vendor: 045e Product: 028e)'),
     {jump:'A',interact:'X',restart:'Menu'});
+});
+
+test('gamepad stick deadzone validates, persists per game and changes the live movement threshold',()=>{
+  assert.equal(controls.DEFAULT_GAMEPAD_DEADZONE,0.25);
+  for(const value of [0.05,0.1,0.25,0.5])assert.equal(controls.validGamepadDeadzone(value),true,String(value));
+  for(const value of [0,0.049,0.501,NaN,Infinity])assert.equal(controls.validGamepadDeadzone(value),false,String(value));
+
+  const pad=standardPad();pad.axes[0]=0.3;
+  const h=harness(new MapStorage(),{getGamepads(){return [pad];}}),received=[];
+  const mounted=h.settings.mount(()=>{},value=>received.push(value));
+  assert.equal(mounted.gamepadDeadzone,0.25);
+  assert.equal(h.elements['gamepad-deadzone'].value,'25');
+  assert.equal(h.elements['gamepad-deadzone-value'].textContent,'25%');
+  assert.equal(received.at(-1).right,true,'the default threshold accepts an axis above 0.25');
+
+  h.elements['input-settings'].click();
+  assert.equal(received.at(-1).right,false,'the settings dialog suspends gameplay input while adjusting sensitivity');
+  h.elements['gamepad-deadzone'].dispatch('input',{currentTarget:{value:'35'}});
+  assert.equal(mounted.gamepadDeadzone,0.35);
+  assert.equal(h.elements['gamepad-deadzone-value'].textContent,'35%');
+  assert.equal(h.storage.getItem(h.settings.gamepadDeadzoneStorageKey),'35');
+  h.elements['close-input-settings'].click();
+  assert.equal(received.at(-1).right,false,'raising the deadzone filters a 0.3 axis value on return to gameplay');
+
+  h.elements['input-settings'].click();
+  h.elements['gamepad-deadzone'].dispatch('input',{currentTarget:{value:'20'}});
+  h.elements['close-input-settings'].click();
+  assert.equal(received.at(-1).right,true,'lowering the deadzone accepts the held axis again after closing settings');
+
+  const reopened=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:h.win,storage:h.storage});
+  assert.equal(reopened.gamepadDeadzone,0.2,'the preference is restored for the same exported game');
+  assert.equal(controls.create('game.html:other',{document:{getElementById(){return null;}},window:h.win,storage:h.storage}).gamepadDeadzone,0.25,
+    'a different exported game retains the default threshold');
+  h.storage.setItem(reopened.gamepadDeadzoneStorageKey,'13');
+  assert.equal(controls.create('game.html:quest',{document:{getElementById(){return null;}},window:h.win,storage:h.storage}).gamepadDeadzone,0.25,
+    'corrupt or out-of-step stored values fall back to the default');
+  assert.deepEqual(controls.gamepadInputFor(pad,0.5).right,false,'the selected deadzone is used by direct input mapping');
+  assert.deepEqual(controls.gamepadInputFor(pad,0.01).right,true,'invalid thresholds fall back to the safe default');
+  mounted.dispose();
 });
