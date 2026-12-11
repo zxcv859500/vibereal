@@ -59,30 +59,30 @@ test('FIFO events and rule order are deterministic and once is consumed before r
 });
 
 test('recent rule diagnostics explain failed conditions without entering restorable state',()=>{
-  const s=scene([controller()],[variable('keyCount'),variable('doorOpen','boolean',false)],[
+  const s=scene([controller()],[variable('keyCount')],[
     rule('openDoor',{type:'change',variable:'level:keyCount'},[
-      {type:'set',variable:'level:doorOpen',value:true}
+      {type:'message',text:'door opened'}
     ],{conditions:[
       {variable:'level:keyCount',op:'gte',value:2},
       {variable:'level:keyCount',op:'lt',value:3}
     ]})
   ]);
-  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  const messages=[],runtime=VibeBehavior.create(valid(s),action=>messages.push(action.text));runtime.tick(0);
   runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
   let trace=runtime.ruleTrace();
-  assert.equal(trace.version,1);assert.equal(trace.entries.length,1);
+  assert.equal(trace.version,2);assert.equal(trace.entries.length,1);
   assert.deepEqual(trace.entries[0],{
     ruleId:'openDoor',event:{type:'change',variable:'level:keyCount'},result:'condition-fail',
     conditions:[{variable:'level:keyCount',op:'gte',actual:'1',expected:'2',passed:false}],truncated:false,shortCircuited:true
   });
-  assert.equal(runtime.snapshot().variables['level:doorOpen'],false);
+  assert.deepEqual(messages,[]);
   assert.equal(Object.hasOwn(runtime.snapshot(),'ruleTrace'),false,'diagnostics are not checkpoint state');
 
   runtime.dispatch([{type:'set',variable:'level:keyCount',value:2}]);
   trace=runtime.ruleTrace();
   assert.equal(trace.entries[0].result,'condition-pass');
   assert.equal(trace.entries[0].conditions[0].passed,true);
-  assert.equal(runtime.snapshot().variables['level:doorOpen'],true);
+  assert.deepEqual(messages,['door opened']);
   for(let count=3;count<40;count++)runtime.dispatch([{type:'set',variable:'level:keyCount',value:count}]);
   assert.equal(runtime.ruleTrace().entries.length,1,'latest evaluation replaces the same rule trace');
 });
@@ -96,6 +96,29 @@ test('a single failed condition does not claim later conditions were skipped',()
   const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
   runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
   assert.equal(runtime.ruleTrace().entries[0].shortCircuited,false);
+});
+
+test('event diagnostics explain source, variable and signal-name filter mismatches',()=>{
+  const s=scene([controller(),entity('near',{trigger}),entity('expected',{trigger})],
+    [variable('keyCount'),variable('doorOpen','boolean',false)],[
+      rule('start',{type:'start'},[
+        {type:'set',variable:'level:doorOpen',value:true},
+        {type:'emit',name:'other'}
+      ]),
+      rule('sourceFilter',{type:'enter',source:'expected'},[{type:'message',text:'source matched'}]),
+      rule('variableFilter',{type:'change',variable:'level:keyCount'},[{type:'message',text:'variable matched'}]),
+      rule('signalFilter',{type:'signal',name:'ready'},[{type:'message',text:'signal matched'}])
+    ]);
+  const runtime=VibeBehavior.create(valid(s),()=>{});
+  runtime.tick(0,{triggers:new Set(['near'])});
+  const trace=runtime.ruleTrace(),byRule=new Map(trace.entries.map(entry=>[entry.ruleId,entry]));
+  assert.equal(trace.version,2);
+  assert.deepEqual(byRule.get('sourceFilter'),{
+    ruleId:'sourceFilter',event:{type:'enter'},result:'event-mismatch',conditions:[],truncated:false,shortCircuited:false,
+    mismatch:{reason:'source',actual:'near',expected:'expected'}
+  });
+  assert.deepEqual(byRule.get('variableFilter').mismatch,{reason:'variable',actual:'level:doorOpen',expected:'level:keyCount'});
+  assert.deepEqual(byRule.get('signalFilter').mismatch,{reason:'name',actual:'other',expected:'ready'});
 });
 
 test('simulation frames expose bounded rule diagnostics outside logic and visit snapshots',()=>{

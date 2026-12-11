@@ -478,7 +478,7 @@ func validateRuleTrace(raw json.RawMessage) error {
 		return bad
 	}
 	var version int
-	if json.Unmarshal(f["version"], &version) != nil || version != 1 {
+	if json.Unmarshal(f["version"], &version) != nil || (version != 1 && version != 2) {
 		return bad
 	}
 	entries, err := lifecycleArray(f["entries"], 16)
@@ -487,14 +487,14 @@ func validateRuleTrace(raw json.RawMessage) error {
 	}
 	allowedEvents := []string{"start", "update", "timer", "enter", "exit", "interact", "contactBegin", "contactEnd", "change", "signal"}
 	for _, rawEntry := range entries {
-		entry, err := Object(rawEntry, "ruleId owner event result conditions truncated shortCircuited", "ruleId event result conditions truncated shortCircuited")
+		entry, err := Object(rawEntry, "ruleId owner event result conditions truncated shortCircuited mismatch", "ruleId event result conditions truncated shortCircuited")
 		if err != nil {
 			return bad
 		}
 		var ruleID, result string
 		var truncated, shortCircuited *bool
 		if json.Unmarshal(entry["ruleId"], &ruleID) != nil || !ValidID(ruleID) ||
-			json.Unmarshal(entry["result"], &result) != nil || !slices.Contains([]string{"condition-pass", "condition-fail"}, result) ||
+			json.Unmarshal(entry["result"], &result) != nil || !slices.Contains([]string{"condition-pass", "condition-fail", "event-mismatch"}, result) ||
 			json.Unmarshal(entry["truncated"], &truncated) != nil || truncated == nil ||
 			json.Unmarshal(entry["shortCircuited"], &shortCircuited) != nil || shortCircuited == nil {
 			return bad
@@ -523,6 +523,27 @@ func validateRuleTrace(raw json.RawMessage) error {
 		if err != nil {
 			return bad
 		}
+		if result == "event-mismatch" {
+			mismatch, err := Object(entry["mismatch"], "reason actual expected", "reason actual expected")
+			if err != nil || version != 2 || len(conditions) != 0 || *truncated || *shortCircuited {
+				return bad
+			}
+			var reason string
+			if json.Unmarshal(mismatch["reason"], &reason) != nil || !slices.Contains([]string{"source", "variable", "name"}, reason) {
+				return bad
+			}
+			limit := 128
+			if reason == "variable" {
+				limit = maxTraceAddressPreviewBytes
+			} else if reason == "source" {
+				limit = 64
+			}
+			if !validTraceText(mismatch["actual"], limit) || !validTraceText(mismatch["expected"], limit) {
+				return bad
+			}
+		} else if _, ok := entry["mismatch"]; ok {
+			return bad
+		}
 		for _, rawCondition := range conditions {
 			condition, err := Object(rawCondition, "variable op actual expected passed", "variable op actual expected passed")
 			if err != nil || !validTraceText(condition["variable"], maxTraceVariableBytes) || !validTraceText(condition["actual"], 192) || !validTraceText(condition["expected"], 192) {
@@ -541,6 +562,9 @@ func validateRuleTrace(raw json.RawMessage) error {
 
 // entity:<64-byte actor ID>:<64-byte variable ID> is the longest valid address.
 const maxTraceVariableBytes = len("entity:") + 64 + 1 + 64
+
+// An instance-qualified preview can prefix its root actor to a full address.
+const maxTraceAddressPreviewBytes = len("entity:") + 64 + 1 + maxTraceVariableBytes
 
 func validTraceText(raw json.RawMessage, maxBytes int) bool {
 	var value *string

@@ -168,18 +168,41 @@
       recentRuleEvaluations.delete(key);recentRuleEvaluations.set(key,value);
       while(recentRuleEvaluations.size>RULE_TRACE_LIMIT)recentRuleEvaluations.delete(recentRuleEvaluations.keys().next().value);
     }
-    function ruleTrace(){return {version:1,entries:[...recentRuleEvaluations.values()].reverse().map(copy)};}
-    function matches(r,e,frame){
-      const own=r.event,ctx=frameContext(frame);
-      if(own.type!==e.type)return false;
-      if(own.type==='start')return e.context===ctx;
-      if(own.type==='update')return e.context===ctx;
-      if(own.type==='timer')return e.context===ctx&&e.rule===r.id;
-      if(own.source){const ref=actorNamed(own.source,frame);if(lifecycle?!same(ref,e.sourceRef||lifecycle.reference(e.source)):own.source!==e.source)return false;}
-      if(own.variable&&!sameAddress(address(own.variable,frame),e.address||{instance:null,key:e.variable},'key'))return false;
-      if(own.name&&!sameAddress(address(own.name,frame,'signal'),e.address||{instance:null,name:e.name},'name'))return false;
-      return true;
+    function recordEventMismatch(rule,event,context,mismatch){
+      const item=context===null?null:instances.get(context),owner=item?.root?.actorId,observedEvent={type:event.type};
+      if(event.type==='change')observedEvent.variable=event.address?.key??event.variable??'';
+      if(event.type==='signal')observedEvent.name=event.address?.name??event.name??'';
+      const value={ruleId:rule.id,...(typeof owner==='string'?{owner}:{}),event:observedEvent,result:'event-mismatch',
+        conditions:[],truncated:false,shortCircuited:false,mismatch:{reason:mismatch.reason,actual:mismatch.actual,expected:mismatch.expected}};
+      const key=JSON.stringify([context??null,rule.id]);recentRuleEvaluations.delete(key);recentRuleEvaluations.set(key,value);
+      while(recentRuleEvaluations.size>RULE_TRACE_LIMIT)recentRuleEvaluations.delete(recentRuleEvaluations.keys().next().value);
     }
+    function ruleTrace(){return {version:2,entries:[...recentRuleEvaluations.values()].reverse().map(copy)};}
+    function addressPreview(value,field){
+      const owner=value?.instance?.actorId,prefix=typeof owner==='string'?'entity:'+owner+':':'';
+      return prefix+String(value?.[field]??'');
+    }
+    function eventMatch(r,e,frame){
+      const own=r.event,ctx=frameContext(frame);
+      if(own.type!==e.type)return {matched:false};
+      if(own.type==='start'||own.type==='update')return {matched:e.context===ctx};
+      if(own.type==='timer')return {matched:e.context===ctx&&e.rule===r.id};
+      if(own.source){
+        const expected=actorNamed(own.source,frame),actual=lifecycle?(e.sourceRef||lifecycle.reference(e.source)):e.source;
+        if(lifecycle?!same(expected,actual):own.source!==e.source)
+          return {matched:false,reason:'source',actual:actual===undefined?'(없음)':inspectionValue(actual),expected:inspectionValue(expected)};
+      }
+      if(own.variable){
+        const expected=address(own.variable,frame),actual=e.address||{instance:null,key:e.variable};
+        if(!sameAddress(expected,actual,'key'))return {matched:false,reason:'variable',actual:addressPreview(actual,'key'),expected:addressPreview(expected,'key')};
+      }
+      if(own.name){
+        const expected=address(own.name,frame,'signal'),actual=e.address||{instance:null,name:e.name};
+        if(!sameAddress(expected,actual,'name'))return {matched:false,reason:'name',actual:addressPreview(actual,'name'),expected:addressPreview(expected,'name')};
+      }
+      return {matched:true};
+    }
+    function matches(r,e,frame){return eventMatch(r,e,frame).matched;}
     function evaluate(node,event,frame) {
       if(version(frame)===1)return node;
       use();let result;
@@ -997,7 +1020,10 @@
           const r=entry.rule,frame={context:entry.context},item=entry.context===null?null:instances.get(entry.context);
           if(entry.context!==null&&(!item||!lifecycle.isActive(item.root)))continue;
           const ran=item?item.once:once;
-          use();if(ran.has(r.id)||!matches(r,event,frame))continue;activeRule=r.id;
+          use();if(ran.has(r.id))continue;
+          const eventResult=eventMatch(r,event,frame);
+          if(!eventResult.matched){if(eventResult.reason)recordEventMismatch(r,event,entry.context,eventResult);continue;}
+          activeRule=r.id;
           let passes=true,truncated=r.conditions.length>RULE_CONDITION_LIMIT,evaluated=0;const observed=[];
           for(const c of r.conditions){use();evaluated++;const result=inspectCondition(c,event,frame);if(observed.length<RULE_CONDITION_LIMIT)observed.push(result);if(!result.passed){passes=false;break;}}
           recordRuleEvaluation(r,event,entry.context,observed,passes,truncated,!passes&&evaluated<r.conditions.length);
