@@ -1,10 +1,10 @@
 {
   "feature": "INPUT-02 standalone HTML gamepad input",
-  "status": "pr_open",
+  "status": "merged_linux_html_slice_external_validation_pending",
   "branch": "codex/input02-html-player-gamepad-20261211",
   "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
   "recorded_at": "2026-12-11T14:32:01Z",
-  "updated_at": "2026-12-11T15:08:14Z",
+  "updated_at": "2026-12-11T15:16:26Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "mapping": "Standard-mapped Gamepad API devices only. Left stick and D-pad move; standard button 0 jumps, button 2 interacts, button 9 restarts.",
@@ -112,17 +112,20 @@
     "number": 209,
     "url": "https://github.com/zxcv859500/vibereal/pull/209",
     "title": "INPUT-02: Add gamepad support to exported HTML player",
-    "state": "open",
+    "state": "closed",
     "draft": false,
     "base": "main",
     "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
     "branch": "codex/input02-html-player-gamepad-20261211",
     "initial_head_sha": "29128cae3a15d1f14a36efb5834b3afe5afd8799",
-    "head_sha_at_observation": "d2881b65fca0bbaf6267154bb26f8c26d69f4a13",
+    "head_sha_at_observation": "f6516646c961fcb7e8db48803b49118c6e67d310",
     "workflow_runs": [],
     "combined_statuses": [],
     "actions_started": false,
-    "created_at": "2026-12-11T14:37:03Z"
+    "created_at": "2026-12-11T14:37:03Z",
+    "merged": true,
+    "merge_commit_sha": "0a5a68edc1458ee04c5a8307ad02e3e409fc4947",
+    "merged_at": "2026-12-11T15:11:27Z"
   },
   "github_observations": [
     {
@@ -138,6 +141,15 @@
     {
       "head_sha": "d2881b65fca0bbaf6267154bb26f8c26d69f4a13",
       "pull_request_workflow_runs": [],
+      "combined_statuses": []
+    },
+    {
+      "head_sha": "f6516646c961fcb7e8db48803b49118c6e67d310",
+      "pull_request_workflow_runs": [],
+      "combined_statuses": []
+    },
+    {
+      "merge_sha": "0a5a68edc1458ee04c5a8307ad02e3e409fc4947",
       "combined_statuses": []
     }
   ],
@@ -169,9 +181,27 @@
       "prior_restart_finding": "Verified fixed; no longer reproduces in the keyboard/on-screen restart tests.",
       "re_review_pending": false
     },
-    "re_review_2_pending": true
+    "re_review_2_pending": false,
+    "final_review": {
+      "head_sha": "f6516646c961fcb7e8db48803b49118c6e67d310",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/209#issuecomment-7624831537",
+      "actionable_findings": 0,
+      "resolved_prior_findings": [
+        "keyboard/on-screen restart state loss",
+        "portal transition held-state loss",
+        "trailing whitespace in preserved test logs"
+      ],
+      "unresolved_inline_threads": 0
+    }
   },
-  "merge": null,
+  "merge": {
+    "pr_number": 209,
+    "url": "https://github.com/zxcv859500/vibereal/pull/209",
+    "method": "squash",
+    "reviewed_head_sha": "f6516646c961fcb7e8db48803b49118c6e67d310",
+    "merge_sha": "0a5a68edc1458ee04c5a8307ad02e3e409fc4947",
+    "merged_at": "2026-12-11T15:11:27Z"
+  },
   "source_sha256": {
     "web/player-controls.js": "43bba2b13efc715ebd2d3e80769db03787d0ed75932778ba5235b541594c70f6",
     "web/engine.js": "0eef9fc7cbb48277c6a23b9fb89e8071f42719b889de45d8cea4bcab16e7feb4",
@@ -182,8 +212,8 @@
     "tests/engine.test.cjs": "b916ce076ebf896fc576e9ff316958e5762b6031fc8243e51fced387a3295bcb",
     "tests/levels.test.cjs": "5c584335ca15f1c551b8be78d9adccb6166a42c241c68318ded7d667e0eec869",
     "internal/studio/export_release_html_test.go": "ff5b04349c2fd65857b8cd3a0a70465a4c010525a62abc1a5fdc0626e19834b7",
-    "docs/REMAINING-WORK.ko.md": "6e477cbc0da756bb736d39e42578907fab14bfb7601e378e9458799ee6a87f33",
-    "docs/ROADMAP.ko.md": "d2b6d826dfac844595d1028db1969d25e550776002ad9663d1834dbe8367cca9"
+    "docs/REMAINING-WORK.ko.md": "014432c0b4371f4884d4fcc424d1c68bd24ac3fb57daeeb04b4062e361b8b98f",
+    "docs/ROADMAP.ko.md": "d19a9897296c6f5caa6762f2e3f82d7784e161c351953ae5fc99d1c13005be46"
   },
   "log_sha256": {
     "logs/review-fix/node-player-controls.log": "d6104af264d4c3eeb2447035568b9929ddb2be4b1e602bd6989a653430157f6b",
@@ -200,5 +230,10 @@
     "logs/review-fix-2/node-combined.log": "86d4cff05c92965407dfdf68d45d4b0745d009ab161fe074eba06c7348818bdd",
     "logs/review-fix-2/node-levels-targeted.log": "06604bae8a261041d1b24e0d5227ec97df56362904720e98ae6d68eb8df82635",
     "logs/review-fix-2/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "main_tree_matches_reviewed_feature_tree": true
   }
 }
