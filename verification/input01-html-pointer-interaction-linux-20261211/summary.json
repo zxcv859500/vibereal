@@ -3,6 +3,19 @@
   "objective": "INPUT-01 P1 slice: make clicks in exported HTML games trigger the same interact action as keyboard E.",
   "branch": "codex/input01-html-pointer-interact-20261211",
   "baseCommit": "68b0e25344f204130b9033f9b6d9b8f0efbbd18c",
+  "pullRequest": {
+    "number": 205,
+    "url": "https://github.com/zxcv859500/vibereal/pull/205",
+    "reviewedHead": "1ca4ff2ff0d8ef7ea7b3c04327598fa6c566112f",
+    "mergeCommit": "7db157c13ae3f9a7f6afb125473245a9c223ef84",
+    "mergedAt": "2026-12-11T11:36:16Z",
+    "independentReviewComment": "https://github.com/zxcv859500/vibereal/pull/205#issuecomment-7619091006",
+    "reviewFindings": 0,
+    "unresolvedInlineThreads": 0,
+    "pullRequestWorkflowRuns": 0,
+    "combinedStatusChecks": 0,
+    "mergeCloseout": "merge-closeout.json"
+  },
   "changes": [
     "A primary-button pointerdown on the gameplay canvas in play mode increments the existing cumulative interact counter and sends it through runtime.input.",
     "Right clicks, edit-mode clicks, and clicks while the document is hidden do not trigger gameplay interaction.",

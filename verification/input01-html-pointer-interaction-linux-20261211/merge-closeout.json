@@ -1,0 +1,23 @@
+{
+  "pullRequest": 205,
+  "url": "https://github.com/zxcv859500/vibereal/pull/205",
+  "state": "merged",
+  "head": "1ca4ff2ff0d8ef7ea7b3c04327598fa6c566112f",
+  "mergeCommit": "7db157c13ae3f9a7f6afb125473245a9c223ef84",
+  "mergedAt": "2026-12-11T11:36:16Z",
+  "independentReview": {
+    "result": "no actionable findings",
+    "comment": "https://github.com/zxcv859500/vibereal/pull/205#issuecomment-7619091006",
+    "unresolvedInlineThreads": 0
+  },
+  "githubValidation": {
+    "pullRequestWorkflowRunsForHead": 0,
+    "combinedStatusChecksForHead": 0,
+    "note": "No GitHub run/check was claimed. Local Linux verification and limitations are recorded in summary.json and PR #205."
+  },
+  "localValidation": "summary.json",
+  "branchCleanup": {
+    "remoteFeatureBranchDeleted": true,
+    "localFeatureBranchDeleted": true
+  }
+}
