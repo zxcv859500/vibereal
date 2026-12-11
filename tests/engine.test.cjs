@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const three = require('../web/vendor/three.min.js');
 
 global.window = {THREE: three, CANNON:require('../web/vendor/cannon.min.js')};
@@ -235,6 +236,43 @@ function gameHarness(blockWebGL=false, overrideTransport, onGeometryEdit, onSele
   }
   return {game, start, mesh, tick, renderAt, key, canvasEvent, walk, pointer, svgPointer, transformHandle, screen, camera:()=>view,world:() => world, status:() => status,selected:()=>selectedId,ariaLabel:()=>attributes['aria-label']};
 }
+
+test('HTML player canvas clicks share the cumulative E interaction input',()=>{
+  const packets=[];
+  const h=gameHarness(false,({scene,colliders},emit)=>{
+    const runtime=globalThis.VibeSimulation.create(scene,colliders);
+    emit(runtime.snapshot());
+    return {input(value){packets.push({...value,keys:[...value.keys]});runtime.input(value);},close(){runtime.dispose();}};
+  });
+  try{
+    h.start(engine.starter());
+    packets.length=0;
+    h.canvasEvent('pointerdown',{button:0});
+    assert.equal(packets.at(-1).interact,1,'a left click sends one pointer interaction pulse');
+    assert.deepEqual(packets.at(-1).keys,[],'a click does not fabricate a keyboard key');
+
+    const packetCount=packets.length;
+    h.canvasEvent('pointerdown',{button:2});
+    assert.equal(packets.length,packetCount,'a right click does not trigger gameplay interaction');
+
+    h.key('KeyE',true);
+    assert.equal(packets.at(-1).interact,2,'keyboard E increments the same cumulative action');
+    const afterKeyDown=packets.length;
+    h.key('KeyE',true);
+    assert.equal(packets.length,afterKeyDown,'a repeated keydown while held does not retrigger');
+    h.key('KeyE',false);
+    h.canvasEvent('pointerdown',{button:0});
+    assert.equal(packets.at(-1).interact,3,'clicks continue after keyboard interaction');
+
+    const beforeHiddenClick=packets.length;
+    global.document.hidden=true;
+    h.canvasEvent('pointerdown',{button:0});
+    assert.equal(packets.length,beforeHiddenClick,'a hidden page does not accept pointer interactions');
+    global.document.hidden=false;
+    assert.match(fs.readFileSync('web/player.tmpl','utf8'),/E 또는 화면 클릭 상호작용/,
+      'the exported HTML player advertises the pointer interaction');
+  }finally{h.game.dispose();global.document.hidden=false;}
+});
 
 test('legacy collectible keeps live rotation preview until its drag is committed',()=>{
   const edits=[],scene=engine.starter('grove'),crystal=scene.objects.find(object=>object.type==='crystal');

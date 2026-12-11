@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-11",
+  "objective": "INPUT-01 P1 slice: make clicks in exported HTML games trigger the same interact action as keyboard E.",
+  "branch": "codex/input01-html-pointer-interact-20261211",
+  "baseCommit": "68b0e25344f204130b9033f9b6d9b8f0efbbd18c",
+  "changes": [
+    "A primary-button pointerdown on the gameplay canvas in play mode increments the existing cumulative interact counter and sends it through runtime.input.",
+    "Right clicks, edit-mode clicks, and clicks while the document is hidden do not trigger gameplay interaction.",
+    "The exported HTML player's control hint now advertises E or screen click."
+  ],
+  "checks": {
+    "engineInteraction": {
+      "command": "node --test tests/engine.test.cjs",
+      "exitCode": 0,
+      "result": "26 passed, 0 failed, including click/E shared counter, held-key edge, right-click suppression, hidden-page suppression, and player help text",
+      "log": "engine-tests.log"
+    },
+    "javascriptSyntax": {
+      "command": "node --check web/engine.js",
+      "exitCode": 0,
+      "log": "node-check.log"
+    },
+    "diff": {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "log": "diff-check.log"
+    },
+    "fullNodeSuite": {
+      "command": "npm test",
+      "prHead": {
+        "total": 712,
+        "passed": 708,
+        "failed": 4,
+        "log": "node-full-suite.log"
+      },
+      "unchangedBase": {
+        "commit": "68b0e25344f204130b9033f9b6d9b8f0efbbd18c",
+        "total": 711,
+        "passed": 707,
+        "failed": 4,
+        "log": "node-full-suite-baseline.log"
+      },
+      "result": "Both runs fail the same four existing tests. The feature branch adds one passing test and no new full-suite failures.",
+      "failingTests": [
+        "tests/generation-origins.test.cjs:94:1 late behavior commit and physics finalize failure roll back origins together with actual program state",
+        "tests/generation-origins.test.cjs:150:1 generation count exhaustion preserves gameplay, the exact prefix and rollback of the first omitted attempt",
+        "tests/levels.test.cjs:137:1 HTML carries generic health and inventory from one custom level into the next",
+        "tests/visit-generation-history.test.cjs:194:1 late lifecycle failure after import preserves the imported immutable history and generation counter"
+      ]
+    }
+  },
+  "limits": [
+    "The engine test uses a Linux CPU/DOM harness; no real browser, GPU, packaged HTML export launch, or device test was run.",
+    "GitHub Actions and status checks were not run or claimed; this feature commit will use [skip ci]."
+  ]
+}
