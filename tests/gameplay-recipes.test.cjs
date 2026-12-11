@@ -113,7 +113,7 @@ test('generic checkpoint survival keeps its active point and elapsed progress af
     assert.equal(frame.logic.variables['level:checkpoint_active'],true,'checkpoint progress must survive respawn');
     assert.ok(frame.logic.variables['level:elapsed']>=elapsedBeforeContact,'survival time must not reset when respawning');
     assert.equal(frame.status.mode,'play');
-    assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하고 체크포인트에서 다시 시작합니다.');
+    assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하며 다시 시작합니다.');
     const elapsedAfterFirstRespawn=frame.logic.variables['level:elapsed'];
     for(let i=0;i<600&&frame.logic.variables['level:deaths']<2;i++){
       checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
@@ -126,6 +126,22 @@ test('generic checkpoint survival keeps its active point and elapsed progress af
     assert.ok(frame.logic.variables['level:elapsed']>=elapsedAfterFirstRespawn,'survival time must continue across repeated respawns');
     assert.equal(frame.status.mode,'play');
     assert.deepEqual(checkpoint.project,checkpoint.original,'playing the recipe must not change authored project data');
+  }finally{checkpoint.sim.dispose();}
+});
+
+test('generic checkpoint survival reports and uses the default start before checkpoint activation',()=>{
+  const checkpoint=open('Checkpoint-Survive');
+  try{
+    const start=pose(checkpoint.sim).p.slice();let frame=checkpoint.sim.snapshot();
+    assert.equal(frame.logic.variables['level:checkpoint_active'],false);
+    for(let i=0;i<600&&frame.logic.variables['level:deaths']<1;i++){
+      checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
+    }
+    assert.equal(frame.logic.variables['level:deaths'],1,'the hazard should contact the stationary player before the checkpoint');
+    assert.ok(Math.hypot(...pose(checkpoint.sim).p.map((value,index)=>value-start[index]))<4.2/120+1e-6,'pre-checkpoint contact must return to the default start');
+    assert.equal(frame.logic.variables['level:checkpoint_active'],false);
+    assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하며 다시 시작합니다.');
+    assert.equal(frame.status.mode,'play');
   }finally{checkpoint.sim.dispose();}
 });
 
