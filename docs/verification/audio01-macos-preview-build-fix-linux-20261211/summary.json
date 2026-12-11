@@ -50,8 +50,24 @@
     "Interactive Studio WAV preview and physical macOS audio-device behavior remain untested."
   ],
   "github": {
-    "pull_request": null,
-    "workflow_run": null,
+    "pull_request": 190,
+    "pull_request_head_sha": "8525750bb9becfc5da6c66a1ee1085d37d798d05",
+    "merge_commit_sha": "5ae9b6888e131cd00a1a1496db5a2833dcaf4c40",
+    "merged_at": "2026-12-11T00:31:05Z",
+    "pull_request_workflow_run": {
+      "id": 48681951820,
+      "run_number": 164,
+      "status_at_last_check": "in_progress",
+      "conclusion": null,
+      "failing_job": null,
+      "failing_step": null,
+      "combined_status_contexts": 0
+    },
+    "independent_review": {
+      "reviewed_head_sha": "8525750bb9becfc5da6c66a1ee1085d37d798d05",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/190#issuecomment-7605374920"
+    },
     "actions_manually_started_or_rerun": false,
     "local_results_posted_as_status_checks": false
   }
