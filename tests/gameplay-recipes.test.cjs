@@ -88,44 +88,60 @@ test('generic survival pursuit matches the built-in survive preset speed and dia
   }finally{genericSim.dispose();builtinSim.dispose();pursuit.sim.dispose();}
 });
 
-test('generic checkpoint survival keeps its active point and elapsed progress after hazard contact',()=>{
+test('generic checkpoint survival uses the latest of two sequential respawn points',()=>{
   const checkpoint=open('Checkpoint-Survive');
   try{
-    let frame=checkpoint.sim.snapshot(),anchor=null;
-    for(let i=0;i<600&&!anchor;i++){
-      const [x,,z]=pose(checkpoint.sim).p,dx=3-x,dz=-z,right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
-      const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
-      checkpoint.sim.input({keys,jump:0,paused:false});checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
-      if(frame.logic.variables['level:checkpoint_active'])anchor=pose(checkpoint.sim).p.slice();
-    }
-    assert.ok(anchor,'player must activate the checkpoint on the way to the goal');
-    assert.equal(frame.status.message,'체크포인트를 활성화했습니다. 생존 시간과 진행은 유지됩니다.');
-    checkpoint.sim.input({keys:[],jump:0,paused:false});
+    const sim=checkpoint.sim;
+    let frame=sim.snapshot();
+    assert.equal(frame.logic.variables['level:checkpoint_index'],0);
+    const moveToCheckpoint=(targetX,targetIndex)=>{
+      for(let i=0;i<600;i++){
+        frame=sim.snapshot();
+        if(frame.logic.variables['level:checkpoint_index']===targetIndex)return pose(sim).p.slice();
+        const [x,,z]=pose(sim).p,dx=targetX-x,dz=-z,right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
+        const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+        sim.input({keys,jump:0,paused:false});sim.advance(1/60);frame=sim.snapshot();
+        if(frame.logic.variables['level:checkpoint_index']===targetIndex)return pose(sim).p.slice();
+      }
+      assert.fail('checkpoint '+targetIndex+' was not activated at '+targetX);
+    };
+    const firstAnchor=moveToCheckpoint(3,1);
+    assert.equal(frame.logic.variables['level:checkpoint_label'],'체크포인트 1: 활성');
+    sim.input({keys:[],jump:0,paused:false});
     let elapsedBeforeContact=frame.logic.variables['level:elapsed'];
-    for(let i=0;i<600;i++){
-      elapsedBeforeContact=frame.logic.variables['level:elapsed'];
-      checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
-      if(frame.logic.variables['level:deaths']===1)break;
+    for(let i=0;i<900&&frame.logic.variables['level:deaths']<1;i++){
+      elapsedBeforeContact=frame.logic.variables['level:elapsed'];sim.advance(1/60);frame=sim.snapshot();
     }
-    assert.equal(frame.logic.variables['level:deaths'],1,'hazard contact should count one respawn');
-    const respawned=pose(checkpoint.sim).p;
-    assert.ok(Math.hypot(...respawned.map((value,index)=>value-anchor[index]))<4.2/120+1e-6,'respawn must return within one controller physics step of the activated point');
-    assert.equal(respawned[1],0,'small negative floor drift must normalize to the floor plane');
-    assert.equal(frame.logic.variables['level:checkpoint_active'],true,'checkpoint progress must survive respawn');
-    assert.ok(frame.logic.variables['level:elapsed']>=elapsedBeforeContact,'survival time must not reset when respawning');
+    assert.equal(frame.logic.variables['level:deaths'],1,'first contact should count one respawn');
+    const firstRespawn=pose(sim).p;
+    assert.ok(Math.hypot(...firstRespawn.map((value,index)=>value-firstAnchor[index]))<4.2/120+1e-6,'first contact must return to checkpoint 1');
+    assert.equal(firstRespawn[1],0);
+    assert.equal(frame.logic.variables['level:checkpoint_index'],1);
+    assert.equal(frame.logic.variables['level:checkpoint_label'],'체크포인트 1: 활성');
+    assert.ok(frame.logic.variables['level:elapsed']>=elapsedBeforeContact,'time must continue across the first respawn');
     assert.equal(frame.status.mode,'play');
-    assert.equal(frame.status.message,'추적 가시에 닿았습니다. 진행을 유지하며 다시 시작합니다.');
-    const elapsedAfterFirstRespawn=frame.logic.variables['level:elapsed'];
-    for(let i=0;i<600&&frame.logic.variables['level:deaths']<2;i++){
-      checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
-    }
-    assert.equal(frame.logic.variables['level:deaths'],2,'a later hazard contact should trigger another respawn');
-    const secondRespawn=pose(checkpoint.sim).p;
-    assert.ok(Math.hypot(...secondRespawn.map((value,index)=>value-anchor[index]))<4.2/120+1e-6,'repeat contact must return to the active checkpoint');
-    assert.equal(secondRespawn[1],0);
-    assert.equal(frame.logic.variables['level:checkpoint_active'],true);
-    assert.ok(frame.logic.variables['level:elapsed']>=elapsedAfterFirstRespawn,'survival time must continue across repeated respawns');
+    const secondAnchor=moveToCheckpoint(6,2);
+    assert.equal(frame.logic.variables['level:checkpoint_label'],'체크포인트 2: 활성');
+    sim.input({keys:[],jump:0,paused:false});
+    const elapsedBeforeSecondContact=frame.logic.variables['level:elapsed'];
+    for(let i=0;i<900&&frame.logic.variables['level:deaths']<2;i++){sim.advance(1/60);frame=sim.snapshot();}
+    assert.equal(frame.logic.variables['level:deaths'],2,'the next contact should count a second respawn');
+    const secondRespawn=pose(sim).p;
+    assert.ok(Math.hypot(...secondRespawn.map((value,index)=>value-secondAnchor[index]))<4.2/120+1e-6,'second contact must return to checkpoint 2');
+    assert.ok(secondRespawn[1]>=0&&secondRespawn[1]<0.01,'checkpoint 2 should preserve a grounded position');
+    assert.equal(frame.logic.variables['level:checkpoint_index'],2);
+    assert.equal(frame.logic.variables['level:checkpoint_label'],'체크포인트 2: 활성');
+    assert.ok(frame.logic.variables['level:elapsed']>=elapsedBeforeSecondContact,'time must continue across the second respawn');
     assert.equal(frame.status.mode,'play');
+    walk(sim,3);
+    assert.equal(sim.snapshot().logic.variables['level:checkpoint_index'],2,'returning to checkpoint 1 must not downgrade active progress');
+    sim.input({keys:[],jump:0,paused:false});
+    for(let i=0;i<900&&sim.snapshot().logic.variables['level:deaths']<3;i++)sim.advance(1/60);
+    frame=sim.snapshot();
+    assert.equal(frame.logic.variables['level:deaths'],3,'later contact should still respawn');
+    const laterRespawn=pose(sim).p;
+    assert.ok(Math.hypot(...laterRespawn.map((value,index)=>value-secondAnchor[index]))<4.2/120+1e-6,'re-entering checkpoint 1 must not replace the newer respawn point');
+    assert.equal(frame.logic.variables['level:checkpoint_index'],2);
     assert.deepEqual(checkpoint.project,checkpoint.original,'playing the recipe must not change authored project data');
   }finally{checkpoint.sim.dispose();}
 });
@@ -135,7 +151,7 @@ test('generic checkpoint survival reports and uses the default start before chec
   try{
     const start=pose(checkpoint.sim).p.slice();let frame=checkpoint.sim.snapshot();
     assert.equal(frame.logic.variables['level:checkpoint_active'],false);
-    for(let i=0;i<600&&frame.logic.variables['level:deaths']<1;i++){
+    for(let i=0;i<1200&&frame.logic.variables['level:deaths']<1;i++){
       checkpoint.sim.advance(1/60);frame=checkpoint.sim.snapshot();
     }
     assert.equal(frame.logic.variables['level:deaths'],1,'the hazard should contact the stationary player before the checkpoint');
@@ -146,34 +162,43 @@ test('generic checkpoint survival reports and uses the default start before chec
   }finally{checkpoint.sim.dispose();}
 });
 
-test('generic checkpoint survival HUD projects elapsed seconds, deaths, and checkpoint state across respawns',()=>{
+test('generic checkpoint survival HUD shows the latest checkpoint and preserves it across respawns',()=>{
   const checkpoint=open('Checkpoint-Survive',{deferStart:true});
   const ui=gameUIRuntime.create({ui:checkpoint.project.ui,imageSizes:{},levelId:'main',visitEpoch:'checkpoint-hud',resourceRevision:1},checkpoint.sim);
   const hud=()=>ui.snapshot(1280,720,1).ui.projections[0];
   const node=(projection,id)=>projection.nodes.find(item=>item.id===id);
+  const moveToCheckpoint=(targetX,targetIndex)=>{
+    let frame=checkpoint.sim.snapshot();
+    for(let i=0;i<600&&frame.logic.variables['level:checkpoint_index']!==targetIndex;i++){
+      const [x,,z]=pose(checkpoint.sim).p,dx=targetX-x,dz=-z,right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
+      const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+      ui.input({keys,jump:0,interact:0,paused:false});ui.advance(1/60);frame=checkpoint.sim.snapshot();
+    }
+    assert.equal(frame.logic.variables['level:checkpoint_index'],targetIndex,'expected checkpoint activation');
+  };
   try{
     let projection=hud();
     assert.equal(node(projection,'elapsed_value').resolvedText,'0');
     assert.equal(node(projection,'deaths_value').resolvedText,'0');
     assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트: 미활성');
-    for(let i=0;i<600&&!checkpoint.sim.snapshot().logic.variables['level:checkpoint_active'];i++){
-      const [x,,z]=pose(checkpoint.sim).p,dx=3-x,dz=-z,right=dx*Math.cos(.34)-dz*Math.sin(.34),forward=-dx*Math.sin(.34)-dz*Math.cos(.34);
-      const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
-      ui.input({keys,jump:0,interact:0,paused:false});ui.advance(1/60);
-    }
-    assert.equal(checkpoint.sim.snapshot().logic.variables['level:checkpoint_active'],true,'checkpoint must activate before the hazard contact');
+    moveToCheckpoint(3,1);
+    projection=hud();assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트 1: 활성');
     ui.input({keys:[],jump:0,interact:0,paused:false});
-    for(let i=0;i<600&&checkpoint.sim.snapshot().logic.variables['level:deaths']<1;i++)ui.advance(1/60);
+    let frame=checkpoint.sim.snapshot();
+    for(let i=0;i<900&&frame.logic.variables['level:deaths']<1;i++){ui.advance(1/60);frame=checkpoint.sim.snapshot();}
     projection=hud();
     assert.equal(node(projection,'deaths_value').resolvedText,'1');
     const elapsedAfterFirst=Number(node(projection,'elapsed_value').resolvedText);
     assert.ok(elapsedAfterFirst>0,'the HUD must show elapsed survival seconds');
-    assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트: 활성');
-    for(let i=0;i<600&&checkpoint.sim.snapshot().logic.variables['level:deaths']<2;i++)ui.advance(1/60);
+    assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트 1: 활성');
+    moveToCheckpoint(6,2);
+    projection=hud();assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트 2: 활성');
+    ui.input({keys:[],jump:0,interact:0,paused:false});frame=checkpoint.sim.snapshot();
+    for(let i=0;i<900&&frame.logic.variables['level:deaths']<2;i++){ui.advance(1/60);frame=checkpoint.sim.snapshot();}
     projection=hud();
     assert.equal(node(projection,'deaths_value').resolvedText,'2');
-    assert.ok(Number(node(projection,'elapsed_value').resolvedText)>=elapsedAfterFirst,'the HUD timer must continue across repeated respawns');
-    assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트: 활성');
+    assert.ok(Number(node(projection,'elapsed_value').resolvedText)>=elapsedAfterFirst,'the HUD timer must continue across respawns');
+    assert.equal(node(projection,'checkpoint_status').resolvedText,'체크포인트 2: 활성');
     assert.equal(checkpoint.sim.snapshot().status.mode,'play');
   }finally{ui.dispose();}
 });

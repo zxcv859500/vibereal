@@ -2,6 +2,7 @@ package studioapp
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"testing"
 )
@@ -68,6 +69,60 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				}
 			}
 			if name == "Generic-Checkpoint-Survive" {
+				level := project.Levels[0]
+				var checkpointIndex *LogicVariable
+				for i := range level.Scene.Logic.Variables {
+					variable := &level.Scene.Logic.Variables[i]
+					if variable.ID == "checkpoint_index" {
+						checkpointIndex = variable
+						break
+					}
+				}
+				if checkpointIndex == nil || checkpointIndex.Scope != "level" || checkpointIndex.Type != "number" || !bytes.Equal(bytes.TrimSpace(checkpointIndex.Initial), []byte("0")) {
+					t.Fatal("checkpoint progression must start at level checkpoint_index 0")
+				}
+				for _, checkpoint := range []struct {
+					ruleID, actorID string
+					index           byte
+				}{
+					{"survive_checkpoint", "checkpoint", '1'},
+					{"survive_checkpoint_2", "checkpoint_2", '2'},
+				} {
+					var triggerFound bool
+					for _, object := range level.Scene.Objects {
+						if object.ID == checkpoint.actorID && object.Components != nil && object.Components.Trigger != nil {
+							triggerFound = true
+						}
+					}
+					if !triggerFound {
+						t.Fatalf("%s must be a separate checkpoint trigger", checkpoint.actorID)
+					}
+					var rule *LogicRule
+					for i := range level.Scene.Logic.Rules {
+						if level.Scene.Logic.Rules[i].ID == checkpoint.ruleID {
+							rule = &level.Scene.Logic.Rules[i]
+							break
+						}
+					}
+					if rule == nil || rule.Event.Type != "enter" || rule.Event.Source != checkpoint.actorID || !rule.Once || len(rule.Conditions) != 1 ||
+						rule.Conditions[0].Variable != "level:checkpoint_index" || rule.Conditions[0].Op != "lt" ||
+						!bytes.Equal(bytes.TrimSpace(rule.Conditions[0].Value), []byte{checkpoint.index}) {
+						t.Fatalf("%s must only activate while its index is newer than current progress", checkpoint.ruleID)
+					}
+					if len(rule.Actions) < 2 {
+						t.Fatalf("%s must save the hero respawn point and advance its index", checkpoint.ruleID)
+					}
+					var respawnTarget struct {
+						Kind  string `json:"kind"`
+						Actor string `json:"actor"`
+					}
+					targetErr := json.Unmarshal(rule.Actions[0].Target, &respawnTarget)
+					if rule.Actions[0].Type != "setRespawnPoint" || targetErr != nil || respawnTarget.Kind != "actor" || respawnTarget.Actor != "hero" ||
+						rule.Actions[1].Type != "set" || rule.Actions[1].Variable != "level:checkpoint_index" ||
+						!bytes.Equal(bytes.TrimSpace(rule.Actions[1].Value), []byte{checkpoint.index}) {
+						t.Fatalf("%s must save the hero respawn point before advancing the checkpoint index", checkpoint.ruleID)
+					}
+				}
 				if project.UI == nil || project.UI.Version != gameUIConditionalNavigationVersion || len(project.UI.Screens) != 1 {
 					t.Fatal("checkpoint survival example must contain one UI5 HUD")
 				}
