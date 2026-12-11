@@ -1,0 +1,54 @@
+{
+  "feature": "Rollback debugger traces when spawn transactions fail",
+  "baseCommit": "9d209d0f60644fa9894c5b90ed6aecc4eb040e72",
+  "platform": "Quota-free Linux; no local Mac files used",
+  "implemented": [
+    "Trace changes created while a spawn or spawnProgram action runs are transactional with that lifecycle operation.",
+    "A failed spawn restores prior trace events, sequence, dropped count, and location, including ring-buffer entries evicted during the failed attempt.",
+    "Successful spawns and successful/non-spawn action tracing retain their existing behavior."
+  ],
+  "verification": [
+    {
+      "command": "Before fix: npm test",
+      "result": "749/752 passed; three rollback snapshot assertions failed only because failed spawn action diagnostics remained in debuggerTrace.",
+      "log": "logs/node-before-fix.log"
+    },
+    {
+      "command": "node --test tests/generation-origins.test.cjs tests/visit-generation-history.test.cjs",
+      "result": "pass; 27/27",
+      "log": "logs/node-targeted.log"
+    },
+    {
+      "command": "npm test",
+      "result": "pass; 751/751",
+      "log": "logs/node-all.log"
+    },
+    {
+      "command": "node --check web/runtime/behavior.js",
+      "result": "pass; no output",
+      "log": "logs/node-check.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass; no output",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "sourceSha256": {
+    "web/runtime/behavior.js": "eb59badc38894a01e534d1144f805e28e1fe1d93f168435bd9b483b042d12df7",
+    "docs/ROADMAP.ko.md": "26636091d51413c85d743c94e5dc4ef0e42819bf0eb4a043413ba1a879ef2a49",
+    "tests/generation-origins.test.cjs": "f41baad9aefe75daca59cfa388105102c84505ff20cac7e031f4cc9a9d6fee9b",
+    "tests/visit-generation-history.test.cjs": "d920cb173d4ad3bfa8cd82ec4868a6f0e9d4162d53deb471da4e04575c6d7829"
+  },
+  "logSha256": {
+    "logs/node-before-fix.log": "8730ca56348909192e2f61423e6ec1b52421947800ac3c19e51980e786fb5b0f",
+    "logs/node-targeted.log": "531893ef4aef8dfc3dc51c3efe7737116615eaf19edeb6794700fc60bb0881f9",
+    "logs/node-all.log": "149941560f6c1b1708404cebf51a1923c19f27da997bf8ced1c5ca59daa2e973",
+    "logs/node-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "githubActions": "No Actions run was started, rerun, or canceled; all reported results are local Linux results, not GitHub checks.",
+  "limitations": [
+    "No Mac/Windows/GPU/device acceptance was run; the change affects the shared JavaScript runtime and passed the full Node suite."
+  ]
+}

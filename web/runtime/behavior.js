@@ -16,7 +16,7 @@
     let functionCallSequence=0,functionTraceDropped=0;
     const DEBUG_TRACE_LIMIT=64,DEBUG_TRACE_MAX_BYTES=8*1024,DEBUG_TRACE_OMITTED_MAX=1000000;
     const recentDebugEvents=[],debugBreakpoints=new Set();
-    let debugEventSequence=0,debugEventsDropped=0,debuggerCommandSequence=0,debuggerPaused=false,debuggerReason='running',debuggerSteps=0,debuggerSkipBreakpoint=null,debuggerLocation=null;
+    let debugEventSequence=0,debugEventsDropped=0,debuggerCommandSequence=0,debuggerPaused=false,debuggerReason='running',debuggerSteps=0,debuggerSkipBreakpoint=null,debuggerLocation=null,activeDebugTraceTransaction=null;
     const own=(o,k)=>Object.hasOwn(o,k), copy=v=>JSON.parse(JSON.stringify(v));
     const contextKey=ref=>ref===null?null:JSON.stringify([ref.session,ref.levelId,ref.actorId,ref.generation]);
     const frameContext=frame=>frame?.context===undefined?null:frame.context;
@@ -260,9 +260,27 @@
       if(debugEventSequence>=1_000_000_000){debugEventsDropped=Math.min(DEBUG_TRACE_OMITTED_MAX,debugEventsDropped+1);debuggerLocation=location;return null;}
       const entry={sequence:++debugEventSequence,kind,key:location.key,actionPath:location.actionPath,actionType,...(detail?{detail:traceLabel(detail,512)}:{}),...(flow.event?.type?{eventType:traceLabel(flow.event.type,64)}:{})};
       recentDebugEvents.push(entry);
-      while(recentDebugEvents.length>DEBUG_TRACE_LIMIT||utf8ByteLength(JSON.stringify(recentDebugEvents))>DEBUG_TRACE_MAX_BYTES){recentDebugEvents.shift();debugEventsDropped=Math.min(DEBUG_TRACE_OMITTED_MAX,debugEventsDropped+1);}
+      while(recentDebugEvents.length>DEBUG_TRACE_LIMIT||utf8ByteLength(JSON.stringify(recentDebugEvents))>DEBUG_TRACE_MAX_BYTES){
+        const removed=recentDebugEvents.shift();
+        for(let transaction=activeDebugTraceTransaction;transaction;transaction=transaction.previous)transaction.removed.push(removed);
+        debugEventsDropped=Math.min(DEBUG_TRACE_OMITTED_MAX,debugEventsDropped+1);
+      }
       debuggerLocation=location;
       return entry;
+    }
+    function beginDebugTraceTransaction(){
+      const transaction={sequence:debugEventSequence,dropped:debugEventsDropped,location:debuggerLocation,removed:[],previous:activeDebugTraceTransaction};
+      activeDebugTraceTransaction=transaction;
+      return transaction;
+    }
+    function finishDebugTraceTransaction(transaction,rollback=false){
+      if(!transaction||activeDebugTraceTransaction!==transaction)throw new Error('디버거 실행 기록 변경을 확인할 수 없습니다.');
+      if(rollback){
+        for(let i=recentDebugEvents.length-1;i>=0;i--)if(recentDebugEvents[i].sequence>transaction.sequence)recentDebugEvents.splice(i,1);
+        for(let i=transaction.removed.length-1;i>=0;i--){const entry=transaction.removed[i];if(entry.sequence<=transaction.sequence)recentDebugEvents.unshift(entry);}
+        debugEventSequence=transaction.sequence;debugEventsDropped=transaction.dropped;debuggerLocation=transaction.location;
+      }
+      activeDebugTraceTransaction=transaction.previous;
     }
     function debuggerTrace(){
       const events=recentDebugEvents.map(copy),breakpoints=[...debugBreakpoints].sort();
@@ -855,13 +873,18 @@
         top.index++;
         flow.current={body:top.body,branches:top.branches,actionIndex:index};
         flow.debugCurrentLocation=location;
-        recordDebugEvent('action',flow,location,top.actions[index]?.type||'unknown');
+        const actionType=top.actions[index]?.type||'unknown';
+        const debugTransaction=['spawn','spawnProgram'].includes(actionType)?beginDebugTraceTransaction():null;
         try {
+          recordDebugEvent('action',flow,location,actionType);
           const outcome=action(top.actions[index],top.event,top.frame,path,flow);
-          if(debuggerSteps>0){debuggerSteps--;if(debuggerSteps===0){debuggerLocation=location;debuggerPaused=true;debuggerReason='step';retain(flow);flow.debugPaused=true;return 'debug-paused';}}
+          let stepped=false;
+          if(debuggerSteps>0){debuggerSteps--;if(debuggerSteps===0){debuggerLocation=location;debuggerPaused=true;debuggerReason='step';stepped=true;}}
+          if(debugTransaction)finishDebugTraceTransaction(debugTransaction);
+          if(stepped){retain(flow);flow.debugPaused=true;return 'debug-paused';}
           if(outcome==='halt')return 'halt';
         }
-        catch(error){throw new Error(path+': '+error.message);}
+        catch(error){if(debugTransaction)finishDebugTraceTransaction(debugTransaction,true);throw new Error(path+': '+error.message);}
       }
       if(!flow.stack.length)cancel(flow);
       }finally{currentFlow=outer;}
