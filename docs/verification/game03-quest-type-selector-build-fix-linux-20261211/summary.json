@@ -52,12 +52,34 @@
   ],
   "not_verified": [
     "This Linux Cloud environment has no Apple SDK/AppKit, so the changed Objective-C source was not compiled locally.",
-    "The new PR macOS workflow result and later architecture/package stages have not been observed yet.",
+    "At the post-merge check on 2026-12-11T00:54:45Z, PR run #165 was still in_progress. It was Cloud native QA, not a completed macOS package build; no later terminal result was observed in this closeout.",
     "Interactive macOS Game UI editor behavior and Windows native GUI acceptance are not covered by these source checks."
   ],
   "github": {
-    "current_pull_request": null,
-    "current_pr_workflow": "not observed yet; no workflow manually started or rerun",
+    "pull_request": 191,
+    "pull_request_url": "https://github.com/zxcv859500/vibereal/pull/191",
+    "state": "merged",
+    "pull_request_head_sha": "dcf3fcb331b8fdfa814e2e62a182df568bc14490",
+    "merge_commit_sha": "858a6b55ff3abbfd507caab1c6adb325c27433a1",
+    "merged_at": "2026-12-11T00:54:45Z",
+    "independent_review": {
+      "reviewed_head_sha": "dcf3fcb331b8fdfa814e2e62a182df568bc14490",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/191#issuecomment-7605823394"
+    },
+    "status_comment": "https://github.com/zxcv859500/vibereal/pull/191#issuecomment-7605840562",
+    "pull_request_workflow_run": {
+      "id": 48685146128,
+      "run_number": 165,
+      "name": "Cloud native QA",
+      "status_at_post_merge_check": "in_progress",
+      "conclusion_at_post_merge_check": null,
+      "checked_at": "2026-12-11T00:54:45Z"
+    },
+    "combined_status_contexts_on_pr_head": 0,
+    "merge_commit_push_workflow_runs": [],
+    "combined_status_contexts_on_merge_commit": 0,
+    "actions_manually_started_or_rerun": false,
     "local_results_posted_as_status_checks": false
   }
 }
