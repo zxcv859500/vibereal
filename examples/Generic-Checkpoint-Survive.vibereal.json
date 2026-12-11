@@ -42,7 +42,7 @@
             "id": "hazard",
             "type": "entity",
             "name": "추적 가시",
-            "x": 9,
+            "x": 12,
             "y": 0,
             "z": 0,
             "scale": 0.7,
@@ -69,12 +69,40 @@
           {
             "id": "checkpoint",
             "type": "entity",
-            "name": "중간 체크포인트",
+            "name": "첫 번째 체크포인트",
             "x": 3,
             "y": 0,
             "z": 0,
             "scale": 1,
             "color": "#78C9B0",
+            "components": {
+              "render": {
+                "shape": "box"
+              },
+              "trigger": {
+                "shape": "box",
+                "size": [
+                  2,
+                  2,
+                  2
+                ],
+                "offset": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "checkpoint_2",
+            "type": "entity",
+            "name": "두 번째 체크포인트",
+            "x": 6,
+            "y": 0,
+            "z": 0,
+            "scale": 0.8,
+            "color": "#22C55E",
             "components": {
               "render": {
                 "shape": "box"
@@ -153,6 +181,13 @@
               "scope": "level",
               "type": "string",
               "initial": "체크포인트: 미활성"
+            },
+            {
+              "id": "checkpoint_index",
+              "name": "활성 체크포인트 순번",
+              "scope": "level",
+              "type": "number",
+              "initial": 0
             }
           ],
           "signals": [],
@@ -168,7 +203,7 @@
               "actions": [
                 {
                   "type": "message",
-                  "text": "20초를 버티세요. 중간 지점을 밟으면 위험에 닿아도 진행을 이어갑니다."
+                  "text": "20초를 버티세요. 두 체크포인트를 지나면 가장 최근 활성 지점에서 다시 시작합니다."
                 }
               ],
               "once": true
@@ -401,7 +436,7 @@
                   "type": "move",
                   "target": "hazard",
                   "value": [
-                    9,
+                    11,
                     0,
                     0
                   ]
@@ -438,12 +473,18 @@
             },
             {
               "id": "survive_checkpoint",
-              "name": "체크포인트 활성화",
+              "name": "첫 체크포인트 활성화",
               "event": {
                 "type": "enter",
                 "source": "checkpoint"
               },
-              "conditions": [],
+              "conditions": [
+                {
+                  "variable": "level:checkpoint_index",
+                  "op": "lt",
+                  "value": 1
+                }
+              ],
               "actions": [
                 {
                   "type": "setRespawnPoint",
@@ -454,20 +495,69 @@
                 },
                 {
                   "type": "set",
+                  "variable": "level:checkpoint_index",
+                  "value": 1
+                },
+                {
+                  "type": "set",
                   "variable": "level:checkpoint_active",
                   "value": true
                 },
                 {
                   "type": "set",
                   "variable": "level:checkpoint_label",
-                  "value": "체크포인트: 활성"
+                  "value": "체크포인트 1: 활성"
                 },
                 {
                   "type": "message",
-                  "text": "체크포인트를 활성화했습니다. 생존 시간과 진행은 유지됩니다."
+                  "text": "첫 체크포인트를 활성화했습니다. 사망하면 이곳에서 다시 시작합니다."
                 }
               ],
-              "once": false
+              "once": true
+            },
+            {
+              "id": "survive_checkpoint_2",
+              "name": "두 번째 체크포인트 활성화",
+              "event": {
+                "type": "enter",
+                "source": "checkpoint_2"
+              },
+              "conditions": [
+                {
+                  "variable": "level:checkpoint_index",
+                  "op": "lt",
+                  "value": 2
+                }
+              ],
+              "actions": [
+                {
+                  "type": "setRespawnPoint",
+                  "target": {
+                    "kind": "actor",
+                    "actor": "hero"
+                  }
+                },
+                {
+                  "type": "set",
+                  "variable": "level:checkpoint_index",
+                  "value": 2
+                },
+                {
+                  "type": "set",
+                  "variable": "level:checkpoint_active",
+                  "value": true
+                },
+                {
+                  "type": "set",
+                  "variable": "level:checkpoint_label",
+                  "value": "체크포인트 2: 활성"
+                },
+                {
+                  "type": "message",
+                  "text": "두 번째 체크포인트를 활성화했습니다. 최신 진행 지점이 갱신됐습니다."
+                }
+              ],
+              "once": true
             }
           ],
           "stateMachines": []

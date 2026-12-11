@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-11",
+  "repository": "zxcv859500/vibereal",
+  "goal": "GAME-01 P1: activate sequential survival checkpoints and respawn at the latest active point.",
+  "baseCommit": "636fe25aa2dddb56e546527e90becdbd0ea34d72",
+  "codeUnderTestCommit": "53af5ea8458712dc60d79f380dabd9cd545e378e",
+  "implementation": {
+    "project": "examples/Generic-Checkpoint-Survive.vibereal.json",
+    "projectVersion": 13,
+    "sceneVersion": 12,
+    "behaviorVersion": 16,
+    "checkpoints": [
+      { "actor": "checkpoint", "positionX": 3, "progressIndex": 1 },
+      { "actor": "checkpoint_2", "positionX": 6, "progressIndex": 2 }
+    ],
+    "policy": "Level variable checkpoint_index advances from 0 to 1 to 2. Each once-only trigger is guarded by checkpoint_index < its own index, preventing an older point from replacing a newer respawn point."
+  },
+  "acceptance": {
+    "firstCheckpoint": "The first trigger sets the hero respawn point; hazard contact returns the hero there and preserves elapsed time and progress.",
+    "secondCheckpoint": "The second trigger replaces the respawn point; a later hazard contact returns the hero there.",
+    "noDowngrade": "Walking back into checkpoint 1 after activating checkpoint 2 does not reduce the progress index or replace the respawn point.",
+    "hud": "The HUD displays checkpoint 1 and checkpoint 2 in turn and keeps the latest label through respawns.",
+    "roundTrip": "Go project parse/save/reopen checks the separate trigger actors, guards, target actor, ordered index updates, initial value, and HUD bindings."
+  },
+  "verification": [
+    {
+      "command": "node --test tests/gameplay-recipes.test.cjs",
+      "result": "passed",
+      "passed": 8,
+      "failed": 0,
+      "log": "logs/node-tests.log"
+    },
+    {
+      "command": "go test ./internal/studio -run TestGenericGameplayRecipeExamplesRoundTrip -count=1",
+      "result": "passed",
+      "log": "logs/go-test.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "passed",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "python3 -B -m json.tool examples/Generic-Checkpoint-Survive.vibereal.json",
+      "result": "passed",
+      "log": "logs/json-parse.log"
+    },
+    {
+      "command": "git diff --check origin/main..53af5ea8458712dc60d79f380dabd9cd545e378e",
+      "result": "passed",
+      "log": "logs/git-diff-check.log"
+    }
+  ],
+  "sourceHashes": "source-sha256.txt",
+  "environment": {
+    "os": "Linux x86_64",
+    "toolVersions": "logs/environment.log"
+  },
+  "platformLimits": [
+    "Xcode/AppKit and Win32 native builds were not run; no GUI/GPU or physical-device acceptance was performed.",
+    "Checkpoint progress is level-session state and does not establish packaged save/continue behavior.",
+    "These Linux results are not GitHub status checks."
+  ],
+  "githubCheckPublished": false
+}

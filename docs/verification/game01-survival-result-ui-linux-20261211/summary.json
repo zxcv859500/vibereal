@@ -72,10 +72,14 @@
     "number": 195,
     "url": "https://github.com/zxcv859500/vibereal/pull/195",
     "base": "main",
-    "state": "open",
-    "headWhenOpened": "0f7880a598107a6e1f79bce9539ea1e3e1b322b0"
+    "state": "merged",
+    "headWhenOpened": "0f7880a598107a6e1f79bce9539ea1e3e1b322b0",
+    "finalReviewedHead": "6d7fa4e30f98f299af1ee8c89fc940f3be0506f3",
+    "mergeCommit": "636fe25aa2dddb56e546527e90becdbd0ea34d72",
+    "mergedAt": "2026-12-11T03:02:51Z",
+    "finalReviewComment": "https://github.com/zxcv859500/vibereal/pull/195#issuecomment-7608214682"
   },
-  "reviewStatus": "Independent subagent review pending.",
+  "reviewStatus": "Independent subagent final review found no actionable findings.",
   "initialGitHubSnapshot": {
     "headSha": "0f7880a598107a6e1f79bce9539ea1e3e1b322b0",
     "pullRequestRuns": [],
@@ -89,5 +93,20 @@
       }
     ],
     "notes": "This is a one-time snapshot at PR creation. Actions were not started or rerun, and this pending check does not represent the local Linux test results."
+  },
+  "branchCleanup": {
+    "remoteFeatureBranch": "deleted",
+    "localFeatureBranch": "deleted"
+  },
+  "workflow": {
+    "runId": 48701894708,
+    "url": "https://github.com/zxcv859500/vibereal/actions/runs/48701894708",
+    "headSha": "6d7fa4e30f98f299af1ee8c89fc940f3be0506f3",
+    "statusAtLastSnapshot": "pending",
+    "combinedStatusAtLastSnapshot": "pending",
+    "statusContexts": 0,
+    "checkRuns": 0,
+    "actionsManuallyStartedOrRerun": false,
+    "notes": "The run was pending at the one-time snapshot. It was not polled or restarted. Local verification is not a GitHub status check."
   }
 }

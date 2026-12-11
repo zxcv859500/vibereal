@@ -1,0 +1,4 @@
+8b939d037a64896453a73c909cc1388f7d93a2ef39986a3e00252d76a2b88d09  examples/Generic-Checkpoint-Survive.vibereal.json
+c0c71354caef281ff3651a850a525658a8e3095dc98ab8168df1687794106600  internal/studio/gameplay_recipes_test.go
+1a485c84adb88d4219993a2e86afdf02565f90c6af7ec647be8fc7c79e99ad8c  tests/gameplay-recipes.test.cjs
+0342f2df33a9f0d86564e597826c44b7a770d0c012586fb28f83255018bdab20  docs/GAME-01-GENERIC-RULES.ko.md
