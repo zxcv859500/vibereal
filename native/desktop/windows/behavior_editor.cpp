@@ -100,7 +100,7 @@ public:
         int index = selected();
         if (index >= 0 && componentsMode && size_t(index) < componentIDs.size()) {
             auto id = componentIDs[index];
-            if(id.starts_with("custom:")) {
+            if(id.rfind("custom:", 0) == 0) {
                 auto identifier=id.substr(7);auto customTypes=env.state.value("componentTypes",Json::array());auto definition=find(customTypes,identifier);
                 if(definition)s=wide(definition->value("name",identifier))+L" · 사용자 데이터 컴포넌트\r\n"+L"기본값: "+wide(definition->value("initial",Json::object()).dump())+L"\r\n\r\n선언된 record 필드의 전체 값을 편집합니다. 저장 시 프로젝트의 descriptor로 검증합니다.";
                 return;
@@ -199,7 +199,7 @@ void Manager::editComponent(bool add) {
         Properties chooser(env,window,L"컴포넌트 추가",Json::array({f}),Json::object(),L"목록에서 추가할 기능을 선택하세요.",L"다음");
         if (!chooser.run()) return; id = chooser.result.at("component");
     } else { int index = selected(); if (index < 0) return; id = componentIDs.at(index); }
-    if(id.starts_with("custom:")) {
+    if(id.rfind("custom:", 0) == 0) {
         auto identifier=id.substr(7);auto customTypes=env.state.value("componentTypes",Json::array());auto definition=find(customTypes,identifier);
         if(!definition)throw std::runtime_error("사용자 컴포넌트 타입을 찾을 수 없습니다.");
         const auto custom=draft.value("custom",Json::object());const auto initial=custom.value(identifier,definition->value("initial",Json::object()));
@@ -680,7 +680,7 @@ void Manager::command(int id, int notification) {
         if (id == 30 && !componentsMode && array().size() >= (stateMachinesTab?16u:functionsTab ? 32u : signalsTab ? env.catalog.at("limits").value("signals",32u) : 128u)) throw std::runtime_error("이 목록의 최대 항목 수에 도달했습니다.");
         if (componentsMode) editComponent(id == 30); else if(stateMachinesTab)editStateMachine(id==30); else if(functionsTab)editFunctionEntry(id==30); else if (signalsTab) editSignal(id==30); else if (rulesTab) editRule(id == 30); else editVariable(id == 30);
     } else if (index >= 0 && id >= 32 && id <= 34) {
-        if (componentsMode) { if (id == 32) {auto key=componentIDs.at(index);if(key.starts_with("custom:")){auto identifier=key.substr(7);draft["custom"].erase(identifier);if(draft["custom"].empty())draft.erase("custom");}else draft.erase(key);} }
+        if (componentsMode) { if (id == 32) {auto key=componentIDs.at(index);if(key.rfind("custom:", 0) == 0){auto identifier=key.substr(7);draft["custom"].erase(identifier);if(draft["custom"].empty())draft.erase("custom");}else draft.erase(key);} }
         else {
             if (id == 32) array().erase(index);
             if (id == 33 && index > 0) { std::swap(array()[index],array()[index-1]); --index; }

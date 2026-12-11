@@ -39,7 +39,7 @@ class Dialog {
         return widget(L"BUTTON", title, WS_TABSTOP | BS_PUSHBUTTON, id, x, y, width, 32);
     }
     const projectgenerations::Generation *selected() const {
-        const int index = ListBox_GetCurSel(rows);
+        const int index = static_cast<int>(SendMessageW(rows,LB_GETCURSEL,0,0));
         if (index == LB_ERR || size_t(index) >= model.generations().size()) return nullptr;
         return &model.generations()[size_t(index)];
     }
@@ -47,9 +47,9 @@ class Dialog {
     std::string requestID() { return "generation-recovery-" + std::to_string(++requestSerial); }
     void render() {
         if (!rows) return;
-        const int old = ListBox_GetCurSel(rows); ListBox_ResetContent(rows);
-        for (const auto &item : model.generations()) ListBox_AddString(rows, rowText(item).c_str());
-        if (!model.generations().empty()) ListBox_SetCurSel(rows, old >= 0 && size_t(old) < model.generations().size() ? old : 0);
+        const int old = static_cast<int>(SendMessageW(rows,LB_GETCURSEL,0,0)); SendMessageW(rows,LB_RESETCONTENT,0,0);
+        for (const auto &item : model.generations()) SendMessageW(rows,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(rowText(item).c_str()));
+        if (!model.generations().empty()) SendMessageW(rows,LB_SETCURSEL,old>=0&&size_t(old)<model.generations().size()?old:0,0);
         const auto *item = selected();
         EnableWindow(rows, !restoring && !operationPending && !model.generations().empty());
         EnableWindow(refresh, !restoring && !operationPending); EnableWindow(restore, !restoring && !operationPending && item);

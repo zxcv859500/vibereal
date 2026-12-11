@@ -45,14 +45,14 @@ class Dialog {
     HWND button(const wchar_t *title,int id,int x,int y,int width){return widget(L"BUTTON",title,WS_TABSTOP|BS_PUSHBUTTON,id,x,y,width,32);}
     void message(const std::string &value){SetWindowTextW(feedback,wide(value).c_str());}
     const savegameslots::Slot *selected()const{
-        const auto index=ListBox_GetCurSel(rows);if(index==LB_ERR||size_t(index)>=model.slots().size())return nullptr;
+        const auto index=static_cast<int>(SendMessageW(rows,LB_GETCURSEL,0,0));if(index==LB_ERR||size_t(index)>=model.slots().size())return nullptr;
         return &model.slots()[size_t(index)];
     }
     std::string requestID(){return "slot-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(++serial);}
     void render(){
-        if(!rows)return;const int old=ListBox_GetCurSel(rows);ListBox_ResetContent(rows);
-        for(const auto &slot:model.slots())ListBox_AddString(rows,rowText(slot).c_str());
-        if(!model.slots().empty())ListBox_SetCurSel(rows,old>=0&&size_t(old)<model.slots().size()?old:0);
+        if(!rows)return;const int old=static_cast<int>(SendMessageW(rows,LB_GETCURSEL,0,0));SendMessageW(rows,LB_RESETCONTENT,0,0);
+        for(const auto &slot:model.slots())SendMessageW(rows,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(rowText(slot).c_str()));
+        if(!model.slots().empty())SendMessageW(rows,LB_SETCURSEL,old>=0&&size_t(old)<model.slots().size()?old:0,0);
         const auto *slot=selected();const std::string id=slot?slot->id:"";
         if(id!=displayedSlot){displayedSlot=id;refreshingLabel=true;
             const std::string current=slot&&!slot->current.is_null()?slot->current.value("label",std::string()):(id.empty()||id=="auto"?std::string():std::string("진행 저장"));

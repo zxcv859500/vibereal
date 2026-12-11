@@ -9,7 +9,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-#include <nlohmann/json.hpp>
+#include "vendor/json.hpp"
 
 namespace runtimeaudio {
 using Json = nlohmann::json;

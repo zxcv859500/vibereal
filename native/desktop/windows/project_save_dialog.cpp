@@ -1,6 +1,7 @@
 #include "project_save_dialog.hpp"
 #include "../shared/project_save_model.hpp"
 #include "chrome.hpp"
+#include "behavior_forms.hpp"
 #include <memory>
 #include <limits>
 #include <vector>
@@ -35,7 +36,7 @@ class Dialog {
     }
     HWND button(const wchar_t *label,int id,int x,int y,int w,bool edit=false){HWND c=widget(L"BUTTON",label,WS_TABSTOP|BS_PUSHBUTTON,id,x,y,w,30);if(edit)edits.push_back(c);return c;}
     void status(const std::string &value){SetWindowTextW(feedback,wide(value).c_str());}
-    void read(){if(draft.pending())return;draft.saveEnabled=SendMessageW(enabled,BM_GETCHECK,0,0)==BST_CHECKED;draft.dataVersion=number(version);draft.migrationJSON=text(migrations);draft.message.clear();}
+    void read(){if(draft.pending())return;draft.saveEnabled=SendMessageW(enabled,BM_GETCHECK,0,0)==BST_CHECKED;draft.dataVersion=number(version);draft.migrationJSON=narrow(text(migrations));draft.message.clear();}
     bool inputValid(){try{(void)number(version);return draft.migrationsValid();}catch(...){return false;}}
     bool canBuildTemplate(){try{return draft.supported&&!draft.pending()&&!draft.disconnected&&number(version)>1;}catch(...){return false;}}
     void fields(){refreshing=true;SendMessageW(enabled,BM_SETCHECK,draft.saveEnabled?BST_CHECKED:BST_UNCHECKED,0);SetWindowTextW(version,std::to_wstring(draft.dataVersion).c_str());SetWindowTextW(migrations,wide(draft.migrationJSON).c_str());refreshing=false;touched=false;controls();}
@@ -90,7 +91,7 @@ public:
     bool close(){if(!window)return true;if(!discard())return false;DestroyWindow(window);return true;}
     bool translate(MSG &msg){if(!window)return false;if(msg.hwnd!=window&&!IsChild(window,msg.hwnd))return false;
         if(msg.message==WM_KEYDOWN&&msg.wParam==VK_ESCAPE){close();return true;}
-        if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN){HWND focused=GetFocus();if(focused==migration){SendMessageW(migration,EM_REPLACESEL,TRUE,(LPARAM)L"\r\n");return true;}wchar_t kind[32]{};
+        if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN){HWND focused=GetFocus();if(focused==migrations){SendMessageW(migrations,EM_REPLACESEL,TRUE,(LPARAM)L"\r\n");return true;}wchar_t kind[32]{};
             if(focused&&IsChild(window,focused)&&GetClassNameW(focused,kind,32)&&!_wcsicmp(kind,L"BUTTON")){if(IsWindowEnabled(focused))SendMessageW(focused,BM_CLICK,0,0);}
             else if(IsWindowEnabled(save))begin(false);return true;}
         if(IsDialogMessageW(window,&msg))return true;TranslateMessage(&msg);DispatchMessageW(&msg);return true;

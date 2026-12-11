@@ -1,0 +1,2 @@
+native/bin/windows-amd64/studio.exe: PE32+ executable for MS Windows 6.00 (GUI), x86-64, 7 sections
+native/bin/windows-arm64/studio.exe: PE32+ executable for MS Windows 6.00 (GUI), ARM64, 7 sections
