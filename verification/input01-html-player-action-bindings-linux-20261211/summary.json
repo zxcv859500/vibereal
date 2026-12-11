@@ -1,13 +1,17 @@
 {
   "feature": "INPUT-01 exported HTML player keyboard action bindings",
-  "status": "documentation-findings-addressed-awaiting-re-review",
+  "status": "re-review-no-findings-awaiting-evidence-follow-up-review",
   "branch": "codex/input01-html-player-action-bindings-20261211",
   "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
   "recorded_at": "2026-12-11T13:36:24Z",
-  "updated_at": "2026-12-11T13:49:32Z",
+  "updated_at": "2026-12-11T13:56:17Z",
   "scope": {
     "player": "Standalone exported HTML game",
-    "actions": ["jump", "interact", "restart"],
+    "actions": [
+      "jump",
+      "interact",
+      "restart"
+    ],
     "default_bindings": {
       "jump": "Space",
       "interact": "KeyE",
@@ -77,8 +81,15 @@
     "github_status_checks_posted": false
   },
   "platform_limits": {
-    "verified": ["Linux x86_64 Node tests", "Linux Go HTML export contract", "Linux Chromium browser UI/storage smoke using SwiftShader"],
-    "not_verified": ["Physical browser/device acceptance", "Mac/Windows native GUI/GPU and packaged-player acceptance"]
+    "verified": [
+      "Linux x86_64 Node tests",
+      "Linux Go HTML export contract",
+      "Linux Chromium browser UI/storage smoke using SwiftShader"
+    ],
+    "not_verified": [
+      "Physical browser/device acceptance",
+      "Mac/Windows native GUI/GPU and packaged-player acceptance"
+    ]
   },
   "pull_request": {
     "number": 208,
@@ -87,7 +98,9 @@
     "base_sha": "f173f2b976d1fe5775e73f4ceba484cb3dbbe060",
     "branch": "codex/input01-html-player-action-bindings-20261211",
     "initial_head_sha": "80d51bea37aa28d6516b971ea7d014fcf222f445",
-    "review_resolution_commit_sha": "18e95eaa3157b2bbd58ef0c8c074407877814c2a"
+    "review_resolution_commit_sha": "18e95eaa3157b2bbd58ef0c8c074407877814c2a",
+    "re_review_head_sha": "72decb0ffe5659e96ba7bfb1e3099461c7e41e1d",
+    "re_review_comment_url": "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622700930"
   },
   "review": {
     "initial_review": {
@@ -102,7 +115,7 @@
         "Add the next numbered INPUT-01 chronology entry (#20) to docs/REMAINING-WORK.ko.md.",
         "Record PR #208 and the reviewed head in this verification summary."
       ],
-      "status": "Addressed in the follow-up change; same reviewer re-review pending."
+      "status": "All three documentation/evidence findings were addressed; exact-head follow-up review found no actionable issues."
     },
     "resolution": {
       "commit_sha": "18e95eaa3157b2bbd58ef0c8c074407877814c2a",
@@ -112,7 +125,19 @@
         "Recorded PR #208, the initial review head and both review comment URLs in this summary."
       ],
       "revalidation": "Documentation/evidence-only follow-up; git diff --check passed. Product Node, Go and Chromium checks from the initial head remain the applicable code evidence; no product code changed.",
-      "re_review": "Pending from the same reviewer."
+      "re_review": "Completed on exact head 72decb0ffe5659e96ba7bfb1e3099461c7e41e1d; no actionable findings. Reviewer comment: https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622700930."
+    },
+    "final_rereview": {
+      "head_sha": "72decb0ffe5659e96ba7bfb1e3099461c7e41e1d",
+      "comment_url": "https://github.com/zxcv859500/vibereal/pull/208#issuecomment-7622700930",
+      "actionable_findings": 0,
+      "resolution_confirmed": [
+        "web/manual.html documents jump, interaction and restart key rebinding and fixed movement keys.",
+        "docs/REMAINING-WORK.ko.md contains numbered INPUT-01 chronology item #20.",
+        "The verification summary records PR #208, the reviewed head and review comment URLs."
+      ],
+      "validation": "Reviewer did not rerun tests; product Node, Go and Linux Chromium verification from the implementation head remains the applicable code evidence. This documentation/evidence-only follow-up does not alter product code.",
+      "github_workflows": "No pull_request workflow runs or combined statuses were present for this exact head; Actions were not started."
     }
   },
   "github_observation": {
@@ -122,7 +147,10 @@
     "review_resolution_commit_combined_statuses": [],
     "pull_request_workflow_runs": [],
     "combined_statuses": [],
-    "actions_started": false
+    "actions_started": false,
+    "final_rereview_head_sha": "72decb0ffe5659e96ba7bfb1e3099461c7e41e1d",
+    "final_rereview_workflow_runs": [],
+    "final_rereview_combined_statuses": []
   },
   "source_sha256": {
     "web/engine.js": "06f3e3ecb883ccdb93d2d7e66be34dc2470ec2567d5afa949be7e5a31e7e73dc",
