@@ -1,9 +1,10 @@
 {
   "feature": "INPUT-02 standalone HTML gamepad input",
-  "status": "ready_for_pr",
+  "status": "pr_open",
   "branch": "codex/input02-html-player-gamepad-20261211",
   "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
   "recorded_at": "2026-12-11T14:32:01Z",
+  "updated_at": "2026-12-11T14:40:50Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "mapping": "Standard-mapped Gamepad API devices only. Left stick and D-pad move; standard button 0 jumps, button 2 interacts, button 9 restarts.",
@@ -93,7 +94,22 @@
       "Mac/Windows GUI/GPU and device acceptance"
     ]
   },
-  "pull_request": null,
+  "pull_request": {
+    "number": 209,
+    "url": "https://github.com/zxcv859500/vibereal/pull/209",
+    "title": "INPUT-02: Add gamepad support to exported HTML player",
+    "state": "open",
+    "draft": false,
+    "base": "main",
+    "base_sha": "5ed51a4854c2c676674b96650019bf6f1401d219",
+    "branch": "codex/input02-html-player-gamepad-20261211",
+    "initial_head_sha": "29128cae3a15d1f14a36efb5834b3afe5afd8799",
+    "head_sha_at_observation": "29128cae3a15d1f14a36efb5834b3afe5afd8799",
+    "workflow_runs": [],
+    "combined_statuses": [],
+    "actions_started": false,
+    "created_at": "2026-12-11T14:37:03Z"
+  },
   "review": null,
   "merge": null,
   "source_sha256": {
@@ -106,8 +122,8 @@
     "tests/engine.test.cjs": "44f3a5ffbc6a7811d4b8fecc423ad1e690428c2c1394a623777d4d194ca99e2b",
     "tests/levels.test.cjs": "978aa5001e5208110d5f7f7e5a4383cce531b115583f802770e16da8339800a2",
     "internal/studio/export_release_html_test.go": "ff5b04349c2fd65857b8cd3a0a70465a4c010525a62abc1a5fdc0626e19834b7",
-    "docs/REMAINING-WORK.ko.md": "3e364e9969918edcaedb88aab790ed2eb88fb28fff84fc9c209a89c857634aca",
-    "docs/ROADMAP.ko.md": "c6021709a44a3b268c5b2b0cbf05458f0737a7109ce8cea2efd4b70dc72f9f0f"
+    "docs/REMAINING-WORK.ko.md": "f1c842a725dfebd7af9549e58ccfa2cd0275e3f044972e1f483c55327c8c4d01",
+    "docs/ROADMAP.ko.md": "d612c769c163db3a0aedd06ee19b4df8565cbe6c2a899e9813322c6d419d537e"
   },
   "log_sha256": {
     "logs/node-player-controls.log": "99921aa90aa05a9232512a1e5fea79fd53e5f1d7ed826f31dea95cd84960bd2d",
