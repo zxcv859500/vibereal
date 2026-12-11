@@ -1,10 +1,10 @@
 {
   "feature": "INPUT-01 standalone HTML gamepad UI/gameplay contexts",
-  "status": "pr_open_review_pending",
+  "status": "merged_html_gamepad_context_external_validation_pending",
   "branch": "codex/input01-html-gamepad-ui-context-20261211",
   "base_sha": "0808094643aa8794e709d3e0ced0c12f389c2327",
   "recorded_at": "2026-12-11T15:25:14Z",
-  "updated_at": "2026-12-11T15:28:42Z",
+  "updated_at": "2026-12-11T15:33:21Z",
   "scope": {
     "player": "Standalone exported HTML game",
     "context_rule": "Gamepad input is suppressed while the player input-settings dialog is open; held jump/interact/restart actions remain blocked after returning to gameplay until each is released.",
@@ -74,28 +74,41 @@
     "number": 210,
     "url": "https://github.com/zxcv859500/vibereal/pull/210",
     "title": "INPUT-01: Isolate gamepad input in settings UI",
-    "state": "open",
+    "state": "closed",
     "draft": false,
     "base": "main",
     "base_sha": "0808094643aa8794e709d3e0ced0c12f389c2327",
     "branch": "codex/input01-html-gamepad-ui-context-20261211",
     "initial_head_sha": "ac6cae97364454e877cb9564e8e1f3d83514597e",
-    "head_sha_at_observation": "ac6cae97364454e877cb9564e8e1f3d83514597e",
+    "head_sha_at_observation": "0aba3bce9da0907516fbf54af8b478f3ec905981",
     "workflow_runs": [],
     "combined_statuses": [],
     "actions_started": false,
-    "created_at": "2026-12-11T15:26:32Z"
+    "created_at": "2026-12-11T15:26:32Z",
+    "merged": true,
+    "merge_commit_sha": "5ddcb228c4740150d7ea3ae67d654bd98a41e00a",
+    "merged_at": "2026-12-11T15:31:38Z"
   },
   "review": {
-    "status": "independent_review_pending",
-    "actionable_findings": null
+    "status": "complete_no_findings",
+    "reviewed_head_sha": "0aba3bce9da0907516fbf54af8b478f3ec905981",
+    "comment_url": "https://github.com/zxcv859500/vibereal/pull/210#issuecomment-7625462209",
+    "actionable_findings": 0,
+    "unresolved_inline_threads": 0
   },
-  "merge": null,
+  "merge": {
+    "pr_number": 210,
+    "url": "https://github.com/zxcv859500/vibereal/pull/210",
+    "method": "squash",
+    "reviewed_head_sha": "0aba3bce9da0907516fbf54af8b478f3ec905981",
+    "merge_sha": "5ddcb228c4740150d7ea3ae67d654bd98a41e00a",
+    "merged_at": "2026-12-11T15:31:38Z"
+  },
   "source_sha256": {
     "web/player-controls.js": "f2ead77d0812131fdbb577af2a7ce1ab051bbf30e5d9fcd0c899c44c976968bd",
     "tests/player-controls.test.cjs": "ce0b9f3ba8045830722b24dbf28e5d5e19b4fa793430e5bdac1eff71ea142e5f",
-    "docs/REMAINING-WORK.ko.md": "2d488ebff4501ae0b26475d048046398ea9b82ec659ce47169585ed0d2c119dd",
-    "docs/ROADMAP.ko.md": "44d4a98163644ab6bb53bbdb1a7fcb47da914c8268c957ee830521dfe63e3d96"
+    "docs/REMAINING-WORK.ko.md": "4fb4e19b8ceec5718767fee7ed9df3ec1a942dc5a09fecd32bd1324e7d7de8ac",
+    "docs/ROADMAP.ko.md": "2ff5ecba8abda47bcba26dcd758d4be22734147a5abaa38b1f72263ec17ee7ac"
   },
   "log_sha256": {
     "logs/git-diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -109,6 +122,20 @@
       "head_sha": "ac6cae97364454e877cb9564e8e1f3d83514597e",
       "pull_request_workflow_runs": [],
       "combined_statuses": []
+    },
+    {
+      "head_sha": "0aba3bce9da0907516fbf54af8b478f3ec905981",
+      "pull_request_workflow_runs": [],
+      "combined_statuses": []
+    },
+    {
+      "merge_sha": "5ddcb228c4740150d7ea3ae67d654bd98a41e00a",
+      "combined_statuses": []
     }
-  ]
+  ],
+  "branch_cleanup": {
+    "local_feature_branch_deleted": true,
+    "remote_feature_branch_deleted": true,
+    "main_tree_matches_reviewed_feature_tree": true
+  }
 }
