@@ -98,7 +98,7 @@
       const o=object(id);if(!o||!value||typeof value!=='object')throw new Error('잘못된 방문 변환 상태입니다.');
       const copy={};for(const key of Object.keys(value)){const v=value[key],min=key==='rotation'?-360:-64,max=key==='rotation'?360:64;if(!['position','rotation'].includes(key)||!Array.isArray(v)||v.length!==3||v.some(n=>!Number.isFinite(n)||n<min||n>max)||(key==='position'&&!o.parentId&&(v[1]<0||v[1]>12)))throw new Error('방문 변환 범위를 확인하세요.');copy[key]=v.slice();}state.transforms[id]=copy;
     }
-    let queue=[{type:'start',context:null,serial:++eventSequence}], spent=0, activeRule='', previousTriggers=new Set(),previousContacts=new Set();
+    let queue=scene.visit?.resume===true?[]:[{type:'start',context:null,serial:++eventSequence}], spent=0, activeRule='', previousTriggers=new Set(),previousContacts=new Set();
     const timerTimes=new Map(logic.rules.filter(r=>r.event.type==='timer').map(r=>[r.id,0]));
     function use(){if(++spent>2048)throw new Error('행동 처리 예산 2,048을 초과했습니다 (규칙 '+(activeRule||'이벤트')+'). 신호·변수 변경의 순환을 확인하세요.');}
     function enqueue(event){

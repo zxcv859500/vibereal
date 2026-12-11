@@ -24,6 +24,7 @@ function workerHarness(){
     start(){started=true;return true;},isStarted(){return started;},
     input(value){lastInput={...value};},advance(dt){if(started&&!lastInput.paused)ticks+=dt;},
     snapshot(){return {playTime:ticks,logic:{variables:{...variables}}};},
+    captureProgressVisit(){return {hidden:['blue-key'],logic:{variables:{...variables}}};},
     dispatch(actions){for(const action of actions)if(action.type==='add')variables[action.variable]+=action.value;},
     validateActions(actions){return actions;},bindUIActions(){},dispose(){},
   };
@@ -72,6 +73,16 @@ test('standalone title phase renders without starting the world or advancing its
   assert.equal(frame.ui.phase,'title');assert.equal(frame.ui.blocksGameplay,true);
   h.tick();h.tick();
   assert.equal(h.world.isStarted(),false);assert.equal(h.world.snapshot().playTime,0,'title ticks must not advance the game clock');
+});
+
+test('standalone worker returns a current visit snapshot through a correlated request',()=>{
+  const h=workerHarness();
+  const title=screen('title','title',true,{kind:'intent',intent:'newGame'}),titleUI=ui();titleUI.version=2;titleUI.screens=[title];
+  h.send({type:'start',scene:{logic:{version:8}},colliders:[],projectFunctions:[],projectVersion:13,
+    gameUI:{ui:titleUI,imageSizes:{},levelId:'A',visitEpoch:'html:A:1',resourceRevision:1},uiViewport:{width:100,height:100,revision:1}});
+  h.send({type:'captureProgressVisit',requestId:41});
+  assert.equal(JSON.stringify(h.messages.at(-1)),JSON.stringify({type:'captureProgressVisitResult',requestId:41,
+    visit:{hidden:['blue-key'],logic:{variables:{'game:flag':false,'level:count':0}}}}));
 });
 
 class Element {

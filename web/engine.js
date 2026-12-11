@@ -917,6 +917,11 @@
       play(entry,carry);
     }
 
+    function captureProgressVisit(){
+      if(mode==='edit'||typeof runtime?.captureProgressVisit!=='function')throw new Error('현재 HTML 게임 진행 상태를 저장할 수 없습니다.');
+      return runtime.captureProgressVisit();
+    }
+
     function setView(view) {
       if(mode!=='edit') return;
       if(view==='top') {pitch=1.53; yaw=0;}
@@ -1296,7 +1301,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput,captureProgressVisit};
   }
   window.VibeEngine.mount=mount;
 })();
