@@ -105,6 +105,17 @@ func TestStartAndFrameValidation(t *testing.T) {
 	if err := ValidateFrame([]byte(withTrace), ids); err != nil {
 		t.Fatal("bounded rule trace rejected", err)
 	}
+	longKey := "entity:" + strings.Repeat("a", 64) + ":" + strings.Repeat("b", 64)
+	longTrace := strings.ReplaceAll(trace, "level:keyCount", longKey)
+	longFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + longTrace + `}`
+	if err := ValidateFrame([]byte(longFrame), ids); err != nil {
+		t.Fatal("valid maximum-length entity variable trace rejected", err)
+	}
+	tooLongTrace := strings.ReplaceAll(trace, "level:keyCount", longKey+"x")
+	tooLongFrame := strings.TrimSuffix(frame, "}") + `,"ruleTrace":` + tooLongTrace + `}`
+	if ValidateFrame([]byte(tooLongFrame), ids) == nil {
+		t.Fatal("overlong entity variable trace accepted")
+	}
 	for _, bad := range []string{strings.Replace(frame, `"hero"`, `"unknown"`, 1), strings.Replace(frame, `[0,0,0]`, `[0,null,0]`, 1), strings.Replace(frame, `"play"`, `"play won"`, 1), strings.Replace(frame, `"playTime":0`, `"playTime":-1`, 1), strings.Replace(frame, `"hidden":[]`, `"hidden":["missing"]`, 1)} {
 		if ValidateFrame([]byte(bad), ids) == nil {
 			t.Fatal("invalid frame accepted", bad)

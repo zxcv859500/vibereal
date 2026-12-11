@@ -157,13 +157,13 @@
       } else text=String(value);
       return [...String(text).replace(/[\u0000-\u001f\u007f]/g,' ')].slice(0,40).join('');
     }
-    function recordRuleEvaluation(rule,event,context,conditions,passed,truncated){
+    function recordRuleEvaluation(rule,event,context,conditions,passed,truncated,shortCircuited){
       const item=context===null?null:instances.get(context),owner=item?.root?.actorId;
       const observedEvent={type:event.type};
       if(event.type==='change')observedEvent.variable=event.address?.key??event.variable??'';
       if(event.type==='signal')observedEvent.name=event.address?.key??event.name??'';
       const value={ruleId:rule.id,...(typeof owner==='string'?{owner}:{}),event:observedEvent,
-        result:passed?'condition-pass':'condition-fail',conditions:conditions.slice(0,RULE_CONDITION_LIMIT),truncated,shortCircuited:!passed};
+        result:passed?'condition-pass':'condition-fail',conditions:conditions.slice(0,RULE_CONDITION_LIMIT),truncated,shortCircuited};
       const key=JSON.stringify([context??null,rule.id]);
       recentRuleEvaluations.delete(key);recentRuleEvaluations.set(key,value);
       while(recentRuleEvaluations.size>RULE_TRACE_LIMIT)recentRuleEvaluations.delete(recentRuleEvaluations.keys().next().value);
@@ -998,9 +998,9 @@
           if(entry.context!==null&&(!item||!lifecycle.isActive(item.root)))continue;
           const ran=item?item.once:once;
           use();if(ran.has(r.id)||!matches(r,event,frame))continue;activeRule=r.id;
-          let passes=true,truncated=r.conditions.length>RULE_CONDITION_LIMIT;const observed=[];
-          for(const c of r.conditions){use();const result=inspectCondition(c,event,frame);if(observed.length<RULE_CONDITION_LIMIT)observed.push(result);if(!result.passed){passes=false;break;}}
-          recordRuleEvaluation(r,event,entry.context,observed,passes,truncated);
+          let passes=true,truncated=r.conditions.length>RULE_CONDITION_LIMIT,evaluated=0;const observed=[];
+          for(const c of r.conditions){use();evaluated++;const result=inspectCondition(c,event,frame);if(observed.length<RULE_CONDITION_LIMIT)observed.push(result);if(!result.passed){passes=false;break;}}
+          recordRuleEvaluation(r,event,entry.context,observed,passes,truncated,!passes&&evaluated<r.conditions.length);
           if(!passes)continue;if(r.once)ran.add(r.id);
           const localEvent={...event,...(r.event.type==='change'?{variable:r.event.variable}:{}),...(r.event.type==='signal'?{name:r.event.name}:{})};
           const root=contextBody('rule',r.id,entry.context);

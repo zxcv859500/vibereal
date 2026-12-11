@@ -36,7 +36,7 @@
     "behavior": {
       "command": "node --test tests/behavior.test.cjs",
       "result": "PASS",
-      "passed": 36,
+      "passed": 37,
       "failed": 0,
       "log": "logs/node-behavior.log"
     },
@@ -67,7 +67,9 @@
       "failed": 1,
       "failingTest": "tests/levels.test.cjs: HTML carries generic health and inventory from one custom level into the next",
       "reason": "The unchanged standalone level runtime accepts project versions 3 through 10, while the unchanged Generic-Health-Inventory example is format 13. The test fails at the version guard before exercising rule diagnostics.",
-      "log": "logs/node-full-suite.log"
+      "log": "logs/node-full-suite.log",
+      "snapshotCommit": "0d4a7c0e444ac30eb39e28a31d628115b28f0561",
+      "recheckedAfterReviewFixes": false
     }
   },
   "limitations": [
@@ -75,5 +77,36 @@
     "This slice records only rules whose event filters matched and whose conditions were evaluated. It does not explain event-filter mismatches, expose component internals, or show function call stacks and locals.",
     "A GitHub Actions run was not started or rerun. Local results are not GitHub status checks."
   ],
-  "githubCheckPublished": false
+  "githubCheckPublished": false,
+  "review": {
+    "status": "awaiting-independent-rereview",
+    "rounds": [
+      {
+        "number": 1,
+        "reviewedHead": "0d4a7c0e444ac30eb39e28a31d628115b28f0561",
+        "reviewer": "independent subagent",
+        "findings": [
+          {
+            "severity": "P1",
+            "file": "internal/enginewire/validate.go",
+            "issue": "valid entity variable addresses can be 136 bytes, exceeding the 128-byte diagnostics cap and rejecting otherwise valid frames",
+            "resolution": "raised the variable-address cap to the exact maximum supported entity key length and added max-length acceptance plus over-limit rejection coverage"
+          },
+          {
+            "severity": "P2",
+            "file": "web/runtime/behavior.js",
+            "issue": "every failed rule was marked short-circuited, including rules with no later condition",
+            "resolution": "the marker now reports true only when a later condition was not evaluated; added a single-condition regression and kept a multi-condition short-circuit case"
+          }
+        ],
+        "revalidation": {
+          "nodeBehavior": "PASS 37/37",
+          "goCorePackages": "PASS ./internal/enginewire ./internal/enginechild ./internal/enginehost ./internal/gamebundle",
+          "goVet": "PASS on the same packages",
+          "nativeViewerSourceWiring": "PASS",
+          "diffCheck": "PASS"
+        }
+      }
+    ]
+  }
 }

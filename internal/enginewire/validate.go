@@ -513,10 +513,11 @@ func validateRuleTrace(raw json.RawMessage) error {
 		if json.Unmarshal(event["type"], &eventType) != nil || !slices.Contains(allowedEvents, eventType) {
 			return bad
 		}
-		for _, key := range []string{"variable", "name"} {
-			if value, ok := event[key]; ok && !validTraceText(value, 128) {
-				return bad
-			}
+		if value, ok := event["variable"]; ok && !validTraceText(value, maxTraceVariableBytes) {
+			return bad
+		}
+		if value, ok := event["name"]; ok && !validTraceText(value, 128) {
+			return bad
 		}
 		conditions, err := lifecycleArray(entry["conditions"], 6)
 		if err != nil {
@@ -524,7 +525,7 @@ func validateRuleTrace(raw json.RawMessage) error {
 		}
 		for _, rawCondition := range conditions {
 			condition, err := Object(rawCondition, "variable op actual expected passed", "variable op actual expected passed")
-			if err != nil || !validTraceText(condition["variable"], 128) || !validTraceText(condition["actual"], 192) || !validTraceText(condition["expected"], 192) {
+			if err != nil || !validTraceText(condition["variable"], maxTraceVariableBytes) || !validTraceText(condition["actual"], 192) || !validTraceText(condition["expected"], 192) {
 				return bad
 			}
 			var op string
@@ -537,6 +538,9 @@ func validateRuleTrace(raw json.RawMessage) error {
 	}
 	return nil
 }
+
+// entity:<64-byte actor ID>:<64-byte variable ID> is the longest valid address.
+const maxTraceVariableBytes = len("entity:") + 64 + 1 + 64
 
 func validTraceText(raw json.RawMessage, maxBytes int) bool {
 	var value *string

@@ -62,7 +62,10 @@ test('recent rule diagnostics explain failed conditions without entering restora
   const s=scene([controller()],[variable('keyCount'),variable('doorOpen','boolean',false)],[
     rule('openDoor',{type:'change',variable:'level:keyCount'},[
       {type:'set',variable:'level:doorOpen',value:true}
-    ],{conditions:[{variable:'level:keyCount',op:'gte',value:2}]})
+    ],{conditions:[
+      {variable:'level:keyCount',op:'gte',value:2},
+      {variable:'level:keyCount',op:'lt',value:3}
+    ]})
   ]);
   const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
   runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
@@ -82,6 +85,17 @@ test('recent rule diagnostics explain failed conditions without entering restora
   assert.equal(runtime.snapshot().variables['level:doorOpen'],true);
   for(let count=3;count<40;count++)runtime.dispatch([{type:'set',variable:'level:keyCount',value:count}]);
   assert.equal(runtime.ruleTrace().entries.length,1,'latest evaluation replaces the same rule trace');
+});
+
+test('a single failed condition does not claim later conditions were skipped',()=>{
+  const s=scene([controller()],[variable('keyCount')],[
+    rule('singleCondition',{type:'change',variable:'level:keyCount'},[{type:'message',text:'checked'}],{
+      conditions:[{variable:'level:keyCount',op:'gte',value:2}]
+    })
+  ]);
+  const runtime=VibeBehavior.create(valid(s),()=>{});runtime.tick(0);
+  runtime.dispatch([{type:'set',variable:'level:keyCount',value:1}]);
+  assert.equal(runtime.ruleTrace().entries[0].shortCircuited,false);
 });
 
 test('simulation frames expose bounded rule diagnostics outside logic and visit snapshots',()=>{
