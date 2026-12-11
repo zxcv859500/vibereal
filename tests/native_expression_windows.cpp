@@ -57,7 +57,7 @@ std::wstring operationLabel(const Json &catalog,const char *id){for(const auto &
 int wmain(int argc,wchar_t **argv) {
     try {
         require(argc==2,"catalog argument required");std::ifstream file{std::filesystem::path(argv[1])};Json catalog;file>>catalog;
-        require(catalog.at("version")==17&&catalog.at("expressions").at("operators").size()==31,"catalog contract mismatch");
+        require(catalog.at("version")==17&&catalog.at("expressions").at("version")==6&&catalog.at("expressions").at("operators").size()==32,"catalog contract mismatch");
         Json variables=Json::array({
             Json{{"id","a"},{"name","체력"},{"scope","level"},{"type","number"},{"initial",3}},
             Json{{"id","b"},{"name","한도"},{"scope","level"},{"type","number"},{"initial",10}},
@@ -68,6 +68,10 @@ int wmain(int argc,wchar_t **argv) {
         Json rayVariables=variables;rayVariables.push_back(Json{{"id","target"},{"name","대상 액터"},{"scope","level"},{"type","actor"},{"initial",nullptr}});
         values::Context rayContext{catalog,rayVariables,Json::array(),Json{{"type","start"}}};
         require(values::validate(op("raycast",Json::array({ref("level:target"),1,0,0,12})),"actor",rayContext).empty(),"raycast signature rejected");
+        auto hypot=op("hypot",Json::array({3,4}));
+        require(values::validate(hypot,"number",context).empty(),"hypot signature rejected");
+        Json hypotLogic={{"version",1},{"variables",variables},{"signals",Json::array()},{"functions",Json::array()},{"rules",Json::array({Json{{"event",Json{{"type","start"}}},{"conditions",Json::array()},{"actions",Json::array({Json{{"type","set"},{"variable","level:a"},{"value",hypot}}})}}})}};
+        require(values::minimumVersion(hypotLogic,context)==16,"hypot did not promote behavior to version 16");
         require(!values::validate(op("raycast",Json::array({ref("level:a"),1,0,0,12})),"actor",rayContext).empty(),"numeric raycast origin accepted");
         require(values::validate(op("overlaps",Json::array({ref("level:target"),ref("level:target")})),"boolean",rayContext).empty(),"shape overlap signature rejected");
         auto nested=op("add",Json::array({ref("level:a"),op("multiply",Json::array({2,event("old")}))}));

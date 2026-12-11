@@ -441,6 +441,9 @@ func expressionSchemaVersion(version int, nodesOnly bool) schema {
 		if op.ID == "overlaps" && version < 10 {
 			continue
 		}
+		if expressionOperatorMinimumVersions[op.ID] > version {
+			continue
+		}
 		variants = append(variants, requiredObject(schema{"kind": kind("operation"), "op": kind(op.ID), "args": schema{"type": "array", "items": schema{"$ref": valueRef}, "minItems": len(op.Inputs), "maxItems": len(op.Inputs)}}, "kind", "op", "args"))
 	}
 	if version >= 8 {

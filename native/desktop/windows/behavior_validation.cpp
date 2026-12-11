@@ -208,7 +208,7 @@ bool actorExpression(const Json &v,const Context &c){
 }
 int expressionVersion(const Json &v,const Context &c) {
     if(v.is_null())return 7;if(!v.is_object())return 1;
-    auto kind=v.value("kind","");const auto op=v.value("op","");int version=kind=="operation"&&op=="overlaps"?10:kind=="operation"&&(op=="length"||op=="get"||op=="contains"||op=="hasKey"||op=="sort"||op=="append"||op=="removeAt"||op=="put"||op=="delete")?8:kind=="property"?5:(kind=="parameter"||kind=="actor"||(kind=="event"&&v.value("field","")=="actor"))?3:2;
+    auto kind=v.value("kind","");const auto op=v.value("op","");int version=kind=="operation"&&op=="hypot"?16:kind=="operation"&&op=="overlaps"?10:kind=="operation"&&(op=="length"||op=="get"||op=="contains"||op=="hasKey"||op=="sort"||op=="append"||op=="removeAt"||op=="put"||op=="delete")?8:kind=="property"?5:(kind=="parameter"||kind=="actor"||(kind=="event"&&v.value("field","")=="actor"))?3:2;
     if((kind=="literal"&&v.contains("value")&&v.at("value").is_null())||(kind=="property"&&(v.value("property","")=="actor.exists"||v.value("property","")=="actor.active"))||(kind=="event"&&v.value("field","")=="other"))version=7;
     if(kind=="operation"&&(v.value("op","")=="eq"||v.value("op","")=="ne")&&v.contains("args"))for(const auto &x:v.at("args"))if(actorExpression(x,c))version=7;
     if(v.contains("target"))version=std::max(version,expressionVersion(v.at("target"),c));

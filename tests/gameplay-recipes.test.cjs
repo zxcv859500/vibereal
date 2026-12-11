@@ -6,7 +6,7 @@ for(const file of ['scene/transforms','scene/components','runtime/behavior','phy
 function open(name){
   const file=path.join(__dirname,'../examples/Generic-'+name+'.vibereal.json');
   const source=fs.readFileSync(file,'utf8'),project=JSON.parse(source),original=structuredClone(project);
-  assert.equal(project.version,9);assert.equal(project.levels.length,1);
+  assert.equal(project.version,name==='Survive'?13:9);assert.equal(project.levels.length,1);
   const scene=VibeEngine.validate(project.levels[0].scene,project.projectFunctions,{projectVersion:project.version});
   assert.equal(scene.rules.mode,'custom');
   assert.ok(scene.objects.some(object=>object.id==='hero'&&object.components?.controller));
@@ -57,6 +57,36 @@ test('generic race recipe wins at the exit and loses when its behavior timer exp
   }finally{timeout.sim.dispose();}
 });
 
+test('generic survival pursuit matches the built-in survive preset speed and diagonal path',()=>{
+  const pursuit=open('Survive');
+  const generic={...structuredClone(pursuit.scene),objects:pursuit.scene.objects.map(object=>object.id==='hazard'?{...object,z:4}:object)};
+  const builtin=structuredClone(generic);
+  builtin.version=13;builtin.rules={mode:'survive',seconds:20,presetVersion:1};delete builtin.logic;
+  builtin.objects=builtin.objects.map(object=>{
+    if(object.id!=='hazard')return object;
+    const {components,...hazard}=object;return {...hazard,type:'hazard'};
+  });
+  builtin.objects.push({id:'gate',type:'gate',name:'먼 관문',x:20,y:0,z:20,scale:1});
+  const genericScene=VibeEngine.validate(generic,pursuit.project.projectFunctions,{projectVersion:13});
+  const builtinScene=VibeEngine.validate(builtin,[],{projectVersion:13});
+  const genericSim=VibeSimulation.create(genericScene),builtinSim=VibeSimulation.create(builtinScene);
+  try{
+    const before=pose(genericSim,'hazard').p;
+    assert.deepEqual(pose(builtinSim,'hazard').p,before);
+    frames(genericSim,60);frames(builtinSim,60);
+    const actual=pose(genericSim,'hazard').p,expected=pose(builtinSim,'hazard').p;
+    assert.ok(Math.abs(Math.hypot(actual[0]-before[0],actual[2]-before[2])-1.932)<1e-9);
+    assert.ok(Math.hypot(actual[0]-expected[0],actual[2]-expected[2])<1e-9,'stationary-target pursuit positions must match');
+    assert.ok(actual[0]<before[0]&&actual[2]<before[2],'the pursuit must follow a diagonal path');
+    for(let i=0;i<60;i++){
+      genericSim.input({keys:['KeyA','KeyW'],jump:0,paused:false});builtinSim.input({keys:['KeyA','KeyW'],jump:0,paused:false});
+      genericSim.advance(1/60);builtinSim.advance(1/60);
+    }
+    const movingGeneric=pose(genericSim,'hazard').p,movingBuiltin=pose(builtinSim,'hazard').p;
+    assert.ok(Math.hypot(movingGeneric[0]-movingBuiltin[0],movingGeneric[2]-movingBuiltin[2])<1.932/120+1e-9,'moving-target phase drift must remain within one 120Hz pursuit step');
+  }finally{genericSim.dispose();builtinSim.dispose();pursuit.sim.dispose();}
+});
+
 test('generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes',()=>{
   const pursuit=open('Survive');
   try{
@@ -64,12 +94,15 @@ test('generic survival recipe moves a hazard with timer and property actions, th
     const result=pursuit.sim.snapshot();
     assert.ok(pose(pursuit.sim,'hazard').p[0]<start);
     assert.equal(result.status.mode,'lost');assert.equal(result.status.message,'추적 가시에 닿았습니다. 다시 도전하세요.');
-    assert.equal(result.logic.variables['level:elapsed'],7);
+    assert.equal(result.logic.variables['level:elapsed'],2);
   }finally{pursuit.sim.dispose();}
   const safe=open('Survive');
   try{
     for(let i=0;i<20*60;i++){
-      safe.sim.input({keys:['KeyA','KeyW'],jump:0,paused:false});safe.sim.advance(1/60);
+      const t=i/60,angle=Math.PI+t*2*Math.PI/15,targetX=5.5*Math.cos(angle),targetZ=5.5*Math.sin(angle);
+      const [x,,z]=pose(safe.sim).p,right=(targetX-x)*Math.cos(.34)-(targetZ-z)*Math.sin(.34),forward=-(targetX-x)*Math.sin(.34)-(targetZ-z)*Math.cos(.34);
+      const keys=[right>.07&&'KeyD',right<-.07&&'KeyA',forward>.07&&'KeyW',forward<-.07&&'KeyS'].filter(Boolean);
+      safe.sim.input({keys,jump:0,paused:false});safe.sim.advance(1/60);
       if(safe.sim.snapshot().status.mode!=='play')break;
     }
     assert.equal(safe.sim.snapshot().status.mode,'won','the unmodified sample must allow the player to evade the hazard for 20 seconds');

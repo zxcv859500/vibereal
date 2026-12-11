@@ -54,8 +54,9 @@ static void screenshot(NSWindow *window,NSString *path){[window display];pump();
     for(NSDictionary *descriptor in catalog[@"expressions"][@"operators"]) {
         NSMutableArray *args=[NSMutableArray array];for(NSString *type in descriptor[@"inputs"])[args addObject:[type isEqual:@"actor"]?ref(@"level:target"):[type isEqual:@"collection"]||[type isEqual:@"array"]?ref(@"level:array"):[type isEqual:@"map"]?ref(@"level:map"):[type isEqual:@"collectionKey"]?@0:[type isEqual:@"boolean"]?@YES:[type isEqual:@"string"]?@"a":@2];
         check([VRExpressionType(op(descriptor[@"id"],args),context,&error) isEqual:descriptor[@"result"]],"all catalog operation signatures accepted");
+        if([descriptor[@"id"] isEqual:@"hypot"])check([descriptor[@"minimumVersion"] isEqual:@16],"hypot promotes behavior to version 16");
     }
-    check([catalog[@"expressions"][@"operators"] count]==30,"thirty operations");
+    check([catalog[@"expressions"][@"operators"] count]==32,"thirty-two operations");
     check(VRExpressionType(event(@"payload"),context,&error)==nil,"unavailable event field rejected");
     id depth=@1;for(int i=0;i<8;i++)depth=op(@"negate",@[depth]);check(VRExpressionType(depth,context,&error)==nil,"depth nine rejected");
     id nodes=@1;for(int i=0;i<6;i++)nodes=op(@"add",@[nodes,nodes]);check(VRExpressionType(nodes,context,&error)==nil,"node count above 64 rejected");

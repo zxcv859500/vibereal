@@ -649,6 +649,7 @@ static NSInteger valueVersion(id value,NSDictionary *context) {
     NSString *kind=value[@"kind"];NSInteger version=2;
     if([kind isEqual:@"property"])version=5;
     else if([@[@"parameter",@"actor"] containsObject:kind] || ([kind isEqual:@"event"] && [value[@"field"] isEqual:@"actor"]))version=3;
+    if([kind isEqual:@"operation"] && [value[@"op"] isEqual:@"hypot"])version=16;
     if([kind isEqual:@"operation"] && [@[@"length",@"get",@"contains",@"hasKey",@"sort",@"append",@"removeAt",@"put",@"delete"] containsObject:value[@"op"]])version=8;
     if([kind isEqual:@"operation"] && [value[@"op"] isEqual:@"overlaps"])version=10;
     if(([kind isEqual:@"literal"] && value[@"value"]==NSNull.null) || ([kind isEqual:@"variable"] && actorExpression(value,context)) || ([kind isEqual:@"event"] && ![value[@"field"] isEqual:@"actor"] && actorExpression(value,context)) || ([kind isEqual:@"property"] && [@[@"actor.exists",@"actor.active"] containsObject:value[@"property"]]))version=7;

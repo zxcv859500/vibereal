@@ -31,7 +31,7 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				wantLevels = 2
 			}
 			wantVersion := 9
-			if name == "Generic-Health-Inventory" {
+			if name == "Generic-Survive" || name == "Generic-Health-Inventory" {
 				wantVersion = 13
 			}
 			if project.Version != wantVersion || len(project.Levels) != wantLevels {
@@ -41,6 +41,9 @@ func TestGenericGameplayRecipeExamplesRoundTrip(t *testing.T) {
 				if level.Scene.Rules.Mode != "custom" {
 					t.Fatalf("%s/%s must use custom mode", name, level.ID)
 				}
+			}
+			if name == "Generic-Survive" && (project.Levels[0].Scene.Version != 12 || project.Levels[0].Scene.Logic.Version != 16) {
+				t.Fatal("generic survival example must use scene format 12 and behavior format 16")
 			}
 			if name == "Generic-Health-Inventory" && (project.Levels[0].ID != "main" || project.Levels[1].ID != "vault") {
 				t.Fatal("health and inventory recipe must keep its main-to-vault level order")

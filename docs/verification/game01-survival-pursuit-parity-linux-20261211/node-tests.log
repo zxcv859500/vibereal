@@ -1,0 +1,29 @@
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+✔ logic 2 promotes to scene 6, preserves AST and does not demote later edits (28.417999ms)
+✔ typed variable expressions compare, copy and read earlier actions in order (6.165518ms)
+✔ enum comparisons reject invalid direct constants but allow dynamic strings without allowing invalid assignments (23.545358ms)
+✔ hypot is a behavior16 operation and evaluates stable two-dimensional lengths (4.481895ms)
+✔ scalar operations use typed finite values and codepoint strings (18.569823ms)
+✔ raycast authoring is gated to behavior nine and requires a physical actor origin (1.812967ms)
+✔ shape overlap authoring promotes to behavior ten and requires two physical actors (4.686853ms)
+✔ change old/new and signal payload capture enqueue time while variable refs stay live (1.667438ms)
+✔ schema rejects invalid expressions, signal declarations and event contexts before play (7.603693ms)
+✔ expression depth 8 and node 64 boundaries include primitive leaves (2.50931ms)
+✔ runtime errors identify the rule and never change authored data (5.430526ms)
+✔ boolean and condition short-circuit skip invalid runtime computations (1.688199ms)
+✔ evaluated expression nodes consume the 2048 budget while legacy scalar costs stay unchanged (40.309886ms)
+✔ event source and typed payloads use the actual trigger and FIFO runtime path (11.666359ms)
+✔ revisit restores scalar state and once without replaying event payloads; restart starts fresh (5.825769ms)
+✔ Expression Lab example plays both levels and preserves captured signals on revisit (17.081733ms)
+✔ generic collect recipe increments score, hides each item, blocks early exit and wins at the goal (122.762083ms)
+✔ generic race recipe wins at the exit and loses when its behavior timer expires (290.07134ms)
+✔ generic survival pursuit matches the built-in survive preset speed and diagonal path (67.07696ms)
+✔ generic survival recipe moves a hazard with timer and property actions, then resolves both outcomes (284.496743ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 889.336591

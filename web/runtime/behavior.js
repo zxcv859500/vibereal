@@ -218,6 +218,7 @@
             result=node.op==='divide'?first/second:first%second;break;
           case 'min':result=Math.min(first,second);break;
           case 'max':result=Math.max(first,second);break;
+          case 'hypot':result=Math.hypot(first,second);break;
           case 'negate':result=-first;break;
           case 'abs':result=Math.abs(first);break;
           case 'clamp':{
