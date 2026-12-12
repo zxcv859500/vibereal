@@ -1,15 +1,15 @@
 === RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject
+=== RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/repeat_sequence
+=== RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_loop
 === RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_bus
 === RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_spatial_actor
 === RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/stop_payload
-=== RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/repeat_sequence
-=== RUN   TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_loop
---- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject (0.00s)
+--- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject (0.01s)
+    --- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/repeat_sequence (0.00s)
+    --- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_loop (0.00s)
     --- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_bus (0.00s)
     --- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_spatial_actor (0.00s)
     --- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/stop_payload (0.00s)
-    --- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/repeat_sequence (0.00s)
-    --- PASS: TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject/invalid_loop (0.00s)
 === RUN   TestCompiledBehaviorCapabilityMatchesWireAdmission
 === RUN   TestCompiledBehaviorCapabilityMatchesWireAdmission/1
 === RUN   TestCompiledBehaviorCapabilityMatchesWireAdmission/2
@@ -18,44 +18,44 @@
 === RUN   TestCompiledBehaviorCapabilityMatchesWireAdmission/missing_UI_action_table
 === RUN   TestCompiledBehaviorCapabilityMatchesWireAdmission/missing_UI_payload
 === RUN   TestCompiledBehaviorCapabilityMatchesWireAdmission/UI_payload_with_compiled2
---- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission (0.02s)
+--- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission (0.03s)
     --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/1 (0.00s)
     --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/2 (0.00s)
-    --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/3 (0.00s)
+    --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/3 (0.01s)
     --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/4 (0.00s)
     --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/missing_UI_action_table (0.01s)
     --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/missing_UI_payload (0.00s)
     --- PASS: TestCompiledBehaviorCapabilityMatchesWireAdmission/UI_payload_with_compiled2 (0.00s)
 PASS
-ok  	vibereal.studio/editor/internal/enginewire	0.023s
+ok  	vibereal.studio/editor/internal/enginewire	0.044s
 === RUN   TestReferencedWAVAudioActionsPromoteAndPackageRuntimeAsset
 --- PASS: TestReferencedWAVAudioActionsPromoteAndPackageRuntimeAsset (0.00s)
 === RUN   TestBehaviorDataRoundTripAndVersion
 --- PASS: TestBehaviorDataRoundTripAndVersion (0.00s)
 === RUN   TestBehaviorRejectsInvalidRulesAndComponents
-=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/unknown_target
-=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/ordered_boolean
 === RUN   TestBehaviorRejectsInvalidRulesAndComponents/timer_budget
+=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/nonentity_component
 === RUN   TestBehaviorRejectsInvalidRulesAndComponents/bad_collider
 === RUN   TestBehaviorRejectsInvalidRulesAndComponents/static_controller
 === RUN   TestBehaviorRejectsInvalidRulesAndComponents/missing_source
-=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/missing_trigger
 === RUN   TestBehaviorRejectsInvalidRulesAndComponents/wrong_variable_type
-=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/unknown_state
+=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/unknown_target
+=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/ordered_boolean
 === RUN   TestBehaviorRejectsInvalidRulesAndComponents/controller_conflict
-=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/nonentity_component
+=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/missing_trigger
+=== RUN   TestBehaviorRejectsInvalidRulesAndComponents/unknown_state
 --- PASS: TestBehaviorRejectsInvalidRulesAndComponents (0.01s)
-    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/unknown_target (0.00s)
-    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/ordered_boolean (0.00s)
     --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/timer_budget (0.00s)
+    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/nonentity_component (0.00s)
     --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/bad_collider (0.00s)
     --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/static_controller (0.00s)
     --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/missing_source (0.00s)
-    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/missing_trigger (0.00s)
     --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/wrong_variable_type (0.00s)
-    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/unknown_state (0.00s)
+    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/unknown_target (0.00s)
+    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/ordered_boolean (0.00s)
     --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/controller_conflict (0.00s)
-    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/nonentity_component (0.00s)
+    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/missing_trigger (0.00s)
+    --- PASS: TestBehaviorRejectsInvalidRulesAndComponents/unknown_state (0.00s)
 === RUN   TestBehaviorStrictJSONAndSourcePreservation
 --- PASS: TestBehaviorStrictJSONAndSourcePreservation (0.00s)
 === RUN   TestBehaviorGameDefinitionsAndRuntimeState
@@ -83,7 +83,7 @@ ok  	vibereal.studio/editor/internal/enginewire	0.023s
 === RUN   TestBehaviorAIVersionThirteenIncludesSetAngularVelocity
 --- PASS: TestBehaviorAIVersionThirteenIncludesSetAngularVelocity (0.01s)
 === RUN   TestBehaviorApplyForceRequiresVersionFourteenAndUpdateEvent
---- PASS: TestBehaviorApplyForceRequiresVersionFourteenAndUpdateEvent (0.01s)
+--- PASS: TestBehaviorApplyForceRequiresVersionFourteenAndUpdateEvent (0.00s)
 === RUN   TestBehaviorAIVersionFourteenIncludesUpdateAndApplyForce
 --- PASS: TestBehaviorAIVersionFourteenIncludesUpdateAndApplyForce (0.01s)
 === RUN   TestBehaviorRespawnRequiresVersionFifteenAndLiveActorReference
@@ -95,15 +95,17 @@ ok  	vibereal.studio/editor/internal/enginewire	0.023s
 === RUN   TestBehaviorAIVersionFifteenIncludesRespawnAction
 --- PASS: TestBehaviorAIVersionFifteenIncludesRespawnAction (0.01s)
 === RUN   TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference
-=== RUN   TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference/null
 === RUN   TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference/unknown
+=== RUN   TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference/null
 --- PASS: TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference (0.00s)
-    --- PASS: TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference/null (0.00s)
     --- PASS: TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference/unknown (0.00s)
+    --- PASS: TestBehaviorSetRespawnPointRequiresVersionSixteenAndLiveActorReference/null (0.00s)
 === RUN   TestBehaviorAIVersionSixteenIncludesSetRespawnPoint
 --- PASS: TestBehaviorAIVersionSixteenIncludesSetRespawnPoint (0.01s)
 === RUN   TestBehaviorAIVersionSeventeenIncludesAudioActions
 --- PASS: TestBehaviorAIVersionSeventeenIncludesAudioActions (0.01s)
+=== RUN   TestAudioBusCatalogLabelsStandaloneHTMLScope
+--- PASS: TestAudioBusCatalogLabelsStandaloneHTMLScope (0.00s)
 === RUN   TestGameReleaseHTMLExportsReferencedWAVAudio
 --- PASS: TestGameReleaseHTMLExportsReferencedWAVAudio (0.01s)
 === RUN   TestUsedInLevelTracksAudioFromAllLogicContainers
@@ -113,9 +115,9 @@ ok  	vibereal.studio/editor/internal/enginewire	0.023s
 === RUN   TestGameUICompileActionTableIncludedInBehaviorBudget
 === RUN   TestGameUICompileActionTableIncludedInBehaviorBudget/1
 === RUN   TestGameUICompileActionTableIncludedInBehaviorBudget/112
---- PASS: TestGameUICompileActionTableIncludedInBehaviorBudget (2.74s)
+--- PASS: TestGameUICompileActionTableIncludedInBehaviorBudget (2.77s)
     --- PASS: TestGameUICompileActionTableIncludedInBehaviorBudget/1 (0.03s)
-    --- PASS: TestGameUICompileActionTableIncludedInBehaviorBudget/112 (2.71s)
+    --- PASS: TestGameUICompileActionTableIncludedInBehaviorBudget/112 (2.74s)
 === RUN   TestPlaybackLifecycleWithoutCompiledBehaviorKeepsLegacyValidation
 --- PASS: TestPlaybackLifecycleWithoutCompiledBehaviorKeepsLegacyValidation (0.00s)
 === RUN   TestPrefabAuthorBehaviorTargetParentIsCheckedAfterBinding
@@ -127,9 +129,9 @@ ok  	vibereal.studio/editor/internal/enginewire	0.023s
 === RUN   TestPrefabBehaviorElevenCompilesWorldImpulse
 --- PASS: TestPrefabBehaviorElevenCompilesWorldImpulse (0.01s)
 === RUN   TestPrefabBehaviorTwelveCompilesWorldLinearVelocity
---- PASS: TestPrefabBehaviorTwelveCompilesWorldLinearVelocity (0.01s)
+--- PASS: TestPrefabBehaviorTwelveCompilesWorldLinearVelocity (0.00s)
 === RUN   TestPrefabBehaviorThirteenCompilesWorldAngularVelocity
---- PASS: TestPrefabBehaviorThirteenCompilesWorldAngularVelocity (0.01s)
+--- PASS: TestPrefabBehaviorThirteenCompilesWorldAngularVelocity (0.00s)
 === RUN   TestPrefabBehaviorFourteenCompilesUpdateForce
 --- PASS: TestPrefabBehaviorFourteenCompilesUpdateForce (0.00s)
 === RUN   TestPrefabBehaviorSixteenCompilesRespawnActions
@@ -138,9 +140,9 @@ ok  	vibereal.studio/editor/internal/enginewire	0.023s
 === RUN   TestSavegameBehaviorCheckpointActualCompiledGoja/nested-locals-lossless-values
 === RUN   TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-program-dead-actor-parameter
 === RUN   TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-ui-cancelled-queue-before-start
---- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja (0.47s)
-    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/nested-locals-lossless-values (0.15s)
-    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-program-dead-actor-parameter (0.18s)
-    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-ui-cancelled-queue-before-start (0.14s)
+--- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja (0.58s)
+    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/nested-locals-lossless-values (0.14s)
+    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-program-dead-actor-parameter (0.28s)
+    --- PASS: TestSavegameBehaviorCheckpointActualCompiledGoja/compiled-ui-cancelled-queue-before-start (0.16s)
 PASS
-ok  	vibereal.studio/editor/internal/studio	3.458s
+ok  	vibereal.studio/editor/internal/studio	3.574s

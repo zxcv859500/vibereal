@@ -357,7 +357,7 @@ func editFormatForProject(provider, prompt string, projectVersion int, prefabs .
 		instruction += "\n행동 형식 16의 setRespawnPoint(target)는 활성 액터의 현재 로컬 위치·회전을 그 액터의 다음 respawn 기준으로 저장합니다. 체크포인트 영역의 enter 규칙에서 setRespawnPoint(player)를 실행하고, 위험 접촉 규칙에서 respawn(player)를 실행해 마지막 활성 지점으로 돌아가게 할 수 있습니다. hypot(x,z)는 두 숫자의 2D 유클리드 길이 sqrt(x*x+z*z)를 안정적으로 계산합니다. setRespawnPoint나 hypot을 쓰면 logic.version을 16으로 설정하고 stateMachines와 기존 규칙을 보존하세요."
 	}
 	if projectVersion >= gameProjectAudioAssetsVersion {
-		instruction += "\n행동 형식 17의 playAudio는 프로젝트 에셋 목록에 실제로 있는 WAV 오디오 ID를 audioAssetId에 지정하고 loop:true면 반복합니다. bus는 effects(효과음, 기본값) 또는 music(음악)입니다. standalone HTML에서 이벤트를 일으킨 액터의 위치가 있는 효과음은 플레이어와의 거리에 따라 감쇠합니다. stopAudio는 현재 게임의 재생 음원을 모두 정지합니다. 레벨 행동과 레벨 함수에서 사용할 수 있고 프로젝트 공용 함수나 UI 버튼에서는 사용할 수 없습니다. 오디오 행동을 넣으면 logic.version을 17로 설정하고 stateMachines와 기존 규칙을 보존하세요."
+		instruction += "\n행동 형식 17의 playAudio는 프로젝트 에셋 목록에 실제로 있는 WAV 오디오 ID를 audioAssetId에 지정하고 loop:true면 반복합니다. bus는 standalone HTML 출력에서만 적용되는 믹서 버스로, effects(효과음, 기본값) 또는 music(음악)입니다. Mac/Windows native 미리듣기에서는 bus 선택이 적용되지 않습니다. standalone HTML에서 이벤트를 일으킨 액터의 위치가 있는 효과음은 플레이어와의 거리에 따라 감쇠합니다. stopAudio는 현재 게임의 재생 음원을 모두 정지합니다. 레벨 행동과 레벨 함수에서 사용할 수 있고 프로젝트 공용 함수나 UI 버튼에서는 사용할 수 없습니다. 오디오 행동을 넣으면 logic.version을 17로 설정하고 stateMachines와 기존 규칙을 보존하세요."
 	}
 	instruction += functionAIInstructions + collectionAIInstructions + projectFunctionAIInstructions + propertyAIInstructions + timelineAIInstructions + lifecycleAIInstructions + gameUIAIInstructions
 	if projectVersion >= 13 {

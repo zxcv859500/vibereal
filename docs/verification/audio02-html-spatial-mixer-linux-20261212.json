@@ -6,7 +6,7 @@
   "base_commit": "d561a4bbff92b2f6e643ac7792786809fdf6957d",
   "verification_kind": "local quota-free Linux verification; not a GitHub status check",
   "scope": [
-    "playAudio accepts optional effects/music bus selection and the serialized runtime action preserves the selection.",
+    "playAudio accepts optional effects/music bus selection and the serialized runtime action preserves the selection; shared authoring labels the bus as standalone-HTML-only.",
     "Effect events inherit their triggering actor ID; standalone HTML Web Audio spatializes sourced effects relative to camera focus with linear attenuation through 24 scene units. Music remains 2D.",
     "Standalone HTML game settings provide separate music/effects volume sliders and reset; values persist per game in browser localStorage with playback continuing if storage is unavailable."
   ],
@@ -44,5 +44,13 @@
   "automation": {
     "github_actions_started_or_rerun": false,
     "local_results_posted_as_github_status_checks": false
-  }
+  },
+  "independent_reviews": [
+    {
+      "reviewed_head_sha": "2a4eb10d529cc55176c11fe6846ea84371a6e939",
+      "result": "one actionable finding: native authoring exposed a bus that native playback ignores",
+      "top_level_comment": "https://github.com/zxcv859500/vibereal/pull/229#issuecomment-7648123164",
+      "resolution": "renamed the shared action field to standalone HTML mixer bus and clarified the native-preview limitation in AI guidance; re-review pending"
+    }
+  ]
 }
