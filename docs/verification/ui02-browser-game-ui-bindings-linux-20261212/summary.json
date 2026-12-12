@@ -4,7 +4,7 @@
   "base_branch": "main",
   "base_commit": "add59854ad35d83f6e0c2195de17dcb6d08841c2",
   "feature_branch": "codex/ui02-browser-game-ui-bindings-20261212",
-  "source_commit": "d830896c8b361a377274c97694d0d72d19766fc0",
+  "source_commit": "2b9fdfcfaee8aca2c66fed5e9bd512189214cb46",
   "environment": {
     "os": "Linux x86_64",
     "go": "go version go1.26.11 linux/amd64",
@@ -26,7 +26,7 @@
     },
     {
       "command": "TMPDIR=/dev/shm/tmp-ui02 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-browser-bindings/instance.json npm run test:browser:game-ui-authoring",
-      "result": "PASS: Chromium authored a HUD text node bound to game:coins and a HUD button routed to a custom modal pause screen; saved the binding fallback and UI4 route in a format-13 project. Existing PNG import, stale async import, project undo/redo, and stale-revision scenarios also passed."
+      "result": "PASS: Chromium authored scalar and string-list game bindings, confirmed and declined UI3 promotion, edited a bounded fallback after binding a valid ten-entry source list, and routed a HUD button to a custom modal pause screen. Existing PNG import, stale async import, project undo/redo, and stale-revision scenarios also passed."
     },
     {
       "command": "node --check web/game-ui/designer.js && node --check web/game-ui/designer-dialog.js && node --check tests/game-ui-designer.test.cjs && node --check tests/browser-game-ui-authoring.cjs",
@@ -38,17 +38,20 @@
     }
   ],
   "source_sha256": {
-    "docs/REMAINING-WORK.ko.md": "6b08676b6f8e3a6b450651ef9cea994f3ec027e22b94665474f7efc482599581",
-    "docs/ROADMAP.ko.md": "e0d7d5a3cb09e686340662394bf130a16cffff4a3cd780b7b9aa2c8adc614d86",
-    "web/manual.html": "391916da46f44ead766b168b990348c316f8a47e81fb5037815851311405e7f9",
-    "tests/browser-game-ui-authoring.cjs": "820a34df6a9939b17802e8f7583a2f9e45e274dbc91cd9eb2d75c14b1bfbf81d",
+    "docs/GAME-UI-CONTRACT.ko.md": "7ea71ce5e50d9d5eb15a4722718db80ddb33355083e67c57d4c9a083bf7d5499",
+    "docs/REMAINING-WORK.ko.md": "63856bb75fff2e22d41eacac244bc78b99a2e1927ece849105ee26f067b68d57",
+    "docs/ROADMAP.ko.md": "cf0c67d31bfdb35c2de7cdbd1a1d5c759113e5226e4ad3ca7b62dbbac078f3b5",
+    "web/manual.html": "541a5343f1a35f1b014fb387552835a014434ff7b399688d3bb24ab977360d70",
+    "tests/browser-game-ui-authoring.cjs": "458c64d023a07201c7e7ff310b9441535317b2e71e57255df413fb626df2b203",
     "tests/game-ui-designer.test.cjs": "2f3aaa309efd69dfb247411bf21897fef72b5c5e8b1dfae011d9cc45a8cdc459",
     "web/game-ui/designer.js": "bfc7aa3559b0332666c9d1cd963a0412720cf7ea7eb7f7a76d98024e078f7bcb",
-    "web/game-ui/designer-dialog.js": "9bd109ae6d95bd1525a507d4a349ba9fdb1483a9f035b73d484a18ac7c4218c5"
+    "web/game-ui/designer-dialog.js": "85a8fba2d8dae39ee35b87fcda8109638ab2ee555e0abc9d8a41147a9a809beb",
+    "web/editor.css": "2044ebecedd4760699c4af1ab08d9e70745ad51204a4c1f197314de9d022afab"
   },
   "test_harness_history": [
     "The first new projection test expected an invisible node to be omitted; the shared projection intentionally retains the node with visible=false. The assertion was corrected and the full Game UI target suite passed 83/83.",
-    "The first browser integration server attempt could not create its /tmp overlay data directory because the overlay was full (46 MiB available). Moving server data and Chromium temporary files to /dev/shm allowed the complete browser integration to pass."
+    "The first browser integration server attempt could not create its /tmp overlay data directory because the overlay was full (46 MiB available). Moving server data and Chromium temporary files to /dev/shm allowed the complete browser integration to pass.",
+    "The first revised browser fixture added a composite string-list variable to a format-12 project and was correctly rejected because composite game variables require project format 13 and logic format 8. The fixture now starts as format 13 with logic format 8 so the browser scenario tests Game UI format promotion independently."
   ],
   "limitations": [
     "Local Linux/Chromium results are not GitHub status checks. The agent did not start, rerun, or cancel GitHub Actions.",
@@ -66,7 +69,19 @@
       "actions": [
         "Narrowed the remaining clause to actual in-game value-update scenarios, native composition/input acceptance, general action authoring, and AI changes in d830896."
       ],
-      "retest": "Updated the remaining-work source hash; independent re-review pending."
+      "retest": "Plan re-review pending on the final fix head."
+    },
+    {
+      "reviewed_head": "e31822a161972656808586fb8a81b12880b152f6",
+      "scope": "independent code review round 1",
+      "findings": [
+        "P2: selecting a stringList silently promoted UI1/2 to UI3 without author confirmation.",
+        "P2: a valid project stringList may contain up to 128 strings while Game UI fallback permits 8; copying the full initial list made the binding fail and no fallback editor was available."
+      ],
+      "actions": [
+        "Added explicit UI3 promotion confirmation, preserving the unbound draft on cancel. Added a line-based bounded string-list fallback editor; over-limit initial lists now start with an empty fallback and remain selectable. Added browser coverage for 10-item source list, cancel/accept, and fallback editing."
+      ],
+      "retest": "Game UI Node suite 83/83 passed; local Linux Studio API + Chromium browser integration passed; code re-review pending on the final fix head."
     }
   ]
 }
