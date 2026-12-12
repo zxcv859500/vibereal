@@ -130,11 +130,11 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 	if err := json.Unmarshal(core, &payload); err != nil {
 		return "", err
 	}
-	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectAssetBundleFoldersVersion {
+	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectAudioAssetsVersion {
 		// The core payload runs as format 13, but its scenes may contain the
-		// built-in gameplay components introduced in format 17. Carry only that
-		// validation capability across the downgrade; the simulation worker
-		// continues to receive format 13.
+		// built-in gameplay components and WAV actions introduced in later
+		// authoring formats. Carry only their validation capability across the
+		// downgrade; the simulation worker continues to receive format 13.
 		payload["authoringProjectVersion"] = json.RawMessage(`17`)
 	}
 	if p.Identity != nil {
@@ -191,6 +191,7 @@ func (a *studio) playerHTMLWithGameUI(name string, payload any, icon *gamereleas
 	for _, pair := range [][2]string{
 		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
 		{"@@GAME_UI_PLAYER@@", "game-ui/player.js"},
+		{"@@RUNTIME_AUDIO@@", "runtime/audio.js"},
 		{"@@HTML_PROGRESS@@", "runtime/html-progress.js"},
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
 		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
