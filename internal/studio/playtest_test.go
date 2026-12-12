@@ -195,7 +195,7 @@ func TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog(t *testing.T) 
 	}
 	app := &studio{
 		hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir(),
-		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
+		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid", TrustedEndpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
 		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(request *http.Request) (*http.Response, error) {
 			if request.URL.Path != "/responses" {
 				t.Fatalf("unexpected AI endpoint %q", request.URL.Path)
@@ -271,7 +271,7 @@ func TestPlaytestRunRouteReportsProviderTokenUsage(t *testing.T) {
 	}
 	app := &studio{
 		hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir(),
-		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
+		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid", TrustedEndpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
 		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(*http.Request) (*http.Response, error) {
 			return aiUsageResponse(t, "openai", string(planJSON), 23, 8), nil
 		})}},
@@ -302,7 +302,7 @@ func TestPlaytestRunRouteReturnsUsageWhenGeneratedPlanIsRejected(t *testing.T) {
 	project, _ := playtestFixture()
 	app := &studio{
 		dir:      t.TempDir(),
-		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
+		settings: &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid", TrustedEndpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}},
 		ai: &remoteAI{client: &http.Client{Transport: expressionTransport(func(*http.Request) (*http.Response, error) {
 			return aiUsageResponse(t, "openai", `{"summary":"invalid playtest plan"}`, 16, 3), nil
 		})}},

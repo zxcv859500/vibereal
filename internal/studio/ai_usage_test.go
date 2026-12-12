@@ -102,7 +102,7 @@ func TestPlanRouteReturnsUsageWhenModelOutputIsRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { app.hostEngine.Close() })
-	app.settings = &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}}
+	app.settings = &preferences{vault: memoryVault{"fixture-ref": "fixture-key"}, value: SavedSettings{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://fixture.invalid", TrustedEndpoint: "https://fixture.invalid"}, SecretRef: "fixture-ref"}}
 	app.ai = &remoteAI{client: &http.Client{Transport: expressionTransport(func(*http.Request) (*http.Response, error) {
 		return aiUsageResponse(t, "openai", `{"summary":"잘못된 변경","speed":999}`, 22, 4), nil
 	})}}

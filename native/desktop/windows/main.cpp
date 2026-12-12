@@ -979,6 +979,8 @@ HWND field(const std::string &key) {
 std::string value(const std::string &key) {
     for (auto &f : fields)
         if (f.key == key) {
+            if (key == "trustEndpoint")
+                return SendMessageW(f.ctrl, BM_GETCHECK, 0, 0) == BST_CHECKED ? "true" : "false";
             if (f.choices.empty())
                 return utf8(contents(f.ctrl));
             auto i = SendMessageW(f.ctrl, CB_GETCURSEL, 0, 0);
@@ -1043,7 +1045,11 @@ void providerChanged(bool defaults) {
     auto provider = value("provider");
     bool local = provider == "local", cloud = provider == "openai";
     EnableWindow(field("model"), !local);
-    EnableWindow(field("endpoint"), provider == "ollama");
+    EnableWindow(field("endpoint"), !local);
+    const auto endpointValue = value("endpoint");
+    const auto defaultOpenAIEndpoint = endpointValue == "https://api.openai.com/v1" || endpointValue == "https://api.openai.com:443/v1";
+    EnableWindow(field("trustEndpoint"), cloud && !defaultOpenAIEndpoint);
+    visible(field("trustEndpoint"), cloud && !defaultOpenAIEndpoint);
     EnableWindow(field("contextScope"), !local);
     EnableWindow(field("agentMode"), !local);
     EnableWindow(field("apiKey"), cloud);
@@ -1063,6 +1069,12 @@ void providerChanged(bool defaults) {
                                            : "";
     SetWindowTextW(field("model"), wide(model).c_str());
     SetWindowTextW(field("endpoint"), wide(endpoint).c_str());
+    const auto trustedEndpoint = same ? saved.value("trustedEndpoint", "") : std::string{};
+    const bool selectedDefaultEndpoint = endpoint == "https://api.openai.com/v1" || endpoint == "https://api.openai.com:443/v1";
+    const bool endpointTrusted = !selectedDefaultEndpoint && trustedEndpoint == endpoint;
+    SendMessageW(field("trustEndpoint"), BM_SETCHECK, endpointTrusted ? BST_CHECKED : BST_UNCHECKED, 0);
+    EnableWindow(field("trustEndpoint"), cloud && !selectedDefaultEndpoint);
+    visible(field("trustEndpoint"), cloud && !selectedDefaultEndpoint);
     if (!cloud) {
         SetWindowTextW(field("apiKey"), L"");
         SendMessageW(field("clearKey"), BM_SETCHECK, BST_UNCHECKED, 0);
@@ -1083,6 +1095,7 @@ void saveForm(bool test = false) {
                           {"provider", value("provider")},
                           {"model", value("model")},
                           {"endpoint", value("endpoint")},
+                          {"trustedEndpoint", value("trustEndpoint") == "true" ? value("endpoint") : ""},
                           {"contextScope", value("contextScope")},
                           {"agentMode", value("agentMode") == "agent"},
                           {"interactionKey", value("interactionKey")},
@@ -1211,6 +1224,11 @@ LRESULT CALLBACK formProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return TRUE;
         break;
     case WM_COMMAND:
+        if (currentForm == Form::Settings && (HWND)lp == field("endpoint") && HIWORD(wp) == EN_CHANGE) {
+            SendMessageW(field("trustEndpoint"), BM_SETCHECK, BST_UNCHECKED, 0);
+            providerChanged(false);
+            return 0;
+        }
         switch (LOWORD(wp)) {
         case FormSave:
             saveForm();
@@ -1318,10 +1336,13 @@ void showForm(Form which) {
         HWND clear = widget(form, L"BUTTON", L"저장된 API 키 삭제", BS_AUTOCHECKBOX | WS_TABSTOP);
         place(clear, 154, y, 272, 28);
         fields.push_back({"clearKey", clear, {}});
+        HWND trustEndpoint = widget(form, L"BUTTON", L"이 주소로 OpenAI API 키 전송 허용", BS_AUTOCHECKBOX | WS_TABSTOP);
+        place(trustEndpoint, 154, 18 + static_cast<int>(fields.size()) * 42, 272, 28);
+        fields.push_back({"trustEndpoint", trustEndpoint, {}});
         addField("backend", (isPlaying||viewport->runtimeBusy())?L"그래픽 API · 정지 후":L"그래픽 API", wide(requested), {"auto", "d3d11", "opengl"},
                  {L"자동", L"Direct3D 11", L"OpenGL"});
         EnableWindow(field("backend"),!isPlaying&&!viewport->runtimeBusy());
-        providerChanged(false);
+        providerChanged(true);
     } else if (which == Form::AssetName) {
         editingAsset = library.selectedID;
         addField("name", L"에셋 이름", wide(AssetLibrary::find(scene, editingAsset)->at("name").get<std::string>()));
@@ -1433,7 +1454,7 @@ void showForm(Form which) {
     const int feedbackHeight = which == Form::Transform ? 96 : which == Form::Settings ? 144 : 40;
     place(feedback, 16, y, 410, feedbackHeight);
     if (which == Form::Settings)
-        SetWindowTextW(feedback, L"전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
+        SetWindowTextW(feedback, L"OpenAI Responses API 호환 서버를 사용합니다. 요청과 OpenAI 키는 표시한 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다.\n전체 프로젝트 문맥은 선택한 경우에만 보냅니다(512 KiB 한도). 모델 정점·면과 PNG 원본은 제외합니다.\n전체 프로젝트 범위와 ‘단계 나눠 검증’을 함께 선택하면 여러 레벨 장면과 요청한 공용 함수·Game UI 변경을 각각 미리 보고, 승인 후 한 번에 저장·되돌릴 수 있습니다.\n장면·규칙 변경은 지정한 레벨에 적용하고, 공용 함수·Game UI 변경은 프로젝트 공용 대상으로 저장합니다.\n구조화 출력 시험은 저장된 AI 설정을 사용하므로 설정을 저장한 뒤 다시 열어 실행하세요.\n플레이 상호작용 숫자 키는 키보드 상단 줄과 숫자 키패드 모두 인식합니다.");
     if (which == Form::Portal)
         SetWindowTextW(feedback,levelui::items(state).size()<2 ? L"레벨 관리에서 목적지로 쓸 다른 레벨을 추가하세요."
                          : L"플레이어가 이 관문에 닿으면 지정한 레벨로 이동합니다.");

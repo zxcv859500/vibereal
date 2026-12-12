@@ -144,7 +144,30 @@ test('provider selection restores its saved model and endpoint profile', () => {
   assert.match(editor, /function selectProviderProfile\(\)/);
   assert.match(html, /id="profile-select"/);
   assert.match(html, /id="profile-name"[^>]*maxlength="40"/);
-  assert.match(html, /프로필에는 모델과 서버 주소만 저장됩니다/);
+  assert.match(html, /프로필에는 모델·서버 주소와 해당 주소의 키 전송 허용이 저장됩니다/);
+});
+
+test('custom OpenAI endpoints require target-specific key consent', () => {
+  const editor = web('editor.js');
+  const html = web('index.html');
+  const mac = fs.readFileSync(require.resolve('../native/desktop/macos/Studio.m'), 'utf8');
+  const windows = fs.readFileSync(require.resolve('../native/desktop/windows/main.cpp'), 'utf8');
+  assert.match(editor, /function setEndpointTrust\(trustedEndpoint = ""\)/);
+  assert.match(editor, /trustedEndpoint: \$\("endpoint-trust"\)\.checked \? endpoint : ""/);
+  assert.match(editor, /if \(\$\("endpoint-trust"\)\.checked && endpoint !== \$\("endpoint"\)\.dataset\.authorizedEndpoint\)/);
+  assert.match(editor, /OpenAI Responses API 호환 서버를 사용합니다/);
+  assert.match(html, /id="endpoint-trust" type="checkbox"/);
+  assert.match(html, /이 주소로 OpenAI API 키 전송 허용/);
+  assert.equal((mac.match(/- \(void\)controlTextDidChange:/g) || []).length, 1);
+  assert.match(mac, /if \(notification\.object == _filter\) \{\s*\[self refreshOutliner\];\s*return;/);
+  assert.match(mac, /notification\.object != _prefControls\[@"endpoint"\]/);
+  assert.match(mac, /allowKey\.hidden = !needsTrust/);
+  assert.match(mac, /trustedEndpoint/);
+  assert.match(mac, /OpenAI API 키 전송 허용/);
+  assert.match(windows, /field\("trustEndpoint"\)/);
+  assert.match(windows, /providerChanged\(true\);/);
+  assert.match(windows, /visible\(field\("trustEndpoint"\), cloud && !defaultOpenAIEndpoint\)/);
+  assert.match(windows, /"trustedEndpoint", value\("trustEndpoint"\)/);
 });
 
 test('named provider profiles can be saved and deleted through settings API', () => {

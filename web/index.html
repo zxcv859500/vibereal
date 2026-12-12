@@ -96,10 +96,11 @@
     <div id="provider-profile-fields" hidden><label class="field">저장된 프로필<select id="profile-select"></select></label>
       <label class="field">프로필 이름<input id="profile-name" type="text" autocomplete="off" maxlength="40" placeholder="예: 빠른 테스트"></label>
       <div class="key-meta"><span>공급자마다 최대 20개까지 저장합니다.</span><button id="delete-profile" type="button" class="inline-action" disabled>선택한 프로필 삭제</button></div>
-      <p class="field-note">프로필에는 모델과 서버 주소만 저장됩니다. OpenAI API 키는 모든 OpenAI 프로필이 함께 사용하며 운영체제 자격 증명 저장소에 별도로 보관합니다.</p>
+      <p class="field-note">프로필에는 모델·서버 주소와 해당 주소의 키 전송 허용이 저장됩니다. OpenAI API 키는 모든 OpenAI 프로필이 함께 사용하며 운영체제 자격 증명 저장소에 별도로 보관합니다.</p>
     </div>
     <label id="model-field" class="field">모델<input id="model" type="text" autocomplete="off" maxlength="180"></label>
     <label id="endpoint-field" class="field">서버 주소<input id="endpoint" type="url" autocomplete="off"></label>
+    <label id="endpoint-trust-field" class="field-note" hidden><input id="endpoint-trust" type="checkbox"> 이 주소로 OpenAI API 키 전송 허용</label>
     <label id="agent-mode-field" class="field">AI 실행 방식<select id="agent-mode"><option value="single">한 번에 변경</option><option value="agent">단계 나눠 검증</option></select></label>
     <p id="agent-mode-help" class="field-note">최대 4단계로 나누고 임시 상태에서 단계별 검증을 합니다. 모두 성공하면 한 번에 저장합니다. 선택한 전송 문맥이 단계마다 전송될 수 있으며 실제 플레이 검사는 포함하지 않습니다. 브라우저 편집기는 현재 장면만 지원합니다.</p>
     <div id="key-field"><label class="field">API 키<input id="api-key" type="password" autocomplete="new-password" spellcheck="false"></label><div class="key-meta"><span id="key-status"></span><label id="clear-key-wrap"><input type="checkbox" id="clear-key">저장된 키 삭제</label></div></div>
