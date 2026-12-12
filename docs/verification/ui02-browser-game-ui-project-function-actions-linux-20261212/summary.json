@@ -1,0 +1,156 @@
+{
+  "feature": "UI-02 browser Game UI project-function button actions",
+  "goal": "Let a creator append a project-scoped function call to an ordered Game UI button action list, author scalar literal arguments, optionally save a primitive return value to a compatible game variable, and execute the call in the exported HTML player.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-actions-20261212",
+  "base_commit": "39b39845e70d2eeac5180505c81e2ec9078f3420",
+  "verified_source_commit": "cd85219a92338a17a239e3583692f91b16df095b",
+  "implementation": {
+    "authoring": "Browser Studio offers project-scoped functions with no more than eight boolean/number/string parameters and void/primitive returns. It creates typed literal inputs, omits return storage for void calls, and permits a same-type game variable or discard for primitive returns.",
+    "scope": "Project calls are available for any screen level scope. Existing common game variables must still be declared with the same type on every applicable level when used as a return destination.",
+    "compatibility": "The browser editor opens and preserves existing projectFunctions and uses them at runtime. Ordinary browser saves reject changed project function definitions; explicit project replacement remains available. Calls with unsupported expression arguments, unsupported parameter types, missing functions, or invalid return destinations remain intact and are not made editable by the literal-only form.",
+    "runtime": "The exported HTML browser fixture calls a project function with number, boolean and string arguments, returns amount + 2, stores the result in game:coins, and verifies that the bound value becomes 5.",
+    "not_included": [
+      "function body editing in Browser Studio",
+      "expression arguments, actor or level references, level-scoped function calls, and composite signatures in this form",
+      "AI/native action authoring forms",
+      "native project-13 play/export, macOS/Windows UI/GPU/device acceptance, or packaged-player acceptance"
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13.7 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests, 0 failed."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: internal/studio completed in 11.886s after the JSON-number preservation fix."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-function-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-function-instance-v5/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Chromium created/saved Game UI; verified level scope, ordered variable/signal/function actions, typed literal arguments, void call, unsupported actor-function filtering, expression and function-definition preservation, and UI6 preview."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-function-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: Go-exported HTML executed ordered variable, typed-signal and project-function actions; returned value updated the bound variable to 5."
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "platform_limitations": [
+    "macOS and Windows native UI/GPU/input/device acceptance was not performed.",
+    "Native project-13 play/export and packaged-player acceptance were not performed.",
+    "AI and native action authoring forms were not changed.",
+    "Local Linux verification is not a GitHub status check."
+  ],
+  "github": {
+    "pull_request": {
+      "number": 244,
+      "url": "https://github.com/zxcv859500/vibereal/pull/244",
+      "state": "open",
+      "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
+      "base_sha": "39b39845e70d2eeac5180505c81e2ec9078f3420",
+      "mergeable": true,
+      "observed_at": "2026-12-12T22:50:10Z",
+      "scope": "Snapshot of the code-bearing PR head before this evidence-only revision; verified source remains cd85219a92338a17a239e3583692f91b16df095b."
+    },
+    "workflow_runs": [
+      {
+        "id": 49035714431,
+        "run_number": 265,
+        "name": "Cloud native QA",
+        "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
+        "status": "completed",
+        "conclusion": "failure",
+        "observed_at": "2026-12-12T22:47:12Z",
+        "failure": "Build current native package failed while compiling unchanged native Windows helpers. llvm-mingw linker could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator in native/desktop/windows/player.cpp. Mac native acceptance, Windows host checks, and dependent Linux regression jobs were skipped after package build failure.",
+        "artifact": "https://github.com/zxcv859500/vibereal/actions/runs/49035714431/artifacts/16642662849"
+      },
+      {
+        "id": 49036252801,
+        "run_number": 266,
+        "name": "Cloud native QA",
+        "head_sha": "35b4b8819e454d393afd229056b615c02d61fe3a",
+        "status": "completed",
+        "conclusion": "success",
+        "observed_at": "2026-12-12T22:50:10Z",
+        "job_observation": "Documentation guard succeeded; Mac package, Windows host, and Linux regression jobs were skipped."
+      },
+      {
+        "id": 49036549817,
+        "run_number": 267,
+        "name": "Cloud native QA",
+        "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
+        "status": "completed",
+        "conclusion": "success",
+        "observed_at": "2026-12-12T22:50:10Z",
+        "job_observation": "Documentation guard succeeded; Mac package, Windows host, and Linux regression jobs were skipped."
+      }
+    ],
+    "combined_statuses": [],
+    "review_rounds": [
+      {
+        "round": "code R1",
+        "head_sha": "a751ab3370b1723da65387146751cd420e487cbc",
+        "result": "actionable P1: JSON number normalization caused false project-function edits; fixed in cd85219a92338a17a239e3583692f91b16df095b",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661317336"
+      },
+      {
+        "round": "plan/evidence R1",
+        "head_sha": "a751ab3370b1723da65387146751cd420e487cbc",
+        "result": "actionable P3: evidence lacked PR/current-head metadata; updated; terminal workflow evidence is now recorded below",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661327005"
+      },
+      {
+        "round": "code R2",
+        "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
+        "result": "clean: R1 fix and full feature diff reviewed; Linux validation passed",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661347256"
+      },
+      {
+        "round": "code R3",
+        "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
+        "result": "clean: only evidence-summary JSON changed after R2; no source or tests changed",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661462490"
+      },
+      {
+        "round": "plan/evidence R2",
+        "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
+        "result": "actionable P3: terminal #266/#267 observations missing; this revision records both, with documentation-guard-only success distinguished from native/Linux test success",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661506104"
+      }
+    ],
+    "unresolved_review_threads": 0,
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false
+  },
+  "source_sha256": {
+    "internal/studio/browser_project.go": "26eec0ba4f2a5fba195fd7f3b5013be207e5bcca34be9e292464fd06d12914c1",
+    "internal/studio/browser_project_test.go": "c95bab0aac746f479d430b3a5bc28f60a5ba1e7386bcf49b022b906fdac3c9b8",
+    "internal/studio/export_release_html_test.go": "b698b27fb2216f544141444d0b6940c2219ecb9b7ebbdd6d9c8090e6a1cec3b6",
+    "internal/studio/project_bundle_test.go": "0e35f4bc41d1a622d0a639a4e10ca2f897756dd03439be8f138dfd5f455e992d",
+    "internal/studio/server.go": "a9fd34c624e700a50e088a5f4e7cc85c9d46e431f4f2b3f4385ea732c696f317",
+    "tests/browser-game-ui-authoring.cjs": "5933da02d6bfd60464ae42a8badc3d68203b1842ca0e41bfd24d8350ec675f27",
+    "tests/browser-game-ui.cjs": "b046dde6420b34b938b78900b5e9450c10c976b4c6278252e01e20c9e67d3fbc",
+    "tests/game-ui-designer.test.cjs": "07d09487d3bb4d189cd970e84c4c2756cd644ef708ab3a450ae9aac63c81d8f1",
+    "web/editor.js": "03ef4ad0e86fffcae02ccdd0c2a81bd359fb55e3d463477266d37f9f175c13c8",
+    "web/game-ui/designer-dialog.js": "50dfcc15fde938cedcd3c2a04190c1e12e1302172e1d366e4499bc7dc0e71e7b"
+  },
+  "documentation_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "50c06ab639680612ecee17688beaa3319d0bd7f529565f0b87a26bf6a55b55b2",
+    "docs/REMAINING-WORK.ko.md": "f62953da00ea54c24cbbee81c8e0d7385421c794ef913dd9c01153d09e762ec2",
+    "docs/ROADMAP.ko.md": "7d5dbdb46d0855be2537a1c7ac3c94590a0ac2c5d478c89a3b8594714070b89b"
+  }
+}

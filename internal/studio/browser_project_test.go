@@ -71,6 +71,25 @@ func TestBrowserProjectDocumentKeepsSingleSceneCompatibility(t *testing.T) {
 	}
 }
 
+func TestBrowserProjectDocumentPreservesProjectFunctions(t *testing.T) {
+	want := browserMultiLevelFixture(t)
+	want.ProjectFunctions = []LogicFunction{{
+		ID: "shared", Name: "공용 함수", Parameters: []LogicParameter{{ID: "amount", Name: "수량", Type: "number"}},
+		Locals: []LogicLocal{}, ReturnType: "void", Actions: []LogicAction{{Type: "message", Text: json.RawMessage(`"유지"`)}},
+	}}
+	if err := want.validate(); err != nil {
+		t.Fatal("invalid shared function fixture:", err)
+	}
+	raw, err := want.portable()
+	if err != nil {
+		t.Fatal("marshal shared function project:", err)
+	}
+	got, err := parseBrowserProjectDocument(raw)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("browser project document changed shared function data: err=%v", err)
+	}
+}
+
 func TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve(t *testing.T) {
 	tests := []struct {
 		name string
@@ -78,7 +97,6 @@ func TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve(t *testin
 		want string
 	}{
 		{"OBJ source", func(p *GameProject) { p.AssetSources = map[string]string{"shared-rock": "v 0 0 0"} }, "OBJ 원본"},
-		{"project function", func(p *GameProject) { p.ProjectFunctions = []LogicFunction{{ID: "shared"}} }, "공용 함수"},
 		{"prefab", func(p *GameProject) { p.Prefabs = []PrefabDefinition{{ID: "shared"}} }, "프리팹"},
 		{"prefab instance", func(p *GameProject) { p.PrefabInstances = []PrefabInstance{{ID: "instance"}} }, "프리팹"},
 		{"prefab rule order", func(p *GameProject) { p.PrefabRuleOrders["level-start"] = []PrefabRuleSlot{} }, "프리팹"},

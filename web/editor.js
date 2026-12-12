@@ -121,7 +121,6 @@
   function browserProjectSupported(project) {
     return Boolean(project && Array.isArray(project.levels) && project.levels.length > 0
       && (!project.assetSources || Object.keys(project.assetSources).length === 0)
-      && (!project.projectFunctions || project.projectFunctions.length === 0)
       && (!project.prefabs || project.prefabs.length === 0)
       && (!project.prefabInstances || project.prefabInstances.length === 0)
       && (!project.prefabRuleOrders || Object.keys(project.prefabRuleOrders).length === 0)

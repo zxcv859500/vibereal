@@ -393,6 +393,10 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 	texturedProject.Levels[0].Scene.Objects = append(texturedProject.Levels[0].Scene.Objects, Object{
 		ID: "textured_rock", Name: "바위", Type: "rock", Scale: 1, AssetID: texturedMesh.ID,
 	})
+	texturedProject.ProjectFunctions = []LogicFunction{{
+		ID: "browser_bonus", Name: "브라우저 보너스", Parameters: []LogicParameter{{ID: "amount", Name: "수량", Type: "number"}},
+		Locals: []LogicLocal{}, ReturnType: "number", Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"operation","op":"add","args":[{"kind":"parameter","parameter":"amount"},2.0]}`)}},
+	}}
 	texturedProject.promoteVersion()
 	texturedRaw, err := json.Marshal(texturedProject)
 	if err != nil {
@@ -413,6 +417,9 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 	if len(reopenedTextureProject.Levels) != 1 || len(reopenedTextureProject.Assets) != 2 || reopenedTextureProject.Assets[0].BaseColorImageID != image.ID || reopenedTextureProject.Assets[0].UVOrigin != "top-left" {
 		t.Fatalf("single-level textured bundle did not preserve the project envelope: project=%+v", reopenedTextureProject)
 	}
+	if len(reopenedTextureProject.ProjectFunctions) != 1 || reopenedTextureProject.ProjectFunctions[0].ID != "browser_bonus" {
+		t.Fatalf("portable browser project did not preserve the shared function signature: %+v", reopenedTextureProject.ProjectFunctions)
+	}
 	current, err := a.readProject()
 	if err != nil {
 		t.Fatal("read initial autosave project:", err)
@@ -424,6 +431,35 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 	autosaved := request(http.MethodPut, "/api/project", "application/json", projectSave)
 	if autosaved.Code != http.StatusOK {
 		t.Fatalf("single-level textured browser project autosave returned %d: %s", autosaved.Code, autosaved.Body.String())
+	}
+	loaded, err := a.readProject()
+	if err != nil || loaded.Game == nil || len(loaded.Game.ProjectFunctions) != 1 || loaded.Game.ProjectFunctions[0].Name != "브라우저 보너스" {
+		t.Fatalf("browser autosave lost project function definitions: game=%+v err=%v", loaded.Game, err)
+	}
+	unchanged := *loaded.Game
+	unchanged.Name = "브라우저 편집"
+	unchanged.ProjectFunctions = cloneFunctions(loaded.Game.ProjectFunctions)
+	unchanged.ProjectFunctions[0].Actions[0].Value = json.RawMessage(`{"kind":"operation","op":"add","args":[{"kind":"parameter","parameter":"amount"},2]}`)
+	unchangedSave, err := json.Marshal(map[string]any{"game": unchanged, "baseRevision": loaded.Revision})
+	if err != nil {
+		t.Fatal("marshal browser edit with preserved function:", err)
+	}
+	unchangedResponse := request(http.MethodPut, "/api/project", "application/json", unchangedSave)
+	if unchangedResponse.Code != http.StatusOK {
+		t.Fatalf("browser project edit rejected preserved shared function: %d %s", unchangedResponse.Code, unchangedResponse.Body.String())
+	}
+	loaded, err = a.readProject()
+	if err != nil || loaded.Game == nil || len(loaded.Game.ProjectFunctions) != 1 || len(loaded.Game.ProjectFunctions[0].Actions) != 1 || !bytes.Contains(loaded.Game.ProjectFunctions[0].Actions[0].Value, []byte("2.0")) {
+		t.Fatalf("read preserved browser project: game=%+v err=%v", loaded.Game, err)
+	}
+	loaded.Game.ProjectFunctions[0].Name = "변조 시도"
+	changedFunctions, err := json.Marshal(map[string]any{"game": loaded.Game, "baseRevision": loaded.Revision})
+	if err != nil {
+		t.Fatal("marshal modified function request:", err)
+	}
+	changedResponse := request(http.MethodPut, "/api/project", "application/json", changedFunctions)
+	if changedResponse.Code != http.StatusConflict || !strings.Contains(changedResponse.Body.String(), "프로젝트 함수 정의") {
+		t.Fatalf("browser save allowed a project-function edit: %d %s", changedResponse.Code, changedResponse.Body.String())
 	}
 
 	multiLevelProject := browserMultiLevelFixture(t)
