@@ -60,8 +60,8 @@
     "web/runtime/levels.js": "849bb892677cff01e8da7a47f992f533fbff6711b8f2588d37292a9981bd1f74",
     "tests/levels.test.cjs": "a8927a2de477b004612a1b36f35acbaa88910dd75b0f30733074be4bc1888fbd",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "cd07d2dd4a6b745532d7e5a64dd8cdf30f198745f4e48f843b2d43f6f6bd83dc",
-    "docs/REMAINING-WORK.ko.md": "42cf99275b97b3695786b4a363ef44d0334bc80292b958c9264b897e7e9ddc02",
-    "docs/ROADMAP.ko.md": "ed9f7ce221ea3ff2a0115fc80e3a858a9ec65b727ebe0f01a6c8cebbc74f8d6e"
+    "docs/REMAINING-WORK.ko.md": "4bd686f9e54a44e69d929addd97480f93b82ecc85687d228b4a31193bc1fabaf",
+    "docs/ROADMAP.ko.md": "8ae4d826c23c4ec8912b2bb783fe8cec4cf3157cd3b3744c5497f55154944c62"
   },
   "log_sha256": {
     "docs/verification/render02-html-base-color-runtime-linux-20261212/go-test.log": "d99d5705499fb2dbfba04b955f9e27ebf2593cf4b9a9e21902c9bcfabee0db1c",
@@ -73,7 +73,7 @@
     "docs/verification/render02-html-base-color-runtime-linux-20261212/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/render02-html-base-color-runtime-linux-20261212/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "github_actions": "No Actions workflow was manually started, rerun or cancelled. Local results are not GitHub status checks.",
+  "github_actions": "Automatic exact-head pull_request run #238 (48939417435) was pending when PR #226 merged; combined status contexts were empty. No Actions workflow was manually started, rerun or cancelled. Local results are not GitHub status checks.",
   "limitations": [
     "The standalone runtime and image-material wiring were exercised in Node with DOM, WebGL renderer and image loader stubs; actual Chromium pixels and physical GPU output were not tested.",
     "Native Metal, OpenGL and D3D11 texture upload/sampling and packaged native game rendering are outside this slice.",
@@ -81,8 +81,8 @@
     "No Mac or Windows SDK, GUI or physical GPU acceptance was performed.",
     "The complete internal/studio Go suite did not pass: the shared Cloud overlay had only 27 MiB free, causing many TempDir failures, and the full log records additional failures outside this PR. Only the checkpoint game:questLog failure was rerun in isolation."
   ],
-  "review": "Independent review R1 found the gameplay-role version downgrade bug; the code fix and Go/Node regressions are unchanged and pass. R2 found that the earlier summary omitted several unrelated failures in the full Go package log. The complete observed failure groups are now listed above; documentation and hashes were updated. Independent re-review of the corrected verification record is pending.",
-  "evidence_updated_at_utc": "2026-12-12T06:02:00Z",
+  "review": "Independent R1 found the gameplay-role downgrade defect; it was fixed with format-17 authoring validation context and format-13 runtime regression coverage. R2 found seven non-disk failures missing from the Go full-suite report; the summary and progress documents were corrected. Independent R3 found no remaining actionable findings on the merged head.",
+  "evidence_updated_at_utc": "2026-12-12T06:05:39Z",
   "full_go_package_observed_failures": [
     {
       "tests": [
@@ -126,5 +126,19 @@
       ],
       "observation": "Checkpoint UI rule referenced undeclared game:questLog; reproduced with a separate single-test command."
     }
-  ]
+  ],
+  "pull_request": {
+    "number": 226,
+    "url": "https://github.com/zxcv859500/vibereal/pull/226",
+    "state": "merged",
+    "reviewed_head": "f96de362b9c6b2362c1bcf4a8093e9747e33e418",
+    "merge_method": "squash",
+    "merge_commit_sha": "a6299c6c998add4db6c82dc9253300e927ae3a30",
+    "merged_at_utc": "2026-12-12T06:04:48Z",
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/226#issuecomment-7645805119",
+      "https://github.com/zxcv859500/vibereal/pull/226#issuecomment-7645961574",
+      "https://github.com/zxcv859500/vibereal/pull/226#issuecomment-7645965892"
+    ]
+  }
 }
