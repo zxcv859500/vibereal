@@ -111,14 +111,28 @@
   "pullRequest": {
     "number": 223,
     "url": "https://github.com/zxcv859500/vibereal/pull/223",
-    "createdAgainstHead": "a811c1f6e2e956cf6736671010692aad2100b902"
+    "createdAgainstHead": "a811c1f6e2e956cf6736671010692aad2100b902",
+    "latestHead": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+    "reviewComments": [
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642399355",
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200"
+    ]
   },
   "reviewRounds": [
     {
-      "head": "90a2bd036617f8abdd624e6c66827d526a1fee0e",
+      "reviewedHead": "90a2bd036617f8abdd624e6c66827d526a1fee0e",
       "finding": "Chat Completions capability-probe refusal returned nil usage even though the provider response included token counts.",
       "resolution": "Return usage.snapshot() from the refusal error branch and cover the authenticated capability-probe route with a refusal+usage fixture.",
-      "status": "finding fixed and locally reverified; independent re-review pending"
+      "reverifiedAtHead": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642399355",
+      "status": "fixed and verified; re-review found no remaining actionable findings"
+    },
+    {
+      "reviewedHead": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+      "scope": "full feature diff, persistence/defaults, API request and usage/errors, web/native wiring, manual/docs, evidence, AppKit selector correction",
+      "findings": "none actionable",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200",
+      "status": "complete"
     }
   ],
   "workflowEvidence": {
@@ -138,6 +152,16 @@
       "logs/ci-macos-package-error-48918577904.log",
       "logs/ci-build-failure-48918577904.json"
     ],
-    "fix": "Iterate apiProtocol.itemArray and use selectItem: for the matching representedObject. This platform fix is in the local worktree and awaits a pushed head and automatic result."
-  }
+    "fix": "The unsupported selector was replaced by itemArray iteration and selectItem: in pushed head b486788100a81353cd3f004c1e0b6094f7d6f636.",
+    "followupRun": {
+      "runId": 48919308257,
+      "url": "https://github.com/zxcv859500/vibereal/actions/runs/48919308257",
+      "head": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+      "status": "in_progress at last observation",
+      "conclusion": null,
+      "combinedStatusContexts": 0,
+      "manualStartOrRerun": false
+    }
+  },
+  "latestHead": "b486788100a81353cd3f004c1e0b6094f7d6f636"
 }
