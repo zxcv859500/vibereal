@@ -96,11 +96,14 @@ assert 'duplicateCount' in mac_assets and 'duplicateIds' not in mac_assets
 assert 'texturePNG' in mac_assets and 'uvOrigin' in mac_assets
 assert 'VRModelThumbnail(' in mac_thumbnail and 'meshthumbnail::render' in mac_thumbnail
 assert 'cancelled && cancelled()' in mac_thumbnail
+assert 'model["name"]' in mac_thumbnail
 assert 'mesh_thumbnail.cpp' in mac_build and 'mesh_thumbnail.cpp' in windows_build
 assert 'meshthumbnail::render' in windows_assets
 assert '_assetLibraryTexturePNG' in windows_assets and '_assetLibraryUVOrigin' in windows_assets
 assert 'gameuipaint::decodeImage(job)' in thumbnail
 assert 'uvOrigin == "top-left"' in thumbnail and 'texV = 1 - texV' in thumbnail
+assert 'legacyTopLeftOrigin(model)' in thumbnail
+assert '_assetLibraryUVOrigin"] = asset->value("uvOrigin", std::string{});' in windows_assets
 assert 'LibraryDeduplicate = 244' in windows and '"type", "assetDeduplicate"' in windows
 assert 'LibraryFolder = 246' in windows and '"type", "assetStorageFolderSet"' in windows
 assert 'Form::AssetFolder' in windows and '프로젝트 폴더 이동…' in windows

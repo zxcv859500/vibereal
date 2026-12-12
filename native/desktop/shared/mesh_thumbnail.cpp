@@ -2,6 +2,7 @@
 #include "game_ui_paint.hpp"
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <limits>
 
@@ -104,6 +105,14 @@ bool finiteNumber(const Json &value, double &result) {
     result = value.get<double>();
     return std::isfinite(result);
 }
+
+bool legacyTopLeftOrigin(const Json &model) {
+    if (!model.contains("name") || !model.at("name").is_string()) return false;
+    std::string name = model.at("name").get<std::string>();
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return (name.size() >= 5 && name.compare(name.size() - 5, 5, ".gltf") == 0) ||
+           (name.size() >= 4 && name.compare(name.size() - 4, 4, ".glb") == 0);
+}
 } // namespace
 
 std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
@@ -171,7 +180,7 @@ std::vector<uint8_t> render(const Json &model, const std::string &baseColorPNG,
         p.z *= scale;
     }
     std::vector<double> depths(size_t(width) * height, -std::numeric_limits<double>::infinity());
-    const bool topLeftOrigin = uvOrigin == "top-left";
+    const bool topLeftOrigin = uvOrigin == "top-left" || (uvOrigin.empty() && legacyTopLeftOrigin(model));
     for (size_t i = 0; i < indices.size(); i += 3) {
         if (cancelled && cancelled()) return {};
         size_t ia = 0, ib = 0, ic = 0;

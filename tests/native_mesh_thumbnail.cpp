@@ -8,6 +8,7 @@ int main(int argc, char **argv) {
     assert(argc == 2);
     using meshthumbnail::Json;
     Json mesh = {
+        {"name", "legacy.gltf"},
         {"vertices", {-1., -1., 0., 1., -1., 0., 0., 1., 0.}},
         {"indices", {0, 1, 2}},
         {"texcoords", {0., 0., 1., 0., .5, 1.}}
@@ -27,6 +28,10 @@ int main(int argc, char **argv) {
     assert(topLeft != solid);
     assert(bottomLeft != solid);
     assert(topLeft != bottomLeft);
+    assert(meshthumbnail::render(mesh, png, "", 96, 96) == topLeft);
+    auto legacyOBJ = mesh;
+    legacyOBJ["name"] = "legacy.OBJ";
+    assert(meshthumbnail::render(legacyOBJ, png, "", 96, 96) == bottomLeft);
 
     auto centerUV = mesh;
     centerUV["texcoords"] = {.5, .25, .5, .25, .5, .25};

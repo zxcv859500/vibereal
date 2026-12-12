@@ -249,7 +249,7 @@ void AssetLibrary::details(const Json &scene) {
     SetWindowTextW(summary, stats.c_str());
     Json preview = *asset;
     preview["_assetLibraryTexturePNG"] = hasBaseColor ? baseColor->value("png", std::string{}) : std::string{};
-    preview["_assetLibraryUVOrigin"] = asset->value("uvOrigin", std::string("bottom-left"));
+    preview["_assetLibraryUVOrigin"] = asset->value("uvOrigin", std::string{});
     if (!previewModel || *previewModel != preview)
         requestPreview(std::make_shared<const Json>(std::move(preview)));
 }

@@ -25,6 +25,8 @@ meshthumbnail::Json modelJSON(NSDictionary *mesh) {
     model["vertices"] = std::move(vertexValues);
     model["indices"] = std::move(indexValues);
     model["texcoords"] = std::move(uvValues);
+    NSString *name = [mesh[@"name"] isKindOfClass:NSString.class] ? mesh[@"name"] : @"";
+    model["name"] = utf8(name);
     return model;
 }
 } // namespace
