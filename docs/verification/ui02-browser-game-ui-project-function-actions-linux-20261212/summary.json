@@ -60,10 +60,11 @@
       "number": 244,
       "url": "https://github.com/zxcv859500/vibereal/pull/244",
       "state": "open",
-      "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
+      "head_sha": "35b4b8819e454d393afd229056b615c02d61fe3a",
       "base_sha": "39b39845e70d2eeac5180505c81e2ec9078f3420",
       "mergeable": true,
-      "observed_at": "2026-12-12T22:45:17Z"
+      "observed_at": "2026-12-12T22:46:27Z",
+      "note": "Snapshot taken before this evidence-only revision; verified source remains cd85219a92338a17a239e3583692f91b16df095b."
     },
     "workflow_runs": [
       {
@@ -71,10 +72,21 @@
         "run_number": 265,
         "name": "Cloud native QA",
         "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
+        "status": "completed",
+        "conclusion": "failure",
+        "observed_at": "2026-12-12T22:47:12Z",
+        "failure": "Build current native package failed while compiling unchanged native Windows helpers. llvm-mingw linker could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator in native/desktop/windows/player.cpp. macOS native verification and dependent Linux full regression jobs were skipped after package build failure.",
+        "artifact": "https://github.com/zxcv859500/vibereal/actions/runs/49035714431/artifacts/16642662849"
+      },
+      {
+        "id": 49036252801,
+        "run_number": 266,
+        "name": "Cloud native QA",
+        "head_sha": "35b4b8819e454d393afd229056b615c02d61fe3a",
         "status": "in_progress",
         "conclusion": null,
-        "observed_at": "2026-12-12T22:45:17Z",
-        "job_observation": "documentation guard succeeded; Build current native package and verify Mac CPU paths is in progress, helper/template/editor build step running; dependent checks pending"
+        "observed_at": "2026-12-12T22:47:12Z",
+        "job_observation": "No jobs returned yet; combined status contexts are empty."
       }
     ],
     "combined_statuses": [],
