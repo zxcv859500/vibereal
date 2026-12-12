@@ -57,5 +57,22 @@
   "automation": {
     "github_actions_started_or_rerun": false,
     "local_results_posted_as_github_status_checks": false
+  },
+  "pull_request": {
+    "number": 230,
+    "final_reviewed_head": "d697192f1078cf45275bc722a59d0de9e5d0ffe4",
+    "merge_commit": "e8b94fc4935824eda06c747baa227b6c63882884",
+    "merged_at": "2026-12-12T09:33:01Z",
+    "final_review_comment": "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7649206652",
+    "review_round_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7648941546",
+      "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7648990144",
+      "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7649068391",
+      "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7649091487",
+      "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7649140106",
+      "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7649178549",
+      "https://github.com/zxcv859500/vibereal/pull/230#issuecomment-7649206652"
+    ],
+    "local_and_remote_feature_branches_deleted": true
   }
 }
