@@ -596,7 +596,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
 | UI-01 | 신규 · P1 | 텍스트·이미지·버튼·컨테이너, 앵커·레이아웃·화면 편집 | 타이틀·설정·HUD·대화창을 만들고 여러 화면 비율과 해상도에서 표시한다. | PR #237 브라우저 작성·저장·undo/redo 병합; native GPU·지원 기기 인수 대기 |
-| UI-02 | 신규 · P1 | 변수 바인딩·버튼 이벤트·포커스·입력 전달 | 체력·아이템 수가 갱신되고 UI 조작 중 게임 입력이 잘못 실행되지 않는다. | 진행 중 |
+| UI-02 | 신규 · P1 | 변수 바인딩·버튼 이벤트·포커스·입력 전달 | 체력·아이템 수가 갱신되고 UI 조작 중 게임 입력이 잘못 실행되지 않는다. | 브라우저 Button에서 제작한 모달 pause 화면으로 이동 및 UI4 승격 작성 중; 바인딩·행동 폼·native acceptance 남음 |
 | UI-03 | 확장 · P1 | 폰트·문자 조합·줄바꿈·언어별 리소스·현지화 | 한국어와 다국어 텍스트를 입력·표시하고 언어 변경 뒤 배치와 저장 데이터가 유지된다. | 대기 |
 | UI-04 | 확장 · P2 | 글자 크기·색 구분·자막·화면 읽기·키보드/패드 탐색 | 편집기와 게임별 접근성 지원 범위를 명시하고 주요 흐름을 마우스 없이 수행한다. | 대기 |
 
@@ -818,6 +818,8 @@ P0 작업 중 실기기 검증·서명 절차는 엔진 기반 설계와 병렬�
 활성 레벨의 중간 wait/task/tween은 보존하도록 설계한다. 기존 포탈 이탈 때 취소된 작업은 되살리지 않는다. 전체 registry·물리·scheduler와 새 실행 참조 재매핑, 검증된 후보의 원자적 교체, 업데이트 변환·슬롯 관리·실제 앱 종료 후 복원이 남아 있다. 제작자가 사용할 세이브 기능이나 새 배포물을 완성한 것으로 표시하지 않으며 UI13 실행 제한·공식 배포·개발 원본의 포함 파일은 유지한다. PROJECT-04만 대기→진행 중으로 바꿔82대기/18진행/3구현 후 검증으로 추적하고 기존103개 완료 기준은 유지한다.
 
 ### 게임 UI · 데이터와 공통 배치 구현 중·미배포
+
+**2026년 12월 12일 · UI-02 브라우저 버튼의 모달 화면 이동:** 브라우저 Game UI 작성기에서 Button을 직접 만든 modal pause 화면으로 연결한다. 저장 시 UI 형식 2 이하에서 화면 이동이 가능한 형식 4로 승격하며, 잘못된 역할/비모달 대상은 초안을 바꾸지 않고 거절하고 참조 중인 화면은 삭제하지 못한다. `node --test tests/game-ui-*.test.cjs` 81/81 및 Linux Studio API + Chromium의 HUD→pause authoring·저장 시나리오가 통과했다. [구현·명령·환경](verification/ui02-browser-button-screen-routing-linux-20261212/summary.json). 이는 UI-02의 브라우저 작성 slice이며 변수 바인딩·일반 행동 작성·native GPU/입력·Mac/Windows 인수는 계속 남아 있다.
 
 **2026년 12월 12일 · UI-01 브라우저 Game UI 작성 PR #237 병합:** PR 메뉴에서 타이틀·HUD·일시 정지·오버레이 화면과 Text·Image·Button·Container 계층을 편집하고 PNG를 가져와 미리 본 뒤 revision API에 저장한다. 형식 12→13 승격은 프로젝트 undo/redo에 포함되고, 오래된 revision 충돌·비동기 PNG 디코드 종료/재열기·다른 버튼이 참조하는 화면 삭제를 회귀로 보호한다. 최종 head `ab124e8b300d95e0d9dad20ce3700b43c237ee47`를 squash merge `45743648c8ed5c3bdbe30a5060c4c15ea38d6c13`로 병합했다. 코드와 기획·근거 독립 R2는 무발견([코드](https://github.com/zxcv859500/vibereal/pull/237#issuecomment-7656524146) · [기획·근거](https://github.com/zxcv859500/vibereal/pull/237#issuecomment-7656525370)); Game UI Node 80/80, Linux Studio API + Chromium 시나리오, 구문/JSON/diff 검사가 통과했다([검증·해시](verification/ui01-browser-game-ui-authoring-linux-20261212/summary.json)). exact-head GitHub run/status는 없고 Actions를 시작하지 않았다. native GPU, macOS/Windows UI, packaged-player와 기기 인수는 미확인이다.
 

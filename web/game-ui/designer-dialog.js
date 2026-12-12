@@ -170,10 +170,27 @@
       }
       if(selected.type==='button') {
         appendProperty(fields,'버튼 배경 #RRGGBBAA',textControl(selected.background,9,function(value){selected.background=value;}),true);
-        var currentAction=selected.onClick?.kind==='intent'?selected.onClick.intent:(selected.onClick?'__keep':'__none');
-        var actions=[{value:'__none',label:'동작 없음'},{value:'newGame',label:'새 게임'},{value:'pause',label:'일시 정지'},{value:'resume',label:'계속하기'},{value:'restart',label:'다시 시작'},{value:'returnToTitle',label:'타이틀로 돌아가기'}];
+        var currentAction=selected.onClick?.kind==='intent'?'intent:'+selected.onClick.intent:selected.onClick?.kind==='screen'?'screen:'+selected.onClick.screenId:(selected.onClick?'__keep':'__none');
+        var actions=[{value:'__none',label:'동작 없음'},
+          {value:'intent:newGame',label:'새 게임'},{value:'intent:pause',label:'일시 정지'},{value:'intent:resume',label:'계속하기'},
+          {value:'intent:restart',label:'다시 시작'},{value:'intent:returnToTitle',label:'타이틀로 돌아가기'}];
+        var destinations=draft.screens.filter(function(item){return item.role==='pause'&&item.modal;});
+        destinations.forEach(function(item){actions.push({value:'screen:'+item.id,label:'화면 열기: '+item.name});});
+        if(currentAction.indexOf('screen:')===0&&!destinations.some(function(item){return 'screen:'+item.id===currentAction;})) {
+          var existing=draft.screens.find(function(item){return 'screen:'+item.id===currentAction;});
+          actions.push({value:currentAction,label:'현재 이동 대상: '+(existing?existing.name:selected.onClick.screenId)});
+        }
         if(currentAction==='__keep')actions.unshift({value:'__keep',label:'기존 사용자 동작 유지'});
-        appendProperty(fields,'클릭 동작',selectControl(currentAction,actions,function(value){if(value==='__none')delete selected.onClick;else if(value!=='__keep')selected.onClick={kind:'intent',intent:value};} ),true);
+        appendProperty(fields,'클릭 동작',selectControl(currentAction,actions,function(value){
+          if(value==='__keep')return;
+          try {
+            setError('');
+            if(value==='__none')draft=designer.setButtonAction(draft,current.id,selected.id,null);
+            else if(value.indexOf('intent:')===0)draft=designer.setButtonAction(draft,current.id,selected.id,{kind:'intent',intent:value.slice(7)});
+            else if(value.indexOf('screen:')===0)draft=designer.setButtonAction(draft,current.id,selected.id,{kind:'screen',screenId:value.slice(7)});
+            render();
+          } catch(error) { setError(error.message||'버튼 동작을 바꾸지 못했습니다.');renderNodeFields(); }
+        }),true);
       }
       if(selected.type==='image') {
         var images=draft.images.map(function(image){return{value:image.id,label:image.name};});

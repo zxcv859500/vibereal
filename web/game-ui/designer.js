@@ -71,6 +71,23 @@
     validate(next);
     return next;
   }
+  function setButtonAction(ui, screenID, nodeID, action) {
+    var next=clone(ui),screen=next.screens.find(function(item){return item.id===screenID;}),button=screen&&screen.nodes.find(function(item){return item.id===nodeID;});
+    if(!screen)throw new Error('화면을 찾을 수 없습니다.');
+    if(!button||button.type!=='button')throw new Error('버튼을 찾을 수 없습니다.');
+    if(action===null)delete button.onClick;
+    else if(action&&action.kind==='intent') {
+      button.onClick=clone(action);
+      next.version=Math.max(next.version,2);
+    } else if(action&&action.kind==='screen') {
+      var target=next.screens.find(function(item){return item.id===action.screenId;});
+      if(!target||target.role!=='pause'||target.modal!==true)throw new Error('화면 이동 대상은 모달 일시 정지 화면이어야 합니다.');
+      button.onClick=clone(action);
+      next.version=Math.max(next.version,4);
+    } else throw new Error('버튼 동작을 확인하세요.');
+    validate(next);
+    return next;
+  }
   function createNode(ui, screenID, type, parentID, imageID) {
     var next = clone(ui), screen = next.screens.find(function (item) { return item.id === screenID; });
     if (!screen) throw new Error('화면을 찾을 수 없습니다.');
@@ -123,6 +140,6 @@
     return sizes;
   }
   function validate(ui) { layout.validateUI(ui,imageSizes(ui)); return ui; }
-  return {createTitleUI:createTitleUI,createScreen:createScreen,deleteScreen:deleteScreen,createNode:createNode,deleteNode:deleteNode,
+  return {createTitleUI:createTitleUI,createScreen:createScreen,deleteScreen:deleteScreen,setButtonAction:setButtonAction,createNode:createNode,deleteNode:deleteNode,
     imageSizes:imageSizes,validate:validate};
 }));

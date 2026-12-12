@@ -97,7 +97,7 @@ async function main(){
     await page.locator('#game-ui-add-node').click();
     await page.locator('#game-ui-node-fields input[type="text"]').nth(1).fill('계속하기');
     await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
-    await page.locator('#game-ui-node-fields select').last().selectOption('resume');
+    await page.locator('#game-ui-node-fields select').last().selectOption('intent:resume');
     await page.evaluate(async()=>{
       const current=await(await fetch('/api/project')).json();
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:current.game,baseRevision:current.revision})});
@@ -109,7 +109,7 @@ async function main(){
     assert.equal(await page.locator('#game-ui-dialog').evaluate(dialog=>dialog.open),true,'the failed save should leave the draft open');
     assert.equal(await page.locator('#game-ui-screen-name').inputValue(),'새 화면','the screen draft should survive a save conflict');
     assert.equal(await page.locator('#game-ui-node-fields input[type="text"]').nth(1).inputValue(),'계속하기','the edited button should survive a save conflict');
-    assert.equal(await page.locator('#game-ui-node-fields select').last().inputValue(),'resume','the selected button action should survive a save conflict');
+    assert.equal(await page.locator('#game-ui-node-fields select').last().inputValue(),'intent:resume','the selected button action should survive a save conflict');
     await page.locator('#game-ui-dialog [data-close]').first().click();
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
@@ -122,14 +122,25 @@ async function main(){
     await page.locator('#game-ui-add-node').click();
     await page.locator('#game-ui-node-fields input[type="text"]').nth(1).fill('계속하기');
     await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
-    await page.locator('#game-ui-node-fields select').last().selectOption('resume');
+    await page.locator('#game-ui-node-fields select').last().selectOption('intent:resume');
+    await page.locator('#game-ui-new-role').selectOption('hud');
+    await page.locator('#game-ui-add-screen').click();
+    const hudID=await page.locator('#game-ui-screen').inputValue();
+    await page.locator('#game-ui-new-node-type').selectOption('button');
+    await page.locator('#game-ui-add-node').click();
+    const pauseButtonID=await page.locator('#game-ui-node').inputValue();
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).fill('일시 정지 메뉴');
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
+    await page.locator('#game-ui-node-fields select').last().selectOption('screen:'+pauseID);
     await page.locator('#game-ui-apply').click();
-    await page.waitForFunction(async(id)=>{
-      const project=await(await fetch('/api/project')).json(),screen=project.game.ui?.screens.find(item=>item.id===id);
-      return Boolean(screen&&screen.role==='pause'&&screen.modal&&screen.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume'));
-    },pauseID,{timeout:15000});
+    await page.waitForFunction(async({pauseID,hudID,pauseButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),ui=project.game.ui,pause=ui?.screens.find(item=>item.id===pauseID),hud=ui?.screens.find(item=>item.id===hudID);
+      return Boolean(project.game.version===13&&ui?.version===4&&pause&&pause.role==='pause'&&pause.modal
+        &&pause.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume')
+        &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID));
+    },{pauseID,hudID,pauseButtonID},{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, and authored a pause screen with a resume button.\n');
+    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, and authored a HUD button that opens a custom modal pause screen with a resume button.\n');
   }finally{await browser.close();}
 }
 

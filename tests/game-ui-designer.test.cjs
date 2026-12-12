@@ -47,6 +47,30 @@ test('screen deletion protects route destinations and leaves drafts unchanged',(
   assert.equal(ui.screens.length,3,'screen deletion does not mutate the original UI');
 });
 
+test('button screen routes promote UI format 4 and accept only modal pause destinations',()=>{
+  let ui=designer.createTitleUI();
+  const hud=designer.createScreen(ui,'hud','게임 HUD');ui=hud.ui;
+  const button=designer.createNode(ui,hud.screenID,'button',ui.screens[1].root);ui=button.ui;
+  const pause=designer.createScreen(ui,'pause','일시 정지');ui=pause.ui;
+  const routed=designer.setButtonAction(ui,hud.screenID,button.nodeID,{kind:'screen',screenId:pause.screenID});
+  assert.equal(routed.version,4);
+  assert.deepEqual(routed.screens.find(item=>item.id===hud.screenID).nodes.find(item=>item.id===button.nodeID).onClick,{kind:'screen',screenId:pause.screenID});
+  designer.validate(routed);
+  assert.equal(ui.version,2,'setting a button route does not mutate the source draft');
+
+  const cleared=designer.setButtonAction(routed,hud.screenID,button.nodeID,null);
+  assert.equal(cleared.version,4,'removing an action does not silently downgrade the UI format');
+  assert.equal(cleared.screens.find(item=>item.id===hud.screenID).nodes.find(item=>item.id===button.nodeID).onClick,undefined);
+
+  const overlay=designer.createScreen(ui,'overlay','오버레이');
+  assert.throws(()=>designer.setButtonAction(overlay.ui,overlay.screenID,button.nodeID,{kind:'screen',screenId:pause.screenID}),/버튼을 찾을 수 없습니다/);
+  const target=overlay.ui.screens.find(item=>item.id===overlay.screenID);
+  const routeTarget=overlay.ui.screens.find(item=>item.id===pause.screenID);routeTarget.modal=false;
+  const overlayButton=designer.createNode(overlay.ui,overlay.screenID,'button',target.root);
+  assert.throws(()=>designer.setButtonAction(overlayButton.ui,overlay.screenID,overlayButton.nodeID,{kind:'screen',screenId:pause.screenID}),/모달 일시 정지 화면/);
+  assert.equal(overlayButton.ui.version,2,'a rejected target leaves the draft unchanged');
+});
+
 test('PNG metadata uses the embedded Game UI image dimensions',()=>{
   const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../internal/studio/testdata/game-ui-v1.json'),'utf8'));
   const ui=fixture.ui;
