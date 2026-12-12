@@ -1,0 +1,74 @@
+{
+  "feature": "UI-02 browser Game UI project-function same-type game-variable arguments",
+  "goal": "Let creators pass the current value of a public primitive game variable into a same-type project-function parameter in the ordered Browser Studio button-action editor.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-variable-arguments-20261212",
+  "base_sha": "701eaa82bf13f6af4cb89c55facce9eb1c0ad024",
+  "implementation_commit": "7a37d0fbb80e82d3e394f1b561a0747b2a123eb5",
+  "scope": {
+    "included": [
+      "Choose literal or game-variable input per boolean, number, and string project-function parameter.",
+      "Offer only variables with the parameter type that exist on every level where the screen applies.",
+      "Evaluate variables at click time in standalone HTML.",
+      "Reopen and edit supported direct variable references; preserve unsupported expressions and mismatched references unchanged.",
+      "Update the Game UI contract, roadmap, and remaining-work evidence."
+    ],
+    "excluded": [
+      "Function operation expressions, actor/level references, level-scoped calls, AI/native action forms, native UI acceptance."
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13.7 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: targeted Studio tests completed in 12.438s, including exported HTML fixture validation."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-variable-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-variable-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: authored, saved, reopened and edited same-type number/boolean/string function-variable arguments; unsupported signal/function expressions remained preserved and uneditable."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-variable-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: exported HTML read live number, boolean and string variables as project-function arguments; the function returned 9 after the preceding ordered actions set coins to 7."
+    },
+    {
+      "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "platform_limitations": [
+    "macOS/Windows native UI, GPU, input/device, and packaged-player acceptance were not performed in Cloud Linux.",
+    "The previously recorded Windows helper linker failure remains an external acceptance blocker; no files in that helper were changed here.",
+    "Local Linux verification is not a GitHub status check."
+  ],
+  "github": {
+    "pull_request": null,
+    "workflow_runs": [],
+    "combined_status_contexts": [],
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false
+  },
+  "review_rounds": [],
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "1c314d08ecd28ddffc64a389d12ea591a8cca92a4aeb55c40ff6fda11a5b9601",
+    "docs/REMAINING-WORK.ko.md": "89dd7aebee27687e7ef8287ae3ed1e964f086a0f359c672e1b1f5493e313c221",
+    "docs/ROADMAP.ko.md": "a925b75ff2470989f8f2167bdad0c67f185695af0ae96b5fe53e2163f00bac68",
+    "internal/studio/export_release_html_test.go": "7dfc97acce96ab4b68155358d8b5a97a07d6a8cd35f7094531a019bf9cffb8a7",
+    "tests/browser-game-ui-authoring.cjs": "90cc1e55923ebfd7d724e074c948badb9ab3cf03cd4e38365665b86847476a0c",
+    "tests/browser-game-ui.cjs": "b7c1ce78ede268934834c29b996296d1ec2c42f944ab0286224004ce11111196",
+    "web/game-ui/designer-dialog.js": "79bac79c90c3d0b199155c3110ef939129deffe1ccf5b0f0582b97613a675dbf"
+  }
+}
