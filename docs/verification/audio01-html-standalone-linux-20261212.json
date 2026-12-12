@@ -42,8 +42,24 @@
     "Full npm regression suite was not run; targeted HTML levels, simulation, and audio tests passed."
   ],
   "github": {
-    "pull_request": null,
+    "pull_request": 228,
+    "head_sha": "7a7fb38f521a3aaf1a5eaa4d64f2060e9f30a0fb",
+    "merge_commit_sha": "0dcfa162bae6730d38c37b81e45dace69bdd0e38",
+    "merged_at": "2026-12-12T07:41:06Z",
+    "workflow_run_observed_at_merge_closeout": {
+      "id": 48947457907,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    "combined_status_contexts_at_closeout": 0,
     "actions_started_or_rerun": false,
     "local_results_posted_as_status_checks": false
-  }
+  },
+  "independent_reviews": [
+    {
+      "reviewed_head_sha": "7a7fb38f521a3aaf1a5eaa4d64f2060e9f30a0fb",
+      "result": "no actionable findings",
+      "top_level_comment": "https://github.com/zxcv859500/vibereal/pull/228#issuecomment-7647460339"
+    }
+  ]
 }
