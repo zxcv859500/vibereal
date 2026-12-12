@@ -1,0 +1,82 @@
+{
+  "feature": "UI-02 browser Game UI button actions for primitive game variables",
+  "goal": "A creator selects one typed set/add/toggle action on a browser-authored button; saving validates it against every applicable level and standalone HTML executes it, refreshing bound UI values.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-variable-actions-20261212",
+  "base_commit": "48bd897",
+  "reviewed_head_commit": null,
+  "merge_commit": null,
+  "merged_at": null,
+  "implementation": {
+    "actions": [
+      "set boolean/number/string game value",
+      "add to numeric game value",
+      "toggle boolean game value"
+    ],
+    "variable_scope": "A variable ID and primitive type must be declared in every level where the UI screen applies; string enum choices use the intersection of each declaration.",
+    "authoring": "Browser Game UI dialog uses structured inputs; standalone HTML executes the existing typed action language. Browser authoring preview is read-only and does not execute actions.",
+    "not_included": [
+      "multiple action list editing in browser",
+      "functions, signals, actor/level references in browser action forms",
+      "native Game UI authoring/runtime acceptance"
+    ]
+  },
+  "environment": {
+    "os": "Debian 13 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 88/88 tests, 0 failed."
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: internal/studio completed in 12.363s."
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-actions-tmp CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui.cjs",
+      "result": "PASS: Go-exported standalone HTML in Chromium; number binding updated 0→1→2 after add clicks, boolean binding changed false→true with set and back to false with toggle, and string binding changed 기본→선택됨 with set. Existing title/dialogue/portal and manual save flows passed."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-actions-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-actions-instance/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui-authoring.cjs",
+      "result": "PASS: Browser Studio saved typed number add, boolean toggle/set and string set actions, and existing undo/redo, bindings, UI3/UI4 navigation and UI6 translation preview scenarios."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "github": {
+    "pull_request": null,
+    "pr_head_workflow_runs": null,
+    "pr_head_combined_status": null,
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false,
+    "review_rounds": [],
+    "feature_branch_deleted": false
+  },
+  "platform_limitations": [
+    "No macOS or Windows native UI/GPU/device/IME acceptance was performed.",
+    "No packaged native player acceptance was performed."
+  ],
+  "source_sha256": {
+    "web/game-ui/designer.js": "3c2624d407c4de8cd0674875ccd71dbb6e9285e7f52bdc58301fc7027f194422",
+    "web/game-ui/designer-dialog.js": "8a4c2741253602a716adc34599fb150aed219bff17f503cf63cf2c5793d653e5",
+    "tests/game-ui-designer.test.cjs": "ddf84cb08db29c1cfa0a3af3b0c0cbdbe32a1100a2d220f649611e72042cee09",
+    "tests/browser-game-ui-authoring.cjs": "8753090e85c977928f01aa0e6063d3cd6c83b1c545895f746dd88d511c150190",
+    "tests/browser-game-ui.cjs": "f78124238e9c3b79f3ddafd66feebf7ed6c70b4ced64fbe3d210ec4d84c8625e",
+    "internal/studio/export_release_html_test.go": "21b806999a5e0daddd80fb27cd471ec01d6fbe7559b19901a1e4ca536ca26cad"
+  },
+  "documentation_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "0240edaa147b84d7bdca25604cfa890be32c76de912976941aa53410d0a78a54",
+    "docs/REMAINING-WORK.ko.md": "b69f88a6f198c565a06c8398f400b9d6f2268b7cb99d727b3421e178af12f809",
+    "docs/ROADMAP.ko.md": "1e4e43e43f71bb0e203efca1954c24e9fcdb0d20911c88d9eea60eebf41b1edc"
+  }
+}

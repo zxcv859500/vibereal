@@ -71,6 +71,18 @@ test('button screen routes promote UI format 4 and accept only modal pause desti
   assert.equal(overlayButton.ui.version,2,'a rejected target leaves the draft unchanged');
 });
 
+test('browser button variable actions are cloned and promote to UI format 2',()=>{
+  const ui=designer.createTitleUI(),button=ui.screens[0].nodes.find(node=>node.id==='new_game');
+  const action={kind:'actions',actions:[{type:'add',variable:'game:coins',value:1}]};
+  const updated=designer.setButtonAction(ui,'title','new_game',action);
+  action.actions[0].value=9;
+  assert.equal(updated.version,2);
+  assert.deepEqual(updated.screens[0].nodes.find(node=>node.id==='new_game').onClick,{kind:'actions',actions:[{type:'add',variable:'game:coins',value:1}]});
+  assert.deepEqual(button.onClick,{kind:'intent',intent:'newGame'},'editing the action leaves the source draft untouched');
+  designer.validate(updated);
+  assert.throws(()=>designer.setButtonAction(ui,'title','new_game',{kind:'actions',actions:[]}),/actions/);
+});
+
 test('browser bindings use typed fallbacks, update projection, and preserve the source draft',()=>{
   const ui=designer.createTitleUI();
   const text=designer.setBinding(ui,'title','title_text','text',{variable:'game:score',type:'number',fallback:42});

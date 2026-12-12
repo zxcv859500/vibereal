@@ -160,6 +160,41 @@
       if(!project||!catalog)return [];
       return catalog.editableGameVariables(catalog.projectGameVariables(project)).filter(function(item){return slot==='text'||item.type==='boolean';});
     }
+    function buttonActionVariables() {
+      var project=options.getProject(),current=screen();
+      if(!project||!current||!Array.isArray(project.levels))return [];
+      var applicable=current.levels?.length?project.levels.filter(function(level){return current.levels.includes(level.id);}):project.levels;
+      if(!applicable.length)return [];
+      var declarations=applicable.map(function(level){return (level.scene?.logic?.variables||[]).filter(function(item){return item.scope==='game'&&['boolean','number','string'].includes(item.type)&&!item.typeSchema;});});
+      return declarations[0].filter(function(first){return declarations.every(function(list){return list.some(function(item){return item.id===first.id&&item.type===first.type;});});}).map(function(first){
+        var matching=declarations.map(function(list){return list.find(function(item){return item.id===first.id&&item.type===first.type;});});
+        var constrained=matching.filter(function(item){return Array.isArray(item.options);}),values=null;
+        if(first.type==='string'&&constrained.length){
+          values=constrained[0].options.filter(function(value,index,array){return array.indexOf(value)===index&&constrained.every(function(item){return item.options.includes(value);});});
+          if(!values.length)return null;
+        }
+        var initial=first.initial;
+        if(first.type==='string'&&values&&!values.includes(initial))initial=values[0];
+        return {id:'game:'+first.id,name:first.name,type:first.type,initial:initial,options:values};
+      }).filter(Boolean).sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
+    }
+    function actionVariableList(type) {
+      return buttonActionVariables().filter(function(item){return type==='toggle'?item.type==='boolean':type==='add'?item.type==='number':true;});
+    }
+    function literalActionValue(value,type) {
+      if(type==='toggle')return value===undefined;
+      if(type==='add')return typeof value==='number'&&Number.isFinite(value);
+      return typeof value==='boolean'||typeof value==='string'||typeof value==='number'&&Number.isFinite(value);
+    }
+    function actionDraft(type,variable,value) {
+      var action={type:type,variable:variable};
+      if(type!=='toggle')action.value=value;
+      return {kind:'actions',actions:[action]};
+    }
+    function setVariableAction(type,variable,value) {
+      try { setError('');draft=designer.setButtonAction(draft,screen().id,node().id,actionDraft(type,variable,value));render(); }
+      catch(error) { setError(error.message||'변수 동작을 바꾸지 못했습니다.');renderNodeFields(); }
+    }
     function bindingFallback(variable) {
       var initial=JSON.parse(JSON.stringify(variable.initial));
       if(variable.type==='stringList'&&!stringListFitsUI(initial))return [];
@@ -256,17 +291,24 @@
       }
       if(selected.type==='button') {
         appendProperty(fields,'버튼 배경 #RRGGBBAA',textControl(selected.background,9,function(value){selected.background=value;}),true);
-        var currentAction=selected.onClick?.kind==='intent'?'intent:'+selected.onClick.intent:selected.onClick?.kind==='screen'?'screen:'+selected.onClick.screenId:(selected.onClick?'__keep':'__none');
+        var currentClick=selected.onClick,currentVariableAction=null;
+        if(currentClick?.kind==='actions'&&currentClick.actions.length===1&&['set','add','toggle'].includes(currentClick.actions[0].type)) {
+          var candidate=currentClick.actions[0];
+          if(candidate.type==='toggle'||literalActionValue(candidate.value,candidate.type))currentVariableAction=candidate;
+        }
+        var currentAction=currentClick?.kind==='intent'?'intent:'+currentClick.intent:currentClick?.kind==='screen'?'screen:'+currentClick.screenId:currentVariableAction?'variable:'+currentVariableAction.type:(currentClick?'__keep':'__none');
         var actions=[{value:'__none',label:'동작 없음'},
           {value:'intent:newGame',label:'새 게임'},{value:'intent:pause',label:'일시 정지'},{value:'intent:resume',label:'계속하기'},
           {value:'intent:restart',label:'다시 시작'},{value:'intent:returnToTitle',label:'타이틀로 돌아가기'}];
         var destinations=draft.screens.filter(function(item){return item.role==='pause'&&item.modal;});
         destinations.forEach(function(item){actions.push({value:'screen:'+item.id,label:'화면 열기: '+item.name});});
+        var variableKinds=[{type:'set',label:'변수 설정'},{type:'add',label:'숫자 더하기'},{type:'toggle',label:'불리언 반전'}];
+        variableKinds.forEach(function(item){if(actionVariableList(item.type).length||currentVariableAction?.type===item.type)actions.push({value:'variable:'+item.type,label:item.label});});
         if(currentAction.indexOf('screen:')===0&&!destinations.some(function(item){return 'screen:'+item.id===currentAction;})) {
           var existing=draft.screens.find(function(item){return 'screen:'+item.id===currentAction;});
           actions.push({value:currentAction,label:'현재 이동 대상: '+(existing?existing.name:selected.onClick.screenId)});
         }
-        if(currentAction==='__keep')actions.unshift({value:'__keep',label:'기존 사용자 동작 유지'});
+        if(currentAction==='__keep')actions.unshift({value:'__keep',label:'기존 행동 유지 (편집할 수 없음)'});
         appendProperty(fields,'클릭 동작',selectControl(currentAction,actions,function(value){
           if(value==='__keep')return;
           try {
@@ -274,9 +316,34 @@
             if(value==='__none')draft=designer.setButtonAction(draft,current.id,selected.id,null);
             else if(value.indexOf('intent:')===0)draft=designer.setButtonAction(draft,current.id,selected.id,{kind:'intent',intent:value.slice(7)});
             else if(value.indexOf('screen:')===0)draft=designer.setButtonAction(draft,current.id,selected.id,{kind:'screen',screenId:value.slice(7)});
+            else if(value.indexOf('variable:')===0) {
+              var type=value.slice(9),available=actionVariableList(type),defaultVariable=available[0];
+              if(!defaultVariable)throw new Error('이 화면에서 사용할 수 있는 게임 변수가 없습니다. 적용 레벨마다 같은 게임 변수가 선언되어야 합니다.');
+              var initial=type==='toggle'?undefined:type==='add'?1:defaultVariable.initial;
+              draft=designer.setButtonAction(draft,current.id,selected.id,actionDraft(type,defaultVariable.id,initial));
+            }
             render();
           } catch(error) { setError(error.message||'버튼 동작을 바꾸지 못했습니다.');renderNodeFields(); }
         }),true);
+        if(currentVariableAction) {
+          var variableEntries=actionVariableList(currentVariableAction.type),currentVariable=variableEntries.find(function(item){return item.id===currentVariableAction.variable;});
+          if(!currentVariable)variableEntries=variableEntries.concat([{id:currentVariableAction.variable,name:'현재 연결 유지',type:currentVariableAction.type==='add'?'number':currentVariableAction.type==='toggle'?'boolean':typeof currentVariableAction.value,initial:currentVariableAction.value,options:null}]);
+          appendProperty(fields,'게임 변수',selectControl(currentVariableAction.variable,variableEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(value){
+            var variable=variableEntries.find(function(item){return item.id===value;});
+            if(!variable)return;
+            var initial=currentVariableAction.type==='toggle'?undefined:currentVariableAction.type==='add'?1:variable.initial;
+            setVariableAction(currentVariableAction.type,value,initial);
+          }),true);
+          if(currentVariableAction.type==='toggle')appendProperty(fields,'실행',element('p','버튼을 누르면 불리언 값이 반전됩니다.','field-note'),true);
+          else {
+            var actionValue=currentVariableAction.value,changeValue=function(value){setVariableAction(currentVariableAction.type,currentVariableAction.variable,value);};
+            if(currentVariable.type==='boolean')appendProperty(fields,currentVariableAction.type==='add'?'값':'설정 값',checkControl(actionValue,changeValue),true);
+            else if(currentVariable.type==='number')appendProperty(fields,currentVariableAction.type==='add'?'더할 값':'설정 값',numberControl(actionValue,-1000000,1000000,.1,changeValue),true);
+            else if(currentVariable.options)appendProperty(fields,'설정 값',selectControl(actionValue,currentVariable.options.map(function(value){return{value:value,label:value};}),changeValue),true);
+            else appendProperty(fields,'설정 값',textControl(actionValue,160,changeValue),true);
+          }
+          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증합니다. 제작 미리보기는 동작을 실행하지 않습니다.','field-note'),true);
+        }
       }
       if(selected.type==='image') {
         var images=draft.images.map(function(image){return{value:image.id,label:image.name};});

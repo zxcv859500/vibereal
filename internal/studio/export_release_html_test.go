@@ -530,21 +530,65 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 	}
 	project.UI.Version = 6
 	var translated *GameUINode
+	var hud *GameUIScreen
 	for screenIndex := range project.UI.Screens {
-		if project.UI.Screens[screenIndex].Role != "title" {
-			continue
+		screen := &project.UI.Screens[screenIndex]
+		if screen.Role == "hud" {
+			hud = screen
 		}
-		for nodeIndex := range project.UI.Screens[screenIndex].Nodes {
-			node := &project.UI.Screens[screenIndex].Nodes[nodeIndex]
-			if node.ID == "new_game" {
-				translated = node
+		if screen.Role == "title" {
+			for nodeIndex := range screen.Nodes {
+				node := &screen.Nodes[nodeIndex]
+				if node.ID == "new_game" {
+					translated = node
+				}
 			}
 		}
 	}
-	if translated == nil || translated.Text == nil {
-		t.Fatal("HTML language sample needs its title New Game button")
+	if translated == nil || translated.Text == nil || hud == nil {
+		t.Fatal("HTML language sample needs its title New Game button and HUD")
 	}
 	translated.Translations = GameUITranslations{"en": "New Game"}
+	for levelIndex := range project.Levels {
+		logic := project.Levels[levelIndex].Scene.Logic
+		logic.Variables = append(logic.Variables,
+			LogicVariable{ID: "browserActionFlag", Name: "Browser action flag", Scope: "game", Type: "boolean", Initial: json.RawMessage(`false`)},
+			LogicVariable{ID: "browserActionLabel", Name: "Browser action label", Scope: "game", Type: "string", Initial: json.RawMessage(`"기본"`)},
+		)
+	}
+	label, buttonText, flagLabel, setFlagText, toggleFlagText, actionLabel, setLabelText := "Coins", "+1", "Flag", "Set true", "Toggle", "Label", "Set text"
+	fontSize := 20
+	noWrap := false
+	hud.Nodes = append(hud.Nodes,
+		GameUINode{ID: "browser_action_score", Name: "코인 표시", Type: "text", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 32}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
+			Text: &label, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
+			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:coins", Type: "number", Fallback: json.RawMessage(`0`)}}},
+		GameUINode{ID: "browser_action_add", Name: "코인 추가", Type: "button", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 84}, Size: GameUIVec2{160, 44}}, Visible: true, Enabled: true, HitTest: "auto",
+			Text: &buttonText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
+			OnClick: &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "add", Variable: "game:coins", Value: json.RawMessage(`1`)}}}},
+		GameUINode{ID: "browser_action_flag", Name: "불리언 표시", Type: "text", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 140}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
+			Text: &flagLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
+			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:browserActionFlag", Type: "boolean", Fallback: json.RawMessage(`false`)}}},
+		GameUINode{ID: "browser_action_set_flag", Name: "참 설정", Type: "button", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 184}, Size: GameUIVec2{160, 44}}, Visible: true, Enabled: true, HitTest: "auto",
+			Text: &setFlagText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
+			OnClick: &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "set", Variable: "game:browserActionFlag", Value: json.RawMessage(`true`)}}}},
+		GameUINode{ID: "browser_action_toggle_flag", Name: "불리언 반전", Type: "button", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 236}, Size: GameUIVec2{160, 44}}, Visible: true, Enabled: true, HitTest: "auto",
+			Text: &toggleFlagText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
+			OnClick: &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "toggle", Variable: "game:browserActionFlag"}}}},
+		GameUINode{ID: "browser_action_label", Name: "문자 표시", Type: "text", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 288}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
+			Text: &actionLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
+			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:browserActionLabel", Type: "string", Fallback: json.RawMessage(`"기본"`)}}},
+		GameUINode{ID: "browser_action_set_label", Name: "문자 설정", Type: "button", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 332}, Size: GameUIVec2{160, 44}}, Visible: true, Enabled: true, HitTest: "auto",
+			Text: &setLabelText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
+			OnClick: &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "set", Variable: "game:browserActionLabel", Value: json.RawMessage(`"선택됨"`)}}}},
+	)
 	a := &studio{files: os.DirFS("../../web")}
 	page, err := a.exportGame(project)
 	if err != nil {

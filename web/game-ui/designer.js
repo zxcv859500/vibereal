@@ -84,6 +84,9 @@
       if(!target||target.role!=='pause'||target.modal!==true)throw new Error('화면 이동 대상은 모달 일시 정지 화면이어야 합니다.');
       button.onClick=clone(action);
       next.version=Math.max(next.version,4);
+    } else if(action&&action.kind==='actions') {
+      button.onClick=clone(action);
+      next.version=Math.max(next.version,2);
     } else throw new Error('버튼 동작을 확인하세요.');
     validate(next);
     return next;
