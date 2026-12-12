@@ -717,7 +717,7 @@ ASSET-02의 PCM WAV 보관을 바탕으로 AUDIO-01 첫 런타임 조각(PR #188
 
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
-| DOC-01 | 확장 · P1 | 처음 게임 완성까지의 안내·검색 가능한 도움말·예제 | 새 사용자가 열쇠·문·퀘스트 게임을 수정하고 저장·HTML 배포하며 설명서대로 재현한다. README·앱 도움말·HTML 설명서가 같은 흐름과 형식 13의 실제 지원 범위를 안내한다. [기존 README 검사](verification/doc01-readme-overview-linux-20261208/summary.json) · [완주 절차·Linux fixture·리뷰 수정 근거](verification/doc01-first-game-guide-linux-20261212/summary.json). | PR #227 R1–R3 발견 수정·Linux 재검증 완료; 최종 독립 재리뷰·Mac/Windows 화면 인수 대기 |
+| DOC-01 | 확장 · P1 | 처음 게임 완성까지의 안내·검색 가능한 도움말·예제 | 새 사용자가 열쇠·문·퀘스트 게임을 수정하고 저장·HTML 배포하며 설명서대로 재현한다. README·앱 도움말·HTML 설명서가 같은 흐름과 형식 13의 실제 지원 범위를 안내한다. [기존 README 검사](verification/doc01-readme-overview-linux-20261208/summary.json) · [완주 절차·Linux fixture·R1–R4 재리뷰와 PR #227 병합 근거](verification/doc01-first-game-guide-linux-20261212/summary.json). | PR #227 병합; Linux 문서·fixture 검증 완료. macOS/Windows 실제 GUI·GPU 인수 미확인. |
 | DOC-02 | 확장 · P1 | 현재 지원 범위·기본값·제약·오류의 일관된 안내 | 미지원 요청을 성공으로 표현하지 않고, 필요한 설정과 복구 방법을 해당 화면에서 찾는다. | 대기 |
 | DOC-03 | 신규 · P1 | 행동·컴포넌트·AI 도구 계약의 기술 문서와 작성 예제 | 문서의 속성·이벤트·저장 예제를 실제 자동 검사와 연결한다. | 진행 중 |
 | DOC-04 | 확장 · P2 | 버전별 변경·마이그레이션·배포 체크리스트·에셋 권리 안내 | 사용자가 업데이트 영향과 지원 환경을 확인하고 이전 프로젝트를 보존해 이동한다. | 대기 |

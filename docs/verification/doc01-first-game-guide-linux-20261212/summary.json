@@ -54,7 +54,7 @@
     "The full regression suite was not run because this change documents existing behavior; no GitHub status check is claimed."
   ],
   "review": {
-    "status": "round-1 to round-3 findings fixed; final independent re-review pending",
+    "status": "final independent re-review found no actionable findings; PR #227 merged",
     "rounds": [
       {
         "round": 1,
@@ -109,6 +109,13 @@
           }
         ],
         "reverification": "Reran 14 targeted Node tests, README/docs/menu/fixture assertions, and git diff --check; all passed."
+      },
+      {
+        "round": 4,
+        "head": "6a865c87678f55c1ebe58ee145fe4fbef5b80d13",
+        "reviewer": "independent subagent",
+        "findings": [],
+        "result": "Confirmed R1–R3 corrections; no additional actionable findings."
       }
     ]
   },
@@ -117,5 +124,27 @@
     "docs/FIRST-GAME.ko.md": "32963be9536d5d612b81805c01d61a02ea04967903e02ef48c4f18f012bfc040",
     "web/manual.html": "634d604f393dcb23bb6543d19dbec156a1850534c22e87b8acbbd78ecf48b7a3",
     "web/native-help.ko.txt": "7dd95174478c6183e990f10da501fae98977e08b68c78014ea1ae26fce70bb4a"
+  },
+  "pull_request": {
+    "number": 227,
+    "url": "https://github.com/zxcv859500/vibereal/pull/227",
+    "status": "merged",
+    "final_head": "6a865c87678f55c1ebe58ee145fe4fbef5b80d13",
+    "merge_commit": "ce0aae3f746ba8f6cbdfa605a728964fb3d2b0a9",
+    "merged_at": "2026-12-12T06:50:53Z",
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/227#issuecomment-7646578001",
+      "https://github.com/zxcv859500/vibereal/pull/227#issuecomment-7646626760",
+      "https://github.com/zxcv859500/vibereal/pull/227#issuecomment-7646687121",
+      "https://github.com/zxcv859500/vibereal/pull/227#issuecomment-7646694199"
+    ],
+    "branch_cleanup": "Local and remote codex/doc01-first-game-guide-20261212 branches were deleted; remote contains main only."
+  },
+  "github_workflow_observation": {
+    "head": "6a865c87678f55c1ebe58ee145fe4fbef5b80d13",
+    "run_id": 48943628578,
+    "status_at_observation": "pending",
+    "combined_status_contexts": 0,
+    "note": "No Actions run was manually started or rerun. Local Linux verification is not a GitHub status check."
   }
 }
