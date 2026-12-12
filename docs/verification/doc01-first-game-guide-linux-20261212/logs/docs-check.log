@@ -1,4 +1,4 @@
 PASS README and guide local links
-PASS manual navigation, exact platform menu names, quest modal exit steps
-PASS source menu strings match user-facing guide
-PASS sample levels/screens/buttons and quest/reward objects
+PASS optional-detail-before-acceptance and modal-close sequence in all help views
+PASS macOS/Windows save and HTML menu names match native source
+PASS format-13 sample levels, screens, buttons and quest/reward objects

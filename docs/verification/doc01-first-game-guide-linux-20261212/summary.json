@@ -54,7 +54,7 @@
     "The full regression suite was not run because this change documents existing behavior; no GitHub status check is claimed."
   ],
   "review": {
-    "status": "round-1 and round-2 findings fixed; final independent re-review pending",
+    "status": "round-1 to round-3 findings fixed; final independent re-review pending",
     "rounds": [
       {
         "round": 1,
@@ -95,13 +95,27 @@
           }
         ],
         "reverification": "Reran 14 targeted Node tests, source/menu/fixture assertions, and git diff --check; all passed."
+      },
+      {
+        "round": 3,
+        "head": "713b76d4c343ac2578e4352928711d965d5b29b4",
+        "reviewer": "independent subagent",
+        "findings": [
+          {
+            "severity": "P2",
+            "file": "docs/FIRST-GAME.ko.md; web/manual.html",
+            "finding": "The quest details button is hidden after acceptance changes game:questCanChoose to false, so its optional step must occur before accepting the quest.",
+            "resolution": "Reordered the walkthrough so users can inspect details and return to dialogue before acceptance; noted that the details button is hidden after accepting."
+          }
+        ],
+        "reverification": "Reran 14 targeted Node tests, README/docs/menu/fixture assertions, and git diff --check; all passed."
       }
     ]
   },
   "source_sha256": {
     "README.md": "4785aaabd1791d78068376408c4d9850900a0265d99d881ab5a496d896d3cfd2",
-    "docs/FIRST-GAME.ko.md": "5af9e780cd117d8d58f50ee376e10fda3cf74b32fbf299cf0257472f101be215",
-    "web/manual.html": "81e5935c970e89243838ec4cdc2096ddffab2df422e700509643bd852ad5b4b2",
-    "web/native-help.ko.txt": "c26036be32df0c9bd4de1a5861cec5fb0627ff34d1a867cb4bdd170145fa728d"
+    "docs/FIRST-GAME.ko.md": "32963be9536d5d612b81805c01d61a02ea04967903e02ef48c4f18f012bfc040",
+    "web/manual.html": "634d604f393dcb23bb6543d19dbec156a1850534c22e87b8acbbd78ecf48b7a3",
+    "web/native-help.ko.txt": "7dd95174478c6183e990f10da501fae98977e08b68c78014ea1ae26fce70bb4a"
   }
 }
