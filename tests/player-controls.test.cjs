@@ -8,7 +8,7 @@ const controls=window.VibePlayerControls;
 function element(){
   const handlers=new Map(),attributes=new Map();
   return {
-    textContent:'',open:false,checked:false,disabled:false,
+    textContent:'',value:'',open:false,checked:false,disabled:false,
     addEventListener(name,handler){handlers.set(name,handler);},
     setAttribute(name,value){attributes.set(name,String(value));},
     getAttribute(name){return attributes.get(name);},
@@ -27,7 +27,7 @@ class MapStorage{
 
 function harness(storage=new MapStorage(),navigator={getGamepads(){return [];}}){
   const ids=['input-dialog','bind-jump','jump-key','bind-interact','interact-key','bind-restart','restart-key',
-    'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint',
+    'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint','player-camera-mode','camera-mode-status',
     'gamepad-hint','gamepad-vibration','gamepad-vibration-status','gamepad-deadzone','gamepad-deadzone-value'];
   const elements=Object.fromEntries(ids.map(id=>[id,element()]));
   const documentListeners=new Map();
@@ -135,6 +135,26 @@ test('storage failures keep valid key settings for the current session',()=>{
   const deniedWindow={addEventListener(){},removeEventListener(){},get localStorage(){throw new Error('security policy');}};
   const denied=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:deniedWindow});
   assert.deepEqual(denied.bindings,controls.DEFAULT_BINDINGS,'a browser that blocks localStorage retains default controls');
+});
+
+test('HTML player camera mode applies immediately and persists independently for each game',()=>{
+  const h=harness(),changed=[];
+  assert.equal(h.settings.cameraMode,'follow');
+  const mounted=h.settings.mount(()=>{},()=>{},value=>changed.push(value));
+  const select=h.elements['player-camera-mode'];
+  assert.equal(select.value,'follow');
+  select.value='firstPerson';select.dispatch('change');
+  assert.equal(mounted.cameraMode,'firstPerson');
+  assert.equal(h.storage.getItem(h.settings.cameraModeStorageKey),'firstPerson');
+  select.value='fixed';select.dispatch('change');
+  assert.deepEqual(changed,['firstPerson','fixed']);
+  const reopened=controls.create('game.html:quest',{document:{getElementById(){return null;}},window:h.win,storage:h.storage});
+  assert.equal(reopened.cameraMode,'fixed','the selected mode is restored for the same exported game');
+  assert.equal(controls.create('game.html:other',{document:{getElementById(){return null;}},window:h.win,storage:h.storage}).cameraMode,'follow',
+    'camera preferences are isolated by game identity');
+  select.value='unknown';select.dispatch('change');
+  assert.equal(mounted.cameraMode,'fixed','invalid modes are ignored');
+  mounted.dispose();
 });
 
 test('key validation reserves movement, rejects duplicates and labels the default jump key',()=>{

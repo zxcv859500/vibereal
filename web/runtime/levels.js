@@ -214,7 +214,7 @@
       if(accepted)lastGamepadInput={...value};
       return accepted;
     }
-    return {start,restart,savedProgress,savedSlots,continueSaved,continueSavedSlot,canSaveProgress,saveProgressSlot,deleteSavedSlot,clearSavedSlots,dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput};
+    return {start,restart,savedProgress,savedSlots,continueSaved,continueSavedSlot,canSaveProgress,saveProgressSlot,deleteSavedSlot,clearSavedSlots,dispose:game.dispose, setInteractionCode:game.setInteractionCode, setInputBindings:game.setInputBindings, setGamepadInput,setCameraMode:game.setCameraMode};
   }
 
   function newActorSession(){

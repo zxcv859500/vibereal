@@ -8,6 +8,8 @@
   const MOVEMENT_CODES=new Set(['KeyW','KeyA','KeyS','KeyD']);
   const GAMEPAD_INPUT_KEYS=Object.freeze(['left','right','up','down','jump','interact','restart']);
   const DEFAULT_GAMEPAD_DEADZONE=0.25;
+  const DEFAULT_CAMERA_MODE='follow';
+  const CAMERA_MODES=Object.freeze(['follow','firstPerson','topDown','fixed']);
   const EMPTY_GAMEPAD_INPUT=Object.freeze({left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false});
 
   function validBindableCode(code) {
@@ -206,6 +208,7 @@
     const legacyStorageKey='vibereal:player-input:v1:'+suffix;
     const vibrationStorageKey='vibereal:player-gamepad-vibration:v1:'+suffix;
     const gamepadDeadzoneStorageKey='vibereal:player-gamepad-deadzone:v1:'+suffix;
+    const cameraModeStorageKey='vibereal:player-camera-mode:v1:'+suffix;
     const nav=providedNavigator===undefined?win?.navigator:providedNavigator;
     const raf=providedRAF===undefined?win?.requestAnimationFrame?.bind(win):providedRAF;
     const caf=providedCAF===undefined?win?.cancelAnimationFrame?.bind(win):providedCAF;
@@ -247,9 +250,14 @@
       }catch{storageAvailable=false;return DEFAULT_GAMEPAD_DEADZONE;}
     }
 
-    let bindings=readBindings(),waitingAction=null,onChange=()=>{},onGamepadInput=()=>{},mounted=false;
+    function readCameraMode(){
+      try{const value=storage?.getItem(cameraModeStorageKey);return CAMERA_MODES.includes(value)?value:DEFAULT_CAMERA_MODE;}
+      catch{storageAvailable=false;return DEFAULT_CAMERA_MODE;}
+    }
+
+    let bindings=readBindings(),cameraMode=readCameraMode(),waitingAction=null,onChange=()=>{},onGamepadInput=()=>{},onCameraMode=()=>{},mounted=false;
     let vibrationEnabled=readVibrationPreference(),gamepadDeadzone=readGamepadDeadzone(),lastGamepadStatus=null,gamepadController=null;
-    let dialog,statusLabel,jumpHint,interactionHint,restartHint,gamepadHint,vibrationToggle,vibrationStatus,gamepadDeadzoneInput,gamepadDeadzoneValue;
+    let dialog,statusLabel,jumpHint,interactionHint,restartHint,gamepadHint,vibrationToggle,vibrationStatus,gamepadDeadzoneInput,gamepadDeadzoneValue,cameraModeSelect,cameraModeStatus;
     const keyLabels={},bindButtons={};
 
     function updateView(message){
@@ -270,6 +278,8 @@
         gamepadDeadzoneInput.setAttribute('aria-valuetext',Math.round(gamepadDeadzone*100)+'%');
       }
       if(gamepadDeadzoneValue)gamepadDeadzoneValue.textContent=Math.round(gamepadDeadzone*100)+'%';
+      if(cameraModeSelect)cameraModeSelect.value=cameraMode;
+      if(cameraModeStatus)cameraModeStatus.textContent=storageAvailable?'시점 설정은 게임별로 이 브라우저에 저장됩니다.':'브라우저 저장소를 사용할 수 없어 현재 탭에서만 적용됩니다.';
       if(vibrationStatus){
         if(!lastGamepadStatus?.apiAvailable)vibrationStatus.textContent='이 브라우저에서는 게임패드 진동을 사용할 수 없습니다.';
         else if(!lastGamepadStatus?.vibrationSupported)vibrationStatus.textContent='진동 설정은 호환되는 게임패드에서만 적용됩니다.';
@@ -316,9 +326,10 @@
       save({...bindings,[action]:event.code},ACTION_LABELS[action]+' 키를 저장했습니다.');
     }
 
-    function mount(changeHandler=()=>{},gamepadHandler=()=>{}){
-      if(mounted)return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},get gamepadDeadzone(){return gamepadDeadzone;},dispose};
+    function mount(changeHandler=()=>{},gamepadHandler=()=>{},cameraHandler=()=>{}){
+      if(mounted)return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},get gamepadDeadzone(){return gamepadDeadzone;},get cameraMode(){return cameraMode;},dispose};
       mounted=true;onChange=typeof changeHandler==='function'?changeHandler:()=>{};onGamepadInput=typeof gamepadHandler==='function'?gamepadHandler:()=>{};
+      onCameraMode=typeof cameraHandler==='function'?cameraHandler:()=>{};
       dialog=doc?.getElementById('input-dialog');
       statusLabel=doc?.getElementById('input-settings-status');
       jumpHint=doc?.getElementById('jump-hint');
@@ -329,6 +340,8 @@
       vibrationStatus=doc?.getElementById('gamepad-vibration-status');
       gamepadDeadzoneInput=doc?.getElementById('gamepad-deadzone');
       gamepadDeadzoneValue=doc?.getElementById('gamepad-deadzone-value');
+      cameraModeSelect=doc?.getElementById('player-camera-mode');
+      cameraModeStatus=doc?.getElementById('camera-mode-status');
       for(const action of ACTIONS){
         bindButtons[action]=doc?.getElementById('bind-'+action);
         keyLabels[action]=doc?.getElementById(action+'-key');
@@ -363,6 +376,16 @@
         catch{storageAvailable=false;}
         updateView(saved?'게임패드 스틱 데드존 설정을 저장했습니다.':'저장소를 사용할 수 없어 현재 탭에서만 적용됩니다.');
       });
+      cameraModeSelect?.addEventListener('change',event=>{
+        const next=event?.currentTarget?.value??event?.target?.value;
+        if(!CAMERA_MODES.includes(next)){updateView('카메라 시점을 확인하세요.');return;}
+        cameraMode=next;
+        let saved=false;
+        try{if(storage){storage.setItem(cameraModeStorageKey,cameraMode);saved=true;}else storageAvailable=false;}
+        catch{storageAvailable=false;}
+        onCameraMode(cameraMode);
+        updateView(saved?'카메라 시점을 저장했습니다.':'카메라 시점을 적용했지만 브라우저 저장소를 사용할 수 없습니다.');
+      });
       win?.addEventListener('keydown',onKeyDown,true);
       win?.addEventListener('pagehide',dispose);
       updateView();
@@ -374,7 +397,7 @@
         vibrationEnabled:()=>vibrationEnabled
       });
       gamepadController.start();
-      return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},get gamepadDeadzone(){return gamepadDeadzone;},dispose};
+      return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},get gamepadDeadzone(){return gamepadDeadzone;},get cameraMode(){return cameraMode;},dispose};
     }
 
     function dispose(){
@@ -383,10 +406,10 @@
       gamepadController?.dispose();gamepadController=null;
     }
 
-    return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},get gamepadDeadzone(){return gamepadDeadzone;},storageKey,legacyStorageKey,vibrationStorageKey,gamepadDeadzoneStorageKey,mount,dispose};
+    return {get interactionCode(){return bindings.interact;},get bindings(){return copyBindings(bindings);},get gamepadDeadzone(){return gamepadDeadzone;},get cameraMode(){return cameraMode;},storageKey,legacyStorageKey,vibrationStorageKey,gamepadDeadzoneStorageKey,cameraModeStorageKey,mount,dispose};
   }
 
-  const api={DEFAULT_BINDINGS,ACTIONS,DEFAULT_GAMEPAD_DEADZONE,validBindableCode,validInteractionCode,validBindings,validGamepadDeadzone,labelFor,gamepadLabels,gamepadInputFor,createGamepadController,create};
+  const api={DEFAULT_BINDINGS,ACTIONS,DEFAULT_GAMEPAD_DEADZONE,DEFAULT_CAMERA_MODE,CAMERA_MODES,validBindableCode,validInteractionCode,validBindings,validGamepadDeadzone,labelFor,gamepadLabels,gamepadInputFor,createGamepadController,create};
   if(globalThis.window)globalThis.window.VibePlayerControls=api;
   else globalThis.VibePlayerControls=api;
 })();

@@ -65,7 +65,9 @@
     }
     const world=new T.Scene();
     const art=makeArt(T);
-    const camera=new T.OrthographicCamera(-10,10,10,-10,0.1,450);
+    const editorCamera=new T.OrthographicCamera(-10,10,10,-10,0.1,450);
+    const firstPersonCamera=options.playerCameraSettings===true?new T.PerspectiveCamera(68,1,0.1,900):null;
+    let camera=editorCamera;
     const ambient=new T.HemisphereLight(0xffffff,0xb0a893,1.86);
     const sun=new T.DirectionalLight(0xfff0cc,2.5);
     sun.castShadow=true;
@@ -81,6 +83,8 @@
     container.appendChild(transformOverlay);
     const lookAt=new T.Vector3(), ray=new T.Raycaster(), ndc=new T.Vector2();
     let target=new T.Vector3(0,0,0), yaw=0.56, pitch=0.53, zoom=1;
+    const cameraModes=new Set(['follow','firstPerson','topDown','fixed']);
+    let cameraMode=cameraModes.has(options.cameraMode)?options.cameraMode:'follow',fixedCameraBoundsCache=null,cameraTransition=null,cameraObstructionDistance=null,cameraObstructionElapsed=0;
     let mode='edit', actor=null, score=0, remaining=null;
     let runtime=null, generation=0, jumps=0,uiViewportRevision=1,uiViewportSize=null;
     let previousRenderPoses=null,currentRenderPoses=null,previousRenderAt=0,currentRenderAt=0;
@@ -124,25 +128,114 @@
       return viewport;
     }
 
+    function fixedCameraBounds(){
+      let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      const point=new T.Vector3();
+      world.updateMatrixWorld(true);
+      for(const {mesh} of records.values())mesh.traverse(node=>{
+        if(!node.isMesh||!node.geometry)return;
+        node.geometry.computeBoundingBox();
+        const box=node.geometry.boundingBox;
+        if(!box||!Number.isFinite(box.min.x)||!Number.isFinite(box.max.x)||!Number.isFinite(box.min.y)||!Number.isFinite(box.max.y)||!Number.isFinite(box.min.z)||!Number.isFinite(box.max.z))return;
+        node.updateWorldMatrix(true,false);
+        for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+          point.set(x,y,z).applyMatrix4(node.matrixWorld);
+          minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
+          minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);
+          minZ=Math.min(minZ,point.z);maxZ=Math.max(maxZ,point.z);
+        }
+      });
+      if(!Number.isFinite(minX)||!Number.isFinite(minY)||!Number.isFinite(minZ))return {center:new T.Vector3(0,0.65,0),halfX:5.1,halfY:1,halfZ:5.1};
+      return {center:new T.Vector3((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2),halfX:(maxX-minX)/2,halfY:(maxY-minY)/2,halfZ:(maxZ-minZ)/2};
+    }
+
     function updateCamera(delta, instant=false) {
-      if(mode!=='edit' && actor) {
+      const playing=mode!=='edit';
+      if(options.playerCameraSettings!==true){
+        camera=editorCamera;
+        if(playing&&actor){
+          const a=actor.mesh.position;
+          const t=instant?1:1-Math.exp(-delta*4);
+          target.lerp(lookAt.set(a.x*0.78,0.60+a.y*0.34,a.z*0.78),t);
+        }
+        const aspect=width/height,base=playing?Math.max(5.1,7.7/aspect):Math.max(extent.rz*0.96,extent.rx*1.20/aspect);
+        const half=base/zoom,distance=Math.max(45,Math.hypot(extent.rx,extent.rz)*1.85);
+        camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
+        camera.far=distance+extent.rx+extent.rz+100;camera.up.set(0,1,0);camera.updateProjectionMatrix();
+        camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);
+        camera.lookAt(target);camera.updateMatrixWorld();updateLogicalEntityMarkers();
+        world.fog.near=distance+Math.min(extent.rx,extent.rz)*0.8;
+        world.fog.far=distance+Math.max(36,extent.rx*1.8);
+        return;
+      }
+      camera=playing&&cameraMode==='firstPerson'?firstPersonCamera:editorCamera;
+      if(playing && actor && cameraMode!=='fixed' && cameraMode!=='firstPerson') {
         const a=actor.mesh.position;
         const t=instant ? 1 : 1-Math.exp(-delta*4);
         target.lerp(lookAt.set(a.x*0.78,0.60+a.y*0.34,a.z*0.78),t);
       }
       const aspect=width/height;
-      const base=mode==='edit' ? Math.max(extent.rz*0.96, extent.rx*1.20/aspect) : Math.max(5.1,7.7/aspect);
-      const half=base/zoom;
-      const distance=Math.max(45,Math.hypot(extent.rx,extent.rz)*1.85);
-      camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-      camera.far=distance+extent.rx+extent.rz+100;
-      camera.updateProjectionMatrix();
-      camera.position.set(
-        target.x+Math.sin(yaw)*Math.cos(pitch)*distance,
-        target.y+Math.sin(pitch)*distance,
-        target.z+Math.cos(yaw)*Math.cos(pitch)*distance
-      );
-      camera.lookAt(target); camera.updateMatrixWorld();
+      const base=playing ? Math.max(5.1,7.7/aspect) : Math.max(extent.rz*0.96, extent.rx*1.20/aspect);
+      let half=base/zoom;
+      let fixedDepthHalf=0;
+      let distance=Math.max(45,Math.hypot(extent.rx,extent.rz)*1.85);
+      let desiredPosition,desiredTarget=target.clone();
+      if(camera===firstPersonCamera&&actor){
+        const direction=actor.mesh.getWorldDirection(new T.Vector3()).normalize();
+        desiredPosition=actor.mesh.position.clone().add(new T.Vector3(0,1.32,0)).addScaledVector(direction,0.12);
+        desiredTarget=desiredPosition.clone().addScaledVector(direction,12);
+        camera.fov=68;camera.aspect=aspect;camera.near=0.08;camera.far=900;camera.updateProjectionMatrix();
+        camera.up.set(0,1,0);
+      }else{
+        if(playing&&cameraMode==='topDown'){yaw=0;pitch=1.52;}
+        if(playing&&cameraMode==='fixed'){
+          if(!fixedCameraBoundsCache)fixedCameraBoundsCache=fixedCameraBounds();
+          desiredTarget.copy(fixedCameraBoundsCache.center);target.copy(fixedCameraBoundsCache.center);
+          const bounds=fixedCameraBoundsCache,rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
+          const upX=-Math.sin(yaw)*Math.sin(pitch),upY=Math.cos(pitch),upZ=-Math.cos(yaw)*Math.sin(pitch);
+          const projectedHalfWidth=Math.abs(rightX)*bounds.halfX+Math.abs(rightZ)*bounds.halfZ;
+          const projectedHalfHeight=Math.abs(upX)*bounds.halfX+Math.abs(upY)*bounds.halfY+Math.abs(upZ)*bounds.halfZ;
+          const viewX=Math.sin(yaw)*Math.cos(pitch),viewY=Math.sin(pitch),viewZ=Math.cos(yaw)*Math.cos(pitch);
+          fixedDepthHalf=Math.abs(viewX)*bounds.halfX+Math.abs(viewY)*bounds.halfY+Math.abs(viewZ)*bounds.halfZ;
+          distance=Math.max(distance,fixedDepthHalf+1);
+          half=Math.max(half,Math.max(projectedHalfHeight,projectedHalfWidth/aspect)*1.08);
+        }
+        if(playing&&cameraMode==='topDown')camera.up.set(0,0,-1);else camera.up.set(0,1,0);
+        camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
+        camera.far=distance+Math.max(extent.rx+extent.rz+100,fixedDepthHalf+10);
+        camera.updateProjectionMatrix();
+        desiredPosition=new T.Vector3(
+          desiredTarget.x+Math.sin(yaw)*Math.cos(pitch)*distance,
+          desiredTarget.y+Math.sin(pitch)*distance,
+          desiredTarget.z+Math.cos(yaw)*Math.cos(pitch)*distance
+        );
+        if(playing&&options.playerCameraSettings===true&&(cameraMode==='follow'||cameraMode==='topDown')&&actor&&content){
+          const direction=desiredPosition.clone().sub(desiredTarget).normalize();
+          cameraObstructionElapsed+=Math.max(0,delta);
+          if(instant||cameraObstructionElapsed>=0.05){
+            ray.set(desiredTarget,direction);ray.far=distance;
+            const obstruction=ray.intersectObject(content,true).find(hit=>{
+              let node=hit.object;
+              while(node){if(node===actor.mesh)return false;node=node.parent;}
+              return hit.distance>0.45&&hit.object.visible&&!(hit.object.material?.transparent&&hit.object.material.opacity<0.8);
+            });
+            cameraObstructionDistance=obstruction?Math.max(0.25,obstruction.distance-0.45):null;
+            cameraObstructionElapsed=0;
+          }
+          if(Number.isFinite(cameraObstructionDistance))distance=Math.min(distance,cameraObstructionDistance);
+          desiredPosition.copy(desiredTarget).addScaledVector(direction,distance);
+        }else{
+          cameraObstructionDistance=null;cameraObstructionElapsed=0;
+        }
+      }
+      if(cameraTransition&&playing){
+        const progress=1-cameraTransition.remaining/0.38,blend=progress*progress*(3-2*progress);
+        camera.position.lerpVectors(cameraTransition.fromPosition,desiredPosition,blend);
+        lookAt.lerpVectors(cameraTransition.fromTarget,desiredTarget,blend);
+        cameraTransition.remaining=Math.max(0,cameraTransition.remaining-Math.max(0,delta));
+        if(cameraTransition.remaining===0)cameraTransition=null;
+      }else{camera.position.copy(desiredPosition);lookAt.copy(desiredTarget);}
+      camera.lookAt(lookAt); camera.updateMatrixWorld();
       updateLogicalEntityMarkers();
       // Fog begins behind the main island and affects the distant islands first.
       world.fog.near=distance+Math.min(extent.rx,extent.rz)*0.8;
@@ -814,6 +907,7 @@
       if(savedView) {
         target.copy(savedView.target); yaw=savedView.yaw; pitch=savedView.pitch; zoom=savedView.zoom; savedView=null;
       }
+      fixedCameraBoundsCache=null;cameraTransition=null;cameraObstructionDistance=null;cameraObstructionElapsed=0;camera=editorCamera;
       resetMeshes();
       select(selectedIds);
       updateCamera(0,true);
@@ -933,7 +1027,7 @@
         if (remaining!==null && Number.isFinite(entry.visit?.remaining)) remaining=Math.ceil(entry.visit.remaining);
       }
       lastTime=performance.now();
-      yaw=0.34; pitch=0.62; zoom=1;
+      yaw=cameraMode==='topDown'?0:0.34; pitch=cameraMode==='topDown'?1.52:0.62; zoom=1;fixedCameraBoundsCache=options.playerCameraSettings===true&&cameraMode==='fixed'?fixedCameraBounds():null;cameraTransition=null;
       updateCamera(0,true);
       canvas.focus({preventScroll:true});
       tell('엔진 시작 중…');
@@ -1004,6 +1098,19 @@
       updateCamera(0,true);
       updateSelectionGizmo();
       updateTransformGizmo();
+    }
+    function setCameraMode(value){
+      if(options.playerCameraSettings!==true||!cameraModes.has(value))return false;
+      if(cameraMode===value)return true;
+      if(mode==='edit'){cameraMode=value;return true;}
+      const fromPosition=camera.position.clone(),fromDirection=camera.getWorldDirection(new T.Vector3()).normalize();
+      const fromTarget=fromPosition.clone().addScaledVector(fromDirection,camera===firstPersonCamera?12:Math.max(1,camera.position.distanceTo(target)));
+      cameraMode=value;
+      fixedCameraBoundsCache=value==='fixed'?fixedCameraBounds():null;
+      if(value==='topDown'){yaw=0;pitch=1.52;}else if(value==='follow'||value==='fixed'){yaw=0.34;pitch=0.62;}
+      cameraTransition={fromPosition,fromTarget,remaining:0.38};
+      updateCamera(0,false);
+      return true;
     }
     function focus(id){
       const entry=records.get(id);
@@ -1375,7 +1482,7 @@
       clearRuntime();clearContent();art.dispose();ring.geometry.dispose();ringMat.dispose();portalMaterial.dispose();
       sun.shadow.dispose();renderer?.dispose();fallbackNote?.remove();canvas.remove();
     }
-    return {setScene,select,play,enterLevel,stop,dispose,setView,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput,captureProgressVisit};
+    return {setScene,select,play,enterLevel,stop,dispose,setView,setCameraMode,focus,graphicsInfo,nativeFrame,setTransformTool,setTransformSpace,setTransformPivot,setTransformSnap,setInteractionCode,setInputBindings,setGamepadInput,restoreGamepadInput,captureProgressVisit};
   }
   window.VibeEngine.mount=mount;
 })();

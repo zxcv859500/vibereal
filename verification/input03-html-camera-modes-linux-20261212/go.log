@@ -1,0 +1,36 @@
+=== RUN   TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave
+--- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave (0.02s)
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11
+=== RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/13
+--- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding (0.12s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2 (0.01s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11 (0.02s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/13 (0.02s)
+=== RUN   TestGameReleaseHTMLDefaultsAndInheritedTitle
+--- PASS: TestGameReleaseHTMLDefaultsAndInheritedTitle (0.03s)
+=== RUN   TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency
+--- PASS: TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency (0.01s)
+=== RUN   TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade
+--- PASS: TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade (0.01s)
+=== RUN   TestGameReleaseHTMLExportsReferencedWAVAudio
+--- PASS: TestGameReleaseHTMLExportsReferencedWAVAudio (0.00s)
+=== RUN   TestGameReleaseHTMLRetainsUnsupportedFormat12Guard
+--- PASS: TestGameReleaseHTMLRetainsUnsupportedFormat12Guard (0.00s)
+=== RUN   TestGameReleaseHTMLFormat13CoreAndFeatureGates
+--- PASS: TestGameReleaseHTMLFormat13CoreAndFeatureGates (0.25s)
+=== RUN   TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides
+--- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides (0.03s)
+=== RUN   TestGameReleaseHTMLPortalProgressIdentity
+--- PASS: TestGameReleaseHTMLPortalProgressIdentity (0.01s)
+PASS
+ok  	vibereal.studio/editor/internal/studio	0.481s
