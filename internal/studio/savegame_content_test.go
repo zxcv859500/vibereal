@@ -126,6 +126,17 @@ func TestSavegameContentMetadataAndRuntimeBoundary(t *testing.T) {
 	}
 }
 
+func TestSavegameContentIgnoresHTMLPlayerCameraPreference(t *testing.T) {
+	project := browserMultiLevelFixture(t)
+	project.DefaultCameraMode = "follow"
+	follow := contentHashForTest(t, contentProjectBytes(t, project))
+	project.DefaultCameraMode = "fixed"
+	fixed := contentHashForTest(t, contentProjectBytes(t, project))
+	if follow != fixed {
+		t.Fatal("changing the HTML player camera preference invalidated saved gameplay progress")
+	}
+}
+
 func TestSavegameContentIncludesAuthoredDataAndOrder(t *testing.T) {
 	ui := gameUITestProject(t)
 	uiHash := contentHashForTest(t, contentProjectBytes(t, ui))

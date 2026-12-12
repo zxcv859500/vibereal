@@ -475,6 +475,11 @@ test('HTML admits format13 core projects only with their required project functi
   }finally{h.dispose();}
 });
 
+test('standalone HTML runtime rejects an invalid authored player camera default',()=>{
+  const data=project([level('a',null)]);data.version=13;data.projectFunctions=[];data.defaultPlayerCameraMode='orbit';
+  assert.throws(()=>window.VibeLevels.mount({},data),/기본 카메라 시점/);
+});
+
 test('standalone worker compiles format13 composite behavior before simulation start',()=>{
   const sample=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/Generic-Health-Inventory.vibereal.json'),'utf8'));
   const scene=structuredClone(sample.levels[0].scene);

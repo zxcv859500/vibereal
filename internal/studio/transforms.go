@@ -125,6 +125,9 @@ func (s *Scene) promoteVersion() {
 func (p *GameProject) promoteVersion() {
 	p.promoteIdentityVersion()
 	p.promoteReleaseVersion()
+	if p.DefaultCameraMode != "" {
+		p.Version = max(p.Version, gameProjectCameraModeVersion)
+	}
 	if projectHasBaseColorTextures(*p) || projectHasUVOrigins(*p) {
 		p.Version = max(p.Version, gameProjectBaseColorAssetsVersion)
 	}

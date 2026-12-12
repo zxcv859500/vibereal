@@ -10,13 +10,14 @@ import (
 func TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats(t *testing.T) {
 	project := componentTypesProjectFixture()
 	project.Version = gameProjectFormatVersion
+	project.DefaultCameraMode = "fixed"
 	raw, err := json.Marshal(project)
 	if err != nil {
 		t.Fatal("marshal current format:", err)
 	}
 	loaded, err := parseProject(raw)
-	if err != nil || loaded.Version != gameProjectFormatVersion {
-		t.Fatalf("current format %d was not accepted: version=%d err=%v", gameProjectFormatVersion, loaded.Version, err)
+	if err != nil || loaded.Version != gameProjectFormatVersion || loaded.DefaultCameraMode != "fixed" {
+		t.Fatalf("current format %d camera mode was not accepted: version=%d mode=%q err=%v", gameProjectFormatVersion, loaded.Version, loaded.DefaultCameraMode, err)
 	}
 
 	legacy17 := componentTypesProjectFixture()
@@ -42,6 +43,39 @@ func TestProjectCoreVersionBoundaryRejectsReservedAndFutureFormats(t *testing.T)
 			}
 			if !bytes.Equal(unsupported, originalUnsupported) {
 				t.Fatal("rejecting an unsupported format mutated its input")
+			}
+		})
+	}
+}
+
+func TestProjectCameraModeRequiresFormat24AndUsesKnownValues(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		version int
+		mode    string
+		valid   bool
+	}{
+		{name: "follow", version: gameProjectCameraModeVersion, mode: "follow", valid: true},
+		{name: "first person", version: gameProjectCameraModeVersion, mode: "firstPerson", valid: true},
+		{name: "top down", version: gameProjectCameraModeVersion, mode: "topDown", valid: true},
+		{name: "fixed", version: gameProjectCameraModeVersion, mode: "fixed", valid: true},
+		{name: "old format", version: gameProjectAudioAssetsVersion, mode: "fixed"},
+		{name: "unknown mode", version: gameProjectCameraModeVersion, mode: "orbit"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			project := componentTypesProjectFixture()
+			project.Version = test.version
+			project.DefaultCameraMode = test.mode
+			raw, err := json.Marshal(project)
+			if err != nil {
+				t.Fatal("marshal project:", err)
+			}
+			_, err = parseProject(raw)
+			if test.valid && err != nil {
+				t.Fatal("valid camera mode rejected:", err)
+			}
+			if !test.valid && err == nil {
+				t.Fatal("invalid camera mode project accepted")
 			}
 		})
 	}

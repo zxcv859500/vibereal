@@ -82,7 +82,7 @@ func TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding(t *testing.T) {
 			if strings.Count(page, icon) != 1 || strings.Contains(string(raw), p.Release.Icon.PNG) || strings.Contains(page, "@@GAME_ICON@@") {
 				t.Fatal("favicon missing or bundled into runtime data")
 			}
-			if strings.Contains(page, "@@PLAYER_CONTROLS@@") || !strings.Contains(page, "조작 설정") || !strings.Contains(page, "player-input:v2:") || !strings.Contains(page, "bind-jump") || !strings.Contains(page, "bind-restart") || !strings.Contains(page, "setGamepadInput") || !strings.Contains(page, "gamepadconnected") || !strings.Contains(page, "gamepaddisconnected") || !strings.Contains(page, "gamepad-vibration") || !strings.Contains(page, "gamepad-deadzone") || !strings.Contains(page, `id="player-camera-mode"`) || !strings.Contains(page, "cameraMode:inputSettings.cameraMode") || !strings.Contains(page, "playerCameraSettings:true") || !strings.Contains(page, "inputSettings.mount(game.setInputBindings,game.setGamepadInput,game.setCameraMode)") {
+			if strings.Contains(page, "@@PLAYER_CONTROLS@@") || !strings.Contains(page, "조작 설정") || !strings.Contains(page, "player-input:v2:") || !strings.Contains(page, "bind-jump") || !strings.Contains(page, "bind-restart") || !strings.Contains(page, "setGamepadInput") || !strings.Contains(page, "gamepadconnected") || !strings.Contains(page, "gamepaddisconnected") || !strings.Contains(page, "gamepad-vibration") || !strings.Contains(page, "gamepad-deadzone") || !strings.Contains(page, `id="player-camera-mode"`) || !strings.Contains(page, `id="reset-camera-mode"`) || !strings.Contains(page, "defaultCameraMode:scene.defaultPlayerCameraMode") || !strings.Contains(page, "cameraMode:inputSettings.cameraMode") || !strings.Contains(page, "playerCameraSettings:true") || !strings.Contains(page, "inputSettings.mount(game.setInputBindings,game.setGamepadInput,game.setCameraMode)") {
 				t.Fatal("HTML player keyboard/gamepad input settings were not embedded")
 			}
 			after, _ := p.portable()
@@ -90,6 +90,31 @@ func TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding(t *testing.T) {
 				t.Fatal("export changed authoring source")
 			}
 		})
+	}
+}
+
+func TestHTMLGameUsesAuthoredProjectCameraDefault(t *testing.T) {
+	project := browserMultiLevelFixture(t)
+	project.DefaultCameraMode = "topDown"
+	if err := project.validate(); err != nil {
+		t.Fatal("invalid authored camera project:", err)
+	}
+	page, err := (&studio{files: os.DirFS("../../web")}).exportGame(project)
+	if err != nil {
+		t.Fatal("export authored camera project:", err)
+	}
+	var payload struct {
+		Version           int    `json:"version"`
+		DefaultCameraMode string `json:"defaultPlayerCameraMode"`
+	}
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil {
+		t.Fatal("decode HTML camera payload:", err)
+	}
+	if payload.Version != 13 || payload.DefaultCameraMode != "topDown" {
+		t.Fatalf("HTML payload lost the authored default or runtime downgrade: %+v", payload)
+	}
+	if !strings.Contains(page, "defaultCameraMode:scene.defaultPlayerCameraMode") || !strings.Contains(page, `id="reset-camera-mode"`) {
+		t.Fatal("HTML player does not initialize from and offer reset to the authored default")
 	}
 }
 
@@ -106,7 +131,7 @@ func TestGameReleaseHTMLDefaultsAndInheritedTitle(t *testing.T) {
 		if err != nil || core.Name != p.Name || core.Version != 3 || core.Release != nil || strings.Contains(page, `rel="icon"`) || strings.Contains(page, "@@GAME_ICON@@") {
 			t.Fatal("default/inherited HTML identity", err)
 		}
-		if strings.Contains(page, "@@PLAYER_CONTROLS@@") || !strings.Contains(page, "inputSettings.mount(game.setInputBindings,game.setGamepadInput,game.setCameraMode)") || !strings.Contains(page, "gamepad-vibration") || !strings.Contains(page, "gamepad-deadzone") || !strings.Contains(page, `id="player-camera-mode"`) {
+		if strings.Contains(page, "@@PLAYER_CONTROLS@@") || !strings.Contains(page, "inputSettings.mount(game.setInputBindings,game.setGamepadInput,game.setCameraMode)") || !strings.Contains(page, "gamepad-vibration") || !strings.Contains(page, "gamepad-deadzone") || !strings.Contains(page, `id="player-camera-mode"`) || !strings.Contains(page, `id="reset-camera-mode"`) {
 			t.Fatal("default HTML export omitted the standalone keyboard/gamepad control settings")
 		}
 	}
@@ -255,10 +280,10 @@ func TestGameReleaseHTMLExportsReferencedWAVAudio(t *testing.T) {
 func TestUsedInLevelTracksAudioFromAllLogicContainers(t *testing.T) {
 	used := make(map[string]bool)
 	usedInLevel(used, Scene{Logic: &GameplayLogic{
-		Rules: []LogicRule{{Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_rule"}}}},
+		Rules:     []LogicRule{{Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_rule"}}}},
 		Functions: []LogicFunction{{Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_function"}}}},
 		StateMachines: []LogicStateMachine{{
-			States: []LogicState{{OnEnter: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_enter"}}, OnExit: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_exit"}}}},
+			States:      []LogicState{{OnEnter: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_enter"}}, OnExit: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_exit"}}}},
 			Transitions: []LogicStateTransition{{Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_transition"}}}},
 		}},
 	}})

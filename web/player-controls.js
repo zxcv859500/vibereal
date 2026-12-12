@@ -10,6 +10,7 @@
   const DEFAULT_GAMEPAD_DEADZONE=0.25;
   const DEFAULT_CAMERA_MODE='follow';
   const CAMERA_MODES=Object.freeze(['follow','firstPerson','topDown','fixed']);
+  const CAMERA_MODE_LABELS=Object.freeze({follow:'3인칭 따라가기',firstPerson:'1인칭',topDown:'탑다운',fixed:'고정 화면'});
   const EMPTY_GAMEPAD_INPUT=Object.freeze({left:false,right:false,up:false,down:false,jump:false,interact:false,restart:false});
 
   function validBindableCode(code) {
@@ -201,8 +202,9 @@
     return {start,refresh,dispose};
   }
 
-  function create(identity,{document:doc=globalThis.document,window:win=globalThis.window,storage:providedStorage,navigator:providedNavigator,
+  function create(identity,{document:doc=globalThis.document,window:win=globalThis.window,storage:providedStorage,navigator:providedNavigator,defaultCameraMode:authoredCameraMode,
     requestAnimationFrame:providedRAF,cancelAnimationFrame:providedCAF}={}) {
+    const defaultCameraMode=CAMERA_MODES.includes(authoredCameraMode)?authoredCameraMode:DEFAULT_CAMERA_MODE;
     const suffix=encodeURIComponent(String(identity||'default')).slice(0,512);
     const storageKey='vibereal:player-input:v2:'+suffix;
     const legacyStorageKey='vibereal:player-input:v1:'+suffix;
@@ -251,8 +253,8 @@
     }
 
     function readCameraMode(){
-      try{const value=storage?.getItem(cameraModeStorageKey);return CAMERA_MODES.includes(value)?value:DEFAULT_CAMERA_MODE;}
-      catch{storageAvailable=false;return DEFAULT_CAMERA_MODE;}
+      try{const value=storage?.getItem(cameraModeStorageKey);return CAMERA_MODES.includes(value)?value:defaultCameraMode;}
+      catch{storageAvailable=false;return defaultCameraMode;}
     }
 
     let bindings=readBindings(),cameraMode=readCameraMode(),waitingAction=null,onChange=()=>{},onGamepadInput=()=>{},onCameraMode=()=>{},mounted=false;
@@ -279,7 +281,7 @@
       }
       if(gamepadDeadzoneValue)gamepadDeadzoneValue.textContent=Math.round(gamepadDeadzone*100)+'%';
       if(cameraModeSelect)cameraModeSelect.value=cameraMode;
-      if(cameraModeStatus)cameraModeStatus.textContent=storageAvailable?'시점 설정은 게임별로 이 브라우저에 저장됩니다.':'브라우저 저장소를 사용할 수 없어 현재 탭에서만 적용됩니다.';
+      if(cameraModeStatus)cameraModeStatus.textContent=storageAvailable?'제작자 기본값: '+CAMERA_MODE_LABELS[defaultCameraMode]+' · 변경은 이 브라우저에 저장됩니다.':'제작자 기본값: '+CAMERA_MODE_LABELS[defaultCameraMode]+' · 저장소가 없어 현재 탭에서만 적용됩니다.';
       if(vibrationStatus){
         if(!lastGamepadStatus?.apiAvailable)vibrationStatus.textContent='이 브라우저에서는 게임패드 진동을 사용할 수 없습니다.';
         else if(!lastGamepadStatus?.vibrationSupported)vibrationStatus.textContent='진동 설정은 호환되는 게임패드에서만 적용됩니다.';
@@ -353,11 +355,20 @@
       const openButton=doc?.getElementById('input-settings');
       const closeButton=doc?.getElementById('close-input-settings');
       const resetButton=doc?.getElementById('reset-input');
+      const resetCameraButton=doc?.getElementById('reset-camera-mode');
       openButton?.addEventListener('click',()=>{dialog?.showModal?.();gamepadController?.refresh();});
       closeButton?.addEventListener('click',()=>{dialog?.close?.();gamepadController?.refresh();});
       resetButton?.addEventListener('click',()=>{
         waitingAction=null;
         save(DEFAULT_BINDINGS,'기본 조작 키를 복원했습니다.');
+      });
+      resetCameraButton?.addEventListener('click',()=>{
+        cameraMode=defaultCameraMode;
+        let saved=false;
+        try{if(storage){storage.setItem(cameraModeStorageKey,cameraMode);saved=true;}else storageAvailable=false;}
+        catch{storageAvailable=false;}
+        onCameraMode(cameraMode);
+        updateView(saved?'제작자 기본 카메라 시점을 적용했습니다.':'제작자 기본 시점을 적용했지만 브라우저 저장소를 사용할 수 없습니다.');
       });
       dialog?.addEventListener('close',()=>{if(waitingAction)stopCapture('키 지정이 취소되었습니다.');gamepadController?.refresh();});
       vibrationToggle?.addEventListener('change',event=>{

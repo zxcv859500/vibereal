@@ -1,0 +1,74 @@
+{
+  "feature": "INPUT-03 authored default camera mode for standalone HTML games",
+  "source_commit": "81cff61fffa183d3e7e03926337305cc73b2d504",
+  "created_at_utc": "2026-12-12T10:04:29Z",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)"
+  },
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestProjectCoreVersionBoundary|TestProjectCameraMode|TestHTMLGameUsesAuthoredProjectCameraDefault|TestGameReleaseHTML|TestSavegameContentIgnoresHTMLPlayerCameraPreference|TestBrowserProject' -count=1",
+      "result": "pass",
+      "log": "go-targeted.log"
+    },
+    {
+      "command": "node --test tests/player-controls.test.cjs tests/levels.test.cjs tests/gameplay-roles.test.cjs",
+      "result": "45/45 pass",
+      "log": "node-targeted.log"
+    },
+    {
+      "commands": [
+        "go run . --serve --port 0 --data-dir /tmp/vibereal-authored-camera",
+        "VIBEREAL_INSTANCE=/tmp/vibereal-authored-camera/instance.json node tests/browser-authored-camera.cjs"
+      ],
+      "result": "pass: save/reload, .vibereal bundle/unbundle roundtrip, HTML export and player default/reset in Chromium",
+      "log": "chromium.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "pass",
+      "log": "go-vet.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/player-controls.js && node --check web/runtime/levels.js && node --check tests/browser-authored-camera.cjs && git diff --check",
+      "result": "pass"
+    }
+  ],
+  "github_actions": {
+    "started_or_rerun": false,
+    "local_results_published_as_checks": false
+  },
+  "limitations": [
+    "Mac and Windows native Studio/player format-24 support was not built or exercised; this format is authored and consumed in the browser Studio and standalone HTML path.",
+    "Chromium checked the exported game over loopback HTTP using Linux software rendering. Physical GPU, device, and file:// opening were not verified."
+  ],
+  "source_sha256": {
+    "internal/studio/desktop_savegame.go": "eca2614805708edb88cb5abacd81af288f079b203bcd322da0b61bd28f1584e3",
+    "internal/studio/export.go": "5b28ad6479ec92e41694c35234d4c14adfd30e56a3277252f80dba2d6f39b8c9",
+    "internal/studio/export_release_html_test.go": "1d0058a8fbd08139b67a1d4ed04aaeda0e055545a5dce307b5cc1509a50f1447",
+    "internal/studio/game_ui.go": "b201fd818fdff8e94384f77af0e55b5426ada19d73c4ee0d6458914607e1c043",
+    "internal/studio/levels.go": "3257800147ed1f810b265a06565d538d088354e2b52ac7af47e6dc63a67cac26",
+    "internal/studio/prefab_resolve.go": "bd8f0c57805fac1cbc22905f62f3df8dbf4be9f4578f1d464467c0321e50b5b8",
+    "internal/studio/project_camera.go": "3eba12a8c4cc22a73ca34367e7177f5bdc88bb9da11f243e2da2e94cb9ea73e1",
+    "internal/studio/project_format_boundary_test.go": "54006671b21aacb3cb38dd7f7356bbd781c67f7038f343de60b951b0a7ad2781",
+    "internal/studio/savegame_content.go": "66f86419de9c7f39e76507ada72def67ec388284494af3f5c9d1da80c5a2efc2",
+    "internal/studio/savegame_content_test.go": "90932a63f0eefa471d13622e26ef8873cb2fe26f0cd33cd45a386449fa8cb9d8",
+    "internal/studio/server.go": "842eb216865ac2c1c15c19da40875a99ea970b7dbc1891dac04a30813d4b113e",
+    "internal/studio/transforms.go": "12d61e4d815091aaf53b10f2c6ee83bd0d4f36ad6a5a14389ed5b3b8f6600bb9",
+    "package.json": "3d0e174e16716e6d675529c2f4583ca769c792175dbf18703d493c1a370f9072",
+    "tests/browser-authored-camera.cjs": "016c52b1ed5f3b46f077895689734a214c95204f1c6f0dc19d32d985605559d2",
+    "tests/gameplay-roles.test.cjs": "a859579b660075ce9245ddc2b7a124882a959aedf3874d0a880b409c6df74726",
+    "tests/levels.test.cjs": "6fd68964f23b7d713453bf0f897a206e76dbd576de877267d326ace05a9a4c02",
+    "tests/player-controls.test.cjs": "b52aa2d96bb52dfa68331129670ce64398645ae13e0f3b90995782da542247f4",
+    "web/editor.js": "1806cd7dc7a7da7a5b0a3095a185fd3967d20b19413c73b21daf765a641b72a5",
+    "web/index.html": "8ce6a1aff15616af6d29826b4762076988e904a5aa61b06791b4bb4e0d65b568",
+    "web/manual.html": "8c2c76c658aceeed60594ca986a33d12c07a3c3102d1401472ffc34cfe279097",
+    "web/player-controls.js": "2e41b2317e1e48e4f71ba545e644515bba7c686213d0f029e8adfe03d43ba769",
+    "web/player.tmpl": "55a27fbddeb168afd6ea7509c306bd397d62ba27940e0cce61126865f20e9d68",
+    "web/runtime/levels.js": "4f79cd66525e884585cae82844d7c1590cf75b99a9b2238fa6a501e7d74317c0",
+    "web/scene/components.js": "d5dbb807782ec20b7964e0ce42481d29a6a1b32d1b08b0297275163e5e68e430"
+  }
+}

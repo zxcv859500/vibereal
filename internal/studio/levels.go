@@ -17,21 +17,22 @@ import (
 // Level scenes own actors and rules. The library lives in the project so actor
 // references remain valid when a level is duplicated or another level opens.
 type GameProject struct {
-	Version          int                         `json:"version"`
-	Name             string                      `json:"name"`
-	StartLevelID     string                      `json:"startLevelId"`
-	ActiveLevelID    string                      `json:"activeLevelId"`
-	Assets           []Asset                     `json:"assets,omitempty"`
-	AssetSources     map[string]string           `json:"assetSources,omitempty"`
-	Levels           []Level                     `json:"levels"`
-	ProjectFunctions []LogicFunction             `json:"projectFunctions,omitempty"`
-	Prefabs          []PrefabDefinition          `json:"prefabs,omitempty"`
-	PrefabInstances  []PrefabInstance            `json:"prefabInstances,omitempty"`
-	PrefabRuleOrders map[string][]PrefabRuleSlot `json:"prefabRuleOrders,omitempty"`
-	ComponentTypes   []ComponentTypeDefinition   `json:"componentTypes,omitempty"`
-	UI               *GameUI                     `json:"ui,omitempty"`
-	Release          *gamerelease.Settings       `json:"-"`
-	Identity         *gameidentity.Settings      `json:"-"`
+	Version           int                         `json:"version"`
+	Name              string                      `json:"name"`
+	StartLevelID      string                      `json:"startLevelId"`
+	ActiveLevelID     string                      `json:"activeLevelId"`
+	Assets            []Asset                     `json:"assets,omitempty"`
+	AssetSources      map[string]string           `json:"assetSources,omitempty"`
+	Levels            []Level                     `json:"levels"`
+	ProjectFunctions  []LogicFunction             `json:"projectFunctions,omitempty"`
+	Prefabs           []PrefabDefinition          `json:"prefabs,omitempty"`
+	PrefabInstances   []PrefabInstance            `json:"prefabInstances,omitempty"`
+	PrefabRuleOrders  map[string][]PrefabRuleSlot `json:"prefabRuleOrders,omitempty"`
+	ComponentTypes    []ComponentTypeDefinition   `json:"componentTypes,omitempty"`
+	UI                *GameUI                     `json:"ui,omitempty"`
+	DefaultCameraMode string                      `json:"defaultCameraMode,omitempty"`
+	Release           *gamerelease.Settings       `json:"-"`
+	Identity          *gameidentity.Settings      `json:"-"`
 }
 
 type Level struct {
@@ -81,7 +82,7 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("프리팹 규칙 순서: %w", err)
 		}
 	}
-	if err := rejectNullFields(data, "assets", "assetSources", "projectFunctions", "prefabs", "prefabInstances", "prefabRuleOrders", "componentTypes", "ui"); err != nil {
+	if err := rejectNullFields(data, "assets", "assetSources", "projectFunctions", "prefabs", "prefabInstances", "prefabRuleOrders", "componentTypes", "ui", "defaultCameraMode"); err != nil {
 		return err
 	}
 	var decoded wire
@@ -97,6 +98,12 @@ func (p *GameProject) UnmarshalJSON(data []byte) error {
 	}
 	if projectHasAudioAssets(next) && next.Version < gameProjectAudioAssetsVersion {
 		return errors.New("WAV 오디오 에셋에는 프로젝트 형식 23이 필요합니다.")
+	}
+	if next.DefaultCameraMode != "" && next.Version < gameProjectCameraModeVersion {
+		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")
+	}
+	if next.DefaultCameraMode != "" && !validProjectCameraMode(next.DefaultCameraMode) {
+		return errors.New("프로젝트 기본 카메라 시점을 확인하세요.")
 	}
 	if projectHasBaseColorTextures(next) && next.Version < gameProjectBaseColorAssetsVersion {
 		return errors.New("메시 기본색 이미지 참조에는 프로젝트 형식 21이 필요합니다.")
@@ -276,7 +283,7 @@ func parseProject(raw json.RawMessage) (GameProject, error) {
 			return p, err
 		}
 		p = singleLevel(s)
-	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion:
+	case gameComponentTypesVersion, gameProjectAssetSourceVersion, gameProjectMeshAttributesVersion, gameProjectTypedAssetsVersion, gameProjectBaseColorAssetsVersion, gameProjectAssetBundleFoldersVersion, gameProjectAudioAssetsVersion, gameProjectCameraModeVersion:
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return p, err
 		}
@@ -329,6 +336,12 @@ func (p *GameProject) validate() error {
 	}
 	if projectHasAudioAssets(*p) && p.Version < gameProjectAudioAssetsVersion {
 		return errors.New("WAV 오디오 에셋에는 프로젝트 형식 23이 필요합니다.")
+	}
+	if p.DefaultCameraMode != "" && p.Version < gameProjectCameraModeVersion {
+		return errors.New("기본 카메라 시점에는 프로젝트 형식 24가 필요합니다.")
+	}
+	if p.DefaultCameraMode != "" && !validProjectCameraMode(p.DefaultCameraMode) {
+		return errors.New("프로젝트 기본 카메라 시점을 확인하세요.")
 	}
 	if _, err := indexAssets(p.Assets); err != nil {
 		return err

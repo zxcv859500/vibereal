@@ -106,9 +106,9 @@ func (p GameProject) checkHTMLGameRuntime() error {
 // the typed assets that the browser runtime can play in the runtime payload.
 func htmlRuntimeProjectVersion(p GameProject) (int, error) {
 	switch {
-	case p.Version >= gameComponentTypesVersion && p.Version <= gameProjectAudioAssetsVersion:
+	case p.Version >= gameComponentTypesVersion && p.Version <= gameProjectFormatVersion:
 		if len(p.ComponentTypes) != 0 {
-			return 0, errors.New("HTML 게임은 사용자 정의 컴포넌트 형식 17–23을 아직 지원하지 않습니다.")
+			return 0, errors.New("HTML 게임은 사용자 정의 컴포넌트 형식 17–24를 아직 지원하지 않습니다.")
 		}
 		return 13, nil
 	default:
