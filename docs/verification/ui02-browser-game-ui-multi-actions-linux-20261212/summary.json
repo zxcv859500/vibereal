@@ -1,0 +1,82 @@
+{
+  "feature": "UI-02 browser Game UI multi-action button authoring",
+  "goal": "A creator composes, edits, reorders and removes up to 16 primitive game-variable actions on a button; the saved list remains ordered and standalone HTML executes that order.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-multi-action-actions-20261212",
+  "base_commit": "7e6899f6b0442ef6ac1f5a88e6d730189b8f208f",
+  "reviewed_head_commit": null,
+  "merge_commit": null,
+  "merged_at": null,
+  "implementation": {
+    "actions": [
+      "set boolean/number/string game value",
+      "add to numeric game value",
+      "toggle boolean game value"
+    ],
+    "list_limit": "1..16 ordered actions per button; the add control is disabled at 16 and removing the final action clears onClick.",
+    "authoring": "Existing supported primitive action lists can edit action kind, applicable game variable and typed value, then move or delete each action. Lists containing unsupported action types remain preserved but uneditable. Browser authoring preview does not execute actions.",
+    "validation": "Each action uses the existing strict project action validator at save; the editor only offers a game variable ID and primitive type shared by every level where the screen applies. String enum choices use the common options.",
+    "runtime": "The standalone HTML sequence test sets coins to 5 then adds 2 and observes the bound HUD value 7, proving saved order reaches runtime.",
+    "not_included": [
+      "functions/signals/actor/level reference browser forms",
+      "AI/native action authoring forms",
+      "native UI/GPU/device acceptance"
+    ]
+  },
+  "environment": {
+    "os": "Debian 13 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 88/88 tests, 0 failed."
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: internal/studio completed in 12.497s."
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-multi-tmp3 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-multi-instance3/instance.json CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui-authoring.cjs",
+      "result": "PASS: Browser Studio saved ordered [set coins 5, add coins 2], moved and deleted actions, and retained existing undo/redo, bindings, navigation, typed actions and translation preview scenarios."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-multi-tmp2 CHROMIUM_BIN=/usr/bin/chromium node tests/browser-game-ui.cjs",
+      "result": "PASS: exported HTML executed [set coins 5, add coins 2] and the bound number changed from 2 to 7; add, boolean set/toggle, string set and existing game/save flows passed."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "github": {
+    "pull_request": null,
+    "exact_head_observations": [],
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false,
+    "review_rounds": [],
+    "feature_branch_deleted": false
+  },
+  "platform_limitations": [
+    "No macOS or Windows native UI/GPU/device/IME acceptance was performed.",
+    "No packaged native player acceptance was performed."
+  ],
+  "source_sha256": {
+    "web/game-ui/designer-dialog.js": "8efabc0b2edb072efe47db10b26e6c8e0d9836f659d945a9c081401f27c76633",
+    "tests/game-ui-designer.test.cjs": "a2585c3eba20821637b0745e35cb9584878d162d8acb4a1af59aee6470559962",
+    "tests/browser-game-ui-authoring.cjs": "e861d977e8ad69169fe02b08c2efd88037eb69d0056cf7af7f55a017151e4edb",
+    "tests/browser-game-ui.cjs": "999f002a7b2980333829a6c1e64844b86e62778137f0241cee5eaf5a0520669e",
+    "internal/studio/export_release_html_test.go": "d4a925c2716942304da2ee2495cbedc8a224a579f5d77680cdccc5f386433d70"
+  },
+  "documentation_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "f7011b0412f4ca52607568782a4bea8bbb7b14869a31a514706ff99b771976cb",
+    "docs/REMAINING-WORK.ko.md": "9e62431fae85712ffeefa3db69fc1ce3c45da6240800e3ad571d38b98b8996f5",
+    "docs/ROADMAP.ko.md": "4fd4cafcabcd236297a67f161c567cb27a8e9e3394ac7899c0691a45c8aaea36"
+  }
+}

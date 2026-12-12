@@ -189,10 +189,34 @@
     function actionDraft(type,variable,value) {
       var action={type:type,variable:variable};
       if(type!=='toggle')action.value=value;
-      return {kind:'actions',actions:[action]};
+      return action;
     }
-    function setVariableAction(type,variable,value) {
-      try { setError('');draft=designer.setButtonAction(draft,screen().id,node().id,actionDraft(type,variable,value));render(); }
+    function compatibleButtonActions(click) {
+      if(click?.kind!=='actions'||!Array.isArray(click.actions)||click.actions.length<1||click.actions.length>16)return null;
+      var editable=[];
+      for(var index=0;index<click.actions.length;index++) {
+        var action=click.actions[index];
+        if(!action||!['set','add','toggle'].includes(action.type))return null;
+        var variable=actionVariableList(action.type).find(function(item){return item.id===action.variable;});
+        if(!variable)return null;
+        if(action.type==='toggle') {
+          if(variable.type!=='boolean'||action.value!==undefined)return null;
+        } else if(action.type==='add') {
+          if(variable.type!=='number'||!literalActionValue(action.value,action.type))return null;
+        } else {
+          if(typeof action.value!==variable.type||!literalActionValue(action.value,action.type))return null;
+          if(variable.options&&!variable.options.includes(action.value))return null;
+        }
+        editable.push(actionDraft(action.type,action.variable,action.value));
+      }
+      return editable;
+    }
+    function setVariableActions(actions) {
+      try {
+        setError('');
+        draft=designer.setButtonAction(draft,screen().id,node().id,actions.length?{kind:'actions',actions:actions}:null);
+        render();
+      }
       catch(error) { setError(error.message||'변수 동작을 바꾸지 못했습니다.');renderNodeFields(); }
     }
     function bindingFallback(variable) {
@@ -291,19 +315,16 @@
       }
       if(selected.type==='button') {
         appendProperty(fields,'버튼 배경 #RRGGBBAA',textControl(selected.background,9,function(value){selected.background=value;}),true);
-        var currentClick=selected.onClick,currentVariableAction=null;
-        if(currentClick?.kind==='actions'&&currentClick.actions.length===1&&['set','add','toggle'].includes(currentClick.actions[0].type)) {
-          var candidate=currentClick.actions[0];
-          if(candidate.type==='toggle'||literalActionValue(candidate.value,candidate.type))currentVariableAction=candidate;
-        }
-        var currentAction=currentClick?.kind==='intent'?'intent:'+currentClick.intent:currentClick?.kind==='screen'?'screen:'+currentClick.screenId:currentVariableAction?'variable:'+currentVariableAction.type:(currentClick?'__keep':'__none');
+        var currentClick=selected.onClick,currentVariableActions=compatibleButtonActions(currentClick),currentVariableAction=currentVariableActions?.length===1?currentVariableActions[0]:null;
+        var currentAction=currentClick?.kind==='intent'?'intent:'+currentClick.intent:currentClick?.kind==='screen'?'screen:'+currentClick.screenId:currentVariableActions?(currentVariableActions.length>1?'variable:sequence':'variable:'+currentVariableAction.type):(currentClick?'__keep':'__none');
         var actions=[{value:'__none',label:'동작 없음'},
           {value:'intent:newGame',label:'새 게임'},{value:'intent:pause',label:'일시 정지'},{value:'intent:resume',label:'계속하기'},
           {value:'intent:restart',label:'다시 시작'},{value:'intent:returnToTitle',label:'타이틀로 돌아가기'}];
         var destinations=draft.screens.filter(function(item){return item.role==='pause'&&item.modal;});
         destinations.forEach(function(item){actions.push({value:'screen:'+item.id,label:'화면 열기: '+item.name});});
         var variableKinds=[{type:'set',label:'변수 설정'},{type:'add',label:'숫자 더하기'},{type:'toggle',label:'불리언 반전'}];
-        variableKinds.forEach(function(item){if(actionVariableList(item.type).length||currentVariableAction?.type===item.type)actions.push({value:'variable:'+item.type,label:item.label});});
+        if(currentVariableActions?.length>1)actions.push({value:'variable:sequence',label:'변수 행동 목록 ('+currentVariableActions.length+')'});
+        else variableKinds.forEach(function(item){if(actionVariableList(item.type).length||currentVariableAction?.type===item.type)actions.push({value:'variable:'+item.type,label:item.label});});
         if(currentAction.indexOf('screen:')===0&&!destinations.some(function(item){return 'screen:'+item.id===currentAction;})) {
           var existing=draft.screens.find(function(item){return 'screen:'+item.id===currentAction;});
           actions.push({value:currentAction,label:'현재 이동 대상: '+(existing?existing.name:selected.onClick.screenId)});
@@ -311,6 +332,7 @@
         if(currentAction==='__keep')actions.unshift({value:'__keep',label:'기존 행동 유지 (편집할 수 없음)'});
         appendProperty(fields,'클릭 동작',selectControl(currentAction,actions,function(value){
           if(value==='__keep')return;
+          if(value==='variable:sequence')return;
           try {
             setError('');
             if(value==='__none')draft=designer.setButtonAction(draft,current.id,selected.id,null);
@@ -320,28 +342,57 @@
               var type=value.slice(9),available=actionVariableList(type),defaultVariable=available[0];
               if(!defaultVariable)throw new Error('이 화면에서 사용할 수 있는 게임 변수가 없습니다. 적용 레벨마다 같은 게임 변수가 선언되어야 합니다.');
               var initial=type==='toggle'?undefined:type==='add'?1:defaultVariable.initial;
-              draft=designer.setButtonAction(draft,current.id,selected.id,actionDraft(type,defaultVariable.id,initial));
+              setVariableActions([actionDraft(type,defaultVariable.id,initial)]);return;
             }
             render();
           } catch(error) { setError(error.message||'버튼 동작을 바꾸지 못했습니다.');renderNodeFields(); }
         }),true);
-        if(currentVariableAction) {
-          var variableEntries=actionVariableList(currentVariableAction.type),currentVariable=variableEntries.find(function(item){return item.id===currentVariableAction.variable;});
-          if(!currentVariable)variableEntries=variableEntries.concat([{id:currentVariableAction.variable,name:'현재 연결 유지',type:currentVariableAction.type==='add'?'number':currentVariableAction.type==='toggle'?'boolean':typeof currentVariableAction.value,initial:currentVariableAction.value,options:null}]);
-          appendProperty(fields,'게임 변수',selectControl(currentVariableAction.variable,variableEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(value){
-            var variable=variableEntries.find(function(item){return item.id===value;});
-            if(!variable)return;
-            var initial=currentVariableAction.type==='toggle'?undefined:currentVariableAction.type==='add'?1:variable.initial;
-            setVariableAction(currentVariableAction.type,value,initial);
-          }),true);
-          if(currentVariableAction.type==='toggle')appendProperty(fields,'실행',element('p','버튼을 누르면 불리언 값이 반전됩니다.','field-note'),true);
-          else {
-            var actionValue=currentVariableAction.value,changeValue=function(value){setVariableAction(currentVariableAction.type,currentVariableAction.variable,value);};
-            if(currentVariable.type==='boolean')appendProperty(fields,currentVariableAction.type==='add'?'값':'설정 값',checkControl(actionValue,changeValue),true);
-            else if(currentVariable.type==='number')appendProperty(fields,currentVariableAction.type==='add'?'더할 값':'설정 값',numberControl(actionValue,-1000000,1000000,.1,changeValue),true);
-            else if(currentVariable.options)appendProperty(fields,'설정 값',selectControl(actionValue,currentVariable.options.map(function(value){return{value:value,label:value};}),changeValue),true);
-            else appendProperty(fields,'설정 값',textControl(actionValue,160,changeValue),true);
-          }
+        if(currentVariableActions) {
+          currentVariableActions.forEach(function(currentAction,index){
+            var variableEntries=actionVariableList(currentAction.type),currentVariable=variableEntries.find(function(item){return item.id===currentAction.variable;});
+            var typeEntries=variableKinds.filter(function(item){return actionVariableList(item.type).length>0;}).map(function(item){return{value:item.type,label:item.label};});
+            appendProperty(fields,'동작 '+(index+1),selectControl(currentAction.type,typeEntries,function(type){
+              var available=actionVariableList(type),defaultVariable=available[0];
+              if(!defaultVariable)return;
+              var initial=type==='toggle'?undefined:type==='add'?1:defaultVariable.initial;
+              var next=currentVariableActions.map(function(item){return actionDraft(item.type,item.variable,item.value);});
+              next[index]=actionDraft(type,defaultVariable.id,initial);setVariableActions(next);
+            }),true);
+            appendProperty(fields,'게임 변수',selectControl(currentAction.variable,variableEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(value){
+              var variable=variableEntries.find(function(item){return item.id===value;});
+              if(!variable)return;
+              var initial=currentAction.type==='toggle'?undefined:currentAction.type==='add'?1:variable.initial;
+              var next=currentVariableActions.map(function(item){return actionDraft(item.type,item.variable,item.value);});
+              next[index]=actionDraft(currentAction.type,value,initial);setVariableActions(next);
+            }),true);
+            if(currentAction.type==='toggle')appendProperty(fields,'실행',element('p','버튼을 누르면 불리언 값이 반전됩니다.','field-note'),true);
+            else {
+              var changeValue=function(value){
+                var next=currentVariableActions.map(function(item){return actionDraft(item.type,item.variable,item.value);});
+                next[index]=actionDraft(currentAction.type,currentAction.variable,value);setVariableActions(next);
+              };
+              if(currentVariable.type==='boolean')appendProperty(fields,currentAction.type==='add'?'값':'설정 값',checkControl(currentAction.value,changeValue),true);
+              else if(currentVariable.type==='number')appendProperty(fields,currentAction.type==='add'?'더할 값':'설정 값',numberControl(currentAction.value,-1000000,1000000,.1,changeValue),true);
+              else if(currentVariable.options)appendProperty(fields,'설정 값',selectControl(currentAction.value,currentVariable.options.map(function(value){return{value:value,label:value};}),changeValue),true);
+              else appendProperty(fields,'설정 값',textControl(currentAction.value,160,changeValue),true);
+            }
+            var moveUp=element('button','위로','inline-action'),moveDown=element('button','아래로','inline-action'),remove=element('button','삭제','inline-action');
+            moveUp.type=moveDown.type=remove.type='button';moveUp.disabled=index===0||saving||importing;moveDown.disabled=index===currentVariableActions.length-1||saving||importing;remove.disabled=saving||importing;
+            moveUp.setAttribute('aria-label','동작 '+(index+1)+' 위로');moveDown.setAttribute('aria-label','동작 '+(index+1)+' 아래로');remove.setAttribute('aria-label','동작 '+(index+1)+' 삭제');
+            moveUp.addEventListener('click',function(){var next=currentVariableActions.map(function(item){return actionDraft(item.type,item.variable,item.value);});var previous=next[index-1];next[index-1]=next[index];next[index]=previous;setVariableActions(next);});
+            moveDown.addEventListener('click',function(){var next=currentVariableActions.map(function(item){return actionDraft(item.type,item.variable,item.value);});var following=next[index+1];next[index+1]=next[index];next[index]=following;setVariableActions(next);});
+            remove.addEventListener('click',function(){var next=currentVariableActions.filter(function(_,itemIndex){return itemIndex!==index;}).map(function(item){return actionDraft(item.type,item.variable,item.value);});setVariableActions(next);});
+            appendProperty(fields,'순서',moveUp,true);appendProperty(fields,'',moveDown,true);appendProperty(fields,'',remove,true);
+          });
+          var addableKinds=variableKinds.filter(function(item){return actionVariableList(item.type).length>0;}),addActionType=selectControl(addableKinds[0]?.type||'',addableKinds.map(function(item){return{value:item.type,label:item.label};}),function(value){addActionType.value=value;});
+          var addActionButton=element('button','행동 추가 (최대 16개)','inline-action');addActionButton.type='button';addActionButton.disabled=currentVariableActions.length>=16||!addableKinds.length||saving||importing;
+          addActionButton.addEventListener('click',function(){
+            var type=addActionType.value,available=actionVariableList(type),defaultVariable=available[0];
+            if(!defaultVariable)return;
+            var initial=type==='toggle'?undefined:type==='add'?1:defaultVariable.initial;
+            setVariableActions(currentVariableActions.concat([actionDraft(type,defaultVariable.id,initial)]));
+          });
+          appendProperty(fields,'추가할 행동',addActionType,true);appendProperty(fields,'',addActionButton,true);
           appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증합니다. 제작 미리보기는 동작을 실행하지 않습니다.','field-note'),true);
         }
       }
