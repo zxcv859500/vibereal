@@ -111,6 +111,7 @@ type LogicAction struct {
 	Type          string          `json:"type"`
 	AudioAssetID  string          `json:"audioAssetId,omitempty"`
 	Loop          bool            `json:"loop,omitempty"`
+	Bus           string          `json:"bus,omitempty"`
 	PrefabID      string          `json:"prefabId,omitempty"`
 	Bindings      *SpawnBindings  `json:"bindings,omitempty"`
 	Parent        json.RawMessage `json:"parent,omitempty"`
@@ -324,7 +325,7 @@ func (v *LogicCondition) UnmarshalJSON(b []byte) error {
 }
 
 var eventFields = map[string]string{"start": "", "update": "", "enter": "source", "exit": "source", "interact": "source", "contactBegin": "source", "contactEnd": "source", "timer": "seconds", "change": "variable", "signal": "name"}
-var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "impulse": "target value", "applyForce": "target value", "setVelocity": "target value", "setAngularVelocity": "target value", "respawn": "target", "setRespawnPoint": "target", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "forEach": "variable itemVariable indexVariable keyVariable? actions", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing", "playAudio": "audioAssetId loop?", "stopAudio": ""}
+var actionFields = map[string]string{"set": "variable value", "add": "variable value", "toggle": "variable", "visible": "target enabled", "collision": "target enabled", "move": "target value", "rotate": "target value", "impulse": "target value", "applyForce": "target value", "setVelocity": "target value", "setAngularVelocity": "target value", "respawn": "target", "setRespawnPoint": "target", "emit": "name payload?", "message": "text", "win": "text", "lose": "text", "portal": "levelId actorId?", "call": "function arguments result? scope?", "if": "condition then else", "forEach": "variable itemVariable indexVariable keyVariable? actions", "return": "value?", "wait": "seconds", "startTask": "name target function arguments scope?", "cancelTask": "name target", "tweenMove": "target value seconds easing", "tweenRotate": "target value seconds easing", "playAudio": "audioAssetId loop? bus?", "stopAudio": ""}
 
 func init() {
 	actionFields["spawn"] = "prefabId bindings parent? active? transform? result?"

@@ -333,8 +333,10 @@ NSString *VRBehaviorActionError(NSDictionary *a,NSDictionary *c) {
     if([c[@"projectFunction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"]))return @"프로젝트 공용 함수에서는 레벨 WAV 오디오를 재생하거나 정지할 수 없습니다.";
     if([c[@"uiAction"] boolValue] && ([kind isEqual:@"playAudio"] || [kind isEqual:@"stopAudio"]))return @"게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.";
     if([kind isEqual:@"playAudio"]) {
-        if((error=timelineFields(a,@[@"type",@"audioAssetId"],@[@"loop"])))return error;
+        if((error=timelineFields(a,@[@"type",@"audioAssetId"],@[@"loop",@"bus"])))return error;
         if(a[@"loop"] && (error=typed(a[@"loop"],@"boolean",c)))return error;
+        NSString *bus=a[@"bus"];
+        if(bus && (![bus isKindOfClass:NSString.class] || ![@[@"effects",@"music"] containsObject:bus]))return @"오디오 버스는 effects 또는 music이어야 합니다.";
         NSString *identifier=a[@"audioAssetId"];
         NSDictionary *asset=[identifier isKindOfClass:NSString.class]?VRBehaviorDescriptor(c[@"scene"][@"assets"],identifier):nil;
         if(!asset || ![asset[@"kind"] isEqual:@"audio"])return @"현재 레벨의 WAV 오디오 에셋을 선택하세요.";

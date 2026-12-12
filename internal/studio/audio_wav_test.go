@@ -175,7 +175,7 @@ func TestReferencedWAVAudioActionsPromoteAndPackageRuntimeAsset(t *testing.T) {
 	scene.Logic.Functions = []LogicFunction{}
 	scene.Logic.StateMachines = []LogicStateMachine{}
 	scene.Logic.Rules[0].Actions = append(scene.Logic.Rules[0].Actions,
-		LogicAction{Type: "playAudio", AudioAssetID: "audio_tone", Loop: true},
+		LogicAction{Type: "playAudio", AudioAssetID: "audio_tone", Loop: true, Bus: "music"},
 		LogicAction{Type: "stopAudio"},
 		LogicAction{Type: "set", Variable: "level:audioCount", Value: json.RawMessage(`{"kind":"literal","value":1}`)})
 	scene.Logic.Variables = append(scene.Logic.Variables, LogicVariable{ID: "audioCount", Name: "오디오 실행 수", Scope: "level", Type: "number", Initial: json.RawMessage(`0`)})
@@ -187,6 +187,11 @@ func TestReferencedWAVAudioActionsPromoteAndPackageRuntimeAsset(t *testing.T) {
 	}
 	if err := project.validate(); err != nil {
 		t.Fatal("valid project-local audio actions rejected:", err)
+	}
+	invalidBus := project.editable()
+	invalidBus.Levels[0].Scene.Logic.Rules[0].Actions[2].Bus = "ambient"
+	if err := invalidBus.validate(); err == nil {
+		t.Fatal("audio action accepted an unknown mixer bus")
 	}
 	missing := project.editable()
 	missing.Levels[0].Scene.Logic.Rules[0].Actions[2].AudioAssetID = "audio_missing"
@@ -205,6 +210,9 @@ func TestReferencedWAVAudioActionsPromoteAndPackageRuntimeAsset(t *testing.T) {
 	compiled, err := project.compileRuntimeLevel("level-1")
 	if err != nil {
 		t.Fatal("compile audio runtime level:", err)
+	}
+	if !bytes.Contains(compiled.Behavior, []byte(`"bus":"music"`)) {
+		t.Fatal("compiled HTML/native runtime level lost the selected music bus")
 	}
 	visit, err := seedRuntimeVisit(playbackJSON(t, compiled.Scene), playbackJSON(t, compiled.Shared), "audio_test", "level-1", compiled)
 	if err != nil {

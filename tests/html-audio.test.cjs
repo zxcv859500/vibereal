@@ -7,22 +7,30 @@ require('../web/runtime/audio.js');
 
 function environment(){
   const listeners=new Map(),contexts=[];
+  const parameter=()=>({value:0,setTargetAtTime(value){this.value=value;}});
   const document={hidden:false,addEventListener(type,handler){if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(handler);},
     removeEventListener(type,handler){listeners.get(type)?.delete(handler);},dispatch(type){for(const handler of listeners.get(type)||[])handler();},
     listenerCount(type){return listeners.get(type)?.size||0;}};
   class FakeAudioContext{
-    constructor(){this.state='suspended';this.destination={};this.sources=[];this.decoded=[];contexts.push(this);}
+    constructor(){this.state='suspended';this.destination={};this.listener={positionX:parameter(),positionY:parameter(),positionZ:parameter()};this.sources=[];this.gains=[];this.panners=[];this.decoded=[];contexts.push(this);}
     resume(){this.state='running';return Promise.resolve();}
     suspend(){this.state='suspended';return Promise.resolve();}
     close(){this.state='closed';return Promise.resolve();}
     decodeAudioData(buffer){this.decoded.push(new Uint8Array(buffer));return Promise.resolve({duration:1});}
-    createBufferSource(){const source={loop:false,stopped:false,started:false,connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};this.sources.push(source);return source;}
+    createGain(){const node={gain:parameter(),connection:null,connect(target){this.connection=target;},disconnect(){}};this.gains.push(node);return node;}
+    createPanner(){const node={positionX:parameter(),positionY:parameter(),positionZ:parameter(),connect(target){this.connection=target;},disconnect(){}};this.panners.push(node);return node;}
+    createBufferSource(){const source={loop:false,stopped:false,started:false,connect(target){this.connection=target;},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};this.sources.push(source);return source;}
   }
   return {document,contexts,AudioContext:FakeAudioContext,atob:value=>Buffer.from(value,'base64').toString('binary')};
 }
 const asset={id:'audio_tone',kind:'audio',audioWAV:Buffer.from([1,2,3]).toString('base64')};
 const playing={status:{mode:'playing'}};
 const drain=()=>new Promise(resolve=>setImmediate(resolve));
+
+function memoryStorage(){
+  const values=new Map();
+  return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key),values};
+}
 
 test('standalone WAV playback waits for a gesture, loops, pauses with the game, and stops cleanly',async()=>{
   const env=environment(),messages=[];
@@ -77,6 +85,64 @@ test('standalone WAV playback caps voices at eight and drops events after a stop
   assert.equal(VibeRuntimeAudio.maxVoices,8);
   assert.equal(VibeRuntimeAudio.maxPending,32);
   audio.close();
+});
+
+test('HTML mixer persists per-game music/effects volumes and spatial effects follow actor and listener poses',async()=>{
+  const env=environment(),storage=memoryStorage(),key='test-game';env.localStorage=storage;
+  storage.setItem('vibereal.audio.v1.'+key,JSON.stringify({version:1,music:55,effects:70}));
+  const audio=VibeRuntimeAudio.create([asset],()=>{},env,key);
+  assert.deepEqual(audio.settings(),{music:55,effects:70});
+  const frame={...playing,camera:{focus:[2,0,0]},poses:[{id:'speaker',p:[9,0,0]}],audioEvents:[
+    {seq:1,type:'play',assetId:asset.id,bus:'effects',sourceActorId:'speaker'},
+    {seq:2,type:'play',assetId:asset.id,bus:'music',sourceActorId:'speaker',loop:true}
+  ]};
+  audio.frame(frame,{phase:'playing'});env.document.dispatch('pointerdown');await drain();
+  const context=env.contexts[0];
+  assert.equal(context.sources.length,2);
+  assert.equal(context.panners.length,1,'music remains non-spatial and the sourced effect is spatial');
+  assert.equal(context.panners[0].distanceModel,'linear');
+  assert.equal(context.panners[0].maxDistance,VibeRuntimeAudio.maxDistance);
+  assert.equal(context.panners[0].positionX.value,9);
+  assert.equal(context.listener.positionX.value,2);
+  assert.equal(context.gains[0].gain.value,.7);
+  assert.equal(context.gains[1].gain.value,.55);
+  assert.equal(context.sources[0].connection,context.panners[0]);
+  assert.equal(context.sources[1].connection,context.gains[1]);
+
+  const changed=audio.setVolume('effects',30);
+  assert.deepEqual(changed.settings,{music:55,effects:30});
+  assert.equal(changed.saved,true);
+  assert.equal(context.gains[0].gain.value,.3,'active voice gain changes immediately');
+  audio.frame({...playing,camera:{focus:[4,0,0]},poses:[{id:'speaker',p:[12,0,0]}]},{phase:'playing'});
+  assert.equal(context.panners[0].positionX.value,12);
+  assert.equal(context.listener.positionX.value,4);
+  const saved=JSON.parse(storage.getItem('vibereal.audio.v1.'+key));
+  assert.deepEqual(saved,{version:1,music:55,effects:30});
+
+  const other=VibeRuntimeAudio.create([asset],()=>{},env,'other-game');
+  assert.deepEqual(other.settings(),{music:100,effects:100},'another game starts with independent defaults');
+  other.close();audio.close();
+});
+
+test('invalid saved mixer settings fall back to safe defaults and inaccessible storage does not block playback',()=>{
+  const env=environment();env.localStorage={getItem(){return '{bad';},setItem(){throw new Error('storage denied');}};
+  const audio=VibeRuntimeAudio.create([asset],()=>{},env,'game');
+  assert.deepEqual(audio.settings(),{music:100,effects:100});
+  const result=audio.setVolume('music',40);
+  assert.equal(result.saved,false);
+  assert.deepEqual(result.settings,{music:40,effects:100});
+  assert.throws(()=>audio.setVolume('ambient',50),/버스/);
+  audio.close();
+});
+
+test('standalone player exposes saved music and effects sliders when the project has WAV audio',()=>{
+  const template=fs.readFileSync('web/player.tmpl','utf8');
+  assert.match(template,/id="audio-mixer-settings"/);
+  assert.match(template,/id="music-volume"/);
+  assert.match(template,/id="effects-volume"/);
+  assert.match(template,/browserAudio\.setVolume\(bus,Number\(input\.value\)\)/);
+  assert.match(template,/browserAudio\.resetSettings\(\)/);
+  assert.match(template,/globalThis,identity\)/);
 });
 
 test('multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines',()=>{

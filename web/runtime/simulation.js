@@ -578,7 +578,8 @@
         if(action.type==='playAudio'){
           const assetId=action.audioAssetId,asset=(source.assets||[]).find(item=>item.id===assetId&&item.kind==='audio');
           if(!asset||typeof assetId!=='string')throw new Error('재생할 프로젝트 WAV 에셋을 찾을 수 없습니다.');
-          audioEvents.push({seq,type:'play',assetId,loop:action.loop===true});
+          const bus=action.bus==='music'?'music':'effects';
+          audioEvents.push({seq,type:'play',assetId,loop:action.loop===true,bus,...(typeof action.sourceActorId==='string'?{sourceActorId:action.sourceActorId}:{})});
         }else audioEvents.push({seq,type:'stop'});
         return;
       }

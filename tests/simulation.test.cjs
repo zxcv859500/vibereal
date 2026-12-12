@@ -109,14 +109,26 @@ test('format 12 custom scenes can start without a controller or gate',()=>{
   assert.throws(()=>VibeSimulation.create({...custom,rules:{mode:'collect',seconds:60}}),/플레이어가 필요합니다/);
 });
 
-test('project WAV actions emit bounded events without consuming them in preview and stay out of UI buttons',()=>{
-  const level=scene({version:23,rules:{mode:'custom',seconds:60},assets:[{id:'audio_tone',kind:'audio'}],logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'audio',name:'오디오',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_tone',loop:true},{type:'stopAudio'}],once:false}]}});
+test('project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons',()=>{
+  const level=scene({version:23,rules:{mode:'custom',seconds:60},assets:[{id:'audio_tone',kind:'audio'}],logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[{id:'audio',name:'오디오',event:{type:'start'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_tone',loop:true,bus:'music'},{type:'stopAudio'}],once:false}]}});
   const sim=VibeSimulation.create(level);
   assert.equal(Object.hasOwn(sim.preview(),'audioEvents'),false);
   assert.equal(Object.hasOwn(sim.captureProgressVisit(),'audioEvents'),false);
-  assert.deepEqual(sim.snapshot().audioEvents,[{seq:1,type:'play',assetId:'audio_tone',loop:true},{seq:2,type:'stop'}]);
+  assert.deepEqual(sim.snapshot().audioEvents,[{seq:1,type:'play',assetId:'audio_tone',loop:true,bus:'music'},{seq:2,type:'stop'}]);
   assert.equal(Object.hasOwn(sim.snapshot(),'audioEvents'),false);
   assert.throws(()=>sim.validateActions([{type:'playAudio',audioAssetId:'audio_tone'}]),/게임 UI 버튼에서는/);
+});
+
+test('effect audio inherits the triggering actor as its spatial source',()=>{
+  const level=scene({version:23,rules:{mode:'custom',seconds:60},objects:[
+    item('player',0,0,0),
+    item('entity',0,0,0,{id:'speaker',components:{gameplay:{role:'collectible'},trigger:{shape:'sphere',size:[2,2,2],offset:[0,0,0]}}})
+  ],assets:[{id:'audio_tone',kind:'audio'}],logic:{version:17,variables:[],signals:[],functions:[],stateMachines:[],rules:[
+    {id:'audio',name:'공간 효과음',event:{type:'enter',source:'speaker'},conditions:[],actions:[{type:'playAudio',audioAssetId:'audio_tone'}],once:false}
+  ]}});
+  const sim=VibeSimulation.create(level);
+  sim.advance(1/60);
+  assert.deepEqual(sim.snapshot().audioEvents,[{seq:1,type:'play',assetId:'audio_tone',loop:false,bus:'effects',sourceActorId:'speaker'}]);
 });
 
 test('audio event overflow rejects new playback while a full queue still preserves stop-all',()=>{

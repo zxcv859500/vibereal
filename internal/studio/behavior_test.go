@@ -979,7 +979,7 @@ func TestBehaviorAIVersionSeventeenIncludesAudioActions(t *testing.T) {
 	format, instructions, _ := editFormatForProject("openai", "WAV 효과음을 반복 재생해 줘", gameProjectAudioAssetsVersion)
 	defs := format["$defs"].(schema)
 	actions := defs["action17"].(schema)["anyOf"].([]schema)
-	var play, stop, recursive bool
+	var play, stop, recursive, bus bool
 	for _, action := range actions {
 		props, ok := action["properties"].(schema)
 		if !ok {
@@ -992,6 +992,7 @@ func TestBehaviorAIVersionSeventeenIncludesAudioActions(t *testing.T) {
 		switch values[0] {
 		case "playAudio":
 			play = play || props["audioAssetId"] != nil && len(action["required"].([]string)) == 2
+			bus = bus || props["bus"] != nil
 		case "stopAudio":
 			stop = len(action["required"].([]string)) == 1
 		case "forEach":
@@ -1009,8 +1010,8 @@ func TestBehaviorAIVersionSeventeenIncludesAudioActions(t *testing.T) {
 		versions, valid := version["enum"].([]int)
 		version17 = version17 || ok && valid && len(versions) == 1 && versions[0] == 17
 	}
-	if !play || !stop || !recursive || !version17 || functionActionRef(17) != "#/$defs/action17" || !strings.Contains(instructions, "playAudio") || !strings.Contains(instructions, "stopAudio") {
-		t.Fatalf("action17 play=%v stop=%v recursive forEach=%v behavior schema v17=%v function ref=%q", play, stop, recursive, version17, functionActionRef(17))
+	if !play || !bus || !stop || !recursive || !version17 || functionActionRef(17) != "#/$defs/action17" || !strings.Contains(instructions, "playAudio") || !strings.Contains(instructions, "stopAudio") || !strings.Contains(instructions, "music") {
+		t.Fatalf("action17 play=%v bus=%v stop=%v recursive forEach=%v behavior schema v17=%v function ref=%q", play, bus, stop, recursive, version17, functionActionRef(17))
 	}
 }
 

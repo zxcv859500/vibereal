@@ -363,6 +363,9 @@ func validateBehaviorActions(actions []LogicAction, c behaviorValidationContext,
 					if !idPattern.MatchString(a.AudioAssetID) || !c.Values.AudioAssets[a.AudioAssetID] {
 						return false, errors.New("현재 프로젝트의 WAV 오디오 에셋을 선택하세요.")
 					}
+					if a.Bus != "" && a.Bus != "effects" && a.Bus != "music" {
+						return false, errors.New("오디오 버스는 effects 또는 music이어야 합니다.")
+					}
 					return false, nil
 				case "stopAudio":
 					return false, nil

@@ -1,0 +1,48 @@
+{
+  "feature": "AUDIO-02 standalone HTML spatial audio and mixer slice",
+  "date": "2026-12-12",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/audio02-html-mixer-20261212",
+  "base_commit": "d561a4bbff92b2f6e643ac7792786809fdf6957d",
+  "verification_kind": "local quota-free Linux verification; not a GitHub status check",
+  "scope": [
+    "playAudio accepts optional effects/music bus selection and the serialized runtime action preserves the selection.",
+    "Effect events inherit their triggering actor ID; standalone HTML Web Audio spatializes sourced effects relative to camera focus with linear attenuation through 24 scene units. Music remains 2D.",
+    "Standalone HTML game settings provide separate music/effects volume sliders and reset; values persist per game in browser localStorage with playback continuing if storage is unavailable."
+  ],
+  "environment": {
+    "os": "Linux",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "macos_sdk": false,
+    "windows_runner": false
+  },
+  "validation": [
+    {
+      "command": "node --check web/runtime/audio.js && node --test tests/html-audio.test.cjs tests/simulation.test.cjs",
+      "result": "pass",
+      "passed": 17,
+      "failed": 0,
+      "log": "audio02-html-spatial-mixer-linux-20261212-node.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache TMPDIR=/dev/shm go test -v ./internal/enginewire ./internal/studio -run 'Audio|Behavior' -count=1",
+      "result": "pass",
+      "log": "audio02-html-spatial-mixer-linux-20261212-go.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "log": "no output"
+    }
+  ],
+  "not_verified": [
+    "Actual speaker/headphone output, perceived spatial direction, and browser-specific autoplay behavior; Web Audio used a fake AudioContext.",
+    "Mac/Windows native player bus routing, spatial attenuation, persisted volume settings, GUI builds, and physical audio-device acceptance.",
+    "Full repository regression suite and browser automation."
+  ],
+  "automation": {
+    "github_actions_started_or_rerun": false,
+    "local_results_posted_as_github_status_checks": false
+  }
+}

@@ -108,7 +108,7 @@ func componentCatalog() fields {
 				field("value", "월드 힘 XYZ (N)", "vector", Vector3{}, fields{"min": -100, "max": 100, "expression": true}))),
 			introducedAction(15, item("respawn", "액터를 생성 위치로 되돌리기", actor("target", "되돌릴 액터"))),
 			introducedAction(16, item("setRespawnPoint", "액터 리스폰 지점 설정", actor("target", "리스폰 지점을 설정할 액터"))),
-			introducedAction(17, item("playAudio", "프로젝트 WAV 재생", field("audioAssetId", "프로젝트 WAV", "audioAsset", nil, nil), field("loop", "반복 재생", "boolean", false, fields{"optional": true}))),
+			introducedAction(17, item("playAudio", "프로젝트 WAV 재생", field("audioAssetId", "프로젝트 WAV", "audioAsset", nil, nil), field("loop", "반복 재생", "boolean", false, fields{"optional": true}), field("bus", "믹서 버스", "enum", "effects", fields{"optional": true, "options": choice("effects", "효과음", "music", "음악")}))),
 			introducedAction(17, item("stopAudio", "모든 음원 정지")),
 			introducedAction(7, item("spawn", "프리팹 생성",
 				field("prefabId", "생성할 프리팹", "prefab", nil, nil),
