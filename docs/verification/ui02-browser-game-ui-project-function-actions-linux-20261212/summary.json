@@ -4,7 +4,7 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/ui02-browser-project-function-actions-20261212",
   "base_commit": "39b39845e70d2eeac5180505c81e2ec9078f3420",
-  "verified_source_commit": "fdb13125c0346aa7c9ec9f783e7e7db05d153078",
+  "verified_source_commit": "cd85219a92338a17a239e3583692f91b16df095b",
   "implementation": {
     "authoring": "Browser Studio offers project-scoped functions with no more than eight boolean/number/string parameters and void/primitive returns. It creates typed literal inputs, omits return storage for void calls, and permits a same-type game variable or discard for primitive returns.",
     "scope": "Project calls are available for any screen level scope. Existing common game variables must still be declared with the same type on every applicable level when used as a return destination.",
@@ -30,19 +30,19 @@
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
-      "result": "PASS: internal/studio completed in 11.857s; project function round-trip/save preservation and edit rejection included."
+      "result": "PASS: internal/studio completed in 11.886s after the JSON-number preservation fix."
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
       "result": "PASS."
     },
     {
-      "command": "TMPDIR=/dev/shm/vibereal-ui02-function-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-function-instance-v4/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
-      "result": "PASS: Browser Studio created and saved Game UI; verified screen scope, ordered variable/signal/project-function actions, typed number/boolean/string inputs, void calls, actor-parameter filtering, expression-call preservation, function-definition preservation, and UI6 preview."
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-function-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-function-instance-v5/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Chromium created/saved Game UI; verified level scope, ordered variable/signal/function actions, typed literal arguments, void call, unsupported actor-function filtering, expression and function-definition preservation, and UI6 preview."
     },
     {
       "command": "TMPDIR=/dev/shm/vibereal-ui02-function-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
-      "result": "PASS: Go-exported HTML executed ordered variable, typed-signal and project-function actions in Chromium; function return updated the bound game variable to 5."
+      "result": "PASS: Go-exported HTML executed ordered variable, typed-signal and project-function actions; returned value updated the bound variable to 5."
     },
     {
       "command": "node --check web/editor.js && node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
@@ -56,18 +56,58 @@
     "Local Linux verification is not a GitHub status check."
   ],
   "github": {
-    "pull_request": null,
-    "review_rounds": [],
-    "unresolved_review_threads": null,
+    "pull_request": {
+      "number": 244,
+      "url": "https://github.com/zxcv859500/vibereal/pull/244",
+      "state": "open",
+      "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
+      "base_sha": "39b39845e70d2eeac5180505c81e2ec9078f3420",
+      "mergeable": true,
+      "observed_at": "2026-12-12T22:45:17Z"
+    },
+    "workflow_runs": [
+      {
+        "id": 49035714431,
+        "run_number": 265,
+        "name": "Cloud native QA",
+        "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
+        "status": "in_progress",
+        "conclusion": null,
+        "observed_at": "2026-12-12T22:45:17Z",
+        "job_observation": "documentation guard succeeded; Build current native package and verify Mac CPU paths is in progress, helper/template/editor build step running; dependent checks pending"
+      }
+    ],
+    "combined_statuses": [],
+    "review_rounds": [
+      {
+        "round": "code R1",
+        "head_sha": "a751ab3370b1723da65387146751cd420e487cbc",
+        "result": "actionable P1: JSON number normalization caused false project-function edits; fixed in cd85219a92338a17a239e3583692f91b16df095b",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661317336"
+      },
+      {
+        "round": "plan/evidence R1",
+        "head_sha": "a751ab3370b1723da65387146751cd420e487cbc",
+        "result": "actionable P3: evidence lacked PR/current-head workflow metadata; updated in this evidence revision; terminal workflow state still pending",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661327005"
+      },
+      {
+        "round": "code R2",
+        "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
+        "result": "clean: R1 fix and full feature diff reviewed; Linux validation passed",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661347256"
+      }
+    ],
+    "unresolved_review_threads": 0,
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false
   },
   "source_sha256": {
-    "internal/studio/browser_project.go": "71ec85aef78b6506f077abfe289f75c868b70cd29eb2a8e4a776f225006e5315",
+    "internal/studio/browser_project.go": "26eec0ba4f2a5fba195fd7f3b5013be207e5bcca34be9e292464fd06d12914c1",
     "internal/studio/browser_project_test.go": "c95bab0aac746f479d430b3a5bc28f60a5ba1e7386bcf49b022b906fdac3c9b8",
     "internal/studio/export_release_html_test.go": "b698b27fb2216f544141444d0b6940c2219ecb9b7ebbdd6d9c8090e6a1cec3b6",
-    "internal/studio/project_bundle_test.go": "58bbe5bab71e3e3005101f713f1060eaf418e9136c27f259b68dba50511cb068",
-    "internal/studio/server.go": "9fc045282548df56b67801d4d7edf5bf23f8265707df31eacda161c593480370",
+    "internal/studio/project_bundle_test.go": "0e35f4bc41d1a622d0a639a4e10ca2f897756dd03439be8f138dfd5f455e992d",
+    "internal/studio/server.go": "a9fd34c624e700a50e088a5f4e7cc85c9d46e431f4f2b3f4385ea732c696f317",
     "tests/browser-game-ui-authoring.cjs": "5933da02d6bfd60464ae42a8badc3d68203b1842ca0e41bfd24d8350ec675f27",
     "tests/browser-game-ui.cjs": "b046dde6420b34b938b78900b5e9450c10c976b4c6278252e01e20c9e67d3fbc",
     "tests/game-ui-designer.test.cjs": "07d09487d3bb4d189cd970e84c4c2756cd644ef708ab3a450ae9aac63c81d8f1",
