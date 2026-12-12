@@ -216,11 +216,13 @@ void releaseDefaultOutputListener() {
         _stopping.store(true, std::memory_order_release);
         if (![self disposeQueue]) {
             _routeRecoveryPending = YES;
+            _finished.store(false, std::memory_order_release);
             [self scheduleRouteRecoveryRetry];
             return;
         }
         _stopping.store(false, std::memory_order_release);
         _routeRecoveryPending = YES;
+        _finished.store(false, std::memory_order_release);
         [self scheduleRouteRecoveryRetry];
         return;
     }

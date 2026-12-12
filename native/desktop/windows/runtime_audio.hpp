@@ -55,7 +55,7 @@ struct Playback {
     bool routeRecoveryPending{};
     bool awaitingOutputDevice{};
     bool outputSubmissionFailed{};
-    bool recoveryCheckpointCaptured{};
+    bool recoveryResetSucceeded{};
     ULONGLONG routeRetryAtTick{};
     DWORD routeRetryDelayMs{100};
     std::array<OutputBuffer, outputBuffersPerVoice> buffers;
@@ -157,8 +157,9 @@ class Player {
             playback->awaitingOutputDevice = false;
             playback->routeRetryAtTick = 0;
             playback->routeRetryDelayMs = 100;
-            if (!playback->routeRecoveryPending)
-                playback->recoveryCheckpointCaptured = false;
+            if (!playback->routeRecoveryPending) {
+                playback->recoveryResetSucceeded = false;
+            }
             playback->routeRecoveryPending = true;
         }
         pump();
@@ -485,6 +486,8 @@ class Player {
             return true;
         playback.endQueued = true;
         const MMRESULT resetResult = waveOutReset(playback.output);
+        if (playback.routeRecoveryPending && resetResult == MMSYSERR_NOERROR)
+            playback.recoveryResetSucceeded = true;
         if (resetResult != MMSYSERR_NOERROR) {
             for (const auto &buffer : playback.buffers)
                 if (buffer.queued && !(buffer.header.dwFlags & WHDR_DONE))
@@ -514,9 +517,8 @@ class Player {
     }
 
     bool recoverOutputRoute(Playback &playback) {
-        if (!playback.recoveryCheckpointCaptured) {
+        if (!playback.recoveryResetSucceeded) {
             recordCompletedBuffers(playback);
-            playback.recoveryCheckpointCaptured = true;
         }
         playback.endQueued = true;
         if (!stopPlayback(playback)) {
@@ -524,7 +526,7 @@ class Player {
             return false;
         }
         playback.routeRecoveryPending = false;
-        playback.recoveryCheckpointCaptured = false;
+        playback.recoveryResetSucceeded = false;
         if (playback.awaitingOutputDevice) return true;
         vibeaudio::PCMView view{};
         if (!vibeaudio::inspectPCM(playback.wav->data(), playback.wav->size(), view)) return true;
@@ -538,18 +540,21 @@ class Player {
             scheduleOutputRetry(playback);
             return true;
         }
+        playback.recoveryResetSucceeded = false;
         playback.outputSubmissionFailed = false;
         for (auto &buffer : playback.buffers) queueChunk(playback, buffer);
         if (playback.outputSubmissionFailed) {
+            recordCompletedBuffers(playback);
             playback.endQueued = true;
+            playback.routeRecoveryPending = true;
+            playback.recoveryResetSucceeded = false;
             playback.awaitingOutputDevice = true;
-            playback.recoveryCheckpointCaptured = true;
             if (!stopPlayback(playback)) {
-                playback.routeRecoveryPending = true;
                 scheduleOutputRetry(playback);
                 return false;
             }
-            playback.recoveryCheckpointCaptured = false;
+            playback.routeRecoveryPending = false;
+            playback.recoveryResetSucceeded = false;
             scheduleOutputRetry(playback);
             return true;
         }
