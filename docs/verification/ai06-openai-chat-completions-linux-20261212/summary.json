@@ -112,13 +112,13 @@
     "number": 223,
     "url": "https://github.com/zxcv859500/vibereal/pull/223",
     "createdAgainstHead": "a811c1f6e2e956cf6736671010692aad2100b902",
-    "latestHead": "b486788100a81353cd3f004c1e0b6094f7d6f636",
     "reviewComments": [
       "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642399355",
       "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200"
     ],
     "observedHeadAtSnapshot": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
-    "latestCodeHeadReviewed": "b486788100a81353cd3f004c1e0b6094f7d6f636"
+    "latestCodeHeadReviewed": "b486788100a81353cd3f004c1e0b6094f7d6f636",
+    "lastCodeHeadReviewed": "b486788100a81353cd3f004c1e0b6094f7d6f636"
   },
   "reviewRounds": [
     {
@@ -140,7 +140,7 @@
       "reviewedHead": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
       "finding": "Evidence summary labeled b486788 as latest PR head even though the docs-only PR head was b9a41ba; it also omitted the pending run for that actual head.",
       "resolution": "Separate current PR snapshot/head and run from the latest code-reviewed head and prior code-head run.",
-      "status": "correction being prepared for independent re-review"
+      "status": "correction included in this docs/evidence update; independent re-review pending"
     }
   ],
   "workflowEvidence": {
