@@ -114,7 +114,9 @@
     "createdAgainstHead": "a811c1f6e2e956cf6736671010692aad2100b902",
     "reviewComments": [
       "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642399355",
-      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200"
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642404200",
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642627047",
+      "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642628536"
     ],
     "observedHeadAtSnapshot": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
     "latestCodeHeadReviewed": "b486788100a81353cd3f004c1e0b6094f7d6f636",
@@ -140,13 +142,15 @@
       "reviewedHead": "b9a41ba92f9a08dba83eaa19be7e771cd00bb16c",
       "finding": "Evidence summary labeled b486788 as latest PR head even though the docs-only PR head was b9a41ba; it also omitted the pending run for that actual head.",
       "resolution": "Separate current PR snapshot/head and run from the latest code-reviewed head and prior code-head run.",
-      "status": "correction included in this docs/evidence update; independent re-review pending"
+      "status": "corrected and independently re-reviewed with no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642627047"
     },
     {
       "reviewedHead": "6fde84c7de054526dadc07a63e2e81c032343174",
       "finding": "The two progress documents attributed failed run #48918577904 to code head b486788, while GitHub associates it with prior head fddd681; b486788 is the head for run #48919308257.",
       "resolution": "Attribute run #48918577904 to fddd681 and keep b486788 associated with the fix and run #48919308257.",
-      "status": "corrected; final independent re-review pending"
+      "status": "attribution corrected; independent re-review found no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/223#issuecomment-7642628536"
     }
   ],
   "workflowEvidence": {
@@ -189,6 +193,15 @@
       "conclusion": null,
       "combinedStatusContexts": 0,
       "manuallyStartedOrRerun": false
+    },
+    "laterReview": {
+      "reviewedHead": "712bd9c960fc6e0ae190bc417d50877b35b71745",
+      "result": "no actionable findings for the corrected docs/evidence diff",
+      "latestRunAtThatHead": {
+        "id": 48920646010,
+        "status": "pending",
+        "combinedStatusContexts": 0
+      }
     }
   }
 }
