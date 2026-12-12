@@ -65,6 +65,32 @@ async function main(){
 
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-new-node-type').selectOption('text');
+    await page.evaluate(()=>{
+      const create=window.createImageBitmap.bind(window);
+      window.__oldImportDone=false;
+      window.createImageBitmap=file=>new Promise((resolve,reject)=>{
+        window.__releaseOldImport=()=>create(file).then(bitmap=>{window.__oldImportDone=true;resolve(bitmap);},reject);
+      });
+    });
+    await page.locator('#game-ui-import-image').click();
+    await page.locator('#game-ui-image-file').setInputFiles({name:'late.png',mimeType:'image/png',buffer:Buffer.from(fixture.ui.images[0].png,'base64')});
+    await page.waitForFunction(()=>typeof window.__releaseOldImport==='function',null,{timeout:5000});
+    assert.equal(await page.locator('#game-ui-apply').isDisabled(),true,'apply must wait for asynchronous PNG decoding');
+    await page.locator('#game-ui-dialog [data-close]').first().click();
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').waitFor({state:'visible'});
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-preview [data-ui-node="new_game"]').waitFor({timeout:5000});
+    await page.evaluate(()=>window.__releaseOldImport());
+    await page.waitForFunction(()=>window.__oldImportDone===true,null,{timeout:5000});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await page.locator('#game-ui-new-node-type').inputValue(),'text','a late import must not mutate a reopened editor draft');
+    assert.equal(await page.locator('#game-ui-error').isVisible(),false,'a late import must not report into the reopened editor');
+    await page.locator('#game-ui-dialog [data-close]').first().click();
+
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-new-role').selectOption('pause');
     await page.locator('#game-ui-add-screen').click();
     await page.locator('#game-ui-new-node-type').selectOption('button');

@@ -52,6 +52,25 @@
       nodes:[screenRoot(next.referenceSize,rootID)]});
     return {ui:next,screenID:id};
   }
+  function deleteScreen(ui, screenID) {
+    var next=clone(ui),screen=next.screens.find(function(item){return item.id===screenID;});
+    if(!screen)throw new Error('화면을 찾을 수 없습니다.');
+    if(next.screens.length<=1)throw new Error('Game UI에는 화면을 하나 이상 남겨야 합니다.');
+    var references=[];
+    next.screens.forEach(function(source){
+      if(source.id===screenID)return;
+      source.nodes.forEach(function(node){
+        var action=node.onClick,targets=[];
+        if(action?.kind==='screen')targets=[action.screenId];
+        else if(action?.kind==='branch')targets=[action.trueScreenId,action.falseScreenId];
+        if(targets.includes(screenID))references.push(source.name+' / '+node.name);
+      });
+    });
+    if(references.length)throw new Error('이 화면으로 이동하는 버튼이 있어 삭제할 수 없습니다: '+references.join(', '));
+    next.screens=next.screens.filter(function(item){return item.id!==screenID;});
+    validate(next);
+    return next;
+  }
   function createNode(ui, screenID, type, parentID, imageID) {
     var next = clone(ui), screen = next.screens.find(function (item) { return item.id === screenID; });
     if (!screen) throw new Error('화면을 찾을 수 없습니다.');
@@ -104,6 +123,6 @@
     return sizes;
   }
   function validate(ui) { layout.validateUI(ui,imageSizes(ui)); return ui; }
-  return {createTitleUI:createTitleUI,createScreen:createScreen,createNode:createNode,deleteNode:deleteNode,
+  return {createTitleUI:createTitleUI,createScreen:createScreen,deleteScreen:deleteScreen,createNode:createNode,deleteNode:deleteNode,
     imageSizes:imageSizes,validate:validate};
 }));

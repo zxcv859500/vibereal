@@ -32,6 +32,21 @@ test('screen and node edits preserve parent contracts and can remove a subtree',
   assert.equal(ui.screens[1].nodes.length,3,'draft helpers do not mutate the source UI');
 });
 
+test('screen deletion protects route destinations and leaves drafts unchanged',()=>{
+  let ui=designer.createTitleUI();
+  const accepted=designer.createScreen(ui,'pause','수락');ui=accepted.ui;
+  const declined=designer.createScreen(ui,'pause','거절');ui=declined.ui;
+  ui.version=5;
+  ui.screens[0].nodes.find(node=>node.id==='new_game').onClick={kind:'branch',variable:'game:accepted',trueScreenId:accepted.screenID,falseScreenId:declined.screenID};
+  designer.validate(ui);
+  assert.throws(()=>designer.deleteScreen(ui,accepted.screenID),/이 화면으로 이동하는 버튼/);
+  assert.equal(ui.screens.length,3);
+  delete ui.screens[0].nodes.find(node=>node.id==='new_game').onClick;
+  const deleted=designer.deleteScreen(ui,accepted.screenID);
+  assert.equal(deleted.screens.length,2);
+  assert.equal(ui.screens.length,3,'screen deletion does not mutate the original UI');
+});
+
 test('PNG metadata uses the embedded Game UI image dimensions',()=>{
   const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../internal/studio/testdata/game-ui-v1.json'),'utf8'));
   const ui=fixture.ui;

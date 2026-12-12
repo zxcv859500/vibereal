@@ -9,7 +9,7 @@
   'use strict';
   function create(options) {
     var dialog = document.getElementById('game-ui-dialog');
-    var draft = null, selectedScreenID = '', selectedNodeID = '', renderer = null, saving = false;
+    var draft = null, selectedScreenID = '', selectedNodeID = '', renderer = null, saving = false, importing = false, editorEpoch = 0;
     var actionError = '', previewError = '', lastImportedImageID = '';
     var $ = function (id) { return document.getElementById(id); };
     function element(tag, text, className) {
@@ -100,7 +100,8 @@
       var select=$('game-ui-screen');select.replaceChildren();
       draft.screens.forEach(function (item) { var option=element('option',item.name+' · '+item.role);option.value=item.id;select.append(option); });
       select.value=selectedScreenID;
-      $('game-ui-delete-screen').disabled=draft.screens.length<=1||saving;
+      select.disabled=saving||importing;
+      $('game-ui-delete-screen').disabled=draft.screens.length<=1||saving||importing;
     }
     function renderNodeSelect() {
       var select=$('game-ui-node'),current=screen();select.replaceChildren();
@@ -111,9 +112,10 @@
       });
       if (!current.nodes.some(function (item) { return item.id===selectedNodeID; })) selectedNodeID=current.root;
       select.value=selectedNodeID;
-      $('game-ui-delete-node').disabled=selectedNodeID===current.root||saving;
-      $('game-ui-move-node-up').disabled=!canMoveNode(-1)||saving;
-      $('game-ui-move-node-down').disabled=!canMoveNode(1)||saving;
+      select.disabled=saving||importing;
+      $('game-ui-delete-node').disabled=selectedNodeID===current.root||saving||importing;
+      $('game-ui-move-node-up').disabled=!canMoveNode(-1)||saving||importing;
+      $('game-ui-move-node-down').disabled=!canMoveNode(1)||saving||importing;
     }
     function canMoveNode(direction) {
       var current=screen(),selected=node();if(!current||!selected||selected.id===current.root)return false;
@@ -125,7 +127,7 @@
       var current=screen(),name=$('game-ui-screen-name'),role=$('game-ui-screen-role'),modal=$('game-ui-screen-modal');
       if(!current)return;
       name.value=current.name;role.value=current.role;modal.checked=current.modal;
-      name.disabled=saving;role.disabled=saving;modal.disabled=saving;
+      name.disabled=saving||importing;role.disabled=saving||importing;modal.disabled=saving||importing;
     }
     function appendProperty(fields,text,control,wide) { fields.append(label(text,control,wide?'span-two':'')); }
     function renderNodeFields() {
@@ -179,19 +181,23 @@
         appendProperty(fields,'맞춤',selectControl(selected.fit,[{value:'contain',label:'비율 유지'},{value:'cover',label:'채우기'},{value:'stretch',label:'늘이기'}],function(value){selected.fit=value;}));
         appendProperty(fields,'색조 #RRGGBBAA',textControl(selected.tint,9,function(value){selected.tint=value;}),true);
       }
-      fields.querySelectorAll('input,select').forEach(function(control){control.disabled=saving;});
-      $('game-ui-delete-node').disabled=isRoot||saving;
+      fields.querySelectorAll('input,select').forEach(function(control){control.disabled=saving||importing;});
+      $('game-ui-delete-node').disabled=isRoot||saving||importing;
     }
     function render() {
       if(!draft)return;
       renderScreenSelect();renderScreenProperties();renderNodeSelect();renderNodeFields();renderPreview();
-      $('game-ui-add-screen').disabled=saving||draft.screens.length>=16;
-      $('game-ui-add-node').disabled=saving||screen().nodes.length>=256;
-      $('game-ui-import-image').disabled=saving||draft.images.length>=64;
-      $('game-ui-apply').disabled=saving;
+      $('game-ui-new-role').disabled=saving||importing;
+      $('game-ui-add-screen').disabled=saving||importing||draft.screens.length>=16;
+      $('game-ui-add-node').disabled=saving||importing||screen().nodes.length>=256;
+      $('game-ui-import-image').disabled=saving||importing||draft.images.length>=64;
+      $('game-ui-image-file').disabled=saving||importing;
+      $('game-ui-apply').disabled=saving||importing;
+      updateMenu();
     }
     function open() {
       if(!options.canEdit())return;
+      editorEpoch++;importing=false;
       var project=options.getProject();if(!project||!project.levels?.length)return;
       try {
         draft=project.ui?JSON.parse(JSON.stringify(project.ui)):designer.createTitleUI();
@@ -202,9 +208,9 @@
         setError('');render();dialog.showModal();
       } catch(error) { draft=null;setError(error.message||'Game UI를 열지 못했습니다.');$('game-ui-apply').disabled=true;dialog.showModal(); }
     }
-    function close() { if(renderer){renderer.dispose();renderer=null;}draft=null;selectedScreenID='';selectedNodeID='';actionError='';previewError='';updateError();$('game-ui-preview').replaceChildren(); }
+    function close() { editorEpoch++;importing=false;if(renderer){renderer.dispose();renderer=null;}draft=null;selectedScreenID='';selectedNodeID='';actionError='';previewError='';$('game-ui-image-file').value='';updateError();$('game-ui-preview').replaceChildren();updateMenu(); }
     async function apply() {
-      if(!draft||saving)return;
+      if(!draft||saving||importing)return;
       try {
         actionError='';designer.validate(draft);saving=true;render();
         await options.save(JSON.parse(JSON.stringify(draft)));
@@ -220,9 +226,9 @@
       } catch(error) { setError(error.message); }
     }
     function deleteScreen() {
-      var current=screen();if(!current||draft.screens.length<=1)return;
-      draft.screens=draft.screens.filter(function(item){return item.id!==current.id;});
-      selectedScreenID=draft.screens[0].id;selectedNodeID=draft.screens[0].root;render();
+      var current=screen();if(!current||draft.screens.length<=1||saving||importing)return;
+      try { setError('');draft=designer.deleteScreen(draft,current.id);selectedScreenID=draft.screens[0].id;selectedNodeID=draft.screens[0].root;render(); }
+      catch(error) { setError(error.message); }
     }
     function addNode() {
       try {
@@ -249,9 +255,11 @@
       return btoa(binary);
     }
     async function importImage(file) {
-      if(!file)return;
+      if(!file||!draft||saving||importing||!dialog.open)return;
+      var session=editorEpoch,sourceDraft=draft;
+      importing=true;
       try {
-        setError('');
+        setError('');render();
         if(file.type!=='image/png'&&!/\.png$/i.test(file.name))throw new Error('PNG 파일을 선택하세요.');
         if(file.size<24||file.size>4194304)throw new Error('PNG 파일은 1~4 MiB여야 합니다.');
         var bytes=new Uint8Array(await file.arrayBuffer()),signature=[137,80,78,71,13,10,26,10];
@@ -261,14 +269,15 @@
         var decoded=await createImageBitmap(file);
         try { if(decoded.width!==width||decoded.height!==height)throw new Error('PNG 크기 정보를 확인하세요.'); }
         finally { decoded.close(); }
+        if(session!==editorEpoch||!dialog.open||draft!==sourceDraft)return;
         var name=Array.from(file.name.replace(/\.png$/i,'').trim()).slice(0,80).join('')||'가져온 이미지';
         var id='ui_image_'+crypto.randomUUID().replaceAll('-','');
         var next=JSON.parse(JSON.stringify(draft));next.images.push({id:id,name:name,png:imageToBase64(bytes)});
         designer.validate(next);draft=next;lastImportedImageID=id;render();$('game-ui-new-node-type').value='image';
-      } catch(error) { setError(error.message||'PNG를 가져오지 못했습니다.'); }
-      finally { $('game-ui-image-file').value=''; }
+      } catch(error) { if(session===editorEpoch&&dialog.open&&draft===sourceDraft)setError(error.message||'PNG를 가져오지 못했습니다.'); }
+      finally { if(session===editorEpoch){importing=false;$('game-ui-image-file').value='';if(draft&&dialog.open)render();} }
     }
-    function updateMenu() { var button=document.querySelector('#project-menu [data-action="game-ui"]');if(button){button.hidden=!options.getProject()?.levels?.length;button.disabled=!options.canEdit()||saving;} }
+    function updateMenu() { var button=document.querySelector('#project-menu [data-action="game-ui"]');if(button){button.hidden=!options.getProject()?.levels?.length;button.disabled=!options.canEdit()||saving||importing;} }
     $('game-ui-screen').addEventListener('change',function(){selectedScreenID=this.value;selectedNodeID=screen().root;render();});
     $('game-ui-screen-name').addEventListener('change',function(){var current=screen();if(current){current.name=this.value;renderScreenSelect();renderPreview();}});
     $('game-ui-screen-role').addEventListener('change',function(){var current=screen();if(current){clearActionError();if(this.value==='title'&&draft.screens.some(function(item){return item.id!==current.id&&item.role==='title';})){setError('타이틀 화면은 하나만 둘 수 있습니다.');this.value=current.role;return;}current.role=this.value;renderScreenSelect();renderPreview();}});
