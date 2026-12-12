@@ -1,12 +1,12 @@
 {
   "environment": "Linux cloud workspace; GitHub Actions was not used.",
   "fixture_setup": {
-    "command": "node -e 'const fs=require(\"node:fs\");const project=JSON.parse(fs.readFileSync(\"examples/Generic-Health-Inventory.vibereal.json\",\"utf8\"));const directory=\"/tmp/vibereal-quest-data-review-evidence\";fs.rmSync(directory,{recursive:true,force:true});fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(directory+\"/project.json\",JSON.stringify({game:project,revision:\"quest-data-evidence-rereview\"}));'",
+    "command": "node -e 'const fs=require(\"node:fs\");const project=JSON.parse(fs.readFileSync(\"examples/Generic-Health-Inventory.vibereal.json\",\"utf8\"));const directory=\"/tmp/vibereal-quest-data-review-final\";fs.rmSync(directory,{recursive:true,force:true});fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(directory+\"/project.json\",JSON.stringify({game:project,revision:\"quest-data-final-review\"}));'",
     "exit_code": 0
   },
   "browser_server": {
-    "command": "go run . --serve --data-dir /tmp/vibereal-quest-data-review-evidence --port 45129",
-    "instance_file": "/tmp/vibereal-quest-data-review-evidence/instance.json",
+    "command": "go run . --serve --data-dir /tmp/vibereal-quest-data-review-final --port 45130",
+    "instance_file": "/tmp/vibereal-quest-data-review-final/instance.json",
     "shutdown": "Stopped with SIGINT after the browser run."
   },
   "checks": [
@@ -26,7 +26,7 @@
       "log": "logs/node-focused.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-evidence/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-final/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
       "exit_code": 0,
       "log": "logs/browser-quest-data.log"
     },

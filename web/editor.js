@@ -342,6 +342,7 @@
     type.addEventListener("change",() => {
       const defaults = {boolean:false,number:0,string:"",stringList:[]};
       if (type.value !== type.dataset.previousType) initial.value = JSON.stringify(defaults[type.value],null,2);
+      if (type.value !== "string") options.value = "[]";
       type.dataset.previousType = type.value;
       optionsField.hidden = type.value !== "string";
     });

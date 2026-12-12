@@ -3,12 +3,20 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
+global.window=globalThis;
+global.THREE=require('../web/vendor/three.min.js');
+global.CANNON=require('../web/vendor/cannon.min.js');
+for(const name of ['scene/transforms','scene/components','scene/format'])require('../web/'+name+'.js');
+
 vm.runInThisContext(fs.readFileSync('web/quest-data.js','utf8'),{filename:'web/quest-data.js'});
 const {editableGameVariables,projectGameVariables,normalizeEntries,syncProject,snapshotProjectGameData,restoreProjectGameData}=globalThis.VibeQuestData;
 const stringListSchema={version:1,root:{kind:'array',items:{kind:'string'}}};
 const compositeSchema={version:1,root:{kind:'array',items:{kind:'number'}}};
 function logic(variables){return {version:8,variables,signals:[],functions:[],rules:[]};}
-function scene(name,variables){return {version:12,name,logic:logic(variables),objects:[{id:'actor',type:'player',name:'Player',x:0,y:0,z:0,scale:1}]};}
+function scene(name,variables){return {version:12,name,theme:'grove',goal:0,speed:4,rules:{mode:'collect',seconds:60},logic:logic(variables),objects:[
+  {id:'player',type:'player',name:'Player',x:0,y:0,z:0,scale:1},
+  {id:'exit',type:'gate',name:'Exit',x:4,y:0,z:0,scale:1}
+]};}
 function project(){
   const accepted={id:'questAccepted',name:'수락',scope:'game',type:'boolean',initial:false};
   const locked={id:'packedData',name:'복합 데이터',scope:'game',type:'array',typeSchema:compositeSchema,initial:[1,2]};
@@ -66,7 +74,11 @@ test('quest data apply synchronizes every level while preserving local and unsup
 
 test('quest data history restores game declarations and format versions across levels without replacing local data',()=>{
   const before=project();
-  for(const level of before.levels){level.scene.version=11;level.scene.logic.version=7;}
+  for(const level of before.levels){
+    level.scene.version=10;
+    level.scene.logic.version=6;
+    level.scene.logic.variables=level.scene.logic.variables.filter(variable=>variable.type!=='array');
+  }
   const after=syncProject(before,[
     {id:'questLog',name:'퀘스트 일지',type:'stringList',initial:['열쇠'],options:[]},
     {id:'coins',name:'코인',type:'number',initial:7,options:[]},
@@ -80,11 +92,12 @@ test('quest data history restores game declarations and format versions across l
     assert.ok(after.levels[index].scene.logic.version>=8,'adding a string list must promote the logic version');
     assert.equal(actual.version,expected.version);
     assert.equal(actual.logic.version,expected.logic.version);
+    assert.equal(globalThis.VibeEngine.validate(actual,[],{projectVersion:13}).version,expected.version,'restored scene and logic data must remain valid at the prior format versions');
     assert.deepEqual(actual.logic.variables.filter(item=>item.scope==='game'),expected.logic.variables.filter(item=>item.scope==='game'));
     assert.deepEqual(actual.logic.variables.filter(item=>item.scope==='level'),expected.logic.variables.filter(item=>item.scope==='level'));
   }
   assert.equal(restored.levels[0].scene.logic.variables.some(item=>item.id==='coins'),false,'undo must remove newly added project data');
-  assert.equal(restored.levels[1].scene.logic.variables.find(item=>item.id==='vaultPacked').initial[0],3);
+  assert.ok(restored.levels.every(level=>!level.scene.logic.variables.some(item=>item.type==='array')),'the version-6 fixture must not retain version-8 composite variables');
 });
 
 test('quest data validation rejects duplicate IDs, wrong values, oversize lists, and collisions with preserved variables',()=>{
@@ -112,6 +125,7 @@ test('browser project menu persists quest data with revision protection and keep
   assert.match(editor,/projectGameVariables\(browserProject\)/);
   assert.match(editor,/snapshotProjectGameData\(browserProject\)/);
   assert.match(editor,/restoreProjectGameData\(browserProject,old\.projectGameData\)/);
+  assert.match(editor,/if \(type\.value !== "string"\) options\.value = "\[\]"/);
   assert.match(editor,/backend\("\/api\/project","PUT",\{game:project,baseRevision:diskRevision\}\)/);
   assert.match(editor,/catch \(error\) \{[\s\S]*?errorNode\.textContent = error\.message/);
   assert.match(manual,/브라우저 편집기에서/);

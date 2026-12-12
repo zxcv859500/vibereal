@@ -1,7 +1,7 @@
 {
   "date": "2026-12-12",
   "milestone": "GAME-03 browser quest and reward data editor",
-  "status": "implemented-and-locally-verified; PR #225 open, four actionable review findings fixed, final independent re-review pending",
+  "status": "implemented-and-locally-verified; PR #225 open, six actionable findings across three review rounds fixed, final independent re-review pending",
   "branch": "codex/game03-browser-quest-reward-data-20261212",
   "base_commit": "fb9932b2cf82adfd5a217467132802dad5cef32b",
   "implementation": [
@@ -10,7 +10,8 @@
     "Project-data undo/redo snapshots only per-level shared variables and format versions; local variables, rules, actors, and the rest of the project remain in the normal scene history.",
     "Referenced-variable deletion is rejected while keeping the draft available for repair.",
     "Project authoring version and shared functions are passed into browser validation and viewport setup so valid format-13 projects with format-12 scenes and logic format 8 open correctly.",
-    "The manual documents the browser menu, save behavior, and rejected edits."
+    "The manual documents the browser menu, save behavior, and rejected edits.",
+    "Changing a string variable to another supported type clears hidden string-option data so the edited row can be saved."
   ],
   "verification": [
     {
@@ -28,13 +29,13 @@
     {
       "command": "node --test tests/quest-data.test.cjs",
       "exit_code": 0,
-      "result": "PASS; 5/5 tests cover project-wide variable collection, per-level preservation, validation, history snapshots, and browser save wiring.",
+      "result": "PASS; 5/5 tests cover project-wide variable collection, per-level preservation, validation, history snapshots, version promotion/restoration, and browser save wiring.",
       "log": "logs/node-focused.log"
     },
     {
       "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-evidence/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
       "exit_code": 0,
-      "result": "PASS; Chromium added and deleted shared variables across two levels, verified undo/redo after each save, retained an inactive-only variable on its original level, and kept a rejected referenced-variable draft without changing disk state.",
+      "result": "PASS; Chromium edited inactive-level-only variables, cleared enum options on a type change, preserved unsupported data on its source level, checked add/delete undo and redo across levels, and retained a rejected draft.",
       "log": "logs/browser-quest-data.log"
     },
     {
@@ -52,24 +53,24 @@
   ],
   "browser_fixture": {
     "source": "examples/Generic-Health-Inventory.vibereal.json",
-    "setup": "Seed the temporary Studio data directory with the example as project.json under {game, revision}; browser E2E adds a supported and unsupported game variable to the inactive level before opening the editor.",
-    "server": "go run . --serve --data-dir /tmp/vibereal-quest-data-review-evidence --port 45129",
-    "instance_file": "/tmp/vibereal-quest-data-review-evidence/instance.json",
+    "setup": "Seed the temporary Studio data directory with the example as project.json under {game, revision}; browser E2E adds a supported boolean, string-with-options, and unsupported composite variable to the inactive level before opening the editor.",
+    "server": "go run . --serve --data-dir /tmp/vibereal-quest-data-review-final --port 45130",
+    "instance_file": "/tmp/vibereal-quest-data-review-final/instance.json",
     "chromium": "/usr/bin/chromium",
     "server_stopped_after_test": true
   },
   "source_sha256": {
     "internal/studio/studio_test.go": "86ed009bbf3336d3a448ed326686a05994d0d71c3373fee365507f40da710ae3",
-    "web/editor.js": "901a587dbae241148f762d6b53984b259d8a26e9a6740439b5f4926b9fb7ca2c",
+    "web/editor.js": "bd4d7b7622f4bddf995a477097f9a028e5b4c028178a097c7239586392e68d88",
     "web/quest-data.js": "c6aabbded36f43671c2015148091d61a2faf34a22bf51f3a00eed5e430db1b54",
     "web/editor.css": "48cfdde528ec5d56e1acd5a2bafb8a0e077b27bc512f2da6b753e8deb6604561",
     "web/index.html": "195fbd4469a47aa4a34f224b7be1b93e2c97b64e9aa61c05f3a5118a67a3a553",
     "web/manual.html": "b63536fd7c713b2f93b83583ba7700ac222592c3ee74b69f29cd9418d0c8bf66",
-    "tests/quest-data.test.cjs": "c2f7a026a3696348fa1aa99f7e3654a0ad952f5df97c80fb1188446da385abd6",
-    "tests/browser-quest-data.cjs": "a4667a34816489da27795790fe9450e6cc534ab123c3e57956905029aedf5297",
+    "tests/quest-data.test.cjs": "40fcf95237fe9fc88d8d5dfbbd177609795fed6aa138d25ae668ad062ad740a2",
+    "tests/browser-quest-data.cjs": "ccffb32341e055edf7ea0a9f95eb3cdb651e23d8d93fa56c785ed33be545f7a1",
     "package.json": "2755b6f822a5d393bb0f62f98305bb7d1f7149b5b5f2c89d6a30bb4310e44178",
-    "docs/REMAINING-WORK.ko.md": "837cd403ed169734bf6fd3523e6ce5c0b6d68c191542fd601c3ed4d39c813fad",
-    "docs/ROADMAP.ko.md": "2b5bfe9dd8728663983eaf842d6c29180c6a79a827a277b96f87a1654fec91be"
+    "docs/REMAINING-WORK.ko.md": "65ac93b60c7d385f76fef9ee1eadaa82046a90dc2bc94640491ad5a0c356781f",
+    "docs/ROADMAP.ko.md": "6537799baa9355c0d5924c121fce9cea2940c8291791d1e35f8e5b19606ba9de"
   },
   "limitations": [
     "This is a local Linux verification record, not a GitHub status check. No Actions run was started or rerun.",
@@ -79,8 +80,7 @@
   "pull_request": {
     "number": 225,
     "url": "https://github.com/zxcv859500/vibereal/pull/225",
-    "status": "open; four actionable findings have been fixed; independent re-review of the final evidence/test head is pending",
-    "latest_pushed_code_commit": "bcfe62b89d0b8f131b8edf0dd6d6d5997b95190f",
+    "status": "open at the time of this evidence snapshot; six findings across three review rounds fixed; final independent re-review requested",
     "branch": "codex/game03-browser-quest-reward-data-20261212"
   },
   "review_findings": [
@@ -107,6 +107,18 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644636952",
       "finding": "Tests did not exercise format-version promotion/restoration.",
       "resolution": "The unit history test starts from scene version 11 and logic version 7, checks promotion to 12/8, and checks undo restores 11/7."
+    },
+    {
+      "id": 7644780870,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644780870",
+      "finding": "Changing a string-with-options variable to a non-string type left stale values in the hidden options field.",
+      "resolution": "Clear the hidden options value when the selected type is not string; Chromium verifies successful type change and save."
+    },
+    {
+      "id": 7644809499,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644809499",
+      "finding": "The version test made a logic-7 fixture invalid by retaining composite array variables that require logic 8.",
+      "resolution": "The fixture removes composite variables, starts from a valid scene 10 / logic 6 project, checks string-list promotion to 12 / 8, and validates the restored scene with the real JavaScript engine validator."
     }
   ]
 }
