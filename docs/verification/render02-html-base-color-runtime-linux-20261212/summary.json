@@ -1,6 +1,6 @@
 {
   "feature": "RENDER-02 standalone HTML base-color texture export",
-  "verified_at_utc": "2026-12-12T05:31:24Z",
+  "verified_at_utc": "2026-12-12T05:35:11Z",
   "base_commit": "b2dad31b06d7aa5279ee5cb1a082803bf6765f6e",
   "environment": "Cloud Linux; quota-free local verification",
   "behavior": [
@@ -44,7 +44,7 @@
   "source_sha256": {
     "internal/studio/desktop_savegame.go": "20e6d9f65603c553e0e63087f8d8d6c80bd1d4180a3a11aea84c2a7a10a4985b",
     "internal/studio/export.go": "fea2c1d6aaefd1ec8383c003f0457f47e340c834ad71de737ff56b92ac40f3ea",
-    "internal/studio/export_release_html_test.go": "56ce06ac7512455ed72a1fbd78ae1fbc6210f4e2e0aff46422cde592be22d8e0",
+    "internal/studio/export_release_html_test.go": "d73b860fcf94d2630129f3ec5342753ca0f6cfd09fac7cf49d810350520df58a",
     "web/runtime/levels.js": "84ecb5e4df820eb9fd3e16e6814213099f418cc010f252994d974572bf2ff580",
     "tests/levels.test.cjs": "62a826e67c7b2e1e1e5066dcb84e4222a76d31487171f09d0c1a123ee209aba5",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "2043ccfeb6ea6912d5791dde02ee7dac01cfeb9856f28a715c8171233017c976",
@@ -52,7 +52,7 @@
     "docs/ROADMAP.ko.md": "5eb64e7f987a0f823b605aefd434c5b742d9cf21c3101662b85708b6da3e6156"
   },
   "log_sha256": {
-    "docs/verification/render02-html-base-color-runtime-linux-20261212/go-test.log": "6f07941ee53d65e3fd1d83083f66662d49d55042924fdc1f4524f50c62a98f5f",
+    "docs/verification/render02-html-base-color-runtime-linux-20261212/go-test.log": "f382f91c3ff3b6d7798eadb9cae120e0900e7b37e70da184ee4a09418a460c60",
     "docs/verification/render02-html-base-color-runtime-linux-20261212/node-levels.log": "ed1ade6f1d75fb3964a90ae2e215ecb5bb13b93732170556b124b1ea6d9e8974",
     "docs/verification/render02-html-base-color-runtime-linux-20261212/node-base-color.log": "2031c77f9458e28b8b57d60a53de5a998a0fa51aab19a1e2505fb591b1963733",
     "docs/verification/render02-html-base-color-runtime-linux-20261212/node-full.log": "5836ccb3ad4adcf6eaaa79f8fe7c5781b9d7d77cf0d4ef646cf780f5448ff75a",

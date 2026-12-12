@@ -126,6 +126,7 @@ func TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency(t *testing.T
 	mesh, image := texturedMeshAssetFixture(t)
 	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
 	project.Assets = []Asset{mesh, image, imageAssetFixture(t, "unused", "unused_image", gameUITestPNG(t, 1, 1))}
+	project.Identity = saveIdentityFixture(t)
 	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects, Object{
 		ID: "textured_rock", Name: "텍스처 바위", Type: "rock", Scale: 1, AssetID: mesh.ID,
 	})
@@ -138,8 +139,9 @@ func TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency(t *testing.T
 		t.Fatal("export textured project to standalone HTML:", err)
 	}
 	var payload struct {
-		Version int `json:"version"`
-		Assets  []struct {
+		Version  int             `json:"version"`
+		Identity json.RawMessage `json:"identity"`
+		Assets   []struct {
 			ID               string `json:"id"`
 			Kind             string `json:"kind"`
 			PNG              string `json:"png"`
@@ -151,6 +153,9 @@ func TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency(t *testing.T
 	}
 	if payload.Version != 13 {
 		t.Fatalf("HTML runtime must use the compatible format-13 envelope, got %d", payload.Version)
+	}
+	if len(payload.Identity) == 0 {
+		t.Fatal("format-21 textured export lost its enabled browser save identity")
 	}
 	if len(payload.Assets) != 2 || payload.Assets[0].ID != mesh.ID || payload.Assets[0].BaseColorImageID != image.ID || payload.Assets[1].ID != image.ID || payload.Assets[1].Kind != "image" || payload.Assets[1].PNG != image.PNG {
 		t.Fatalf("standalone HTML omitted the mesh or its PNG dependency, or kept unused assets: %+v", payload.Assets)
