@@ -3,10 +3,13 @@
 #include "../shared/audio_mixer.hpp"
 #include "../shared/pcm_audio_stream.hpp"
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <windows.h>
+#include <mmdeviceapi.h>
 #include <mmsystem.h>
 #include <string>
 #include <unordered_map>
@@ -19,12 +22,15 @@ constexpr size_t maxWavBytes = vibeaudio::maxWavBytes;
 // Use short duration-based chunks with enough queued headroom to survive
 // ordinary frame scheduling jitter.
 constexpr size_t outputBuffersPerVoice = 4;
+constexpr UINT outputDeviceChangedMessage = WM_APP + 0x37;
 
 struct OutputBuffer {
     WAVEHDR header{};
     std::array<uint8_t, vibeaudio::maxOutputChunkBytes> bytes{};
     bool prepared{};
     bool queued{};
+    uint64_t sequence{};
+    size_t endFrame{};
 };
 
 struct Playback {
@@ -42,17 +48,121 @@ struct Playback {
     bool hasSourcePosition{};
     bool loop{};
     bool endQueued{};
+    WAVEFORMATEX format{};
+    uint64_t nextBufferSequence{};
+    uint64_t completedSequence{};
+    size_t completedFrame{};
+    bool routeRecoveryPending{};
+    bool awaitingOutputDevice{};
+    bool outputSubmissionFailed{};
+    bool recoveryResetSucceeded{};
+    ULONGLONG routeRetryAtTick{};
+    DWORD routeRetryDelayMs{100};
     std::array<OutputBuffer, outputBuffersPerVoice> buffers;
+};
+
+class OutputDeviceNotifications final : public IMMNotificationClient {
+  public:
+    explicit OutputDeviceNotifications(HWND window) : window_(window) {}
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void **object) override {
+        if (!object) return E_POINTER;
+        *object = nullptr;
+        if (IsEqualIID(iid, IID_IUnknown) || IsEqualIID(iid, __uuidof(IMMNotificationClient))) {
+            *object = static_cast<IMMNotificationClient *>(this);
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return references_.fetch_add(1, std::memory_order_relaxed) + 1; }
+    ULONG STDMETHODCALLTYPE Release() override {
+        const ULONG remaining = references_.fetch_sub(1, std::memory_order_acq_rel) - 1;
+        if (!remaining) delete this;
+        return remaining;
+    }
+    HRESULT STDMETHODCALLTYPE OnDeviceStateChanged(LPCWSTR, DWORD) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceAdded(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceRemoved(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDefaultDeviceChanged(EDataFlow flow, ERole role, LPCWSTR) override {
+        if (flow == eRender && role != eCommunications) postChange();
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnPropertyValueChanged(LPCWSTR, const PROPERTYKEY) override { return S_OK; }
+    void acknowledge() { pending_.store(false, std::memory_order_release); }
+
+  private:
+    void postChange() {
+        bool expected = false;
+        if (!pending_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) return;
+        if (!window_ || !PostMessageW(window_, outputDeviceChangedMessage, 0, 0))
+            pending_.store(false, std::memory_order_release);
+    }
+
+    std::atomic<ULONG> references_{1};
+    std::atomic_bool pending_{};
+    HWND window_{};
 };
 
 class Player {
   public:
     ~Player() {
+        shutdownOutputDeviceNotifications();
         stop();
         // A driver that refuses to release a handle must not outlive its WAVEHDR memory.
         for (auto &playback : playbacks_)
             if (playback->output)
                 playback.release();
+    }
+
+    void watchDefaultOutputDevice(HWND window) {
+        if (!window || enumerator_) return;
+        const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (SUCCEEDED(initialized)) comUninitializeRequired_ = true;
+        else if (initialized != RPC_E_CHANGED_MODE) return;
+        if (FAILED(CoCreateInstance(CLSID_MMDeviceEnumerator, nullptr, CLSCTX_INPROC_SERVER,
+                                    IID_IMMDeviceEnumerator, reinterpret_cast<void **>(&enumerator_)))) {
+            enumerator_ = nullptr;
+            return;
+        }
+        notificationClient_ = new OutputDeviceNotifications(window);
+        if (FAILED(enumerator_->RegisterEndpointNotificationCallback(notificationClient_))) {
+            notificationClient_->Release();
+            notificationClient_ = nullptr;
+            enumerator_->Release();
+            enumerator_ = nullptr;
+        }
+    }
+
+    void shutdownOutputDeviceNotifications() {
+        if (enumerator_ && notificationClient_)
+            enumerator_->UnregisterEndpointNotificationCallback(notificationClient_);
+        if (notificationClient_) {
+            notificationClient_->Release();
+            notificationClient_ = nullptr;
+        }
+        if (enumerator_) {
+            enumerator_->Release();
+            enumerator_ = nullptr;
+        }
+        if (comUninitializeRequired_) {
+            CoUninitialize();
+            comUninitializeRequired_ = false;
+        }
+    }
+
+    void defaultOutputDeviceChanged() {
+        if (notificationClient_) notificationClient_->acknowledge();
+        for (auto &playback : playbacks_) {
+            playback->awaitingOutputDevice = false;
+            playback->routeRetryAtTick = 0;
+            playback->routeRetryDelayMs = 100;
+            if (!playback->routeRecoveryPending) {
+                playback->recoveryResetSucceeded = false;
+            }
+            playback->routeRecoveryPending = true;
+        }
+        pump();
     }
 
     void resetSession() {
@@ -266,11 +376,13 @@ class Player {
         buffer.header.dwUser = reinterpret_cast<DWORD_PTR>(&buffer);
         if (waveOutPrepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
             playback.endQueued = true;
+            playback.outputSubmissionFailed = true;
             return false;
         }
         buffer.prepared = true;
         if (waveOutWrite(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
             playback.endQueued = true;
+            playback.outputSubmissionFailed = true;
             if (waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) == MMSYSERR_NOERROR) {
                 buffer.prepared = false;
                 buffer.header = {};
@@ -280,6 +392,8 @@ class Player {
             return false;
         }
         buffer.queued = true;
+        buffer.sequence = ++playback.nextBufferSequence;
+        buffer.endFrame = playback.stream->framePosition();
         return true;
     }
 
@@ -308,15 +422,14 @@ class Player {
         playback->loop = loop;
         playback->spatialGain = spatialGain(*playback, frame);
         updateOutputGain(*playback);
-        WAVEFORMATEX format{};
-        format.wFormatTag = WAVE_FORMAT_PCM;
-        format.nChannels = view.channels;
-        format.nSamplesPerSec = view.sampleRate;
-        format.nBlockAlign = view.bytesPerFrame;
-        format.wBitsPerSample = view.bitsPerSample;
-        format.nAvgBytesPerSec = view.sampleRate * view.bytesPerFrame;
+        playback->format.wFormatTag = WAVE_FORMAT_PCM;
+        playback->format.nChannels = view.channels;
+        playback->format.nSamplesPerSec = view.sampleRate;
+        playback->format.nBlockAlign = view.bytesPerFrame;
+        playback->format.wBitsPerSample = view.bitsPerSample;
+        playback->format.nAvgBytesPerSec = view.sampleRate * view.bytesPerFrame;
 
-        if (waveOutOpen(&playback->output, WAVE_MAPPER, &format, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR)
+        if (!openOutput(*playback))
             return;
         playbacks_.push_back(std::move(playback));
         auto &active = *playbacks_.back();
@@ -338,8 +451,19 @@ class Player {
     void pump() {
         for (size_t i = playbacks_.size(); i > 0; --i) {
             auto &playback = *playbacks_[i - 1];
+            if (playback.awaitingOutputDevice && GetTickCount64() >= playback.routeRetryAtTick) {
+                playback.awaitingOutputDevice = false;
+                playback.routeRecoveryPending = true;
+            }
+            if (playback.routeRecoveryPending) {
+                if (GetTickCount64() < playback.routeRetryAtTick) continue;
+                if (!recoverOutputRoute(playback)) continue;
+                if (playback.awaitingOutputDevice) continue;
+            }
+            if (playback.awaitingOutputDevice) continue;
             for (auto &buffer : playback.buffers) {
                 if (buffer.queued && (buffer.header.dwFlags & WHDR_DONE)) {
+                    recordCompletedBuffer(playback, buffer);
                     if (buffer.prepared &&
                         waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
                         playback.endQueued = true;
@@ -362,6 +486,8 @@ class Player {
             return true;
         playback.endQueued = true;
         const MMRESULT resetResult = waveOutReset(playback.output);
+        if (playback.routeRecoveryPending && resetResult == MMSYSERR_NOERROR)
+            playback.recoveryResetSucceeded = true;
         if (resetResult != MMSYSERR_NOERROR) {
             for (const auto &buffer : playback.buffers)
                 if (buffer.queued && !(buffer.header.dwFlags & WHDR_DONE))
@@ -381,6 +507,81 @@ class Player {
             return false;
         playback.output = nullptr;
         return true;
+    }
+
+    static bool openOutput(Playback &playback) {
+        if (waveOutOpen(&playback.output, WAVE_MAPPER, &playback.format, 0, 0, CALLBACK_NULL) == MMSYSERR_NOERROR)
+            return true;
+        playback.output = nullptr;
+        return false;
+    }
+
+    bool recoverOutputRoute(Playback &playback) {
+        if (!playback.recoveryResetSucceeded) {
+            recordCompletedBuffers(playback);
+        }
+        playback.endQueued = true;
+        if (!stopPlayback(playback)) {
+            scheduleOutputRetry(playback);
+            return false;
+        }
+        playback.routeRecoveryPending = false;
+        playback.recoveryResetSucceeded = false;
+        if (playback.awaitingOutputDevice) return true;
+        vibeaudio::PCMView view{};
+        if (!vibeaudio::inspectPCM(playback.wav->data(), playback.wav->size(), view)) return true;
+        const size_t totalFrames = view.dataBytes / view.bytesPerFrame;
+        if (!totalFrames || (!playback.loop && playback.completedFrame >= totalFrames)) return true;
+        playback.stream = std::make_unique<vibeaudio::PCMStream>(playback.wav->data(), playback.wav->size(), view);
+        const size_t resumeFrame = playback.loop ? playback.completedFrame % totalFrames : playback.completedFrame;
+        if (!playback.stream->seekFrame(resumeFrame)) return true;
+        playback.endQueued = false;
+        if (!openOutput(playback)) {
+            scheduleOutputRetry(playback);
+            return true;
+        }
+        playback.recoveryResetSucceeded = false;
+        playback.outputSubmissionFailed = false;
+        for (auto &buffer : playback.buffers) queueChunk(playback, buffer);
+        if (playback.outputSubmissionFailed) {
+            recordCompletedBuffers(playback);
+            playback.endQueued = true;
+            playback.routeRecoveryPending = true;
+            playback.recoveryResetSucceeded = false;
+            playback.awaitingOutputDevice = true;
+            if (!stopPlayback(playback)) {
+                scheduleOutputRetry(playback);
+                return false;
+            }
+            playback.routeRecoveryPending = false;
+            playback.recoveryResetSucceeded = false;
+            scheduleOutputRetry(playback);
+            return true;
+        }
+        playback.routeRetryAtTick = 0;
+        playback.routeRetryDelayMs = 100;
+        if (paused_ && playback.output) waveOutPause(playback.output);
+        return true;
+    }
+
+    static void scheduleOutputRetry(Playback &playback) {
+        playback.awaitingOutputDevice = true;
+        const DWORD delay = playback.routeRetryDelayMs;
+        playback.routeRetryAtTick = GetTickCount64() + delay;
+        playback.routeRetryDelayMs = delay >= 2500 ? 5000 : delay * 2;
+    }
+
+    static void recordCompletedBuffer(Playback &playback, const OutputBuffer &buffer) {
+        if (buffer.sequence > playback.completedSequence) {
+            playback.completedSequence = buffer.sequence;
+            playback.completedFrame = buffer.endFrame;
+        }
+    }
+
+    static void recordCompletedBuffers(Playback &playback) {
+        for (const auto &buffer : playback.buffers)
+            if (buffer.queued && (buffer.header.dwFlags & WHDR_DONE))
+                recordCompletedBuffer(playback, buffer);
     }
 
     bool removeFinished(size_t index) {
@@ -405,5 +606,8 @@ class Player {
     uint64_t lastSequence_{};
     bool paused_{};
     vibeaudio::MixSettings settings_{};
+    IMMDeviceEnumerator *enumerator_{};
+    OutputDeviceNotifications *notificationClient_{};
+    bool comUninitializeRequired_{};
 };
 } // namespace runtimeaudio

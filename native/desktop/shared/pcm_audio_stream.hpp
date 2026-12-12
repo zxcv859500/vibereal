@@ -118,6 +118,16 @@ class PCMStream {
 
     bool finished() const { return position_ >= view_.dataBytes; }
     size_t position() const { return position_; }
+    size_t frameCount() const { return view_.bytesPerFrame ? view_.dataBytes / view_.bytesPerFrame : 0; }
+    size_t framePosition() const { return view_.bytesPerFrame ? position_ / view_.bytesPerFrame : 0; }
+
+    bool seekFrame(size_t frame) {
+        const size_t frames = frameCount();
+        if (!valid_ || frame > frames)
+            return false;
+        position_ = frame * view_.bytesPerFrame;
+        return true;
+    }
 
   private:
     const uint8_t *wav_{};

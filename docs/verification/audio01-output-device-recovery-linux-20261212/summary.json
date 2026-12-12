@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "feature": "AUDIO-01 default output device recovery",
+  "created_at_utc": "2026-12-12T16:24:33+00:00",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/audio01-device-recovery-20261212",
+  "base_commit": "972537e3dac863927e2f8b9f779df69b27ed61e7",
+  "working_tree_at_capture": "third-round retry/checkpoint fixes were uncommitted on top of PR #236 head 2ab4db33a9dcdeba1176a4fd3530986342e6156b; the same source bytes were tested and then committed as the next review-fix commit",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "g++": "g++ (Debian 14.2.0-19) 14.2.0",
+    "xcrun": null,
+    "windows_mingw_g++": null,
+    "clang++": null
+  },
+  "behavior": [
+    "macOS listens for CoreAudio default-output changes; route recovery is serialized with the runtime player update path after stopping/disposal of the old AudioQueue.",
+    "Windows IMMNotificationClient posts default-render changes to the UI thread; waveOut recovery runs there.",
+    "Both routes resume at the last completed PCM frame, preserving voice loop, pause and gain state.",
+    "Unavailable output retains an active voice and retries after a later default-route notification.",
+    "Output chunks target 32 ms and are capped at 8 KiB; no device picker or browser route policy is added."
+  ],
+  "checks": [
+    {
+      "command": "python3 -B tests/native_audio_streaming.py",
+      "exit_code": 0,
+      "log": "logs/native-audio-streaming.log",
+      "output": "PASS: bounded PCM WAV parsing, frame-aligned streaming, loop wrap, and route-resume checkpoints"
+    },
+    {
+      "command": "python3 -B tests/native_audio_runtime.py",
+      "exit_code": 0,
+      "log": "logs/native-audio-runtime-wiring.log",
+      "output": "PASS: macOS and Windows native audio route notifications, frame-boundary recovery, event, pause/resume, capped same-device retry, completion checkpoint, and shutdown source wiring"
+    },
+    {
+      "command": "python3 -B tests/native_audio_mixer.py",
+      "exit_code": 0,
+      "log": "logs/native-audio-mixer.log",
+      "output": "PASS: native audio buses, spatial attenuation, and bounded PCM gain"
+    },
+    {
+      "command": "python3 -B tests/native_wav_asset_library_wiring.py",
+      "exit_code": 0,
+      "log": "logs/native-wav-asset-wiring.log",
+      "output": "PASS: bounded WAV project assets are stored and previewed by both native hosts"
+    },
+    {
+      "command": "python3 -B -c import ast; ast.parse(open(\"tools/build_macos_desktop.py\", encoding=\"utf-8\").read()); print(\"PASS: macOS build script syntax\")",
+      "exit_code": 0,
+      "log": "logs/macos-build-script-syntax.log",
+      "output": "PASS: macOS build script syntax"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "log": "logs/diff-check.log",
+      "output": ""
+    }
+  ],
+  "source_sha256": {
+    "native/desktop/macos/GamePlayer.m": "4442510c1bf9f0541ce263d65c181a18f0dcc36ea2e2b6866a5e276bc6cfebc1",
+    "native/desktop/macos/RuntimeAudio.h": "727d31504023ee1bba16551e52951c68563b55547e8c7d4b97cc2d400fd029fe",
+    "native/desktop/macos/RuntimeAudio.mm": "de3761917cc395df4a1f84c1d1b7e3c6b45e48448b2e2e2905e875d36c100fb3",
+    "native/desktop/shared/pcm_audio_stream.hpp": "aac2255392cac4960f65e83aff67778a24da86e65a82ad49de926924194baa54",
+    "native/desktop/windows/player.cpp": "605cc1649d0b162027ad9bd8cf1dc6ecf50c6c139c5f8d5138594a754140afff",
+    "native/desktop/windows/runtime_audio.hpp": "2573a8ad282179a8c91ee5cee347ae3f132424664ac115b7666111716e957d8f",
+    "tests/native_audio_mixer.py": "df372fe39073d6238007784f939d66eb84c42b4efdf4a4fb6d66d18745ea67fa",
+    "tests/native_audio_runtime.py": "29b77b1101773e976ec26d29089519deb0f90986c084a2769ed3b01c805303de",
+    "tests/native_audio_stream.cpp": "f2e0c4a6f1002ca407c6c5ef31688c28f4eb2a6544bc9746f5b961ec72fc00cf",
+    "tests/native_wav_asset_library_wiring.py": "f9750cf577597d97bb5e17648d7b1f1aa4ad3bd96f50049cd55c61bea0f666b6",
+    "tools/build_macos_desktop.py": "01c0f7a0517e4cc3b63b6f12863ce9a16da730fa8f55df435c1ec0a9d19e4b71",
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "5c93a4124e3f165e50bfd34c4d53392a5e382637b710cfcae4cd25a1dae36958",
+    "docs/ROADMAP.ko.md": "48a672ee6a29f9961d8d1af16e7f1c0bd56dc029728559f85e2d01a120bad18e",
+    "docs/REMAINING-WORK.ko.md": "e6e066de2312e4ac6b79ae06e1e53f2816f71b187b0431623bfc2243a11a6f27"
+  },
+  "not_verified": [
+    "macOS Objective-C++ compilation and package link: Apple SDK/xcrun is unavailable in this Linux environment.",
+    "Windows C++ compilation: Docker MinGW installation failed before compilation because the container could not provide the 678 MB package footprint.",
+    "Actual macOS/Windows GUI playback, physical device unplug/default-route switching, and output recovery on supported hardware.",
+    "PR #236 head 2ab4db33a9dcdeba1176a4fd3530986342e6156b had no pull_request workflow run and no combined status at 2026-12-12T16:24:33Z; Actions were not started manually and local results are not GitHub checks."
+  ],
+  "last_reverified_at_utc": "2026-12-12T16:24:33+00:00",
+  "pull_request": {
+    "number": 236,
+    "url": "https://github.com/zxcv859500/vibereal/pull/236",
+    "state": "open",
+    "head_sha_at_status_snapshot": "2ab4db33a9dcdeba1176a4fd3530986342e6156b",
+    "status_snapshot_at_utc": "2026-12-12T16:24:33+00:00",
+    "head_workflow_runs": [],
+    "head_combined_statuses": [],
+    "actions_manually_started_or_rerun": false,
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7654922561",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7654941749",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655222311",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655258973",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655307462",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655491438",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655490183"
+    ],
+    "review_fix_status": "First and second-round findings and third-round macOS retry/checkpoint findings are addressed in the tested working tree. The third-round evidence whitespace and unsupported storage-figure finding is corrected. Independent code and plan/document re-reviews are pending.",
+    "pr_metadata_updated_at_utc": "2026-12-12T16:23:32Z"
+  },
+  "tested_source_state": {
+    "parent_commit": "2ab4db33a9dcdeba1176a4fd3530986342e6156b",
+    "included_uncommitted_changes": [
+      "macOS first enqueue failure preserves active retry state",
+      "Windows partial-reopen failure captures completed buffers before reset and refreshes checkpoints until reset succeeds",
+      "native_audio_runtime.py source guards for the new retry/checkpoint paths"
+    ],
+    "local_results_are_github_checks": false
+  },
+  "additional_attempts": [
+    {
+      "command": "Docker Debian bookworm-slim: apt-get install g++-mingw-w64-x86-64, then compile a translation unit including native/desktop/windows/runtime_audio.hpp",
+      "result": "The Debian image pulled and package indexes downloaded. MinGW package unpack failed with No space left on device (678 MB additional space required), so compilation did not run. The temporary image and source file were removed."
+    }
+  ]
+}

@@ -7,6 +7,7 @@
 - (void)setVolume:(float)volume;
 - (void)pause;
 - (void)resume;
+- (void)refreshOutputRoute;
 - (void)stop;
 @end
 

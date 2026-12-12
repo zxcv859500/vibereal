@@ -516,6 +516,9 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_CTLCOLORSTATIC: case WM_CTLCOLORBTN:
         return chrome::colorControl((HDC)wp, (HWND)lp, msg);
+    case runtimeaudio::outputDeviceChangedMessage:
+        if (!closeRequested) runtimeAudio.defaultOutputDeviceChanged();
+        return 0;
     case WM_DRAWITEM: if (chrome::drawButton(*(DRAWITEMSTRUCT *)lp)) return TRUE; break;
     case WM_PAINT: {
         PAINTSTRUCT ps;
@@ -578,6 +581,7 @@ LRESULT CALLBACK playerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if(!slotui::confirmClose())return 0;
         closeRequested=true;
         if(audioSettingsWindow)DestroyWindow(audioSettingsWindow);
+        runtimeAudio.shutdownOutputDeviceNotifications();
         runtimeAudio.stop();
         if(viewport)viewport->stopRuntime();
         keys.clear();
@@ -645,6 +649,7 @@ int runGameWindow(HINSTANCE app, int show, const std::string &requested, bool te
     }
     window = CreateWindowExW(0,PlayerClass,L"게임 준비 중",WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,px(1100),px(740),nullptr,nullptr,app,nullptr);
     if (!window) return 1;
+    runtimeAudio.watchDefaultOutputDevice(window);
     gameIcons.apply(window);
     chrome::darkTitle(window);
     HMENU menu = CreateMenu(), gameMenu = CreatePopupMenu(), helpMenu = CreatePopupMenu();

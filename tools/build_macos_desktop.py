@@ -23,7 +23,7 @@ for arch in ["arm64", "x86_64"]:
                     *objects, "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__vractors",
                     "-Xlinker", str(root / "native/desktop/assets/actor-previews.bmp"), "-framework", "AppKit", "-framework", "QuartzCore", "-framework", "MetalKit",
                     "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__vrfont", "-Xlinker", str(root / "native/desktop/windows/vendor/nanumgothic/NanumGothic-Regular.ttf"),
-                    "-framework", "Metal", "-framework", "OpenGL", "-framework", "CoreText", "-framework", "CoreGraphics", "-framework", "ImageIO", "-framework", "AudioToolbox", "-o", binary], check=True)
+                    "-framework", "Metal", "-framework", "OpenGL", "-framework", "CoreText", "-framework", "CoreGraphics", "-framework", "ImageIO", "-framework", "AudioToolbox", "-framework", "CoreAudio", "-o", binary], check=True)
     slices.append(binary)
 output = root / "native/bin/macos/studio"
 subprocess.run(["lipo", "-create", *slices, "-output", output], check=True)
