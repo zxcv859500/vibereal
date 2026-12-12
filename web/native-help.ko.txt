@@ -3,9 +3,9 @@ Vibereal Studio 개발 사용 설명서
 이 설명서는 프리팹·객체 수명과 게임 UI 기반을 작업하는 별도 개발 소스를 안내합니다. 아직 미배포이며 현재 공식 배포는 1.13.0 build 14입니다. 각 기능의 최소 버전과 실제 제작 경로·제한을 확인하세요.
 
 첫 게임 완성하기: 퀘스트와 금고
-프로젝트 루트의 examples/Generic-Health-Inventory.vibereal.json을 개발 소스에서 여세요. 이 형식 13 샘플은 수호자 대화, 퀘스트 수락·거절, 열쇠·룬 수집, 금고 이동과 보상 받기까지 연결되어 있습니다. 프로젝트 메뉴(macOS) 또는 파일 메뉴(Windows)의 게임 UI…에서 title, quest_dialogue, quest_details, hud 화면 문구를 바꾸고 화면을 저장하세요. macOS의 프로젝트 파일 저장 또는 Windows의 프로젝트 저장으로 편집 가능한 .vibereal 원본을 만든 뒤 웹 게임 HTML 내보내기로 별도의 게임 HTML을 만드세요.
+프로젝트 루트의 examples/Generic-Health-Inventory.vibereal.json을 개발 소스에서 여세요. 이 형식 13 샘플은 수호자 대화, 퀘스트 수락·거절, 열쇠·룬 수집, 금고 이동과 보상 받기까지 연결되어 있습니다. 프로젝트 메뉴(macOS) 또는 파일 메뉴(Windows)의 게임 UI…에서 title, quest_dialogue, quest_details, hud 화면 문구를 바꾸고 화면을 저장하세요. macOS의 프로젝트 파일 저장 또는 Windows의 프로젝트 저장으로 편집 가능한 .vibereal 원본을 만든 뒤 macOS의 웹 게임 HTML 내보내기 또는 Windows의 브라우저용 HTML 내보내기로 별도 게임 HTML을 만드세요.
 
-형식 13은 네이티브 Studio 안에서 플레이하거나 네이티브 게임으로 내보낼 수 없습니다. 개발 소스의 standalone HTML은 지원되므로 HTML 파일을 브라우저에서 열어 새 게임 시작 → 퀘스트 수락 → 치료제·열쇠·룬 수집 → 관문으로 금고 이동 → 보상 받기 → 금고 문 열기 순서를 시험하세요. 금고 문을 열면 임무가 완료됩니다. 이동은 WASD/방향키, 점프는 Space입니다. 공식 Studio 1.13은 형식 13 프로젝트를 열지 않습니다. 샘플 화면·버튼 동작과 저장 범위는 저장소의 docs/FIRST-GAME.ko.md와 docs/GAME-03-QUEST-JOURNAL.ko.md를 참고하세요.
+형식 13은 네이티브 Studio 안에서 플레이하거나 네이티브 게임으로 내보낼 수 없습니다. 개발 소스의 standalone HTML은 지원되므로 HTML 파일을 브라우저에서 열어 새 게임 시작 → 퀘스트 대화 → 퀘스트 수락 → 계속하기 → 수락 결과의 닫고 계속하기 → 치료제·열쇠·룬 수집 → 관문으로 금고 이동 → 보상 받기 → 금고 문 열기 순서를 시험하세요. 금고 문을 열면 임무가 완료됩니다. 이동은 WASD/방향키, 점프는 Space입니다. 공식 Studio 1.13은 형식 13 프로젝트를 열지 않습니다. 샘플 화면·버튼 동작과 저장 범위는 저장소의 docs/FIRST-GAME.ko.md와 docs/GAME-03-QUEST-JOURNAL.ko.md를 참고하세요.
 
 게임 UI 개발 제작기와 프로젝트 형식 13
 개발 소스에 버튼 동작 작성 폼과 OpenAI·Ollama의 게임 UI 변경 경로를 연결했습니다. 형식 13의 네이티브 Studio 플레이와 네이티브 게임 내보내기는 아직 지원하지 않지만, 지원되는 standalone HTML 내보내기는 가능합니다. 실제 Mac/Windows 창 조작·GPU 인수와 외부 제공자 생성 결과는 별도 확인이 필요합니다. 아래 안내는 새 소스 기준으로 공식 배포 1.13의 기능 목록과 다릅니다.

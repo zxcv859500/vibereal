@@ -1,4 +1,4 @@
 PASS README and guide local links
-PASS manual navigation, menu labels, and vault-door completion wording
-PASS in-app help first-game entry and HTML/native scope
-PASS sample levels, screens and quest/reward objects
+PASS manual navigation, exact platform menu names, quest modal exit steps
+PASS source menu strings match user-facing guide
+PASS sample levels/screens/buttons and quest/reward objects
