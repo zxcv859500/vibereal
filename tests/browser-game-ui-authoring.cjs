@@ -126,6 +126,12 @@ async function main(){
     await page.locator('#game-ui-new-role').selectOption('hud');
     await page.locator('#game-ui-add-screen').click();
     const hudID=await page.locator('#game-ui-screen').inputValue();
+    await page.locator('#game-ui-new-node-type').selectOption('text');
+    await page.locator('#game-ui-add-node').click();
+    const scoreNodeID=await page.locator('#game-ui-node').inputValue();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'텍스트'}).locator('input[type="text"]').fill('점수');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'문구 변수'}).locator('select').selectOption('game:coins');
+    assert.equal((await page.locator('#game-ui-preview [data-ui-node="'+scoreNodeID+'"]').textContent()).trim(),'0','the text preview should use a bound variable fallback');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -133,14 +139,15 @@ async function main(){
     await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
     await page.locator('#game-ui-node-fields select').last().selectOption('screen:'+pauseID);
     await page.locator('#game-ui-apply').click();
-    await page.waitForFunction(async({pauseID,hudID,pauseButtonID})=>{
+    await page.waitForFunction(async({pauseID,hudID,pauseButtonID,scoreNodeID})=>{
       const project=await(await fetch('/api/project')).json(),ui=project.game.ui,pause=ui?.screens.find(item=>item.id===pauseID),hud=ui?.screens.find(item=>item.id===hudID);
       return Boolean(project.game.version===13&&ui?.version===4&&pause&&pause.role==='pause'&&pause.modal
         &&pause.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume')
+        &&hud&&hud.nodes.some(node=>node.id===scoreNodeID&&node.type==='text'&&node.text==='점수'&&node.bindings?.text?.variable==='game:coins'&&node.bindings?.text?.type==='number'&&node.bindings?.text?.fallback===0)
         &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID));
-    },{pauseID,hudID,pauseButtonID},{timeout:15000});
+    },{pauseID,hudID,pauseButtonID,scoreNodeID},{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, and authored a HUD button that opens a custom modal pause screen with a resume button.\n');
+    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, bound HUD text to a game variable, and routed a HUD button to a custom modal pause screen with a resume button.\n');
   }finally{await browser.close();}
 }
 

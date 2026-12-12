@@ -130,6 +130,30 @@
       name.disabled=saving||importing;role.disabled=saving||importing;modal.disabled=saving||importing;
     }
     function appendProperty(fields,text,control,wide) { fields.append(label(text,control,wide?'span-two':'')); }
+    function bindingVariables(slot) {
+      var project=options.getProject(),catalog=window.VibeQuestData;
+      if(!project||!catalog)return [];
+      return catalog.editableGameVariables(catalog.projectGameVariables(project)).filter(function(item){return slot==='text'||item.type==='boolean';});
+    }
+    function bindingEntries(node,slot) {
+      var variables=bindingVariables(slot),current=node.bindings?.[slot]?.variable||'';
+      var entries=[{value:'',label:'변수 연결 없음'}];
+      variables.forEach(function(item){entries.push({value:'game:'+item.id,label:item.name+' ('+item.type+')'});});
+      if(current&&!entries.some(function(item){return item.value===current;}))entries.push({value:current,label:'기존 연결 유지: '+current});
+      return entries;
+    }
+    function changeBinding(node,slot,variableRef) {
+      try {
+        setError('');
+        if(!variableRef)draft=designer.setBinding(draft,screen().id,node.id,slot,null);
+        else {
+          var variable=bindingVariables(slot).find(function(item){return 'game:'+item.id===variableRef;});
+          if(!variable)throw new Error('프로젝트에서 사용할 수 있는 게임 변수를 찾을 수 없습니다.');
+          draft=designer.setBinding(draft,screen().id,node.id,slot,{variable:variableRef,type:slot==='text'?variable.type:'boolean',fallback:JSON.parse(JSON.stringify(variable.initial))});
+        }
+        render();
+      } catch(error) { setError(error.message||'변수 연결을 바꾸지 못했습니다.');renderNodeFields(); }
+    }
     function renderNodeFields() {
       var fields=$('game-ui-node-fields'),current=screen(),selected=node();fields.replaceChildren();
       if(!current||!selected)return;
@@ -142,8 +166,11 @@
         parents=parents.filter(function(item){return !descendants.has(item.id);});
         appendProperty(fields,'부모 Container',selectControl(selected.parent,parents.map(function(item){return{value:item.id,label:item.name};}),function(value){selected.parent=value;if(screen().nodes.find(function(item){return item.id===value;}).layout!=='canvas')selected.rect.anchor=[0,0],selected.rect.pivot=[0,0],selected.rect.position=[0,0];renderNodeFields();renderNodeSelect();}));
       }
-      appendProperty(fields,'표시',checkControl(selected.visible,function(value){selected.visible=value;}));
-      appendProperty(fields,'활성',checkControl(selected.enabled,function(value){selected.enabled=value;}));
+      var visibleBinding=selected.bindings?.visible,enabledBinding=selected.bindings?.enabled;
+      appendProperty(fields,visibleBinding?'표시 기본값':'표시',checkControl(visibleBinding?visibleBinding.fallback:selected.visible,function(value){if(visibleBinding)visibleBinding.fallback=value;else selected.visible=value;}));
+      appendProperty(fields,'표시 변수',selectControl(visibleBinding?.variable||'',bindingEntries(selected,'visible'),function(value){changeBinding(selected,'visible',value);}),true);
+      appendProperty(fields,enabledBinding?'활성 기본값':'활성',checkControl(enabledBinding?enabledBinding.fallback:selected.enabled,function(value){if(enabledBinding)enabledBinding.fallback=value;else selected.enabled=value;}));
+      appendProperty(fields,'활성 변수',selectControl(enabledBinding?.variable||'',bindingEntries(selected,'enabled'),function(value){changeBinding(selected,'enabled',value);}),true);
       appendProperty(fields,'입력',selectControl(selected.hitTest,[{value:'none',label:'통과'},{value:'auto',label:'대상'}],function(value){selected.hitTest=value;}));
       if(!isRoot) {
         var parent=current.nodes.find(function(item){return item.id===selected.parent;}),flow=parent&&parent.layout!=='canvas';
@@ -162,7 +189,9 @@
         appendProperty(fields,'내용 자르기',checkControl(selected.clip,function(value){selected.clip=value;}));
       }
       if(selected.type==='text'||selected.type==='button') {
-        appendProperty(fields,'텍스트',textControl(selected.text,1024,function(value){selected.text=value;}),true);
+        var textBinding=selected.bindings?.text;
+        appendProperty(fields,textBinding?'고정 텍스트 (연결 해제 시)':'텍스트',textControl(selected.text,1024,function(value){selected.text=value;}),true);
+        appendProperty(fields,'문구 변수',selectControl(textBinding?.variable||'',bindingEntries(selected,'text'),function(value){changeBinding(selected,'text',value);}),true);
         appendProperty(fields,'글자 크기',numberControl(selected.fontSize,8,96,1,function(value){selected.fontSize=value;}));
         appendProperty(fields,'글자 색 #RRGGBBAA',textControl(selected.color,9,function(value){selected.color=value;}));
         appendProperty(fields,'정렬',selectControl(selected.align,[{value:'left',label:'왼쪽'},{value:'center',label:'가운데'},{value:'right',label:'오른쪽'}],function(value){selected.align=value;}));

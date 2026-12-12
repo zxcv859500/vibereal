@@ -71,6 +71,28 @@ test('button screen routes promote UI format 4 and accept only modal pause desti
   assert.equal(overlayButton.ui.version,2,'a rejected target leaves the draft unchanged');
 });
 
+test('browser bindings use typed fallbacks, update projection, and preserve the source draft',()=>{
+  const ui=designer.createTitleUI();
+  const text=designer.setBinding(ui,'title','title_text','text',{variable:'game:score',type:'number',fallback:42});
+  const visible=designer.setBinding(text,'title','title_text','visible',{variable:'game:show_score',type:'boolean',fallback:false});
+  const projected=layout.projectScreen(visible,'title',1280,720,{},{});
+  assert.equal(projected.nodes.find(node=>node.id==='title_text').visible,false,'a false visibility binding hides its text node');
+  const shown=layout.projectScreen(visible,'title',1280,720,{'game:show_score':true,'game:score':75},{});
+  assert.equal(shown.nodes.find(node=>node.id==='title_text').resolvedText,'75','text bindings resolve the current project value');
+  assert.deepEqual(visible.screens[0].nodes.find(node=>node.id==='title_text').bindings,{text:{variable:'game:score',type:'number',fallback:42},visible:{variable:'game:show_score',type:'boolean',fallback:false}});
+  assert.equal(ui.screens[0].nodes.find(node=>node.id==='title_text').bindings,undefined,'binding edits do not mutate the source draft');
+});
+
+test('string-list text bindings promote UI format 3 and removing the final binding cleans up its field',()=>{
+  const ui=designer.createTitleUI();
+  const bound=designer.setBinding(ui,'title','title_text','text',{variable:'game:log',type:'stringList',fallback:['열쇠 획득','문 열림']});
+  assert.equal(bound.version,3);
+  assert.deepEqual(layout.projectScreen(bound,'title',1280,720,{},{}).nodes.find(node=>node.id==='title_text').resolvedText,'열쇠 획득\n문 열림');
+  const cleared=designer.setBinding(bound,'title','title_text','text',null);
+  assert.equal(Object.hasOwn(cleared.screens[0].nodes.find(node=>node.id==='title_text'),'bindings'),false);
+  assert.equal(bound.version,3,'clearing a binding does not silently downgrade the UI format');
+});
+
 test('PNG metadata uses the embedded Game UI image dimensions',()=>{
   const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../internal/studio/testdata/game-ui-v1.json'),'utf8'));
   const ui=fixture.ui;
