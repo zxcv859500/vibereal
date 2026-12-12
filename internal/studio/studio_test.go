@@ -257,7 +257,7 @@ func TestNamedProviderProfileLimitsAndStoredDataSanitization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stored := `{"provider":"local","namedProfiles":{"openai":{"valid":{"model":"gpt/invalid","endpoint":"https://attacker.example"},"valid-good":{"model":"gpt-4.1","endpoint":"https://attacker.example"}},"unknown":{"bad":{"model":"x"}},"ollama":{"remote":{"model":"qwen2.5:7b","endpoint":"http://example.com"}}},"activeProfiles":{"openai":"valid-good","ollama":"remote","unknown":"bad"}}`
+	stored := `{"provider":"local","profiles":{"openai":{"model":"gpt-4.1","endpoint":"https://attacker.example"},"ollama":{"model":"qwen2.5:7b","endpoint":"http://example.com"},"unknown":{"model":"x"}},"namedProfiles":{"openai":{"valid":{"model":"gpt/invalid","endpoint":"https://attacker.example"},"valid-good":{"model":"gpt-4.1","endpoint":"https://attacker.example"}},"unknown":{"bad":{"model":"x"}},"ollama":{"remote":{"model":"qwen2.5:7b","endpoint":"http://example.com"}}},"activeProfiles":{"openai":"valid-good","ollama":"remote","unknown":"bad"}}`
 	if err := os.WriteFile(p.file, []byte(stored), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestNamedProviderProfileLimitsAndStoredDataSanitization(t *testing.T) {
 		t.Fatal(err)
 	}
 	clean := loaded.public()
-	if len(clean.NamedProfiles["openai"]) != 1 || clean.NamedProfiles["openai"]["valid-good"].Endpoint != "https://api.openai.com/v1" || len(clean.NamedProfiles["ollama"]) != 0 || clean.ActiveProfiles["openai"] != "valid-good" || clean.ActiveProfiles["ollama"] != "" {
+	if len(clean.NamedProfiles["openai"]) != 1 || clean.NamedProfiles["openai"]["valid-good"].Endpoint != "https://attacker.example" || clean.NamedProfiles["openai"]["valid-good"].TrustedEndpoint != "" || clean.Profiles["openai"].Endpoint != "https://attacker.example" || clean.Profiles["openai"].TrustedEndpoint != "" || len(clean.Profiles) != 1 || len(clean.NamedProfiles["ollama"]) != 0 || clean.ActiveProfiles["openai"] != "valid-good" || clean.ActiveProfiles["ollama"] != "" {
 		t.Fatal("invalid persisted profiles or active selections were not sanitized", clean)
 	}
 }
@@ -323,6 +323,117 @@ func TestOllamaRestrictedEndpoint(t *testing.T) {
 		if _, err := normalizeSettings(Settings{Provider: "ollama", Endpoint: bad}); err == nil {
 			t.Fatal(bad)
 		}
+	}
+}
+
+func TestOpenAIEndpointNeedsTargetBoundCredentialConsent(t *testing.T) {
+	defaultSettings, err := normalizeSettings(Settings{Provider: "openai"})
+	if err != nil || defaultSettings.Endpoint != "https://api.openai.com/v1" || defaultSettings.TrustedEndpoint != "" {
+		t.Fatalf("official OpenAI endpoint should be the default and need no separate consent: %+v %v", defaultSettings, err)
+	}
+	for _, bad := range []string{
+		"file:///tmp/model",
+		"http://example.com/v1",
+		"https://user:password@example.com/v1",
+		"https://example.com/v1?token=secret",
+		"https://example.com/v1#fragment",
+		"https://example.com:port/v1",
+		"https://example.com:65536/v1",
+		"https://example.com:0/v1",
+		"https://",
+	} {
+		if _, err := normalizeSettings(Settings{Provider: "openai", Endpoint: bad}); err == nil {
+			t.Fatalf("unsafe OpenAI endpoint accepted: %q", bad)
+		}
+	}
+	localHTTP, err := normalizeSettings(Settings{Provider: "openai", Endpoint: "http://127.0.0.1:1234/v1/"})
+	if err != nil || localHTTP.Endpoint != "http://127.0.0.1:1234/v1" {
+		t.Fatalf("loopback OpenAI-compatible HTTP endpoint was rejected or not normalized: %+v %v", localHTTP, err)
+	}
+
+	dir := t.TempDir()
+	vault := memoryVault{}
+	p, err := loadPreferences(dir, vault)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai"}, APIKey: "targeted-key"}); err != nil {
+		t.Fatal("save official OpenAI settings:", err)
+	}
+	state, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Endpoint: localHTTP.Endpoint}})
+	if err != nil || state.TrustedEndpoint != "" {
+		t.Fatalf("loopback HTTP endpoint should save without silently authorizing key delivery: settings=%+v err=%v", state.Settings, err)
+	}
+	if _, _, err := p.forRequest(); err == nil || !strings.Contains(err.Error(), "키 전송을 허용") {
+		t.Fatalf("loopback endpoint bypassed explicit key-delivery consent: %v", err)
+	}
+	if _, err := p.update(SettingsChange{Settings: Settings{Provider: "openai", Endpoint: localHTTP.Endpoint, TrustedEndpoint: localHTTP.Endpoint}}); err != nil {
+		t.Fatal("explicit loopback key-delivery consent was rejected:", err)
+	}
+	if _, key, err := p.forRequest(); err != nil || key != "targeted-key" {
+		t.Fatalf("explicit loopback consent could not retrieve the OS-stored key: key=%q err=%v", key, err)
+	}
+	endpoint := "https://model.example/v1"
+	state, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: endpoint}, ProfileName: "호환 서버"})
+	if err != nil || state.Endpoint != endpoint || state.TrustedEndpoint != "" {
+		t.Fatalf("custom endpoint should save without authorizing key delivery: settings=%+v err=%v", state.Settings, err)
+	}
+	if state.NamedProfiles["openai"]["호환 서버"].TrustedEndpoint != "" {
+		t.Fatal("untrusted custom endpoint profile stored key-delivery consent")
+	}
+	if _, _, err := p.forRequest(); err == nil || !strings.Contains(err.Error(), "키 전송을 허용") {
+		t.Fatalf("untrusted custom endpoint was allowed to retrieve the API key: %v", err)
+	}
+	state, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: endpoint, TrustedEndpoint: endpoint}, ProfileName: "호환 서버"})
+	if err != nil || state.TrustedEndpoint != endpoint {
+		t.Fatalf("explicit trust for the exact endpoint was not persisted: settings=%+v err=%v", state.Settings, err)
+	}
+	if got := state.NamedProfiles["openai"]["호환 서버"].TrustedEndpoint; got != endpoint {
+		t.Fatalf("named profile did not persist endpoint-bound consent: %q", got)
+	}
+	trustedReload, err := loadPreferences(dir, vault)
+	if err != nil || trustedReload.public().NamedProfiles["openai"]["호환 서버"].TrustedEndpoint != endpoint {
+		t.Fatalf("named endpoint consent did not survive settings reload: settings=%+v err=%v", trustedReload.public().NamedProfiles, err)
+	}
+	if _, key, err := trustedReload.forRequest(); err != nil || key != "targeted-key" {
+		t.Fatalf("reloaded trusted profile could not retrieve its credential: key=%q err=%v", key, err)
+	}
+	_, key, err := p.forRequest()
+	if err != nil || key != "targeted-key" {
+		t.Fatalf("trusted endpoint could not use the OS-stored credential: key=%q err=%v", key, err)
+	}
+	state, err = p.update(SettingsChange{Settings: Settings{Provider: "openai", Model: "fixture", Endpoint: "https://other.example/v1", TrustedEndpoint: endpoint}})
+	if err != nil || state.TrustedEndpoint != "" {
+		t.Fatalf("changing endpoint retained consent for a different target: settings=%+v err=%v", state.Settings, err)
+	}
+	if _, _, err := p.forRequest(); err == nil || !strings.Contains(err.Error(), "키 전송을 허용") {
+		t.Fatalf("changed endpoint reused prior target consent: %v", err)
+	}
+	reloaded, err := loadPreferences(dir, vault)
+	if err != nil || reloaded.public().Endpoint != "https://other.example/v1" || reloaded.public().TrustedEndpoint != "" {
+		t.Fatalf("untrusted endpoint did not persist safely: settings=%+v err=%v", reloaded.public().Settings, err)
+	}
+}
+
+func TestOpenAIEndpointRedirectDoesNotForwardCredential(t *testing.T) {
+	secondCalls := 0
+	second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		secondCalls++
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{}`)
+	}))
+	defer second.Close()
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer target-key" {
+			t.Fatalf("trusted endpoint did not receive the expected key: %q", r.Header.Get("Authorization"))
+		}
+		http.Redirect(w, r, second.URL+"/capture", http.StatusTemporaryRedirect)
+	}))
+	defer first.Close()
+	var out map[string]any
+	err := newRemote().call(context.Background(), http.MethodGet, first.URL+"/models/fixture", "target-key", nil, &out)
+	if err == nil || secondCalls != 0 {
+		t.Fatalf("redirect forwarded the credential to a different target: second calls=%d err=%v", secondCalls, err)
 	}
 }
 func TestSessionAndProject(t *testing.T) {

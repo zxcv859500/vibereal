@@ -27,6 +27,11 @@ static NSString *choiceTitle(NSString *key) {
     }[key]
                ?: key;
 }
+static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
+    NSString *value = endpoint.lowercaseString;
+    return [value isEqualToString:@"https://api.openai.com/v1"] ||
+           [value isEqualToString:@"https://api.openai.com:443/v1"];
+}
 @implementation Studio
 - (instancetype)initWithBackend:(NSString *)backend smoke:(BOOL)smoke {
     if ((self = [super init])) {
@@ -229,6 +234,25 @@ static NSString *choiceTitle(NSString *key) {
         if ([editor isKindOfClass:NSTextView.class])
             editor.allowsUndo = YES;
     }
+}
+- (void)controlTextDidChange:(NSNotification *)note {
+    if (note.object != _prefControls[@"endpoint"]) return;
+    NSTextField *endpoint = _prefControls[@"endpoint"];
+    NSTextField *trustedEndpoint = _prefControls[@"trustedEndpoint"];
+    NSButton *allowKey = _prefControls[@"endpointTrust"];
+    if (![endpoint.stringValue isEqualToString:trustedEndpoint.stringValue]) {
+        trustedEndpoint.stringValue = @"";
+        allowKey.state = NSControlStateValueOff;
+    }
+    BOOL cloud = [[(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject isEqual:@"openai"];
+    BOOL needsTrust = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
+    allowKey.hidden = !needsTrust;
+    allowKey.enabled = needsTrust;
+}
+- (void)endpointTrustChanged:(id)sender {
+    NSTextField *endpoint = _prefControls[@"endpoint"];
+    NSTextField *trustedEndpoint = _prefControls[@"trustedEndpoint"];
+    trustedEndpoint.stringValue = [(NSButton *)sender state] == NSControlStateValueOn ? endpoint.stringValue : @"";
 }
 - (void)menuUndo:(id)sender {
     if((_releaseEditor||_saveEditor||_savegameSlotsEditor||_projectGenerationsEditor) && ![self activeTextEditor])return;
@@ -1401,7 +1425,7 @@ static NSString *choiceTitle(NSString *key) {
     NSAlert *alert = [NSAlert new];
     alert.messageText = @"스튜디오 설정";
     alert.informativeText =
-        @"OpenAI 키는 macOS 키체인에 저장됩니다. 키 입력란을 비워 두면 저장된 키를 사용합니다. 전체 프로젝트 범위는 선택한 경우에만 전송하며 모델 정점·면과 PNG 원본은 제외합니다. 장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.";
+        @"OpenAI Responses API 호환 서버를 사용합니다. 키는 macOS 키체인에 저장되고, 요청과 키는 표시한 주소로 전송됩니다. 공식 주소 외의 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용됩니다. 전체 프로젝트 범위는 선택한 경우에만 전송하며 모델 정점·면과 PNG 원본은 제외합니다. 장면·규칙은 현재 레벨·공용 함수에 적용하고, Game UI는 프로젝트의 별도 대상으로 저장합니다.";
     NSPopUpButton *provider = [self popup:@[ @"로컬 명령", @"OpenAI", @"Ollama" ]
                                      keys:@[ @"local", @"openai", @"ollama" ]
                                     value:VRString(_settings[@"provider"])];
@@ -1409,6 +1433,11 @@ static NSString *choiceTitle(NSString *key) {
     model.placeholderString = @"예: gpt-4.1-mini 또는 llama3.2";
     NSTextField *endpoint = [NSTextField textFieldWithString:VRString(_settings[@"endpoint"])];
     endpoint.placeholderString = @"http://localhost:11434";
+    endpoint.delegate = self;
+    NSButton *endpointTrust = [NSButton checkboxWithTitle:@"이 주소로 OpenAI API 키 전송 허용" target:self action:@selector(endpointTrustChanged:)];
+    NSTextField *trustedEndpoint = [NSTextField textFieldWithString:VRString(_settings[@"trustedEndpoint"])];
+    if (![trustedEndpoint.stringValue isEqualToString:endpoint.stringValue]) trustedEndpoint.stringValue = @"";
+    endpointTrust.state = trustedEndpoint.stringValue.length ? NSControlStateValueOn : NSControlStateValueOff;
     NSPopUpButton *contextScope = [self popup:@[ @"현재 레벨 + 요약", @"전체 프로젝트" ]
                                          keys:@[ @"current", @"project" ]
                                         value:VRString(_settings[@"contextScope"]) ?: @"current"];
@@ -1456,6 +1485,8 @@ static NSString *choiceTitle(NSString *key) {
         @"provider" : provider,
         @"model" : model,
         @"endpoint" : endpoint,
+        @"endpointTrust" : endpointTrust,
+        @"trustedEndpoint" : trustedEndpoint,
         @"contextScope" : contextScope,
         @"agentMode" : agentMode,
         @"secret" : secret,
@@ -1470,7 +1501,8 @@ static NSString *choiceTitle(NSString *key) {
     NSGridView *grid = [NSGridView gridViewWithViews:@[
         @[ VRLabel(@"AI 제공자", 12, NSFontWeightMedium), provider ],
         @[ VRLabel(@"모델", 12, NSFontWeightMedium), model ],
-        @[ VRLabel(@"Ollama 주소", 12, NSFontWeightMedium), endpoint ],
+        @[ VRLabel(@"서버 주소", 12, NSFontWeightMedium), endpoint ],
+        @[ [NSGridCell emptyContentView], endpointTrust ],
         @[ VRLabel(@"AI 전송 범위", 12, NSFontWeightMedium), contextScope ],
         @[ VRLabel(@"AI 실행 방식", 12, NSFontWeightMedium), agentMode ],
         @[ VRLabel(@"API 키", 12, NSFontWeightMedium), secret ], @[ [NSGridCell emptyContentView], clear ],
@@ -1480,7 +1512,7 @@ static NSString *choiceTitle(NSString *key) {
     ]];
     grid.rowSpacing = 8;
     grid.columnSpacing = 12;
-    grid.frame = NSMakeRect(0, 0, 415, 340);
+    grid.frame = NSMakeRect(0, 0, 415, 380);
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
     alert.accessoryView = grid;
     [alert addButtonWithTitle:@"저장"];
@@ -1493,6 +1525,7 @@ static NSString *choiceTitle(NSString *key) {
                             @"provider" : provider.selectedItem.representedObject,
                             @"model" : model.stringValue,
                             @"endpoint" : endpoint.stringValue,
+                            @"trustedEndpoint" : endpointTrust.state == NSControlStateValueOn ? endpoint.stringValue : @"",
                             @"contextScope" : contextScope.selectedItem.representedObject,
                             @"agentMode" : @([agentMode.selectedItem.representedObject isEqual:@"agent"]),
                             @"apiKey" : secret.stringValue,
@@ -1509,16 +1542,19 @@ static NSString *choiceTitle(NSString *key) {
     NSString *provider = [(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject;
     BOOL cloud = [provider isEqual:@"openai"], local = [provider isEqual:@"local"];
     NSTextField *model = _prefControls[@"model"], *endpoint = _prefControls[@"endpoint"],
-                *secret = _prefControls[@"secret"];
+                *secret = _prefControls[@"secret"], *trustedEndpoint = _prefControls[@"trustedEndpoint"];
+    NSButton *endpointTrust = _prefControls[@"endpointTrust"];
     NSPopUpButton *contextScope = _prefControls[@"contextScope"];
     NSPopUpButton *agentMode = _prefControls[@"agentMode"];
     NSButton *clear = _prefControls[@"clear"];
     NSButton *probe = _prefControls[@"probe"];
     model.enabled = !local;
-    endpoint.enabled = [provider isEqual:@"ollama"];
+    endpoint.enabled = !local;
     contextScope.enabled = !local;
     agentMode.enabled = !local;
     secret.enabled = clear.enabled = cloud;
+    endpointTrust.enabled = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
+    endpointTrust.hidden = !cloud || VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
     probe.enabled = !local;
     if (sender) {
         BOOL same = [provider isEqual:_settings[@"provider"]];
@@ -1530,6 +1566,11 @@ static NSString *choiceTitle(NSString *key) {
                                : cloud ? @"https://api.openai.com/v1"
                                : local ? @""
                                        : @"http://127.0.0.1:11434";
+        NSString *savedTrust = same ? VRString(_settings[@"trustedEndpoint"]) : @"";
+        trustedEndpoint.stringValue = [savedTrust isEqualToString:endpoint.stringValue] ? savedTrust : @"";
+        endpointTrust.state = trustedEndpoint.stringValue.length ? NSControlStateValueOn : NSControlStateValueOff;
+        endpointTrust.enabled = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
+        endpointTrust.hidden = !cloud || VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
     }
     if (!cloud) {
         secret.stringValue = @"";

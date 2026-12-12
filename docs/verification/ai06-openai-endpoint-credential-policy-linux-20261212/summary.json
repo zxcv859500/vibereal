@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-12",
+  "work_item": "AI-06 OpenAI Responses API-compatible endpoint target-bound credential consent",
+  "source_root": ".",
+  "base_commit": "c627d5b019d688a01d0e8619b039385881f308e6",
+  "environment": {
+    "os": "Linux",
+    "architecture": "x86_64",
+    "local_mac_files_used": false
+  },
+  "credential_policy": {
+    "official_openai_default": "https://api.openai.com/v1; no separate endpoint consent",
+    "custom_openai_endpoint": "API key is unavailable to request paths until user consent matches the normalized endpoint exactly",
+    "consent_storage": "Stored with each legacy or named provider profile; changing the endpoint invalidates consent",
+    "remote_transport": "Custom remote endpoints require HTTPS; HTTP is permitted only for localhost or a loopback IP and still requires explicit consent",
+    "url_validation": "Absolute HTTP/HTTPS URL only; rejects userinfo, query, fragment, opaque URLs, non-loopback HTTP, invalid ports, and addresses over 2048 characters",
+    "redirects": "Remote AI HTTP client does not follow redirects, so a consented endpoint cannot forward Authorization to a redirect target",
+    "credential_storage": "OpenAI API key remains in the operating-system credential vault and is shared across OpenAI profiles"
+  },
+  "implemented": [
+    "Allow OpenAI Responses API-compatible custom endpoint selection in browser and native settings.",
+    "Add address-specific key-transfer checkbox, persist consent with provider profiles, and clear consent when the target changes.",
+    "Sanitize restored provider profiles and preserve valid custom targets without granting consent by default.",
+    "Keep Ollama restricted to this device and prevent OpenAI endpoint consent from applying to it.",
+    "Explain the request and key destination in UI and help text."
+  ],
+  "verification": {
+    "go_targeted": {
+      "command": "TMPDIR=/dev/shm/vibereal-ai06-tmp GOTMPDIR=/dev/shm/vibereal-ai06-tmp go test ./internal/studio -run '^(TestSettingsLifecycle|TestProviderProfilesPreserveModelAndEndpointAcrossSwitches|TestNamedProviderProfilesPersistSelectAndDelete|TestNamedProviderProfileLimitsAndStoredDataSanitization|TestOpenAIEndpointNeedsTargetBoundCredentialConsent|TestOpenAIEndpointRedirectDoesNotForwardCredential|TestOllamaRestrictedEndpoint|TestPlaytestRunsGameUIButtonsInIsolatedHeadlessChild|TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog)$' -count=1",
+      "result": "PASS; 9 focused test functions",
+      "log": "logs/go-targeted.log"
+    },
+    "go_race_targeted": {
+      "command": "TMPDIR=/dev/shm/vibereal-ai06-tmp GOTMPDIR=/dev/shm/vibereal-ai06-tmp go test -race ./internal/studio -run '^(TestSettingsLifecycle|TestProviderProfilesPreserveModelAndEndpointAcrossSwitches|TestNamedProviderProfilesPersistSelectAndDelete|TestNamedProviderProfileLimitsAndStoredDataSanitization|TestOpenAIEndpointNeedsTargetBoundCredentialConsent|TestOpenAIEndpointRedirectDoesNotForwardCredential|TestOllamaRestrictedEndpoint)$' -count=1",
+      "result": "PASS; 7 focused test functions",
+      "log": "logs/go-race-targeted.log"
+    },
+    "node_ai_preview": {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "PASS; 15/15, including browser/native endpoint-consent source wiring checks",
+      "log": "logs/node-ai-preview.log"
+    },
+    "npm_test": {
+      "command": "NODE_COMPILE_CACHE=/dev/shm/vibereal-node-cache npm test",
+      "result": "PASS; 754/754 on retry. First full run had one existing viewport modifier-key failure; that test passed alone and the retry passed all tests.",
+      "log": "logs/node-all-retry.log",
+      "first_attempt_log": "logs/node-all-first-attempt.log.gz",
+      "isolated_flake_log": "logs/targeted-viewport.log"
+    },
+    "go_vet": {
+      "command": "TMPDIR=/dev/shm/vibereal-ai06-tmp GOTMPDIR=/dev/shm/vibereal-ai06-tmp go vet ./internal/studio",
+      "result": "PASS; no output",
+      "log": "logs/go-vet.log"
+    },
+    "format_syntax_diff": [
+      {
+        "command": "gofmt -d internal/studio/settings.go internal/studio/studio_test.go internal/studio/ai_usage_test.go internal/studio/playtest_test.go",
+        "result": "PASS; no output",
+        "log": "logs/gofmt-check.log"
+      },
+      {
+        "command": "node --check web/editor.js",
+        "result": "PASS; no output",
+        "log": "logs/node-syntax.log"
+      },
+      {
+        "command": "git diff --cached --check",
+        "result": "PASS; no output",
+        "log": "logs/diff-check.log"
+      }
+    ]
+  },
+  "not_verified": [
+    "No real OpenAI-compatible provider or API credential was used; the redirect test uses local httptest servers.",
+    "macOS AppKit and Windows Win32 builds or GUI/device acceptance were not run on this Linux host.",
+    "This feature does not provide additional provider implementations, reliable provider pricing or billing queries, or live provider acceptance."
+  ],
+  "source_sha256": {
+    "internal/studio/settings.go": "3dd791d95504d9349ba24d69e447ed457ada007674d5e12e96be14bf761623bf",
+    "internal/studio/studio_test.go": "80b2a36fb200794c454884fd07b590d9865760cf79a9b2b16abb5bbe4c4861b4",
+    "internal/studio/ai_usage_test.go": "e32b05f9cb78dc6e3a2ae313b2f18e1c1965f019051ff28e9078223e4e5af318",
+    "internal/studio/playtest_test.go": "7a269799f6fd1ba59deaa968f2e46bb24d1cb0562cef5947aafc7f8fed68df32",
+    "internal/studio/ai.go": "1534c71dd9d4c395c804ec291a019845f3110493921305aae6fa549456282fc5",
+    "native/desktop/macos/Studio.h": "28f490048d39f016d2a7c069f4d33aaa242d8845e99f34afd186939de79eedb0",
+    "native/desktop/macos/Studio.m": "7023c52c5d20a0b23115fac283738a89296a5102797ddc58d9a2842255c47fa9",
+    "native/desktop/windows/main.cpp": "21c52bf254eb45a2c40fa40c820607dbde6fe263790024d0d5eff5f8dea1dd76",
+    "tests/ai-preview.test.cjs": "6fa4d2c362093f03eb1122b94572d7191f2ac002fec75f6b219e095207cc36b1",
+    "web/editor.js": "e8a494c936a51862c78f028ec0db59d1ddce687816cd14e7a283330f01ea2339",
+    "web/index.html": "021416f1f8a3c22ce7ea55f2c5588b8c99a8e7cf8e6b50283fe6610845f392fd",
+    "web/manual.html": "acc6625a1f3b36057a4d99239468597250ab0a2eddb44d79fea0bf791977eaf2",
+    "web/native-help.ko.txt": "dcb53c023fffd3ef8b263490a607d37e64e8e30f02061985b837f1afee25bd26",
+    "docs/REMAINING-WORK.ko.md": "4b407bc576cd9e50ecf89f8b0fe2c8951e8d3e6b05be1d53a47a5dee7d7fd13e",
+    "docs/ROADMAP.ko.md": "220801a39936e478403ab57d1afb7dfebf6dfd06b9bcafcf77694d5ff8f1d789"
+  },
+  "log_sha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-race-targeted.log": "b4ee3a512a86140cad49f3e2f6bfc1ffbbf36dc3c2013ce1d74b007aeacc1c57",
+    "logs/go-targeted.log": "2208f92a51f7fd85f5508550601d3c5801c18a567fc13fcc30c617a7ff5750a5",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-ai-preview.log": "2d8546faed8e6ad699c8cc4e7df4048cbd8f03b4c59d7e541f50ff6cdc05dd88",
+    "logs/node-all-first-attempt.log.gz": "63a9a27c4745a76a9971b24b60356e1d6c6524d08d7287543e0e267da312e3e9",
+    "logs/node-all-retry.log": "2775a54d157e96bbf1f4da905085d1256f77b4c81526c22faaa7350a4c4fa7b6",
+    "logs/node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/targeted-viewport.log": "2df7529b08c43fb354ef838b927c80dc36251c5fa755a0bba36d4a1e594541d4"
+  }
+}

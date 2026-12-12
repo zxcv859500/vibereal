@@ -9,22 +9,25 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode"
 )
 
 type Settings struct {
-	Provider       string `json:"provider"`
-	Model          string `json:"model"`
-	Endpoint       string `json:"endpoint"`
-	ContextScope   string `json:"contextScope"`
-	AgentMode      bool   `json:"agentMode"`
-	InteractionKey string `json:"interactionKey"`
+	Provider        string `json:"provider"`
+	Model           string `json:"model"`
+	Endpoint        string `json:"endpoint"`
+	TrustedEndpoint string `json:"trustedEndpoint,omitempty"`
+	ContextScope    string `json:"contextScope"`
+	AgentMode       bool   `json:"agentMode"`
+	InteractionKey  string `json:"interactionKey"`
 }
 type ProviderProfile struct {
-	Model    string `json:"model"`
-	Endpoint string `json:"endpoint"`
+	Model           string `json:"model"`
+	Endpoint        string `json:"endpoint"`
+	TrustedEndpoint string `json:"trustedEndpoint,omitempty"`
 }
 type SavedSettings struct {
 	Settings
@@ -80,9 +83,7 @@ func loadPreferences(dir string, v vault) (*preferences, error) {
 	if !isInteractionKey(p.value.InteractionKey) {
 		p.value.InteractionKey = defaultInteractionKey
 	}
-	if p.value.Profiles == nil {
-		p.value.Profiles = map[string]ProviderProfile{}
-	}
+	p.value.Profiles = normalizeProviderProfiles(p.value.Profiles)
 	p.value.NamedProfiles = normalizeNamedProviderProfiles(p.value.NamedProfiles)
 	p.value.ActiveProfiles = normalizeActiveProviderProfiles(p.value.ActiveProfiles, p.value.NamedProfiles)
 	if profile, ok := profileFromSettings(p.value.Settings); ok {
@@ -116,6 +117,23 @@ func cloneProviderProfiles(profiles map[string]ProviderProfile) map[string]Provi
 		}
 	}
 	return copy
+}
+
+func normalizeProviderProfiles(profiles map[string]ProviderProfile) map[string]ProviderProfile {
+	normalized := map[string]ProviderProfile{}
+	for provider, profile := range profiles {
+		if provider != "openai" && provider != "ollama" {
+			continue
+		}
+		settings, err := normalizeSettings(Settings{
+			Provider: provider, Model: profile.Model, Endpoint: profile.Endpoint, TrustedEndpoint: profile.TrustedEndpoint,
+		})
+		if err != nil {
+			continue
+		}
+		normalized[provider] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, TrustedEndpoint: settings.TrustedEndpoint}
+	}
+	return normalized
 }
 
 func cloneNamedProviderProfiles(profiles map[string]map[string]ProviderProfile) map[string]map[string]ProviderProfile {
@@ -169,7 +187,7 @@ func normalizeNamedProviderProfiles(profiles map[string]map[string]ProviderProfi
 			if err != nil || name == "" || len(normalized[provider]) >= maxNamedProviderProfiles {
 				continue
 			}
-			settings, err := normalizeSettings(Settings{Provider: provider, Model: named[rawName].Model, Endpoint: named[rawName].Endpoint})
+			settings, err := normalizeSettings(Settings{Provider: provider, Model: named[rawName].Model, Endpoint: named[rawName].Endpoint, TrustedEndpoint: named[rawName].TrustedEndpoint})
 			if err != nil {
 				continue
 			}
@@ -179,7 +197,7 @@ func normalizeNamedProviderProfiles(profiles map[string]map[string]ProviderProfi
 			if _, exists := normalized[provider][name]; exists {
 				continue
 			}
-			normalized[provider][name] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint}
+			normalized[provider][name] = ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, TrustedEndpoint: settings.TrustedEndpoint}
 		}
 	}
 	return normalized
@@ -206,7 +224,7 @@ func profileFromSettings(settings Settings) (ProviderProfile, bool) {
 	if settings.Provider != "openai" && settings.Provider != "ollama" {
 		return ProviderProfile{}, false
 	}
-	return ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint}, true
+	return ProviderProfile{Model: settings.Model, Endpoint: settings.Endpoint, TrustedEndpoint: settings.TrustedEndpoint}, true
 }
 func (p *preferences) forRequest() (Settings, string, error) {
 	p.mu.Lock()
@@ -220,8 +238,15 @@ func (p *preferences) forRequest() (Settings, string, error) {
 	if !isInteractionKey(settings.InteractionKey) {
 		settings.InteractionKey = defaultInteractionKey
 	}
-	if p.value.Provider != "openai" {
+	settings, err = normalizeSettings(settings)
+	if err != nil {
+		return Settings{}, "", err
+	}
+	if settings.Provider != "openai" {
 		return settings, "", nil
+	}
+	if !isOfficialOpenAIEndpoint(settings.Endpoint) && settings.TrustedEndpoint != settings.Endpoint {
+		return Settings{}, "", errors.New("OpenAI 호환 서버 주소로 API 키를 보내려면 해당 주소의 키 전송을 허용하세요.")
 	}
 	if p.value.SecretRef == "" {
 		return Settings{}, "", errors.New("설정에서 OpenAI API 키를 입력해 주세요.")
@@ -247,7 +272,19 @@ func normalizeSettings(s Settings) (Settings, error) {
 	case "local":
 		return Settings{Provider: "local", ContextScope: s.ContextScope, InteractionKey: s.InteractionKey}, nil
 	case "openai":
-		s.Endpoint = "https://api.openai.com/v1"
+		endpoint, err := normalizeOpenAIEndpoint(s.Endpoint)
+		if err != nil {
+			return Settings{}, err
+		}
+		s.Endpoint = endpoint
+		trustedEndpoint := ""
+		if s.TrustedEndpoint != "" {
+			trustedEndpoint, _ = normalizeOpenAIEndpoint(s.TrustedEndpoint)
+		}
+		if isOfficialOpenAIEndpoint(endpoint) || trustedEndpoint != endpoint {
+			trustedEndpoint = ""
+		}
+		s.TrustedEndpoint = trustedEndpoint
 		if s.Model == "" {
 			s.Model = "gpt-4o-mini"
 		}
@@ -266,6 +303,7 @@ func normalizeSettings(s Settings) (Settings, error) {
 			return Settings{}, errors.New("이 기기에서 실행 중인 Ollama의 localhost 주소를 입력하세요.")
 		}
 		s.Endpoint = u.String()
+		s.TrustedEndpoint = ""
 	default:
 		return Settings{}, errors.New("연결 방식을 확인하세요.")
 	}
@@ -273,6 +311,47 @@ func normalizeSettings(s Settings) (Settings, error) {
 		return Settings{}, errors.New("모델 ID를 확인하세요.")
 	}
 	return s, nil
+}
+
+func normalizeOpenAIEndpoint(raw string) (string, error) {
+	endpoint := strings.TrimRight(strings.TrimSpace(raw), "/")
+	if endpoint == "" {
+		return "https://api.openai.com/v1", nil
+	}
+	if len(endpoint) > 2048 {
+		return "", errors.New("OpenAI 호환 서버 주소는 2048자 이하여야 합니다.")
+	}
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Opaque != "" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return "", errors.New("OpenAI 호환 서버 주소는 사용자 정보·쿼리·조각이 없는 절대 주소여야 합니다.")
+	}
+	u.Scheme = strings.ToLower(u.Scheme)
+	if u.Scheme != "https" && u.Scheme != "http" {
+		return "", errors.New("OpenAI 호환 서버는 HTTPS를 사용하세요. HTTP는 localhost에만 허용됩니다.")
+	}
+	if port := u.Port(); port != "" {
+		number, err := strconv.Atoi(port)
+		if err != nil || number < 1 || number > 65535 {
+			return "", errors.New("OpenAI 호환 서버 주소의 포트 번호를 확인하세요.")
+		}
+	}
+	if u.Scheme == "http" && !strings.EqualFold(u.Hostname(), "localhost") && !net.ParseIP(u.Hostname()).IsLoopback() {
+		return "", errors.New("API 키를 보호하려면 원격 OpenAI 호환 서버에 HTTPS를 사용하세요.")
+	}
+	u.Path = strings.TrimRight(u.Path, "/")
+	u.RawPath = ""
+	return u.String(), nil
+}
+
+func isOfficialOpenAIEndpoint(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || !strings.EqualFold(u.Hostname(), "api.openai.com") {
+		return false
+	}
+	if port := u.Port(); port != "" && port != "443" {
+		return false
+	}
+	return strings.TrimRight(u.Path, "/") == "/v1" && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" && u.User == nil
 }
 
 func normalizeAIContextScope(scope string) (string, error) {
@@ -336,7 +415,7 @@ func (p *preferences) update(c SettingsChange) (PublicSettings, error) {
 		if namedProfiles[s.Provider] == nil {
 			namedProfiles[s.Provider] = map[string]ProviderProfile{}
 		}
-		namedProfiles[s.Provider][profileName] = ProviderProfile{Model: s.Model, Endpoint: s.Endpoint}
+		namedProfiles[s.Provider][profileName] = ProviderProfile{Model: s.Model, Endpoint: s.Endpoint, TrustedEndpoint: s.TrustedEndpoint}
 		activeProfiles[s.Provider] = profileName
 	} else {
 		delete(activeProfiles, s.Provider)

@@ -1467,6 +1467,14 @@
   }
   const defaultModel = {local:"", openai:"gpt-4o-mini", ollama:"qwen2.5:7b"};
   const defaultEndpoint = {local:"", openai:"https://api.openai.com/v1", ollama:"http://127.0.0.1:11434"};
+  const isDefaultOpenAIEndpoint = endpoint => /^https:\/\/api\.openai\.com(?::443)?\/v1\/?$/i.test(String(endpoint || "").trim());
+  function setEndpointTrust(trustedEndpoint = "") {
+    const endpoint = $("endpoint").value.trim();
+    const needsTrust = $("provider").value === "openai" && !isDefaultOpenAIEndpoint(endpoint);
+    $("endpoint-trust-field").hidden = !needsTrust;
+    $("endpoint-trust").checked = needsTrust && trustedEndpoint === endpoint;
+    $("endpoint").dataset.authorizedEndpoint = $("endpoint-trust").checked ? endpoint : "";
+  }
   function showProvider() {
     const provider = $("provider").value;
     const namedProfiles = settings.namedProfiles?.[provider] || {};
@@ -1488,16 +1496,17 @@
     $("agent-mode-field").hidden = provider === "local";
     $("agent-mode-help").hidden = provider === "local";
     $("provider-profile-fields").hidden = provider === "local";
-    $("endpoint").readOnly = provider !== "ollama";
-    $("endpoint").required = provider === "ollama";
+    $("endpoint").readOnly = provider === "local";
+    $("endpoint").required = provider !== "local";
     $("model").value = current && settings.model ? settings.model : profile?.model || defaultModel[provider];
     $("endpoint").value = current && settings.endpoint ? settings.endpoint : profile?.endpoint || defaultEndpoint[provider];
+    setEndpointTrust(current ? settings.trustedEndpoint : profile?.trustedEndpoint);
     $("agent-mode").value = current && settings.agentMode ? "agent" : "single";
     $("profile-name").value = profileSelect.value;
     $("delete-profile").disabled = !profileSelect.value;
     $("provider-help").textContent = ({
       local:"기기에 내장된 명령으로 오브젝트 배치, 환경과 게임 규칙을 변경합니다.",
-      openai:"요청할 때 문장, 현재 장면, 최근 대화가 OpenAI로 전송되며 계정의 API 요금이 적용됩니다. 저장된 프로필에서 모델 구성을 선택할 수 있습니다.",
+      openai:"OpenAI Responses API 호환 서버를 사용합니다. 요청 내용과 API 키는 표시된 주소로 전송됩니다. 공식 주소 외 사용자 지정 서버는 주소별 키 전송 허용을 선택해야 하며, 원격 서버는 HTTPS를 사용하세요. localhost HTTP는 개발용으로 허용합니다.",
       ollama:"이 기기에서 실행 중인 Ollama에 연결합니다. Ollama에 설치된 모델 이름과 서버 주소를 프로필로 저장할 수 있습니다.",
     })[provider];
     $("api-key").placeholder = settings.hasKey ? "기존 키를 유지하려면 비워 두세요." : "API 키를 입력하세요.";
@@ -1516,6 +1525,7 @@
       $("model").value = defaultModel[provider];
       $("endpoint").value = defaultEndpoint[provider];
     }
+    setEndpointTrust(profile?.trustedEndpoint);
     $("profile-name").value = name;
     $("delete-profile").disabled = !name;
   }
@@ -1539,7 +1549,8 @@
   async function saveSettings(event) {
     event.preventDefault();
     const provider = $("provider").value;
-    const changes = {provider, model: $("model").value.trim(), endpoint: $("endpoint").value.trim(), profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
+    const endpoint = $("endpoint").value.trim();
+    const changes = {provider, model: $("model").value.trim(), endpoint, trustedEndpoint: $("endpoint-trust").checked ? endpoint : "", profileName: provider === "local" ? "" : $("profile-name").value.trim(), agentMode: provider !== "local" && $("agent-mode").value === "agent"};
     if (provider === "openai") {
       if ($("api-key").value.trim()) changes.apiKey = $("api-key").value.trim();
       if ($("clear-key").checked) changes.clearKey = true;
@@ -1702,6 +1713,18 @@
     $("settings-form").addEventListener("submit",saveSettings);
     $("provider").addEventListener("change",showProvider);
     $("profile-select").addEventListener("change",selectProviderProfile);
+    $("endpoint").addEventListener("input",() => {
+      if ($("provider").value !== "openai") return;
+      const endpoint = $("endpoint").value.trim();
+      if ($("endpoint-trust").checked && endpoint !== $("endpoint").dataset.authorizedEndpoint) {
+        $("endpoint-trust").checked = false;
+        $("endpoint").dataset.authorizedEndpoint = "";
+      }
+      setEndpointTrust($("endpoint-trust").checked ? endpoint : "");
+    });
+    $("endpoint-trust").addEventListener("change",() => {
+      $("endpoint").dataset.authorizedEndpoint = $("endpoint-trust").checked ? $("endpoint").value.trim() : "";
+    });
     $("delete-profile").addEventListener("click",deleteProviderProfile);
     $("settings-dialog").addEventListener("close",() => { $("api-key").value = ""; });
     $("settings-button").addEventListener("click",() => openSettings());
