@@ -1105,3 +1105,50 @@ test('browser custom controller renders component meshes and restores visibility
     h.tick(15);assert.equal(h.mesh('box').visible,true);h.game.stop();h.tick();assert.equal(h.mesh('box').visible,true);
   }finally {h.game.dispose();}
 });
+
+test('HTML player camera presets switch projection, follow the actor and preserve fixed framing',()=>{
+  const h=gameHarness(false,undefined,undefined,undefined,undefined,engine.starter(),{playerCameraSettings:true});
+  try{
+    h.start(engine.starter());
+    assert.equal(h.camera().isOrthographicCamera,true,'the default third-person game view retains the existing orthographic look');
+    assert.equal(h.game.setCameraMode('unsupported'),false,'unknown camera modes are rejected');
+    assert.equal(h.game.setCameraMode('topDown'),true);
+    h.tick(32);
+    assert.equal(h.camera().isOrthographicCamera,true);
+    assert.ok(h.camera().getWorldDirection(new three.Vector3()).y<-.95,'top-down mode points almost vertically at the actor');
+    assert.equal(h.game.setCameraMode('firstPerson'),true);
+    h.tick(32);
+    assert.equal(h.camera().isPerspectiveCamera,true,'first-person mode uses perspective projection');
+    const actor=h.mesh('player-1');
+    assert.ok(h.camera().position.distanceTo(actor.position)<1.6,'first-person camera stays at the actor eye position');
+    assert.ok(h.camera().getWorldDirection(new three.Vector3()).dot(actor.getWorldDirection(new three.Vector3()))>.98,'first-person view follows actor facing');
+    assert.equal(h.game.setCameraMode('fixed'),true);
+    h.tick(32);
+    const fixedPosition=h.camera().position.clone();
+    h.walk(2,0);h.tick(3);
+    assert.ok(h.camera().position.distanceTo(fixedPosition)<1e-5,'fixed mode leaves the camera at its level framing while the actor moves');
+    h.game.stop();h.game.play();h.tick(2);
+    assert.equal(h.camera().isOrthographicCamera,true,'stopping and starting restores the selected mode without keeping the old first-person camera');
+    assert.ok(h.camera().position.distanceTo(fixedPosition)<1e-5,'restart keeps the selected fixed framing');
+    h.game.setCameraMode('firstPerson');h.tick(32);
+    h.game.enterLevel(engine.starter('frost'));h.tick(32);
+    assert.equal(h.camera().isPerspectiveCamera,true,'the selected camera mode carries into the next level');
+  }finally{h.game.dispose();}
+});
+
+test('third-person camera pulls in before a wall blocks its view of the actor',()=>{
+  const scene=engine.starter();scene.objects=scene.objects.filter(object=>['player','gate'].includes(object.type));scene.goal=0;
+  const h=gameHarness(false,undefined,undefined,undefined,undefined,scene,{playerCameraSettings:true});
+  try{
+    h.start(scene);h.tick(4);
+    const actor=h.mesh('player-1'),focus=new three.Vector3(actor.position.x*.78,.60+actor.position.y*.34,actor.position.z*.78);
+    const rayDirection=h.camera().position.clone().sub(focus).normalize();
+    const wall=new three.Mesh(new three.BoxGeometry(10,10,.5),new three.MeshBasicMaterial({color:0xffffff}));
+    wall.position.copy(focus).addScaledVector(rayDirection,5);wall.lookAt(focus);
+    const content=h.world().children.find(node=>node.isGroup);content.add(wall);content.updateMatrixWorld(true);
+    const before=h.camera().position.distanceTo(focus);
+    h.tick(6);
+    const after=h.camera().position.distanceTo(focus);
+    assert.ok(after<before-1,'camera collision shortens the follow distance instead of leaving the wall between camera and actor');
+  }finally{h.game.dispose();}
+});

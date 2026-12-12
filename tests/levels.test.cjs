@@ -21,7 +21,7 @@ const project=levels=>({version:5,name:'전환 검사',startLevelId:levels[0].id
 
 // Use the HTML coordinator, real viewport and authoritative physics/behavior runtime.
 // Only DOM/GPU and the worker transport are replaced so the test needs no browser.
-function mount(data,{loadDelay=0,progressStore=null}={}) {
+function mount(data,{loadDelay=0,progressStore=null,playerCameraSettings=false}={}) {
   const originalPerformance=global.performance;
   let now=0,active,status,sessions=0;
   const errors=[],frames=[],levels=[];
@@ -43,7 +43,7 @@ function mount(data,{loadDelay=0,progressStore=null}={}) {
   global.cancelAnimationFrame=()=>{};
   global.getComputedStyle=()=>({position:'relative'});
   const game=window.VibeLevels.mount({clientWidth:840,clientHeight:520,appendChild(){}},data,{
-    progressStore,onStatus:value=>{status=value;},onRuntimeError:message=>errors.push(message),onLevel:name=>levels.push(name),
+    progressStore,...(playerCameraSettings?{cameraMode:'follow',playerCameraSettings:true}:{}),onStatus:value=>{status=value;},onRuntimeError:message=>errors.push(message),onLevel:name=>levels.push(name),
     connectRuntime({scene,colliders,projectFunctions,projectVersion},emit){
       // A broken guard must fail the test instead of keeping the microtask queue alive.
       if(++sessions>100)throw new Error('test transition ceiling');
@@ -74,7 +74,7 @@ function mount(data,{loadDelay=0,progressStore=null}={}) {
         if(active){active.runtime.advance(dt);active.emit();}
         await flush();
       }
-    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),setInputBindings:value=>game.setInputBindings(value),setGamepadInput:value=>game.setGamepadInput(value),dispose(){game.dispose();global.performance=originalPerformance;}
+    },setWallTime:value=>{now=value;},setInteractionCode:code=>game.setInteractionCode(code),setInputBindings:value=>game.setInputBindings(value),setGamepadInput:value=>game.setGamepadInput(value),setCameraMode:value=>game.setCameraMode(value),dispose(){game.dispose();global.performance=originalPerformance;}
   };
 }
 
@@ -109,6 +109,7 @@ test('HTML level wrapper forwards interaction key rebinding to the viewport engi
   try{
     assert.equal(h.setInteractionCode('KeyQ'),true);
     assert.equal(h.setInteractionCode('KeyW'),false,'reserved movement keys stay unavailable through the level wrapper');
+    assert.equal(h.setCameraMode('topDown'),false,'camera preference controls stay opt-in to the standalone player');
   }finally{h.dispose();}
 });
 
@@ -118,6 +119,15 @@ test('HTML level wrapper forwards complete standalone action bindings',()=>{
     assert.equal(h.setInputBindings({jump:'KeyQ',interact:'Digit4',restart:'KeyT'}),true);
     assert.equal(h.setInputBindings({jump:'KeyW',interact:'KeyI',restart:'KeyT'}),false,'movement keys remain reserved');
     assert.equal(h.setInputBindings({jump:'KeyQ',interact:'KeyQ',restart:'KeyT'}),false,'action keys must be unique');
+  }finally{h.dispose();}
+});
+
+test('HTML level wrapper forwards supported player camera modes',()=>{
+  const h=mount(project([level('a',null)]),{playerCameraSettings:true});
+  try{
+    assert.equal(h.setCameraMode('topDown'),true);
+    assert.equal(h.setCameraMode('firstPerson'),true);
+    assert.equal(h.setCameraMode('unknown'),false,'the viewport engine rejects unsupported modes');
   }finally{h.dispose();}
 });
 

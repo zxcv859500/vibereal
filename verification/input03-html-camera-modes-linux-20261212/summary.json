@@ -1,0 +1,54 @@
+{
+  "feature": "INPUT-03 standalone HTML player camera modes slice",
+  "date": "2026-12-12",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/input03-html-camera-modes-20261212",
+  "base_commit": "5ac1cf9321455eceed1cfa4e498a418b29f9b381",
+  "verification_kind": "local quota-free Linux verification; not a GitHub status check",
+  "scope": [
+    "Standalone HTML game settings select first-person, third-person follow, top-down, and fixed camera modes; mode preference is saved per game in localStorage and applied immediately.",
+    "First-person uses perspective projection and actor facing; top-down follows from above; fixed framing stays on the level origin; follow remains the default orthographic view.",
+    "Third-person and top-down standalone views test scene occlusion at a bounded interval and pull the camera toward the focus before an opaque surface blocks its center line. Mode changes interpolate camera position and target over 0.38 seconds.",
+    "Camera preference controls are opt-in to the standalone HTML player. Native editor preview keeps its previous camera path and does not read the player preference."
+  ],
+  "environment": {
+    "os": "Linux",
+    "kernel_arch": "6.18.64 x86_64",
+    "node": "v24.22.3",
+    "macos_sdk": false,
+    "windows_runner": false
+  },
+  "validation": [
+    {
+      "command": "node --check web/engine.js && node --check web/player-controls.js && node --check web/runtime/levels.js",
+      "result": "pass"
+    },
+    {
+      "command": "node --test --test-concurrency=1 tests/engine.test.cjs tests/player-controls.test.cjs tests/levels.test.cjs tests/html-audio.test.cjs",
+      "result": "pass",
+      "passed": 76,
+      "failed": 0,
+      "log": "node.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-gocache TMPDIR=/dev/shm go test -v ./internal/studio -run '^TestGameReleaseHTML' -count=1",
+      "result": "pass",
+      "log": "go.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass",
+      "output": "no output"
+    }
+  ],
+  "not_verified": [
+    "Creator-authored camera placement or configuration in the project/editor, native Mac/Windows preview and exported-player camera modes, and platform-specific input/display behavior.",
+    "Physical GPU/browser presentation, camera comfort and occlusion across varied 3D geometry; the automated obstruction test uses a synthetic blocker and a center-ray approximation.",
+    "Camera preference as saved game progress; this is a per-browser player preference that survives restart and portal level changes, not project-authored data or a save-slot field.",
+    "Full repository regression suite and external Mac/Windows device acceptance."
+  ],
+  "automation": {
+    "github_actions_started_or_rerun": false,
+    "local_results_posted_as_github_status_checks": false
+  }
+}

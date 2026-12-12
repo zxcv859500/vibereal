@@ -142,6 +142,10 @@ test('standalone player exposes saved music and effects sliders when the project
   assert.match(template,/id="effects-volume"/);
   assert.match(template,/browserAudio\.setVolume\(bus,Number\(input\.value\)\)/);
   assert.match(template,/browserAudio\.resetSettings\(\)/);
+  assert.match(template,/id="player-camera-mode"/);
+  assert.match(template,/cameraMode:inputSettings\.cameraMode/);
+  assert.match(template,/playerCameraSettings:true/);
+  assert.match(template,/inputSettings\.mount\(game\.setInputBindings,game\.setGamepadInput,game\.setCameraMode\)/);
   assert.match(template,/globalThis,identity\)/);
 });
 
