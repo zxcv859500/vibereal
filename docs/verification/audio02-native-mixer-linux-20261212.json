@@ -62,11 +62,11 @@
     }
   ],
   "not_verified": [
-    "macOS AppKit/AudioQueue build and GUI behavior; this environment has no Xcode/macOS SDK.",
-    "Windows WinMM/player build and GUI behavior; this environment has no MinGW or Windows SDK.",
+    "macOS AppKit/AudioQueue GUI behavior and device acceptance; this Linux environment has no Xcode/macOS SDK. Run #255 Mac helper/package compilation passed, but the listed native export/UI acceptance jobs failed.",
+    "Windows player GUI behavior and device acceptance; this Linux environment has no MinGW/Windows SDK. Run #255 LLVM-MinGW helper/package compilation passed, but the listed native export/UI acceptance jobs failed.",
     "Actual Mac/Windows audio devices, operating-system settings persistence across player restarts, and perceived audio behavior.",
     "Native HRTF/directional panning, which this slice does not implement.",
-    "Full repository regression suite and browser automation."
+    "Full repository regression suite and browser automation; GitHub run #255 Linux full regression was still in progress at the recorded snapshot."
   ],
   "automation": {
     "github_actions_manually_started_or_rerun": false,
@@ -121,11 +121,18 @@
       "head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
       "result": "no actionable mismatch in failure history, fix provenance, pending run, or local-vs-GitHub evidence",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/232#issuecomment-7651425574"
+    },
+    {
+      "reviewer": "independent documentation reviewer",
+      "head": "838de0427a7ee191d85c1f2d02c93bb55b78e096",
+      "result": "no actionable mismatch in the final status snapshot and merge-ready scope",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/232#issuecomment-7651661832"
     }
   ],
   "github": {
     "pull_request": 232,
-    "reviewed_head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
+    "reviewed_head": "838de0427a7ee191d85c1f2d02c93bb55b78e096",
+    "code_reviewed_head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
     "latest_windows_compile_fix_commit": "1fcda2608f1bc51c1705b55fc53575ae8b5825ec",
     "latest_windows_compile_fix_in_pr_head": true,
     "workflow_runs": [
@@ -150,11 +157,29 @@
         "head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
         "status": "in_progress",
         "conclusion": null,
-        "last_observed": "2026-12-12T12:17:17Z"
+        "last_observed": "2026-12-12T12:38:03Z",
+        "jobs": {
+          "macOS_package_compilation": "pass; macOS and LLVM-MinGW helper/package builds completed",
+          "macOS_native_acceptance": "failure: macos-native-export-cli, macos-native-release-export, macos-native-export-io, macos-game-ui-admission",
+          "Windows_native_acceptance": "failure: windows-levels-pipe, windows-native-export-cli, windows-native-export-io",
+          "Linux_full_regression": "in_progress"
+        },
+        "comparison": "The same named Mac and Windows acceptance jobs failed on PR #231 run #251; these results are not reported as AUDIO-02 passes."
+      },
+      {
+        "run_number": 256,
+        "head": "838de0427a7ee191d85c1f2d02c93bb55b78e096",
+        "status": "pending",
+        "conclusion": null,
+        "last_observed": "2026-12-12T12:38:03Z"
       }
     ],
-    "status_snapshot_at": "2026-12-12T12:17:17Z",
+    "status_snapshot_at": "2026-12-12T12:38:03Z",
     "combined_status_context_count": 0,
-    "local_results_posted_as_github_status_checks": false
+    "local_results_posted_as_github_status_checks": false,
+    "merged": true,
+    "merge_method": "squash",
+    "merge_commit_sha": "9d75c4ebe57cef4ff7a918b21990a39936eb9cc6",
+    "merged_at": "2026-12-12T12:34:51Z"
   }
 }
