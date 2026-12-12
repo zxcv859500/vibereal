@@ -216,7 +216,7 @@
         var textBinding=selected.bindings?.text;
         appendProperty(fields,textBinding?'고정 텍스트 (연결 해제 시)':'텍스트',textControl(selected.text,1024,function(value){selected.text=value;}),true);
         appendProperty(fields,'문구 변수',selectControl(textBinding?.variable||'',bindingEntries(selected,'text'),function(value){changeBinding(selected,'text',value);}),true);
-        if(textBinding?.type==='stringList')appendProperty(fields,'문구 fallback (줄마다 1개, 최대 8개)',textareaControl(textBinding.fallback.join('\n'),1024,function(value){changeStringListFallback(selected,value);}),true);
+        if(textBinding?.type==='stringList')appendProperty(fields,'문구 fallback (줄마다 1개, 최대 8개)',textareaControl(textBinding.fallback.join('\n'),2048,function(value){changeStringListFallback(selected,value);}),true);
         appendProperty(fields,'글자 크기',numberControl(selected.fontSize,8,96,1,function(value){selected.fontSize=value;}));
         appendProperty(fields,'글자 색 #RRGGBBAA',textControl(selected.color,9,function(value){selected.color=value;}));
         appendProperty(fields,'정렬',selectControl(selected.align,[{value:'left',label:'왼쪽'},{value:'center',label:'가운데'},{value:'right',label:'오른쪽'}],function(value){selected.align=value;}));
