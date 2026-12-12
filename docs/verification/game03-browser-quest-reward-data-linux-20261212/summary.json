@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-12",
+  "milestone": "GAME-03 browser quest and reward data editor",
+  "status": "implemented-and-locally-verified; PR #225 open, seven actionable findings across four review rounds fixed, final independent re-review pending",
+  "branch": "codex/game03-browser-quest-reward-data-20261212",
+  "base_commit": "fb9932b2cf82adfd5a217467132802dad5cef32b",
+  "implementation": [
+    "The Project menu edits shared boolean, number, string, and string-list variables in compatible format-13 Game UI projects.",
+    "The editor collects declarations across all levels, synchronizes supported variables after revision-bound saves, and preserves unsupported variables on their original levels.",
+    "Project-data undo/redo snapshots only per-level shared variables and format versions; local variables, rules, actors, and the rest of the project remain in the normal scene history.",
+    "Referenced-variable deletion is rejected while keeping the draft available for repair.",
+    "Project authoring version and shared functions are passed into browser validation and viewport setup so valid format-13 projects with format-12 scenes and logic format 8 open correctly.",
+    "The manual documents the browser menu, save behavior, and rejected edits.",
+    "Changing a string variable to another supported type clears hidden string-option data so the edited row can be saved."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run 'TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests|TestGameUIQuestData' -count=1",
+      "exit_code": 0,
+      "result": "PASS; targeted browser autosave and Game UI quest-data persistence tests.",
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "exit_code": 0,
+      "result": "PASS; no diagnostics.",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --test tests/quest-data.test.cjs",
+      "exit_code": 0,
+      "result": "PASS; 5/5 tests cover project-wide variable collection, per-level preservation, validation, history snapshots, version promotion/restoration, and browser save wiring.",
+      "log": "logs/node-focused.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-final/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
+      "exit_code": 0,
+      "result": "PASS; Chromium edited inactive-level-only variables, cleared enum options on a type change, preserved unsupported data on its source level, checked add/delete undo and redo across levels, and retained a rejected draft.",
+      "log": "logs/browser-quest-data.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/quest-data.js && node --check tests/browser-quest-data.cjs",
+      "exit_code": 0,
+      "result": "PASS.",
+      "log": "logs/js-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "PASS.",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "browser_fixture": {
+    "source": "examples/Generic-Health-Inventory.vibereal.json",
+    "setup": "Seed the temporary Studio data directory with the example as project.json under {game, revision}; browser E2E adds a supported boolean, string-with-options, and unsupported composite variable to the inactive level before opening the editor.",
+    "server": "go run . --serve --data-dir /tmp/vibereal-quest-data-review-final --port 45130",
+    "instance_file": "/tmp/vibereal-quest-data-review-final/instance.json",
+    "chromium": "/usr/bin/chromium",
+    "server_stopped_after_test": true
+  },
+  "source_sha256": {
+    "internal/studio/studio_test.go": "86ed009bbf3336d3a448ed326686a05994d0d71c3373fee365507f40da710ae3",
+    "web/editor.js": "bd4d7b7622f4bddf995a477097f9a028e5b4c028178a097c7239586392e68d88",
+    "web/quest-data.js": "c6aabbded36f43671c2015148091d61a2faf34a22bf51f3a00eed5e430db1b54",
+    "web/editor.css": "48cfdde528ec5d56e1acd5a2bafb8a0e077b27bc512f2da6b753e8deb6604561",
+    "web/index.html": "195fbd4469a47aa4a34f224b7be1b93e2c97b64e9aa61c05f3a5118a67a3a553",
+    "web/manual.html": "b63536fd7c713b2f93b83583ba7700ac222592c3ee74b69f29cd9418d0c8bf66",
+    "tests/quest-data.test.cjs": "40fcf95237fe9fc88d8d5dfbbd177609795fed6aa138d25ae668ad062ad740a2",
+    "tests/browser-quest-data.cjs": "ccffb32341e055edf7ea0a9f95eb3cdb651e23d8d93fa56c785ed33be545f7a1",
+    "package.json": "2755b6f822a5d393bb0f62f98305bb7d1f7149b5b5f2c89d6a30bb4310e44178",
+    "docs/REMAINING-WORK.ko.md": "490661b17b55a9cf0db35323b6f82b061647db5100e1b7efba97285253935173",
+    "docs/ROADMAP.ko.md": "0f48cd9a4e95fa671c99c4bf6c649d9b5bc718a3f35a242a02ad63deef69a3bf"
+  },
+  "limitations": [
+    "This is a local Linux verification record, not a GitHub status check. No Actions run was started or rerun.",
+    "macOS and Windows native builds, desktop GUI/package acceptance, physical GPU behavior, and live provider credentials were not tested.",
+    "The full repository regression suite was not run; only the targeted commands above were run."
+  ],
+  "pull_request": {
+    "number": 225,
+    "url": "https://github.com/zxcv859500/vibereal/pull/225",
+    "status": "open at the time of this evidence snapshot; seven findings across four review rounds fixed; final independent re-review requested",
+    "branch": "codex/game03-browser-quest-reward-data-20261212"
+  },
+  "review_findings": [
+    {
+      "id": 7644397800,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644397800",
+      "finding": "Undo/redo restored only the active level.",
+      "resolution": "Added compact project-wide game-variable and format-version snapshots; Chromium now checks add/delete undo and redo across both levels."
+    },
+    {
+      "id": 7644426321,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644426321",
+      "finding": "Declarations found only on inactive levels could be dropped.",
+      "resolution": "The editor now collects the declaration union across levels and preserves unsupported variables in their original levels."
+    },
+    {
+      "id": 7644627202,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644627202",
+      "finding": "The browser undo predicate expected an inactive-only variable in every level.",
+      "resolution": "The test now expects the original per-level declaration layout after undo, all-level propagation after redo, and verifies deletion undo/redo."
+    },
+    {
+      "id": 7644636952,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644636952",
+      "finding": "Tests did not exercise format-version promotion/restoration.",
+      "resolution": "The unit history test starts from scene version 11 and logic version 7, checks promotion to 12/8, and checks undo restores 11/7."
+    },
+    {
+      "id": 7644780870,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644780870",
+      "finding": "Changing a string-with-options variable to a non-string type left stale values in the hidden options field.",
+      "resolution": "Clear the hidden options value when the selected type is not string; Chromium verifies successful type change and save."
+    },
+    {
+      "id": 7644809499,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644809499",
+      "finding": "The version test made a logic-7 fixture invalid by retaining composite array variables that require logic 8.",
+      "resolution": "The fixture removes composite variables, starts from a valid scene 10 / logic 6 project, checks string-list promotion to 12 / 8, and validates the restored scene with the real JavaScript engine validator."
+    },
+    {
+      "id": 7644963076,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644963076",
+      "finding": "The verification summary and command manifest pointed to different Chromium fixture paths.",
+      "resolution": "Aligned the summary command, browser_fixture instance_file, and commands.json to /tmp/vibereal-quest-data-review-final/instance.json on port 45130."
+    }
+  ]
+}

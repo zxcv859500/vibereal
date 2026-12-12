@@ -29,6 +29,7 @@
     search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
     mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v5"/>',
     box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     logical: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7"/>',
     view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
@@ -74,7 +75,7 @@
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
-  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false;
+  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false;
   let draggedObjectId = null;
   let objectClipboard = null;
   const undoStack = [], redoStack = [];
@@ -90,6 +91,12 @@
     const value = copy(level.scene);
     if (project.assets?.length) value.assets = copy(project.assets);
     return value;
+  }
+  function projectAuthoring(project) {
+    if (!project) return {};
+    const authoring = {projectVersion:project.version};
+    if (project.componentTypes) authoring.componentTypes = project.componentTypes;
+    return authoring;
   }
   function storeProjectScene(project, sceneValue, levelId = project?.activeLevelId) {
     const level = projectLevel(project, levelId);
@@ -246,24 +253,24 @@
     } catch (error) { notice(error.message); }
     finally { button.disabled = false; }
   }
-  function snapshot() {
-    return {scene, selectedId, selectedIds: selectedIds.slice()};
+  function snapshot(projectGameData = null) {
+    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData};
   }
   function validateCandidate(next, sourceProject = browserProject) {
     // Format 12 custom scenes can run with zero controllers. Promote older
     // custom scenes when edited so deleting their controller can be saved.
     if (next.rules?.mode === "custom" && (next.version || 1) < 12) next.version = 12;
-    const checked = window.VibeEngine.validate(next);
+    const checked = window.VibeEngine.validate(next,sourceProject?.projectFunctions || [],projectAuthoring(sourceProject));
     const document = sourceProject ? projectSnapshot(checked, sourceProject) : checked;
     const limit = sourceProject ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
     if (new Blob([JSON.stringify(sourceProject ? {game:document,baseRevision:diskRevision || ""} : {scene:document,baseRevision:diskRevision || ""})]).size > limit)
       throw new Error(sourceProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
     return checked;
   }
-  function apply(next, selection = selectedId, record = true, selectionSet = selectedIds) {
+  function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true, projectGameData = null) {
     const checked = validateCandidate(next);
     if (record) {
-      undoStack.push(snapshot());
+      undoStack.push(snapshot(projectGameData));
       if (undoStack.length > 80) undoStack.shift();
       redoStack.length = 0;
     }
@@ -277,7 +284,11 @@
     engine?.select(selectedIds);
     render();
     updatePromptState();
-    queueSave();
+    if (persist) queueSave();
+    else {
+      try { localStorage.setItem("vibereal.project.v1", JSON.stringify(currentProjectDocument())); }
+      catch { /* The saved project remains available from the app data folder. */ }
+    }
   }
   function change(step, selection = selectedId, selectionSet = selectedIds) {
     try {
@@ -286,6 +297,124 @@
       apply(next, selection, true, selectionSet);
       return true;
     } catch (error) { notice(error.message); renderInspector(); return false; }
+  }
+  function hasQuestDataProject() {
+    return Boolean(browserProject?.version >= 13 && browserProject.ui && browserProject.levels?.length);
+  }
+  function updateQuestDataMenu() {
+    const button = $("project-menu").querySelector('[data-action="quest-data"]');
+    if (!button) return;
+    button.hidden = !hasQuestDataProject();
+    button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || conflict;
+  }
+  function questDataField(labelText, control, className = "field") {
+    const label = el("label", null, className);
+    label.append(el("span", labelText), control);
+    return label;
+  }
+  function appendQuestDataRow(container, value) {
+    const row = el("section", null, "quest-data-row");
+    row.dataset.questRow = "true";
+    row.setAttribute("role","group");
+    row.setAttribute("aria-label",value.name || "새 변수");
+    const legend = el("strong", value.name || "새 변수");
+    const remove = el("button", "행 삭제", "inline-action");
+    remove.type = "button";
+    remove.addEventListener("click", () => row.remove());
+    const title = el("div", null, "quest-data-row-title");
+    title.append(legend, remove);
+    const id = el("input"); id.type = "text"; id.maxLength = 64; id.value = value.id || ""; id.dataset.questField = "id";
+    id.setAttribute("aria-label", "변수 ID");
+    const name = el("input"); name.type = "text"; name.maxLength = 80; name.value = value.name || ""; name.dataset.questField = "name";
+    name.setAttribute("aria-label", "변수 이름");
+    const type = el("select"); type.dataset.questField = "type"; type.dataset.previousType = value.type || "boolean";
+    for (const [optionValue,labelText] of Object.entries({boolean:"참/거짓",number:"숫자",string:"문자열",stringList:"문자열 목록"})) {
+      const option = el("option",labelText); option.value = optionValue; type.append(option);
+    }
+    type.value = value.type || "boolean";
+    const initial = el("textarea"); initial.rows = 3; initial.spellcheck = false; initial.dataset.questField = "initial";
+    initial.value = JSON.stringify(value.initial ?? false,null,2);
+    initial.setAttribute("aria-label", "초기값 JSON");
+    const options = el("textarea"); options.rows = 2; options.spellcheck = false; options.dataset.questField = "options";
+    options.value = JSON.stringify(value.options || [],null,2); options.setAttribute("aria-label", "문자열 선택지 JSON");
+    const optionsField = questDataField("문자열 선택지 JSON",options,"field quest-data-options");
+    optionsField.hidden = type.value !== "string";
+    type.addEventListener("change",() => {
+      const defaults = {boolean:false,number:0,string:"",stringList:[]};
+      if (type.value !== type.dataset.previousType) initial.value = JSON.stringify(defaults[type.value],null,2);
+      if (type.value !== "string") options.value = "[]";
+      type.dataset.previousType = type.value;
+      optionsField.hidden = type.value !== "string";
+    });
+    name.addEventListener("input",() => { legend.textContent = name.value.trim() || "새 변수"; });
+    row.append(title,
+      questDataField("변수 ID",id),
+      questDataField("변수 이름",name),
+      questDataField("자료형",type),
+      questDataField("초기값 JSON",initial,"field quest-data-initial"),
+      optionsField);
+    container.append(row);
+    return row;
+  }
+  function openQuestDataDialog() {
+    if (!hasQuestDataProject() || mode !== "edit" || pending || previewBusy || graphicsSaving || conflict) return;
+    const variables = window.VibeQuestData.editableGameVariables(window.VibeQuestData.projectGameVariables(browserProject));
+    const rows = $("quest-data-rows"); rows.replaceChildren();
+    variables.forEach(value => appendQuestDataRow(rows,value));
+    $("quest-data-error").hidden = true;
+    $("quest-data-error").textContent = "";
+    $("quest-data-dialog").showModal();
+    rows.querySelector('[data-quest-field="id"]')?.focus();
+  }
+  function readQuestDataRows() {
+    return [...$("quest-data-rows").querySelectorAll("[data-quest-row]")].map((row,index) => {
+      const field = name => row.querySelector(`[data-quest-field="${name}"]`);
+      const value = {id:field("id").value.trim(),name:field("name").value.trim(),type:field("type").value};
+      try { value.initial = JSON.parse(field("initial").value); }
+      catch { throw new Error(`변수 ${index+1}의 초기값 JSON을 확인하세요.`); }
+      try { value.options = JSON.parse(field("options").value || "[]"); }
+      catch { throw new Error(`변수 ${index+1}의 선택지 JSON을 확인하세요.`); }
+      return value;
+    });
+  }
+  function addQuestDataRow() {
+    const rows = $("quest-data-rows"), used = new Set([...rows.querySelectorAll('[data-quest-field="id"]')].map(input=>input.value.trim()));
+    let suffix = 1, id;
+    do { id = `quest_${suffix++}`; } while (used.has(id));
+    const row = appendQuestDataRow(rows,{id,name:`새 변수 ${suffix-1}`,type:"boolean",initial:false,options:[]});
+    row.querySelector('[data-quest-field="id"]').focus();
+  }
+  async function saveQuestData() {
+    if (!hasQuestDataProject() || mode !== "edit" || questDataSaving || conflict) return;
+    const button = $("quest-data-apply"), errorNode = $("quest-data-error");
+    const controls = [...$("quest-data-dialog").querySelectorAll("input,select,textarea,button")];
+    errorNode.hidden = true; errorNode.textContent = ""; controls.forEach(control=>control.disabled=true); questDataSaving = true; updateQuestDataMenu();
+    try {
+      if (needsSave || queuedScene || saveActive) await flushSave();
+      if (conflict || needsSave) throw new Error("먼저 대기 중인 프로젝트 저장을 해결한 뒤 다시 적용하세요.");
+      const entries = readQuestDataRows();
+      const previousGameData = window.VibeQuestData.snapshotProjectGameData(browserProject);
+      const updated = window.VibeQuestData.syncProject(browserProject,entries);
+      if (JSON.stringify(updated) === JSON.stringify(browserProject)) {
+        $("quest-data-dialog").close(); notice("퀘스트·보상 데이터 변경 사항이 없습니다."); return;
+      }
+      const checked = validateCandidate(sceneFromProject(updated),updated);
+      if (diskRevision === null) throw new Error("프로젝트 수정 번호를 확인할 수 없습니다. 앱 연결을 확인하고 새로고침하세요.");
+      const project = projectSnapshot(checked,updated);
+      const saved = await backend("/api/project","PUT",{game:project,baseRevision:diskRevision});
+      diskRevision = saved.revision || diskRevision;
+      browserProject = updated;
+      apply(checked,selectedId,true,selectedIds,false,previousGameData);
+      showSave("자동 저장됨");
+      $("quest-data-dialog").close();
+      notice("퀘스트·보상 데이터를 모든 레벨에 적용했습니다.");
+    } catch (error) {
+      errorNode.textContent = error.message || "퀘스트·보상 데이터를 저장하지 못했습니다.";
+      errorNode.hidden = false;
+      if (error.status === 409) { conflict = true; showSave("다른 창에서 변경됨",true); render(); }
+    } finally {
+      questDataSaving = false; controls.forEach(control=>control.disabled=false); button.disabled = false; updateQuestDataMenu();
+    }
   }
   function currentLevelKey() { return browserProject?.activeLevelId || "__standalone__"; }
   function makeCopyId(kind, used) {
@@ -331,7 +460,8 @@
   function travel(from, to) {
     if (!from.length || mode !== "edit") return;
     const old = from.pop();
-    to.push(snapshot());
+    to.push(snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null));
+    if (old.projectGameData) browserProject = window.VibeQuestData.restoreProjectGameData(browserProject,old.projectGameData);
     apply(old.scene, old.selectedId, false, old.selectedIds);
   }
   function selectObject(id, focus = false, event = null) {
@@ -712,6 +842,7 @@
     $("undo").disabled = !undoStack.length || mode !== "edit";
     $("redo").disabled = !redoStack.length || mode !== "edit";
     renderLevelControl();
+    updateQuestDataMenu();
     renderTree();
     renderSelection();
     updateTransformToolbar();
@@ -737,7 +868,7 @@
   function openBrowserProject(project, persist = true) {
     if (!browserProjectSupported(project)) throw new Error("이 프로젝트에는 브라우저에서 아직 편집할 수 없는 데이터가 있습니다. 데스크톱 앱에서 여세요.");
     const nextProject = copy(project);
-    const nextScene = window.VibeEngine.validate(sceneFromProject(nextProject));
+    const nextScene = validateCandidate(sceneFromProject(nextProject),nextProject);
     objectClipboard = null;
     browserProject = nextProject;
     replaceProjectOnSave = true;
@@ -769,7 +900,7 @@
       return;
     }
     storeProjectScene(browserProject, scene);
-    const nextScene = window.VibeEngine.validate(sceneFromProject(browserProject, levelId));
+    const nextScene = validateCandidate(sceneFromProject(browserProject, levelId),browserProject);
     objectClipboard = null;
     browserProject.activeLevelId = levelId;
     scene = nextScene;
@@ -1699,7 +1830,7 @@
   function toggleMenu(open) {
     $("project-menu").hidden = !open;
     $("project-menu-button").setAttribute("aria-expanded",String(open));
-    if (open) $("project-menu").querySelector("button").focus();
+    if (open) [...$("project-menu").querySelectorAll("button")].find(button=>!button.hidden&&!button.disabled)?.focus();
   }
   function expandView() {
     const expanded = $("viewport-panel").classList.toggle("expanded");
@@ -1810,13 +1941,16 @@
       toggleMenu(false);
       if (button.dataset.action === "new") $("new-dialog").showModal();
       if (button.dataset.action === "open") $("project-file").click();
+      if (button.dataset.action === "quest-data") openQuestDataDialog();
       if (button.dataset.action === "save") saveFile();
     });
     $("project-menu").addEventListener("keydown",(event) => {
-      const buttons = [...$("project-menu").querySelectorAll("button")];
+      const buttons = [...$("project-menu").querySelectorAll("button")].filter(button=>!button.hidden&&!button.disabled);
       const direction = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
       if (direction) { event.preventDefault(); buttons[(buttons.indexOf(document.activeElement)+buttons.length+direction)%buttons.length].focus(); }
     });
+    $("quest-data-add").addEventListener("click",addQuestDataRow);
+    $("quest-data-apply").addEventListener("click",saveQuestData);
     $("level-select").addEventListener("change",() => {
       switchBrowserLevel($("level-select").value).catch(error => {
         renderLevelControl();
@@ -1901,10 +2035,10 @@
       try {
         if (game) {
           browserProject = copy(game);
-          scene = window.VibeEngine.validate(sceneFromProject(browserProject));
+          scene = validateCandidate(sceneFromProject(browserProject),browserProject);
         } else if (saved?.levels && browserProjectSupported(saved)) {
           browserProject = copy(saved);
-          scene = window.VibeEngine.validate(sceneFromProject(browserProject));
+          scene = validateCandidate(sceneFromProject(browserProject),browserProject);
         } else {
           browserProject = null;
           scene = saved ? window.VibeEngine.validate(saved) : window.VibeEngine.starter("grove");
@@ -1918,27 +2052,33 @@
       welcome();
       render();
       updatePromptState();
-      try { engine = window.VibeEngine.mount($("stage"),scene,{
-        onSelect:(id,event)=>selectObject(id,false,event),onStatus,onRuntimeError:notice,
-        onTransformEdit:edit=>change(next=>{
-          const edits=edit.transforms||[{id:edit.id,transform:edit.transform}];
-          for(const update of edits){
-            const object=next.objects.find(item=>item.id===update.id);
-            if(!object)throw new Error("수정할 오브젝트를 찾을 수 없습니다.");
-            for(const axis of ["x","y","z"])object[axis]=update.transform[axis];
-            if(update.transform.hasRotation||update.transform.rotation.some(value=>Math.abs(value)>1e-9))object.rotation=update.transform.rotation.slice();
-            else delete object.rotation;
-            if(update.transform.hasScale3||update.transform.scale3.some(value=>Math.abs(value-1)>1e-9))object.scale3=update.transform.scale3.slice();
-            else delete object.scale3;
-          }
-        },edit.id||selectedId),
-        onGeometryEdit:edit=>change(next=>{
-          const object=next.objects.find(item=>item.id===edit.id),component=object?.components?.[edit.role];
-          const target=edit.partIndex===null ? component : component?.parts?.[edit.partIndex];
-          if(!target)throw new Error("수정할 충돌체 또는 감지 영역을 찾을 수 없습니다.");
-          target[edit.field]=edit.value.slice();
-        })
-      }); }
+      try {
+        const authoring = projectAuthoring(browserProject);
+        engine = window.VibeEngine.mount($("stage"),scene,{
+          projectVersion:authoring.projectVersion || 10,
+          projectFunctions:browserProject?.projectFunctions || [],
+          ...(browserProject ? {authoring} : {}),
+          onSelect:(id,event)=>selectObject(id,false,event),onStatus,onRuntimeError:notice,
+          onTransformEdit:edit=>change(next=>{
+            const edits=edit.transforms||[{id:edit.id,transform:edit.transform}];
+            for(const update of edits){
+              const object=next.objects.find(item=>item.id===update.id);
+              if(!object)throw new Error("수정할 오브젝트를 찾을 수 없습니다.");
+              for(const axis of ["x","y","z"])object[axis]=update.transform[axis];
+              if(update.transform.hasRotation||update.transform.rotation.some(value=>Math.abs(value)>1e-9))object.rotation=update.transform.rotation.slice();
+              else delete object.rotation;
+              if(update.transform.hasScale3||update.transform.scale3.some(value=>Math.abs(value-1)>1e-9))object.scale3=update.transform.scale3.slice();
+              else delete object.scale3;
+            }
+          },edit.id||selectedId),
+          onGeometryEdit:edit=>change(next=>{
+            const object=next.objects.find(item=>item.id===edit.id),component=object?.components?.[edit.role];
+            const target=edit.partIndex===null ? component : component?.parts?.[edit.partIndex];
+            if(!target)throw new Error("수정할 충돌체 또는 감지 영역을 찾을 수 없습니다.");
+            target[edit.field]=edit.value.slice();
+          })
+        });
+      }
       catch (error) {
         $("stage").replaceChildren(el("p","뷰포트를 열 수 없습니다. 브라우저의 그래픽 가속을 확인하세요. " + error.message,"stage-failure"));
         $("play").disabled = true;

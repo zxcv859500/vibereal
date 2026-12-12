@@ -1,0 +1,44 @@
+{
+  "environment": "Linux cloud workspace; GitHub Actions was not used.",
+  "fixture_setup": {
+    "command": "node -e 'const fs=require(\"node:fs\");const project=JSON.parse(fs.readFileSync(\"examples/Generic-Health-Inventory.vibereal.json\",\"utf8\"));const directory=\"/tmp/vibereal-quest-data-review-final\";fs.rmSync(directory,{recursive:true,force:true});fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(directory+\"/project.json\",JSON.stringify({game:project,revision:\"quest-data-final-review\"}));'",
+    "exit_code": 0
+  },
+  "browser_server": {
+    "command": "go run . --serve --data-dir /tmp/vibereal-quest-data-review-final --port 45130",
+    "instance_file": "/tmp/vibereal-quest-data-review-final/instance.json",
+    "shutdown": "Stopped with SIGINT after the browser run."
+  },
+  "checks": [
+    {
+      "command": "go test ./internal/studio -run 'TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests|TestGameUIQuestData' -count=1",
+      "exit_code": 0,
+      "log": "logs/go-focused.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "exit_code": 0,
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --test tests/quest-data.test.cjs",
+      "exit_code": 0,
+      "log": "logs/node-focused.log"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-final/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
+      "exit_code": 0,
+      "log": "logs/browser-quest-data.log"
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/quest-data.js && node --check tests/browser-quest-data.cjs",
+      "exit_code": 0,
+      "log": "logs/js-syntax.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "log": "logs/diff-check.log"
+    }
+  ]
+}

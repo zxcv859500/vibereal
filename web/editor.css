@@ -271,6 +271,18 @@ h2 i { color: #515c47; }
 .ai-change-values dd { min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .component-dialog { width: min(620px,calc(100vw - 30px)); }
 .component-dialog .dialog-content { max-height: min(68dvh,650px); overflow-y: auto; }
+.quest-data-dialog { width: min(720px,calc(100vw - 30px)); }
+.quest-data-dialog .dialog-content { max-height: min(68dvh,680px); overflow-y: auto; }
+.quest-data-rows { display: grid; gap: 12px; margin: 12px 0; }
+.quest-data-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.quest-data-row-title { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quest-data-row-title strong { padding: 0; font-size: 13px; font-weight: 700; }
+.quest-data-row .field { margin: 0; }
+.quest-data-row .field input, .quest-data-row .field select { height: 34px; padding: 5px 8px; border: 1px solid #d9dfd0; border-radius: 5px; background: #fbfcf7; font-size: 13px; }
+.quest-data-row .field textarea { width: 100%; min-height: 56px; resize: vertical; padding: 7px 8px; border: 1px solid #d9dfd0; border-radius: 5px; background: #fbfcf7; color: var(--ink); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.quest-data-initial, .quest-data-options { grid-column: 1 / -1; }
+.quest-data-options[hidden] { display: none; }
+@media (max-width: 540px) { .quest-data-row { grid-template-columns: minmax(0,1fr); } .quest-data-initial, .quest-data-options { grid-column: 1; } }
 .component-toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 9px; }
 .component-toolbar + .component-toolbar { margin-top: 12px; }
 .component-toolbar .field { min-width: 0; margin: 0; }
