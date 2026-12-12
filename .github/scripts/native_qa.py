@@ -55,6 +55,7 @@ PYTHON_SUITES = (
     "native_gameplay_pointer_interaction",
     "native_audio_runtime",
     "native_audio_streaming",
+    "native_audio_mixer",
     "prefab_workshop_example",
 )
 # These CPU paths use the native test executable for engine child/jobs; they

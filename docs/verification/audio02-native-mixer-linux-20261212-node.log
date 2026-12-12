@@ -1,0 +1,25 @@
+✔ standalone WAV playback waits for a gesture, loops, pauses with the game, and stops cleanly (10.689932ms)
+✔ standalone WAV playback caps voices at eight and drops events after a stop boundary (2.074211ms)
+✔ HTML mixer persists per-game music/effects volumes and spatial effects follow actor and listener poses (3.984616ms)
+✔ invalid saved mixer settings fall back to safe defaults and inaccessible storage does not block playback (1.289124ms)
+✔ standalone player exposes saved music and effects sliders when the project has WAV audio (0.623926ms)
+✔ multi-level HTML keeps WAV assets referenced by rules, local functions, and state machines (4.234902ms)
+✔ headless collect snapshots contain complete state and leave the editable scene intact (66.6927ms)
+✔ race clock consumes elapsed time, ignores paused time and survives resend of jump count (23.252312ms)
+✔ survival sends the chasing hazard pose and terminates on contact or timeout (2.431056ms)
+✔ format 12 custom scenes can start without a controller or gate (5.290224ms)
+✔ project WAV actions carry mixer buses without consuming events in previews or allowing UI buttons (15.637582ms)
+✔ effect audio inherits the triggering actor as its spatial source (19.444923ms)
+✔ audio event overflow rejects new playback while a full queue still preserves stop-all (62.810598ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=false (14.860647ms)
+✔ portal arrival blocks overlapping gates until exit and resumes the visit, physics=true (53.088938ms)
+✔ a linked gate travels before reaching the collection goal and can use the destination player start (5.066078ms)
+✔ Cannon snapshots use imported scaled collider bounds and recover the original mesh origin (139.867787ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 585.333546

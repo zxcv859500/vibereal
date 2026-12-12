@@ -1,0 +1,125 @@
+test_macos_behavior_checkpoint_runs_natively_and_retains_failed_command (test_native_qa.NativeCheckPlanTests.test_macos_behavior_checkpoint_runs_natively_and_retains_failed_command) ... Running macos-native-go; raw logs: /tmp/tmpbei9l06h/state/evidence/macos-native-go.stdout.log, /tmp/tmpbei9l06h/state/evidence/macos-native-go.stderr.log
+Running macos-visit-history; raw logs: /tmp/tmpbei9l06h/state/evidence/macos-visit-history.stdout.log, /tmp/tmpbei9l06h/state/evidence/macos-visit-history.stderr.log
+Running macos-behavior-checkpoint; raw logs: /tmp/tmpbei9l06h/state/evidence/macos-behavior-checkpoint.stdout.log, /tmp/tmpbei9l06h/state/evidence/macos-behavior-checkpoint.stderr.log
+Running macos-native-export-cli; raw logs: /tmp/tmpbei9l06h/state/evidence/macos-native-export-cli.stdout.log, /tmp/tmpbei9l06h/state/evidence/macos-native-export-cli.stderr.log
+Running macos-native-release-export; raw logs: /tmp/tmpbei9l06h/state/evidence/macos-native-release-export.stdout.log, /tmp/tmpbei9l06h/state/evidence/macos-native-release-export.stderr.log
+Running macos-native-export-io; raw logs: /tmp/tmpbei9l06h/state/evidence/macos-native-export-io.stdout.log, /tmp/tmpbei9l06h/state/evidence/macos-native-export-io.stderr.log
+Running macos-game-ui-admission; raw logs: /tmp/tmpbei9l06h/state/evidence/macos-game-ui-admission.stdout.log, /tmp/tmpbei9l06h/state/evidence/macos-game-ui-admission.stderr.log
+Running macos-native-go; raw logs: /tmp/tmpwev0wl5w/state/evidence/macos-native-go.stdout.log, /tmp/tmpwev0wl5w/state/evidence/macos-native-go.stderr.log
+Running macos-visit-history; raw logs: /tmp/tmpwev0wl5w/state/evidence/macos-visit-history.stdout.log, /tmp/tmpwev0wl5w/state/evidence/macos-visit-history.stderr.log
+Running macos-behavior-checkpoint; raw logs: /tmp/tmpwev0wl5w/state/evidence/macos-behavior-checkpoint.stdout.log, /tmp/tmpwev0wl5w/state/evidence/macos-behavior-checkpoint.stderr.log
+Running macos-native-export-cli; raw logs: /tmp/tmpwev0wl5w/state/evidence/macos-native-export-cli.stdout.log, /tmp/tmpwev0wl5w/state/evidence/macos-native-export-cli.stderr.log
+Running macos-native-release-export; raw logs: /tmp/tmpwev0wl5w/state/evidence/macos-native-release-export.stdout.log, /tmp/tmpwev0wl5w/state/evidence/macos-native-release-export.stderr.log
+Running macos-native-export-io; raw logs: /tmp/tmpwev0wl5w/state/evidence/macos-native-export-io.stdout.log, /tmp/tmpwev0wl5w/state/evidence/macos-native-export-io.stderr.log
+Running macos-game-ui-admission; raw logs: /tmp/tmpwev0wl5w/state/evidence/macos-game-ui-admission.stdout.log, /tmp/tmpwev0wl5w/state/evidence/macos-game-ui-admission.stderr.log
+ok
+test_macos_visit_history_runs_natively_and_retains_failed_command (test_native_qa.NativeCheckPlanTests.test_macos_visit_history_runs_natively_and_retains_failed_command) ... Running macos-native-go; raw logs: /tmp/tmp8kv3e84m/state/evidence/macos-native-go.stdout.log, /tmp/tmp8kv3e84m/state/evidence/macos-native-go.stderr.log
+Running macos-visit-history; raw logs: /tmp/tmp8kv3e84m/state/evidence/macos-visit-history.stdout.log, /tmp/tmp8kv3e84m/state/evidence/macos-visit-history.stderr.log
+Running macos-behavior-checkpoint; raw logs: /tmp/tmp8kv3e84m/state/evidence/macos-behavior-checkpoint.stdout.log, /tmp/tmp8kv3e84m/state/evidence/macos-behavior-checkpoint.stderr.log
+Running macos-native-export-cli; raw logs: /tmp/tmp8kv3e84m/state/evidence/macos-native-export-cli.stdout.log, /tmp/tmp8kv3e84m/state/evidence/macos-native-export-cli.stderr.log
+Running macos-native-release-export; raw logs: /tmp/tmp8kv3e84m/state/evidence/macos-native-release-export.stdout.log, /tmp/tmp8kv3e84m/state/evidence/macos-native-release-export.stderr.log
+Running macos-native-export-io; raw logs: /tmp/tmp8kv3e84m/state/evidence/macos-native-export-io.stdout.log, /tmp/tmp8kv3e84m/state/evidence/macos-native-export-io.stderr.log
+Running macos-game-ui-admission; raw logs: /tmp/tmp8kv3e84m/state/evidence/macos-game-ui-admission.stdout.log, /tmp/tmp8kv3e84m/state/evidence/macos-game-ui-admission.stderr.log
+Running macos-native-go; raw logs: /tmp/tmpyu72fnsd/state/evidence/macos-native-go.stdout.log, /tmp/tmpyu72fnsd/state/evidence/macos-native-go.stderr.log
+Running macos-visit-history; raw logs: /tmp/tmpyu72fnsd/state/evidence/macos-visit-history.stdout.log, /tmp/tmpyu72fnsd/state/evidence/macos-visit-history.stderr.log
+Running macos-behavior-checkpoint; raw logs: /tmp/tmpyu72fnsd/state/evidence/macos-behavior-checkpoint.stdout.log, /tmp/tmpyu72fnsd/state/evidence/macos-behavior-checkpoint.stderr.log
+Running macos-native-export-cli; raw logs: /tmp/tmpyu72fnsd/state/evidence/macos-native-export-cli.stdout.log, /tmp/tmpyu72fnsd/state/evidence/macos-native-export-cli.stderr.log
+Running macos-native-release-export; raw logs: /tmp/tmpyu72fnsd/state/evidence/macos-native-release-export.stdout.log, /tmp/tmpyu72fnsd/state/evidence/macos-native-release-export.stderr.log
+Running macos-native-export-io; raw logs: /tmp/tmpyu72fnsd/state/evidence/macos-native-export-io.stdout.log, /tmp/tmpyu72fnsd/state/evidence/macos-native-export-io.stderr.log
+Running macos-game-ui-admission; raw logs: /tmp/tmpyu72fnsd/state/evidence/macos-game-ui-admission.stdout.log, /tmp/tmpyu72fnsd/state/evidence/macos-game-ui-admission.stderr.log
+ok
+test_visit_and_behavior_failures_are_both_retained_without_skipping_acceptance (test_native_qa.NativeCheckPlanTests.test_visit_and_behavior_failures_are_both_retained_without_skipping_acceptance) ... Running macos-native-go; raw logs: /tmp/tmpafnwj1re/state/evidence/macos-native-go.stdout.log, /tmp/tmpafnwj1re/state/evidence/macos-native-go.stderr.log
+Running macos-visit-history; raw logs: /tmp/tmpafnwj1re/state/evidence/macos-visit-history.stdout.log, /tmp/tmpafnwj1re/state/evidence/macos-visit-history.stderr.log
+Running macos-behavior-checkpoint; raw logs: /tmp/tmpafnwj1re/state/evidence/macos-behavior-checkpoint.stdout.log, /tmp/tmpafnwj1re/state/evidence/macos-behavior-checkpoint.stderr.log
+Running macos-native-export-cli; raw logs: /tmp/tmpafnwj1re/state/evidence/macos-native-export-cli.stdout.log, /tmp/tmpafnwj1re/state/evidence/macos-native-export-cli.stderr.log
+Running macos-native-release-export; raw logs: /tmp/tmpafnwj1re/state/evidence/macos-native-release-export.stdout.log, /tmp/tmpafnwj1re/state/evidence/macos-native-release-export.stderr.log
+Running macos-native-export-io; raw logs: /tmp/tmpafnwj1re/state/evidence/macos-native-export-io.stdout.log, /tmp/tmpafnwj1re/state/evidence/macos-native-export-io.stderr.log
+Running macos-game-ui-admission; raw logs: /tmp/tmpafnwj1re/state/evidence/macos-game-ui-admission.stdout.log, /tmp/tmpafnwj1re/state/evidence/macos-game-ui-admission.stderr.log
+Running go-version; raw logs: /tmp/tmpblj81ra5/state/evidence/go-version.stdout.log, /tmp/tmpblj81ra5/state/evidence/go-version.stderr.log
+Running python-version; raw logs: /tmp/tmpblj81ra5/state/evidence/python-version.stdout.log, /tmp/tmpblj81ra5/state/evidence/python-version.stderr.log
+Running go-mod-download; raw logs: /tmp/tmpblj81ra5/state/evidence/go-mod-download.stdout.log, /tmp/tmpblj81ra5/state/evidence/go-mod-download.stderr.log
+Running go-mod-verify; raw logs: /tmp/tmpblj81ra5/state/evidence/go-mod-verify.stdout.log, /tmp/tmpblj81ra5/state/evidence/go-mod-verify.stderr.log
+Running windows-savegame; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-savegame.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-savegame.stderr.log
+Running windows-savegame-arm64-compile; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-savegame-arm64-compile.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-savegame-arm64-compile.stderr.log
+Running windows-visit-history; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-visit-history.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-visit-history.stderr.log
+Running windows-behavior-checkpoint; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-behavior-checkpoint.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-behavior-checkpoint.stderr.log
+Running windows-native-pipe; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-native-pipe.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-native-pipe.stderr.log
+Running windows-levels-pipe; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-levels-pipe.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-levels-pipe.stderr.log
+Running windows-desktop-transport; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-desktop-transport.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-desktop-transport.stderr.log
+Running windows-native-export-cli; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-native-export-cli.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-native-export-cli.stderr.log
+Running windows-native-export-io; raw logs: /tmp/tmpblj81ra5/state/evidence/windows-native-export-io.stdout.log, /tmp/tmpblj81ra5/state/evidence/windows-native-export-io.stderr.log
+ok
+test_windows_behavior_checkpoint_restores_native_env_and_retains_failure (test_native_qa.NativeCheckPlanTests.test_windows_behavior_checkpoint_restores_native_env_and_retains_failure) ... Running go-version; raw logs: /tmp/tmp0k64yprv/state/evidence/go-version.stdout.log, /tmp/tmp0k64yprv/state/evidence/go-version.stderr.log
+Running python-version; raw logs: /tmp/tmp0k64yprv/state/evidence/python-version.stdout.log, /tmp/tmp0k64yprv/state/evidence/python-version.stderr.log
+Running go-mod-download; raw logs: /tmp/tmp0k64yprv/state/evidence/go-mod-download.stdout.log, /tmp/tmp0k64yprv/state/evidence/go-mod-download.stderr.log
+Running go-mod-verify; raw logs: /tmp/tmp0k64yprv/state/evidence/go-mod-verify.stdout.log, /tmp/tmp0k64yprv/state/evidence/go-mod-verify.stderr.log
+Running windows-savegame; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-savegame.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-savegame.stderr.log
+Running windows-savegame-arm64-compile; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-savegame-arm64-compile.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-savegame-arm64-compile.stderr.log
+Running windows-visit-history; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-visit-history.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-visit-history.stderr.log
+Running windows-behavior-checkpoint; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-behavior-checkpoint.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-behavior-checkpoint.stderr.log
+Running windows-native-pipe; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-native-pipe.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-native-pipe.stderr.log
+Running windows-levels-pipe; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-levels-pipe.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-levels-pipe.stderr.log
+Running windows-desktop-transport; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-desktop-transport.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-desktop-transport.stderr.log
+Running windows-native-export-cli; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-native-export-cli.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-native-export-cli.stderr.log
+Running windows-native-export-io; raw logs: /tmp/tmp0k64yprv/state/evidence/windows-native-export-io.stdout.log, /tmp/tmp0k64yprv/state/evidence/windows-native-export-io.stderr.log
+Running go-version; raw logs: /tmp/tmpnzdxsutx/state/evidence/go-version.stdout.log, /tmp/tmpnzdxsutx/state/evidence/go-version.stderr.log
+Running python-version; raw logs: /tmp/tmpnzdxsutx/state/evidence/python-version.stdout.log, /tmp/tmpnzdxsutx/state/evidence/python-version.stderr.log
+Running go-mod-download; raw logs: /tmp/tmpnzdxsutx/state/evidence/go-mod-download.stdout.log, /tmp/tmpnzdxsutx/state/evidence/go-mod-download.stderr.log
+Running go-mod-verify; raw logs: /tmp/tmpnzdxsutx/state/evidence/go-mod-verify.stdout.log, /tmp/tmpnzdxsutx/state/evidence/go-mod-verify.stderr.log
+Running windows-savegame; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-savegame.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-savegame.stderr.log
+Running windows-savegame-arm64-compile; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-savegame-arm64-compile.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-savegame-arm64-compile.stderr.log
+Running windows-visit-history; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-visit-history.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-visit-history.stderr.log
+Running windows-behavior-checkpoint; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-behavior-checkpoint.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-behavior-checkpoint.stderr.log
+Running windows-native-pipe; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-native-pipe.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-native-pipe.stderr.log
+Running windows-levels-pipe; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-levels-pipe.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-levels-pipe.stderr.log
+Running windows-desktop-transport; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-desktop-transport.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-desktop-transport.stderr.log
+Running windows-native-export-cli; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-native-export-cli.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-native-export-cli.stderr.log
+Running windows-native-export-io; raw logs: /tmp/tmpnzdxsutx/state/evidence/windows-native-export-io.stdout.log, /tmp/tmpnzdxsutx/state/evidence/windows-native-export-io.stderr.log
+ok
+test_windows_visit_history_runs_natively_after_arm64_compile_and_retains_failure (test_native_qa.NativeCheckPlanTests.test_windows_visit_history_runs_natively_after_arm64_compile_and_retains_failure) ... Running go-version; raw logs: /tmp/tmpm1_xgpyf/state/evidence/go-version.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/go-version.stderr.log
+Running python-version; raw logs: /tmp/tmpm1_xgpyf/state/evidence/python-version.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/python-version.stderr.log
+Running go-mod-download; raw logs: /tmp/tmpm1_xgpyf/state/evidence/go-mod-download.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/go-mod-download.stderr.log
+Running go-mod-verify; raw logs: /tmp/tmpm1_xgpyf/state/evidence/go-mod-verify.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/go-mod-verify.stderr.log
+Running windows-savegame; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-savegame.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-savegame.stderr.log
+Running windows-savegame-arm64-compile; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-savegame-arm64-compile.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-savegame-arm64-compile.stderr.log
+Running windows-visit-history; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-visit-history.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-visit-history.stderr.log
+Running windows-behavior-checkpoint; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-behavior-checkpoint.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-behavior-checkpoint.stderr.log
+Running windows-native-pipe; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-native-pipe.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-native-pipe.stderr.log
+Running windows-levels-pipe; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-levels-pipe.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-levels-pipe.stderr.log
+Running windows-desktop-transport; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-desktop-transport.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-desktop-transport.stderr.log
+Running windows-native-export-cli; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-native-export-cli.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-native-export-cli.stderr.log
+Running windows-native-export-io; raw logs: /tmp/tmpm1_xgpyf/state/evidence/windows-native-export-io.stdout.log, /tmp/tmpm1_xgpyf/state/evidence/windows-native-export-io.stderr.log
+Running go-version; raw logs: /tmp/tmpb15xtpkx/state/evidence/go-version.stdout.log, /tmp/tmpb15xtpkx/state/evidence/go-version.stderr.log
+Running python-version; raw logs: /tmp/tmpb15xtpkx/state/evidence/python-version.stdout.log, /tmp/tmpb15xtpkx/state/evidence/python-version.stderr.log
+Running go-mod-download; raw logs: /tmp/tmpb15xtpkx/state/evidence/go-mod-download.stdout.log, /tmp/tmpb15xtpkx/state/evidence/go-mod-download.stderr.log
+Running go-mod-verify; raw logs: /tmp/tmpb15xtpkx/state/evidence/go-mod-verify.stdout.log, /tmp/tmpb15xtpkx/state/evidence/go-mod-verify.stderr.log
+Running windows-savegame; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-savegame.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-savegame.stderr.log
+Running windows-savegame-arm64-compile; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-savegame-arm64-compile.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-savegame-arm64-compile.stderr.log
+Running windows-visit-history; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-visit-history.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-visit-history.stderr.log
+Running windows-behavior-checkpoint; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-behavior-checkpoint.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-behavior-checkpoint.stderr.log
+Running windows-native-pipe; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-native-pipe.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-native-pipe.stderr.log
+Running windows-levels-pipe; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-levels-pipe.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-levels-pipe.stderr.log
+Running windows-desktop-transport; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-desktop-transport.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-desktop-transport.stderr.log
+Running windows-native-export-cli; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-native-export-cli.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-native-export-cli.stderr.log
+Running windows-native-export-io; raw logs: /tmp/tmpb15xtpkx/state/evidence/windows-native-export-io.stdout.log, /tmp/tmpb15xtpkx/state/evidence/windows-native-export-io.stderr.log
+ok
+test_archive_and_fixture_sha_mismatch_rejected (test_native_qa.ProvenanceTests.test_archive_and_fixture_sha_mismatch_rejected) ... ok
+test_archive_traversal_and_duplicate_members_rejected (test_native_qa.ProvenanceTests.test_archive_traversal_and_duplicate_members_rejected) ... ok
+test_changed_source_and_extra_file_rejected_before_fixture_preparation (test_native_qa.ProvenanceTests.test_changed_source_and_extra_file_rejected_before_fixture_preparation) ... ok
+test_copy_and_decompressed_fixtures_are_bound_to_exact_generated_bytes (test_native_qa.ProvenanceTests.test_copy_and_decompressed_fixtures_are_bound_to_exact_generated_bytes) ... ok
+test_empty_or_missing_fixture_manifest_cannot_hide_skipped_actual_pe_tests (test_native_qa.ProvenanceTests.test_empty_or_missing_fixture_manifest_cannot_hide_skipped_actual_pe_tests) ... ok
+test_failed_or_incomplete_packaging_never_prepares_fixtures (test_native_qa.ProvenanceTests.test_failed_or_incomplete_packaging_never_prepares_fixtures) ... ok
+test_fixture_edit_and_existing_fixture_are_rejected (test_native_qa.ProvenanceTests.test_fixture_edit_and_existing_fixture_are_rejected) ... ok
+test_fixture_mapping_and_transformed_size_are_checked (test_native_qa.ProvenanceTests.test_fixture_mapping_and_transformed_size_are_checked) ... ok
+test_generated_binary_change_rejected (test_native_qa.ProvenanceTests.test_generated_binary_change_rejected) ... ok
+test_original_release_artifact_change_rejected (test_native_qa.ProvenanceTests.test_original_release_artifact_change_rejected) ... ok
+test_paths_reject_windows_drives_ads_unc_and_parent_escapes (test_native_qa.ProvenanceTests.test_paths_reject_windows_drives_ads_unc_and_parent_escapes) ... ok
+test_portable_mode_comparison_still_rejects_modified_contents (test_native_qa.ProvenanceTests.test_portable_mode_comparison_still_rejects_modified_contents) ... ok
+test_source_commit_and_qa_identity_must_match (test_native_qa.ProvenanceTests.test_source_commit_and_qa_identity_must_match) ... ok
+test_symlinks_are_not_treated_as_packaged_inputs (test_native_qa.ProvenanceTests.test_symlinks_are_not_treated_as_packaged_inputs) ... ok
+test_tar_round_trip_preserves_modes_and_excludes_caches_and_objects (test_native_qa.ProvenanceTests.test_tar_round_trip_preserves_modes_and_excludes_caches_and_objects) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.266s
+
+OK

@@ -18,11 +18,16 @@ def main() -> None:
     stream = (ROOT / "native/desktop/shared/pcm_audio_stream.hpp").read_text()
 
     for snippet, label in (
-        ('consumeRuntimeAudioEvents:frame[@"audioEvents"] frame:frame', "macOS frame event consumer"),
+        ('consumeRuntimeAudioEvents:audioEvents frame:frame', "macOS frame event consumer"),
         ('initWithBase64EncodedString:encoded options:0', "macOS WAV payload decode"),
         ('initWithWAVData:data looping:[event[@"loop"] boolValue]', "macOS loop option"),
         ('VRRuntimeAudioPlayback', "macOS streaming playback owner"),
         ('while(_runtimeSounds.count>=8)', "macOS active sound cap"),
+        ('initWithWAVData:data looping:[event[@"loop"] boolValue] volume:gain', "macOS per-voice bus/spatial gain"),
+        ('[sound setVolume:[self audioGainForBus:', "macOS live mixer updates"),
+        ('[self configureAudioPreferencesForState:packet]', "macOS per-game preference restore"),
+        ('showAudioSettings:', "macOS mixer entry point"),
+        ('NSSlider *', "macOS music/effects sliders"),
         ('[sound pause]', "macOS pause"),
         ('[sound resume]', "macOS resume"),
         ('if(![frame[@"status"][@"mode"] isEqual:@"play"])[self stopRuntimeAudioPlayback]', "macOS terminal stop"),
@@ -52,7 +57,7 @@ def main() -> None:
         ("waveOutRestart(playback->output)", "Windows resume"),
         ("waveOutWrite(playback.output, &buffer.header", "Windows bounded output submission"),
         ("CALLBACK_NULL", "Windows callback-free completion polling"),
-        ("outputChunkBytes = 64u * 1024u", "Windows streaming chunk bound"),
+        ("outputChunkBytes = 1u * 1024u", "Windows low-latency spatial output bound"),
         ("const MMRESULT resetResult = waveOutReset(playback.output)", "Windows reset result handling"),
         ("waveOutClose(playback.output) != MMSYSERR_NOERROR", "Windows close result handling"),
         ("bool stopPlayback(Playback &playback)", "Windows safe buffer release gate"),
@@ -61,6 +66,11 @@ def main() -> None:
         ("~Player() {", "Windows player shutdown cleanup"),
         ("        stop();", "Windows player shutdown invokes stop"),
         ("runtimeAudio.consume(frame,playerState.value(\"scene\",Json::object()))", "Windows frame event consumer"),
+        ('event.contains("sourceActorId")', "Windows positioned effect sources"),
+        ('vibeaudio::scalePCM(buffer.bytes.data(), written, playback.channels', "Windows per-chunk mixer gain"),
+        ('std::wstring audioRegistrySubkey', "Windows per-game settings store"),
+        ('case SoundSettings: showAudioSettings(); break;', "Windows mixer entry point"),
+        ('IsDialogMessageW(audioSettingsWindow,&msg)', "Windows mixer keyboard navigation and input isolation"),
         ("runtimeAudio.stop();", "Windows explicit player stop"),
         ('connectionFailed = true; playing = paused = false; keys.clear(); runtimeAudio.resetSession();', "Windows connection-failure stop"),
     ):
@@ -72,6 +82,14 @@ def main() -> None:
         ("bool readNext", "frame-aligned stream reads"),
     ):
         require(stream, snippet, label)
+
+    mixer = (ROOT / "native/desktop/shared/audio_mixer.hpp").read_text()
+    for snippet, label in (
+        ("inline float distanceGain", "shared linear spatial attenuation"),
+        ("inline bool scalePCM", "shared bounded PCM gain"),
+        ("spatialMaxDistance = 24.0f", "shared 24-unit falloff"),
+    ):
+        require(mixer, snippet, label)
 
     print("PASS: macOS and Windows native runtime audio event, pause/resume, cap, and shutdown source wiring")
 

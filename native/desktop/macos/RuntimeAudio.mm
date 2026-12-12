@@ -1,10 +1,12 @@
 #import "RuntimeAudio.h"
 #import <AudioToolbox/AudioToolbox.h>
 
+#include "../shared/audio_mixer.hpp"
 #include "../shared/pcm_audio_stream.hpp"
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <cmath>
 #include <memory>
 
 namespace {
@@ -24,13 +26,14 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
     std::atomic_bool _finished;
     std::atomic_bool _stopping;
     std::atomic_bool _queueFailed;
+    float _volume;
 }
 - (BOOL)fillBuffer:(AudioQueueBufferRef)buffer;
 - (void)completeBuffer:(AudioQueueBufferRef)buffer;
 @end
 
 @implementation VRRuntimeAudioPlayback
-- (instancetype)initWithWAVData:(NSData *)data looping:(BOOL)loop {
+- (instancetype)initWithWAVData:(NSData *)data looping:(BOOL)loop volume:(float)volume {
     if ((self = [super init])) {
         vibeaudio::PCMView view{};
         if (!data.length || !vibeaudio::inspectPCM(static_cast<const uint8_t *>(data.bytes), data.length, view))
@@ -42,6 +45,7 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
         _finished.store(false);
         _stopping.store(false);
         _queueFailed.store(false);
+        _volume = -1.0f;
 
         AudioStreamBasicDescription format{};
         format.mSampleRate = view.sampleRate;
@@ -56,6 +60,7 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
         if (AudioQueueNewOutput(&format, outputCallback, (__bridge void *)self, nullptr,
                                 kCFRunLoopCommonModes, 0, &_queue) != noErr)
             return nil;
+        [self setVolume:volume];
         for (auto &buffer : _buffers) {
             if (AudioQueueAllocateBuffer(_queue, outputChunkBytes, &buffer) != noErr) {
                 [self stop];
@@ -84,6 +89,14 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
 
 - (BOOL)isPlaying {
     return _queue && !_finished.load(std::memory_order_acquire) && !_stopping.load(std::memory_order_acquire);
+}
+
+- (void)setVolume:(float)volume {
+    if (!std::isfinite(volume)) volume = 0.0f;
+    volume = std::clamp(volume, 0.0f, 1.0f);
+    if (std::abs(_volume - volume) < 0.005f) return;
+    _volume = volume;
+    if (_queue) AudioQueueSetParameter(_queue, kAudioQueueParam_Volume, volume);
 }
 
 - (void)pause {
@@ -145,6 +158,11 @@ void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer);
     [self stop];
 }
 @end
+
+float VRRuntimeAudioDistanceGain(float listenerX, float listenerY, float listenerZ,
+                                 float sourceX, float sourceY, float sourceZ) {
+    return vibeaudio::distanceGain({listenerX, listenerY, listenerZ}, {sourceX, sourceY, sourceZ});
+}
 
 namespace {
 void outputCallback(void *userData, AudioQueueRef, AudioQueueBufferRef buffer) {
