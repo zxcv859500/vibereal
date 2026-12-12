@@ -29,7 +29,7 @@
     NSString *_checkpointSaveRequestID;
     NSNumber *_savegameFrameAckResourceRevision;
     NSDictionary *_scene, *_displayScene, *_savegameSlotsState;
-    NSMutableArray<NSDictionary *> *_runtimeSounds;
+    NSMutableArray<NSMutableDictionary *> *_runtimeSounds;
     NSDictionary *_lastAudioFrame;
     NSString *_audioSettingsKey;
     NSInteger _musicVolume, _effectsVolume;
@@ -324,22 +324,25 @@
     }
     return nil;
 }
-- (float)audioGainForBus:(NSString *)bus sourceActorID:(NSString *)actorID frame:(NSDictionary *)frame {
+- (float)audioGainForBus:(NSString *)bus sourcePosition:(NSArray<NSNumber *> *)source frame:(NSDictionary *)frame {
     float gain=(float)(([bus isEqual:@"music"]?_musicVolume:_effectsVolume)/100.0);
-    if(![bus isEqual:@"music"]&&actorID.length){
-        NSArray *source=[self audioPositionForActor:actorID frame:frame],*listener=nil;
+    if(![bus isEqual:@"music"]&&source){
+        NSArray *listener=nil;
         NSDictionary *camera=[frame[@"camera"] isKindOfClass:NSDictionary.class]?frame[@"camera"]:@{};
         listener=[self validAudioPosition:camera[@"focus"]];
         if(!listener){NSDictionary *controllerState=[camera[@"controller"] isKindOfClass:NSDictionary.class]?camera[@"controller"]:@{};NSString *controller=[controllerState[@"actorId"] isKindOfClass:NSString.class]?controllerState[@"actorId"]:@"";listener=[self audioPositionForActor:controller frame:frame];}
         if(!listener)listener=@[@0,@0,@0];
-        if(source){gain*=VRRuntimeAudioDistanceGain(listener[0].floatValue,listener[1].floatValue,listener[2].floatValue,source[0].floatValue,source[1].floatValue,source[2].floatValue);}
+        gain*=VRRuntimeAudioDistanceGain(listener[0].floatValue,listener[1].floatValue,listener[2].floatValue,source[0].floatValue,source[1].floatValue,source[2].floatValue);
     }
     return gain;
 }
 - (void)updateRuntimeAudioVolumes {
-    for(NSDictionary *voice in _runtimeSounds){
+    for(NSMutableDictionary *voice in _runtimeSounds){
+        NSString *actorID=voice[@"sourceActorID"];
+        NSArray *source=[self audioPositionForActor:actorID frame:_lastAudioFrame?:@{}];
+        if(source)voice[@"sourcePosition"]=source;
         VRRuntimeAudioPlayback *sound=voice[@"playback"];
-        [sound setVolume:[self audioGainForBus:voice[@"bus"] sourceActorID:voice[@"sourceActorID"] frame:_lastAudioFrame?:@{}]];
+        [sound setVolume:[self audioGainForBus:voice[@"bus"] sourcePosition:voice[@"sourcePosition"] frame:_lastAudioFrame?:@{}]];
     }
 }
 - (void)persistAudioSettings {
@@ -399,10 +402,13 @@
         while(_runtimeSounds.count>=8){[_runtimeSounds.firstObject[@"playback"] stop];[_runtimeSounds removeObjectAtIndex:0];}
         NSString *bus=[@[@"effects",@"music"] containsObject:event[@"bus"]]?event[@"bus"]:@"effects";
         NSString *sourceActorID=[event[@"sourceActorId"] isKindOfClass:NSString.class]?event[@"sourceActorId"]:@"";
-        float gain=[self audioGainForBus:bus sourceActorID:sourceActorID frame:frame];
+        NSArray *sourcePosition=[self audioPositionForActor:sourceActorID frame:frame];
+        float gain=[self audioGainForBus:bus sourcePosition:sourcePosition frame:frame];
         VRRuntimeAudioPlayback *sound=[[VRRuntimeAudioPlayback alloc] initWithWAVData:data looping:[event[@"loop"] boolValue] volume:gain];
         if(!sound||![sound start]){[sound stop];continue;}
-        [_runtimeSounds addObject:@{@"playback":sound,@"bus":bus,@"sourceActorID":sourceActorID}];
+        NSMutableDictionary *voice=[@{@"playback":sound,@"bus":bus,@"sourceActorID":sourceActorID} mutableCopy];
+        if(sourcePosition)voice[@"sourcePosition"]=sourcePosition;
+        [_runtimeSounds addObject:voice];
         if(_audioPaused||_manualPaused||_inactive||[frame[@"ui"][@"phase"] isEqual:@"paused"])[sound pause];
     }
     if(![frame[@"status"][@"mode"] isEqual:@"play"])[self stopRuntimeAudioPlayback];

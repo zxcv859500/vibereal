@@ -10,6 +10,8 @@ namespace vibeaudio {
 
 constexpr int defaultBusVolume = 100;
 constexpr float spatialMaxDistance = 24.0f;
+constexpr size_t targetOutputChunkMs = 32u;
+constexpr size_t maxOutputChunkBytes = 8u * 1024u;
 
 enum class Bus { Effects, Music };
 
@@ -23,6 +25,15 @@ inline bool validVolume(int value) { return value >= 0 && value <= 100; }
 inline int busVolume(const MixSettings &settings, Bus bus) {
     const int value = bus == Bus::Music ? settings.music : settings.effects;
     return validVolume(value) ? value : defaultBusVolume;
+}
+
+inline size_t bufferChunkBytes(uint32_t sampleRate, uint16_t bytesPerFrame) {
+    if (sampleRate < 8000 || sampleRate > 48000 ||
+        (bytesPerFrame != 1 && bytesPerFrame != 2 && bytesPerFrame != 4))
+        return 0;
+    size_t bytes = static_cast<size_t>(sampleRate) * bytesPerFrame * targetOutputChunkMs / 1000;
+    bytes -= bytes % bytesPerFrame;
+    return std::clamp(bytes, static_cast<size_t>(bytesPerFrame), maxOutputChunkBytes);
 }
 
 // Match the standalone HTML player's Web Audio linear distance model: full

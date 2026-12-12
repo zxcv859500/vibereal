@@ -16,14 +16,13 @@
 namespace runtimeaudio {
 using Json = nlohmann::json;
 constexpr size_t maxWavBytes = vibeaudio::maxWavBytes;
-// Keep queued spatial/volume changes responsive. Three 1 KiB chunks stay
-// below 0.4 seconds even for 8 kHz unsigned mono PCM.
-constexpr size_t outputChunkBytes = 1u * 1024u;
-constexpr size_t outputBuffersPerVoice = 3;
+// Use short duration-based chunks with enough queued headroom to survive
+// ordinary frame scheduling jitter.
+constexpr size_t outputBuffersPerVoice = 4;
 
 struct OutputBuffer {
     WAVEHDR header{};
-    std::array<uint8_t, outputChunkBytes> bytes{};
+    std::array<uint8_t, vibeaudio::maxOutputChunkBytes> bytes{};
     bool prepared{};
     bool queued{};
 };
@@ -34,10 +33,13 @@ struct Playback {
     std::unique_ptr<vibeaudio::PCMStream> stream;
     vibeaudio::Bus bus{vibeaudio::Bus::Effects};
     std::string sourceActorId;
+    std::array<float, 3> sourcePosition{};
     uint16_t channels{};
     uint16_t bitsPerSample{};
+    size_t chunkBytes{};
     float spatialGain{1.0f};
     float outputGain{1.0f};
+    bool hasSourcePosition{};
     bool loop{};
     bool endQueued{};
     std::array<OutputBuffer, outputBuffersPerVoice> buffers;
@@ -168,11 +170,15 @@ class Player {
         return true;
     }
 
-    static float spatialGain(const Playback &playback, const Json &frame) {
+    static float spatialGain(Playback &playback, const Json &frame) {
         if (playback.bus != vibeaudio::Bus::Effects || playback.sourceActorId.empty()) return 1.0f;
         std::array<float, 3> listener{}, source{};
-        if (!listenerPosition(frame, listener) || !actorPosition(frame, playback.sourceActorId, source)) return 1.0f;
-        return vibeaudio::distanceGain(listener, source);
+        if (actorPosition(frame, playback.sourceActorId, source)) {
+            playback.sourcePosition = source;
+            playback.hasSourcePosition = true;
+        }
+        if (!playback.hasSourcePosition || !listenerPosition(frame, listener)) return 1.0f;
+        return vibeaudio::distanceGain(listener, playback.sourcePosition);
     }
 
     void updateOutputGain(Playback &playback) {
@@ -242,7 +248,7 @@ class Player {
         if (!playback.output || playback.endQueued || buffer.queued)
             return false;
         size_t written = 0;
-        if (!playback.stream->readNext(buffer.bytes.data(), buffer.bytes.size(), playback.loop, written)) {
+        if (!playback.stream->readNext(buffer.bytes.data(), playback.chunkBytes, playback.loop, written)) {
             playback.endQueued = true;
             return false;
         }
@@ -297,6 +303,8 @@ class Player {
         playback->sourceActorId = std::move(sourceActorId);
         playback->channels = view.channels;
         playback->bitsPerSample = view.bitsPerSample;
+        playback->chunkBytes = vibeaudio::bufferChunkBytes(view.sampleRate, view.bytesPerFrame);
+        if (!playback->chunkBytes) return;
         playback->loop = loop;
         playback->spatialGain = spatialGain(*playback, frame);
         updateOutputGain(*playback);

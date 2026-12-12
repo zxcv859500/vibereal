@@ -33,6 +33,12 @@ int main() {
             "bus and spatial gains must multiply");
     require(distanceGain({NAN, 0, 0}, {12, 0, 0}) == 1.0f,
             "invalid spatial coordinates must not mute a sound");
+    require(bufferChunkBytes(48000, 4) == 6144 && bufferChunkBytes(48000, 4) % 4 == 0,
+            "high-rate stereo chunks must preserve frame alignment at the target duration");
+    require(bufferChunkBytes(8000, 1) == 256 && bufferChunkBytes(8000, 1) <= maxOutputChunkBytes,
+            "low-rate mono chunks must preserve a bounded time-based queue depth");
+    require(bufferChunkBytes(0, 1) == 0 && bufferChunkBytes(48000, 3) == 0,
+            "invalid output formats must not create buffer sizes");
 
     std::array<uint8_t, 4> pcm8{0, 64, 192, 255};
     require(scalePCM(pcm8.data(), pcm8.size(), 1, 8, .5f), "valid unsigned 8-bit PCM was rejected");

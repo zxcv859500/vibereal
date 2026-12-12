@@ -25,6 +25,7 @@ def main() -> None:
         ('while(_runtimeSounds.count>=8)', "macOS active sound cap"),
         ('initWithWAVData:data looping:[event[@"loop"] boolValue] volume:gain', "macOS per-voice bus/spatial gain"),
         ('[sound setVolume:[self audioGainForBus:', "macOS live mixer updates"),
+        ('voice[@"sourcePosition"]=source', "macOS retains last valid effect position"),
         ('[self configureAudioPreferencesForState:packet]', "macOS per-game preference restore"),
         ('showAudioSettings:', "macOS mixer entry point"),
         ('NSSlider *', "macOS music/effects sliders"),
@@ -57,7 +58,8 @@ def main() -> None:
         ("waveOutRestart(playback->output)", "Windows resume"),
         ("waveOutWrite(playback.output, &buffer.header", "Windows bounded output submission"),
         ("CALLBACK_NULL", "Windows callback-free completion polling"),
-        ("outputChunkBytes = 1u * 1024u", "Windows low-latency spatial output bound"),
+        ("outputBuffersPerVoice = 4", "Windows scheduling-jitter headroom"),
+        ("vibeaudio::bufferChunkBytes(view.sampleRate, view.bytesPerFrame)", "Windows sample-rate-aware buffer duration"),
         ("const MMRESULT resetResult = waveOutReset(playback.output)", "Windows reset result handling"),
         ("waveOutClose(playback.output) != MMSYSERR_NOERROR", "Windows close result handling"),
         ("bool stopPlayback(Playback &playback)", "Windows safe buffer release gate"),
@@ -67,6 +69,7 @@ def main() -> None:
         ("        stop();", "Windows player shutdown invokes stop"),
         ("runtimeAudio.consume(frame,playerState.value(\"scene\",Json::object()))", "Windows frame event consumer"),
         ('event.contains("sourceActorId")', "Windows positioned effect sources"),
+        ("playback.sourcePosition = source", "Windows retains last valid effect position"),
         ('vibeaudio::scalePCM(buffer.bytes.data(), written, playback.channels', "Windows per-chunk mixer gain"),
         ('std::wstring audioRegistrySubkey', "Windows per-game settings store"),
         ('case SoundSettings: showAudioSettings(); break;', "Windows mixer entry point"),
@@ -86,6 +89,7 @@ def main() -> None:
     mixer = (ROOT / "native/desktop/shared/audio_mixer.hpp").read_text()
     for snippet, label in (
         ("inline float distanceGain", "shared linear spatial attenuation"),
+        ("inline size_t bufferChunkBytes", "shared duration-based output chunk size"),
         ("inline bool scalePCM", "shared bounded PCM gain"),
         ("spatialMaxDistance = 24.0f", "shared 24-unit falloff"),
     ):
