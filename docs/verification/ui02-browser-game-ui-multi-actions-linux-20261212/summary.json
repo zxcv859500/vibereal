@@ -4,9 +4,9 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/ui02-browser-multi-action-actions-20261212",
   "base_commit": "7e6899f6b0442ef6ac1f5a88e6d730189b8f208f",
-  "reviewed_head_commit": null,
-  "merge_commit": null,
-  "merged_at": null,
+  "reviewed_head_commit": "2a1b33ed3bb92abddf08fd34321d40ed52e92761",
+  "merge_commit": "64b63b3c39f63cdc8c1c8691cfb300292d83dc81",
+  "merged_at": "2026-12-12T21:14:31Z",
   "implementation": {
     "actions": [
       "set boolean/number/string game value",
@@ -61,13 +61,49 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/242",
       "base": "main",
       "base_sha": "7e6899f6b0442ef6ac1f5a88e6d730189b8f208f",
-      "state": "open"
+      "state": "closed",
+      "merged": true,
+      "merge_commit_sha": "64b63b3c39f63cdc8c1c8691cfb300292d83dc81",
+      "merged_at": "2026-12-12T21:14:31Z"
     },
     "exact_head_observations": [
       {
         "head_sha": "5daea912aa300a56371e689113e1098b5d8b5302",
         "stage": "initial PR head before the evidence-only follow-up commit",
         "workflow_runs": [],
+        "combined_status_contexts": []
+      },
+      {
+        "head_sha": "2a1b33ed3bb92abddf08fd34321d40ed52e92761",
+        "stage": "final reviewed head before merge",
+        "workflow_runs": [
+          {
+            "id": 49026622245,
+            "name": "Cloud native QA",
+            "event": "pull_request",
+            "status": "completed",
+            "conclusion": "success",
+            "jobs": [
+              {
+                "name": "Check whether this push changes native QA inputs",
+                "conclusion": "success",
+                "guard_unit_tests": "7/7"
+              },
+              {
+                "name": "Build current native package and verify Mac CPU paths",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "Linux full regression against the same native package",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "Actual Windows x64 host and savegame checks",
+                "conclusion": "skipped"
+              }
+            ]
+          }
+        ],
         "combined_status_contexts": []
       }
     ],
@@ -81,10 +117,26 @@
         "code_review_findings": 0,
         "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/242#issuecomment-7659894364",
         "plan_evidence_review_findings": 1,
-        "finding": "P3: remaining-work row linked only the previous single-action evidence, omitting this PR multi-action summary; split links and include current evidence."
+        "finding": "P3: split the previous single-action evidence link from the current multi-action summary link; fixed at the next head."
+      },
+      {
+        "round": "R2",
+        "head_sha": "2a1b33ed3bb92abddf08fd34321d40ed52e92761",
+        "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/242#issuecomment-7659916194",
+        "code_review_findings": 0,
+        "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/242#issuecomment-7659974378",
+        "plan_evidence_review_findings": 1,
+        "status_observation_comment": "https://github.com/zxcv859500/vibereal/pull/242#issuecomment-7659973116",
+        "finding": "P3: refresh the exact-head workflow/status evidence after automatic docs-only guard run #49026622245 completed; resolved by the separate status observation comment."
+      },
+      {
+        "round": "R3",
+        "head_sha": "2a1b33ed3bb92abddf08fd34321d40ed52e92761",
+        "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/242#issuecomment-7660019362",
+        "plan_evidence_review_findings": 0
       }
     ],
-    "feature_branch_deleted": false
+    "feature_branch_deleted": true
   },
   "platform_limitations": [
     "No macOS or Windows native UI/GPU/device/IME acceptance was performed.",
@@ -99,7 +151,7 @@
   },
   "documentation_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "f7011b0412f4ca52607568782a4bea8bbb7b14869a31a514706ff99b771976cb",
-    "docs/REMAINING-WORK.ko.md": "c86b2205b1071ebd080fec45cb6e1eaa7c8f2ff7893927aea8defb606296b71f",
-    "docs/ROADMAP.ko.md": "4fd4cafcabcd236297a67f161c567cb27a8e9e3394ac7899c0691a45c8aaea36"
+    "docs/REMAINING-WORK.ko.md": "f7c3fcc2dfc065c0cc98be3b6ef27aaefc879a51a82463ed275bf2c1eac1009a",
+    "docs/ROADMAP.ko.md": "e84da985f2af495ebe24f76eaa4d71eedce2eea9e1e89e8160394fb674b3d12a"
   }
 }
