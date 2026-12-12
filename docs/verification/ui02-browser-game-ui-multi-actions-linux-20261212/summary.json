@@ -56,8 +56,21 @@
     }
   ],
   "github": {
-    "pull_request": null,
-    "exact_head_observations": [],
+    "pull_request": {
+      "number": 242,
+      "url": "https://github.com/zxcv859500/vibereal/pull/242",
+      "base": "main",
+      "base_sha": "7e6899f6b0442ef6ac1f5a88e6d730189b8f208f",
+      "state": "open"
+    },
+    "exact_head_observations": [
+      {
+        "head_sha": "5daea912aa300a56371e689113e1098b5d8b5302",
+        "stage": "initial PR head before the evidence-only follow-up commit",
+        "workflow_runs": [],
+        "combined_status_contexts": []
+      }
+    ],
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
     "review_rounds": [],
