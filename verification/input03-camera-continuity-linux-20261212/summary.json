@@ -34,6 +34,16 @@
     "started_or_rerun": false,
     "local_results_published_as_checks": false
   },
+  "pull_request": {
+    "number": 234,
+    "url": "https://github.com/zxcv859500/vibereal/pull/234",
+    "reviewed_head": "f93f0d3e67e5edb9fbb9960be1b3c7af8e93830a",
+    "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/234#issuecomment-7652716758",
+    "evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/234#issuecomment-7652719621",
+    "merge_sha": "ef8777a4f8370e91ea64fd39d7ca7de50c1e0afb",
+    "merged_at_utc": "2026-12-12T13:50:05Z",
+    "local_and_remote_feature_branch_deleted": true
+  },
   "limitations": [
     "Camera state and matrices were exercised through the deterministic Linux Node runtime with a synthetic WebGL renderer; physical browser GPU output was not tested.",
     "macOS and Windows native builds, GUI, GPU, and device acceptance are outside this standalone HTML camera slice."
