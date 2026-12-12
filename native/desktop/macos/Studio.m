@@ -235,20 +235,6 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
             editor.allowsUndo = YES;
     }
 }
-- (void)controlTextDidChange:(NSNotification *)note {
-    if (note.object != _prefControls[@"endpoint"]) return;
-    NSTextField *endpoint = _prefControls[@"endpoint"];
-    NSTextField *trustedEndpoint = _prefControls[@"trustedEndpoint"];
-    NSButton *allowKey = _prefControls[@"endpointTrust"];
-    if (![endpoint.stringValue isEqualToString:trustedEndpoint.stringValue]) {
-        trustedEndpoint.stringValue = @"";
-        allowKey.state = NSControlStateValueOff;
-    }
-    BOOL cloud = [[(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject isEqual:@"openai"];
-    BOOL needsTrust = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
-    allowKey.hidden = !needsTrust;
-    allowKey.enabled = needsTrust;
-}
 - (void)endpointTrustChanged:(id)sender {
     NSTextField *endpoint = _prefControls[@"endpoint"];
     NSTextField *trustedEndpoint = _prefControls[@"trustedEndpoint"];
@@ -415,8 +401,22 @@ static BOOL VRIsDefaultOpenAIEndpoint(NSString *endpoint) {
     [_window makeFirstResponder:_viewport];
 }
 - (void)controlTextDidChange:(NSNotification *)notification {
-    if (notification.object == _filter)
+    if (notification.object == _filter) {
         [self refreshOutliner];
+        return;
+    }
+    if (notification.object != _prefControls[@"endpoint"]) return;
+    NSTextField *endpoint = _prefControls[@"endpoint"];
+    NSTextField *trustedEndpoint = _prefControls[@"trustedEndpoint"];
+    NSButton *allowKey = _prefControls[@"endpointTrust"];
+    if (![endpoint.stringValue isEqualToString:trustedEndpoint.stringValue]) {
+        trustedEndpoint.stringValue = @"";
+        allowKey.state = NSControlStateValueOff;
+    }
+    BOOL cloud = [[(NSPopUpButton *)_prefControls[@"provider"] selectedItem].representedObject isEqual:@"openai"];
+    BOOL needsTrust = cloud && !VRIsDefaultOpenAIEndpoint(endpoint.stringValue);
+    allowKey.hidden = !needsTrust;
+    allowKey.enabled = needsTrust;
 }
 - (void)refreshOutliner {
     NSString *query =

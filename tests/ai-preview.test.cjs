@@ -158,7 +158,9 @@ test('custom OpenAI endpoints require target-specific key consent', () => {
   assert.match(editor, /OpenAI Responses API 호환 서버를 사용합니다/);
   assert.match(html, /id="endpoint-trust" type="checkbox"/);
   assert.match(html, /이 주소로 OpenAI API 키 전송 허용/);
-  assert.match(mac, /controlTextDidChange/);
+  assert.equal((mac.match(/- \(void\)controlTextDidChange:/g) || []).length, 1);
+  assert.match(mac, /if \(notification\.object == _filter\) \{\s*\[self refreshOutliner\];\s*return;/);
+  assert.match(mac, /notification\.object != _prefControls\[@"endpoint"\]/);
   assert.match(mac, /allowKey\.hidden = !needsTrust/);
   assert.match(mac, /trustedEndpoint/);
   assert.match(mac, /OpenAI API 키 전송 허용/);

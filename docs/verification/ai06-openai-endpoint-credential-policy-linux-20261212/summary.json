@@ -37,15 +37,16 @@
     },
     "node_ai_preview": {
       "command": "node --test tests/ai-preview.test.cjs",
-      "result": "PASS; 15/15, including browser/native endpoint-consent source wiring checks",
-      "log": "logs/node-ai-preview.log"
+      "result": "PASS; 15/15 after consolidating the macOS delegate callback; source contract asserts exactly one controlTextDidChange: method and both filter and endpoint handling",
+      "log": "logs/node-ai-preview-after-macos-fix.log"
     },
     "npm_test": {
       "command": "NODE_COMPILE_CACHE=/dev/shm/vibereal-node-cache npm test",
-      "result": "PASS; 754/754 on retry. First full run had one existing viewport modifier-key failure; that test passed alone and the retry passed all tests.",
-      "log": "logs/node-all-retry.log",
-      "first_attempt_log": "logs/node-all-first-attempt.log.gz",
-      "isolated_flake_log": "logs/targeted-viewport.log"
+      "result": "PASS; 754/754 after the macOS delegate fix. The earlier initial attempt had one unrelated viewport modifier-key failure; it passed in isolation and a full retry also passed.",
+      "log": "logs/node-all-after-macos-fix.log",
+      "initial_attempt_log": "logs/node-all-first-attempt.log.gz",
+      "isolated_flake_log": "logs/targeted-viewport.log",
+      "pre-macos-fix_retry_log": "logs/node-all-retry.log"
     },
     "go_vet": {
       "command": "TMPDIR=/dev/shm/vibereal-ai06-tmp GOTMPDIR=/dev/shm/vibereal-ai06-tmp go vet ./internal/studio",
@@ -82,26 +83,53 @@
     "internal/studio/playtest_test.go": "7a269799f6fd1ba59deaa968f2e46bb24d1cb0562cef5947aafc7f8fed68df32",
     "internal/studio/ai.go": "1534c71dd9d4c395c804ec291a019845f3110493921305aae6fa549456282fc5",
     "native/desktop/macos/Studio.h": "28f490048d39f016d2a7c069f4d33aaa242d8845e99f34afd186939de79eedb0",
-    "native/desktop/macos/Studio.m": "7023c52c5d20a0b23115fac283738a89296a5102797ddc58d9a2842255c47fa9",
+    "native/desktop/macos/Studio.m": "4fcec651c6c5907dc093d147d4ff63699fa991ed5f073e4b7063c583b564385d",
     "native/desktop/windows/main.cpp": "21c52bf254eb45a2c40fa40c820607dbde6fe263790024d0d5eff5f8dea1dd76",
-    "tests/ai-preview.test.cjs": "6fa4d2c362093f03eb1122b94572d7191f2ac002fec75f6b219e095207cc36b1",
+    "tests/ai-preview.test.cjs": "7d9960500cb843180a4bddb954e0af61a700cfa2d2168d03d93d027b7c08951d",
     "web/editor.js": "e8a494c936a51862c78f028ec0db59d1ddce687816cd14e7a283330f01ea2339",
     "web/index.html": "021416f1f8a3c22ce7ea55f2c5588b8c99a8e7cf8e6b50283fe6610845f392fd",
     "web/manual.html": "acc6625a1f3b36057a4d99239468597250ab0a2eddb44d79fea0bf791977eaf2",
     "web/native-help.ko.txt": "dcb53c023fffd3ef8b263490a607d37e64e8e30f02061985b837f1afee25bd26",
-    "docs/REMAINING-WORK.ko.md": "4b407bc576cd9e50ecf89f8b0fe2c8951e8d3e6b05be1d53a47a5dee7d7fd13e",
-    "docs/ROADMAP.ko.md": "220801a39936e478403ab57d1afb7dfebf6dfd06b9bcafcf77694d5ff8f1d789"
+    "docs/REMAINING-WORK.ko.md": "c9b90857d182506f509652a4905743e76de7e5a06339269077f2e6e6ecdb264b",
+    "docs/ROADMAP.ko.md": "34433f2eb4fab4581f349fccca51282d666463f5455e07bfe3161401a76b4541"
   },
   "log_sha256": {
     "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/github-macos-package-failure.log": "803a8e4dc58b052844b0cca18fdb726252feaba3e643127439902d854b67bf7c",
     "logs/go-race-targeted.log": "b4ee3a512a86140cad49f3e2f6bfc1ffbbf36dc3c2013ce1d74b007aeacc1c57",
     "logs/go-targeted.log": "2208f92a51f7fd85f5508550601d3c5801c18a567fc13fcc30c617a7ff5750a5",
     "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-ai-preview-after-macos-fix.log": "21a7315935c15489bf634a86eb7af479ecd6f1cb587a19a60d008c3c2a674ffb",
     "logs/node-ai-preview.log": "2d8546faed8e6ad699c8cc4e7df4048cbd8f03b4c59d7e541f50ff6cdc05dd88",
+    "logs/node-all-after-macos-fix.log": "0c3fed4bb0ec7ef59229c92721b62d197aa70ef8f805758864b9fb4498f8b200",
     "logs/node-all-first-attempt.log.gz": "63a9a27c4745a76a9971b24b60356e1d6c6524d08d7287543e0e267da312e3e9",
     "logs/node-all-retry.log": "2775a54d157e96bbf1f4da905085d1256f77b4c81526c22faaa7350a4c4fa7b6",
     "logs/node-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "logs/targeted-viewport.log": "2df7529b08c43fb354ef838b927c80dc36251c5fa755a0bba36d4a1e594541d4"
+  },
+  "automatic_github_actions": {
+    "pull_request": 222,
+    "head_sha": "961a27f217259732ffa642f930729a7d23cb6834",
+    "run_id": 48912774354,
+    "run_number": 224,
+    "workflow": "Cloud native QA",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "failure",
+    "combined_status_contexts": [],
+    "failed_job": "Build current native package and verify Mac CPU paths",
+    "failed_step": "Build genuine helpers, templates and editors in an isolated copy / package-release",
+    "root_cause": "The initial PR head added a second Objective-C controlTextDidChange: method to native/desktop/macos/Studio.m; the same class already used that delegate method to refresh the actor outliner filter.",
+    "fix": "Merged endpoint consent handling into the existing outliner delegate and added a source regression asserting one declaration and both branches.",
+    "evidence_artifact_id": 16590190720,
+    "evidence_log": "logs/github-macos-package-failure.log",
+    "rerun": false,
+    "manual_workflow_start": false,
+    "dependent_jobs_skipped": [
+      "Native exports, signatures and actual Mac CPU acceptance",
+      "Actual Windows x64 host and savegame checks",
+      "Linux full regression against the same native package"
+    ]
   }
 }
