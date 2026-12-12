@@ -1,21 +1,22 @@
 {
   "date": "2026-12-12",
   "milestone": "AI-05 Game UI-aware playtest repair",
-  "status": "implemented-and-linux-target-verified; independent-pr-review-pending",
+  "status": "implementation-and-linux-target-verified; R1-game-variable-propagation-fix-re-review-pending",
   "branch": "codex/ai05-gameui-aware-playtest-repair-20261212",
   "base_commit": "61c5eb6e11be5b5fd532f0c9b2b63ab372337e29",
   "implementation": [
     "The browser now offers a repair action after failed Game UI playtests and sends the same full project used to produce the report, preserving the report source hash.",
     "The repair prompt identifies Game UI screens and button actions as read-only diagnostic context and requests a current-scene patch only.",
-    "The server rejects project function changes and substantive Game UI edits, validates the scene candidate, and reruns the exact saved playtest plan without mutating the original project.",
+    "The server rejects Game UI edits, changes to shared project functions, and additions, removals or edits to game-scoped variable declarations that otherwise propagate across levels. The unchanged function array required by the AI schema remains allowed.",
     "The browser compares the returned candidate against the active scene, previews only scene changes, and applies them through the existing revision and conflict checks while preserving project UI data.",
-    "Regression coverage exercises a failed UI-button playtest through the mocked Ollama route, confirms the provider receives screen/button context, verifies the same plan passes after the scene repair, and checks that UI and source project data remain unchanged."
+    "Regression coverage exercises a failed UI-button playtest through the mocked Ollama route, confirms the provider receives screen/button context, verifies the same plan passes after the scene repair, and checks that UI and source project data remain unchanged.",
+    "Independent review R1 identified cross-level propagation from game-scoped variables in a scene patch; the server now compares the proposal declarations against the source active scene before constructing a candidate, with multi-level add/remove/change regressions."
   ],
   "verification": [
     {
-      "command": "go test ./internal/studio -run 'TestPlaytestRepair(RouteUsesReadOnlyGameUIContext|RejectsProjectScopeEdits|RouteUsesBoundedAIPlanAndStoresCandidate|FromMultiLevelBrowserSceneKeepsFailureHash|ExplainsFailureAndRetestsSamePlan)$' -count=1",
+      "command": "go test ./internal/studio -run 'TestPlaytestRepair(RouteUsesReadOnlyGameUIContext|RejectsProjectScopeEdits|RejectsGameVariableEditsAcrossLevels|RouteUsesBoundedAIPlanAndStoresCandidate|FromMultiLevelBrowserSceneKeepsFailureHash|ExplainsFailureAndRetestsSamePlan)$' -count=1",
       "exit_code": 0,
-      "result": "PASS; 5 focused repair tests, package time 3.255s; includes actual isolated enginechild retest and mocked provider route.",
+      "result": "PASS; 6 focused repair tests, package time 3.416s; includes multi-level shared-variable protection, actual isolated enginechild retest and mocked provider route.",
       "log": "logs/go-targeted.log"
     },
     {
@@ -44,17 +45,31 @@
     }
   ],
   "source_sha256": {
-    "internal/studio/playtest_repair.go": "b0127667c9fa1105412c5bc2c80b2a85e88935ddfe1b36f7ee2e882195efc39d",
-    "internal/studio/playtest_test.go": "bcca0ac72dbcbd2e8df885ea0fccffa7a59741c018cc5c2b93620d78f2a4fa53",
+    "internal/studio/playtest_repair.go": "7770f1ccd30ee897c9770286e3915eedc9c03f1651871bcdb64af285272dfd2a",
+    "internal/studio/playtest_test.go": "b20e2cb11d37aaadd7cf113338a016d78a8ad088b864f96d5e521d38d910115d",
     "web/editor.js": "88b375f5dbe40781c87c2d420e4ef3347a1498f03fcc1819269d5a4bc5549d97",
     "tests/ai-preview.test.cjs": "de355da1366a155753bfb2b8d8b04ecb8687d721ab185ea090b6ec0721346e4e",
-    "docs/REMAINING-WORK.ko.md": "df724990fa2ae39cfbec3fecb9b3bb7e5ef177a084c8114bc54f2b6fae083ec1",
-    "docs/ROADMAP.ko.md": "bdad215783059561b037b4376db7b59d05b20e9d3b9d957881fa977d3f43f649"
+    "docs/REMAINING-WORK.ko.md": "62b6bb78f40eb856a5247fa01ac9b1b08ce52f19974774a9401fde910dde5144",
+    "docs/ROADMAP.ko.md": "5931c8694b0859d9a235ea780503c8c06bd8d514a40cc56556fd23e67128c36e"
   },
   "limitations": [
     "The Ollama transport is mocked; no live OpenAI/Ollama credentials or server were used.",
     "Game UI is diagnostic-only in this repair flow. The candidate cannot modify UI or shared project functions.",
     "macOS and Windows native builds, GUI/package acceptance, GPU behavior, and physical-device testing were not run on this Linux host."
   ],
-  "ci": "GitHub Actions was not manually started or rerun. Local verification is not a GitHub status check."
+  "ci": "The exact PR head currently has no GitHub pull_request workflow run and no combined status contexts. Actions were not manually started or rerun. Local verification is not a GitHub status check.",
+  "pull_request": {
+    "number": 224,
+    "url": "https://github.com/zxcv859500/vibereal/pull/224",
+    "prior_reviewed_head": "9d23c32d6b1b9a6939abd7f1cecde0c0a01cb0a7",
+    "review_rounds": [
+      {
+        "round": "R1",
+        "comment_url": "https://github.com/zxcv859500/vibereal/pull/224#issuecomment-7643350302",
+        "finding": "P1: game-scoped variable declaration changes in a scene patch could propagate through projectForPlan.syncGameDefinitions to other levels outside the active-scene preview.",
+        "resolution": "Compare active-scene and proposed game-scoped declarations and reject additions, removals, and changes; multi-level targeted regression added.",
+        "status": "fix tested locally; exact new-head independent re-review pending"
+      }
+    ]
+  }
 }

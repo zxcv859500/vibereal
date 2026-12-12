@@ -522,12 +522,16 @@ func TestPlaytestRepairRouteUsesReadOnlyGameUIContext(t *testing.T) {
 func TestPlaytestRepairRejectsProjectScopeEdits(t *testing.T) {
 	version := 2
 	project, _ := playtestFixture()
+	scene, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		t.Fatal("read source scene:", err)
+	}
 	changedFunctions := append([]LogicFunction(nil), project.ProjectFunctions...)
 	changedFunctions = append(changedFunctions, LogicFunction{ID: "unexpected"})
 	for name, proposal := range map[string]Plan{
-		"shared functions":  {ProjectFunctions: &changedFunctions},
-		"game UI version":   {GameUIEdits: &GameUIEditPatch{UIVersion: &version, Operations: []GameUIEdit{}}},
-		"game UI operation": {GameUIEdits: &GameUIEditPatch{Operations: []GameUIEdit{{Type: "buttonClear", ScreenID: "title", NodeID: "start"}}}},
+		"shared functions":  {Scene: scene, ProjectFunctions: &changedFunctions},
+		"game UI version":   {Scene: scene, GameUIEdits: &GameUIEditPatch{UIVersion: &version, Operations: []GameUIEdit{}}},
+		"game UI operation": {Scene: scene, GameUIEdits: &GameUIEditPatch{Operations: []GameUIEdit{{Type: "buttonClear", ScreenID: "title", NodeID: "start"}}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := validatePlaytestRepairProposal(project, proposal); err == nil {
@@ -535,8 +539,49 @@ func TestPlaytestRepairRejectsProjectScopeEdits(t *testing.T) {
 			}
 		})
 	}
-	if err := validatePlaytestRepairProposal(project, Plan{ProjectFunctions: &project.ProjectFunctions, GameUIEdits: &GameUIEditPatch{Operations: []GameUIEdit{}}}); err != nil {
+	if err := validatePlaytestRepairProposal(project, Plan{Scene: scene, ProjectFunctions: &project.ProjectFunctions, GameUIEdits: &GameUIEditPatch{Operations: []GameUIEdit{}}}); err != nil {
 		t.Fatalf("empty UI no-op should preserve the project: %v", err)
+	}
+}
+
+func TestPlaytestRepairRejectsGameVariableEditsAcrossLevels(t *testing.T) {
+	project, _ := playtestFixture()
+	shared := LogicVariable{ID: "score", Name: "점수", Scope: "game", Type: "number", Initial: json.RawMessage(`0`)}
+	project.Levels[0].Scene.Logic.Variables = append(project.Levels[0].Scene.Logic.Variables, shared)
+	second := project.Levels[0]
+	second.ID = "next"
+	second.Scene = clonePrefabScene(project.Levels[0].Scene)
+	second.Scene.Name = "다음 레벨"
+	project.Levels = append(project.Levels, second)
+	if err := project.validate(); err != nil {
+		t.Fatal("multi-level shared-variable fixture invalid:", err)
+	}
+	scene, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		t.Fatal("read source scene:", err)
+	}
+	cases := map[string]func(*GameplayLogic){
+		"change": func(logic *GameplayLogic) { logic.Variables[len(logic.Variables)-1].Initial = json.RawMessage(`1`) },
+		"remove": func(logic *GameplayLogic) { logic.Variables = logic.Variables[:len(logic.Variables)-1] },
+		"add": func(logic *GameplayLogic) {
+			logic.Variables = append(logic.Variables, LogicVariable{ID: "lives", Name: "생명", Scope: "game", Type: "number", Initial: json.RawMessage(`3`)})
+		},
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			candidate := scene
+			candidate.Logic = cloneLogic(scene.Logic)
+			mutate(candidate.Logic)
+			if err := validatePlaytestRepairProposal(project, Plan{Scene: candidate}); err == nil {
+				t.Fatal("repair accepted a shared game-variable edit")
+			}
+		})
+	}
+	allowed := scene
+	allowed.Logic = cloneLogic(scene.Logic)
+	allowed.Logic.Variables[0].Name = "장면 전용 이름 변경"
+	if err := validatePlaytestRepairProposal(project, Plan{Scene: allowed}); err != nil {
+		t.Fatalf("current-level variable edit should remain available: %v", err)
 	}
 }
 

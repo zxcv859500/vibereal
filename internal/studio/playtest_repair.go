@@ -256,10 +256,30 @@ func validatePlaytestRepairProposal(project GameProject, proposal Plan) error {
 	if proposal.ProjectFunctions != nil && !reflect.DeepEqual(nonNilProjectFunctions(*proposal.ProjectFunctions), nonNilProjectFunctions(project.ProjectFunctions)) {
 		return errors.New("자동 플레이 수정 후보는 프로젝트 공용 함수를 변경할 수 없습니다.")
 	}
+	sourceScene, err := project.view(project.ActiveLevelID)
+	if err != nil {
+		return fmt.Errorf("원본 장면의 게임 변수를 확인하지 못했습니다: %w", err)
+	}
+	if !reflect.DeepEqual(gameScopedPlaytestVariables(sourceScene.Logic), gameScopedPlaytestVariables(proposal.Scene.Logic)) {
+		return errors.New("자동 플레이 수정 후보는 프로젝트 공용 게임 변수를 변경할 수 없습니다.")
+	}
 	if proposal.GameUIEdits != nil && (proposal.GameUIEdits.UIVersion != nil || len(proposal.GameUIEdits.Operations) != 0) {
 		return errors.New("자동 플레이 수정 후보는 Game UI를 변경할 수 없습니다.")
 	}
 	return nil
+}
+
+func gameScopedPlaytestVariables(logic *GameplayLogic) []LogicVariable {
+	if logic == nil {
+		return []LogicVariable{}
+	}
+	variables := make([]LogicVariable, 0, len(logic.Variables))
+	for _, variable := range logic.Variables {
+		if variable.Scope == "game" {
+			variables = append(variables, variable)
+		}
+	}
+	return variables
 }
 
 func (a *studio) runPlaytestRepair(ctx context.Context, project GameProject, report playtestReport, proposal Plan) (playtestRepairResult, error) {
