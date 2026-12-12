@@ -561,7 +561,7 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 		logic.Signals = append(logic.Signals, LogicSignal{Name: "buttonNotice", Type: "number"}, LogicSignal{Name: "buttonFlag", Type: "boolean"}, LogicSignal{Name: "buttonText", Type: "string"})
 		logic.Rules = append(logic.Rules,
 			LogicRule{ID: "browser-ui-signal", Name: "Browser UI signal", Event: LogicEvent{Type: "signal", Name: "buttonNotice"}, Conditions: []LogicCondition{}, Once: false,
-			Actions: []LogicAction{{Type: "add", Variable: "game:browserActionSignalCount", Value: json.RawMessage(`{"kind":"event","field":"payload"}`)}},
+				Actions: []LogicAction{{Type: "add", Variable: "game:browserActionSignalCount", Value: json.RawMessage(`{"kind":"event","field":"payload"}`)}},
 			},
 			LogicRule{ID: "browser-ui-flag", Name: "Browser UI flag", Event: LogicEvent{Type: "signal", Name: "buttonFlag"}, Conditions: []LogicCondition{}, Once: false,
 				Actions: []LogicAction{{Type: "set", Variable: "game:browserActionSignalFlag", Value: json.RawMessage(`{"kind":"event","field":"payload"}`)}},
@@ -571,7 +571,13 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 			},
 		)
 	}
-	label, buttonText, flagLabel, setFlagText, toggleFlagText, actionLabel, setLabelText, signalCountLabel, signalFlagLabel, signalTextLabel := "Coins", "+1", "Flag", "Set true", "Toggle", "Label", "Set text", "Signal count", "Signal flag", "Signal text"
+	project.ProjectFunctions = append(project.ProjectFunctions, LogicFunction{
+		ID: "browser_bonus", Name: "Browser bonus",
+		Parameters: []LogicParameter{{ID: "amount", Name: "Bonus amount", Type: "number"}, {ID: "enabled", Name: "Enabled", Type: "boolean"}, {ID: "label", Name: "Bonus label", Type: "string"}},
+		Locals:     []LogicLocal{}, ReturnType: "number",
+		Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"operation","op":"add","args":[{"kind":"parameter","parameter":"amount"},2]}`)}},
+	})
+	label, buttonText, flagLabel, setFlagText, toggleFlagText, actionLabel, setLabelText, signalCountLabel, signalFlagLabel, signalTextLabel, functionButtonText := "Coins", "+1", "Flag", "Set true", "Toggle", "Label", "Set text", "Signal count", "Signal flag", "Signal text", "Call function"
 	fontSize := 20
 	noWrap := false
 	hud.Nodes = append(hud.Nodes,
@@ -599,6 +605,10 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 			Rect: GameUIRect{Position: GameUIVec2{900, 520}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
 			Text: &signalTextLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,
 			Bindings: &GameUIBindings{Text: &GameUIBinding{Variable: "game:browserActionSignalLabel", Type: "string", Fallback: json.RawMessage(`"기본"`)}}},
+		GameUINode{ID: "browser_action_function", Name: "프로젝트 함수", Type: "button", Parent: hud.Root,
+			Rect: GameUIRect{Position: GameUIVec2{900, 564}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "auto",
+			Text: &functionButtonText, FontSize: &fontSize, Color: "#ffffffff", Align: "center", Wrap: &noWrap, Background: "#426b54ff",
+			OnClick: &GameUIOnClick{Kind: "actions", Actions: []LogicAction{{Type: "call", Scope: "project", Function: "browser_bonus", Arguments: []LogicArgument{{Parameter: "amount", Value: json.RawMessage(`3`)}, {Parameter: "enabled", Value: json.RawMessage(`true`)}, {Parameter: "label", Value: json.RawMessage(`"실행"`)}}, Result: "game:coins"}}}},
 		GameUINode{ID: "browser_action_flag", Name: "불리언 표시", Type: "text", Parent: hud.Root,
 			Rect: GameUIRect{Position: GameUIVec2{900, 140}, Size: GameUIVec2{180, 44}}, Visible: true, Enabled: true, HitTest: "none",
 			Text: &flagLabel, FontSize: &fontSize, Color: "#ffffffff", Align: "left", Wrap: &noWrap,

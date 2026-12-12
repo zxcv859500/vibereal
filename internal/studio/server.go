@@ -327,6 +327,10 @@ func (a *studio) routes() http.Handler {
 			failure(w, 409, errors.New("다른 창에서 저장한 장면이 있습니다. 이 창의 프로젝트를 파일로 저장한 뒤 다시 여세요."))
 			return
 		}
+		if old.Game != nil && in.Game != nil && !in.ReplaceProject && !sameProjectFunctions(old.Game.ProjectFunctions, in.Game.ProjectFunctions) {
+			failure(w, 409, errors.New("브라우저 편집기는 기존 프로젝트 함수 정의를 변경하지 않습니다. 함수 편집은 데스크톱 앱에서 하세요."))
+			return
+		}
 		if old.Game != nil && in.Scene != nil && !in.ReplaceProject {
 			failure(w, 409, errors.New("기존 멀티레벨 프로젝트를 단일 장면으로 덮어쓰지 않았습니다. 새 프로젝트를 명시적으로 열어 주세요."))
 			return

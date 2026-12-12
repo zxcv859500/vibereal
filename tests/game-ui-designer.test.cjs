@@ -90,11 +90,11 @@ test('browser screen levels and typed signal actions preserve their source draft
   assert.deepEqual(scoped.screens[0].levels,['main']);
   assert.deepEqual(ui.screens[0].levels,[],'screen scoping does not mutate the source UI');
   assert.throws(()=>designer.setScreenLevels(ui,'title',['main','main']),/중복/);
-  const actions=[{type:'emit',name:'notice',payload:7},{type:'set',variable:'game:coins',value:5}];
+  const actions=[{type:'emit',name:'notice',payload:7},{type:'call',scope:'project',function:'bonus',arguments:[{parameter:'amount',value:3},{parameter:'label',value:'보너스'}],result:'game:coins'},{type:'set',variable:'game:coins',value:5}];
   const updated=designer.setButtonAction(scoped,'title','new_game',{kind:'actions',actions});
-  actions[0].payload=9;actions.reverse();
+  actions[0].payload=9;actions[1].arguments[0].value=8;actions.reverse();
   assert.deepEqual(updated.screens[0].nodes.find(node=>node.id==='new_game').onClick.actions,
-    [{type:'emit',name:'notice',payload:7},{type:'set',variable:'game:coins',value:5}]);
+    [{type:'emit',name:'notice',payload:7},{type:'call',scope:'project',function:'bonus',arguments:[{parameter:'amount',value:3},{parameter:'label',value:'보너스'}],result:'game:coins'},{type:'set',variable:'game:coins',value:5}]);
   assert.deepEqual(scoped.screens[0].nodes.find(node=>node.id==='new_game').onClick,{kind:'intent',intent:'newGame'});
   designer.validate(updated);
 });

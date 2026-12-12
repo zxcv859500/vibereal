@@ -194,6 +194,16 @@
       return declarations[0].filter(function(first){return declarations.every(function(list){return list.some(function(item){return item.name===first.name&&item.type===first.type;});});})
         .map(function(first){return {name:first.name,type:first.type};}).sort(function(a,b){return a.name<b.name?-1:a.name>b.name?1:0;});
     }
+    function buttonActionFunctions() {
+      var project=options.getProject();
+      return (project?.projectFunctions||[]).filter(function(item){
+        return item&&typeof item.id==='string'&&typeof item.name==='string'
+          &&['void','boolean','number','string'].includes(item.returnType)&&!item.returnSchema
+          &&Array.isArray(item.parameters)&&item.parameters.length<=8
+          &&item.parameters.every(function(parameter){return parameter&&typeof parameter.id==='string'&&typeof parameter.name==='string'
+            &&['boolean','number','string'].includes(parameter.type)&&!parameter.typeSchema;});
+      }).sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0;});
+    }
     function literalActionValue(value,type) {
       if(type==='toggle')return value===undefined;
       if(type==='add')return typeof value==='number'&&Number.isFinite(value);
@@ -201,24 +211,41 @@
     }
     function actionDraft(type,variable,value) {
       if(type==='emit')return {type:'emit',name:variable,payload:value};
+      if(type==='call')return {type:'call',scope:'project',function:variable,arguments:(value?.arguments||[]).map(function(argument){return{parameter:argument.parameter,value:argument.value};}),...(value?.result?{result:value.result}:{})};
       var action={type:type,variable:variable};
       if(type!=='toggle')action.value=value;
       return action;
     }
-    function actionTarget(action) { return action.type==='emit'?action.name:action.variable; }
-    function actionValue(action) { return action.type==='emit'?action.payload:action.value; }
+    function actionTarget(action) { return action.type==='emit'?action.name:action.type==='call'?action.function:action.variable; }
+    function actionValue(action) { return action.type==='emit'?action.payload:action.type==='call'?{arguments:action.arguments,result:action.result||''}:action.value; }
     function copyButtonAction(action) { return actionDraft(action.type,actionTarget(action),actionValue(action)); }
     function defaultSignalPayload(type) { return type==='boolean'?false:type==='number'?0:''; }
     function validSignalPayload(value,type) {
       return type==='boolean'?typeof value==='boolean':type==='number'?typeof value==='number'&&Number.isFinite(value)&&value>=-1000000&&value<=1000000:type==='string'?typeof value==='string'&&Array.from(value).length<=160:false;
     }
-    function buttonActionAvailable(type) { return type==='emit'?buttonActionSignals().length>0:actionVariableList(type).length>0; }
+    function defaultFunctionArguments(fn) { return fn.parameters.map(function(parameter){return{parameter:parameter.id,value:defaultSignalPayload(parameter.type)};}); }
+    function functionResultVariables(fn) { return actionVariableList('set').filter(function(item){return item.type===fn.returnType;}); }
+    function buttonActionAvailable(type) { return type==='emit'?buttonActionSignals().length>0:type==='call'?buttonActionFunctions().length>0:actionVariableList(type).length>0; }
     function compatibleButtonActions(click) {
       if(click?.kind!=='actions'||!Array.isArray(click.actions)||click.actions.length<1||click.actions.length>16)return null;
       var editable=[];
       for(var index=0;index<click.actions.length;index++) {
         var action=click.actions[index];
         if(!action)return null;
+        if(action.type==='call') {
+          var fn=buttonActionFunctions().find(function(item){return item.id===action.function;});
+          if(action.scope!=='project'||!fn||!Array.isArray(action.arguments)||action.arguments.length!==fn.parameters.length)return null;
+          if(fn.returnType==='void'?Object.hasOwn(action,'result'):Object.hasOwn(action,'result')&&(typeof action.result!=='string'||!action.result||!functionResultVariables(fn).some(function(item){return item.id===action.result;})))return null;
+          var args=new Map();
+          for(var argIndex=0;argIndex<action.arguments.length;argIndex++) {
+            var argument=action.arguments[argIndex];
+            if(!argument||typeof argument.parameter!=='string'||args.has(argument.parameter)||!Object.hasOwn(argument,'value')||!fn.parameters.some(function(parameter){return parameter.id===argument.parameter;}))return null;
+            args.set(argument.parameter,argument.value);
+          }
+          if(!fn.parameters.every(function(parameter){return args.has(parameter.id)&&validSignalPayload(args.get(parameter.id),parameter.type);}))return null;
+          editable.push(actionDraft('call',fn.id,{arguments:fn.parameters.map(function(parameter){return{parameter:parameter.id,value:args.get(parameter.id)};}),result:action.result||''}));
+          continue;
+        }
         if(action.type==='emit') {
           var signal=buttonActionSignals().find(function(item){return item.name===action.name;});
           if(!signal||!validSignalPayload(action.payload,signal.type))return null;
@@ -351,7 +378,7 @@
           {value:'intent:restart',label:'다시 시작'},{value:'intent:returnToTitle',label:'타이틀로 돌아가기'}];
         var destinations=draft.screens.filter(function(item){return item.role==='pause'&&item.modal;});
         destinations.forEach(function(item){actions.push({value:'screen:'+item.id,label:'화면 열기: '+item.name});});
-        var buttonActionKinds=[{type:'set',label:'변수 설정'},{type:'add',label:'숫자 더하기'},{type:'toggle',label:'불리언 반전'},{type:'emit',label:'신호 보내기'}];
+        var buttonActionKinds=[{type:'set',label:'변수 설정'},{type:'add',label:'숫자 더하기'},{type:'toggle',label:'불리언 반전'},{type:'emit',label:'신호 보내기'},{type:'call',label:'프로젝트 함수 호출'}];
         if(currentButtonActions?.length>1)actions.push({value:'variable:sequence',label:'행동 목록 ('+currentButtonActions.length+')'});
         else buttonActionKinds.forEach(function(item){if(buttonActionAvailable(item.type)||currentButtonAction?.type===item.type)actions.push({value:'variable:'+item.type,label:item.label});});
         if(currentAction.indexOf('screen:')===0&&!destinations.some(function(item){return 'screen:'+item.id===currentAction;})) {
@@ -374,6 +401,11 @@
                 if(!defaultSignal)throw new Error('신호를 보내려면 적용 레벨을 선택하고 각 레벨에 같은 타입의 신호를 선언하세요.');
                 setButtonActions([actionDraft('emit',defaultSignal.name,defaultSignalPayload(defaultSignal.type))]);return;
               }
+              if(type==='call') {
+                var defaultFunction=buttonActionFunctions()[0];
+                if(!defaultFunction)throw new Error('프로젝트 공용 함수에 boolean·number·string 인자만 사용할 수 있습니다.');
+                setButtonActions([actionDraft('call',defaultFunction.id,{arguments:defaultFunctionArguments(defaultFunction),result:''})]);return;
+              }
               var available=actionVariableList(type),defaultVariable=available[0];
               if(!defaultVariable)throw new Error('이 화면에서 사용할 수 있는 게임 변수가 없습니다. 적용 레벨마다 같은 게임 변수가 선언되어야 합니다.');
               var initial=type==='toggle'?undefined:type==='add'?1:defaultVariable.initial;
@@ -395,6 +427,10 @@
                 var signal=buttonActionSignals()[0];if(signal)replaceAction(index,'emit',signal.name,defaultSignalPayload(signal.type));
                 return;
               }
+              if(type==='call') {
+                var fn=buttonActionFunctions()[0];if(fn)replaceAction(index,'call',fn.id,{arguments:defaultFunctionArguments(fn),result:''});
+                return;
+              }
               var available=actionVariableList(type),defaultVariable=available[0];
               if(defaultVariable)replaceAction(index,type,defaultVariable.id,type==='toggle'?undefined:type==='add'?1:defaultVariable.initial);
             }),true);
@@ -403,6 +439,30 @@
                 var signal=signalEntries.find(function(item){return item.name===value;});
                 if(signal)replaceAction(index,'emit',signal.name,defaultSignalPayload(signal.type));
               }),true);
+            } else if(currentAction.type==='call') {
+              var functionEntries=buttonActionFunctions(),currentFunction=functionEntries.find(function(item){return item.id===currentAction.function;});
+              appendProperty(fields,'프로젝트 함수',selectControl(currentAction.function,functionEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.parameters.length+'개 인자)'};}),function(value){
+                var fn=functionEntries.find(function(item){return item.id===value;});
+                if(fn)replaceAction(index,'call',fn.id,{arguments:defaultFunctionArguments(fn),result:''});
+              }),true);
+              currentFunction.parameters.forEach(function(parameter){
+                var argument=currentAction.arguments.find(function(item){return item.parameter===parameter.id;});
+                var changeArgument=function(value){
+                  var next=currentAction.arguments.map(function(item){return{parameter:item.parameter,value:item.value};});
+                  var target=next.find(function(item){return item.parameter===parameter.id;});
+                  target.value=value;replaceAction(index,'call',currentAction.function,{arguments:next,result:currentAction.result||''});
+                };
+                var caption='인자 · '+parameter.name;
+                if(parameter.type==='boolean')appendProperty(fields,caption,checkControl(argument.value,changeArgument),true);
+                else if(parameter.type==='number')appendProperty(fields,caption,numberControl(argument.value,-1000000,1000000,.1,changeArgument),true);
+                else appendProperty(fields,caption,textControl(argument.value,160,changeArgument),true);
+              });
+              if(currentFunction.returnType!=='void') {
+                var resultEntries=functionResultVariables(currentFunction);
+                appendProperty(fields,'반환값 저장',selectControl(currentAction.result||'',[{value:'',label:'반환값 버리기'}].concat(resultEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};})),function(value){
+                  replaceAction(index,'call',currentAction.function,{arguments:currentAction.arguments,result:value});
+                }),true);
+              }
             } else {
               appendProperty(fields,'게임 변수',selectControl(currentAction.variable,variableEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(value){
                 var variable=variableEntries.find(function(item){return item.id===value;});
@@ -434,11 +494,15 @@
               var signal=buttonActionSignals()[0];if(!signal)return;
               setButtonActions(currentButtonActions.concat([actionDraft('emit',signal.name,defaultSignalPayload(signal.type))]));return;
             }
+            if(type==='call') {
+              var fn=buttonActionFunctions()[0];if(!fn)return;
+              setButtonActions(currentButtonActions.concat([actionDraft('call',fn.id,{arguments:defaultFunctionArguments(fn),result:''})]));return;
+            }
             var available=actionVariableList(type),defaultVariable=available[0];if(!defaultVariable)return;
             setButtonActions(currentButtonActions.concat([actionDraft(type,defaultVariable.id,type==='toggle'?undefined:type==='add'?1:defaultVariable.initial)]));
           });
           appendProperty(fields,'추가할 행동',addActionType,true);appendProperty(fields,'',addActionButton,true);
-          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
+          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 하고 프로젝트 함수 호출은 boolean·number·string literal 인자와 같은 타입의 game 반환 변수만 사용합니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
         }
       }
       if(selected.type==='image') {
