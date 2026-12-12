@@ -966,8 +966,8 @@
     }
     const baseRevision = revision;
     const sceneContext = copy(scene);
-    const context = browserProject ? currentProjectDocument(sceneContext) : sceneContext;
     const uiProject = Boolean(browserProject?.ui);
+    const context = uiProject ? currentProjectDocument(sceneContext) : sceneContext;
     pending = true;
     planController = new AbortController();
     $("prompt").value = "";

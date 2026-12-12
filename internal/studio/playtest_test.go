@@ -431,6 +431,66 @@ func TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate(t *testing.T) {
 	}
 }
 
+func TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash(t *testing.T) {
+	browserProject := browserMultiLevelFixture(t)
+	browserProject.Levels[0].Scene.Logic = emptyRuntimeLogic()
+	browserProject.Levels[0].Scene.Logic.Variables = []LogicVariable{{ID: "ready", Name: "준비", Scope: "level", Type: "boolean", Initial: json.RawMessage(`false`)}}
+	secondLevel := browserProject.Levels[0]
+	secondLevel.ID = "level-next"
+	secondLevel.Scene.Name = "다음 레벨"
+	browserProject.Levels = append(browserProject.Levels, secondLevel)
+	plan := playtestPlan{Version: playtestPlanVersion, Summary: "준비 상태 확인", Steps: []playtestStep{{Name: "시작 대기", Keys: []string{}, Seconds: .1}}, Assertions: []playtestAssertion{
+		{Step: 1, Kind: "variable", Target: "level:ready", Operator: "eq", Expected: json.RawMessage(`true`)},
+		{Step: 1, Kind: "statusMode", Expected: json.RawMessage(`"play"`)},
+	}}
+	if err := browserProject.validate(); err != nil {
+		t.Fatal("multi-level browser fixture invalid:", err)
+	}
+	app := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir()}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	fullReport, err := app.runPlaytest(context.Background(), browserProject, browserProject.ActiveLevelID, plan)
+	if err != nil || fullReport.Status != "failed" {
+		t.Fatalf("full-project failure was not reproduced: report=%+v err=%v", fullReport, err)
+	}
+	activeScene, err := browserProject.view(browserProject.ActiveLevelID)
+	if err != nil {
+		t.Fatal("read active browser scene:", err)
+	}
+	sceneProject, levelID, _, err := app.preparePlaytestProject(playtestRequest{Scene: &activeScene})
+	if err != nil {
+		t.Fatal("prepare scene-only browser request:", err)
+	}
+	if _, err := playtestReportDiagnostics(fullReport, sceneProject); err == nil || !strings.Contains(err.Error(), "프로젝트가 변경") {
+		t.Fatalf("full-project report should reproduce the old scene-only repair hash mismatch: %v", err)
+	}
+	sceneReport, err := app.runPlaytest(context.Background(), sceneProject, levelID, plan)
+	if err != nil || sceneReport.Status != "failed" {
+		t.Fatalf("scene-only browser failure was not reproduced: report=%+v err=%v", sceneReport, err)
+	}
+	if _, err := playtestReportDiagnostics(sceneReport, sceneProject); err != nil {
+		t.Fatalf("scene-only repair context did not match its failed multi-level browser scene: %v", err)
+	}
+}
+
+func TestPlaytestRepairRejectsMismatchedReportedUIAction(t *testing.T) {
+	project, plan := playtestUIFixture(t)
+	plan.Assertions[1].Expected = json.RawMessage(`11`)
+	app := &studio{hostEngine: enginehost.New(playbackEngineConfig()), dir: t.TempDir()}
+	t.Cleanup(func() { app.hostEngine.Close() })
+	report, err := app.runPlaytest(context.Background(), project, project.ActiveLevelID, plan)
+	if err != nil || report.Status != "failed" || len(report.Steps) != 2 || report.Steps[0].UIAction == nil || report.Steps[1].UIAction == nil {
+		t.Fatalf("expected failed UI playtest with both button actions: report=%+v err=%v", report, err)
+	}
+	if _, err := playtestReportDiagnostics(report, project); err != nil {
+		t.Fatalf("unaltered failed UI report should be safe to replay: %v", err)
+	}
+	wrongAction := *report.Steps[1].UIAction
+	report.Steps[0].UIAction = &wrongAction
+	if err := validatePlaytestReportForRepair(report, project); err == nil || !strings.Contains(err.Error(), "재현 입력") {
+		t.Fatalf("repair accepted a reported UI button that differs from the executed plan: %v", err)
+	}
+}
+
 func TestPreparePlaytestSceneKeepsEmptyProjectFunctionLibrary(t *testing.T) {
 	app := &studio{}
 	scene := sample()

@@ -120,7 +120,11 @@ func playtestReportDiagnostics(report playtestReport, project GameProject) ([]pl
 		planned := report.Plan.Steps[index]
 		keys := slices.Clone(planned.Keys)
 		slices.Sort(keys)
-		if step.Name != planned.Name || !slices.Equal(step.Keys, keys) || step.Jump != planned.Jump || step.Interact != planned.Interact || step.Seconds != planned.Seconds {
+		uiActionMatches := step.UIAction == nil && planned.UIAction == nil
+		if step.UIAction != nil && planned.UIAction != nil {
+			uiActionMatches = *step.UIAction == *planned.UIAction
+		}
+		if step.Name != planned.Name || !slices.Equal(step.Keys, keys) || step.Jump != planned.Jump || step.Interact != planned.Interact || step.Seconds != planned.Seconds || !uiActionMatches {
 			return nil, errors.New("저장된 재현 입력이 원래 계획과 다릅니다.")
 		}
 		if len(step.Assertions) > playtestMaxChecks {

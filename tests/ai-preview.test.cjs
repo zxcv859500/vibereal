@@ -124,6 +124,13 @@ test('browser Game UI projects are preserved and sent whole to headless playtest
   assert.match(editor, /UI 버튼 \$\{step\.uiAction\.screenId\}\/\$\{step\.uiAction\.nodeId\}/);
 });
 
+test('non-UI multi-level browser playtests retain scene-only repair context', () => {
+  const editor = web('editor.js');
+  assert.match(editor, /const uiProject = Boolean\(browserProject\?\.ui\);[\s\S]*?const context = uiProject \? currentProjectDocument\(sceneContext\) : sceneContext;/);
+  assert.match(editor, /const payload = context\?\.levels \? \{project:context,prompt\} : \{scene:context,prompt\}/);
+  assert.match(editor, /if \(!uiProject\) addPlaytestRepairAction\(waiting,report,sceneContext,baseRevision\)/);
+});
+
 test('provider selection restores its saved model and endpoint profile', () => {
   const editor = web('editor.js');
   const html = web('index.html');

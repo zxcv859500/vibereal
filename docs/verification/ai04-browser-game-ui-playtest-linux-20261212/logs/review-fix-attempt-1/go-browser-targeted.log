@@ -1,0 +1,5 @@
+--- FAIL: TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash (0.00s)
+    playtest_test.go:440: multi-level browser fixture invalid: 레벨 테스트 섬의 프리팹 해결 결과: 규칙 spawn: 행동 1 (spawn): 생성 프리팹 "enemy"를 찾을 수 없습니다.
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	3.231s
+FAIL
