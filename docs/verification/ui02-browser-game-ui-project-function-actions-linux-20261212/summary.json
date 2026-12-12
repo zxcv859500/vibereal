@@ -1,0 +1,82 @@
+{
+  "feature": "UI-02 browser Game UI project-function button actions",
+  "goal": "Let a creator append a project-scoped function call to an ordered Game UI button action list, author scalar literal arguments, optionally save a primitive return value to a compatible game variable, and execute the call in the exported HTML player.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-project-function-actions-20261212",
+  "base_commit": "39b39845e70d2eeac5180505c81e2ec9078f3420",
+  "verified_source_commit": "fdb13125c0346aa7c9ec9f783e7e7db05d153078",
+  "implementation": {
+    "authoring": "Browser Studio offers project-scoped functions with no more than eight boolean/number/string parameters and void/primitive returns. It creates typed literal inputs, omits return storage for void calls, and permits a same-type game variable or discard for primitive returns.",
+    "scope": "Project calls are available for any screen level scope. Existing common game variables must still be declared with the same type on every applicable level when used as a return destination.",
+    "compatibility": "The browser editor opens and preserves existing projectFunctions and uses them at runtime. Ordinary browser saves reject changed project function definitions; explicit project replacement remains available. Calls with unsupported expression arguments, unsupported parameter types, missing functions, or invalid return destinations remain intact and are not made editable by the literal-only form.",
+    "runtime": "The exported HTML browser fixture calls a project function with number, boolean and string arguments, returns amount + 2, stores the result in game:coins, and verifies that the bound value becomes 5.",
+    "not_included": [
+      "function body editing in Browser Studio",
+      "expression arguments, actor or level references, level-scoped function calls, and composite signatures in this form",
+      "AI/native action authoring forms",
+      "native project-13 play/export, macOS/Windows UI/GPU/device acceptance, or packaged-player acceptance"
+    ]
+  },
+  "environment": {
+    "os": "Debian GNU/Linux 13.7 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests, 0 failed."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestBrowserProject|TestBrowserPortableProjectBundleEndpoints|TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: internal/studio completed in 11.857s; project function round-trip/save preservation and edit rejection included."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-function-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-function-instance-v4/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio created and saved Game UI; verified screen scope, ordered variable/signal/project-function actions, typed number/boolean/string inputs, void calls, actor-parameter filtering, expression-call preservation, function-definition preservation, and UI6 preview."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-function-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: Go-exported HTML executed ordered variable, typed-signal and project-function actions in Chromium; function return updated the bound game variable to 5."
+    },
+    {
+      "command": "node --check web/editor.js && node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "platform_limitations": [
+    "macOS and Windows native UI/GPU/input/device acceptance was not performed.",
+    "Native project-13 play/export and packaged-player acceptance were not performed.",
+    "AI and native action authoring forms were not changed.",
+    "Local Linux verification is not a GitHub status check."
+  ],
+  "github": {
+    "pull_request": null,
+    "review_rounds": [],
+    "unresolved_review_threads": null,
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false
+  },
+  "source_sha256": {
+    "internal/studio/browser_project.go": "71ec85aef78b6506f077abfe289f75c868b70cd29eb2a8e4a776f225006e5315",
+    "internal/studio/browser_project_test.go": "c95bab0aac746f479d430b3a5bc28f60a5ba1e7386bcf49b022b906fdac3c9b8",
+    "internal/studio/export_release_html_test.go": "b698b27fb2216f544141444d0b6940c2219ecb9b7ebbdd6d9c8090e6a1cec3b6",
+    "internal/studio/project_bundle_test.go": "58bbe5bab71e3e3005101f713f1060eaf418e9136c27f259b68dba50511cb068",
+    "internal/studio/server.go": "9fc045282548df56b67801d4d7edf5bf23f8265707df31eacda161c593480370",
+    "tests/browser-game-ui-authoring.cjs": "5933da02d6bfd60464ae42a8badc3d68203b1842ca0e41bfd24d8350ec675f27",
+    "tests/browser-game-ui.cjs": "b046dde6420b34b938b78900b5e9450c10c976b4c6278252e01e20c9e67d3fbc",
+    "tests/game-ui-designer.test.cjs": "07d09487d3bb4d189cd970e84c4c2756cd644ef708ab3a450ae9aac63c81d8f1",
+    "web/editor.js": "03ef4ad0e86fffcae02ccdd0c2a81bd359fb55e3d463477266d37f9f175c13c8",
+    "web/game-ui/designer-dialog.js": "50dfcc15fde938cedcd3c2a04190c1e12e1302172e1d366e4499bc7dc0e71e7b"
+  },
+  "documentation_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "50c06ab639680612ecee17688beaa3319d0bd7f529565f0b87a26bf6a55b55b2",
+    "docs/REMAINING-WORK.ko.md": "f62953da00ea54c24cbbee81c8e0d7385421c794ef913dd9c01153d09e762ec2",
+    "docs/ROADMAP.ko.md": "7d5dbdb46d0855be2537a1c7ac3c94590a0ac2c5d478c89a3b8594714070b89b"
+  }
+}
