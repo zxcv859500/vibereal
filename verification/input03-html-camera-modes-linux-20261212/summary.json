@@ -7,7 +7,7 @@
   "verification_kind": "local quota-free Linux verification; not a GitHub status check",
   "scope": [
     "Standalone HTML game settings select first-person, third-person follow, top-down, and fixed camera modes; mode preference is saved per game in localStorage and applied immediately.",
-    "First-person uses perspective projection and actor facing; top-down follows from above; fixed framing stays on the level origin; follow remains the default orthographic view.",
+    "First-person uses perspective projection and actor facing; top-down follows from above; fixed framing is computed from the current level world-space X/Z bounds; follow remains the default orthographic view.",
     "Third-person and top-down standalone views test scene occlusion at a bounded interval and pull the camera toward the focus before an opaque surface blocks its center line. Mode changes interpolate camera position and target over 0.38 seconds.",
     "Camera preference controls are opt-in to the standalone HTML player. Native editor preview keeps its previous camera path and does not read the player preference."
   ],
@@ -26,7 +26,7 @@
     {
       "command": "node --test --test-concurrency=1 tests/engine.test.cjs tests/player-controls.test.cjs tests/levels.test.cjs tests/html-audio.test.cjs",
       "result": "pass",
-      "passed": 76,
+      "passed": 77,
       "failed": 0,
       "log": "node.log"
     },

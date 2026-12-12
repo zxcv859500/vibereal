@@ -1152,3 +1152,15 @@ test('third-person camera pulls in before a wall blocks its view of the actor',(
     assert.ok(after<before-1,'camera collision shortens the follow distance instead of leaving the wall between camera and actor');
   }finally{h.game.dispose();}
 });
+
+test('fixed HTML camera frames levels translated away from world origin',()=>{
+  const scene=engine.starter();
+  for(const object of scene.objects){object.x+=50;object.z-=40;}
+  const h=gameHarness(false,undefined,undefined,undefined,undefined,scene,{playerCameraSettings:true});
+  try{
+    h.game.setCameraMode('fixed');h.start(scene);h.tick(3);
+    const actor=h.mesh('player-1'),projected=actor.position.clone().project(h.camera());
+    assert.ok(Math.abs(projected.x)<1&&Math.abs(projected.y)<1&&projected.z>-1&&projected.z<1,
+      'the fixed view is calculated from level bounds so an offset player stays inside the viewport: '+projected.toArray().join(','));
+  }finally{h.game.dispose();}
+});

@@ -128,6 +128,18 @@
       return viewport;
     }
 
+    function fixedCameraCenter(){
+      const transforms=H.world(scene.objects);
+      let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      for(const object of scene.objects){
+        const matrix=transforms.get(object.id),position=H.position(matrix),radius=Math.max(...H.lengths(matrix))*1.2+1.6;
+        minX=Math.min(minX,position[0]-radius);maxX=Math.max(maxX,position[0]+radius);
+        minZ=Math.min(minZ,position[2]-radius);maxZ=Math.max(maxZ,position[2]+radius);
+      }
+      if(!Number.isFinite(minX)||!Number.isFinite(minZ))return new T.Vector3(0,0.65,0);
+      return new T.Vector3((minX+maxX)/2,0.65,(minZ+maxZ)/2);
+    }
+
     function updateCamera(delta, instant=false) {
       const playing=mode!=='edit';
       if(options.playerCameraSettings!==true){
@@ -167,7 +179,7 @@
       }else{
         if(playing&&cameraMode==='topDown'){yaw=0;pitch=1.52;}
         if(playing&&cameraMode==='fixed'){
-          if(!fixedCameraTarget)fixedCameraTarget=new T.Vector3(0,0.65,0);
+          if(!fixedCameraTarget)fixedCameraTarget=fixedCameraCenter();
           desiredTarget.copy(fixedCameraTarget);target.copy(fixedCameraTarget);
         }
         if(playing&&cameraMode==='topDown')camera.up.set(0,0,-1);else camera.up.set(0,1,0);
@@ -997,7 +1009,7 @@
         if (remaining!==null && Number.isFinite(entry.visit?.remaining)) remaining=Math.ceil(entry.visit.remaining);
       }
       lastTime=performance.now();
-      yaw=cameraMode==='topDown'?0:0.34; pitch=cameraMode==='topDown'?1.52:0.62; zoom=1;fixedCameraTarget=new T.Vector3(0,0.65,0);cameraTransition=null;
+      yaw=cameraMode==='topDown'?0:0.34; pitch=cameraMode==='topDown'?1.52:0.62; zoom=1;fixedCameraTarget=options.playerCameraSettings===true&&cameraMode==='fixed'?fixedCameraCenter():null;cameraTransition=null;
       updateCamera(0,true);
       canvas.focus({preventScroll:true});
       tell('엔진 시작 중…');
