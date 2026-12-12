@@ -71,7 +71,7 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_flag"]')?.textContent.trim()==='true',null,{timeout:5000});
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_text"]')?.textContent.trim()==='완료',null,{timeout:5000});
     await button('browser_action_function').click();
-    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='5',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='9',null,{timeout:5000});
     if((await page.locator('[data-ui-node="browser_action_flag"]').textContent()).trim()!=='false')throw new Error('boolean Game UI binding did not show its initial value');
     await button('browser_action_set_flag').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='true',null,{timeout:5000});

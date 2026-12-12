@@ -223,6 +223,11 @@
     function validSignalPayload(value,type) {
       return type==='boolean'?typeof value==='boolean':type==='number'?typeof value==='number'&&Number.isFinite(value)&&value>=-1000000&&value<=1000000:type==='string'?typeof value==='string'&&Array.from(value).length<=160:false;
     }
+    function validFunctionArgument(value,type,variables) {
+      if(validSignalPayload(value,type))return true;
+      if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='variable'||typeof value.variable!=='string'||Object.keys(value).length!==2)return false;
+      return variables.some(function(item){return item.id===value.variable&&item.type===type;});
+    }
     function defaultFunctionArguments(fn) { return fn.parameters.map(function(parameter){return{parameter:parameter.id,value:defaultSignalPayload(parameter.type)};}); }
     function functionResultVariables(fn) { return actionVariableList('set').filter(function(item){return item.type===fn.returnType;}); }
     function buttonActionAvailable(type) { return type==='emit'?buttonActionSignals().length>0:type==='call'?buttonActionFunctions().length>0:actionVariableList(type).length>0; }
@@ -237,12 +242,13 @@
           if(action.scope!=='project'||!fn||!Array.isArray(action.arguments)||action.arguments.length!==fn.parameters.length)return null;
           if(fn.returnType==='void'?Object.hasOwn(action,'result'):Object.hasOwn(action,'result')&&(typeof action.result!=='string'||!action.result||!functionResultVariables(fn).some(function(item){return item.id===action.result;})))return null;
           var args=new Map();
+          var argumentVariables=buttonActionVariables();
           for(var argIndex=0;argIndex<action.arguments.length;argIndex++) {
             var argument=action.arguments[argIndex];
             if(!argument||typeof argument.parameter!=='string'||args.has(argument.parameter)||!Object.hasOwn(argument,'value')||!fn.parameters.some(function(parameter){return parameter.id===argument.parameter;}))return null;
             args.set(argument.parameter,argument.value);
           }
-          if(!fn.parameters.every(function(parameter){return args.has(parameter.id)&&validSignalPayload(args.get(parameter.id),parameter.type);}))return null;
+          if(!fn.parameters.every(function(parameter){return args.has(parameter.id)&&validFunctionArgument(args.get(parameter.id),parameter.type,argumentVariables);}))return null;
           editable.push(actionDraft('call',fn.id,{arguments:fn.parameters.map(function(parameter){return{parameter:parameter.id,value:args.get(parameter.id)};}),result:action.result||''}));
           continue;
         }
@@ -447,13 +453,20 @@
               }),true);
               currentFunction.parameters.forEach(function(parameter){
                 var argument=currentAction.arguments.find(function(item){return item.parameter===parameter.id;});
+                var variableEntries=buttonActionVariables().filter(function(item){return item.type===parameter.type;}),isVariable=argument.value?.kind==='variable';
                 var changeArgument=function(value){
                   var next=currentAction.arguments.map(function(item){return{parameter:item.parameter,value:item.value};});
                   var target=next.find(function(item){return item.parameter===parameter.id;});
                   target.value=value;replaceAction(index,'call',currentAction.function,{arguments:next,result:currentAction.result||''});
                 };
                 var caption='인자 · '+parameter.name;
-                if(parameter.type==='boolean')appendProperty(fields,caption,checkControl(argument.value,changeArgument),true);
+                if(variableEntries.length)appendProperty(fields,'인자 입력 · '+parameter.name,selectControl(isVariable?'variable':'literal',[{value:'literal',label:'직접 값'},{value:'variable',label:'게임 변수'}],function(value){
+                  changeArgument(value==='variable'?{kind:'variable',variable:variableEntries[0].id}:defaultSignalPayload(parameter.type));
+                }),true);
+                if(isVariable)appendProperty(fields,'게임 변수 · '+parameter.name,selectControl(argument.value.variable,variableEntries.map(function(item){return{value:item.id,label:item.name+' ('+item.type+')'};}),function(value){
+                  changeArgument({kind:'variable',variable:value});
+                }),true);
+                else if(parameter.type==='boolean')appendProperty(fields,caption,checkControl(argument.value,changeArgument),true);
                 else if(parameter.type==='number')appendProperty(fields,caption,numberControl(argument.value,-1000000,1000000,.1,changeArgument),true);
                 else appendProperty(fields,caption,textControl(argument.value,160,changeArgument),true);
               });
@@ -502,7 +515,7 @@
             setButtonActions(currentButtonActions.concat([actionDraft(type,defaultVariable.id,type==='toggle'?undefined:type==='add'?1:defaultVariable.initial)]));
           });
           appendProperty(fields,'추가할 행동',addActionType,true);appendProperty(fields,'',addActionButton,true);
-          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 하고 프로젝트 함수 호출은 boolean·number·string literal 인자와 같은 타입의 game 반환 변수만 사용합니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
+          appendProperty(fields,'실행 범위',element('p','저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 하고 프로젝트 함수 인자는 boolean·number·string 직접 값 또는 같은 타입의 game 변수이며 반환값은 같은 타입의 game 변수에 저장하거나 버릴 수 있습니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.','field-note'),true);
         }
       }
       if(selected.type==='image') {
