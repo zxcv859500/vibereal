@@ -69,7 +69,7 @@
       "actions": [
         "Narrowed the remaining clause to actual in-game value-update scenarios, native composition/input acceptance, general action authoring, and AI changes in d830896."
       ],
-      "retest": "Clean plan re-review at e95e995; final-head re-review pending.",
+      "retest": "Finding fixed in d830896; clean plan re-review at e95e995 and round 3 at 14ed9b5.",
       "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657108781"
     },
     {
@@ -82,7 +82,7 @@
       "actions": [
         "Added explicit UI3 promotion confirmation, preserving the unbound draft on cancel. Added a line-based bounded string-list fallback editor; over-limit initial lists now start with an empty fallback and remain selectable. Added browser coverage for 10-item source list, cancel/accept, and fallback editing."
       ],
-      "retest": "Game UI Node suite 83/83 and browser integration passed at e95e995; fix at 98312cc also passed both; final-head re-review pending.",
+      "retest": "Fix committed in 2b9fdfc; Game UI Node 83/83 and browser integration passed, with no new findings in code re-review round 3 at 14ed9b5.",
       "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657149746"
     },
     {
@@ -94,7 +94,7 @@
       "actions": [
         "Raised the textarea maxlength to 2048 code units (the maximum UTF-16 size of 1024 scalars) and added browser coverage for 8×120 emoji lines (967 scalars)."
       ],
-      "retest": "The 2048-code-unit limit and emoji regression passed browser integration at 98312cc; final plan/code re-review pending.",
+      "retest": "Unicode limit fix committed in 98312cc; browser integration passed; no actionable findings in plan re-review round 3 at 14ed9b5.",
       "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657365704"
     },
     {
@@ -106,8 +106,28 @@
       "actions": [
         "Raised the textarea maxlength to 2048 code units and added browser coverage for 8×120 emoji lines (967 scalars)."
       ],
-      "retest": "The 2048-code-unit limit and emoji regression passed browser integration at 98312cc; final plan/code re-review pending.",
+      "retest": "Unicode limit fix committed in 98312cc; Game UI Node 83/83 and browser integration passed; no actionable findings in code re-review round 3 at 14ed9b5.",
       "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657377939"
+    },
+    {
+      "reviewed_head": "14ed9b581f828db424b7e4ede30471f7b9a1b2c2",
+      "scope": "independent code review round 3",
+      "findings": [],
+      "actions": [
+        "Confirmed the UI3 confirmation/cancel behavior, bounded fallback for a ten-item source list, and 2048 UTF-16-unit textarea limit."
+      ],
+      "retest": "Game UI Node suite 83/83 and local Linux Studio API + Chromium integration passed.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657452978"
+    },
+    {
+      "reviewed_head": "14ed9b581f828db424b7e4ede30471f7b9a1b2c2",
+      "scope": "independent plan and evidence review round 3",
+      "findings": [],
+      "actions": [
+        "Confirmed remaining-work wording, feature scope, UI3/fallback/Unicode documentation, local-only evidence, and all nine source hashes."
+      ],
+      "retest": "No actionable documentation or evidence findings.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657455349"
     }
   ]
 }
