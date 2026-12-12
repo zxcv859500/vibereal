@@ -1,0 +1,46 @@
+{
+  "feature": "INPUT-03 standalone HTML camera continuity across level entry and respawn",
+  "verified_at_utc": "2026-12-12T13:42:02Z",
+  "base_commit": "d9415a1a21a8cc9e3a0e824db295c8b9dec23f32",
+  "source_commit": "c49dc1d1016bd2a8db9f3eb9c30402d24f3ea9c5",
+  "environment": {
+    "os": "Linux x86_64",
+    "node": "v24.22.3"
+  },
+  "behavior": [
+    "The follow, first-person, top-down, and fixed camera presets remain selected across runtime level entry.",
+    "Fixed camera framing is recalculated from destination-level mesh bounds, including levels translated away from the world origin.",
+    "All four presets retain their view policy when a controller is moved and then restored by a runtime respawn action.",
+    "First-person and tracking views follow the restored controller; fixed framing remains stationary and keeps the respawn point in view.",
+    "Runtime entry now initializes camera framing and clears stale obstruction state through one camera lifecycle helper."
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/engine.test.cjs tests/levels.test.cjs tests/simulation_lifecycle.test.cjs",
+      "result": "95/95 pass",
+      "log": "node-targeted.log"
+    },
+    {
+      "commands": [
+        "node --check web/engine.js",
+        "node --check tests/engine.test.cjs",
+        "git diff --check"
+      ],
+      "result": "pass"
+    }
+  ],
+  "github_actions": {
+    "commit_message_skip_ci": true,
+    "started_or_rerun": false,
+    "local_results_published_as_checks": false
+  },
+  "limitations": [
+    "Camera state and matrices were exercised through the deterministic Linux Node runtime with a synthetic WebGL renderer; physical browser GPU output was not tested.",
+    "macOS and Windows native builds, GUI, GPU, and device acceptance are outside this standalone HTML camera slice."
+  ],
+  "source_sha256": {
+    "web/engine.js": "76c59e399aa5199064c76d9af2a7e0e8c329b6589d04845bf0bff3ae11234ae6",
+    "tests/engine.test.cjs": "f482fb337869d0a14a8e07dc92a90dbf4df5daa59fb5f59de7691f98cc0d086d",
+    "node-targeted.log": "e8eefca39a329de5cb9539c5b6fc15555b9115b44953e2c11ea2f53c65038482"
+  }
+}
