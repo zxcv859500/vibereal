@@ -1,7 +1,7 @@
 {
   "date": "2026-12-12",
   "milestone": "GAME-03 browser quest and reward data editor",
-  "status": "implemented-and-locally-verified; PR #225 open, six actionable findings across three review rounds fixed, final independent re-review pending",
+  "status": "implemented-and-locally-verified; PR #225 open, seven actionable findings across four review rounds fixed, final independent re-review pending",
   "branch": "codex/game03-browser-quest-reward-data-20261212",
   "base_commit": "fb9932b2cf82adfd5a217467132802dad5cef32b",
   "implementation": [
@@ -33,7 +33,7 @@
       "log": "logs/node-focused.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-evidence/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-final/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
       "exit_code": 0,
       "result": "PASS; Chromium edited inactive-level-only variables, cleared enum options on a type change, preserved unsupported data on its source level, checked add/delete undo and redo across levels, and retained a rejected draft.",
       "log": "logs/browser-quest-data.log"
@@ -69,8 +69,8 @@
     "tests/quest-data.test.cjs": "40fcf95237fe9fc88d8d5dfbbd177609795fed6aa138d25ae668ad062ad740a2",
     "tests/browser-quest-data.cjs": "ccffb32341e055edf7ea0a9f95eb3cdb651e23d8d93fa56c785ed33be545f7a1",
     "package.json": "2755b6f822a5d393bb0f62f98305bb7d1f7149b5b5f2c89d6a30bb4310e44178",
-    "docs/REMAINING-WORK.ko.md": "65ac93b60c7d385f76fef9ee1eadaa82046a90dc2bc94640491ad5a0c356781f",
-    "docs/ROADMAP.ko.md": "6537799baa9355c0d5924c121fce9cea2940c8291791d1e35f8e5b19606ba9de"
+    "docs/REMAINING-WORK.ko.md": "490661b17b55a9cf0db35323b6f82b061647db5100e1b7efba97285253935173",
+    "docs/ROADMAP.ko.md": "0f48cd9a4e95fa671c99c4bf6c649d9b5bc718a3f35a242a02ad63deef69a3bf"
   },
   "limitations": [
     "This is a local Linux verification record, not a GitHub status check. No Actions run was started or rerun.",
@@ -80,7 +80,7 @@
   "pull_request": {
     "number": 225,
     "url": "https://github.com/zxcv859500/vibereal/pull/225",
-    "status": "open at the time of this evidence snapshot; six findings across three review rounds fixed; final independent re-review requested",
+    "status": "open at the time of this evidence snapshot; seven findings across four review rounds fixed; final independent re-review requested",
     "branch": "codex/game03-browser-quest-reward-data-20261212"
   },
   "review_findings": [
@@ -119,6 +119,12 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644809499",
       "finding": "The version test made a logic-7 fixture invalid by retaining composite array variables that require logic 8.",
       "resolution": "The fixture removes composite variables, starts from a valid scene 10 / logic 6 project, checks string-list promotion to 12 / 8, and validates the restored scene with the real JavaScript engine validator."
+    },
+    {
+      "id": 7644963076,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644963076",
+      "finding": "The verification summary and command manifest pointed to different Chromium fixture paths.",
+      "resolution": "Aligned the summary command, browser_fixture instance_file, and commands.json to /tmp/vibereal-quest-data-review-final/instance.json on port 45130."
     }
   ]
 }
