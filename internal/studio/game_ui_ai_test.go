@@ -296,6 +296,45 @@ func TestGameUIAIScreenAndNodeReplacementPreserveUI6Translations(t *testing.T) {
 	}
 }
 
+func TestGameUIAIRejectsProviderAuthoredTranslations(t *testing.T) {
+	p := gameUITestProject(t).editable()
+	p.UI.Version = 6
+	screen := p.UI.Screens[0]
+	buttonIndex := slices.IndexFunc(screen.Nodes, func(node GameUINode) bool { return node.Type == "button" })
+	if buttonIndex < 0 {
+		t.Fatal("test fixture has no button")
+	}
+	button := screen.Nodes[buttonIndex]
+	button.Translations = GameUITranslations{"en": "Provider override"}
+	localizedScreen := screen
+	localizedScreen.Nodes = slices.Clone(screen.Nodes)
+	localizedScreen.Nodes[buttonIndex] = button
+	cases := map[string]GameUIEdit{
+		"node create":    {Type: "nodeCreate", ScreenID: screen.ID, Node: &button},
+		"node replace":   {Type: "nodeReplace", ScreenID: screen.ID, Node: &button},
+		"screen create":  {Type: "screenCreate", Screen: &localizedScreen},
+		"screen replace": {Type: "screenReplace", Screen: &localizedScreen},
+	}
+	for name, operation := range cases {
+		t.Run(name, func(t *testing.T) {
+			patch := GameUIEditPatch{UIVersion: gameUITestPointer(6), Operations: []GameUIEdit{operation}}
+			raw := gameUITestJSON(t, patch)
+			var decoded GameUIEditPatch
+			if err := json.Unmarshal(raw, &decoded); err == nil || !strings.Contains(err.Error(), "번역") {
+				t.Fatal("provider-authored translation map accepted", err)
+			}
+			next := p.editable()
+			before := gameUITestJSON(t, next)
+			if err := applyGameUIEditPatch(&next, &patch); err == nil || !strings.Contains(err.Error(), "번역") {
+				t.Fatal("programmatic provider patch accepted a translation map", err)
+			}
+			if !bytes.Equal(before, gameUITestJSON(t, next)) {
+				t.Fatal("rejected provider translation changed the project")
+			}
+		})
+	}
+}
+
 func TestGameUIAIAsymmetricPaddingMatchesSharedProjection(t *testing.T) {
 	for _, provider := range []string{"openai", "ollama"} {
 		_, instructions, _ := editFormat(provider, "왼쪽 11, 위 23, 오른쪽 37, 아래 41의 여백을 가진 화면을 만들어 줘")

@@ -81,6 +81,19 @@ func (op *GameUIEdit) UnmarshalJSON(raw []byte) error {
 	if err := decodeGameUI(raw, &next, names, names); err != nil {
 		return err
 	}
+	// Project loading accepts authored translations, but provider-authored maps
+	// are deliberately outside the AI edit contract. Reject them before a
+	// create/replace operation can replace protected localized copy.
+	if next.Node != nil && next.Node.Translations != nil {
+		return errors.New("AI 게임 UI 변경은 번역 문구를 직접 작성할 수 없습니다. 게임 UI 작성기를 사용하세요.")
+	}
+	if next.Screen != nil {
+		for _, node := range next.Screen.Nodes {
+			if node.Translations != nil {
+				return errors.New("AI 게임 UI 변경은 번역 문구를 직접 작성할 수 없습니다. 게임 UI 작성기를 사용하세요.")
+			}
+		}
+	}
 	*op = GameUIEdit(next)
 	return nil
 }
@@ -277,9 +290,9 @@ func applyGameUIEditPatch(project *GameProject, patch *GameUIEditPatch) error {
 	return nil
 }
 
-// The strict AI node schema does not let providers write arbitrary locale-map
-// keys. Preserve authored translations across same-ID text/button replacement
-// so a routine AI edit cannot erase the user's localized copy.
+// The AI patch decoder rejects provider-authored locale maps. Preserve authored
+// translations across same-ID text/button replacement so a routine edit
+// cannot erase the user's localized copy.
 func inheritGameUITranslations(next *GameUINode, previous GameUINode) {
 	if next == nil || next.Translations != nil || previous.Translations == nil || next.Type != "text" && next.Type != "button" {
 		return
