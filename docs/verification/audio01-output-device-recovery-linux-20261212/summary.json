@@ -71,9 +71,9 @@
     "tests/native_audio_stream.cpp": "f2e0c4a6f1002ca407c6c5ef31688c28f4eb2a6544bc9746f5b961ec72fc00cf",
     "tests/native_wav_asset_library_wiring.py": "f9750cf577597d97bb5e17648d7b1f1aa4ad3bd96f50049cd55c61bea0f666b6",
     "tools/build_macos_desktop.py": "01c0f7a0517e4cc3b63b6f12863ce9a16da730fa8f55df435c1ec0a9d19e4b71",
-    "docs/ASSET-02-AUDIO-WAV.ko.md": "5c93a4124e3f165e50bfd34c4d53392a5e382637b710cfcae4cd25a1dae36958",
-    "docs/ROADMAP.ko.md": "48a672ee6a29f9961d8d1af16e7f1c0bd56dc029728559f85e2d01a120bad18e",
-    "docs/REMAINING-WORK.ko.md": "e6e066de2312e4ac6b79ae06e1e53f2816f71b187b0431623bfc2243a11a6f27"
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "a329600a6907a4077e024a82e177a43492350b65d448a2b97c865cdd97caca5c",
+    "docs/ROADMAP.ko.md": "6ebae28c4f352347b3a92ef678c966496ae134faf529d967b83cf0875bcd42ee",
+    "docs/REMAINING-WORK.ko.md": "61c8aec76dee094d4b990651c99d35f3ac14aea1db5b159b7eda0c8e113f2992"
   },
   "not_verified": [
     "macOS Objective-C++ compilation and package link: Apple SDK/xcrun is unavailable in this Linux environment.",
@@ -98,9 +98,14 @@
       "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655258973",
       "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655307462",
       "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655491438",
-      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655490183"
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655490183",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655535771",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655546663",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655554287",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655576935",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655595653"
     ],
-    "review_fix_status": "First and second-round findings and third-round macOS retry/checkpoint findings are addressed in the tested working tree. The third-round evidence whitespace and unsupported storage-figure finding is corrected. Independent code and plan/document re-reviews are pending.",
+    "review_fix_status": "All code and plan/document findings were addressed through separate PR Conversation comments and iterative review. Final independent code review at head 7297269aff8bd17cfe57c79063e9eb7c3ea8beed and plan/document review at head e9e3a4792967b4726e872c8e3f3404dfb2108bd7 found no actionable issues. PR #236 was squash merged.",
     "pr_metadata_updated_at_utc": "2026-12-12T16:23:32Z"
   },
   "tested_source_state": {
@@ -117,5 +122,39 @@
       "command": "Docker Debian bookworm-slim: apt-get install g++-mingw-w64-x86-64, then compile a translation unit including native/desktop/windows/runtime_audio.hpp",
       "result": "The Debian image pulled and package indexes downloaded. MinGW package unpack failed with No space left on device (678 MB additional space required), so compilation did not run. The temporary image and source file were removed."
     }
-  ]
+  ],
+  "merge_closeout": {
+    "pr_number": 236,
+    "state_after_merge": "closed",
+    "merged": true,
+    "merge_method": "squash",
+    "head_sha": "e9e3a4792967b4726e872c8e3f3404dfb2108bd7",
+    "source_code_fix_commit_sha": "7297269aff8bd17cfe57c79063e9eb7c3ea8beed",
+    "merge_commit_sha": "a5ebd9aefe68d847d67b0856a11ad66722d2c6ec",
+    "merged_at_utc": "2026-12-12T16:30:28Z",
+    "verification_status_observed_at_utc": "2026-12-12T16:31:00Z",
+    "head_pull_request_workflow_runs": [],
+    "head_combined_statuses": [],
+    "merge_commit_push_workflow_runs": [],
+    "merge_commit_combined_statuses": [],
+    "actions_manually_started_or_rerun": false,
+    "final_code_review": {
+      "head_sha": "7297269aff8bd17cfe57c79063e9eb7c3ea8beed",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655546663"
+    },
+    "final_plan_review": {
+      "head_sha": "e9e3a4792967b4726e872c8e3f3404dfb2108bd7",
+      "result": "no actionable findings",
+      "comment": "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655576935"
+    },
+    "branch_cleanup": {
+      "local_feature_branch_deleted": true,
+      "remote_feature_branch_deleted": true,
+      "remote_heads_after_cleanup": [
+        "main"
+      ]
+    },
+    "remote_branches_observed_before_cleanup": 2
+  }
 }
