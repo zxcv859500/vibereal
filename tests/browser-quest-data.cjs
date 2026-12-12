@@ -17,6 +17,21 @@ async function main(){
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!document.querySelector('#level-control').hidden,{timeout:15000});
+    await page.evaluate(async()=>{
+      const response=await fetch('/api/project');
+      if(!response.ok)throw new Error('could not read browser test project: '+response.status);
+      const current=await response.json(),game=current.game;
+      if(!game||game.levels.length<2)throw new Error('fixture must be a multi-level format-13 Game UI project');
+      const inactive=game.levels.find(level=>level.id!==game.activeLevelId);
+      if(!inactive)throw new Error('fixture does not have an inactive level');
+      const variables=inactive.scene.logic.variables;
+      if(!variables.some(item=>item.id==='vaultOnly'))variables.push({id:'vaultOnly',name:'금고 전용 변수',scope:'game',type:'boolean',initial:false});
+      if(!variables.some(item=>item.id==='vaultPacked'))variables.push({id:'vaultPacked',name:'금고 복합 데이터',scope:'game',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'number'}}},initial:[3,4]});
+      const saved=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision})});
+      if(!saved.ok)throw new Error('could not seed inactive-level variables: '+saved.status+' '+await saved.text());
+    });
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>!document.querySelector('#level-control').hidden,{timeout:15000});
     await page.locator('#stage canvas').waitFor({timeout:15000});
     assert.equal(await page.locator('[data-action="quest-data"]').evaluate(button=>button.hidden),false,'the quest-data menu should appear for a format-13 Game UI project');
     await page.locator('#project-menu-button').click();
@@ -34,6 +49,9 @@ async function main(){
     await row.locator('[data-quest-field="name"]').fill('브라우저 보상 목록');
     await row.locator('[data-quest-field="type"]').selectOption('stringList');
     await row.locator('[data-quest-field="initial"]').fill('["열쇠", "보석"]');
+    const inactiveOnlyIndex=await page.locator('[data-quest-field="id"]').evaluateAll(inputs=>inputs.findIndex(input=>input.value==='vaultOnly'));
+    assert.notEqual(inactiveOnlyIndex,-1,'the editor must include a game variable declared only on an inactive level');
+    await page.locator('[data-quest-row]').nth(inactiveOnlyIndex).locator('[data-quest-field="initial"]').fill('true');
     await page.locator('#quest-data-apply').click();
     await page.waitForFunction(()=>!document.querySelector('#quest-data-dialog').open||!document.querySelector('#quest-data-error').hidden,{timeout:15000});
     if(await page.locator('#quest-data-dialog').evaluate(dialog=>dialog.open))
@@ -48,7 +66,25 @@ async function main(){
       assert.equal(variable.type,'array');
       assert.deepEqual(variable.initial,['열쇠','보석']);
       assert.equal(variable.typeSchema.root.items.kind,'string');
+      assert.equal(level.scene.logic.variables.find(item=>item.id==='vaultOnly').initial,true,'an editable variable declared only on an inactive level must be edited and synced');
     }
+    const inactive=saved.game.levels.find(level=>level.id!==saved.game.activeLevelId);
+    const active=saved.game.levels.find(level=>level.id===saved.game.activeLevelId);
+    assert.deepEqual(inactive.scene.logic.variables.find(item=>item.id==='vaultPacked').initial,[3,4],'unsupported variable should remain on its original level');
+    assert.equal(active.scene.logic.variables.some(item=>item.id==='vaultPacked'),false,'unsupported variable should not be copied from another level');
+
+    await page.locator('#undo').click();
+    await page.waitForFunction(async id=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.levels.every(level=>!level.scene.logic.variables.some(item=>item.id===id)
+        &&level.scene.logic.variables.find(item=>item.id==='vaultOnly')?.initial===false);
+    },variableID,{timeout:15000});
+    await page.locator('#redo').click();
+    await page.waitForFunction(async id=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.levels.every(level=>level.scene.logic.variables.some(item=>item.id===id)
+        &&level.scene.logic.variables.find(item=>item.id==='vaultOnly')?.initial===true);
+    },variableID,{timeout:15000});
 
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="quest-data"]').click();

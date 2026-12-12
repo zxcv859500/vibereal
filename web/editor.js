@@ -253,8 +253,8 @@
     } catch (error) { notice(error.message); }
     finally { button.disabled = false; }
   }
-  function snapshot() {
-    return {scene, selectedId, selectedIds: selectedIds.slice()};
+  function snapshot(projectGameData = null) {
+    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData};
   }
   function validateCandidate(next, sourceProject = browserProject) {
     // Format 12 custom scenes can run with zero controllers. Promote older
@@ -267,10 +267,10 @@
       throw new Error(sourceProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
     return checked;
   }
-  function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true) {
+  function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true, projectGameData = null) {
     const checked = validateCandidate(next);
     if (record) {
-      undoStack.push(snapshot());
+      undoStack.push(snapshot(projectGameData));
       if (undoStack.length > 80) undoStack.shift();
       redoStack.length = 0;
     }
@@ -357,7 +357,7 @@
   }
   function openQuestDataDialog() {
     if (!hasQuestDataProject() || mode !== "edit" || pending || previewBusy || graphicsSaving || conflict) return;
-    const variables = window.VibeQuestData.editableGameVariables(scene.logic?.variables || []);
+    const variables = window.VibeQuestData.editableGameVariables(window.VibeQuestData.projectGameVariables(browserProject));
     const rows = $("quest-data-rows"); rows.replaceChildren();
     variables.forEach(value => appendQuestDataRow(rows,value));
     $("quest-data-error").hidden = true;
@@ -392,6 +392,7 @@
       if (needsSave || queuedScene || saveActive) await flushSave();
       if (conflict || needsSave) throw new Error("먼저 대기 중인 프로젝트 저장을 해결한 뒤 다시 적용하세요.");
       const entries = readQuestDataRows();
+      const previousGameData = window.VibeQuestData.snapshotProjectGameData(browserProject);
       const updated = window.VibeQuestData.syncProject(browserProject,entries);
       if (JSON.stringify(updated) === JSON.stringify(browserProject)) {
         $("quest-data-dialog").close(); notice("퀘스트·보상 데이터 변경 사항이 없습니다."); return;
@@ -402,7 +403,7 @@
       const saved = await backend("/api/project","PUT",{game:project,baseRevision:diskRevision});
       diskRevision = saved.revision || diskRevision;
       browserProject = updated;
-      apply(checked,selectedId,true,selectedIds,false);
+      apply(checked,selectedId,true,selectedIds,false,previousGameData);
       showSave("자동 저장됨");
       $("quest-data-dialog").close();
       notice("퀘스트·보상 데이터를 모든 레벨에 적용했습니다.");
@@ -458,7 +459,8 @@
   function travel(from, to) {
     if (!from.length || mode !== "edit") return;
     const old = from.pop();
-    to.push(snapshot());
+    to.push(snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null));
+    if (old.projectGameData) browserProject = window.VibeQuestData.restoreProjectGameData(browserProject,old.projectGameData);
     apply(old.scene, old.selectedId, false, old.selectedIds);
   }
   function selectObject(id, focus = false, event = null) {
