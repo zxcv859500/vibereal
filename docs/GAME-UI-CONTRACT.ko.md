@@ -26,7 +26,7 @@
 
 ## 문자열 목록 바인딩 v3
 
-UI 형식 3은 UI2 버튼 동작을 그대로 포함하고, text 슬롯에 제한된 `stringList`를 추가한다. UI1/2 자료는 계속 UI1/2로 읽고 저장하며, 목록을 추가하는 편집기는 제작자의 확인을 받은 뒤에만 UI3으로 올린다. 목록 기본값은 JSON 문자열 배열로 편집한다. Go 프로젝트 validator, JavaScript layout/runtime, enginewire 작업 경계와 native projection parser가 같은 크기 제한을 적용한다. 실행 화면에는 현재 바인딩된 변수만 넘기며, 상한을 넘긴 동적 게임 목록은 보존하고 화면 fallback으로 대체한다.
+UI 형식 3은 UI2 버튼 동작을 그대로 포함하고, text 슬롯에 제한된 `stringList`를 추가한다. UI1/2 자료는 계속 UI1/2로 읽고 저장하며, 목록을 추가하는 편집기는 제작자의 확인을 받은 뒤에만 UI3으로 올린다. 목록 기본값은 JSON 문자열 배열로 편집한다. Go 프로젝트 validator, JavaScript layout/runtime, enginewire 작업 경계와 native projection parser가 같은 크기 제한을 적용한다. fallback과 표시값은 최대 8개·항목당 120 Unicode scalar·줄바꿈 포함 1024 scalar다. 허용되는 게임 목록 원본이 표시 한도를 넘으면 연결을 거절하지 않으며 편집기는 해당 목록을 fallback으로 복사하지 않고 빈 fallback을 제공한다. 실행 화면에는 현재 바인딩된 변수만 넘기며, 상한을 넘긴 동적 게임 목록은 보존하고 화면 fallback으로 대체한다.
 
 ## 모달 페이지 이동 v4
 

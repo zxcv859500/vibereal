@@ -63,6 +63,16 @@ async function main(){
       return project.game.version===13&&project.game.ui?.screens[0]?.name==='새 타이틀';
     },null,{timeout:15000});
 
+    await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project')).json(),game=current.game;
+      const first=game.levels.find(level=>level.id==='a');first.scene.logic.version=8;
+      first.scene.logic.variables.push({id:'longQuestLog',name:'긴 퀘스트 목록',scope:'game',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}},initial:Array.from({length:10},(_,index)=>'기록 '+index)});
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision})});
+      if(!response.ok)throw new Error('Could not seed the long-list variable: '+response.status+' '+await response.text());
+    });
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-new-node-type').selectOption('text');
@@ -126,6 +136,38 @@ async function main(){
     await page.locator('#game-ui-new-role').selectOption('hud');
     await page.locator('#game-ui-add-screen').click();
     const hudID=await page.locator('#game-ui-screen').inputValue();
+    await page.locator('#game-ui-new-node-type').selectOption('text');
+    await page.locator('#game-ui-add-node').click();
+    const scoreNodeID=await page.locator('#game-ui-node').inputValue();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'텍스트'}).locator('input[type="text"]').fill('점수');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'문구 변수'}).locator('select').selectOption('game:coins');
+    assert.equal((await page.locator('#game-ui-preview [data-ui-node="'+scoreNodeID+'"]').textContent()).trim(),'0','the text preview should use a bound variable fallback');
+    await page.locator('#game-ui-new-node-type').selectOption('text');
+    await page.locator('#game-ui-add-node').click();
+    const questNodeID=await page.locator('#game-ui-node').inputValue();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'텍스트'}).locator('input[type="text"]').fill('퀘스트 기록');
+    const questBinding=page.locator('#game-ui-node-fields label').filter({hasText:'문구 변수'}).locator('select');
+    assert.ok((await questBinding.locator('option').allTextContents()).some(label=>label.includes('긴 퀘스트 목록')),'a valid project string list longer than the UI display budget remains bindable');
+    const declinedPrompt=page.waitForEvent('dialog');
+    const declineSelection=questBinding.selectOption('game:longQuestLog');
+    const declineDialog=await declinedPrompt;
+    assert.equal(declineDialog.type(),'confirm','string-list bindings should explain the UI3 promotion');
+    await declineDialog.dismiss();
+    await declineSelection;
+    assert.equal(await questBinding.inputValue(),'','declining UI3 promotion should preserve the unbound draft');
+    const acceptedPrompt=page.waitForEvent('dialog');
+    const acceptSelection=questBinding.selectOption('game:longQuestLog');
+    const acceptDialog=await acceptedPrompt;
+    await acceptDialog.accept();
+    await acceptSelection;
+    const questFallback=page.locator('#game-ui-node-fields label').filter({hasText:'문구 fallback'}).locator('textarea');
+    assert.equal(await questFallback.inputValue(),'','a source list longer than the UI limit should start with a safe editable fallback');
+    const emojiFallback=Array(8).fill('🙂'.repeat(120)).join('\n');
+    assert.equal(Array.from(emojiFallback).length,967,'the fallback should stay inside the Unicode-scalar budget');
+    assert.ok(emojiFallback.length>1024&&emojiFallback.length<=2048,'supplementary characters should fit the textarea’s UTF-16 limit');
+    assert.equal(await questFallback.getAttribute('maxlength'),'2048','the textarea should allow the UTF-16 expansion of the scalar budget');
+    await questFallback.fill(emojiFallback);
+    await questFallback.dispatchEvent('change');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -133,14 +175,16 @@ async function main(){
     await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
     await page.locator('#game-ui-node-fields select').last().selectOption('screen:'+pauseID);
     await page.locator('#game-ui-apply').click();
-    await page.waitForFunction(async({pauseID,hudID,pauseButtonID})=>{
+    await page.waitForFunction(async({pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID})=>{
       const project=await(await fetch('/api/project')).json(),ui=project.game.ui,pause=ui?.screens.find(item=>item.id===pauseID),hud=ui?.screens.find(item=>item.id===hudID);
       return Boolean(project.game.version===13&&ui?.version===4&&pause&&pause.role==='pause'&&pause.modal
         &&pause.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume')
+        &&hud&&hud.nodes.some(node=>node.id===scoreNodeID&&node.type==='text'&&node.text==='점수'&&node.bindings?.text?.variable==='game:coins'&&node.bindings?.text?.type==='number'&&node.bindings?.text?.fallback===0)
+        &&hud&&hud.nodes.some(node=>node.id===questNodeID&&node.type==='text'&&node.bindings?.text?.variable==='game:longQuestLog'&&node.bindings?.text?.type==='stringList'&&node.bindings?.text?.fallback?.length===8&&node.bindings?.text?.fallback.every(line=>Array.from(line).length===120))
         &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID));
-    },{pauseID,hudID,pauseButtonID},{timeout:15000});
+    },{pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID},{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, and authored a HUD button that opens a custom modal pause screen with a resume button.\n');
+    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, bound HUD text to game variables, confirmed UI3 promotion, saved a bounded Unicode string-list fallback for a ten-item source list, and routed a HUD button to a custom modal pause screen with a resume button.\n');
   }finally{await browser.close();}
 }
 

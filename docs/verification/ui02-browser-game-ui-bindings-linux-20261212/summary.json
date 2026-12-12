@@ -1,0 +1,133 @@
+{
+  "feature": "UI-02 browser Game UI game-variable bindings",
+  "date": "2026-12-12",
+  "base_branch": "main",
+  "base_commit": "add59854ad35d83f6e0c2195de17dcb6d08841c2",
+  "feature_branch": "codex/ui02-browser-game-ui-bindings-20261212",
+  "source_commit": "98312cc98357e1aa9aeecfd401bcae3eb90e8b05",
+  "environment": {
+    "os": "Linux x86_64",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+    "temporary_filesystem": "/dev/shm (tmpfs; used after overlay had only 46 MiB free)"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS",
+      "passed": 83,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "TMPDIR=/dev/shm/tmp-ui02 go run . --serve --data-dir /dev/shm/vibereal-ui02-browser-bindings --port 0",
+      "result": "PASS: local Studio API served the embedded current web source"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/tmp-ui02 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-browser-bindings/instance.json npm run test:browser:game-ui-authoring",
+      "result": "PASS after review fix: Chromium created and saved scalar/string-list bindings, confirmed and declined UI3 promotion, edited a fallback for a ten-item valid source list, and saved eight lines of 120 emoji (967 Unicode scalars) within the shared validator limit. Existing PNG import, stale async import, project undo/redo, and stale-revision scenarios also passed."
+    },
+    {
+      "command": "node --check web/game-ui/designer.js && node --check web/game-ui/designer-dialog.js && node --check tests/game-ui-designer.test.cjs && node --check tests/browser-game-ui-authoring.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "7ea71ce5e50d9d5eb15a4722718db80ddb33355083e67c57d4c9a083bf7d5499",
+    "docs/REMAINING-WORK.ko.md": "63856bb75fff2e22d41eacac244bc78b99a2e1927ece849105ee26f067b68d57",
+    "docs/ROADMAP.ko.md": "cf0c67d31bfdb35c2de7cdbd1a1d5c759113e5226e4ad3ca7b62dbbac078f3b5",
+    "web/manual.html": "541a5343f1a35f1b014fb387552835a014434ff7b399688d3bb24ab977360d70",
+    "tests/browser-game-ui-authoring.cjs": "2a2ef840118cbefc204e188eed1ab8e52aa75f6e1c9b372a2db85759ffd4aacb",
+    "tests/game-ui-designer.test.cjs": "2f3aaa309efd69dfb247411bf21897fef72b5c5e8b1dfae011d9cc45a8cdc459",
+    "web/game-ui/designer.js": "bfc7aa3559b0332666c9d1cd963a0412720cf7ea7eb7f7a76d98024e078f7bcb",
+    "web/game-ui/designer-dialog.js": "99e33616c71ed81eae72490a64af27bda89348c3ef6bc1776ce1a18335b21a91",
+    "web/editor.css": "2044ebecedd4760699c4af1ab08d9e70745ad51204a4c1f197314de9d022afab"
+  },
+  "test_harness_history": [
+    "The first new projection test expected an invisible node to be omitted; the shared projection intentionally retains the node with visible=false. The assertion was corrected and the complete Game UI target suite passed.",
+    "The first browser integration server attempt could not create its /tmp overlay data directory because the overlay had only 46 MiB available. Moving server data and Chromium temporary files to /dev/shm allowed the integration to pass.",
+    "The browser integration keeps its project-format-12 seed to verify the 12→13 save and undo/redo path. It adds the composite string-list variable only after the project reaches format 13 and its logic format is promoted to 8."
+  ],
+  "limitations": [
+    "Local Linux/Chromium results are not GitHub status checks. The agent did not start, rerun, or cancel GitHub Actions.",
+    "The browser authoring screen currently offers project game-scope variables: scalar/string-list text bindings and boolean visible/enabled bindings. Level-only variables and arbitrary UI action editing remain separate work.",
+    "The browser preview displays binding fallbacks; it does not receive live gameplay variable updates or execute button actions.",
+    "Native GPU rendering/input, packaged-player behavior, and macOS/Windows device acceptance were not exercised."
+  ],
+  "review_history": [
+    {
+      "reviewed_head": "e31822a161972656808586fb8a81b12880b152f6",
+      "scope": "independent plan and evidence review round 1",
+      "findings": [
+        "P3: the remaining-work row repeated “variable bindings” without distinguishing the new browser authoring from live/native acceptance."
+      ],
+      "actions": [
+        "Narrowed the remaining clause to actual in-game value-update scenarios, native composition/input acceptance, general action authoring, and AI changes in d830896."
+      ],
+      "retest": "Finding fixed in d830896; clean plan re-review at e95e995 and round 3 at 14ed9b5.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657108781"
+    },
+    {
+      "reviewed_head": "e31822a161972656808586fb8a81b12880b152f6",
+      "scope": "independent code review round 1",
+      "findings": [
+        "P2: selecting a stringList silently promoted UI1/2 to UI3 without author confirmation.",
+        "P2: a valid project stringList may contain up to 128 strings while Game UI fallback permits 8; copying the full initial list made the binding fail and no fallback editor was available."
+      ],
+      "actions": [
+        "Added explicit UI3 promotion confirmation, preserving the unbound draft on cancel. Added a line-based bounded string-list fallback editor; over-limit initial lists now start with an empty fallback and remain selectable. Added browser coverage for 10-item source list, cancel/accept, and fallback editing."
+      ],
+      "retest": "Fix committed in 2b9fdfc; Game UI Node 83/83 and browser integration passed, with no new findings in code re-review round 3 at 14ed9b5.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657149746"
+    },
+    {
+      "reviewed_head": "e95e99506d5f02f18dfa1253208a9cae56519ffa",
+      "scope": "independent plan and evidence review round 2",
+      "findings": [
+        "P3: textarea maxlength used UTF-16 code units while the contract limit is Unicode scalars, blocking valid supplementary-character fallbacks."
+      ],
+      "actions": [
+        "Raised the textarea maxlength to 2048 code units (the maximum UTF-16 size of 1024 scalars) and added browser coverage for 8×120 emoji lines (967 scalars)."
+      ],
+      "retest": "Unicode limit fix committed in 98312cc; browser integration passed; no actionable findings in plan re-review round 3 at 14ed9b5.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657365704"
+    },
+    {
+      "reviewed_head": "e95e99506d5f02f18dfa1253208a9cae56519ffa",
+      "scope": "independent code review round 2",
+      "findings": [
+        "P2: textarea maxlength used UTF-16 code units while the contract limit is Unicode scalars, blocking valid supplementary-character fallbacks."
+      ],
+      "actions": [
+        "Raised the textarea maxlength to 2048 code units and added browser coverage for 8×120 emoji lines (967 scalars)."
+      ],
+      "retest": "Unicode limit fix committed in 98312cc; Game UI Node 83/83 and browser integration passed; no actionable findings in code re-review round 3 at 14ed9b5.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657377939"
+    },
+    {
+      "reviewed_head": "14ed9b581f828db424b7e4ede30471f7b9a1b2c2",
+      "scope": "independent code review round 3",
+      "findings": [],
+      "actions": [
+        "Confirmed the UI3 confirmation/cancel behavior, bounded fallback for a ten-item source list, and 2048 UTF-16-unit textarea limit."
+      ],
+      "retest": "Game UI Node suite 83/83 and local Linux Studio API + Chromium integration passed.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657452978"
+    },
+    {
+      "reviewed_head": "14ed9b581f828db424b7e4ede30471f7b9a1b2c2",
+      "scope": "independent plan and evidence review round 3",
+      "findings": [],
+      "actions": [
+        "Confirmed remaining-work wording, feature scope, UI3/fallback/Unicode documentation, local-only evidence, and all nine source hashes."
+      ],
+      "retest": "No actionable documentation or evidence findings.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657455349"
+    }
+  ]
+}

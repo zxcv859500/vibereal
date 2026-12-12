@@ -692,7 +692,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | UI-01 | P1 | 브라우저 화면 작성·저장·프로젝트 undo/redo PR #237 병합 · native acceptance 대기 | 브라우저에서 타이틀·HUD·일시 정지·오버레이를 만들고 Text·Image·Button·Container, PNG, 배치·미리보기를 프로젝트 저장까지 연결한다. Chromium 회귀에서 형식 12→13 승격과 프로젝트 되돌리기를 확인했다. native GPU 표시·자원 회수·장치 복구, macOS/Windows 창과 패키지 플레이어 인수는 별도 검증한다. |
-| UI-02 | P1 | 진행 중 · 브라우저 Button→모달 pause 화면 이동 PR #238 병합 · native acceptance 대기 | 제작자가 브라우저에서 Button을 만든 모달 pause 화면으로 연결하고 UI4 형식으로 저장할 수 있다. 변수 바인딩·일반 행동 작성·AI 변경, 네이티브 합성/입력·포커스·클릭 순서 및 실제 지원 기기 인수는 계속 남아 있다. |
+| UI-02 | P1 | 진행 중 · PR #238 버튼 화면 이동 병합; 브라우저 Game variable binding 작성 추가 · native acceptance 대기 | 브라우저 작성기에서 Text/Button 문구를 game 변수에, 표시·활성을 불리언 game 변수에 연결하고 형식 승격을 확인하며 제한된 fallback을 저장한다. 남음: 실제 게임의 값 갱신 시나리오와 native UI 합성/입력/포커스/클릭 순서·기기 인수, 일반 행동 작성 및 AI 변경. |
 | UI-03 | P1 | 대기 | 폰트·문자 조합·줄바꿈·언어별 리소스·현지화와 한국어/다국어 실제 입력·표시. |
 | UI-04 | P2 | 대기 | 글자 크기·색 구분·자막·화면 읽기·키보드/패드 탐색, 편집기와 게임별 접근성 검증. |
 
