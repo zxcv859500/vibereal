@@ -55,17 +55,27 @@
     "Local Linux verification is not a GitHub status check."
   ],
   "github": {
-    "pull_request": null,
+    "pull_request": {
+      "number": 245,
+      "url": "https://github.com/zxcv859500/vibereal/pull/245",
+      "state": "open",
+      "head_sha_at_creation": "7b840e47b1e953f5d2bf758f0079a97491abe113",
+      "base_sha": "701eaa82bf13f6af4cb89c55facce9eb1c0ad024",
+      "created_at": "2026-12-12T23:23:14Z"
+    },
+    "workflow_snapshot_head_sha": "7b840e47b1e953f5d2bf758f0079a97491abe113",
     "workflow_runs": [],
     "combined_status_contexts": [],
+    "review_submissions": [],
+    "inline_review_threads": [],
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false
   },
   "review_rounds": [],
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "1c314d08ecd28ddffc64a389d12ea591a8cca92a4aeb55c40ff6fda11a5b9601",
-    "docs/REMAINING-WORK.ko.md": "89dd7aebee27687e7ef8287ae3ed1e964f086a0f359c672e1b1f5493e313c221",
-    "docs/ROADMAP.ko.md": "a925b75ff2470989f8f2167bdad0c67f185695af0ae96b5fe53e2163f00bac68",
+    "docs/REMAINING-WORK.ko.md": "13ede373f29f0344c3868b10b6a73fa66ad3f129dd8b4e896deb0a0bf701febf",
+    "docs/ROADMAP.ko.md": "a7dc02a4c90b316496102de2eb3eba28694eafc3b4f36743be85597b00cc1cdc",
     "internal/studio/export_release_html_test.go": "7dfc97acce96ab4b68155358d8b5a97a07d6a8cd35f7094531a019bf9cffb8a7",
     "tests/browser-game-ui-authoring.cjs": "90cc1e55923ebfd7d724e074c948badb9ab3cf03cd4e38365665b86847476a0c",
     "tests/browser-game-ui.cjs": "b7c1ce78ede268934834c29b996296d1ec2c42f944ab0286224004ce11111196",
