@@ -26,6 +26,9 @@ async function main(){
       second.scene.logic.version=Math.max(second.scene.logic.version||1,7);
       first.scene.logic.variables.push({id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'});
       second.scene.logic.variables.push({id:'coins',name:'보유 코인',scope:'game',type:'number',initial:0},{id:'canUse',name:'사용 가능',scope:'game',type:'boolean',initial:true},{id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'});
+      const commonSignals=[{name:'buttonNotice',type:'number'},{name:'buttonFlag',type:'boolean'},{name:'buttonText',type:'string'}];
+      first.scene.logic.signals=[...(first.scene.logic.signals||[]),...commonSignals,{name:'onlyInFirst',type:'number'}];
+      second.scene.logic.signals=[...(second.scene.logic.signals||[]),...commonSignals];
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:fixture,baseRevision:current.revision,replaceProject:true})});
       if(!response.ok)throw new Error('Could not seed the format-12 project: '+response.status+' '+await response.text());
     },fixture);
@@ -37,6 +40,8 @@ async function main(){
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-dialog[open]').waitFor();
     await page.locator('#game-ui-preview [data-ui-node="new_game"]').waitFor({timeout:5000});
+    await page.locator('#game-ui-node').selectOption('new_game');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select option[value="variable:emit"]').count(),0,'an all-level screen must not offer a level signal action');
     await page.locator('#game-ui-screen-name').fill('새 타이틀');
     await page.locator('#game-ui-screen-name').dispatchEvent('change');
     await page.locator('#game-ui-node').selectOption('title_text');
@@ -70,8 +75,7 @@ async function main(){
 
     await page.evaluate(async()=>{
       const current=await(await fetch('/api/project')).json(),game=current.game;
-      const first=game.levels.find(level=>level.id==='a');first.scene.logic.version=8;
-      first.scene.logic.variables.push({id:'longQuestLog',name:'긴 퀘스트 목록',scope:'game',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}},initial:Array.from({length:10},(_,index)=>'기록 '+index)});
+      for(const level of game.levels){level.scene.logic.version=8;level.scene.logic.variables.push({id:'longQuestLog',name:'긴 퀘스트 목록',scope:'game',type:'array',typeSchema:{version:1,root:{kind:'array',items:{kind:'string'}}},initial:Array.from({length:10},(_,index)=>'기록 '+index)});}
       const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game,baseRevision:current.revision})});
       if(!response.ok)throw new Error('Could not seed the long-list variable: '+response.status+' '+await response.text());
     });
@@ -141,6 +145,7 @@ async function main(){
     await page.locator('#game-ui-new-role').selectOption('hud');
     await page.locator('#game-ui-add-screen').click();
     const hudID=await page.locator('#game-ui-screen').inputValue();
+    await page.locator('#game-ui-screen-levels').selectOption(['a','b']);
     await page.locator('#game-ui-new-node-type').selectOption('text');
     await page.locator('#game-ui-add-node').click();
     const scoreNodeID=await page.locator('#game-ui-node').inputValue();
@@ -190,6 +195,21 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('toggle');
     await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
     await page.getByRole('button',{name:'동작 3 삭제'}).click();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('emit');
+    await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
+    await page.locator('#game-ui-node-fields label').filter({hasText:/^신호/}).locator('select').selectOption('buttonNotice');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:/^신호/}).locator('select option[value="onlyInFirst"]').count(),0,'a signal missing from one applied level must not be selectable');
+    const signalPayload=page.locator('#game-ui-node-fields label').filter({hasText:'전달 값'}).locator('input[type="number"]');
+    await signalPayload.fill('3');await signalPayload.dispatchEvent('change');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('emit');
+    await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
+    await page.locator('#game-ui-node-fields label').filter({hasText:/^신호/}).nth(1).locator('select').selectOption('buttonFlag');
+    await page.locator('#game-ui-node-fields label').filter({hasText:'전달 값'}).nth(1).locator('input[type="checkbox"]').check();
+    await page.locator('#game-ui-node-fields label').filter({hasText:'추가할 행동'}).locator('select').selectOption('emit');
+    await page.locator('#game-ui-node-fields button').filter({hasText:'행동 추가'}).click();
+    await page.locator('#game-ui-node-fields label').filter({hasText:/^신호/}).nth(2).locator('select').selectOption('buttonText');
+    const stringSignalPayload=page.locator('#game-ui-node-fields label').filter({hasText:'전달 값'}).nth(2).locator('input[type="text"]');
+    await stringSignalPayload.fill('완료');await stringSignalPayload.dispatchEvent('change');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const toggleButtonID=await page.locator('#game-ui-node').inputValue();
@@ -209,7 +229,7 @@ async function main(){
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').fill('선택됨');
     await page.locator('#game-ui-node-fields label').filter({hasText:'설정 값'}).locator('input[type="text"]').dispatchEvent('change');
     assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'실행 범위'}).locator('p').textContent(),
-      '저장 후 HTML 게임에서 실행됩니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증합니다. 제작 미리보기는 동작을 실행하지 않습니다.');
+      '저장 후 HTML 게임에서 실행됩니다. 신호는 화면의 적용 레벨에 같은 이름·타입으로 선언되어야 합니다. 실제 버튼 동작은 저장 전에 프로젝트의 행동 규칙으로 검증하며 제작 미리보기는 실행하지 않습니다.');
     await page.locator('#game-ui-new-node-type').selectOption('button');
     await page.locator('#game-ui-add-node').click();
     const pauseButtonID=await page.locator('#game-ui-node').inputValue();
@@ -225,11 +245,32 @@ async function main(){
         &&hud&&hud.nodes.some(node=>node.id===scoreNodeID&&node.type==='text'&&node.text==='점수'&&node.bindings?.text?.variable==='game:coins'&&node.bindings?.text?.type==='number'&&node.bindings?.text?.fallback===0)
         &&hud&&hud.nodes.some(node=>node.id===questNodeID&&node.type==='text'&&node.bindings?.text?.variable==='game:longQuestLog'&&node.bindings?.text?.type==='stringList'&&node.bindings?.text?.fallback?.length===8&&node.bindings?.text?.fallback.every(line=>Array.from(line).length===120))
         &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID)
-        &&hud&&hud.nodes.some(node=>node.id===addCoinsButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&sequence?.length===2&&sequence[0].type==='set'&&sequence[0].variable==='game:coins'&&sequence[0].value===5&&sequence[1].type==='add'&&sequence[1].variable==='game:coins'&&sequence[1].value===2)
+        &&hud&&hud.levels?.length===2&&hud.levels.includes('a')&&hud.levels.includes('b')
+        &&hud&&hud.nodes.some(node=>node.id===addCoinsButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&sequence?.length===5&&sequence[0].type==='set'&&sequence[0].variable==='game:coins'&&sequence[0].value===5&&sequence[1].type==='add'&&sequence[1].variable==='game:coins'&&sequence[1].value===2&&sequence[2].type==='emit'&&sequence[2].name==='buttonNotice'&&sequence[2].payload===3&&sequence[3].type==='emit'&&sequence[3].name==='buttonFlag'&&sequence[3].payload===true&&sequence[4].type==='emit'&&sequence[4].name==='buttonText'&&sequence[4].payload==='완료')
         &&hud&&hud.nodes.some(node=>node.id===toggleButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='toggle'&&node.onClick.actions[0].variable==='game:canUse')
         &&hud&&hud.nodes.some(node=>node.id===setButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:canUse'&&node.onClick.actions[0].value===false)
         &&hud&&hud.nodes.some(node=>node.id===setStringButtonID&&node.type==='button'&&node.onClick?.kind==='actions'&&node.onClick.actions?.length===1&&node.onClick.actions[0].type==='set'&&node.onClick.actions[0].variable==='game:actionLabel'&&node.onClick.actions[0].value==='선택됨'));
     },{pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID,addCoinsButtonID,toggleButtonID,setButtonID,setStringButtonID},{timeout:15000});
+    await page.evaluate(async({hudID,toggleButtonID})=>{
+      const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
+      button.onClick={kind:'actions',actions:[{type:'emit',name:'buttonNotice',payload:{kind:'variable',variable:'game:coins'}}]};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:current.game,baseRevision:current.revision})});
+      if(!response.ok)throw new Error('Could not seed a supported existing signal expression: '+response.status+' '+await response.text());
+    },{hudID,toggleButtonID});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(toggleButtonID);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','a supported expression action outside the literal editor must remain untouched');
+    await page.locator('#game-ui-screen-name').fill('HUD 기존 행동 보존');
+    await page.locator('#game-ui-screen-name').dispatchEvent('change');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,toggleButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),button=hud?.nodes.find(item=>item.id===toggleButtonID);
+      return hud?.name==='HUD 기존 행동 보존'&&hud?.levels?.length===2&&button?.onClick?.kind==='actions'&&button.onClick.actions?.length===1&&button.onClick.actions[0].type==='emit'&&button.onClick.actions[0].name==='buttonNotice'&&button.onClick.actions[0].payload?.kind==='variable'&&button.onClick.actions[0].payload.variable==='game:coins';
+    },{hudID,toggleButtonID},{timeout:15000});
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="game-ui"]').click();
     await page.locator('#game-ui-node').selectOption('title_text');
@@ -248,7 +289,7 @@ async function main(){
       return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
     },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, ordered multi-action buttons, typed number/boolean/string actions, and UI6 translation preview.\n');
+    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variable bindings, UI3/UI4 navigation, multi-level screen scope, ordered variable/signal actions, typed number/boolean/string values, and UI6 translation preview.\n');
   }finally{await browser.close();}
 }
 

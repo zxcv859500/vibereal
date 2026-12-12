@@ -84,6 +84,21 @@ test('browser button variable actions are cloned and promote to UI format 2',()=
   assert.throws(()=>designer.setButtonAction(ui,'title','new_game',{kind:'actions',actions:Array.from({length:17},()=>({type:'toggle',variable:'game:canUse'}))}),/at most 16/);
 });
 
+test('browser screen levels and typed signal actions preserve their source drafts',()=>{
+  const ui=designer.createTitleUI();
+  const scoped=designer.setScreenLevels(ui,'title',['main']);
+  assert.deepEqual(scoped.screens[0].levels,['main']);
+  assert.deepEqual(ui.screens[0].levels,[],'screen scoping does not mutate the source UI');
+  assert.throws(()=>designer.setScreenLevels(ui,'title',['main','main']),/중복/);
+  const actions=[{type:'emit',name:'notice',payload:7},{type:'set',variable:'game:coins',value:5}];
+  const updated=designer.setButtonAction(scoped,'title','new_game',{kind:'actions',actions});
+  actions[0].payload=9;actions.reverse();
+  assert.deepEqual(updated.screens[0].nodes.find(node=>node.id==='new_game').onClick.actions,
+    [{type:'emit',name:'notice',payload:7},{type:'set',variable:'game:coins',value:5}]);
+  assert.deepEqual(scoped.screens[0].nodes.find(node=>node.id==='new_game').onClick,{kind:'intent',intent:'newGame'});
+  designer.validate(updated);
+});
+
 test('browser bindings use typed fallbacks, update projection, and preserve the source draft',()=>{
   const ui=designer.createTitleUI();
   const text=designer.setBinding(ui,'title','title_text','text',{variable:'game:score',type:'number',fallback:42});

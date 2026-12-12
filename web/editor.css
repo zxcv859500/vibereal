@@ -308,6 +308,8 @@ h2 i { color: #515c47; }
 .game-ui-properties { display: grid; align-content: start; gap: 9px; max-height: min(62dvh,620px); overflow: auto; padding-right: 3px; }
 .game-ui-properties .field { min-width: 0; margin: 0; }
 .game-ui-screen-properties { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+.game-ui-screen-properties .span-two { grid-column: 1 / -1; }
+.game-ui-screen-properties select[multiple] { width: 100%; min-height: 76px; }
 .game-ui-check { display: flex !important; flex-direction: row !important; align-items: center; gap: 7px !important; }
 .game-ui-check input { width: 16px; height: 16px; }
 #game-ui-node { min-height: 132px; font: 12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; }
@@ -329,6 +331,7 @@ h2 i { color: #515c47; }
 }
 @media (max-width: 540px) {
   .game-ui-screen-properties { grid-template-columns: minmax(0,1fr); }
+  .game-ui-screen-properties .span-two { grid-column: 1; }
   .game-ui-node-actions { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .game-ui-node-actions .field { grid-column: 1 / -1; }
   .game-ui-node-fields { grid-template-columns: minmax(0,1fr); }
