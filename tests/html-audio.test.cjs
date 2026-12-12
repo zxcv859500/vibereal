@@ -23,7 +23,7 @@ function environment(){
   }
   return {document,contexts,AudioContext:FakeAudioContext,atob:value=>Buffer.from(value,'base64').toString('binary')};
 }
-const asset={id:'audio_tone',kind:'audio',audioWAV:Buffer.from([1,2,3]).toString('base64')};
+const asset={id:'audio_tone',kind:'audio',audioWav:Buffer.from([1,2,3]).toString('base64')};
 const playing={status:{mode:'playing'}};
 const drain=()=>new Promise(resolve=>setImmediate(resolve));
 
@@ -135,8 +135,19 @@ test('invalid saved mixer settings fall back to safe defaults and inaccessible s
   audio.close();
 });
 
+test('runtime accepts the legacy in-memory audioWAV alias as well as canonical project audioWav',()=>{
+  const env=environment();
+  const legacy=VibeRuntimeAudio.create([{id:asset.id,kind:'audio',audioWAV:asset.audioWav}],()=>{},env);
+  assert.equal(legacy.hasAssets,true);
+  legacy.close();
+  const canonical=VibeRuntimeAudio.create([asset],()=>{},env);
+  assert.equal(canonical.hasAssets,true);
+  canonical.close();
+});
+
 test('standalone player exposes saved music and effects sliders when the project has WAV audio',()=>{
   const template=fs.readFileSync('web/player.tmpl','utf8');
+  assert.equal((template.match(/@@AUDIO_ASSETS@@\n@@SCENE_FORMAT@@/g)||[]).length,2,'the player and worker must load the WAV parser before scene validation');
   assert.match(template,/id="audio-mixer-settings"/);
   assert.match(template,/id="music-volume"/);
   assert.match(template,/id="effects-volume"/);
@@ -166,8 +177,8 @@ test('multi-level HTML keeps WAV assets referenced by rules, local functions, an
   vm.runInContext(fs.readFileSync('web/runtime/levels.js','utf8'),context);
   const project={
     version:13,startLevelId:'village',projectFunctions:[],prefabs:[],
-    assets:[asset,{id:'audio_function',kind:'audio',audioWAV:asset.audioWAV},{id:'audio_state',kind:'audio',audioWAV:asset.audioWAV},
-      {id:'audio_unused',kind:'audio',audioWAV:asset.audioWAV},{id:'mesh_used',kind:'mesh',model:{vertices:[],indices:[]}}],
+    assets:[asset,{id:'audio_function',kind:'audio',audioWav:asset.audioWav},{id:'audio_state',kind:'audio',audioWav:asset.audioWav},
+      {id:'audio_unused',kind:'audio',audioWav:asset.audioWav},{id:'mesh_used',kind:'mesh',model:{vertices:[],indices:[]}}],
     levels:[
       {id:'village',scene:{version:13,name:'마을',objects:[{id:'rock',assetId:'mesh_used'}],logic:{
         rules:[{actions:[{type:'playAudio',audioAssetId:asset.id}]}],

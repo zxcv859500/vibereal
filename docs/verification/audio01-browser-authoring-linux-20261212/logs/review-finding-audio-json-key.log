@@ -1,0 +1,10 @@
+Independent code review finding
+
+The standalone runtime previously read WAV payloads only from asset.audioWAV, while canonical format 23 project JSON serializes Go Asset.AudioWAV as audioWav. VibeLevels passed project asset records through unchanged, so an exported format 23 game could fail to create the runtime audio asset map and would not expose its mixer.
+
+Correction
+- runtime/audio.js now prefers canonical audioWav and accepts the prior in-memory audioWAV alias for compatibility.
+- tests/html-audio.test.cjs uses canonical project-shaped assets for playback and level filtering, and explicitly verifies the legacy alias.
+- TestGameReleaseHTMLExportsReferencedWAVAudio requires the generated player to contain the canonical-key handling.
+
+Revalidation: see html-audio-node.log and go-browser-wav.log/go-browser-wav-race.log after the fix commit.

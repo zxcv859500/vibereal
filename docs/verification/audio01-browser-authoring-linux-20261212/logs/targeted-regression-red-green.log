@@ -1,0 +1,18 @@
+Initial targeted HTML/WAV regression attempts and corrections
+
+Attempt 1
+Command: node --test tests/audio-assets.test.cjs tests/html-audio.test.cjs
+Exit: 1 (8 passed, 2 failed)
+- Existing invalid-base64 assertion received the generic asset-shape error because format.js checked base64 shape before calling the full browser WAV parser.
+- The new parserless VM test lacked a window global.
+
+Attempt 2
+Command: node --test tests/audio-assets.test.cjs tests/html-audio.test.cjs
+Exit: 1 (9 passed, 1 failed)
+- The parserless VM test lacked VibeTransforms.world.
+
+Corrections
+- Keep full WAV parser diagnostics when the browser parser is loaded; use bounded base64-shape validation only in parserless runtime contexts.
+- Supply window and VibeTransforms in the isolated VM harness.
+
+Final results are in audio-assets-node.log (4 passed, 0 failed) and html-audio-node.log (6 passed, 0 failed).

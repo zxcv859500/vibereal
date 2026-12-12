@@ -51,6 +51,7 @@
     focus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',
     trash: '<path d="M3 6h18M8 6V3h8v3m-11 0 1 15h12l1-15M10 10v7m4-7v7"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   };
   function el(tag, text, className) {
     const element = document.createElement(tag);
@@ -76,6 +77,7 @@
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
   let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false;
+  let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
   let draggedObjectId = null;
   let objectClipboard = null;
   const undoStack = [], redoStack = [];
@@ -307,6 +309,10 @@
     button.hidden = !hasQuestDataProject();
     button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || conflict;
   }
+  function updateAudioAssetMenu() {
+    const button = $("project-menu").querySelector('[data-action="audio-assets"]');
+    if (button) button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || audioAssetsSaving || conflict;
+  }
   function updateProjectCameraMenu() {
     const button = $("project-menu").querySelector('[data-action="camera-settings"]');
     if (button) button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || conflict;
@@ -454,6 +460,133 @@
       questDataSaving = false; controls.forEach(control=>control.disabled=false); button.disabled = false; updateQuestDataMenu();
     }
   }
+  function projectAudioAssets() {
+    return browserProject ? (browserProject.assets || []) : (scene?.assets || []);
+  }
+  function audioAssetReferenceCount(assetID) {
+    const scenes = browserProject?.levels?.map(level=>level.scene) || [scene];
+    let count = 0;
+    const visit = value => {
+      if (!value || typeof value !== "object") return;
+      if (value.type === "playAudio" && value.audioAssetId === assetID) count++;
+      for (const child of Array.isArray(value) ? value : Object.values(value)) visit(child);
+    };
+    for (const levelScene of scenes) visit(levelScene?.logic);
+    return count;
+  }
+  function audioDurationLabel(milliseconds) {
+    return `${(milliseconds / 1000).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}초`;
+  }
+  function renderAudioAssets() {
+    const list = $("audio-assets-list");
+    list.replaceChildren();
+    const assets = projectAudioAssets().filter(asset=>asset.kind === "audio");
+    if (!assets.length) list.append(el("p","아직 WAV 오디오가 없습니다.","field-note audio-assets-empty"));
+    for (const asset of assets) {
+      const info = window.VibeAudioAssets.inspectBase64(asset.audioWav);
+      const refs = audioAssetReferenceCount(asset.id);
+      const row = el("article",null,"audio-asset-row");
+      row.dataset.audioAssetId = asset.id;
+      row.setAttribute("role","listitem");
+      const heading = el("div",null,"audio-asset-heading");
+      const title = el("strong",asset.name);
+      title.title = asset.name;
+      const stats = el("span",`${info.channels === 1 ? "모노" : "스테레오"} · ${info.sampleRate.toLocaleString("ko-KR")} Hz · ${info.bitsPerSample} bit · ${audioDurationLabel(info.durationMS)}`);
+      heading.append(title,stats);
+      const controls = el("div",null,"audio-asset-controls");
+      const name = el("input"); name.type="text"; name.maxLength=80; name.value=asset.name; name.setAttribute("aria-label",`${asset.name} 이름`);
+      const rename = el("button","이름 변경","inline-action"); rename.type="button";
+      rename.addEventListener("click",()=>renameAudioAsset(asset.id,name.value));
+      name.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();rename.click();}});
+      const preview = el("button","미리 듣기","inline-action"); preview.type="button";
+      preview.addEventListener("click",()=>previewAudioAsset(asset));
+      const replace = el("button","WAV 다시 연결","inline-action"); replace.type="button";
+      replace.addEventListener("click",()=>{audioImportTarget=asset.id;$("audio-file").click();});
+      const remove = el("button",refs ? `사용 중 (${refs})` : "삭제","inline-action"); remove.type="button"; remove.disabled=refs>0;
+      if(refs)remove.title="레벨 행동에서 사용 중인 WAV는 먼저 행동에서 제거해야 합니다.";
+      remove.addEventListener("click",()=>removeAudioAsset(asset.id));
+      controls.append(name,rename,preview,replace,remove);
+      row.append(heading,controls);
+      list.append(row);
+    }
+    const importButton=$("audio-asset-import");
+    importButton.disabled=assets.length>=window.VibeAudioAssets.MAX_ASSETS || mode!=="edit" || pending || audioAssetsSaving || conflict;
+  }
+  function showAudioAssetError(message="") {
+    const error=$("audio-assets-error");error.textContent=message;error.hidden=!message;
+  }
+  function openAudioAssetsDialog() {
+    if(mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||conflict)return;
+    showAudioAssetError();renderAudioAssets();$("audio-assets-dialog").showModal();
+  }
+  function stopAudioAssetPreview() {
+    const preview=$("audio-asset-preview");
+    preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
+    if(audioPreviewURL){URL.revokeObjectURL(audioPreviewURL);audioPreviewURL=null;}
+  }
+  async function previewAudioAsset(asset) {
+    try {
+      stopAudioAssetPreview();
+      const bytes=window.VibeAudioAssets.bytesFromBase64(asset.audioWav);
+      audioPreviewURL=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
+      const preview=$("audio-asset-preview");preview.src=audioPreviewURL;preview.hidden=false;
+      await preview.play();
+      showAudioAssetError();
+    }catch(error){showAudioAssetError("WAV를 미리 들을 수 없습니다. "+(error.message||"브라우저 오디오 재생을 확인하세요."));}
+  }
+  function commitAudioAssetList(assets) {
+    const updated=copy(browserProject || projectForCameraMode());
+    updated.assets=copy(assets);
+    const checked=validateCandidate(sceneFromProject(updated),updated);
+    browserProject=updated;replaceProjectOnSave=true;
+    apply(checked,selectedId,true,selectedIds);
+    renderAudioAssets();
+  }
+  function renameAudioAsset(assetID,name) {
+    try {
+      const clean=name.trim();
+      if(!clean||[...clean].length>80)throw new Error("에셋 이름은 1~80자로 입력하세요.");
+      const assets=projectAudioAssets().map(asset=>asset.id===assetID?{...asset,name:clean}:asset);
+      if(!assets.some(asset=>asset.id===assetID))throw new Error("이름을 바꿀 WAV 에셋을 찾을 수 없습니다.");
+      commitAudioAssetList(assets);showAudioAssetError();notice("WAV 에셋 이름을 바꿨습니다.");
+    }catch(error){showAudioAssetError(error.message);}
+  }
+  function removeAudioAsset(assetID) {
+    try {
+      const refs=audioAssetReferenceCount(assetID);
+      if(refs)throw new Error("레벨 행동에서 사용 중인 WAV는 먼저 행동에서 제거해야 합니다.");
+      const assets=projectAudioAssets().filter(asset=>asset.id!==assetID);
+      if(assets.length===projectAudioAssets().length)throw new Error("삭제할 WAV 에셋을 찾을 수 없습니다.");
+      stopAudioAssetPreview();commitAudioAssetList(assets);showAudioAssetError();notice("WAV 에셋을 프로젝트에서 삭제했습니다.");
+    }catch(error){showAudioAssetError(error.message);}
+  }
+  async function importAudioAsset(file) {
+    if(!file)return;
+    const targetID=audioImportTarget;audioImportTarget=null;
+    const errorNode=$("audio-assets-error"),controls=[$("audio-asset-import"),...$("audio-assets-list").querySelectorAll("button,input")];
+    controls.forEach(control=>control.disabled=true);audioAssetsSaving=true;updateAudioAssetMenu();
+    try {
+      if(!/\.wav$/i.test(file.name))throw new Error(".wav 파일을 선택하세요.");
+      if(file.size>window.VibeAudioAssets.MAX_FILE_BYTES)throw new Error("WAV 파일은 8 MiB 이하로 선택하세요.");
+      const current=projectAudioAssets(),existing=targetID?current.find(asset=>asset.id===targetID):null;
+      if(targetID&&!existing)throw new Error("다시 연결할 WAV 에셋을 찾을 수 없습니다.");
+      const fileName=[...file.name.replace(/\.wav$/i,"").trim()].slice(0,80).join("");
+      const name=existing?.name || fileName || "가져온 WAV";
+      const encoded=window.VibeAudioAssets.encodeFile(name,new Uint8Array(await file.arrayBuffer()));
+      let next;
+      if(existing) next=current.map(asset=>asset.id===targetID?{...asset,audioWav:encoded.audioWav}:asset);
+      else {
+        const audioCount=current.filter(asset=>asset.kind==="audio").length;
+        if(audioCount>=window.VibeAudioAssets.MAX_ASSETS)throw new Error("프로젝트 WAV 오디오는 32개까지 저장할 수 있습니다.");
+        const id="audio_"+crypto.randomUUID().replaceAll("-","");
+        next=[...current,{id,name:encoded.name,kind:"audio",audioWav:encoded.audioWav}];
+      }
+      window.VibeAudioAssets.validateLibrary(next);
+      stopAudioAssetPreview();commitAudioAssetList(next);showAudioAssetError();
+      notice(existing?"WAV 파일을 다시 연결했습니다.":"WAV 파일을 프로젝트에 추가했습니다.");
+    }catch(error){errorNode.textContent="WAV 파일을 추가하지 못했습니다. "+(error.message||"");errorNode.hidden=false;}
+    finally{controls.forEach(control=>control.disabled=false);audioAssetsSaving=false;updateAudioAssetMenu();renderAudioAssets();$("audio-file").value="";}
+  }
   function currentLevelKey() { return browserProject?.activeLevelId || "__standalone__"; }
   function makeCopyId(kind, used) {
     let id;
@@ -500,6 +633,7 @@
     const old = from.pop();
     to.push(snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null));
     if (old.projectGameData) browserProject = window.VibeQuestData.restoreProjectGameData(browserProject,old.projectGameData);
+    if (browserProject && Array.isArray(old.scene?.assets)) browserProject.assets = copy(old.scene.assets);
     apply(old.scene, old.selectedId, false, old.selectedIds);
   }
   function selectObject(id, focus = false, event = null) {
@@ -881,6 +1015,7 @@
     $("redo").disabled = !redoStack.length || mode !== "edit";
     renderLevelControl();
     updateQuestDataMenu();
+    updateAudioAssetMenu();
     updateProjectCameraMenu();
     renderTree();
     renderSelection();
@@ -1982,6 +2117,7 @@
       if (button.dataset.action === "open") $("project-file").click();
       if (button.dataset.action === "camera-settings") openProjectCameraDialog();
       if (button.dataset.action === "quest-data") openQuestDataDialog();
+      if (button.dataset.action === "audio-assets") openAudioAssetsDialog();
       if (button.dataset.action === "save") saveFile();
     });
     $("project-menu").addEventListener("keydown",(event) => {
@@ -1991,6 +2127,9 @@
     });
     $("quest-data-add").addEventListener("click",addQuestDataRow);
     $("quest-data-apply").addEventListener("click",saveQuestData);
+    $("audio-asset-import").addEventListener("click",()=>{audioImportTarget=null;$("audio-file").click();});
+    $("audio-file").addEventListener("change",()=>importAudioAsset($("audio-file").files[0]));
+    $("audio-assets-dialog").addEventListener("close",stopAudioAssetPreview);
     $("project-camera-apply").addEventListener("click",saveProjectCameraMode);
     $("level-select").addEventListener("change",() => {
       switchBrowserLevel($("level-select").value).catch(error => {

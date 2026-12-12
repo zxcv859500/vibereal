@@ -267,13 +267,16 @@ func TestGameReleaseHTMLExportsReferencedWAVAudio(t *testing.T) {
 	if len(payload.Assets) != 2 || payload.Assets[0].ID != "audio_tone" || payload.Assets[1].ID != "audio_rule" || payload.Assets[0].AudioWAV != base64.StdEncoding.EncodeToString(wav) || payload.Assets[1].AudioWAV != base64.StdEncoding.EncodeToString(wav) {
 		t.Fatalf("HTML export must include WAVs referenced by rules and local functions, and omit unused bytes: %+v", payload.Assets)
 	}
-	for _, marker := range []string{"VibeRuntimeAudio.create", "audio-hint", "WAV 오디오를 켜려면", "audioEvents"} {
+	for _, marker := range []string{"VibeRuntimeAudio.create", "asset?.audioWav==='string'", "globalThis.VibeAudioAssets = {", "audio-hint", "WAV 오디오를 켜려면", "audioEvents"} {
 		if !strings.Contains(page, marker) {
 			t.Fatalf("standalone WAV player is missing %q", marker)
 		}
 	}
 	if strings.Contains(page, "@@RUNTIME_AUDIO@@") {
 		t.Fatal("standalone export left its audio runtime template marker unresolved")
+	}
+	if got := strings.Count(page, "globalThis.VibeAudioAssets = {"); got != 2 {
+		t.Fatalf("standalone player and worker must both load the WAV parser before scene validation, got %d copies", got)
 	}
 }
 

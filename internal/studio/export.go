@@ -203,7 +203,7 @@ func (a *studio) playerHTMLWithGameUI(name string, payload any, icon *gamereleas
 		{"@@RUNTIME_AUDIO@@", "runtime/audio.js"},
 		{"@@HTML_PROGRESS@@", "runtime/html-progress.js"},
 		{"@@TRANSFORMS@@", "scene/transforms.js"}, {"@@VALUE_TYPES@@", "scene/value_types.js"},
-		{"@@COMPONENTS@@", "scene/components.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
+		{"@@COMPONENTS@@", "scene/components.js"}, {"@@AUDIO_ASSETS@@", "scene/audio_assets.js"}, {"@@BEHAVIOR@@", "runtime/behavior.js"},
 		{"@@ACTORS@@", "runtime/actors.js"}, {"@@SIMULATION_LIFECYCLE@@", "runtime/simulation_lifecycle.js"},
 		{"@@RUNTIME_PROGRAMS@@", "scene/runtime_programs.js"},
 		{"@@PLAYER_CONTROLS@@", "player-controls.js"},

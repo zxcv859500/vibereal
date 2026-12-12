@@ -7,7 +7,9 @@
 
   function create(assets=[],onStatus=()=>{},environment=globalThis,settingsKey=''){
     if(!Array.isArray(assets)||typeof onStatus!=='function')throw new Error('브라우저 오디오 설정을 확인하세요.');
-    const audioAssets=new Map(assets.filter(asset=>asset?.kind==='audio'&&typeof asset.id==='string'&&typeof asset.audioWAV==='string').map(asset=>[asset.id,asset.audioWAV]));
+    // Project JSON uses audioWav; accept the older in-memory alias too.
+    const audioWAV=asset=>typeof asset?.audioWav==='string'?asset.audioWav:asset?.audioWAV;
+    const audioAssets=new Map(assets.filter(asset=>asset?.kind==='audio'&&typeof asset.id==='string'&&typeof audioWAV(asset)==='string').map(asset=>[asset.id,audioWAV(asset)]));
     const AudioContext=environment.AudioContext||environment.webkitAudioContext;
     const document=environment.document;
     let storage=null;try{storage=environment.localStorage;}catch{}
