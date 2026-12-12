@@ -46,7 +46,7 @@
     "web/editor.css": "e9696fc1326137681765b75db48dc268dc76e13ddfd2841269c21ee08a2e7822",
     "web/editor.js": "b9f313fe0f0d18dd95e96fcdb5a1e23d763a3532a068d9dae55e2d819f8b736b",
     "web/index.html": "a302b0d436a5ca859a6ae23db0e50ab690f772c1bebdcea1393a40161daecf79",
-    "web/manual.html": "cfd4b90f1636107869f108de89d4f99947822c0dd2aeff78d0c9fc6714907fa9",
+    "web/manual.html": "253ea0926d66280c346ade3bdd366731872f1b3925e321d882d77dc4391c7f72",
     "tests/browser-game-ui-authoring.cjs": "bc5eac6e8a4374974344a3a6dc1e9b5e7b69d24a1ddcfc966ee1a530fc528221",
     "tests/game-ui-designer.test.cjs": "f2dff01c6d7018fbc97ad9fbe2a023737e545ac2acc36724d629c9460143f9f7",
     "web/game-ui/designer.js": "02f204e962fdd0aedae5f380dad9599379e767c97fee4877f1d89c77611236f6",
