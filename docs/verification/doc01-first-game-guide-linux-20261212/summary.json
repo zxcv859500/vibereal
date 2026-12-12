@@ -1,0 +1,121 @@
+{
+  "feature": "DOC-01 first-game quest and vault guide",
+  "date": "2026-12-12",
+  "base_commit": "5b2399edebb2e4f95fbee69786e3183ea104d7f7",
+  "result": "passed",
+  "scope": [
+    "Add a concise end-to-end guide for editing the supplied format-13 quest sample, saving a portable .vibereal source, exporting a standalone HTML game, and following the quest flow.",
+    "Expose the guide from the short root README, the searchable in-app text help, and the HTML manual navigation.",
+    "Correct format-13 help wording to distinguish supported standalone HTML export from unsupported native Studio play and native game export."
+  ],
+  "verification": [
+    {
+      "check": "README and guide relative links",
+      "result": "passed",
+      "details": "All repository-local Markdown links resolve."
+    },
+    {
+      "check": "HTML manual navigation and section anchors",
+      "result": "passed",
+      "details": "First-game navigation target and section exist; browser editing limits are described."
+    },
+    {
+      "check": "In-app help and format-13 scope wording",
+      "result": "passed",
+      "details": "Help contains a searchable first-game section; obsolete statement that HTML export is unsupported is absent."
+    },
+    {
+      "check": "Tutorial fixture assertions",
+      "result": "passed",
+      "details": "Generic-Health-Inventory sample parses as format 13 with two levels, title/dialogue/details/HUD screens, key/rune, vault door and reward chest."
+    },
+    {
+      "command": "node --test tests/gameplay-health-inventory.test.cjs tests/html-progress.test.cjs",
+      "exit_code": 0,
+      "result": "PASS; 14/14 targeted cases cover the two-level health/key/quest/vault route, dialogue branches, lock/reward conditions, and HTML progress/save-slot behavior.",
+      "log": "logs/node-focused.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "check": "README/manual/sample structure assertions",
+      "result": "passed",
+      "log": "logs/docs-check.log"
+    }
+  ],
+  "fixture_sha256": {
+    "examples/Generic-Health-Inventory.vibereal.json": "faada32bc7c5837fb5a76eb5e0b5a482e8b01b0bca1188e780088055467c94e6"
+  },
+  "limitations": [
+    "Documentation and fixture structure were checked on Linux; macOS/Windows native dialogs, actual Game UI canvas interaction, physical GPU behavior and device acceptance were not run.",
+    "Format-13 native Studio play and native game export remain unsupported. The guide uses standalone HTML output, which the current source supports.",
+    "The full regression suite was not run because this change documents existing behavior; no GitHub status check is claimed."
+  ],
+  "review": {
+    "status": "round-1 to round-3 findings fixed; final independent re-review pending",
+    "rounds": [
+      {
+        "round": 1,
+        "head": "4aa17b4748df8bc6bd1637d838eabb065e2eaac5",
+        "reviewer": "independent subagent",
+        "findings": [
+          {
+            "severity": "P1",
+            "file": "docs/FIRST-GAME.ko.md; web/manual.html",
+            "finding": "The guide said to return to an exit after collecting the vault reward, but the sample wins by opening the vault door and has no return exit.",
+            "resolution": "Changed both guides to complete the quest by opening the vault door with the key and rune."
+          },
+          {
+            "severity": "P2",
+            "file": "docs/FIRST-GAME.ko.md",
+            "finding": "The save menu name differed between macOS and Windows.",
+            "resolution": "Documented macOS “프로젝트 파일 저장…” and Windows “프로젝트 저장…” separately; copied the labels into HTML and in-app help."
+          }
+        ],
+        "reverification": "Reran 14 targeted Node tests, docs/sample assertions, and git diff --check; all passed."
+      },
+      {
+        "round": 2,
+        "head": "a0163203ebd132eb553b59f4eeeb5f38fbf4f528",
+        "reviewer": "independent subagent",
+        "findings": [
+          {
+            "severity": "P2",
+            "file": "docs/FIRST-GAME.ko.md; web/manual.html; web/native-help.ko.txt",
+            "finding": "After selecting quest acceptance, the sample requires Continue and then Close and Continue on the result modal before movement resumes.",
+            "resolution": "Added both modal actions and the optional details/back route to the guide, manual, and in-app help."
+          },
+          {
+            "severity": "P2",
+            "file": "docs/FIRST-GAME.ko.md; web/manual.html; web/native-help.ko.txt",
+            "finding": "The Windows HTML export menu label is “브라우저용 HTML 내보내기…”; the macOS menu label differs.",
+            "resolution": "Documented macOS “웹 게임 HTML 내보내기…” and Windows “브라우저용 HTML 내보내기…” separately."
+          }
+        ],
+        "reverification": "Reran 14 targeted Node tests, source/menu/fixture assertions, and git diff --check; all passed."
+      },
+      {
+        "round": 3,
+        "head": "713b76d4c343ac2578e4352928711d965d5b29b4",
+        "reviewer": "independent subagent",
+        "findings": [
+          {
+            "severity": "P2",
+            "file": "docs/FIRST-GAME.ko.md; web/manual.html",
+            "finding": "The quest details button is hidden after acceptance changes game:questCanChoose to false, so its optional step must occur before accepting the quest.",
+            "resolution": "Reordered the walkthrough so users can inspect details and return to dialogue before acceptance; noted that the details button is hidden after accepting."
+          }
+        ],
+        "reverification": "Reran 14 targeted Node tests, README/docs/menu/fixture assertions, and git diff --check; all passed."
+      }
+    ]
+  },
+  "source_sha256": {
+    "README.md": "4785aaabd1791d78068376408c4d9850900a0265d99d881ab5a496d896d3cfd2",
+    "docs/FIRST-GAME.ko.md": "32963be9536d5d612b81805c01d61a02ea04967903e02ef48c4f18f012bfc040",
+    "web/manual.html": "634d604f393dcb23bb6543d19dbec156a1850534c22e87b8acbbd78ecf48b7a3",
+    "web/native-help.ko.txt": "7dd95174478c6183e990f10da501fae98977e08b68c78014ea1ae26fce70bb4a"
+  }
+}

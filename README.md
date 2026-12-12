@@ -18,6 +18,7 @@ Go 1.26 이상이 필요합니다.
 
 ## 더 알아보기
 
+- [첫 게임 완성하기: 퀘스트와 금고](docs/FIRST-GAME.ko.md)
 - [사용 설명서](web/manual.html)
 - [GAME-02 범용 체력·인벤토리 예제](docs/GAME-02-HEALTH-INVENTORY.ko.md)
 - [GAME-03 퀘스트 일지 작성 예제](docs/GAME-03-QUEST-JOURNAL.ko.md)

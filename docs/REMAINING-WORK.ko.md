@@ -852,7 +852,7 @@ Mac Universal 앱·Windows x64/ARM64 EXE 내보내기는 공식 1.13에 있다. 
 
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
-| DOC-01 | P1 | README 제품 개요·실행 안내 작성 중 | 제품 흐름과 기능을 짧게 소개하고 소스 실행, 사용자 안내, 설계, cloud 개발, 현재 범위와 로드맵으로 연결한다. [README 길이·링크 검사](verification/doc01-readme-overview-linux-20261208/summary.json). 완주형 열쇠·문·퀘스트 예제와 검색 가능한 도움말은 남는다. |
+| DOC-01 | P1 | 첫 퀘스트·금고 완주 안내 · README/앱 도움말/HTML 설명서 연결 · PR #227 R1–R3 발견 수정 및 Linux 재검증 완료, 최종 재리뷰 대기 · Mac/Windows 화면 인수 대기 | 제품 흐름과 짧은 개요·실행 안내를 연결하고, 열쇠·룬·퀘스트 예제를 편집·저장·HTML 배포까지 재현한다. README 길이·링크 검사는 [기존 근거](verification/doc01-readme-overview-linux-20261208/summary.json), 완주 절차·형식 13 범위·Linux fixture와 리뷰 수정은 [새 근거](verification/doc01-first-game-guide-linux-20261212/summary.json). |
 | DOC-02 | P1 | 대기 | 기능 진입점·기본값·지원 범위·제약·실패 이유·복구 방법을 실제 제품과 일치시키기. |
 | DOC-03 | P1 | 진행 중 | 새 행동·컴포넌트·AI 도구의 기술 계약·작성 예제를 실제 자동 검사와 연결. |
 | DOC-04 | P2 | 대기 | 버전별 변경·마이그레이션·배포 체크리스트·에셋 권리 안내와 이전 프로젝트 보존. |
