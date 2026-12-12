@@ -60,8 +60,8 @@
     "web/runtime/levels.js": "849bb892677cff01e8da7a47f992f533fbff6711b8f2588d37292a9981bd1f74",
     "tests/levels.test.cjs": "a8927a2de477b004612a1b36f35acbaa88910dd75b0f30733074be4bc1888fbd",
     "docs/PROJECT-ASSET-CONTRACT.ko.md": "cd07d2dd4a6b745532d7e5a64dd8cdf30f198745f4e48f843b2d43f6f6bd83dc",
-    "docs/REMAINING-WORK.ko.md": "4bd686f9e54a44e69d929addd97480f93b82ecc85687d228b4a31193bc1fabaf",
-    "docs/ROADMAP.ko.md": "8ae4d826c23c4ec8912b2bb783fe8cec4cf3157cd3b3744c5497f55154944c62"
+    "docs/REMAINING-WORK.ko.md": "97509ee7b7531e10ff87d39db666bbf11c1983c1dc4efa09dc55fc9d52bca5dc",
+    "docs/ROADMAP.ko.md": "948e07d851cd3590cf61238205d35feca231d1fd7a01d6cb8e787824dfd11bfe"
   },
   "log_sha256": {
     "docs/verification/render02-html-base-color-runtime-linux-20261212/go-test.log": "d99d5705499fb2dbfba04b955f9e27ebf2593cf4b9a9e21902c9bcfabee0db1c",
@@ -82,7 +82,7 @@
     "The complete internal/studio Go suite did not pass: the shared Cloud overlay had only 27 MiB free, causing many TempDir failures, and the full log records additional failures outside this PR. Only the checkpoint game:questLog failure was rerun in isolation."
   ],
   "review": "Independent R1 found the gameplay-role downgrade defect; it was fixed with format-17 authoring validation context and format-13 runtime regression coverage. R2 found seven non-disk failures missing from the Go full-suite report; the summary and progress documents were corrected. Independent R3 found no remaining actionable findings on the merged head.",
-  "evidence_updated_at_utc": "2026-12-12T06:05:39Z",
+  "evidence_updated_at_utc": "2026-12-12T06:08:30Z",
   "full_go_package_observed_failures": [
     {
       "tests": [
@@ -140,5 +140,15 @@
       "https://github.com/zxcv859500/vibereal/pull/226#issuecomment-7645961574",
       "https://github.com/zxcv859500/vibereal/pull/226#issuecomment-7645965892"
     ]
+  },
+  "branch_cleanup": {
+    "feature_branch": "codex/render02-html-base-color-runtime-20261212",
+    "remote_branch_deleted": true,
+    "local_branch_deleted": true,
+    "checked_at_utc": "2026-12-12T06:08:30Z",
+    "remote_heads_remaining": [
+      "main"
+    ],
+    "inventory_command": "git ls-remote --heads origin"
   }
 }
