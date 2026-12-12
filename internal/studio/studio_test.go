@@ -637,3 +637,52 @@ func TestThemeOnlyLimitsModelAuthority(t *testing.T) {
 		}
 	}
 }
+
+func TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests(t *testing.T) {
+	a, err := newStudio("127.0.0.1:8123", t.TempDir(), os.DirFS("../../web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.hostEngine.Close()
+	defer a.closeJobs()
+	handler := a.routes()
+	request := func(method, path string, body []byte) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, "http://"+a.host+path, bytes.NewReader(body))
+		req.Host = a.host
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(&http.Cookie{Name: a.cookieName(), Value: a.token})
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, req)
+		return response
+	}
+	var before struct {
+		Revision                 string `json:"revision"`
+		BrowserUnsupportedReason string `json:"browserUnsupportedReason"`
+	}
+	response := request(http.MethodGet, "/api/project", nil)
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &before) != nil || before.BrowserUnsupportedReason != "" {
+		t.Fatalf("browser editor did not report a project revision for Game UI preservation: code=%d body=%s", response.Code, response.Body.String())
+	}
+	want := gameUITestProject(t)
+	body, err := json.Marshal(map[string]any{"game": want, "baseRevision": before.Revision})
+	if err != nil {
+		t.Fatal("marshal Game UI project autosave:", err)
+	}
+	response = request(http.MethodPut, "/api/project", body)
+	if response.Code != http.StatusOK {
+		t.Fatalf("browser editor could not autosave a preserved Game UI project: code=%d body=%s", response.Code, response.Body.String())
+	}
+	var reopened struct {
+		Game                     *GameProject `json:"game"`
+		BrowserUnsupportedReason string       `json:"browserUnsupportedReason"`
+	}
+	response = request(http.MethodGet, "/api/project", nil)
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &reopened) != nil || reopened.BrowserUnsupportedReason != "" || reopened.Game == nil || !reflect.DeepEqual(*reopened.Game, want) {
+		t.Fatalf("browser editor did not reopen the saved Game UI project intact: code=%d body=%s", response.Code, response.Body.String())
+	}
+	saved, err := a.readProject()
+	if err != nil || saved.Game == nil || !reflect.DeepEqual(*saved.Game, want) {
+		t.Fatalf("browser autosave changed or dropped Game UI data: err=%v", err)
+	}
+}

@@ -1,0 +1,107 @@
+{
+  "feature": "AI-04 browser Game UI headless playtest integration",
+  "baseCommit": "6727d1e145c90ae788698af8024df0b5d09b6ed6",
+  "platform": "Cloud Linux; no local Mac files used",
+  "implemented": [
+    "Allow Game UI projects through the browser project preservation gate while keeping unsupported project functions, prefabs, custom components, identity, and release data gated.",
+    "Open and autosave a browser Game UI project without dropping or changing its UI definition; verify the project reload API reports no unsupported reason.",
+    "Send the complete current GameProject to POST /api/playtest/run for browser Game UI projects; retain the active scene-only request for non-UI browser projects and standalone scenes so AI-05 repair hashes remain stable.",
+    "Show executed UI screen/node IDs in the result and keep the current AI-05 repair action hidden for UI projects. The browser remains a preservation/playtest surface, not a visual Game UI editor.",
+    "Validate that each stored reported uiAction matches its original planned action before replaying a failed report for repair."
+  ],
+  "verification": [
+    {
+      "command": "go test ./internal/studio -run '^(TestBrowserProjectPreservesGameUIForHeadlessPlaytests|TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests|TestPlaytestRunsGameUIButtonsInIsolatedHeadlessChild|TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog|TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash|TestPlaytestRepairRejectsMismatchedReportedUIAction)$' -count=1",
+      "result": "pass; all six selected tests",
+      "log": "logs/go-browser-targeted.log"
+    },
+    {
+      "command": "go vet ./internal/studio",
+      "result": "pass",
+      "log": "logs/go-vet.log"
+    },
+    {
+      "command": "node --test tests/ai-preview.test.cjs",
+      "result": "pass; 14/14",
+      "log": "logs/node-ai-preview.log"
+    },
+    {
+      "command": "npm test",
+      "result": "pass; 753/753",
+      "log": "logs/node-all.log"
+    },
+    {
+      "command": "node --test --test-name-pattern='viewport selection forwards modifier keys for editor multi-selection' tests/engine.test.cjs",
+      "result": "pass; 1/1 after an initial concurrent full-suite attempt reported one viewport-selection assertion failure",
+      "log": "logs/targeted-viewport.log"
+    },
+    {
+      "command": "node --check web/editor.js",
+      "result": "pass; no output",
+      "log": "logs/node-check.log"
+    },
+    {
+      "command": "gofmt -d internal/studio/browser_project.go internal/studio/browser_project_test.go internal/studio/studio_test.go internal/studio/playtest_repair.go internal/studio/playtest_test.go",
+      "result": "pass; no output",
+      "log": "logs/gofmt-check.log"
+    },
+    {
+      "command": "git diff --cached --check",
+      "result": "pass; all staged PR changes, no output",
+      "log": "logs/diff-check.log"
+    }
+  ],
+  "observations": [
+    "Independent review of initial PR head ef307deea16043b96cef3949229cb69a633e7dee found a non-UI multi-level report-hash mismatch and missing UI-action report validation. The fix keeps non-UI browser playtests scene-only and rejects stored UI actions that differ from the plan; the six focused Go tests cover both cases.",
+    "The first browser integration suite ran against base 9d209d0f60644fa9894c5b90ed6aecc4eb040e72 before PR #220 fixed failed-spawn trace rollback regressions. That historical npm run reported 749/752; its logs remain under logs/pre-runtime-fix/.",
+    "A first review-fix attempt exposed an invalid test fixture (prefab dependency mismatch) and one unrelated full-suite viewport-selection assertion. Both attempt logs are preserved. The fixture was replaced with a valid multi-level browser project; the viewport test passed alone and the subsequent full suite passed 753/753.",
+    "Go temporary compilation used /dev/shm because the overlay mounted at /tmp was full; shared build caches were retained.",
+    "Second independent re-review found that failed Game UI reports did not explain why no repair candidate was offered, the AI-04 table count was stale, and archived raw logs had trailing whitespace. Failed/error Game UI reports now explain that automated repair is unsupported; the remaining-work count is 753/753. The three historical raw logs were gzip-archived without changing decompressed bytes, and the full staged PR diff passes git diff --cached --check."
+  ],
+  "githubActions": "No workflow was manually started or rerun. The local Linux results are not GitHub status checks.",
+  "limitations": [
+    "No real OpenAI or Ollama request was made; generated planning requires provider credentials or a configured Ollama service.",
+    "Browser projects preserve and exercise Game UI but do not expose visual UI editing. The current browser repair action is hidden for UI projects, and failed/error reports explain why; non-UI browser repairs retain the active scene context.",
+    "Mac/Windows native UI, package, GPU, and device acceptance require their respective OS toolchains/devices and remain unverified."
+  ],
+  "sourceSha256": {
+    "internal/studio/browser_project.go": "57f73c14337f0f130311831855efcb27801ec94096e4fdf583ac323c849251cb",
+    "internal/studio/browser_project_test.go": "e5c04005b3585341cb84e5fb41d11861d7206adf2912d2ba8e15be2898ab34b4",
+    "internal/studio/studio_test.go": "c77a94c072104b9b68619c5a00d6564f938e5713f90950a0f8459ee24d045099",
+    "internal/studio/playtest_repair.go": "c3edc35ff8381ad684e3890b8c11fff17a1751559c42b13102898cfe4f21846d",
+    "internal/studio/playtest_test.go": "dfcdf2e13fd6fd6f8270e292a6f393be9afa40b861714b1bba164b6aee137fca",
+    "tests/ai-preview.test.cjs": "19844a8126687beb8de1143942c1336570100c8bc3d461b5c3d249dfd79ab39c",
+    "web/editor.js": "96994fd660117da4e21bf60dfa703c0ba5ee5d7e74d7d87b4f6d6d7f9e6df62d",
+    "docs/REMAINING-WORK.ko.md": "4702f5b2083f309eed0d5cbdc1f6cd7c43df41bfddd6a5de89a427d9727342d6",
+    "docs/ROADMAP.ko.md": "3e76b7db6d25936b130a187a1cc2eca69d44323c0ff96b0eeefd72b0af93d31d"
+  },
+  "logSha256": {
+    "logs/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/go-browser-targeted.log": "da9d757a9b91f164ff30d94bac18893421614311258e32552862d778bc439b9b",
+    "logs/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/node-ai-preview.log": "210d6e72a64109718a2771cd8330f5f7a3e7a3004e6ae8d51facd4903b9d26d6",
+    "logs/node-all.log": "d01151b6dcb7dceba7baaa01c71050763585745d29030d2225e6f1602c8e623d",
+    "logs/node-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/pre-runtime-fix/node-all.log.gz": "4d9070dcc981c3b1318da476553ac76011a3f558c7aa3a37c41264a6c22205c3",
+    "logs/pre-runtime-fix/node-generation-regressions.log.gz": "889b16b448a0ba5679de56bdab84080d2267c9b78343a0a51ab35c5ec9e6616d",
+    "logs/review-fix-attempt-1/go-browser-targeted.log": "8468ae087d2f62dc359b1d1856b47fa8a257399c01a5102e13495366e264753b",
+    "logs/review-fix-attempt-1/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/review-fix-attempt-1/node-ai-preview.log": "c70d94fcff19b9e9c297620a7e249a56a094b80e395b8ed75b367f13528d3b4f",
+    "logs/review-fix-attempt-1/node-all.log.gz": "069b82fde88da2fb8b0c91b12e73d11e3eb14cb15e35c30a5ddafb0d7a9867c3",
+    "logs/review-r1/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/review-r1/go-browser-targeted.log": "92a4693203c4c1d9c85b97a91517b4b8b1db4487de73c004961597dfc5542b77",
+    "logs/review-r1/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/review-r1/gofmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/review-r1/node-ai-preview.log": "6e90c87c0f3c80da5f3452a518e160427df8e2979119ca7cf3be09a2e63caa30",
+    "logs/review-r1/node-all.log": "829561182f14a00e1313d2ed085db54a2355621d0eff7a43fc3b4a78305b6e9b",
+    "logs/review-r1/node-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/targeted-viewport.log": "23a24a28d82fa8b01ca7ff87351b1cba15c2afa99fd943a36b845eb8bd74d9bf",
+    "logs/tmp-overlay-no-space.log": "b9e40f547760d0651e8ee86991bcc0e74602b3c0afe1078d5d7ea6080380b8ad"
+  },
+  "rawLogSha256": {
+    "logs/pre-runtime-fix/node-all.log.gz": "8730ca56348909192e2f61423e6ec1b52421947800ac3c19e51980e786fb5b0f",
+    "logs/pre-runtime-fix/node-generation-regressions.log.gz": "75ad8b797483fbff82131f12fe7f3886af61928025f7e3b40302d867472cc785",
+    "logs/review-fix-attempt-1/node-all.log.gz": "4afe828df75b3998a21e03d80284a5c630fd4169d7c3dc9be4a5db64e493bb6e"
+  }
+}
