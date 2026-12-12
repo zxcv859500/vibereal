@@ -1,0 +1,49 @@
+{
+  "feature": "AUDIO-01 standalone HTML WAV playback",
+  "date": "2026-12-12",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/audio01-html-wav-playback-20261212",
+  "base_commit": "8a0d2cec821699bdb1166c7739a1ff5aa3532acd",
+  "scope": [
+    "Standalone HTML accepts project format 23 without silently dropping PCM WAV assets while retaining format-13 worker runtime and format-17 authoring validation.",
+    "WAV files referenced by level rules, local functions, state machine actions, and nested multi-level scenes are kept; unused WAV files are omitted.",
+    "Browser Web Audio playback follows gesture unlock, loop/stop, eight-voice cap, pause/resume, visibility, restart, portal, terminal, and pagehide lifecycle rules."
+  ],
+  "environment": {
+    "os": "Linux",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.14",
+    "macos_sdk": false,
+    "windows_runner": false
+  },
+  "validation": [
+    {
+      "command": "node --test tests/html-audio.test.cjs tests/levels.test.cjs tests/simulation.test.cjs",
+      "result": "pass",
+      "passed": 37,
+      "failed": 0,
+      "log": "audio01-html-standalone-linux-20261212-node.log"
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-audio01-go-cache GOTMPDIR=/dev/shm/vibereal-audio01-go-tmp go test ./internal/studio -run 'TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures|TestGameReleaseHTMLExportsReferencedWAVAudio|TestUsedInLevelTracksAudioFromAllLogicContainers' -count=1",
+      "result": "pass",
+      "log": "audio01-html-standalone-linux-20261212-go.log"
+    },
+    {
+      "command": "node --check web/runtime/audio.js && node --check web/runtime/levels.js && node --check web/engine.js && git diff --check",
+      "result": "pass",
+      "log": "inline verification; no output"
+    }
+  ],
+  "not_verified": [
+    "Actual browser speaker output and browser-specific autoplay behavior; audio playback used a fake AudioContext.",
+    "Mac/Windows application builds, GUI, and physical audio-device acceptance.",
+    "Full npm regression suite was not run; targeted HTML levels, simulation, and audio tests passed."
+  ],
+  "github": {
+    "pull_request": null,
+    "actions_started_or_rerun": false,
+    "local_results_posted_as_status_checks": false
+  }
+}

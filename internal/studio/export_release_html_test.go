@@ -196,8 +196,76 @@ func TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures(t *testing.
 	}
 	project.ComponentTypes = nil
 	project.Version = gameProjectAudioAssetsVersion
-	if err := project.checkHTMLGameRuntime(); err == nil || !strings.Contains(err.Error(), "WAV 오디오 에셋") {
-		t.Fatalf("HTML runtime silently accepted the unsupported WAV project format: %v", err)
+	if err := project.checkHTMLGameRuntime(); err != nil {
+		t.Fatalf("HTML runtime rejected the now-supported WAV project format: %v", err)
+	}
+}
+
+func TestGameReleaseHTMLExportsReferencedWAVAudio(t *testing.T) {
+	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
+	project.Version = gameProjectAudioAssetsVersion
+	wav := projectWAVFixture(8000, 1, 8, bytes.Repeat([]byte{128}, 800))
+	project.Assets = []Asset{
+		audioAssetFixture("audio_tone", "시작 효과음", wav),
+		audioAssetFixture("audio_rule", "규칙 효과음", wav),
+		audioAssetFixture("audio_unused", "사용하지 않는 음원", wav),
+	}
+	project.Levels[0].Scene.Version = 12
+	project.Levels[0].Scene.Logic = &GameplayLogic{
+		Version: 17, Variables: []LogicVariable{}, Signals: []LogicSignal{}, Functions: []LogicFunction{{
+			ID: "audio_helper", Name: "보조 함수", Parameters: []LogicParameter{}, Locals: []LogicLocal{}, ReturnType: "void",
+			Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_tone", Loop: true}},
+		}}, StateMachines: []LogicStateMachine{}, Rules: []LogicRule{{
+			ID: "start_audio", Name: "시작 효과음", Event: LogicEvent{Type: "start"},
+			Conditions: []LogicCondition{}, Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_rule", Loop: true}},
+		}},
+	}
+	if err := project.validate(); err != nil {
+		t.Fatal("valid format-23 WAV project rejected:", err)
+	}
+
+	page, err := (&studio{files: os.DirFS("../../web")}).exportGame(project)
+	if err != nil {
+		t.Fatal("export WAV gameplay project to standalone HTML:", err)
+	}
+	var payload struct {
+		Version                 int     `json:"version"`
+		AuthoringProjectVersion int     `json:"authoringProjectVersion"`
+		Assets                  []Asset `json:"assets"`
+	}
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil {
+		t.Fatal("decode WAV runtime payload:", err)
+	}
+	if payload.Version != 13 || payload.AuthoringProjectVersion != 17 {
+		t.Fatalf("HTML WAV game must keep the format-13 worker and format-17 authoring gate: %+v", payload)
+	}
+	if len(payload.Assets) != 2 || payload.Assets[0].ID != "audio_tone" || payload.Assets[1].ID != "audio_rule" || payload.Assets[0].AudioWAV != base64.StdEncoding.EncodeToString(wav) || payload.Assets[1].AudioWAV != base64.StdEncoding.EncodeToString(wav) {
+		t.Fatalf("HTML export must include WAVs referenced by rules and local functions, and omit unused bytes: %+v", payload.Assets)
+	}
+	for _, marker := range []string{"VibeRuntimeAudio.create", "audio-hint", "WAV 오디오를 켜려면", "audioEvents"} {
+		if !strings.Contains(page, marker) {
+			t.Fatalf("standalone WAV player is missing %q", marker)
+		}
+	}
+	if strings.Contains(page, "@@RUNTIME_AUDIO@@") {
+		t.Fatal("standalone export left its audio runtime template marker unresolved")
+	}
+}
+
+func TestUsedInLevelTracksAudioFromAllLogicContainers(t *testing.T) {
+	used := make(map[string]bool)
+	usedInLevel(used, Scene{Logic: &GameplayLogic{
+		Rules: []LogicRule{{Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_rule"}}}},
+		Functions: []LogicFunction{{Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_function"}}}},
+		StateMachines: []LogicStateMachine{{
+			States: []LogicState{{OnEnter: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_enter"}}, OnExit: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_exit"}}}},
+			Transitions: []LogicStateTransition{{Actions: []LogicAction{{Type: "playAudio", AudioAssetID: "audio_transition"}}}},
+		}},
+	}})
+	for _, id := range []string{"audio_rule", "audio_function", "audio_enter", "audio_exit", "audio_transition"} {
+		if !used[id] {
+			t.Errorf("level runtime dependency scan omitted %s", id)
+		}
 	}
 }
 

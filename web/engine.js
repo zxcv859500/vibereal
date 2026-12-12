@@ -956,6 +956,7 @@
           ...(options.actorSession&&options.getActorLevelId?{actorSession:options.actorSession,levelId:options.getActorLevelId()}:{}),
           ...(gameUI?{gameUI,uiViewport:syncUIViewport()}: {})}, (snapshot,ui) => {
           if (run!==generation || travelling) return;
+          options.onRuntimeFrame?.(snapshot,ui);
           options.onGameUI?.(ui,command=>runtime?.uiCommand?.(command));
           if (snapshot.portal && options.onPortal) {
             travelling=true;

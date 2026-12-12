@@ -58,6 +58,9 @@
       if (!scene) throw new Error('연결된 레벨을 찾을 수 없습니다.');
       if (!multiple) return scene;
       const used = new Set(scene.objects.map(o => o.assetId).filter(Boolean));
+      globalThis.VibeComponents.walkActions(scene.logic,action=>{
+        if(action.type==='playAudio'&&typeof action.audioAssetId==='string')used.add(action.audioAssetId);
+      });
       for(const assetId of runtimeLevels.get(id)?.assetIds||[])used.add(assetId);
       const assets=project.assets||[];
       // Material images are runtime dependencies of their mesh, even though
@@ -119,6 +122,7 @@
         options.onUITransition?.(transition);
       },
       onPortal(target, visit, playTime) {
+        options.onRuntimeReset?.();
         const next = sceneFor(target.levelId);
         allowTransition(target.levelId,playTime);
         progressRevision++;
@@ -159,12 +163,13 @@
       if(uiSessionPhase||current!==first)return;
       beginSession(hasStartTitle()?'title':'playing');
     }
-    function restart() { beginSession('playing',true); }
+    function restart() { options.onRuntimeReset?.();beginSession('playing',true); }
     function savedProgress(){return progressStore?.load()??null;}
     function savedSlots(){return progressStore?.listSlots()??[];}
     function restoreProgress(record,status,resumeVisit=false){
       const next=record&&sceneFor(record.levelId);
       if(!record||!next)throw new Error('저장된 진행 자료를 찾을 수 없습니다.');
+      options.onRuntimeReset?.();
       if(Object.keys(record.visits).some(id=>!byID.has(id)))throw new Error('저장된 방문 레벨이 현재 게임에 없습니다.');
       progressRevision++;
       visits.clear();for(const [id,value] of Object.entries(record.visits))visits.set(id,value);

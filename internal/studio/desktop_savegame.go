@@ -101,19 +101,16 @@ func (p GameProject) checkHTMLGameRuntime() error {
 }
 
 // Browser HTML export shares the format-13 game runtime with projects whose
-// later file-format upgrades only add portable mesh data and PNG materials.
-// Strip those authoring-only format markers at the export boundary, but keep
-// the typed assets themselves in the runtime payload. WAV and custom component
-// types still need runtime support and must not be silently discarded.
+// later file-format upgrades add portable mesh data, PNG materials, and PCM WAV
+// assets. Strip authoring-only format markers at the export boundary, but keep
+// the typed assets that the browser runtime can play in the runtime payload.
 func htmlRuntimeProjectVersion(p GameProject) (int, error) {
 	switch {
-	case p.Version >= gameComponentTypesVersion && p.Version <= gameProjectAssetBundleFoldersVersion:
+	case p.Version >= gameComponentTypesVersion && p.Version <= gameProjectAudioAssetsVersion:
 		if len(p.ComponentTypes) != 0 {
-			return 0, errors.New("HTML 게임은 사용자 정의 컴포넌트 형식 17–22를 아직 지원하지 않습니다.")
+			return 0, errors.New("HTML 게임은 사용자 정의 컴포넌트 형식 17–23을 아직 지원하지 않습니다.")
 		}
 		return 13, nil
-	case p.Version == gameProjectAudioAssetsVersion:
-		return 0, errors.New("HTML 게임은 WAV 오디오 에셋 형식 23을 아직 지원하지 않습니다.")
 	default:
 		return p.Version, nil
 	}
