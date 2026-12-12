@@ -58,6 +58,21 @@ async function main(){
     if(await button('quest_talk').isVisible())throw new Error('title phase exposed gameplay HUD before New Game');
     await button('new_game').click();
     await button('quest_talk').waitFor({state:'visible',timeout:15000});
+    const score=page.locator('[data-ui-node="browser_action_score"]');
+    await score.waitFor({state:'visible',timeout:5000});
+    if((await score.textContent()).trim()!=='0')throw new Error('Game UI score binding did not show its initial game value');
+    await button('browser_action_add').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='1',null,{timeout:5000});
+    await button('browser_action_add').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='2',null,{timeout:5000});
+    if((await page.locator('[data-ui-node="browser_action_flag"]').textContent()).trim()!=='false')throw new Error('boolean Game UI binding did not show its initial value');
+    await button('browser_action_set_flag').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='true',null,{timeout:5000});
+    await button('browser_action_toggle_flag').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='false',null,{timeout:5000});
+    if((await page.locator('[data-ui-node="browser_action_label"]').textContent()).trim()!=='기본')throw new Error('string Game UI binding did not show its initial value');
+    await button('browser_action_set_label').click();
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_label"]')?.textContent.trim()==='선택됨',null,{timeout:5000});
     await page.evaluate(()=>{
       const canvas=document.querySelector('#world canvas');
       if(!canvas)throw new Error('game canvas is missing');
@@ -160,7 +175,7 @@ async function main(){
     await page.locator('#clear-save-slots').click();
     await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='모든 수동 저장 슬롯을 삭제했습니다.');
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported GAME-03 HTML runs title/dialogue flows, portal continue, and manual slot save/load/reload/delete/clear with typed actor references in browser storage\n');
+    process.stdout.write('PASS: Go-exported HTML runs title/dialogue and portal flows, saves manual slots, and executes add/set/toggle Game UI button actions for number, boolean and string variables in Chromium.\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));
