@@ -60,11 +60,11 @@
       "number": 244,
       "url": "https://github.com/zxcv859500/vibereal/pull/244",
       "state": "open",
-      "head_sha": "35b4b8819e454d393afd229056b615c02d61fe3a",
+      "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
       "base_sha": "39b39845e70d2eeac5180505c81e2ec9078f3420",
       "mergeable": true,
-      "observed_at": "2026-12-12T22:46:27Z",
-      "note": "Snapshot taken before this evidence-only revision; verified source remains cd85219a92338a17a239e3583692f91b16df095b."
+      "observed_at": "2026-12-12T22:50:10Z",
+      "scope": "Snapshot of the code-bearing PR head before this evidence-only revision; verified source remains cd85219a92338a17a239e3583692f91b16df095b."
     },
     "workflow_runs": [
       {
@@ -75,7 +75,7 @@
         "status": "completed",
         "conclusion": "failure",
         "observed_at": "2026-12-12T22:47:12Z",
-        "failure": "Build current native package failed while compiling unchanged native Windows helpers. llvm-mingw linker could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator in native/desktop/windows/player.cpp. macOS native verification and dependent Linux full regression jobs were skipped after package build failure.",
+        "failure": "Build current native package failed while compiling unchanged native Windows helpers. llvm-mingw linker could not resolve CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator in native/desktop/windows/player.cpp. Mac native acceptance, Windows host checks, and dependent Linux regression jobs were skipped after package build failure.",
         "artifact": "https://github.com/zxcv859500/vibereal/actions/runs/49035714431/artifacts/16642662849"
       },
       {
@@ -83,10 +83,20 @@
         "run_number": 266,
         "name": "Cloud native QA",
         "head_sha": "35b4b8819e454d393afd229056b615c02d61fe3a",
-        "status": "in_progress",
-        "conclusion": null,
-        "observed_at": "2026-12-12T22:47:12Z",
-        "job_observation": "No jobs returned yet; combined status contexts are empty."
+        "status": "completed",
+        "conclusion": "success",
+        "observed_at": "2026-12-12T22:50:10Z",
+        "job_observation": "Documentation guard succeeded; Mac package, Windows host, and Linux regression jobs were skipped."
+      },
+      {
+        "id": 49036549817,
+        "run_number": 267,
+        "name": "Cloud native QA",
+        "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
+        "status": "completed",
+        "conclusion": "success",
+        "observed_at": "2026-12-12T22:50:10Z",
+        "job_observation": "Documentation guard succeeded; Mac package, Windows host, and Linux regression jobs were skipped."
       }
     ],
     "combined_statuses": [],
@@ -100,7 +110,7 @@
       {
         "round": "plan/evidence R1",
         "head_sha": "a751ab3370b1723da65387146751cd420e487cbc",
-        "result": "actionable P3: evidence lacked PR/current-head workflow metadata; updated in this evidence revision; terminal workflow state still pending",
+        "result": "actionable P3: evidence lacked PR/current-head metadata; updated; terminal workflow evidence is now recorded below",
         "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661327005"
       },
       {
@@ -108,6 +118,18 @@
         "head_sha": "cd85219a92338a17a239e3583692f91b16df095b",
         "result": "clean: R1 fix and full feature diff reviewed; Linux validation passed",
         "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661347256"
+      },
+      {
+        "round": "code R3",
+        "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
+        "result": "clean: only evidence-summary JSON changed after R2; no source or tests changed",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661462490"
+      },
+      {
+        "round": "plan/evidence R2",
+        "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
+        "result": "actionable P3: terminal #266/#267 observations missing; this revision records both, with documentation-guard-only success distinguished from native/Linux test success",
+        "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/244#issuecomment-7661506104"
       }
     ],
     "unresolved_review_threads": 0,
