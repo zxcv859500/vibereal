@@ -1,5 +1,7 @@
 # Vibereal Studio 남은 구현과 검증
 
+> **2026-12-12 17:54:12Z · UI-02 브라우저 버튼 화면 이동 PR #238 병합:** Button에서 직접 만든 모달 pause 화면으로 이동하는 UI4 작성 경로를 추가했다. 최종 리뷰 head `a6c6b917adb4d2724ac7f63932f9a40ad5b601c0`를 squash merge `9c3e2542dedc7ac172f9c373da3631b8c2fe2827`로 병합했다. 코드와 기획·근거 최종 재리뷰는 무발견([코드](https://github.com/zxcv859500/vibereal/pull/238#issuecomment-7656893169) · [기획·근거](https://github.com/zxcv859500/vibereal/pull/238#issuecomment-7656895291)). Game UI Node 81/81과 Linux Studio API + Chromium 작성·저장 시나리오, 구문/JSON/hash/diff 검사가 통과했다([근거](verification/ui02-browser-button-screen-routing-linux-20261212/summary.json)). 정확한 head의 GitHub workflow run과 combined status는 비어 있고 Actions를 실행하지 않았다. native GPU·입력, 바인딩·행동 목록, 패키지 플레이어·macOS/Windows 수용은 남아 있다. 완료한 local/remote feature branch를 삭제했고 원격에는 `main`만 남았다.
+
 > **2026-12-12 17:30:28Z · UI-01 브라우저 Game UI 작성 PR #237 병합:** 최종 head `ab124e8b300d95e0d9dad20ce3700b43c237ee47`를 squash merge `45743648c8ed5c3bdbe30a5060c4c15ea38d6c13`로 병합했다. 독립 코드 및 기획·근거 R2는 모두 무발견([코드](https://github.com/zxcv859500/vibereal/pull/237#issuecomment-7656524146) · [기획·근거](https://github.com/zxcv859500/vibereal/pull/237#issuecomment-7656525370)). Linux Chromium 작성 흐름과 Game UI Node 80/80, 구문·JSON·diff 검사가 통과했다([근거와 11개 소스 해시](verification/ui01-browser-game-ui-authoring-linux-20261212/summary.json)). exact-head GitHub workflow run과 combined status는 없으며 Actions를 시작하지 않았다. 실제 native GPU·macOS/Windows UI·패키지 플레이어 인수는 남아 UI-01은 계속 진행 중이다. 완료한 local/remote feature branch를 삭제했고 원격에는 `main`만 남았다.
 
 > **2026-12-12 16:30:28Z · AUDIO-01 기본 출력 장치 복구 PR #236 병합:** 최종 head `e9e3a4792967b4726e872c8e3f3404dfb2108bd7`를 squash merge `a5ebd9aefe68d847d67b0856a11ad66722d2c6ec`로 병합했다. 독립 코드 재리뷰는 head `7297269aff8bd17cfe57c79063e9eb7c3ea8beed`에서 무발견([코드 리뷰](https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655546663)), 기획·근거 재리뷰는 최종 head에서 무발견([문서 리뷰](https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7655576935)). Linux 표적 검사 4개, macOS build script 구문, `git diff --check`가 통과했다([로그·해시·플랫폼 한계](verification/audio01-output-device-recovery-linux-20261212/summary.json)). 정확한 PR head와 merge commit의 workflow runs/statuses는 비어 있었고 Actions를 수동 시작하지 않았다. Docker MinGW 설치는 678MB 공간 요구 중 `No space left on device`로 compile 전에 실패했다. 실제 macOS/Windows native compile·GUI·장치 전환은 미확인이라 AUDIO-01은 계속 진행 중이다. 병합된 local/remote feature branch를 삭제했고 원격에는 `main`만 남았다.
@@ -690,7 +692,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | UI-01 | P1 | 브라우저 화면 작성·저장·프로젝트 undo/redo PR #237 병합 · native acceptance 대기 | 브라우저에서 타이틀·HUD·일시 정지·오버레이를 만들고 Text·Image·Button·Container, PNG, 배치·미리보기를 프로젝트 저장까지 연결한다. Chromium 회귀에서 형식 12→13 승격과 프로젝트 되돌리기를 확인했다. native GPU 표시·자원 회수·장치 복구, macOS/Windows 창과 패키지 플레이어 인수는 별도 검증한다. |
-| UI-02 | P1 | 진행 중 · 브라우저 버튼의 모달 일시 정지 화면 이동·UI4 승격 구현 | 제작자가 브라우저에서 Button을 만든 모달 pause 화면으로 연결하고 저장할 수 있다. 변수 바인딩·행동 작성·AI 변경, 네이티브 합성/입력·포커스·클릭 순서 및 실제 지원 기기 인수는 계속 남아 있다. |
+| UI-02 | P1 | 진행 중 · 브라우저 Button→모달 pause 화면 이동 PR #238 병합 · native acceptance 대기 | 제작자가 브라우저에서 Button을 만든 모달 pause 화면으로 연결하고 UI4 형식으로 저장할 수 있다. 변수 바인딩·일반 행동 작성·AI 변경, 네이티브 합성/입력·포커스·클릭 순서 및 실제 지원 기기 인수는 계속 남아 있다. |
 | UI-03 | P1 | 대기 | 폰트·문자 조합·줄바꿈·언어별 리소스·현지화와 한국어/다국어 실제 입력·표시. |
 | UI-04 | P2 | 대기 | 글자 크기·색 구분·자막·화면 읽기·키보드/패드 탐색, 편집기와 게임별 접근성 검증. |
 
