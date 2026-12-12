@@ -18,6 +18,9 @@ windows = read("native/desktop/windows/main.cpp")
 windows_assets = read("native/desktop/windows/asset_library.cpp")
 windows_header = read("native/desktop/windows/asset_library.hpp")
 windows_build = read("tools/build_windows_desktop.py")
+mac_thumbnail = read("native/desktop/macos/ModelThumbnail.mm")
+mac_build = read("tools/build_macos_desktop.py")
+thumbnail = read("native/desktop/shared/mesh_thumbnail.cpp")
 usage = read("internal/studio/asset_usage.go")
 desktop = read("internal/studio/desktop.go")
 dedup = read("internal/studio/asset_deduplicate.go")
@@ -90,6 +93,17 @@ assert '프로젝트 폴더 이동…' in mac_assets and '원본 파일 경로�
 assert 'NSString *revision = [_projectRevision copy];' in mac_assets
 assert '@"baseProjectRevision" : revision' in mac_assets
 assert 'duplicateCount' in mac_assets and 'duplicateIds' not in mac_assets
+assert 'texturePNG' in mac_assets and 'uvOrigin' in mac_assets
+assert 'VRModelThumbnail(' in mac_thumbnail and 'meshthumbnail::render' in mac_thumbnail
+assert 'cancelled && cancelled()' in mac_thumbnail
+assert 'model["name"]' in mac_thumbnail
+assert 'mesh_thumbnail.cpp' in mac_build and 'mesh_thumbnail.cpp' in windows_build
+assert 'meshthumbnail::render' in windows_assets
+assert '_assetLibraryTexturePNG' in windows_assets and '_assetLibraryUVOrigin' in windows_assets
+assert 'gameuipaint::decodeImage(job)' in thumbnail
+assert 'uvOrigin == "top-left"' in thumbnail and 'texV = 1 - texV' in thumbnail
+assert 'legacyTopLeftOrigin(model)' in thumbnail
+assert '_assetLibraryUVOrigin"] = asset->value("uvOrigin", std::string{});' in windows_assets
 assert 'LibraryDeduplicate = 244' in windows and '"type", "assetDeduplicate"' in windows
 assert 'LibraryFolder = 246' in windows and '"type", "assetStorageFolderSet"' in windows
 assert 'Form::AssetFolder' in windows and '프로젝트 폴더 이동…' in windows
@@ -135,4 +149,4 @@ assert '{"assetId", selectedAssetID}' in replace_handler
 assert '{"replacementAssetId", replacement.first}' in replace_handler
 assert 'dockHeight = std::clamp(h / 4, 189, 225);' in windows
 
-print("PASS: PNG project assets are portable in storage and handled by both native libraries")
+print("PASS: PNG asset-library source wiring assertions")

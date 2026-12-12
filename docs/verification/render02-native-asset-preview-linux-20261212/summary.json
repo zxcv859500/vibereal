@@ -1,0 +1,66 @@
+{
+  "feature": "RENDER-02 native asset-library base-color texture preview slice",
+  "verified_at_utc": "2026-12-12T13:24:44Z",
+  "base_commit": "1bee5f33135325765fe035686d81a22e1d4f809d",
+  "environment": "Cloud Linux x86_64; quota-free local CPU verification; g++ C++17",
+  "behavior": [
+    "Adds a shared CPU triangle rasterizer for the macOS 220x144 and Windows 96x96 static mesh cards.",
+    "Decodes the connected project PNG through the bounded native PNG decoder; samples repeat-wrapped UVs with bilinear filtering and composites PNG alpha over the preview background.",
+    "Uses a stored uvOrigin when present; for legacy assets with no uvOrigin, infers top-left from a case-insensitive .gltf/.glb model name and otherwise uses bottom-left.",
+    "Handles padded decoder row stride for non-power-of-two image dimensions; keeps a solid-color mesh preview when the PNG or UV array cannot be used and cancels stale rasterization.",
+    "Does not change project format or add texture rendering to native GPU viewports or packaged native gameplay."
+  ],
+  "commands": [
+    {
+      "command": "python3 tests/native_mesh_thumbnail.py",
+      "result": "PASS",
+      "log": "native-mesh-thumbnail.log"
+    },
+    {
+      "command": "python3 tests/native_png_asset_library_wiring.py",
+      "result": "PASS (static source wiring assertions only)",
+      "log": "asset-library-wiring.log"
+    },
+    {
+      "command": "python3 -m py_compile tools/build_macos_desktop.py tools/build_windows_desktop.py tests/native_mesh_thumbnail.py tests/native_png_asset_library_wiring.py",
+      "result": "PASS",
+      "log": "python-compile.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "log": "diff-check.log"
+    }
+  ],
+  "source_sha256": {
+    ".github/scripts/native_qa.py": "533ecf5d537b986aeb5016208907c09beec0c1f33080c0c32a334dabd6091e3e",
+    "docs/PROJECT-ASSET-CONTRACT.ko.md": "566fcfa738178a83dee397e6c8387dce2c66820de385b9c85af2bf11ed80cd3d",
+    "docs/REMAINING-WORK.ko.md": "95a0daaf4ed39745a52be8c07b442fc2d6bde2c0b902ca97737af2e2cd936fcb",
+    "docs/ROADMAP.ko.md": "89d3b0f158e609da8ac64f4b12841af0a9591ac17a2bc3513469c2d99a39657c",
+    "native/desktop/shared/mesh_thumbnail.cpp": "26c458d5b140c6ad7c90aeee2117e44367095be771ee4783b93b5abdc9c7bf72",
+    "native/desktop/shared/mesh_thumbnail.hpp": "eaa76b21df338cd006ad4ddd87484fb34c63f187918701b70b06c56bd20aa808",
+    "native/desktop/macos/ModelThumbnail.h": "35d75785d2f13051018d768a39cc2c085d11a9f59f5874faa4c676a1efc6e827",
+    "native/desktop/macos/ModelThumbnail.mm": "bfdbc8c569d17f01fb43f432c4332567d0f1d1fa8842edfb80c0cb6a9ec94d41",
+    "native/desktop/macos/ProjectAssets.m": "75cf5a7d60e946af063a37fc982e67f21ea5c31619406c8ece068bb779c851b2",
+    "native/desktop/windows/asset_library.cpp": "06579131265959b38ccd40ea75dfc08678540b519deb7af912e5179766643462",
+    "tests/native_mesh_thumbnail.cpp": "6e1c5e11c6246164e2c22d38afe74acc48efe628d840f38b10e362cbd2dce44a",
+    "tests/native_mesh_thumbnail.py": "6b658bfbbd96474e7b6b93bdc3607cd4ee740253d7f320d0ea4b47509b3a37f2",
+    "tests/native_png_asset_library_wiring.py": "9b71fe44e864c21f8ab51afe0222023aab9d0106b2854c4ec1651ec3053664dd",
+    "tools/build_macos_desktop.py": "56e6d6ae6ea950f59124d826256e1cfcd7d846b72ced26a9107868ac6430e54f",
+    "tools/build_windows_desktop.py": "3996712b0e82b55edfae32cf2dd64823359fa32f5239d241b2ccdefceeec199d"
+  },
+  "log_sha256": {
+    "docs/verification/render02-native-asset-preview-linux-20261212/native-mesh-thumbnail.log": "4c9e45cd06f1e3f69db87c76f7a0cda43c1b3fd07d6cf3159ab1a97f9229d416",
+    "docs/verification/render02-native-asset-preview-linux-20261212/asset-library-wiring.log": "c12efaef0066740f8d9fc6c4d224abada1fbe00f90d4483dc6a7ea07d17ee58a",
+    "docs/verification/render02-native-asset-preview-linux-20261212/python-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/verification/render02-native-asset-preview-linux-20261212/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "github_actions": "This local verification is not a GitHub status check. No workflow was manually started, rerun or cancelled.",
+  "limitations": [
+    "The wiring script asserts source-text patterns only; it is not a native build or runtime test.",
+    "The Linux checks cover the shared CPU renderer and source wiring only; they do not compile either native GUI target.",
+    "xcrun and the x86_64/aarch64 LLVM-MinGW cross compilers are unavailable in this environment, so macOS and Windows desktop builds were not run.",
+    "No macOS or Windows desktop app, physical GPU, Metal, OpenGL, D3D11 viewport, or packaged native game was exercised.",
+    "PBR, transparency/material editing, other texture maps, missing-texture diagnostics and native gameplay rendering remain outside this slice."
+  ]
+}

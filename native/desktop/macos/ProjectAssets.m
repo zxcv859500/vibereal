@@ -381,7 +381,7 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     }
     if ([baseColorID isEqual:@""]) [_baseColor selectItem:none];
     _baseColor.enabled = enabled && !image && hasUV;
-    _baseColor.toolTip = hasUV ? @"프로젝트 PNG를 정적 메시의 기본색으로 연결합니다. 텍스처는 브라우저 WebGL 편집 화면에서 미리 볼 수 있으며 네이티브 뷰포트와 게임 실행기에는 아직 표시되지 않습니다." : @"메시 UV가 있어야 기본색 이미지를 연결할 수 있습니다.";
+    _baseColor.toolTip = hasUV ? @"프로젝트 PNG를 정적 메시의 기본색으로 연결합니다. 브라우저와 네이티브 에셋 라이브러리 미리보기에서 표시합니다. 네이티브 뷰포트와 게임 실행기에는 아직 표시되지 않습니다." : @"메시 UV가 있어야 기본색 이미지를 연결할 수 있습니다.";
     _replace.enabled = _rename.enabled = _usageDetails.enabled = _remove.enabled = enabled;
     NSDictionary *dedup = asset ? _assetDedup[asset[@"id"]] : nil;
     NSUInteger duplicateCount = [dedup[@"duplicateCount"] unsignedIntegerValue];
@@ -450,10 +450,30 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
         _previewPNG = [png copy];
         _previewMesh = nil;
     } else {
-        if (!_previewPNG && (_previewMesh == mesh || [_previewMesh isEqual:mesh]))
+        if (!mesh) {
+            _previewPNG = nil;
+            _previewMesh = nil;
+            [_renderQueue cancelAllOperations];
+            _preview.image = nil;
+            return;
+        }
+        NSString *texturePNG = @"";
+        NSString *baseColorID = VRString(asset[@"baseColorImageId"]);
+        for (NSDictionary *candidate in _assets) {
+            if ([candidate[@"id"] isEqual:baseColorID] && [candidate[@"kind"] isEqual:@"image"]) {
+                texturePNG = VRString(candidate[@"png"]) ?: @"";
+                break;
+            }
+        }
+        NSDictionary *previewSnapshot = @{
+            @"model" : mesh,
+            @"texturePNG" : texturePNG,
+            @"uvOrigin" : VRString(asset[@"uvOrigin"]) ?: @""
+        };
+        if (!_previewPNG && [_previewMesh isEqual:previewSnapshot])
             return;
         _previewPNG = nil;
-        _previewMesh = mesh;
+        _previewMesh = previewSnapshot;
     }
     [_renderQueue cancelAllOperations];
     _preview.image = nil;
@@ -475,17 +495,24 @@ static NSDictionary *VRProjectWAVInfo(NSString *encoded) {
     if (!mesh)
         return;
     __weak VRProjectAssets *weakSelf = self;
-    [_renderQueue addOperationWithBlock:^{
-        NSBitmapImageRep *bitmap = VRModelThumbnail(mesh);
+    NSDictionary *previewSnapshot = _previewMesh;
+    NSBlockOperation *operation = [NSBlockOperation new];
+    __weak NSBlockOperation *weakOperation = operation;
+    [operation addExecutionBlock:^{
+        NSBlockOperation *currentOperation = weakOperation;
+        NSBitmapImageRep *bitmap = VRModelThumbnail(
+            previewSnapshot[@"model"], previewSnapshot[@"texturePNG"], previewSnapshot[@"uvOrigin"],
+            ^BOOL { return !currentOperation || currentOperation.cancelled; });
         [[NSOperationQueue mainQueue] addOperationWithBlock:^{
             VRProjectAssets *library = weakSelf;
-            if (!library || library->_previewMesh != mesh || !bitmap)
+            if (!library || ![library->_previewMesh isEqual:previewSnapshot] || !bitmap)
                 return;
             NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(bitmap.pixelsWide, bitmap.pixelsHigh)];
             [image addRepresentation:bitmap];
             library->_preview.image = image;
         }];
     }];
+    [_renderQueue addOperation:operation];
 }
 - (void)showUsageDetails:(id)sender {
     NSDictionary *asset = self.selectedAsset;
