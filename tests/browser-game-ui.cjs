@@ -67,6 +67,9 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='2',null,{timeout:5000});
     await button('browser_action_sequence').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_score"]')?.textContent.trim()==='7',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_count"]')?.textContent.trim()==='3',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_flag"]')?.textContent.trim()==='true',null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_signal_text"]')?.textContent.trim()==='완료',null,{timeout:5000});
     if((await page.locator('[data-ui-node="browser_action_flag"]').textContent()).trim()!=='false')throw new Error('boolean Game UI binding did not show its initial value');
     await button('browser_action_set_flag').click();
     await page.waitForFunction(()=>document.querySelector('[data-ui-node="browser_action_flag"]')?.textContent.trim()==='true',null,{timeout:5000});
@@ -177,7 +180,7 @@ async function main(){
     await page.locator('#clear-save-slots').click();
     await page.waitForFunction(()=>document.querySelector('#save-slots-status')?.textContent==='모든 수동 저장 슬롯을 삭제했습니다.');
     if(errors.length)throw new Error(errors.join('\n'));
-    process.stdout.write('PASS: Go-exported HTML runs title/dialogue and portal flows, saves manual slots, and executes ordered multi-action Game UI buttons for number, boolean and string variables in Chromium.\n');
+    process.stdout.write('PASS: Go-exported HTML runs title/dialogue and portal flows, saves manual slots, and executes ordered Game UI variable and typed-signal actions in Chromium.\n');
   }finally{
     await browser?.close();
     if(server)await new Promise(resolve=>server.close(resolve));

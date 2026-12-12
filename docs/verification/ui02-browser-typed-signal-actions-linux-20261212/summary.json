@@ -1,0 +1,55 @@
+{
+  "feature": "UI-02 browser Game UI level scoping and typed signal actions",
+  "goal": "A creator chooses the levels where a Game UI screen applies, adds a typed literal signal emission to an ordered button action list only when that signal is declared with the same type on every selected level, and sees the existing signal rules update the exported game.",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/ui02-browser-button-signal-actions-20261212",
+  "base_commit": "bcf30857e24d916f731df704a9a2b06764c11567",
+  "implementation": {
+    "screen_scope": "The Game UI screen editor lets creators select applicable levels; an empty selection keeps the existing all-level scope. Project validation checks the saved screen and existing references.",
+    "signals": "The ordered button list offers emit only for a signal whose name and type are declared in every selected level. Payload editors accept a boolean, a finite number from -1,000,000 to 1,000,000, or a string up to 160 Unicode scalars. The action list retains the existing 1..16 order and can mix emit with set/add/toggle.",
+    "compatibility": "A signal missing from one selected level is hidden. All-level screens do not offer level signals. Existing lists containing unsupported signal expressions remain untouched and uneditable by this literal-only editor.",
+    "runtime": "The exported HTML test clicks a saved ordered button and observes numeric, boolean and string signal rules update their bound UI values.",
+    "not_included": [
+      "browser forms for signal expressions, functions, actors or level references",
+      "AI/native action authoring forms",
+      "macOS/Windows native UI, GPU, device or packaged-player acceptance"
+    ]
+  },
+  "environment": {
+    "os": "Debian 13 Cloud Linux x86_64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS: 89/89 tests, 0 failed."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go test ./internal/studio -run 'TestGameUI|TestWriteGameUISampleHTMLForBrowser' -count=1",
+      "result": "PASS: internal/studio completed in 11.810s."
+    },
+    {
+      "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm go vet ./internal/studio",
+      "result": "PASS."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-signal-tmp VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-signal-instance-final/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Browser Studio saved screen levels and ordered set/add plus number, boolean and string signal actions; incompatible signals were hidden and an unsupported existing signal expression remained intact."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/vibereal-ui02-signal-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: Go-exported HTML executed ordered Game UI variable and typed-signal actions in Chromium; number, boolean and string signal rules updated their bindings."
+    },
+    {
+      "command": "node --check web/game-ui/designer.js && node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
+      "result": "PASS."
+    }
+  ],
+  "platform_limitations": [
+    "No macOS or Windows native UI/GPU/device/IME acceptance was performed.",
+    "No packaged native-player acceptance was performed.",
+    "Local Linux results are not GitHub status checks."
+  ]
+}

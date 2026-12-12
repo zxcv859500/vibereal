@@ -52,6 +52,16 @@
       nodes:[screenRoot(next.referenceSize,rootID)]});
     return {ui:next,screenID:id};
   }
+  function setScreenLevels(ui, screenID, levelIDs) {
+    var next=clone(ui),screen=next.screens.find(function(item){return item.id===screenID;});
+    if(!screen)throw new Error('화면을 찾을 수 없습니다.');
+    if(!Array.isArray(levelIDs))throw new Error('적용 레벨 목록을 확인하세요.');
+    var seen=new Set();
+    levelIDs.forEach(function(id){if(typeof id!=='string'||seen.has(id))throw new Error('적용 레벨은 중복 없이 선택해야 합니다.');seen.add(id);});
+    screen.levels=levelIDs.slice();
+    validate(next);
+    return next;
+  }
   function deleteScreen(ui, screenID) {
     var next=clone(ui),screen=next.screens.find(function(item){return item.id===screenID;});
     if(!screen)throw new Error('화면을 찾을 수 없습니다.');
@@ -179,6 +189,6 @@
     return sizes;
   }
   function validate(ui) { layout.validateUI(ui,imageSizes(ui)); return ui; }
-  return {createTitleUI:createTitleUI,createScreen:createScreen,deleteScreen:deleteScreen,setButtonAction:setButtonAction,setBinding:setBinding,setTranslation:setTranslation,removeTranslation:removeTranslation,createNode:createNode,deleteNode:deleteNode,
+  return {createTitleUI:createTitleUI,createScreen:createScreen,setScreenLevels:setScreenLevels,deleteScreen:deleteScreen,setButtonAction:setButtonAction,setBinding:setBinding,setTranslation:setTranslation,removeTranslation:removeTranslation,createNode:createNode,deleteNode:deleteNode,
     imageSizes:imageSizes,validate:validate};
 }));

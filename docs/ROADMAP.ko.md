@@ -599,7 +599,7 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 | ID | 상태·우선 | 구현할 일 | 완료 기준 | 진행 |
 | --- | --- | --- | --- | --- |
 | UI-01 | 신규 · P1 | 텍스트·이미지·버튼·컨테이너, 앵커·레이아웃·화면 편집 | 타이틀·설정·HUD·대화창을 만들고 여러 화면 비율과 해상도에서 표시한다. | PR #237 브라우저 작성·저장·undo/redo 병합; native GPU·지원 기기 인수 대기 |
-| UI-02 | 진행 중 · P1 | 변수 바인딩·버튼 이벤트·포커스·입력 전달 | 체력·아이템 수가 갱신되고 UI 조작 중 게임 입력이 잘못 실행되지 않는다. | PR #238/#239/#241/#242를 병합했다. Browser Studio에서 primitive `set`/`add`/`toggle` 순서 있는 1~16개 행동 목록을 작성·편집하고 standalone HTML 실행 순서를 Linux에서 검증했다. [근거·최종 리뷰·merge](verification/ui02-browser-game-ui-multi-actions-linux-20261212/summary.json). 일반 행동 참조·AI/native 행동 폼, native acceptance는 남음. |
+| UI-02 | 진행 중 · P1 | 변수 바인딩·버튼 이벤트·포커스·입력 전달 | 체력·아이템 수가 갱신되고 UI 조작 중 게임 입력이 잘못 실행되지 않는다. | PR #238/#239/#241/#242를 병합했다. Browser Studio에서 적용 레벨을 선택하고 공통 primitive 변수 `set`/`add`/`toggle`과 같은 타입으로 선언된 신호 `emit`을 최대 16개 순서 목록에 작성·편집할 수 있다. standalone HTML에서 숫자·불리언·문자열 신호가 기존 규칙을 실행하는 경로를 Linux에서 검증했다. [변수 행동 근거](verification/ui02-browser-game-ui-multi-actions-linux-20261212/summary.json) · [typed signal 근거](verification/ui02-browser-typed-signal-actions-linux-20261212/summary.json). 일반 함수·액터·레벨 참조, AI/native 행동 폼과 native acceptance는 남음. |
 | UI-03 | 확장 · P1 | 폰트·문자 조합·줄바꿈·언어별 리소스·현지화 | 한국어와 다국어 텍스트를 입력·표시하고 언어 변경 뒤 배치와 저장 데이터가 유지된다. | PR #240 병합: UI6 locale text map, browser 번역 편집/preview locale, standalone HTML browser language selection·per-game persistence ([Linux 근거](verification/ui03-html-localized-text-linux-20261212/summary.json)). Font shaping/fallback·IME, native text/GPU·Mac/Windows device acceptance remains. |
 | UI-04 | 확장 · P2 | 글자 크기·색 구분·자막·화면 읽기·키보드/패드 탐색 | 편집기와 게임별 접근성 지원 범위를 명시하고 주요 흐름을 마우스 없이 수행한다. | 대기 |
 
@@ -608,6 +608,8 @@ Direct3D 12·Vulkan, 가상화 지오메트리, 레이트레이싱·고급 GI는
 **2026년 12월 12일 · UI-02 브라우저 버튼 변수 행동 작성:** Game UI 편집기에서 적용되는 모든 레벨에 선언된 동일 game 변수에 `set`/`add`/`toggle` 한 가지 행동을 선택해 저장한다. 숫자 더하기·boolean 반전·문자/primitive 값 설정을 기존 행동 검증에 연결하고, standalone HTML에서 바인딩된 숫자·불리언·문자열이 실제 버튼 입력으로 갱신됨을 확인했다. [기획·범위와 실행 증거](verification/ui02-browser-game-ui-variable-actions-linux-20261212/summary.json). 제작 미리보기는 동작을 실행하지 않는다. 여러 행동 작성·AI/native 행동 폼과 native UI·GPU·입력·지원 기기 인수는 계속 남는다.
 
 **2026년 12월 12일 · UI-02 브라우저 순서 행동 목록 작성:** 버튼 하나에 `set`/`add`/`toggle` 1~16개를 순서대로 편집하며 값 입력·행동 유형 변경·위치 변경·삭제를 제공한다. 적용 레벨 호환 변수만 사용하고, 저장 전 기존 행동 검증 및 standalone HTML의 순차 실행을 검사한다. [기획·범위와 Linux 실행 근거](verification/ui02-browser-game-ui-multi-actions-linux-20261212/summary.json). 함수·신호·액터/레벨 참조 편집, AI/native 행동 폼과 native UI·GPU·입력·지원 기기 인수는 남는다.
+
+**2026년 12월 12일 · UI-02 브라우저 신호 행동:** 화면 적용 레벨을 명시하고 해당 레벨 전부에 같은 타입으로 선언된 신호만 선택한다. 기존 행동 목록에 boolean·number·string literal payload의 `emit`을 순서대로 작성하며, standalone HTML에서 신호 규칙과 바인딩 갱신을 검증한다. 함수·액터·레벨 참조의 browser 폼, 신호 표현식 편집, AI/native 행동 폼과 실제 OS별 UI/GPU·기기 인수는 남는다.
 
 ## 오디오
 
