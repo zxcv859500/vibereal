@@ -52,5 +52,36 @@
     "Documentation and fixture structure were checked on Linux; macOS/Windows native dialogs, actual Game UI canvas interaction, physical GPU behavior and device acceptance were not run.",
     "Format-13 native Studio play and native game export remain unsupported. The guide uses standalone HTML output, which the current source supports.",
     "The full regression suite was not run because this change documents existing behavior; no GitHub status check is claimed."
-  ]
+  ],
+  "review": {
+    "status": "round-1 findings fixed; independent re-review pending",
+    "rounds": [
+      {
+        "round": 1,
+        "head": "4aa17b4748df8bc6bd1637d838eabb065e2eaac5",
+        "reviewer": "independent subagent",
+        "findings": [
+          {
+            "severity": "P1",
+            "file": "docs/FIRST-GAME.ko.md; web/manual.html",
+            "finding": "The guide said to return to an exit after collecting the vault reward, but the sample wins by opening the vault door and has no return exit.",
+            "resolution": "Changed both guides to complete the quest by opening the vault door with the key and rune."
+          },
+          {
+            "severity": "P2",
+            "file": "docs/FIRST-GAME.ko.md",
+            "finding": "The save menu name differed between macOS and Windows.",
+            "resolution": "Documented macOS “프로젝트 파일 저장…” and Windows “프로젝트 저장…” separately; copied the labels into HTML and in-app help."
+          }
+        ],
+        "reverification": "Reran 14 targeted Node tests, docs/sample assertions, and git diff --check; all passed."
+      }
+    ]
+  },
+  "source_sha256": {
+    "README.md": "4785aaabd1791d78068376408c4d9850900a0265d99d881ab5a496d896d3cfd2",
+    "docs/FIRST-GAME.ko.md": "bf953a71d6ed39191c5f43c10d9de9e5b6c45bfecc679842fbb844c05050ee09",
+    "web/manual.html": "d48662764702f473f2354ff783ec3707f0903734327465e8adba096a6e2f1b0f",
+    "web/native-help.ko.txt": "db996896acc5aca5ed18ada7652f692be8e64680fb2ef5307d4ae7d3ab2e7e82"
+  }
 }
