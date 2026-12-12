@@ -347,6 +347,7 @@
         NSArray *source=[self audioPositionForActor:actorID frame:_lastAudioFrame?:@{}];
         if(source)voice[@"sourcePosition"]=source;
         VRRuntimeAudioPlayback *sound=voice[@"playback"];
+        [sound refreshOutputRoute];
         [sound setVolume:[self audioGainForBus:voice[@"bus"] sourcePosition:voice[@"sourcePosition"] frame:_lastAudioFrame?:@{}]];
     }
 }

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "feature": "AUDIO-01 default output device recovery",
+  "created_at_utc": "2026-12-12T15:39:40.692699+00:00",
+  "repository": "zxcv859500/vibereal",
+  "branch": "codex/audio01-device-recovery-20261212",
+  "base_commit": "972537e3dac863927e2f8b9f779df69b27ed61e7",
+  "working_tree_at_capture": "modified; feature and evidence changes are not committed yet",
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "g++": "g++ (Debian 14.2.0-19) 14.2.0",
+    "xcrun": null,
+    "windows_mingw_g++": null,
+    "clang++": null
+  },
+  "behavior": [
+    "macOS listens for CoreAudio default-output changes; route recovery is serialized with the runtime player update path after stopping/disposal of the old AudioQueue.",
+    "Windows IMMNotificationClient posts default-render changes to the UI thread; waveOut recovery runs there.",
+    "Both routes resume at the last completed PCM frame, preserving voice loop, pause and gain state.",
+    "Unavailable output retains an active voice and retries after a later default-route notification.",
+    "Output chunks target 32 ms and are capped at 8 KiB; no device picker or browser route policy is added."
+  ],
+  "checks": [
+    {
+      "command": "python3 -B tests/native_audio_streaming.py",
+      "exit_code": 0,
+      "log": "logs/native-audio-streaming.log",
+      "output": "PASS: bounded PCM WAV parsing, frame-aligned streaming, loop wrap, and route-resume checkpoints"
+    },
+    {
+      "command": "python3 -B tests/native_audio_runtime.py",
+      "exit_code": 0,
+      "log": "logs/native-audio-runtime-wiring.log",
+      "output": "PASS: macOS and Windows native audio route notifications, frame-boundary recovery, event, pause/resume, and shutdown source wiring"
+    },
+    {
+      "command": "python3 -B tests/native_audio_mixer.py",
+      "exit_code": 0,
+      "log": "logs/native-audio-mixer.log",
+      "output": "PASS: native audio buses, spatial attenuation, and bounded PCM gain"
+    },
+    {
+      "command": "python3 -B tests/native_wav_asset_library_wiring.py",
+      "exit_code": 0,
+      "log": "logs/native-wav-asset-wiring.log",
+      "output": "PASS: bounded WAV project assets are stored and previewed by both native hosts"
+    },
+    {
+      "command": "python3 -B -c import ast; ast.parse(open(\"tools/build_macos_desktop.py\", encoding=\"utf-8\").read()); print(\"PASS: macOS build script syntax\")",
+      "exit_code": 0,
+      "log": "logs/macos-build-script-syntax.log",
+      "output": "PASS: macOS build script syntax"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "log": "logs/diff-check.log",
+      "output": ""
+    }
+  ],
+  "source_sha256": {
+    "native/desktop/macos/GamePlayer.m": "2cf760ba6012e577a4de3268c0bdff9c000d94eaf1bc3c0b6197d30de1a37df3",
+    "native/desktop/macos/RuntimeAudio.h": "727d31504023ee1bba16551e52951c68563b55547e8c7d4b97cc2d400fd029fe",
+    "native/desktop/macos/RuntimeAudio.mm": "8cca8e56f9d2770be9bed3865eaf1c2f64fa9f8029cae2cae4287b13d15a8f1f",
+    "native/desktop/shared/pcm_audio_stream.hpp": "aac2255392cac4960f65e83aff67778a24da86e65a82ad49de926924194baa54",
+    "native/desktop/windows/player.cpp": "605cc1649d0b162027ad9bd8cf1dc6ecf50c6c139c5f8d5138594a754140afff",
+    "native/desktop/windows/runtime_audio.hpp": "68fa1fd8808421f9e3041be2f17e65e0bad4a65f7b99583eeb8c43840e91863f",
+    "tests/native_audio_mixer.py": "df372fe39073d6238007784f939d66eb84c42b4efdf4a4fb6d66d18745ea67fa",
+    "tests/native_audio_runtime.py": "7cd2718efdd6ef463454b717048d5e3d7139447fa200ea9f995877f8d5e3100f",
+    "tests/native_audio_stream.cpp": "f2e0c4a6f1002ca407c6c5ef31688c28f4eb2a6544bc9746f5b961ec72fc00cf",
+    "tests/native_wav_asset_library_wiring.py": "f9750cf577597d97bb5e17648d7b1f1aa4ad3bd96f50049cd55c61bea0f666b6",
+    "tools/build_macos_desktop.py": "01c0f7a0517e4cc3b63b6f12863ce9a16da730fa8f55df435c1ec0a9d19e4b71",
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "348485b1f786ca5d574e6fbfc214d213e7166d41286696f241fd9e95472df1b7",
+    "docs/ROADMAP.ko.md": "c58cf29b13ff732d6e1c910e8d2220e2b78e1722c027739cf3938bb0bf4e13fd",
+    "docs/REMAINING-WORK.ko.md": "0530949e2445f5c8d3bc40d1e7a1c1f6829e40ed97636c2337d4069bac9ece14"
+  },
+  "not_verified": [
+    "macOS Objective-C++ compilation and package link: Apple SDK/xcrun is unavailable in this Linux environment.",
+    "Windows C++ compilation: MinGW cross compiler is unavailable.",
+    "Actual macOS/Windows GUI playback, physical device unplug/default-route switching, and output recovery on supported hardware.",
+    "GitHub Actions/status checks: no PR has been opened yet; local results are not published as checks."
+  ]
+}

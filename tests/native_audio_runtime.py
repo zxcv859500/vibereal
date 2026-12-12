@@ -37,16 +37,26 @@ def main() -> None:
         ('if (player) { [player stopRuntimeAudioSession]; [player->_graphicsRecovery close]; [player->_viewport closeRuntime]; }', "macOS host-close stop"),
         ('_connectionFailed=YES;_running=NO;_pause.enabled=NO;\n        [self stopRuntimeAudioSession];', "macOS connection-failure stop"),
         ('AudioQueueEnqueueBuffer', "macOS bounded AudioQueue submission"),
-        ('outputChunkBytes = 64u * 1024u', "macOS streaming chunk bound"),
+        ('_chunkBytes = vibeaudio::bufferChunkBytes(_view.sampleRate, _view.bytesPerFrame)', "macOS sample-rate-aware output chunk duration"),
+        ('AudioQueueAllocateBuffer(_queue, static_cast<UInt32>(_chunkBytes)', "macOS bounded AudioQueue allocation"),
+        ('buffer->mAudioData), _chunkBytes', "macOS duration-bounded PCM submission"),
         ('AudioQueuePause(_queue)', "macOS AudioQueue pause"),
         ('AudioQueueStart(_queue, nullptr)', "macOS AudioQueue resume"),
+        ('kAudioHardwarePropertyDefaultOutputDevice', "macOS default output change listener"),
+        ('AudioObjectAddPropertyListener', "macOS output route listener registration"),
+        ('refreshOutputRoute', "macOS output queue recovery"),
+        ('_completedFrame.load(std::memory_order_acquire)', "macOS last completed frame checkpoint"),
+        ('_stream->seekFrame(resumeFrame)', "macOS bounded PCM resume position"),
+        ('_bufferEndFrames[i] = _stream->framePosition()', "macOS queued buffer end-frame tracking"),
         ('std::atomic_bool _queueFailed', "macOS queue failure tracking"),
         ('if (remaining == 0)', "macOS queued audio drains before completion"),
     ):
         require(mac_player + mac_audio, snippet, label)
     if "NSSound" in mac_player:
         raise AssertionError("macOS player still submits full WAV to NSSound")
-    if '"RuntimeAudio.mm"' not in mac_build or '"AudioToolbox"' not in mac_build:
+    if "[sound refreshOutputRoute]" not in mac_player:
+        raise AssertionError("macOS player does not refresh active voices after output route changes")
+    if '"RuntimeAudio.mm"' not in mac_build or '"AudioToolbox"' not in mac_build or '"CoreAudio"' not in mac_build:
         raise AssertionError("macOS build does not include AudioQueue runtime")
 
     for snippet, label in (
@@ -62,6 +72,13 @@ def main() -> None:
         ("vibeaudio::bufferChunkBytes(view.sampleRate, view.bytesPerFrame)", "Windows sample-rate-aware buffer duration"),
         ("const MMRESULT resetResult = waveOutReset(playback.output)", "Windows reset result handling"),
         ("waveOutClose(playback.output) != MMSYSERR_NOERROR", "Windows close result handling"),
+        ("IMMNotificationClient", "Windows Core Audio endpoint notification"),
+        ("OnDefaultDeviceChanged(EDataFlow flow, ERole role", "Windows default render route change"),
+        ("outputDeviceChangedMessage", "Windows device callback is posted to the player thread"),
+        ("bool recoverOutputRoute(Playback &playback)", "Windows route recovery"),
+        ("playback.completedFrame = buffer.endFrame", "Windows last completed frame checkpoint"),
+        ("playback.stream->seekFrame(resumeFrame)", "Windows bounded PCM resume position"),
+        ("buffer.endFrame = playback.stream->framePosition()", "Windows queued buffer end-frame tracking"),
         ("bool stopPlayback(Playback &playback)", "Windows safe buffer release gate"),
         ("playback.release()", "Windows driver-failure owner retention"),
         ('frame.at("status").value("mode", std::string{}) != "play"', "Windows terminal stop"),
@@ -75,9 +92,12 @@ def main() -> None:
         ('case SoundSettings: showAudioSettings(); break;', "Windows mixer entry point"),
         ('IsDialogMessageW(audioSettingsWindow,&msg)', "Windows mixer keyboard navigation and input isolation"),
         ("runtimeAudio.stop();", "Windows explicit player stop"),
+        ("runtimeAudio.shutdownOutputDeviceNotifications();", "Windows route listener shutdown before player close"),
         ('connectionFailed = true; playing = paused = false; keys.clear(); runtimeAudio.resetSession();', "Windows connection-failure stop"),
     ):
         require(win_audio + win_player, snippet, label)
+    if "watchDefaultOutputDevice(window)" not in win_player or "defaultOutputDeviceChanged()" not in win_player:
+        raise AssertionError("Windows player does not connect endpoint notifications to the audio runtime")
 
     for snippet, label in (
         ("inline bool inspectPCM", "shared PCM WAV validation"),
@@ -95,7 +115,7 @@ def main() -> None:
     ):
         require(mixer, snippet, label)
 
-    print("PASS: macOS and Windows native runtime audio event, pause/resume, cap, and shutdown source wiring")
+    print("PASS: macOS and Windows native audio route notifications, frame-boundary recovery, event, pause/resume, and shutdown source wiring")
 
 
 if __name__ == "__main__":

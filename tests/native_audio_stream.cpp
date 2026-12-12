@@ -70,13 +70,29 @@ int main() {
     size_t written = 0;
     require(oneShot.readNext(output, sizeof(output), false, written) && written == 8,
             "first streaming chunk has the wrong size");
-    require(output[0] == 1 && output[7] == 8 && oneShot.position() == 8,
+    require(output[0] == 1 && output[7] == 8 && oneShot.position() == 8 && oneShot.framePosition() == 2,
             "first streaming chunk contains the wrong samples");
     require(oneShot.readNext(output, sizeof(output), false, written) && written == 4 && oneShot.finished(),
             "final partial streaming chunk was not frame aligned");
     require(output[0] == 9 && output[3] == 12, "final streaming chunk contains the wrong samples");
     require(!oneShot.readNext(output, sizeof(output), false, written) && written == 0,
             "completed one-shot stream produced extra samples");
+    require(oneShot.frameCount() == 3 && !oneShot.seekFrame(4),
+            "stream frame bounds were not enforced");
+
+    PCMStream resumed(wav.data(), wav.size(), view);
+    require(resumed.seekFrame(2) && resumed.framePosition() == 2,
+            "stream could not restore a completed-buffer frame checkpoint");
+    require(resumed.readNext(output, sizeof(output), false, written) && written == 4 &&
+            output[0] == 9 && output[3] == 12 && resumed.finished(),
+            "resumed one-shot stream did not continue at the saved frame");
+
+    PCMStream loopResume(wav.data(), wav.size(), view);
+    require(loopResume.seekFrame(2), "loop stream could not seek to a frame checkpoint");
+    uint8_t loopedResume[8]{};
+    require(loopResume.readNext(loopedResume, sizeof(loopedResume), true, written) && written == sizeof(loopedResume) &&
+            loopedResume[0] == 9 && loopedResume[3] == 12 && loopedResume[4] == 1 && loopedResume[7] == 4,
+            "looping stream did not resume and wrap at the saved frame");
 
     PCMStream frameAligned(wav.data(), wav.size(), view);
     uint8_t unalignedOutput[7]{};
@@ -102,6 +118,6 @@ int main() {
     put16(badAlign, 32, 2);
     require(!vibeaudio::inspectPCM(badAlign.data(), badAlign.size(), view), "bad PCM alignment was accepted");
 
-    std::cout << "PASS: bounded PCM WAV parsing, frame-aligned streaming, and loop wrap\n";
+    std::cout << "PASS: bounded PCM WAV parsing, frame-aligned streaming, loop wrap, and route-resume checkpoints\n";
     return 0;
 }
