@@ -59,12 +59,12 @@
     "pull_request": {
       "number": 244,
       "url": "https://github.com/zxcv859500/vibereal/pull/244",
-      "state": "open",
-      "head_sha": "80920955212e2b910a44a1eb99623b1f07e11ac5",
-      "base_sha": "39b39845e70d2eeac5180505c81e2ec9078f3420",
-      "mergeable": true,
-      "observed_at": "2026-12-12T22:50:10Z",
-      "scope": "Snapshot of the code-bearing PR head before this evidence-only revision; verified source remains cd85219a92338a17a239e3583692f91b16df095b."
+      "state": "closed",
+      "merged": true,
+      "reviewed_head_commit": "5bc8a4e0907ce0632713e96bce3a51710958773c",
+      "merge_commit_sha": "da7111ec098b323e77dfb70f82bf2acbe4fa8a8c",
+      "merged_at": "2026-12-12T22:58:06Z",
+      "base_sha": "39b39845e70d2eeac5180505c81e2ec9078f3420"
     },
     "workflow_runs": [
       {
@@ -134,7 +134,18 @@
     ],
     "unresolved_review_threads": 0,
     "actions_manually_started_retried_or_cancelled": false,
-    "local_results_are_github_checks": false
+    "local_results_are_github_checks": false,
+    "merge_commit_combined_statuses": [],
+    "final_head_workflow_run": {
+      "run_id": 49037071794,
+      "run_number": 268,
+      "head_sha": "5bc8a4e0907ce0632713e96bce3a51710958773c",
+      "status": "completed",
+      "conclusion": "success",
+      "job_observation": "Only the documentation change guard passed; Mac package, Windows host, and Linux regression jobs were skipped.",
+      "combined_status_contexts": []
+    },
+    "feature_branch_deleted": true
   },
   "source_sha256": {
     "internal/studio/browser_project.go": "26eec0ba4f2a5fba195fd7f3b5013be207e5bcca34be9e292464fd06d12914c1",
