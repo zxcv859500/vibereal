@@ -1,0 +1,91 @@
+{
+  "feature": "UI-01 browser Game UI authoring",
+  "date": "2026-12-12",
+  "base_branch": "main",
+  "base_commit": "78460e5d2708a832d5b5c578d3cea09b2b0c19d9",
+  "feature_branch": "codex/ui01-browser-game-ui-authoring-20261212",
+  "environment": {
+    "os": "Linux amd64",
+    "go": "go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "156.0.8078.79"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS",
+      "passed": 80,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "go run . --serve --data-dir /tmp/vibereal-ui01-code-review-r1-retry --port 0",
+      "result": "PASS: started the local Studio API and served the current embedded web source for the browser integration run"
+    },
+    {
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-ui01-code-review-r1-retry/instance.json npm run test:browser:game-ui-authoring",
+      "result": "PASS: Chromium created a title screen, rejected a malformed PNG without poisoning the draft, imported and previewed a PNG, blocked apply during asynchronous decode, ignored a late import after close/reopen, saved format 13, verified project undo/redo and stale-revision draft retention, and authored a pause screen with a resume button"
+    },
+    {
+      "command": "node --check web/game-ui/designer.js && node --check web/game-ui/designer-dialog.js && node --check web/editor.js && node --check tests/browser-game-ui-authoring.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node -e \"JSON.parse(require('fs').readFileSync('package.json'))\"",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "source_sha256": {
+    "docs/REMAINING-WORK.ko.md": "94913a0c8df8dda5f6111f7df5679a172fa01d43b652ccd52f6b7e0a3f531290",
+    "docs/ROADMAP.ko.md": "7d4f3f194b62179a894526addab0321094859eff443742ff5019116da061e416",
+    "package.json": "f73a1eb67dda76359332b632c8d6e27a9ea393b309c548772169e790f7ba4543",
+    "web/editor.css": "e9696fc1326137681765b75db48dc268dc76e13ddfd2841269c21ee08a2e7822",
+    "web/editor.js": "b9f313fe0f0d18dd95e96fcdb5a1e23d763a3532a068d9dae55e2d819f8b736b",
+    "web/index.html": "a302b0d436a5ca859a6ae23db0e50ab690f772c1bebdcea1393a40161daecf79",
+    "web/manual.html": "071f3986942260b888c9635858e13e993e04c82ae6e964eb5d9c8d99bb41956b",
+    "tests/browser-game-ui-authoring.cjs": "1c949339e72208b6eed8f6906a767488bbaa6ae610f65a0b7c959d3c2312ad2b",
+    "tests/game-ui-designer.test.cjs": "156b56bf68885afe30bd4801c614ccbe1298f70ba6f57993b09e3d0c00de62a7",
+    "web/game-ui/designer.js": "78400232bd9f51b619598907db6daec7da69668daf7696e8fd3d7ca629d6e6e6",
+    "web/game-ui/designer-dialog.js": "87ef01769a0d7d64155eb988281c5a6528c24df4fa30037f0e665db3380a5bf4"
+  },
+  "limitations": [
+    "This validates browser authoring and the local Linux Studio API only; it does not establish GitHub status checks.",
+    "macOS/Windows native Studio UI, native GPU rendering, packaged-player behavior, and physical-device acceptance were not exercised.",
+    "The browser preview shows authored layout and content; it does not execute button actions or replace standalone-game playtest acceptance.",
+    "No GitHub Actions workflow was started, rerun, or canceled."
+  ],
+  "test_harness_history": [
+    "The first browser integration attempt timed out because it waited for a seeded multi-level project before seeding it. The harness now seeds the fixture before reload; the complete scenario passed afterward.",
+    "The first asynchronous-import race assertion inherited the Image node type from an earlier dialog session. The test now chooses a deterministic Text type before opening the async gate; the close/reopen session-safety scenario then passed."
+  ],
+  "review_history": [
+    {
+      "reviewed_head": "4afce361bfe597dc6229350ab949fe4c6fbdc637",
+      "scope": "independent code review",
+      "findings": [
+        "P2: applying or closing during asynchronous PNG decoding could omit the image or let a late import mutate a reopened editor.",
+        "P2: deleting a screen referenced by another button could leave an invalid, unrecoverable draft."
+      ],
+      "actions": [
+        "Lock draft editing/apply during image decoding and reject async results when the editor session has changed.",
+        "Reject deletion of referenced destination screens without mutating the draft; add a routed-screen regression."
+      ],
+      "retest": "80 Game UI Node tests and the local Linux Studio API + Chromium integration passed after the fixes."
+    },
+    {
+      "reviewed_head": "4afce361bfe597dc6229350ab949fe4c6fbdc637",
+      "scope": "independent plan, docs, and evidence review",
+      "findings": [
+        "P3: the manual called the project-menu item Game UI while the visible button says 게임 화면 편집."
+      ],
+      "actions": [
+        "Aligned the manual label with the visible menu item and recomputed the source hash."
+      ],
+      "retest": "Verified summary JSON and all 11 source hashes; git diff --check passed."
+    }
+  ]
+}

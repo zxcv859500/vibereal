@@ -52,6 +52,7 @@
     trash: '<path d="M3 6h18M8 6V3h8v3m-11 0 1 15h12l1-15M10 10v7m4-7v7"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    screen: '<rect x="2.5" y="3.5" width="19" height="17" rx="2"/><path d="M7 8h10M7 12h6m-6 4h10"/>',
   };
   function el(tag, text, className) {
     const element = document.createElement(tag);
@@ -76,8 +77,9 @@
   let graphics = null, graphicsRequest = 0, graphicsSaving = false, previewBusy = false;
   let settingsTab = "ai";
   let pending = false, playtestMode = false, planController = null, toastTimer, saveTimer, saveActive = null, queuedScene = null;
-  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false;
+  let needsSave = false, diskRevision = null, conflict = false, replaceProjectOnSave = false, questDataSaving = false, gameUISaving = false;
   let audioImportTarget = null, audioPreviewURL = null, audioAssetsSaving = false;
+  let gameUIEditor = null;
   let draggedObjectId = null;
   let objectClipboard = null;
   const undoStack = [], redoStack = [];
@@ -255,8 +257,8 @@
     } catch (error) { notice(error.message); }
     finally { button.disabled = false; }
   }
-  function snapshot(projectGameData = null) {
-    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData};
+  function snapshot(projectGameData = null, projectUIState = null) {
+    return {scene, selectedId, selectedIds: selectedIds.slice(), projectGameData, projectUIState};
   }
   function validateCandidate(next, sourceProject = browserProject) {
     // Format 12 custom scenes can run with zero controllers. Promote older
@@ -269,10 +271,10 @@
       throw new Error(sourceProject ? "프로젝트 저장 용량은 32MB입니다. 더 작은 모델을 사용하거나 사용하지 않는 에셋을 정리하세요." : "장면 저장 용량은 2MB입니다. 더 작은 모델을 사용하거나 기존 모델을 지워 주세요.");
     return checked;
   }
-  function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true, projectGameData = null) {
+  function apply(next, selection = selectedId, record = true, selectionSet = selectedIds, persist = true, projectGameData = null, projectUIState = null) {
     const checked = validateCandidate(next);
     if (record) {
-      undoStack.push(snapshot(projectGameData));
+      undoStack.push(snapshot(projectGameData,projectUIState));
       if (undoStack.length > 80) undoStack.shift();
       redoStack.length = 0;
     }
@@ -324,6 +326,16 @@
     return {version:24,name:scene.name,startLevelId:"level-1",activeLevelId:"level-1",assets,
       levels:[{id:"level-1",scene:levelScene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
   }
+  function projectUIState(project) {
+    if(!project)return null;
+    return {version:project.version,hasUI:Object.prototype.hasOwnProperty.call(project,"ui"),ui:project.ui};
+  }
+  function restoreProjectUIState(project,state) {
+    if(!project||!state)return project;
+    const next=copy(project);next.version=state.version;
+    if(state.hasUI)next.ui=state.ui;else delete next.ui;
+    return next;
+  }
   function ensureProjectCameraFormat(project) {
     project.version = Math.max(project.version || 1,24);
     project.projectFunctions ||= [];
@@ -351,6 +363,34 @@
     $("project-camera-dialog").close();
     notice("프로젝트 기본 카메라 시점을 저장했습니다.");
   }
+  function updateGameUIMenu() {
+    const button=$("project-menu").querySelector('[data-action="game-ui"]');
+    if(button){button.hidden=!browserProject?.levels?.length;button.disabled=mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||gameUISaving||conflict;}
+  }
+  async function saveGameUIDraft(ui) {
+    if(!browserProject?.levels?.length)throw new Error("레벨이 있는 프로젝트를 열어야 Game UI를 저장할 수 있습니다.");
+    if(mode!=="edit"||pending||previewBusy||graphicsSaving||questDataSaving||audioAssetsSaving||gameUISaving||conflict)throw new Error("현재 작업이 끝난 뒤 Game UI를 저장하세요.");
+    if(needsSave||queuedScene||saveActive)await flushSave();
+    if(conflict||needsSave)throw new Error("대기 중인 프로젝트 저장을 먼저 해결하세요.");
+    if(diskRevision===null)throw new Error("프로젝트 수정 번호를 확인할 수 없습니다. 앱 연결을 확인하고 새로고침하세요.");
+    gameUISaving=true;updateGameUIMenu();
+    const before=projectUIState(browserProject);
+    try {
+      const updated=copy(browserProject);updated.version=Math.max(updated.version||1,13);updated.ui=copy(ui);
+      const checked=validateCandidate(sceneFromProject(updated),updated);
+      const document=projectSnapshot(checked,updated);
+      const saved=await backend("/api/project","PUT",{game:document,baseRevision:diskRevision});
+      diskRevision=saved.revision||diskRevision;
+      browserProject=updated;replaceProjectOnSave=true;
+      apply(checked,selectedId,true,selectedIds,false,null,before);
+      showSave("자동 저장됨");
+      notice("게임 화면을 프로젝트에 적용했습니다. 실행 취소로 되돌릴 수 있습니다.");
+    } catch(error) {
+      if(error.status===409){conflict=true;showSave("다른 창에서 변경됨",true);render();}
+      throw error;
+    } finally { gameUISaving=false;updateGameUIMenu(); }
+  }
+  function openGameUIDialog() { gameUIEditor?.open(); }
   function questDataField(labelText, control, className = "field") {
     const label = el("label", null, className);
     label.append(el("span", labelText), control);
@@ -631,8 +671,10 @@
   function travel(from, to) {
     if (!from.length || mode !== "edit") return;
     const old = from.pop();
-    to.push(snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null));
+    const currentUIState=old.projectUIState?projectUIState(browserProject):null;
+    to.push(snapshot(old.projectGameData ? window.VibeQuestData.snapshotProjectGameData(browserProject) : null,currentUIState));
     if (old.projectGameData) browserProject = window.VibeQuestData.restoreProjectGameData(browserProject,old.projectGameData);
+    if (old.projectUIState) browserProject = restoreProjectUIState(browserProject,old.projectUIState);
     if (browserProject && Array.isArray(old.scene?.assets)) browserProject.assets = copy(old.scene.assets);
     apply(old.scene, old.selectedId, false, old.selectedIds);
   }
@@ -1017,6 +1059,7 @@
     updateQuestDataMenu();
     updateAudioAssetMenu();
     updateProjectCameraMenu();
+    updateGameUIMenu();
     renderTree();
     renderSelection();
     updateTransformToolbar();
@@ -2014,6 +2057,11 @@
     $("expand").setAttribute("aria-pressed",String(expanded));
   }
   function bind() {
+    gameUIEditor=window.VibeGameUIDialog.create({
+      getProject:()=>browserProject,
+      canEdit:()=>mode==="edit"&&!pending&&!previewBusy&&!graphicsSaving&&!questDataSaving&&!audioAssetsSaving&&!gameUISaving&&!conflict,
+      save:saveGameUIDraft
+    });
     $("prompt-form").addEventListener("submit",submitPrompt);
     $("prompt-mode-toggle").addEventListener("click",togglePromptMode);
     $("prompt").addEventListener("input",updatePromptState);
@@ -2116,6 +2164,7 @@
       if (button.dataset.action === "new") $("new-dialog").showModal();
       if (button.dataset.action === "open") $("project-file").click();
       if (button.dataset.action === "camera-settings") openProjectCameraDialog();
+      if (button.dataset.action === "game-ui") openGameUIDialog();
       if (button.dataset.action === "quest-data") openQuestDataDialog();
       if (button.dataset.action === "audio-assets") openAudioAssetsDialog();
       if (button.dataset.action === "save") saveFile();

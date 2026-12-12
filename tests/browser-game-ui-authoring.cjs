@@ -1,0 +1,136 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+
+const instanceFile=process.env.VIBEREAL_INSTANCE;
+if(!instanceFile)throw new Error('Set VIBEREAL_INSTANCE to the test app instance.json.');
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../internal/studio/testdata/game-ui-v1.json'),'utf8'));
+
+async function main(){
+  const {url}=JSON.parse(fs.readFileSync(instanceFile,'utf8'));
+  const config={headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']};
+  const executablePath=process.env.CHROMIUM_BIN||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':'');
+  if(executablePath)config.executablePath=executablePath;
+  const browser=await chromium.launch(config);
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    await page.evaluate(async(fixture)=>{
+      const current=await(await fetch('/api/project')).json();
+      delete fixture.ui;fixture.version=12;
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:fixture,baseRevision:current.revision,replaceProject:true})});
+      if(!response.ok)throw new Error('Could not seed the format-12 project: '+response.status+' '+await response.text());
+    },fixture);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+    await page.locator('#stage canvas').waitFor({timeout:15000});
+    await page.locator('#project-menu-button').click();
+    assert.equal(await page.locator('[data-action="game-ui"]').evaluate(button=>button.hidden),false,'Game UI authoring should be available for a project with levels');
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-dialog[open]').waitFor();
+    await page.locator('#game-ui-preview [data-ui-node="new_game"]').waitFor({timeout:5000});
+    await page.locator('#game-ui-screen-name').fill('새 타이틀');
+    await page.locator('#game-ui-screen-name').dispatchEvent('change');
+    await page.locator('#game-ui-node').selectOption('title_text');
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).fill('모험의 시작');
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
+    await page.locator('#game-ui-import-image').click();
+    await page.locator('#game-ui-image-file').setInputFiles({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('not a PNG')});
+    await page.locator('#game-ui-error').waitFor({state:'visible',timeout:5000});
+    await page.locator('#game-ui-image-file').setInputFiles({name:'logo.png',mimeType:'image/png',buffer:Buffer.from(fixture.ui.images[0].png,'base64')});
+    await page.waitForFunction(()=>document.querySelector('#game-ui-new-node-type').value==='image',null,{timeout:5000});
+    await page.locator('#game-ui-add-node').click();
+    await page.locator('#game-ui-preview [data-ui-type="image"] img').waitFor({timeout:5000});
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.version===13&&project.game.ui?.screens[0]?.name==='새 타이틀'
+        &&project.game.ui.screens[0].nodes.find(node=>node.id==='title_text')?.text==='모험의 시작'
+        &&project.game.ui.images?.some(image=>image.name==='logo')
+        &&project.game.ui.screens[0].nodes.some(node=>node.type==='image');
+    },null,{timeout:15000});
+    await page.locator('#undo').click();
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.version===12&&!Object.hasOwn(project.game,'ui');
+    },null,{timeout:15000});
+    await page.locator('#redo').click();
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.version===13&&project.game.ui?.screens[0]?.name==='새 타이틀';
+    },null,{timeout:15000});
+
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-new-node-type').selectOption('text');
+    await page.evaluate(()=>{
+      const create=window.createImageBitmap.bind(window);
+      window.__oldImportDone=false;
+      window.createImageBitmap=file=>new Promise((resolve,reject)=>{
+        window.__releaseOldImport=()=>create(file).then(bitmap=>{window.__oldImportDone=true;resolve(bitmap);},reject);
+      });
+    });
+    await page.locator('#game-ui-import-image').click();
+    await page.locator('#game-ui-image-file').setInputFiles({name:'late.png',mimeType:'image/png',buffer:Buffer.from(fixture.ui.images[0].png,'base64')});
+    await page.waitForFunction(()=>typeof window.__releaseOldImport==='function',null,{timeout:5000});
+    assert.equal(await page.locator('#game-ui-apply').isDisabled(),true,'apply must wait for asynchronous PNG decoding');
+    await page.locator('#game-ui-dialog [data-close]').first().click();
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').waitFor({state:'visible'});
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-preview [data-ui-node="new_game"]').waitFor({timeout:5000});
+    await page.evaluate(()=>window.__releaseOldImport());
+    await page.waitForFunction(()=>window.__oldImportDone===true,null,{timeout:5000});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await page.locator('#game-ui-new-node-type').inputValue(),'text','a late import must not mutate a reopened editor draft');
+    assert.equal(await page.locator('#game-ui-error').isVisible(),false,'a late import must not report into the reopened editor');
+    await page.locator('#game-ui-dialog [data-close]').first().click();
+
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-new-role').selectOption('pause');
+    await page.locator('#game-ui-add-screen').click();
+    await page.locator('#game-ui-new-node-type').selectOption('button');
+    await page.locator('#game-ui-add-node').click();
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).fill('계속하기');
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
+    await page.locator('#game-ui-node-fields select').last().selectOption('resume');
+    await page.evaluate(async()=>{
+      const current=await(await fetch('/api/project')).json();
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:current.game,baseRevision:current.revision})});
+      if(!response.ok)throw new Error('Could not simulate an external project save: '+response.status);
+    });
+    await page.locator('#game-ui-apply').click();
+    await page.locator('#game-ui-error').waitFor({state:'visible',timeout:5000});
+    assert.match(await page.locator('#game-ui-error').textContent(),/다른 창/,'a stale project revision should explain the conflict');
+    assert.equal(await page.locator('#game-ui-dialog').evaluate(dialog=>dialog.open),true,'the failed save should leave the draft open');
+    assert.equal(await page.locator('#game-ui-screen-name').inputValue(),'새 화면','the screen draft should survive a save conflict');
+    assert.equal(await page.locator('#game-ui-node-fields input[type="text"]').nth(1).inputValue(),'계속하기','the edited button should survive a save conflict');
+    assert.equal(await page.locator('#game-ui-node-fields select').last().inputValue(),'resume','the selected button action should survive a save conflict');
+    await page.locator('#game-ui-dialog [data-close]').first().click();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-new-role').selectOption('pause');
+    await page.locator('#game-ui-add-screen').click();
+    const pauseID=await page.locator('#game-ui-screen').inputValue();
+    await page.locator('#game-ui-new-node-type').selectOption('button');
+    await page.locator('#game-ui-add-node').click();
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).fill('계속하기');
+    await page.locator('#game-ui-node-fields input[type="text"]').nth(1).dispatchEvent('change');
+    await page.locator('#game-ui-node-fields select').last().selectOption('resume');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async(id)=>{
+      const project=await(await fetch('/api/project')).json(),screen=project.game.ui?.screens.find(item=>item.id===id);
+      return Boolean(screen&&screen.role==='pause'&&screen.modal&&screen.nodes.some(node=>node.type==='button'&&node.text==='계속하기'&&node.onClick?.intent==='resume'));
+    },pauseID,{timeout:15000});
+    assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
+    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, and authored a pause screen with a resume button.\n');
+  }finally{await browser.close();}
+}
+
+main().catch(error=>{console.error(error);process.exitCode=1;});
