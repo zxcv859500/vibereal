@@ -81,7 +81,7 @@
     "tests/audio-assets.test.cjs": "3312896196f1764da5b63d4b4e4d398141f0cecb4b6a91db9ba95e553f2a4f00",
     "tests/browser-audio-assets.cjs": "4074e44336cab2124d77eb9fa81a9d458f3f545c463dbfc1281eb885af656800",
     "package.json": "d872ae28022c43f463a251a16e8594db29cf1e77e81293e41d8741c7520bcc94",
-    "docs/ASSET-02-AUDIO-WAV.ko.md": "db5fd2807919145b4bd10d64dc362781f43cbe8e8e138f5b7c17b721b86e37fc",
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "1c0d990ba724d9de78cecaf2277d36487764fb571ebab55ee67104e81ea54569",
     "docs/REMAINING-WORK.ko.md": "2f676db204c82b94e82fbceb6d827d6f4e3972decf63e32393f7e385ed2ff050",
     "docs/ROADMAP.ko.md": "b2549e0de4461744a1bc3019adf6a5c43b5fcc54c76c0b21046667b8bd3b5c28"
   }
