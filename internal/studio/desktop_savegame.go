@@ -44,7 +44,11 @@ func (p GameProject) checkHTMLSavegameRuntime() error {
 	if p.Identity == nil || !p.Identity.SaveEnabled {
 		return nil
 	}
-	if p.Version != 13 {
+	runtimeVersion, err := htmlRuntimeProjectVersion(p)
+	if err != nil {
+		return err
+	}
+	if runtimeVersion != 13 {
 		return errors.New("브라우저 포털 진행 저장은 프로젝트 형식 13에서 사용할 수 있습니다.")
 	}
 	if p.Identity.Version != gameidentity.SettingsVersion {
@@ -60,7 +64,11 @@ const (
 // Keep the native player gate independent: a project admitted here is not
 // admitted by checkGameUIRuntime or the packaged native player.
 func (p GameProject) checkHTMLGameRuntime() error {
-	if p.Version != 13 {
+	runtimeVersion, err := htmlRuntimeProjectVersion(p)
+	if err != nil {
+		return err
+	}
+	if runtimeVersion != 13 {
 		if err := p.checkGameUIRuntime(); err != nil {
 			return err
 		}
@@ -90,6 +98,25 @@ func (p GameProject) checkHTMLGameRuntime() error {
 		return err
 	}
 	return nil
+}
+
+// Browser HTML export shares the format-13 game runtime with projects whose
+// later file-format upgrades only add portable mesh data and PNG materials.
+// Strip those authoring-only format markers at the export boundary, but keep
+// the typed assets themselves in the runtime payload. WAV and custom component
+// types still need runtime support and must not be silently discarded.
+func htmlRuntimeProjectVersion(p GameProject) (int, error) {
+	switch {
+	case p.Version >= gameComponentTypesVersion && p.Version <= gameProjectAssetBundleFoldersVersion:
+		if len(p.ComponentTypes) != 0 {
+			return 0, errors.New("HTML 게임은 사용자 정의 컴포넌트 형식 17–22를 아직 지원하지 않습니다.")
+		}
+		return 13, nil
+	case p.Version == gameProjectAudioAssetsVersion:
+		return 0, errors.New("HTML 게임은 WAV 오디오 에셋 형식 23을 아직 지원하지 않습니다.")
+	default:
+		return p.Version, nil
+	}
 }
 
 func (p GameProject) checkSavegamePlayRuntime(document json.RawMessage, levelID string) error {

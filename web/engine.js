@@ -9,7 +9,9 @@
     const {validate,bounds}=window.VibeEngine;
     const {palettes,makeArt,asset,terrain,background}=window.VibeArt;
     const authoring=options.authoring|| (Number.isInteger(options.projectVersion)?{projectVersion:options.projectVersion}:undefined);
-    const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions,options.projectVersion??10,authoring||{});
+    const projectFunctionAuthoring={...(authoring||{})};
+    if((options.projectVersion??10)<17)delete projectFunctionAuthoring.componentTypes;
+    const projectFunctions=globalThis.VibeComponents.projectFunctions(options.projectFunctions===undefined?[]:options.projectFunctions,options.projectVersion??10,projectFunctionAuthoring);
     let scene=validate(input,projectFunctions,authoring);
     const fixedMovementCodes=new Set(['KeyW','KeyA','KeyS','KeyD']);
     const movementKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);

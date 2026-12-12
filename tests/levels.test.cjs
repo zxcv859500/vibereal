@@ -78,6 +78,32 @@ function mount(data,{loadDelay=0,progressStore=null}={}) {
   };
 }
 
+test('HTML format13 runtime keeps format17 gameplay roles in complete-level validation',()=>{
+  const data=project([level('a',null)]);
+  data.version=13;
+  data.projectFunctions=[];
+  data.authoringProjectVersion=17;
+  data.levels[0].scene.objects.push({id:'exit_gate',type:'entity',name:'출구',x:1,y:0,z:0,scale:1,components:{gameplay:{role:'exit'}}});
+  const originalMount=window.VibeEngine.mount;
+  let mountedOptions;
+  window.VibeEngine.mount=(container,scene,options)=>{
+    mountedOptions=options;
+    return originalMount(container,scene,options);
+  };
+  let h;
+  try{
+    h=mount(data);
+    assert.equal(h.errors.length,0);
+    assert.equal(mountedOptions.projectVersion,13,'the simulation worker must keep the runtime version');
+    assert.equal(mountedOptions.authoring.projectVersion,17,'scene validation must retain gameplay component support');
+  }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
+
+  const unsupported={...data,authoringProjectVersion:18};
+  assert.throws(()=>window.VibeLevels.mount({},unsupported),/HTML 작성 프로젝트 버전/);
+  const {levels,...singleLevel}=data;
+  assert.throws(()=>window.VibeLevels.mount({},singleLevel),/HTML 작성 프로젝트 버전/);
+});
+
 test('HTML level wrapper forwards interaction key rebinding to the viewport engine',()=>{
   const h=mount(project([level('a',null)]));
   try{
@@ -102,6 +128,68 @@ test('HTML level wrapper forwards validated gamepad state to the viewport engine
     assert.equal(h.setGamepadInput({...neutral,left:true}),true);
     assert.equal(h.setGamepadInput({right:true}),false,'malformed device state is rejected by the wrapped engine');
   }finally{h.dispose();}
+});
+
+test('standalone levels keep the PNG dependencies of their placed base-color meshes',()=>{
+  const originalMount=window.VibeEngine.mount,seen=[];
+  let onPortal,game;
+  const model={name:'triangle',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
+  const image=id=>({id,name:id,kind:'image',png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z4QAAAAASUVORK5CYII='});
+  const mesh=(id,imageID)=>({id,name:id,model,baseColorImageId:imageID,uvOrigin:'top-left'});
+  const texturedObject=id=>({id,type:'rock',name:id,x:0,y:0,z:0,scale:1,color:'#ffffff',assetId:id});
+  const data=project([level('a','b'),level('b',null)]);
+  data.version=13;data.projectFunctions=[];data.prefabs=[];data.prefabInstances=[];data.prefabRuleOrders={};
+  data.assets=[mesh('mesh_a','image_a'),image('image_a'),mesh('mesh_b','image_b'),image('image_b'),image('unused_image')];
+  data.levels[0].scene.objects.push(texturedObject('mesh_a'));
+  data.levels[1].scene.objects.push(texturedObject('mesh_b'));
+  window.VibeEngine.mount=(_container,scene,options)=>{
+    seen.push(scene);onPortal=options.onPortal;
+    return {enterLevel(next){seen.push(next);},restoreGamepadInput(){return true;},setGamepadInput(){return true;},play(){},dispose(){}};
+  };
+  try{
+    game=window.VibeLevels.mount({},data);
+    assert.deepEqual(seen[0].assets.map(asset=>asset.id),['mesh_a','image_a'],
+      'the first runtime scene keeps its texture but excludes other levels and unused images');
+    onPortal({levelId:'b'},undefined,0.5);
+    assert.deepEqual(seen[1].assets.map(asset=>asset.id),['mesh_b','image_b'],
+      'the destination runtime scene resolves only its own texture dependency');
+  }finally{
+    game?.dispose();
+    window.VibeEngine.mount=originalMount;
+  }
+});
+
+test('standalone format-13 scenes bind the retained PNG to the imported mesh material',()=>{
+  const originalLoader=three.TextureLoader,originalMake=window.VibeArt.makeArt;
+  const loaded=[];
+  three.TextureLoader=class {load(src){const texture=new three.Texture();texture.image={src};return texture;}};
+  window.VibeArt.makeArt=(...args)=>{
+    const art=originalMake(...args),load=art.importedImageMaterial;
+    art.importedImageMaterial=(id,png,uvOrigin)=>{
+      const material=load(id,png,uvOrigin);loaded.push({id,material,uvOrigin});return material;
+    };
+    return art;
+  };
+  const data=project([level('a',null)]);
+  data.version=13;data.projectFunctions=[];data.prefabs=[];data.prefabInstances=[];data.prefabRuleOrders={};
+  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z4QAAAAASUVORK5CYII=';
+  const model={name:'triangle',vertices:[-1,0,0,1,0,0,0,1,0],indices:[0,1,2],texcoords:[0,0,1,0,0,1]};
+  data.assets=[{id:'mesh',name:'textured mesh',model,baseColorImageId:'image',uvOrigin:'top-left'},
+    {id:'image',name:'base color',kind:'image',png}];
+  data.levels[0].scene.objects.push({id:'textured',type:'rock',name:'텍스처 메시',x:0,y:0,z:0,scale:1,color:'#ffffff',assetId:'mesh'});
+  let h;
+  try{
+    h=mount(data);
+    assert.equal(loaded.length,1,'the active standalone scene asks the renderer for one material texture');
+    assert.equal(loaded[0].id,'image');
+    assert.equal(loaded[0].material.map.image.src,'data:image/png;base64,'+png);
+    assert.equal(loaded[0].material.map.flipY,false,'the stored glTF UV origin is applied to the exported game');
+    assert.equal(loaded[0].material.map.colorSpace,three.SRGBColorSpace);
+  }finally{
+    h?.dispose();
+    window.VibeArt.makeArt=originalMake;
+    three.TextureLoader=originalLoader;
+  }
 });
 
 test('HTML portal autosave resumes the latest level with shared quest state and restart clears it',async()=>{

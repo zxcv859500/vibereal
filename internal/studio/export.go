@@ -95,6 +95,12 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 			runtimeLevels[level.ID] = htmlRuntimeLevel{Behavior: runtime.Behavior, Prototypes: runtime.Prototypes, AssetIDs: assetIDs}
 		}
 	}
+	authoringVersion := p.Version
+	runtimeVersion, err := htmlRuntimeProjectVersion(p)
+	if err != nil {
+		return "", err
+	}
+	p.Version = runtimeVersion
 	p.Assets = referencedAssets(p.Assets, used)
 	clearProjectAssetBundleFolders(&p)
 	// Original OBJ files are authoring data and are never part of a game build.
@@ -123,6 +129,13 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 	var payload map[string]json.RawMessage
 	if err := json.Unmarshal(core, &payload); err != nil {
 		return "", err
+	}
+	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectAssetBundleFoldersVersion {
+		// The core payload runs as format 13, but its scenes may contain the
+		// built-in gameplay components introduced in format 17. Carry only that
+		// validation capability across the downgrade; the simulation worker
+		// continues to receive format 13.
+		payload["authoringProjectVersion"] = json.RawMessage(`17`)
 	}
 	if p.Identity != nil {
 		identity, err := json.Marshal(p.Identity)

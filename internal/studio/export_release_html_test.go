@@ -122,6 +122,85 @@ func TestGameReleaseHTMLDefaultsAndInheritedTitle(t *testing.T) {
 	}
 }
 
+func TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency(t *testing.T) {
+	mesh, image := texturedMeshAssetFixture(t)
+	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
+	project.Assets = []Asset{mesh, image, imageAssetFixture(t, "unused", "unused_image", gameUITestPNG(t, 1, 1))}
+	project.Identity = saveIdentityFixture(t)
+	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects, Object{
+		ID: "textured_rock", Name: "텍스처 바위", Type: "rock", Scale: 1, AssetID: mesh.ID,
+	})
+	if err := project.validate(); err != nil {
+		t.Fatal("valid textured release project rejected:", err)
+	}
+
+	page, err := (&studio{files: os.DirFS("../../web")}).exportGame(project)
+	if err != nil {
+		t.Fatal("export textured project to standalone HTML:", err)
+	}
+	var payload struct {
+		Version  int             `json:"version"`
+		Identity json.RawMessage `json:"identity"`
+		Assets   []struct {
+			ID               string `json:"id"`
+			Kind             string `json:"kind"`
+			PNG              string `json:"png"`
+			BaseColorImageID string `json:"baseColorImageId"`
+		} `json:"assets"`
+	}
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil {
+		t.Fatal("decode standalone runtime payload:", err)
+	}
+	if payload.Version != 13 {
+		t.Fatalf("HTML runtime must use the compatible format-13 envelope, got %d", payload.Version)
+	}
+	if len(payload.Identity) == 0 {
+		t.Fatal("format-21 textured export lost its enabled browser save identity")
+	}
+	if len(payload.Assets) != 2 || payload.Assets[0].ID != mesh.ID || payload.Assets[0].BaseColorImageID != image.ID || payload.Assets[1].ID != image.ID || payload.Assets[1].Kind != "image" || payload.Assets[1].PNG != image.PNG {
+		t.Fatalf("standalone HTML omitted the mesh or its PNG dependency, or kept unused assets: %+v", payload.Assets)
+	}
+}
+
+func TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade(t *testing.T) {
+	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
+	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects, Object{
+		ID: "exit_gate", Name: "출구", Type: "entity", Scale: 1,
+		Components: &Components{Gameplay: &GameplayComponent{Role: "exit"}},
+	})
+	if err := project.validate(); err != nil {
+		t.Fatal("valid format-21 gameplay role rejected:", err)
+	}
+
+	page, err := (&studio{files: os.DirFS("../../web")}).exportGame(project)
+	if err != nil {
+		t.Fatal("export format-21 gameplay project to standalone HTML:", err)
+	}
+	var payload struct {
+		Version                 int `json:"version"`
+		AuthoringProjectVersion int `json:"authoringProjectVersion"`
+	}
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil {
+		t.Fatal("decode standalone runtime payload:", err)
+	}
+	if payload.Version != 13 || payload.AuthoringProjectVersion != gameComponentTypesVersion {
+		t.Fatalf("HTML must retain format-13 runtime with format-17 gameplay validation, got runtime=%d authoring=%d", payload.Version, payload.AuthoringProjectVersion)
+	}
+}
+
+func TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures(t *testing.T) {
+	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
+	project.ComponentTypes = []ComponentTypeDefinition{{}}
+	if err := project.checkHTMLGameRuntime(); err == nil || !strings.Contains(err.Error(), "사용자 정의 컴포넌트") {
+		t.Fatalf("HTML runtime silently accepted custom component types: %v", err)
+	}
+	project.ComponentTypes = nil
+	project.Version = gameProjectAudioAssetsVersion
+	if err := project.checkHTMLGameRuntime(); err == nil || !strings.Contains(err.Error(), "WAV 오디오 에셋") {
+		t.Fatalf("HTML runtime silently accepted the unsupported WAV project format: %v", err)
+	}
+}
+
 func TestGameReleaseHTMLRetainsUnsupportedFormat12Guard(t *testing.T) {
 	a := &studio{files: os.DirFS("../../web")}
 	for _, custom := range []bool{false, true} {
