@@ -39,23 +39,31 @@ func validateAudioEvents(raw json.RawMessage, assets map[string]bool, previous u
 	}
 	last := previous
 	for _, rawEvent := range events {
-		fields, err := Object(rawEvent, "seq type assetId loop", "seq type")
+		fields, err := Object(rawEvent, "seq type assetId loop bus sourceActorId", "seq type")
 		if err != nil {
 			return previous, err
 		}
 		var event struct {
-			Sequence uint64 `json:"seq"`
-			Type     string `json:"type"`
-			AssetID  string `json:"assetId"`
-			Loop     *bool  `json:"loop"`
+			Sequence      uint64  `json:"seq"`
+			Type          string  `json:"type"`
+			AssetID       string  `json:"assetId"`
+			Loop          *bool   `json:"loop"`
+			Bus           *string `json:"bus"`
+			SourceActorID *string `json:"sourceActorId"`
 		}
 		if err := json.Unmarshal(rawEvent, &event); err != nil || event.Sequence <= last || event.Sequence > ActorRegistryMaxSafeInteger {
 			return previous, lifecycleError("오디오 이벤트 순서는 계속 증가하는 안전한 정수여야 합니다.")
 		}
 		switch event.Type {
 		case "play":
-			if len(fields) != 4 || event.Loop == nil || !ValidID(event.AssetID) || !assets[event.AssetID] {
+			if len(fields) < 4 || len(fields) > 6 || event.Loop == nil || !ValidID(event.AssetID) || !assets[event.AssetID] {
 				return previous, lifecycleError("재생 이벤트는 프로젝트 WAV 에셋 ID와 반복 여부가 필요합니다.")
+			}
+			if event.Bus != nil && *event.Bus != "music" && *event.Bus != "effects" {
+				return previous, lifecycleError("오디오 버스는 music 또는 effects여야 합니다.")
+			}
+			if event.SourceActorID != nil && !ValidID(*event.SourceActorID) {
+				return previous, lifecycleError("공간 효과음 액터 ID가 올바르지 않습니다.")
 			}
 		case "stop":
 			if len(fields) != 2 || event.AssetID != "" || event.Loop != nil {

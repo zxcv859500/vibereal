@@ -22,7 +22,7 @@ func TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject(t *testin
 		world["audioEvents"] = events
 		return registryJSON(t, world)
 	}
-	play := map[string]any{"seq": 1, "type": "play", "assetId": "audio_tone", "loop": true}
+	play := map[string]any{"seq": 1, "type": "play", "assetId": "audio_tone", "loop": true, "bus": "effects", "sourceActorId": "speaker"}
 	if err := validator.Validate(frame(play)); err != nil {
 		t.Fatal("known WAV play event rejected:", err)
 	}
@@ -33,9 +33,11 @@ func TestRuntimeAudioFrameReferencesAssetsAndPreservesSequenceOnReject(t *testin
 		t.Fatal("rejected event advanced sequence:", err)
 	}
 	for name, event := range map[string]map[string]any{
-		"repeat sequence": {"seq": 2, "type": "stop"},
-		"invalid loop":    {"seq": 3, "type": "play", "assetId": "audio_tone", "loop": "yes"},
-		"stop payload":    {"seq": 3, "type": "stop", "loop": false},
+		"repeat sequence":       {"seq": 2, "type": "stop"},
+		"invalid loop":          {"seq": 3, "type": "play", "assetId": "audio_tone", "loop": "yes"},
+		"invalid bus":           {"seq": 3, "type": "play", "assetId": "audio_tone", "loop": false, "bus": "ambient"},
+		"invalid spatial actor": {"seq": 3, "type": "play", "assetId": "audio_tone", "loop": false, "sourceActorId": "bad actor"},
+		"stop payload":          {"seq": 3, "type": "stop", "loop": false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := validator.Validate(frame(event)); err == nil {

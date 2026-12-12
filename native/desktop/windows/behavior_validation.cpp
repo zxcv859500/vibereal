@@ -105,10 +105,11 @@ bool actions(const Json &list,const Context &c,unsigned depth,unsigned &count,bo
         check(!c.uiAction||(type!="playAudio"&&type!="stopAudio"),"게임 UI 버튼에서는 레벨 WAV 오디오 행동을 사용할 수 없습니다.");
         check(!c.projectFunction||(type!="emit"&&type!="portal"),"공용 함수의 신호·레벨 이동은 호출한 곳에서 실행하세요.");
         if(type=="playAudio") {
-            exactFields(a,{"type","audioAssetId","loop"},{"type","audioAssetId"});
+            exactFields(a,{"type","audioAssetId","loop","bus"},{"type","audioAssetId"});
             check(a.at("type")=="playAudio"&&a.at("audioAssetId").is_string(),"재생할 WAV 오디오 에셋 ID를 지정하세요.");
             const auto assetID=a.at("audioAssetId").get<std::string>();check(id(assetID)&&std::find(c.audioAssets.begin(),c.audioAssets.end(),Json(assetID))!=c.audioAssets.end(),"현재 레벨의 WAV 오디오 에셋을 선택하세요.");
             if(a.contains("loop"))valid(validate(a.at("loop"),"boolean",c));
+            if(a.contains("bus"))check(a.at("bus").is_string()&&(a.at("bus")=="effects"||a.at("bus")=="music"),"오디오 버스는 effects 또는 music이어야 합니다.");
         } else if(type=="stopAudio")exactFields(a,{"type"},{"type"});
         else if(type=="spawn")valid(validateSpawn(a,c));
         else if(type=="respawn") {

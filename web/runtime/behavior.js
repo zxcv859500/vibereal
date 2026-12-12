@@ -843,6 +843,10 @@
           }
           delete state.transforms[result.target];break;
         }
+        case 'playAudio':{
+          const origin=event||flow.event,sourceActorId=origin?.sourceRef?.actorId||origin?.source;
+          perform({...a,...(typeof sourceActorId==='string'?{sourceActorId}:{})});break;
+        }
         default:perform(concrete(a,event,frame));if(version(frame)>=3&&['portal','win','lose'].includes(a.type)){cancelAll();cancel(flow);return 'halt';}
       }
     }
