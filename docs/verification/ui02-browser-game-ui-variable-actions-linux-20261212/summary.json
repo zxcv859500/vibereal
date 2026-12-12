@@ -90,6 +90,12 @@
         "stage": "final reviewed head; verified again after merge",
         "workflow_runs": [],
         "combined_status_contexts": []
+      },
+      {
+        "head_sha": "58e2b1f3e22431e5dc1e2e8e30e4f410a65a4dd5",
+        "stage": "final reviewed head; verified again after merge",
+        "workflow_runs": [],
+        "combined_status_contexts": []
       }
     ],
     "actions_manually_started_retried_or_cancelled": false,
@@ -128,6 +134,18 @@
         },
         "plan_evidence": {
           "result": "no findings; prior exact-head evidence finding resolved and final-head status documented in a separate PR comment",
+          "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659479028"
+        }
+      },
+      {
+        "round": 3,
+        "head_sha": "58e2b1f3e22431e5dc1e2e8e30e4f410a65a4dd5",
+        "code": {
+          "result": "no findings",
+          "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659477831"
+        },
+        "plan_evidence": {
+          "result": "no findings; earlier evidence finding fixed and final-head status separately recorded",
           "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659479028"
         }
       }
