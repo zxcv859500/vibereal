@@ -4,7 +4,7 @@
   "base_branch": "main",
   "base_commit": "75e9c99bbfafcb4cb14c2f6be266b00fc022cc6b",
   "feature_branch": "codex/ui02-browser-button-screen-routing-20261212",
-  "source_commit": "fd695c5fc4701941ee5d4b593787f1e16173c83e",
+  "source_commit": "4b88b0d5c1315f6189550f090ad824e289e4d8ba",
   "environment": {
     "os": "Linux x86_64",
     "go": "go version go1.26.11 linux/amd64",
@@ -39,7 +39,7 @@
   "source_sha256": {
     "docs/REMAINING-WORK.ko.md": "1416fa46eb946614eaca114dffc8fb5f8ac0bc22628b0fcecc408c57eda6cdd0",
     "docs/ROADMAP.ko.md": "85d6169ccdce34afb81d3c410d75fb3633a244f9686ce27b9df4827b81d32bf2",
-    "web/manual.html": "0d31c6c5c1ed92152eca30cb12a3ffbb630e4c2abcc4b022b9ac08f15a279437",
+    "web/manual.html": "20300410232620b1827a0c73a5248569217ff367084dddb384404a7c4e0ebc51",
     "tests/browser-game-ui-authoring.cjs": "61f9ebea616f54e85dd7e30e8bd566b9602298e856909a8740eaf34fdd6e87b2",
     "tests/game-ui-designer.test.cjs": "90addbe4856e2f263b6a9302cfa0f553d67b43af63248f4b5e6794d51698bf11",
     "web/game-ui/designer.js": "eb7008a0bc25b7fad56b79d589be784ab6834b962cf4f20cd83a930c3fc3eaae",
@@ -72,6 +72,17 @@
         "Changed the link to docs/GAME-UI-CONTRACT.ko.md#형식13-standalone-html-game-ui-실행-범위 in fd695c5."
       ],
       "retest": "Confirmed the target file exists and git diff --check passes; independent re-review pending."
+    },
+    {
+      "reviewed_head": "c2a4e322a773098533bb0f8425ecda06e2b4cb36",
+      "scope": "independent code review round 2",
+      "findings": [
+        "P3: the corrected target was still written in Markdown syntax inside raw HTML, so it was not rendered as a clickable link."
+      ],
+      "actions": [
+        "Replaced the Markdown notation with a literal HTML anchor in 4b88b0d."
+      ],
+      "retest": "Verified the HTML anchor target file and heading; git diff --check passed. Independent re-review pending."
     }
   ]
 }
