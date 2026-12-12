@@ -698,7 +698,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 | ID | 우선 | 진행 | 남은 범위 |
 | --- | --- | --- | --- |
 | UI-01 | P1 | 브라우저 화면 작성·저장·프로젝트 undo/redo PR #237 병합 · native acceptance 대기 | 브라우저에서 타이틀·HUD·일시 정지·오버레이를 만들고 Text·Image·Button·Container, PNG, 배치·미리보기를 프로젝트 저장까지 연결한다. Chromium 회귀에서 형식 12→13 승격과 프로젝트 되돌리기를 확인했다. native GPU 표시·자원 회수·장치 복구, macOS/Windows 창과 패키지 플레이어 인수는 별도 검증한다. |
-| UI-02 | P1 | 진행 중 · PR #238/#239/#241 browser 기능 병합 · 순서 있는 행동 목록 후속 slice 구현·Linux 검증 중 · native acceptance 대기 | 브라우저 작성기가 적용 레벨마다 선언된 같은 game 변수를 대상으로 `set`·`add`·`toggle` 단일/복수 행동을 저장한다. 후속 slice는 1~16개 primitive 변수 행동의 순서 변경·삭제를 작성기와 HTML에서 검증한다. [기존·현재 Linux 근거](verification/ui02-browser-game-ui-variable-actions-linux-20261212/summary.json). 남음: 함수/신호/액터/레벨 참조의 브라우저 작성, AI/native 일반 행동 작성, native UI 합성·입력·포커스·클릭/기기 인수. |
+| UI-02 | P1 | 진행 중 · PR #238/#239/#241 browser 기능 병합 · 순서 있는 행동 목록 후속 slice 구현·Linux 검증 중 · native acceptance 대기 | 브라우저 작성기가 적용 레벨마다 선언된 같은 game 변수를 대상으로 `set`·`add`·`toggle` 단일/복수 행동을 저장한다. 후속 slice는 1~16개 primitive 변수 행동의 순서 변경·삭제를 작성기와 HTML에서 검증한다. [기존 단일 행동 Linux 근거](verification/ui02-browser-game-ui-variable-actions-linux-20261212/summary.json) · [현재 순서 있는 행동 Linux 근거](verification/ui02-browser-game-ui-multi-actions-linux-20261212/summary.json). 남음: 함수/신호/액터/레벨 참조의 브라우저 작성, AI/native 일반 행동 작성, native UI 합성·입력·포커스·클릭/기기 인수. |
 | UI-03 | P1 | 진행 중 · PR #240 UI6 번역 편집·HTML 게임 언어 선택/저장 slice 병합 · native acceptance 대기 ([Linux 근거](verification/ui03-html-localized-text-linux-20261212/summary.json)) | 형식6 번역 자원, 작성기 번역 편집, 브라우저 언어 매칭, 게임별 브라우저 저장. 남음: 폰트 shaping/fallback·IME, native 표시와 macOS/Windows GPU·기기 인수, 배치·저장 데이터 수용. |
 | UI-04 | P2 | 대기 | 글자 크기·색 구분·자막·화면 읽기·키보드/패드 탐색, 편집기와 게임별 접근성 검증. |
 

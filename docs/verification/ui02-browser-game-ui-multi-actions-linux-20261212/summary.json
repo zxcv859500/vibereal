@@ -73,7 +73,17 @@
     ],
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
-    "review_rounds": [],
+    "review_rounds": [
+      {
+        "round": "R1",
+        "head_sha": "d0517d6362966b98b776167829593f9ae972c22a",
+        "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/242#issuecomment-7659871281",
+        "code_review_findings": 0,
+        "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/242#issuecomment-7659894364",
+        "plan_evidence_review_findings": 1,
+        "finding": "P3: remaining-work row linked only the previous single-action evidence, omitting this PR multi-action summary; split links and include current evidence."
+      }
+    ],
     "feature_branch_deleted": false
   },
   "platform_limitations": [
@@ -89,7 +99,7 @@
   },
   "documentation_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "f7011b0412f4ca52607568782a4bea8bbb7b14869a31a514706ff99b771976cb",
-    "docs/REMAINING-WORK.ko.md": "9e62431fae85712ffeefa3db69fc1ce3c45da6240800e3ad571d38b98b8996f5",
+    "docs/REMAINING-WORK.ko.md": "c86b2205b1071ebd080fec45cb6e1eaa7c8f2ff7893927aea8defb606296b71f",
     "docs/ROADMAP.ko.md": "4fd4cafcabcd236297a67f161c567cb27a8e9e3394ac7899c0691a45c8aaea36"
   }
 }
