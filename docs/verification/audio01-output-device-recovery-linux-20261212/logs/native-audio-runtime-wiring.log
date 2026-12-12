@@ -1,1 +1,1 @@
-PASS: macOS and Windows native audio route notifications, frame-boundary recovery, event, pause/resume, and shutdown source wiring
+PASS: macOS and Windows native audio route notifications, frame-boundary recovery, event, pause/resume, capped same-device retry, and shutdown source wiring

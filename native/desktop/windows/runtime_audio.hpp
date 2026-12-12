@@ -56,6 +56,8 @@ struct Playback {
     bool awaitingOutputDevice{};
     bool outputSubmissionFailed{};
     bool recoveryCheckpointCaptured{};
+    ULONGLONG routeRetryAtTick{};
+    DWORD routeRetryDelayMs{100};
     std::array<OutputBuffer, outputBuffersPerVoice> buffers;
 };
 
@@ -153,6 +155,8 @@ class Player {
         if (notificationClient_) notificationClient_->acknowledge();
         for (auto &playback : playbacks_) {
             playback->awaitingOutputDevice = false;
+            playback->routeRetryAtTick = 0;
+            playback->routeRetryDelayMs = 100;
             if (!playback->routeRecoveryPending)
                 playback->recoveryCheckpointCaptured = false;
             playback->routeRecoveryPending = true;
@@ -446,7 +450,12 @@ class Player {
     void pump() {
         for (size_t i = playbacks_.size(); i > 0; --i) {
             auto &playback = *playbacks_[i - 1];
+            if (playback.awaitingOutputDevice && GetTickCount64() >= playback.routeRetryAtTick) {
+                playback.awaitingOutputDevice = false;
+                playback.routeRecoveryPending = true;
+            }
             if (playback.routeRecoveryPending) {
+                if (GetTickCount64() < playback.routeRetryAtTick) continue;
                 if (!recoverOutputRoute(playback)) continue;
                 if (playback.awaitingOutputDevice) continue;
             }
@@ -498,7 +507,10 @@ class Player {
     }
 
     static bool openOutput(Playback &playback) {
-        return waveOutOpen(&playback.output, WAVE_MAPPER, &playback.format, 0, 0, CALLBACK_NULL) == MMSYSERR_NOERROR;
+        if (waveOutOpen(&playback.output, WAVE_MAPPER, &playback.format, 0, 0, CALLBACK_NULL) == MMSYSERR_NOERROR)
+            return true;
+        playback.output = nullptr;
+        return false;
     }
 
     bool recoverOutputRoute(Playback &playback) {
@@ -507,7 +519,10 @@ class Player {
             playback.recoveryCheckpointCaptured = true;
         }
         playback.endQueued = true;
-        if (!stopPlayback(playback)) return false;
+        if (!stopPlayback(playback)) {
+            scheduleOutputRetry(playback);
+            return false;
+        }
         playback.routeRecoveryPending = false;
         playback.recoveryCheckpointCaptured = false;
         if (playback.awaitingOutputDevice) return true;
@@ -520,7 +535,7 @@ class Player {
         if (!playback.stream->seekFrame(resumeFrame)) return true;
         playback.endQueued = false;
         if (!openOutput(playback)) {
-            playback.awaitingOutputDevice = true;
+            scheduleOutputRetry(playback);
             return true;
         }
         playback.outputSubmissionFailed = false;
@@ -531,13 +546,24 @@ class Player {
             playback.recoveryCheckpointCaptured = true;
             if (!stopPlayback(playback)) {
                 playback.routeRecoveryPending = true;
+                scheduleOutputRetry(playback);
                 return false;
             }
             playback.recoveryCheckpointCaptured = false;
+            scheduleOutputRetry(playback);
             return true;
         }
+        playback.routeRetryAtTick = 0;
+        playback.routeRetryDelayMs = 100;
         if (paused_ && playback.output) waveOutPause(playback.output);
         return true;
+    }
+
+    static void scheduleOutputRetry(Playback &playback) {
+        playback.awaitingOutputDevice = true;
+        const DWORD delay = playback.routeRetryDelayMs;
+        playback.routeRetryAtTick = GetTickCount64() + delay;
+        playback.routeRetryDelayMs = delay >= 2500 ? 5000 : delay * 2;
     }
 
     static void recordCompletedBuffer(Playback &playback, const OutputBuffer &buffer) {

@@ -4,6 +4,7 @@
 
 #include "../shared/audio_mixer.hpp"
 #include "../shared/pcm_audio_stream.hpp"
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -64,6 +65,8 @@ void releaseDefaultOutputListener() {
     BOOL _routeListenerHeld;
     BOOL _routeRecoveryPending;
     BOOL _stopCleanupScheduled;
+    BOOL _routeRetryScheduled;
+    UInt32 _routeRetryDelayMilliseconds;
     uint64_t _routeGeneration;
     uint64_t _nextBufferSequence;
     std::atomic<UInt32> _queuedBuffers;
@@ -80,6 +83,7 @@ void releaseDefaultOutputListener() {
 - (BOOL)disposeQueue;
 - (BOOL)startQueue;
 - (void)scheduleStopCleanup;
+- (void)scheduleRouteRecoveryRetry;
 @end
 
 @implementation VRRuntimeAudioPlayback
@@ -94,6 +98,7 @@ void releaseDefaultOutputListener() {
         _loop = loop;
         _paused = NO;
         _routeListenerHeld = YES;
+        _routeRetryDelayMilliseconds = 100;
         retainDefaultOutputListener();
         _routeGeneration = defaultOutputGeneration.load(std::memory_order_acquire);
         _nextBufferSequence = 0;
@@ -176,13 +181,17 @@ void releaseDefaultOutputListener() {
 - (void)refreshOutputRoute {
     if (!_routeListenerHeld ||
         (_stopping.load(std::memory_order_acquire) && !_routeRecoveryPending)) return;
+    if (_routeRetryScheduled) return;
     const uint64_t generation = defaultOutputGeneration.load(std::memory_order_acquire);
     if ((!_routeRecoveryPending && generation == _routeGeneration) ||
         _finished.load(std::memory_order_acquire)) return;
 
     _routeRecoveryPending = YES;
     _stopping.store(true, std::memory_order_release);
-    if (![self disposeQueue]) return;
+    if (![self disposeQueue]) {
+        [self scheduleRouteRecoveryRetry];
+        return;
+    }
     _routeGeneration = generation;
     _routeRecoveryPending = NO;
     const size_t totalFrames = _stream->frameCount();
@@ -207,10 +216,15 @@ void releaseDefaultOutputListener() {
         _stopping.store(true, std::memory_order_release);
         if (![self disposeQueue]) {
             _routeRecoveryPending = YES;
+            [self scheduleRouteRecoveryRetry];
             return;
         }
         _stopping.store(false, std::memory_order_release);
+        _routeRecoveryPending = YES;
+        [self scheduleRouteRecoveryRetry];
+        return;
     }
+    _routeRetryDelayMilliseconds = 100;
 }
 
 - (void)stop {
@@ -257,6 +271,18 @@ void releaseDefaultOutputListener() {
         if (!self->_finished.load(std::memory_order_acquire) ||
             !self->_stopping.load(std::memory_order_acquire)) return;
         if (![self disposeQueue]) [self scheduleStopCleanup];
+    });
+}
+
+- (void)scheduleRouteRecoveryRetry {
+    if (_routeRetryScheduled || _finished.load(std::memory_order_acquire)) return;
+    _routeRetryScheduled = YES;
+    const UInt32 delay = _routeRetryDelayMilliseconds;
+    _routeRetryDelayMilliseconds = std::min<UInt32>(delay * 2, 2000);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)delay * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        self->_routeRetryScheduled = NO;
+        if (self->_finished.load(std::memory_order_acquire)) return;
+        [self refreshOutputRoute];
     });
 }
 
