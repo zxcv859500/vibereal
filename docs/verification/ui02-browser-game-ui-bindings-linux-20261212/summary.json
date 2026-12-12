@@ -1,0 +1,59 @@
+{
+  "feature": "UI-02 browser Game UI game-variable bindings",
+  "date": "2026-12-12",
+  "base_branch": "main",
+  "base_commit": "add59854ad35d83f6e0c2195de17dcb6d08841c2",
+  "feature_branch": "codex/ui02-browser-game-ui-bindings-20261212",
+  "source_commit": "c8ba37b85721632d214a2e7587a9deed7a99955f",
+  "environment": {
+    "os": "Linux x86_64",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+    "temporary_filesystem": "/dev/shm (tmpfs; used after overlay had only 46 MiB free)"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS",
+      "passed": 83,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "TMPDIR=/dev/shm/tmp-ui02 go run . --serve --data-dir /dev/shm/vibereal-ui02-browser-bindings --port 0",
+      "result": "PASS: local Studio API served the embedded current web source"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/tmp-ui02 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui02-browser-bindings/instance.json npm run test:browser:game-ui-authoring",
+      "result": "PASS: Chromium authored a HUD text node bound to game:coins and a HUD button routed to a custom modal pause screen; saved the binding fallback and UI4 route in a format-13 project. Existing PNG import, stale async import, project undo/redo, and stale-revision scenarios also passed."
+    },
+    {
+      "command": "node --check web/game-ui/designer.js && node --check web/game-ui/designer-dialog.js && node --check tests/game-ui-designer.test.cjs && node --check tests/browser-game-ui-authoring.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "source_sha256": {
+    "docs/REMAINING-WORK.ko.md": "e26b871ef63bb359653cf5a4d2880e23486f4e815748058ac88312fbfe1cb63d",
+    "docs/ROADMAP.ko.md": "e0d7d5a3cb09e686340662394bf130a16cffff4a3cd780b7b9aa2c8adc614d86",
+    "web/manual.html": "391916da46f44ead766b168b990348c316f8a47e81fb5037815851311405e7f9",
+    "tests/browser-game-ui-authoring.cjs": "820a34df6a9939b17802e8f7583a2f9e45e274dbc91cd9eb2d75c14b1bfbf81d",
+    "tests/game-ui-designer.test.cjs": "2f3aaa309efd69dfb247411bf21897fef72b5c5e8b1dfae011d9cc45a8cdc459",
+    "web/game-ui/designer.js": "bfc7aa3559b0332666c9d1cd963a0412720cf7ea7eb7f7a76d98024e078f7bcb",
+    "web/game-ui/designer-dialog.js": "9bd109ae6d95bd1525a507d4a349ba9fdb1483a9f035b73d484a18ac7c4218c5"
+  },
+  "test_harness_history": [
+    "The first new projection test expected an invisible node to be omitted; the shared projection intentionally retains the node with visible=false. The assertion was corrected and the full Game UI target suite passed 83/83.",
+    "The first browser integration server attempt could not create its /tmp overlay data directory because the overlay was full (46 MiB available). Moving server data and Chromium temporary files to /dev/shm allowed the complete browser integration to pass."
+  ],
+  "limitations": [
+    "Local Linux/Chromium results are not GitHub status checks. The agent did not start, rerun, or cancel GitHub Actions.",
+    "The browser authoring screen currently offers project game-scope variables: scalar/string-list text bindings and boolean visible/enabled bindings. Level-only variables and arbitrary UI action editing remain separate work.",
+    "The browser preview displays binding fallbacks; it does not receive live gameplay variable updates or execute button actions.",
+    "Native GPU rendering/input, packaged-player behavior, and macOS/Windows device acceptance were not exercised."
+  ]
+}
