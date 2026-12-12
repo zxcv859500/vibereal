@@ -790,6 +790,15 @@ func TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests(t *testing.T) {
 		t.Fatalf("browser editor did not report a project revision for Game UI preservation: code=%d body=%s", response.Code, response.Body.String())
 	}
 	want := gameUITestProject(t)
+	active := want.level(want.ActiveLevelID)
+	active.Scene.Version = max(active.Scene.Version, 12)
+	active.Scene.Logic.Version = max(active.Scene.Logic.Version, 8)
+	active.Scene.Logic.Variables = append(active.Scene.Logic.Variables, LogicVariable{
+		ID: "questLog", Name: "퀘스트 일지", Scope: "game", Type: "array",
+		TypeSchema: &LogicTypeDescriptor{Version: logicTypeSchemaVersion, Root: LogicValueType{Kind: "array", Items: &LogicValueType{Kind: "string"}}},
+		Initial: json.RawMessage(`["열쇠를 찾으세요"]`),
+	})
+	want.syncGameDefinitions(active.Scene.Logic)
 	body, err := json.Marshal(map[string]any{"game": want, "baseRevision": before.Revision})
 	if err != nil {
 		t.Fatal("marshal Game UI project autosave:", err)
@@ -807,7 +816,12 @@ func TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests(t *testing.T) {
 		t.Fatalf("browser editor did not reopen the saved Game UI project intact: code=%d body=%s", response.Code, response.Body.String())
 	}
 	saved, err := a.readProject()
-	if err != nil || saved.Game == nil || !reflect.DeepEqual(*saved.Game, want) {
+	if err != nil || saved.Game == nil {
 		t.Fatalf("browser autosave changed or dropped Game UI data: err=%v", err)
+	}
+	wantJSON, wantErr := json.Marshal(want)
+	gotJSON, gotErr := json.Marshal(saved.Game)
+	if wantErr != nil || gotErr != nil || !bytes.Equal(gotJSON, wantJSON) {
+		t.Fatalf("browser autosave changed or dropped serialized Game UI data: wantErr=%v gotErr=%v", wantErr, gotErr)
 	}
 }

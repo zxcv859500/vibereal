@@ -1,0 +1,82 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+
+vm.runInThisContext(fs.readFileSync('web/quest-data.js','utf8'),{filename:'web/quest-data.js'});
+const {editableGameVariables,normalizeEntries,syncProject}=globalThis.VibeQuestData;
+const stringListSchema={version:1,root:{kind:'array',items:{kind:'string'}}};
+const compositeSchema={version:1,root:{kind:'array',items:{kind:'number'}}};
+function logic(variables){return {version:8,variables,signals:[],functions:[],rules:[]};}
+function scene(name,variables){return {version:12,name,logic:logic(variables),objects:[{id:'actor',type:'player',name:'Player',x:0,y:0,z:0,scale:1}]};}
+function project(){
+  const accepted={id:'questAccepted',name:'수락',scope:'game',type:'boolean',initial:false};
+  const locked={id:'packedData',name:'복합 데이터',scope:'game',type:'array',typeSchema:compositeSchema,initial:[1,2]};
+  return {version:13,name:'quest-project',activeLevelId:'arrival',startLevelId:'arrival',ui:{version:5,screens:[]},
+    levels:[
+      {id:'arrival',scene:scene('도착',[accepted,locked,{id:'arrivalLocal',name:'도착 임시값',scope:'level',type:'number',initial:1}])},
+      {id:'vault',scene:scene('금고',[accepted,{id:'vaultLocal',name:'금고 임시값',scope:'level',type:'string',initial:'keep'}])}
+    ]};
+}
+
+test('quest editor exposes only supported shared declarations and maps string-list descriptors',()=>{
+  const values=editableGameVariables([
+    {id:'local',scope:'level',type:'number',initial:1},
+    {id:'quest',scope:'game',type:'array',typeSchema:stringListSchema,initial:['열쇠']},
+    {id:'items',scope:'game',type:'array',typeSchema:compositeSchema,initial:[1]},
+    {id:'coins',scope:'game',type:'number',initial:0,options:[]}
+  ]);
+  assert.deepEqual(values,[
+    {id:'coins',name:undefined,type:'number',initial:0,options:[]},
+    {id:'quest',name:undefined,type:'stringList',initial:['열쇠'],options:[]}
+  ]);
+});
+
+test('quest data apply synchronizes every level while preserving local and unsupported variables',()=>{
+  const source=project(),before=structuredClone(source);
+  const next=syncProject(source,[
+    {id:'questLog',name:'퀘스트 일지',type:'stringList',initial:['열쇠를 찾으세요'],options:[]},
+    {id:'questAccepted',name:'수락',type:'boolean',initial:true,options:[]},
+    {id:'coins',name:'코인',type:'number',initial:4,options:[]}
+  ]);
+  assert.deepEqual(source,before,'editing a draft must not mutate the open project');
+  const [arrival,vault]=next.levels.map(level=>level.scene);
+  for(const value of [arrival,vault]){
+    const shared=value.logic.variables.filter(item=>item.scope==='game');
+    assert.deepEqual(shared.map(item=>item.id).sort(),['coins','packedData','questAccepted','questLog']);
+    assert.deepEqual(shared.find(item=>item.id==='questLog').typeSchema,stringListSchema);
+    assert.equal(shared.find(item=>item.id==='questAccepted').initial,true);
+    assert.deepEqual(shared.find(item=>item.id==='packedData').initial,[1,2]);
+    assert.ok(value.version>=12);
+    assert.ok(value.logic.version>=8);
+  }
+  assert.deepEqual(arrival.logic.variables.filter(item=>item.scope==='level').map(item=>item.id),['arrivalLocal']);
+  assert.deepEqual(vault.logic.variables.filter(item=>item.scope==='level').map(item=>item.id),['vaultLocal']);
+});
+
+test('quest data validation rejects duplicate IDs, wrong values, oversize lists, and collisions with preserved variables',()=>{
+  assert.throws(()=>normalizeEntries([
+    {id:'quest',name:'퀘스트',type:'boolean',initial:false},
+    {id:'quest',name:'중복',type:'boolean',initial:true}
+  ]),/고유 ID/);
+  assert.throws(()=>normalizeEntries([{id:'coins',name:'코인',type:'number',initial:Infinity}]),/유한한 숫자/);
+  assert.throws(()=>normalizeEntries([{id:'questLog',name:'일지',type:'stringList',initial:Array(129).fill('x')}]),/128개/);
+  assert.throws(()=>normalizeEntries([{id:'coins',name:'코인',type:'number',initial:1,options:{}}]),/문자열 목록/);
+  assert.throws(()=>syncProject(project(),[{id:'packedData',name:'다른 값',type:'boolean',initial:false}]),/ID가 겹칩니다/);
+  assert.throws(()=>syncProject({...project(),ui:null},[]),/형식 13/);
+});
+
+test('browser project menu persists quest data with revision protection and keeps a repairable draft on rejection',()=>{
+  const html=fs.readFileSync('web/index.html','utf8'),editor=fs.readFileSync('web/editor.js','utf8'),manual=fs.readFileSync('web/manual.html','utf8');
+  assert.match(html,/data-action="quest-data" hidden/);
+  assert.match(html,/id="quest-data-dialog"/);
+  assert.match(html,/src="\/quest-data\.js"><\/script><script src="\/engine\.js"/);
+  assert.match(editor,/button\.dataset\.action === "quest-data"\) openQuestDataDialog\(\)/);
+  assert.match(editor,/function projectAuthoring\(project\)[\s\S]*?return authoring/);
+  assert.match(editor,/VibeEngine\.validate\(next,sourceProject\?\.projectFunctions \|\| \[\],projectAuthoring\(sourceProject\)\)/);
+  assert.match(editor,/projectVersion:authoring\.projectVersion \|\| 10/);
+  assert.match(editor,/const entries = readQuestDataRows\(\)/);
+  assert.match(editor,/backend\("\/api\/project","PUT",\{game:project,baseRevision:diskRevision\}\)/);
+  assert.match(editor,/catch \(error\) \{[\s\S]*?errorNode\.textContent = error\.message/);
+  assert.match(manual,/브라우저 편집기에서/);
+});

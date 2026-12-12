@@ -1,0 +1,12 @@
+✔ quest editor exposes only supported shared declarations and maps string-list descriptors (1.722772ms)
+✔ quest data apply synchronizes every level while preserving local and unsupported variables (1.405207ms)
+✔ quest data validation rejects duplicate IDs, wrong values, oversize lists, and collisions with preserved variables (1.727199ms)
+✔ browser project menu persists quest data with revision protection and keeps a repairable draft on rejection (1.646939ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90.007478
