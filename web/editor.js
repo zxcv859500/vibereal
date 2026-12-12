@@ -925,9 +925,10 @@
     if (usage.costStatus === "not_reported") lines.push("비용은 공급자 응답에 없어 표시하지 않습니다.");
     return lines.join("\n");
   }
-  function playtestReportText(report) {
+  function playtestReportText(report, uiProject = false) {
     const labels = {passed:"자동 플레이 검사를 통과했습니다.",failed:"자동 플레이 검사에서 조건을 확인하지 못했습니다.",error:"자동 플레이 중 런타임 오류가 발생했습니다.",cancelled:"자동 플레이 검사가 취소되었습니다."};
     const lines = [labels[report.status] || "자동 플레이 검사가 끝났습니다."];
+    if (uiProject && ["failed","error"].includes(report.status)) lines.push("Game UI 프로젝트의 자동 수정 후보는 아직 지원하지 않습니다.");
     if (report.summary) lines.push(String(report.summary));
     if (report.steps?.length) lines.push(`실행 단계 ${report.steps.length}개`);
     for (const step of (report.steps || [])) {
@@ -977,7 +978,7 @@
     try {
       const report = await requestPlaytest(context,prompt,planController.signal);
       assertPlanIsCurrent(baseRevision);
-      waiting.querySelector(".message-body").textContent = playtestReportText(report);
+      waiting.querySelector(".message-body").textContent = playtestReportText(report,uiProject);
       waiting.classList.toggle("error",["failed","error"].includes(report.status));
       if (!uiProject) addPlaytestRepairAction(waiting,report,sceneContext,baseRevision);
     } catch (error) {

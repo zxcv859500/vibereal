@@ -122,6 +122,8 @@ test('browser Game UI projects are preserved and sent whole to headless playtest
   assert.match(editor, /const payload = context\?\.levels \? \{project:context,prompt\} : \{scene:context,prompt\}/);
   assert.match(editor, /if \(!uiProject\) addPlaytestRepairAction\(waiting,report,sceneContext,baseRevision\)/);
   assert.match(editor, /UI 버튼 \$\{step\.uiAction\.screenId\}\/\$\{step\.uiAction\.nodeId\}/);
+  assert.match(editor, /playtestReportText\(report,uiProject\)/);
+  assert.match(editor, /Game UI 프로젝트의 자동 수정 후보는 아직 지원하지 않습니다/);
 });
 
 test('non-UI multi-level browser playtests retain scene-only repair context', () => {
