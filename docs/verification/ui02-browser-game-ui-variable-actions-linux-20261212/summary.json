@@ -54,12 +54,32 @@
     }
   ],
   "github": {
-    "pull_request": null,
-    "pr_head_workflow_runs": null,
-    "pr_head_combined_status": null,
+    "pull_request": {
+      "number": 241,
+      "url": "https://github.com/zxcv859500/vibereal/pull/241",
+      "base": "main",
+      "base_sha": "48bd8979038c8f943d11bd17d236f49f4ca23da6",
+      "head_sha": "cca5220cd888a7604190803724ed457fe386ef6d",
+      "state": "open"
+    },
+    "pr_head_workflow_runs": [],
+    "pr_head_combined_status": [],
     "actions_manually_started_retried_or_cancelled": false,
     "local_results_are_github_checks": false,
-    "review_rounds": [],
+    "review_rounds": [
+      {
+        "round": 1,
+        "head_sha": "cca5220cd888a7604190803724ed457fe386ef6d",
+        "code": {
+          "result": "no findings",
+          "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659391495"
+        },
+        "plan_evidence": {
+          "result": "P3: record the open PR/head and empty exact-head run/status results instead of null",
+          "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659400481"
+        }
+      }
+    ],
     "feature_branch_deleted": false
   },
   "platform_limitations": [
