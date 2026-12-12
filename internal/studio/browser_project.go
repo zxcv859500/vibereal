@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"strconv"
 )
 
 func browserProjectCompatibilityError(project GameProject) error {
@@ -18,9 +20,61 @@ func browserProjectCompatibilityError(project GameProject) error {
 }
 
 func sameProjectFunctions(left, right []LogicFunction) bool {
-	leftJSON, leftErr := json.Marshal(nonNilProjectFunctions(left))
-	rightJSON, rightErr := json.Marshal(nonNilProjectFunctions(right))
+	leftJSON, leftErr := canonicalProjectFunctions(left)
+	rightJSON, rightErr := canonicalProjectFunctions(right)
 	return leftErr == nil && rightErr == nil && bytes.Equal(leftJSON, rightJSON)
+}
+
+func canonicalProjectFunctions(functions []LogicFunction) ([]byte, error) {
+	raw, err := json.Marshal(nonNilProjectFunctions(functions))
+	if err != nil {
+		return nil, err
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return nil, err
+	}
+	canonical, err := canonicalJSONNumbers(value)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(canonical)
+}
+
+func canonicalJSONNumbers(value any) (any, error) {
+	switch value := value.(type) {
+	case json.Number:
+		number, err := strconv.ParseFloat(string(value), 64)
+		if err != nil || math.IsInf(number, 0) || math.IsNaN(number) {
+			return nil, errors.New("공용 함수의 JSON 숫자를 비교할 수 없습니다.")
+		}
+		if number == 0 {
+			number = 0 // JSON.stringify normalizes negative zero to zero.
+		}
+		return number, nil
+	case []any:
+		for index := range value {
+			canonical, err := canonicalJSONNumbers(value[index])
+			if err != nil {
+				return nil, err
+			}
+			value[index] = canonical
+		}
+		return value, nil
+	case map[string]any:
+		for key := range value {
+			canonical, err := canonicalJSONNumbers(value[key])
+			if err != nil {
+				return nil, err
+			}
+			value[key] = canonical
+		}
+		return value, nil
+	default:
+		return value, nil
+	}
 }
 
 func parseBrowserProjectDocument(raw json.RawMessage) (GameProject, error) {

@@ -395,7 +395,7 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 	})
 	texturedProject.ProjectFunctions = []LogicFunction{{
 		ID: "browser_bonus", Name: "브라우저 보너스", Parameters: []LogicParameter{{ID: "amount", Name: "수량", Type: "number"}},
-		Locals: []LogicLocal{}, ReturnType: "number", Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"parameter","parameter":"amount"}`)}},
+		Locals: []LogicLocal{}, ReturnType: "number", Actions: []LogicAction{{Type: "return", Value: json.RawMessage(`{"kind":"operation","op":"add","args":[{"kind":"parameter","parameter":"amount"},2.0]}`)}},
 	}}
 	texturedProject.promoteVersion()
 	texturedRaw, err := json.Marshal(texturedProject)
@@ -438,6 +438,8 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 	}
 	unchanged := *loaded.Game
 	unchanged.Name = "브라우저 편집"
+	unchanged.ProjectFunctions = cloneFunctions(loaded.Game.ProjectFunctions)
+	unchanged.ProjectFunctions[0].Actions[0].Value = json.RawMessage(`{"kind":"operation","op":"add","args":[{"kind":"parameter","parameter":"amount"},2]}`)
 	unchangedSave, err := json.Marshal(map[string]any{"game": unchanged, "baseRevision": loaded.Revision})
 	if err != nil {
 		t.Fatal("marshal browser edit with preserved function:", err)
@@ -447,7 +449,7 @@ func TestBrowserPortableProjectBundleEndpoints(t *testing.T) {
 		t.Fatalf("browser project edit rejected preserved shared function: %d %s", unchangedResponse.Code, unchangedResponse.Body.String())
 	}
 	loaded, err = a.readProject()
-	if err != nil || loaded.Game == nil {
+	if err != nil || loaded.Game == nil || len(loaded.Game.ProjectFunctions) != 1 || len(loaded.Game.ProjectFunctions[0].Actions) != 1 || !bytes.Contains(loaded.Game.ProjectFunctions[0].Actions[0].Value, []byte("2.0")) {
 		t.Fatalf("read preserved browser project: game=%+v err=%v", loaded.Game, err)
 	}
 	loaded.Game.ProjectFunctions[0].Name = "변조 시도"
