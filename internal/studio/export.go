@@ -199,6 +199,7 @@ func (a *studio) playerHTMLWithGameUI(name string, payload any, icon *gamereleas
 	tokens := []string{"@@NAME@@", html.EscapeString(name), "@@DATA@@", string(data), "@@GAME_UI@@", string(uiData), "@@GAME_ICON@@", favicon}
 	for _, pair := range [][2]string{
 		{"@@GAME_UI_LAYOUT@@", "game-ui/layout.js"}, {"@@GAME_UI_RUNTIME@@", "game-ui/runtime.js"},
+		{"@@GAME_UI_LAYOUT_PLAYER@@", "game-ui/layout.js"},
 		{"@@GAME_UI_PLAYER@@", "game-ui/player.js"},
 		{"@@RUNTIME_AUDIO@@", "runtime/audio.js"},
 		{"@@HTML_PROGRESS@@", "runtime/html-progress.js"},

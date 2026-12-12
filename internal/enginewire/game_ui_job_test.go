@@ -69,11 +69,17 @@ func TestGameUIProjectionUI2OmitsActionsWithoutWeakeningOtherFields(t *testing.T
 	if _, err := ParseGameUIProjection(uiJobJSON(t, result), job); err == nil {
 		t.Fatal("action omission weakened immutable style comparison")
 	}
-	ui["version"] = 3
-	if _, err := ParseGameUIProjectionJob(uiJobJSON(t, v)); err != nil {
-		t.Fatal("UI3 projection rejected", err)
+	projectedButton["background"] = button["background"]
+	ui["version"] = 6
+	button["translations"] = map[string]string{"en": "Play"}
+	job, err = ParseGameUIProjectionJob(uiJobJSON(t, v))
+	if err != nil {
+		t.Fatal("UI6 projection rejected", err)
 	}
-	ui["version"] = 4
+	if _, err := ParseGameUIProjection(uiJobJSON(t, result), job); err != nil {
+		t.Fatal("UI6 authoring translations leaked into or invalidated native projection", err)
+	}
+	ui["version"] = 7
 	if _, err := ParseGameUIProjectionJob(uiJobJSON(t, v)); err == nil {
 		t.Fatal("future UI version accepted")
 	}

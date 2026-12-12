@@ -251,6 +251,51 @@ func TestGameUIAIScreenNodeImageAndButtonEdits(t *testing.T) {
 	}
 }
 
+func TestGameUIAIScreenAndNodeReplacementPreserveUI6Translations(t *testing.T) {
+	p := gameUITestProject(t).editable()
+	p.UI.Version = 6
+	screenID := p.UI.Screens[0].ID
+	for index := range p.UI.Screens[0].Nodes {
+		node := &p.UI.Screens[0].Nodes[index]
+		if node.Type == "text" || node.Type == "button" {
+			node.Translations = GameUITranslations{"en": "English " + node.ID}
+		}
+	}
+	if err := p.validate(); err != nil {
+		t.Fatal("localized source project invalid", err)
+	}
+	screen := p.UI.Screens[0]
+	screen.Name = "AI 교체"
+	screen.Nodes = slices.Clone(screen.Nodes)
+	for index := range screen.Nodes {
+		screen.Nodes[index].Translations = nil // The strict provider schema cannot emit dynamic locale keys.
+	}
+	if err := applyGameUIEditPatch(&p, &GameUIEditPatch{Operations: []GameUIEdit{{Type: "screenReplace", Screen: &screen}}}); err != nil {
+		t.Fatal("screen replacement rejected", err)
+	}
+	for _, node := range p.UI.Screens[0].Nodes {
+		if (node.Type == "text" || node.Type == "button") && node.Translations["en"] != "English "+node.ID {
+			t.Fatalf("screen replacement erased %s translation: %#v", node.ID, node.Translations)
+		}
+	}
+	buttonIndex := slices.IndexFunc(p.UI.Screens[0].Nodes, func(node GameUINode) bool { return node.Type == "button" })
+	if buttonIndex < 0 {
+		t.Fatal("test fixture has no button")
+	}
+	button := p.UI.Screens[0].Nodes[buttonIndex]
+	button.Text = gameUITestPointer("AI edited")
+	button.Translations = nil
+	if err := applyGameUIEditPatch(&p, &GameUIEditPatch{Operations: []GameUIEdit{{Type: "nodeReplace", ScreenID: screenID, Node: &button}}}); err != nil {
+		t.Fatal("node replacement rejected", err)
+	}
+	if got := p.UI.Screens[0].Nodes[buttonIndex].Translations["en"]; got != "English "+button.ID {
+		t.Fatal("node replacement erased existing translation", got)
+	}
+	if err := p.validate(); err != nil {
+		t.Fatal("localized project invalid after replacement", err)
+	}
+}
+
 func TestGameUIAIAsymmetricPaddingMatchesSharedProjection(t *testing.T) {
 	for _, provider := range []string{"openai", "ollama"} {
 		_, instructions, _ := editFormat(provider, "왼쪽 11, 위 23, 오른쪽 37, 아래 41의 여백을 가진 화면을 만들어 줘")

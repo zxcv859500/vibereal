@@ -93,6 +93,19 @@ test('string-list text bindings promote UI format 3 and removing the final bindi
   assert.equal(bound.version,3,'clearing a binding does not silently downgrade the UI format');
 });
 
+test('localized text adds UI6 resources without replacing the base copy and supports removal',()=>{
+  const ui=designer.createTitleUI(),base=ui.screens[0].nodes.find(node=>node.id==='title_text').text;
+  const translated=designer.setTranslation(ui,'title','title_text','en','A new adventure');
+  assert.equal(translated.version,6);
+  assert.equal(translated.screens[0].nodes.find(node=>node.id==='title_text').text,base);
+  assert.equal(layout.resolveText(translated.screens[0].nodes.find(node=>node.id==='title_text'),'en'),'A new adventure');
+  assert.equal(ui.screens[0].nodes.find(node=>node.id==='title_text').translations,undefined,'translation drafts do not mutate their source');
+  const removed=designer.removeTranslation(translated,'title','title_text','en');
+  assert.equal(removed.screens[0].nodes.find(node=>node.id==='title_text').translations,undefined);
+  assert.equal(removed.version,6,'removing the last translation does not silently downgrade UI format');
+  assert.throws(()=>designer.setTranslation(ui,'title','title_text','EN-us','Play'),/언어 코드/);
+});
+
 test('PNG metadata uses the embedded Game UI image dimensions',()=>{
   const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../internal/studio/testdata/game-ui-v1.json'),'utf8'));
   const ui=fixture.ui;

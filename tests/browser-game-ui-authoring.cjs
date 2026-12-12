@@ -183,8 +183,25 @@ async function main(){
         &&hud&&hud.nodes.some(node=>node.id===questNodeID&&node.type==='text'&&node.bindings?.text?.variable==='game:longQuestLog'&&node.bindings?.text?.type==='stringList'&&node.bindings?.text?.fallback?.length===8&&node.bindings?.text?.fallback.every(line=>Array.from(line).length===120))
         &&hud&&hud.nodes.some(node=>node.id===pauseButtonID&&node.type==='button'&&node.text==='일시 정지 메뉴'&&node.onClick?.kind==='screen'&&node.onClick?.screenId===pauseID));
     },{pauseID,hudID,pauseButtonID,scoreNodeID,questNodeID},{timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-node').selectOption('title_text');
+    const translation=page.locator('#game-ui-node-fields label').filter({hasText:'번역 문구'}).locator('textarea');
+    const promotion=page.waitForEvent('dialog');
+    const enterTranslation=translation.fill('A new adventure').then(()=>translation.dispatchEvent('change'));
+    const promotionDialog=await promotion;
+    assert.equal(promotionDialog.type(),'confirm','adding a translation to UI5 explicitly confirms UI6 promotion');
+    await promotionDialog.accept();
+    await enterTranslation;
+    await page.locator('#game-ui-preview-locale').selectOption('en');
+    assert.equal((await page.locator('#game-ui-preview [data-ui-node="title_text"]').textContent()).trim(),'A new adventure','the authored preview resolves the selected translation from source UI');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json(),node=project.game.ui?.screens.find(item=>item.id==='title')?.nodes.find(item=>item.id==='title_text');
+      return project.game.ui?.version===6&&node?.text==='모험의 시작'&&node?.translations?.en==='A new adventure';
+    },null,{timeout:15000});
     assert.deepEqual(errors,[],'the Game UI editor raised a browser exception');
-    process.stdout.write('PASS: Browser Studio created a title screen, imported and placed a PNG, saved it as format 13, supported project undo/redo, bound HUD text to game variables, confirmed UI3 promotion, saved a bounded Unicode string-list fallback for a ten-item source list, and routed a HUD button to a custom modal pause screen with a resume button.\n');
+    process.stdout.write('PASS: Browser Studio created and saved Game UI, tested undo/redo, variables, UI3/UI4 actions, and added an explicitly promoted UI6 translation whose preview language switch rendered the translated text.\n');
   }finally{await browser.close();}
 }
 

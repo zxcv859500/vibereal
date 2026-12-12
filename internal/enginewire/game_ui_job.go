@@ -65,7 +65,7 @@ func ParseGameUIProjectionJob(raw []byte) (GameUIProjectionJob, error) {
 	}
 	var version int
 	var reference []float64
-	if json.Unmarshal(ui["version"], &version) != nil || version < 1 || version > 3 || json.Unmarshal(ui["referenceSize"], &reference) != nil || len(reference) != 2 || !uiFinite(reference[0], 1, 4096) || !uiFinite(reference[1], 1, 4096) || math.Trunc(reference[0]) != reference[0] || math.Trunc(reference[1]) != reference[1] {
+	if json.Unmarshal(ui["version"], &version) != nil || version < 1 || version > 6 || json.Unmarshal(ui["referenceSize"], &reference) != nil || len(reference) != 2 || !uiFinite(reference[0], 1, 4096) || !uiFinite(reference[1], 1, 4096) || math.Trunc(reference[0]) != reference[0] || math.Trunc(reference[1]) != reference[1] {
 		return job, errors.New("게임 UI 배치 작업의 자료 형식과 기준 크기를 확인하세요.")
 	}
 	images, err := lifecycleArray(ui["images"], 64)
@@ -260,7 +260,7 @@ func ParseGameUIProjection(raw []byte, job GameUIProjectionJob) (GameUIProjectio
 			_ = json.Unmarshal(source["type"], &kind)
 			allowed := []string{"clip"}
 			for key := range source {
-				if key != "clip" && key != "onClick" {
+				if key != "clip" && key != "onClick" && key != "translations" {
 					allowed = append(allowed, key)
 				}
 			}
@@ -275,7 +275,7 @@ func ParseGameUIProjection(raw []byte, job GameUIProjectionJob) (GameUIProjectio
 				return result, err
 			}
 			for key, expected := range source {
-				if key != "rect" && key != "clip" && key != "visible" && key != "enabled" && key != "onClick" && !uiJSONEqual(expected, node[key]) {
+				if key != "rect" && key != "clip" && key != "visible" && key != "enabled" && key != "onClick" && key != "translations" && !uiJSONEqual(expected, node[key]) {
 					return result, bad
 				}
 			}

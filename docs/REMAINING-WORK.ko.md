@@ -2,6 +2,8 @@
 
 > **2026-12-12 18:33:08Z · UI-02 브라우저 Game UI 변수 연결 PR #239 병합:** Text/Button 문구의 project game 변수 연결, boolean 표시·활성 연결, stringList UI3 승격 확인, 제한된 fallback 편집을 브라우저 작성 흐름에 연결했다. 최종 head `ddfd40024bab33bf6fef1743e98b648704b969c0`를 squash merge `f91d88a8ba17bd523db4289814e1744a1bd41e9b`로 병합했다. 코드와 계획·근거 R4는 무발견([코드](https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657492172) · [계획·근거](https://github.com/zxcv859500/vibereal/pull/239#issuecomment-7657495819)). Game UI Node 83/83, Linux Studio API + Chromium의 UI3 취소/승인, 10항목 원본 목록의 fallback 편집, 8×120 이모지 저장, JS 구문·JSON·9개 소스 해시·diff 검사가 통과했다([검증 근거](verification/ui02-browser-game-ui-bindings-linux-20261212/summary.json)). 최신 head workflow run과 combined status는 없고 Actions를 실행하지 않았다. 로컬 결과는 GitHub check가 아니다. 실제 게임 값 갱신·native UI 합성/입력/포커스·클릭 순서·패키지 플레이어·macOS/Windows 기기 인수와 일반 행동 작성은 남아 있다. 완료한 feature branch를 로컬·원격에서 삭제했다.
 
+> **2026-12-12 19:30Z · UI-03 브라우저/HTML 번역 slice 진행 중:** Game UI 형식 6에 text/button locale map을 추가하고 작성기에서 번역을 입력해 미리보기 언어를 바꾸며, HTML 게임은 브라우저 언어를 선택하고 게임 설정 변경을 저장한다. 이 slice는 UI-03 전체 완료가 아니다. Native/CoreText/DirectWrite 표시·IME·실기기 언어 인수와 font shaping/fallback은 남는다.
+
 > **2026-12-12 17:54:12Z · UI-02 브라우저 버튼 화면 이동 PR #238 병합:** Button에서 직접 만든 모달 pause 화면으로 이동하는 UI4 작성 경로를 추가했다. 최종 리뷰 head `a6c6b917adb4d2724ac7f63932f9a40ad5b601c0`를 squash merge `9c3e2542dedc7ac172f9c373da3631b8c2fe2827`로 병합했다. 코드와 기획·근거 최종 재리뷰는 무발견([코드](https://github.com/zxcv859500/vibereal/pull/238#issuecomment-7656893169) · [기획·근거](https://github.com/zxcv859500/vibereal/pull/238#issuecomment-7656895291)). Game UI Node 81/81과 Linux Studio API + Chromium 작성·저장 시나리오, 구문/JSON/hash/diff 검사가 통과했다([근거](verification/ui02-browser-button-screen-routing-linux-20261212/summary.json)). 정확한 head의 GitHub workflow run과 combined status는 비어 있고 Actions를 실행하지 않았다. native GPU·입력, 바인딩·행동 목록, 패키지 플레이어·macOS/Windows 수용은 남아 있다. 완료한 local/remote feature branch를 삭제했고 원격에는 `main`만 남았다.
 
 > **2026-12-12 17:30:28Z · UI-01 브라우저 Game UI 작성 PR #237 병합:** 최종 head `ab124e8b300d95e0d9dad20ce3700b43c237ee47`를 squash merge `45743648c8ed5c3bdbe30a5060c4c15ea38d6c13`로 병합했다. 독립 코드 및 기획·근거 R2는 모두 무발견([코드](https://github.com/zxcv859500/vibereal/pull/237#issuecomment-7656524146) · [기획·근거](https://github.com/zxcv859500/vibereal/pull/237#issuecomment-7656525370)). Linux Chromium 작성 흐름과 Game UI Node 80/80, 구문·JSON·diff 검사가 통과했다([근거와 11개 소스 해시](verification/ui01-browser-game-ui-authoring-linux-20261212/summary.json)). exact-head GitHub workflow run과 combined status는 없으며 Actions를 시작하지 않았다. 실제 native GPU·macOS/Windows UI·패키지 플레이어 인수는 남아 UI-01은 계속 진행 중이다. 완료한 local/remote feature branch를 삭제했고 원격에는 `main`만 남았다.
@@ -394,7 +396,7 @@
 
 현재 가장 큰 부족함은 **게임 UI·오디오·세이브게임·범용 게임 시스템과 AI 제작 과정을 연결해 작은 게임을 처음부터 끝까지 완성하는 경로**다. 네이티브 창, GPU API 연결, 물리, 여러 레벨과 포탈, 공용 OBJ 에셋, 앱 내부 AI 키 설정, 네이티브 내보내기는 이미 기반이 있다.
 
-이 문서는 남은 범위를 읽기 위한 목록이다. 각 ID의 상세 완료 기준·선행 관계·구현 및 검증 이력은 [향후 구현 로드맵](ROADMAP.ko.md)을 기준으로 한다. 기능을 구현하면 두 문서의 해당 ID와 상태를 함께 갱신하고, 검증 근거는 로드맵에 남긴다. 작업 상태는 **대기 82개·진행 중 18개·구현 후 검증 중 3개**다. 게임 UI 작성·미리보기·직접 조작, 버튼 데이터·공통 실행·컴파일·종속성 수집에 이어 파이프6·네이티브 합성/입력을 소스에 연결하고 검증 중이며 UI-01·02는 진행 중이다. 한 행은 여러 기능을 포함하는 인수 단위이므로, 전체 완료 행이 없다고 이미 배포한 기능까지 없는 것은 아니다. **P3는 장기 후보이며 103개 전체를 첫 출시의 필수 조건으로 삼지 않는다.**
+이 문서는 남은 범위를 읽기 위한 목록이다. 각 ID의 상세 완료 기준·선행 관계·구현 및 검증 이력은 [향후 구현 로드맵](ROADMAP.ko.md)을 기준으로 한다. 기능을 구현하면 두 문서의 해당 ID와 상태를 함께 갱신하고, 검증 근거는 로드맵에 남긴다. 작업 상태는 **대기 81개·진행 중 19개·구현 후 검증 중 3개**다. 게임 UI 작성·미리보기·직접 조작, 버튼 데이터·공통 실행·컴파일·종속성 수집에 이어 파이프6·네이티브 합성/입력을 소스에 연결하고 검증 중이며 UI-01~03은 진행 중이다. 한 행은 여러 기능을 포함하는 인수 단위이므로, 전체 완료 행이 없다고 이미 배포한 기능까지 없는 것은 아니다. **P3는 장기 후보이며 103개 전체를 첫 출시의 필수 조건으로 삼지 않는다.**
 
 **현재 제작에 직접 영향을 주는 제한:** 개발본에서 새 게임 UI를 저장한 프로젝트 형식 13은 아직 플레이·게임 내보내기를 할 수 없다. 화면 작성에서 실제 게임·배포까지 이어지는 경로의 실제 폼 조작·AI 제공자·GPU·실기기 인수와 공개 배포 마감이 남아 있다. 소스 통합·CPU 검증과 QA용 편집기·화면 구동부·게임 템플릿 빌드는 마쳤으며, 기존 게임의 내보내기와 새 형식의 실행 거절을 확인했다. 기존 공식 1.13의 네이티브 게임 내보내기와 구별해서 읽어야 한다.
 
@@ -695,7 +697,7 @@ macOS Metal/OpenGL·Windows Direct3D 11/OpenGL의 연결은 있다. 현재 네�
 | --- | --- | --- | --- |
 | UI-01 | P1 | 브라우저 화면 작성·저장·프로젝트 undo/redo PR #237 병합 · native acceptance 대기 | 브라우저에서 타이틀·HUD·일시 정지·오버레이를 만들고 Text·Image·Button·Container, PNG, 배치·미리보기를 프로젝트 저장까지 연결한다. Chromium 회귀에서 형식 12→13 승격과 프로젝트 되돌리기를 확인했다. native GPU 표시·자원 회수·장치 복구, macOS/Windows 창과 패키지 플레이어 인수는 별도 검증한다. |
 | UI-02 | P1 | 진행 중 · PR #238 화면 이동과 PR #239 브라우저 Game variable binding 병합 · native acceptance 대기 | 브라우저 작성기에서 Text/Button 문구를 game 변수에, 표시·활성을 불리언 game 변수에 연결하고 형식 승격을 확인하며 제한된 fallback을 저장한다. 남음: 실제 게임의 값 갱신 시나리오와 native UI 합성/입력/포커스/클릭 순서·기기 인수, 일반 행동 작성 및 AI 변경. |
-| UI-03 | P1 | 대기 | 폰트·문자 조합·줄바꿈·언어별 리소스·현지화와 한국어/다국어 실제 입력·표시. |
+| UI-03 | P1 | 진행 중 · UI6 번역 편집/미리보기 언어와 standalone HTML 게임 언어 선택·저장 slice 구현 중 ([Linux 근거](verification/ui03-html-localized-text-linux-20261212/summary.json)) | 형식6 번역 자원, 작성기 번역 편집, 브라우저 언어 매칭, 게임별 브라우저 저장. 남음: 폰트 shaping/fallback·IME, native 표시와 macOS/Windows GPU·기기 인수, 배치·저장 데이터 수용. |
 | UI-04 | P2 | 대기 | 글자 크기·색 구분·자막·화면 읽기·키보드/패드 탐색, 편집기와 게임별 접근성 검증. |
 
 현재 착수한 기반과 실제 제작 기능 사이에 남은 연결은 다음과 같다. 이 표는 위 ID의 세부 범위이며 별도 작업 수로 중복 집계하지 않는다.

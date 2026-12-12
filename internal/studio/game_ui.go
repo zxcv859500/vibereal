@@ -28,6 +28,7 @@ const (
 	gameUIStringListVersion              = 3
 	gameUIScreenNavigationVersion        = 4
 	gameUIConditionalNavigationVersion   = 5
+	gameUILocalizationVersion            = 6
 	gameUIMaxClickActions                = 16
 	gameUIMaxScreens                     = 16
 	gameUIMaxNodes                       = 512
@@ -40,7 +41,7 @@ const (
 )
 
 func validGameUIVersion(version int) bool {
-	return version >= gameUIVersion && version <= gameUIConditionalNavigationVersion
+	return version >= gameUIVersion && version <= gameUILocalizationVersion
 }
 
 // Project file envelopes use versions 14–24. Format 17 adds component types;
@@ -98,29 +99,30 @@ type GameUIRect struct {
 // Pointer fields retain the difference between absent and authored zero/false.
 // Each node type has an exact required field set, checked before decoding.
 type GameUINode struct {
-	ID         string          `json:"id"`
-	Name       string          `json:"name"`
-	Type       string          `json:"type"`
-	Parent     string          `json:"parent"`
-	Rect       GameUIRect      `json:"rect"`
-	Visible    bool            `json:"visible"`
-	Enabled    bool            `json:"enabled"`
-	HitTest    string          `json:"hitTest"`
-	Layout     string          `json:"layout,omitempty"`
-	Gap        *float64        `json:"gap,omitempty"`
-	Padding    *GameUIPadding  `json:"padding,omitempty"`
-	Clip       *bool           `json:"clip,omitempty"`
-	Background string          `json:"background,omitempty"`
-	Text       *string         `json:"text,omitempty"`
-	FontSize   *int            `json:"fontSize,omitempty"`
-	Color      string          `json:"color,omitempty"`
-	Align      string          `json:"align,omitempty"`
-	Wrap       *bool           `json:"wrap,omitempty"`
-	ImageID    string          `json:"imageId,omitempty"`
-	Fit        string          `json:"fit,omitempty"`
-	Tint       string          `json:"tint,omitempty"`
-	Bindings   *GameUIBindings `json:"bindings,omitempty"`
-	OnClick    *GameUIOnClick  `json:"onClick,omitempty"`
+	ID           string             `json:"id"`
+	Name         string             `json:"name"`
+	Type         string             `json:"type"`
+	Parent       string             `json:"parent"`
+	Rect         GameUIRect         `json:"rect"`
+	Visible      bool               `json:"visible"`
+	Enabled      bool               `json:"enabled"`
+	HitTest      string             `json:"hitTest"`
+	Layout       string             `json:"layout,omitempty"`
+	Gap          *float64           `json:"gap,omitempty"`
+	Padding      *GameUIPadding     `json:"padding,omitempty"`
+	Clip         *bool              `json:"clip,omitempty"`
+	Background   string             `json:"background,omitempty"`
+	Text         *string            `json:"text,omitempty"`
+	FontSize     *int               `json:"fontSize,omitempty"`
+	Color        string             `json:"color,omitempty"`
+	Align        string             `json:"align,omitempty"`
+	Wrap         *bool              `json:"wrap,omitempty"`
+	Translations GameUITranslations `json:"translations,omitempty"`
+	ImageID      string             `json:"imageId,omitempty"`
+	Fit          string             `json:"fit,omitempty"`
+	Tint         string             `json:"tint,omitempty"`
+	Bindings     *GameUIBindings    `json:"bindings,omitempty"`
+	OnClick      *GameUIOnClick     `json:"onClick,omitempty"`
 }
 
 // Click data is a tagged union. Intent handling belongs to the game session;
@@ -187,6 +189,22 @@ type GameUIBinding struct {
 	Variable string          `json:"variable"`
 	Type     string          `json:"type"`
 	Fallback json.RawMessage `json:"fallback"`
+}
+
+// GameUITranslations keeps locale keys dynamic while still rejecting duplicate
+// JSON keys before encoding/json can silently collapse them.
+type GameUITranslations map[string]string
+
+func (v *GameUITranslations) UnmarshalJSON(data []byte) error {
+	if _, err := enginewire.Object(data, "", ""); err != nil {
+		return err
+	}
+	var next map[string]string
+	if err := json.Unmarshal(data, &next); err != nil || next == nil {
+		return errors.New("게임 UI 번역은 언어 코드별 문자열 객체여야 합니다.")
+	}
+	*v = next
+	return nil
 }
 
 func gameUIObject(data []byte, allowed, required string) error {
@@ -280,6 +298,9 @@ func (v *GameUI) UnmarshalJSON(data []byte) error {
 	}
 	for _, screen := range next.Screens {
 		for _, node := range screen.Nodes {
+			if node.Translations != nil && (next.Version < gameUILocalizationVersion || node.Type != "text" && node.Type != "button") {
+				return errors.New("Game UI 번역은 텍스트·버튼 요소의 형식 6 리소스여야 합니다.")
+			}
 			if node.OnClick != nil && next.Version < gameUIActionsVersion {
 				return errors.New("버튼 연결에는 명시적인 UI 형식 2 이상이 필요합니다.")
 			}
@@ -401,6 +422,9 @@ func (v *GameUINode) UnmarshalJSON(data []byte) error {
 
 func gameUINodeAllowed(kind, required string) string {
 	allowed := required + " bindings"
+	if kind == "text" || kind == "button" {
+		allowed += " translations"
+	}
 	if kind == "button" {
 		allowed += " onClick"
 	}
@@ -442,6 +466,13 @@ func cloneGameUI(source *GameUI) *GameUI {
 			n := &screen.Nodes[j]
 			n.Gap, n.Padding, n.Clip = cloneGameUIPointer(n.Gap), cloneGameUIPointer(n.Padding), cloneGameUIPointer(n.Clip)
 			n.Text, n.FontSize, n.Wrap = cloneGameUIPointer(n.Text), cloneGameUIPointer(n.FontSize), cloneGameUIPointer(n.Wrap)
+			if n.Translations != nil {
+				translations := make(GameUITranslations, len(n.Translations))
+				for locale, value := range n.Translations {
+					translations[locale] = value
+				}
+				n.Translations = translations
+			}
 			if n.OnClick != nil {
 				click := *n.OnClick
 				click.Actions = cloneActions(click.Actions)

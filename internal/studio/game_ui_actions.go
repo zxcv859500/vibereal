@@ -198,13 +198,13 @@ func validateGameUIPageRoute(project GameProject, screen GameUIScreen, nodeID, t
 }
 
 // uiVersion is an explicit authoring choice, never an importer repair. Existing
-// UI2–UI5 screens keep their version when older clients submit a normal edit.
+// UI2–UI6 screens keep their version when older clients submit a normal edit.
 func applyGameUIAuthoringVersion(ui *GameUI, version *int) error {
 	if version == nil {
 		return nil
 	}
 	if !validGameUIVersion(*version) || *version < gameUIActionsVersion || *version < ui.Version {
-		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2~5로 올려야 합니다. 기존 형식을 낮추지 않습니다.")
+		return errors.New("화면 작성의 uiVersion은 명시적 UI 형식 2~6으로 올려야 합니다. 기존 형식을 낮추지 않습니다.")
 	}
 	ui.Version = *version
 	return nil

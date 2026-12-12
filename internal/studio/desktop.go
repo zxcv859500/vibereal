@@ -642,7 +642,9 @@ func (d *desktop) finish(r taskResult) {
 		}
 		if err := d.prepareProject(singleLevel(starter)); err != nil {
 			d.notice(err.Error())
+			return
 		}
+		d.state("준비")
 	case "exportNative":
 		d.exporting = false
 		if r.err != nil {

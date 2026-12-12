@@ -14,9 +14,10 @@ assert '[rawBinding[@"type"] isEqual:@"stringList"] && version<3)return 3' in dr
 assert "previewUIVersionForScreen:_draft.screen" in designer
 assert 'request[@"uiVersion"]=@(previewVersion)' in designer
 assert "previewVersion>_draft.effectiveUIVersion" in designer
+assert '[@[@2,@3,@4,@5,@6] containsObject:connection[@"uiVersion"]]' in draft
 assert "previewUIVersionForScreen:listDraft.screen" in model_test
 assert "listDraft.effectiveUIVersion==2&&!listDraft.promotingUI" in model_test
 assert "UI5 conditional route preview version" in model_test
 assert "UI5 conditional route save version" in model_test
 
-print("PASS: UI3 transient previews and explicit UI5 branch promotion retain their version state")
+print("PASS: UI3 transient previews, UI5 branch promotion and UI6 button connections retain their version state")

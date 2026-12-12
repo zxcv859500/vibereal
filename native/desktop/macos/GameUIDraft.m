@@ -146,7 +146,7 @@ NSArray *VRGameUIParentChoices(NSDictionary *screen, NSString *nodeID) {
     NSDictionary *node=VRGameUIFind(_screen[@"nodes"],nodeID);NSString *issue=nil;
     if(self.pending || _disconnected || _playing || _stale || !revision.length || ![revision isEqual:_baseRevision] || ![revision isEqual:_latestRevision] || ![_screen isEqual:before])issue=@"프로젝트 또는 화면 초안이 바뀌었습니다. 버튼 초안을 보존했습니다.";
     else if(![node[@"type"] isEqual:@"button"] || !connection[@"onClick"])issue=@"편집할 버튼 연결을 찾을 수 없습니다.";
-    else if(connection[@"uiVersion"] && ![@[@2,@3,@4,@5] containsObject:connection[@"uiVersion"]])issue=@"버튼 연결에는 UI 형식 2~5 중 하나를 명시해야 합니다.";
+    else if(connection[@"uiVersion"] && ![@[@2,@3,@4,@5,@6] containsObject:connection[@"uiVersion"]])issue=@"버튼 연결에는 UI 형식 2~6 중 하나를 명시해야 합니다.";
     NSInteger requestedVersion=[connection[@"uiVersion"] integerValue];
     BOOL promote=requestedVersion>=2 && requestedVersion>_savedUIVersion;
     NSString *kind=[connection[@"onClick"] isKindOfClass:NSDictionary.class]?connection[@"onClick"][@"kind"]:@"";
