@@ -27,7 +27,7 @@ class MapStorage{
 
 function harness(storage=new MapStorage(),navigator={getGamepads(){return [];}}){
   const ids=['input-dialog','bind-jump','jump-key','bind-interact','interact-key','bind-restart','restart-key',
-    'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint','player-camera-mode','camera-mode-status',
+    'input-settings-status','reset-input','input-settings','close-input-settings','jump-hint','interaction-hint','restart-hint','player-camera-mode','reset-camera-mode','camera-mode-status',
     'gamepad-hint','gamepad-vibration','gamepad-vibration-status','gamepad-deadzone','gamepad-deadzone-value'];
   const elements=Object.fromEntries(ids.map(id=>[id,element()]));
   const documentListeners=new Map();
@@ -140,6 +140,10 @@ test('storage failures keep valid key settings for the current session',()=>{
 test('HTML player camera mode applies immediately and persists independently for each game',()=>{
   const h=harness(),changed=[];
   assert.equal(h.settings.cameraMode,'follow');
+  const authored=controls.create('game.html:authored',{document:h.document,window:h.win,storage:new MapStorage(),defaultCameraMode:'topDown'});
+  assert.equal(authored.cameraMode,'topDown','the project default is used when the player has no saved preference');
+  const invalidDefault=controls.create('game.html:invalid-default',{document:h.document,window:h.win,storage:new MapStorage(),defaultCameraMode:'orbit'});
+  assert.equal(invalidDefault.cameraMode,'follow','invalid authored defaults fall back safely');
   const mounted=h.settings.mount(()=>{},()=>{},value=>changed.push(value));
   const select=h.elements['player-camera-mode'];
   assert.equal(select.value,'follow');
@@ -152,8 +156,11 @@ test('HTML player camera mode applies immediately and persists independently for
   assert.equal(reopened.cameraMode,'fixed','the selected mode is restored for the same exported game');
   assert.equal(controls.create('game.html:other',{document:{getElementById(){return null;}},window:h.win,storage:h.storage}).cameraMode,'follow',
     'camera preferences are isolated by game identity');
+  h.elements['reset-camera-mode'].click();
+  assert.equal(mounted.cameraMode,'follow','player can clear a personal choice back to the project default');
+  assert.equal(h.storage.getItem(h.settings.cameraModeStorageKey),'follow');
   select.value='unknown';select.dispatch('change');
-  assert.equal(mounted.cameraMode,'fixed','invalid modes are ignored');
+  assert.equal(mounted.cameraMode,'follow','invalid modes are ignored without changing the current mode');
   mounted.dispose();
 });
 

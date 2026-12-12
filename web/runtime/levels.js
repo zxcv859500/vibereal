@@ -4,6 +4,7 @@
 
   function mount(container, project, options={}) {
     const multiple = Array.isArray(project.levels);
+    if(Object.hasOwn(project,'defaultPlayerCameraMode')&&!['follow','firstPerson','topDown','fixed'].includes(project.defaultPlayerCameraMode))throw new Error('프로젝트 기본 카메라 시점을 확인하세요.');
     if(multiple){
       if(![3,4,5,6,7,8,9,10,13].includes(project.version))throw new Error('프로젝트 형식 버전을 확인하세요.');
       if(project.version>=8&&!Object.hasOwn(project,'projectFunctions'))throw new Error('형식 8 이상 프로젝트에는 projectFunctions 배열이 필요합니다.');

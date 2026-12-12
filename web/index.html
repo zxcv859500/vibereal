@@ -17,6 +17,7 @@
     <div id="project-menu" class="popup-menu" role="menu" hidden>
       <button role="menuitem" data-action="new"><i data-icon="file-plus"></i>새 프로젝트</button>
       <button role="menuitem" data-action="open"><i data-icon="folder"></i>프로젝트 열기</button>
+      <button role="menuitem" data-action="camera-settings"><i data-icon="scene"></i>게임 기본 카메라 시점</button>
       <button role="menuitem" data-action="quest-data" hidden><i data-icon="list"></i>퀘스트·보상 데이터</button>
       <button role="menuitem" data-action="save"><i data-icon="save"></i>프로젝트 파일 저장</button>
     </div>
@@ -170,6 +171,11 @@
     <p id="quest-data-error" class="error-note" role="alert" hidden></p>
   </div>
   <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="button" id="quest-data-apply" class="button play-button">프로젝트에 적용</button></div>
+</dialog>
+<dialog id="project-camera-dialog" class="dialog" aria-labelledby="project-camera-title">
+  <div class="dialog-heading"><h2 id="project-camera-title"><i data-icon="scene"></i>게임 기본 카메라 시점</h2><button type="button" data-close class="icon-button" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <div class="dialog-content"><label class="field" for="project-camera-mode"><span>HTML 게임 기본 시점</span><select id="project-camera-mode"><option value="follow">3인칭 따라가기</option><option value="firstPerson">1인칭</option><option value="topDown">탑다운</option><option value="fixed">고정 화면</option></select></label><p class="field-note">프로젝트 파일에 저장하고 HTML 게임에 포함합니다. 플레이어가 이 브라우저에서 시점을 직접 저장하면 그 선택이 기본값보다 우선합니다.</p></div>
+  <div class="dialog-foot"><button type="button" class="button neutral" data-close>취소</button><button type="button" id="project-camera-apply" class="button play-button">프로젝트에 적용</button></div>
 </dialog>
 <dialog id="new-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="scene"></i>새 프로젝트</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content"><label class="field">시작 장면<select id="template"><option value="grove">솔바람 섬 · 숲</option><option value="dusk">노을 고개 · 황혼</option><option value="frost">서리 등대 · 설원</option><option value="physics">물리 놀이터 · 강체 실험</option></select></label><p class="field-note">현재 프로젝트를 보관하려면 프로젝트 메뉴에서 파일로 저장하세요.</p></div><div class="dialog-foot"><button class="button neutral" data-close>취소</button><button id="create-project" class="button play-button">프로젝트 만들기</button></div></dialog>
 <dialog id="add-dialog" class="dialog"><div class="dialog-heading"><h2><i data-icon="plus"></i>오브젝트 추가</h2><button class="icon-button" data-close aria-label="닫기"><i data-icon="x"></i></button></div><div class="dialog-content add-options" id="object-types"></div></dialog>

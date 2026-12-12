@@ -45,11 +45,11 @@ test('gameplay roles reject old projects, unknown roles, and portals on non-exit
   assert.throws(()=>VibeEngine.validate({...base,objects:[base.objects[0],{...base.objects[1],components:{gameplay:{role:'hazard'}},portal:{levelId:'next'}}]},[],modern),/출구 역할/);
 });
 
-test('authoring catalog accepts stored project formats 17 through 23 and rejects the next format',()=>{
-  for(const projectVersion of [17,18,19,20,21,22,23]){
+test('authoring catalog accepts stored project formats 17 through 24 and rejects the next format',()=>{
+  for(const projectVersion of [17,18,19,20,21,22,23,24]){
     assert.doesNotThrow(()=>VibeComponents.authoringCatalog({projectVersion,prefabs:[],componentTypes:[]}));
   }
-  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:24,prefabs:[],componentTypes:[]}),/프로젝트 버전/);
+  assert.throws(()=>VibeComponents.authoringCatalog({projectVersion:25,prefabs:[],componentTypes:[]}),/프로젝트 버전/);
 });
 
 test('legacy actor profiles carry bounded physics, control, and role sensor defaults',()=>{

@@ -21,7 +21,8 @@ const (
 	gameProjectBaseColorAssetsVersion    = 21
 	gameProjectAssetBundleFoldersVersion = 22
 	gameProjectAudioAssetsVersion        = 23
-	gameProjectFormatVersion             = gameProjectAudioAssetsVersion
+	gameProjectCameraModeVersion         = 24
+	gameProjectFormatVersion             = gameProjectCameraModeVersion
 	gameUIVersion                        = 1
 	gameUIActionsVersion                 = 2
 	gameUIStringListVersion              = 3
@@ -42,13 +43,14 @@ func validGameUIVersion(version int) bool {
 	return version >= gameUIVersion && version <= gameUIConditionalNavigationVersion
 }
 
-// Project file envelopes use versions 14–23. Format 17 adds component types;
+// Project file envelopes use versions 14–24. Format 17 adds component types;
 // format 18 adds optional authoring-only OBJ source retention; format 19 adds
 // optional mesh normals and texture coordinates; format 20 adds typed project
 // assets, starting with portable PNG image assets; format 21 adds project-local
 // base-color image references and the source convention for mesh UV origins;
 // format 22 adds portable per-asset storage folders for project bundles;
-// format 23 adds bounded, project-local PCM WAV audio assets.
+// format 23 adds bounded, project-local PCM WAV audio assets; format 24 adds
+// an authored default camera mode for standalone HTML games.
 func validGameProjectCoreVersion(version int) bool {
 	return version >= 1 && version <= gameUIProjectVersion || version >= gameComponentTypesVersion && version <= gameProjectFormatVersion
 }

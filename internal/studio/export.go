@@ -122,6 +122,8 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		// in the simulation's core project payload.
 		p.UI = nil
 	}
+	authoredCameraMode := authoredProject.DefaultCameraMode
+	p.DefaultCameraMode = ""
 	core, err := p.marshalProjectCore()
 	if err != nil {
 		return "", err
@@ -130,7 +132,7 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 	if err := json.Unmarshal(core, &payload); err != nil {
 		return "", err
 	}
-	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectAudioAssetsVersion {
+	if authoringVersion >= gameComponentTypesVersion && authoringVersion <= gameProjectFormatVersion {
 		// The core payload runs as format 13, but its scenes may contain the
 		// built-in gameplay components and WAV actions introduced in later
 		// authoring formats. Carry only their validation capability across the
@@ -152,6 +154,13 @@ func (a *studio) gameProjectHTML(p GameProject) (string, error) {
 		if err != nil {
 			return "", err
 		}
+	}
+	if authoredCameraMode != "" {
+		cameraMode, err := json.Marshal(authoredCameraMode)
+		if err != nil {
+			return "", err
+		}
+		payload["defaultPlayerCameraMode"] = cameraMode
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {

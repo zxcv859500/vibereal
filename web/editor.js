@@ -307,6 +307,44 @@
     button.hidden = !hasQuestDataProject();
     button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || conflict;
   }
+  function updateProjectCameraMenu() {
+    const button = $("project-menu").querySelector('[data-action="camera-settings"]');
+    if (button) button.disabled = mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || conflict;
+  }
+  function projectForCameraMode() {
+    if (browserProject) return browserProject;
+    const levelScene = copy(scene), assets = Array.isArray(levelScene.assets) ? copy(levelScene.assets) : [];
+    delete levelScene.assets;
+    return {version:24,name:scene.name,startLevelId:"level-1",activeLevelId:"level-1",assets,
+      levels:[{id:"level-1",scene:levelScene}],projectFunctions:[],prefabs:[],prefabInstances:[],prefabRuleOrders:{},componentTypes:[]};
+  }
+  function ensureProjectCameraFormat(project) {
+    project.version = Math.max(project.version || 1,24);
+    project.projectFunctions ||= [];
+    project.prefabs ||= [];
+    project.prefabInstances ||= [];
+    project.prefabRuleOrders ||= {};
+    project.componentTypes ||= [];
+    return project;
+  }
+  function openProjectCameraDialog() {
+    if (mode !== "edit" || pending || previewBusy || graphicsSaving || questDataSaving || conflict) return;
+    $("project-camera-mode").value = browserProject?.defaultCameraMode || "follow";
+    $("project-camera-dialog").showModal();
+  }
+  function saveProjectCameraMode() {
+    const modeValue = $("project-camera-mode").value;
+    if (!["follow","firstPerson","topDown","fixed"].includes(modeValue)) { notice("프로젝트 기본 카메라 시점을 확인하세요."); return; }
+    const project = ensureProjectCameraFormat(browserProject || projectForCameraMode());
+    project.defaultCameraMode = modeValue;
+    browserProject = project;
+    replaceProjectOnSave = true;
+    revision++;
+    queueSave();
+    render();
+    $("project-camera-dialog").close();
+    notice("프로젝트 기본 카메라 시점을 저장했습니다.");
+  }
   function questDataField(labelText, control, className = "field") {
     const label = el("label", null, className);
     label.append(el("span", labelText), control);
@@ -843,6 +881,7 @@
     $("redo").disabled = !redoStack.length || mode !== "edit";
     renderLevelControl();
     updateQuestDataMenu();
+    updateProjectCameraMenu();
     renderTree();
     renderSelection();
     updateTransformToolbar();
@@ -1941,6 +1980,7 @@
       toggleMenu(false);
       if (button.dataset.action === "new") $("new-dialog").showModal();
       if (button.dataset.action === "open") $("project-file").click();
+      if (button.dataset.action === "camera-settings") openProjectCameraDialog();
       if (button.dataset.action === "quest-data") openQuestDataDialog();
       if (button.dataset.action === "save") saveFile();
     });
@@ -1951,6 +1991,7 @@
     });
     $("quest-data-add").addEventListener("click",addQuestDataRow);
     $("quest-data-apply").addEventListener("click",saveQuestData);
+    $("project-camera-apply").addEventListener("click",saveProjectCameraMode);
     $("level-select").addEventListener("change",() => {
       switchBrowserLevel($("level-select").value).catch(error => {
         renderLevelControl();
