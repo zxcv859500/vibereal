@@ -1,0 +1,5 @@
+--- FAIL: TestSavegameWorldCheckpointActualCompiledGoja (0.47s)
+    savegame_world_checkpoint_goja_test.go:89: Error: 규칙 ui.actions[0]: 변수를 찾을 수 없습니다: game:questLog at block (scene/components.js:991:31(2244))
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	0.478s
+FAIL

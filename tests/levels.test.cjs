@@ -78,6 +78,32 @@ function mount(data,{loadDelay=0,progressStore=null}={}) {
   };
 }
 
+test('HTML format13 runtime keeps format17 gameplay roles in complete-level validation',()=>{
+  const data=project([level('a',null)]);
+  data.version=13;
+  data.projectFunctions=[];
+  data.authoringProjectVersion=17;
+  data.levels[0].scene.objects.push({id:'exit_gate',type:'entity',name:'출구',x:1,y:0,z:0,scale:1,components:{gameplay:{role:'exit'}}});
+  const originalMount=window.VibeEngine.mount;
+  let mountedOptions;
+  window.VibeEngine.mount=(container,scene,options)=>{
+    mountedOptions=options;
+    return originalMount(container,scene,options);
+  };
+  let h;
+  try{
+    h=mount(data);
+    assert.equal(h.errors.length,0);
+    assert.equal(mountedOptions.projectVersion,13,'the simulation worker must keep the runtime version');
+    assert.equal(mountedOptions.authoring.projectVersion,17,'scene validation must retain gameplay component support');
+  }finally{h?.dispose();window.VibeEngine.mount=originalMount;}
+
+  const unsupported={...data,authoringProjectVersion:18};
+  assert.throws(()=>window.VibeLevels.mount({},unsupported),/HTML 작성 프로젝트 버전/);
+  const {levels,...singleLevel}=data;
+  assert.throws(()=>window.VibeLevels.mount({},singleLevel),/HTML 작성 프로젝트 버전/);
+});
+
 test('HTML level wrapper forwards interaction key rebinding to the viewport engine',()=>{
   const h=mount(project([level('a',null)]));
   try{

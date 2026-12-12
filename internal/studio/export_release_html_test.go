@@ -162,6 +162,32 @@ func TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency(t *testing.T
 	}
 }
 
+func TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade(t *testing.T) {
+	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
+	project.Levels[0].Scene.Objects = append(project.Levels[0].Scene.Objects, Object{
+		ID: "exit_gate", Name: "출구", Type: "entity", Scale: 1,
+		Components: &Components{Gameplay: &GameplayComponent{Role: "exit"}},
+	})
+	if err := project.validate(); err != nil {
+		t.Fatal("valid format-21 gameplay role rejected:", err)
+	}
+
+	page, err := (&studio{files: os.DirFS("../../web")}).exportGame(project)
+	if err != nil {
+		t.Fatal("export format-21 gameplay project to standalone HTML:", err)
+	}
+	var payload struct {
+		Version                 int `json:"version"`
+		AuthoringProjectVersion int `json:"authoringProjectVersion"`
+	}
+	if err := json.Unmarshal(htmlReleasePayload(t, page), &payload); err != nil {
+		t.Fatal("decode standalone runtime payload:", err)
+	}
+	if payload.Version != 13 || payload.AuthoringProjectVersion != gameComponentTypesVersion {
+		t.Fatalf("HTML must retain format-13 runtime with format-17 gameplay validation, got runtime=%d authoring=%d", payload.Version, payload.AuthoringProjectVersion)
+	}
+}
+
 func TestHTMLRuntimeAssetFormatsDoNotSilentlyDropUnsupportedFeatures(t *testing.T) {
 	project := baseColorProjectFixture(t, gameProjectBaseColorAssetsVersion)
 	project.ComponentTypes = []ComponentTypeDefinition{{}}

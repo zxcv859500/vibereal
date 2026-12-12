@@ -1,0 +1,750 @@
+--- FAIL: TestConvertActorDesktopTransactionPromotesFormatAndSupportsUndo (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestConvertActorDesktopTransactionPromotesFormatAndSupportsUndo2903336489: no space left on device
+--- FAIL: TestConvertActorRejectsPrefabMemberWithoutChangingProject (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestConvertActorRejectsPrefabMemberWithoutChangingProject1559595979: no space left on device
+--- FAIL: TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate (0.35s)
+    testing.go:1426: TempDir: mkdir /tmp/TestRemoteAIAgentStagesValidPlansAndReturnsOneAtomicCandidate570845136: no space left on device
+--- FAIL: TestRemoteAIAgentStagesCrossLevelChangesIntoOnePreviewAndUndo (0.50s)
+    testing.go:1426: TempDir: mkdir /tmp/TestRemoteAIAgentStagesCrossLevelChangesIntoOnePreviewAndUndo3233294775: no space left on device
+--- FAIL: TestCapabilityProbeRouteReportsSuccessfulGenerationAndUsage (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestCapabilityProbeRouteReportsSuccessfulGenerationAndUsage3780972410: no space left on device
+--- FAIL: TestCapabilityProbeRouteSkipsLocalProvider (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestCapabilityProbeRouteSkipsLocalProvider4045748071: no space left on device
+--- FAIL: TestCapabilityProbeRouteReturnsUsageWhenStructuredOutputFails (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestCapabilityProbeRouteReturnsUsageWhenStructuredOutputFails3166812953: no space left on device
+--- FAIL: TestOpenAIChatCompletionsRefusalReportsProbeUsage (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestOpenAIChatCompletionsRefusalReportsProbeUsage462871346: no space left on device
+--- FAIL: TestDesktopPlanPreviewStagesAppliesAsOneUndoAndDiscards (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopPlanPreviewStagesAppliesAsOneUndoAndDiscards2141596141: no space left on device
+--- FAIL: TestDesktopPlanPreviewRefinesMultipleRequestsAsOneUndo (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopPlanPreviewRefinesMultipleRequestsAsOneUndo1043798909: no space left on device
+--- FAIL: TestDesktopPlanRefinementNoOpKeepsCandidateButRevertingBatchClearsIt (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopPlanRefinementNoOpKeepsCandidateButRevertingBatchClea180713888: no space left on device
+--- FAIL: TestStartPlayKeepsPendingPlanReviewAvailable (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestStartPlayKeepsPendingPlanReviewAvailable3698614351: no space left on device
+--- FAIL: TestDesktopPlanRefinementRequiresExplicitCurrentReview (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopPlanRefinementRequiresExplicitCurrentReview3799757870: no space left on device
+--- FAIL: TestManualCommitInvalidatesPendingAIPlanAndRejectsStaleApply (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestManualCommitInvalidatesPendingAIPlanAndRejectsStaleApply3806724805: no space left on device
+--- FAIL: TestAIPlanApplyRejectsExternalStoredRevisionWithoutOverwritingIt (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAIPlanApplyRejectsExternalStoredRevisionWithoutOverwritingIt2021043910: no space left on device
+--- FAIL: TestAIPlanApplyRejectsDeletedStoredProject (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAIPlanApplyRejectsDeletedStoredProject218923093: no space left on device
+--- FAIL: TestPlanRouteReturnsUsageWhenModelOutputIsRejected (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlanRouteReturnsUsageWhenModelOutputIsRejected1765166697: no space left on device
+--- FAIL: TestAssetDedupRewritesReferencesAtomicallyAndSupportsUndo (0.02s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAssetDedupRewritesReferencesAtomicallyAndSupportsUndo1517466669: no space left on device
+--- FAIL: TestAssetReplaceAndDeleteRewritesMeshReferencesAcrossProjectAndSupportsUndo (0.05s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAssetReplaceAndDeleteRewritesMeshReferencesAcrossProjectAndS3010447677: no space left on device
+--- FAIL: TestAssetReplaceAndDeleteRewritesBaseColorDependencies (0.03s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAssetReplaceAndDeleteRewritesBaseColorDependencies2345937884: no space left on device
+--- FAIL: TestProjectWAVAssetImportReimportAndPortableRoundTrip (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectWAVAssetImportReimportAndPortableRoundTrip1809132004: no space left on device
+--- FAIL: TestPrefabWAVActionsRetainRuntimeAsset (0.00s)
+    audio_wav_test.go:235: valid prefab WAV action rejected: json: error calling MarshalJSON for type *studioapp.GameplayLogic: 행동 형식 9에는 signals·functions·stateMachines 배열이 필요합니다.
+--- FAIL: TestAuthoringLifecycleFirstEditSaveUndoAndDefaultOmission (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAuthoringLifecycleFirstEditSaveUndoAndDefaultOmission3836931608: no space left on device
+--- FAIL: TestAuthoringLifecycleStateCatalogAndUsage (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAuthoringLifecycleStateCatalogAndUsage683727684: no space left on device
+--- FAIL: TestAuthoringLifecyclePlacedNullableEditAtomicity (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAuthoringLifecyclePlacedNullableEditAtomicity3810314209: no space left on device
+--- FAIL: TestAuthoringRuntimeRealHostGameActorRoundTrip (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimeRealHostGameActorRoundTrip323458141: no space left on device
+--- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics (0.00s)
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/1 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimePreservesOlderTerminalSemantics12465112089: no space left on device
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/2 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimePreservesOlderTerminalSemantics2910962028: no space left on device
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/3 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimePreservesOlderTerminalSemantics33183226426: no space left on device
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/4 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimePreservesOlderTerminalSemantics43599648571: no space left on device
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/5 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimePreservesOlderTerminalSemantics53222625303: no space left on device
+    --- FAIL: TestAuthoringRuntimePreservesOlderTerminalSemantics/6 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimePreservesOlderTerminalSemantics62743256223: no space left on device
+--- FAIL: TestAuthoringRuntimeInitialControllerAndFailedPreparation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimeInitialControllerAndFailedPreparation975217367: no space left on device
+--- FAIL: TestAuthoringRuntimeContactOtherDropAndTaskCleanup (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAuthoringRuntimeContactOtherDropAndTaskCleanup720544613: no space left on device
+--- FAIL: TestBehaviorAutosaveReloadAndSharedDefinitionHistory (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestBehaviorAutosaveReloadAndSharedDefinitionHistory404848171: no space left on device
+--- FAIL: TestComponentTypeDesktopCommandIsStrict (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestComponentTypeDesktopCommandIsStrict4013779900: no space left on device
+--- FAIL: TestComponentTypeDesktopCommitInstanceAndAtomicRejection (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestComponentTypeDesktopCommitInstanceAndAtomicRejection2728346331: no space left on device
+--- FAIL: TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopDefaultNoopPromotionUndoResetAndSave834335357: no space left on device
+--- FAIL: TestGameReleaseDesktopIconSnapshotKeepRemoveAndStatePrivacy (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopIconSnapshotKeepRemoveAndStatePrivacy2371719123: no space left on device
+--- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory (0.00s)
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/stale (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorystale2171560155: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/request_id (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryreque2445646931: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_revision (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorymissi3849912811: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_build (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorymissi499392651: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_title (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryinval146597105: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_version (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryinval3022785121: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_build (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryinval2874904264: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/invalid_icon_action (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryinval1272977539: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/extra_path (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryextra123120800: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/missing_file (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorymissi2745171977: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/not_png (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorynot_p2372886686: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/non-square (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorynon-s3540398072: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/too_small (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorytoo_s3738581666: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/too_large (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorytoo_l2129870602: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/directory (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorydirec526911148: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/playing (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryplayi190597592: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/player (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistoryplaye868123614: no space left on device
+    --- FAIL: TestGameReleaseDesktopRejectionsPreserveDocumentAndHistory/save_failure (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseDesktopRejectionsPreserveDocumentAndHistorysave_2522740985: no space left on device
+--- FAIL: TestGameReleaseIconSymlinkRejected (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseIconSymlinkRejected3341842649: no space left on device
+--- FAIL: TestGameReleaseCommitHonorsWholeDocumentBudget (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseCommitHonorsWholeDocumentBudget2468381337: no space left on device
+--- FAIL: TestGameReleaseUI13GuardSurvivesSetResetAndUndo (0.01s)
+    --- FAIL: TestGameReleaseUI13GuardSurvivesSetResetAndUndo/absent (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseUI13GuardSurvivesSetResetAndUndoabsent4096794003: no space left on device
+    --- FAIL: TestGameReleaseUI13GuardSurvivesSetResetAndUndo/ui1 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseUI13GuardSurvivesSetResetAndUndoui12102029952: no space left on device
+    --- FAIL: TestGameReleaseUI13GuardSurvivesSetResetAndUndo/ui2 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseUI13GuardSurvivesSetResetAndUndoui21455721535: no space left on device
+--- FAIL: TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestRuntimeUIRestoreLoadReceiptWaitsForFirstAcceptedFrame2520355992: no space left on device
+--- FAIL: TestRuntimeUIRestoreMalformedFrameSendsCorrelatedFailure (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestRuntimeUIRestoreMalformedFrameSendsCorrelatedFailure3948227233: no space left on device
+--- FAIL: TestRuntimeUIRealHostResetPauseFocusAndViewport (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestRuntimeUIRealHostResetPauseFocusAndViewport655280278: no space left on device
+--- FAIL: TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestRuntimeUIRealHostPortalACKBeforeRetirementAndPausedReturn3279270227: no space left on device
+--- FAIL: TestRuntimeUIRealHostResizeBeforePrepared (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestRuntimeUIRealHostResizeBeforePrepared2576936773: no space left on device
+--- FAIL: TestPrefabCommandRejectsInvalidIndicesBeforeMutation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabCommandRejectsInvalidIndicesBeforeMutation647394599: no space left on device
+--- FAIL: TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestSavegameEditorFreshPlayAdmissionKeepsExportsDisabled784848132: no space left on device
+--- FAIL: TestPlayerSavegameStartupWaitsForNewOrLoadChoice (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlayerSavegameStartupWaitsForNewOrLoadChoice3978861592: no space left on device
+--- FAIL: TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlayerContinueWithoutSavedSlotsLeavesNewGameIdle3482804217: no space left on device
+--- FAIL: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost (0.00s)
+    --- FAIL: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost/editor (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestDesktopSavegameSlotControllerSavesAndRestoresViaHosteditor3580886147: no space left on device
+    --- FAIL: TestDesktopSavegameSlotControllerSavesAndRestoresViaHost/player (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestDesktopSavegameSlotControllerSavesAndRestoresViaHostplayer1176920335: no space left on device
+--- FAIL: TestDesktopSavegameMigrationCommitsAfterAcceptedFrame (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopSavegameMigrationCommitsAfterAcceptedFrame3944606124: no space left on device
+--- FAIL: TestDesktopSavegamePlayerMigrationCommitsAfterAcceptedFrame (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopSavegamePlayerMigrationCommitsAfterAcceptedFrame624560099: no space left on device
+--- FAIL: TestDesktopSavegameMigrationCASConflictPreservesConcurrentSlot (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopSavegameMigrationCASConflictPreservesConcurrentSlot3165517972: no space left on device
+--- FAIL: TestSavegameRestoreStartupFailureIsRequestCorrelated (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestSavegameRestoreStartupFailureIsRequestCorrelated1917902139: no space left on device
+--- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost (0.00s)
+    --- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost/editor (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHos92268627: no space left on device
+    --- FAIL: TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHost/player (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestDesktopSavegameSlotPersistsAcrossProcessRestartAndResumesHos154076606: no space left on device
+--- FAIL: TestStopCorrelatesSavegameLoadCancellation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestStopCorrelatesSavegameLoadCancellation1473440528: no space left on device
+--- FAIL: TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveRealDesktopPipeSaveReopenUndoAndStale345751895: no space left on device
+--- FAIL: TestProjectSaveDesktopIdentityLifetimeAndPersistence (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopIdentityLifetimeAndPersistence2426076426: no space left on device
+--- FAIL: TestProjectSaveMigrationPlanCanBeAuthoredAndValidatedThroughSettings (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveMigrationPlanCanBeAuthoredAndValidatedThroughSett2426858304: no space left on device
+--- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState (0.00s)
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/stale (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStatestal3301965923: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/request (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStaterequ3189290447: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/missing_enabled (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStatemiss35323: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/missing_version (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStatemiss3928654012: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/zero_version (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStatezero3345665122: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/disabled_legacy_version (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStatedisa1740063253: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/play (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStateplay589453460: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/preparing (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStateprep2056250974: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/fork_extra (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStatefork2224713590: no space left on device
+    --- FAIL: TestProjectSaveDesktopRejectionAndWriteFailurePreserveState/write_failure (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveDesktopRejectionAndWriteFailurePreserveStatewrit169446162: no space left on device
+--- FAIL: TestProjectSaveSlotInspectionReturnsSafeSummaryAndSeparatesScopes (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveSlotInspectionReturnsSafeSummaryAndSeparatesScope3154424310: no space left on device
+--- FAIL: TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions (0.00s)
+    --- FAIL: TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions/editor (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisionseditor4284718623: no space left on device
+    --- FAIL: TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisions/player (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveSlotRecoveryAndDeleteUseDisplayedRevisionsplayer1740961117: no space left on device
+--- FAIL: TestProjectSaveAdmissionPreservesOutputsAndUI13Guard (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveAdmissionPreservesOutputsAndUI13Guard3872443524: no space left on device
+--- FAIL: TestProjectSaveCLIRejectsBeforeOutputReservation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveCLIRejectsBeforeOutputReservation3198624461: no space left on device
+--- FAIL: TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectSaveCommitInvalidatesOldAIWithoutLosingIdentity654601231: no space left on device
+--- FAIL: TestVisitHistoryRealHostRoundTripAndNextGeneration (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestVisitHistoryRealHostRoundTripAndNextGeneration545469475: no space left on device
+--- FAIL: TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestVisitHistoryRealUIHostACKRoundTripAndNextGeneration3942970156: no space left on device
+--- FAIL: TestVisitHistoryObservedFatalWinsOverQueuedFallback (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestVisitHistoryObservedFatalWinsOverQueuedFallback2658411671: no space left on device
+--- FAIL: TestDesktopUndoRedoHistorySurvivesRestart (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopUndoRedoHistorySurvivesRestart2823872946: no space left on device
+--- FAIL: TestDesktopUndoHistoryDropsCorruptSnapshotWithoutBlockingProject (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopUndoHistoryDropsCorruptSnapshotWithoutBlockingProject4124575278: no space left on device
+--- FAIL: TestDesktopUndoHistoryMetadataDoesNotBlockProjectLoad (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopUndoHistoryMetadataDoesNotBlockProjectLoad494559691: no space left on device
+--- FAIL: TestDesktopUndoHistoryRejectsSymlinkStoreWithoutBlockingProject (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopUndoHistoryRejectsSymlinkStoreWithoutBlockingProject1518002458: no space left on device
+--- FAIL: TestDesktopUndoHistoryStorageFailureDoesNotCommitEdit (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopUndoHistoryStorageFailureDoesNotCommitEdit617918661: no space left on device
+--- FAIL: TestNativeExportPayloadSizeReportBoundaries (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportPayloadSizeReportBoundaries3646712890: no space left on device
+--- FAIL: TestNativeExportCLIPayloadLimitStopsBeforeTargetArtifact (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIPayloadLimitStopsBeforeTargetArtifact3020691660: no space left on device
+--- FAIL: TestEditorExportCLIUsageNeverStartsEditor (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestEditorExportCLIUsageNeverStartsEditor1748512384: no space left on device
+--- FAIL: TestEditorExportCLIAdmissionBeforeReservation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestEditorExportCLIAdmissionBeforeReservation1291096351: no space left on device
+--- FAIL: TestEditorExportCLIUsesRealTemplateBoundaryWithoutStartup (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestEditorExportCLIUsesRealTemplateBoundaryWithoutStartup3078792167: no space left on device
+--- FAIL: TestNativeExportCLIReportInventoryAndArtifactSizes (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIReportInventoryAndArtifactSizes3041406303: no space left on device
+--- FAIL: TestNativeExportProjectPayloadReportsMacZIPStorage (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportProjectPayloadReportsMacZIPStorage3633550674: no space left on device
+--- FAIL: TestNativeExportCLIReportEmptyAssetInventory (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIReportEmptyAssetInventory3088281658: no space left on device
+--- FAIL: TestNativeExportCLIRejectsDifferentTargetProjectData (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIRejectsDifferentTargetProjectData1619473875: no space left on device
+--- FAIL: TestNativeExportCLIExistingOutputsAndParents (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIExistingOutputsAndParents4153838948: no space left on device
+--- FAIL: TestNativeExportCLIPartialFailureAndCancellation (0.00s)
+    --- FAIL: TestNativeExportCLIPartialFailureAndCancellation/write_failure (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIPartialFailureAndCancellationwrite_failure2399416863: no space left on device
+    --- FAIL: TestNativeExportCLIPartialFailureAndCancellation/cancel_second_target (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIPartialFailureAndCancellationcancel_second_t1128809649: no space left on device
+--- FAIL: TestNativeExportCLICancelBeforeReservation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLICancelBeforeReservation2601905431: no space left on device
+--- FAIL: TestNativeExportCLICancelAfterLastCompletedTarget (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLICancelAfterLastCompletedTarget3628733959: no space left on device
+--- FAIL: TestNativeExportCLIProgressReportFailureStopsTarget (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIProgressReportFailureStopsTarget679900358: no space left on device
+--- FAIL: TestNativeExportCLIReportAndStdoutFailures (0.00s)
+    --- FAIL: TestNativeExportCLIReportAndStdoutFailures/report_write (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIReportAndStdoutFailuresreport_write3341321953: no space left on device
+    --- FAIL: TestNativeExportCLIReportAndStdoutFailures/stdout_write (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIReportAndStdoutFailuresstdout_write3886182805: no space left on device
+--- FAIL: TestNativeExportCLIReadsOneSourceSnapshot (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportCLIReadsOneSourceSnapshot171135564: no space left on device
+--- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload (0.32s)
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/defaults (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadmacos-universalde1672181189: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/explicit-defaults (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadmacos-universalex3388135151: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-title (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadmacos-universalcu3714463394: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/custom-icon (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadmacos-universalcu459140587: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/inherited-title (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadmacos-universalin4141323386: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/macos-universal/legacy-name-override (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadmacos-universalle4024597090: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/defaults (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-amd64defa2658027953: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/explicit-defaults (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-amd64expl2416392151: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-title (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-amd64cust3042793157: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/custom-icon (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-amd64cust3528638871: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/inherited-title (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-amd64inhe1165699051: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-amd64/legacy-name-override (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-amd64lega3039311138: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/defaults (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-arm64defa147302369: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/explicit-defaults (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-arm64expl3779247788: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-title (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-arm64cust2331456643: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/custom-icon (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-arm64cust1619872563: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/inherited-title (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-arm64inhe3966116909: no space left on device
+    --- FAIL: TestNativeReleaseAllTargetsSettingsAndPayload/windows-arm64/legacy-name-override (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseAllTargetsSettingsAndPayloadwindows-arm64lega4081630897: no space left on device
+--- FAIL: TestNativeReleaseMacRequiresEngineIdentity (0.00s)
+    --- FAIL: TestNativeReleaseMacRequiresEngineIdentity/missing (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseMacRequiresEngineIdentitymissing2866135035: no space left on device
+    --- FAIL: TestNativeReleaseMacRequiresEngineIdentity/null (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseMacRequiresEngineIdentitynull3755114730: no space left on device
+    --- FAIL: TestNativeReleaseMacRequiresEngineIdentity/old-format (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseMacRequiresEngineIdentityold-format33669647: no space left on device
+    --- FAIL: TestNativeReleaseMacRequiresEngineIdentity/duplicate (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseMacRequiresEngineIdentityduplicate1795139953: no space left on device
+    --- FAIL: TestNativeReleaseMacRequiresEngineIdentity/invalid-version (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseMacRequiresEngineIdentityinvalid-version1829974649: no space left on device
+--- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection (0.02s)
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/absent/macos-universal (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionabsentmaco924623267: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/absent/windows-amd64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionabsentwind3638822203: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/absent/windows-arm64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionabsentwind1648901765: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/ui1/macos-universal (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionui1macos-u4248343143: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/ui1/windows-amd64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionui1windows1440167116: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/ui1/windows-arm64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionui1windows812699377: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/ui2/macos-universal (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionui2macos-u2169948711: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/ui2/windows-amd64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionui2windows1844947729: no space left on device
+    --- FAIL: TestNativeReleaseLegacyCorePromotionAndUI13Rejection/ui2/windows-arm64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseLegacyCorePromotionAndUI13Rejectionui2windows3304958583: no space left on device
+--- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput (0.00s)
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/macos-universal/invalid-release (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputmacos-uni572360238: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/macos-universal/invalid-inherited-name (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputmacos-uni4174796157: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/macos-universal/bad-template (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputmacos-uni291030730: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/macos-universal/cancel-before (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputmacos-uni1767015236: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/macos-universal/cancel-during-read (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputmacos-uni3581681558: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-amd64/invalid-release (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a3334100334: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-amd64/invalid-inherited-name (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a3164296590: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-amd64/bad-template (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a1901389585: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-amd64/cancel-before (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a2201416999: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-amd64/cancel-during-read (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a3122599272: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-arm64/invalid-release (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a3359557982: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-arm64/invalid-inherited-name (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a4259106636: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-arm64/bad-template (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a966850780: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-arm64/cancel-before (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a2060526507: no space left on device
+    --- FAIL: TestNativeReleaseFailuresAndCancellationPreserveOutput/windows-arm64/cancel-during-read (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestNativeReleaseFailuresAndCancellationPreserveOutputwindows-a1077592394: no space left on device
+--- FAIL: TestNativeExportFailurePreservesDestination (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportFailurePreservesDestination1208729443: no space left on device
+--- FAIL: TestNativeExportTemplateContractRejectionPreservesDestination (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportTemplateContractRejectionPreservesDestination250357470: no space left on device
+--- FAIL: TestNativeExportPayloadLimitStopsBeforeTemplateAndOutput (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportPayloadLimitStopsBeforeTemplateAndOutput3558822896: no space left on device
+--- FAIL: TestNativeExportTargets (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNativeExportTargets1995785484: no space left on device
+--- FAIL: TestExpressionsAIApplyAndReferenceSchema (0.00s)
+    expressions_test.go:288: generated logic 2 rejected <nil>
+--- FAIL: TestExpressionsProviderRequestAndValidatedRetry (0.21s)
+    --- FAIL: TestExpressionsProviderRequestAndValidatedRetry/openai (0.08s)
+        expressions_test.go:385: provider expression request failed <nil>
+    --- FAIL: TestExpressionsProviderRequestAndValidatedRetry/ollama (0.13s)
+        expressions_test.go:385: provider expression request failed <nil>
+--- FAIL: TestFunctionsProviderSchemaAndValidatedRetry (0.26s)
+    --- FAIL: TestFunctionsProviderSchemaAndValidatedRetry/openai (0.09s)
+        functions_test.go:317: provider function integration <nil>
+    --- FAIL: TestFunctionsProviderSchemaAndValidatedRetry/ollama (0.17s)
+        functions_test.go:317: provider function integration <nil>
+--- FAIL: TestGameReleaseCommitCancelsOldAIResponse (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseCommitCancelsOldAIResponse1412459424: no space left on device
+--- FAIL: TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameReleaseRealDesktopPipeSaveReopenUndoAndStale472800786: no space left on device
+--- FAIL: TestGameSaveProjectCommitReopenRenameUndoAndFailure (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameSaveProjectCommitReopenRenameUndoAndFailure2488423501: no space left on device
+--- FAIL: TestGameUIActionContextStateMatchesAcceptedRevisionAndUndo (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionContextStateMatchesAcceptedRevisionAndUndo3987597819: no space left on device
+--- FAIL: TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveUI (0.02s)
+    --- FAIL: TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveUI/variable (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveU116984409: no space left on device
+    --- FAIL: TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveUI/signal (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveU1769666138: no space left on device
+    --- FAIL: TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveUI/function (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveU612926213: no space left on device
+    --- FAIL: TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveUI/level (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveU3670637781: no space left on device
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionsDependentDeletesAreAtomicAndSceneEditsPreserveU882024630: no space left on device
+--- FAIL: TestGameUIActionsScreenSaveExplicitPromotionReceiptsUndoAndReopen (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionsScreenSaveExplicitPromotionReceiptsUndoAndReope938934870: no space left on device
+--- FAIL: TestGameUIActionsDraftPreviewExplicitVersionPreservesSavedProject (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIActionsDraftPreviewExplicitVersionPreservesSavedProjec731894468: no space left on device
+--- FAIL: TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen (0.01s)
+    --- FAIL: TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen/openai (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopenopenai3421879905: no space left on device
+    --- FAIL: TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopen/ollama (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIProviderContextRetryAtomicCommitUndoAndReopenollama1509559115: no space left on device
+--- FAIL: TestGameUIAIAtomicFailuresStalePlaybackAndDisk (0.02s)
+    --- FAIL: TestGameUIAIAtomicFailuresStalePlaybackAndDisk/missingOtherLevelDeclaration (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIAtomicFailuresStalePlaybackAndDiskmissingOtherLevel3847706473: no space left on device
+    --- FAIL: TestGameUIAIAtomicFailuresStalePlaybackAndDisk/stale (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIAtomicFailuresStalePlaybackAndDiskstale2212320708: no space left on device
+    --- FAIL: TestGameUIAIAtomicFailuresStalePlaybackAndDisk/playing (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIAtomicFailuresStalePlaybackAndDiskplaying3969620218: no space left on device
+    --- FAIL: TestGameUIAIAtomicFailuresStalePlaybackAndDisk/disk (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIAtomicFailuresStalePlaybackAndDiskdisk4031765318: no space left on device
+--- FAIL: TestGameUIAILegacyOmittedNullEmptyAndVersionChoices (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIAILegacyOmittedNullEmptyAndVersionChoices256402839: no space left on device
+--- FAIL: TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembers (0.01s)
+    --- FAIL: TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembers/buttonSet (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembersbuttonSet3834749656: no space left on device
+    --- FAIL: TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembers/nodeCreate (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembersnodeCreat457674861: no space left on device
+    --- FAIL: TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembers/nodeReplace (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembersnodeRepla3463359578: no space left on device
+    --- FAIL: TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembers/screenCreate (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembersscreenCre278155498: no space left on device
+    --- FAIL: TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembers/screenReplace (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAIDirectPlanRejectsHiddenOnClickUnionMembersscreenRep3181685972: no space left on device
+--- FAIL: TestGameUIAuthoringInitializeReferenceNoopUndoAndReopen (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringInitializeReferenceNoopUndoAndReopen1111249661: no space left on device
+--- FAIL: TestGameUIAuthoringScreenCreateReplaceDeleteAndDraftIsolation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringScreenCreateReplaceDeleteAndDraftIsolation2056794800: no space left on device
+--- FAIL: TestGameUIDialogueStarterCreateAndReopen (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDialogueStarterCreateAndReopen41464896: no space left on device
+--- FAIL: TestGameUIDialogueStarterCommandPacketAndScreenLimit (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDialogueStarterCommandPacketAndScreenLimit2799974220: no space left on device
+--- FAIL: TestGameUIDialogueStarterChoiceCanUseExistingUIAction (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDialogueStarterChoiceCanUseExistingUIAction3251502396: no space left on device
+--- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState (0.03s)
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/stale (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatest751546939: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/request_id (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatere2219934042: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/mode (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatemo2066328509: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/missing_replace (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatemi2655746777: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/missing_delete (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatemi4022090636: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/bad_root (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStateba2556758613: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/unknown_binding (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStateun3252698320: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/reference_bounds (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatere3666410212: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/disk_failure (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatedi1965081398: no space left on device
+    --- FAIL: TestGameUIAuthoringRejectedScreenTransactionsPreserveAllState/playing (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringRejectedScreenTransactionsPreserveAllStatepl1589718035: no space left on device
+--- FAIL: TestGameUIAuthoringOneScreen256EscapedNodesFitsCommandAndRejects257 (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringOneScreen256EscapedNodesFitsCommandAndRejects3668236599: no space left on device
+--- FAIL: TestGameUIAuthoringErrorNoticeCorrelatesOnlyUnambiguousRequest (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIAuthoringErrorNoticeCorrelatesOnlyUnambiguousRequest1746462565: no space left on device
+--- FAIL: TestGameUIDesktopCommitNoopUndoRedoAndReopen (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopCommitNoopUndoRedoAndReopen2112724554: no space left on device
+--- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument (0.03s)
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/stale (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentstale2555782914: no space left on device
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/missingRevision (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentmissingRev3205327570: no space left on device
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/null (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentnull324700187: no space left on device
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/unknownNested (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentunknownNes2636759692: no space left on device
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/invalidReference (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentinvalidRef2442853067: no space left on device
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/badPNG (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentbadPNG1180847187: no space left on device
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/diskFailure (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentdiskFailur1334323221: no space left on device
+    --- FAIL: TestGameUIDesktopRejectedTransactionsPreserveDocument/whilePlaying (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopRejectedTransactionsPreserveDocumentwhilePlayi1309388853: no space left on device
+--- FAIL: TestGameUIDesktopSceneAndLevelEditsPreserveSharedUI (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopSceneAndLevelEditsPreserveSharedUI1870210412: no space left on device
+--- FAIL: TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission (0.01s)
+    --- FAIL: TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission/project13WithoutUI (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admissionproject13183463151: no space left on device
+    --- FAIL: TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission/project13WithUI (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admissionproject131463826773: no space left on device
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopNativeRuntimeAndHTMLFormat13Admission534134218: no space left on device
+--- FAIL: TestGameUIDesktopPlayerRejectsEditing (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopPlayerRejectsEditing3051884283: no space left on device
+--- FAIL: TestGameUIDesktopStateAdvertisesAuthoringOnly (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopStateAdvertisesAuthoringOnly2608125222: no space left on device
+--- FAIL: TestGameUIDesktopCommandUsesStrictEnvelopeAndBody (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDesktopCommandUsesStrictEnvelopeAndBody3344596061: no space left on device
+--- FAIL: TestGameUIDraftPreviewUsesSnapshotWithoutSaving (0.01s)
+    --- FAIL: TestGameUIDraftPreviewUsesSnapshotWithoutSaving/firstScreen (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDraftPreviewUsesSnapshotWithoutSavingfirstScreen3076025909: no space left on device
+    --- FAIL: TestGameUIDraftPreviewUsesSnapshotWithoutSaving/replaceSavedScreen (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIDraftPreviewUsesSnapshotWithoutSavingreplaceSavedScre2625891357: no space left on device
+--- FAIL: TestGameUIDraftPreviewInvalidIdentityAndReferences (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIDraftPreviewInvalidIdentityAndReferences850345117: no space left on device
+--- FAIL: TestGameUIImageImportReadReplaceRenameDeleteUndoAndReopen (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageImportReadReplaceRenameDeleteUndoAndReopen1898566549: no space left on device
+--- FAIL: TestGameUIImageUsedDeleteReportsEveryScreenAndPreservesProject (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageUsedDeleteReportsEveryScreenAndPreservesProject2701791779: no space left on device
+--- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource (0.04s)
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/relative (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc1534544758: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/directory (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc1413416978: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/missing (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc4025081007: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/not_PNG (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc314791193: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/empty (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc3283736885: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/oversize (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc4106359533: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/invalid_name (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc4172260668: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/invalid_UTF8_name (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc1857197875: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/stale (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc3945730354: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/unknown_image (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc1978807285: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/disk_failure (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc3263878174: no space left on device
+    --- FAIL: TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSource/playing (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc1053901074: no space left on device
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectedFileAndTransactionPreserveProjectAndSourc397659036: no space left on device
+--- FAIL: TestGameUIImageExactFourMiBPathImportAndAggregateOverflow (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageExactFourMiBPathImportAndAggregateOverflow3023771217: no space left on device
+--- FAIL: TestGameUIImageRejectsSymlinkAndFIFOWithoutOpeningBlockingInput (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIImageRejectsSymlinkAndFIFOWithoutOpeningBlockingInput2753074054: no space left on device
+--- FAIL: TestGameUIPreviewActualWorkerPreservesAuthoring (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIPreviewActualWorkerPreservesAuthoring1554862587: no space left on device
+--- FAIL: TestGameUIPreviewSupersededAndEditedResultsAreDiscarded (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIPreviewSupersededAndEditedResultsAreDiscarded1534333544: no space left on device
+--- FAIL: TestGameUIPreviewErrorsAndStrictRequestDoNotEdit (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIPreviewErrorsAndStrictRequestDoNotEdit702966572: no space left on device
+--- FAIL: TestGameUIPreviewRealDesktopPipeOpenCommitUndo (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIPreviewRealDesktopPipeOpenCommitUndo3788135590: no space left on device
+--- FAIL: TestGameUIQuestDataSaveAndReopenAcrossLevels (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIQuestDataSaveAndReopenAcrossLevels1881395301: no space left on device
+--- FAIL: TestGameUIQuestDataRejectsInvalidAndReferencedDeletionWithoutMutation (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIQuestDataRejectsInvalidAndReferencedDeletionWithoutMut1029526899: no space left on device
+--- FAIL: TestGameUIQuestDataPacketIsStrictAndStaleProtected (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGameUIQuestDataPacketIsStrictAndStaleProtected786023746: no space left on device
+--- FAIL: TestGenericGameplayRecipeExamplesRoundTrip (0.05s)
+    --- FAIL: TestGenericGameplayRecipeExamplesRoundTrip/Generic-Health-Inventory (0.02s)
+        gameplay_recipes_test.go:151: health and inventory recipe must include its UI5 HUD and conditional dialogue pages
+--- FAIL: TestGLTFAndGLBImportPreservesMetersAxesUVAndNormals (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGLTFAndGLBImportPreservesMetersAxesUVAndNormals2065980264: no space left on device
+--- FAIL: TestGLTFRejectsAxisExtentOverEightMeters (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGLTFRejectsAxisExtentOverEightMeters1955264357: no space left on device
+--- FAIL: TestGLTFRejectsEscapingBuffersUnsupportedFeaturesAndBadRanges (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGLTFRejectsEscapingBuffersUnsupportedFeaturesAndBadRanges472776023: no space left on device
+--- FAIL: TestGLBRejectsInvalidLengthAndFormat19ProtectsMeshAttributes (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGLBRejectsInvalidLengthAndFormat19ProtectsMeshAttributes2354732272: no space left on device
+--- FAIL: TestDesktopImportWithoutUVDoesNotPersistUVOrigin (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopImportWithoutUVDoesNotPersistUVOrigin296170346: no space left on device
+--- FAIL: TestDesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSource (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopGLTFReimportKeepsAssetIdentityAndRemovesStaleOBJSourc2435134707: no space left on device
+--- FAIL: TestGraphicsPreferenceDefaultsAndPlatforms (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestGraphicsPreferenceDefaultsAndPlatforms2212439781: no space left on device
+--- FAIL: TestDesktopModeEditPersistsVersionedPresetAndCustomMode (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopModeEditPersistsVersionedPresetAndCustomMode1750567431: no space left on device
+--- FAIL: TestDesktopCustomSceneCanDeleteControllerAndFinalGate (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopCustomSceneCanDeleteControllerAndFinalGate1498743994: no space left on device
+--- FAIL: TestPlayerProjectAdmissionBeforeInitialization (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlayerProjectAdmissionBeforeInitialization964610883: no space left on device
+--- FAIL: TestPlayerProjectLoadErrorsPrecedeInitialization (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlayerProjectLoadErrorsPrecedeInitialization3213186845: no space left on device
+--- FAIL: TestPlaytestRunsGameUIButtonsInIsolatedHeadlessChild (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRunsGameUIButtonsInIsolatedHeadlessChild2145864173: no space left on device
+--- FAIL: TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRouteGeneratesAndRunsPlanFromGameUIButtonCatalog3917500895: no space left on device
+--- FAIL: TestPlaytestRunsIsolatedHeadlessChildAndSavesReport (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRunsIsolatedHeadlessChildAndSavesReport3224977542: no space left on device
+--- FAIL: TestPlaytestRunRouteReportsProviderTokenUsage (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRunRouteReportsProviderTokenUsage3365330959: no space left on device
+--- FAIL: TestPlaytestRunRouteReturnsUsageWhenGeneratedPlanIsRejected (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRunRouteReturnsUsageWhenGeneratedPlanIsRejected1462653049: no space left on device
+--- FAIL: TestPlaytestRepairExplainsFailureAndRetestsSamePlan (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRepairExplainsFailureAndRetestsSamePlan1322272105: no space left on device
+--- FAIL: TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRepairRouteUsesBoundedAIPlanAndStoresCandidate724495651: no space left on device
+--- FAIL: TestPlaytestRepairRouteUsesReadOnlyGameUIContext (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRepairRouteUsesReadOnlyGameUIContext1239822250: no space left on device
+--- FAIL: TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRepairFromMultiLevelBrowserSceneKeepsFailureHash3893109705: no space left on device
+--- FAIL: TestPlaytestRepairRejectsMismatchedReportedUIAction (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPlaytestRepairRejectsMismatchedReportedUIAction1420167576: no space left on device
+--- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource (0.07s)
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-amd64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestPrefabExportsCompileAuthoringWithoutChangingSourcewindows-a4041549441: no space left on device
+    --- FAIL: TestPrefabExportsCompileAuthoringWithoutChangingSource/windows-arm64 (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestPrefabExportsCompileAuthoringWithoutChangingSourcewindows-a3290612770: no space left on device
+--- FAIL: TestPrefabDesktopEditsPersistOverridesAndHistory (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabDesktopEditsPersistOverridesAndHistory3999460376: no space left on device
+--- FAIL: TestPrefabDeleteSharedAssetPreservesAllModels (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabDeleteSharedAssetPreservesAllModels1295133234: no space left on device
+--- FAIL: TestPrefabPortalGateDeleteRepairsBindings (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalGateDeleteRepairsBindings599878296: no space left on device
+--- FAIL: TestPrefabPortalGateDeleteRepairsOnlyExplicitReferences (0.03s)
+    --- FAIL: TestPrefabPortalGateDeleteRepairsOnlyExplicitReferences/portal (0.02s)
+        testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalGateDeleteRepairsOnlyExplicitReferencesportal1853418596: no space left on device
+    --- FAIL: TestPrefabPortalGateDeleteRepairsOnlyExplicitReferences/portal.actorId (0.02s)
+        testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalGateDeleteRepairsOnlyExplicitReferencesportal.a155094058: no space left on device
+--- FAIL: TestPrefabPortalSourceGateRemovalAndStrictNewBindings (0.13s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalSourceGateRemovalAndStrictNewBindings831519611: no space left on device
+--- FAIL: TestPrefabPortalRequiredLevelDeletionIsAtomic (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalRequiredLevelDeletionIsAtomic372536068: no space left on device
+--- FAIL: TestPrefabPortalRepairKeepsOrdinaryActionPolicy (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalRepairKeepsOrdinaryActionPolicy754542610: no space left on device
+--- FAIL: TestPrefabPortalNewInvalidReferencesAreNotRepaired (0.03s)
+    --- FAIL: TestPrefabPortalNewInvalidReferencesAreNotRepaired/object (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalNewInvalidReferencesAreNotRepairedobject4219037852: no space left on device
+    --- FAIL: TestPrefabPortalNewInvalidReferencesAreNotRepaired/rule (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalNewInvalidReferencesAreNotRepairedrule1651558762: no space left on device
+    --- FAIL: TestPrefabPortalNewInvalidReferencesAreNotRepaired/function (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalNewInvalidReferencesAreNotRepairedfunction2637690121: no space left on device
+--- FAIL: TestPrefabPortalOptionalOverrideLevelDeletion (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPrefabPortalOptionalOverrideLevelDeletion2298325344: no space left on device
+--- FAIL: TestProjectAssetBundleFolderMovesAssetAndSourceTogether (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFolderMovesAssetAndSourceTogether2182010519: no space left on device
+--- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions (0.01s)
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/case-only_folder (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFoldersRejectFilesystemPathCollisionscase2257756077: no space left on device
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/nested_case-only_folder (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFoldersRejectFilesystemPathCollisionsnest2090542095: no space left on device
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/case-only_shared_prefix (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFoldersRejectFilesystemPathCollisionscase2016530500: no space left on device
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/unicode_normalization (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFoldersRejectFilesystemPathCollisionsunic42628806: no space left on device
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/case-only_asset_filename (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFoldersRejectFilesystemPathCollisionscase1736343820: no space left on device
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/asset_file_used_as_folder (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFoldersRejectFilesystemPathCollisionsasse3243205359: no space left on device
+    --- FAIL: TestProjectAssetBundleFoldersRejectFilesystemPathCollisions/OBJ_source_file_used_as_folder (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFoldersRejectFilesystemPathCollisionsOBJ_465806634: no space left on device
+--- FAIL: TestProjectAssetBundleFolderCommandValidatesAndSupportsUndoRedo (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetBundleFolderCommandValidatesAndSupportsUndoRedo1193814326: no space left on device
+--- FAIL: TestProjectAssetOBJSourceCommitUndoDeleteAndRedo (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectAssetOBJSourceCommitUndoDeleteAndRedo2687419813: no space left on device
+--- FAIL: TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroughOBJWorker (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopOBJSourceEditorReadsWithoutBroadcastingAndEditsThroug875854075: no space left on device
+--- FAIL: TestProjectDirectoryRoundTripAndOverwrite (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectDirectoryRoundTripAndOverwrite704559680: no space left on device
+--- FAIL: TestProjectDirectoryRelocationPreservesAssetReferencesAndSave (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectDirectoryRelocationPreservesAssetReferencesAndSave1962740947: no space left on device
+--- FAIL: TestProjectDirectoryDesktopCommands (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectDirectoryDesktopCommands2219356526: no space left on device
+--- FAIL: TestProjectDirectoryRejectsUnexpectedOrCorruptFilesWithoutOverwriting (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectDirectoryRejectsUnexpectedOrCorruptFilesWithoutOverwr1876696780: no space left on device
+--- FAIL: TestProjectDirectoryRejectsSymbolicLinks (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectDirectoryRejectsSymbolicLinks1824149483: no space left on device
+--- FAIL: TestBrowserPortableProjectBundleEndpoints (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestBrowserPortableProjectBundleEndpoints2029879331: no space left on device
+--- FAIL: TestProjectFunctionsProviderContextRetryAndAtomicCommit (0.01s)
+    --- FAIL: TestProjectFunctionsProviderContextRetryAndAtomicCommit/openai (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsProviderContextRetryAndAtomicCommitopenai208391875: no space left on device
+    --- FAIL: TestProjectFunctionsProviderContextRetryAndAtomicCommit/ollama (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsProviderContextRetryAndAtomicCommitollama738618016: no space left on device
+--- FAIL: TestProjectFunctionsProviderInvalidPlanNeverCommits (0.01s)
+    --- FAIL: TestProjectFunctionsProviderInvalidPlanNeverCommits/openai (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsProviderInvalidPlanNeverCommitsopenai957131595: no space left on device
+    --- FAIL: TestProjectFunctionsProviderInvalidPlanNeverCommits/ollama (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsProviderInvalidPlanNeverCommitsollama4082530932: no space left on device
+--- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary (0.01s)
+    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/openai (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsProviderThemeOnlyPreservesLibraryopenai3535619454: no space left on device
+    --- FAIL: TestProjectFunctionsProviderThemeOnlyPreservesLibrary/ollama (0.01s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsProviderThemeOnlyPreservesLibraryollama3991904163: no space left on device
+--- FAIL: TestProjectFunctionsAtomicApplyStaleUndoAndAutosave (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsAtomicApplyStaleUndoAndAutosave367557226: no space left on device
+--- FAIL: TestProjectFunctionsLegacyEmptyNoPromotionAndRequiredArray (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsLegacyEmptyNoPromotionAndRequiredArray2959195970: no space left on device
+--- FAIL: TestProjectFunctionsAbsentLogicDraftPreservesLevel (0.00s)
+    --- FAIL: TestProjectFunctionsAbsentLogicDraftPreservesLevel/shared=false (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsAbsentLogicDraftPreservesLevelshared=false265971503: no space left on device
+    --- FAIL: TestProjectFunctionsAbsentLogicDraftPreservesLevel/shared=true (0.00s)
+        testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsAbsentLogicDraftPreservesLevelshared=true3092739875: no space left on device
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectFunctionsAbsentLogicDraftPreservesLevel3299734437: no space left on device
+--- FAIL: TestProjectCheckpointCreateListRestoreAndDelete (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectCheckpointCreateListRestoreAndDelete1862257237: no space left on device
+--- FAIL: TestProjectCheckpointCommandsUseCorrelatedPackets (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectCheckpointCommandsUseCorrelatedPackets3599338731: no space left on device
+--- FAIL: TestProjectGenerationStoreThrottlesBoundsAndValidates (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectGenerationStoreThrottlesBoundsAndValidates1856789835: no space left on device
+--- FAIL: TestProjectGenerationRestoreAndCommitFailurePreserveCurrent (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectGenerationRestoreAndCommitFailurePreserveCurrent2820179155: no space left on device
+--- FAIL: TestProjectGenerationCanRecoverCorruptStartupAutosave (0.01s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectGenerationCanRecoverCorruptStartupAutosave2479896470: no space left on device
+--- FAIL: TestProjectPNGAssetImportReimportAndPortableRoundTrip (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectPNGAssetImportReimportAndPortableRoundTrip3067774191: no space left on device
+--- FAIL: TestProjectBundleAssetRepairWorksForArchiveAndDirectoryInputs (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectBundleAssetRepairWorksForArchiveAndDirectoryInputs3698286034: no space left on device
+--- FAIL: TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopOpenDirectoryRepairsAssetThroughOBJWorker2930924157: no space left on device
+--- FAIL: TestDesktopOpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRepaired (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopOpenDirectoryLeavesCurrentProjectWhenAssetCannotBeRep3906395860: no space left on device
+--- FAIL: TestDesktopSaveDirectoryPreservesChangesMadeAfterOpening (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestDesktopSaveDirectoryPreservesChangesMadeAfterOpening1164025498: no space left on device
+--- FAIL: TestProjectDirectorySavePreservesChangesDuringReplacement (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProjectDirectorySavePreservesChangesDuringReplacement656361123: no space left on device
+--- FAIL: TestPropertiesVersionsPersistenceAndAtomicProjectValidation (0.03s)
+    testing.go:1426: TempDir: mkdir /tmp/TestPropertiesVersionsPersistenceAndAtomicProjectValidation1136024710: no space left on device
+--- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade (0.16s)
+    --- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade/openai (0.06s)
+        properties_test.go:559: shared upgrade/provider retry 1 <nil>
+    --- FAIL: TestPropertiesProviderGrammarAndValidatedSharedUpgrade/ollama (0.10s)
+        properties_test.go:559: shared upgrade/provider retry 2 <nil>
+--- FAIL: TestSavegameWorldCheckpointActualCompiledGoja (0.46s)
+    savegame_world_checkpoint_goja_test.go:89: Error: 규칙 ui.actions[0]: 변수를 찾을 수 없습니다: game:questLog at block (scene/components.js:991:31(2244))
+--- FAIL: TestSettingsLifecycle (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestSettingsLifecycle1323371743: no space left on device
+--- FAIL: TestInteractionKeyPreferenceValidationAndPersistence (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestInteractionKeyPreferenceValidationAndPersistence3236988471: no space left on device
+--- FAIL: TestProviderProfilesPreserveModelAndEndpointAcrossSwitches (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestProviderProfilesPreserveModelAndEndpointAcrossSwitches28247625: no space left on device
+--- FAIL: TestLegacyProviderSettingsSeedItsProfile (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestLegacyProviderSettingsSeedItsProfile3496793676: no space left on device
+--- FAIL: TestNamedProviderProfilesPersistSelectAndDelete (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNamedProviderProfilesPersistSelectAndDelete1724314850: no space left on device
+--- FAIL: TestNamedProviderProfileLimitsAndStoredDataSanitization (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestNamedProviderProfileLimitsAndStoredDataSanitization2599371467: no space left on device
+--- FAIL: TestAIContextScopeSettingsDefaultPersistAndValidate (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestAIContextScopeSettingsDefaultPersistAndValidate2415502650: no space left on device
+--- FAIL: TestCredentialWriteRollback (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestCredentialWriteRollback3783966252: no space left on device
+--- FAIL: TestOpenAIEndpointNeedsTargetBoundCredentialConsent (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestOpenAIEndpointNeedsTargetBoundCredentialConsent1927622379: no space left on device
+--- FAIL: TestSessionAndProject (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestSessionAndProject212897441: no space left on device
+--- FAIL: TestConnectionRouteReportsMetadataOnlyCheckWithoutGeneration (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestConnectionRouteReportsMetadataOnlyCheckWithoutGeneration940777060: no space left on device
+--- FAIL: TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests (0.00s)
+    testing.go:1426: TempDir: mkdir /tmp/TestBrowserCanAutosaveGameUIProjectForHeadlessPlaytests572100728: no space left on device
+--- FAIL: TestTimelinePersistencePromotionAtomicityAndUsage (0.03s)
+    testing.go:1426: TempDir: mkdir /tmp/TestTimelinePersistencePromotionAtomicityAndUsage3359757061: no space left on device
+--- FAIL: TestTimelineSchemasAndMockProviderUpgrade (0.20s)
+    --- FAIL: TestTimelineSchemasAndMockProviderUpgrade/openai (0.08s)
+        testing.go:1426: TempDir: mkdir /tmp/TestTimelineSchemasAndMockProviderUpgradeopenai2995687337: no space left on device
+    --- FAIL: TestTimelineSchemasAndMockProviderUpgrade/ollama (0.12s)
+        testing.go:1426: TempDir: mkdir /tmp/TestTimelineSchemasAndMockProviderUpgradeollama4023811717: no space left on device
+FAIL
+FAIL	vibereal.studio/editor/internal/studio	31.784s
+FAIL

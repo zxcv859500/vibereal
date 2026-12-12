@@ -9,8 +9,18 @@
       if(project.version>=8&&!Object.hasOwn(project,'projectFunctions'))throw new Error('형식 8 이상 프로젝트에는 projectFunctions 배열이 필요합니다.');
       if(project.version<8&&Object.hasOwn(project,'projectFunctions'))throw new Error('프로젝트 공용 함수는 형식 8에 저장하세요.');
     }
-    const authoring=multiple?{projectVersion:project.version,prefabs:project.prefabs||[]}:undefined;
-    const projectFunctions=globalThis.VibeComponents.projectFunctions(multiple?(project.version>=8?project.projectFunctions:[]):(options.projectFunctions===undefined?[]:options.projectFunctions),multiple?project.version:10,authoring||{});
+    let authoringProjectVersion=project.version;
+    if(Object.hasOwn(project,'authoringProjectVersion')){
+      if(!multiple||project.version!==13||project.authoringProjectVersion!==17)throw new Error('HTML 작성 프로젝트 버전을 확인하세요.');
+      authoringProjectVersion=17;
+    }
+    const authoring=multiple?{
+      projectVersion:authoringProjectVersion,
+      prefabs:project.prefabs||[],
+      ...(authoringProjectVersion>=17?{componentTypes:[]}:{}),
+    }:undefined;
+    const projectFunctionAuthoring=multiple?{projectVersion:project.version,prefabs:project.prefabs||[]}:{};
+    const projectFunctions=globalThis.VibeComponents.projectFunctions(multiple?(project.version>=8?project.projectFunctions:[]):(options.projectFunctions===undefined?[]:options.projectFunctions),multiple?project.version:10,projectFunctionAuthoring);
     const levels = multiple ? project.levels : [{id:'main', scene:project}];
     const byID = new Map(levels.map(level => [level.id, level.scene]));
     const first = multiple ? project.startLevelId : 'main';
