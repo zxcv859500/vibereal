@@ -62,6 +62,8 @@ void releaseDefaultOutputListener() {
     BOOL _loop;
     BOOL _paused;
     BOOL _routeListenerHeld;
+    BOOL _routeRecoveryPending;
+    BOOL _stopCleanupScheduled;
     uint64_t _routeGeneration;
     uint64_t _nextBufferSequence;
     std::atomic<UInt32> _queuedBuffers;
@@ -75,8 +77,9 @@ void releaseDefaultOutputListener() {
 - (BOOL)fillBuffer:(AudioQueueBufferRef)buffer;
 - (void)completeBuffer:(AudioQueueBufferRef)buffer;
 - (BOOL)openQueue;
-- (void)disposeQueue;
+- (BOOL)disposeQueue;
 - (BOOL)startQueue;
+- (void)scheduleStopCleanup;
 @end
 
 @implementation VRRuntimeAudioPlayback
@@ -146,7 +149,8 @@ void releaseDefaultOutputListener() {
 }
 
 - (BOOL)isPlaying {
-    return !_finished.load(std::memory_order_acquire) && !_stopping.load(std::memory_order_acquire);
+    return !_finished.load(std::memory_order_acquire) &&
+        (!_stopping.load(std::memory_order_acquire) || _routeRecoveryPending);
 }
 
 - (void)setVolume:(float)volume {
@@ -170,13 +174,17 @@ void releaseDefaultOutputListener() {
 }
 
 - (void)refreshOutputRoute {
-    if (!_routeListenerHeld || _stopping.load(std::memory_order_acquire)) return;
+    if (!_routeListenerHeld ||
+        (_stopping.load(std::memory_order_acquire) && !_routeRecoveryPending)) return;
     const uint64_t generation = defaultOutputGeneration.load(std::memory_order_acquire);
-    if (generation == _routeGeneration || _finished.load(std::memory_order_acquire)) return;
-    _routeGeneration = generation;
+    if ((!_routeRecoveryPending && generation == _routeGeneration) ||
+        _finished.load(std::memory_order_acquire)) return;
 
+    _routeRecoveryPending = YES;
     _stopping.store(true, std::memory_order_release);
-    [self disposeQueue];
+    if (![self disposeQueue]) return;
+    _routeGeneration = generation;
+    _routeRecoveryPending = NO;
     const size_t totalFrames = _stream->frameCount();
     const size_t completed = _completedFrame.load(std::memory_order_acquire);
     const size_t resumeFrame = _loop && totalFrames ? completed % totalFrames : completed;
@@ -197,7 +205,10 @@ void releaseDefaultOutputListener() {
     _stopping.store(false, std::memory_order_release);
     if (![self openQueue] || ![self startQueue]) {
         _stopping.store(true, std::memory_order_release);
-        [self disposeQueue];
+        if (![self disposeQueue]) {
+            _routeRecoveryPending = YES;
+            return;
+        }
         _stopping.store(false, std::memory_order_release);
     }
 }
@@ -205,7 +216,8 @@ void releaseDefaultOutputListener() {
 - (void)stop {
     _stopping.store(true, std::memory_order_release);
     _finished.store(true, std::memory_order_release);
-    [self disposeQueue];
+    _routeRecoveryPending = NO;
+    if (![self disposeQueue]) [self scheduleStopCleanup];
 }
 
 - (BOOL)openQueue {
@@ -222,14 +234,30 @@ void releaseDefaultOutputListener() {
     return YES;
 }
 
-- (void)disposeQueue {
+- (BOOL)disposeQueue {
     if (_queue) {
-        AudioQueueStop(_queue, true);
-        AudioQueueDispose(_queue, true);
+        const OSStatus stopResult = AudioQueueStop(_queue, true);
+        const OSStatus disposeResult = AudioQueueDispose(_queue, true);
+        if (disposeResult != noErr) return NO;
+        // A successful immediate dispose is the callback lifetime barrier even
+        // if Stop reports that the queue was already stopped.
+        (void)stopResult;
         _queue = nullptr;
     }
     _buffers.fill(nullptr);
     _queuedBuffers.store(0, std::memory_order_release);
+    return YES;
+}
+
+- (void)scheduleStopCleanup {
+    if (_stopCleanupScheduled) return;
+    _stopCleanupScheduled = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        self->_stopCleanupScheduled = NO;
+        if (!self->_finished.load(std::memory_order_acquire) ||
+            !self->_stopping.load(std::memory_order_acquire)) return;
+        if (![self disposeQueue]) [self scheduleStopCleanup];
+    });
 }
 
 - (BOOL)fillBuffer:(AudioQueueBufferRef)buffer {

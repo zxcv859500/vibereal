@@ -394,7 +394,10 @@
     }
     _lastAudioFrame=frame;
     [self updateRuntimeAudioVolumes];
-    for(NSInteger i=(NSInteger)_runtimeSounds.count-1;i>=0;i--)if(![_runtimeSounds[(NSUInteger)i][@"playback"] isPlaying])[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];
+    for(NSInteger i=(NSInteger)_runtimeSounds.count-1;i>=0;i--){
+        VRRuntimeAudioPlayback *playback=_runtimeSounds[(NSUInteger)i][@"playback"];
+        if(![playback isPlaying]){[playback stop];[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];}
+    }
     for(NSDictionary *event in events){
         uint64_t sequence=[event[@"seq"] unsignedLongLongValue];
         if(sequence<=_lastAudioSequence)continue;

@@ -54,6 +54,8 @@ struct Playback {
     size_t completedFrame{};
     bool routeRecoveryPending{};
     bool awaitingOutputDevice{};
+    bool outputSubmissionFailed{};
+    bool recoveryCheckpointCaptured{};
     std::array<OutputBuffer, outputBuffersPerVoice> buffers;
 };
 
@@ -151,6 +153,8 @@ class Player {
         if (notificationClient_) notificationClient_->acknowledge();
         for (auto &playback : playbacks_) {
             playback->awaitingOutputDevice = false;
+            if (!playback->routeRecoveryPending)
+                playback->recoveryCheckpointCaptured = false;
             playback->routeRecoveryPending = true;
         }
         pump();
@@ -367,11 +371,13 @@ class Player {
         buffer.header.dwUser = reinterpret_cast<DWORD_PTR>(&buffer);
         if (waveOutPrepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
             playback.endQueued = true;
+            playback.outputSubmissionFailed = true;
             return false;
         }
         buffer.prepared = true;
         if (waveOutWrite(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
             playback.endQueued = true;
+            playback.outputSubmissionFailed = true;
             if (waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) == MMSYSERR_NOERROR) {
                 buffer.prepared = false;
                 buffer.header = {};
@@ -447,10 +453,7 @@ class Player {
             if (playback.awaitingOutputDevice) continue;
             for (auto &buffer : playback.buffers) {
                 if (buffer.queued && (buffer.header.dwFlags & WHDR_DONE)) {
-                    if (buffer.sequence > playback.completedSequence) {
-                        playback.completedSequence = buffer.sequence;
-                        playback.completedFrame = buffer.endFrame;
-                    }
+                    recordCompletedBuffer(playback, buffer);
                     if (buffer.prepared &&
                         waveOutUnprepareHeader(playback.output, &buffer.header, sizeof(buffer.header)) != MMSYSERR_NOERROR) {
                         playback.endQueued = true;
@@ -499,9 +502,15 @@ class Player {
     }
 
     bool recoverOutputRoute(Playback &playback) {
+        if (!playback.recoveryCheckpointCaptured) {
+            recordCompletedBuffers(playback);
+            playback.recoveryCheckpointCaptured = true;
+        }
         playback.endQueued = true;
         if (!stopPlayback(playback)) return false;
         playback.routeRecoveryPending = false;
+        playback.recoveryCheckpointCaptured = false;
+        if (playback.awaitingOutputDevice) return true;
         vibeaudio::PCMView view{};
         if (!vibeaudio::inspectPCM(playback.wav->data(), playback.wav->size(), view)) return true;
         const size_t totalFrames = view.dataBytes / view.bytesPerFrame;
@@ -514,9 +523,34 @@ class Player {
             playback.awaitingOutputDevice = true;
             return true;
         }
+        playback.outputSubmissionFailed = false;
         for (auto &buffer : playback.buffers) queueChunk(playback, buffer);
+        if (playback.outputSubmissionFailed) {
+            playback.endQueued = true;
+            playback.awaitingOutputDevice = true;
+            playback.recoveryCheckpointCaptured = true;
+            if (!stopPlayback(playback)) {
+                playback.routeRecoveryPending = true;
+                return false;
+            }
+            playback.recoveryCheckpointCaptured = false;
+            return true;
+        }
         if (paused_ && playback.output) waveOutPause(playback.output);
         return true;
+    }
+
+    static void recordCompletedBuffer(Playback &playback, const OutputBuffer &buffer) {
+        if (buffer.sequence > playback.completedSequence) {
+            playback.completedSequence = buffer.sequence;
+            playback.completedFrame = buffer.endFrame;
+        }
+    }
+
+    static void recordCompletedBuffers(Playback &playback) {
+        for (const auto &buffer : playback.buffers)
+            if (buffer.queued && (buffer.header.dwFlags & WHDR_DONE))
+                recordCompletedBuffer(playback, buffer);
     }
 
     bool removeFinished(size_t index) {

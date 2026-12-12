@@ -45,6 +45,11 @@ def main() -> None:
         ('kAudioHardwarePropertyDefaultOutputDevice', "macOS default output change listener"),
         ('AudioObjectAddPropertyListener', "macOS output route listener registration"),
         ('refreshOutputRoute', "macOS output queue recovery"),
+        ('if ((!_routeRecoveryPending && generation == _routeGeneration)', "macOS route teardown retry gate"),
+        ('if (![self disposeQueue]) return;', "macOS does not replace stream state before disposal succeeds"),
+        ('_routeRecoveryPending = YES', "macOS failed teardown remains retryable"),
+        ('if (disposeResult != noErr) return NO;', "macOS queue references survive failed disposal"),
+        ('scheduleStopCleanup', "macOS stop retains failed queue cleanup owner"),
         ('_completedFrame.load(std::memory_order_acquire)', "macOS last completed frame checkpoint"),
         ('_stream->seekFrame(resumeFrame)', "macOS bounded PCM resume position"),
         ('_bufferEndFrames[i] = _stream->framePosition()', "macOS queued buffer end-frame tracking"),
@@ -56,6 +61,8 @@ def main() -> None:
         raise AssertionError("macOS player still submits full WAV to NSSound")
     if "[sound refreshOutputRoute]" not in mac_player:
         raise AssertionError("macOS player does not refresh active voices after output route changes")
+    if "if(![playback isPlaying]){[playback stop];[_runtimeSounds removeObjectAtIndex:(NSUInteger)i];}" not in mac_player:
+        raise AssertionError("macOS finished voices are not stopped before their last owner is released")
     if '"RuntimeAudio.mm"' not in mac_build or '"AudioToolbox"' not in mac_build or '"CoreAudio"' not in mac_build:
         raise AssertionError("macOS build does not include AudioQueue runtime")
 
@@ -79,6 +86,10 @@ def main() -> None:
         ("playback.completedFrame = buffer.endFrame", "Windows last completed frame checkpoint"),
         ("playback.stream->seekFrame(resumeFrame)", "Windows bounded PCM resume position"),
         ("buffer.endFrame = playback.stream->framePosition()", "Windows queued buffer end-frame tracking"),
+        ("recordCompletedBuffers(playback)", "Windows captures completed buffers before route reset"),
+        ("playback.outputSubmissionFailed = true", "Windows route submission failures are tracked"),
+        ("if (playback.outputSubmissionFailed)", "Windows route submission failures trigger queue recovery"),
+        ("playback.awaitingOutputDevice = true", "Windows route submission failure waits for a route notification"),
         ("bool stopPlayback(Playback &playback)", "Windows safe buffer release gate"),
         ("playback.release()", "Windows driver-failure owner retention"),
         ('frame.at("status").value("mode", std::string{}) != "play"', "Windows terminal stop"),

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "feature": "AUDIO-01 default output device recovery",
-  "created_at_utc": "2026-12-12T15:39:40.692699+00:00",
+  "created_at_utc": "2026-12-12T16:04:54+00:00",
   "repository": "zxcv859500/vibereal",
   "branch": "codex/audio01-device-recovery-20261212",
   "base_commit": "972537e3dac863927e2f8b9f779df69b27ed61e7",
-  "working_tree_at_capture": "modified; feature and evidence changes are not committed yet",
+  "working_tree_at_capture": "review fixes and documentation corrections were uncommitted on the PR branch; PR #236 was open at head b01fa18fc365ed1d1df7cf25bd9f1673380098e0",
   "environment": {
     "os": "Linux-6.18.64-x86_64-with-glibc2.41",
     "machine": "x86_64",
@@ -60,25 +60,40 @@
     }
   ],
   "source_sha256": {
-    "native/desktop/macos/GamePlayer.m": "2cf760ba6012e577a4de3268c0bdff9c000d94eaf1bc3c0b6197d30de1a37df3",
+    "native/desktop/macos/GamePlayer.m": "4442510c1bf9f0541ce263d65c181a18f0dcc36ea2e2b6866a5e276bc6cfebc1",
     "native/desktop/macos/RuntimeAudio.h": "727d31504023ee1bba16551e52951c68563b55547e8c7d4b97cc2d400fd029fe",
-    "native/desktop/macos/RuntimeAudio.mm": "8cca8e56f9d2770be9bed3865eaf1c2f64fa9f8029cae2cae4287b13d15a8f1f",
+    "native/desktop/macos/RuntimeAudio.mm": "1f540af2df9f689a904a9945f979abed3cf978cb3d80c38a61ed29df64ae371e",
     "native/desktop/shared/pcm_audio_stream.hpp": "aac2255392cac4960f65e83aff67778a24da86e65a82ad49de926924194baa54",
     "native/desktop/windows/player.cpp": "605cc1649d0b162027ad9bd8cf1dc6ecf50c6c139c5f8d5138594a754140afff",
-    "native/desktop/windows/runtime_audio.hpp": "68fa1fd8808421f9e3041be2f17e65e0bad4a65f7b99583eeb8c43840e91863f",
+    "native/desktop/windows/runtime_audio.hpp": "3fc765c07312ddd6c3efc69e97942c7c1a5495016e3c1e6e8bb09faa475b96e5",
     "tests/native_audio_mixer.py": "df372fe39073d6238007784f939d66eb84c42b4efdf4a4fb6d66d18745ea67fa",
-    "tests/native_audio_runtime.py": "7cd2718efdd6ef463454b717048d5e3d7139447fa200ea9f995877f8d5e3100f",
+    "tests/native_audio_runtime.py": "6438483b9cd86c95ac5a11cdfaa1c02850cd350550562bdb7b819e34af3141e5",
     "tests/native_audio_stream.cpp": "f2e0c4a6f1002ca407c6c5ef31688c28f4eb2a6544bc9746f5b961ec72fc00cf",
     "tests/native_wav_asset_library_wiring.py": "f9750cf577597d97bb5e17648d7b1f1aa4ad3bd96f50049cd55c61bea0f666b6",
     "tools/build_macos_desktop.py": "01c0f7a0517e4cc3b63b6f12863ce9a16da730fa8f55df435c1ec0a9d19e4b71",
-    "docs/ASSET-02-AUDIO-WAV.ko.md": "348485b1f786ca5d574e6fbfc214d213e7166d41286696f241fd9e95472df1b7",
-    "docs/ROADMAP.ko.md": "c58cf29b13ff732d6e1c910e8d2220e2b78e1722c027739cf3938bb0bf4e13fd",
-    "docs/REMAINING-WORK.ko.md": "0530949e2445f5c8d3bc40d1e7a1c1f6829e40ed97636c2337d4069bac9ece14"
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "5c93a4124e3f165e50bfd34c4d53392a5e382637b710cfcae4cd25a1dae36958",
+    "docs/ROADMAP.ko.md": "48a672ee6a29f9961d8d1af16e7f1c0bd56dc029728559f85e2d01a120bad18e",
+    "docs/REMAINING-WORK.ko.md": "cfee10de874380dc429b2615a296b4e652a1ad3e0784144975f6c01f64d42b05"
   },
   "not_verified": [
     "macOS Objective-C++ compilation and package link: Apple SDK/xcrun is unavailable in this Linux environment.",
     "Windows C++ compilation: MinGW cross compiler is unavailable.",
     "Actual macOS/Windows GUI playback, physical device unplug/default-route switching, and output recovery on supported hardware.",
-    "GitHub Actions/status checks: no PR has been opened yet; local results are not published as checks."
-  ]
+    "PR #236 head b01fa18fc365ed1d1df7cf25bd9f1673380098e0 had no pull_request workflow run and no combined status at the recorded snapshot; Actions were not started manually and local results are not GitHub checks."
+  ],
+  "last_reverified_at_utc": "2026-12-12T16:04:54+00:00",
+  "pull_request": {
+    "number": 236,
+    "url": "https://github.com/zxcv859500/vibereal/pull/236",
+    "state": "open",
+    "head_sha_at_review_snapshot": "b01fa18fc365ed1d1df7cf25bd9f1673380098e0",
+    "head_workflow_runs": [],
+    "head_combined_statuses": [],
+    "actions_manually_started_or_rerun": false,
+    "review_comments": [
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7654922561",
+      "https://github.com/zxcv859500/vibereal/pull/236#issuecomment-7654941749"
+    ],
+    "review_fix_status": "First-round code findings and documentation finding addressed in the working tree; independent re-review pending. Local Linux results are not GitHub checks."
+  }
 }
