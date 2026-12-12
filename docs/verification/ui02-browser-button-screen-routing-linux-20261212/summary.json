@@ -60,7 +60,7 @@
       "actions": [
         "A repository-file Markdown link was tried in fd695c5; review later confirmed the target is not served by the Studio web app. Removed the unavailable link and made the support boundary self-contained in e7e85a9."
       ],
-      "retest": "The final manual now states that standalone HTML executes button actions while format-13 native play/export remains unsupported; final independent re-review pending."
+      "retest": "The manual support-boundary sentence and evidence were rechecked in independent round 3 at head 27409ffb68b6e82f1e992887cc42616682cb0a65; no actionable findings remained."
     },
     {
       "reviewed_head": "5d2a47ca941e9b43df5f8c97d8b192b79005d3fd",
@@ -71,7 +71,7 @@
       "actions": [
         "A repository-file Markdown link was tried in fd695c5; review later confirmed the target is not served by the Studio web app. Removed the unavailable link and made the support boundary self-contained in e7e85a9."
       ],
-      "retest": "The final manual now states that standalone HTML executes button actions while format-13 native play/export remains unsupported; final independent re-review pending."
+      "retest": "The manual support-boundary sentence and evidence were rechecked in independent round 3 at head 27409ffb68b6e82f1e992887cc42616682cb0a65; no actionable findings remained."
     },
     {
       "reviewed_head": "c2a4e322a773098533bb0f8425ecda06e2b4cb36",
@@ -82,7 +82,7 @@
       "actions": [
         "A literal HTML anchor was tried in 4b88b0d; plan/evidence review confirmed docs/ is not served. Removed the link and made the support boundary self-contained in e7e85a9."
       ],
-      "retest": "The final manual no longer links to an unavailable contract file; final independent re-review pending."
+      "retest": "The manual support-boundary sentence and evidence were rechecked in independent round 3 at head 27409ffb68b6e82f1e992887cc42616682cb0a65; no actionable findings remained."
     },
     {
       "reviewed_head": "c2a4e322a773098533bb0f8425ecda06e2b4cb36",
@@ -93,7 +93,21 @@
       "actions": [
         "Removed the unavailable link and stated the standalone HTML versus native format-13 support boundary directly in web/manual.html in e7e85a9."
       ],
-      "retest": "Source manifest updated to the final manual; independent re-review pending."
+      "retest": "The manual support-boundary sentence and evidence were rechecked in independent round 3 at head 27409ffb68b6e82f1e992887cc42616682cb0a65; no actionable findings remained."
+    },
+    {
+      "reviewed_head": "27409ffb68b6e82f1e992887cc42616682cb0a65",
+      "scope": "independent code review round 3",
+      "findings": [],
+      "actions": [],
+      "retest": "No actionable code or documentation findings; verified the self-contained manual wording and matching source hash."
+    },
+    {
+      "reviewed_head": "27409ffb68b6e82f1e992887cc42616682cb0a65",
+      "scope": "independent plan and evidence review round 3",
+      "findings": [],
+      "actions": [],
+      "retest": "No actionable findings; verified support-boundary wording, source_commit, seven source hashes, and local-versus-GitHub verification claims."
     }
   ]
 }
