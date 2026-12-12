@@ -76,8 +76,11 @@ async function main(){
     await page.locator('#undo').click();
     await page.waitForFunction(async id=>{
       const project=await(await fetch('/api/project')).json();
-      return project.game.levels.every(level=>!level.scene.logic.variables.some(item=>item.id===id)
-        &&level.scene.logic.variables.find(item=>item.id==='vaultOnly')?.initial===false);
+      const active=project.game.levels.find(level=>level.id===project.game.activeLevelId);
+      const inactive=project.game.levels.find(level=>level.id!==project.game.activeLevelId);
+      return project.game.levels.every(level=>!level.scene.logic.variables.some(item=>item.id===id))
+        &&!active.scene.logic.variables.some(item=>item.id==='vaultOnly')
+        &&inactive.scene.logic.variables.find(item=>item.id==='vaultOnly')?.initial===false;
     },variableID,{timeout:15000});
     await page.locator('#redo').click();
     await page.waitForFunction(async id=>{
@@ -85,6 +88,30 @@ async function main(){
       return project.game.levels.every(level=>level.scene.logic.variables.some(item=>item.id===id)
         &&level.scene.logic.variables.find(item=>item.id==='vaultOnly')?.initial===true);
     },variableID,{timeout:15000});
+
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="quest-data"]').click();
+    const vaultOnlyIndex=await page.locator('[data-quest-field="id"]').evaluateAll(inputs=>inputs.findIndex(input=>input.value==='vaultOnly'));
+    assert.notEqual(vaultOnlyIndex,-1,'the inactive-level variable must remain editable after redo');
+    await page.locator('[data-quest-row]').nth(vaultOnlyIndex).locator('.inline-action').click();
+    await page.locator('#quest-data-apply').click();
+    await page.waitForFunction(()=>!document.querySelector('#quest-data-dialog').open||!document.querySelector('#quest-data-error').hidden,{timeout:15000});
+    if(await page.locator('#quest-data-dialog').evaluate(dialog=>dialog.open))
+      throw new Error('quest data deletion was rejected: '+await page.locator('#quest-data-error').textContent());
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.levels.every(level=>!level.scene.logic.variables.some(item=>item.id==='vaultOnly'));
+    },null,{timeout:15000});
+    await page.locator('#undo').click();
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.levels.every(level=>level.scene.logic.variables.find(item=>item.id==='vaultOnly')?.initial===true);
+    },null,{timeout:15000});
+    await page.locator('#redo').click();
+    await page.waitForFunction(async()=>{
+      const project=await(await fetch('/api/project')).json();
+      return project.game.levels.every(level=>!level.scene.logic.variables.some(item=>item.id==='vaultOnly'));
+    },null,{timeout:15000});
 
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="quest-data"]').click();
@@ -99,7 +126,7 @@ async function main(){
     const afterReject=await page.evaluate(async()=>await(await fetch('/api/project')).json());
     assert.ok(afterReject.game.levels.every(level=>level.scene.logic.variables.some(item=>item.id==='questAccepted')),'a rejected edit must not change the saved project');
     assert.deepEqual(errors,[],'the editor raised a browser exception');
-    console.log('Browser quest data flow saved a shared string-list and retained a rejected draft without changing disk state.');
+    console.log('Browser quest-data flow preserved inactive-level declarations, round-tripped add/delete undo and redo across both levels, and retained a rejected draft.');
   }finally{await browser.close();}
 }
 

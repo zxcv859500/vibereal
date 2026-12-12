@@ -2,4 +2,4 @@
 > vibereal-studio-dev-tests@0.0.0 test:browser:quest-data
 > node tests/browser-quest-data.cjs
 
-Browser quest data flow saved a shared string-list and retained a rejected draft without changing disk state.
+Browser quest-data flow preserved inactive-level declarations, round-tripped add/delete undo and redo across both levels, and retained a rejected draft.

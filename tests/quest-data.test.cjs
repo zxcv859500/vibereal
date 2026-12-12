@@ -65,7 +65,10 @@ test('quest data apply synchronizes every level while preserving local and unsup
 });
 
 test('quest data history restores game declarations and format versions across levels without replacing local data',()=>{
-  const before=project(),after=syncProject(before,[
+  const before=project();
+  for(const level of before.levels){level.scene.version=11;level.scene.logic.version=7;}
+  const after=syncProject(before,[
+    {id:'questLog',name:'퀘스트 일지',type:'stringList',initial:['열쇠'],options:[]},
     {id:'coins',name:'코인',type:'number',initial:7,options:[]},
     {id:'questAccepted',name:'수락',type:'boolean',initial:true,options:[]},
     {id:'vaultOnly',name:'금고 전용 공용 변수',type:'boolean',initial:true,options:[]}
@@ -73,6 +76,8 @@ test('quest data history restores game declarations and format versions across l
   const previous=snapshotProjectGameData(before),restored=restoreProjectGameData(after,previous);
   for(let index=0;index<before.levels.length;index++){
     const expected=before.levels[index].scene,actual=restored.levels[index].scene;
+    assert.ok(after.levels[index].scene.version>=12,'adding a string list must promote the scene version');
+    assert.ok(after.levels[index].scene.logic.version>=8,'adding a string list must promote the logic version');
     assert.equal(actual.version,expected.version);
     assert.equal(actual.logic.version,expected.logic.version);
     assert.deepEqual(actual.logic.variables.filter(item=>item.scope==='game'),expected.logic.variables.filter(item=>item.scope==='game'));

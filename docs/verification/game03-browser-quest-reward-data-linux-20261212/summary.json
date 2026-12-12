@@ -1,16 +1,16 @@
 {
   "date": "2026-12-12",
   "milestone": "GAME-03 browser quest and reward data editor",
-  "status": "implemented-and-locally-verified; PR pending",
+  "status": "implemented-and-locally-verified; PR #225 open, four actionable review findings fixed, final independent re-review pending",
   "branch": "codex/game03-browser-quest-reward-data-20261212",
   "base_commit": "fb9932b2cf82adfd5a217467132802dad5cef32b",
   "implementation": [
-    "The Project menu now opens an editor for shared boolean, number, string, and string-list variables in compatible format-13 Game UI projects.",
-    "Edits are validated, synchronized to every level, and saved with the current disk revision. The browser project and undo history update only after the server accepts the save.",
-    "Unsupported composite and actor variables are preserved. Invalid values, duplicate IDs, collisions, and invalid string options are rejected.",
-    "Deleting a variable still referenced by screens or gameplay rules is rejected by project validation; the modal keeps the draft available for repair.",
-    "Project authoring version and shared functions are now passed to editor validation and the viewport mount, so valid format-13 projects with format-12 scenes and logic format 8 open correctly.",
-    "The manual documents the browser menu and its save/rejection behavior."
+    "The Project menu edits shared boolean, number, string, and string-list variables in compatible format-13 Game UI projects.",
+    "The editor collects declarations across all levels, synchronizes supported variables after revision-bound saves, and preserves unsupported variables on their original levels.",
+    "Project-data undo/redo snapshots only per-level shared variables and format versions; local variables, rules, actors, and the rest of the project remain in the normal scene history.",
+    "Referenced-variable deletion is rejected while keeping the draft available for repair.",
+    "Project authoring version and shared functions are passed into browser validation and viewport setup so valid format-13 projects with format-12 scenes and logic format 8 open correctly.",
+    "The manual documents the browser menu, save behavior, and rejected edits."
   ],
   "verification": [
     {
@@ -28,13 +28,13 @@
     {
       "command": "node --test tests/quest-data.test.cjs",
       "exit_code": 0,
-      "result": "PASS; 4/4 tests for type mapping, multi-level synchronization, validation, and browser save wiring.",
+      "result": "PASS; 5/5 tests cover project-wide variable collection, per-level preservation, validation, history snapshots, and browser save wiring.",
       "log": "logs/node-focused.log"
     },
     {
-      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-browser-final/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
+      "command": "VIBEREAL_INSTANCE=/tmp/vibereal-quest-data-review-evidence/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:quest-data",
       "exit_code": 0,
-      "result": "PASS; installed Chromium opened a two-level format-13 Game UI project, rendered the viewport, saved a shared string-list variable to both levels, and kept a rejected referenced-variable deletion draft without changing disk state.",
+      "result": "PASS; Chromium added and deleted shared variables across two levels, verified undo/redo after each save, retained an inactive-only variable on its original level, and kept a rejected referenced-variable draft without changing disk state.",
       "log": "logs/browser-quest-data.log"
     },
     {
@@ -52,32 +52,61 @@
   ],
   "browser_fixture": {
     "source": "examples/Generic-Health-Inventory.vibereal.json",
-    "setup": "Seed the temporary Studio data directory with the example as project.json under {game, revision}.",
-    "server": "go run . --serve --data-dir /tmp/vibereal-quest-data-browser-final --port 45123",
-    "instance_file": "/tmp/vibereal-quest-data-browser-final/instance.json",
+    "setup": "Seed the temporary Studio data directory with the example as project.json under {game, revision}; browser E2E adds a supported and unsupported game variable to the inactive level before opening the editor.",
+    "server": "go run . --serve --data-dir /tmp/vibereal-quest-data-review-evidence --port 45129",
+    "instance_file": "/tmp/vibereal-quest-data-review-evidence/instance.json",
     "chromium": "/usr/bin/chromium",
     "server_stopped_after_test": true
   },
   "source_sha256": {
     "internal/studio/studio_test.go": "86ed009bbf3336d3a448ed326686a05994d0d71c3373fee365507f40da710ae3",
-    "web/editor.js": "0966e87125b0c321c62b0997346c0c9cca6db3d45d24fe56b29bfd2383252641",
-    "web/quest-data.js": "6baa599a1b625014f963757671f4efaf5d27e09adfcfde78c5e04f0f996923e5",
+    "web/editor.js": "901a587dbae241148f762d6b53984b259d8a26e9a6740439b5f4926b9fb7ca2c",
+    "web/quest-data.js": "c6aabbded36f43671c2015148091d61a2faf34a22bf51f3a00eed5e430db1b54",
     "web/editor.css": "48cfdde528ec5d56e1acd5a2bafb8a0e077b27bc512f2da6b753e8deb6604561",
     "web/index.html": "195fbd4469a47aa4a34f224b7be1b93e2c97b64e9aa61c05f3a5118a67a3a553",
     "web/manual.html": "b63536fd7c713b2f93b83583ba7700ac222592c3ee74b69f29cd9418d0c8bf66",
-    "tests/quest-data.test.cjs": "1269b194d76255bf442c3ac8bf982b52f357e259b6837329e3f505892a8025c4",
-    "tests/browser-quest-data.cjs": "20522225c15025e4b1fa2d1df9aae2de0f244d78624d98e32770d3fc6be6443e",
+    "tests/quest-data.test.cjs": "c2f7a026a3696348fa1aa99f7e3654a0ad952f5df97c80fb1188446da385abd6",
+    "tests/browser-quest-data.cjs": "a4667a34816489da27795790fe9450e6cc534ab123c3e57956905029aedf5297",
     "package.json": "2755b6f822a5d393bb0f62f98305bb7d1f7149b5b5f2c89d6a30bb4310e44178",
-    "docs/REMAINING-WORK.ko.md": "c52e81e6e5e22818d9e6da83d84decadce59d2218b6a28a52c6eeb6d47574e99",
-    "docs/ROADMAP.ko.md": "fbdd661ccf4ad4f01160df68ab6042b74ddb18f31c8dc509da823c2571ee86c6"
+    "docs/REMAINING-WORK.ko.md": "837cd403ed169734bf6fd3523e6ce5c0b6d68c191542fd601c3ed4d39c813fad",
+    "docs/ROADMAP.ko.md": "2b5bfe9dd8728663983eaf842d6c29180c6a79a827a277b96f87a1654fec91be"
   },
   "limitations": [
     "This is a local Linux verification record, not a GitHub status check. No Actions run was started or rerun.",
-    "macOS and Windows native builds, desktop GUI/package acceptance, GPU behavior on physical hardware, and live provider credentials were not tested.",
+    "macOS and Windows native builds, desktop GUI/package acceptance, physical GPU behavior, and live provider credentials were not tested.",
     "The full repository regression suite was not run; only the targeted commands above were run."
   ],
   "pull_request": {
-    "number": null,
-    "status": "not-created-yet"
-  }
+    "number": 225,
+    "url": "https://github.com/zxcv859500/vibereal/pull/225",
+    "status": "open; four actionable findings have been fixed; independent re-review of the final evidence/test head is pending",
+    "latest_pushed_code_commit": "bcfe62b89d0b8f131b8edf0dd6d6d5997b95190f",
+    "branch": "codex/game03-browser-quest-reward-data-20261212"
+  },
+  "review_findings": [
+    {
+      "id": 7644397800,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644397800",
+      "finding": "Undo/redo restored only the active level.",
+      "resolution": "Added compact project-wide game-variable and format-version snapshots; Chromium now checks add/delete undo and redo across both levels."
+    },
+    {
+      "id": 7644426321,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644426321",
+      "finding": "Declarations found only on inactive levels could be dropped.",
+      "resolution": "The editor now collects the declaration union across levels and preserves unsupported variables in their original levels."
+    },
+    {
+      "id": 7644627202,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644627202",
+      "finding": "The browser undo predicate expected an inactive-only variable in every level.",
+      "resolution": "The test now expects the original per-level declaration layout after undo, all-level propagation after redo, and verifies deletion undo/redo."
+    },
+    {
+      "id": 7644636952,
+      "url": "https://github.com/zxcv859500/vibereal/pull/225#issuecomment-7644636952",
+      "finding": "Tests did not exercise format-version promotion/restoration.",
+      "resolution": "The unit history test starts from scene version 11 and logic version 7, checks promotion to 12/8, and checks undo restores 11/7."
+    }
+  ]
 }
