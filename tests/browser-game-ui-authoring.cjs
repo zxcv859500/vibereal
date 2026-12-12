@@ -29,7 +29,7 @@ async function main(){
         {id:'browserNotice',name:'알림',parameters:[],locals:[],returnType:'void',actions:[{type:'message',text:'알림'}]},
         {id:'actorOnly',name:'액터 전용',parameters:[{id:'target',name:'대상',type:'actor'}],locals:[],returnType:'void',actions:[{type:'message',text:'액터'}]},
       ];
-      first.scene.logic.variables.push({id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'});
+      first.scene.logic.variables.push({id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'},{id:'onlyA',name:'첫 레벨 전용 수치',scope:'game',type:'number',initial:4});
       second.scene.logic.variables.push({id:'coins',name:'보유 코인',scope:'game',type:'number',initial:0},{id:'canUse',name:'사용 가능',scope:'game',type:'boolean',initial:true},{id:'actionLabel',name:'행동 문구',scope:'game',type:'string',initial:'기본'});
       const commonSignals=[{name:'buttonNotice',type:'number'},{name:'buttonFlag',type:'boolean'},{name:'buttonText',type:'string'}];
       first.scene.logic.signals=[...(first.scene.logic.signals||[]),...commonSignals,{name:'onlyInFirst',type:'number'}];
@@ -227,6 +227,7 @@ async function main(){
       const variableControl=page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · '+parameter}).locator('select');
       assert.equal(await variableControl.locator('option[value="game:canUse"]').count(),parameter==='활성화'?1:0,'boolean variables must only appear for boolean parameters');
       assert.equal(await variableControl.locator('option[value="game:coins"]').count(),parameter==='보너스'?1:0,'number variables must only appear for number parameters');
+      assert.equal(await variableControl.locator('option[value="game:onlyA"]').count(),0,'variables absent from one applied level must not be offered');
       assert.equal(await variableControl.locator('option[value="game:actionLabel"]').count(),parameter==='설명'?1:0,'string variables must only appear for string parameters');
       await variableControl.selectOption(variable);
     }
@@ -340,6 +341,31 @@ async function main(){
     await page.waitForFunction(async({hudID,toggleButtonID})=>{
       const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),action=hud?.nodes.find(item=>item.id===toggleButtonID)?.onClick?.actions?.[0],value=action?.arguments?.[0]?.value;
       return hud?.name==='HUD 기존 표현식 보존'&&action?.type==='call'&&value?.kind==='operation'&&value.op==='add'&&value.args?.[0]?.kind==='variable'&&value.args[0].variable==='game:coins';
+    },{hudID,toggleButtonID},{timeout:15000});
+    await page.evaluate(async({hudID,toggleButtonID})=>{
+      const current=await(await fetch('/api/project')).json(),hud=current.game.ui.screens.find(item=>item.id===hudID),button=hud.nodes.find(item=>item.id===toggleButtonID);
+      hud.levels=['a'];
+      button.onClick={kind:'actions',actions:[{type:'call',scope:'project',function:'browserBonus',arguments:[{parameter:'amount',value:{kind:'variable',variable:'game:onlyA'}},{parameter:'enabled',value:true},{parameter:'label',value:'범위'}],result:'game:coins'}]};
+      const response=await fetch('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:current.game,baseRevision:current.revision})});
+      if(!response.ok)throw new Error('Could not seed a function variable for one screen level: '+response.status+' '+await response.text());
+    },{hudID,toggleButtonID});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#level-control').waitFor({state:'visible',timeout:15000});
+    await page.locator('#project-menu-button').click();
+    await page.locator('[data-action="game-ui"]').click();
+    await page.locator('#game-ui-screen').selectOption(hudID);
+    await page.locator('#game-ui-node').selectOption(toggleButtonID);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','a function argument declared on the current applied level must remain editable');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 보너스'}).locator('select').inputValue(),'game:onlyA');
+    await page.locator('#game-ui-screen-levels').selectOption(['b']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'__keep','a function reference missing from a newly selected level must be preserved as uneditable');
+    await page.locator('#game-ui-screen-levels').selectOption(['a']);
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'클릭 동작'}).locator('select').inputValue(),'variable:call','restoring the level that declares the reference should make the call editable again');
+    assert.equal(await page.locator('#game-ui-node-fields label').filter({hasText:'게임 변수 · 보너스'}).locator('select').inputValue(),'game:onlyA');
+    await page.locator('#game-ui-apply').click();
+    await page.waitForFunction(async({hudID,toggleButtonID})=>{
+      const project=await(await fetch('/api/project')).json(),hud=project.game.ui?.screens.find(item=>item.id===hudID),button=hud?.nodes.find(item=>item.id===toggleButtonID),value=button?.onClick?.actions?.[0]?.arguments?.[0]?.value;
+      return hud?.levels?.length===1&&hud.levels[0]==='a'&&value?.kind==='variable'&&value.variable==='game:onlyA';
     },{hudID,toggleButtonID},{timeout:15000});
     await page.locator('#project-menu-button').click();
     await page.locator('[data-action="game-ui"]').click();
