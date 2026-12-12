@@ -4,9 +4,9 @@
   "repository": "zxcv859500/vibereal",
   "branch": "codex/ui02-browser-variable-actions-20261212",
   "base_commit": "48bd897",
-  "reviewed_head_commit": null,
-  "merge_commit": null,
-  "merged_at": null,
+  "reviewed_head_commit": "58e2b1f3e22431e5dc1e2e8e30e4f410a65a4dd5",
+  "merge_commit": "a85454641b099954ef352552fbecc80bfdef1afc",
+  "merged_at": "2026-12-12T20:42:09Z",
   "implementation": {
     "actions": [
       "set boolean/number/string game value",
@@ -59,7 +59,12 @@
       "url": "https://github.com/zxcv859500/vibereal/pull/241",
       "base": "main",
       "base_sha": "48bd8979038c8f943d11bd17d236f49f4ca23da6",
-      "state": "open"
+      "state": "closed",
+      "merged": true,
+      "final_head_sha": "58e2b1f3e22431e5dc1e2e8e30e4f410a65a4dd5",
+      "merge_commit_sha": "a85454641b099954ef352552fbecc80bfdef1afc",
+      "merged_at": "2026-12-12T20:42:09Z",
+      "merge_method": "squash"
     },
     "exact_head_observations": [
       {
@@ -77,6 +82,12 @@
       {
         "head_sha": "e7aef11b1a765c29c10efc427d47580b9374cd2e",
         "stage": "independent review round 2 exact-head query before the evidence-only follow-up",
+        "workflow_runs": [],
+        "combined_status_contexts": []
+      },
+      {
+        "head_sha": "58e2b1f3e22431e5dc1e2e8e30e4f410a65a4dd5",
+        "stage": "final reviewed head; verified again after merge",
         "workflow_runs": [],
         "combined_status_contexts": []
       }
@@ -107,9 +118,21 @@
           "result": "P3: add exact-head empty workflow/status observation for this review head",
           "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659449148"
         }
+      },
+      {
+        "round": 3,
+        "head_sha": "58e2b1f3e22431e5dc1e2e8e30e4f410a65a4dd5",
+        "code": {
+          "result": "no findings",
+          "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659477831"
+        },
+        "plan_evidence": {
+          "result": "no findings; prior exact-head evidence finding resolved and final-head status documented in a separate PR comment",
+          "comment_url": "https://github.com/zxcv859500/vibereal/pull/241#issuecomment-7659479028"
+        }
       }
     ],
-    "feature_branch_deleted": false
+    "feature_branch_deleted": true
   },
   "platform_limitations": [
     "No macOS or Windows native UI/GPU/device/IME acceptance was performed.",
@@ -125,7 +148,7 @@
   },
   "documentation_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "0240edaa147b84d7bdca25604cfa890be32c76de912976941aa53410d0a78a54",
-    "docs/REMAINING-WORK.ko.md": "b69f88a6f198c565a06c8398f400b9d6f2268b7cb99d727b3421e178af12f809",
-    "docs/ROADMAP.ko.md": "1e4e43e43f71bb0e203efca1954c24e9fcdb0d20911c88d9eea60eebf41b1edc"
+    "docs/REMAINING-WORK.ko.md": "7afdeed230e0e166547e9c99d0712f4cb383a6285409f4dbac93c05afdee16e8",
+    "docs/ROADMAP.ko.md": "33930b25c7589afdde4bf905cb2aaf34e5fb215612ad84fc0a1c3d64d5e907d2"
   }
 }
