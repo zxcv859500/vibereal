@@ -101,5 +101,11 @@
     "The first Chat Completions fixture assertion compared the decoded JSON message to an escaped JSON serialization; the assertion was corrected to compare the logical message string, then the targeted Go tests and race tests passed.",
     "The first native source guard expected identical Game UI guidance in both platforms, but the merged Windows UI uses platform wording. The guard now checks the current platform-specific wording and both native source guards pass.",
     "Legacy macOS settings can omit apiProtocol. The settings popup now selects Responses API as the legacy default and has a source regression assertion."
-  ]
+  ],
+  "implementedCommit": "a811c1f6e2e956cf6736671010692aad2100b902",
+  "pullRequest": {
+    "number": 223,
+    "url": "https://github.com/zxcv859500/vibereal/pull/223",
+    "createdAgainstHead": "a811c1f6e2e956cf6736671010692aad2100b902"
+  }
 }
