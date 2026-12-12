@@ -61,7 +61,7 @@
       "result": "PASS"
     }
   ],
-  "github_ci": "The repository pull_request workflow would run quota-consuming macOS/Windows native jobs. The final evidence commit carries [skip ci] so PR creation will not start that workflow. PR-head run/status will still be queried. Local Linux results are not GitHub checks.",
+  "github_ci": "Confirmed: PR head b027c783867011bc5d34eb737027ee1570950f93 had no pull_request workflow runs and no combined status. Squash merge f9049ac796bfae03682d1020d335aaf1ba8b9cc5 had no push workflow runs and no combined status. The latest feature commit carried [skip ci] to avoid quota-consuming native jobs. Actions were not manually started, retried, or canceled; local Linux results are not GitHub checks.",
   "limitations": [
     "Native preview/player currently uses the base text and does not expose locale selection.",
     "CoreText/DirectWrite glyph fallback and shaping, IME composition, native GPU display, real macOS/Windows GUI and device acceptance were not exercised.",
@@ -118,6 +118,26 @@
       ],
       "retest": "`go test ./internal/studio -run 'TestGameUI' -count=1` passed in 11.938s.",
       "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658753276"
+    },
+    {
+      "reviewed_head": "b027c783867011bc5d34eb737027ee1570950f93",
+      "scope": "independent code review round 3",
+      "findings": [],
+      "actions": [
+        "Confirmed AI translation rejection and same-ID inheritance after the evidence-only updates."
+      ],
+      "retest": "No actionable code findings.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658788480"
+    },
+    {
+      "reviewed_head": "b027c783867011bc5d34eb737027ee1570950f93",
+      "scope": "independent plan and evidence review round 3",
+      "findings": [],
+      "actions": [
+        "Confirmed tested source SHA, exact verification and hash scope, 80/20/3 totals, manual, partial UI-03 status, and platform limitations."
+      ],
+      "retest": "No actionable plan/evidence findings.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658787505"
     }
   ],
   "source_sha256": {
@@ -158,5 +178,39 @@
     "web/index.html": "787908fbba53a04d06faa19e19cb69de06615a78d8c839709bd86c417f62f1ac",
     "web/manual.html": "3285a1c6130a444888625c15e6903634ed35115dcf256afa2127cf5ce385cc3a",
     "web/player.tmpl": "c002e7df1612296c702d67e36ca7562edcd1db0130b936ffcc31fcd440fbc964"
+  },
+  "reviewed_head": "b027c783867011bc5d34eb737027ee1570950f93",
+  "pull_request": {
+    "number": 240,
+    "url": "https://github.com/zxcv859500/vibereal/pull/240",
+    "state": "merged",
+    "merge_method": "squash",
+    "merged_at": "2026-12-12T19:57:42Z",
+    "merge_commit_sha": "f9049ac796bfae03682d1020d335aaf1ba8b9cc5"
+  },
+  "workflow_observations": [
+    {
+      "sha": "b027c783867011bc5d34eb737027ee1570950f93",
+      "event": "pull_request",
+      "workflow_runs": [],
+      "combined_statuses": []
+    },
+    {
+      "sha": "f9049ac796bfae03682d1020d335aaf1ba8b9cc5",
+      "event": "push",
+      "workflow_runs": [],
+      "combined_statuses": []
+    }
+  ],
+  "source_sha256_scope": "These 37 source hashes are the files as reviewed at PR head b027c783867011bc5d34eb737027ee1570950f93. Round-3 plan review confirmed 37/37 match. The post-merge closeout changes only REMAINING-WORK.ko.md and ROADMAP.ko.md; their new hashes are recorded separately.",
+  "post_merge_closeout_sha256": {
+    "docs/REMAINING-WORK.ko.md": "508ffca56551b305fb28dbfbc87470c95cf0d19855a2f38c1f05e02411bf8af3",
+    "docs/ROADMAP.ko.md": "9da9cb3c1b00ae24deaae6618f4687de24ce76fb6c0b319b26c75db3a4a7f86e"
+  },
+  "branch_cleanup": {
+    "branch": "codex/ui03-html-localized-text-20261212",
+    "remote_branch_deleted": true,
+    "local_branch_deleted": true,
+    "main_after_merge": "f9049ac796bfae03682d1020d335aaf1ba8b9cc5"
   }
 }
