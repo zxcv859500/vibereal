@@ -1,0 +1,22 @@
+✔ generic health and inventory carries a key and health from the first level to unlock the vault (312.877215ms)
+✔ quest dialogue continue branches to accepted and declined modal pages (44.566416ms)
+✔ quest dialogue records a decline and presents the restart branch without accepting the quest (12.604332ms)
+✔ the second-level vault remains locked when entered without the first-level key (45.917977ms)
+✔ the vault requires every inventory type and does not consume items while locked (55.365049ms)
+✔ generic health reaches zero and ends the run after repeated hazard contact (84.935266ms)
+✔ generic healing pickup does not exceed maximum health when reached at full health (37.160218ms)
+✔ HTML progress uses a stable browser-local game identity and restores portal state (3.031086ms)
+✔ HTML progress rejects changed data versions and malformed browser records without overwriting them (0.652939ms)
+✔ HTML progress rejects unsafe values, cycles and records beyond the browser size bound (47.517311ms)
+✔ HTML progress bounds nested state before recursive traversal can exhaust the browser stack (0.558017ms)
+✔ HTML manual save slots round-trip three fixed slots independently of portal continue progress (1.500881ms)
+✔ HTML manual slots preserve incompatible versions for deletion and do not overwrite on failed writes (0.749424ms)
+✔ HTML manual slot storage bounds the aggregate and rejects duplicate or invalid slot entries (71.761018ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 684.101526

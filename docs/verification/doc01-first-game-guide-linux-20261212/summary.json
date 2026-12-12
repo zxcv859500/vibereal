@@ -1,0 +1,56 @@
+{
+  "feature": "DOC-01 first-game quest and vault guide",
+  "date": "2026-12-12",
+  "base_commit": "5b2399edebb2e4f95fbee69786e3183ea104d7f7",
+  "result": "passed",
+  "scope": [
+    "Add a concise end-to-end guide for editing the supplied format-13 quest sample, saving a portable .vibereal source, exporting a standalone HTML game, and following the quest flow.",
+    "Expose the guide from the short root README, the searchable in-app text help, and the HTML manual navigation.",
+    "Correct format-13 help wording to distinguish supported standalone HTML export from unsupported native Studio play and native game export."
+  ],
+  "verification": [
+    {
+      "check": "README and guide relative links",
+      "result": "passed",
+      "details": "All repository-local Markdown links resolve."
+    },
+    {
+      "check": "HTML manual navigation and section anchors",
+      "result": "passed",
+      "details": "First-game navigation target and section exist; browser editing limits are described."
+    },
+    {
+      "check": "In-app help and format-13 scope wording",
+      "result": "passed",
+      "details": "Help contains a searchable first-game section; obsolete statement that HTML export is unsupported is absent."
+    },
+    {
+      "check": "Tutorial fixture assertions",
+      "result": "passed",
+      "details": "Generic-Health-Inventory sample parses as format 13 with two levels, title/dialogue/details/HUD screens, key/rune, vault door and reward chest."
+    },
+    {
+      "command": "node --test tests/gameplay-health-inventory.test.cjs tests/html-progress.test.cjs",
+      "exit_code": 0,
+      "result": "PASS; 14/14 targeted cases cover the two-level health/key/quest/vault route, dialogue branches, lock/reward conditions, and HTML progress/save-slot behavior.",
+      "log": "logs/node-focused.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "check": "README/manual/sample structure assertions",
+      "result": "passed",
+      "log": "logs/docs-check.log"
+    }
+  ],
+  "fixture_sha256": {
+    "examples/Generic-Health-Inventory.vibereal.json": "faada32bc7c5837fb5a76eb5e0b5a482e8b01b0bca1188e780088055467c94e6"
+  },
+  "limitations": [
+    "Documentation and fixture structure were checked on Linux; macOS/Windows native dialogs, actual Game UI canvas interaction, physical GPU behavior and device acceptance were not run.",
+    "Format-13 native Studio play and native game export remain unsupported. The guide uses standalone HTML output, which the current source supports.",
+    "The full regression suite was not run because this change documents existing behavior; no GitHub status check is claimed."
+  ]
+}
