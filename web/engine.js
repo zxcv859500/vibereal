@@ -129,14 +129,22 @@
     }
 
     function fixedCameraBounds(){
-      const transforms=H.world(scene.objects);
       let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
-      for(const object of scene.objects){
-        const matrix=transforms.get(object.id),position=H.position(matrix),radius=Math.max(...H.lengths(matrix))*1.2+1.6;
-        minX=Math.min(minX,position[0]-radius);maxX=Math.max(maxX,position[0]+radius);
-        minY=Math.min(minY,position[1]-radius);maxY=Math.max(maxY,position[1]+radius);
-        minZ=Math.min(minZ,position[2]-radius);maxZ=Math.max(maxZ,position[2]+radius);
-      }
+      const point=new T.Vector3();
+      world.updateMatrixWorld(true);
+      for(const {mesh} of records.values())mesh.traverse(node=>{
+        if(!node.isMesh||!node.geometry)return;
+        node.geometry.computeBoundingBox();
+        const box=node.geometry.boundingBox;
+        if(!box||!Number.isFinite(box.min.x)||!Number.isFinite(box.max.x)||!Number.isFinite(box.min.y)||!Number.isFinite(box.max.y)||!Number.isFinite(box.min.z)||!Number.isFinite(box.max.z))return;
+        node.updateWorldMatrix(true,false);
+        for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+          point.set(x,y,z).applyMatrix4(node.matrixWorld);
+          minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
+          minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);
+          minZ=Math.min(minZ,point.z);maxZ=Math.max(maxZ,point.z);
+        }
+      });
       if(!Number.isFinite(minX)||!Number.isFinite(minY)||!Number.isFinite(minZ))return {center:new T.Vector3(0,0.65,0),halfX:5.1,halfY:1,halfZ:5.1};
       return {center:new T.Vector3((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2),halfX:(maxX-minX)/2,halfY:(maxY-minY)/2,halfZ:(maxZ-minZ)/2};
     }
@@ -169,6 +177,7 @@
       const aspect=width/height;
       const base=playing ? Math.max(5.1,7.7/aspect) : Math.max(extent.rz*0.96, extent.rx*1.20/aspect);
       let half=base/zoom;
+      let fixedDepthHalf=0;
       let distance=Math.max(45,Math.hypot(extent.rx,extent.rz)*1.85);
       let desiredPosition,desiredTarget=target.clone();
       if(camera===firstPersonCamera&&actor){
@@ -186,11 +195,14 @@
           const upX=-Math.sin(yaw)*Math.sin(pitch),upY=Math.cos(pitch),upZ=-Math.cos(yaw)*Math.sin(pitch);
           const projectedHalfWidth=Math.abs(rightX)*bounds.halfX+Math.abs(rightZ)*bounds.halfZ;
           const projectedHalfHeight=Math.abs(upX)*bounds.halfX+Math.abs(upY)*bounds.halfY+Math.abs(upZ)*bounds.halfZ;
+          const viewX=Math.sin(yaw)*Math.cos(pitch),viewY=Math.sin(pitch),viewZ=Math.cos(yaw)*Math.cos(pitch);
+          fixedDepthHalf=Math.abs(viewX)*bounds.halfX+Math.abs(viewY)*bounds.halfY+Math.abs(viewZ)*bounds.halfZ;
+          distance=Math.max(distance,fixedDepthHalf+1);
           half=Math.max(half,Math.max(projectedHalfHeight,projectedHalfWidth/aspect)*1.08);
         }
         if(playing&&cameraMode==='topDown')camera.up.set(0,0,-1);else camera.up.set(0,1,0);
         camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-        camera.far=distance+extent.rx+extent.rz+100;
+        camera.far=distance+Math.max(extent.rx+extent.rz+100,fixedDepthHalf+10);
         camera.updateProjectionMatrix();
         desiredPosition=new T.Vector3(
           desiredTarget.x+Math.sin(yaw)*Math.cos(pitch)*distance,

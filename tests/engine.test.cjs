@@ -1170,6 +1170,8 @@ test('fixed HTML camera fits wide, deep and elevated level geometry in the viewp
   for(const object of scene.objects){object.x*=3;object.z*=2.5;}
   const distant=scene.objects.find(object=>object.type==='rock');
   distant.x+=18;distant.y+=8;distant.z-=14;
+  const tall=scene.objects.find(object=>object.type==='tree');
+  tall.scale=4;tall.scale3=[1,20,1];
   const h=gameHarness(false,undefined,undefined,undefined,undefined,scene,{playerCameraSettings:true});
   try{
     h.game.setCameraMode('fixed');h.start(scene);h.tick(3);
