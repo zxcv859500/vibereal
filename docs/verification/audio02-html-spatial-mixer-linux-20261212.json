@@ -50,7 +50,24 @@
       "reviewed_head_sha": "2a4eb10d529cc55176c11fe6846ea84371a6e939",
       "result": "one actionable finding: native authoring exposed a bus that native playback ignores",
       "top_level_comment": "https://github.com/zxcv859500/vibereal/pull/229#issuecomment-7648123164",
-      "resolution": "renamed the shared action field to standalone HTML mixer bus and clarified the native-preview limitation in AI guidance; re-review pending"
+      "resolution": "renamed the shared action field to standalone HTML mixer bus and clarified the native-preview limitation in AI guidance"
+    },
+    {
+      "reviewed_head_sha": "d4bed83c22d85b7d375bfe7c1ea35581f3946dd5",
+      "result": "no actionable findings",
+      "top_level_comment": "https://github.com/zxcv859500/vibereal/pull/229#issuecomment-7648207302"
     }
-  ]
+  ],
+  "github": {
+    "pull_request": 229,
+    "final_reviewed_head_sha": "d4bed83c22d85b7d375bfe7c1ea35581f3946dd5",
+    "merge_commit_sha": "5e7eddafb59aaba68f430bcc8206a8906560e2c4",
+    "merged_at": "2026-12-12T08:27:47Z",
+    "first_review_comment": "https://github.com/zxcv859500/vibereal/pull/229#issuecomment-7648123164",
+    "finding_resolution_comment": "https://github.com/zxcv859500/vibereal/pull/229#issuecomment-7648193550",
+    "final_re_review_comment": "https://github.com/zxcv859500/vibereal/pull/229#issuecomment-7648207302",
+    "workflow_run_status": "not queried; no Actions were started or rerun",
+    "local_results_posted_as_github_status_checks": false,
+    "local_and_remote_feature_branches_deleted": true
+  }
 }
