@@ -146,4 +146,4 @@ assert '{"assetId", selectedAssetID}' in replace_handler
 assert '{"replacementAssetId", replacement.first}' in replace_handler
 assert 'dockHeight = std::clamp(h / 4, 189, 225);' in windows
 
-print("PASS: PNG project assets are portable in storage and handled by both native libraries")
+print("PASS: PNG asset-library source wiring assertions")

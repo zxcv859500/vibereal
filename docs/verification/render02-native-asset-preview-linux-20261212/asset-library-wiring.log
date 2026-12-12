@@ -1,1 +1,1 @@
-PASS: PNG project assets are portable in storage and handled by both native libraries
+PASS: PNG asset-library source wiring assertions

@@ -1,6 +1,6 @@
 {
   "feature": "RENDER-02 native asset-library base-color texture preview slice",
-  "verified_at_utc": "2026-12-12T13:16:07Z",
+  "verified_at_utc": "2026-12-12T13:21:34Z",
   "base_commit": "1bee5f33135325765fe035686d81a22e1d4f809d",
   "environment": "Cloud Linux x86_64; quota-free local CPU verification; g++ C++17",
   "behavior": [
@@ -18,7 +18,7 @@
     },
     {
       "command": "python3 tests/native_png_asset_library_wiring.py",
-      "result": "PASS",
+      "result": "PASS (static source wiring assertions only)",
       "log": "asset-library-wiring.log"
     },
     {
@@ -45,18 +45,19 @@
     "native/desktop/windows/asset_library.cpp": "518191b3c8dfe799e3626f4078bdf219ecf2a0bcd6d7befa5b41353ffc4f6caf",
     "tests/native_mesh_thumbnail.cpp": "aa05081f0c10a74dc359fa25385de7879ba4873b684a13fcda9b45e155ef02f8",
     "tests/native_mesh_thumbnail.py": "6b658bfbbd96474e7b6b93bdc3607cd4ee740253d7f320d0ea4b47509b3a37f2",
-    "tests/native_png_asset_library_wiring.py": "5bf50f1a23db8a747147c447c8c7c3aba5e22760f97a225d195da57cbd5ec90c",
+    "tests/native_png_asset_library_wiring.py": "c5797d1c8cdd665752d3fbed62704db92e8b44834ddb8d7a7aab29a8f5a6513b",
     "tools/build_macos_desktop.py": "56e6d6ae6ea950f59124d826256e1cfcd7d846b72ced26a9107868ac6430e54f",
     "tools/build_windows_desktop.py": "3996712b0e82b55edfae32cf2dd64823359fa32f5239d241b2ccdefceeec199d"
   },
   "log_sha256": {
     "docs/verification/render02-native-asset-preview-linux-20261212/native-mesh-thumbnail.log": "4c9e45cd06f1e3f69db87c76f7a0cda43c1b3fd07d6cf3159ab1a97f9229d416",
-    "docs/verification/render02-native-asset-preview-linux-20261212/asset-library-wiring.log": "86d0eaf18188c60136c2e05f5e9f3fc22ca38bb03701be55230a3df33210965c",
+    "docs/verification/render02-native-asset-preview-linux-20261212/asset-library-wiring.log": "c12efaef0066740f8d9fc6c4d224abada1fbe00f90d4483dc6a7ea07d17ee58a",
     "docs/verification/render02-native-asset-preview-linux-20261212/python-compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/verification/render02-native-asset-preview-linux-20261212/diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "github_actions": "This local verification is not a GitHub status check. No workflow was manually started, rerun or cancelled.",
   "limitations": [
+    "The wiring script asserts source-text patterns only; it is not a native build or runtime test.",
     "The Linux checks cover the shared CPU renderer and source wiring only; they do not compile either native GUI target.",
     "xcrun and the x86_64/aarch64 LLVM-MinGW cross compilers are unavailable in this environment, so macOS and Windows desktop builds were not run.",
     "No macOS or Windows desktop app, physical GPU, Metal, OpenGL, D3D11 viewport, or packaged native game was exercised.",
