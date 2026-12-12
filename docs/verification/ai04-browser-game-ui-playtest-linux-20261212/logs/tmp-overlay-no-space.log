@@ -1,0 +1,2 @@
+Initial local Go test attempt could not create testing.TempDir under /tmp because the shared overlay filesystem had only 64 MiB free; no affected test ran.
+Resolved by setting TMPDIR and GOTMPDIR to task-specific paths under /dev/shm. Shared Go build cache was retained.

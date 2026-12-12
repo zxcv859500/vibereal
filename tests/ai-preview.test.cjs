@@ -110,9 +110,18 @@ test('browser editor runs headless playtests and stages repair candidates for re
   assert.match(html, /id="prompt-mode-toggle"[^>]*>자동 플레이 검사/);
   assert.match(editor, /fetch\("\/api\/playtest\/run"/);
   assert.match(editor, /backend\("\/api\/playtest\/repair","POST",\{scene:context,reportId\}/);
-  assert.match(editor, /addPlaytestRepairAction\(waiting,report,context,baseRevision\)/);
+  assert.match(editor, /if \(!uiProject\) addPlaytestRepairAction\(waiting,report,sceneContext,baseRevision\)/);
   assert.match(editor, /button\.disabled = disabled \|\| conflict \|\| Number\(button\.dataset\.revision\) !== revision/);
   assert.match(editor, /await reviewPlan\(summary,changes\);[\s\S]*?apply\(candidate,selectedId\);/);
+});
+
+test('browser Game UI projects are preserved and sent whole to headless playtests', () => {
+  const editor = web('editor.js');
+  assert.doesNotMatch(editor, /&& !project\.ui/);
+  assert.match(editor, /currentProjectDocument\(sceneContext\)/);
+  assert.match(editor, /const payload = context\?\.levels \? \{project:context,prompt\} : \{scene:context,prompt\}/);
+  assert.match(editor, /if \(!uiProject\) addPlaytestRepairAction\(waiting,report,sceneContext,baseRevision\)/);
+  assert.match(editor, /UI 버튼 \$\{step\.uiAction\.screenId\}\/\$\{step\.uiAction\.nodeId\}/);
 });
 
 test('provider selection restores its saved model and endpoint profile', () => {

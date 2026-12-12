@@ -83,7 +83,6 @@ func TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve(t *testin
 		{"prefab instance", func(p *GameProject) { p.PrefabInstances = []PrefabInstance{{ID: "instance"}} }, "프리팹"},
 		{"prefab rule order", func(p *GameProject) { p.PrefabRuleOrders["level-start"] = []PrefabRuleSlot{} }, "프리팹"},
 		{"custom component", func(p *GameProject) { p.ComponentTypes = []ComponentTypeDefinition{{ID: "custom"}} }, "사용자 컴포넌트"},
-		{"game UI", func(p *GameProject) { p.UI = &GameUI{} }, "게임 UI"},
 		{"identity", func(p *GameProject) { p.Identity = saveIdentityFixture(t) }, "식별"},
 		{"release settings", func(p *GameProject) { p.Release = releaseSettingsFixture() }, "출시 설정"},
 	}
@@ -95,6 +94,21 @@ func TestBrowserProjectCompatibilityRejectsDataTheEditorCannotPreserve(t *testin
 				t.Fatalf("unsupported project data was not explained: %v", err)
 			}
 		})
+	}
+}
+
+func TestBrowserProjectPreservesGameUIForHeadlessPlaytests(t *testing.T) {
+	want := gameUITestProject(t)
+	if err := browserProjectCompatibilityError(want); err != nil {
+		t.Fatalf("preservable Game UI project was rejected by the browser editor: %v", err)
+	}
+	raw, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal("marshal Game UI project:", err)
+	}
+	got, err := parseBrowserProjectDocument(raw)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("browser project document changed Game UI data: err=%v", err)
 	}
 }
 

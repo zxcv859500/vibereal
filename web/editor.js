@@ -115,7 +115,7 @@
       && (!project.prefabInstances || project.prefabInstances.length === 0)
       && (!project.prefabRuleOrders || Object.keys(project.prefabRuleOrders).length === 0)
       && (!project.componentTypes || project.componentTypes.length === 0)
-      && !project.ui && !project.identity && !project.release);
+      && !project.identity && !project.release);
   }
   const providerName = () => ({local: "로컬 명령", openai: "OpenAI", ollama: "Ollama"})[settings.provider] || "로컬 명령";
   const backend = async (path, method = "GET", body, signal) => {
@@ -865,7 +865,9 @@
     toggle.classList.toggle("active",playtestMode);
     $("context-label").lastElementChild.textContent = playtestMode ? "게임 조건 검사" : "현재 장면";
     $("prompt").setAttribute("aria-label",playtestMode ? "자동 플레이 검사 조건" : "장면 변경 요청");
-    $("prompt-hint").textContent = playtestMode ? "OpenAI 또는 Ollama로 실제 입력을 검사합니다" : "Enter로 적용 · Shift+Enter 줄바꿈";
+    $("prompt-hint").textContent = playtestMode
+      ? (browserProject?.ui ? "게임 UI 버튼을 실제 런타임에서 눌러 검사합니다" : "OpenAI 또는 Ollama로 실제 입력을 검사합니다")
+      : "Enter로 적용 · Shift+Enter 줄바꿈";
     const send = $("send-prompt");
     const cancellable = pending && Boolean(planController);
     send.disabled = !cancellable && (disabled || !$("prompt").value.trim());
@@ -891,10 +893,11 @@
     $("prompt").focus();
   }
   async function requestPlaytest(context, prompt, signal) {
+    const payload = context?.levels ? {project:context,prompt} : {scene:context,prompt};
     const response = await fetch("/api/playtest/run", {
       method:"POST", cache:"no-store", signal,
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({scene:context,prompt}),
+      body:JSON.stringify(payload),
     });
     const report = await response.json().catch(() => ({}));
     if (!response.ok && !report.id) {
@@ -927,6 +930,10 @@
     const lines = [labels[report.status] || "자동 플레이 검사가 끝났습니다."];
     if (report.summary) lines.push(String(report.summary));
     if (report.steps?.length) lines.push(`실행 단계 ${report.steps.length}개`);
+    for (const step of (report.steps || [])) {
+      if (step.uiAction)
+        lines.push(`단계 ${step.step} · UI 버튼 ${step.uiAction.screenId}/${step.uiAction.nodeId}`);
+    }
     for (const diagnostic of (report.diagnostics || []).slice(0,8)) {
       const location = diagnostic.step ? `단계 ${diagnostic.step} · ${diagnostic.phase}` : `준비 · ${diagnostic.phase}`;
       lines.push(`${location}: ${diagnostic.message}`);
@@ -958,7 +965,9 @@
       return;
     }
     const baseRevision = revision;
-    const context = copy(scene);
+    const sceneContext = copy(scene);
+    const context = browserProject ? currentProjectDocument(sceneContext) : sceneContext;
+    const uiProject = Boolean(browserProject?.ui);
     pending = true;
     planController = new AbortController();
     $("prompt").value = "";
@@ -970,7 +979,7 @@
       assertPlanIsCurrent(baseRevision);
       waiting.querySelector(".message-body").textContent = playtestReportText(report);
       waiting.classList.toggle("error",["failed","error"].includes(report.status));
-      addPlaytestRepairAction(waiting,report,context,baseRevision);
+      if (!uiProject) addPlaytestRepairAction(waiting,report,sceneContext,baseRevision);
     } catch (error) {
       waiting.classList.add("error");
       const message = error.name === "AbortError" ? "요청을 취소했습니다." : (error.message || "자동 플레이 검사를 실행할 수 없습니다.");

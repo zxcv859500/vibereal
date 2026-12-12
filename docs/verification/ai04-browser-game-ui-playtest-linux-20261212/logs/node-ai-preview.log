@@ -1,0 +1,21 @@
+✔ semantic preview covers scene, object, model, component, body and portal edits (8.393467ms)
+✔ preview reports object and shared asset additions, deletions and geometry changes (0.63989ms)
+✔ logic diffs identify new keyed entries once and an unchanged scene is empty (0.663465ms)
+✔ object key order alone does not produce a semantic change (0.339669ms)
+✔ keyed action order changes are visible because priority can affect behavior (0.555102ms)
+✔ preview limits long plans and labels the omitted change count (0.705948ms)
+✔ editor loads the preview before use and rechecks revision and storage conflict after review (2.457345ms)
+✔ browser editor runs headless playtests and stages repair candidates for review (1.597946ms)
+✔ browser Game UI projects are preserved and sent whole to headless playtests (1.212628ms)
+✔ provider selection restores its saved model and endpoint profile (3.579318ms)
+✔ named provider profiles can be saved and deleted through settings API (0.639289ms)
+✔ editor surfaces provider reported tokens and clearly labels unavailable costs (0.517837ms)
+✔ native clients use the staged preview protocol and explicit confirmation packets (2.316755ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 165.001122
