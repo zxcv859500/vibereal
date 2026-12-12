@@ -10,7 +10,7 @@
       "Choose literal or game-variable input per boolean, number, and string project-function parameter.",
       "Offer only variables with the parameter type that exist on every level where the screen applies.",
       "Evaluate variables at click time in standalone HTML.",
-      "Reopen and edit supported direct variable references; preserve unsupported expressions and mismatched references unchanged.",
+      "Reopen and edit supported direct variable references; preserve unsupported expressions and references unavailable under the selected screen-level scope unchanged.",
       "Update the Game UI contract, roadmap, and remaining-work evidence.",
       "Preserve an existing function variable argument when its referenced variable is unavailable under a newly selected screen level scope; restore editing when its declaring level is selected again."
     ],
@@ -43,7 +43,7 @@
     },
     {
       "command": "GOCACHE=/dev/shm/vibereal-shared-gocache GOTMPDIR=/dev/shm TMPDIR=/dev/shm/vibereal-ui02-variable-html-tmp CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
-      "result": "PASS: exported HTML read live number, boolean and string variables as project-function arguments; the function returned 9 after the preceding ordered actions set coins to 7."
+      "result": "PASS: exported HTML observed all three runtime argument types: number coins changed from 7 to returned 9; boolean false returned 0 and true returned 9; a live string signal value returned into the bound game label (inactive → 완료)."
     },
     {
       "command": "node --check web/game-ui/designer-dialog.js && node --check tests/browser-game-ui-authoring.cjs && node --check tests/browser-game-ui.cjs && git diff --check",
@@ -64,13 +64,14 @@
       "base_sha": "701eaa82bf13f6af4cb89c55facce9eb1c0ad024",
       "created_at": "2026-12-12T23:23:14Z"
     },
-    "workflow_snapshot_head_sha": "7b840e47b1e953f5d2bf758f0079a97491abe113",
+    "workflow_snapshot_head_sha": "f5597b52244bad6f7a06e6366cf96ecf01ca6c50",
     "workflow_runs": [],
     "combined_status_contexts": [],
     "review_submissions": [],
     "inline_review_threads": [],
     "actions_manually_started_retried_or_cancelled": false,
-    "local_results_are_github_checks": false
+    "local_results_are_github_checks": false,
+    "workflow_snapshot_observed_at": "2026-12-12T23:41:43Z"
   },
   "review_rounds": [
     {
@@ -82,19 +83,31 @@
     {
       "round": "plan/evidence R1",
       "head_sha": "ffd348604a723811d32f945000a15f1d2dc049ad",
-      "result": "P3: add verified_source_commit and test unavailable variable references; both addressed in this evidence revision",
+      "result": "P3: add verified_source_commit and test unavailable variable references; both addressed in next revision",
       "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7662034523"
+    },
+    {
+      "round": "code R2",
+      "head_sha": "179da73388cecbbcb173051d099ecb315c22879d",
+      "result": "no actionable findings",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7662082920"
+    },
+    {
+      "round": "plan/evidence R2",
+      "head_sha": "179da73388cecbbcb173051d099ecb315c22879d",
+      "result": "P3: prove boolean/string runtime arguments and narrow unavailable-reference scope; addressed in next revision",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/245#issuecomment-7662110964"
     }
   ],
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "1c314d08ecd28ddffc64a389d12ea591a8cca92a4aeb55c40ff6fda11a5b9601",
     "docs/REMAINING-WORK.ko.md": "13ede373f29f0344c3868b10b6a73fa66ad3f129dd8b4e896deb0a0bf701febf",
     "docs/ROADMAP.ko.md": "a7dc02a4c90b316496102de2eb3eba28694eafc3b4f36743be85597b00cc1cdc",
-    "internal/studio/export_release_html_test.go": "7dfc97acce96ab4b68155358d8b5a97a07d6a8cd35f7094531a019bf9cffb8a7",
+    "internal/studio/export_release_html_test.go": "57c753699ec284288c354959c33f43f13c2ca1047e181cb1e80a96b39085b556",
     "tests/browser-game-ui-authoring.cjs": "7135fe8b07ab85946013c4e9d18c150802f7579430de3d56021c4121c34b8cb4",
-    "tests/browser-game-ui.cjs": "b7c1ce78ede268934834c29b996296d1ec2c42f944ab0286224004ce11111196",
+    "tests/browser-game-ui.cjs": "f667a0b4ae512a9b91e4a35fdb068573ed187e0944b8fd50c5cb0c9c208f38ac",
     "web/game-ui/designer-dialog.js": "79bac79c90c3d0b199155c3110ef939129deffe1ccf5b0f0582b97613a675dbf"
   },
-  "verified_source_commit": "701cca25f6e4ed44c3b3e757b6e0dd77845c9c2d",
+  "verified_source_commit": "f5597b52244bad6f7a06e6366cf96ecf01ca6c50",
   "documentation_snapshot_commit": "ffd348604a723811d32f945000a15f1d2dc049ad"
 }
