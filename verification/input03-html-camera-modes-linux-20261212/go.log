@@ -1,5 +1,5 @@
 === RUN   TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave
---- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave (0.03s)
+--- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleAndBrowserSave (0.02s)
 === RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding
 === RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1
 === RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2
@@ -8,8 +8,8 @@
 === RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/10
 === RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11
 === RUN   TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/13
---- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding (0.14s)
-    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1 (0.02s)
+--- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding (0.13s)
+    --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/1 (0.01s)
     --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/2 (0.02s)
     --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/3 (0.02s)
     --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/8 (0.02s)
@@ -17,20 +17,20 @@
     --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/11 (0.02s)
     --- PASS: TestGameReleaseHTMLUsesCorePayloadAndAuthoredBranding/13 (0.02s)
 === RUN   TestGameReleaseHTMLDefaultsAndInheritedTitle
---- PASS: TestGameReleaseHTMLDefaultsAndInheritedTitle (0.03s)
+--- PASS: TestGameReleaseHTMLDefaultsAndInheritedTitle (0.04s)
 === RUN   TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency
 --- PASS: TestGameReleaseHTMLKeepsPortableTexturedMeshAndImageDependency (0.01s)
 === RUN   TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade
---- PASS: TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade (0.01s)
+--- PASS: TestGameReleaseHTMLRetainsBuiltinGameplayValidationAfterFormatDowngrade (0.02s)
 === RUN   TestGameReleaseHTMLExportsReferencedWAVAudio
 --- PASS: TestGameReleaseHTMLExportsReferencedWAVAudio (0.01s)
 === RUN   TestGameReleaseHTMLRetainsUnsupportedFormat12Guard
 --- PASS: TestGameReleaseHTMLRetainsUnsupportedFormat12Guard (0.00s)
 === RUN   TestGameReleaseHTMLFormat13CoreAndFeatureGates
---- PASS: TestGameReleaseHTMLFormat13CoreAndFeatureGates (0.22s)
+--- PASS: TestGameReleaseHTMLFormat13CoreAndFeatureGates (0.21s)
 === RUN   TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides
---- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides (0.02s)
+--- PASS: TestGameReleaseHTMLCompilesDynamicActorLifecycleFromPrefabOverrides (0.03s)
 === RUN   TestGameReleaseHTMLPortalProgressIdentity
---- PASS: TestGameReleaseHTMLPortalProgressIdentity (0.01s)
+--- PASS: TestGameReleaseHTMLPortalProgressIdentity (0.00s)
 PASS
-ok  	vibereal.studio/editor/internal/studio	0.489s
+ok  	vibereal.studio/editor/internal/studio	0.473s

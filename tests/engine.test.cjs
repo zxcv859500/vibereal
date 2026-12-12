@@ -1164,3 +1164,25 @@ test('fixed HTML camera frames levels translated away from world origin',()=>{
       'the fixed view is calculated from level bounds so an offset player stays inside the viewport: '+projected.toArray().join(','));
   }finally{h.game.dispose();}
 });
+
+test('fixed HTML camera fits wide, deep and elevated level geometry in the viewport',()=>{
+  const scene=engine.starter();
+  for(const object of scene.objects){object.x*=3;object.z*=2.5;}
+  const distant=scene.objects.find(object=>object.type==='rock');
+  distant.x+=18;distant.y+=8;distant.z-=14;
+  const h=gameHarness(false,undefined,undefined,undefined,undefined,scene,{playerCameraSettings:true});
+  try{
+    h.game.setCameraMode('fixed');h.start(scene);h.tick(3);
+    for(const object of scene.objects){
+      const mesh=h.mesh(object.id);
+      if(!mesh?.geometry)continue;
+      mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
+      const box=mesh.geometry.boundingBox;
+      for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+        const projected=new three.Vector3(x,y,z).applyMatrix4(mesh.matrixWorld).project(h.camera());
+        assert.ok(Math.abs(projected.x)<1&&Math.abs(projected.y)<1&&projected.z>-1&&projected.z<1,
+          'fixed framing contains every rendered bounds corner for '+object.id+': '+projected.toArray().join(','));
+      }
+    }
+  }finally{h.game.dispose();}
+});

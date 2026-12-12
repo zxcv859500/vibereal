@@ -84,7 +84,7 @@
     const lookAt=new T.Vector3(), ray=new T.Raycaster(), ndc=new T.Vector2();
     let target=new T.Vector3(0,0,0), yaw=0.56, pitch=0.53, zoom=1;
     const cameraModes=new Set(['follow','firstPerson','topDown','fixed']);
-    let cameraMode=cameraModes.has(options.cameraMode)?options.cameraMode:'follow',fixedCameraTarget=null,cameraTransition=null,cameraObstructionDistance=null,cameraObstructionElapsed=0;
+    let cameraMode=cameraModes.has(options.cameraMode)?options.cameraMode:'follow',fixedCameraBoundsCache=null,cameraTransition=null,cameraObstructionDistance=null,cameraObstructionElapsed=0;
     let mode='edit', actor=null, score=0, remaining=null;
     let runtime=null, generation=0, jumps=0,uiViewportRevision=1,uiViewportSize=null;
     let previousRenderPoses=null,currentRenderPoses=null,previousRenderAt=0,currentRenderAt=0;
@@ -128,16 +128,17 @@
       return viewport;
     }
 
-    function fixedCameraCenter(){
+    function fixedCameraBounds(){
       const transforms=H.world(scene.objects);
-      let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
       for(const object of scene.objects){
         const matrix=transforms.get(object.id),position=H.position(matrix),radius=Math.max(...H.lengths(matrix))*1.2+1.6;
         minX=Math.min(minX,position[0]-radius);maxX=Math.max(maxX,position[0]+radius);
+        minY=Math.min(minY,position[1]-radius);maxY=Math.max(maxY,position[1]+radius);
         minZ=Math.min(minZ,position[2]-radius);maxZ=Math.max(maxZ,position[2]+radius);
       }
-      if(!Number.isFinite(minX)||!Number.isFinite(minZ))return new T.Vector3(0,0.65,0);
-      return new T.Vector3((minX+maxX)/2,0.65,(minZ+maxZ)/2);
+      if(!Number.isFinite(minX)||!Number.isFinite(minY)||!Number.isFinite(minZ))return {center:new T.Vector3(0,0.65,0),halfX:5.1,halfY:1,halfZ:5.1};
+      return {center:new T.Vector3((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2),halfX:(maxX-minX)/2,halfY:(maxY-minY)/2,halfZ:(maxZ-minZ)/2};
     }
 
     function updateCamera(delta, instant=false) {
@@ -167,7 +168,7 @@
       }
       const aspect=width/height;
       const base=playing ? Math.max(5.1,7.7/aspect) : Math.max(extent.rz*0.96, extent.rx*1.20/aspect);
-      const half=base/zoom;
+      let half=base/zoom;
       let distance=Math.max(45,Math.hypot(extent.rx,extent.rz)*1.85);
       let desiredPosition,desiredTarget=target.clone();
       if(camera===firstPersonCamera&&actor){
@@ -179,8 +180,13 @@
       }else{
         if(playing&&cameraMode==='topDown'){yaw=0;pitch=1.52;}
         if(playing&&cameraMode==='fixed'){
-          if(!fixedCameraTarget)fixedCameraTarget=fixedCameraCenter();
-          desiredTarget.copy(fixedCameraTarget);target.copy(fixedCameraTarget);
+          if(!fixedCameraBoundsCache)fixedCameraBoundsCache=fixedCameraBounds();
+          desiredTarget.copy(fixedCameraBoundsCache.center);target.copy(fixedCameraBoundsCache.center);
+          const bounds=fixedCameraBoundsCache,rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
+          const upX=-Math.sin(yaw)*Math.sin(pitch),upY=Math.cos(pitch),upZ=-Math.cos(yaw)*Math.sin(pitch);
+          const projectedHalfWidth=Math.abs(rightX)*bounds.halfX+Math.abs(rightZ)*bounds.halfZ;
+          const projectedHalfHeight=Math.abs(upX)*bounds.halfX+Math.abs(upY)*bounds.halfY+Math.abs(upZ)*bounds.halfZ;
+          half=Math.max(half,Math.max(projectedHalfHeight,projectedHalfWidth/aspect)*1.08);
         }
         if(playing&&cameraMode==='topDown')camera.up.set(0,0,-1);else camera.up.set(0,1,0);
         camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
@@ -889,7 +895,7 @@
       if(savedView) {
         target.copy(savedView.target); yaw=savedView.yaw; pitch=savedView.pitch; zoom=savedView.zoom; savedView=null;
       }
-      fixedCameraTarget=null;cameraTransition=null;cameraObstructionDistance=null;cameraObstructionElapsed=0;camera=editorCamera;
+      fixedCameraBoundsCache=null;cameraTransition=null;cameraObstructionDistance=null;cameraObstructionElapsed=0;camera=editorCamera;
       resetMeshes();
       select(selectedIds);
       updateCamera(0,true);
@@ -1009,7 +1015,7 @@
         if (remaining!==null && Number.isFinite(entry.visit?.remaining)) remaining=Math.ceil(entry.visit.remaining);
       }
       lastTime=performance.now();
-      yaw=cameraMode==='topDown'?0:0.34; pitch=cameraMode==='topDown'?1.52:0.62; zoom=1;fixedCameraTarget=options.playerCameraSettings===true&&cameraMode==='fixed'?fixedCameraCenter():null;cameraTransition=null;
+      yaw=cameraMode==='topDown'?0:0.34; pitch=cameraMode==='topDown'?1.52:0.62; zoom=1;fixedCameraBoundsCache=options.playerCameraSettings===true&&cameraMode==='fixed'?fixedCameraBounds():null;cameraTransition=null;
       updateCamera(0,true);
       canvas.focus({preventScroll:true});
       tell('엔진 시작 중…');
@@ -1088,6 +1094,7 @@
       const fromPosition=camera.position.clone(),fromDirection=camera.getWorldDirection(new T.Vector3()).normalize();
       const fromTarget=fromPosition.clone().addScaledVector(fromDirection,camera===firstPersonCamera?12:Math.max(1,camera.position.distanceTo(target)));
       cameraMode=value;
+      fixedCameraBoundsCache=value==='fixed'?fixedCameraBounds():null;
       if(value==='topDown'){yaw=0;pitch=1.52;}else if(value==='follow'||value==='fixed'){yaw=0.34;pitch=0.62;}
       cameraTransition={fromPosition,fromTarget,remaining:0.38};
       updateCamera(0,false);
