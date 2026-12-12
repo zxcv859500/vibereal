@@ -102,12 +102,6 @@
   "independent_reviews": [
     {
       "reviewer": "independent code reviewer",
-      "head": "eb91292092e9493397d3f6faf49abfc00b5efb47",
-      "result": "no actionable findings on the macOS Objective-C type fix",
-      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/232#issuecomment-7651245921"
-    },
-    {
-      "reviewer": "independent code reviewer",
       "head": "1fcda2608f1bc51c1705b55fc53575ae8b5825ec",
       "result": "no actionable findings on the Windows compile fix"
     },
@@ -115,13 +109,25 @@
       "reviewer": "independent documentation reviewer",
       "head": "1fcda2608f1bc51c1705b55fc53575ae8b5825ec",
       "result": "no actionable mismatch in run history, pending push status, or Linux verification provenance"
+    },
+    {
+      "reviewer": "independent code reviewer",
+      "head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
+      "result": "no actionable findings; Windows fix unchanged from reviewed code commit",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/232#issuecomment-7651378951"
+    },
+    {
+      "reviewer": "independent documentation reviewer",
+      "head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
+      "result": "no actionable mismatch in failure history, fix provenance, pending run, or local-vs-GitHub evidence",
+      "conversation_comment": "https://github.com/zxcv859500/vibereal/pull/232#issuecomment-7651425574"
     }
   ],
   "github": {
     "pull_request": 232,
-    "reviewed_head": "eb91292092e9493397d3f6faf49abfc00b5efb47",
-    "pending_local_fix_commit": "1fcda2608f1bc51c1705b55fc53575ae8b5825ec",
-    "pending_local_fix_pushed_at_snapshot": false,
+    "reviewed_head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
+    "latest_windows_compile_fix_commit": "1fcda2608f1bc51c1705b55fc53575ae8b5825ec",
+    "latest_windows_compile_fix_in_pr_head": true,
     "workflow_runs": [
       {
         "run_number": 253,
@@ -138,9 +144,16 @@
         "conclusion": "failure",
         "failure": "The Mac package build passed the macOS helper, then the LLVM-MinGW Windows player build failed: TBS_HOTTRACK was undefined twice and input() lacked a forward declaration.",
         "fix_commit": "1fcda2608f1bc51c1705b55fc53575ae8b5825ec"
+      },
+      {
+        "run_number": 255,
+        "head": "ed936ba1c85f043684f595f65632378d9d8efe0d",
+        "status": "in_progress",
+        "conclusion": null,
+        "last_observed": "2026-12-12T12:17:17Z"
       }
     ],
-    "status_snapshot_at": "2026-12-12T12:05:39Z",
+    "status_snapshot_at": "2026-12-12T12:17:17Z",
     "combined_status_context_count": 0,
     "local_results_posted_as_github_status_checks": false
   }
