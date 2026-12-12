@@ -33,11 +33,28 @@ async function main(){
     });
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
     const address=server.address();
-    const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+    const page=await browser.newPage({viewport:{width:1280,height:720},locale:'en-US'}),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
     await page.goto(`http://127.0.0.1:${address.port}/game.html`);
     const button=id=>page.locator('button[data-ui-node="'+id+'"]');
+    try{await button('new_game').waitFor({state:'visible',timeout:15000});}
+    catch(error){const diagnostic=await page.evaluate(()=>({state:document.querySelector('#state')?.textContent,ui:document.querySelector('#world')?.innerText,languageRow:document.querySelector('#game-language-row')?.hidden,layout:typeof window.VibeGameUI,player:typeof window.VibeGameUIPlayer}));throw new Error('localized title button did not render: '+JSON.stringify({diagnostic,errors})+'; '+error.message);}
+    await page.locator('#input-settings').click();
+    await page.locator('#game-language-row').waitFor({state:'visible'});
+    const gameLanguage=page.locator('#game-language');
+    if(await gameLanguage.inputValue()!=='en'||(await button('new_game').textContent()).trim()!=='New Game')
+      throw new Error('browser en-US locale did not select and render the available English Game UI translation');
+    await gameLanguage.selectOption('');
+    if((await button('new_game').textContent()).trim()!=='새 게임 시작')throw new Error('basic locale did not restore the source Game UI copy');
+    await page.reload();
     await button('new_game').waitFor({state:'visible',timeout:15000});
+    await page.locator('#input-settings').click();
+    await page.locator('#game-language-row').waitFor({state:'visible'});
+    if(await gameLanguage.inputValue()!=='')throw new Error('selected basic locale did not persist after reload');
+    await gameLanguage.selectOption('en');
+    if((await button('new_game').textContent()).trim()!=='New Game')throw new Error('game language change did not update the live title button');
+    await page.locator('#close-input-settings').click();
     if(await button('quest_talk').isVisible())throw new Error('title phase exposed gameplay HUD before New Game');
     await button('new_game').click();
     await button('quest_talk').waitFor({state:'visible',timeout:15000});

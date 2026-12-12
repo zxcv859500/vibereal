@@ -105,6 +105,25 @@
     validate(next);
     return next;
   }
+  function setTranslation(ui, screenID, nodeID, locale, text) {
+    var next=clone(ui),screen=next.screens.find(function(item){return item.id===screenID;}),node=screen&&screen.nodes.find(function(item){return item.id===nodeID;});
+    if(!screen)throw new Error('화면을 찾을 수 없습니다.');
+    if(!node||!['text','button'].includes(node.type))throw new Error('번역할 텍스트 요소를 찾을 수 없습니다.');
+    if(layout.normalizeLocale(locale)!==locale)throw new Error('언어 코드는 ko, en-US, zh-Hans처럼 입력하세요.');
+    if(typeof text!=='string'||Array.from(text).length>1024||/[\uD800-\uDFFF]/u.test(text))throw new Error('번역 문구는 올바른 Unicode 1024자까지 입력할 수 있습니다.');
+    if(!node.translations)node.translations={};
+    if(!Object.hasOwn(node.translations,locale)&&Object.keys(node.translations).length>=8)throw new Error('텍스트 요소마다 언어를 8개까지 번역할 수 있습니다.');
+    node.translations[locale]=text;
+    next.version=Math.max(next.version,6);
+    validate(next);
+    return next;
+  }
+  function removeTranslation(ui,screenID,nodeID,locale) {
+    var next=clone(ui),screen=next.screens.find(function(item){return item.id===screenID;}),node=screen&&screen.nodes.find(function(item){return item.id===nodeID;});
+    if(!node||!node.translations||!Object.hasOwn(node.translations,locale))return next;
+    delete node.translations[locale];if(!Object.keys(node.translations).length)delete node.translations;
+    validate(next);return next;
+  }
   function createNode(ui, screenID, type, parentID, imageID) {
     var next = clone(ui), screen = next.screens.find(function (item) { return item.id === screenID; });
     if (!screen) throw new Error('화면을 찾을 수 없습니다.');
@@ -157,6 +176,6 @@
     return sizes;
   }
   function validate(ui) { layout.validateUI(ui,imageSizes(ui)); return ui; }
-  return {createTitleUI:createTitleUI,createScreen:createScreen,deleteScreen:deleteScreen,setButtonAction:setButtonAction,setBinding:setBinding,createNode:createNode,deleteNode:deleteNode,
+  return {createTitleUI:createTitleUI,createScreen:createScreen,deleteScreen:deleteScreen,setButtonAction:setButtonAction,setBinding:setBinding,setTranslation:setTranslation,removeTranslation:removeTranslation,createNode:createNode,deleteNode:deleteNode,
     imageSizes:imageSizes,validate:validate};
 }));

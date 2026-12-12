@@ -189,7 +189,7 @@ func TestGameUIStrictJSONAndUnicode(t *testing.T) {
 
 func TestGameUIReferencesTypesAndAuthoredBounds(t *testing.T) {
 	for name, mutate := range map[string]func(*GameProject){
-		"ui version":          func(p *GameProject) { p.UI.Version = 6 },
+		"ui version":          func(p *GameProject) { p.UI.Version = 7 },
 		"reference bounds":    func(p *GameProject) { p.UI.ReferenceSize[0] = 4097 },
 		"duplicate image":     func(p *GameProject) { p.UI.Images = append(p.UI.Images, p.UI.Images[0]) },
 		"duplicate screen":    func(p *GameProject) { p.UI.Screens = append(p.UI.Screens, p.UI.Screens[0]) },
@@ -348,6 +348,70 @@ func TestGameUIStringListBindingValidatesTypedGameArray(t *testing.T) {
 				t.Fatal("invalid string list fallback accepted")
 			}
 		})
+	}
+}
+
+func TestGameUILocalizedTextVersionBoundsRoundTripAndStrictJSON(t *testing.T) {
+	p := gameUITestProject(t)
+	p.UI.Version = gameUILocalizationVersion
+	var target *GameUINode
+	for i := range p.UI.Screens[0].Nodes {
+		if p.UI.Screens[0].Nodes[i].Type == "text" {
+			target = &p.UI.Screens[0].Nodes[i]
+			break
+		}
+	}
+	if target == nil {
+		t.Fatal("fixture has no static text node")
+	}
+	target.Translations = GameUITranslations{"en": "Start", "en-US": "Play", "zh-Hant": "開始"}
+	if err := p.validate(); err != nil {
+		t.Fatal("valid UI6 localized text rejected", err)
+	}
+	raw := gameUITestJSON(t, p)
+	read, err := parseProject(raw)
+	if err != nil || !bytes.Equal(raw, gameUITestJSON(t, read)) {
+		t.Fatal("UI6 translation round-trip changed project data", err)
+	}
+	clone := cloneGameUI(p.UI)
+	clone.Screens[0].Nodes[1].Translations["en"] = "changed"
+	if p.UI.Screens[0].Nodes[1].Translations["en"] == "changed" {
+		t.Fatal("cloned translations still share the source map")
+	}
+
+	legacy := p
+	legacy.UI = cloneGameUI(p.UI)
+	legacy.UI.Version = gameUIConditionalNavigationVersion
+	if err := legacy.validate(); err == nil {
+		t.Fatal("UI6 translations were accepted by UI5")
+	}
+	for _, locale := range []string{"EN", "en-us", "zh-hans", "en-US-u-ca-gregory"} {
+		bad := p
+		bad.UI = cloneGameUI(p.UI)
+		bad.UI.Screens[0].Nodes[1].Translations = GameUITranslations{locale: "text"}
+		if err := bad.validate(); err == nil {
+			t.Fatalf("noncanonical locale tag %q accepted", locale)
+		}
+	}
+	tooLong := p
+	tooLong.UI = cloneGameUI(p.UI)
+	tooLong.UI.Screens[0].Nodes[1].Translations = GameUITranslations{"en": strings.Repeat("😀", gameUITranslationsMaxNodeRunes+1)}
+	if err := tooLong.validate(); err == nil {
+		t.Fatal("translation over 1024 Unicode scalars accepted")
+	}
+	tooMany := p
+	tooMany.UI = cloneGameUI(p.UI)
+	tooMany.UI.Screens[0].Nodes[1].Translations = GameUITranslations{}
+	for _, locale := range []string{"en", "fr", "de", "es", "ja", "ko", "ru", "ar", "pt"} {
+		tooMany.UI.Screens[0].Nodes[1].Translations[locale] = locale
+	}
+	if err := tooMany.validate(); err == nil {
+		t.Fatal("more than eight locale resources accepted")
+	}
+
+	var translations GameUITranslations
+	if err := json.Unmarshal([]byte(`{"en":"one","en":"two"}`), &translations); err == nil {
+		t.Fatal("duplicate translation locale key was silently collapsed")
 	}
 }
 

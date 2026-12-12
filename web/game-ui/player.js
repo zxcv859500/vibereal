@@ -1,10 +1,11 @@
 /* DOM renderer and pointer bridge for the standalone HTML Game UI player. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var layout = typeof module === 'object' && module.exports ? require('./layout.js') : root.VibeGameUI;
+  var api = factory(layout);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VibeGameUIPlayer = api;
-}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (layout) {
   'use strict';
 
   function create(container, ui) {
@@ -27,7 +28,23 @@
     stage.appendChild(svg);
 
     var images = new Map(ui.images.map(function (image) { return [image.id, 'data:image/png;base64,' + image.png]; }));
-    var elements = new Map(), frame = null, send = null, pending = false, lastPointer = null;
+    var authoredNodes = new Map();
+    ui.screens.forEach(function (screen) { screen.nodes.forEach(function (node) {
+      authoredNodes.set(screen.id + ':' + node.id, node);
+    }); });
+    var elements = new Map(), frame = null, send = null, pending = false, lastPointer = null, locale = '';
+    var locales = Array.from(new Set(ui.screens.flatMap(function (screen) {
+      return screen.nodes.flatMap(function (node) { return Object.keys(node.translations || {}); });
+    }))).sort();
+    function matchingLocale(requested) {
+      var candidates = layout.localeCandidates(requested);
+      for (var i = 0; i < candidates.length; i++) if (locales.includes(candidates[i])) return candidates[i];
+      return '';
+    }
+    var preferred = typeof navigator !== 'undefined' ? (navigator.languages || [navigator.language || '']) : [];
+    for (var language of preferred) { locale = matchingLocale(language); if (locale) break; }
+    stage.lang = locale || 'ko';
+    stage.dir = locale.split('-')[0] === 'ar' ? 'rtl' : 'ltr';
 
     function tintFilter(color) {
       var key = color.toLowerCase(), existing = filters.get(key);
@@ -97,7 +114,10 @@
         image.style.filter = node.tint && node.tint.toLowerCase() !== '#ffffffff' ? tintFilter(node.tint) : 'none';
         element.style.backgroundColor = 'transparent';
       } else {
-        element.textContent = node.resolvedText === undefined ? node.text : node.resolvedText;
+        var authored = authoredNodes.get(node.screenId + ':' + node.id);
+        var renderedText=layout.resolveText(Object.assign({},node,{translations:authored?.translations}), locale);
+        element.textContent = renderedText;
+        if(node.type==='button')element.setAttribute('aria-label',renderedText);
         element.style.color = node.color;
         element.style.backgroundColor = node.background || 'transparent';
         element.style.fontSize = (node.fontSize * scale) + 'px';
@@ -135,6 +155,15 @@
       stage.dataset.frame = String(next.frame);
     }
 
+    function setLocale(value) {
+      if (value !== '' && !locales.includes(value)) return false;
+      locale = value;
+      stage.lang = locale || 'ko';
+      stage.dir = locale.split('-')[0] === 'ar' ? 'rtl' : 'ltr';
+      if (frame) render(frame, send);
+      return true;
+    }
+
     stage.addEventListener('pointerdown', function (event) {
       var rect = stage.getBoundingClientRect();
       lastPointer = {target: event.target, x: event.clientX - rect.left, y: event.clientY - rect.top};
@@ -162,6 +191,10 @@
 
     return {
       render: render,
+      locales: function () { return locales.slice(); },
+      locale: function () { return locale; },
+      matchLocale: matchingLocale,
+      setLocale: setLocale,
       dispose: function () { elements.forEach(function (entry) { entry.element.remove(); }); elements.clear(); stage.remove(); frame = null; send = null; }
     };
   }

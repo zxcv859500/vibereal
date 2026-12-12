@@ -9,7 +9,13 @@
   'use strict';
   function create(options) {
     var dialog = document.getElementById('game-ui-dialog');
-    var draft = null, selectedScreenID = '', selectedNodeID = '', renderer = null, saving = false, importing = false, editorEpoch = 0;
+    var draft = null, selectedScreenID = '', selectedNodeID = '', previewLocale = '', selectedTranslationLocale = 'en', renderer = null, saving = false, importing = false, editorEpoch = 0;
+    var localeOptions = [
+      {value:'ko',label:'한국어 (ko)'},{value:'en',label:'English (en)'},{value:'en-US',label:'English · United States (en-US)'},
+      {value:'ja',label:'日本語 (ja)'},{value:'zh-Hans',label:'简体中文 (zh-Hans)'},{value:'zh-Hant',label:'繁體中文 (zh-Hant)'},
+      {value:'fr',label:'Français (fr)'},{value:'de',label:'Deutsch (de)'},{value:'es',label:'Español (es)'},
+      {value:'pt-BR',label:'Português · Brasil (pt-BR)'},{value:'ru',label:'Русский (ru)'},{value:'ar',label:'العربية (ar)'}
+    ];
     var actionError = '', previewError = '', lastImportedImageID = '';
     var $ = function (id) { return document.getElementById(id); };
     function element(tag, text, className) {
@@ -24,7 +30,7 @@
       return wrapper;
     }
     function textControl(value, maxLength, onChange) {
-      var control = element('input'); control.type='text'; control.maxLength=maxLength; control.value=value;
+      var control = element('input'); control.type='text'; control.maxLength=maxLength===1024?2048:maxLength; control.value=value;
       control.addEventListener('change',function () { clearActionError();onChange(control.value); renderPreview(); });
       return control;
     }
@@ -76,6 +82,16 @@
     function setError(message) { actionError=message||'';updateError(); }
     function clearActionError() { if(actionError){actionError='';updateError();} }
     function imageOptionSizes() { return designer.imageSizes(draft); }
+    function availableLocales() {
+      return Array.from(new Set(draft.screens.flatMap(function(item){return item.nodes.flatMap(function(value){return Object.keys(value.translations||{});});}))).sort();
+    }
+    function renderPreviewLocale() {
+      var control=$('game-ui-preview-locale'),locales=availableLocales();
+      if(previewLocale&&!locales.includes(previewLocale))previewLocale='';
+      control.replaceChildren();
+      [{value:'',label:'기본 문구'}].concat(locales.map(function(value){return localeOptions.find(function(item){return item.value===value;})||{value:value,label:value+' ('+value+')'};})).forEach(function(entry){var option=element('option',entry.label);option.value=entry.value;option.selected=entry.value===previewLocale;control.append(option);});
+      control.disabled=saving||importing;
+    }
     function renderPreview() {
       var target=$('game-ui-preview');
       if (renderer) { renderer.dispose();renderer=null; }
@@ -85,6 +101,7 @@
         var projection=layout.projectScreen(draft,selectedScreenID,640,360,{},imageOptionSizes());
         renderer=player.create(target,draft);
         renderer.render({projections:[projection],processedSeq:0,blocksGameplay:true,visitEpoch:'designer',frame:0,resourceRevision:1},function () {});
+        renderer.setLocale(previewLocale);
         previewError='';updateError();
       } catch (error) {
         target.replaceChildren();
@@ -221,6 +238,21 @@
         appendProperty(fields,'글자 색 #RRGGBBAA',textControl(selected.color,9,function(value){selected.color=value;}));
         appendProperty(fields,'정렬',selectControl(selected.align,[{value:'left',label:'왼쪽'},{value:'center',label:'가운데'},{value:'right',label:'오른쪽'}],function(value){selected.align=value;}));
         appendProperty(fields,'줄바꿈',checkControl(selected.wrap,function(value){selected.wrap=value;}));
+        if(!textBinding) {
+          var localized=selected.translations||{},languageEntries=localeOptions.slice();
+          Object.keys(localized).forEach(function(tag){if(!languageEntries.some(function(entry){return entry.value===tag;}))languageEntries.push({value:tag,label:tag+' ('+tag+')'});});
+          appendProperty(fields,'번역 언어',selectControl(selectedTranslationLocale,languageEntries,function(value){selectedTranslationLocale=value;renderNodeFields();}),true);
+          appendProperty(fields,'번역 문구',textareaControl(localized[selectedTranslationLocale]||'',2048,function(value){
+            try {
+              setError('');
+              if(draft.version<6&&!window.confirm('번역 리소스에는 Game UI 형식 6 승격이 필요합니다. 기본 문구와 기존 화면은 유지됩니다. 승격할까요?')){renderNodeFields();return;}
+              draft=designer.setTranslation(draft,current.id,selected.id,selectedTranslationLocale,value);render();
+            } catch(error) { setError(error.message||'번역 문구를 적용하지 못했습니다.');renderNodeFields(); }
+          }),true);
+          var remove=element('button','선택한 번역 삭제','inline-action');remove.type='button';remove.disabled=!Object.hasOwn(localized,selectedTranslationLocale)||saving||importing;
+          remove.addEventListener('click',function(){try{setError('');draft=designer.removeTranslation(draft,current.id,selected.id,selectedTranslationLocale);render();}catch(error){setError(error.message||'번역을 삭제하지 못했습니다.');}});
+          appendProperty(fields,'',remove,true);
+        } else appendProperty(fields,'번역',element('p','변수 연결 시 게임의 동적 문구가 번역 문구보다 우선 표시됩니다.','field-note'),true);
       }
       if(selected.type==='button') {
         appendProperty(fields,'버튼 배경 #RRGGBBAA',textControl(selected.background,9,function(value){selected.background=value;}),true);
@@ -257,7 +289,7 @@
     }
     function render() {
       if(!draft)return;
-      renderScreenSelect();renderScreenProperties();renderNodeSelect();renderNodeFields();renderPreview();
+      renderScreenSelect();renderPreviewLocale();renderScreenProperties();renderNodeSelect();renderNodeFields();renderPreview();
       $('game-ui-new-role').disabled=saving||importing;
       $('game-ui-add-screen').disabled=saving||importing||draft.screens.length>=16;
       $('game-ui-add-node').disabled=saving||importing||screen().nodes.length>=256;
@@ -275,11 +307,11 @@
         if(!draft.screens.length)throw new Error('Game UI에는 화면이 하나 이상 필요합니다.');
         lastImportedImageID=draft.images[0]?.id||'';
         designer.validate(draft);
-        selectedScreenID=draft.screens[0].id;selectedNodeID=draft.screens[0].root;
+        selectedScreenID=draft.screens[0].id;selectedNodeID=draft.screens[0].root;previewLocale='';selectedTranslationLocale='en';
         setError('');render();dialog.showModal();
       } catch(error) { draft=null;setError(error.message||'Game UI를 열지 못했습니다.');$('game-ui-apply').disabled=true;dialog.showModal(); }
     }
-    function close() { editorEpoch++;importing=false;if(renderer){renderer.dispose();renderer=null;}draft=null;selectedScreenID='';selectedNodeID='';actionError='';previewError='';$('game-ui-image-file').value='';updateError();$('game-ui-preview').replaceChildren();updateMenu(); }
+    function close() { editorEpoch++;importing=false;if(renderer){renderer.dispose();renderer=null;}draft=null;selectedScreenID='';selectedNodeID='';previewLocale='';selectedTranslationLocale='en';actionError='';previewError='';$('game-ui-image-file').value='';updateError();$('game-ui-preview').replaceChildren();updateMenu(); }
     async function apply() {
       if(!draft||saving||importing)return;
       try {
@@ -354,6 +386,7 @@
     $('game-ui-screen-role').addEventListener('change',function(){var current=screen();if(current){clearActionError();if(this.value==='title'&&draft.screens.some(function(item){return item.id!==current.id&&item.role==='title';})){setError('타이틀 화면은 하나만 둘 수 있습니다.');this.value=current.role;return;}current.role=this.value;renderScreenSelect();renderPreview();}});
     $('game-ui-screen-modal').addEventListener('change',function(){var current=screen();if(current){current.modal=this.checked;renderPreview();}});
     $('game-ui-node').addEventListener('change',function(){selectedNodeID=this.value;renderNodeFields();});
+    $('game-ui-preview-locale').addEventListener('change',function(){previewLocale=this.value;renderPreview();});
     $('game-ui-add-screen').addEventListener('click',addScreen);
     $('game-ui-delete-screen').addEventListener('click',deleteScreen);
     $('game-ui-add-node').addEventListener('click',addNode);

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {projectScreen, hitTest} = require('../web/game-ui/layout.js');
+const {projectScreen, hitTest, resolveText} = require('../web/game-ui/layout.js');
 const sharedProject = JSON.parse(fs.readFileSync(path.join(__dirname, '../internal/studio/testdata/game-ui-v1.json'), 'utf8'));
 const sharedSizes = {logo: {width: 2, height: 1, fileBytes: 74, rgbaBytes: 8}};
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -224,6 +224,32 @@ test('UI5 conditional routes require a boolean and two applicable modal dialogue
   assert.throws(() => projectScreen(local,'main',100,100,{}),/requires explicit screen levels/);
 });
 
+test('UI6 localized text keeps source copy, uses exact then parent language fallback, and preserves dynamic bindings',()=>{
+  const data=ui(node('headline','text'));data.version=6;data.screens[0].nodes[1].translations={en:'Start', 'en-US':'Play', 'zh-Hant':'開始'};
+  const projection=project(data),headline=get(projection,'headline');
+  assert.equal(Object.hasOwn(headline,'translations'),false,'localized authoring data stays outside native projections');
+  assert.equal(resolveText(headline,''),'Label');
+  const authored=data.screens[0].nodes.find(value=>value.id==='headline');
+  assert.equal(resolveText(authored,'en-US'),'Play');
+  assert.equal(resolveText(authored,'en-GB'),'Start');
+  assert.equal(resolveText(authored,'zh-Hant-TW'),'開始');
+  assert.equal(resolveText(authored,'fr'),'Label');
+  assert.equal(resolveText({text:'Base',translations:{en:'Start'},bindings:{text:{variable:'game:x'}},resolvedText:'dynamic'},'en'),'dynamic');
+  assert.throws(()=>projectScreen({...data,version:5},'main',100,100,{}),/requires UI format 6/);
+  const bad=structuredClone(data);bad.screens[0].nodes[1].translations={'EN-us':'Play'};
+  assert.throws(()=>project(bad),/canonical BCP 47/);
+  const over=structuredClone(data);over.screens[0].nodes[1].translations=Object.fromEntries(Array.from({length:9},(_,i)=>[['en','fr','de','es','ja','ko','ru','ar','pt'][i],'x']));
+  assert.throws(()=>project(over),/1 to 8 locale entries/);
+});
+
+test('UI6 limits localized UTF-8 text per screen before an oversized save',()=>{
+  const data=ui();data.version=6;
+  for(let i=0;i<3;i++){
+    const text=node('text_'+i,'text');text.translations=Object.fromEntries(['en','fr','de','es','ja','ko','ru','ar'].map(locale=>[locale,'😀'.repeat(1024)]));data.screens[0].nodes.push(text);
+  }
+  assert.throws(()=>project(data),/64 KiB localization text budget/);
+});
+
 test('game UI image contain, cover and stretch share source/destination math at non-unit scale', () => {
   const data = ui(node('image', 'image', 'root', [40, 40], [10, 20]));
   data.images = copy(sharedProject.ui.images);
@@ -314,7 +340,7 @@ test('game UI validates all authored screens but resolves runtime values only fo
 
 test('game UI rejects malformed fields, explicit nulls, surrogates, numbers and unsupported type fields', () => {
   const cases = [
-    data => { data.version = 6; },
+    data => { data.version = 7; },
     data => { data.extra = 1; },
     data => { data.images = null; },
     data => { delete data.screens[0].modal; },

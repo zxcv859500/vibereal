@@ -1,4 +1,4 @@
-/* Shared CPU projection for Game UI v1-v5. No DOM, renderer, PNG decoder or runtime
+/* Shared CPU projection for Game UI v1-v6. No DOM, renderer, PNG decoder or runtime
  * state is owned here. The Go project boundary validates PNG bytes, level and
  * variable declarations before calling this module with image metadata.
  * rect/clip/imageDest use viewport logical units; imageSrc uses image pixels.
@@ -15,6 +15,7 @@
   // Unlike $, this end assertion does not accept a final newline in JS.
   var idPattern = /^[A-Za-z0-9_-]{1,64}(?![\s\S])/;
   var colorPattern = /^#[0-9a-fA-F]{8}(?![\s\S])/;
+  var localePattern = /^([A-Za-z]{2,3})(?:-([A-Za-z]{4}))?(?:-([A-Za-z]{2}|[0-9]{3}))?(?![\s\S])/;
   var commonFields = 'id name type parent rect visible enabled hitTest';
   var textFields = 'text fontSize color align wrap';
   var typeFields = {
@@ -62,6 +63,30 @@
     if (count < min) fail(path, 'requires at least ' + min + ' Unicode scalars');
   }
   function id(value, path) { if (typeof value !== 'string' || !idPattern.test(value)) fail(path, 'must be an identifier'); }
+  function normalizeLocale(value) {
+    if (typeof value !== 'string') return '';
+    var parts = localePattern.exec(value);
+    if (!parts) return '';
+    return parts[1].toLowerCase() + (parts[2] ? '-' + parts[2][0].toUpperCase() + parts[2].slice(1).toLowerCase() : '') +
+      (parts[3] ? '-' + (parts[3].length === 2 ? parts[3].toUpperCase() : parts[3]) : '');
+  }
+  function canonicalLocale(value) { return normalizeLocale(value) === value; }
+  function localeCandidates(value) {
+    var normalized = normalizeLocale(value);
+    if (!normalized) return [];
+    var result = [normalized], parts = normalized.split('-');
+    while (parts.length > 1) { parts.pop(); result.push(parts.join('-')); }
+    return result;
+  }
+  function resolveText(node, locale) {
+    if (node.bindings && has(node.bindings, 'text') && has(node, 'resolvedText')) return node.resolvedText;
+    var translations = node.translations;
+    if (translations) {
+      var candidates = localeCandidates(locale);
+      for (var i = 0; i < candidates.length; i++) if (has(translations, candidates[i])) return translations[candidates[i]];
+    }
+    return has(node, 'resolvedText') ? node.resolvedText : node.text;
+  }
   function name(value, path) {
     string(value, 1, 80, path);
     // Match Go strings.TrimSpace's Unicode White Space set, including NEL
@@ -146,7 +171,7 @@
   function validateNode(node, screen, images, path, version) {
     record(node, path);
     choice(node.type, ['container', 'text', 'image', 'button'], path + '.type');
-    fields(node, commonFields + ' ' + typeFields[node.type], 'bindings' + (version >= 2 && node.type === 'button' ? ' onClick' : ''), path);
+    fields(node, commonFields + ' ' + typeFields[node.type], 'bindings' + (version >= 2 && node.type === 'button' ? ' onClick' : '') + ((node.type === 'text' || node.type === 'button') ? ' translations' : ''), path);
     if (has(node, 'onClick')) validateOnClick(node.onClick, path + '.onClick', version, screen);
     id(node.id, path + '.id');
     name(node.name, path + '.name');
@@ -167,6 +192,16 @@
     }
     if (node.type === 'text' || node.type === 'button') {
       string(node.text, 0, 1024, path + '.text');
+      if (has(node, 'translations')) {
+        if (version < 6) fail(path + '.translations', 'requires UI format 6');
+        record(node.translations, path + '.translations');
+        var locales = Object.keys(node.translations);
+        if (!locales.length || locales.length > 8) fail(path + '.translations', 'must contain 1 to 8 locale entries');
+        locales.forEach(function (tag) {
+          if (!canonicalLocale(tag)) fail(path + '.translations.' + tag, 'must be a canonical BCP 47 language tag');
+          string(node.translations[tag], 0, 1024, path + '.translations.' + tag);
+        });
+      }
       number(node.fontSize, 8, 96, true, path + '.fontSize');
       color(node.color, path + '.color');
       choice(node.align, ['left', 'center', 'right'], path + '.align');
@@ -192,7 +227,7 @@
 
   function validate(ui, imageSizes) {
     fields(ui, 'version referenceSize images screens', '', 'ui');
-    if (ui.version !== 1 && ui.version !== 2 && ui.version !== 3 && ui.version !== 4 && ui.version !== 5) fail('ui.version', 'must be 1, 2, 3, 4 or 5');
+    if (ui.version !== 1 && ui.version !== 2 && ui.version !== 3 && ui.version !== 4 && ui.version !== 5 && ui.version !== 6) fail('ui.version', 'must be 1, 2, 3, 4, 5 or 6');
     vector(ui.referenceSize, 2, 1, 4096, true, 'ui.referenceSize');
     array(ui.images, 64, 'ui.images');
     array(ui.screens, 16, 'ui.screens');
@@ -253,13 +288,25 @@
       if (totalNodes > 512) fail('ui.screens', 'exceeds 512 nodes');
       var byId = Object.create(null);
       var children = Object.create(null);
+      var screenTranslationBytes = 0;
       screen.nodes.forEach(function (node, i) {
         totalBindings += validateNode(node, screen, images, path + '.nodes[' + i + ']', ui.version);
+        if (node.translations) Object.keys(node.translations).forEach(function (tag) {
+          var value = node.translations[tag];
+          for (var offset = 0; offset < value.length; offset++) {
+            var unit = value.charCodeAt(offset);
+            if (unit < 0x80) screenTranslationBytes++;
+            else if (unit < 0x800) screenTranslationBytes += 2;
+            else if (unit >= 0xd800 && unit <= 0xdbff) { screenTranslationBytes += 4; offset++; }
+            else if (!(unit >= 0xdc00 && unit <= 0xdfff)) screenTranslationBytes += 3;
+          }
+        });
         if (totalBindings > 256) fail('ui.screens', 'exceeds 256 bindings');
         if (has(byId, node.id)) fail(path + '.nodes', 'contains a duplicate node ID');
         byId[node.id] = node;
         children[node.id] = [];
       });
+      if (screenTranslationBytes > 65536) fail(path + '.nodes', 'exceeds the 64 KiB localization text budget');
       var root = byId[screen.root];
       if (!root || root.type !== 'container' || root.parent !== '') fail(path + '.root', 'must identify the root container');
       if (!zero(root.rect.anchor) || !zero(root.rect.pivot) || !zero(root.rect.position) || root.rect.size[0] !== ui.referenceSize[0] || root.rect.size[1] !== ui.referenceSize[1]) fail(path + '.root.rect', 'must match referenceSize at the origin');
@@ -382,7 +429,9 @@
       var state = resolved[node.id];
       var output = {};
       // Do not even copy behavior when constructing a render frame.
-      Object.keys(node).forEach(function (key) { if (key !== 'onClick') output[key] = clone(node[key]); });
+      // Keep authoring-only data and behavior out of the native render frame.
+      // HTML players resolve translations from the validated source UI by ID.
+      Object.keys(node).forEach(function (key) { if (key !== 'onClick' && key !== 'translations') output[key] = clone(node[key]); });
       output.rect = scaled(rect, scale);
       output.clip = ancestorClip === rootRect ? [0, 0, width, height] : scaled(ancestorClip, scale);
       output.visible = state.visible;
@@ -459,5 +508,6 @@
     var checked=validate(data,sizes);
     return {projectScreen:function(screenId,width,height,variables){return projectValidated(data,checked,screenId,width,height,variables===undefined?{}:variables);}};
   }
-  return {projectScreen: projectScreen, hitTest: hitTest, createProjector:createProjector, validateUI: function (ui, imageSizes) { validate(ui, imageSizes); }};
+  return {projectScreen: projectScreen, hitTest: hitTest, createProjector:createProjector, validateUI: function (ui, imageSizes) { validate(ui, imageSizes); },
+    normalizeLocale:normalizeLocale,localeCandidates:localeCandidates,resolveText:resolveText};
 }));

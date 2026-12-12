@@ -82,7 +82,6 @@ func (d *desktop) prepareProject(project GameProject) error {
 	}
 	d.version++
 	d.projectRevision = rand.Text()
-	d.state("준비")
 	d.bake()
 	return nil
 }

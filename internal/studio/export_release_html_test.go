@@ -525,6 +525,26 @@ func TestWriteGameUISampleHTMLForBrowser(t *testing.T) {
 	if err := json.Unmarshal(data, &project); err != nil {
 		t.Fatal(err)
 	}
+	if project.UI == nil {
+		t.Fatal("HTML language sample needs the authored Game UI")
+	}
+	project.UI.Version = 6
+	var translated *GameUINode
+	for screenIndex := range project.UI.Screens {
+		if project.UI.Screens[screenIndex].Role != "title" {
+			continue
+		}
+		for nodeIndex := range project.UI.Screens[screenIndex].Nodes {
+			node := &project.UI.Screens[screenIndex].Nodes[nodeIndex]
+			if node.ID == "new_game" {
+				translated = node
+			}
+		}
+	}
+	if translated == nil || translated.Text == nil {
+		t.Fatal("HTML language sample needs its title New Game button")
+	}
+	translated.Translations = GameUITranslations{"en": "New Game"}
 	a := &studio{files: os.DirFS("../../web")}
 	page, err := a.exportGame(project)
 	if err != nil {

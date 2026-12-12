@@ -1,4 +1,4 @@
-# 제작자용 게임 UI 계약 초안 — UI-01·02
+# 제작자용 게임 UI 계약 — UI-01~03
 
 목표: 제작자가 네이티브 화면 목록/트리/캔버스/디테일에서 Text·Image·Button·Container를 작성하고, 바인딩·규칙·AI 편집·저장·플레이·세 대상 네이티브 배포에 같은 UI를 사용한다. 고정 HUD 꾸미기나 JSON 직접 편집을 완성 경로로 삼지 않는다. UI-01~04 및 discovery의 전체 잔여 범위를 유지한다.
 
@@ -8,11 +8,11 @@
 
 프로젝트 `ui` 필드를 선택적으로 추가하고 사용할 때 프로젝트 형식을 13으로 승격한다. Scene은 UI 라이브러리를 소유하지 않으며 기존 최대 12를 유지한다. 프로젝트 13은 기존 projectFunctions/prefabs/prefabInstances/prefabRuleOrders를 유지한다. UI 없는 구형 프로젝트는 형식/동작/직렬화를 그대로 유지한다. `ui:null`과 형식 12 이하의 ui 필드는 거절한다. 프로젝트13의 ui 생략은 허용하며 UI 삭제 뒤에도 형식13을 자동 하향하지 않는다. 구형 템플릿에 형식13을 내보내지 않는다. 네이티브 앱의 형식13 플레이·네이티브 배포는 실제 GUI·GPU·패키지 인수 전까지 진입점에서 설명과 함께 거절한다. standalone HTML은 title 화면과 새 게임·타이틀 복귀를 포함한 지원 Game UI 실행 경로를 제공한다. persistent save slot/identity, actor 참조 복합 값과 동적 actor 수명은 계속 거절한다. UI를 조용히 삭제하거나 무시하지 않는다. 단일 Scene/AI 장면 편집은 공용 UI를 보존한다.
 
-## 공개 데이터 v1~v5
+## 공개 데이터 v1~v6
 
 알 수 없는 필드, 명시 null, 중복 JSON key, 잘못된 UTF-8·단독 Unicode surrogate escape/타입/비유한 수를 거절한다. 생략 가능한 필드는 아래 명시한 것뿐이다. 기본값은 생성 도구가 작성하며 읽기/저장에서 임의 삽입하지 않는다. 식별자는 기존 `[A-Za-z0-9_-]{1,64}`, 이름은 기존 1~80 Unicode scalar 규칙이다.
 
-- `ui`: `{version:1, referenceSize:[1280,720], images:[], screens:[]}`. 읽기는 UI 형식 1~5를 받으며, referenceSize 각 값은 정수 1~4096이다. 새 UI는 1로 시작한다.
+- `ui`: `{version:1, referenceSize:[1280,720], images:[], screens:[]}`. 읽기는 UI 형식 1~6을 받으며, referenceSize 각 값은 정수 1~4096이다. 새 UI는 1로 시작한다.
 - 이미지: `{id,name,png}`. png는 표준 base64의 실제 PNG bytes. 이미지 ID는 프로젝트 UI 라이브러리에서 고유하다. 기존 모델 Asset 배열을 바꾸지 않고 프로젝트 공용 UI 이미지로 저장하며 모든 화면이 공유한다. 콘텐츠 브라우저에는 모델과 UI 이미지의 종류를 구분해 제공할 계획이다. 일반 텍스처/재질/오디오 Asset 체계의 완료로 간주하지 않는다.
 - 화면: `{id,name,role,modal,levels,root,nodes}`. modal은 bool이며 생성 기본값은 title/pause=true, hud/overlay=false다. role=`title|hud|pause|overlay`; levels=[]는 모든 레벨 적용, 비어 있지 않으면 고유하고 존재하는 level ID 목록. root는 정확히 하나의 루트 Container ID. 프로젝트 안에서 화면 ID 고유. 역할별 여러 화면을 허용하며 UI4의 screen 연결로 특정 pause 화면을 선택한다.
 - 노드 공통 필수: `{id,name,type,parent,rect,visible,enabled,hitTest}`. hitTest는 auto|none; 생성 기본값은 button=auto, 장식 text/image/container=none이다. type=`container|text|image|button`; parent는 루트만 빈 문자열, 다른 노드는 같은 화면 Container ID. node ID는 화면 안에서 고유. nodes 배열 순서가 sibling/z 순서이며 모든 노드가 root에 연결되어야 한다. visible/enabled는 bool.
@@ -22,6 +22,7 @@
 - button 추가 필수: text/fontSize/color/align/wrap(위와 같음), `background`=`#RRGGBBAA`. 활성 버튼 클릭은 screenId/nodeId를 가진 UI event이며 고정 버튼 역할만 hardcode하지 않는다. UI2+에서 intent/actions, UI4에서 pause 화면 이동, UI5에서 boolean 조건 대화 분기를 선택할 수 있다.
 - image 추가 필수: `imageId`(존재하는 공유 UI 이미지), `fit`=`contain|cover|stretch`, `tint`=`#RRGGBBAA`.
 - 노드 선택 필드 `bindings`: `{text?:binding, visible?:binding, enabled?:binding}`. text는 text/button만. UI1/2 binding의 `type`은 boolean/number/string이며 text는 세 타입, visible/enabled는 boolean만 받는다. UI3에서만 text에 `{variable:"game:questLog",type:"stringList",fallback:["열쇠를 찾으세요"]}`를 추가로 허용한다. 목록은 선언 descriptor가 정확히 array<string>이어야 하며 fallback과 표시값은 최대 8개·항목당 120 Unicode scalar·줄바꿈 포함 1024 scalar다. 배열의 다른 구조와 enum·actor 변수는 계속 거절한다. 목록은 단방향 직접 변수 바인딩이다.
+- UI6 text/button은 선택 필드 `translations`를 가질 수 있다. 예: `{"en":"Start","ko":"시작"}`. 1~8개 canonical BCP 47 언어 태그(소문자 language, 선택적 Titlecase script, 선택적 uppercase/numeric region)와 문자열을 받는다. 번역 문자열은 각각 최대 1024 Unicode scalar, 화면 전체 UTF-8 합계 64 KiB다. 원본 `text`는 기본 문구로 유지한다. locale이 정확히 없으면 상위 언어, 그 다음 기본 문구를 사용한다. text binding이 있으면 현재 동적 값이 우선한다. 번역은 authored UI와 HTML renderer에서만 사용하며 native projection payload에는 포함하지 않는다.
 - game 변수는 전체 프로젝트의 선언을 사용하며 선언 없는 현재 레벨에서도 같은 전역값을 보여야 한다. level 바인딩은 비어 있지 않은 화면 levels 목록을 요구하고 그 모든 레벨에 같은 키·타입·복합 descriptor가 선언돼 있어야 한다. 이름 우연 일치로 모든 레벨에 자동 연결하지 않는다. UI1/2 scalar fallback은 타입 일치·유한 수·문자열160 scalar 이하이고, UI3 stringList는 위의 목록 한도를 따른다. fallback은 runtime 키가 없을 때만 사용한다. UI3의 현재 목록이 표시 한도를 넘으면 게임 상태를 자르지 않고 해당 UI fallback을 사용한다. text 바인딩의 bool은 true/false, number는 유한 JS String(number)(-0은0), string은 그대로 사용하고 stringList는 줄바꿈으로 합친다. 바인딩·부모 visible/enabled를 먼저 평가하고 그 결과로 flow 배치를 계산한다.
 
 ## 문자열 목록 바인딩 v3
@@ -41,6 +42,10 @@ UI5는 `{kind:"branch",variable:"game:questAccepted",trueScreenId:"accepted",fal
 샘플 퀘스트는 수락 여부에 따라 전용 수락·거절 결과 페이지로 이동한다. Go 저장 검증, JavaScript 런타임, macOS 편집 모델과 Windows portable 모델이 변수 참조·대상 화면·버전 승격을 검증한다. UI5 소스와 Linux 검증은 네이티브 프로젝트 형식13 플레이·내보내기 gate나 실제 Mac/Windows GUI·GPU/device 인수를 해제하지 않는다. standalone HTML에서 지원하는 Game UI 범위는 아래에 따로 명시한다.
 
 이 기능은 Game UI의 데이터·작성·CPU 투영 계약을 확장한다. standalone HTML은 아래 지원 범위의 형식13 Game UI를 실행한다. 네이티브 형식13 플레이·배포 gate와 실제 macOS/Windows GUI·GPU 표시 및 패키지 인수는 그대로 별도 조건이다.
+
+## 언어별 문구 v6
+
+UI6는 UI5 기능을 보존하면서 text/button에 `translations`를 저장한다. 작성 창은 언어별 문구를 편집하고 현재 문구 선택과 별도로 미리보기 언어를 전환한다. standalone HTML은 등록된 locale 중 브라우저 언어와 일치하는 언어를 선택하고, 게임 설정에서 바꾼 언어를 이 브라우저에 게임별로 저장한다. Native preview/player는 아직 locale 선택을 연결하지 않아 기본 문구를 표시한다. CoreText/DirectWrite 글리프 fallback과 shaping, native/device 언어 선택 인수는 열린 항목이다.
 
 ## 형식13 standalone HTML Game UI 실행 범위
 
@@ -243,7 +248,7 @@ Esc, 포인터 캡처 상실, 창의 초점 상실·닫기, 크기/DPI/backend/�
 
 ### 자연어 UI 변경의 원자성
 
-OpenAI·Ollama의 AI 변경안은 선택적 `gameUIEdits`를 사용한다. 내장 local 명령 실행기는 기존 장면 편집을 유지하고 새 UI 제작은 제공하지 않는다. 생략/null은 기존 UI 유지다. 객체는 `uiVersion:null|2|3|4|5`와 `operations`를 갖고, 화면/요소 작성과 버튼 동작을 명시한 작업으로 적용한다. UI2~5 승격은 새 기능에 맞는 실제 화면 변경과 함께 명시하며, 빈 작업 목록으로 기존 UI1을 승격하지 않는다. stringList는 UI3, 화면 이동은 UI4, boolean 조건 분기는 UI5 승격이 필요하다.
+OpenAI·Ollama의 AI 변경안은 선택적 `gameUIEdits`를 사용한다. 내장 local 명령 실행기는 기존 장면 편집을 유지하고 새 UI 제작은 제공하지 않는다. 생략/null은 기존 UI 유지다. 객체는 `uiVersion:null|2|3|4|5|6`와 `operations`를 갖고, 화면/요소 작성과 버튼 동작을 명시한 작업으로 적용한다. UI2~6 승격은 새 기능에 맞는 실제 화면 변경과 함께 명시하며, 빈 작업 목록으로 기존 UI1을 승격하지 않는다. stringList는 UI3, 화면 이동은 UI4, boolean 조건 분기는 UI5 승격이 필요하다. AI로 번역 문구를 작성하는 작업은 후속이다.
 
 작업은 라이브러리 초기화·기준 크기, 화면 생성/교체/삭제, 요소 생성/교체/삭제, 버튼 동작 설정/해제를 다룬다. UI 변경안은 최대128작업·JSON UTF-8 1MiB이며 기존 프로젝트/UI 한도를 추가로 적용한다. 이미지 파일 경로·원본 PNG/base64나 자격 증명을 생성하지 않고 이미 등록된 공용 이미지 ID를 참조한다. 전체 요소 교체는 보존할 바인딩과 버튼 동작을 포함해야 하므로 버튼만 바꾸는 요청은 전용 작업을 우선 사용한다. 화면 전체 작업은 그 화면의 요소 작업보다 먼저, 요소 전체 작업은 같은 버튼의 동작 작업보다 먼저 지정한다. 뒤의 전체 교체/삭제가 앞선 세부 변경을 조용히 없애는 순서는 거절한다. 요소 삭제는 루트나 자식이 남은 부모를 거절하므로 자식을 먼저 삭제/이동하거나 화면 전체 삭제를 사용한다.
 

@@ -141,3 +141,21 @@ test('HTML DOM renderer maps projected buttons to revisioned worker commands and
     renderer.dispose();assert.equal(container.children.length,0);
   }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
 });
+
+test('HTML DOM renderer switches localized button copy and its accessible name without changing the frame',()=>{
+  const previousDocument=global.document,previousStyle=global.getComputedStyle;
+  global.document={createElement:tag=>new Element(tag),createElementNS:(_namespace,tag)=>new Element(tag)};global.getComputedStyle=()=>({position:'relative'});
+  try{
+    const data=ui();data.version=6;data.screens[0].nodes[1].translations={en:'Open journal',ko:'일지 열기'};
+    const container=new Element('main'),renderer=player.create(container,data),projection=layout.projectScreen(data,'hud',100,100,{},{});
+    const frame={version:1,visitEpoch:'html:A:1',resourceRevision:1,frame:8,viewportRevision:2,processedSeq:3,blocksGameplay:false,projections:[projection],width:100,height:100};
+    assert.equal(Object.hasOwn(projection.nodes.find(value=>value.id==='button'),'translations'),false,'native projection does not receive authoring translations');
+    renderer.setLocale('en');renderer.render(frame,()=>{});
+    const stage=container.children[0],button=stage.children.find(value=>value.dataset.uiNode==='button');
+    assert.equal(button.textContent,'Open journal');assert.equal(button.attributes['aria-label'],'Open journal');
+    assert.equal(renderer.setLocale('missing'),false);
+    assert.equal(renderer.setLocale('ko'),true);assert.equal(button.textContent,'일지 열기');assert.equal(button.attributes['aria-label'],'일지 열기');
+    assert.equal(frame.projections[0].nodes.find(value=>value.id==='button').text,'button','language changes do not mutate simulation frames');
+    renderer.dispose();
+  }finally{global.document=previousDocument;global.getComputedStyle=previousStyle;}
+});

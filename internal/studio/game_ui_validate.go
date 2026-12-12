@@ -12,11 +12,15 @@ import (
 )
 
 var gameUIColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{8}$`)
+var gameUILocalePattern = regexp.MustCompile(`^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$`)
 
 const (
 	gameUIStringListMaxItems         = 8
 	gameUIStringListMaxItemRunes     = 120
 	gameUIStringListMaxFallbackBytes = 8 << 10
+	gameUITranslationsMaxLocales     = 8
+	gameUITranslationsMaxNodeRunes   = 1024
+	gameUITranslationsMaxScreenBytes = 64 << 10
 )
 
 // gameUIStringListVariable is the deliberately small part of the collection
@@ -58,7 +62,7 @@ func validateGameUI(project GameProject) error {
 		return nil
 	}
 	if project.Version < gameUIProjectVersion || !validGameUIVersion(ui.Version) {
-		return fmt.Errorf("게임 UI에는 프로젝트 형식 13과 UI 형식 1~5가 필요합니다.")
+		return fmt.Errorf("게임 UI에는 프로젝트 형식 13과 UI 형식 1~6이 필요합니다.")
 	}
 	for _, size := range ui.ReferenceSize {
 		if size < 1 || size > 4096 {
@@ -121,12 +125,30 @@ func validateGameUI(project GameProject) error {
 
 func validateGameUIScreen(uiVersion int, reference GameUIReferenceSize, screen GameUIScreen, images map[string]gameUIImageInfo, game map[string]LogicVariable, levels map[string]map[string]LogicVariable, bindings *int) error {
 	nodes := map[string]GameUINode{}
+	translationBytes := 0
 	for _, node := range screen.Nodes {
 		if _, exists := nodes[node.ID]; exists || !idPattern.MatchString(node.ID) || !utf8.ValidString(node.Name) || !validName(node.Name) {
 			return fmt.Errorf("노드 %q의 ID·이름·중복을 확인하세요.", node.ID)
 		}
 		if err := validateGameUINode(node, images); err != nil {
 			return fmt.Errorf("노드 %s: %w", node.ID, err)
+		}
+		if node.Translations != nil {
+			if uiVersion < gameUILocalizationVersion {
+				return fmt.Errorf("노드 %s의 번역에는 UI 형식 6이 필요합니다.", node.ID)
+			}
+			if len(node.Translations) == 0 || len(node.Translations) > gameUITranslationsMaxLocales {
+				return fmt.Errorf("노드 %s의 번역 언어는 1~8개여야 합니다.", node.ID)
+			}
+			for locale, text := range node.Translations {
+				if !gameUILocalePattern.MatchString(locale) || !utf8.ValidString(text) || utf8.RuneCountInString(text) > gameUITranslationsMaxNodeRunes {
+					return fmt.Errorf("노드 %s의 언어 코드 또는 번역 문구를 확인하세요.", node.ID)
+				}
+				translationBytes += len(text)
+			}
+		}
+		if translationBytes > gameUITranslationsMaxScreenBytes {
+			return fmt.Errorf("번역 문구는 화면당 UTF-8 64 KiB까지 저장할 수 있습니다.")
 		}
 		nodes[node.ID] = node
 	}
@@ -206,6 +228,9 @@ func validateGameUINode(node GameUINode, images map[string]gameUIImageInfo) erro
 		if err := validateGameUIOnClickShape(*node.OnClick); err != nil {
 			return err
 		}
+	}
+	if node.Translations != nil && (node.Type != "text" && node.Type != "button") {
+		return fmt.Errorf("translations는 Text 또는 Button에서만 사용할 수 있습니다.")
 	}
 	if !slices.Contains([]string{"auto", "none"}, node.HitTest) {
 		return fmt.Errorf("hitTest는 auto 또는 none이어야 합니다.")
