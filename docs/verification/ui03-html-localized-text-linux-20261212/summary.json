@@ -4,7 +4,7 @@
   "base_branch": "main",
   "base_commit": "cb77b8a10d10e4e54cd2937cadd0e5b125809cea",
   "feature_branch": "codex/ui03-html-localized-text-20261212",
-  "source_commit": "1d40742",
+  "source_commit": "67bdf2adc21ee2ac83f8b727eedb1d3ccedcdc8a",
   "environment": {
     "os": "Debian GNU/Linux 13 (trixie), Linux x86_64",
     "kernel": "Linux 6.18.64",
@@ -71,10 +71,35 @@
     "The first HTML player browser attempt failed because localeCandidates was not loaded in the page thread. The exporter was corrected to load the shared layout locale helper in the page thread; the final browser HTML suite passed.",
     "A desktop-pipe targeted test exposed duplicate startup status messages; project loading now emits the ready state once after successful initialization, and the targeted TestGameUI suite passed."
   ],
-  "review_history": [],
+  "review_history": [
+    {
+      "reviewed_head": "a4c7843dfe31a63890b9afb7e09c5e2bbe14c323",
+      "scope": "independent plan and evidence review round 1",
+      "findings": [
+        "P3: the 103-item totals disagreed: REMAINING-WORK said 81 pending / 19 active / 3 verification while ROADMAP said 80 / 20 / 3."
+      ],
+      "actions": [
+        "Aligned both documents at 80 pending / 20 active / 3 verification and marked PROJECT-02 as in progress because macOS/Windows file acceptance remains open."
+      ],
+      "retest": "Updated both work-status summaries; exact row and status now agree with the detailed roadmap.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658639567"
+    },
+    {
+      "reviewed_head": "a4c7843dfe31a63890b9afb7e09c5e2bbe14c323",
+      "scope": "independent code review round 1",
+      "findings": [
+        "P2: AI patch decoding accepted provider-authored translations; same-ID replacement could overwrite localized copy despite the documented editor-only authoring boundary."
+      ],
+      "actions": [
+        "Rejected translation maps at the AI operation decoder for node/screen create and replace while keeping same-ID map inheritance. Added malformed provider response and direct typed patch regression cases."
+      ],
+      "retest": "`go test ./internal/studio -run 'TestGameUIAI' -count=1` and `go vet ./internal/studio` passed at 67bdf2adc21ee2ac83f8b727eedb1d3ccedcdc8a.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658640456"
+    }
+  ],
   "source_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "37ff4b4e52717aca1707eeac49c9f33433cb011b31102e60f2a6a47ba13fc901",
-    "docs/REMAINING-WORK.ko.md": "73e0484c322e7b556cdd8e89b3970a2389950f08b8e86689976b6c58c13df4f3",
+    "docs/REMAINING-WORK.ko.md": "bd66db7bfe7104114bbe9d7fea127532815a887bdd6ab838489af026a7811800",
     "docs/ROADMAP.ko.md": "b8a7af1592e60b05510c8caf76260291a5c8735c086a56278b538fe65567f27a",
     "internal/enginewire/game_ui_job.go": "7c2123c5a837297501357383a9bacccda128a138b9b17633288e632ac8ec4c6f",
     "internal/enginewire/game_ui_job_test.go": "35772284b5678d9e81f362446c113a0b5313c28ab5c4cc97702f598c29345a8f",
@@ -85,9 +110,9 @@
     "internal/studio/game_ui.go": "faa814e52460f6805f8c6e0db8bcbba719d8dbd9f4c3df018fa89d17680e7904",
     "internal/studio/game_ui_actions.go": "d8dd4e5f0d867c41f5369ef0b14252dcaf114d2de4688d5c9387609e04d547b5",
     "internal/studio/game_ui_actions_test.go": "9679854d5a3f8d8668d3c8daceebd804747a6571da81af438f6d92b9b90757ab",
-    "internal/studio/game_ui_ai.go": "201a3940885b3e5bf656b2046cb217d4a21f8fc911d8f1198a83490130051371",
+    "internal/studio/game_ui_ai.go": "397793a8998584aafd96297e802cf3de9ce428be126da6b8394653c989428a06",
     "internal/studio/game_ui_ai_schema_test.go": "a1cfeccdf18f466d2518d5a233c17198697366261694515173c910adab72ec0d",
-    "internal/studio/game_ui_ai_test.go": "daacf360231fbe48bf64dbbbc7ad1b64e07bc2da2b3160d2bfac61dcce2210d5",
+    "internal/studio/game_ui_ai_test.go": "6a4a8f614a8b33a41377837c60b250260ce442aab9c5adb72c360c0577172bd5",
     "internal/studio/game_ui_authoring.go": "53e20bf19eca0a263f9a7ebccc1496967f67bd4e3c28fc13e1671ab23e3d5e92",
     "internal/studio/game_ui_desktop.go": "df075a3ca5f8fdd367c5aa4c3b5ba027883256e0f35e00f7c6fa228205bf76b5",
     "internal/studio/game_ui_preview.go": "c1704f876030cf006e52c2b4963cd77eaae192312191f3ead354e4e6be25bc47",
