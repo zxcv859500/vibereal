@@ -203,6 +203,8 @@
   }
 
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
+  const maxAudioBase64Chars=Math.ceil(8*1024*1024/3)*4;
+  const validAudioBase64=value=>typeof value==='string'&&value.length>0&&value.length<=maxAudioBase64Chars&&value.length%4===0&&/^[A-Za-z0-9+/]*={0,2}$/.test(value);
   function checkedAsset(item, library) {
     checkedKeys(item,'id name kind model png audioWav baseColorImageId uvOrigin bundleFolder','에셋');
     if(!item || !validId(item.id) || library.has(item.id)) throw new Error('에셋 ID가 중복되었거나 올바르지 않습니다.');
@@ -218,7 +220,12 @@
     if(item.kind==='audio'){
       if(typeof item.audioWav!=='string'||item.model!==undefined||item.png!==undefined||item.baseColorImageId!==undefined||item.uvOrigin!==undefined)
         throw new Error('WAV 오디오 에셋의 형식을 확인하세요.');
-      const info=globalThis.VibeAudioAssets.inspectBase64(item.audioWav);
+      // The editor and standalone browser player load the full WAV parser.
+      // Native Goja validators only need the bounded serialized shape here;
+      // their project input has already passed the Go WAV parser.
+      const audioParser=globalThis.VibeAudioAssets;
+      if(!audioParser&&!validAudioBase64(item.audioWav))throw new Error('WAV 오디오 에셋의 base64 형식을 확인하세요.');
+      const info=audioParser?.inspectBase64(item.audioWav) || null;
       const asset={id:item.id,name,kind:'audio',audioWav:item.audioWav,...(bundleFolder===undefined?{}:{bundleFolder})};
       library.set(item.id,{model:null,uses:0,asset,audioInfo:info});
       return asset;
@@ -250,7 +257,10 @@
     const images=assets.filter(asset=>asset.kind==='image');
     if(images.length>64||images.reduce((total,asset)=>total+asset.png.length,0)>16*1024*1024)
       throw new Error('프로젝트 PNG 이미지 한도(64개·base64 16 MiB)를 초과했습니다.');
-    if(assets.some(asset=>asset.kind==='audio'))globalThis.VibeAudioAssets.validateLibrary(assets);
+    const audio=assets.filter(asset=>asset.kind==='audio');
+    if(audio.length>32||audio.reduce((total,asset)=>total+asset.audioWav.length,0)>16*1024*1024)
+      throw new Error('프로젝트 WAV 오디오 한도(32개·base64 16 MiB)를 초과했습니다.');
+    if(audio.length&&globalThis.VibeAudioAssets)globalThis.VibeAudioAssets.validateLibrary(assets);
     validateAssetLinks(assets,library);
     return assets;
   }

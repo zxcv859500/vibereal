@@ -137,6 +137,7 @@ test('invalid saved mixer settings fall back to safe defaults and inaccessible s
 
 test('standalone player exposes saved music and effects sliders when the project has WAV audio',()=>{
   const template=fs.readFileSync('web/player.tmpl','utf8');
+  assert.equal((template.match(/@@AUDIO_ASSETS@@\n@@SCENE_FORMAT@@/g)||[]).length,2,'the player and worker must load the WAV parser before scene validation');
   assert.match(template,/id="audio-mixer-settings"/);
   assert.match(template,/id="music-volume"/);
   assert.match(template,/id="effects-volume"/);

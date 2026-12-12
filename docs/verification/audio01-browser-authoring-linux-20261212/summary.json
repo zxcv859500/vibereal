@@ -15,7 +15,9 @@
     "Rename and replace WAV bytes while preserving the asset ID and references",
     "Round-trip the project through portable bundle export and import",
     "Preserve a level playAudio reference and prevent deleting its referenced asset",
-    "Delete an unused asset and restore/remove it through undo and redo"
+    "Delete an unused asset and restore/remove it through undo and redo",
+    "Include the WAV parser before scene format validation in both exported HTML worker and main player",
+    "Validate bounded serialized WAV shape in shared Goja contexts where the optional browser parser is absent"
   ],
   "checks": [
     {
@@ -30,17 +32,17 @@
     {
       "command": "node --test tests/audio-assets.test.cjs",
       "result": "PASS",
-      "passed": 3,
+      "passed": 4,
       "failed": 0,
       "log": "logs/audio-assets-node.log"
     },
     {
-      "command": "go test ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject' -count=1",
+      "command": "go test ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject|TestGameReleaseHTMLExportsReferencedWAVAudio' -count=1",
       "result": "PASS",
       "log": "logs/go-browser-wav.log"
     },
     {
-      "command": "go test -race ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject' -count=1",
+      "command": "go test -race ./internal/studio -run 'TestProjectWAVAssetImportReimportAndPortableRoundTrip|TestBrowserProject|TestGameReleaseHTMLExportsReferencedWAVAudio' -count=1",
       "result": "PASS",
       "log": "logs/go-browser-wav-race.log"
     },
@@ -55,11 +57,18 @@
       "log": "logs/browser-audio-assets.log"
     },
     {
+      "command": "node --test tests/html-audio.test.cjs",
+      "result": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "log": "logs/html-audio-node.log"
+    },
+    {
       "command": "git diff --check",
       "result": "PASS"
     },
     {
-      "command": "node --check tests/browser-audio-assets.cjs && node --check tests/audio-assets.test.cjs && parse summary.json",
+      "command": "node --check tests/browser-audio-assets.cjs && node --check tests/audio-assets.test.cjs && node --check tests/html-audio.test.cjs && parse summary.json",
       "result": "PASS"
     }
   ],
@@ -67,22 +76,28 @@
     "Browser preview playback was mocked; actual decoding, speakers, audio devices, browser autoplay policy, and acoustic output were not tested.",
     "macOS and Windows native GUI, packaging, and audio-device acceptance require those platforms and remain unverified here.",
     "This is targeted evidence; the full repository test suite was not run.",
+    "Parserless Goja validates bounded serialized WAV shape; the project input passes the Go WAV parser before reaching that host context.",
     "These Linux results are not GitHub status checks."
   ],
+  "development_failures": "logs/targeted-regression-red-green.log",
   "source_sha256": {
     "web/scene/audio_assets.js": "41f2191769617612f9e4d000c6c58a6b219f1ce1eb5143aa36a3005b7ab4bdc6",
-    "web/scene/format.js": "533d4c7a77d6707b1d6019f3272f8e5f3c3a5fcf236792f7df315df31e7df234",
+    "web/scene/format.js": "543e9168fa93aeac31b8b1d6b03af5be78d24dbef9249222ea5d32fea3e83b73",
     "web/editor.js": "da1b1cff67b85fe8dbf727c264c30fb9d1a272538008e899e95545bbdf5a66ab",
     "web/index.html": "cddcaa6534955b6cc1332285a395eff3cc243c20b89e8701eee08cc1382d907c",
     "web/editor.css": "3924b6ce6e204b3291340f2d0b4ed9019905af68c5d1fd6b430f8bfdbe995fbf",
-    "web/manual.html": "67e80b75727c76e2833fe116d0a66e81b18527f9cfe845d9eb411dc7771c6564",
+    "web/manual.html": "703d5736a639f3a921747d4ce9a087b87e86fddb44a9650e8faf7925d53cbf0e",
+    "web/player.tmpl": "fbf62c92d08ee93c4b388ebf0689c2044fe0b9aa9376f37c17ade4550d8c3f0c",
     "internal/studio/browser_project.go": "e5d2c3bb0258bd913360f0cf766920a8b1bd858d0de0a19dba0916b1a012d780",
     "internal/studio/audio_wav_test.go": "212302996b3833514d5936e81940bde1a7842fa9efbaa95b336b0d6eda341b0e",
-    "tests/audio-assets.test.cjs": "3312896196f1764da5b63d4b4e4d398141f0cecb4b6a91db9ba95e553f2a4f00",
+    "internal/studio/export.go": "b2a66dbf9cdbe91483eedf1c3f9a581af97b8abc53e18a7ed0b3c9d8d5497fce",
+    "internal/studio/export_release_html_test.go": "216560ebf826611443ed875304b7e9c4e9ff43def0342dfe398665cd6ba73726",
+    "tests/audio-assets.test.cjs": "12fd430ff7626f1860a5fcbf63260c7bd370b8b3b91c0df1f7420e181962a1fb",
     "tests/browser-audio-assets.cjs": "4074e44336cab2124d77eb9fa81a9d458f3f545c463dbfc1281eb885af656800",
+    "tests/html-audio.test.cjs": "120e2533e6e96eca090cda6d2ed4b6ee86ee5f5325e7f0973094ee1bed30dec7",
     "package.json": "d872ae28022c43f463a251a16e8594db29cf1e77e81293e41d8741c7520bcc94",
-    "docs/ASSET-02-AUDIO-WAV.ko.md": "1c0d990ba724d9de78cecaf2277d36487764fb571ebab55ee67104e81ea54569",
-    "docs/REMAINING-WORK.ko.md": "2f676db204c82b94e82fbceb6d827d6f4e3972decf63e32393f7e385ed2ff050",
-    "docs/ROADMAP.ko.md": "b2549e0de4461744a1bc3019adf6a5c43b5fcc54c76c0b21046667b8bd3b5c28"
+    "docs/ASSET-02-AUDIO-WAV.ko.md": "bb4922290aacaef4f99546549b82161fe047b17c26b6f47621cc63b7f9321266",
+    "docs/REMAINING-WORK.ko.md": "96380966c13755846410f237de4c8c9b8d1f5ea767c12a0362ca96b5c07b3498",
+    "docs/ROADMAP.ko.md": "e778b98fe722bbfa221e46fd7242734bf50e559f5d8568426c3b2edb6ff978d3"
   }
 }

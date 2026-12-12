@@ -1,6 +1,8 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
 global.window=global;
 global.THREE=require('../web/vendor/three.min.js');
 for(const name of ['transforms','value_types','components','audio_assets','format'])require('../web/scene/'+name+'.js');
@@ -42,6 +44,15 @@ test('project WAV validation rejects truncated, non-PCM, malformed and unsupport
   assert.throws(()=>VibeEngine.validate(invalid,[],authoring),/base64/);
   const mixed=scene();mixed.assets[0].png='x';
   assert.throws(()=>VibeEngine.validate(mixed,[],authoring),/형식/);
+});
+
+test('shared scene validation accepts bounded WAV data when the optional browser parser is absent',()=>{
+  const context={VibeComponents:global.VibeComponents,VibeTransforms:global.VibeTransforms};
+  vm.createContext(context);
+  context.window=context;
+  vm.runInContext(fs.readFileSync(require.resolve('../web/scene/format.js'),'utf8'),context);
+  const validated=context.VibeEngine.validate(scene(),[],{projectVersion:23,componentTypes:[]});
+  assert.equal(validated.assets[0].audioWav,scene().assets[0].audioWav);
 });
 
 test('large project WAV does not consume the scene transport budget and library quotas stay bounded',()=>{
