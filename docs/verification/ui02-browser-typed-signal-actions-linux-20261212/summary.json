@@ -53,6 +53,109 @@
     "No packaged native-player acceptance was performed.",
     "Local Linux results are not GitHub status checks."
   ],
+  "github": {
+    "pull_request": {
+      "number": 243,
+      "url": "https://github.com/zxcv859500/vibereal/pull/243",
+      "base": "main",
+      "base_sha": "bcf30857e24d916f731df704a9a2b06764c11567",
+      "state": "closed",
+      "merged": true,
+      "reviewed_head_commit": "e9a8a47095393a0fb74b9194e7b5b710cf61d2f1",
+      "merge_commit_sha": "0c903ca1295ab71975c7db54db27e1e650085f0f",
+      "merged_at": "2026-12-12T21:57:37Z"
+    },
+    "exact_head_workflow_runs": [
+      {
+        "head_sha": "b9e1a921c32cc2a5f074627a8d501ac62838cce8",
+        "run_id": 49030435805,
+        "run_number": 262,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "guard_unit_tests": "7/7"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "failure",
+            "stage": "Windows x64/ARM64 helper linking during package-release",
+            "error": "undefined CLSID_MMDeviceEnumerator and IID_IMMDeviceEnumerator"
+          },
+          {
+            "name": "Native exports, signatures and actual Mac CPU acceptance",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "combined_status_contexts": []
+      },
+      {
+        "head_sha": "e9a8a47095393a0fb74b9194e7b5b710cf61d2f1",
+        "run_id": 49030988929,
+        "run_number": 263,
+        "name": "Cloud native QA",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "Check whether this push changes native QA inputs",
+            "conclusion": "success",
+            "guard_unit_tests": "7/7"
+          },
+          {
+            "name": "Build current native package and verify Mac CPU paths",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Linux full regression against the same native package",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Actual Windows x64 host and savegame checks",
+            "conclusion": "skipped"
+          }
+        ],
+        "combined_status_contexts": []
+      }
+    ],
+    "review_rounds": [
+      {
+        "round": "R1",
+        "head_sha": "b9e1a921c32cc2a5f074627a8d501ac62838cce8",
+        "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/243#issuecomment-7660600949",
+        "code_review_findings": 0,
+        "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/243#issuecomment-7660617837",
+        "plan_evidence_review_findings": 1,
+        "finding": "P3: bind PASS results to a tested source commit and file hashes; fixed in the next head."
+      },
+      {
+        "round": "R2",
+        "head_sha": "e9a8a47095393a0fb74b9194e7b5b710cf61d2f1",
+        "code_review_comment": "https://github.com/zxcv859500/vibereal/pull/243#issuecomment-7660641371",
+        "code_review_findings": 0,
+        "plan_evidence_review_comment": "https://github.com/zxcv859500/vibereal/pull/243#issuecomment-7660646662",
+        "plan_evidence_review_findings": 0
+      }
+    ],
+    "status_observation_comment": "https://github.com/zxcv859500/vibereal/pull/243#issuecomment-7660692256",
+    "unresolved_review_threads": 0,
+    "actions_manually_started_retried_or_cancelled": false,
+    "local_results_are_github_checks": false,
+    "feature_branch_deleted": true
+  },
   "source_sha256": {
     "internal/studio/export_release_html_test.go": "a7ab31fcad044b571afd1a85ecc08e04da76aee8d86a642d27e03ea397e49641",
     "tests/browser-game-ui-authoring.cjs": "0e80f12532cd9b70df25843ed6cf71e2f556997b4d841820c2c03f31b8c73a99",
@@ -65,7 +168,7 @@
   },
   "documentation_sha256": {
     "docs/GAME-UI-CONTRACT.ko.md": "49cf9dc168a6f138021f3355787d8d21ea4ef4a2cd322c1428c58a30de237335",
-    "docs/REMAINING-WORK.ko.md": "ce57bc4dbd239ac158eef0f95ebfb47dcdf84937be90641bb8ef986e6939b990",
-    "docs/ROADMAP.ko.md": "b8ddba8327187ed54098ffb5adc449018afbc51a6e1a5effd3e1fac24b50a5d2"
+    "docs/REMAINING-WORK.ko.md": "64e302d9d075f4b9366480bb9ebbf88f87bb571c20e954ad61ba04944f0f3545",
+    "docs/ROADMAP.ko.md": "7ce27f00364382d9f3e829def828899d0c287ee03517d6ef940f1a4428238604"
   }
 }
