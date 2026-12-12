@@ -27,7 +27,8 @@
     },
     {
       "command": "go test ./internal/studio -run 'TestGameUI' -count=1",
-      "result": "PASS"
+      "result": "PASS after AI patch boundary fix",
+      "tested_source_commit": "67bdf2adc21ee2ac83f8b727eedb1d3ccedcdc8a"
     },
     {
       "command": "TMPDIR=/dev/shm/tmp-ui03 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui03-localized/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
@@ -93,8 +94,30 @@
       "actions": [
         "Rejected translation maps at the AI operation decoder for node/screen create and replace while keeping same-ID map inheritance. Added malformed provider response and direct typed patch regression cases."
       ],
-      "retest": "`go test ./internal/studio -run 'TestGameUIAI' -count=1` and `go vet ./internal/studio` passed at 67bdf2adc21ee2ac83f8b727eedb1d3ccedcdc8a.",
+      "retest": "`go test ./internal/studio -run 'TestGameUIAI' -count=1` and `go vet ./internal/studio` passed at 67bdf2adc21ee2ac83f8b727eedb1d3ccedcdc8a; the complete TestGameUI target also passed at that source commit.",
       "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658640456"
+    },
+    {
+      "reviewed_head": "b457a0205a34c026d5b788ae39861b01e65de7b0",
+      "scope": "independent code review round 2",
+      "findings": [],
+      "actions": [
+        "Confirmed the AI boundary rejects translations, same-ID inheritance remains, and the later commit changes only verification evidence."
+      ],
+      "retest": "No actionable code findings.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658743060"
+    },
+    {
+      "reviewed_head": "67bdf2adc21ee2ac83f8b727eedb1d3ccedcdc8a",
+      "scope": "independent plan and evidence review round 2",
+      "findings": [
+        "P3: the broad Studio TestGameUI result predated the AI decoder fix recorded as source commit 67bdf2."
+      ],
+      "actions": [
+        "Re-ran the broad Studio Game UI target against source commit 67bdf2 and recorded its passing result with that full SHA."
+      ],
+      "retest": "`go test ./internal/studio -run 'TestGameUI' -count=1` passed in 11.938s.",
+      "review_url": "https://github.com/zxcv859500/vibereal/pull/240#issuecomment-7658753276"
     }
   ],
   "source_sha256": {
