@@ -1,0 +1,114 @@
+{
+  "feature": "UI-03 UI6 localized text authoring and standalone HTML language selection",
+  "date": "2026-12-12",
+  "base_branch": "main",
+  "base_commit": "cb77b8a10d10e4e54cd2937cadd0e5b125809cea",
+  "feature_branch": "codex/ui03-html-localized-text-20261212",
+  "source_commit": "1d40742",
+  "environment": {
+    "os": "Debian GNU/Linux 13 (trixie), Linux x86_64",
+    "kernel": "Linux 6.18.64",
+    "go": "go version go1.26.11 linux/amd64",
+    "node": "v24.22.3",
+    "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13",
+    "temporary_filesystem": "/dev/shm (tmpfs; used for browser/API temporary data while overlay had under 1 GiB free)"
+  },
+  "verification": [
+    {
+      "command": "node --test tests/game-ui-*.test.cjs",
+      "result": "PASS",
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "go test ./internal/enginewire -run 'TestGameUI' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "go test ./internal/studio -run 'TestGameUI' -count=1",
+      "result": "PASS"
+    },
+    {
+      "command": "TMPDIR=/dev/shm/tmp-ui03 VIBEREAL_INSTANCE=/dev/shm/vibereal-ui03-localized/instance.json CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui-authoring",
+      "result": "PASS: Chromium edited a Text translation, switched preview locale, rendered the English copy, and saved UI6 while retaining the Korean base text."
+    },
+    {
+      "command": "TMPDIR=/dev/shm/tmp-ui03 CHROMIUM_BIN=/usr/bin/chromium npm run test:browser:game-ui",
+      "result": "PASS: the exported standalone HTML selected the en-US translation, switched to base copy, persisted the base choice across reload, switched back to English live, and retained the existing game UI flows."
+    },
+    {
+      "command": "env TMPDIR=/dev/shm python3 tests/native_game_ui_actions_windows.py",
+      "result": "PASS",
+      "checks": 78,
+      "scope": "portable Windows Game UI action model; not an actual Windows application or device run"
+    },
+    {
+      "command": "python3 tests/native_game_ui_preview_version_source.py",
+      "result": "PASS: macOS source guard confirms UI6 button connection version acceptance; not an actual macOS build"
+    },
+    {
+      "command": "go vet ./internal/studio ./internal/enginewire",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check tests/browser-game-ui.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "github_ci": "The repository pull_request workflow would run quota-consuming macOS/Windows native jobs. The final evidence commit carries [skip ci] so PR creation will not start that workflow. PR-head run/status will still be queried. Local Linux results are not GitHub checks.",
+  "limitations": [
+    "Native preview/player currently uses the base text and does not expose locale selection.",
+    "CoreText/DirectWrite glyph fallback and shaping, IME composition, native GPU display, real macOS/Windows GUI and device acceptance were not exercised.",
+    "Standalone HTML locale selection and browser persistence were verified only in Linux Chromium; no native packaged-player or external provider acceptance is claimed.",
+    "AI UI edit operations do not author locale maps; same-ID Text/Button replacements preserve existing translations."
+  ],
+  "test_harness_history": [
+    "The first HTML player browser attempt failed because localeCandidates was not loaded in the page thread. The exporter was corrected to load the shared layout locale helper in the page thread; the final browser HTML suite passed.",
+    "A desktop-pipe targeted test exposed duplicate startup status messages; project loading now emits the ready state once after successful initialization, and the targeted TestGameUI suite passed."
+  ],
+  "review_history": [],
+  "source_sha256": {
+    "docs/GAME-UI-CONTRACT.ko.md": "37ff4b4e52717aca1707eeac49c9f33433cb011b31102e60f2a6a47ba13fc901",
+    "docs/REMAINING-WORK.ko.md": "73e0484c322e7b556cdd8e89b3970a2389950f08b8e86689976b6c58c13df4f3",
+    "docs/ROADMAP.ko.md": "b8a7af1592e60b05510c8caf76260291a5c8735c086a56278b538fe65567f27a",
+    "internal/enginewire/game_ui_job.go": "7c2123c5a837297501357383a9bacccda128a138b9b17633288e632ac8ec4c6f",
+    "internal/enginewire/game_ui_job_test.go": "35772284b5678d9e81f362446c113a0b5313c28ab5c4cc97702f598c29345a8f",
+    "internal/studio/desktop.go": "3e5fb493461a34d358af9b07bab9a9caa6e6cfc46b02ec5b32ef9c64ab168248",
+    "internal/studio/desktop_project.go": "c12c211813b909ef7ffd204308db5e9d444b2e626aae890ce664ec603855d75d",
+    "internal/studio/export.go": "87c8867e0b3a620a7dbcf4a995cb5d2564c61543160877209156a762e7f64317",
+    "internal/studio/export_release_html_test.go": "352651c5bdfeffeeb1437c874f491881977ee6341614631b404bb9bc6c12b08e",
+    "internal/studio/game_ui.go": "faa814e52460f6805f8c6e0db8bcbba719d8dbd9f4c3df018fa89d17680e7904",
+    "internal/studio/game_ui_actions.go": "d8dd4e5f0d867c41f5369ef0b14252dcaf114d2de4688d5c9387609e04d547b5",
+    "internal/studio/game_ui_actions_test.go": "9679854d5a3f8d8668d3c8daceebd804747a6571da81af438f6d92b9b90757ab",
+    "internal/studio/game_ui_ai.go": "201a3940885b3e5bf656b2046cb217d4a21f8fc911d8f1198a83490130051371",
+    "internal/studio/game_ui_ai_schema_test.go": "a1cfeccdf18f466d2518d5a233c17198697366261694515173c910adab72ec0d",
+    "internal/studio/game_ui_ai_test.go": "daacf360231fbe48bf64dbbbc7ad1b64e07bc2da2b3160d2bfac61dcce2210d5",
+    "internal/studio/game_ui_authoring.go": "53e20bf19eca0a263f9a7ebccc1496967f67bd4e3c28fc13e1671ab23e3d5e92",
+    "internal/studio/game_ui_desktop.go": "df075a3ca5f8fdd367c5aa4c3b5ba027883256e0f35e00f7c6fa228205bf76b5",
+    "internal/studio/game_ui_preview.go": "c1704f876030cf006e52c2b4963cd77eaae192312191f3ead354e4e6be25bc47",
+    "internal/studio/game_ui_test.go": "880a66ded03d3a888a773970f0789a5a44219b43f80121b646b84f1cab7b48f3",
+    "internal/studio/game_ui_validate.go": "9e3cd7cece4a5e760860d2c70200a9ab7cb3dec87d4c04b65b0f42c34cce5975",
+    "native/desktop/macos/GameUIDraft.m": "f1cfe27b381af4f2c6a7142622320be58bf5accc7c3194c6e88b0a7bbdff17b7",
+    "native/desktop/windows/game_ui_authoring_model.hpp": "650b8e98e897d2300a8b4e4d72b1d62b44176c217a8a0d8d1cefb4f8819d88e5",
+    "tests/browser-game-ui-authoring.cjs": "5c44741fc94e60ea99e8da969a07346a1d6a0b145e27e9284a9f0782ab8540f0",
+    "tests/browser-game-ui.cjs": "2dd84e29dded004c42aaa90348ff5f78fad6931a712646907c21bebc1486e7d6",
+    "tests/game-ui-designer.test.cjs": "ddd4c75ff529b09d7f0ebd08b3738be32e39cbb2fd85e09f2f481b38fbcbc75e",
+    "tests/game-ui-layout.test.cjs": "953cff3ef6367a0ea54a8b5d515b3d48e11285208c1357b5997078024d881e46",
+    "tests/game-ui-player.test.cjs": "d32d7db11c0e92b4eb734d202ce1239fcc69f5ef7726604c88321793e13a0ec6",
+    "tests/native_game_ui_actions_windows.cpp": "a277f61b63142985da8f6eb3714ba4f0bf0ef99f358d0b60d8a0a883a8ecd893",
+    "tests/native_game_ui_preview_version_source.py": "cf9efcc4329d94daaaac52386f1a7284776b77cb0cf102e695f8d7cb81d8f7ed",
+    "web/editor.css": "15f5891ba54a756a8cb74206b0b2bc503df854cb6c81918dab05b5717ec279a5",
+    "web/game-ui/designer-dialog.js": "7e4c58bc6f6447d71898456be2a44a11a7cad3ca19fc1afbaafe57cfb97d11bd",
+    "web/game-ui/designer.js": "9d395c6032d478edba227a0d1650a97310fcae5d35dbfa68748db6393f5e0a9d",
+    "web/game-ui/layout.js": "71ee399718a1bdab5683f9ac14db2994ac21de7a94f078d0cfa43b7a0bc0d75d",
+    "web/game-ui/player.js": "48e1fc53de99d9543e059e06770e393e85e63f2bbf2d0100d25c474c8959559b",
+    "web/index.html": "787908fbba53a04d06faa19e19cb69de06615a78d8c839709bd86c417f62f1ac",
+    "web/manual.html": "3285a1c6130a444888625c15e6903634ed35115dcf256afa2127cf5ce385cc3a",
+    "web/player.tmpl": "c002e7df1612296c702d67e36ca7562edcd1db0130b936ffcc31fcd440fbc964"
+  }
+}
